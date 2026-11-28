@@ -138,7 +138,12 @@ async function launch({ profile, backendPort, seed }) {
     // A compositor may occlude the test window. Keep animation frames running
     // so Playwright can check layout stability and capture a trace on failure.
     const window = await app.browserWindow(page);
-    await window.evaluate((window) => window.webContents.setBackgroundThrottling(false));
+    await window.evaluate((window) => {
+      window.webContents.setBackgroundThrottling(false);
+      if (window.isMinimized()) window.restore();
+      window.show();
+    });
+    await page.bringToFront();
     await window.dispose();
   } catch (error) {
     await app.close().catch(() => {});

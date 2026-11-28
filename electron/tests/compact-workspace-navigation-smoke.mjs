@@ -9,17 +9,20 @@ async function expectFocus(page, locator) {
   );
 }
 async function expectWorkspaceHeader(page) {
-  const bars = page.locator('main .workspace-titlebar:visible');
-  await bars.first().waitFor();
-  const styles = await bars.evaluateAll((bars) => bars.map((element) => {
-    const style = getComputedStyle(element);
-    return {
-      background: style.backgroundColor,
-      backdrop: style.backdropFilter,
-      header: element.matches('[data-slot="workspace-header"]'),
-      border: style.borderBottomWidth,
-    };
-  }));
+  const snapshot = await page.waitForFunction(() => {
+    const styles = Array.from(document.querySelectorAll('main .workspace-titlebar')).flatMap((element) => {
+      if (!element.getBoundingClientRect().height) return [];
+      const style = getComputedStyle(element);
+      return [{
+        background: style.backgroundColor,
+        backdrop: style.backdropFilter,
+        header: element.matches('[data-slot="workspace-header"]'),
+        border: style.borderBottomWidth,
+      }];
+    });
+    return styles.length ? styles : false;
+  });
+  const styles = await snapshot.jsonValue();
   for (const style of styles) {
     assert.equal(style.backdrop, 'none', page.url());
     if (style.header) {
