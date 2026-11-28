@@ -14,7 +14,6 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
   useNavigate: () => mock.navigate,
 }));
 import { SupportSettings } from './support-settings';
-vi.mock('./donation-goal', () => ({ DonationGoal: () => null }));
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();

@@ -3,7 +3,8 @@
   --support-surface: color-mix(in srgb, var(--foreground) 3%, var(--background));
   --support-line: color-mix(in srgb, var(--foreground) 10%, transparent);
   width: 100%;
-  max-width: 1040px;
+  display: grid;
+  gap: 18px;
   margin-inline: auto;
   padding: 2px 0 16px;
   color: var(--foreground);
@@ -13,7 +14,7 @@
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 4px 0 20px;
+  padding: 4px 0 2px;
 }
 .support-emblem {
   position: relative;
@@ -41,29 +42,23 @@
   text-wrap: balance;
 }
 .support-giving {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
+  border: 1px solid var(--support-line);
   border-radius: var(--radius-panel, 14px);
   background: var(--support-surface);
-  border: 1px solid var(--support-line);
-  overflow: hidden;
 }
-.support-progress,
-.support-checkout {
-  padding: 16px 18px;
+.support-checkout,
+.support-tile {
+  padding: clamp(16px, 3cqi, 28px);
   min-width: 0;
 }
-.support-progress {
-  display: flex;
-  align-items: center;
-}
-.support-checkout {
-  border-left: 1px solid var(--support-line);
+.support-checkout h2,
+.support-contact h2 {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
 }
 .support-checkout h2 {
-  font-size: 13px;
-  font-weight: 550;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 .support-amounts {
   display: grid;
@@ -100,13 +95,12 @@
 }
 .support-payments {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
-  margin-top: 14px;
+  margin-top: 8px;
 }
 .support-studio .support-payments a {
   min-height: 36px;
-  border: 0;
   border-radius: 11px;
   background: var(--background);
   border: 1px solid var(--support-line);
@@ -114,9 +108,8 @@
   font-size: 13px;
   box-shadow: none;
 }
-/* GitHub Sponsors leads full-width; Ko-fi and PayPal share the row below. */
+
 .support-studio .support-payments > a:first-child {
-  grid-column: 1 / -1;
   background: var(--primary);
   color: var(--primary-foreground);
 }
@@ -127,18 +120,18 @@
 }
 .support-payment-note {
   min-height: 18px;
-  margin-top: 12px;
-  text-align: center;
+  margin-top: 20px;
   font-size: 12px;
   color: var(--muted-foreground);
 }
 .support-community {
   display: flex;
-  justify-content: center;
+  justify-content: flex-start;
   align-items: center;
   flex-wrap: wrap;
   gap: 4px 14px;
-  padding: 7px 0 12px;
+  padding: 0 clamp(16px, 3cqi, 28px);
+  border-top: 1px solid var(--support-line);
 }
 .support-community > span {
   font-size: 12px;
@@ -162,7 +155,7 @@
 }
 .support-opportunities {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
 }
 .support-tile {
@@ -193,48 +186,36 @@
   line-height: 1.65;
   margin-top: 10px;
 }
-.support-logo-slot {
-  display: flex;
+.support-tile {
+  border-radius: var(--radius-panel, 14px);
+  border: 1px solid var(--support-line);
+}
+.support-tile-icon {
+  float: inline-end;
+}
+.support-license {
+  background: color-mix(in srgb, var(--primary) 5%, var(--background));
+}
+.support-pro-action {
+  display: inline-flex;
   align-items: center;
-  gap: 12px;
-  margin: 12px 0;
-  padding: 10px;
-  border: 1px dashed color-mix(in srgb, var(--foreground) 20%, transparent);
-  border-radius: 12px;
-  color: var(--muted-foreground);
+  gap: 8px;
+  min-height: 40px;
+  margin-top: 14px;
+  padding-inline: 14px;
+  border-radius: var(--studio-field-radius, 10px);
+  background: var(--foreground);
+  color: var(--background);
   font-size: 13px;
-}
-.support-logo-slot svg {
-  width: 23px;
-  height: 23px;
-  stroke-width: 1.25;
-}
-.support-logo-plus {
-  margin-left: auto;
-  font-size: 20px;
-}
-.support-license-mark {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  margin: 17px 0 12px;
-  color: var(--muted-foreground);
-  font-size: 12px;
-  letter-spacing: 0.06em;
-}
-.support-license-mark svg {
-  width: 18px;
-  height: 18px;
-}
-.support-license-mark svg:last-child {
-  display: none;
+  font-weight: 600;
+  cursor: pointer;
 }
 .support-tile-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0 18px;
-  margin-top: auto;
+  margin-top: 10px;
 }
 .support-sponsor-group {
   padding-block: 12px;
@@ -255,9 +236,7 @@
   object-fit: contain;
 }
 .support-contact {
-  margin-top: 16px;
-  border-top: 1px solid var(--support-line);
-  padding-top: 12px;
+  padding-block: 4px;
 }
 .support-contact-heading {
   display: flex;
@@ -266,10 +245,6 @@
   flex-wrap: wrap;
   gap: 12px;
   margin-bottom: 14px;
-}
-.support-contact h2 {
-  font-size: 14px;
-  font-weight: 550;
 }
 .support-contact-heading button {
   min-height: 44px;
@@ -343,19 +318,6 @@
   }
 }
 @container (max-width: 660px) {
-  .support-giving,
-  .support-opportunities {
-    grid-template-columns: 1fr;
-  }
-  .support-checkout {
-    border-left: 0;
-    border-top: 1px solid var(--support-line);
-  }
-  .support-progress,
-  .support-checkout,
-  .support-tile {
-    padding: 14px;
-  }
   .support-channel-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -363,8 +325,13 @@
     padding-inline: 0;
   }
 }
-.support-progress > div {
-  width: 100%;
+@container (max-width: 420px) {
+  .support-payments {
+    grid-template-columns: 1fr;
+  }
+  .support-amounts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 .support-emblem img {
   display: block;
