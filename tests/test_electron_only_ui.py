@@ -60,7 +60,8 @@ def test_home_keeps_creation_actions_with_open_source_heading():
     assert "t('homeUi.title')" in home
     assert "t('homeUi.subtitle')" in home
     assert "<HomeContributors" in home
-    assert "group.map(" in home
+    for route in ("/clone", "/design", "/dub"):
+        assert f"to: '{route}'" in home
     assert "browser.open('https://voicestudio.sh')" in home
     assert "PanelLeftOpenIcon" not in home
 
