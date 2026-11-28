@@ -58,6 +58,7 @@ export function DiagnosticConsent({
       summary={t('setup.reports_summary')}
       details={t('diagnostics.body')}
       checked={pending || status.opted_in}
+      declineLabel={t('diagnostics.keep_off')}
       confirmLabel={pending ? t('diagnostics.allow') : undefined}
       disabled={saving || managed || (!status.available && !status.opted_in)}
       onChange={choose}

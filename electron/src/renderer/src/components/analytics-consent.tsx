@@ -173,6 +173,7 @@ export function SetupAnalyticsConsent({
       summary={t('setup.analytics_summary')}
       details={t('consent.body') + ' ' + t('consent.setup_note')}
       checked={choice?.enabled ?? preselectUnanswered}
+      declineLabel={t('consent.no')}
       confirmLabel={preselectUnanswered && !choice ? t('consent.yes') : undefined}
       onChange={choose}
     />

@@ -128,6 +128,7 @@ it('preselects unanswered welcome analytics without enabling it or overriding a 
   expect(screen.getByRole('switch')).toBeChecked();
   expect(readSetupAnalytics()).toBeNull();
   expect(enableAnalytics).not.toHaveBeenCalled();
+  expect(screen.getByRole('button', { name: 'consent.no' })).toBeEnabled();
   fireEvent.click(screen.getByRole('button', { name: 'consent.yes' }));
   expect(readSetupAnalytics()).toEqual({ enabled: true, settled: false });
   expect(enableAnalytics).toHaveBeenCalledOnce();

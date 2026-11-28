@@ -267,7 +267,7 @@ try {
     await page.locator('input[type=file]').first().setInputFiles(file);
     await page.locator('input[type=radio][name=srt][value=false]').check();
     if (pickLanguage) {
-      await page.getByRole('button', { name: 'Spoken language', exact: true }).click();
+      await page.getByRole('button', { name: /^Spoken language\b/ }).click();
       await page.getByRole('combobox', { name: 'Spoken language', exact: true }).fill('French');
       await page.getByRole('option', { name: 'French', exact: true }).click();
       await page.getByRole('spinbutton', { name: 'Speakers', exact: true }).fill('2');

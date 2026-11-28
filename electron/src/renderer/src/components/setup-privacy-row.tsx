@@ -11,6 +11,7 @@ export function SetupPrivacyRow({
   details,
   checked,
   confirmLabel,
+  declineLabel,
   disabled,
   onChange,
   children,
@@ -22,6 +23,7 @@ export function SetupPrivacyRow({
   details: string;
   checked: boolean;
   confirmLabel?: string;
+  declineLabel: string;
   disabled?: boolean;
   onChange: (enabled: boolean) => void;
   children?: ReactNode;
@@ -64,17 +66,20 @@ export function SetupPrivacyRow({
         {summary}
       </span>
       {confirmLabel && (
-        <div className="col-span-full grid grid-cols-[minmax(0,1fr)_fit-content(55%)] items-start gap-x-3 pt-1 text-xs leading-relaxed text-muted-foreground">
-          <span>{summary}</span>
-          <Button
-            size="sm"
-            variant="outline"
-            className="h-auto min-h-7 whitespace-normal"
-            disabled={disabled}
-            onClick={() => onChange(true)}
-          >
-            {confirmLabel}
-          </Button>
+        <div className="col-span-full flex flex-wrap items-center gap-2 pt-1 text-xs text-muted-foreground">
+          <span className="me-auto">{summary}</span>
+          {[{ label: confirmLabel, enabled: true }, { label: declineLabel, enabled: false }].map(({ label, enabled }) => (
+            <Button
+              key={label}
+              size="sm"
+              variant="outline"
+              className="h-auto min-h-7 whitespace-normal"
+              disabled={disabled}
+              onClick={() => onChange(enabled)}
+            >
+              {label}
+            </Button>
+          ))}
         </div>
       )}
       {children && <div className="order-last col-span-full">{children}</div>}

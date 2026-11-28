@@ -120,7 +120,7 @@ test('first run: setup gate completes to home', async (t) => {
           const yes = page.getByRole('button', { name: 'Turn on account features', exact: true });
           assert.equal(await yes.isVisible(), true, 'Both choices must carry equal weight');
           await local.click();
-          await local.waitFor({ state: 'detached' });
+          await local.and(page.locator('[aria-pressed="true"]')).waitFor();
         }
       }
     }
@@ -223,7 +223,7 @@ test('settings: theme and language survive restart, user data stays in the profi
     await page.evaluate(() => {
       location.hash = '#/settings/general';
     });
-    await page.getByRole('combobox', { name: 'Language', exact: true }).click();
+    await page.getByRole('button', { name: 'Language', exact: true }).click();
     await page.getByRole('option', { name: 'Deutsch', exact: true }).click();
     await page.waitForFunction(() => localStorage.getItem('voicestudio.locale') === 'de');
 

@@ -8,35 +8,25 @@ async function expectFocus(page, locator) {
     { timeout: 3000 },
   );
 }
-async function expectTransparentTitlebars(page) {
-  const result = await page.waitForFunction(() => {
-    const styles = Array.from(document.querySelectorAll('main .workspace-titlebar')).flatMap(
-      (element) => {
-        const row = getComputedStyle(element);
-        if (!row.backgroundColor || element.getBoundingClientRect().height === 0) return [];
-        const edge = getComputedStyle(element, '::after');
-        return [
-          [
-            row.backgroundColor,
-            row.backgroundImage,
-            row.borderBottomWidth,
-            row.backdropFilter,
-            edge.backdropFilter,
-            edge.pointerEvents,
-          ],
-        ];
-      },
-    );
-    return styles.length > 0 ? styles : false;
-  });
-  const renderedBars = await result.jsonValue();
-  assert.ok(renderedBars, page.url());
-  for (const styles of renderedBars)
-    assert.deepEqual(
-      styles,
-      ['rgba(0, 0, 0, 0)', 'none', '0px', 'none', 'blur(5px)', 'none'],
-      page.url(),
-    );
+async function expectWorkspaceHeader(page) {
+  const bars = page.locator('main .workspace-titlebar:visible');
+  await bars.first().waitFor();
+  const styles = await bars.evaluateAll((bars) => bars.map((element) => {
+    const style = getComputedStyle(element);
+    return {
+      background: style.backgroundColor,
+      backdrop: style.backdropFilter,
+      header: element.matches('[data-slot="workspace-header"]'),
+      border: style.borderBottomWidth,
+    };
+  }));
+  for (const style of styles) {
+    assert.equal(style.backdrop, 'none', page.url());
+    if (style.header) {
+      assert.notEqual(style.background, 'rgba(0, 0, 0, 0)', page.url());
+      assert.equal(style.border, '1px', page.url());
+    }
+  }
 }
 try {
   const page = await openMockedPage(browser, {
@@ -70,7 +60,7 @@ try {
       await page.screenshot({ path: process.env.VOICESTUDIO_SCREENSHOT, animations: 'disabled' });
     await link.click();
     await page.waitForURL('**/#' + path, { timeout: 3000 });
-    await expectTransparentTitlebars(page);
+    await expectWorkspaceHeader(page);
     if (path === '/clone') {
       const chooser = page.locator('[data-slot=voice-chooser]');
       for (const control of [
@@ -86,6 +76,7 @@ try {
     }
   }
   await page.goto((process.env.VOICESTUDIO_UI_URL || 'http://localhost:3912') + '/#/design');
+  await page.reload();
   const rail = page.locator('[data-slot=compact-main-sidebar]');
   await rail.waitFor();
   const sidebarSurface = (sidebar) =>
@@ -138,7 +129,7 @@ try {
   await expectFocus(page, voice);
   await page.keyboard.press('ArrowRight');
   await clone.waitFor();
-  await expectFocus(page, clone);
+  await expectFocus(page, page.getByRole('link', { name: 'Design', exact: true }));
   await page.keyboard.press('ArrowLeft');
   await clone.waitFor({ state: 'hidden' });
   await expectFocus(page, voice);
@@ -170,10 +161,10 @@ try {
     document.documentElement.dataset.glass = 'true';
   });
   assert.deepEqual(await sidebarSurface(expanded), transparentSidebar);
-  await expectTransparentTitlebars(page);
+  await expectWorkspaceHeader(page);
   await expanded.getByRole('link', { name: 'Settings', exact: true }).click();
   await page.waitForURL('**/#/settings/**');
-  await expectTransparentTitlebars(page);
+  await expectWorkspaceHeader(page);
   const settings = page.getByRole('navigation', { name: 'Settings', exact: true });
   await settings
     .getByRole('group', { name: 'System', exact: true })

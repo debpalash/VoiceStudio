@@ -97,6 +97,7 @@ it('preselects only an unanswered welcome choice and requires a separate grant',
   const toggle = await screen.findByRole('switch');
   expect(toggle).toBeChecked();
   expect(mock.save).not.toHaveBeenCalled();
+  expect(screen.getByRole('button', { name: 'diagnostics.keep_off' })).toBeEnabled();
   fireEvent.click(screen.getByRole('button', { name: 'diagnostics.allow' }));
   await waitFor(() => expect(mock.save).toHaveBeenCalledWith(true));
   await waitFor(() =>

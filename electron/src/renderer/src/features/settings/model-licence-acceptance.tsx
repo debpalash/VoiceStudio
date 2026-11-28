@@ -404,7 +404,7 @@ export function ModelLicenceGate() {
                   {t('modelLicense.retryHint')}
                 </p>
               )}
-              {(models ?? []).map((model, index) => {
+              {models.map((model, index) => {
                 const query = queries[index];
                 const view = <ModelLicenceView details={query?.data} infoFallback={undefined} />;
                 const body = query?.isError ? (
@@ -416,7 +416,7 @@ export function ModelLicenceGate() {
                 ) : (
                   view
                 );
-                return models && models.length > 1 ? (
+                return models.length > 1 ? (
                   <LicenceSection
                     key={model.repo_id}
                     title={`${index + 1}. ${model.repo_id}`}
