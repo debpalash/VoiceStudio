@@ -9,6 +9,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
+import { bunCommand } from '../../electron/scripts/bun-command.mjs';
 
 const repo = resolve(import.meta.dirname, '../..');
 const electron = join(repo, 'electron');
@@ -17,8 +18,8 @@ const out = mkdtempSync(join(tmpdir(), 'vs-perf-'));
 process.on('exit', () => rmSync(out, { recursive: true, force: true }));
 
 execFileSync(
-  'bunx',
-  ['vite', 'build', '--config', 'vite.web.config.ts', '--outDir', out, '--emptyOutDir'],
+  bunCommand(),
+  ['x', 'vite', 'build', '--config', 'vite.web.config.ts', '--outDir', out, '--emptyOutDir'],
   { cwd: electron, stdio: 'ignore' },
 );
 

@@ -1,6 +1,7 @@
 import { spawnSync } from "node:child_process";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { bunCommand } from "../electron/scripts/bun-command.mjs";
 import { assertSupportedNode } from "../electron/scripts/node-version.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "..");
@@ -23,6 +24,7 @@ export function prepareDev({
   arch = process.arch,
   run = spawnSync,
   log = console.log,
+  bun = bunCommand({ env }),
 } = {}) {
   assertSupportedNode(nodeVersion);
   const commands = [["install"]];
@@ -33,7 +35,11 @@ export function prepareDev({
   }
 
   for (const args of commands) {
-    const result = run("bun", args, { cwd: root, env, stdio: "inherit" });
+    const result = run(bun, args, { cwd: root, env, stdio: "inherit" });
+    if (result.error?.code === "ENOENT")
+      throw new Error(
+        "Bun was not found. Install it from https://bun.sh, reopen your terminal, and run the command again.",
+      );
     if (result.error) throw result.error;
     if (result.status !== 0) return result.status ?? 1;
   }

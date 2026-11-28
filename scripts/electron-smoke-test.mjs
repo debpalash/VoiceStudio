@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process';
 import process from 'node:process';
+import { bunCommand } from '../electron/scripts/bun-command.mjs';
 
 function run(command, args) {
   console.log(`\n> ${command} ${args.join(' ')}`);
@@ -16,7 +17,7 @@ function run(command, args) {
 const args = process.argv.slice(2);
 
 if (!args.includes('--skip-build')) {
-  run('bun', ['run', '--cwd', 'electron', 'dist:dir']);
+  run(bunCommand(), ['run', '--cwd', 'electron', 'dist:dir']);
 }
 
 const testArgs = args.filter((arg) => arg !== '--skip-build');
