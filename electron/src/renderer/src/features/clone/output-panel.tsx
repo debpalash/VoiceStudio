@@ -22,7 +22,7 @@ export function OutputPanel() {
   return (
     <section
       aria-label={t('clone.output_title')}
-      className="w-full shrink-0 border-t border-border/60 bg-muted/15 px-6 py-2"
+      className="w-full min-w-0 border-b border-border/60 px-4 pt-3 pb-2"
     >
       <div className="flex flex-col gap-1.5">
         <div className="flex items-center justify-between gap-3">

@@ -24,9 +24,7 @@ import { Button } from '@/components/ui/button';
 import { getBridge } from '@/components/bridge';
 import { apiJson, describeError } from '@/lib/api/client';
 import type { SystemInfo } from '@/lib/api/types';
-import { brandIcon } from '@/lib/brand';
 import { SettingsActionError } from './settings-action-error';
-import { ModelCredits } from './model-credits';
 import { SettingsRow, SettingsSection } from './settings-layout';
 
 type CheckStatus = 'ok' | 'warn' | 'fail';
@@ -86,7 +84,7 @@ function reportText(report: DiagnosticReport) {
 export function DiagnosticsSettings() {
   const { t } = useTranslation();
   const bridge = getBridge();
-  const [report, setReport] = useState<DiagnosticReport | null>(null);
+  const [manualReport, setManualReport] = useState<DiagnosticReport | null>(null);
   const [action, setAction] = useState<'check' | 'bundle' | 'copy' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const info = useQuery({
@@ -94,6 +92,21 @@ export function DiagnosticsSettings() {
     queryFn: ({ signal }) => apiJson<SystemInfo>('/system/info', { signal }),
   });
 
+  const localCheck = useQuery({
+    queryKey: ['diagnostics', 'local-self-check'],
+    queryFn: () => apiJson<DiagnosticReport>('/system/diagnose?network=false'),
+    gcTime: 0,
+    retry: false,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
+  });
+  const report = manualReport ?? localCheck.data;
+  const warningsOnly = report?.summary.ok && report.summary.warnings > 0;
+  const checking = localCheck.isFetching || action === 'check';
+  const busy = checking || action !== null;
+  const checkError =
+    !report && !checking && localCheck.error ? describeError(localCheck.error) : null;
   const system = info.data;
   const platform = system
     ? [system.os_version || system.platform, system.arch].filter(Boolean).join(' · ')
@@ -107,28 +120,25 @@ export function DiagnosticsSettings() {
         .join(' · ')
     : '';
 
-  const runCheck = async (): Promise<DiagnosticReport | null> => {
+  const runCheck = async () => {
     setAction('check');
     setError(null);
     try {
       const next = await apiJson<DiagnosticReport>('/system/diagnose?network=true');
-      setReport(next);
-      return next;
+      setManualReport(next);
     } catch (cause) {
       setError(describeError(cause));
-      return null;
     } finally {
       setAction(null);
     }
   };
 
   const copy = async () => {
+    if (!report) return;
     setAction('copy');
     setError(null);
     try {
-      const current = report ?? (await apiJson<DiagnosticReport>('/system/diagnose?network=true'));
-      setReport(current);
-      await navigator.clipboard.writeText(reportText(current));
+      await navigator.clipboard.writeText(reportText(report));
       toast.success(t('about.copy_diagnostics'));
     } catch (cause) {
       setError(describeError(cause));
@@ -155,18 +165,144 @@ export function DiagnosticsSettings() {
 
   return (
     <>
-      <SettingsSection icon={InfoIcon} title={t('about.title')}>
-        <SettingsRow id="diagnostics-app" title={t('about.app')}>
-          <span className="inline-flex items-center gap-2 text-sm font-medium" translate="no">
-            <img src={brandIcon} alt="" className="size-5" />
-            VoiceStudio
-          </span>
-        </SettingsRow>
-        <SettingsRow id="diagnostics-version" title={t('about.version')}>
-          <span className="font-mono text-xs">
-            {bridge?.app.version ?? __APP_VERSION__} ({__BUILD_COMMIT__})
-          </span>
-        </SettingsRow>
+      <SettingsSection icon={ActivityIcon} title={t('about.diagnostics')}>
+        <div className="flex flex-wrap items-center gap-2 px-3.5 py-2.5">
+          <Button
+            size="sm"
+            variant="default"
+            disabled={busy || !report}
+            onClick={() => void copy()}
+          >
+            {action === 'copy' ? (
+              <LoaderCircleIcon className="animate-spin motion-reduce:animate-none" />
+            ) : (
+              <CopyIcon />
+            )}
+            {t('about.copy_diagnostics')}
+          </Button>
+          <Button size="sm" variant="outline" disabled={busy} onClick={() => void runCheck()}>
+            {checking ? (
+              <LoaderCircleIcon className="animate-spin motion-reduce:animate-none" />
+            ) : (
+              <ActivityIcon />
+            )}
+            {t('about.self_check')}
+          </Button>
+          <Button size="sm" variant="outline" disabled={busy} onClick={() => void buildBundle()}>
+            {action === 'bundle' ? (
+              <LoaderCircleIcon className="animate-spin motion-reduce:animate-none" />
+            ) : (
+              <DownloadIcon />
+            )}
+            {t('about.save_bundle')}
+          </Button>
+        </div>
+
+        {(error || checkError) && (
+          <div className="p-4">
+            <SettingsActionError
+              title={t('about.self_check_failed', { message: '' }).trim()}
+              detail={error || checkError || undefined}
+              onDismiss={error ? () => setError(null) : undefined}
+            />
+          </div>
+        )}
+
+        {report && (
+          <div>
+            <div className="flex flex-wrap items-center gap-3 px-4 py-3">
+              {report.summary.ok && !warningsOnly ? (
+                <CheckCircle2Icon className="size-5 text-success" aria-hidden="true" />
+              ) : (
+                <AlertTriangleIcon className="size-5 text-warning" aria-hidden="true" />
+              )}
+              <p className="text-sm font-medium">
+                {warningsOnly
+                  ? t('about.self_check_warn') + ' · ' + report.summary.warnings
+                  : t(
+                      report.summary.ok ? 'about.self_check_healthy' : 'about.self_check_attention',
+                      {
+                        count: report.summary.failures,
+                      },
+                    )}
+              </p>
+              <span className="ml-auto text-xs tabular-nums text-muted-foreground">
+                {report.summary.passed} / {report.checks.length}
+              </span>
+            </div>
+            <ul className="divide-y divide-border/50">
+              {report.checks.map((check) => {
+                const Icon =
+                  check.status === 'ok'
+                    ? CheckCircle2Icon
+                    : check.status === 'warn'
+                      ? AlertTriangleIcon
+                      : XCircleIcon;
+                const fix = FIX_ROUTES[check.id];
+                return (
+                  <li key={check.id} className="flex min-w-0 items-start gap-2.5 px-3.5 py-2.5">
+                    <Icon
+                      aria-hidden="true"
+                      className={
+                        'mt-0.5 size-4 shrink-0 ' +
+                        (check.status === 'ok'
+                          ? 'text-success'
+                          : check.status === 'warn'
+                            ? 'text-warning'
+                            : 'text-destructive')
+                      }
+                    />
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-sm font-medium">{check.label}</h3>
+                        <span className="text-[11px] uppercase tracking-wide text-muted-foreground">
+                          {t(`about.self_check_${check.status}`)}
+                        </span>
+                      </div>
+                      {check.status === 'ok' && check.detail ? (
+                        <details className="mt-1 text-xs text-muted-foreground">
+                          <summary className="w-fit cursor-pointer rounded-sm px-1 focus-visible:outline-ring">
+                            {t('common.details')}
+                          </summary>
+                          <p className="my-1 max-w-prose break-words border-s border-border ps-3 leading-5">
+                            {check.detail}
+                          </p>
+                        </details>
+                      ) : (
+                        <p className="mt-1 break-words text-xs leading-5 text-muted-foreground">
+                          {check.detail}
+                        </p>
+                      )}
+                      {check.hint && (
+                        <p className="mt-1 break-words text-xs leading-5">{check.hint}</p>
+                      )}
+                    </div>
+                    {check.status !== 'ok' && fix && (
+                      <Button
+                        render={<Link to={fix} />}
+                        nativeButton={false}
+                        size="xs"
+                        variant="ghost"
+                        className="shrink-0"
+                      >
+                        {t('common.open')}
+                        <ExternalLinkIcon />
+                      </Button>
+                    )}
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        )}
+      </SettingsSection>
+
+      <SettingsSection
+        collapsible
+        defaultOpen
+        icon={InfoIcon}
+        title={t('preferences.audio_tools_origin_system')}
+      >
         <SettingsRow id="diagnostics-platform" title={t('about.platform')}>
           <span className="max-w-xl text-right font-mono text-xs">{platform}</span>
         </SettingsRow>
@@ -265,124 +401,6 @@ export function DiagnosticsSettings() {
             {system?.outputs_dir || t('common.loading')}
           </span>
         </SettingsRow>
-      </SettingsSection>
-
-      <ModelCredits />
-
-      <SettingsSection icon={ActivityIcon} title={t('about.diagnostics')}>
-        <div className="flex flex-wrap items-center gap-2 p-4">
-          <Button size="sm" disabled={action !== null} onClick={() => void runCheck()}>
-            {action === 'check' ? (
-              <LoaderCircleIcon className="animate-spin motion-reduce:animate-none" />
-            ) : (
-              <ActivityIcon />
-            )}
-            {t('about.self_check')}
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={action !== null}
-            onClick={() => void buildBundle()}
-          >
-            {action === 'bundle' ? (
-              <LoaderCircleIcon className="animate-spin motion-reduce:animate-none" />
-            ) : (
-              <DownloadIcon />
-            )}
-            {t('about.save_bundle')}
-          </Button>
-          <Button size="sm" variant="ghost" disabled={action !== null} onClick={() => void copy()}>
-            {action === 'copy' ? (
-              <LoaderCircleIcon className="animate-spin motion-reduce:animate-none" />
-            ) : (
-              <CopyIcon />
-            )}
-            {t('about.copy_diagnostics')}
-          </Button>
-        </div>
-
-        {error && (
-          <div className="p-4">
-            <SettingsActionError
-              title={t('about.self_check_failed', { message: '' }).trim()}
-              detail={error}
-              onDismiss={() => setError(null)}
-            />
-          </div>
-        )}
-
-        {report && (
-          <div>
-            <div className="flex flex-wrap items-center gap-3 px-4 py-3">
-              {report.summary.ok ? (
-                <CheckCircle2Icon className="size-5 text-success" aria-hidden="true" />
-              ) : (
-                <AlertTriangleIcon className="size-5 text-warning" aria-hidden="true" />
-              )}
-              <p className="text-sm font-medium">
-                {t(report.summary.ok ? 'about.self_check_healthy' : 'about.self_check_attention', {
-                  count: report.summary.failures,
-                })}
-              </p>
-              <span className="ml-auto text-xs tabular-nums text-muted-foreground">
-                {report.summary.passed} / {report.checks.length}
-              </span>
-            </div>
-            <ul className="divide-y divide-border/50">
-              {report.checks.map((check) => {
-                const Icon =
-                  check.status === 'ok'
-                    ? CheckCircle2Icon
-                    : check.status === 'warn'
-                      ? AlertTriangleIcon
-                      : XCircleIcon;
-                const fix = FIX_ROUTES[check.id];
-                return (
-                  <li key={check.id} className="flex min-w-0 items-start gap-3 px-4 py-3">
-                    <Icon
-                      aria-hidden="true"
-                      className={
-                        'mt-0.5 size-4 shrink-0 ' +
-                        (check.status === 'ok'
-                          ? 'text-success'
-                          : check.status === 'warn'
-                            ? 'text-warning'
-                            : 'text-destructive')
-                      }
-                    />
-                    <div className="min-w-0 flex-1">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <h3 className="text-sm font-medium">{check.label}</h3>
-                        <span className="text-[11px] uppercase tracking-wide text-muted-foreground">
-                          {t(`about.self_check_${check.status}`)}
-                        </span>
-                      </div>
-                      <p className="mt-1 break-words text-xs leading-5 text-muted-foreground">
-                        {check.detail}
-                      </p>
-                      {check.hint && (
-                        <p className="mt-1 break-words text-xs leading-5">{check.hint}</p>
-                      )}
-                    </div>
-                    {check.status !== 'ok' && fix && (
-                      <Button
-                        render={<Link to={fix} />}
-                        nativeButton={false}
-                        size="xs"
-                        variant="ghost"
-                        className="shrink-0"
-                      >
-                        {t('common.open')}
-                        <ExternalLinkIcon />
-                      </Button>
-                    )}
-                  </li>
-                );
-              })}
-            </ul>
-          </div>
-        )}
       </SettingsSection>
     </>
   );

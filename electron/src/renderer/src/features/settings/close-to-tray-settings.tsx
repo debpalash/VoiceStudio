@@ -57,6 +57,7 @@ export function CloseToTraySettings() {
     <SettingsRow
       id="close-to-tray-label"
       title={t('settings.close_to_tray')}
+      descriptionOnDemand
       description={t('settings.close_to_tray_desc')}
     >
       <Switch aria-labelledby="close-to-tray-label" checked={enabled} onCheckedChange={change} />

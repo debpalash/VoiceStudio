@@ -60,7 +60,7 @@ export function DesignComposer({
       )
     : t('clone.synthesize');
   return (
-    <div className="@container/composer mx-auto w-full max-w-4xl shrink-0 px-6 pt-3 pb-4">
+    <div className="@container/composer w-full min-w-0 p-2.5">
       {needsSetup && <EngineSetupStatus setup={setup} id={statusId} />}
       {(blocker === 'design' || blocker === 'cloning') && !isGenerating && (
         <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2 px-1 text-sm text-muted-foreground">
@@ -90,10 +90,7 @@ export function DesignComposer({
       )}
       {/* Wraps instead of overlapping: the tools take their natural width and
           the action drops to its own line when the column is too narrow. */}
-      <div
-        data-testid="design-composer"
-        className="glass-panel relative flex flex-wrap items-center gap-2 overflow-hidden rounded-xl border border-border/60 bg-muted/30 p-2.5"
-      >
+      <div data-testid="design-composer" className="relative flex flex-wrap items-center gap-2">
         <div className="flex min-w-0 flex-auto items-center gap-1">
           <EngineLanguagePicker operation="tts" />
           <QualityControls size="sm" disabled={isGenerating} />

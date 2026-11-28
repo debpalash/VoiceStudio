@@ -50,6 +50,16 @@ it('No turns everything off', async () => {
   render(<AccountConsent />);
   fireEvent.click(await screen.findByText('account.use_no'));
   expect(account.setSwitches).toHaveBeenCalledWith({ accountEnabled: false, syncEnabled: false });
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'account.use_no' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    ),
+  );
+  expect(screen.getByRole('button', { name: 'account.use_yes' })).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
 });
 
 it('Yes turns account features on and leaves sync off', async () => {

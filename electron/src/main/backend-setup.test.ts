@@ -88,6 +88,7 @@ vi.mock('node:fs', async (importOriginal) => {
 vi.mock('node:fs/promises', () => ({ rm: mocks.rm }));
 vi.mock('./runtime-project', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./runtime-project')>()),
+  primeTorchVariantProbe: async () => {},
   MISSING_SYSTEM_LIBRARY_CODE: 'MISSING_SYSTEM_LIBRARY',
   OUTDATED_SYSTEM_LIBRARY_CODE: 'OUTDATED_SYSTEM_LIBRARY',
   TORCH_DLL_INIT_FAILED_CODE: 'TORCH_DLL_INIT_FAILED',

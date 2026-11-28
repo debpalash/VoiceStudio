@@ -668,12 +668,12 @@ export function VoicesSidebar({
         className="flex min-h-0 flex-1 flex-col gap-0"
       >
         <div className="px-2 py-2">
-          <TabsList className="flex w-full min-w-0 gap-1 bg-transparent p-0">
+          <TabsList variant="line" className="flex w-full min-w-0 justify-start gap-1 border-b border-border bg-transparent p-0">
             <TabsTrigger
               value="voices"
               title={t('clone.saved_profiles')}
               aria-label={t('clone.saved_profiles')}
-              className="min-w-0 flex-1 rounded-lg text-sidebar-foreground/60 hover:bg-sidebar-accent/50 data-active:bg-[var(--sidebar-row-active)] data-active:text-sidebar-foreground dark:data-active:border-transparent dark:data-active:bg-[var(--sidebar-row-active)] dark:data-active:text-sidebar-foreground"
+              className="min-w-0 flex-initial rounded-md px-2 text-muted-foreground hover:text-foreground after:inset-x-2! after:bottom-0! after:rounded-full data-active:text-sidebar-foreground"
             >
               <UsersRoundIcon aria-hidden="true" />
               <span className="min-w-0 truncate">{t('clone.savedTab')}</span>
@@ -681,8 +681,8 @@ export function VoicesSidebar({
             <TabsTrigger
               value="takes"
               title={t('clone.history_title')}
-              aria-label={t('clone.history_title')}
-              className="min-w-0 flex-1 rounded-lg text-sidebar-foreground/60 hover:bg-sidebar-accent/50 data-active:bg-[var(--sidebar-row-active)] data-active:text-sidebar-foreground dark:data-active:border-transparent dark:data-active:bg-[var(--sidebar-row-active)] dark:data-active:text-sidebar-foreground"
+              aria-description={t('clone.history_title')}
+              className="min-w-0 flex-initial rounded-md px-2 text-muted-foreground hover:text-foreground after:inset-x-2! after:bottom-0! after:rounded-full data-active:text-sidebar-foreground"
             >
               <HistoryIcon aria-hidden="true" />
               <span className="min-w-0 truncate">{t('clone.recentsTab')}</span>

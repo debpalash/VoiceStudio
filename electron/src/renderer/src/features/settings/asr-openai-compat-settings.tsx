@@ -122,7 +122,7 @@ export function AsrOpenAiCompatSettings() {
   };
 
   return (
-    <SettingsSection icon={MicIcon} title={t('settings.asr_compat_title')}>
+    <SettingsSection collapsible icon={MicIcon} title={t('settings.asr_compat_title')}>
       <SettingsRow
         id="asr-openai-compat-overview"
         title={t('settings.asr_compat_desc')}
@@ -195,6 +195,7 @@ export function AsrOpenAiCompatSettings() {
       <SettingsRow
         id="asr-openai-compat-test"
         title={t('settings.llmp_test')}
+        descriptionOnDemand
         description={t('settings.asr_compat_test_hint')}
       >
         <Button

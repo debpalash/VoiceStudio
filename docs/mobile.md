@@ -315,8 +315,9 @@ Send, and reports are deleted after 180 days.
 ## For developers
 
 Both apps follow one contract, [`mobile/contract/SPEC.md`](../mobile/contract/SPEC.md):
-a feature ships on both or neither. Colors, the API description and the text
-are generated from the desktop app and backend, never copied by hand:
+a feature ships on both or neither. Both phone apps use the Electron palette and
+corner sizes for cards and fields. Native controls keep their platform touch targets
+and text scaling. These commands generate the shared resources from their sources.
 
 ```sh
 bun scripts/export-mobile-tokens.ts        # theme tokens from the Electron theme

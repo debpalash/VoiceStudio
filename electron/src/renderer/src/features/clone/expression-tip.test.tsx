@@ -13,7 +13,8 @@ describe('ExpressionTip (#3422)', () => {
 
     output.result = { blob: new Blob() };
     rerender(<ExpressionTip />);
-    expect(screen.getByRole('status')).toHaveTextContent(/shape the delivery with Emotion/);
+    fireEvent.click(screen.getByRole('button', { name: /shape the delivery with Emotion/ }));
+    expect(await screen.findByRole('status')).toHaveTextContent(/shape the delivery with Emotion/);
 
     fireEvent.click(screen.getByRole('button', { name: 'Dismiss' }));
     expect(screen.queryByRole('status')).toBeNull();

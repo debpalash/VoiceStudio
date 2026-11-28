@@ -263,7 +263,7 @@ export function LongformPage({ mode }: { mode: Mode }) {
           onCollapsedChange={setSidebarCollapsed}
           className="space-y-3"
         >
-          <div className="space-y-4 rounded-xl border border-border/60 bg-muted/20 p-3">
+          <div className="space-y-4 studio-panel p-3">
             <label className="block space-y-2 text-xs font-medium text-muted-foreground">
               <span className="flex items-center gap-2">
                 <BookOpenTextIcon className="size-4" aria-hidden="true" />

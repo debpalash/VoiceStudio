@@ -128,6 +128,8 @@
     "copied": "Gekopieerd"
   },
   "homeUi": {
+    "continueWorking": "Verder werken",
+    "startCreating": "Begin met maken",
     "subtitle": "Jouw open-source, volledig lokale alternatief voor ElevenLabs — kloon en ontwerp stemmen, dub video’s, dicteer, transcribeer en maak luisterboeken in 646 talen.",
     "all": "Allen",
     "allContributors": "Alle bijdragers",
@@ -425,6 +427,7 @@
     "expand": "Paneel uitklappen"
   },
   "modelSettings": {
+    "searchModels": "Zoek modellen of uitgevers",
     "localModelEnvironmentOverride": "Een omgevingsvariabele heeft voorrang; de opgeslagen map wordt niet gebruikt:",
     "localModelHint": "Alleen volledige OmniVoice- of gekwantiseerde MLX Qwen3-TTS Base of VoiceDesign-checkpoints. Ontbrekende of incompatibele lokale bestanden geven een fout, nooit een automatische download.",
     "localModelReset": "Standaard gebruiken",
@@ -467,6 +470,9 @@
     "dictation_enabled": "Dicteren inschakelen"
   },
   "modelMaintenance": {
+    "installForDevice": "Installeren voor {{device}}",
+    "installRuntime": "Runtime installeren",
+    "downloadWeights": "Modelgewichten downloaden",
     "download": "Downloaden",
     "install": "Installeren",
     "installing": "werken",
@@ -2327,6 +2333,8 @@
     "attest_clear": "Bevestiging verwijderen"
   },
   "nav": {
+    "more_workspaces": "Meer werkruimten",
+    "pin_workspace": "{{name}} vastmaken",
     "home": "Start",
     "voice": "Stem",
     "clone_short": "Klonen",
@@ -2392,6 +2400,14 @@
     "aria_replay": "Speel {{label}} opnieuw af via de transcriber"
   },
   "setup": {
+    "drive_space": "{{free}} GiB vrij · {{needed}} GiB nodig",
+    "usage_stats": "Anonieme gebruiksstatistieken",
+    "welcome_title": "Welkom bij VoiceStudio",
+    "welcome_runtime": "Download de lokale runtime (enkele GB) om te beginnen. Je kunt later stemmodellen toevoegen.",
+    "reports_summary": "Deel technische foutrapporten met Supermetry.",
+    "analytics_summary": "Deel anonieme statistieken over gebruik en installatie.",
+    "choose_to_continue": "Kies een optie onder ‘{{section}}’ om door te gaan",
+    "privacy_ready": "Je privacykeuzes zijn gemaakt.",
     "ready_desc": "Je kunt je eerste stem maken. Stel dicteren nu in of later via Instellingen.",
     "system_preflight": "Systeem preflight",
     "system_check_desc": "Onderzoek RAM, schijf, GPU, ffmpeg en netwerk. Blokkers worden vooraf gemarkeerd, zodat u het weet voordat u gaat downloaden.",
@@ -2416,6 +2432,7 @@
     "hardware_cpu_no_nvidia": "Geen NVIDIA-GPU gevonden · CPU-versie (kleinere download)",
     "hardware_cpu_windows_arm": "Windows op Arm · CPU-versie",
     "hardware_cpu_explicit": "CPU-versie (door jou ingesteld)",
+    "configure_remote": "Externe backend instellen",
     "use_other_computer": "VoiceStudio in plaats daarvan op een andere computer gebruiken",
     "help_label": "Hulp bij installatie",
     "help_install": "Installatiehandleiding",
@@ -2929,6 +2946,7 @@
     "pockettts_accepted_toast": "Voorwaarden van PocketTTS geaccepteerd."
   },
   "engines": {
+    "startGptSovitsServer": "Start de GPT-SoVITS-server met {{file}} op poort {{port}}.",
     "selectCpuFallback": "{{engine}}: draait op de CPU — {{reason}}",
     "selectWithCaveat": "Overgeschakeld naar {{engine}} — {{reason}}",
     "acceptLicense": "Accepteer licentie",
@@ -4404,7 +4422,9 @@
     "title": "De installatie lijkt vastgelopen",
     "stalled_hint": "De download is al vijf minuten niet gevorderd. Wacht verder, annuleer en probeer opnieuw of vraag om hulp. Download het installatielogboek om te delen.",
     "download_log": "Installatielogboek downloaden",
-    "discord": "Hulp krijgen op Discord",
+    "discord_short": "Discord",
+    "cloud": "Cloud",
+    "discord": "Word lid van onze Discord",
     "check_connection": "Downloadverbinding controleren",
     "checking": "Verbinding controleren…",
     "use_cpu": "In plaats daarvan de CPU-versie installeren",

@@ -111,6 +111,7 @@ export function DictationList() {
           return {
             ...item,
             key: 'dictation:' + entry.id,
+            brandId: entry.repo_id,
             name: entry.label,
             badges: (
               <>
@@ -124,6 +125,7 @@ export function DictationList() {
         }
         return {
           key: 'dictation:' + entry.id,
+          brandId: entry.repo_id,
           anchorId: 'engine-' + entry.id,
           name: entry.label,
           summary: entry.repo_id,

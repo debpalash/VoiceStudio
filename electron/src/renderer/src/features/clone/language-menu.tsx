@@ -258,7 +258,6 @@ export function LanguageMenu({
       <Popover.Trigger
         ref={trigger}
         disabled={disabled}
-        aria-label={ariaLabel}
         aria-describedby={current?.disabled ? `${id}-invalid` : undefined}
         className={`inline-flex h-9 min-w-0 items-center gap-2 rounded-lg px-2.5 text-sm outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50 ${buttonClassName}`}
         onKeyDown={(event) => {
@@ -268,6 +267,7 @@ export function LanguageMenu({
           }
         }}
       >
+        <span className="sr-only">{ariaLabel}</span>{' '}
         {renderValue ? renderValue(current) : current?.label || value}
         <ChevronDown className="size-3.5 shrink-0 text-muted-foreground" aria-hidden="true" />
       </Popover.Trigger>

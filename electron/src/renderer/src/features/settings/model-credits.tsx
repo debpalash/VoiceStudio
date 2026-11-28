@@ -106,9 +106,9 @@ export function ModelCredits() {
   const { t } = useTranslation();
   return (
     <SettingsSection icon={InfoIcon} title={t('about.model_credits')}>
-      <div className="space-y-3 p-4 text-sm leading-6">
+      <div className="space-y-2 px-3.5 py-3 text-sm leading-5">
         <p className="text-muted-foreground">{t('about.model_credits_hint')}</p>
-        <p lang="en" dir="ltr">
+        <p lang="en" dir="ltr" className="max-w-prose">
           {HIGGS_ATTRIBUTION}
         </p>
         <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs">
@@ -132,18 +132,28 @@ export function ModelCredits() {
       </div>
       <ul className="divide-y divide-border/50">
         {credits.map((credit) => (
-          <li key={credit.name} className="space-y-1 p-4 text-sm leading-6">
-            <a className={linkClass} href={credit.source} target="_blank" rel="noopener noreferrer">
+          <li
+            key={credit.name}
+            className="grid min-w-0 gap-x-4 gap-y-1 px-3.5 py-2.5 text-sm @xl:grid-cols-[minmax(0,1fr)_auto]"
+          >
+            <a
+              className={`${linkClass} w-fit font-medium`}
+              href={credit.source}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
               {credit.name}
             </a>
-            <p className="text-xs text-muted-foreground">{credit.authors}</p>
+            <p className="text-xs text-muted-foreground @xl:col-start-1 @xl:row-start-2">
+              {credit.authors}
+            </p>
             {credit.notice && (
               <p lang="en" dir="ltr">
                 {credit.notice}
               </p>
             )}
             <a
-              className={`${linkClass} text-xs`}
+              className={`${linkClass} w-fit text-xs text-muted-foreground @xl:col-start-2 @xl:row-start-1`}
               href={credit.terms}
               target="_blank"
               rel="noopener noreferrer"
@@ -152,20 +162,24 @@ export function ModelCredits() {
               {credit.license ? ` · ${credit.license}` : ''}
             </a>
             {credit.adaptations && (
-              <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs">
-                <span className="text-muted-foreground">{t('about.model_related_sources')}</span>
-                {credit.adaptations.map((adaptation) => (
-                  <a
-                    key={adaptation.url}
-                    className={linkClass}
-                    href={adaptation.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                  >
-                    {adaptation.name}
-                  </a>
-                ))}
-              </div>
+              <details className="text-xs text-muted-foreground @xl:col-span-2">
+                <summary className="w-fit cursor-pointer rounded-sm py-1 focus-visible:outline-ring">
+                  {t('about.model_related_sources')}
+                </summary>
+                <div className="mt-1 flex flex-wrap gap-x-3 gap-y-2 border-s border-border ps-3">
+                  {credit.adaptations.map((adaptation) => (
+                    <a
+                      key={adaptation.url}
+                      className={linkClass}
+                      href={adaptation.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                    >
+                      {adaptation.name}
+                    </a>
+                  ))}
+                </div>
+              </details>
             )}
           </li>
         ))}

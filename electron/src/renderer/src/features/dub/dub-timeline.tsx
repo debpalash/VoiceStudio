@@ -325,7 +325,7 @@ export function DubTimeline({
   return (
     <section
       aria-label={t('segmentEditing.timeline')}
-      className="rounded-xl border border-border/60 bg-card/35 p-3 shadow-sm [@media(max-height:700px)]:p-2"
+      className="studio-panel p-3 shadow-sm [@media(max-height:700px)]:p-2"
     >
       <div className="mb-2 flex justify-end gap-1">
         <Button
@@ -360,6 +360,7 @@ export function DubTimeline({
           ref={host}
           style={{ width: `${zoom * 100}%` }}
           role="listbox"
+          aria-label={t('segmentEditing.timeline')}
           aria-orientation="horizontal"
           onClick={(event) => {
             if ((event.target as HTMLElement).closest('[data-timeline-segment]')) return;

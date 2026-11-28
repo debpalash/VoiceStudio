@@ -128,6 +128,8 @@
     "copied": "تم النسخ"
   },
   "homeUi": {
+    "continueWorking": "متابعة العمل",
+    "startCreating": "بدء الإنشاء",
     "subtitle": "بديلك مفتوح المصدر والمحلي بالكامل لـ ElevenLabs — استنسخ الأصوات وصمّمها، ودبلج الفيديو، وأملِ النصوص وفرّغ التسجيلات، وأنشئ كتبًا صوتية بـ 646 لغة.",
     "all": "الكل",
     "allContributors": "جميع المساهمين",
@@ -449,6 +451,7 @@
     "expand": "توسيع اللوحة"
   },
   "modelSettings": {
+    "searchModels": "ابحث عن النماذج أو الناشرين",
     "localModelEnvironmentOverride": "متغير البيئة له الأولوية؛ المجلد المحفوظ غير مستخدم:",
     "localModelHint": "تُدعم فقط نقاط التحقق الكاملة لـ OmniVoice أو MLX Qwen3-TTS Base أو VoiceDesign المكمّمة. تؤدي الملفات المحلية المفقودة أو غير المتوافقة إلى خطأ، وليس إلى تنزيل تلقائي.",
     "localModelReset": "استخدام الافتراضي",
@@ -491,6 +494,9 @@
     "dictation_enabled": "تفعيل الإملاء"
   },
   "modelMaintenance": {
+    "installForDevice": "تثبيت لـ {{device}}",
+    "installRuntime": "تثبيت بيئة التشغيل",
+    "downloadWeights": "تنزيل أوزان النموذج",
     "download": "تحميل",
     "install": "تثبيت",
     "installing": "العمل",
@@ -2379,6 +2385,8 @@
     "attest_clear": "إزالة التأكيد"
   },
   "nav": {
+    "more_workspaces": "مساحات عمل أخرى",
+    "pin_workspace": "تثبيت {{name}}",
     "home": "الرئيسية",
     "voice": "الصوت",
     "clone_short": "استنساخ",
@@ -2444,6 +2452,14 @@
     "aria_replay": "إعادة تشغيل {{label}} من خلال الناسخ"
   },
   "setup": {
+    "drive_space": "{{free}} غيبيبايت متاحة · {{needed}} غيبيبايت مطلوبة",
+    "usage_stats": "إحصاءات استخدام مجهولة الهوية",
+    "welcome_title": "مرحبًا بك في VoiceStudio",
+    "welcome_runtime": "نزّل بيئة التشغيل المحلية (عدة غيغابايت) للبدء. يمكنك إضافة نماذج الصوت لاحقًا.",
+    "reports_summary": "شارك تقارير الأعطال التقنية مع Supermetry.",
+    "analytics_summary": "شارك إحصاءات مجهولة الهوية عن الاستخدام والإعداد.",
+    "choose_to_continue": "اختر خيارًا ضمن «{{section}}» للمتابعة",
+    "privacy_ready": "اكتملت خيارات الخصوصية.",
     "ready_desc": "أنت جاهز لإنشاء صوتك الأول. يمكنك إعداد الإملاء الآن أو لاحقًا في الإعدادات.",
     "system_preflight": "الاختبار المبدئي للنظام",
     "system_check_desc": "دقق في ذاكرة الوصول العشوائي (RAM) والقرص ووحدة معالجة الرسومات (GPU) وffmpeg والشبكة. يتم وضع علامة على أدوات الحظر مقدمًا حتى تعرفها قبل التنزيل.",
@@ -2468,6 +2484,7 @@
     "hardware_cpu_no_nvidia": "لم يُعثر على NVIDIA GPU · إصدار CPU (تنزيل أصغر)",
     "hardware_cpu_windows_arm": "Windows على Arm · إصدار CPU",
     "hardware_cpu_explicit": "إصدار CPU (حسب اختيارك)",
+    "configure_remote": "إعداد الخادم البعيد",
     "use_other_computer": "استخدم VoiceStudio على جهاز كمبيوتر آخر بدلاً من ذلك",
     "help_label": "مساعدة الإعداد",
     "help_install": "دليل التثبيت",
@@ -2985,6 +3002,7 @@
     "pockettts_accepted_toast": "تم قبول شروط PocketTTS."
   },
   "engines": {
+    "startGptSovitsServer": "شغّل خادم GPT-SoVITS باستخدام {{file}} على المنفذ {{port}}.",
     "selectCpuFallback": "{{engine}}: يعمل على المعالج المركزي — {{reason}}",
     "selectWithCaveat": "تم التبديل إلى {{engine}} — {{reason}}",
     "acceptLicense": "قبول الترخيص",
@@ -4460,7 +4478,9 @@
     "title": "يبدو أن الإعداد متوقف",
     "stalled_hint": "لم يتقدم التنزيل منذ خمس دقائق. انتظر أو ألغِ وأعد المحاولة أو اطلب المساعدة. نزّل سجل الإعداد لمشاركته.",
     "download_log": "تنزيل سجل الإعداد",
-    "discord": "الحصول على مساعدة عبر Discord",
+    "discord_short": "Discord",
+    "cloud": "السحابة",
+    "discord": "انضم إلى مجتمعنا على ديسكورد",
     "check_connection": "فحص اتصال التنزيل",
     "checking": "جارٍ فحص الاتصال…",
     "use_cpu": "تثبيت إصدار المعالج بدلاً من ذلك",

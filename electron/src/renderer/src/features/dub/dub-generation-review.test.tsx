@@ -40,6 +40,9 @@ it('inspects saved takes and waits for a deliberate start before generating anyt
   );
   const start = vi.fn();
   render(<DubGenerationReview {...props} onConfirm={start} />);
+  expect(screen.getByRole('dialog', { name: 'dub.guide_audio' })).toBeTruthy();
+  expect(screen.getAllByRole('heading', { name: 'dub.guide_audio' })).toHaveLength(1);
+  expect(screen.getAllByText('dub.plan_mix_hint')).toHaveLength(1);
   expect(screen.getByRole('button', { name: 'dub.plan_checking' }).hasAttribute('disabled')).toBe(
     true,
   );

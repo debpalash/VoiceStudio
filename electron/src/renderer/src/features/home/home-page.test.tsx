@@ -1,7 +1,12 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
-const projects = vi.hoisted(() => ({ saved: [] as unknown[], navigate: vi.fn() }));
+const projects = vi.hoisted(() => ({
+  saved: [] as unknown[],
+  takes: [] as unknown[],
+  dubs: [] as unknown[],
+  navigate: vi.fn(),
+}));
 const browser = vi.hoisted(() => ({ open: vi.fn(async () => {}) }));
 const files = vi.hoisted(() => ({ openExternal: vi.fn(async () => {}) }));
 vi.mock('@/components/bridge', () => ({
@@ -20,15 +25,21 @@ vi.mock('@tanstack/react-router', () => ({
 vi.mock('@tanstack/react-query', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@tanstack/react-query')>()),
   useQuery: (options: { queryKey?: readonly unknown[] }) => ({
-    data: options.queryKey?.[0] === 'longform-projects' ? projects.saved : [],
+    data:
+      options.queryKey?.[0] === 'longform-projects'
+        ? projects.saved
+        : options.queryKey?.[0] === 'projects'
+          ? projects.dubs
+          : [],
   }),
 }));
+vi.mock('@/hooks/use-history', () => ({ useHistory: () => ({ data: projects.takes }) }));
 vi.mock('@/hooks/use-profiles', () => ({ useProfiles: () => ({ data: [] }) }));
 vi.mock('@/components/app-shell/workspace-header', () => ({
   WorkspaceHeader: ({ children }: { children: ReactNode }) => <header>{children}</header>,
 }));
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key: string) => key }),
+  useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }),
 }));
 import { HomePage } from './home-page';
 import { homeContributors } from './home-contributors-data';
@@ -40,16 +51,22 @@ afterEach(() => {
   cleanup();
   localStorage.clear();
   projects.saved = [];
+  projects.takes = [];
+  projects.dubs = [];
   projects.navigate.mockClear();
   longformSession.setState((state) => ({ ...state, active: null }));
   vi.useRealTimers();
 });
 
-it('links the running version to its release notes', () => {
+it('opens the running version’s notes from the home banner', async () => {
   render(<HomePage />);
-  const link = screen.getByRole('link', { name: /update\.whats_new/ });
-  expect(link).toHaveAttribute('href', 'https://github.com/debpalash/VoiceStudio/releases');
-  expect(link).toHaveTextContent('app.version');
+  const trigger = screen.getByRole('button', { name: /update\.whats_new/ });
+  expect(trigger).toHaveTextContent('app.version');
+  fireEvent.click(trigger);
+  expect(await screen.findByRole('dialog', { name: 'updates.notes_for' })).toBeInTheDocument();
+  const releases = await screen.findByRole('link', { name: 'updates.open_releases' });
+  expect(releases).toHaveAttribute('href', 'https://github.com/debpalash/VoiceStudio/releases');
+  expect(files.openExternal).not.toHaveBeenCalled();
 });
 
 it('offers to hide the hero after three different profiles, until the next version', () => {
@@ -204,7 +221,7 @@ it('separates three primary creation actions and describes all nine destinations
     '/design',
     '/dub',
   ]);
-  expect(primary.nextElementSibling?.querySelectorAll('a')).toHaveLength(6);
+  expect(document.querySelectorAll('.home-destinations--secondary a')).toHaveLength(6);
   const icons = document.querySelectorAll('svg.home-feature-svg');
   expect(icons).toHaveLength(9);
   icons.forEach((icon) => expect(icon).toHaveAttribute('aria-hidden', 'true'));
@@ -258,4 +275,39 @@ it('keeps the working draft and stays on Home when the project open is cancelled
   await waitFor(() => expect(screen.queryByText('projectActions.open')).toBeNull());
   expect(projects.navigate).not.toHaveBeenCalled();
   expect(longformSession.state.drafts.audiobook.script).toBe(before);
+});
+
+it('puts creation first for an empty library and keeps the credits below the workflows', () => {
+  render(<HomePage />);
+  const start = screen.getByRole('heading', { name: 'homeUi.startCreating' });
+  const credits = screen.getByRole('heading', { name: 'homeUi.title' });
+  expect(start.compareDocumentPosition(credits) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(screen.queryByRole('heading', { name: 'homeUi.continueWorking' })).toBeNull();
+});
+
+it.each([
+  { mode: 'design', route: '/design' },
+  { mode: 'clone', route: '/clone' },
+])('resumes the newer $mode take across mixed timestamp formats', async ({ mode, route }) => {
+  projects.dubs = [{ id: 'dub', name: 'Older dub', updated_at: 1735689600 }];
+  projects.saved = [
+    { id: 'book', name: 'Older book', mode: 'audiobook', updatedAt: 1735776000000 },
+  ];
+  projects.takes = [
+    { id: 'old', text: 'Old take', mode, created_at: 1735603200 },
+    { id: 'new', text: 'New take', mode, created_at: '2025-01-03T00:00:00Z' },
+  ];
+  render(<HomePage />);
+  fireEvent.click(screen.getByRole('button', { name: /common.resume.*New take/ }));
+  await waitFor(() => expect(projects.navigate).toHaveBeenCalledWith({ to: route }));
+});
+
+it('features the newer project once ahead of an older take', () => {
+  projects.saved = [
+    { id: 'book', name: 'Latest book', mode: 'audiobook', updatedAt: 1735862400000 },
+  ];
+  projects.takes = [{ id: 'old', text: 'Old take', mode: 'clone', created_at: 1735603200 }];
+  render(<HomePage />);
+  expect(screen.getByRole('button', { name: /common.resume.*Latest book/ })).toBeVisible();
+  expect(screen.getAllByText('Latest book')).toHaveLength(1);
 });

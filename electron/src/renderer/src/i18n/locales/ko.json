@@ -128,6 +128,8 @@
     "copied": "복사됨"
   },
   "homeUi": {
+    "continueWorking": "작업 이어가기",
+    "startCreating": "새로 만들기",
     "subtitle": "오픈 소스로 완전히 로컬에서 실행되는 ElevenLabs의 대안 — 646개 언어로 목소리를 복제하고 디자인하며, 영상 더빙, 받아쓰기, 전사, 오디오북 제작까지.",
     "all": "전체",
     "allContributors": "모든 기여자",
@@ -425,6 +427,7 @@
     "expand": "창 펼치기"
   },
   "modelSettings": {
+    "searchModels": "모델 또는 배포자 검색",
     "localModelEnvironmentOverride": "환경 변수 재정의가 활성화되어 저장된 폴더를 사용하지 않습니다:",
     "localModelHint": "완전한 OmniVoice 또는 양자화된 MLX Qwen3-TTS Base 또는 VoiceDesign 체크포인트만 지원합니다. 로컬 파일이 없거나 호환되지 않으면 자동 다운로드 대신 오류가 표시됩니다.",
     "localModelReset": "기본 모델 사용",
@@ -467,6 +470,9 @@
     "available": "사용 가능"
   },
   "modelMaintenance": {
+    "installForDevice": "{{device}}용 설치",
+    "installRuntime": "런타임 설치",
+    "downloadWeights": "모델 가중치 다운로드",
     "download": "다운로드",
     "install": "설치",
     "installing": "작업…",
@@ -2327,6 +2333,8 @@
     "unlock_confirm": "잠금을 해제하면 참조 또는 시드가 바뀌므로 이후 오디오를 정확히 재현할 수 없습니다. 계속할까요?"
   },
   "nav": {
+    "more_workspaces": "다른 작업 공간",
+    "pin_workspace": "{{name}} 고정",
     "home": "홈",
     "voice": "음성",
     "clone_short": "복제",
@@ -2392,6 +2400,14 @@
     "dictation_transcribing": "전사 중…"
   },
   "setup": {
+    "drive_space": "여유 공간 {{free}} GiB · 필요 공간 {{needed}} GiB",
+    "usage_stats": "익명 사용 통계",
+    "welcome_title": "VoiceStudio에 오신 것을 환영합니다",
+    "welcome_runtime": "시작하려면 로컬 런타임(수 GB)을 다운로드하세요. 음성 모델은 나중에 추가할 수 있습니다.",
+    "reports_summary": "기술 오류 보고서를 Supermetry와 공유합니다.",
+    "analytics_summary": "사용 및 설정 통계를 익명으로 공유합니다.",
+    "choose_to_continue": "계속하려면 ‘{{section}}’에서 옵션을 선택하세요",
+    "privacy_ready": "개인정보 설정을 마쳤습니다.",
     "ready_desc": "첫 음성을 만들 준비가 되었습니다. 받아쓰기는 지금 또는 나중에 설정에서 구성할 수 있습니다.",
     "system_preflight": "시스템 프리플라이트",
     "system_check_desc": "RAM, 디스크, GPU, ffmpeg 및 네트워크를 프로브합니다. 차단기는 미리 표시되어 있으므로 다운로드하기 전에 알 수 있습니다.",
@@ -2416,6 +2432,7 @@
     "hardware_cpu_no_nvidia": "NVIDIA GPU를 찾을 수 없음 · CPU 빌드 (다운로드 용량 작음)",
     "hardware_cpu_windows_arm": "Windows on Arm · CPU 빌드",
     "hardware_cpu_explicit": "CPU 빌드 (직접 설정)",
+    "configure_remote": "원격 백엔드 설정",
     "use_other_computer": "대신 다른 컴퓨터에서 VoiceStudio 사용",
     "help_label": "설정 도움말",
     "help_install": "설치 가이드",
@@ -2929,6 +2946,7 @@
     "title": "Supertonic-3 — 라이선스 동의"
   },
   "engines": {
+    "startGptSovitsServer": "{{file}}로 {{port}} 포트에서 GPT-SoVITS 서버를 시작하세요.",
     "selectCpuFallback": "{{engine}}: CPU에서 실행 중 — {{reason}}",
     "selectWithCaveat": "{{engine}}(으)로 전환했습니다 — {{reason}}",
     "acceptLicense": "라이선스 수락",
@@ -4404,7 +4422,9 @@
     "title": "설정이 멈춘 것 같습니다",
     "stalled_hint": "5분 동안 다운로드가 진행되지 않았습니다. 기다리거나 취소 후 재시도하거나 도움을 요청하세요. 공유하려면 설정 로그를 다운로드하세요.",
     "download_log": "설정 로그 다운로드",
-    "discord": "Discord에서 도움받기",
+    "discord_short": "Discord",
+    "cloud": "클라우드",
+    "discord": "Discord 커뮤니티 참여",
     "check_connection": "다운로드 연결 확인",
     "checking": "연결 확인 중…",
     "use_cpu": "대신 CPU 버전 설치",

@@ -180,7 +180,7 @@ describe('versioned model notices', () => {
       await render({ ...info, license_category: category, review_status: review });
       const summary = `${info.license} · ${categoryLabel} · ${reviewLabel}`;
       const trigger = within(host).getByRole('button', {
-        name: `${en.modelLicense.label}: ${summary}; Test model`,
+        name: `${en.modelLicense.label}: ${shortLabel} · ${summary}; Test model`,
       });
       expect(trigger.textContent).toBe(shortLabel);
       expect(trigger.getAttribute('title')).toBe(summary);
@@ -214,6 +214,14 @@ describe('versioned model notices', () => {
     expect(document.querySelector('a[href="https://example.invalid/pinned"]')?.textContent).toBe(
       en.modelLicense.readLicence,
     );
+    // Optional reading opens on demand. A read-only record has no consent tray.
+    expect(dialog.querySelector('[data-licence-acceptance]')).toBeNull();
+    for (const title of [en.modelLicense.sectionAllows, en.modelLicense.sectionSource]) {
+      const section = Array.from(dialog.querySelectorAll('details')).find(
+        (item) => item.querySelector('summary')?.textContent === title,
+      );
+      expect(section?.open).toBe(false);
+    }
     // Technical evidence and the reviewed-install preview start collapsed.
     const sections = Array.from(dialog.querySelectorAll('details')).filter((d) =>
       [en.modelLicense.sectionTechnical, en.modelLicense.sectionVerified].includes(

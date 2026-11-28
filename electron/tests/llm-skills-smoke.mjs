@@ -1,3 +1,4 @@
+import { openSettingsSection } from './settings-disclosures.mjs';
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 const browser = await chromium.launch({
@@ -52,12 +53,11 @@ try {
   await page.goto(
     (process.env.VOICESTUDIO_UI_URL || 'http://localhost:3902') + '/#/settings/models/llm',
   );
+  await openSettingsSection(page, /^LLM Skills$/);
   const toggle = page.getByRole('switch', { name: 'Dictation cleanup', exact: true });
   await toggle.waitFor();
   await page.locator('summary', { hasText: 'Unavailable fixture' }).click();
-  const routing = page
-    .locator('details')
-    .filter({ has: page.locator('summary', { hasText: 'Unavailable fixture' }) });
+  const routing = page.locator('summary', { hasText: 'Unavailable fixture' }).locator('..');
   assert.equal(
     await routing
       .getByRole('button', { name: 'Unavailable fixture', exact: true })
@@ -75,6 +75,7 @@ try {
   assert.equal(updates.at(-1).enabled, false);
   assert(await routing.getByRole('button', { name: /Local fixture/ }).isDisabled());
   await page.reload();
+  await openSettingsSection(page, /^LLM Skills$/);
   await toggle.waitFor();
   assert.equal(await toggle.getAttribute('aria-checked'), 'false');
   console.log(

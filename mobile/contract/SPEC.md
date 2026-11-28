@@ -41,15 +41,16 @@ no accounts. M1 (below) is the computer connection; M2 is on-device inference.
   (`VSTokens.text*`) are the base; scale with Dynamic Type / Android font
   scale. Body text on phones uses `editor` (16/28); controls use `ui` (14/20)
   scaled up to the platform minimum touch-readable size.
-- Radii: `radiusLg` for cards, `radiusControl` for buttons/fields. Spacing:
-  `spacingGap` between elements, `spacingInset` for screen padding (cap at 16
-  on compact widths).
+- Cards use the shared 16-point panel radius. Fields and primary actions use
+  the 10-point field radius. Both come from the Electron theme. Space elements
+  with `spacingGap` and use `spacingInset` for screen padding (cap at 16 on
+  compact widths).
 - Respect reduced motion and reduced transparency.
 - Native iOS presentation follows Apple's current HIG: automatic system navigation
   and tab-bar materials, platform button shapes and sheet curvature. Content can
   scroll beneath native chrome while controls remain in safe areas. iOS content
   cards and text fields use generated `iosCardRadius` and `iosFieldRadius`
-  tokens (continuous 24-point and 16-point corners). The Home wordmark uses
+  tokens with continuous corners. The Home wordmark uses
   generated `iosHomeWordmarkSize` (28 points), scaling with Dynamic Type;
   Android retains its generated shapes. These presentation differences preserve
   the same capabilities and consent gates on both platforms.

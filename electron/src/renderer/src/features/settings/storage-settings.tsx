@@ -1,4 +1,4 @@
-import { HardDriveIcon } from 'lucide-react';
+import { ChevronRightIcon, HardDriveIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -81,8 +81,6 @@ export function StorageSettings() {
     });
   return (
     <>
-      <DataDirectorySettings />
-      <ModelsDirectorySettings />
       <SettingsSection icon={HardDriveIcon} title={t('settings.storage_usage')}>
         <div className="flex items-center justify-between gap-3 p-4">
           <p className="text-sm text-muted-foreground">{t('settings.storage_desc')}</p>
@@ -143,7 +141,10 @@ export function StorageSettings() {
           </div>
         ))}
         {query.data?.categories.map((category) => (
-          <div key={category.id} className="space-y-2 p-4">
+          <div
+            key={category.id}
+            className="grid min-w-0 gap-x-4 gap-y-1 px-3.5 py-2.5 @2xl:grid-cols-[minmax(0,1fr)_auto] @2xl:items-center"
+          >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <h3 className="text-sm font-medium">{t('settings.storage_cat_' + category.id)}</h3>
               <span className="text-sm tabular-nums">
@@ -156,9 +157,14 @@ export function StorageSettings() {
               </span>
             </div>
             {category.path && (
-              <p className="break-all text-xs text-muted-foreground">{category.path}</p>
+              <p
+                title={category.path}
+                className="min-w-0 break-all text-xs text-muted-foreground @2xl:col-start-1"
+              >
+                {category.path}
+              </p>
             )}
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-1 @2xl:col-start-2 @2xl:row-span-2 @2xl:row-start-1 @2xl:justify-end">
               {category.path && category.exists !== false && (
                 <Button
                   size="sm"
@@ -193,13 +199,17 @@ export function StorageSettings() {
               )}
             </div>
             {category.items?.length || category.children?.length ? (
-              <details className="text-sm">
-                <summary className="cursor-pointer text-muted-foreground">
+              <details className="group/storage col-span-full mt-1 text-sm">
+                <summary className="inline-flex min-h-7 cursor-pointer list-none items-center gap-1 rounded px-1 text-xs text-muted-foreground hover:bg-muted focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+                  <ChevronRightIcon
+                    aria-hidden="true"
+                    className="size-3.5 group-open/storage:rotate-90"
+                  />
                   {t(category.id === 'hf_cache' ? 'settings.storage_top_models' : 'common.details')}
                 </summary>
-                <ul className="mt-2 space-y-2">
+                <ul className="my-1 divide-y divide-border/50 rounded-lg bg-muted/25 px-3">
                   {category.items?.map((item) => (
-                    <li key={item.name} className="flex justify-between gap-3 text-xs">
+                    <li key={item.name} className="flex justify-between gap-3 py-1.5 text-xs">
                       <span className="break-all">{item.name}</span>
                       <span className="shrink-0 tabular-nums">{fmtBytes(item.bytes)}</span>
                     </li>
@@ -207,7 +217,7 @@ export function StorageSettings() {
                   {category.children?.map((child) => (
                     <li
                       key={child.id}
-                      className="flex flex-wrap items-center justify-between gap-3 text-xs"
+                      className="flex flex-wrap items-center justify-between gap-3 py-1.5 text-xs"
                     >
                       <span>{t('settings.storage_child_' + child.id)}</span>
                       <span className="tabular-nums">
@@ -258,7 +268,13 @@ export function StorageSettings() {
           </p>
         )}
       </SettingsSection>
-      <SettingsSection icon={HardDriveIcon} title={t('updates.backup_line')}>
+      <DataDirectorySettings />
+      <ModelsDirectorySettings />
+      <SettingsSection
+        collapsible={!backup.isError}
+        icon={HardDriveIcon}
+        title={t('updates.backup_line')}
+      >
         <div className="space-y-2 p-4 text-sm text-muted-foreground">
           {backup.isPending ? (
             t('common.loading')

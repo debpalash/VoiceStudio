@@ -29,14 +29,29 @@ export default function ScalarApiReference({ spec }: { spec: Record<string, unkn
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
-    const identifyEmbeddedLandmarks = () => {
-      for (const landmark of root.querySelectorAll('main')) {
-        landmark.setAttribute('role', 'region');
-        landmark.setAttribute('aria-label', t('openapi.title'));
+    const labelEmbeddedContent = () => {
+      // The settings shell yields its main landmark to the reference once it mounts.
+      if (root.querySelector('main')) root.removeAttribute('role');
+      else root.setAttribute('role', 'main');
+      for (const notifications of root.querySelectorAll('section[aria-relevant][aria-label]')) {
+        const label = notifications.getAttribute('aria-label');
+        const prefix = t('openapi.title');
+        if (label && !label.startsWith(prefix)) {
+          notifications.setAttribute('aria-label', `${prefix} · ${label}`);
+        }
+      }
+      for (const more of root.querySelectorAll('button.show-more[aria-label]')) {
+        // Keep Scalar's endpoint group as context for the visible action.
+        more.setAttribute('aria-description', more.getAttribute('aria-label')!);
+        more.removeAttribute('aria-label');
+      }
+      // Scalar hides the code sample's Copy text until hover or keyboard focus.
+      for (const button of root.querySelectorAll('button.scalar-code-copy')) {
+        button.setAttribute('aria-label', t('transcriptions.copy'));
       }
     };
-    identifyEmbeddedLandmarks();
-    const observer = new MutationObserver(identifyEmbeddedLandmarks);
+    labelEmbeddedContent();
+    const observer = new MutationObserver(labelEmbeddedContent);
     observer.observe(root, { childList: true, subtree: true });
     return () => observer.disconnect();
   }, [t]);

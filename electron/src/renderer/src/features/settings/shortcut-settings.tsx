@@ -119,10 +119,11 @@ export function ShortcutSettings() {
   return (
     <>
       <DictationDemo />
-      <SettingsSection icon={KeyboardIcon} title={t('settings.shortcut')}>
+      <SettingsSection collapsible icon={KeyboardIcon} title={t('settings.shortcut')}>
         <SettingsRow
           id="dictation-mode"
           title={t('voicePanel.mode_label')}
+          descriptionOnDemand
           description={t('voicePanel.mode_sub')}
         >
           {(['toggle', 'hold'] as const).map((value) => (
@@ -141,6 +142,7 @@ export function ShortcutSettings() {
         <SettingsRow
           id="dictation-prompt"
           title={t('voicePanel.prompt_label')}
+          descriptionOnDemand
           description={t('voicePanel.prompt_sub')}
         >
           <Textarea

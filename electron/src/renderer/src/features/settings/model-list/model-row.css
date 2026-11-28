@@ -1,0 +1,47 @@
+.model-row-header {
+  grid-template-columns: auto minmax(0, 1fr) auto fit-content(55%) auto;
+}
+
+.model-row-header:has(h3 button:focus-visible) {
+  outline: 2px solid var(--ring);
+  outline-offset: -2px;
+}
+
+.model-row-header-actions {
+  grid-column: 4;
+  grid-row: 1;
+}
+
+@container (max-width: 24rem) {
+  .model-row-header-actions:not(:empty) {
+    grid-column: 2 / 5;
+    grid-row: 2;
+  }
+}
+
+[data-slot='model-row']:has([data-install-device]) .model-row-facts [data-compute-device],
+.model-row-facts [data-selected-badge] {
+  display: none;
+}
+
+.model-row-facts [data-model-fact],
+.model-row-facts [data-license-summary] {
+  height: auto;
+  padding-inline: 0;
+  border-color: transparent;
+  background: transparent;
+  font-size: 0.75rem;
+  font-weight: 400;
+}
+
+.model-row-facts [data-model-fact] {
+  border-width: 0;
+}
+
+.model-row-facts [data-license-summary] {
+  min-height: 1.5rem;
+}
+
+.model-row-facts [data-license-summary]:hover {
+  text-decoration: underline;
+}

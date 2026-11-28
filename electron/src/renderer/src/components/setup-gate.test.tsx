@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
@@ -34,9 +35,10 @@ vi.mock('@/features/settings/privacy-settings', () => ({
   PrivacySettings: () => <div>Privacy</div>,
 }));
 vi.mock('./analytics-consent', () => ({
-  AnalyticsConsent: ({ onRequirementChange }: { onRequirementChange(value: boolean): void }) => (
-    <button onClick={() => onRequirementChange(false)}>Choose privacy</button>
-  ),
+  AnalyticsConsent: ({ onRequirementChange }: { onRequirementChange(value: boolean): void }) => {
+    useEffect(() => onRequirementChange(true), [onRequirementChange]);
+    return <button onClick={() => onRequirementChange(false)}>Choose privacy</button>;
+  },
 }));
 vi.mock('./account-consent', async () => {
   const { useEffect } = await import('react');
@@ -114,6 +116,8 @@ it('requires passing preflight and installed models before completion', async ()
   );
   fireEvent.click(screen.getByRole('button', { name: 'setup.continue_ok' }));
   await screen.findByRole('button', { name: 'Choose privacy' });
+  expect(screen.queryByText('Privacy')).not.toBeInTheDocument();
+  fireEvent.click(screen.getByRole('button', { name: 'dub.advanced' }));
   expect(screen.getByText('Privacy')).toBeVisible();
   fireEvent.click(screen.getByRole('button', { name: 'Choose privacy' }));
   await waitFor(() =>
@@ -175,7 +179,11 @@ it('the privacy step also waits for the account choice when accounts are offered
   fireEvent.click(screen.getByRole('button', { name: 'setup.continue_ok' }));
   fireEvent.click(await screen.findByRole('button', { name: 'Choose privacy' }));
   expect(screen.getByRole('button', { name: 'setup.continue_ok' })).toBeDisabled();
+  const hint = screen.getByRole('button', { name: /setup.choose_to_continue/ });
+  fireEvent.click(hint);
+  expect(screen.getByRole('button', { name: 'Choose account' })).toHaveFocus();
   fireEvent.click(screen.getByRole('button', { name: 'Choose account' }));
+  expect(hint).not.toBeInTheDocument();
   await waitFor(() =>
     expect(screen.getByRole('button', { name: 'setup.continue_ok' })).toBeEnabled(),
   );

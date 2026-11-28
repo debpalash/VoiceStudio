@@ -12,8 +12,7 @@ import {
   recordProfileClick,
 } from './home-hero-egg';
 import { HomeChristmas, PixelSnow, currentHomeSeason } from './home-season';
-import { ExternalLink } from '@/components/external-link';
-import { releaseNotesUrl } from '@/components/setup-extras';
+import { ReleaseNotesDialog } from '@/components/release-notes-dialog';
 import { appVersion } from '@/components/bridge';
 import { useState } from 'react';
 import { ConfirmDialog } from '@/features/clone/confirm-dialog';
@@ -30,19 +29,31 @@ import {
   replaceLongformDraft,
   longformSession,
 } from '@/features/longform/longform-session';
-import { projectLibrary } from '@/features/longform/project-library';
+import { dubProjectsQuery, longformProjectsQuery } from '@/features/projects/project-queries';
+import { useHistory } from '@/hooks/use-history';
+import { openTake } from '@/lib/store/takes';
+import { setWorkspace, useWorkspace } from '@/lib/store/workspace';
+import { displayTitle, formatRelative } from '@/features/clone/format';
+import { playbackKindLabelKey, takePlaybackKind, clipTitle } from '@/lib/audio/playback-kind';
+import { formatClock } from '@/components/media-clock';
 import { openDubProject } from '@/features/dub/dub-session';
-import type { DubProject } from '@/features/projects/project-format';
+import { timestamp, type DubProject } from '@/features/projects/project-format';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
-import { apiJson } from '@/lib/api/client';
+import { apiJson, describeError } from '@/lib/api/client';
 import {
   readDraft,
   replaceRecipe,
   restoreDesignProfile,
   writeDraft,
 } from '@/features/design/design-draft';
-import { ArrowRightIcon, ArrowUpRightIcon, EyeOffIcon, FolderOpenIcon } from 'lucide-react';
+import {
+  ArrowRightIcon,
+  AudioLinesIcon,
+  EyeOffIcon,
+  LibraryIcon,
+  FolderOpenIcon,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 
 interface Destination {
@@ -79,10 +90,37 @@ const iconTones: Record<string, string> = {
     'bg-slate-100 text-slate-700 ring-slate-300/60 dark:bg-slate-300/15 dark:text-slate-200 dark:ring-slate-300/30',
 };
 
+function DestinationList({ items, primary = false }: { items: Destination[]; primary?: boolean }) {
+  return (
+    <div className={`home-destinations home-destinations--${primary ? 'primary' : 'secondary'}`}>
+      {items.map(({ to, label, description }) => (
+        <Link
+          key={to}
+          to={to}
+          data-destination={to}
+          className={`home-destination group ${primary ? 'home-destination--primary' : 'home-destination--secondary'}`}
+        >
+          <div
+            className={`home-destination-icon flex size-10 items-center justify-center rounded-xl ring-1 ring-inset shadow-[inset_0_1px_0_rgb(255_255_255/10%)] ${iconTones[to]}`}
+          >
+            <HomeFeatureIcon destination={to} />
+          </div>
+          <div className="home-destination-copy">
+            <h3>{label}</h3>
+            <p>{description}</p>
+          </div>
+          <ArrowRightIcon className="home-destination-arrow" aria-hidden="true" />
+        </Link>
+      ))}
+    </div>
+  );
+}
+
 type LongformRecent = Extract<HomeRecentProject, { kind: 'longform' }>;
 
 export function HomePage() {
-  const { t } = useTranslation();
+  const { homeLibraryOpen } = useWorkspace();
+  const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const version = appVersion();
   const season = currentHomeSeason();
@@ -96,14 +134,9 @@ export function HomePage() {
     queryFn: ({ signal }) => apiJson<ExportRecord[]>('/export/history', { signal }),
     staleTime: 30_000,
   });
-  const { data: dubProjects = [] } = useQuery({
-    queryKey: ['projects'],
-    queryFn: ({ signal }) => apiJson<DubProject[]>('/projects', { signal }),
-  });
-  const { data: longformProjects = [] } = useQuery({
-    queryKey: ['longform-projects'],
-    queryFn: projectLibrary.list,
-  });
+  const { data: dubProjects = [] } = useQuery(dubProjectsQuery);
+  const { data: longformProjects = [] } = useQuery(longformProjectsQuery);
+  const { data: history = [] } = useHistory();
   const destinations: Destination[] = [
     {
       to: '/clone',
@@ -155,10 +188,7 @@ export function HomePage() {
     ...dubProjects.map((project) => ({
       kind: 'dub' as const,
       project,
-      updatedAt:
-        (project.updated_at || 0) < 1e12
-          ? (project.updated_at || 0) * 1000
-          : project.updated_at || 0,
+      updatedAt: timestamp(project.updated_at),
     })),
     ...longformProjects.map((project) => ({
       kind: 'longform' as const,
@@ -167,11 +197,51 @@ export function HomePage() {
     })),
   ]
     .sort((a, b) => b.updatedAt - a.updatedAt)
-    .slice(0, 4);
+    .slice(0, 5);
+  const project = recentProjects[0];
+  const newestTake = history.reduce<(typeof history)[number] | undefined>(
+    (latest, item) =>
+      !latest || timestamp(item.created_at) > timestamp(latest.created_at) ? item : latest,
+    undefined,
+  );
+  const take =
+    newestTake && (!project || timestamp(newestTake.created_at) > project.updatedAt)
+      ? newestTake
+      : undefined;
+  const featured = take
+    ? {
+        title: clipTitle(displayTitle(take.text || ''), 120) || t('projects.generated_audio'),
+        kind: t(playbackKindLabelKey(takePlaybackKind(take.mode))),
+        detail: take.duration_seconds ? formatClock(take.duration_seconds) : '',
+        date: timestamp(take.created_at),
+      }
+    : project
+      ? {
+          title: project.project.name,
+          kind: t(
+            project.kind === 'dub'
+              ? 'dubWorkspace.title'
+              : project.project.mode === 'stories'
+                ? 'nav.stories'
+                : 'audiobook.title',
+          ),
+          detail: '',
+          date: project.updatedAt,
+        }
+      : null;
+  const otherProjects = (take ? recentProjects : recentProjects.slice(1)).slice(0, 4);
   const openProject = async (item: HomeRecentProject) => {
+    setProjectError(null);
     if (item.kind === 'dub') {
-      const project = await apiJson<DubProject>('/projects/' + encodeURIComponent(item.project.id));
-      if (openDubProject(project)) await navigate({ to: '/dub' });
+      try {
+        const project = await apiJson<DubProject>(
+          '/projects/' + encodeURIComponent(item.project.id),
+        );
+        if (openDubProject(project)) await navigate({ to: '/dub' });
+        else setProjectError(t('audiobook.blocked.busy'));
+      } catch (error) {
+        setProjectError(describeError(error));
+      }
       return;
     }
     if (longformSession.state.active) {
@@ -222,6 +292,15 @@ export function HomePage() {
     selectCloneProfile(profile);
     await navigate({ to: '/clone' });
   };
+  const resume = async () => {
+    if (take) {
+      setWorkspace({ editingProfileId: null, panel: null });
+      openTake(take);
+      await navigate({ to: take.mode === 'design' ? '/design' : '/clone' });
+    } else if (project) {
+      await openProject(project);
+    }
+  };
   return (
     <div className="flex h-full min-h-0 flex-col">
       {projectError && (
@@ -241,9 +320,21 @@ export function HomePage() {
       />
       <WorkspaceHeader>
         <h1 className="text-sm font-medium">{t('nav.home')}</h1>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          className="ms-auto"
+          aria-label={t('clone.saved_profiles')}
+          title={t('clone.saved_profiles')}
+          aria-expanded={homeLibraryOpen}
+          onClick={() => setWorkspace({ homeLibraryOpen: !homeLibraryOpen })}
+        >
+          <LibraryIcon />
+        </Button>
         <Link
           to="/projects"
-          className="ml-auto inline-flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground"
+          className=" inline-flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground"
         >
           <FolderOpenIcon className="size-4" />
           {t('projects.title')}
@@ -251,9 +342,134 @@ export function HomePage() {
       </WorkspaceHeader>
       <div className="min-h-0 flex-1 overflow-y-auto">
         <div className="home-content mx-auto w-full max-w-6xl">
-          <section aria-labelledby="home-new-projects">
+          <div className="home-launcher" data-returning={Boolean(featured)}>
+            {featured && (
+              <section aria-labelledby="home-continue" className="home-resume">
+                <h2 id="home-continue" className="text-sm font-medium text-muted-foreground">
+                  {t('homeUi.continueWorking')}
+                </h2>
+                <div className="my-auto min-w-0 py-4">
+                  <p className="mb-2 flex items-center gap-2 text-xs font-medium text-muted-foreground">
+                    {take ? <AudioLinesIcon size={16} /> : <FolderOpenIcon size={16} />}
+                    {featured.kind}
+                    {featured.detail && <span>· {featured.detail}</span>}
+                  </p>
+                  <h3
+                    id="home-latest-title"
+                    dir="auto"
+                    className="line-clamp-3 text-2xl leading-tight font-semibold tracking-tight [overflow-wrap:anywhere]"
+                  >
+                    {featured.title}
+                  </h3>
+                </div>
+                <div className="flex flex-wrap items-center gap-3">
+                  <Button
+                    aria-labelledby="home-resume-label home-latest-title"
+                    className="rounded-full px-4"
+                    onClick={() => void resume()}
+                  >
+                    <span id="home-resume-label">{t('common.resume')}</span>
+                    <ArrowRightIcon />
+                  </Button>
+                  {featured.date > 0 && (
+                    <span className="text-xs text-muted-foreground">
+                      {formatRelative(featured.date, i18n.language)}
+                    </span>
+                  )}
+                </div>
+              </section>
+            )}
+            <section aria-labelledby="home-create" className="min-w-0">
+              <h2 id="home-create" className="mb-2 px-1 text-lg font-semibold">
+                {t('homeUi.startCreating')}
+              </h2>
+              <DestinationList items={destinations.slice(0, 3)} primary />
+            </section>
+          </div>
+          <HomeRecentProjects items={otherProjects} onOpen={openProject} />
+          <section className="mt-7" aria-labelledby="home-workspaces">
+            <h2 id="home-workspaces" className="mb-2 px-1 text-sm font-medium">
+              {t('nav.workspaces')}
+            </h2>
+            <DestinationList items={destinations.slice(3)} />
+          </section>
+          {exports.length > 0 && (
+            <section className="mt-8">
+              <div className="mb-2 flex items-center justify-between px-1">
+                <h2 className="flex items-center gap-2 text-sm font-medium">
+                  <FolderOpenIcon className="size-4 text-muted-foreground" />
+                  {t('projects.exports')}
+                </h2>
+                <Link
+                  to="/projects"
+                  className="text-xs text-muted-foreground hover:text-foreground"
+                >
+                  {t('projects.all')}
+                </Link>
+              </div>
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-2">
+                {exports.slice(0, 4).map((record) => (
+                  <Link
+                    key={record.id}
+                    to="/projects"
+                    className="group flex min-w-0 items-center gap-3 studio-panel px-3 py-2.5 outline-none transition-colors hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <FolderOpenIcon className="size-4 shrink-0 text-primary" />
+                    <span className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-medium">
+                        {record.filename ||
+                          record.destination_path.split(/[\\/]/).pop() ||
+                          t('projects.export')}
+                      </span>
+                      {record.mode && (
+                        <span className="mt-0.5 block truncate text-xs text-muted-foreground">
+                          {record.mode}
+                        </span>
+                      )}
+                    </span>
+                    <ArrowRightIcon className="size-3.5 shrink-0 text-muted-foreground opacity-60 transition-opacity group-hover:opacity-100" />
+                  </Link>
+                ))}
+              </div>
+            </section>
+          )}
+
+          {profiles.length > 0 && (
+            <section className="mt-8">
+              {profiles.length > 0 && (
+                <div>
+                  <div className="mb-2 flex items-center justify-between px-1">
+                    <h2 className="text-sm font-medium">{t('clone.saved_profiles')}</h2>
+                    <Link
+                      to="/projects"
+                      className="text-xs text-muted-foreground hover:text-foreground"
+                    >
+                      {t('projects.all')}
+                    </Link>
+                  </div>
+                  <div className="grid gap-1 studio-panel p-2 @3xl:grid-cols-2">
+                    {profiles.slice(0, 4).map((profile) => (
+                      <div
+                        key={profile.id}
+                        className="flex min-w-0 items-center gap-3 rounded-xl px-2.5 py-2 hover:bg-accent/50"
+                      >
+                        <ProfileAvatar name={profile.name} imageUrl={profile.image_url} />
+                        <span className="min-w-0 flex-1 truncate text-sm font-medium">
+                          {profile.name}
+                        </span>
+                        <Button size="sm" variant="ghost" onClick={() => void useProfile(profile)}>
+                          {t('clone.select_profile')}
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </section>
+          )}
+          <section className="mt-8 border-t border-border pt-4" aria-labelledby="home-about">
             {heroHidden ? (
-              <h2 id="home-new-projects" className="sr-only">
+              <h2 id="home-about" className="sr-only">
                 {t('homeUi.title')}
               </h2>
             ) : (
@@ -271,7 +487,7 @@ export function HomePage() {
                 <div className="home-heading-row">
                   <div className="home-heading-copy">
                     <h2
-                      id="home-new-projects"
+                      id="home-about"
                       className="flex flex-wrap items-center gap-x-3 gap-y-2 text-3xl font-semibold tracking-[-0.035em]"
                     >
                       <Tooltip>
@@ -306,17 +522,11 @@ export function HomePage() {
                     </p>
                     <div className="home-hero-meta">
                       {version && (
-                        <ExternalLink
-                          href={releaseNotesUrl(version, getBridge()?.app?.isDev ?? true)}
-                          variant="link"
-                          showIcon={false}
-                          className="home-whats-new"
-                        >
+                        <ReleaseNotesDialog version={version} className="home-whats-new">
                           <span className="tabular-nums">{t('app.version', { version })}</span>
                           <span aria-hidden="true">·</span>
                           {t('update.whats_new')}
-                          <ArrowUpRightIcon aria-hidden="true" />
-                        </ExternalLink>
+                        </ReleaseNotesDialog>
                       )}
                       {version && profileClicks >= PROFILE_CLICKS_TO_UNLOCK && (
                         <Button
@@ -342,134 +552,7 @@ export function HomePage() {
                 </div>
               </div>
             )}
-            {[destinations.slice(0, 3), destinations.slice(3)].map((group, groupIndex) => (
-              <div
-                key={groupIndex}
-                className={`home-destinations grid grid-cols-1 gap-3 @xl:grid-cols-2 @3xl:grid-cols-3 @xl:[&>:last-child:nth-child(odd)]:col-span-2 @3xl:[&>:last-child:nth-child(odd)]:col-span-1 ${groupIndex === 0 ? 'home-destinations--primary' : 'home-destinations--secondary'}`}
-              >
-                {group.map(({ to, label, description }) => (
-                  <Link
-                    key={to}
-                    to={to}
-                    data-destination={to}
-                    className={`home-destination group ${groupIndex === 0 ? 'home-destination--primary' : 'home-destination--secondary'}`}
-                  >
-                    <div
-                      className={`home-destination-icon flex size-10 items-center justify-center rounded-xl ring-1 ring-inset shadow-[inset_0_1px_0_rgb(255_255_255/10%)] ${iconTones[to]}`}
-                    >
-                      <HomeFeatureIcon destination={to} />
-                    </div>
-                    {groupIndex === 0 && (
-                      <svg
-                        className="home-card-art"
-                        viewBox="0 0 160 72"
-                        fill="none"
-                        aria-hidden="true"
-                      >
-                        {to === '/clone' ? (
-                          <path d="M8 36h12m8-10v20m10-32v44m10-24v4m10-30v56m10-42v28m10-36v44m10-22h12m8-10v20m10-32v44m10-24v4m10-16v28m10-18h6" />
-                        ) : to === '/design' ? (
-                          <>
-                            <path d="M8 48c24 0 24-24 48-24s24 24 48 24 24-24 48-24" />
-                            <path d="M8 32c24 0 24-12 48-12s24 40 48 40 24-40 48-40" />
-                            <path d="M8 58c24 0 24-42 48-42s24 22 48 22 24-22 48-22" />
-                          </>
-                        ) : (
-                          <>
-                            <rect x="15" y="12" width="88" height="31" rx="8" />
-                            <rect x="57" y="31" width="88" height="31" rx="8" />
-                            <path d="M29 27h12m6 0h28m-4 19h23m6 0h29" />
-                          </>
-                        )}
-                      </svg>
-                    )}
-                    <div className="home-destination-copy">
-                      <h3>{label}</h3>
-                      <p>{description}</p>
-                    </div>
-                    <ArrowRightIcon className="home-destination-arrow" aria-hidden="true" />
-                  </Link>
-                ))}
-              </div>
-            ))}
           </section>
-
-          {exports.length > 0 && (
-            <section className="mt-8">
-              <div className="mb-2 flex items-center justify-between px-1">
-                <h2 className="flex items-center gap-2 text-sm font-medium">
-                  <FolderOpenIcon className="size-4 text-muted-foreground" />
-                  {t('projects.exports')}
-                </h2>
-                <Link
-                  to="/projects"
-                  className="text-xs text-muted-foreground hover:text-foreground"
-                >
-                  {t('projects.all')}
-                </Link>
-              </div>
-              <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,220px),1fr))] gap-2">
-                {exports.slice(0, 4).map((record) => (
-                  <Link
-                    key={record.id}
-                    to="/projects"
-                    className="group flex min-w-0 items-center gap-3 rounded-xl border border-border/50 bg-card/20 px-3 py-2.5 outline-none transition-colors hover:bg-accent/50 focus-visible:ring-2 focus-visible:ring-ring"
-                  >
-                    <FolderOpenIcon className="size-4 shrink-0 text-primary" />
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-medium">
-                        {record.filename ||
-                          record.destination_path.split(/[\\/]/).pop() ||
-                          t('projects.export')}
-                      </span>
-                      {record.mode && (
-                        <span className="mt-0.5 block truncate text-xs text-muted-foreground">
-                          {record.mode}
-                        </span>
-                      )}
-                    </span>
-                    <ArrowRightIcon className="size-3.5 shrink-0 text-muted-foreground opacity-60 transition-opacity group-hover:opacity-100" />
-                  </Link>
-                ))}
-              </div>
-            </section>
-          )}
-
-          <HomeRecentProjects items={recentProjects} onOpen={openProject} />
-
-          {profiles.length > 0 && (
-            <section className="mt-8">
-              {profiles.length > 0 && (
-                <div>
-                  <div className="mb-2 flex items-center justify-between px-1">
-                    <h2 className="text-sm font-medium">{t('clone.saved_profiles')}</h2>
-                    <Link
-                      to="/projects"
-                      className="text-xs text-muted-foreground hover:text-foreground"
-                    >
-                      {t('projects.all')}
-                    </Link>
-                  </div>
-                  <div className="grid gap-1 rounded-2xl border border-border/70 bg-card/30 p-2 @3xl:grid-cols-2">
-                    {profiles.slice(0, 4).map((profile) => (
-                      <div
-                        key={profile.id}
-                        className="flex min-w-0 items-center gap-3 rounded-xl px-2.5 py-2 hover:bg-accent/50"
-                      >
-                        <ProfileAvatar name={profile.name} imageUrl={profile.image_url} />
-                        <span className="min-w-0 flex-1 truncate text-sm font-medium">
-                          {profile.name}
-                        </span>
-                        <Button size="sm" variant="ghost" onClick={() => void useProfile(profile)}>
-                          {t('clone.select_profile')}
-                        </Button>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </section>
-          )}
         </div>
       </div>
     </div>

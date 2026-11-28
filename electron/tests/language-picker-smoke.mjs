@@ -93,7 +93,7 @@ try {
     await page
       .getByRole('button', { name: `${strings.clone.select_profile}: Language fixture`, exact: true })
       .click();
-    const trigger = page.getByRole('button', { name: strings.clone.language, exact: true }).first();
+    const trigger = page.getByRole('button', { name: strings.clone.language }).first();
     await trigger.waitFor();
     const openMs = await trigger.evaluate(async (element) => {
       const start = performance.now();

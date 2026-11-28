@@ -128,6 +128,8 @@
     "copied": "Kopiert"
   },
   "homeUi": {
+    "continueWorking": "Weiterarbeiten",
+    "startCreating": "Neues erstellen",
     "subtitle": "Deine quelloffene, vollständig lokale Alternative zu ElevenLabs — Stimmen klonen und gestalten, Videos synchronisieren, diktieren, transkribieren und Hörbücher in 646 Sprachen erstellen.",
     "all": "Alle",
     "allContributors": "Alle Mitwirkenden",
@@ -425,6 +427,7 @@
     "expand": "Bereich ausklappen"
   },
   "modelSettings": {
+    "searchModels": "Modelle oder Anbieter suchen",
     "localModelEnvironmentOverride": "Eine Umgebungsvariable hat Vorrang; der gespeicherte Ordner wird nicht verwendet:",
     "localModelHint": "Nur vollständige OmniVoice- oder quantisierte MLX-Qwen3-TTS-Base oder VoiceDesign-Checkpoints. Fehlende oder inkompatible lokale Dateien führen zu einem Fehler, niemals zu einem automatischen Download.",
     "localModelReset": "Standard verwenden",
@@ -467,6 +470,9 @@
     "dictation_enabled": "Diktat aktivieren"
   },
   "modelMaintenance": {
+    "installForDevice": "Für {{device}} installieren",
+    "installRuntime": "Laufzeitumgebung installieren",
+    "downloadWeights": "Modellgewichte laden",
     "download": "Herunterladen",
     "install": "Installieren",
     "installing": "arbeiten",
@@ -2327,6 +2333,8 @@
     "attest_clear": "Bestätigung entfernen"
   },
   "nav": {
+    "more_workspaces": "Weitere Arbeitsbereiche",
+    "pin_workspace": "{{name}} anheften",
     "home": "Start",
     "voice": "Stimme",
     "clone_short": "Klonen",
@@ -2392,6 +2400,14 @@
     "aria_replay": "Wiederholen Sie {{label}} durch den Transkriptor"
   },
   "setup": {
+    "drive_space": "{{free}} GiB frei · {{needed}} GiB benötigt",
+    "usage_stats": "Anonyme Nutzungsstatistik",
+    "welcome_title": "Willkommen bei VoiceStudio",
+    "welcome_runtime": "Lade zuerst die lokale Laufzeitumgebung herunter (mehrere GB). Sprachmodelle kannst du später hinzufügen.",
+    "reports_summary": "Technische Fehlerberichte mit Supermetry teilen.",
+    "analytics_summary": "Anonyme Nutzungs- und Einrichtungsstatistiken teilen.",
+    "choose_to_continue": "Wähle unter „{{section}}“ eine Option, um fortzufahren.",
+    "privacy_ready": "Die Datenschutzauswahl ist abgeschlossen.",
     "ready_desc": "Du kannst jetzt deine erste Stimme erstellen. Die Diktierfunktion kannst du jetzt oder später in den Einstellungen einrichten.",
     "system_preflight": "System-Preflight",
     "system_check_desc": "Prüfen Sie RAM, Festplatte, GPU, ffmpeg und Netzwerk. Blocker werden im Voraus gekennzeichnet, sodass Sie vor dem Herunterladen Bescheid wissen.",
@@ -2416,6 +2432,7 @@
     "hardware_cpu_no_nvidia": "Keine NVIDIA-GPU gefunden · CPU-Version (kleinerer Download)",
     "hardware_cpu_windows_arm": "Windows on Arm · CPU-Version",
     "hardware_cpu_explicit": "CPU-Version (von dir festgelegt)",
+    "configure_remote": "Remote-Backend einrichten",
     "use_other_computer": "VoiceStudio stattdessen auf einem anderen Computer verwenden",
     "help_label": "Hilfe zur Einrichtung",
     "help_install": "Installationsanleitung",
@@ -2929,6 +2946,7 @@
     "pockettts_accepted_toast": "PocketTTS-Bedingungen akzeptiert."
   },
   "engines": {
+    "startGptSovitsServer": "Starte den GPT-SoVITS-Server mit {{file}} auf Port {{port}}.",
     "selectCpuFallback": "{{engine}}: läuft auf der CPU — {{reason}}",
     "selectWithCaveat": "Zu {{engine}} gewechselt — {{reason}}",
     "acceptLicense": "Lizenz akzeptieren",
@@ -4404,7 +4422,9 @@
     "title": "Die Einrichtung scheint festzuhängen",
     "stalled_hint": "Seit fünf Minuten kein Downloadfortschritt. Weiter warten, abbrechen und erneut versuchen oder Hilfe holen. Lade das Einrichtungsprotokoll zum Teilen herunter.",
     "download_log": "Einrichtungsprotokoll herunterladen",
-    "discord": "Hilfe auf Discord",
+    "discord_short": "Discord",
+    "cloud": "Cloud",
+    "discord": "Tritt unserem Discord bei",
     "check_connection": "Downloadverbindung prüfen",
     "checking": "Verbindung wird geprüft…",
     "use_cpu": "Stattdessen die CPU-Version installieren",

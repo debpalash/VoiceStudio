@@ -128,6 +128,8 @@
     "copied": "Copiado"
   },
   "homeUi": {
+    "continueWorking": "Continuar a trabalhar",
+    "startCreating": "Começar a criar",
     "subtitle": "Sua alternativa ao ElevenLabs, de código aberto e totalmente local — clone e crie vozes, duble vídeos, dite, transcreva e crie audiolivros em 646 idiomas.",
     "all": "Todos",
     "allContributors": "Todos os colaboradores",
@@ -427,6 +429,7 @@
     "expand": "Expandir painel"
   },
   "modelSettings": {
+    "searchModels": "Pesquisar modelos ou fornecedores",
     "localModelEnvironmentOverride": "Uma variável de ambiente tem prioridade; a pasta salva não está em uso:",
     "localModelHint": "Apenas checkpoints completos do OmniVoice ou MLX Qwen3-TTS Base ou VoiceDesign quantizados. Arquivos locais ausentes ou incompatíveis geram um erro, nunca um download automático.",
     "localModelReset": "Usar o padrão",
@@ -469,6 +472,9 @@
     "dictation_enabled": "Ativar ditado"
   },
   "modelMaintenance": {
+    "installForDevice": "Instalar para {{device}}",
+    "installRuntime": "Instalar ambiente de execução",
+    "downloadWeights": "Baixar pesos",
     "download": "Baixar",
     "install": "Instalar",
     "installing": "trabalhando",
@@ -2329,6 +2335,8 @@
     "attest_clear": "Remover confirmação"
   },
   "nav": {
+    "more_workspaces": "Mais espaços de trabalho",
+    "pin_workspace": "Fixar {{name}}",
     "home": "Início",
     "voice": "Voz",
     "clone_short": "Clonar",
@@ -2394,6 +2402,14 @@
     "aria_replay": "Reproduzir {{label}} através do transcritor"
   },
   "setup": {
+    "drive_space": "{{free}} GiB livres · {{needed}} GiB necessários",
+    "usage_stats": "Estatísticas de uso anônimas",
+    "welcome_title": "Boas-vindas ao VoiceStudio",
+    "welcome_runtime": "Baixe o ambiente de execução local (vários GB) para começar. Você pode adicionar modelos de voz depois.",
+    "reports_summary": "Compartilhar relatórios de falhas técnicas com a Supermetry.",
+    "analytics_summary": "Compartilhar estatísticas anônimas de uso e configuração.",
+    "choose_to_continue": "Escolha uma opção em “{{section}}” para continuar",
+    "privacy_ready": "As escolhas de privacidade estão concluídas.",
     "ready_desc": "Você já pode criar sua primeira voz. Configure o ditado agora ou depois nas Configurações.",
     "system_preflight": "Comprovação do sistema",
     "system_check_desc": "Teste RAM, disco, GPU, ffmpeg e rede. Os bloqueadores são sinalizados antecipadamente para que você saiba antes de fazer o download.",
@@ -2418,6 +2434,7 @@
     "hardware_cpu_no_nvidia": "Nenhuma GPU NVIDIA encontrada · versão CPU (download menor)",
     "hardware_cpu_windows_arm": "Windows em Arm · versão CPU",
     "hardware_cpu_explicit": "Versão CPU (definida por você)",
+    "configure_remote": "Configurar servidor remoto",
     "use_other_computer": "Usar o VoiceStudio em outro computador",
     "help_label": "Ajuda com a configuração",
     "help_install": "Guia de instalação",
@@ -2931,6 +2948,7 @@
     "pockettts_accepted_toast": "Condições do PocketTTS aceites."
   },
   "engines": {
+    "startGptSovitsServer": "Inicie o servidor GPT-SoVITS com {{file}} na porta {{port}}.",
     "selectCpuFallback": "{{engine}}: em execução na CPU — {{reason}}",
     "selectWithCaveat": "Alterado para {{engine}} — {{reason}}",
     "acceptLicense": "Aceitar licença",
@@ -4406,7 +4424,9 @@
     "title": "A instalação parece bloqueada",
     "stalled_hint": "O download não avança há cinco minutos. Aguarde, cancele e tente novamente ou peça ajuda. Baixe o registro da instalação para compartilhar.",
     "download_log": "Baixar registro da instalação",
-    "discord": "Obter ajuda no Discord",
+    "discord_short": "Discord",
+    "cloud": "Nuvem",
+    "discord": "Entre no nosso Discord",
     "check_connection": "Verificar conexão de download",
     "checking": "Verificando conexão…",
     "use_cpu": "Instalar a versão para CPU",

@@ -1,6 +1,13 @@
 import { expect, it } from 'vitest';
 import type { CatalogueModel } from '../model-catalogue-query';
-import { familyModels, modelsForEngine, sortByRank, unclaimedModels } from './linking';
+import {
+  familyModels,
+  matchesQuery,
+  modelSearchText,
+  modelsForEngine,
+  sortByRank,
+  unclaimedModels,
+} from './linking';
 
 const model = (repo_id: string, extra: Partial<CatalogueModel> = {}): CatalogueModel => ({
   repo_id,
@@ -69,4 +76,10 @@ it('orders active, then ready, then recommended, keeping backend order for ties'
     'recommended',
     'rest',
   ]);
+});
+
+it('matches publisher aliases and words in any order across model metadata', () => {
+  const values = modelSearchText(model('facebook/nllb-200', { role: 'Translation' }));
+  expect(matchesQuery(values, 'translation meta')).toBe(true);
+  expect(matchesQuery(values, 'meta missing')).toBe(false);
 });

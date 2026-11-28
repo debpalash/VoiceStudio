@@ -5,38 +5,37 @@
   width: 100%;
   max-width: 1040px;
   margin-inline: auto;
-  padding: 16px 0 24px;
+  padding: 2px 0 16px;
   color: var(--foreground);
   container-type: inline-size;
 }
 .support-intro {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  text-align: center;
-  padding: 8px 20px 34px;
+  gap: 14px;
+  padding: 4px 0 20px;
 }
 .support-emblem {
   position: relative;
   display: grid;
   place-items: center;
-  width: 100px;
-  height: 100px;
-  margin-bottom: 22px;
+  width: 44px;
+  height: 44px;
+  flex: none;
   color: var(--primary);
 }
-.support-intro h1 {
+.support-intro h2 {
   max-width: 100%;
-  font-size: clamp(30px, 4.6cqi, 48px);
+  font-size: clamp(19px, 2.6cqi, 25px);
   font-weight: 650;
   letter-spacing: -0.045em;
   line-height: 1.08;
   text-wrap: balance;
 }
 .support-intro p {
-  max-width: 470px;
-  margin-top: 14px;
-  font-size: 15px;
+  max-width: 60ch;
+  margin-top: 4px;
+  font-size: 13px;
   line-height: 1.6;
   color: var(--muted-foreground);
   text-wrap: balance;
@@ -44,14 +43,14 @@
 .support-giving {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  border-radius: 24px;
+  border-radius: var(--radius-panel, 14px);
   background: var(--support-surface);
   border: 1px solid var(--support-line);
   overflow: hidden;
 }
 .support-progress,
 .support-checkout {
-  padding: 28px 30px;
+  padding: 16px 18px;
   min-width: 0;
 }
 .support-progress {
@@ -74,8 +73,8 @@
 .support-amounts button {
   position: relative;
   cursor: pointer;
-  min-height: 50px;
-  padding: 10px 6px;
+  min-height: 36px;
+  padding: 5px 6px;
   border: 1px solid var(--support-line);
   border-radius: 11px;
   font-size: 15px;
@@ -106,17 +105,20 @@
   margin-top: 14px;
 }
 .support-studio .support-payments a {
-  min-height: 46px;
+  min-height: 36px;
   border: 0;
   border-radius: 11px;
-  background: var(--primary);
-  color: var(--primary-foreground);
-  font-size: 14px;
+  background: var(--background);
+  border: 1px solid var(--support-line);
+  color: var(--foreground);
+  font-size: 13px;
   box-shadow: none;
 }
 /* GitHub Sponsors leads full-width; Ko-fi and PayPal share the row below. */
-.support-payments > a:first-child {
+.support-studio .support-payments > a:first-child {
   grid-column: 1 / -1;
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 .support-payments a svg:last-child {
   width: 12px;
@@ -136,7 +138,7 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 4px 14px;
-  padding: 17px 0 27px;
+  padding: 7px 0 12px;
 }
 .support-community > span {
   font-size: 12px;
@@ -149,7 +151,7 @@
   border: 0;
   background: transparent;
   box-shadow: none;
-  color: var(--primary);
+  color: var(--accent-text);
   font-size: 13px;
   white-space: normal;
 }
@@ -161,26 +163,26 @@
 .support-opportunities {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 18px;
+  gap: 12px;
 }
 .support-tile {
   display: flex;
   flex-direction: column;
   min-width: 0;
-  padding: 26px 28px 18px;
+  padding: 16px 18px 10px;
   border: 1px solid var(--support-line);
-  border-radius: 22px;
+  border-radius: var(--radius-panel, 14px);
   background: var(--support-surface);
 }
 .support-tile-icon {
-  width: 27px;
-  height: 27px;
+  width: 20px;
+  height: 20px;
   stroke-width: 1.5;
-  margin-bottom: 17px;
+  margin-bottom: 8px;
   color: var(--muted-foreground);
 }
 .support-tile h2 {
-  font-size: 21px;
+  font-size: 17px;
   font-weight: 600;
   line-height: 1.2;
   letter-spacing: -0.025em;
@@ -195,8 +197,8 @@
   display: flex;
   align-items: center;
   gap: 12px;
-  margin: 20px 0;
-  padding: 15px;
+  margin: 12px 0;
+  padding: 10px;
   border: 1px dashed color-mix(in srgb, var(--foreground) 20%, transparent);
   border-radius: 12px;
   color: var(--muted-foreground);
@@ -253,9 +255,9 @@
   object-fit: contain;
 }
 .support-contact {
-  margin-top: 28px;
+  margin-top: 16px;
   border-top: 1px solid var(--support-line);
-  padding-top: 18px;
+  padding-top: 12px;
 }
 .support-contact-heading {
   display: flex;
@@ -279,11 +281,11 @@
 }
 .support-studio .support-channel-grid a {
   height: auto;
-  min-height: 86px;
+  min-height: 52px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  padding: 12px 8px;
+  gap: 6px;
+  padding: 6px 4px;
   border: 1px solid transparent;
   border-radius: 14px;
   background: transparent;
@@ -352,7 +354,7 @@
   .support-progress,
   .support-checkout,
   .support-tile {
-    padding: 22px;
+    padding: 14px;
   }
   .support-channel-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));

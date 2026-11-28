@@ -69,7 +69,7 @@ describe('expanded sidebar', () => {
     expect(versionTranslationKey(false)).toBe('app.version');
     const link = screen.getByRole('link', { name: /app\.name app\.version/ });
     expect(link.getAttribute('href')).toBe('/');
-    expect(link.getAttribute('aria-label')).toContain('@7.1.0');
+    expect(link).toHaveAccessibleName(/@7\.1\.0/);
   });
 
   it('closes through the header control', () => {
@@ -95,7 +95,7 @@ describe('icon rail', () => {
   it('opens on a double click only', () => {
     show({ compact: true });
     const rail = document.querySelector('[data-slot="compact-main-sidebar"]')!;
-    expect(rail.getAttribute('aria-label')).toBe('clone.saved_profiles');
+    expect(rail.getAttribute('aria-label')).toBe('app.name');
     fireEvent.click(rail);
     expect(host.open).not.toHaveBeenCalled();
     fireEvent.doubleClick(rail);

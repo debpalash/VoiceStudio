@@ -7,7 +7,14 @@ type SynthesisDockProps = HTMLAttributes<HTMLDivElement> & {
 
 export function SynthesisDock({ output, children, className, ...props }: SynthesisDockProps) {
   return (
-    <div className={cn('z-10 mt-auto shrink-0 bg-background', className)} {...props}>
+    <div
+      data-slot="synthesis-dock"
+      className={cn(
+        'composer-surface relative z-10 mx-auto mt-auto mb-3 w-[calc(100%-1.5rem)] max-w-4xl shrink-0',
+        className,
+      )}
+      {...props}
+    >
       {output}
       {children}
     </div>

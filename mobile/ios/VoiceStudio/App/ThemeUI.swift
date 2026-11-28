@@ -29,9 +29,9 @@ private struct StudioButton: ViewModifier {
     let kind: VSButtonKind
     @ViewBuilder func body(content: Content) -> some View {
         if kind == .primary {
-            content.buttonStyle(.borderedProminent).buttonBorderShape(.capsule).controlSize(.large)
+            content.buttonStyle(.borderedProminent).buttonBorderShape(.roundedRectangle(radius: VSTokens.iosFieldRadius)).controlSize(.large)
         } else if kind == .secondary {
-            content.buttonStyle(.bordered).buttonBorderShape(.capsule).controlSize(.large)
+            content.buttonStyle(.bordered).buttonBorderShape(.roundedRectangle(radius: VSTokens.iosFieldRadius)).controlSize(.large)
         } else {
             content.buttonStyle(StudioPlainButtonStyle())
         }
@@ -113,6 +113,12 @@ struct Card<Content: View>: View {
         VStack(alignment: .leading, spacing: VSTokens.spacingGap) { content }
             .frame(maxWidth: .infinity, alignment: .leading).padding(Theme.compactInset)
             .background(theme.color("surface"), in: RoundedRectangle(cornerRadius: VSTokens.iosCardRadius, style: .continuous))
+            .overlay {
+                RoundedRectangle(cornerRadius: VSTokens.iosCardRadius, style: .continuous)
+                    .strokeBorder(theme.color("border"))
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
+            }
     }
 }
 struct RootView: View {

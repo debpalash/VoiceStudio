@@ -128,6 +128,8 @@
     "copied": "Copied"
   },
   "homeUi": {
+    "continueWorking": "Continue working",
+    "startCreating": "Start creating",
     "subtitle": "Your open-source, fully local alternative to ElevenLabs — clone and design voices, dub videos, dictate, transcribe, and create audiobooks in 646 languages.",
     "all": "All",
     "allContributors": "All contributors",
@@ -341,6 +343,8 @@
     "not_found_body": "This address doesn't match any page in VoiceStudio."
   },
   "nav": {
+    "more_workspaces": "More workspaces",
+    "pin_workspace": "Pin {{name}}",
     "home": "Home",
     "voice": "Voice",
     "clone_short": "Clone",
@@ -435,6 +439,7 @@
     "offline_bar": "Engine busy, reconnecting automatically"
   },
   "engines": {
+    "startGptSovitsServer": "Start the GPT-SoVITS server with {{file}} on port {{port}}.",
     "selectCpuFallback": "{{engine}}: running on CPU — {{reason}}",
     "selectWithCaveat": "Switched to {{engine}} — {{reason}}",
     "none_ready_title": "Text-to-speech is not ready",
@@ -850,6 +855,7 @@
     "expand": "Expand pane"
   },
   "modelSettings": {
+    "searchModels": "Search models or publishers",
     "localModelEnvironmentOverride": "Environment override is active; the saved folder is not in use:",
     "localModelHint": "Complete OmniVoice or quantized MLX Qwen3-TTS Base or VoiceDesign checkpoints only. Missing or incompatible local assets cause an error, never an automatic download.",
     "localModelReset": "Use default",
@@ -892,6 +898,9 @@
     "dictation_enabled": "Enable dictation"
   },
   "modelMaintenance": {
+    "installForDevice": "Install for {{device}}",
+    "installRuntime": "Install runtime",
+    "downloadWeights": "Download weights",
     "download": "Download",
     "install": "Install",
     "installing": "working",
@@ -2479,6 +2488,14 @@
     "aria_replay": "Replay {{label}} through transcriber"
   },
   "setup": {
+    "drive_space": "{{free}} GiB free · {{needed}} GiB needed",
+    "usage_stats": "Anonymous usage statistics",
+    "welcome_title": "Welcome to VoiceStudio",
+    "welcome_runtime": "Download the local runtime (several GB) to get started. You can add voice models later.",
+    "reports_summary": "Share technical failure reports with Supermetry.",
+    "analytics_summary": "Share anonymous usage and setup statistics.",
+    "choose_to_continue": "Choose an option under {{section}} to continue",
+    "privacy_ready": "Privacy choices are complete.",
     "ready_desc": "You’re ready to create your first voice. You can set up dictation now or later in Settings.",
     "system_preflight": "System preflight",
     "system_check_desc": "Probe RAM, disk, GPU, and network. Blockers are flagged upfront so you know before downloading.",
@@ -2503,6 +2520,7 @@
     "hardware_cpu_no_nvidia": "No NVIDIA GPU found · CPU build (smaller download)",
     "hardware_cpu_windows_arm": "Windows on Arm · CPU build",
     "hardware_cpu_explicit": "CPU build (set by you)",
+    "configure_remote": "Set up remote backend",
     "use_other_computer": "Use VoiceStudio on another computer instead",
     "help_label": "Setup help",
     "help_install": "Install guide",
@@ -4404,7 +4422,9 @@
     "title": "Setup appears stuck",
     "stalled_hint": "No download progress for five minutes. Keep waiting, cancel and retry, or ask for help. Download the setup log to share.",
     "download_log": "Download setup log",
-    "discord": "Get help on Discord",
+    "discord_short": "Discord",
+    "cloud": "Cloud",
+    "discord": "Join our Discord",
     "check_connection": "Check download connection",
     "checking": "Checking connection…",
     "use_cpu": "Install the CPU version instead",
