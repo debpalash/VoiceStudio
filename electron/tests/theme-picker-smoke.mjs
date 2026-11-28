@@ -124,7 +124,7 @@ try {
   );
   const workspace = page.locator('[data-slot=workspace-content]');
   const panel = page.locator('[data-slot=settings-row]').first().locator('..');
-  assert.equal(await workspace.evaluate((el) => getComputedStyle(el).borderRadius), '16px');
+  assert.equal(await workspace.evaluate((el) => getComputedStyle(el).borderRadius), '0px');
   assert.equal(await panel.evaluate((el) => getComputedStyle(el).borderRadius), '16px');
   await page.setViewportSize({ width: 640, height: 720 });
   assert.equal(await workspace.evaluate((el) => getComputedStyle(el).marginInlineEnd), '0px');
