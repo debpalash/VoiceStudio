@@ -42,7 +42,7 @@ export function WorkspacePane({
       data-layout={layout}
       style={{ width, maxWidth: 'calc(100% - 3rem)' }}
       className={cn(
-        'workspace-pane relative flex h-full min-h-0 shrink-0 flex-col border-l border-border/55 bg-sidebar shadow-[inset_1px_0_0_color-mix(in_oklab,var(--foreground)_2%,transparent)]',
+        'workspace-pane relative flex h-full min-h-0 shrink-0 flex-col',
         className,
       )}
     >

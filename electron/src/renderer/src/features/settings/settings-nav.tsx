@@ -162,7 +162,7 @@ export function SettingsNav({
   );
 
   return (
-    <aside className="flex w-[clamp(11rem,20vw,17rem)] shrink-0 flex-col border-r border-sidebar-border/50 bg-sidebar text-sidebar-foreground shadow-[inset_-1px_0_0_color-mix(in_oklab,var(--foreground)_2%,transparent)]">
+    <aside className="settings-sidebar flex w-[clamp(11rem,20vw,17rem)] shrink-0 flex-col text-sidebar-foreground">
       <div
         data-slot="settings-column-header"
         className="workspace-titlebar flex h-12 shrink-0 items-center gap-2 px-3"

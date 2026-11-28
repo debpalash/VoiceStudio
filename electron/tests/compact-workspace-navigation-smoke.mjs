@@ -9,27 +9,32 @@ async function expectFocus(page, locator) {
   );
 }
 async function expectWorkspaceHeader(page) {
-  const snapshot = await page.waitForFunction(() => {
-    const styles = Array.from(document.querySelectorAll('main .workspace-titlebar')).flatMap((element) => {
-      if (!element.getBoundingClientRect().height) return [];
+  await page.locator('main .workspace-titlebar').first().waitFor();
+  const chrome = page.locator(
+    '[data-slot="workspace-content"], .brand-sidebar, .secondary-sidebar, .workspace-pane, .workspace-titlebar, .settings-sidebar',
+  );
+  const surfaces = await chrome.evaluateAll((nodes) =>
+    nodes.filter((element) => element.clientHeight).map((element) => {
       const style = getComputedStyle(element);
-      return [{
-        background: style.backgroundColor,
-        backdrop: style.backdropFilter,
-        header: element.matches('[data-slot="workspace-header"]'),
+      return {
+        name: element.dataset.slot || element.tagName,
+        color: style.backgroundColor,
+        image: style.backgroundImage,
         border: style.borderBottomWidth,
-      }];
-    });
-    return styles.length ? styles : false;
-  });
-  const styles = await snapshot.jsonValue();
-  for (const style of styles) {
-    assert.equal(style.backdrop, 'none', page.url());
-    if (style.header) {
-      assert.notEqual(style.background, 'rgba(0, 0, 0, 0)', page.url());
-      assert.equal(style.border, '1px', page.url());
-    }
+      };
+    }),
+  );
+  for (const surface of surfaces) {
+    assert.equal(surface.color, 'rgba(0, 0, 0, 0)', surface.name);
+    assert.equal(surface.image, 'none', surface.name);
+    if (surface.name === 'workspace-header') assert.equal(surface.border, '0px');
   }
+  const frame = page.locator('[data-slot="workspace-content"]').first();
+  const edges = await frame.evaluate((element) => {
+    const style = getComputedStyle(element);
+    return [style.borderTopWidth, style.borderRadius, style.marginInlineEnd, style.marginBlockEnd];
+  });
+  assert.deepEqual(edges, ['0px', '0px', '0px', '0px']);
 }
 try {
   const page = await openMockedPage(browser, {
