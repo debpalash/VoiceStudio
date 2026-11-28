@@ -1,8 +1,8 @@
 # Support page
 
-Settings → Support opens with a full-width donation panel. Choose an amount and a provider. PayPal carries the selected amount into checkout. GitHub Sponsors and Ko-fi let you choose it on their sites. The same panel links to GitHub and Discord for other ways to help.
+Settings → Support opens with a full-width donation panel. Choose an amount and a provider. PayPal carries the selected amount into checkout. GitHub Sponsors and Ko-fi let you choose it on their sites.
 
-Sponsors, VoiceStudio Pro, and contact channels follow in that order at every window width. The contact section includes bug reports and private security reporting.
+Sponsors, VoiceStudio Pro, and contact channels follow in that order at every window width. Sponsor logos link to each sponsor, and Become a sponsor opens the inquiry form. The contact section includes GitHub, Discord, bug reports and private security reporting.
 
 Workspace headers link to Support immediately before Search. Integrations is reachable from the sidebar and opens the directory; sponsored entries carry a Featured badge on their card. There is no app-wide footer, partnership form or sponsor tooltip; sponsor and contact details live on this page and in Settings.
 

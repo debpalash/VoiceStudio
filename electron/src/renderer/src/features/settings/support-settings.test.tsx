@@ -29,13 +29,11 @@ it('opens only the explicit destination and applies selected amounts only to Pay
     'href',
     'https://ko-fi.com/debpalash',
   );
-  const sponsors = screen.getAllByRole('link', { name: 'GitHub Sponsors' });
-  expect(sponsors).toHaveLength(2);
-  for (const link of sponsors)
-    expect(link).toHaveAttribute('href', 'https://github.com/sponsors/debpalash');
+  const sponsors = screen.getByRole('link', { name: 'GitHub Sponsors' });
+  expect(sponsors).toHaveAttribute('href', 'https://github.com/sponsors/debpalash');
   expect(
     within(screen.getByRole('group', { name: 'donate.choose_method' })).getAllByRole('link')[0],
-  ).toBe(sponsors[0]);
+  ).toBe(sponsors);
   fireEvent.click(paypal);
   expect(mock.open).toHaveBeenCalledOnce();
   expect(mock.open).toHaveBeenCalledWith('https://paypal.me/palashCoder/20');

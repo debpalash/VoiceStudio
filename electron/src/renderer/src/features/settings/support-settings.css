@@ -33,21 +33,12 @@
   line-height: 1.08;
   text-wrap: balance;
 }
-.support-intro p {
-  max-width: 60ch;
-  margin-top: 4px;
-  font-size: 13px;
-  line-height: 1.6;
-  color: var(--muted-foreground);
-  text-wrap: balance;
-}
 .support-giving {
   border: 1px solid var(--support-line);
   border-radius: var(--radius-panel, 14px);
   background: var(--support-surface);
 }
-.support-checkout,
-.support-tile {
+.support-checkout {
   padding: clamp(16px, 3cqi, 28px);
   min-width: 0;
 }
@@ -124,161 +115,87 @@
   font-size: 12px;
   color: var(--muted-foreground);
 }
-.support-community {
-  display: flex;
-  justify-content: flex-start;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 4px 14px;
-  padding: 0 clamp(16px, 3cqi, 28px);
-  border-top: 1px solid var(--support-line);
-}
-.support-community > span {
-  font-size: 12px;
-  color: var(--muted-foreground);
-}
-.support-studio .support-community a,
-.support-studio .support-tile-actions a {
-  min-height: 44px;
-  padding: 6px 0;
-  border: 0;
-  background: transparent;
-  box-shadow: none;
-  color: var(--accent-text);
-  font-size: 13px;
-  white-space: normal;
-}
-.support-community a svg:last-child,
-.support-tile-actions a svg:last-child {
-  width: 12px;
-  height: 12px;
-}
-.support-opportunities {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 12px;
-}
-.support-tile {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-  padding: 16px 18px 10px;
-  border: 1px solid var(--support-line);
-  border-radius: var(--radius-panel, 14px);
-  background: var(--support-surface);
-}
-.support-tile-icon {
-  width: 20px;
-  height: 20px;
-  stroke-width: 1.5;
-  margin-bottom: 8px;
-  color: var(--muted-foreground);
-}
-.support-tile h2 {
-  font-size: 17px;
-  font-weight: 600;
-  line-height: 1.2;
-  letter-spacing: -0.025em;
-}
-.support-tile p {
-  color: var(--muted-foreground);
-  font-size: 13px;
-  line-height: 1.65;
-  margin-top: 10px;
-}
-.support-tile {
-  border-radius: var(--radius-panel, 14px);
-  border: 1px solid var(--support-line);
-}
-.support-tile-icon {
-  float: inline-end;
-}
+.support-section-heading,
 .support-license {
-  background: color-mix(in srgb, var(--primary) 5%, var(--background));
-}
-.support-pro-action {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 40px;
-  margin-top: 14px;
-  padding-inline: 14px;
-  border-radius: var(--studio-field-radius, 10px);
-  background: var(--foreground);
-  color: var(--background);
-  font-size: 13px;
-  font-weight: 600;
-  cursor: pointer;
-}
-.support-tile-actions {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 18px;
-  margin-top: 10px;
-}
-.support-sponsor-group {
-  padding-block: 12px;
-}
-.support-sponsor-group h3 {
-  margin-bottom: 8px;
-  font-size: 12px;
-  color: var(--muted-foreground);
-}
-.support-sponsor-group > div {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-.support-sponsor-group img {
-  max-width: 80px;
-  max-height: 26px;
-  object-fit: contain;
-}
-.support-contact {
-  padding-block: 4px;
-}
-.support-contact-heading {
   display: flex;
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px;
-  margin-bottom: 14px;
+  gap: 8px 16px;
 }
-.support-contact-heading button {
-  min-height: 44px;
+.support-section-heading h2,
+.support-license h2 {
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+}
+.support-section-heading a {
+  color: var(--accent-text);
+  white-space: normal;
+}
+.support-sponsor-group h3,
+.support-sponsors p {
+  margin-block: 6px;
+  font-size: 12px;
+  color: var(--muted-foreground);
+}
+.support-sponsor-group > div {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(140px, 100%), 1fr));
+  gap: 2px;
+  border-radius: var(--radius-panel, 14px);
+  overflow: hidden;
+}
+.support-studio .support-sponsor-group a {
+  height: auto;
+  min-height: 66px;
+  border-radius: 0;
+  padding: 10px 14px;
+  gap: 10px;
+  background: var(--support-surface);
+  font-size: 15px;
+  font-weight: 600;
+  white-space: normal;
+}
+.support-studio .support-sponsor-group a:focus-visible {
+  outline-offset: -3px;
+}
+.support-sponsor-group img {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+}
+.support-license {
+  border-block: 1px solid var(--support-line);
+  padding-block: 12px;
+}
+.support-pro-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border-radius: var(--studio-field-radius, 10px);
+  color: var(--accent-text);
+  background: var(--support-surface);
+  cursor: pointer;
+  font-size: 13px;
 }
 .support-channel-grid {
-  display: grid;
-  grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 12px;
+  margin-top: 8px;
 }
 .support-studio .support-channel-grid a {
   height: auto;
-  min-height: 52px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  padding: 6px 4px;
-  border: 1px solid transparent;
-  border-radius: 14px;
-  background: transparent;
-  box-shadow: none;
-  white-space: normal;
-  text-align: center;
+  min-height: 34px;
+  padding: 4px 6px;
   color: var(--muted-foreground);
-  font-size: 12px;
-  line-height: 1.4;
+  white-space: normal;
 }
-.support-channel-grid a > svg:first-child {
-  width: 21px;
-  height: 21px;
-  stroke-width: 1.5;
-  color: var(--foreground);
-}
-.support-channel-grid a > svg:last-child {
-  display: none;
+.support-channel-grid svg {
+  width: 15px;
+  height: 15px;
 }
 .support-studio a:focus-visible,
 .support-studio button:focus-visible {
@@ -291,10 +208,9 @@
     border-color: var(--support-line);
     color: var(--foreground);
   }
-  .support-studio .support-community a:hover,
-  .support-studio .support-tile-actions a:hover {
-    text-decoration: underline;
-    text-underline-offset: 4px;
+  .support-studio .support-sponsor-group a:hover,
+  .support-pro-action:hover {
+    background: var(--muted);
   }
   .support-amounts button:hover {
     border-color: var(--primary);
@@ -315,14 +231,6 @@
   .support-payments a:active,
   .support-amounts button:active {
     transform: scale(0.97);
-  }
-}
-@container (max-width: 660px) {
-  .support-channel-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  .support-intro {
-    padding-inline: 0;
   }
 }
 @container (max-width: 420px) {

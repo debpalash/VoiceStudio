@@ -4,7 +4,6 @@ import {
   CheckIcon,
   CoffeeIcon,
   CreditCardIcon,
-  GemIcon,
   Globe2Icon,
   HeartIcon,
   LightbulbIcon,
@@ -45,6 +44,7 @@ export function SupportSettings() {
     }))
     .filter((group) => group.sponsors.length);
   const channels = [
+    ['support.star_github', 'https://github.com/debpalash/VoiceStudio', StarIcon],
     ['contact.feature_cta', ISSUES_URL, LightbulbIcon],
     ['contact.community_cta', DISCORD_URL, MessagesSquareIcon],
     ['contact.follow_cta', X_URL, RadioIcon],
@@ -61,7 +61,6 @@ export function SupportSettings() {
         </div>
         <div>
           <h2>{t('donate.hero_title')}</h2>
-          <p>{t('donate.footer')}</p>
         </div>
       </header>
 
@@ -103,29 +102,21 @@ export function SupportSettings() {
             </ExternalLink>
           </div>
         </div>
-        <div className="support-community" role="group" aria-label={t('support.other_ways')}>
-          <span>{t('support.other_ways')}</span>
-          <ExternalLink href="https://github.com/debpalash/VoiceStudio">
-            <StarIcon aria-hidden="true" />
-            {t('support.star_github')}
-          </ExternalLink>
-          <ExternalLink href={DISCORD_URL}>
-            <MessagesSquareIcon aria-hidden="true" />
-            {t('support.join_discord')}
+      </section>
+      <section className="support-sponsors" aria-labelledby="support-sponsors-heading">
+        <div className="support-section-heading">
+          <h2 id="support-sponsors-heading">{t('support.sponsors_title')}</h2>
+          <ExternalLink href={SPONSOR_CONTACT.githubIssue} variant="link">
+            {t('support.sponsors_become')}
           </ExternalLink>
         </div>
-      </section>
-      <section className="support-tile support-sponsors" aria-labelledby="support-sponsors-heading">
-        <GemIcon className="support-tile-icon" aria-hidden="true" />
-        <h2 id="support-sponsors-heading">{t('support.sponsors_title')}</h2>
-        <p>{t(SPONSORS.length ? 'support.sponsors_lead' : 'support.sponsors_empty_title')}</p>
-        {SPONSORS.length === 0 && <p>{t('support.sponsors_perk')}</p>}
+        {SPONSORS.length === 0 && <p>{t('support.sponsors_empty_title')}</p>}
         {sponsorGroups.map(({ tier, sponsors }) => (
           <div key={tier} className="support-sponsor-group">
             {tier && <h3>{t('support.sponsors_tier_' + tier)}</h3>}
             <div>
               {sponsors.map((sponsor) => (
-                <ExternalLink key={sponsor.url} href={sponsor.url}>
+                <ExternalLink key={sponsor.url} href={sponsor.url} variant="ghost" showIcon={false}>
                   <img src={sponsor.logoUrl} alt="" loading="lazy" />
                   {sponsor.name}
                 </ExternalLink>
@@ -133,20 +124,9 @@ export function SupportSettings() {
             </div>
           </div>
         ))}
-        <div className="support-tile-actions">
-          <ExternalLink href={SPONSOR_CONTACT.githubSponsors}>GitHub Sponsors</ExternalLink>
-          <ExternalLink href={SPONSOR_CONTACT.githubIssue}>
-            {t('support.sponsors_become')}
-          </ExternalLink>
-          <ExternalLink href={SPONSOR_CONTACT.docsUrl}>
-            {t('support.sponsors_learn_more')}
-          </ExternalLink>
-        </div>
       </section>
-      <section className="support-tile support-license" aria-labelledby="support-pro-heading">
+      <section className="support-license" aria-labelledby="support-pro-heading">
         <h2 id="support-pro-heading">{t('proPage.title')}</h2>
-        <p>{t('proPage.hero_body')}</p>
-        <p>{t('proPage.billing_note')}</p>
         <button
           type="button"
           onClick={() => runRendererTask('Open Pro', () => navigate({ to: '/pro' }))}
@@ -158,13 +138,13 @@ export function SupportSettings() {
       </section>
 
       <section className="support-contact" aria-labelledby="support-contact-heading">
-        <div className="support-contact-heading">
+        <div className="support-section-heading">
           <h2 id="support-contact-heading">{t('contact.channels_label')}</h2>
           <ReportBug />
         </div>
         <div className="support-channel-grid">
           {channels.map(([label, href, Icon]) => (
-            <ExternalLink key={href} href={href}>
+            <ExternalLink key={href} href={href} variant="ghost" showIcon={false}>
               <Icon aria-hidden="true" />
               <span>{t(label)}</span>
             </ExternalLink>
