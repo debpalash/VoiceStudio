@@ -15,6 +15,7 @@ const TOP_GAP = 40;
 export const workflowMinZoom = Number.EPSILON;
 // The floating step palette occupies the first 52px of the canvas.
 export const workflowFitPadding = { left: '64px', right: 0.1, top: 0.1, bottom: 0.1 } as const;
+export const workflowMinZoom = 0.01;
 
 /**
  * A workflow opens with every step in view, never past its natural size, and
