@@ -18,6 +18,7 @@ dub generator consumes whole segments today.
 """
 from __future__ import annotations
 
+import asyncio
 import functools
 import inspect
 import logging
@@ -5348,7 +5349,8 @@ async def resolve_generation_backend(
 
     ensure_engine_licence(backend_cls)
     try:
-        ok, msg = backend_cls.is_available()
+        # An engine's first probe can import its entire inference runtime.
+        ok, msg = await asyncio.to_thread(backend_cls.is_available)
     except Exception as exc:  # noqa: BLE001 — surface as an actionable ValueError
         ok, msg = False, f"{type(exc).__name__}: {exc}"
     if not ok:
