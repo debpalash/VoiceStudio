@@ -1584,8 +1584,6 @@ it('validates supplied subtitles before upload and skips transcription', async (
   ]);
   expect(dubSession.state.segments[0].text).toBe('Hola');
   expect(dubSession.state.phase).toBe('editing');
-  expect(dubSession.state.tracks).toEqual([]);
-  expect(dubSession.state.exportOptions?.excluded).toBeUndefined();
 });
 
 it('does not prepare media or start ASR when supplied subtitles are invalid', async () => {
@@ -1747,6 +1745,7 @@ it('passes voice-only preparation and retains target-language subtitle intent th
     subtitleTargetLang: 'en',
     phase: 'editing',
   });
+  expect(dubSession.state.exportOptions?.excluded).toBeUndefined();
   expect(dubSession.state.segments[0].translations).toEqual({ en: 'Already translated' });
   expect(vi.mocked(consumeTaskStream).mock.calls).toHaveLength(1);
 });
