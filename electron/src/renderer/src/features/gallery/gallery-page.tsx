@@ -9,7 +9,7 @@ import {
   SlidersHorizontalIcon,
   TagIcon,
 } from 'lucide-react';
-import { SecondarySidebar } from '@/components/workspace-sidebar';
+import { focusSidebarControl, SecondarySidebar } from '@/components/workspace-sidebar';
 import { WorkspaceHeader } from '@/components/app-shell/workspace-header';
 import { PipelineFailure } from '@/components/pipeline-failure';
 import { CommunityView } from './community-view';
@@ -184,7 +184,7 @@ export function GalleryPage() {
     setSearch('');
     setQuery('');
     setFavoritesOnly(false);
-    searchInput.current?.focus();
+    focusSidebarControl(searchInput.current);
   };
   return (
     <div className="flex h-full min-h-0 flex-col">
