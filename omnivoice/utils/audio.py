@@ -97,7 +97,7 @@ def trim_passage_to_pauses(
 
 def format_reference_duration(duration_s: float) -> str:
     """Show sub-second differences down to one sample at supported sample rates."""
-    return f"{duration_s:.6f}".rstrip("0").rstrip(".")
+    return str(round(float(duration_s), 6))
 
 
 def clone_ref_transcript_too_long_message(duration_s: float) -> str:
