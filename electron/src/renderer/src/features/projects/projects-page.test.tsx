@@ -24,6 +24,11 @@ vi.mock('@/components/pipeline-failure', () => ({
 }));
 vi.mock('@/components/profile-avatar', () => ({ ProfileAvatar: () => null }));
 vi.mock('@tanstack/react-router', () => ({
+  Link: ({ to, children, ...props }: any) => (
+    <a href={to} {...props}>
+      {children}
+    </a>
+  ),
   useNavigate: () => vi.fn(),
   useSearch: () => '',
   useLocation: () => undefined,

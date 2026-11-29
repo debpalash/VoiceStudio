@@ -20,7 +20,7 @@ import { ImportsView } from './imports-view';
 import { FACETS } from '@shared/components/gallery/facets';
 import { FAVORITES_KEY, readFavorites, favoriteCatalogue } from './favorites';
 import { useEffect, useRef, useState } from 'react';
-import { useNavigate } from '@tanstack/react-router';
+import { Link, useNavigate } from '@tanstack/react-router';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { LoaderCircleIcon, StarIcon } from 'lucide-react';
@@ -363,7 +363,8 @@ export function GalleryPage() {
                     <Button
                       size="sm"
                       variant="outline"
-                      onClick={() => void navigate({ to: '/design' })}
+                      nativeButton={false}
+                      render={<Link to="/design" />}
                     >
                       {t('nav.design')}
                     </Button>

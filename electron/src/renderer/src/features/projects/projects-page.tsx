@@ -17,7 +17,7 @@ import {
 } from '../longform/longform-session';
 import { projectLibrary } from '../longform/project-library';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation, useNavigate, useSearch } from '@tanstack/react-router';
+import { Link, useLocation, useNavigate, useSearch } from '@tanstack/react-router';
 import { dubProjectsQuery, longformProjectsQuery } from './project-queries';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -668,7 +668,8 @@ export function ProjectsPage() {
                       key={to}
                       variant="outline"
                       size="sm"
-                      onClick={() => void navigate({ to })}
+                      nativeButton={false}
+                      render={<Link to={to} />}
                     >
                       {t(label)}
                     </Button>
