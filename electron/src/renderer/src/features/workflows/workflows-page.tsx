@@ -44,7 +44,7 @@ import { STEP_DRAG_TYPE, WorkflowStepPalette } from './workflow-step-palette';
 import { nodeTypes, stepSummary, type CanvasNode } from './workflow-step-node';
 import { WorkflowTemplatePicker } from './workflow-template-picker';
 import { WorkflowTitleBar } from './workflow-title-bar';
-import { FitWorkflowOnOpen, workflowFitPadding } from './workflow-fit';
+import { FitWorkflowOnOpen, workflowFitPadding, workflowMinZoom } from './workflow-fit';
 
 function WorkflowCanvas({
   onCalls,
@@ -360,7 +360,7 @@ function WorkflowCanvas({
             }
             // Framed by FitWorkflowOnOpen once the steps are measured.
             defaultViewport={{ x: 64, y: 40, zoom: 0.95 }}
-            minZoom={0.2}
+            minZoom={workflowMinZoom}
             maxZoom={1.8}
             deleteKeyCode={running ? null : ['Backspace', 'Delete']}
           >

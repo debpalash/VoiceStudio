@@ -12,6 +12,7 @@ import {
 const TOP_GAP = 40;
 // The floating step palette occupies the first 52px of the canvas.
 export const workflowFitPadding = { left: '64px', right: 0.1, top: 0.1, bottom: 0.1 } as const;
+export const workflowMinZoom = 0.01;
 
 /**
  * A workflow opens with every step in view, never past its natural size, and
@@ -19,7 +20,7 @@ export const workflowFitPadding = { left: '64px', right: 0.1, top: 0.1, bottom: 
  * pushed to the vertical middle of a tall canvas.
  */
 export function openingViewport(bounds: Rect, width: number, height: number): Viewport {
-  const fitted = getViewportForBounds(bounds, width, height, 0.2, 1, workflowFitPadding);
+  const fitted = getViewportForBounds(bounds, width, height, workflowMinZoom, 1, workflowFitPadding);
   return { ...fitted, y: Math.min(fitted.y, TOP_GAP - bounds.y * fitted.zoom) };
 }
 

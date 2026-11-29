@@ -21,6 +21,8 @@ setting (scripts, audio clips, a voice, languages or a condition phrase) shows
 **Needs setup**, and Run stays unavailable, with the reason beside it, until
 every step is set.
 
+Use **Fit view** to see the whole workflow beside the step palette, including wide workflows in a narrow window.
+
 The executable steps are the input (**Start** or **Audio**), **Speak**,
 **Convert**, **Transcribe**, **Translate**, **Normalize**, **Condition** and
 **End**. **Agent** and **Call** remain local drafts: they can be placed on the
