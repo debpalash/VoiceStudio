@@ -1,0 +1,54 @@
+.update-drawer {
+  bottom: var(--setup-community-height, 0px);
+  padding-bottom: env(safe-area-inset-bottom);
+  transition: transform 250ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.update-drawer[data-starting-style],
+.update-drawer[data-ending-style] {
+  transform: translateY(100%);
+}
+
+/* Reserve the bar’s height so the last workspace or setup control stays reachable. */
+body:has(> .update-dock) {
+  --update-dock-height: calc(2.5rem + env(safe-area-inset-bottom));
+}
+
+body:has(> .update-dock) > #root {
+  height: calc(100% - var(--update-dock-height));
+}
+
+.update-dock {
+  height: var(--update-dock-height);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+.update-drawer-paw {
+  fill: currentColor;
+  stroke-width: 1.25;
+  transform-origin: 50% 85%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .update-drawer-paw {
+    animation: update-paw-wave 620ms 180ms ease-in-out both;
+  }
+
+  @keyframes update-paw-wave {
+    25% {
+      transform: rotate(-16deg);
+    }
+    55% {
+      transform: rotate(12deg);
+    }
+    80% {
+      transform: rotate(-5deg);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .update-drawer {
+    transition: none;
+  }
+}

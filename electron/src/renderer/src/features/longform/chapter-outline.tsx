@@ -125,7 +125,7 @@ export function ChapterOutline({
                   variant={active ? 'secondary' : 'ghost'}
                   disabled={disabled}
                   aria-current={active ? 'true' : undefined}
-                  aria-label={t('audiobook.jump_chapter', { title })}
+                  aria-description={t('audiobook.jump_chapter', { title })}
                   title={title}
                   className={cn(
                     'h-auto min-h-8 w-full justify-start px-2 py-1 text-left whitespace-normal',

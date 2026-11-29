@@ -122,6 +122,7 @@ try {
   const key = page
     .locator('input')
     .and(page.getByLabel(`DeepL · ${t('settings.llmp_api_key')}`, { exact: true }));
+  await page.locator('summary').filter({ hasText: 'DeepL' }).click();
   await key.fill('translation-fixture');
   await key.press('Enter');
   await page.waitForFunction(() =>

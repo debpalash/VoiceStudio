@@ -1,6 +1,6 @@
 # Model credits in About
 
-The About section in Settings → About displays model and conversion authors, source links, and upstream
+Settings → About displays model and conversion authors, source links, and upstream
 terms in the maintained Electron desktop and web UI. Credits remain visible before
 the backend answers or a model is installed. Surrounding labels are translated in
 all 21 loaded locales; mandatory legal notices retain their original English text.
@@ -32,6 +32,6 @@ acceptance requirements, and dependency audits still need separate review.
 
 The static presentation lives in
 `electron/src/renderer/src/features/settings/model-credits.tsx`, mounted by
-`DiagnosticsSettings`. It makes no model downloads, remote licence probes,
+`AboutSettings`. It makes no model downloads, remote licence probes,
 entitlement changes, or licence acceptance decisions. Update the source evidence
 and tests when adding or changing an attribution.

@@ -38,16 +38,18 @@ export function NetworkSettings() {
       <SettingsRow
         id="network-proxy"
         title={t('settings.proxy')}
+        descriptionOnDemand
         description={t('settings.proxy_desc')}
       >
         <form
-          className="flex flex-wrap gap-2"
+          className="flex w-full flex-wrap items-center gap-1.5 @xl:w-auto"
           onSubmit={(event) => {
             event.preventDefault();
             if (changed) void save(value);
           }}
         >
           <Input
+            className="w-auto min-w-0 basis-44 grow @xl:basis-56"
             aria-label={t('settings.proxy')}
             value={value}
             disabled={action.busy || query.isPending}

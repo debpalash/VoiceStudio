@@ -1,3 +1,4 @@
+import { ChevronRightIcon } from 'lucide-react';
 import {
   CpuIcon,
   MemoryStickIcon,
@@ -113,29 +114,40 @@ export function PerformanceSettings() {
           <PerformanceProfile variant="settings" />
           <p className="mt-2 text-xs text-muted-foreground">{t('performanceProfile.hint')}</p>
         </div>
-        {modelFamilies.map((family) => {
-          const Icon = familyIcons[family];
-          return (
-            <SettingsRow
-              key={family}
-              id={'performance-' + family}
-              title={
-                <span className="inline-flex items-center gap-2">
-                  <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
-                  {t('engineSidebar.' + family)}
-                </span>
-              }
-            >
-              <PerformanceProfile family={family} variant="settings" />
-            </SettingsRow>
-          );
-        })}
+        <details className="group/tiers">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center gap-2.5 px-3.5 py-2 text-sm font-medium hover:bg-muted/30 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+            <span className="flex-1">{t('modelSettings.models')}</span>
+            <ChevronRightIcon
+              aria-hidden="true"
+              className="size-4 text-muted-foreground group-open/tiers:rotate-90"
+            />
+          </summary>
+          <div className="divide-y divide-border/50 bg-muted/20">
+            {modelFamilies.map((family) => {
+              const Icon = familyIcons[family];
+              return (
+                <SettingsRow
+                  key={family}
+                  id={'performance-' + family}
+                  title={
+                    <span className="inline-flex items-center gap-2">
+                      <Icon className="size-4 text-muted-foreground" aria-hidden="true" />
+                      {t('engineSidebar.' + family)}
+                    </span>
+                  }
+                >
+                  <PerformanceProfile family={family} variant="settings" />
+                </SettingsRow>
+              );
+            })}
+          </div>
+        </details>
       </SettingsSection>
       <ComputeDevice />
       <GpuAcceleration />
       <CompileSetting />
       <MemoryManagement />
-      <SettingsSection icon={CpuIcon} title={t('settings.generate_budget_title')}>
+      <SettingsSection collapsible icon={CpuIcon} title={t('settings.generate_budget_title')}>
         <p className="p-4 text-sm text-muted-foreground">{t('settings.generate_budget_desc')}</p>
         <BudgetRow
           kind="gpu"
@@ -152,7 +164,7 @@ export function PerformanceSettings() {
       </SettingsSection>
       <SettingsSection icon={CpuIcon} title={t('engineSidebar.localDevice')} contentVariant="cards">
         <SettingsRow
-          className="min-h-32"
+          className="min-h-24"
           id="hardware-cpu"
           variant="card"
           title={
@@ -185,7 +197,7 @@ export function PerformanceSettings() {
           </div>
         </SettingsRow>
         <SettingsRow
-          className="min-h-32"
+          className="min-h-24"
           id="hardware-gpu"
           variant="card"
           title={
@@ -218,7 +230,7 @@ export function PerformanceSettings() {
           </div>
         </SettingsRow>
         <SettingsRow
-          className="min-h-32"
+          className="min-h-24"
           id="hardware-memory"
           variant="card"
           title={
@@ -240,7 +252,7 @@ export function PerformanceSettings() {
           />
         </SettingsRow>
         <SettingsRow
-          className="col-span-full min-h-24"
+          className="min-h-24"
           id="hardware-runtime"
           variant="card"
           title={
@@ -336,7 +348,7 @@ function MemoryManagement() {
     }
   };
   return (
-    <SettingsSection icon={MemoryStickIcon} title={t('header.memory_management')}>
+    <SettingsSection collapsible icon={MemoryStickIcon} title={t('header.memory_management')}>
       {loaded.isPending ? (
         <p className="p-4 text-sm text-muted-foreground">{t('common.loading')}</p>
       ) : loaded.isError ? (
@@ -476,6 +488,7 @@ function GgufResident() {
       <SettingsRow
         id="gguf-resident"
         title={t('settings.gguf_resident')}
+        descriptionOnDemand
         description={t('settings.gguf_resident_note')}
       >
         <Switch
@@ -542,6 +555,7 @@ function ComputeDevice() {
       <SettingsRow
         id="compute-device"
         title={t('settings.compute_device')}
+        descriptionOnDemand
         description={t('settings.compute_device_desc')}
       >
         {['auto', ...new Set(state?.available_families || [])].map((value) => (
@@ -661,6 +675,7 @@ function CompileSetting() {
       <SettingsRow
         id="torch-compile"
         title={t('settings.perf_torch_compile')}
+        descriptionOnDemand
         description={query.data === undefined ? undefined : t('settings.perf_torch_compile_note')}
       >
         <Switch
@@ -718,6 +733,7 @@ function BudgetRow({
       <SettingsRow
         id={'budget-' + kind}
         title={t('settings.generate_timeout_' + kind)}
+        descriptionOnDemand
         description={t('settings.generate_timeout_' + kind + '_note')}
       >
         <form

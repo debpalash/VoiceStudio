@@ -128,6 +128,8 @@
     "copied": "已复制"
   },
   "homeUi": {
+    "continueWorking": "继续工作",
+    "startCreating": "开始创作",
     "subtitle": "你的开源、完全本地运行的 ElevenLabs 替代方案——克隆与设计声音、视频配音、语音输入、转录和有声书制作，支持 646 种语言。",
     "all": "全部",
     "allContributors": "所有贡献者",
@@ -439,6 +441,7 @@
     "expand": "展开窗格"
   },
   "modelSettings": {
+    "searchModels": "搜索模型或发布者",
     "localModelEnvironmentOverride": "环境变量覆盖已启用，当前未使用已保存的文件夹：",
     "localModelHint": "仅支持完整的 OmniVoice 或量化 MLX Qwen3-TTS Base 或 VoiceDesign 检查点。本地文件缺失或不兼容时将报错，不会自动下载。",
     "localModelReset": "使用默认模型",
@@ -481,6 +484,9 @@
     "dictation_enabled": "启用听写"
   },
   "modelMaintenance": {
+    "installForDevice": "为 {{device}} 安装",
+    "installRuntime": "安装运行时",
+    "downloadWeights": "下载模型权重",
     "download": "下载",
     "install": "安装",
     "installing": "处理中",
@@ -1451,7 +1457,7 @@
     "terminal_command_conflict": "{{path}} 属于另一个安装，因此 VoiceStudio 未作更改。",
     "close_to_tray": "关闭窗口后在托盘中继续运行",
     "close_to_tray_desc": "关闭窗口时 VoiceStudio 会隐藏到托盘而不是退出，正在运行的任务会继续。可从托盘图标重新打开，并在托盘菜单中选择“退出”来真正退出。在部分 Linux 桌面上，托盘图标需要 AppIndicator 支持；再次启动 VoiceStudio 也会重新打开窗口。",
-    "close_to_tray_failed": "无法保存此设置。请重试。",
+    "save_failed": "无法保存此设置。请重试。",
     "review_mode_on": "审阅",
     "translate_agent": "智能体适配",
     "llmp_cli_help": "通过与代理修复相同的运行器使用已安装的 CLI 及其登录。模型留空将使用 CLI 默认值。响应可能较慢，费用按 CLI 账户计收。",
@@ -2327,6 +2333,8 @@
     "used_title": "此声音的使用位置"
   },
   "nav": {
+    "more_workspaces": "更多工作区",
+    "pin_workspace": "固定{{name}}",
     "home": "主页",
     "voice": "声音",
     "clone_short": "克隆",
@@ -2388,6 +2396,14 @@
     "stop_demo": "停止演示"
   },
   "setup": {
+    "drive_space": "可用 {{free}} GiB · 需要 {{needed}} GiB",
+    "usage_stats": "匿名使用统计",
+    "welcome_title": "欢迎使用 VoiceStudio",
+    "welcome_runtime": "先下载本地运行环境（数 GB）即可开始使用。语音模型可以稍后添加。",
+    "reports_summary": "与 Supermetry 分享技术故障报告。",
+    "analytics_summary": "分享匿名的使用和安装统计数据。",
+    "choose_to_continue": "请在“{{section}}”中选择一项以继续",
+    "privacy_ready": "隐私选项已设置。",
     "ready_desc": "现在可以创建你的第一个声音了。你可以立即设置语音输入，也可以稍后在设置中完成。",
     "system_check_desc": "检查内存、磁盘、GPU 和网络；下载前会先标出阻塞问题。",
     "back": "返回",
@@ -2412,6 +2428,7 @@
     "hardware_cpu_no_nvidia": "未找到 NVIDIA GPU · CPU 版（下载更小）",
     "hardware_cpu_windows_arm": "Arm 版 Windows · CPU 版",
     "hardware_cpu_explicit": "CPU 版（由你设定）",
+    "configure_remote": "设置远程后端",
     "use_other_computer": "改为在另一台电脑上使用 VoiceStudio",
     "help_label": "安装帮助",
     "help_install": "安装指南",
@@ -2561,6 +2578,8 @@
     "title": "支持"
   },
   "support": {
+    "sourceCode": "源代码",
+    "contributing": "贡献指南",
     "tab_support": "支持",
     "toggle_label": "支持或商业许可",
     "other_ways": "其他帮助方法",
@@ -2925,6 +2944,7 @@
     "sdk_heading": "SDK 代码 · MIT"
   },
   "engines": {
+    "startGptSovitsServer": "使用 {{file}} 在端口 {{port}} 上启动 GPT-SoVITS 服务器。",
     "selectCpuFallback": "{{engine}}：正在 CPU 上运行 — {{reason}}",
     "selectWithCaveat": "已切换到 {{engine}} — {{reason}}",
     "acceptLicense": "接受许可",
@@ -4404,7 +4424,9 @@
     "title": "安装似乎卡住了",
     "stalled_hint": "下载已五分钟没有进展。您可以继续等待、取消后重试或寻求帮助。下载并分享安装日志以便排查。",
     "download_log": "下载安装日志",
-    "discord": "在 Discord 上获取帮助",
+    "discord_short": "Discord",
+    "cloud": "云端",
+    "discord": "加入我们的 Discord",
     "check_connection": "检查下载连接",
     "checking": "正在检查连接…",
     "use_cpu": "改为安装 CPU 版本",

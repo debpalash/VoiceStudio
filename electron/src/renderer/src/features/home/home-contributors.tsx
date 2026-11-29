@@ -167,7 +167,7 @@ export function HomeContributors({
   );
 
   return (
-    <div className="home-contributors" role="list" aria-label={t('homeUi.allContributors')}>
+    <div className="home-contributors" role="group" aria-label={t('homeUi.allContributors')}>
       <ul className="home-contributors-core">
         {maintainers.map((credit) => (
           <li key={credit.login}>{maintainer(credit)}</li>

@@ -8,7 +8,7 @@ import { CloudSyncPanel } from './cloud-sync-panel';
 import { SettingsRow, SettingsSection } from './settings-layout';
 
 const CALLOUT =
-  'rounded-xl border border-border/50 bg-card/20 px-4 py-3 text-[13px] leading-[1.45] text-muted-foreground';
+  'studio-panel px-4 py-3 text-[13px] leading-[1.45] text-muted-foreground';
 
 export function AccountSettings() {
   const { t } = useTranslation();

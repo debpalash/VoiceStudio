@@ -196,7 +196,7 @@ export function SystemNotifications({
               'relative shrink-0 text-muted-foreground hover:text-foreground',
               titlebar && 'app-no-drag',
             )}
-            aria-label={triggerLabel}
+            aria-label={total ? `${total > 9 ? '9+' : total} · ${triggerLabel}` : triggerLabel}
           />
         }
       >

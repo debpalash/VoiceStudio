@@ -109,6 +109,14 @@ export const DEFAULT_FIXTURES = {
     max_prompt_chars: 500,
   },
   // The Calls view at #/calls (Workflows moved to #/workflows): no Twilio set up, no calls yet.
+  '/api/integrations/twilio/state': {
+    enabled: false, account_sid: '', has_auth_token: false, public_base_url: '',
+    voice_id: '', engine: '', language: '', greeting: '', webhook_url: '',
+    missing: ['account_sid', 'auth_token', 'public_base_url', 'greeting'],
+    listener: { running: false, port: null, preferred_port: 3951, tunnel_target: null },
+    calls: { active: 0, max_concurrent: 2, recent: [] },
+    limits: { max_greeting_chars: 1000 },
+  },
   '/calls': { calls: [] },
   // backend/services/telephony/calls.py readiness() returns a bare list.
   '/calls/readiness': [],
@@ -299,6 +307,12 @@ export const DEFAULT_FIXTURES = {
   '/dictation/readiness': { ready: true },
   // HEAD probe for the bundled dictation demo clip shown on the last setup step.
   '/demo_audio/dictation/en_conversational.wav': {},
+  '/system/diagnose': {
+    app_version: 'native-smoke',
+    platform: 'test',
+    checks: [{ id: 'disk', label: 'Disk space', status: 'ok', detail: 'Enough free space' }],
+    summary: { ok: true, passed: 1, warnings: 0, failures: 0 },
+  },
   '/system/info': {
     translate_provider: 'unknown',
     platform: process.platform,

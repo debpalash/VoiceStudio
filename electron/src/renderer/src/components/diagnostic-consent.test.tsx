@@ -63,41 +63,59 @@ it('shows a failed initial status read and retries without choosing consent', as
   render(<DiagnosticConsent />);
   expect(await screen.findByRole('alert')).toHaveTextContent('diagnostics.save_failed');
   expect(screen.queryByText('private startup detail')).not.toBeInTheDocument();
-  expect(screen.queryByRole('button', { name: 'diagnostics.allow' })).not.toBeInTheDocument();
+  expect(screen.queryByRole('switch', { name: 'diagnostics.title' })).not.toBeInTheDocument();
   captureDiagnosticException(new Error('private text'), 'renderer_crash', 'render');
   expect(mock.capture).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'common.retry' }));
-  expect(await screen.findByRole('button', { name: 'diagnostics.allow' })).toBeEnabled();
-  expect(screen.getByRole('button', { name: 'diagnostics.keep_off' })).toBeEnabled();
+  expect(await screen.findByRole('switch', { name: 'diagnostics.title' })).toBeEnabled();
+  expect(screen.getByRole('switch', { name: 'diagnostics.title' })).not.toBeChecked();
   expect(screen.queryByRole('alert')).not.toBeInTheDocument();
   expect(mock.read).toHaveBeenCalledTimes(2);
   expect(mock.save).not.toHaveBeenCalled();
 });
 
-it('offers equal explicit choices with no backend and remembers No independently of analytics', async () => {
+it('defaults off and remembers a changed choice independently of analytics', async () => {
   localStorage.setItem('voicestudio.setup.analytics-consent.v1', JSON.stringify({ enabled: true }));
   const first = render(<DiagnosticConsent />);
-  const yes = await screen.findByRole('button', { name: 'diagnostics.allow' });
-  const no = screen.getByRole('button', { name: 'diagnostics.keep_off' });
-  expect(yes.className).toBe(no.className);
+  const toggle = await screen.findByRole('switch', { name: 'diagnostics.title' });
+  expect(toggle).not.toBeChecked();
   captureDiagnosticException(new Error('private text'), 'renderer_crash', 'render');
   expect(mock.capture).not.toHaveBeenCalled();
   expect(mock.save).not.toHaveBeenCalled();
-  fireEvent.click(no);
+  fireEvent.click(toggle);
+  await waitFor(() => expect(toggle).toBeChecked());
+  fireEvent.click(toggle);
   await waitFor(() => expect(mock.save).toHaveBeenCalledWith(false));
-  await waitFor(() => expect(screen.queryByTestId('diagnostic-consent')).not.toBeInTheDocument());
   first.unmount();
   render(<DiagnosticConsent />);
-  await waitFor(() => expect(screen.queryByTestId('diagnostic-consent')).not.toBeInTheDocument());
+  expect(await screen.findByRole('switch', { name: 'diagnostics.title' })).not.toBeChecked();
   localStorage.clear();
+});
+
+it('preselects only an unanswered welcome choice and requires a separate grant', async () => {
+  const view = render(<DiagnosticConsent preselectUnanswered />);
+  const toggle = await screen.findByRole('switch');
+  expect(toggle).toBeChecked();
+  expect(mock.save).not.toHaveBeenCalled();
+  expect(screen.getByRole('button', { name: 'diagnostics.keep_off' })).toBeEnabled();
+  fireEvent.click(screen.getByRole('button', { name: 'diagnostics.allow' }));
+  await waitFor(() => expect(mock.save).toHaveBeenCalledWith(true));
+  await waitFor(() =>
+    expect(screen.queryByRole('button', { name: 'diagnostics.allow' })).toBeNull(),
+  );
+  fireEvent.click(toggle);
+  await waitFor(() => expect(mock.save).toHaveBeenCalledWith(false));
+  view.unmount();
+  render(<DiagnosticConsent preselectUnanswered />);
+  expect(await screen.findByRole('switch')).not.toBeChecked();
 });
 
 it('a failed Yes keeps collection off and the choice retryable', async () => {
   mock.save.mockRejectedValue(new Error('private failure detail'));
   render(<DiagnosticConsent />);
-  fireEvent.click(await screen.findByRole('button', { name: 'diagnostics.allow' }));
+  fireEvent.click(await screen.findByRole('switch', { name: 'diagnostics.title' }));
   expect(await screen.findByRole('alert')).toHaveTextContent('diagnostics.save_failed');
-  expect(screen.getByRole('button', { name: 'diagnostics.keep_off' })).toBeEnabled();
+  expect(screen.getByRole('switch', { name: 'diagnostics.title' })).not.toBeChecked();
   captureDiagnosticException(new Error('private text'), 'renderer_crash', 'render');
   expect(mock.capture).not.toHaveBeenCalled();
   expect(screen.queryByText('private failure detail')).not.toBeInTheDocument();

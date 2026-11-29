@@ -272,12 +272,18 @@ export const openApiRoute = createRoute({
   path: '/settings/openapi',
   component: SettingsPage,
 });
+export const aboutRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/settings/about',
+  component: SettingsPage,
+});
 export const diagnosticsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/settings/diagnostics',
   component: SettingsPage,
 });
 export const routeTree = rootRoute.addChildren([
+  aboutRoute,
   diagnosticsRoute,
   openApiRoute,
   updatesRoute,

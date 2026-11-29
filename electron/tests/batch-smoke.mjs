@@ -94,7 +94,7 @@ try {
   await page.goto((process.env.VOICESTUDIO_UI_URL || 'http://localhost:3902') + '/#/batch');
   // #3628: exercise the actual browser interactions, including the scrollable
   // menu; a DOM-only test cannot detect a modal blocking pointer/focus events.
-  const language = page.getByRole('button', { name: 'Language', exact: true });
+  const language = page.getByRole('button', { name: /^Language\b/ });
   await language.click();
   const search = page.getByRole('combobox', { name: 'Language', exact: true });
   await search.clear();

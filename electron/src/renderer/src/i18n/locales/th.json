@@ -128,6 +128,8 @@
     "copied": "คัดลอกแล้ว"
   },
   "homeUi": {
+    "continueWorking": "ทำงานต่อ",
+    "startCreating": "เริ่มสร้าง",
     "subtitle": "ทางเลือกแทน ElevenLabs แบบโอเพนซอร์สที่ทำงานบนเครื่องทั้งหมด — โคลนและออกแบบเสียง พากย์วิดีโอ พิมพ์ด้วยเสียง ถอดเสียง และสร้างหนังสือเสียงใน 646 ภาษา",
     "all": "ทั้งหมด",
     "allContributors": "ผู้มีส่วนร่วมทั้งหมด",
@@ -425,6 +427,7 @@
     "expand": "ขยายแผง"
   },
   "modelSettings": {
+    "searchModels": "ค้นหาโมเดลหรือผู้เผยแพร่",
     "localModelEnvironmentOverride": "ตัวแปรสภาพแวดล้อมมีผลเหนือกว่า จึงไม่ได้ใช้โฟลเดอร์ที่บันทึกไว้:",
     "localModelHint": "รองรับเฉพาะเช็กพอยต์ OmniVoice ที่ครบถ้วน หรือ MLX Qwen3-TTS Base หรือ VoiceDesign แบบควอนไทซ์ หากไฟล์ในเครื่องขาดหายหรือไม่เข้ากันจะแสดงข้อผิดพลาด โดยไม่ดาวน์โหลดอัตโนมัติ",
     "localModelReset": "ใช้ค่าเริ่มต้น",
@@ -467,6 +470,9 @@
     "dictation_enabled": "เปิดใช้การพิมพ์ด้วยเสียง"
   },
   "modelMaintenance": {
+    "installForDevice": "ติดตั้งสำหรับ {{device}}",
+    "installRuntime": "ติดตั้งรันไทม์",
+    "downloadWeights": "ดาวน์โหลดค่าน้ำหนักโมเดล",
     "download": "ดาวน์โหลด",
     "install": "ติดตั้ง",
     "installing": "การทำงาน",
@@ -1462,7 +1468,7 @@
     "terminal_command_conflict": "{{path}} เป็นของการติดตั้งอื่น VoiceStudio จึงไม่ได้เปลี่ยนแปลง",
     "close_to_tray": "ทำงานต่อในถาดระบบเมื่อปิดหน้าต่าง",
     "close_to_tray_desc": "การปิดหน้าต่างจะซ่อน VoiceStudio ไว้ในถาดระบบแทนการออกจากโปรแกรม งานที่กำลังทำอยู่จึงทำต่อไป เปิดใหม่ได้จากไอคอนในถาดระบบ และเลือกออกจากโปรแกรมที่นั่นเพื่อปิดจริงบนเดสก์ท็อป Linux บางแบบ ไอคอนต้องมี AppIndicator และการเปิด VoiceStudio อีกครั้งก็เปิดหน้าต่างกลับมาได้เช่นกัน",
-    "close_to_tray_failed": "ไม่สามารถบันทึกการตั้งค่านี้ได้ ลองอีกครั้ง",
+    "save_failed": "ไม่สามารถบันทึกการตั้งค่านี้ได้ ลองอีกครั้ง",
     "review_mode_on": "รีวิว",
     "review_mode_off": "ยิงเร็ว",
     "translate_agent": "ปรับความพอดีด้วยเอเจนต์",
@@ -2327,6 +2333,8 @@
     "attest_clear": "ลบการยืนยัน"
   },
   "nav": {
+    "more_workspaces": "พื้นที่ทำงานอื่น ๆ",
+    "pin_workspace": "ปักหมุด {{name}}",
     "home": "หน้าหลัก",
     "voice": "เสียง",
     "clone_short": "โคลน",
@@ -2392,6 +2400,14 @@
     "aria_replay": "เล่นซ้ำ {{label}} ผ่านตัวถอดเสียง"
   },
   "setup": {
+    "drive_space": "ว่าง {{free}} GiB · ต้องใช้ {{needed}} GiB",
+    "usage_stats": "สถิติการใช้งานแบบไม่ระบุตัวตน",
+    "welcome_title": "ยินดีต้อนรับสู่ VoiceStudio",
+    "welcome_runtime": "ดาวน์โหลดรันไทม์ในเครื่อง (หลาย GB) เพื่อเริ่มต้น คุณเพิ่มโมเดลเสียงได้ในภายหลัง",
+    "reports_summary": "แชร์รายงานข้อผิดพลาดทางเทคนิคกับ Supermetry",
+    "analytics_summary": "แชร์สถิติการใช้งานและการตั้งค่าโดยไม่ระบุตัวตน",
+    "choose_to_continue": "เลือกตัวเลือกในส่วน “{{section}}” เพื่อดำเนินการต่อ",
+    "privacy_ready": "เลือกการตั้งค่าความเป็นส่วนตัวเรียบร้อยแล้ว",
     "ready_desc": "คุณพร้อมสร้างเสียงแรกแล้ว ตั้งค่าการพิมพ์ด้วยเสียงตอนนี้หรือภายหลังในการตั้งค่าได้",
     "system_preflight": "ระบบพรีไฟลท์",
     "system_check_desc": "โพรบ RAM, ดิสก์, GPU, ffmpeg และเครือข่าย ตัวบล็อกจะถูกตั้งค่าสถานะล่วงหน้าเพื่อให้คุณทราบก่อนที่จะดาวน์โหลด",
@@ -2416,6 +2432,7 @@
     "hardware_cpu_no_nvidia": "ไม่พบ NVIDIA GPU · รุ่น CPU (ดาวน์โหลดเล็กกว่า)",
     "hardware_cpu_windows_arm": "Windows บน Arm · รุ่น CPU",
     "hardware_cpu_explicit": "รุ่น CPU (ตามที่คุณตั้งไว้)",
+    "configure_remote": "ตั้งค่าแบ็กเอนด์ระยะไกล",
     "use_other_computer": "ใช้ VoiceStudio บนคอมพิวเตอร์เครื่องอื่นแทน",
     "help_label": "ความช่วยเหลือในการตั้งค่า",
     "help_install": "คู่มือการติดตั้ง",
@@ -2565,6 +2582,8 @@
     }
   },
   "support": {
+    "sourceCode": "ซอร์สโค้ด",
+    "contributing": "คู่มือการมีส่วนร่วม",
     "tab_support": "สนับสนุน",
     "tab_license": "ใบอนุญาตการค้า",
     "toggle_label": "การสนับสนุนหรือใบอนุญาตทางการค้า",
@@ -2929,6 +2948,7 @@
     "pockettts_accepted_toast": "ยอมรับเงื่อนไข PocketTTS แล้ว"
   },
   "engines": {
+    "startGptSovitsServer": "เริ่มเซิร์ฟเวอร์ GPT-SoVITS ด้วย {{file}} บนพอร์ต {{port}}",
     "selectCpuFallback": "{{engine}}: กำลังทำงานบน CPU — {{reason}}",
     "selectWithCaveat": "สลับไปที่ {{engine}} — {{reason}}",
     "acceptLicense": "ยอมรับใบอนุญาต",
@@ -4404,7 +4424,9 @@
     "title": "การตั้งค่าดูเหมือนจะค้าง",
     "stalled_hint": "การดาวน์โหลดไม่คืบหน้ามาห้านาทีแล้ว รอต่อ ยกเลิกแล้วลองใหม่ หรือขอความช่วยเหลือ ดาวน์โหลดบันทึกการตั้งค่าเพื่อแชร์",
     "download_log": "ดาวน์โหลดบันทึกการตั้งค่า",
-    "discord": "ขอความช่วยเหลือบน Discord",
+    "discord_short": "Discord",
+    "cloud": "คลาวด์",
+    "discord": "เข้าร่วม Discord ของเรา",
     "check_connection": "ตรวจสอบการเชื่อมต่อดาวน์โหลด",
     "checking": "กำลังตรวจสอบการเชื่อมต่อ…",
     "use_cpu": "ติดตั้งเวอร์ชัน CPU แทน",

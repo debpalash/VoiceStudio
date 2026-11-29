@@ -52,7 +52,7 @@ function IconAction({ label, children }: { label: string; children: ReactElement
 }
 
 /** One stat tile, in the compact card style the home page uses for recents. */
-const TILE = 'min-w-0 rounded-xl border border-border/50 bg-card/20 px-4 py-3.5';
+const TILE = 'min-w-0 px-3 py-3';
 const TILE_LABEL = 'flex items-center gap-1.5 text-xs text-muted-foreground';
 
 /**
@@ -146,12 +146,12 @@ export function AccountDetails({
     <img
       src={profile.avatarUrl}
       alt=""
-      className="size-16 rounded-full object-cover ring-1 ring-border"
+      className="size-12 rounded-full object-cover ring-1 ring-border"
     />
   ) : (
     <span
       aria-hidden="true"
-      className="grid size-16 place-items-center rounded-full bg-primary/15 text-xl font-semibold text-primary ring-1 ring-inset ring-primary/25 shadow-[inset_0_1px_0_rgb(255_255_255/10%)]"
+      className="grid size-12 place-items-center rounded-full bg-primary/15 text-xl font-semibold text-primary ring-1 ring-inset ring-primary/25 shadow-[inset_0_1px_0_rgb(255_255_255/10%)]"
     >
       {initials(name)}
     </span>
@@ -160,7 +160,7 @@ export function AccountDetails({
   return (
     <div
       data-slot="account-card"
-      className="relative isolate overflow-hidden rounded-2xl border border-[color-mix(in_oklab,var(--primary)_22%,var(--border))] bg-card bg-[radial-gradient(ellipse_at_100%_0%,color-mix(in_oklab,var(--primary)_10%,transparent),transparent_70%)] p-5 shadow-[inset_0_1px_0_color-mix(in_oklab,var(--foreground)_4%,transparent)]"
+      className="overflow-hidden rounded-panel border border-border bg-card p-4"
     >
       <div className="flex flex-wrap items-center gap-4">
         {profileUrl ? (
@@ -307,7 +307,7 @@ export function AccountDetails({
         </div>
       </div>
       {plan && (
-        <dl className="mt-5 grid gap-2 @xl:grid-cols-2">
+        <dl className="mt-3 grid rounded-lg bg-muted/30 @xl:grid-cols-2">
           <div className={TILE}>
             <dt className={TILE_LABEL}>
               <PlanIcon className="size-3.5" aria-hidden="true" />
@@ -370,10 +370,7 @@ export function AccountDetails({
               <dd className="mt-2">
                 <ul className="flex flex-wrap gap-2">
                   {features.map((feature) => (
-                    <li
-                      key={feature.key}
-                      className="flex items-center gap-2 rounded-lg border border-border/50 bg-background/30 px-2.5 py-1.5 text-[13px]"
-                    >
+                    <li key={feature.key} className="flex items-center gap-1.5 pe-2.5 text-xs">
                       {feature.on ? (
                         <CheckIcon className="size-4 text-success" aria-hidden="true" />
                       ) : (

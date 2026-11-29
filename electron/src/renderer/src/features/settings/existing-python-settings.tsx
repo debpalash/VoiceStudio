@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { CheckCircle2Icon, FolderOpenIcon, Loader2Icon, RotateCcwIcon, SearchIcon, TerminalIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
@@ -11,7 +11,15 @@ type Validation = Awaited<ReturnType<NonNullable<ReturnType<typeof getBridge>>['
 type RepairReview = Awaited<ReturnType<NonNullable<ReturnType<typeof getBridge>>['backend']['planPythonRepair']>>;
 
 /** `onlyWhenSelected`: render only while a saved interpreter is in use (failure recovery). */
-export function ExistingPythonSettings({ onlyWhenSelected = false }: { onlyWhenSelected?: boolean } = {}) {
+export function ExistingPythonSettings({
+  onlyWhenSelected = false,
+  compact = false,
+  children,
+}: {
+  onlyWhenSelected?: boolean;
+  compact?: boolean;
+  children?: ReactNode;
+} = {}) {
   const { t } = useTranslation();
   const [selection, setSelection] = useState<{ pythonPath: string } | null>(null);
   const [overrideActive, setOverrideActive] = useState(false);
@@ -214,28 +222,45 @@ export function ExistingPythonSettings({ onlyWhenSelected = false }: { onlyWhenS
   if (onlyWhenSelected && !selection && !staged) return null;
 
   return (
-    <SettingsSection icon={TerminalIcon} title={t('settings.python_runtime_title')}>
+    <SettingsSection collapsible={!compact && !onlyWhenSelected && !overrideActive && !selection && !staged} icon={TerminalIcon} title={t('settings.python_runtime_title')}>
+      {children}
       {overrideActive && (
         <SettingsRow id="python-runtime-override" title={t('settings.python_runtime_override_title')} description={t('settings.python_runtime_override_help')}>
           <span className="text-xs text-amber-600">{t('settings.python_runtime_override_active')}</span>
         </SettingsRow>
       )}
-      <SettingsRow id="python-runtime" title={t('settings.python_runtime_path_title')} description={selection?.pythonPath ?? t('settings.python_runtime_managed_help')}>
-        <div className="flex flex-wrap items-center gap-2">
+      <SettingsRow
+        id="python-runtime"
+        className={compact ? '@container/interpreter [&>div]:grid [&>div]:grid-cols-[minmax(0,1fr)_auto] [&>div]:items-center' : undefined}
+        title={t('settings.python_runtime_path_title')}
+        descriptionOnDemand={compact && !selection}
+        description={selection?.pythonPath ?? (compact
+          ? t('settings.python_runtime_managed_help') + ' ' + t('settings.python_runtime_search_scope')
+          : t('settings.python_runtime_managed_help'))}
+      >
+        <div className="flex flex-wrap items-center justify-end gap-1.5">
           {selection && <CheckCircle2Icon aria-label={t('settings.python_runtime_valid')} className="size-4 text-emerald-600" />}
-          <Button data-testid="python-runtime-quick-search" size="sm" variant="outline" disabled={busy || searching} onClick={() => void search()}>
-            {searching ? <Loader2Icon className="mr-2 size-4 animate-spin" /> : <SearchIcon className="mr-2 size-4" />}
-            {searching ? t('settings.python_runtime_searching') : t('settings.python_runtime_quick_search')}
+          <Button data-testid="python-runtime-quick-search" size="sm" variant="outline"
+            aria-label={t(searching ? 'settings.python_runtime_searching' : 'settings.python_runtime_quick_search')}
+            title={t('settings.python_runtime_quick_search')} disabled={busy || searching} onClick={() => void search()}>
+            {searching ? <Loader2Icon className="size-4 animate-spin" /> : <SearchIcon className="size-4" />}
+            <span className={compact ? 'hidden @[28rem]/interpreter:inline' : undefined}>
+              {t(searching ? 'settings.python_runtime_searching' : 'settings.python_runtime_quick_search')}
+            </span>
           </Button>
-          <Button size="sm" variant="outline" disabled={busy || searching} onClick={() => void choose()}>
-            <FolderOpenIcon className="mr-2 size-4" />{t('settings.python_runtime_choose')}
+          <Button size="sm" variant="outline" aria-label={t('settings.python_runtime_choose')}
+            title={t('settings.python_runtime_choose')} disabled={busy || searching} onClick={() => void choose()}>
+            <FolderOpenIcon className="size-4" />
+            <span className={compact ? 'hidden @[22rem]/interpreter:inline' : undefined}>{t('settings.python_runtime_choose')}</span>
           </Button>
-          {selection && <Button size="sm" variant="ghost" disabled={busy || searching} onClick={() => void reset()}>
-            <RotateCcwIcon className="mr-2 size-4" />{t('settings.python_runtime_use_managed')}
+          {selection && <Button size="sm" variant="ghost" aria-label={t('settings.python_runtime_use_managed')}
+            title={t('settings.python_runtime_use_managed')} disabled={busy || searching} onClick={() => void reset()}>
+            <RotateCcwIcon className="size-4" />
+            <span className={compact ? 'sr-only' : undefined}>{t('settings.python_runtime_use_managed')}</span>
           </Button>}
         </div>
       </SettingsRow>
-      <div className="px-4 pb-2 text-xs text-muted-foreground">{t('settings.python_runtime_search_scope')}</div>
+      {(!compact || selection) && <div className="px-4 pb-2 text-xs text-muted-foreground">{t('settings.python_runtime_search_scope')}</div>}
       {searching && <div className="px-4 py-2 text-xs text-muted-foreground" role="status">{t('settings.python_runtime_searching')}</div>}
       {discovery && (
         <div className="max-h-56 overflow-y-auto px-4 pb-2" aria-live="polite">

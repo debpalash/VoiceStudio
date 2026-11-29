@@ -14,8 +14,10 @@ type Probe = Awaited<
 >;
 
 export function RemoteBackendSettings({
+  compact = false,
   reload = () => window.location.reload(),
 }: {
+  compact?: boolean;
   reload?: () => void;
 }) {
   const { t } = useTranslation();
@@ -92,16 +94,21 @@ export function RemoteBackendSettings({
           ? t(`settings.remote_backend_error_${probe.kind}`, { status: probe.status })
           : '';
 
+  const fieldLayout = compact
+    ? '[&>div]:grid [&>div]:grid-cols-[minmax(6.75rem,0.76fr)_minmax(0,1fr)] [&>div]:items-center'
+    : undefined;
   return (
     <SettingsSection icon={ServerCogIcon} title={t('settings.remote_backend_title')}>
       <SettingsRow
+        className={fieldLayout}
         id="remote-backend-url"
         title={t('settings.remote_backend_url')}
+        descriptionOnDemand={compact}
         description={t('settings.remote_backend_desc')}
       >
         <Input
           value={url}
-          className="min-w-64 font-mono"
+          className={compact ? 'min-w-0 flex-1 font-mono' : 'min-w-64 font-mono'}
           aria-label={t('settings.remote_backend_url')}
           placeholder={`http://gpu-box:${DEFAULT_BACKEND_PORT}`}
           autoComplete="off"
@@ -115,15 +122,17 @@ export function RemoteBackendSettings({
         />
       </SettingsRow>
       <SettingsRow
+        className={fieldLayout}
         id="remote-backend-key"
         title={t('settings.remote_backend_key')}
+        descriptionOnDemand
         description={t('settings.remote_backend_key_placeholder')}
       >
-        <KeyRoundIcon aria-hidden="true" className="size-4 text-muted-foreground" />
+        {!compact && <KeyRoundIcon aria-hidden="true" className="size-4 text-muted-foreground" />}
         <Input
           type="password"
           value={apiKey}
-          className="min-w-64"
+          className={compact ? 'min-w-0 flex-1' : 'min-w-64'}
           aria-label={t('settings.remote_backend_key')}
           autoComplete="off"
           disabled={Boolean(busy)}
@@ -133,7 +142,13 @@ export function RemoteBackendSettings({
           }}
         />
       </SettingsRow>
-      <div className="flex flex-wrap items-center gap-2 px-4 py-3">
+      <div
+        className={
+          compact
+            ? 'flex flex-wrap items-center justify-end gap-2 px-3.5 py-2.5'
+            : 'flex flex-wrap items-center gap-2 px-4 py-3'
+        }
+      >
         <Button variant="outline" size="sm" disabled={Boolean(busy) || !url.trim()} onClick={test}>
           {t('settings.remote_backend_test')}
         </Button>

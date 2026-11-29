@@ -37,6 +37,7 @@ import { useDescription } from './use-description';
 import { useFollowLatestTake } from './use-follow-latest-take';
 import { useProfiles } from '@/hooks/use-profiles';
 import { useEngines } from '@/hooks/use-engines';
+import { Spinner } from '@/components/ui/spinner';
 import { AudioPreviewButton } from '@/components/audio-preview-button';
 import { apiJson, describeError, profileAudioUrl } from '@/lib/api/client';
 import { useEffect, useRef, useState } from 'react';
@@ -64,6 +65,7 @@ import { useHistory } from '@/hooks/use-history';
 import { DESIGN_CARD, DesignDisclosure, DesignHeading } from './design-section';
 import { detailLabel, plainLabel } from './detail-labels';
 import { useGenerateClone } from '@/hooks/use-generate';
+import { SynthesisDock } from '@/components/synthesis-dock';
 import { OutputPanel } from '@/features/clone/output-panel';
 import { queryKeys } from '@/lib/query';
 import { cn } from '@/lib/utils';
@@ -171,7 +173,7 @@ export function DesignPage() {
   // Below this width the takes pane overlays the script as a drawer instead of
   // squeezing it into a narrow column.
   const drawer =
-    '@max-[76rem]:absolute @max-[76rem]:inset-y-0 @max-[76rem]:right-0 @max-[76rem]:z-30 @max-[76rem]:shadow-2xl';
+    '@max-[76rem]:absolute @max-[76rem]:inset-y-0 @max-[76rem]:right-0 @max-[76rem]:z-30 @max-[76rem]:bg-background @max-[76rem]:shadow-2xl';
   const paneOpen = Boolean(editingProfile || selectedTake?.mode === 'design');
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -426,6 +428,7 @@ export function DesignPage() {
           >
             <Input
               value={name}
+              disabled={saving}
               onChange={(event) => setName(event.target.value)}
               aria-label={t('clone.profile_name')}
               placeholder={`${t('clone.profile_name')}…`}
@@ -442,11 +445,12 @@ export function DesignPage() {
                   type="submit"
                   size="sm"
                   className="w-full"
+                  aria-busy={saving}
                   disabled={!name.trim() || saving || mapper.pending || generation.isGenerating}
                   aria-describedby={describedBy}
                 >
-                  <SaveIcon />
-                  {t('clone.save_as_profile')}
+                  {saving ? <Spinner aria-hidden="true" /> : <SaveIcon />}
+                  {t(saving ? 'common.saving' : 'clone.save_as_profile')}
                 </Button>
               )}
             </DisabledReason>
@@ -463,7 +467,7 @@ export function DesignPage() {
               <Button
                 variant="ghost"
                 disabled={generation.isGenerating || designProfiles.length === 0}
-                aria-label={t('cloneFlow.change_voice')}
+                aria-description={t('cloneFlow.change_voice')}
                 className="h-12 w-fit min-w-0 max-w-full justify-start gap-2.5 px-0 hover:bg-transparent"
                 onClick={() => {
                   const control = savedProfilesRef.current;
@@ -520,18 +524,18 @@ export function DesignPage() {
             />
             <div
               data-slot="design-script"
-              className="flex min-h-52 flex-1 flex-col rounded-xl border border-border/45 bg-muted/10 transition-[border-color,box-shadow] duration-150 hover:border-border/70 focus-within:border-primary/40 focus-within:ring-2 focus-within:ring-ring/20"
+              className="flex min-h-52 flex-1 flex-col border-t border-border pt-3"
             >
               <label
                 htmlFor="design-script"
-                className="px-4 pt-3 text-xs font-medium text-muted-foreground"
+                className="px-1 pt-2 text-xs font-medium text-muted-foreground"
               >
                 {t('clone.text_label')}
               </label>
               <textarea
                 dir="auto"
                 id="design-script"
-                className="min-h-32 flex-1 resize-none bg-transparent px-4 pt-1.5 pb-2 text-base leading-7 outline-none placeholder:text-muted-foreground/70"
+                className="mt-1 min-h-32 flex-1 resize-none rounded-lg bg-transparent px-1 py-2 text-lg leading-8 outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring"
                 value={draft.text}
                 placeholder={t('clone.prompt_placeholder')}
                 onChange={(event) =>
@@ -541,30 +545,31 @@ export function DesignPage() {
                   }))
                 }
               />
-              <span className="self-end px-4 pb-2.5 text-xs tabular-nums text-muted-foreground">
+              <span className="self-end px-1 pb-2.5 text-xs tabular-nums text-muted-foreground">
                 {t('clone.characters', { count: draft.text.length })}
               </span>
             </div>
           </div>
-          <OutputPanel />
-          <DesignComposer
-            generation={generation}
-            blocker={designBlocker}
-            // Free-form engines take the description itself, so a mapping still
-            // in flight does not hold them back.
-            ready={Boolean(draft.text.trim()) && (freeform || !mapper.pending)}
-            engineName={activeEngine?.display_name ?? ''}
-            text={draft.text}
-            onSynthesize={() =>
-              void generation.generateDesign({
-                text: draft.text,
-                instruct: designInstruct(draft, generation.instructVocabulary),
-                recipe: designRecipe(draft),
-                seed: designRequestSeed(draft, activeProfile),
-                profileId: activeProfile?.id ?? null,
-              })
-            }
-          />
+          <SynthesisDock output={<OutputPanel />}>
+            <DesignComposer
+              generation={generation}
+              blocker={designBlocker}
+              // Free-form engines take the description itself, so a mapping still
+              // in flight does not hold them back.
+              ready={Boolean(draft.text.trim()) && (freeform || !mapper.pending)}
+              engineName={activeEngine?.display_name ?? ''}
+              text={draft.text}
+              onSynthesize={() =>
+                void generation.generateDesign({
+                  text: draft.text,
+                  instruct: designInstruct(draft, generation.instructVocabulary),
+                  recipe: designRecipe(draft),
+                  seed: designRequestSeed(draft, activeProfile),
+                  profileId: activeProfile?.id ?? null,
+                })
+              }
+            />
+          </SynthesisDock>
         </section>
         {paneOpen && (
           // Drawer mode: a click beside the pane closes it, as with any overlay.

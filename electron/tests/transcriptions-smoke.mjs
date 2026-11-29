@@ -1,3 +1,4 @@
+import { openSettingsSection } from './settings-disclosures.mjs';
 import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
@@ -37,6 +38,7 @@ try {
     return route.fulfill({ json: config });
   });
   await page.goto(base + '/#/settings/models/dictation');
+  await openSettingsSection(page, /^Dictation cleanup$/);
   const cleanup = page.getByRole('switch', { name: 'Dictation cleanup', exact: true });
   await cleanup.waitFor();
   const filler = page.getByRole('switch', { name: 'Remove filler words', exact: true });

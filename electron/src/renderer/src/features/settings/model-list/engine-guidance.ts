@@ -1,6 +1,9 @@
 import type { TFunction } from 'i18next';
 import type { EngineBackend } from '@/lib/api/types';
 
+export const GENERIC_ENGINE_UNAVAILABLE =
+  'Engine unavailable. Check installation and configuration.';
+
 const packageCommands = new Map([
   ['whisperx', 'pip install whisperx'],
   ['faster-whisper', 'pip install faster-whisper'],
@@ -29,7 +32,8 @@ export function asrSetupHint(engine: EngineBackend, t: TFunction) {
     bundledEngines.has(engine.id) ||
     otherKnownEngines.has(engine.id);
   if (!known) return engine.install_hint;
-  if (engine.reason && !category) return engine.reason;
+  if (engine.reason && !category && engine.reason !== GENERIC_ENGINE_UNAVAILABLE)
+    return engine.reason;
   if (bundledEngines.has(engine.id) && (category === 'notInstalled' || category === 'fileMissing'))
     return t('engines.asrSetupRepairBundled');
   if (category === 'fileMissing' && !['nemo-parakeet', 'whisper-cpp'].includes(engine.id))

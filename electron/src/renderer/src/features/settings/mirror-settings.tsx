@@ -46,7 +46,7 @@ export function MirrorSettings() {
     }, false);
   const state = query.data;
   return (
-    <SettingsSection icon={GlobeIcon} title={t('models.mirror_title')}>
+    <SettingsSection collapsible defaultOpen icon={GlobeIcon} title={t('models.mirror_title')}>
       <p className="px-4 pb-3 text-xs text-muted-foreground">{t('models.mirror_description')}</p>
       {state && (
         <>

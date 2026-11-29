@@ -224,8 +224,8 @@ const tokens = {
   },
   spacing: { gap: rem(light.get('--workspace-gap')!), inset: rem(light.get('--workspace-inset')!) },
   ios: {
-    cardRadius: rem(light.get('--ios-card-radius')!),
-    fieldRadius: rem(light.get('--ios-field-radius')!),
+    cardRadius: rem(light.get('--studio-panel-radius')!),
+    fieldRadius: rem(light.get('--studio-field-radius')!),
     homeWordmarkSize: rem(light.get('--ios-home-wordmark-size')!),
   },
 };

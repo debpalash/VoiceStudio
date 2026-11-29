@@ -1,6 +1,5 @@
 import { SupportSettings } from './support-settings';
 import { UpdateSettings } from './update-settings';
-import { MirrorSettings } from './mirror-settings';
 import { PrivacySettings } from './privacy-settings';
 import { AccountSettings } from './account-settings';
 import { useAccount } from '@/features/account/use-account';
@@ -17,6 +16,7 @@ import { PauseFillSettings } from './pause-fill-settings';
 import { PermissionsSettings } from './permissions-settings';
 import { UsageSettings } from './usage-settings';
 import { OpenApiSettings } from './openapi-settings';
+import { AboutSettings } from './about-settings';
 import { DiagnosticsSettings } from './diagnostics-settings';
 import { ModelSettings } from './model-settings';
 import { modelFamilies } from './model-family';
@@ -28,6 +28,7 @@ import {
   CpuIcon,
   ExternalLinkIcon,
   HardDriveIcon,
+  InfoIcon,
   KeyRoundIcon,
   LockKeyholeIcon,
   RefreshCwIcon,
@@ -197,10 +198,17 @@ const extraSettings = [
   },
   {
     to: '/settings/diagnostics',
-    label: 'about.title',
+    label: 'about.diagnostics',
     Icon: StethoscopeIcon,
     Component: DiagnosticsSettings,
-    fields: ['about.title', 'about.diagnostics', 'about.self_check', 'about.save_bundle'],
+    fields: ['about.diagnostics', 'about.self_check', 'about.save_bundle'],
+  },
+  {
+    to: '/settings/about',
+    label: 'about.title',
+    Icon: InfoIcon,
+    Component: AboutSettings,
+    fields: ['about.title', 'about.version', 'about.model_credits', 'about.model_terms'],
   },
   {
     to: '/settings/openapi',
@@ -236,6 +244,9 @@ export function SettingsPage() {
     if (!target) return;
     const field = document.getElementById(target);
     if (field) {
+      for (let parent = field.parentElement; parent; parent = parent.parentElement) {
+        if (parent instanceof HTMLDetailsElement) parent.open = true;
+      }
       field.scrollIntoView({ block: 'center' });
       field.focus({ preventScroll: true });
       setTarget(null);
@@ -303,7 +314,6 @@ export function SettingsPage() {
             ) : isModels ? (
               <>
                 <ModelSettings key={modelFamily ?? 'all'} family={modelFamily} />
-                {!modelFamily && <MirrorSettings />}
               </>
             ) : section === 'appearance' ? (
               <AppearanceSettings />

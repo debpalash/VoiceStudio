@@ -165,7 +165,7 @@ it('gives every working integration its own tagline and exactly one docs link', 
 it('lays out setup beside a rail inside a full-width scroller', () => {
   route.slug = 'twilio';
   const { container } = render(<IntegrationDetailPage />);
-  const scroller = container.querySelector('main.integrations-content')!;
+  const scroller = container.querySelector('.integrations-content')!;
   // The width cap is on an inner column, so the scrollbar sits at the window edge.
   expect(scroller.firstElementChild).toHaveClass('integrations-container');
   route.slug = 'n8n';
