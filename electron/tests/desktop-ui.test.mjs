@@ -142,6 +142,8 @@ test('consent: declining analytics keeps the app usable and sends nothing', asyn
     async ({ page, backend }) => {
       const yes = page.getByRole('button', { name: 'Yes, share anonymous stats', exact: true });
       const no = page.getByRole('button', { name: 'No thanks', exact: true });
+      const banner = page.getByRole('complementary', { name: 'Help improve VoiceStudio?' });
+      await banner.locator('summary').press('Enter');
       await yes.waitFor();
       assert.equal(await no.isVisible(), true, 'Both choices must carry equal weight');
       await no.click();
