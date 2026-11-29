@@ -98,9 +98,10 @@ function commandPath(home: string): string {
  */
 function isSameFile(command: string, target: string): boolean {
   try {
-    const a = statSync(command);
-    const b = statSync(target);
-    return a.dev === b.dev && a.ino === b.ino;
+    // Filesystem IDs can exceed Number.MAX_SAFE_INTEGER. A zero inode carries no identity.
+    const a = statSync(command, { bigint: true });
+    const b = statSync(target, { bigint: true });
+    return a.ino !== 0n && a.dev === b.dev && a.ino === b.ino;
   } catch {
     return false;
   }
