@@ -76,7 +76,7 @@ export async function setReferenceFile(file: File | null): Promise<SetReferenceR
   referenceStore.setState((state) => ({ ...state, pending: true }));
   let durationSeconds: number | null;
   try {
-    durationSeconds = await probeAudioDuration(file);
+    durationSeconds = await probeAudioDuration(file, REF_HARD_MAX_SECONDS);
   } finally {
     if (pick === latestPick) referenceStore.setState(({ pending: _pending, ...state }) => state);
   }
