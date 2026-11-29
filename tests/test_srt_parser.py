@@ -442,9 +442,10 @@ def test_webvtt_accepts_a_first_cue_without_a_blank_after_the_header():
     assert [segment["text"] for segment in result.segments] == ["Hello"]
 
 @pytest.mark.parametrize("line_break", ["\r\n", "\n"])
-def test_paired_numbered_cue_blocks_keep_indices_out_of_spoken_text(line_break):
+@pytest.mark.parametrize("first_index", [[], ["10"]])
+def test_paired_numbered_cue_blocks_keep_indices_out_of_spoken_text(line_break, first_index):
     text = line_break.join([
-        "10", "00:00:00,000 --> 00:00:03,000", "First", "42", "",
+        *first_index, "00:00:00,000 --> 00:00:03,000", "First", "42", "",
         "24", "00:00:04,000 --> 00:00:07,000", "Second", "",
         "25", "00:00:08,000 --> 00:00:11,000", "Third",
     ])

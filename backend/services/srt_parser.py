@@ -227,9 +227,9 @@ def parse_srt(content: str, *, paired: bool = False) -> SrtParseResult:
             before = pieces[:-1]
             has_dialogue = any(piece.strip() for piece in before)
             separated = len(pieces) > 2 and not pieces[-2].strip(" \t")
-            # A numbered, blank-separated block in a validated pair may skip
-            # cue numbers after editing. Unnumbered files retain numeric dialogue.
-            paired_header = paired and separated and cue_index is not None
+            # A validated block can introduce or skip an index even if the
+            # previous cue was unnumbered. Numbers inside dialogue stay intact.
+            paired_header = paired and separated
             if (
                 marker
                 and _is_index_line(marker)
