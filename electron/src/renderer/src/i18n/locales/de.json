@@ -735,6 +735,8 @@
     "engine_cannot_reuse_sample": "{{engine}} kann kein Referenzaudio verwenden und diese gespeicherte Stimme daher nicht aus ihrem Sample neu erzeugen. Wechsle zu einer Engine mit Stimmklonen, etwa OmniVoice."
   },
   "dub": {
+    "clip_takes": "Aufnahme für den Clip-Export wählen",
+    "clip_latest": "Immer die neueste Aufnahme verwenden",
     "timing_label": "Timing",
     "timing_concise": "Kurz",
     "timing_stretch_video": "Video strecken",
@@ -3088,6 +3090,7 @@
     "complete": "Abgeschlossen"
   },
   "dubIntegrity": {
+    "pairedTiming": "Prüfe die Zeitstempel in beiden Untertiteldateien. Innerhalb jeder Datei müssen die Untertitel zeitlich geordnet sein und dürfen sich nicht überschneiden.",
     "missingSpeech": "Sprache fehlt oder ist nicht lesbar. Erzeuge das betroffene Segment vor dem Export erneut.",
     "timingOverflow": "Die Sprache überschreitet ihr Zeitfenster. Kürze die Übersetzung oder wähle ein festes Zeitfenster oder die Videostreckung.",
     "sourceChanged": "Die Untertitel haben sich während der Erstellung dieser Synchronisation geändert. Die vorherige Spur wurde beibehalten; erzeuge sie erneut, um die neuen Untertitel zu verwenden.",

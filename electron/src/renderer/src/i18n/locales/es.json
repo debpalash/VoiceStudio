@@ -737,6 +737,8 @@
     "engine_cannot_reuse_sample": "{{engine}} no puede usar audio de referencia, así que no puede volver a generar esta voz guardada a partir de su muestra. Cambia a un motor compatible con la clonación de voz, como OmniVoice."
   },
   "dub": {
+    "clip_takes": "Elegir una toma para exportar el clip",
+    "clip_latest": "Usar siempre la última toma",
     "timing_label": "Sincronización",
     "timing_concise": "Conciso",
     "timing_stretch_video": "Estirar vídeo",
@@ -3090,6 +3092,7 @@
     "complete": "Completado"
   },
   "dubIntegrity": {
+    "pairedTiming": "Revisa los tiempos de ambos archivos de subtítulos. En cada archivo, los subtítulos deben estar en orden y no pueden solaparse.",
     "missingSpeech": "Falta audio de voz o no se puede leer. Regenera el segmento afectado antes de exportar.",
     "timingOverflow": "La voz supera su intervalo de tiempo. Acorta la traducción o elige un intervalo estricto o alargar el vídeo.",
     "sourceChanged": "Los subtítulos cambiaron mientras se generaba este doblaje. Se conservó la pista anterior; vuelve a generarlo para usar los nuevos subtítulos.",

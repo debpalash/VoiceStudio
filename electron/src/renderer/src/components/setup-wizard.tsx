@@ -88,28 +88,11 @@ export function SetupWizard({ onComplete }: { onComplete: () => void }) {
       <header
         className={cn(
           'workspace-titlebar flex shrink-0 items-center gap-2 px-5',
-          isMac() && 'pl-24',
+          isMac() ? 'account-corner-safe pl-24' : 'native-controls-right',
         )}
       >
         <img src={brandIcon} alt="" className="size-6" />
         <h1 className="min-w-0 truncate text-sm font-medium">{t('app.name')}</h1>
-        {advanced && (
-          <div className="ml-auto flex items-center gap-1" aria-label={t('preferences.ui_scale')}>
-            <span className="mr-1 text-xs text-muted-foreground">{t('preferences.ui_scale')}</span>
-            {appearanceScales.map((scale) => (
-              <Button
-                key={scale}
-                size="sm"
-                variant={appearance.scale === scale ? 'secondary' : 'ghost'}
-                className="h-7 px-2 text-xs tabular-nums"
-                aria-pressed={appearance.scale === scale}
-                onClick={() => appearance.update({ scale })}
-              >
-                {scale}%
-              </Button>
-            ))}
-          </div>
-        )}
       </header>
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         <nav className="grid shrink-0 grid-cols-2 gap-1 border-b border-border/50 bg-sidebar p-3 md:flex md:w-48 md:flex-col md:border-r md:border-b-0">
@@ -162,6 +145,27 @@ export function SetupWizard({ onComplete }: { onComplete: () => void }) {
                   {t('dub.advanced')}
                 </Button>
               </div>
+              {advanced && (
+                <div
+                  role="group"
+                  aria-label={t('preferences.ui_scale')}
+                  className="flex flex-wrap items-center gap-1"
+                >
+                  <span className="mr-1 text-xs text-muted-foreground">{t('preferences.ui_scale')}</span>
+                  {appearanceScales.map((scale) => (
+                    <Button
+                      key={scale}
+                      size="sm"
+                      variant={appearance.scale === scale ? 'secondary' : 'ghost'}
+                      className="h-7 px-2 text-xs tabular-nums"
+                      aria-pressed={appearance.scale === scale}
+                      onClick={() => appearance.update({ scale })}
+                    >
+                      {scale}%
+                    </Button>
+                  ))}
+                </div>
+              )}
               {step === 0 && (
                 <>
                   <DiagnosticConsent />

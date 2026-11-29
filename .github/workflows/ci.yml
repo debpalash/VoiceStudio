@@ -435,13 +435,9 @@ jobs:
         with:
           bun-version: '1.4.2'
 
-      # Cache the resolved .debs for media and Snap artifact tests.
-      - name: System deps (ffmpeg and squashfs-tools)
+      - name: Ensure FFmpeg is available for audio fixtures
         if: steps.pass.outputs.hit != 'true'
-        uses: awalsh128/cache-apt-pkgs-action@553a35bb8ebd9fcabcb1c9451aa4c98e1b4ca8a9 # v1.6.3
-        with:
-          packages: ffmpeg squashfs-tools
-          version: 1.0
+        run: ffmpeg -version >/dev/null 2>&1 || bash .github/scripts/apt-retry.sh install ffmpeg
 
       # Cache ~/.bun/install/cache keyed on bun.lock — `bun install` drops
       # from ~15 s cold to near-instant on warm cache.
