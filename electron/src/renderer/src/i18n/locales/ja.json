@@ -2582,6 +2582,8 @@
     }
   },
   "support": {
+    "sourceCode": "ソースコード",
+    "contributing": "コントリビューションガイド",
     "tab_support": "サポート",
     "tab_license": "商用ライセンス",
     "toggle_label": "サポートまたは商用ライセンス",

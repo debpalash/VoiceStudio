@@ -2610,6 +2610,8 @@
     }
   },
   "support": {
+    "sourceCode": "Kod źródłowy",
+    "contributing": "Poradnik współtwórcy",
     "tab_support": "Wsparcie",
     "tab_license": "Licencja komercyjna",
     "toggle_label": "Wsparcie lub licencja komercyjna",

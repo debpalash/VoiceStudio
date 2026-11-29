@@ -2582,6 +2582,8 @@
     }
   },
   "support": {
+    "sourceCode": "Kaynak kodu",
+    "contributing": "Katkı rehberi",
     "tab_support": "Destek",
     "tab_license": "Ticari Lisans",
     "toggle_label": "Destek veya ticari lisans",

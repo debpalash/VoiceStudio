@@ -2638,6 +2638,8 @@
     }
   },
   "support": {
+    "sourceCode": "الشيفرة المصدرية",
+    "contributing": "دليل المساهمة",
     "tab_support": "الدعم",
     "tab_license": "رخصة تجارية",
     "toggle_label": "الدعم أو الترخيص التجاري",

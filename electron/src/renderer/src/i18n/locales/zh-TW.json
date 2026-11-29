@@ -2582,6 +2582,8 @@
     }
   },
   "support": {
+    "sourceCode": "原始碼",
+    "contributing": "貢獻指南",
     "tab_support": "支援",
     "tab_license": "商業許可",
     "toggle_label": "支持或商業許可",

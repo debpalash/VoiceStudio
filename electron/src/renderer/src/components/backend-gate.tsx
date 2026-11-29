@@ -51,7 +51,7 @@ import {
   failureGuidance,
 } from '@shared/utils/installFailure';
 import { scrubText } from '@shared/utils/scrub';
-import { brandArtwork, brandIcon } from '@/lib/brand';
+import { brandArtwork, brandIcon, studioCat } from '@/lib/brand';
 import { cn } from '@/lib/utils';
 import { getBridge, isMac } from './bridge';
 import { ExternalLink } from './external-link';
@@ -406,7 +406,7 @@ export function BackendGate({ children, repairDock }: BackendGateProps) {
                 className="absolute inset-0 -z-10 bg-linear-to-r from-[#0b0c12] via-[#0b0c12]/90 to-transparent rtl:bg-linear-to-l"
               />
               <div className="flex items-center gap-4 px-5 py-5 sm:gap-6 sm:px-7 sm:py-6">
-                <img src={brandIcon} alt="" className="size-14 shrink-0 sm:size-16" />
+                <img src={studioCat} alt="" width={96} height={96} className="size-16 shrink-0 object-contain sm:size-24" />
                 <div className="min-w-0">
                   <h1 className="text-balance text-2xl font-semibold tracking-tight sm:text-3xl">
                     {t('setup.welcome_title')}

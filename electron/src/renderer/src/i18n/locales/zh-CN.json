@@ -2578,6 +2578,8 @@
     "title": "支持"
   },
   "support": {
+    "sourceCode": "源代码",
+    "contributing": "贡献指南",
     "tab_support": "支持",
     "toggle_label": "支持或商业许可",
     "other_ways": "其他帮助方法",

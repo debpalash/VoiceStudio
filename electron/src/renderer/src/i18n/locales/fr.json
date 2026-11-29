@@ -2584,6 +2584,8 @@
     }
   },
   "support": {
+    "sourceCode": "Code source",
+    "contributing": "Guide de contribution",
     "tab_support": "Assistance",
     "tab_license": "Licence commerciale",
     "toggle_label": "Support ou licence commerciale",

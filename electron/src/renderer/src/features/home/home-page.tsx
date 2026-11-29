@@ -4,6 +4,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import { getBridge } from '@/components/bridge';
 import { runRendererTask } from '@/lib/global-error-recovery';
 import { HomeContributors } from './home-contributors';
+import { HomeCommunity } from './home-community';
 import {
   PROFILE_CLICKS_TO_UNLOCK,
   clickedProfiles,
@@ -550,6 +551,7 @@ export function HomePage() {
                     onProfileOpen={(href) => setProfileClicks(recordProfileClick(href))}
                   />
                 </div>
+                <HomeCommunity />
               </div>
             )}
           </section>

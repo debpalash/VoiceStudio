@@ -2582,6 +2582,8 @@
     }
   },
   "support": {
+    "sourceCode": "Quellcode",
+    "contributing": "Leitfaden zum Mitwirken",
     "tab_support": "Unterstützung",
     "tab_license": "Kommerzielle Lizenz",
     "toggle_label": "Support oder kommerzielle Lizenz",

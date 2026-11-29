@@ -2582,6 +2582,8 @@
     }
   },
   "support": {
+    "sourceCode": "Kode sumber",
+    "contributing": "Panduan kontribusi",
     "tab_support": "Dukungan",
     "tab_license": "Lisensi Komersial",
     "toggle_label": "Dukungan atau lisensi komersial",

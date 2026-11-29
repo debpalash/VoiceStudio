@@ -42,6 +42,8 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }),
 }));
 import { HomePage } from './home-page';
+import { SPONSORS } from '@shared/config/sponsors';
+import { DISCORD_URL, EMAIL, REPO_URL } from '@shared/utils/contactLinks';
 import { homeContributors } from './home-contributors-data';
 import { HOME_CONTRIBUTOR_SLOTS } from './home-contributors';
 import en from '@/i18n/locales/en.json';
@@ -67,6 +69,19 @@ it('opens the running version’s notes from the home banner', async () => {
   const releases = await screen.findByRole('link', { name: 'updates.open_releases' });
   expect(releases).toHaveAttribute('href', 'https://github.com/debpalash/VoiceStudio/releases');
   expect(files.openExternal).not.toHaveBeenCalled();
+});
+
+it('links the Home community panel to Support, each current sponsor and the project contacts', () => {
+  render(<HomePage />);
+  for (const [name, url] of [
+    ['donate.hero_title', '/settings/support'],
+    ['support.sourceCode', REPO_URL],
+    ['support.join_discord', DISCORD_URL],
+    ['contact.email', 'mailto:' + EMAIL],
+    ...SPONSORS.map(({ name, url }) => [name, url]),
+  ]) {
+    expect(screen.getByRole('link', { name })).toHaveAttribute('href', url);
+  }
 });
 
 it('offers to hide the hero after three different profiles, until the next version', () => {

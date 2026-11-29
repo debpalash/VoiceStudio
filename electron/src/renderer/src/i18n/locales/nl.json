@@ -2582,6 +2582,8 @@
     }
   },
   "support": {
+    "sourceCode": "Broncode",
+    "contributing": "Handleiding voor bijdragen",
     "tab_support": "Ondersteuning",
     "tab_license": "Commerciële licentie",
     "toggle_label": "Ondersteuning of commerciële licentie",

@@ -16,13 +16,14 @@ import {
 import { useNavigate } from '@tanstack/react-router';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { brandIcon } from '@/lib/brand';
+import { brandIcon, studioCat } from '@/lib/brand';
 import { ReportBug } from '@/components/report-bug';
 import { ExternalLink } from '@/components/external-link';
 import { GITHUB_SPONSORS_URL, KOFI_URL, PAYPAL_URL } from '@shared/utils/donateLinks';
 import { SPONSORS, SPONSOR_TIERS, SPONSOR_CONTACT } from '@shared/config/sponsors';
 import {
   ISSUES_URL,
+  REPO_URL,
   DISCORD_URL,
   SECURITY_URL,
   EMAIL,
@@ -48,7 +49,7 @@ export function SupportSettings() {
     ['contact.email', 'mailto:' + EMAIL, MailIcon],
     ['contact.security_cta', SECURITY_URL, ShieldCheckIcon],
     ['contact.community_cta', DISCORD_URL, MessagesSquareIcon],
-    ['support.star_github', 'https://github.com/debpalash/VoiceStudio', StarIcon],
+    ['support.star_github', REPO_URL, StarIcon],
     ['contact.follow_cta', X_URL, RadioIcon],
     ['contact.website', WEBSITE_URL, Globe2Icon],
   ] as const;
@@ -56,12 +57,22 @@ export function SupportSettings() {
   return (
     <div className="support-studio">
       <header className="support-intro">
-        <div className="support-emblem" aria-hidden="true">
-          <img src={brandIcon} alt="" width={100} height={100} />
-        </div>
         <div>
+          <div className="mb-2 flex items-center gap-2 text-sm font-semibold">
+            <img src={brandIcon} alt="" width={22} height={22} />
+            {t('app.name')}
+          </div>
           <h2>{t('donate.hero_title')}</h2>
+          <div className="mt-2 flex flex-wrap gap-x-4">
+            <ExternalLink href={REPO_URL + '/blob/main/.github/CONTRIBUTING.md'} variant="link" className="px-0">
+              {t('support.contributing')}
+            </ExternalLink>
+            <ExternalLink href={REPO_URL + '/blob/main/LICENSE'} variant="link" className="px-0">
+              AGPL-3.0
+            </ExternalLink>
+          </div>
         </div>
+        <img className="support-cat" src={studioCat} alt="" width={128} height={128} />
       </header>
 
       <section className="support-giving" aria-labelledby="support-giving-heading">

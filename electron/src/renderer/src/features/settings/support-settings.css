@@ -13,17 +13,17 @@
 .support-intro {
   display: flex;
   align-items: center;
-  gap: 14px;
-  padding: 4px 0 2px;
+  justify-content: space-between;
+  gap: clamp(8px, 3cqi, 28px);
+  padding: clamp(14px, 3cqi, 30px);
+  border-radius: var(--radius-panel, 14px);
+  border: 1px solid var(--support-line);
+  background: radial-gradient(ellipse at 90% 70%, color-mix(in srgb, #e99689 20%, transparent), transparent 58%), var(--support-surface);
 }
-.support-emblem {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: 44px;
-  height: 44px;
-  flex: none;
-  color: var(--primary);
+.support-cat {
+  width: clamp(64px, 17cqi, 128px);
+  height: auto;
+  flex: 0 0 auto;
 }
 .support-intro h2 {
   max-width: 100%;
@@ -264,10 +264,4 @@
   .support-amounts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-}
-.support-emblem img {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
 }

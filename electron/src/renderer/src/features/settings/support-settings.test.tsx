@@ -14,12 +14,21 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
   useNavigate: () => mock.navigate,
 }));
 import { SupportSettings } from './support-settings';
+import { REPO_URL } from '@shared/utils/contactLinks';
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
 });
 it('opens only the explicit destination and applies selected amounts only to PayPal', () => {
   render(<SupportSettings />);
+  expect(screen.getByRole('link', { name: 'support.contributing' })).toHaveAttribute(
+    'href',
+    REPO_URL + '/blob/main/.github/CONTRIBUTING.md',
+  );
+  expect(screen.getByRole('link', { name: 'AGPL-3.0' })).toHaveAttribute(
+    'href',
+    REPO_URL + '/blob/main/LICENSE',
+  );
   expect(mock.open).not.toHaveBeenCalled();
   const paypal = screen.getByRole('link', { name: 'PayPal' });
   expect(paypal).toHaveAttribute('href', 'https://paypal.me/palashCoder');

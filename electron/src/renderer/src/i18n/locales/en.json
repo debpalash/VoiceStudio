@@ -2670,6 +2670,8 @@
     }
   },
   "support": {
+    "sourceCode": "Source code",
+    "contributing": "Contributing guide",
     "tab_support": "Support",
     "tab_license": "Commercial license",
     "toggle_label": "Support or commercial license",

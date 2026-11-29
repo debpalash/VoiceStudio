@@ -1,6 +1,8 @@
 # Support page
 
-Settings → Support opens with a full-width donation panel. Choose an amount and a provider. PayPal carries the selected amount into checkout. GitHub Sponsors and Ko-fi let you choose it on their sites.
+The headphone-wearing studio cat appears on first-run setup, Home, and Settings → Support. Home credits the current sponsors and links to the source code, Discord, and project email. Select the cat on Home to open Support. Its greeting follows your reduced-motion preference.
+
+Support links to the contributing guide and app licence above the full-width donation panel. Choose an amount and a provider. PayPal carries the selected amount into checkout. GitHub Sponsors and Ko-fi let you choose it on their sites.
 
 Sponsors, VoiceStudio Pro, and contact channels follow in that order at every window width. Sponsor logos link to each sponsor, and Become a sponsor opens the inquiry form. The contact grid puts bug reports, GitHub Issues, email and private security reporting first, followed by community links.
 

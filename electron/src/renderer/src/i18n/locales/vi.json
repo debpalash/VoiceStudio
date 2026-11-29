@@ -2582,6 +2582,8 @@
     }
   },
   "support": {
+    "sourceCode": "Mã nguồn",
+    "contributing": "Hướng dẫn đóng góp",
     "tab_support": "Hỗ trợ",
     "tab_license": "Giấy phép thương mại",
     "toggle_label": "Hỗ trợ hoặc giấy phép thương mại",

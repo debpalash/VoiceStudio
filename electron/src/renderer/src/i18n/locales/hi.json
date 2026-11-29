@@ -2582,6 +2582,8 @@
     }
   },
   "support": {
+    "sourceCode": "स्रोत कोड",
+    "contributing": "योगदान मार्गदर्शिका",
     "tab_support": "समर्थन",
     "tab_license": "वाणिज्यिक लाइसेंस",
     "toggle_label": "समर्थन या वाणिज्यिक लाइसेंस",

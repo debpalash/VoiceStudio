@@ -2582,6 +2582,8 @@
     }
   },
   "support": {
+    "sourceCode": "Källkod",
+    "contributing": "Guide för bidragsgivare",
     "tab_support": "Support",
     "tab_license": "Kommersiell licens",
     "toggle_label": "Support eller kommersiell licens",

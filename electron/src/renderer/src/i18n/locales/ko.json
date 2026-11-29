@@ -2582,6 +2582,8 @@
     }
   },
   "support": {
+    "sourceCode": "소스 코드",
+    "contributing": "기여 가이드",
     "tab_support": "지원",
     "other_ways": "도움을 줄 수 있는 다른 방법",
     "star_short": "스타",
