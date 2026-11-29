@@ -18,7 +18,7 @@ function readPreferences(): DubInputOptions {
   }
 }
 
-interface DubInputSelection extends DubInputOptions {
+export interface DubInputSelection extends DubInputOptions {
   media?: File;
   captions?: File;
   profileId: string;
