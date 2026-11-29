@@ -1,3 +1,4 @@
+import { renameSyncWithRetry } from './rename-retry';
 import { localDataIdentity } from './local-data-identity';
 import { decideMissingRuntime, runtimeWasInstalled } from './runtime-repair';
 import { windowsRocmInstalled, windowsRocmRequested } from './runtime-windows-rocm';
@@ -2304,11 +2305,15 @@ export class BackendSupervisor extends EventEmitter<{
       throw new Error('runtime_region_unavailable');
     if (typeof raw !== 'string' || !RUNTIME_REGIONS.has(raw as RuntimeRegion))
       throw new Error('invalid_runtime_region');
+    const path = runtimePreferencesPath();
+    const temporary = path + '.' + process.pid + '.tmp';
+    try {
+      writeFileSync(temporary, JSON.stringify({ region: raw }, null, 2));
+      renameSyncWithRetry(temporary, path);
+    } finally {
+      rmSync(temporary, { force: true });
+    }
     this.runtimeRegion = raw as RuntimeRegion;
-    writeFileSync(
-      runtimePreferencesPath(),
-      JSON.stringify({ region: this.runtimeRegion }, null, 2),
-    );
     this.emitStatus();
     return this.runtimeRegion;
   }

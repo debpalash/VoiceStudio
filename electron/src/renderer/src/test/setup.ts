@@ -6,5 +6,10 @@ import { expect } from 'vite-plus/test';
 
 expect.extend(matchers);
 
+// SearchableSelect scrolls the highlighted option. jsdom has no layout scrolling.
+if (typeof Element !== 'undefined' && !Element.prototype.scrollIntoView) {
+  Element.prototype.scrollIntoView = () => {};
+}
+
 // Type-only: keeps jest-dom's matcher types on `vitest`'s Assertion.
 import type {} from '@testing-library/jest-dom/vitest';

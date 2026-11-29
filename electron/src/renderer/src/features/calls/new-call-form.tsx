@@ -220,11 +220,11 @@ export function NewCallForm({
         )}
         <p className="text-xs text-muted-foreground">
           {t('calls.voice_rule')}{' '}
-          <Link to="/personas" className="text-primary underline-offset-2 hover:underline">
+          <Link to="/personas" className="text-primary underline underline-offset-2">
             {t('calls.verify_voice')}
           </Link>
           {' · '}
-          <Link to="/design" className="text-primary underline-offset-2 hover:underline">
+          <Link to="/design" className="text-primary underline underline-offset-2">
             {t('calls.design_voice')}
           </Link>
         </p>
@@ -295,7 +295,7 @@ export function NewCallForm({
 
       <section
         aria-labelledby={`${ids}-plan`}
-        className="space-y-2 rounded-xl border border-border/60 bg-muted/25 p-3 text-sm"
+        className="space-y-2 studio-panel p-3 text-sm"
       >
         <h3 id={`${ids}-plan`} className="flex items-center gap-2 font-medium">
           <ShieldCheckIcon aria-hidden="true" className="size-4 text-primary" />

@@ -34,3 +34,10 @@ it('keeps the current language when a lazy locale chunk cannot load', async () =
   expect(i18n.language).toBe('en');
   expect(localStorage.getItem('voicestudio.locale')).toBe('en');
 });
+
+it('ignores a superseded request even when its locale fails to load', async () => {
+  const { setAppLanguage } = await import('./index');
+  const stale = setAppLanguage('fr');
+  await setAppLanguage('en');
+  await expect(stale).resolves.toBeUndefined();
+});

@@ -76,18 +76,18 @@ Clicking it opens the licence dialog, on a solid background, in this order:
 1. **Summary**: the licence category in plain words, the declared licence, the
    review state and your acceptance state (accepted with date and terms
    fingerprint, withdrawn, terms updated with what changed, or not accepted).
-2. **What this licence allows**: commercial use of the model, commercial use
+2. Expand **What this licence allows** to see commercial use of the model, commercial use
    of generated audio, sharing the model files, and voice and recording consent
    (always your responsibility), each with a status.
-3. **Source**: the rights holder and links to the licence and the model page.
+3. Expand **Source** for the rights holder and links to the licence and the model page.
 4. Collapsed sections: **Files and variants** (files with their own terms;
    the most restrictive applies), **Recorded notes**, **Technical details**
    (model and evidence versions, evidence date, terms fingerprint, registry
    version and acceptance history; long hashes are shortened with a copy
    button) and **Verified install (preview)**.
-5. A footer that stays visible: the notice that VoiceStudio is not the licensor
-   and cannot grant access, a confirmation checkbox, and **Accept licence** or
-   **Withdraw acceptance**.
+5. When acceptance is required, the notice and a checkbox for each model appear
+   above **Accept licence**. Actions stay visible while the terms scroll. After
+   acceptance, **Withdraw acceptance** is available.
 
 The dialog that opens when another feature needs an unaccepted model shows the
 same full view for every model involved. Unmapped or conflicting licence data

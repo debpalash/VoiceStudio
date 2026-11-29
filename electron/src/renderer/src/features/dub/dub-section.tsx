@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { cn } from '@/lib/utils';
 
 /** The Dubbing panel's card: same radius, padding and quiet border as the Design panel. */
-export const DUB_CARD = 'rounded-xl border border-border/40 bg-muted/15 p-3';
+export const DUB_CARD = 'studio-panel p-3';
 
 /** A numbered step heading with an optional action at its end. */
 export function DubStepHeading({

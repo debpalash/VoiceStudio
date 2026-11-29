@@ -42,13 +42,13 @@ try {
   assert.equal(state.saved.mode, 'dark');
   assert.equal(
     await page.evaluate(() => getComputedStyle(document.body).backgroundColor),
-    'rgb(0, 0, 0)',
+    'rgb(23, 24, 29)',
   );
   assert.equal(
     await studioDark
       .locator('div[aria-hidden=true]')
       .evaluate((preview) => getComputedStyle(preview).backgroundColor),
-    'rgb(0, 0, 0)',
+    'rgb(23, 24, 29)',
   );
   assert.equal(
     await page.evaluate(() =>
@@ -65,6 +65,28 @@ try {
     'true',
   );
   assert.equal(await original.getAttribute('aria-pressed'), 'false');
+
+  await page.evaluate(() => { location.hash = '/integrations'; });
+  const badgeContrast = await page.locator('.integration-badge--works').first().evaluate((badge) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 1;
+    const ctx = canvas.getContext('2d');
+    function paint(color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(0, 0, 1, 1);
+      const [r, g, b] = [...ctx.getImageData(0, 0, 1, 1).data].map((byte) => {
+        const v = byte / 255;
+        return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    }
+    paint(getComputedStyle(badge.closest('.integration-card')).backgroundColor);
+    const bg = paint(getComputedStyle(badge).backgroundColor);
+    const fg = paint(getComputedStyle(badge).color);
+    return (Math.max(bg, fg) + 0.05) / (Math.min(bg, fg) + 0.05);
+  });
+  assert.ok(badgeContrast >= 4.5, `Integration badge contrast was ${badgeContrast.toFixed(2)}:1`);
+  await page.evaluate(() => { location.hash = '/settings/appearance'; });
 
   const light = page.getByRole('group', { name: 'Light', exact: true });
   const studioLight = light.getByRole('button', { name: 'Studio', exact: true });
@@ -100,6 +122,13 @@ try {
     await light.getByRole('button', { name: 'Studio', exact: true }).getAttribute('aria-pressed'),
     'true',
   );
+  const workspace = page.locator('[data-slot=workspace-content]');
+  const panel = page.locator('[data-slot=settings-row]').first().locator('..');
+  assert.equal(await workspace.evaluate((el) => getComputedStyle(el).borderRadius), '0px');
+  assert.equal(await panel.evaluate((el) => getComputedStyle(el).borderRadius), '16px');
+  await page.setViewportSize({ width: 640, height: 720 });
+  assert.equal(await workspace.evaluate((el) => getComputedStyle(el).marginInlineEnd), '0px');
+  assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   console.log('PASS: Studio dark/light applies and survives reload');
 } finally {
   await browser.close();

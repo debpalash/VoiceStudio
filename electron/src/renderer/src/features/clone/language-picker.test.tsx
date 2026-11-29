@@ -17,7 +17,7 @@ it('shows language options after the popover mounts and supports filtered select
   vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockReturnValue(320);
   vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(340);
   render(<LanguagePicker />);
-  fireEvent.click(screen.getByRole('button', { name: 'Language' }));
+  fireEvent.click(screen.getByRole('button', { name: /^Language\b/ }));
   expect((await screen.findAllByRole('option', { name: 'English' })).length).toBeGreaterThan(0);
   fireEvent.change(screen.getByRole('combobox'), { target: { value: 'Japanese' } });
   fireEvent.click(await screen.findByRole('option', { name: 'Japanese' }));
@@ -29,7 +29,7 @@ it('disables unsupported languages for pointer and keyboard selection', async ()
   vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(340);
   const onValueChange = vi.fn();
   render(<LanguagePicker supportedOptions={['english']} onValueChange={onValueChange} />);
-  fireEvent.click(screen.getByRole('button', { name: 'Language' }));
+  fireEvent.click(screen.getByRole('button', { name: /^Language\b/ }));
   fireEvent.change(screen.getByRole('combobox'), { target: { value: 'Japanese' } });
   const japanese = await screen.findByRole('option', { name: 'Japanese' });
   expect(japanese).toBeDisabled();
@@ -56,7 +56,7 @@ it('resets keyboard selection when the engine changes while open', async () => {
   const { rerender } = render(
     <LanguagePicker supportedOptions={['english', 'japanese']} onValueChange={onValueChange} />,
   );
-  fireEvent.click(screen.getByRole('button', { name: 'Language' }));
+  fireEvent.click(screen.getByRole('button', { name: /^Language\b/ }));
   await screen.findAllByRole('option', { name: 'English' });
   fireEvent.keyDown(screen.getByRole('combobox'), { key: 'ArrowDown' });
   fireEvent.keyDown(screen.getByRole('combobox'), { key: 'ArrowDown' });
@@ -72,7 +72,7 @@ it('preserves keyboard selection when a refresh returns the same supported set',
   const { rerender } = render(
     <LanguagePicker supportedOptions={['english', 'japanese']} onValueChange={onValueChange} />,
   );
-  fireEvent.click(screen.getByRole('button', { name: 'Language' }));
+  fireEvent.click(screen.getByRole('button', { name: /^Language\b/ }));
   await screen.findAllByRole('option', { name: 'English' });
   fireEvent.keyDown(screen.getByRole('combobox'), { key: 'ArrowDown' });
   fireEvent.keyDown(screen.getByRole('combobox'), { key: 'ArrowDown' });
@@ -93,7 +93,7 @@ it('commits the current search immediately, including native names and codes', a
       onValueChange={onValueChange}
     />,
   );
-  fireEvent.click(screen.getByRole('button', { name: 'Language' }));
+  fireEvent.click(screen.getByRole('button', { name: /^Language\b/ }));
   const input = await screen.findByRole('combobox');
   fireEvent.change(input, { target: { value: 'Deutsch' } });
   expect(screen.getByRole('option', { name: 'German' })).toBeInTheDocument();
@@ -108,7 +108,7 @@ it('ranks enabled options before disabled matches and keeps every language uniqu
   render(
     <LanguagePicker options={['Japanese', 'English', 'Japanese']} supportedOptions={['english']} />,
   );
-  fireEvent.click(screen.getByRole('button', { name: 'Language' }));
+  fireEvent.click(screen.getByRole('button', { name: /^Language\b/ }));
   const rows = await screen.findAllByRole('option');
   expect(rows.map((row) => row.getAttribute('aria-label'))).toEqual([
     'English',
@@ -135,7 +135,7 @@ it('collapses unsupported languages behind one keyboard-reachable row', async ()
       onValueChange={onValueChange}
     />,
   );
-  fireEvent.click(screen.getByRole('button', { name: 'Language' }));
+  fireEvent.click(screen.getByRole('button', { name: /^Language\b/ }));
   const search = await screen.findByRole('combobox');
   expect(screen.queryByRole('option', { name: 'Japanese' })).not.toBeInTheDocument();
   fireEvent.keyDown(search, { key: 'ArrowDown' });
@@ -160,7 +160,7 @@ it('puts recent choices first under a Recent heading', async () => {
       onValueChange={vi.fn()}
     />,
   );
-  fireEvent.click(screen.getByRole('button', { name: 'Language' }));
+  fireEvent.click(screen.getByRole('button', { name: /^Language\b/ }));
   const rows = await screen.findAllByRole('option');
   expect(rows.map((row) => row.getAttribute('aria-label'))).toEqual([
     'Auto',
@@ -177,7 +177,7 @@ it('does not select while an IME composition is in progress', async () => {
   vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(340);
   const onValueChange = vi.fn();
   render(<LanguagePicker onValueChange={onValueChange} />);
-  fireEvent.click(screen.getByRole('button', { name: 'Language' }));
+  fireEvent.click(screen.getByRole('button', { name: /^Language\b/ }));
   await screen.findAllByRole('option', { name: 'English' });
   const search = screen.getByRole('combobox');
   fireEvent.keyDown(search, { key: 'Enter', isComposing: true });
@@ -201,7 +201,7 @@ it('shows a saved plain Portuguese as Brazilian and says the accent follows the 
       onValueChange={onValueChange}
     />,
   );
-  const button = screen.getByRole('button', { name: 'Language' });
+  const button = screen.getByRole('button', { name: /^Language\b/ });
   expect(button).toHaveTextContent('Brazilian Portuguese');
   fireEvent.click(button);
   expect(
@@ -224,6 +224,6 @@ it('names the variant a model speaks instead of the chosen one (#3143)', async (
       onValueChange={vi.fn()}
     />,
   );
-  fireEvent.click(screen.getByRole('button', { name: 'Language' }));
+  fireEvent.click(screen.getByRole('button', { name: /^Language\b/ }));
   expect(await screen.findByText('Kokoro speaks Brazilian Portuguese only.')).toBeInTheDocument();
 });

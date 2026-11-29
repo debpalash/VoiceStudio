@@ -38,7 +38,7 @@ object VSTheme {
             inverseSurface = c("messageAction"), inverseOnSurface = c("messageActionForeground"),
             error = c("error"), onError = c("errorForeground"), errorContainer = c("errorSurface"), onErrorContainer = c("errorForeground"),
             outline = c("border"), outlineVariant = c("border"), scrim = c("canvas"),
-            surfaceBright = c("surfaceOverlay"), surfaceDim = c("canvas"), surfaceContainer = c("surface"), surfaceContainerHigh = c("surfaceOverlay"), surfaceContainerHighest = c("surfaceOverlay"), surfaceContainerLow = c("surface"), surfaceContainerLowest = c("canvas"),
+            surfaceBright = c("surfaceOverlay"), surfaceDim = c("canvas"), surfaceContainer = c("surface"), surfaceContainerHigh = c("surfaceRaised"), surfaceContainerHighest = c("surfaceOverlay"), surfaceContainerLow = c("surface"), surfaceContainerLowest = c("canvas"),
         )
     }
 }

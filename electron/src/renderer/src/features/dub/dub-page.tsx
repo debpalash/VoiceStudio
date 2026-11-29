@@ -1109,7 +1109,7 @@ export function DubPage() {
               </section>
             )}
           {segmentPreview && segmentPreview.jobId === session.jobId && (
-            <section className="space-y-2 rounded-xl border border-border/40 bg-muted/15 p-3">
+            <section className="space-y-2 studio-panel p-3">
               <div className="flex items-center gap-2 text-xs font-medium">
                 <HeadphonesIcon className="size-3.5 text-primary" />
                 <span className="mr-auto">{t('dub.live_preview')}</span>
@@ -1157,7 +1157,7 @@ export function DubPage() {
             />
           </div>
           {!session.narration?.enabled && (
-            <details className="group rounded-xl border border-border/40 bg-muted/15 p-3">
+            <details className="group studio-panel p-3">
               <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium">
                 <Clock3Icon className="size-4 text-muted-foreground" />
                 {t('dub.timing_label')}
@@ -1272,7 +1272,7 @@ export function DubPage() {
               </div>
             </details>
           )}
-          <details className="group rounded-xl border border-border/40 bg-muted/15 p-3">
+          <details className="group studio-panel p-3">
             <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium">
               <SlidersHorizontalIcon className="size-4 text-muted-foreground" />
               {t('clone.production_overrides')}
@@ -1423,7 +1423,7 @@ export function DubPage() {
                 data-slot="dub-complete-audio"
                 className="shrink-0 border-b border-emerald-500/20 bg-emerald-500/5 px-4 py-3 space-y-2"
               >
-                <p className="text-sm font-medium text-emerald-600 dark:text-emerald-400">
+                <p className="text-sm font-medium text-success-foreground">
                   {t('dub.flow_ready')}
                 </p>
                 <p className="text-xs text-muted-foreground">{t('dub.listen_saved_hint')}</p>
@@ -1942,7 +1942,6 @@ export function DubPage() {
                 <DubEmptyState
                   session={session}
                   busy={busy}
-                  stage={stage}
                   localPreview={
                     localSource?.name === session.filename &&
                     ['idle', 'preparing'].includes(session.phase)
@@ -2257,7 +2256,7 @@ export function DubPage() {
                                   size="sm"
                                   variant="ghost"
                                   className={cn(
-                                    'h-6 min-w-0 max-w-[14rem] justify-start px-1 text-[11px] font-medium tracking-[0.01em] text-muted-foreground/55 hover:text-foreground group-hover/segment:text-muted-foreground/75 group-focus-within/segment:text-foreground/85',
+                                    'h-6 min-w-0 max-w-[14rem] justify-start px-1 text-[11px] font-medium tracking-[0.01em] text-muted-foreground hover:text-foreground group-hover/segment:text-foreground group-focus-within/segment:text-foreground/85',
                                     selectedSegmentId === segment.id && 'text-foreground/85',
                                   )}
                                   aria-expanded={expandedSegmentId === segment.id}
@@ -2289,7 +2288,7 @@ export function DubPage() {
                                 {segment.text_original && segment.text_original !== segment.text ? (
                                   <p
                                     className={cn(
-                                      'min-w-0 flex-1 px-1 text-xs text-muted-foreground/50 transition-colors group-hover/segment:text-muted-foreground/70 group-focus-within/segment:text-foreground/70',
+                                      'min-w-0 flex-1 px-1 text-xs text-muted-foreground transition-colors group-hover/segment:text-foreground group-focus-within/segment:text-foreground/70',
                                       selectedSegmentId === segment.id && 'text-foreground/72',
                                       // Show the whole line while it holds the active find hit.
                                       find.holdsActive(segment.id, 'text_original')

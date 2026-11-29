@@ -324,12 +324,16 @@ export function ModelLicense({
     <>
       <Button
         ref={trigger}
+        data-license-summary={!triggerLabel || undefined}
         size="sm"
         variant="outline"
         className={cn('gap-1.5', triggerLabel && 'text-warning')}
         onClick={() => setOpen(true)}
         title={summary}
-        aria-label={triggerLabel ?? `${t('modelLicense.label')}: ${summary}; ${label}`}
+        aria-label={
+          triggerLabel ??
+          `${t('modelLicense.label')}: ${t(modelLicenseShortKey(currentInfo?.license_category))} · ${summary}; ${label}`
+        }
       >
         <ModelLicenseIcon category={modelLicenseCategory(currentInfo?.license_category)} />
         <span aria-hidden="true">
@@ -341,19 +345,21 @@ export function ModelLicense({
           showCloseButton={false}
           finalFocus={trigger}
           className={cn(
-            'flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-2xl',
+            'flex max-h-[calc(100dvh-2rem)] flex-col gap-0 overflow-hidden p-0 sm:max-w-xl',
             LICENCE_DIALOG_SURFACE,
           )}
         >
-          <DialogHeader className="border-b border-border p-4">
+          <DialogHeader className="shrink-0 border-b border-border/65 px-5 py-3">
             <DialogTitle>
               {t('modelLicense.label')} · {label}
             </DialogTitle>
-            <DialogDescription className="break-all">{repoId}</DialogDescription>
+            <DialogDescription className="break-all text-xs">{repoId}</DialogDescription>
           </DialogHeader>
           <LicenceAcceptanceFooter
             models={[
-              ...(currentAcceptance ? [toAcceptable(label, currentAcceptance)] : []),
+              ...(currentAcceptance
+                ? [{ ...toAcceptable(label, currentAcceptance), termsLoaded: details.isSuccess }]
+                : []),
               ...(dependencies ?? []).map((dependency, index) => ({
                 ...toAcceptable(dependency.repo_id, dependency),
                 // Accepting records a fingerprint the user must have been able to read.
@@ -363,7 +369,7 @@ export function ModelLicense({
             onClose={close}
             closeDisabled={busy === 'commit'}
           >
-            <div className="space-y-3 p-4">
+            <div className="space-y-3 px-5 pt-4 pb-2">
               <ModelLicenceView
                 details={details.data}
                 infoFallback={info}

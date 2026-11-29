@@ -45,6 +45,23 @@ it('marks the HuggingFace token input with a placeholder', () => {
   );
 });
 
+it('keeps provider drafts while their accordions are closed', () => {
+  renderSettings();
+  const input = document.querySelector<HTMLInputElement>(
+    'input[aria-label="DeepL · settings.llmp_api_key"]',
+  )!;
+  const details = input.closest('details');
+  expect(details).not.toBeNull();
+  expect(input).not.toBeVisible();
+  const summary = details!.querySelector('summary')!;
+  fireEvent.click(summary);
+  fireEvent.change(input, { target: { value: 'pending-key' } });
+  fireEvent.click(summary);
+  expect(input).not.toBeVisible();
+  fireEvent.click(summary);
+  expect(input).toHaveValue('pending-key');
+});
+
 it('saves each provider with one Save, enabled only after typing', async () => {
   const client = renderSettings();
   const invalidate = vi.spyOn(client, 'invalidateQueries');
@@ -54,6 +71,7 @@ it('saves each provider with one Save, enabled only after typing', async () => {
   const deepL = document.querySelector<HTMLInputElement>(
     'input[aria-label="DeepL · settings.llmp_api_key"]',
   )!;
+  fireEvent.click(deepL.closest('details')!.querySelector('summary')!);
   const deepLSave = within(deepL.closest('form')!).getByRole('button', { name: 'common.save' });
   expect(deepLSave).toBeDisabled();
   expect(mock.api).not.toHaveBeenCalledWith('/system/set-env', expect.anything());
@@ -76,6 +94,7 @@ it('saves each provider with one Save, enabled only after typing', async () => {
   const microsoft = document.querySelector<HTMLInputElement>(
     'input[aria-label="Microsoft Azure · credentials.base_url"]',
   )!;
+  fireEvent.click(microsoft.closest('details')!.querySelector('summary')!);
   fireEvent.change(microsoft, { target: { value: '  https://translator.example  ' } });
   fireEvent.click(within(microsoft.closest('form')!).getByRole('button', { name: 'common.save' }));
   await waitFor(() =>

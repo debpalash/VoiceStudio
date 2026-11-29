@@ -50,10 +50,67 @@
   --workspace-icon-accent: var(--color-red-500);
 }
 
+.workspace-nav-item[aria-current='page']::before {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block: 28%;
+  width: 0.1875rem;
+  border-radius: var(--control-radius);
+  background-color: var(--sidebar-primary);
+  content: '';
+}
+
 .workspace-nav-item:is(:hover, :focus-visible, [aria-current='page'], [data-active='true'])
   .workspace-nav-icon {
   color: color-mix(in oklab, var(--workspace-icon-accent) 78%, var(--foreground));
   filter: drop-shadow(0 0 4px color-mix(in srgb, var(--workspace-icon-accent) 32%, transparent));
+}
+
+[data-slot='compact-main-sidebar'] .workspace-nav-item {
+  position: relative;
+  width: 2.5rem;
+  max-width: 100%;
+  height: 2.5rem;
+  flex-shrink: 0;
+  border-radius: 0.7rem;
+}
+
+[data-slot='compact-main-sidebar'] .workspace-nav-icon {
+  width: 1.125rem;
+  height: 1.125rem;
+  animation: none !important;
+}
+
+[data-slot='compact-main-sidebar'] .workspace-nav-item:is(:hover, :focus-visible, [aria-current='page'], [data-active='true']) .workspace-nav-icon {
+  filter: none;
+  color: inherit;
+}
+
+[data-slot='compact-main-sidebar'] .workspace-nav-item:is([aria-current='page'], [data-active='true']) {
+  background: color-mix(in srgb, var(--sidebar-primary) 13%, var(--sidebar));
+  color: var(--sidebar-primary);
+}
+
+[data-slot='compact-main-sidebar'] .workspace-nav-item:is([aria-current='page'], [data-active='true'])::before {
+  position: absolute;
+  inset-inline-start: 0;
+  inset-block: 34%;
+  width: 0.15rem;
+  border-radius: 1rem;
+  background: currentColor;
+  content: '';
+}
+
+[data-rail-group]::after {
+  position: absolute;
+  inset-inline-end: 0.25rem;
+  width: 0.23rem;
+  height: 0.23rem;
+  border-top: 1px solid currentColor;
+  border-right: 1px solid currentColor;
+  transform: rotate(45deg);
+  opacity: 0.65;
+  content: '';
 }
 
 .workspace-nav-item:is(:hover, :focus-visible) .workspace-nav-icon[data-motion='pulse'] {
@@ -117,4 +174,22 @@
     animation: none !important;
     transition-duration: 0ms;
   }
+}
+
+/* Keep flyout icons aligned and still while the pointer moves between destinations. */
+.workspace-flyout .workspace-nav-item .workspace-nav-icon {
+  animation: none;
+  filter: none;
+  color: var(--muted-foreground);
+}
+
+.workspace-flyout .workspace-nav-item:is(:hover, :focus-visible, [aria-current='page']) .workspace-nav-icon {
+  color: currentColor;
+  animation: none;
+  filter: none;
+}
+
+[data-slot='compact-main-sidebar'] [data-rail-group][aria-expanded='true'] {
+  background-color: var(--sidebar-accent);
+  color: var(--sidebar-accent-foreground);
 }

@@ -1,4 +1,10 @@
-import { AlertCircleIcon, AudioLinesIcon } from 'lucide-react';
+import {
+  AlertCircleIcon,
+  AudioLinesIcon,
+  FolderOpenIcon,
+  HardDriveIcon,
+  RotateCcwIcon,
+} from 'lucide-react';
 import { getBridge } from '@/components/bridge';
 import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -34,7 +40,8 @@ export function SetupMediaEngine() {
   const query = useQuery({
     queryKey: ['media-tools'],
     queryFn: ({ signal }) => apiJson<Status>('/media-tools/status', { signal }),
-    refetchInterval: (state) => (state.state.data?.ops.acquire?.state === 'running' ? relaxWhenBackendBusy(1500) : false),
+    refetchInterval: (state) =>
+      state.state.data?.ops.acquire?.state === 'running' ? relaxWhenBackendBusy(1500) : false,
     retry: false,
   });
   const act = async (path: string, choose = false) => {
@@ -151,12 +158,16 @@ export function MediaTools() {
             key={tool}
             id={'media-' + tool}
             title={tool === 'ffmpeg' ? 'FFmpeg' : 'FFprobe'}
+            descriptionOnDemand={info?.ok && Boolean(info.path)}
             description={
               info?.ok
-                ? [info.version, info.path].filter(Boolean).join(' / ')
+                ? info.path || info.version
                 : t(query.isPending ? 'common.loading' : 'modelSettings.unavailable')
             }
           >
+            {info?.ok && info.path && info.version && (
+              <code className="text-xs text-muted-foreground">{info.version}</code>
+            )}
             {info?.origin && (
               <span className="text-xs text-muted-foreground">
                 {t('settings.audio_tools_origin_' + info.origin)}
@@ -169,6 +180,7 @@ export function MediaTools() {
                 disabled={locked}
                 onClick={() => void act(tool + '/custom-path', tool)}
               >
+                <FolderOpenIcon aria-hidden="true" />
                 {t('settings.audio_tools_choose_file')}
               </Button>
             )}
@@ -178,6 +190,7 @@ export function MediaTools() {
               disabled={locked}
               onClick={() => void act(tool + '/use-system')}
             >
+              <HardDriveIcon aria-hidden="true" />
               {t('settings.audio_tools_use_system')}
             </Button>
             <Button
@@ -186,19 +199,20 @@ export function MediaTools() {
               disabled={locked}
               onClick={() => void act(tool + '/restore')}
             >
+              <RotateCcwIcon aria-hidden="true" />
               {t('settings.audio_tools_restore')}
             </Button>
           </SettingsRow>
         );
       })}
-      <div className="p-4">
-        <Button variant="outline" disabled={locked} onClick={() => void act('acquire')}>
+      <div className="flex flex-wrap items-center gap-2 px-3.5 py-2.5">
+        <Button size="sm" variant="outline" disabled={locked} onClick={() => void act('acquire')}>
           {acquire?.state === 'running'
             ? t('common.loading') + ' ' + Math.round((acquire.progress || 0) * 100) + '%'
             : t('settings.audio_tools_update_bundle')}
         </Button>
         {acquire?.state === 'done' && (
-          <p role="status" className="mt-2 text-xs">
+          <p role="status" className="text-xs text-muted-foreground">
             {t('modelSettings.available')}
           </p>
         )}

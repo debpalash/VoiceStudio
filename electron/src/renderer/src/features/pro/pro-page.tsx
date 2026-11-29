@@ -94,7 +94,7 @@ export function ProPage() {
         <h1 className="text-sm font-medium">{t('proPage.title')}</h1>
       </WorkspaceHeader>
       <div className="pro-page-scroll">
-        <main className="pro-page-content">
+        <div className="pro-page-content">
           <section className="pro-pricing" id="pro-compare" aria-labelledby="pro-pricing-title">
             <div className="pro-section-head">
               <h2 id="pro-pricing-title">{t('proPage.hero_title')}</h2>
@@ -208,7 +208,7 @@ export function ProPage() {
             </div>
             <p className="pro-free-promise">{t('proPage.free_promise')}</p>
           </section>
-        </main>
+        </div>
       </div>
     </div>
   );

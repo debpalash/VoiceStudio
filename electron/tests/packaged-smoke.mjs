@@ -1,3 +1,4 @@
+import { openSettingsSection } from './settings-disclosures.mjs';
 import { _electron as electron } from 'playwright';
 import { existsSync, mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -233,7 +234,7 @@ try {
       'Setup gate must not overflow horizontally',
     );
     const setupStatus = await waitForRuntimeGate(window, 30_000);
-    const installButton = window.getByRole('button', { name: 'Install local runtime', exact: true });
+    const installButton = window.getByRole('button', { name: 'Install', exact: true });
     if (process.platform === 'darwin' && targetArch === 'x64') {
       assert.equal(setupStatus.setupIssue, 'unsupported_platform');
       await window.getByRole('textbox', { name: 'Backend URL', exact: true }).waitFor();
@@ -305,13 +306,20 @@ try {
       let state = await waitForRuntimeGate(window, firstSound ? 120_000 : 30_000);
       if (state.stage !== 'ready') {
         const installButton = window.getByRole('button', {
-          name: 'Install local runtime',
+          name: 'Install',
           exact: true,
         });
         // WSLg/Wayland can report a stable DOM box while Playwright's native
         // compositor actionability check never settles. Pointer behavior is
         // covered separately; this flow verifies setup and first sound.
-        await activate(installButton);
+        const directInstall = window.getByRole('button', { name: 'Install local runtime', exact: true });
+        await installButton.or(directInstall).first().waitFor({ state: 'visible' });
+        if (await installButton.isVisible()) {
+          await activate(installButton);
+          await activate(window.getByRole('menuitem', { name: 'Install local runtime', exact: true }));
+        } else {
+          await activate(directInstall);
+        }
       }
       const deadline =
         Date.now() +
@@ -457,6 +465,7 @@ try {
     assert.equal(state.bridge, 'object');
     assert(state.version);
     await window.goto('app://voicestudio/#/settings/models');
+    await openSettingsSection(window, /^Hugging Face mirror$/);
     await window.getByRole('textbox', { name: 'Custom mirror URL', exact: true }).waitFor();
     assert.deepEqual(errors, []);
     const layout = await window.evaluate(() => ({

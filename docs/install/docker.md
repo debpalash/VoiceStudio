@@ -317,7 +317,7 @@ interpreter. To verify this invariant on an older or custom image, compare
 torch.version.hip)"` with `docker exec <container> sh -c 'tr "\\0" " "
 </proc/1/cmdline'`; PID 1 must begin with `python3 -m uvicorn`.
 
-If the command prints `False`, run **Settings → About → Run self-check**;
+If the command prints `False`, run **Settings → Diagnostics → Run self-check**;
 the GPU row says why. Native Linux has three common answers:
 
 | What it says | What to do |

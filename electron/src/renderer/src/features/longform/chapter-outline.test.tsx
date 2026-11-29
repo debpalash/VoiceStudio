@@ -29,9 +29,9 @@ it('lists chapters and jumps the script caret to the heading', () => {
   const onJump = vi.fn();
   render(<OutlineHost script={script} onJump={onJump} />);
   expect(screen.getByRole('navigation', { name: 'Chapters' })).toBeVisible();
-  fireEvent.click(screen.getByRole('button', { name: 'Jump to Two' }));
+  fireEvent.click(screen.getByRole('button', { name: /Two.*4 words/ }));
   expect(onJump).toHaveBeenCalledWith(script.indexOf('# Two'));
-  expect(screen.getByRole('button', { name: 'Jump to Two' })).toHaveAttribute(
+  expect(screen.getByRole('button', { name: /Two.*4 words/ })).toHaveAttribute(
     'aria-current',
     'true',
   );

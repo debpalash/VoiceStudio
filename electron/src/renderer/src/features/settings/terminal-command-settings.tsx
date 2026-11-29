@@ -53,6 +53,7 @@ export function TerminalCommandSettings() {
     <SettingsRow
       id="terminal-command-label"
       title={t('settings.terminal_command')}
+      descriptionOnDemand={status.linked && status.onPath}
       description={
         status.linked
           ? t('settings.terminal_command_desc')

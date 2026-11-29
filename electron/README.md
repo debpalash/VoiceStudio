@@ -196,18 +196,37 @@ Its shortcut appears inline when the composer has space, and controls wrap in na
 Settings layout primitives are adapted from T3 Code `settingsLayout.tsx`,
 `SettingsSidebarNav.tsx`, and `WorkspacePageContainer.tsx` (MIT; see T3CODE-LICENSE.txt).
 Appearance and General have direct routes and share a breadcrumb header, searchable
-sidebar, max-w-4xl scroll frame, grouped sections, and consistent setting rows.
+sidebar, responsive scroll frame, grouped sections, and consistent setting rows.
 Sidebar active/hover surfaces use the shared T3 theme tokens.
+
+Settings keeps common controls on the row and puts longer explanations under the info button.
+Settings → Models searches local catalogue names, publisher names, repository IDs and engines.
+Use the **Available** filter to narrow the list to local choices. Install an engine or download its weights at the right of its row. **Install for CUDA**, **Install for CPU** and the other device-specific buttons use the engine’s reported runtime. When both the runtime and the weights are available to install, the button offers both choices and shows the weight download size. Expand the row for the description, licence and selection controls. Model packs,
+voice previews and mirror options open expanded and can be collapsed individually. Publisher marks are bundled for offline use.
+[Icon sources and attribution](src/renderer/src/features/settings/model-list/marks/README.md)
+
 
 The local palette library includes VoiceStudio Original, Canopy, Current, Hearth, and Orchid, with
 upstream light/dark color definitions with VoiceStudio display names from T3 Code (MIT). VoiceStudio Classic is the default in both light and dark mode. Each appearance keeps
 its own selected palette. System mode follows live OS appearance changes; the
 sidebar toggle explicitly switches to light or dark. Choices persist under
 `voicestudio.theme.v2`, migrating the older light/dark setting. Choose **Studio**
-in Appearance for T3 Code's neutral palette with a black dark canvas, a
-near-white light canvas, and blue primary actions. The palette previews share
-the same color tokens as the app. Shared controls use T3 Code's corner radius
-scale and elevation tokens. Theme selection works offline.
+in Appearance for a slate dark canvas or a cool gray light canvas with blue
+accents. Appearance previews each palette’s canvas, sidebar and action colors in
+a compact swatch. Theme selection works offline.
+
+Home offers the most recent Clone take, Design take or saved project beside Clone, Design and Dubbing. Resuming a take opens its inspector. The voice editor
+keeps the script on the canvas, with language, quality and synthesis in a rounded
+action bar. Underlined tabs distinguish the active sidebar view. On wide screens,
+the title bar shows the search label and keyboard shortcut.
+
+Project and gallery cards, batch jobs, and production panels share the selected
+palette’s card surface. In Workflows, step details sit on an opaque panel so
+connections stay behind the inspector in a narrow window. When a designed voice
+is saving, its name stays visible and the save button displays progress until
+the profile is ready. At the minimum desktop width, model actions wrap below long
+model names. The dubbing timeline and voice controls expose their labels to
+assistive technology.
 
 Glass mode is an opt-in, persisted appearance setting for translucent in-app
 surfaces with palette-tinted background depth. It does not make the native window

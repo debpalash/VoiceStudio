@@ -23,10 +23,14 @@ import { chromium } from 'playwright';
     await p.goto((process.env.VOICESTUDIO_UI_URL || 'http://localhost:3902') + '/#/settings/logs');
     const log = p.getByRole('log');
     await log.getByText('INFO ready', { exact: false }).waitFor();
-    await p
+    const search = p
       .getByRole('region', { name: 'Logs', exact: true })
-      .getByRole('searchbox', { name: 'Search…', exact: true })
-      .fill('ERROR');
+      .getByRole('searchbox', { name: 'Search…', exact: true });
+    await search.fill('no-matching-log');
+    if (!(await log.innerText()).includes('No matches')) throw Error('Wrong empty filter state');
+    await search.press('Escape');
+    await log.getByText('INFO ready').waitFor();
+    await search.fill('ERROR');
     if ((await log.innerText()).includes('INFO')) throw Error('Filter failed');
     await p.getByRole('button', { name: 'Clear', exact: true }).click();
     if (clears) throw Error('Cleared before confirmation');
