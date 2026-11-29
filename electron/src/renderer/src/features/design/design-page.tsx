@@ -173,7 +173,7 @@ export function DesignPage() {
   // Below this width the takes pane overlays the script as a drawer instead of
   // squeezing it into a narrow column.
   const drawer =
-    '@max-[76rem]:absolute @max-[76rem]:inset-y-0 @max-[76rem]:right-0 @max-[76rem]:z-30 @max-[76rem]:shadow-2xl';
+    '@max-[76rem]:absolute @max-[76rem]:inset-y-0 @max-[76rem]:right-0 @max-[76rem]:z-30 @max-[76rem]:bg-background @max-[76rem]:shadow-2xl';
   const paneOpen = Boolean(editingProfile || selectedTake?.mode === 'design');
   return (
     <div className="flex h-full min-h-0 flex-col">

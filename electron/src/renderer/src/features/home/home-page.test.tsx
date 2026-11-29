@@ -296,6 +296,8 @@ it.each([
   projects.takes = [
     { id: 'old', text: 'Old take', mode, created_at: 1735603200 },
     { id: 'new', text: 'New take', mode, created_at: '2025-01-03T00:00:00Z' },
+    { id: 'effect', text: 'Thunder', mode: 'sfx', created_at: '2025-01-04T00:00:00Z' },
+    { id: 'conversion', text: 'Converted', mode: 'convert', created_at: '2025-01-05T00:00:00Z' },
   ];
   render(<HomePage />);
   fireEvent.click(screen.getByRole('button', { name: /common.resume.*New take/ }));

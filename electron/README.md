@@ -215,7 +215,7 @@ in Appearance for a slate dark canvas or a cool gray light canvas with blue
 accents. Appearance previews each palette’s canvas, sidebar and action colors in
 a compact swatch. Theme selection works offline.
 
-Home offers the most recent take or saved project beside Clone, Design and Dubbing. Resuming a take opens its inspector. The voice editor
+Home offers the most recent Clone take, Design take or saved project beside Clone, Design and Dubbing. Resuming a take opens its inspector. The voice editor
 keeps the script on the canvas, with language, quality and synthesis in a rounded
 action bar. Underlined tabs distinguish the active sidebar view. On wide screens,
 the title bar shows the search label and keyboard shortcut.

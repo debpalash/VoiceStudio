@@ -166,6 +166,19 @@ test('backend down: app shows the connecting state without crashing', async (t) 
   });
 });
 
+test('closing the dictation shortcut recorder releases keyboard navigation', async (t) => {
+  await withApp(t, {}, async ({ page }) => {
+    await page.evaluate(() => { location.hash = '/settings/models/dictation'; });
+    const summary = page.locator('summary').filter({ hasText: /^Dictation shortcut$/ });
+    await summary.click();
+    await page.getByRole('button', { name: 'Record shortcut', exact: true }).click();
+    await summary.click();
+    assert.equal(await summary.evaluate((el) => el.parentElement.open), false);
+    await page.keyboard.press('Tab');
+    assert.equal(await summary.evaluate((el) => document.activeElement === el), false);
+  });
+});
+
 test('routes: every route renders', async (t) => {
   await withApp(t, {}, async ({ page, backend }) => {
     const crashed = [];

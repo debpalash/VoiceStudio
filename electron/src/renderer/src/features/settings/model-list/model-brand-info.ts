@@ -51,5 +51,6 @@ const brands: Record<string, [string, string?]> = {
 
 export function modelBrand(id: string) {
   const publisher = id.split('/')[0];
-  return brands[publisher.toLowerCase()] ?? [publisher];
+  const key = publisher.toLowerCase();
+  return Object.hasOwn(brands, key) ? brands[key] : [publisher];
 }

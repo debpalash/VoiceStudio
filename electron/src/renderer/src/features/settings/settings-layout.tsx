@@ -47,6 +47,7 @@ export function SettingsSection({
   contentVariant = 'rows',
   collapsible = false,
   defaultOpen = false,
+  onCollapse,
 }: {
   title: string;
   children: ReactNode;
@@ -54,6 +55,7 @@ export function SettingsSection({
   contentVariant?: 'rows' | 'cards';
   collapsible?: boolean;
   defaultOpen?: boolean;
+  onCollapse?: () => void;
 }) {
   const pageTitle = useContext(SettingsPageTitleContext);
   const repeatsPageTitle = pageTitle === title;
@@ -62,6 +64,9 @@ export function SettingsSection({
       <details
         data-slot="settings-disclosure"
         open={defaultOpen}
+        onToggle={(event) => {
+          if (event.target === event.currentTarget && !event.currentTarget.open) onCollapse?.();
+        }}
         className="group/section min-w-0 border-b border-border/50 open:pb-2"
       >
         <summary className="flex min-h-12 cursor-pointer list-none items-center gap-2.5 rounded-md px-2 text-sm hover:bg-muted/30 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">

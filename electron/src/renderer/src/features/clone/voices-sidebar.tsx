@@ -1,7 +1,7 @@
 import { useNavigate, useRouterState } from '@tanstack/react-router';
 import { PlayInDockButton } from '@/components/now-playing-dock';
 import { SaveAudioButton } from '@/components/save-audio-button';
-import { takePlaybackKind } from '@/lib/audio/playback-kind';
+import { isVoiceWorkspaceTake, takePlaybackKind } from '@/lib/audio/playback-kind';
 import { ProfileAvatar } from '@/components/profile-avatar';
 import { setWorkspace } from '@/lib/store/workspace';
 import { openTake, reuseTake, useSelectedTake } from '@/lib/store/takes';
@@ -530,9 +530,7 @@ function RecentTakes({ scrollRef }: RecentTakesProps) {
   const [confirmClear, setConfirmClear] = useState(false);
 
   const items = useMemo(() => {
-    const all = (history.data ?? []).filter(
-      (item) => !item.mode || item.mode === 'clone' || item.mode === 'design',
-    );
+    const all = (history.data ?? []).filter(isVoiceWorkspaceTake);
     if (filter === 'starred') return all.filter((item) => Boolean(item.starred));
     if (filter === 'clone') return all.filter((item) => !item.mode || item.mode === 'clone');
     if (filter === 'design') return all.filter((item) => item.mode === 'design');

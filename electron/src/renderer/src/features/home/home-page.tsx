@@ -34,7 +34,7 @@ import { useHistory } from '@/hooks/use-history';
 import { openTake } from '@/lib/store/takes';
 import { setWorkspace, useWorkspace } from '@/lib/store/workspace';
 import { displayTitle, formatRelative } from '@/features/clone/format';
-import { playbackKindLabelKey, takePlaybackKind, clipTitle } from '@/lib/audio/playback-kind';
+import { isVoiceWorkspaceTake, playbackKindLabelKey, takePlaybackKind, clipTitle } from '@/lib/audio/playback-kind';
 import { formatClock } from '@/components/media-clock';
 import { openDubProject } from '@/features/dub/dub-session';
 import { timestamp, type DubProject } from '@/features/projects/project-format';
@@ -199,7 +199,7 @@ export function HomePage() {
     .sort((a, b) => b.updatedAt - a.updatedAt)
     .slice(0, 5);
   const project = recentProjects[0];
-  const newestTake = history.reduce<(typeof history)[number] | undefined>(
+  const newestTake = history.filter(isVoiceWorkspaceTake).reduce<(typeof history)[number] | undefined>(
     (latest, item) =>
       !latest || timestamp(item.created_at) > timestamp(latest.created_at) ? item : latest,
     undefined,

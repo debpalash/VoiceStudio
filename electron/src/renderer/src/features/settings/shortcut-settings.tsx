@@ -119,7 +119,12 @@ export function ShortcutSettings() {
   return (
     <>
       <DictationDemo />
-      <SettingsSection collapsible icon={KeyboardIcon} title={t('settings.shortcut')}>
+      <SettingsSection
+        collapsible
+        icon={KeyboardIcon}
+        title={t('settings.shortcut')}
+        onCollapse={() => setRecording(false)}
+      >
         <SettingsRow
           id="dictation-mode"
           title={t('voicePanel.mode_label')}
