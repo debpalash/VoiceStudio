@@ -27,7 +27,9 @@ try {
   });
 
   await page.goto(ui + '/#/transcriptions');
-  await page.getByRole('complementary', { name: 'History', exact: true }).waitFor();
+  await page.getByRole('button', { name: 'Upload audio', exact: true }).waitFor();
+  const history = page.getByRole('complementary', { name: 'History', exact: true });
+  assert.equal(await history.count(), 0);
   await page.getByRole('button', { name: 'Accurate', exact: true }).click();
   const responsePromise = page.waitForResponse(
     (response) =>
@@ -42,6 +44,7 @@ try {
   assert.ok(result.text?.trim());
   assert.ok(result.segments?.length);
 
+  await history.waitFor();
   await page.getByText(result.text, { exact: true }).first().waitFor();
   const stored = await page.evaluate(() =>
     JSON.parse(localStorage.getItem('omni_transcriptions') || '[]'),

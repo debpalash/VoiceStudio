@@ -37,7 +37,7 @@ import {
   SearchIcon,
   TrashIcon,
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import {
   Dialog,
   DialogContent,
@@ -664,15 +664,13 @@ export function ProjectsPage() {
                   </Button>
                 ) : (
                   EMPTY_DESTINATIONS[filter].map(({ to, label }) => (
-                    <Button
+                    <Link
                       key={to}
-                      variant="outline"
-                      size="sm"
-                      nativeButton={false}
-                      render={<Link to={to} />}
+                      to={to}
+                      className={buttonVariants({ variant: 'outline', size: 'sm' })}
                     >
                       {t(label)}
-                    </Button>
+                    </Link>
                   ))
                 )}
               </LibraryEmptyState>

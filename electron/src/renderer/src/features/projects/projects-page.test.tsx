@@ -280,3 +280,12 @@ it('restores matching projects when clearing an empty search from the results pa
   expect(search).toHaveValue('');
   expect(screen.getByRole('checkbox', { name: 'Select Saved story' })).toBeVisible();
 });
+
+it('links an empty transcripts library to its workspace', async () => {
+  await mount();
+  showFilter(/^Transcripts/);
+  expect(screen.getByRole('link', { name: 'Transcribe' })).toHaveAttribute(
+    'href',
+    '/transcriptions',
+  );
+});

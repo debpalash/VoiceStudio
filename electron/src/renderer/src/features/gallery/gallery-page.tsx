@@ -24,7 +24,7 @@ import { Link, useNavigate } from '@tanstack/react-router';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { LoaderCircleIcon, StarIcon } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { AudioPreviewButton } from '@/components/audio-preview-button';
 import { ProfileAvatar } from '@/components/profile-avatar';
@@ -360,14 +360,12 @@ export function GalleryPage() {
                       {t(filtered ? 'gallery.reset' : 'gallery.zone_archetypes')}
                     </Button>
                   ) : (
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      nativeButton={false}
-                      render={<Link to="/design" />}
+                    <Link
+                      to="/design"
+                      className={buttonVariants({ variant: 'outline', size: 'sm' })}
                     >
                       {t('nav.design')}
-                    </Button>
+                    </Link>
                   )}
                 </LibraryEmptyState>
               )}
