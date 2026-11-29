@@ -227,15 +227,18 @@ def parse_srt(content: str, *, paired: bool = False) -> SrtParseResult:
             before = pieces[:-1]
             has_dialogue = any(piece.strip() for piece in before)
             separated = len(pieces) > 2 and not pieces[-2].strip(" \t")
+            # A numbered, blank-separated block in a validated pair may skip
+            # cue numbers after editing. Unnumbered files retain numeric dialogue.
+            paired_header = paired and separated and cue_index is not None
             if (
                 marker
                 and _is_index_line(marker)
-                and marker.lstrip("0") == str(expected)
+                and (marker.lstrip("0") == str(expected) or paired_header)
                 and (has_dialogue or separated)
                 and (cue_index is not None or separated)
             ):
                 body = "\n".join(before)
-                next_index = expected
+                next_index = int(marker) if len(marker) <= 12 else None
         cue_index = next_index
         try:
             start = _ts_to_seconds(m.group(1), m.group(2), m.group(3), m.group(4))

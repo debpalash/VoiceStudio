@@ -48,7 +48,7 @@ From **Voice cloning**, choose **Import .srt** to open Dubbing. Select the
 original recording and its source SRT. Mark the SRT as original, choose the
 target language, then select the translated SRT in the second file input.
 Use one translated cue per source cue, in the same order with overlapping
-timestamps. Within each file, keep cues in time order without overlaps.
+timestamps. Within each file, keep cues in time order without overlaps. Cue numbers can skip values in numbered, blank-separated SRT blocks.
 Review both filenames before preparing the project. If you reload after media
 preparation, reselect both SRTs to continue with the existing recording.
 
