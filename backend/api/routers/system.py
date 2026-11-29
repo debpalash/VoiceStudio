@@ -1664,6 +1664,21 @@ async def network_disable(request: Request):
     return {"enabled": st.enabled}
 
 
+@router.post("/system/network/rotate-pin")
+async def network_rotate_pin(request: Request):
+    """Issue a new share PIN without closing the listener (see network_share.rotate_pin)."""
+    try:
+        st = await network_share.rotate_pin(request.app)
+    except RuntimeError as exc:
+        raise HTTPException(status_code=409, detail=str(exc)) from None
+    return {
+        "enabled": st.enabled,
+        "share_port": st.share_port,
+        "pin": st.pin,
+        "lan_addresses": st.lan_addresses,
+    }
+
+
 # ── Tailscale (loopback-only control surface) ────────────────────────────────
 
 @router.get("/system/tailscale/status", dependencies=[Depends(reject_cross_site_get)])
