@@ -117,6 +117,13 @@ function detailToString(detail: unknown): string {
     detail &&
     typeof detail === "object" &&
     "code" in detail &&
+    detail.code === "dub_paired_timing"
+  )
+    return tr("dubIntegrity.pairedTiming");
+  if (
+    detail &&
+    typeof detail === "object" &&
+    "code" in detail &&
     detail.code === "dub_untranslated"
   )
     return tr("dubIntegrity.untranslated");

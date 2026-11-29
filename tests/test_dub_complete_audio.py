@@ -442,10 +442,12 @@ def test_synthesis_failure_reuses_completed_rows_on_retry(render_dub):
 
 
 def test_explicit_regenerate_still_creates_a_new_take(render_dub):
+    from services.dub_clip_takes import choices
     assert render_dub.run()[-1]['type']=='done'
     before=len(render_dub.generated)
     assert render_dub.run(regen_only=['a'])[-1]['type']=='done'
     assert len(render_dub.generated)==before+1
+    assert len(choices(str(render_dub.path), 0, "en", "a")["takes"]) == 2
 
 
 def test_edit_only_regenerates_the_changed_text_after_failure(render_dub):
@@ -816,6 +818,32 @@ def test_concise_rescue_never_lets_overflow_through_unfitted(render_dub, monkeyp
     track, _ = sf.read(render_dub.job['dubbed_tracks']['en']['path'], dtype='float32')
     assert len(track) >= 24000
     assert abs(track[:24000]).max() > .05
+
+
+def test_pitch_preserving_fit_reports_missing_ffmpeg(monkeypatch):
+    from services import ffmpeg_utils
+
+    monkeypatch.setattr(ffmpeg_utils, 'find_ffmpeg', lambda: None)
+    with pytest.raises(RuntimeError, match='FFmpeg.*Audio tools'):
+        asyncio.run(ffmpeg_utils._pitch_preserving_stretch(torch.ones(1, 480), 240, 24000))
+
+
+def test_cold_engine_probe_runs_off_the_dubbing_event_loop(monkeypatch):
+    from services import tts_backend
+
+    probe_threads = []
+
+    def unavailable():
+        probe_threads.append(threading.get_ident())
+        return False, 'test engine unavailable'
+
+    monkeypatch.setattr(tts_backend, 'active_backend_id', lambda: 'omnivoice')
+    monkeypatch.setattr(tts_backend, 'ensure_engine_licence', lambda cls: None)
+    monkeypatch.setattr(tts_backend.OmniVoiceBackend, 'is_available', staticmethod(unavailable))
+    with pytest.raises(ValueError, match='test engine unavailable'):
+        asyncio.run(tts_backend.resolve_generation_backend(require_cloning=True))
+    assert len(probe_threads) == 1
+    assert probe_threads[0] != threading.get_ident()
 
 
 def test_fixed_window_tiny_cue_language_is_validated_before_synthesis(render_dub, monkeypatch):

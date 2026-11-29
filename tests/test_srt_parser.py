@@ -440,3 +440,15 @@ def test_webvtt_timing_line_starts_a_cue_even_without_a_blank_line():
 def test_webvtt_accepts_a_first_cue_without_a_blank_after_the_header():
     result = parse_srt("WEBVTT\n00:01.000 --> 00:02.000\nHello\n")
     assert [segment["text"] for segment in result.segments] == ["Hello"]
+
+@pytest.mark.parametrize("line_break", ["\r\n", "\n"])
+@pytest.mark.parametrize("first_index", [[], ["10"]])
+def test_paired_numbered_cue_blocks_keep_indices_out_of_spoken_text(line_break, first_index):
+    text = line_break.join([
+        *first_index, "00:00:00,000 --> 00:00:03,000", "First", "42", "",
+        "24", "00:00:04,000 --> 00:00:07,000", "Second", "",
+        "25", "00:00:08,000 --> 00:00:11,000", "Third",
+    ])
+    rows = parse_srt(text, paired=True).segments
+    assert [row["text"] for row in rows] == ["First\n42", "Second", "Third"]
+    assert rows[0]["srt_source"]["cue"] == "First\n42"

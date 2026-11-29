@@ -6,12 +6,11 @@ import { CheckIcon, FileTextIcon, UploadIcon } from 'lucide-react';
 import { describeError } from '@/lib/api/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { LanguagePicker } from '@/features/clone/language-picker';
-import { TRANSLATION_TARGET_LABELS } from '@/lib/translation-targets';
+import { DubSourceOptions } from './dub-source-options';
 import { cn } from '@/lib/utils';
 import { LANG_CODES } from '@shared/utils/languages';
 import { DUB_CARD, DubFieldRow, DubStepHeading } from './dub-section';
-import { setDubProduction, setDubTarget, type DubSession } from './dub-session';
+import { setDubProduction, type DubSession } from './dub-session';
 import {
   dubInputSelection,
   setDubInputSelection,
@@ -97,7 +96,13 @@ export function DubSourcePanel({
   };
   const choose = (file: File) => {
     if (/\.(srt|vtt)$/i.test(file.name))
-      setDubInputSelection({ captions: file, srtChoice: true, srtLanguageChosen: false, step: 2 });
+      setDubInputSelection({
+        captions: file,
+        translatedCaptions: undefined,
+        srtChoice: true,
+        srtLanguageChosen: false,
+        step: 2,
+      });
     else setDubInputSelection({ media: file, step: 1 });
   };
   const linkForm = (
@@ -110,35 +115,6 @@ export function DubSourcePanel({
         setLinkModeJob(null);
       }}
     />
-  );
-  const option = (
-    name: string,
-    value: boolean,
-    checked: boolean,
-    title: string,
-    hint: string,
-    change: () => void,
-  ) => (
-    <label
-      className={cn(
-        'flex cursor-pointer items-start gap-2 rounded-lg border p-3 text-xs',
-        checked ? 'border-primary/50 bg-primary/5' : 'border-border/50 bg-background/30',
-      )}
-    >
-      <input
-        type="radio"
-        name={name}
-        value={String(value)}
-        checked={checked}
-        disabled={locked}
-        onChange={change}
-        className="mt-0.5 accent-primary"
-      />
-      <span>
-        <span className="block font-medium">{title}</span>
-        <span className="mt-1 block text-muted-foreground">{hint}</span>
-      </span>
-    </label>
   );
   const valid =
     step === 0
@@ -171,6 +147,9 @@ export function DubSourcePanel({
         <div>
           <dt className="text-muted-foreground">{t('dub.flow_subtitles')}</dt>
           <dd className="break-all">{captions.name}</dd>
+          {selected.translatedCaptions && (
+            <dd className="break-all">{selected.translatedCaptions.name}</dd>
+          )}
         </div>
       )}
       <div>
@@ -188,9 +167,14 @@ export function DubSourcePanel({
       <div>
         <dt className="text-muted-foreground">{t('dub.guide_text')}</dt>
         <dd>
-          {t(captions && subtitlesInTarget ? 'dub.srt_target_hint' : 'dub.srt_source_hint', {
-            language: session.target,
-          })}
+          {t(
+            captions && (subtitlesInTarget || selected.translatedCaptions)
+              ? 'dub.srt_target_hint'
+              : 'dub.srt_source_hint',
+            {
+              language: session.target,
+            },
+          )}
         </dd>
       </div>
       <div>
@@ -319,139 +303,14 @@ export function DubSourcePanel({
               </details>
             </div>
           )}
-          {step === 1 && (
-            <div className="space-y-2">
-              <p className="break-all text-xs text-emerald-600 dark:text-emerald-400">
-                ✓ {media?.name}
-              </p>
-              <h3 className="text-sm font-medium">{t('dub.flow_subtitles')}</h3>
-              {option(
-                'srt',
-                true,
-                selected.srtChoice === true,
-                t('dub.import_srt'),
-                t('dub.skip_asr_hint'),
-                () => setDubInputSelection({ srtChoice: true }),
-              )}
-              {option(
-                'srt',
-                false,
-                selected.srtChoice === false,
-                t('nav.transcribe'),
-                t('dub.transcribe_hint'),
-                () =>
-                  setDubInputSelection({
-                    srtChoice: false,
-                    captions: undefined,
-                    subtitlesInTarget: false,
-                    srtLanguageChosen: false,
-                  }),
-              )}
-              {selected.srtChoice && subtitleControl}
-              {captions && <p className="break-all text-xs">✓ {captions.name}</p>}
-            </div>
-          )}
-          {(step === 1 || step === 2) && (
-            <div className="space-y-2">
-              <DubFieldRow label={t('dub.source_language')}>
-                <LanguagePicker
-                  ariaLabel={t('dub.source_language')}
-                  value={sourceName}
-                  options={[t('dub.num_speakers_auto'), ...LANG_CODES.map((x) => x.label)]}
-                  disabled={locked}
-                  onValueChange={(value) => {
-                    setDubProduction({
-                      sourceLanguage: LANG_CODES.find((x) => x.label === value)?.code,
-                    });
-                    setDubInputSelection({ srtLanguageChosen: false });
-                  }}
-                />
-              </DubFieldRow>
-              <DubFieldRow label={t('dub.target_language')}>
-                <LanguagePicker
-                  ariaLabel={t('dub.target_language')}
-                  value={session.target}
-                  options={TRANSLATION_TARGET_LABELS}
-                  disabled={locked}
-                  onValueChange={(value) => {
-                    setDubTarget(value);
-                    setDubInputSelection({ srtLanguageChosen: false });
-                  }}
-                />
-              </DubFieldRow>
-              {selected.srtChoice === false && speakersRow}
-            </div>
-          )}
-          {step === 2 && (
-            <div className="space-y-2">
-              <p className="break-all text-xs text-emerald-600 dark:text-emerald-400">
-                ✓ {captions?.name}
-              </p>
-              <h3 className="text-sm font-medium">{t('dub.flow_srt_language')}</h3>
-              {option(
-                'srtLanguage',
-                false,
-                selected.srtLanguageChosen === true && !subtitlesInTarget,
-                t('dub.flow_srt_original', { language: sourceName }),
-                t('dub.srt_source_hint'),
-                () => setDubInputSelection({ subtitlesInTarget: false, srtLanguageChosen: true }),
-              )}
-              {option(
-                'srtLanguage',
-                true,
-                selected.srtLanguageChosen === true && subtitlesInTarget === true,
-                t('dub.flow_srt_target', { language: session.target }),
-                t('dub.srt_target_hint', { language: session.target }),
-                () => setDubInputSelection({ subtitlesInTarget: true, srtLanguageChosen: true }),
-              )}
-            </div>
-          )}
-          {step === 3 && (
-            <div className="space-y-2">
-              <h3 className="text-sm font-medium">{t('dub.keep_background')}</h3>
-              {option(
-                'background',
-                false,
-                separateBackground === false,
-                t('dub.flow_background_no'),
-                t('dub.keep_background_hint'),
-                () => setDubInputSelection({ separateBackground: false }),
-              )}
-              {option(
-                'background',
-                true,
-                separateBackground !== false,
-                t('dub.flow_background_yes'),
-                t('dub.flow_background_cost'),
-                () => setDubInputSelection({ separateBackground: true }),
-              )}
-            </div>
-          )}
-          {step === 4 && (
-            <div className="space-y-2">
-              <h3 className="text-sm font-medium">{t('dub.flow_script')}</h3>
-              {option(
-                'script',
-                true,
-                narrationWanted === true,
-                t('dub.narration_prepare'),
-                t('dub.narration_intro'),
-                () => setDubInputSelection({ narrationWanted: true }),
-              )}
-              {narrationWanted && (
-                <p className="text-xs text-warning">{t('dub.narration_active_hint')}</p>
-              )}
-              {option(
-                'script',
-                false,
-                !narrationWanted,
-                t('dub.narration_use_captions'),
-                t('dub.flow_individual_hint'),
-                () => setDubInputSelection({ narrationWanted: false }),
-              )}
-              <p className="text-xs text-muted-foreground">{t('dub.narration_need_text')}</p>
-            </div>
-          )}
+          <DubSourceOptions
+            session={session}
+            selected={selected}
+            locked={locked}
+            sourceName={sourceName}
+            speakersRow={speakersRow}
+            subtitleControl={subtitleControl}
+          />
           {step === 5 && (
             <div className="space-y-3">
               {pendingSummary}
@@ -510,6 +369,7 @@ export function DubSourcePanel({
               setDubInputSelection({
                 media: undefined,
                 captions: undefined,
+                translatedCaptions: undefined,
                 step: 0,
                 srtChoice: undefined,
                 srtLanguageChosen: false,
