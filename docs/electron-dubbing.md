@@ -55,8 +55,12 @@ preparation, reselect both SRTs to continue with the existing recording.
 VoiceStudio uses the original timestamps and transcript to cut a voice
 reference for each eligible line (3–15 seconds). For other lines, choose a
 saved voice in the editor. You can edit a line, audition it and regenerate it
-individually. After generation, choose **Per-segment clips (.zip)** in Export
-to download the current rendered clips together.
+individually. Open the line’s **More** menu and choose **Choose take for clip export** to
+audition and select a recording. Each cue and language keeps up to four recent takes
+plus your selection. The choice survives reopening the project. Choose **Follow latest
+render** to export the line’s current render again. **Per-segment clips (.zip)** in
+Export downloads the chosen clips together. Mixed audio and video exports use the
+published track.
 
 The five indicators now follow material → target text → voice/script → audio →
 listen/save. A chosen natural-script preference is saved but consolidation is an

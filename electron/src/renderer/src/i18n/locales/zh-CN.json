@@ -749,6 +749,8 @@
     "engine_cannot_reuse_sample": "{{engine}} 无法使用参考音频，因此不能用样本重新生成这个已保存的声音。请切换到支持声音克隆的引擎（例如 OmniVoice）。"
   },
   "dub": {
+    "clip_takes": "选择要导出为片段的录音",
+    "clip_latest": "始终使用最新生成的录音",
     "timing_label": "时间匹配",
     "timing_concise": "精简",
     "timing_stretch_video": "拉伸视频",

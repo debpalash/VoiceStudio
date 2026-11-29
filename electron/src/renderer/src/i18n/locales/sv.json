@@ -735,6 +735,8 @@
     "engine_cannot_reuse_sample": "{{engine}} kan inte använda referensljud och kan därför inte återskapa den sparade rösten från dess exempel. Byt till en motor som stöder röstkloning, till exempel OmniVoice."
   },
   "dub": {
+    "clip_takes": "Välj tagning för klippexport",
+    "clip_latest": "Använd alltid den senaste tagningen",
     "timing_label": "Tajming",
     "timing_concise": "Kortfattat",
     "timing_stretch_video": "Förläng video",

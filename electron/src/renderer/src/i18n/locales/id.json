@@ -735,6 +735,8 @@
     "engine_cannot_reuse_sample": "{{engine}} tidak dapat menggunakan audio referensi, sehingga tidak dapat membuat ulang suara tersimpan ini dari sampelnya. Beralihlah ke mesin yang mendukung kloning suara, seperti OmniVoice."
   },
   "dub": {
+    "clip_takes": "Pilih rekaman untuk ekspor klip",
+    "clip_latest": "Selalu gunakan rekaman terbaru",
     "timing_label": "Pengaturan waktu",
     "timing_concise": "Ringkas",
     "timing_stretch_video": "Perpanjang video",

@@ -442,10 +442,12 @@ def test_synthesis_failure_reuses_completed_rows_on_retry(render_dub):
 
 
 def test_explicit_regenerate_still_creates_a_new_take(render_dub):
+    from services.dub_clip_takes import choices
     assert render_dub.run()[-1]['type']=='done'
     before=len(render_dub.generated)
     assert render_dub.run(regen_only=['a'])[-1]['type']=='done'
     assert len(render_dub.generated)==before+1
+    assert len(choices(str(render_dub.path), 0, "en", "a")["takes"]) == 2
 
 
 def test_edit_only_regenerates_the_changed_text_after_failure(render_dub):

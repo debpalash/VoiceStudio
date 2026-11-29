@@ -737,6 +737,8 @@
     "engine_cannot_reuse_sample": "{{engine}} não consegue usar áudio de referência, por isso não pode gerar novamente esta voz salva a partir da amostra. Mude para um motor compatível com clonagem de voz, como o OmniVoice."
   },
   "dub": {
+    "clip_takes": "Escolher a tomada para exportar o clipe",
+    "clip_latest": "Usar sempre a tomada mais recente",
     "timing_label": "Sincronização",
     "timing_concise": "Conciso",
     "timing_stretch_video": "Estender vídeo",

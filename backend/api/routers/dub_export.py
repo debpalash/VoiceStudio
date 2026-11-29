@@ -33,7 +33,8 @@ from services.ffmpeg_utils import (
     local_inputs_only,
     run_ffmpeg,
 )
-from services import video_encoder
+from services import dub_clip_takes, video_encoder
+from services.dub_pipeline import source_segments_revision
 from services.karaoke_ass import build_ass, scale_words
 from services.prosody_mirror import AnalysisBudgetExceeded, SegmentSpan, mirror_file
 from services.video_retime import (
@@ -2440,9 +2441,56 @@ class _DubZipResponse(StreamingResponse):
                 shutil.rmtree(self._snapshot_dir, ignore_errors=True)
 
 
+def _clip_take_context(job_id: str, lang: str):
+    directory = _existing_job_dir_or_404(job_id)
+    _safe_lang_or_400(lang)
+    job = _get_job(job_id)
+    if job is None:
+        raise HTTPException(404, "Job not found")
+    return directory, source_segments_revision(job), lang
+
+
+@router.get("/dub/clip-takes/{job_id}/{lang}/{cue}", dependencies=[Depends(reject_cross_site_get), Depends(require_consumer)])
+def dub_clip_choices(job_id: str, lang: str, cue: str):
+    from services.dub_pipeline import _dub_jobs_lock
+
+    with _dub_jobs_lock:
+        return dub_clip_takes.choices(*_clip_take_context(job_id, lang), cue)
+
+
+class DubClipChoice(BaseModel):
+    revision: int
+    take: str | None
+
+
+@router.put("/dub/clip-takes/{job_id}/{lang}/{cue}", dependencies=[Depends(require_consumer_reads_admin_writes)])
+def dub_choose_clip(job_id: str, lang: str, cue: str, choice: DubClipChoice):
+    from services.dub_pipeline import _dub_jobs_lock
+
+    with _dub_jobs_lock:
+        ctx = _clip_take_context(job_id, lang)
+        if ctx[1] != choice.revision:
+            raise HTTPException(409, "The source subtitles have changed")
+        try:
+            dub_clip_takes.choose(*ctx, cue, choice.take)
+        except (FileNotFoundError, ValueError):
+            raise HTTPException(404, "Clip take not found")
+        return dub_clip_takes.choices(*ctx, cue)
+
+
+@router.get("/dub/clip-takes/{job_id}/{lang}/{cue}/{take}", dependencies=[Depends(reject_cross_site_get), Depends(require_consumer)],
+            response_class=FileResponse)
+def dub_clip_audio(job_id: str, lang: str, cue: str, take: str):
+    try:
+        path = dub_clip_takes.audio(*_clip_take_context(job_id, lang), cue, take)
+    except (FileNotFoundError, ValueError):
+        raise HTTPException(404, "Clip take not found")
+    return FileResponse(path, media_type="audio/wav")
+
+
 @router.get("/dub/export-segments/{job_id}", dependencies=[Depends(reject_cross_site_get)])
 async def dub_export_segments_zip(job_id: str, lang: str = Query(None)):
-    _job_dir_or_400(job_id)
+    directory = _job_dir_or_400(job_id)
     lang = _safe_lang_or_400(lang)
     job = _get_job(job_id)
     if not job:
@@ -2453,11 +2501,18 @@ async def dub_export_segments_zip(job_id: str, lang: str = Query(None)):
         raise HTTPException(status_code=400, detail="No segments available")
 
     entries = []
+    selected_names = set()
+    revision = source_segments_revision(job)
+    language = lang or job.get("language_code") or ""
     order = _speech_order(job, lang)
     for i, seg in enumerate(segments):
         seg_id = order[i] if i < len(order) else i
+        try:
+            selected = dub_clip_takes.selected_audio(directory, revision, language, seg_id)
+        except (FileNotFoundError, ValueError):
+            raise HTTPException(409, "A selected clip is unavailable; choose another take.")
         # Discovery returns only a non-symlink entry from the validated job root.
-        seg_path = _existing_segment_artifact(
+        seg_path = str(selected) if selected else _existing_segment_artifact(
             job_id, _seg_wav_candidates(job, lang, (seg_id, i))
         )
         if seg_path:
@@ -2466,10 +2521,12 @@ async def dub_export_segments_zip(job_id: str, lang: str = Query(None)):
             end_str = f"{seg['end']:.2f}"
             arc_name = f"{i+1:03d}_{start_str}-{end_str}_{speaker}.wav"
             entries.append((seg_path, arc_name))
+            if selected:
+                selected_names.add(arc_name)
 
     base_name = os.path.splitext(job.get('filename', 'video'))[0]
     safe_name = ''.join(c for c in base_name if c.isalnum() or c in '-_ ').strip() or 'segments'
-    snap_dir, entries = await run_in_threadpool(_snapshot_zip_entries, job_id, entries)
+    snap_dir, entries = await run_in_threadpool(_snapshot_zip_entries, job_id, entries, required=frozenset(selected_names))
     return _DubZipResponse(entries, f"segments_{safe_name}.zip", snap_dir)
 
 @router.get("/dub/download-mp3/{job_id}", dependencies=[Depends(reject_cross_site_get)])
