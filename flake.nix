@@ -365,7 +365,7 @@
               pkgs.nodejs_22
             ];
             outputHashMode = "recursive";
-            outputHash = "sha256-wyyCEEMFBR82IvoPeTH4IpdDR8EjmZ6QgXMVjVQBK2g=";
+            outputHash = "sha256-/lF5q//+zFXpTudxstH+QobYkk9lY7yElqFin3m5tzw=";
             sourceProvenance = null;
           } ''
           export HOME=$TMPDIR
