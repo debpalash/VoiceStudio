@@ -767,46 +767,36 @@ _FORK_FILES = ("audio_hq.wav",)
 
 
 #: Ids whose directory one operation holds: a fork creating it, or a delete
-#: removing it. Guarded by ``_dub_jobs_lock``, so taking a claim and reading or
-#: clearing the id's tombstone are one step.
+#: removing it. Guarded by ``_dub_jobs_lock``, so taking a claim happens in
+#: the same step as setting, reading or clearing the id's tombstone.
 _job_dir_claims: set[str] = set()
-_job_dir_free = threading.Condition(_dub_jobs_lock)
-#: How long a delete waits for a fork to let go of the directory.
-_JOB_DIR_WAIT_S = 30.0
 
 
 def _release_job_dir(job_id: str) -> None:
-    with _job_dir_free:
+    with _dub_jobs_lock:
         _job_dir_claims.discard(job_id)
-        _job_dir_free.notify_all()
 
 
 @contextlib.contextmanager
-def removing_job_dir(job_id: str):
-    """Hold ``job_id``'s directory for a delete, after its row is purged.
+def purge_jobs_claiming_dirs(job_ids, *, delete_rows, include_inflight: bool = False):
+    """:func:`purge_jobs` for a delete that also removes job directories.
 
-    Waits for a fork that is creating the directory, so a delete never removes
-    a directory under a running fork and no other job can reserve the id in
-    between. The purge has already withdrawn that fork, which stops at its next
-    file and removes what it made.
-
-    Yields whether the directory is this delete's to remove. ``False`` after
-    any wait: whoever held the directory has dealt with it. A withdrawn fork
-    removed what it made, a fork that claimed the id before the purge saved
-    its job there, and another delete removed it. Whatever is at that path by
-    then, a new upload for example, is not this delete's.
+    Yields the ids whose directory is the caller's to remove, and holds those
+    directories until the block ends. An id that a fork is still creating is
+    left out: the purge has withdrawn that fork in the same locked step, so it
+    stops at its next file and removes what it made. A delete therefore never
+    removes a directory under a running fork, and never touches what another
+    job puts at that path once the fork is gone.
     """
-    with _job_dir_free:
-        waited = job_id in _job_dir_claims
-        held = _job_dir_free.wait_for(lambda: job_id not in _job_dir_claims, timeout=_JOB_DIR_WAIT_S)
-        if held:
-            _job_dir_claims.add(job_id)
-        removable = held and not waited
+    with _dub_jobs_lock:
+        purge_jobs(job_ids, delete_rows=delete_rows, include_inflight=include_inflight)
+        mine = {job_id for job_id in job_ids if job_id not in _job_dir_claims}
+        _job_dir_claims.update(mine)
     try:
-        yield removable
+        yield mine
     finally:
-        if held:
-            _release_job_dir(job_id)
+        with _dub_jobs_lock:
+            _job_dir_claims.difference_update(mine)
 
 
 def _link_or_copy(src: str, dst: str) -> None:
@@ -855,32 +845,38 @@ def fork_job(source_id: str, new_id: str) -> dict:
         raise ValueError("This job has no prepared media to fork")
     if os.path.lexists(new_dir):
         raise FileExistsError(new_id)  # taken; its tombstone, if any, is not this fork's to clear
-    with _job_dir_free:
+    with _dub_jobs_lock:
         if source_id in _inflight_jobs:
             raise ValueError("Wait for media preparation before forking this job")
         if new_id in _job_dir_claims or new_id in _inflight_jobs:
             raise FileExistsError(new_id)
-        # From here until the fork ends, a delete of the new id waits instead of
-        # removing its directory, so no other job can reserve the id meanwhile.
+        # From here until the fork ends, a delete of the new id leaves its
+        # directory to the fork, so no other job can reserve the id meanwhile.
         _job_dir_claims.add(new_id)
         # The id has no directory, so a tombstone here is an earlier job's. One
         # that a delete sets after this stays, and withdraws the fork.
         _withdrawn_jobs.pop(new_id, None)
     try:
         os.makedirs(new_dir, exist_ok=False)  # atomic reservation; FileExistsError: the id is taken
-        return _fork_into(job, source_id, source_dir, new_id, new_dir)
-    finally:
+        return _fork_into(job, source_id, source_dir, new_id, new_dir)  # lets go of the claim as it saves
+    except BaseException:
         _release_job_dir(new_id)
+        raise
 
 
 def _fork_into(job: dict, source_id: str, source_dir: str, new_id: str, new_dir: str) -> dict:
-    """Fill and save the directory :func:`fork_job` reserved, or remove it."""
+    """Fill and save the directory :func:`fork_job` reserved, or remove it.
+
+    Saving the job and letting go of the directory claim are one step, so a
+    delete finds either a fork still running, which it withdraws, or a saved
+    job with nothing held, which it removes like any other.
+    """
     real_source = os.path.realpath(source_dir)
 
     def place(src: str, dst: str, put=None) -> None:
         with _dub_jobs_lock:
             withdrawn = new_id in _withdrawn_jobs
-        if withdrawn:  # stop here: the delete is waiting for this directory
+        if withdrawn:  # stop here: the delete has left this directory to the fork
             raise ValueError("The new job was deleted while it was being created")
         (put or _link_or_copy)(src, dst)
 
@@ -931,6 +927,7 @@ def _fork_into(job: dict, source_id: str, source_dir: str, new_id: str, new_dir:
             )
             _dub_jobs[new_id] = record
             end_ingest(new_id)
+            _release_job_dir(new_id)
     except FileNotFoundError:
         # A directory went away underneath the fork: the source's, unless
         # something outside the delete routes removed the new one.

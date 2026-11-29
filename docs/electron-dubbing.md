@@ -44,11 +44,11 @@ each job keeps its files when the other is deleted; the thumbnail is copied.
 Where the volume cannot hard-link, the files are copied and the reason is
 logged. Deleting the new job, or clearing history, while it is being created
 cancels it: the fork stops at its next file and removes what it made. The
-delete waits for that and removes nothing itself, so a directory is never
-removed under a running fork, and a job that takes the id afterwards is left
-alone. Because linked files are shared, a client that changes a stem later must
-replace the file (write a new one, then rename it over the old) and never
-rewrite it in place. A fork is not added to the shared preparation cache.
+delete leaves that directory to the fork, so a directory is never removed under
+a running fork, and a job that takes the id afterwards is left alone. Because
+linked files are shared, a client that changes a stem later must replace the
+file (write a new one, then rename it over the old) and never rewrite it in
+place. A fork is not added to the shared preparation cache.
 
 ### Guided preparation
 

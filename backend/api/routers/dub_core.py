@@ -854,14 +854,12 @@ def clear_dub_history():
     # can't re-save a job the user just cleared (#1252 review). This path
     # never evicted from memory at all before, so an in-flight job survived
     # "clear history" outright.
-    dub_pipeline.purge_jobs(ids, delete_rows=_delete_rows, include_inflight=True)
-    for jid in ids:
-        safe = _safe_job_dir(jid)
-        if safe and os.path.isdir(safe):
-            # Never under a fork that is still creating this directory.
-            with dub_pipeline.removing_job_dir(jid) as removable:
-                if removable:
-                    shutil.rmtree(safe, ignore_errors=True)
+    with dub_pipeline.purge_jobs_claiming_dirs(ids, delete_rows=_delete_rows, include_inflight=True) as removable:
+        for jid in ids:
+            safe = _safe_job_dir(jid)
+            # Not a directory a fork is still creating: it removes what it made.
+            if jid in removable and safe and os.path.isdir(safe):
+                shutil.rmtree(safe, ignore_errors=True)
     event_bus.emit("dub_history")
     return {"cleared": True, "count": len(ids)}
 
@@ -878,14 +876,10 @@ def delete_single_dub_history(history_id: str):
     holders = dub_pipeline.job_dir_referenced_by_others(history_id)
 
     # Atomic with the evict — see purge_jobs (#1252 review).
-    dub_pipeline.purge_jobs([history_id], delete_rows=_delete_row)
-    safe = _safe_job_dir(history_id)
-    # A fork still creating this directory is withdrawn by the purge above and
-    # removes what it made. Waiting for it keeps the directory from being
-    # removed under it, and the id from being reserved by another job meanwhile.
-    with dub_pipeline.removing_job_dir(history_id) as removable:
-        if not removable:
-            pass  # a fork saved this id again before the purge, or cleans up after itself
+    with dub_pipeline.purge_jobs_claiming_dirs([history_id], delete_rows=_delete_row) as removable:
+        safe = _safe_job_dir(history_id)
+        if history_id not in removable:
+            pass  # a fork is still creating this directory: withdrawn above, it removes what it made
         elif holders:
             # Keep the directory: another saved dub still renders from files in
             # it. Disk is the cheap thing here; a job that silently loses its
