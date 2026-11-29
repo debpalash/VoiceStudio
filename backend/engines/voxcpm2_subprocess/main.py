@@ -136,6 +136,52 @@ def _heartbeating(stdout, stage: str):
         thread.join(timeout=_HEARTBEAT_S + 1)
 
 
+@contextlib.contextmanager
+def _layer_weight_dtype(dtype):
+    """Build the language model's large matrices at inference precision."""
+    import torch
+
+    if dtype not in (torch.float16, torch.bfloat16):
+        yield
+        return
+
+    def convert_weight(module, name, parameter):
+        if (
+            isinstance(module, (torch.nn.Linear, torch.nn.Embedding))
+            and name == "weight"
+            and not hasattr(module, name)
+            and parameter is not None
+            and parameter.dtype == torch.float32
+        ):
+            return torch.nn.Parameter(parameter.detach().to(dtype), parameter.requires_grad)
+        return None
+
+    # Linear and Embedding register their weight before random initialization.
+    # The hook lives only in this single-model sidecar, during its cold load.
+    with torch.nn.modules.module.register_module_parameter_registration_hook(convert_weight):
+        yield
+
+
+def _checkpoint_precision(path, device):
+    from voxcpm.model.utils import get_dtype, pick_runtime_dtype, resolve_runtime_device
+
+    with open(os.path.join(path, "config.json"), encoding="utf-8") as handle:
+        config = json.load(handle)
+    if config.get("architecture", "").lower() != "voxcpm2":
+        return contextlib.nullcontext()
+    runtime = resolve_runtime_device(device, config.get("device", "cuda"))
+    dtype = pick_runtime_dtype(runtime, config.get("dtype", "bfloat16"))
+    return _layer_weight_dtype(get_dtype(dtype))
+
+
+def _checkpoint_path(checkpoint):
+    if os.path.isdir(checkpoint):
+        return checkpoint
+    from huggingface_hub import snapshot_download
+
+    return snapshot_download(repo_id=checkpoint)
+
+
 def _load_model(stdout):
     global _MODEL
     if _MODEL is not None:
@@ -147,11 +193,9 @@ def _load_model(stdout):
         checkpoint = os.environ.get("OMNIVOICE_VOXCPM_MODEL", "openbmb/VoxCPM2")
         device = _load_device()
         extra = {"device": device} if device else {}
-        _MODEL = _with_retries(
-            lambda: VoxCPM.from_pretrained(
-                checkpoint, load_denoiser=False, optimize=False, **extra
-            )
-        )
+        path = _with_retries(lambda: _checkpoint_path(checkpoint))
+        with _checkpoint_precision(path, device):
+            _MODEL = VoxCPM.from_pretrained(path, load_denoiser=False, optimize=False, **extra)
     _send(stdout, {"op": "progress", "stage": "loading_model", "percent": 100})
     return _MODEL
 
