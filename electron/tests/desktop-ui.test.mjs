@@ -174,8 +174,19 @@ test('closing the dictation shortcut recorder releases keyboard navigation', asy
     await page.getByRole('button', { name: 'Record shortcut', exact: true }).click();
     await summary.click();
     assert.equal(await summary.evaluate((el) => el.parentElement.open), false);
+    // macOS can focus the summary on this Tab after a pointer click. Observe
+    // the native event itself: an active recorder prevents its default action.
+    await page.evaluate(() => {
+      window.addEventListener('keydown', (event) => { window.dictationTestKey = event; }, {
+        capture: true,
+        once: true,
+      });
+    });
     await page.keyboard.press('Tab');
-    assert.equal(await summary.evaluate((el) => document.activeElement === el), false);
+    assert.deepEqual(await page.evaluate(() => ({
+      key: window.dictationTestKey?.key,
+      prevented: window.dictationTestKey?.defaultPrevented,
+    })), { key: 'Tab', prevented: false });
   });
 });
 
