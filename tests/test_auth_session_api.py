@@ -570,3 +570,64 @@ def test_bearer_session_is_not_subject_to_browser_csrf_headers(monkeypatch):
 
     assert response.status_code == 200
     assert writes == ["hf_test"]
+
+
+# ── whoami: report the calling tier, never a credential ──────────────────────
+
+
+def _whoami_client(client_host: str = "127.0.0.1"):
+    """A client that addresses the backend by an allowed host name.
+
+    The DNS-rebinding guard refuses an unrecognized Host for a request with no
+    credential, so the tier-discovery cases use localhost (the guard's own
+    allowed case) and vary only the peer address.
+    """
+    from fastapi.testclient import TestClient
+    from main import app
+
+    return TestClient(app, base_url="http://localhost:3900", client=(client_host, 1))
+
+
+def test_whoami_reports_the_loopback_tier():
+    response = _whoami_client().get("/api/auth/whoami")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body == {
+        "kind": "loopback",
+        "capabilities": ["admin", "consume", "native"],
+        "transport": "none",
+    }
+    assert response.headers["cache-control"] == "no-store"
+
+
+def test_whoami_reports_an_admin_session_without_its_token():
+    client = _client()
+    assert _issue_cookie(client).status_code == 204
+
+    response = client.get("/api/auth/whoami")
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["kind"] == "admin_session"
+    assert set(body["capabilities"]) == {"admin", "consume"}
+    assert body["transport"] == "cookie"
+    assert body["credential_id"]
+    # The token stays in the cookie jar; the answer never carries it.
+    assert MASTER not in response.text
+    assert "ov_session" not in response.text
+
+
+def test_whoami_reports_an_api_key_and_an_anonymous_caller(monkeypatch):
+    keyed = _client()
+    response = keyed.get("/api/auth/whoami", headers=_master_headers())
+    assert response.status_code == 200
+    assert response.json()["kind"] == "api_key"
+    assert set(response.json()["capabilities"]) == {"admin", "consume"}
+
+    # With no key configured, a remote caller resolves to the anonymous tier
+    # instead of being refused, which is the answer the caller is asking for.
+    monkeypatch.delenv("OMNIVOICE_API_KEY", raising=False)
+    anonymous = _whoami_client("10.0.0.5").get("/api/auth/whoami")
+    assert anonymous.status_code == 200
+    assert anonymous.json() == {"kind": "anonymous", "capabilities": [], "transport": "none"}
