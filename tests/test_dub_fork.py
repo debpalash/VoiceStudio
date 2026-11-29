@@ -307,6 +307,43 @@ def test_delete_during_a_fork_waits_for_it_and_cancels_it(clients, prepared, mon
     assert dp.fork_job(job_id, fork_id)["forked_from"] == job_id, "the id is free again"
 
 
+def test_delete_that_waited_for_a_fork_leaves_an_upload_that_took_the_id(clients, prepared, monkeypatch):
+    """Once the cancelled fork has removed its directory, whatever reserves the id next is not the delete's."""
+    dp, job_id, folder = prepared
+    local, _ = clients
+    fork_id = new_id()
+    fork_dir = folder.parent / fork_id
+    link, release, calls, answers, workers = dp._link_or_copy, dp._release_job_dir, [], [], []
+
+    def link_then_delete(src, dst):
+        link(src, dst)
+        calls.append(dst)
+        if len(calls) == 1:
+            workers.append(threading.Thread(target=lambda: answers.append(local.delete(f"/dub/history/{fork_id}"))))
+            workers[0].start()
+            deadline = time.monotonic() + 10
+            while fork_id not in dp._withdrawn_jobs and time.monotonic() < deadline:
+                time.sleep(0.01)
+            time.sleep(0.2)  # the delete is waiting for the claim by now
+
+    def upload_reserves_the_id_then_release(released_id):
+        if released_id == fork_id and len(calls) == 1 and not fork_dir.exists():
+            # The fork has removed its directory and still holds the claim: an upload takes the id.
+            calls.append("uploaded")  # once: the delete releases the same claim later
+            fork_dir.mkdir()
+            (fork_dir / "original.mp4").write_bytes(b"another upload")
+        release(released_id)
+
+    monkeypatch.setattr(dp, "_link_or_copy", link_then_delete)
+    monkeypatch.setattr(dp, "_release_job_dir", upload_reserves_the_id_then_release)
+    with pytest.raises(ValueError, match="deleted while it was being created"):
+        dp.fork_job(job_id, fork_id)
+    workers[0].join(10)
+    assert [answer.status_code for answer in answers] == [200]
+    assert (fork_dir / "original.mp4").read_bytes() == b"another upload", "the delete left the upload alone"
+    assert fork_id not in dp._inflight_jobs and fork_id not in dp._job_dir_claims
+
+
 def test_fork_refuses_an_id_whose_directory_is_being_removed(prepared):
     """While a delete holds the id's directory, a fork of that id is refused and creates nothing."""
     dp, job_id, folder = prepared
@@ -342,7 +379,7 @@ def test_delete_that_found_nothing_leaves_a_fork_made_meanwhile(prepared, monkey
     monkeypatch.setattr(dp, "_link_or_copy", link_while_a_delete_waits)
     assert dp.fork_job(job_id, fork_id)["forked_from"] == job_id
     seen["worker"].join(10)
-    assert seen["removable"] is False, "the directory belongs to a saved job again"
+    assert seen["removable"] is False, "the fork that held the directory saved its job there"
     assert (fork_dir / "vocals.wav").is_file() and fork_id in dp._dub_jobs
     with dp.removing_job_dir(fork_id) as removable:
         assert removable, "a delete that did not wait for a fork removes the directory as before"

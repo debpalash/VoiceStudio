@@ -790,17 +790,18 @@ def removing_job_dir(job_id: str):
     between. The purge has already withdrawn that fork, which stops at its next
     file and removes what it made.
 
-    Yields whether the directory may be removed. ``False`` only after waiting
-    for a fork: when that fork saved its job (it claimed the id before the
-    purge, so the delete found nothing to delete), or when it did not let go
-    in time and is left to clean up after itself.
+    Yields whether the directory is this delete's to remove. ``False`` after
+    any wait: whoever held the directory has dealt with it. A withdrawn fork
+    removed what it made, a fork that claimed the id before the purge saved
+    its job there, and another delete removed it. Whatever is at that path by
+    then, a new upload for example, is not this delete's.
     """
     with _job_dir_free:
         waited = job_id in _job_dir_claims
         held = _job_dir_free.wait_for(lambda: job_id not in _job_dir_claims, timeout=_JOB_DIR_WAIT_S)
         if held:
             _job_dir_claims.add(job_id)
-        removable = held and not (waited and job_id in _dub_jobs)
+        removable = held and not waited
     try:
         yield removable
     finally:
@@ -883,6 +884,12 @@ def _fork_into(job: dict, source_id: str, source_dir: str, new_id: str, new_dir:
             raise ValueError("The new job was deleted while it was being created")
         (put or _link_or_copy)(src, dst)
 
+    def abandon() -> None:
+        # The mark goes first: once the directory is gone, an upload may
+        # reserve the id, and its own mark must not be the one ended here.
+        end_ingest(new_id)
+        shutil.rmtree(new_dir, ignore_errors=True)
+
     with _dub_jobs_lock:
         # In progress before any file is linked or copied, so "clear history"
         # withdraws the fork too. Not begin_ingest: it would clear a tombstone
@@ -923,21 +930,19 @@ def _fork_into(job: dict, source_id: str, source_dir: str, new_id: str, new_dir:
                 new_id, record, record.get("filename") or "", float(record.get("duration") or 0.0), strict=True,
             )
             _dub_jobs[new_id] = record
+            end_ingest(new_id)
     except FileNotFoundError:
         # A directory went away underneath the fork: the source's, unless
         # something outside the delete routes removed the new one.
-        shutil.rmtree(new_dir, ignore_errors=True)
+        abandon()
         with _dub_jobs_lock:
             withdrawn = new_id in _withdrawn_jobs
         if withdrawn:
             raise ValueError("The new job was deleted while it was being created") from None
         raise LookupError("Dub job not found") from None
     except BaseException:
-        # The directory is this fork's alone while the claim is held.
-        shutil.rmtree(new_dir, ignore_errors=True)
+        abandon()  # the directory is this fork's alone while the claim is held
         raise
-    finally:
-        end_ingest(new_id)
     return record
 
 
