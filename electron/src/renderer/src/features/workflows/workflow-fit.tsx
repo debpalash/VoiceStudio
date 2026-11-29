@@ -1,9 +1,11 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import {
   getViewportForBounds,
   useNodesInitialized,
   useReactFlow,
+  useStore,
   useStoreApi,
+  type Node,
   type Rect,
   type Viewport,
 } from '@xyflow/react';
@@ -12,7 +14,7 @@ import {
 const TOP_GAP = 40;
 // The floating step palette occupies the first 52px of the canvas.
 export const workflowFitPadding = { left: '64px', right: 0.1, top: 0.1, bottom: 0.1 } as const;
-export const workflowMinZoom = 0.01;
+const defaultMinZoom = 0.01;
 
 /**
  * A workflow opens with every step in view, never past its natural size, and
@@ -20,8 +22,21 @@ export const workflowMinZoom = 0.01;
  * pushed to the vertical middle of a tall canvas.
  */
 export function openingViewport(bounds: Rect, width: number, height: number): Viewport {
-  const fitted = getViewportForBounds(bounds, width, height, workflowMinZoom, 1, workflowFitPadding);
+  const fitted = getViewportForBounds(bounds, width, height, 0, 1, workflowFitPadding);
+  // A panel transition can temporarily leave no canvas space beside the palette.
+  if (fitted.zoom <= 0) return { x: 64, y: TOP_GAP, zoom: defaultMinZoom };
   return { ...fitted, y: Math.min(fitted.y, TOP_GAP - bounds.y * fitted.zoom) };
+}
+
+/** Let the canvas controls zoom out far enough to fit the current graph. */
+export function useWorkflowMinZoom(nodes: Node[]) {
+  const width = useStore((state) => state.width);
+  const height = useStore((state) => state.height);
+  const { getNodesBounds } = useReactFlow();
+  return useMemo(() => {
+    if (!width || !height || !nodes.length) return defaultMinZoom;
+    return Math.min(defaultMinZoom, openingViewport(getNodesBounds(nodes), width, height).zoom);
+  }, [getNodesBounds, nodes, width, height]);
 }
 
 /** Frames the open workflow once its steps are measured; the canvas remounts per workflow. */

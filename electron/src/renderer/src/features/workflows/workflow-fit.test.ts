@@ -24,9 +24,9 @@ it('starts a short workflow near the top instead of the vertical middle', () => 
 });
 
 it('keeps both ends of a wide workflow visible on a compact canvas', () => {
-  const view = openingViewport({ x: 0, y: 0, width: 2270, height: 200 }, 500, 700);
+  const view = openingViewport({ x: 0, y: 0, width: 50000, height: 200 }, 500, 700);
   expect(view.x).toBeGreaterThanOrEqual(64);
-  expect(view.x + 2270 * view.zoom).toBeLessThanOrEqual(500);
+  expect(view.x + 50000 * view.zoom).toBeLessThanOrEqual(500);
 });
 
 it('keeps a tall workflow fully in view', () => {

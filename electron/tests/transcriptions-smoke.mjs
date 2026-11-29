@@ -151,6 +151,10 @@ try {
   const expand = sidebar.locator('[data-slot=secondary-sidebar-expand]');
   assert.ok(await expand.evaluate((button) => document.activeElement === button));
   await expand.press('Enter');
+  const search = sidebar.getByRole('textbox');
+  await search.fill('unmatched phrase');
+  await page.getByRole('button', { name: 'Clear search', exact: true }).press('Enter');
+  assert.ok(await search.evaluate((input) => document.activeElement === input));
   const downloaded = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Export all', exact: true }).click();
   const output = readFileSync(await (await downloaded).path(), 'utf8');
