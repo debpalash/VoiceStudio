@@ -69,7 +69,12 @@ try {
   await page.getByRole('button', { name: 'Favorites', exact: true }).click();
   const empty = page.getByRole('heading', { name: 'No favorites yet' });
   await empty.waitFor();
-  await empty.locator('..').getByRole('button', { name: 'Archetypes' }).click();
+  const sidebar = page.locator('[data-slot=secondary-sidebar]');
+  await sidebar.locator('button[aria-expanded=true]').first().click();
+  await empty.locator('..').getByRole('button', { name: 'Archetypes' }).press('Enter');
+  const expand = sidebar.locator('[data-slot=secondary-sidebar-expand]');
+  assert.ok(await expand.evaluate((button) => document.activeElement === button));
+  await expand.press('Enter');
   await page.getByRole('heading', { name: item.name }).waitFor();
   assert.equal(uses, 0);
   assert.equal(previews, 0);

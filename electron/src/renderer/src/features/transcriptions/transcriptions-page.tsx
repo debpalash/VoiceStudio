@@ -1,4 +1,4 @@
-import { SecondarySidebar } from '@/components/workspace-sidebar';
+import { focusSidebarControl, SecondarySidebar } from '@/components/workspace-sidebar';
 import { WorkspaceHeader } from '@/components/app-shell/workspace-header';
 import { TranscriptSegments } from './transcript-segments';
 import { LiveDictation } from './live-dictation';
@@ -739,7 +739,7 @@ export function TranscriptionsPage() {
                     size="sm"
                     onClick={() => {
                       setSearch('');
-                      searchInput.current?.focus();
+                      focusSidebarControl(searchInput.current);
                     }}
                   >
                     {t('languagePicker.clearSearch')}
