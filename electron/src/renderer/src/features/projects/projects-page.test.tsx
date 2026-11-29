@@ -266,3 +266,12 @@ it('opens a saved story through the explicit replacement boundary', async () => 
   );
   expect(mocks.edit).not.toHaveBeenCalled();
 });
+
+it('restores matching projects when clearing an empty search from the results pane', async () => {
+  await mount();
+  const search = screen.getByRole('searchbox');
+  fireEvent.change(search, { target: { value: 'missing project' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Clear search' }));
+  expect(search).toHaveValue('');
+  expect(screen.getByRole('checkbox', { name: 'Select Saved story' })).toBeVisible();
+});

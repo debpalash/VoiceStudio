@@ -526,7 +526,6 @@
     "capture": "Mulai dikte",
     "capture_failed": "Dikte tidak dapat dimulai. Periksa akses mikrofon, lalu coba lagi.",
     "empty_search_title": "Tidak ada transkripsi yang cocok",
-    "empty_search_desc": "Coba istilah pencarian lain.",
     "copy": "Salin",
     "delete": "Hapus",
     "segments_title": "Segmen",
@@ -1038,6 +1037,7 @@
     "unsupported_translation_language": "NLLB tidak mendukung: {{languages}}. Pilih bahasa atau mesin terjemahan lain."
   },
   "common": {
+    "empty": "Belum ada apa-apa",
     "stop": "Berhenti",
     "resume": "Lanjutkan",
     "paused": "Dijeda",
@@ -1553,6 +1553,7 @@
     "python_runtime_repair_blocked": "Pemasangan otomatis tidak tersedia untuk interpreter ini. Pilih lingkungan lain."
   },
   "gallery": {
+    "empty_favorites": "Belum ada favorit",
     "all_voices": "Semua Suara ({{count}})",
     "saving": "Menyimpan…",
     "trim": "Pangkas",

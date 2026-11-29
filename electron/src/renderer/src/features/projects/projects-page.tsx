@@ -1,3 +1,4 @@
+import { LibraryEmptyState } from '@/components/library-empty-state';
 import { ProjectHandoff } from './project-handoff';
 import { SecondarySidebar } from '@/components/workspace-sidebar';
 import { WorkspaceHeader } from '@/components/app-shell/workspace-header';
@@ -82,6 +83,22 @@ import {
   type LibraryKind,
 } from './library-filter';
 
+const DUB = { to: '/dub', label: 'nav.dub' } as const;
+const STORIES = { to: '/stories', label: 'nav.stories' } as const;
+const AUDIOBOOK = { to: '/audiobook', label: 'projects.audiobook' } as const;
+const VOICE = { to: '/clone', label: 'nav.clone' } as const;
+
+const EMPTY_DESTINATIONS = {
+  all: [DUB, STORIES, AUDIOBOOK],
+  dub: [DUB],
+  stories: [STORIES],
+  audiobooks: [AUDIOBOOK],
+  profiles: [VOICE, { to: '/design', label: 'nav.design' }],
+  transcripts: [{ to: '/transcriptions', label: 'nav.transcribe' }],
+  history: [VOICE],
+  exports: [DUB, AUDIOBOOK],
+} as const satisfies Record<Filter, readonly { to: string; label: string }[]>;
+
 interface ExportRecord {
   id: string;
   filename: string;
@@ -134,6 +151,7 @@ export function ProjectsPage() {
   const history = useHistory();
   const [transcripts, setTranscripts] = useState<TranscriptEntry[]>(loadTranscriptions);
   const [rename, setRename] = useState('');
+  const searchInput = useRef<HTMLInputElement>(null);
   const [search, setSearch] = useState(projectSearch);
   const [filter, setFilter] = useState<Filter>('all');
   const [view, setView] = useState<'grid' | 'list'>('list');
@@ -520,6 +538,7 @@ export function ProjectsPage() {
                 <Input
                   type="search"
                   className="pl-9"
+                  ref={searchInput}
                   aria-label={t('projects.search_placeholder')}
                   placeholder={t('projects.search_placeholder')}
                   value={search}
@@ -614,10 +633,48 @@ export function ProjectsPage() {
               />
             )}
             {loading && rows.length === 0 && <p role="status">{t('common.loading')}</p>}
-            {!loading && visible.length === 0 && (
-              <p className="py-12 text-center text-sm text-muted-foreground">
-                {search ? t('projects.no_matches', { query: search }) : t('projects.empty')}
-              </p>
+            {!failure && !loading && visible.length === 0 && (
+              <LibraryEmptyState
+                icon={
+                  search.trim() ? SearchIcon : filterItems.find((item) => item.id === filter)!.icon
+                }
+                title={
+                  search.trim()
+                    ? t('projects.no_matches', { query: search.trim() })
+                    : t(
+                        filter === 'all' ||
+                          filter === 'dub' ||
+                          filter === 'stories' ||
+                          filter === 'audiobooks'
+                          ? 'projects.empty'
+                          : 'common.empty',
+                      )
+                }
+              >
+                {search.trim() ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setSearch('');
+                      searchInput.current?.focus();
+                    }}
+                  >
+                    {t('languagePicker.clearSearch')}
+                  </Button>
+                ) : (
+                  EMPTY_DESTINATIONS[filter].map(({ to, label }) => (
+                    <Button
+                      key={to}
+                      variant="outline"
+                      size="sm"
+                      onClick={() => void navigate({ to })}
+                    >
+                      {t(label)}
+                    </Button>
+                  ))
+                )}
+              </LibraryEmptyState>
             )}
             <div>
               {(() => {

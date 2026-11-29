@@ -66,6 +66,11 @@ try {
   const base = process.env.VOICESTUDIO_UI_URL || 'http://localhost:3902';
   await page.goto(base + '/#/gallery');
   await page.getByRole('heading', { name: item.name }).waitFor();
+  await page.getByRole('button', { name: 'Favorites', exact: true }).click();
+  const empty = page.getByRole('heading', { name: 'No favorites yet' });
+  await empty.waitFor();
+  await empty.locator('..').getByRole('button', { name: 'Archetypes' }).click();
+  await page.getByRole('heading', { name: item.name }).waitFor();
   assert.equal(uses, 0);
   assert.equal(previews, 0);
   await page.getByRole('button', { name: 'Narration', exact: true }).click();

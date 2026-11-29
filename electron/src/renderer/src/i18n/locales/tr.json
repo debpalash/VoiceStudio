@@ -526,7 +526,6 @@
     "capture": "Dikteyi başlat",
     "capture_failed": "Dikte başlatılamadı. Mikrofon erişimini kontrol edip tekrar deneyin.",
     "empty_search_title": "Eşleşen transkripsiyon yok",
-    "empty_search_desc": "Farklı bir arama terimi deneyin.",
     "copy": "Kopyala",
     "delete": "Sil",
     "segments_title": "Segmentler",
@@ -1038,6 +1037,7 @@
     "unsupported_translation_language": "NLLB şunu desteklemiyor: {{languages}}. Başka bir dil veya çeviri motoru seçin."
   },
   "common": {
+    "empty": "Henüz bir şey yok",
     "stop": "Durdur",
     "resume": "Sürdür",
     "paused": "Duraklatıldı",
@@ -1553,6 +1553,7 @@
     "python_runtime_repair_blocked": "Bu yorumlayıcı için otomatik kurulum kullanılamıyor. Başka bir ortam seçin."
   },
   "gallery": {
+    "empty_favorites": "Henüz favori yok",
     "all_voices": "Tüm Sesler ({{count}})",
     "saving": "Kaydediliyor…",
     "trim": "Kırpma",

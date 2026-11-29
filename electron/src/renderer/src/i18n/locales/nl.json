@@ -526,7 +526,6 @@
     "capture": "Dicteren starten",
     "capture_failed": "Dicteren kon niet worden gestart. Controleer de microfoontoegang en probeer het opnieuw.",
     "empty_search_title": "Geen overeenkomende transcripties",
-    "empty_search_desc": "Probeer een andere zoekterm.",
     "copy": "Kopieer",
     "delete": "Verwijderen",
     "segments_title": "Segmenten",
@@ -1038,6 +1037,7 @@
     "mirror_none": "Voor geen enkele regel was regie nodig"
   },
   "common": {
+    "empty": "Nog niets hier",
     "stop": "Stop",
     "resume": "Hervatten",
     "paused": "Gepauzeerd",
@@ -1553,6 +1553,7 @@
     "python_runtime_repair_blocked": "Automatische installatie is niet beschikbaar voor deze interpreter. Kies een andere omgeving."
   },
   "gallery": {
+    "empty_favorites": "Nog geen favorieten",
     "all_voices": "Alle stemmen ({{count}})",
     "saving": "Opslaan…",
     "trim": "Trimmen",

@@ -526,7 +526,6 @@
     "capture": "Diktat starten",
     "capture_failed": "Das Diktat konnte nicht gestartet werden. Prüfe den Mikrofonzugriff und versuche es erneut.",
     "empty_search_title": "Keine passenden Transkriptionen",
-    "empty_search_desc": "Versuchen Sie es mit einem anderen Suchbegriff.",
     "copy": "Kopieren",
     "delete": "Löschen",
     "segments_title": "Segmente",
@@ -1038,6 +1037,7 @@
     "mirror_none": "Keine Zeile benötigte eine Anweisung"
   },
   "common": {
+    "empty": "Noch nichts hier",
     "stop": "Stopp",
     "resume": "Fortsetzen",
     "paused": "Pausiert",
@@ -1553,6 +1553,7 @@
     "python_runtime_repair_blocked": "Für diesen Interpreter ist keine automatische Installation möglich. Wählen Sie eine andere Umgebung."
   },
   "gallery": {
+    "empty_favorites": "Noch keine Favoriten",
     "all_voices": "Alle Stimmen ({{count}})",
     "saving": "Sparen…",
     "trim": "Trimmen",

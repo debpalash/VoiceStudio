@@ -526,7 +526,6 @@
     "capture": "Bắt đầu đọc chính tả",
     "capture_failed": "Không thể bắt đầu đọc chính tả. Hãy kiểm tra quyền truy cập micrô rồi thử lại.",
     "empty_search_title": "Không có bản chép lời phù hợp",
-    "empty_search_desc": "Hãy thử một cụm từ tìm kiếm khác.",
     "copy": "Sao chép",
     "delete": "Xóa",
     "segments_title": "Phân đoạn",
@@ -1038,6 +1037,7 @@
     "unsupported_translation_language": "NLLB không hỗ trợ: {{languages}}. Hãy chọn ngôn ngữ hoặc bộ máy dịch khác."
   },
   "common": {
+    "empty": "Chưa có gì",
     "stop": "Dừng lại",
     "resume": "Tiếp tục",
     "paused": "Đã tạm dừng",
@@ -1553,6 +1553,7 @@
     "python_runtime_repair_blocked": "Không thể cài đặt tự động cho trình thông dịch này. Hãy chọn môi trường khác."
   },
   "gallery": {
+    "empty_favorites": "Chưa có mục yêu thích",
     "all_voices": "Tất cả các giọng nói ({{count}})",
     "saving": "Đang lưu…",
     "trim": "Cắt tỉa",

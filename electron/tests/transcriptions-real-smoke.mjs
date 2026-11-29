@@ -80,6 +80,7 @@ try {
   await page.getByText(result.text, { exact: true }).first().waitFor();
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
   await page.getByRole('heading', { name: 'No transcripts saved yet', exact: true }).waitFor();
+  assert.equal(await page.locator('[data-slot=secondary-sidebar]').count(), 0);
   assert.deepEqual(
     await page.evaluate(() => JSON.parse(localStorage.getItem('omni_transcriptions') || '[]')),
     [],
