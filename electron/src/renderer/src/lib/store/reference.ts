@@ -81,7 +81,7 @@ export async function setReferenceFile(file: File | null): Promise<SetReferenceR
     if (pick === latestPick) referenceStore.setState(({ pending: _pending, ...state }) => state);
   }
   const superseded = pick !== latestPick;
-  if (durationSeconds !== null && durationSeconds > REF_HARD_MAX_SECONDS) {
+  if (durationSeconds !== null && Math.round(durationSeconds) > REF_HARD_MAX_SECONDS) {
     return { ok: false, durationSeconds, tooLong: true };
   }
   const tooLong = durationSeconds !== null && durationSeconds > CLONE_MAX_SECONDS;
