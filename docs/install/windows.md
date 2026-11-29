@@ -203,6 +203,7 @@ Prerequisites:
 
 - **Git for Windows** — `winget install --id Git.Git -e`.
 - **Bun** — `powershell -c "irm bun.sh/install.ps1 | iex"`.
+  You can also install Bun with `npm install -g bun`. Open a new terminal and check `bun --version` before running the development or renderer scripts.
 - **uv** — `powershell -c "irm https://astral.sh/uv/install.ps1 | iex"` (it
   provides the managed Python 3.11 the backend uses).
 - **Node.js 22.12.0 or newer** (a current LTS release is recommended). Source

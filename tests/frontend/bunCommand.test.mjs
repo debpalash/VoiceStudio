@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
-import { readFileSync, readdirSync } from "node:fs";
-import { join } from "node:path";
+import { mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
 import test from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -19,6 +20,25 @@ test("scripts started by bun run spawn that Bun, not the PATH shim", () => {
 
 test("a script running inside Bun spawns its own executable", () => {
   assert.equal(bunCommand({ env: {}, versions: { bun: "1.4.2" }, execPath: npmBun }), npmBun);
+});
+
+test("direct Node finds the native Bun behind Windows npm shims in PATH order", { skip: process.platform !== "win32" }, (t) => {
+  const root = mkdtempSync(join(tmpdir(), "bun command "));
+  t.after(() => rmSync(root, { recursive: true, force: true }));
+  const globalPrefix = join(root, "global prefix");
+  const modules = join(root, "local project", "node_modules");
+  const localBin = join(modules, ".bin");
+  const nativeBin = join(root, "standalone");
+  const globalExe = join(globalPrefix, "node_modules", "bun", "bin", "bun.exe");
+  const localExe = join(modules, "bun", "bin", "bun.exe");
+  for (const file of [globalExe, localExe, join(localBin, "bun.cmd"), join(globalPrefix, "bun.cmd"), join(nativeBin, "bun.exe")]) {
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, "");
+  }
+  const resolveBun = (...dirs) => bunCommand({ env: { Path: dirs.join(";") }, versions: {} });
+  assert.equal(resolveBun(globalPrefix, nativeBin), globalExe);
+  assert.equal(resolveBun(localBin, globalPrefix), localExe);
+  assert.equal(resolveBun(nativeBin, globalPrefix), join(nativeBin, "bun.exe"));
 });
 
 test("other package runners and direct node launches fall back to PATH", () => {

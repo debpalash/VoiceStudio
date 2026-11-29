@@ -1,3 +1,15 @@
+import { statSync } from 'node:fs';
+import { basename, dirname, isAbsolute, join } from 'node:path';
+
+function isFile(file) {
+  try {
+    return statSync(file, { throwIfNoEntry: false })?.isFile() ?? false;
+  } catch {
+    // PATH can include inaccessible directories before the working install.
+    return false;
+  }
+}
+
 /**
  * The Bun executable a script should spawn for a child `bun` command.
  *
@@ -15,5 +27,18 @@ export function bunCommand({
   const runner = String(env.npm_execpath ?? '').trim();
   const name = runner.split(/[\\/]/).pop() ?? '';
   if (/^bun(\.exe)?$/i.test(name)) return runner;
+  // Direct Node and npm launches have no Bun runner in npm_execpath.
+  if (process.platform === 'win32') {
+    for (const entry of (env.Path ?? env.PATH ?? '').split(';')) {
+      const dir = entry.trim().replace(/^"(.*)"$/, '$1');
+      if (!isAbsolute(dir)) continue;
+      const native = join(dir, 'bun.exe');
+      if (isFile(native)) return native;
+      if (!isFile(join(dir, 'bun.cmd'))) continue;
+      const modules = basename(dir).toLowerCase() === '.bin' ? dirname(dir) : join(dir, 'node_modules');
+      const npmBun = join(modules, 'bun', 'bin', 'bun.exe');
+      if (isFile(npmBun)) return npmBun;
+    }
+  }
   return 'bun';
 }
