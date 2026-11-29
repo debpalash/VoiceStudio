@@ -55,7 +55,7 @@ export function WorkspaceSidebar() {
     <>
       {compact && (
         <aside
-          aria-label={t('clone.saved_profiles')}
+          aria-label={t('app.name')}
           data-slot="compact-main-sidebar"
           onPointerDownCapture={(event) => {
             railPointer.current = event.pointerType;
@@ -139,14 +139,13 @@ export function WorkspaceSidebar() {
           >
             <Link
               to="/"
-              aria-label={`${t('app.name')} ${versionLabel}`}
               className="flex min-w-0 flex-1 items-center gap-2 rounded outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
               <img src={brandIcon} alt="" className="size-6 shrink-0" />
               <span className="flex min-w-0 flex-col leading-tight">
                 <span className="truncate text-[15px] font-semibold tracking-tight">
                   {t('app.name')}
-                </span>
+                </span>{' '}
                 <span className="mt-0.5 truncate text-[11px] leading-none text-muted-foreground tabular-nums">
                   {versionLabel}
                 </span>

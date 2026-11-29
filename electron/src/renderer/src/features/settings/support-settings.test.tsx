@@ -14,13 +14,21 @@ vi.mock('@tanstack/react-router', async (importOriginal) => ({
   useNavigate: () => mock.navigate,
 }));
 import { SupportSettings } from './support-settings';
-vi.mock('./donation-goal', () => ({ DonationGoal: () => null }));
+import { REPO_URL } from '@shared/utils/contactLinks';
 afterEach(() => {
   cleanup();
   vi.clearAllMocks();
 });
 it('opens only the explicit destination and applies selected amounts only to PayPal', () => {
   render(<SupportSettings />);
+  expect(screen.getByRole('link', { name: 'support.contributing' })).toHaveAttribute(
+    'href',
+    REPO_URL + '/blob/main/.github/CONTRIBUTING.md',
+  );
+  expect(screen.getByRole('link', { name: 'AGPL-3.0' })).toHaveAttribute(
+    'href',
+    REPO_URL + '/blob/main/LICENSE',
+  );
   expect(mock.open).not.toHaveBeenCalled();
   const paypal = screen.getByRole('link', { name: 'PayPal' });
   expect(paypal).toHaveAttribute('href', 'https://paypal.me/palashCoder');
@@ -30,13 +38,11 @@ it('opens only the explicit destination and applies selected amounts only to Pay
     'href',
     'https://ko-fi.com/debpalash',
   );
-  const sponsors = screen.getAllByRole('link', { name: 'GitHub Sponsors' });
-  expect(sponsors).toHaveLength(2);
-  for (const link of sponsors)
-    expect(link).toHaveAttribute('href', 'https://github.com/sponsors/debpalash');
+  const sponsors = screen.getByRole('link', { name: 'GitHub Sponsors' });
+  expect(sponsors).toHaveAttribute('href', 'https://github.com/sponsors/debpalash');
   expect(
     within(screen.getByRole('group', { name: 'donate.choose_method' })).getAllByRole('link')[0],
-  ).toBe(sponsors[0]);
+  ).toBe(sponsors);
   fireEvent.click(paypal);
   expect(mock.open).toHaveBeenCalledOnce();
   expect(mock.open).toHaveBeenCalledWith('https://paypal.me/palashCoder/20');

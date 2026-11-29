@@ -75,15 +75,12 @@ export function DubProgress({
 export function DubEmptyState({
   session,
   busy,
-  stage,
   localPreview,
   demo,
   onChangeFile,
 }: {
   session: DubSession;
   busy: boolean;
-  /** Translation key of the running stage. */
-  stage: string;
   /** Object URL of the file picked in this window, when the sidebar shows no preview. */
   localPreview?: string;
   /** The sample comparison, shown only while nothing is loaded. */
@@ -132,16 +129,12 @@ export function DubEmptyState({
         <h2 className="truncate text-base font-semibold" title={session.filename}>
           {compactSourceLabel(session.filename)}
         </h2>
-        {busy ? (
-          <p role="status" className="text-sm text-muted-foreground">
-            {t(stage)}
-          </p>
-        ) : issue ? (
+        {!busy && issue && (
           <p role="status" className="flex items-center justify-center gap-1.5 text-sm">
             <TriangleAlertIcon aria-hidden="true" className="size-4 shrink-0 text-warning" />
             {t(DUB_INPUT_ISSUE_KEYS[issue])}
           </p>
-        ) : null}
+        )}
       </div>
       {issue && !busy && (
         <Button size="sm" variant="outline" onClick={onChangeFile}>

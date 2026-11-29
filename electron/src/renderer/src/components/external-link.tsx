@@ -10,12 +10,14 @@ export function ExternalLink({
   showIcon = true,
   variant = 'outline',
   className,
+  title,
 }: {
   href: string;
   children: React.ReactNode;
   showIcon?: boolean;
   variant?: 'outline' | 'ghost' | 'secondary' | 'link';
   className?: string;
+  title?: string;
 }) {
   const { t } = useTranslation();
   const [failed, setFailed] = useState(false);
@@ -23,6 +25,7 @@ export function ExternalLink({
     <>
       <a
         href={href}
+        title={title}
         target="_blank"
         rel="noreferrer"
         className={cn(buttonVariants({ variant, size: 'sm' }), className)}

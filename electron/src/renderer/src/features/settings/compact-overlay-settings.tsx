@@ -13,7 +13,7 @@ export function CompactOverlaySettings() {
   // The floating recorder only exists in the desktop app.
   if (!window.voicestudio?.capture) return null;
   return (
-    <SettingsSection icon={PictureInPicture2Icon} title={t('dictation.compact_title')}>
+    <SettingsSection collapsible icon={PictureInPicture2Icon} title={t('dictation.compact_title')}>
       <SettingsRow
         id="dictation-compact-overlay"
         title={t('dictation.compact_row_title')}

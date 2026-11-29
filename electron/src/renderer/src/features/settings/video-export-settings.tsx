@@ -61,7 +61,7 @@ export function VideoExportSettings() {
     label: value === 'original' ? t('videoExport.res_original') : value,
   }));
   return (
-    <SettingsSection icon={FilmIcon} title={t('videoExport.title')}>
+    <SettingsSection collapsible icon={FilmIcon} title={t('videoExport.title')}>
       <SettingsRow
         id="video-encoder-label"
         title={t('videoExport.encoder')}
@@ -92,6 +92,7 @@ export function VideoExportSettings() {
       <SettingsRow
         id="video-max-resolution-label"
         title={t('videoExport.max_resolution')}
+        descriptionOnDemand
         description={t('videoExport.max_resolution_note')}
       >
         <Select

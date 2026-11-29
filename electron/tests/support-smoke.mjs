@@ -6,8 +6,32 @@ try {
   await page.goto((process.env.VOICESTUDIO_UI_URL || 'http://localhost:3912') + '/#/settings/appearance');
   await page.getByRole('link', { name: 'Support', exact: true }).click();
   await page.getByRole('heading', { name: 'Donate to VoiceStudio Project', exact: true }).waitFor();
-  await page.getByRole('progressbar').waitFor();
-  assert.equal(await page.getByRole('progressbar').getAttribute('aria-valuenow'), '5');
+  assert.equal(await page.getByRole('progressbar').count(), 0);
+  for (const width of [1240, 700]) {
+    await page.setViewportSize({ width, height: 800 });
+    const layout = await page.locator('.support-studio').evaluate((page) => {
+      const sections = [...page.querySelectorAll('section')];
+      const bounds = sections.map((section) => section.getBoundingClientRect());
+      return {
+        headings: sections.map((section) => section.querySelector('h2')?.textContent),
+        stacked: bounds.every((box, i) => !i || box.top >= bounds[i - 1].bottom - 1),
+        fullWidth: bounds.every((box) => Math.abs(box.width - page.clientWidth) <= 1),
+        fits: page.scrollWidth <= page.clientWidth + 1,
+      };
+    });
+    const contact = page.getByRole('region', { name: 'Ways to get in touch' });
+    const targets = await contact.locator('a, button').evaluateAll((controls) =>
+      controls.map((control) => {
+        const { width, height } = control.getBoundingClientRect();
+        return { width, height };
+      }),
+    );
+    assert.equal(targets.length, 8);
+    assert.ok(targets.every(({ width, height }) => height >= 44 && Math.abs(width - targets[0].width) <= 1));
+    assert.deepEqual(layout.headings.slice(0, 3), ['Pick an amount', 'Sponsors', 'VoiceStudio Pro']);
+    assert.equal(layout.headings.length, 4);
+    assert.ok(layout.stacked && layout.fullWidth && layout.fits, JSON.stringify(layout));
+  }
   assert.equal(
     await page.getByRole('link', { name: 'PayPal', exact: true }).getAttribute('href'),
     'https://paypal.me/palashCoder',

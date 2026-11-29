@@ -5,7 +5,8 @@ import type { CatalogueModel } from '../model-catalogue-query';
 import { ModelLicense } from '../model-license';
 import type { ModelOps } from './model-ops';
 import { describeJob } from './model-job';
-import { ModelActions } from './model-actions';
+import { ModelBrandMark } from './model-brand';
+import { ModelActions, modelRowActions } from './model-actions';
 import { ModelFailure, ModelGatedAccess } from './model-notices';
 import { ActiveBadge, RecommendedBadge } from './badges';
 import { modelSearchText, type ListRank } from './linking';
@@ -63,11 +64,15 @@ export function ModelLine({
   active = false,
   select,
   anchorId = modelAnchor(model.repo_id),
+  device,
+  reason,
 }: {
   model: CatalogueModel;
   ops: ModelOps;
   active?: boolean;
   select?: ReactNode;
+  device?: string | null;
+  reason?: string | null;
   /** Unique per page: one checkpoint can be listed under several engines. */
   anchorId?: string;
 }) {
@@ -78,8 +83,9 @@ export function ModelLine({
       data-active={active || undefined}
       className="flex min-w-0 flex-col gap-2 py-1.5 @2xl:flex-row @2xl:flex-wrap @2xl:items-center @2xl:gap-x-4"
     >
-      <div className="min-w-0 flex-1">
+      <div className="min-w-0 flex-1 @2xl:basis-64">
         <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1">
+          <ModelBrandMark id={model.repo_id} />
           <h4
             id={anchorId}
             tabIndex={-1}
@@ -98,7 +104,14 @@ export function ModelLine({
         aria-labelledby={anchorId}
         className="flex min-w-0 flex-wrap items-center gap-2"
       >
-        <ModelActions model={model} ops={ops} info={info} select={select} />
+        <ModelActions
+          model={model}
+          ops={ops}
+          info={info}
+          select={select}
+          device={device}
+          reason={reason}
+        />
       </div>
       <ModelGatedAccess model={model} ops={ops} info={info} />
       <ModelFailure model={model} ops={ops} info={info} />
@@ -123,13 +136,17 @@ export function modelFamilyItem({
   rank?: Partial<ListRank>;
 }): FamilyItem {
   const info = describeJob(model, ops);
+  const actions = modelRowActions({ model, ops, info, select });
   return {
     key: 'model:' + model.repo_id,
+    brandId: model.repo_id,
+    jobActive: info.downloading,
     anchorId: modelAnchor(model.repo_id),
     name: model.label,
     summary: summary ?? model.note ?? model.repo_id,
     badges: <ModelBadges model={model} active={active} />,
-    actions: <ModelActions model={model} ops={ops} info={info} select={select} />,
+    headerActions: actions.header,
+    actions: actions.details,
     notices:
       (model.gated && !model.installed) || info.failed ? (
         <>

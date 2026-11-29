@@ -108,7 +108,7 @@ export function CastingBoard({
   return (
     <details
       open={open}
-      className="group rounded-xl border border-border/40 bg-muted/15 p-3"
+      className="group studio-panel p-3"
       onToggle={(event) => {
         setOpen(event.currentTarget.open);
         if (!event.currentTarget.open) setDropTarget(null);

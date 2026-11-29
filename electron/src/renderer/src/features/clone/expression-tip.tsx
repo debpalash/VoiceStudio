@@ -2,7 +2,8 @@ import { LightbulbIcon, XIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Store } from '@tanstack/store';
 import { useStore } from '@tanstack/react-store';
-import { Button } from '@/components/ui/button';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/popover';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { useLatestOutput } from '@/lib/store/output';
 
 const STORAGE_KEY = 'voicestudio.clone.expression-tip.v1';
@@ -35,21 +36,32 @@ export function ExpressionTip() {
   const { result } = useLatestOutput();
   if (seen || !result) return null;
   return (
-    <div
-      role="status"
-      className="mb-3 flex items-center gap-2 rounded-lg border border-primary/15 bg-primary/5 px-3 py-2 text-xs text-muted-foreground"
-    >
-      <LightbulbIcon className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
-      <span className="min-w-0 flex-1">{t('expression.tip')}</span>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon-xs"
-        aria-label={t('common.dismiss')}
-        onClick={markExpressionTipSeen}
+    <Popover>
+      <PopoverTrigger
+        aria-label={t('expression.tip')}
+        title={t('expression.tip')}
+        className={buttonVariants({ variant: 'ghost', size: 'icon-sm', className: 'text-primary' })}
       >
-        <XIcon aria-hidden="true" />
-      </Button>
-    </div>
+        <LightbulbIcon aria-hidden="true" />
+      </PopoverTrigger>
+      <PopoverContent
+        side="top"
+        aria-label={t('cloneEmotion.title')}
+        className="flex w-64 max-w-[var(--available-width)] items-start gap-2 p-3"
+      >
+        <p role="status" className="min-w-0 flex-1 text-sm">
+          {t('expression.tip')}
+        </p>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-xs"
+          aria-label={t('common.dismiss')}
+          onClick={markExpressionTipSeen}
+        >
+          <XIcon aria-hidden="true" />
+        </Button>
+      </PopoverContent>
+    </Popover>
   );
 }

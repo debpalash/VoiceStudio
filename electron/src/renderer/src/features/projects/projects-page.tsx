@@ -71,7 +71,7 @@ import {
   attachDubProject,
   detachDubProject,
 } from '../dub/dub-session';
-import type { DubProject } from './project-format';
+import { timestamp, type DubProject } from './project-format';
 import { RenderDisclosure, renderRecipe, type RenderRecord } from './render-details';
 
 import {
@@ -103,15 +103,6 @@ interface LibraryRow {
   take?: HistoryItem;
   export?: ExportRecord;
   render?: RenderRecord;
-}
-
-function timestamp(value: number | string | undefined): number {
-  if (!value) return 0;
-  if (typeof value === 'number') return value < 1e12 ? value * 1000 : value;
-  const numeric = Number(value);
-  if (Number.isFinite(numeric)) return timestamp(numeric);
-  const parsed = Date.parse(value);
-  return Number.isNaN(parsed) ? 0 : parsed;
 }
 
 function when(value: number): string {
@@ -651,7 +642,7 @@ export function ProjectsPage() {
                       key={row.key}
                       className={
                         view === 'grid'
-                          ? 'flex min-w-0 flex-col gap-4 rounded-xl border border-border/50 bg-card/35 p-4'
+                          ? 'flex min-w-0 flex-col gap-4 studio-panel p-4'
                           : 'flex min-w-0 flex-wrap items-center gap-3 py-3'
                       }
                     >

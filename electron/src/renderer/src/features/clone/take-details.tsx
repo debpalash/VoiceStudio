@@ -96,7 +96,7 @@ export function TakeDetails({ item }: { item: HistoryItem }) {
   };
   return (
     <div className="flex flex-col gap-5">
-      <section className="flex min-w-0 items-center gap-3 rounded-xl border border-border/60 bg-muted/20 p-3">
+      <section className="flex min-w-0 items-center gap-3 studio-panel p-3">
         {voice ? (
           <ProfileAvatar name={voice.name} imageUrl={voice.image_url} className="size-10" />
         ) : (

@@ -214,7 +214,7 @@ export function BatchPage() {
             }}
           />
           <section
-            className="space-y-3 rounded-xl border border-border/60 bg-muted/20 p-3"
+            className="space-y-3 studio-panel p-3"
             onDragOver={(event) => event.preventDefault()}
             onDrop={(event) => {
               event.preventDefault();
@@ -259,7 +259,7 @@ export function BatchPage() {
               </p>
             )}
           </section>
-          <section className="space-y-3 rounded-xl border border-border/60 bg-muted/20 p-3">
+          <section className="space-y-3 studio-panel p-3">
             <h2 className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
               <LanguagesIcon className="size-4" />
               {t('batch.target_languages')}
@@ -303,7 +303,7 @@ export function BatchPage() {
                 />
               )}
           </section>
-          <section className="space-y-3 rounded-xl border border-border/60 bg-muted/20 p-3">
+          <section className="space-y-3 studio-panel p-3">
             <details className="text-xs">
               <summary className="cursor-pointer font-medium">{t('batch.voice_kicker')}</summary>
               <div className="mt-2 flex flex-wrap gap-1">
@@ -496,9 +496,9 @@ export function BatchPage() {
 const statusAppearance = {
   queued: { icon: CircleIcon, className: 'text-muted-foreground' },
   running: { icon: ActivityIcon, className: 'text-primary' },
-  done: { icon: CheckCircle2Icon, className: 'text-emerald-500' },
+  done: { icon: CheckCircle2Icon, className: 'text-[var(--success-foreground)]' },
   failed: { icon: AlertCircleIcon, className: 'text-destructive' },
-  cancelled: { icon: SquareIcon, className: 'text-amber-500' },
+  cancelled: { icon: SquareIcon, className: 'text-[var(--warning-foreground)]' },
 } satisfies Record<BatchJob['status'], { icon: typeof CircleIcon; className: string }>;
 
 function BatchJobCard({
@@ -528,7 +528,7 @@ function BatchJobCard({
   const created = formatTimestamp(job.created_at, i18n.resolvedLanguage);
 
   return (
-    <article className="rounded-xl border border-border/50 bg-card/20 p-4 transition-colors hover:border-border">
+    <article className="studio-panel p-4 transition-colors hover:border-border">
       <div className="flex items-center gap-3">
         <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted/35 text-muted-foreground">
           <FilmIcon className="size-4" />

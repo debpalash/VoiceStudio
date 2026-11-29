@@ -39,6 +39,9 @@ function SetupBlockView({ block }: { block: SetupBlock }) {
       <h4 id={headingId}>{t(block.titleKey)}</h4>
       {block.hintKey && <p>{t(block.hintKey, block.hintValues)}</p>}
       <pre
+        tabIndex={0}
+        aria-labelledby={headingId}
+        role="group"
         className="max-h-80 overflow-auto rounded-lg bg-muted/40 p-4 text-xs"
         data-language={block.language}
       >
@@ -154,7 +157,7 @@ export function IntegrationDetailPage() {
         <WorkspaceHeader>
           <h1 className="text-sm font-medium">{t('integrationCatalog.title')}</h1>
         </WorkspaceHeader>
-        <main className="integrations-content">
+        <div className="integrations-content">
           <div className="integrations-container integrations-detail-empty">
             <p>{t('common.no_matches')}</p>
             <Link to="/integrations" className="integration-back-link">
@@ -162,7 +165,7 @@ export function IntegrationDetailPage() {
               {t('common.back')}
             </Link>
           </div>
-        </main>
+        </div>
       </div>
     );
   }
@@ -246,7 +249,7 @@ export function IntegrationDetailPage() {
       <WorkspaceHeader>
         <h1 className="text-sm font-medium">{entry.name}</h1>
       </WorkspaceHeader>
-      <main className="integrations-content">
+      <div className="integrations-content">
         <div className="integrations-container integrations-detail">
           <Link to="/integrations" className="integration-back-link">
             <ArrowLeftIcon aria-hidden="true" />
@@ -254,7 +257,7 @@ export function IntegrationDetailPage() {
           </Link>
           {body}
         </div>
-      </main>
+      </div>
     </div>
   );
 }

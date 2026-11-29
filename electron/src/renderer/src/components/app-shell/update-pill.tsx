@@ -1,11 +1,21 @@
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { useTranslation } from 'react-i18next';
-import { AlertTriangleIcon, DownloadIcon, ExternalLinkIcon, RotateCwIcon } from 'lucide-react';
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/popover';
+import {
+  AlertTriangleIcon,
+  ChevronUpIcon,
+  DownloadIcon,
+  ExternalLinkIcon,
+  PawPrintIcon,
+  RotateCwIcon,
+  XIcon,
+} from 'lucide-react';
+import { Dialog as DialogPrimitive } from '@base-ui/react/dialog';
+import './update-drawer.css';
 import { Button } from '@/components/ui/button';
 import { MarkdownLite } from '@/components/markdown-lite';
 import { useThrottledUpdate, useUpdateState } from '@/hooks/use-update-state';
-import { runUpdateAction, type UpdateAction } from '@/lib/update-actions';
+import { primaryUpdateAction, runUpdateAction, type UpdateAction } from '@/lib/update-actions';
 import { formatBytes, updateErrorTitleKey } from '@/lib/update-format';
 import { splitRoundedMinutes } from '@shared/utils/timeFormat';
 import { cn } from '@/lib/utils';
@@ -54,31 +64,39 @@ function ProgressRing({ pct }: { pct: number }) {
   );
 }
 
-/**
- * The title-bar update control, left of the account avatar: a ring while an
- * update downloads, Restart once it is verified, Retry after a failure. Its
- * popover carries the details and every action.
- */
-export function UpdatePill() {
+type DrawerView = 'expanded' | 'docked' | 'closed';
+
+/** Setup surfaces each new release immediately. The workspace pill opens it on demand. */
+export function UpdatePill({ setup = false }: { setup?: boolean }) {
   const { t } = useTranslation();
-  const live = useUpdateState();
-  const state = useThrottledUpdate(live);
-  const [open, setOpen] = useState(false);
+  const state = useThrottledUpdate(useUpdateState());
+  const [choice, setChoice] = useState<{ version?: string; view: DrawerView } | null>(null);
   if (!updatePillVisible(state)) return null;
 
+  const version = state.availableVersion;
+  const choiceForRelease = choice && choice.version === version ? choice.view : undefined;
+  const view =
+    choiceForRelease ??
+    (setup && version && state.dismissedVersion !== version ? 'expanded' : 'closed');
+  const setView = (view: DrawerView) => setChoice({ version, view });
+  const primary = primaryUpdateAction(state);
   const pct = Math.round(state.progress);
   const act = (action: UpdateAction) => {
-    if (action !== 'retry' && action !== 'download') setOpen(false);
+    if (action !== 'retry' && action !== 'download') setView('closed');
     void runUpdateAction(action, state, t);
   };
   const label =
     state.status === 'downloading'
       ? t('update.downloading', { pct })
       : state.status === 'downloaded'
-        ? t('update.ready', { version: state.availableVersion ?? '' })
+        ? setup
+          ? t('update.prompt_ready')
+          : t('update.ready', { version: state.availableVersion ?? '' })
         : state.status === 'error'
           ? t(updateErrorTitleKey(state), { version: state.availableVersion ?? '' })
-          : t('update.available', { version: state.availableVersion ?? '' });
+          : t(setup ? 'update.prompt_available' : 'update.available', {
+              version: state.availableVersion ?? '',
+            });
   const detail =
     state.status === 'downloading' && state.totalBytes
       ? t('update.download_detail', {
@@ -90,8 +108,16 @@ export function UpdatePill() {
       : null;
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
-      <PopoverTrigger
+    <DialogPrimitive.Root
+      modal={false}
+      open={view === 'expanded'}
+      onOpenChange={(open, { reason }) => {
+        if (open) setView('expanded');
+        else if (reason === 'outside-press' || reason === 'focus-out') setView('docked');
+        else setView('closed');
+      }}
+    >
+      <DialogPrimitive.Trigger
         render={
           <Button
             variant="ghost"
@@ -130,89 +156,135 @@ export function UpdatePill() {
             <span>{t('update.pill_update')}</span>
           </>
         )}
-      </PopoverTrigger>
-      <PopoverContent
-        side="bottom"
-        align="end"
-        className="flex w-[min(22rem,calc(100vw-2rem))] flex-col gap-2.5 p-3 text-sm"
-      >
-        <div className="min-w-0">
-          <p className="font-medium">{label}</p>
-          <p className="mt-0.5 text-xs text-muted-foreground tabular-nums">
-            v{state.currentVersion}
-            {state.availableVersion && ` → v${state.availableVersion}`}
-          </p>
-        </div>
-        {state.status === 'downloading' && (
-          <div className="space-y-1.5">
-            <div
-              role="progressbar"
-              aria-label={label}
-              aria-valuemin={0}
-              aria-valuemax={100}
-              aria-valuenow={pct}
-              className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
-            >
-              <div
-                className="h-full rounded-full bg-primary transition-[width] duration-300 motion-reduce:transition-none"
-                style={{ width: `${pct}%` }}
-              />
-            </div>
-            {detail && <p className="text-[11px] text-muted-foreground tabular-nums">{detail}</p>}
-          </div>
+      </DialogPrimitive.Trigger>
+      {view === 'docked' &&
+        createPortal(
+          <button
+            type="button"
+            data-testid="update-dock"
+            aria-haspopup="dialog"
+            aria-expanded={false}
+            className="update-dock app-no-drag fixed inset-x-0 bottom-0 z-30 flex w-full items-center justify-center gap-2 border-t border-border bg-popover px-4 text-sm text-popover-foreground hover:bg-accent focus-visible:outline-ring"
+            onClick={() => setView('expanded')}
+          >
+            <PawPrintIcon aria-hidden="true" className="size-4 shrink-0 text-primary" />
+            <span className="truncate">{label}</span>
+            <ChevronUpIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+          </button>,
+          document.body,
         )}
-        {state.status === 'downloaded' && (
-          <p className="text-xs text-muted-foreground">
-            {t(state.installOnQuit ? 'update.ready_hint_quit' : 'update.ready_hint_restart')}
-          </p>
-        )}
-        {state.status === 'error' && state.error && (
-          <details className="text-xs text-muted-foreground">
-            <summary className="cursor-pointer">{t('common.more_info')}</summary>
-            <p className="mt-1 break-words">{state.error}</p>
-          </details>
-        )}
-        {state.notes && state.status !== 'error' && (
-          <div className="max-h-48 overflow-y-auto rounded-md border border-border/60 bg-muted/30 px-2.5 py-2">
-            <MarkdownLite
-              text={capNotes(state.notes)}
-              className="text-xs leading-5 text-muted-foreground"
-            />
-          </div>
-        )}
-        <button
-          type="button"
-          className="inline-flex items-center gap-1 self-start text-xs text-primary hover:underline"
-          onClick={() => act('manual')}
+      <DialogPrimitive.Portal>
+        <DialogPrimitive.Popup
+          initialFocus={choiceForRelease === 'expanded'}
+          finalFocus={view !== 'docked'}
+          className="update-drawer app-no-drag fixed inset-x-0 bottom-0 z-40 mx-auto flex max-h-[85dvh] w-full max-w-lg flex-col overflow-hidden rounded-t-3xl border border-b-0 border-border bg-popover text-popover-foreground shadow-2xl outline-none"
+          data-testid={setup ? 'setup-update-notice' : undefined}
         >
-          <ExternalLinkIcon className="size-3" aria-hidden="true" />
-          {t(state.status === 'error' ? 'update.download_manually' : 'update.view_release')}
-        </button>
-        <div className="flex items-center justify-end gap-2">
-          {state.status !== 'downloading' && (
-            <Button size="sm" variant="ghost" onClick={() => act('later')}>
-              {t('update.toast_later')}
-            </Button>
-          )}
-          {state.status === 'downloaded' && (
-            <Button size="sm" onClick={() => act('install')}>
-              <RotateCwIcon />
-              {t('update.pill_restart')}
-            </Button>
-          )}
-          {state.status === 'error' && (
-            <Button size="sm" onClick={() => act('retry')}>
-              {t('update.retry')}
-            </Button>
-          )}
-          {state.status === 'available' && (
-            <Button size="sm" onClick={() => act('download')}>
-              <DownloadIcon />
-              {t('update.download')}
-            </Button>
-          )}
-        </div>
-      </PopoverContent>
-    </Popover>
+          <div className="flex shrink-0 items-center gap-3 px-5 pt-5 sm:px-6">
+            <span
+              aria-hidden="true"
+              className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary/12 text-primary"
+            >
+              <PawPrintIcon className="update-drawer-paw size-6" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <DialogPrimitive.Title className="text-base font-semibold leading-snug">
+                {label}
+              </DialogPrimitive.Title>
+              <p dir="ltr" className="mt-1 text-start text-xs text-muted-foreground tabular-nums">
+                v{state.currentVersion}
+                {state.availableVersion && ` → v${state.availableVersion}`}
+              </p>
+            </div>
+            <DialogPrimitive.Close
+              render={<Button size="icon-sm" variant="ghost" aria-label={t('common.close')} />}
+            >
+              <XIcon />
+            </DialogPrimitive.Close>
+          </div>
+          <div className="min-h-0 space-y-3 overflow-y-auto overscroll-contain px-5 py-4 sm:px-6">
+            {setup && state.status === 'available' && (
+              <DialogPrimitive.Description className="text-sm leading-relaxed text-muted-foreground">
+                {t('setup.update_first')}
+              </DialogPrimitive.Description>
+            )}
+            {state.status === 'downloading' && (
+              <div className="space-y-1.5">
+                <div
+                  role="progressbar"
+                  aria-label={label}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={pct}
+                  className="h-1.5 w-full overflow-hidden rounded-full bg-muted"
+                >
+                  <div
+                    className="h-full rounded-full bg-primary transition-[width] duration-300 motion-reduce:transition-none"
+                    style={{ width: `${pct}%` }}
+                  />
+                </div>
+                {detail && (
+                  <p className="text-[11px] text-muted-foreground tabular-nums">{detail}</p>
+                )}
+              </div>
+            )}
+            {state.status === 'downloaded' && (
+              <p className="text-xs text-muted-foreground">
+                {t(state.installOnQuit ? 'update.ready_hint_quit' : 'update.ready_hint_restart')}
+              </p>
+            )}
+            {state.status === 'error' && state.error && (
+              <details className="text-xs text-muted-foreground">
+                <summary className="cursor-pointer">{t('common.more_info')}</summary>
+                <p className="mt-1 break-words">{state.error}</p>
+              </details>
+            )}
+            {state.notes && state.status !== 'error' && (
+              <details className="text-sm">
+                <summary className="cursor-pointer text-muted-foreground hover:text-foreground">
+                  {t('update.whats_new')}
+                </summary>
+                <MarkdownLite
+                  text={capNotes(state.notes)}
+                  className="mt-2 text-sm leading-relaxed text-muted-foreground"
+                />
+              </details>
+            )}
+          </div>
+          <div className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border/60 px-5 pt-4 pb-2 sm:px-6">
+            <button
+              type="button"
+              className="me-auto inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground hover:underline"
+              onClick={() => act('manual')}
+            >
+              <ExternalLinkIcon className="size-3" aria-hidden="true" />
+              {t(state.status === 'error' ? 'update.download_manually' : 'update.view_release')}
+            </button>
+            {state.status !== 'downloading' && (
+              <Button size="sm" variant="ghost" onClick={() => act('later')}>
+                {t('update.toast_later')}
+              </Button>
+            )}
+            {primary === 'install' && (
+              <Button size="sm" onClick={() => act('install')}>
+                <RotateCwIcon />
+                {t(setup ? 'update.restart' : 'update.pill_restart')}
+              </Button>
+            )}
+            {primary === 'retry' && (
+              <Button size="sm" onClick={() => act('retry')}>
+                {t('update.retry')}
+              </Button>
+            )}
+            {primary === 'download' && (
+              <Button size="sm" onClick={() => act('download')}>
+                <DownloadIcon />
+                {t('update.download')}
+              </Button>
+            )}
+          </div>
+        </DialogPrimitive.Popup>
+      </DialogPrimitive.Portal>
+    </DialogPrimitive.Root>
   );
 }

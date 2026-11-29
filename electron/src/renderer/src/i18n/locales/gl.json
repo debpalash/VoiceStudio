@@ -128,6 +128,8 @@
     "copied": "Copiouse"
   },
   "homeUi": {
+    "continueWorking": "Continuar traballando",
+    "startCreating": "Comezar a crear",
     "subtitle": "A túa alternativa de código aberto e totalmente local a ElevenLabs: clona e deseña voces, duplica vídeos, dicta, transcribe e crea audiolibros en 646 idiomas.",
     "all": "Todos",
     "allContributors": "Todos os colaboradores",
@@ -341,6 +343,8 @@
     "not_found_body": "Este enderezo non coincide con ningunha páxina de VoiceStudio."
   },
   "nav": {
+    "more_workspaces": "Máis espazos de traballo",
+    "pin_workspace": "Fixar {{name}}",
     "home": "Casa",
     "voice": "Voz",
     "clone_short": "Clonar",
@@ -435,6 +439,7 @@
     "offline_bar": "Motor ocupado, reconectando automaticamente"
   },
   "engines": {
+    "startGptSovitsServer": "Inicia o servidor GPT-SoVITS con {{file}} no porto {{port}}.",
     "selectCpuFallback": "{{engine}}: en execución na CPU — {{reason}}",
     "selectWithCaveat": "Cambiouse a {{engine}} — {{reason}}",
     "none_ready_title": "A conversión de texto a voz non está lista",
@@ -850,6 +855,7 @@
     "expand": "Expande o panel"
   },
   "modelSettings": {
+    "searchModels": "Buscar modelos ou editores",
     "localModelEnvironmentOverride": "Unha variable de contorno ten prioridade; non se usa o cartafol gardado:",
     "localModelHint": "Só puntos de control completos de OmniVoice ou MLX Qwen3-TTS Base ou VoiceDesign cuantizados. Os ficheiros locais ausentes ou incompatibles provocan un erro, nunca unha descarga automática.",
     "localModelReset": "Usar o predeterminado",
@@ -892,6 +898,9 @@
     "dictation_enabled": "Activa o ditado"
   },
   "modelMaintenance": {
+    "installForDevice": "Instalar para {{device}}",
+    "installRuntime": "Instalar o contorno de execución",
+    "downloadWeights": "Descargar os pesos",
     "download": "Descargar",
     "install": "Instalar",
     "installing": "traballando",
@@ -1656,7 +1665,7 @@
     "terminal_command_conflict": "{{path}} pertence a outra instalación, así que VoiceStudio non o modificou.",
     "close_to_tray": "Seguir en execución na bandexa ao pechar",
     "close_to_tray_desc": "Ao pechar a xanela, VoiceStudio ocúltase na bandexa en lugar de saír, e as tarefas en curso continúan. Volve abrilo desde a icona da bandexa e escolle Saír alí para pechalo. Nalgúns escritorios Linux a icona precisa compatibilidade con AppIndicator; abrir VoiceStudio de novo tamén reabre a xanela.",
-    "close_to_tray_failed": "Non se puido gardar este axuste. Téntao de novo.",
+    "save_failed": "Non se puido gardar este axuste. Téntao de novo.",
     "review_mode_on": "Pausa para revisar",
     "review_mode_off": "Corre directo",
     "translate_agent": "Axente apto",
@@ -2479,6 +2488,14 @@
     "aria_replay": "Volve reproducir {{label}} a través do transcriptor"
   },
   "setup": {
+    "drive_space": "{{free}} GiB libres · {{needed}} GiB necesarios",
+    "usage_stats": "Estatísticas de uso anónimas",
+    "welcome_title": "Benvido a VoiceStudio",
+    "welcome_runtime": "Descarga o ambiente de execución local (varios GB) para comezar. Podes engadir modelos de voz máis adiante.",
+    "reports_summary": "Compartir informes de erros técnicos con Supermetry.",
+    "analytics_summary": "Compartir estatísticas anónimas de uso e configuración.",
+    "choose_to_continue": "Escolle unha opción en «{{section}}» para continuar",
+    "privacy_ready": "Completaches as opcións de privacidade.",
     "ready_desc": "Xa estás preparado para crear a túa primeira voz. Podes configurar o ditado agora ou máis tarde en Configuración.",
     "system_preflight": "Comprobación previa do sistema",
     "system_check_desc": "Probe RAM, disco, GPU e rede. Os bloqueadores están marcados por adiantado para que o saibas antes de descargar.",
@@ -2503,6 +2520,7 @@
     "hardware_cpu_no_nvidia": "Non se atopou GPU NVIDIA · versión CPU (descarga máis pequena)",
     "hardware_cpu_windows_arm": "Windows en Arm · versión CPU",
     "hardware_cpu_explicit": "Versión CPU (escollida por ti)",
+    "configure_remote": "Configurar o servidor remoto",
     "use_other_computer": "Usar VoiceStudio noutro ordenador",
     "help_label": "Axuda coa configuración",
     "help_install": "Guía de instalación",
@@ -2652,6 +2670,8 @@
     }
   },
   "support": {
+    "sourceCode": "Código fonte",
+    "contributing": "Guía de colaboración",
     "tab_support": "Apoio",
     "tab_license": "Licenza comercial",
     "toggle_label": "Soporte ou licenza comercial",
@@ -4404,7 +4424,9 @@
     "title": "A instalación parece bloqueada",
     "stalled_hint": "A descarga non avanzou en cinco minutos. Sigue agardando, cancela e reintenta ou pide axuda. Descarga o rexistro de instalación para compartilo.",
     "download_log": "Descargar o rexistro de instalación",
-    "discord": "Obter axuda en Discord",
+    "discord_short": "Discord",
+    "cloud": "Nube",
+    "discord": "Únete ao noso Discord",
     "check_connection": "Comprobar a conexión de descarga",
     "checking": "Comprobando a conexión…",
     "use_cpu": "Instalar a versión para CPU",

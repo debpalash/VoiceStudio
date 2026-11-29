@@ -19,7 +19,7 @@ import {
 } from './model-list/linking';
 import { useModelOps } from './model-list/model-ops';
 import { describeJob } from './model-list/model-job';
-import { ModelActions } from './model-list/model-actions';
+import { modelRowActions } from './model-list/model-actions';
 import { ModelFailure, ModelGatedAccess } from './model-list/model-notices';
 import { SelectButton, modelFamilyItem } from './model-list/model-line';
 import { ActiveBadge, RecommendedBadge, StatusBadge } from './model-list/badges';
@@ -105,6 +105,8 @@ export function TranslationSettings() {
     const selectButton = ready(engine) ? (
       <SelectButton active={active} disabled={busy} onSelect={() => void select(engine.id)} />
     ) : null;
+    const controls =
+      model && info ? modelRowActions({ model, info, ops, select: selectButton }) : null;
     return {
       key: 'translation:' + engine.id,
       anchorId: 'translation-' + engine.id,
@@ -132,7 +134,7 @@ export function TranslationSettings() {
           )}
         </>
       ),
-      actions: (
+      headerActions: (
         <>
           {canInstall && (
             <Button
@@ -149,6 +151,11 @@ export function TranslationSettings() {
               )}
             </Button>
           )}
+          {controls?.header}
+        </>
+      ),
+      actions: (
+        <>
           {configure === 'llm' && (
             <Link
               to="/settings/models/$family"
@@ -166,19 +173,8 @@ export function TranslationSettings() {
               {t('settings.credentials')}
             </Link>
           )}
-          {model && info ? (
-            <>
-              <ModelActions
-                model={model}
-                ops={ops}
-                info={info}
-                select={model.installed ? selectButton : undefined}
-              />
-              {!model.installed && selectButton}
-            </>
-          ) : (
-            selectButton
-          )}
+          {controls?.details}
+          {(!model || !model.installed) && selectButton}
         </>
       ),
       notices:
@@ -189,7 +185,7 @@ export function TranslationSettings() {
           </>
         ) : undefined,
       search: [engine.display_name, engine.id, engine.availability_reason],
-      childSearch: linked.flatMap(modelSearchText),
+      childSearch: linked.map(modelSearchText),
       rank: { active, ready: ready(engine), recommended: Boolean(model?.curated) },
     };
   };

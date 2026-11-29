@@ -139,10 +139,13 @@ export function HistoryRetention() {
   };
   return (
     <SettingsSection icon={HistoryIcon} title={t('settings.history_retention')}>
-      <p className="p-4 text-sm text-muted-foreground">{t('settings.history_retention_help')}</p>
+      <p className="max-w-prose px-3.5 py-2.5 text-xs leading-5 text-muted-foreground">
+        {t('settings.history_retention_help')}
+      </p>
       <SettingsRow
         id="retention-cap"
         title={t('settings.history_retention_cap')}
+        descriptionOnDemand
         description={t('settings.history_retention_cap_hint', { count: query.data?.default })}
       >
         <form

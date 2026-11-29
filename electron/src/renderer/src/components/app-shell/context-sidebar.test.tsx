@@ -42,3 +42,11 @@ it('reopens a collapsed library pane when a library shortcut opens it', () => {
   fireEvent.click(screen.getByRole('button', { name: 'paneActions.collapse' }));
   expect(setWorkspace).toHaveBeenCalledWith({ libraryOpen: false });
 });
+
+it('keeps the Home canvas clear until the voice library is requested', () => {
+  route.pathname = '/';
+  workspace.libraryOpen = true;
+  const { container } = render(<ContextSidebar />);
+  expect(container).toBeEmptyDOMElement();
+  route.pathname = '/clone';
+});

@@ -46,7 +46,7 @@ default; turn it off to download only when you click **Download update**).
 A background download that fails on the network stays quiet and is retried at
 the next check. While an update downloads, is ready, or has failed, a small
 pill sits in the title bar left of your account picture: a progress ring,
-**Restart**, or **Retry**. Click it for the version change, progress (size,
+**Restart**, or **Retry**. Click it to open the update drawer from the bottom of the window. Clicking elsewhere leaves a compact update bar below the workspace. Select it to reopen the drawer. The drawer shows the version change, progress (size,
 speed, percentage and ETA), the release notes, and a link to the GitHub
 release.
 

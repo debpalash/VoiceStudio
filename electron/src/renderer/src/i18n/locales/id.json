@@ -128,6 +128,8 @@
     "copied": "Disalin"
   },
   "homeUi": {
+    "continueWorking": "Lanjutkan pekerjaan",
+    "startCreating": "Mulai berkarya",
     "subtitle": "Alternatif ElevenLabs Anda yang sumber terbuka dan sepenuhnya lokal — kloning dan rancang suara, sulihsuarakan video, dikte, transkripsikan, dan buat buku audio dalam 646 bahasa.",
     "all": "Semua",
     "allContributors": "Semua kontributor",
@@ -425,6 +427,7 @@
     "expand": "Luaskan panel"
   },
   "modelSettings": {
+    "searchModels": "Cari model atau penerbit",
     "localModelEnvironmentOverride": "Variabel lingkungan diutamakan; folder tersimpan tidak digunakan:",
     "localModelHint": "Hanya checkpoint OmniVoice lengkap atau MLX Qwen3-TTS Base atau VoiceDesign terkuantisasi. Berkas lokal yang hilang atau tidak kompatibel menyebabkan galat, bukan unduhan otomatis.",
     "localModelReset": "Gunakan bawaan",
@@ -467,6 +470,9 @@
     "dictation_enabled": "Aktifkan dikte"
   },
   "modelMaintenance": {
+    "installForDevice": "Instal untuk {{device}}",
+    "installRuntime": "Instal runtime",
+    "downloadWeights": "Unduh bobot model",
     "download": "Unduh",
     "install": "Instal",
     "installing": "bekerja",
@@ -1462,7 +1468,7 @@
     "terminal_command_conflict": "{{path}} milik instalasi lain, jadi VoiceStudio tidak mengubahnya.",
     "close_to_tray": "Tetap berjalan di baki saat ditutup",
     "close_to_tray_desc": "Menutup jendela akan menyembunyikan VoiceStudio ke baki alih-alih keluar, sehingga tugas yang berjalan tetap lanjut. Buka lagi dari ikon baki dan pilih Keluar di sana untuk menutup. Di beberapa desktop Linux, ikon baki memerlukan dukungan AppIndicator; membuka VoiceStudio lagi juga membuka kembali jendela.",
-    "close_to_tray_failed": "Pengaturan ini tidak dapat disimpan. Coba lagi.",
+    "save_failed": "Pengaturan ini tidak dapat disimpan. Coba lagi.",
     "review_mode_on": "Ulasan",
     "review_mode_off": "Tembakan cepat",
     "translate_agent": "Agen cocok",
@@ -2327,6 +2333,8 @@
     "attest_clear": "Hapus konfirmasi"
   },
   "nav": {
+    "more_workspaces": "Ruang kerja lainnya",
+    "pin_workspace": "Sematkan {{name}}",
     "home": "Beranda",
     "voice": "Suara",
     "clone_short": "Klon",
@@ -2392,6 +2400,14 @@
     "aria_replay": "Putar ulang {{label}} melalui transcriber"
   },
   "setup": {
+    "drive_space": "{{free}} GiB tersedia · perlu {{needed}} GiB",
+    "usage_stats": "Statistik penggunaan anonim",
+    "welcome_title": "Selamat datang di VoiceStudio",
+    "welcome_runtime": "Unduh runtime lokal (beberapa GB) untuk memulai. Model suara dapat ditambahkan nanti.",
+    "reports_summary": "Bagikan laporan kegagalan teknis dengan Supermetry.",
+    "analytics_summary": "Bagikan statistik penggunaan dan penyiapan secara anonim.",
+    "choose_to_continue": "Pilih opsi di bagian {{section}} untuk melanjutkan",
+    "privacy_ready": "Pilihan privasi sudah lengkap.",
     "ready_desc": "Anda siap membuat suara pertama. Atur dikte sekarang atau nanti di Pengaturan.",
     "system_preflight": "Pra-penerbangan sistem",
     "system_check_desc": "Selidiki RAM, disk, GPU, ffmpeg, dan jaringan. Pemblokir ditandai terlebih dahulu sehingga Anda mengetahuinya sebelum mengunduh.",
@@ -2416,6 +2432,7 @@
     "hardware_cpu_no_nvidia": "GPU NVIDIA tidak ditemukan · versi CPU (unduhan lebih kecil)",
     "hardware_cpu_windows_arm": "Windows di Arm · versi CPU",
     "hardware_cpu_explicit": "Versi CPU (pilihan Anda)",
+    "configure_remote": "Siapkan backend jarak jauh",
     "use_other_computer": "Gunakan VoiceStudio di komputer lain",
     "help_label": "Bantuan penyiapan",
     "help_install": "Panduan instalasi",
@@ -2565,6 +2582,8 @@
     }
   },
   "support": {
+    "sourceCode": "Kode sumber",
+    "contributing": "Panduan kontribusi",
     "tab_support": "Dukungan",
     "tab_license": "Lisensi Komersial",
     "toggle_label": "Dukungan atau lisensi komersial",
@@ -2929,6 +2948,7 @@
     "pockettts_accepted_toast": "Ketentuan PocketTTS diterima."
   },
   "engines": {
+    "startGptSovitsServer": "Jalankan server GPT-SoVITS dengan {{file}} pada port {{port}}.",
     "selectCpuFallback": "{{engine}}: berjalan di CPU — {{reason}}",
     "selectWithCaveat": "Beralih ke {{engine}} — {{reason}}",
     "acceptLicense": "Terima lisensi",
@@ -4404,7 +4424,9 @@
     "title": "Penyiapan tampaknya macet",
     "stalled_hint": "Unduhan tidak maju selama lima menit. Tunggu, batalkan dan coba lagi, atau minta bantuan. Unduh log penyiapan untuk dibagikan.",
     "download_log": "Unduh log penyiapan",
-    "discord": "Dapatkan bantuan di Discord",
+    "discord_short": "Discord",
+    "cloud": "Cloud",
+    "discord": "Gabung ke Discord kami",
     "check_connection": "Periksa koneksi unduhan",
     "checking": "Memeriksa koneksi…",
     "use_cpu": "Pasang versi CPU saja",

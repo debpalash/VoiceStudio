@@ -128,6 +128,8 @@
     "copied": "Copiado"
   },
   "homeUi": {
+    "continueWorking": "Continuar trabajando",
+    "startCreating": "Empezar a crear",
     "subtitle": "Tu alternativa a ElevenLabs de código abierto y totalmente local: clona y diseña voces, dobla vídeos, dicta, transcribe y crea audiolibros en 646 idiomas.",
     "all": "Todos",
     "allContributors": "Todos los colaboradores",
@@ -427,6 +429,7 @@
     "expand": "Expandir panel"
   },
   "modelSettings": {
+    "searchModels": "Buscar modelos o editores",
     "localModelEnvironmentOverride": "Una variable de entorno tiene prioridad; no se usa la carpeta guardada:",
     "localModelHint": "Solo checkpoints completos de OmniVoice o MLX Qwen3-TTS Base o VoiceDesign cuantizados. Si faltan archivos locales o son incompatibles, se muestra un error; nunca se descargan automáticamente.",
     "localModelReset": "Usar el predeterminado",
@@ -469,6 +472,9 @@
     "dictation_enabled": "Activar dictado"
   },
   "modelMaintenance": {
+    "installForDevice": "Instalar para {{device}}",
+    "installRuntime": "Instalar entorno de ejecución",
+    "downloadWeights": "Descargar pesos",
     "download": "Descargar",
     "install": "Instalar",
     "installing": "trabajando",
@@ -1464,7 +1470,7 @@
     "terminal_command_conflict": "{{path}} pertenece a otra instalación, así que VoiceStudio no lo modificó.",
     "close_to_tray": "Seguir en ejecución en la bandeja al cerrar",
     "close_to_tray_desc": "Al cerrar la ventana, VoiceStudio se oculta en la bandeja en lugar de cerrarse, y las tareas en curso continúan. Vuelve a abrirlo desde el icono de la bandeja y elige Salir allí para cerrarlo. En algunos escritorios Linux el icono necesita compatibilidad con AppIndicator; abrir VoiceStudio de nuevo también reabre la ventana.",
-    "close_to_tray_failed": "No se pudo guardar este ajuste. Inténtalo de nuevo.",
+    "save_failed": "No se pudo guardar este ajuste. Inténtalo de nuevo.",
     "review_mode_on": "Revisión",
     "review_mode_off": "Fuego rápido",
     "translate_agent": "Agente apto",
@@ -2329,6 +2335,8 @@
     "attest_clear": "Quitar confirmación"
   },
   "nav": {
+    "more_workspaces": "Más espacios de trabajo",
+    "pin_workspace": "Fijar {{name}}",
     "home": "Inicio",
     "voice": "Voz",
     "clone_short": "Clonar",
@@ -2394,6 +2402,14 @@
     "aria_replay": "Reproducir {{label}} a través del transcriptor"
   },
   "setup": {
+    "drive_space": "{{free}} GiB libres · {{needed}} GiB necesarios",
+    "usage_stats": "Estadísticas de uso anónimas",
+    "welcome_title": "Te damos la bienvenida a VoiceStudio",
+    "welcome_runtime": "Descarga el entorno de ejecución local (varios GB) para empezar. Puedes añadir modelos de voz más adelante.",
+    "reports_summary": "Compartir informes de fallos técnicos con Supermetry.",
+    "analytics_summary": "Compartir estadísticas anónimas de uso y configuración.",
+    "choose_to_continue": "Elige una opción en «{{section}}» para continuar",
+    "privacy_ready": "Has completado las opciones de privacidad.",
     "ready_desc": "Ya puedes crear tu primera voz. Puedes configurar el dictado ahora o más tarde en Ajustes.",
     "system_preflight": "verificación previa del sistema",
     "system_check_desc": "Sondee RAM, disco, GPU, ffmpeg y red. Los bloqueadores se marcan por adelantado para que sepas antes de descargarlos.",
@@ -2418,6 +2434,7 @@
     "hardware_cpu_no_nvidia": "No se encontró GPU NVIDIA · versión CPU (descarga más pequeña)",
     "hardware_cpu_windows_arm": "Windows en Arm · versión CPU",
     "hardware_cpu_explicit": "Versión CPU (elegida por ti)",
+    "configure_remote": "Configurar servidor remoto",
     "use_other_computer": "Usar VoiceStudio en otro ordenador",
     "help_label": "Ayuda con la configuración",
     "help_install": "Guía de instalación",
@@ -2567,6 +2584,8 @@
     }
   },
   "support": {
+    "sourceCode": "Código fuente",
+    "contributing": "Guía de contribución",
     "tab_support": "Soporte",
     "tab_license": "Licencia Comercial",
     "toggle_label": "Soporte o licencia comercial",
@@ -2931,6 +2950,7 @@
     "pockettts_accepted_toast": "Condiciones de PocketTTS aceptadas."
   },
   "engines": {
+    "startGptSovitsServer": "Inicia el servidor de GPT-SoVITS con {{file}} en el puerto {{port}}.",
     "selectCpuFallback": "{{engine}}: ejecutándose en la CPU — {{reason}}",
     "selectWithCaveat": "Se cambió a {{engine}}: {{reason}}",
     "acceptLicense": "Aceptar licencia",
@@ -4406,7 +4426,9 @@
     "title": "La instalación parece atascada",
     "stalled_hint": "La descarga no avanza desde hace cinco minutos. Sigue esperando, cancela y reintenta o pide ayuda. Descarga el registro de instalación para compartirlo.",
     "download_log": "Descargar registro de instalación",
-    "discord": "Obtener ayuda en Discord",
+    "discord_short": "Discord",
+    "cloud": "Nube",
+    "discord": "Únete a nuestro Discord",
     "check_connection": "Comprobar conexión de descarga",
     "checking": "Comprobando conexión…",
     "use_cpu": "Instalar la versión para CPU",
