@@ -19,6 +19,15 @@ try {
         fits: page.scrollWidth <= page.clientWidth + 1,
       };
     });
+    const contact = page.getByRole('region', { name: 'Ways to get in touch' });
+    const targets = await contact.locator('a, button').evaluateAll((controls) =>
+      controls.map((control) => {
+        const { width, height } = control.getBoundingClientRect();
+        return { width, height };
+      }),
+    );
+    assert.equal(targets.length, 8);
+    assert.ok(targets.every(({ width, height }) => height >= 44 && Math.abs(width - targets[0].width) <= 1));
     assert.deepEqual(layout.headings.slice(0, 3), ['Pick an amount', 'Sponsors', 'VoiceStudio Pro']);
     assert.equal(layout.headings.length, 4);
     assert.ok(layout.stacked && layout.fullWidth && layout.fits, JSON.stringify(layout));

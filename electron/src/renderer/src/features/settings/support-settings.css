@@ -181,21 +181,46 @@
   font-size: 13px;
 }
 .support-channel-grid {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 4px 12px;
-  margin-top: 8px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 2px;
+  margin-top: 12px;
+  border-radius: var(--radius-panel, 14px);
+  overflow: hidden;
 }
-.support-studio .support-channel-grid a {
+.support-channel-grid > * {
+  background: var(--support-surface);
+}
+.support-studio .support-channel-grid :is(a, button) {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
   height: auto;
-  min-height: 34px;
-  padding: 4px 6px;
-  color: var(--muted-foreground);
+  min-height: 56px;
+  padding: 10px 12px;
+  border-radius: 0;
+  text-align: start;
+  line-height: 1.35;
   white-space: normal;
+  overflow-wrap: anywhere;
 }
 .support-channel-grid svg {
-  width: 15px;
-  height: 15px;
+  color: var(--accent-text);
+}
+.support-studio .support-channel-grid :is(a, button):focus-visible {
+  outline-offset: -3px;
+}
+@container (max-width: 720px) {
+  .support-channel-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@container (max-width: 280px) {
+  .support-channel-grid {
+    grid-template-columns: 1fr;
+  }
 }
 .support-studio a:focus-visible,
 .support-studio button:focus-visible {
@@ -203,9 +228,8 @@
   outline-offset: 4px;
 }
 @media (hover: hover) {
-  .support-studio .support-channel-grid a:hover {
-    background: var(--support-surface);
-    border-color: var(--support-line);
+  .support-studio .support-channel-grid :is(a, button):hover {
+    background: var(--muted);
     color: var(--foreground);
   }
   .support-studio .support-sponsor-group a:hover,

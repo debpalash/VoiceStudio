@@ -44,12 +44,12 @@ export function SupportSettings() {
     }))
     .filter((group) => group.sponsors.length);
   const channels = [
-    ['support.star_github', 'https://github.com/debpalash/VoiceStudio', StarIcon],
     ['contact.feature_cta', ISSUES_URL, LightbulbIcon],
-    ['contact.community_cta', DISCORD_URL, MessagesSquareIcon],
-    ['contact.follow_cta', X_URL, RadioIcon],
-    ['contact.security_cta', SECURITY_URL, ShieldCheckIcon],
     ['contact.email', 'mailto:' + EMAIL, MailIcon],
+    ['contact.security_cta', SECURITY_URL, ShieldCheckIcon],
+    ['contact.community_cta', DISCORD_URL, MessagesSquareIcon],
+    ['support.star_github', 'https://github.com/debpalash/VoiceStudio', StarIcon],
+    ['contact.follow_cta', X_URL, RadioIcon],
     ['contact.website', WEBSITE_URL, Globe2Icon],
   ] as const;
 
@@ -140,9 +140,9 @@ export function SupportSettings() {
       <section className="support-contact" aria-labelledby="support-contact-heading">
         <div className="support-section-heading">
           <h2 id="support-contact-heading">{t('contact.channels_label')}</h2>
-          <ReportBug />
         </div>
         <div className="support-channel-grid">
+          <ReportBug variant="ghost" />
           {channels.map(([label, href, Icon]) => (
             <ExternalLink key={href} href={href} variant="ghost" showIcon={false}>
               <Icon aria-hidden="true" />
