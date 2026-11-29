@@ -307,8 +307,36 @@ def test_moving_new_stems_into_a_job_leaves_a_forks_stems_alone(prepared):
     assert not os.path.samefile(fork_vocals, folder / "vocals.wav")
 
 
+@pytest.mark.parametrize("publish", ["move", "copy"])
+def test_a_stem_a_fork_shares_is_never_written_in_place(prepared, monkeypatch, publish):
+    """When a shared stem's name cannot be replaced, preparation fails and both jobs keep their audio."""
+    dp, job_id, folder = prepared
+    fork_id = new_id()
+    dp.fork_job(job_id, fork_id)
+    fork_vocals = folder.parent / fork_id / "vocals.wav"
+    before = fork_vocals.read_bytes()
+    fresh = folder / "htdemucs-vocals.wav"
+    sf.write(fresh, np.ones((44100, 2)) * 0.2, 44100)
+    attempts = []
+
+    def locked(src, dst):
+        attempts.append(dst)
+        raise PermissionError(errno.EACCES, "Access is denied")
+
+    monkeypatch.setattr(dp.os, "replace", locked)
+    monkeypatch.setattr(dp, "_REPLACE_WAIT_S", 0)
+    publisher = dp._move_into_job if publish == "move" else dp._copy_into_job
+    with pytest.raises(PermissionError):
+        publisher(str(fresh), str(folder / "vocals.wav"))
+    assert len(attempts) == dp._REPLACE_TRIES, "the replacement is retried before giving up"
+    assert fork_vocals.read_bytes() == before and (folder / "vocals.wav").read_bytes() == before
+    assert os.path.samefile(fork_vocals, folder / "vocals.wav")
+    assert fresh.is_file(), "the new stem is not lost"
+    assert not [path.name for path in folder.iterdir() if path.name.endswith(".tmp")]
+
+
 def test_moving_into_a_job_falls_back_when_the_name_cannot_be_replaced(prepared, monkeypatch, caplog):
-    """A destination that cannot be replaced still gets the new file, and the log says how."""
+    """A destination nothing else links still gets the new file in place, and the log says how."""
     dp, _, folder = prepared
     fresh = folder / "htdemucs-vocals.wav"
     fresh.write_bytes(b"new stem")

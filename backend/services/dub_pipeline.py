@@ -137,23 +137,54 @@ _dub_jobs: dict[str, dict] = {}
 _dub_jobs_lock = threading.RLock()
 
 
+#: Tries at replacing a job file that another job or an export also links. On
+#: Windows a reader can hold its name for a moment.
+_REPLACE_TRIES = 3
+_REPLACE_WAIT_S = 0.1
+
+
+def _linked_elsewhere(path: str) -> bool:
+    """Whether another hard link (a fork's, or a ZIP export's) names this file."""
+    try:
+        return os.stat(path).st_nlink > 1
+    except OSError:
+        return False
+
+
+def _replace_job_file(staged: str, dest: str) -> None:
+    """``os.replace``, retried briefly while ``dest`` is linked elsewhere."""
+    for attempt in range(_REPLACE_TRIES):
+        try:
+            os.replace(staged, dest)
+            return
+        except OSError:
+            if attempt == _REPLACE_TRIES - 1 or not _linked_elsewhere(dest):
+                raise
+            time.sleep(_REPLACE_WAIT_S)
+
+
 def _copy_into_job(source: str, dest: str) -> None:
     """Copy a reused artifact into a job by replacement, never by writing in place.
 
-    A ZIP export may hold a hard link to the current file; replacing the name
-    leaves that link whole. If the name cannot be replaced (Windows, while a
-    reader has it open), fall back to the in-place copy.
+    A fork or a ZIP export may hold a hard link to the current file; replacing
+    the name leaves that link whole. If the name cannot be replaced (Windows,
+    while a reader has it open), a file nothing else links is copied in place.
+    A file linked elsewhere is never written in place, because that would
+    change what the other link reads: the error is raised and ``dest`` is left
+    as it was.
     """
     staged = f"{dest}.{uuid.uuid4().hex}.tmp"
     try:
         shutil.copy2(source, staged)
-        os.replace(staged, dest)
+        _replace_job_file(staged, dest)
     except OSError as exc:
-        logger.info("Reused dub artifact copied in place (%s)", type(exc).__name__)
         try:
             os.unlink(staged)
         except OSError:
             pass  # never created, or already moved
+        if _linked_elsewhere(dest):
+            raise
+        logger.info("Reused dub artifact copied in place (%s)", type(exc).__name__)
         shutil.copy2(source, dest)
 
 
@@ -163,12 +194,16 @@ def _move_into_job(source: str, dest: str) -> None:
     A fork or a ZIP export may hold a hard link to the current file; replacing
     the name leaves that link whole. ``shutil.move`` copies over an existing
     destination on Windows, which writes through such a link. If the name
-    cannot be replaced (Windows, while a reader has it open), fall back to
-    ``shutil.move``.
+    cannot be replaced (Windows, while a reader has it open), a file nothing
+    else links is moved with ``shutil.move``. A file linked elsewhere is never
+    written in place: the error is raised, ``dest`` is left as it was and
+    ``source`` stays where it is.
     """
     try:
-        os.replace(source, dest)
+        _replace_job_file(source, dest)
     except OSError as exc:
+        if _linked_elsewhere(dest):
+            raise
         logger.info("Prepared dub artifact moved in place (%s)", type(exc).__name__)
         shutil.move(source, dest)
 
