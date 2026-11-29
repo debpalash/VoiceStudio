@@ -5,6 +5,7 @@ import importlib
 import logging
 import os
 import shutil
+import time
 import uuid
 from collections import OrderedDict
 
@@ -35,10 +36,11 @@ def prepared(monkeypatch, tmp_path):
     for name in ("audio_hq.wav", "vocals.wav", "no_vocals.wav"):
         sf.write(folder / name, np.zeros((2 * 44100, 2)), 44100)
     (folder / "seg_en_s1.wav").write_bytes(b"take")
+    (folder / "thumb.jpg").write_bytes(b"thumbnail")
     dp.put_job(job_id, {
         "video_path": str(folder / "original.mp4"), "audio_path": str(folder / "audio.wav"),
         "vocals_path": str(folder / "vocals.wav"), "no_vocals_path": str(folder / "no_vocals.wav"),
-        "thumb_path": None, "duration": 2.0, "filename": "fixture.mp4", "input_type": "video",
+        "thumb_path": str(folder / "thumb.jpg"), "duration": 2.0, "filename": "fixture.mp4", "input_type": "video",
         "scene_cuts": [0.5], "separate_background": True, "background_separation": "ok",
         "external_stems": True, "segments": [{"id": "s1"}], "dubbed_tracks": {"en": {}},
         "speaker_clones": {"A": "x"}, "seg_hashes": {"s1": "h"},
@@ -75,7 +77,10 @@ def test_fork_shares_media_and_leaves_render_state_behind(prepared):
         assert record[key] == str(fork_dir / name)
     for name in MEDIA:
         assert os.path.samefile(fork_dir / name, folder / name), f"{name} is shared, not prepared again"
-    assert sorted(path.name for path in fork_dir.iterdir()) == sorted(MEDIA), "takes stay with their job"
+    assert record["thumb_path"] == str(fork_dir / "thumb.jpg")
+    assert (fork_dir / "thumb.jpg").read_bytes() == b"thumbnail"
+    assert not os.path.samefile(fork_dir / "thumb.jpg", folder / "thumb.jpg"), "the thumbnail is a copy"
+    assert sorted(path.name for path in fork_dir.iterdir()) == sorted((*MEDIA, "thumb.jpg")), "takes stay with their job"
     assert record["segments"] is None and record["dubbed_tracks"] == {} and record["forked_from"] == job_id
     assert "speaker_clones" not in record and "seg_hashes" not in record
     assert (record["duration"], record["filename"], record["scene_cuts"]) == (2.0, "fixture.mp4", [0.5])
@@ -98,6 +103,9 @@ def test_each_job_keeps_its_media_when_the_other_changes(prepared):
     sf.write(replacement, np.ones((44100, 2)) * 0.1, 44100)
     os.replace(replacement, folder / "vocals.wav")
     assert (fork_dir / "vocals.wav").read_bytes() == before
+    # Preparing the source again writes its thumbnail in place; the fork has its own.
+    (folder / "thumb.jpg").write_bytes(b"another frame")
+    assert (fork_dir / "thumb.jpg").read_bytes() == b"thumbnail"
     shutil.rmtree(folder)
     for name in MEDIA:
         assert (fork_dir / name).is_file()
@@ -194,19 +202,125 @@ def test_failed_fork_leaves_nothing_behind(prepared, monkeypatch):
     assert dp.fork_job(job_id, fork_id)["forked_from"] == job_id, "the id is free again"
 
 
-def test_fork_deleted_while_it_is_created_is_refused(prepared, monkeypatch):
-    """A delete that lands between the reservation and the save wins."""
+@pytest.mark.parametrize("clear_history", [False, True])
+def test_fork_deleted_while_its_media_are_copied_is_refused(prepared, monkeypatch, clear_history):
+    """A delete of the new job, or "clear history", that lands during the copy wins."""
     dp, job_id, folder = prepared
     fork_id = new_id()
+    link, seen = dp._link_or_copy, []
 
-    def deleted_meanwhile(job):
-        dp._withdrawn_jobs[job] = 0.0
+    def delete_then_link(src, dst):
+        if not seen:
+            seen.append(fork_id in dp._inflight_jobs)
+            if clear_history:
+                dp.purge_jobs([], delete_rows=lambda: None, include_inflight=True)
+            else:
+                dp.purge_jobs([fork_id], delete_rows=lambda: None)
+        link(src, dst)
 
-    monkeypatch.setattr(dp, "begin_ingest", deleted_meanwhile)
+    monkeypatch.setattr(dp, "_link_or_copy", delete_then_link)
+    with pytest.raises(ValueError, match="deleted while it was being created"):
+        dp.fork_job(job_id, fork_id)
+    assert seen == [True], "the fork is registered before its first file is linked"
+    assert not (folder.parent / fork_id).exists()
+    assert fork_id not in dp._dub_jobs and fork_id not in dp._inflight_jobs
+    assert fork_id in dp._withdrawn_jobs, "the delete is not undone"
+    dp._dub_jobs.clear()
+    assert dp.get_job(fork_id) is None, "nothing was saved"
+
+
+def test_fork_whose_directory_is_deleted_midway_reports_the_delete(prepared, monkeypatch):
+    """A delete that also removes the new directory is reported as the delete it was."""
+    dp, job_id, folder = prepared
+    fork_id = new_id()
+    link, calls = dp._link_or_copy, []
+
+    def delete_directory_then_link(src, dst):
+        if not calls:
+            dp.purge_jobs([fork_id], delete_rows=lambda: None)
+            shutil.rmtree(folder.parent / fork_id)
+        calls.append(dst)
+        link(src, dst)
+
+    monkeypatch.setattr(dp, "_link_or_copy", delete_directory_then_link)
     with pytest.raises(ValueError, match="deleted while it was being created"):
         dp.fork_job(job_id, fork_id)
     assert not (folder.parent / fork_id).exists()
-    assert fork_id not in dp._dub_jobs
+
+
+def test_fork_revives_an_id_deleted_before_it_started(prepared):
+    """A tombstone from an earlier job of this id does not block a new fork."""
+    dp, job_id, folder = prepared
+    fork_id = new_id()
+    dp._withdrawn_jobs[fork_id] = time.monotonic()
+    assert dp.fork_job(job_id, fork_id)["forked_from"] == job_id
+    assert fork_id not in dp._withdrawn_jobs and fork_id in dp._dub_jobs
+
+
+@pytest.mark.parametrize("name", ["original.mp4", "audio.wav", "vocals.wav", "no_vocals.wav"])
+def test_fork_refuses_a_source_that_lost_a_media_file(prepared, name):
+    """A declared media file that is gone is refused, never carried into the new job."""
+    dp, job_id, folder = prepared
+    fork_id = new_id()
+    (folder / name).unlink()
+    with pytest.raises(ValueError, match=f"{name} is missing"):
+        dp.fork_job(job_id, fork_id)
+    assert not (folder.parent / fork_id).exists()
+    assert fork_id not in dp._dub_jobs and fork_id not in dp._inflight_jobs
+    dp._dub_jobs.pop(job_id)
+    assert dp.get_job(fork_id) is None, "nothing was saved"
+
+
+def test_fork_of_a_source_whose_directory_is_gone_is_not_found(prepared):
+    """A source deleted after it was looked up is reported as not found."""
+    dp, job_id, folder = prepared
+    fork_id = new_id()
+    shutil.rmtree(folder)
+    with pytest.raises(LookupError):
+        dp.fork_job(job_id, fork_id)
+    assert not (folder.parent / fork_id).exists()
+
+
+def test_fork_without_a_thumbnail_file_carries_none(prepared):
+    """A missing thumbnail is optional: the fork is made without one."""
+    dp, job_id, folder = prepared
+    (folder / "thumb.jpg").unlink()
+    fork_id = new_id()
+    record = dp.fork_job(job_id, fork_id)
+    assert record["thumb_path"] is None
+    assert not (folder.parent / fork_id / "thumb.jpg").exists()
+
+
+def test_moving_new_stems_into_a_job_leaves_a_forks_stems_alone(prepared):
+    """Preparing a job again replaces its stems, so the fork's links keep the old audio."""
+    dp, job_id, folder = prepared
+    fork_id = new_id()
+    dp.fork_job(job_id, fork_id)
+    fork_vocals = folder.parent / fork_id / "vocals.wav"
+    before = fork_vocals.read_bytes()
+    fresh = folder / "htdemucs-vocals.wav"
+    sf.write(fresh, np.ones((44100, 2)) * 0.2, 44100)
+    expected = fresh.read_bytes()
+    dp._move_into_job(str(fresh), str(folder / "vocals.wav"))
+    assert (folder / "vocals.wav").read_bytes() == expected and not fresh.exists()
+    assert fork_vocals.read_bytes() == before
+    assert not os.path.samefile(fork_vocals, folder / "vocals.wav")
+
+
+def test_moving_into_a_job_falls_back_when_the_name_cannot_be_replaced(prepared, monkeypatch, caplog):
+    """A destination that cannot be replaced still gets the new file, and the log says how."""
+    dp, _, folder = prepared
+    fresh = folder / "htdemucs-vocals.wav"
+    fresh.write_bytes(b"new stem")
+
+    def locked(src, dst):
+        raise PermissionError(errno.EACCES, "Access is denied")
+
+    monkeypatch.setattr(dp.os, "replace", locked)
+    with caplog.at_level(logging.INFO, logger="omnivoice.dub_pipeline"):
+        dp._move_into_job(str(fresh), str(folder / "vocals.wav"))
+    assert (folder / "vocals.wav").read_bytes() == b"new stem" and not fresh.exists()
+    assert "Prepared dub artifact moved in place (PermissionError)" in caplog.text
 
 
 def test_link_or_copy_never_writes_over_an_existing_file(prepared):

@@ -36,10 +36,12 @@ references or renders of its own; the source job is not changed. The new id
 uses letters, digits, hyphens and underscores, up to 64 characters.
 
 The route requires administrator access and a source that has finished
-preparing. Media in the source's directory are hard-linked into the new one,
-so the fork takes no extra disk space and each job keeps its files when the
-other is deleted. Where the volume cannot hard-link, the files are copied and
-the reason is logged. Because linked files are shared, a client that changes
+preparing and still has its media. Media in the source's directory are
+hard-linked into the new one, so the fork takes almost no extra disk space and
+each job keeps its files when the other is deleted; the thumbnail is copied.
+Where the volume cannot hard-link, the files are copied and the reason is
+logged. Deleting the new job, or clearing history, while it is being created
+cancels it. Because linked files are shared, a client that changes
 a stem later must replace the file (write a new one, then rename it over the
 old) and never rewrite it in place. A fork is not added to the shared
 preparation cache.
