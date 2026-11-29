@@ -62,6 +62,10 @@ render** to export the line’s current render again. **Per-segment clips (.zip)
 Export downloads the chosen clips together. Mixed audio and video exports use the
 published track.
 
+On the first render, the local engine can take time to load. The API continues
+answering health checks while it checks engine availability. Fitting speech to
+a shorter subtitle window uses FFmpeg from Settings → Audio tools.
+
 The five indicators now follow material → target text → voice/script → audio →
 listen/save. A chosen natural-script preference is saved but consolidation is an
 explicit operation after target text is ready. Translator/dialect/quality settings

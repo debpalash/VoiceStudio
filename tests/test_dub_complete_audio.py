@@ -820,6 +820,32 @@ def test_concise_rescue_never_lets_overflow_through_unfitted(render_dub, monkeyp
     assert abs(track[:24000]).max() > .05
 
 
+def test_pitch_preserving_fit_reports_missing_ffmpeg(monkeypatch):
+    from services import ffmpeg_utils
+
+    monkeypatch.setattr(ffmpeg_utils, 'find_ffmpeg', lambda: None)
+    with pytest.raises(RuntimeError, match='FFmpeg.*Audio tools'):
+        asyncio.run(ffmpeg_utils._pitch_preserving_stretch(torch.ones(1, 480), 240, 24000))
+
+
+def test_cold_engine_probe_runs_off_the_dubbing_event_loop(monkeypatch):
+    from services import tts_backend
+
+    probe_threads = []
+
+    def unavailable():
+        probe_threads.append(threading.get_ident())
+        return False, 'test engine unavailable'
+
+    monkeypatch.setattr(tts_backend, 'active_backend_id', lambda: 'omnivoice')
+    monkeypatch.setattr(tts_backend, 'ensure_engine_licence', lambda cls: None)
+    monkeypatch.setattr(tts_backend.OmniVoiceBackend, 'is_available', staticmethod(unavailable))
+    with pytest.raises(ValueError, match='test engine unavailable'):
+        asyncio.run(tts_backend.resolve_generation_backend(require_cloning=True))
+    assert len(probe_threads) == 1
+    assert probe_threads[0] != threading.get_ident()
+
+
 def test_fixed_window_tiny_cue_language_is_validated_before_synthesis(render_dub, monkeypatch):
     import api.routers.dub_generate as dg
     render_dub.job['subtitle_only'] = True
