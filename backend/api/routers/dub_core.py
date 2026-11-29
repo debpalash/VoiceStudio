@@ -858,7 +858,10 @@ def clear_dub_history():
     for jid in ids:
         safe = _safe_job_dir(jid)
         if safe and os.path.isdir(safe):
-            shutil.rmtree(safe, ignore_errors=True)
+            # Never under a fork that is still creating this directory.
+            with dub_pipeline.removing_job_dir(jid) as removable:
+                if removable:
+                    shutil.rmtree(safe, ignore_errors=True)
     event_bus.emit("dub_history")
     return {"cleared": True, "count": len(ids)}
 
@@ -877,20 +880,26 @@ def delete_single_dub_history(history_id: str):
     # Atomic with the evict — see purge_jobs (#1252 review).
     dub_pipeline.purge_jobs([history_id], delete_rows=_delete_row)
     safe = _safe_job_dir(history_id)
-    if holders:
-        # Keep the directory: another saved dub still renders from files in
-        # it. Disk is the cheap thing here; a job that silently loses its
-        # cloned voice on every regen is not. The row is gone, so the entry
-        # disappears from history either way.
-        logger.info(
-            "dub delete %s: history row removed but directory kept — still "
-            "referenced by job(s) %s (#1331)", log_safe(history_id), log_safe(", ".join(holders)),
-        )
-        # The crash-resume copies belong to the deleted job alone.
-        if safe:
-            shutil.rmtree(os.path.join(safe, ".resume"), ignore_errors=True)
-    elif safe and os.path.isdir(safe):
-        shutil.rmtree(safe, ignore_errors=True)
+    # A fork still creating this directory is withdrawn by the purge above and
+    # removes what it made. Waiting for it keeps the directory from being
+    # removed under it, and the id from being reserved by another job meanwhile.
+    with dub_pipeline.removing_job_dir(history_id) as removable:
+        if not removable:
+            pass  # a fork saved this id again before the purge, or cleans up after itself
+        elif holders:
+            # Keep the directory: another saved dub still renders from files in
+            # it. Disk is the cheap thing here; a job that silently loses its
+            # cloned voice on every regen is not. The row is gone, so the entry
+            # disappears from history either way.
+            logger.info(
+                "dub delete %s: history row removed but directory kept — still "
+                "referenced by job(s) %s (#1331)", log_safe(history_id), log_safe(", ".join(holders)),
+            )
+            # The crash-resume copies belong to the deleted job alone.
+            if safe:
+                shutil.rmtree(os.path.join(safe, ".resume"), ignore_errors=True)
+        elif safe and os.path.isdir(safe):
+            shutil.rmtree(safe, ignore_errors=True)
     event_bus.emit("dub_history", {"action": "deleted", "id": history_id})
     return {"deleted": True, "dir_kept_for": holders}
 
