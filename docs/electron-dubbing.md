@@ -36,15 +36,18 @@ references or renders of its own; the source job is not changed. The new id
 uses letters, digits, hyphens and underscores, up to 64 characters.
 
 The route requires administrator access and a source that has finished
-preparing and still has its media. Media in the source's directory are
+preparing and still has its media; a subtitle-only job has none and is refused.
+A new id is in use (409) while its directory exists, or while an earlier fork
+or upload of that id is still running. Media in the source's directory are
 hard-linked into the new one, so the fork takes almost no extra disk space and
 each job keeps its files when the other is deleted; the thumbnail is copied.
 Where the volume cannot hard-link, the files are copied and the reason is
 logged. Deleting the new job, or clearing history, while it is being created
-cancels it. Because linked files are shared, a client that changes
-a stem later must replace the file (write a new one, then rename it over the
-old) and never rewrite it in place. A fork is not added to the shared
-preparation cache.
+cancels it, and a cancelled fork leaves alone a directory that another job has
+since reserved under the same id. Because linked files are shared, a client
+that changes a stem later must replace the file (write a new one, then rename
+it over the old) and never rewrite it in place. A fork is not added to the
+shared preparation cache.
 
 ### Guided preparation
 

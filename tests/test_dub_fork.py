@@ -257,6 +257,66 @@ def test_fork_revives_an_id_deleted_before_it_started(prepared):
     assert fork_id not in dp._withdrawn_jobs and fork_id in dp._dub_jobs
 
 
+def test_fork_refuses_an_id_an_earlier_attempt_still_holds(prepared):
+    """An id whose earlier fork or ingest is still running is in use, even with its directory deleted."""
+    dp, job_id, folder = prepared
+    fork_id = new_id()
+    dp.begin_ingest(fork_id)
+    with pytest.raises(FileExistsError):
+        dp.fork_job(job_id, fork_id)
+    assert not (folder.parent / fork_id).exists(), "the reservation is released"
+    assert fork_id in dp._inflight_jobs, "the earlier attempt keeps its mark"
+    assert dp.get_job(fork_id) is None
+    dp.end_ingest(fork_id)
+    assert dp.fork_job(job_id, fork_id)["forked_from"] == job_id, "the id is free once that attempt ends"
+
+
+@pytest.mark.parametrize("after", [1, 5])
+def test_fork_leaves_a_directory_another_job_reserved_alone(prepared, monkeypatch, after):
+    """A fork whose directory was deleted and reserved again adds nothing to it and removes nothing from it."""
+    dp, job_id, folder = prepared
+    fork_id = new_id()
+    fork_dir = folder.parent / fork_id
+    link, calls = dp._link_or_copy, []
+
+    def link_then_lose_the_directory(src, dst):
+        link(src, dst)
+        calls.append(dst)
+        if len(calls) == after:
+            # The new job is deleted, then an upload reserves the same id.
+            dp.purge_jobs([fork_id], delete_rows=lambda: None)
+            shutil.rmtree(fork_dir)
+            fork_dir.mkdir()
+            (fork_dir / "original.mp4").write_bytes(b"another upload")
+            dp.begin_ingest(fork_id)  # as that upload's preparation does: clears the tombstone
+
+    monkeypatch.setattr(dp, "_link_or_copy", link_then_lose_the_directory)
+    with pytest.raises(ValueError, match="deleted while it was being created"):
+        dp.fork_job(job_id, fork_id)
+    assert len(calls) == after, "nothing is linked once the directory is another job's"
+    assert sorted(path.name for path in fork_dir.iterdir()) == ["original.mp4"]
+    assert (fork_dir / "original.mp4").read_bytes() == b"another upload"
+    assert fork_id not in dp._dub_jobs
+    dp._dub_jobs.clear()
+    assert dp.get_job(fork_id) is None, "nothing was saved under the other job's id"
+
+
+def test_fork_refuses_a_job_without_media(prepared):
+    """A subtitle-only job has cues and no media, so there is nothing to fork."""
+    dp, _, folder = prepared
+    source_id, fork_id = "fork-subtitles-" + uuid.uuid4().hex, new_id()
+    (folder.parent / source_id).mkdir()
+    dp.put_job(source_id, {
+        "filename": "subtitles.srt", "duration": 2.0, "input_type": "audio", "subtitle_only": True,
+        "segments": [{"id": "0", "start": 0.0, "end": 2.0, "text": "A line."}], "dubbed_tracks": {},
+    })
+    with pytest.raises(ValueError, match="no prepared media"):
+        dp.fork_job(source_id, fork_id)
+    assert not (folder.parent / fork_id).exists()
+    assert fork_id not in dp._dub_jobs and fork_id not in dp._inflight_jobs
+    assert dp.get_job(source_id)["segments"], "the source keeps its cues"
+
+
 @pytest.mark.parametrize("name", ["original.mp4", "audio.wav", "vocals.wav", "no_vocals.wav"])
 def test_fork_refuses_a_source_that_lost_a_media_file(prepared, name):
     """A declared media file that is gone is refused, never carried into the new job."""
@@ -389,6 +449,13 @@ def test_route_forks_once_and_reports_refusals(clients, prepared):
     assert local.post(f"/dub/fork/{job_id}", json={}).status_code == 422
     unknown = "fork-unknown-" + uuid.uuid4().hex
     assert local.post(f"/dub/fork/{unknown}", json={"job_id": new_id()}).status_code == 404
+    held = new_id()
+    dp.begin_ingest(held)
+    assert local.post(f"/dub/fork/{job_id}", json={"job_id": held}).status_code == 409
+    dp.get_job(job_id)["audio_path"] = None
+    response = local.post(f"/dub/fork/{job_id}", json={"job_id": new_id()})
+    assert (response.status_code, response.json()["detail"]) == (400, "This job has no prepared media to fork")
+    dp.get_job(job_id)["audio_path"] = str(folder / "audio.wav")
     dp._inflight_jobs.add(job_id)
     assert local.post(f"/dub/fork/{job_id}", json={"job_id": new_id()}).status_code == 400
 

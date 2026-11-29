@@ -794,10 +794,10 @@ def fork_job(source_id: str, new_id: str) -> dict:
     preparation cache can produce, are carried as they are. Transcription,
     voice references and render state stay with the source.
 
-    Raises ``LookupError`` for an unknown source, ``FileExistsError`` for a
-    taken id and ``ValueError`` for an unusable id, a source that is still
-    being prepared or has lost a media file, or a new job that was deleted
-    while it was being created.
+    Raises ``LookupError`` for an unknown source, ``FileExistsError`` for an id
+    that is taken or still held by an earlier attempt, and ``ValueError`` for
+    an unusable id, a source that has no media, is still being prepared or has
+    lost a media file, or a new job that was deleted while it was being created.
     """
     source_dir, new_dir = safe_job_dir(source_id), safe_job_dir(new_id)
     if new_dir is None or len(new_id) > 64 or not re.fullmatch(r"[A-Za-z0-9_-]+", new_id):
@@ -805,16 +805,47 @@ def fork_job(source_id: str, new_id: str) -> dict:
     job = get_job(source_id) if source_dir else None
     if job is None:
         raise LookupError("Dub job not found")
+    if not job.get("audio_path"):
+        # A subtitle-only job (POST /dub/from-srt) has cues and no media to share.
+        raise ValueError("This job has no prepared media to fork")
     with _dub_jobs_lock:
         if source_id in _inflight_jobs:
             raise ValueError("Wait for media preparation before forking this job")
     real_source = os.path.realpath(source_dir)
     os.makedirs(new_dir, exist_ok=False)  # atomic reservation; FileExistsError: the id is taken
+    with _dub_jobs_lock:
+        held = new_id in _inflight_jobs
+    if held:
+        # An earlier fork or ingest of this id is still running although its
+        # directory was deleted. Two attempts must never share one directory.
+        try:
+            os.rmdir(new_dir)
+        except OSError:
+            pass  # Best effort: only the empty directory reserved just above.
+        raise FileExistsError(new_id)
+    # Proof that the directory is still the one reserved above: a delete takes
+    # this file with it, and a job that reserves the id afterwards has none.
+    claim = os.path.join(new_dir, f".fork-{uuid.uuid4().hex}")
+
+    def owned() -> bool:
+        return os.path.isfile(claim)
+
+    def place(src: str, dst: str, put=None) -> None:
+        if not owned():  # never put a file into a directory another job reserved
+            raise FileNotFoundError(new_dir)
+        (put or _link_or_copy)(src, dst)
+
+    def discard() -> None:
+        if owned():
+            shutil.rmtree(new_dir, ignore_errors=True)
+
     # Registered before any file is linked or copied: from here a delete of the
     # new id, or "clear history", withdraws the fork and the save below refuses
     # it. This also clears a tombstone left by an earlier job of this id.
     begin_ingest(new_id)
     try:
+        with open(claim, "x"):
+            pass
         record = {key: job.get(key) for key in _FORK_FIELDS}
         for key in ("video_path", "audio_path", "vocals_path", "no_vocals_path", "thumb_path"):
             path = record.get(key)
@@ -832,18 +863,15 @@ def fork_job(source_id: str, new_id: str) -> dict:
             record[key] = os.path.join(new_dir, os.path.basename(path))
             if os.path.exists(record[key]):
                 continue  # two fields naming one file
-            if key == "thumb_path":
-                # Copied, not linked: preparing a job again writes its thumbnail in place.
-                shutil.copy2(path, record[key])
-            else:
-                _link_or_copy(path, record[key])
+            # The thumbnail is copied, not linked: preparing a job again writes it in place.
+            place(path, record[key], shutil.copy2 if key == "thumb_path" else None)
         for name in _FORK_FILES:
             src, dst = os.path.join(source_dir, name), os.path.join(new_dir, name)
             if os.path.isfile(src) and not os.path.exists(dst):
-                _link_or_copy(src, dst)
+                place(src, dst)
         record.update(segments=None, dubbed_tracks={}, forked_from=source_id)
         with _dub_jobs_lock:
-            if new_id in _withdrawn_jobs:
+            if new_id in _withdrawn_jobs or not owned():
                 raise ValueError("The new job was deleted while it was being created")
             # Durable before visible: a fork the caller is told about must
             # survive a restart, and a failed write must not leave a job in
@@ -855,17 +883,21 @@ def fork_job(source_id: str, new_id: str) -> dict:
     except FileNotFoundError:
         # A directory went away underneath the fork: the new job's if it was
         # deleted meanwhile, otherwise the source's.
-        shutil.rmtree(new_dir, ignore_errors=True)
         with _dub_jobs_lock:
-            withdrawn = new_id in _withdrawn_jobs
-        if withdrawn:
+            deleted = new_id in _withdrawn_jobs or not owned()
+        discard()
+        if deleted:
             raise ValueError("The new job was deleted while it was being created") from None
         raise LookupError("Dub job not found") from None
     except BaseException:
-        shutil.rmtree(new_dir, ignore_errors=True)
+        discard()
         raise
     finally:
         end_ingest(new_id)
+    try:
+        os.unlink(claim)
+    except OSError:
+        pass  # Already gone with a job that was deleted the moment it was saved.
     return record
 
 
