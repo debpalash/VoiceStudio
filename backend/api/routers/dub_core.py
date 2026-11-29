@@ -27,7 +27,8 @@ from core.url_safety import UnsafeURLError, check_public_url, is_manifest_file, 
 from core.failure import InvalidMediaFileError
 from core import event_bus
 from schemas.requests import (
-    CleanupSegmentsRequest, DubAttachStemsRequest, DubIngestUrlRequest, ParseSubtitleTextRequest, TranscriptSyncRequest,
+    CleanupSegmentsRequest, DubAttachStemsRequest, DubForkRequest, DubIngestUrlRequest, ParseSubtitleTextRequest,
+    TranscriptSyncRequest,
 )
 from services.srt_parser import CUE_SOURCE_FIELDS, CUE_SOURCE_ID, vouch_cue_source
 from services.dub_language import (
@@ -1103,6 +1104,28 @@ async def dub_attach_stems(job_id: str, req: DubAttachStemsRequest):
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from None
     return {"job_id": job_id, "has_bg": has_bg}
+
+
+@router.post("/dub/fork/{job_id}", dependencies=[Depends(require_admin)])
+async def dub_fork(job_id: str, req: DubForkRequest):
+    """Create a new dubbing job over a prepared job's media.
+
+    The new job shares the source's video, audio and stems (hard-linked where
+    the volume allows) and starts with no transcript or renders of its own.
+    """
+    try:
+        record = await asyncio.to_thread(dub_pipeline.fork_job, job_id, req.job_id)
+    except LookupError:
+        raise HTTPException(status_code=404, detail="Dub job not found") from None
+    except FileExistsError:
+        raise HTTPException(status_code=409, detail="This job ID is already in use.") from None
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from None
+    except OSError as exc:
+        if exc.errno == errno.ENOSPC or getattr(exc, "winerror", None) == 112:
+            raise HTTPException(status_code=507, detail="Not enough disk space to copy this job's media.") from exc
+        raise
+    return {"job_id": req.job_id, "forked_from": job_id, "duration": record.get("duration")}
 
 
 @router.post("/dub/ingest-url")

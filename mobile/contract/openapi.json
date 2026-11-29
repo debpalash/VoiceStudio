@@ -2688,6 +2688,23 @@
     "title": "DubAttachStemsRequest",
     "type": "object"
    },
+   "DubForkRequest": {
+    "description": "The id of the new job that will share a prepared job's media.",
+    "properties": {
+     "job_id": {
+      "maxLength": 64,
+      "minLength": 1,
+      "pattern": "^[A-Za-z0-9_-]+$",
+      "title": "Job Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "job_id"
+    ],
+    "title": "DubForkRequest",
+    "type": "object"
+   },
    "DubIngestUrlRequest": {
     "properties": {
      "cookie_file": {
@@ -13428,6 +13445,54 @@
      }
     },
     "summary": "Dub Export Stems"
+   }
+  },
+  "/dub/fork/{job_id}": {
+   "post": {
+    "description": "Create a new dubbing job over a prepared job's media.\n\nThe new job shares the source's video, audio and stems (hard-linked where\nthe volume allows) and starts with no transcript or renders of its own.",
+    "operationId": "dub_fork_dub_fork__job_id__post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "job_id",
+      "required": true,
+      "schema": {
+       "title": "Job Id",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/DubForkRequest"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Dub Fork"
    }
   },
   "/dub/from-srt": {

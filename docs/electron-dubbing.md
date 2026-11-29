@@ -26,6 +26,24 @@ audio available. With vocals only, rendering uses the existing speech-only
 export behavior. VoiceStudio keeps the attached files with the job and leaves
 them out of the shared preparation cache.
 
+### Forking a prepared job for API clients
+
+`POST /dub/fork/{job_id}` with `{"job_id": "<new id>"}` creates a second job
+over the same prepared media, for example to render the same video in another
+voice. Nothing is uploaded, extracted or separated again. The new job shares
+the source's video, audio and stems and starts with no transcript, voice
+references or renders of its own; the source job is not changed. The new id
+uses letters, digits, hyphens and underscores, up to 64 characters.
+
+The route requires administrator access and a source that has finished
+preparing. Media in the source's directory are hard-linked into the new one,
+so the fork takes no extra disk space and each job keeps its files when the
+other is deleted. Where the volume cannot hard-link, the files are copied and
+the reason is logged. Because linked files are shared, a client that changes
+a stem later must replace the file (write a new one, then rename it over the
+old) and never rewrite it in place. A fork is not added to the shared
+preparation cache.
+
 ### Guided preparation
 
 The source card guides local preparation through file selection, SRT choice,
