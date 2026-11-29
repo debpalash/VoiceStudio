@@ -107,12 +107,14 @@ def test_no_bare_audio_writes_via_subprocess_grep():
         [
             "grep",
             "-rnE",
-            r"(torchaudio\.save|soundfile\.write|sf\.write)\(",
-            str(_ROUTER_DIR),
             "--include=*.py",
+            # Character classes survive native Windows -> MSYS argument parsing.
+            "(torchaudio[.]save|soundfile[.]write|sf[.]write)[(]",
+            ".",
         ],
+        cwd=_ROUTER_DIR,
         capture_output=True,
-        text=True,
+        encoding="utf-8",
         check=False,
     )
     # returncode 1 == no matches at all (also acceptable, just a stricter case)

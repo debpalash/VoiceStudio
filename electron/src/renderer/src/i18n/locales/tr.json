@@ -3068,6 +3068,7 @@
     "complete": "Tamamlandı"
   },
   "dubIntegrity": {
+    "pairedTiming": "Her iki altyazı dosyasındaki zaman damgalarını kontrol edin. Her dosyadaki altyazılar zaman sırasına göre dizilmeli ve çakışmamalıdır.",
     "missingSpeech": "Konuşma eksik veya okunamıyor. Dışa aktarmadan önce ilgili bölümü yeniden oluşturun.",
     "timingOverflow": "Konuşma ayrılan süreyi aşıyor. Çeviriyi kısaltın veya kesin zaman aralığını ya da videoyu uzatmayı seçin.",
     "sourceChanged": "Bu dublaj oluşturulurken altyazılar değişti. Önceki parça korundu; yeni altyazıları kullanmak için yeniden oluşturun.",

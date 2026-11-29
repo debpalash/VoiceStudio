@@ -3070,6 +3070,7 @@
     "complete": "Completato"
   },
   "dubIntegrity": {
+    "pairedTiming": "Controlla i tempi in entrambi i file dei sottotitoli. In ogni file i sottotitoli devono essere in ordine cronologico e non devono sovrapporsi.",
     "missingSpeech": "Il parlato manca o non è leggibile. Rigenera il segmento interessato prima di esportare.",
     "timingOverflow": "Il parlato supera il tempo disponibile. Accorcia la traduzione oppure scegli uno slot rigoroso o estendi il video.",
     "sourceChanged": "I sottotitoli sono cambiati durante la generazione di questo doppiaggio. La traccia precedente è stata mantenuta; genera di nuovo per usare i nuovi sottotitoli.",

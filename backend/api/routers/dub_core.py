@@ -307,14 +307,18 @@ def dub_parse_subtitle_text(req: ParseSubtitleTextRequest):
     }
 
 
-async def _read_subtitle_upload(file: UploadFile):
+async def _read_subtitle_upload(file: UploadFile, *, paired: bool = False):
     from services.text_upload import decode_text_upload
-    from services.srt_parser import parse_srt
+    from services.srt_parser import PairedSubtitleError, parse_srt
 
     raw = await file.read(_MAX_SUBTITLE_PASTE_CHARS + 1)
     if len(raw) > _MAX_SUBTITLE_PASTE_CHARS:
         raise HTTPException(status_code=413, detail="Subtitle file exceeds 2 MB.")
-    result = parse_srt(decode_text_upload(raw))
+    content = decode_text_upload(raw)
+    try:
+        result = parse_srt(content, paired=paired)
+    except PairedSubtitleError as exc:
+        raise HTTPException(422, {"code": "dub_paired_timing", "message": str(exc)}) from exc
     if not result.segments:
         raise HTTPException(status_code=400, detail="No valid subtitle cues found.")
     if max(seg["end"] for seg in result.segments) > _MAX_SUBTITLE_TIMELINE_S:
@@ -326,7 +330,7 @@ async def _read_subtitle_upload(file: UploadFile):
 
 
 async def _paired_subtitle_rows(source, translated):
-    target = await _read_subtitle_upload(translated)
+    target = await _read_subtitle_upload(translated, paired=True)
     if (source.skipped_cues or target.skipped_cues or source.dropped_overlaps or target.dropped_overlaps or
             len(source.segments) != len(target.segments)):
         raise HTTPException(422, "Both subtitle files need one valid cue per line.")
@@ -353,7 +357,7 @@ async def dub_import_paired_srt(job_id: str, file: UploadFile = File(...),
     if not job or not directory or not os.path.isdir(directory):
         raise HTTPException(404, "Prepared media not found.")
     revision = segments_revision(job)
-    rows = await _paired_subtitle_rows(await _read_subtitle_upload(file), translated)
+    rows = await _paired_subtitle_rows(await _read_subtitle_upload(file, paired=True), translated)
     audio = next((p for p in (job.get("vocals_path"), job.get("audio_path"))
                   if p and os.path.isfile(p)), None)
     if not audio:
@@ -371,14 +375,14 @@ async def dub_import_paired_srt(job_id: str, file: UploadFile = File(...),
                     if end > len(source) + round(source.samplerate / 1000):
                         raise HTTPException(422, "A subtitle cue extends beyond the original audio.")
                     row["translations"] = {target: row["text"]}
-                    duration = row["end"] - row["start"]
+                    duration = round(row["end"] - row["start"], 3)  # Subtitle timestamps use milliseconds.
                     if not MIN_SEGMENT_REF_DURATION_S <= duration <= MAX_REF_DURATION_S:
                         continue
                     source.seek(start)
                     samples = source.read(end - start, dtype="float32", always_2d=True)
                     key = str(row["id"])
                     path = os.path.join(run_dir, f"seg_ref_{key}.wav")
-                    sf.write(path, samples.mean(axis=1), source.samplerate)
+                    _safe_soundfile_write(path, samples.mean(axis=1), source.samplerate)
                     refs[key] = {"ref_audio": path, "ref_text": row["text_original"], "duration": duration}
                     row["profile_id"] = auto_profile_id(row["speaker_id"])
             with dub_pipeline._dub_jobs_lock:
@@ -409,7 +413,7 @@ async def dub_import_paired_srt(job_id: str, file: UploadFile = File(...),
 async def dub_validate_srt(file: UploadFile = File(...), translated: Optional[UploadFile] = None):
     """Validate a selected subtitle file without starting or changing a job."""
     try:
-        result = await _read_subtitle_upload(file)
+        result = await _read_subtitle_upload(file, paired=translated is not None)
         if translated is not None:
             await _paired_subtitle_rows(result, translated)
         return {"imported": len(result.segments)}

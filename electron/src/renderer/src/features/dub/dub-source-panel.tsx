@@ -424,7 +424,7 @@ export function DubSourcePanel({
                     srtLanguageChosen: true,
                   }),
               )}
-              {media && selected.srtLanguageChosen && !subtitlesInTarget && (
+              {(media || (session.jobId && !session.subtitleOnly)) && selected.srtLanguageChosen && !subtitlesInTarget && (
                 <div className="space-y-1">
                   <label className="block text-xs font-medium">
                     {t('dub.flow_srt_target', { language: session.target })}

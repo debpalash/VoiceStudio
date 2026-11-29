@@ -3068,6 +3068,7 @@
     "complete": "Abgeschlossen"
   },
   "dubIntegrity": {
+    "pairedTiming": "Prüfe die Zeitstempel in beiden Untertiteldateien. Innerhalb jeder Datei müssen die Untertitel zeitlich geordnet sein und dürfen sich nicht überschneiden.",
     "missingSpeech": "Sprache fehlt oder ist nicht lesbar. Erzeuge das betroffene Segment vor dem Export erneut.",
     "timingOverflow": "Die Sprache überschreitet ihr Zeitfenster. Kürze die Übersetzung oder wähle ein festes Zeitfenster oder die Videostreckung.",
     "sourceChanged": "Die Untertitel haben sich während der Erstellung dieser Synchronisation geändert. Die vorherige Spur wurde beibehalten; erzeuge sie erneut, um die neuen Untertitel zu verwenden.",

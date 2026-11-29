@@ -3068,6 +3068,7 @@
     "complete": "Completa"
   },
   "dubIntegrity": {
+    "pairedTiming": "Revisa os tempos dos dous ficheiros de subtítulos. En cada ficheiro, os subtítulos deben estar en orde e non se poden solapar.",
     "missingSpeech": "Falta o discurso ou non se pode lexir. Rexenera o segmento afectado antes de exportar.",
     "timingOverflow": "A fala supera a súa franxa horaria. Acurta a tradución ou escolle Slot Strict ou Stretch Video.",
     "sourceChanged": "Os subtítulos cambiaron mentres se procesaba esta dobraxe. Mantívose a pista anterior; xerar de novo para usar os novos subtítulos.",
