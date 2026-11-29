@@ -66,6 +66,16 @@ describe('setReferenceFile', () => {
     expect(referenceStore.state.objectUrl).toBe(urlBefore);
   });
 
+  it('accepts a 75s clip whose probed duration rounds to 75s', async () => {
+    probeAudioDuration.mockResolvedValue(75.02);
+    const f = file();
+    const result = await setReferenceFile(f);
+    expect(result).toEqual({ ok: true, durationSeconds: 75.02, tooLong: true });
+    expect(referenceStore.state.file).toBe(f);
+    expect(referenceStore.state.durationSeconds).toBe(75.02);
+    expect(referenceStore.state.objectUrl).toMatch(/^blob:mock-/);
+  });
+
   it('accepts a clip whose duration cannot be probed', async () => {
     probeAudioDuration.mockResolvedValue(null);
     const result = await setReferenceFile(file());
