@@ -985,6 +985,7 @@
     "engine_cannot_reuse_sample": "{{engine}} non pode usar o audio de referencia, polo que non pode volver renderizar esta voz gardada a partir da súa mostra. Cambia a un motor que admita a clonación de voz, como OmniVoice."
   },
   "dub": {
+    "project_setup": "Configuración do proxecto",
     "clip_takes": "Escoller unha toma para exportar o clip",
     "clip_latest": "Usar sempre a última toma",
     "timing_label": "Temporalización",
@@ -1024,6 +1025,7 @@
     "upload_transcribe": "Cargar e transcribir",
     "num_speakers_label": "Altofalantes",
     "num_speakers_auto": "Automático",
+    "prep_captions": "Descargando subtítulos…",
     "prep_download": "Descargando vídeo…",
     "prep_extract": "Extraendo audio…",
     "prep_demucs": "Separando voz e música (Demucs)…",
@@ -1214,8 +1216,6 @@
     "issue_fast": "O audio acelerouse máis de 1,5×.",
     "issue_fast_solution": "Escóitao primeiro. Se soa demasiado rápido, acurta o texto ou amplía o intervalo e rexenera este fragmento.",
     "regen_one": "Rexenerar este fragmento…",
-    "listen_complete": "Escoitar a dobraxe completa",
-    "listen_saved_hint": "Reproduce a pista gardada e unida cos axustes de tempo. Non xera voz.",
     "watch_video": "Ver vídeo",
     "export_destination_hint": "Ao exportar ábrese unha xanela para escoller o nome e o cartafol.",
     "export_saved": "Ficheiro gardado",
@@ -1243,7 +1243,6 @@
     "flow_individual_hint": "Un audio por subtítulo. Tempos máis axustados, pero a voz pode soar entrecortada.",
     "flow_prepare_hint": "Primeiro prepárase o material. Este paso non xera voz.",
     "flow_replace_srt": "Substituír o SRT cambia o texto deste proxecto. Revisa a preparación antes de continuar.",
-    "flow_ready": "Dobraxe lista · pista completa montada",
     "flow_listened": "Xa escoitei o resultado (opcional)",
     "flow_continue_count": "Continuar · {{amount}} audios novos",
     "flow_generate_count": "Xerar dobraxe · {{amount}} audios novos",
@@ -1952,6 +1951,9 @@
     "render_size": "{{chapters}} cap. · {{lines}} liñas · {{words}} palabras"
   },
   "projectActions": {
+    "switch": "Cambiar de proxecto",
+    "save_new": "Gardar e iniciar outro proxecto",
+    "start_unsaved": "Iniciar sen gardar",
     "open": "Queres abrir \"{{name}}\" e substituír o borrador actual? Garda primeiro o teu traballo actual.",
     "save_copy": "Garda unha copia",
     "new": "Novo proxecto",

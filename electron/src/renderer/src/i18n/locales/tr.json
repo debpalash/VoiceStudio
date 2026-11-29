@@ -735,6 +735,7 @@
     "engine_cannot_reuse_sample": "{{engine}} referans ses kullanamadığı için kayıtlı bu sesi örneğinden yeniden oluşturamaz. OmniVoice gibi ses klonlamayı destekleyen bir motora geçin."
   },
   "dub": {
+    "project_setup": "Proje ayarları",
     "clip_takes": "Klip olarak dışa aktarılacak kaydı seç",
     "clip_latest": "Her zaman son kaydı kullan",
     "timing_label": "Zamanlama",
@@ -771,6 +772,7 @@
     "transcript": "Transkript",
     "generate_dub": "Dub Oluştur",
     "upload_transcribe": "Yükleme ve Metne Dönüştürme",
+    "prep_captions": "Altyazılar indiriliyor…",
     "prep_download": "Video indiriliyor…",
     "prep_extract": "Ses çıkarılıyor…",
     "prep_demucs": "Vokal/müzik ayrımı (Demucs)…",
@@ -964,8 +966,6 @@
     "issue_fast": "Ses 1,5 kattan fazla hızlandırıldı.",
     "issue_fast_solution": "Önce dinleyin. Çok hızlıysa metni kısaltın veya aralığı uzatıp bu bölümü yeniden oluşturun.",
     "regen_one": "Bu bölümü yeniden oluştur…",
-    "listen_complete": "Dublajın tamamını dinle",
-    "listen_saved_hint": "Zaman ayarlarıyla kaydedilmiş ve birleştirilmiş parçayı çalar. Konuşma oluşturmaz.",
     "watch_video": "Videoyu izle",
     "export_destination_hint": "Dışa aktarma, dosya adı ve klasör seçme penceresini açar.",
     "export_saved": "Dosya kaydedildi",
@@ -993,7 +993,6 @@
     "flow_individual_hint": "Her altyazı için bir ses. Zamanlama daha sıkıdır ancak konuşma kesik duyulabilir.",
     "flow_prepare_hint": "Önce içeriği hazırlayın. Bu adım ses oluşturmaz.",
     "flow_replace_srt": "SRT’yi değiştirmek proje metnini değiştirir. Devam etmeden önce hazırlığı inceleyin.",
-    "flow_ready": "Dublaj hazır · tam parça birleştirildi",
     "flow_listened": "Sonucu dinledim (isteğe bağlı)",
     "flow_continue_count": "Devam et · {{amount}} yeni ses",
     "flow_generate_count": "Dublaj oluştur · {{amount}} yeni ses",
@@ -1755,6 +1754,9 @@
     "story": "Hikâye"
   },
   "projectActions": {
+    "switch": "Proje değiştir",
+    "save_new": "Kaydet ve yeni proje başlat",
+    "start_unsaved": "Kaydetmeden başlat",
     "open": "“{{name}}” açılıp mevcut taslak değiştirilsin mi? Önce çalışmanızı kaydedin.",
     "save_copy": "Kopyasını kaydet",
     "new": "Yeni proje",

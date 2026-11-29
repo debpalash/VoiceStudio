@@ -1,0 +1,215 @@
+import { useTranslation } from 'react-i18next';
+import { PlusIcon, XIcon } from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import type { Profile } from '@/lib/api/types';
+import { clampSegmentEdit } from '@shared/utils/timeline';
+// @ts-expect-error shared JSX component has no declaration file
+import VoiceSelector from '@shared/components/VoiceSelector';
+import {
+  editDubSegment,
+  moveResizeDubSegment,
+  nextDubSpeakerId,
+  setDubSegmentsSpeaker,
+  type DubSession,
+} from './dub-session';
+import { formatSegmentTime, parseSegmentTimeField } from './segment-time-field';
+import { segmentTimeLabel } from './segment-time-label';
+
+export function DubCueInspector({
+  session,
+  index,
+  compact,
+  speakers,
+  profiles,
+  disabled,
+  onAudition,
+  previewLoading,
+  onClose,
+}: {
+  session: DubSession;
+  index: number;
+  compact: boolean;
+  speakers: string[];
+  profiles: Profile[];
+  disabled: boolean;
+  onAudition?: () => void;
+  previewLoading: boolean;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const segment = session.segments[index];
+  const fields = (
+    <div
+      id={compact ? undefined : `dub-segment-options-${index}`}
+      className="mt-1.5 space-y-2 rounded-xl border border-border/60 bg-muted/20 p-3"
+    >
+      <div
+        role="group"
+        aria-label={t('dub.speaker_label')}
+        className="flex flex-wrap items-center gap-1"
+      >
+        <span className="mr-1 text-muted-foreground">{t('dub.speaker_label')}</span>
+        {speakers.map((speaker) => (
+          <Button
+            key={speaker}
+            size="xs"
+            variant={segment.speaker_id === speaker ? 'secondary' : 'ghost'}
+            aria-pressed={segment.speaker_id === speaker}
+            disabled={disabled}
+            onClick={() => setDubSegmentsSpeaker(new Set([segment.id]), speaker)}
+          >
+            {speaker}
+          </Button>
+        ))}
+        <Button
+          size="xs"
+          variant="ghost"
+          disabled={disabled}
+          onClick={() =>
+            setDubSegmentsSpeaker(new Set([segment.id]), nextDubSpeakerId(session.segments))
+          }
+        >
+          <PlusIcon />
+          {t('dub.new_speaker')}
+        </Button>
+      </div>
+      <VoiceSelector
+        value={segment.profile_id || ''}
+        onChange={(profile_id: string) => editDubSegment(segment.id, { profile_id })}
+        profiles={profiles}
+        speakerClones={
+          session.subtitleOnly ? null : Object.fromEntries(speakers.map((s) => [s, true]))
+        }
+        gallery={false}
+        presets
+        onPreview={onAudition}
+        previewLoading={previewLoading}
+        disabled={disabled}
+        ariaLabel={t('segment.voice')}
+        menuPortal
+      />
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        <label className="space-y-1">
+          <span>{t('player.volume')}</span>
+          <Input
+            type="number"
+            min={0}
+            max={2}
+            step={0.1}
+            value={segment.gain ?? 1}
+            disabled={disabled}
+            onChange={(event) => {
+              const gain = Number(event.target.value);
+              if (Number.isFinite(gain) && gain >= 0 && gain <= 2)
+                editDubSegment(segment.id, {
+                  gain,
+                });
+            }}
+          />
+        </label>
+        <label className="space-y-1">
+          <span>{t('clone.speed')}</span>
+          <Input
+            type="number"
+            min={0.5}
+            max={2}
+            step={0.05}
+            placeholder={String(session.speed ?? 1)}
+            value={segment.speed ?? ''}
+            disabled={disabled}
+            onChange={(event) => {
+              const raw = event.target.value;
+              const speed = Number(raw);
+              if (raw === '' || (Number.isFinite(speed) && speed >= 0.5 && speed <= 2))
+                editDubSegment(segment.id, {
+                  speed: raw === '' ? undefined : speed,
+                });
+            }}
+          />
+        </label>
+        <label className="col-span-2 space-y-1">
+          <span>{t('tools.direction')}</span>
+          <Input
+            value={segment.direction || ''}
+            disabled={disabled}
+            onChange={(event) =>
+              editDubSegment(segment.id, {
+                direction: event.target.value,
+              })
+            }
+          />
+        </label>
+      </div>
+      <div className="mt-3 grid grid-cols-2 gap-2">
+        {(['start', 'end'] as const).map((edge) => (
+          <label key={edge} className="space-y-1">
+            <span>{t(edge === 'start' ? 'dubWorkspace.start' : 'dubWorkspace.end')}</span>
+            <Input
+              key={segment[edge]}
+              type="number"
+              step="0.01"
+              min={edge === 'end' ? segment.start : 0}
+              defaultValue={formatSegmentTime(segment[edge])}
+              disabled={disabled}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') event.currentTarget.blur();
+                if (event.key === 'Escape') {
+                  event.currentTarget.value = formatSegmentTime(segment[edge]);
+                  event.currentTarget.blur();
+                }
+              }}
+              onBlur={(event) => {
+                const value = parseSegmentTimeField(event.currentTarget.value, segment[edge]);
+                if (value === null) {
+                  event.currentTarget.value = formatSegmentTime(segment[edge]);
+                  return;
+                }
+                const timing = clampSegmentEdit(
+                  session.segments,
+                  index,
+                  edge,
+                  { start: segment.start, end: segment.end, [edge]: value },
+                  { duration: session.duration || undefined },
+                );
+                event.currentTarget.value = formatSegmentTime(timing[edge]);
+                moveResizeDubSegment(segment.id, timing);
+              }}
+            />
+          </label>
+        ))}
+      </div>
+    </div>
+  );
+  if (!compact) return fields;
+  return (
+    <Dialog open onOpenChange={(open) => !open && onClose()}>
+      <DialogContent
+        id={`dub-segment-options-${index}`}
+        showCloseButton={false}
+        finalFocus={() => document.getElementById(`dub-cue-trigger-${index}`)}
+        className="inset-x-0 top-auto bottom-0 mx-auto max-h-[80dvh] max-w-2xl translate-x-0 translate-y-0 overflow-y-auto rounded-b-none sm:max-w-2xl"
+      >
+        <header className="flex items-center justify-between gap-3">
+          <DialogTitle>
+            {t('batch.seg', {
+              current: index + 1,
+              total: session.segments.length,
+            })}{' '}
+            · {segmentTimeLabel(segment.start)}
+          </DialogTitle>
+          <DialogClose
+            render={<Button size="icon-sm" variant="ghost" aria-label={t('common.close')} />}
+          >
+            <XIcon />
+          </DialogClose>
+        </header>
+        <p dir="auto" className="text-sm">
+          {segment.text}
+        </p>
+        {fields}
+      </DialogContent>
+    </Dialog>
+  );
+}

@@ -163,14 +163,14 @@ it('finds a failed language after another translation succeeds', () => {
   const props = { segments, selectedId: null, disabled: false, onSelect };
   const view = render(<TranscriptIssueNavigation {...props} language="de" />);
   expect(screen.getByRole('status')).toHaveTextContent('Flagged segments: 0');
-  expect(next()).toBeDisabled();
+  expect(screen.queryByRole('button')).not.toBeInTheDocument();
   view.rerender(<TranscriptIssueNavigation {...props} language="fr" />);
   expect(screen.getByRole('status')).toHaveTextContent('Flagged segments: 1');
   fireEvent.click(next());
   expect(onSelect).toHaveBeenLastCalledWith('translated');
   view.rerender(<TranscriptIssueNavigation {...props} language="de" />);
   expect(screen.getByRole('status')).toHaveTextContent('Flagged segments: 0');
-  expect(next()).toBeDisabled();
+  expect(screen.queryByRole('button')).not.toBeInTheDocument();
 });
 
 it('ignores another language error while preserving legacy translation failures', () => {
@@ -210,8 +210,7 @@ it('does not invent warnings for unscored or successfully fitted segments', () =
     />,
   );
   expect(screen.getByRole('status')).toHaveTextContent('Flagged segments: 0');
-  expect(next()).toBeDisabled();
-  expect(previous()).toBeDisabled();
+  expect(screen.queryByRole('button')).not.toBeInTheDocument();
 });
 
 it('disables navigation during generation or recovery', () => {
@@ -269,7 +268,7 @@ it('navigates to discarded translations after restore only for affected language
 
   view.rerender(<TranscriptIssueNavigation {...props} language="de" />);
   expect(screen.getByRole('status')).toHaveTextContent('Flagged segments: 0');
-  expect(next()).toBeDisabled();
+  expect(screen.queryByRole('button')).not.toBeInTheDocument();
 
   view.rerender(<TranscriptIssueNavigation {...props} language="es" />);
   expect(screen.getByRole('status')).toHaveTextContent('Flagged segments: 1');

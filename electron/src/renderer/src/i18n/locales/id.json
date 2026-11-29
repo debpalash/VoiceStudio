@@ -735,6 +735,7 @@
     "engine_cannot_reuse_sample": "{{engine}} tidak dapat menggunakan audio referensi, sehingga tidak dapat membuat ulang suara tersimpan ini dari sampelnya. Beralihlah ke mesin yang mendukung kloning suara, seperti OmniVoice."
   },
   "dub": {
+    "project_setup": "Pengaturan proyek",
     "clip_takes": "Pilih rekaman untuk ekspor klip",
     "clip_latest": "Selalu gunakan rekaman terbaru",
     "timing_label": "Pengaturan waktu",
@@ -771,6 +772,7 @@
     "transcript": "Transkrip",
     "generate_dub": "Hasilkan Dub",
     "upload_transcribe": "Unggah & Transkripsikan",
+    "prep_captions": "Mengunduh takarir…",
     "prep_download": "Mengunduh video…",
     "prep_extract": "Mengekstrak audio…",
     "prep_demucs": "Memisahkan vokal / musik (Demucs)…",
@@ -964,8 +966,6 @@
     "issue_fast": "Audio dipercepat lebih dari 1,5×.",
     "issue_fast_solution": "Dengarkan dahulu. Jika terlalu cepat, persingkat teks atau perpanjang interval lalu buat ulang segmen ini.",
     "regen_one": "Buat ulang segmen ini…",
-    "listen_complete": "Dengarkan sulih suara lengkap",
-    "listen_saved_hint": "Memutar trek tersimpan yang sudah dirangkai dengan penyesuaian waktunya. Tidak membuat suara.",
     "watch_video": "Tonton video",
     "export_destination_hint": "Ekspor membuka jendela untuk memilih nama file dan folder.",
     "export_saved": "File disimpan",
@@ -993,7 +993,6 @@
     "flow_individual_hint": "Satu audio per takarir. Waktu lebih tepat, tetapi ucapan dapat terdengar terputus.",
     "flow_prepare_hint": "Siapkan materi terlebih dahulu. Tahap ini tidak menghasilkan suara.",
     "flow_replace_srt": "Mengganti SRT mengubah teks proyek. Tinjau persiapan sebelum melanjutkan.",
-    "flow_ready": "Sulih suara siap · trek lengkap telah dirangkai",
     "flow_listened": "Saya sudah mendengarkan hasilnya (opsional)",
     "flow_continue_count": "Lanjutkan · {{amount}} audio baru",
     "flow_generate_count": "Buat sulih suara · {{amount}} audio baru",
@@ -1755,6 +1754,9 @@
     "story": "Cerita"
   },
   "projectActions": {
+    "switch": "Ganti proyek",
+    "save_new": "Simpan dan mulai proyek baru",
+    "start_unsaved": "Mulai tanpa menyimpan",
     "open": "Buka “{{name}}” dan ganti draf saat ini? Simpan pekerjaan Anda terlebih dahulu.",
     "save_copy": "Simpan salinan",
     "new": "Proyek baru",

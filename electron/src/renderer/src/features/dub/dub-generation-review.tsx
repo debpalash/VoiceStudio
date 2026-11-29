@@ -51,8 +51,10 @@ function OpenDubGenerationReview({
   onConfirm,
   onFix,
   inline = false,
+  readinessMessage,
 }: {
   inline?: boolean;
+  readinessMessage?: string;
   open: boolean;
   session: DubSession;
   targets: Array<{ lang: string; code: string }>;
@@ -263,7 +265,12 @@ function OpenDubGenerationReview({
             {t('common.cancel')}
           </Button>
         )}
-        <Button disabled={pending || Boolean(current?.error) || blocked} onClick={onConfirm}>
+        {!inline && readinessMessage && <p role="status">{readinessMessage}</p>}
+        <Button
+          disabled={pending || Boolean(current?.error) || blocked || Boolean(readinessMessage)}
+          title={readinessMessage}
+          onClick={onConfirm}
+        >
           {actionLabel}
         </Button>
       </div>

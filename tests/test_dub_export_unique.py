@@ -212,6 +212,7 @@ class TestDubExportUniqueness:
         """#1575: players that honor MP4 disposition must choose the dub."""
         client, dc, _dx, tmp = app_client
         job_id, job_dir = _seed_job_with_tracks(dc, tmp)
+        dc._dub_jobs[job_id]["source_lang"] = "pt-BR"
         video_path = job_dir / "original.mp4"
         subprocess.run(  # noqa: S603 -- fixed test binary and argument vector
             [
@@ -233,7 +234,7 @@ class TestDubExportUniqueness:
         probe = subprocess.run(  # noqa: S603 -- fixed ffprobe inspection command
             [
                 shutil.which("ffprobe"), "-v", "error", "-select_streams", "a",
-                "-show_entries", "stream_tags=title:stream_disposition=default",
+                "-show_entries", "stream_tags=language:stream_disposition=default",
                 "-of", "json", str(exported),
             ],
             check=True,
@@ -242,6 +243,7 @@ class TestDubExportUniqueness:
         )
         streams = json.loads(probe.stdout)["streams"]
         defaults = [index for index, stream in enumerate(streams) if stream["disposition"]["default"]]
+        assert [stream.get("tags", {}).get("language") for stream in streams] == ["por", "spa"]
         assert defaults == [1], "the dubbed stream follows the original and must be the sole default"
 
     def test_mp4_export_produces_unique_file_each_call(self, app_client):

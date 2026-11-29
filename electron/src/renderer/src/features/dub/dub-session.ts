@@ -1530,6 +1530,8 @@ async function finishPreparation(
     (event) => {
       if (Number.isFinite(event.duration) && Number(event.duration) > 0)
         patch({ duration: Number(event.duration) });
+      if (event.type === 'download_done' && typeof event.title === 'string' && event.title.trim())
+        patch({ filename: event.title });
       if (Array.isArray(event.youtube_subs) && event.youtube_subs.length > 0)
         hasDownloadedCaptions = true;
       // Tell the user now, not at export, that the dub will be speech only.

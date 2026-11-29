@@ -1,0 +1,101 @@
+// Explicit live smoke. Start the QA backend and renderer first (docs/electron-dubbing.md).
+import assert from 'node:assert/strict';
+import { mkdtemp, stat } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { _electron as electron } from 'playwright';
+
+const renderer = process.env.VOICESTUDIO_UI_URL;
+assert(
+  renderer && process.env.OMNIVOICE_DATA_DIR && process.env.OMNIVOICE_PORT,
+  'Set VOICESTUDIO_UI_URL, OMNIVOICE_PORT and an isolated OMNIVOICE_DATA_DIR',
+);
+const output = await mkdtemp(join(tmpdir(), 'voicestudio-dub-live-'));
+const movie = join(output, 'dub.mp4');
+const main = fileURLToPath(new URL('../out/main/index.js', import.meta.url));
+const app = await electron.launch({
+  args: [main, '--user-data-dir=' + join(output, 'profile')],
+  env: {
+    ...process.env,
+    ELECTRON_RENDERER_URL: renderer,
+    VOICESTUDIO_ALLOW_MULTIPLE_INSTANCES: '1',
+    VOICESTUDIO_ELECTRON_PROXY_PORT: '0',
+    OMNIVOICE_DATA_DIR: resolve(process.env.OMNIVOICE_DATA_DIR),
+  },
+});
+
+try {
+  const page =
+    app.windows().find((window) => window.url().startsWith(renderer)) ||
+    (await app.waitForEvent('window', {
+      predicate: async (window) => {
+        try {
+          await window.waitForURL((url) => url.origin === new URL(renderer).origin, {
+            timeout: 30000,
+          });
+          return true;
+        } catch {
+          return false;
+        }
+      },
+    }));
+  await page.evaluate(() => {
+    localStorage.setItem('voicestudio.setup.complete.v1', '1');
+    localStorage.setItem(
+      'voicestudio.setup.analytics-consent.v1',
+      JSON.stringify({ enabled: false }),
+    );
+    localStorage.setItem('voicestudio.locale', 'en');
+    location.hash = '/dub';
+  });
+  await page.reload();
+  const timeout = 300000;
+  await page.getByText('Use link', { exact: true }).click();
+  await page.locator('input[type=url]').fill('https://www.youtube.com/watch?v=jNQXAC9IVRw');
+  await page.locator('details:has(input[type=url]) details > summary').last().click();
+  const captions = page.getByRole('switch', { name: 'Download available captions' });
+  if ((await captions.getAttribute('aria-checked')) !== 'true') await captions.click();
+  await page.getByRole('button', { name: 'Ingest', exact: true }).click();
+  await page.locator('article[data-dub-row-id]').first().waitFor({ timeout });
+  const draft = () =>
+    page.evaluate(() => JSON.parse(localStorage.getItem('voicestudio.dub.session.v1')));
+  const imported = await draft();
+  assert.equal(imported.sourceLang, 'en');
+  assert.match(imported.filename, /zoo/i);
+  assert.match(imported.segments.map((cue) => cue.text).join(' '), /elephant/i);
+  await page.getByRole('button', { name: 'Translate every segment', exact: true }).click();
+  await page.waitForFunction(
+    () =>
+      JSON.parse(localStorage.getItem('voicestudio.dub.session.v1')).segments.every((cue) =>
+        cue.translations?.es?.trim(),
+      ),
+    null,
+    { timeout },
+  );
+  await page.locator('[data-slot="dub-generation-plan"] button').last().click();
+  const ready = page.locator('[data-slot="dub-monitor"]');
+  const dubbed = ready.locator('video[src*="preview-video"][src*="lang=es"]');
+  await dubbed.waitFor({ timeout });
+  assert.equal(await ready.locator('audio,video').count(), 1);
+  await dubbed.evaluate((video) => video.play());
+  await page.waitForFunction(
+    () => document.querySelector('[data-slot="dub-monitor"] video')?.currentTime > 0.25,
+  );
+  await dubbed.evaluate((video) => video.pause());
+  await app.evaluate(({ dialog }, path) => {
+    dialog.showSaveDialog = async () => ({ filePath: path, canceled: false });
+  }, movie);
+  await ready.getByRole('button', { name: 'Export', exact: true }).click();
+  await page
+    .locator('details')
+    .filter({ has: page.locator('summary').filter({ hasText: 'Export options' }) })
+    .getByRole('button', { name: 'Save…', exact: true })
+    .last()
+    .click();
+  await page.getByText(movie, { exact: true }).waitFor({ timeout });
+  assert((await stat(movie)).size > 1000);
+  console.log('Passed live Electron import, translation, generation, playback and export.', movie);
+} finally {
+  await app.close();
+}

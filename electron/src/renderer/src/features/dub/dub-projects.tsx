@@ -34,7 +34,13 @@ interface Row {
  * Saved dub projects, in the Dub pane: the same projects the Projects page lists,
  * newest first. Confirming a selection opens it in place; the footer links to the whole library.
  */
-export function DubProjects({ active = true }: { active?: boolean }) {
+export function DubProjects({
+  active = true,
+  onOpened,
+}: {
+  active?: boolean;
+  onOpened?: () => void;
+}) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const client = useQueryClient();
@@ -137,6 +143,7 @@ export function DubProjects({ active = true }: { active?: boolean }) {
       }
       setConfirmation(null);
       await navigate({ to: '/dub' });
+      onOpened?.();
     } catch (failure) {
       if (!controller.signal.aborted) setError(describeError(failure));
     } finally {

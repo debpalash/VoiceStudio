@@ -52,6 +52,7 @@ export function DubMediaPreview({
   useEffect(() => {
     setFailed(false);
     applied.current = undefined;
+    rangeEnd.current = undefined;
     return () => {
       release.current?.();
       release.current = null;

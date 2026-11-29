@@ -735,6 +735,7 @@
     "engine_cannot_reuse_sample": "{{engine}} は参照音声を使用できないため、この保存済みの音声をそのサンプルから再生成できません。OmniVoice など音声クローンに対応したエンジンに切り替えてください。"
   },
   "dub": {
+    "project_setup": "プロジェクト設定",
     "clip_takes": "クリップに書き出すテイクを選択",
     "clip_latest": "常に最新のテイクを使用",
     "timing_label": "タイミング",
@@ -771,6 +772,7 @@
     "transcript": "成績証明書",
     "generate_dub": "ダブの生成",
     "upload_transcribe": "アップロードと文字起こし",
+    "prep_captions": "字幕をダウンロード中…",
     "prep_download": "ビデオをダウンロード中…",
     "prep_extract": "音声を抽出中…",
     "prep_demucs": "ボーカル/音楽（Demucs）を分離中…",
@@ -964,8 +966,6 @@
     "issue_fast": "音声が1.5倍を超えて高速化されました。",
     "issue_fast_solution": "まず聴いてください。速すぎる場合は文章を短くするか時間間隔を広げ、再生成してください。",
     "regen_one": "この区間を再生成…",
-    "listen_complete": "吹き替え全体を聴く",
-    "listen_saved_hint": "時間調整済みの保存された結合トラックを再生します。音声は生成しません。",
     "watch_video": "動画を見る",
     "export_destination_hint": "書き出すとファイル名とフォルダーを選ぶ画面が開きます。",
     "export_saved": "ファイルを保存しました",
@@ -993,7 +993,6 @@
     "flow_individual_hint": "字幕ごとに音声を作成します。時間は合わせやすくなりますが、話し方が途切れる場合があります。",
     "flow_prepare_hint": "まず素材を準備します。この段階では音声を生成しません。",
     "flow_replace_srt": "SRTを置き換えるとプロジェクトの文章が変わります。続行前に準備内容を確認してください。",
-    "flow_ready": "吹き替え完了・全体の音声を結合済み",
     "flow_listened": "結果を試聴しました（任意）",
     "flow_continue_count": "続行・新規音声 {{amount}} 件",
     "flow_generate_count": "吹き替え生成・新規音声 {{amount}} 件",
@@ -1755,6 +1754,9 @@
     "story": "ストーリー"
   },
   "projectActions": {
+    "switch": "プロジェクトを切り替え",
+    "save_new": "保存して新規作成",
+    "start_unsaved": "保存せずに開始",
     "open": "「{{name}}」を開いて現在の下書きを置き換えますか？先に作業を保存してください。",
     "save_copy": "コピーを保存",
     "new": "新規プロジェクト",

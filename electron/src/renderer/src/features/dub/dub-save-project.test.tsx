@@ -21,16 +21,21 @@ vi.mock('../projects/project-format', () => ({
 }));
 vi.mock('./dub-session', () => ({
   useDubSession: () => state.dub,
+  dubSession: {
+    get state() {
+      return state.dub;
+    },
+  },
   attachDubProject: state.attach,
 }));
 import { DubSaveProject } from './dub-save-project';
 
 afterEach(cleanup);
 
-const mount = () =>
+const mount = (onSaved?: () => void) =>
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <DubSaveProject />
+      <DubSaveProject onSaved={onSaved} />
     </QueryClientProvider>,
   );
 
@@ -55,4 +60,26 @@ it('stays out of the way until there is a dub to save', () => {
   const { container } = mount();
   expect(container).toBeEmptyDOMElement();
   state.dub.jobId = 'job';
+});
+
+it('keeps the editor open if the draft changes before save-and-start finishes', async () => {
+  let finish!: (value: { id: string }) => void;
+  state.api.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
+  const leave = vi.fn();
+  mount(leave);
+  fireEvent.click(screen.getByRole('button', { name: 'projectActions.save_new' }));
+  const original = state.dub;
+  try {
+    state.dub = { ...original, filename: 'changed.wav' };
+    finish({ id: 'saved' });
+    expect(await screen.findByRole('alert')).toHaveTextContent('projects.draft_changed');
+    expect(leave).not.toHaveBeenCalled();
+  } finally {
+    state.dub = original;
+  }
 });

@@ -747,6 +747,7 @@
     "engine_cannot_reuse_sample": "{{engine}} nie może używać dźwięku referencyjnego, więc nie odtworzy tego zapisanego głosu z jego próbki. Wybierz silnik obsługujący klonowanie głosu, np. OmniVoice."
   },
   "dub": {
+    "project_setup": "Ustawienia projektu",
     "clip_takes": "Wybierz ujęcie do eksportu klipu",
     "clip_latest": "Zawsze używaj najnowszego ujęcia",
     "timing_label": "Synchronizacja",
@@ -783,6 +784,7 @@
     "transcript": "Transkrypcja",
     "generate_dub": "Wygeneruj dub",
     "upload_transcribe": "Prześlij i dokonaj transkrypcji",
+    "prep_captions": "Pobieranie napisów…",
     "prep_download": "Pobieram wideo…",
     "prep_extract": "Wyodrębnianie dźwięku…",
     "prep_demucs": "Oddzielenie wokalu/muzyki (Demucs)…",
@@ -980,8 +982,6 @@
     "issue_fast": "Dźwięk przyspieszono ponad 1,5×.",
     "issue_fast_solution": "Najpierw posłuchaj. Jeśli jest za szybko, skróć tekst lub wydłuż przedział i wygeneruj segment ponownie.",
     "regen_one": "Wygeneruj ponownie ten segment…",
-    "listen_complete": "Posłuchaj całego dubbingu",
-    "listen_saved_hint": "Odtwarza zapisany, złożony dźwięk z dopasowaniem czasu. Nie generuje głosu.",
     "watch_video": "Obejrzyj film",
     "export_destination_hint": "Eksport otwiera okno wyboru nazwy pliku i folderu.",
     "export_saved": "Plik zapisany",
@@ -1009,7 +1009,6 @@
     "flow_individual_hint": "Jeden klip na napis. Dokładniejsze czasy, ale mowa może brzmieć urywanie.",
     "flow_prepare_hint": "Najpierw przygotuj materiał. Ten krok nie generuje głosu.",
     "flow_replace_srt": "Zastąpienie SRT zmienia tekst projektu. Sprawdź przygotowanie przed kontynuowaniem.",
-    "flow_ready": "Dubbing gotowy · złożono pełną ścieżkę",
     "flow_listened": "Odsłuchałem wynik (opcjonalnie)",
     "flow_continue_count": "Kontynuuj · {{amount}} nowych klipów",
     "flow_generate_count": "Generuj dubbing · {{amount}} nowych klipów",
@@ -1771,6 +1770,9 @@
     "story": "Opowieść"
   },
   "projectActions": {
+    "switch": "Zmień projekt",
+    "save_new": "Zapisz i rozpocznij nowy projekt",
+    "start_unsaved": "Rozpocznij bez zapisywania",
     "open": "Otworzyć „{{name}}” i zastąpić bieżący szkic? Najpierw zapisz swoją pracę.",
     "save_copy": "Zapisz kopię",
     "new": "Nowy projekt",

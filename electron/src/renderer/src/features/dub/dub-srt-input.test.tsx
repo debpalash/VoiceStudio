@@ -235,3 +235,11 @@ it('reselects both SRTs for prepared media after a reload', async () => {
     translatedCaptions: translated,
   })));
 });
+
+it('starts with actionable import choices and reveals progression after a file is picked', () => {
+  const { container } = setup();
+  expect(screen.queryByRole('button', { name: 'dub.guide_continue' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'common.clear' })).toBeNull();
+  pick(container, 'media');
+  expect(screen.getByRole('button', { name: 'dub.guide_continue' })).toBeTruthy();
+});

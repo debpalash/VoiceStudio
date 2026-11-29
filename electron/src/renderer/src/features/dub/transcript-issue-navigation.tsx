@@ -43,6 +43,12 @@ export function TranscriptIssueNavigation({
   const previous = issues.findLast((index) => index < selectedIndex) ?? issues.at(-1);
   const unavailable = disabled || issues.length === 0;
 
+  if (!issues.length)
+    return (
+      <span role="status" className="sr-only">
+        {t('dubWorkspace.issueCount', { total: 0 })}
+      </span>
+    );
   return (
     <div
       role="group"

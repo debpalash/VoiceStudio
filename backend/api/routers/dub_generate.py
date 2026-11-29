@@ -1138,7 +1138,8 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                 if engine_id not in ("omnivoice", "cosyvoice") or getattr(backend, "runs_out_of_process", False):
                     return True, None, None
                 resident = getattr(backend, "_model", None)
-                loaded_checkpoint = getattr(resident, "_voicestudio_checkpoint", None)
+                loaded_checkpoint = (getattr(resident, "_voicestudio_proof_folder", None)
+                                     or getattr(resident, "_voicestudio_checkpoint", None))
                 if resident is not None and not loaded_checkpoint:
                     return True, None, None
                 if not _model_fp_memo:

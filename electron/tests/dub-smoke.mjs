@@ -31,6 +31,7 @@ try {
   await page.addInitScript(() => {
     localStorage.setItem('voicestudio.setup.complete.v1', '1');
     localStorage.setItem('voicestudio.locale', 'en');
+    localStorage.setItem('voicestudio.setup.analytics-consent.v1', JSON.stringify({ enabled: false }));
     globalThis.__dubAgentRequests = [];
     globalThis.__nativeSaveRequests = [];
     globalThis.__nativeSavedBodies = [];
@@ -262,7 +263,7 @@ try {
   );
   // Choosing a file starts nothing: the user transcribes it, picks the spoken
   // language and speaker count, then reviews and prepares the project.
-  const sourcePanel = page.getByRole('tabpanel', { name: 'Dubbing', exact: true });
+  const sourcePanel = page.locator('[data-slot="dub-source-panel"]');
   const prepareSource = async (file, { pickLanguage = false } = {}) => {
     await page.locator('input[type=file]').first().setInputFiles(file);
     await page.locator('input[type=radio][name=srt][value=false]').check();
@@ -310,35 +311,17 @@ try {
   assert.match(await translateWithAgent.getAttribute('title'), /Codex/);
   let script = await editSegment(0);
   if (video) {
-    const poster = page.locator('[data-media-player] img[src*="/dub/thumb/fixture"]');
-    await poster.waitFor({ state: 'visible', timeout: 5000 });
-    await page.waitForFunction(() => {
-      const image = document.querySelector('[data-media-player] img[src*="/dub/thumb/fixture"]');
-      return image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0;
-    });
-    await page.getByRole('button', { name: 'Play', exact: true }).click();
-    await page.waitForTimeout(100);
+    const player = page.locator('video[poster*="/dub/thumb/fixture"]');
+    await player.waitFor({ state: 'visible' });
+    assert.equal(await player.evaluate((media) => media.controls), true);
     releaseVideo();
-    await page.waitForFunction(() => {
-      const image = document.querySelector('[data-media-player] img[src*="/dub/thumb/fixture"]');
-      return image && getComputedStyle(image).opacity === '0';
-    });
-    await page.waitForFunction(() => {
-      const video = document.querySelector('video');
-      return video && !video.paused && video.currentTime > 0.1;
-    });
-    await page.getByRole('button', { name: 'Pause', exact: true }).click();
-    await page.getByRole('button', { name: 'Mute', exact: true }).click();
-    await page.waitForFunction(() => document.querySelector('video')?.muted);
-    await page.getByRole('slider', { name: 'Volume', exact: true }).fill('0.35');
-    await page.waitForFunction(() => {
-      const video = document.querySelector('video');
-      return video && !video.muted && Math.abs(video.volume - 0.35) < 0.01;
-    });
-    await page.getByRole('button', { name: 'Full screen', exact: true }).click();
-    await page.waitForFunction(() => Boolean(document.fullscreenElement));
-    await page.getByRole('button', { name: 'Exit full screen', exact: true }).click();
-    await page.waitForFunction(() => !document.fullscreenElement);
+    await player.evaluate((media) => media.play());
+    await page.waitForFunction(() => document.querySelector('video')?.currentTime > 0.1);
+    await player.evaluate((media) => media.pause());
+    await page.getByRole('button', { name: 'Audio only', exact: true }).click();
+    await page.locator('audio[src*="/dub/audio/fixture"]').waitFor();
+    await page.getByRole('button', { name: 'Watch video', exact: true }).click();
+    await player.waitFor({ state: 'visible' });
   }
   script = await editSegment(0);
   assert.equal(await script.inputValue(), 'Hello there');
@@ -520,9 +503,12 @@ try {
     /\/settings\/models\/llm$/,
   );
   await page.getByRole('button', { name: 'Generate dubbing · 2 new clips', exact: true }).click();
-  const dubbedPreview = page.getByRole('button', { name: 'es dubbed audio', exact: true });
+  const monitor = page.locator('[data-slot="dub-monitor"]');
+  const dubbedPreview = monitor.getByRole('button', { name: 'Spanish', exact: true });
   await dubbedPreview.waitFor();
   if (video) {
+    await monitor.getByRole('button', { name: 'Original', exact: true }).click();
+    await page.waitForFunction(() => document.querySelector('video')?.currentSrc.includes('/media/fixture') && document.querySelector('video').readyState >= 2);
     await page.evaluate(async () => {
       const media = document.querySelector('video');
       if (!media) throw new Error('missing Dubbing preview video');
@@ -552,7 +538,7 @@ try {
   assert.equal(generation.guidance_scale, 0);
   assert.equal(generation.speed, 0.5);
   assert.equal(generation.instruct, 'calm narrator');
-  await page.locator('summary').filter({ hasText: 'Export options' }).click();
+  await monitor.getByRole('button', { name: 'Export', exact: true }).click();
   assert.equal(await page.getByRole('button', { name: 'Save…', exact: true }).isEnabled(), true);
   if (video) {
     assert.equal(
@@ -613,7 +599,7 @@ try {
   assert.equal(subtitleRequest.searchParams.get('dual'), 'true');
   assert.equal(subtitleRequest.searchParams.get('lang'), 'es');
   await page.reload();
-  await page.locator('summary').filter({ hasText: 'Export options' }).click();
+  await monitor.getByRole('button', { name: 'Export', exact: true }).click();
   assert.equal(
     await page.getByRole('button', { name: 'SRT', exact: true }).getAttribute('aria-pressed'),
     'true',
@@ -642,7 +628,7 @@ try {
     ...Buffer.from(plainText),
   ]);
   await page.reload();
-  await page.locator('summary').filter({ hasText: 'Export options' }).click();
+  await monitor.getByRole('button', { name: 'Export', exact: true }).click();
   assert.equal(
     await page
       .getByRole('button', { name: 'Save plain text', exact: true })
@@ -662,7 +648,12 @@ try {
   );
   // A prepared upload can be replaced with a URL without first removing it.
   // The file row keeps Change file / Use link / Remove in one overflow menu.
+  const revealSetup = async () => {
+    const setup = page.getByRole('button', { name: 'Project setup', exact: true });
+    if (await setup.getAttribute('aria-expanded') === 'false') await setup.click();
+  };
   const useLink = async () => {
+    await revealSetup();
     await page.getByRole('button', { name: 'File actions', exact: true }).click();
     await page.getByRole('menuitem', { name: 'Use link', exact: true }).click();
   };
@@ -765,8 +756,8 @@ try {
       const cue = row.getBoundingClientRect();
       return {
         timelineVisible: controls.top >= bounds.top - 1 && controls.bottom <= bounds.bottom + 1,
-        cueBelowTimeline: cue.top >= controls.bottom - 1,
-        toolbarClear: !toolbar || toolbar.getBoundingClientRect().bottom <= controls.top + 1,
+        cueClear: cue.top >= controls.bottom - 1 || cue.bottom <= controls.top + 1,
+        toolbarClear: !toolbar || toolbar.getBoundingClientRect().bottom <= controls.top + 1 || toolbar.getBoundingClientRect().top >= controls.bottom - 1,
         cueViewportHeight: scroll.clientHeight,
       };
     }, id);
@@ -775,9 +766,9 @@ try {
       true,
       `${id}: timeline must stay in the transcript viewport`,
     );
-    assert.equal(layout.cueBelowTimeline, true, `${id}: controls must not cover the revealed cue`);
+    assert.equal(layout.cueClear, true, `${id}: controls must not cover the revealed cue`);
     assert.equal(layout.toolbarClear, true, `${id}: timeline must not overlap the toolbar`);
-    assert(layout.cueViewportHeight >= 140, 'compact layouts must retain usable transcript space');
+    assert(layout.cueViewportHeight >= 140, `compact layouts must retain usable transcript space (${layout.cueViewportHeight}px)`);
   };
   for (const [index, viewport] of [
     { width: 1400, height: 900 },
@@ -802,7 +793,7 @@ try {
     const selectedRow = page.locator('article[data-dub-row-id="long-91"]');
     await selectedRow.locator('[data-segment-options-trigger]').click();
     assert.equal(
-      await selectedRow.getByRole('spinbutton', { name: 'Start', exact: true }).inputValue(),
+      await (index ? page.getByRole('dialog') : selectedRow).getByRole('spinbutton', { name: 'Start', exact: true }).inputValue(),
       (273 + (index + 1) * 0.1).toFixed(2),
     );
     await page.waitForFunction(
@@ -825,6 +816,10 @@ try {
       );
       assert.equal(timing.end, cueIndex * 3 + 2);
     }
+    if (index) {
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() => document.activeElement?.hasAttribute('data-segment-options-trigger'));
+    }
     // Expanded row measurements and a resized content prefix must not corrupt
     // subsequent virtualized reveals.
     await timeline.locator('[data-timeline-segment="long-5"]').click();
@@ -833,18 +828,33 @@ try {
     await timeline.locator('[data-timeline-segment="long-110"]').click();
     await assertTimelineCueVisible('long-110');
     await timeline.locator('[data-timeline-segment="long-91"]').click();
-    await selectedRow.locator('[data-segment-options-trigger]').click();
+    if (!index) await selectedRow.locator('[data-segment-options-trigger]').click();
+    const jump = page.getByRole('spinbutton', { name: 'Go to segment' });
+    await jump.fill('115');
+    await jump.press('Enter');
+    await assertTimelineCueVisible('long-114');
+    const find = page.getByRole('textbox', { name: 'Search text…' });
+    await jump.press('Control+f');
+    assert(await find.evaluate((element) => element === document.activeElement));
+    await find.fill('Original cue 23');
+    await find.press('Enter');
+    await assertTimelineCueVisible('long-22');
+    assert(await find.evaluate((element) => element.getBoundingClientRect().top >= 0));
+    await find.fill('');
     await timeline.locator('[data-timeline-segment="long-0"]').click();
     await assertTimelineCueVisible('long-0');
   }
   // Error notices sit above the same virtualized list without resizing the
   // scrollport. Appearing, growing and dismissing one must keep reveals accurate.
-  const generationNotice = page.locator('[data-slot="dub-transcript-scroll"] [role="alert"]');
+  const generationNotice = page
+    .locator('[data-slot="dub-transcript-scroll"] [role="alert"]')
+    .filter({ has: page.getByRole('button', { name: 'Dismiss', exact: true }) });
   for (const hint of [
     'Retry generation after the model is ready.',
     'Retry generation after the model is ready. Confirm that the selected voice model is installed and its reference clip can be read. The existing transcript remains editable while the model problem is resolved. No cue edits need to be discarded, and generation can be retried when the local engine is available again.',
   ]) {
     generationFailure = { reason: 'The voice model could not generate this dub.', hint };
+    await revealSetup();
     await page.getByRole('button', { name: 'Generate dubbing · 2 new clips', exact: true }).click();
     await generationNotice.getByText(hint, { exact: true }).waitFor();
     await timeline.locator('[data-timeline-segment="long-90"]').click();
@@ -856,6 +866,7 @@ try {
   await assertTimelineCueVisible('long-0');
   // A mix failure carries the row index even when the backend omits its ID.
   generationFailure = { error_code: 'dub_speech_missing', segment: 90 };
+  await revealSetup();
   await page.getByRole('button', { name: 'Generate dubbing · 2 new clips', exact: true }).click();
   await generationNotice.getByRole('button', { name: /^Segment 91 of / }).click({ timeout: 5000 });
   await assertTimelineCueVisible('long-90');
@@ -986,9 +997,9 @@ try {
       segments: current.segments.map(({ plan, fit_status, ...segment }) => segment),
     }));
   });
-  await issues.getByText('Flagged segments: 0', { exact: true }).waitFor();
-  assert.equal(await nextIssue.isDisabled(), true);
-  assert.equal(await previousIssue.isDisabled(), true);
+  await page.getByText('Flagged segments: 0', { exact: true }).waitFor();
+  assert.equal(await nextIssue.count(), 0);
+  assert.equal(await previousIssue.count(), 0);
 
   // A later successful translation clears the scalar error, but an earlier
   // language's failure must remain discoverable when switching back to it.
@@ -1009,7 +1020,7 @@ try {
     }));
     setDubTarget('German', 'de');
   });
-  await issues.getByText('Flagged segments: 0', { exact: true }).waitFor();
+  await page.getByText('Flagged segments: 0', { exact: true }).waitFor();
   await page.evaluate(async () => {
     const { setDubTarget } = await import('/src/features/dub/dub-session.ts');
     setDubTarget('French', 'fr');
@@ -1023,7 +1034,7 @@ try {
     const { setDubTarget } = await import('/src/features/dub/dub-session.ts');
     setDubTarget('German', 'de');
   });
-  await issues.getByText('Flagged segments: 0', { exact: true }).waitFor();
+  await page.getByText('Flagged segments: 0', { exact: true }).waitFor();
   assert.equal(await translationRow.locator('[title*="French translation failed"]').count(), 0);
   await page.evaluate(async () => {
     const { setDubTarget } = await import('/src/features/dub/dub-session.ts');
@@ -1044,8 +1055,8 @@ try {
       },
     ]);
   });
-  await issues.getByText('Flagged segments: 0', { exact: true }).waitFor();
-  assert.equal(await nextIssue.isDisabled(), true);
+  await page.getByText('Flagged segments: 0', { exact: true }).waitFor();
+  assert.equal(await nextIssue.count(), 0);
   assert.equal(await translationRow.locator('[title*="French translation failed"]').count(), 0);
   assert.deepEqual(errors, []);
   assert.deepEqual(vidstackWarnings, []);

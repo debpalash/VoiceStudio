@@ -735,6 +735,7 @@
     "engine_cannot_reuse_sample": "{{engine}} kan inte använda referensljud och kan därför inte återskapa den sparade rösten från dess exempel. Byt till en motor som stöder röstkloning, till exempel OmniVoice."
   },
   "dub": {
+    "project_setup": "Projektinställningar",
     "clip_takes": "Välj tagning för klippexport",
     "clip_latest": "Använd alltid den senaste tagningen",
     "timing_label": "Tajming",
@@ -771,6 +772,7 @@
     "transcript": "Avskrift",
     "generate_dub": "Generera Dub",
     "upload_transcribe": "Ladda upp och transkribera",
+    "prep_captions": "Hämtar undertexter…",
     "prep_download": "Laddar ned video...",
     "prep_extract": "Extraherar ljud...",
     "prep_demucs": "Separerar sång/musik (Demucs)...",
@@ -964,8 +966,6 @@
     "issue_fast": "Ljudet har snabbats upp mer än 1,5×.",
     "issue_fast_solution": "Lyssna först. Om det låter för snabbt, korta texten eller förläng intervallet och generera segmentet igen.",
     "regen_one": "Generera detta segment igen…",
-    "listen_complete": "Lyssna på hela dubbningen",
-    "listen_saved_hint": "Spelar det sparade, sammanfogade spåret med tidsanpassningar. Inget tal genereras.",
     "watch_video": "Se video",
     "export_destination_hint": "Export öppnar ett fönster där du väljer filnamn och mapp.",
     "export_saved": "Fil sparad",
@@ -993,7 +993,6 @@
     "flow_individual_hint": "Ett ljudklipp per undertext. Snävare tider, men talet kan låta hackigt.",
     "flow_prepare_hint": "Förbered materialet först. Detta steg skapar ingen röst.",
     "flow_replace_srt": "Att ersätta SRT-filen ändrar projektets text. Granska förberedelsen innan du fortsätter.",
-    "flow_ready": "Dubbning klar · komplett ljudspår sammanfogat",
     "flow_listened": "Jag har lyssnat på resultatet (valfritt)",
     "flow_continue_count": "Fortsätt · {{amount}} nya ljudklipp",
     "flow_generate_count": "Skapa dubbning · {{amount}} nya ljudklipp",
@@ -1755,6 +1754,9 @@
     "story": "Berättelse"
   },
   "projectActions": {
+    "switch": "Byt projekt",
+    "save_new": "Spara och starta nytt projekt",
+    "start_unsaved": "Starta utan att spara",
     "open": "Öppna ”{{name}}” och ersätta det aktuella utkastet? Spara ditt arbete först.",
     "save_copy": "Spara en kopia",
     "new": "Nytt projekt",

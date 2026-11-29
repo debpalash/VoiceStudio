@@ -115,10 +115,10 @@ export function DubProjectGuide({
   return (
     <nav
       aria-label={t('dub.guide_title')}
-      className="shrink-0 border-b border-border/50 bg-muted/10 px-4 py-3"
+      className="@container/guide shrink-0 border-b border-border/50 bg-muted/10 px-4 py-3"
     >
       <div className="mb-2 flex flex-wrap items-center justify-between gap-1 text-xs">
-        <span className="font-medium">
+        <span className="text-sm font-semibold">
           {state.allComplete ? (
             t('dub.guide_all_done')
           ) : (
@@ -131,23 +131,37 @@ export function DubProjectGuide({
           {t('dub.guide_progress', { amount: state.completed.filter(Boolean).length })}
         </span>
       </div>
-      <ol className="grid grid-cols-5 gap-1 max-[1100px]:grid-cols-3">
+      <ol className="flex flex-col gap-px @min-[26rem]/guide:flex-row @min-[26rem]/guide:gap-1">
         {STEPS.map((step, index) => {
           const done = state.completed[index];
           const current = index === state.next;
           return (
-            <li key={step}>
+            <li key={step} className="min-w-0 flex-1">
               <button
                 type="button"
+                aria-label={
+                  t('dub.guide_' + step) +
+                  ' · ' +
+                  t(
+                    done
+                      ? 'dub.guide_complete'
+                      : current
+                        ? state.running
+                          ? 'dub.guide_running'
+                          : 'dub.guide_now'
+                        : 'dub.guide_pending',
+                  )
+                }
+                title={t('dub.guide_' + step)}
                 onClick={() => onSelect(step)}
                 disabled={disabled || index > state.next}
                 aria-current={current ? 'step' : undefined}
                 className={cn(
-                  'flex h-full w-full items-start gap-1.5 rounded-lg border px-2 py-2 text-left text-[11px] disabled:cursor-default',
+                  'flex h-full w-full flex-row items-center gap-2 @min-[26rem]/guide:flex-col @min-[26rem]/guide:items-start @min-[34rem]/guide:flex-row @min-[34rem]/guide:items-center @min-[34rem]/guide:gap-1.5 border-s-2 @min-[26rem]/guide:border-s-0 @min-[26rem]/guide:border-b-2 px-1 py-1 text-start text-xs disabled:cursor-default',
                   done
-                    ? 'border-emerald-500/25 bg-emerald-500/10'
+                    ? 'border-primary/50'
                     : current
-                      ? 'border-primary/50 bg-primary/10'
+                      ? 'border-primary text-primary'
                       : 'border-transparent text-muted-foreground',
                 )}
               >
@@ -166,9 +180,11 @@ export function DubProjectGuide({
                     index + 1
                   )}
                 </span>
-                <span>
-                  <span className="block font-medium">{t('dub.guide_' + step)}</span>
-                  <span className="text-[10px] text-muted-foreground">
+                <span className="min-w-0">
+                  <span className="block break-words font-medium leading-tight">
+                    {t('dub.guide_' + step)}
+                  </span>
+                  <span className="sr-only">
                     {t(
                       done
                         ? 'dub.guide_complete'
@@ -191,14 +207,14 @@ export function DubProjectGuide({
             ? audioBlocked
             : t('dub.guide_' + state.nextStep + '_hint')}
         </p>
-        {!state.running && (
+        {!state.running && (state.nextStep === 'source' || state.nextStep === 'voice') && (
           <Button
             size="xs"
             variant="secondary"
-            disabled={disabled || (state.nextStep === 'audio' && Boolean(audioBlocked))}
+            disabled={disabled}
             onClick={() => onSelect(state.nextStep)}
           >
-            {t(state.nextStep === 'export' ? 'dub.listen_complete' : 'dub.guide_continue')}
+            {t('dub.guide_continue')}
             <ArrowRightIcon />
           </Button>
         )}

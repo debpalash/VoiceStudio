@@ -72,7 +72,7 @@ it('does not treat partial takes or an old unknown track as a completed current 
 it('offers the next action and keeps future actions disabled', () => {
   const select = vi.fn();
   render(<DubProjectGuide session={session()} code="en" disabled={false} onSelect={select} />);
-  fireEvent.click(screen.getByRole('button', { name: /dub.guide_continue/ }));
+  fireEvent.click(screen.getByRole('button', { name: /dub.guide_audio.*dub.guide_now/ }));
   expect(select).toHaveBeenCalledWith('audio');
   expect(screen.getByRole('button', { name: /dub.guide_export/ }).hasAttribute('disabled')).toBe(
     true,

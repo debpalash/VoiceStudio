@@ -79,7 +79,11 @@ def test_downloaded_vtt_ingest_persists_only_dialogue(monkeypatch):
     track.write_text("WEBVTT\n\nNOTE explanation\n00:00.000 --> 00:01.000\nComment example.\n\n00:01.000 --> 00:02.000\nNOTE real dialogue.\n", encoding="utf-8")
     # Only the external download transport is replaced; parsing, native
     # extraction, hashing, job admission and SQLite persistence are real.
-    monkeypatch.setattr(pipeline, "yt_download_sync", lambda *args, **kwargs: (str(media), "Fixture", [str(track)]))
+    def download(*args, metadata, **kwargs):
+        metadata["language"] = "en"
+        return str(media), "Fixture", [str(track)]
+
+    monkeypatch.setattr(pipeline, "yt_download_sync", download)
 
     async def prepare():
         stream = pipeline.ingest_pipeline(job_id, str(job_dir), {"kind": "url", "url": "https://example.invalid/fixture", "input_type": "audio", "fetch_subs": True})
@@ -95,6 +99,7 @@ def test_downloaded_vtt_ingest_persists_only_dialogue(monkeypatch):
         asyncio.run(prepare())
         pipeline._dub_jobs.pop(job_id, None)
         job = pipeline.get_job(job_id)
+        assert job["media_language"] == "en"
         assert job["youtube_subs"]["en"] == [{"start": 1.0, "end": 2.0, "text": "NOTE real dialogue."}]
     finally:
         pipeline._dub_jobs.pop(job_id, None)
@@ -266,3 +271,50 @@ def test_downloaded_vtt_skips_invalid_timing_without_inventing_zero_start(tmp_pa
     assert parse_vtt_segments(str(track)) == [
         {"start": 5.5, "end": 6.0, "text": "Real dialogue"},
     ]
+
+
+def test_caption_selection_requires_language_evidence_for_multilingual_tracks():
+    from api.routers.dub_core import _select_downloaded_caption_track
+
+    tracks = {lang: [{"text": lang}] for lang in ("de", "en")}
+    assert _select_downloaded_caption_track(tracks, None) is None
+    assert _select_downloaded_caption_track(tracks, "en-US") == "en"
+    assert _select_downloaded_caption_track(tracks, "fr") is None
+    tracks["en-orig"] = tracks["en"]
+    assert _select_downloaded_caption_track(tracks, None) == "en-orig"
+
+
+def test_caption_pass_announces_its_stage_and_keeps_video_percent_separate(monkeypatch, tmp_path):
+    import yt_dlp
+    from services import dub_pipeline as pipeline
+
+    video = tmp_path / "original.mp4"
+    video.write_bytes(b"prepared video fixture")
+    progress = []
+
+    class Downloader:
+        def __init__(self, options):
+            self.options = options
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *_args):
+            pass
+
+        def add_post_processor(self, processor, when):
+            pass
+
+        def extract_info(self, url, download):
+            for hook in self.options["progress_hooks"]:
+                hook({"status": "downloading", "total_bytes": 2, "downloaded_bytes": 1})
+            return {"title": "Lecture", "subtitles": {"en": [], "fr": []}}
+
+        def prepare_filename(self, info):
+            return str(video)
+
+    monkeypatch.setattr(yt_dlp, "YoutubeDL", Downloader)
+    monkeypatch.setattr(pipeline, "_ensure_browser_playable_mp4", lambda path: path)
+    pipeline.yt_download_sync("https://www.youtube.com/watch?v=fixture", str(tmp_path),
+                              fetch_subs=True, progress_hook=progress.append)
+    assert [event["status"] for event in progress] == ["downloading", "captions"]

@@ -72,7 +72,7 @@ export function DubNarrationPanel({
   };
   return (
     <details
-      open={!dubGuideState(session, code).audioReady}
+      open={Boolean(session.narrationWanted || active) && !dubGuideState(session, code).audioReady}
       data-slot="dub-narration"
       className="shrink-0 space-y-2 border-b bg-muted/15 px-4 py-3"
     >

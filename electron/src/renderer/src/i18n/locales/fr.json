@@ -737,6 +737,7 @@
     "engine_cannot_reuse_sample": "{{engine}} ne peut pas utiliser d'audio de référence ; il ne peut donc pas régénérer cette voix enregistrée à partir de son échantillon. Choisissez un moteur compatible avec le clonage de voix, comme OmniVoice."
   },
   "dub": {
+    "project_setup": "Configuration du projet",
     "clip_takes": "Choisir la prise à exporter",
     "clip_latest": "Toujours utiliser la dernière prise",
     "timing_label": "Synchronisation",
@@ -773,6 +774,7 @@
     "transcript": "Transcription",
     "generate_dub": "Générer un doublage",
     "upload_transcribe": "Télécharger et transcrire",
+    "prep_captions": "Téléchargement des sous-titres…",
     "prep_download": "Téléchargement de la vidéo…",
     "prep_extract": "Extraction du son…",
     "prep_demucs": "Séparation chant/musique (Demucs)…",
@@ -966,8 +968,6 @@
     "issue_fast": "L’audio a été accéléré de plus de 1,5×.",
     "issue_fast_solution": "Écoutez d’abord. Si le débit est trop rapide, raccourcissez le texte ou allongez l’intervalle, puis régénérez ce segment.",
     "regen_one": "Régénérer ce segment…",
-    "listen_complete": "Écouter le doublage complet",
-    "listen_saved_hint": "Lit la piste enregistrée et assemblée, avec ses ajustements de minutage. Aucune voix n’est générée.",
     "watch_video": "Voir la vidéo",
     "export_destination_hint": "L’export ouvre une fenêtre pour choisir le nom du fichier et le dossier.",
     "export_saved": "Fichier enregistré",
@@ -995,7 +995,6 @@
     "flow_individual_hint": "Un audio par sous-titre. Durées plus précises, mais parole parfois hachée.",
     "flow_prepare_hint": "Prépare d’abord les fichiers. Cette étape ne génère pas de voix.",
     "flow_replace_srt": "Remplacer le SRT change le texte du projet. Vérifiez la préparation avant de continuer.",
-    "flow_ready": "Doublage prêt · piste complète assemblée",
     "flow_listened": "J’ai écouté le résultat (facultatif)",
     "flow_continue_count": "Continuer · {{amount}} nouveaux audios",
     "flow_generate_count": "Générer le doublage · {{amount}} nouveaux audios",
@@ -1757,6 +1756,9 @@
     "story": "Histoire"
   },
   "projectActions": {
+    "switch": "Changer de projet",
+    "save_new": "Enregistrer et créer un projet",
+    "start_unsaved": "Commencer sans enregistrer",
     "open": "Ouvrir « {{name}} » et remplacer le brouillon actuel ? Enregistrez votre travail au préalable.",
     "save_copy": "Enregistrer une copie",
     "new": "Nouveau projet",

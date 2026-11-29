@@ -190,3 +190,16 @@ it('keeps blocking when the plan route exists but the check fails', async () => 
     true,
   );
 });
+
+it('keeps a checked plan visible while its speech engine is starting', async () => {
+  vi.mocked(apiJson).mockResolvedValue({ total: 1, reuse: 0, synthesize: 1, silence: 0, forced: 0 });
+  const start = vi.fn();
+  const view = render(<DubGenerationReview {...props} inline readinessMessage="Starting engine" onConfirm={start} />);
+  const run = await screen.findByRole('button', { name: /dub.flow_generate_count/ });
+  expect(run.hasAttribute('disabled')).toBe(true);
+  fireEvent.click(run);
+  expect(start).not.toHaveBeenCalled();
+  view.rerender(<DubGenerationReview {...props} inline onConfirm={start} />);
+  fireEvent.click(run);
+  expect(start).toHaveBeenCalledOnce();
+});

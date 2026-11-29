@@ -325,9 +325,12 @@ export function DubTimeline({
   return (
     <section
       aria-label={t('segmentEditing.timeline')}
-      className="studio-panel p-3 shadow-sm [@media(max-height:700px)]:p-2"
+      className="border-b border-border/50 bg-card/30 px-4 py-1.5"
     >
-      <div className="mb-2 flex justify-end gap-1">
+      <div className="flex items-center justify-end gap-1">
+        <h2 className="me-auto text-xs font-medium text-muted-foreground">
+          {t('segmentEditing.timeline')}
+        </h2>
         <Button
           size="icon-sm"
           variant="ghost"
@@ -371,7 +374,7 @@ export function DubTimeline({
                 ((event.clientX - bounds.left) / bounds.width) * duration,
               );
           }}
-          className="relative h-16 touch-none overflow-hidden rounded-lg border border-border/50 bg-muted/20 [background-image:repeating-linear-gradient(90deg,transparent_0,transparent_calc(10%_-_1px),color-mix(in_oklch,var(--border),transparent_55%)_10%)] [@media(max-height:700px)]:h-14"
+          className="relative h-12 touch-none overflow-hidden rounded-lg border border-border/50 bg-muted/20 [background-image:repeating-linear-gradient(90deg,transparent_0,transparent_calc(10%_-_1px),color-mix(in_oklch,var(--border),transparent_55%)_10%)] [@media(max-height:700px)]:h-9"
         >
           <canvas
             ref={onsetCanvas}
@@ -412,12 +415,12 @@ export function DubTimeline({
               onPointerUp={finish}
               onPointerCancel={(event) => finish(event, false)}
               className={cn(
-                'absolute top-2 flex h-10 min-w-0 cursor-grab items-center overflow-hidden rounded-sm bg-primary/30 px-0 text-[10px] font-medium text-foreground outline-none transition-[box-shadow,background-color] active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-ring [@media(max-height:700px)]:top-1',
+                'absolute inset-y-1 flex min-w-0 cursor-grab items-center overflow-hidden rounded-sm bg-primary/30 px-0 text-[10px] font-medium text-foreground outline-none transition-[box-shadow,background-color] active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-ring [@media(max-height:700px)]:top-1',
                 selectedId === segment.id && 'border-primary/70 bg-primary/35 shadow-sm',
                 focusId === segment.id &&
                   editMode &&
                   'ring-2 ring-primary ring-offset-1 ring-offset-background',
-                readyIds?.has(segment.id) && 'bg-emerald-500/35',
+                readyIds?.has(segment.id) && 'bg-primary/25',
                 issueSeverities?.get(segment.id) === 'warning' && 'bg-warning/60',
                 issueSeverities?.get(segment.id) === 'error' && 'bg-destructive/60',
                 overlaps.has(segment.id) && 'border-destructive bg-destructive/20',

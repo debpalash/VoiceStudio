@@ -737,6 +737,7 @@
     "engine_cannot_reuse_sample": "{{engine}} no puede usar audio de referencia, así que no puede volver a generar esta voz guardada a partir de su muestra. Cambia a un motor compatible con la clonación de voz, como OmniVoice."
   },
   "dub": {
+    "project_setup": "Configuración del proyecto",
     "clip_takes": "Elegir una toma para exportar el clip",
     "clip_latest": "Usar siempre la última toma",
     "timing_label": "Sincronización",
@@ -773,6 +774,7 @@
     "transcript": "Transcripción",
     "generate_dub": "Generar doblaje",
     "upload_transcribe": "Cargar y transcribir",
+    "prep_captions": "Descargando subtítulos…",
     "prep_download": "Descargando vídeo…",
     "prep_extract": "Extrayendo audio…",
     "prep_demucs": "Separando voz/música (Demucs)…",
@@ -966,8 +968,6 @@
     "issue_fast": "El audio se ha acelerado más de 1,5×.",
     "issue_fast_solution": "Escúchalo primero. Si suena demasiado rápido, acorta el texto o amplía su intervalo y regenera este fragmento.",
     "regen_one": "Regenerar este fragmento…",
-    "listen_complete": "Escuchar doblaje completo",
-    "listen_saved_hint": "Reproduce la pista guardada y unida, con los ajustes de tiempo. No genera voz.",
     "watch_video": "Ver vídeo",
     "export_destination_hint": "Al exportar se abre una ventana para elegir el nombre y la carpeta.",
     "export_saved": "Archivo guardado",
@@ -995,7 +995,6 @@
     "flow_individual_hint": "Un audio por subtítulo. Tiempos más ajustados, pero la voz puede sonar entrecortada.",
     "flow_prepare_hint": "Primero se prepara el material. Este paso no genera voz.",
     "flow_replace_srt": "Sustituir el SRT cambia el texto de este proyecto. Revisa la preparación antes de continuar.",
-    "flow_ready": "Doblaje listo · pista completa montada",
     "flow_listened": "Ya he escuchado el resultado (opcional)",
     "flow_continue_count": "Continuar · {{amount}} audios nuevos",
     "flow_generate_count": "Generar doblaje · {{amount}} audios nuevos",
@@ -1757,6 +1756,9 @@
     "story": "Historia"
   },
   "projectActions": {
+    "switch": "Cambiar de proyecto",
+    "save_new": "Guardar y empezar otro proyecto",
+    "start_unsaved": "Empezar sin guardar",
     "open": "¿Abrir «{{name}}» y reemplazar el borrador actual? Guarda tu trabajo primero.",
     "save_copy": "Guardar una copia",
     "new": "Nuevo proyecto",

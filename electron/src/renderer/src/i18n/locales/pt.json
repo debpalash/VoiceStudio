@@ -737,6 +737,7 @@
     "engine_cannot_reuse_sample": "{{engine}} não consegue usar áudio de referência, por isso não pode gerar novamente esta voz salva a partir da amostra. Mude para um motor compatível com clonagem de voz, como o OmniVoice."
   },
   "dub": {
+    "project_setup": "Configuração do projeto",
     "clip_takes": "Escolher a tomada para exportar o clipe",
     "clip_latest": "Usar sempre a tomada mais recente",
     "timing_label": "Sincronização",
@@ -773,6 +774,7 @@
     "transcript": "Transcrição",
     "generate_dub": "Gerar dublagem",
     "upload_transcribe": "Carregar e transcrever",
+    "prep_captions": "Baixando legendas…",
     "prep_download": "Baixando vídeo…",
     "prep_extract": "Extraindo áudio…",
     "prep_demucs": "Separando vocais/música (Demucs)…",
@@ -966,8 +968,6 @@
     "issue_fast": "O áudio foi acelerado mais de 1,5×.",
     "issue_fast_solution": "Ouça primeiro. Se estiver demasiado rápido, encurte o texto ou alargue o intervalo e gere novamente este segmento.",
     "regen_one": "Gerar novamente este segmento…",
-    "listen_complete": "Ouvir a dobragem completa",
-    "listen_saved_hint": "Reproduz a faixa guardada e montada, com os ajustes de tempo. Não gera voz.",
     "watch_video": "Ver vídeo",
     "export_destination_hint": "A exportação abre uma janela para escolher o nome e a pasta.",
     "export_saved": "Ficheiro guardado",
@@ -995,7 +995,6 @@
     "flow_individual_hint": "Um áudio por legenda. Tempos mais precisos, mas a voz pode soar fragmentada.",
     "flow_prepare_hint": "Primeiro prepara o material. Este passo não gera voz.",
     "flow_replace_srt": "Substituir o SRT altera o texto do projeto. Reveja a preparação antes de continuar.",
-    "flow_ready": "Dobragem pronta · faixa completa montada",
     "flow_listened": "Já ouvi o resultado (opcional)",
     "flow_continue_count": "Continuar · {{amount}} novos áudios",
     "flow_generate_count": "Gerar dobragem · {{amount}} novos áudios",
@@ -1757,6 +1756,9 @@
     "story": "História"
   },
   "projectActions": {
+    "switch": "Trocar de projeto",
+    "save_new": "Salvar e iniciar outro projeto",
+    "start_unsaved": "Iniciar sem salvar",
     "open": "Abrir “{{name}}” e substituir o rascunho atual? Salve seu trabalho primeiro.",
     "save_copy": "Salvar uma cópia",
     "new": "Novo projeto",
