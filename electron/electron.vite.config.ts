@@ -64,7 +64,12 @@ export default defineConfig({
       {
         name: 'app-identity',
         transformIndexHtml(html) {
-          return html.replaceAll('__APP_PRODUCT_NAME__', PRODUCT_NAME);
+          return {
+            html: html.replaceAll('__APP_PRODUCT_NAME__', PRODUCT_NAME),
+            // The app protocol serves assets from the root even when the API reference
+            // changes the document path. Resolve the entry scripts there on reload.
+            tags: [{ tag: 'base', attrs: { href: '/' }, injectTo: 'head-prepend' as const }],
+          };
         },
       },
       {

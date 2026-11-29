@@ -142,6 +142,13 @@ test('consent: declining analytics keeps the app usable and sends nothing', asyn
     async ({ page, backend }) => {
       const yes = page.getByRole('button', { name: 'Yes, share anonymous stats', exact: true });
       const no = page.getByRole('button', { name: 'No thanks', exact: true });
+      const prompt = page.getByRole('complementary', { name: 'Help improve VoiceStudio?' });
+      const disclosure = prompt.locator('summary');
+      await disclosure.waitFor();
+      assert.equal(await yes.isVisible(), false);
+      assert.equal(await no.isVisible(), false);
+      await disclosure.focus();
+      await disclosure.press('Enter');
       await yes.waitFor();
       assert.equal(await no.isVisible(), true, 'Both choices must carry equal weight');
       await no.click();
@@ -346,6 +353,18 @@ test('harness: seeding survives a document without storage access', async (t) =>
   await withApp(t, {}, async ({ page }) => {
     await page.goto('data:text/html,<p>no storage here</p>');
     await page.getByText('no storage here').waitFor();
+  });
+});
+
+test('reloading an API reference section keeps desktop assets and navigation working', async (t) => {
+  await withApp(t, {}, async ({ page }) => {
+    await page.evaluate(() => { location.hash = '/settings/openapi'; });
+    await page.waitForFunction(() => location.pathname.startsWith('/api-reference/'));
+    await page.reload();
+    await page.locator('.scalar-app').first().waitFor();
+    assert.equal(await page.evaluate(() => location.hash), '#/settings/openapi');
+    await page.evaluate(() => { location.hash = '/projects'; });
+    await page.getByRole('searchbox', { name: /Search dubs/ }).waitFor();
   });
 });
 
