@@ -62,8 +62,9 @@ function useIngest(onAccept?: AcceptReference, sharedPick?: PickToken): IngestFn
     // An accepted long clip gets ReferenceUsageNote beside it instead: how
     // much of it the active engine really uses (#2281).
     if (!result.ok) {
-      const duration = Math.round(result.durationSeconds ?? 0);
-      toast.error(t('tts_errors.too_long', { duration, max: REF_HARD_MAX_SECONDS }));
+      toast.error(
+        t('tts_errors.too_long', { duration: result.durationSeconds, max: REF_HARD_MAX_SECONDS }),
+      );
     }
   };
 }

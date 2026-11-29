@@ -65,6 +65,7 @@ from omnivoice.utils.audio import (
     clone_ref_transcript_too_long_message,
     cross_fade_chunks,
     fade_and_pad_audio,
+    format_reference_duration,
     load_audio,
     remove_silence_safe,
     trim_passage_to_pauses,
@@ -1122,7 +1123,7 @@ class OmniVoice(PreTrainedModel):
             if ref_wav.size(-1) > max_auto_samples:
                 raise ValueError(
                     f"{CLONE_REF_TOO_LONG_MARKER} Reference audio is "
-                    f"{ref_duration:.1f} seconds long; automatic transcript-free "
+                    f"{format_reference_duration(ref_duration)} seconds long; automatic transcript-free "
                     "selection supports at most 75 seconds. Trim the audio to a "
                     "3-10 second speech passage."
                 )
@@ -1145,7 +1146,7 @@ class OmniVoice(PreTrainedModel):
                     # transcript advice in the generic message is a dead end.
                     raise ValueError(
                         f"{CLONE_REF_TOO_LONG_MARKER} Reference audio is "
-                        f"{ref_duration:.1f} seconds long; a transcript only "
+                        f"{format_reference_duration(ref_duration)} seconds long; a transcript only "
                         f"works up to {CLONE_REF_TEXT_MAX_SECONDS:.0f} seconds. "
                         "Trim the audio and transcript to a 3-10 second "
                         "passage. A longer clip needs a speech-to-text model "
