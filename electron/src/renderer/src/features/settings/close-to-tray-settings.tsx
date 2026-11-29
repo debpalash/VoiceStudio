@@ -49,7 +49,7 @@ export function CloseToTraySettings() {
       .catch(() => {
         // The main process could not save it: keep the last confirmed value.
         setEnabled(confirmedRef.current);
-        toast.error(t('settings.close_to_tray_failed'));
+        toast.error(t('settings.save_failed'));
       });
   };
 

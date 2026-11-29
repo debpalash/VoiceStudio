@@ -85,3 +85,30 @@ it('requires nothing in the browser build (no bridge)', async () => {
   render(<AccountConsent onRequirementChange={required} />);
   await waitFor(() => expect(required).toHaveBeenLastCalledWith(false));
 });
+
+it('can retry a failed local account read without blocking offline setup', async () => {
+  const account = bridgeWith({});
+  account.get.mockRejectedValueOnce(new Error('read failed'));
+  const required = vi.fn();
+  render(<AccountConsent onRequirementChange={required} />);
+  const retry = await screen.findByRole('button', { name: 'account.retry' });
+  expect(required).toHaveBeenLastCalledWith(false);
+  fireEvent.click(retry);
+  expect(await screen.findByText('account.use_no')).toBeVisible();
+  expect(required).toHaveBeenLastCalledWith(true);
+  expect(account.setSwitches).not.toHaveBeenCalled();
+  expect(account.signIn).not.toHaveBeenCalled();
+});
+
+it('reports a choice that applied for this session but could not be saved', async () => {
+  const account = bridgeWith({});
+  render(<AccountConsent />);
+  const button = await screen.findByRole('button', { name: 'account.use_yes' });
+  account.setSwitches.mockRejectedValueOnce(new Error('disk full'));
+  account.get.mockResolvedValueOnce({ ...base, prompted: true, accountEnabled: true });
+  fireEvent.click(button);
+  expect(await screen.findByRole('alert')).toHaveTextContent('settings.save_failed');
+  expect(button).toHaveAttribute('aria-pressed', 'true');
+  fireEvent.click(button);
+  await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
+});

@@ -14,7 +14,7 @@ export function AccountConsent({
   onRequirementChange?: (required: boolean) => void;
 }) {
   const { t } = useTranslation();
-  const { state, loading, setSwitches } = useAccount();
+  const { state, loading, readFailed, retryRead, setSwitches } = useAccount();
   const [answeredHere, setAnsweredHere] = useState(false);
   const [saving, setSaving] = useState(false);
   const [failed, setFailed] = useState(false);
@@ -23,6 +23,14 @@ export function AccountConsent({
     if (!loading) onRequirementChange?.(required || saving);
   }, [required, loading, saving, onRequirementChange]);
 
+  if (readFailed && !state)
+    return (
+      <fieldset className="space-y-2">
+        <legend>{t('account.menu_settings')}</legend>
+        <p role="alert">{t('common.error')}</p>
+        <button type="button" onClick={retryRead} className="text-sm underline">{t('account.retry')}</button>
+      </fieldset>
+    );
   if (!state?.available || (!required && !answeredHere)) return null;
 
   async function choose(enabled: boolean) {
@@ -76,7 +84,7 @@ export function AccountConsent({
       </div>
       {failed && (
         <p role="alert" className="text-sm text-destructive">
-          {t('common.error')}
+          {t('settings.save_failed')}
         </p>
       )}
     </fieldset>

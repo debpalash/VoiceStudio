@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider, onlineManager } from '@tanstack/react-query';
 import { beforeEach, expect, it, vi } from 'vitest';
-import i18n from '@/i18n';
+import i18n, * as locales from '@/i18n';
 import type { BackendStatus } from '../../../preload/index.d';
 import { BackendGate, delimitedDiagnostic } from './backend-gate';
 
@@ -1408,5 +1408,41 @@ it('offers independent diagnostic consent before setup and keeps the choice thro
     await waitFor(() => expect(toggle).not.toBeChecked());
   } finally {
     localStorage.removeItem('voicestudio.setup.analytics-consent.v1');
+  }
+});
+
+it('shows a retryable region save failure and clears it on success', async () => {
+  backendStatus.runtimeInterrupted = false;
+  const setRuntimeRegion = vi.fn().mockRejectedValueOnce(new Error('disk')).mockResolvedValue('china');
+  bridgeStub.current = { backend: { setRuntimeRegion, getConnection: async () => ({ remote: false }) } };
+  renderGate('setup_required');
+  const choose = () => {
+    fireEvent.click(screen.getByRole('button', { name: i18n.t('firstrun.region_label') }));
+    fireEvent.click(screen.getByRole('option', { name: i18n.t('bootstrap.region_china') }));
+  };
+  choose();
+  const message = await screen.findByText(i18n.t('settings.save_failed'));
+  expect(message).toBeVisible();
+  choose();
+  await waitFor(() => expect(message).not.toBeInTheDocument());
+  expect(setRuntimeRegion).toHaveBeenCalledTimes(2);
+});
+
+it('reports a language load failure and clears it on a successful choice', async () => {
+  backendStatus.runtimeInterrupted = false;
+  const change = vi.spyOn(locales, 'setAppLanguage').mockResolvedValueOnce(false).mockResolvedValue(true);
+  try {
+    renderGate('setup_required');
+    const choose = () => {
+      fireEvent.click(screen.getByRole('button', { name: i18n.t('settings.language') }));
+      fireEvent.click(screen.getByRole('option', { name: /Deutsch/i }));
+    };
+    choose();
+    const message = await screen.findByText(i18n.t('settings.save_failed'));
+    choose();
+    await waitFor(() => expect(message).not.toBeInTheDocument());
+    expect(change).toHaveBeenCalledTimes(2);
+  } finally {
+    change.mockRestore();
   }
 });

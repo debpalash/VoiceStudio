@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { beforeEach, afterEach, describe, expect, it, onTestFinished, vi } from 'vitest';
 import { EventEmitter } from 'node:events';
-import { chmodSync, existsSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 const mocks = vi.hoisted(() => ({
@@ -1591,3 +1591,28 @@ it.each(['darwin', 'win32', 'linux'] as const)(
     await supervisor.shutdown();
   },
 );
+
+it('keeps the active download region when its settings cannot be saved', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('no backend')));
+  vi.stubEnv('OMNIVOICE_BACKEND_CMD', '');
+  vi.stubEnv('VOICESTUDIO_SKIP_BACKEND', '');
+  const supervisor = new BackendSupervisor();
+  try {
+    await supervisor.start();
+    const dir = mkdtempSync(join(tmpdir(), 'vs-region-'));
+    onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+    const getPath = vi.spyOn(app, 'getPath').mockReturnValue(dir);
+    const file = join(dir, 'runtime-preferences.json');
+    expect(supervisor.setRuntimeRegion('global')).toBe('global');
+    // A file cannot be used as the preferences directory on any desktop OS.
+    getPath.mockReturnValue(file);
+    expect(() => supervisor.setRuntimeRegion('china')).toThrow();
+    expect(supervisor.status.runtimeRegion).toBe('global');
+    expect(JSON.parse(readFileSync(file, 'utf8')).region).toBe('global');
+    getPath.mockReturnValue(dir);
+    expect(supervisor.setRuntimeRegion('china')).toBe('china');
+    expect(JSON.parse(readFileSync(file, 'utf8')).region).toBe('china');
+  } finally {
+    await supervisor.shutdown();
+  }
+});

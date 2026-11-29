@@ -221,6 +221,7 @@ function regionLabel({ value, label }: { value: RuntimeRegion; label: string }) 
 function SetupRegion({ status, disabled }: { status: BackendStatus; disabled: boolean }) {
   const { t } = useTranslation();
   const [saving, setSaving] = useState(false);
+  const [failed, setFailed] = useState(false);
   const options = REGIONS.map((value) => ({
     value,
     label: t(value === 'auto' ? 'bootstrap.auto_detect' : `bootstrap.region_${value}`),
@@ -239,14 +240,18 @@ function SetupRegion({ status, disabled }: { status: BackendStatus; disabled: bo
           menuPortal
           disabled={disabled || saving}
           onChange={async (value: RuntimeRegion) => {
+            setFailed(false);
             setSaving(true);
             try {
               await getBridge()?.backend.setRuntimeRegion(value);
+            } catch {
+              setFailed(true);
             } finally {
               setSaving(false);
             }
           }}
         />
+        {failed && <p role="alert" className="mt-1 text-xs text-destructive">{t('settings.save_failed')}</p>}
       </div>
     </div>
   );
