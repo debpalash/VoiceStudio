@@ -55,7 +55,8 @@ Continue and Assemble saved audio. After a current full track is published,
 Listen and Save replace the generation prompt. Projects generated before these
 completion records count their audio as current while every spoken line has a
 saved take and the incremental check reports no changed line, so they open ready
-to save without another assembly pass. Forced regeneration retains its
+to save without another assembly pass. You can open and play a completed track
+from the footer even when its speech engine is unavailable. Forced regeneration retains its
 scope-confirmation dialog. Generated-block playback reads saved WAVs; a line
 without a saved take is auditioned on demand as before, and continuous live TTS
 preview is a separate opt-in control. A backend without the plan route still

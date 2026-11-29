@@ -3026,11 +3026,11 @@ export function DubPage() {
                   <Button
                     disabled={
                       Boolean(session.recovery) ||
-                      ttsBlocker !== null ||
-                      !session.segments.length ||
-                      !code ||
-                      (batchTargets.length > 1 && !translationReady && !agentBatchReady) ||
-                      session.segments.some((segment) => !segment.text.trim())
+                      (batchTargets.length > 1 &&
+                        (ttsBlocker !== null ||
+                          !code ||
+                          (!translationReady && !agentBatchReady) ||
+                          session.segments.some((segment) => !segment.text.trim())))
                     }
                     variant="outline"
                     onClick={() =>

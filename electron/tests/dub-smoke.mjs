@@ -210,6 +210,9 @@ try {
       return route.fulfill({ contentType: 'video/mp4', body: video });
     });
   }
+  await page.route('**/api/dub/download-audio/fixture?*', (route) =>
+    route.fulfill({ contentType: 'audio/wav', body: wave }),
+  );
   await page.route('**/api/dub/audio/fixture', (route) =>
     route.fulfill({ contentType: 'audio/wav', body: wave }),
   );
@@ -254,7 +257,7 @@ try {
       contentType: 'text/event-stream',
       body: generationFailure
         ? `data: ${JSON.stringify({ type: 'error', stage: 'generate', ...generationFailure })}\n\n`
-        : 'data: {"type":"progress","current":0,"total":1}\n\ndata: {"type":"done","tracks":["es"]}\n\n',
+        : 'data: {"type":"progress","current":0,"total":1}\n\ndata: {"type":"done","language_code":"es","tracks":["es"]}\n\n',
     }),
   );
   await page.goto(
@@ -552,8 +555,41 @@ try {
   assert.equal(generation.guidance_scale, 0);
   assert.equal(generation.speed, 0.5);
   assert.equal(generation.instruct, 'calm narrator');
-  await page.locator('summary').filter({ hasText: 'Export options' }).click();
-  assert.equal(await page.getByRole('button', { name: 'Save…', exact: true }).isEnabled(), true);
+  // A finished track remains playable when its synthesis engine later goes offline.
+  const savedEngines = await page.evaluate(async () => {
+    const { queryClient, queryKeys } = await import('/src/lib/query.ts');
+    const engines = queryClient.getQueryData(queryKeys.engines);
+    queryClient.setQueryData(queryKeys.engines, { tts: { active: null, backends: [] } });
+    return engines;
+  });
+  await page.waitForFunction(() => document.body.innerText.includes('Text-to-speech is not ready'));
+  const listen = page
+    .locator('footer')
+    .getByRole('button', { name: 'Listen to complete dub', exact: true });
+  await listen.waitFor();
+  assert.equal(await listen.isEnabled(), true, 'saved playback does not need a TTS engine');
+  await listen.click();
+  assert.equal(await page.locator('[data-slot="dub-complete-audio"] audio').count(), 1);
+  await page.evaluate(async () => {
+    const { setDubMultiTargets } = await import('/src/features/dub/dub-session.ts');
+    setDubMultiTargets([{ lang: 'French', code: 'fr' }]);
+  });
+  assert.equal(
+    await page.locator('footer').getByRole('button', { name: 'Generate 2 dubs' }).isDisabled(),
+    true,
+  );
+  await page.evaluate(async (engines) => {
+    const { setDubMultiTargets } = await import('/src/features/dub/dub-session.ts');
+    setDubMultiTargets([]);
+    const { queryClient, queryKeys } = await import('/src/lib/query.ts');
+    queryClient.setQueryData(queryKeys.engines, engines);
+  }, savedEngines);
+  const exportSummary = page.locator('summary').filter({ hasText: 'Export options' });
+  const saveExport = page.locator('details').filter({ has: exportSummary }).getByRole('button', {
+    name: 'Save…', exact: true,
+  });
+  await exportSummary.click();
+  assert.equal(await saveExport.isEnabled(), true);
   if (video) {
     assert.equal(
       await page.getByRole('switch', { name: 'Burn into video', exact: true }).isDisabled(),
@@ -580,7 +616,7 @@ try {
   await bedLevel.press('ArrowRight');
   await page.getByText('110%', { exact: true }).waitFor();
   rejectExport = true;
-  await page.getByRole('button', { name: 'Save…', exact: true }).click();
+  await saveExport.click();
   await page.getByRole('alert').waitFor();
   assert.equal(await page.getByText('private backend trace').count(), 0);
   assert.equal(exportRequests.at(-1).searchParams.get('preserve_bg'), 'true');
@@ -588,7 +624,7 @@ try {
   await page.getByRole('switch', { name: 'Background audio', exact: true }).click();
   await bedLevel.waitFor({ state: 'hidden' });
   rejectExport = false;
-  await page.getByRole('button', { name: 'Save…', exact: true }).click();
+  await saveExport.click();
   await page.waitForFunction(() => globalThis.__nativeSaveRequests.length === 1);
   let savedExport = await page.evaluate(() => globalThis.__nativeSaveRequests.at(-1));
   assert.match(savedExport.suggestedName, /-es-mp3\.mp3$/);
@@ -606,7 +642,7 @@ try {
   });
   await page.getByRole('button', { name: 'SRT', exact: true }).click();
   await page.getByRole('switch', { name: 'Translation + original', exact: true }).click();
-  await page.getByRole('button', { name: 'Save…', exact: true }).click();
+  await saveExport.click();
   await page.waitForFunction(() => globalThis.__nativeSaveRequests.length === 2);
   savedExport = await page.evaluate(() => globalThis.__nativeSaveRequests.at(-1));
   assert.match(savedExport.suggestedName, /-es-srt\.srt$/);
@@ -631,7 +667,7 @@ try {
     return route.fulfill({ contentType: 'text/plain; charset=utf-8', body: plainText });
   });
   await page.getByRole('button', { name: 'Save plain text', exact: true }).click();
-  await page.getByRole('button', { name: 'Save…', exact: true }).click();
+  await saveExport.click();
   // addInitScript resets the native-save fixture on the reload above.
   await page.waitForFunction(() => globalThis.__nativeSaveRequests.length === 1);
   savedExport = await page.evaluate(() => globalThis.__nativeSaveRequests.at(-1));
