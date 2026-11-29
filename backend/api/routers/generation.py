@@ -2164,7 +2164,7 @@ async def generate_speech(
         _model = await get_model()
     else:
         try:
-            ok, msg = backend_cls.is_available()
+            ok, msg = await asyncio.to_thread(backend_cls.is_available)
         except Exception as exc:
             ok, msg = False, f"{type(exc).__name__}: {exc}"
         if not ok:
