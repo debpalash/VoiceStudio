@@ -312,11 +312,13 @@ try {
         // WSLg/Wayland can report a stable DOM box while Playwright's native
         // compositor actionability check never settles. Pointer behavior is
         // covered separately; this flow verifies setup and first sound.
-        if (await installButton.count()) {
+        const directInstall = window.getByRole('button', { name: 'Install local runtime', exact: true });
+        await installButton.or(directInstall).first().waitFor({ state: 'visible' });
+        if (await installButton.isVisible()) {
           await activate(installButton);
           await activate(window.getByRole('menuitem', { name: 'Install local runtime', exact: true }));
         } else {
-          await activate(window.getByRole('button', { name: 'Install local runtime', exact: true }));
+          await activate(directInstall);
         }
       }
       const deadline =

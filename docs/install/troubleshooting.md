@@ -38,7 +38,7 @@ Before digging through the entries below, let the app diagnose itself:
   `--deep` catches "installed but broken" engines. On a fresh install it may
   cold-load the model (minutes, plus a large download).
 
-- **Filing an issue?** **Settings → About → "Save diagnostic bundle"**
+- **Filing an issue?** **Settings → Diagnostics → "Save diagnostic bundle"**
   produces a zip (self-check report, recent classified errors, scrubbed log
   tails) you can drag straight onto the GitHub issue. Home paths and
   anything token-shaped are redacted before they leave your machine.

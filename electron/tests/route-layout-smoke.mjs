@@ -88,7 +88,12 @@ try {
         `${route} rendered the route recovery view at ${viewport.width}px`,
       );
       if (route === '/settings/models/tts') {
-        await page.getByRole('heading', { name: engineName, exact: true }).waitFor();
+        const heading = page.getByRole('heading', { name: engineName, exact: true });
+        await heading.waitFor();
+        assert(
+          (await heading.evaluate((element) => element.clientWidth)) >= 64,
+          `OmniVoice heading squeezed at ${viewport.width}px`,
+        );
       }
       if (route.startsWith('/settings/models/')) {
         const squeezed = await page
