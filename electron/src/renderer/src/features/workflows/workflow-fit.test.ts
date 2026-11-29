@@ -4,8 +4,8 @@ import { openingViewport } from './workflow-fit';
 it('fits a wide workflow into view without zooming past natural size', () => {
   const view = openingViewport({ x: 40, y: 80, width: 2400, height: 300 }, 1000, 700);
   expect(view.zoom).toBeLessThan(1);
-  // Every step is inside the canvas horizontally.
-  expect(view.x + 40 * view.zoom).toBeGreaterThanOrEqual(0);
+  // Every step fits beside the floating palette.
+  expect(view.x + 40 * view.zoom).toBeGreaterThanOrEqual(64);
   expect(view.x + (40 + 2400) * view.zoom).toBeLessThanOrEqual(1000);
 });
 

@@ -113,6 +113,12 @@ try {
     'The floating step details need a solid surface over the graph',
   );
   await page.setViewportSize({ width: 1440, height: 900 });
+  // The palette can scroll in short windows without covering zoom or fit.
+  await page.setViewportSize({ width: 960, height: 540 });
+  for (const button of await page.locator('.react-flow__controls button').all()) {
+    await button.click({ trial: true });
+  }
+  await page.setViewportSize({ width: 1440, height: 900 });
   // The step palette is reachable from the keyboard and moves with arrow keys.
   const palette = page.getByRole('toolbar', { name: 'Add a step' });
   await palette.getByRole('button', { name: 'Add Start' }).focus();

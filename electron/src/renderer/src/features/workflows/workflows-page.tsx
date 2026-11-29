@@ -44,7 +44,7 @@ import { STEP_DRAG_TYPE, WorkflowStepPalette } from './workflow-step-palette';
 import { nodeTypes, stepSummary, type CanvasNode } from './workflow-step-node';
 import { WorkflowTemplatePicker } from './workflow-template-picker';
 import { WorkflowTitleBar } from './workflow-title-bar';
-import { FitWorkflowOnOpen } from './workflow-fit';
+import { FitWorkflowOnOpen, workflowFitPadding } from './workflow-fit';
 
 function WorkflowCanvas({
   onCalls,
@@ -371,7 +371,7 @@ function WorkflowCanvas({
               size={1.2}
             />
             <FitWorkflowOnOpen />
-            <Controls showInteractive={false} />
+            <Controls showInteractive={false} fitViewOptions={{ padding: workflowFitPadding }} />
             <MiniMap
               pannable
               zoomable
