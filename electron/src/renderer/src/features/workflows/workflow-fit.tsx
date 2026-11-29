@@ -4,7 +4,6 @@ import {
   useNodesInitialized,
   useReactFlow,
   useStore,
-  useStoreApi,
   type Node,
   type Rect,
   type Viewport,
@@ -23,8 +22,6 @@ const defaultMinZoom = 0.01;
  */
 export function openingViewport(bounds: Rect, width: number, height: number): Viewport {
   const fitted = getViewportForBounds(bounds, width, height, 0, 1, workflowFitPadding);
-  // A panel transition can temporarily leave no canvas space beside the palette.
-  if (fitted.zoom <= 0) return { x: 64, y: TOP_GAP, zoom: defaultMinZoom };
   return { ...fitted, y: Math.min(fitted.y, TOP_GAP - bounds.y * fitted.zoom) };
 }
 
@@ -35,7 +32,8 @@ export function useWorkflowMinZoom(nodes: Node[]) {
   const { getNodesBounds } = useReactFlow();
   return useMemo(() => {
     if (!width || !height || !nodes.length) return defaultMinZoom;
-    return Math.min(defaultMinZoom, openingViewport(getNodesBounds(nodes), width, height).zoom);
+    const { zoom } = openingViewport(getNodesBounds(nodes), width, height);
+    return zoom > 0 ? Math.min(defaultMinZoom, zoom) : defaultMinZoom;
   }, [getNodesBounds, nodes, width, height]);
 }
 
@@ -43,15 +41,18 @@ export function useWorkflowMinZoom(nodes: Node[]) {
 export function FitWorkflowOnOpen() {
   const measured = useNodesInitialized();
   const flow = useReactFlow();
-  const store = useStoreApi();
+  const width = useStore((state) => state.width);
+  const height = useStore((state) => state.height);
   const done = useRef(false);
   useEffect(() => {
-    if (!measured || done.current) return;
-    const { width, height } = store.getState();
+    if (!measured || !flow.viewportInitialized || done.current) return;
     const nodes = flow.getNodes();
     if (!width || !height || !nodes.length) return;
+    const view = openingViewport(flow.getNodesBounds(nodes), width, height);
+    // A panel transition may temporarily leave no room beside the step palette.
+    if (view.zoom <= 0) return;
     done.current = true;
-    void flow.setViewport(openingViewport(flow.getNodesBounds(nodes), width, height));
-  }, [flow, measured, store]);
+    void flow.setViewport(view);
+  }, [flow, measured, width, height]);
   return null;
 }
