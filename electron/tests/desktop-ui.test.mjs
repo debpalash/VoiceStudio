@@ -446,10 +446,23 @@ test('a zoomed settings picker keeps the last keyboard option on screen', async 
     for (let index = 0; index < count; index++) await input.press('ArrowDown');
     const last = options.last();
     assert.equal(await input.getAttribute('aria-activedescendant'), await last.getAttribute('id'));
-    assert.ok(await last.evaluate((el) => {
+    const optionVisible = () => last.evaluate((el) => {
       const { x, y, width, height } = el.getBoundingClientRect();
       return el.contains(document.elementFromPoint(x + width / 2, y + height / 2));
-    }), 'The highlighted option should be visible and reachable by pointer');
+    });
+    assert.ok(await optionVisible(), 'The highlighted option should be visible and reachable by pointer');
+
+    await window.evaluate((w) => {
+      w.setResizable(true);
+      w.setContentSize(900, 480);
+      w.setResizable(false);
+    });
+    await page.waitForFunction(() => {
+      const list = document.querySelector('[role="listbox"]');
+      return innerHeight <= 322 && list && list.getBoundingClientRect().bottom <= innerHeight;
+    });
+    assert.equal(await input.getAttribute('aria-activedescendant'), await last.getAttribute('id'));
+    assert.ok(await optionVisible(), 'Resizing should keep the active keyboard option in view');
     const locale = await last.locator('[lang]').getAttribute('lang');
     await input.press('Enter');
     await page.waitForFunction((chosen) => document.documentElement.lang === chosen, locale);

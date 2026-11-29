@@ -231,11 +231,11 @@ function ClassicSearchableSelect({
     }
   }, [open]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open || !listRef.current) return;
     const el = listRef.current.querySelector(`[data-idx="${highlight}"]`);
     if (el) el.scrollIntoView({ block: 'nearest' });
-  }, [highlight, open]);
+  }, [highlight, open, menuPos?.maxHeight]);
 
   // Surface open/query state to an optional parent driver (#1219). Kept in
   // effects (not inline in handlers) so the reset-on-close above is included.
