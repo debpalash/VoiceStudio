@@ -9,6 +9,14 @@ it('fits a wide workflow into view without zooming past natural size', () => {
   expect(view.x + (40 + 2400) * view.zoom).toBeLessThanOrEqual(1000);
 });
 
+it('keeps both ends of a workflow visible beside the palette on a 500px canvas', () => {
+  const bounds = { x: -80, y: 0, width: 2270, height: 300 };
+  const view = openingViewport(bounds, 500, 400);
+  const left = view.x + bounds.x * view.zoom;
+  expect(left).toBeGreaterThanOrEqual(64);
+  expect(left + bounds.width * view.zoom).toBeLessThanOrEqual(500);
+});
+
 it('starts a short workflow near the top instead of the vertical middle', () => {
   const view = openingViewport({ x: 40, y: 80, width: 600, height: 150 }, 1100, 1400);
   expect(view.zoom).toBe(1);
