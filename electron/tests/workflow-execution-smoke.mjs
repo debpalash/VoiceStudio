@@ -13,6 +13,11 @@ const browser = await chromium.launch({
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 const errors = [];
 page.on('pageerror', (error) => errors.push(error.message));
+page.on('console', (message) => {
+  if (message.type() === 'error' && message.text().includes('was passed to the src attribute')) {
+    errors.push(message.text());
+  }
+});
 let generated = 0;
 let transcribed = 0;
 let converted = 0;
