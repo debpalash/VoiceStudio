@@ -43,6 +43,7 @@ const routes = [
   '/settings/storage',
   '/settings/support',
   '/settings/updates',
+  '/settings/about',
   '/settings/diagnostics',
   '/settings/logs',
   '/settings/openapi',

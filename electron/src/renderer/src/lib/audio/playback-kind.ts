@@ -31,6 +31,11 @@ export function takePlaybackKind(mode: string | null | undefined): PlaybackKind 
   return 'audio';
 }
 
+/** The Clone and Design workspaces share a take library and inspector. */
+export function isVoiceWorkspaceTake(item: { mode?: string | null }): boolean {
+  return !item.mode || item.mode === 'clone' || item.mode === 'design';
+}
+
 /**
  * Shorten a clip title to at most `max` characters on a word boundary, adding
  * an ellipsis. A single word longer than `max` is cut at `max`.

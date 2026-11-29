@@ -56,6 +56,7 @@ function ClassicSearchableSelect({
   popular = [],
   recentsKey = '',
   renderLabel,
+  renderValue,
   renderOption,
   disabled = false,
   buttonStyle,
@@ -311,7 +312,7 @@ function ClassicSearchableSelect({
         title={currentLabel}
       >
         <span className="flex-1 overflow-hidden text-ellipsis whitespace-nowrap text-[color:var(--text-primary,var(--foreground))]">
-          {currentLabel}
+          {renderValue && byVal.has(value) ? renderValue(byVal.get(value)) : currentLabel}
         </span>
         <ChevronDown
           size={12}
@@ -323,7 +324,7 @@ function ClassicSearchableSelect({
         wrapMenu(
           <div
             ref={menuRef}
-            className={`${menuClassName} z-[1000] bg-[var(--color-bg,var(--popover))] border-0 rounded-lg shadow-xl overflow-hidden max-w-[calc(100vw-16px)] ${
+            className={`${menuClassName} z-[1000] bg-popover text-popover-foreground rounded-field ring-1 ring-border shadow-md overflow-hidden max-w-[calc(100vw-16px)] ${
               menuPortal ? 'fixed' : 'absolute top-[calc(100%+4px)] left-0 right-0'
             }`}
             style={
@@ -343,7 +344,7 @@ function ClassicSearchableSelect({
               />
               <input
                 ref={inputRef}
-                className="flex-1 min-w-0 w-full min-h-10 bg-[var(--chrome-hover-bg,var(--accent))] border-0 rounded-md py-2 pr-3 pl-8 text-sm text-[var(--chrome-fg,var(--foreground))] focus-visible:outline-2 focus-visible:outline-[var(--chrome-accent,var(--primary))] [font-family:inherit]"
+                className="flex-1 min-w-0 w-full min-h-10 bg-[var(--chrome-hover-bg,var(--accent))] border-0 rounded-field py-2 pr-3 pl-8 text-sm text-[var(--chrome-fg,var(--foreground))] focus-visible:outline-2 focus-visible:outline-[var(--chrome-accent,var(--primary))] [font-family:inherit]"
                 role="combobox"
                 aria-expanded="true"
                 aria-autocomplete="list"

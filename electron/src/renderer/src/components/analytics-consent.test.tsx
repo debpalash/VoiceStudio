@@ -19,7 +19,12 @@ vi.mock('@shared/utils/analytics', () => ({
   setAnalyticsSender: vi.fn(),
 }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-import { AnalyticsConsent, AnalyticsRuntime, SetupAnalyticsConsent } from './analytics-consent';
+import {
+  AnalyticsConsent,
+  AnalyticsRuntime,
+  confirmSetupAnalytics,
+  SetupAnalyticsConsent,
+} from './analytics-consent';
 import { capture, enableAnalytics } from '@shared/utils/analytics';
 import { readSetupAnalytics, rememberSetupAnalytics } from '@/lib/setup-analytics';
 afterEach(() => {
@@ -100,16 +105,48 @@ const failedSetup = {
   },
 };
 
-it('asks before setup with equal buttons and starts nothing until yes', () => {
+it('keeps setup analytics off until enabled and lets the user withdraw before installing', () => {
+  const { unmount } = render(<SetupAnalyticsConsent />);
+  const toggle = screen.getByRole('switch');
+  expect(toggle).not.toBeChecked();
+  expect(readSetupAnalytics()).toBeNull();
+  expect(enableAnalytics).not.toHaveBeenCalled();
+  fireEvent.click(toggle);
+  expect(toggle).toBeChecked();
+  expect(readSetupAnalytics()).toEqual({ enabled: true, settled: false });
+  unmount();
   render(<SetupAnalyticsConsent />);
-  const yes = screen.getByRole('button', { name: 'consent.yes' });
-  const no = screen.getByRole('button', { name: 'consent.no' });
-  expect(yes.className).toBe(no.className);
-  expect(enableAnalytics).not.toHaveBeenCalled();
-  fireEvent.click(no);
+  const saved = screen.getByRole('switch');
+  expect(saved).toBeChecked();
+  fireEvent.click(saved);
+  expect(saved).not.toBeChecked();
   expect(readSetupAnalytics()).toEqual({ enabled: false, settled: false });
+});
+
+it('preselects unanswered welcome analytics without enabling it or overriding a saved decline', () => {
+  const view = render(<SetupAnalyticsConsent preselectUnanswered />);
+  expect(screen.getByRole('switch')).toBeChecked();
+  expect(readSetupAnalytics()).toBeNull();
   expect(enableAnalytics).not.toHaveBeenCalled();
-  expect(screen.queryByRole('button', { name: 'consent.yes' })).not.toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'consent.no' })).toBeEnabled();
+  fireEvent.click(screen.getByRole('button', { name: 'consent.yes' }));
+  expect(readSetupAnalytics()).toEqual({ enabled: true, settled: false });
+  expect(enableAnalytics).toHaveBeenCalledOnce();
+  fireEvent.click(screen.getByRole('switch'));
+  view.unmount();
+  render(<SetupAnalyticsConsent preselectUnanswered />);
+  expect(screen.getByRole('switch')).not.toBeChecked();
+});
+
+it('confirms an untouched switch as off on install and preserves previously saved choices', () => {
+  confirmSetupAnalytics(true);
+  expect(readSetupAnalytics()).toBeNull();
+  confirmSetupAnalytics();
+  expect(readSetupAnalytics()).toEqual({ enabled: false, settled: false });
+  rememberSetupAnalytics({ enabled: true, settled: true });
+  confirmSetupAnalytics();
+  expect(readSetupAnalytics()).toEqual({ enabled: true, settled: true });
+  expect(enableAnalytics).not.toHaveBeenCalled();
 });
 
 it('does not ask when analytics is switched off for this machine', () => {
@@ -214,9 +251,10 @@ it('asks again and stays off when saving the early answer fails', async () => {
       prompted: false,
     }),
   );
-  expect(vi.mocked(mock.api).mock.calls.filter(([, init]) => init?.method === 'PUT')).toHaveLength(1);
+  expect(vi.mocked(mock.api).mock.calls.filter(([, init]) => init?.method === 'PUT')).toHaveLength(
+    1,
+  );
 });
-
 
 it('holds first-run events while setup runs and sends them once the backend answers', async () => {
   const { sendAnalytics: sender } = await import('./analytics-consent');

@@ -22,10 +22,11 @@ naming the code and the calling file.
 
 Before digging through the entries below, let the app diagnose itself:
 
-- **In the app:** **Settings → About → "Run self-check"** verifies your
-  compute device (CUDA/MPS/CPU), ffmpeg, HuggingFace token, disk space,
-  data-directory permissions, RAM, installed TTS engines, and hub
-  reachability — each with a hint when something's off.
+- **In the app:** Open **Settings → Diagnostics** to check your compute device,
+  ffmpeg, Hugging Face token, disk space, data-directory permissions, RAM, and
+  installed TTS engines. System information opens automatically. Choose **Copy
+  diagnostics** to copy the displayed report, or **Run self-check** to also test
+  hub reachability.
 - **Headless / terminal:**
 
   ```bash
@@ -37,7 +38,7 @@ Before digging through the entries below, let the app diagnose itself:
   `--deep` catches "installed but broken" engines. On a fresh install it may
   cold-load the model (minutes, plus a large download).
 
-- **Filing an issue?** **Settings → About → "Save diagnostic bundle"**
+- **Filing an issue?** **Settings → Diagnostics → "Save diagnostic bundle"**
   produces a zip (self-check report, recent classified errors, scrubbed log
   tails) you can drag straight onto the GitHub issue. Home paths and
   anything token-shaped are redacted before they leave your machine.
@@ -789,7 +790,7 @@ GPU-only engines still require supported hardware.
 ## 12b. My AMD Radeon GPU is not used (CPU is busy, GPU is idle)
 
 **Symptom:** generation or transcription is slow, Task Manager shows the CPU
-busy and the Radeon idle, and **Settings → About → Run self-check** says the
+busy and the Radeon idle, and **Settings → Diagnostics → Run self-check** says the
 compute device is `cpu`.
 
 **Cause:** the default install has the NVIDIA CUDA build of PyTorch (or the

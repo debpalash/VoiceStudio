@@ -1,4 +1,5 @@
-import { CircleCheckIcon, CircleXIcon, KeyRoundIcon } from 'lucide-react';
+import { ModelBrandMark } from './model-list/model-brand';
+import { ChevronRightIcon, CircleCheckIcon, CircleXIcon, KeyRoundIcon } from 'lucide-react';
 import { useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -231,45 +232,56 @@ function ProviderCredentials({ group }: { group: ProviderGroup }) {
       await client.invalidateQueries({ queryKey: ['translation-engines'] });
     });
   return (
-    <div>
-      <SettingsRow id={'credential-' + group.id} title={group.name}>
-        <form
-          className="flex w-full flex-wrap items-end gap-2 @2xl:justify-end"
-          onSubmit={(event) => {
-            event.preventDefault();
-            if (entered.length) void save();
-          }}
+    <details className="group/provider">
+      <summary
+        id={'credential-' + group.id}
+        className="flex min-h-11 cursor-pointer list-none items-center gap-2.5 px-3.5 py-2 text-sm font-medium hover:bg-muted/30 focus-visible:outline-ring [&::-webkit-details-marker]:hidden"
+      >
+        <ModelBrandMark id={group.id === 'aws' ? 'amazon' : group.id} />
+        <span className="min-w-0 flex-1">{group.name}</span>
+        <ChevronRightIcon
+          aria-hidden="true"
+          className="size-4 text-muted-foreground group-open/provider:rotate-90"
+        />
+      </summary>
+      <form
+        className="grid max-w-2xl gap-3 px-3.5 pb-3.5 pt-1 @md:grid-cols-2"
+        onSubmit={(event) => {
+          event.preventDefault();
+          if (entered.length) void save();
+        }}
+      >
+        {group.fields.map((field) => (
+          <label key={field.key} className="min-w-0 space-y-1 text-xs text-muted-foreground">
+            {t(field.labelKey)}
+            <Input
+              type={field.isPassword ? 'password' : 'text'}
+              autoComplete="new-password"
+              spellCheck={false}
+              aria-label={`${group.name} · ${t(field.labelKey)}`}
+              placeholder={
+                field.placeholderKey
+                  ? t(field.placeholderKey)
+                  : (field.placeholder ?? (field.isPassword ? '••••••••••••' : undefined))
+              }
+              value={values[field.key] ?? ''}
+              disabled={action.busy}
+              onChange={(event) => {
+                setValues((current) => ({ ...current, [field.key]: event.target.value }));
+                action.reset();
+              }}
+            />
+          </label>
+        ))}
+        <Button
+          className="justify-self-start @md:col-span-2"
+          size="sm"
+          type="submit"
+          disabled={action.busy || entered.length === 0}
         >
-          {group.fields.map((field) => (
-            <label
-              key={field.key}
-              className="flex min-w-40 flex-1 flex-col gap-1 text-xs text-muted-foreground @2xl:max-w-64"
-            >
-              {t(field.labelKey)}
-              <Input
-                type={field.isPassword ? 'password' : 'text'}
-                autoComplete="new-password"
-                spellCheck={false}
-                aria-label={`${group.name} · ${t(field.labelKey)}`}
-                placeholder={
-                  field.placeholderKey
-                    ? t(field.placeholderKey)
-                    : (field.placeholder ?? (field.isPassword ? '••••••••••••' : undefined))
-                }
-                value={values[field.key] ?? ''}
-                disabled={action.busy}
-                onChange={(event) => {
-                  setValues((current) => ({ ...current, [field.key]: event.target.value }));
-                  action.reset();
-                }}
-              />
-            </label>
-          ))}
-          <Button size="sm" type="submit" disabled={action.busy || entered.length === 0}>
-            {t('common.save')}
-          </Button>
-        </form>
-      </SettingsRow>
+          {t('common.save')}
+        </Button>
+      </form>
       {action.error && (
         <p role="alert" className="px-4 pb-3 text-sm text-destructive">
           {t('common.error')}
@@ -280,6 +292,6 @@ function ProviderCredentials({ group }: { group: ProviderGroup }) {
           {t('credentials.saved')}
         </p>
       )}
-    </div>
+    </details>
   );
 }

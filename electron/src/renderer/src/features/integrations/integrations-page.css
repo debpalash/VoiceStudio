@@ -37,7 +37,7 @@
   border: 1px solid color-mix(in srgb, var(--primary) 25%, var(--border));
   border-radius: 17px;
   background: color-mix(in srgb, var(--primary) 9%, var(--background));
-  color: var(--primary);
+  color: var(--accent-text);
 }
 .integrations-hero-icon svg {
   width: 28px;
@@ -90,7 +90,7 @@
 .integrations-section-heading h3 svg {
   width: 15px;
   height: 15px;
-  color: var(--primary);
+  color: var(--accent-text);
 }
 .integrations-section-heading > span {
   display: grid;
@@ -100,7 +100,7 @@
   padding: 0 6px;
   border-radius: 99px;
   background: color-mix(in srgb, var(--primary) 10%, transparent);
-  color: var(--primary);
+  color: var(--accent-text);
   font-size: 11px;
 }
 .integrations-featured-grid {
@@ -110,31 +110,13 @@
 }
 .integration-featured-card,
 .integration-card {
-  position: relative;
-  isolation: isolate;
   overflow: hidden;
   cursor: pointer;
   border: 1px solid var(--border);
-  background: color-mix(in srgb, var(--foreground) 2.5%, var(--background));
+  background: var(--card);
   color: var(--foreground);
   text-align: left;
-  transition:
-    color 150ms,
-    background-color 150ms,
-    box-shadow 150ms,
-    border-color 150ms,
-    backdrop-filter 150ms;
-}
-.integration-featured-card::before,
-.integration-card::before {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  content: '';
-  border-radius: inherit;
-  background: linear-gradient(90deg, rgb(255 255 255 / 7%), rgb(255 255 255 / 2%), transparent);
-  opacity: 0;
-  transition: opacity 150ms;
+  transition: background-color 150ms, border-color 150ms;
 }
 .integration-featured-card {
   display: flex;
@@ -142,7 +124,7 @@
   gap: 10px;
   min-height: 56px;
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: var(--studio-field-radius);
 }
 .integration-featured-card img {
   width: 27px;
@@ -161,8 +143,8 @@
   border-radius: 99px;
   background: color-mix(in srgb, var(--primary) 10%, transparent);
   padding: 3px 6px;
-  color: var(--primary);
-  font-size: 9px;
+  color: var(--accent-text);
+  font-size: var(--text-caption);
 }
 .integration-featured-card > svg,
 .integration-card-top > svg {
@@ -213,7 +195,7 @@
 .integrations-filters button[aria-pressed='true'] {
   border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
   background: color-mix(in srgb, var(--primary) 10%, var(--background));
-  color: var(--primary);
+  color: var(--accent-text);
 }
 .integrations-filters button:hover {
   background: var(--accent);
@@ -231,20 +213,12 @@
   flex-direction: column;
   gap: 11px;
   padding: 16px;
-  border-radius: 13px;
+  border-radius: var(--studio-panel-radius);
 }
 .integration-card:hover,
 .integration-featured-card:hover {
-  border-color: color-mix(in srgb, var(--sidebar-border) 70%, var(--primary));
-  background: color-mix(in srgb, var(--sidebar-accent) 65%, var(--background));
-  backdrop-filter: blur(18px);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 9%),
-    0 6px 18px rgb(0 0 0 / 10%);
-}
-.integration-card:hover::before,
-.integration-featured-card:hover::before {
-  opacity: 1;
+  border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
+  background: color-mix(in srgb, var(--primary) 5%, var(--card));
 }
 .integration-card:focus-visible,
 .integration-featured-card:focus-visible,
@@ -270,7 +244,7 @@
   flex-wrap: wrap;
   gap: 7px;
 }
-.integration-card-title h3 {
+.integration-card-title h2 {
   font-size: 15px;
   font-weight: 600;
   letter-spacing: -0.02em;
@@ -280,16 +254,16 @@
   border-radius: 99px;
   padding: 2px 6px;
   color: var(--muted-foreground);
-  font-size: 9px;
+  font-size: var(--text-caption);
 }
 .integration-badge--featured {
   border-color: color-mix(in srgb, var(--primary) 28%, transparent);
   background: color-mix(in srgb, var(--primary) 10%, transparent);
-  color: var(--primary);
+  color: var(--accent-text);
 }
 .integration-badge--works {
   border-color: color-mix(in srgb, var(--primary) 28%, transparent);
-  color: var(--primary);
+  color: var(--accent-text);
 }
 .integration-card p {
   min-height: 34px;
@@ -301,7 +275,7 @@
   overflow: hidden;
   margin-top: auto;
   color: var(--muted-foreground);
-  font-size: 10px;
+  font-size: var(--text-caption);
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -341,8 +315,8 @@
   gap: 18px;
   padding: 22px 24px;
   border: 1px solid var(--border);
-  border-radius: 16px;
-  background: color-mix(in srgb, var(--foreground) 3%, var(--background));
+  border-radius: var(--studio-panel-radius);
+  background: var(--card);
 }
 .integration-detail-logo {
   display: grid;
@@ -363,7 +337,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  color: var(--primary);
+  color: var(--accent-text);
   font-size: 12px;
 }
 .integration-detail-kicker svg {
@@ -482,8 +456,8 @@
   min-width: 0;
   padding: 18px;
   border: 1px solid var(--border);
-  border-radius: 14px;
-  background: color-mix(in srgb, var(--foreground) 2.5%, var(--background));
+  border-radius: var(--studio-panel-radius);
+  background: var(--card);
 }
 .integration-detail-panel h3 {
   font-size: 13px;
@@ -499,7 +473,7 @@
   padding: 5px 8px;
   border: 1px solid color-mix(in srgb, var(--primary) 25%, var(--border));
   border-radius: 7px;
-  color: var(--primary);
+  color: var(--accent-text);
   font-size: 11px;
 }
 .integration-works-with {
@@ -507,7 +481,7 @@
   align-items: center;
   gap: 6px;
   margin-top: 12px;
-  color: var(--primary);
+  color: var(--accent-text);
   font-size: 12px;
   font-weight: 500;
 }
@@ -546,7 +520,7 @@
   border: 1px solid color-mix(in srgb, var(--primary) 32%, var(--border));
   border-radius: 8px;
   background: color-mix(in srgb, var(--primary) 10%, transparent);
-  color: var(--primary);
+  color: var(--accent-text);
   font-size: 12px;
   cursor: pointer;
 }
@@ -563,19 +537,6 @@
   align-content: center;
   gap: 14px;
 }
-@media (prefers-reduced-motion: no-preference) {
-  .integration-card,
-  .integration-featured-card {
-    transition:
-      border-color 180ms,
-      box-shadow 180ms,
-      transform 180ms;
-  }
-  .integration-card:hover,
-  .integration-featured-card:hover {
-    transform: translateY(-1px);
-  }
-}
 @media (max-width: 600px) {
   .integrations-container {
     padding-inline: 16px;
@@ -587,7 +548,7 @@
     width: 46px;
     height: 46px;
     flex-basis: 46px;
-    border-radius: 13px;
+    border-radius: var(--studio-panel-radius);
   }
   .integrations-toolbar {
     align-items: stretch;

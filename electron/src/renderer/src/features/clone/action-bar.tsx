@@ -280,7 +280,7 @@ export function ActionBar({ setup: shared }: { setup?: EngineSetup } = {}) {
   const script = useCloneSetting('text');
 
   return (
-    <section className="@container/composer">
+    <section className="@container/composer min-w-0 p-2.5">
       {needsSetup ? (
         <EngineSetupStatus setup={setup} id={readinessId} />
       ) : (
@@ -296,18 +296,18 @@ export function ActionBar({ setup: shared }: { setup?: EngineSetup } = {}) {
           onDismiss={clearError}
         />
       )}
-      {!demo && !isGenerating && <ExpressionTip />}
       <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-1 rounded-lg bg-background/50 p-1 ring-1 ring-border/50">
+        <div className="flex min-w-0 max-w-full flex-wrap items-center gap-0.5">
           <EngineLanguagePicker />
           <PresetVoicePicker />
           <span aria-hidden="true" className="mx-1 h-4 w-px bg-border" />
           <QualityControls />
           <VoiceControls />
           <EmotionControls />
+          {!demo && !isGenerating && <ExpressionTip />}
         </div>
 
-        <div className="relative ml-auto flex max-w-full min-w-0 shrink-0 gap-2">
+        <div className="relative ms-auto flex max-w-full min-w-0 flex-wrap justify-end gap-2">
           {demo ? (
             <CloneDemoAction />
           ) : needsSetup ? (
@@ -319,7 +319,7 @@ export function ActionBar({ setup: shared }: { setup?: EngineSetup } = {}) {
           ) : (
             <Button
               size="lg"
-              className="h-10 w-60 max-w-full shrink-0 justify-between overflow-hidden rounded-lg ps-4 pe-2.5 shadow-sm transition-colors"
+              className="h-10 w-60 max-w-full min-w-0 gap-3 justify-between overflow-hidden rounded-lg ps-4 pe-2.5 shadow-sm transition-colors"
               onClick={() => void generate()}
               disabled={isGenerating || blocker !== null}
               aria-describedby={blocker ? readinessId : undefined}
@@ -352,7 +352,7 @@ export function ActionBar({ setup: shared }: { setup?: EngineSetup } = {}) {
                   {[mac ? '⌘' : 'Ctrl', '↵'].map((key) => (
                     <Kbd
                       key={key}
-                      className="h-5 min-w-5 rounded-[5px] bg-primary-foreground/15 px-1 text-[11px] text-primary-foreground/85 shadow-[inset_0_-1px_0_rgb(0_0_0/18%)]"
+                      className="h-5 min-w-5 rounded-[5px] bg-current/10 px-1 text-[11px] text-inherit shadow-[inset_0_-1px_0_rgb(0_0_0/18%)]"
                     >
                       {key}
                     </Kbd>

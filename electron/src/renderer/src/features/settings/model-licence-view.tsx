@@ -33,8 +33,7 @@ export const modelLicenceDetailsKey = (repoId: string) => ['model-licence', repo
 export function useModelLicenceDetails(repoId: string, enabled = true) {
   return useQuery({
     queryKey: modelLicenceDetailsKey(repoId),
-    queryFn: () =>
-      apiJson<ModelLicenceDetails>(`/models/licenses/details/${encodeURI(repoId)}`),
+    queryFn: () => apiJson<ModelLicenceDetails>(`/models/licenses/details/${encodeURI(repoId)}`),
     enabled: enabled && !!repoId,
     staleTime: 0,
   });
@@ -45,7 +44,9 @@ export function formatLicenceDate(value: string | null | undefined, locale: stri
   const date = new Date(value);
   if (Number.isNaN(date.getTime())) return value;
   try {
-    return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(date);
+    return new Intl.DateTimeFormat(locale, { dateStyle: 'medium', timeStyle: 'short' }).format(
+      date,
+    );
   } catch {
     return date.toISOString();
   }
@@ -87,13 +88,6 @@ function CopyValue({ value }: { value: string }) {
 
 // ── Summary ────────────────────────────────────────────────────────────────
 
-const categoryPanel: Record<string, string> = {
-  commercial: 'border-success/40 bg-success/10',
-  conditions: 'border-warning/40 bg-warning/10',
-  noncommercial: 'border-destructive/40 bg-destructive/10',
-  unknown: 'border-border bg-muted/50',
-};
-
 export function LicenceAcceptanceState({ acceptance }: { acceptance?: ModelLicenceAcceptance }) {
   const { t, i18n } = useTranslation();
   if (!acceptance) return null;
@@ -108,14 +102,19 @@ export function LicenceAcceptanceState({ acceptance }: { acceptance?: ModelLicen
   switch (acceptance.state) {
     case 'not_required':
       text = t('modelLicense.stateNotRequired');
+      Icon = CheckIcon;
       break;
     case 'accepted':
-      text = at ? t('modelLicense.stateAccepted', { date: at }) : t('modelLicense.stateAcceptedUndated');
+      text = at
+        ? t('modelLicense.stateAccepted', { date: at })
+        : t('modelLicense.stateAcceptedUndated');
       tone = 'text-success';
       Icon = CheckIcon;
       break;
     case 'withdrawn':
-      text = at ? t('modelLicense.stateWithdrawn', { date: at }) : t('modelLicense.stateWithdrawnUndated');
+      text = at
+        ? t('modelLicense.stateWithdrawn', { date: at })
+        : t('modelLicense.stateWithdrawnUndated');
       tone = 'text-warning';
       Icon = TriangleAlertIcon;
       break;
@@ -132,9 +131,9 @@ export function LicenceAcceptanceState({ acceptance }: { acceptance?: ModelLicen
       Icon = TriangleAlertIcon;
   }
   return (
-    <div role="status" className="space-y-1 rounded-md bg-background/80 p-2.5">
-      <p className="flex items-start gap-2 font-medium text-foreground">
-        <Icon aria-hidden="true" className={cn('mt-0.5 size-4 shrink-0', tone)} />
+    <div role="status" className="space-y-1 ps-8">
+      <p className="flex items-start gap-1.5 text-xs leading-5 text-muted-foreground">
+        <Icon aria-hidden="true" className={cn('mt-0.5 size-3.5 shrink-0', tone)} />
         <span>{text}</span>
       </p>
       {acceptance.state === 'accepted' && acceptance.last_action?.fingerprint && (
@@ -143,7 +142,9 @@ export function LicenceAcceptanceState({ acceptance }: { acceptance?: ModelLicen
         </p>
       )}
       {fields.length > 0 && (
-        <p className="ps-6 text-sm">{t('modelLicense.changedFields', { fields: fields.join(', ') })}</p>
+        <p className="ps-6 text-sm">
+          {t('modelLicense.changedFields', { fields: fields.join(', ') })}
+        </p>
       )}
     </div>
   );
@@ -160,17 +161,14 @@ export function LicenceSummary({
   const category = modelLicenseCategory(info?.license_category ?? acceptance?.category);
   const reviewed = info?.review_status === 'cleared';
   return (
-    <section
-      aria-label={t('modelLicense.summary')}
-      className={cn('space-y-3 rounded-lg border p-4', categoryPanel[category])}
-    >
+    <section aria-label={t('modelLicense.summary')} className="space-y-2">
       <div className="flex items-start gap-3">
-        <ModelLicenseIcon category={category} className="mt-0.5 size-7 shrink-0" />
+        <ModelLicenseIcon category={category} className="mt-1 size-5 shrink-0" />
         <div className="min-w-0 space-y-1">
           <p className="text-base font-semibold leading-snug">
             {t(modelLicenseCategoryKey(category))}
           </p>
-          <p className="text-sm font-medium">
+          <p className="break-words text-sm">
             {info?.license || acceptance?.license || t('common.unknown')}
           </p>
           <p className="text-xs text-muted-foreground">
@@ -189,26 +187,27 @@ export function LicenceSummary({
 type Verdict = 'allowed' | 'conditions' | 'not_allowed' | 'not_verified' | 'yours';
 
 const verdictStyle: Record<Verdict, { icon: ReactNode; tone: string; key: string }> = {
-  allowed: { icon: <CheckIcon className="size-3.5" />, tone: 'border-success/40 text-success', key: 'chipAllowed' },
+  allowed: { icon: <CheckIcon className="size-3.5" />, tone: 'text-success', key: 'chipAllowed' },
   conditions: {
     icon: <TriangleAlertIcon className="size-3.5" />,
-    tone: 'border-warning/40 text-warning',
+    tone: 'text-warning',
     key: 'chipConditions',
   },
   not_allowed: {
     icon: <XIcon className="size-3.5" />,
-    tone: 'border-destructive/40 text-destructive',
+    tone: 'text-destructive',
     key: 'chipNotAllowed',
   },
   not_verified: {
     icon: <CircleHelpIcon className="size-3.5" />,
-    tone: 'border-border text-muted-foreground',
+    tone: 'text-muted-foreground',
     key: 'chipNotVerified',
   },
-  yours: { icon: <UserRoundIcon className="size-3.5" />, tone: 'border-info/40 text-info', key: 'chipYours' },
+  yours: { icon: <UserRoundIcon className="size-3.5" />, tone: 'text-info', key: 'chipYours' },
 };
 
-const restricted = (value?: string) => value === 'restricted' || !!value?.startsWith('noncommercial');
+const restricted = (value?: string) =>
+  value === 'restricted' || !!value?.startsWith('noncommercial');
 
 export function licenceVerdicts(info?: ModelLicenseInfo): Record<string, Verdict> {
   const category = modelLicenseCategory(info?.license_category);
@@ -223,7 +222,10 @@ export function licenceVerdicts(info?: ModelLicenseInfo): Record<string, Verdict
           : 'not_verified';
   return {
     model,
-    outputs: restricted(info?.commercial_outputs) || category === 'noncommercial' ? 'not_allowed' : 'not_verified',
+    outputs:
+      restricted(info?.commercial_outputs) || category === 'noncommercial'
+        ? 'not_allowed'
+        : 'not_verified',
     redistribution: 'not_verified',
     voice: 'yours',
   };
@@ -239,20 +241,22 @@ export function LicencePermissions({ info }: { info?: ModelLicenseInfo }) {
     ['voice', 'permVoice', 'permVoiceHint'],
   ] as const;
   return (
-    <section className="space-y-2">
-      <h3 className="text-sm font-semibold">{t('modelLicense.sectionAllows')}</h3>
-      <dl className="divide-y divide-border rounded-lg border border-border">
+    <LicenceSection title={t('modelLicense.sectionAllows')}>
+      <dl className="divide-y divide-border/60">
         {rows.map(([id, label, hint]) => {
           const verdict = verdictStyle[verdicts[id]];
           return (
-            <div key={id} className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 p-3">
+            <div
+              key={id}
+              className="flex flex-wrap items-start justify-between gap-x-4 gap-y-1 py-2"
+            >
               <div className="min-w-0 flex-1 basis-56">
                 <dt className="font-medium">{t(`modelLicense.${label}`)}</dt>
                 <dd className="text-xs text-muted-foreground">{t(`modelLicense.${hint}`)}</dd>
               </div>
               <dd
                 className={cn(
-                  'inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium',
+                  'inline-flex max-w-full items-center gap-1 text-xs font-medium',
                   verdict.tone,
                 )}
               >
@@ -263,7 +267,7 @@ export function LicencePermissions({ info }: { info?: ModelLicenseInfo }) {
           );
         })}
       </dl>
-    </section>
+    </LicenceSection>
   );
 }
 
@@ -274,8 +278,7 @@ export function LicenceSources({ info }: { info?: ModelLicenseInfo }) {
   const evidence = modelLicenseUrl(info?.evidence_url);
   const source = modelLicenseUrl(info?.source_url);
   return (
-    <section className="space-y-2">
-      <h3 className="text-sm font-semibold">{t('modelLicense.sectionSource')}</h3>
+    <LicenceSection title={t('modelLicense.sectionSource')}>
       <dl className="grid gap-1 text-sm sm:grid-cols-[max-content_1fr] sm:gap-x-4">
         <dt className="text-muted-foreground">{t('modelLicense.rightsHolder')}</dt>
         <dd className="break-words">{info?.credit || t('common.unknown')}</dd>
@@ -287,7 +290,7 @@ export function LicenceSources({ info }: { info?: ModelLicenseInfo }) {
         </div>
       )}
       <p className="text-xs text-muted-foreground">{t('modelLicense.external')}</p>
-    </section>
+    </LicenceSection>
   );
 }
 
@@ -305,18 +308,18 @@ export function LicenceSection({
   children: ReactNode;
 }) {
   return (
-    <details open={defaultOpen} className="group/section rounded-lg border border-border">
-      <summary className="flex cursor-pointer list-none items-center gap-2 rounded-lg p-3 font-medium focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-        <ChevronRightIcon
-          aria-hidden="true"
-          className="size-4 shrink-0 transition-transform group-open/section:rotate-90"
-        />
-        <span className="flex-1">{title}</span>
+    <details open={defaultOpen} className="border-t border-border/65">
+      <summary className="flex cursor-pointer list-none items-center justify-between gap-2 rounded-sm py-2 text-[13px] font-medium hover:text-primary focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+        <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">{title}</span>
         {count !== undefined && (
           <span className="rounded-full bg-muted px-2 text-xs text-muted-foreground">{count}</span>
         )}
+        <ChevronRightIcon
+          aria-hidden="true"
+          className="size-3.5 shrink-0 text-muted-foreground [[open]>summary>&]:rotate-90"
+        />
       </summary>
-      <div className="space-y-3 border-t border-border p-3 text-sm">{children}</div>
+      <div className="space-y-2 pb-3 text-sm">{children}</div>
     </details>
   );
 }
@@ -340,7 +343,9 @@ export function LicenceVariants({ info }: { info?: ModelLicenseInfo }) {
               <p>{t(modelLicenseCategoryKey(variant.license_category))}</p>
               {variant.observations?.output_terms && <p>{variant.observations.output_terms}</p>}
               {variant.observations?.license_status && <p>{variant.observations.license_status}</p>}
-              {evidence && <ExternalLink href={evidence}>{t('modelLicense.readLicence')}</ExternalLink>}
+              {evidence && (
+                <ExternalLink href={evidence}>{t('modelLicense.readLicence')}</ExternalLink>
+              )}
             </li>
           );
         })}
@@ -368,9 +373,15 @@ function HistoryList({ history }: { history: ModelLicenceHistoryEntry[] }) {
       {history.map((entry, index) => (
         <li key={`${entry.at}-${index}`} className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
           <span className="font-medium">
-            {t(entry.action === 'withdrawn' ? 'modelLicense.historyWithdrawn' : 'modelLicense.historyAccepted')}
+            {t(
+              entry.action === 'withdrawn'
+                ? 'modelLicense.historyWithdrawn'
+                : 'modelLicense.historyAccepted',
+            )}
           </span>
-          <span>{formatLicenceDate(entry.at, i18n.language) ?? t('modelLicense.dateNotRecorded')}</span>
+          <span>
+            {formatLicenceDate(entry.at, i18n.language) ?? t('modelLicense.dateNotRecorded')}
+          </span>
           {entry.fingerprint && <CopyValue value={entry.fingerprint} />}
           {entry.app_version && (
             <span className="text-xs text-muted-foreground">
@@ -395,7 +406,10 @@ export function LicenceTechnical({
   const { t, i18n } = useTranslation();
   const rows: [string, ReactNode][] = [
     ['modelVersion', info?.runtime_revision ? <CopyValue value={info.runtime_revision} /> : null],
-    ['evidenceVersion', info?.evidence_revision ? <CopyValue value={info.evidence_revision} /> : null],
+    [
+      'evidenceVersion',
+      info?.evidence_revision ? <CopyValue value={info.evidence_revision} /> : null,
+    ],
     ['checked', formatLicenceDate(info?.evidence_checked_at, i18n.language)],
     ['termsHash', acceptance?.fingerprint ? <CopyValue value={acceptance.fingerprint} /> : null],
     [
@@ -440,9 +454,9 @@ export function ModelLicenceView({
   return (
     <div className="space-y-4">
       <LicenceSummary info={info} acceptance={details?.acceptance} />
-      <LicencePermissions info={info} />
-      <LicenceSources info={info} />
-      <div className="space-y-2">
+      <div>
+        <LicencePermissions info={info} />
+        <LicenceSources info={info} />
         <LicenceVariants info={info} />
         <LicenceNotes info={info} />
         <LicenceTechnical info={info} acceptance={details?.acceptance} history={details?.history} />

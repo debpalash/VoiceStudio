@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { useContext, type ReactNode } from 'react';
+import { SettingsPageTitleContext } from '../settings-layout';
 import { useTranslation } from 'react-i18next';
 import {
   CheckIcon,
@@ -14,6 +15,7 @@ import { fmtBytes, fmtGb } from '@shared/components/settings/models/format';
 import type { CatalogueModel } from '../model-catalogue-query';
 import { ModelLicense } from '../model-license';
 import type { ModelOps } from './model-ops';
+import { InstallControl, type WeightDownload } from './install-control';
 import type { JobInfo } from './model-job';
 
 export function ModelSize({ model }: { model: CatalogueModel }) {
@@ -63,6 +65,19 @@ function DeleteButton({ model, ops }: { model: CatalogueModel; ops: ModelOps }) 
   );
 }
 
+export function weightDownload(
+  model: CatalogueModel,
+  info: JobInfo,
+  ops: ModelOps,
+): WeightDownload | undefined {
+  if (!model.supported || model.incomplete || info.downloading || model.installed) return;
+  return {
+    size: fmtGb(model.size_gb),
+    disabled: Boolean(ops.pending),
+    onClick: () => void ops.install(model.repo_id),
+  };
+}
+
 /**
  * The install lifecycle of one catalogue model: download (with progress and
  * cancel), repair, installed state with unload/reinstall/delete. `select` is
@@ -75,6 +90,10 @@ export function ModelActions({
   select,
   maintenance = true,
   showSize = true,
+  engineWeights = false,
+  header = false,
+  device,
+  reason,
 }: {
   model: CatalogueModel;
   ops: ModelOps;
@@ -83,13 +102,27 @@ export function ModelActions({
   /** False in first-run setup: no unload, reinstall or delete there. */
   maintenance?: boolean;
   showSize?: boolean;
+  engineWeights?: boolean;
+  header?: boolean;
+  device?: string | null;
+  reason?: string | null;
 }) {
   const { t } = useTranslation();
+  const browsing = useContext(SettingsPageTitleContext) !== null;
+  const downloadLabel = t(
+    engineWeights && browsing ? 'modelMaintenance.downloadWeights' : 'modelMaintenance.download',
+  );
+  const download = browsing && (header || device) ? weightDownload(model, info, ops) : undefined;
+  const sizeButton = Boolean(download);
+  const sizeLabel = fmtGb(model.size_gb);
+  const downloadTitle = sizeButton ? downloadLabel + ' · ' + sizeLabel : undefined;
   const resident = maintenance ? ops.residentFor(model) : undefined;
   const busy = Boolean(ops.pending);
+  if (download && device)
+    return <InstallControl device={device} reason={reason} weights={download} />;
   return (
     <>
-      {showSize && <ModelSize model={model} />}
+      {showSize && !sizeButton && <ModelSize model={model} />}
       {info.downloading ? (
         <DownloadProgress model={model} ops={ops} info={info} />
       ) : model.installed ? (
@@ -182,13 +215,31 @@ export function ModelActions({
         <Button
           size="sm"
           variant="outline"
+          title={downloadTitle}
+          aria-label={downloadTitle}
+          className={sizeButton ? 'gap-1.5 text-xs tabular-nums' : undefined}
           disabled={busy || !model.supported}
           onClick={() => void ops.install(model.repo_id)}
         >
           <DownloadIcon />
-          {t(model.supported ? 'modelMaintenance.download' : 'modelSettings.unavailable')}
+          {model.supported
+            ? sizeButton
+              ? sizeLabel
+              : downloadLabel
+            : t('modelSettings.unavailable')}
         </Button>
       )}
     </>
   );
+}
+
+/** Keep download state and size in the header. An installed model's management controls belong in its details. */
+export function modelRowActions(props: Parameters<typeof ModelActions>[0]) {
+  const { model, info } = props;
+  if (model.installed && !info.downloading)
+    return {
+      header: <ModelSize model={model} />,
+      details: <ModelActions {...props} showSize={false} />,
+    };
+  return { header: <ModelActions {...props} header />, details: null };
 }

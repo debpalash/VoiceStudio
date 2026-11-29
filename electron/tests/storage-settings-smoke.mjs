@@ -118,6 +118,7 @@ try {
   assert.equal(clears, 2);
   assert.equal(await page.getByRole('status').count(), 0);
   assert.equal(await page.getByText('Private diagnostic').count(), 0);
+  await page.locator('summary').filter({ hasText: t('updates.backup_line') }).click();
   await page.getByText('C:/data/database.backup', { exact: true }).waitFor();
   assert.deepEqual(errors, []);
   console.log(

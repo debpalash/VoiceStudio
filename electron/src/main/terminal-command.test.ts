@@ -12,7 +12,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterEach, expect, test } from 'vitest';
+import { afterEach, expect, test, vi } from 'vitest';
 import {
   addTerminalCommandToPath,
   linkTerminalCommand,
@@ -21,8 +21,25 @@ import {
 } from './terminal-command';
 import { removeTempDir } from './test-support/remove-temp-dir';
 
+const inodes = vi.hoisted(() => new Map<string, bigint>());
+vi.mock('node:fs', async (importOriginal) => {
+  const fs = await importOriginal<typeof import('node:fs')>();
+  return {
+    ...fs,
+    statSync: (...args: Parameters<typeof fs.statSync>) => {
+      const info = fs.statSync(...args);
+      const inode = inodes.get(String(args[0]));
+      if (info && inode !== undefined) {
+        Object.assign(info, { ino: typeof info.ino === 'bigint' ? inode : Number(inode) });
+      }
+      return info;
+    },
+  };
+});
+
 const roots: string[] = [];
 afterEach(() => {
+  inodes.clear();
   for (const root of roots.splice(0)) removeTempDir(root);
 });
 function fixture() {
@@ -197,6 +214,22 @@ test('setup never edits profiles for a command owned by another installation', (
   expect(setUpTerminalCommand(f, state)).toMatchObject({ linked: false });
   expect(existsSync(join(f.home, '.zshrc'))).toBe(false);
   expect(existsSync(state)).toBe(false);
+});
+
+test.each([
+  [2n ** 53n, 2n ** 53n + 1n],
+  [0n, 0n],
+])('unrelated commands with rounded or unavailable file IDs remain untouched (%s, %s)', (own, other) => {
+  const f = fixture();
+  const command = join(f.home, '.local/bin/voicestudio');
+  mkdirSync(join(f.home, '.local/bin'), { recursive: true });
+  writeFileSync(command, 'other installation');
+  inodes.set(command, other);
+  inodes.set(join(f.resources, 'cli/voicestudio'), own);
+
+  expect(linkTerminalCommand(f)).toBe('existing');
+  expect(terminalCommandStatus(f).linked).toBe(false);
+  expect(readFileSync(command, 'utf8')).toBe('other installation');
 });
 
 test('a setup that failed halfway is finished on the next launch, not marked done', () => {

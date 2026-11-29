@@ -1,12 +1,9 @@
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { chromium } from 'playwright';
+import { launchSmokeBrowser } from './smoke-api-mock.mjs';
 
-const browser = await chromium.launch({
-  headless: true,
-  ...(process.env.PLAYWRIGHT_CHANNEL ? { channel: process.env.PLAYWRIGHT_CHANNEL } : {}),
-});
+const browser = await launchSmokeBrowser({ fallbackChannel: process.env.PLAYWRIGHT_CHANNEL });
 const ui = process.env.VOICESTUDIO_UI_URL || 'http://localhost:3927';
 const timings = [];
 try {
@@ -93,7 +90,7 @@ try {
     await page
       .getByRole('button', { name: `${strings.clone.select_profile}: Language fixture`, exact: true })
       .click();
-    const trigger = page.getByRole('button', { name: strings.clone.language, exact: true }).first();
+    const trigger = page.locator('[data-slot=synthesis-dock]').getByRole('button', { name: strings.clone.language });
     await trigger.waitFor();
     const openMs = await trigger.evaluate(async (element) => {
       const start = performance.now();

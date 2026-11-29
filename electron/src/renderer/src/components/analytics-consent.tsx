@@ -1,3 +1,4 @@
+import { SetupPrivacyRow } from './setup-privacy-row';
 import { getBridge } from './bridge';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -117,7 +118,8 @@ export function AnalyticsRuntime() {
   // from here, on the early answer until the backend can give its own.
   const allowed = analytics.data
     ? analytics.data.available && analytics.data.opted_in && !backend.analyticsDisabled
-    : analyticsAvailable() && setupAnalyticsAllowed(readSetupAnalytics(), backend.analyticsDisabled);
+    : analyticsAvailable() &&
+      setupAnalyticsAllowed(readSetupAnalytics(), backend.analyticsDisabled);
   useEffect(() => {
     const events = funnel.current.observe(backend, setupWasCompleted(), allowed);
     if (!allowed || !events.length) return;
@@ -133,35 +135,48 @@ export function AnalyticsRuntime() {
   return null;
 }
 
-/** The first-run question, asked before setup so a failed install can be counted. */
-export function SetupAnalyticsConsent({ analyticsDisabled }: { analyticsDisabled?: boolean }) {
+function offersSetupAnalytics(analyticsDisabled?: boolean) {
+  return !analyticsDisabled && analyticsAvailable() && !setupWasCompleted();
+}
+
+export function confirmSetupAnalytics(analyticsDisabled?: boolean) {
+  if (offersSetupAnalytics(analyticsDisabled) && !readSetupAnalytics()) {
+    rememberSetupAnalytics({ enabled: false, settled: false });
+  }
+}
+
+export function SetupAnalyticsConsent({
+  analyticsDisabled,
+  preselectUnanswered = false,
+}: {
+  analyticsDisabled?: boolean;
+  preselectUnanswered?: boolean;
+}) {
   const { t } = useTranslation();
-  const [answered, setAnswered] = useState(() => readSetupAnalytics() !== null);
-  if (answered || analyticsDisabled || !analyticsAvailable() || setupWasCompleted()) return null;
+  const [choice, setChoice] = useState(readSetupAnalytics);
+  if (choice?.settled || !offersSetupAnalytics(analyticsDisabled)) return null;
   const choose = (enabled: boolean) => {
-    rememberSetupAnalytics({ enabled, settled: false });
-    setAnswered(true);
+    const next = { enabled, settled: false };
+    rememberSetupAnalytics(next);
+    setChoice(next);
     if (enabled) void enableAnalytics();
-    else disableAnalytics();
+    else {
+      pendingAnalytics.length = 0;
+      disableAnalytics();
+    }
   };
   return (
-    <section
-      className="w-full space-y-2 rounded-lg border border-border/60 bg-muted/20 p-3 text-left"
-      data-testid="setup-analytics-consent"
-    >
-      <h2 className="text-sm font-medium">{t('consent.title')}</h2>
-      <p className="text-xs leading-5 text-muted-foreground">
-        {t('consent.body')} {t('consent.setup_note')}
-      </p>
-      <div className="flex flex-wrap gap-2">
-        <Button type="button" size="sm" variant="outline" onClick={() => choose(true)}>
-          {t('consent.yes')}
-        </Button>
-        <Button type="button" size="sm" variant="outline" onClick={() => choose(false)}>
-          {t('consent.no')}
-        </Button>
-      </div>
-    </section>
+    <SetupPrivacyRow
+      testId="setup-analytics-consent"
+      icon={BarChart3Icon}
+      title={t('setup.usage_stats')}
+      summary={t('setup.analytics_summary')}
+      details={t('consent.body') + ' ' + t('consent.setup_note')}
+      checked={choice?.enabled ?? preselectUnanswered}
+      declineLabel={t('consent.no')}
+      confirmLabel={preselectUnanswered && !choice ? t('consent.yes') : undefined}
+      onChange={choose}
+    />
   );
 }
 
@@ -239,7 +254,13 @@ export function AnalyticsConsent({
         {t('consent.learn_more')}
       </Button>
       <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" disabled={busy} onClick={() => void choose(true)}>
+        <Button
+          type="button"
+          variant="outline"
+          data-consent-choice
+          disabled={busy}
+          onClick={() => void choose(true)}
+        >
           {t('consent.yes')}
         </Button>
         <Button type="button" variant="outline" disabled={busy} onClick={() => void choose(false)}>

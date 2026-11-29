@@ -1,3 +1,4 @@
+import { ModelBrandMark } from './model-list/model-brand';
 import { BrainIcon, CheckCircle2Icon, ListFilterIcon, PlugZapIcon, SaveIcon } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -146,14 +147,20 @@ export function LlmProviders() {
         {current && (
           <SettingsRow
             id="llm-provider"
-            title={t('settings.llmp_provider')}
+            title={
+              <span className="inline-flex items-center gap-2">
+                <ModelBrandMark id={current.id} />
+                {t('settings.llmp_provider')}
+              </span>
+            }
+            descriptionOnDemand
             description={t('settings.llmp_provider_hint')}
           >
             <SearchableSelect
               options={providerItems}
               value={current.id}
               onChange={(value: string) => setSelected(value)}
-              ariaLabel={t('settings.llmp_provider')}
+              ariaLabel={`${t('settings.llmp_provider')} · ${providerItems.find((item) => item.value === current.id)?.label ?? current.display_name}`}
               menuPortal
               buttonClassName="flex h-9 w-full min-w-64 items-center justify-between rounded-md border border-input px-3 text-sm"
             />
@@ -163,6 +170,7 @@ export function LlmProviders() {
           <SettingsRow
             id="llm-provider-about"
             title={t('settings.llmp_about')}
+            descriptionOnDemand
             description={current.notes || undefined}
           >
             {current.signup_url && (

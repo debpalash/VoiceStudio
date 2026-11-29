@@ -128,6 +128,8 @@
     "copied": "Đã sao chép"
   },
   "homeUi": {
+    "continueWorking": "Tiếp tục công việc",
+    "startCreating": "Bắt đầu sáng tạo",
     "subtitle": "Giải pháp thay thế ElevenLabs mã nguồn mở, chạy hoàn toàn trên máy — nhân bản và thiết kế giọng nói, lồng tiếng video, nhập liệu bằng giọng nói, phiên âm và tạo sách nói bằng 646 ngôn ngữ.",
     "all": "Tất cả",
     "allContributors": "Tất cả người đóng góp",
@@ -425,6 +427,7 @@
     "expand": "Mở rộng ngăn"
   },
   "modelSettings": {
+    "searchModels": "Tìm mô hình hoặc nhà phát hành",
     "localModelEnvironmentOverride": "Biến môi trường đang được ưu tiên; thư mục đã lưu không được sử dụng:",
     "localModelHint": "Chỉ hỗ trợ checkpoint OmniVoice đầy đủ hoặc MLX Qwen3-TTS Base hoặc VoiceDesign đã lượng tử hóa. Tệp cục bộ bị thiếu hoặc không tương thích sẽ gây lỗi, không tự động tải xuống.",
     "localModelReset": "Dùng mặc định",
@@ -467,6 +470,9 @@
     "dictation_enabled": "Bật đọc chính tả"
   },
   "modelMaintenance": {
+    "installForDevice": "Cài đặt cho {{device}}",
+    "installRuntime": "Cài đặt môi trường thực thi",
+    "downloadWeights": "Tải trọng số",
     "download": "Tải xuống",
     "install": "cài đặt",
     "installing": "đang…",
@@ -1462,7 +1468,7 @@
     "terminal_command_conflict": "{{path}} thuộc về một bản cài đặt khác nên VoiceStudio không thay đổi nó.",
     "close_to_tray": "Tiếp tục chạy trong khay hệ thống khi đóng",
     "close_to_tray_desc": "Đóng cửa sổ sẽ ẩn VoiceStudio vào khay hệ thống thay vì thoát, nên các tác vụ đang chạy vẫn tiếp tục. Mở lại từ biểu tượng khay và chọn Thoát tại đó để đóng hẳn. Trên một số máy tính Linux, biểu tượng khay cần hỗ trợ AppIndicator; mở lại VoiceStudio cũng sẽ mở lại cửa sổ.",
-    "close_to_tray_failed": "Không thể lưu cài đặt này. Hãy thử lại.",
+    "save_failed": "Không thể lưu cài đặt này. Hãy thử lại.",
     "review_mode_on": "Xem lại",
     "review_mode_off": "Bắn nhanh",
     "translate_agent": "Điều chỉnh bằng tác nhân",
@@ -2327,6 +2333,8 @@
     "attest_clear": "Gỡ xác nhận"
   },
   "nav": {
+    "more_workspaces": "Không gian làm việc khác",
+    "pin_workspace": "Ghim {{name}}",
     "home": "Trang chủ",
     "voice": "Giọng nói",
     "clone_short": "Nhân bản",
@@ -2392,6 +2400,14 @@
     "aria_replay": "Phát lại {{label}} thông qua người ghi âm"
   },
   "setup": {
+    "drive_space": "Trống {{free}} GiB · cần {{needed}} GiB",
+    "usage_stats": "Thống kê sử dụng ẩn danh",
+    "welcome_title": "Chào mừng bạn đến với VoiceStudio",
+    "welcome_runtime": "Tải môi trường chạy cục bộ (vài GB) để bắt đầu. Bạn có thể thêm mô hình giọng nói sau.",
+    "reports_summary": "Chia sẻ báo cáo lỗi kỹ thuật với Supermetry.",
+    "analytics_summary": "Chia sẻ số liệu ẩn danh về việc sử dụng và thiết lập.",
+    "choose_to_continue": "Chọn một mục trong phần “{{section}}” để tiếp tục",
+    "privacy_ready": "Bạn đã hoàn tất lựa chọn về quyền riêng tư.",
     "ready_desc": "Bạn đã sẵn sàng tạo giọng nói đầu tiên. Có thể thiết lập nhập liệu bằng giọng nói ngay hoặc sau này trong Cài đặt.",
     "system_preflight": "Đèn chiếu trước hệ thống",
     "system_check_desc": "Thăm dò RAM, đĩa, GPU, ffmpeg và mạng. Trình chặn được gắn cờ trước để bạn biết trước khi tải xuống.",
@@ -2416,6 +2432,7 @@
     "hardware_cpu_no_nvidia": "Không tìm thấy GPU NVIDIA · bản CPU (tải nhẹ hơn)",
     "hardware_cpu_windows_arm": "Windows trên Arm · bản CPU",
     "hardware_cpu_explicit": "Bản CPU (do bạn chọn)",
+    "configure_remote": "Thiết lập máy chủ từ xa",
     "use_other_computer": "Dùng VoiceStudio trên một máy tính khác",
     "help_label": "Trợ giúp thiết lập",
     "help_install": "Hướng dẫn cài đặt",
@@ -2565,6 +2582,8 @@
     }
   },
   "support": {
+    "sourceCode": "Mã nguồn",
+    "contributing": "Hướng dẫn đóng góp",
     "tab_support": "Hỗ trợ",
     "tab_license": "Giấy phép thương mại",
     "toggle_label": "Hỗ trợ hoặc giấy phép thương mại",
@@ -2929,6 +2948,7 @@
     "pockettts_accepted_toast": "Đã chấp nhận điều kiện PocketTTS."
   },
   "engines": {
+    "startGptSovitsServer": "Khởi động máy chủ GPT-SoVITS bằng {{file}} trên cổng {{port}}.",
     "selectCpuFallback": "{{engine}}: đang chạy trên CPU — {{reason}}",
     "selectWithCaveat": "Đã chuyển sang {{engine}} — {{reason}}",
     "acceptLicense": "Chấp nhận giấy phép",
@@ -4405,7 +4425,9 @@
     "title": "Quá trình thiết lập có vẻ bị kẹt",
     "stalled_hint": "Tải xuống không tiến triển trong năm phút. Tiếp tục chờ, hủy rồi thử lại hoặc nhờ trợ giúp. Tải nhật ký thiết lập để chia sẻ.",
     "download_log": "Tải nhật ký thiết lập",
-    "discord": "Nhận trợ giúp trên Discord",
+    "discord_short": "Discord",
+    "cloud": "Đám mây",
+    "discord": "Tham gia Discord của chúng tôi",
     "check_connection": "Kiểm tra kết nối tải xuống",
     "checking": "Đang kiểm tra kết nối…",
     "use_cpu": "Cài phiên bản CPU thay thế",

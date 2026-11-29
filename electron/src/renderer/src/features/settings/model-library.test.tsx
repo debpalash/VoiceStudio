@@ -444,7 +444,7 @@ it('keeps speaker diarisation models discoverable after setup', async () => {
   expect(screen.queryByText('Unrelated TTS')).not.toBeInTheDocument();
 });
 
-it('searches model metadata and keeps incompatible choices folded', async () => {
+it('reveals matching incompatible models while searching and folds them again on clear', async () => {
   const base = { role: 'TTS', size_gb: 1, installed: false };
   mock.api.mockImplementation((path: string) => {
     if (path === '/models') {
@@ -482,13 +482,13 @@ it('searches model metadata and keeps incompatible choices folded', async () => 
 
   await screen.findByText('Compatible model');
   expect(screen.getByText('Apple-only model')).not.toBeVisible();
-  fireEvent.change(screen.getByRole('searchbox', { name: 'preferences.search' }), {
+  fireEvent.change(screen.getByRole('searchbox', { name: 'modelSettings.searchModels' }), {
     target: { value: 'MLX' },
   });
   expect(screen.queryByText('Compatible model')).not.toBeInTheDocument();
-  expect(screen.getByText('Apple-only model')).not.toBeVisible();
-  fireEvent.click(screen.getByText('modelSettings.unavailable (1)'));
   expect(screen.getByText('Apple-only model')).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'common.clear' }));
+  expect(screen.getByText('Apple-only model')).not.toBeVisible();
 });
 
 it('shows device recommendations and live aggregate download telemetry', async () => {

@@ -1,8 +1,10 @@
 # Support page
 
-The support page puts the monthly development goal, donation amounts, and Ko-fi / PayPal links first. Selecting an amount carries it into PayPal; Ko-fi lets you choose the amount on its own page. No checkout opens until you choose a provider.
+The headphone-wearing studio cat appears on first-run setup, Home, and Settings → Support. Home credits the current sponsors and links to the source code, Discord, and project email. Select the cat on Home to open Support. Its greeting follows your reduced-motion preference.
 
-Star and community links offer other ways to help. Sponsors remain visible. The Electron page uses the official VoiceStudio logo, a single donation panel, visible sponsor and Pro cards, and an icon grid for contact channels. No accordion hides those actions. Controls support keyboard navigation, and decorative interaction animations respect reduced-motion preferences.
+Support links to the contributing guide and app licence above the full-width donation panel. Choose an amount and a provider. PayPal carries the selected amount into checkout. GitHub Sponsors and Ko-fi let you choose it on their sites.
+
+Sponsors, VoiceStudio Pro, and contact channels follow in that order at every window width. Sponsor logos link to each sponsor, and Become a sponsor opens the inquiry form. The contact grid puts bug reports, GitHub Issues, email and private security reporting first, followed by community links.
 
 Workspace headers link to Support immediately before Search. Integrations is reachable from the sidebar and opens the directory; sponsored entries carry a Featured badge on their card. There is no app-wide footer, partnership form or sponsor tooltip; sponsor and contact details live on this page and in Settings.
 

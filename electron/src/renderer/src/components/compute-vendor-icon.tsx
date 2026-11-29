@@ -15,11 +15,12 @@ export function formatComputeRuntime(runtime: string) {
   return runtime
     .replace(/^cpu/i, 'CPU')
     .replace(/^cuda/i, 'CUDA')
-    .replace(/^rocm/i, 'ROCm')
-    .replace(/^hip/i, 'HIP')
+    .replace(/^rocm/i, 'AMD ROCm')
+    .replace(/^hip/i, 'AMD HIP')
     .replace(/^xpu/i, 'Intel XPU')
     .replace(/^mps/i, 'Apple MPS')
-    .replace(/^vulkan/i, 'Vulkan');
+    .replace(/^vulkan/i, 'Vulkan')
+    .replace(/^npu/i, 'NPU');
 }
 
 export function ComputeVendorIcon({

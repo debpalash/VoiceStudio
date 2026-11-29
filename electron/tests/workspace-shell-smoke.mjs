@@ -2,7 +2,12 @@ import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 
 const baseUrl = process.env.VOICESTUDIO_UI_URL || 'http://localhost:3912';
-const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || 'msedge', headless: true });
+const browser = await chromium.launch({
+  ...(process.env.CHROME_PATH
+    ? { executablePath: process.env.CHROME_PATH }
+    : { channel: process.env.PLAYWRIGHT_CHANNEL || 'msedge' }),
+  headless: true,
+});
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 const errors = [];
 page.on('pageerror', (error) => errors.push(String(error)));
@@ -20,6 +25,12 @@ try {
   await compactSidebar.waitFor();
   const nav = compactSidebar.getByRole('navigation', { name: 'Workspaces', exact: true });
   await nav.waitFor();
+  await page.setViewportSize({ width: 960, height: 640 });
+  const more = nav.getByRole('button', { name: 'More workspaces' });
+  const [navBounds, moreBounds] = await Promise.all([nav.boundingBox(), more.boundingBox()]);
+  assert.ok(navBounds && moreBounds && moreBounds.y + moreBounds.height <= navBounds.y + navBounds.height,
+    'The compact rail clipped visible shortcuts even though the footer had room.');
+  await page.setViewportSize({ width: 1440, height: 900 });
   await nav.evaluate((element) => {
     window.originalWorkspaceNavigation = element;
   });
@@ -51,7 +62,9 @@ try {
   await nav.getByRole('button', { name: 'Voice', exact: true }).click();
   await page.getByRole('link', { name: 'Clone', exact: true }).click();
   await page.waitForURL('**/#/clone');
-  // Clone brings its library as a context pane, so navigation stays a rail beside it.
+  // The chooser lists saved voices inline. The Recents action opens the library pane.
+  await page.locator('[data-slot=voice-chooser]').getByRole('heading', { name: 'Saved voices' }).waitFor();
+  await page.getByRole('button', { name: 'Recent takes', exact: true }).click();
   await page.getByRole('tab', { name: 'Saved voices', exact: true }).waitFor();
   assert.equal(await compactSidebar.count(), 1);
   // One click on the rail's toggle opens the full navigation.

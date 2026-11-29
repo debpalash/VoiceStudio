@@ -1,8 +1,9 @@
 import { useVisibleInterval } from '@/lib/visible-interval';
 import { SetupGate } from './setup-gate';
+import { SetupInstallMenu } from './setup-install-menu';
 import { SetupProgressCard } from './setup-progress-card';
 import { ReportBug } from './report-bug';
-import { SetupAnalyticsConsent } from './analytics-consent';
+import { confirmSetupAnalytics, SetupAnalyticsConsent } from './analytics-consent';
 import { DiagnosticConsent } from './diagnostic-consent';
 import {
   SetupConnectionCheck,
@@ -13,7 +14,7 @@ import {
   setupNeedsHelp,
   setupStalled,
 } from './setup-support';
-import { SetupLocation, SetupOptions } from './setup-options';
+import { SetupLocaleRows, SetupLocation, SetupOptions } from './setup-options';
 import { CrashDetails } from './crash-details';
 import {
   BackendOfflineBar,
@@ -50,11 +51,16 @@ import {
   failureGuidance,
 } from '@shared/utils/installFailure';
 import { scrubText } from '@shared/utils/scrub';
-import { brandIcon } from '@/lib/brand';
+import { brandArtwork, brandIcon, studioCat } from '@/lib/brand';
 import { cn } from '@/lib/utils';
 import { getBridge, isMac } from './bridge';
 import { ExternalLink } from './external-link';
-import { SetupHelpLinks, SetupUpdateNotice, SetupVersion } from './setup-extras';
+import {
+  SetupCommunityFooter,
+  SetupHeaderLinks,
+  SetupHelpLinks,
+  SetupVersion,
+} from './setup-extras';
 
 interface BackendGateProps {
   children: ReactNode;
@@ -63,6 +69,10 @@ interface BackendGateProps {
 
 const RELEASES_URL = 'https://github.com/debpalash/VoiceStudio/releases/latest';
 const RETRYABLE = new Set(['crashed', 'failed', 'port_in_use']);
+
+// Size the columns to the space in the setup pane, including at larger UI scales.
+const welcomeColumns =
+  'grid grid-cols-[repeat(auto-fit,minmax(min(100%,16.5rem),1fr))] items-start gap-3 sm:gap-4';
 
 type SetupPanel = 'options' | 'troubleshoot';
 
@@ -275,6 +285,7 @@ export function BackendGate({ children, repairDock }: BackendGateProps) {
   const runSetup = async (clean = false) => {
     setRestarting(true);
     try {
+      if (setup) confirmSetupAnalytics(status.analyticsDisabled);
       if (clean) await getBridge()?.backend.cleanSetupRuntime();
       else await getBridge()?.backend.setupRuntime();
     } catch {
@@ -296,6 +307,14 @@ export function BackendGate({ children, repairDock }: BackendGateProps) {
   };
 
   const setupBlocked = unsupportedPlatform || wrongArchitecture;
+  const welcome =
+    setup &&
+    !setupFailed &&
+    !setupBlocked &&
+    !status.runtimeInterrupted &&
+    !status.setupIssue &&
+    !status.failure &&
+    !status.smartAppControlWarning;
   const setupBusy = restarting || choosingLocation || installStuck;
   const needsHelp = setupNeedsHelp(status);
   // A full drive or an unwritable folder is fixed by moving the app-managed
@@ -326,6 +345,17 @@ export function BackendGate({ children, repairDock }: BackendGateProps) {
     setPanel((open) => (open === next ? null : next));
   };
 
+  const runtimeLocation = setup && !unsupportedPlatform && (
+    <SetupLocation
+      status={status}
+      disabled={setupBusy}
+      compact={welcome}
+      showChange={!setupFolderFix}
+      onChange={() => void chooseSetupFolder()}
+    />
+  );
+
+  const showSetupLinks = setup || installing || failed;
   const gate = (
     <div
       className={cn(
@@ -335,143 +365,179 @@ export function BackendGate({ children, repairDock }: BackendGateProps) {
     >
       <header
         className={cn(
-          'workspace-titlebar flex shrink-0 items-center gap-2 px-5',
-          isMac() && 'pl-24',
+          'workspace-titlebar setup-window-header @container shrink-0 px-4',
+          isMac() ? 'account-corner-safe pl-24' : 'native-controls-right',
         )}
       >
-        <img src={brandIcon} alt="" className="size-6 shrink-0" />
-        <span className="whitespace-nowrap text-sm font-medium tracking-tight">
-          {t('app.name')}
-        </span>
-        <SetupVersion />
+        <div className="flex min-h-[52px] min-w-0 flex-wrap items-center gap-x-2">
+          <img src={brandIcon} alt="" className="size-6 shrink-0" />
+          <span className="whitespace-nowrap text-sm font-medium tracking-tight @max-[14rem]:sr-only">
+            {t('app.name')}
+          </span>
+          {!welcome && (
+            <div className="min-w-0 @max-[28rem]:order-last @max-[28rem]:w-full @max-[28rem]:pb-1">
+              <SetupVersion showUpdate={setup} />
+            </div>
+          )}
+          {showSetupLinks && <SetupHeaderLinks />}
+        </div>
       </header>
       <div
         data-testid="backend-gate-scroll"
         className="studio-scrollbar min-h-0 flex-1 overflow-y-auto"
       >
-        <div className="mx-auto flex min-h-full w-full max-w-2xl flex-col justify-center gap-4 px-6 py-8">
+        <div
+          className={cn(
+            'mx-auto flex min-h-full w-full flex-col gap-4 px-5 sm:px-7',
+            welcome ? 'max-w-5xl pt-5 pb-8 sm:pt-8' : 'max-w-2xl justify-center py-6',
+          )}
+        >
+          {welcome && <SetupVersion showUpdate={setup} />}
           {/* 1. Status: what is happening or what went wrong, in plain words. */}
-          <div className="flex items-start gap-4">
-            {setup || installing ? (
+          {welcome ? (
+            <div className="relative isolate overflow-hidden rounded-2xl border border-border/50 bg-[#0b0c12] text-white">
+              <img
+                src={brandArtwork}
+                alt=""
+                className="pointer-events-none absolute inset-y-0 end-0 -z-10 h-full w-[72%] object-cover object-right opacity-85 rtl:-scale-x-100"
+              />
               <div
-                className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/20"
                 aria-hidden="true"
-              >
-                <DownloadIcon className="size-5" />
+                className="absolute inset-0 -z-10 bg-linear-to-r from-[#0b0c12] via-[#0b0c12]/90 to-transparent rtl:bg-linear-to-l"
+              />
+              <div className="flex items-center gap-4 px-5 py-5 sm:gap-6 sm:px-7 sm:py-6">
+                <img src={studioCat} alt="" width={96} height={96} className="size-16 shrink-0 object-contain sm:size-24" />
+                <div className="min-w-0">
+                  <h1 className="text-balance text-2xl font-semibold tracking-tight sm:text-3xl">
+                    {t('setup.welcome_title')}
+                  </h1>
+                  <p className="mt-2 max-w-[37ch] text-pretty text-sm leading-relaxed text-white/80">
+                    {t('setup.welcome_runtime')}
+                  </p>
+                </div>
               </div>
-            ) : failed ? (
-              <div
-                className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-destructive/10 text-destructive ring-1 ring-destructive/20"
-                aria-hidden="true"
-              >
-                <TriangleAlertIcon className="size-5" />
-              </div>
-            ) : (
-              <div className="flex size-10 shrink-0 items-center justify-center">
-                <Spinner className="size-7 text-primary" aria-label={t('common.loading')} />
-              </div>
-            )}
-            <div className="min-w-0 flex-1 space-y-1.5">
-              {!setup && !installing && (failed || running) ? (
-                <BackendStatusPill state={pillState} seconds={seconds} repeats={repeats} />
-              ) : null}
-              <h1
-                className={cn(
-                  'text-2xl font-semibold tracking-[-0.025em] [overflow-wrap:anywhere]',
-                  failed && 'text-destructive',
-                )}
-              >
-                {stageText}
-              </h1>
-              {problemText ? (
-                <p
+            </div>
+          ) : (
+            <div className="flex items-start gap-4">
+              {setup || installing ? (
+                <div
+                  className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary ring-1 ring-primary/20"
+                  aria-hidden="true"
+                >
+                  <DownloadIcon className="size-5" />
+                </div>
+              ) : failed ? (
+                <div
+                  className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-destructive/10 text-destructive ring-1 ring-destructive/20"
+                  aria-hidden="true"
+                >
+                  <TriangleAlertIcon className="size-5" />
+                </div>
+              ) : (
+                <div className="flex size-10 shrink-0 items-center justify-center">
+                  <Spinner className="size-7 text-primary" aria-label={t('common.loading')} />
+                </div>
+              )}
+              <div className="min-w-0 flex-1 space-y-1.5">
+                {!setup && !installing && (failed || running) ? (
+                  <BackendStatusPill state={pillState} seconds={seconds} repeats={repeats} />
+                ) : null}
+                <h1
                   className={cn(
-                    'text-sm',
-                    setup ? 'font-medium text-destructive' : 'text-muted-foreground',
+                    'text-2xl font-semibold tracking-[-0.025em] [overflow-wrap:anywhere]',
+                    failed && 'text-destructive',
                   )}
                 >
-                  {problemText}
-                </p>
-              ) : setup && !setupBlocked ? (
-                <p className="text-sm leading-relaxed text-foreground/65">
-                  {t('backend.setup_hint')}
-                </p>
-              ) : null}
-              {wrongArchitecture ? (
-                <p className="text-sm text-muted-foreground">
-                  {t('backend.setup_wrong_architecture')}
-                </p>
-              ) : null}
-              {unsupportedPlatform ? (
-                <p className="text-sm text-muted-foreground">
-                  {t('backend.setup_unsupported_platform')}
-                </p>
-              ) : null}
-              {/* Only while the Python environment is actually being prepared (first
+                  {stageText}
+                </h1>
+                {problemText ? (
+                  <p
+                    className={cn(
+                      'text-sm',
+                      setup ? 'font-medium text-destructive' : 'text-muted-foreground',
+                    )}
+                  >
+                    {problemText}
+                  </p>
+                ) : setup && !setupBlocked ? (
+                  <p className="text-sm leading-relaxed text-foreground/65">
+                    {t('backend.setup_hint')}
+                  </p>
+                ) : null}
+                {wrongArchitecture ? (
+                  <p className="text-sm text-muted-foreground">
+                    {t('backend.setup_wrong_architecture')}
+                  </p>
+                ) : null}
+                {unsupportedPlatform ? (
+                  <p className="text-sm text-muted-foreground">
+                    {t('backend.setup_unsupported_platform')}
+                  </p>
+                ) : null}
+                {/* Only while the Python environment is actually being prepared (first
                   run or repair). Ordinary launches also pass through `starting` and
                   `attaching`; the long-wait wording is false there (#4228). */}
-              {installing ? (
-                <p className="text-sm text-foreground/65">{t('backend.first_run_hint')}</p>
-              ) : null}
-              {cause ? (
-                <p className="text-sm font-medium" data-testid="backend-cause">
-                  {t(`backend.cause_${cause}`)}
-                </p>
-              ) : null}
-              {failureCode === 'RUNTIME_DOWNLOAD_INTERRUPTED' &&
-              status.failure?.failedDownloadHost ? (
-                // Name the host that failed, so a blocked github.com is not read
-                // as a slow connection (#4502).
-                <p className="text-sm text-muted-foreground" data-testid="backend-download-host">
-                  {t('backend.download_failed_host', { host: status.failure.failedDownloadHost })}
-                </p>
-              ) : null}
-              {guidance
-                ? guidance.hints.map((key) => (
-                    <p
-                      key={key}
-                      className="text-sm text-muted-foreground"
-                      data-testid="backend-hint"
+                {installing ? (
+                  <p className="text-sm text-foreground/65">{t('backend.first_run_hint')}</p>
+                ) : null}
+                {cause ? (
+                  <p className="text-sm font-medium" data-testid="backend-cause">
+                    {t(`backend.cause_${cause}`)}
+                  </p>
+                ) : null}
+                {failureCode === 'RUNTIME_DOWNLOAD_INTERRUPTED' &&
+                status.failure?.failedDownloadHost ? (
+                  // Name the host that failed, so a blocked github.com is not read
+                  // as a slow connection (#4502).
+                  <p className="text-sm text-muted-foreground" data-testid="backend-download-host">
+                    {t('backend.download_failed_host', { host: status.failure.failedDownloadHost })}
+                  </p>
+                ) : null}
+                {guidance
+                  ? guidance.hints.map((key) => (
+                      <p
+                        key={key}
+                        className="text-sm text-muted-foreground"
+                        data-testid="backend-hint"
+                      >
+                        {t(key)}
+                      </p>
+                    ))
+                  : null}
+                {setupConnectionError(status) ? (
+                  <p role="alert" className="text-sm text-muted-foreground">
+                    {t('setupHelp.connection_error')}
+                  </p>
+                ) : null}
+                {failureCode && failureCode !== 'UNCLASSIFIED' ? (
+                  <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+                    <ExternalLink
+                      href={`${DEFAULT_DOCS}#${failureDocsAnchor(failureCode)}`}
+                      variant="link"
+                      showIcon={false}
+                      className="h-auto px-0 text-xs"
                     >
-                      {t(key)}
-                    </p>
-                  ))
-                : null}
-              {setupConnectionError(status) ? (
-                <p role="alert" className="text-sm text-muted-foreground">
-                  {t('setupHelp.connection_error')}
-                </p>
-              ) : null}
-              {failureCode && failureCode !== 'UNCLASSIFIED' ? (
-                <p className="flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
-                  <ExternalLink
-                    href={`${DEFAULT_DOCS}#${failureDocsAnchor(failureCode)}`}
-                    variant="link"
-                    showIcon={false}
-                    className="h-auto px-0 text-xs"
-                  >
-                    {t('backend.fix_docs')}
-                  </ExternalLink>
-                  <code
-                    data-testid="backend-failure-code"
-                    className="rounded bg-muted/60 px-1.5 py-px font-mono text-[10px] text-muted-foreground"
-                  >
-                    {failureCode}
-                  </code>
-                </p>
-              ) : null}
-              {setup && status.smartAppControlWarning && !status.failure ? (
-                <p className="text-sm text-warning" data-testid="setup-smart-app-control">
-                  {t('backend.setup_smart_app_control')}
-                </p>
-              ) : null}
+                      {t('backend.fix_docs')}
+                    </ExternalLink>
+                    <code
+                      data-testid="backend-failure-code"
+                      className="rounded bg-muted/60 px-1.5 py-px font-mono text-[10px] text-muted-foreground"
+                    >
+                      {failureCode}
+                    </code>
+                  </p>
+                ) : null}
+                {setup && status.smartAppControlWarning && !status.failure ? (
+                  <p className="text-sm text-warning" data-testid="setup-smart-app-control">
+                    {t('backend.setup_smart_app_control')}
+                  </p>
+                ) : null}
+              </div>
             </div>
-          </div>
+          )}
 
           {/* 2. Anything that must be answered or fixed right here. */}
-          {setup ? <SetupUpdateNotice /> : null}
-          {setup || installing || failed ? <DiagnosticConsent /> : null}
-          {setup ? <SetupAnalyticsConsent analyticsDisabled={status.analyticsDisabled} /> : null}
+          {welcome && <SetupLocaleRows status={status} disabled={setupBusy} />}
           {setupBlocked || (failed && status.diagnosis === 'auth_required') ? (
             // Intel Macs only have a remote backend; an expired remote session is
             // repaired here because the gated workspace hides Settings.
@@ -491,20 +557,37 @@ export function BackendGate({ children, repairDock }: BackendGateProps) {
               onCancel={retry}
             />
           ) : null}
-          {setup && !unsupportedPlatform ? (
-            <SetupLocation
-              status={status}
-              disabled={setupBusy}
-              showChange={!setupFolderFix}
-              onChange={() => void chooseSetupFolder()}
-            />
-          ) : null}
+          {welcome ? (
+            <ExistingPythonSettings compact>{runtimeLocation}</ExistingPythonSettings>
+          ) : (
+            runtimeLocation
+          )}
+          {(setup || installing || failed) && (
+            <div
+              className={
+                welcome
+                  ? cn(
+                      welcomeColumns,
+                      'items-stretch empty:hidden [&>section]:rounded-xl [&>section]:border [&>section]:border-border/50 [&>section]:bg-card/20',
+                    )
+                  : 'divide-y divide-border/50 overflow-hidden rounded-xl border border-border/50 bg-card/20 empty:hidden'
+              }
+            >
+              <DiagnosticConsent preselectUnanswered={welcome} />
+              {setup && (
+                <SetupAnalyticsConsent
+                  preselectUnanswered={welcome}
+                  analyticsDisabled={status.analyticsDisabled}
+                />
+              )}
+            </div>
+          )}
           {/* A saved interpreter that broke later fails the launch, not setup: keep
               the way back to the managed runtime (or another interpreter) here. */}
           {failed && !status.remote ? <ExistingPythonSettings onlyWhenSelected /> : null}
 
           {/* 3. The one primary action, then the two disclosures. */}
-          {setup || failed || canTroubleshoot ? (
+          {(setup && !welcome) || failed || canTroubleshoot ? (
             <div className="flex flex-wrap items-center gap-2">
               {wrongArchitecture ? (
                 <ExternalLink href={RELEASES_URL} variant="secondary">
@@ -522,7 +605,7 @@ export function BackendGate({ children, repairDock }: BackendGateProps) {
                     {t('backend.retry')}
                   </Button>
                 </>
-              ) : setup && !setupBlocked ? (
+              ) : setup && !setupBlocked && !welcome ? (
                 <Button
                   className="h-auto min-h-8 max-w-full whitespace-normal py-1.5 text-center"
                   disabled={setupBusy}
@@ -608,7 +691,7 @@ export function BackendGate({ children, repairDock }: BackendGateProps) {
                     onToggle={() => togglePanel('troubleshoot')}
                   />
                 ) : null}
-                {setup ? (
+                {setup && !welcome ? (
                   <PanelToggle
                     id="options"
                     open={panel === 'options'}
@@ -660,7 +743,7 @@ export function BackendGate({ children, repairDock }: BackendGateProps) {
               ) : null}
             </section>
           ) : null}
-          {setup && mounted.options ? (
+          {setup && !welcome && mounted.options ? (
             <section
               id="setup-panel-options"
               hidden={panel !== 'options'}
@@ -677,8 +760,17 @@ export function BackendGate({ children, repairDock }: BackendGateProps) {
           ) : null}
 
           {/* 4. One help row: each destination once. */}
-          {setup || installing || failed ? (
-            <div className="border-t border-border/40 pt-3">
+          {showSetupLinks ? (
+            <div
+              className={
+                welcome ? 'mt-2 border-t border-border/40 pt-5' : 'border-t border-border/40 pt-3'
+              }
+            >
+              {welcome && (
+                <div className="mb-3 flex justify-center">
+                  <SetupInstallMenu disabled={setupBusy} onInstall={() => void runSetup()} />
+                </div>
+              )}
               <SetupHelpLinks
                 leading={setup || installing ? <SetupLogButton /> : undefined}
                 report={
@@ -706,6 +798,7 @@ export function BackendGate({ children, repairDock }: BackendGateProps) {
         </div>
       </div>
       {!recovering && repairDock}
+      {showSetupLinks && <SetupCommunityFooter />}
     </div>
   );
 

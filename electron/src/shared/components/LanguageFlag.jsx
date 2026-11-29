@@ -98,6 +98,8 @@ export const LANGUAGE_FLAGS = {
   ca: ES_CT,
   'cmn-Hans': CN,
   'cmn-Hant': TW,
+  'zh-CN': CN,
+  'zh-TW': TW,
   hr: HR,
   cs: CZ,
   da: DK,

@@ -218,7 +218,7 @@ export function ClonePage() {
                 <div className="flex items-center justify-between gap-3">
                   <Button
                     variant="ghost"
-                    aria-label={t('cloneFlow.change_voice')}
+                    aria-description={t('cloneFlow.change_voice')}
                     className="h-12 min-w-0 justify-start gap-2.5 px-0 hover:bg-transparent"
                     onClick={() => {
                       openTake(null);
@@ -263,11 +263,7 @@ export function ClonePage() {
           </div>
           {((!choosingVoice && !savingUpload) || isGenerating) && (
             <SynthesisDock output={<OutputPanel />}>
-              <div className="mx-auto w-full max-w-4xl px-6 pb-4">
-                <div className="glass-panel composer-surface rounded-xl border border-border/60 bg-muted/30 p-2.5 shadow-composer dark:shadow-composer-dark">
-                  <ActionBar setup={setup} />
-                </div>
-              </div>
+              <ActionBar setup={setup} />
             </SynthesisDock>
           )}
         </section>
