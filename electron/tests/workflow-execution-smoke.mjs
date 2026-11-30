@@ -13,6 +13,11 @@ const browser = await chromium.launch({
 const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
 const errors = [];
 page.on('pageerror', (error) => errors.push(error.message));
+page.on('console', (message) => {
+  if (message.type() === 'error' && message.text().includes('was passed to the src attribute')) {
+    errors.push(message.text());
+  }
+});
 let generated = 0;
 let transcribed = 0;
 let converted = 0;
@@ -114,7 +119,30 @@ async function fromTemplate(name) {
 }
 try {
   await page.addInitScript(() => localStorage.setItem('voicestudio.setup.complete.v1', '1'));
-  await page.goto(base + '/#/workflows');
+  await page.goto(base);
+  await page.getByRole('main').waitFor();
+  const narrowCanvas = await page.addStyleTag({
+    content: '.react-flow { width: 40px !important; }',
+  });
+  await page.evaluate(() => {
+    location.hash = '/workflows';
+  });
+  await page.locator('.react-flow__node').first().waitFor();
+  await narrowCanvas.evaluate((element) => element.remove());
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector('.react-flow');
+    const view = document.querySelector('.react-flow__viewport');
+    const nodes = [...document.querySelectorAll('.react-flow__node')];
+    if (!canvas || !view || !nodes.length) return false;
+    const { left, right } = canvas.getBoundingClientRect();
+    return (
+      new DOMMatrix(getComputedStyle(view).transform).a > 0.1 &&
+      nodes.every((node) => {
+        const bounds = node.getBoundingClientRect();
+        return bounds.left >= left + 63 && bounds.right <= right + 1;
+      })
+    );
+  });
   await fromTemplate('Batch narration · Normalize audio');
   await page.getByLabel('Scripts', { exact: true }).fill('First lesson\n---\nSecond lesson');
   await page.locator('.react-flow__node').filter({ hasText: 'Speech' }).click();

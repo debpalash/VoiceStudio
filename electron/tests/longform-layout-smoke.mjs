@@ -92,6 +92,19 @@ async function startFakeRender(page) {
 
 const browser = await chromium.launch({ ...launchOptions, headless: true });
 try {
+  const book = await browser.newPage({ viewport: { width: 960, height: 540 } });
+  await prepare(book);
+  await book.goto(`${UI}/#/audiobook`);
+  const hint = book.getByText('Write or import your story', { exact: false });
+  await hint.waitFor();
+  const box = await hint.boundingBox();
+  assert(box.width >= 240, 'The script instructions must have room beside or above the editing actions');
+  await book.getByRole('button', { name: 'Load sample', exact: true }).click();
+  assert((await book.getByRole('textbox', { name: 'Script', exact: true }).inputValue()).length > 0);
+  await book.getByRole('button', { name: 'Erase script', exact: true }).click();
+  await book.getByRole('button', { name: 'Cancel', exact: true }).click();
+  assert((await book.getByRole('textbox', { name: 'Script', exact: true }).inputValue()).length > 0);
+  await book.close();
   for (const screen of SCREENS) {
     const page = await browser.newPage({ viewport: { width: screen.width, height: screen.height } });
     const pageErrors = [];

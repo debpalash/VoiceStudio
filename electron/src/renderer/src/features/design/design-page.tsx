@@ -100,6 +100,8 @@ export function DesignPage() {
   const client = useQueryClient();
   const profiles = useProfiles();
   const savedProfilesRef = useRef<HTMLDetailsElement>(null);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [sidebarView, setSidebarView] = useState<'controls' | 'library'>('controls');
   const designProfiles = profiles.data?.filter((profile) => profile.kind === 'design') ?? [];
   // The saved voice this draft still is; any edit turns it into a new design.
   const activeProfile = linkedDesignProfile(draft, profiles.data);
@@ -186,6 +188,10 @@ export function DesignPage() {
           icon={WandSparklesIcon}
           size="wide"
           variant="controls"
+          collapsed={sidebarCollapsed}
+          onCollapsedChange={setSidebarCollapsed}
+          view={sidebarView}
+          onViewChange={setSidebarView}
           library={<VoicesSidebar />}
           libraryLabel={t('clone.savedTab')}
           tabsInHeader
@@ -470,14 +476,17 @@ export function DesignPage() {
                 aria-description={t('cloneFlow.change_voice')}
                 className="h-12 w-fit min-w-0 max-w-full justify-start gap-2.5 px-0 hover:bg-transparent"
                 onClick={() => {
-                  const control = savedProfilesRef.current;
-                  if (!control) return;
-                  control.open = true;
-                  control.scrollIntoView({
-                    behavior: 'smooth',
-                    block: 'nearest',
+                  setSidebarCollapsed(false);
+                  setSidebarView('controls');
+                  requestAnimationFrame(() => {
+                    const control = savedProfilesRef.current;
+                    if (!control) return;
+                    control.open = true;
+                    const voice =
+                      control.querySelector<HTMLButtonElement>('button[aria-pressed="true"]') ??
+                      control.querySelector<HTMLButtonElement>('button');
+                    voice?.focus();
                   });
-                  control.querySelector<HTMLElement>('button')?.focus({ preventScroll: true });
                 }}
               >
                 {activeProfile ? (

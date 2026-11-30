@@ -8,6 +8,7 @@ import { isMac } from '../bridge';
 import { cn } from '@/lib/utils';
 import { useBackendStatus } from '@/hooks/use-backend-status';
 import { AccountCorner } from './account-corner';
+import { AnalyticsConsentBanner } from '@/components/analytics-consent';
 import { NowPlayingDock } from '@/components/now-playing-dock';
 
 export function AppShell() {
@@ -60,6 +61,7 @@ export function AppShell() {
           </BackendGate>
         )}
       </div>
+      <AnalyticsConsentBanner />
       <NowPlayingDock />
       {/* Native drag-region hit testing follows document order. Keep these
           no-drag controls after every workspace titlebar, outside BackendGate. */}
