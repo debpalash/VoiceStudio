@@ -32,6 +32,7 @@ it('edits the line heard at the playhead, including across gaps and fitted takes
       start: 6,
       end: 9,
     },
+    { id: 'c', text: 'Three', text_original: 'Three', start: 10, end: 11 },
   ];
   const onEdit = vi.fn();
   const props = { segments, playbackSource: 'dub-preview', disabled: false, onEdit };
@@ -57,5 +58,17 @@ it('edits the line heard at the playhead, including across gaps and fitted takes
   seek(5.5);
   edit('b');
   seek(14);
+  edit('c');
+  rerender(
+    <DubMonitorCue
+      {...props}
+      segments={segments.slice(1)}
+      playbackBounds={bounds('es')}
+      publishedCues={playback.es}
+    />,
+  );
+  seek(3);
+  expect(screen.queryByRole('button', { name: 'clone.edit' })).toBeNull();
+  seek(9.5);
   edit('b');
 });

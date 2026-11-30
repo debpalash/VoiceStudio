@@ -834,11 +834,14 @@ for that cue only. Transcript and timeline cues share the severity colors.
 The preview above the timeline opens the rendered target language when one is
 available. Choose **Original** or a language beside **Export** to compare tracks
 at the same playhead. Cue edits keep the selected track playable while you
-prepare a new render. Audio and subtitle-only projects use the audio player.
+prepare a new render. Each published mix refreshes the player even when it
+reuses all speech takes. Audio and subtitle-only projects use the audio player.
 On wide windows the picture and transcript share a resizable divider above
 the timeline. Drag the divider or focus it and use the arrow keys. Double-click
 to restore its proportional width. Narrow panes stack vertically. **Edit** below
-the picture focuses the line at the playhead. The monitor, transcript jumps and
+the picture focuses the line at the playhead. It skips an interval whose cue
+was deleted from the draft and keeps an active narration script in its own
+language. The monitor, transcript jumps and
 timeline cue playback use the selected track's recorded speech timing when
 available. A line beneath the editable source intervals marks fitted playback
 times when they differ. Original playback uses the source cue timing. **Project setup**

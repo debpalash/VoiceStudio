@@ -362,7 +362,7 @@ export function DubPage() {
     seekId: number;
   } | null>(null);
   const pendingCueRange = useRef<{ start: number; end: number; track: string; seekId: number } | null>(null);
-  const previewPosition = useRef<{ source: string; track: string; time: number; play: boolean }>(null);
+  const previewPosition = useRef<{ source: string; url: string; time: number; play: boolean }>(null);
   const [audioOnlyPreview, setAudioOnlyPreview] = useState(false);
   const reviewMode = useReviewMode();
   const [dismissedCheckpoints, setDismissedCheckpoints] = useState<Set<string>>(() => new Set());
@@ -505,6 +505,8 @@ export function DubPage() {
       ? preferred
       : defaultTrack || 'original';
   const previewLanguage = translationTargetLabel(preview);
+  const editsDifferentTrack = preview !== 'original' && preview !== code;
+  const canEditPreviewCue = !editsDifferentTrack || Boolean(previewLanguage && !session.narration?.enabled);
   const setPreview = (track: string) => setPreviewChoice({ job: session.jobId, track });
   const hasMonitor = Boolean(
     session.jobId &&
@@ -627,13 +629,16 @@ export function DubPage() {
   );
   const job = encodeURIComponent(session.jobId || '');
   const previewRevision = useMemo(
-    () =>
-      preview === 'original' ? '' : fingerprintRevision(session.fingerprintsByLang?.[preview]),
-    [preview, session.fingerprintsByLang],
+    () => preview === 'original'
+      ? ''
+      : session.publishedRevisionByLang?.[preview] || fingerprintRevision(session.fingerprintsByLang?.[preview]),
+    [preview, session.fingerprintsByLang, session.publishedRevisionByLang],
   );
   const completeRevision = useMemo(
-    () => (code ? fingerprintRevision(session.fingerprintsByLang?.[code]) : ''),
-    [code, session.fingerprintsByLang],
+    () => code
+      ? session.publishedRevisionByLang?.[code] || fingerprintRevision(session.fingerprintsByLang?.[code])
+      : '',
+    [code, session.fingerprintsByLang, session.publishedRevisionByLang],
   );
   const preservePreviewBg = dubPreservesBackground(session);
   const previewBedLevel = session.exportOptions?.bedLevel ?? 100;
@@ -641,7 +646,7 @@ export function DubPage() {
   const previewMix = `&preserve_bg=${preservePreviewBg}&bed_level=${Math.max(0, Math.min(400, previewBedLevel)) / 100}`;
   const completedAudioUrl = code
     ? apiPath(
-        `/dub/download-audio/${job}?lang=${encodeURIComponent(code)}${previewMix}${completeRevision ? `&v=${completeRevision}` : ''}`,
+        `/dub/download-audio/${job}?lang=${encodeURIComponent(code)}${previewMix}${completeRevision ? `&v=${encodeURIComponent(completeRevision)}` : ''}`,
       )
     : '';
   const splitWorkspace = hasMonitor && !previewAudio && session.segments.length > 0;
@@ -657,7 +662,7 @@ export function DubPage() {
   const source = apiPath(
     preview === 'original'
       ? `/dub/${previewAudio ? 'audio' : 'media'}/${job}`
-      : `/dub/${previewAudio ? 'download-audio' : 'preview-video'}/${job}?lang=${encodeURIComponent(preview)}${previewMix}${previewRevision ? `&v=${previewRevision}` : ''}`,
+      : `/dub/${previewAudio ? 'download-audio' : 'preview-video'}/${job}?lang=${encodeURIComponent(preview)}${previewMix}${previewRevision ? `&v=${encodeURIComponent(previewRevision)}` : ''}`,
   );
   useLayoutEffect(() => {
     previewHandoff.current = null;
@@ -667,14 +672,14 @@ export function DubPage() {
   }, [playbackSource]);
   useLayoutEffect(() => {
     const previous = previewPosition.current;
-    if (previous?.source === playbackSource && previous.track !== preview && !previewHandoff.current) {
+    if (previous?.source === playbackSource && previous.url !== source && !previewHandoff.current) {
       previewHandoff.current = {
         time: previous.time,
         play: previous.play,
         seekId: getAppliedPlaybackSeekId(playbackSource),
       };
     }
-  }, [playbackSource, preview]);
+  }, [playbackSource, source]);
   const capturePreviewPosition = () => {
     const player = previewPlayer.current;
     if (player && !previewHandoff.current) {
@@ -866,6 +871,8 @@ export function DubPage() {
     clearAuditions();
     setGenerationReview(null);
     setPasteTranslationOpen(false);
+    setGlossaryOpen(false);
+    setGlossaryCount(0);
     setAudioOnlyPreview(false);
   }, [session.jobId, cancelVerification, clearAuditions, clearCueSelection]);
 
@@ -945,6 +952,7 @@ export function DubPage() {
     const sameTrack = () =>
       dubSession.state.jobId === session.jobId &&
       dubSession.state.project?.id === session.project?.id &&
+      dubSession.state.publishedRevisionByLang?.[language] === session.publishedRevisionByLang?.[language] &&
       dubSession.state.fingerprintsByLang?.[language] === session.fingerprintsByLang?.[language];
     const revisionFor = (snapshot: typeof session) => {
       const isEditedLanguage = translationTargetCode(snapshot.target) === language;
@@ -1669,6 +1677,8 @@ export function DubPage() {
                 clearCueSelection();
                 clearAuditions();
                 setPasteTranslationOpen(false);
+                setGlossaryOpen(false);
+                setGlossaryCount(0);
                 previewHandoff.current = null;
                 pendingCueRange.current = null;
                 previewPosition.current = null;
@@ -2032,7 +2042,7 @@ export function DubPage() {
                       }
                       previewPosition.current = {
                         source: playbackSource,
-                        track: preview,
+                        url: source,
                         time: media.currentTime,
                         play: !media.paused && !media.ended,
                       };
@@ -2044,10 +2054,11 @@ export function DubPage() {
                     playbackSource={playbackSource}
                     segments={session.segments}
                     playbackBounds={previewBounds}
-                    disabled={busy || Boolean(session.recovery) || (preview !== 'original' && !previewLanguage)}
+                    publishedCues={preview === 'original' ? undefined : session.cuePlaybackByLang?.[preview]}
+                    disabled={busy || Boolean(session.recovery) || !canEditPreviewCue}
                     onEdit={(id) => {
-                      if (preview !== 'original' && preview !== code) {
-                        if (!previewLanguage) return;
+                      if (!canEditPreviewCue) return;
+                      if (editsDifferentTrack && previewLanguage) {
                         switchEditingLanguage({ lang: previewLanguage, code: preview });
                       }
                       selectTranscriptSegment(id, false);

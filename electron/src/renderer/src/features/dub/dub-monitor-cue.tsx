@@ -12,17 +12,25 @@ export function DubMonitorCue({
   segments,
   playbackSource,
   playbackBounds,
+  publishedCues,
   disabled,
   onEdit,
 }: {
   segments: DubSegment[];
   playbackSource: string;
   playbackBounds: (cue: DubSegment) => CueBounds;
+  publishedCues?: Record<string, CueBounds>;
   disabled: boolean;
   onEdit: (id: string) => void;
 }) {
   const { t } = useTranslation();
   const { time } = usePlaybackClock(playbackSource);
+  const deleted = useMemo(() => {
+    const currentIds = new Set(segments.map((segment) => segment.id));
+    return Object.entries(publishedCues ?? {})
+      .filter(([id]) => !currentIds.has(id))
+      .map(([, bounds]) => bounds);
+  }, [segments, publishedCues]);
   const rows = useMemo(
     () =>
       segments
@@ -38,7 +46,7 @@ export function DubMonitorCue({
     rows.find(({ start, end }) => start <= time && time < end) ??
     rows.find(({ start }) => start > time) ??
     rows.at(-1);
-  if (!cue) return null;
+  if (!cue || deleted.some(({ start, end }) => start <= time && time < end)) return null;
   return (
     <section data-slot="dub-monitor-cue" className="flex flex-1 items-center gap-3">
       <div role="status" aria-atomic="true" className="flex items-center gap-3">

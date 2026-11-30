@@ -56,7 +56,7 @@ export function requestPlaybackSeek(
     ...state,
     [source]: {
       ...current,
-      time: target,
+      time: deferClamping ? current.time : target,
       seek,
     },
   }));

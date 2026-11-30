@@ -6,6 +6,7 @@ import {
   publishPlaybackClock,
   requestPlaybackRange,
   requestPlaybackSeek,
+  resetPlaybackClock,
   usePlaybackClock,
 } from '@/lib/audio/playback-clock';
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
@@ -107,6 +108,19 @@ it('drops a queued cue range when the preview switches languages', () => {
     expect(getPlaybackSeekId(sourceKey, 'fr')).toBe(0);
   } finally {
     play.mockRestore();
+  }
+});
+
+it('keeps the observed playhead until a deferred seek reaches a ready player', () => {
+  const sourceKey = 'deferred-playback';
+  try {
+    const clock = renderHook(() => usePlaybackClock(sourceKey));
+    act(() => publishPlaybackClock(sourceKey, 2, 6));
+    act(() => requestPlaybackSeek(sourceKey, 9, { track: 'es', deferClamping: true }));
+    expect(clock.result.current.time).toBe(2);
+    expect(clock.result.current.seek?.time).toBe(9);
+  } finally {
+    act(() => resetPlaybackClock(sourceKey));
   }
 });
 

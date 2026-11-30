@@ -34,6 +34,7 @@ type Gesture = {
   mode: 'start' | 'end' | 'move';
   pointerId: number;
   x: number;
+  secondsPerPixel: number;
   start: number;
   end: number;
 };
@@ -191,7 +192,8 @@ export function DubTimeline({
   }, [duration, editDuration, onsets, peaks]);
 
   const begin = (event: React.PointerEvent<HTMLDivElement>, index: number) => {
-    if (disabled || event.button !== 0) return;
+    const width = host.current?.clientWidth;
+    if (disabled || event.button !== 0 || !width) return;
     if (((effective[index].end - effective[index].start) / duration) * timelineWidth < 16) return;
     const segment = effective[index];
     const mode =
@@ -206,6 +208,7 @@ export function DubTimeline({
       mode,
       pointerId: event.pointerId,
       x: event.clientX,
+      secondsPerPixel: duration / width,
       start: segment.start,
       end: segment.end,
     };
@@ -219,9 +222,8 @@ export function DubTimeline({
 
   const move = (event: React.PointerEvent<HTMLDivElement>) => {
     const active = gesture.current;
-    const width = host.current?.clientWidth || 0;
-    if (!active || !width) return;
-    const delta = ((event.clientX - active.x) / width) * duration;
+    if (!active) return;
+    const delta = (event.clientX - active.x) * active.secondsPerPixel;
     const proposed =
       active.mode === 'move'
         ? { start: active.start + delta, end: active.end + delta }
@@ -236,10 +238,10 @@ export function DubTimeline({
         prevEnd: segments[active.index - 1]?.end,
         nextStart: segments[active.index + 1]?.start,
         playhead: playback.time,
-        pxPerSec: width / duration,
+        pxPerSec: 1 / active.secondsPerPixel,
         t: edge,
       });
-      const result = snapTime(edge, candidates, (8 / width) * duration);
+      const result = snapTime(edge, candidates, 8 * active.secondsPerPixel);
       if (result.candidate != null) {
         if (active.mode === 'move') {
           const length = active.end - active.start;

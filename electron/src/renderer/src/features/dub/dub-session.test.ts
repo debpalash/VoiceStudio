@@ -135,6 +135,63 @@ it('corrects the source in a fresh transcript and scopes later edits to the acti
   }
 });
 
+it('undoes adjacent edits in each language independently and displays the current language', () => {
+  const prior = dubSession.state;
+  clearDubEditHistory();
+  try {
+    dubSession.setState((state) => ({
+      ...state,
+      phase: 'editing',
+      recovery: null,
+      target: 'French',
+      segments: [{
+        id: 'a', start: 0, end: 2, text: 'Bonjour', text_original: 'Hello',
+        translations: { es: 'Hola', fr: 'Bonjour' },
+      }],
+    }));
+    editDubCueText('a', 'Salut');
+    setDubTarget('Spanish', 'es');
+    editDubCueText('a', 'Buenos días');
+    undoDubEdit();
+    expect(dubSession.state.segments[0]).toMatchObject({
+      text: 'Hola', translations: { es: 'Hola', fr: 'Salut' },
+    });
+    undoDubEdit();
+    expect(dubSession.state.segments[0]).toMatchObject({
+      text: 'Hola', translations: { es: 'Hola', fr: 'Bonjour' },
+    });
+    redoDubEdit();
+    expect(dubSession.state.segments[0]).toMatchObject({
+      text: 'Hola', translations: { es: 'Hola', fr: 'Salut' },
+    });
+  } finally {
+    dubSession.setState(() => prior);
+    clearDubEditHistory();
+  }
+});
+
+it('versions every published mix even when it reuses the same speech takes', async () => {
+  const prior = dubSession.state;
+  try {
+    dubSession.setState((state) => ({
+      ...state,
+      phase: 'editing', jobId: 'mixed-job', recovery: null, quality: 'fast', target: 'Spanish',
+      segments: [{ id: 'a', start: 0, end: 1, text: 'Hola', text_original: 'Hello' }],
+      publishedRevisionByLang: { fr: 'french-mix' },
+    }));
+    for (const task_id of ['first-mix', 'reused-takes-mix']) {
+      vi.mocked(apiJson).mockResolvedValueOnce({ task_id });
+      vi.mocked(consumeTaskStream).mockImplementationOnce(async (_path, emit) => {
+        emit({ type: 'done', language_code: 'es', tracks: ['es', 'fr'], seg_hashes: { a: 'same-take' } });
+      });
+      await expect(generateDub('Spanish', 'es')).resolves.toBe(true);
+      expect(dubSession.state.publishedRevisionByLang).toEqual({ es: task_id, fr: 'french-mix' });
+    }
+  } finally {
+    dubSession.setState(() => prior);
+  }
+});
+
 it('keeps verification marks with the language that was checked', async () => {
   const prior = dubSession.state;
   try {

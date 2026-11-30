@@ -82,7 +82,9 @@ export function dubGenerationKey(
 }
 
 export function dubExportRevision(session: DubSession, code: string) {
+  const published = session.publishedRevisionByLang?.[code];
   return (
+    (published ? published + ':' : '') +
     dubGenerationKey(session, session.target, code) +
     ':' +
     JSON.stringify(session.exportOptions || {})

@@ -96,7 +96,7 @@ export function restoreDubDraft(raw: string | null, defaults: DubSession): DubSe
       });
     const taskId = safeId(value.taskId);
     const jobId = safeId(value.jobId);
-    const tracks = Array.isArray(value.tracks)
+    const tracks: string[] = Array.isArray(value.tracks)
       ? value.tracks.filter((track: unknown): track is string => typeof track === 'string')
       : [];
     const phase = value.phase === 'done' ? 'done' : segments.length ? 'editing' : 'idle';
@@ -176,6 +176,12 @@ export function restoreDubDraft(raw: string | null, defaults: DubSession): DubSe
       inputType: value.inputType === 'audio' ? 'audio' : 'video',
       tracks,
       cuePlaybackByLang: restoreCuePlayback(value.cuePlaybackByLang, tracks, segments),
+      publishedRevisionByLang: Object.fromEntries(tracks.flatMap((track) => {
+        const revision = value.publishedRevisionByLang?.[track];
+        return typeof revision === 'string' && /^[A-Za-z0-9._-]{1,128}$/.test(revision)
+          ? [[track, revision]]
+          : [];
+      })),
       timingStrategy: ['concise', 'smart_fit', 'stretch_video', 'strict_slot'].includes(
         value.timingStrategy,
       )

@@ -205,6 +205,7 @@ export interface DubSession {
   generatedRequestKeys?: Record<string, string>;
   pendingRequestKey?: string;
   fingerprintsByLang?: Record<string, Record<string, string>>;
+  publishedRevisionByLang?: Record<string, string>;
   cuePlaybackByLang?: CuePlaybackByLanguage;
   project?: DubProject;
   translationFallback?: boolean;
@@ -361,6 +362,7 @@ const unsubscribeDraft = dubSession.subscribe(() => {
     current.timingStrategy !== previousDraft.timingStrategy ||
     current.autoFitOverflow !== previousDraft.autoFitOverflow ||
     current.generatedRequestKeys !== previousDraft.generatedRequestKeys ||
+    current.publishedRevisionByLang !== previousDraft.publishedRevisionByLang ||
     current.cuePlaybackByLang !== previousDraft.cuePlaybackByLang ||
     current.exportedRequestKeys !== previousDraft.exportedRequestKeys ||
     current.narration !== previousDraft.narration ||
@@ -508,6 +510,30 @@ export const setDubTranslationOptions = (
   if (['idle', 'editing', 'done'].includes(dubSession.state.phase) && !dubSession.state.recovery)
     patch(value);
 };
+function segmentsForDubTarget(segments: DubSegment[], code: string | undefined, switched: boolean) {
+  if (!code && !switched) return segments;
+  return segments.map((segment) => {
+    const scoped = switched ? withoutActiveQc(segment) : segment;
+    const mark = switched && code ? segment.qcByLang?.[code] : undefined;
+    if (mark) {
+      scoped.qc_flagged = mark.qc_flagged === true;
+      if (typeof mark.qc_recognized === 'string') scoped.qc_recognized = mark.qc_recognized;
+      if (Number.isFinite(mark.qc_drift)) scoped.qc_drift = mark.qc_drift;
+      if (Number.isFinite(mark.qc_measured_start)) scoped.qc_measured_start = mark.qc_measured_start;
+      if (Number.isFinite(mark.qc_measured_end)) scoped.qc_measured_end = mark.qc_measured_end;
+    }
+    if (!code) return scoped;
+    const translated = segment.translations?.[code];
+    const next = {
+      ...scoped,
+      text: translated || segment.text_original || segment.text,
+      agent_generated_lang: segment.agent_generated_langs?.includes(code) ? code : undefined,
+    };
+    // Untouched source words regain their imported caption markup (#2295).
+    return translated ? withoutCueSource(next) : withOriginalCueSource(next);
+  });
+}
+
 export const setDubTarget = (target: string, code?: string) => {
   // Narration belongs to its language: keep the old target if it cannot end.
   if (
@@ -519,31 +545,7 @@ export const setDubTarget = (target: string, code?: string) => {
   return dubSession.setState((current) => ({
     ...current,
     target,
-    segments: code || target !== current.target
-      ? current.segments.map((segment) => {
-          const switched = target !== current.target;
-          const scoped = switched ? withoutActiveQc(segment) : segment;
-          const mark = switched && code ? segment.qcByLang?.[code] : undefined;
-          if (mark) {
-            scoped.qc_flagged = mark.qc_flagged === true;
-            if (typeof mark.qc_recognized === 'string') scoped.qc_recognized = mark.qc_recognized;
-            if (Number.isFinite(mark.qc_drift)) scoped.qc_drift = mark.qc_drift;
-            if (Number.isFinite(mark.qc_measured_start))
-              scoped.qc_measured_start = mark.qc_measured_start;
-            if (Number.isFinite(mark.qc_measured_end)) scoped.qc_measured_end = mark.qc_measured_end;
-          }
-          if (!code) return scoped;
-          const translated = segment.translations?.[code];
-          const next = {
-            ...scoped,
-            text: translated || segment.text_original || segment.text,
-            agent_generated_lang: segment.agent_generated_langs?.includes(code) ? code : undefined,
-          };
-          // Back on the untouched original, the row shows the import's words
-          // again, so its caption markup applies once more (#2295).
-          return translated ? withoutCueSource(next) : withOriginalCueSource(next);
-        })
-      : current.segments,
+    segments: segmentsForDubTarget(current.segments, code, target !== current.target),
   }));
 };
 export const setDubMultiTargets = (multiTargets: Array<{ lang: string; code: string }>) => {
@@ -564,8 +566,9 @@ export const useDubSession = () => useStore(dubSession);
 export const dubCancelling = new Store(false);
 export const useDubCancelling = () => useStore(dubCancelling);
 const editHistory = new Store({ undoDepth: 0, redoDepth: 0 });
-const undoStack: DubSegment[][] = [];
-const redoStack: DubSegment[][] = [];
+type CueEditSnapshot = { target: string; segments: DubSegment[] };
+const undoStack: CueEditSnapshot[] = [];
+const redoStack: CueEditSnapshot[] = [];
 const MAX_EDIT_HISTORY = 50;
 const EDIT_HISTORY_COALESCE_MS = 800;
 let lastHistoryGroup: string | null = null;
@@ -592,6 +595,16 @@ const cloneSegments = (segments: DubSegment[]) =>
       ...part,
     })),
   }));
+const saveCueEdit = (): CueEditSnapshot => {
+  const { target, segments } = dubSession.state;
+  return { target, segments: cloneSegments(segments) };
+};
+const restoreCueEdit = (snapshot: CueEditSnapshot) => {
+  const { target } = dubSession.state;
+  patch({ segments: snapshot.target === target
+    ? snapshot.segments
+    : segmentsForDubTarget(snapshot.segments, translationTargetCode(target), true) });
+};
 const publishEditHistory = () =>
   editHistory.setState(() => ({
     undoDepth: undoStack.length,
@@ -616,7 +629,7 @@ const commitSegmentEdit = (next: DubSegment[], historyGroup?: string) => {
     undoStack.length,
   );
   if (!coalesces) {
-    undoStack.push(cloneSegments(dubSession.state.segments));
+    undoStack.push(saveCueEdit());
     if (undoStack.length > MAX_EDIT_HISTORY) undoStack.shift();
   }
   lastHistoryGroup = historyGroup || null;
@@ -639,8 +652,8 @@ export function undoDubEdit() {
   resetHistoryGroup();
   const previous = undoStack.pop();
   if (!previous) return;
-  redoStack.push(cloneSegments(dubSession.state.segments));
-  patch({ segments: previous });
+  redoStack.push(saveCueEdit());
+  restoreCueEdit(previous);
   publishEditHistory();
 }
 export function redoDubEdit() {
@@ -648,8 +661,8 @@ export function redoDubEdit() {
   resetHistoryGroup();
   const next = redoStack.pop();
   if (!next) return;
-  undoStack.push(cloneSegments(dubSession.state.segments));
-  patch({ segments: next });
+  undoStack.push(saveCueEdit());
+  restoreCueEdit(next);
   publishEditHistory();
 }
 let controller: AbortController | null = null;
@@ -779,10 +792,11 @@ export function editDubCueText(id: string, text: string) {
   const cue = session.segments.find((item) => item.id === id);
   if (!cue || cue.text === text) return;
   const code = translationTargetCode(session.target);
+  const value = dubCueTextPatch(cue, text, code, editingDubTranslation(session, code));
   editDubSegment(
     id,
-    dubCueTextPatch(cue, text, code, editingDubTranslation(session, code)),
-    { historyGroup: `text:${id}` },
+    value,
+    { historyGroup: `text:${value.translations ? code : 'source'}:${id}` },
   );
 }
 
@@ -2218,6 +2232,14 @@ async function watchGeneration(
             : null;
         patch({
           tracks: Array.isArray(event.tracks) ? (event.tracks as string[]) : [],
+          ...(languageCode
+            ? {
+                publishedRevisionByLang: {
+                  ...dubSession.state.publishedRevisionByLang,
+                  [languageCode]: taskId,
+                },
+              }
+            : {}),
           ...(typeof event.source_duration === 'number' &&
           Number.isFinite(event.source_duration) &&
           event.source_duration > 0
@@ -2930,6 +2952,7 @@ async function loadDubSubtitles(
     phase: 'editing',
     tracks: [],
     cuePlaybackByLang: undefined,
+    publishedRevisionByLang: undefined,
     taskId: null,
     recovery: null,
     narration: undefined,

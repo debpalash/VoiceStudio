@@ -44,6 +44,7 @@ export function DubCueInspector({
   const { t } = useTranslation();
   const [menuLayer, setMenuLayer] = useState<HTMLDivElement | null>(null);
   const segment = session.segments[index];
+  const gain = segment.gain ?? 1;
   const fields = (
     <div
       id={compact ? undefined : `dub-segment-options-${index}`}
@@ -98,18 +99,26 @@ export function DubCueInspector({
         <label className="space-y-1">
           <span>{t('player.volume')}</span>
           <Input
+            key={gain}
             type="number"
             min={0}
             max={2}
             step={0.1}
-            value={segment.gain ?? 1}
+            defaultValue={gain}
             disabled={disabled}
-            onChange={(event) => {
-              const gain = Number(event.target.value);
-              if (Number.isFinite(gain) && gain >= 0 && gain <= 2)
-                editDubSegment(segment.id, {
-                  gain,
-                });
+            onKeyDown={(event) => {
+              if (isImeComposing(event)) return;
+              if (event.key === 'Enter') event.currentTarget.blur();
+              if (event.key === 'Escape') {
+                event.currentTarget.value = String(gain);
+                event.currentTarget.blur();
+              }
+            }}
+            onBlur={(event) => {
+              const field = event.currentTarget;
+              const value = field.valueAsNumber;
+              if (!(value >= 0 && value <= 2)) field.value = String(gain);
+              else if (value !== gain) editDubSegment(segment.id, { gain: value });
             }}
           />
         </label>

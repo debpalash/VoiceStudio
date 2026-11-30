@@ -236,8 +236,10 @@ export function HomePage() {
         );
         if (dubSession.state !== snapshot || dubInputSelection.state !== selectedInputs) {
           setProjectError(t('projects.draft_changed'));
-        } else if (longformSession.state.active || !openDubProject(project)) {
+        } else if (longformSession.state.active) {
           setProjectError(t('audiobook.blocked.busy'));
+        } else if (!openDubProject(project)) {
+          setProjectError(t('sidebarTools.wait'));
         } else {
           await navigate({ to: '/dub' });
         }

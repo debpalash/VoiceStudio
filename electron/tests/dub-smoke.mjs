@@ -479,7 +479,12 @@ try {
   await page.getByRole('slider', { name: 'Speed', exact: true }).press('Home');
   await page.getByRole('textbox', { name: 'Voice style', exact: true }).fill('calm narrator');
   await page.locator('[data-segment-options-trigger]').first().click();
-  await page.getByRole('spinbutton', { name: 'Volume', exact: true }).fill('0');
+  const gain = page.getByRole('spinbutton', { name: 'Volume', exact: true });
+  await gain.clear();
+  assert.equal(await gain.inputValue(), '');
+  await gain.press('Tab');
+  assert.equal(await gain.inputValue(), '1');
+  await gain.fill('0');
   await page.getByRole('spinbutton', { name: 'Speed', exact: true }).fill('1.2');
   await page.getByRole('textbox', { name: 'Direction', exact: true }).fill('whispered');
   script = await editSegment(0);
@@ -593,6 +598,7 @@ try {
   await rendered.evaluate((media) => media.play());
   const playbackUrl = new URL(await rendered.evaluate((media) => media.currentSrc));
   assert.equal(playbackUrl.searchParams.get('lang'), 'es');
+  assert.equal(playbackUrl.searchParams.get('v'), 'generation-fixture');
   assert.match(playbackUrl.pathname, /\/dub\/(preview-video|download-audio)\/fixture$/);
   await rendered.evaluate((media) => media.pause());
   await page.evaluate(async (engines) => {
