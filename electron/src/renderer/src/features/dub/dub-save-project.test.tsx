@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, expect, it, vi } from 'vitest';
 
@@ -82,4 +82,25 @@ it('keeps the editor open if the draft changes before save-and-start finishes', 
   } finally {
     state.dub = original;
   }
+});
+
+it('serializes regular saves and save-and-start across two mounted forms', async () => {
+  const original = state.dub;
+  state.dub = { ...original, project: { id: 'saved', name: 'Interview' } };
+  state.api.mockClear();
+  let finish!: (value: { id: string }) => void;
+  state.api.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+  try {
+    mount();
+    mount(vi.fn());
+    const saveAndStart = screen.getByRole('button', { name: 'projectActions.save_new' });
+    fireEvent.click(screen.getByRole('button', { name: 'common.save' }));
+    expect(saveAndStart).toBeDisabled();
+    fireEvent.submit(saveAndStart.closest('form')!);
+    expect(state.api).toHaveBeenCalledTimes(1);
+  } finally {
+    if (finish) await act(async () => finish({ id: 'saved' }));
+    state.dub = original;
+  }
+  expect(screen.getByRole('button', { name: 'projectActions.save_new' })).toBeEnabled();
 });

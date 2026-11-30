@@ -11,6 +11,7 @@ import { dubSegmentIssues } from './dub-issue-state';
 import './dub-workspace.css';
 import { usePaneResize } from '@/hooks/use-pane-resize';
 import { DubMonitorCue } from './dub-monitor-cue';
+import { cuePlaybackBounds } from './dub-cue-playback';
 import { languageTagName } from '@/lib/language-variants';
 import { DubMediaPreview } from './dub-media-preview';
 import { dubErrorRevision } from './dub-issue-state';
@@ -131,7 +132,12 @@ import { useReviewMode } from '@/hooks/use-review-mode';
 import { useTtsReadiness } from '@/hooks/use-tts-readiness';
 import { apiFetch, apiJson, apiPath, describeError, isAbortError } from '@/lib/api/client';
 import { createObjectUrl, revokeObjectUrl } from '@/lib/audio/object-url';
-import { publishPlaybackClock, requestPlaybackSeek } from '@/lib/audio/playback-clock';
+import {
+  getPlaybackSeekId,
+  publishPlaybackClock,
+  requestPlaybackRange,
+  requestPlaybackSeek,
+} from '@/lib/audio/playback-clock';
 import { beginAppActivity } from '@/lib/app-activity';
 import { TRANSLATION_TARGET_LABELS, translationTargetCode } from '@/lib/translation-targets';
 import { cn } from '@/lib/utils';
@@ -325,7 +331,8 @@ export function DubPage() {
   const lastEngineQuality = useRef<Exclude<typeof session.quality, 'agent'>>(
     session.quality === 'agent' ? 'fast' : session.quality,
   );
-  const [incrementalPlan, setIncrementalPlan] = useState<{
+  const [incrementalResult, setIncrementalResult] = useState<{
+    scope: object;
     stale: string[];
     fresh: string[];
   } | null>(null);
@@ -338,7 +345,12 @@ export function DubPage() {
   });
   const segmentPreviewAbort = useRef<AbortController | null>(null);
   const previewPlayer = useRef<HTMLMediaElement>(null);
-  const previewHandoff = useRef<{ time: number; play: boolean } | null>(null);
+  const previewHandoff = useRef<{
+    time: number;
+    play: boolean;
+    seekId: number;
+    end?: number;
+  } | null>(null);
   const previewPosition = useRef<{ job: string; track: string; time: number; play: boolean }>(null);
   const [audioOnlyPreview, setAudioOnlyPreview] = useState(false);
   const reviewMode = useReviewMode();
@@ -402,11 +414,11 @@ export function DubPage() {
     getItemKey: (index) => session.segments[index]?.id ?? index,
     scrollMargin: segmentScrollMargin,
   });
+  const previewBounds = (segment: (typeof session.segments)[number]) =>
+    cuePlaybackBounds(session.cuePlaybackByLang, preview, segment);
   const seekToSegment = (segment: (typeof session.segments)[number]) => {
-    const time =
-      preview !== 'original' && preview === code ? segment.fit_status?.placed_start : undefined;
     previewHandoff.current = null;
-    requestPlaybackSeek('dub-preview', time ?? segment.start);
+    requestPlaybackSeek('dub-preview', previewBounds(segment).start);
   };
   const selectTranscriptSegment = (id: string, seek = true) => {
     const index = session.segments.findIndex((segment) => segment.id === id);
@@ -436,6 +448,21 @@ export function DubPage() {
     return () => observer.disconnect();
   }, [session.segments.length]);
   const code = translationTargetCode(target);
+  const fingerprints = code ? session.fingerprintsByLang?.[code] : undefined;
+  const incrementalScope = useMemo(
+    () => ({ code, target }),
+    [
+      code,
+      target,
+      session.jobId,
+      session.phase,
+      session.segments,
+      fingerprints,
+      session.voiceMatch,
+      session.narration?.enabled,
+    ],
+  );
+  const incrementalPlan = incrementalResult?.scope === incrementalScope ? incrementalResult : null;
   const guide = dubGuideState(
     session,
     code,
@@ -481,8 +508,8 @@ export function DubPage() {
     code || '',
     session.narration?.enabled ? [] : session.multiTargets || [],
   );
-  const agentBatchReady = Boolean(
-    session.agentCli &&
+  const batchTranslationsReady = Boolean(
+    (session.quality !== 'agent' || session.agentCli) &&
     batchTargets.length > 1 &&
     batchTargets.every((item) => hasCompleteTranslation(session.segments, item.code)),
   );
@@ -549,6 +576,12 @@ export function DubPage() {
     needsArgosPackCheck && (argosPacks.isPending || argosPacks.isError || missingArgosPacks.length),
   );
   const translationReady = Boolean((provider?.ready ?? provider?.installed) && !argosPackBlocked);
+  const translationBlock = t('disabledReason.translation_not_ready');
+  const batchTranslationBlock =
+    batchTargets.length > 1 && !translationReady && !batchTranslationsReady
+      ? translationBlock
+      : undefined;
+  const regenerationBlock = readinessMessage ?? (!code ? t('disabledReason.language_required') : undefined);
   const failedTranslationCount = code
     ? session.segments.filter((segment) => getDubTranslationError(segment, code)).length
     : 0;
@@ -593,7 +626,7 @@ export function DubPage() {
   const splitWorkspace = hasMonitor && !previewAudio && session.segments.length > 0;
   const monitorResize = usePaneResize({
     storageKey: 'voicestudio.dub.monitorWidth',
-    side: 'left',
+    side: i18n.dir() === 'rtl' ? 'right' : 'left',
     minimum: 320,
     initial: 520,
     initialFraction: 0.52,
@@ -608,18 +641,26 @@ export function DubPage() {
   useLayoutEffect(() => {
     const previous = previewPosition.current;
     if (previous?.job === job && previous.track !== preview && !previewHandoff.current) {
-      previewHandoff.current = { time: previous.time, play: previous.play };
+      previewHandoff.current = {
+        time: previous.time,
+        play: previous.play,
+        seekId: getPlaybackSeekId('dub-preview'),
+      };
     }
   }, [job, preview]);
+  const capturePreviewPosition = () => {
+    const player = previewPlayer.current;
+    if (player && !previewHandoff.current) {
+      previewHandoff.current = {
+        time: Number.isFinite(player.currentTime) ? player.currentTime : 0,
+        play: !player.paused,
+        seekId: getPlaybackSeekId('dub-preview'),
+      };
+    }
+  };
   const switchPreview = (next: string) => {
     if (next === preview) return;
-    const player = previewPlayer.current;
-    previewHandoff.current = player
-      ? {
-          time: Number.isFinite(player.currentTime) ? player.currentTime : 0,
-          play: !player.paused,
-        }
-      : null;
+    capturePreviewPosition();
     setPreview(next);
   };
   const restorePreviewPosition = useCallback(() => {
@@ -627,6 +668,11 @@ export function DubPage() {
     const handoff = previewHandoff.current;
     if (!player || !handoff) return;
     previewHandoff.current = null;
+    if (getPlaybackSeekId('dub-preview') > handoff.seekId) return;
+    if (handoff.end !== undefined) {
+      requestPlaybackRange('dub-preview', handoff.time, handoff.end);
+      return;
+    }
     const duration = Number.isFinite(player.duration) ? player.duration : handoff.time;
     player.currentTime = Math.max(0, Math.min(handoff.time, duration));
     publishPlaybackClock('dub-preview', player.currentTime, player.duration);
@@ -688,15 +734,17 @@ export function DubPage() {
       session.narration?.enabled ||
       session.phase !== 'done' ||
       !code ||
-      !session.fingerprintsByLang?.[code]
+      !fingerprints
     ) {
-      setIncrementalPlan(null);
       return;
     }
     const controller = new AbortController();
     const timeout = window.setTimeout(() => {
       void planDubIncremental(code, controller.signal, target)
-        .then(setIncrementalPlan)
+        .then((plan) => {
+          if (plan && !controller.signal.aborted)
+            setIncrementalResult({ ...plan, scope: incrementalScope });
+        })
         .catch((error) => {
           if (!isAbortError(error)) console.warn('Could not plan incremental dub:', error);
         });
@@ -708,7 +756,8 @@ export function DubPage() {
   }, [
     code,
     target,
-    session.fingerprintsByLang,
+    fingerprints,
+    incrementalScope,
     session.phase,
     session.segments,
     session.voiceMatch,
@@ -929,7 +978,7 @@ export function DubPage() {
       });
       return;
     }
-    if ((!provider || !translationReady) && !agentBatchReady) return;
+    if (batchTranslationBlock) return;
     const skipped = await generateDubBatch(batchTargets, provider?.id);
     if (skipped.length) toast.error(t('dub.multi_lang_skipped', { langs: skipped.join(', ') }));
   };
@@ -1313,17 +1362,28 @@ export function DubPage() {
                   {t('dub.translate_with_agent')}
                 </Button>
               ) : llmAgentReady ? (
-                <Button
-                  data-slot="translate-with-agent"
-                  variant={session.quality === 'agent' ? 'default' : 'outline'}
-                  className="border-primary/25 bg-primary/[0.06] text-foreground hover:bg-primary/10"
-                  disabled={Boolean(session.recovery) || !session.segments.length || !code || busy}
-                  title={t('dub.agent_quality_desc')}
-                  onClick={() => void translateTargets(true)}
-                >
-                  <WandSparklesIcon />
-                  {t('dub.translate_with_agent')}
-                </Button>
+                <DisabledReason reason={!translationReady ? translationBlock : undefined}>
+                  {(describedBy) => (
+                    <Button
+                      data-slot="translate-with-agent"
+                      variant={session.quality === 'agent' ? 'default' : 'outline'}
+                      className="border-primary/25 bg-primary/[0.06] text-foreground hover:bg-primary/10"
+                      disabled={
+                        Boolean(session.recovery) ||
+                        !session.segments.length ||
+                        !code ||
+                        busy ||
+                        !translationReady
+                      }
+                      aria-describedby={describedBy}
+                      title={translationReady ? t('dub.agent_quality_desc') : undefined}
+                      onClick={() => void translateTargets(true)}
+                    >
+                      <WandSparklesIcon />
+                      {t('dub.translate_with_agent')}
+                    </Button>
+                  )}
+                </DisabledReason>
               ) : (
                 <Button
                   data-slot="translate-with-agent"
@@ -1344,7 +1404,7 @@ export function DubPage() {
                 Boolean(session.recovery) ||
                 ttsBlocker !== null ||
                 !code ||
-                (!translationReady && !agentBatchReady) ||
+                Boolean(batchTranslationBlock) ||
                 session.segments.some((s) => !s.text.trim())
               }
               onClick={() => generateTargets()}
@@ -1392,6 +1452,7 @@ export function DubPage() {
             variant="ghost"
             className="min-w-0"
             aria-label={t('projectActions.switch')}
+            aria-description={projectName || undefined}
             title={t('projectActions.switch')}
             aria-expanded={projectListOpen}
             onClick={() => {
@@ -1770,10 +1831,7 @@ export function DubPage() {
               size="sm"
               variant="outline"
               onClick={() => {
-                const player = previewPlayer.current;
-                previewHandoff.current = player
-                  ? { time: player.currentTime || 0, play: !player.paused }
-                  : null;
+                capturePreviewPosition();
                 setAudioOnlyPreview(!audioOnlyPreview);
               }}
             >
@@ -1893,7 +1951,7 @@ export function DubPage() {
                 <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-2 border-t border-border/50 bg-card/45 px-3 py-1">
                   <DubMonitorCue
                     segments={session.segments}
-                    dubbed={preview !== 'original' && preview === code}
+                    playbackBounds={previewBounds}
                     disabled={busy || Boolean(session.recovery)}
                     onEdit={(id) => {
                       selectTranscriptSegment(id, false);
@@ -1935,6 +1993,7 @@ export function DubPage() {
                   previewingId={previewingSegmentId}
                   selectedId={selectedSegmentId}
                   onSelect={selectTranscriptSegment}
+                  playbackBounds={previewBounds}
                   readyIds={readySpeechIds}
                   issueSeverities={issueSeverities}
                   onPreviewSegment={(segment) => void previewDubSegment(segment)}
@@ -1985,7 +2044,10 @@ export function DubPage() {
                     : batchTargets
                 }
                 options={generationReview || {}}
-                readinessMessage={readinessMessage}
+                readinessMessage={
+                  readinessMessage ??
+                  (generationReview?.regenOnly?.length ? undefined : batchTranslationBlock)
+                }
                 onClose={() => setGenerationReview(null)}
                 onFix={(id) => {
                   setGenerationReview(null);
@@ -2328,20 +2390,28 @@ export function DubPage() {
                       selectTranscriptSegment(id);
                     }}
                     onRegenerate={(id) => generateTargets([id])}
+                    regenerationBlocked={regenerationBlock}
                     onListen={
                       code && guide.audioReady && previewTracks.includes(code)
                         ? (id) => {
                             const row = session.segments.find((s) => s.id === id);
                             if (row) {
-                              const time = row.fit_status?.placed_start ?? row.start;
+                              const { start, end } = cuePlaybackBounds(
+                                session.cuePlaybackByLang,
+                                code,
+                                row,
+                              );
                               if (preview !== code) {
-                                previewHandoff.current = { time, play: true };
+                                previewHandoff.current = {
+                                  time: start,
+                                  play: true,
+                                  seekId: getPlaybackSeekId('dub-preview'),
+                                  end,
+                                };
                                 setPreview(code);
-                              } else if (previewPlayer.current) {
-                                previewPlayer.current.currentTime = time;
-                                void previewPlayer.current
-                                  .play()
-                                  .catch((error) => toast.error(describeError(error)));
+                              } else {
+                                previewHandoff.current = null;
+                                requestPlaybackRange('dub-preview', start, end);
                               }
                             }
                           }
@@ -2417,7 +2487,7 @@ export function DubPage() {
                         variant="ghost"
                         onClick={() => {
                           discardDubRecovery();
-                          input.current?.click();
+                          requestAnimationFrame(() => input.current?.click());
                         }}
                       >
                         {t('dub.change_file')}
@@ -3061,7 +3131,13 @@ export function DubPage() {
                                       value={segment.text}
                                       onBlur={() => setEditingSegmentId(null)}
                                       onKeyDown={(event) => {
-                                        if (event.key === 'Escape') event.currentTarget.blur();
+                                        if (event.key !== 'Escape' || isImeComposing(event)) return;
+                                        event.preventDefault();
+                                        const row = event.currentTarget.closest('[data-dub-row-id]');
+                                        setEditingSegmentId(null);
+                                        requestAnimationFrame(() =>
+                                          row?.querySelector<HTMLButtonElement>('button[data-segment-id]')?.focus(),
+                                        );
                                       }}
                                       onSelect={(event) =>
                                         cursors.current.set(

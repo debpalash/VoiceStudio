@@ -828,8 +828,10 @@ prepare a new render. Audio and subtitle-only projects use the audio player.
 On wide windows the picture and transcript share a resizable divider above
 the timeline. Drag the divider or focus it and use the arrow keys. Double-click
 to restore its proportional width. Narrow panes stack vertically. **Edit** below
-the picture focuses the line at the playhead. Clicking a transcript line or timeline cue seeks the
-same player. **Project setup** reopens the source, languages, cast, generation
+the picture focuses the line at the playhead. The monitor, transcript jumps and
+timeline cue playback use the selected track's recorded speech timing when
+available. Original playback uses the source cue timing. **Project setup**
+reopens the source, languages, cast, generation
 and delivery controls after rendering. Running work shows progress and **Cancel**
 below the transcript. The setup pane's audio-only option plays the saved mix
 without building a video preview.

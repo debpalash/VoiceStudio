@@ -13,6 +13,7 @@ import {
 import { speechPreviewKey } from './dub-speech-preview';
 import { LANG_CODES } from '@shared/utils/languages';
 import { clearDubInputFiles, dubInputSelection, type DubInputOptions } from './dub-input-selection';
+import { readCuePlayback, type CuePlaybackByLanguage } from './dub-cue-playback';
 import { dubSourceLanguage } from './source-language';
 import {
   startTranslationRun,
@@ -200,6 +201,7 @@ export interface DubSession {
   generatedRequestKeys?: Record<string, string>;
   pendingRequestKey?: string;
   fingerprintsByLang?: Record<string, Record<string, string>>;
+  cuePlaybackByLang?: CuePlaybackByLanguage;
   project?: DubProject;
   translationFallback?: boolean;
   /** The dialect was requested but the engine could not honour it (#2752). */
@@ -355,6 +357,7 @@ const unsubscribeDraft = dubSession.subscribe(() => {
     current.timingStrategy !== previousDraft.timingStrategy ||
     current.autoFitOverflow !== previousDraft.autoFitOverflow ||
     current.generatedRequestKeys !== previousDraft.generatedRequestKeys ||
+    current.cuePlaybackByLang !== previousDraft.cuePlaybackByLang ||
     current.exportedRequestKeys !== previousDraft.exportedRequestKeys ||
     current.narration !== previousDraft.narration ||
     current.narrationWanted !== previousDraft.narrationWanted ||
@@ -2174,6 +2177,14 @@ async function watchGeneration(
               }
             : {}),
           generatedTiming: dubSession.state.pendingTiming || 'strict_slot',
+          ...(languageCode && event.playback_cues
+            ? {
+                cuePlaybackByLang: {
+                  ...dubSession.state.cuePlaybackByLang,
+                  [languageCode]: readCuePlayback(event.playback_cues),
+                },
+              }
+            : {}),
           // QC marks measured the previous track; the new one is unchecked.
           segments: dubSession.state.segments.map((segment, index) => ({
             ...invalidateQc(segment),
@@ -2858,6 +2869,7 @@ async function loadDubSubtitles(
     })),
     phase: 'editing',
     tracks: [],
+    cuePlaybackByLang: undefined,
     taskId: null,
     recovery: null,
     narration: undefined,

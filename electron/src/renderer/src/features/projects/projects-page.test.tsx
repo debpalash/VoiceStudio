@@ -40,6 +40,7 @@ vi.mock('@/lib/api/client', () => ({
 }));
 vi.mock('../dub/dub-session', () => ({
   useDubSession: () => ({ phase: mocks.active ? 'generating' : 'idle' }),
+  dubSession: { state: {} },
   detachDubProject: mocks.detach,
   attachDubProject: vi.fn(),
   openDubProject: vi.fn(),

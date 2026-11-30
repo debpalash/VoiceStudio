@@ -92,6 +92,7 @@ try {
   const vidstackWarnings = [];
   let mediaHeadRequests = 0;
   let releaseVideo;
+  let frenchPreview;
   const videoReady = new Promise((resolve) => {
     releaseVideo = resolve;
   });
@@ -219,7 +220,8 @@ try {
       if (route.request().method() === 'HEAD') mediaHeadRequests++;
       return serveVideo(route);
     });
-    await page.route('**/api/dub/preview-video/fixture*', (route) => {
+    await page.route('**/api/dub/preview-video/fixture*', async (route) => {
+      if (new URL(route.request().url()).searchParams.get('lang') === 'fr') await frenchPreview;
       if (route.request().method() === 'HEAD') mediaHeadRequests++;
       return serveVideo(route);
     });
@@ -341,6 +343,10 @@ try {
   }
   script = await editSegment(0);
   assert.equal(await script.inputValue(), 'Hello there');
+  await script.press('Escape');
+  await page.waitForFunction(() =>
+    document.activeElement?.matches('button[data-segment-id="1"]'),
+  );
   await editSegment(1);
   const timeline = page.getByRole('region', { name: 'Segment timeline', exact: true });
   await timeline.waitFor();
@@ -581,6 +587,41 @@ try {
     queryClient.setQueryData(queryKeys.engines, engines);
   }, savedEngines);
 
+  // A stale recommendation from one language must not be offered for the next.
+  let finishFrenchPlan;
+  const frenchPlan = new Promise((resolve) => { finishFrenchPlan = resolve; });
+  const planRoute = async (route) => {
+    const { lang } = route.request().postDataJSON();
+    if (lang === 'fr') await frenchPlan;
+    await route.fulfill({ json: { stale: ['1'], fresh: ['2'] } });
+  };
+  await page.route('**/api/tools/incremental', planRoute);
+  const priorPlanState = await page.evaluate(async () => {
+    const { dubSession } = await import('/src/features/dub/dub-session.ts');
+    const { target, segments, fingerprintsByLang } = dubSession.state;
+    dubSession.setState((state) => ({
+      ...state,
+      fingerprintsByLang: { es: { '1': 'es-hash' }, fr: { '1': 'fr-hash' } },
+    }));
+    return { target, segments, fingerprintsByLang };
+  });
+  try {
+    const regenerateChanged = page.getByRole('button', { name: 'Regenerate 1 changed segments' });
+    await regenerateChanged.waitFor();
+    await page.evaluate(async () => {
+      const { setDubTarget } = await import('/src/features/dub/dub-session.ts');
+      setDubTarget('French', 'fr');
+    });
+    await regenerateChanged.waitFor({ state: 'hidden', timeout: 5000 });
+  } finally {
+    await page.evaluate(async (prior) => {
+      const { dubSession } = await import('/src/features/dub/dub-session.ts');
+      dubSession.setState((state) => ({ ...state, ...prior, fingerprintsByLang: prior.fingerprintsByLang }));
+    }, priorPlanState);
+    finishFrenchPlan();
+    await page.unroute('**/api/tools/incremental', planRoute);
+  }
+
   // Cleanup must expose progress and Cancel even with a finished dub and setup closed.
   if ((await setup.getAttribute('aria-expanded')) === 'true') await setup.click();
   let finishCleanup;
@@ -705,6 +746,65 @@ try {
       const { dubSession } = await import('/src/features/dub/dub-session.ts');
       dubSession.setState((state) => ({ ...state, tracks }));
     }, tracks);
+    await page.waitForFunction(() => {
+      const media = document.querySelector('[data-slot="dub-monitor"] video');
+      return media?.currentSrc.includes('/preview-video/fixture?lang=es') && media.readyState >= 2;
+    });
+    const stablePosition = await picture.evaluate(async (media) => {
+      media.pause();
+      const seeked = new Promise((resolve) => media.addEventListener('seeked', resolve, { once: true }));
+      media.currentTime = 1.5;
+      await seeked;
+      return media.currentTime;
+    });
+    const priorPlayback = await page.evaluate(async () => {
+      const { dubSession } = await import('/src/features/dub/dub-session.ts');
+      const prior = dubSession.state.cuePlaybackByLang;
+      const id = dubSession.state.segments[0].id;
+      dubSession.setState((state) => ({
+        ...state,
+        tracks: [...state.tracks, 'fr'],
+        cuePlaybackByLang: { ...prior, fr: { [id]: { start: 2.4, end: 2.8 } } },
+      }));
+      return prior;
+    });
+    const french = monitor.getByRole('button', { name: 'French', exact: true });
+    const requestedFrench = () =>
+      page.waitForRequest((request) =>
+        request.url().includes('/preview-video/fixture?lang=fr'),
+      );
+    let finishFrench;
+    frenchPreview = new Promise((resolve) => { finishFrench = resolve; });
+    try {
+      await Promise.all([requestedFrench(), french.click()]);
+      await dubbedPreview.click();
+      await page.waitForFunction((time) => {
+        const media = document.querySelector('[data-slot="dub-monitor"] video');
+        return media?.currentSrc.includes('/preview-video/fixture?lang=es') &&
+          media.readyState >= 2 && Math.abs(media.currentTime - time) < 0.05;
+      }, stablePosition, { timeout: 7000 }).catch(async (error) => {
+        const position = await picture.evaluate((media) => ({
+          src: media.currentSrc,
+          time: media.currentTime,
+          readyState: media.readyState,
+          paused: media.paused,
+        }));
+        throw new Error(`Spanish preview did not return to ${stablePosition}: ${JSON.stringify(position)}`, { cause: error });
+      });
+      await Promise.all([requestedFrench(), french.click()]);
+      await timeline.locator('[data-timeline-segment]').first().dblclick();
+    } finally {
+      finishFrench();
+    }
+    await page.waitForFunction(() => {
+      const media = document.querySelector('[data-slot="dub-monitor"] video');
+      return media?.currentSrc.includes('/preview-video/fixture?lang=fr') &&
+        media.paused && media.currentTime >= 2.8 && media.currentTime < 3.25;
+    });
+    await page.evaluate(async ({ tracks, priorPlayback }) => {
+      const { dubSession } = await import('/src/features/dub/dub-session.ts');
+      dubSession.setState((state) => ({ ...state, tracks, cuePlaybackByLang: priorPlayback }));
+    }, { tracks, priorPlayback });
   }
   await monitor.getByRole('button', { name: 'Export', exact: true }).click();
   assert.equal(
@@ -1170,6 +1270,26 @@ try {
   if (video) assert.equal(mediaHeadRequests, 0);
   if (process.env.VOICESTUDIO_SCREENSHOT)
     await page.screenshot({ path: process.env.VOICESTUDIO_SCREENSHOT });
+  // The recovery panel's picker must target the newly mounted import input.
+  await page.evaluate(() => {
+    sessionStorage.setItem('voicestudio.test.timeline-draft', JSON.stringify({
+      jobId: 'fixture',
+      phase: 'transcribing',
+      segments: [],
+      filename: 'old.wav',
+      inputType: 'audio',
+    }));
+  });
+  await page.reload();
+  const recoveryFile = page.locator('[data-slot="dub-transcript-scroll"]')
+    .getByRole('button', { name: 'Change file', exact: true });
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), recoveryFile.click()]);
+  await chooser.setFiles({ name: 'replacement.wav', mimeType: 'audio/wav', buffer: wave });
+  await page.waitForFunction(async () => {
+    const { dubInputSelection } = await import('/src/features/dub/dub-input-selection.ts');
+    return dubInputSelection.state.media?.name === 'replacement.wav';
+  });
+  assert.deepEqual(errors, []);
   console.log(
     'PASS: dub upload, streamed transcription, subtitle import, translate, edit, reload recovery, generate, export readiness, long virtualized timeline visibility, error-notice resizing and dismissal, and URL import',
   );

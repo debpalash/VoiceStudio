@@ -578,19 +578,22 @@ def _select_downloaded_caption_track(
     if not available:
         return None
     preferred_tag = (preferred or "").strip().lower().replace("_", "-")
-    preferred_base = preferred_tag.split("-", 1)[0]
 
     def tag(key: str) -> str:
         return key.strip().lower().replace("_", "-")
 
+    def base(key: str) -> str:
+        return _detected_source_lang(key) or tag(key).split("-", 1)[0]
+
+    preferred_base = base(preferred_tag)
     if preferred_base:
-        available = [key for key in available if tag(key).split("-", 1)[0] == preferred_base]
+        available = [key for key in available if base(key) == preferred_base]
     else:
         originals = [key for key in available if tag(key).endswith("-orig")]
         available = originals or available
         # Multiple authored languages do not identify the language actually spoken.
         # Let the renderer take its ordinary transcription path in that case.
-        if len({tag(key).split("-", 1)[0] for key in available}) > 1:
+        if len({base(key) for key in available}) > 1:
             return None
 
     return min(available, key=lambda key: (

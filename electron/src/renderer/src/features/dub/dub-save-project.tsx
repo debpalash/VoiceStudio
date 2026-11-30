@@ -1,5 +1,6 @@
-import { useId, useRef, useState } from 'react';
+import { useId, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { Store, useStore } from '@tanstack/react-store';
 import { useTranslation } from 'react-i18next';
 import { SaveIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -8,6 +9,9 @@ import { apiJson, describeError } from '@/lib/api/client';
 import { useLongformSession } from '../longform/longform-session';
 import { projectPayload } from '../projects/project-format';
 import { attachDubProject, dubSession, useDubSession } from './dub-session';
+
+// Save and Save and start new can be mounted together for the same draft.
+const projectSavePending = new Store(false);
 
 /**
  * Save the open dub as a project, beside the dub's saved projects. It lives in
@@ -29,10 +33,9 @@ export function DubSaveProject({
   // Follows the project's name (a rename from Projects) until the user types their own.
   const [draft, setDraft] = useState<{ base: string; value: string } | null>(null);
   const name = draft && draft.base === current ? draft.value : current;
-  const [busy, setBusy] = useState(false);
+  const busy = useStore(projectSavePending);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<'project' | 'snapshot' | null>(null);
-  const pending = useRef(false);
   if (!session.jobId) return null;
   const locked =
     busy ||
@@ -40,9 +43,8 @@ export function DubSaveProject({
     !!session.recovery ||
     !['idle', 'editing', 'done'].includes(session.phase);
   const save = async (copy: boolean) => {
-    if (pending.current || locked || !name.trim()) return;
-    pending.current = true;
-    setBusy(true);
+    if (projectSavePending.state || locked || !name.trim()) return;
+    projectSavePending.setState(() => true);
     onSavingChange?.(true);
     setError(null);
     setSaved(null);
@@ -63,8 +65,7 @@ export function DubSaveProject({
     } catch (failure) {
       setError(describeError(failure));
     } finally {
-      pending.current = false;
-      setBusy(false);
+      projectSavePending.setState(() => false);
       onSavingChange?.(false);
     }
   };

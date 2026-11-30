@@ -284,6 +284,14 @@ def test_caption_selection_requires_language_evidence_for_multilingual_tracks():
     assert _select_downloaded_caption_track(tracks, None) == "en-orig"
 
 
+def test_caption_selection_matches_canonical_source_language_aliases():
+    from api.routers.dub_core import _select_downloaded_caption_track
+
+    cues = [{"text": "caption"}]
+    assert _select_downloaded_caption_track({"jv-orig": cues, "id": cues}, "jw") == "jv-orig"
+    assert _select_downloaded_caption_track({"jv": cues, "jw": cues}, None) == "jv"
+
+
 def test_caption_pass_announces_its_stage_and_keeps_video_percent_separate(monkeypatch, tmp_path):
     import yt_dlp
     from services import dub_pipeline as pipeline

@@ -17,6 +17,10 @@ interface PlaybackClock {
 const clocks = new Store<Record<string, PlaybackClock>>({});
 let seekId = 0;
 
+export function getPlaybackSeekId(source: string): number {
+  return clocks.state[source]?.seek?.id ?? 0;
+}
+
 const emptyClock: PlaybackClock = { time: 0, duration: 0 };
 
 export function publishPlaybackClock(source: string, time: number, duration: number): void {

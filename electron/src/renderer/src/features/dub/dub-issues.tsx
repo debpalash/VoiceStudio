@@ -1,6 +1,7 @@
 import { AlertTriangleIcon, ArrowRightIcon, MergeIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
+import { DisabledReason } from '@/components/disabled-reason';
 import type { DubSession } from './dub-session';
 import { dubSegmentIssues } from './dub-issue-state';
 import { formatTimestamp } from '@shared/utils/timeFormat';
@@ -12,12 +13,14 @@ export function DubIssuesPanel({
   onFocus,
   onMerge,
   onRegenerate,
+  regenerationBlocked,
   onListen,
 }: {
   session: DubSession;
   disabled: boolean;
   onFocus: (id: string) => void;
   onRegenerate?: (id: string) => void;
+  regenerationBlocked?: string;
   onListen?: (id: string) => void;
   onMerge: (id: string, direction: 'prev' | 'next') => void;
 }) {
@@ -88,14 +91,19 @@ export function DubIssuesPanel({
                 </Button>
               )}
               {onRegenerate && kind !== 'short' && (
-                <Button
-                  size="xs"
-                  variant="outline"
-                  disabled={disabled}
-                  onClick={() => onRegenerate(segment.id)}
-                >
-                  {t('dub.regen_one')}
-                </Button>
+                <DisabledReason reason={regenerationBlocked}>
+                  {(describedBy) => (
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      disabled={disabled || Boolean(regenerationBlocked)}
+                      aria-describedby={describedBy}
+                      onClick={() => onRegenerate(segment.id)}
+                    >
+                      {t('dub.regen_one')}
+                    </Button>
+                  )}
+                </DisabledReason>
               )}
               <Button
                 size="xs"

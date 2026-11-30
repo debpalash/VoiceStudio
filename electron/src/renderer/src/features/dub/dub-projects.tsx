@@ -20,6 +20,7 @@ import { formatRelative } from '../clone/format';
 import { longformSession, useLongformSession } from '../longform/longform-session';
 import type { DubProject } from '../projects/project-format';
 import { detachDubProject, dubSession, openDubProject, useDubSession } from './dub-session';
+import { dubInputSelection } from './dub-input-selection';
 import { DubSaveProject } from './dub-save-project';
 
 const SEARCH_ABOVE = 8;
@@ -123,6 +124,7 @@ export function DubProjects({
   const open = async (id: string) => {
     if (!active || locked || request.current) return;
     const snapshot = dubSession.state;
+    const selectedInputs = dubInputSelection.state;
     const controller = new AbortController();
     request.current = controller;
     setOpening(id);
@@ -135,15 +137,15 @@ export function DubProjects({
       if (longformSession.state.active) {
         throw new Error(t('sidebarTools.wait'));
       }
-      if (dubSession.state !== snapshot) {
+      if (dubSession.state !== snapshot || dubInputSelection.state !== selectedInputs) {
         throw new Error(t('projects.draft_changed'));
       }
       if (!openDubProject(project)) {
         throw new Error(t('sidebarTools.wait'));
       }
       setConfirmation(null);
+      onOpened?.();
       await navigate({ to: '/dub' });
-      if (!controller.signal.aborted && activeRef.current) onOpened?.();
     } catch (failure) {
       if (!controller.signal.aborted) setError(describeError(failure));
     } finally {

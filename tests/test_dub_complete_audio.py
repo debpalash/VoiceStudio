@@ -711,6 +711,10 @@ def test_bounded_narration_does_not_move_the_following_block_and_reuses_full_tak
     events=render_dub.run(**kwargs)
     done=next(e for e in events if e['type']=='done')
     assert [(s['placed_start'],s['placed_end'],s['drift_s']) for s in done['fit_status']]==[(0,1,0),(2,3,0)]
+    assert done["playback_cues"] == {
+        "one": {"start": 0.0, "end": 1.0},
+        "two": {"start": 2.0, "end": 3.0},
+    }
     assert all(c[0]==48000 and c[1]==24000 and c[2]==pytest.approx(.3,abs=1e-4) for c in calls)
     assert [s['end'] for s in render_dub.job['narration_scripts']['en']['blocks']]==[1,3]
     audio,_=sf.read(render_dub.job['dubbed_tracks']['en']['path'])

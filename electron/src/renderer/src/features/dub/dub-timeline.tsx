@@ -26,6 +26,7 @@ import {
 } from '@/lib/audio/playback-clock';
 import type { DubSegment } from './dub-session';
 import { deleteDubSegment, moveResizeDubSegment } from './dub-session';
+import type { CueBounds } from './dub-cue-playback';
 
 type Gesture = {
   index: number;
@@ -46,6 +47,7 @@ export function DubTimeline({
   onsets = [],
   peaks = [],
   playbackSource = 'dub-preview',
+  playbackBounds,
   previewingId,
   selectedId,
   onSelect,
@@ -61,6 +63,7 @@ export function DubTimeline({
   onsets?: number[];
   peaks?: number[];
   playbackSource?: string;
+  playbackBounds?: (cue: DubSegment) => CueBounds;
   previewingId?: string | null;
   selectedId: string | null;
   onSelect: (id: string) => void;
@@ -68,6 +71,10 @@ export function DubTimeline({
 }) {
   const { t } = useTranslation();
   const playback = usePlaybackClock(playbackSource);
+  const playCue = (segment: DubSegment) => {
+    const { start, end } = playbackBounds?.(segment) ?? segment;
+    requestPlaybackRange(playbackSource, start, end);
+  };
   const host = useRef<HTMLDivElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState(1);
@@ -403,7 +410,7 @@ export function DubTimeline({
               aria-label={`${t('clone.text_label')} ${index + 1}, ${formatTime(segment.start)} - ${formatTime(segment.end)}`}
               aria-selected={selectedId === segment.id}
               onClick={() => selectAndFocus(segment.id)}
-              onDoubleClick={() => requestPlaybackRange(playbackSource, segment.start, segment.end)}
+              onDoubleClick={() => playCue(segment)}
               onKeyDown={(event) => nudge(event, index)}
               onFocus={() => setFocusId(segment.id)}
               onBlur={(event) => {
@@ -451,7 +458,7 @@ export function DubTimeline({
                       onPointerDown={(event) => event.stopPropagation()}
                       onClick={(event) => {
                         event.stopPropagation();
-                        requestPlaybackRange(playbackSource, segment.start, segment.end);
+                        playCue(segment);
                       }}
                     >
                       <PlayIcon className="size-3 fill-current" />

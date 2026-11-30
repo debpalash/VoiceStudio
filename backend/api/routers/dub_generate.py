@@ -2325,6 +2325,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
         # ACTUAL stretched/trimmed sample positions in the mix loop below —
         # not from the plan — so subtitles land exactly on the audio.
         fitted_cues: list[dict] = []
+        playback_cues: dict[str, dict[str, float]] = {}
 
         track_path = _track_path(job_id, lang_code)
         import gc
@@ -2520,6 +2521,10 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                     start_sample = 0
                 end_sample = min(start_sample + wl, total_samples)
                 if start_sample < total_samples and end_sample > start_sample:
+                    playback_cues[str(seg_order[i])] = {
+                        "start": start_sample / sr,
+                        "end": end_sample / sr,
+                    }
                     placed = (
                         adjusted[0, :end_sample - start_sample]
                         .detach()
@@ -2658,7 +2663,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
             f" regen={len(regen_only)}" if regen_only is not None else "",
         )
 
-        yield f"data: {json.dumps({'type': 'done', 'source_duration': orig_total_dur, 'segments_processed': total, 'language_code': lang_code, 'tracks': list(job['dubbed_tracks'].keys()), 'sync_scores': sync_scores, 'fit_status': fit_status, 'timing_strategy': strategy, 'seg_hashes': job.get('seg_hashes', {}), 'seg_num_step': job.get('seg_num_step', {})})}\n\n"
+        yield f"data: {json.dumps({'type': 'done', 'source_duration': orig_total_dur, 'segments_processed': total, 'language_code': lang_code, 'tracks': list(job['dubbed_tracks'].keys()), 'sync_scores': sync_scores, 'fit_status': fit_status, 'playback_cues': playback_cues, 'timing_strategy': strategy, 'seg_hashes': job.get('seg_hashes', {}), 'seg_num_step': job.get('seg_num_step', {})})}\n\n"
 
     if planning:
         rows = []

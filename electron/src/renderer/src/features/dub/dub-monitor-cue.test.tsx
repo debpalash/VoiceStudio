@@ -3,6 +3,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { publishPlaybackClock, resetPlaybackClock } from '@/lib/audio/playback-clock';
 import type { DubSegment } from './dub-session';
 import { DubMonitorCue } from './dub-monitor-cue';
+import { cuePlaybackBounds } from './dub-cue-playback';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -23,7 +24,6 @@ it('edits the line heard at the playhead, including across gaps and fitted takes
       text_original: 'One',
       start: 2,
       end: 5,
-      fit_status: { status: 'fits', placed_start: 2, placed_end: 8 },
     },
     {
       id: 'b',
@@ -31,12 +31,16 @@ it('edits the line heard at the playhead, including across gaps and fitted takes
       text_original: 'Two',
       start: 6,
       end: 9,
-      fit_status: { status: 'fits', placed_start: 9, placed_end: 12 },
     },
   ];
   const onEdit = vi.fn();
   const props = { segments, disabled: false, onEdit };
-  const { rerender } = render(<DubMonitorCue {...props} dubbed />);
+  const playback = {
+    es: { a: { start: 2, end: 8 }, b: { start: 9, end: 12 } },
+    fr: { a: { start: 2, end: 5 }, b: { start: 6, end: 9 } },
+  };
+  const bounds = (track: string) => (cue: DubSegment) => cuePlaybackBounds(playback, track, cue);
+  const { rerender } = render(<DubMonitorCue {...props} playbackBounds={bounds('es')} />);
   const edit = () => fireEvent.click(screen.getByRole('button'));
   const seek = (time: number) => act(() => publishPlaybackClock('dub-preview', time, 14));
   edit();
@@ -44,7 +48,10 @@ it('edits the line heard at the playhead, including across gaps and fitted takes
   seek(7);
   edit();
   expect(onEdit).toHaveBeenLastCalledWith('a');
-  rerender(<DubMonitorCue {...props} dubbed={false} />);
+  rerender(<DubMonitorCue {...props} playbackBounds={bounds('fr')} />);
+  edit();
+  expect(onEdit).toHaveBeenLastCalledWith('b');
+  rerender(<DubMonitorCue {...props} playbackBounds={bounds('original')} />);
   edit();
   expect(onEdit).toHaveBeenLastCalledWith('b');
   seek(5.5);

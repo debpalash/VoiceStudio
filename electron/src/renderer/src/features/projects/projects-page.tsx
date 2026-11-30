@@ -67,10 +67,12 @@ import {
 import { preferredTranscript } from '@shared/utils/transcriptionFormat';
 import {
   useDubSession,
+  dubSession,
   openDubProject,
   attachDubProject,
   detachDubProject,
 } from '../dub/dub-session';
+import { dubInputSelection } from '../dub/dub-input-selection';
 import { timestamp, type DubProject } from './project-format';
 import { RenderDisclosure, renderRecipe, type RenderRecord } from './render-details';
 
@@ -229,8 +231,13 @@ export function ProjectsPage() {
             });
           }
         } else {
+          const snapshot = dubSession.state;
+          const selectedInputs = dubInputSelection.state;
           const project = await apiJson<DubProject>(path);
-          if (!openDubProject(project)) throw new Error('Dubbing work is active');
+          if (dubSession.state !== snapshot || dubInputSelection.state !== selectedInputs) {
+            throw new Error(t('projects.draft_changed'));
+          }
+          if (!openDubProject(project)) throw new Error(t('sidebarTools.wait'));
           await navigate({ to: '/dub' });
         }
       }

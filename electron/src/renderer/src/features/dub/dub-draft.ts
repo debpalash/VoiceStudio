@@ -1,4 +1,5 @@
 import { restoreExportPreferences } from './dub-export';
+import { restoreCuePlayback } from './dub-cue-playback';
 import type { DubSession } from './dub-session';
 import { DUB_INPUT_ISSUES } from './dub-input-issue';
 import { LANG_CODES } from '@shared/utils/languages';
@@ -95,6 +96,9 @@ export function restoreDubDraft(raw: string | null, defaults: DubSession): DubSe
       });
     const taskId = safeId(value.taskId);
     const jobId = safeId(value.jobId);
+    const tracks = Array.isArray(value.tracks)
+      ? value.tracks.filter((track: unknown): track is string => typeof track === 'string')
+      : [];
     const phase = value.phase === 'done' ? 'done' : segments.length ? 'editing' : 'idle';
     const prior = value.recovery || value.phase;
     const recovery =
@@ -170,9 +174,8 @@ export function restoreDubDraft(raw: string | null, defaults: DubSession): DubSe
           : Math.max(0, ...segments.map((segment: DubSession['segments'][number]) => segment.end)),
       sourceLang: typeof value.sourceLang === 'string' ? value.sourceLang : '',
       inputType: value.inputType === 'audio' ? 'audio' : 'video',
-      tracks: Array.isArray(value.tracks)
-        ? value.tracks.filter((track: unknown) => typeof track === 'string')
-        : [],
+      tracks,
+      cuePlaybackByLang: restoreCuePlayback(value.cuePlaybackByLang, tracks, segments),
       timingStrategy: ['concise', 'smart_fit', 'stretch_video', 'strict_slot'].includes(
         value.timingStrategy,
       )
