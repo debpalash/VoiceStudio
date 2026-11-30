@@ -1758,7 +1758,7 @@
   },
   "projectActions": {
     "open_discard_inputs": "Abrir «{{name}}»? O rascunho atual será substituído e a seleção de ficheiros multimédia e legendas será limpa.",
-    "saved_snapshot": "A cópia foi salva. O rascunho atual permanece aberto.",
+    "saved_snapshot": "O estado do projeto foi salvo. O rascunho atual permanece aberto.",
     "switch": "Trocar de projeto",
     "save_new": "Salvar e iniciar outro projeto",
     "start_unsaved": "Iniciar sem salvar",

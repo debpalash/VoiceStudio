@@ -1300,7 +1300,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                 "effect_preset": getattr(segment, "effect_preset", None) or "broadcast",
             }
 
-        def _fingerprint_for_segment(index, segment):
+        def _fingerprint_for_segment(index, segment, num_step):
             return segment_fingerprint({
                 "text": spoken_texts[index],
                 "target_lang": segment.target_lang,
@@ -1309,7 +1309,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                 "speed": segment.speed if segment.speed is not None else req.speed,
                 "direction": segment.direction,
                 "effect_preset": segment.effect_preset,
-                "num_step": 8 if req.preview else _job_num_step,
+                "num_step": num_step,
                 "guidance_scale": req.guidance_scale,
             }, track_lang=lang_code, voice_match=voice_match)
 
@@ -1347,9 +1347,9 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                         staged = _staged_seg_path(seg_id)
                         atomic_save_wav(staged, silence, backend.sample_rate)
                         _staged[seg_id] = (staged, _seg_lang_path(seg_id))
+                        step = 8 if req.preview else _job_num_step
                         _pending_seg_writes.append((
-                            i, backend.sample_rate, seg_id, _fingerprint_for_segment(i, seg),
-                            8 if req.preview else _job_num_step,
+                            i, backend.sample_rate, seg_id, _fingerprint_for_segment(i, seg, step), step,
                         ))
                         _natural_dur_records[str(seg_id)] = {"chars": 0, "dur": 0.0}
                     except Exception as error:
@@ -2049,15 +2049,16 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                 # Build the fingerprint now (cheap) but defer the disk write
                 # and job flush to the batch-write phase after the GPU loop.
                 _seg_fp = None
+                actual_steps = min(_num_step, 8) if str(seg_id) in _oom_degraded else _num_step
                 try:
                     # track_lang scopes the hash to THIS track (P1.3); the
                     # client-side recompute (/tools/incremental) sends the
                     # same code, so parity (#281 class) holds per language.
-                    _seg_fp = _fingerprint_for_segment(i, seg)
+                    _seg_fp = _fingerprint_for_segment(i, seg, actual_steps)
                 except Exception as e:
                     logger.debug("seg fingerprint skipped for %s: %s", seg_id, e)
 
-                _pending_seg_writes.append((i, backend.sample_rate, seg_id, _seg_fp, _num_step))
+                _pending_seg_writes.append((i, backend.sample_rate, seg_id, _seg_fp, actual_steps))
 
                 # RVC needs the WAV on disk, so write it immediately only
                 # when RVC is active (uncommon path).

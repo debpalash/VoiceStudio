@@ -1756,7 +1756,7 @@
   },
   "projectActions": {
     "open_discard_inputs": "“{{name}}” açılsın mı? Mevcut taslak değiştirilecek ve medya ile altyazı seçimleri temizlenecek.",
-    "saved_snapshot": "Anlık kopya kaydedildi. Geçerli taslağınız açık kaldı.",
+    "saved_snapshot": "Projenin durumu kaydedildi. Geçerli taslağınız açık kaldı.",
     "switch": "Proje değiştir",
     "save_new": "Kaydet ve yeni proje başlat",
     "start_unsaved": "Kaydetmeden başlat",

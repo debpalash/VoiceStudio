@@ -1756,7 +1756,7 @@
   },
   "projectActions": {
     "open_discard_inputs": "Buka “{{name}}”? Draf saat ini akan diganti dan pilihan media serta takarir akan dihapus.",
-    "saved_snapshot": "Salinan telah disimpan. Draf saat ini tetap terbuka.",
+    "saved_snapshot": "Status proyek telah disimpan. Draf Anda saat ini tetap terbuka.",
     "switch": "Ganti proyek",
     "save_new": "Simpan dan mulai proyek baru",
     "start_unsaved": "Mulai tanpa menyimpan",

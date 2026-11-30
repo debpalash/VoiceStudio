@@ -1758,7 +1758,7 @@
   },
   "projectActions": {
     "open_discard_inputs": "Aprire «{{name}}»? La bozza attuale verrà sostituita e la selezione dei file multimediali e dei sottotitoli verrà cancellata.",
-    "saved_snapshot": "La copia è stata salvata. La bozza attuale rimane aperta.",
+    "saved_snapshot": "Lo stato del progetto è stato salvato. La bozza attuale rimane aperta.",
     "switch": "Cambia progetto",
     "save_new": "Salva e inizia un nuovo progetto",
     "start_unsaved": "Inizia senza salvare",

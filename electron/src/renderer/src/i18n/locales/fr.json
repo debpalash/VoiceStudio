@@ -1758,7 +1758,7 @@
   },
   "projectActions": {
     "open_discard_inputs": "Ouvrir « {{name}} » ? Le brouillon actuel sera remplacé et la sélection de médias et de sous-titres sera effacée.",
-    "saved_snapshot": "La copie a été enregistrée. Votre brouillon actuel reste ouvert.",
+    "saved_snapshot": "L’état du projet a été enregistré. Votre brouillon actuel reste ouvert.",
     "switch": "Changer de projet",
     "save_new": "Enregistrer et créer un projet",
     "start_unsaved": "Commencer sans enregistrer",

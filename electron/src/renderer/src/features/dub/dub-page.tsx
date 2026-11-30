@@ -301,7 +301,7 @@ export function DubPage() {
   } | null>(null);
   const reviewDraftChanged = Boolean(generationReview?.segments && generationReview.segments !== session.segments);
   const reviewOptions = reviewDraftChanged ? null : generationReview?.options;
-  const narrationDisclosure = useDubNarrationDisclosure(session.project?.id || session.jobId);
+  const narrationDisclosure = useDubNarrationDisclosure(playbackSource);
   useLayoutEffect(() => {
     if (reviewDraftChanged) setGenerationReview(null);
   }, [reviewDraftChanged]);
@@ -540,12 +540,13 @@ export function DubPage() {
   const publicationLookupUnavailable =
     publishedPlayback.isError ||
     Boolean(session.tracks.length && publishedPlayback.isPending);
-  const canSeekPreview = preview === 'original' || !publicationLookupUnavailable;
-  const savedPlaybackCues = publicationLookupUnavailable ? undefined : session.cuePlaybackByLang;
-  const playbackCuesByLang = useMemo(() => ({
-    ...savedPlaybackCues,
-    ...Object.fromEntries(Object.entries(publishedPlayback.data ?? {}).map(([track, mix]) => [track, mix.cues])),
-  }), [publishedPlayback.data, savedPlaybackCues]);
+  const canSeekTrack = (track: string) => !publicationLookupUnavailable && (
+    Boolean(publishedPlayback.data?.[track]) || !Object.keys(session.cuePlaybackByLang?.[track] ?? {}).length
+  );
+  const canSeekPreview = preview === 'original' || canSeekTrack(preview);
+  const playbackCuesByLang = useMemo(() =>
+    Object.fromEntries(Object.entries(publishedPlayback.data ?? {}).map(([track, mix]) => [track, mix.cues])),
+  [publishedPlayback.data]);
   const cueRangeForTrack = useCallback((track: string, cue: (typeof session.segments)[number] | undefined) => {
     if (!cue) return undefined;
     const published = publishedPlayback.data?.[track];
@@ -757,7 +758,8 @@ export function DubPage() {
     }
     if (!handoff || latestSeek > handoff.seekId) return;
     const duration = Number.isFinite(player.duration) ? player.duration : handoff.time;
-    player.currentTime = Math.max(0, Math.min(handoff.time, duration));
+    if (!player.seeking && player.currentTime === 0)
+      player.currentTime = Math.max(0, Math.min(handoff.time, duration));
     publishPlaybackClock(playbackSource, player.currentTime, player.duration);
     previewPosition.current = {
       source: playbackSource,
@@ -2569,7 +2571,7 @@ export function DubPage() {
                     onRegenerate={(id) => generateTargets([id])}
                     regenerationBlocked={regenerationBlock}
                     onListen={
-                      code && guide.audioReady && previewTracks.includes(code) && !publicationLookupUnavailable
+                      code && guide.audioReady && previewTracks.includes(code) && canSeekTrack(code)
                         ? (id) => {
                             if (preview !== code) {
                               capturePreviewPosition();

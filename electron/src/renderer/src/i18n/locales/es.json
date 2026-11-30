@@ -1758,7 +1758,7 @@
   },
   "projectActions": {
     "open_discard_inputs": "¿Abrir «{{name}}»? Se reemplazará el borrador actual y se borrará la selección de archivos multimedia y subtítulos.",
-    "saved_snapshot": "Se guardó la copia. Tu borrador actual sigue abierto.",
+    "saved_snapshot": "Se guardó el estado del proyecto. Tu borrador actual sigue abierto.",
     "switch": "Cambiar de proyecto",
     "save_new": "Guardar y empezar otro proyecto",
     "start_unsaved": "Empezar sin guardar",

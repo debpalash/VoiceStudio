@@ -299,6 +299,33 @@ def test_incremental_uses_new_tier_for_implicit_steps(patched_generate, monkeypa
     assert done["seg_hashes"] == plan["fingerprints"]
 
 
+def test_lower_step_oom_recovery_keeps_the_requested_quality_stale(patched_generate, monkeypatch):
+    run, model, _job, _job_dir = patched_generate
+    generate = model.generate
+    attempted_steps = []
+
+    def recover(*args, **kwargs):
+        attempted_steps.append(kwargs["num_step"])
+        if kwargs["num_step"] > 8:
+            raise torch.cuda.OutOfMemoryError("test allocation")
+        return generate(*args, **kwargs)
+
+    monkeypatch.setattr(model, "generate", recover)
+    segments = [{"start": 0.0, "end": 1.0, "text": "Buenos dias"}]
+    done = next(event for event in run(_body(segments, num_step=16)) if event["type"] == "done")
+    assert attempted_steps == [16, 8]
+    assert done["seg_num_step"] == {"0": 8}
+    cue = {**segments[0], "id": "0"}
+    plan = incremental.plan_incremental(
+        [{**cue, "num_step": 16}], stored_hashes=done["seg_hashes"], track_lang="es",
+    )
+    assert plan["stale"] == ["0"]
+    matching = incremental.plan_incremental(
+        [{**cue, "num_step": 8}], stored_hashes=done["seg_hashes"], track_lang="es",
+    )
+    assert matching["fresh"] == ["0"]
+
+
 def test_edited_line_produces_different_cached_output(patched_generate):
     run, model, job, job_dir = patched_generate
 

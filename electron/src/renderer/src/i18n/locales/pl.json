@@ -1772,7 +1772,7 @@
   },
   "projectActions": {
     "open_discard_inputs": "Otworzyć „{{name}}”? Spowoduje to zastąpienie bieżącego szkicu i wyczyszczenie wyboru multimediów i napisów.",
-    "saved_snapshot": "Zapisano kopię. Bieżący szkic pozostaje otwarty.",
+    "saved_snapshot": "Zapisano stan projektu. Bieżący szkic pozostaje otwarty.",
     "switch": "Zmień projekt",
     "save_new": "Zapisz i rozpocznij nowy projekt",
     "start_unsaved": "Rozpocznij bez zapisywania",

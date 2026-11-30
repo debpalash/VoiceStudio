@@ -590,6 +590,27 @@ try {
       const media = document.querySelector('video');
       return media && !media.paused && media.currentTime > position + 0.1;
     }, start);
+    await page.evaluate(() => {
+      globalThis.__originalScrubStart = undefined;
+      const original = (event) => event.target.currentSrc?.includes('/dub/media/fixture');
+      const capture = (event) => {
+        if (!original(event)) return;
+        document.removeEventListener('playing', capture, true);
+        globalThis.__originalScrubStart = event.target.currentTime;
+      };
+      const scrub = (event) => {
+        if (!original(event)) return;
+        document.removeEventListener('loadedmetadata', scrub, true);
+        event.target.currentTime = 0.2;
+      };
+      document.addEventListener('loadedmetadata', scrub, true);
+      document.addEventListener('playing', capture, true);
+    });
+    await monitor.getByRole('button', { name: 'Original', exact: true }).click();
+    await page.waitForFunction(() => globalThis.__originalScrubStart !== undefined);
+    const scrubbed = await page.evaluate(() => globalThis.__originalScrubStart);
+    assert.ok(scrubbed < 0.5 && scrubbed >= 0.15, `Original video resumed at ${scrubbed} after scrubbing`);
+    await dubbedPreview.click();
   }
   assert.equal(generation.segments[0].text, 'Hola');
   assert.equal(generation.segments[0].gain, 0);
@@ -896,19 +917,25 @@ try {
       await seeked;
       return media.currentTime;
     });
+    const frenchCueId = await page.evaluate(async () => {
+      const { dubSession } = await import('/src/features/dub/dub-session.ts');
+      return dubSession.state.segments[0].id;
+    });
+    publishedServerTracks = { fr: { revision: 'french-mix', cues: { [frenchCueId]: { start: 2.4, end: 2.8 } } } };
     const priorFrenchState = await page.evaluate(async () => {
       const { dubSession } = await import('/src/features/dub/dub-session.ts');
-      const { cuePlaybackByLang, multiTargets, target, segments, project } = dubSession.state;
+      const { cuePlaybackByLang, publishedRevisionByLang, multiTargets, target, segments, project } = dubSession.state;
       const id = segments[0].id;
       dubSession.setState((state) => ({
         ...state,
         tracks: [...state.tracks, 'fr'],
+        publishedRevisionByLang: { ...publishedRevisionByLang, fr: 'french-mix' },
         cuePlaybackByLang: { ...cuePlaybackByLang, fr: { [id]: { start: 2.4, end: 2.8 } } },
         segments: segments.map((cue) => cue.id === id
           ? { ...cue, translations: { ...cue.translations, fr: 'Bonjour du moniteur' } }
           : cue),
       }));
-      return { cuePlaybackByLang, multiTargets, target, segments, project };
+      return { cuePlaybackByLang, publishedRevisionByLang, multiTargets, target, segments, project };
     });
     const french = monitor.getByRole('button', { name: 'French', exact: true });
     const requestedFrench = () =>
@@ -998,6 +1025,7 @@ try {
       const { dubSession } = await import('/src/features/dub/dub-session.ts');
       dubSession.setState((state) => ({ ...state, ...priorFrenchState, tracks }));
     }, { tracks, priorFrenchState });
+    publishedServerTracks = {};
 
     publishedLookupFails = true;
     const failedPublication = page.waitForResponse((response) =>
@@ -1010,7 +1038,7 @@ try {
         project: { id: 'unverified-saved-mix', name: 'Unverified saved draft' },
         playbackDraftId: (playbackDraftId || 0) + 1,
         publishedRevisionByLang: { es: 'older-mix' },
-        cuePlaybackByLang: { es: {} },
+        cuePlaybackByLang: { es: { '1': { start: 4, end: 4.2 } } },
         segments: [...segments, {
           id: 'inserted-cue', start: 4.4, end: 5.2, text: 'Unpublished cue',
           text_original: 'Unpublished cue',
@@ -1030,12 +1058,25 @@ try {
       await timeline.locator('[data-timeline-segment]').first().dblclick();
       assert.equal(await picture.evaluate((media) => media.currentTime), beforeUnverifiedSeek);
       publishedLookupFails = false;
+      const missingPublication = page.waitForResponse((response) =>
+        response.url().endsWith('?playback=true') && response.ok());
+      await page.evaluate(async () => {
+        const { dubSession } = await import('/src/features/dub/dub-session.ts');
+        dubSession.setState((state) => ({
+          ...state,
+          project: { id: 'missing-current-publication', name: 'Missing publication' },
+          playbackDraftId: (state.playbackDraftId || 0) + 1,
+        }));
+      });
+      await missingPublication;
+      assert.equal(await monitor.locator('[data-slot="dub-monitor-cue"] button').isDisabled(), true);
       await page.evaluate(async () => {
         const { dubSession } = await import('/src/features/dub/dub-session.ts');
         dubSession.setState((state) => ({
           ...state,
           project: { id: 'legacy-cached-mix', name: 'Older saved draft' },
           playbackDraftId: (state.playbackDraftId || 0) + 1,
+          cuePlaybackByLang: { es: {} },
         }));
       });
       await page.waitForFunction(() => {
