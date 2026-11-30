@@ -2435,10 +2435,15 @@ export async function planDubIncremental(
     headers: { 'Content-Type': 'application/json' },
     signal,
     body: JSON.stringify({
-      segments: snapshot.segments.map((segment) => ({
-        id: String(segment.id),
-        ...segmentGenInputs(segment),
-      })),
+      segments: snapshot.segments.map((segment) => {
+        const inputs = segmentGenInputs(segment);
+        return {
+          id: String(segment.id),
+          ...inputs,
+          speed: inputs.speed ?? snapshot.speed ?? 1,
+          instruct: inputs.instruct || snapshot.instruct,
+        };
+      }),
       stored_hashes: stored,
       lang: languageCode,
       language,

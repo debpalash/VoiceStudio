@@ -34,30 +34,28 @@ it('edits the line heard at the playhead, including across gaps and fitted takes
     },
   ];
   const onEdit = vi.fn();
-  const props = { segments, disabled: false, onEdit };
+  const props = { segments, playbackSource: 'dub-preview', disabled: false, onEdit };
   const playback = {
     es: { a: { start: 2, end: 8 }, b: { start: 9, end: 12 } },
     fr: { a: { start: 2, end: 5 }, b: { start: 6, end: 9 } },
   };
   const bounds = (track: string) => (cue: DubSegment) => cuePlaybackBounds(playback, track, cue);
   const { rerender } = render(<DubMonitorCue {...props} playbackBounds={bounds('es')} />);
-  const edit = () => fireEvent.click(screen.getByRole('button'));
+  const edit = (id: string) => {
+    onEdit.mockClear();
+    fireEvent.click(screen.getByRole('button'));
+    expect(onEdit).toHaveBeenCalledExactlyOnceWith(id);
+  };
   const seek = (time: number) => act(() => publishPlaybackClock('dub-preview', time, 14));
-  edit();
-  expect(onEdit).toHaveBeenLastCalledWith('a');
+  edit('a');
   seek(7);
-  edit();
-  expect(onEdit).toHaveBeenLastCalledWith('a');
+  edit('a');
   rerender(<DubMonitorCue {...props} playbackBounds={bounds('fr')} />);
-  edit();
-  expect(onEdit).toHaveBeenLastCalledWith('b');
+  edit('b');
   rerender(<DubMonitorCue {...props} playbackBounds={bounds('original')} />);
-  edit();
-  expect(onEdit).toHaveBeenLastCalledWith('b');
+  edit('b');
   seek(5.5);
-  edit();
-  expect(onEdit).toHaveBeenLastCalledWith('b');
+  edit('b');
   seek(14);
-  edit();
-  expect(onEdit).toHaveBeenLastCalledWith('b');
+  edit('b');
 });

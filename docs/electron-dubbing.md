@@ -43,7 +43,11 @@ time. Escape closes the panel and returns keyboard focus to its cue.
 
 The generation plan shows which takes need recording. With a verified local
 OmniVoice checkpoint, editing one line can reuse the other saved takes. After
-generation, play the selected language in **Preview** and choose **Export**. Native
+changing the project's **Speed** or **Style**, **Regenerate changed** includes
+cues that inherit that setting. Older takes recorded without an effective
+speed refresh on their first incremental render.
+
+After generation, play the selected language in **Preview** and choose **Export**. Native
 MP4 exports use three-letter audio language tags so media players can identify
 the tracks.
 
@@ -830,7 +834,8 @@ the timeline. Drag the divider or focus it and use the arrow keys. Double-click
 to restore its proportional width. Narrow panes stack vertically. **Edit** below
 the picture focuses the line at the playhead. The monitor, transcript jumps and
 timeline cue playback use the selected track's recorded speech timing when
-available. Original playback uses the source cue timing. **Project setup**
+available. A line beneath the editable source intervals marks fitted playback
+times when they differ. Original playback uses the source cue timing. **Project setup**
 reopens the source, languages, cast, generation
 and delivery controls after rendering. Running work shows progress and **Cancel**
 below the transcript. The setup pane's audio-only option plays the saved mix

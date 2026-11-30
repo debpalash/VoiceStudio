@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { DubMediaPreview } from './dub-media-preview';
+import { getPlaybackSeekId, requestPlaybackSeek } from '@/lib/audio/playback-clock';
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 afterEach(cleanup);
 it('attaches the playable URL immediately and surfaces failures with a retry', () => {
@@ -52,4 +53,31 @@ it('seeks to a transcript range and stops at its end', async () => {
   expect(pause).toHaveBeenCalled();
   play.mockRestore();
   pause.mockRestore();
+});
+
+it('keeps an unapplied seek through a second track switch in the same project', () => {
+  const sourceKey = 'project-preview';
+  const onPlaybackPosition = vi.fn();
+  const preview = (src: string, key = sourceKey) =>
+    <DubMediaPreview src={src} kind="video" sourceKey={key} onPlaybackPosition={onPlaybackPosition} />;
+  const { container, rerender } = render(preview('/original'));
+  rerender(preview('/spanish'));
+  act(() => requestPlaybackSeek(sourceKey, 10));
+  const requestId = getPlaybackSeekId(sourceKey);
+  expect(requestId).toBeGreaterThan(0);
+  rerender(preview('/french'));
+  const video = container.querySelector('video')!;
+  Object.defineProperty(video, 'readyState', { value: 1, configurable: true });
+  Object.defineProperty(video, 'duration', { value: 30 });
+  fireEvent.loadedMetadata(video);
+  expect(video.currentTime).toBe(10);
+  expect(onPlaybackPosition).toHaveBeenCalledWith(video);
+  expect(getPlaybackSeekId(sourceKey)).toBe(requestId);
+  Object.defineProperty(video, 'readyState', { value: 0 });
+  act(() => requestPlaybackSeek(sourceKey, 12));
+  rerender(preview('/other-project', 'new-project-preview'));
+  Object.defineProperty(video, 'readyState', { value: 1 });
+  fireEvent.loadedMetadata(video);
+  expect(video.currentTime).toBe(10);
+  expect(getPlaybackSeekId(sourceKey)).toBe(0);
 });

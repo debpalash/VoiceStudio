@@ -10,17 +10,19 @@ import { segmentTimeLabel } from './segment-time-label';
 // Subscribe here so advancing the playhead doesn't rerender the virtual transcript.
 export function DubMonitorCue({
   segments,
+  playbackSource,
   playbackBounds,
   disabled,
   onEdit,
 }: {
   segments: DubSegment[];
+  playbackSource: string;
   playbackBounds: (cue: DubSegment) => CueBounds;
   disabled: boolean;
   onEdit: (id: string) => void;
 }) {
   const { t } = useTranslation();
-  const { time } = usePlaybackClock('dub-preview');
+  const { time } = usePlaybackClock(playbackSource);
   const rows = useMemo(
     () =>
       segments
@@ -39,10 +41,12 @@ export function DubMonitorCue({
   if (!cue) return null;
   return (
     <section data-slot="dub-monitor-cue" className="flex flex-1 items-center gap-3">
-      <h3 className="text-xs font-medium">{t('dub.issue_segment', { number: cue.index + 1 })}</h3>
-      <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
-        {segmentTimeLabel(cue.start)} – {segmentTimeLabel(cue.end)}
-      </span>
+      <div role="status" aria-atomic="true" className="flex items-center gap-3">
+        <h3 className="text-xs font-medium">{t('dub.issue_segment', { number: cue.index + 1 })}</h3>
+        <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+          {segmentTimeLabel(cue.start)} – {segmentTimeLabel(cue.end)}
+        </span>
+      </div>
       <Button
         size="xs"
         variant="ghost"

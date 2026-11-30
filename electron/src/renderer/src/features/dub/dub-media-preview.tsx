@@ -3,6 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { claimPlayback } from '@/lib/audio/playback';
 import {
+  completePlaybackSeek,
   publishPlaybackClock,
   resetPlaybackClock,
   usePlaybackSeek,
@@ -35,17 +36,18 @@ export function DubMediaPreview({
   const rangeEnd = useRef<number | undefined>(undefined);
   const pending = useRef(seek);
   pending.current = seek;
-  const applied = useRef<number | undefined>(undefined);
   const applySeek = () => {
     const element = player.current,
       request = pending.current;
-    if (!element || !request || element.readyState === 0 || applied.current === request.id) return;
-    applied.current = request.id;
+    if (!element || !request || element.readyState === 0) return;
+    pending.current = undefined;
+    completePlaybackSeek(sourceKey, request.id);
     element.currentTime = Math.min(
       request.time,
       Number.isFinite(element.duration) ? element.duration : request.time,
     );
     rangeEnd.current = request.end;
+    onPlaybackPosition?.(element);
     if (request.play) void element.play().catch(() => setFailed(true));
   };
   useEffect(() => {
@@ -53,14 +55,15 @@ export function DubMediaPreview({
   }, [seek]);
   useEffect(() => {
     setFailed(false);
-    applied.current = undefined;
     rangeEnd.current = undefined;
+    if (player.current?.readyState === 0)
+      publishPlaybackClock(sourceKey, pending.current?.time ?? 0, 0);
     return () => {
       release.current?.();
       release.current = null;
-      resetPlaybackClock(sourceKey);
     };
   }, [src, kind, sourceKey]);
+  useEffect(() => () => resetPlaybackClock(sourceKey), [sourceKey]);
   const props = {
     src,
     controls: true,

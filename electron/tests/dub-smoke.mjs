@@ -792,6 +792,7 @@ try {
         throw new Error(`Spanish preview did not return to ${stablePosition}: ${JSON.stringify(position)}`, { cause: error });
       });
       await Promise.all([requestedFrench(), french.click()]);
+      await timeline.locator('[data-fitted-cue]').first().waitFor();
       await timeline.locator('[data-timeline-segment]').first().dblclick();
     } finally {
       finishFrench();

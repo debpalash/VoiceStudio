@@ -86,6 +86,10 @@ def segment_fingerprint(
     payload = {k: _canon_value(k, seg.get(k)) for k in _GEN_INPUT_FIELDS}
     if track_lang:
         payload["track_lang"] = str(track_lang)
+        # Track-scoped hashes must prove the effective speed even at 1.0.
+        # Older inherited takes can be refreshed once without guessing their speed.
+        if payload["speed"] == "":
+            payload["speed"] = 1.0
     if voice_match and voice_match != "per_line":
         payload["voice_match"] = str(voice_match)
     blob = json.dumps(payload, sort_keys=True, ensure_ascii=False)

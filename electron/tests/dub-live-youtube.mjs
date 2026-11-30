@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import { mkdtemp, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { basename, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { _electron as electron } from 'playwright';
 
@@ -26,20 +26,11 @@ const app = await electron.launch({
 });
 
 try {
+  const origin = new URL(renderer).origin;
   const page =
-    app.windows().find((window) => window.url().startsWith(renderer)) ||
-    (await app.waitForEvent('window', {
-      predicate: async (window) => {
-        try {
-          await window.waitForURL((url) => url.origin === new URL(renderer).origin, {
-            timeout: 30000,
-          });
-          return true;
-        } catch {
-          return false;
-        }
-      },
-    }));
+    app.windows().find((window) => new URL(window.url() || 'about:blank').origin === origin) ||
+    (await app.firstWindow());
+  await page.waitForURL((url) => url.origin === origin, { timeout: 30000 });
   await page.evaluate(() => {
     localStorage.setItem('voicestudio.setup.complete.v1', '1');
     localStorage.setItem(
@@ -60,6 +51,10 @@ try {
   await page.locator('article[data-dub-row-id]').first().waitFor({ timeout });
   const draft = () =>
     page.evaluate(() => JSON.parse(localStorage.getItem('voicestudio.dub.session.v1')));
+  await page.waitForFunction(() => {
+    const saved = JSON.parse(localStorage.getItem('voicestudio.dub.session.v1') ?? 'null');
+    return Boolean(saved?.sourceLang && saved.segments?.length);
+  }, undefined, { timeout });
   const imported = await draft();
   assert.equal(imported.sourceLang, 'en');
   assert.match(imported.filename, /zoo/i);
@@ -95,7 +90,7 @@ try {
     .click();
   await page.getByText(movie, { exact: true }).waitFor({ timeout });
   assert((await stat(movie)).size > 1000);
-  console.log('Passed live Electron import, translation, generation, playback and export.', movie);
+  console.log('Passed live Electron import, translation, generation, playback and export.', basename(movie));
 } finally {
   await app.close();
 }

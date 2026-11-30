@@ -1305,8 +1305,8 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                 "text": spoken_texts[index],
                 "target_lang": segment.target_lang,
                 "profile_id": segment.profile_id,
-                "instruct": segment.instruct,
-                "speed": segment.speed,
+                "instruct": segment.instruct or req.instruct,
+                "speed": segment.speed if segment.speed is not None else req.speed,
                 "direction": segment.direction,
                 "effect_preset": segment.effect_preset,
             }, track_lang=lang_code, voice_match=voice_match)

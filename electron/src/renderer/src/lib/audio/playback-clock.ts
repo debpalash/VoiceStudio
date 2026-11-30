@@ -12,13 +12,14 @@ interface PlaybackClock {
   time: number;
   duration: number;
   seek?: SeekRequest;
+  seekRevision?: number;
 }
 
 const clocks = new Store<Record<string, PlaybackClock>>({});
 let seekId = 0;
 
 export function getPlaybackSeekId(source: string): number {
-  return clocks.state[source]?.seek?.id ?? 0;
+  return clocks.state[source]?.seekRevision ?? 0;
 }
 
 const emptyClock: PlaybackClock = { time: 0, duration: 0 };
@@ -38,12 +39,14 @@ export function requestPlaybackSeek(source: string, time: number): void {
   if (!Number.isFinite(time)) return;
   const current = clocks.state[source] || emptyClock;
   const target = Math.max(0, Math.min(time, current.duration || time));
+  const id = ++seekId;
   clocks.setState((state) => ({
     ...state,
     [source]: {
       ...current,
       time: target,
-      seek: { id: ++seekId, time: target },
+      seek: { id, time: target },
+      seekRevision: id,
     },
   }));
 }
@@ -53,14 +56,22 @@ export function requestPlaybackRange(source: string, start: number, end: number)
   const current = clocks.state[source] || emptyClock;
   const target = Math.max(0, Math.min(start, current.duration || start));
   const rangeEnd = Math.max(target, Math.min(end, current.duration || end));
+  const id = ++seekId;
   clocks.setState((state) => ({
     ...state,
     [source]: {
       ...current,
       time: target,
-      seek: { id: ++seekId, time: target, play: true, end: rangeEnd },
+      seek: { id, time: target, play: true, end: rangeEnd },
+      seekRevision: id,
     },
   }));
+}
+
+export function completePlaybackSeek(source: string, id: number): void {
+  const clock = clocks.state[source];
+  if (clock?.seek?.id !== id) return;
+  clocks.setState((state) => ({ ...state, [source]: { ...clock, seek: undefined } }));
 }
 
 export function resetPlaybackClock(source: string): void {

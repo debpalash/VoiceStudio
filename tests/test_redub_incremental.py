@@ -243,6 +243,33 @@ def _body(segments, **extra):
     }
 
 
+@pytest.mark.parametrize(
+    ("field", "individual", "changed"),
+    [("speed", 1.4, 0.8), ("instruct", "Clear", "Quiet")],
+)
+def test_incremental_plan_respects_inherited_synthesis_settings(patched_generate, field, individual, changed):
+    run, model, _job, _job_dir = patched_generate
+    segments = [
+        {"start": 0.0, "end": 1.0, "text": "Buenos dias"},
+        {"start": 1.0, "end": 2.0, "text": "Hasta luego", field: individual},
+    ]
+    done = next(event for event in run(_body(segments)) if event["type"] == "done")
+    plan = incremental.plan_incremental(
+        [
+            {**segments[0], "id": "0", field: changed},
+            {**segments[1], "id": "1"},
+        ],
+        stored_hashes=done["seg_hashes"],
+        track_lang="es",
+    )
+    assert plan["stale"] == ["0"]
+    assert plan["fresh"] == ["1"]
+    model.calls.clear()
+    rendered = run(_body(segments, regen_only=plan["stale"], **{field: changed}))
+    assert any(event["type"] == "done" for event in rendered), rendered
+    assert model.calls == ["Buenos dias"]
+
+
 def test_edited_line_produces_different_cached_output(patched_generate):
     run, model, job, job_dir = patched_generate
 

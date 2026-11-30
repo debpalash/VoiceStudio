@@ -47,6 +47,7 @@ export function DubTimeline({
   onsets = [],
   peaks = [],
   playbackSource = 'dub-preview',
+  canPlay = true,
   playbackBounds,
   previewingId,
   selectedId,
@@ -63,6 +64,7 @@ export function DubTimeline({
   onsets?: number[];
   peaks?: number[];
   playbackSource?: string;
+  canPlay?: boolean;
   playbackBounds?: (cue: DubSegment) => CueBounds;
   previewingId?: string | null;
   selectedId: string | null;
@@ -72,6 +74,7 @@ export function DubTimeline({
   const { t } = useTranslation();
   const playback = usePlaybackClock(playbackSource);
   const playCue = (segment: DubSegment) => {
+    if (!canPlay) return;
     const { start, end } = playbackBounds?.(segment) ?? segment;
     requestPlaybackRange(playbackSource, start, end);
   };
@@ -90,11 +93,21 @@ export function DubTimeline({
   } | null>(null);
   const [focusId, setFocusId] = useState<string | null>(selectedId || segments[0]?.id || null);
   const [editMode, setEditMode] = useState(false);
+  const fitted = useMemo(() => {
+    if (!canPlay || !playbackBounds) return [];
+    return segments.flatMap((segment) => {
+      const range = playbackBounds(segment);
+      return Math.abs(range.start - segment.start) > 0.05 || Math.abs(range.end - segment.end) > 0.05
+        ? [{ id: segment.id, start: range.start, end: range.end }]
+        : [];
+    });
+  }, [canPlay, playbackBounds, segments]);
   const duration = Math.max(
     0.3,
     Number.isFinite(mediaDuration) ? Number(mediaDuration) : 0,
     playback.duration,
     ...segments.map((segment) => segment.end),
+    ...fitted.map((range) => range.end),
   );
   const effective = useMemo(
     () =>
@@ -373,7 +386,7 @@ export function DubTimeline({
           aria-label={t('segmentEditing.timeline')}
           aria-orientation="horizontal"
           onClick={(event) => {
-            if ((event.target as HTMLElement).closest('[data-timeline-segment]')) return;
+            if (!canPlay || (event.target as HTMLElement).closest('[data-timeline-segment]')) return;
             const bounds = event.currentTarget.getBoundingClientRect();
             if (bounds.width > 0)
               requestPlaybackSeek(
@@ -397,6 +410,15 @@ export function DubTimeline({
               }}
             />
           )}
+          {fitted.map(({ id, start, end }) => (
+            <span
+              key={id}
+              aria-hidden="true"
+              data-fitted-cue={id}
+              className="pointer-events-none absolute bottom-0 z-[2] h-0.5 rounded-full bg-primary/80"
+              style={{ left: `${(start / duration) * 100}%`, width: `${((end - start) / duration) * 100}%` }}
+            />
+          ))}
           {effective.map((segment, index) => (
             <div
               key={segment.id}
@@ -450,19 +472,21 @@ export function DubTimeline({
               {selectedId === segment.id &&
                 ((segment.end - segment.start) / duration) * timelineWidth > 60 && (
                   <span className="ml-auto flex shrink-0 gap-0.5">
-                    <button
-                      type="button"
-                      aria-label={`${t('player.play')} ${index + 1}`}
-                      title={t('player.play')}
-                      className="flex size-5 items-center justify-center rounded-sm bg-background/75 text-foreground shadow-sm hover:bg-background"
-                      onPointerDown={(event) => event.stopPropagation()}
-                      onClick={(event) => {
-                        event.stopPropagation();
-                        playCue(segment);
-                      }}
-                    >
-                      <PlayIcon className="size-3 fill-current" />
-                    </button>
+                    {canPlay && (
+                      <button
+                        type="button"
+                        aria-label={`${t('player.play')} ${index + 1}`}
+                        title={t('player.play')}
+                        className="flex size-5 items-center justify-center rounded-sm bg-background/75 text-foreground shadow-sm hover:bg-background"
+                        onPointerDown={(event) => event.stopPropagation()}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          playCue(segment);
+                        }}
+                      >
+                        <PlayIcon className="size-3 fill-current" />
+                      </button>
+                    )}
                     {onPreviewSegment &&
                       ((segment.end - segment.start) / duration) * timelineWidth > 100 && (
                         <button
