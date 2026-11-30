@@ -126,3 +126,12 @@ def test_span_duration_only_reaches_one_unsplit_span():
     assert gen._span_duration(one, 2.0, speed_factor=0.8) is None
     assert gen._span_duration([("hi", 500, 0.8)], 2.0) is None
     assert gen._span_duration([("a", 0), ("b", 0)], 2.0) is None
+
+
+def test_a_split_duration_span_is_still_trimmed():
+    """The renderer splits a long span and sends no duration to its chunks."""
+    long_span = " ".join(["This sentence is long enough to need its own chunk."] * 8)
+    _, _, trim = gen._plan_generate(f"{long_span} [pause 500ms]", None, "broadcast", 2.0, 120)
+    assert trim is True
+    _, _, trim = gen._plan_generate("Hello. [pause 500ms]", None, "broadcast", 2.0, 120)
+    assert trim is False

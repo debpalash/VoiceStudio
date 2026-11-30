@@ -2206,6 +2206,26 @@ def _voxcpm_upgrade_hint() -> Optional[str]:
 _VOXCPM_REF_PREP_CACHE: dict[tuple, str] = {}
 #: Prepared paths whose voiced span was cut at :data:`_VOXCPM_REF_MAX_S`.
 _VOXCPM_CAPPED_REFS: set[str] = set()
+#: Prepared copies kept on disk; older ones are deleted beyond this many.
+_PREPARED_REF_LIMIT = 32
+
+
+def _remember_prepared_ref(cache_key: tuple, prepared: str) -> None:
+    """Cache a prepared copy, deleting the oldest copies past the limit.
+
+    Each distinct reference that needs trimming leaves a temporary WAV; without
+    a bound they pile up for the life of the process. An evicted copy that is
+    still open (Windows) is left for the OS temp cleanup.
+    """
+    _VOXCPM_REF_PREP_CACHE[cache_key] = prepared
+    owned = [(key, value) for key, value in _VOXCPM_REF_PREP_CACHE.items() if value != key[0]]
+    for key, value in owned[: max(0, len(owned) - _PREPARED_REF_LIMIT)]:
+        _VOXCPM_REF_PREP_CACHE.pop(key, None)
+        _VOXCPM_CAPPED_REFS.discard(value)
+        try:
+            os.remove(value)
+        except OSError:
+            pass
 
 
 def prepare_voxcpm_reference(kw: dict) -> None:
@@ -2291,7 +2311,13 @@ def _prepare_voxcpm_ref(
         if cached is not None and (cached == abspath or os.path.exists(cached)):
             return cached
 
-        audio, sr = sf.read(abspath, dtype="float32", always_2d=True)  # (n, ch)
+        try:
+            audio, sr = sf.read(abspath, dtype="float32", always_2d=True)  # (n, ch)
+        except Exception:  # noqa: BLE001 — M4A/AAC etc.: decode like every other path
+            from services.audio_io import load_audio
+
+            wave, sr = load_audio(abspath)  # (ch, n)
+            audio = wave.detach().cpu().numpy().T.astype("float32", copy=False)
         n = audio.shape[0]
         if n == 0 or sr <= 0:
             return path
@@ -2322,7 +2348,7 @@ def _prepare_voxcpm_ref(
         fd, prepared = tempfile.mkstemp(prefix=prefix, suffix=".wav")
         os.close(fd)
         sf.write(prepared, audio[start:end], sr)
-        _VOXCPM_REF_PREP_CACHE[cache_key] = prepared
+        _remember_prepared_ref(cache_key, prepared)
         if capped:
             _VOXCPM_CAPPED_REFS.add(prepared)
         logger.info(

@@ -90,3 +90,34 @@ def test_sidecar_adapter_caps_before_exchange(tmp_path, monkeypatch):
     b.generate("hi", ref_audio=_wav(tmp_path / "long.wav", 45), ref_text="t")
     assert _dur(sent["ref_audio"]) < 30
     assert sent["ref_text"] is None
+
+
+def test_long_reference_soundfile_cannot_read_is_still_capped(tmp_path, monkeypatch):
+    """M4A/AAC: soundfile fails, so the clip decodes through audio_io like the sidecar does."""
+    tts = _tts()
+    import services.audio_io as audio_io
+
+    clip = tmp_path / "long.m4a"
+    clip.write_bytes(b"not-a-wav")
+    monkeypatch.setattr(audio_io, "load_audio",
+                        lambda path: (torch.full((1, 45 * SR), 0.1), SR))
+    kw = {"ref_audio": str(clip), "ref_text": "whole clip"}
+    tts.prepare_cosyvoice_reference(kw)
+    assert kw["ref_audio"] != str(clip) and _dur(kw["ref_audio"]) < 30
+    assert kw["ref_text"] is None
+
+
+def test_prepared_copies_are_bounded(tmp_path, monkeypatch):
+    tts = _tts()
+    monkeypatch.setattr(tts, "_PREPARED_REF_LIMIT", 2)
+    monkeypatch.setattr(tts, "_VOXCPM_REF_PREP_CACHE", {})
+    monkeypatch.setattr(tts, "_VOXCPM_CAPPED_REFS", set())
+    prepared = []
+    for i in range(4):
+        kw = {"ref_audio": _wav(tmp_path / f"long{i}.wav", 40)}
+        tts.prepare_cosyvoice_reference(kw)
+        prepared.append(kw["ref_audio"])
+    assert [os.path.exists(p) for p in prepared] == [False, False, True, True]
+    assert len(tts._VOXCPM_REF_PREP_CACHE) == 2
+    for path in prepared[2:]:
+        os.remove(path)
