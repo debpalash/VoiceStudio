@@ -735,6 +735,8 @@
     "engine_cannot_reuse_sample": "{{engine}} tidak dapat menggunakan audio referensi, sehingga tidak dapat membuat ulang suara tersimpan ini dari sampelnya. Beralihlah ke mesin yang mendukung kloning suara, seperti OmniVoice."
   },
   "dub": {
+    "clip_takes": "Pilih rekaman untuk ekspor klip",
+    "clip_latest": "Selalu gunakan rekaman terbaru",
     "timing_label": "Pengaturan waktu",
     "timing_concise": "Ringkas",
     "timing_stretch_video": "Perpanjang video",
@@ -3088,6 +3090,7 @@
     "complete": "Selesai"
   },
   "dubIntegrity": {
+    "pairedTiming": "Periksa penanda waktu di kedua berkas takarir. Dalam setiap berkas, takarir harus berurutan dan waktunya tidak boleh tumpang tindih.",
     "missingSpeech": "Audio ucapan hilang atau tidak dapat dibaca. Buat ulang segmen terkait sebelum mengekspor.",
     "timingOverflow": "Ucapan melebihi jatah waktunya. Persingkat terjemahan atau pilih slot ketat atau rentangkan video.",
     "sourceChanged": "Subtitle berubah saat sulih suara ini sedang dibuat. Trek sebelumnya dipertahankan; buat ulang untuk memakai subtitle baru.",

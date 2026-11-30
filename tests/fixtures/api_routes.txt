@@ -96,6 +96,8 @@ GET /docs
 GET /dub/ass/{job_id}
 GET /dub/ass/{job_id}/{filename}
 GET /dub/audio/{job_id}
+GET /dub/clip-takes/{job_id}/{lang}/{cue}
+GET /dub/clip-takes/{job_id}/{lang}/{cue}/{take}
 GET /dub/download-audio/{job_id}
 GET /dub/download-audio/{job_id}/{filename}
 GET /dub/download-mp3/{job_id}
@@ -265,6 +267,7 @@ POST /dub/agent-fit
 POST /dub/cleanup-segments/{job_id}
 POST /dub/from-srt
 POST /dub/generate/{job_id}
+POST /dub/import-paired-srt/{job_id}
 POST /dub/import-srt/{job_id}
 POST /dub/ingest-url
 POST /dub/parse-subtitle-text
@@ -409,6 +412,7 @@ PUT /api/settings/storage/models-dir
 PUT /api/settings/video-export
 PUT /archetypes/previews
 PUT /calls/settings
+PUT /dub/clip-takes/{job_id}/{lang}/{cue}
 PUT /glossary/{project_id}/{term_id}
 PUT /history/{history_id}/starred
 PUT /profiles/{profile_id}

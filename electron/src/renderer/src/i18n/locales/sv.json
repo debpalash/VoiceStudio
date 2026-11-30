@@ -735,6 +735,8 @@
     "engine_cannot_reuse_sample": "{{engine}} kan inte använda referensljud och kan därför inte återskapa den sparade rösten från dess exempel. Byt till en motor som stöder röstkloning, till exempel OmniVoice."
   },
   "dub": {
+    "clip_takes": "Välj tagning för klippexport",
+    "clip_latest": "Använd alltid den senaste tagningen",
     "timing_label": "Tajming",
     "timing_concise": "Kortfattat",
     "timing_stretch_video": "Förläng video",
@@ -3088,6 +3090,7 @@
     "complete": "Klart"
   },
   "dubIntegrity": {
+    "pairedTiming": "Kontrollera tidskoderna i båda undertextfilerna. I varje fil måste undertexterna ligga i tidsordning och får inte överlappa.",
     "missingSpeech": "Tal saknas eller kan inte läsas. Generera det berörda segmentet på nytt före export.",
     "timingOverflow": "Talet överskrider sin tidslucka. Korta översättningen eller välj strikt tidslucka eller sträck ut videon.",
     "sourceChanged": "Undertexterna ändrades medan dubbningen skapades. Det tidigare spåret behölls; generera igen för att använda de nya undertexterna.",

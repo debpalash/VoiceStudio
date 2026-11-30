@@ -3,7 +3,8 @@ from __future__ import annotations
 import asyncio
 import io
 
-from fastapi import UploadFile
+import pytest
+from fastapi import HTTPException, UploadFile
 
 
 def test_srt_cues_inherit_best_overlap_voice_metadata():
@@ -189,3 +190,76 @@ def test_import_srt_scopes_matched_speaker_clone_to_the_matched_cue(monkeypatch)
     assert job["segment_clones"] == {"0": speaker_clone}
     assert "1" not in job["segment_clones"]
     assert job["cast_sources"]["Speaker 1"]["kind"] == "segment"
+
+
+@pytest.mark.parametrize(("start_ms", "end_ms"), [(1004, 4004), (1001, 16001)])
+def test_paired_subtitles_cut_source_audio_and_keep_both_texts(tmp_path, monkeypatch, start_ms, end_ms):
+    import numpy as np
+    import soundfile as sf
+    from api.routers import dub_core
+
+    audio = tmp_path / "source.wav"
+    sf.write(audio, np.linspace(-0.5, 0.5, 17000), 1000)
+    job = {"audio_path": str(audio), "duration": 17}
+    monkeypatch.setitem(dub_core._dub_jobs, "paired", job)
+    monkeypatch.setattr(dub_core, "_safe_job_dir", lambda _: str(tmp_path))
+    monkeypatch.setattr(dub_core, "_save_job", lambda *_, **kwargs: None)
+
+    def subtitle(text):
+        start = f"00:00:{start_ms // 1000:02d},{start_ms % 1000:03d}"
+        end = f"00:00:{end_ms // 1000:02d},{end_ms % 1000:03d}"
+        return UploadFile(filename="line.srt", file=io.BytesIO(
+            f"1\n{start} --> {end}\n{text}\n".encode()
+        ))
+
+    response = asyncio.run(dub_core.dub_import_paired_srt(
+        "paired", subtitle("Hello"), subtitle("Bonjour"), "fr",
+    ))
+    line, = response["segments"]
+    assert (line["text_original"], line["text"], line["translations"]) == (
+        "Hello", "Bonjour", {"fr": "Bonjour"},
+    )
+    ref = job["segment_clones"][str(line["id"])]
+    assert line["profile_id"] == "auto:speaker_1"
+    assert ref["ref_text"] == "Hello"
+    samples, rate = sf.read(ref["ref_audio"])
+    original, _ = sf.read(audio)
+    assert rate == 1000
+    np.testing.assert_allclose(samples, original[start_ms:end_ms], atol=1e-4)
+
+
+def test_paired_subtitle_validation_rejects_unrelated_translation():
+    from api.routers import dub_core
+
+    def subtitle(start, end):
+        return UploadFile(filename="cue.srt", file=io.BytesIO(
+            f"1\n00:00:{start},000 --> 00:00:{end},000\nVoice\n".encode()
+        ))
+
+    with pytest.raises(HTTPException) as error:
+        asyncio.run(dub_core.dub_validate_srt(subtitle("01", "04"), subtitle("05", "08")))
+    assert error.value.status_code == 422
+
+
+@pytest.mark.parametrize("bad_file", ["original", "translation"])
+@pytest.mark.parametrize("last_cue", [
+    "00:00:03,000 --> 00:00:07,000\nOverlapping",
+    "BAD TIMING\nMalformed",
+])
+def test_paired_validation_rejects_cues_that_cannot_be_imported_losslessly(bad_file, last_cue):
+    from api.routers import dub_core
+
+    first = "1\n00:00:00,000 --> 00:00:04,000\nFirst"
+    good = first if last_cue.startswith("BAD") else first + "\n\n2\n00:00:04,000 --> 00:00:07,000\nNext"
+    bad = first + "\n\n2\n" + last_cue
+
+    def upload(text):
+        return UploadFile(filename="line.srt", file=io.BytesIO(text.encode()))
+
+    with pytest.raises(HTTPException) as error:
+        asyncio.run(dub_core.dub_validate_srt(
+            upload(bad if bad_file == "original" else good),
+            upload(bad if bad_file == "translation" else good),
+        ))
+    assert error.value.status_code == 422
+    assert error.value.detail["code"] == "dub_paired_timing"

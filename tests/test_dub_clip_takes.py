@@ -1,0 +1,75 @@
+"""Per-line clip export choices survive regeneration, pruning and reopening."""
+import asyncio
+import io
+import zipfile
+
+
+def test_selected_take_survives_new_generations_and_zip_uses_it(tmp_path, monkeypatch):
+    from api.routers import dub_export
+    from services import dub_clip_takes as takes
+
+    output = tmp_path / "new.wav"
+    job_dir = tmp_path / "project"
+    job_dir.mkdir()
+    job = {"segments_rev": 3, "language_code": "en", "seg_order": ["a", "b"],
+           "segments": [{"id": c, "start": i, "end": i+1} for i, c in enumerate(("a", "b"))]}
+    ids = []
+    for i in range(7):
+        output.write_bytes(f"take {i}".encode())
+        token = f"{i:032x}"
+        takes.record(str(job_dir), 3, "en", "a", token, str(output))
+        if i == 1:
+            takes.choose(str(job_dir), 3, "en", "a", token)
+        output.unlink()  # generation publishes new immutable files
+        ids.append(token)
+    state = takes.choices(str(job_dir), 3, "en", "a")
+    assert state["selected"] == ids[1]
+    assert set(state["takes"]) == {ids[1], *ids[-4:]}
+    assert takes.choices(str(job_dir), 4, "en", "a")["takes"] == []
+    assert takes.choices(str(job_dir), 3, "fr", "a")["takes"] == []
+
+    (job_dir / "seg_en_a.wav").write_bytes(b"latest a")
+    (job_dir / "seg_en_b.wav").write_bytes(b"latest b")
+    monkeypatch.setattr(dub_export, "DUB_DIR", str(tmp_path))
+    monkeypatch.setattr(dub_export, "_get_job", lambda _id: job)
+    async def export():
+        result = await dub_export.dub_export_segments_zip("project", "en")
+        archive = io.BytesIO()
+        result._write_archive(archive)
+        with zipfile.ZipFile(archive) as zipped:
+            return [zipped.read(k) for k in zipped.namelist()]
+    assert asyncio.run(export()) == [b"take 1", b"latest b"]
+    takes.choose(str(job_dir), 3, "en", "a", None)
+    assert asyncio.run(export()) == [b"latest a", b"latest b"]
+    assert takes.choices(str(job_dir), 3, "en", "a")["takes"] == ids[-1:-5:-1]
+    takes.record(str(job_dir), 4, "en", "a", ids[-1], str(job_dir / "seg_en_a.wav"))
+    assert takes.choices(str(job_dir), 3, "en", "a")["takes"] == []
+
+
+def test_picker_reads_audio_and_rejects_stale_selection(tmp_path, monkeypatch):
+    from fastapi import HTTPException
+    import pytest
+    from api.routers import dub_export as router
+    from services import dub_clip_takes as takes
+
+    job_dir = tmp_path / 'project'
+    job_dir.mkdir()
+    source = job_dir / 'source.wav'
+    source.write_bytes(b'audio sample')
+    token = "a" * 32
+    job = {"segments_rev": 1}
+    monkeypatch.setattr(router, "DUB_DIR", str(tmp_path))
+    monkeypatch.setattr(router, "_get_job", lambda _: job)
+    takes.record(str(job_dir), 1, "fr", "a", token, str(source))
+    data = router.dub_clip_choices("project", "fr", "a")
+    assert data["takes"] == [token]
+    chosen = router.dub_choose_clip("project", "fr", "a", router.DubClipChoice(revision=1, take=token))
+    assert chosen["selected"] == token
+    assert router.dub_clip_audio("project", "fr", "a", token).path.read_bytes() == b'audio sample'
+    with pytest.raises(HTTPException) as missing:
+        router.dub_clip_audio("project", "en", "a", token)
+    assert missing.value.status_code == 404
+    job["segments_rev"] = 2
+    with pytest.raises(HTTPException) as stale:
+        router.dub_choose_clip("project", "fr", "a", router.DubClipChoice(revision=1, take=None))
+    assert stale.value.status_code == 409
