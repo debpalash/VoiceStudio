@@ -37,6 +37,10 @@ export const dubInputSelection = new Store<DubInputSelection>({
   submitting: false,
 });
 
+/** True while a saved project is being fetched to replace the workspace. */
+export const dubProjectOpening = new Store(false);
+export const useDubProjectOpening = () => useStore(dubProjectOpening, (opening) => opening);
+
 export function useHasStagedDubInputs(): boolean {
   return useStore(dubInputSelection, ({ media, captions, translatedCaptions }) =>
     Boolean(media || captions || translatedCaptions),
@@ -105,7 +109,9 @@ export async function submitDubInput(
       accepted === true &&
       dubInputSelection.state.media === selected.media &&
       dubInputSelection.state.translatedCaptions === selected.translatedCaptions &&
-      dubInputSelection.state.captions === selected.captions
+      dubInputSelection.state.captions === selected.captions &&
+      dubInputSelection.state.profileId === selected.profileId &&
+      dubInputSelection.state.narrationWanted === selected.narrationWanted
     ) {
       clearDubInputFiles();
     }

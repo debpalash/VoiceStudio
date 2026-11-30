@@ -130,7 +130,8 @@ export function languageOptions(
       }
       familyLabel ||= value.replace(/\s*\(.*\)$/, '');
     }
-    const aliases = code === 'zh' ? ['mandarin'] : code === 'tl' ? ['tagalog'] : [];
+    const aliases =
+      code === 'zh' ? ['mandarin'] : code === 'tl' ? ['tagalog'] : code === 'ckb' ? ['sorani'] : [];
     const option = {
       value,
       label,

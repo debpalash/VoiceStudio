@@ -20,7 +20,7 @@ import { formatRelative } from '../clone/format';
 import { longformSession, useLongformSession } from '../longform/longform-session';
 import type { DubProject } from '../projects/project-format';
 import { detachDubProject, dubSession, openDubProject, useDubSession } from './dub-session';
-import { dubInputSelection, useHasStagedDubInputs } from './dub-input-selection';
+import { dubInputSelection, dubProjectOpening, useHasStagedDubInputs } from './dub-input-selection';
 import { DubSaveProject } from './dub-save-project';
 
 const SEARCH_ABOVE = 8;
@@ -54,7 +54,12 @@ export function DubProjects({
   const longform = useLongformSession();
   const [search, setSearch] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [opening, setOpening] = useState<string | null>(null);
+  const [opening, setOpeningState] = useState<string | null>(null);
+  const setOpening = (id: string | null) => {
+    setOpeningState(id);
+    dubProjectOpening.setState(() => id !== null);
+  };
+  useEffect(() => () => dubProjectOpening.setState(() => false), []);
   const [confirmation, setConfirmation] = useState<string | null>(null);
   const request = useRef<AbortController | null>(null);
   const activeRef = useRef(active);

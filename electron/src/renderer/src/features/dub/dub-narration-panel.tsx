@@ -44,9 +44,15 @@ export function DubNarrationPanel({
   const { t } = useTranslation();
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
-  const [savedPath, setSavedPath] = useState('');
+  const [saved, setSaved] = useState<{ path: string; code?: string }>();
+  const prepareRef = useRef<HTMLButtonElement>(null);
+  // A saved path belongs to one language of one project.
+  const savedPath = saved && saved.code === code ? saved.path : '';
   const saveScope = useRef(0);
-  useLayoutEffect(() => () => { saveScope.current += 1; }, [session.jobId, session.playbackDraftId]);
+  useLayoutEffect(() => {
+    setSaved(undefined);
+    return () => { saveScope.current += 1; };
+  }, [session.jobId, session.playbackDraftId]);
   if (!session.jobId || (!session.segments.length && !session.narration?.enabled)) return null;
   const active = Boolean(session.narration?.enabled),
     captions = session.narration?.captions || session.segments;
@@ -72,11 +78,12 @@ export function DubNarrationPanel({
         session.narration.language +
         '.dub.json';
       if (getBridge()) {
-        const saved = await saveNativeData({
+        const result = await saveNativeData({
           suggestedName: name,
           data: new TextEncoder().encode(data),
         });
-        if (saved && !saved.canceled && saved.path && currentDraft()) setSavedPath(saved.path);
+        if (result && !result.canceled && result.path && currentDraft())
+          setSaved({ path: result.path, code });
       } else {
         const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
         const link = document.createElement('a');
@@ -138,6 +145,7 @@ export function DubNarrationPanel({
           onLocate={onLocate}
         />
         <Button
+          ref={prepareRef}
           size="xs"
           variant={active ? 'outline' : 'secondary'}
           disabled={disabled || (!active && !canPrepare)}
@@ -159,6 +167,8 @@ export function DubNarrationPanel({
               setDubProduction({ narrationWanted: false });
               disclosure.setKeepOpen(true);
               onUseCaptions?.();
+              // This button unmounts; hand focus to the Prepare button.
+              queueMicrotask(() => prepareRef.current?.focus());
             }}
           >
             {t('dub.narration_use_captions')}

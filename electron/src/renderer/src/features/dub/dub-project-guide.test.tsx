@@ -143,3 +143,9 @@ it('keeps legacy audio pending when a line has no saved take or changed since th
   s.fingerprintsByLang.en.b = 'hash-b';
   expect(dubGuideState(s, 'en').audioReady).toBe(false);
 });
+
+it('counts a project whose only cue is silent as having a source', () => {
+  const s = session();
+  s.segments = [{ ...s.segments[0], text: '', translations: { en: '' } }];
+  expect(dubGuideState(s, 'en').completed[0]).toBe(true);
+});

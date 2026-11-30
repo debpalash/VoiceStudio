@@ -1186,12 +1186,9 @@ async def dub_download(
 
     audio_stream_idx = 0
     if include_original:
-        source_language = (
-            job.get("source_lang_override") or job.get("source_lang")
-            or detected_source_language(job.get("media_language")) or "und"
-        )
+        original_language = _original_audio_mp4_language(job)
         cmd += [
-            f"-metadata:s:a:{audio_stream_idx}", f"language={mp4_audio_language(source_language)}",
+            f"-metadata:s:a:{audio_stream_idx}", f"language={original_language}",
             f"-metadata:s:a:{audio_stream_idx}", "title=Original",
         ]
         audio_stream_idx += 1
@@ -1574,7 +1571,7 @@ async def dub_preview_video(
         except asyncio.TimeoutError:
             _discard_tmp()
             raise HTTPException(status_code=504, detail="preview mux timed out")
-        except HTTPException:
+        except (HTTPException, asyncio.CancelledError):
             _discard_tmp()
             raise
         except Exception as e:
@@ -1591,7 +1588,11 @@ async def dub_preview_video(
                     # Best-effort scratch cleanup — never fail the export.
                     logger.debug("retime intermediate cleanup failed: %s", e)
 
-        os.replace(mux_path, preview_path)
+        try:
+            os.replace(mux_path, preview_path)
+        except BaseException:
+            _discard_tmp()
+            raise
 
     lock_key = os.path.join(exports_dir, prefix)
     lock = _preview_mux_locks.get(lock_key)
@@ -1806,6 +1807,24 @@ def _existing_segment_artifact(job_id: str, candidate_ids: list) -> str | None:
     return None
 
 
+def _original_audio_mp4_language(job: dict) -> str:
+    """MP4 language tag for the original audio stream.
+
+    An explicit/ASR source code wins. Otherwise the downloader's own metadata
+    is tried as-is first, so a registered tag such as ``fil`` is not flattened
+    to ``tl`` (-> ``tgl``) by the ASR-language normalisation.
+    """
+    explicit = job.get("source_lang_override") or job.get("source_lang")
+    if explicit:
+        return mp4_audio_language(explicit)
+    media = job.get("media_language")
+    if isinstance(media, str) and media.strip():
+        tag = mp4_audio_language(media.strip())
+        if tag != "und":
+            return tag
+    return mp4_audio_language(detected_source_language(media) or "und")
+
+
 def _speech_order(job: dict, lang: str | None) -> list:
     language = lang or job.get("language_code")
     by_lang = job.get("seg_order_by_lang") or {}
@@ -1822,6 +1841,32 @@ def _speech_segments(job: dict, lang: str | None) -> list:
     return script["blocks"] if script else _segments_for_lang(job, language)
 
 
+_GENERATED_SEG_ID = re.compile(r"seg_\d+")
+
+
+def _same_span(row: dict, start, end) -> bool:
+    try:
+        return abs(float(row["start"]) - float(start)) < 1e-3 and abs(float(row["end"]) - float(end)) < 1e-3
+    except (KeyError, TypeError, ValueError):
+        return False
+
+
+def _legacy_cue_row(segments: list, index: int, times: dict, snapshot) -> dict | None:
+    """The saved row a generated ``seg_N`` cue was rendered from, or None when ambiguous."""
+    if isinstance(snapshot, dict):
+        matches = [
+            row for row in segments
+            if row.get("text") == snapshot.get("text")
+            and _same_span(row, snapshot.get("start"), snapshot.get("end"))
+        ]
+        if len(matches) == 1:
+            return matches[0]
+    spans = [row for row in segments if _same_span(row, times["start"], times["end"])]
+    if len(spans) == 1 and index < len(segments) and spans[0] is segments[index]:
+        return spans[0]
+    return None
+
+
 def _published_source_speech_segments(job: dict, lang: str) -> list[dict]:
     segments = _speech_segments(job, lang)
     source = (job.get("dubbed_tracks", {}).get(lang) or {}).get("source_segments")
@@ -1831,12 +1876,23 @@ def _published_source_speech_segments(job: dict, lang: str) -> list[dict]:
     by_id = {str(row.get("id", i)): row for i, row in enumerate(segments)}
     translations = job.get("segments_i18n")
     texts = translations.get(lang) if isinstance(translations, dict) else None
+    qc_inputs = (job.get("dubbed_tracks", {}).get(lang) or {}).get("qc_inputs") or {}
     published = []
     for index, times in enumerate(source):
         row = segments[index] if index < len(segments) else {}
         sid = str(order[index] if index < len(order) else row.get("id", index))
-        cue = by_id.get(sid, {})
-        translated = texts.get(sid) if isinstance(texts, dict) else None
+        cue = by_id.get(sid)
+        row_key = sid
+        if cue is None and _GENERATED_SEG_ID.fullmatch(sid):
+            # A render that omitted segment_ids named its cues seg_N while the
+            # saved row kept its own id. Source edits can reorder rows, so pair
+            # by the render-time snapshot (text + timing) first; fall back to the
+            # render position only when that row alone still has the rendered timing.
+            matched = _legacy_cue_row(segments, index, times, qc_inputs.get(sid))
+            if matched is not None:
+                cue, row_key = matched, str(matched.get("id", segments.index(matched)))
+        cue = cue or {}
+        translated = texts.get(row_key) if isinstance(texts, dict) else None
         published.append({
             **cue,
             "id": sid,
@@ -1957,6 +2013,10 @@ async def dub_qc_pass(
             detail={**missing, "message": asr_model_missing_detail(missing)},
         )
 
+    abandoned = False
+    lease_state = {"released": False}
+    loop = asyncio.get_running_loop()
+
     def _recognize():
         # `load_*`, not `get_*`: the plain selector returns engines whose
         # shallow probe passed but whose deep import chain is broken, which
@@ -1965,6 +2025,20 @@ async def dub_qc_pass(
         backend = load_active_asr_backend()
         result = backend.transcribe(wav_path, word_timestamps=False)
         return result.get("segments", []), backend.id
+
+    def _release_lease_once():
+        # Runs on the event loop; a lease is released exactly once.
+        if leased is None or lease_state["released"]:
+            return
+        lease_state["released"] = True
+        _release_mix(leased)
+
+    def _on_abandon():
+        # Called from the ASR worker's finalizer once nothing reads the file.
+        try:
+            loop.call_soon_threadsafe(_release_lease_once)
+        except RuntimeError:  # loop already closed (shutdown)
+            lease_state["released"] = True
 
     leased = None
     if publication is not None:
@@ -1981,8 +2055,13 @@ async def dub_qc_pass(
         from services.model_manager import _get_gpu_pool
         recognized, engine_id = await run_transcribe_guarded(
             _get_gpu_pool(), _recognize, what="QC", audio_path=wav_path,
+            on_abandon=_on_abandon if leased is not None else None,
         )
+    except asyncio.CancelledError:
+        abandoned = True
+        raise
     except ASRTimeoutError as e:
+        abandoned = True
         # Backend is alive; ASR just couldn't finish in time. 504, not 500/connection.
         logger.warning("dub QC ASR pass timed out")
         raise HTTPException(status_code=504, detail=str(e))
@@ -2000,8 +2079,11 @@ async def dub_qc_pass(
         logger.warning("dub QC ASR pass failed (%s)", type(e).__name__)
         raise HTTPException(status_code=500, detail=f"QC transcription failed: {scrub_text(str(e))}")
     finally:
-        if leased is not None:
-            _release_mix(leased)
+        # A timed-out or cancelled worker (running, or queued and about to be
+        # cancelled) may still open the snapshot: run_transcribe_guarded calls
+        # on_abandon once it no longer can, and that releases the lease.
+        if not abandoned:
+            _release_lease_once()
 
     scored = dub_qc.score_dub(scored_segments, recognized, drift_threshold=drift_threshold, seg_ids=seg_ids)
 
@@ -2019,6 +2101,10 @@ async def dub_qc_pass(
         projection = _speech_segments(current, track_lang) if published_inputs is None else segments
         for i, (s, cue) in enumerate(zip(segments, projection)):
             sid = str(s.get("id", seg_ids[i] if i < len(seg_ids) else i))
+            if sid not in inputs and i < len(seg_ids) and _GENERATED_SEG_ID.fullmatch(str(seg_ids[i])):
+                # Render omitted segment_ids: inputs are keyed seg_N, the row
+                # kept its own id. The text/timing check below still guards.
+                sid = str(seg_ids[i])
             if inputs.get(sid) != {key: cue.get(key) for key in ("text", "start", "end")}:
                 continue
             q = by_id.get(sid)

@@ -68,12 +68,14 @@ try {
   await page.getByRole('button', { name: /^Dub into\b/ }).first().click();
   await page.getByRole('option', { name: 'Spanish', exact: true }).click();
   await page.getByRole('button', { name: 'Translate every segment', exact: true }).click();
+  const importedIds = imported.segments.map((cue) => cue.id);
   await page.waitForFunction(
-    () =>
-      JSON.parse(localStorage.getItem('voicestudio.dub.session.v1')).segments.every((cue) =>
-        cue.translations?.es?.trim(),
-      ),
-    null,
+    (ids) => {
+      const cues = JSON.parse(localStorage.getItem('voicestudio.dub.session.v1')).segments;
+      // Every imported cue, by id, must carry its own Spanish translation.
+      return ids.every((id) => cues.find((cue) => cue.id === id)?.translations?.es?.trim());
+    },
+    importedIds,
     { timeout },
   );
   await page.locator('[data-slot="dub-generation-plan"] button').last().click();
@@ -103,6 +105,8 @@ try {
   await app.evaluate(({ dialog }, path) => {
     dialog.showSaveDialog = async () => ({ filePath: path, canceled: false });
   }, movie);
+  // The temp export must not land in the persistent export history.
+  await page.route('**/api/export/record', (route) => route.fulfill({ json: { ok: true } }));
   await ready.getByRole('button', { name: 'Export', exact: true }).click();
   await page
     .locator('details')
@@ -114,7 +118,7 @@ try {
   assert((await stat(movie)).size > 1000);
   const probe = spawnSync(process.env.VOICESTUDIO_QA_FFPROBE || 'ffprobe', [
     '-v', 'error', '-show_format', '-show_streams', '-of', 'json', movie,
-  ], { encoding: 'utf8', timeout: 15000 });
+  ], { encoding: 'utf8', timeout: 15000, killSignal: 'SIGKILL' });
   assert.notEqual(probe.error?.code, 'ETIMEDOUT', 'FFprobe timed out while inspecting the export');
   assert.equal(probe.status, 0, 'FFprobe could not read the exported file. Check VOICESTUDIO_QA_FFPROBE or PATH.');
   const info = JSON.parse(probe.stdout);

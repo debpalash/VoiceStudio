@@ -27,7 +27,8 @@ from core.url_safety import UnsafeURLError, check_public_url, is_manifest_file, 
 from core.failure import InvalidMediaFileError
 from core import event_bus
 from schemas.requests import (
-    CleanupSegmentsRequest, DubAttachStemsRequest, DubIngestUrlRequest, ParseSubtitleTextRequest, TranscriptSyncRequest,
+    CleanupSegmentsRequest, DubAttachStemsRequest, DubForkRequest, DubForkResponse, DubIngestUrlRequest, ParseSubtitleTextRequest,
+    TranscriptSyncRequest,
 )
 from services.srt_parser import CUE_SOURCE_FIELDS, CUE_SOURCE_ID, vouch_cue_source
 from services.dub_language import (
@@ -855,8 +856,14 @@ def list_dub_history(full: bool = Query(False, description="Include each row's f
 @router.delete("/dub/history", dependencies=[Depends(require_admin)])
 def clear_dub_history():
     """Delete persisted dub rows and their on-disk dirs (scoped to known IDs)."""
-    with db_conn() as conn:
-        ids = [r["id"] for r in conn.execute("SELECT id FROM dub_history").fetchall()]
+    ids: list[str] = []
+
+    def _select_ids() -> list[str]:
+        # Runs in the same locked step as the delete: a fork that saves between
+        # a read and the purge would lose its row but keep its record and files.
+        with db_conn() as conn:
+            ids[:] = [r["id"] for r in conn.execute("SELECT id FROM dub_history").fetchall()]
+        return ids
 
     def _delete_rows():
         with db_conn() as conn:
@@ -866,11 +873,12 @@ def clear_dub_history():
     # can't re-save a job the user just cleared (#1252 review). This path
     # never evicted from memory at all before, so an in-flight job survived
     # "clear history" outright.
-    dub_pipeline.purge_jobs(ids, delete_rows=_delete_rows, include_inflight=True)
-    for jid in ids:
-        safe = _safe_job_dir(jid)
-        if safe and os.path.isdir(safe):
-            shutil.rmtree(safe, ignore_errors=True)
+    with dub_pipeline.purge_jobs_claiming_dirs(_select_ids, delete_rows=_delete_rows, include_inflight=True) as removable:
+        for jid in ids:
+            safe = _safe_job_dir(jid)
+            # Not a directory a fork is still creating: it removes what it made.
+            if jid in removable and safe and os.path.isdir(safe):
+                shutil.rmtree(safe, ignore_errors=True)
     event_bus.emit("dub_history")
     return {"cleared": True, "count": len(ids)}
 
@@ -887,22 +895,24 @@ def delete_single_dub_history(history_id: str):
     holders = dub_pipeline.job_dir_referenced_by_others(history_id)
 
     # Atomic with the evict — see purge_jobs (#1252 review).
-    dub_pipeline.purge_jobs([history_id], delete_rows=_delete_row)
-    safe = _safe_job_dir(history_id)
-    if holders:
-        # Keep the directory: another saved dub still renders from files in
-        # it. Disk is the cheap thing here; a job that silently loses its
-        # cloned voice on every regen is not. The row is gone, so the entry
-        # disappears from history either way.
-        logger.info(
-            "dub delete %s: history row removed but directory kept — still "
-            "referenced by job(s) %s (#1331)", log_safe(history_id), log_safe(", ".join(holders)),
-        )
-        # The crash-resume copies belong to the deleted job alone.
-        if safe:
-            shutil.rmtree(os.path.join(safe, ".resume"), ignore_errors=True)
-    elif safe and os.path.isdir(safe):
-        shutil.rmtree(safe, ignore_errors=True)
+    with dub_pipeline.purge_jobs_claiming_dirs([history_id], delete_rows=_delete_row) as removable:
+        safe = _safe_job_dir(history_id)
+        if history_id not in removable:
+            pass  # a fork is still creating this directory: withdrawn above, it removes what it made
+        elif holders:
+            # Keep the directory: another saved dub still renders from files in
+            # it. Disk is the cheap thing here; a job that silently loses its
+            # cloned voice on every regen is not. The row is gone, so the entry
+            # disappears from history either way.
+            logger.info(
+                "dub delete %s: history row removed but directory kept — still "
+                "referenced by job(s) %s (#1331)", log_safe(history_id), log_safe(", ".join(holders)),
+            )
+            # The crash-resume copies belong to the deleted job alone.
+            if safe:
+                shutil.rmtree(os.path.join(safe, ".resume"), ignore_errors=True)
+        elif safe and os.path.isdir(safe):
+            shutil.rmtree(safe, ignore_errors=True)
     event_bus.emit("dub_history", {"action": "deleted", "id": history_id})
     return {"deleted": True, "dir_kept_for": holders}
 
@@ -1202,6 +1212,28 @@ async def dub_attach_stems(job_id: str, req: DubAttachStemsRequest):
     except ValueError as exc:
         raise HTTPException(status_code=400, detail=str(exc)) from None
     return {"job_id": job_id, "has_bg": has_bg}
+
+
+@router.post("/dub/fork/{job_id}", dependencies=[Depends(require_admin)], response_model=DubForkResponse)
+async def dub_fork(job_id: str, req: DubForkRequest) -> DubForkResponse:
+    """Create a new dubbing job over a prepared job's media.
+
+    The new job shares the source's video, audio and stems (hard-linked where
+    the volume allows) and starts with no transcript or renders of its own.
+    """
+    try:
+        record = await asyncio.to_thread(dub_pipeline.fork_job, job_id, req.job_id)
+    except LookupError:
+        raise HTTPException(status_code=404, detail="Dub job not found") from None
+    except FileExistsError:
+        raise HTTPException(status_code=409, detail="This job ID is already in use.") from None
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from None
+    except OSError as exc:
+        if exc.errno == errno.ENOSPC or getattr(exc, "winerror", None) == 112:
+            raise HTTPException(status_code=507, detail="Not enough disk space to copy this job's media.") from exc
+        raise
+    return DubForkResponse(job_id=req.job_id, forked_from=job_id, duration=record.get("duration"))
 
 
 @router.post("/dub/ingest-url")

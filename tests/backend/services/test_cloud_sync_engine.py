@@ -432,3 +432,16 @@ def test_choosing_a_collection_again_drops_its_pending_removals(env):
     store.queue(ORG, "favorites", "gallery", "delete")
     engine.collections_chosen({"favorites"})
     assert [r for r in store.outbox(ORG) if r.op == "delete"] == []
+
+
+def test_a_previously_synced_llm_endpoint_is_never_uploaded_again(env):
+    """#4569: baseUrl is device-local; a stale one in the merge base must not ride along."""
+    from services import settings_store
+
+    store, server, engine = env
+    server.put_remote("settings", "llm", {"provider": "openai", "model": "a", "baseUrl": "https://old.example/v1"})
+    run(engine.run_once())
+    settings_store.set_text("llm.model.openai", "b")
+    engine.local_changed("settings", "llm")
+    run(engine.run_once())
+    assert server.values("settings", "llm") == {"provider": "openai", "model": "b"}
