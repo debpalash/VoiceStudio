@@ -108,6 +108,20 @@ def _fake_ffmpeg_factory(write_file: bool = True):
 _SUBPROC_ATTR = "create_subprocess_" + "exec"  # dodge overzealous code-scan hooks
 
 
+@pytest.mark.parametrize(("code", "expected"), [
+    ("cmn-Hans", "zho"),
+    ("yue-HK", "zho"),
+    ("fre", "fra"),
+    ("fil", "fil"),
+    ("zh-Hant", "zho"),
+    ("qxy", "und"),
+])
+def test_mp4_track_tag_uses_iso_639_2_codes(code, expected):
+    from services.dub_language import mp4_audio_language
+
+    assert mp4_audio_language(code) == expected
+
+
 class TestDubExportUniqueness:
     def test_media_head_reports_native_type_without_body(self, app_client):
         client, dc, _dx, tmp = app_client

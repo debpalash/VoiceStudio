@@ -92,13 +92,18 @@ def segment_fingerprint(
             payload["speed"] = 1.0
     if voice_match and voice_match != "per_line":
         payload["voice_match"] = str(voice_match)
-    # Keep the existing fingerprints for implicit/default synthesis settings.
-    if seg.get("num_step") is not None:
-        payload["num_step"] = _canon_value("num_step", seg["num_step"])
-    if seg.get("guidance_scale") not in (None, 2.0):
-        payload["guidance_scale"] = _canon_value("guidance_scale", seg["guidance_scale"])
     blob = json.dumps(payload, sort_keys=True, ensure_ascii=False)
-    return hashlib.sha1(blob.encode("utf-8"), usedforsecurity=False).hexdigest()[:16]
+    speech = hashlib.sha1(blob.encode("utf-8"), usedforsecurity=False).hexdigest()[:16]
+    # Keep the speech hash readable to callers that do not send quality inputs.
+    quality = {}
+    if seg.get("num_step") is not None:
+        quality["num_step"] = _canon_value("num_step", seg["num_step"])
+    if seg.get("guidance_scale") not in (None, 2.0):
+        quality["guidance_scale"] = _canon_value("guidance_scale", seg["guidance_scale"])
+    if not quality:
+        return speech
+    settings = hashlib.sha1(json.dumps(quality, sort_keys=True).encode("utf-8"), usedforsecurity=False)
+    return f"{speech}:{settings.hexdigest()[:16]}"
 
 
 # ── Smart Fit (dub-length fitting v2) fingerprints ─────────────────────────
@@ -171,7 +176,7 @@ def plan_incremental(
       since the last successful generate (i.e. need re-dub).
     • `fresh`       : ids whose stored hash still matches current inputs —
       safe to reuse the prior audio.
-    • `fingerprints`: {id: sha1} for every segment, for caller to persist
+    • `fingerprints`: {id: fingerprint} for every segment, for caller to persist
       after a successful regen.
 
     `stored_hashes` may come from the caller's own bookkeeping (e.g. the
@@ -198,9 +203,13 @@ def plan_incremental(
         if not sid:
             continue
         fp = segment_fingerprint(seg, track_lang=track_lang, voice_match=voice_match)
-        fingerprints[sid] = fp
         prev = stored.get(sid)
-        if prev == fp:
+        legacy_match = (
+            prev is not None and "num_step" not in seg and "guidance_scale" not in seg
+            and prev.startswith(f"{fp}:")
+        )
+        fingerprints[sid] = prev if legacy_match else fp
+        if prev == fp or legacy_match:
             fresh.append(sid)
         else:
             stale.append(sid)

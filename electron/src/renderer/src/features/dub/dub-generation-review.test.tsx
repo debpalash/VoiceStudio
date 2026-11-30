@@ -82,6 +82,19 @@ it('blocks start when inspection fails and allows a fresh check', async () => {
     ).toBe(false),
   );
 });
+it('checks the plan again when the engine becomes ready', async () => {
+  vi.mocked(apiJson)
+    .mockRejectedValueOnce(new Error('engine loading'))
+    .mockResolvedValueOnce({ total: 1, reuse: 0, synthesize: 1, silence: 0, forced: 0 });
+  const { rerender } = render(<DubGenerationReview {...props} readinessMessage="Engine loading" />);
+  await screen.findByRole('alert');
+  rerender(<DubGenerationReview {...props} />);
+  await waitFor(() => expect(screen.getByRole('button', {
+    name: /dub.flow_(generate|continue)_count/,
+  })).toBeEnabled());
+  expect(apiJson).toHaveBeenCalledTimes(2);
+});
+
 it('makes forced quick regeneration explicit and passes the same scope to inspection', async () => {
   vi.mocked(apiJson).mockResolvedValueOnce({
     total: 1,

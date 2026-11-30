@@ -134,7 +134,7 @@ function OpenDubGenerationReview({
         setResult({ key: encoded, plans: [], error: describeError(error) });
     });
     return () => controller.abort();
-  }, [open, jobId, encoded, revision]);
+  }, [open, jobId, encoded, revision, readinessMessage]);
   const current = result?.key === encoded ? result : null;
   const pending = !current;
   const localIssues = dubCueIssues(session);

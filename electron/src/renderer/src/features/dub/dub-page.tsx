@@ -610,9 +610,9 @@ export function DubPage() {
   useEffect(() => {
     if (session.quality !== 'agent') lastEngineQuality.current = session.quality;
   }, [session.quality]);
-  const activeTranslatedCount = code
-    ? translationProgressByCode(session.segments, [{ lang: target, code }])[code].ready
-    : 0;
+  const activeTranslationProgress = code
+    ? translationProgressByCode(session.segments, [{ lang: target, code }])[code]
+    : { ready: 0, total: 0 };
   const provider = engines.data?.engines.find((item) => item.id === engines.data?.active);
   const argosTargets = batchTargets.map((item) => item.code);
   const needsArgosPackCheck = Boolean(
@@ -746,7 +746,6 @@ export function DubPage() {
     const handoff = previewHandoff.current;
     const range = pendingCueRange.current;
     if (!player) return;
-    previewHandoff.current = null;
     pendingCueRange.current = null;
     const latestSeek = getPlaybackSeekId(playbackSource, preview);
     if (canSeekPreview && range?.track === preview && latestSeek <= range.seekId) {
@@ -756,6 +755,7 @@ export function DubPage() {
         return;
       }
     }
+    previewHandoff.current = null;
     if (!handoff || latestSeek > handoff.seekId) return;
     const duration = Number.isFinite(player.duration) ? player.duration : handoff.time;
     if (!player.seeking && player.currentTime === 0)
@@ -2293,9 +2293,9 @@ export function DubPage() {
                         />
                         <span
                           className="shrink-0 rounded-md bg-muted/40 px-2 py-1 text-xs tabular-nums text-muted-foreground"
-                          title={`${activeTranslatedCount}/${session.segments.length}`}
+                          title={`${activeTranslationProgress.ready}/${activeTranslationProgress.total}`}
                         >
-                          {activeTranslatedCount}/{session.segments.length}
+                          {activeTranslationProgress.ready}/{activeTranslationProgress.total}
                         </span>
                       </div>
                     )}

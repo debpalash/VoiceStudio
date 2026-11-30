@@ -258,6 +258,7 @@ it('keeps active playback exclusive when saving changes the project key', () => 
   try {
     fireEvent.play(video);
     rerender(preview('saved'));
+    expect(pause).not.toHaveBeenCalled();
     fireEvent.play(container.querySelector('audio')!);
     expect(pause).toHaveBeenCalledTimes(1);
   } finally {

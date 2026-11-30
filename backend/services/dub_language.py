@@ -383,10 +383,18 @@ _MP4_LANGUAGE_CODES = {
     "yo": "yor", "za": "zha", "zh": "zho", "zu": "zul",
 }
 
+# ISO 639-2 has a single Chinese code and a few shipped languages without
+# a two-letter counterpart. The other permitted tags come from the map.
+_MP4_CHINESE_CODES = frozenset({"cmn", "yue"})
+_MP4_ISO_639_2_CODES = frozenset(_MP4_LANGUAGE_CODES.values()) | {
+    "ast", "ceb", "fil", "haw", "mul", "und", "zxx",
+}
 
 def mp4_audio_language(code: str) -> str:
     """Map an app language or regional tag to a three-letter media language."""
     base = code.lower().replace("_", "-").split("-", 1)[0]
-    if len(base) == 3 and base.isascii() and base.isalpha():
+    if base in _MP4_CHINESE_CODES:
+        return "zho"
+    if base in _MP4_ISO_639_2_CODES:
         return base
-    return _MP4_LANGUAGE_CODES.get(base, "und")
+    return _MP4_LANGUAGE_CODES.get(_CODE_ALIASES.get(base) or macrolanguage_of(base) or base, "und")
