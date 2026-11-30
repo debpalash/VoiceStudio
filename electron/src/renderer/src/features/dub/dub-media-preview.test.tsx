@@ -1,7 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { DubMediaPreview } from './dub-media-preview';
-import { getPlaybackSeekId, requestPlaybackSeek } from '@/lib/audio/playback-clock';
+import { getPlaybackSeekId, requestPlaybackRange, requestPlaybackSeek } from '@/lib/audio/playback-clock';
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 afterEach(cleanup);
 it('attaches the playable URL immediately and surfaces failures with a retry', () => {
@@ -80,4 +80,44 @@ it('keeps an unapplied seek through a second track switch in the same project', 
   fireEvent.loadedMetadata(video);
   expect(video.currentTime).toBe(10);
   expect(getPlaybackSeekId(sourceKey)).toBe(0);
+});
+
+it('drops a queued cue range when the preview switches languages', () => {
+  const sourceKey = 'project-preview';
+  const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
+  const preview = (track: string) => (
+    <DubMediaPreview src={`/video?lang=${track}`} kind="video" sourceKey={sourceKey} track={track} />
+  );
+  try {
+    const { container, rerender } = render(preview('fr'));
+    act(() => requestPlaybackRange(sourceKey, 12, 14, 'fr'));
+    rerender(preview('es'));
+    const video = container.querySelector('video')!;
+    Object.defineProperty(video, 'readyState', { value: 1 });
+    Object.defineProperty(video, 'duration', { value: 30 });
+    fireEvent.loadedMetadata(video);
+    expect(video.currentTime).toBe(0);
+    expect(play).not.toHaveBeenCalled();
+  } finally {
+    play.mockRestore();
+  }
+});
+
+it('keeps active playback exclusive when saving changes the project key', () => {
+  const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+  const preview = (sourceKey: string) => (
+    <>
+      <DubMediaPreview src="/video" kind="video" sourceKey={sourceKey} />
+      <DubMediaPreview src="/audio" kind="audio" sourceKey="other-preview" />
+    </>
+  );
+  try {
+    const { container, rerender } = render(preview('unsaved'));
+    fireEvent.play(container.querySelector('video')!);
+    rerender(preview('saved'));
+    fireEvent.play(container.querySelector('audio')!);
+    expect(pause).toHaveBeenCalledTimes(1);
+  } finally {
+    pause.mockRestore();
+  }
 });

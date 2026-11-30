@@ -47,6 +47,7 @@ export function DubTimeline({
   onsets = [],
   peaks = [],
   playbackSource = 'dub-preview',
+  playbackTrack,
   canPlay = true,
   playbackBounds,
   previewingId,
@@ -64,6 +65,7 @@ export function DubTimeline({
   onsets?: number[];
   peaks?: number[];
   playbackSource?: string;
+  playbackTrack?: string;
   canPlay?: boolean;
   playbackBounds?: (cue: DubSegment) => CueBounds;
   previewingId?: string | null;
@@ -76,7 +78,7 @@ export function DubTimeline({
   const playCue = (segment: DubSegment) => {
     if (!canPlay) return;
     const { start, end } = playbackBounds?.(segment) ?? segment;
-    requestPlaybackRange(playbackSource, start, end);
+    requestPlaybackRange(playbackSource, start, end, playbackTrack);
   };
   const host = useRef<HTMLDivElement>(null);
   const viewport = useRef<HTMLDivElement>(null);

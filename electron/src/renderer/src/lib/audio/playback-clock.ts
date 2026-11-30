@@ -6,20 +6,22 @@ interface SeekRequest {
   time: number;
   play?: boolean;
   end?: number;
+  track?: string;
 }
 
 interface PlaybackClock {
   time: number;
   duration: number;
   seek?: SeekRequest;
-  seekRevision?: number;
+  lastSeek?: Pick<SeekRequest, 'id' | 'track'>;
 }
 
 const clocks = new Store<Record<string, PlaybackClock>>({});
 let seekId = 0;
 
-export function getPlaybackSeekId(source: string): number {
-  return clocks.state[source]?.seekRevision ?? 0;
+export function getPlaybackSeekId(source: string, track?: string): number {
+  const last = clocks.state[source]?.lastSeek;
+  return last && (!track || !last.track || track === last.track) ? last.id : 0;
 }
 
 const emptyClock: PlaybackClock = { time: 0, duration: 0 };
@@ -35,35 +37,35 @@ export function publishPlaybackClock(source: string, time: number, duration: num
   }));
 }
 
-export function requestPlaybackSeek(source: string, time: number): void {
+export function requestPlaybackSeek(source: string, time: number, track?: string): void {
   if (!Number.isFinite(time)) return;
   const current = clocks.state[source] || emptyClock;
   const target = Math.max(0, Math.min(time, current.duration || time));
-  const id = ++seekId;
+  const seek = { id: ++seekId, time: target, track };
   clocks.setState((state) => ({
     ...state,
     [source]: {
       ...current,
       time: target,
-      seek: { id, time: target },
-      seekRevision: id,
+      seek,
+      lastSeek: seek,
     },
   }));
 }
 
-export function requestPlaybackRange(source: string, start: number, end: number): void {
+export function requestPlaybackRange(source: string, start: number, end: number, track?: string): void {
   if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return;
   const current = clocks.state[source] || emptyClock;
   const target = Math.max(0, Math.min(start, current.duration || start));
   const rangeEnd = Math.max(target, Math.min(end, current.duration || end));
-  const id = ++seekId;
+  const seek = { id: ++seekId, time: target, play: true, end: rangeEnd, track };
   clocks.setState((state) => ({
     ...state,
     [source]: {
       ...current,
       time: target,
-      seek: { id, time: target, play: true, end: rangeEnd },
-      seekRevision: id,
+      seek,
+      lastSeek: seek,
     },
   }));
 }

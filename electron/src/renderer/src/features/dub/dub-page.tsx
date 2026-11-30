@@ -421,8 +421,7 @@ export function DubPage() {
     cuePlaybackBounds(session.cuePlaybackByLang, preview, segment);
   const seekToSegment = (segment: (typeof session.segments)[number]) => {
     if (!hasMonitor) return;
-    previewHandoff.current = null;
-    requestPlaybackSeek(playbackSource, previewBounds(segment).start);
+    requestPlaybackSeek(playbackSource, previewBounds(segment).start, preview);
   };
   const selectTranscriptSegment = (id: string, seek = true) => {
     const index = session.segments.findIndex((segment) => segment.id === id);
@@ -683,10 +682,10 @@ export function DubPage() {
     const handoff = previewHandoff.current;
     if (!player || !handoff) return;
     previewHandoff.current = null;
-    if (getPlaybackSeekId(playbackSource) > handoff.seekId) return;
+    if (getPlaybackSeekId(playbackSource, preview) > handoff.seekId) return;
     if (handoff.end !== undefined) {
       if (handoff.track === preview)
-        requestPlaybackRange(playbackSource, handoff.time, handoff.end);
+        requestPlaybackRange(playbackSource, handoff.time, handoff.end, preview);
       return;
     }
     const duration = Number.isFinite(player.duration) ? player.duration : handoff.time;
@@ -1948,6 +1947,7 @@ export function DubPage() {
                 >
                   <DubMediaPreview
                     sourceKey={playbackSource}
+                    track={preview}
                     src={source}
                     kind={previewAudio ? 'audio' : 'video'}
                     poster={apiPath(`/dub/thumb/${job}`)}
@@ -1999,6 +1999,7 @@ export function DubPage() {
               <div className="dub-workspace-timeline shrink-0">
                 <DubTimeline
                   playbackSource={playbackSource}
+                  playbackTrack={preview}
                   canPlay={hasMonitor}
                   segments={session.segments}
                   disabled={busy || Boolean(session.recovery)}
@@ -2423,7 +2424,7 @@ export function DubPage() {
                                 setPreview(code);
                               } else {
                                 previewHandoff.current = null;
-                                requestPlaybackRange(playbackSource, start, end);
+                                requestPlaybackRange(playbackSource, start, end, preview);
                               }
                             }
                           }

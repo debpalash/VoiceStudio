@@ -17,9 +17,11 @@ export function DubMediaPreview({
   playerRef,
   onCanPlay,
   onPlaybackPosition,
+  track,
   sourceKey = 'dub-preview',
 }: {
   sourceKey?: string;
+  track?: string;
   src: string;
   kind: 'audio' | 'video';
   poster?: string;
@@ -39,7 +41,13 @@ export function DubMediaPreview({
   const applySeek = () => {
     const element = player.current,
       request = pending.current;
-    if (!element || !request || element.readyState === 0) return;
+    if (!request) return;
+    if (request.track && request.track !== track) {
+      pending.current = undefined;
+      completePlaybackSeek(sourceKey, request.id);
+      return;
+    }
+    if (!element || element.readyState === 0) return;
     pending.current = undefined;
     completePlaybackSeek(sourceKey, request.id);
     element.currentTime = Math.min(
@@ -47,22 +55,25 @@ export function DubMediaPreview({
       Number.isFinite(element.duration) ? element.duration : request.time,
     );
     rangeEnd.current = request.end;
-    onPlaybackPosition?.(element);
     if (request.play) void element.play().catch(() => setFailed(true));
+    onPlaybackPosition?.(element);
   };
   useEffect(() => {
     applySeek();
-  }, [seek]);
+  }, [seek, track]);
   useEffect(() => {
     setFailed(false);
     rangeEnd.current = undefined;
     if (player.current?.readyState === 0)
       publishPlaybackClock(sourceKey, pending.current?.time ?? 0, 0);
-    return () => {
+  }, [src, kind, sourceKey]);
+  useEffect(
+    () => () => {
       release.current?.();
       release.current = null;
-    };
-  }, [src, kind, sourceKey]);
+    },
+    [src, kind],
+  );
   useEffect(() => () => resetPlaybackClock(sourceKey), [sourceKey]);
   const props = {
     src,
