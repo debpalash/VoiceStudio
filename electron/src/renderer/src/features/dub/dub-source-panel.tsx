@@ -109,7 +109,7 @@ export function DubSourcePanel({
     <DubUrlForm
       disabled={locked || cancelling}
       autoFocus={linkMode}
-      onCancel={() => setLinkModeJob(null)}
+      onCancel={linkMode ? () => setLinkModeJob(null) : undefined}
       onSubmit={(url, cookies, fetchSubs) => {
         onUrl(url, cookies, fetchSubs);
         setLinkModeJob(null);

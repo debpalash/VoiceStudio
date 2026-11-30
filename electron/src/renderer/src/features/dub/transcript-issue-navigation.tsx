@@ -41,43 +41,48 @@ export function TranscriptIssueNavigation({
   // resolve the selected issue without skipping the next remaining warning.
   const next = issues.find((index) => index > selectedIndex) ?? issues[0];
   const previous = issues.findLast((index) => index < selectedIndex) ?? issues.at(-1);
-  const unavailable = disabled || issues.length === 0;
-
-  if (!issues.length)
-    return (
-      <span role="status" className="sr-only">
-        {t('dubWorkspace.issueCount', { total: 0 })}
-      </span>
-    );
+  const hasIssues = issues.length > 0;
   return (
     <div
-      role="group"
-      aria-label={t('dubWorkspace.transcriptIssues')}
-      className="col-span-full mt-1 flex min-w-0 flex-wrap items-center gap-1 border-t border-border/50 pt-1"
+      role={hasIssues ? 'group' : undefined}
+      aria-label={hasIssues ? t('dubWorkspace.transcriptIssues') : undefined}
+      className={
+        hasIssues
+          ? 'col-span-full mt-1 flex min-w-0 flex-wrap items-center gap-1 border-t border-border/50 pt-1'
+          : 'contents'
+      }
     >
-      <span role="status" className="mr-auto px-2 text-xs tabular-nums text-muted-foreground">
+      <span
+        role="status"
+        aria-atomic="true"
+        className={hasIssues ? 'mr-auto px-2 text-xs tabular-nums text-muted-foreground' : 'sr-only'}
+      >
         {position < 0
           ? t('dubWorkspace.issueCount', { total: issues.length })
           : t('dubWorkspace.issuePosition', { current: position + 1, total: issues.length })}
       </span>
-      <Button
-        size="sm"
-        variant="ghost"
-        disabled={unavailable}
-        onClick={() => previous !== undefined && onSelect(segments[previous].id)}
-      >
-        <ChevronUpIcon />
-        {t('dubWorkspace.previousIssue')}
-      </Button>
-      <Button
-        size="sm"
-        variant="ghost"
-        disabled={unavailable}
-        onClick={() => next !== undefined && onSelect(segments[next].id)}
-      >
-        <ChevronDownIcon />
-        {t('dubWorkspace.nextIssue')}
-      </Button>
+      {hasIssues && (
+        <>
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={disabled}
+            onClick={() => previous !== undefined && onSelect(segments[previous].id)}
+          >
+            <ChevronUpIcon />
+            {t('dubWorkspace.previousIssue')}
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={disabled}
+            onClick={() => next !== undefined && onSelect(segments[next].id)}
+          >
+            <ChevronDownIcon />
+            {t('dubWorkspace.nextIssue')}
+          </Button>
+        </>
+      )}
     </div>
   );
 }

@@ -118,7 +118,7 @@ export function DubProjectGuide({
       className="@container/guide shrink-0 border-b border-border/50 bg-muted/10 px-4 py-3"
     >
       <div className="mb-2 flex flex-wrap items-center justify-between gap-1 text-xs">
-        <span className="text-sm font-semibold">
+        <span role="status" aria-atomic="true" className="text-sm font-semibold">
           {state.allComplete ? (
             t('dub.guide_all_done')
           ) : (

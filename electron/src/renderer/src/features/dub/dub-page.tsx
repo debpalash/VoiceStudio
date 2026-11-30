@@ -346,6 +346,7 @@ export function DubPage() {
     }
   });
   const segmentPreviewAbort = useRef<AbortController | null>(null);
+  const sampleDownloadAbort = useRef<AbortController | null>(null);
   const previewPlayer = useRef<HTMLMediaElement>(null);
   const previewHandoff = useRef<{
     time: number;
@@ -779,6 +780,7 @@ export function DubPage() {
     session.narration?.enabled,
   ]);
   useEffect(() => () => segmentPreviewAbort.current?.abort(), []);
+  useEffect(() => () => sampleDownloadAbort.current?.abort(), []);
   useEffect(() => () => revokeObjectUrl(segmentPreview?.url), [segmentPreview?.url]);
 
   const sourceRemovable = dubSourceRemovable(session, cancelling);
@@ -813,16 +815,21 @@ export function DubPage() {
   };
 
   const auditionJob = useRef(session.jobId);
-  useEffect(() => {
-    if (auditionJob.current === session.jobId) return;
-    auditionJob.current = session.jobId;
+  const clearCueSelection = useCallback(() => {
     setSelectedSegmentId(null);
     setSelectedSegmentIds(new Set());
     setExpandedSegmentId(null);
+    setEditingSegmentId(null);
+    cursors.current.clear();
+  }, []);
+  useEffect(() => {
+    if (auditionJob.current === session.jobId) return;
+    auditionJob.current = session.jobId;
+    clearCueSelection();
     clearAuditions();
     setGenerationReview(null);
     setAudioOnlyPreview(false);
-  }, [session.jobId, clearAuditions]);
+  }, [session.jobId, clearAuditions, clearCueSelection]);
 
   const segmentIssues = useMemo(() => dubSegmentIssues(session), [session]);
   const issueSeverities = useMemo(
@@ -930,7 +937,7 @@ export function DubPage() {
         ]),
       );
       if (!sameTrack() || revision !== currentRevision) return;
-      applyDubQc(result.segments);
+      if (translationTargetCode(dubSession.state.target) === language) applyDubQc(result.segments);
       if (result.flagged_count)
         toast.warning(
           t('dub.qc_result', {
@@ -1600,6 +1607,8 @@ export function DubPage() {
             <DubProjects
               active={active}
               onOpened={() => {
+                sampleDownloadAbort.current?.abort();
+                clearCueSelection();
                 clearAuditions();
                 previewHandoff.current = null;
                 previewPosition.current = null;
@@ -2555,10 +2564,14 @@ export function DubPage() {
                             onEdit={async ({ path, filename }) => {
                               const current = dubSession.state;
                               const inputSnapshot = dubInputSelection.state;
+                              sampleDownloadAbort.current?.abort();
+                              const controller = new AbortController();
+                              sampleDownloadAbort.current = controller;
                               try {
-                                const response = await apiFetch(path);
+                                const response = await apiFetch(path, { signal: controller.signal });
                                 const blob = await response.blob();
                                 if (
+                                  controller.signal.aborted ||
                                   dubSession.state !== current ||
                                   dubInputSelection.state !== inputSnapshot
                                 ) return;
@@ -2568,7 +2581,10 @@ export function DubPage() {
                                   }),
                                 );
                               } catch (error) {
-                                toast.error(describeError(error));
+                                if (!controller.signal.aborted) toast.error(describeError(error));
+                              } finally {
+                                if (sampleDownloadAbort.current === controller)
+                                  sampleDownloadAbort.current = null;
                               }
                             }}
                             onDismiss={() => {

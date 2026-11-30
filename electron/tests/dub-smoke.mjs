@@ -364,6 +364,8 @@ try {
   // 3.004 shows as 3.00; tabbing through the untouched field must not commit
   // that rounding, so Undo still reverts the nudge above.
   await secondStart.focus();
+  await secondStart.dispatchEvent('keydown', { key: 'Enter', isComposing: true });
+  assert.equal(await secondStart.evaluate((field) => document.activeElement === field), true);
   await secondStart.press('Tab');
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
   await segmentRows.first().locator('[data-segment-options-trigger]').click();
@@ -1274,6 +1276,27 @@ try {
   await page.getByText('Flagged segments: 0', { exact: true }).waitFor();
   assert.equal(await nextIssue.count(), 0);
   assert.equal(await translationRow.locator('[title*="French translation failed"]').count(), 0);
+  // Saved copies can share both the source job and every cue ID.
+  const currentSelection = translationRow.getByRole('checkbox').first();
+  await currentSelection.check();
+  const savedCopy = await page.evaluate(async () => {
+    const { dubSession } = await import('/src/features/dub/dub-session.ts');
+    const { projectPayload } = await import('/src/features/projects/project-format.ts');
+    const { queryClient } = await import('/src/lib/query.ts');
+    const copy = { ...projectPayload(dubSession.state, 'Saved copy'), id: 'same-job-copy' };
+    queryClient.setQueryData(['projects'], [copy]);
+    return copy;
+  });
+  await page.route('**/api/projects/same-job-copy', (route) => route.fulfill({ json: savedCopy }));
+  const switchProject = page.getByRole('button', { name: 'Switch project', exact: true });
+  await switchProject.click();
+  await page.getByRole('button', { name: /^Saved copy/ }).click();
+  await page.getByRole('button', { name: 'Confirm', exact: true }).click();
+  await page.waitForFunction(async () => {
+    const { dubSession } = await import('/src/features/dub/dub-session.ts');
+    return dubSession.state.project?.id === 'same-job-copy';
+  });
+  assert.equal(await currentSelection.isChecked(), false);
   assert.deepEqual(errors, []);
   assert.deepEqual(vidstackWarnings, []);
   if (video) assert.equal(mediaHeadRequests, 0);

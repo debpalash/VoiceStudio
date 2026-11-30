@@ -33,6 +33,18 @@ const plan = (status: 'fits' | 'tight' | 'impossible'): DubSegment['plan'] => ({
 const previous = () => screen.getByRole('button', { name: 'Previous issue' });
 const next = () => screen.getByRole('button', { name: 'Next issue' });
 
+it('announces zero in the existing status element after the last issue clears', () => {
+  const navigation = (segments: DubSegment[]) => (
+    <TranscriptIssueNavigation segments={segments} selectedId={null} disabled={false} onSelect={vi.fn()} />
+  );
+  const view = render(navigation([cue('line', { qc_flagged: true })]));
+  const status = screen.getByRole('status');
+  expect(status).toHaveTextContent('Flagged segments: 1');
+  view.rerender(navigation([cue('line')]));
+  expect(screen.getByRole('status')).toBe(status);
+  expect(status).toHaveTextContent('Flagged segments: 0');
+});
+
 it.each<Partial<DubSegment>>([
   { plan: plan('tight') },
   { plan: plan('impossible') },

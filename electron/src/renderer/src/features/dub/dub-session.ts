@@ -515,11 +515,13 @@ export const setDubTarget = (target: string, code?: string) => {
   return dubSession.setState((current) => ({
     ...current,
     target,
-    segments: code
+    segments: code || target !== current.target
       ? current.segments.map((segment) => {
+          const scoped = target === current.target ? segment : invalidateQc(segment);
+          if (!code) return scoped;
           const translated = segment.translations?.[code];
           const next = {
-            ...segment,
+            ...scoped,
             text: translated || segment.text_original || segment.text,
             agent_generated_lang: segment.agent_generated_langs?.includes(code) ? code : undefined,
           };

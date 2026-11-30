@@ -266,7 +266,9 @@ def test_incremental_plan_respects_inherited_synthesis_settings(patched_generate
     assert plan["fresh"] == ["1"]
     model.calls.clear()
     rendered = run(_body(segments, regen_only=plan["stale"], **{field: changed}))
-    assert any(event["type"] == "done" for event in rendered), rendered
+    regenerated = next(event for event in rendered if event["type"] == "done")
+    assert regenerated["seg_hashes"]["0"] == plan["fingerprints"]["0"]
+    assert regenerated["seg_hashes"]["1"] == done["seg_hashes"]["1"]
     assert model.calls == ["Buenos dias"]
 
 

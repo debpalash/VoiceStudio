@@ -3,6 +3,7 @@ import { PlusIcon, XIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { isImeComposing } from '@/lib/ime';
 import type { Profile } from '@/lib/api/types';
 import { clampSegmentEdit } from '@shared/utils/timeline';
 // @ts-expect-error shared JSX component has no declaration file
@@ -154,6 +155,7 @@ export function DubCueInspector({
               defaultValue={formatSegmentTime(segment[edge])}
               disabled={disabled}
               onKeyDown={(event) => {
+                if (isImeComposing(event)) return;
                 if (event.key === 'Enter') event.currentTarget.blur();
                 if (event.key === 'Escape') {
                   event.currentTarget.value = formatSegmentTime(segment[edge]);
