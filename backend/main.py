@@ -2355,7 +2355,7 @@ app.add_middleware(
     # answered 404" from "something else answered 404" (#1385).
     # The /generate take metadata (X-Audio-Id, X-Seed, routing, ...) is read
     # from headers too, so every header the client reads is exposed.
-    expose_headers=[*CORS_EXPOSED_HEADERS, BACKEND_MARKER_HEADER, "X-VoiceStudio-Request-ID"],
+    expose_headers=[*CORS_EXPOSED_HEADERS, BACKEND_MARKER_HEADER],
 )
 
 # Outside the response-producing middleware, so the marker lands on every
