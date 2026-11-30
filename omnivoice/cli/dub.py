@@ -6,7 +6,8 @@ translate → generate → export. Uses the HTTP API under the hood so the same
 orchestration logic that powers the UI runs here.
 
 Requires the backend to be running (`uv run uvicorn main:app --app-dir backend`).
-Auto-starts against `http://localhost:8000` unless `--api` is given.
+Auto-starts against `http://localhost:8000` unless `--api` is given. `--api`
+follows the URL's scheme, so an `https://` backend is reached over TLS.
 
 Examples
 --------
@@ -23,12 +24,38 @@ Examples
 from __future__ import annotations
 
 import argparse
+import http.client
 import json
 import os
 import sys
 import time
 import urllib.parse
 import urllib.request
+
+API_TIMEOUT_S = 3600
+
+
+def _connection(api: str, path: str):
+    """Open a connection to *api* for *path*, following the URL's scheme.
+
+    ``--api`` accepts a full URL, but the request used to be sent over a plain
+    ``HTTPConnection`` whatever the scheme said: an ``https://`` backend got the
+    video, the transcript and the translation in cleartext on port 80 (and a
+    TLS-only endpoint could not be reached at all). The scheme now picks the
+    connection class, and anything that is not http(s) is refused instead of
+    being silently downgraded.
+    """
+    url = urllib.parse.urlparse(api + path)
+    if url.scheme not in ("http", "https"):
+        raise ValueError(
+            f"unsupported --api scheme {url.scheme or '(none)'!r}: use http:// or https://"
+        )
+    if not url.hostname:
+        raise ValueError(f"--api needs a host: {api!r}")
+    target = url.path + (f"?{url.query}" if url.query else "")
+    if url.scheme == "https":
+        return http.client.HTTPSConnection(url.hostname, url.port or 443, timeout=API_TIMEOUT_S), target
+    return http.client.HTTPConnection(url.hostname, url.port or 80, timeout=API_TIMEOUT_S), target
 
 
 def _log(msg: str):
@@ -37,9 +64,7 @@ def _log(msg: str):
 
 def _post(api: str, path: str, body=None, files=None):
     """Minimal JSON/multipart POST. Avoids adding requests as a CLI dep."""
-    import http.client
-    url = urllib.parse.urlparse(api + path)
-    conn = http.client.HTTPConnection(url.hostname, url.port or 80, timeout=3600)
+    conn, target = _connection(api, path)
     if files:
         # Simple multipart encode.
         boundary = f"----ovbound{int(time.time()*1000)}"
@@ -53,12 +78,12 @@ def _post(api: str, path: str, body=None, files=None):
             )
         parts.append(f"--{boundary}--\r\n".encode())
         payload = b"".join(parts)
-        conn.request("POST", url.path + (f"?{url.query}" if url.query else ""), payload, {
+        conn.request("POST", target, payload, {
             "Content-Type": f"multipart/form-data; boundary={boundary}",
         })
     else:
         payload = json.dumps(body or {}).encode()
-        conn.request("POST", url.path + (f"?{url.query}" if url.query else ""), payload, {
+        conn.request("POST", target, payload, {
             "Content-Type": "application/json",
         })
     r = conn.getresponse()
@@ -71,10 +96,8 @@ def _post(api: str, path: str, body=None, files=None):
 
 
 def _get(api: str, path: str):
-    import http.client
-    url = urllib.parse.urlparse(api + path)
-    conn = http.client.HTTPConnection(url.hostname, url.port or 80, timeout=3600)
-    conn.request("GET", url.path + (f"?{url.query}" if url.query else ""))
+    conn, target = _connection(api, path)
+    conn.request("GET", target)
     r = conn.getresponse()
     data = r.read()
     if r.status >= 400:
@@ -84,10 +107,8 @@ def _get(api: str, path: str):
 
 def _stream_task(api: str, task_id: str):
     """Tail `/tasks/stream/{task_id}` as SSE lines. Yields decoded event dicts."""
-    import http.client
-    url = urllib.parse.urlparse(api + f"/tasks/stream/{task_id}")
-    conn = http.client.HTTPConnection(url.hostname, url.port or 80, timeout=3600)
-    conn.request("GET", url.path)
+    conn, target = _connection(api, f"/tasks/stream/{task_id}")
+    conn.request("GET", target)
     r = conn.getresponse()
     if r.status >= 400:
         raise RuntimeError(f"stream {task_id} → {r.status}")
