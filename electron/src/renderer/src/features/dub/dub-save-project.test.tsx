@@ -12,10 +12,18 @@ const state = vi.hoisted(() => ({
   },
   api: vi.fn(async () => ({ id: 'saved' })),
   attach: vi.fn(),
+  longform: { active: null as string | null },
 }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock('@/lib/api/client', () => ({ apiJson: state.api, describeError: String }));
-vi.mock('../longform/longform-session', () => ({ useLongformSession: () => ({ active: null }) }));
+vi.mock('../longform/longform-session', () => ({
+  useLongformSession: () => ({ active: null }),
+  longformSession: {
+    get state() {
+      return state.longform;
+    },
+  },
+}));
 vi.mock('../projects/project-format', () => ({
   projectPayload: (_session: unknown, name: string) => ({ name }),
 }));
@@ -86,14 +94,20 @@ it('keeps the editor open if the draft changes before save-and-start finishes', 
 
 it('finishes a pending save after navigation without resetting the draft', async () => {
   let finish!: (value: { id: string }) => void;
-  state.api.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+  state.api.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
   const startNew = vi.fn();
   const { unmount } = mount(startNew);
   fireEvent.click(screen.getByRole('button', { name: 'projectActions.save_new' }));
   unmount();
   await act(async () => finish({ id: 'saved-after-navigation' }));
   expect(state.attach).toHaveBeenCalledWith(state.dub, {
-    id: 'saved-after-navigation', name: state.dub.filename,
+    id: 'saved-after-navigation',
+    name: state.dub.filename,
   });
   expect(startNew).not.toHaveBeenCalled();
   mount();
@@ -105,7 +119,12 @@ it('serializes regular saves and save-and-start across two mounted forms', async
   state.dub = { ...original, project: { id: 'saved', name: 'Interview' } };
   state.api.mockClear();
   let finish!: (value: { id: string }) => void;
-  state.api.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+  state.api.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
   try {
     mount();
     mount(vi.fn());
@@ -119,4 +138,25 @@ it('serializes regular saves and save-and-start across two mounted forms', async
     state.dub = original;
   }
   expect(screen.getByRole('button', { name: 'projectActions.save_new' })).toBeEnabled();
+});
+
+it('does not start a new project if longform work began during the save', async () => {
+  let finish!: (value: { id: string }) => void;
+  state.api.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
+  const startNew = vi.fn();
+  mount(startNew);
+  fireEvent.click(screen.getByRole('button', { name: 'projectActions.save_new' }));
+  state.longform.active = 'job';
+  try {
+    await act(async () => finish({ id: 'saved' }));
+    expect(state.attach).toHaveBeenCalled();
+    expect(startNew).not.toHaveBeenCalled();
+  } finally {
+    state.longform.active = null;
+  }
 });
