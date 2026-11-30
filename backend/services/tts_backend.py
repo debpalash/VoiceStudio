@@ -2225,7 +2225,7 @@ def _remember_prepared_ref(cache_key: tuple, prepared: str) -> None:
         try:
             os.remove(value)
         except OSError:
-            pass
+            pass  # still open on Windows: the OS temp cleanup removes it later
 
 
 def prepare_voxcpm_reference(kw: dict) -> None:
@@ -2339,8 +2339,9 @@ def _prepare_voxcpm_ref(
         end = min(end, start + cap)
 
         # No-op path: nothing meaningful to cut (>0.1 s total) — hand the
-        # original file to the model byte-identical.
-        if (start + (n - end)) <= int(0.1 * sr):
+        # original file to the model byte-identical. A clip over the cap is
+        # always cut, however little, so its transcript is dropped with it.
+        if not capped and (start + (n - end)) <= int(0.1 * sr):
             _VOXCPM_REF_PREP_CACHE[cache_key] = abspath
             return path
 
@@ -2348,19 +2349,23 @@ def _prepare_voxcpm_ref(
         fd, prepared = tempfile.mkstemp(prefix=prefix, suffix=".wav")
         os.close(fd)
         sf.write(prepared, audio[start:end], sr)
-        _remember_prepared_ref(cache_key, prepared)
+        # Mark it capped before it is visible in the cache, so a concurrent
+        # request never sees a capped copy without the marker.
         if capped:
             _VOXCPM_CAPPED_REFS.add(prepared)
+        _remember_prepared_ref(cache_key, prepared)
+        # File names only: full paths would put the user's home in the log.
         logger.info(
             "%s: prepared reference clip %s → %s (%.2fs → %.2fs; "
             "silence trimmed, cap %.0fs)",
-            label, path, prepared, n / sr, (end - start) / sr, max_s,
+            label, os.path.basename(path), os.path.basename(prepared),
+            n / sr, (end - start) / sr, max_s,
         )
         return prepared
     except Exception as e:  # noqa: BLE001 — prep is best-effort by contract
         logger.warning(
             "%s: reference-clip preparation failed for %s — using the "
-            "raw clip: %s", label, path, e,
+            "raw clip (%s)", label, os.path.basename(str(path)), type(e).__name__,
         )
         return path
 

@@ -121,3 +121,12 @@ def test_prepared_copies_are_bounded(tmp_path, monkeypatch):
     assert len(tts._VOXCPM_REF_PREP_CACHE) == 2
     for path in prepared[2:]:
         os.remove(path)
+
+
+def test_reference_just_over_the_cap_is_still_cut_and_transcript_dropped(tmp_path):
+    """A clip 0.05 s over the cap used to hit the "nothing to cut" no-op path."""
+    tts = _tts()
+    kw = {"ref_audio": _wav(tmp_path / "edge.wav", tts._COSYVOICE_REF_MAX_S + 0.05), "ref_text": "whole clip"}
+    tts.prepare_cosyvoice_reference(kw)
+    assert _dur(kw["ref_audio"]) <= tts._COSYVOICE_REF_MAX_S + 0.01
+    assert kw["ref_text"] is None
