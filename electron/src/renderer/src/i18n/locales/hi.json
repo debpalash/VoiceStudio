@@ -4548,6 +4548,7 @@
     "duration": "अवधि",
     "status": "स्थिति",
     "http_status": "HTTP स्थिति",
+    "http_status_value": "HTTP {{status}}",
     "response_size": "जवाब का आकार",
     "request_id": "अनुरोध ID",
     "details": "अनुरोध का विवरण",

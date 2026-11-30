@@ -4548,6 +4548,7 @@
     "duration": "Duur",
     "status": "Status",
     "http_status": "HTTP-status",
+    "http_status_value": "HTTP {{status}}",
     "response_size": "Antwoordgrootte",
     "request_id": "Verzoek-ID",
     "details": "Verzoekdetails",

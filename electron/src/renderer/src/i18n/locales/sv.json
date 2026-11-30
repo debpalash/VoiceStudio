@@ -4548,6 +4548,7 @@
     "duration": "Varaktighet",
     "status": "Status",
     "http_status": "HTTP-status",
+    "http_status_value": "HTTP {{status}}",
     "response_size": "Svarsstorlek",
     "request_id": "Anrops-ID",
     "details": "Anropsinformation",

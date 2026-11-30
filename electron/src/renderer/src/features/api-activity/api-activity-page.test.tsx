@@ -77,6 +77,7 @@ function mount(snapshot: ApiActivitySnapshot = { requests: [], dropped: 0, limit
 
 beforeEach(() => {
   vi.mocked(apiJson).mockReset();
+  Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
   backendStatus.stage = 'ready';
   backendStatus.baseUrl = 'http://first.test';
 });
@@ -159,14 +160,18 @@ describe('API activity', () => {
     expect(apiJson).toHaveBeenCalledTimes(3);
     fireEvent.click(screen.getByRole('button', { name: 'api_activity.resume' }));
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(2_000);
+      await vi.advanceTimersByTimeAsync(1);
     });
     expect(apiJson).toHaveBeenCalledTimes(4);
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2_000);
+    });
+    expect(apiJson).toHaveBeenCalledTimes(5);
     view.unmount();
     await act(async () => {
       await vi.advanceTimersByTimeAsync(6_000);
     });
-    expect(apiJson).toHaveBeenCalledTimes(4);
+    expect(apiJson).toHaveBeenCalledTimes(5);
   });
 
   it('updates elapsed time for active requests without waiting for a server response', async () => {
@@ -190,6 +195,70 @@ describe('API activity', () => {
     expect(elapsed?.textContent).not.toBe(before);
   });
 
+  it('keeps rows and durations fixed when a poll resolves after Pause, until Refresh', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime((START + 2) * 1_000);
+    mount({ requests: [request()], dropped: 0, limit: 200 });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    let resolvePoll!: (snapshot: ApiActivitySnapshot) => void;
+    vi.mocked(apiJson).mockReturnValueOnce(
+      new Promise((resolve) => {
+        resolvePoll = resolve;
+      }),
+    );
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2_000);
+    });
+    expect(apiJson).toHaveBeenCalledTimes(2);
+    fireEvent.click(screen.getByRole('button', { name: 'api_activity.pause' }));
+    const elapsed = document.querySelector('summary .tabular-nums')?.textContent;
+    const refreshed = {
+      requests: [request({ id: 'later', path: '/generate', elapsed_ms: 9_000 })],
+      dropped: 0,
+      limit: 200,
+    };
+    await act(async () => {
+      resolvePoll(refreshed);
+      await vi.advanceTimersByTimeAsync(4_000);
+    });
+    expect(screen.getByText('/v1/audio/speech')).toBeInTheDocument();
+    expect(screen.queryByText('/generate')).toBeNull();
+    expect(document.querySelector('summary .tabular-nums')?.textContent).toBe(elapsed);
+    vi.mocked(apiJson).mockResolvedValueOnce(refreshed);
+    fireEvent.click(screen.getByRole('button', { name: 'api_activity.refresh' }));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    expect(screen.getByText('/generate')).toBeInTheDocument();
+    expect(screen.queryByText('/v1/audio/speech')).toBeNull();
+    expect(screen.getByRole('status')).toHaveTextContent('api_activity.paused');
+  });
+
+  it('stops the duration clock while hidden and catches up when shown', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime((START + 2) * 1_000);
+    mount({ requests: [request()], dropped: 0, limit: 200 });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_001);
+    });
+    const before = document.querySelector('summary .tabular-nums')?.textContent;
+    act(() => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'hidden' });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(5_000);
+    });
+    expect(document.querySelector('summary .tabular-nums')?.textContent).toBe(before);
+    act(() => {
+      Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' });
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    expect(document.querySelector('summary .tabular-nums')?.textContent).not.toBe(before);
+  });
+
   it('clears finished requests and refreshes without clearing active work', async () => {
     const active = request();
     mount({
@@ -201,6 +270,7 @@ describe('API activity', () => {
       limit: 200,
     });
     await screen.findByText('/generate');
+    fireEvent.click(screen.getByRole('button', { name: 'api_activity.pause' }));
     vi.mocked(apiJson)
       .mockResolvedValueOnce({ cleared: 1 })
       .mockResolvedValue({ requests: [active], dropped: 0, limit: 200 });
@@ -209,6 +279,19 @@ describe('API activity', () => {
     expect(screen.getByText('/v1/audio/speech')).toBeInTheDocument();
     expect(apiJson).toHaveBeenCalledWith('/system/api-activity', { method: 'DELETE' });
     expect(screen.getByRole('button', { name: 'api_activity.clear_finished' })).toBeDisabled();
+    expect(screen.getByRole('status')).toHaveTextContent('api_activity.paused');
+  });
+
+  it('hides cached rows if a manual refresh while paused loses administrator access', async () => {
+    mount({ requests: [request()], dropped: 0, limit: 200 });
+    await screen.findByText('/v1/audio/speech');
+    fireEvent.click(screen.getByRole('button', { name: 'api_activity.pause' }));
+    vi.mocked(apiJson).mockRejectedValueOnce(new ApiError(403, 'private server detail'));
+    fireEvent.click(screen.getByRole('button', { name: 'api_activity.refresh' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('api_activity.admin_only');
+    expect(screen.queryByText('/v1/audio/speech')).toBeNull();
+    expect(screen.queryByText('private server detail')).toBeNull();
+    expect(screen.getByRole('button', { name: 'api_activity.resume' })).toBeDisabled();
   });
 
   it('marks failed polls as paused and freezes cached request durations until recovery', async () => {

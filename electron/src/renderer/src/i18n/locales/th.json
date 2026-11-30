@@ -4548,6 +4548,7 @@
     "duration": "ระยะเวลา",
     "status": "สถานะ",
     "http_status": "สถานะ HTTP",
+    "http_status_value": "HTTP {{status}}",
     "response_size": "ขนาดการตอบกลับ",
     "request_id": "ID คำขอ",
     "details": "รายละเอียดคำขอ",

@@ -108,7 +108,7 @@ export function ActivityRow({
             </span>
             {request.http_status !== null && (
               <span className="mt-1 block font-mono text-[11px] text-muted-foreground">
-                HTTP {request.http_status}
+                {t('api_activity.http_status_value', { status: request.http_status })}
               </span>
             )}
           </div>

@@ -4548,6 +4548,7 @@
     "duration": "Süre",
     "status": "Durum",
     "http_status": "HTTP durumu",
+    "http_status_value": "HTTP {{status}}",
     "response_size": "Yanıt boyutu",
     "request_id": "İstek kimliği",
     "details": "İstek ayrıntıları",

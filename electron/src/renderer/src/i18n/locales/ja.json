@@ -4548,6 +4548,7 @@
     "duration": "所要時間",
     "status": "状態",
     "http_status": "HTTPステータス",
+    "http_status_value": "HTTP {{status}}",
     "response_size": "レスポンスサイズ",
     "request_id": "リクエストID",
     "details": "リクエストの詳細",

@@ -4548,6 +4548,7 @@
     "duration": "耗時",
     "status": "狀態",
     "http_status": "HTTP 狀態",
+    "http_status_value": "HTTP {{status}}",
     "response_size": "回應大小",
     "request_id": "請求 ID",
     "details": "請求詳細資料",

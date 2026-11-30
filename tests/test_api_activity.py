@@ -423,6 +423,95 @@ def test_activity_read_rejects_cross_site_browser_request(monkeypatch):
     assert response.status_code == 403, response.text
 
 
+@pytest.mark.parametrize("origin,marker,expected", [
+    ("https://studio.example.test", "1", 200),
+    ("https://studio.example.test", "", 403),
+    ("https://untrusted.example.test", "1", 403),
+])
+def test_clear_accepts_same_site_admin_session_with_csrf(monkeypatch, origin, marker, expected):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from api.routers import api_activity as routes
+    from core.api_activity import RequestActivityStore
+    from services import admin_sessions
+
+    master = "test-administrator-key-for-api-activity"
+    monkeypatch.setenv("OMNIVOICE_SERVER_MODE", "1")
+    monkeypatch.setenv("OMNIVOICE_API_KEY", master)
+    monkeypatch.setenv("OMNIVOICE_ALLOWED_ORIGINS", "https://studio.example.test")
+    sessions = admin_sessions.AdminSessionStore()
+    monkeypatch.setattr(admin_sessions, "admin_session_store", sessions)
+    session = sessions.issue(master)
+    activity = RequestActivityStore()
+    finished = activity.start("POST", "/generate", "native")
+    activity.finish(finished)
+    monkeypatch.setattr(routes, "store", activity)
+    app = FastAPI()
+    app.include_router(routes.router)
+    client = TestClient(app, client=("192.0.2.20", 12345), base_url="https://api.example.test")
+    response = client.delete("/system/api-activity", headers={
+        "Cookie": f"ov_session={session.token}", "Origin": origin,
+        "Sec-Fetch-Site": "same-site", "X-VoiceStudio-CSRF": marker,
+    })
+    assert response.status_code == expected, response.text
+    assert len(activity.snapshot()["requests"]) == (0 if expected == 200 else 1)
+
+
+def test_native_generation_reports_loading_before_prewarm(monkeypatch):
+    from fastapi import FastAPI, HTTPException
+    from fastapi.testclient import TestClient
+    from api.routers import engines, generation
+    from core import device_caps
+    from core.api_activity import ApiActivityMiddleware, RequestActivityStore
+    from services import engine_memory, engine_routing, gpu_gateway, tts_backend
+
+    activity = RequestActivityStore()
+    phases = []
+
+    class Backend(tts_backend.TTSBackend):
+        id = "activity-test-engine"
+        sample_rate = 24000
+        supported_languages = ["en"]
+
+        @classmethod
+        def is_available(cls):
+            return True, "ready"
+
+        def generate(self, text, **kwargs):
+            raise AssertionError("generation must not start in this load-stage test")
+
+    backend = Backend()
+
+    async def prewarm(**kwargs):
+        row, = activity.snapshot()["requests"]
+        phases.append(row["stage"])
+        assert row["engine"] == Backend.id
+        # End at the load boundary without running synthesis or saving audio.
+        raise HTTPException(status_code=503, detail="test model-load failure")
+
+    async def evict(*args):
+        pass
+
+    async def profile(*args):
+        return {"routing_status": "native", "routing_reason": None, "min_vram_gb": 0}
+
+    monkeypatch.setattr(tts_backend, "get_backend_class", lambda _: Backend)
+    monkeypatch.setattr(engines, "_get_engine_instance", lambda _: backend)
+    monkeypatch.setattr(generation, "_conditioning_refusal", lambda *args, **kwargs: None)
+    monkeypatch.setattr(device_caps, "detect_host_caps", lambda: object())
+    monkeypatch.setattr(engine_memory, "evict_other_tts_engines", evict)
+    monkeypatch.setattr(engine_routing, "runtime_compute_profile_async", profile)
+    monkeypatch.setattr(engine_routing, "routing_notice", lambda _: None)
+    monkeypatch.setattr(gpu_gateway, "prewarm", prewarm)
+    app = FastAPI()
+    app.include_router(generation.router)
+    app.add_middleware(ApiActivityMiddleware, activity_store=activity)
+    client = TestClient(app, client=("127.0.0.1", 12345))
+    response = client.post("/generate", data={"text": "test input", "engine": Backend.id})
+    assert response.status_code == 503, response.text
+    assert phases == ["loading_model"]
+
+
 def test_finished_requests_ignore_late_executor_updates_and_duplicate_finish():
     from core.api_activity import RequestActivityStore
 

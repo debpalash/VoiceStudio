@@ -4612,6 +4612,7 @@
     "duration": "المدة",
     "status": "الحالة",
     "http_status": "حالة HTTP",
+    "http_status_value": "HTTP {{status}}",
     "response_size": "حجم الاستجابة",
     "request_id": "معرّف الطلب",
     "details": "تفاصيل الطلب",

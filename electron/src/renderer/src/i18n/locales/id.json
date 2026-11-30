@@ -4548,6 +4548,7 @@
     "duration": "Durasi",
     "status": "Status",
     "http_status": "Status HTTP",
+    "http_status_value": "HTTP {{status}}",
     "response_size": "Ukuran respons",
     "request_id": "ID permintaan",
     "details": "Detail permintaan",

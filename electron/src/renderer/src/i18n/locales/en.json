@@ -4548,6 +4548,7 @@
     "duration": "Duration",
     "status": "Status",
     "http_status": "HTTP status",
+    "http_status_value": "HTTP {{status}}",
     "response_size": "Response size",
     "request_id": "Request ID",
     "details": "Request details",

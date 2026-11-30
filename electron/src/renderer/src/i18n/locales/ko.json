@@ -4548,6 +4548,7 @@
     "duration": "소요 시간",
     "status": "상태",
     "http_status": "HTTP 상태",
+    "http_status_value": "HTTP {{status}}",
     "response_size": "응답 크기",
     "request_id": "요청 ID",
     "details": "요청 세부 정보",

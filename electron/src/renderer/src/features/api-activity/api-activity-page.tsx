@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ActivityIcon,
@@ -11,6 +11,7 @@ import {
 import { WorkspaceHeader } from '@/components/app-shell/workspace-header';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { useVisibleInterval } from '@/lib/visible-interval';
 import { isActivityForbidden, useApiActivity } from './use-api-activity';
 import type { ApiActivityStatus } from './types';
 import { ActivityRow } from './activity-row';
@@ -28,12 +29,7 @@ export function ApiActivityPage() {
   const updatesPaused = paused || loadFailed;
   const requests = forbidden ? [] : (activity.data?.requests ?? []);
   const hasRunning = requests.some((request) => request.status === 'running');
-  useEffect(() => {
-    if (updatesPaused || !hasRunning) return;
-    setNow(Date.now());
-    const timer = setInterval(() => setNow(Date.now()), 1_000);
-    return () => clearInterval(timer);
-  }, [updatesPaused, hasRunning]);
+  useVisibleInterval(() => setNow(Date.now()), 1_000, !updatesPaused && hasRunning);
   const filtered = requests.filter((request) => filter === 'all' || request.status === filter);
   const finished = requests.some((request) => request.status !== 'running');
   return (
@@ -105,8 +101,7 @@ export function ApiActivityPage() {
                   aria-pressed={filter === value}
                   onClick={() => setFilter(value)}
                 >
-                  {t(`api_activity.${value}`)}
-                  {' '}
+                  {t(`api_activity.${value}`)}{' '}
                   <span className="ml-1 text-xs tabular-nums text-muted-foreground">
                     {value === 'all'
                       ? requests.length

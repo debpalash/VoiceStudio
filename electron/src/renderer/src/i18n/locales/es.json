@@ -4550,6 +4550,7 @@
     "duration": "Duración",
     "status": "Estado",
     "http_status": "Estado HTTP",
+    "http_status_value": "HTTP {{status}}",
     "response_size": "Tamaño de la respuesta",
     "request_id": "ID de solicitud",
     "details": "Detalles de la solicitud",

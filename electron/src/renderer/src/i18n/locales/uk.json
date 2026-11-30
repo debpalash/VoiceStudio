@@ -4582,6 +4582,7 @@
     "duration": "Тривалість",
     "status": "Стан",
     "http_status": "Статус HTTP",
+    "http_status_value": "HTTP {{status}}",
     "response_size": "Розмір відповіді",
     "request_id": "ID запиту",
     "details": "Відомості про запит",

@@ -4548,6 +4548,7 @@
     "duration": "Thời lượng",
     "status": "Trạng thái",
     "http_status": "Trạng thái HTTP",
+    "http_status_value": "HTTP {{status}}",
     "response_size": "Kích thước phản hồi",
     "request_id": "ID yêu cầu",
     "details": "Chi tiết yêu cầu",
