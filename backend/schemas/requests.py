@@ -290,6 +290,12 @@ class DubAttachStemsRequest(BaseModel):
     no_vocals: str | None = Field(default=None, min_length=1, max_length=240)
 
 
+class DubForkRequest(BaseModel):
+    """The id of the new job that will share a prepared job's media."""
+
+    job_id: str = Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
+
+
 class CleanupSegmentsRequest(BaseModel):
     """The editor's current segments; without them the stored copy is cleaned."""
 
