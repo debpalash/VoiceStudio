@@ -528,7 +528,6 @@
     "capture": "Iniciar ditado",
     "capture_failed": "Não foi possível iniciar o ditado. Verifique o acesso ao microfone e tente novamente.",
     "empty_search_title": "Nenhuma transcrição correspondente",
-    "empty_search_desc": "Experimente um termo de pesquisa diferente.",
     "copy": "Copiar",
     "delete": "Excluir",
     "segments_title": "Segmentos",
@@ -1041,6 +1040,7 @@
     "unsupported_translation_language": "O NLLB não oferece suporte a: {{languages}}. Escolha outro idioma ou motor de tradução."
   },
   "common": {
+    "empty": "Nada por aqui ainda",
     "stop": "Pare",
     "resume": "Retomar",
     "paused": "Em pausa",
@@ -1556,6 +1556,7 @@
     "python_runtime_repair_blocked": "A instalação automática não está disponível para este interpretador. Escolha outro ambiente."
   },
   "gallery": {
+    "empty_favorites": "Ainda não há favoritos",
     "all_voices": "Todas as vozes ({{count}})",
     "saving": "Salvando…",
     "trim": "Aparar",

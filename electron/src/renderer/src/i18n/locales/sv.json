@@ -526,7 +526,6 @@
     "capture": "Starta diktering",
     "capture_failed": "Det gick inte att starta dikteringen. Kontrollera mikrofonåtkomsten och försök igen.",
     "empty_search_title": "Inga matchande transkriptioner",
-    "empty_search_desc": "Prova en annan sökterm.",
     "copy": "Kopiera",
     "delete": "Ta bort",
     "segments_title": "Segment",
@@ -1039,6 +1038,7 @@
     "unsupported_translation_language": "NLLB stöder inte: {{languages}}. Välj ett annat språk eller en annan översättningsmotor."
   },
   "common": {
+    "empty": "Inget här än",
     "stop": "Sluta",
     "resume": "Återuppta",
     "paused": "Pausad",
@@ -1554,6 +1554,7 @@
     "python_runtime_repair_blocked": "Automatisk installation är inte tillgänglig för den här tolken. Välj en annan miljö."
   },
   "gallery": {
+    "empty_favorites": "Inga favoriter än",
     "all_voices": "Alla röster ({{count}})",
     "saving": "Sparar...",
     "trim": "Trimma",

@@ -550,7 +550,6 @@
     "capture": "بدء الإملاء",
     "capture_failed": "تعذر بدء الإملاء. تحقق من إذن الميكروفون، ثم حاول مرة أخرى.",
     "empty_search_title": "لا توجد نسخ مطابقة",
-    "empty_search_desc": "حاول استخدام مصطلح بحث مختلف.",
     "copy": "نسخ",
     "delete": "حذف",
     "segments_title": "شرائح",
@@ -1071,6 +1070,7 @@
     "unsupported_translation_language": "لا يدعم NLLB: {{languages}}. اختر لغة أو محرك ترجمة آخر."
   },
   "common": {
+    "empty": "لا شيء هنا بعد",
     "stop": "توقف",
     "resume": "استئناف",
     "paused": "متوقف مؤقتًا",
@@ -1586,6 +1586,7 @@
     "python_runtime_repair_blocked": "التثبيت التلقائي غير متاح لهذا المفسّر. اختر بيئة أخرى."
   },
   "gallery": {
+    "empty_favorites": "لا توجد أصوات مفضلة بعد",
     "all_voices": "جميع الأصوات ({{count}})",
     "saving": "جارٍ الحفظ…",
     "trim": "تقليم",

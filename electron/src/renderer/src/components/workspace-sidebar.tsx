@@ -84,6 +84,13 @@ const VARIANT_STYLES = {
     '[&_input]:bg-background/45 [&_input]:shadow-xs [&_button]:outline-none [&_button:focus-visible]:ring-2 [&_button:focus-visible]:ring-ring/40',
 } as const;
 
+/** Keep keyboard navigation in the pane when clearing a filter removes its reset button. */
+export function focusSidebarControl(control: HTMLElement | null) {
+  const expand = control?.closest('[data-slot="secondary-sidebar"]')
+    ?.querySelector<HTMLButtonElement>('[data-slot="secondary-sidebar-expand"]');
+  (expand ?? control)?.focus();
+}
+
 /** Local workspace controls; the global library and navigation remain in the app shell. */
 export function SecondarySidebar({
   title,

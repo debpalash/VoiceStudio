@@ -522,7 +522,6 @@
     "clear_title": "모두 지우기",
     "capture": "받아쓰기 시작",
     "capture_failed": "받아쓰기를 시작할 수 없습니다. 마이크 접근 권한을 확인한 후 다시 시도하세요.",
-    "empty_search_desc": "다른 검색어를 사용해 보세요.",
     "copy": "복사",
     "delete": "삭제",
     "segments_title": "세그먼트",
@@ -1039,6 +1038,7 @@
     "transcribing_audio": "오디오 전사 중…"
   },
   "common": {
+    "empty": "아직 아무것도 없습니다",
     "stop": "중지",
     "resume": "재개",
     "paused": "일시 중지됨",
@@ -1554,6 +1554,7 @@
     "python_runtime_repair_blocked": "이 인터프리터에는 자동 설치할 수 없습니다. 다른 환경을 선택하세요."
   },
   "gallery": {
+    "empty_favorites": "아직 즐겨찾기가 없습니다",
     "all_voices": "모든 음색({{count}})",
     "saving": "저장 중…",
     "trim": "다듬기",

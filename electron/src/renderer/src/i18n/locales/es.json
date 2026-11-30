@@ -528,7 +528,6 @@
     "capture": "Iniciar dictado",
     "capture_failed": "No se pudo iniciar el dictado. Comprueba el acceso al micrófono y vuelve a intentarlo.",
     "empty_search_title": "No hay transcripciones coincidentes",
-    "empty_search_desc": "Pruebe con un término de búsqueda diferente.",
     "copy": "Copiar",
     "delete": "Eliminar",
     "segments_title": "Segmentos",
@@ -1041,6 +1040,7 @@
     "unsupported_translation_language": "NLLB no admite: {{languages}}. Elige otro idioma o motor de traducción."
   },
   "common": {
+    "empty": "Aún no hay nada",
     "stop": "Detener",
     "resume": "Reanudar",
     "paused": "En pausa",
@@ -1556,6 +1556,7 @@
     "python_runtime_repair_blocked": "La instalación automática no está disponible para este intérprete. Elija otro entorno."
   },
   "gallery": {
+    "empty_favorites": "Aún no hay favoritos",
     "all_voices": "Todas las voces ({{count}})",
     "saving": "Guardando…",
     "trim": "Recortar",
