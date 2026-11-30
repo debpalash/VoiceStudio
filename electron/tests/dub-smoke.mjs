@@ -593,6 +593,29 @@ try {
   if ((await setup.getAttribute('aria-expanded')) !== 'true') await setup.click();
   assert.equal(await page.getByRole('button', { name: 'Generate 2 dubs' }).isDisabled(), true);
   assert.equal(await dubbedPreview.isEnabled(), true);
+  const liveToggle = page.locator('[data-slot="dub-live-preview-toggle"]');
+  const cueHeadphones = segmentRows.first().getByRole('button', { name: 'Live preview', exact: true });
+  const savedTakeUrl = /\/api\/dub\/preview\/fixture\/0\?lang=es$/;
+  const serveSavedTake = (route) => route.fulfill({ contentType: 'audio/wav', body: wave });
+  await page.route(savedTakeUrl, serveSavedTake);
+  try {
+    await liveToggle.click();
+    await Promise.all([
+      page.waitForResponse((response) => savedTakeUrl.test(response.url()) && response.ok()),
+      cueHeadphones.click(),
+    ]);
+    const editLanguage = page.locator('[data-slot="dub-transcript-toolbar"]')
+      .getByRole('button', { name: /^Dub into\b/ });
+    await editLanguage.click();
+    await page.getByRole('option', { name: 'French', exact: true }).click();
+    assert.equal(await cueHeadphones.isDisabled(), true);
+    assert.ok(await cueHeadphones.getAttribute('aria-describedby'));
+    await editLanguage.click();
+    await page.getByRole('option', { name: 'Spanish', exact: true }).click();
+    await liveToggle.click();
+  } finally {
+    await page.unroute(savedTakeUrl, serveSavedTake);
+  }
   await dubbedPreview.click();
   const rendered = monitor.locator(video ? 'video' : 'audio');
   await rendered.evaluate((media) => media.play());

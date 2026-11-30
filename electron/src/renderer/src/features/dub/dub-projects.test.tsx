@@ -128,6 +128,19 @@ it('asks before replacing a draft and leaves it unchanged when cancelled', async
   expect(state.navigate).not.toHaveBeenCalled();
 });
 
+it('updates the discard warning if a subtitle file is staged with confirmation open', async () => {
+  const prior = dubInputSelection.state;
+  try {
+    renderList();
+    fireEvent.click(await screen.findByRole('button', { name: /^Launch video/ }));
+    expect(screen.getByText('projectActions.open')).toBeVisible();
+    act(() => setDubInputSelection({ captions: new File(['1'], 'incoming.srt') }));
+    expect(await screen.findByText('projectActions.open_discard_inputs')).toBeVisible();
+  } finally {
+    act(() => dubInputSelection.setState(() => prior));
+  }
+});
+
 function pauseProjectRead() {
   let resolve!: (value: unknown) => void;
   state.readProject.mockReturnValue(

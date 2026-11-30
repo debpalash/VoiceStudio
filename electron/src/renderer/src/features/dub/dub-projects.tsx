@@ -20,7 +20,7 @@ import { formatRelative } from '../clone/format';
 import { longformSession, useLongformSession } from '../longform/longform-session';
 import type { DubProject } from '../projects/project-format';
 import { detachDubProject, dubSession, openDubProject, useDubSession } from './dub-session';
-import { dubInputSelection, hasStagedDubInputs } from './dub-input-selection';
+import { dubInputSelection, useHasStagedDubInputs } from './dub-input-selection';
 import { DubSaveProject } from './dub-save-project';
 
 const SEARCH_ABOVE = 8;
@@ -43,6 +43,7 @@ export function DubProjects({
   onOpened?: () => void;
 }) {
   const { t, i18n } = useTranslation();
+  const hasStagedInputs = useHasStagedDubInputs();
   const navigate = useNavigate();
   const client = useQueryClient();
   const [deleting, setDeleting] = useState<Row | null>(null);
@@ -232,7 +233,7 @@ export function DubProjects({
                 {confirmation === row.id && (
                   <div className="space-y-2 rounded-md bg-muted/40 p-2 text-xs">
                     <p>
-                      {t(hasStagedDubInputs() ? 'projectActions.open_discard_inputs' : 'projectActions.open', {
+                      {t(hasStagedInputs ? 'projectActions.open_discard_inputs' : 'projectActions.open', {
                         name: row.name,
                       })}
                     </p>

@@ -73,7 +73,7 @@ import {
   attachDubProject,
   detachDubProject,
 } from '../dub/dub-session';
-import { dubInputSelection, hasStagedDubInputs } from '../dub/dub-input-selection';
+import { dubInputSelection, useHasStagedDubInputs } from '../dub/dub-input-selection';
 import { timestamp, type DubProject } from './project-format';
 import { RenderDisclosure, renderRecipe, type RenderRecord } from './render-details';
 
@@ -133,6 +133,7 @@ function when(value: number): string {
 }
 
 export function ProjectsPage() {
+  const hasStagedInputs = useHasStagedDubInputs();
   const { t } = useTranslation();
   const navigate = useNavigate();
   const projectSearch = useSearch({
@@ -895,7 +896,7 @@ export function ProjectsPage() {
                             ) : (
                               <span className="flex-1">
                                 {t(
-                                  row.projectKind === 'dub' && hasStagedDubInputs()
+                                  row.projectKind === 'dub' && hasStagedInputs
                                     ? 'projectActions.open_discard_inputs'
                                     : 'projectActions.open',
                                   { name: row.name },

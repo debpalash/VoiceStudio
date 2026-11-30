@@ -22,7 +22,7 @@ import { setWorkspace, useWorkspace } from '@/lib/store/workspace';
 import { displayTitle, formatRelative } from '@/features/clone/format';
 import { isVoiceWorkspaceTake, playbackKindLabelKey, takePlaybackKind, clipTitle } from '@/lib/audio/playback-kind';
 import { formatClock } from '@/components/media-clock';
-import { dubInputSelection, hasStagedDubInputs } from '@/features/dub/dub-input-selection';
+import { dubInputSelection, useHasStagedDubInputs } from '@/features/dub/dub-input-selection';
 import { dubSession, openDubProject } from '@/features/dub/dub-session';
 import { timestamp, type DubProject } from '@/features/projects/project-format';
 import { Link, useNavigate } from '@tanstack/react-router';
@@ -104,6 +104,7 @@ function DestinationList({ items, primary = false }: { items: Destination[]; pri
 
 export function HomePage() {
   const { homeLibraryOpen } = useWorkspace();
+  const hasStagedInputs = useHasStagedDubInputs();
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const [projectError, setProjectError] = useState<string | null>(null);
@@ -308,7 +309,7 @@ export function HomePage() {
         }}
         title={pendingProject?.project.name ?? ''}
         description={t(
-          pendingProject?.kind === 'dub' && hasStagedDubInputs()
+          pendingProject?.kind === 'dub' && hasStagedInputs
             ? 'projectActions.open_discard_inputs'
             : 'projectActions.open',
           { name: pendingProject?.project.name ?? '' },

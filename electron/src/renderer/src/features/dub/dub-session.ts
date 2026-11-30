@@ -615,6 +615,19 @@ const editingAllowed = () =>
   !cancelling &&
   !dubSession.state.recovery &&
   ['editing', 'done'].includes(dubSession.state.phase);
+
+export function switchDubEditingLanguage(next: { lang: string; code: string }): boolean {
+  if (!editingAllowed()) return false;
+  const { target, multiTargets } = dubSession.state;
+  const current = translationTargetCode(target);
+  if (next.code === current) return true;
+  setDubMultiTargets([
+    ...(multiTargets ?? []).filter((item) => item.code !== next.code),
+    ...(current ? [{ lang: target, code: current }] : []),
+  ]);
+  setDubTarget(next.lang, next.code);
+  return dubSession.state.target === next.lang;
+}
 const resetHistoryGroup = () => {
   lastHistoryGroup = null;
   lastHistoryEditAt = 0;

@@ -1,4 +1,5 @@
 import { Store } from '@tanstack/store';
+import { useStore } from '@tanstack/react-store';
 
 export interface DubInputOptions {
   separateBackground?: boolean;
@@ -36,9 +37,10 @@ export const dubInputSelection = new Store<DubInputSelection>({
   submitting: false,
 });
 
-export function hasStagedDubInputs(): boolean {
-  const { media, captions, translatedCaptions } = dubInputSelection.state;
-  return Boolean(media || captions || translatedCaptions);
+export function useHasStagedDubInputs(): boolean {
+  return useStore(dubInputSelection, ({ media, captions, translatedCaptions }) =>
+    Boolean(media || captions || translatedCaptions),
+  );
 }
 
 export function setDubInputSelection(patch: Partial<DubInputSelection>) {

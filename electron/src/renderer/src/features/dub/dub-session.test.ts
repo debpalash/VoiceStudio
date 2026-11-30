@@ -91,6 +91,7 @@ import {
   translateDubBatchWithAgent,
   translateDubWithAgent,
   setDubTarget,
+  switchDubEditingLanguage,
   keepDubSourceText,
   splitDubSegment,
   undoDubEdit,
@@ -132,6 +133,33 @@ it('corrects the source in a fresh transcript and scopes later edits to the acti
   } finally {
     dubSession.setState(() => prior);
     clearDubEditHistory();
+  }
+});
+
+it.each(['generating', 'recovery'] as const)('keeps the transcript language during %s', (state) => {
+  const prior = dubSession.state;
+  try {
+    dubSession.setState((current) => ({
+      ...current,
+      phase: state === 'generating' ? 'generating' : 'editing',
+      recovery: state === 'recovery' ? 'generating' : null,
+      target: 'Spanish',
+      multiTargets: [{ lang: 'French', code: 'fr' }],
+      segments: [{
+        id: 'a', start: 0, end: 2, text: 'Hola', text_original: 'Hello',
+        translations: { es: 'Hola', fr: 'Salut' },
+      }],
+    }));
+    const busy = dubSession.state;
+    expect(switchDubEditingLanguage({ lang: 'French', code: 'fr' })).toBe(false);
+    expect(dubSession.state).toBe(busy);
+    dubSession.setState((current) => ({ ...current, phase: 'editing', recovery: null }));
+    expect(switchDubEditingLanguage({ lang: 'French', code: 'fr' })).toBe(true);
+    expect(dubSession.state.target).toBe('French');
+    expect(dubSession.state.segments[0].text).toBe('Salut');
+    expect(dubSession.state.multiTargets).toEqual([{ lang: 'Spanish', code: 'es' }]);
+  } finally {
+    dubSession.setState(() => prior);
   }
 });
 

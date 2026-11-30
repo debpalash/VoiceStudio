@@ -180,8 +180,7 @@ import {
   dubSession,
   DUB_STOP_FAILED,
   DUB_AGENT_UNAVAILABLE,
-  setDubTarget,
-  setDubMultiTargets,
+  switchDubEditingLanguage,
   splitDubSegment,
   undoDubEdit,
   useDubEditHistory,
@@ -301,7 +300,7 @@ export function DubPage() {
   const segmentList = useRef<HTMLDivElement>(null);
   const [segmentScrollMargin, setSegmentScrollMargin] = useState(0);
   const target = session.target;
-  const setTarget = setDubTarget;
+  const code = translationTargetCode(target);
   // The file picked in this window: its size for the file row and a local
   // preview while the backend copy is still being prepared.
   const [localSource, setLocalSource] = useState<{
@@ -408,7 +407,7 @@ export function DubPage() {
   );
   const busy = !['idle', 'editing', 'done'].includes(session.phase);
   const livePreview = useDubLivePreview({
-    enabled: livePreviewEnabled && !busy && !session.recovery,
+    enabled: livePreviewEnabled && Boolean(code) && ttsBlocker === null && !busy && !session.recovery,
     language: target,
   });
   const timelineOnsets = useDubOnsets(
@@ -465,7 +464,6 @@ export function DubPage() {
     observer.observe(content);
     return () => observer.disconnect();
   }, [session.segments.length]);
-  const code = translationTargetCode(target);
   const fingerprints = code ? session.fingerprintsByLang?.[code] : undefined;
   const incrementalScope = useMemo(
     () => ({ code, target }),
@@ -559,17 +557,6 @@ export function DubPage() {
       .catch(() => setTranslationAgents([]))
       .finally(() => setTranslationAgentsLoading(false));
   }, []);
-  const switchEditingLanguage = useCallback(
-    (next: { lang: string; code: string }) => {
-      if (next.code === code) return;
-      setDubMultiTargets([
-        ...(session.multiTargets || []).filter((item) => item.code !== next.code),
-        ...(code ? [{ lang: target, code }] : []),
-      ]);
-      setTarget(next.lang, next.code);
-    },
-    [code, session.multiTargets, target],
-  );
   useEffect(() => {
     if (session.quality !== 'agent') lastEngineQuality.current = session.quality;
   }, [session.quality]);
@@ -915,6 +902,7 @@ export function DubPage() {
     const controller = new AbortController();
     const readyUrl = speechPreviewFor(segment, session, code);
     if (busy && !readyUrl) return;
+    livePreview.stop();
     // Saved takes are read back; a line without one is auditioned as before.
     const request = segmentAuditionRequest({
       jobId: session.jobId,
@@ -2064,9 +2052,8 @@ export function DubPage() {
                     disabled={busy || Boolean(session.recovery) || !canEditPreviewCue}
                     onEdit={(id) => {
                       if (!canEditPreviewCue) return;
-                      if (editsDifferentTrack && previewLanguage) {
-                        switchEditingLanguage({ lang: previewLanguage, code: preview });
-                      }
+                      if (editsDifferentTrack && previewLanguage &&
+                          !switchDubEditingLanguage({ lang: previewLanguage, code: preview })) return;
                       selectTranscriptSegment(id, false);
                       setEditingSegmentId(id);
                     }}
@@ -2219,10 +2206,12 @@ export function DubPage() {
                         </span>
                         <LanguagePicker
                           value={target}
+                          ariaLabel={t('dub.target_language')}
                           options={batchTargets.map((item) => item.lang)}
+                          disabled={busy || cancelling || Boolean(session.recovery)}
                           onValueChange={(language) => {
                             const next = batchTargets.find((item) => item.lang === language);
-                            if (next) switchEditingLanguage(next);
+                            if (next) switchDubEditingLanguage(next);
                           }}
                           className="w-40 bg-muted/30 sm:w-48"
                         />
@@ -2913,8 +2902,7 @@ export function DubPage() {
                           if (!segment) return null;
                           const translationError = getDubTranslationError(segment, code);
                           const speechReady = readySpeechIds.has(segment.id);
-                          const auditionReason =
-                            !livePreviewEnabled && !speechReady ? regenerationBlock : undefined;
+                          const auditionReason = speechReady ? undefined : regenerationBlock;
                           const issueSeverity = issueSeverities.get(segment.id);
                           return (
                             <div
@@ -3133,7 +3121,7 @@ export function DubPage() {
                                             disabled={
                                               busy ||
                                               Boolean(session.recovery || auditionReason) ||
-                                              (!livePreviewEnabled && Boolean(previewingSegmentId))
+                                              Boolean(previewingSegmentId)
                                             }
                                             aria-label={t('dub.live_preview')}
                                             aria-describedby={describedBy}
@@ -3146,11 +3134,10 @@ export function DubPage() {
                                               livePreview.liveSegmentId === segment.id &&
                                                 'bg-primary/10 text-primary',
                                             )}
-                                            onClick={() =>
-                                              livePreviewEnabled
-                                                ? livePreview.onToggle(segment)
-                                                : void previewDubSegment(segment)
-                                            }
+                                            onClick={() => {
+                                              if (speechReady || !livePreviewEnabled) void previewDubSegment(segment);
+                                              else if (!auditionReason) livePreview.onToggle(segment);
+                                            }}
                                           >
                                             {previewingSegmentId === segment.id ||
                                             livePreview.liveSegmentId === segment.id ? (

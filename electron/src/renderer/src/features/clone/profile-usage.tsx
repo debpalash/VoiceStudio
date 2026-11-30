@@ -7,13 +7,14 @@ import type { ProfileUsage } from '@shared/api/types';
 import { apiJson, describeError } from '@/lib/api/client';
 import { Button } from '@/components/ui/button';
 import { PipelineFailure } from '@/components/pipeline-failure';
-import { dubInputSelection, hasStagedDubInputs } from '../dub/dub-input-selection';
+import { dubInputSelection, useHasStagedDubInputs } from '../dub/dub-input-selection';
 import { dubSession, openDubProject, useDubSession } from '../dub/dub-session';
 import { useLongformSession } from '../longform/longform-session';
 import type { DubProject } from '../projects/project-format';
 
 export function ProfileUsagePanel({ id }: { id: string }) {
   const { t } = useTranslation();
+  const hasStagedInputs = useHasStagedDubInputs();
   const navigate = useNavigate();
   const session = useDubSession();
   const longform = useLongformSession();
@@ -94,7 +95,7 @@ export function ProfileUsagePanel({ id }: { id: string }) {
             {pending === project.project_id && (
               <div className="space-y-2 rounded-md bg-muted/40 p-3 text-xs">
                 <p>
-                  {t(hasStagedDubInputs() ? 'projectActions.open_discard_inputs' : 'projectActions.open', {
+                  {t(hasStagedInputs ? 'projectActions.open_discard_inputs' : 'projectActions.open', {
                     name: project.project_name,
                   })}
                 </p>
