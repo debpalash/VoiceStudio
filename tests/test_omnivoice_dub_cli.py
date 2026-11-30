@@ -1,0 +1,104 @@
+"""`omnivoice-dub --api` must honour the URL scheme instead of always using plain http.
+
+The CLI drives the whole dubbing job over HTTP: the multipart video upload, the
+transcript, the translation request and the progress stream. Pointing it at an
+``https://`` backend used to open a plain ``HTTPConnection`` to port 80, which
+silently sends all of that in cleartext (and cannot reach a TLS-only server).
+"""
+from __future__ import annotations
+
+import http.client
+import importlib
+import sys
+from pathlib import Path
+
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
+
+
+@pytest.fixture
+def dub():
+    """Resolve the module at run time.
+
+    A module-level import goes stale when another test replaces the entry in
+    ``sys.modules``. ``importlib.import_module`` resolves the fully qualified
+    name on every call, so each test sees the current module rather than a
+    cached package attribute.
+    """
+    return importlib.import_module("omnivoice.cli.dub")
+
+
+class _FakeConnection:
+    """Records construction and refuses to open a socket."""
+
+    scheme = "http"
+    built: list["_FakeConnection"] = []
+
+    def __init__(self, host, port=None, timeout=None):
+        self.host = host
+        self.port = port
+        self.timeout = timeout
+        _FakeConnection.built.append(self)
+
+    def request(self, *args, **kwargs):  # pragma: no cover - never reached
+        raise RuntimeError("connection opened")
+
+
+class _FakeHTTPSConnection(_FakeConnection):
+    scheme = "https"
+
+
+@pytest.fixture(autouse=True)
+def _no_real_sockets(monkeypatch):
+    _FakeConnection.built = []
+    monkeypatch.setattr(http.client, "HTTPConnection", _FakeConnection)
+    monkeypatch.setattr(http.client, "HTTPSConnection", _FakeHTTPSConnection)
+
+
+def test_an_https_api_opens_a_tls_connection(dub):
+    with pytest.raises(RuntimeError, match="connection opened"):
+        dub._post("https://studio.example", "/tasks/1/confirm", {"ok": True})
+
+    assert len(_FakeConnection.built) == 1
+    conn = _FakeConnection.built[0]
+    assert isinstance(conn, _FakeHTTPSConnection)
+    assert conn.host == "studio.example"
+    assert conn.port == 443  # the scheme's default, not 80
+
+
+def test_an_https_api_with_an_explicit_port_keeps_it(dub):
+    with pytest.raises(RuntimeError, match="connection opened"):
+        dub._get("https://studio.example:8443", "/tasks/stream/1")
+
+    conn = _FakeConnection.built[0]
+    assert isinstance(conn, _FakeHTTPSConnection)
+    assert conn.port == 8443
+
+
+def test_a_plain_http_api_still_uses_http_and_its_port(dub):
+    # A LAN or Tailscale backend over http:// is a documented deployment and
+    # must keep working exactly as before.
+    with pytest.raises(RuntimeError, match="connection opened"):
+        dub._get("http://10.0.0.5:3900", "/tasks/1")
+
+    conn = _FakeConnection.built[0]
+    assert not isinstance(conn, _FakeHTTPSConnection)
+    assert (conn.host, conn.port) == ("10.0.0.5", 3900)
+
+
+def test_the_default_api_stays_loopback_http(dub):
+    with pytest.raises(RuntimeError, match="connection opened"):
+        dub._get("http://localhost:8000", "/tasks/1")
+
+    conn = _FakeConnection.built[0]
+    assert not isinstance(conn, _FakeHTTPSConnection)
+    assert (conn.host, conn.port) == ("localhost", 8000)
+
+
+def test_a_non_http_api_scheme_is_refused(dub):
+    with pytest.raises(ValueError, match="http"):
+        dub._get("ftp://studio.example", "/tasks/1")
+
+    assert _FakeConnection.built == []
