@@ -103,3 +103,8 @@ resampling to its codec rate.
 The FFmpeg fallback caps compressed stream staging and decoded audio at 512 MiB
 each, and checks for 64 MiB of free temporary storage while copying. It rejects
 oversized output instead of returning a truncated clip.
+
+## Interface language
+
+In **Settings → General**, open **Language** and type to search, or use the arrow keys and Enter.
+In a short or zoomed window, the search field stays in view while the options scroll.

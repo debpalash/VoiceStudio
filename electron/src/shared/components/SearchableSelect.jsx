@@ -197,18 +197,21 @@ function ClassicSearchableSelect({
       // Flip above the trigger when there isn't enough room below (e.g. the last
       // dub segment row, near the viewport bottom) — otherwise a below-anchored
       // fixed menu runs off-screen and scrolling just re-pins it there. Also cap
-      // the list to the available space so the chosen side always fits.
+      // the entire popup so the search field and list share the available space.
       const GAP = 4;
       const vh = window.innerHeight;
-      const below = vh - r.bottom - GAP;
-      const above = r.top - GAP;
+      const margin = 8;
+      const top = Math.max(margin, r.bottom + GAP);
+      const bottom = Math.max(margin, vh - r.top + GAP);
+      const below = vh - top - margin;
+      const above = vh - bottom - margin;
       const openUp = below < 220 && above > below;
-      const listMax = Math.max(120, Math.floor(Math.min(280, openUp ? above : below)));
-      setMenuPos(
-        openUp
-          ? { bottom: vh - r.top + GAP, left, width, listMax }
-          : { top: r.bottom + GAP, left, width, listMax },
-      );
+      setMenuPos({
+        ...(openUp ? { bottom } : { top }),
+        left,
+        width,
+        maxHeight: Math.max(0, Math.floor(openUp ? above : below)),
+      });
     };
     place();
     window.addEventListener('scroll', place, true);
@@ -228,11 +231,11 @@ function ClassicSearchableSelect({
     }
   }, [open]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!open || !listRef.current) return;
     const el = listRef.current.querySelector(`[data-idx="${highlight}"]`);
     if (el) el.scrollIntoView({ block: 'nearest' });
-  }, [highlight, open]);
+  }, [highlight, open, menuPos?.maxHeight]);
 
   // Surface open/query state to an optional parent driver (#1219). Kept in
   // effects (not inline in handlers) so the reset-on-close above is included.
@@ -325,19 +328,20 @@ function ClassicSearchableSelect({
           <div
             ref={menuRef}
             className={`${menuClassName} z-[1000] bg-popover text-popover-foreground rounded-field ring-1 ring-border shadow-md overflow-hidden max-w-[calc(100vw-16px)] ${
-              menuPortal ? 'fixed' : 'absolute top-[calc(100%+4px)] left-0 right-0'
+              menuPortal ? 'fixed flex flex-col' : 'absolute top-[calc(100%+4px)] left-0 right-0'
             }`}
             style={
               menuPortal && menuPos
                 ? {
                     left: menuPos.left,
                     width: menuPos.width,
+                    maxHeight: menuPos.maxHeight,
                     ...(menuPos.bottom != null ? { bottom: menuPos.bottom } : { top: menuPos.top }),
                   }
                 : undefined
             }
           >
-            <div className="relative p-3 flex items-center gap-2">
+            <div className="relative p-3 flex shrink-0 items-center gap-2">
               <Search
                 size={12}
                 className="absolute left-5 top-1/2 -translate-y-1/2 text-[var(--chrome-fg-muted,var(--muted-foreground))] pointer-events-none"
@@ -369,7 +373,6 @@ function ClassicSearchableSelect({
               id={listboxId}
               aria-label={ariaLabel || placeholder}
               className="max-h-[280px] overflow-y-auto py-[2px] [&::-webkit-scrollbar]:w-[6px] [&::-webkit-scrollbar-thumb]:bg-[rgba(255,255,255,0.1)] [&::-webkit-scrollbar-thumb]:rounded-[3px]"
-              style={menuPortal && menuPos ? { maxHeight: menuPos.listMax } : undefined}
             >
               {flatItems.length === 0 && (
                 <div className="py-[8px] px-[10px] text-[0.65rem] text-[color:var(--text-secondary,var(--muted-foreground))] italic text-center">
