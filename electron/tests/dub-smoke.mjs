@@ -1077,6 +1077,14 @@ try {
   await page.getByRole('button', { name: 'Generate dubbing · 2 new clips', exact: true }).click();
   await generationNotice.getByRole('button', { name: /^Segment 91 of / }).click({ timeout: 5000 });
   await assertTimelineCueVisible('long-90');
+  assert.equal(
+    await page.locator('[data-dub-row-id="long-90"] [data-segment-options-trigger]').getAttribute('aria-expanded'),
+    'true',
+  );
+  const failedCueInspector = page.getByRole('dialog');
+  await failedCueInspector.getByRole('spinbutton', { name: 'Start', exact: true }).waitFor();
+  await page.keyboard.press('Escape');
+  await failedCueInspector.waitFor({ state: 'hidden' });
   await generationNotice.getByRole('button', { name: 'Dismiss', exact: true }).click();
   generationFailure = null;
   await page.setViewportSize({ width: 1400, height: 900 });

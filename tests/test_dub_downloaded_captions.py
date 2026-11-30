@@ -292,6 +292,25 @@ def test_caption_selection_matches_canonical_source_language_aliases():
     assert _select_downloaded_caption_track({"jv": cues, "jw": cues}, None) == "jv"
 
 
+def test_caption_import_prefers_known_spoken_language_to_download_hint(monkeypatch):
+    from api.routers import dub_core
+
+    job = {
+        "duration": 5.0,
+        "source_lang": "en",
+        "media_language": "de",
+        "youtube_subs": {
+            "en": [{"start": 0.5, "end": 2.0, "text": "This is the original."}],
+            "de": [{"start": 0.5, "end": 2.0, "text": "Dies ist die Übersetzung."}],
+        },
+    }
+    monkeypatch.setattr(dub_core, "_get_job", lambda job_id: job)
+    monkeypatch.setattr(dub_core, "_save_job", lambda job_id, saved: None)
+    result = dub_core.dub_use_downloaded_captions("job")
+    assert result["source_lang"] == "en"
+    assert result["segments"][0]["text"] == "This is the original."
+
+
 def test_caption_pass_announces_its_stage_and_keeps_video_percent_separate(monkeypatch, tmp_path):
     import yt_dlp
     from services import dub_pipeline as pipeline

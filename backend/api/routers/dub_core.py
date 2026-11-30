@@ -690,7 +690,7 @@ def dub_use_downloaded_captions(job_id: str):
         raise HTTPException(status_code=404, detail="No downloaded captions are available")
     caption_lang = _select_downloaded_caption_track(
         tracks,
-        job.get("source_lang_override") or job.get("media_language") or job.get("source_lang"),
+        job.get("source_lang_override") or job.get("source_lang") or job.get("media_language"),
     )
     if caption_lang is None:
         raise HTTPException(status_code=404, detail="No downloaded caption track identifies the spoken language")

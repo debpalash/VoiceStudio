@@ -430,6 +430,10 @@ export function DubPage() {
       segmentVirtualizer.scrollToIndex(index, { align: 'center', behavior: 'instant' }),
     );
   };
+  const openCueOptions = (id: string) => {
+    setExpandedSegmentId(id);
+    selectTranscriptSegment(id);
+  };
   useLayoutEffect(() => {
     const list = segmentList.current;
     const scroll = mainScroll.current;
@@ -783,13 +787,16 @@ export function DubPage() {
     });
     return uploadDub(file, subtitles, profileId, options);
   };
-  const removeVideo = async () => {
-    if (!sourceRemovable || !(await removeDubSource())) return;
+  const clearAuditions = useCallback(() => {
     livePreview.stop();
     segmentPreviewAbort.current?.abort();
     segmentPreviewAbort.current = null;
     setSegmentPreview(null);
     setPreviewingSegmentId(null);
+  }, [livePreview.stop]);
+  const removeVideo = async () => {
+    if (!sourceRemovable || !(await removeDubSource())) return;
+    clearAuditions();
     setPreview('original');
     setLocalSource(null);
   };
@@ -801,15 +808,11 @@ export function DubPage() {
     setSelectedSegmentId(null);
     setSelectedSegmentIds(new Set());
     setExpandedSegmentId(null);
-    livePreview.stop();
-    segmentPreviewAbort.current?.abort();
-    segmentPreviewAbort.current = null;
-    setSegmentPreview(null);
-    setPreviewingSegmentId(null);
+    clearAuditions();
     setGenerationReview(null);
     previewHandoff.current = null;
     setAudioOnlyPreview(false);
-  }, [session.jobId, livePreview.stop]);
+  }, [session.jobId, clearAuditions]);
 
   const segmentIssues = useMemo(() => dubSegmentIssues(session), [session]);
   const issueSeverities = useMemo(
@@ -1013,29 +1016,34 @@ export function DubPage() {
   };
   useLayoutEffect(() => {
     if (!guideDestination) return;
-    const element =
-      guideDestination === 'audio'
-        ? document.querySelector<HTMLElement>('[data-slot="dub-generation-plan"]') ||
-          voiceGuide.current
-        : guideDestination === 'source'
-          ? sourceGuide.current
-          : guideDestination === 'voice'
-            ? voiceGuide.current
-            : guideDestination === 'text'
-              ? languageGuide.current
-              : exportGuide.current;
-    if (guideDestination === 'voice') {
+    const destination =
+      guideDestination === 'voice' && guide.voiceReady && !guide.scriptReady
+        ? 'narration'
+        : guideDestination;
+    const locations = {
+      audio:
+        document.querySelector<HTMLElement>('[data-slot="dub-generation-plan"]') ||
+        voiceGuide.current,
+      source: sourceGuide.current,
+      voice: voiceGuide.current,
+      text: languageGuide.current,
+      export: exportGuide.current,
+      narration: document.querySelector<HTMLDetailsElement>('[data-slot="dub-narration"]'),
+    };
+    const element = locations[destination];
+    if (destination === 'voice') {
       const details = voiceGuide.current?.querySelector('details');
       if (details) details.open = true;
     }
-    if (guideDestination === 'export') {
+    if (destination === 'export') {
       const details = element?.querySelector('details');
       if (details) details.open = true;
     }
-    if (guideDestination === 'text') mainScroll.current?.scrollTo({ top: 0, behavior: 'smooth' });
+    if (destination === 'narration' && locations.narration) locations.narration.open = true;
+    if (destination === 'text') mainScroll.current?.scrollTo({ top: 0, behavior: 'smooth' });
     element?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     setGuideDestination(null);
-  }, [guideDestination, sidebarView, sidebarCollapsed]);
+  }, [guideDestination, guide.voiceReady, guide.scriptReady, sidebarView, sidebarCollapsed]);
 
   const splitAtCursor = (id: string, text: string) => {
     const remembered = cursors.current.get(id);
@@ -1187,10 +1195,7 @@ export function DubPage() {
         />
       )}
       <DubNarrationPanel
-        onLocate={(id) => {
-          setExpandedSegmentId(id);
-          selectTranscriptSegment(id);
-        }}
+        onLocate={openCueOptions}
         session={session}
         code={code}
         disabled={busy || Boolean(session.recovery)}
@@ -1208,10 +1213,7 @@ export function DubPage() {
             options={{}}
             readinessMessage={readinessMessage}
             onClose={() => {}}
-            onFix={(id) => {
-              setExpandedSegmentId(id);
-              selectTranscriptSegment(id);
-            }}
+            onFix={openCueOptions}
             onConfirm={() => void executeGeneration()}
           />
         )}
@@ -1590,6 +1592,7 @@ export function DubPage() {
             <DubProjects
               active={active}
               onOpened={() => {
+                clearAuditions();
                 setLocalSource(null);
                 setPreviewChoice(undefined);
                 setSidebarView('controls');
@@ -2051,8 +2054,7 @@ export function DubPage() {
                 onClose={() => setGenerationReview(null)}
                 onFix={(id) => {
                   setGenerationReview(null);
-                  setExpandedSegmentId(id);
-                  selectTranscriptSegment(id);
+                  openCueOptions(id);
                 }}
                 onConfirm={() => {
                   const options = generationReview;
@@ -2385,10 +2387,7 @@ export function DubPage() {
                   <DubIssuesPanel
                     session={session}
                     disabled={busy || Boolean(session.recovery)}
-                    onFocus={(id) => {
-                      setExpandedSegmentId(id);
-                      selectTranscriptSegment(id);
-                    }}
+                    onFocus={openCueOptions}
                     onRegenerate={(id) => generateTargets([id])}
                     regenerationBlocked={regenerationBlock}
                     onListen={
@@ -2512,7 +2511,7 @@ export function DubPage() {
                           <Button
                             size="sm"
                             variant="outline"
-                            onClick={() => selectTranscriptSegment(failedSpeechSegmentId)}
+                            onClick={() => openCueOptions(failedSpeechSegmentId)}
                           >
                             {t('batch.seg', {
                               current: failedSpeechRow + 1,
