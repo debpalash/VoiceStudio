@@ -383,12 +383,35 @@ _MP4_LANGUAGE_CODES = {
     "yo": "yor", "za": "zha", "zh": "zho", "zu": "zul",
 }
 
-# ISO 639-2 has a single Chinese code and a few shipped languages without
-# a two-letter counterpart. The other permitted tags come from the map.
+# ISO 639-2 has a single Chinese code. Include the remaining terminology
+# codes from the Library of Congress registry for three-letter inputs.
+# https://www.loc.gov/standards/iso639-2/ISO-639-2_utf-8.txt
 _MP4_CHINESE_CODES = frozenset({"cmn", "yue"})
-_MP4_ISO_639_2_CODES = frozenset(_MP4_LANGUAGE_CODES.values()) | {
-    "ast", "ceb", "fil", "haw", "mul", "und", "zxx",
-}
+_MP4_ISO_639_2_CODES = frozenset(_MP4_LANGUAGE_CODES.values()) | frozenset(
+    """
+    ace ach ada ady afa afh ain akk ale alg alt ang anp apa arc
+    arn arp art arw ast ath aus awa bad bai bal ban bas bat bej
+    bem ber bho bih bik bin bla bnt bra btk bua bug byn cad cai
+    car cau ceb cel chb chg chk chm chn cho chp chr chy cmc cnr
+    cop cpe cpf cpp crh crp csb cus dak dar day del den dgr din
+    doi dra dsb dua dum dyu efi egy eka elx enm ewo fan fat fil
+    fiu fon frm fro frr frs fur gaa gay gba gem gez gil gmh goh
+    gon gor got grb grc gsw gwi hai haw hil him hit hmn hsb hup
+    iba ijo ilo inc ine inh ira iro jbo jpr jrb kaa kab kac kam
+    kar kaw kbd kha khi kho kmb kok kos kpe krc krl kro kru kum
+    kut lad lah lam lez lol loz lua lui lun luo lus mad mag mai
+    mak man map mas mdf mdr men mga mic min mis mkh mnc mni mno
+    moh mos mul mun mus mwl mwr myn myv nah nai nap nds new nia
+    nic niu nog non nqo nso nub nwc nym nyn nyo nzi osa ota oto
+    paa pag pal pam pap pau peo phi phn pon pra pro raj rap rar
+    roa rom rup sad sah sai sal sam sas sat scn sco sel sem sga
+    sgn shn sid sio sit sla sma smi smj smn sms snk sog son srn
+    srr ssa suk sus sux syc syr tai tem ter tet tig tiv tkl tlh
+    tli tmh tog tpi tsi tum tup tut tvl tyv udm uga umb und vai
+    vot wak wal war was wen xal yao yap ypk zap zbl zen zgh znd
+    zun zxx zza
+    """.split()
+)
 
 def mp4_audio_language(code: str) -> str:
     """Map an app language or regional tag to a three-letter media language."""
@@ -397,4 +420,6 @@ def mp4_audio_language(code: str) -> str:
         return "zho"
     if base in _MP4_ISO_639_2_CODES:
         return base
+    if base in _MP4_LANGUAGE_CODES:
+        return _MP4_LANGUAGE_CODES[base]
     return _MP4_LANGUAGE_CODES.get(_CODE_ALIASES.get(base) or macrolanguage_of(base) or base, "und")

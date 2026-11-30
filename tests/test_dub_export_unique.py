@@ -113,6 +113,9 @@ _SUBPROC_ATTR = "create_subprocess_" + "exec"  # dodge overzealous code-scan hoo
     ("yue-HK", "zho"),
     ("fre", "fra"),
     ("fil", "fil"),
+    ("kab", "kab"),
+    ("gsw-CH", "gsw"),
+    ("nb", "nob"),
     ("zh-Hant", "zho"),
     ("qxy", "und"),
 ])
