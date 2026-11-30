@@ -103,6 +103,9 @@ def test_local_recovery_identity_is_captured_before_native_load(manager, monkeyp
 
     weights = tmp_path / "model.safetensors"
     weights.write_bytes(b"before load")
+    tokenizer = tmp_path / "audio_tokenizer"
+    tokenizer.mkdir()
+    (tokenizer / "model.safetensors").write_bytes(b"tokenizer")
     monkeypatch.setenv("OMNIVOICE_MODEL", str(tmp_path))
     loaded, _ = _configure_sync_load(manager, monkeypatch)
     expected = local_model_paths.loading_fingerprint(str(tmp_path))
