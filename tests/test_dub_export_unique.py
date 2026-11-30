@@ -131,6 +131,7 @@ class TestDubExportUniqueness:
         assert response.status_code == 200, response.text
         assert response.headers["content-type"] == "video/mp4"
         assert response.headers["accept-ranges"] == "bytes"
+        assert response.headers["cache-control"] == "private, no-cache"
         assert response.content == b""
         run_ffmpeg.assert_not_called()
         assert not (job_dir / "exports" / "preview_v2_es_surgical_v2_no_vocals.mp4").exists()
@@ -138,6 +139,7 @@ class TestDubExportUniqueness:
     def test_preview_is_faststart_and_reuses_immutable_cache(self, app_client):
         client, dc, dx, tmp = app_client
         job_id, job_dir = _seed_job_with_tracks(dc, tmp)
+        dc._dub_jobs[job_id]["dubbed_tracks"]["es"]["publication"] = "published-mix"
         commands = []
 
         async def fake_run(cmd, **_kwargs):
@@ -149,8 +151,9 @@ class TestDubExportUniqueness:
             patch.object(dx, "find_ffmpeg", return_value="ffmpeg"),
             patch.object(dx, "run_ffmpeg", new=fake_run),
         ):
-            first = client.get(f"/dub/preview-video/{job_id}", params={"lang": "es"})
-            second = client.get(f"/dub/preview-video/{job_id}", params={"lang": "es"})
+            params = {"lang": "es", "publication": "published-mix"}
+            first = client.get(f"/dub/preview-video/{job_id}", params=params)
+            second = client.get(f"/dub/preview-video/{job_id}", params=params)
 
         assert first.status_code == 200, first.text
         assert second.status_code == 200, second.text
@@ -159,6 +162,35 @@ class TestDubExportUniqueness:
         assert first.headers["cache-control"] == "private, max-age=31536000, immutable"
         assert first.headers["accept-ranges"] == "bytes"
         assert (job_dir / "exports" / "preview_v2_es_surgical_v2_no_vocals.mp4").is_file()
+
+    def test_superseded_unversioned_mux_cannot_cache_under_replacement(self, app_client):
+        client, dc, dx, tmp = app_client
+        job_id, _ = _seed_job_with_tracks(dc, tmp)
+        track = dc._dub_jobs[job_id]["dubbed_tracks"]["es"]
+        track["publication"] = "first-mix"
+        commands = []
+
+        async def fake_run(cmd, **_kwargs):
+            commands.append(cmd)
+            if len(commands) == 1:
+                track["publication"] = "second-mix"
+                Path(cmd[-2]).write_bytes(b"old video")
+            else:
+                Path(cmd[-2]).write_bytes(b"new video")
+            return 0, b"", b""
+
+        preview = f"/dub/preview-video/{job_id}"
+        with (
+            patch.object(dx, "find_ffmpeg", return_value="ffmpeg"),
+            patch.object(dx, "run_ffmpeg", new=fake_run),
+        ):
+            old = client.get(preview, params={"lang": "es"})
+            new = client.get(preview, params={"lang": "es", "publication": "second-mix"})
+
+        assert old.status_code == 409, old.text
+        assert new.status_code == 200, new.text
+        assert new.content == b"new video"
+        assert len(commands) == 2
 
     def test_original_only_resolves_stale_default_before_retime(self, app_client):
         client, dc, dx, tmp = app_client

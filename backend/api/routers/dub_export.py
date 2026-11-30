@@ -1366,14 +1366,33 @@ async def dub_preview_video(
     if not preview_path.startswith(_base + os.sep):
         raise HTTPException(status_code=400, detail="Invalid path")
 
-    track_mtime = os.path.getmtime(track_path)
+    # Match both the published mix and the file that the mux opened.
+    track_stat = os.stat(track_path)
+    track_identity = (track_info.get("publication"), track_stat.st_mtime_ns, track_stat.st_size)
+    cache_identity = json.dumps(track_identity).encode("ascii")
+    revision_path = os.path.realpath(preview_path + ".mix-version")
+    if not revision_path.startswith(exports_dir + os.sep):
+        raise HTTPException(status_code=400, detail="Invalid path")
+    cache_revision = Path(revision_path)
+
+    def _require_preview_snapshot() -> None:
+        current_job = _get_job(job_id) or {}
+        current_track = current_job.get("dubbed_tracks", {}).get(lang) or {}
+        if not current_track:
+            raise HTTPException(status_code=409, detail="The dubbed mix has been replaced")
+        try:
+            current_stat = os.stat(track_path)
+            current_identity = (current_track.get("publication"), current_stat.st_mtime_ns, current_stat.st_size)
+        except FileNotFoundError:
+            current_identity = None
+        if current_identity != track_identity:
+            raise HTTPException(status_code=409, detail="The dubbed mix has been replaced")
 
     def _cache_ok() -> bool:
-        return (
-            os.path.exists(preview_path)
-            and os.path.getsize(preview_path) > 0
-            and os.path.getmtime(preview_path) >= track_mtime
-        )
+        try:
+            return os.path.getsize(preview_path) > 0 and cache_revision.read_bytes() == cache_identity
+        except OSError:
+            return False
 
     # Vidstack probes extensionless routes with HEAD before choosing a native
     # provider. Confirm that this preview is valid without starting an ffmpeg
@@ -1383,7 +1402,7 @@ async def dub_preview_video(
         "Accept-Ranges": "bytes",
     }
     if request.method == "HEAD":
-        _require_current_dub_publication(job, lang, publication)
+        _require_preview_snapshot()
         if _cache_ok():
             headers["Content-Length"] = str(os.path.getsize(preview_path))
         return Response(media_type="video/mp4", headers=headers)
@@ -1535,7 +1554,7 @@ async def dub_preview_video(
                 raise Exception(stderr.decode(errors="replace") if stderr else "ffmpeg mux non-zero")
             if not os.path.exists(mux_path) or os.path.getsize(mux_path) == 0:
                 raise Exception("preview mux produced empty file")
-            _require_current_dub_publication(job, lang, publication)
+            _require_preview_snapshot()
         except asyncio.TimeoutError:
             _discard_tmp()
             raise HTTPException(status_code=504, detail="preview mux timed out")
@@ -1557,12 +1576,13 @@ async def dub_preview_video(
                     logger.debug("retime intermediate cleanup failed: %s", e)
 
         os.replace(mux_path, preview_path)
+        cache_revision.write_bytes(cache_identity)
 
     async with _preview_lock(preview_path):
-        _require_current_dub_publication(job, lang, publication)
+        _require_preview_snapshot()
         if not _cache_ok():
             await _mux_preview()
-        _require_current_dub_publication(job, lang, publication)
+        _require_preview_snapshot()
 
     # Validated publication URLs can reuse local ranges after switching tracks.
     return FileResponse(preview_path, media_type="video/mp4", headers=headers)

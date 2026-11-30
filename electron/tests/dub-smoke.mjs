@@ -947,11 +947,18 @@ try {
         const media = document.querySelector('[data-slot="dub-monitor"] video');
         return media?.currentSrc.includes('publication=replacement-mix') && media.readyState >= 2;
       });
+      await picture.evaluate((media) => {
+        globalThis.__replacementMixStart = undefined;
+        media.addEventListener('seeking', () => {
+          globalThis.__replacementMixStart = media.currentTime;
+        }, { once: true });
+      });
       await timeline.locator('[data-timeline-segment]').first().dblclick();
       await page.waitForFunction(() => {
         const media = document.querySelector('[data-slot="dub-monitor"] video');
         return media && media.currentTime >= 2.8 && media.currentTime < 3.25 && media.paused;
       });
+      assert.ok(Math.abs(await page.evaluate(() => globalThis.__replacementMixStart) - 2.4) < 0.05);
     } finally {
       publishedServerTracks = {};
       await page.evaluate(async (prior) => {

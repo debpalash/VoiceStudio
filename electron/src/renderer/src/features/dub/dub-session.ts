@@ -3106,7 +3106,8 @@ export function openDubProject(project: DubProject): boolean {
   return true;
 }
 export function attachDubProject(snapshot: DubSession, project: DubProject) {
-  if (dubSession.state === snapshot) {
+  const current = dubSession.state;
+  if (current.jobId === snapshot.jobId && current.project === snapshot.project) {
     patch({ project });
     persist();
   }

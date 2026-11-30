@@ -60,6 +60,7 @@ it.each(['transport', 'too-large'] as const)(
 );
 import {
   applyDubQc,
+  attachDubProject,
   applyDubTranslationRows,
   replaceDubSegmentTexts,
   restoreDubSegments,
@@ -184,6 +185,29 @@ it('keeps an intentionally silent translation after switching away and back', ()
   } finally {
     dubSession.setState(() => prior);
     clearDubEditHistory();
+  }
+});
+
+it('links a completed first save to its edited draft and preserves a different saved copy', () => {
+  const prior = dubSession.state;
+  try {
+    dubSession.setState((state) => ({ ...state, jobId: 'shared-job', project: undefined }));
+    const unsaved = dubSession.state;
+    dubSession.setState((state) => ({ ...state, filename: 'edited.wav' }));
+    const saved = { id: 'first-save', name: 'First save', state: {} };
+    attachDubProject(unsaved, saved);
+    expect(dubSession.state.project?.id).toBe('first-save');
+    expect(dubSession.state.filename).toBe('edited.wav');
+
+    const oldDraft = dubSession.state;
+    dubSession.setState((state) => ({
+      ...state,
+      project: { id: 'another-copy', name: 'Another copy', state: {} },
+    }));
+    attachDubProject(oldDraft, saved);
+    expect(dubSession.state.project?.id).toBe('another-copy');
+  } finally {
+    dubSession.setState(() => prior);
   }
 });
 

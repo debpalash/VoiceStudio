@@ -46,7 +46,7 @@ import { DisabledReason, firstReason } from '@/components/disabled-reason';
 import { AgentFixButton } from '@/components/agent-fix-button';
 import { getBridge } from '@/components/bridge';
 import { WorkspaceHeader } from '@/components/app-shell/workspace-header';
-import { hasCompleteTranslation, multiLangTargets } from '@shared/utils/multiLang';
+import { hasCompleteTranslation, multiLangTargets, translationProgressByCode } from '@shared/utils/multiLang';
 import { castSpeakers } from '@shared/utils/segments';
 import { DubExportPanel } from './dub-export-panel';
 import { DubEmptyState } from './dub-empty-state';
@@ -370,7 +370,7 @@ export function DubPage() {
     play: boolean;
     seekId: number;
   } | null>(null);
-  const pendingCueRange = useRef<{ start: number; end: number; track: string; seekId: number } | null>(null);
+  const pendingCueRange = useRef<{ cueId: string; track: string; seekId: number } | null>(null);
   const previewPosition = useRef<{ source: string; url: string; time: number; play: boolean }>(null);
   const [audioOnlyPreview, setAudioOnlyPreview] = useState(false);
   const reviewMode = useReviewMode();
@@ -437,7 +437,7 @@ export function DubPage() {
   const previewBounds = (segment: (typeof session.segments)[number]) =>
     cuePlaybackBounds(playbackCuesByLang, preview, segment);
   const seekToSegment = (segment: (typeof session.segments)[number]) => {
-    if (!hasMonitor) return;
+    if (!hasMonitor || !canSeekPreview) return;
     requestPlaybackSeek(playbackSource, previewBounds(segment).start, {
       track: preview,
       deferClamping: true,
@@ -528,11 +528,20 @@ export function DubPage() {
       return readPublishedCuePlayback(result.tracks);
     },
   });
-  const savedPlaybackCues = session.project && publishedPlayback.isPending ? undefined : session.cuePlaybackByLang;
+  const publicationLookupPending = Boolean(session.project && session.tracks.length && publishedPlayback.isPending);
+  const canSeekPreview = preview === 'original' || !publicationLookupPending;
+  const savedPlaybackCues = publicationLookupPending ? undefined : session.cuePlaybackByLang;
   const playbackCuesByLang = useMemo(() => ({
     ...savedPlaybackCues,
     ...Object.fromEntries(Object.entries(publishedPlayback.data ?? {}).map(([track, mix]) => [track, mix.cues])),
   }), [publishedPlayback.data, savedPlaybackCues]);
+  const cueRangeForTrack = useCallback((track: string, id: string) => {
+    const cue = session.segments.find((item) => item.id === id);
+    if (!cue) return undefined;
+    const published = publishedPlayback.data?.[track];
+    if (published) return Object.hasOwn(published.cues, id) ? published.cues[id] : undefined;
+    return cuePlaybackBounds(playbackCuesByLang, track, cue);
+  }, [session.segments, publishedPlayback.data, playbackCuesByLang]);
   const editsDifferentTrack = preview !== 'original' && preview !== code;
   const canEditPreviewCue = !editsDifferentTrack || Boolean(previewLanguage && !session.narration?.enabled);
   const setPreview = (track: string) => setPreviewChoice({ job: session.jobId, track });
@@ -591,7 +600,7 @@ export function DubPage() {
     if (session.quality !== 'agent') lastEngineQuality.current = session.quality;
   }, [session.quality]);
   const activeTranslatedCount = code
-    ? session.segments.filter((segment) => Boolean(segment.translations?.[code]?.trim())).length
+    ? translationProgressByCode(session.segments, [{ lang: target, code }])[code].ready
     : 0;
   const provider = engines.data?.engines.find((item) => item.id === engines.data?.active);
   const argosTargets = batchTargets.map((item) => item.code);
@@ -730,8 +739,11 @@ export function DubPage() {
     pendingCueRange.current = null;
     const latestSeek = getPlaybackSeekId(playbackSource, preview);
     if (range?.track === preview && latestSeek <= range.seekId) {
-      requestPlaybackRange(playbackSource, range.start, range.end, preview);
-      return;
+      const bounds = cueRangeForTrack(preview, range.cueId);
+      if (bounds) {
+        requestPlaybackRange(playbackSource, bounds.start, bounds.end, preview);
+        return;
+      }
     }
     if (!handoff || latestSeek > handoff.seekId) return;
     const duration = Number.isFinite(player.duration) ? player.duration : handoff.time;
@@ -744,7 +756,7 @@ export function DubPage() {
       play: handoff.play,
     };
     if (handoff.play) void player.play().catch(() => {});
-  }, [playbackSource, preview, source]);
+  }, [cueRangeForTrack, playbackSource, preview, source]);
   const stage = dubStageKey(session);
   const progressPercent = dubProgressPercent(session);
   useEffect(() => {
@@ -2098,7 +2110,7 @@ export function DubPage() {
                     segments={session.segments}
                     playbackBounds={previewBounds}
                     publishedCues={preview === 'original' ? undefined : playbackCuesByLang[preview]}
-                    disabled={busy || Boolean(session.recovery) || !canEditPreviewCue}
+                    disabled={busy || Boolean(session.recovery) || !canEditPreviewCue || !canSeekPreview}
                     onEdit={(id) => {
                       if (!canEditPreviewCue) return;
                       if (editsDifferentTrack && previewLanguage &&
@@ -2137,7 +2149,7 @@ export function DubPage() {
                 <DubTimeline
                   playbackSource={playbackSource}
                   playbackTrack={preview}
-                  canPlay={hasMonitor}
+                  canPlay={hasMonitor && canSeekPreview}
                   segments={session.segments}
                   disabled={busy || Boolean(session.recovery)}
                   mediaDuration={dubCueEditDuration(session)}
@@ -2544,30 +2556,23 @@ export function DubPage() {
                     onRegenerate={(id) => generateTargets([id])}
                     regenerationBlocked={regenerationBlock}
                     onListen={
-                      code && guide.audioReady && previewTracks.includes(code)
+                      code && guide.audioReady && previewTracks.includes(code) && !publicationLookupPending
                         ? (id) => {
-                            const row = session.segments.find((s) => s.id === id);
-                            if (row) {
-                              const { start, end } = cuePlaybackBounds(
-                                playbackCuesByLang,
-                                code,
-                                row,
-                              );
-                              if (preview !== code) {
-                                capturePreviewPosition();
-                                pendingCueRange.current = {
-                                  start,
-                                  end,
-                                  seekId: getPlaybackSeekId(playbackSource),
-                                  track: code,
-                                };
-                                setPreview(code);
-                              } else {
-                                previewHandoff.current = null;
-                                pendingCueRange.current = null;
-                                requestPlaybackRange(playbackSource, start, end, preview);
-                              }
+                            if (preview !== code) {
+                              capturePreviewPosition();
+                              pendingCueRange.current = {
+                                cueId: id,
+                                seekId: getPlaybackSeekId(playbackSource),
+                                track: code,
+                              };
+                              setPreview(code);
+                              return;
                             }
+                            const bounds = cueRangeForTrack(code, id);
+                            if (!bounds) return;
+                            previewHandoff.current = null;
+                            pendingCueRange.current = null;
+                            requestPlaybackRange(playbackSource, bounds.start, bounds.end, preview);
                           }
                         : undefined
                     }

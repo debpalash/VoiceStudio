@@ -82,6 +82,7 @@ or subtitles are waiting to be prepared.
 In translation review, editing a cue fills in the active language and preserves
 the original text and other translations. An intentionally cleared translation
 stays empty when you switch languages and return.
+Batch generation keeps that cue silent when it reuses the translation.
 
 Local-file preparation offers **Keep music and ambience**, initially on (as
 before) and remembered for later uploads. Choosing voice only skips both Demucs

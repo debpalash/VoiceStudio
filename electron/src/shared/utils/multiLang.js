@@ -5,11 +5,14 @@ function languageProgress(segments, code) {
   let ready = 0;
   let total = 0;
   for (const segment of segments || []) {
-    const source = segment.text_original || segment.text || '';
+    const source = segment.text_original ?? segment.text ?? '';
     if (!String(source).trim()) continue;
     total += 1;
     const translated = segment.translations?.[code];
-    if (typeof translated === 'string' && translated.trim()) ready += 1;
+    // The editor writes an empty entry when a cue is intentionally silent.
+    // Providers omit the entry on failure and may leave a language error.
+    const failed = segment.translate_errors?.[code] || (!segment.translate_errors && segment.translate_error);
+    if (!failed && typeof translated === 'string' && (translated === '' || translated.trim())) ready += 1;
   }
   return { ready, total };
 }
