@@ -581,6 +581,27 @@ try {
     queryClient.setQueryData(queryKeys.engines, engines);
   }, savedEngines);
 
+  // Cleanup must expose progress and Cancel even with a finished dub and setup closed.
+  if ((await setup.getAttribute('aria-expanded')) === 'true') await setup.click();
+  let finishCleanup;
+  const pendingCleanup = new Promise((resolve) => { finishCleanup = resolve; });
+  await page.route('**/api/dub/cleanup-segments/fixture', async (route) => {
+    await pendingCleanup;
+    return route.fulfill({ json: route.request().postDataJSON() });
+  });
+  const toolbar = page.locator('[data-slot="dub-transcript-toolbar"]');
+  await toolbar.getByRole('button', { name: 'More actions', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Clean Up', exact: true }).click();
+  const runningCleanup = page.locator('[data-slot="dub-transcript"] footer')
+    .filter({ hasText: 'Clean Up' });
+  try {
+    await runningCleanup.getByRole('status').waitFor();
+    assert.equal(await runningCleanup.getByRole('button', { name: 'Cancel', exact: true }).isEnabled(), true);
+  } finally {
+    finishCleanup();
+  }
+  await runningCleanup.waitFor({ state: 'hidden' });
+
   await monitor.getByRole('button', { name: 'Export', exact: true }).click();
   assert.equal(await page.getByRole('button', { name: 'Save…', exact: true }).isEnabled(), true);
   if (video) {
