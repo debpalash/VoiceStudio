@@ -17,7 +17,10 @@ vi.mock('../dub/dub-session', () => ({
   useDubSession: () => mocks.session,
   openDubProject: mocks.open,
 }));
-vi.mock('../longform/longform-session', () => ({ useLongformSession: () => ({ active: null }) }));
+vi.mock('../longform/longform-session', () => ({
+  longformSession: { state: { active: null } },
+  useLongformSession: () => ({ active: null }),
+}));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 import { ProfileUsagePanel } from './profile-usage';
 import { clearDubInputFiles, setDubInputSelection } from '../dub/dub-input-selection';

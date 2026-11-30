@@ -105,11 +105,11 @@ export function DubSourcePanel({
       });
     else setDubInputSelection({ media: file, step: 1 });
   };
-  const linkForm = (
+  const linkForm = (replacement = false) => (
     <DubUrlForm
       disabled={locked || cancelling}
-      autoFocus={linkMode}
-      onCancel={linkMode ? () => setLinkModeJob(null) : undefined}
+      autoFocus={replacement}
+      onCancel={replacement ? () => setLinkModeJob(null) : undefined}
       onSubmit={(url, cookies, fetchSubs) => {
         onUrl(url, cookies, fetchSubs);
         setLinkModeJob(null);
@@ -319,7 +319,7 @@ export function DubSourcePanel({
                     <LinkIcon aria-hidden="true" className="size-4" />
                     {t('dub.use_link')}
                   </summary>
-                  <div className="mt-2">{linkForm}</div>
+                  <div className="mt-2">{linkForm()}</div>
                 </details>
               </div>
             </div>
@@ -421,7 +421,7 @@ export function DubSourcePanel({
             onToggleLink={() => setLinkModeJob(linkMode ? null : session.jobId)}
             onRemove={onRemove}
           />
-          {linkMode && linkForm}
+          {linkMode && linkForm(true)}
           {session.skipTranscription && !session.segments.length && session.phase === 'editing' && (
             // The media is prepared but its SRT did not import (or a reload lost
             // the file): choosing it again imports into this project, without ASR.

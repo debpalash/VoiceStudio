@@ -269,6 +269,7 @@ export function ProjectsPage() {
           if (dubSession.state !== snapshot || dubInputSelection.state !== selectedInputs) {
             throw new Error(t('projects.draft_changed'));
           }
+          if (longformSession.state.active) throw new Error(t('audiobook.blocked.busy'));
           if (!openDubProject(project)) throw new Error(t('sidebarTools.wait'));
           await navigate({ to: '/dub' });
         }

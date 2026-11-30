@@ -169,6 +169,32 @@ it('preserves silent and completed cues during automatic batch translation', asy
   }
 });
 
+it.each([true, false])('retries another language without replacing the displayed cue or its QC (failed rows only %s)', async (retryFailed) => {
+  const prior = dubSession.state;
+  try {
+    const spanishQc = { qc_flagged: true, qc_recognized: 'Hola' };
+    dubSession.setState((state) => ({
+      ...state,
+      jobId: 'retry-language', phase: 'editing', recovery: null, quality: 'fast', target: 'Spanish',
+      segments: [{
+        id: 'a', start: 0, end: 1, text: 'Hola', text_original: 'Hello',
+        translations: { es: 'Hola' }, translate_errors: { fr: 'Network failure' },
+        ...spanishQc, qcByLang: { es: spanishQc },
+      }],
+    }));
+    vi.mocked(apiJson).mockReset().mockResolvedValueOnce([]).mockResolvedValueOnce({
+      translated: [{ id: 'a', text: 'Bonjour' }],
+    });
+    await expect(translateDub('fr', 'google', { retryFailed, keepActiveLanguage: true })).resolves.toBe(true);
+    expect(dubSession.state.segments[0]).toMatchObject({
+      text: 'Hola', translations: { es: 'Hola', fr: 'Bonjour' }, ...spanishQc, qcByLang: { es: spanishQc },
+    });
+    expect(dubSession.state.segments[0].translate_errors).toBeUndefined();
+  } finally {
+    dubSession.setState(() => prior);
+  }
+});
+
 it('corrects the source in a fresh transcript and scopes later edits to the active translation', () => {
   const prior = dubSession.state;
   try {

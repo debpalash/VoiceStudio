@@ -500,6 +500,11 @@ def _import(directory: Path,source: Path,allow_voices: bool):
                 # audio. Draft text can fill gaps in that older track metadata.
                 existing_translations = job.get('segments_i18n')
                 retained_tracks = job.get('dubbed_tracks') or {}
+                retained_positions = {
+                    str(segment.get('id') if segment.get('id') is not None else index): str(index)
+                    for index, segment in enumerate(job.get('segments') or [])
+                    if isinstance(segment, dict)
+                }
                 translations_by_track = {
                     code: dict(texts)
                     for code, texts in existing_translations.items()
@@ -509,10 +514,10 @@ def _import(directory: Path,source: Path,allow_voices: bool):
                     code = language['code']
                     existing = translations_by_track.get(code, {})
                     texts = dict(existing)
-                    for index, segment in enumerate(segments):
+                    for segment in segments:
                         cue = segment['id']
                         fallback = segment.get('translations', {}).get(code, segment['text_original'])
-                        texts[cue] = existing.get(cue, existing.get(str(index), fallback))
+                        texts[cue] = existing.get(cue, existing.get(retained_positions.get(cue), fallback))
                     translations_by_track[code] = texts
                 job['segments_i18n'] = translations_by_track
                 state.update(dubJobId=identifier,dubFilename=source_asset,dubSegments=segments,dubLang=target['name'],dubLangCode=target['code'],dubTracks=[t['code'] for t in doc.get('targets',[])],dubStep='editing',inputType='audio' if doc.get('audioOnly') else 'video')

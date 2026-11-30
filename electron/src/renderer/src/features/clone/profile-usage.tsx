@@ -9,7 +9,7 @@ import { Button } from '@/components/ui/button';
 import { PipelineFailure } from '@/components/pipeline-failure';
 import { dubInputSelection, useHasStagedDubInputs } from '../dub/dub-input-selection';
 import { dubSession, openDubProject, useDubSession } from '../dub/dub-session';
-import { useLongformSession } from '../longform/longform-session';
+import { longformSession, useLongformSession } from '../longform/longform-session';
 import type { DubProject } from '../projects/project-format';
 
 export function ProfileUsagePanel({ id }: { id: string }) {
@@ -40,6 +40,7 @@ export function ProfileUsagePanel({ id }: { id: string }) {
       const project = await apiJson<DubProject>('/projects/' + encodeURIComponent(projectId));
       if (dubSession.state !== snapshot || dubInputSelection.state !== selectedInputs)
         throw new Error(t('projects.draft_changed'));
+      if (longformSession.state.active) throw new Error(t('audiobook.blocked.busy'));
       if (!openDubProject(project)) throw new Error('Project is busy');
       await navigate({ to: '/dub' });
     } catch (error) {

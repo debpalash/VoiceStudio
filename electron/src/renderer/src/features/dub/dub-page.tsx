@@ -1362,6 +1362,7 @@ export function DubPage() {
         />
       )}
       <DubNarrationPanel
+        key={playbackSource}
         onLocate={openCueOptions}
         onUseCaptions={() => {
           setSidebarView('controls');

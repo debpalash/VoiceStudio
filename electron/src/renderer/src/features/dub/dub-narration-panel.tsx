@@ -1,5 +1,5 @@
 import { DubScriptComparison } from './dub-script-comparison';
-import { useEffect, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DownloadIcon, LayersIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -45,6 +45,8 @@ export function DubNarrationPanel({
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [savedPath, setSavedPath] = useState('');
+  const saveScope = useRef(0);
+  useLayoutEffect(() => () => { saveScope.current += 1; }, [session.jobId, session.playbackDraftId]);
   if (!session.jobId || (!session.segments.length && !session.narration?.enabled)) return null;
   const active = Boolean(session.narration?.enabled),
     captions = session.narration?.captions || session.segments;
@@ -58,6 +60,8 @@ export function DubNarrationPanel({
   );
   const download = async () => {
     if (!session.narration) return;
+    const scope = saveScope.current;
+    const currentDraft = () => saveScope.current === scope;
     setSaving(true);
     setError('');
     try {
@@ -72,7 +76,7 @@ export function DubNarrationPanel({
           suggestedName: name,
           data: new TextEncoder().encode(data),
         });
-        if (saved && !saved.canceled && saved.path) setSavedPath(saved.path);
+        if (saved && !saved.canceled && saved.path && currentDraft()) setSavedPath(saved.path);
       } else {
         const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
         const link = document.createElement('a');
@@ -82,9 +86,9 @@ export function DubNarrationPanel({
         setTimeout(() => URL.revokeObjectURL(url), 30000);
       }
     } catch (error) {
-      setError(describeError(error));
+      if (currentDraft()) setError(describeError(error));
     } finally {
-      setSaving(false);
+      if (currentDraft()) setSaving(false);
     }
   };
   return (

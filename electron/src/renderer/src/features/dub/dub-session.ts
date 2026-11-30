@@ -2047,7 +2047,7 @@ export async function translateDubWithAgent(
 export async function translateDub(
   target: string,
   provider: string,
-  options: { retryFailed?: boolean; forGeneration?: boolean } = {},
+  options: { retryFailed?: boolean; forGeneration?: boolean; keepActiveLanguage?: boolean } = {},
 ): Promise<boolean> {
   if (dubSession.state.narration?.enabled) setDubNarrationEnabled(false);
   const snapshot = dubSession.state;
@@ -2088,6 +2088,7 @@ export async function translateDub(
         retry: () =>
           translateDub(target, provider, {
             forGeneration: options.forGeneration,
+            keepActiveLanguage: true,
             retryFailed: Boolean(
               dubSession.state.segments.some((s) => s.translate_errors?.[target]),
             ),
@@ -2196,12 +2197,16 @@ export async function translateDub(
       agentFallback = fallback && snapshot.quality === 'agent';
       const rows = new Map(translated.translated.map((row) => [String(row.id), row]));
       const editedLanguage = translationTargetCode(snapshot.target);
+      const scopedRetry = options.retryFailed || options.keepActiveLanguage;
+      const updateActive = !scopedRetry || !editedLanguage || editedLanguage === target;
       clearDubEditHistory();
       patch({
-        quality: fallback && !agentFallback ? 'fast' : snapshot.quality,
-        translationFallback: fallback,
-        dialectIgnored,
-        dialectUsed,
+        ...(updateActive && {
+          quality: fallback && !agentFallback ? 'fast' : snapshot.quality,
+          translationFallback: fallback,
+          dialectIgnored,
+          dialectUsed,
+        }),
         segments: snapshot.segments.map((segment) => {
           const row = rows.get(segment.id);
           if (!row) return segment;
@@ -2211,17 +2216,25 @@ export async function translateDub(
           if (agentGenerated) agentLanguages.add(target);
           else agentLanguages.delete(target);
           const translateErrors = { ...segment.translate_errors };
+          if (editedLanguage && segment.translate_error && !segment.translate_errors)
+            translateErrors[editedLanguage] = segment.translate_error;
           if (row?.error) translateErrors[target] = row.error;
           else delete translateErrors[target];
-          return {
-            ...(row.error ? segment : withoutCueSource(invalidateQc(segment, target, editedLanguage))),
-            text: translatedText,
+          const cue = row.error ? segment : invalidateQc(segment, target, editedLanguage);
+          const scoped = {
+            ...(row.error || !updateActive ? cue : withoutCueSource(cue)),
             translations: {
               ...segment.translations,
-              ...(row?.error ? {} : { [target]: translatedText }),
+              ...(row.error ? {} : { [target]: translatedText }),
             },
-            translate_error: row?.error,
             translate_errors: Object.keys(translateErrors).length ? translateErrors : undefined,
+            agent_generated_langs: agentLanguages.size ? [...agentLanguages] : undefined,
+          };
+          if (!updateActive) return scoped;
+          return {
+            ...scoped,
+            text: translatedText,
+            translate_error: row?.error,
             translate_degraded: row?.degraded,
             translation_skipped: undefined,
             translate_literal: row?.literal,
@@ -2230,10 +2243,9 @@ export async function translateDub(
             rate_error: row?.rate_error,
             plan: row?.plan,
             agent_generated_lang: agentGenerated ? target : undefined,
-            agent_generated_langs: agentLanguages.size ? [...agentLanguages] : undefined,
           };
         }),
-        phase: 'editing',
+        phase: updateActive ? 'editing' : snapshot.phase,
       });
       if (translated.translated.some((row) => row.error))
         throw new Error('Some translation segments failed');

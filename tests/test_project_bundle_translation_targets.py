@@ -101,7 +101,7 @@ def test_import_preserves_the_subtitle_text_of_a_retained_render(handoff, monkey
         {'id': 'second', 'start': 1, 'end': 2, 'text': 'Source two'},
         {'id': 'third', 'start': 2, 'end': 3, 'text': 'Source three', 'translations': {'fr': 'Trois'}},
     ]
-    state = {'dubJobId': 'job', 'dubSegments': segments, 'dubLangCode': 'en',
+    state = {'dubJobId': 'job', 'dubSegments': [segments[1], segments[0], segments[2]], 'dubLangCode': 'en',
              'dubLang': 'English', 'dubTracks': ['fr'], 'inputType': 'audio'}
     job = {'video_path': str(source), 'audio_path': str(source), 'segments': segments,
            'dubbed_tracks': {'fr': {'path': str(source)}},
