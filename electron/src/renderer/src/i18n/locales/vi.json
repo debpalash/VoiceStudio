@@ -1754,6 +1754,7 @@
     "story": "Truyện"
   },
   "projectActions": {
+    "saved_snapshot": "Đã lưu bản sao. Bản nháp hiện tại vẫn đang mở.",
     "switch": "Chuyển dự án",
     "save_new": "Lưu và bắt đầu dự án mới",
     "start_unsaved": "Bắt đầu mà không lưu",

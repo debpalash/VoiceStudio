@@ -1754,6 +1754,7 @@
     "voice_profiles": "声音配置"
   },
   "projectActions": {
+    "saved_snapshot": "已保存快照。当前草稿仍处于打开状态。",
     "switch": "切换项目",
     "save_new": "保存并新建项目",
     "start_unsaved": "不保存并开始",

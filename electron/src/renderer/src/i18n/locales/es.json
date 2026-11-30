@@ -1756,6 +1756,7 @@
     "story": "Historia"
   },
   "projectActions": {
+    "saved_snapshot": "Se guardó la copia. Tu borrador actual sigue abierto.",
     "switch": "Cambiar de proyecto",
     "save_new": "Guardar y empezar otro proyecto",
     "start_unsaved": "Empezar sin guardar",

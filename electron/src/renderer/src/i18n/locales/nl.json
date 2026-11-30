@@ -1754,6 +1754,7 @@
     "story": "Verhaal"
   },
   "projectActions": {
+    "saved_snapshot": "De momentopname is opgeslagen. Je huidige concept blijft open.",
     "switch": "Wisselen van project",
     "save_new": "Opslaan en nieuw project starten",
     "start_unsaved": "Starten zonder op te slaan",

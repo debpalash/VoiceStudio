@@ -1756,6 +1756,7 @@
     "story": "Storia"
   },
   "projectActions": {
+    "saved_snapshot": "La copia è stata salvata. La bozza attuale rimane aperta.",
     "switch": "Cambia progetto",
     "save_new": "Salva e inizia un nuovo progetto",
     "start_unsaved": "Inizia senza salvare",

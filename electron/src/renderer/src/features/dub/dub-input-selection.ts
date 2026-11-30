@@ -50,6 +50,17 @@ export function setDubInputSelection(patch: Partial<DubInputSelection>) {
   }
 }
 
+export function clearDubInputFiles() {
+  setDubInputSelection({
+    media: undefined,
+    captions: undefined,
+    translatedCaptions: undefined,
+    step: 0,
+    srtChoice: undefined,
+    srtLanguageChosen: false,
+  });
+}
+
 export type PrepareInputResult = void | boolean | Promise<void | boolean>;
 
 export async function submitDubInput(
@@ -86,14 +97,7 @@ export async function submitDubInput(
       dubInputSelection.state.translatedCaptions === selected.translatedCaptions &&
       dubInputSelection.state.captions === selected.captions
     ) {
-      setDubInputSelection({
-        media: undefined,
-        captions: undefined,
-        translatedCaptions: undefined,
-        step: 0,
-        srtChoice: undefined,
-        srtLanguageChosen: false,
-      });
+      clearDubInputFiles();
     }
     return accepted === true;
   } finally {

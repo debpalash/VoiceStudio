@@ -1134,7 +1134,10 @@ async def dub_download(
 
     audio_stream_idx = 0
     if include_original:
-        source_language = job.get("source_lang_override") or job.get("source_lang") or "und"
+        source_language = (
+            job.get("source_lang_override") or job.get("source_lang")
+            or job.get("media_language") or "und"
+        )
         cmd += [
             f"-metadata:s:a:{audio_stream_idx}", f"language={mp4_audio_language(source_language)}",
             f"-metadata:s:a:{audio_stream_idx}", "title=Original",

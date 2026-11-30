@@ -1770,6 +1770,7 @@
     "story": "Opowieść"
   },
   "projectActions": {
+    "saved_snapshot": "Zapisano kopię. Bieżący szkic pozostaje otwarty.",
     "switch": "Zmień projekt",
     "save_new": "Zapisz i rozpocznij nowy projekt",
     "start_unsaved": "Rozpocznij bez zapisywania",

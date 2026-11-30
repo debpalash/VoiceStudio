@@ -77,7 +77,7 @@ it('keeps the editor open if the draft changes before save-and-start finishes', 
   try {
     state.dub = { ...original, filename: 'changed.wav' };
     finish({ id: 'saved' });
-    expect(await screen.findByRole('alert')).toHaveTextContent('projects.draft_changed');
+    expect(await screen.findByRole('status')).toHaveTextContent('projectActions.saved_snapshot');
     expect(leave).not.toHaveBeenCalled();
   } finally {
     state.dub = original;

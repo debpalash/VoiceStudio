@@ -820,16 +820,18 @@ The expandable notice gives each cue's number, text, precise times, explanation
 and suggested remedies. Locate opens the editor; regeneration opens the plan
 for that cue only. Transcript and timeline cues share the severity colors.
 
-The preview above the timeline opens the current rendered language when the dub
-is ready. Choose **Original** or a language beside **Export** to compare tracks
-at the same playhead. Audio and subtitle-only projects use the audio player.
+The preview above the timeline opens the rendered target language when one is
+available. Choose **Original** or a language beside **Export** to compare tracks
+at the same playhead. Cue edits keep the selected track playable while you
+prepare a new render. Audio and subtitle-only projects use the audio player.
 On wide windows the picture and transcript share a resizable divider above
 the timeline. Drag the divider or focus it and use the arrow keys. Double-click
 to restore its proportional width. Narrow panes stack vertically. **Edit** below
 the picture focuses the line at the playhead. Clicking a transcript line or timeline cue seeks the
 same player. **Project setup** reopens the source, languages, cast, generation
-and delivery controls after rendering. Its audio-only option plays the saved
-mix without building a video preview.
+and delivery controls after rendering. Running work shows progress and **Cancel**
+below the transcript. The setup pane's audio-only option plays the saved mix
+without building a video preview.
 
 Native Export asks for a filename and folder. A confirmed save shows the full
 path and **Show in folder**; Cancel never records a destination or completes

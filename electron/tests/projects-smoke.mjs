@@ -178,12 +178,16 @@ try {
   await page.getByRole('button', { name: 'Legacy project', exact: true }).click();
   await page.getByRole('button', { name: 'Confirm', exact: true }).click();
   await page.waitForURL('**/#/dub');
-  // Saving the open dub lives in Dubbing, in the pane's Projects list.
+  // The project bar opens the saved projects pane, including its save form.
   const pane = page.locator('[data-slot=secondary-sidebar]');
-  const openSaveForm = () => pane.getByRole('tab', { name: 'Projects', exact: true }).click();
+  const switchProject = page.getByRole('button', { name: 'Switch project', exact: true });
+  const openSaveForm = async () => {
+    if ((await switchProject.getAttribute('aria-expanded')) !== 'true') await switchProject.click();
+  };
+  const projectName = pane.getByLabel('Save Dubbing Project', { exact: true });
   const workspaces = page.getByRole('navigation', { name: 'Workspaces' });
   await openSaveForm();
-  await page.locator('#project-name').fill('Renamed project');
+  await projectName.fill('Renamed project');
   await page
     .locator('[data-slot=dub-save-project]')
     .getByRole('button', { name: 'Save', exact: true })
@@ -193,7 +197,7 @@ try {
   assert.equal(row.state.preserveBg, false);
   await page.reload();
   await openSaveForm();
-  assert.equal(await page.locator('#project-name').inputValue(), 'Renamed project');
+  assert.equal(await projectName.inputValue(), 'Renamed project');
   await workspaces.getByRole('link', { name: 'Projects', exact: true }).click();
   await page.getByRole('button', { name: 'Rename Renamed project', exact: true }).click();
   await page.getByLabel('Project name', { exact: true }).fill('Library renamed');
@@ -207,7 +211,7 @@ try {
   await workspaces.getByRole('button', { name: 'Dubbing', exact: true }).click();
   await page.getByRole('link', { name: 'Dubbing', exact: true }).click();
   await openSaveForm();
-  assert.equal(await page.locator('#project-name').inputValue(), 'Library renamed');
+  assert.equal(await projectName.inputValue(), 'Library renamed');
   await workspaces.getByRole('link', { name: 'Projects', exact: true }).click();
   await page.getByRole('button', { name: 'Delete Library renamed', exact: true }).click();
   assert(row);

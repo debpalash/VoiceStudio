@@ -539,7 +539,8 @@ class TestExportBeforeDub:
 
     def test_original_video_with_burned_transcript_exports_without_a_dub(self, app_client):
         client, dc, dx, tmp = app_client
-        job_id, _job = self._seed_transcribed(dc, tmp)
+        job_id, job = self._seed_transcribed(dc, tmp)
+        job["media_language"] = "en"
         commands = []
 
         async def fake_run(cmd, **_kwargs):
@@ -559,6 +560,7 @@ class TestExportBeforeDub:
         assert response.status_code == 200, response.text
         cmd = commands[0]
         assert "0:a:0" in cmd
+        assert "language=eng" in cmd
         assert any("subtitles=" in arg for arg in cmd)
         assert "subtitled_" in response.headers["content-disposition"]
 

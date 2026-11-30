@@ -21,8 +21,8 @@ import { DubClipTakes } from './dub-clip-takes';
 import { DubSpeechReady } from './dub-speech-ready';
 import { segmentAuditionRequest, speechPreviewFor } from './dub-speech-preview';
 import {
+  clearDubInputFiles,
   dubInputSelection,
-  setDubInputSelection,
   type DubInputOptions,
 } from './dub-input-selection';
 import { DubSaveProject } from './dub-save-project';
@@ -295,7 +295,7 @@ export function DubPage() {
     size: number;
     url?: string;
   } | null>(null);
-  const [previewChoice, setPreviewChoice] = useState<{ scope: string; track: string }>();
+  const [previewChoice, setPreviewChoice] = useState<{ job: string | null; track: string }>();
   const [segmentPreview, setSegmentPreview] = useState<{
     jobId: string;
     id: string;
@@ -404,6 +404,7 @@ export function DubPage() {
   const seekToSegment = (segment: (typeof session.segments)[number]) => {
     const time =
       preview !== 'original' && preview === code ? segment.fit_status?.placed_start : undefined;
+    previewHandoff.current = null;
     requestPlaybackSeek('dub-preview', time ?? segment.start);
   };
   const selectTranscriptSegment = (id: string, seek = true) => {
@@ -449,14 +450,14 @@ export function DubPage() {
   const setSidebarCollapsed = (collapsed: boolean) =>
     setPaneChoice({ scope: reviewScope, collapsed });
   const defaultTrack =
-    code && guide.audioReady ? code : session.subtitleOnly ? previewTracks[0] : 'original';
-  const preferred = previewChoice?.scope === reviewScope ? previewChoice.track : undefined;
+    code && previewTracks.includes(code) ? code : session.subtitleOnly ? previewTracks[0] : 'original';
+  const preferred = previewChoice?.job === session.jobId ? previewChoice.track : undefined;
   const preview =
     preferred &&
     (previewTracks.includes(preferred) || (!session.subtitleOnly && preferred === 'original'))
       ? preferred
       : defaultTrack || 'original';
-  const setPreview = (track: string) => setPreviewChoice({ scope: reviewScope, track });
+  const setPreview = (track: string) => setPreviewChoice({ job: session.jobId, track });
   const hasMonitor = Boolean(
     session.jobId &&
     !['idle', 'preparing', 'importing'].includes(session.phase) &&
@@ -831,7 +832,7 @@ export function DubPage() {
     );
     setQcRunning(true);
     const finishActivity = beginAppActivity('transcription');
-    if (preview === 'original') setPreview(language);
+    if (preview === 'original') switchPreview(language);
     try {
       const result = await apiJson<{
         total: number;
@@ -1064,14 +1065,7 @@ export function DubPage() {
   const projectLocked = busy || cancelling || Boolean(session.recovery) || Boolean(longform.active);
   const startNewProject = () => {
     if (projectLocked || dubInputSelection.state.submitting || !resetDubSession()) return;
-    setDubInputSelection({
-      media: undefined,
-      captions: undefined,
-      translatedCaptions: undefined,
-      srtChoice: undefined,
-      srtLanguageChosen: false,
-      step: 0,
-    });
+    clearDubInputFiles();
     setLocalSource(null);
     setPreview('original');
     setSidebarView('controls');
@@ -1167,7 +1161,7 @@ export function DubPage() {
         )}
     </>
   );
-  const actionsInSetup = guide.audioReady || (hasMonitor && compact && !sidebarCollapsed && !busy);
+  const actionsInSetup = !busy && (guide.audioReady || (hasMonitor && compact && !sidebarCollapsed));
   const actions = (busy || session.segments.length > 0) && (
     <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border/50 px-4 py-2">
       {busy ? (
@@ -1473,7 +1467,7 @@ export function DubPage() {
           if (!savingBeforeNew) setNewProjectOpen(open);
         }}
       >
-        <DialogContent>
+        <DialogContent showCloseButton={false}>
           <DialogHeader>
             <DialogTitle>{t('projectActions.new')}</DialogTitle>
             <DialogDescription>{t('projectActions.new_confirm')}</DialogDescription>
@@ -1528,6 +1522,8 @@ export function DubPage() {
             <DubProjects
               active={active}
               onOpened={() => {
+                setLocalSource(null);
+                setPreviewChoice(undefined);
                 setSidebarView('controls');
                 setPaneChoice(undefined);
               }}

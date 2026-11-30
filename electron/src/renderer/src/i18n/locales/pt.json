@@ -1756,6 +1756,7 @@
     "story": "História"
   },
   "projectActions": {
+    "saved_snapshot": "A cópia foi salva. O rascunho atual permanece aberto.",
     "switch": "Trocar de projeto",
     "save_new": "Salvar e iniciar outro projeto",
     "start_unsaved": "Iniciar sem salvar",

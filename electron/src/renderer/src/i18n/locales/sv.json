@@ -1754,6 +1754,7 @@
     "story": "Berättelse"
   },
   "projectActions": {
+    "saved_snapshot": "Ögonblicksbilden sparades. Ditt aktuella utkast är fortfarande öppet.",
     "switch": "Byt projekt",
     "save_new": "Spara och starta nytt projekt",
     "start_unsaved": "Starta utan att spara",

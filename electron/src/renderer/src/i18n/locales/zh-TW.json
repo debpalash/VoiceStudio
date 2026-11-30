@@ -1754,6 +1754,7 @@
     "story": "故事"
   },
   "projectActions": {
+    "saved_snapshot": "已儲存快照。目前的草稿仍保持開啟。",
     "switch": "切換專案",
     "save_new": "儲存並建立新專案",
     "start_unsaved": "不儲存並開始",

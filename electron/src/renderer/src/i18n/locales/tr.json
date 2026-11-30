@@ -1754,6 +1754,7 @@
     "story": "Hikâye"
   },
   "projectActions": {
+    "saved_snapshot": "Anlık kopya kaydedildi. Geçerli taslağınız açık kaldı.",
     "switch": "Proje değiştir",
     "save_new": "Kaydet ve yeni proje başlat",
     "start_unsaved": "Kaydetmeden başlat",

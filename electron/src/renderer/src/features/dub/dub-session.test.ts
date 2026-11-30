@@ -4,6 +4,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 import { toast } from 'sonner';
 import { ApiError, apiJson } from '@/lib/api/client';
 import { consumeTaskStream, IncompleteTaskStreamError } from '@/lib/api/event-stream';
+import { dubInputSelection, setDubInputSelection } from './dub-input-selection';
 const diagnosticCapture = vi.hoisted(() => vi.fn());
 const preparedCapture = vi.hoisted(() => vi.fn());
 const cookiePolicy = vi.hoisted(() => ({ allowed: true }));
@@ -65,6 +66,7 @@ import {
   setDubProduction,
   setDubFitOptions,
   dubSession,
+  openDubProject,
   generateDub,
   planDubIncremental,
   resumeDub,
@@ -103,6 +105,30 @@ vi.mock('@/lib/api/event-stream', async (load) => ({
   ...(await load<typeof import('@/lib/api/event-stream')>()),
   consumeTaskStream: vi.fn(),
 }));
+
+it('clears staged source and subtitles only after a saved project opens', () => {
+  const previousInput = dubInputSelection.state;
+  const previousSession = dubSession.state;
+  const captions = new File(['caption'], 'pending.srt');
+  const translatedCaptions = new File(['translation'], 'translated.srt');
+  const project = { id: 'saved', name: 'Saved', state: { dubJobId: 'saved-job' } };
+  try {
+    dubSession.setState((state) => ({ ...state, recovery: null }));
+    setDubInputSelection({ captions, translatedCaptions, submitting: true });
+    expect(openDubProject(project)).toBe(false);
+    expect(dubInputSelection.state.captions).toBe(captions);
+    expect(dubInputSelection.state.translatedCaptions).toBe(translatedCaptions);
+
+    setDubInputSelection({ submitting: false });
+    expect(openDubProject(project)).toBe(true);
+    expect(dubSession.state.project).toBe(project);
+    expect(dubInputSelection.state.captions).toBeUndefined();
+    expect(dubInputSelection.state.translatedCaptions).toBeUndefined();
+  } finally {
+    dubInputSelection.setState(() => previousInput);
+    dubSession.setState(() => previousSession);
+  }
+});
 
 it.each(['Auto', 'English'])(
   'plans incremental speech with its %s generation language',

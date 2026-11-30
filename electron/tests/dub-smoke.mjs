@@ -599,6 +599,30 @@ try {
   assert.equal(subtitleRequest.searchParams.get('dual'), 'true');
   assert.equal(subtitleRequest.searchParams.get('lang'), 'es');
   await page.reload();
+  if (video) {
+    await monitor.getByRole('button', { name: 'Original', exact: true }).click();
+    await dubbedPreview.click();
+    const edited = await editSegment(0);
+    const priorText = await edited.inputValue();
+    const picture = monitor.locator('video');
+    await page.waitForFunction(() => {
+      const media = document.querySelector('[data-slot="dub-monitor"] video');
+      return media?.currentSrc.includes('/preview-video/fixture') && media.readyState >= 2;
+    });
+    await picture.evaluate((media) => media.play());
+    await page.waitForFunction(() => {
+      const media = document.querySelector('[data-slot="dub-monitor"] video');
+      return media && media.currentTime > 0.5;
+    });
+    const playhead = await picture.evaluate((media) => {
+      media.pause();
+      return media.currentTime;
+    });
+    await edited.fill(priorText + ' reviewed');
+    assert.equal(await dubbedPreview.getAttribute('aria-pressed'), 'true');
+    assert.ok(await picture.evaluate((media, time) => Math.abs(media.currentTime - time) < 0.05, playhead));
+    await edited.fill(priorText);
+  }
   await monitor.getByRole('button', { name: 'Export', exact: true }).click();
   assert.equal(
     await page.getByRole('button', { name: 'SRT', exact: true }).getAttribute('aria-pressed'),

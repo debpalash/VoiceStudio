@@ -1754,6 +1754,7 @@
     "story": "ストーリー"
   },
   "projectActions": {
+    "saved_snapshot": "スナップショットを保存しました。現在の下書きは開いたままです。",
     "switch": "プロジェクトを切り替え",
     "save_new": "保存して新規作成",
     "start_unsaved": "保存せずに開始",

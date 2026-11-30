@@ -143,7 +143,7 @@ export function DubProjects({
       }
       setConfirmation(null);
       await navigate({ to: '/dub' });
-      onOpened?.();
+      if (!controller.signal.aborted && activeRef.current) onOpened?.();
     } catch (failure) {
       if (!controller.signal.aborted) setError(describeError(failure));
     } finally {

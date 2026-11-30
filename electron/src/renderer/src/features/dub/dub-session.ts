@@ -12,7 +12,7 @@ import {
 } from './dub-generation-request';
 import { speechPreviewKey } from './dub-speech-preview';
 import { LANG_CODES } from '@shared/utils/languages';
-import type { DubInputOptions } from './dub-input-selection';
+import { clearDubInputFiles, dubInputSelection, type DubInputOptions } from './dub-input-selection';
 import { dubSourceLanguage } from './source-language';
 import {
   startTranslationRun,
@@ -2977,9 +2977,11 @@ export async function mirrorDubSourceDelivery(): Promise<ProsodyMirrorOutcome | 
 }
 
 export function openDubProject(project: DubProject): boolean {
-  if (controller || cancelling || dubSession.state.recovery) return false;
+  if (controller || cancelling || dubSession.state.recovery || dubInputSelection.state.submitting)
+    return false;
   clearDubEditHistory();
   dubSession.setState(() => projectSession(project, initial));
+  clearDubInputFiles();
   persist();
   return true;
 }

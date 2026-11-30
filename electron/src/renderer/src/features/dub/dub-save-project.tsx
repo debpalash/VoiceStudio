@@ -31,7 +31,7 @@ export function DubSaveProject({
   const name = draft && draft.base === current ? draft.value : current;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
+  const [saved, setSaved] = useState<'project' | 'snapshot' | null>(null);
   const pending = useRef(false);
   if (!session.jobId) return null;
   const locked =
@@ -45,7 +45,7 @@ export function DubSaveProject({
     setBusy(true);
     onSavingChange?.(true);
     setError(null);
-    setSaved(false);
+    setSaved(null);
     try {
       const snapshot = session;
       const payload = projectPayload(snapshot, name);
@@ -57,11 +57,8 @@ export function DubSaveProject({
       const unchanged = dubSession.state === snapshot;
       attachDubProject(snapshot, { ...payload, id: result.id });
       setDraft(null);
-      setSaved(true);
-      if (onSaved) {
-        if (unchanged) onSaved();
-        else setError(t('projects.draft_changed'));
-      }
+      setSaved(unchanged ? 'project' : 'snapshot');
+      if (unchanged) onSaved?.();
       await client.invalidateQueries({ queryKey: ['projects'] });
     } catch (failure) {
       setError(describeError(failure));
@@ -110,7 +107,7 @@ export function DubSaveProject({
       )}
       {saved && (
         <p role="status" className="text-xs text-muted-foreground">
-          {t('app.toast_project_saved')}
+          {t(saved === 'snapshot' ? 'projectActions.saved_snapshot' : 'app.toast_project_saved')}
         </p>
       )}
       {error && (

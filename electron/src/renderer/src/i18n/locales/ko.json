@@ -1754,6 +1754,7 @@
     "voice_profiles": "음성 프로필"
   },
   "projectActions": {
+    "saved_snapshot": "스냅샷을 저장했습니다. 현재 초안은 계속 열려 있습니다.",
     "switch": "프로젝트 전환",
     "save_new": "저장 후 새 프로젝트 시작",
     "start_unsaved": "저장하지 않고 시작",

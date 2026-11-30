@@ -51,11 +51,11 @@ vi.mock('./dub-session', () => ({
 }));
 import { DubProjects } from './dub-projects';
 
-const renderList = () => {
+const renderList = (onOpened?: () => void) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const content = (active: boolean) => (
     <QueryClientProvider client={client}>
-      <DubProjects active={active} />
+      <DubProjects active={active} onOpened={onOpened} />
     </QueryClientProvider>
   );
   const view = render(content(true));
@@ -169,6 +169,19 @@ it('cancels a load when its tab hides, even if the user returns before it finish
   await act(async () => resolve(state.dubs[0]));
   expect(state.openDub).not.toHaveBeenCalled();
   expect(state.navigate).not.toHaveBeenCalled();
+});
+
+it('does not switch panes after its navigation was superseded', async () => {
+  let finishNavigation!: () => void;
+  state.navigate.mockReturnValueOnce(new Promise<void>((resolve) => { finishNavigation = resolve; }));
+  const onOpened = vi.fn();
+  const view = renderList(onOpened);
+  await confirmProject(/Launch video/);
+  await waitFor(() => expect(state.navigate).toHaveBeenCalled());
+  view.setActive(false);
+  view.setActive(true);
+  await act(async () => finishNavigation());
+  expect(onOpened).not.toHaveBeenCalled();
 });
 
 it('rechecks active work after a pending project read', async () => {

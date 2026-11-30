@@ -1754,6 +1754,7 @@
     "story": "Geschichte"
   },
   "projectActions": {
+    "saved_snapshot": "Die Momentaufnahme wurde gespeichert. Dein aktueller Entwurf bleibt geöffnet.",
     "switch": "Projekt wechseln",
     "save_new": "Speichern und neues Projekt starten",
     "start_unsaved": "Ohne Speichern starten",

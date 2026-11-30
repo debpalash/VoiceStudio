@@ -1754,6 +1754,7 @@
     "story": "Cerita"
   },
   "projectActions": {
+    "saved_snapshot": "Salinan telah disimpan. Draf saat ini tetap terbuka.",
     "switch": "Ganti proyek",
     "save_new": "Simpan dan mulai proyek baru",
     "start_unsaved": "Mulai tanpa menyimpan",
