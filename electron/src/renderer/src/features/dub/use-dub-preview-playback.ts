@@ -33,7 +33,7 @@ export interface DubPreviewPlaybackInput {
   setPreview: (track: string) => void;
   canSeekPreview: boolean;
   cueRangeForTrack: (track: string, cue: DubSegment | undefined) => CueBounds | undefined;
-  session: NoInfer<DubSession>;
+  session: DubSession;
   busy: boolean;
   selectedSegmentId: string | null;
   setSelectedSegmentId: Dispatch<SetStateAction<string | null>>;

@@ -23,7 +23,7 @@ import { type DubGuideStep } from './dub-project-guide';
 import { useLayoutEffect } from 'react';
 
 export interface DubWorkflowActionsInput {
-  session: NoInfer<DubSession>;
+  session: DubSession;
   selectedTranslationAgent: RepairAgentInfo | undefined;
   code: string | undefined;
   batchTargets: MultiLanguageTarget[];

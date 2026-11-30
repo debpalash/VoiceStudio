@@ -15,7 +15,7 @@ export interface DubTranslationReadinessInput {
     Error
   >;
   batchTargets: MultiLanguageTarget[];
-  session: NoInfer<DubSession>;
+  session: DubSession;
   batchNeedsTranslation: MultiLanguageTarget[];
   code: string | undefined;
   t: TFunction<'translation', undefined>;

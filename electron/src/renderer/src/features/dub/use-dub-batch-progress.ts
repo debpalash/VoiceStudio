@@ -18,7 +18,7 @@ import { DEFAULT_TRANSLATION_AGENT_KEY } from './dub-action-footer';
 import { DEFAULT_REPAIR_AGENT_KEY } from '@/lib/repair-agent-events';
 
 export interface DubBatchProgressInput {
-  session: NoInfer<DubSession>;
+  session: DubSession;
   reviewMode: ReviewMode;
   dismissedCheckpoints: Set<string>;
   segmentVirtualizer: Virtualizer<HTMLDivElement, Element>;

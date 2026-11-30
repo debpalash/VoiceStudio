@@ -10,7 +10,7 @@ export interface DubTranscriptRowsInput {
   code: string | undefined;
   ttsBlocker: 'engine' | 'loading' | null;
   busy: boolean;
-  session: NoInfer<DubSession>;
+  session: DubSession;
   target: string;
   mainScroll: RefObject<HTMLDivElement | null>;
   segmentScrollMargin: number;

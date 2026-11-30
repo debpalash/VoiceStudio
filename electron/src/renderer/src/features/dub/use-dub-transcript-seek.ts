@@ -6,7 +6,7 @@ import { cuePlaybackBounds } from './dub-cue-playback';
 import { requestPlaybackSeek } from '@/lib/audio/playback-clock';
 
 export interface DubTranscriptSeekInput {
-  session: NoInfer<DubSession>;
+  session: DubSession;
   playbackCuesByLang: { [k: string]: Record<string, CueBounds> };
   preview: string;
   hasMonitor: boolean;

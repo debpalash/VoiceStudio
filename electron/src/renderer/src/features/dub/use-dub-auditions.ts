@@ -13,7 +13,7 @@ export interface DubAuditionsInput {
   segmentPreviewAbort: RefObject<AbortController | null>;
   sampleDownloadAbort: RefObject<AbortController | null>;
   segmentPreview: { jobId: string; id: string; url: string } | null;
-  session: NoInfer<DubSession>;
+  session: DubSession;
   cancelling: boolean;
   localSource: { name: string; size: number; url?: string } | null;
   busy: boolean;

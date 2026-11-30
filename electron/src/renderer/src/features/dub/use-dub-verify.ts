@@ -12,7 +12,7 @@ import { toast } from 'sonner';
 import { translationTargetCode } from '@/lib/translation-targets';
 
 export interface DubVerifyInput {
-  session: NoInfer<DubSession>;
+  session: DubSession;
   previewingSegmentId: string | null;
   regenerationBlock: string | undefined;
   readySpeechIds: Set<string>;

@@ -12,7 +12,7 @@ import { useEffect } from 'react';
 export interface DubFailureRecoveryInput {
   cursors: RefObject<Map<string, number>>;
   busy: boolean;
-  session: NoInfer<DubSession>;
+  session: DubSession;
   t: TFunction<'translation', undefined>;
   installedAsrModel: CatalogueModel | undefined;
   recoveringAsr: boolean;

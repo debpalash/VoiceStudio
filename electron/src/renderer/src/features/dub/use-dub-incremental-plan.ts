@@ -5,7 +5,7 @@ import { dubGuideState } from './dub-project-guide';
 
 export interface DubIncrementalPlanInput {
   code: string | undefined;
-  session: NoInfer<DubSession>;
+  session: DubSession;
   target: string;
   performance: PerformanceProfileState | undefined;
   incrementalResult: { scope: object; stale: string[]; fresh: string[] } | null;

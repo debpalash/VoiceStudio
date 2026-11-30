@@ -9,7 +9,7 @@ import { useMemo, useCallback } from 'react';
 
 export interface DubPreviewTrackInput {
   narrationPending: boolean;
-  session: NoInfer<DubSession>;
+  session: DubSession;
   paneChoice: { jobId: string | null; collapsed: boolean } | undefined;
   guide: {
     completed: boolean[];

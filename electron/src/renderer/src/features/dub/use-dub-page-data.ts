@@ -13,7 +13,7 @@ import { runRendererTask } from '@/lib/global-error-recovery';
 import { useTtsReadiness } from '@/hooks/use-tts-readiness';
 
 export interface DubPageDataInput {
-  session: NoInfer<DubSession>;
+  session: DubSession;
   t: TFunction<'translation', undefined>;
   translationAgents: RepairAgentInfo[];
   translationAgent: RepairAgentId;

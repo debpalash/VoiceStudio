@@ -8,7 +8,7 @@ import { apiPath } from '@/lib/api/client';
 import { usePaneResize } from '@/hooks/use-pane-resize';
 
 export interface DubPreviewSourceInput {
-  session: NoInfer<DubSession>;
+  session: DubSession;
   preview: string;
   code: string | undefined;
   publishedMixes: PublishedCuePlayback | undefined;
