@@ -150,6 +150,14 @@ describe('parseSrt', () => {
     }
     expect(parseSrt('WEBVTT\n00:00:01.000 --> 00:00:02.000\nHello\n')).toBe('Hello');
   });
+  it('keeps the first cue when the header runs into it without a blank line', () => {
+    for (const header of ['WEBVTT', 'WEBVTT\nKind: captions', 'WEBVTT\nKind: captions\nLanguage: en']) {
+      const vtt =
+        `${header}\nWEBVTT intro\n00:00:01.000 --> 00:00:02.000\nFirst cue\n\n` +
+        '00:00:02.000 --> 00:00:03.000\nSecond cue\n';
+      expect(parseSrt(vtt)).toBe('First cue\nSecond cue');
+    }
+  });
   it('still drops a WebVTT header that carries metadata and no cue timing', () => {
     for (const header of ['WEBVTT', 'WEBVTT Kind: captions', 'WEBVTT\tKind: captions']) {
       const vtt = `${header}\nLanguage: en\n\n00:00:01.000 --> 00:00:02.000\nHello\n`;

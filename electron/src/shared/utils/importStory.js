@@ -114,9 +114,22 @@ function spokenCueText(text, webvtt = false) {
   return spoken.replace(/[^\S\n]+/g, ' ').trim();
 }
 
+/** Split a file header that runs straight into its first cue (no blank line). */
+function splitHeaderCue(block) {
+  const lines = block.split('\n').filter((l) => l.trim());
+  if (!/^WEBVTT(?:[ \t]|$)/.test(lines[0]?.trim() || '')) return [block];
+  const timed = (i) => isTimingLine((lines[i] || '').trim());
+  if (timed(1)) return [block];
+  for (let i = 1; i < lines.length; i += 1) {
+    if (timed(i) || timed(i + 1)) return [lines.slice(0, i).join('\n'), lines.slice(i).join('\n')];
+  }
+  return [block];
+}
+
 function captionBlocks(text, webvtt) {
   const blocks = text.split(/\n\s*\n/);
   if (!webvtt) return blocks;
+  if (blocks.length) blocks.splice(0, 1, ...splitHeaderCue(blocks[0]));
   return blocks.filter((b) => {
     const lines = b
       .split('\n')

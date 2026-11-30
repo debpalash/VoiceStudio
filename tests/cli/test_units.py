@@ -164,6 +164,10 @@ class IsolationTests(unittest.TestCase):
         self.assertNotIn('abc', output); self.assertNotIn('secret', output)
         self.assertNotIn('u:p', output); self.assertNotIn('\x1b', output)
 
+    def test_redaction_covers_the_normalized_bom_key(self):
+        output = scrub('backend echoed key-123 in its error', ['﻿key-123\n'])
+        self.assertNotIn('key-123', output)
+
     def test_parser_failures_are_structured(self):
         for args in [['speak'], ['engines', 'list', '--type', 'wrong'],
                      ['status', '--timeout', 'NaN'], ['status', '--timeout', '-1'],
