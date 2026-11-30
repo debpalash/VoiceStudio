@@ -88,10 +88,12 @@ FLORES_CODES = {
     "tg": "tgk_Cyrl", "tk": "tuk_Latn", "tl": "tgl_Latn", "fil": "tgl_Latn",
     "tt": "tat_Cyrl", "uz": "uzn_Latn", "xh": "xho_Latn", "yi": "ydd_Hebr",
     "yo": "yor_Latn", "zu": "zul_Latn",
-    # Translation target only: Whisper cannot transcribe Kabyle, Uyghur or
-    # Cebuano, but NLLB-200 and OmniVoice handle all three.
+    # Translation target only: Whisper cannot transcribe Kabyle, Uyghur,
+    # Cebuano or Central Kurdish, but NLLB-200 and OmniVoice handle all four.
+    # "ku" stays Northern Kurdish (Kurmanji); Sorani is its own target (#4565).
     "kab": "kab_Latn",
     "ceb": "ceb_Latn",
+    "ckb": "ckb_Arab",
     "ug": "uig_Arab",
 }
 
@@ -126,7 +128,7 @@ LANG_NAMES = {
     "ar": "Arabic", "hi": "Hindi", "tr": "Turkish", "pl": "Polish",
     "nl": "Dutch", "sv": "Swedish", "th": "Thai", "vi": "Vietnamese",
     "id": "Indonesian", "uk": "Ukrainian", "ug": "Uyghur", "kab": "Kabyle",
-    "ceb": "Cebuano",
+    "ceb": "Cebuano", "ckb": "Central Kurdish (Sorani)",
 }
 
 # Regional dialect hints (#280 item 2). Maps a BCP-47 dialect code to the
