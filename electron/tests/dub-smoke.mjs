@@ -271,7 +271,7 @@ try {
       contentType: 'text/event-stream',
       body: generationFailure
         ? `data: ${JSON.stringify({ type: 'error', stage: 'generate', ...generationFailure })}\n\n`
-        : 'data: {"type":"progress","current":0,"total":1}\n\ndata: {"type":"done","tracks":["es"]}\n\n',
+        : 'data: {"type":"progress","current":0,"total":1}\n\ndata: {"type":"done","language_code":"es","tracks":["es"]}\n\n',
     }),
   );
   await page.goto(
@@ -554,6 +554,33 @@ try {
   assert.equal(generation.guidance_scale, 0);
   assert.equal(generation.speed, 0.5);
   assert.equal(generation.instruct, 'calm narrator');
+  // Playing a saved dub does not need a synthesis engine. Generating new dubs does.
+  const savedEngines = await page.evaluate(async () => {
+    const { queryClient, queryKeys } = await import('/src/lib/query.ts');
+    const { setDubMultiTargets } = await import('/src/features/dub/dub-session.ts');
+    const engines = queryClient.getQueryData(queryKeys.engines);
+    queryClient.setQueryData(queryKeys.engines, { tts: { active: null, backends: [] } });
+    setDubMultiTargets([{ lang: 'French', code: 'fr' }]);
+    return engines;
+  });
+  const setup = page.getByRole('button', { name: 'Project setup', exact: true });
+  if ((await setup.getAttribute('aria-expanded')) !== 'true') await setup.click();
+  assert.equal(await page.getByRole('button', { name: 'Generate 2 dubs' }).isDisabled(), true);
+  assert.equal(await dubbedPreview.isEnabled(), true);
+  await dubbedPreview.click();
+  const rendered = monitor.locator(video ? 'video' : 'audio');
+  await rendered.evaluate((media) => media.play());
+  const playbackUrl = new URL(await rendered.evaluate((media) => media.currentSrc));
+  assert.equal(playbackUrl.searchParams.get('lang'), 'es');
+  assert.match(playbackUrl.pathname, /\/dub\/(preview-video|download-audio)\/fixture$/);
+  await rendered.evaluate((media) => media.pause());
+  await page.evaluate(async (engines) => {
+    const { queryClient, queryKeys } = await import('/src/lib/query.ts');
+    const { setDubMultiTargets } = await import('/src/features/dub/dub-session.ts');
+    setDubMultiTargets([]);
+    queryClient.setQueryData(queryKeys.engines, engines);
+  }, savedEngines);
+
   await monitor.getByRole('button', { name: 'Export', exact: true }).click();
   assert.equal(await page.getByRole('button', { name: 'Save…', exact: true }).isEnabled(), true);
   if (video) {
