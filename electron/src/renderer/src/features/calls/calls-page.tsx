@@ -233,12 +233,22 @@ export function CallsPage({ onCanvas, initialDraft }: { onCanvas?: () => void; i
   const details = <CallDetails live={live} voice={selectedVoice} onCallAgain={callAgain} />;
   const history = (
     <div className="studio-scrollbar min-h-0 flex-1 overflow-y-auto">
-      <CallHistory
-        calls={calls.data ?? []}
-        loading={calls.isLoading}
-        selectedId={selectedId}
-        onSelect={select}
-      />
+      {calls.isError && (
+        <div role="alert" className="flex flex-wrap items-center gap-2 p-3 text-sm text-destructive">
+          <span className="min-w-0 break-words">{describeError(calls.error)}</span>
+          <Button size="xs" variant="outline" disabled={calls.isFetching} onClick={() => void calls.refetch()}>
+            {t('common.retry')}
+          </Button>
+        </div>
+      )}
+      {(!calls.isError || Boolean(calls.data?.length)) && (
+        <CallHistory
+          calls={calls.data ?? []}
+          loading={calls.isLoading}
+          selectedId={selectedId}
+          onSelect={select}
+        />
+      )}
     </div>
   );
   const historyActions = (
@@ -368,6 +378,7 @@ export function CallsPage({ onCanvas, initialDraft }: { onCanvas?: () => void; i
           size="sm"
           variant="ghost"
           className="ml-2"
+          aria-label={t('calls.inbound_title')}
           disabled={unavailable}
           onClick={() => setInboundOpen(true)}
         >

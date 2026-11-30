@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
@@ -6,6 +7,9 @@ import { SettingsPageTitleContext } from './settings-layout';
 
 const { api } = vi.hoisted(() => ({ api: vi.fn() }));
 vi.mock('@/lib/api/client', () => ({ apiJson: api, describeError: String }));
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({ children, to }: { children: ReactNode; to: string }) => <a href={to}>{children}</a>,
+}));
 vi.mock('@/components/bridge', () => ({ getBridge: () => undefined }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 afterEach(() => {
@@ -54,4 +58,29 @@ it('runs a local check on entry, opens system info and copies the displayed repo
   await waitFor(() =>
     expect(writeText).toHaveBeenLastCalledWith(expect.stringContaining('Manual result')),
   );
+});
+
+it('shows an actionable system-info error and resolves absent fields after a retry', async () => {
+  let available = false;
+  api.mockImplementation(async (path: string) => {
+    if (path === '/system/info') {
+      if (!available) throw new Error('System service unavailable');
+      return { python: '3.12' };
+    }
+    return { checks: [], summary: { ok: true, passed: 0, warnings: 0, failures: 0 } };
+  });
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <DiagnosticsSettings />
+    </QueryClientProvider>,
+  );
+  expect(await screen.findByRole('alert')).toHaveTextContent('System service unavailable');
+  expect(screen.queryByText('common.loading')).toBeNull();
+  available = true;
+  fireEvent.click(screen.getByRole('button', { name: 'common.retry' }));
+  expect(await screen.findByText('3.12')).toBeVisible();
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(screen.queryAllByText('common.loading')).toHaveLength(0);
 });

@@ -8,6 +8,8 @@
 
 Settings > Privacy exposes the existing invisible-watermark setting, analytics consent, automatic error reports and generation-history retention.
 
+On configured installs with an unanswered analytics choice, **Help improve VoiceStudio?** appears below the workspace. Expand the row to review and answer, or dismiss it to keep analytics off.
+
 Diagnostic bundles and prefilled bug reports scrub known credential query
 parameters, including share PINs, API keys and passwords. The backend and
 Electron report builder also recognize percent-encoded parameter names, preserve

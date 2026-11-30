@@ -10,6 +10,7 @@ const page = await browser.newPage();
 const baseUrl = process.env.VOICESTUDIO_UI_URL || "http://localhost:3912";
 await page.addInitScript(() => {
   localStorage.setItem("voicestudio.setup.complete.v1", "1");
+  localStorage.setItem("omni_transcriptions", JSON.stringify([{ id: 1, text: "Saved transcript", timestamp: "2026-01-01T12:00:00Z" }]));
 });
 try {
   for (const width of [1920, 1440, 960]) {

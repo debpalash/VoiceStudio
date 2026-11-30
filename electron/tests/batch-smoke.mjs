@@ -114,9 +114,19 @@ try {
   await page.getByRole('option', { name: 'German', exact: true }).click();
   await page.getByRole('button', { name: 'German', exact: true }).waitFor();
   assert(await page.getByRole('button', { name: 'Add to Queue', exact: true }).isDisabled());
-  await page
-    .locator('input[type=file]')
-    .setInputFiles({ name: 'one.mp4', mimeType: 'video/mp4', buffer: Buffer.from('fixture') });
+  await page.setViewportSize({ width: 960, height: 540 });
+  await page.getByRole('button', { name: 'Collapse pane', exact: true }).click();
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Add Videos', exact: true }).click();
+  await (await chooser).setFiles({ name: 'one.mp4', mimeType: 'video/mp4', buffer: Buffer.from('fixture') });
+  const queue = page.getByRole('button', { name: 'Add to Queue', exact: true });
+  await queue.waitFor({ timeout: 5000 });
+  const controls = page.locator('[data-slot="secondary-sidebar-content"]');
+  await controls.evaluate((pane) => pane.scrollTo(0, 0));
+  assert(await queue.evaluate((button) => {
+    const rect = button.getBoundingClientRect();
+    return button.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+  }), 'Queue action must stay in view when the file list is at the top');
   await page.getByRole('button', { name: 'Add to Queue', exact: true }).click();
   await page.getByRole('heading', { name: 'one.mp4' }).waitFor();
   assert.equal(submits, 1);
