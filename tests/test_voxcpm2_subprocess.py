@@ -486,6 +486,35 @@ def test_reduced_precision_layers_are_small_before_the_checkpoint_is_loaded():
     assert torch.nn.Linear(4, 4).weight.dtype == torch.float32
 
 
+@pytest.mark.parametrize("complete", [True, False])
+def test_default_checkpoint_reuses_cached_weights_or_downloads_a_pinned_revision(
+    monkeypatch, tmp_path, complete
+):
+    import huggingface_hub
+
+    sidecar = _import_sidecar()
+    for filename in ("config.json", "tokenizer.json", "audiovae.pth"):
+        (tmp_path / filename).touch()
+    if complete:
+        (tmp_path / "model.safetensors").touch()
+    calls = []
+
+    def download(**kwargs):
+        calls.append(kwargs)
+        return str(tmp_path) if kwargs.get("local_files_only") else "pinned-snapshot"
+
+    monkeypatch.setattr(huggingface_hub, "snapshot_download", download)
+
+    assert sidecar._checkpoint_path("openbmb/VoxCPM2") == (
+        str(tmp_path) if complete else "pinned-snapshot"
+    )
+    assert calls[0] == {"repo_id": "openbmb/VoxCPM2", "local_files_only": True}
+    assert calls[1:] == ([] if complete else [{
+        "repo_id": "openbmb/VoxCPM2",
+        "revision": "7936080b41163874f38610f46f438e2c0757f9fd",
+    }])
+
+
 @pytest.mark.parametrize("precision", ["bfloat16", "float32"])
 def test_cold_load_builds_language_layers_in_the_checkpoint_dtype(monkeypatch, tmp_path, precision):
     import torch

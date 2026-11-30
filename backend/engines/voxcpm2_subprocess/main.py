@@ -174,12 +174,39 @@ def _checkpoint_precision(path, device):
     return _layer_weight_dtype(get_dtype(dtype))
 
 
-def _checkpoint_path(checkpoint):
+_DEFAULT_CHECKPOINT = "openbmb/VoxCPM2"
+_DEFAULT_CHECKPOINT_REVISION = "7936080b41163874f38610f46f438e2c0757f9fd"
+
+
+def _checkpoint_path(checkpoint: str) -> str:
     if os.path.isdir(checkpoint):
         return checkpoint
     from huggingface_hub import snapshot_download
+    from huggingface_hub.errors import LocalEntryNotFoundError
 
-    return snapshot_download(repo_id=checkpoint)
+    if checkpoint != _DEFAULT_CHECKPOINT:
+        # Preserve explicit operator-selected Hub repositories.
+        return snapshot_download(repo_id=checkpoint)  # nosec B615 -- operator override
+
+    try:
+        cached = snapshot_download(repo_id=checkpoint, local_files_only=True)
+    except LocalEntryNotFoundError as error:
+        # A partial HF snapshot might lack only a file the loader does not use.
+        cached = getattr(error, "snapshot_path", None)
+    if cached:
+        def has(*filenames: str) -> bool:
+            return any(os.path.isfile(os.path.join(cached, name)) for name in filenames)
+
+        if (
+            has("config.json")
+            and has("tokenizer.json", "tokenizer.model")
+            and has("model.safetensors", "pytorch_model.bin")
+            and has("audiovae.safetensors", "audiovae.pth")
+        ):
+            return str(cached)
+    return snapshot_download(  # nosec B615 -- the immutable revision is defined above
+        repo_id=checkpoint, revision=_DEFAULT_CHECKPOINT_REVISION,
+    )
 
 
 def _load_model(stdout):
@@ -190,7 +217,7 @@ def _load_model(stdout):
     with _heartbeating(stdout, "loading_model"):
         from voxcpm import VoxCPM  # type: ignore[import-not-found]  # noqa: PLC0415
 
-        checkpoint = os.environ.get("OMNIVOICE_VOXCPM_MODEL", "openbmb/VoxCPM2")
+        checkpoint = os.environ.get("OMNIVOICE_VOXCPM_MODEL", _DEFAULT_CHECKPOINT)
         device = _load_device()
         extra = {"device": device} if device else {}
         path = _with_retries(lambda: _checkpoint_path(checkpoint))
