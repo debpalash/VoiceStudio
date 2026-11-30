@@ -1,9 +1,10 @@
 # API Activity
 
-Open **API Activity** in the desktop sidebar to follow HTTP speech requests from
+Open **More → API Activity** in the desktop sidebar to follow HTTP speech requests from
 connected applications. The view updates every two seconds while open and shows
 the request endpoint, engine or model when known, start time, elapsed time, and
 HTTP result. Expand a row for its request ID, response size, and failure category.
+You can pin API Activity from the More menu to keep it in the main sidebar.
 
 ## What appears
 
@@ -56,3 +57,12 @@ find the matching row in API Activity. The diagnostic endpoints are:
 These endpoints use the diagnostic administrator access rules. They are not
 part of the OpenAI- or ElevenLabs-compatible APIs. See the
 [local speech API guide](speech-platform.md) for speech client configuration.
+
+## Preview
+
+The production web build below uses illustrative requests from the browser test
+fixture, rather than real request content.
+
+![API Activity desktop layout](media/api-activity/desktop.png)
+
+[Narrow-screen layout](media/api-activity/mobile.png)

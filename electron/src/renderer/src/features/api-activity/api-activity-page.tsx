@@ -106,6 +106,7 @@ export function ApiActivityPage() {
                   onClick={() => setFilter(value)}
                 >
                   {t(`api_activity.${value}`)}
+                  {' '}
                   <span className="ml-1 text-xs tabular-nums text-muted-foreground">
                     {value === 'all'
                       ? requests.length

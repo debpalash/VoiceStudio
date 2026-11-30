@@ -87,7 +87,11 @@ def test_store_is_thread_safe_and_snapshots_do_not_mutate_state():
     "/v1/audio/speech", "/v1/audio/transcriptions", "/v1/audio/translations",
     "/generate", "/generate/stream", "/v1/text-to-speech/private-voice-id",
     "/v1/text-to-speech/private-voice-id/stream",
+    "/v1/text-to-speech/private-voice-id/with-timestamps",
+    "/v1/text-to-speech/private-voice-id/stream/with-timestamps",
     "/elevenlabs/v1/text-to-speech/private-voice-id",
+    "/elevenlabs/v1/text-to-speech/private-voice-id/with-timestamps",
+    "/elevenlabs/v1/text-to-speech/private-voice-id/stream/with-timestamps",
 ])
 def test_generation_routes_are_tracked_without_voice_identifiers(path):
     from core.api_activity import ApiActivityMiddleware, RequestActivityStore
@@ -107,6 +111,7 @@ def test_generation_routes_are_tracked_without_voice_identifiers(path):
         assert row["status"] == "completed"
         assert row["http_status"] == 200
         assert "private-voice-id" not in json.dumps(row)
+        assert row["path"] == path.replace("private-voice-id", "{voice_id}")
         assert any(name.lower() == b"x-voicestudio-request-id" for name, _ in sent[0]["headers"])
 
     asyncio.run(run())
@@ -327,6 +332,60 @@ def test_admin_activity_routes_keep_active_entries_on_clear(monkeypatch):
     cleared = client.delete("/system/api-activity")
     assert cleared.status_code in {200, 204}, cleared.text
     assert [row["id"] for row in activity.snapshot()["requests"]] == [active]
+
+
+def test_activity_read_and_clear_do_not_wait_for_http_worker_capacity(monkeypatch):
+    """A busy synchronous speech handler must not block its own diagnostics."""
+    import threading
+    import anyio
+    import httpx
+    from fastapi import FastAPI
+    from hang_guard import BARRIER_WATCHDOG_S, HANG_GUARD_S
+    from api.routers import api_activity as routes
+    from core.api_activity import RequestActivityStore
+
+    activity = RequestActivityStore()
+    active = activity.start("POST", "/generate", "native")
+    finished = activity.start("POST", "/v1/audio/speech", "openai")
+    activity.finish(finished)
+    monkeypatch.setattr(routes, "store", activity)
+    app = FastAPI()
+    app.include_router(routes.router)
+
+    async def run():
+        limiter = anyio.to_thread.current_default_thread_limiter()
+        previous_tokens = limiter.total_tokens
+        limiter.total_tokens = 1
+        occupied = threading.Event()
+        release = threading.Event()
+
+        def busy_handler():
+            occupied.set()
+            assert release.wait(BARRIER_WATCHDOG_S), "HTTP worker watchdog expired"
+
+        async def wait_until_occupied():
+            while not occupied.is_set():
+                await asyncio.sleep(0.01)
+
+        worker = asyncio.create_task(anyio.to_thread.run_sync(busy_handler))
+        try:
+            await asyncio.wait_for(wait_until_occupied(), timeout=HANG_GUARD_S)
+            transport = httpx.ASGITransport(app, client=("127.0.0.1", 12345))
+            async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
+                snapshot = await asyncio.wait_for(client.get("/system/api-activity"), timeout=HANG_GUARD_S)
+                assert snapshot.status_code == 200, snapshot.text
+                assert {row["id"] for row in snapshot.json()["requests"]} == {active, finished}
+                cleared = await asyncio.wait_for(client.delete("/system/api-activity"), timeout=HANG_GUARD_S)
+                assert cleared.status_code == 200, cleared.text
+                assert cleared.json() == {"cleared": 1}
+                assert [row["id"] for row in activity.snapshot()["requests"]] == [active]
+                assert not release.is_set()
+        finally:
+            release.set()
+            await worker
+            limiter.total_tokens = previous_tokens
+
+    asyncio.run(run())
 
 
 @pytest.mark.parametrize("server_mode", [False, True])
