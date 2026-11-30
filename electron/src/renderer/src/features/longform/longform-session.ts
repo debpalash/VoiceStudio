@@ -66,7 +66,7 @@ export interface Draft extends BookOptions {
   outputCachedChapters: number;
   outputFailedChapters: number;
 }
-interface Session {
+export interface Session {
   drafts: Record<Mode, Draft>;
   active: Mode | null;
   stage: string;

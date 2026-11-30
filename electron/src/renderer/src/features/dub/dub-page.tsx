@@ -1,1160 +1,438 @@
 import { DubProjectNavigation } from './dub-project-navigation';
 import { DubSetupSidebar } from './dub-setup-sidebar';
-import { LIVE_PREVIEW_KEY } from './dub-workspace-helpers';
 import { DubTranscript } from './dub-transcript';
-import { useCompactViewport } from '@/components/app-shell/use-workspace-sidebar';
-import { DubActionFooter, DEFAULT_TRANSLATION_AGENT_KEY } from './dub-action-footer';
+import { DubActionFooter } from './dub-action-footer';
 import { DubCueInspector } from './dub-cue-inspector';
-import { dubStageKey, dubProgressPercent } from './dub-task-status';
-import { dubPreservesBackground } from './dub-flow-state';
-import { DubNarrationPanel, useDubNarrationDisclosure } from './dub-narration-panel';
-import { dubSegmentIssues, MIN_SPOKEN_CUE_SECONDS } from './dub-issue-state';
+import { DubNarrationPanel } from './dub-narration-panel';
 import './dub-workspace.css';
-import { usePaneResize } from '@/hooks/use-pane-resize';
 import { DubMonitorCue } from './dub-monitor-cue';
-import { cuePlaybackBounds, dubCueEditDuration, readPublishedCuePlayback } from './dub-cue-playback';
+import { dubCueEditDuration } from './dub-cue-playback';
 import { languageTagName } from '@/lib/language-variants';
 import { DubMediaPreview } from './dub-media-preview';
-import { dubErrorRevision } from './dub-issue-state';
-import { DubProjectGuide, dubGuideState, type DubGuideStep } from './dub-project-guide';
+import { DubProjectGuide } from './dub-project-guide';
 import { DubGenerationReview } from './dub-generation-review';
-import type { DubGenerationOptions } from './dub-generation-request';
 import { DubClipTakes } from './dub-clip-takes';
-import { segmentAuditionRequest, speechPreviewFor, speechPreviewKey } from './dub-speech-preview';
-import {
-  clearDubInputFiles,
-  dubInputSelection,
-  type DubInputOptions,
-} from './dub-input-selection';
-import { useVirtualizer } from '@tanstack/react-virtual';
+import { clearDubInputFiles, dubInputSelection } from './dub-input-selection';
 import { DisabledReason } from '@/components/disabled-reason';
-import { getBridge } from '@/components/bridge';
 import { WorkspaceHeader } from '@/components/app-shell/workspace-header';
-import { hasCompleteTranslation, multiLangTargets, translationProgressByCode } from '@shared/utils/multiLang';
-import { castSpeakers } from '@shared/utils/segments';
 import { DubSourcePanel } from './dub-source-panel';
 import { compactSourceLabel } from './dub-source-row';
-import { argosPackInstall, argosPackQuery, buildArgosPackRequest } from './argos-packs';
 import { DubTimeline } from './dub-timeline';
-import { getDubTranslationError } from './transcript-issues';
-import { isFindBarTarget, useSegmentFind } from './use-segment-find';
-import { dubCheckpoint } from './checkpoint-banner';
-import { useDubOnsets } from './use-dub-onsets';
-import { useDubLivePreview } from './use-dub-live-preview';
-import { setDubQuality } from './dub-session';
-import { DEFAULT_REPAIR_AGENT_KEY } from '@/lib/repair-agent-events';
-import type { RepairAgentId, RepairAgentInfo } from '../../../../preload/index.d';
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useRef,
-  useState,
-  type CSSProperties,
-} from 'react';
-import { useQuery, useQueryClient } from '@tanstack/react-query';
-import { useNavigate } from '@tanstack/react-router';
-import { runRendererTask } from '@/lib/global-error-recovery';
-import { isImeComposing } from '@/lib/ime';
-import { canCreateStoryFromDub, loadDubIntoStories, storiesDraftOccupied } from './dub-to-story';
-import { useLongformSession } from '../longform/longform-session';
+import { type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  FilmIcon,
-  DownloadIcon,
-} from 'lucide-react';
-import { toast } from 'sonner';
+import { FilmIcon, DownloadIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { useTranslationEngines } from '@/features/settings/translation-settings';
-import { usePerformanceProfile } from '@/hooks/use-performance-profile';
-import { agentFitSkillsReady, useLlmSkills } from '@/features/settings/llm-skills';
-import { useModelCatalogue } from '@/features/settings/model-catalogue-query';
-import { useProfiles } from '@/hooks/use-profiles';
-import { useReviewMode } from '@/hooks/use-review-mode';
-import { useTtsReadiness } from '@/hooks/use-tts-readiness';
-import { apiFetch, apiJson, apiPath, describeError, isAbortError } from '@/lib/api/client';
-import { createObjectUrl, revokeObjectUrl } from '@/lib/audio/object-url';
-import {
-  getAppliedPlaybackSeekId,
-  getPlaybackSeekId,
-  publishPlaybackClock,
-  requestPlaybackRange,
-  requestPlaybackSeek,
-  resetPlaybackClock,
-} from '@/lib/audio/playback-clock';
-import { beginAppActivity } from '@/lib/app-activity';
-import {
-  translationTargetCode,
-  translationTargetLabel,
-} from '@/lib/translation-targets';
+import { apiPath } from '@/lib/api/client';
 import { cn } from '@/lib/utils';
 import {
-  useDubSession,
-  useDubCancelling,
-  uploadDub,
-  translateDub,
-  translateDubBatch,
-  translateDubWithAgent,
-  translateDubBatchWithAgent,
-  generateDub,
-  generateDubBatch,
-  mergeDubSegment,
-  redoDubEdit,
-  resumeDub,
-  removeDubSource,
   resetDubSession,
-  dubSourceRemovable,
-  applyDubQc,
-  dubSession,
-  DUB_STOP_FAILED,
-  DUB_AGENT_UNAVAILABLE,
   switchDubEditingLanguage,
-  splitDubSegment,
-  undoDubEdit,
-  useDubEditHistory,
   importDubSubtitles,
   ingestDubUrl,
   isDubUrl,
-  planDubIncremental,
 } from './dub-session';
-
-const sentenceEnd = /[.!?\u3002\uff01\uff1f]/;
-
-function bestSplitPoint(text: string) {
-  const middle = Math.floor(text.length / 2);
-  let best = -1;
-  let distance = Number.POSITIVE_INFINITY;
-  for (let index = 0; index < text.length; index += 1) {
-    if (!sentenceEnd.test(text[index])) continue;
-    const current = Math.abs(index + 1 - middle);
-    if (current < distance) {
-      best = index + 1;
-      distance = current;
-    }
-  }
-  if (best > 0 && best < text.length) return best;
-  for (let radius = 0; radius < text.length; radius += 1) {
-    for (const index of [middle - radius, middle + radius]) {
-      if (index > 0 && index < text.length && /\s/.test(text[index])) return index;
-    }
-  }
-  return middle;
-}
-
-function fingerprintRevision(values?: Record<string, string>) {
-  if (!values) return '';
-  let hash = 2166136261;
-  for (const [key, value] of Object.entries(values).sort(([left], [right]) =>
-    left.localeCompare(right),
-  )) {
-    const text = `${key}:${value};`;
-    for (let index = 0; index < text.length; index += 1) {
-      hash ^= text.charCodeAt(index);
-      hash = Math.imul(hash, 16777619);
-    }
-  }
-  return (hash >>> 0).toString(36);
-}
+import { useDubSessionState } from './use-dub-session-state';
+import { useDubPageData } from './use-dub-page-data';
+import { useDubTranscriptRows } from './use-dub-transcript-rows';
+import { useDubIncrementalPlan } from './use-dub-incremental-plan';
+import { useDubPreviewTrack } from './use-dub-preview-track';
+import { useDubBatchProgress } from './use-dub-batch-progress';
+import { useDubTranslationReadiness } from './use-dub-translation-readiness';
+import { useDubPreviewSource } from './use-dub-preview-source';
+import { useDubTranscriptSeek } from './use-dub-transcript-seek';
+import { useDubPreviewPlayback } from './use-dub-preview-playback';
+import { useDubAuditions } from './use-dub-auditions';
+import { useDubVerify } from './use-dub-verify';
+import { useDubWorkflowActions } from './use-dub-workflow-actions';
+import { useDubFailureRecovery } from './use-dub-failure-recovery';
 
 export function DubPage() {
   const { t, i18n } = useTranslation();
-  const session = useDubSession();
-  const queryClient = useQueryClient();
-  const playbackSource = `dub-preview:${session.jobId || 'draft'}:${session.playbackDraftId || 0}`;
-  const performance = usePerformanceProfile().data;
-  const effectiveTts = JSON.stringify([performance?.effective?.tts, performance?.selections?.tts?.engine]);
-  const cancelling = useDubCancelling();
-  const editHistory = useDubEditHistory();
-  const input = useRef<HTMLInputElement>(null);
-  const [newProjectOpen, setNewProjectOpen] = useState(false);
-  const [savingBeforeNew, setSavingBeforeNew] = useState(false);
-  const [sidebarView, setSidebarView] = useState<'controls' | 'library'>('controls');
-  const [paneChoice, setPaneChoice] = useState<{ jobId: string | null; collapsed: boolean }>();
-  const [launchControlsCollapsed, setLaunchControlsCollapsed] = useState(true);
-  const [guideDestination, setGuideDestination] = useState<DubGuideStep | null>(null);
-  const sourceGuide = useRef<HTMLDivElement>(null);
-  const languageGuide = useRef<HTMLDivElement>(null);
-  const voiceGuide = useRef<HTMLDivElement>(null);
-  const exportGuide = useRef<HTMLDivElement>(null);
-  const [generationReview, setGenerationReview] = useState<{
-    options: DubGenerationOptions;
-    segments?: typeof session.segments;
-    effectiveTts?: string;
-  } | null>(null);
-  const reviewDraftChanged = Boolean(generationReview?.segments && (
-    generationReview.segments !== session.segments || generationReview.effectiveTts !== effectiveTts
-  ));
-  const reviewOptions = reviewDraftChanged ? null : generationReview?.options;
-  const narrationDisclosure = useDubNarrationDisclosure(playbackSource);
-  useLayoutEffect(() => {
-    if (reviewDraftChanged) setGenerationReview(null);
-  }, [reviewDraftChanged]);
-  const cursors = useRef(new Map<string, number>());
-  const mainScroll = useRef<HTMLDivElement>(null);
-  const mainScrollContent = useRef<HTMLDivElement>(null);
-  const segmentList = useRef<HTMLDivElement>(null);
-  const [segmentScrollMargin, setSegmentScrollMargin] = useState(0);
-  const target = session.target;
-  const code = translationTargetCode(target);
-  // The file picked in this window: its size for the file row and a local
-  // preview while the backend copy is still being prepared.
-  const [localSource, setLocalSource] = useState<{
-    name: string;
-    size: number;
-    url?: string;
-  } | null>(null);
-  const [previewChoice, setPreviewChoice] = useState<{ job: string | null; track: string }>();
-  const [segmentPreview, setSegmentPreview] = useState<{
-    jobId: string;
-    id: string;
-    url: string;
-  } | null>(null);
-  const [previewingSegmentId, setPreviewingSegmentId] = useState<string | null>(null);
-  const [qcRunning, setQcRunning] = useState(false);
-  const [pasteTranslationOpen, setPasteTranslationOpen] = useState(false);
-  const [glossaryOpen, setGlossaryOpen] = useState(false);
-  const [clipCue, setClipCue] = useState<{ job: string; language: string; id: string }>();
-  const [glossaryCount, setGlossaryCount] = useState(0);
-  const glossaryLabel = glossaryCount
-    ? t('dub.glossary_terms', { count: glossaryCount })
-    : t('dub.glossary_label');
-  const [recoveringAsr, setRecoveringAsr] = useState(false);
-  const [installingArgosPacks, setInstallingArgosPacks] = useState(false);
-  const [translationAgents, setTranslationAgents] = useState<RepairAgentInfo[]>([]);
-  const [translationAgent, setTranslationAgent] = useState<RepairAgentId>('codex');
-  const [translationAgentsLoading, setTranslationAgentsLoading] = useState(true);
-  const [livePreviewEnabled, setLivePreviewEnabled] = useState(() => {
-    try {
-      return localStorage.getItem(LIVE_PREVIEW_KEY) === '1';
-    } catch {
-      return false;
-    }
-  });
-  const lastEngineQuality = useRef<Exclude<typeof session.quality, 'agent'>>(
-    session.quality === 'agent' ? 'fast' : session.quality,
-  );
-  const [incrementalResult, setIncrementalResult] = useState<{
-    scope: object;
-    stale: string[];
-    fresh: string[];
-  } | null>(null);
-  const [demoDismissed, setDemoDismissed] = useState(() => {
-    try {
-      return localStorage.getItem('omnivoice.dubbingDemoDismissed') === '1';
-    } catch {
-      return false;
-    }
-  });
-  const segmentPreviewAbort = useRef<AbortController | null>(null);
-  const sampleDownloadAbort = useRef<AbortController | null>(null);
-  const qcAbort = useRef<AbortController | null>(null);
-  const projectSetupToggle = useRef<HTMLButtonElement>(null);
-  const switchProjectToggle = useRef<HTMLButtonElement>(null);
-  const previewPlayer = useRef<HTMLMediaElement>(null);
-  const previewHandoff = useRef<{
-    time: number;
-    play: boolean;
-    seekId: number;
-  } | null>(null);
-  const pendingCueRange = useRef<{ cueId: string; track: string; seekId: number } | null>(null);
-  const auditionSource = useRef<string | null>(null);
-  const previewPosition = useRef<{ source: string; url: string; time: number; play: boolean }>(null);
-  const [audioOnlyPreview, setAudioOnlyPreview] = useState(false);
-  const reviewMode = useReviewMode();
-  const [dismissedCheckpoints, setDismissedCheckpoints] = useState<Set<string>>(() => new Set());
-  const compact = useCompactViewport();
-  const [selectedSegmentId, setSelectedSegmentId] = useState<string | null>(null);
-  const [selectedSegmentIds, setSelectedSegmentIds] = useState<Set<string>>(() => new Set());
-  const [expandedSegmentId, setExpandedSegmentId] = useState<string | null>(null);
-  const [editingSegmentId, setEditingSegmentId] = useState<string | null>(null);
-  const engines = useTranslationEngines();
-  const llmSkills = useLlmSkills();
-  const modelCatalogue = useModelCatalogue();
-  const profiles = useProfiles();
-  const navigate = useNavigate();
-  const longform = useLongformSession();
-  const [storyOpen, setStoryOpen] = useState(false);
-  // A dub already knows who says what: diarisation grouped the segments and the
-  // Cast strip gave each speaker a voice. Rebuilding that as a Story by hand
-  // means retyping every line, so offer it once there are segments to carry.
-  const storyFromDub = canCreateStoryFromDub(session);
-  // Loading replaces whatever is in Stories, so ask first — but only when there
-  // is something to lose.
-  const storyOccupied = storiesDraftOccupied(longform.drafts.stories);
-  const createStoryFromDub = () => {
-    if (!profiles.isSuccess) return;
-    const loaded = loadDubIntoStories(session.segments, {
-      profiles: profiles.data,
-      unknownSpeakerLabel: t('dubWorkspace.storySpeaker'),
-    });
-    // Nothing was loaded — a render started while the confirm was open, say.
-    // Navigating would show the old script and look like the action worked.
-    if (loaded) runRendererTask('Create Story from dub', () => navigate({ to: '/stories' }));
-  };
-  // The current remote Dubbing producer still prepares a local fallback
-  // before dispatch, so do not promise remote-only readiness yet.
-  const ttsBlocker = useTtsReadiness('dub');
-  const readinessMessage = ttsBlocker
-    ? t(ttsBlocker === 'engine' ? 'engines.none_ready_title' : 'capture.model_loading')
-    : undefined;
-  const llmAgentReady = agentFitSkillsReady(llmSkills.data);
-  const availableTranslationAgents = translationAgents.filter((agent) => agent.available);
-  const selectedTranslationAgent = availableTranslationAgents.find(
-    (agent) => agent.id === translationAgent,
-  );
-  const busy = !['idle', 'editing', 'done'].includes(session.phase);
-  const livePreview = useDubLivePreview({
-    enabled: livePreviewEnabled && Boolean(code) && ttsBlocker === null && !busy && !session.recovery,
-    language: target,
-  });
-  const timelineOnsets = useDubOnsets(
-    session.jobId,
-    !session.subtitleOnly &&
-      session.segments.length > 0 &&
-      ['editing', 'done'].includes(session.phase),
-  );
-  const segmentVirtualizer = useVirtualizer({
-    count: session.segments.length,
-    getScrollElement: () => mainScroll.current,
-    estimateSize: () => 88,
-    overscan: 12,
-    getItemKey: (index) => session.segments[index]?.id ?? index,
-    scrollMargin: segmentScrollMargin,
-  });
-  const previewBounds = (segment: (typeof session.segments)[number]) =>
-    cuePlaybackBounds(playbackCuesByLang, preview, segment);
-  const seekToSegment = (segment: (typeof session.segments)[number]) => {
-    if (!hasMonitor || !canSeekPreview) return;
-    const bounds = cueRangeForTrack(preview, segment);
-    if (!bounds) return;
-    requestPlaybackSeek(playbackSource, bounds.start, {
-      track: preview,
-      mediaSource: source,
-      cue: true,
-      deferClamping: true,
-    });
-  };
-  const selectTranscriptSegment = (id: string, seek = true) => {
-    const index = session.segments.findIndex((segment) => segment.id === id);
-    if (index < 0) return;
-    setSelectedSegmentId(id);
-    if (seek) seekToSegment(session.segments[index]);
-    // CSS smooth scrolling can interrupt distant jumps as virtual rows are measured.
-    requestAnimationFrame(() =>
-      segmentVirtualizer.scrollToIndex(index, { align: 'center', behavior: 'instant' }),
-    );
-  };
-  const openCueOptions = (id: string) => {
-    setExpandedSegmentId(id);
-    selectTranscriptSegment(id);
-  };
-  useLayoutEffect(() => {
-    const list = segmentList.current;
-    const scroll = mainScroll.current;
-    const content = mainScrollContent.current;
-    if (!list || !scroll || !content) return;
-    // Measure in the virtualizer's scroll context, not an unrelated offset parent.
-    const measure = () =>
-      setSegmentScrollMargin(
-        list.getBoundingClientRect().top - scroll.getBoundingClientRect().top + scroll.scrollTop,
-      );
-    measure();
-    const observer = new ResizeObserver(measure);
-    observer.observe(scroll);
-    // Include recovery/error notices that can move the list without resizing the scrollport.
-    observer.observe(content);
-    return () => observer.disconnect();
-  }, [session.segments.length]);
-  const fingerprints = code ? session.fingerprintsByLang?.[code] : undefined;
-  const incrementalScope = useMemo(
-    () => ({ code, target }),
-    [
-      code,
-      target,
-      session.jobId,
-      session.phase,
-      session.segments,
-      fingerprints,
-      session.voiceMatch,
-      session.speed,
-      session.steps,
-      session.guidance,
-      performance?.effective?.tts,
-      performance?.selections?.tts?.engine,
-      session.instruct,
-      session.narration?.enabled,
-    ],
-  );
-  const incrementalPlan = incrementalResult?.scope === incrementalScope ? incrementalResult : null;
-  const guide = dubGuideState(
+  const {
     session,
-    code,
-    session.phase === 'done' ? incrementalPlan?.stale : undefined,
-  );
-  const narrationPending = Boolean(session.narration?.enabled && !guide.completed[3]);
-  const previewTracks = narrationPending ? [] : session.tracks;
-  const sidebarCollapsed =
-    paneChoice?.jobId === session.jobId
-      ? paneChoice.collapsed
-      : guide.audioReady || (compact && session.segments.length > 0 && !session.subtitleOnly);
-  const setSidebarCollapsed = (collapsed: boolean) =>
-    setPaneChoice({ jobId: session.jobId, collapsed });
-  const defaultTrack =
-    code && previewTracks.includes(code) ? code : session.subtitleOnly ? previewTracks[0] : 'original';
-  const preferred = previewChoice?.job === session.jobId ? previewChoice.track : undefined;
-  const preview =
-    preferred &&
-    (previewTracks.includes(preferred) || (!session.subtitleOnly && preferred === 'original'))
-      ? preferred
-      : defaultTrack || 'original';
-  const previewLanguage = translationTargetLabel(preview);
-  const publishedPlaybackKey = ['dub-published-playback', playbackSource, session.publishedRevisionByLang] as const;
-  const publishedPlayback = useQuery({
-    queryKey: publishedPlaybackKey,
-    enabled: Boolean(session.jobId && (
-      session.tracks.length || (!session.subtitleOnly && ['editing', 'done'].includes(session.phase))
-    )),
-    staleTime: 0,
-    refetchOnWindowFocus: true,
-    retry: 1,
-    queryFn: async ({ signal }) => {
-      const id = encodeURIComponent(session.jobId || '');
-      const result = await apiJson<{ tracks: unknown; source_voices?: unknown }>(`/dub/tracks/${id}?playback=true`, {
-        signal,
-        cache: 'no-store',
-      });
-      return {
-        mixes: readPublishedCuePlayback(result.tracks),
-        sourceVoices: Array.isArray(result.source_voices)
-          ? result.source_voices.filter((name): name is string => typeof name === 'string')
-          : [],
-      };
-    },
-  });
-  const publishedMixes = publishedPlayback.data?.mixes;
-  const publicationLookupUnavailable =
-    publishedPlayback.isError ||
-    Boolean(session.tracks.length && publishedPlayback.isPending);
-  const canSeekTrack = (track: string) => !publicationLookupUnavailable && (
-    Boolean(publishedMixes?.[track]) || !Object.keys(session.cuePlaybackByLang?.[track] ?? {}).length
-  );
-  const canSeekPreview = preview === 'original' || canSeekTrack(preview);
-  const playbackCuesByLang = useMemo(() =>
-    Object.fromEntries(Object.entries(publishedMixes ?? {}).map(([track, mix]) => [track, mix.cues])),
-  [publishedMixes]);
-  const cueRangeForTrack = useCallback((track: string, cue: (typeof session.segments)[number] | undefined) => {
-    if (!cue) return undefined;
-    const published = publishedMixes?.[track];
-    if (published) return Object.hasOwn(published.cues, cue.id) ? published.cues[cue.id] : undefined;
-    return cuePlaybackBounds(playbackCuesByLang, track, cue);
-  }, [publishedMixes, playbackCuesByLang]);
-  const editsDifferentTrack = preview !== 'original' && preview !== code;
-  const canEditPreviewCue = !editsDifferentTrack || Boolean(previewLanguage && !session.narration?.enabled);
-  const setPreview = (track: string) => setPreviewChoice({ job: session.jobId, track });
-  const hasMonitor = Boolean(
-    session.jobId &&
-    !['idle', 'preparing', 'importing'].includes(session.phase) &&
-    (!session.subtitleOnly || previewTracks.length),
-  );
-  const checkpoint = dubCheckpoint(session, reviewMode, dismissedCheckpoints);
-  const speakers = useMemo(() => castSpeakers(session.segments) as string[], [session.segments]);
-  const scrollToSegmentRow = useCallback(
-    (row: number) => segmentVirtualizer.scrollToIndex(row, { align: 'center' }),
-    [segmentVirtualizer],
-  );
-  const find = useSegmentFind({
-    segments: session.segments,
-    targetCode: code,
-    select: setSelectedSegmentId,
-    scrollToRow: scrollToSegmentRow,
-  });
-  const batchTargets = multiLangTargets(
+    queryClient,
+    playbackSource,
+    performance,
+    effectiveTts,
+    cancelling,
+    editHistory,
+    input,
+    newProjectOpen,
+    setNewProjectOpen,
+    savingBeforeNew,
+    setSavingBeforeNew,
+    sidebarView,
+    setSidebarView,
+    paneChoice,
+    setPaneChoice,
+    launchControlsCollapsed,
+    setLaunchControlsCollapsed,
+    guideDestination,
+    setGuideDestination,
+    sourceGuide,
+    languageGuide,
+    voiceGuide,
+    exportGuide,
+    generationReview,
+    setGenerationReview,
+    reviewOptions,
+    narrationDisclosure,
+    cursors,
+    mainScroll,
+    mainScrollContent,
+    segmentList,
+    segmentScrollMargin,
+    setSegmentScrollMargin,
     target,
-    code || '',
-    session.narration?.enabled ? [] : session.multiTargets || [],
-  );
-  const batchNeedsTranslation = batchTargets.length > 1 ? batchTargets.filter(({ code }) =>
-    (session.quality === 'agent' && !session.agentCli) || !hasCompleteTranslation(session.segments, code),
-  ) : [];
-  const batchTranslationsReady = batchTargets.length > 1 && batchNeedsTranslation.length === 0;
-  useEffect(() => {
-    const repair = getBridge()?.repair;
-    if (!repair) {
-      setTranslationAgentsLoading(false);
-      return;
-    }
-    void repair
-      .list()
-      .then((agents) => {
-        setTranslationAgents(agents);
-        const available = agents.filter((agent) => agent.available);
-        let remembered: RepairAgentId | null = null;
-        try {
-          remembered = (localStorage.getItem(DEFAULT_TRANSLATION_AGENT_KEY) ||
-            localStorage.getItem(DEFAULT_REPAIR_AGENT_KEY)) as RepairAgentId | null;
-        } catch {
-          // Storage can be unavailable in hardened renderer contexts.
-        }
-        const next = available.find((agent) => agent.id === remembered) || available[0];
-        if (next) setTranslationAgent(next.id);
-      })
-      .catch(() => setTranslationAgents([]))
-      .finally(() => setTranslationAgentsLoading(false));
-  }, []);
-  useEffect(() => {
-    if (session.quality !== 'agent') lastEngineQuality.current = session.quality;
-  }, [session.quality]);
-  const activeTranslationProgress = code
-    ? translationProgressByCode(session.segments, [{ lang: target, code }])[code]
-    : { ready: 0, total: 0 };
-  const provider = engines.data?.engines.find((item) => item.id === engines.data?.active);
-  const argosTargets = batchTargets.map((item) => item.code);
-  const needsArgosPackCheck = Boolean(
-    provider?.id === 'argos' && session.jobId && session.segments.length,
-  );
-  const argosPackRequest = buildArgosPackRequest(session, argosTargets);
-  const argosPacks = useQuery(argosPackQuery(argosPackRequest, needsArgosPackCheck));
-  // Argos normalizes language tags itself (for example cmn-Hans becomes zh).
-  // Ask for the batch's exact translation scope so the reply needs no tag matching.
-  const batchArgosRequest = buildArgosPackRequest(session, batchNeedsTranslation.map(({ code }) => code));
-  const batchArgosPacks = useQuery(argosPackQuery(batchArgosRequest, needsArgosPackCheck));
-  // Retrying one language's failed cues needs only that language's pack.
-  const activeArgosPacks = useQuery(
-    argosPackQuery(buildArgosPackRequest(session, code ? [code] : []), needsArgosPackCheck && Boolean(code)),
-  );
-  const activePackBlocked = Boolean(
-    needsArgosPackCheck && code &&
-      (activeArgosPacks.isPending || activeArgosPacks.isError ||
-        activeArgosPacks.data?.pairs.some((pair) => !pair.installed)),
-  );
-  const retryTranslationReady = Boolean((provider?.ready ?? provider?.installed) && !activePackBlocked);
-  const missingArgosPacks = argosPacks.data?.pairs.filter((pair) => !pair.installed) || [];
-  const argosPackBlocked = Boolean(
-    needsArgosPackCheck && argosTargets.length &&
-      (argosPacks.isPending || argosPacks.isError || missingArgosPacks.length),
-  );
-  const translationReady = Boolean((provider?.ready ?? provider?.installed) && !argosPackBlocked);
-  const batchPackBlocked = needsArgosPackCheck && (
-    batchArgosPacks.isPending || batchArgosPacks.isError ||
-    batchArgosPacks.data?.pairs.some((pair) => !pair.installed)
-  );
-  const translationBlock = t('disabledReason.translation_not_ready');
-  const batchTranslationBlock =
-    batchTargets.length > 1 && !batchTranslationsReady &&
-    (!(provider?.ready ?? provider?.installed) || batchPackBlocked)
-      ? translationBlock
-      : undefined;
-  const regenerationBlock = readinessMessage ?? (!code ? t('disabledReason.language_required') : undefined);
-  const nextStepBlock = guide.nextStep === 'audio' && batchTargets.length > 1 ? regenerationBlock : undefined;
-  const failedTranslationCount = code
-    ? session.segments.filter((segment) => getDubTranslationError(segment, code)).length
-    : 0;
-  const canRestoreOriginal = session.segments.some(
-    (segment) =>
-      Boolean(segment.text_original && segment.text_original !== segment.text) ||
-      Boolean(segment.translate_error || segment.translate_degraded || segment.translation_skipped),
-  );
-  const installedAsrModel = modelCatalogue.data?.models.find(
-    (model) =>
-      model.installed &&
-      (model.repo_id.startsWith('Systran/faster-') ||
-        model.repo_id === 'deepdml/faster-whisper-large-v3-turbo-ct2'),
-  );
-  const diarisationModel = modelCatalogue.data?.models.find((model) =>
-    ['diarisation', 'diarization'].includes(model.role.toLowerCase()),
-  );
-  const diarisationReady = Boolean(
-    diarisationModel?.installed &&
-    diarisationModel.supported !== false &&
-    !diarisationModel.incomplete,
-  );
-  const job = encodeURIComponent(session.jobId || '');
-  const previewRevision = useMemo(
-    () => preview === 'original'
-      ? ''
-      : session.publishedRevisionByLang?.[preview] || fingerprintRevision(session.fingerprintsByLang?.[preview]),
-    [preview, session.fingerprintsByLang, session.publishedRevisionByLang],
-  );
-  const completeRevision = useMemo(
-    () => code
-      ? session.publishedRevisionByLang?.[code] || fingerprintRevision(session.fingerprintsByLang?.[code])
-      : '',
-    [code, session.fingerprintsByLang, session.publishedRevisionByLang],
-  );
-  const previewPublication = publishedMixes?.[preview]?.revision;
-  const completePublication = code ? publishedMixes?.[code]?.revision : undefined;
-  const publicationQuery = (publication: string | undefined, revision: string) =>
-    publication
-      ? `&publication=${encodeURIComponent(publication)}`
-      : revision
-        ? `&v=${encodeURIComponent(revision)}`
-        : '';
-  const preservePreviewBg = dubPreservesBackground(session);
-  const previewBedLevel = session.exportOptions?.bedLevel ?? 100;
-  const previewAudio = session.subtitleOnly || session.inputType === 'audio' || audioOnlyPreview;
-  const previewMix = `&preserve_bg=${preservePreviewBg}&bed_level=${Math.max(0, Math.min(400, previewBedLevel)) / 100}`;
-  const completedAudioUrl = code
-    ? apiPath(
-        `/dub/download-audio/${job}?lang=${encodeURIComponent(code)}${previewMix}${publicationQuery(completePublication, completeRevision)}`,
-      )
-    : '';
-  const splitWorkspace = hasMonitor && !previewAudio && session.segments.length > 0;
-  const monitorResize = usePaneResize({
-    storageKey: 'voicestudio.dub.monitorWidth',
-    side: i18n.dir() === 'rtl' ? 'right' : 'left',
-    minimum: 320,
-    initial: 520,
-    initialFraction: 0.52,
-    reserve: 360,
-    enabled: splitWorkspace,
-  });
-  const source = apiPath(
-    preview === 'original'
-      ? `/dub/${previewAudio ? 'audio' : 'media'}/${job}`
-      : `/dub/${previewAudio ? 'download-audio' : 'preview-video'}/${job}?lang=${encodeURIComponent(preview)}${previewMix}${publicationQuery(previewPublication, previewRevision)}`,
-  );
-  useLayoutEffect(() => {
-    previewHandoff.current = null;
-    pendingCueRange.current = null;
-    auditionSource.current = null;
-    previewPosition.current = null;
-    return () => resetPlaybackClock(playbackSource);
-  }, [playbackSource]);
-  useLayoutEffect(() => {
-    const previous = previewPosition.current;
-    if (previous?.source === playbackSource && previous.url !== source && !previewHandoff.current) {
-      previewHandoff.current = {
-        time: previous.time,
-        play: previous.play,
-        seekId: getAppliedPlaybackSeekId(playbackSource),
-      };
-    }
-  }, [playbackSource, source]);
-  const capturePreviewPosition = (stopAudition = false) => {
-    const player = previewPlayer.current;
-    if (player && !previewHandoff.current) {
-      previewHandoff.current = {
-        time: Number.isFinite(player.currentTime) ? player.currentTime : 0,
-        play: !player.paused && !(stopAudition && auditionSource.current === source),
-        seekId: getAppliedPlaybackSeekId(playbackSource),
-      };
-    }
-  };
-  const switchPreview = (next: string) => {
-    if (next === preview) return;
-    if (pendingCueRange.current?.track !== next) pendingCueRange.current = null;
-    capturePreviewPosition(true);
-    setPreview(next);
-  };
-  const restorePreviewPosition = useCallback(() => {
-    const player = previewPlayer.current;
-    const handoff = previewHandoff.current;
-    const range = pendingCueRange.current;
-    if (!player) return;
-    // Keep a Listen request for this track until seeking is possible.
-    if (canSeekPreview || range?.track !== preview) pendingCueRange.current = null;
-    const latestSeek = getPlaybackSeekId(playbackSource, preview);
-    if (canSeekPreview && range?.track === preview && latestSeek <= range.seekId) {
-      const bounds = cueRangeForTrack(preview, session.segments.find((cue) => cue.id === range.cueId));
-      if (bounds && (!Number.isFinite(player.duration) || bounds.start < player.duration)) {
-        requestPlaybackRange(playbackSource, bounds.start, bounds.end, preview, source);
-        return;
-      }
-    }
-    previewHandoff.current = null;
-    if (!handoff || latestSeek > handoff.seekId) return;
-    const duration = Number.isFinite(player.duration) ? player.duration : handoff.time;
-    if (!player.seeking && player.currentTime === 0)
-      player.currentTime = Math.max(0, Math.min(handoff.time, duration));
-    publishPlaybackClock(playbackSource, player.currentTime, player.duration);
-    previewPosition.current = {
-      source: playbackSource,
-      url: source,
-      time: player.currentTime,
-      play: handoff.play,
-    };
-    if (handoff.play) void player.play().catch(() => {});
-  }, [canSeekPreview, cueRangeForTrack, playbackSource, preview, session.segments, source]);
-  // Metadata/canplay may have fired while seeking was still blocked; apply the
-  // retained Listen range as soon as seeking opens up.
-  useEffect(() => {
-    const player = previewPlayer.current;
-    if (canSeekPreview && player && player.readyState >= 1 && pendingCueRange.current?.track === preview)
-      restorePreviewPosition();
-  }, [canSeekPreview, preview, restorePreviewPosition]);
-  const stage = dubStageKey(session);
-  const progressPercent = dubProgressPercent(session);
-  useEffect(() => {
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (
-        isImeComposing(event) ||
-        event.repeat ||
-        !(event.ctrlKey || event.metaKey) ||
-        busy ||
-        session.recovery
-      )
-        return;
-      const key = event.key.toLowerCase();
-      const field = event.target;
-      if (key === 'z') {
-        // The find and replace inputs keep their own text undo.
-        if (isFindBarTarget(field)) return;
-        // Other inputs keep their own undo; only segment text shares the transcript history.
-        const editing =
-          field instanceof HTMLElement &&
-          (field.matches('input, textarea') || field.isContentEditable);
-        if (editing && !(field instanceof HTMLTextAreaElement && field.dataset.segmentId)) return;
-        event.preventDefault();
-        if (event.shiftKey) redoDubEdit();
-        else undoDubEdit();
-        return;
-      }
-      if (!(field instanceof HTMLTextAreaElement)) return;
-      const id = field.dataset.segmentId;
-      if (!id) return;
-      if (key === 'd') {
-        event.preventDefault();
-        splitDubSegment(id, field.selectionStart);
-      } else if (key === 'm') {
-        event.preventDefault();
-        mergeDubSegment(id, event.shiftKey ? 'prev' : 'next');
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [busy, session.recovery]);
-  useEffect(() => {
-    if (selectedSegmentId && !session.segments.some((segment) => segment.id === selectedSegmentId))
-      setSelectedSegmentId(null);
-  }, [selectedSegmentId, session.segments]);
-  useEffect(() => {
-    setSelectedSegmentIds(
-      (current) =>
-        new Set([...current].filter((id) => session.segments.some((segment) => segment.id === id))),
-    );
-  }, [session.segments]);
-  useEffect(() => {
-    if (
-      session.narration?.enabled ||
-      session.phase !== 'done' ||
-      !code ||
-      !fingerprints
-    ) {
-      return;
-    }
-    const controller = new AbortController();
-    const timeout = window.setTimeout(() => {
-      void planDubIncremental(code, controller.signal, target)
-        .then((plan) => {
-          if (plan && !controller.signal.aborted)
-            setIncrementalResult({ ...plan, scope: incrementalScope });
-        })
-        .catch((error) => {
-          if (!isAbortError(error)) console.warn('Could not plan incremental dub:', error);
-        });
-    }, 250);
-    return () => {
-      window.clearTimeout(timeout);
-      controller.abort();
-    };
-  }, [
     code,
+    localSource,
+    setLocalSource,
+    previewChoice,
+    setPreviewChoice,
+    segmentPreview,
+    setSegmentPreview,
+    previewingSegmentId,
+    setPreviewingSegmentId,
+    qcRunning,
+    setQcRunning,
+    pasteTranslationOpen,
+    setPasteTranslationOpen,
+    glossaryOpen,
+    setGlossaryOpen,
+    clipCue,
+    setClipCue,
+    setGlossaryCount,
+    glossaryLabel,
+    recoveringAsr,
+    setRecoveringAsr,
+    installingArgosPacks,
+    setInstallingArgosPacks,
+    translationAgents,
+    setTranslationAgents,
+    translationAgent,
+    setTranslationAgent,
+    translationAgentsLoading,
+    setTranslationAgentsLoading,
+    livePreviewEnabled,
+    setLivePreviewEnabled,
+    lastEngineQuality,
+    incrementalResult,
+    setIncrementalResult,
+    demoDismissed,
+    setDemoDismissed,
+    segmentPreviewAbort,
+    sampleDownloadAbort,
+    qcAbort,
+    projectSetupToggle,
+    switchProjectToggle,
+    previewPlayer,
+    previewHandoff,
+    pendingCueRange,
+    auditionSource,
+    previewPosition,
+    audioOnlyPreview,
+    setAudioOnlyPreview,
+    reviewMode,
+    dismissedCheckpoints,
+    setDismissedCheckpoints,
+    compact,
+    selectedSegmentId,
+    setSelectedSegmentId,
+    selectedSegmentIds,
+    setSelectedSegmentIds,
+    expandedSegmentId,
+    setExpandedSegmentId,
+    editingSegmentId,
+    setEditingSegmentId,
+  } = useDubSessionState({ t });
+  const {
+    engines,
+    llmSkills,
+    modelCatalogue,
+    profiles,
+    navigate,
+    longform,
+    storyOpen,
+    setStoryOpen,
+    storyFromDub,
+    storyOccupied,
+    createStoryFromDub,
+    ttsBlocker,
+    readinessMessage,
+    llmAgentReady,
+    availableTranslationAgents,
+    selectedTranslationAgent,
+    busy,
+  } = useDubPageData({ session, t, translationAgents, translationAgent });
+  const { livePreview, timelineOnsets, segmentVirtualizer } = useDubTranscriptRows({
+    livePreviewEnabled,
+    code,
+    ttsBlocker,
+    busy,
+    session,
     target,
-    fingerprints,
-    incrementalScope,
-    session.phase,
-    session.segments,
-    session.voiceMatch,
-    session.narration?.enabled,
-  ]);
-  useEffect(() => () => segmentPreviewAbort.current?.abort(), []);
-  useLayoutEffect(() => () => sampleDownloadAbort.current?.abort(), []);
-  useEffect(() => () => revokeObjectUrl(segmentPreview?.url), [segmentPreview?.url]);
-
-  const sourceRemovable = dubSourceRemovable(session, cancelling);
-  useEffect(() => () => revokeObjectUrl(localSource?.url), [localSource]);
-  const startUpload = (
-    file: File,
-    subtitles?: File,
-    profileId?: string,
-    options?: DubInputOptions,
-  ) => {
-    if (busy || cancelling || session.recovery) return false;
-    setPreview('original');
-    setLocalSource({
-      name: file.name,
-      size: file.size,
-      url: file.size > 0 ? createObjectUrl(file) || undefined : undefined,
-    });
-    return uploadDub(file, subtitles, profileId, options);
-  };
-  const clearAuditions = useCallback(() => {
-    livePreview.stop();
-    segmentPreviewAbort.current?.abort();
-    segmentPreviewAbort.current = null;
-    setSegmentPreview(null);
-    setPreviewingSegmentId(null);
-  }, [livePreview.stop]);
-  const auditionTarget = useRef(target);
-  useLayoutEffect(() => {
-    if (auditionTarget.current === target) return;
-    auditionTarget.current = target;
-    clearAuditions();
-    setPasteTranslationOpen(false);
-  }, [target, clearAuditions]);
-  const removeVideo = async () => {
-    if (!sourceRemovable || !(await removeDubSource())) return;
-    clearAuditions();
-    setPreview('original');
-    setLocalSource(null);
-  };
-
-  const auditionJob = useRef(session.jobId);
-  const cancelVerification = useCallback(() => {
-    const controller = qcAbort.current;
-    if (!controller) return;
-    qcAbort.current = null;
-    controller.abort();
-    setQcRunning(false);
-  }, []);
-  useEffect(
-    () => () => {
-      qcAbort.current?.abort();
-      qcAbort.current = null;
-    },
-    [],
-  );
-  const clearCueSelection = useCallback(() => {
-    setSelectedSegmentId(null);
-    setSelectedSegmentIds(new Set());
-    setExpandedSegmentId(null);
-    setEditingSegmentId(null);
-    cursors.current.clear();
-  }, []);
-  useEffect(() => {
-    if (auditionJob.current === session.jobId) return;
-    auditionJob.current = session.jobId;
-    cancelVerification();
-    clearCueSelection();
-    clearAuditions();
-    setGenerationReview(null);
-    setPasteTranslationOpen(false);
-    setGlossaryOpen(false);
-    setGlossaryCount(0);
-    setAudioOnlyPreview(false);
-  }, [session.jobId, cancelVerification, clearAuditions, clearCueSelection]);
-
-  const segmentIssues = useMemo(() => dubSegmentIssues(session), [session]);
-  const issueSeverities = useMemo(
-    () => new Map(segmentIssues.map((issue) => [issue.segment.id, issue.severity])),
-    [segmentIssues],
-  );
-  const canFitShortSpeech = Boolean(session.narration?.enabled || (session.subtitleOnly && session.autoFitOverflow));
-  const readySpeechIds = useMemo(
-    () =>
-      new Set(
-        session.segments
-          .filter((segment) => segment.text.trim() &&
-            ((guide.audioReady && (canFitShortSpeech || segment.end - segment.start > MIN_SPOKEN_CUE_SECONDS)) ||
-              speechPreviewFor(segment, session, code)))
-          .map((segment) => segment.id),
-      ),
-    [
-      session.segments,
-      session.speechPreviews,
-      session.target,
-      session.steps,
-      session.guidance,
-      session.speed,
-      session.instruct,
-      session.voiceMatch,
-      code,
-      guide.audioReady,
-      canFitShortSpeech,
-    ],
-  );
-
-  const previewDubSegment = async (segment: (typeof session.segments)[number]) => {
-    if (!session.jobId || previewingSegmentId || !segment.text.trim()) return;
-    if (regenerationBlock && !readySpeechIds.has(segment.id)) return;
-    segmentPreviewAbort.current?.abort();
-    const controller = new AbortController();
-    const readyUrl = speechPreviewFor(segment, session, code);
-    const inputs = speechPreviewKey(segment, session);
-    if (busy && !readyUrl) return;
-    livePreview.stop();
-    // Saved takes are read back; a line without one is auditioned as before.
-    const request = segmentAuditionRequest({
-      jobId: session.jobId,
-      segment,
+    mainScroll,
+    segmentScrollMargin,
+    segmentList,
+    mainScrollContent,
+    setSegmentScrollMargin,
+  });
+  const { fingerprints, incrementalScope, incrementalPlan, guide, narrationPending } =
+    useDubIncrementalPlan({ code, session, target, performance, incrementalResult });
+  const {
+    previewTracks,
+    sidebarCollapsed,
+    setSidebarCollapsed,
+    preview,
+    previewLanguage,
+    publishedPlaybackKey,
+    publishedPlayback,
+    publishedMixes,
+    publicationLookupUnavailable,
+    canSeekTrack,
+    canSeekPreview,
+    playbackCuesByLang,
+    cueRangeForTrack,
+    editsDifferentTrack,
+    canEditPreviewCue,
+    setPreview,
+    hasMonitor,
+  } = useDubPreviewTrack({
+    narrationPending,
+    session,
+    paneChoice,
+    guide,
+    compact,
+    setPaneChoice,
+    code,
+    previewChoice,
+    playbackSource,
+    setPreviewChoice,
+  });
+  const {
+    checkpoint,
+    speakers,
+    find,
+    batchTargets,
+    batchNeedsTranslation,
+    batchTranslationsReady,
+    activeTranslationProgress,
+  } = useDubBatchProgress({
+    session,
+    reviewMode,
+    dismissedCheckpoints,
+    segmentVirtualizer,
+    code,
+    setSelectedSegmentId,
+    target,
+    setTranslationAgentsLoading,
+    setTranslationAgents,
+    setTranslationAgent,
+    lastEngineQuality,
+  });
+  const {
+    provider,
+    argosPackRequest,
+    argosPacks,
+    retryTranslationReady,
+    missingArgosPacks,
+    translationReady,
+    translationBlock,
+    batchTranslationBlock,
+    regenerationBlock,
+    nextStepBlock,
+    failedTranslationCount,
+    canRestoreOriginal,
+    installedAsrModel,
+    diarisationReady,
+  } = useDubTranslationReadiness({
+    engines,
+    batchTargets,
+    session,
+    batchNeedsTranslation,
+    code,
+    t,
+    batchTranslationsReady,
+    readinessMessage,
+    guide,
+    modelCatalogue,
+  });
+  const {
+    job,
+    completeRevision,
+    previewPublication,
+    completePublication,
+    previewAudio,
+    previewMix,
+    completedAudioUrl,
+    splitWorkspace,
+    monitorResize,
+    source,
+  } = useDubPreviewSource({
+    session,
+    preview,
+    code,
+    publishedMixes,
+    audioOnlyPreview,
+    hasMonitor,
+    i18n,
+  });
+  const { previewBounds, seekToSegment, selectTranscriptSegment, openCueOptions } =
+    useDubTranscriptSeek({
       session,
-      index: session.segments.findIndex((row) => row.id === segment.id),
+      playbackCuesByLang,
+      preview,
+      hasMonitor,
+      canSeekPreview,
+      cueRangeForTrack,
+      playbackSource,
+      source,
+      setSelectedSegmentId,
+      segmentVirtualizer,
+      setExpandedSegmentId,
+    });
+  const { capturePreviewPosition, switchPreview, restorePreviewPosition, stage, progressPercent } =
+    useDubPreviewPlayback({
+      previewHandoff,
+      pendingCueRange,
+      auditionSource,
+      previewPosition,
+      playbackSource,
+      source,
+      previewPlayer,
+      preview,
+      setPreview,
+      canSeekPreview,
+      cueRangeForTrack,
+      session,
+      busy,
+      selectedSegmentId,
+      setSelectedSegmentId,
+      setSelectedSegmentIds,
       code,
-      savedUrl: readyUrl,
-      saved: readySpeechIds.has(segment.id),
+      fingerprints,
+      target,
+      setIncrementalResult,
+      incrementalScope,
     });
-    const finishActivity = request.synthesizes ? beginAppActivity('synthesis') : () => {};
-    segmentPreviewAbort.current = controller;
-    setPreviewingSegmentId(segment.id);
-    seekToSegment(segment);
-    const stillCurrent = () => {
-      const current = dubSession.state;
-      const cue = current.segments.find((row) => row.id === segment.id);
-      return Boolean(cue) && current.jobId === session.jobId &&
-        current.playbackDraftId === session.playbackDraftId && current.timingStrategy === session.timingStrategy &&
-        cue!.start === segment.start && cue!.end === segment.end && speechPreviewKey(cue!, current) === inputs;
-    };
-    try {
-      const response = await apiFetch(request.path, {
-        ...request.init,
-        signal: controller.signal,
-      });
-      const url = createObjectUrl(await response.blob());
-      if (!url) throw new Error(t('player.unavailable'));
-      if (controller.signal.aborted || !stillCurrent()) {
-        revokeObjectUrl(url);
-        return;
-      }
-      setSegmentPreview({ jobId: session.jobId, id: segment.id, url });
-    } catch (error) {
-      if (!controller.signal.aborted && !isAbortError(error) && stillCurrent())
-        toast.error(t('tts_errors.error_prefix', { message: describeError(error) }));
-    } finally {
-      finishActivity();
-      if (segmentPreviewAbort.current === controller) {
-        segmentPreviewAbort.current = null;
-        setPreviewingSegmentId(null);
-      }
-    }
-  };
-  const verificationLanguage = preview === 'original' ? session.tracks[0] : preview;
-  const verificationPublication = publishedMixes?.[verificationLanguage]?.revision;
-  const verifyDub = async () => {
-    const language = verificationLanguage;
-    const publication = verificationPublication;
-    if (!session.jobId || !language || !publication || qcAbort.current || narrationPending) return;
-    const sameTrack = () => {
-      const current = dubSession.state;
-      return current.jobId === session.jobId &&
-        current.playbackDraftId === session.playbackDraftId &&
-        current.publishedRevisionByLang?.[language] === session.publishedRevisionByLang?.[language] &&
-        current.fingerprintsByLang?.[language] === session.fingerprintsByLang?.[language] &&
-        // Another language publishing changes the query key, not this mix.
-        queryClient
-          .getQueriesData<typeof publishedPlayback.data>({
-            queryKey: [publishedPlaybackKey[0], playbackSource],
-          })
-          .some(([, data]) => data?.mixes[language]?.revision === publication);
-    };
-    const controller = new AbortController();
-    qcAbort.current = controller;
-    setQcRunning(true);
-    const finishActivity = beginAppActivity('transcription');
-    if (preview === 'original') switchPreview(language);
-    try {
-      const result = await apiJson<{
-        segments: Array<{
-          seg_id: string;
-          drift: number;
-          flagged: boolean;
-          recognized_text: string;
-          measured_start?: number | null;
-          measured_end?: number | null;
-          input?: { text: string; start: number; end: number } | null;
-        }>;
-      }>(`/dub/qc/${encodeURIComponent(session.jobId)}?lang=${encodeURIComponent(language)}&publication=${encodeURIComponent(publication)}`, {
-        method: 'POST',
-        signal: controller.signal,
-      });
-      if (controller.signal.aborted || !sameTrack()) return;
-      const current = dubSession.state;
-      const active = translationTargetCode(current.target) === language;
-      const byId = new Map(current.segments.map((cue) => [cue.id, cue]));
-      const applicable = result.segments.filter(({ seg_id, input }) => {
-        const cue = byId.get(String(seg_id));
-        if (!cue || !input) return false;
-        const text = cue.translations?.[language] ?? (active ? cue.text : cue.text_original);
-        return text === input.text && cue.start === input.start && cue.end === input.end;
-      });
-      applyDubQc(language, applicable);
-      const flagged = applicable.filter((cue) => cue.flagged).length;
-      const description = applicable.length < result.segments.length ? t('dub.qc_saved_mix') : undefined;
-      if (flagged) toast.warning(t('dub.qc_result', { flagged, total: applicable.length }), { description });
-      else if (applicable.length) toast.success(t('dub.qc_clean', { total: applicable.length }), { description });
-      else if (description) toast.info(description);
-    } catch (error) {
-      if (!controller.signal.aborted && sameTrack())
-        toast.error(t('dub.qc_failed', { message: describeError(error) }));
-    } finally {
-      finishActivity();
-      if (qcAbort.current === controller) {
-        qcAbort.current = null;
-        setQcRunning(false);
-      }
-    }
-  };
-  const translateTargets = async (forceAgent = false) => {
-    const agentMode = forceAgent || session.quality === 'agent';
-    if (agentMode && selectedTranslationAgent && code) {
-      const skipped =
-        batchTargets.length <= 1
-          ? (await translateDubWithAgent(code, selectedTranslationAgent.id, target))
-            ? []
-            : [target]
-          : await translateDubBatchWithAgent(batchTargets, selectedTranslationAgent.id);
-      if (skipped.length) toast.error(t('dub.multi_lang_skipped', { langs: skipped.join(', ') }));
-      else
-        toast.success(
-          t('dub.agent_translation_complete', {
-            agent: selectedTranslationAgent.label,
-          }),
-        );
-      return;
-    }
-    if (!provider || !translationReady || !code) return;
-    if (agentMode && !llmAgentReady) return;
-    if (forceAgent) setDubQuality('agent');
-    if (batchTargets.length <= 1) {
-      await translateDub(code, provider.id);
-      return;
-    }
-    const skipped = await translateDubBatch(batchTargets, provider.id);
-    if (skipped.length) toast.error(t('dub.multi_lang_skipped', { langs: skipped.join(', ') }));
-  };
-  const installArgosLanguagePacks = async () => {
-    if (!missingArgosPacks.length || installingArgosPacks) return;
-    setInstallingArgosPacks(true);
-    try {
-      await argosPackInstall(argosPackRequest);
-      await queryClient.invalidateQueries({ queryKey: ['argos-language-packs'] });
-    } catch (error) {
-      toast.error(describeError(error));
-    } finally {
-      setInstallingArgosPacks(false);
-    }
-  };
-  const executeGeneration = async (regenOnly?: string[]) => {
-    if (!code || ttsBlocker !== null) return;
-    if (batchTargets.length <= 1 || regenOnly?.length) {
-      await generateDub(target, code, { regenOnly });
-      return;
-    }
-    if (batchTranslationBlock) return;
-    const skipped = await generateDubBatch(batchTargets, provider?.id);
-    if (skipped.length) toast.error(t('dub.multi_lang_skipped', { langs: skipped.join(', ') }));
-  };
-
-  const generateTargets = (regenOnly?: string[]) => {
-    if (!code || ttsBlocker !== null || busy || session.recovery) return;
-    setGenerationReview({
-      options: { regenOnly },
-      segments: regenOnly?.length ? session.segments : undefined,
-      effectiveTts: regenOnly?.length ? effectiveTts : undefined,
-    });
-  };
-  const openExport = () => {
-    setSidebarView('controls');
-    setSidebarCollapsed(false);
-    setGuideDestination('export');
-  };
-  const selectGuideStep = (step: DubGuideStep) => {
-    if (step === 'audio' && batchTargets.length > 1) {
-      generateTargets();
-      return;
-    }
-    if (step === 'export') {
-      openExport();
-      return;
-    }
-    setSidebarView('controls');
-    setSidebarCollapsed(false);
-    setGuideDestination(step);
-  };
-  useLayoutEffect(() => {
-    if (!guideDestination) return;
-    const destination =
-      guideDestination === 'voice' && guide.voiceReady && !guide.scriptReady
-        ? 'narration'
-        : guideDestination;
-    const locations = {
-      audio:
-        document.querySelector<HTMLElement>('[data-slot="dub-generation-plan"]') ||
-        voiceGuide.current,
-      source: sourceGuide.current,
-      voice: voiceGuide.current,
-      text: languageGuide.current,
-      export: exportGuide.current,
-      narration: document.querySelector<HTMLDetailsElement>('[data-slot="dub-narration"]'),
-    };
-    const element = locations[destination];
-    if (destination === 'voice') {
-      const details = voiceGuide.current?.querySelector('details');
-      if (details) details.open = true;
-    }
-    if (destination === 'export') {
-      const details = element?.querySelector('details');
-      if (details) details.open = true;
-    }
-    if (destination === 'narration' && locations.narration) locations.narration.open = true;
-    if (destination === 'text') mainScroll.current?.scrollTo({ top: 0, behavior: 'smooth' });
-    element?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    setGuideDestination(null);
-  }, [guideDestination, guide.voiceReady, guide.scriptReady, sidebarView, sidebarCollapsed]);
-
-  const splitAtCursor = (id: string, text: string) => {
-    const remembered = cursors.current.get(id);
-    splitDubSegment(
-      id,
-      remembered && remembered > 0 && remembered < text.length ? remembered : bestSplitPoint(text),
-    );
-  };
-  const savedGenerationError =
-    !busy &&
-    session.lastGenerationError?.language === session.target &&
-    (!session.lastGenerationError.segment_id ||
-      session.lastGenerationError.revision ===
-        dubErrorRevision(session, session.lastGenerationError.segment_id, session.target))
-      ? session.lastGenerationError
-      : undefined;
-  const errorMessage = session.asrModelMissing
-    ? null
-    : session.error === DUB_AGENT_UNAVAILABLE
-      ? t('dub_workflow.cinematic_no_llm')
-      : session.error === DUB_STOP_FAILED || session.error === 'Cancellation could not be confirmed'
-        ? t('dub_workflow.stop_failed')
-        : session.error || savedGenerationError?.reason;
-  const failedSpeechSegmentId =
-    session.event?.type === 'error' &&
-    ['dub_speech_missing', 'dub_timing_overflow'].includes(String(session.event.error_code))
-      ? session.event.segment_id
-      : savedGenerationError?.segment_id;
-  const failedSpeechRow =
-    typeof failedSpeechSegmentId === 'string'
-      ? session.segments.findIndex((segment) => segment.id === failedSpeechSegmentId)
-      : -1;
-  const recoverWithInstalledAsr = async () => {
-    if (!installedAsrModel || recoveringAsr) return;
-    setRecoveringAsr(true);
-    try {
-      await apiJson('/engines/select', {
-        method: 'POST',
-        body: JSON.stringify({
-          family: 'asr',
-          backend_id: 'faster-whisper',
-          model_id: installedAsrModel.repo_id,
-        }),
-      });
-      await resumeDub();
-    } catch (error) {
-      toast.error(describeError(error));
-    } finally {
-      setRecoveringAsr(false);
-    }
-  };
-  useEffect(() => {
-    if (errorMessage) mainScroll.current?.scrollTo({ top: 0 });
-  }, [errorMessage]);
+  const {
+    sourceRemovable,
+    startUpload,
+    clearAuditions,
+    removeVideo,
+    cancelVerification,
+    clearCueSelection,
+    issueSeverities,
+    readySpeechIds,
+  } = useDubAuditions({
+    segmentPreviewAbort,
+    sampleDownloadAbort,
+    segmentPreview,
+    session,
+    cancelling,
+    localSource,
+    busy,
+    setPreview,
+    setLocalSource,
+    livePreview,
+    setSegmentPreview,
+    setPreviewingSegmentId,
+    target,
+    setPasteTranslationOpen,
+    qcAbort,
+    setQcRunning,
+    setSelectedSegmentId,
+    setSelectedSegmentIds,
+    setExpandedSegmentId,
+    setEditingSegmentId,
+    cursors,
+    setGenerationReview,
+    setGlossaryOpen,
+    setGlossaryCount,
+    setAudioOnlyPreview,
+    guide,
+    code,
+  });
+  const { previewDubSegment, verificationPublication, verifyDub } = useDubVerify({
+    session,
+    previewingSegmentId,
+    regenerationBlock,
+    readySpeechIds,
+    segmentPreviewAbort,
+    code,
+    busy,
+    livePreview,
+    setPreviewingSegmentId,
+    seekToSegment,
+    t,
+    setSegmentPreview,
+    preview,
+    publishedMixes,
+    qcAbort,
+    narrationPending,
+    queryClient,
+    publishedPlayback,
+    publishedPlaybackKey,
+    playbackSource,
+    setQcRunning,
+    switchPreview,
+  });
+  const {
+    translateTargets,
+    installArgosLanguagePacks,
+    executeGeneration,
+    generateTargets,
+    openExport,
+    selectGuideStep,
+  } = useDubWorkflowActions({
+    session,
+    selectedTranslationAgent,
+    code,
+    batchTargets,
+    target,
+    t,
+    provider,
+    translationReady,
+    llmAgentReady,
+    missingArgosPacks,
+    installingArgosPacks,
+    setInstallingArgosPacks,
+    argosPackRequest,
+    queryClient,
+    ttsBlocker,
+    batchTranslationBlock,
+    busy,
+    setGenerationReview,
+    effectiveTts,
+    setSidebarView,
+    setSidebarCollapsed,
+    setGuideDestination,
+    guideDestination,
+    guide,
+    voiceGuide,
+    sourceGuide,
+    languageGuide,
+    exportGuide,
+    mainScroll,
+    sidebarView,
+    sidebarCollapsed,
+  });
+  const {
+    splitAtCursor,
+    errorMessage,
+    failedSpeechSegmentId,
+    failedSpeechRow,
+    recoverWithInstalledAsr,
+  } = useDubFailureRecovery({
+    cursors,
+    busy,
+    session,
+    t,
+    installedAsrModel,
+    recoveringAsr,
+    setRecoveringAsr,
+    mainScroll,
+  });
   const landing = !session.jobId && !session.recovery;
   const sourcePanel = (
     <div ref={sourceGuide}>
@@ -1286,7 +564,8 @@ export function DubPage() {
         )}
     </>
   );
-  const actionsInSetup = !busy && (guide.audioReady || (hasMonitor && compact && !sidebarCollapsed));
+  const actionsInSetup =
+    !busy && (guide.audioReady || (hasMonitor && compact && !sidebarCollapsed));
   const actions = (busy || session.segments.length > 0) && (
     <DubActionFooter
       session={session}
@@ -1489,7 +768,13 @@ export function DubPage() {
                     playerRef={previewPlayer}
                     onMetadata={restorePreviewPosition}
                     onCanPlay={restorePreviewPosition}
-                    onLoadError={previewPublication ? () => { void publishedPlayback.refetch(); } : undefined}
+                    onLoadError={
+                      previewPublication
+                        ? () => {
+                            void publishedPlayback.refetch();
+                          }
+                        : undefined
+                    }
                     onPlaybackPosition={(media, appliedSeek) => {
                       if (!Number.isFinite(media.currentTime)) return;
                       if (appliedSeek) {
@@ -1514,20 +799,26 @@ export function DubPage() {
                 </div>
                 <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-2 border-t border-border/50 bg-card/45 px-3 py-1">
                   {!(publicationLookupUnavailable && preview !== 'original') && (
-                  <DubMonitorCue
-                    playbackSource={playbackSource}
-                    segments={session.segments}
-                    playbackBounds={previewBounds}
-                    publishedCues={publishedMixes?.[preview]?.cues}
-                    disabled={busy || Boolean(session.recovery) || !canEditPreviewCue || !canSeekPreview}
-                    onEdit={(id) => {
-                      if (!canEditPreviewCue) return;
-                      if (editsDifferentTrack && previewLanguage &&
-                          !switchDubEditingLanguage({ lang: previewLanguage, code: preview })) return;
-                      selectTranscriptSegment(id, false);
-                      setEditingSegmentId(id);
-                    }}
-                  />
+                    <DubMonitorCue
+                      playbackSource={playbackSource}
+                      segments={session.segments}
+                      playbackBounds={previewBounds}
+                      publishedCues={publishedMixes?.[preview]?.cues}
+                      disabled={
+                        busy || Boolean(session.recovery) || !canEditPreviewCue || !canSeekPreview
+                      }
+                      onEdit={(id) => {
+                        if (!canEditPreviewCue) return;
+                        if (
+                          editsDifferentTrack &&
+                          previewLanguage &&
+                          !switchDubEditingLanguage({ lang: previewLanguage, code: preview })
+                        )
+                          return;
+                        selectTranscriptSegment(id, false);
+                        setEditingSegmentId(id);
+                      }}
+                    />
                   )}
                   {sidebarCollapsed && !guide.audioReady && !busy && (
                     <DisabledReason reason={nextStepBlock}>
