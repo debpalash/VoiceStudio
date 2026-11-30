@@ -1568,7 +1568,7 @@ async def dub_preview_video(
         _require_preview_snapshot()
         if not (os.path.isfile(preview_path) and os.path.getsize(preview_path) > 0):
             await _mux_preview()
-            stale = re.compile(rf"{re.escape(prefix)}(?:_[0-9a-f]{{16}}\.mp4|\.mp4(?:\.mix-version)?)")
+            stale = re.compile(rf"{re.escape(prefix)}(?:_[0-9a-f]{{16}})?\.mp4")
             _prune_mix_cache(exports_dir, preview_path, stale)
         _require_preview_snapshot()
         _mix_readers[preview_path] = _mix_readers.get(preview_path, 0) + 1
@@ -2063,6 +2063,39 @@ async def _mixed_dub_audio(
     return target
 
 
+async def _published_dub_audio(
+    job_id: str, exports_dir: str, lang: str, publication: str, source: str,
+) -> str:
+    # The generator atomically replaces the canonical WAV. Pin it for range
+    # responses and for mixes that open their inputs after a regeneration.
+    exports = os.path.realpath(exports_dir)
+    if not exports.startswith(os.path.realpath(DUB_DIR) + os.sep):
+        raise HTTPException(status_code=400, detail="Invalid export path")
+    prefix = f"published_audio_{lang}"
+    key = hashlib.sha256(publication.encode()).hexdigest()[:16]
+    target = os.path.realpath(os.path.join(exports, f"{prefix}_{key}.wav"))
+    if not target.startswith(exports + os.sep):
+        raise HTTPException(status_code=400, detail="Invalid export path")
+    lock_key = os.path.join(exports, prefix)
+    lock = _mixed_audio_locks.get(lock_key)
+    if lock is None:
+        lock = _mixed_audio_locks[lock_key] = asyncio.Lock()
+    async with lock:
+        _require_current_dub_publication(_get_job(job_id) or {}, lang, publication)
+        if not os.path.isfile(target):
+            snapshot, entries = await run_in_threadpool(
+                _snapshot_zip_entries, job_id, [(source, "audio")], required=frozenset({"audio"}),
+            )
+            try:
+                _require_current_dub_publication(_get_job(job_id) or {}, lang, publication)
+                os.replace(entries[0][0], target)
+            finally:
+                shutil.rmtree(snapshot, ignore_errors=True)
+            _prune_mix_cache(exports, target, re.compile(rf"{re.escape(prefix)}_[0-9a-f]{{16}}\.wav"))
+        _mix_readers[target] = _mix_readers.get(target, 0) + 1
+    return target
+
+
 @router.get("/dub/download-audio/{job_id}", dependencies=[Depends(reject_cross_site_get)])
 @router.get("/dub/download-audio/{job_id}/{filename}", dependencies=[Depends(reject_cross_site_get)])
 async def dub_download_audio(
@@ -2097,13 +2130,6 @@ async def dub_download_audio(
     os.makedirs(exports_dir, exist_ok=True)
 
     bg_audio = await _preserved_background(job, job_id, lang_label) if preserve_bg else None
-    leased = None
-    if bg_audio:
-        try:
-            wav_path = leased = await _mixed_dub_audio(exports_dir, lang_label, bg_audio, wav_path, bed_level)
-        except Exception as exc:
-            logger.exception("Failed to mix audio")
-            raise HTTPException(status_code=500, detail={"code": "dub_background_unavailable", "message": "Could not preserve background audio"}) from exc
 
     base_name = os.path.splitext(job.get('filename', 'audio'))[0]
     safe_name = ''.join(c for c in base_name if c.isalnum() or c in '-_ ').strip() or 'audio'
@@ -2112,11 +2138,24 @@ async def dub_download_audio(
         "Cache-Control": "no-store",
         "Content-Disposition": content_disposition(dl_name),
     }
+    published_audio = None
+    leased = None
     try:
-        _require_current_dub_publication(job, lang_label, publication)
+        if publication is not None:
+            wav_path = published_audio = await _published_dub_audio(job_id, exports_dir, lang_label, publication, wav_path)
+        if bg_audio:
+            try:
+                wav_path = leased = await _mixed_dub_audio(exports_dir, lang_label, bg_audio, wav_path, bed_level)
+            except Exception as exc:
+                logger.exception("Failed to mix audio")
+                raise HTTPException(status_code=500, detail={"code": "dub_background_unavailable", "message": "Could not preserve background audio"}) from exc
+        if publication is not None:
+            _require_current_dub_publication(_get_job(job_id) or {}, lang_label, publication)
         save_path = _consume_native_save(save_authorization)
         if save_path:
             return _native_save(wav_path, save_path, dl_name, media_type="audio/wav")
+        if leased is None:
+            leased, published_audio = published_audio, None
         if leased is None:
             return FileResponse(wav_path, media_type="audio/wav", headers=headers)
         response = _LeasedMixResponse(leased, media_type="audio/wav", headers=headers)
@@ -2125,6 +2164,8 @@ async def dub_download_audio(
     finally:
         if leased is not None:
             _release_mix(leased)
+        if published_audio is not None:
+            _release_mix(published_audio)
 
 
 def _format_srt_time(seconds):

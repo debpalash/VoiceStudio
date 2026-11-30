@@ -192,7 +192,8 @@ class TestDubExportUniqueness:
         assert new.content == b"new video"
         assert len(commands) == 2
 
-    def test_new_preview_cannot_replace_the_file_chosen_by_an_earlier_range(self, app_client):
+    @pytest.mark.parametrize("media", ["video", "audio"])
+    def test_new_preview_cannot_replace_the_file_chosen_by_an_earlier_range(self, app_client, media):
         _client, dc, dx, tmp = app_client
         job_id, job_dir = _seed_job_with_tracks(dc, tmp)
         track = dc._dub_jobs[job_id]["dubbed_tracks"]["es"]
@@ -217,10 +218,19 @@ class TestDubExportUniqueness:
             from starlette.requests import Request
 
             request = Request({"type": "http", "method": "GET"})
-            track["publication"] = "old-mix"
-            old = await dx.dub_preview_video(request, job_id, "es", publication="old-mix")
-            track["publication"] = "new-mix"
-            new = await dx.dub_preview_video(request, job_id, "es", publication="new-mix")
+            async def publish_and_prepare(publication):
+                track["publication"] = publication
+                if media == "video":
+                    return await dx.dub_preview_video(request, job_id, "es", publication=publication)
+                replacement = job_dir / "replacement.wav"
+                replacement.write_bytes(publication.encode())
+                os.replace(replacement, track["path"])
+                return await dx.dub_download_audio(
+                    job_id, "es", preserve_bg=False, save_authorization="", publication=publication,
+                )
+
+            old = await publish_and_prepare("old-mix")
+            new = await publish_and_prepare("new-mix")
             assert await send_range(old) == b"old"
             assert await send_range(new) == b"new"
 
@@ -229,7 +239,8 @@ class TestDubExportUniqueness:
             patch.object(dx, "run_ffmpeg", new=fake_run),
         ):
             _asyncio.run(scenario())
-        assert len(list((job_dir / "exports").glob("preview_v2_es_*.mp4"))) == 1
+        pattern = "preview_v2_es_*.mp4" if media == "video" else "published_audio_es_*.wav"
+        assert len(list((job_dir / "exports").glob(pattern))) == 1
         assert dx._mix_readers == {} and dx._mix_superseded == set()
 
     def test_original_only_resolves_stale_default_before_retime(self, app_client):
