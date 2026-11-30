@@ -241,6 +241,7 @@ it('links a completed first save to its edited draft and preserves a different s
     const saved = { id: 'first-save', name: 'First save', state: {} };
     attachDubProject(unsaved, saved);
     expect(dubSession.state.project?.id).toBe('first-save');
+    expect(dubSession.state.playbackDraftId).toBe(unsaved.playbackDraftId);
     expect(dubSession.state.filename).toBe('edited.wav');
 
     const oldDraft = dubSession.state;
@@ -250,6 +251,8 @@ it('links a completed first save to its edited draft and preserves a different s
     }));
     attachDubProject(oldDraft, saved);
     expect(dubSession.state.project?.id).toBe('another-copy');
+    expect(openDubProject(saved)).toBe(true);
+    expect(dubSession.state.playbackDraftId).not.toBe(oldDraft.playbackDraftId);
   } finally {
     dubSession.setState(() => prior);
   }

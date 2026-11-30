@@ -1,7 +1,7 @@
 import { AlertTriangleIcon, ArrowRightIcon, MergeIcon } from 'lucide-react';
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import { DisabledReason } from '@/components/disabled-reason';
 import type { DubSession } from './dub-session';
 import { dubSegmentIssues } from './dub-issue-state';
 import { formatTimestamp } from '@shared/utils/timeFormat';
@@ -25,8 +25,10 @@ export function DubIssuesPanel({
   onMerge: (id: string, direction: 'prev' | 'next') => void;
 }) {
   const { t } = useTranslation();
+  const blockerId = useId();
   const issues = dubSegmentIssues(session);
   const blocking = issues.some((issue) => issue.severity === 'error');
+  const showRegenerationBlocker = onRegenerate && regenerationBlocked && issues.some((issue) => issue.kind !== 'short');
   if (!issues.length) return null;
   return (
     <section
@@ -45,6 +47,11 @@ export function DubIssuesPanel({
         <p className="mt-1 text-xs text-muted-foreground">
           {t(blocking ? 'dub.issues_hint' : 'dub.issue_warning_hint')}
         </p>
+        {showRegenerationBlocker && (
+          <p id={blockerId} className="mt-1 text-xs text-muted-foreground">
+            {regenerationBlocked}
+          </p>
+        )}
         <div className="mt-2 max-h-44 space-y-2 overflow-auto">
           {issues.map(({ segment, index, direction, severity, kind }) => (
             <article
@@ -91,19 +98,15 @@ export function DubIssuesPanel({
                 </Button>
               )}
               {onRegenerate && kind !== 'short' && (
-                <DisabledReason reason={regenerationBlocked}>
-                  {(describedBy) => (
-                    <Button
-                      size="xs"
-                      variant="outline"
-                      disabled={disabled || Boolean(regenerationBlocked)}
-                      aria-describedby={describedBy}
-                      onClick={() => onRegenerate(segment.id)}
-                    >
-                      {t('dub.regen_one')}
-                    </Button>
-                  )}
-                </DisabledReason>
+                <Button
+                  size="xs"
+                  variant="outline"
+                  disabled={disabled || Boolean(regenerationBlocked)}
+                  aria-describedby={showRegenerationBlocker ? blockerId : undefined}
+                  onClick={() => onRegenerate(segment.id)}
+                >
+                  {t('dub.regen_one')}
+                </Button>
               )}
               <Button
                 size="xs"

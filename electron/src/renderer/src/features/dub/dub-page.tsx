@@ -125,6 +125,7 @@ import { WaveformPlayer } from '@/components/waveform-player';
 import { LanguagePicker } from '@/features/clone/language-picker';
 import { EngineLanguagePicker } from '@/features/clone/engine-language-picker';
 import { useTranslationEngines } from '@/features/settings/translation-settings';
+import { usePerformanceProfile } from '@/hooks/use-performance-profile';
 import { agentFitSkillsReady, useLlmSkills } from '@/features/settings/llm-skills';
 import { useModelCatalogue } from '@/features/settings/model-catalogue-query';
 import { useProfiles } from '@/hooks/use-profiles';
@@ -279,7 +280,8 @@ function fingerprintRevision(values?: Record<string, string>) {
 export function DubPage() {
   const { t, i18n } = useTranslation();
   const session = useDubSession();
-  const playbackSource = `dub-preview:${session.jobId || 'draft'}:${session.project?.id || ''}`;
+  const playbackSource = `dub-preview:${session.jobId || 'draft'}:${session.playbackDraftId || 0}`;
+  const performance = usePerformanceProfile().data;
   const cancelling = useDubCancelling();
   const editHistory = useDubEditHistory();
   const input = useRef<HTMLInputElement>(null);
@@ -491,6 +493,8 @@ export function DubPage() {
       session.speed,
       session.steps,
       session.guidance,
+      performance?.effective?.tts,
+      performance?.selections?.tts?.engine,
       session.instruct,
       session.narration?.enabled,
     ],
@@ -636,7 +640,7 @@ export function DubPage() {
       ? translationBlock
       : undefined;
   const regenerationBlock = readinessMessage ?? (!code ? t('disabledReason.language_required') : undefined);
-  const nextStepBlock = guide.nextStep === 'audio' ? regenerationBlock : undefined;
+  const nextStepBlock = guide.nextStep === 'audio' && batchTargets.length > 1 ? regenerationBlock : undefined;
   const failedTranslationCount = code
     ? session.segments.filter((segment) => getDubTranslationError(segment, code)).length
     : 0;
@@ -746,7 +750,7 @@ export function DubPage() {
     const latestSeek = getPlaybackSeekId(playbackSource, preview);
     if (canSeekPreview && range?.track === preview && latestSeek <= range.seekId) {
       const bounds = cueRangeForTrack(preview, session.segments.find((cue) => cue.id === range.cueId));
-      if (bounds) {
+      if (bounds && (!Number.isFinite(player.duration) || bounds.start < player.duration)) {
         requestPlaybackRange(playbackSource, bounds.start, bounds.end, preview, source);
         return;
       }
@@ -1316,6 +1320,10 @@ export function DubPage() {
       )}
       <DubNarrationPanel
         onLocate={openCueOptions}
+        onUseCaptions={() => {
+          setSidebarView('controls');
+          setSidebarCollapsed(false);
+        }}
         session={session}
         code={code}
         disabled={busy || Boolean(session.recovery)}

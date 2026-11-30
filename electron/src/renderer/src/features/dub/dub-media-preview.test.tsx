@@ -234,16 +234,17 @@ it('uses the destination duration for a queued cue and skips a range beyond it',
 });
 
 it('keeps active playback exclusive when saving changes the project key', () => {
-  const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
   const preview = (sourceKey: string) => (
     <>
       <DubMediaPreview src="/video" kind="video" sourceKey={sourceKey} />
       <DubMediaPreview src="/audio" kind="audio" sourceKey="other-preview" />
     </>
   );
+  const { container, rerender } = render(preview('unsaved'));
+  const video = container.querySelector('video')!;
+  const pause = vi.spyOn(video, 'pause').mockImplementation(() => {});
   try {
-    const { container, rerender } = render(preview('unsaved'));
-    fireEvent.play(container.querySelector('video')!);
+    fireEvent.play(video);
     rerender(preview('saved'));
     fireEvent.play(container.querySelector('audio')!);
     expect(pause).toHaveBeenCalledTimes(1);

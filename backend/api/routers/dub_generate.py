@@ -1309,7 +1309,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                 "speed": segment.speed if segment.speed is not None else req.speed,
                 "direction": segment.direction,
                 "effect_preset": segment.effect_preset,
-                "num_step": 8 if req.preview else req.num_step,
+                "num_step": 8 if req.preview else _job_num_step,
                 "guidance_scale": req.guidance_scale,
             }, track_lang=lang_code, voice_match=voice_match)
 

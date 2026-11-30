@@ -166,6 +166,7 @@ export interface AsrModelMissing {
 }
 export interface DubSession {
   narrationWanted?: boolean;
+  playbackDraftId?: number;
   listenedRequestKeys?: Record<string, string>;
   narration?: DubNarration;
   subtitleOnly?: boolean;
@@ -303,6 +304,7 @@ function readDraft() {
   }
 }
 export const dubSession = new Store<DubSession>(readDraft());
+let latestPlaybackDraftId = 0;
 let persistTimer: ReturnType<typeof setTimeout> | null = null;
 let persistenceSuspended = false;
 const persist = () => {
@@ -314,6 +316,7 @@ const persist = () => {
       DUB_DRAFT_KEY,
       JSON.stringify({
         ...dubSession.state,
+        playbackDraftId: undefined,
         event: null,
         speechPreviews: undefined,
         error: null,
@@ -2563,7 +2566,7 @@ export async function planDubIncremental(
           ...inputs,
           speed: inputs.speed ?? snapshot.speed ?? 1,
           instruct: inputs.instruct || snapshot.instruct,
-          num_step: snapshot.steps,
+          num_step: snapshot.steps ?? null,
           guidance_scale: snapshot.guidance ?? 2,
         };
       }),
@@ -3095,7 +3098,10 @@ export function openDubProject(project: DubProject): boolean {
   if (controller || cancelling || dubSession.state.recovery || dubInputSelection.state.submitting)
     return false;
   clearDubEditHistory();
-  dubSession.setState(() => projectSession(project, initial));
+  dubSession.setState(() => ({
+    ...projectSession(project, initial),
+    playbackDraftId: ++latestPlaybackDraftId,
+  }));
   clearDubInputFiles();
   persist();
   return true;

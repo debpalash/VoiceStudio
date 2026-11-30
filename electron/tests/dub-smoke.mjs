@@ -897,7 +897,7 @@ try {
     });
     const priorFrenchState = await page.evaluate(async () => {
       const { dubSession } = await import('/src/features/dub/dub-session.ts');
-      const { cuePlaybackByLang, multiTargets, target, segments } = dubSession.state;
+      const { cuePlaybackByLang, multiTargets, target, segments, project } = dubSession.state;
       const id = segments[0].id;
       dubSession.setState((state) => ({
         ...state,
@@ -907,7 +907,7 @@ try {
           ? { ...cue, translations: { ...cue.translations, fr: 'Bonjour du moniteur' } }
           : cue),
       }));
-      return { cuePlaybackByLang, multiTargets, target, segments };
+      return { cuePlaybackByLang, multiTargets, target, segments, project };
     });
     const french = monitor.getByRole('button', { name: 'French', exact: true });
     const requestedFrench = () =>
@@ -935,6 +935,10 @@ try {
       await Promise.all([requestedFrench(), french.click()]);
       await timeline.locator('[data-fitted-cue]').first().waitFor();
       await timeline.locator('[data-timeline-segment]').first().dblclick();
+      await page.evaluate(async () => {
+        const { attachDubProject, dubSession } = await import('/src/features/dub/dub-session.ts');
+        attachDubProject(dubSession.state, { id: 'saved-during-seek', name: 'Saved dub', state: {} });
+      });
       await picture.evaluate((media) => {
         globalThis.__frenchCueStart = undefined;
         media.addEventListener('seeking', () => {
@@ -999,10 +1003,11 @@ try {
       response.url().endsWith('?playback=true') && response.status() === 503);
     const priorSavedMix = await page.evaluate(async () => {
       const { dubSession } = await import('/src/features/dub/dub-session.ts');
-      const { project, publishedRevisionByLang, cuePlaybackByLang, segments } = dubSession.state;
+      const { project, playbackDraftId, publishedRevisionByLang, cuePlaybackByLang, segments } = dubSession.state;
       dubSession.setState((state) => ({
         ...state,
         project: { id: 'unverified-saved-mix', name: 'Unverified saved draft' },
+        playbackDraftId: (playbackDraftId || 0) + 1,
         publishedRevisionByLang: { es: 'older-mix' },
         cuePlaybackByLang: { es: {} },
         segments: [...segments, {
@@ -1010,7 +1015,7 @@ try {
           text_original: 'Unpublished cue',
         }],
       }));
-      return { project, publishedRevisionByLang, cuePlaybackByLang, segments };
+      return { project, playbackDraftId, publishedRevisionByLang, cuePlaybackByLang, segments };
     });
     try {
       await dubbedPreview.click();
@@ -1029,6 +1034,7 @@ try {
         dubSession.setState((state) => ({
           ...state,
           project: { id: 'legacy-cached-mix', name: 'Older saved draft' },
+          playbackDraftId: (state.playbackDraftId || 0) + 1,
         }));
       });
       await page.waitForFunction(() => {
@@ -1042,6 +1048,7 @@ try {
         dubSession.setState((state) => ({
           ...state,
           project: { id: 'original-copy', name: 'Original saved draft' },
+          playbackDraftId: (state.playbackDraftId || 0) + 1,
         }));
       });
       await page.waitForFunction(() => {

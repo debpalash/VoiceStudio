@@ -85,10 +85,12 @@ it.each([false, true])('keeps narration open after returning to subtitles, setup
     blocks: segments,
     sourceKey: '',
   };
+  const onUseCaptions = vi.fn();
   const { container, rerender } = render(
-    <PanelHarness session={{ ...session, narration }} code="en" disabled={false} />,
+    <PanelHarness session={{ ...session, narration }} code="en" disabled={false} onUseCaptions={onUseCaptions} />,
   );
   fireEvent.click(screen.getByRole('button', { name: 'dub.narration_use_captions' }));
+  expect(onUseCaptions).toHaveBeenCalledOnce();
   rerender(<PanelHarness session={session} code="en" disabled={false} inSetup={inSetup} />);
   expect(container.querySelector('details')?.open).toBe(true);
   rerender(<PanelHarness session={{ ...session, jobId: 'another-job' }} code="en" disabled={false} inSetup={inSetup} />);

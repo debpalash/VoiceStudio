@@ -100,14 +100,24 @@ class IncrementalReq(BaseModel):
 def plan_incremental(req: IncrementalReq):
     from services.pronunciation import speech_text_preparer
 
+    # An explicit null requests the current performance tier. Older clients
+    # omit the key and keep their existing fingerprint behavior.
+    profile_steps = None
+    if any("num_step" in seg and seg["num_step"] is None for seg in req.segments):
+        from services.performance_profiles import tts_defaults
+        from services.tts_backend import active_backend_id
+
+        profile_steps = tts_defaults(active_backend_id()).get("num_step", 16)
     prepare_text = speech_text_preparer()
-    segments = [
-        {**seg, "text": prepare_text(
+    segments = []
+    for seg in req.segments:
+        prepared = {**seg, "text": prepare_text(
             seg.get("text") or "", seg.get("target_lang") or req.language or req.lang,
             profile_id=seg.get("profile_id"),
         )}
-        for seg in req.segments
-    ]
+        if "num_step" in seg and seg["num_step"] is None:
+            prepared["num_step"] = profile_steps
+        segments.append(prepared)
     return incremental.plan_incremental(
         segments,
         stored_hashes=req.stored_hashes or {},

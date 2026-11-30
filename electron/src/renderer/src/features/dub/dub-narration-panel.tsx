@@ -31,9 +31,11 @@ export function DubNarrationPanel({
   code,
   disabled,
   onLocate,
+  onUseCaptions,
   disclosure,
 }: {
   onLocate?: (id: string) => void;
+  onUseCaptions?: () => void;
   session: DubSession;
   code?: string;
   disabled: boolean;
@@ -136,7 +138,10 @@ export function DubNarrationPanel({
           variant={active ? 'outline' : 'secondary'}
           disabled={disabled || (!active && !canPrepare)}
           onClick={() => {
-            if (setDubNarrationEnabled(!active) && active) disclosure.setKeepOpen(true);
+            if (setDubNarrationEnabled(!active) && active) {
+              disclosure.setKeepOpen(true);
+              onUseCaptions?.();
+            }
           }}
         >
           {t(active ? 'dub.narration_use_captions' : 'dub.narration_prepare')}
@@ -149,6 +154,7 @@ export function DubNarrationPanel({
             onClick={() => {
               setDubProduction({ narrationWanted: false });
               disclosure.setKeepOpen(true);
+              onUseCaptions?.();
             }}
           >
             {t('dub.narration_use_captions')}

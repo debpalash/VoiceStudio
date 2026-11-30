@@ -274,6 +274,31 @@ def test_incremental_plan_respects_inherited_synthesis_settings(patched_generate
     assert model.calls == ["Buenos dias"]
 
 
+def test_incremental_uses_new_tier_for_implicit_steps(patched_generate, monkeypatch):
+    from api.routers.tools import IncrementalReq, plan_incremental
+    from services import performance_profiles
+
+    run, _model, _job, _job_dir = patched_generate
+    steps = 16
+    monkeypatch.setattr(performance_profiles, "tts_defaults", lambda _engine: {"num_step": steps})
+    segments = [{"start": 0.0, "end": 1.0, "text": "Buenos dias"}]
+    body = _body(segments, num_step=None)
+    done = next(event for event in run(body) if event["type"] == "done")
+    request = IncrementalReq(
+        segments=[{**segments[0], "id": "0", "num_step": None}],
+        lang="es",
+        language="Auto",
+        stored_hashes=done["seg_hashes"],
+    )
+    assert plan_incremental(request)["fresh"] == ["0"]
+
+    steps = 32
+    plan = plan_incremental(request)
+    assert plan["stale"] == ["0"]
+    done = next(event for event in run({**body, "regen_only": ["0"]}) if event["type"] == "done")
+    assert done["seg_hashes"] == plan["fingerprints"]
+
+
 def test_edited_line_produces_different_cached_output(patched_generate):
     run, model, job, job_dir = patched_generate
 
