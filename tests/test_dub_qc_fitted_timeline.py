@@ -238,3 +238,34 @@ def test_qc_does_not_write_to_another_tracks_working_script(qc_env, monkeypatch)
     result = _qc(qc_env, "published")
     assert [row["recognized_text"] for row in result["segments"]] == list(TEXTS.values())
     assert all("qc_drift" not in row for row in job["segments"])
+
+
+def test_unversioned_qc_rejects_a_replacement_with_identical_rows(qc_env, monkeypatch):
+    from services import asr_backend
+
+    job = qc_env["job"]
+    track = job["dubbed_tracks"]["de"]
+    track["publication"] = "first"
+    _hear_at(qc_env, ORIGINAL)
+
+    async def replace_while_transcribing(_pool, fn, **_kw):
+        result = fn()
+        track["publication"] = "second"
+        return result
+
+    monkeypatch.setattr(asr_backend, "run_transcribe_guarded", replace_while_transcribing)
+    with pytest.raises(HTTPException) as caught:
+        _qc(qc_env)
+    assert caught.value.status_code == 409
+    assert all("qc_drift" not in row for row in job["segments"])
+
+
+def test_legacy_track_does_not_borrow_another_languages_cue_order(qc_env):
+    job = qc_env["job"]
+    job["seg_order"] = ["fr-a", "fr-b"]
+    job["seg_order_by_lang"] = {"fr": ["fr-a", "fr-b"]}
+    speech_order = qc_env["module"]._speech_order
+    assert speech_order(job, "de") == []
+    assert speech_order(job, "fr") == ["fr-a", "fr-b"]
+    job["seg_order_by_lang"] = {}
+    assert speech_order(job, "de") == ["fr-a", "fr-b"]

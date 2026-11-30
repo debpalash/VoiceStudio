@@ -61,8 +61,11 @@ try {
   assert.equal(imported.sourceLang, 'en');
   assert.match(imported.filename, /zoo/i);
   assert.match(imported.segments.map((cue) => cue.text).join(' '), /elephant/i);
-  await page.locator('[data-slot="dub-transcript-toolbar"]')
-    .getByRole('button', { name: /^Dub into\b/ }).click();
+  // A fresh project has one target, so the toolbar picker is not rendered:
+  // choose the language with Project setup's primary "Dub into" picker.
+  const setup = page.getByRole('button', { name: 'Project setup', exact: true });
+  if ((await setup.getAttribute('aria-expanded')) === 'false') await setup.click();
+  await page.getByRole('button', { name: /^Dub into\b/ }).first().click();
   await page.getByRole('option', { name: 'Spanish', exact: true }).click();
   await page.getByRole('button', { name: 'Translate every segment', exact: true }).click();
   await page.waitForFunction(

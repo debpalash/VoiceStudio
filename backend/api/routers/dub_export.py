@@ -1808,7 +1808,12 @@ def _existing_segment_artifact(job_id: str, candidate_ids: list) -> str | None:
 
 def _speech_order(job: dict, lang: str | None) -> list:
     language = lang or job.get("language_code")
-    return (job.get("seg_order_by_lang") or {}).get(language) or job.get("seg_order") or []
+    by_lang = job.get("seg_order_by_lang") or {}
+    # The flat order is whichever language rendered last. Once any language has
+    # its own order, it no longer describes a track without one (legacy or empty).
+    if by_lang:
+        return by_lang.get(language) or []
+    return job.get("seg_order") or []
 
 
 def _speech_segments(job: dict, lang: str | None) -> list:
@@ -1920,6 +1925,9 @@ async def dub_qc_pass(
     _require_current_dub_publication(job, job_id, track_lang, publication)
     wav_path = _dub_artifact(tracks[track_lang].get("path"), job_id, missing_detail="Dubbed audio file not found")
     track = tracks[track_lang]
+    # Callers that omit a publication still score exactly one mix: remember the
+    # one on disk so a same-text replacement cannot receive the old scores.
+    expected_publication = publication or _dub_track_revision(track, job_id)
     published_inputs = track.get("qc_inputs")
     if published_inputs is not None:
         # Published cues still describe this mix after other languages or edits
@@ -2001,7 +2009,7 @@ async def dub_qc_pass(
     by_id = {q.seg_id: q for q in scored}
     with _dub_jobs_lock:
         current = _get_job(job_id)
-        _require_current_dub_publication(current or {}, job_id, track_lang, publication)
+        _require_current_dub_publication(current or {}, job_id, track_lang, expected_publication)
         if current is None:
             raise HTTPException(status_code=404, detail="Job not found")
         script = (current.get("narration_scripts") or {}).get(track_lang)
