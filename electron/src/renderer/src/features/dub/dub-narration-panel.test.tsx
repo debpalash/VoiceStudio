@@ -65,6 +65,25 @@ it('locks changes during generation and permits returning from an empty block sc
   expect(toggle).toHaveBeenCalledWith(false);
 });
 
+it('keeps narration controls visible when returning to subtitle segments', () => {
+  toggle.mockReturnValueOnce(true);
+  const narration = {
+    enabled: true,
+    language: 'en',
+    captions: segments,
+    blocks: segments,
+    sourceKey: '',
+  };
+  const { container, rerender } = render(
+    <DubNarrationPanel session={{ ...session, narration }} code="en" disabled={false} />,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'dub.narration_use_captions' }));
+  rerender(<DubNarrationPanel session={session} code="en" disabled={false} />);
+  expect(container.querySelector('details')?.open).toBe(true);
+  rerender(<DubNarrationPanel session={{ ...session, jobId: 'another-job' }} code="en" disabled={false} />);
+  expect(container.querySelector('details')?.open).toBe(false);
+});
+
 it('shows the confirmed script destination and can reveal its folder', async () => {
   native.save.mockResolvedValue({ canceled: false, path: '/chosen/script.dub.json' });
   native.reveal.mockResolvedValue(undefined);

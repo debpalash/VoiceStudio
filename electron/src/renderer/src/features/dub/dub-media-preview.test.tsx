@@ -104,6 +104,7 @@ it('drops a queued cue range when the preview switches languages', () => {
     fireEvent.loadedMetadata(video);
     expect(video.currentTime).toBe(0);
     expect(play).not.toHaveBeenCalled();
+    expect(getPlaybackSeekId(sourceKey, 'fr')).toBe(0);
   } finally {
     play.mockRestore();
   }
@@ -126,7 +127,9 @@ it('uses the destination duration for a queued cue and skips a range beyond it',
     fireEvent.loadedMetadata(video);
     expect(video.currentTime).toBe(8);
     expect(play).toHaveBeenCalledOnce();
+    const appliedId = getPlaybackSeekId(sourceKey, 'fr');
     act(() => requestPlaybackRange(sourceKey, 13, 14, 'fr'));
+    expect(getPlaybackSeekId(sourceKey, 'fr')).toBe(appliedId);
     expect(video.currentTime).toBe(8);
     expect(clock.result.current.time).toBe(8);
     expect(play).toHaveBeenCalledOnce();

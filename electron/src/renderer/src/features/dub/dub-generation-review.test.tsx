@@ -196,6 +196,7 @@ it('keeps a checked plan visible while its speech engine is starting', async () 
   const start = vi.fn();
   const view = render(<DubGenerationReview {...props} inline readinessMessage="Starting engine" onConfirm={start} />);
   const run = await screen.findByRole('button', { name: /dub.flow_generate_count/ });
+  expect(screen.getByText('Starting engine').getAttribute('role')).toBe('status');
   expect(run.hasAttribute('disabled')).toBe(true);
   fireEvent.click(run);
   expect(start).not.toHaveBeenCalled();

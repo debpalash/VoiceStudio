@@ -265,7 +265,7 @@ function OpenDubGenerationReview({
             {t('common.cancel')}
           </Button>
         )}
-        {!inline && readinessMessage && <p role="status">{readinessMessage}</p>}
+        {readinessMessage && <p role="status">{readinessMessage}</p>}
         <Button
           disabled={pending || Boolean(current?.error) || blocked || Boolean(readinessMessage)}
           title={readinessMessage}

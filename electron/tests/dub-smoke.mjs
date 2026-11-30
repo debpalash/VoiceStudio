@@ -260,6 +260,7 @@ try {
   });
   let generation;
   let generationFailure = null;
+  let generationPause = Promise.resolve();
   // Generation first shows what it will create and reuse.
   await page.route('**/api/dub/plan/fixture', (route) =>
     route.fulfill({ json: { total: 2, synthesize: 2, reuse: 0, silence: 0, forced: 0 } }),
@@ -268,14 +269,15 @@ try {
     generation = route.request().postDataJSON();
     return route.fulfill({ json: { task_id: 'generation-fixture' } });
   });
-  await page.route('**/api/tasks/stream/generation-fixture', (route) =>
-    route.fulfill({
+  await page.route('**/api/tasks/stream/generation-fixture', async (route) => {
+    await generationPause;
+    return route.fulfill({
       contentType: 'text/event-stream',
       body: generationFailure
         ? `data: ${JSON.stringify({ type: 'error', stage: 'generate', ...generationFailure })}\n\n`
         : 'data: {"type":"progress","current":0,"total":1}\n\ndata: {"type":"done","language_code":"es","tracks":["es"]}\n\n',
-    }),
-  );
+    });
+  });
   await page.goto(
     new URL('/#/dub', process.env.VOICESTUDIO_UI_URL || 'http://localhost:3902').href,
   );
@@ -526,10 +528,21 @@ try {
     await page.getByRole('status').getByRole('link').getAttribute('href'),
     /\/settings\/models\/llm$/,
   );
-  await page.getByRole('button', { name: 'Generate dubbing · 2 new clips', exact: true }).click();
+  const switchProject = page.getByRole('button', { name: 'Switch project', exact: true });
+  let finishGeneration;
+  generationPause = new Promise((resolve) => { finishGeneration = resolve; });
+  try {
+    await page.getByRole('button', { name: 'Generate dubbing · 2 new clips', exact: true }).click();
+    await switchProject.click();
+    assert.equal(await switchProject.getAttribute('aria-expanded'), 'true');
+  } finally {
+    finishGeneration();
+  }
   const monitor = page.locator('[data-slot="dub-monitor"]');
   const dubbedPreview = monitor.getByRole('button', { name: 'Spanish', exact: true });
   await dubbedPreview.waitFor();
+  assert.equal(await switchProject.getAttribute('aria-expanded'), 'true');
+  await switchProject.click();
   if (video) {
     await monitor.getByRole('button', { name: 'Original', exact: true }).click();
     await page.waitForFunction(() => document.querySelector('video')?.currentSrc.includes('/media/fixture') && document.querySelector('video').readyState >= 2);
@@ -625,7 +638,11 @@ try {
   }
 
   // Cleanup must expose progress and Cancel even with a finished dub and setup closed.
-  if ((await setup.getAttribute('aria-expanded')) === 'true') await setup.click();
+  if ((await setup.getAttribute('aria-expanded')) !== 'true') await setup.click();
+  await page.locator('[data-slot="secondary-sidebar"]')
+    .getByRole('button', { name: 'Collapse pane', exact: true }).press('Enter');
+  assert.equal(await setup.evaluate((button) => button === document.activeElement), true);
+  assert.equal(await setup.getAttribute('aria-expanded'), 'false');
   let finishCleanup;
   const pendingCleanup = new Promise((resolve) => { finishCleanup = resolve; });
   await page.route('**/api/dub/cleanup-segments/fixture', async (route) => {
@@ -1052,6 +1069,21 @@ try {
         const { dubSession } = await import('/src/features/dub/dub-session.ts');
         return dubSession.state.segments.find((cue) => cue.id === 'long-91')?.profile_id === 'fixture-voice';
       });
+      const speed = dialog.getByRole('spinbutton', { name: 'Speed', exact: true });
+      await speed.fill('0');
+      assert.equal(await speed.inputValue(), '0');
+      await speed.fill('0.75');
+      await speed.press('Enter');
+      await page.waitForFunction(async () => {
+        const { dubSession } = await import('/src/features/dub/dub-session.ts');
+        return dubSession.state.segments.find((cue) => cue.id === 'long-91')?.speed === 0.75;
+      });
+      await speed.clear();
+      await speed.press('Tab');
+      await page.waitForFunction(async () => {
+        const { dubSession } = await import('/src/features/dub/dub-session.ts');
+        return dubSession.state.segments.find((cue) => cue.id === 'long-91')?.speed === undefined;
+      });
       await page.keyboard.press('Escape');
       await page.waitForFunction(() =>
         document.activeElement?.matches('[data-dub-row-id="long-91"] [data-segment-options-trigger]'),
@@ -1326,7 +1358,6 @@ try {
     return copy;
   });
   await page.route('**/api/projects/same-job-copy', (route) => route.fulfill({ json: savedCopy }));
-  const switchProject = page.getByRole('button', { name: 'Switch project', exact: true });
   await switchProject.click();
   await page.getByRole('button', { name: /^Saved copy/ }).click();
   await page.getByRole('button', { name: 'Confirm', exact: true }).click();

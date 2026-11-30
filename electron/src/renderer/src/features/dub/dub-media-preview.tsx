@@ -44,17 +44,20 @@ export function DubMediaPreview({
     if (!request) return;
     if (request.track && request.track !== track) {
       pending.current = undefined;
-      completePlaybackSeek(sourceKey, request.id);
+      completePlaybackSeek(sourceKey, request.id, false);
       return;
     }
     if (!element || element.readyState === 0) return;
     pending.current = undefined;
-    completePlaybackSeek(sourceKey, request.id);
     const duration = Number.isFinite(element.duration) ? element.duration : Infinity;
     const start = Math.min(request.time, duration);
     const end = request.end === undefined ? undefined : Math.min(request.end, duration);
-    if (end !== undefined && end <= start) return;
+    if (end !== undefined && end <= start) {
+      completePlaybackSeek(sourceKey, request.id, false);
+      return;
+    }
     element.currentTime = start;
+    completePlaybackSeek(sourceKey, request.id, true);
     rangeEnd.current = end;
     publishPlaybackClock(sourceKey, start, element.duration);
     if (request.play) void element.play().catch(() => setFailed(true));

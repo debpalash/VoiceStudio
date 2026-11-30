@@ -133,6 +133,7 @@ import { useTtsReadiness } from '@/hooks/use-tts-readiness';
 import { apiFetch, apiJson, apiPath, describeError, isAbortError } from '@/lib/api/client';
 import { createObjectUrl, revokeObjectUrl } from '@/lib/audio/object-url';
 import {
+  getAppliedPlaybackSeekId,
   getPlaybackSeekId,
   publishPlaybackClock,
   requestPlaybackRange,
@@ -281,7 +282,7 @@ export function DubPage() {
   const [newProjectOpen, setNewProjectOpen] = useState(false);
   const [savingBeforeNew, setSavingBeforeNew] = useState(false);
   const [sidebarView, setSidebarView] = useState<'controls' | 'library'>('controls');
-  const [paneChoice, setPaneChoice] = useState<{ scope: string; collapsed: boolean }>();
+  const [paneChoice, setPaneChoice] = useState<{ jobId: string | null; collapsed: boolean }>();
   const [launchControlsCollapsed, setLaunchControlsCollapsed] = useState(true);
   const [guideDestination, setGuideDestination] = useState<DubGuideStep | null>(null);
   const sourceGuide = useRef<HTMLDivElement>(null);
@@ -347,6 +348,8 @@ export function DubPage() {
   });
   const segmentPreviewAbort = useRef<AbortController | null>(null);
   const sampleDownloadAbort = useRef<AbortController | null>(null);
+  const qcAbort = useRef<AbortController | null>(null);
+  const projectSetupToggle = useRef<HTMLButtonElement>(null);
   const previewPlayer = useRef<HTMLMediaElement>(null);
   const previewHandoff = useRef<{
     time: number;
@@ -354,7 +357,6 @@ export function DubPage() {
     seekId: number;
   } | null>(null);
   const pendingCueRange = useRef<{ start: number; end: number; track: string; seekId: number } | null>(null);
-  const appliedPreviewSeek = useRef(0);
   const previewPosition = useRef<{ source: string; track: string; time: number; play: boolean }>(null);
   const [audioOnlyPreview, setAudioOnlyPreview] = useState(false);
   const reviewMode = useReviewMode();
@@ -483,13 +485,12 @@ export function DubPage() {
   );
   const narrationPending = Boolean(session.narration?.enabled && !guide.completed[3]);
   const previewTracks = narrationPending ? [] : session.tracks;
-  const reviewScope = JSON.stringify([session.jobId, code, guide.audioReady]);
   const sidebarCollapsed =
-    paneChoice?.scope === reviewScope
+    paneChoice?.jobId === session.jobId
       ? paneChoice.collapsed
       : guide.audioReady || (compact && session.segments.length > 0 && !session.subtitleOnly);
   const setSidebarCollapsed = (collapsed: boolean) =>
-    setPaneChoice({ scope: reviewScope, collapsed });
+    setPaneChoice({ jobId: session.jobId, collapsed });
   const defaultTrack =
     code && previewTracks.includes(code) ? code : session.subtitleOnly ? previewTracks[0] : 'original';
   const preferred = previewChoice?.job === session.jobId ? previewChoice.track : undefined;
@@ -655,7 +656,6 @@ export function DubPage() {
   useLayoutEffect(() => {
     previewHandoff.current = null;
     pendingCueRange.current = null;
-    appliedPreviewSeek.current = 0;
     previewPosition.current = null;
     return () => resetPlaybackClock(playbackSource);
   }, [playbackSource]);
@@ -665,7 +665,7 @@ export function DubPage() {
       previewHandoff.current = {
         time: previous.time,
         play: previous.play,
-        seekId: appliedPreviewSeek.current,
+        seekId: getAppliedPlaybackSeekId(playbackSource),
       };
     }
   }, [playbackSource, preview]);
@@ -675,7 +675,7 @@ export function DubPage() {
       previewHandoff.current = {
         time: Number.isFinite(player.currentTime) ? player.currentTime : 0,
         play: !player.paused,
-        seekId: appliedPreviewSeek.current,
+        seekId: getAppliedPlaybackSeekId(playbackSource),
       };
     }
   };
@@ -824,6 +824,20 @@ export function DubPage() {
   };
 
   const auditionJob = useRef(session.jobId);
+  const cancelVerification = useCallback(() => {
+    const controller = qcAbort.current;
+    if (!controller) return;
+    qcAbort.current = null;
+    controller.abort();
+    setQcRunning(false);
+  }, []);
+  useEffect(
+    () => () => {
+      qcAbort.current?.abort();
+      qcAbort.current = null;
+    },
+    [],
+  );
   const clearCueSelection = useCallback(() => {
     setSelectedSegmentId(null);
     setSelectedSegmentIds(new Set());
@@ -834,11 +848,12 @@ export function DubPage() {
   useEffect(() => {
     if (auditionJob.current === session.jobId) return;
     auditionJob.current = session.jobId;
+    cancelVerification();
     clearCueSelection();
     clearAuditions();
     setGenerationReview(null);
     setAudioOnlyPreview(false);
-  }, [session.jobId, clearAuditions, clearCueSelection]);
+  }, [session.jobId, cancelVerification, clearAuditions, clearCueSelection]);
 
   const segmentIssues = useMemo(() => dubSegmentIssues(session), [session]);
   const issueSeverities = useMemo(
@@ -911,7 +926,7 @@ export function DubPage() {
     }
   };
   const verifyDub = async () => {
-    if (!session.jobId || qcRunning || !session.tracks.length || narrationPending) return;
+    if (!session.jobId || qcAbort.current || !session.tracks.length || narrationPending) return;
     const language = preview === 'original' ? session.tracks[0] : preview;
     const sameTrack = () =>
       dubSession.state.jobId === session.jobId &&
@@ -927,6 +942,8 @@ export function DubPage() {
       ]));
     };
     const revision = revisionFor(session);
+    const controller = new AbortController();
+    qcAbort.current = controller;
     setQcRunning(true);
     const finishActivity = beginAppActivity('transcription');
     if (preview === 'original') switchPreview(language);
@@ -944,8 +961,10 @@ export function DubPage() {
         }>;
       }>(`/dub/qc/${encodeURIComponent(session.jobId)}?lang=${encodeURIComponent(language)}`, {
         method: 'POST',
+        signal: controller.signal,
       });
-      if (!sameTrack() || revision !== revisionFor(dubSession.state)) return;
+      if (controller.signal.aborted || !sameTrack() || revision !== revisionFor(dubSession.state))
+        return;
       applyDubQc(language, result.segments);
       if (result.flagged_count)
         toast.warning(
@@ -956,10 +975,14 @@ export function DubPage() {
         );
       else toast.success(t('dub.qc_clean', { total: result.total }));
     } catch (error) {
-      if (sameTrack()) toast.error(t('dub.qc_failed', { message: describeError(error) }));
+      if (!controller.signal.aborted && sameTrack())
+        toast.error(t('dub.qc_failed', { message: describeError(error) }));
     } finally {
       finishActivity();
-      setQcRunning(false);
+      if (qcAbort.current === controller) {
+        qcAbort.current = null;
+        setQcRunning(false);
+      }
     }
   };
   const translateTargets = async (forceAgent = false) => {
@@ -1522,6 +1545,7 @@ export function DubPage() {
         </div>
         {!landing && (
           <Button
+            ref={projectSetupToggle}
             size="sm"
             variant={sidebarView === 'controls' && !sidebarCollapsed ? 'secondary' : 'ghost'}
             aria-expanded={sidebarView === 'controls' && !sidebarCollapsed}
@@ -1609,19 +1633,29 @@ export function DubPage() {
           variant="controls"
           tabsInHeader
           view={sidebarView}
-          onViewChange={setSidebarView}
+          onViewChange={(view) => {
+            setSidebarView(view);
+            if (view === 'library' && !landing) setSidebarCollapsed(false);
+          }}
           collapsed={landing ? launchControlsCollapsed : sidebarCollapsed}
-          onCollapsedChange={landing ? setLaunchControlsCollapsed : setSidebarCollapsed}
+          onCollapsedChange={
+            landing
+              ? setLaunchControlsCollapsed
+              : (collapsed) => {
+                  if (collapsed) projectSetupToggle.current?.focus();
+                  setSidebarCollapsed(collapsed);
+                }
+          }
           library={(active) => (
             <DubProjects
               active={active}
               onOpened={() => {
                 sampleDownloadAbort.current?.abort();
+                cancelVerification();
                 clearCueSelection();
                 clearAuditions();
                 previewHandoff.current = null;
                 pendingCueRange.current = null;
-                appliedPreviewSeek.current = 0;
                 previewPosition.current = null;
                 resetPlaybackClock(playbackSource);
                 setLocalSource(null);
@@ -1975,7 +2009,6 @@ export function DubPage() {
                     onCanPlay={restorePreviewPosition}
                     onPlaybackPosition={(media, appliedSeek) => {
                       if (!Number.isFinite(media.currentTime)) return;
-                      if (appliedSeek) appliedPreviewSeek.current = appliedSeek.id;
                       const handoff = previewHandoff.current;
                       if (appliedSeek && handoff && appliedSeek.id > handoff.seekId) {
                         previewHandoff.current = null;

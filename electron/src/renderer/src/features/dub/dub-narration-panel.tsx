@@ -30,10 +30,14 @@ export function DubNarrationPanel({
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [savedPath, setSavedPath] = useState('');
+  const [keepOpenFor, setKeepOpenFor] = useState<string>();
   if (!session.jobId || (!session.segments.length && !session.narration?.enabled)) return null;
+  const projectKey = session.project?.id || session.jobId;
   const active = Boolean(session.narration?.enabled),
     captions = session.narration?.captions || session.segments;
-  const canPrepare = dubGuideState(session, code).textReady;
+  const guide = dubGuideState(session, code);
+  const canPrepare = guide.textReady;
+  const narrationOpen = Boolean(session.narrationWanted || active) && !guide.audioReady;
   const maxDrift = Math.max(0, ...session.segments.map((b) => b.fit_status?.drift_s || 0));
   const overrun = Math.max(
     0,
@@ -72,7 +76,10 @@ export function DubNarrationPanel({
   };
   return (
     <details
-      open={Boolean(session.narrationWanted || active) && !dubGuideState(session, code).audioReady}
+      open={keepOpenFor === projectKey || narrationOpen}
+      onToggle={(event) => {
+        if (!event.currentTarget.open && keepOpenFor === projectKey) setKeepOpenFor(undefined);
+      }}
       data-slot="dub-narration"
       className="shrink-0 space-y-2 border-b bg-muted/15 px-4 py-3"
     >
@@ -117,7 +124,9 @@ export function DubNarrationPanel({
           size="xs"
           variant={active ? 'outline' : 'secondary'}
           disabled={disabled || (!active && !canPrepare)}
-          onClick={() => setDubNarrationEnabled(!active)}
+          onClick={() => {
+            if (setDubNarrationEnabled(!active) && active) setKeepOpenFor(projectKey);
+          }}
         >
           {t(active ? 'dub.narration_use_captions' : 'dub.narration_prepare')}
         </Button>
@@ -126,7 +135,10 @@ export function DubNarrationPanel({
             size="xs"
             variant="outline"
             disabled={disabled}
-            onClick={() => setDubProduction({ narrationWanted: false })}
+            onClick={() => {
+              setDubProduction({ narrationWanted: false });
+              setKeepOpenFor(projectKey);
+            }}
           >
             {t('dub.narration_use_captions')}
           </Button>

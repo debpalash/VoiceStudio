@@ -115,20 +115,30 @@ export function DubCueInspector({
         <label className="space-y-1">
           <span>{t('clone.speed')}</span>
           <Input
+            key={segment.speed}
             type="number"
             min={0.5}
             max={2}
             step={0.05}
             placeholder={String(session.speed ?? 1)}
-            value={segment.speed ?? ''}
+            defaultValue={segment.speed ?? ''}
             disabled={disabled}
-            onChange={(event) => {
-              const raw = event.target.value;
-              const speed = Number(raw);
-              if (raw === '' || (Number.isFinite(speed) && speed >= 0.5 && speed <= 2))
-                editDubSegment(segment.id, {
-                  speed: raw === '' ? undefined : speed,
-                });
+            onKeyDown={(event) => {
+              if (isImeComposing(event)) return;
+              if (event.key === 'Enter') event.currentTarget.blur();
+              if (event.key === 'Escape') {
+                event.currentTarget.value = segment.speed === undefined ? '' : String(segment.speed);
+                event.currentTarget.blur();
+              }
+            }}
+            onBlur={(event) => {
+              const field = event.currentTarget;
+              const speed = field.value === '' ? undefined : field.valueAsNumber;
+              if (field.validity.badInput || (speed !== undefined && !(speed >= 0.5 && speed <= 2))) {
+                field.value = segment.speed === undefined ? '' : String(segment.speed);
+                return;
+              }
+              if (speed !== segment.speed) editDubSegment(segment.id, { speed });
             }}
           />
         </label>
