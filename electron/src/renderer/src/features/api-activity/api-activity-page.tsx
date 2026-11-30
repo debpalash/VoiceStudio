@@ -136,7 +136,7 @@ export function ApiActivityPage() {
           {!forbidden &&
             (activity.isPending ? (
               <p role="status" className="py-16 text-center text-sm text-muted-foreground">
-                {t('api_activity.loading')}
+                {t(paused ? 'api_activity.paused' : 'api_activity.loading')}
               </p>
             ) : filtered.length ? (
               <section

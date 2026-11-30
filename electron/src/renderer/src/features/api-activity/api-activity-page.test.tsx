@@ -174,6 +174,74 @@ describe('API activity', () => {
     expect(apiJson).toHaveBeenCalledTimes(5);
   });
 
+  it.each(['resume', 'refresh'])(
+    'recovers with %s after pausing the initial request',
+    async (action) => {
+      vi.useFakeTimers();
+      let resolveInitial!: (snapshot: ApiActivitySnapshot) => void;
+      vi.mocked(apiJson).mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolveInitial = resolve;
+        }),
+      );
+      mount({ requests: [request()], dropped: 0, limit: 200 });
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1);
+      });
+      expect(apiJson).toHaveBeenCalledTimes(1);
+      expect(screen.getByText('api_activity.loading')).toBeInTheDocument();
+      fireEvent.click(screen.getByRole('button', { name: 'api_activity.pause' }));
+      expect(screen.queryByText('api_activity.loading')).toBeNull();
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1);
+      });
+      expect(screen.getByRole('button', { name: 'api_activity.resume' })).toBeEnabled();
+      expect(screen.getByRole('button', { name: 'api_activity.refresh' })).toBeEnabled();
+      await act(async () => {
+        resolveInitial({ requests: [request({ path: '/generate' })], dropped: 0, limit: 200 });
+        await vi.advanceTimersByTimeAsync(2_000);
+      });
+      expect(screen.queryByText('/generate')).toBeNull();
+      expect(apiJson).toHaveBeenCalledTimes(1);
+      fireEvent.click(screen.getByRole('button', { name: `api_activity.${action}` }));
+      await act(async () => {
+        await vi.advanceTimersByTimeAsync(1);
+      });
+      expect(screen.getByText('/v1/audio/speech')).toBeInTheDocument();
+      expect(apiJson).toHaveBeenCalledTimes(2);
+      expect(screen.getByRole('status')).toHaveTextContent(
+        action === 'resume' ? 'api_activity.live' : 'api_activity.paused',
+      );
+    },
+  );
+
+  it('can resume after changing backends while paused without showing a stale loading state', async () => {
+    vi.useFakeTimers();
+    const view = mount({ requests: [request()], dropped: 0, limit: 200 });
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    expect(screen.getByText('/v1/audio/speech')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'api_activity.pause' }));
+    backendStatus.baseUrl = 'http://second.test';
+    view.rerenderPage();
+    expect(screen.queryByText('/v1/audio/speech')).toBeNull();
+    expect(screen.queryByText('api_activity.loading')).toBeNull();
+    expect(screen.getByRole('button', { name: 'api_activity.resume' })).toBeEnabled();
+    expect(apiJson).toHaveBeenCalledTimes(1);
+    vi.mocked(apiJson).mockResolvedValue({
+      requests: [request({ path: '/generate' })],
+      dropped: 0,
+      limit: 200,
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'api_activity.resume' }));
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1);
+    });
+    expect(screen.getByText('/generate')).toBeInTheDocument();
+    expect(apiJson).toHaveBeenCalledTimes(2);
+  });
+
   it('updates elapsed time for active requests without waiting for a server response', async () => {
     vi.useFakeTimers();
     vi.setSystemTime((START + 2) * 1_000);
