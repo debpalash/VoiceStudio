@@ -46,8 +46,8 @@ export function TranscriptIssueNavigation({
   const status = useRef<HTMLSpanElement>(null);
   const focusWithin = useRef(false);
   useLayoutEffect(() => {
-    if (!hasIssues && focusWithin.current) {
-      status.current?.focus();
+    if (!hasIssues) {
+      if (focusWithin.current && document.activeElement === document.body) status.current?.focus();
       focusWithin.current = false;
     }
   }, [hasIssues]);
@@ -57,8 +57,14 @@ export function TranscriptIssueNavigation({
       aria-label={hasIssues ? t('dubWorkspace.transcriptIssues') : undefined}
       onFocusCapture={() => { focusWithin.current = hasIssues; }}
       onBlurCapture={(event) => {
-        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget))
+        const group = event.currentTarget;
+        if (event.relatedTarget && !group.contains(event.relatedTarget))
           focusWithin.current = false;
+        if (!event.relatedTarget) {
+          queueMicrotask(() => {
+            if (!group.contains(document.activeElement)) focusWithin.current = false;
+          });
+        }
       }}
       className={
         hasIssues

@@ -151,7 +151,7 @@ export function DubTimeline({
       const color = getComputedStyle(canvas).color;
       if (peaks.length) {
         const middle = canvas.height / 2;
-        const step = canvas.width / peaks.length;
+        const step = (canvas.width * (editDuration / duration)) / peaks.length;
         context.fillStyle = color;
         context.globalAlpha = 0.28;
         for (let index = 0; index < peaks.length; index += 1) {
@@ -188,7 +188,7 @@ export function DubTimeline({
       observer.disconnect();
       themeObserver.disconnect();
     };
-  }, [duration, onsets, peaks]);
+  }, [duration, editDuration, onsets, peaks]);
 
   const begin = (event: React.PointerEvent<HTMLDivElement>, index: number) => {
     if (disabled || event.button !== 0) return;

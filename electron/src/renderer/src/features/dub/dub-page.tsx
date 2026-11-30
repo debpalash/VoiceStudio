@@ -352,9 +352,8 @@ export function DubPage() {
     time: number;
     play: boolean;
     seekId: number;
-    end?: number;
-    track?: string;
   } | null>(null);
+  const pendingCueRange = useRef<{ start: number; end: number; track: string; seekId: number } | null>(null);
   const previewPosition = useRef<{ source: string; track: string; time: number; play: boolean }>(null);
   const [audioOnlyPreview, setAudioOnlyPreview] = useState(false);
   const reviewMode = useReviewMode();
@@ -653,6 +652,7 @@ export function DubPage() {
   );
   useLayoutEffect(() => {
     previewHandoff.current = null;
+    pendingCueRange.current = null;
     previewPosition.current = null;
     return () => resetPlaybackClock(playbackSource);
   }, [playbackSource]);
@@ -678,20 +678,23 @@ export function DubPage() {
   };
   const switchPreview = (next: string) => {
     if (next === preview) return;
+    if (pendingCueRange.current?.track !== next) pendingCueRange.current = null;
     capturePreviewPosition();
     setPreview(next);
   };
   const restorePreviewPosition = useCallback(() => {
     const player = previewPlayer.current;
     const handoff = previewHandoff.current;
-    if (!player || !handoff) return;
+    const range = pendingCueRange.current;
+    if (!player) return;
     previewHandoff.current = null;
-    if (getPlaybackSeekId(playbackSource, preview) > handoff.seekId) return;
-    if (handoff.end !== undefined) {
-      if (handoff.track === preview)
-        requestPlaybackRange(playbackSource, handoff.time, handoff.end, preview);
+    pendingCueRange.current = null;
+    const latestSeek = getPlaybackSeekId(playbackSource, preview);
+    if (range?.track === preview && latestSeek <= range.seekId) {
+      requestPlaybackRange(playbackSource, range.start, range.end, preview);
       return;
     }
+    if (!handoff || latestSeek > handoff.seekId) return;
     const duration = Number.isFinite(player.duration) ? player.duration : handoff.time;
     player.currentTime = Math.max(0, Math.min(handoff.time, duration));
     publishPlaybackClock(playbackSource, player.currentTime, player.duration);
@@ -1615,6 +1618,7 @@ export function DubPage() {
                 clearCueSelection();
                 clearAuditions();
                 previewHandoff.current = null;
+                pendingCueRange.current = null;
                 previewPosition.current = null;
                 resetPlaybackClock(playbackSource);
                 setLocalSource(null);
@@ -1966,8 +1970,10 @@ export function DubPage() {
                     poster={apiPath(`/dub/thumb/${job}`)}
                     playerRef={previewPlayer}
                     onCanPlay={restorePreviewPosition}
-                    onPlaybackPosition={(media) => {
+                    onPlaybackPosition={(media, appliedSeek) => {
                       if (!Number.isFinite(media.currentTime)) return;
+                      if (appliedSeek && previewHandoff.current && appliedSeek > previewHandoff.current.seekId)
+                        previewHandoff.current = null;
                       previewPosition.current = {
                         source: playbackSource,
                         track: preview,
@@ -2428,16 +2434,17 @@ export function DubPage() {
                                 row,
                               );
                               if (preview !== code) {
-                                previewHandoff.current = {
-                                  time: start,
-                                  play: true,
-                                  seekId: getPlaybackSeekId(playbackSource),
+                                capturePreviewPosition();
+                                pendingCueRange.current = {
+                                  start,
                                   end,
+                                  seekId: getPlaybackSeekId(playbackSource),
                                   track: code,
                                 };
                                 setPreview(code);
                               } else {
                                 previewHandoff.current = null;
+                                pendingCueRange.current = null;
                                 requestPlaybackRange(playbackSource, start, end, preview);
                               }
                             }

@@ -1056,7 +1056,18 @@ try {
     await find.fill('Original cue 23');
     await find.press('Enter');
     await assertTimelineCueVisible('long-22');
-    assert(await find.evaluate((element) => element.getBoundingClientRect().top >= 0));
+    assert(await find.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      if (rect.top < 0 || rect.bottom > innerHeight || rect.left < 0 || rect.right > innerWidth)
+        return false;
+      for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+        const style = getComputedStyle(parent);
+        if (!/auto|scroll|hidden|clip/.test(style.overflowY)) continue;
+        const container = parent.getBoundingClientRect();
+        if (rect.top < container.top || rect.bottom > container.bottom) return false;
+      }
+      return true;
+    }));
     await find.fill('');
     await timeline.locator('[data-timeline-segment="long-0"]').click();
     await assertTimelineCueVisible('long-0');

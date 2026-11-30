@@ -841,6 +841,9 @@ and delivery controls after rendering. Running work shows progress and **Cancel*
 below the transcript. The setup pane's audio-only option plays the saved mix
 without building a video preview.
 
+Short imported cues stay within the available space between neighbouring
+cues when you edit their timing.
+
 Verification checks the selected preview language and keeps its cue marks
 with that language. Switch the editor to that language to review its marks.
 

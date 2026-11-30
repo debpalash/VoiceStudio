@@ -27,7 +27,7 @@ export function DubMediaPreview({
   poster?: string;
   playerRef?: RefObject<HTMLMediaElement | null>;
   onCanPlay?: () => void;
-  onPlaybackPosition?: (media: HTMLMediaElement) => void;
+  onPlaybackPosition?: (media: HTMLMediaElement, appliedSeekId?: number) => void;
 }) {
   const { t } = useTranslation();
   const local = useRef<HTMLMediaElement>(null);
@@ -58,7 +58,7 @@ export function DubMediaPreview({
     rangeEnd.current = end;
     publishPlaybackClock(sourceKey, start, element.duration);
     if (request.play) void element.play().catch(() => setFailed(true));
-    onPlaybackPosition?.(element);
+    onPlaybackPosition?.(element, request.id);
   };
   useEffect(() => {
     applySeek();

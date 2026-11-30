@@ -110,6 +110,18 @@ describe('snapCandidates', () => {
 });
 
 describe('clampSegmentEdit', () => {
+  it('keeps a short imported cue inside both neighbouring cues', () => {
+    const cues = [seg(1, 0, 1), seg(2, 1, 1.02), seg(3, 1.02, 2)];
+    expect(clampSegmentEdit(cues, 1, 'start', { start: 1.01, end: 1.02 })).toEqual({
+      start: 1,
+      end: 1.02,
+    });
+    expect(clampSegmentEdit(cues, 1, 'end', { start: 1, end: 1.01 })).toEqual({
+      start: 1,
+      end: 1.02,
+    });
+  });
+
   const segs = [seg(1, 0, 2), seg(2, 3, 5), seg(3, 6, 8)];
 
   it('start edge clamps at previous neighbour boundary', () => {

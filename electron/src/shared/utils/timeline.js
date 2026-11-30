@@ -208,8 +208,8 @@ export function snapCandidates({ onsets = [], prevEnd, nextStart, playhead, pxPe
  * Default = hard non-overlap: edges clamp exactly at the neighbour's
  * boundary (segments may touch, never cross). With allowOverlap (Alt held)
  * the edge may push up to MAX_OVERLAP past the neighbour. Reordering past a
- * neighbour is never possible. Resizes preserve MIN_SEG_DUR against the
- * opposite edge; moves preserve duration.
+ * neighbour is never possible. Resizes use the available room when a
+ * neighbour is less than MIN_SEG_DUR away. Moves preserve duration.
  */
 export function clampSegmentEdit(segments, index, mode, proposed, opts = {}) {
   const { allowOverlap = false, duration = Infinity } = opts;
@@ -224,16 +224,18 @@ export function clampSegmentEdit(segments, index, mode, proposed, opts = {}) {
   let end;
   if (mode === 'move') {
     const dur = seg.end - seg.start;
+    if (maxEnd - minStart < dur) return { start: seg.start, end: seg.end };
     start = Math.max(minStart, Math.min(proposed.start, maxEnd - dur));
-    // Degenerate squeeze (neighbours closer than the segment is long):
-    // pin to the lower bound rather than producing start > end games.
-    if (start < minStart) start = minStart;
     end = start + dur;
   } else if (mode === 'start') {
-    start = Math.min(Math.max(proposed.start, minStart), seg.end - MIN_SEG_DUR);
+    if (minStart >= seg.end) return { start: seg.start, end: seg.end };
+    const latestStart = Math.max(minStart, seg.end - MIN_SEG_DUR);
+    start = Math.min(Math.max(proposed.start, minStart), latestStart);
     end = seg.end;
   } else {
-    end = Math.max(Math.min(proposed.end, maxEnd), seg.start + MIN_SEG_DUR);
+    if (maxEnd <= seg.start) return { start: seg.start, end: seg.end };
+    const earliestEnd = Math.min(maxEnd, seg.start + MIN_SEG_DUR);
+    end = Math.max(Math.min(proposed.end, maxEnd), earliestEnd);
     start = seg.start;
   }
   return { start: +start.toFixed(3), end: +end.toFixed(3) };
