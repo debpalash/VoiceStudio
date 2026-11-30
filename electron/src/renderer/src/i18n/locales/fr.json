@@ -737,6 +737,8 @@
     "engine_cannot_reuse_sample": "{{engine}} ne peut pas utiliser d'audio de référence ; il ne peut donc pas régénérer cette voix enregistrée à partir de son échantillon. Choisissez un moteur compatible avec le clonage de voix, comme OmniVoice."
   },
   "dub": {
+    "clip_takes": "Choisir la prise à exporter",
+    "clip_latest": "Toujours utiliser la dernière prise",
     "timing_label": "Synchronisation",
     "timing_concise": "Concis",
     "timing_stretch_video": "Étirer la vidéo",
@@ -3090,6 +3092,7 @@
     "complete": "Complet"
   },
   "dubIntegrity": {
+    "pairedTiming": "Vérifiez les horodatages des deux fichiers de sous-titres. Dans chaque fichier, les sous-titres doivent être dans l’ordre et ne pas se chevaucher.",
     "missingSpeech": "La parole est absente ou illisible. Régénérez le segment concerné avant l’exportation.",
     "timingOverflow": "La parole dépasse son créneau. Raccourcissez la traduction ou choisissez un créneau strict ou l’étirement vidéo.",
     "sourceChanged": "Les sous-titres ont changé pendant la génération de ce doublage. La piste précédente a été conservée ; relancez la génération pour utiliser les nouveaux sous-titres.",

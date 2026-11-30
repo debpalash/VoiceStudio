@@ -1,3 +1,4 @@
+import { decodeToMonoLowRate } from '@shared/utils/audioTrim';
 import { createObjectUrl, revokeObjectUrl } from './object-url';
 
 const PROBE_TIMEOUT_MS = 10_000;
@@ -7,7 +8,7 @@ const PROBE_TIMEOUT_MS = 10_000;
  * the browser cannot decode it (or reports a non-finite duration, as Chromium
  * does for MediaRecorder WebM without a duration header).
  */
-export function probeAudioDuration(file: Blob): Promise<number | null> {
+function metadataDuration(file: Blob): Promise<number | null> {
   return new Promise((resolve) => {
     const url = createObjectUrl(file);
     if (!url || typeof Audio === 'undefined') {
@@ -35,4 +36,31 @@ export function probeAudioDuration(file: Blob): Promise<number | null> {
     audio.preload = 'metadata';
     audio.src = url;
   });
+}
+
+// MP3 headers can include encoder delay and padding on both ends. Two seconds
+// covers both 12-bit trim counts even at MP3's lowest sample rate (8 kHz).
+const MP3_BOUNDARY_WINDOW_SECONDS = 2;
+// A 77-second 320 kb/s MP3 is about 3 MB. Allow artwork, but avoid handing
+// arbitrarily large or mislabeled files to the whole-file Web Audio decoder.
+const MAX_MP3_PROBE_BYTES = 16 * 1024 * 1024;
+
+export async function probeAudioDuration(file: File, limit: number): Promise<number | null> {
+  const seconds = await metadataDuration(file);
+  if (
+    seconds === null ||
+    Math.abs(seconds - limit) > MP3_BOUNDARY_WINDOW_SECONDS ||
+    file.size > MAX_MP3_PROBE_BYTES ||
+    !(/^audio\/(?:mpeg|(?:x-)?mp3)$/i.test(file.type) || /\.mp3$/i.test(file.name))
+  )
+    return seconds;
+
+  try {
+    // 48 kHz is at least the source rate for every MP3. One source sample
+    // beyond the limit still counts even when the user's audio output is 44.1 kHz.
+    const buffer = await decodeToMonoLowRate(file, 48000);
+    return buffer.duration;
+  } catch {
+    return seconds;
+  }
 }

@@ -95,10 +95,15 @@ def trim_passage_to_pauses(
     return wav[:, start:end]
 
 
+def format_reference_duration(duration_s: float) -> str:
+    """Show sub-second differences down to one sample at supported sample rates."""
+    return str(round(float(duration_s), 6))
+
+
 def clone_ref_transcript_too_long_message(duration_s: float) -> str:
     """The actionable error for a supplied transcript on an over-long clip."""
     return (
-        f"{CLONE_REF_TOO_LONG_MARKER} Reference audio is {duration_s:.1f} "
+        f"{CLONE_REF_TOO_LONG_MARKER} Reference audio is {format_reference_duration(duration_s)} "
         f"seconds long; supplied transcripts support at most "
         f"{CLONE_REF_TEXT_MAX_SECONDS:.0f} seconds. Trim both the audio and "
         "transcript to the same 3-10 second passage, or omit the transcript "
