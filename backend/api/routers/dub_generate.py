@@ -2592,6 +2592,8 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                     "language_code": lang_code,
                     "duration": round(track_dur, 4),
                     "timing_strategy": strategy,
+                    "publication": task_id,
+                    "playback_cues": playback_cues,
                     "source_segments": [{"start": seg.start, "end": seg.end} for seg in req.segments],
                 }
 
@@ -2687,7 +2689,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                 "silence": sum(row["action"] == "silence" for row in rows), "segments": rows,
                 "forced": len(req.regen_only or []), "language_code": lang_code, "issues": issues}
 
-    task_id = f"dub_{job_id}_{int(time.time())}"
+    task_id = f"dub_{job_id}_{uuid.uuid4().hex}"
     await task_manager.add_task(task_id, "dub_generate", _stream, task_id)
     return {"task_id": task_id}
 

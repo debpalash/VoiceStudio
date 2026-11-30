@@ -16,6 +16,7 @@ export function DubMediaPreview({
   poster,
   playerRef,
   onCanPlay,
+  onLoadError,
   onPlaybackPosition,
   track,
   sourceKey = 'dub-preview',
@@ -27,6 +28,7 @@ export function DubMediaPreview({
   poster?: string;
   playerRef?: RefObject<HTMLMediaElement | null>;
   onCanPlay?: () => void;
+  onLoadError?: () => void;
   onPlaybackPosition?: (media: HTMLMediaElement, appliedSeek?: { id: number; play?: boolean }) => void;
 }) {
   const { t } = useTranslation();
@@ -107,7 +109,10 @@ export function DubMediaPreview({
       applySeek();
       onCanPlay?.();
     },
-    onError: () => setFailed(true),
+    onError: () => {
+      setFailed(true);
+      onLoadError?.();
+    },
     onPlay: () => {
       reportPlaybackPosition();
       release.current?.();

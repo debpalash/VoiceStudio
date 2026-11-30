@@ -198,7 +198,7 @@ export function DubCueInspector({
                   { duration: dubCueEditDuration(session) || undefined },
                 );
                 event.currentTarget.value = formatSegmentTime(timing[edge]);
-                moveResizeDubSegment(segment.id, timing);
+                moveResizeDubSegment(segment.id, timing, edge);
               }}
             />
           </label>

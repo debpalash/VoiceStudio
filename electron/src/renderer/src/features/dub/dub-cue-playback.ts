@@ -2,6 +2,7 @@ import type { DubSegment, DubSession } from './dub-session';
 
 export type CueBounds = { start: number; end: number };
 export type CuePlaybackByLanguage = Record<string, Record<string, CueBounds>>;
+type PublishedCuePlayback = Record<string, { revision: string; cues: Record<string, CueBounds> }>;
 
 export function dubCueEditDuration(
   session: Pick<DubSession, 'duration' | 'subtitleOnly' | 'segments'>,
@@ -32,6 +33,17 @@ export function readCuePlayback(value: unknown): Record<string, CueBounds> {
       return bounds ? [[id, bounds]] : [];
     }),
   );
+}
+
+export function readPublishedCuePlayback(value: unknown): PublishedCuePlayback {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return {};
+  return Object.fromEntries(Object.entries(value).flatMap(([track, entry]) => {
+    if (!entry || typeof entry !== 'object') return [];
+    const { revision, cues } = entry as { revision?: unknown; cues?: unknown };
+    return typeof revision === 'string' && /^[A-Za-z0-9_-]{1,128}$/.test(revision)
+      ? [[track, { revision, cues: readCuePlayback(cues) }]]
+      : [];
+  }));
 }
 
 export function restoreCuePlayback(

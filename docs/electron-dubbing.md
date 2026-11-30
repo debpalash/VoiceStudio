@@ -839,6 +839,8 @@ available. Choose **Original** or a language beside **Export** to compare tracks
 at the same playhead. Cue edits keep the selected track playable while you
 prepare a new render. Each published mix refreshes the player even when it
 reuses all speech takes. Audio and subtitle-only projects use the audio player.
+Saved copies of the same source use the timing of the mix currently published
+for that source, including when another copy has rendered it again.
 On wide windows the picture and transcript share a resizable divider above
 the timeline. Drag the divider or focus it and use the arrow keys. Double-click
 to restore its proportional width. Narrow panes stack vertically. **Edit** below

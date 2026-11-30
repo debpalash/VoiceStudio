@@ -499,6 +499,30 @@ class TestAPIEndpoints:
         res = client.get("/tasks/stream/nonexistent")
         assert res.status_code == 404
 
+    def test_dub_playback_rejects_requests_for_a_replaced_mix(self, client, seeded_job):
+        job_id, job = seeded_job
+        track = job["dubbed_tracks"]["en"]
+        track["publication"] = "current-mix"
+        track["playback_cues"] = {"a1": {"start": 0.5, "end": 1.5}}
+
+        response = client.get(f"/dub/tracks/{job_id}", params={"playback": "true"})
+        assert response.headers["cache-control"] == "no-store"
+        assert response.json() == {"tracks": {"en": {
+            "revision": "current-mix", "cues": {"a1": {"start": 0.5, "end": 1.5}},
+        }}}
+        standard = client.get(f"/dub/tracks/{job_id}")
+        assert "playback_cues" not in standard.json()["tracks"]["en"]
+
+        params = {"lang": "en", "preserve_bg": "false", "publication": "replaced-mix"}
+        preview = f"/dub/preview-video/{job_id}"
+        audio = f"/dub/download-audio/{job_id}"
+        assert client.head(preview, params=params).status_code == 409
+        assert client.get(preview, params=params).status_code == 409
+        assert client.get(audio, params=params).status_code == 409
+        params["publication"] = "current-mix"
+        assert client.head(preview, params=params).status_code == 200
+        assert client.get(audio, params=params).status_code == 200
+
     def test_dub_download_404(self, client):
         res = client.get("/dub/download/nonexistent")
         assert res.status_code == 404

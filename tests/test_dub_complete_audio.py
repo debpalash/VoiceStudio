@@ -103,6 +103,25 @@ def test_segment_watermark_does_not_block_the_event_loop(
     assert audio.mean() == pytest.approx(0.12, abs=1 / 32768)
 
 
+def test_same_second_dub_publications_have_distinct_revisions_and_cue_bounds(render_dub, monkeypatch):
+    import api.routers.dub_generate as dg
+
+    clock = SimpleNamespace(**vars(dg.time))
+    clock.time = lambda: 123
+    monkeypatch.setattr(dg, "time", clock)
+
+    render_dub.run()
+    first = render_dub.job["dubbed_tracks"]["en"]
+    assert first["playback_cues"]["a"] == {"start": 0, "end": 1}
+
+    events = render_dub.run(segments=[dict(start=2, end=3, text="hello")])
+    latest = render_dub.job["dubbed_tracks"]["en"]
+    assert latest["publication"] != first["publication"]
+    assert latest["playback_cues"]["a"] == {"start": 2, "end": 3}
+    done = next(event for event in reversed(events) if event["type"] == "done")
+    assert latest["playback_cues"] == done["playback_cues"]
+
+
 def test_failed_segment_does_not_publish_complete_track(render_dub):
     def fail(): raise RuntimeError('engine failed')
     render_dub.output[0] = fail

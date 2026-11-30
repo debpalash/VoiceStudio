@@ -84,7 +84,7 @@ export function SegmentFindBar({
         onChange={(event) => onQuery(event.target.value)}
         onKeyDown={onFindKey}
       />
-      <span className="empty:hidden text-xs tabular-nums text-muted-foreground" aria-live="polite">
+      <span className="text-xs tabular-nums text-muted-foreground" aria-live="polite">
         {hasQuery
           ? matchCount
             ? t('segment.find_count', {

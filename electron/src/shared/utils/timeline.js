@@ -263,13 +263,13 @@ export function clampSegmentEdit(segments, index, mode, proposed, opts = {}) {
  *    as "" but 1.0 as 1.0, so storing the literal would wrongly mark a
  *    never-speed-adjusted segment stale.
  */
-export function commitMoveResize(seg, { start, end }, { preservePrecision = false } = {}) {
+export function commitMoveResize(seg, { start, end }, { preservePrecision = false, mode } = {}) {
   const newStart = preservePrecision ? start : +start.toFixed(3);
   const newEnd = preservePrecision ? end : +end.toFixed(3);
   const oldDur = seg.end - seg.start;
   const newDur = newEnd - newStart;
   // Classify the gesture before rounding: sub-millisecond imported edges can round differently.
-  const isMove = Math.abs(end - start - oldDur) < 0.0005;
+  const isMove = mode ? mode === 'move' : Math.abs(end - start - oldDur) < 0.0005;
   if (isMove) {
     return { ...seg, start: newStart, end: newEnd };
   }

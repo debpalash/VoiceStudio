@@ -23,7 +23,7 @@ from core.path_security import UnsafePath, portable_filename, resolve_within
 from core.tasks import closing_event, task_manager
 from fastapi import APIRouter, Header, HTTPException, Query, Request, Response, Depends
 from pydantic import BaseModel
-from fastapi.responses import FileResponse, PlainTextResponse, StreamingResponse
+from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, StreamingResponse
 from starlette.concurrency import iterate_in_threadpool, run_in_threadpool
 from starlette.types import Receive, Scope, Send
 from services.ffmpeg_utils import (
@@ -435,11 +435,30 @@ async def cancel_task(task_id: str):
 
 
 @router.get("/dub/tracks/{job_id}")
-async def dub_list_tracks(job_id: str):
+async def dub_list_tracks(job_id: str, playback: Annotated[bool, Query(include_in_schema=False)] = False):
     job = _get_job(job_id)
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
-    return {"tracks": job.get("dubbed_tracks", {})}
+    tracks = job.get("dubbed_tracks", {})
+    if playback is True:
+        published = {
+            code: {"revision": track["publication"], "cues": track.get("playback_cues", {})}
+            for code, track in tracks.items()
+            if isinstance(track, dict) and isinstance(track.get("publication"), str)
+        }
+        return JSONResponse({"tracks": published}, headers={"Cache-Control": "no-store"})
+    return {"tracks": {
+        code: {name: value for name, value in meta.items() if name not in {"publication", "playback_cues"}}
+        for code, meta in tracks.items()
+    }}
+
+
+def _require_current_dub_publication(job: dict, language: str, publication: str | None) -> None:
+    if publication is None:
+        return
+    track = job.get("dubbed_tracks", {}).get(language, {})
+    if track.get("publication") != publication:
+        raise HTTPException(status_code=409, detail="The dubbed mix has been replaced")
 
 
 @router.get("/dub/segments-text/{job_id}")
@@ -1299,6 +1318,7 @@ async def dub_preview_video(
     lang: str = Query(..., description="Language code of the dubbed track to mux in"),
     preserve_bg: bool = Query(True),
     bed_level: BedLevel = DEFAULT_BED_LEVEL,
+    publication: Annotated[str | None, Query(include_in_schema=False)] = None,
 ):
     """Return an inline-playable MP4 with the chosen dubbed track as sole audio.
 
@@ -1318,6 +1338,7 @@ async def dub_preview_video(
     track_info = tracks.get(lang)
     if not track_info:
         raise HTTPException(status_code=404, detail=f"No dubbed track for lang={lang}")
+    _require_current_dub_publication(job, lang, publication)
 
     track_path = _dub_artifact(track_info.get("path"), job_id, missing_detail="Dubbed track file missing")
 
@@ -1357,11 +1378,12 @@ async def dub_preview_video(
     # Vidstack probes extensionless routes with HEAD before choosing a native
     # provider. Confirm that this preview is valid without starting an ffmpeg
     # mux; the following GET builds it lazily when needed.
+    headers = {
+        "Cache-Control": "private, max-age=31536000, immutable" if publication else "private, no-cache",
+        "Accept-Ranges": "bytes",
+    }
     if request.method == "HEAD":
-        headers = {
-            "Cache-Control": "private, max-age=31536000, immutable",
-            "Accept-Ranges": "bytes",
-        }
+        _require_current_dub_publication(job, lang, publication)
         if _cache_ok():
             headers["Content-Length"] = str(os.path.getsize(preview_path))
         return Response(media_type="video/mp4", headers=headers)
@@ -1513,6 +1535,7 @@ async def dub_preview_video(
                 raise Exception(stderr.decode(errors="replace") if stderr else "ffmpeg mux non-zero")
             if not os.path.exists(mux_path) or os.path.getsize(mux_path) == 0:
                 raise Exception("preview mux produced empty file")
+            _require_current_dub_publication(job, lang, publication)
         except asyncio.TimeoutError:
             _discard_tmp()
             raise HTTPException(status_code=504, detail="preview mux timed out")
@@ -1536,18 +1559,13 @@ async def dub_preview_video(
         os.replace(mux_path, preview_path)
 
     async with _preview_lock(preview_path):
+        _require_current_dub_publication(job, lang, publication)
         if not _cache_ok():
             await _mux_preview()
+        _require_current_dub_publication(job, lang, publication)
 
-    # The renderer includes the segment-fingerprint revision in the URL, so a
-    # regenerated track gets a fresh cache key. Keep each completed preview:
-    # switching Original/Dub then reuses local ranges instead of re-reading a
-    # multi-hundred-megabyte MP4 from the backend.
-    return FileResponse(
-        preview_path,
-        media_type="video/mp4",
-        headers={"Cache-Control": "private, max-age=31536000, immutable", "Accept-Ranges": "bytes"},
-    )
+    # Validated publication URLs can reuse local ranges after switching tracks.
+    return FileResponse(preview_path, media_type="video/mp4", headers=headers)
 
 
 def _compute_timeline_sync(src_path: str) -> tuple[list[float], list[float]]:
@@ -2043,6 +2061,7 @@ async def dub_download_audio(
     preserve_bg: bool = Query(True),
     bed_level: BedLevel = DEFAULT_BED_LEVEL,
     save_authorization: str = Header("", alias="X-VoiceStudio-Path-Authorization"),
+    publication: Annotated[str | None, Query(include_in_schema=False)] = None,
 ):
     job_dir = _existing_job_dir_or_404(job_id)
     lang = _safe_lang_or_400(lang)
@@ -2062,6 +2081,7 @@ async def dub_download_audio(
 
     lang_label = lang or list(tracks.keys())[0]
     _safe_lang_or_400(lang_label)
+    _require_current_dub_publication(job, lang_label, publication)
     stamp = _unique_stamp()
     exports_dir = os.path.join(job_dir, "exports")
     os.makedirs(exports_dir, exist_ok=True)
@@ -2083,6 +2103,7 @@ async def dub_download_audio(
         "Content-Disposition": content_disposition(dl_name),
     }
     try:
+        _require_current_dub_publication(job, lang_label, publication)
         save_path = _consume_native_save(save_authorization)
         if save_path:
             return _native_save(wav_path, save_path, dl_name, media_type="audio/wav")

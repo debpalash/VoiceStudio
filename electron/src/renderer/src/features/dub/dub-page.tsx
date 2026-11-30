@@ -11,7 +11,7 @@ import { dubSegmentIssues } from './dub-issue-state';
 import './dub-workspace.css';
 import { usePaneResize } from '@/hooks/use-pane-resize';
 import { DubMonitorCue } from './dub-monitor-cue';
-import { cuePlaybackBounds, dubCueEditDuration } from './dub-cue-playback';
+import { cuePlaybackBounds, dubCueEditDuration, readPublishedCuePlayback } from './dub-cue-playback';
 import { languageTagName } from '@/lib/language-variants';
 import { DubMediaPreview } from './dub-media-preview';
 import { dubErrorRevision } from './dub-issue-state';
@@ -435,7 +435,7 @@ export function DubPage() {
     scrollMargin: segmentScrollMargin,
   });
   const previewBounds = (segment: (typeof session.segments)[number]) =>
-    cuePlaybackBounds(session.cuePlaybackByLang, preview, segment);
+    cuePlaybackBounds(playbackCuesByLang, preview, segment);
   const seekToSegment = (segment: (typeof session.segments)[number]) => {
     if (!hasMonitor) return;
     requestPlaybackSeek(playbackSource, previewBounds(segment).start, {
@@ -513,6 +513,26 @@ export function DubPage() {
       ? preferred
       : defaultTrack || 'original';
   const previewLanguage = translationTargetLabel(preview);
+  const publishedPlayback = useQuery({
+    queryKey: ['dub-published-playback', playbackSource, session.publishedRevisionByLang],
+    enabled: Boolean(session.jobId && session.tracks.length),
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+    retry: false,
+    queryFn: async ({ signal }) => {
+      const id = encodeURIComponent(session.jobId || '');
+      const result = await apiJson<{ tracks: unknown }>(`/dub/tracks/${id}?playback=true`, {
+        signal,
+        cache: 'no-store',
+      });
+      return readPublishedCuePlayback(result.tracks);
+    },
+  });
+  const savedPlaybackCues = session.project && publishedPlayback.isPending ? undefined : session.cuePlaybackByLang;
+  const playbackCuesByLang = useMemo(() => ({
+    ...savedPlaybackCues,
+    ...Object.fromEntries(Object.entries(publishedPlayback.data ?? {}).map(([track, mix]) => [track, mix.cues])),
+  }), [publishedPlayback.data, savedPlaybackCues]);
   const editsDifferentTrack = preview !== 'original' && preview !== code;
   const canEditPreviewCue = !editsDifferentTrack || Boolean(previewLanguage && !session.narration?.enabled);
   const setPreview = (track: string) => setPreviewChoice({ job: session.jobId, track });
@@ -637,13 +657,21 @@ export function DubPage() {
       : '',
     [code, session.fingerprintsByLang, session.publishedRevisionByLang],
   );
+  const previewPublication = publishedPlayback.data?.[preview]?.revision;
+  const completePublication = code ? publishedPlayback.data?.[code]?.revision : undefined;
+  const publicationQuery = (publication: string | undefined, revision: string) =>
+    publication
+      ? `&publication=${encodeURIComponent(publication)}`
+      : revision
+        ? `&v=${encodeURIComponent(revision)}`
+        : '';
   const preservePreviewBg = dubPreservesBackground(session);
   const previewBedLevel = session.exportOptions?.bedLevel ?? 100;
   const previewAudio = session.subtitleOnly || session.inputType === 'audio' || audioOnlyPreview;
   const previewMix = `&preserve_bg=${preservePreviewBg}&bed_level=${Math.max(0, Math.min(400, previewBedLevel)) / 100}`;
   const completedAudioUrl = code
     ? apiPath(
-        `/dub/download-audio/${job}?lang=${encodeURIComponent(code)}${previewMix}${completeRevision ? `&v=${encodeURIComponent(completeRevision)}` : ''}`,
+        `/dub/download-audio/${job}?lang=${encodeURIComponent(code)}${previewMix}${publicationQuery(completePublication, completeRevision)}`,
       )
     : '';
   const splitWorkspace = hasMonitor && !previewAudio && session.segments.length > 0;
@@ -659,7 +687,7 @@ export function DubPage() {
   const source = apiPath(
     preview === 'original'
       ? `/dub/${previewAudio ? 'audio' : 'media'}/${job}`
-      : `/dub/${previewAudio ? 'download-audio' : 'preview-video'}/${job}?lang=${encodeURIComponent(preview)}${previewMix}${previewRevision ? `&v=${encodeURIComponent(previewRevision)}` : ''}`,
+      : `/dub/${previewAudio ? 'download-audio' : 'preview-video'}/${job}?lang=${encodeURIComponent(preview)}${previewMix}${publicationQuery(previewPublication, previewRevision)}`,
   );
   useLayoutEffect(() => {
     previewHandoff.current = null;
@@ -1956,7 +1984,7 @@ export function DubPage() {
             <div className="flex flex-wrap items-center gap-3 px-2">
               <PlayInDockButton
                 src={completedAudioUrl}
-                source={`dub-${job}-${code}-${completeRevision}-${previewMix}`}
+                source={`dub-${job}-${code}-${completePublication || completeRevision}-${previewMix}`}
                 title={`${session.filename || t('dubWorkspace.title')} · ${code.toUpperCase()}`}
                 kind="dub"
                 showLabel
@@ -2046,6 +2074,7 @@ export function DubPage() {
                     poster={apiPath(`/dub/thumb/${job}`)}
                     playerRef={previewPlayer}
                     onCanPlay={restorePreviewPosition}
+                    onLoadError={previewPublication ? () => { void publishedPlayback.refetch(); } : undefined}
                     onPlaybackPosition={(media, appliedSeek) => {
                       if (!Number.isFinite(media.currentTime)) return;
                       const handoff = previewHandoff.current;
@@ -2068,7 +2097,7 @@ export function DubPage() {
                     playbackSource={playbackSource}
                     segments={session.segments}
                     playbackBounds={previewBounds}
-                    publishedCues={preview === 'original' ? undefined : session.cuePlaybackByLang?.[preview]}
+                    publishedCues={preview === 'original' ? undefined : playbackCuesByLang[preview]}
                     disabled={busy || Boolean(session.recovery) || !canEditPreviewCue}
                     onEdit={(id) => {
                       if (!canEditPreviewCue) return;
@@ -2520,7 +2549,7 @@ export function DubPage() {
                             const row = session.segments.find((s) => s.id === id);
                             if (row) {
                               const { start, end } = cuePlaybackBounds(
-                                session.cuePlaybackByLang,
+                                playbackCuesByLang,
                                 code,
                                 row,
                               );

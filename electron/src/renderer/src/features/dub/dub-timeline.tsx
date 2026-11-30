@@ -266,7 +266,7 @@ export function DubTimeline({
       moveResizeDubSegment(active.id, {
         start: current.start,
         end: current.end,
-      });
+      }, active.mode);
     liveRef.current = null;
     setLive(null);
     try {
@@ -324,7 +324,7 @@ export function DubTimeline({
         adjustEnd ? { start: segment.start, end: onset } : { start: onset, end: segment.end },
         { duration: editDuration },
       );
-      moveResizeDubSegment(segment.id, next);
+      moveResizeDubSegment(segment.id, next, adjustEnd ? 'end' : 'start');
       return;
     }
     if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
@@ -348,7 +348,7 @@ export function DubTimeline({
           : { start: segment.start + amount, end: segment.end },
       { duration: editDuration },
     );
-    moveResizeDubSegment(segment.id, next);
+    moveResizeDubSegment(segment.id, next, mode);
   };
 
   return (

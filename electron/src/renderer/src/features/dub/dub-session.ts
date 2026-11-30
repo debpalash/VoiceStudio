@@ -1156,7 +1156,11 @@ export function mergeDubSegment(
     : first.id;
 }
 
-export function moveResizeDubSegment(id: string, timing: { start: number; end: number }) {
+export function moveResizeDubSegment(
+  id: string,
+  timing: { start: number; end: number },
+  mode?: 'start' | 'end' | 'move',
+) {
   const segments = dubSession.state.segments;
   const segment = segments.find((item) => item.id === id);
   if (
@@ -1172,7 +1176,7 @@ export function moveResizeDubSegment(id: string, timing: { start: number; end: n
     segments.map((item) =>
       item.id === id
         ? invalidateQc({
-            ...(commitMoveResize(item, timing, { preservePrecision: true }) as DubSegment),
+            ...(commitMoveResize(item, timing, { preservePrecision: true, mode }) as DubSegment),
             agent_generated_lang: undefined,
             agent_generated_langs: undefined,
           })

@@ -254,6 +254,13 @@ describe('commitMoveResize — fingerprint parity (#281 invariants)', () => {
     expect(segmentGenInputs(after).speed).toBe(0.99);
   });
 
+  it('recalculates speed for a sub-millisecond resize to a precise neighbor', () => {
+    const before = seg(1, 1, 1.06);
+    const timing = clampSegmentEdit([before, seg(2, 1.0604, 2)], 0, 'end', { start: 1, end: 1.07 });
+    expect(commitMoveResize(before, timing, { preservePrecision: true, mode: 'end' }))
+      .toMatchObject({ end: 1.0604, speed: 0.99 });
+  });
+
   it('a pure move of millisecond times does not rewrite speed', () => {
     const before = seg(1, 1.234, 3.456, { profile_id: 'p1' });
     const after = commitMoveResize(before, { start: 1.334, end: 3.556 });

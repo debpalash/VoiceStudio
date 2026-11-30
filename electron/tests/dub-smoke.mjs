@@ -93,6 +93,7 @@ try {
   let mediaHeadRequests = 0;
   let releaseVideo;
   let frenchPreview;
+  let publishedServerTracks = {};
   const videoReady = new Promise((resolve) => {
     releaseVideo = resolve;
   });
@@ -258,6 +259,9 @@ try {
     urlRequest = route.request().postDataJSON();
     return route.fulfill({ json: { job_id: 'fixture', task_id: 'prep-fixture' } });
   });
+  await page.route(/\/api\/dub\/tracks\/[^/?]+\?playback=true$/, (route) =>
+    route.fulfill({ json: { tracks: publishedServerTracks } }),
+  );
   let generation;
   let generationFailure = null;
   let generationPause = Promise.resolve();
@@ -342,6 +346,15 @@ try {
     await page.locator('audio[src*="/dub/audio/fixture"]').waitFor();
     await page.getByRole('button', { name: 'Watch video', exact: true }).click();
     await player.waitFor({ state: 'visible' });
+    await page.setViewportSize({ width: 1400, height: 600 });
+    await page.waitForFunction(() => {
+      const layout = document.querySelector('.dub-workspace-layout[data-split]');
+      const picture = layout?.querySelector('[data-slot="dub-monitor-picture"]');
+      const preview = picture?.querySelector('video');
+      return layout && getComputedStyle(layout).display === 'grid' && picture && preview &&
+        picture.clientHeight > 102 && Math.abs(preview.getBoundingClientRect().height - picture.clientHeight) <= 1;
+    });
+    await page.setViewportSize({ width: 1400, height: 900 });
   }
   script = await editSegment(0);
   assert.equal(await script.inputValue(), 'Hello there');
@@ -663,6 +676,7 @@ try {
       editDubCueText(cue.id, cue.text + ' updated');
     });
     await review.waitFor({ state: 'hidden' });
+    await regenerateChanged.waitFor();
     await page.evaluate(async () => {
       const { setDubTarget } = await import('/src/features/dub/dub-session.ts');
       setDubTarget('French', 'fr');
@@ -914,6 +928,37 @@ try {
       const { dubSession } = await import('/src/features/dub/dub-session.ts');
       dubSession.setState((state) => ({ ...state, ...priorFrenchState, tracks }));
     }, { tracks, priorFrenchState });
+
+    publishedServerTracks = { es: { revision: 'replacement-mix', cues: { '1': { start: 2.4, end: 2.8 } } } };
+    const priorSavedMix = await page.evaluate(async () => {
+      const { dubSession } = await import('/src/features/dub/dub-session.ts');
+      const { project, publishedRevisionByLang, cuePlaybackByLang } = dubSession.state;
+      dubSession.setState((state) => ({
+        ...state,
+        project: { id: 'original-copy', name: 'Original saved draft' },
+        publishedRevisionByLang: { es: 'older-mix' },
+        cuePlaybackByLang: { es: { '1': { start: 0.5, end: 1 } } },
+      }));
+      return { project, publishedRevisionByLang, cuePlaybackByLang };
+    });
+    try {
+      await dubbedPreview.click();
+      await page.waitForFunction(() => {
+        const media = document.querySelector('[data-slot="dub-monitor"] video');
+        return media?.currentSrc.includes('publication=replacement-mix') && media.readyState >= 2;
+      });
+      await timeline.locator('[data-timeline-segment]').first().dblclick();
+      await page.waitForFunction(() => {
+        const media = document.querySelector('[data-slot="dub-monitor"] video');
+        return media && media.currentTime >= 2.8 && media.currentTime < 3.25 && media.paused;
+      });
+    } finally {
+      publishedServerTracks = {};
+      await page.evaluate(async (prior) => {
+        const { dubSession } = await import('/src/features/dub/dub-session.ts');
+        dubSession.setState((state) => ({ ...state, ...prior }));
+      }, priorSavedMix);
+    }
   }
   await monitor.getByRole('button', { name: 'Export', exact: true }).click();
   assert.equal(

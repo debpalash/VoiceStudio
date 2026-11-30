@@ -35,7 +35,7 @@ it('uses the pointer-down scale even when playback duration grows mid-drag', () 
   rerender(view(20));
   fireEvent.pointerMove(cue, { pointerId: 1, clientX: 200, altKey: true });
   fireEvent.pointerUp(cue, { pointerId: 1, clientX: 200 });
-  expect(moveResizeDubSegment).toHaveBeenCalledWith('a', { start: 3, end: 4 });
+  expect(moveResizeDubSegment).toHaveBeenCalledWith('a', { start: 3, end: 4 }, 'move');
 });
 it('seeks on the timeline for the track that was visible when it was clicked', () => {
   render(
@@ -77,5 +77,5 @@ it('snaps to an onset with S but leaves Mod+S and Alt+S alone', () => {
   fireEvent.keyDown(segment, { key: 's', altKey: true });
   expect(moveResizeDubSegment).not.toHaveBeenCalled();
   fireEvent.keyDown(segment, { key: 's' });
-  expect(moveResizeDubSegment).toHaveBeenCalledWith('a', expect.objectContaining({ start: 0.25 }));
+  expect(moveResizeDubSegment).toHaveBeenCalledWith('a', expect.objectContaining({ start: 0.25 }), 'start');
 });
