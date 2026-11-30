@@ -55,7 +55,9 @@ it('loads scoped usage and only replaces the workspace after confirmation', asyn
   expect(mocks.api).toHaveBeenCalledWith('/profiles/voice%2F1/usage', expect.anything());
   fireEvent.click(screen.getByRole('button', { name: 'common.confirm' }));
   await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith({ to: '/dub' }));
-  expect(mocks.api).toHaveBeenLastCalledWith('/projects/p%2F1');
+  expect(mocks.api).toHaveBeenLastCalledWith('/projects/p%2F1', {
+    signal: expect.any(AbortSignal),
+  });
 });
 it('blocks project replacement during production', async () => {
   mocks.session.phase = 'transcribing';

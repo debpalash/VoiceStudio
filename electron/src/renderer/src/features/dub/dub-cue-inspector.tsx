@@ -102,7 +102,7 @@ export function DubCueInspector({
         <label className="space-y-1">
           <span>{t('player.volume')}</span>
           <Input
-            key={gain}
+            key={`${segment.id}:${gain}`}
             type="number"
             min={0}
             max={2}
