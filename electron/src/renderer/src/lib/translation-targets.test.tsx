@@ -17,7 +17,7 @@ import {
 it("offers Uyghur as a translation target only", () => {
   expect(translationTargetCode("Uyghur")).toBe("ug");
   expect(LANG_CODES.some((item) => item.code === "ug")).toBe(false);
-  expect(TRANSLATION_TARGETS).toHaveLength(LANG_CODES.length + 3);
+  expect(TRANSLATION_TARGETS).toHaveLength(LANG_CODES.length + 4);
   const at = TRANSLATION_TARGET_LABELS.indexOf("Uyghur");
   expect(TRANSLATION_TARGET_LABELS.slice(at - 1, at + 2)).toEqual([
     "Urdu",
@@ -43,6 +43,14 @@ it("offers Cebuano as a translation target only", () => {
   expect(TRANSLATION_TARGET_LABELS).toContain("Cebuano");
   const [cebuano] = languageOptions(["Cebuano"], "en", "Auto");
   expect(cebuano.code).toBe("ceb");
+});
+
+it("offers Central Kurdish (Sorani) beside Northern Kurdish", () => {
+  expect(translationTargetCode("Central Kurdish")).toBe("ckb");
+  expect(translationTargetCode("Kurdish")).toBe("ku");
+  expect(LANG_CODES.some((item) => item.code === "ckb")).toBe(false);
+  const [sorani] = languageOptions(["Central Kurdish"], "en", "Auto");
+  expect(sorani.code).toBe("ckb");
 });
 
 it("shows Uyghur with its native name and finds it by either spelling", () => {

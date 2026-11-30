@@ -52,6 +52,7 @@ def test_every_local_source_maps_to_exactly_one_item():
         ("prefs", "hf_endpoint_mode"),
         ("settings", "secret.llm_key.openai"),
         ("settings", "hf_token"),
+        ("settings", "llm.base_url.openai"),
         ("local", "voicestudio.workspace-layout"),
         ("local", "voicestudio.take-settings.v1"),
         ("local", "voicestudio.settings.last-route"),
@@ -81,7 +82,28 @@ def test_llm_settings_read_no_secret(local):
     settings_store.set_secret("llm_key.openai", "sk-secret")
     values = allowlist.read_values("settings", "llm")
     assert "sk-secret" not in repr(values)
-    assert values["provider"] == "openai" and values["baseUrl"] == "https://api.example"
+    assert values["provider"] == "openai"
+    # The endpoint is device-local: a local LM Studio or LAN server has a
+    # different address on every machine, and sending this one to another
+    # device would aim that device's stored key at this host.
+    assert "baseUrl" not in values
+
+
+def test_a_pulled_llm_record_never_touches_the_device_local_endpoint(local):
+    settings_store.set_text("llm.active_provider", "lmstudio")
+    settings_store.set_text("llm.base_url.lmstudio", "http://localhost:1234/v1")
+
+    # Another device's record, with an endpoint of its own.
+    allowlist.write_values(
+        "settings", "llm",
+        {"provider": "lmstudio", "model": "m", "baseUrl": "https://elsewhere.example/v1"},
+    )
+    assert settings_store.get_text("llm.base_url.lmstudio") == "http://localhost:1234/v1"
+    # ...and one without it: a missing key must not clear the local value.
+    allowlist.write_values("settings", "llm", {"provider": "lmstudio", "model": "m"})
+    assert settings_store.get_text("llm.base_url.lmstudio") == "http://localhost:1234/v1"
+    # The rest of the item still syncs.
+    assert settings_store.get_text("llm.model.lmstudio") == "m"
 
 
 def test_favorites_become_a_keyed_map_with_first_seen_times(local):

@@ -82,3 +82,7 @@ it('marks regional and script variants with their primary language for grouping'
   expect([brazil.family, portugal.family]).toEqual(['pt', 'pt']);
   expect(brazil.familyLabel).toBe('Portuguese');
 });
+it('finds Central Kurdish by its Sorani name', () => {
+  const options = languageOptions(['Central Kurdish', 'Kurdish'], 'en', 'Auto');
+  expect(rankOptions(options, 'Sorani', [])[0]?.value).toBe('Central Kurdish');
+});

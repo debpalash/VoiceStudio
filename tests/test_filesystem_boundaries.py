@@ -290,6 +290,9 @@ def test_dub_export_security_logs_have_fixed_message_shapes():
     assert 'logger.info("Dub MP3 encoding completed")' in source
     assert 'timed out for %s' not in source
     assert 'onsets cache write failed for %s' not in source
+    qc = source[source.index("async def dub_qc_pass"):source.index("_mixed_audio_locks:")]
+    assert "logger.exception" not in qc
+    assert "exc_info" not in qc
 
 
 def test_dub_artifact_rebase_rejects_unanchored_traversal_and_symlink(tmp_path, monkeypatch):
