@@ -195,6 +195,19 @@ try {
     });
   });
   if (video) {
+    const serveVideo = (route) => {
+      const [, first, last] = /^bytes=(\d+)-(\d*)$/.exec(route.request().headers().range || '') || [];
+      if (first === undefined)
+        return route.fulfill({ contentType: 'video/mp4', body: video });
+      const start = Number(first);
+      const end = last ? Math.min(Number(last), video.length - 1) : video.length - 1;
+      return route.fulfill({
+        status: 206,
+        contentType: 'video/mp4',
+        headers: { 'accept-ranges': 'bytes', 'content-range': `bytes ${start}-${end}/${video.length}` },
+        body: video.subarray(start, end + 1),
+      });
+    };
     await page.route('**/api/dub/thumb/fixture', (route) =>
       route.fulfill({
         contentType: 'image/svg+xml',
@@ -204,11 +217,11 @@ try {
     await page.route('**/api/dub/media/fixture', async (route) => {
       await videoReady;
       if (route.request().method() === 'HEAD') mediaHeadRequests++;
-      return route.fulfill({ contentType: 'video/mp4', body: video });
+      return serveVideo(route);
     });
     await page.route('**/api/dub/preview-video/fixture*', (route) => {
       if (route.request().method() === 'HEAD') mediaHeadRequests++;
-      return route.fulfill({ contentType: 'video/mp4', body: video });
+      return serveVideo(route);
     });
   }
   await page.route('**/api/dub/audio/fixture', (route) =>
@@ -622,6 +635,22 @@ try {
     assert.equal(await dubbedPreview.getAttribute('aria-pressed'), 'true');
     assert.ok(await picture.evaluate((media, time) => Math.abs(media.currentTime - time) < 0.05, playhead));
     await edited.fill(priorText);
+
+    const tracks = await page.evaluate(async () => {
+      const { dubSession } = await import('/src/features/dub/dub-session.ts');
+      const tracks = dubSession.state.tracks;
+      dubSession.setState((state) => ({ ...state, tracks: [] }));
+      return tracks;
+    });
+    await page.waitForFunction((time) => {
+      const media = document.querySelector('[data-slot="dub-monitor"] video');
+      return media?.currentSrc.includes('/media/fixture') &&
+        media.paused && Math.abs(media.currentTime - time) < 0.05;
+    }, playhead);
+    await page.evaluate(async (tracks) => {
+      const { dubSession } = await import('/src/features/dub/dub-session.ts');
+      dubSession.setState((state) => ({ ...state, tracks }));
+    }, tracks);
   }
   await monitor.getByRole('button', { name: 'Export', exact: true }).click();
   assert.equal(

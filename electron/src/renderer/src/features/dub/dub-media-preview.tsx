@@ -15,6 +15,7 @@ export function DubMediaPreview({
   poster,
   playerRef,
   onCanPlay,
+  onPlaybackPosition,
   sourceKey = 'dub-preview',
 }: {
   sourceKey?: string;
@@ -23,6 +24,7 @@ export function DubMediaPreview({
   poster?: string;
   playerRef?: RefObject<HTMLMediaElement | null>;
   onCanPlay?: () => void;
+  onPlaybackPosition?: (media: HTMLMediaElement) => void;
 }) {
   const { t } = useTranslation();
   const local = useRef<HTMLMediaElement>(null);
@@ -66,7 +68,10 @@ export function DubMediaPreview({
     ref: (element: HTMLMediaElement | null) => {
       player.current = element;
     },
-    onLoadedMetadata: applySeek,
+    onLoadedMetadata: () => {
+      applySeek();
+      if (player.current) onPlaybackPosition?.(player.current);
+    },
     onCanPlay: () => {
       setFailed(false);
       applySeek();
@@ -74,22 +79,26 @@ export function DubMediaPreview({
     },
     onError: () => setFailed(true),
     onPlay: () => {
+      if (player.current) onPlaybackPosition?.(player.current);
       release.current?.();
       release.current = claimPlayback(() => {
         player.current?.pause();
       }, sourceKey);
     },
     onPause: () => {
+      if (player.current) onPlaybackPosition?.(player.current);
       release.current?.();
       release.current = null;
     },
     onEnded: () => {
+      if (player.current) onPlaybackPosition?.(player.current);
       release.current?.();
       release.current = null;
     },
     onTimeUpdate: () => {
       const element = player.current;
       if (!element) return;
+      onPlaybackPosition?.(element);
       publishPlaybackClock(sourceKey, element.currentTime, element.duration);
       if (rangeEnd.current !== undefined && element.currentTime >= rangeEnd.current) {
         rangeEnd.current = undefined;

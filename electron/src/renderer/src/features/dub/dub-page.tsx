@@ -339,6 +339,7 @@ export function DubPage() {
   const segmentPreviewAbort = useRef<AbortController | null>(null);
   const previewPlayer = useRef<HTMLMediaElement>(null);
   const previewHandoff = useRef<{ time: number; play: boolean } | null>(null);
+  const previewPosition = useRef<{ job: string; track: string; time: number; play: boolean }>(null);
   const [audioOnlyPreview, setAudioOnlyPreview] = useState(false);
   const reviewMode = useReviewMode();
   const [dismissedCheckpoints, setDismissedCheckpoints] = useState<Set<string>>(() => new Set());
@@ -604,6 +605,12 @@ export function DubPage() {
       ? `/dub/${previewAudio ? 'audio' : 'media'}/${job}`
       : `/dub/${previewAudio ? 'download-audio' : 'preview-video'}/${job}?lang=${encodeURIComponent(preview)}${previewMix}${previewRevision ? `&v=${previewRevision}` : ''}`,
   );
+  useLayoutEffect(() => {
+    const previous = previewPosition.current;
+    if (previous?.job === job && previous.track !== preview && !previewHandoff.current) {
+      previewHandoff.current = { time: previous.time, play: previous.play };
+    }
+  }, [job, preview]);
   const switchPreview = (next: string) => {
     if (next === preview) return;
     const player = previewPlayer.current;
@@ -1872,6 +1879,15 @@ export function DubPage() {
                     poster={apiPath(`/dub/thumb/${job}`)}
                     playerRef={previewPlayer}
                     onCanPlay={restorePreviewPosition}
+                    onPlaybackPosition={(media) => {
+                      if (!Number.isFinite(media.currentTime)) return;
+                      previewPosition.current = {
+                        job,
+                        track: preview,
+                        time: media.currentTime,
+                        play: !media.paused && !media.ended,
+                      };
+                    }}
                   />
                 </div>
                 <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-2 border-t border-border/50 bg-card/45 px-3 py-1">
