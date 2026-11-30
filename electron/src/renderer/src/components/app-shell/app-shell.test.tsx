@@ -13,6 +13,9 @@ vi.mock('./context-sidebar', () => ({ ContextSidebar: () => <i data-mock="contex
 vi.mock('./account-corner', () => ({ AccountCorner: () => <i data-mock="corner" /> }));
 vi.mock('./repair-agent-dock', () => ({ RepairAgentDock: () => null }));
 vi.mock('@/components/command-palette', () => ({ CommandPalette: () => null }));
+vi.mock('@/components/analytics-consent', () => ({
+  AnalyticsConsentBanner: () => <aside data-mock="consent" />,
+}));
 vi.mock('@/components/now-playing-dock', () => ({ NowPlayingDock: () => null }));
 vi.mock('../backend-gate', () => ({
   BackendGate: ({ children }: { children: unknown }) => <>{children as never}</>,
@@ -59,4 +62,12 @@ it.each([
     padded,
   );
   where.mac = false;
+});
+
+it('places the optional consent row in normal flow below the workspace', () => {
+  where.path = '/transcriptions';
+  const { container } = render(<AppShell />);
+  const workspace = container.querySelector('main')!;
+  const consent = container.querySelector('[data-mock="consent"]')!;
+  expect(workspace.parentElement?.nextElementSibling).toBe(consent);
 });

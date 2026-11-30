@@ -526,7 +526,6 @@
     "capture": "開始聽寫",
     "capture_failed": "無法開始聽寫。請檢查麥克風存取權限，然後再試一次。",
     "empty_search_title": "沒有匹配的轉錄",
-    "empty_search_desc": "嘗試不同的搜尋字詞。",
     "copy": "複製",
     "delete": "刪除",
     "segments_title": "段",
@@ -1040,6 +1039,7 @@
     "unsupported_translation_language": "NLLB 不支援：{{languages}}。請選擇其他語言或翻譯引擎。"
   },
   "common": {
+    "empty": "這裡還沒有內容",
     "stop": "停止",
     "resume": "繼續",
     "paused": "已暫停",
@@ -1555,6 +1555,7 @@
     "python_runtime_repair_blocked": "此直譯器不支援自動安裝。請選擇其他環境。"
   },
   "gallery": {
+    "empty_favorites": "尚無收藏",
     "all_voices": "所有聲音 ({{count}})",
     "saving": "正在儲存...",
     "trim": "修剪",

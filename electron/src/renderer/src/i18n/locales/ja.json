@@ -526,7 +526,6 @@
     "capture": "音声入力を開始",
     "capture_failed": "音声入力を開始できませんでした。マイクへのアクセスを確認して、もう一度お試しください。",
     "empty_search_title": "一致する文字起こしはありません",
-    "empty_search_desc": "別の検索語を試してください。",
     "copy": "コピー",
     "delete": "削除",
     "segments_title": "セグメント",
@@ -1040,6 +1039,7 @@
     "unsupported_translation_language": "NLLB は {{languages}} をサポートしていません。別の言語または翻訳エンジンを選択してください。"
   },
   "common": {
+    "empty": "まだ何もありません",
     "stop": "停止",
     "resume": "再開",
     "paused": "一時停止中",
@@ -1555,6 +1555,7 @@
     "python_runtime_repair_blocked": "このインタープリターには自動インストールできません。別の環境を選択してください。"
   },
   "gallery": {
+    "empty_favorites": "お気に入りはまだありません",
     "all_voices": "すべての声 ({{count}})",
     "saving": "保存中…",
     "trim": "トリム",

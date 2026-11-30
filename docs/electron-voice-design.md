@@ -14,7 +14,8 @@ resolution and seed helpers build the request; clone references are never forwar
 A seed stays fixed while adjusting traits, and New seed creates another identity.
 
 Save as voice profile stores the seed and validated attribute state using the existing
-backend profile endpoint. Saved design profiles can be restored from the Design sidebar.
+backend profile endpoint. Choose the voice above the script to open the saved
+designs in the sidebar. Keyboard focus moves to the current design or the first saved voice.
 Generation uses the shared lifecycle, cancellation, progress and Vidstack output player.
 Local natural-language trait extraction calls the existing deterministic mapper;
 manual choices cancel queued or running mappings. Personality and demo starting points,

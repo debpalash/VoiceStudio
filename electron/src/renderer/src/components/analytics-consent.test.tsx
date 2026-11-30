@@ -21,6 +21,7 @@ vi.mock('@shared/utils/analytics', () => ({
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 import {
   AnalyticsConsent,
+  AnalyticsConsentBanner,
   AnalyticsRuntime,
   confirmSetupAnalytics,
   SetupAnalyticsConsent,
@@ -269,4 +270,32 @@ it('holds first-run events while setup runs and sends them once the backend answ
   const sent = vi.mocked(apiJson).mock.calls.map((call) => JSON.parse(String(call[1]?.body)).event);
   expect(sent).toEqual(['setup_started', 'setup_completed']);
   mock.status = before;
+});
+
+it('keeps the workspace prompt compact until opened, and expanding it sends no choice', async () => {
+  mock.status = { stage: 'ready' };
+  mock.api.mockImplementation(async (path) =>
+    path === '/setup/status'
+      ? { models_ready: true }
+      : { available: true, prompted: false, opted_in: false },
+  );
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  render(
+    <QueryClientProvider client={client}>
+      <AnalyticsConsentBanner />
+    </QueryClientProvider>,
+  );
+  const banner = await screen.findByRole('complementary', { name: 'consent.title' });
+  const details = banner.querySelector('details')!;
+  expect(details).toBeInTheDocument();
+  expect(details.open).toBe(false);
+  fireEvent.click(banner.querySelector('summary')!);
+  expect(details.open).toBe(true);
+  expect(mock.api.mock.calls.some(([, init]) => init?.method === 'PUT')).toBe(false);
+  fireEvent.click(screen.getByRole('button', { name: 'consent.no' }));
+  await waitFor(() => expect(banner).not.toBeInTheDocument());
+  expect(mock.api).toHaveBeenCalledWith('/api/settings/analytics', {
+    method: 'PUT',
+    body: JSON.stringify({ enabled: false }),
+  });
 });

@@ -258,6 +258,16 @@ function ClassicSearchableSelect({
     wrapRef.current?.querySelector('button')?.focus();
   };
 
+  const openMenu = () => {
+    setHighlight(
+      Math.max(
+        0,
+        flatItems.findIndex(({ o }) => getVal(o) === value),
+      ),
+    );
+    setOpen(true);
+  };
+
   const onKey = (e) => {
     if (e.key === 'ArrowDown') {
       e.preventDefault();
@@ -274,6 +284,8 @@ function ClassicSearchableSelect({
       setOpen(false);
       wrapRef.current?.querySelector('button')?.focus();
     } else if (e.key === 'Tab') {
+      // Anchor native sequential navigation beside the trigger, including for body portals.
+      wrapRef.current?.querySelector('button')?.focus();
       setOpen(false);
     }
   };
@@ -295,17 +307,12 @@ function ClassicSearchableSelect({
         type="button"
         className={`${buttonClassName} flex items-center justify-between gap-[6px] w-full text-left cursor-pointer [font-family:inherit] disabled:cursor-not-allowed disabled:opacity-50 ${triggerSizeCls}`}
         style={buttonStyle}
-        onClick={() => {
-          if (disabled) return;
-          if (!open) {
-            setHighlight(
-              Math.max(
-                0,
-                flatItems.findIndex(({ o }) => getVal(o) === value),
-              ),
-            );
+        onClick={() => (open ? setOpen(false) : openMenu())}
+        onKeyDown={(event) => {
+          if (!open && (event.key === 'ArrowDown' || event.key === 'ArrowUp')) {
+            event.preventDefault();
+            openMenu();
           }
-          setOpen(!open);
         }}
         disabled={disabled}
         aria-haspopup="listbox"

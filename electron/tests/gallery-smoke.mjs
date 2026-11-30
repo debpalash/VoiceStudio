@@ -30,6 +30,8 @@ try {
     const params = new URL(route.request().url()).searchParams;
     searches.push(params);
     const offset = Number(params.get('offset'));
+    if (params.get('q') === 'unmatched phrase')
+      return route.fulfill({ json: { items: [], total: 0, offset, limit: 60 } });
     return route.fulfill({
       json: {
         items: [
@@ -66,6 +68,28 @@ try {
   const base = process.env.VOICESTUDIO_UI_URL || 'http://localhost:3902';
   await page.goto(base + '/#/gallery');
   await page.getByRole('heading', { name: item.name }).waitFor();
+  await page.getByRole('button', { name: 'Favorites', exact: true }).click();
+  const empty = page.getByRole('heading', { name: 'No favorites yet' });
+  await empty.waitFor();
+  const sidebar = page.locator('[data-slot=secondary-sidebar]');
+  await sidebar.locator('button[aria-expanded=true]').first().click();
+  await empty.locator('..').getByRole('button', { name: 'Archetypes' }).press('Enter');
+  const expand = sidebar.locator('[data-slot=secondary-sidebar-expand]');
+  assert.ok(await expand.evaluate((button) => document.activeElement === button));
+  await expand.press('Enter');
+  await page.getByRole('heading', { name: item.name }).waitFor();
+  const search = sidebar.getByRole('searchbox');
+  const noMatches = page.getByRole('heading', { name: 'No voices match these filters.' });
+  const reset = noMatches.locator('..').getByRole('button', { name: 'Reset', exact: true });
+  await search.fill('unmatched phrase');
+  await reset.press('Enter');
+  assert.ok(await search.evaluate((input) => document.activeElement === input));
+  await search.fill('unmatched phrase');
+  await noMatches.waitFor();
+  await sidebar.locator('button[aria-expanded=true]').first().click();
+  await reset.press('Enter');
+  assert.ok(await expand.evaluate((button) => document.activeElement === button));
+  await expand.press('Enter');
   assert.equal(uses, 0);
   assert.equal(previews, 0);
   await page.getByRole('button', { name: 'Narration', exact: true }).click();

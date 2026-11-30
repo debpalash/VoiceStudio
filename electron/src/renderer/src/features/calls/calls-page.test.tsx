@@ -52,6 +52,7 @@ const call = (patch: Partial<CallRecord> = {}): CallRecord => ({
 
 let server: {
   missing: boolean;
+  historyUnavailable?: boolean;
   readiness: ReadinessItem[];
   calls: CallRecord[];
   detail: CallRecord;
@@ -92,7 +93,10 @@ beforeEach(() => {
         max_concurrent: 1,
         record_calls: false,
       };
-    if (path.startsWith('/calls?limit=')) return { calls: server.calls };
+    if (path.startsWith('/calls?limit=')) {
+      if (server.historyUnavailable) throw new ApiError(503, 'Call history service unavailable');
+      return { calls: server.calls };
+    }
     if (path === '/calls' && method === 'POST') return { call: server.detail };
     if (/^\/calls\/[^/]+$/.test(path)) return server.detail;
     if (/\/(say|takeover|hangup)$/.test(path)) return { ok: true };
@@ -292,4 +296,17 @@ it('refreshes the finished record when a terminal status arrives without an ende
   await waitFor(() => expect(detailFetches()).toBeGreaterThan(before));
   expect(await screen.findByText('They open at 9am on Saturday.')).toBeVisible();
   expect(screen.queryByRole('button', { name: 'Hang up' })).not.toBeInTheDocument();
+});
+
+
+it('keeps a failed history request distinct from a genuinely empty list and retries in place', async () => {
+  server.historyUnavailable = true;
+  renderPage();
+  const error = await screen.findByRole('alert', {}, { timeout: 3000 });
+  expect(error).toHaveTextContent('Call history service unavailable');
+  expect(screen.getByRole('button', { name: 'Incoming calls' })).toHaveAttribute('aria-label', 'Incoming calls');
+  expect(screen.queryByText(/No calls yet/)).toBeNull();
+  server.historyUnavailable = false;
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  expect(await screen.findByText(/No calls yet/)).toBeVisible();
 });

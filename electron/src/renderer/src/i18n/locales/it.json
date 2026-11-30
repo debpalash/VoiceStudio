@@ -528,7 +528,6 @@
     "capture": "Avvia dettatura",
     "capture_failed": "Impossibile avviare la dettatura. Verifica l’accesso al microfono e riprova.",
     "empty_search_title": "Nessuna trascrizione corrispondente",
-    "empty_search_desc": "Prova un termine di ricerca diverso.",
     "copy": "Copia",
     "delete": "Elimina",
     "segments_title": "Segmenti",
@@ -1042,6 +1041,7 @@
     "unsupported_translation_language": "NLLB non supporta: {{languages}}. Scegli un'altra lingua o un altro motore di traduzione."
   },
   "common": {
+    "empty": "Ancora niente",
     "stop": "Fermati",
     "resume": "Riprendi",
     "paused": "In pausa",
@@ -1557,6 +1557,7 @@
     "python_runtime_repair_blocked": "L’installazione automatica non è disponibile per questo interprete. Scegli un altro ambiente."
   },
   "gallery": {
+    "empty_favorites": "Ancora nessun preferito",
     "all_voices": "Tutte le voci ({{count}})",
     "saving": "Salvataggio…",
     "trim": "Tagliare",

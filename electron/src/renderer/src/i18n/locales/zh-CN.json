@@ -546,7 +546,6 @@
     "clear_title": "全部清除",
     "copied": "已复制到剪贴板",
     "copy_failed": "复制失败",
-    "empty_search_desc": "请换个关键词，或清除搜索。",
     "empty_search_title": "没有匹配的转写文本",
     "empty_title": "尚未保存转写文本",
     "export_title": "全部导出",
@@ -1054,6 +1053,7 @@
     "stop_failed": "停止失败"
   },
   "common": {
+    "empty": "这里还没有内容",
     "stop": "停止",
     "resume": "继续",
     "paused": "已暂停",
@@ -1555,6 +1555,7 @@
     "python_runtime_repair_blocked": "此解释器不支持自动安装。请选择其他环境。"
   },
   "gallery": {
+    "empty_favorites": "暂无收藏",
     "trim": "裁剪",
     "zone_archetypes": "原型",
     "all": "全部",

@@ -380,8 +380,8 @@ export function LongformPage({ mode }: { mode: Mode }) {
               editor keeps its height and the notes below it stay in normal flow,
               so a short window scrolls the pane instead of stacking them. */}
           <div className="mx-auto flex w-full max-w-6xl flex-[1_0_auto] flex-col gap-4 px-6 py-5">
-            <div className="flex items-center justify-between gap-3">
-              <div>
+            <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+              <div className="min-w-0 grow basis-64">
                 <h2 className="flex items-center gap-2 text-sm font-medium">
                   <BookOpenTextIcon className="size-4 text-muted-foreground" />
                   {t('clone.script')}
@@ -390,54 +390,61 @@ export function LongformPage({ mode }: { mode: Mode }) {
                   {t(mode === 'stories' ? 'stories.scriptSubtitle' : 'audiobook.subtitle')}
                 </p>
               </div>
-              <label className={buttonVariants({ variant: 'outline', size: 'sm' })}>
-                <ImportIcon />
-                {t('audiobook.import')}
-                <input
-                  aria-label={t('audiobook.import')}
-                  type="file"
-                  accept={
-                    mode === 'stories' ? '.txt,.md,.srt,.vtt,.epub,.pdf' : '.txt,.md,.epub,.pdf'
-                  }
-                  disabled={locked}
-                  className="sr-only"
-                  onChange={(e) => {
-                    const file = e.target.files?.[0];
-                    e.target.value = '';
-                    if (file) void importFile(file);
-                  }}
-                />
-              </label>
-              <Button
-                variant="ghost"
-                size="sm"
-                title={t('stories.clearScriptHint')}
-                disabled={resetIsUnavailable}
-                onClick={() => setScriptResetRequested(true)}
-              >
-                <Trash2Icon />
-                {t('stories.clearScript')}
-              </Button>
-              <ConfirmDialog
-                open={scriptResetRequested}
-                onOpenChange={(nextOpen) => setScriptResetRequested(nextOpen)}
-                title={t('stories.clearScript')}
-                description={resetMessage}
-                confirmLabel={t('stories.clearScript')}
-                onConfirm={() => set(clearedScriptPatch(mode))}
-              />
-              {mode === 'audiobook' && !draft.script.trim() && (
+              <div className="flex min-w-0 flex-wrap items-center gap-1">
+                <label
+                  className={cn(
+                    buttonVariants({ variant: 'outline', size: 'sm' }),
+                    'has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:disabled]:opacity-50',
+                  )}
+                >
+                  <ImportIcon />
+                  {t('audiobook.import')}
+                  <input
+                    aria-label={t('audiobook.import')}
+                    type="file"
+                    accept={
+                      mode === 'stories' ? '.txt,.md,.srt,.vtt,.epub,.pdf' : '.txt,.md,.epub,.pdf'
+                    }
+                    disabled={locked}
+                    className="sr-only"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      e.target.value = '';
+                      if (file) void importFile(file);
+                    }}
+                  />
+                </label>
                 <Button
                   variant="ghost"
                   size="sm"
-                  title={t('audiobook.load_sample_hint')}
-                  disabled={locked}
-                  onClick={() => set({ script: SAMPLE_AUDIOBOOK_SCRIPT })}
+                  title={t('stories.clearScriptHint')}
+                  disabled={resetIsUnavailable}
+                  onClick={() => setScriptResetRequested(true)}
                 >
-                  <SparklesIcon />
-                  {t('audiobook.load_sample')}
+                  <Trash2Icon />
+                  {t('stories.clearScript')}
                 </Button>
-              )}
+                <ConfirmDialog
+                  open={scriptResetRequested}
+                  onOpenChange={(nextOpen) => setScriptResetRequested(nextOpen)}
+                  title={t('stories.clearScript')}
+                  description={resetMessage}
+                  confirmLabel={t('stories.clearScript')}
+                  onConfirm={() => set(clearedScriptPatch(mode))}
+                />
+                {mode === 'audiobook' && !draft.script.trim() && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    title={t('audiobook.load_sample_hint')}
+                    disabled={locked}
+                    onClick={() => set({ script: SAMPLE_AUDIOBOOK_SCRIPT })}
+                  >
+                    <SparklesIcon />
+                    {t('audiobook.load_sample')}
+                  </Button>
+                )}
+              </div>
             </div>
             {mode === 'audiobook' ? (
               <div className="flex min-h-64 flex-1 flex-col gap-3">

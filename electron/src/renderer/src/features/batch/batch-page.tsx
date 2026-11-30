@@ -58,6 +58,7 @@ export function BatchPage() {
   const input = useRef<HTMLInputElement>(null);
   const uploading = useRef(false);
   const [files, setFiles] = useState<File[]>([]);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [langs, setLangs] = useState(['Spanish']);
   const [voice, setVoice] = useState('');
   const [preserve, setPreserve] = useState(true);
@@ -67,13 +68,14 @@ export function BatchPage() {
   const [deleting, setDeleting] = useState<string | null>(null);
   const [acting, setActing] = useState<string | null>(null);
   const exports = usePendingKeys();
-  const addFiles = (selected: File[]) =>
-    setFiles((current) => [
-      ...current,
-      ...selected.filter(
-        (file) => file.type.startsWith('video/') || /\.(mkv|mov|mp4|webm)$/i.test(file.name),
-      ),
-    ]);
+  const addFiles = (selected: File[]) => {
+    const videos = selected.filter(
+      (file) => file.type.startsWith('video/') || /\.(mkv|mov|mp4|webm)$/i.test(file.name),
+    );
+    if (!videos.length) return;
+    setFiles((current) => [...current, ...videos]);
+    setSidebarCollapsed(false);
+  };
   const jobs = useQuery({
     queryKey: ['batch-jobs', tab],
     queryFn: ({ signal }) =>
@@ -198,6 +200,45 @@ export function BatchPage() {
           icon={LayersIcon}
           size="wide"
           variant="controls"
+          collapsed={sidebarCollapsed}
+          onCollapsedChange={setSidebarCollapsed}
+          footer={
+            <DisabledReason
+              className="w-full"
+              reason={firstReason([
+                [ttsBlocker !== null, t('engines.none_ready_title')],
+                [!files.length, t('disabledReason.files_required')],
+                [!langs.length, t('disabledReason.languages_required')],
+                [
+                  Boolean(
+                    translationEngines.data &&
+                    !(translationEngine?.ready ?? translationEngine?.installed),
+                  ),
+                  t('disabledReason.translation_not_ready'),
+                ],
+              ])}
+            >
+              {(describedBy) => (
+                <Button
+                  className="w-full"
+                  disabled={
+                    busy ||
+                    ttsBlocker !== null ||
+                    !files.length ||
+                    !langs.length ||
+                    Boolean(
+                      translationEngines.data &&
+                      !(translationEngine?.ready ?? translationEngine?.installed),
+                    )
+                  }
+                  aria-describedby={describedBy}
+                  onClick={() => void submit()}
+                >
+                  {t(busy ? 'common.loading' : 'batch.add_to_queue')}
+                </Button>
+              )}
+            </DisabledReason>
+          }
           className="space-y-3"
         >
           <input
@@ -360,41 +401,6 @@ export function BatchPage() {
               />
             </div>
           </section>
-          <DisabledReason
-            className="w-full"
-            reason={firstReason([
-              [ttsBlocker !== null, t('engines.none_ready_title')],
-              [!files.length, t('disabledReason.files_required')],
-              [!langs.length, t('disabledReason.languages_required')],
-              [
-                Boolean(
-                  translationEngines.data &&
-                  !(translationEngine?.ready ?? translationEngine?.installed),
-                ),
-                t('disabledReason.translation_not_ready'),
-              ],
-            ])}
-          >
-            {(describedBy) => (
-              <Button
-                className="w-full"
-                disabled={
-                  busy ||
-                  ttsBlocker !== null ||
-                  !files.length ||
-                  !langs.length ||
-                  Boolean(
-                    translationEngines.data &&
-                    !(translationEngine?.ready ?? translationEngine?.installed),
-                  )
-                }
-                aria-describedby={describedBy}
-                onClick={() => void submit()}
-              >
-                {t(busy ? 'common.loading' : 'batch.add_to_queue')}
-              </Button>
-            )}
-          </DisabledReason>
           <EngineNotice operation="batch" />
           <WatchFolder
             langs={langs.map((label) => translationTargetCode(label)!)}

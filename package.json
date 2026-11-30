@@ -38,8 +38,8 @@
   },
   "workspaces": ["electron"],
   "devDependencies": {
-    "concurrently": "^10.0.6",
-    "playwright": "^1.64.1",
+    "concurrently": "^10.0.7",
+    "playwright": "^1.65.1",
     "taze": "^21.3.0",
     "wait-on": "^9.5.1"
   },

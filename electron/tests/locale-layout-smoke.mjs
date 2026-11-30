@@ -68,6 +68,19 @@ try {
       { language: locale, heading: expected.preferences.general },
     );
     assert.equal(await page.locator('html').getAttribute('dir'), locale === 'ar' ? 'rtl' : 'ltr');
+    if (locale === 'en') {
+      const picker = page.locator('main .ss-wrap button[aria-haspopup=listbox]').first();
+      for (const key of ['Tab', 'Shift+Tab']) {
+        await picker.focus();
+        await page.keyboard.press(key);
+        const neighbor = await page.evaluateHandle(() => document.activeElement);
+        await picker.click();
+        await page.waitForFunction(() => document.activeElement?.getAttribute('role') === 'combobox');
+        await page.keyboard.press(key);
+        assert(await neighbor.evaluate((el) => el === document.activeElement), key + ' lost the settings row');
+        await neighbor.dispose();
+      }
+    }
     assertNoHorizontalDocumentOverflow(
       await page.evaluate(() => ({
         scrollWidth: document.documentElement.scrollWidth,

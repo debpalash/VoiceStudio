@@ -306,101 +306,130 @@ export function DiagnosticsSettings() {
         <SettingsRow id="diagnostics-platform" title={t('about.platform')}>
           <span className="max-w-xl text-right font-mono text-xs">{platform}</span>
         </SettingsRow>
-        <SettingsRow
-          id="diagnostics-device"
-          title={
-            <span className="inline-flex items-center gap-2">
-              <CpuIcon className="size-4 text-muted-foreground" aria-hidden="true" />
-              {t('about.compute_device')}
-            </span>
-          }
-          description={cpu || undefined}
-        >
-          <span className="max-w-xl text-right font-mono text-xs">
-            {system?.device || t('common.loading')}
-          </span>
-        </SettingsRow>
-        {gpu && (
-          <SettingsRow
-            id="diagnostics-gpu"
-            title={
-              <span className="inline-flex items-center gap-2">
-                <MonitorUpIcon className="size-4 text-muted-foreground" aria-hidden="true" />
-                {t('about.gpu_active')}
-              </span>
-            }
-            description={gpu}
-          >
-            <span className="text-xs font-medium">
-              {t(system?.device && system.device !== 'cpu' ? 'about.yes' : 'about.no')}
-            </span>
-          </SettingsRow>
+        {info.isPending && (
+          <p role="status" className="px-4 py-3 text-sm text-muted-foreground">
+            {t('common.loading')}
+          </p>
         )}
-        <SettingsRow id="diagnostics-memory" title={t('about.ram')}>
-          <span className="font-mono text-xs">
-            {system?.ram_total_gb ? `${system.ram_total_gb.toFixed(1)} GB` : t('common.loading')}
-          </span>
-        </SettingsRow>
-        <SettingsRow id="diagnostics-python" title={t('about.python')}>
-          <span className="font-mono text-xs">{system?.python || t('common.loading')}</span>
-        </SettingsRow>
-        <SettingsRow
-          id="diagnostics-tts"
-          title={
-            <span className="inline-flex items-center gap-2">
-              <AudioLinesIcon className="size-4 text-muted-foreground" aria-hidden="true" />
-              {t('engineSidebar.tts')}
-            </span>
-          }
-        >
-          <span className="max-w-xl break-all text-right font-mono text-xs">
-            {system?.model_checkpoint || t('common.loading')}
-          </span>
-        </SettingsRow>
-        <SettingsRow
-          id="diagnostics-asr"
-          title={
-            <span className="inline-flex items-center gap-2">
-              <Mic2Icon className="size-4 text-muted-foreground" aria-hidden="true" />
-              {t('engineSidebar.asr')}
-            </span>
-          }
-        >
-          <span className="max-w-xl break-all text-right font-mono text-xs">
-            {system?.asr_model || t('common.loading')}
-          </span>
-        </SettingsRow>
-        <SettingsRow
-          id="diagnostics-translator"
-          title={
-            <span className="inline-flex items-center gap-2">
-              <LanguagesIcon className="size-4 text-muted-foreground" aria-hidden="true" />
-              {t('about.translator')}
-            </span>
-          }
-        >
-          <span className="max-w-xl break-all text-right font-mono text-xs">
-            {system?.translate_provider || t('common.loading')}
-          </span>
-        </SettingsRow>
-        <SettingsRow
-          id="diagnostics-data-directory"
-          title={
-            <span className="inline-flex items-center gap-2">
-              <FolderOpenIcon className="size-4 text-muted-foreground" aria-hidden="true" />
-              {t('settings.data_directory')}
-            </span>
-          }
-        >
-          <span className="max-w-xl break-all text-right font-mono text-xs">
-            {system?.data_dir || t('common.loading')}
-          </span>
-        </SettingsRow>
-        <SettingsRow id="diagnostics-outputs" title={t('settings.storage_child_outputs')}>
-          <span className="max-w-xl break-all text-right font-mono text-xs">
-            {system?.outputs_dir || t('common.loading')}
-          </span>
-        </SettingsRow>
+        {info.isError && (
+          <div className="p-3">
+            <SettingsActionError
+              title={t('common.error')}
+              detail={describeError(info.error)}
+              action={
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={info.isFetching}
+                  onClick={() => void info.refetch()}
+                >
+                  {t('common.retry')}
+                </Button>
+              }
+            />
+          </div>
+        )}
+        {system && (
+          <>
+            <SettingsRow
+              id="diagnostics-device"
+              title={
+                <span className="inline-flex items-center gap-2">
+                  <CpuIcon className="size-4 text-muted-foreground" aria-hidden="true" />
+                  {t('about.compute_device')}
+                </span>
+              }
+              description={cpu || undefined}
+            >
+              <span className="max-w-xl text-right font-mono text-xs">
+                {system?.device || t('common.unknown')}
+              </span>
+            </SettingsRow>
+            {gpu && (
+              <SettingsRow
+                id="diagnostics-gpu"
+                title={
+                  <span className="inline-flex items-center gap-2">
+                    <MonitorUpIcon className="size-4 text-muted-foreground" aria-hidden="true" />
+                    {t('about.gpu_active')}
+                  </span>
+                }
+                description={gpu}
+              >
+                <span className="text-xs font-medium">
+                  {t(system?.device && system.device !== 'cpu' ? 'about.yes' : 'about.no')}
+                </span>
+              </SettingsRow>
+            )}
+            <SettingsRow id="diagnostics-memory" title={t('about.ram')}>
+              <span className="font-mono text-xs">
+                {system?.ram_total_gb
+                  ? `${system.ram_total_gb.toFixed(1)} GB`
+                  : t('common.unknown')}
+              </span>
+            </SettingsRow>
+            <SettingsRow id="diagnostics-python" title={t('about.python')}>
+              <span className="font-mono text-xs">{system?.python || t('common.unknown')}</span>
+            </SettingsRow>
+            <SettingsRow
+              id="diagnostics-tts"
+              title={
+                <span className="inline-flex items-center gap-2">
+                  <AudioLinesIcon className="size-4 text-muted-foreground" aria-hidden="true" />
+                  {t('engineSidebar.tts')}
+                </span>
+              }
+            >
+              <span className="max-w-xl break-all text-right font-mono text-xs">
+                {system?.model_checkpoint || t('common.unknown')}
+              </span>
+            </SettingsRow>
+            <SettingsRow
+              id="diagnostics-asr"
+              title={
+                <span className="inline-flex items-center gap-2">
+                  <Mic2Icon className="size-4 text-muted-foreground" aria-hidden="true" />
+                  {t('engineSidebar.asr')}
+                </span>
+              }
+            >
+              <span className="max-w-xl break-all text-right font-mono text-xs">
+                {system?.asr_model || t('common.unknown')}
+              </span>
+            </SettingsRow>
+            <SettingsRow
+              id="diagnostics-translator"
+              title={
+                <span className="inline-flex items-center gap-2">
+                  <LanguagesIcon className="size-4 text-muted-foreground" aria-hidden="true" />
+                  {t('about.translator')}
+                </span>
+              }
+            >
+              <span className="max-w-xl break-all text-right font-mono text-xs">
+                {system?.translate_provider || t('common.unknown')}
+              </span>
+            </SettingsRow>
+            <SettingsRow
+              id="diagnostics-data-directory"
+              title={
+                <span className="inline-flex items-center gap-2">
+                  <FolderOpenIcon className="size-4 text-muted-foreground" aria-hidden="true" />
+                  {t('settings.data_directory')}
+                </span>
+              }
+            >
+              <span className="max-w-xl break-all text-right font-mono text-xs">
+                {system?.data_dir || t('common.unknown')}
+              </span>
+            </SettingsRow>
+            <SettingsRow id="diagnostics-outputs" title={t('settings.storage_child_outputs')}>
+              <span className="max-w-xl break-all text-right font-mono text-xs">
+                {system?.outputs_dir || t('common.unknown')}
+              </span>
+            </SettingsRow>
+          </>
+        )}
       </SettingsSection>
     </>
   );

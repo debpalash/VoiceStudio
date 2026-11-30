@@ -7,7 +7,8 @@ backend. Successfully submitted files leave the upload list; failed files remain
 The backend enforces ASR readiness and owns translation, generation and mixing.
 The Electron setup sidebar accepts file picking or drag-and-drop, groups media,
 languages and voice/audio choices into stable cards, and exposes the same Add Videos
-action from the empty job view.
+action from the empty job view. Selecting videos there reopens the setup pane.
+Add to Queue stays at the bottom of the pane while the file list scrolls.
 
 Active, Completed and Failed views poll backend jobs. Progress shows backend stages
 and percentages. Active jobs can be cancelled; finished records require an inline

@@ -13,6 +13,8 @@ not activate a schedule, install n8n, expose your backend, or include credential
 4. Run the workflow manually. The request returns WAV audio in the binary
    `audio` field, ready for a following n8n node or download.
 
+The desktop setup page keeps **Copy** and **Save as…** beside the workflow name. Select the name to preview the JSON.
+
 ## Reachability and authentication
 
 The exported address is correct for a native n8n process on the same computer.
