@@ -156,7 +156,25 @@ def _capture(command):
     return command
 
 
-def test_installer_skips_the_ct2_archive_but_restores_the_locked_cpu_build(monkeypatch):
+@pytest.fixture
+def repairable_installer(monkeypatch):
+    """Exercise the install passes after a supported machine has been selected."""
+    from core.windows_rocm.failures import VerificationFailure
+
+    monkeypatch.setattr(install, "validate_target", lambda: None)
+    monkeypatch.setattr(install, "validate_repair_selection", lambda recipe: None)
+    reports = iter((False, True))
+
+    def verify():
+        if not next(reports):
+            raise VerificationFailure("package_missing", "missing")
+        return {"ready": True}
+
+    monkeypatch.setattr(install, "verify_environment", verify)
+    return install
+
+
+def test_installer_skips_the_ct2_archive_but_restores_the_locked_cpu_build(monkeypatch, repairable_installer):
     """The overlay must leave a working CPU CTranslate2 behind.
 
     ``windowsRocmSyncArgs()`` excludes ``ctranslate2`` from the frozen sync, so
@@ -164,19 +182,9 @@ def test_installer_skips_the_ct2_archive_but_restores_the_locked_cpu_build(monke
     environment with no CTranslate2 at all: ``faster_whisper`` cannot import, the
     app's own import check fails, and even the CPU fallback disappears.
     """
-    import importlib
-
-    installer = importlib.import_module("core.windows_rocm.install")
-    failures = importlib.import_module("core.windows_rocm.failures")
-
+    installer = repairable_installer
     selected = recipe.load_recipe(architecture="gfx1010")
-    monkeypatch.setattr(installer, "validate_target", lambda: None)
     monkeypatch.setattr(installer, "load_recipe", lambda: selected)
-
-    def verify():
-        raise failures.VerificationFailure("package_missing", "missing")
-
-    monkeypatch.setattr(installer, "verify_environment", verify)
     monkeypatch.setattr(
         installer, "download_archive",
         lambda *a: pytest.fail("ROCm 10 must not download the 7.2.1 CT2 archive"),
@@ -187,8 +195,7 @@ def test_installer_skips_the_ct2_archive_but_restores_the_locked_cpu_build(monke
 
     commands = []
     monkeypatch.setattr(installer, "run_install", lambda command: commands.append(_capture(command)))
-    with pytest.raises(failures.VerificationFailure):
-        installer.provision("uv-custom")
+    assert installer.provision("uv-custom") == {"ready": True}
 
     # Two passes: the overlay itself, then the locked CPU CTranslate2.
     assert len(commands) == 2
@@ -305,13 +312,9 @@ def test_a_healthy_overlay_with_cpu_ct2_installs_nothing(monkeypatch):
     assert installer.provision("uv-custom") == {"ready": True}
 
 
-def test_a_recipe_with_a_hip_ct2_never_adds_the_cpu_pass(monkeypatch):
+def test_a_recipe_with_a_hip_ct2_never_adds_the_cpu_pass(monkeypatch, repairable_installer):
     """The 7.2.1 recipe keeps its pinned HIP wheel and must not also install PyPI CT2."""
-    import importlib
-
-    installer = importlib.import_module("core.windows_rocm.install")
-    failures = importlib.import_module("core.windows_rocm.failures")
-
+    installer = repairable_installer
     selected = {**recipe.load_recipe(architecture="gfx1010")}
     selected["ctranslate2"] = {
         "version": "4.8.2",
@@ -322,13 +325,7 @@ def test_a_recipe_with_a_hip_ct2_never_adds_the_cpu_pass(monkeypatch):
         "wheel_sha256": "0" * 64,
         "binary_sha256": "0" * 64,
     }
-    monkeypatch.setattr(installer, "validate_target", lambda: None)
     monkeypatch.setattr(installer, "load_recipe", lambda: selected)
-
-    def verify():
-        raise failures.VerificationFailure("package_missing", "missing")
-
-    monkeypatch.setattr(installer, "verify_environment", verify)
     monkeypatch.setattr(installer, "download_archive", lambda *a: None)
     monkeypatch.setattr(installer, "checked_wheel", lambda *a: "wheel.whl")
     monkeypatch.setattr(
@@ -337,8 +334,7 @@ def test_a_recipe_with_a_hip_ct2_never_adds_the_cpu_pass(monkeypatch):
     )
     commands = []
     monkeypatch.setattr(installer, "run_install", lambda command: commands.append(command))
-    with pytest.raises(failures.VerificationFailure):
-        installer.provision("uv-custom")
+    assert installer.provision("uv-custom") == {"ready": True}
 
     assert len(commands) == 2
     assert commands[1][-1] == "wheel.whl"  # the verified HIP wheel, not a bare name
