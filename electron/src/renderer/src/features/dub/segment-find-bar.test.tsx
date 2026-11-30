@@ -97,3 +97,34 @@ it('keeps replace folded into one slim row until asked for', () => {
   expect(onReplacement).toHaveBeenCalledWith('');
   expect(screen.queryByRole('button', { name: 'Replace all' })).toBeNull();
 });
+
+it('focuses transcript search from a distant cue without taking the shortcut from a dialog', () => {
+  render(
+    <SegmentFindBar
+      query=""
+      replacement=""
+      matchIndex={0}
+      matchCount={0}
+      canReplace={false}
+      onQuery={vi.fn()}
+      onReplacement={vi.fn()}
+      onPrev={vi.fn()}
+      onNext={vi.fn()}
+      onReplace={vi.fn()}
+      onReplaceAll={vi.fn()}
+    />,
+  );
+  const input = screen.getByRole('textbox', { name: 'Search text…' });
+  fireEvent.keyDown(window, { key: 'f', ctrlKey: true });
+  expect(input).toHaveFocus();
+  input.blur();
+  const dialog = document.createElement('dialog');
+  document.body.append(dialog);
+  dialog.setAttribute('open', '');
+  try {
+    fireEvent.keyDown(window, { key: 'f', metaKey: true });
+    expect(input).not.toHaveFocus();
+  } finally {
+    dialog.remove();
+  }
+});

@@ -734,6 +734,7 @@
     "engine_cannot_reuse_sample": "{{engine}} 無法使用參考音訊，因此不能用樣本重新產生這個已儲存的聲音。請切換到支援聲音複製的引擎（例如 OmniVoice）。"
   },
   "dub": {
+    "project_setup": "專案設定",
     "clip_takes": "選擇要匯出為片段的錄音",
     "clip_latest": "一律使用最新產生的錄音",
     "timing_label": "時間匹配",
@@ -770,6 +771,7 @@
     "transcript": "成績單",
     "generate_dub": "生成配音",
     "upload_transcribe": "上傳和轉錄",
+    "prep_captions": "正在下載字幕…",
     "prep_download": "正在下載影片...",
     "prep_extract": "正在提取音訊...",
     "prep_demucs": "分離人聲/音樂（Demucs）...",
@@ -843,6 +845,8 @@
     "keep_source_text": "保留原文（不翻譯）",
     "qc_btn": "驗證配音時序（第二遍檢視）",
     "verify": "驗證",
+    "cue_value_range": "請輸入 {{min}} 到 {{max}} 之間的值。",
+    "qc_saved_mix": "已檢查儲存的混音。請重新產生已編輯的台詞以進行驗證。",
     "qc_result": "{{flagged}} 行（共 {{total}} 行）可能需要重新聆聽",
     "qc_clean": "所有 {{total}} 行都與腳本匹配",
     "qc_failed": "計時檢查失敗：{{message}}",
@@ -963,8 +967,6 @@
     "issue_fast": "音訊已加速超過1.5倍。",
     "issue_fast_solution": "請先試聽。如果太快，請縮短文字或延長區間後重新產生。",
     "regen_one": "重新產生此片段…",
-    "listen_complete": "試聽完整配音",
-    "listen_saved_hint": "播放已儲存並拼接的音軌，包含時間調整。不會產生語音。",
     "watch_video": "觀看影片",
     "export_destination_hint": "匯出時會開啟視窗，讓你選擇檔名和資料夾。",
     "export_saved": "檔案已儲存",
@@ -992,7 +994,6 @@
     "flow_individual_hint": "每條字幕產生一段音訊。時間更緊湊，但語音可能斷斷續續。",
     "flow_prepare_hint": "先準備素材。此步驟不會產生語音。",
     "flow_replace_srt": "替換 SRT 會變更專案文字。請先檢查準備內容再繼續。",
-    "flow_ready": "配音完成 · 完整音軌已合成",
     "flow_listened": "我已試聽結果（選填）",
     "flow_continue_count": "繼續 · 新產生 {{amount}} 段音訊",
     "flow_generate_count": "產生配音 · 新產生 {{amount}} 段音訊",
@@ -1756,6 +1757,11 @@
     "story": "故事"
   },
   "projectActions": {
+    "open_discard_inputs": "要開啟「{{name}}」嗎？這將取代目前的草稿，並清除所選的媒體和字幕。",
+    "saved_snapshot": "已儲存快照。目前的草稿仍保持開啟。",
+    "switch": "切換專案",
+    "save_new": "儲存並建立新專案",
+    "start_unsaved": "不儲存並開始",
     "open": "開啟「{{name}}」並取代目前的草稿？請先儲存目前的工作。",
     "save_copy": "儲存副本",
     "new": "新增專案",

@@ -1,4 +1,5 @@
 import { ChevronDownIcon, ChevronUpIcon } from 'lucide-react';
+import { useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import type { DubSegment } from './dub-session';
@@ -41,37 +42,69 @@ export function TranscriptIssueNavigation({
   // resolve the selected issue without skipping the next remaining warning.
   const next = issues.find((index) => index > selectedIndex) ?? issues[0];
   const previous = issues.findLast((index) => index < selectedIndex) ?? issues.at(-1);
-  const unavailable = disabled || issues.length === 0;
-
+  const hasIssues = issues.length > 0;
+  const status = useRef<HTMLSpanElement>(null);
+  const focusWithin = useRef(false);
+  useLayoutEffect(() => {
+    if (!hasIssues) {
+      if (focusWithin.current && document.activeElement === document.body) status.current?.focus();
+      focusWithin.current = false;
+    }
+  }, [hasIssues]);
   return (
     <div
-      role="group"
-      aria-label={t('dubWorkspace.transcriptIssues')}
-      className="col-span-full mt-1 flex min-w-0 flex-wrap items-center gap-1 border-t border-border/50 pt-1"
+      role={hasIssues ? 'group' : undefined}
+      aria-label={hasIssues ? t('dubWorkspace.transcriptIssues') : undefined}
+      onFocusCapture={() => { focusWithin.current = hasIssues; }}
+      onBlurCapture={(event) => {
+        const group = event.currentTarget;
+        if (event.relatedTarget && !group.contains(event.relatedTarget))
+          focusWithin.current = false;
+        if (!event.relatedTarget) {
+          queueMicrotask(() => {
+            if (!group.contains(document.activeElement)) focusWithin.current = false;
+          });
+        }
+      }}
+      className={
+        hasIssues
+          ? 'col-span-full mt-1 flex min-w-0 flex-wrap items-center gap-1 border-t border-border/50 pt-1'
+          : 'contents'
+      }
     >
-      <span role="status" className="mr-auto px-2 text-xs tabular-nums text-muted-foreground">
+      <span
+        role="status"
+        ref={status}
+        tabIndex={-1}
+        aria-atomic="true"
+        className={hasIssues ? 'mr-auto px-2 text-xs tabular-nums text-muted-foreground' : 'sr-only'}
+      >
         {position < 0
           ? t('dubWorkspace.issueCount', { total: issues.length })
           : t('dubWorkspace.issuePosition', { current: position + 1, total: issues.length })}
       </span>
-      <Button
-        size="sm"
-        variant="ghost"
-        disabled={unavailable}
-        onClick={() => previous !== undefined && onSelect(segments[previous].id)}
-      >
-        <ChevronUpIcon />
-        {t('dubWorkspace.previousIssue')}
-      </Button>
-      <Button
-        size="sm"
-        variant="ghost"
-        disabled={unavailable}
-        onClick={() => next !== undefined && onSelect(segments[next].id)}
-      >
-        <ChevronDownIcon />
-        {t('dubWorkspace.nextIssue')}
-      </Button>
+      {hasIssues && (
+        <>
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={disabled}
+            onClick={() => previous !== undefined && onSelect(segments[previous].id)}
+          >
+            <ChevronUpIcon />
+            {t('dubWorkspace.previousIssue')}
+          </Button>
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={disabled}
+            onClick={() => next !== undefined && onSelect(segments[next].id)}
+          >
+            <ChevronDownIcon />
+            {t('dubWorkspace.nextIssue')}
+          </Button>
+        </>
+      )}
     </div>
   );
 }

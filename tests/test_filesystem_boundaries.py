@@ -284,7 +284,7 @@ def test_dub_export_security_logs_have_fixed_message_shapes():
     source = Path("backend/api/routers/dub_export.py").read_text(encoding="utf-8")
     assert 'logger.warning("onsets cache write failed")' in source
     assert 'logger.warning("dub QC ASR pass timed out")' in source
-    assert 'logger.exception("dub QC ASR pass failed")' in source
+    assert 'logger.warning("dub QC ASR pass failed (%s)", type(e).__name__)' in source
     assert 'logger.debug("QC event append failed")' in source
     assert 'logger.info("Dub audio mix completed")' in source
     assert 'logger.info("Dub MP3 encoding completed")' in source

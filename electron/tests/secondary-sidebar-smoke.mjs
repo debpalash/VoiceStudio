@@ -30,6 +30,11 @@ try {
       await page.waitForTimeout(100);
       const sideCandidates = page.locator("[data-slot=secondary-sidebar]");
       await sideCandidates.first().waitFor({ state: "attached" });
+      if (route === "dub") {
+        const switchProject = page.getByRole("button", { name: "Switch project", exact: true });
+        assert.equal(await switchProject.getAttribute("aria-expanded"), "false");
+        await switchProject.click();
+      }
       await sideCandidates.first().getByRole("separator").waitFor({ state: "visible" });
       const compactMain = page.locator("[data-slot=compact-main-sidebar]");
       // A section with its own pane keeps navigation to the icon rail at every width.
@@ -165,6 +170,8 @@ try {
   ]) {
     await page.goto(baseUrl + "/#/" + route);
     await page.locator("[data-slot=compact-main-sidebar]").waitFor();
+    if (route === "dub")
+      await page.getByRole("button", { name: "Switch project", exact: true }).click();
     const side = page.locator("[data-slot=secondary-sidebar]").first();
     const narrowSide = await side.boundingBox();
     const primary = side.locator("xpath=following-sibling::*[1]");

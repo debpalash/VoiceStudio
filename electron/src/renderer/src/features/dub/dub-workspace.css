@@ -1,0 +1,98 @@
+.dub-workspace-layout {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+[data-slot='dub-monitor-picture'] video {
+  display: block;
+  height: clamp(6rem, 24vh, 18rem);
+  width: 100%;
+  object-fit: contain;
+  border-radius: 0;
+}
+@container editor (min-width: 46rem) {
+  .dub-workspace-layout[data-split] {
+    display: grid;
+    grid-template-columns: minmax(0, var(--dub-monitor-width)) minmax(0, 1fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-areas: 'monitor script' 'timeline timeline';
+  }
+  [data-split] > [data-slot='dub-monitor'] {
+    grid-area: monitor;
+    border-inline-end: 1px solid var(--border);
+  }
+  [data-split] .dub-monitor-divider {
+    display: block;
+  }
+  [data-split] .dub-script-pane {
+    grid-area: script;
+  }
+  [data-split] .dub-workspace-timeline {
+    grid-area: timeline;
+  }
+  [data-split] [data-slot='dub-monitor-picture'] {
+    flex: 1;
+    min-height: 0;
+  }
+  [data-split] [data-slot='dub-monitor-picture'] > div {
+    position: absolute;
+    inset: 0;
+  }
+  [data-split] [data-slot='dub-monitor-picture'] video {
+    height: 100%;
+  }
+}
+[data-slot='dub-monitor-picture'] [role='alert'] {
+  position: absolute;
+  inset-inline: 0;
+  bottom: 0;
+  background: var(--background);
+  padding: 0.5rem;
+}
+@media (max-height: 700px) {
+  [data-slot='dub-monitor-picture'] video {
+    height: 17vh;
+  }
+}
+
+/* Audio has no picture to reserve space for. Dock transport beside the track controls. */
+@container editor (min-width: 38rem) {
+  [data-audio] > [data-slot='dub-monitor'] {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(14rem, 1fr);
+    align-items: center;
+  }
+  [data-audio] [data-slot='dub-monitor-picture'] {
+    background: transparent;
+    padding-block: 0.25rem;
+  }
+  [data-audio] [data-slot='dub-monitor-picture'] audio {
+    height: 2rem;
+  }
+  [data-audio] > [data-slot='dub-monitor'] > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* An open inspector can leave a laptop editor too narrow for two full panes. */
+@media (max-height: 700px) {
+  @container editor (min-width: 25rem) and (max-width: 45.999rem) {
+    [data-split] > [data-slot='dub-monitor'] {
+      display: grid;
+      grid-template-columns: minmax(8rem, 34%) minmax(0, 1fr);
+      grid-template-rows: auto 1fr;
+      align-items: center;
+    }
+    [data-split] [data-slot='dub-monitor-picture'] {
+      grid-area: 1 / 1 / 3 / 2;
+    }
+    [data-split] > [data-slot='dub-monitor'] > header,
+    [data-split] > [data-slot='dub-monitor'] > div:has(> [data-slot='dub-monitor-cue']) {
+      grid-column: 2;
+    }
+    [data-split] > [data-slot='dub-monitor'] > header {
+      flex-wrap: wrap;
+    }
+  }
+}

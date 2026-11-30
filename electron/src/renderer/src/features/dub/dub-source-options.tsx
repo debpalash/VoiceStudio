@@ -57,6 +57,7 @@ export function DubSourceOptions({ session, selected, locked, sourceName, speake
           <p className="break-all text-xs text-emerald-600 dark:text-emerald-400">
             ✓ {media?.name}
           </p>
+          <p className="text-xs text-muted-foreground">{t('dub.flow_no_processing')}</p>
           <h3 className="text-sm font-medium">{t('dub.flow_subtitles')}</h3>
           {option(
             'srt',

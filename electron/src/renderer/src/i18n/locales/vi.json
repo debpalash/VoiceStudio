@@ -734,6 +734,7 @@
     "engine_cannot_reuse_sample": "{{engine}} không thể dùng âm thanh tham chiếu nên không thể tạo lại giọng đã lưu này từ mẫu của nó. Hãy chuyển sang công cụ hỗ trợ nhân bản giọng nói, chẳng hạn OmniVoice."
   },
   "dub": {
+    "project_setup": "Thiết lập dự án",
     "clip_takes": "Chọn bản thu để xuất đoạn âm thanh",
     "clip_latest": "Luôn dùng bản thu mới nhất",
     "timing_label": "Căn thời gian",
@@ -770,6 +771,7 @@
     "transcript": "bảng điểm",
     "generate_dub": "Tạo lồng tiếng",
     "upload_transcribe": "Tải lên và chép lời",
+    "prep_captions": "Đang tải phụ đề…",
     "prep_download": "Đang tải xuống video…",
     "prep_extract": "Đang trích xuất âm thanh…",
     "prep_demucs": "Tách biệt vocal/nhạc (Demucs)…",
@@ -843,6 +845,8 @@
     "keep_source_text": "Giữ nguyên văn bản gốc (không dịch)",
     "qc_btn": "Xác minh thời gian lồng tiếng (kiểm tra lần thứ hai)",
     "verify": "Xác minh",
+    "cue_value_range": "Nhập một giá trị từ {{min}} đến {{max}}.",
+    "qc_saved_mix": "Đã kiểm tra bản phối đã lưu. Hãy tạo lại các câu đã sửa để kiểm tra chúng.",
     "qc_result": "{{flagged}} trong số {{total}} dòng có thể cần nghe lại",
     "qc_clean": "Tất cả các dòng {{total}} đều khớp với tập lệnh",
     "qc_failed": "Kiểm tra thời gian không thành công: {{message}}",
@@ -963,8 +967,6 @@
     "issue_fast": "Âm thanh đã tăng tốc hơn 1,5 lần.",
     "issue_fast_solution": "Hãy nghe trước. Nếu quá nhanh, rút ngắn văn bản hoặc tăng khoảng thời gian rồi tạo lại.",
     "regen_one": "Tạo lại đoạn này…",
-    "listen_complete": "Nghe toàn bộ bản lồng tiếng",
-    "listen_saved_hint": "Phát bản âm thanh đã lưu và ghép với các điều chỉnh thời gian. Không tạo lời nói.",
     "watch_video": "Xem video",
     "export_destination_hint": "Xuất mở cửa sổ để chọn tên tệp và thư mục.",
     "export_saved": "Đã lưu tệp",
@@ -992,7 +994,6 @@
     "flow_individual_hint": "Một đoạn âm thanh cho mỗi phụ đề. Thời gian sát hơn nhưng lời nói có thể bị ngắt quãng.",
     "flow_prepare_hint": "Chuẩn bị tư liệu trước. Bước này không tạo giọng nói.",
     "flow_replace_srt": "Thay SRT sẽ đổi văn bản dự án. Kiểm tra chuẩn bị trước khi tiếp tục.",
-    "flow_ready": "Lồng tiếng đã sẵn sàng · đã ghép toàn bộ bản âm thanh",
     "flow_listened": "Tôi đã nghe kết quả (không bắt buộc)",
     "flow_continue_count": "Tiếp tục · {{amount}} đoạn âm thanh mới",
     "flow_generate_count": "Tạo lồng tiếng · {{amount}} đoạn âm thanh mới",
@@ -1756,6 +1757,11 @@
     "story": "Truyện"
   },
   "projectActions": {
+    "open_discard_inputs": "Bạn có muốn mở “{{name}}” không? Bản nháp hiện tại sẽ được thay thế và lựa chọn tệp đa phương tiện, phụ đề sẽ bị xóa.",
+    "saved_snapshot": "Đã lưu trạng thái dự án. Bản nháp hiện tại vẫn đang mở.",
+    "switch": "Chuyển dự án",
+    "save_new": "Lưu và bắt đầu dự án mới",
+    "start_unsaved": "Bắt đầu mà không lưu",
     "open": "Mở “{{name}}” và thay thế bản nháp hiện tại? Hãy lưu công việc trước.",
     "save_copy": "Lưu bản sao",
     "new": "Dự án mới",

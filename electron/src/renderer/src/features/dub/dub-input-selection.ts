@@ -1,4 +1,5 @@
 import { Store } from '@tanstack/store';
+import { useStore } from '@tanstack/react-store';
 
 export interface DubInputOptions {
   separateBackground?: boolean;
@@ -36,6 +37,12 @@ export const dubInputSelection = new Store<DubInputSelection>({
   submitting: false,
 });
 
+export function useHasStagedDubInputs(): boolean {
+  return useStore(dubInputSelection, ({ media, captions, translatedCaptions }) =>
+    Boolean(media || captions || translatedCaptions),
+  );
+}
+
 export function setDubInputSelection(patch: Partial<DubInputSelection>) {
   dubInputSelection.setState((current) => ({ ...current, ...patch }));
   if (patch.separateBackground !== undefined) {
@@ -48,6 +55,20 @@ export function setDubInputSelection(patch: Partial<DubInputSelection>) {
       /* Selection still works without storage. */
     }
   }
+}
+
+export function clearDubInputFiles() {
+  setDubInputSelection({
+    media: undefined,
+    captions: undefined,
+    translatedCaptions: undefined,
+    profileId: '',
+    narrationWanted: undefined,
+    subtitlesInTarget: undefined,
+    step: 0,
+    srtChoice: undefined,
+    srtLanguageChosen: false,
+  });
 }
 
 export type PrepareInputResult = void | boolean | Promise<void | boolean>;
@@ -86,14 +107,7 @@ export async function submitDubInput(
       dubInputSelection.state.translatedCaptions === selected.translatedCaptions &&
       dubInputSelection.state.captions === selected.captions
     ) {
-      setDubInputSelection({
-        media: undefined,
-        captions: undefined,
-        translatedCaptions: undefined,
-        step: 0,
-        srtChoice: undefined,
-        srtLanguageChosen: false,
-      });
+      clearDubInputFiles();
     }
     return accepted === true;
   } finally {

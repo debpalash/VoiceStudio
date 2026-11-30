@@ -25,6 +25,9 @@ def render_dub(monkeypatch, tmp_path):
     checkpoint = tmp_path / 'fixture-model'
     checkpoint.mkdir()
     (checkpoint / 'model.safetensors').write_bytes(b'fixture weights')
+    tokenizer = checkpoint / 'audio_tokenizer'
+    tokenizer.mkdir()
+    (tokenizer / 'model.safetensors').write_bytes(b'fixture tokenizer')
     monkeypatch.setenv('OMNIVOICE_MODEL', str(checkpoint))
     events = []
     generated = []
@@ -101,6 +104,25 @@ def test_segment_watermark_does_not_block_the_event_loop(
     audio, sr = sf.read(render_dub.path / "seg_en_a.wav")
     assert sr == 24000
     assert audio.mean() == pytest.approx(0.12, abs=1 / 32768)
+
+
+def test_same_second_dub_publications_have_distinct_revisions_and_cue_bounds(render_dub, monkeypatch):
+    import api.routers.dub_generate as dg
+
+    clock = SimpleNamespace(**vars(dg.time))
+    clock.time = lambda: 123
+    monkeypatch.setattr(dg, "time", clock)
+
+    render_dub.run()
+    first = render_dub.job["dubbed_tracks"]["en"]
+    assert first["playback_cues"]["a"] == {"start": 0, "end": 1}
+
+    events = render_dub.run(segments=[dict(start=2, end=3, text="hello")])
+    latest = render_dub.job["dubbed_tracks"]["en"]
+    assert latest["publication"] != first["publication"]
+    assert latest["playback_cues"]["a"] == {"start": 2, "end": 3}
+    done = next(event for event in reversed(events) if event["type"] == "done")
+    assert latest["playback_cues"] == done["playback_cues"]
 
 
 def test_failed_segment_does_not_publish_complete_track(render_dub):
@@ -711,6 +733,10 @@ def test_bounded_narration_does_not_move_the_following_block_and_reuses_full_tak
     events=render_dub.run(**kwargs)
     done=next(e for e in events if e['type']=='done')
     assert [(s['placed_start'],s['placed_end'],s['drift_s']) for s in done['fit_status']]==[(0,1,0),(2,3,0)]
+    assert done["playback_cues"] == {
+        "one": {"start": 0.0, "end": 1.0},
+        "two": {"start": 2.0, "end": 3.0},
+    }
     assert all(c[0]==48000 and c[1]==24000 and c[2]==pytest.approx(.3,abs=1e-4) for c in calls)
     assert [s['end'] for s in render_dub.job['narration_scripts']['en']['blocks']]==[1,3]
     audio,_=sf.read(render_dub.job['dubbed_tracks']['en']['path'])

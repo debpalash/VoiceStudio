@@ -6,6 +6,7 @@ export function usePaneResize({
   side,
   minimum = 280,
   initial = 360,
+  initialFraction,
   maximum = Infinity,
   reserve = 320,
   enabled = true,
@@ -14,22 +15,25 @@ export function usePaneResize({
   side: 'left' | 'right';
   minimum?: number;
   initial?: number;
+  initialFraction?: number;
   maximum?: number;
   reserve?: number;
   enabled?: boolean;
 }) {
   const host = useRef<HTMLElement>(null);
   const drag = useRef<{ x: number; width: number } | null>(null);
-  const [limit, setLimit] = useState(initial);
-  const [preferred, setPreferred] = useState(() => {
+  const [available, setAvailable] = useState(initial + reserve);
+  const limit = Math.max(minimum, Math.min(maximum, available - reserve));
+  const defaultWidth = initialFraction ? Math.round(available * initialFraction) : initial;
+  const [preferred, setPreferred] = useState<number | undefined>(() => {
     try {
       const width = Number(localStorage.getItem(storageKey));
-      return Number.isFinite(width) && width >= minimum ? width : initial;
+      return Number.isFinite(width) && width >= minimum ? width : undefined;
     } catch {
-      return initial;
+      return undefined;
     }
   });
-  const width = Math.max(minimum, Math.min(preferred, limit));
+  const width = Math.max(minimum, Math.min(preferred ?? defaultWidth, limit));
   useLayoutEffect(() => {
     let parent = host.current?.parentElement ?? null;
     while (
@@ -38,8 +42,7 @@ export function usePaneResize({
     )
       parent = parent.parentElement;
     if (!enabled || !parent) return;
-    const measure = () =>
-      setLimit(Math.max(minimum, Math.min(maximum, parent.clientWidth - reserve)));
+    const measure = () => setAvailable(parent.clientWidth);
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(parent);
@@ -54,6 +57,14 @@ export function usePaneResize({
       /* Session layout remains usable. */
     }
   };
+  const reset = () => {
+    setPreferred(undefined);
+    try {
+      localStorage.removeItem(storageKey);
+    } catch {
+      /* Session layout remains usable. */
+    }
+  };
   const separatorProps: HTMLAttributes<HTMLDivElement> = {
     role: 'separator',
     tabIndex: 0,
@@ -61,6 +72,7 @@ export function usePaneResize({
     'aria-valuemin': minimum,
     'aria-valuemax': limit,
     'aria-valuenow': width,
+    'aria-keyshortcuts': 'Home',
     onPointerDown: (event) => {
       if (event.button !== 0) return;
       event.preventDefault();
@@ -82,11 +94,15 @@ export function usePaneResize({
     onLostPointerCapture: () => {
       drag.current = null;
     },
-    onDoubleClick: () => resize(initial),
+    onDoubleClick: reset,
     onKeyDown: (event) => {
       if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
         event.preventDefault();
         resize(width + (event.key === 'ArrowRight' ? 20 : -20) * (side === 'left' ? 1 : -1));
+      }
+      if (event.key === 'Home') {
+        event.preventDefault();
+        reset();
       }
     },
   };

@@ -78,7 +78,8 @@ def test_dub_whole_line_deletion_publishes_silence_and_a_current_fingerprint(
     segments = [dict(start=i, end=i + 1, text=text, profile_id="pron-voice")
                 for i, text in enumerate(["label", "dogs", "birds"])]
     ids = ["delete", "dogs", "birds"]
-    events = dub.run(segments=segments, segment_ids=ids, language="English")
+    steps = 4
+    events = dub.run(segments=segments, segment_ids=ids, language="English", num_step=steps)
     assert any(event["type"] == "done" for event in events), events
     previous_hash = dub.job["seg_hashes_by_lang"]["en"]["delete"]
     if deletion == "inline":
@@ -91,7 +92,7 @@ def test_dub_whole_line_deletion_publishes_silence_and_a_current_fingerprint(
                          "VALUES ('delete','label','','respelling','en',1,10,'pron-voice')")
     fake_engine.calls.clear()
     batches.clear()
-    events = dub.run(segments=segments, segment_ids=ids, language="English")
+    events = dub.run(segments=segments, segment_ids=ids, language="English", num_step=steps)
     assert any(event["type"] == "done" for event in events), events
     actual = [text for batch in batches for text in batch] + [text for text, _kw in fake_engine.calls]
     # Only the deleted row changed; unchanged resolved speech is reusable in
@@ -107,12 +108,17 @@ def test_dub_whole_line_deletion_publishes_silence_and_a_current_fingerprint(
     stored = dub.job["seg_hashes_by_lang"]["en"]
     assert stored["delete"] != previous_hash
     assert dub.job["seg_natural_durs_by_lang"]["en"]["delete"] == {"chars": 0, "dur": 0.0}
-    response = client.post("/tools/incremental", json={
-        "segments": [dict(segment, id=sid) for sid, segment in zip(ids, segments)],
+    plan = {
+        "segments": [dict(segment, id=sid, num_step=steps) for sid, segment in zip(ids, segments)],
         "stored_hashes": stored, "lang": "en", "language": "English",
-    })
+    }
+    response = client.post("/tools/incremental", json=plan)
     assert response.status_code == 200, response.text
     assert response.json()["fresh"] == ids
+    plan["segments"] = [dict(segment, id=sid) for sid, segment in zip(ids, segments)]
+    legacy = client.post("/tools/incremental", json=plan)
+    assert legacy.status_code == 200, legacy.text
+    assert legacy.json()["fresh"] == ids
 
 
 def test_dub_preview_whole_line_deletion_skips_inference(

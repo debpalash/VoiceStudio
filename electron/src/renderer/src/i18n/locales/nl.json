@@ -734,6 +734,7 @@
     "engine_cannot_reuse_sample": "{{engine}} kan geen referentieaudio gebruiken en deze opgeslagen stem dus niet opnieuw maken uit het voorbeeld. Kies een engine die stemklonen ondersteunt, zoals OmniVoice."
   },
   "dub": {
+    "project_setup": "Projectinstellingen",
     "clip_takes": "Opname kiezen voor clipexport",
     "clip_latest": "Altijd de nieuwste opname gebruiken",
     "timing_label": "Timing",
@@ -770,6 +771,7 @@
     "transcript": "Afschrift",
     "generate_dub": "Dub genereren",
     "upload_transcribe": "Uploaden en transcriberen",
+    "prep_captions": "Ondertitels downloaden…",
     "prep_download": "Video downloaden…",
     "prep_extract": "Audio extraheren…",
     "prep_demucs": "Zang/muziek scheiden (Demucs)…",
@@ -843,6 +845,8 @@
     "keep_source_text": "Originele tekst behouden (geen vertaling)",
     "qc_btn": "Controleer de dub-timing (tweede-doorgangscontrole)",
     "verify": "Controleren",
+    "cue_value_range": "Voer een waarde tussen {{min}} en {{max}} in.",
+    "qc_saved_mix": "De opgeslagen mix is gecontroleerd. Genereer bewerkte regels opnieuw om ze te controleren.",
     "qc_result": "{{flagged}} van {{total}} regels moeten mogelijk opnieuw worden beluisterd",
     "qc_clean": "Alle {{total}} regels komen overeen met het script",
     "qc_failed": "Timingcontrole mislukt: {{message}}",
@@ -963,8 +967,6 @@
     "issue_fast": "De audio is meer dan 1,5× versneld.",
     "issue_fast_solution": "Luister eerst. Als het te snel klinkt, verkort de tekst of verleng het interval en genereer dit segment opnieuw.",
     "regen_one": "Dit segment opnieuw genereren…",
-    "listen_complete": "Volledige nasynchronisatie beluisteren",
-    "listen_saved_hint": "Speelt de opgeslagen, samengevoegde track met tijdsaanpassingen af. Er wordt geen spraak gegenereerd.",
     "watch_video": "Video bekijken",
     "export_destination_hint": "Exporteren opent een venster om bestandsnaam en map te kiezen.",
     "export_saved": "Bestand opgeslagen",
@@ -992,7 +994,6 @@
     "flow_individual_hint": "Eén audiofragment per ondertitel. Strakkere timing, maar de stem kan hakkelend klinken.",
     "flow_prepare_hint": "Bereid eerst het materiaal voor. Deze stap genereert geen stem.",
     "flow_replace_srt": "De SRT vervangen wijzigt de projecttekst. Controleer de voorbereiding voordat je doorgaat.",
-    "flow_ready": "Nasynchronisatie klaar · volledige audiotrack samengesteld",
     "flow_listened": "Ik heb het resultaat beluisterd (optioneel)",
     "flow_continue_count": "Doorgaan · {{amount}} nieuwe fragmenten",
     "flow_generate_count": "Nasynchronisatie maken · {{amount}} nieuwe fragmenten",
@@ -1756,6 +1757,11 @@
     "story": "Verhaal"
   },
   "projectActions": {
+    "open_discard_inputs": "‘{{name}}’ openen? Hiermee vervang je het huidige concept en wis je de selectie van media en ondertitels.",
+    "saved_snapshot": "De momentopname is opgeslagen. Je huidige concept blijft open.",
+    "switch": "Wisselen van project",
+    "save_new": "Opslaan en nieuw project starten",
+    "start_unsaved": "Starten zonder op te slaan",
     "open": "‘{{name}}’ openen en het huidige concept vervangen? Sla je werk eerst op.",
     "save_copy": "Kopie opslaan",
     "new": "Nieuw project",

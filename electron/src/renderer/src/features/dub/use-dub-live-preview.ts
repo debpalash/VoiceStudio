@@ -187,6 +187,7 @@ export function useDubLivePreview({ enabled, language }: { enabled: boolean; lan
 
   const onToggle = useCallback(
     (segment: DubSegment) => {
+      if (!enabledRef.current) return;
       const nextIntent = ++intent.current;
       if (session.current?.id === segment.id) {
         stop();
