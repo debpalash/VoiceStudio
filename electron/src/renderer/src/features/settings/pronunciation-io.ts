@@ -1,3 +1,4 @@
+import { readTextFile } from '@shared/utils/readTextFile';
 import { apiFetch, apiJson } from '@/lib/api/client';
 import { saveLocalFile } from '@/lib/local-export';
 
@@ -34,7 +35,7 @@ export const TYPES: PronunciationType[] = ['respelling', 'ipa', 'cmu'];
 
 /** Read a dictionary export (JSON) or a W3C pronunciation lexicon (PLS) into entries. */
 export async function readPronunciationImport(file: File): Promise<ImportPayload> {
-  const text = await file.text();
+  const text = await readTextFile(file);
   if (/\.(pls|xml)$/i.test(file.name) || text.trimStart().startsWith('<')) {
     // A W3C pronunciation lexicon (ElevenLabs, Azure, Google): the backend
     // reads it into entries; nothing is saved until the import.
