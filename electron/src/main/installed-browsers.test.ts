@@ -3,8 +3,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { EventEmitter } from 'node:events';
 import { browserCandidates, listInstalledBrowsers, openInBrowser } from './installed-browsers';
 
-const mocks = vi.hoisted(() => ({ access: vi.fn(), spawn: vi.fn(), external: vi.fn() }));
-vi.mock('node:fs/promises', () => ({ access: mocks.access }));
+const mocks = vi.hoisted(() => ({ access: vi.fn(), stat: vi.fn(), spawn: vi.fn(), external: vi.fn() }));
+vi.mock('node:fs/promises', () => ({ access: mocks.access, stat: mocks.stat }));
 vi.mock('node:child_process', () => ({ spawn: mocks.spawn }));
 vi.mock('electron', () => ({ shell: { openExternal: mocks.external } }));
 const platform = Object.getOwnPropertyDescriptor(process, 'platform')!;
@@ -16,6 +16,10 @@ beforeEach(() => {
   vi.clearAllMocks();
   vi.stubEnv('LOCALAPPDATA', 'C:/Users/User/AppData/Local');
   mocks.access.mockRejectedValue(new Error('missing'));
+  mocks.stat.mockImplementation(async (path: string) => ({
+    isFile: () => !path.endsWith('.app'),
+    isDirectory: () => path.endsWith('.app'),
+  }));
 });
 
 it('discovers native locations on all three platforms regardless of test host', () => {
@@ -142,4 +146,29 @@ it.each(['darwin', 'win32', 'linux'] as const)('reports %s spawn errors', async 
     return child;
   });
   await expect(openInBrowser('chrome', 'https://example.com')).rejects.toThrow('launch refused');
+});
+
+
+it.each(['linux', 'win32', 'darwin'] as const)(
+  'does not list or launch a %s browser candidate with the wrong file type',
+  async (host) => {
+    fakeHost(host);
+    mocks.access.mockResolvedValue(undefined);
+    mocks.stat.mockResolvedValue({
+      isFile: () => host === 'darwin',
+      isDirectory: () => host !== 'darwin',
+    });
+    expect(await listInstalledBrowsers()).toEqual([]);
+    await expect(openInBrowser('firefox', 'https://example.com')).rejects.toThrow(
+      'Browser is no longer installed',
+    );
+    expect(mocks.spawn).not.toHaveBeenCalled();
+  },
+);
+
+it('ignores a candidate that disappears between access and stat', async () => {
+  fakeHost('linux');
+  mocks.access.mockResolvedValue(undefined);
+  mocks.stat.mockRejectedValue(Object.assign(new Error('removed'), { code: 'ENOENT' }));
+  expect(await listInstalledBrowsers()).toEqual([]);
 });
