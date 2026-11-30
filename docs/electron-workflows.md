@@ -15,11 +15,13 @@ workflow name is edited in place in the header, next to a **Saved** indicator
 and the Run, Duplicate and Delete actions. Steps are added from the toolbar on
 the canvas edge: click a step to add it (wired after the selected step when that
 step has a free output) or drag it onto the canvas. The toolbar is reachable
-with Tab and moves with the arrow keys. Selecting a step — by click, or Enter on
+with Tab and moves with the arrow keys. In short windows the step list scrolls above the zoom and fit controls. Selecting a step — by click, or Enter on
 a focused step — opens its settings on the right. A step missing a required
 setting (scripts, audio clips, a voice, languages or a condition phrase) shows
 **Needs setup**, and Run stays unavailable, with the reason beside it, until
 every step is set.
+
+Use **Fit view** to see the whole workflow beside the step palette, including wide workflows in a narrow window.
 
 The executable steps are the input (**Start** or **Audio**), **Speak**,
 **Convert**, **Transcribe**, **Translate**, **Normalize**, **Condition** and

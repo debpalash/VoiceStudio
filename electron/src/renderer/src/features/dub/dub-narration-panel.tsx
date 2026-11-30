@@ -1,5 +1,5 @@
 import { DubScriptComparison } from './dub-script-comparison';
-import { useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DownloadIcon, LayersIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -15,25 +15,50 @@ import {
   type DubSession,
 } from './dub-session';
 
+export function useDubNarrationDisclosure(projectKey: string | null) {
+  const [keepOpenFor, setKeepOpenFor] = useState<string>();
+  useEffect(() => {
+    setKeepOpenFor((current) => (current === projectKey ? current : undefined));
+  }, [projectKey]);
+  return {
+    keepOpen: keepOpenFor === projectKey,
+    setKeepOpen: (open: boolean) => setKeepOpenFor(open ? projectKey ?? undefined : undefined),
+  };
+}
+
 export function DubNarrationPanel({
   session,
   code,
   disabled,
   onLocate,
+  onUseCaptions,
+  disclosure,
 }: {
   onLocate?: (id: string) => void;
+  onUseCaptions?: () => void;
   session: DubSession;
   code?: string;
   disabled: boolean;
+  disclosure: ReturnType<typeof useDubNarrationDisclosure>;
 }) {
   const { t } = useTranslation();
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
-  const [savedPath, setSavedPath] = useState('');
+  const [saved, setSaved] = useState<{ path: string; code?: string }>();
+  const prepareRef = useRef<HTMLButtonElement>(null);
+  // A saved path belongs to one language of one project.
+  const savedPath = saved && saved.code === code ? saved.path : '';
+  const saveScope = useRef(0);
+  useLayoutEffect(() => {
+    setSaved(undefined);
+    return () => { saveScope.current += 1; };
+  }, [session.jobId, session.playbackDraftId]);
   if (!session.jobId || (!session.segments.length && !session.narration?.enabled)) return null;
   const active = Boolean(session.narration?.enabled),
     captions = session.narration?.captions || session.segments;
-  const canPrepare = dubGuideState(session, code).textReady;
+  const guide = dubGuideState(session, code);
+  const canPrepare = guide.textReady;
+  const narrationOpen = Boolean(session.narrationWanted || active) && !guide.audioReady;
   const maxDrift = Math.max(0, ...session.segments.map((b) => b.fit_status?.drift_s || 0));
   const overrun = Math.max(
     0,
@@ -41,6 +66,8 @@ export function DubNarrationPanel({
   );
   const download = async () => {
     if (!session.narration) return;
+    const scope = saveScope.current;
+    const currentDraft = () => saveScope.current === scope;
     setSaving(true);
     setError('');
     try {
@@ -51,11 +78,12 @@ export function DubNarrationPanel({
         session.narration.language +
         '.dub.json';
       if (getBridge()) {
-        const saved = await saveNativeData({
+        const result = await saveNativeData({
           suggestedName: name,
           data: new TextEncoder().encode(data),
         });
-        if (saved && !saved.canceled && saved.path) setSavedPath(saved.path);
+        if (result && !result.canceled && result.path && currentDraft())
+          setSaved({ path: result.path, code });
       } else {
         const url = URL.createObjectURL(new Blob([data], { type: 'application/json' }));
         const link = document.createElement('a');
@@ -65,14 +93,17 @@ export function DubNarrationPanel({
         setTimeout(() => URL.revokeObjectURL(url), 30000);
       }
     } catch (error) {
-      setError(describeError(error));
+      if (currentDraft()) setError(describeError(error));
     } finally {
-      setSaving(false);
+      if (currentDraft()) setSaving(false);
     }
   };
   return (
     <details
-      open={!dubGuideState(session, code).audioReady}
+      open={disclosure.keepOpen || narrationOpen}
+      onToggle={(event) => {
+        if (!event.currentTarget.open && disclosure.keepOpen) disclosure.setKeepOpen(false);
+      }}
       data-slot="dub-narration"
       className="shrink-0 space-y-2 border-b bg-muted/15 px-4 py-3"
     >
@@ -114,10 +145,16 @@ export function DubNarrationPanel({
           onLocate={onLocate}
         />
         <Button
+          ref={prepareRef}
           size="xs"
           variant={active ? 'outline' : 'secondary'}
           disabled={disabled || (!active && !canPrepare)}
-          onClick={() => setDubNarrationEnabled(!active)}
+          onClick={() => {
+            if (setDubNarrationEnabled(!active) && active) {
+              disclosure.setKeepOpen(true);
+              onUseCaptions?.();
+            }
+          }}
         >
           {t(active ? 'dub.narration_use_captions' : 'dub.narration_prepare')}
         </Button>
@@ -126,7 +163,13 @@ export function DubNarrationPanel({
             size="xs"
             variant="outline"
             disabled={disabled}
-            onClick={() => setDubProduction({ narrationWanted: false })}
+            onClick={() => {
+              setDubProduction({ narrationWanted: false });
+              disclosure.setKeepOpen(true);
+              onUseCaptions?.();
+              // This button unmounts; hand focus to the Prepare button.
+              queueMicrotask(() => prepareRef.current?.focus());
+            }}
           >
             {t('dub.narration_use_captions')}
           </Button>

@@ -128,6 +128,8 @@
     "copied": "コピーしました"
   },
   "homeUi": {
+    "continueWorking": "作業を再開",
+    "startCreating": "新しく作成",
     "subtitle": "オープンソースで完全ローカルなElevenLabsの代替 — 声のクローンとデザイン、動画の吹き替え、音声入力、文字起こし、オーディオブック制作を646言語で。",
     "all": "全員",
     "allContributors": "すべての貢献者",
@@ -425,6 +427,7 @@
     "expand": "ペインを展開"
   },
   "modelSettings": {
+    "searchModels": "モデルや提供元を検索",
     "localModelEnvironmentOverride": "環境変数による上書きが有効です。保存したフォルダーは使用されていません：",
     "localModelHint": "完全な OmniVoice または量子化済み MLX Qwen3-TTS Base または VoiceDesign チェックポイントのみ対応。ローカルファイルが不足または非互換の場合はエラーになり、自動ダウンロードは行いません。",
     "localModelReset": "既定に戻す",
@@ -467,6 +470,9 @@
     "dictation_enabled": "音声入力を有効にする"
   },
   "modelMaintenance": {
+    "installForDevice": "{{device}} 用にインストール",
+    "installRuntime": "ランタイムをインストール",
+    "downloadWeights": "モデルの重みをダウンロード",
     "download": "ダウンロード",
     "install": "インストール",
     "installing": "働いている",
@@ -520,7 +526,6 @@
     "capture": "音声入力を開始",
     "capture_failed": "音声入力を開始できませんでした。マイクへのアクセスを確認して、もう一度お試しください。",
     "empty_search_title": "一致する文字起こしはありません",
-    "empty_search_desc": "別の検索語を試してください。",
     "copy": "コピー",
     "delete": "削除",
     "segments_title": "セグメント",
@@ -729,10 +734,14 @@
     "engine_cannot_reuse_sample": "{{engine}} は参照音声を使用できないため、この保存済みの音声をそのサンプルから再生成できません。OmniVoice など音声クローンに対応したエンジンに切り替えてください。"
   },
   "dub": {
+    "project_setup": "プロジェクト設定",
+    "clip_takes": "クリップに書き出すテイクを選択",
+    "clip_latest": "常に最新のテイクを使用",
     "timing_label": "タイミング",
     "timing_concise": "簡潔",
     "timing_stretch_video": "動画を引き伸ばす",
     "dismiss_error": "閉じる",
+    "argos_install_failed": "翻訳用の言語パックをインストールできませんでした。接続とディスクの空き容量を確認して、もう一度お試しください。",
     "translate": "翻訳する",
     "export": "エクスポート",
     "video_dubbing_studio": "ビデオダビングスタジオ",
@@ -763,6 +772,7 @@
     "transcript": "成績証明書",
     "generate_dub": "ダブの生成",
     "upload_transcribe": "アップロードと文字起こし",
+    "prep_captions": "字幕をダウンロード中…",
     "prep_download": "ビデオをダウンロード中…",
     "prep_extract": "音声を抽出中…",
     "prep_demucs": "ボーカル/音楽（Demucs）を分離中…",
@@ -836,6 +846,8 @@
     "keep_source_text": "元のテキストを維持（翻訳なし）",
     "qc_btn": "ダビングタイミングの検証（2パス目チェック）",
     "verify": "検証",
+    "cue_value_range": "{{min}} から {{max}} までの値を入力してください。",
+    "qc_saved_mix": "保存済みのミックスを確認しました。編集した行を確認するには、再生成してください。",
     "qc_result": "{{total}} 行中 {{flagged}} 行は再試行が必要な可能性があります",
     "qc_clean": "すべての {{total}} 行がスクリプトと一致します",
     "qc_failed": "タイミング チェックに失敗しました: {{message}}",
@@ -956,8 +968,6 @@
     "issue_fast": "音声が1.5倍を超えて高速化されました。",
     "issue_fast_solution": "まず聴いてください。速すぎる場合は文章を短くするか時間間隔を広げ、再生成してください。",
     "regen_one": "この区間を再生成…",
-    "listen_complete": "吹き替え全体を聴く",
-    "listen_saved_hint": "時間調整済みの保存された結合トラックを再生します。音声は生成しません。",
     "watch_video": "動画を見る",
     "export_destination_hint": "書き出すとファイル名とフォルダーを選ぶ画面が開きます。",
     "export_saved": "ファイルを保存しました",
@@ -985,7 +995,6 @@
     "flow_individual_hint": "字幕ごとに音声を作成します。時間は合わせやすくなりますが、話し方が途切れる場合があります。",
     "flow_prepare_hint": "まず素材を準備します。この段階では音声を生成しません。",
     "flow_replace_srt": "SRTを置き換えるとプロジェクトの文章が変わります。続行前に準備内容を確認してください。",
-    "flow_ready": "吹き替え完了・全体の音声を結合済み",
     "flow_listened": "結果を試聴しました（任意）",
     "flow_continue_count": "続行・新規音声 {{amount}} 件",
     "flow_generate_count": "吹き替え生成・新規音声 {{amount}} 件",
@@ -1032,6 +1041,7 @@
     "unsupported_translation_language": "NLLB は {{languages}} をサポートしていません。別の言語または翻訳エンジンを選択してください。"
   },
   "common": {
+    "empty": "まだ何もありません",
     "stop": "停止",
     "resume": "再開",
     "paused": "一時停止中",
@@ -1462,7 +1472,7 @@
     "terminal_command_conflict": "{{path}} は別のインストールのものなので、VoiceStudio は変更しませんでした。",
     "close_to_tray": "閉じてもトレイで実行を続ける",
     "close_to_tray_desc": "ウィンドウを閉じると、VoiceStudio は終了せずトレイに隠れ、実行中のジョブは続行されます。トレイのアイコンから再度開き、終了するにはそこで「終了」を選びます。一部の Linux デスクトップではトレイのアイコンに AppIndicator の対応が必要です。VoiceStudio をもう一度起動してもウィンドウが再表示されます。",
-    "close_to_tray_failed": "この設定を保存できませんでした。もう一度お試しください。",
+    "save_failed": "この設定を保存できませんでした。もう一度お試しください。",
     "review_mode_on": "レビュー",
     "review_mode_off": "連射",
     "translate_agent": "エージェント調整",
@@ -1547,6 +1557,7 @@
     "python_runtime_repair_blocked": "このインタープリターには自動インストールできません。別の環境を選択してください。"
   },
   "gallery": {
+    "empty_favorites": "お気に入りはまだありません",
     "all_voices": "すべての声 ({{count}})",
     "saving": "保存中…",
     "trim": "トリム",
@@ -1744,9 +1755,16 @@
     "render_size_label": "規模",
     "render_speed": "速度",
     "render_voice": "音声",
-    "story": "ストーリー"
+    "story": "ストーリー",
+    "longform_active": "長文の処理が進行中です。完了後にもう一度お試しください。",
+    "project_unavailable": "このプロジェクトは利用できなくなりました。"
   },
   "projectActions": {
+    "open_discard_inputs": "「{{name}}」を開きますか？現在の下書きが置き換わり、メディアと字幕の選択が解除されます。",
+    "saved_snapshot": "スナップショットを保存しました。現在の下書きは開いたままです。",
+    "switch": "プロジェクトを切り替え",
+    "save_new": "保存して新規作成",
+    "start_unsaved": "保存せずに開始",
     "open": "「{{name}}」を開いて現在の下書きを置き換えますか？先に作業を保存してください。",
     "save_copy": "コピーを保存",
     "new": "新規プロジェクト",
@@ -2327,6 +2345,8 @@
     "attest_clear": "確認を取り消す"
   },
   "nav": {
+    "more_workspaces": "その他のワークスペース",
+    "pin_workspace": "{{name}}をピン留め",
     "home": "ホーム",
     "voice": "音声",
     "clone_short": "クローン",
@@ -2392,6 +2412,14 @@
     "aria_replay": "文字起こしを通じて {{label}} を再生する"
   },
   "setup": {
+    "drive_space": "空き {{free}} GiB · 必要 {{needed}} GiB",
+    "usage_stats": "匿名の利用統計",
+    "welcome_title": "VoiceStudio へようこそ",
+    "welcome_runtime": "まずローカルランタイム（数 GB）をダウンロードします。音声モデルは後から追加できます。",
+    "reports_summary": "技術的なエラーのレポートを Supermetry と共有します。",
+    "analytics_summary": "利用状況とセットアップの統計を匿名で共有します。",
+    "choose_to_continue": "続行するには「{{section}}」で選択してください",
+    "privacy_ready": "プライバシーの設定が完了しました。",
     "ready_desc": "最初の音声を作成する準備ができました。音声入力は今すぐ、または後から設定で有効にできます。",
     "system_preflight": "システムプリフライト",
     "system_check_desc": "RAM、ディスク、GPU、ffmpeg、およびネットワークを調査します。ブロッカーには事前にフラグが付けられるため、ダウンロードする前にわかります。",
@@ -2416,6 +2444,7 @@
     "hardware_cpu_no_nvidia": "NVIDIA GPU が見つかりません · CPU 版（ダウンロードが小さめ）",
     "hardware_cpu_windows_arm": "Windows on Arm · CPU 版",
     "hardware_cpu_explicit": "CPU 版（設定による）",
+    "configure_remote": "リモートバックエンドを設定",
     "use_other_computer": "代わりに別のコンピューターで VoiceStudio を使う",
     "help_label": "セットアップのヘルプ",
     "help_install": "インストールガイド",
@@ -2565,6 +2594,8 @@
     }
   },
   "support": {
+    "sourceCode": "ソースコード",
+    "contributing": "コントリビューションガイド",
     "tab_support": "サポート",
     "tab_license": "商用ライセンス",
     "toggle_label": "サポートまたは商用ライセンス",
@@ -2929,6 +2960,7 @@
     "pockettts_accepted_toast": "PocketTTS の条件に同意しました。"
   },
   "engines": {
+    "startGptSovitsServer": "ポート {{port}} で {{file}} を使って GPT-SoVITS サーバーを起動してください。",
     "selectCpuFallback": "{{engine}}: CPU で実行中 — {{reason}}",
     "selectWithCaveat": "{{engine}} に切り替えました — {{reason}}",
     "acceptLicense": "ライセンスに同意する",
@@ -3068,6 +3100,7 @@
     "complete": "完了"
   },
   "dubIntegrity": {
+    "pairedTiming": "両方の字幕ファイルのタイムスタンプを確認してください。各ファイル内の字幕は時間順に並べ、表示時間が重ならないようにしてください。",
     "missingSpeech": "音声がないか読み取れません。書き出す前に該当セグメントを再生成してください。",
     "timingOverflow": "音声が割り当て時間を超えています。翻訳を短くするか、厳密な時間枠または動画の引き伸ばしを選んでください。",
     "sourceChanged": "この吹き替えの生成中に字幕が変更されました。以前のトラックはそのまま残しています。新しい字幕を使うにはもう一度生成してください。",
@@ -4404,7 +4437,9 @@
     "title": "セットアップが停止しているようです",
     "stalled_hint": "5分間ダウンロードが進んでいません。待機するか、キャンセルして再試行するか、サポートを利用してください。共有するにはセットアップログをダウンロードしてください。",
     "download_log": "セットアップログをダウンロード",
-    "discord": "Discordでサポートを受ける",
+    "discord_short": "Discord",
+    "cloud": "クラウド",
+    "discord": "Discord に参加",
     "check_connection": "ダウンロード接続を確認",
     "checking": "接続を確認中…",
     "use_cpu": "代わりに CPU 版をインストール",

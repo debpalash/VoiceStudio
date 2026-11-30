@@ -10,6 +10,8 @@
 @custom-variant dark (&:is(.dark, .dark *));
 
 @theme inline {
+  --radius-panel: var(--studio-panel-radius);
+  --radius-field: var(--studio-field-radius);
   --font-heading: var(--font-sans);
   --color-sidebar-ring: var(--sidebar-ring);
   --color-sidebar-border: var(--sidebar-border);
@@ -36,6 +38,7 @@
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  --text-color-primary: var(--accent-text);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
@@ -44,6 +47,8 @@
   --color-background: var(--background);
   /* VoiceStudio semantic extras (not part of the shadcn base set). */
   --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-warning: var(--warning);
   --color-info: var(--info);
   --radius-sm: calc(var(--radius) - 4px);
@@ -68,18 +73,14 @@
   --text-editor: 1rem;
   --text-editor--line-height: 1.75rem;
   --color-zinc-25: oklch(99.2% 0 0);
-  /* Control and composer elevation from T3 Code. */
-  --inset-shadow-control-highlight: 0 1px rgb(255 255 255 / 16%);
-  --inset-shadow-control-pressed: 0 1px rgb(0 0 0 / 8%);
-  --shadow-composer: 0 1px 2px rgb(0 0 0 / 5%);
-  --shadow-composer-dark: 0 14px 32px -18px rgb(0 0 0 / 75%);
 }
 
 :root {
-  /* Native iOS content geometry; exported alongside the shared mobile palette. */
-  --ios-card-radius: 1.5rem;
-  --ios-field-radius: 1rem;
+  /* Panel and field geometry is shared with both native apps. */
+  --studio-panel-radius: 1rem;
+  --studio-field-radius: 0.625rem;
   --ios-home-wordmark-size: 1.75rem;
+  --accent-text: color-mix(in srgb, var(--primary) 60%, var(--foreground));
   --workspace-footer-height: 40px;
   --control-radius: 0.5rem;
   --workspace-gap: 1rem;
@@ -96,6 +97,12 @@
 .dark {
   --glass-blur: 16px;
   --glass-saturation: 1.08;
+}
+
+@utility studio-panel {
+  border: 1px solid var(--border);
+  border-radius: var(--studio-panel-radius);
+  background-color: var(--card);
 }
 
 @utility surface-glass {
@@ -220,21 +227,19 @@
   background: transparent;
   color: var(--toolbar-foreground);
 }
+.setup-window-header {
+  height: auto;
+}
+
+body:has(.setup-community-footer) {
+  --setup-community-height: calc(3rem + env(safe-area-inset-bottom));
+}
+.setup-community-footer {
+  min-height: var(--setup-community-height);
+  padding-bottom: env(safe-area-inset-bottom);
+}
 .workspace-titlebar :is(button, a, input, [role='button']) {
   -webkit-app-region: no-drag;
-}
-@supports (backdrop-filter: blur(1px)) {
-  .workspace-titlebar::after {
-    content: '';
-    position: absolute;
-    inset-inline: 0;
-    inset-block-end: -7px;
-    height: 14px;
-    pointer-events: none;
-    -webkit-app-region: initial;
-    backdrop-filter: blur(5px);
-    mask-image: linear-gradient(transparent, black, transparent);
-  }
 }
 .workspace-resize-handle {
   -webkit-app-region: no-drag;
@@ -419,31 +424,31 @@
 }
 .secondary-sidebar[data-variant='controls']
   [data-slot='secondary-sidebar-content']
-  > :is(section, form, details, div.rounded-xl) {
-  /* Sections are outlined, not filled: one flat pane colour throughout. */
-  overflow: clip;
-  border-color: color-mix(in srgb, var(--border) 70%, transparent);
+  > :is(section, form, details, div.rounded-xl, div.studio-panel) {
+  border: 0;
+  border-block-end: 1px solid var(--border);
+  border-radius: 0;
+  padding-inline: 0.25rem;
+  padding-block-end: 0.875rem;
   background: transparent;
   box-shadow: none;
-  transition-property: border-color;
-  transition-duration: 150ms;
 }
 .secondary-sidebar[data-variant='controls']
   [data-slot='secondary-sidebar-content']
-  > :is(section, form, details, div.rounded-xl)
+  > :is(section, form, details, div.rounded-xl, div.studio-panel)
   > :is(h2, legend, summary):first-child {
   font-weight: 600;
   letter-spacing: -0.012em;
 }
 .secondary-sidebar[data-variant='controls']
   [data-slot='secondary-sidebar-content']
-  > :is(section, form, details, div.rounded-xl)
+  > :is(section, form, details, div.rounded-xl, div.studio-panel)
   :is(h2, legend, summary, label) {
   color: color-mix(in srgb, var(--foreground) 92%, var(--muted-foreground));
 }
 .secondary-sidebar[data-variant='controls']
   [data-slot='secondary-sidebar-content']
-  > :is(section, form, details, div.rounded-xl)
+  > :is(section, form, details, div.rounded-xl, div.studio-panel)
   :is(h2, summary)
   > .lucide:first-child {
   width: 1rem;
@@ -467,7 +472,7 @@
 }
 .secondary-sidebar[data-variant='controls']
   [data-slot='secondary-sidebar-content']
-  > :is(section, form, details, div.rounded-xl):hover {
+  > :is(section, form, details, div.rounded-xl, div.studio-panel):hover {
   border-color: color-mix(in srgb, var(--border) 76%, var(--foreground));
 }
 .secondary-sidebar[data-variant='controls']
@@ -569,15 +574,27 @@
   [data-slot='secondary-sidebar-header'] > span:nth-child(3) {
     display: none;
   }
-  .secondary-sidebar[data-variant='controls']
-    [data-slot='secondary-sidebar-content']
-    > :is(section, form, details, div.rounded-xl) {
-    border-radius: 0.625rem;
-  }
 }
 .secondary-sidebar [role='alert'],
 .workspace-pane [role='alert'] {
   line-height: 1.5;
+}
+.composer-surface {
+  border: 1px solid color-mix(in srgb, var(--foreground) 24%, var(--card));
+  border-radius: 28px;
+  background-color: var(--card);
+}
+.composer-surface [data-variant='default'] {
+  border-radius: 999px;
+  border-color: transparent;
+  background-color: var(--foreground);
+  color: var(--background);
+}
+.composer-surface [data-variant='default']:hover:enabled {
+  background-color: color-mix(in srgb, var(--foreground) 88%, var(--background));
+}
+.composer-surface:has(:focus-visible) {
+  border-color: var(--ring);
 }
 .brand-sidebar {
   color: var(--sidebar-foreground);
@@ -588,12 +605,12 @@
 .brand-sidebar .text-muted-foreground {
   color: var(--sidebar-muted-foreground);
 }
-.brand-sidebar:has(#sidebar-engine-details:not([data-detail-level='simple']))
+.brand-sidebar:not([data-slot='compact-main-sidebar']):has(#sidebar-engine-details:not([data-detail-level='simple']))
   [data-slot='workspace-navigation'] {
   max-height: 32vh;
 }
 @media (max-height: 680px) {
-  .brand-sidebar [data-slot='workspace-navigation'] {
+  .brand-sidebar:not([data-slot='compact-main-sidebar']) [data-slot='workspace-navigation'] {
     max-height: 32vh;
   }
 }
@@ -653,7 +670,7 @@
     html[data-glass='true'] .app-surface .bg-background {
       background: transparent;
     }
-    html[data-glass='true'] .app-surface aside:where(:not(.brand-sidebar)) {
+    html[data-glass='true'] .app-surface aside:where(:not(.brand-sidebar, .secondary-sidebar, .workspace-pane, .settings-sidebar, .workflow-inspector)) {
       background:
         linear-gradient(155deg, var(--material-sheen), transparent 44%),
         color-mix(in srgb, var(--sidebar) var(--material-fill), transparent);
@@ -673,7 +690,6 @@
         0 8px 28px -12px var(--material-shadow);
     }
     html[data-glass='true'] .composer-surface {
-      border-radius: 1.125rem;
       padding: 0.75rem;
       box-shadow:
         inset 0 1px 0 var(--material-edge),
@@ -730,4 +746,33 @@ html[data-theme-id='heritage'] {
 /* The chooser already lists saved voices. Recent takes can still open alongside it. */
 [data-slot="secondary-sidebar"][data-variant="library"]:has(~ main [data-choosing-saved-voice]) {
   display: none;
+}
+
+
+/* Match the embedded API reference's secondary text and method labels to the studio palette. */
+[data-slot='scalar-reference'] .references-rendered {
+  --scalar-color-2: var(--muted-foreground);
+  --scalar-color-3: var(--muted-foreground);
+  --scalar-color-green: var(--success-foreground);
+  --scalar-color-blue: var(--info-foreground);
+}
+
+[data-slot='scalar-reference'] .sidebar-search-placeholder {
+  color: var(--muted-foreground);
+}
+
+.setup-help-links :is(a, button) {
+  color: var(--foreground);
+  font-size: var(--text-xs);
+  font-weight: 400;
+  opacity: 0.7;
+}
+
+.setup-help-links :is(a, button:enabled):is(:hover, :focus-visible) {
+  font-weight: 600;
+  opacity: 1;
+}
+
+.setup-help-links button:disabled {
+  opacity: 0.45;
 }

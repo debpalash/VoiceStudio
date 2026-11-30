@@ -44,6 +44,9 @@ class CosyVoiceSubprocessBackend(SubprocessBackend):
     supports_num_step = False
     supports_guidance_scale = False
     gpu_compat = ("cuda", "rocm", "cpu")
+    # prepare_cosyvoice_reference keeps the first 25 s of a reference (#4559).
+    max_ref_seconds = 25.0
+    ref_strategy = "head"
     # instruct + reference → inference_instruct2 (emotion, dialect, pace).
     instruct_directs_delivery = True
     inline_tags = COSYVOICE_INLINE_TAGS
@@ -109,6 +112,14 @@ class CosyVoiceSubprocessBackend(SubprocessBackend):
         from services.tts_backend import CosyVoiceBackend
 
         return CosyVoiceBackend.supported_languages.fget(self)
+
+    def generate(self, text: str, **kw):
+        # Upstream refuses prompt audio over 30 s (#4559); cap it here, as the
+        # in-process backend does, and drop the now-mismatched transcript.
+        from services.tts_backend import prepare_cosyvoice_reference
+
+        prepare_cosyvoice_reference(kw)
+        return super().generate(text, **kw)
 
     def convert_voice(self, source_audio: str, *, ref_audio: str, seed=None):
         msg = {"op": "convert", "source_audio": str(source_audio), "ref_audio": str(ref_audio)}

@@ -213,6 +213,7 @@ export function PronunciationSettings() {
       <SettingsRow
         id="pronunciation-overview"
         title={t('pronunciation.title')}
+        descriptionOnDemand
         description={t('pronunciation.help')}
       >
         <Badge variant="secondary">
@@ -222,6 +223,7 @@ export function PronunciationSettings() {
       <SettingsRow
         id="pronunciation-scope"
         title={t('pronunciation.scope')}
+        descriptionOnDemand
         description={t('pronunciation.voice_note')}
       >
         <div
@@ -307,59 +309,65 @@ export function PronunciationSettings() {
       <SettingsRow
         id="pronunciation-add"
         title={t('pronunciation.add')}
-        description={t('pronunciation.lang_label')}
+        className="[&_[role=group]]:w-full @2xl:[&_[role=group]]:w-2/3"
       >
-        <Input
-          value={term}
-          disabled={busy}
-          placeholder={t('pronunciation.term_placeholder')}
-          aria-label={t('pronunciation.term')}
-          className="min-w-36 flex-1 @2xl:max-w-52"
-          onChange={(event) => setTerm(event.target.value)}
-        />
-        <Input
-          value={replacement}
-          disabled={busy}
-          placeholder={t('pronunciation.replacement_placeholder')}
-          aria-label={t('pronunciation.replacement')}
-          className="min-w-36 flex-1 @2xl:max-w-52"
-          onChange={(event) => setReplacement(event.target.value)}
-        />
-        <Select
-          items={TYPES.map((value) => ({ value, label: t('pronunciation.type_' + value) }))}
-          value={type}
-          disabled={busy}
-          onValueChange={(value) => {
-            if (value === 'respelling' || value === 'ipa' || value === 'cmu') setType(value);
-          }}
+        <div className="grid w-full min-w-0 grid-cols-1 gap-2 @md:grid-cols-2">
+          <Input
+            value={term}
+            disabled={busy}
+            placeholder={t('pronunciation.term_placeholder')}
+            aria-label={t('pronunciation.term')}
+            className="w-full min-w-0"
+            onChange={(event) => setTerm(event.target.value)}
+          />
+          <Input
+            value={replacement}
+            disabled={busy}
+            placeholder={t('pronunciation.replacement_placeholder')}
+            aria-label={t('pronunciation.replacement')}
+            className="w-full min-w-0"
+            onChange={(event) => setReplacement(event.target.value)}
+          />
+          <Select
+            items={TYPES.map((value) => ({ value, label: t('pronunciation.type_' + value) }))}
+            value={type}
+            disabled={busy}
+            onValueChange={(value) => {
+              if (value === 'respelling' || value === 'ipa' || value === 'cmu') setType(value);
+            }}
+          >
+            <SelectTrigger aria-label={t('pronunciation.type')}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {TYPES.map((value) => (
+                <SelectItem key={value} value={value}>
+                  {t('pronunciation.type_' + value)}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+          <Input
+            value={language}
+            disabled={busy}
+            placeholder={t('pronunciation.lang_placeholder')}
+            aria-label={t('pronunciation.lang_label')}
+            className="w-full min-w-0"
+            onChange={(event) => setLanguage(event.target.value)}
+            onKeyDown={(event) => {
+              if (isImeComposing(event)) return;
+              if (event.key === 'Enter' && term.trim() && !voiceScopeNeedsVoice) {
+                event.preventDefault();
+                void add();
+              }
+            }}
+          />
+        </div>
+        <Button
+          size="sm"
+          disabled={busy || !term.trim() || voiceScopeNeedsVoice}
+          onClick={() => void add()}
         >
-          <SelectTrigger aria-label={t('pronunciation.type')}>
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            {TYPES.map((value) => (
-              <SelectItem key={value} value={value}>
-                {t('pronunciation.type_' + value)}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        <Input
-          value={language}
-          disabled={busy}
-          placeholder={t('pronunciation.lang_placeholder')}
-          aria-label={t('pronunciation.lang_label')}
-          className="w-40"
-          onChange={(event) => setLanguage(event.target.value)}
-          onKeyDown={(event) => {
-            if (isImeComposing(event)) return;
-            if (event.key === 'Enter' && term.trim() && !voiceScopeNeedsVoice) {
-              event.preventDefault();
-              void add();
-            }
-          }}
-        />
-        <Button disabled={busy || !term.trim() || voiceScopeNeedsVoice} onClick={() => void add()}>
           <PlusIcon />
           {t('pronunciation.add')}
         </Button>
@@ -420,6 +428,7 @@ export function PronunciationSettings() {
       <SettingsRow
         id="pronunciation-backup"
         title={t('pronunciation.backup_title')}
+        descriptionOnDemand
         description={t('pronunciation.backup_hint')}
       >
         <Button

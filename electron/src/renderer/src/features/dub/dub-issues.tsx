@@ -1,7 +1,8 @@
 import { AlertTriangleIcon, ArrowRightIcon, MergeIcon } from 'lucide-react';
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import type { DubSession } from './dub-session';
+import type { DubSegment, DubSession } from './dub-session';
 import { dubSegmentIssues } from './dub-issue-state';
 import { formatTimestamp } from '@shared/utils/timeFormat';
 const formatSegmentTime = (seconds: number) => formatTimestamp(seconds, { decimals: 3 });
@@ -12,18 +13,24 @@ export function DubIssuesPanel({
   onFocus,
   onMerge,
   onRegenerate,
+  regenerationBlocked,
   onListen,
+  canListen,
 }: {
   session: DubSession;
   disabled: boolean;
   onFocus: (id: string) => void;
   onRegenerate?: (id: string) => void;
+  regenerationBlocked?: string;
   onListen?: (id: string) => void;
+  canListen?: (segment: DubSegment) => boolean;
   onMerge: (id: string, direction: 'prev' | 'next') => void;
 }) {
   const { t } = useTranslation();
+  const blockerId = useId();
   const issues = dubSegmentIssues(session);
   const blocking = issues.some((issue) => issue.severity === 'error');
+  const showRegenerationBlocker = onRegenerate && regenerationBlocked && issues.some((issue) => issue.kind !== 'short');
   if (!issues.length) return null;
   return (
     <section
@@ -42,6 +49,11 @@ export function DubIssuesPanel({
         <p className="mt-1 text-xs text-muted-foreground">
           {t(blocking ? 'dub.issues_hint' : 'dub.issue_warning_hint')}
         </p>
+        {showRegenerationBlocker && (
+          <p id={blockerId} className="mt-1 text-xs text-muted-foreground">
+            {regenerationBlocked}
+          </p>
+        )}
         <div className="mt-2 max-h-44 space-y-2 overflow-auto">
           {issues.map(({ segment, index, direction, severity, kind }) => (
             <article
@@ -77,7 +89,7 @@ export function DubIssuesPanel({
                     : t('dub.issue_' + kind + '_solution')}
                 </p>
               </div>
-              {onListen && (
+              {onListen && (canListen?.(segment) ?? true) && (
                 <Button
                   size="xs"
                   variant="outline"
@@ -91,7 +103,8 @@ export function DubIssuesPanel({
                 <Button
                   size="xs"
                   variant="outline"
-                  disabled={disabled}
+                  disabled={disabled || Boolean(regenerationBlocked)}
+                  aria-describedby={showRegenerationBlocker ? blockerId : undefined}
                   onClick={() => onRegenerate(segment.id)}
                 >
                   {t('dub.regen_one')}

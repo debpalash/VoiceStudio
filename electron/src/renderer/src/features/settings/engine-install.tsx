@@ -1,19 +1,27 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
-import { DownloadIcon, Trash2Icon } from 'lucide-react';
+import { Trash2Icon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { apiJson, describeError } from '@/lib/api/client';
 import { queryKeys } from '@/lib/query';
 import { ConfirmDialog } from '@/features/clone/confirm-dialog';
 import { SettingsActionError } from './settings-action-error';
 
+import { InstallControl, type WeightDownload } from './model-list/install-control';
+
 export function EngineInstall({
   id,
   name,
   repairOnly = false,
   onRemoved,
+  device,
+  reason,
+  weights,
 }: {
+  device?: string | null;
+  reason?: string | null;
+  weights?: WeightDownload;
   id: string;
   /** Shown in the delete confirmation; defaults to the engine id. */
   name?: string;
@@ -86,44 +94,42 @@ export function EngineInstall({
     <div className="flex flex-col items-end gap-1">
       <div className="flex flex-wrap justify-end gap-2">
         {installShown && (
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={
-              running ||
-              // Never install or repair into files a delete is removing.
-              removing ||
-              status.isPending ||
-              status.isError ||
-              (status.data?.installed && !status.data?.repair_available) ||
-              status.data?.install_allowed === false
-            }
-            onClick={async () => {
-              if (status.data?.install_allowed === false || removeInFlight.current) return;
-              setStarting(true);
-              setFailed(null);
-              setDismissedFailure(false);
-              try {
-                await apiJson(`/engines/sidecar/${encodeURIComponent(id)}/install`, {
-                  method: 'POST',
-                });
-                await status.refetch();
-              } catch (error) {
-                setFailed(describeError(error));
-              } finally {
-                setStarting(false);
-              }
-            }}
-          >
-            <DownloadIcon />
-            {t(
-              running
-                ? 'modelMaintenance.installing'
+          <InstallControl
+            device={device}
+            reason={reason}
+            weights={weights}
+            runtime={{
+              disabled:
+                running ||
+                // Never install or repair into files a delete is removing.
+                removing ||
+                status.isPending ||
+                status.isError ||
+                (status.data?.installed && !status.data?.repair_available) ||
+                status.data?.install_allowed === false,
+              onClick: async () => {
+                if (status.data?.install_allowed === false || removeInFlight.current) return;
+                setStarting(true);
+                setFailed(null);
+                setDismissedFailure(false);
+                try {
+                  await apiJson(`/engines/sidecar/${encodeURIComponent(id)}/install`, {
+                    method: 'POST',
+                  });
+                  await status.refetch();
+                } catch (error) {
+                  setFailed(describeError(error));
+                } finally {
+                  setStarting(false);
+                }
+              },
+              stateLabel: running
+                ? t('modelMaintenance.installing')
                 : status.data?.repair_available
-                  ? 'modelMaintenance.repair'
-                  : 'modelMaintenance.install',
-            )}
-          </Button>
+                  ? t('modelMaintenance.repair')
+                  : undefined,
+            }}
+          />
         )}
         {removable && (
           <Button

@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef } from 'react';
 import { isMac } from '@/components/bridge';
+import { isBackendReachable } from '@shared/utils/backendStage';
+import type { BackendStage } from '../../../../preload/index.d';
 import { cn } from '@/lib/utils';
 import { AccountMenu } from './account-menu';
 import { SystemNotifications } from './system-notifications';
@@ -19,7 +21,7 @@ const CORNER_GAP = 12;
  * shows, `--corner-space` widens every page title bar's right padding
  * (globals.css), so it never covers a page's own buttons.
  */
-export function AccountCorner({ notificationsEnabled }: { notificationsEnabled: boolean }) {
+export function AccountCorner({ backendStage }: { backendStage: BackendStage }) {
   const host = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const root = document.documentElement;
@@ -52,9 +54,11 @@ export function AccountCorner({ notificationsEnabled }: { notificationsEnabled: 
         isMac() ? 'right-3.5' : 'right-[148px]',
       )}
     >
-      <UpdatePill />
+      {backendStage !== 'setup_required' && <UpdatePill />}
       <AccountMenu />
-      <SystemNotifications enabled={notificationsEnabled} titlebar />
+      {backendStage !== 'setup_required' && backendStage !== 'installing' && (
+        <SystemNotifications enabled={isBackendReachable(backendStage)} titlebar />
+      )}
     </div>
   );
 }

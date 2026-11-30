@@ -9,17 +9,21 @@ import { LIBRARY_ROUTES } from './use-workspace-sidebar';
 /** The user's saved voices and recent takes, beside the slim navigation column. */
 export function ContextSidebar() {
   const { t } = useTranslation();
-  const { libraryOpen, libraryTab } = useWorkspace();
+  const { libraryOpen, libraryTab, homeLibraryOpen } = useWorkspace();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   if (!LIBRARY_ROUTES.has(pathname.replace(/\/+$/, '') || '/')) return null;
+  const home = pathname === '/';
+  if (home && !homeLibraryOpen) return null;
   return (
     <SecondarySidebar
       title={t('nav.voice')}
       icon={LibraryIcon}
       variant="library"
       className="flex flex-col overflow-hidden p-0"
-      collapsed={!libraryOpen}
-      onCollapsedChange={(collapsed) => setWorkspace({ libraryOpen: !collapsed })}
+      collapsed={!home && !libraryOpen}
+      onCollapsedChange={(collapsed) =>
+        setWorkspace(home ? { homeLibraryOpen: !collapsed } : { libraryOpen: !collapsed })
+      }
     >
       <VoicesSidebar initialTab={libraryTab} />
     </SecondarySidebar>

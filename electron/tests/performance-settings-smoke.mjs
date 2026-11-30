@@ -141,6 +141,8 @@ try {
   const base = process.env.VOICESTUDIO_UI_URL || 'http://localhost:3902';
   await page.goto(base + '/#/settings/performance');
   await page.getByRole('radiogroup').first().waitFor();
+  assert.equal(await page.getByRole('radiogroup').count(), 1);
+  await page.locator('summary').filter({ hasText: t('modelSettings.models') }).click();
   assert.equal(await page.getByRole('radiogroup').count(), 7);
   await page.getByText('k2-fsa/OmniVoice', { exact: true }).waitFor();
   await page.getByText('deepdml/faster-whisper-large-v3-turbo-ct2', { exact: true }).waitFor();
@@ -179,6 +181,7 @@ try {
   await toggle.click();
   await toggle.and(page.locator('[aria-checked="true"]')).waitFor();
   assert.equal(compile.enabled, true);
+  await page.locator('summary').filter({ hasText: t('settings.generate_budget_title') }).click();
   const gpuBudget = page.getByRole('spinbutton', {
     name: t('settings.generate_timeout_gpu'),
     exact: true,

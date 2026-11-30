@@ -1,0 +1,226 @@
+import type { Dispatch, SetStateAction, RefObject } from 'react';
+import type { TFunction } from 'i18next';
+import type { QueryClient } from '@tanstack/react-query';
+import type { ArgosPackRequest } from './argos-packs';
+import type { DubGenerationOptions } from './dub-generation-request';
+import type { DubSegment, DubSession } from './dub-session';
+import type { MultiLanguageTarget } from '@shared/utils/multiLang';
+import type { RepairAgentInfo } from '../../../../preload/index.d';
+import type { TranslationEngine } from '@/features/settings/translation-settings';
+import {
+  translateDubWithAgent,
+  translateDubBatchWithAgent,
+  setDubQuality,
+  translateDub,
+  translateDubBatch,
+  generateDub,
+  generateDubBatch,
+} from './dub-session';
+import { toast } from 'sonner';
+import { argosPackInstall } from './argos-packs';
+import { type DubGuideStep } from './dub-project-guide';
+import { useLayoutEffect } from 'react';
+
+export interface DubWorkflowActionsInput {
+  session: DubSession;
+  selectedTranslationAgent: RepairAgentInfo | undefined;
+  code: string | undefined;
+  batchTargets: MultiLanguageTarget[];
+  target: string;
+  t: TFunction<'translation', undefined>;
+  provider: TranslationEngine | undefined;
+  translationReady: boolean;
+  llmAgentReady: boolean;
+  missingArgosPacks: { source_lang: string; target_lang: string; installed: boolean }[];
+  installingArgosPacks: boolean;
+  setInstallingArgosPacks: Dispatch<SetStateAction<boolean>>;
+  argosPackRequest: ArgosPackRequest;
+  queryClient: QueryClient;
+  ttsBlocker: 'engine' | 'loading' | null;
+  batchTranslationBlock: string | undefined;
+  busy: boolean;
+  setGenerationReview: Dispatch<
+    SetStateAction<{
+      options: DubGenerationOptions;
+      segments?: DubSegment[];
+      effectiveTts?: string;
+    } | null>
+  >;
+  effectiveTts: string;
+  setSidebarView: Dispatch<SetStateAction<'controls' | 'library'>>;
+  setSidebarCollapsed: (collapsed: boolean) => void;
+  setGuideDestination: Dispatch<SetStateAction<DubGuideStep | null>>;
+  guideDestination: DubGuideStep | null;
+  guide: {
+    completed: boolean[];
+    textReady: boolean;
+    voiceReady: boolean;
+    scriptReady: boolean;
+    audioReady: boolean;
+    allComplete: boolean;
+    next: number;
+    nextStep: DubGuideStep;
+    running: boolean;
+  };
+  voiceGuide: RefObject<HTMLDivElement | null>;
+  sourceGuide: RefObject<HTMLDivElement | null>;
+  languageGuide: RefObject<HTMLDivElement | null>;
+  exportGuide: RefObject<HTMLDivElement | null>;
+  mainScroll: RefObject<HTMLDivElement | null>;
+  sidebarView: 'controls' | 'library';
+  sidebarCollapsed: boolean;
+}
+
+/** Translate, generate, export and guide-step handlers. */
+export function useDubWorkflowActions({
+  session,
+  selectedTranslationAgent,
+  code,
+  batchTargets,
+  target,
+  t,
+  provider,
+  translationReady,
+  llmAgentReady,
+  missingArgosPacks,
+  installingArgosPacks,
+  setInstallingArgosPacks,
+  argosPackRequest,
+  queryClient,
+  ttsBlocker,
+  batchTranslationBlock,
+  busy,
+  setGenerationReview,
+  effectiveTts,
+  setSidebarView,
+  setSidebarCollapsed,
+  setGuideDestination,
+  guideDestination,
+  guide,
+  voiceGuide,
+  sourceGuide,
+  languageGuide,
+  exportGuide,
+  mainScroll,
+  sidebarView,
+  sidebarCollapsed,
+}: DubWorkflowActionsInput) {
+  const translateTargets = async (forceAgent = false) => {
+    const agentMode = forceAgent || session.quality === 'agent';
+    if (agentMode && selectedTranslationAgent && code) {
+      const outcome = { completed: true };
+      const skipped =
+        batchTargets.length <= 1
+          ? (await translateDubWithAgent(code, selectedTranslationAgent.id, target))
+            ? []
+            : [target]
+          : await translateDubBatchWithAgent(batchTargets, selectedTranslationAgent.id, outcome);
+      if (!outcome.completed) return;
+      if (skipped.length) toast.error(t('dub.multi_lang_skipped', { langs: skipped.join(', ') }));
+      else
+        toast.success(
+          t('dub.agent_translation_complete', {
+            agent: selectedTranslationAgent.label,
+          }),
+        );
+      return;
+    }
+    if (!provider || !translationReady || !code) return;
+    if (agentMode && !llmAgentReady) return;
+    if (forceAgent) setDubQuality('agent');
+    if (batchTargets.length <= 1) {
+      await translateDub(code, provider.id);
+      return;
+    }
+    const skipped = await translateDubBatch(batchTargets, provider.id);
+    if (skipped.length) toast.error(t('dub.multi_lang_skipped', { langs: skipped.join(', ') }));
+  };
+  const installArgosLanguagePacks = async () => {
+    if (!missingArgosPacks.length || installingArgosPacks) return;
+    setInstallingArgosPacks(true);
+    try {
+      await argosPackInstall(argosPackRequest);
+      await queryClient.invalidateQueries({ queryKey: ['argos-language-packs'] });
+    } catch (error) {
+      console.warn('Could not install Argos language packs:', error);
+      toast.error(t('dub.argos_install_failed'));
+    } finally {
+      setInstallingArgosPacks(false);
+    }
+  };
+  const executeGeneration = async (regenOnly?: string[]) => {
+    if (!code || ttsBlocker !== null) return;
+    if (batchTargets.length <= 1 || regenOnly?.length) {
+      await generateDub(target, code, { regenOnly });
+      return;
+    }
+    if (batchTranslationBlock) return;
+    const skipped = await generateDubBatch(batchTargets, provider?.id);
+    if (skipped.length) toast.error(t('dub.multi_lang_skipped', { langs: skipped.join(', ') }));
+  };
+
+  const generateTargets = (regenOnly?: string[]) => {
+    if (!code || ttsBlocker !== null || busy || session.recovery) return;
+    setGenerationReview({
+      options: { regenOnly },
+      segments: regenOnly?.length ? session.segments : undefined,
+      effectiveTts: regenOnly?.length ? effectiveTts : undefined,
+    });
+  };
+  const openExport = () => {
+    setSidebarView('controls');
+    setSidebarCollapsed(false);
+    setGuideDestination('export');
+  };
+  const selectGuideStep = (step: DubGuideStep) => {
+    if (step === 'audio' && batchTargets.length > 1) {
+      generateTargets();
+      return;
+    }
+    if (step === 'export') {
+      openExport();
+      return;
+    }
+    setSidebarView('controls');
+    setSidebarCollapsed(false);
+    setGuideDestination(step);
+  };
+  useLayoutEffect(() => {
+    if (!guideDestination) return;
+    const destination =
+      guideDestination === 'voice' && guide.voiceReady && !guide.scriptReady
+        ? 'narration'
+        : guideDestination;
+    const locations = {
+      audio:
+        document.querySelector<HTMLElement>('[data-slot="dub-generation-plan"]') ||
+        voiceGuide.current,
+      source: sourceGuide.current,
+      voice: voiceGuide.current,
+      text: languageGuide.current,
+      export: exportGuide.current,
+      narration: document.querySelector<HTMLDetailsElement>('[data-slot="dub-narration"]'),
+    };
+    const element = locations[destination];
+    if (destination === 'voice') {
+      const details = voiceGuide.current?.querySelector('details');
+      if (details) details.open = true;
+    }
+    if (destination === 'export') {
+      const details = element?.querySelector('details');
+      if (details) details.open = true;
+    }
+    if (destination === 'narration' && locations.narration) locations.narration.open = true;
+    if (destination === 'text') mainScroll.current?.scrollTo({ top: 0, behavior: 'smooth' });
+    element?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    setGuideDestination(null);
+  }, [guideDestination, guide.voiceReady, guide.scriptReady, sidebarView, sidebarCollapsed]);
+  return {
+    translateTargets,
+    installArgosLanguagePacks,
+    executeGeneration,
+    generateTargets,
+    openExport,
+    selectGuideStep,
+  };
+}

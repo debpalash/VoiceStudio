@@ -1,6 +1,96 @@
 # Electron dubbing workspace
 
+![Dubbing workspace with the Spanish preview, editable transcript and shared timeline](screenshot-dub.png)
+
+[Compact laptop layout](dubbing/workspace-laptop.webp)
+
+## Start a dub
+
+Open **Dubbing**. The project bar below the title shows the current project.
+**Switch project** opens the saved dubbing projects. Choose a project and
+confirm to return to its editor. **New project** opens a clean import workspace.
+If a dub is open, choose **Save and start new** to keep it in the project list,
+or **Start without saving** to discard the current draft. If you leave Dubbing
+during the save, the project still saves and the draft remains available.
+
+Drop a recording into the main workspace, choose **Import .srt**
+for subtitles, or expand **Use link** to import a video URL. **See dubbing in
+action** opens the original and dubbed demo players. The file wizard shows the
+choices relevant to the material and waits for **Prepare project** before doing
+any processing.
+
+A URL project displays the video title after download. Turn on **Download
+available captions** under the link options to try the published subtitles.
+During longer imports the progress indicator switches from the video transfer to
+**Downloading captions…** while subtitle files arrive. VoiceStudio uses the
+selected or reported spoken language, or an identifiable
+original track. When several languages are available and the original is
+ambiguous, it transcribes the audio locally.
+
+Once the source is ready, the picture and transcript share the editor. Drag
+their divider to give either pane more room. The waveform spans both panes.
+On a smaller screen, **Project setup** opens the source, language and cast
+controls. **Next** below the picture opens the next incomplete step.
+
+Use **Go to segment** to jump by cue number. Press Enter or use the arrow
+beside the number. The transcript search stays above the scrolling cue list.
+Press Ctrl+F (Command+F on macOS) to focus it. Enter and Shift+Enter move
+between matches. A modal editor keeps its keyboard focus while it is open.
+
+Select a cue to seek to its position. Open its options to change timing, speaker,
+voice, volume, speed or direction, or to audition the line. On a wide screen the
+controls open in the row. A narrow window opens a panel with the cue text and
+time. The voice menu supports search and keyboard selection inside that panel.
+Escape closes the panel and returns keyboard focus to its cue.
+
+The generation plan shows which takes need recording. With a verified local
+OmniVoice checkpoint, editing one line can reuse the other saved takes. After
+changing the project's **Speed** or **Style**, **Regenerate changed** includes
+cues that inherit that setting. Changing **Steps** or **CFG** queues the spoken
+lines for new takes. Older takes recorded without an effective speed refresh
+on their first incremental render.
+
+After generation, play the selected language in **Preview** and choose **Export**. Native
+MP4 exports use three-letter audio language tags so media players can identify
+the tracks.
+**Verify** checks the mix shown in Preview. If the mix changes during the check,
+open the latest preview and run **Verify** again.
+
+## Reproduce the live verification
+
+Use a fresh project, a working video downloader, an installed English-to-Spanish
+translator and a configured local TTS engine. The public videos and upstream
+caption offerings may change.
+
+| Source | Exercise | Check |
+| --- | --- | --- |
+| [Me at the zoo](https://www.youtube.com/watch?v=jNQXAC9IVRw) | Import through **Use link** with captions enabled and the spoken language on Auto. Translate to Spanish, review the word for elephant trunks, generate, play and save the MP4. | With ambiguous English and German captions the project should transcribe English. Listen to each exported cue, including the last one. Compare the track against the target script using the quality check. |
+| [AWS for the Haters in 100 Seconds](https://www.youtube.com/watch?v=ZzI9JE0i6Lc) | Import with captions enabled, translate, narrow the window and open a cue. Edit the line, close with Escape and reload. | The original English captions populate the timeline. Check focus returns to the cue and the edited text survives reload. |
+| Exported Spanish SRT | Import subtitles alone, select Spanish as their target language, assign a saved voice and prepare a natural script. Compare the script to its cues, export the script, generate and reopen the saved project. | The assembled speech plays without a source video. Voice and timing are accessible in the compact cue panel. |
+| Four-cue video with original audio and a Spanish dub rendered with the verified local OmniVoice checkpoint | Change one cue, leaving the other generation inputs as they were. Reopen the plan, generate again and export a video with both audio tracks. | The plan shows one new take and three reused. Inspect the MP4 with `ffprobe -v error -show_streams output.mp4` and confirm the original audio and a second track tagged `spa`. |
+
+For the live Electron smoke, start a backend using an isolated
+`OMNIVOICE_DATA_DIR` and `OMNIVOICE_PORT` with models already configured. In
+`electron/`, build with `bun run build` and start the renderer with
+`bunx --no-install vite --config tests/renderer-smoke.vite.config.mjs`
+using the same backend port. Set `VOICESTUDIO_UI_URL` to the printed renderer
+origin, then run `node tests/dub-live-youtube.mjs` with those three variables.
+The test uses a fresh Electron profile and chooses a temporary export destination.
+The smoke uses FFprobe from `PATH` to check the exported Spanish audio track.
+Set `VOICESTUDIO_QA_FFPROBE` to use another installed FFprobe executable.
+Set `VOICESTUDIO_KEEP_SMOKE_ARTIFACTS=1` to keep the MP4 under the printed
+directory name in the configured temp folder.
+
 ## Prepare media and subtitles before starting
+
+Opening a saved dub asks before replacing the draft and warns when selected media
+or subtitles are waiting to be prepared.
+In translation review, editing a cue fills in the active language and preserves
+the original text and other translations. An intentionally cleared translation
+stays empty when you switch languages and return.
+Batch generation keeps that cue silent when it reuses the translation.
+If a translator returns an empty result for a spoken cue, review or retry that
+cue before reusing the translation.
 
 Local-file preparation offers **Keep music and ambience**, initially on (as
 before) and remembered for later uploads. Choosing voice only skips both Demucs
@@ -26,6 +116,30 @@ audio available. With vocals only, rendering uses the existing speech-only
 export behavior. VoiceStudio keeps the attached files with the job and leaves
 them out of the shared preparation cache.
 
+### Forking a prepared job for API clients
+
+`POST /dub/fork/{job_id}` with `{"job_id": "<new id>"}` creates a second job
+over the same prepared media, for example to render the same video in another
+voice. Nothing is uploaded, extracted or separated again. The new job shares
+the source's video, audio and stems and starts with no transcript, voice
+references or renders of its own; the source job is not changed. The new id
+uses letters, digits, hyphens and underscores, up to 64 characters.
+
+The route requires administrator access and a source that has finished
+preparing and still has its media; a subtitle-only job has none and is refused.
+A new id is in use (409) while its directory exists, or while an upload, a fork
+or a delete of that id is still running. Media in the source's directory are
+hard-linked into the new one, so the fork takes almost no extra disk space and
+each job keeps its files when the other is deleted; the thumbnail is copied.
+Where the volume cannot hard-link, the files are copied and the reason is
+logged. Deleting the new job, or clearing history, while it is being created
+cancels it: the fork stops at its next file and removes what it made. The
+delete leaves that directory to the fork, so a directory is never removed under
+a running fork, and a job that takes the id afterwards is left alone. Because
+linked files are shared, a client that changes a stem later must replace the
+file (write a new one, then rename it over the old) and never rewrite it in
+place. A fork is not added to the shared preparation cache.
+
 ### Guided preparation
 
 The source card guides local preparation through file selection, SRT choice,
@@ -42,6 +156,30 @@ generation. Voice choice is deferred until after material import. Subtitle-only
 imports use the same choices without media extraction or separation; a saved
 voice is needed to generate speech because subtitles contain no voice reference.
 
+### Clone from an original and a translated SRT
+
+From **Voice cloning**, choose **Import .srt** to open Dubbing. Select the
+original recording and its source SRT. Mark the SRT as original, choose the
+target language, then select the translated SRT in the second file input.
+Use one translated cue per source cue, in the same order with overlapping
+timestamps. Within each file, keep cues in time order without overlaps. Cue numbers can skip values in numbered, blank-separated SRT blocks.
+Review both filenames before preparing the project. If you reload after media
+preparation, reselect both SRTs to continue with the existing recording.
+
+VoiceStudio uses the original timestamps and transcript to cut a voice
+reference for each eligible line (3–15 seconds). For other lines, choose a
+saved voice in the editor. You can edit a line, audition it and regenerate it
+individually. Open the line’s **More** menu and choose **Choose take for clip export** to
+audition and select a recording. Each cue and language keeps up to four recent takes
+plus your selection. The choice survives reopening the project. Choose **Follow latest
+render** to export the line’s current render again. **Per-segment clips (.zip)** in
+Export downloads the chosen clips together. Mixed audio and video exports use the
+published track.
+
+On the first render, the local engine can take time to load. The API continues
+answering health checks while it checks engine availability. Fitting speech to
+a shorter subtitle window uses FFmpeg from Settings → Audio tools.
+
 The five indicators now follow material → target text → voice/script → audio →
 listen/save. A chosen natural-script preference is saved but consolidation is an
 explicit operation after target text is ready. Translator/dialect/quality settings
@@ -55,11 +193,13 @@ Continue and Assemble saved audio. After a current full track is published,
 Listen and Save replace the generation prompt. Projects generated before these
 completion records count their audio as current while every spoken line has a
 saved take and the incremental check reports no changed line, so they open ready
-to save without another assembly pass. Forced regeneration retains its
-scope-confirmation dialog. Generated-block playback reads saved WAVs; a line
-without a saved take is auditioned on demand as before, and continuous live TTS
-preview is a separate opt-in control. A backend without the plan route still
-generates, without the counts.
+to save without another assembly pass. Saved tracks and cue auditions remain
+playable when the speech engine is unavailable. A cue without a saved take
+needs a ready speech engine. Continuous live TTS preview is a separate opt-in
+control. Forced regeneration retains its scope-confirmation dialog. A backend
+without the plan route still generates without the counts.
+Editing the draft closes an open review for selected cues so stale cue IDs
+cannot be submitted.
 
 Background playback/export is disabled for subtitle-only projects and for projects
 that explicitly skipped separation, even if a legacy export setting requests it.
@@ -69,10 +209,6 @@ behavior. Native Save opens a destination dialog; Cancel does not complete expor
 An optional “I have listened” marker is tied to the audio revision and is never
 required for saving. Narration timing warnings prioritize larger delays and
 recommend listening to the assembled result rather than automatic regeneration.
-
-This UI iteration does not change narration timing or remount existing audio.
-The current narration mode can still shift speech; bounding consolidated blocks
-to their original SRT windows is a separate pending correction.
 
 Subtitle-only speech and consolidated narration use fixed SRT windows. Each clip
 starts at its cue/block onset and finishes by its original end, without borrowing
@@ -428,7 +564,7 @@ timeline segment. A single operation applies a saved voice, per-segment target
 language reset/override, or deletion to the selection and records one undo step.
 Select all and Clear keep large transcripts manageable while generation is idle.
 
-Dubbing uses a wider responsive secondary sidebar (up to 32rem) and a wider transcript workspace. Once media is prepared, the upload form becomes a compact source row; source, target and casting remain a visible three-step sequence. Automatic cast matching is the default, so its overrides start folded. Voice chips wrap instead of requiring horizontal scrolling. Segment rows show the original text only when it differs from the editable text, retaining source comparison after translation without duplicating every unmodified transcript.
+The resizable Project setup pane groups source, target and casting. A prepared file appears as a compact source row. Automatic cast matching is the default, so its overrides start folded. Voice chips wrap instead of requiring horizontal scrolling. Segment rows show the original text only when it differs from the editable text, retaining source comparison after translation without duplicating every unmodified transcript.
 
 Below 40rem of workspace width, Dubbing stacks its controls above the editor with controls limited to 40% of the available height. Both regions retain independent scrolling.
 
@@ -731,18 +867,36 @@ The expandable notice gives each cue's number, text, precise times, explanation
 and suggested remedies. Locate opens the editor; regeneration opens the plan
 for that cue only. Transcript and timeline cues share the severity colors.
 
-The full saved track can be opened above the transcript with **Listen to
-complete dub**, including subtitle-only projects. This plays the assembled
-result with timing adjustments and never starts TTS. The source preview attaches
-its native media URL immediately rather than deferring provider loading in a
-hidden sidebar. It offers video/audio views, preserves the playhead when
-switching languages, displays playback errors with Retry, and follows the
-export background-audio setting and gain. Audio-only listening avoids building
-a video preview. Single-playback arbitration and transcript seeking are kept.
+The preview above the timeline opens the rendered target language when one is
+available. Choose **Original** or a language beside **Export** to compare tracks
+at the same playhead. Cue edits keep the selected track playable while you
+prepare a new render. Each published mix refreshes the player even when it
+reuses all speech takes. Audio and subtitle-only projects use the audio player.
+Saved copies of the same source use the timing of the mix currently published
+for that source, including when another copy has rendered it again.
+On wide windows the picture and transcript share a resizable divider above
+the timeline. Drag the divider or focus it and use the arrow keys. Double-click
+to restore its proportional width. Narrow panes stack vertically. **Edit** below
+the picture focuses the line at the playhead. It skips an interval whose cue
+was deleted from the draft and keeps an active narration script in its own
+language. The monitor, transcript jumps and
+timeline cue playback use the selected track's recorded speech timing when
+available. A line beneath the editable source intervals marks fitted playback
+times when they differ. Original playback uses the source cue timing. **Project setup**
+reopens the source, languages, cast, generation
+and delivery controls after rendering. Running work shows progress and **Cancel**
+below the transcript. The setup pane's audio-only option plays the saved mix
+without building a video preview.
+
+Short imported cues stay within the available space between neighbouring
+cues when you edit their timing.
+
+Verification checks the selected preview language and keeps its cue marks
+with that language. Switch the editor to that language to review its marks.
 
 Native Export asks for a filename and folder. A confirmed save shows the full
 path and **Show in folder**; Cancel never records a destination or completes
-export. The latest confirmed destination is retained in the draft and project.
+export. The current window shows the confirmed destination. Saved projects retain export completion for the audio revision and omit the local destination path.
 Browser downloads use the browser's normal destination controls and do not
 claim to know its local path.
 

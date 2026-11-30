@@ -207,7 +207,7 @@ function ToolForm({ tool }: { tool: Tool }) {
         ) : (
           <textarea
             dir="auto"
-            className="min-h-36 w-full resize-y rounded-lg border border-input bg-transparent p-3 leading-7 outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
+            className="min-h-36 w-full resize-y rounded-field border border-input bg-card p-3 leading-7 outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
             disabled={busy}
             placeholder={t(
               tool.id === 'direction'
@@ -280,7 +280,7 @@ function ToolForm({ tool }: { tool: Tool }) {
         <div
           role="region"
           aria-label={t('tools.result')}
-          className="space-y-4 rounded-xl border border-border/50 p-4"
+          className="studio-panel space-y-4 p-4"
         >
           {Boolean(result.error) && <PipelineFailure fallback={describeError(result.error)} />}
           {tool.id === 'probe' ? (

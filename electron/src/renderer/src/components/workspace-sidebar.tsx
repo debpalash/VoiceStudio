@@ -84,6 +84,13 @@ const VARIANT_STYLES = {
     '[&_input]:bg-background/45 [&_input]:shadow-xs [&_button]:outline-none [&_button:focus-visible]:ring-2 [&_button:focus-visible]:ring-ring/40',
 } as const;
 
+/** Keep keyboard navigation in the pane when clearing a filter removes its reset button. */
+export function focusSidebarControl(control: HTMLElement | null) {
+  const expand = control?.closest('[data-slot="secondary-sidebar"]')
+    ?.querySelector<HTMLButtonElement>('[data-slot="secondary-sidebar-expand"]');
+  (expand ?? control)?.focus();
+}
+
 /** Local workspace controls; the global library and navigation remain in the app shell. */
 export function SecondarySidebar({
   title,
@@ -216,9 +223,9 @@ export function SecondarySidebar({
           onClick={() => chooseView(value)}
           title={label}
           className={cn(
-            'h-7 min-w-0 flex-1 truncate rounded-md px-2 text-xs font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring',
+            'relative h-7 min-w-0 truncate rounded-sm px-2 text-sm font-medium outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring',
             view === value
-              ? 'bg-accent/80 text-foreground'
+              ? 'text-foreground after:absolute after:inset-x-2 after:bottom-0 after:h-0.5 after:rounded-full after:bg-current'
               : 'text-muted-foreground hover:bg-accent/45 hover:text-foreground',
           )}
         >
@@ -248,7 +255,7 @@ export function SecondarySidebar({
         } as CSSProperties
       }
       className={cn(
-        'secondary-sidebar relative [--pane-resize-display:flex] @max-[40rem]:[--pane-resize-display:none] flex min-h-0 shrink-0 flex-col border-r border-border/55 bg-[color-mix(in_oklab,var(--muted)_13%,var(--background))] [container-type:inline-size]',
+        'secondary-sidebar relative [--pane-resize-display:flex] @max-[40rem]:[--pane-resize-display:none] flex min-h-0 shrink-0 flex-col [container-type:inline-size]',
         collapsed
           ? 'w-11'
           : 'w-[var(--secondary-sidebar-width)] @max-[40rem]:max-h-[40%] @max-[40rem]:w-full @max-[40rem]:border-r-0 @max-[40rem]:border-b',
@@ -273,7 +280,7 @@ export function SecondarySidebar({
         {!collapsed && headerTabs && tabList('flex-1')}
         {!collapsed && !headerTabs && (
           <>
-            <span className="grid size-7 shrink-0 place-items-center rounded-lg border border-border/45 bg-background/50 text-primary shadow-[inset_0_1px_0_rgb(255_255_255/7%)]">
+            <span className="grid size-7 shrink-0 place-items-center rounded-lg border border-border/45 bg-card text-primary">
               <Icon aria-hidden="true" className="size-4" />
             </span>
             {/* The page header already names the page top left; a same-named pane keeps
@@ -318,7 +325,7 @@ export function SecondarySidebar({
         <div
           role="tabpanel"
           id={`${tabsId}-panel-library`}
-          aria-labelledby={`${tabsId}-library`}
+          aria-labelledby={!collapsed ? `${tabsId}-library` : undefined}
           hidden={!showLibrary || collapsed}
           className={cn('flex min-h-0 flex-1 flex-col', (!showLibrary || collapsed) && 'hidden')}
         >
@@ -333,7 +340,7 @@ export function SecondarySidebar({
         hidden={collapsed || showLibrary}
         role={library != null ? 'tabpanel' : undefined}
         id={library != null ? `${tabsId}-panel-controls` : undefined}
-        aria-labelledby={library != null ? `${tabsId}-controls` : undefined}
+        aria-labelledby={library != null && !collapsed ? `${tabsId}-controls` : undefined}
         data-slot="secondary-sidebar-content"
         className={cn(
           'studio-scrollbar min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain p-3.5 text-[13px] [scroll-padding-block:0.875rem] [scrollbar-gutter:stable] [&>*]:min-w-0 [&>section]:w-full [&>section]:shrink-0 [&_button]:max-w-full [&_h2]:tracking-[-0.012em] [&_h3]:tracking-[-0.01em] [&_input]:max-w-full [&_label]:leading-5 [&_p]:leading-[1.55] [&_summary]:rounded-lg [&_summary]:outline-none [&_summary]:transition-[color,background-color] [&_summary]:duration-150 [&_summary:hover]:text-foreground [&_summary:focus-visible]:ring-2 [&_summary:focus-visible]:ring-ring/35 [&_textarea]:max-w-full',

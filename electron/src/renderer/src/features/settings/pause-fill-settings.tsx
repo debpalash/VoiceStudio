@@ -44,10 +44,11 @@ export function PauseFillSettings() {
     else void query.refetch();
   };
   return (
-    <SettingsSection icon={AudioLinesIcon} title={t('pauseFill.title')}>
+    <SettingsSection collapsible icon={AudioLinesIcon} title={t('pauseFill.title')}>
       <SettingsRow
         id="pause-fill"
         title={t('pauseFill.room_tone')}
+        descriptionOnDemand
         description={t('pauseFill.room_tone_note')}
       >
         <Switch

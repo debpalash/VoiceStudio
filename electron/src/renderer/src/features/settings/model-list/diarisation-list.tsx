@@ -13,7 +13,7 @@ import { SettingsActionError } from '../settings-action-error';
 import { familyModels, modelSearchText, modelsForEngine, unclaimedModels } from './linking';
 import { useModelOps } from './model-ops';
 import { describeJob } from './model-job';
-import { ModelActions } from './model-actions';
+import { modelRowActions } from './model-actions';
 import { ModelFailure, ModelGatedAccess } from './model-notices';
 import { SelectButton, modelFamilyItem } from './model-line';
 import { ActiveBadge, RecommendedBadge, StatusBadge } from './badges';
@@ -104,8 +104,11 @@ export function DiarisationSettings() {
     const selectButton = option.installed ? (
       <SelectButton active={active} disabled={busy} onSelect={() => void select(option.id)} />
     ) : null;
+    const controls =
+      model && info ? modelRowActions({ model, info, ops, select: selectButton }) : null;
     return {
       key: 'diarisation:' + option.id,
+      brandId: option.model || option.id,
       anchorId: 'diarisation-engine-' + option.id,
       name: option.label,
       summary: [option.reason, model ? undefined : option.model].filter(Boolean).join(' · '),
@@ -128,7 +131,7 @@ export function DiarisationSettings() {
           )}
         </>
       ),
-      actions: (
+      headerActions: (
         <>
           {runtimeMissing && option.model_installed && runtime.data?.supported === true && (
             <Button
@@ -148,15 +151,12 @@ export function DiarisationSettings() {
                 : t('modelMaintenance.install')}
             </Button>
           )}
-          {model && info ? (
-            <ModelActions
-              model={model}
-              ops={ops}
-              info={info}
-              maintenance
-              select={model.installed ? selectButton : undefined}
-            />
-          ) : null}
+          {controls?.header}
+        </>
+      ),
+      actions: (
+        <>
+          {controls?.details}
           {(!model || !model.installed) && selectButton}
           {!model && !option.installed && !runtimeMissing && (
             <span className="text-xs text-muted-foreground">
@@ -185,7 +185,7 @@ export function DiarisationSettings() {
           </>
         ) : undefined,
       search: [option.label, option.id, option.model, option.reason],
-      childSearch: linked.flatMap(modelSearchText),
+      childSearch: linked.map(modelSearchText),
       rank: { active, ready: option.installed, recommended: Boolean(model?.curated) },
     };
   };

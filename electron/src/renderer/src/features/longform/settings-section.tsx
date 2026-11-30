@@ -31,7 +31,7 @@ export function SettingsSection({
   return (
     <details
       data-slot="settings-section"
-      className={cn('group/section rounded-xl border border-border/60 bg-muted/20', className)}
+      className={cn('group/section studio-panel', className)}
       open={open}
       onToggle={(event) => onToggle?.(event.currentTarget.open)}
     >
@@ -39,7 +39,7 @@ export function SettingsSection({
         {Icon && <Icon className="size-4 shrink-0" aria-hidden="true" />}
         <span className="min-w-0 flex-1 truncate">{title}</span>
         {meta !== undefined && meta !== null && meta !== '' && (
-          <span className="max-w-[45%] truncate font-normal tabular-nums text-muted-foreground/80">
+          <span className="max-w-[45%] truncate font-normal tabular-nums text-muted-foreground">
             {meta}
           </span>
         )}

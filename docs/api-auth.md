@@ -60,7 +60,7 @@ present it. Supply it any one of three ways:
 |---|---|
 | Header | `X-OmniVoice-Pin: <pin>` |
 | Query param | `?pin=<pin>` |
-| Cookie | `ov_pin=<pin>` — the backend sets this automatically after the first valid PIN, so browser sessions only prove it once |
+| Cookie | `ov_pin=<pin>` — the backend sets this automatically after the first valid PIN, so browser sessions only prove it once. It is set `HttpOnly; SameSite=Strict` (plus `Secure` on a TLS hop), so scripts in the page cannot read it |
 
 ```bash
 # From another device on the LAN — with the PIN

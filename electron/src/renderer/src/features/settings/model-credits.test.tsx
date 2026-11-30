@@ -5,6 +5,7 @@ import { I18nextProvider } from 'react-i18next';
 import { afterEach, expect, it, vi } from 'vitest';
 import en from '@/i18n/locales/en.json';
 import ja from '@/i18n/locales/ja.json';
+import { AboutSettings } from './about-settings';
 import { DiagnosticsSettings } from './diagnostics-settings';
 
 vi.mock('@/components/bridge', () => ({ getBridge: () => undefined }));
@@ -13,6 +14,19 @@ vi.mock('@/lib/api/client', () => ({
   describeError: String,
 }));
 afterEach(cleanup);
+
+it('keeps the credit inventory out of Diagnostics', async () => {
+  const i18n = createInstance();
+  await i18n.init({ lng: 'en', resources: { en: { translation: en } } });
+  render(
+    <I18nextProvider i18n={i18n}>
+      <QueryClientProvider client={new QueryClient()}>
+        <DiagnosticsSettings />
+      </QueryClientProvider>
+    </I18nextProvider>,
+  );
+  expect(screen.queryByRole('heading', { name: en.about.model_credits })).toBeNull();
+});
 
 it.each(['en', 'ja'])(
   'shows required credits in About before models or diagnostics load (%s)',
@@ -25,9 +39,7 @@ it.each(['en', 'ja'])(
     });
     render(
       <I18nextProvider i18n={i18n}>
-        <QueryClientProvider client={new QueryClient()}>
-          <DiagnosticsSettings />
-        </QueryClientProvider>
+        <AboutSettings />
       </I18nextProvider>,
     );
     expect(screen.getByRole('heading', { name: i18n.t('about.model_credits') })).toBeVisible();

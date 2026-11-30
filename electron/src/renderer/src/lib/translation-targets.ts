@@ -9,10 +9,12 @@ import { LANG_CODES } from "@shared/utils/languages";
  * and OmniVoice speaks it, but Whisper cannot transcribe it, so it is a target
  * here and never a source. Kabyle (Latin script) works the same way with
  * NLLB-200 (`kab_Latn`) and OmniVoice (`kab`), and no Whisper vocabulary;
- * Cebuano (#4058) likewise (`ceb_Latn`, `ceb`).
+ * Cebuano (#4058) likewise (`ceb_Latn`, `ceb`), and Central Kurdish (#4565:
+ * `ckb_Arab`, `ckb`; "Kurdish" stays Northern Kurdish).
  */
 export const TARGET_ONLY_LANGUAGES = [
   { code: "ceb", label: "Cebuano" },
+  { code: "ckb", label: "Central Kurdish" },
   { code: "kab", label: "Kabyle" },
   { code: "ug", label: "Uyghur" },
 ] as const;

@@ -155,3 +155,31 @@ def test_an_existing_cache_keeps_its_installed_revision(tmp_path, monkeypatch):
     monkeypatch.setenv("HF_HUB_CACHE", str(cache))
     assert omnivoice_pin_kwargs("k2-fsa/OmniVoice")["revision"] == installed
     assert omnivoice_asr_pin_kwargs() == {"revision": installed}
+
+
+def test_dub_proof_uses_installed_pinned_snapshot_with_bundled_tokenizer(tmp_path, monkeypatch):
+    from services.omnivoice_checkpoint import checkpoint_proof_folder
+    import huggingface_hub
+
+    revision = "a" * 40
+    folder = tmp_path / "snapshots" / revision
+    folder.mkdir(parents=True)
+    calls = []
+    def snapshot(repo, *, revision, local_files_only):
+        calls.append((repo, revision, local_files_only))
+        return str(folder)
+
+    monkeypatch.setattr(huggingface_hub, "snapshot_download", snapshot)
+    assert checkpoint_proof_folder("test/repo", {}) is None
+    assert checkpoint_proof_folder("test/repo", {"revision":revision}) is None
+    (folder / "audio_tokenizer").mkdir()
+    assert checkpoint_proof_folder("test/repo", {"revision":revision}) == str(folder)
+    assert calls == [("test/repo", revision, True)] * 2
+
+
+def test_local_dub_proof_requires_its_own_audio_tokenizer(tmp_path):
+    from services.omnivoice_checkpoint import checkpoint_proof_folder
+
+    assert checkpoint_proof_folder(str(tmp_path), {}) is None
+    (tmp_path / "audio_tokenizer").mkdir()
+    assert checkpoint_proof_folder(str(tmp_path), {}) == str(tmp_path.resolve())

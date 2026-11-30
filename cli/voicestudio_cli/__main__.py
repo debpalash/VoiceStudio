@@ -13,7 +13,7 @@ from contextlib import contextmanager
 from urllib.parse import quote
 
 from .application import app_version, installed_application
-from .config import connection, load_config, save_config
+from .config import connection, load_config, normalize_credential, save_config
 from .errors import CLIError, scrub
 from .registry import COMMANDS
 from .transport import Client, download
@@ -645,9 +645,13 @@ def dispatch(args):
     if name == 'connection show':
         return {'url': url, 'source': source, 'authenticated': bool(key)}
     if name == 'connection auth set':
-        secret = sys.stdin.read().strip()
+        secret = normalize_credential(sys.stdin.read())
         if not secret or any(c in secret for c in '\r\n'):
             raise CLIError('usage_error', 'Expected one nonempty credential on stdin', exit_code=2)
+        try:
+            secret.encode('latin-1')
+        except UnicodeEncodeError:
+            raise CLIError('usage_error', 'Credential cannot be used in an HTTP header', exit_code=2) from None
         args.redaction_secrets.append(secret)
         from .config import normalize_url
         Client(url, secret)  # Validate transport before saving anything.
@@ -762,7 +766,7 @@ def dispatch(args):
         return client.json('GET' if name.endswith('get') else 'PUT', '/api/settings/' + route,
                            **({} if name.endswith('get') else {'payload': {field: value(args.value)}}))
     if name == 'settings hf-token set':
-        token = sys.stdin.read().strip()
+        token = normalize_credential(sys.stdin.read())
         if not token:
             raise CLIError('usage_error', 'Expected a token on stdin', exit_code=2)
         args.redaction_secrets.append(token)

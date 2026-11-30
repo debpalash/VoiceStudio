@@ -10,21 +10,20 @@ export function PalettePicker({ appearance }: { appearance: ThemeAppearance }) {
   const settings = useTheme();
   const options = [{ id: 'default', label: t('themeAppearance.default') }, ...AVAILABLE_PALETTES];
   return (
-    <section className="p-4">
-      <h3 id={`palette-${appearance}`} className="mb-3 text-sm font-medium">
+    <section className="px-3.5 py-2.5">
+      <h3 id={`palette-${appearance}`} className="mb-1.5 text-sm font-medium">
         {t(`themeAppearance.${appearance}`)}
       </h3>
       <div
         role="group"
         aria-labelledby={`palette-${appearance}`}
-        className="grid grid-cols-2 gap-2 lg:grid-cols-3"
+        className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,10rem),1fr))] gap-1"
       >
         {options.map((option) => {
           const colors = paletteColors(option.id, appearance);
           const studio = `--studio-${appearance}`;
           const background = colors?.canvas ?? `var(${studio}-canvas)`;
           const sidebar = colors?.sidebar ?? `var(${studio}-sidebar)`;
-          const text = colors?.text ?? `var(${studio}-text)`;
           const accent = colors?.messageAction ?? `var(${studio}-action)`;
           const selected = settings[appearance] === option.id;
           return (
@@ -34,31 +33,30 @@ export function PalettePicker({ appearance }: { appearance: ThemeAppearance }) {
               aria-pressed={selected}
               onClick={() => settings.updateTheme({ [appearance]: option.id, mode: appearance })}
               className={cn(
-                'overflow-hidden rounded-lg border border-border/70 text-left outline-none transition-colors hover:border-ring/60 focus-visible:ring-2 focus-visible:ring-ring',
-                selected && 'border-ring ring-1 ring-ring',
+                'flex min-h-9 min-w-0 items-center gap-2.5 rounded-lg border border-transparent px-2 py-1 text-start outline-none transition-colors hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring',
+                selected && 'border-border bg-secondary',
               )}
             >
-              <div aria-hidden="true" className="flex h-16" style={{ background, color: text }}>
-                <div
-                  className="flex w-1/4 flex-col gap-1.5 border-r border-black/5 p-2"
+              <div
+                aria-hidden="true"
+                className="relative size-6 shrink-0 overflow-hidden rounded-full ring-1 ring-foreground/20"
+                style={{ background }}
+              >
+                <span
+                  className="absolute inset-y-0 start-0 w-1/3"
                   style={{ background: sidebar }}
-                >
-                  <span className="h-1 w-full rounded bg-current opacity-40" />
-                  <span className="h-1 w-2/3 rounded bg-current opacity-20" />
-                </div>
-                <div className="flex flex-1 flex-col gap-1.5 p-3">
-                  <span className="h-1 w-3/4 rounded bg-current opacity-60" />
-                  <span className="h-1 w-1/2 rounded bg-current opacity-20" />
-                  <span
-                    className="mt-auto h-2 w-8 self-end rounded-sm"
-                    style={{ background: accent }}
-                  />
-                </div>
+                />
+                <span
+                  className="absolute end-0 bottom-0 size-3 rounded-ss-full"
+                  style={{ background: accent }}
+                />
               </div>
-              <span className="flex items-center justify-between gap-2 bg-card/60 px-3 py-2 text-xs font-medium">
+              <span className="min-w-0 flex-1 text-sm leading-tight font-medium [overflow-wrap:anywhere]">
                 {option.label}
-                {selected && <CheckIcon aria-hidden="true" className="size-3.5 text-primary" />}
               </span>
+              {selected && (
+                <CheckIcon aria-hidden="true" className="size-4 shrink-0 text-foreground" />
+              )}
             </button>
           );
         })}

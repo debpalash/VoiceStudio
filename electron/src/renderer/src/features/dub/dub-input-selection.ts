@@ -1,8 +1,10 @@
 import { Store } from '@tanstack/store';
+import { useStore } from '@tanstack/react-store';
 
 export interface DubInputOptions {
   separateBackground?: boolean;
   subtitlesInTarget?: boolean;
+  translatedCaptions?: File;
   narrationWanted?: boolean;
 }
 
@@ -17,7 +19,7 @@ function readPreferences(): DubInputOptions {
   }
 }
 
-interface DubInputSelection extends DubInputOptions {
+export interface DubInputSelection extends DubInputOptions {
   media?: File;
   captions?: File;
   profileId: string;
@@ -35,6 +37,16 @@ export const dubInputSelection = new Store<DubInputSelection>({
   submitting: false,
 });
 
+/** True while a saved project is being fetched to replace the workspace. */
+export const dubProjectOpening = new Store(false);
+export const useDubProjectOpening = () => useStore(dubProjectOpening, (opening) => opening);
+
+export function useHasStagedDubInputs(): boolean {
+  return useStore(dubInputSelection, ({ media, captions, translatedCaptions }) =>
+    Boolean(media || captions || translatedCaptions),
+  );
+}
+
 export function setDubInputSelection(patch: Partial<DubInputSelection>) {
   dubInputSelection.setState((current) => ({ ...current, ...patch }));
   if (patch.separateBackground !== undefined) {
@@ -47,6 +59,20 @@ export function setDubInputSelection(patch: Partial<DubInputSelection>) {
       /* Selection still works without storage. */
     }
   }
+}
+
+export function clearDubInputFiles() {
+  setDubInputSelection({
+    media: undefined,
+    captions: undefined,
+    translatedCaptions: undefined,
+    profileId: '',
+    narrationWanted: undefined,
+    subtitlesInTarget: undefined,
+    step: 0,
+    srtChoice: undefined,
+    srtLanguageChosen: false,
+  });
 }
 
 export type PrepareInputResult = void | boolean | Promise<void | boolean>;
@@ -64,30 +90,30 @@ export async function submitDubInput(
   if (selected.submitting || (!selected.media && !selected.captions)) return false;
   setDubInputSelection({ submitting: true });
   try {
+    const subtitleOptions = {
+      ...(selected.translatedCaptions && !selected.subtitlesInTarget && selected.captions
+        ? { translatedCaptions: selected.translatedCaptions }
+        : {}),
+      subtitlesInTarget: selected.subtitlesInTarget === true,
+      narrationWanted: selected.narrationWanted === true,
+    };
     const accepted = selected.media
       ? await onFile(selected.media, selected.captions, selected.profileId, {
+          ...subtitleOptions,
           separateBackground: selected.separateBackground !== false,
-          subtitlesInTarget: selected.subtitlesInTarget === true,
-          narrationWanted: selected.narrationWanted === true,
         })
-      : await onSubtitles(selected.captions!, selected.profileId, {
-          subtitlesInTarget: selected.subtitlesInTarget === true,
-          narrationWanted: selected.narrationWanted === true,
-        });
+      : await onSubtitles(selected.captions!, selected.profileId, subtitleOptions);
     // Only a confirmed handoff may consume these files. A busy/rejected or
     // failed attempt keeps them; a later selection is never cleared by an old run.
     if (
       accepted === true &&
       dubInputSelection.state.media === selected.media &&
-      dubInputSelection.state.captions === selected.captions
+      dubInputSelection.state.translatedCaptions === selected.translatedCaptions &&
+      dubInputSelection.state.captions === selected.captions &&
+      dubInputSelection.state.profileId === selected.profileId &&
+      dubInputSelection.state.narrationWanted === selected.narrationWanted
     ) {
-      setDubInputSelection({
-        media: undefined,
-        captions: undefined,
-        step: 0,
-        srtChoice: undefined,
-        srtLanguageChosen: false,
-      });
+      clearDubInputFiles();
     }
     return accepted === true;
   } finally {

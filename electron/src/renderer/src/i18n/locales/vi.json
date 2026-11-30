@@ -128,6 +128,8 @@
     "copied": "Đã sao chép"
   },
   "homeUi": {
+    "continueWorking": "Tiếp tục công việc",
+    "startCreating": "Bắt đầu sáng tạo",
     "subtitle": "Giải pháp thay thế ElevenLabs mã nguồn mở, chạy hoàn toàn trên máy — nhân bản và thiết kế giọng nói, lồng tiếng video, nhập liệu bằng giọng nói, phiên âm và tạo sách nói bằng 646 ngôn ngữ.",
     "all": "Tất cả",
     "allContributors": "Tất cả người đóng góp",
@@ -425,6 +427,7 @@
     "expand": "Mở rộng ngăn"
   },
   "modelSettings": {
+    "searchModels": "Tìm mô hình hoặc nhà phát hành",
     "localModelEnvironmentOverride": "Biến môi trường đang được ưu tiên; thư mục đã lưu không được sử dụng:",
     "localModelHint": "Chỉ hỗ trợ checkpoint OmniVoice đầy đủ hoặc MLX Qwen3-TTS Base hoặc VoiceDesign đã lượng tử hóa. Tệp cục bộ bị thiếu hoặc không tương thích sẽ gây lỗi, không tự động tải xuống.",
     "localModelReset": "Dùng mặc định",
@@ -467,6 +470,9 @@
     "dictation_enabled": "Bật đọc chính tả"
   },
   "modelMaintenance": {
+    "installForDevice": "Cài đặt cho {{device}}",
+    "installRuntime": "Cài đặt môi trường thực thi",
+    "downloadWeights": "Tải trọng số",
     "download": "Tải xuống",
     "install": "cài đặt",
     "installing": "đang…",
@@ -520,7 +526,6 @@
     "capture": "Bắt đầu đọc chính tả",
     "capture_failed": "Không thể bắt đầu đọc chính tả. Hãy kiểm tra quyền truy cập micrô rồi thử lại.",
     "empty_search_title": "Không có bản chép lời phù hợp",
-    "empty_search_desc": "Hãy thử một cụm từ tìm kiếm khác.",
     "copy": "Sao chép",
     "delete": "Xóa",
     "segments_title": "Phân đoạn",
@@ -729,10 +734,14 @@
     "engine_cannot_reuse_sample": "{{engine}} không thể dùng âm thanh tham chiếu nên không thể tạo lại giọng đã lưu này từ mẫu của nó. Hãy chuyển sang công cụ hỗ trợ nhân bản giọng nói, chẳng hạn OmniVoice."
   },
   "dub": {
+    "project_setup": "Thiết lập dự án",
+    "clip_takes": "Chọn bản thu để xuất đoạn âm thanh",
+    "clip_latest": "Luôn dùng bản thu mới nhất",
     "timing_label": "Căn thời gian",
     "timing_concise": "Ngắn gọn",
     "timing_stretch_video": "Kéo dài video",
     "dismiss_error": "Bỏ qua",
+    "argos_install_failed": "Không thể cài đặt các gói ngôn ngữ dịch. Hãy kiểm tra kết nối và dung lượng đĩa trống rồi thử lại.",
     "translate": "Dịch",
     "export": "Xuất khẩu",
     "video_dubbing_studio": "Studio lồng tiếng video",
@@ -763,6 +772,7 @@
     "transcript": "bảng điểm",
     "generate_dub": "Tạo lồng tiếng",
     "upload_transcribe": "Tải lên và chép lời",
+    "prep_captions": "Đang tải phụ đề…",
     "prep_download": "Đang tải xuống video…",
     "prep_extract": "Đang trích xuất âm thanh…",
     "prep_demucs": "Tách biệt vocal/nhạc (Demucs)…",
@@ -836,6 +846,8 @@
     "keep_source_text": "Giữ nguyên văn bản gốc (không dịch)",
     "qc_btn": "Xác minh thời gian lồng tiếng (kiểm tra lần thứ hai)",
     "verify": "Xác minh",
+    "cue_value_range": "Nhập một giá trị từ {{min}} đến {{max}}.",
+    "qc_saved_mix": "Đã kiểm tra bản phối đã lưu. Hãy tạo lại các câu đã sửa để kiểm tra chúng.",
     "qc_result": "{{flagged}} trong số {{total}} dòng có thể cần nghe lại",
     "qc_clean": "Tất cả các dòng {{total}} đều khớp với tập lệnh",
     "qc_failed": "Kiểm tra thời gian không thành công: {{message}}",
@@ -956,8 +968,6 @@
     "issue_fast": "Âm thanh đã tăng tốc hơn 1,5 lần.",
     "issue_fast_solution": "Hãy nghe trước. Nếu quá nhanh, rút ngắn văn bản hoặc tăng khoảng thời gian rồi tạo lại.",
     "regen_one": "Tạo lại đoạn này…",
-    "listen_complete": "Nghe toàn bộ bản lồng tiếng",
-    "listen_saved_hint": "Phát bản âm thanh đã lưu và ghép với các điều chỉnh thời gian. Không tạo lời nói.",
     "watch_video": "Xem video",
     "export_destination_hint": "Xuất mở cửa sổ để chọn tên tệp và thư mục.",
     "export_saved": "Đã lưu tệp",
@@ -985,7 +995,6 @@
     "flow_individual_hint": "Một đoạn âm thanh cho mỗi phụ đề. Thời gian sát hơn nhưng lời nói có thể bị ngắt quãng.",
     "flow_prepare_hint": "Chuẩn bị tư liệu trước. Bước này không tạo giọng nói.",
     "flow_replace_srt": "Thay SRT sẽ đổi văn bản dự án. Kiểm tra chuẩn bị trước khi tiếp tục.",
-    "flow_ready": "Lồng tiếng đã sẵn sàng · đã ghép toàn bộ bản âm thanh",
     "flow_listened": "Tôi đã nghe kết quả (không bắt buộc)",
     "flow_continue_count": "Tiếp tục · {{amount}} đoạn âm thanh mới",
     "flow_generate_count": "Tạo lồng tiếng · {{amount}} đoạn âm thanh mới",
@@ -1032,6 +1041,7 @@
     "unsupported_translation_language": "NLLB không hỗ trợ: {{languages}}. Hãy chọn ngôn ngữ hoặc bộ máy dịch khác."
   },
   "common": {
+    "empty": "Chưa có gì",
     "stop": "Dừng lại",
     "resume": "Tiếp tục",
     "paused": "Đã tạm dừng",
@@ -1462,7 +1472,7 @@
     "terminal_command_conflict": "{{path}} thuộc về một bản cài đặt khác nên VoiceStudio không thay đổi nó.",
     "close_to_tray": "Tiếp tục chạy trong khay hệ thống khi đóng",
     "close_to_tray_desc": "Đóng cửa sổ sẽ ẩn VoiceStudio vào khay hệ thống thay vì thoát, nên các tác vụ đang chạy vẫn tiếp tục. Mở lại từ biểu tượng khay và chọn Thoát tại đó để đóng hẳn. Trên một số máy tính Linux, biểu tượng khay cần hỗ trợ AppIndicator; mở lại VoiceStudio cũng sẽ mở lại cửa sổ.",
-    "close_to_tray_failed": "Không thể lưu cài đặt này. Hãy thử lại.",
+    "save_failed": "Không thể lưu cài đặt này. Hãy thử lại.",
     "review_mode_on": "Xem lại",
     "review_mode_off": "Bắn nhanh",
     "translate_agent": "Điều chỉnh bằng tác nhân",
@@ -1547,6 +1557,7 @@
     "python_runtime_repair_blocked": "Không thể cài đặt tự động cho trình thông dịch này. Hãy chọn môi trường khác."
   },
   "gallery": {
+    "empty_favorites": "Chưa có mục yêu thích",
     "all_voices": "Tất cả các giọng nói ({{count}})",
     "saving": "Đang lưu…",
     "trim": "Cắt tỉa",
@@ -1744,9 +1755,16 @@
     "render_size": "Chương: {{chapters}} · Dòng: {{lines}} · Từ: {{words}}",
     "render_size_label": "Kích thước",
     "render_speed": "Tốc độ",
-    "story": "Truyện"
+    "story": "Truyện",
+    "longform_active": "Một tác vụ dài đang chạy. Hãy thử lại khi nó hoàn tất.",
+    "project_unavailable": "Dự án này không còn khả dụng."
   },
   "projectActions": {
+    "open_discard_inputs": "Bạn có muốn mở “{{name}}” không? Bản nháp hiện tại sẽ được thay thế và lựa chọn tệp đa phương tiện, phụ đề sẽ bị xóa.",
+    "saved_snapshot": "Đã lưu trạng thái dự án. Bản nháp hiện tại vẫn đang mở.",
+    "switch": "Chuyển dự án",
+    "save_new": "Lưu và bắt đầu dự án mới",
+    "start_unsaved": "Bắt đầu mà không lưu",
     "open": "Mở “{{name}}” và thay thế bản nháp hiện tại? Hãy lưu công việc trước.",
     "save_copy": "Lưu bản sao",
     "new": "Dự án mới",
@@ -2327,6 +2345,8 @@
     "attest_clear": "Gỡ xác nhận"
   },
   "nav": {
+    "more_workspaces": "Không gian làm việc khác",
+    "pin_workspace": "Ghim {{name}}",
     "home": "Trang chủ",
     "voice": "Giọng nói",
     "clone_short": "Nhân bản",
@@ -2392,6 +2412,14 @@
     "aria_replay": "Phát lại {{label}} thông qua người ghi âm"
   },
   "setup": {
+    "drive_space": "Trống {{free}} GiB · cần {{needed}} GiB",
+    "usage_stats": "Thống kê sử dụng ẩn danh",
+    "welcome_title": "Chào mừng bạn đến với VoiceStudio",
+    "welcome_runtime": "Tải môi trường chạy cục bộ (vài GB) để bắt đầu. Bạn có thể thêm mô hình giọng nói sau.",
+    "reports_summary": "Chia sẻ báo cáo lỗi kỹ thuật với Supermetry.",
+    "analytics_summary": "Chia sẻ số liệu ẩn danh về việc sử dụng và thiết lập.",
+    "choose_to_continue": "Chọn một mục trong phần “{{section}}” để tiếp tục",
+    "privacy_ready": "Bạn đã hoàn tất lựa chọn về quyền riêng tư.",
     "ready_desc": "Bạn đã sẵn sàng tạo giọng nói đầu tiên. Có thể thiết lập nhập liệu bằng giọng nói ngay hoặc sau này trong Cài đặt.",
     "system_preflight": "Đèn chiếu trước hệ thống",
     "system_check_desc": "Thăm dò RAM, đĩa, GPU, ffmpeg và mạng. Trình chặn được gắn cờ trước để bạn biết trước khi tải xuống.",
@@ -2416,6 +2444,7 @@
     "hardware_cpu_no_nvidia": "Không tìm thấy GPU NVIDIA · bản CPU (tải nhẹ hơn)",
     "hardware_cpu_windows_arm": "Windows trên Arm · bản CPU",
     "hardware_cpu_explicit": "Bản CPU (do bạn chọn)",
+    "configure_remote": "Thiết lập máy chủ từ xa",
     "use_other_computer": "Dùng VoiceStudio trên một máy tính khác",
     "help_label": "Trợ giúp thiết lập",
     "help_install": "Hướng dẫn cài đặt",
@@ -2565,6 +2594,8 @@
     }
   },
   "support": {
+    "sourceCode": "Mã nguồn",
+    "contributing": "Hướng dẫn đóng góp",
     "tab_support": "Hỗ trợ",
     "tab_license": "Giấy phép thương mại",
     "toggle_label": "Hỗ trợ hoặc giấy phép thương mại",
@@ -2929,6 +2960,7 @@
     "pockettts_accepted_toast": "Đã chấp nhận điều kiện PocketTTS."
   },
   "engines": {
+    "startGptSovitsServer": "Khởi động máy chủ GPT-SoVITS bằng {{file}} trên cổng {{port}}.",
     "selectCpuFallback": "{{engine}}: đang chạy trên CPU — {{reason}}",
     "selectWithCaveat": "Đã chuyển sang {{engine}} — {{reason}}",
     "acceptLicense": "Chấp nhận giấy phép",
@@ -3068,6 +3100,7 @@
     "complete": "Hoàn thành"
   },
   "dubIntegrity": {
+    "pairedTiming": "Kiểm tra mốc thời gian trong cả hai tệp phụ đề. Trong mỗi tệp, các đoạn phụ đề phải theo thứ tự thời gian và không được chồng lấn.",
     "missingSpeech": "Lời nói bị thiếu hoặc không đọc được. Hãy tạo lại đoạn bị ảnh hưởng trước khi xuất.",
     "timingOverflow": "Lời nói vượt quá thời gian được phân bổ. Hãy rút ngắn bản dịch hoặc chọn khung thời gian nghiêm ngặt hay kéo dài video.",
     "sourceChanged": "Phụ đề đã thay đổi trong khi bản lồng tiếng này đang được tạo. Bản âm thanh trước được giữ nguyên; hãy tạo lại để dùng phụ đề mới.",
@@ -4404,7 +4437,9 @@
     "title": "Quá trình thiết lập có vẻ bị kẹt",
     "stalled_hint": "Tải xuống không tiến triển trong năm phút. Tiếp tục chờ, hủy rồi thử lại hoặc nhờ trợ giúp. Tải nhật ký thiết lập để chia sẻ.",
     "download_log": "Tải nhật ký thiết lập",
-    "discord": "Nhận trợ giúp trên Discord",
+    "discord_short": "Discord",
+    "cloud": "Đám mây",
+    "discord": "Tham gia Discord của chúng tôi",
     "check_connection": "Kiểm tra kết nối tải xuống",
     "checking": "Đang kiểm tra kết nối…",
     "use_cpu": "Cài phiên bản CPU thay thế",

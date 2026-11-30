@@ -36,10 +36,10 @@ function formatDuration(value: number): string {
 
 function Stat({ label, value, sub }: { label: string; value: string | number; sub?: string }) {
   return (
-    <div className="rounded-lg border border-border/50 bg-muted/30 px-4 py-3">
+    <div className="min-w-0 px-3 py-2.5">
       <p className="font-mono text-lg font-medium tabular-nums text-foreground">{value}</p>
-      <p className="mt-1 text-sm text-muted-foreground">{label}</p>
-      {sub && <p className="mt-0.5 text-xs text-muted-foreground/70">{sub}</p>}
+      <p className="mt-0.5 text-xs text-muted-foreground">{label}</p>
+      {sub && <p className="mt-0.5 text-xs text-muted-foreground">{sub}</p>}
     </div>
   );
 }
@@ -48,14 +48,16 @@ function Bars({ title, rows }: { title: string; rows: UsageRow[] }) {
   if (!rows.length) return null;
   const maximum = Math.max(1, ...rows.map((row) => row.count));
   return (
-    <div className="space-y-2.5">
+    <div className="min-w-0 space-y-2.5">
       <h3 className="text-sm font-medium text-foreground/80">{title}</h3>
       {rows.map((row) => (
         <div
           key={row.name}
-          className="grid grid-cols-[minmax(5rem,8rem)_1fr_2.5rem] items-center gap-3"
+          className="grid grid-cols-[minmax(3rem,7rem)_1fr_2.5rem] items-center gap-3"
         >
-          <span className="truncate text-sm">{row.name}</span>
+          <span className="truncate text-sm" title={row.name}>
+            {row.name}
+          </span>
           <span className="h-1.5 overflow-hidden rounded-full bg-muted">
             <span
               className="block h-full rounded-full bg-primary transition-[width] duration-300 motion-reduce:transition-none"
@@ -90,6 +92,7 @@ export function UsageSettings() {
   return (
     <SettingsSection icon={BarChart3Icon} title={t('settings.usage')}>
       <SettingsRow
+        descriptionOnDemand
         id="usage-overview"
         title={t('settings.usage')}
         description={t('settings.usage_desc')}
@@ -149,8 +152,8 @@ export function UsageSettings() {
             <p className="px-4 py-5 text-sm text-muted-foreground">{t('settings.usage_empty')}</p>
           )}
           {summary && summary.takes > 0 && (
-            <div className="space-y-6 p-4">
-              <div className="grid grid-cols-[repeat(auto-fit,minmax(9rem,1fr))] gap-3">
+            <div className="space-y-4 p-3.5">
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] rounded-lg bg-muted/30">
                 <Stat
                   label={t('settings.usage_takes')}
                   value={summary.takes}
@@ -167,8 +170,10 @@ export function UsageSettings() {
                   <Stat label={t('settings.usage_starred')} value={summary.starred} />
                 )}
               </div>
-              <Bars title={t('settings.usage_by_mode')} rows={summary.by_mode ?? []} />
-              <Bars title={t('settings.usage_by_language')} rows={summary.by_language ?? []} />
+              <div className="grid gap-4 @2xl:grid-cols-2">
+                <Bars title={t('settings.usage_by_mode')} rows={summary.by_mode ?? []} />
+                <Bars title={t('settings.usage_by_language')} rows={summary.by_language ?? []} />
+              </div>
             </div>
           )}
         </>

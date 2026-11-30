@@ -27,6 +27,8 @@ sidebar becomes its icon rail, matching the other secondary-sidebar workspaces. 
 is also reachable where it is made: Stories and Audiobook show their projects, Dubbing its saved
 dub projects, and Clone, Home and Design the saved voices, each in the workspace's own side pane.
 
+An empty project list links to the workspaces where that kind of item is made. A search with no results offers **Clear search** and keeps the current library filter.
+
 Section tabs support arrow-key navigation (including right-to-left layouts), Home and End.
 Switching tabs keeps unfinished project-name edits. Opening a saved dub asks for confirmation,
 waits for its load before another selection, and rechecks running work before replacing the

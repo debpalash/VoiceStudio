@@ -7,8 +7,8 @@ import { RepairAgentDock } from './repair-agent-dock';
 import { isMac } from '../bridge';
 import { cn } from '@/lib/utils';
 import { useBackendStatus } from '@/hooks/use-backend-status';
-import { isBackendReachable } from '@shared/utils/backendStage';
 import { AccountCorner } from './account-corner';
+import { AnalyticsConsentBanner } from '@/components/analytics-consent';
 import { NowPlayingDock } from '@/components/now-playing-dock';
 
 export function AppShell() {
@@ -36,7 +36,6 @@ export function AppShell() {
             <WorkspaceSidebar />
             <SettingsWorkspace
               data-slot="workspace-content"
-              role={pathname === '/settings/openapi' ? 'main' : undefined}
               className="@container relative flex min-w-0 flex-1 flex-col overflow-hidden"
             >
               <div className="min-h-0 flex-1 overflow-hidden">
@@ -62,11 +61,11 @@ export function AppShell() {
           </BackendGate>
         )}
       </div>
+      <AnalyticsConsentBanner />
       <NowPlayingDock />
       {/* Native drag-region hit testing follows document order. Keep these
           no-drag controls after every workspace titlebar, outside BackendGate. */}
-      {/* Top-right corner on every page and platform: account, then the notifications bell. */}
-      <AccountCorner notificationsEnabled={isBackendReachable(backend.stage)} />
+      <AccountCorner backendStage={backend.stage} />
     </div>
   );
 }

@@ -60,7 +60,7 @@ export function SharingPorts({ sharing }: { sharing: boolean }) {
   };
 
   return (
-    <SettingsSection icon={NetworkIcon} title={t('sharing.ports_title')}>
+    <SettingsSection collapsible icon={NetworkIcon} title={t('sharing.ports_title')}>
       <SettingsRow id="sharing-backend-port" title={t('sharing.backend_port')}>
         <code className="rounded-md bg-muted px-2 py-1 text-xs">{ports.data.backend_port}</code>
       </SettingsRow>

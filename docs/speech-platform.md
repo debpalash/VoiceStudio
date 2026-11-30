@@ -21,6 +21,9 @@ Claude Code / Codex / Pi / agents ── MCP HTTP/stdio ───> MCP :3900
 > and 3902 is now its development server's port. Use the in-app dictation
 > shortcut, or capture audio yourself and stream it as described below.
 
+Change the desktop shortcut under **Settings → Models → Dictation**. Closing
+**Dictation shortcut** stops recording and restores keyboard navigation immediately.
+
 ## Discover capabilities
 
 ```bash

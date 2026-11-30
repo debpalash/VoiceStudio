@@ -20,6 +20,7 @@ import { formatRelative } from '../clone/format';
 import { longformSession, useLongformSession } from '../longform/longform-session';
 import type { DubProject } from '../projects/project-format';
 import { detachDubProject, dubSession, openDubProject, useDubSession } from './dub-session';
+import { dubInputSelection, dubProjectOpening, useHasStagedDubInputs } from './dub-input-selection';
 import { DubSaveProject } from './dub-save-project';
 
 const SEARCH_ABOVE = 8;
@@ -34,8 +35,15 @@ interface Row {
  * Saved dub projects, in the Dub pane: the same projects the Projects page lists,
  * newest first. Confirming a selection opens it in place; the footer links to the whole library.
  */
-export function DubProjects({ active = true }: { active?: boolean }) {
+export function DubProjects({
+  active = true,
+  onOpened,
+}: {
+  active?: boolean;
+  onOpened?: () => void;
+}) {
   const { t, i18n } = useTranslation();
+  const hasStagedInputs = useHasStagedDubInputs();
   const navigate = useNavigate();
   const client = useQueryClient();
   const [deleting, setDeleting] = useState<Row | null>(null);
@@ -46,7 +54,12 @@ export function DubProjects({ active = true }: { active?: boolean }) {
   const longform = useLongformSession();
   const [search, setSearch] = useState('');
   const [error, setError] = useState<string | null>(null);
-  const [opening, setOpening] = useState<string | null>(null);
+  const [opening, setOpeningState] = useState<string | null>(null);
+  const setOpening = (id: string | null) => {
+    setOpeningState(id);
+    dubProjectOpening.setState(() => id !== null);
+  };
+  useEffect(() => () => dubProjectOpening.setState(() => false), []);
   const [confirmation, setConfirmation] = useState<string | null>(null);
   const request = useRef<AbortController | null>(null);
   const activeRef = useRef(active);
@@ -117,6 +130,7 @@ export function DubProjects({ active = true }: { active?: boolean }) {
   const open = async (id: string) => {
     if (!active || locked || request.current) return;
     const snapshot = dubSession.state;
+    const selectedInputs = dubInputSelection.state;
     const controller = new AbortController();
     request.current = controller;
     setOpening(id);
@@ -129,13 +143,14 @@ export function DubProjects({ active = true }: { active?: boolean }) {
       if (longformSession.state.active) {
         throw new Error(t('sidebarTools.wait'));
       }
-      if (dubSession.state !== snapshot) {
+      if (dubSession.state !== snapshot || dubInputSelection.state !== selectedInputs) {
         throw new Error(t('projects.draft_changed'));
       }
       if (!openDubProject(project)) {
         throw new Error(t('sidebarTools.wait'));
       }
       setConfirmation(null);
+      onOpened?.();
       await navigate({ to: '/dub' });
     } catch (failure) {
       if (!controller.signal.aborted) setError(describeError(failure));
@@ -222,7 +237,11 @@ export function DubProjects({ active = true }: { active?: boolean }) {
                 </div>
                 {confirmation === row.id && (
                   <div className="space-y-2 rounded-md bg-muted/40 p-2 text-xs">
-                    <p>{t('projectActions.open', { name: row.name })}</p>
+                    <p>
+                      {t(hasStagedInputs ? 'projectActions.open_discard_inputs' : 'projectActions.open', {
+                        name: row.name,
+                      })}
+                    </p>
                     <div className="flex gap-2">
                       <Button
                         size="sm"

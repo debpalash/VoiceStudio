@@ -1,3 +1,4 @@
+import { modelBrand } from './model-brand-info';
 import type { CatalogueModel } from '../model-catalogue-query';
 import type { ModelFamily } from '../model-family';
 
@@ -71,16 +72,32 @@ export function sortByRank<T extends { rank: ListRank }>(items: readonly T[]) {
 }
 
 export function normalizeQuery(query: string) {
-  return query.trim().toLocaleLowerCase();
+  return query
+    .normalize('NFKD')
+    .replace(/\p{M}+/gu, '')
+    .toLocaleLowerCase()
+    .replace(/[-_/:\s]+/g, ' ')
+    .trim();
 }
 
 export function matchesQuery(values: readonly (string | null | undefined)[], query: string) {
-  return !query || values.some((value) => value?.toLocaleLowerCase().includes(query));
+  if (!query) return true;
+  const haystack = normalizeQuery(values.filter(Boolean).join(' '));
+  return query.split(' ').every((word) => haystack.includes(word));
 }
 
 /** Text a model contributes to search: label, repo id, note and role. */
 export function modelSearchText(model: CatalogueModel) {
-  return [model.label, model.repo_id, model.note, model.role];
+  return [
+    model.label,
+    model.repo_id,
+    modelBrand(model.repo_id)[0],
+    model.note,
+    model.role,
+    model.dictation_id,
+    ...(model.engines ?? []),
+    ...(model.families ?? []),
+  ];
 }
 
 /** Faster-Whisper accepts these CTranslate2 checkpoints as a model pick. */

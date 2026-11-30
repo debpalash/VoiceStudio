@@ -128,6 +128,8 @@
     "copied": "Gekopieerd"
   },
   "homeUi": {
+    "continueWorking": "Verder werken",
+    "startCreating": "Begin met maken",
     "subtitle": "Jouw open-source, volledig lokale alternatief voor ElevenLabs — kloon en ontwerp stemmen, dub video’s, dicteer, transcribeer en maak luisterboeken in 646 talen.",
     "all": "Allen",
     "allContributors": "Alle bijdragers",
@@ -425,6 +427,7 @@
     "expand": "Paneel uitklappen"
   },
   "modelSettings": {
+    "searchModels": "Zoek modellen of uitgevers",
     "localModelEnvironmentOverride": "Een omgevingsvariabele heeft voorrang; de opgeslagen map wordt niet gebruikt:",
     "localModelHint": "Alleen volledige OmniVoice- of gekwantiseerde MLX Qwen3-TTS Base of VoiceDesign-checkpoints. Ontbrekende of incompatibele lokale bestanden geven een fout, nooit een automatische download.",
     "localModelReset": "Standaard gebruiken",
@@ -467,6 +470,9 @@
     "dictation_enabled": "Dicteren inschakelen"
   },
   "modelMaintenance": {
+    "installForDevice": "Installeren voor {{device}}",
+    "installRuntime": "Runtime installeren",
+    "downloadWeights": "Modelgewichten downloaden",
     "download": "Downloaden",
     "install": "Installeren",
     "installing": "werken",
@@ -520,7 +526,6 @@
     "capture": "Dicteren starten",
     "capture_failed": "Dicteren kon niet worden gestart. Controleer de microfoontoegang en probeer het opnieuw.",
     "empty_search_title": "Geen overeenkomende transcripties",
-    "empty_search_desc": "Probeer een andere zoekterm.",
     "copy": "Kopieer",
     "delete": "Verwijderen",
     "segments_title": "Segmenten",
@@ -729,10 +734,14 @@
     "engine_cannot_reuse_sample": "{{engine}} kan geen referentieaudio gebruiken en deze opgeslagen stem dus niet opnieuw maken uit het voorbeeld. Kies een engine die stemklonen ondersteunt, zoals OmniVoice."
   },
   "dub": {
+    "project_setup": "Projectinstellingen",
+    "clip_takes": "Opname kiezen voor clipexport",
+    "clip_latest": "Altijd de nieuwste opname gebruiken",
     "timing_label": "Timing",
     "timing_concise": "Bondig",
     "timing_stretch_video": "Video uitrekken",
     "dismiss_error": "Sluiten",
+    "argos_install_failed": "De taalpakketten voor vertaling konden niet worden geïnstalleerd. Controleer je verbinding en vrije schijfruimte en probeer het opnieuw.",
     "translate": "Vertalen",
     "export": "Exporteren",
     "video_dubbing_studio": "Video-nasynchronisatiestudio",
@@ -763,6 +772,7 @@
     "transcript": "Afschrift",
     "generate_dub": "Dub genereren",
     "upload_transcribe": "Uploaden en transcriberen",
+    "prep_captions": "Ondertitels downloaden…",
     "prep_download": "Video downloaden…",
     "prep_extract": "Audio extraheren…",
     "prep_demucs": "Zang/muziek scheiden (Demucs)…",
@@ -836,6 +846,8 @@
     "keep_source_text": "Originele tekst behouden (geen vertaling)",
     "qc_btn": "Controleer de dub-timing (tweede-doorgangscontrole)",
     "verify": "Controleren",
+    "cue_value_range": "Voer een waarde tussen {{min}} en {{max}} in.",
+    "qc_saved_mix": "De opgeslagen mix is gecontroleerd. Genereer bewerkte regels opnieuw om ze te controleren.",
     "qc_result": "{{flagged}} van {{total}} regels moeten mogelijk opnieuw worden beluisterd",
     "qc_clean": "Alle {{total}} regels komen overeen met het script",
     "qc_failed": "Timingcontrole mislukt: {{message}}",
@@ -956,8 +968,6 @@
     "issue_fast": "De audio is meer dan 1,5× versneld.",
     "issue_fast_solution": "Luister eerst. Als het te snel klinkt, verkort de tekst of verleng het interval en genereer dit segment opnieuw.",
     "regen_one": "Dit segment opnieuw genereren…",
-    "listen_complete": "Volledige nasynchronisatie beluisteren",
-    "listen_saved_hint": "Speelt de opgeslagen, samengevoegde track met tijdsaanpassingen af. Er wordt geen spraak gegenereerd.",
     "watch_video": "Video bekijken",
     "export_destination_hint": "Exporteren opent een venster om bestandsnaam en map te kiezen.",
     "export_saved": "Bestand opgeslagen",
@@ -985,7 +995,6 @@
     "flow_individual_hint": "Eén audiofragment per ondertitel. Strakkere timing, maar de stem kan hakkelend klinken.",
     "flow_prepare_hint": "Bereid eerst het materiaal voor. Deze stap genereert geen stem.",
     "flow_replace_srt": "De SRT vervangen wijzigt de projecttekst. Controleer de voorbereiding voordat je doorgaat.",
-    "flow_ready": "Nasynchronisatie klaar · volledige audiotrack samengesteld",
     "flow_listened": "Ik heb het resultaat beluisterd (optioneel)",
     "flow_continue_count": "Doorgaan · {{amount}} nieuwe fragmenten",
     "flow_generate_count": "Nasynchronisatie maken · {{amount}} nieuwe fragmenten",
@@ -1032,6 +1041,7 @@
     "mirror_none": "Voor geen enkele regel was regie nodig"
   },
   "common": {
+    "empty": "Nog niets hier",
     "stop": "Stop",
     "resume": "Hervatten",
     "paused": "Gepauzeerd",
@@ -1462,7 +1472,7 @@
     "terminal_command_conflict": "{{path}} hoort bij een andere installatie, dus VoiceStudio heeft het niet gewijzigd.",
     "close_to_tray": "Blijven draaien in het systeemvak bij sluiten",
     "close_to_tray_desc": "Bij het sluiten van het venster verdwijnt VoiceStudio naar het systeemvak in plaats van af te sluiten, zodat lopende taken doorgaan. Open het opnieuw via het pictogram in het systeemvak en kies daar Afsluiten om te stoppen. Op sommige Linux-desktops heeft het pictogram AppIndicator-ondersteuning nodig; VoiceStudio opnieuw starten opent het venster ook weer.",
-    "close_to_tray_failed": "Deze instelling kon niet worden opgeslagen. Probeer het opnieuw.",
+    "save_failed": "Deze instelling kon niet worden opgeslagen. Probeer het opnieuw.",
     "review_mode_on": "Beoordeling",
     "review_mode_off": "Snelvuur",
     "translate_agent": "Agent geschikt",
@@ -1547,6 +1557,7 @@
     "python_runtime_repair_blocked": "Automatische installatie is niet beschikbaar voor deze interpreter. Kies een andere omgeving."
   },
   "gallery": {
+    "empty_favorites": "Nog geen favorieten",
     "all_voices": "Alle stemmen ({{count}})",
     "saving": "Opslaan…",
     "trim": "Trimmen",
@@ -1744,9 +1755,16 @@
     "render_size_label": "Grootte",
     "render_speed": "Snelheid",
     "render_voice": "Stem",
-    "story": "Verhaal"
+    "story": "Verhaal",
+    "longform_active": "Er loopt een lange taak. Probeer het opnieuw als die klaar is.",
+    "project_unavailable": "Dit project is niet meer beschikbaar."
   },
   "projectActions": {
+    "open_discard_inputs": "‘{{name}}’ openen? Hiermee vervang je het huidige concept en wis je de selectie van media en ondertitels.",
+    "saved_snapshot": "De momentopname is opgeslagen. Je huidige concept blijft open.",
+    "switch": "Wisselen van project",
+    "save_new": "Opslaan en nieuw project starten",
+    "start_unsaved": "Starten zonder op te slaan",
     "open": "‘{{name}}’ openen en het huidige concept vervangen? Sla je werk eerst op.",
     "save_copy": "Kopie opslaan",
     "new": "Nieuw project",
@@ -2327,6 +2345,8 @@
     "attest_clear": "Bevestiging verwijderen"
   },
   "nav": {
+    "more_workspaces": "Meer werkruimten",
+    "pin_workspace": "{{name}} vastmaken",
     "home": "Start",
     "voice": "Stem",
     "clone_short": "Klonen",
@@ -2392,6 +2412,14 @@
     "aria_replay": "Speel {{label}} opnieuw af via de transcriber"
   },
   "setup": {
+    "drive_space": "{{free}} GiB vrij · {{needed}} GiB nodig",
+    "usage_stats": "Anonieme gebruiksstatistieken",
+    "welcome_title": "Welkom bij VoiceStudio",
+    "welcome_runtime": "Download de lokale runtime (enkele GB) om te beginnen. Je kunt later stemmodellen toevoegen.",
+    "reports_summary": "Deel technische foutrapporten met Supermetry.",
+    "analytics_summary": "Deel anonieme statistieken over gebruik en installatie.",
+    "choose_to_continue": "Kies een optie onder ‘{{section}}’ om door te gaan",
+    "privacy_ready": "Je privacykeuzes zijn gemaakt.",
     "ready_desc": "Je kunt je eerste stem maken. Stel dicteren nu in of later via Instellingen.",
     "system_preflight": "Systeem preflight",
     "system_check_desc": "Onderzoek RAM, schijf, GPU, ffmpeg en netwerk. Blokkers worden vooraf gemarkeerd, zodat u het weet voordat u gaat downloaden.",
@@ -2416,6 +2444,7 @@
     "hardware_cpu_no_nvidia": "Geen NVIDIA-GPU gevonden · CPU-versie (kleinere download)",
     "hardware_cpu_windows_arm": "Windows op Arm · CPU-versie",
     "hardware_cpu_explicit": "CPU-versie (door jou ingesteld)",
+    "configure_remote": "Externe backend instellen",
     "use_other_computer": "VoiceStudio in plaats daarvan op een andere computer gebruiken",
     "help_label": "Hulp bij installatie",
     "help_install": "Installatiehandleiding",
@@ -2565,6 +2594,8 @@
     }
   },
   "support": {
+    "sourceCode": "Broncode",
+    "contributing": "Handleiding voor bijdragen",
     "tab_support": "Ondersteuning",
     "tab_license": "Commerciële licentie",
     "toggle_label": "Ondersteuning of commerciële licentie",
@@ -2929,6 +2960,7 @@
     "pockettts_accepted_toast": "Voorwaarden van PocketTTS geaccepteerd."
   },
   "engines": {
+    "startGptSovitsServer": "Start de GPT-SoVITS-server met {{file}} op poort {{port}}.",
     "selectCpuFallback": "{{engine}}: draait op de CPU — {{reason}}",
     "selectWithCaveat": "Overgeschakeld naar {{engine}} — {{reason}}",
     "acceptLicense": "Accepteer licentie",
@@ -3068,6 +3100,7 @@
     "complete": "Voltooid"
   },
   "dubIntegrity": {
+    "pairedTiming": "Controleer de tijdcodes in beide ondertitelbestanden. Binnen elk bestand moeten de ondertitels op tijdsvolgorde staan en mogen ze elkaar niet overlappen.",
     "missingSpeech": "Spraak ontbreekt of is onleesbaar. Genereer het betreffende segment opnieuw voordat je exporteert.",
     "timingOverflow": "De spraak overschrijdt het tijdvak. Verkort de vertaling of kies een strikt tijdvak of het uitrekken van de video.",
     "sourceChanged": "De ondertitels zijn gewijzigd terwijl deze nasynchronisatie werd gemaakt. Het vorige spoor is behouden; genereer opnieuw om de nieuwe ondertitels te gebruiken.",
@@ -4404,7 +4437,9 @@
     "title": "De installatie lijkt vastgelopen",
     "stalled_hint": "De download is al vijf minuten niet gevorderd. Wacht verder, annuleer en probeer opnieuw of vraag om hulp. Download het installatielogboek om te delen.",
     "download_log": "Installatielogboek downloaden",
-    "discord": "Hulp krijgen op Discord",
+    "discord_short": "Discord",
+    "cloud": "Cloud",
+    "discord": "Word lid van onze Discord",
     "check_connection": "Downloadverbinding controleren",
     "checking": "Verbinding controleren…",
     "use_cpu": "In plaats daarvan de CPU-versie installeren",

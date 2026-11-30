@@ -144,7 +144,7 @@ Desktop-only workspaces are not advertised as available mobile features.
 ## Native iOS presentation
 
 The app supports iOS 17 and later, using system navigation and tab-bar materials, semantic system
-text styles, native capsule buttons, grouped Settings/Models forms and platform
+text styles, native rounded rectangular buttons, grouped Settings/Models forms and platform
 sheet geometry. The Home wordmark and bundled Electron artwork retain VoiceStudio's
 identity and generated palette choices. Content scrolls behind native chrome;
 All five tabs use compact leading navigation titles, with Home aligned opposite

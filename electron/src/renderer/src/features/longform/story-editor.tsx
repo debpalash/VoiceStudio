@@ -187,7 +187,7 @@ export function StoryEditor({
         <PipelineFailure fallback={previewError} onDismiss={() => setPreviewError(null)} />
       )}
       <details
-        className="group rounded-xl border border-border/60 bg-muted/20 p-3"
+        className="group studio-panel p-3"
         open={inputOpen}
         onToggle={(event) => setInputOpen(event.currentTarget.open)}
       >

@@ -44,6 +44,7 @@ from services.ffmpeg_utils import (
 from services.rvc import apply_rvc, is_enabled as rvc_is_enabled
 from services.incremental import segment_fingerprint, fit_fingerprint
 from services.dub_speech_checkpoints import SpeechCheckpoints
+from services import dub_clip_takes
 from services.dub_speech_preview import preview_path, prune_previews, save_preview
 from services.dub_issues import (
     MIN_SPOKEN_SEGMENT_S, cue_issues, describe_issues, segment_id_issues, uses_fixed_windows,
@@ -796,18 +797,25 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
             except Exception as err:  # noqa: BLE001
                 logger.debug("speech preview pruning skipped: %s", type(err).__name__)
 
-        def _save_ready(sid, path):
+        def _save_ready(sid, path, fresh):
             with _dub_jobs_lock:
                 if task_manager.is_cancelled(task_id) or source_segments_revision(job) != admitted_rev:
                     return None
-                return save_preview(os.path.dirname(dub_seg_path(job_id, "preview")), preview_render, str(sid), path)
+                job_dir = os.path.dirname(dub_seg_path(job_id, "preview"))
+                token = save_preview(job_dir, preview_render, str(sid), path)
+                if fresh:
+                    try:
+                        dub_clip_takes.record(job_dir, admitted_rev, lang_code, sid, preview_render, path)
+                    except (OSError, ValueError) as err:
+                        logger.warning("could not retain clip take: %s", type(err).__name__)
+                return token
 
-        async def _ready(index, sid, path):
+        async def _ready(index, sid, path, *, fresh=False):
             # Independent, immutable files remain playable after failure/cancel;
             # they do not claim that the assembled track has been published.
             # Where hard links are unavailable the take is copied: off the loop.
             try:
-                token = await asyncio.to_thread(_save_ready, sid, path)
+                token = await asyncio.to_thread(_save_ready, sid, path, fresh)
                 if token is None:
                     return None
                 return f"data: {json.dumps({'type': 'segment_ready', 'current': index + 1, 'total': total, 'segment': index, 'segment_id': str(sid), 'language_code': lang_code, 'preview_url': f'/dub/speech-preview/{job_id}/{preview_render}/{token}'})}\n\n"
@@ -1130,7 +1138,8 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                 if engine_id not in ("omnivoice", "cosyvoice") or getattr(backend, "runs_out_of_process", False):
                     return True, None, None
                 resident = getattr(backend, "_model", None)
-                loaded_checkpoint = getattr(resident, "_voicestudio_checkpoint", None)
+                loaded_checkpoint = (getattr(resident, "_voicestudio_proof_folder", None)
+                                     or getattr(resident, "_voicestudio_checkpoint", None))
                 if resident is not None and not loaded_checkpoint:
                     return True, None, None
                 if not _model_fp_memo:
@@ -1151,6 +1160,8 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                         # snapshot or tokenizer files across backend restarts.
                         return True, None, None
                     checkpoint = os.path.realpath(folder)
+                    if engine_id == "omnivoice" and not os.path.isdir(os.path.join(checkpoint, "audio_tokenizer")):
+                        return True, None, None
                     fp = tree_fingerprint(checkpoint)
                     files = fp[1] if len(fp) > 1 else None
                     result = (True, repr(files) if isinstance(files, tuple) else None, checkpoint)
@@ -1291,15 +1302,17 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                 "effect_preset": getattr(segment, "effect_preset", None) or "broadcast",
             }
 
-        def _fingerprint_for_segment(index, segment):
+        def _fingerprint_for_segment(index, segment, num_step):
             return segment_fingerprint({
                 "text": spoken_texts[index],
                 "target_lang": segment.target_lang,
                 "profile_id": segment.profile_id,
-                "instruct": segment.instruct,
-                "speed": segment.speed,
+                "instruct": segment.instruct or req.instruct,
+                "speed": segment.speed if segment.speed is not None else req.speed,
                 "direction": segment.direction,
                 "effect_preset": segment.effect_preset,
+                "num_step": num_step,
+                "guidance_scale": req.guidance_scale,
             }, track_lang=lang_code, voice_match=voice_match)
 
         for i, seg in enumerate(req.segments):
@@ -1336,9 +1349,9 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                         staged = _staged_seg_path(seg_id)
                         atomic_save_wav(staged, silence, backend.sample_rate)
                         _staged[seg_id] = (staged, _seg_lang_path(seg_id))
+                        step = 8 if req.preview else _job_num_step
                         _pending_seg_writes.append((
-                            i, backend.sample_rate, seg_id, _fingerprint_for_segment(i, seg),
-                            8 if req.preview else _job_num_step,
+                            i, backend.sample_rate, seg_id, _fingerprint_for_segment(i, seg, step), step,
                         ))
                         _natural_dur_records[str(seg_id)] = {"chars": 0, "dur": 0.0}
                     except Exception as error:
@@ -2038,15 +2051,16 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                 # Build the fingerprint now (cheap) but defer the disk write
                 # and job flush to the batch-write phase after the GPU loop.
                 _seg_fp = None
+                actual_steps = min(_num_step, 8) if str(seg_id) in _oom_degraded else _num_step
                 try:
                     # track_lang scopes the hash to THIS track (P1.3); the
                     # client-side recompute (/tools/incremental) sends the
                     # same code, so parity (#281 class) holds per language.
-                    _seg_fp = _fingerprint_for_segment(i, seg)
+                    _seg_fp = _fingerprint_for_segment(i, seg, actual_steps)
                 except Exception as e:
                     logger.debug("seg fingerprint skipped for %s: %s", seg_id, e)
 
-                _pending_seg_writes.append((i, backend.sample_rate, seg_id, _seg_fp, _num_step))
+                _pending_seg_writes.append((i, backend.sample_rate, seg_id, _seg_fp, actual_steps))
 
                 # RVC needs the WAV on disk, so write it immediately only
                 # when RVC is active (uncommon path).
@@ -2139,7 +2153,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                     all_segment_wavs.append(
                         _store_mix_wav(seg.start, seg.end, audio_tensor, backend.sample_rate, f"mix_{seg_id}")
                     )
-                ready = await _ready(i, seg_id, all_segment_wavs[-1][2])
+                ready = await _ready(i, seg_id, all_segment_wavs[-1][2], fresh=(_recovered_wav is None and not _from_checkpoint) or _rvc_converted)
                 if ready:
                     yield ready
                 # Check natural speech immediately, before synthesizing the rest
@@ -2316,6 +2330,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
         # ACTUAL stretched/trimmed sample positions in the mix loop below —
         # not from the plan — so subtitles land exactly on the audio.
         fitted_cues: list[dict] = []
+        playback_cues: dict[str, dict[str, float]] = {}
 
         track_path = _track_path(job_id, lang_code)
         import gc
@@ -2511,6 +2526,10 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                     start_sample = 0
                 end_sample = min(start_sample + wl, total_samples)
                 if start_sample < total_samples and end_sample > start_sample:
+                    playback_cues[str(seg_order[i])] = {
+                        "start": start_sample / sr,
+                        "end": end_sample / sr,
+                    }
                     placed = (
                         adjusted[0, :end_sample - start_sample]
                         .detach()
@@ -2578,7 +2597,13 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                     "language_code": lang_code,
                     "duration": round(track_dur, 4),
                     "timing_strategy": strategy,
+                    "publication": task_id,
+                    "playback_cues": playback_cues,
                     "source_segments": [{"start": seg.start, "end": seg.end} for seg in req.segments],
+                    "qc_inputs": {
+                        str(sid): {"text": seg.text, "start": seg.start, "end": seg.end}
+                        for sid, seg in zip(seg_order, req.segments)
+                    },
                 }
 
                 # Persist the timing strategy + (for Mode B) the per-segment stretch
@@ -2649,7 +2674,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
             f" regen={len(regen_only)}" if regen_only is not None else "",
         )
 
-        yield f"data: {json.dumps({'type': 'done', 'source_duration': orig_total_dur, 'segments_processed': total, 'language_code': lang_code, 'tracks': list(job['dubbed_tracks'].keys()), 'sync_scores': sync_scores, 'fit_status': fit_status, 'timing_strategy': strategy, 'seg_hashes': job.get('seg_hashes', {}), 'seg_num_step': job.get('seg_num_step', {})})}\n\n"
+        yield f"data: {json.dumps({'type': 'done', 'source_duration': orig_total_dur, 'segments_processed': total, 'language_code': lang_code, 'tracks': list(job['dubbed_tracks'].keys()), 'sync_scores': sync_scores, 'fit_status': fit_status, 'playback_cues': playback_cues, 'timing_strategy': strategy, 'seg_hashes': job.get('seg_hashes', {}), 'seg_num_step': job.get('seg_num_step', {})})}\n\n"
 
     if planning:
         rows = []
@@ -2673,7 +2698,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                 "silence": sum(row["action"] == "silence" for row in rows), "segments": rows,
                 "forced": len(req.regen_only or []), "language_code": lang_code, "issues": issues}
 
-    task_id = f"dub_{job_id}_{int(time.time())}"
+    task_id = f"dub_{job_id}_{uuid.uuid4().hex}"
     await task_manager.add_task(task_id, "dub_generate", _stream, task_id)
     return {"task_id": task_id}
 

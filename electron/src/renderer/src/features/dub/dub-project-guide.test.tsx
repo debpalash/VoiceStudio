@@ -52,6 +52,13 @@ it('accepts target-language SRT text and requests a missing voice', () => {
   s.segments[0].profile_id = undefined;
   expect(dubGuideState(s, 'en').nextStep).toBe('voice');
 });
+it('requires the user to choose silence for an empty translation', () => {
+  const s = session();
+  s.segments.push({ ...s.segments[0], id: 'b', text: '', translations: { en: '' } });
+  expect(dubGuideState(s, 'en').textReady).toBe(false);
+  s.segments[1].silentTranslationLanguages = ['en'];
+  expect(dubGuideState(s, 'en').textReady).toBe(true);
+});
 it('marks audio complete only for the current text, voice, settings and timings', () => {
   const s = session();
   s.tracks = ['en'];
@@ -72,7 +79,7 @@ it('does not treat partial takes or an old unknown track as a completed current 
 it('offers the next action and keeps future actions disabled', () => {
   const select = vi.fn();
   render(<DubProjectGuide session={session()} code="en" disabled={false} onSelect={select} />);
-  fireEvent.click(screen.getByRole('button', { name: /dub.guide_continue/ }));
+  fireEvent.click(screen.getByRole('button', { name: /dub.guide_audio.*dub.guide_now/ }));
   expect(select).toHaveBeenCalledWith('audio');
   expect(screen.getByRole('button', { name: /dub.guide_export/ }).hasAttribute('disabled')).toBe(
     true,
@@ -135,4 +142,10 @@ it('keeps legacy audio pending when a line has no saved take or changed since th
   s.generatedRequestKeys = { en: 'older-request' };
   s.fingerprintsByLang.en.b = 'hash-b';
   expect(dubGuideState(s, 'en').audioReady).toBe(false);
+});
+
+it('counts a project whose only cue is silent as having a source', () => {
+  const s = session();
+  s.segments = [{ ...s.segments[0], text: '', translations: { en: '' } }];
+  expect(dubGuideState(s, 'en').completed[0]).toBe(true);
 });

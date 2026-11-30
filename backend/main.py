@@ -2084,11 +2084,27 @@ class NetworkAccessMiddleware:
         pin_guard.passed(client, pin)
         # Valid PIN. Set the cookie by wrapping send to inject Set-Cookie on the
         # http.response.start message — without ever materialising the body.
-        if request.cookies.get("ov_pin") != pin:
+        from core.csrf import effective_scheme
+
+        # The PIN is a credential: keep it out of reach of scripts in the share
+        # origin (HttpOnly), out of cross-site sends (Strict), and off a
+        # plaintext hop when a TLS-terminating proxy fronts us (Secure). A plain
+        # http hop cannot carry Secure — the browser would drop the cookie — so
+        # it is conditional, exactly like ov_session.
+        secure = effective_scheme(request) == "https"
+        # A session that started over http still holds a matching cookie when
+        # the same host is later reached over TLS, and a matching value must not
+        # skip the reissue: without it that cookie never gains Secure and stays
+        # sendable over plain http.
+        if request.cookies.get("ov_pin") != pin or secure:
+            flags = "; Path=/; HttpOnly; SameSite=Strict"
+            if secure:
+                flags += "; Secure"
+
             async def send_with_cookie(message):
                 if message["type"] == "http.response.start":
                     headers = MutableHeaders(scope=message)
-                    headers.append("set-cookie", f"ov_pin={pin}; Path=/; SameSite=Lax")
+                    headers.append("set-cookie", f"ov_pin={pin}{flags}")
                 await send(message)
 
             return await self.app(scope, receive, send_with_cookie)

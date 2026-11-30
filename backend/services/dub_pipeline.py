@@ -27,6 +27,7 @@ moving them is a follow-up.
 from __future__ import annotations
 
 import asyncio
+import contextlib
 import hashlib
 import json
 import logging
@@ -39,6 +40,7 @@ import sys
 import threading
 import time
 from collections import OrderedDict
+from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
 from typing import AsyncIterator, Optional
 
@@ -137,24 +139,75 @@ _dub_jobs: dict[str, dict] = {}
 _dub_jobs_lock = threading.RLock()
 
 
+#: Tries at replacing a job file that another job or an export also links. On
+#: Windows a reader can hold its name for a moment.
+_REPLACE_TRIES = 3
+_REPLACE_WAIT_S = 0.1
+
+
+def _linked_elsewhere(path: str) -> bool:
+    """Whether another hard link (a fork's, or a ZIP export's) names this file."""
+    try:
+        return os.stat(path).st_nlink > 1
+    except OSError:
+        return False
+
+
+def _replace_job_file(staged: str, dest: str) -> None:
+    """``os.replace``, retried briefly while ``dest`` is linked elsewhere."""
+    for attempt in range(_REPLACE_TRIES):
+        try:
+            os.replace(staged, dest)
+            return
+        except OSError:
+            if attempt == _REPLACE_TRIES - 1 or not _linked_elsewhere(dest):
+                raise
+            time.sleep(_REPLACE_WAIT_S)
+
+
 def _copy_into_job(source: str, dest: str) -> None:
     """Copy a reused artifact into a job by replacement, never by writing in place.
 
-    A ZIP export may hold a hard link to the current file; replacing the name
-    leaves that link whole. If the name cannot be replaced (Windows, while a
-    reader has it open), fall back to the in-place copy.
+    A fork or a ZIP export may hold a hard link to the current file; replacing
+    the name leaves that link whole. If the name cannot be replaced (Windows,
+    while a reader has it open), a file nothing else links is copied in place.
+    A file linked elsewhere is never written in place, because that would
+    change what the other link reads: the error is raised and ``dest`` is left
+    as it was.
     """
     staged = f"{dest}.{uuid.uuid4().hex}.tmp"
     try:
         shutil.copy2(source, staged)
-        os.replace(staged, dest)
+        _replace_job_file(staged, dest)
     except OSError as exc:
-        logger.info("Reused dub artifact copied in place (%s)", type(exc).__name__)
         try:
             os.unlink(staged)
         except OSError:
             pass  # never created, or already moved
+        if _linked_elsewhere(dest):
+            raise
+        logger.info("Reused dub artifact copied in place (%s)", type(exc).__name__)
         shutil.copy2(source, dest)
+
+
+def _move_into_job(source: str, dest: str) -> None:
+    """Move a prepared artifact into a job by replacement, never by writing in place.
+
+    A fork or a ZIP export may hold a hard link to the current file; replacing
+    the name leaves that link whole. ``shutil.move`` copies over an existing
+    destination on Windows, which writes through such a link. If the name
+    cannot be replaced (Windows, while a reader has it open), a file nothing
+    else links is moved with ``shutil.move``. A file linked elsewhere is never
+    written in place: the error is raised, ``dest`` is left as it was and
+    ``source`` stays where it is.
+    """
+    try:
+        _replace_job_file(source, dest)
+    except OSError as exc:
+        if _linked_elsewhere(dest):
+            raise
+        logger.info("Prepared dub artifact moved in place (%s)", type(exc).__name__)
+        shutil.move(source, dest)
 
 #: Ingests currently running. Used only so "clear history" can also sweep a job
 #: that has no row yet — it would appear in no id list otherwise.
@@ -550,15 +603,23 @@ def _expire_withdrawn(now: float, protected: int = 0) -> None:
     markers — which is what broke CI. The bound therefore is
     ``cap + one purge``, not ``cap``.
     """
+    # A marker whose id's directory is claimed (a fork is still running under
+    # it) outlives both limits: the fork's publication guard reads it, and
+    # dropping it would let a deleted job reappear. It goes once the claim does.
     cutoff = now - _WITHDRAWN_TTL_S
-    while _withdrawn_jobs:
-        _, deleted_at = next(iter(_withdrawn_jobs.items()))
+    for job_id, deleted_at in list(_withdrawn_jobs.items()):
         if deleted_at >= cutoff:
             break
-        _withdrawn_jobs.popitem(last=False)
+        if job_id not in _job_dir_claims:
+            del _withdrawn_jobs[job_id]
     floor = max(_WITHDRAWN_MAX, protected)
-    while len(_withdrawn_jobs) > floor:
-        _withdrawn_jobs.popitem(last=False)
+    excess = len(_withdrawn_jobs) - floor
+    for job_id in list(_withdrawn_jobs):
+        if excess <= 0:
+            break
+        if job_id not in _job_dir_claims:
+            del _withdrawn_jobs[job_id]
+            excess -= 1
 
 
 def begin_ingest(job_id: str) -> None:
@@ -689,6 +750,277 @@ def attach_external_stems(job_id: str, vocals: str, no_vocals: str | None) -> bo
         save_job(job_id, {**job, **updates}, job.get("filename") or "", duration, strict=True)
         job.update(updates)
     return bed is not None
+
+
+#: The ingest layer of a job record: its media and their properties. A fork
+#: carries these; transcription, voice references and render state stay with
+#: the job that made them.
+_FORK_FIELDS = (
+    "video_path",
+    "audio_path",
+    "vocals_path",
+    "no_vocals_path",
+    "thumb_path",
+    "duration",
+    "filename",
+    "scene_cuts",
+    "youtube_subs",
+    "media_language",
+    "input_type",
+    "source_lang_override",
+    "separate_background",
+    "background_separation",
+    "external_stems",
+)
+#: Ingest artifacts kept by file presence rather than in the record.
+_FORK_FILES = ("audio_hq.wav",)
+#: Present in a fork's directory until the fork is saved: it tells a retry that
+#: the directory is an unfinished fork's, safe to clear.
+_FORK_MARKER = ".fork-incomplete"
+
+
+#: Ids whose directory one operation holds: a fork creating it, or a delete
+#: removing it. Guarded by ``_dub_jobs_lock``, so taking a claim happens in
+#: the same step as setting, reading or clearing the id's tombstone.
+_job_dir_claims: set[str] = set()
+
+
+def _release_job_dir(job_id: str) -> None:
+    with _dub_jobs_lock:
+        _job_dir_claims.discard(job_id)
+
+
+@contextlib.contextmanager
+def purge_jobs_claiming_dirs(
+    job_ids: Iterable[str] | Callable[[], Iterable[str]],
+    *,
+    delete_rows: Callable[[], None],
+    include_inflight: bool = False,
+) -> Iterator[set[str]]:
+    """:func:`purge_jobs` for a delete that also removes job directories.
+
+    ``job_ids`` may be a callable: it then runs in the locked step, so the ids
+    it selects cannot differ from the rows ``delete_rows`` removes (a fork that
+    saves in between is neither missed nor left half-removed).
+
+    Yields the ids whose directory is the caller's to remove, and holds those
+    directories until the block ends. An id that a fork is still creating is
+    left out: the purge has withdrawn that fork in the same locked step, so it
+    stops at its next file and removes what it made. A delete therefore never
+    removes a directory under a running fork, and never touches what another
+    job puts at that path once the fork is gone.
+    """
+    with _dub_jobs_lock:
+        ids = list(job_ids() if callable(job_ids) else job_ids)
+        purge_jobs(ids, delete_rows=delete_rows, include_inflight=include_inflight)
+        mine = {job_id for job_id in ids if job_id not in _job_dir_claims}
+        _job_dir_claims.update(mine)
+    try:
+        yield mine
+    finally:
+        with _dub_jobs_lock:
+            _job_dir_claims.difference_update(mine)
+
+
+def _link_or_copy(src: str, dst: str) -> None:
+    """Hard-link ``src`` to ``dst``, copying where the volume cannot link.
+
+    A linked file is shared by both jobs: replace it (write elsewhere, then
+    ``os.replace``), never rewrite it in place.
+    """
+    try:
+        os.link(src, dst)
+    except FileExistsError:
+        raise  # never copy over a file that is already there: it may be shared
+    except OSError as exc:
+        logger.info(
+            "Dub fork: could not hard-link %s (%s); copying it instead",
+            log_safe(os.path.basename(src)), log_safe(exc.strerror or type(exc).__name__),
+        )
+        shutil.copy2(src, dst)
+
+
+def fork_job(source_id: str, new_id: str) -> dict:
+    """Create ``new_id`` as a new job over ``source_id``'s prepared media.
+
+    For rendering the same media again, in another voice for example, without
+    uploading, extracting or separating it a second time. Media inside the
+    source's directory are hard-linked into the new one (copied where the
+    volume cannot link), so each job keeps its files when the other is deleted.
+    The thumbnail is always copied. Paths outside the directory, which the
+    preparation cache can produce, are carried as they are. Transcription,
+    voice references and render state stay with the source.
+
+    Raises ``LookupError`` for an unknown source, ``FileExistsError`` for an id
+    that is taken (a job, or a history row, already has it) or that an ingest,
+    a fork or a delete is still working on,
+    and ``ValueError`` for an unusable id, a source that has no media, is still
+    being prepared or has lost a media file, or a new job that was deleted
+    while it was being created.
+    """
+    source_dir, new_dir = safe_job_dir(source_id), safe_job_dir(new_id)
+    if new_dir is None or len(new_id) > 64 or not re.fullmatch(r"[A-Za-z0-9_-]+", new_id):
+        raise ValueError("Invalid job_id. Must be alphanumeric + hyphens/underscores only, ≤64 chars.")
+    job = get_job(source_id) if source_dir else None
+    if job is None:
+        raise LookupError("Dub job not found")
+    if not job.get("audio_path"):
+        # A subtitle-only job (POST /dub/from-srt) has cues and no media to share.
+        raise ValueError("This job has no prepared media to fork")
+    with _dub_jobs_lock:
+        if source_id in _inflight_jobs:
+            raise ValueError("Wait for media preparation before forking this job")
+        if new_id in _job_dir_claims or new_id in _inflight_jobs or new_id in _dub_jobs:
+            raise FileExistsError(new_id)
+        if _history_row_exists(new_id):
+            # A row whose directory is gone is an earlier job's: its language and
+            # content hash are not this fork's to inherit, and it is not ours to drop.
+            raise FileExistsError(new_id)
+        # From here until the fork ends, a delete of the new id leaves its
+        # directory to the fork, so no other job can reserve the id meanwhile.
+        _job_dir_claims.add(new_id)
+        # In progress from the moment of the claim, so "clear history" withdraws
+        # the fork whatever step it is at. Not begin_ingest: it would clear a
+        # tombstone that a delete sets after this.
+        _inflight_jobs.add(new_id)
+        # The id has no job, so a tombstone here is an earlier job's. One that a
+        # delete sets after this stays, and withdraws the fork.
+        _withdrawn_jobs.pop(new_id, None)
+    try:
+        if os.path.lexists(new_dir):
+            _remove_abandoned_fork_dir(new_id, new_dir)  # FileExistsError unless it is an unfinished fork's
+        os.makedirs(new_dir, exist_ok=False)  # atomic reservation; FileExistsError: the id is taken
+        with open(os.path.join(new_dir, _FORK_MARKER), "wb"):
+            pass  # until the fork is saved, a later attempt may clear this directory
+    except BaseException:
+        end_ingest(new_id)
+        _release_job_dir(new_id)
+        raise
+    try:
+        return _fork_into(job, source_id, source_dir, new_id, new_dir)  # lets go of the claim as it saves
+    except BaseException:
+        _release_job_dir(new_id)
+        raise
+
+
+def _history_row_exists(job_id: str) -> bool:
+    with db_conn() as conn:
+        return conn.execute("SELECT 1 FROM dub_history WHERE id=?", (job_id,)).fetchone() is not None
+
+
+def _remove_abandoned_fork_dir(new_id: str, new_dir: str) -> None:
+    """Clear the directory a fork left behind when its own cleanup failed.
+
+    Only a directory that still carries the fork marker, with no saved job
+    under its id, qualifies; anything else is a job's and stays
+    (``FileExistsError``). The caller holds the id's claim.
+    """
+    if not os.path.isfile(os.path.join(new_dir, _FORK_MARKER)) or os.path.islink(new_dir):
+        raise FileExistsError(new_id)
+    logger.warning("Dub fork: clearing the unfinished directory of an earlier attempt for %s", log_safe(new_id))
+    errors: list[str] = []
+    shutil.rmtree(new_dir, onerror=lambda _fn, path, exc: errors.append(os.path.basename(path)))
+    if errors or os.path.lexists(new_dir):
+        logger.error("Dub fork: could not clear the unfinished directory for %s", log_safe(new_id))
+        raise FileExistsError(new_id)
+
+
+def _fork_into(job: dict, source_id: str, source_dir: str, new_id: str, new_dir: str) -> dict:
+    """Fill and save the directory :func:`fork_job` reserved, or remove it.
+
+    Saving the job and letting go of the directory claim are one step, so a
+    delete finds either a fork still running, which it withdraws, or a saved
+    job with nothing held, which it removes like any other.
+    """
+    real_source = os.path.realpath(source_dir)
+
+    def place(src: str, dst: str, put=None) -> None:
+        with _dub_jobs_lock:
+            withdrawn = new_id in _withdrawn_jobs
+        if withdrawn:  # stop here: the delete has left this directory to the fork
+            raise ValueError("The new job was deleted while it was being created")
+        (put or _link_or_copy)(src, dst)
+
+    def abandon() -> None:
+        # The mark goes first: once the directory is gone, an upload may
+        # reserve the id, and its own mark must not be the one ended here.
+        end_ingest(new_id)
+        errors: list[str] = []
+        shutil.rmtree(new_dir, onerror=lambda _fn, path, exc: errors.append(os.path.basename(path)))
+        if errors:
+            # Keep the marker (rmtree may have taken it first) so a retry with this id clears the rest.
+            with contextlib.suppress(OSError):
+                with open(os.path.join(new_dir, _FORK_MARKER), "wb"):
+                    pass
+            logger.error(
+                "Dub fork: could not remove %d file(s) of the abandoned job %s; a retry with this id clears them",
+                len(errors), log_safe(new_id),
+            )
+
+    try:
+        record = {key: job.get(key) for key in _FORK_FIELDS}
+        for key in ("video_path", "audio_path", "vocals_path", "no_vocals_path", "thumb_path"):
+            path = record.get(key)
+            if not path:
+                continue
+            if os.path.dirname(os.path.realpath(path)) != real_source:
+                # Borrowed from another job: carried as it is, so it has to be there.
+                if key == "thumb_path" and not os.path.isfile(path):
+                    record[key] = None  # a thumbnail is optional
+                elif not os.path.isfile(path):
+                    raise ValueError(f"The source job's {os.path.basename(path)} is missing")
+                continue
+            if not os.path.isfile(path):
+                if key == "thumb_path":
+                    record[key] = None  # a thumbnail is optional
+                    continue
+                if not os.path.isdir(real_source):
+                    raise LookupError("Dub job not found")
+                # Never carry a path into the source's directory for a file that
+                # is not there: the fork would be saved without media to read.
+                raise ValueError(f"The source job's {os.path.basename(path)} is missing")
+            record[key] = os.path.join(new_dir, os.path.basename(path))
+            if os.path.exists(record[key]):
+                continue  # two fields naming one file
+            # The thumbnail is copied, not linked: preparing a job again writes it in place.
+            place(path, record[key], shutil.copy2 if key == "thumb_path" else None)
+        for name in _FORK_FILES:
+            src, dst = os.path.join(source_dir, name), os.path.join(new_dir, name)
+            if os.path.isfile(src) and not os.path.exists(dst):
+                place(src, dst)
+        record.update(segments=None, dubbed_tracks={}, forked_from=source_id)
+        with _dub_jobs_lock:
+            if new_id in _withdrawn_jobs:
+                raise ValueError("The new job was deleted while it was being created")
+            if _dub_jobs.get(source_id) is not job:
+                # The source was deleted (and perhaps made again) while its media
+                # were being shared: the duration and cuts in the record are the
+                # old job's, and the files may be the new one's.
+                raise LookupError("Dub job not found")
+            # Durable before visible: a fork the caller is told about must
+            # survive a restart, and a failed write must not leave a job in
+            # memory whose directory is about to be removed.
+            save_job(
+                new_id, record, record.get("filename") or "", float(record.get("duration") or 0.0), strict=True,
+            )
+            _dub_jobs[new_id] = record
+            with contextlib.suppress(OSError):
+                os.remove(os.path.join(new_dir, _FORK_MARKER))
+            end_ingest(new_id)
+            _release_job_dir(new_id)
+    except FileNotFoundError:
+        # A directory went away underneath the fork: the source's, unless
+        # something outside the delete routes removed the new one.
+        abandon()
+        with _dub_jobs_lock:
+            withdrawn = new_id in _withdrawn_jobs
+        if withdrawn:
+            raise ValueError("The new job was deleted while it was being created") from None
+        raise LookupError("Dub job not found") from None
+    except BaseException:
+        abandon()  # the directory is this fork's alone while the claim is held
+        raise
+    return record
 
 
 async def aput_and_save_job(job_id: str, job: dict, **kwargs) -> bool:
@@ -1296,6 +1628,7 @@ def yt_download_sync(
     fetch_subs: bool = False,
     sub_langs: list[str] | None = None,
     progress_hook=None,
+    metadata: dict | None = None,
     cookie_file: str | None = None,
     cancel_event: threading.Event | None = None,
 ) -> tuple[str, str, list[str]]:
@@ -1476,6 +1809,8 @@ def yt_download_sync(
     _stop_if_cancelled()
     video_path = _ensure_browser_playable_mp4(video_path)
     title = info.get("title") or os.path.basename(video_path)
+    if metadata is not None:
+        metadata["language"] = info.get("language")
 
     sub_files: list[str] = []
     _stop_if_cancelled()
@@ -1487,8 +1822,13 @@ def yt_download_sync(
         if not langs:
             logger.info("No captions available on %s (skipping subtitle pass)", log_safe(url))
         else:
+            if progress_hook:
+                progress_hook({"status": "captions"})
             sub_opts = {
                 **ydl_opts,
+                # Caption files each start at zero bytes. Keep cancellation but
+                # do not present their individual transfers as video progress.
+                "progress_hooks": [_stop_if_cancelled],
                 "skip_download": True,
                 "writesubtitles": True,
                 "writeautomaticsub": True,
@@ -1713,6 +2053,7 @@ async def ingest_pipeline(
     demucs_start, demucs_done, scene_start, scene_done, ready, error, cancelled.
     """
     youtube_subs_by_lang: dict[str, list[dict]] = {}
+    download_metadata: dict = {}
     # Audio-only jobs (#119) skip scene detection + thumbnailing below; the
     # transcribe → translate → TTS core is identical.
     input_type = (source.get("input_type") or "video").lower()
@@ -1739,7 +2080,9 @@ async def ingest_pipeline(
             def _yt_progress(d: dict) -> None:
                 nonlocal _last_pct
                 status = d.get("status")
-                if status == "downloading":
+                if status == "captions":
+                    loop.call_soon_threadsafe(dl_queue.put_nowait, ("caption_download_start", {}))
+                elif status == "downloading":
                     total = d.get("total_bytes") or d.get("total_bytes_estimate") or 0
                     cur = d.get("downloaded_bytes") or 0
                     if total > 0:
@@ -1751,27 +2094,28 @@ async def ingest_pipeline(
                                 "speed_bps": d.get("speed") or 0,
                                 "eta_s": d.get("eta"),
                             }
-                            loop.call_soon_threadsafe(dl_queue.put_nowait, payload)
+                            loop.call_soon_threadsafe(dl_queue.put_nowait, ("download_progress", payload))
 
             stop_download = threading.Event()
             dl_task = asyncio.create_task(asyncio.to_thread(
                 yt_download_sync, url, job_dir,
                 fetch_subs=fetch_subs, sub_langs=sub_langs,
                 progress_hook=_yt_progress,
+                metadata=download_metadata,
                 cookie_file=cookie_file,
                 cancel_event=stop_download,
             ))
             try:
                 while not dl_task.done():
                     try:
-                        payload = await asyncio.wait_for(dl_queue.get(), timeout=0.5)
-                        yield prep_event("download_progress", **payload)
+                        event_type, payload = await asyncio.wait_for(dl_queue.get(), timeout=0.5)
+                        yield prep_event(event_type, **payload)
                     except asyncio.TimeoutError:
                         continue
                 # Drain any final queued events.
                 while not dl_queue.empty():
-                    payload = dl_queue.get_nowait()
-                    yield prep_event("download_progress", **payload)
+                    event_type, payload = dl_queue.get_nowait()
+                    yield prep_event(event_type, **payload)
                 video_path, title, sub_files = await dl_task
             except Exception as e:
                 logger.error("Download failed for job %s: %s", log_safe(job_id), log_safe(e))
@@ -1974,6 +2318,7 @@ async def ingest_pipeline(
                 "dubbed_tracks": {},
                 "scene_cuts": scene_cuts,
                 "youtube_subs": youtube_subs_by_lang or None,
+                "media_language": download_metadata.get("language"),
                 "input_type": input_type,
                 "source_lang_override": source.get("source_lang"),
                 "separate_background": separate_background,
@@ -2005,6 +2350,7 @@ async def ingest_pipeline(
                 "dubbed_tracks": {},
                 "scene_cuts": [],
                 "youtube_subs": youtube_subs_by_lang or None,
+                "media_language": download_metadata.get("language"),
                 "input_type": input_type,
                 "source_lang_override": source.get("source_lang"),
                 "separate_background": separate_background,
@@ -2060,8 +2406,8 @@ async def ingest_pipeline(
                             os.path.splitext(os.path.basename(audio_hq_path or audio_path))[0],
                         )
                         if os.path.exists(os.path.join(demucs_out, "vocals.wav")):
-                            shutil.move(os.path.join(demucs_out, "vocals.wav"), vocals_path)
-                            shutil.move(os.path.join(demucs_out, "no_vocals.wav"), no_vocals_path)
+                            _move_into_job(os.path.join(demucs_out, "vocals.wav"), vocals_path)
+                            _move_into_job(os.path.join(demucs_out, "no_vocals.wav"), no_vocals_path)
                             shutil.rmtree(os.path.join(job_dir, "htdemucs"), ignore_errors=True)
                     except asyncio.CancelledError:
                         raise

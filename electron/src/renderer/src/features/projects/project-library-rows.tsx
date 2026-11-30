@@ -1,0 +1,335 @@
+import type { Profile, HistoryItem } from '@/lib/api/types';
+import type { UseNavigateResult } from '@tanstack/react-router';
+import { type ExportRecord, type LibraryRow } from './project-actions';
+import { PlayInDockButton } from '@/components/now-playing-dock';
+import { takePlaybackKind } from '@/lib/audio/playback-kind';
+import { ProfileAvatar } from '@/components/profile-avatar';
+import { type Mode } from '../longform/longform-session';
+import {
+  AudioLinesIcon,
+  BookOpenIcon,
+  ClockIcon,
+  DownloadIcon,
+  FileTextIcon,
+  FilmIcon,
+  FingerprintIcon,
+  FolderOpenIcon,
+  PencilIcon,
+  TrashIcon,
+} from 'lucide-react';
+import { Button } from '@/components/ui/button';
+import { reuseWithFeedback } from '../clone/reuse-feedback';
+import { Input } from '@/components/ui/input';
+import { VirtualGrid, VirtualList } from '@/components/virtual-list';
+import { apiPath } from '@/lib/api/client';
+import { runRendererTask } from '@/lib/global-error-recovery';
+import { isImeComposing } from '@/lib/ime';
+import { patchCloneSettings } from '@/lib/store/clone-settings';
+import { preferredTranscript } from '@shared/utils/transcriptionFormat';
+import { RenderDisclosure } from './render-details';
+import type { Dispatch } from 'react';
+import type { SetStateAction } from 'react';
+import type { RefObject } from 'react';
+import type { TFunction } from 'i18next';
+
+function when(value: number): string {
+  if (!value) return '';
+  return new Intl.DateTimeFormat([], {
+    dateStyle: 'medium',
+    timeStyle: 'short',
+  }).format(value);
+}
+
+interface ProjectLibraryRowsProps {
+  visible: LibraryRow[];
+  t: TFunction<'translation', undefined>;
+  view: 'grid' | 'list';
+  locked: boolean;
+  selected: Set<string>;
+  setSelected: Dispatch<SetStateAction<Set<string>>>;
+  setConfirm: Dispatch<
+    SetStateAction<{ id: string; kind: 'dub' | Mode; action: 'open' | 'rename' } | null>
+  >;
+  useProfile: (profile: Profile) => Promise<void>;
+  navigate: UseNavigateResult<string>;
+  reuseTake: (listed: HistoryItem) => Promise<void>;
+  reveal: (record: ExportRecord) => Promise<void>;
+  setRename: Dispatch<SetStateAction<string>>;
+  requestDelete: (targets: LibraryRow[]) => void;
+  confirm: { id: string; kind: 'dub' | Mode; action: 'open' | 'rename' } | null;
+  rename: string;
+  apply: () => Promise<void>;
+  hasStagedInputs: boolean;
+  busy: boolean;
+  scrollRef: RefObject<HTMLElement | null>;
+}
+
+export function ProjectLibraryRows({
+  visible,
+  t,
+  view,
+  locked,
+  selected,
+  setSelected,
+  setConfirm,
+  useProfile,
+  navigate,
+  reuseTake,
+  reveal,
+  setRename,
+  requestDelete,
+  confirm,
+  rename,
+  apply,
+  hasStagedInputs,
+  busy,
+  scrollRef,
+}: ProjectLibraryRowsProps) {
+  return (
+    <div>
+      {(() => {
+        const renderRow = (row: (typeof visible)[number]) => {
+          const typeLabel = t(
+            row.kind === 'dub'
+              ? 'projects.dub_projects'
+              : row.kind === 'stories'
+                ? 'projects.stories'
+                : row.kind === 'audiobooks'
+                  ? 'projects.audiobooks'
+                  : row.kind === 'profiles'
+                    ? 'projects.voice_profiles'
+                    : row.kind === 'transcripts'
+                      ? 'projects.transcripts'
+                      : row.kind === 'history'
+                        ? 'projects.history'
+                        : 'projects.exports',
+          );
+          return (
+            <article
+              key={row.key}
+              className={
+                view === 'grid'
+                  ? 'flex min-w-0 flex-col gap-4 studio-panel p-4'
+                  : 'flex min-w-0 flex-wrap items-center gap-3 py-3'
+              }
+            >
+              <div className="flex min-w-0 flex-1 items-center gap-3">
+                <input
+                  type="checkbox"
+                  className="size-4 shrink-0 accent-primary"
+                  disabled={locked}
+                  aria-label={t('projects.select_item', { name: row.name })}
+                  checked={selected.has(row.key)}
+                  onChange={(event) => {
+                    const checked = event.target.checked;
+                    setSelected((current) => {
+                      const next = new Set(current);
+                      if (checked) next.add(row.key);
+                      else next.delete(row.key);
+                      return next;
+                    });
+                  }}
+                />
+                {row.profile ? (
+                  <ProfileAvatar name={row.profile.name} imageUrl={row.profile.image_url} />
+                ) : (
+                  <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted/60 text-muted-foreground">
+                    {row.kind === 'dub' ? (
+                      <FilmIcon className="size-4" />
+                    ) : row.kind === 'audiobooks' ? (
+                      <BookOpenIcon className="size-4" />
+                    ) : row.kind === 'profiles' ? (
+                      <FingerprintIcon className="size-4" />
+                    ) : row.kind === 'transcripts' ? (
+                      <FileTextIcon className="size-4" />
+                    ) : row.kind === 'exports' ? (
+                      <DownloadIcon className="size-4" />
+                    ) : (
+                      <AudioLinesIcon className="size-4" />
+                    )}
+                  </div>
+                )}
+                <div className="min-w-0 flex-1">
+                  {row.projectKind ? (
+                    <Button
+                      className="h-auto max-w-full justify-start p-0 text-left font-medium whitespace-normal hover:bg-transparent"
+                      variant="ghost"
+                      disabled={locked}
+                      onClick={() =>
+                        setConfirm({
+                          id: row.id,
+                          kind: row.projectKind!,
+                          action: 'open',
+                        })
+                      }
+                    >
+                      <span className="line-clamp-2">{row.name}</span>
+                    </Button>
+                  ) : (
+                    <h2 className="line-clamp-2 text-sm font-medium">{row.name}</h2>
+                  )}
+                  <p className="mt-1 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+                    <span>{typeLabel}</span>
+                    {row.subtitle && <span>{row.subtitle}</span>}
+                    {row.updatedAt > 0 && (
+                      <span className="inline-flex items-center gap-1">
+                        <ClockIcon className="size-3" />
+                        {when(row.updatedAt)}
+                      </span>
+                    )}
+                  </p>
+                  {row.render ? <RenderDisclosure render={row.render} /> : null}
+                </div>
+              </div>
+              <div className="flex shrink-0 items-center gap-1">
+                {row.profile && (
+                  <Button size="sm" variant="outline" onClick={() => void useProfile(row.profile!)}>
+                    {t('clone.select_profile')}
+                  </Button>
+                )}
+                {row.transcript && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    onClick={() => {
+                      const transcript = row.transcript!;
+                      patchCloneSettings({
+                        text: preferredTranscript(transcript),
+                        ...(transcript.language && transcript.language !== 'unknown'
+                          ? { language: transcript.language }
+                          : {}),
+                      });
+                      runRendererTask('Open profile in voice cloning', () =>
+                        navigate({ to: '/clone' }),
+                      );
+                    }}
+                  >
+                    <FileTextIcon />
+                    {t('clone.text_label')}
+                  </Button>
+                )}
+                {row.take && (
+                  <>
+                    <PlayInDockButton
+                      src={apiPath('/audio/' + encodeURIComponent(row.take.audio_path))}
+                      source={'take-' + row.take.id}
+                      title={row.name}
+                      kind={takePlaybackKind(row.take.mode)}
+                      duration={row.take.duration_seconds}
+                    />
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => void reuseWithFeedback(() => reuseTake(row.take!), t)}
+                    >
+                      {t('clone.history_reuse')}
+                    </Button>
+                  </>
+                )}
+                {row.export && (
+                  <Button size="sm" variant="outline" onClick={() => void reveal(row.export!)}>
+                    <FolderOpenIcon />
+                    {t('clone.reveal')}
+                  </Button>
+                )}
+                {row.render && (
+                  <PlayInDockButton
+                    src={apiPath('/audio/' + encodeURIComponent(row.render.output))}
+                    source={'projects-render-' + row.render.job_id}
+                    title={row.name}
+                    kind={row.render.type === 'story' ? 'story' : 'audiobook'}
+                  />
+                )}
+                {row.projectKind && (
+                  <>
+                    <Button
+                      variant="ghost"
+                      size="icon-sm"
+                      aria-label={t('sidebar.rename') + ' ' + row.name}
+                      disabled={locked}
+                      onClick={() => {
+                        setRename(row.name);
+                        setConfirm({
+                          id: row.id,
+                          kind: row.projectKind!,
+                          action: 'rename',
+                        });
+                      }}
+                    >
+                      <PencilIcon />
+                    </Button>
+                  </>
+                )}
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
+                  aria-label={t('common.delete') + ' ' + row.name}
+                  disabled={locked}
+                  onClick={() => requestDelete([row])}
+                >
+                  <TrashIcon />
+                </Button>
+              </div>
+              {row.projectKind && confirm?.id === row.id && confirm.kind === row.projectKind && (
+                <div className="flex w-full flex-wrap items-center gap-3 rounded-lg bg-muted/40 p-3 text-sm">
+                  {confirm.action === 'rename' ? (
+                    <Input
+                      className="min-w-48 flex-1"
+                      autoFocus
+                      aria-label={t('stories.projectName')}
+                      value={rename}
+                      onChange={(event) => setRename(event.target.value)}
+                      disabled={locked}
+                      onKeyDown={(event) => {
+                        if (isImeComposing(event)) return;
+                        if (event.key === 'Enter' && rename.trim()) void apply();
+                        if (event.key === 'Escape') setConfirm(null);
+                      }}
+                    />
+                  ) : (
+                    <span className="flex-1">
+                      {t(
+                        row.projectKind === 'dub' && hasStagedInputs
+                          ? 'projectActions.open_discard_inputs'
+                          : 'projectActions.open',
+                        { name: row.name },
+                      )}
+                    </span>
+                  )}
+                  <Button
+                    variant="default"
+                    disabled={locked || (confirm.action === 'rename' && !rename.trim())}
+                    onClick={() => void apply()}
+                  >
+                    {t(confirm.action === 'rename' ? 'sidebar.rename_save' : 'common.confirm')}
+                  </Button>
+                  <Button variant="ghost" disabled={busy} onClick={() => setConfirm(null)}>
+                    {t('common.cancel')}
+                  </Button>
+                </div>
+              )}
+            </article>
+          );
+        };
+        return view === 'grid' ? (
+          <VirtualGrid
+            items={visible}
+            scrollRef={scrollRef}
+            getKey={(row) => row.key}
+            estimateRowSize={190}
+            renderCard={renderRow}
+          />
+        ) : (
+          <VirtualList
+            items={visible}
+            scrollRef={scrollRef}
+            getKey={(row) => row.key}
+            estimateSize={72}
+            rowClassName="border-b border-border/50 last:border-b-0"
+            renderRow={renderRow}
+          />
+        );
+      })()}
+    </div>
+  );
+}

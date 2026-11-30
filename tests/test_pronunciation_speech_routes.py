@@ -156,13 +156,14 @@ def test_incremental_dub_detects_only_changed_effective_saved_pronunciations(
         ])
     ]
     ids = ["voice", "global", "unrelated", "inline"]
-    events = dub.run(segments=segments, segment_ids=ids, language="English")
+    steps = 4
+    events = dub.run(segments=segments, segment_ids=ids, language="English", num_step=steps)
     assert any(event["type"] == "done" for event in events), events
     stored = dict(dub.job["seg_hashes_by_lang"]["en"])
 
     def plan():
         response = client.post("/tools/incremental", json={
-            "segments": [dict(segment, id=sid) for sid, segment in zip(ids, segments)],
+            "segments": [dict(segment, id=sid, num_step=steps) for sid, segment in zip(ids, segments)],
             "stored_hashes": stored, "lang": "en",
         })
         assert response.status_code == 200, response.text
@@ -179,7 +180,7 @@ def test_incremental_dub_detects_only_changed_effective_saved_pronunciations(
     unchanged_audio = {sid: (dub.path / f"seg_en_{sid}.wav").read_bytes() for sid in ids[1:]}
     fake_engine.calls.clear()
     events = dub.run(segments=segments, segment_ids=ids, language="English",
-                     regen_only=changed["stale"])
+                     regen_only=changed["stale"], num_step=steps)
     assert any(event["type"] == "done" for event in events), events
     assert [text for text, _kwargs in fake_engine.calls] == ["puppies"]
     assert all((dub.path / f"seg_en_{sid}.wav").read_bytes() == audio
@@ -188,7 +189,7 @@ def test_incremental_dub_detects_only_changed_effective_saved_pronunciations(
     # Fit-only assembly continues to reuse the now-current speech cache.
     fake_engine.calls.clear()
     events = dub.run(segments=segments, segment_ids=ids, language="English",
-                     regen_only=[], timing_strategy="strict_slot")
+                     regen_only=[], timing_strategy="strict_slot", num_step=steps)
     assert any(event["type"] == "done" for event in events), events
     assert not fake_engine.calls
 
@@ -201,10 +202,11 @@ def test_incremental_spoken_language_can_differ_from_track_code(
         dict(start=0, end=1, text="cats", profile_id="pron-voice"),
         dict(start=1, end=2, text="cats", profile_id="pron-voice", target_lang="en"),
     ]
-    events = dub.run(segments=segments, segment_ids=["auto", "english"], language="Auto")
+    steps = 4
+    events = dub.run(segments=segments, segment_ids=["auto", "english"], language="Auto", num_step=steps)
     assert any(event["type"] == "done" for event in events), events
     body = {
-        "segments": [dict(segment, id=sid)
+        "segments": [dict(segment, id=sid, num_step=steps)
                      for sid, segment in zip(["auto", "english"], segments)],
         "stored_hashes": dub.job["seg_hashes_by_lang"]["en"],
         "lang": "en", "language": "Auto",

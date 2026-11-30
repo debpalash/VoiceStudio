@@ -1,19 +1,30 @@
-import { useRef, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
+import { Store, useStore } from '@tanstack/react-store';
 import { useTranslation } from 'react-i18next';
 import { SaveIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { apiJson, describeError } from '@/lib/api/client';
-import { useLongformSession } from '../longform/longform-session';
+import { longformSession, useLongformSession } from '../longform/longform-session';
 import { projectPayload } from '../projects/project-format';
-import { attachDubProject, useDubSession } from './dub-session';
+import { attachDubProject, dubSession, useDubSession } from './dub-session';
+
+// Save and Save and start new can be mounted together for the same draft.
+const projectSavePending = new Store(false);
 
 /**
  * Save the open dub as a project, beside the dub's saved projects. It lives in
  * Dubbing (not the Projects library) because it saves the work on this page.
  */
-export function DubSaveProject() {
+export function DubSaveProject({
+  onSaved,
+  onSavingChange,
+}: {
+  onSaved?: () => void;
+  onSavingChange?: (saving: boolean) => void;
+} = {}) {
+  const inputId = useId();
   const { t } = useTranslation();
   const client = useQueryClient();
   const session = useDubSession();
@@ -22,10 +33,16 @@ export function DubSaveProject() {
   // Follows the project's name (a rename from Projects) until the user types their own.
   const [draft, setDraft] = useState<{ base: string; value: string } | null>(null);
   const name = draft && draft.base === current ? draft.value : current;
-  const [busy, setBusy] = useState(false);
+  const busy = useStore(projectSavePending);
   const [error, setError] = useState<string | null>(null);
-  const [saved, setSaved] = useState(false);
-  const pending = useRef(false);
+  const [saved, setSaved] = useState<'project' | 'snapshot' | null>(null);
+  const mounted = useRef(false);
+  useLayoutEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   if (!session.jobId) return null;
   const locked =
     busy ||
@@ -33,11 +50,11 @@ export function DubSaveProject() {
     !!session.recovery ||
     !['idle', 'editing', 'done'].includes(session.phase);
   const save = async (copy: boolean) => {
-    if (pending.current || locked || !name.trim()) return;
-    pending.current = true;
-    setBusy(true);
+    if (projectSavePending.state || locked || !name.trim()) return;
+    projectSavePending.setState(() => true);
+    onSavingChange?.(true);
     setError(null);
-    setSaved(false);
+    setSaved(null);
     try {
       const snapshot = session;
       const payload = projectPayload(snapshot, name);
@@ -46,15 +63,21 @@ export function DubSaveProject() {
         '/projects' + (id ? '/' + encodeURIComponent(id) : ''),
         { method: id ? 'PUT' : 'POST', body: JSON.stringify(payload) },
       );
+      const unchanged = dubSession.state === snapshot;
       attachDubProject(snapshot, { ...payload, id: result.id });
-      setDraft(null);
-      setSaved(true);
+      if (mounted.current) {
+        setDraft(null);
+        setSaved(unchanged ? 'project' : 'snapshot');
+        // The caller's start-new closure predates this await; a longform render may
+        // have started meanwhile, so read the live lock.
+        if (unchanged && !longformSession.state.active) onSaved?.();
+      }
       await client.invalidateQueries({ queryKey: ['projects'] });
     } catch (failure) {
-      setError(describeError(failure));
+      if (mounted.current) setError(describeError(failure));
     } finally {
-      pending.current = false;
-      setBusy(false);
+      projectSavePending.setState(() => false);
+      onSavingChange?.(false);
     }
   };
   return (
@@ -66,12 +89,12 @@ export function DubSaveProject() {
         void save(false);
       }}
     >
-      <label htmlFor="project-name" className="text-xs font-medium">
+      <label htmlFor={inputId} className="text-xs font-medium">
         {t('sidebar.save_project')}
       </label>
       <div className="flex gap-1.5">
         <Input
-          id="project-name"
+          id={inputId}
           value={name}
           onChange={(event) => setDraft({ base: current, value: event.target.value })}
           disabled={locked}
@@ -79,10 +102,10 @@ export function DubSaveProject() {
         />
         <Button type="submit" size="sm" disabled={locked || !name.trim()}>
           <SaveIcon />
-          {t('common.save')}
+          {t(onSaved ? 'projectActions.save_new' : 'common.save')}
         </Button>
       </div>
-      {session.project && (
+      {session.project && !onSaved && (
         <Button
           type="button"
           size="sm"
@@ -96,7 +119,7 @@ export function DubSaveProject() {
       )}
       {saved && (
         <p role="status" className="text-xs text-muted-foreground">
-          {t('app.toast_project_saved')}
+          {t(saved === 'snapshot' ? 'projectActions.saved_snapshot' : 'app.toast_project_saved')}
         </p>
       )}
       {error && (

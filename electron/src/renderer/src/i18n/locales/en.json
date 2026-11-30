@@ -128,6 +128,8 @@
     "copied": "Copied"
   },
   "homeUi": {
+    "continueWorking": "Continue working",
+    "startCreating": "Start creating",
     "subtitle": "Your open-source, fully local alternative to ElevenLabs — clone and design voices, dub videos, dictate, transcribe, and create audiobooks in 646 languages.",
     "all": "All",
     "allContributors": "All contributors",
@@ -341,6 +343,8 @@
     "not_found_body": "This address doesn't match any page in VoiceStudio."
   },
   "nav": {
+    "more_workspaces": "More workspaces",
+    "pin_workspace": "Pin {{name}}",
     "home": "Home",
     "voice": "Voice",
     "clone_short": "Clone",
@@ -435,6 +439,7 @@
     "offline_bar": "Engine busy, reconnecting automatically"
   },
   "engines": {
+    "startGptSovitsServer": "Start the GPT-SoVITS server with {{file}} on port {{port}}.",
     "selectCpuFallback": "{{engine}}: running on CPU — {{reason}}",
     "selectWithCaveat": "Switched to {{engine}} — {{reason}}",
     "none_ready_title": "Text-to-speech is not ready",
@@ -723,6 +728,7 @@
     "kind_convert": "Voice conversion"
   },
   "common": {
+    "empty": "Nothing here yet",
     "close": "Close",
     "confirm": "Confirm",
     "cancel": "Cancel",
@@ -850,6 +856,7 @@
     "expand": "Expand pane"
   },
   "modelSettings": {
+    "searchModels": "Search models or publishers",
     "localModelEnvironmentOverride": "Environment override is active; the saved folder is not in use:",
     "localModelHint": "Complete OmniVoice or quantized MLX Qwen3-TTS Base or VoiceDesign checkpoints only. Missing or incompatible local assets cause an error, never an automatic download.",
     "localModelReset": "Use default",
@@ -892,6 +899,9 @@
     "dictation_enabled": "Enable dictation"
   },
   "modelMaintenance": {
+    "installForDevice": "Install for {{device}}",
+    "installRuntime": "Install runtime",
+    "downloadWeights": "Download weights",
     "download": "Download",
     "install": "Install",
     "installing": "working",
@@ -945,7 +955,6 @@
     "capture": "Start dictation",
     "capture_failed": "Could not start dictation. Check microphone access, then try again.",
     "empty_search_title": "No matching transcripts",
-    "empty_search_desc": "Try another word or clear the search.",
     "copy": "Copy",
     "delete": "Delete",
     "segments_title": "Segments",
@@ -976,8 +985,12 @@
     "engine_cannot_reuse_sample": "{{engine}} can't use reference audio, so it can't re-render this saved voice from its sample. Switch to an engine that supports voice cloning, such as OmniVoice."
   },
   "dub": {
+    "project_setup": "Project setup",
+    "clip_takes": "Choose take for clip export",
+    "clip_latest": "Follow latest render",
     "timing_label": "Timing",
     "dismiss_error": "Dismiss",
+    "argos_install_failed": "Could not install the translation language packs. Check your connection and free disk space, then try again.",
     "translate": "Translate",
     "export": "Export",
     "video_dubbing_studio": "Video dubbing studio",
@@ -1013,6 +1026,7 @@
     "upload_transcribe": "Upload and transcribe",
     "num_speakers_label": "Speakers",
     "num_speakers_auto": "Auto",
+    "prep_captions": "Downloading captions…",
     "prep_download": "Downloading video…",
     "prep_extract": "Extracting audio…",
     "prep_demucs": "Separating vocals and music (Demucs)…",
@@ -1073,6 +1087,8 @@
     "regen_changed": "Regenerate {{count}} changed segments",
     "qc_btn": "Verify dub timing (second-pass check)",
     "verify": "Verify",
+    "cue_value_range": "Enter a value between {{min}} and {{max}}.",
+    "qc_saved_mix": "Verify checked the saved mix. Regenerate edited lines to verify them.",
     "qc_result": "{{flagged}} of {{total}} lines may need a re-listen",
     "qc_clean": "All {{total}} lines match the script",
     "qc_failed": "Timing check failed: {{message}}",
@@ -1203,8 +1219,6 @@
     "issue_fast": "The audio was accelerated more than 1.5×.",
     "issue_fast_solution": "Listen first. If it sounds too fast, shorten the text or extend its interval, then regenerate this segment.",
     "regen_one": "Regenerate this segment…",
-    "listen_complete": "Listen to complete dub",
-    "listen_saved_hint": "Plays the saved, assembled track with its timing adjustments. No speech is generated.",
     "watch_video": "Watch video",
     "export_destination_hint": "Export opens a window to choose the filename and folder.",
     "export_saved": "File saved",
@@ -1232,7 +1246,6 @@
     "flow_individual_hint": "One voice clip per subtitle. Tighter timing, but speech may sound fragmented.",
     "flow_prepare_hint": "Prepare the material first. This does not generate voice.",
     "flow_replace_srt": "Replacing the SRT changes this project’s text. Review the preparation before continuing.",
-    "flow_ready": "Dubbing ready · complete track assembled",
     "flow_listened": "I have listened to the result (optional)",
     "flow_continue_count": "Continue · {{amount}} new clips",
     "flow_generate_count": "Generate dubbing · {{amount}} new clips",
@@ -1656,7 +1669,7 @@
     "terminal_command_conflict": "{{path}} belongs to another installation, so VoiceStudio left it unchanged.",
     "close_to_tray": "Keep running in the tray when closed",
     "close_to_tray_desc": "Closing the window hides VoiceStudio to the tray instead of quitting, so running jobs keep going. Reopen it from the tray icon and choose Quit there to exit. On some Linux desktops the tray icon needs AppIndicator support; opening VoiceStudio again also reopens the window.",
-    "close_to_tray_failed": "Couldn't save this setting. Try again.",
+    "save_failed": "Couldn't save this setting. Try again.",
     "review_mode_on": "Pause for review",
     "review_mode_off": "Run straight through",
     "translate_agent": "Agent fit",
@@ -1741,6 +1754,7 @@
     "python_runtime_repair_blocked": "Automatic installation is unavailable for this interpreter. Choose another environment."
   },
   "gallery": {
+    "empty_favorites": "No favorites yet",
     "all_voices": "All Voices ({{count}})",
     "saving": "Saving…",
     "trim": "Trim",
@@ -1938,9 +1952,16 @@
     "draft_changed": "Your draft changed while this project was loading. Confirm again to replace it.",
     "all_projects": "All projects",
     "library_group": "Library",
-    "render_size": "{{chapters}} ch. · {{lines}} lines · {{words}} words"
+    "render_size": "{{chapters}} ch. · {{lines}} lines · {{words}} words",
+    "longform_active": "Longform work is active. Try again when it finishes.",
+    "project_unavailable": "This project is no longer available."
   },
   "projectActions": {
+    "open_discard_inputs": "Open “{{name}}”? This replaces the current draft and clears the selected media and subtitles.",
+    "saved_snapshot": "The snapshot was saved. Your current draft is still open.",
+    "switch": "Switch project",
+    "save_new": "Save and start new",
+    "start_unsaved": "Start without saving",
     "open": "Open “{{name}}” and replace the current draft? Save your current work first.",
     "save_copy": "Save a copy",
     "new": "New project",
@@ -2479,6 +2500,14 @@
     "aria_replay": "Replay {{label}} through transcriber"
   },
   "setup": {
+    "drive_space": "{{free}} GiB free · {{needed}} GiB needed",
+    "usage_stats": "Anonymous usage statistics",
+    "welcome_title": "Welcome to VoiceStudio",
+    "welcome_runtime": "Download the local runtime (several GB) to get started. You can add voice models later.",
+    "reports_summary": "Share technical failure reports with Supermetry.",
+    "analytics_summary": "Share anonymous usage and setup statistics.",
+    "choose_to_continue": "Choose an option under {{section}} to continue",
+    "privacy_ready": "Privacy choices are complete.",
     "ready_desc": "You’re ready to create your first voice. You can set up dictation now or later in Settings.",
     "system_preflight": "System preflight",
     "system_check_desc": "Probe RAM, disk, GPU, and network. Blockers are flagged upfront so you know before downloading.",
@@ -2503,6 +2532,7 @@
     "hardware_cpu_no_nvidia": "No NVIDIA GPU found · CPU build (smaller download)",
     "hardware_cpu_windows_arm": "Windows on Arm · CPU build",
     "hardware_cpu_explicit": "CPU build (set by you)",
+    "configure_remote": "Set up remote backend",
     "use_other_computer": "Use VoiceStudio on another computer instead",
     "help_label": "Setup help",
     "help_install": "Install guide",
@@ -2652,6 +2682,8 @@
     }
   },
   "support": {
+    "sourceCode": "Source code",
+    "contributing": "Contributing guide",
     "tab_support": "Support",
     "tab_license": "Commercial license",
     "toggle_label": "Support or commercial license",
@@ -3068,6 +3100,7 @@
     "complete": "Complete"
   },
   "dubIntegrity": {
+    "pairedTiming": "Check the timestamps in both subtitle files. Within each file, cues must be in order and cannot overlap.",
     "missingSpeech": "Speech is missing or unreadable. Regenerate the affected segment before exporting.",
     "timingOverflow": "Speech exceeds its time slot. Shorten the translation or choose Strict Slot or Stretch Video.",
     "sourceChanged": "The subtitles changed while this dub was rendering. The previous track was kept; generate again to use the new subtitles.",
@@ -4404,7 +4437,9 @@
     "title": "Setup appears stuck",
     "stalled_hint": "No download progress for five minutes. Keep waiting, cancel and retry, or ask for help. Download the setup log to share.",
     "download_log": "Download setup log",
-    "discord": "Get help on Discord",
+    "discord_short": "Discord",
+    "cloud": "Cloud",
+    "discord": "Join our Discord",
     "check_connection": "Check download connection",
     "checking": "Checking connection…",
     "use_cpu": "Install the CPU version instead",

@@ -1,3 +1,4 @@
+import { openSettingsSection } from './settings-disclosures.mjs';
 import { _electron as electron } from 'playwright';
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync } from 'node:fs';
@@ -50,9 +51,7 @@ try {
   await main.evaluate(() => {
     window.location.hash = '/settings/models/dictation';
   });
-  const settings = main
-    .locator('section')
-    .filter({ has: main.getByRole('heading', { name: 'Dictation shortcut', exact: true }) });
+  const settings = await openSettingsSection(main, /^Dictation shortcut$/);
   await settings.getByRole('button', { name: 'Record shortcut', exact: true }).click();
   await main.keyboard.press('q');
   await settings.getByText(/Add a modifier/).waitFor();
