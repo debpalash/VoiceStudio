@@ -675,6 +675,7 @@ try {
   });
   const batch = page.getByRole('button', { name: 'Generate 2 dubs', exact: true });
   try {
+    await segmentRows.first().getByRole('button', { name: 'Script 1', exact: true }).waitFor();
     assert.equal(await batch.isEnabled(), true);
     await page.evaluate(async () => {
       const { dubSession } = await import('/src/features/dub/dub-session.ts');

@@ -115,6 +115,10 @@ export function usePlaybackClock(source: string): PlaybackClock {
   return useStore(clocks, (state) => state[source] || emptyClock);
 }
 
+export function getPlaybackSeek(source: string): SeekRequest | undefined {
+  return clocks.state[source]?.seek;
+}
+
 export function usePlaybackSeek(source: string): SeekRequest | undefined {
   return useStore(clocks, (state) => state[source]?.seek);
 }

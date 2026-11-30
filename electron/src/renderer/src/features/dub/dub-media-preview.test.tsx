@@ -181,6 +181,18 @@ it('drops a queued cue if its preview could not be verified while loading', () =
   expect(getPlaybackSeekId(sourceKey, 'es')).toBe(0);
 });
 
+it('uses the committed player clock if a seek arrives just before metadata', () => {
+  const sourceKey = 'fresh-metadata-seek';
+  const { container } = render(<DubMediaPreview src="/video" kind="video" sourceKey={sourceKey} />);
+  const video = container.querySelector('video')!;
+  Object.defineProperties(video, { duration: { value: 30 }, readyState: { value: 1 } });
+  act(() => {
+    requestPlaybackSeek(sourceKey, 12);
+    fireEvent.loadedMetadata(video);
+    expect(video.currentTime).toBe(12);
+  });
+});
+
 it('reports play failures only for the current media load', async () => {
   const sourceKey = 'republished-error';
   let reject!: (reason: unknown) => void;

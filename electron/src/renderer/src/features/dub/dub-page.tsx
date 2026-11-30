@@ -2583,7 +2583,16 @@ export function DubPage() {
                             }
                             const bounds = cueRangeForTrack(code, session.segments.find((cue) => cue.id === id));
                             if (!bounds) return;
-                            previewHandoff.current = null;
+                            const player = previewPlayer.current;
+                            if (!player?.readyState) {
+                              pendingCueRange.current = {
+                                cueId: id,
+                                seekId: getPlaybackSeekId(playbackSource),
+                                track: code,
+                              };
+                              return;
+                            }
+                            if (Number.isFinite(player.duration) && bounds.start >= player.duration) return;
                             pendingCueRange.current = null;
                             requestPlaybackRange(playbackSource, bounds.start, bounds.end, preview, source);
                           }
@@ -3345,6 +3354,7 @@ export function DubPage() {
                                     <button
                                       type="button"
                                       data-segment-id={segment.id}
+                                      aria-label={segment.text.trim() ? undefined : t('clone.text_label') + ' ' + (index + 1)}
                                       disabled={busy || Boolean(session.recovery)}
                                       className={cn(
                                         'block min-h-10 w-full rounded-lg bg-transparent px-2.5 py-1.5 text-left text-[15px] leading-6 text-foreground/90 outline-none transition-[color,background-color,box-shadow] hover:bg-background/25 hover:text-foreground focus-visible:bg-background/35 focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default disabled:opacity-60',

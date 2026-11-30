@@ -2148,7 +2148,7 @@ async def dub_download_audio(
             try:
                 wav_path = leased = await _mixed_dub_audio(exports_dir, lang_label, bg_audio, wav_path, bed_level)
             except Exception as exc:
-                logger.exception("Failed to mix audio")
+                logger.warning("Failed to mix audio (%s)", type(exc).__name__)
                 raise HTTPException(status_code=500, detail={"code": "dub_background_unavailable", "message": "Could not preserve background audio"}) from exc
         if publication is not None:
             _require_current_dub_publication(_get_job(job_id) or {}, lang_label, publication)

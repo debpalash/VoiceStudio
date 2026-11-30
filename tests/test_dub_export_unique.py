@@ -243,6 +243,18 @@ class TestDubExportUniqueness:
         assert len(list((job_dir / "exports").glob(pattern))) == 1
         assert dx._mix_readers == {} and dx._mix_superseded == set()
 
+    def test_mix_failure_keeps_private_paths_out_of_logs(self, app_client, caplog):
+        client, dc, dx, tmp = app_client
+        job_id, _ = _seed_job_with_tracks(dc, tmp)
+        private_path = r"C:\Users\private-user\voice-cache\mix.wav"
+        with patch.object(dx, "_mixed_dub_audio", side_effect=PermissionError(private_path)):
+            response = client.get(f"/dub/download-audio/{job_id}", params={"lang": "es"})
+
+        assert response.status_code == 500
+        assert response.json()["detail"]["code"] == "dub_background_unavailable"
+        assert "PermissionError" in caplog.text
+        assert private_path not in caplog.text
+
     def test_original_only_resolves_stale_default_before_retime(self, app_client):
         client, dc, dx, tmp = app_client
         job_id, _ = _seed_job_with_tracks(dc, tmp)

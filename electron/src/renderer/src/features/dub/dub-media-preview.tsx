@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { claimPlayback } from '@/lib/audio/playback';
 import {
   completePlaybackSeek,
+  getPlaybackSeek,
   publishPlaybackClock,
   resetPlaybackClock,
   usePlaybackSeek,
@@ -45,24 +46,20 @@ export function DubMediaPreview({
   }, [src, kind]);
   const seek = usePlaybackSeek(sourceKey);
   const rangeEnd = useRef<number | undefined>(undefined);
-  const pending = useRef(seek);
-  pending.current = seek;
   const reportPlaybackPosition = () => {
     const media = player.current;
     if (media && media.readyState > 0) onPlaybackPosition?.(media);
   };
   const applySeek = () => {
     const element = player.current,
-      request = pending.current;
+      request = getPlaybackSeek(sourceKey);
     if (!request) return;
     if ((request.track && request.track !== track) ||
         (request.mediaSource && (!allowCueSeeks || request.mediaSource !== src))) {
-      pending.current = undefined;
       completePlaybackSeek(sourceKey, request.id, false);
       return;
     }
     if (!element || element.readyState === 0) return;
-    pending.current = undefined;
     const duration = Number.isFinite(element.duration) ? element.duration : Infinity;
     const start = Math.min(request.time, duration);
     const end = request.end === undefined ? undefined : Math.min(request.end, duration);
