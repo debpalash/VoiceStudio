@@ -42,6 +42,30 @@ generation. Voice choice is deferred until after material import. Subtitle-only
 imports use the same choices without media extraction or separation; a saved
 voice is needed to generate speech because subtitles contain no voice reference.
 
+### Clone from an original and a translated SRT
+
+From **Voice cloning**, choose **Import .srt** to open Dubbing. Select the
+original recording and its source SRT. Mark the SRT as original, choose the
+target language, then select the translated SRT in the second file input.
+Use one translated cue per source cue, in the same order with overlapping
+timestamps. Within each file, keep cues in time order without overlaps. Cue numbers can skip values in numbered, blank-separated SRT blocks.
+Review both filenames before preparing the project. If you reload after media
+preparation, reselect both SRTs to continue with the existing recording.
+
+VoiceStudio uses the original timestamps and transcript to cut a voice
+reference for each eligible line (3–15 seconds). For other lines, choose a
+saved voice in the editor. You can edit a line, audition it and regenerate it
+individually. Open the line’s **More** menu and choose **Choose take for clip export** to
+audition and select a recording. Each cue and language keeps up to four recent takes
+plus your selection. The choice survives reopening the project. Choose **Follow latest
+render** to export the line’s current render again. **Per-segment clips (.zip)** in
+Export downloads the chosen clips together. Mixed audio and video exports use the
+published track.
+
+On the first render, the local engine can take time to load. The API continues
+answering health checks while it checks engine availability. Fitting speech to
+a shorter subtitle window uses FFmpeg from Settings → Audio tools.
+
 The five indicators now follow material → target text → voice/script → audio →
 listen/save. A chosen natural-script preference is saved but consolidation is an
 explicit operation after target text is ready. Translator/dialect/quality settings

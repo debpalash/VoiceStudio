@@ -11,6 +11,7 @@ import { dubErrorRevision } from './dub-issue-state';
 import { DubProjectGuide, dubGuideState, type DubGuideStep } from './dub-project-guide';
 import { DubGenerationReview } from './dub-generation-review';
 import type { DubGenerationOptions } from './dub-generation-request';
+import { DubClipTakes } from './dub-clip-takes';
 import { DubSpeechReady } from './dub-speech-ready';
 import { segmentAuditionRequest, speechPreviewFor } from './dub-speech-preview';
 import type { DubInputOptions } from './dub-input-selection';
@@ -274,6 +275,7 @@ export function DubPage() {
   const [qcRunning, setQcRunning] = useState(false);
   const [pasteTranslationOpen, setPasteTranslationOpen] = useState(false);
   const [glossaryOpen, setGlossaryOpen] = useState(false);
+  const [clipCue, setClipCue] = useState<{ job: string; language: string; id: string }>();
   const [glossaryCount, setGlossaryCount] = useState(0);
   const glossaryLabel = glossaryCount
     ? t('dub.glossary_terms', { count: glossaryCount })
@@ -544,7 +546,9 @@ export function DubPage() {
   const previewAudio = session.inputType === 'audio' || audioOnlyPreview;
   const previewMix = `&preserve_bg=${preservePreviewBg}&bed_level=${Math.max(0, Math.min(400, previewBedLevel)) / 100}`;
   const completedAudioUrl = code
-    ? apiPath(`/dub/download-audio/${job}?lang=${encodeURIComponent(code)}${previewMix}${completeRevision ? `&v=${completeRevision}` : ''}`)
+    ? apiPath(
+        `/dub/download-audio/${job}?lang=${encodeURIComponent(code)}${previewMix}${completeRevision ? `&v=${completeRevision}` : ''}`,
+      )
     : '';
   const source = apiPath(
     preview === 'original'
@@ -971,6 +975,14 @@ export function DubPage() {
   };
   return (
     <div className="flex h-full min-h-0 flex-col">
+      {clipCue && clipCue.job === session.jobId && clipCue.language === code && (
+        <DubClipTakes
+          job={clipCue.job}
+          language={clipCue.language}
+          cue={clipCue.id}
+          close={() => setClipCue(undefined)}
+        />
+      )}
       <WorkspaceHeader>
         <h1 className="text-sm font-medium">{t('dubWorkspace.title')}</h1>
         <span
@@ -2472,6 +2484,21 @@ export function DubPage() {
                                     <Menu.Portal>
                                       <Menu.Positioner sideOffset={6} align="end" className="z-50">
                                         <Menu.Popup className="min-w-52 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg outline-none">
+                                          {session.jobId && code && speechReady && (
+                                            <Menu.Item
+                                              onClick={() =>
+                                                setClipCue({
+                                                  job: session.jobId!,
+                                                  language: code,
+                                                  id: segment.id,
+                                                })
+                                              }
+                                              className="flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-highlighted:bg-accent"
+                                            >
+                                              <HeadphonesIcon className="size-4" />
+                                              {t('dub.clip_takes')}
+                                            </Menu.Item>
+                                          )}
                                           <Menu.Item
                                             disabled={segment.text.trim().length < 2}
                                             onClick={() => splitAtCursor(segment.id, segment.text)}

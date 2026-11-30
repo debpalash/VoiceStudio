@@ -2,11 +2,12 @@ import { cleanup, fireEvent, render } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 
 const mock = vi.hoisted(() => ({
+  t: vi.fn((key: string) => key),
   probes: new Map<string, (seconds: number) => void>(),
   toastWarning: vi.fn(),
   toastError: vi.fn(),
 }));
-vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: mock.t }) }));
 vi.mock('sonner', () => ({ toast: { error: mock.toastError, warning: mock.toastWarning } }));
 vi.mock('@/hooks/use-engines', () => ({ useEngines: () => ({ activeTts: null }) }));
 vi.mock('@/lib/audio/probe', () => ({
@@ -46,6 +47,17 @@ it('keeps the latest pick when an earlier clip finishes probing last', async () 
   // The stale clip's too-long error is not shown for the clip the user kept.
   expect(mock.toastError).not.toHaveBeenCalled();
   expect(mock.toastWarning).not.toHaveBeenCalled();
+});
+
+it('shows the fractional duration when a dropped clip is just over the limit', async () => {
+  const onAccept = vi.fn();
+  const view = render(<UploadZone onAccept={onAccept} />);
+  fireEvent.drop(view.getByRole('button'), { dataTransfer: { files: [clip('cut.mp3')] } });
+  mock.probes.get('cut.mp3')!(75.000001);
+
+  await vi.waitFor(() => expect(mock.toastError).toHaveBeenCalledWith('tts_errors.too_long'));
+  expect(mock.t).toHaveBeenCalledWith('tts_errors.too_long', { duration: 75.000001, max: 75 });
+  expect(onAccept).not.toHaveBeenCalled();
 });
 
 it('shows no trim toast for an accepted long clip; the usage note covers it', async () => {

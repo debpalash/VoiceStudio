@@ -735,6 +735,8 @@
     "engine_cannot_reuse_sample": "{{engine}} referans ses kullanamadığı için kayıtlı bu sesi örneğinden yeniden oluşturamaz. OmniVoice gibi ses klonlamayı destekleyen bir motora geçin."
   },
   "dub": {
+    "clip_takes": "Klip olarak dışa aktarılacak kaydı seç",
+    "clip_latest": "Her zaman son kaydı kullan",
     "timing_label": "Zamanlama",
     "timing_concise": "Kısa",
     "timing_stretch_video": "Videoyu uzat",
@@ -3088,6 +3090,7 @@
     "complete": "Tamamlandı"
   },
   "dubIntegrity": {
+    "pairedTiming": "Her iki altyazı dosyasındaki zaman damgalarını kontrol edin. Her dosyadaki altyazılar zaman sırasına göre dizilmeli ve çakışmamalıdır.",
     "missingSpeech": "Konuşma eksik veya okunamıyor. Dışa aktarmadan önce ilgili bölümü yeniden oluşturun.",
     "timingOverflow": "Konuşma ayrılan süreyi aşıyor. Çeviriyi kısaltın veya kesin zaman aralığını ya da videoyu uzatmayı seçin.",
     "sourceChanged": "Bu dublaj oluşturulurken altyazılar değişti. Önceki parça korundu; yeni altyazıları kullanmak için yeniden oluşturun.",
