@@ -104,3 +104,25 @@ def test_fade_leaves_quiet_tail_and_length_alone():
     out = dsp.trim_speech_padding(audio, SR)
     assert out.shape[-1] == 500 + 2 * MARGIN
     assert float(out[0, -1]) == 0.0
+
+
+@pytest.mark.parametrize("text, preset, duration, trim", [
+    ("Hello. [pause 500ms]", "broadcast", 2.0, False),  # #4562: duration span keeps its edges
+    ("Hello. [pause 500ms]", "broadcast", None, True),
+    ("Hello. [pause 500ms] Bye.", "broadcast", 2.0, True),  # duration cannot reach either span
+    ("Hello. [pause 500ms]", "raw", None, False),
+])
+def test_span_trim_follows_the_duration_exception(text, preset, duration, trim):
+    segments, use_spans, trim_spans = gen._plan_generate(text, None, preset, duration)
+    assert use_spans
+    assert trim_spans is trim
+    assert (gen._span_duration(segments, duration) is not None) is (duration is not None and not trim)
+
+
+def test_span_duration_only_reaches_one_unsplit_span():
+    one = [("hi", 500, None)]
+    assert gen._span_duration(one, 2.0) == 2.0
+    assert gen._span_duration(one, 2.0, chunk_index=0) is None
+    assert gen._span_duration(one, 2.0, speed_factor=0.8) is None
+    assert gen._span_duration([("hi", 500, 0.8)], 2.0) is None
+    assert gen._span_duration([("a", 0), ("b", 0)], 2.0) is None
