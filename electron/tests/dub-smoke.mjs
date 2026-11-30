@@ -161,9 +161,14 @@ try {
       },
     }),
   );
-  await page.route('**/api/engines/translation/argos/packs/status', (route) =>
-    route.fulfill({ json: { pairs: [] } }),
-  );
+  const missingArgosPacks = new Set();
+  await page.route('**/api/engines/translation/argos/packs/status', (route) => {
+    const { target_langs, source_lang } = route.request().postDataJSON();
+    const targets = target_langs.map((code) => code === 'cmn-Hans' ? 'zh' : code);
+    return route.fulfill({ json: { source_lang, pairs: targets.map((target_lang) => ({
+      source_lang, target_lang, installed: !missingArgosPacks.has(target_lang),
+    })) } });
+  });
   await page.route('**/api/glossary/fixture', (route) =>
     route.fulfill({ json: [{ source: 'VoiceStudio', target: 'VoiceStudio' }] }),
   );
@@ -738,28 +743,49 @@ try {
   try {
     await segmentRows.first().getByRole('button', { name: 'Script 1', exact: true }).waitFor();
     assert.equal(await batch.isEnabled(), true);
+    missingArgosPacks.add('es');
+    missingArgosPacks.add('zh');
     await page.evaluate(async () => {
       const { queryClient } = await import('/src/lib/query.ts');
       const { dubSession } = await import('/src/features/dub/dub-session.ts');
-      queryClient.setQueriesData({ queryKey: ['argos-language-packs'] }, (data) => ({
-        ...data,
-        pairs: [
-          { source_lang: 'en', target_lang: 'es', installed: false },
-          { source_lang: 'en', target_lang: 'fr', installed: true },
-        ],
-      }));
       dubSession.setState((state) => ({
         ...state,
         segments: state.segments.map((cue) => ({
           ...cue, text: 'Hola', translations: { es: 'Hola' }, silentTranslationLanguages: undefined,
         })),
       }));
+      await queryClient.invalidateQueries({ queryKey: ['argos-language-packs'] });
     });
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll('button')].some((button) =>
+        !button.disabled && button.textContent?.trim() === 'Generate 2 dubs'));
     assert.equal(await batch.isEnabled(), true, 'a completed language needs no Argos pack for batch generation');
+    await Promise.all([
+      page.waitForResponse((response) => {
+        if (!response.url().endsWith('/argos/packs/status')) return false;
+        const { target_langs } = response.request().postDataJSON();
+        return target_langs.length === 1 && target_langs[0] === 'cmn-Hans';
+      }),
+      page.evaluate(async () => {
+        const { dubSession } = await import('/src/features/dub/dub-session.ts');
+        dubSession.setState((state) => ({
+          ...state,
+          multiTargets: [{ lang: 'Chinese (Simplified)', code: 'cmn-Hans' }],
+        }));
+      }),
+    ]);
+    await page.waitForFunction(async () => {
+      const { queryClient } = await import('/src/lib/query.ts');
+      return queryClient.getQueriesData({ queryKey: ['argos-language-packs'] }).some(([key, data]) =>
+        key.slice(3).join() === 'cmn-Hans' &&
+        data?.pairs.some((pair) => pair.target_lang === 'zh' && !pair.installed));
+    });
+    assert.equal(await batch.isDisabled(), true, 'a pending Chinese translation needs its normalized zh pack');
     await page.evaluate(async () => {
       const { dubSession } = await import('/src/features/dub/dub-session.ts');
       dubSession.setState((state) => ({
         ...state,
+        multiTargets: [{ lang: 'French', code: 'fr' }],
         segments: state.segments.map((cue, index) => ({
           ...cue, text: index ? 'Hola' : '', translations: { es: index ? 'Hola' : '', fr: 'Bonjour' },
         })),
@@ -767,11 +793,12 @@ try {
     });
     assert.equal(await batch.isDisabled(), true);
   } finally {
+    missingArgosPacks.clear();
     await page.evaluate(async (prior) => {
       const { queryClient } = await import('/src/lib/query.ts');
       const { dubSession } = await import('/src/features/dub/dub-session.ts');
-      queryClient.setQueriesData({ queryKey: ['argos-language-packs'] }, (data) => ({ ...data, pairs: [] }));
       dubSession.setState((state) => ({ ...state, ...prior }));
+      await queryClient.invalidateQueries({ queryKey: ['argos-language-packs'] });
     }, priorBatch);
   }
 

@@ -53,7 +53,7 @@ import { DubEmptyState } from './dub-empty-state';
 import { DubSourcePanel } from './dub-source-panel';
 import { compactSourceLabel } from './dub-source-row';
 import { DubTranslationPanel } from './dub-translation-panel';
-import { argosPackInstall, argosPackStatus, buildArgosPackRequest } from './argos-packs';
+import { argosPackInstall, argosPackQuery, buildArgosPackRequest } from './argos-packs';
 import { dubSourceLanguage } from './source-language';
 import { DubTimeline } from './dub-timeline';
 import { TranscriptIssueNavigation } from './transcript-issue-navigation';
@@ -626,28 +626,23 @@ export function DubPage() {
   const provider = engines.data?.engines.find((item) => item.id === engines.data?.active);
   const argosTargets = batchTargets.map((item) => item.code);
   const needsArgosPackCheck = Boolean(
-    provider?.id === 'argos' && session.jobId && session.segments.length && argosTargets.length,
+    provider?.id === 'argos' && session.jobId && session.segments.length,
   );
   const argosPackRequest = buildArgosPackRequest(session, argosTargets);
-  const argosPacks = useQuery({
-    enabled: needsArgosPackCheck,
-    queryKey: [
-      'argos-language-packs',
-      argosPackRequest.source_lang,
-      argosPackRequest.job_id,
-      ...argosTargets,
-    ],
-    queryFn: ({ signal }) => argosPackStatus(argosPackRequest, signal),
-    staleTime: 30_000,
-  });
+  const argosPacks = useQuery(argosPackQuery(argosPackRequest, needsArgosPackCheck));
+  // Argos normalizes language tags itself (for example cmn-Hans becomes zh).
+  // Ask for the batch's exact translation scope so the reply needs no tag matching.
+  const batchArgosRequest = buildArgosPackRequest(session, batchNeedsTranslation.map(({ code }) => code));
+  const batchArgosPacks = useQuery(argosPackQuery(batchArgosRequest, needsArgosPackCheck));
   const missingArgosPacks = argosPacks.data?.pairs.filter((pair) => !pair.installed) || [];
   const argosPackBlocked = Boolean(
-    needsArgosPackCheck && (argosPacks.isPending || argosPacks.isError || missingArgosPacks.length),
+    needsArgosPackCheck && argosTargets.length &&
+      (argosPacks.isPending || argosPacks.isError || missingArgosPacks.length),
   );
   const translationReady = Boolean((provider?.ready ?? provider?.installed) && !argosPackBlocked);
   const batchPackBlocked = needsArgosPackCheck && (
-    argosPacks.isPending || argosPacks.isError ||
-    missingArgosPacks.some((pair) => batchNeedsTranslation.some(({ code }) => code === pair.target_lang))
+    batchArgosPacks.isPending || batchArgosPacks.isError ||
+    batchArgosPacks.data?.pairs.some((pair) => !pair.installed)
   );
   const translationBlock = t('disabledReason.translation_not_ready');
   const batchTranslationBlock =
@@ -1133,7 +1128,7 @@ export function DubPage() {
     setInstallingArgosPacks(true);
     try {
       await argosPackInstall(argosPackRequest);
-      await argosPacks.refetch();
+      await queryClient.invalidateQueries({ queryKey: ['argos-language-packs'] });
     } catch (error) {
       toast.error(describeError(error));
     } finally {
@@ -1813,7 +1808,7 @@ export function DubPage() {
                 error: argosPacks.isError ? argosPacks.error : null,
                 missing: missingArgosPacks,
                 installing: installingArgosPacks,
-                retry: () => void argosPacks.refetch(),
+                retry: () => void queryClient.invalidateQueries({ queryKey: ['argos-language-packs'] }),
                 install: () => void installArgosLanguagePacks(),
               }}
             />
