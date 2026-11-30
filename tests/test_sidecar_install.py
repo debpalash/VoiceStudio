@@ -79,6 +79,13 @@ def _mk_spec(**over) -> si.SidecarSpec:
     return si.SidecarSpec(**defaults)
 
 
+def _mock_subprocess_run(monkeypatch, run):
+    # Keep media-tool background probes on the real subprocess module.
+    patched = SimpleNamespace(**vars(si.subprocess))
+    patched.run = run
+    monkeypatch.setattr(si, "subprocess", patched)
+
+
 def _fake_run_logged(created: list):
     """A _run_logged stand-in that fabricates git/uv side effects on disk."""
 
@@ -1268,12 +1275,14 @@ def test_verify_probe_runs_in_the_engines_venv_and_compiles(monkeypatch, engine_
     # The venv, and so the checkout, exist by the time verify runs.
     si.managed_checkout(spec).mkdir(parents=True)
     ran = []
+    real_run = subprocess.run
 
     def fake_run(argv, **kwargs):
         ran.append(argv)
         return SimpleNamespace(returncode=0, stderr=b"", stdout=b"")
 
-    monkeypatch.setattr(si.subprocess, "run", fake_run)
+    _mock_subprocess_run(monkeypatch, fake_run)
+    assert subprocess.run is real_run
     si._step_verify(spec, si._new_job(engine_id))
     checkout = si.managed_checkout(spec)
     assert ran[0][0] == str(si._venv_python(checkout / ".venv"))
@@ -1301,11 +1310,16 @@ def test_verify_probe_runs_in_the_engines_venv_and_compiles(monkeypatch, engine_
 )
 def test_installable_engine_ids_follow_the_host(monkeypatch, family, platform, machine, expected):
     import platform as platform_mod
+    from core import device_caps
+
     monkeypatch.setattr(si, "_host_family", lambda: family)
+    monkeypatch.setattr(device_caps, "detect_host_caps", lambda: SimpleNamespace(family=family))
     monkeypatch.setattr(si.sys, "platform", platform)
     monkeypatch.setattr(platform_mod, "machine", lambda: machine)
     # Offered on every host: IndexTTS 2.5, Confucius4, Supertonic-3.
     expected = set(expected) | {"indextts2", "confucius4-tts", "supertonic3"}
+    if family == "cuda":
+        expected.add("moss-soundeffect")
     assert si.installable_engine_ids() == frozenset(expected)
 
 
@@ -1989,7 +2003,7 @@ def test_moss_existing_install_offers_dependency_repair(monkeypatch):
     monkeypatch.setattr(si, 'host_support', lambda _: (True, ''))
     assert si.start_install(spec.engine_id)['status'] == 'started'
     assert len(jobs) == 1
-    monkeypatch.setattr(si.subprocess, 'run', lambda *a, **k: SimpleNamespace(returncode=0, stdout='3.11\n'))
+    _mock_subprocess_run(monkeypatch, lambda *a, **k: SimpleNamespace(returncode=0, stdout='3.11\n'))
     # Execute the repair transaction, including its real source/venv/deps/
     # verification/weights steps. Only external operations are stubbed.
     monkeypatch.setattr(si, '_step_preflight', lambda *_: None)
@@ -2024,7 +2038,7 @@ def test_indextts_repairs_only_incompatible_python(monkeypatch, version):
     calls = []
     monkeypatch.setattr(si, '_locate_uv', lambda: '/fake/uv')
     monkeypatch.setattr(si, '_run_logged', _fake_run_logged(calls))
-    monkeypatch.setattr(si.subprocess, 'run', lambda *a, **k: SimpleNamespace(
+    _mock_subprocess_run(monkeypatch, lambda *a, **k: SimpleNamespace(
         returncode=0, stdout=version + '\n', stderr=''))
     si._step_create_venv(spec, si._new_job(spec.engine_id))
     if version == '3.14':
@@ -2056,7 +2070,7 @@ def test_incompatible_linked_venv_is_not_deleted(monkeypatch, tmp_path):
         (checkout / '.venv').symlink_to(external, target_is_directory=True)
     except OSError:
         pytest.skip('host does not permit directory symlinks')
-    monkeypatch.setattr(si.subprocess, 'run', lambda *a, **k: SimpleNamespace(
+    _mock_subprocess_run(monkeypatch, lambda *a, **k: SimpleNamespace(
         returncode=0, stdout='3.14\n', stderr=''))
     with pytest.raises(si._StepError, match='linked outside'):
         si._step_create_venv(spec, si._new_job(spec.engine_id))
@@ -2077,7 +2091,7 @@ def test_unproven_venv_is_not_destroyed(monkeypatch, failure):
         return SimpleNamespace(returncode=1 if failure == 'exit' else 0,
                                stdout='invalid', stderr='')
 
-    monkeypatch.setattr(si.subprocess, 'run', probe)
+    _mock_subprocess_run(monkeypatch, probe)
     with pytest.raises(si._StepError, match='Could not check') as error:
         si._step_create_venv(spec, si._new_job(spec.engine_id))
     assert str(py) not in str(error.value)
@@ -2087,7 +2101,7 @@ def test_unproven_venv_is_not_destroyed(monkeypatch, failure):
 @pytest.mark.parametrize("version", ["3.10", "3.12"])
 def test_unspecified_compatibility_does_not_rebuild_working_venv(monkeypatch, version):
     spec = _mk_spec(venv_args=("--python", "3.11"))
-    monkeypatch.setattr(si.subprocess, "run", lambda *a, **k: SimpleNamespace(returncode=0, stdout=version, stderr=""))
+    _mock_subprocess_run(monkeypatch, lambda *a, **k: SimpleNamespace(returncode=0, stdout=version, stderr=""))
     assert si._existing_venv_compatible(spec, Path("existing-python"))
 
 
@@ -2133,7 +2147,7 @@ def test_moss_decoder_recipe_upgrade_preserves_venv_and_cached_weights(monkeypat
     monkeypatch.setattr(si, '_host_family', lambda: 'cuda')
     commands = []
     monkeypatch.setattr(si, '_run_logged', lambda job, argv, **kw: commands.append(argv) or 0)
-    monkeypatch.setattr(si.subprocess, 'run', lambda *a, **kw: SimpleNamespace(returncode=0))
+    _mock_subprocess_run(monkeypatch, lambda *a, **kw: SimpleNamespace(returncode=0))
 
     assert not si._healthy(spec)
     job = si._new_job(spec.engine_id)
