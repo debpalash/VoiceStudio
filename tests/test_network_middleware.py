@@ -175,3 +175,67 @@ def test_valid_pin_sets_cookie_via_asgi():
     # (when the cookie isn't already present).
     set_cookie = r.headers.get("set-cookie", "")
     assert "ov_pin=424242" in set_cookie
+    # The PIN is a credential, so the cookie carries the same browser-facing
+    # protections as ov_session: no script access, no cross-site sends. A plain
+    # http share cannot carry Secure (the browser would drop the cookie), so it
+    # is added only on a TLS hop.
+    assert "HttpOnly" in set_cookie
+    assert "SameSite=Strict" in set_cookie
+    assert "Secure" not in set_cookie
+
+
+def test_valid_pin_sets_a_secure_cookie_behind_a_tls_proxy():
+    from fastapi import FastAPI
+    from main import NetworkAccessMiddleware
+
+    app = FastAPI()
+    app.add_middleware(NetworkAccessMiddleware)
+    app.state.network_share = ns.ShareState(
+        enabled=True, share_port=3901, pin="424242", lan_addresses=["10.0.0.9"]
+    )
+
+    @app.get("/api/ping")
+    def ping():
+        return {"ok": True}
+
+    c = TestClient(app, client=("10.0.0.5", 1))
+    r = c.get(
+        "/api/ping",
+        headers={"X-OmniVoice-Pin": "424242", "X-Forwarded-Proto": "https"},
+    )
+    assert r.status_code == 200
+    set_cookie = r.headers.get("set-cookie", "")
+    # A TLS-terminating proxy (Tailscale Serve, nginx) makes the client hop
+    # https even though the backend hop is plain http.
+    assert "Secure" in set_cookie
+    assert "HttpOnly" in set_cookie
+
+
+def test_a_pin_cookie_from_http_is_upgraded_to_secure_over_https():
+    from fastapi import FastAPI
+    from main import NetworkAccessMiddleware
+
+    app = FastAPI()
+    app.add_middleware(NetworkAccessMiddleware)
+    app.state.network_share = ns.ShareState(
+        enabled=True, share_port=3901, pin="424242", lan_addresses=["10.0.0.9"]
+    )
+
+    @app.get("/api/ping")
+    def ping():
+        return {"ok": True}
+
+    c = TestClient(app, client=("10.0.0.5", 1))
+    first = c.get("/api/ping", headers={"X-OmniVoice-Pin": "424242"})
+    set_cookie = first.headers.get("set-cookie", "")
+    assert "ov_pin=424242" in set_cookie
+    assert "Secure" not in set_cookie
+
+    # The browser keeps that cookie and now reaches the same host over TLS
+    # (Tailscale Serve, a reverse proxy). A matching value must not skip the
+    # reissue, or the session stays sendable over plain http.
+    upgraded = c.get("/api/ping", headers={"X-Forwarded-Proto": "https"})
+    assert upgraded.status_code == 200
+    set_cookie = upgraded.headers.get("set-cookie", "")
+    assert "ov_pin=424242" in set_cookie
+    assert "Secure" in set_cookie
