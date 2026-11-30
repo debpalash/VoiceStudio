@@ -76,3 +76,16 @@ it('closes the compact flyout when choosing the current route again', async () =
   fireEvent.click(await screen.findByRole('link', { name: 'nav.gallery' }));
   await waitFor(() => expect(screen.queryByRole('link', { name: 'nav.gallery' })).toBeNull());
 });
+
+it('links to API activity from expanded navigation and the compact rail', () => {
+  const { rerender } = render(<WorkspaceNavigation />);
+  expect(screen.getByRole('link', { name: 'nav.api_activity' })).toHaveAttribute(
+    'href',
+    '/api-activity',
+  );
+  rerender(<WorkspaceNavigation compact />);
+  expect(screen.getByRole('link', { name: 'nav.api_activity' })).toHaveAttribute(
+    'href',
+    '/api-activity',
+  );
+});

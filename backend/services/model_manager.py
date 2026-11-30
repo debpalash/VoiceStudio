@@ -904,7 +904,8 @@ async def run_on_gpu_pool_guarded(fn, *, what: str = "GPU job",
                 _fire_abandon_callback()
 
     from core.render_trace import bind as bind_render_trace
-    concurrent_fut = ex.submit(bind_render_trace(diagnostic_reports.bind_callable(_job, diagnostic_epoch)))
+    from core.api_activity import bind as bind_api_activity
+    concurrent_fut = ex.submit(bind_api_activity(bind_render_trace(diagnostic_reports.bind_callable(_job, diagnostic_epoch))))
     fut = asyncio.wrap_future(concurrent_fut, loop=loop)
 
     def _abandon() -> None:

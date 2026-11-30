@@ -57,7 +57,7 @@ it.each(['/clone', '/', '/design', '/settings/appearance'])(
   },
 );
 
-it.each(['/integrations', '/integrations/n8n', '/pro', '/workflows', '/clone'])(
+it.each(['/integrations', '/integrations/n8n', '/api-activity', '/pro', '/workflows', '/clone'])(
   'keeps one navigation layout on %s',
   (path) => {
     route.pathname = path;

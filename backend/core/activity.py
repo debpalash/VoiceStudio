@@ -18,7 +18,7 @@ from starlette.types import ASGIApp, Receive, Scope, Send
 logger = logging.getLogger("omnivoice.activity")
 
 # Polls of these paths are how owners observe the backend; they are not use.
-_PASSIVE_PATHS = frozenset({"/health", "/startup/progress", "/system/activity"})
+_PASSIVE_PATHS = frozenset({"/health", "/startup/progress", "/system/activity", "/system/api-activity"})
 
 _lock = threading.Lock()
 _inflight = 0

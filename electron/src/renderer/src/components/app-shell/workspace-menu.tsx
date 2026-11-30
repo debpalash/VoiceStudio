@@ -16,6 +16,7 @@ import {
   ChevronRightIcon,
   BlocksIcon,
   WorkflowIcon,
+  ActivityIcon,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -37,7 +38,8 @@ type Destination = readonly [
     | '/transcriptions'
     | '/personas'
     | '/workflows'
-    | '/integrations',
+    | '/integrations'
+    | '/api-activity',
   label: string,
   icon: typeof AudioLinesIcon,
   activate?: () => void,
@@ -65,6 +67,7 @@ const laterDestinations: Destination[] = [
   ['/projects', 'projects.title', FolderIcon],
   ['/tools', 'tools.title', WrenchIcon],
   ['/integrations', 'integrationCatalog.title', BlocksIcon],
+  ['/api-activity', 'nav.api_activity', ActivityIcon],
 ];
 
 const itemClass =
@@ -86,6 +89,7 @@ const iconMotion: Record<Destination[0], string> = {
   '/projects': 'lift',
   '/tools': 'tilt',
   '/integrations': 'turn',
+  '/api-activity': 'pulse',
 };
 
 function NavigationLink({

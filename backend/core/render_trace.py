@@ -86,6 +86,11 @@ def recent():
 def stage(name: str):
     if name not in _STAGES:
         raise ValueError('Unknown render stage')
+    from core.api_activity import update_current
+    if name == 'synthesis':
+        update_current(stage='generating')
+    elif name in {'join', 'effects', 'save', 'watermark', 'mux'}:
+        update_current(stage='encoding')
     trace = _current.get()
     if trace is None:
         yield

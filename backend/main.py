@@ -808,6 +808,7 @@ def _phase_a_build_inner() -> None:
 
     _startup_progress.begin_step("api_routes")
     from api.routers import (
+        api_activity,
         system,
         profiles,
         profile_images,
@@ -855,6 +856,7 @@ def _phase_a_build_inner() -> None:
     from api.routers import calls as _calls_router  # noqa: E402
     from api.routers import cloud_sync as _cloud_sync_router  # noqa: E402
     _router_modules.extend([
+        api_activity,
         system, profiles, profile_images, exports, generation, voice_convert, sfx, dub_core, dub_generate,
         dub_export, dub_translate, projects, glossary, engines, tools,
         stories, setup, gallery, demo_assets_router, archetypes, describe_voice, community,
@@ -1832,7 +1834,11 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
     )
 
 
+from core.api_activity import track_error_response
+
+
 @app.exception_handler(Exception)
+@track_error_response
 async def global_exception_handler(request: Request, exc: Exception):
     # Client disconnected mid-stream (browser canceled a <video>/range fetch).
     # The response is already partially sent — trying to wrap it in a 500 just
@@ -2333,7 +2339,7 @@ app.add_middleware(
     # answered 404" from "something else answered 404" (#1385).
     # The /generate take metadata (X-Audio-Id, X-Seed, routing, ...) is read
     # from headers too, so every header the client reads is exposed.
-    expose_headers=[*CORS_EXPOSED_HEADERS, BACKEND_MARKER_HEADER],
+    expose_headers=[*CORS_EXPOSED_HEADERS, BACKEND_MARKER_HEADER, "X-VoiceStudio-Request-ID"],
 )
 
 # Outside the response-producing middleware, so the marker lands on every
@@ -2344,6 +2350,10 @@ app.add_middleware(BackendMarkerMiddleware)
 # No responses or network work: snapshot before any request middleware awaits.
 # The private ASGI scope value also outlives this middleware's exception unwind.
 app.add_middleware(DiagnosticRequestAuthorityMiddleware)
+from core.api_activity import ApiActivityMiddleware
+
+# Include rejected requests and the entire response stream; never read bodies.
+app.add_middleware(ApiActivityMiddleware)
 
 # Register canonical audio MIME types before any StaticFiles mount.
 # Python's `mimetypes.guess_type()` returns `audio/x-wav` for `.wav` and
