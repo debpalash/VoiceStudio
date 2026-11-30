@@ -23,6 +23,8 @@ export function StatusBadge({
 }) {
   return (
     <span
+      data-model-fact
+      data-selected-badge={tone === 'active' || undefined}
       title={title}
       className={cn(
         'inline-flex h-5 shrink-0 items-center gap-1 rounded-full px-1.5 text-[11px] font-medium leading-none whitespace-nowrap',
@@ -58,6 +60,8 @@ export function DeviceChip({ device, title }: { device?: string | null; title?: 
   if (!device) return null;
   return (
     <span
+      data-model-fact
+      data-compute-device
       title={title || undefined}
       className="inline-flex h-6 shrink-0 items-center gap-1.5 rounded-md border border-border/60 bg-muted/35 px-2 text-[11px] font-medium tracking-wide text-muted-foreground"
     >

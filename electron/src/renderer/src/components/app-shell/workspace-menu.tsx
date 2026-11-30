@@ -7,6 +7,9 @@ import {
   BookOpenIcon,
   FolderIcon,
   WrenchIcon,
+  EllipsisIcon,
+  PinIcon,
+  HouseIcon,
   LayersIcon,
   LibraryIcon,
   FilmIcon,
@@ -19,12 +22,13 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { setWorkspace } from '@/lib/store/workspace';
+import { setWorkspace, useWorkspace } from '@/lib/store/workspace';
 import { cn } from '@/lib/utils';
 import './workspace-menu.css';
 
 type Destination = readonly [
   to:
+    | '/'
     | '/clone'
     | '/stories'
     | '/audiobook'
@@ -69,10 +73,16 @@ const laterDestinations: Destination[] = [
 
 const itemClass =
   'workspace-nav-item group relative flex h-9 min-w-0 items-center overflow-hidden rounded-lg text-sm text-sidebar-foreground/80 outline-none transition-colors hover:bg-sidebar-accent/50 hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring';
+const flyoutClass =
+  'workspace-flyout max-h-[var(--available-height)] max-w-[var(--available-width)] overflow-y-auto rounded-xl bg-popover p-1 text-popover-foreground shadow-lg ring-1 ring-border/70 data-open:zoom-in-100 data-closed:zoom-out-100';
+const flyoutHeading = 'px-2.5 pb-1 pt-1.5 text-xs font-medium text-muted-foreground';
+type FlyoutChange = (group: string, open: boolean) => void;
+
 const iconClass =
   'workspace-nav-icon size-4 shrink-0 text-muted-foreground transition-[color,filter] duration-150';
 
 const iconMotion: Record<Destination[0], string> = {
+  '/': 'lift',
   '/clone': 'pulse',
   '/design': 'tilt',
   '/personas': 'nudge',
@@ -115,13 +125,14 @@ function NavigationLink({
         compact
           ? 'h-10 justify-center px-0'
           : flyout
-            ? 'h-10 gap-2 px-3 text-sm'
+            ? 'min-h-8 h-auto gap-2.5 rounded-md px-2.5 py-1.5 leading-5 text-popover-foreground/85 hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent focus-visible:ring-inset'
             : nested
               ? 'gap-2 px-2'
               : 'gap-2.5 px-2.5',
       )}
+      activeOptions={{ exact: to === '/' }}
       activeProps={{
-        className: 'bg-sidebar-accent/80 font-semibold text-sidebar-foreground',
+        className: 'bg-[var(--sidebar-row-active)] font-semibold text-sidebar-foreground',
         'aria-current': 'page',
       }}
     >
@@ -138,7 +149,9 @@ function NavigationLink({
   return (
     <Tooltip>
       <TooltipTrigger render={link} />
-      <TooltipContent side="right">{t(label)}</TooltipContent>
+      <TooltipContent side="right" sideOffset={6} surface="theme" showArrow={false}>
+        {t(label)}
+      </TooltipContent>
     </Tooltip>
   );
 }
@@ -149,12 +162,16 @@ function NavigationGroup({
   children,
   compact,
   pathname,
+  openGroup,
+  onFlyoutChange,
 }: {
   label: string;
   icon: typeof AudioLinesIcon;
   children: Destination[];
   compact: boolean;
   pathname: string;
+  openGroup: string | null;
+  onFlyoutChange: FlyoutChange;
 }) {
   const { t } = useTranslation();
   const active = children.some(([to]) => pathname === to || pathname.startsWith(to + '/'));
@@ -165,37 +182,12 @@ function NavigationGroup({
         ? 'dubbing-group'
         : label.slice(4);
   const [expanded, setExpanded] = useState(active);
-  const [popupOpen, setPopupOpen] = useState(false);
+  const popupOpen = openGroup === label;
+  const setPopupOpen = (open: boolean) => onFlyoutChange(label, open);
   const triggerRef = useRef<HTMLButtonElement>(null);
   const popupRef = useRef<HTMLDivElement>(null);
-  const openTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const closeTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const cancelOpen = () => {
-    if (openTimer.current !== null) clearTimeout(openTimer.current);
-    openTimer.current = null;
-  };
-  const cancelClose = () => {
-    if (closeTimer.current !== null) clearTimeout(closeTimer.current);
-    closeTimer.current = null;
-  };
-  const scheduleClose = () => {
-    cancelClose();
-    closeTimer.current = setTimeout(() => setPopupOpen(false), 240);
-  };
   const id = useId();
-  useEffect(
-    () => () => {
-      cancelOpen();
-      cancelClose();
-    },
-    [],
-  );
-  useEffect(() => {
-    cancelOpen();
-    cancelClose();
-    setExpanded(active);
-    setPopupOpen(false);
-  }, [pathname, active]);
+  useEffect(() => setExpanded(active), [pathname, active]);
   const triggerClass = cn(
     itemClass,
     'w-full',
@@ -205,44 +197,27 @@ function NavigationGroup({
   );
   if (compact)
     return (
-      <Popover
-        open={popupOpen}
-        onOpenChange={(open) => {
-          cancelOpen();
-          cancelClose();
-          setPopupOpen(open);
-        }}
-      >
+      <Popover open={popupOpen} onOpenChange={setPopupOpen}>
         <PopoverTrigger
           ref={triggerRef}
           aria-label={t(label)}
           data-active={active}
           className={triggerClass}
+          data-rail-group=""
+          openOnHover
+          delay={140}
+          closeDelay={140}
           onKeyDown={(event) => {
             if (event.key !== 'ArrowRight' && event.key !== 'ArrowDown') return;
             event.preventDefault();
-            cancelOpen();
             setPopupOpen(true);
-            requestAnimationFrame(() => popupRef.current?.querySelector('a')?.focus());
-          }}
-          onPointerEnter={(event) => {
-            if (event.pointerType !== 'mouse') return;
-            cancelClose();
-            if (!popupOpen) {
-              cancelOpen();
-              openTimer.current = setTimeout(() => setPopupOpen(true), 90);
-            }
-          }}
-          onPointerLeave={(event) => {
-            if (event.pointerType === 'mouse') {
-              cancelOpen();
-              if (popupOpen) scheduleClose();
-            }
-          }}
-          onClickCapture={(event) => {
-            // A press on an already hover-open trigger should keep the flyout
-            // available. Keyboard and touch presses retain Base UI's toggle.
-            if (popupOpen && event.detail > 0) event.stopPropagation();
+            requestAnimationFrame(() => {
+              const popup = popupRef.current;
+              (
+                popup?.querySelector<HTMLAnchorElement>('a[aria-current="page"]') ??
+                popup?.querySelector('a')
+              )?.focus();
+            });
           }}
         >
           <Icon
@@ -255,22 +230,31 @@ function NavigationGroup({
         <PopoverContent
           ref={popupRef}
           side="right"
-          sideOffset={0}
-          className="w-52 p-1.5 data-open:zoom-in-100 data-closed:zoom-out-100"
-          onPointerEnter={cancelClose}
-          onPointerLeave={(event) => {
-            if (event.pointerType === 'mouse') scheduleClose();
-          }}
+          aria-label={t(label)}
+          sideOffset={8}
+          className={cn(flyoutClass, 'w-44')}
           onKeyDown={(event) => {
+            if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+              const links = Array.from(event.currentTarget.querySelectorAll('a'));
+              if (!links.length) return;
+              const current = links.indexOf(document.activeElement as HTMLAnchorElement);
+              const next =
+                event.key === 'ArrowDown'
+                  ? current + 1
+                  : current < 0
+                    ? links.length - 1
+                    : current - 1;
+              links[(next + links.length) % links.length].focus();
+              event.preventDefault();
+              return;
+            }
             if (event.key !== 'ArrowLeft') return;
             event.preventDefault();
             setPopupOpen(false);
             triggerRef.current?.focus();
           }}
         >
-          <div className="px-3 pb-1 pt-1.5 text-xs font-medium text-muted-foreground">
-            {t(label)}
-          </div>
+          <div className={flyoutHeading}>{t(label)}</div>
           <div>
             {children.map((destination) => (
               <NavigationLink
@@ -330,26 +314,112 @@ function NavigationGroup({
   );
 }
 
+function WorkspaceShortcuts({
+  pathname,
+  open,
+  onFlyoutChange,
+}: {
+  pathname: string;
+  open: boolean;
+  onFlyoutChange: FlyoutChange;
+}) {
+  const { t } = useTranslation();
+  const { pinnedWorkspaces } = useWorkspace();
+  const setOpen = (next: boolean) => onFlyoutChange('nav.more_workspaces', next);
+  const pinned = laterDestinations.filter(([to]) => pinnedWorkspaces.includes(to));
+  const currentInMenu = laterDestinations.some(
+    ([to]) => !pinnedWorkspaces.includes(to) && (pathname === to || pathname.startsWith(to + '/')),
+  );
+
+  return (
+    <>
+      {pinned.map((destination) => (
+        <NavigationLink key={destination[0]} destination={destination} compact />
+      ))}
+      <Popover open={open} onOpenChange={setOpen}>
+        <PopoverTrigger
+          aria-label={t('nav.more_workspaces')}
+          title={t('nav.more_workspaces')}
+          aria-current={currentInMenu ? 'location' : undefined}
+          data-active={currentInMenu}
+          className={cn(itemClass, 'justify-center')}
+        >
+          <EllipsisIcon aria-hidden="true" className={iconClass} />
+        </PopoverTrigger>
+        <PopoverContent
+          side="right"
+          sideOffset={8}
+          aria-label={t('nav.more_workspaces')}
+          className={cn(flyoutClass, 'w-56')}
+        >
+          <div className={flyoutHeading}>{t('nav.workspaces')}</div>
+          {laterDestinations.map((destination) => {
+            const [to, label] = destination;
+            const selected = pinnedWorkspaces.includes(to);
+            const pinLabel = t('nav.pin_workspace', { name: t(label) });
+            return (
+              <div key={to} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-1">
+                <NavigationLink
+                  destination={destination}
+                  flyout
+                  onCurrentRoute={() => setOpen(false)}
+                />
+                <button
+                  type="button"
+                  aria-label={pinLabel}
+                  title={pinLabel}
+                  aria-pressed={selected}
+                  className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring aria-pressed:bg-muted aria-pressed:text-primary"
+                  onClick={() =>
+                    setWorkspace({
+                      pinnedWorkspaces: selected
+                        ? pinnedWorkspaces.filter((route) => route !== to)
+                        : [...pinnedWorkspaces, to],
+                    })
+                  }
+                >
+                  <PinIcon
+                    aria-hidden="true"
+                    className={cn('size-3.5', selected && 'fill-current')}
+                  />
+                </button>
+              </div>
+            );
+          })}
+        </PopoverContent>
+      </Popover>
+    </>
+  );
+}
+
 export function WorkspaceNavigation({ compact = false }: { compact?: boolean }) {
   const { t } = useTranslation();
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
   });
+  const [openGroup, setOpenGroup] = useState<string | null>(null);
+  const changeFlyout: FlyoutChange = (group, open) => {
+    setOpenGroup((current) => (open ? group : current === group ? null : current));
+  };
+  useEffect(() => setOpenGroup(null), [pathname, compact]);
   return (
     <nav
       data-slot="workspace-navigation"
       aria-label={t('nav.workspaces')}
       className={cn(
         'min-h-0 overflow-y-auto overscroll-contain py-2 [scrollbar-width:none]',
-        compact ? 'space-y-0.5 px-1.5' : 'shrink-0 space-y-0.5 px-3',
+        compact ? 'flex flex-col items-center gap-1 px-1' : 'shrink-0 space-y-0.5 px-3',
       )}
     >
+      {compact && <NavigationLink compact destination={['/', 'nav.home', HouseIcon]} />}
       <NavigationGroup
         label="nav.voice"
         icon={FingerprintIcon}
         children={voiceDestinations}
         compact={compact}
         pathname={pathname}
+        openGroup={openGroup}
+        onFlyoutChange={changeFlyout}
       />
       <NavigationGroup
         label="nav.stories"
@@ -357,6 +427,8 @@ export function WorkspaceNavigation({ compact = false }: { compact?: boolean }) 
         children={storyDestinations}
         compact={compact}
         pathname={pathname}
+        openGroup={openGroup}
+        onFlyoutChange={changeFlyout}
       />
       <NavigationGroup
         label="nav.dub"
@@ -364,10 +436,21 @@ export function WorkspaceNavigation({ compact = false }: { compact?: boolean }) 
         children={dubDestinations}
         compact={compact}
         pathname={pathname}
+        openGroup={openGroup}
+        onFlyoutChange={changeFlyout}
       />
-      {laterDestinations.map((destination) => (
-        <NavigationLink key={destination[0]} destination={destination} compact={compact} />
-      ))}
+      {compact && <div aria-hidden="true" className="my-1 h-px w-5 shrink-0 bg-sidebar-border" />}
+      {compact ? (
+        <WorkspaceShortcuts
+          pathname={pathname}
+          open={openGroup === 'nav.more_workspaces'}
+          onFlyoutChange={changeFlyout}
+        />
+      ) : (
+        laterDestinations.map((destination) => (
+          <NavigationLink key={destination[0]} destination={destination} />
+        ))
+      )}
     </nav>
   );
 }

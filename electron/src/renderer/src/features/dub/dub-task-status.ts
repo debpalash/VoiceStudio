@@ -2,6 +2,7 @@ import type { DubSession } from './dub-session';
 
 function preparationStageKey(eventType: unknown) {
   const type = typeof eventType === 'string' ? eventType : '';
+  if (type === 'caption_download_start') return 'dub.prep_captions';
   if (type.startsWith('download')) return 'dub.prep_download';
   if (type.startsWith('extract')) return 'dub.prep_extract';
   if (type.startsWith('demucs')) return 'dub.prep_demucs';

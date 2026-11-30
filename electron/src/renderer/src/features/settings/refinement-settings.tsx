@@ -40,7 +40,7 @@ export function RefinementSettings() {
   };
   const note = refineFailureNoteKey(query.data?.last_refine_status);
   return (
-    <SettingsSection title={t('settings.llmskills_dictation_refinement_name')}>
+    <SettingsSection collapsible title={t('settings.llmskills_dictation_refinement_name')}>
       {query.isPending && (
         <p className="p-4" role="status">
           {t('common.loading')}

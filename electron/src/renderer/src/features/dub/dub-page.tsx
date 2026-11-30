@@ -1,19 +1,40 @@
+import { useCompactViewport } from '@/components/app-shell/use-workspace-sidebar';
+import { DubCueInspector } from './dub-cue-inspector';
 import { dubStageKey, dubProgressPercent } from './dub-task-status';
 import { PlayInDockButton } from '@/components/now-playing-dock';
 import { dubPreservesBackground } from './dub-flow-state';
 import { dubGenerationKey } from './dub-generation-request';
 import { recordDubListened } from './dub-session';
-import { DubNarrationPanel } from './dub-narration-panel';
+import { DubNarrationPanel, useDubNarrationDisclosure } from './dub-narration-panel';
 import { DubIssuesPanel } from './dub-issues';
-import { dubSegmentIssues } from './dub-issue-state';
+import { dubSegmentIssues, MIN_SPOKEN_CUE_SECONDS } from './dub-issue-state';
+import './dub-workspace.css';
+import { usePaneResize } from '@/hooks/use-pane-resize';
+import { DubMonitorCue } from './dub-monitor-cue';
+import { cuePlaybackBounds, dubCueEditDuration, readPublishedCuePlayback } from './dub-cue-playback';
+import { languageTagName } from '@/lib/language-variants';
 import { DubMediaPreview } from './dub-media-preview';
 import { dubErrorRevision } from './dub-issue-state';
 import { DubProjectGuide, dubGuideState, type DubGuideStep } from './dub-project-guide';
 import { DubGenerationReview } from './dub-generation-review';
 import type { DubGenerationOptions } from './dub-generation-request';
+import { DubClipTakes } from './dub-clip-takes';
 import { DubSpeechReady } from './dub-speech-ready';
-import { segmentAuditionRequest, speechPreviewFor } from './dub-speech-preview';
-import type { DubInputOptions } from './dub-input-selection';
+import { segmentAuditionRequest, speechPreviewFor, speechPreviewKey } from './dub-speech-preview';
+import {
+  clearDubInputFiles,
+  dubInputSelection,
+  type DubInputOptions,
+} from './dub-input-selection';
+import { DubSaveProject } from './dub-save-project';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+  DialogFooter,
+} from '@/components/ui/dialog';
 import { DubProjects } from './dub-projects';
 import { segmentTimeLabel } from './segment-time-label';
 import { Menu } from '@base-ui/react/menu';
@@ -25,21 +46,21 @@ import { DisabledReason, firstReason } from '@/components/disabled-reason';
 import { AgentFixButton } from '@/components/agent-fix-button';
 import { getBridge } from '@/components/bridge';
 import { WorkspaceHeader } from '@/components/app-shell/workspace-header';
-import { hasCompleteTranslation, multiLangTargets } from '@shared/utils/multiLang';
+import { hasCompleteTranslation, multiLangTargets, translationProgressByCode } from '@shared/utils/multiLang';
 import { castSpeakers } from '@shared/utils/segments';
-import { clampSegmentEdit } from '@shared/utils/timeline';
 import { DubExportPanel } from './dub-export-panel';
 import { DubEmptyState } from './dub-empty-state';
 import { DubSourcePanel } from './dub-source-panel';
 import { compactSourceLabel } from './dub-source-row';
 import { DubTranslationPanel } from './dub-translation-panel';
-import { argosPackInstall, argosPackStatus, buildArgosPackRequest } from './argos-packs';
+import { argosPackInstall, argosPackQuery, buildArgosPackRequest } from './argos-packs';
 import { dubSourceLanguage } from './source-language';
 import { DubTimeline } from './dub-timeline';
 import { TranscriptIssueNavigation } from './transcript-issue-navigation';
 import { getDubTranslationError } from './transcript-issues';
 import { PasteTranslation } from './paste-translation';
 import { GlossaryPanel } from './glossary-panel';
+import { DubCueJump } from './dub-cue-jump';
 import { SegmentFindBar } from './segment-find-bar';
 import { HighlightedText } from './segment-highlight';
 import { isFindBarTarget, useSegmentFind } from './use-segment-find';
@@ -49,12 +70,19 @@ import { DubbingDemo } from './dubbing-demo';
 import { ConfirmDialog } from '../clone/confirm-dialog';
 import { useDubOnsets } from './use-dub-onsets';
 import { useDubLivePreview } from './use-dub-live-preview';
-import { formatSegmentTime, parseSegmentTimeField } from './segment-time-field';
 import { setDubFitOptions, setDubQuality, setDubProduction } from './dub-session';
 import { DEFAULT_REPAIR_AGENT_KEY } from '@/lib/repair-agent-events';
 import type { RepairAgentId, RepairAgentInfo } from '../../../../preload/index.d';
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import {
+  useCallback,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type CSSProperties,
+} from 'react';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { runRendererTask } from '@/lib/global-error-recovery';
 import { isImeComposing } from '@/lib/ime';
@@ -88,6 +116,7 @@ import {
   WandSparklesIcon,
   XIcon,
   FolderOpenIcon,
+  DownloadIcon,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -96,6 +125,7 @@ import { WaveformPlayer } from '@/components/waveform-player';
 import { LanguagePicker } from '@/features/clone/language-picker';
 import { EngineLanguagePicker } from '@/features/clone/engine-language-picker';
 import { useTranslationEngines } from '@/features/settings/translation-settings';
+import { usePerformanceProfile } from '@/hooks/use-performance-profile';
 import { agentFitSkillsReady, useLlmSkills } from '@/features/settings/llm-skills';
 import { useModelCatalogue } from '@/features/settings/model-catalogue-query';
 import { useProfiles } from '@/hooks/use-profiles';
@@ -103,9 +133,20 @@ import { useReviewMode } from '@/hooks/use-review-mode';
 import { useTtsReadiness } from '@/hooks/use-tts-readiness';
 import { apiFetch, apiJson, apiPath, describeError, isAbortError } from '@/lib/api/client';
 import { createObjectUrl, revokeObjectUrl } from '@/lib/audio/object-url';
-import { requestPlaybackSeek } from '@/lib/audio/playback-clock';
+import {
+  getAppliedPlaybackSeekId,
+  getPlaybackSeekId,
+  publishPlaybackClock,
+  requestPlaybackRange,
+  requestPlaybackSeek,
+  resetPlaybackClock,
+} from '@/lib/audio/playback-clock';
 import { beginAppActivity } from '@/lib/app-activity';
-import { TRANSLATION_TARGET_LABELS, translationTargetCode } from '@/lib/translation-targets';
+import {
+  TRANSLATION_TARGET_LABELS,
+  translationTargetCode,
+  translationTargetLabel,
+} from '@/lib/translation-targets';
 import { cn } from '@/lib/utils';
 import {
   useDubSession,
@@ -120,15 +161,16 @@ import {
   cancelDub,
   deleteDubSegment,
   deleteDubSegments,
+  editDubCueText,
   editDubSegment,
   editDubSegments,
   insertDubSegment,
   mergeDubSegment,
-  moveResizeDubSegment,
   redoDubEdit,
   resumeDub,
   discardDubRecovery,
   removeDubSource,
+  resetDubSession,
   dubSourceRemovable,
   dismissDubError,
   applyDubQc,
@@ -139,8 +181,7 @@ import {
   dubSession,
   DUB_STOP_FAILED,
   DUB_AGENT_UNAVAILABLE,
-  setDubTarget,
-  setDubMultiTargets,
+  switchDubEditingLanguage,
   splitDubSegment,
   undoDubEdit,
   useDubEditHistory,
@@ -221,7 +262,7 @@ function bestSplitPoint(text: string) {
   return middle;
 }
 
-export function fingerprintRevision(values?: Record<string, string>) {
+function fingerprintRevision(values?: Record<string, string>) {
   if (!values) return '';
   let hash = 2166136261;
   for (const [key, value] of Object.entries(values).sort(([left], [right]) =>
@@ -237,26 +278,45 @@ export function fingerprintRevision(values?: Record<string, string>) {
 }
 
 export function DubPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const session = useDubSession();
+  const queryClient = useQueryClient();
+  const playbackSource = `dub-preview:${session.jobId || 'draft'}:${session.playbackDraftId || 0}`;
+  const performance = usePerformanceProfile().data;
+  const effectiveTts = JSON.stringify([performance?.effective?.tts, performance?.selections?.tts?.engine]);
   const cancelling = useDubCancelling();
   const editHistory = useDubEditHistory();
   const input = useRef<HTMLInputElement>(null);
+  const [newProjectOpen, setNewProjectOpen] = useState(false);
+  const [savingBeforeNew, setSavingBeforeNew] = useState(false);
   const [sidebarView, setSidebarView] = useState<'controls' | 'library'>('controls');
-  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+  const [paneChoice, setPaneChoice] = useState<{ jobId: string | null; collapsed: boolean }>();
+  const [launchControlsCollapsed, setLaunchControlsCollapsed] = useState(true);
   const [guideDestination, setGuideDestination] = useState<DubGuideStep | null>(null);
   const sourceGuide = useRef<HTMLDivElement>(null);
   const languageGuide = useRef<HTMLDivElement>(null);
   const voiceGuide = useRef<HTMLDivElement>(null);
   const exportGuide = useRef<HTMLDivElement>(null);
-  const [generationReview, setGenerationReview] = useState<DubGenerationOptions | null>(null);
+  const [generationReview, setGenerationReview] = useState<{
+    options: DubGenerationOptions;
+    segments?: typeof session.segments;
+    effectiveTts?: string;
+  } | null>(null);
+  const reviewDraftChanged = Boolean(generationReview?.segments && (
+    generationReview.segments !== session.segments || generationReview.effectiveTts !== effectiveTts
+  ));
+  const reviewOptions = reviewDraftChanged ? null : generationReview?.options;
+  const narrationDisclosure = useDubNarrationDisclosure(playbackSource);
+  useLayoutEffect(() => {
+    if (reviewDraftChanged) setGenerationReview(null);
+  }, [reviewDraftChanged]);
   const cursors = useRef(new Map<string, number>());
   const mainScroll = useRef<HTMLDivElement>(null);
   const mainScrollContent = useRef<HTMLDivElement>(null);
   const segmentList = useRef<HTMLDivElement>(null);
   const [segmentScrollMargin, setSegmentScrollMargin] = useState(0);
   const target = session.target;
-  const setTarget = setDubTarget;
+  const code = translationTargetCode(target);
   // The file picked in this window: its size for the file row and a local
   // preview while the backend copy is still being prepared.
   const [localSource, setLocalSource] = useState<{
@@ -264,7 +324,7 @@ export function DubPage() {
     size: number;
     url?: string;
   } | null>(null);
-  const [preview, setPreview] = useState('original');
+  const [previewChoice, setPreviewChoice] = useState<{ job: string | null; track: string }>();
   const [segmentPreview, setSegmentPreview] = useState<{
     jobId: string;
     id: string;
@@ -274,6 +334,7 @@ export function DubPage() {
   const [qcRunning, setQcRunning] = useState(false);
   const [pasteTranslationOpen, setPasteTranslationOpen] = useState(false);
   const [glossaryOpen, setGlossaryOpen] = useState(false);
+  const [clipCue, setClipCue] = useState<{ job: string; language: string; id: string }>();
   const [glossaryCount, setGlossaryCount] = useState(0);
   const glossaryLabel = glossaryCount
     ? t('dub.glossary_terms', { count: glossaryCount })
@@ -293,7 +354,8 @@ export function DubPage() {
   const lastEngineQuality = useRef<Exclude<typeof session.quality, 'agent'>>(
     session.quality === 'agent' ? 'fast' : session.quality,
   );
-  const [incrementalPlan, setIncrementalPlan] = useState<{
+  const [incrementalResult, setIncrementalResult] = useState<{
+    scope: object;
     stale: string[];
     fresh: string[];
   } | null>(null);
@@ -305,23 +367,23 @@ export function DubPage() {
     }
   });
   const segmentPreviewAbort = useRef<AbortController | null>(null);
+  const sampleDownloadAbort = useRef<AbortController | null>(null);
+  const qcAbort = useRef<AbortController | null>(null);
+  const projectSetupToggle = useRef<HTMLButtonElement>(null);
+  const switchProjectToggle = useRef<HTMLButtonElement>(null);
   const previewPlayer = useRef<HTMLMediaElement>(null);
-  const previewHandoff = useRef<{ time: number; play: boolean } | null>(null);
+  const previewHandoff = useRef<{
+    time: number;
+    play: boolean;
+    seekId: number;
+  } | null>(null);
+  const pendingCueRange = useRef<{ cueId: string; track: string; seekId: number } | null>(null);
+  const auditionSource = useRef<string | null>(null);
+  const previewPosition = useRef<{ source: string; url: string; time: number; play: boolean }>(null);
   const [audioOnlyPreview, setAudioOnlyPreview] = useState(false);
-  const [listenComplete, setListenComplete] = useState(false);
   const reviewMode = useReviewMode();
   const [dismissedCheckpoints, setDismissedCheckpoints] = useState<Set<string>>(() => new Set());
-  const [completeSeek, setCompleteSeek] = useState<number | null>(null);
-  const completeAudio = useRef<HTMLMediaElement>(null);
-  const applyCompleteSeek = () => {
-    const element = completeAudio.current;
-    if (completeSeek !== null && element && element.readyState > 0) {
-      element.currentTime = completeSeek;
-      void element.play().catch(() => {});
-      setCompleteSeek(null);
-    }
-  };
-  useEffect(applyCompleteSeek, [completeSeek, listenComplete]);
+  const compact = useCompactViewport();
   const [selectedSegmentId, setSelectedSegmentId] = useState<string | null>(null);
   const [selectedSegmentIds, setSelectedSegmentIds] = useState<Set<string>>(() => new Set());
   const [expandedSegmentId, setExpandedSegmentId] = useState<string | null>(null);
@@ -353,6 +415,9 @@ export function DubPage() {
   // The current remote Dubbing producer still prepares a local fallback
   // before dispatch, so do not promise remote-only readiness yet.
   const ttsBlocker = useTtsReadiness('dub');
+  const readinessMessage = ttsBlocker
+    ? t(ttsBlocker === 'engine' ? 'engines.none_ready_title' : 'capture.model_loading')
+    : undefined;
   const llmAgentReady = agentFitSkillsReady(llmSkills.data);
   const availableTranslationAgents = translationAgents.filter((agent) => agent.available);
   const selectedTranslationAgent = availableTranslationAgents.find(
@@ -360,7 +425,7 @@ export function DubPage() {
   );
   const busy = !['idle', 'editing', 'done'].includes(session.phase);
   const livePreview = useDubLivePreview({
-    enabled: livePreviewEnabled && !busy && !session.recovery,
+    enabled: livePreviewEnabled && Boolean(code) && ttsBlocker === null && !busy && !session.recovery,
     language: target,
   });
   const timelineOnsets = useDubOnsets(
@@ -377,14 +442,32 @@ export function DubPage() {
     getItemKey: (index) => session.segments[index]?.id ?? index,
     scrollMargin: segmentScrollMargin,
   });
-  const selectTranscriptSegment = (id: string) => {
+  const previewBounds = (segment: (typeof session.segments)[number]) =>
+    cuePlaybackBounds(playbackCuesByLang, preview, segment);
+  const seekToSegment = (segment: (typeof session.segments)[number]) => {
+    if (!hasMonitor || !canSeekPreview) return;
+    const bounds = cueRangeForTrack(preview, segment);
+    if (!bounds) return;
+    requestPlaybackSeek(playbackSource, bounds.start, {
+      track: preview,
+      mediaSource: source,
+      cue: true,
+      deferClamping: true,
+    });
+  };
+  const selectTranscriptSegment = (id: string, seek = true) => {
     const index = session.segments.findIndex((segment) => segment.id === id);
     if (index < 0) return;
     setSelectedSegmentId(id);
+    if (seek) seekToSegment(session.segments[index]);
     // CSS smooth scrolling can interrupt distant jumps as virtual rows are measured.
     requestAnimationFrame(() =>
       segmentVirtualizer.scrollToIndex(index, { align: 'center', behavior: 'instant' }),
     );
+  };
+  const openCueOptions = (id: string) => {
+    setExpandedSegmentId(id);
+    selectTranscriptSegment(id);
   };
   useLayoutEffect(() => {
     const list = segmentList.current;
@@ -403,10 +486,27 @@ export function DubPage() {
     observer.observe(content);
     return () => observer.disconnect();
   }, [session.segments.length]);
-  useLayoutEffect(() => {
-    requestAnimationFrame(() => segmentVirtualizer.measure());
-  }, [editingSegmentId, expandedSegmentId, segmentVirtualizer]);
-  const code = translationTargetCode(target);
+  const fingerprints = code ? session.fingerprintsByLang?.[code] : undefined;
+  const incrementalScope = useMemo(
+    () => ({ code, target }),
+    [
+      code,
+      target,
+      session.jobId,
+      session.phase,
+      session.segments,
+      fingerprints,
+      session.voiceMatch,
+      session.speed,
+      session.steps,
+      session.guidance,
+      performance?.effective?.tts,
+      performance?.selections?.tts?.engine,
+      session.instruct,
+      session.narration?.enabled,
+    ],
+  );
+  const incrementalPlan = incrementalResult?.scope === incrementalScope ? incrementalResult : null;
   const guide = dubGuideState(
     session,
     code,
@@ -414,12 +514,69 @@ export function DubPage() {
   );
   const narrationPending = Boolean(session.narration?.enabled && !guide.completed[3]);
   const previewTracks = narrationPending ? [] : session.tracks;
-  useEffect(() => {
-    if (narrationPending) {
-      setPreview('original');
-      setListenComplete(false);
-    }
-  }, [narrationPending]);
+  const sidebarCollapsed =
+    paneChoice?.jobId === session.jobId
+      ? paneChoice.collapsed
+      : guide.audioReady || (compact && session.segments.length > 0 && !session.subtitleOnly);
+  const setSidebarCollapsed = (collapsed: boolean) =>
+    setPaneChoice({ jobId: session.jobId, collapsed });
+  const defaultTrack =
+    code && previewTracks.includes(code) ? code : session.subtitleOnly ? previewTracks[0] : 'original';
+  const preferred = previewChoice?.job === session.jobId ? previewChoice.track : undefined;
+  const preview =
+    preferred &&
+    (previewTracks.includes(preferred) || (!session.subtitleOnly && preferred === 'original'))
+      ? preferred
+      : defaultTrack || 'original';
+  const previewLanguage = translationTargetLabel(preview);
+  const publishedPlaybackKey = ['dub-published-playback', playbackSource, session.publishedRevisionByLang] as const;
+  const publishedPlayback = useQuery({
+    queryKey: publishedPlaybackKey,
+    enabled: Boolean(session.jobId && (
+      session.tracks.length || (!session.subtitleOnly && ['editing', 'done'].includes(session.phase))
+    )),
+    staleTime: 0,
+    refetchOnWindowFocus: true,
+    retry: 1,
+    queryFn: async ({ signal }) => {
+      const id = encodeURIComponent(session.jobId || '');
+      const result = await apiJson<{ tracks: unknown; source_voices?: unknown }>(`/dub/tracks/${id}?playback=true`, {
+        signal,
+        cache: 'no-store',
+      });
+      return {
+        mixes: readPublishedCuePlayback(result.tracks),
+        sourceVoices: Array.isArray(result.source_voices)
+          ? result.source_voices.filter((name): name is string => typeof name === 'string')
+          : [],
+      };
+    },
+  });
+  const publishedMixes = publishedPlayback.data?.mixes;
+  const publicationLookupUnavailable =
+    publishedPlayback.isError ||
+    Boolean(session.tracks.length && publishedPlayback.isPending);
+  const canSeekTrack = (track: string) => !publicationLookupUnavailable && (
+    Boolean(publishedMixes?.[track]) || !Object.keys(session.cuePlaybackByLang?.[track] ?? {}).length
+  );
+  const canSeekPreview = preview === 'original' || canSeekTrack(preview);
+  const playbackCuesByLang = useMemo(() =>
+    Object.fromEntries(Object.entries(publishedMixes ?? {}).map(([track, mix]) => [track, mix.cues])),
+  [publishedMixes]);
+  const cueRangeForTrack = useCallback((track: string, cue: (typeof session.segments)[number] | undefined) => {
+    if (!cue) return undefined;
+    const published = publishedMixes?.[track];
+    if (published) return Object.hasOwn(published.cues, cue.id) ? published.cues[cue.id] : undefined;
+    return cuePlaybackBounds(playbackCuesByLang, track, cue);
+  }, [publishedMixes, playbackCuesByLang]);
+  const editsDifferentTrack = preview !== 'original' && preview !== code;
+  const canEditPreviewCue = !editsDifferentTrack || Boolean(previewLanguage && !session.narration?.enabled);
+  const setPreview = (track: string) => setPreviewChoice({ job: session.jobId, track });
+  const hasMonitor = Boolean(
+    session.jobId &&
+    !['idle', 'preparing', 'importing'].includes(session.phase) &&
+    (!session.subtitleOnly || previewTracks.length),
+  );
   const checkpoint = dubCheckpoint(session, reviewMode, dismissedCheckpoints);
   const speakers = useMemo(() => castSpeakers(session.segments) as string[], [session.segments]);
   const scrollToSegmentRow = useCallback(
@@ -437,11 +594,10 @@ export function DubPage() {
     code || '',
     session.narration?.enabled ? [] : session.multiTargets || [],
   );
-  const agentBatchReady = Boolean(
-    session.agentCli &&
-    batchTargets.length > 1 &&
-    batchTargets.every((item) => hasCompleteTranslation(session.segments, item.code)),
-  );
+  const batchNeedsTranslation = batchTargets.length > 1 ? batchTargets.filter(({ code }) =>
+    (session.quality === 'agent' && !session.agentCli) || !hasCompleteTranslation(session.segments, code),
+  ) : [];
+  const batchTranslationsReady = batchTargets.length > 1 && batchNeedsTranslation.length === 0;
   useEffect(() => {
     const repair = getBridge()?.repair;
     if (!repair) {
@@ -466,45 +622,41 @@ export function DubPage() {
       .catch(() => setTranslationAgents([]))
       .finally(() => setTranslationAgentsLoading(false));
   }, []);
-  const switchEditingLanguage = useCallback(
-    (next: { lang: string; code: string }) => {
-      if (!code || next.code === code) return;
-      setDubMultiTargets([
-        ...(session.multiTargets || []).filter((item) => item.code !== next.code),
-        { lang: target, code },
-      ]);
-      setTarget(next.lang, next.code);
-    },
-    [code, session.multiTargets, target],
-  );
   useEffect(() => {
     if (session.quality !== 'agent') lastEngineQuality.current = session.quality;
   }, [session.quality]);
-  const activeTranslatedCount = code
-    ? session.segments.filter((segment) => Boolean(segment.translations?.[code]?.trim())).length
-    : 0;
+  const activeTranslationProgress = code
+    ? translationProgressByCode(session.segments, [{ lang: target, code }])[code]
+    : { ready: 0, total: 0 };
   const provider = engines.data?.engines.find((item) => item.id === engines.data?.active);
   const argosTargets = batchTargets.map((item) => item.code);
   const needsArgosPackCheck = Boolean(
-    provider?.id === 'argos' && session.jobId && session.segments.length && argosTargets.length,
+    provider?.id === 'argos' && session.jobId && session.segments.length,
   );
   const argosPackRequest = buildArgosPackRequest(session, argosTargets);
-  const argosPacks = useQuery({
-    enabled: needsArgosPackCheck,
-    queryKey: [
-      'argos-language-packs',
-      argosPackRequest.source_lang,
-      argosPackRequest.job_id,
-      ...argosTargets,
-    ],
-    queryFn: ({ signal }) => argosPackStatus(argosPackRequest, signal),
-    staleTime: 30_000,
-  });
+  const argosPacks = useQuery(argosPackQuery(argosPackRequest, needsArgosPackCheck));
+  // Argos normalizes language tags itself (for example cmn-Hans becomes zh).
+  // Ask for the batch's exact translation scope so the reply needs no tag matching.
+  const batchArgosRequest = buildArgosPackRequest(session, batchNeedsTranslation.map(({ code }) => code));
+  const batchArgosPacks = useQuery(argosPackQuery(batchArgosRequest, needsArgosPackCheck));
   const missingArgosPacks = argosPacks.data?.pairs.filter((pair) => !pair.installed) || [];
   const argosPackBlocked = Boolean(
-    needsArgosPackCheck && (argosPacks.isPending || argosPacks.isError || missingArgosPacks.length),
+    needsArgosPackCheck && argosTargets.length &&
+      (argosPacks.isPending || argosPacks.isError || missingArgosPacks.length),
   );
   const translationReady = Boolean((provider?.ready ?? provider?.installed) && !argosPackBlocked);
+  const batchPackBlocked = needsArgosPackCheck && (
+    batchArgosPacks.isPending || batchArgosPacks.isError ||
+    batchArgosPacks.data?.pairs.some((pair) => !pair.installed)
+  );
+  const translationBlock = t('disabledReason.translation_not_ready');
+  const batchTranslationBlock =
+    batchTargets.length > 1 && !batchTranslationsReady &&
+    (!(provider?.ready ?? provider?.installed) || batchPackBlocked)
+      ? translationBlock
+      : undefined;
+  const regenerationBlock = readinessMessage ?? (!code ? t('disabledReason.language_required') : undefined);
+  const nextStepBlock = guide.nextStep === 'audio' && batchTargets.length > 1 ? regenerationBlock : undefined;
   const failedTranslationCount = code
     ? session.segments.filter((segment) => getDubTranslationError(segment, code)).length
     : 0;
@@ -529,47 +681,110 @@ export function DubPage() {
   );
   const job = encodeURIComponent(session.jobId || '');
   const previewRevision = useMemo(
-    () =>
-      preview === 'original' ? '' : fingerprintRevision(session.fingerprintsByLang?.[preview]),
-    [preview, session.fingerprintsByLang],
+    () => preview === 'original'
+      ? ''
+      : session.publishedRevisionByLang?.[preview] || fingerprintRevision(session.fingerprintsByLang?.[preview]),
+    [preview, session.fingerprintsByLang, session.publishedRevisionByLang],
   );
-  // The completed player follows its own track, not the sidebar preview choice,
-  // so switching that preview never reloads (and rewinds) this player.
   const completeRevision = useMemo(
-    () => (code ? fingerprintRevision(session.fingerprintsByLang?.[code]) : ''),
-    [code, session.fingerprintsByLang],
+    () => code
+      ? session.publishedRevisionByLang?.[code] || fingerprintRevision(session.fingerprintsByLang?.[code])
+      : '',
+    [code, session.fingerprintsByLang, session.publishedRevisionByLang],
   );
+  const previewPublication = publishedMixes?.[preview]?.revision;
+  const completePublication = code ? publishedMixes?.[code]?.revision : undefined;
+  const publicationQuery = (publication: string | undefined, revision: string) =>
+    publication
+      ? `&publication=${encodeURIComponent(publication)}`
+      : revision
+        ? `&v=${encodeURIComponent(revision)}`
+        : '';
   const preservePreviewBg = dubPreservesBackground(session);
   const previewBedLevel = session.exportOptions?.bedLevel ?? 100;
-  const previewAudio = session.inputType === 'audio' || audioOnlyPreview;
+  const previewAudio = session.subtitleOnly || session.inputType === 'audio' || audioOnlyPreview;
   const previewMix = `&preserve_bg=${preservePreviewBg}&bed_level=${Math.max(0, Math.min(400, previewBedLevel)) / 100}`;
   const completedAudioUrl = code
-    ? apiPath(`/dub/download-audio/${job}?lang=${encodeURIComponent(code)}${previewMix}${completeRevision ? `&v=${completeRevision}` : ''}`)
+    ? apiPath(
+        `/dub/download-audio/${job}?lang=${encodeURIComponent(code)}${previewMix}${publicationQuery(completePublication, completeRevision)}`,
+      )
     : '';
+  const splitWorkspace = hasMonitor && !previewAudio && session.segments.length > 0;
+  const monitorResize = usePaneResize({
+    storageKey: 'voicestudio.dub.monitorWidth',
+    side: i18n.dir() === 'rtl' ? 'right' : 'left',
+    minimum: 320,
+    initial: 520,
+    initialFraction: 0.52,
+    reserve: 360,
+    enabled: splitWorkspace,
+  });
   const source = apiPath(
     preview === 'original'
       ? `/dub/${previewAudio ? 'audio' : 'media'}/${job}`
-      : `/dub/${previewAudio ? 'download-audio' : 'preview-video'}/${job}?lang=${encodeURIComponent(preview)}${previewMix}${previewRevision ? `&v=${previewRevision}` : ''}`,
+      : `/dub/${previewAudio ? 'download-audio' : 'preview-video'}/${job}?lang=${encodeURIComponent(preview)}${previewMix}${publicationQuery(previewPublication, previewRevision)}`,
   );
-  const switchPreview = useCallback((next: string) => {
+  useLayoutEffect(() => {
+    previewHandoff.current = null;
+    pendingCueRange.current = null;
+    auditionSource.current = null;
+    previewPosition.current = null;
+    return () => resetPlaybackClock(playbackSource);
+  }, [playbackSource]);
+  useLayoutEffect(() => {
+    const previous = previewPosition.current;
+    if (previous?.source === playbackSource && previous.url !== source && !previewHandoff.current) {
+      previewHandoff.current = {
+        time: previous.time,
+        play: previous.play,
+        seekId: getAppliedPlaybackSeekId(playbackSource),
+      };
+    }
+  }, [playbackSource, source]);
+  const capturePreviewPosition = (stopAudition = false) => {
     const player = previewPlayer.current;
-    previewHandoff.current = player
-      ? {
-          time: Number.isFinite(player.currentTime) ? player.currentTime : 0,
-          play: !player.paused,
-        }
-      : null;
+    if (player && !previewHandoff.current) {
+      previewHandoff.current = {
+        time: Number.isFinite(player.currentTime) ? player.currentTime : 0,
+        play: !player.paused && !(stopAudition && auditionSource.current === source),
+        seekId: getAppliedPlaybackSeekId(playbackSource),
+      };
+    }
+  };
+  const switchPreview = (next: string) => {
+    if (next === preview) return;
+    if (pendingCueRange.current?.track !== next) pendingCueRange.current = null;
+    capturePreviewPosition();
     setPreview(next);
-  }, []);
+  };
   const restorePreviewPosition = useCallback(() => {
     const player = previewPlayer.current;
     const handoff = previewHandoff.current;
-    if (!player || !handoff) return;
+    const range = pendingCueRange.current;
+    if (!player) return;
+    pendingCueRange.current = null;
+    const latestSeek = getPlaybackSeekId(playbackSource, preview);
+    if (canSeekPreview && range?.track === preview && latestSeek <= range.seekId) {
+      const bounds = cueRangeForTrack(preview, session.segments.find((cue) => cue.id === range.cueId));
+      if (bounds && (!Number.isFinite(player.duration) || bounds.start < player.duration)) {
+        requestPlaybackRange(playbackSource, bounds.start, bounds.end, preview, source);
+        return;
+      }
+    }
     previewHandoff.current = null;
+    if (!handoff || latestSeek > handoff.seekId) return;
     const duration = Number.isFinite(player.duration) ? player.duration : handoff.time;
-    player.currentTime = Math.max(0, Math.min(handoff.time, duration));
+    if (!player.seeking && player.currentTime === 0)
+      player.currentTime = Math.max(0, Math.min(handoff.time, duration));
+    publishPlaybackClock(playbackSource, player.currentTime, player.duration);
+    previewPosition.current = {
+      source: playbackSource,
+      url: source,
+      time: player.currentTime,
+      play: handoff.play,
+    };
     if (handoff.play) void player.play().catch(() => {});
-  }, []);
+  }, [canSeekPreview, cueRangeForTrack, playbackSource, preview, session.segments, source]);
   const stage = dubStageKey(session);
   const progressPercent = dubProgressPercent(session);
   useEffect(() => {
@@ -626,15 +841,17 @@ export function DubPage() {
       session.narration?.enabled ||
       session.phase !== 'done' ||
       !code ||
-      !session.fingerprintsByLang?.[code]
+      !fingerprints
     ) {
-      setIncrementalPlan(null);
       return;
     }
     const controller = new AbortController();
     const timeout = window.setTimeout(() => {
       void planDubIncremental(code, controller.signal, target)
-        .then(setIncrementalPlan)
+        .then((plan) => {
+          if (plan && !controller.signal.aborted)
+            setIncrementalResult({ ...plan, scope: incrementalScope });
+        })
         .catch((error) => {
           if (!isAbortError(error)) console.warn('Could not plan incremental dub:', error);
         });
@@ -646,13 +863,15 @@ export function DubPage() {
   }, [
     code,
     target,
-    session.fingerprintsByLang,
+    fingerprints,
+    incrementalScope,
     session.phase,
     session.segments,
     session.voiceMatch,
     session.narration?.enabled,
   ]);
   useEffect(() => () => segmentPreviewAbort.current?.abort(), []);
+  useLayoutEffect(() => () => sampleDownloadAbort.current?.abort(), []);
   useEffect(() => () => revokeObjectUrl(segmentPreview?.url), [segmentPreview?.url]);
 
   const sourceRemovable = dubSourceRemovable(session, cancelling);
@@ -672,41 +891,75 @@ export function DubPage() {
     });
     return uploadDub(file, subtitles, profileId, options);
   };
-  const removeVideo = async () => {
-    if (!sourceRemovable || !(await removeDubSource())) return;
+  const clearAuditions = useCallback(() => {
     livePreview.stop();
     segmentPreviewAbort.current?.abort();
     segmentPreviewAbort.current = null;
     setSegmentPreview(null);
     setPreviewingSegmentId(null);
+  }, [livePreview.stop]);
+  const auditionTarget = useRef(target);
+  useLayoutEffect(() => {
+    if (auditionTarget.current === target) return;
+    auditionTarget.current = target;
+    clearAuditions();
+    setPasteTranslationOpen(false);
+  }, [target, clearAuditions]);
+  const removeVideo = async () => {
+    if (!sourceRemovable || !(await removeDubSource())) return;
+    clearAuditions();
     setPreview('original');
     setLocalSource(null);
   };
 
   const auditionJob = useRef(session.jobId);
+  const cancelVerification = useCallback(() => {
+    const controller = qcAbort.current;
+    if (!controller) return;
+    qcAbort.current = null;
+    controller.abort();
+    setQcRunning(false);
+  }, []);
+  useEffect(
+    () => () => {
+      qcAbort.current?.abort();
+      qcAbort.current = null;
+    },
+    [],
+  );
+  const clearCueSelection = useCallback(() => {
+    setSelectedSegmentId(null);
+    setSelectedSegmentIds(new Set());
+    setExpandedSegmentId(null);
+    setEditingSegmentId(null);
+    cursors.current.clear();
+  }, []);
   useEffect(() => {
     if (auditionJob.current === session.jobId) return;
     auditionJob.current = session.jobId;
-    livePreview.stop();
-    segmentPreviewAbort.current?.abort();
-    segmentPreviewAbort.current = null;
-    setSegmentPreview(null);
-    setPreviewingSegmentId(null);
+    cancelVerification();
+    clearCueSelection();
+    clearAuditions();
     setGenerationReview(null);
-    setListenComplete(false);
-    setCompleteSeek(null);
-  }, [session.jobId, livePreview.stop]);
+    setPasteTranslationOpen(false);
+    setGlossaryOpen(false);
+    setGlossaryCount(0);
+    setAudioOnlyPreview(false);
+  }, [session.jobId, cancelVerification, clearAuditions, clearCueSelection]);
 
   const segmentIssues = useMemo(() => dubSegmentIssues(session), [session]);
   const issueSeverities = useMemo(
     () => new Map(segmentIssues.map((issue) => [issue.segment.id, issue.severity])),
     [segmentIssues],
   );
+  const canFitShortSpeech = Boolean(session.narration?.enabled || (session.subtitleOnly && session.autoFitOverflow));
   const readySpeechIds = useMemo(
     () =>
       new Set(
         session.segments
-          .filter((segment) => guide.audioReady || speechPreviewFor(segment, session, code))
+          .filter((segment) => segment.text.trim() &&
+            ((guide.audioReady && (canFitShortSpeech || segment.end - segment.start > MIN_SPOKEN_CUE_SECONDS)) ||
+              speechPreviewFor(segment, session, code)))
           .map((segment) => segment.id),
       ),
     [
@@ -720,15 +973,19 @@ export function DubPage() {
       session.voiceMatch,
       code,
       guide.audioReady,
+      canFitShortSpeech,
     ],
   );
 
   const previewDubSegment = async (segment: (typeof session.segments)[number]) => {
-    if (!session.jobId || previewingSegmentId) return;
+    if (!session.jobId || previewingSegmentId || !segment.text.trim()) return;
+    if (regenerationBlock && !readySpeechIds.has(segment.id)) return;
     segmentPreviewAbort.current?.abort();
     const controller = new AbortController();
     const readyUrl = speechPreviewFor(segment, session, code);
+    const inputs = speechPreviewKey(segment, session);
     if (busy && !readyUrl) return;
+    livePreview.stop();
     // Saved takes are read back; a line without one is auditioned as before.
     const request = segmentAuditionRequest({
       jobId: session.jobId,
@@ -742,7 +999,7 @@ export function DubPage() {
     const finishActivity = request.synthesizes ? beginAppActivity('synthesis') : () => {};
     segmentPreviewAbort.current = controller;
     setPreviewingSegmentId(segment.id);
-    requestPlaybackSeek('dub-preview', segment.start);
+    seekToSegment(segment);
     try {
       const response = await apiFetch(request.path, {
         ...request.init,
@@ -750,13 +1007,17 @@ export function DubPage() {
       });
       const url = createObjectUrl(await response.blob());
       if (!url) throw new Error(t('player.unavailable'));
-      if (controller.signal.aborted) {
+      const current = dubSession.state;
+      const cue = current.segments.find((row) => row.id === segment.id);
+      if (controller.signal.aborted || !cue || current.jobId !== session.jobId ||
+          current.playbackDraftId !== session.playbackDraftId || current.timingStrategy !== session.timingStrategy ||
+          cue.start !== segment.start || cue.end !== segment.end || speechPreviewKey(cue, current) !== inputs) {
         revokeObjectUrl(url);
         return;
       }
       setSegmentPreview({ jobId: session.jobId, id: segment.id, url });
     } catch (error) {
-      if (!isAbortError(error))
+      if (!controller.signal.aborted && !isAbortError(error))
         toast.error(t('tts_errors.error_prefix', { message: describeError(error) }));
     } finally {
       finishActivity();
@@ -766,19 +1027,39 @@ export function DubPage() {
       }
     }
   };
+  const verificationLanguage = preview === 'original' ? session.tracks[0] : preview;
+  const verificationPublication = publishedMixes?.[verificationLanguage]?.revision;
   const verifyDub = async () => {
-    if (!session.jobId || qcRunning || !session.tracks.length || narrationPending) return;
-    const language = preview === 'original' ? session.tracks[0] : preview;
-    const revision = JSON.stringify(
-      session.segments.map((segment) => [segment.id, segment.text, segment.start, segment.end]),
-    );
+    const language = verificationLanguage;
+    const publication = verificationPublication;
+    if (!session.jobId || !language || !publication || qcAbort.current || narrationPending) return;
+    const sameTrack = () => {
+      const current = dubSession.state;
+      return current.jobId === session.jobId &&
+        current.playbackDraftId === session.playbackDraftId &&
+        current.publishedRevisionByLang?.[language] === session.publishedRevisionByLang?.[language] &&
+        current.fingerprintsByLang?.[language] === session.fingerprintsByLang?.[language] &&
+        queryClient.getQueryData<typeof publishedPlayback.data>([
+          publishedPlaybackKey[0], playbackSource, current.publishedRevisionByLang,
+        ])?.mixes[language]?.revision === publication;
+    };
+    const revisionFor = (snapshot: typeof session) => {
+      const isEditedLanguage = translationTargetCode(snapshot.target) === language;
+      return JSON.stringify(snapshot.segments.map((cue) => [
+        cue.id,
+        cue.translations?.[language] ?? (isEditedLanguage ? cue.text : cue.text_original),
+        cue.start,
+        cue.end,
+      ]));
+    };
+    const revision = revisionFor(session);
+    const controller = new AbortController();
+    qcAbort.current = controller;
     setQcRunning(true);
     const finishActivity = beginAppActivity('transcription');
-    if (preview === 'original') setPreview(language);
+    if (preview === 'original') switchPreview(language);
     try {
       const result = await apiJson<{
-        total: number;
-        flagged_count: number;
         segments: Array<{
           seg_id: string;
           drift: number;
@@ -786,33 +1067,38 @@ export function DubPage() {
           recognized_text: string;
           measured_start?: number | null;
           measured_end?: number | null;
+          input?: { text: string; start: number; end: number } | null;
         }>;
-      }>(`/dub/qc/${encodeURIComponent(session.jobId)}?lang=${encodeURIComponent(language)}`, {
+      }>(`/dub/qc/${encodeURIComponent(session.jobId)}?lang=${encodeURIComponent(language)}&publication=${encodeURIComponent(publication)}`, {
         method: 'POST',
+        signal: controller.signal,
       });
-      const currentRevision = JSON.stringify(
-        dubSession.state.segments.map((segment) => [
-          segment.id,
-          segment.text,
-          segment.start,
-          segment.end,
-        ]),
-      );
-      if (revision !== currentRevision) return;
-      applyDubQc(result.segments);
-      if (result.flagged_count)
-        toast.warning(
-          t('dub.qc_result', {
-            flagged: result.flagged_count,
-            total: result.total,
-          }),
-        );
-      else toast.success(t('dub.qc_clean', { total: result.total }));
+      if (controller.signal.aborted || !sameTrack() || revision !== revisionFor(dubSession.state))
+        return;
+      const current = dubSession.state;
+      const active = translationTargetCode(current.target) === language;
+      const byId = new Map(current.segments.map((cue) => [cue.id, cue]));
+      const applicable = result.segments.filter(({ seg_id, input }) => {
+        const cue = byId.get(String(seg_id));
+        if (!cue || !input) return false;
+        const text = cue.translations?.[language] ?? (active ? cue.text : cue.text_original);
+        return text === input.text && cue.start === input.start && cue.end === input.end;
+      });
+      applyDubQc(language, applicable);
+      const flagged = applicable.filter((cue) => cue.flagged).length;
+      const description = applicable.length < result.segments.length ? t('dub.qc_saved_mix') : undefined;
+      if (flagged) toast.warning(t('dub.qc_result', { flagged, total: applicable.length }), { description });
+      else if (applicable.length) toast.success(t('dub.qc_clean', { total: applicable.length }), { description });
+      else if (description) toast.info(description);
     } catch (error) {
-      toast.error(t('dub.qc_failed', { message: describeError(error) }));
+      if (!controller.signal.aborted && sameTrack())
+        toast.error(t('dub.qc_failed', { message: describeError(error) }));
     } finally {
       finishActivity();
-      setQcRunning(false);
+      if (qcAbort.current === controller) {
+        qcAbort.current = null;
+        setQcRunning(false);
+      }
     }
   };
   const translateTargets = async (forceAgent = false) => {
@@ -848,7 +1134,7 @@ export function DubPage() {
     setInstallingArgosPacks(true);
     try {
       await argosPackInstall(argosPackRequest);
-      await argosPacks.refetch();
+      await queryClient.invalidateQueries({ queryKey: ['argos-language-packs'] });
     } catch (error) {
       toast.error(describeError(error));
     } finally {
@@ -858,20 +1144,21 @@ export function DubPage() {
   const executeGeneration = async (regenOnly?: string[]) => {
     if (!code || ttsBlocker !== null) return;
     if (batchTargets.length <= 1 || regenOnly?.length) {
-      await generateDub(target, code, {
-        regenOnly,
-        preview: Boolean(regenOnly?.length),
-      });
+      await generateDub(target, code, { regenOnly });
       return;
     }
-    if ((!provider || !translationReady) && !agentBatchReady) return;
+    if (batchTranslationBlock) return;
     const skipped = await generateDubBatch(batchTargets, provider?.id);
     if (skipped.length) toast.error(t('dub.multi_lang_skipped', { langs: skipped.join(', ') }));
   };
 
   const generateTargets = (regenOnly?: string[]) => {
     if (!code || ttsBlocker !== null || busy || session.recovery) return;
-    setGenerationReview({ regenOnly, preview: Boolean(regenOnly?.length) });
+    setGenerationReview({
+      options: { regenOnly },
+      segments: regenOnly?.length ? session.segments : undefined,
+      effectiveTts: regenOnly?.length ? effectiveTts : undefined,
+    });
   };
   const openExport = () => {
     setSidebarView('controls');
@@ -879,19 +1166,12 @@ export function DubPage() {
     setGuideDestination('export');
   };
   const selectGuideStep = (step: DubGuideStep) => {
-    if (step === 'audio') {
-      document
-        .querySelector('[data-slot="dub-generation-plan"]')
-        ?.scrollIntoView({ block: 'nearest' });
+    if (step === 'audio' && batchTargets.length > 1) {
+      generateTargets();
       return;
     }
     if (step === 'export') {
-      setListenComplete(true);
-      mainScroll.current?.scrollTo({ top: 0, behavior: 'smooth' });
-      // The completed player lives in the guide band, which scrolls on its own.
-      document
-        .querySelector('[data-slot="dub-complete-audio"]')
-        ?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      openExport();
       return;
     }
     setSidebarView('controls');
@@ -900,24 +1180,34 @@ export function DubPage() {
   };
   useLayoutEffect(() => {
     if (!guideDestination) return;
-    const element =
-      guideDestination === 'source'
-        ? sourceGuide.current
-        : guideDestination === 'voice' || guideDestination === 'text'
-          ? languageGuide.current
-          : exportGuide.current;
-    if (guideDestination === 'voice') {
+    const destination =
+      guideDestination === 'voice' && guide.voiceReady && !guide.scriptReady
+        ? 'narration'
+        : guideDestination;
+    const locations = {
+      audio:
+        document.querySelector<HTMLElement>('[data-slot="dub-generation-plan"]') ||
+        voiceGuide.current,
+      source: sourceGuide.current,
+      voice: voiceGuide.current,
+      text: languageGuide.current,
+      export: exportGuide.current,
+      narration: document.querySelector<HTMLDetailsElement>('[data-slot="dub-narration"]'),
+    };
+    const element = locations[destination];
+    if (destination === 'voice') {
       const details = voiceGuide.current?.querySelector('details');
       if (details) details.open = true;
     }
-    if (guideDestination === 'export') {
+    if (destination === 'export') {
       const details = element?.querySelector('details');
       if (details) details.open = true;
     }
-    if (guideDestination === 'text') mainScroll.current?.scrollTo({ top: 0, behavior: 'smooth' });
+    if (destination === 'narration' && locations.narration) locations.narration.open = true;
+    if (destination === 'text') mainScroll.current?.scrollTo({ top: 0, behavior: 'smooth' });
     element?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     setGuideDestination(null);
-  }, [guideDestination, sidebarView, sidebarCollapsed]);
+  }, [guideDestination, guide.voiceReady, guide.scriptReady, sidebarView, sidebarCollapsed]);
 
   const splitAtCursor = (id: string, text: string) => {
     const remembered = cursors.current.get(id);
@@ -969,21 +1259,432 @@ export function DubPage() {
       setRecoveringAsr(false);
     }
   };
+  useEffect(() => {
+    if (errorMessage) mainScroll.current?.scrollTo({ top: 0 });
+  }, [errorMessage]);
+  const landing = !session.jobId && !session.recovery;
+  const sourcePanel = (
+    <div ref={sourceGuide}>
+      <DubSourcePanel
+        session={session}
+        busy={busy}
+        cancelling={cancelling}
+        inputRef={input}
+        localSize={localSource?.name === session.filename ? localSource.size : undefined}
+        removable={sourceRemovable}
+        confirmRemove={Boolean(
+          session.recovery || session.segments.length > 0 || editHistory.undoDepth > 0,
+        )}
+        diarisationReady={modelCatalogue.isSuccess ? diarisationReady : undefined}
+        onFile={startUpload}
+        onUrl={(link, cookieFile, fetchSubs) => {
+          if (busy || cancelling || session.recovery || !isDubUrl(link)) return;
+          setPreview('original');
+          void ingestDubUrl(link, cookieFile, fetchSubs);
+        }}
+        onSubtitles={(file, profileId, options) => {
+          setPreview('original');
+          return importDubSubtitles(file, profileId, options);
+        }}
+        onRemove={() => void removeVideo()}
+      />
+    </div>
+  );
+  const projectLocked = busy || cancelling || Boolean(session.recovery) || Boolean(longform.active);
+  const startNewProject = () => {
+    if (projectLocked || dubInputSelection.state.submitting || !resetDubSession()) return;
+    clearDubInputFiles();
+    setLocalSource(null);
+    setPreview('original');
+    setSidebarView('controls');
+    setLaunchControlsCollapsed(true);
+    setNewProjectOpen(false);
+    requestAnimationFrame(() =>
+      document.querySelector<HTMLButtonElement>('[data-slot="dub-choose-source"]')?.focus(),
+    );
+  };
+  const projectListOpen =
+    sidebarView === 'library' && !(landing ? launchControlsCollapsed : sidebarCollapsed);
+  const projectName = session.project?.name || compactSourceLabel(session.filename);
+  const inspectorIndex =
+    expandedSegmentId === null
+      ? -1
+      : session.segments.findIndex((cue) => cue.id === expandedSegmentId);
+  const inspectedCue = session.segments[inspectorIndex];
+  const inspector = inspectedCue && (
+    <DubCueInspector
+      session={session}
+      index={inspectorIndex}
+      compact={compact}
+      speakers={speakers}
+      sourceVoices={publishedPlayback.data?.sourceVoices}
+      profiles={profiles.data || []}
+      disabled={busy || Boolean(session.recovery)}
+      onAudition={
+        !busy &&
+        !session.recovery &&
+        inspectedCue.text.trim() &&
+        (readySpeechIds.has(inspectedCue.id) || (code && ttsBlocker === null))
+          ? () => void previewDubSegment(inspectedCue)
+          : undefined
+      }
+      previewLoading={Boolean(previewingSegmentId)}
+      onClose={() => {
+        setExpandedSegmentId(null);
+        if (compact) {
+          // A distant row can leave the virtual window while the modal holds focus.
+          requestAnimationFrame(() => {
+            segmentVirtualizer.scrollToIndex(inspectorIndex, {
+              align: 'center',
+              behavior: 'instant',
+            });
+            requestAnimationFrame(() =>
+              document
+                .getElementById(`dub-cue-trigger-${inspectorIndex}`)
+                ?.focus({ preventScroll: true }),
+            );
+          });
+        }
+      }}
+    />
+  );
+  const workflow = (
+    <>
+      {!landing && (
+        <DubProjectGuide
+          session={session}
+          code={code}
+          disabled={busy || Boolean(session.recovery)}
+          audioBlocked={readinessMessage}
+          audioActionBlocked={batchTargets.length > 1 && Boolean(readinessMessage)}
+          staleIds={session.phase === 'done' ? incrementalPlan?.stale : undefined}
+          onSelect={selectGuideStep}
+        />
+      )}
+      <DubNarrationPanel
+        key={playbackSource}
+        onLocate={openCueOptions}
+        onUseCaptions={() => {
+          setSidebarView('controls');
+          setSidebarCollapsed(false);
+        }}
+        session={session}
+        code={code}
+        disabled={busy || Boolean(session.recovery)}
+        disclosure={narrationDisclosure}
+      />
+      {guide.nextStep === 'audio' &&
+        code &&
+        !busy &&
+        !session.recovery &&
+        batchTargets.length <= 1 && (
+          <DubGenerationReview
+            inline
+            open
+            session={session}
+            targets={[{ lang: target, code }]}
+            options={{}}
+            readinessMessage={readinessMessage}
+            onClose={() => {}}
+            onFix={openCueOptions}
+            onConfirm={() => void executeGeneration()}
+          />
+        )}
+    </>
+  );
+  const actionsInSetup = !busy && (guide.audioReady || (hasMonitor && compact && !sidebarCollapsed));
+  const actions = (busy || session.segments.length > 0) && (
+    <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border/50 px-4 py-2">
+      {busy ? (
+        <>
+          <span role="status" className="mr-auto text-sm text-muted-foreground">
+            {session.batchProgress
+              ? `${session.batchProgress.current}/${session.batchProgress.total} · ${session.batchProgress.language} · `
+              : ''}
+            {t(stage)}
+            {progressPercent !== null
+              ? ` ${Math.max(0, Math.min(100, Math.round(progressPercent)))}%`
+              : ''}
+          </span>
+          <Button
+            variant="outline"
+            disabled={session.phase === 'importing'}
+            onClick={() => void cancelDub()}
+          >
+            {t('common.cancel')}
+          </Button>
+        </>
+      ) : (
+        <>
+          {session.phase === 'done' && incrementalPlan && (
+            <span className="mr-auto text-xs text-muted-foreground">
+              {incrementalPlan.stale.length
+                ? t('dub.segments_changed', {
+                    count: incrementalPlan.stale.length,
+                  })
+                : t('dub.all_up_to_date', {
+                    count: incrementalPlan.fresh.length,
+                  })}
+            </span>
+          )}
+          {!session.narration?.enabled && (
+            <>
+              {session.quality !== 'agent' && (
+                <DisabledReason
+                  reason={firstReason([
+                    [Boolean(session.recovery), t('disabledReason.recovery_pending')],
+                    [!session.segments.length, t('disabledReason.segments_required')],
+                    [!code, t('disabledReason.language_required')],
+                    [!translationReady, t('disabledReason.translation_not_ready')],
+                  ])}
+                >
+                  {(describedBy) => (
+                    <Button
+                      variant="outline"
+                      disabled={
+                        Boolean(session.recovery) ||
+                        !session.segments.length ||
+                        !code ||
+                        !translationReady
+                      }
+                      aria-describedby={describedBy}
+                      onClick={() => void translateTargets()}
+                    >
+                      <LanguagesIcon />
+                      {t(
+                        code && hasCompleteTranslation(session.segments, code)
+                          ? 'dub.retranslate_all'
+                          : 'dub.translate_all',
+                      )}
+                    </Button>
+                  )}
+                </DisabledReason>
+              )}
+              {selectedTranslationAgent ? (
+                <div className="flex items-center">
+                  <Button
+                    data-slot="translate-with-agent"
+                    variant={
+                      session.agentCli === selectedTranslationAgent.id ? 'default' : 'outline'
+                    }
+                    className="rounded-r-none border-primary/25 bg-primary/[0.06] text-foreground hover:bg-primary/10"
+                    disabled={
+                      Boolean(session.recovery) || !session.segments.length || !code || busy
+                    }
+                    title={t('dub.agent_cli_desc', {
+                      agent: selectedTranslationAgent.label,
+                    })}
+                    onClick={() => void translateTargets(true)}
+                  >
+                    <WandSparklesIcon />
+                    {t('dub.translate_with_agent')}
+                  </Button>
+                  <Menu.Root>
+                    <Menu.Trigger
+                      aria-label={t('dub.choose_translation_agent')}
+                      title={selectedTranslationAgent.label}
+                      className={cn(
+                        buttonVariants({
+                          variant:
+                            session.agentCli === selectedTranslationAgent.id
+                              ? 'default'
+                              : 'outline',
+                          size: 'icon',
+                        }),
+                        'rounded-l-none border-l-0 border-primary/25 bg-primary/[0.06] hover:bg-primary/10',
+                      )}
+                    >
+                      <ChevronDownIcon />
+                    </Menu.Trigger>
+                    <Menu.Portal>
+                      <Menu.Positioner side="top" sideOffset={6} align="end" className="z-50">
+                        <Menu.Popup className="cn-menu-target cn-menu-translucent min-w-44 rounded-lg p-1 surface-glass text-popover-foreground shadow-lg ring-1 ring-border outline-none">
+                          {availableTranslationAgents.map((agent) => (
+                            <Menu.Item
+                              key={agent.id}
+                              onClick={() => {
+                                setTranslationAgent(agent.id);
+                                try {
+                                  localStorage.setItem(DEFAULT_TRANSLATION_AGENT_KEY, agent.id);
+                                } catch {
+                                  // The selection remains active for this session.
+                                }
+                              }}
+                              className="flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-highlighted:bg-accent"
+                            >
+                              <span
+                                className={cn(
+                                  'size-1.5 rounded-full',
+                                  agent.id === translationAgent
+                                    ? 'bg-primary'
+                                    : 'bg-muted-foreground/40',
+                                )}
+                              />
+                              <span>{agent.label}</span>
+                              <span className="ml-auto max-w-32 truncate text-xs text-muted-foreground">
+                                {agent.version}
+                              </span>
+                            </Menu.Item>
+                          ))}
+                        </Menu.Popup>
+                      </Menu.Positioner>
+                    </Menu.Portal>
+                  </Menu.Root>
+                </div>
+              ) : translationAgentsLoading || llmSkills.isPending ? (
+                <Button data-slot="translate-with-agent" variant="outline" disabled>
+                  <LoaderCircleIcon className="animate-spin motion-reduce:animate-none" />
+                  {t('dub.translate_with_agent')}
+                </Button>
+              ) : llmAgentReady ? (
+                <DisabledReason reason={!translationReady ? translationBlock : undefined}>
+                  {(describedBy) => (
+                    <Button
+                      data-slot="translate-with-agent"
+                      variant={session.quality === 'agent' ? 'default' : 'outline'}
+                      className="border-primary/25 bg-primary/[0.06] text-foreground hover:bg-primary/10"
+                      disabled={
+                        Boolean(session.recovery) ||
+                        !session.segments.length ||
+                        !code ||
+                        busy ||
+                        !translationReady
+                      }
+                      aria-describedby={describedBy}
+                      title={translationReady ? t('dub.agent_quality_desc') : undefined}
+                      onClick={() => void translateTargets(true)}
+                    >
+                      <WandSparklesIcon />
+                      {t('dub.translate_with_agent')}
+                    </Button>
+                  )}
+                </DisabledReason>
+              ) : (
+                <Button
+                  data-slot="translate-with-agent"
+                  variant="outline"
+                  disabled
+                  title={t('dub.no_local_agents')}
+                >
+                  <WandSparklesIcon />
+                  {t('dub.translate_with_agent')}
+                </Button>
+              )}
+            </>
+          )}
+          {batchTargets.length > 1 && (
+            <Button
+              variant="outline"
+              disabled={
+                Boolean(session.recovery) ||
+                ttsBlocker !== null ||
+                !code ||
+                Boolean(batchTranslationBlock) ||
+                (!batchTranslationsReady && !guide.textReady && session.segments.some((s) => !s.text.trim()))
+              }
+              onClick={() => generateTargets()}
+            >
+              <PlayIcon />
+              {t('dub.generate_dub_multi', { count: batchTargets.length })}
+            </Button>
+          )}
+          {session.phase === 'done' && Boolean(incrementalPlan?.stale.length) && (
+            <Button
+              variant="secondary"
+              disabled={Boolean(session.recovery) || ttsBlocker !== null || !code}
+              onClick={() => void generateTargets(incrementalPlan?.stale)}
+            >
+              <PlayIcon />
+              {t('dub.regen_changed', {
+                count: incrementalPlan?.stale.length || 0,
+              })}
+            </Button>
+          )}
+        </>
+      )}
+    </footer>
+  );
   return (
     <div className="flex h-full min-h-0 flex-col">
+      {clipCue && clipCue.job === session.jobId && clipCue.language === code && (
+        <DubClipTakes
+          job={clipCue.job}
+          language={clipCue.language}
+          cue={clipCue.id}
+          close={() => setClipCue(undefined)}
+        />
+      )}
       <WorkspaceHeader>
         <h1 className="text-sm font-medium">{t('dubWorkspace.title')}</h1>
-        <span
-          className="min-w-0 flex-1 truncate text-xs text-muted-foreground"
-          title={session.filename}
-        >
-          {compactSourceLabel(session.filename)}
-        </span>
-        {/* After the flexible source name, so the pane title is never followed by a lookalike. */}
-        <Link to="/projects" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
-          <FolderOpenIcon />
-          {t('projects.title')}
-        </Link>
+      </WorkspaceHeader>
+      <div
+        data-slot="dub-project-navigation"
+        className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border/50 px-4 py-1.5"
+      >
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+          <Button
+            ref={switchProjectToggle}
+            size="sm"
+            variant="ghost"
+            className="min-w-0"
+            aria-label={t('projectActions.switch')}
+            aria-description={projectName || undefined}
+            title={t('projectActions.switch')}
+            aria-expanded={projectListOpen}
+            onClick={() => {
+              if (projectListOpen) {
+                setSidebarView('controls');
+                if (landing) setLaunchControlsCollapsed(true);
+                return;
+              }
+              setSidebarView('library');
+              if (landing) setLaunchControlsCollapsed(false);
+              else setSidebarCollapsed(false);
+            }}
+          >
+            <FolderOpenIcon />
+            {projectName && (
+              <span
+                title={projectName}
+                className="max-w-[clamp(4rem,18vw,18rem)] truncate font-medium"
+              >
+                {projectName}
+              </span>
+            )}
+            <span className="text-muted-foreground">{t('projectActions.switch')}</span>
+            <ChevronDownIcon />
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            className="shrink-0"
+            disabled={projectLocked}
+            onClick={() => {
+              const staged = dubInputSelection.state;
+              if (staged.submitting) return;
+              if (session.jobId || staged.media || staged.captions) setNewProjectOpen(true);
+              else startNewProject();
+            }}
+          >
+            <PlusIcon />
+            {t('projectActions.new')}
+          </Button>
+        </div>
+        {!landing && (
+          <Button
+            ref={projectSetupToggle}
+            size="sm"
+            variant={sidebarView === 'controls' && !sidebarCollapsed ? 'secondary' : 'ghost'}
+            aria-expanded={sidebarView === 'controls' && !sidebarCollapsed}
+            onClick={() => {
+              setSidebarCollapsed(sidebarView === 'controls' && !sidebarCollapsed);
+              setSidebarView('controls');
+            }}
+          >
+            <SlidersHorizontalIcon />
+            {t('dub.project_setup')}
+          </Button>
+        )}
         {storyFromDub && (
           <Button
             variant="ghost"
@@ -1004,7 +1705,39 @@ export function DubPage() {
             {t('dubWorkspace.createStory')}
           </Button>
         )}
-      </WorkspaceHeader>
+      </div>
+      <Dialog
+        open={newProjectOpen}
+        onOpenChange={(open) => {
+          if (!savingBeforeNew) setNewProjectOpen(open);
+        }}
+      >
+        <DialogContent showCloseButton={false}>
+          <DialogHeader>
+            <DialogTitle>{t('projectActions.new')}</DialogTitle>
+            <DialogDescription>{t('projectActions.new_confirm')}</DialogDescription>
+          </DialogHeader>
+          {session.jobId && (
+            <DubSaveProject onSaved={startNewProject} onSavingChange={setSavingBeforeNew} />
+          )}
+          <DialogFooter>
+            <Button
+              variant="ghost"
+              disabled={savingBeforeNew}
+              onClick={() => setNewProjectOpen(false)}
+            >
+              {t('common.cancel')}
+            </Button>
+            <Button
+              variant="outline"
+              disabled={projectLocked || savingBeforeNew}
+              onClick={startNewProject}
+            >
+              {t('projectActions.start_unsaved')}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <ConfirmDialog
         open={storyOpen}
         onOpenChange={setStoryOpen}
@@ -1014,123 +1747,63 @@ export function DubPage() {
         destructive
         onConfirm={createStoryFromDub}
       />
-      <div className="flex min-h-0 flex-1 @max-[40rem]:flex-col">
+      <div
+        className={cn(
+          'flex min-h-0 flex-1 @max-[40rem]:flex-col',
+          !landing && '[&>[data-collapsed=true]]:hidden',
+        )}
+      >
         <SecondarySidebar
           title={t('dubWorkspace.title')}
           icon={FilmIcon}
-          size="spacious"
+          size="wide"
           variant="controls"
+          tabsInHeader
           view={sidebarView}
-          onViewChange={setSidebarView}
-          collapsed={sidebarCollapsed}
-          onCollapsedChange={setSidebarCollapsed}
-          library={(active) => <DubProjects active={active} />}
+          onViewChange={(view) => {
+            setSidebarView(view);
+            if (view === 'library' && !landing) setSidebarCollapsed(false);
+          }}
+          collapsed={landing ? launchControlsCollapsed : sidebarCollapsed}
+          onCollapsedChange={
+            landing
+              ? setLaunchControlsCollapsed
+              : (collapsed) => {
+                  if (collapsed) projectSetupToggle.current?.focus();
+                  setSidebarCollapsed(collapsed);
+                }
+          }
+          library={(active) => (
+            <DubProjects
+              active={active}
+              onOpened={() => {
+                sampleDownloadAbort.current?.abort();
+                cancelVerification();
+                clearCueSelection();
+                clearAuditions();
+                setPasteTranslationOpen(false);
+                setGlossaryOpen(false);
+                setGlossaryCount(0);
+                setGenerationReview(null);
+                narrationDisclosure.setKeepOpen(false);
+                previewHandoff.current = null;
+                pendingCueRange.current = null;
+                previewPosition.current = null;
+                resetPlaybackClock(playbackSource);
+                setLocalSource(null);
+                setPreviewChoice(undefined);
+                setAudioOnlyPreview(false);
+                setSidebarView('controls');
+                setPaneChoice(undefined);
+                requestAnimationFrame(() => switchProjectToggle.current?.focus());
+              }}
+            />
+          )}
           libraryLabel={t('projects.title')}
           className="flex flex-col gap-2"
         >
-          <div ref={sourceGuide}>
-            <DubSourcePanel
-              session={session}
-              busy={busy}
-              cancelling={cancelling}
-              inputRef={input}
-              localSize={localSource?.name === session.filename ? localSource.size : undefined}
-              removable={sourceRemovable}
-              confirmRemove={Boolean(
-                session.recovery || session.segments.length > 0 || editHistory.undoDepth > 0,
-              )}
-              diarisationReady={modelCatalogue.isSuccess ? diarisationReady : undefined}
-              onFile={startUpload}
-              onUrl={(link, cookieFile, fetchSubs) => {
-                if (busy || cancelling || session.recovery || !isDubUrl(link)) return;
-                setPreview('original');
-                void ingestDubUrl(link, cookieFile, fetchSubs);
-              }}
-              onSubtitles={(file, profileId, options) => {
-                setPreview('original');
-                return importDubSubtitles(file, profileId, options);
-              }}
-              onRemove={() => void removeVideo()}
-            />
-          </div>
-          {session.jobId &&
-            !session.subtitleOnly &&
-            !['idle', 'preparing'].includes(session.phase) && (
-              <section className="-mt-1 space-y-3 rounded-xl rounded-t-md border border-border/40 bg-muted/15 p-3">
-                <h2 className="flex items-center gap-2 text-sm font-medium">
-                  <PlayIcon className="size-4 text-muted-foreground" />
-                  {t('dub.preview')}
-                </h2>
-                <DubMediaPreview
-                  src={source}
-                  kind={previewAudio ? 'audio' : 'video'}
-                  poster={apiPath(`/dub/thumb/${job}`)}
-                  playerRef={previewPlayer}
-                  onCanPlay={restorePreviewPosition}
-                />
-                {session.inputType === 'video' && (
-                  <Button
-                    size="xs"
-                    variant="outline"
-                    onClick={() => {
-                      const player = previewPlayer.current;
-                      previewHandoff.current = player
-                        ? { time: player.currentTime || 0, play: !player.paused }
-                        : null;
-                      setAudioOnlyPreview(!audioOnlyPreview);
-                    }}
-                  >
-                    {t(audioOnlyPreview ? 'dub.watch_video' : 'dub.audio_only_view')}
-                  </Button>
-                )}
-                <div className="flex flex-wrap gap-1 rounded-lg bg-background/35 p-1">
-                  <Button
-                    size="xs"
-                    className="min-w-0 flex-1"
-                    variant={preview === 'original' ? 'secondary' : 'ghost'}
-                    aria-pressed={preview === 'original'}
-                    onClick={() => switchPreview('original')}
-                  >
-                    {t('dub.original_audio')}
-                  </Button>
-                  {previewTracks.map((track) => (
-                    <Button
-                      key={track}
-                      size="xs"
-                      className="min-w-0 flex-1"
-                      variant={preview === track ? 'secondary' : 'ghost'}
-                      aria-pressed={preview === track}
-                      onClick={() => switchPreview(track)}
-                    >
-                      {t('dub.dubbed_audio', { code: track })}
-                    </Button>
-                  ))}
-                </div>
-              </section>
-            )}
-          {segmentPreview && segmentPreview.jobId === session.jobId && (
-            <section className="space-y-2 rounded-xl border border-border/40 bg-muted/15 p-3">
-              <div className="flex items-center gap-2 text-xs font-medium">
-                <HeadphonesIcon className="size-3.5 text-primary" />
-                <span className="mr-auto">{t('dub.live_preview')}</span>
-                <Button
-                  size="icon-xs"
-                  variant="ghost"
-                  aria-label={t('common.close')}
-                  onClick={() => setSegmentPreview(null)}
-                >
-                  <XIcon />
-                </Button>
-              </div>
-              <WaveformPlayer
-                key={segmentPreview.url}
-                src={segmentPreview.url}
-                source="dub-segment-preview"
-                autoPlay
-                compact
-              />
-            </section>
-          )}
+          {hasMonitor && workflow}
+          {!landing && sourcePanel}
           <div ref={languageGuide}>
             <DubTranslationPanel
               session={session}
@@ -1143,7 +1816,7 @@ export function DubPage() {
                 error: argosPacks.isError ? argosPacks.error : null,
                 missing: missingArgosPacks,
                 installing: installingArgosPacks,
-                retry: () => void argosPacks.refetch(),
+                retry: () => void queryClient.invalidateQueries({ queryKey: ['argos-language-packs'] }),
                 install: () => void installArgosLanguagePacks(),
               }}
             />
@@ -1157,7 +1830,7 @@ export function DubPage() {
             />
           </div>
           {!session.narration?.enabled && (
-            <details className="group rounded-xl border border-border/40 bg-muted/15 p-3">
+            <details className="group studio-panel p-3">
               <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium">
                 <Clock3Icon className="size-4 text-muted-foreground" />
                 {t('dub.timing_label')}
@@ -1272,7 +1945,7 @@ export function DubPage() {
               </div>
             </details>
           )}
-          <details className="group rounded-xl border border-border/40 bg-muted/15 p-3">
+          <details className="group studio-panel p-3">
             <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium">
               <SlidersHorizontalIcon className="size-4 text-muted-foreground" />
               {t('clone.production_overrides')}
@@ -1355,6 +2028,18 @@ export function DubPage() {
               </Button>
             </div>
           </details>
+          {hasMonitor && session.inputType === 'video' && !session.subtitleOnly && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => {
+                capturePreviewPosition(true);
+                setAudioOnlyPreview(!audioOnlyPreview);
+              }}
+            >
+              {t(audioOnlyPreview ? 'dub.watch_video' : 'dub.audio_only_view')}
+            </Button>
+          )}
           <div ref={exportGuide}>
             <DubExportPanel
               key={session.jobId || session.inputType}
@@ -1362,1707 +2047,1446 @@ export function DubPage() {
               disabled={busy || Boolean(session.recovery)}
             />
           </div>
+          {code && guide.audioReady && (
+            <div className="flex flex-wrap items-center gap-3 px-2">
+              <PlayInDockButton
+                src={completedAudioUrl}
+                source={`dub-${job}-${code}-${completePublication || completeRevision}-${previewMix}`}
+                title={`${session.filename || t('dubWorkspace.title')} · ${code.toUpperCase()}`}
+                kind="dub"
+                showLabel
+              />
+              {guide.audioReady && (
+                <label className="flex items-start gap-2 text-xs text-muted-foreground">
+                  <input
+                    type="checkbox"
+                    checked={
+                      session.listenedRequestKeys?.[code] ===
+                      dubGenerationKey(session, session.target, code)
+                    }
+                    onChange={(event) => recordDubListened(session, code, event.target.checked)}
+                  />
+                  {t('dub.flow_listened')}
+                </label>
+              )}
+            </div>
+          )}
+          {actionsInSetup && actions}
         </SecondarySidebar>
-        <section data-slot="dub-transcript" className="flex min-h-0 min-w-0 flex-1 flex-col">
-          {/* The guide, its next-step panels and the issue list scroll inside one band
-              that shrinks first, so a short window keeps the timeline and transcript. */}
-          <div data-slot="dub-flow-panels" className="max-h-[45%] min-h-0 shrink overflow-y-auto">
-            <DubProjectGuide
-              session={session}
-              code={code}
-              disabled={busy || Boolean(session.recovery)}
-              audioBlocked={ttsBlocker}
-              staleIds={session.phase === 'done' ? incrementalPlan?.stale : undefined}
-              onSelect={selectGuideStep}
-            />
-            {guide.nextStep === 'text' && code && !busy && (
-              <section
-                data-slot="dub-translation-next"
-                className="shrink-0 border-b bg-primary/5 px-4 py-3 space-y-2"
-              >
-                <p className="text-sm font-medium">
-                  {t('dub.guide_text')} · {target}
-                </p>
-                <p className="text-xs text-muted-foreground">{t('dub.narration_need_text')}</p>
-                <Button
-                  disabled={
-                    Boolean(session.recovery) || (!translationReady && !selectedTranslationAgent)
-                  }
-                  onClick={() => void translateTargets()}
-                >
-                  {t('dub.translate_all')} · {target}
-                </Button>
-              </section>
-            )}
-            <DubNarrationPanel
-              onLocate={(id) => {
-                setExpandedSegmentId(id);
-                selectTranscriptSegment(id);
-              }}
-              session={session}
-              code={code}
-              disabled={busy || Boolean(session.recovery)}
-            />
-            {guide.nextStep === 'audio' &&
-              code &&
-              !busy &&
-              !session.recovery &&
-              batchTargets.length <= 1 && (
-                <DubGenerationReview
-                  inline
-                  open
-                  session={session}
-                  targets={[{ lang: target, code }]}
-                  options={{}}
-                  onClose={() => {}}
-                  onConfirm={() => void executeGeneration()}
-                />
-              )}
-            {code && guide.audioReady && previewTracks.includes(code) && (
-              <section
-                data-slot="dub-complete-audio"
-                className="shrink-0 border-b border-emerald-500/20 bg-emerald-500/5 px-4 py-3 space-y-2"
-              >
-                <p className="text-sm font-medium text-emerald-600 dark:text-emerald-400">
-                  {t('dub.flow_ready')}
-                </p>
-                <p className="text-xs text-muted-foreground">{t('dub.listen_saved_hint')}</p>
-                <Button
-                  size="sm"
-                  variant={listenComplete ? 'secondary' : 'default'}
-                  onClick={() => {
-                    setListenComplete(true);
-                    void completeAudio.current
-                      ?.play()
-                      .catch((error) => toast.error(describeError(error)));
-                  }}
-                  aria-expanded={listenComplete}
-                >
-                  <HeadphonesIcon />
-                  {t('dub.listen_complete')} · {code.toUpperCase()}
-                </Button>
-                <Button size="sm" variant="outline" onClick={openExport}>
-                  {t('dub.flow_save')}
-                </Button>
-                <PlayInDockButton
-                  src={completedAudioUrl}
-                  source={`dub-${job}-${code}-${completeRevision}-${previewMix}`}
-                  title={`${session.filename || t('dubWorkspace.title')} · ${code.toUpperCase()}`}
-                  kind="dub"
-                  showLabel
-                />
-                {(listenComplete || guide.audioReady) && (
-                  <>
-                    <DubMediaPreview
-                      playerRef={completeAudio}
-                      kind="audio"
-                      sourceKey="dub-complete"
-                      onCanPlay={applyCompleteSeek}
-                      src={completedAudioUrl}
-                    />
-                  </>
-                )}
-                {guide.audioReady && (
-                  <label className="flex items-start gap-2 text-xs text-muted-foreground">
-                    <input
-                      type="checkbox"
-                      checked={
-                        session.listenedRequestKeys?.[code] ===
-                        dubGenerationKey(session, session.target, code)
-                      }
-                      onChange={(event) => recordDubListened(session, code, event.target.checked)}
-                    />
-                    {t('dub.flow_listened')}
-                  </label>
-                )}
-              </section>
-            )}
-            <DubIssuesPanel
-              session={session}
-              disabled={busy || Boolean(session.recovery)}
-              onFocus={(id) => {
-                setExpandedSegmentId(id);
-                selectTranscriptSegment(id);
-              }}
-              onRegenerate={(id) => generateTargets([id])}
-              onListen={
-                code && guide.audioReady && previewTracks.includes(code)
-                  ? (id) => {
-                      const row = session.segments.find((s) => s.id === id);
-                      if (row) {
-                        setListenComplete(true);
-                        setCompleteSeek(row.fit_status?.placed_start ?? row.start);
-                      }
-                    }
-                  : undefined
-              }
-              onMerge={(id, direction) => {
-                // Merge previous keeps the earlier row; follow whichever row survives.
-                const kept = mergeDubSegment(id, direction) ?? id;
-                setExpandedSegmentId(kept);
-                selectTranscriptSegment(kept);
-              }}
-            />
-          </div>
-          <DubGenerationReview
-            open={generationReview !== null}
-            session={session}
-            targets={
-              generationReview?.regenOnly?.length
-                ? [{ lang: target, code: code || '' }]
-                : batchTargets
-            }
-            options={generationReview || {}}
-            onClose={() => setGenerationReview(null)}
-            onFix={(id) => {
-              setGenerationReview(null);
-              setExpandedSegmentId(id);
-              selectTranscriptSegment(id);
-            }}
-            onConfirm={() => {
-              const options = generationReview;
-              setGenerationReview(null);
-              void executeGeneration(options?.regenOnly);
-            }}
-          />
-          {session.segments.length > 0 && (
-            <div
-              data-slot="dub-transcript-toolbar"
-              className="grid min-h-12 w-full min-w-0 shrink-0 isolate grid-cols-[auto_minmax(0,1fr)_auto] items-center overflow-hidden border-y border-border/60 px-2 py-1 shadow-sm max-[1100px]:grid-cols-[minmax(0,1fr)_auto]"
-              style={{ backgroundColor: 'var(--background)' }}
-            >
-              <div className="col-start-1 row-start-1 flex min-w-0 items-center gap-1.5">
-                <span className="shrink-0 rounded-md bg-muted/35 px-2 py-1 text-xs font-medium tabular-nums text-muted-foreground">
-                  {t('dub.segment_count', { count: session.segments.length })}
-                </span>
-                <Button
-                  data-slot="dub-live-preview-toggle"
-                  size="sm"
-                  variant={livePreviewEnabled ? 'secondary' : 'ghost'}
-                  aria-pressed={livePreviewEnabled}
-                  aria-label={t('dub.live_preview')}
-                  title={t('dub.live_preview_title')}
-                  disabled={busy || Boolean(session.recovery)}
-                  onClick={() => {
-                    const next = !livePreviewEnabled;
-                    setLivePreviewEnabled(next);
-                    setSegmentPreview(null);
-                    try {
-                      localStorage.setItem(LIVE_PREVIEW_KEY, next ? '1' : '0');
-                    } catch {
-                      // The toggle still applies for this session.
-                    }
-                  }}
-                >
-                  <HeadphonesIcon />
-                  <span className="hidden @5xl:inline">{t('dub.live_preview')}</span>
-                </Button>
-              </div>
-              <div className="contents">
-                {batchTargets.length > 1 && (
-                  <div className="col-start-3 row-start-1 ml-2 flex min-w-0 items-center gap-2 max-[1100px]:col-start-2">
-                    <span className="hidden text-xs text-muted-foreground @3xl:inline">
-                      {t('dub.target_language')}
-                    </span>
-                    <LanguagePicker
-                      value={target}
-                      options={batchTargets.map((item) => item.lang)}
-                      onValueChange={(language) => {
-                        const next = batchTargets.find((item) => item.lang === language);
-                        if (next) switchEditingLanguage(next);
-                      }}
-                      className="w-40 bg-muted/30 sm:w-48"
-                    />
-                    <span
-                      className="shrink-0 rounded-md bg-muted/40 px-2 py-1 text-xs tabular-nums text-muted-foreground"
-                      title={`${activeTranslatedCount}/${session.segments.length}`}
-                    >
-                      {activeTranslatedCount}/{session.segments.length}
-                    </span>
-                  </div>
-                )}
-              </div>
-              <div className="col-start-2 row-start-1 flex min-w-0 items-center justify-center gap-1 overflow-x-auto px-2 [scrollbar-width:none] max-[1100px]:col-span-2 max-[1100px]:col-start-1 max-[1100px]:row-start-2 max-[1100px]:mt-1 max-[1100px]:justify-start max-[1100px]:border-t max-[1100px]:border-border/50 max-[1100px]:pt-1 [&::-webkit-scrollbar]:hidden">
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  aria-label={t('projects.all')}
-                  title={t('projects.all')}
-                  aria-pressed={selectedSegmentIds.size === session.segments.length}
-                  onClick={() =>
-                    setSelectedSegmentIds((current) =>
-                      current.size === session.segments.length
-                        ? new Set()
-                        : new Set(session.segments.map((segment) => segment.id)),
-                    )
-                  }
-                >
-                  <CheckCheckIcon />
-                  {t('projects.all')}
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  aria-label={t('segmentEditing.undo')}
-                  title={t('segmentEditing.undo')}
-                  disabled={busy || Boolean(session.recovery) || editHistory.undoDepth === 0}
-                  onClick={undoDubEdit}
-                >
-                  <Undo2Icon />
-                  <span className="hidden @6xl:inline">{t('segmentEditing.undo')}</span>
-                </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  aria-label={t('segmentEditing.redo')}
-                  title={t('segmentEditing.redo')}
-                  disabled={busy || Boolean(session.recovery) || editHistory.redoDepth === 0}
-                  onClick={redoDubEdit}
-                >
-                  <Redo2Icon />
-                  <span className="hidden @6xl:inline">{t('segmentEditing.redo')}</span>
-                </Button>
-                {failedTranslationCount > 0 && code && (
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    disabled={busy || Boolean(session.recovery) || !translationReady}
-                    onClick={() =>
-                      void translateDub(code, provider?.id || 'argos', {
-                        retryFailed: true,
-                      })
-                    }
-                  >
-                    <RotateCcwIcon />
-                    {t('dub.retry_failed', {
-                      count: failedTranslationCount,
-                    })}
-                  </Button>
-                )}
-                <Button
-                  size="sm"
-                  variant={pasteTranslationOpen ? 'secondary' : 'ghost'}
-                  disabled={busy || Boolean(session.recovery) || !code}
-                  aria-expanded={pasteTranslationOpen}
-                  aria-label={t('dub.paste_translation_btn')}
-                  title={t('dub.paste_translation_btn')}
-                  onClick={() => {
-                    setPasteTranslationOpen((open) => !open);
-                    setGlossaryOpen(false);
-                  }}
-                >
-                  <ClipboardPasteIcon />
-                  <span className="hidden @5xl:inline">{t('dub.paste_translation_btn')}</span>
-                </Button>
-                <Button
-                  size="sm"
-                  variant={glossaryOpen ? 'secondary' : 'ghost'}
-                  disabled={busy || Boolean(session.recovery) || !code || !session.jobId}
-                  aria-expanded={glossaryOpen}
-                  aria-label={glossaryLabel}
-                  title={glossaryLabel}
-                  onClick={() => {
-                    setGlossaryOpen((open) => !open);
-                    setPasteTranslationOpen(false);
-                  }}
-                >
-                  <BookOpenIcon />
-                  <span className="hidden @6xl:inline">{glossaryLabel}</span>
-                </Button>
-                <Menu.Root>
-                  <Menu.Trigger
-                    disabled={busy || Boolean(session.recovery)}
-                    aria-label={t('segmentEditing.more')}
-                    className={buttonVariants({
-                      variant: 'ghost',
-                      size: 'icon-sm',
-                    })}
-                  >
-                    {session.phase === 'cleaning' || session.phase === 'mirroring' ? (
-                      <LoaderCircleIcon className="animate-spin" />
-                    ) : (
-                      <MoreHorizontalIcon />
-                    )}
-                  </Menu.Trigger>
-                  <Menu.Portal>
-                    <Menu.Positioner sideOffset={6} align="end" className="z-50">
-                      <Menu.Popup className="min-w-52 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg outline-none">
-                        <Menu.Item
-                          disabled={!session.jobId || Boolean(session.narration?.enabled)}
-                          onClick={() =>
-                            void cleanupDubSegments()
-                              .then((removed) => {
-                                if (removed === null) {
-                                  toast.error(
-                                    t('dub_workflow.cleanup_failed', {
-                                      message: dubSession.state.error || t('common.error'),
-                                    }),
-                                  );
-                                  return;
-                                }
-                                const valid = new Set(
-                                  dubSession.state.segments.map((item) => item.id),
-                                );
-                                setSelectedSegmentIds(
-                                  (current) => new Set([...current].filter((id) => valid.has(id))),
-                                );
-                                toast.success(
-                                  removed
-                                    ? t('dub_workflow.cleaned', {
-                                        count: removed,
-                                      })
-                                    : t('dub_workflow.segments_clean'),
-                                );
-                              })
-                              .catch((error) =>
-                                toast.error(
-                                  t('dub_workflow.cleanup_failed', {
-                                    message: describeError(error),
-                                  }),
-                                ),
-                              )
-                          }
-                          className="flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-disabled:opacity-40 data-highlighted:bg-accent"
-                        >
-                          <WandSparklesIcon className="size-4" />
-                          {t('dub.clean_up')}
-                        </Menu.Item>
-                        <Menu.Item
-                          disabled={!session.jobId || Boolean(session.narration?.enabled)}
-                          onClick={() =>
-                            void mirrorDubSourceDelivery()
-                              .then((outcome) => {
-                                const notice = describeMirrorOutcome(
-                                  outcome,
-                                  dubSession.state.error || t('common.error'),
-                                );
-                                const emit = {
-                                  error: toast.error,
-                                  success: toast.success,
-                                  info: toast.info,
-                                }[notice.tone];
-                                emit(t(notice.key, notice.params));
-                              })
-                              .catch((error) =>
-                                toast.error(
-                                  t('dub_workflow.mirror_failed', {
-                                    message: describeError(error),
-                                  }),
-                                ),
-                              )
-                          }
-                          className="flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-disabled:opacity-40 data-highlighted:bg-accent"
-                        >
-                          <AudioWaveformIcon className="size-4" />
-                          {t('dub.mirror_delivery')}
-                        </Menu.Item>
-                        <Menu.Item
-                          disabled={!session.segments.length}
-                          onClick={() => keepDubSourceText(session.sourceLanguage)}
-                          className="flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-disabled:opacity-40 data-highlighted:bg-accent"
-                        >
-                          <LanguagesIcon className="size-4" />
-                          {t('dub.keep_source_text')}
-                        </Menu.Item>
-                        <Menu.Item
-                          disabled={!canRestoreOriginal}
-                          onClick={restoreDubSegments}
-                          className="flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-disabled:opacity-40 data-highlighted:bg-accent"
-                        >
-                          <RotateCcwIcon className="size-4" />
-                          {t('dub.restore')}
-                        </Menu.Item>
-                        {failedTranslationCount > 0 && code && (
-                          <Menu.Item
-                            onClick={() => skipFailedDubTranslations(code)}
-                            className="flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-highlighted:bg-accent"
-                          >
-                            <XIcon className="size-4" />
-                            {t('dub.skip_failed')}
-                          </Menu.Item>
-                        )}
-                      </Menu.Popup>
-                    </Menu.Positioner>
-                  </Menu.Portal>
-                </Menu.Root>
-                {session.phase === 'done' && session.tracks.length > 0 && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    title={t('dub.qc_btn')}
-                    disabled={qcRunning || busy || Boolean(session.recovery)}
-                    aria-busy={qcRunning}
-                    onClick={() => void verifyDub()}
-                  >
-                    {qcRunning ? (
-                      <LoaderCircleIcon className="animate-spin" />
-                    ) : (
-                      <ShieldCheckIcon />
-                    )}
-                    {t('dub.verify')}
-                  </Button>
-                )}
-              </div>
-              <TranscriptIssueNavigation
-                segments={session.segments}
-                language={code}
-                selectedId={selectedSegmentId}
-                disabled={busy || Boolean(session.recovery)}
-                onSelect={selectTranscriptSegment}
-              />
-            </div>
-          )}
-          {session.segments.length > 0 && (
-            <div className="shrink-0 py-2 pl-6 pr-16">
-              <DubTimeline
-                segments={session.segments}
-                playbackSource={guide.audioReady ? 'dub-complete' : 'dub-preview'}
-                disabled={busy || Boolean(session.recovery)}
-                mediaDuration={session.duration}
-                onsets={timelineOnsets.onsets}
-                peaks={timelineOnsets.peaks}
-                previewingId={previewingSegmentId}
-                selectedId={selectedSegmentId}
-                onSelect={selectTranscriptSegment}
-                readyIds={readySpeechIds}
-                issueSeverities={issueSeverities}
-                onPreviewSegment={(segment) => void previewDubSegment(segment)}
-              />
-            </div>
-          )}
-          {/* Leave the fixed right-edge agent launcher clear of transcript actions. */}
+        <section
+          data-slot="dub-transcript"
+          className="@container/editor flex min-h-0 min-w-0 flex-1 flex-col"
+        >
           <div
-            ref={mainScroll}
-            data-slot="dub-transcript-scroll"
-            className={cn(
-              // A floor for the segment list: toolbar, timeline and footer never squeeze it away.
-              'studio-scrollbar min-h-40 flex-1 overflow-y-auto overscroll-contain pb-5 pl-6 pr-16',
-              session.segments.length > 0 ? 'pt-3' : 'pt-5',
-            )}
+            className="dub-workspace-layout"
+            data-split={splitWorkspace || undefined}
+            data-audio={(hasMonitor && previewAudio) || undefined}
+            style={{ '--dub-monitor-width': monitorResize.width + 'px' } as CSSProperties}
           >
-            <div ref={mainScrollContent}>
-              {session.recovery && !busy && (
-                <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-warning/20 bg-warning/5 p-3">
-                  <div className="mr-auto min-w-48">
-                    <p className="text-sm font-medium">
-                      {session.asrModelMissing ? t('asr_missing.message') : t('dub.pipeline')}
-                    </p>
-                    <p className="mt-0.5 text-xs text-muted-foreground">
-                      {session.asrModelMissing && installedAsrModel
-                        ? `${installedAsrModel.label} · ${t('asr_missing.installed')}`
-                        : t(
-                            session.recovery === 'transcribing'
-                              ? 'dub.retry_transcription'
-                              : session.recovery === 'generating'
-                                ? 'dub_workflow.generating_dub'
-                                : 'dub.prep_preparing',
-                          )}
-                    </p>
-                  </div>
-                  {session.asrModelMissing ? (
-                    installedAsrModel ? (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        disabled={recoveringAsr}
-                        onClick={() => void recoverWithInstalledAsr()}
-                      >
-                        {recoveringAsr && (
-                          <LoaderCircleIcon className="animate-spin motion-reduce:animate-none" />
-                        )}
-                        {t('asr_missing.use', {
-                          label: installedAsrModel.label,
-                        })}
-                      </Button>
-                    ) : (
-                      <div className="flex flex-wrap items-center gap-2">
-                        <Link
-                          to="/settings/models/$family"
-                          params={{ family: 'asr' }}
-                          className={buttonVariants({
-                            variant: 'outline',
-                            size: 'sm',
-                          })}
+            {hasMonitor && (
+              <section
+                ref={monitorResize.host}
+                data-slot="dub-monitor"
+                aria-label={t('dub.preview')}
+                className="relative flex min-h-0 min-w-0 shrink-0 flex-col border-b border-border/60"
+              >
+                <header className="flex min-h-10 items-center gap-2 border-b border-border/50 bg-card/50 px-3 py-1">
+                  <h2 className="me-auto flex items-center gap-2 text-sm font-semibold">
+                    <FilmIcon className="size-4 text-muted-foreground" />
+                    {t('dub.preview')}
+                  </h2>
+                  <div
+                    className="flex min-w-0 items-center gap-1 overflow-x-auto rounded-md bg-muted/40 p-0.5"
+                    aria-label={t('dub.preview')}
+                    role="group"
+                  >
+                    {(session.subtitleOnly ? previewTracks : ['original', ...previewTracks]).map(
+                      (track) => (
+                        <Button
+                          key={track}
+                          size="xs"
+                          className="shrink-0"
+                          variant={preview === track ? 'secondary' : 'ghost'}
+                          aria-pressed={preview === track}
+                          onClick={() => switchPreview(track)}
                         >
-                          {t('asr_missing.choose')}
-                        </Link>
-                        <AgentFixButton request="Restore local ASR readiness for this Dubbing job. Install and activate the best supported Faster-Whisper model through VoiceStudio's setup interfaces, preserve the prepared media, and leave transcription ready to retry." />
-                      </div>
-                    )
-                  ) : (
-                    <Button size="sm" variant="outline" onClick={() => void resumeDub()}>
-                      {t(session.recovery === 'transcribing' ? 'common.retry' : 'common.resume')}
-                    </Button>
-                  )}
-                  <Button size="sm" variant="ghost" onClick={() => void cancelDub()}>
-                    {t('common.cancel')}
-                  </Button>
+                          {track === 'original'
+                            ? t('dub.original_audio')
+                            : languageTagName(track, i18n.language)}
+                        </Button>
+                      ),
+                    )}
+                  </div>
                   <Button
                     size="sm"
-                    variant="ghost"
-                    onClick={() => {
-                      discardDubRecovery();
-                      input.current?.click();
-                    }}
+                    disabled={busy || Boolean(session.recovery)}
+                    onClick={openExport}
                   >
-                    {t('dub.change_file')}
+                    <DownloadIcon />
+                    {t('dub.export')}
                   </Button>
-                </div>
-              )}
-              {errorMessage &&
-                (Number(session.event?.speech_saved) > 0 ||
-                  Number(session.event?.speech_reused) > 0) && (
-                  <p role="status" className="mb-2 text-sm text-muted-foreground">
-                    {t('dub.speech_checkpoint_hint')}
-                  </p>
-                )}
-              {errorMessage && (
-                <PipelineFailure
-                  className="mb-4"
-                  failure={session.failure}
-                  fallback={errorMessage}
-                  onDismiss={dismissDubError}
-                  action={
-                    typeof failedSpeechSegmentId === 'string' && failedSpeechRow >= 0 ? (
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => selectTranscriptSegment(failedSpeechSegmentId)}
-                      >
-                        {t('batch.seg', {
-                          current: failedSpeechRow + 1,
-                          total: session.segments.length,
-                        })}
-                      </Button>
-                    ) : undefined
-                  }
-                />
-              )}
-              {!session.segments.length && (!session.recovery || busy) && (
-                <DubEmptyState
-                  session={session}
-                  busy={busy}
-                  stage={stage}
-                  localPreview={
-                    localSource?.name === session.filename &&
-                    ['idle', 'preparing'].includes(session.phase)
-                      ? localSource.url
-                      : undefined
-                  }
-                  onChangeFile={() => input.current?.click()}
-                  demo={
-                    !demoDismissed && !busy ? (
-                      <DubbingDemo
-                        onTry={() => input.current?.click()}
-                        onEdit={async ({ path, filename }) => {
-                          try {
-                            const response = await apiFetch(path);
-                            const blob = await response.blob();
-                            startUpload(
-                              new File([blob], filename, {
-                                type: blob.type || 'video/mp4',
-                              }),
-                            );
-                          } catch (error) {
-                            toast.error(describeError(error));
-                          }
-                        }}
-                        onDismiss={() => {
-                          setDemoDismissed(true);
-                          try {
-                            localStorage.setItem('omnivoice.dubbingDemoDismissed', '1');
-                          } catch {
-                            // The demo still dismisses for this session when storage is unavailable.
-                          }
-                        }}
-                      />
-                    ) : undefined
-                  }
-                />
-              )}
-              <div className="w-full space-y-4">
-                {/* Find, the review checkpoint and engine readiness share one slim
-                    strip, so the segment rows below stay on screen in a short window. */}
+                </header>
                 <div
-                  data-slot="dub-transcript-strip"
-                  className="divide-y divide-border/50 overflow-hidden rounded-lg border border-border/60 bg-muted/15 empty:hidden"
+                  data-slot="dub-monitor-picture"
+                  className={cn(
+                    'relative grid min-w-0 items-center bg-black',
+                    previewAudio && 'px-5 py-2',
+                  )}
                 >
-                  {session.segments.length > 0 && (
-                    <SegmentFindBar
-                      {...find.bar}
-                      canReplace={find.bar.canReplace && !busy && !session.recovery}
-                      canReplaceAll={find.bar.canReplaceAll && !busy && !session.recovery}
-                      disabled={busy || Boolean(session.recovery)}
-                    />
-                  )}
-                  {checkpoint && (
-                    <CheckpointBanner
-                      stage={checkpoint.stage}
-                      timingWarnings={
-                        session.segments.filter(
-                          (segment) => segment.fit_status?.status === 'overflows',
-                        ).length
+                  <DubMediaPreview
+                    key={playbackSource}
+                    sourceKey={playbackSource}
+                    track={preview}
+                    src={source}
+                    allowCueSeeks={canSeekPreview}
+                    kind={previewAudio ? 'audio' : 'video'}
+                    poster={apiPath(`/dub/thumb/${job}`)}
+                    playerRef={previewPlayer}
+                    onMetadata={restorePreviewPosition}
+                    onCanPlay={restorePreviewPosition}
+                    onLoadError={previewPublication ? () => { void publishedPlayback.refetch(); } : undefined}
+                    onPlaybackPosition={(media, appliedSeek) => {
+                      if (!Number.isFinite(media.currentTime)) return;
+                      if (appliedSeek) {
+                        auditionSource.current = appliedSeek.end === undefined ? null : source;
+                      } else if (media.paused || media.ended) {
+                        auditionSource.current = null;
                       }
-                      disabled={
-                        busy ||
-                        Boolean(session.recovery) ||
-                        (checkpoint.stage === 'asr'
-                          ? !code || !translationReady
-                          : checkpoint.stage === 'translate'
-                            ? !code || ttsBlocker !== null
-                            : false)
+                      const handoff = previewHandoff.current;
+                      if (appliedSeek && handoff && appliedSeek.id > handoff.seekId) {
+                        previewHandoff.current = null;
+                        if (handoff.play && !appliedSeek.play && media.paused)
+                          void media.play().catch(() => {});
                       }
-                      onContinue={
-                        checkpoint.stage === 'asr'
-                          ? () => void translateTargets()
-                          : checkpoint.stage === 'translate'
-                            ? () => generateTargets()
-                            : undefined
-                      }
-                      onDismiss={() =>
-                        setDismissedCheckpoints((current) => new Set(current).add(checkpoint.id))
-                      }
-                    />
-                  )}
-                  <EngineNotice
-                    operation="dub"
-                    compact
-                    className="rounded-none border-0 bg-transparent"
+                      previewPosition.current = {
+                        source: playbackSource,
+                        url: source,
+                        time: media.currentTime,
+                        play: !media.paused && !media.ended,
+                      };
+                    }}
                   />
                 </div>
-                {pasteTranslationOpen && code && session.segments.length > 0 && (
-                  <PasteTranslation
+                <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-2 border-t border-border/50 bg-card/45 px-3 py-1">
+                  <DubMonitorCue
+                    playbackSource={playbackSource}
                     segments={session.segments}
-                    disabled={busy || Boolean(session.recovery)}
-                    onClose={() => setPasteTranslationOpen(false)}
-                    onApply={(rows) => applyDubTranslationRows(code, rows)}
+                    playbackBounds={previewBounds}
+                    publishedCues={publishedMixes?.[preview]?.cues}
+                    disabled={busy || Boolean(session.recovery) || !canEditPreviewCue || !canSeekPreview}
+                    onEdit={(id) => {
+                      if (!canEditPreviewCue) return;
+                      if (editsDifferentTrack && previewLanguage &&
+                          !switchDubEditingLanguage({ lang: previewLanguage, code: preview })) return;
+                      selectTranscriptSegment(id, false);
+                      setEditingSegmentId(id);
+                    }}
+                  />
+                  {sidebarCollapsed && !guide.audioReady && !busy && (
+                    <DisabledReason reason={nextStepBlock}>
+                      {(describedBy) => (
+                        <Button
+                          size="xs"
+                          variant="secondary"
+                          disabled={Boolean(session.recovery || nextStepBlock)}
+                          aria-describedby={describedBy}
+                          onClick={() => selectGuideStep(guide.nextStep)}
+                        >
+                          {t('dub.guide_next')} {t('dub.guide_' + guide.nextStep)}
+                        </Button>
+                      )}
+                    </DisabledReason>
+                  )}
+                </div>
+                {splitWorkspace && (
+                  <div
+                    {...monitorResize.separatorProps}
+                    aria-label={t('dub.preview')}
+                    className="dub-monitor-divider workspace-resize-handle absolute inset-y-0 -end-1.5 z-20 hidden w-3 cursor-col-resize touch-none outline-none"
                   />
                 )}
-                {glossaryOpen && code && session.jobId && session.segments.length > 0 && (
-                  <GlossaryPanel
-                    projectId={session.jobId}
-                    sourceLang={
-                      dubSourceLanguage(session.sourceLanguage, session.sourceLang) || 'auto'
-                    }
-                    targetLang={code}
-                    segments={session.segments}
-                    disabled={busy || Boolean(session.recovery)}
-                    onCountChange={setGlossaryCount}
-                    onClose={() => setGlossaryOpen(false)}
-                  />
-                )}
-                {selectedSegmentIds.size > 0 && (
-                  <div className="flex flex-wrap items-center gap-2 rounded-xl border border-primary/20 bg-primary/5 p-2.5">
-                    <span className="mr-auto flex items-center gap-2 px-1 text-sm font-medium text-primary">
-                      <CheckCheckIcon className="size-4" />
-                      {t('dub.selected_count', {
-                        count: selectedSegmentIds.size,
-                      })}
-                    </span>
-                    <Menu.Root>
-                      <Menu.Trigger
-                        disabled={busy || Boolean(session.recovery)}
-                        className={buttonVariants({
-                          variant: 'outline',
-                          size: 'sm',
-                        })}
+              </section>
+            )}
+            {session.segments.length > 0 && (
+              <div className="dub-workspace-timeline shrink-0">
+                <DubTimeline
+                  playbackSource={playbackSource}
+                  playbackTrack={preview}
+                  playbackMediaSource={source}
+                  canPlay={hasMonitor && canSeekPreview}
+                  canScrub={Boolean(hasMonitor && source)}
+                  segments={session.segments}
+                  disabled={busy || Boolean(session.recovery)}
+                  mediaDuration={dubCueEditDuration(session)}
+                  onsets={timelineOnsets.onsets}
+                  peaks={timelineOnsets.peaks}
+                  previewingId={previewingSegmentId}
+                  selectedId={selectedSegmentId}
+                  onSelect={selectTranscriptSegment}
+                  playbackBounds={(segment) => cueRangeForTrack(preview, segment)}
+                  readyIds={readySpeechIds}
+                  auditionBlocked={regenerationBlock}
+                  issueSeverities={issueSeverities}
+                  onPreviewSegment={(segment) => void previewDubSegment(segment)}
+                />
+              </div>
+            )}
+            <section
+              className="@container/script dub-script-pane flex min-w-0 min-h-0 flex-1 flex-col"
+              aria-label={t('dub.transcript')}
+            >
+              {/* The guide and its next-step panels scroll inside one band
+              that shrinks first, so a short window keeps the timeline and transcript. */}
+              <div
+                data-slot="dub-flow-panels"
+                className="max-h-[45%] min-h-0 shrink overflow-y-auto"
+              >
+                {segmentPreview && segmentPreview.jobId === session.jobId && (
+                  <section className="space-y-2 studio-panel p-3">
+                    <div className="flex items-center gap-2 text-xs font-medium">
+                      <HeadphonesIcon className="size-3.5 text-primary" />
+                      <span className="mr-auto">{t('dub.live_preview')}</span>
+                      <Button
+                        size="icon-xs"
+                        variant="ghost"
+                        aria-label={t('common.close')}
+                        onClick={() => setSegmentPreview(null)}
                       >
-                        {t('dub.set_voice')}
-                        <ChevronDownIcon />
-                      </Menu.Trigger>
-                      <Menu.Portal>
-                        <Menu.Positioner sideOffset={6} align="end" className="z-50">
-                          <Menu.Popup className="max-h-72 min-w-52 overflow-y-auto rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg outline-none">
-                            <Menu.Item
-                              onClick={() =>
-                                editDubSegments(selectedSegmentIds, {
-                                  profile_id: undefined,
-                                })
-                              }
-                              className="flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-highlighted:bg-accent"
-                            >
-                              <RotateCcwIcon className="size-4" />
-                              {t('dub.clear_voice')}
-                            </Menu.Item>
-                            {profiles.data?.map((profile) => (
-                              <Menu.Item
-                                key={profile.id}
-                                onClick={() =>
-                                  editDubSegments(selectedSegmentIds, {
-                                    profile_id: profile.id,
-                                  })
-                                }
-                                className="cursor-default rounded-md px-3 py-2 text-sm outline-none data-highlighted:bg-accent"
-                              >
-                                {profile.name}
-                              </Menu.Item>
-                            ))}
-                          </Menu.Popup>
-                        </Menu.Positioner>
-                      </Menu.Portal>
-                    </Menu.Root>
-                    <Menu.Root>
-                      <Menu.Trigger
-                        disabled={busy || Boolean(session.recovery)}
-                        className={buttonVariants({
-                          variant: 'outline',
-                          size: 'sm',
-                        })}
-                      >
-                        {t('dub.set_speaker')}
-                        <ChevronDownIcon />
-                      </Menu.Trigger>
-                      <Menu.Portal>
-                        <Menu.Positioner sideOffset={6} align="end" className="z-50">
-                          <Menu.Popup className="max-h-72 min-w-52 overflow-y-auto rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg outline-none">
-                            {speakers.map((speaker) => (
-                              <Menu.Item
-                                key={speaker}
-                                onClick={() => setDubSegmentsSpeaker(selectedSegmentIds, speaker)}
-                                className="cursor-default rounded-md px-3 py-2 text-sm outline-none data-highlighted:bg-accent"
-                              >
-                                {speaker}
-                              </Menu.Item>
-                            ))}
-                            <Menu.Item
-                              onClick={() =>
-                                setDubSegmentsSpeaker(
-                                  selectedSegmentIds,
-                                  nextDubSpeakerId(session.segments),
-                                )
-                              }
-                              className="flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-highlighted:bg-accent"
-                            >
-                              <PlusIcon className="size-4" />
-                              {t('dub.new_speaker')}
-                            </Menu.Item>
-                          </Menu.Popup>
-                        </Menu.Positioner>
-                      </Menu.Portal>
-                    </Menu.Root>
-                    <EngineLanguagePicker
-                      operation="dub"
-                      value={t('dub.set_lang')}
-                      options={targetOptions}
-                      disabled={busy || Boolean(session.recovery)}
-                      onValueChange={(language) => {
-                        const langCode = translationTargetCode(language);
-                        if (langCode)
-                          editDubSegments(selectedSegmentIds, {
-                            target_lang: langCode,
-                          });
-                      }}
+                        <XIcon />
+                      </Button>
+                    </div>
+                    <WaveformPlayer
+                      key={segmentPreview.url}
+                      src={segmentPreview.url}
+                      source="dub-segment-preview"
+                      autoPlay
+                      compact
                     />
+                  </section>
+                )}
+                {!hasMonitor && workflow}
+              </div>
+              <DubGenerationReview
+                open={Boolean(reviewOptions)}
+                session={session}
+                targets={
+                  reviewOptions?.regenOnly?.length
+                    ? [{ lang: target, code: code || '' }]
+                    : batchTargets
+                }
+                options={reviewOptions || {}}
+                readinessMessage={
+                  readinessMessage ??
+                  (reviewOptions?.regenOnly?.length ? undefined : batchTranslationBlock)
+                }
+                onClose={() => setGenerationReview(null)}
+                onFix={(id) => {
+                  setGenerationReview(null);
+                  openCueOptions(id);
+                }}
+                onConfirm={() => {
+                  setGenerationReview(null);
+                  if (reviewOptions && (!generationReview?.segments || generationReview.segments === dubSession.state.segments))
+                    void executeGeneration(reviewOptions.regenOnly);
+                }}
+              />
+
+              {session.segments.length > 0 && (
+                <div
+                  data-slot="dub-transcript-toolbar"
+                  className="grid min-h-10 w-full min-w-0 shrink-0 grid-cols-[auto_minmax(0,1fr)] items-center border-b border-border/60 px-3 py-1"
+                  style={{ backgroundColor: 'var(--background)' }}
+                >
+                  <div className="col-start-1 row-start-1 flex min-w-0 items-center gap-1.5">
+                    <h2 className="shrink-0 text-sm font-semibold">{t('dub.transcript')}</h2>
                     <Button
+                      data-slot="dub-live-preview-toggle"
                       size="sm"
-                      variant="ghost"
-                      disabled={busy || Boolean(session.recovery)}
-                      onClick={() =>
-                        editDubSegments(selectedSegmentIds, {
-                          target_lang: undefined,
-                        })
-                      }
-                    >
-                      <RotateCcwIcon />
-                      {t('dub.default_lang')}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
+                      variant={livePreviewEnabled ? 'secondary' : 'ghost'}
+                      aria-pressed={livePreviewEnabled}
+                      aria-label={t('dub.live_preview')}
+                      title={t('dub.live_preview_title')}
                       disabled={busy || Boolean(session.recovery)}
                       onClick={() => {
-                        deleteDubSegments(selectedSegmentIds);
-                        setSelectedSegmentIds(new Set());
+                        const next = !livePreviewEnabled;
+                        setLivePreviewEnabled(next);
+                        clearAuditions();
+                        try {
+                          localStorage.setItem(LIVE_PREVIEW_KEY, next ? '1' : '0');
+                        } catch {
+                          // The toggle still applies for this session.
+                        }
                       }}
                     >
-                      <Trash2Icon />
-                      {t('dub.delete_selected')}
+                      <HeadphonesIcon />
+                      <span className="hidden @min-[47rem]/script:inline">
+                        {t('dub.live_preview')}
+                      </span>
+                    </Button>
+                  </div>
+                  <div className="contents">
+                    {batchTargets.length > 1 && (
+                      <div className="col-span-full row-start-2 flex min-w-0 items-center gap-2 py-1">
+                        <span className="hidden text-xs text-muted-foreground @min-[47rem]/script:inline">
+                          {t('dub.target_language')}
+                        </span>
+                        <LanguagePicker
+                          value={target}
+                          ariaLabel={t('dub.target_language')}
+                          options={batchTargets.map((item) => item.lang)}
+                          disabled={busy || cancelling || Boolean(session.recovery)}
+                          onValueChange={(language) => {
+                            const next = batchTargets.find((item) => item.lang === language);
+                            if (next) switchDubEditingLanguage(next);
+                          }}
+                          className="w-40 bg-muted/30 sm:w-48"
+                        />
+                        <span
+                          className="shrink-0 rounded-md bg-muted/40 px-2 py-1 text-xs tabular-nums text-muted-foreground"
+                          title={`${activeTranslationProgress.ready}/${activeTranslationProgress.total}`}
+                        >
+                          {activeTranslationProgress.ready}/{activeTranslationProgress.total}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+                  <div className="col-start-2 row-start-1 flex min-w-0 items-center gap-1 overflow-x-auto ps-2 [scrollbar-width:thin] [&>button:first-child]:ms-auto">
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      aria-label={t('projects.all')}
+                      title={t('projects.all')}
+                      aria-pressed={selectedSegmentIds.size === session.segments.length}
+                      onClick={() =>
+                        setSelectedSegmentIds((current) =>
+                          current.size === session.segments.length
+                            ? new Set()
+                            : new Set(session.segments.map((segment) => segment.id)),
+                        )
+                      }
+                    >
+                      <CheckCheckIcon />
+                      {t('projects.all')}
                     </Button>
                     <Button
                       size="sm"
                       variant="ghost"
-                      onClick={() => setSelectedSegmentIds(new Set())}
+                      aria-label={t('segmentEditing.undo')}
+                      title={t('segmentEditing.undo')}
+                      disabled={busy || Boolean(session.recovery) || editHistory.undoDepth === 0}
+                      onClick={undoDubEdit}
                     >
-                      <XIcon />
-                      {t('dub.clear_selection')}
+                      <Undo2Icon />
+                      <span className="hidden @min-[55rem]/script:inline">
+                        {t('segmentEditing.undo')}
+                      </span>
                     </Button>
-                  </div>
-                )}
-                {session.segments.length > 0 && (
-                  <div
-                    ref={segmentList}
-                    className="relative w-full"
-                    style={{ height: segmentVirtualizer.getTotalSize() }}
-                  >
-                    {segmentVirtualizer.getVirtualItems().map((row) => {
-                      const index = row.index;
-                      const segment = session.segments[index];
-                      if (!segment) return null;
-                      const translationError = getDubTranslationError(segment, code);
-                      const speechReady = readySpeechIds.has(segment.id);
-                      const issueSeverity = issueSeverities.get(segment.id);
-                      return (
-                        <div
-                          key={row.key}
-                          ref={segmentVirtualizer.measureElement}
-                          data-index={row.index}
-                          className="absolute top-0 left-0 w-full [contain:layout_style] [will-change:transform]"
-                          style={{
-                            transform: `translate3d(0, ${row.start - segmentScrollMargin}px, 0)`,
-                          }}
-                        >
-                          <article
-                            data-dub-row-id={segment.id}
-                            aria-current={selectedSegmentId === segment.id ? 'true' : undefined}
-                            onFocusCapture={() => setSelectedSegmentId(segment.id)}
-                            className={cn(
-                              'group/segment relative isolate grid grid-cols-[3.25rem_minmax(0,1fr)] gap-x-2 px-2 py-3.5 transition-[background-color,box-shadow] after:pointer-events-none after:absolute after:right-2 after:bottom-0 after:left-[4.25rem] after:h-px after:bg-gradient-to-r after:from-border/65 after:via-border/35 after:to-transparent after:transition-opacity hover:bg-muted/[0.12] hover:after:opacity-100 focus-within:bg-muted/[0.16] focus-within:after:from-primary/45',
-                              speechReady &&
-                                'bg-emerald-500/10 shadow-[inset_2px_0_0_var(--color-emerald-500)]',
-                              issueSeverity === 'error' &&
-                                'bg-destructive/10 shadow-[inset_3px_0_0_var(--destructive)]',
-                              issueSeverity === 'warning' &&
-                                'bg-warning/10 shadow-[inset_3px_0_0_var(--warning)]',
-                              selectedSegmentId === segment.id &&
-                                'bg-primary/[0.05] shadow-[inset_2px_0_0_color-mix(in_oklab,var(--primary)_55%,transparent)] after:from-primary/55 after:via-primary/20',
-                            )}
-                          >
-                            <div
-                              className={cn(
-                                'flex items-start gap-1.5 pt-1 font-mono text-[11px] text-muted-foreground/55 transition-colors group-hover/segment:text-muted-foreground/75 group-focus-within/segment:text-muted-foreground',
-                                selectedSegmentId === segment.id && 'text-muted-foreground/90',
-                              )}
-                            >
-                              <input
-                                type="checkbox"
-                                checked={selectedSegmentIds.has(segment.id)}
-                                disabled={busy || Boolean(session.recovery)}
-                                aria-label={`${t('modelSettings.select')} ${index + 1}`}
-                                className="mt-0.5 size-4 accent-primary"
-                                onChange={() =>
-                                  setSelectedSegmentIds((current) => {
-                                    const next = new Set(current);
-                                    if (next.has(segment.id)) next.delete(segment.id);
-                                    else next.add(segment.id);
-                                    return next;
-                                  })
-                                }
-                              />
-                              <span>{segmentTimeLabel(segment.start)}</span>
-                            </div>
-                            <div className="min-w-0">
-                              <div className="flex min-h-6 min-w-0 items-center gap-1">
-                                <Button
-                                  data-segment-options-trigger
-                                  size="sm"
-                                  variant="ghost"
-                                  className={cn(
-                                    'h-6 min-w-0 max-w-[14rem] justify-start px-1 text-[11px] font-medium tracking-[0.01em] text-muted-foreground/55 hover:text-foreground group-hover/segment:text-muted-foreground/75 group-focus-within/segment:text-foreground/85',
-                                    selectedSegmentId === segment.id && 'text-foreground/85',
-                                  )}
-                                  aria-expanded={expandedSegmentId === segment.id}
-                                  aria-controls={`dub-segment-options-${index}`}
-                                  onClick={() => {
-                                    setExpandedSegmentId((current) =>
-                                      current === segment.id ? null : segment.id,
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      aria-label={t('segmentEditing.redo')}
+                      title={t('segmentEditing.redo')}
+                      disabled={busy || Boolean(session.recovery) || editHistory.redoDepth === 0}
+                      onClick={redoDubEdit}
+                    >
+                      <Redo2Icon />
+                      <span className="hidden @min-[55rem]/script:inline">
+                        {t('segmentEditing.redo')}
+                      </span>
+                    </Button>
+                    {failedTranslationCount > 0 && code && (
+                      <Button
+                        size="sm"
+                        variant="secondary"
+                        disabled={busy || Boolean(session.recovery) || !translationReady}
+                        onClick={() =>
+                          void translateDub(code, provider?.id || 'argos', {
+                            retryFailed: true,
+                          })
+                        }
+                      >
+                        <RotateCcwIcon />
+                        {t('dub.retry_failed', {
+                          count: failedTranslationCount,
+                        })}
+                      </Button>
+                    )}
+                    <Button
+                      size="sm"
+                      variant={pasteTranslationOpen ? 'secondary' : 'ghost'}
+                      disabled={busy || Boolean(session.recovery) || !code}
+                      aria-expanded={pasteTranslationOpen}
+                      aria-label={t('dub.paste_translation_btn')}
+                      title={t('dub.paste_translation_btn')}
+                      onClick={() => {
+                        setPasteTranslationOpen((open) => !open);
+                        setGlossaryOpen(false);
+                      }}
+                    >
+                      <ClipboardPasteIcon />
+                      <span className="hidden @min-[47rem]/script:inline">
+                        {t('dub.paste_translation_btn')}
+                      </span>
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant={glossaryOpen ? 'secondary' : 'ghost'}
+                      disabled={busy || Boolean(session.recovery) || !code || !session.jobId}
+                      aria-expanded={glossaryOpen}
+                      aria-label={glossaryLabel}
+                      title={glossaryLabel}
+                      onClick={() => {
+                        setGlossaryOpen((open) => !open);
+                        setPasteTranslationOpen(false);
+                      }}
+                    >
+                      <BookOpenIcon />
+                      <span className="hidden @min-[55rem]/script:inline">{glossaryLabel}</span>
+                    </Button>
+                    <Menu.Root>
+                      <Menu.Trigger
+                        disabled={busy || Boolean(session.recovery)}
+                        aria-label={t('segmentEditing.more')}
+                        className={buttonVariants({
+                          variant: 'ghost',
+                          size: 'icon-sm',
+                        })}
+                      >
+                        {session.phase === 'cleaning' || session.phase === 'mirroring' ? (
+                          <LoaderCircleIcon className="animate-spin" />
+                        ) : (
+                          <MoreHorizontalIcon />
+                        )}
+                      </Menu.Trigger>
+                      <Menu.Portal>
+                        <Menu.Positioner sideOffset={6} align="end" className="z-50">
+                          <Menu.Popup className="min-w-52 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg outline-none">
+                            <Menu.Item
+                              disabled={!session.jobId || Boolean(session.narration?.enabled)}
+                              onClick={() =>
+                                void cleanupDubSegments()
+                                  .then((removed) => {
+                                    if (removed === null) {
+                                      toast.error(
+                                        t('dub_workflow.cleanup_failed', {
+                                          message: dubSession.state.error || t('common.error'),
+                                        }),
+                                      );
+                                      return;
+                                    }
+                                    const valid = new Set(
+                                      dubSession.state.segments.map((item) => item.id),
                                     );
-                                    requestAnimationFrame(() => segmentVirtualizer.measure());
-                                  }}
+                                    setSelectedSegmentIds(
+                                      (current) =>
+                                        new Set([...current].filter((id) => valid.has(id))),
+                                    );
+                                    toast.success(
+                                      removed
+                                        ? t('dub_workflow.cleaned', {
+                                            count: removed,
+                                          })
+                                        : t('dub_workflow.segments_clean'),
+                                    );
+                                  })
+                                  .catch((error) =>
+                                    toast.error(
+                                      t('dub_workflow.cleanup_failed', {
+                                        message: describeError(error),
+                                      }),
+                                    ),
+                                  )
+                              }
+                              className="flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-disabled:opacity-40 data-highlighted:bg-accent"
+                            >
+                              <WandSparklesIcon className="size-4" />
+                              {t('dub.clean_up')}
+                            </Menu.Item>
+                            <Menu.Item
+                              disabled={!session.jobId || Boolean(session.narration?.enabled)}
+                              onClick={() =>
+                                void mirrorDubSourceDelivery()
+                                  .then((outcome) => {
+                                    const notice = describeMirrorOutcome(
+                                      outcome,
+                                      dubSession.state.error || t('common.error'),
+                                    );
+                                    const emit = {
+                                      error: toast.error,
+                                      success: toast.success,
+                                      info: toast.info,
+                                    }[notice.tone];
+                                    emit(t(notice.key, notice.params));
+                                  })
+                                  .catch((error) =>
+                                    toast.error(
+                                      t('dub_workflow.mirror_failed', {
+                                        message: describeError(error),
+                                      }),
+                                    ),
+                                  )
+                              }
+                              className="flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-disabled:opacity-40 data-highlighted:bg-accent"
+                            >
+                              <AudioWaveformIcon className="size-4" />
+                              {t('dub.mirror_delivery')}
+                            </Menu.Item>
+                            <Menu.Item
+                              disabled={!session.segments.length}
+                              onClick={() => keepDubSourceText(session.sourceLanguage)}
+                              className="flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-disabled:opacity-40 data-highlighted:bg-accent"
+                            >
+                              <LanguagesIcon className="size-4" />
+                              {t('dub.keep_source_text')}
+                            </Menu.Item>
+                            <Menu.Item
+                              disabled={!canRestoreOriginal}
+                              onClick={restoreDubSegments}
+                              className="flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-disabled:opacity-40 data-highlighted:bg-accent"
+                            >
+                              <RotateCcwIcon className="size-4" />
+                              {t('dub.restore')}
+                            </Menu.Item>
+                            {failedTranslationCount > 0 && code && (
+                              <Menu.Item
+                                onClick={() => skipFailedDubTranslations(code)}
+                                className="flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-highlighted:bg-accent"
+                              >
+                                <XIcon className="size-4" />
+                                {t('dub.skip_failed')}
+                              </Menu.Item>
+                            )}
+                          </Menu.Popup>
+                        </Menu.Positioner>
+                      </Menu.Portal>
+                    </Menu.Root>
+                    {session.phase === 'done' && session.tracks.length > 0 && (
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        title={t('dub.qc_btn')}
+                        disabled={qcRunning || busy || narrationPending || Boolean(session.recovery) || !verificationPublication}
+                        aria-busy={qcRunning}
+                        onClick={() => void verifyDub()}
+                      >
+                        {qcRunning ? (
+                          <LoaderCircleIcon className="animate-spin" />
+                        ) : (
+                          <ShieldCheckIcon />
+                        )}
+                        {t('dub.verify')}
+                      </Button>
+                    )}
+                  </div>
+                  <TranscriptIssueNavigation
+                    segments={session.segments}
+                    language={code}
+                    selectedId={selectedSegmentId}
+                    disabled={busy || Boolean(session.recovery)}
+                    onSelect={selectTranscriptSegment}
+                  />
+                </div>
+              )}
+              {session.segments.length > 0 && (
+                <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 border-y border-border/50 bg-muted/15 px-2 py-1">
+                  <DubCueJump
+                    key={session.jobId}
+                    count={session.segments.length}
+                    selectedIndex={session.segments.findIndex(
+                      (segment) => segment.id === selectedSegmentId,
+                    )}
+                    onJump={(index) => selectTranscriptSegment(session.segments[index].id)}
+                  />
+                  <SegmentFindBar
+                    {...find.bar}
+                    canReplace={find.bar.canReplace && !busy && !session.recovery}
+                    canReplaceAll={find.bar.canReplaceAll && !busy && !session.recovery}
+                  />
+                </div>
+              )}
+              <div
+                ref={mainScroll}
+                data-slot="dub-transcript-scroll"
+                className={cn(
+                  // A floor for the segment list: toolbar, timeline and footer never squeeze it away.
+                  'studio-scrollbar min-h-24 flex-1 overflow-y-auto overscroll-contain pb-4 ps-2 pe-4 @min-[48rem]/script:ps-4 @min-[48rem]/script:pe-8',
+                  session.segments.length > 0 ? 'pt-3' : 'pt-5',
+                )}
+              >
+                <div ref={mainScrollContent}>
+                  <DubIssuesPanel
+                    session={session}
+                    disabled={busy || Boolean(session.recovery)}
+                    onFocus={openCueOptions}
+                    onRegenerate={(id) => generateTargets([id])}
+                    regenerationBlocked={regenerationBlock}
+                    canListen={(cue) => Boolean(code && cueRangeForTrack(code, cue))}
+                    onListen={
+                      code && guide.audioReady && previewTracks.includes(code) && canSeekTrack(code)
+                        ? (id) => {
+                            if (preview !== code) {
+                              capturePreviewPosition();
+                              pendingCueRange.current = {
+                                cueId: id,
+                                seekId: getPlaybackSeekId(playbackSource),
+                                track: code,
+                              };
+                              setPreview(code);
+                              return;
+                            }
+                            const bounds = cueRangeForTrack(code, session.segments.find((cue) => cue.id === id));
+                            if (!bounds) return;
+                            const player = previewPlayer.current;
+                            if (!player?.readyState) {
+                              pendingCueRange.current = {
+                                cueId: id,
+                                seekId: getPlaybackSeekId(playbackSource),
+                                track: code,
+                              };
+                              return;
+                            }
+                            if (Number.isFinite(player.duration) && bounds.start >= player.duration) return;
+                            pendingCueRange.current = null;
+                            requestPlaybackRange(playbackSource, bounds.start, bounds.end, preview, source);
+                          }
+                        : undefined
+                    }
+                    onMerge={(id, direction) => {
+                      // Merge previous keeps the earlier row; follow whichever row survives.
+                      const kept = mergeDubSegment(id, direction) ?? id;
+                      setExpandedSegmentId(kept);
+                      selectTranscriptSegment(kept);
+                    }}
+                  />
+                  {session.recovery && !busy && (
+                    <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-warning/20 bg-warning/5 p-3">
+                      <div className="mr-auto min-w-48">
+                        <p className="text-sm font-medium">
+                          {session.asrModelMissing ? t('asr_missing.message') : t('dub.pipeline')}
+                        </p>
+                        <p className="mt-0.5 text-xs text-muted-foreground">
+                          {session.asrModelMissing && installedAsrModel
+                            ? `${installedAsrModel.label} · ${t('asr_missing.installed')}`
+                            : t(
+                                session.recovery === 'transcribing'
+                                  ? 'dub.retry_transcription'
+                                  : session.recovery === 'generating'
+                                    ? 'dub_workflow.generating_dub'
+                                    : 'dub.prep_preparing',
+                              )}
+                        </p>
+                      </div>
+                      {session.asrModelMissing ? (
+                        installedAsrModel ? (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            disabled={recoveringAsr}
+                            onClick={() => void recoverWithInstalledAsr()}
+                          >
+                            {recoveringAsr && (
+                              <LoaderCircleIcon className="animate-spin motion-reduce:animate-none" />
+                            )}
+                            {t('asr_missing.use', {
+                              label: installedAsrModel.label,
+                            })}
+                          </Button>
+                        ) : (
+                          <div className="flex flex-wrap items-center gap-2">
+                            <Link
+                              to="/settings/models/$family"
+                              params={{ family: 'asr' }}
+                              className={buttonVariants({
+                                variant: 'outline',
+                                size: 'sm',
+                              })}
+                            >
+                              {t('asr_missing.choose')}
+                            </Link>
+                            <AgentFixButton request="Restore local ASR readiness for this Dubbing job. Install and activate the best supported Faster-Whisper model through VoiceStudio's setup interfaces, preserve the prepared media, and leave transcription ready to retry." />
+                          </div>
+                        )
+                      ) : (
+                        <Button size="sm" variant="outline" onClick={() => void resumeDub()}>
+                          {t(
+                            session.recovery === 'transcribing' ? 'common.retry' : 'common.resume',
+                          )}
+                        </Button>
+                      )}
+                      <Button size="sm" variant="ghost" onClick={() => void cancelDub()}>
+                        {t('common.cancel')}
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => {
+                          discardDubRecovery();
+                          requestAnimationFrame(() => input.current?.click());
+                        }}
+                      >
+                        {t('dub.change_file')}
+                      </Button>
+                    </div>
+                  )}
+                  {errorMessage &&
+                    (Number(session.event?.speech_saved) > 0 ||
+                      Number(session.event?.speech_reused) > 0) && (
+                      <p role="status" className="mb-2 text-sm text-muted-foreground">
+                        {t('dub.speech_checkpoint_hint')}
+                      </p>
+                    )}
+                  {errorMessage && (
+                    <PipelineFailure
+                      className="mb-4"
+                      failure={session.failure}
+                      fallback={errorMessage}
+                      onDismiss={dismissDubError}
+                      action={
+                        typeof failedSpeechSegmentId === 'string' && failedSpeechRow >= 0 ? (
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => openCueOptions(failedSpeechSegmentId)}
+                          >
+                            {t('batch.seg', {
+                              current: failedSpeechRow + 1,
+                              total: session.segments.length,
+                            })}
+                          </Button>
+                        ) : undefined
+                      }
+                    />
+                  )}
+                  {!session.segments.length && (!session.recovery || busy) && (
+                    <DubEmptyState
+                      preparation={landing ? sourcePanel : undefined}
+                      session={session}
+                      busy={busy}
+                      localPreview={
+                        localSource?.name === session.filename &&
+                        ['idle', 'preparing'].includes(session.phase)
+                          ? localSource.url
+                          : undefined
+                      }
+                      onChangeFile={() => input.current?.click()}
+                      demo={
+                        !demoDismissed && !busy ? (
+                          <DubbingDemo
+                            onTry={() => input.current?.click()}
+                            onEdit={async ({ path, filename }) => {
+                              const current = dubSession.state;
+                              const inputSnapshot = dubInputSelection.state;
+                              sampleDownloadAbort.current?.abort();
+                              const controller = new AbortController();
+                              sampleDownloadAbort.current = controller;
+                              try {
+                                const response = await apiFetch(path, { signal: controller.signal });
+                                const blob = await response.blob();
+                                if (
+                                  controller.signal.aborted ||
+                                  dubSession.state !== current ||
+                                  dubInputSelection.state !== inputSnapshot
+                                ) return;
+                                startUpload(
+                                  new File([blob], filename, {
+                                    type: blob.type || 'video/mp4',
+                                  }),
+                                );
+                              } catch {
+                                if (!controller.signal.aborted) toast.error(t('demo.dubbing_download_failed'), {
+                                  action: {
+                                    label: t('settings.audio_tools_choose_file'),
+                                    onClick: () => input.current?.click(),
+                                  },
+                                });
+                              } finally {
+                                if (sampleDownloadAbort.current === controller)
+                                  sampleDownloadAbort.current = null;
+                              }
+                            }}
+                            onDismiss={() => {
+                              setDemoDismissed(true);
+                              try {
+                                localStorage.setItem('omnivoice.dubbingDemoDismissed', '1');
+                              } catch {
+                                // The demo still dismisses for this session when storage is unavailable.
+                              }
+                            }}
+                          />
+                        ) : undefined
+                      }
+                    />
+                  )}
+                  <div className="w-full space-y-4">
+                    <div
+                      data-slot="dub-transcript-strip"
+                      className="divide-y divide-border/50 overflow-hidden rounded-lg border border-border/60 bg-muted/15 empty:hidden"
+                    >
+                      {checkpoint &&
+                        (checkpoint.stage !== 'done' ||
+                          !guide.audioReady ||
+                          session.segments.some((s) => s.fit_status?.status === 'overflows')) && (
+                          <CheckpointBanner
+                            stage={checkpoint.stage}
+                            timingWarnings={
+                              session.segments.filter(
+                                (segment) => segment.fit_status?.status === 'overflows',
+                              ).length
+                            }
+                            disabled={
+                              busy ||
+                              Boolean(session.recovery) ||
+                              (checkpoint.stage === 'asr'
+                                ? !code || !translationReady
+                                : checkpoint.stage === 'translate'
+                                  ? !code || ttsBlocker !== null
+                                  : false)
+                            }
+                            onContinue={
+                              checkpoint.stage === 'asr'
+                                ? () => void translateTargets()
+                                : checkpoint.stage === 'translate'
+                                  ? () => generateTargets()
+                                  : undefined
+                            }
+                            onDismiss={() =>
+                              setDismissedCheckpoints((current) =>
+                                new Set(current).add(checkpoint.id),
+                              )
+                            }
+                          />
+                        )}
+                      {!landing && (
+                        <EngineNotice
+                          operation="dub"
+                          compact
+                          className="rounded-none border-0 bg-transparent"
+                        />
+                      )}
+                    </div>
+                    {pasteTranslationOpen && code && session.segments.length > 0 && (
+                      <PasteTranslation
+                        segments={session.segments}
+                        disabled={busy || Boolean(session.recovery)}
+                        onClose={() => setPasteTranslationOpen(false)}
+                        onApply={(rows) => applyDubTranslationRows(code, rows)}
+                      />
+                    )}
+                    {glossaryOpen && code && session.jobId && session.segments.length > 0 && (
+                      <GlossaryPanel
+                        projectId={session.jobId}
+                        sourceLang={
+                          dubSourceLanguage(session.sourceLanguage, session.sourceLang) || 'auto'
+                        }
+                        targetLang={code}
+                        segments={session.segments}
+                        disabled={busy || Boolean(session.recovery)}
+                        onCountChange={setGlossaryCount}
+                        onClose={() => setGlossaryOpen(false)}
+                      />
+                    )}
+                    {selectedSegmentIds.size > 0 && (
+                      <div className="flex flex-wrap items-center gap-2 rounded-xl border border-primary/20 bg-primary/5 p-2.5">
+                        <span className="mr-auto flex items-center gap-2 px-1 text-sm font-medium text-primary">
+                          <CheckCheckIcon className="size-4" />
+                          {t('dub.selected_count', {
+                            count: selectedSegmentIds.size,
+                          })}
+                        </span>
+                        <Menu.Root>
+                          <Menu.Trigger
+                            disabled={busy || Boolean(session.recovery)}
+                            className={buttonVariants({
+                              variant: 'outline',
+                              size: 'sm',
+                            })}
+                          >
+                            {t('dub.set_voice')}
+                            <ChevronDownIcon />
+                          </Menu.Trigger>
+                          <Menu.Portal>
+                            <Menu.Positioner sideOffset={6} align="end" className="z-50">
+                              <Menu.Popup className="max-h-72 min-w-52 overflow-y-auto rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg outline-none">
+                                <Menu.Item
+                                  onClick={() =>
+                                    editDubSegments(selectedSegmentIds, {
+                                      profile_id: undefined,
+                                    })
+                                  }
+                                  className="flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-highlighted:bg-accent"
                                 >
-                                  <ChevronDownIcon
-                                    className={cn(
-                                      'size-3.5 transition-transform',
-                                      expandedSegmentId === segment.id && 'rotate-180',
-                                    )}
-                                  />
-                                  <span className="truncate">
-                                    {segment.speaker_id || t('clone.voice_source')} &middot;{' '}
-                                    {profiles.data?.find(
-                                      (profile) => profile.id === segment.profile_id,
-                                    )?.name ||
-                                      (segment.profile_id?.startsWith('auto:')
-                                        ? t('clone.auto')
-                                        : segment.profile_id) ||
-                                      t('clone.auto')}
-                                  </span>
-                                </Button>
-                                {segment.text_original && segment.text_original !== segment.text ? (
-                                  <p
-                                    className={cn(
-                                      'min-w-0 flex-1 px-1 text-xs text-muted-foreground/50 transition-colors group-hover/segment:text-muted-foreground/70 group-focus-within/segment:text-foreground/70',
-                                      selectedSegmentId === segment.id && 'text-foreground/72',
-                                      // Show the whole line while it holds the active find hit.
-                                      find.holdsActive(segment.id, 'text_original')
-                                        ? 'break-words'
-                                        : 'truncate',
-                                    )}
-                                    title={segment.text_original}
-                                    dir="auto"
-                                  >
-                                    <HighlightedText
-                                      text={segment.text_original}
-                                      query={find.query}
-                                      {...find.activeRange(segment.id, 'text_original')}
-                                    />
-                                  </p>
-                                ) : (
-                                  <span className="min-w-0 flex-1" />
-                                )}
-                                {(translationError ||
-                                  segment.translate_degraded ||
-                                  segment.plan?.status === 'tight' ||
-                                  segment.plan?.status === 'impossible' ||
-                                  segment.fit_status?.status === 'overflows') && (
-                                  <div className="ml-auto flex shrink-0 flex-wrap justify-end gap-1">
-                                    {translationError && (
-                                      <span
-                                        className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-1.5 py-0.5 text-[10px] font-medium text-destructive"
-                                        title={t('segment.translate_error_title', {
-                                          error: translationError,
-                                        })}
-                                      >
-                                        <AlertCircleIcon className="size-3" />
-                                        {t('common.error')}
-                                      </span>
-                                    )}
-                                    {segment.translate_degraded && (
-                                      <span
-                                        className="inline-flex items-center gap-1 rounded-full bg-warning/10 px-1.5 py-0.5 text-[10px] font-medium text-warning"
-                                        title={t('segment.translate_degraded_title', {
-                                          reason: segment.translate_degraded,
-                                        })}
-                                      >
-                                        <AlertCircleIcon className="size-3" />
-                                        {t('dub.fast_quality')}
-                                      </span>
-                                    )}
-                                    {segment.plan?.status === 'tight' && (
-                                      <span
-                                        className="inline-flex items-center gap-1 rounded-full bg-warning/10 px-1.5 py-0.5 text-[10px] font-medium text-warning"
-                                        title={t('segment.plan_tight_title', {
-                                          est: segment.plan.est_dur_s.toFixed(1),
-                                          avail: segment.plan.available_s.toFixed(1),
-                                        })}
-                                      >
-                                        <Clock3Icon className="size-3" />
-                                        {t('segment.plan_tight')}
-                                      </span>
-                                    )}
-                                    {segment.plan?.status === 'impossible' && (
-                                      <span
-                                        className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-1.5 py-0.5 text-[10px] font-medium text-destructive"
-                                        title={t('segment.plan_impossible_title', {
-                                          est: segment.plan.est_dur_s.toFixed(1),
-                                          avail: segment.plan.available_s.toFixed(1),
-                                          seconds: segment.plan.est_overrun_s.toFixed(1),
-                                        })}
-                                      >
-                                        <AlertCircleIcon className="size-3" />
-                                        {t('segment.plan_impossible', {
-                                          seconds: segment.plan.est_overrun_s.toFixed(1),
-                                        })}
-                                      </span>
-                                    )}
-                                    {segment.fit_status?.status === 'overflows' && (
-                                      <span
-                                        className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-1.5 py-0.5 text-[10px] font-medium text-destructive"
-                                        title={t('segment.fit_overflows_title', {
-                                          seconds: (segment.fit_status.overflow_s || 0).toFixed(1),
-                                        })}
-                                      >
-                                        <ScissorsIcon className="size-3" />
-                                        {t('segment.fit_overflows', {
-                                          seconds: (segment.fit_status.overflow_s || 0).toFixed(1),
-                                        })}
-                                      </span>
-                                    )}
-                                  </div>
-                                )}
-                                {issueSeverity && (
-                                  <Button
-                                    size="xs"
-                                    variant="ghost"
-                                    className={
-                                      issueSeverity === 'error'
-                                        ? 'text-destructive'
-                                        : 'text-warning'
-                                    }
-                                    onClick={() => {
-                                      setExpandedSegmentId(segment.id);
-                                      selectTranscriptSegment(segment.id);
-                                    }}
-                                  >
-                                    <AlertCircleIcon />
-                                    {t(
-                                      issueSeverity === 'error'
-                                        ? 'dub.issue_blocking'
-                                        : 'dub.issue_warning',
-                                    )}
-                                  </Button>
-                                )}
-                                {session.narration?.enabled && segment.source_ids?.length && (
-                                  <span className="text-[10px] text-muted-foreground">
-                                    {t('dub.narration_sources', {
-                                      count: segment.source_ids.length,
-                                    })}
-                                  </span>
-                                )}
-                                {speechReady && (
-                                  <DubSpeechReady
-                                    loading={Boolean(previewingSegmentId)}
-                                    onPlay={() => void previewDubSegment(segment)}
-                                  />
-                                )}
-                                {segment.fit_status?.auto_adjusted && (
-                                  <span className="text-[10px] text-muted-foreground">
-                                    {t('dub.speech_auto_adjusted')}
-                                  </span>
-                                )}
-                                {segment.qc_flagged && (
-                                  <span
-                                    className="inline-flex shrink-0 items-center gap-1 rounded-full bg-warning/10 px-1.5 py-0.5 text-[10px] font-medium text-warning"
-                                    title={segment.qc_recognized || t('dub.qc_btn')}
-                                  >
-                                    <AlertCircleIcon className="size-3" />
-                                    {t('dub.verify')}
-                                  </span>
-                                )}
-                                <div className="ml-auto flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover/segment:opacity-100 group-focus-within/segment:opacity-100">
-                                  <Button
-                                    size="icon-xs"
-                                    variant="ghost"
-                                    disabled={
-                                      busy ||
-                                      Boolean(session.recovery) ||
-                                      (!livePreviewEnabled && Boolean(previewingSegmentId))
-                                    }
-                                    aria-label={t('dub.live_preview')}
-                                    aria-busy={
-                                      previewingSegmentId === segment.id ||
-                                      livePreview.liveSegmentId === segment.id
-                                    }
-                                    aria-pressed={livePreview.liveSegmentId === segment.id}
-                                    className={cn(
-                                      livePreview.liveSegmentId === segment.id &&
-                                        'bg-primary/10 text-primary',
-                                    )}
+                                  <RotateCcwIcon className="size-4" />
+                                  {t('dub.clear_voice')}
+                                </Menu.Item>
+                                {profiles.data?.map((profile) => (
+                                  <Menu.Item
+                                    key={profile.id}
                                     onClick={() =>
-                                      livePreviewEnabled
-                                        ? livePreview.onToggle(segment)
-                                        : void previewDubSegment(segment)
+                                      editDubSegments(selectedSegmentIds, {
+                                        profile_id: profile.id,
+                                      })
                                     }
+                                    className="cursor-default rounded-md px-3 py-2 text-sm outline-none data-highlighted:bg-accent"
                                   >
-                                    {previewingSegmentId === segment.id ||
-                                    livePreview.liveSegmentId === segment.id ? (
-                                      <LoaderCircleIcon className="animate-spin" />
-                                    ) : (
-                                      <HeadphonesIcon />
-                                    )}
-                                  </Button>
-                                  <Menu.Root>
-                                    <Menu.Trigger
-                                      disabled={busy || Boolean(session.recovery)}
-                                      aria-label={t('segmentEditing.more')}
-                                      className={buttonVariants({
-                                        variant: 'ghost',
-                                        size: 'icon-xs',
-                                      })}
-                                    >
-                                      <MoreHorizontalIcon />
-                                    </Menu.Trigger>
-                                    <Menu.Portal>
-                                      <Menu.Positioner sideOffset={6} align="end" className="z-50">
-                                        <Menu.Popup className="min-w-52 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg outline-none">
-                                          <Menu.Item
-                                            disabled={segment.text.trim().length < 2}
-                                            onClick={() => splitAtCursor(segment.id, segment.text)}
-                                            className="flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-disabled:opacity-40 data-highlighted:bg-accent"
-                                          >
-                                            <ScissorsIcon className="size-4" />
-                                            {t('segmentEditing.split')}
-                                          </Menu.Item>
-                                          <Menu.Item
-                                            disabled={index === 0}
-                                            onClick={() => mergeDubSegment(segment.id, 'prev')}
-                                            className="flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-disabled:opacity-40 data-highlighted:bg-accent"
-                                          >
-                                            <MergeIcon className="size-4" />
-                                            {t('segmentEditing.mergePrevious')}
-                                          </Menu.Item>
-                                          <Menu.Item
-                                            disabled={index === session.segments.length - 1}
-                                            onClick={() => mergeDubSegment(segment.id)}
-                                            className="flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-disabled:opacity-40 data-highlighted:bg-accent"
-                                          >
-                                            <MergeIcon className="size-4" />
-                                            {t('segmentEditing.mergeNext')}
-                                          </Menu.Item>
-                                          <Menu.Item
-                                            onClick={() => insertDubSegment(segment.id)}
-                                            className="flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-highlighted:bg-accent"
-                                          >
-                                            <PlusIcon className="size-4" />
-                                            {t('segmentEditing.insert')}
-                                          </Menu.Item>
-                                        </Menu.Popup>
-                                      </Menu.Positioner>
-                                    </Menu.Portal>
-                                  </Menu.Root>
-                                  <Button
-                                    size="icon-xs"
-                                    variant="ghost"
-                                    disabled={busy || Boolean(session.recovery)}
-                                    aria-label={t('common.delete')}
-                                    onClick={() => deleteDubSegment(segment.id)}
+                                    {profile.name}
+                                  </Menu.Item>
+                                ))}
+                              </Menu.Popup>
+                            </Menu.Positioner>
+                          </Menu.Portal>
+                        </Menu.Root>
+                        <Menu.Root>
+                          <Menu.Trigger
+                            disabled={busy || Boolean(session.recovery)}
+                            className={buttonVariants({
+                              variant: 'outline',
+                              size: 'sm',
+                            })}
+                          >
+                            {t('dub.set_speaker')}
+                            <ChevronDownIcon />
+                          </Menu.Trigger>
+                          <Menu.Portal>
+                            <Menu.Positioner sideOffset={6} align="end" className="z-50">
+                              <Menu.Popup className="max-h-72 min-w-52 overflow-y-auto rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg outline-none">
+                                {speakers.map((speaker) => (
+                                  <Menu.Item
+                                    key={speaker}
+                                    onClick={() =>
+                                      setDubSegmentsSpeaker(selectedSegmentIds, speaker)
+                                    }
+                                    className="cursor-default rounded-md px-3 py-2 text-sm outline-none data-highlighted:bg-accent"
                                   >
-                                    <Trash2Icon />
-                                  </Button>
-                                </div>
-                              </div>
-                              {editingSegmentId === segment.id ? (
-                                <textarea
-                                  dir="auto"
-                                  data-segment-id={segment.id}
-                                  aria-label={t('clone.text_label') + ' ' + (index + 1)}
-                                  rows={1}
-                                  autoFocus
-                                  className="min-h-8 max-h-32 w-full resize-y overflow-y-auto rounded-md border border-input bg-background/35 px-2 py-1 text-sm leading-5 outline-none transition-[background-color,border-color,box-shadow] [field-sizing:content] focus-visible:ring-2 focus-visible:ring-ring"
-                                  disabled={busy || Boolean(session.recovery)}
-                                  value={segment.text}
-                                  onBlur={() => setEditingSegmentId(null)}
-                                  onKeyDown={(event) => {
-                                    if (event.key === 'Escape') event.currentTarget.blur();
-                                  }}
-                                  onSelect={(event) =>
-                                    cursors.current.set(
-                                      segment.id,
-                                      event.currentTarget.selectionStart,
+                                    {speaker}
+                                  </Menu.Item>
+                                ))}
+                                <Menu.Item
+                                  onClick={() =>
+                                    setDubSegmentsSpeaker(
+                                      selectedSegmentIds,
+                                      nextDubSpeakerId(session.segments),
                                     )
                                   }
-                                  onChange={(event) => {
-                                    const text = event.target.value;
-                                    if (code && typeof segment.translations?.[code] === 'string')
-                                      editDubSegment(
-                                        segment.id,
-                                        {
-                                          text,
-                                          translations: {
-                                            ...segment.translations,
-                                            [code]: text,
-                                          },
-                                        },
-                                        { historyGroup: `text:${segment.id}` },
-                                      );
-                                    else
-                                      editDubSegment(
-                                        segment.id,
-                                        {
-                                          text,
-                                          text_original: text,
-                                          translations: undefined,
-                                        },
-                                        { historyGroup: `text:${segment.id}` },
-                                      );
-                                    livePreview.onEdit(segment, text);
-                                  }}
-                                />
-                              ) : (
-                                <button
-                                  type="button"
-                                  data-segment-id={segment.id}
-                                  disabled={busy || Boolean(session.recovery)}
-                                  className={cn(
-                                    'block min-h-10 w-full rounded-lg bg-transparent px-2.5 py-1.5 text-left text-[15px] leading-6 text-foreground/90 outline-none transition-[color,background-color,box-shadow] hover:bg-background/25 hover:text-foreground focus-visible:bg-background/35 focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default disabled:opacity-60',
-                                    selectedSegmentId === segment.id &&
-                                      'bg-background/25 text-foreground shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--border)_45%,transparent)]',
-                                  )}
-                                  onClick={() => {
-                                    setSelectedSegmentId(segment.id);
-                                    setEditingSegmentId(segment.id);
-                                  }}
+                                  className="flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-highlighted:bg-accent"
                                 >
-                                  <HighlightedText
-                                    className={
-                                      find.holdsActive(segment.id, 'text')
-                                        ? undefined
-                                        : 'line-clamp-2'
-                                    }
-                                    dir="auto"
-                                    text={segment.text}
-                                    query={find.query}
-                                    {...find.activeRange(segment.id, 'text')}
-                                  />
-                                </button>
-                              )}
-                              {segment.plan?.suggested_text && (
-                                <div className="flex items-center gap-2 rounded-md border border-warning/20 bg-warning/5 p-1.5 text-xs">
-                                  <span className="min-w-0 flex-1 truncate text-muted-foreground">
-                                    {segment.plan.suggested_text}
-                                  </span>
-                                  <Button
-                                    size="xs"
-                                    variant="outline"
+                                  <PlusIcon className="size-4" />
+                                  {t('dub.new_speaker')}
+                                </Menu.Item>
+                              </Menu.Popup>
+                            </Menu.Positioner>
+                          </Menu.Portal>
+                        </Menu.Root>
+                        <EngineLanguagePicker
+                          operation="dub"
+                          value={t('dub.set_lang')}
+                          options={targetOptions}
+                          disabled={busy || Boolean(session.recovery)}
+                          onValueChange={(language) => {
+                            const langCode = translationTargetCode(language);
+                            if (langCode)
+                              editDubSegments(selectedSegmentIds, {
+                                target_lang: langCode,
+                              });
+                          }}
+                        />
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          disabled={busy || Boolean(session.recovery)}
+                          onClick={() =>
+                            editDubSegments(selectedSegmentIds, {
+                              target_lang: undefined,
+                            })
+                          }
+                        >
+                          <RotateCcwIcon />
+                          {t('dub.default_lang')}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          disabled={busy || Boolean(session.recovery)}
+                          onClick={() => {
+                            deleteDubSegments(selectedSegmentIds);
+                            setSelectedSegmentIds(new Set());
+                          }}
+                        >
+                          <Trash2Icon />
+                          {t('dub.delete_selected')}
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setSelectedSegmentIds(new Set())}
+                        >
+                          <XIcon />
+                          {t('dub.clear_selection')}
+                        </Button>
+                      </div>
+                    )}
+                    {session.segments.length > 0 && (
+                      <div
+                        ref={segmentList}
+                        className="relative w-full"
+                        style={{ height: segmentVirtualizer.getTotalSize() }}
+                      >
+                        {segmentVirtualizer.getVirtualItems().map((row) => {
+                          const index = row.index;
+                          const segment = session.segments[index];
+                          if (!segment) return null;
+                          const translationError = getDubTranslationError(segment, code);
+                          const speechReady = readySpeechIds.has(segment.id);
+                          const auditionReason = speechReady ? undefined : regenerationBlock;
+                          const issueSeverity = issueSeverities.get(segment.id);
+                          return (
+                            <div
+                              key={row.key}
+                              ref={segmentVirtualizer.measureElement}
+                              data-index={row.index}
+                              className="absolute top-0 left-0 w-full [contain:layout_style] [will-change:transform]"
+                              style={{
+                                transform: `translate3d(0, ${row.start - segmentScrollMargin}px, 0)`,
+                              }}
+                            >
+                              <article
+                                data-dub-row-id={segment.id}
+                                aria-current={selectedSegmentId === segment.id ? 'true' : undefined}
+                                onFocusCapture={() => setSelectedSegmentId(segment.id)}
+                                className={cn(
+                                  'group/segment relative isolate grid grid-cols-[3.25rem_minmax(0,1fr)] gap-x-2 px-2 py-3.5 transition-[background-color,box-shadow] after:pointer-events-none after:absolute after:right-2 after:bottom-0 after:left-[4.25rem] after:h-px after:bg-gradient-to-r after:from-border/65 after:via-border/35 after:to-transparent after:transition-opacity hover:bg-muted/[0.12] hover:after:opacity-100 focus-within:bg-muted/[0.16] focus-within:after:from-primary/45',
+                                  issueSeverity === 'error' &&
+                                    'bg-destructive/10 shadow-[inset_3px_0_0_var(--destructive)]',
+                                  issueSeverity === 'warning' &&
+                                    'bg-warning/10 shadow-[inset_3px_0_0_var(--warning)]',
+                                  selectedSegmentId === segment.id &&
+                                    'bg-primary/[0.05] shadow-[inset_2px_0_0_color-mix(in_oklab,var(--primary)_55%,transparent)] after:from-primary/55 after:via-primary/20',
+                                )}
+                              >
+                                <div
+                                  className={cn(
+                                    'flex items-start gap-1.5 pt-1 font-mono text-[11px] text-muted-foreground/55 transition-colors group-hover/segment:text-muted-foreground/75 group-focus-within/segment:text-muted-foreground',
+                                    selectedSegmentId === segment.id && 'text-muted-foreground/90',
+                                  )}
+                                >
+                                  <input
+                                    type="checkbox"
+                                    checked={selectedSegmentIds.has(segment.id)}
                                     disabled={busy || Boolean(session.recovery)}
-                                    title={t('segment.plan_apply_title', {
-                                      text: segment.plan.suggested_text,
-                                    })}
-                                    onClick={() => {
-                                      const text = segment.plan?.suggested_text;
-                                      if (!text) return;
-                                      editDubSegment(segment.id, {
-                                        text,
-                                        translations: code
-                                          ? {
-                                              ...segment.translations,
-                                              [code]: text,
-                                            }
-                                          : segment.translations,
-                                      });
-                                    }}
-                                  >
-                                    {t('segment.plan_apply')}
-                                  </Button>
+                                    aria-label={`${t('modelSettings.select')} ${index + 1}`}
+                                    className="mt-0.5 size-4 accent-primary"
+                                    onChange={() =>
+                                      setSelectedSegmentIds((current) => {
+                                        const next = new Set(current);
+                                        if (next.has(segment.id)) next.delete(segment.id);
+                                        else next.add(segment.id);
+                                        return next;
+                                      })
+                                    }
+                                  />
+                                  <span>{segmentTimeLabel(segment.start)}</span>
                                 </div>
-                              )}
-                              <div className="text-xs">
-                                {expandedSegmentId === segment.id && (
-                                  <div
-                                    id={`dub-segment-options-${index}`}
-                                    className="mt-1.5 rounded-lg border border-border/50 bg-muted/20 p-2.5"
-                                  >
-                                    <div
-                                      role="group"
-                                      aria-label={t('dub.speaker_label')}
-                                      className="flex flex-wrap items-center gap-1"
+                                <div className="min-w-0">
+                                  <div className="flex min-h-6 min-w-0 items-center gap-1">
+                                    <Button
+                                      id={`dub-cue-trigger-${index}`}
+                                      data-segment-options-trigger
+                                      size="sm"
+                                      variant="ghost"
+                                      className={cn(
+                                        'h-6 min-w-0 max-w-[14rem] justify-start px-1 text-[11px] font-medium tracking-[0.01em] text-muted-foreground hover:text-foreground group-hover/segment:text-foreground group-focus-within/segment:text-foreground/85',
+                                        selectedSegmentId === segment.id && 'text-foreground/85',
+                                      )}
+                                      aria-expanded={expandedSegmentId === segment.id}
+                                      aria-controls={expandedSegmentId === segment.id ? `dub-segment-options-${index}` : undefined}
+                                      onClick={() => {
+                                        setExpandedSegmentId((current) =>
+                                          current === segment.id ? null : segment.id,
+                                        );
+                                        requestAnimationFrame(() => segmentVirtualizer.measure());
+                                      }}
                                     >
-                                      <span className="mr-1 text-muted-foreground">
-                                        {t('dub.speaker_label')}
+                                      <ChevronDownIcon
+                                        className={cn(
+                                          'size-3.5 transition-transform',
+                                          expandedSegmentId === segment.id && 'rotate-180',
+                                        )}
+                                      />
+                                      <span className="truncate">
+                                        {segment.speaker_id || t('clone.voice_source')} &middot;{' '}
+                                        {profiles.data?.find(
+                                          (profile) => profile.id === segment.profile_id,
+                                        )?.name ||
+                                          (segment.profile_id?.startsWith('auto:')
+                                            ? t('clone.auto')
+                                            : segment.profile_id) ||
+                                          t('clone.auto')}
                                       </span>
-                                      {speakers.map((speaker) => (
-                                        <Button
-                                          key={speaker}
-                                          size="xs"
-                                          variant={
-                                            segment.speaker_id === speaker ? 'secondary' : 'ghost'
-                                          }
-                                          aria-pressed={segment.speaker_id === speaker}
-                                          disabled={busy || Boolean(session.recovery)}
-                                          onClick={() =>
-                                            setDubSegmentsSpeaker(new Set([segment.id]), speaker)
-                                          }
-                                        >
-                                          {speaker}
-                                        </Button>
-                                      ))}
+                                    </Button>
+                                    <span className="flex-1" />
+                                    {(translationError ||
+                                      segment.translate_degraded ||
+                                      segment.plan?.status === 'tight' ||
+                                      segment.plan?.status === 'impossible' ||
+                                      segment.fit_status?.status === 'overflows') && (
+                                      <div className="ml-auto flex shrink-0 flex-wrap justify-end gap-1">
+                                        {translationError && (
+                                          <span
+                                            className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-1.5 py-0.5 text-[10px] font-medium text-destructive"
+                                            title={t('segment.translate_error_title', {
+                                              error: translationError,
+                                            })}
+                                          >
+                                            <AlertCircleIcon className="size-3" />
+                                            {t('common.error')}
+                                          </span>
+                                        )}
+                                        {segment.translate_degraded && (
+                                          <span
+                                            className="inline-flex items-center gap-1 rounded-full bg-warning/10 px-1.5 py-0.5 text-[10px] font-medium text-warning"
+                                            title={t('segment.translate_degraded_title', {
+                                              reason: segment.translate_degraded,
+                                            })}
+                                          >
+                                            <AlertCircleIcon className="size-3" />
+                                            {t('dub.fast_quality')}
+                                          </span>
+                                        )}
+                                        {segment.plan?.status === 'tight' && (
+                                          <span
+                                            className="inline-flex items-center gap-1 rounded-full bg-warning/10 px-1.5 py-0.5 text-[10px] font-medium text-warning"
+                                            title={t('segment.plan_tight_title', {
+                                              est: segment.plan.est_dur_s.toFixed(1),
+                                              avail: segment.plan.available_s.toFixed(1),
+                                            })}
+                                          >
+                                            <Clock3Icon className="size-3" />
+                                            {t('segment.plan_tight')}
+                                          </span>
+                                        )}
+                                        {segment.plan?.status === 'impossible' && (
+                                          <span
+                                            className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-1.5 py-0.5 text-[10px] font-medium text-destructive"
+                                            title={t('segment.plan_impossible_title', {
+                                              est: segment.plan.est_dur_s.toFixed(1),
+                                              avail: segment.plan.available_s.toFixed(1),
+                                              seconds: segment.plan.est_overrun_s.toFixed(1),
+                                            })}
+                                          >
+                                            <AlertCircleIcon className="size-3" />
+                                            {t('segment.plan_impossible', {
+                                              seconds: segment.plan.est_overrun_s.toFixed(1),
+                                            })}
+                                          </span>
+                                        )}
+                                        {segment.fit_status?.status === 'overflows' && (
+                                          <span
+                                            className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-1.5 py-0.5 text-[10px] font-medium text-destructive"
+                                            title={t('segment.fit_overflows_title', {
+                                              seconds: (segment.fit_status.overflow_s || 0).toFixed(
+                                                1,
+                                              ),
+                                            })}
+                                          >
+                                            <ScissorsIcon className="size-3" />
+                                            {t('segment.fit_overflows', {
+                                              seconds: (segment.fit_status.overflow_s || 0).toFixed(
+                                                1,
+                                              ),
+                                            })}
+                                          </span>
+                                        )}
+                                      </div>
+                                    )}
+                                    {issueSeverity && (
                                       <Button
                                         size="xs"
                                         variant="ghost"
-                                        disabled={busy || Boolean(session.recovery)}
-                                        onClick={() =>
-                                          setDubSegmentsSpeaker(
-                                            new Set([segment.id]),
-                                            nextDubSpeakerId(session.segments),
-                                          )
+                                        className={
+                                          issueSeverity === 'error'
+                                            ? 'text-destructive'
+                                            : 'text-warning'
                                         }
+                                        onClick={() => {
+                                          setExpandedSegmentId(segment.id);
+                                          selectTranscriptSegment(segment.id);
+                                        }}
                                       >
-                                        <PlusIcon />
-                                        {t('dub.new_speaker')}
+                                        <AlertCircleIcon />
+                                        {t(
+                                          issueSeverity === 'error'
+                                            ? 'dub.issue_blocking'
+                                            : 'dub.issue_warning',
+                                        )}
+                                      </Button>
+                                    )}
+                                    {session.narration?.enabled && segment.source_ids?.length && (
+                                      <span className="text-[10px] text-muted-foreground">
+                                        {t('dub.narration_sources', {
+                                          count: segment.source_ids.length,
+                                        })}
+                                      </span>
+                                    )}
+                                    {speechReady && (
+                                      <DubSpeechReady
+                                        loading={Boolean(previewingSegmentId)}
+                                        onPlay={() => void previewDubSegment(segment)}
+                                      />
+                                    )}
+                                    {segment.fit_status?.auto_adjusted && (
+                                      <span className="text-[10px] text-muted-foreground">
+                                        {t('dub.speech_auto_adjusted')}
+                                      </span>
+                                    )}
+                                    {segment.qc_flagged && (
+                                      <span
+                                        className="inline-flex shrink-0 items-center gap-1 rounded-full bg-warning/10 px-1.5 py-0.5 text-[10px] font-medium text-warning"
+                                        title={segment.qc_recognized || t('dub.qc_btn')}
+                                      >
+                                        <AlertCircleIcon className="size-3" />
+                                        {t('dub.verify')}
+                                      </span>
+                                    )}
+                                    <div className="ml-auto flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover/segment:opacity-100 group-focus-within/segment:opacity-100">
+                                      <DisabledReason reason={auditionReason}>
+                                        {(describedBy) => (
+                                          <Button
+                                            size="icon-xs"
+                                            variant="ghost"
+                                            disabled={
+                                              busy ||
+                                              !segment.text.trim() ||
+                                              Boolean(session.recovery || auditionReason) ||
+                                              Boolean(previewingSegmentId)
+                                            }
+                                            aria-label={t('dub.live_preview')}
+                                            aria-describedby={describedBy}
+                                            aria-busy={
+                                              previewingSegmentId === segment.id ||
+                                              livePreview.liveSegmentId === segment.id
+                                            }
+                                            aria-pressed={livePreview.liveSegmentId === segment.id}
+                                            className={cn(
+                                              livePreview.liveSegmentId === segment.id &&
+                                                'bg-primary/10 text-primary',
+                                            )}
+                                            onClick={() => {
+                                              if (speechReady || !livePreviewEnabled) void previewDubSegment(segment);
+                                              else if (!auditionReason) livePreview.onToggle(segment);
+                                            }}
+                                          >
+                                            {previewingSegmentId === segment.id ||
+                                            livePreview.liveSegmentId === segment.id ? (
+                                              <LoaderCircleIcon className="animate-spin" />
+                                            ) : (
+                                              <HeadphonesIcon />
+                                            )}
+                                          </Button>
+                                        )}
+                                      </DisabledReason>
+                                      <Menu.Root>
+                                        <Menu.Trigger
+                                          disabled={busy || Boolean(session.recovery)}
+                                          aria-label={t('segmentEditing.more')}
+                                          className={buttonVariants({
+                                            variant: 'ghost',
+                                            size: 'icon-xs',
+                                          })}
+                                        >
+                                          <MoreHorizontalIcon />
+                                        </Menu.Trigger>
+                                        <Menu.Portal>
+                                          <Menu.Positioner
+                                            sideOffset={6}
+                                            align="end"
+                                            className="z-50"
+                                          >
+                                            <Menu.Popup className="min-w-52 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg outline-none">
+                                              {session.jobId && code && speechReady && (
+                                                <Menu.Item
+                                                  onClick={() =>
+                                                    setClipCue({
+                                                      job: session.jobId!,
+                                                      language: code,
+                                                      id: segment.id,
+                                                    })
+                                                  }
+                                                  className="flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-highlighted:bg-accent"
+                                                >
+                                                  <HeadphonesIcon className="size-4" />
+                                                  {t('dub.clip_takes')}
+                                                </Menu.Item>
+                                              )}
+                                              <Menu.Item
+                                                disabled={segment.text.trim().length < 2}
+                                                onClick={() =>
+                                                  splitAtCursor(segment.id, segment.text)
+                                                }
+                                                className="flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-disabled:opacity-40 data-highlighted:bg-accent"
+                                              >
+                                                <ScissorsIcon className="size-4" />
+                                                {t('segmentEditing.split')}
+                                              </Menu.Item>
+                                              <Menu.Item
+                                                disabled={index === 0}
+                                                onClick={() => mergeDubSegment(segment.id, 'prev')}
+                                                className="flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-disabled:opacity-40 data-highlighted:bg-accent"
+                                              >
+                                                <MergeIcon className="size-4" />
+                                                {t('segmentEditing.mergePrevious')}
+                                              </Menu.Item>
+                                              <Menu.Item
+                                                disabled={index === session.segments.length - 1}
+                                                onClick={() => mergeDubSegment(segment.id)}
+                                                className="flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-disabled:opacity-40 data-highlighted:bg-accent"
+                                              >
+                                                <MergeIcon className="size-4" />
+                                                {t('segmentEditing.mergeNext')}
+                                              </Menu.Item>
+                                              <Menu.Item
+                                                onClick={() => insertDubSegment(segment.id)}
+                                                className="flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-highlighted:bg-accent"
+                                              >
+                                                <PlusIcon className="size-4" />
+                                                {t('segmentEditing.insert')}
+                                              </Menu.Item>
+                                            </Menu.Popup>
+                                          </Menu.Positioner>
+                                        </Menu.Portal>
+                                      </Menu.Root>
+                                      <Button
+                                        size="icon-xs"
+                                        variant="ghost"
+                                        disabled={busy || Boolean(session.recovery)}
+                                        aria-label={t('common.delete')}
+                                        onClick={() => deleteDubSegment(segment.id)}
+                                      >
+                                        <Trash2Icon />
                                       </Button>
                                     </div>
-                                    <div className="mt-2 flex flex-wrap gap-1">
-                                      {profiles.data?.map((profile) => (
-                                        <Button
-                                          key={profile.id}
-                                          size="xs"
-                                          variant={
-                                            segment.profile_id === profile.id
-                                              ? 'secondary'
-                                              : 'ghost'
-                                          }
-                                          disabled={busy || Boolean(session.recovery)}
-                                          onClick={() =>
-                                            editDubSegment(segment.id, {
-                                              profile_id: profile.id,
-                                            })
-                                          }
-                                        >
-                                          {profile.name}
-                                        </Button>
-                                      ))}
-                                    </div>
-                                    <div className="mt-3 grid grid-cols-2 gap-2">
-                                      <label className="space-y-1">
-                                        <span>{t('player.volume')}</span>
-                                        <Input
-                                          type="number"
-                                          min={0}
-                                          max={2}
-                                          step={0.1}
-                                          value={segment.gain ?? 1}
-                                          disabled={busy || Boolean(session.recovery)}
-                                          onChange={(event) => {
-                                            const gain = Number(event.target.value);
-                                            if (Number.isFinite(gain) && gain >= 0 && gain <= 2)
-                                              editDubSegment(segment.id, {
-                                                gain,
-                                              });
-                                          }}
-                                        />
-                                      </label>
-                                      <label className="space-y-1">
-                                        <span>{t('clone.speed')}</span>
-                                        <Input
-                                          type="number"
-                                          min={0.5}
-                                          max={2}
-                                          step={0.05}
-                                          placeholder={String(session.speed ?? 1)}
-                                          value={segment.speed ?? ''}
-                                          disabled={busy || Boolean(session.recovery)}
-                                          onChange={(event) => {
-                                            const raw = event.target.value;
-                                            const speed = Number(raw);
-                                            if (
-                                              raw === '' ||
-                                              (Number.isFinite(speed) && speed >= 0.5 && speed <= 2)
-                                            )
-                                              editDubSegment(segment.id, {
-                                                speed: raw === '' ? undefined : speed,
-                                              });
-                                          }}
-                                        />
-                                      </label>
-                                      <label className="col-span-2 space-y-1">
-                                        <span>{t('tools.direction')}</span>
-                                        <Input
-                                          value={segment.direction || ''}
-                                          disabled={busy || Boolean(session.recovery)}
-                                          onChange={(event) =>
-                                            editDubSegment(segment.id, {
-                                              direction: event.target.value,
-                                            })
-                                          }
-                                        />
-                                      </label>
-                                    </div>
-                                    <div className="mt-3 flex gap-2">
-                                      <Input
-                                        key={`start:${segment.start}`}
-                                        type="number"
-                                        step="0.01"
-                                        min={0}
-                                        aria-label={t('dubWorkspace.start')}
-                                        defaultValue={formatSegmentTime(segment.start)}
-                                        disabled={busy || Boolean(session.recovery)}
-                                        onKeyDown={(event) => {
-                                          if (event.key === 'Enter') event.currentTarget.blur();
-                                          if (event.key === 'Escape') {
-                                            event.currentTarget.value = formatSegmentTime(
-                                              segment.start,
-                                            );
-                                            event.currentTarget.blur();
-                                          }
-                                        }}
-                                        onBlur={(event) => {
-                                          const start = parseSegmentTimeField(
-                                            event.target.value,
-                                            segment.start,
-                                          );
-                                          if (start === null) {
-                                            event.currentTarget.value = formatSegmentTime(
-                                              segment.start,
-                                            );
-                                            return;
-                                          }
-                                          const timing = clampSegmentEdit(
-                                            session.segments,
-                                            index,
-                                            'start',
-                                            { start, end: segment.end },
-                                            {
-                                              duration: session.duration || undefined,
-                                            },
-                                          );
-                                          event.currentTarget.value = formatSegmentTime(
-                                            timing.start,
-                                          );
-                                          moveResizeDubSegment(segment.id, timing);
-                                        }}
-                                      />
-                                      <Input
-                                        key={`end:${segment.end}`}
-                                        type="number"
-                                        step="0.01"
-                                        min={segment.start}
-                                        aria-label={t('dubWorkspace.end')}
-                                        defaultValue={formatSegmentTime(segment.end)}
-                                        disabled={busy || Boolean(session.recovery)}
-                                        onKeyDown={(event) => {
-                                          if (event.key === 'Enter') event.currentTarget.blur();
-                                          if (event.key === 'Escape') {
-                                            event.currentTarget.value = formatSegmentTime(
-                                              segment.end,
-                                            );
-                                            event.currentTarget.blur();
-                                          }
-                                        }}
-                                        onBlur={(event) => {
-                                          const end = parseSegmentTimeField(
-                                            event.target.value,
-                                            segment.end,
-                                          );
-                                          if (end === null) {
-                                            event.currentTarget.value = formatSegmentTime(
-                                              segment.end,
-                                            );
-                                            return;
-                                          }
-                                          const timing = clampSegmentEdit(
-                                            session.segments,
-                                            index,
-                                            'end',
-                                            { start: segment.start, end },
-                                            {
-                                              duration: session.duration || undefined,
-                                            },
-                                          );
-                                          event.currentTarget.value = formatSegmentTime(timing.end);
-                                          moveResizeDubSegment(segment.id, timing);
-                                        }}
-                                      />
-                                    </div>
                                   </div>
-                                )}
-                              </div>
-                            </div>
-                          </article>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-          {(busy || session.segments.length > 0) && (
-            <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border/50 px-6 py-4">
-              {busy ? (
-                <>
-                  <span role="status" className="mr-auto text-sm text-muted-foreground">
-                    {session.batchProgress
-                      ? `${session.batchProgress.current}/${session.batchProgress.total} · ${session.batchProgress.language} · `
-                      : ''}
-                    {t(stage)}
-                    {progressPercent !== null
-                      ? ` ${Math.max(0, Math.min(100, Math.round(progressPercent)))}%`
-                      : ''}
-                  </span>
-                  <Button
-                    variant="outline"
-                    disabled={session.phase === 'importing'}
-                    onClick={() => void cancelDub()}
-                  >
-                    {t('common.cancel')}
-                  </Button>
-                </>
-              ) : (
-                <>
-                  {session.phase === 'done' && incrementalPlan && (
-                    <span className="mr-auto text-xs text-muted-foreground">
-                      {incrementalPlan.stale.length
-                        ? t('dub.segments_changed', {
-                            count: incrementalPlan.stale.length,
-                          })
-                        : t('dub.all_up_to_date', {
-                            count: incrementalPlan.fresh.length,
-                          })}
-                    </span>
-                  )}
-                  {!session.narration?.enabled && (
-                    <>
-                      {session.quality !== 'agent' && (
-                        <DisabledReason
-                          reason={firstReason([
-                            [Boolean(session.recovery), t('disabledReason.recovery_pending')],
-                            [!session.segments.length, t('disabledReason.segments_required')],
-                            [!code, t('disabledReason.language_required')],
-                            [!translationReady, t('disabledReason.translation_not_ready')],
-                          ])}
-                        >
-                          {(describedBy) => (
-                            <Button
-                              variant="outline"
-                              disabled={
-                                Boolean(session.recovery) ||
-                                !session.segments.length ||
-                                !code ||
-                                !translationReady
-                              }
-                              aria-describedby={describedBy}
-                              onClick={() => void translateTargets()}
-                            >
-                              <LanguagesIcon />
-                              {t(
-                                code && hasCompleteTranslation(session.segments, code)
-                                  ? 'dub.retranslate_all'
-                                  : 'dub.translate_all',
-                              )}
-                            </Button>
-                          )}
-                        </DisabledReason>
-                      )}
-                      {selectedTranslationAgent ? (
-                        <div className="flex items-center">
-                          <Button
-                            data-slot="translate-with-agent"
-                            variant={
-                              session.agentCli === selectedTranslationAgent.id
-                                ? 'default'
-                                : 'outline'
-                            }
-                            className="rounded-r-none border-primary/25 bg-primary/[0.06] text-foreground hover:bg-primary/10"
-                            disabled={
-                              Boolean(session.recovery) || !session.segments.length || !code || busy
-                            }
-                            title={t('dub.agent_cli_desc', {
-                              agent: selectedTranslationAgent.label,
-                            })}
-                            onClick={() => void translateTargets(true)}
-                          >
-                            <WandSparklesIcon />
-                            {t('dub.translate_with_agent')}
-                          </Button>
-                          <Menu.Root>
-                            <Menu.Trigger
-                              aria-label={t('dub.choose_translation_agent')}
-                              title={selectedTranslationAgent.label}
-                              className={cn(
-                                buttonVariants({
-                                  variant:
-                                    session.agentCli === selectedTranslationAgent.id
-                                      ? 'default'
-                                      : 'outline',
-                                  size: 'icon',
-                                }),
-                                'rounded-l-none border-l-0 border-primary/25 bg-primary/[0.06] hover:bg-primary/10',
-                              )}
-                            >
-                              <ChevronDownIcon />
-                            </Menu.Trigger>
-                            <Menu.Portal>
-                              <Menu.Positioner
-                                side="top"
-                                sideOffset={6}
-                                align="end"
-                                className="z-50"
-                              >
-                                <Menu.Popup className="cn-menu-target cn-menu-translucent min-w-44 rounded-lg p-1 surface-glass text-popover-foreground shadow-lg ring-1 ring-border outline-none">
-                                  {availableTranslationAgents.map((agent) => (
-                                    <Menu.Item
-                                      key={agent.id}
-                                      onClick={() => {
-                                        setTranslationAgent(agent.id);
-                                        try {
-                                          localStorage.setItem(
-                                            DEFAULT_TRANSLATION_AGENT_KEY,
-                                            agent.id,
-                                          );
-                                        } catch {
-                                          // The selection remains active for this session.
-                                        }
+                                  {segment.text_original &&
+                                    segment.text_original !== segment.text && (
+                                      <p
+                                        dir="auto"
+                                        className="mx-2.5 mt-1 text-xs leading-relaxed text-muted-foreground"
+                                      >
+                                        <HighlightedText
+                                          text={segment.text_original}
+                                          query={find.query}
+                                          {...find.activeRange(segment.id, 'text_original')}
+                                        />
+                                      </p>
+                                    )}
+                                  {editingSegmentId === segment.id ? (
+                                    <textarea
+                                      dir="auto"
+                                      data-segment-id={segment.id}
+                                      aria-label={t('clone.text_label') + ' ' + (index + 1)}
+                                      rows={1}
+                                      autoFocus
+                                      className="min-h-8 max-h-32 w-full resize-y overflow-y-auto rounded-md border border-input bg-background/35 px-2 py-1 text-sm leading-5 outline-none transition-[background-color,border-color,box-shadow] [field-sizing:content] focus-visible:ring-2 focus-visible:ring-ring"
+                                      disabled={busy || Boolean(session.recovery)}
+                                      value={segment.text}
+                                      onBlur={() => setEditingSegmentId(null)}
+                                      onKeyDown={(event) => {
+                                        if (event.key !== 'Escape' || isImeComposing(event)) return;
+                                        event.preventDefault();
+                                        const row = event.currentTarget.closest('[data-dub-row-id]');
+                                        setEditingSegmentId(null);
+                                        requestAnimationFrame(() =>
+                                          row?.querySelector<HTMLButtonElement>('button[data-segment-id]')?.focus(),
+                                        );
                                       }}
-                                      className="flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-highlighted:bg-accent"
+                                      onSelect={(event) =>
+                                        cursors.current.set(
+                                          segment.id,
+                                          event.currentTarget.selectionStart,
+                                        )
+                                      }
+                                      onChange={(event) => {
+                                        const text = event.target.value;
+                                        editDubCueText(segment.id, text);
+                                        livePreview.onEdit(segment, text);
+                                      }}
+                                    />
+                                  ) : (
+                                    <button
+                                      type="button"
+                                      data-segment-id={segment.id}
+                                      aria-label={segment.text.trim() ? undefined : t('clone.text_label') + ' ' + (index + 1)}
+                                      disabled={busy || Boolean(session.recovery)}
+                                      className={cn(
+                                        'block min-h-10 w-full rounded-lg bg-transparent px-2.5 py-1.5 text-left text-[15px] leading-6 text-foreground/90 outline-none transition-[color,background-color,box-shadow] hover:bg-background/25 hover:text-foreground focus-visible:bg-background/35 focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default disabled:opacity-60',
+                                        selectedSegmentId === segment.id &&
+                                          'bg-background/25 text-foreground shadow-[inset_0_0_0_1px_color-mix(in_oklab,var(--border)_45%,transparent)]',
+                                      )}
+                                      onClick={() => {
+                                        setSelectedSegmentId(segment.id);
+                                        seekToSegment(segment);
+                                        setEditingSegmentId(segment.id);
+                                      }}
                                     >
-                                      <span
-                                        className={cn(
-                                          'size-1.5 rounded-full',
-                                          agent.id === translationAgent
-                                            ? 'bg-primary'
-                                            : 'bg-muted-foreground/40',
-                                        )}
+                                      <HighlightedText
+                                        className={
+                                          find.holdsActive(segment.id, 'text')
+                                            ? undefined
+                                            : 'line-clamp-2'
+                                        }
+                                        dir="auto"
+                                        text={segment.text}
+                                        query={find.query}
+                                        {...find.activeRange(segment.id, 'text')}
                                       />
-                                      <span>{agent.label}</span>
-                                      <span className="ml-auto max-w-32 truncate text-xs text-muted-foreground">
-                                        {agent.version}
+                                    </button>
+                                  )}
+                                  {segment.plan?.suggested_text && (
+                                    <div className="flex items-center gap-2 rounded-md border border-warning/20 bg-warning/5 p-1.5 text-xs">
+                                      <span className="min-w-0 flex-1 truncate text-muted-foreground">
+                                        {segment.plan.suggested_text}
                                       </span>
-                                    </Menu.Item>
-                                  ))}
-                                </Menu.Popup>
-                              </Menu.Positioner>
-                            </Menu.Portal>
-                          </Menu.Root>
-                        </div>
-                      ) : translationAgentsLoading || llmSkills.isPending ? (
-                        <Button data-slot="translate-with-agent" variant="outline" disabled>
-                          <LoaderCircleIcon className="animate-spin motion-reduce:animate-none" />
-                          {t('dub.translate_with_agent')}
-                        </Button>
-                      ) : llmAgentReady ? (
-                        <Button
-                          data-slot="translate-with-agent"
-                          variant={session.quality === 'agent' ? 'default' : 'outline'}
-                          className="border-primary/25 bg-primary/[0.06] text-foreground hover:bg-primary/10"
-                          disabled={
-                            Boolean(session.recovery) || !session.segments.length || !code || busy
-                          }
-                          title={t('dub.agent_quality_desc')}
-                          onClick={() => void translateTargets(true)}
-                        >
-                          <WandSparklesIcon />
-                          {t('dub.translate_with_agent')}
-                        </Button>
-                      ) : (
-                        <Button
-                          data-slot="translate-with-agent"
-                          variant="outline"
-                          disabled
-                          title={t('dub.no_local_agents')}
-                        >
-                          <WandSparklesIcon />
-                          {t('dub.translate_with_agent')}
-                        </Button>
-                      )}
-                    </>
-                  )}
-                  <Button
-                    disabled={
-                      Boolean(session.recovery) ||
-                      ttsBlocker !== null ||
-                      !session.segments.length ||
-                      !code ||
-                      (batchTargets.length > 1 && !translationReady && !agentBatchReady) ||
-                      session.segments.some((segment) => !segment.text.trim())
-                    }
-                    variant="outline"
-                    onClick={() =>
-                      batchTargets.length > 1
-                        ? generateTargets()
-                        : selectGuideStep(guide.audioReady ? 'export' : guide.nextStep)
-                    }
-                  >
-                    <PlayIcon />
-                    {batchTargets.length > 1
-                      ? t('dub.generate_dub_multi', {
-                          count: batchTargets.length,
-                        })
-                      : t(guide.audioReady ? 'dub.listen_complete' : 'dub.guide_continue')}
-                  </Button>
-                  {session.phase === 'done' && Boolean(incrementalPlan?.stale.length) && (
-                    <Button
-                      variant="secondary"
-                      disabled={Boolean(session.recovery) || ttsBlocker !== null || !code}
-                      onClick={() => void generateTargets(incrementalPlan?.stale)}
-                    >
-                      <PlayIcon />
-                      {t('dub.regen_changed', {
-                        count: incrementalPlan?.stale.length || 0,
-                      })}
-                    </Button>
-                  )}
-                </>
-              )}
-            </footer>
-          )}
+                                      <Button
+                                        size="xs"
+                                        variant="outline"
+                                        disabled={busy || Boolean(session.recovery)}
+                                        title={t('segment.plan_apply_title', {
+                                          text: segment.plan.suggested_text,
+                                        })}
+                                        onClick={() => {
+                                          const text = segment.plan?.suggested_text;
+                                          if (!text) return;
+                                          editDubSegment(
+                                            segment.id,
+                                            {
+                                              text,
+                                              translations: code
+                                                ? { ...segment.translations, [code]: text }
+                                                : segment.translations,
+                                            },
+                                            { translationLanguage: code },
+                                          );
+                                        }}
+                                      >
+                                        {t('segment.plan_apply')}
+                                      </Button>
+                                    </div>
+                                  )}
+                                  <div className="text-xs">
+                                    {!compact && expandedSegmentId === segment.id && inspector}
+                                  </div>
+                                </div>
+                              </article>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+              {compact && inspector}
+              {!actionsInSetup && actions}
+            </section>
+          </div>
         </section>
       </div>
     </div>

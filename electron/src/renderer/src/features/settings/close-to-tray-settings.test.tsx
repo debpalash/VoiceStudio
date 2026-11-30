@@ -53,7 +53,7 @@ it('keeps the confirmed value and tells the user when the main process cannot sa
   await waitFor(() => expect(toggle).toBeChecked());
   expect(mock.set).toHaveBeenCalledWith(false);
   await waitFor(() =>
-    expect(mock.toastError).toHaveBeenCalledWith('settings.close_to_tray_failed'),
+    expect(mock.toastError).toHaveBeenCalledWith('settings.save_failed'),
   );
   expect(toggle).toBeChecked();
 });

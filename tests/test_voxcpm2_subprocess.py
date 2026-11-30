@@ -4,6 +4,7 @@ The sidecar runs in a venv that holds only voxcpm and its dependencies, so it
 must import nothing from the app, and it must drive the model exactly as the
 in-process VoxCPM2Backend does. These tests run it with a fake `voxcpm`.
 """
+import contextlib
 import importlib.util
 import io
 import json
@@ -18,6 +19,13 @@ import numpy as np
 import pytest
 
 _MAIN = Path(__file__).resolve().parents[1] / "backend/engines/voxcpm2_subprocess/main.py"
+
+
+def _import_sidecar():
+    spec = importlib.util.spec_from_file_location("_voxcpm2_sidecar_under_test", _MAIN)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 def _load_sidecar(monkeypatch, calls):
@@ -37,9 +45,9 @@ def _load_sidecar(monkeypatch, calls):
     fake = types.ModuleType("voxcpm")
     fake.VoxCPM = VoxCPM
     monkeypatch.setitem(sys.modules, "voxcpm", fake)
-    spec = importlib.util.spec_from_file_location("_voxcpm2_sidecar_under_test", _MAIN)
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
+    module = _import_sidecar()
+    monkeypatch.setattr(module, "_checkpoint_path", lambda checkpoint: checkpoint)
+    monkeypatch.setattr(module, "_checkpoint_precision", lambda path, device: contextlib.nullcontext())
     return module
 
 
@@ -457,3 +465,90 @@ def test_generation_emits_heartbeats_so_a_slow_render_is_not_killed(monkeypatch)
         data = data[4 + n :]
     assert ops.count("progress") >= 2, ops
     assert ops[-1] == "audio"
+
+
+def test_reduced_precision_layers_are_small_before_the_checkpoint_is_loaded():
+    import torch
+
+    sidecar = _import_sidecar()
+    with pytest.raises(RuntimeError, match="load failed"):
+        with sidecar._layer_weight_dtype(torch.bfloat16):
+            language = torch.nn.Linear(16, 16)
+            vocab = torch.nn.Embedding(16, 32)
+            audio = torch.nn.Conv1d(4, 8, 3)
+            assert language.weight.element_size() == vocab.weight.element_size() == 2
+            assert audio.weight.dtype == torch.float32
+            # Loading pretrained values must retain the usual upstream precision.
+            source = torch.randn_like(language.weight, dtype=torch.float32)
+            language.load_state_dict({"weight": source, "bias": language.bias})
+            assert torch.equal(language.weight, source.bfloat16())
+            raise RuntimeError("load failed")
+    assert torch.nn.Linear(4, 4).weight.dtype == torch.float32
+
+
+@pytest.mark.parametrize("cache", ["pinned", "legacy", "partial"])
+def test_default_checkpoint_reuses_cached_weights_or_downloads_a_pinned_revision(
+    monkeypatch, tmp_path, cache
+):
+    import huggingface_hub
+    from huggingface_hub.errors import LocalEntryNotFoundError
+
+    sidecar = _import_sidecar()
+    for filename in ("config.json", "tokenizer.json", "audiovae.pth"):
+        (tmp_path / filename).touch()
+    if cache != "partial":
+        (tmp_path / "model.safetensors").touch()
+    calls = []
+    pin = "7936080b41163874f38610f46f438e2c0757f9fd"
+
+    def download(**kwargs):
+        calls.append(kwargs)
+        if not kwargs.get("local_files_only"):
+            return "pinned-snapshot"
+        if cache == "pinned" and kwargs["revision"] == pin:
+            return str(tmp_path)
+        if cache != "pinned" and kwargs["revision"] is None:
+            return str(tmp_path)
+        raise LocalEntryNotFoundError("No snapshot for that revision")
+
+    monkeypatch.setattr(huggingface_hub, "snapshot_download", download)
+
+    assert sidecar._checkpoint_path("openbmb/VoxCPM2") == (
+        "pinned-snapshot" if cache == "partial" else str(tmp_path)
+    )
+    repo = "openbmb/VoxCPM2"
+    expected = [{"repo_id": repo, "revision": pin, "local_files_only": True}]
+    if cache != "pinned":
+        expected.append({"repo_id": repo, "revision": None, "local_files_only": True})
+    if cache == "partial":
+        expected.append({"repo_id": repo, "revision": pin})
+    assert calls == expected
+
+
+@pytest.mark.parametrize("precision", ["bfloat16", "float32"])
+def test_cold_load_builds_language_layers_in_the_checkpoint_dtype(monkeypatch, tmp_path, precision):
+    import torch
+
+    sidecar = _import_sidecar()
+    (tmp_path / "config.json").write_text(json.dumps({
+        "architecture": "voxcpm2", "device": "cpu", "dtype": precision,
+    }))
+    monkeypatch.setenv("OMNIVOICE_VOXCPM_MODEL", str(tmp_path))
+    monkeypatch.setenv("OMNIVOICE_VOXCPM_DEVICE", "cpu")
+    utils = types.SimpleNamespace(
+        get_dtype=lambda name: getattr(torch, name),
+        resolve_runtime_device=lambda specified, preferred: specified or preferred,
+        pick_runtime_dtype=lambda device, dtype: dtype,
+    )
+    monkeypatch.setitem(sys.modules, "voxcpm.model.utils", utils)
+
+    def build(checkpoint, **kwargs):
+        assert checkpoint == str(tmp_path)
+        return torch.nn.Linear(4, 8)
+
+    monkeypatch.setitem(sys.modules, "voxcpm", types.SimpleNamespace(
+        VoxCPM=types.SimpleNamespace(from_pretrained=build),
+    ))
+    model = sidecar._load_model(io.BytesIO())
+    assert model.weight.dtype == getattr(torch, precision)
+    assert sidecar._load_model(io.BytesIO()) is model

@@ -8,7 +8,7 @@ export function AecSettings() {
   const { t } = useTranslation();
   const enabled = useAecEnabled();
   return (
-    <SettingsSection icon={Volume2Icon} title={t('dictation.aec_title')}>
+    <SettingsSection collapsible icon={Volume2Icon} title={t('dictation.aec_title')}>
       <SettingsRow
         id="dictation-aec"
         title={t('dictation.aec_row_title')}

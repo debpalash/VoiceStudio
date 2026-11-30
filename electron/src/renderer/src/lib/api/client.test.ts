@@ -98,8 +98,8 @@ describe("errorFromResponse", () => {
     expect(err.detail).not.toContain("Raw diagnostic");
     expect(err.payload?.detail).toEqual(detail);
   });
-  it("localizes the untranslated-track refusal", async () => {
-    const detail = { code: "dub_untranslated", message: "Raw diagnostic" };
+  it.each(["dub_untranslated", "dub_paired_timing"])("localizes %s", async (code) => {
+    const detail = { code, message: "Raw diagnostic" };
     const err = await errorFromResponse(
       new Response(JSON.stringify({ detail }), { status: 409 }),
     );

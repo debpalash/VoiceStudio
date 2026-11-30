@@ -122,7 +122,7 @@ export function InboundSettings({
             <Link
               to="/integrations/$slug"
               params={{ slug: 'twilio' }}
-              className="text-primary underline-offset-2 hover:underline"
+              className="text-primary underline underline-offset-2"
             >
               {t('calls.setup_twilio')}
             </Link>

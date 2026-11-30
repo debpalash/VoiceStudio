@@ -2682,11 +2682,14 @@ def _load_model_sync():
         checkpoint = resolve_omnivoice_checkpoint()
         # Recovery must identify resident bytes, not weights replaced on disk
         # after loading. Keep this snapshot on the model that actually loaded.
+        load_options = omnivoice_pin_kwargs(checkpoint)
+        resume_folder = None
         resume_fingerprint = None
         try:
             from core.model_fingerprint import tree_fingerprint
-            if os.path.isabs(checkpoint) or os.path.isdir(checkpoint):
-                resume_fingerprint = tree_fingerprint(os.path.realpath(checkpoint))
+            resume_folder = _omnivoice_checkpoint.checkpoint_proof_folder(checkpoint, load_options)
+            if resume_folder:
+                resume_fingerprint = tree_fingerprint(resume_folder)
         except Exception as err:  # noqa: BLE001 - optional recovery proof
             logger.debug("Recovery fingerprint unavailable: %s", type(err).__name__)
         local_fingerprint = None
@@ -2709,7 +2712,7 @@ def _load_model_sync():
                 checkpoint, device_map=device,
                 dtype=getattr(torch, tts_dtype_name(device)), load_asr=False,
                 tokenizer_fallback_guard=_guard_tokenizer_fallback,
-                **omnivoice_pin_kwargs(checkpoint),
+                **load_options,
             )
 
         def _recover_corrupt_weights(exc: BaseException):
@@ -3003,8 +3006,9 @@ def _load_model_sync():
             if resume_fingerprint is not None:
                 # Native loading can read many files. A tree that changed
                 # during that interval cannot certify the resident bytes.
-                if tree_fingerprint(os.path.realpath(checkpoint)) != resume_fingerprint:
+                if tree_fingerprint(resume_folder) != resume_fingerprint:
                     resume_fingerprint = None
+            setattr(_model, "_voicestudio_proof_folder", resume_folder)
             setattr(_model, "_voicestudio_weights_fingerprint", resume_fingerprint)
             setattr(
                 _model,

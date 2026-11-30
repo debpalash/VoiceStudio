@@ -49,7 +49,7 @@ import { useAppStore } from '../store';
  * @param {string}   [recentsKey='']  persist recents under this key (real ids only)
  * @param {string}   [placeholder]    trigger placeholder when nothing resolves
  * @param {string}   [ariaLabel]      accessible label for the select trigger
- * @param {boolean}  [menuPortal=false] portal the dropdown to <body> (needed
+ * @param {boolean|HTMLElement} [menuPortal=false] portal the dropdown to <body> or a positioned host (needed
  *   inside clipping ancestors: overflow:auto panels / react-window rows — #1220)
  */
 // Adornment icon-button (preview / gallery / create). Layout + reset as

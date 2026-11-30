@@ -32,6 +32,7 @@ vi.mock('node:net', () => ({
 }));
 vi.mock('./runtime-project', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./runtime-project')>()),
+  primeTorchVariantProbe: async () => {},
   runtimeReady: async () => true,
   runtimeCompatible: async () => true,
   runtimeDependenciesReady: async () => true,

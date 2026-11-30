@@ -1,13 +1,12 @@
-import { CpuIcon } from 'lucide-react';
-import { useEffect, useState, type ReactNode } from 'react';
+import { BookOpenIcon, BugIcon, CloudIcon, CpuIcon, GemIcon, WrenchIcon } from 'lucide-react';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
-import { primaryUpdateAction, runUpdateAction } from '@/lib/update-actions';
-import { updateErrorTitleKey } from '@/lib/update-format';
+import { UpdatePill } from './app-shell/update-pill';
 import { DISCORD_URL, ISSUES_URL } from '@shared/utils/contactLinks';
-import type { BackendStatus, UpdateState } from '../../../preload/index.d';
-import { appVersion, getBridge, platformFamily } from './bridge';
+import type { BackendStatus } from '../../../preload/index.d';
+import { appVersion, platformFamily } from './bridge';
 import { ExternalLink } from './external-link';
+import { ReleaseNotesDialog } from './release-notes-dialog';
 
 const REPO = 'https://github.com/debpalash/VoiceStudio';
 const INSTALL_GUIDES = {
@@ -17,24 +16,14 @@ const INSTALL_GUIDES = {
 } as const;
 const TROUBLESHOOTING = `${REPO}/blob/main/docs/install/troubleshooting.md`;
 
-/**
- * Release page for this exact build. Development and preview builds carry the
- * same version as the last release but different code, so they get the list.
- */
-export function releaseNotesUrl(version: string, isDev: boolean): string {
-  return !isDev && /^\d+\.\d+\.\d+(-beta\.\d+)?$/.test(version)
-    ? `${REPO}/releases/tag/v${version}`
-    : `${REPO}/releases`;
-}
-
-/** Version and channel beside the logo on the setup screen, with a link to its notes. */
-export function SetupVersion() {
+/** Installed version, release channel and release notes. */
+export function SetupVersion({ showUpdate = false }: { showUpdate?: boolean }) {
   const { t } = useTranslation();
   const version = appVersion();
   if (!version) return null;
   const beta = /-beta\.\d+$/.test(version);
   return (
-    <span className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground">
+    <span className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-xs text-muted-foreground">
       <span className="tabular-nums" data-testid="setup-version">
         {t('app.version', { version })}
       </span>
@@ -43,88 +32,19 @@ export function SetupVersion() {
           {t('update.channel_beta')}
         </span>
       )}
-      <ExternalLink
-        href={releaseNotesUrl(version, getBridge()?.app?.isDev ?? false)}
-        variant="link"
-        showIcon={false}
+      <ReleaseNotesDialog
+        version={version}
         className="app-no-drag h-auto px-0 text-xs text-muted-foreground hover:text-foreground"
       >
         {t('update.whats_new')}
-      </ExternalLink>
+      </ReleaseNotesDialog>
+      {showUpdate && <UpdatePill setup />}
     </span>
   );
 }
 
-// A failed download keeps availableVersion, so it stays here with Retry.
-const OFFERED = new Set<UpdateState['status']>(['available', 'downloading', 'downloaded', 'error']);
-
 /**
- * Offers a newer app before the runtime download: the runtime is installed for
- * this app's pins, so updating first avoids downloading several GB twice.
- */
-export function SetupUpdateNotice() {
-  const { t } = useTranslation();
-  const [state, setState] = useState<UpdateState | null>(null);
-  useEffect(() => {
-    const updates = getBridge()?.updates;
-    if (!updates) return;
-    let active = true;
-    // An event can arrive before the initial snapshot resolves; the event is newer.
-    let heard = false;
-    const unsubscribe = updates.onState((next) => {
-      heard = true;
-      setState(next);
-    });
-    void updates
-      .getState()
-      .then((next) => active && !heard && setState(next))
-      .catch(() => {});
-    return () => {
-      active = false;
-      unsubscribe();
-    };
-  }, []);
-  if (!state || !OFFERED.has(state.status) || !state.availableVersion) return null;
-  const action = primaryUpdateAction(state);
-  const title =
-    state.status === 'error'
-      ? t(updateErrorTitleKey(state), { version: state.availableVersion })
-      : state.status === 'downloaded'
-      ? t('update.prompt_ready')
-      : state.status === 'downloading'
-        ? t('update.downloading', { pct: Math.round(state.progress) })
-        : t('update.prompt_available', { version: state.availableVersion });
-  return (
-    <div
-      role="status"
-      data-testid="setup-update-notice"
-      className="flex w-full flex-wrap items-center gap-3 rounded-xl border border-primary/30 bg-primary/[0.06] px-4 py-3 text-left"
-    >
-      <div className="min-w-0 flex-1">
-        <p className="text-sm font-medium">{title}</p>
-        <p className="text-xs text-muted-foreground">{t('setup.update_first')}</p>
-      </div>
-      {action === 'download' && (
-        <Button size="sm" onClick={() => void runUpdateAction('download', state, t)}>
-          {t('update.download')}
-        </Button>
-      )}
-      {action === 'install' && (
-        <Button size="sm" onClick={() => void runUpdateAction('install', state, t)}>
-          {t('update.restart')}
-        </Button>
-      )}
-      {action === 'retry' && (
-        <Button size="sm" onClick={() => void runUpdateAction('retry', state, t)}>
-          {t('update.retry')}
-        </Button>
-      )}
-    </div>
-  );
-}
-
-/**
- * The one help row on the setup screen, there before anything goes wrong. A
+ * Setup help is available before anything goes wrong. A
  * failure swaps the plain issue link for its prefilled report (`report`), so
  * no destination is offered twice.
  */
@@ -134,24 +54,84 @@ export function SetupHelpLinks({ leading, report }: { leading?: ReactNode; repor
     <nav
       aria-label={t('setup.help_label')}
       data-testid="setup-help-links"
-      className="-mx-2 flex flex-wrap items-start gap-x-0.5 gap-y-1 text-muted-foreground [&_:is(a,button)]:h-7 [&_:is(a,button)]:px-2 [&_:is(a,button)]:text-xs [&_:is(a,button)]:font-normal [&_:is(a,button)]:text-muted-foreground [&_:is(a,button):hover]:text-foreground"
+      className="setup-help-links flex flex-wrap items-center justify-center gap-1"
     >
       {leading}
       <ExternalLink href={INSTALL_GUIDES[platformFamily()]} variant="ghost" showIcon={false}>
+        <BookOpenIcon className="size-3.5" aria-hidden="true" />
         {t('setup.help_install')}
       </ExternalLink>
       <ExternalLink href={TROUBLESHOOTING} variant="ghost" showIcon={false}>
+        <WrenchIcon className="size-3.5" aria-hidden="true" />
         {t('setup.help_troubleshooting')}
       </ExternalLink>
       {report ?? (
         <ExternalLink href={ISSUES_URL} variant="ghost" showIcon={false}>
+          <BugIcon className="size-3.5" aria-hidden="true" />
           {t('setup.help_report')}
         </ExternalLink>
       )}
-      <ExternalLink href={DISCORD_URL} variant="ghost" showIcon={false}>
+    </nav>
+  );
+}
+
+function DiscordMark() {
+  return (
+    <img
+      src="./social/discord.svg"
+      alt=""
+      className="size-4 shrink-0 opacity-80 brightness-0 dark:invert"
+    />
+  );
+}
+
+export function SetupHeaderLinks() {
+  const { t } = useTranslation();
+  const links = [
+    { label: t('setupHelp.discord_short'), href: DISCORD_URL, icon: <DiscordMark /> },
+    {
+      label: t('supportPlans.pro'),
+      href: 'https://voicestudio.sh/pro',
+      icon: <GemIcon aria-hidden="true" />,
+    },
+    {
+      label: t('setupHelp.cloud'),
+      href: 'https://app.voicestudio.sh',
+      icon: <CloudIcon aria-hidden="true" />,
+    },
+  ];
+  return (
+    <div className="ms-auto flex shrink-0 items-center gap-0.5">
+      {links.map(({ label, href, icon }) => (
+        <ExternalLink
+          key={href}
+          href={href}
+          variant="ghost"
+          showIcon={false}
+          title={label}
+          className="min-h-8 min-w-8 gap-1.5 px-2 text-xs text-muted-foreground hover:text-foreground"
+        >
+          {icon}
+          <span className="@max-[28rem]:sr-only">{label}</span>
+        </ExternalLink>
+      ))}
+    </div>
+  );
+}
+
+export function SetupCommunityFooter() {
+  const { t } = useTranslation();
+  return (
+    <footer className="setup-community-footer flex shrink-0 items-center justify-center border-t border-border/50 bg-background">
+      <ExternalLink
+        href={DISCORD_URL}
+        showIcon={false}
+        className="h-auto min-h-8 max-w-full gap-2 rounded-lg px-3 py-1.5 text-sm font-medium whitespace-normal"
+      >
+        <DiscordMark />
         {t('setupHelp.discord')}
       </ExternalLink>
-    </nav>
+    </footer>
   );
 }
 
@@ -185,7 +165,9 @@ export function SetupHardware({ hardware }: { hardware: BackendStatus['setupHard
       className="mt-1 flex items-center gap-1.5 text-xs text-muted-foreground"
     >
       <CpuIcon className="size-3.5 shrink-0" aria-hidden="true" />
-      <span className="min-w-0 truncate">{text}</span>
+      <span className="min-w-0 break-words" title={text}>
+        {text}
+      </span>
     </p>
   );
 }

@@ -128,6 +128,8 @@
     "copied": "已複製"
   },
   "homeUi": {
+    "continueWorking": "繼續工作",
+    "startCreating": "開始創作",
     "subtitle": "你的開源、完全本機執行的 ElevenLabs 替代方案——複製與設計聲音、影片配音、語音輸入、轉錄和有聲書製作，支援 646 種語言。",
     "all": "全部",
     "allContributors": "所有貢獻者",
@@ -425,6 +427,7 @@
     "expand": "展開窗格"
   },
   "modelSettings": {
+    "searchModels": "搜尋模型或發布者",
     "localModelEnvironmentOverride": "環境變數覆寫已啟用，目前未使用已儲存的資料夾：",
     "localModelHint": "僅支援完整的 OmniVoice 或量化 MLX Qwen3-TTS Base 或 VoiceDesign 檢查點。本機檔案遺失或不相容時將顯示錯誤，不會自動下載。",
     "localModelReset": "使用預設模型",
@@ -467,6 +470,9 @@
     "dictation_enabled": "啟用聽寫"
   },
   "modelMaintenance": {
+    "installForDevice": "為 {{device}} 安裝",
+    "installRuntime": "安裝執行階段",
+    "downloadWeights": "下載模型權重",
     "download": "下載",
     "install": "安裝",
     "installing": "工作",
@@ -520,7 +526,6 @@
     "capture": "開始聽寫",
     "capture_failed": "無法開始聽寫。請檢查麥克風存取權限，然後再試一次。",
     "empty_search_title": "沒有匹配的轉錄",
-    "empty_search_desc": "嘗試不同的搜尋字詞。",
     "copy": "複製",
     "delete": "刪除",
     "segments_title": "段",
@@ -729,6 +734,9 @@
     "engine_cannot_reuse_sample": "{{engine}} 無法使用參考音訊，因此不能用樣本重新產生這個已儲存的聲音。請切換到支援聲音複製的引擎（例如 OmniVoice）。"
   },
   "dub": {
+    "project_setup": "專案設定",
+    "clip_takes": "選擇要匯出為片段的錄音",
+    "clip_latest": "一律使用最新產生的錄音",
     "timing_label": "時間匹配",
     "timing_concise": "精簡",
     "timing_stretch_video": "延長影片",
@@ -763,6 +771,7 @@
     "transcript": "成績單",
     "generate_dub": "生成配音",
     "upload_transcribe": "上傳和轉錄",
+    "prep_captions": "正在下載字幕…",
     "prep_download": "正在下載影片...",
     "prep_extract": "正在提取音訊...",
     "prep_demucs": "分離人聲/音樂（Demucs）...",
@@ -836,6 +845,8 @@
     "keep_source_text": "保留原文（不翻譯）",
     "qc_btn": "驗證配音時序（第二遍檢視）",
     "verify": "驗證",
+    "cue_value_range": "請輸入 {{min}} 到 {{max}} 之間的值。",
+    "qc_saved_mix": "已檢查儲存的混音。請重新產生已編輯的台詞以進行驗證。",
     "qc_result": "{{flagged}} 行（共 {{total}} 行）可能需要重新聆聽",
     "qc_clean": "所有 {{total}} 行都與腳本匹配",
     "qc_failed": "計時檢查失敗：{{message}}",
@@ -956,8 +967,6 @@
     "issue_fast": "音訊已加速超過1.5倍。",
     "issue_fast_solution": "請先試聽。如果太快，請縮短文字或延長區間後重新產生。",
     "regen_one": "重新產生此片段…",
-    "listen_complete": "試聽完整配音",
-    "listen_saved_hint": "播放已儲存並拼接的音軌，包含時間調整。不會產生語音。",
     "watch_video": "觀看影片",
     "export_destination_hint": "匯出時會開啟視窗，讓你選擇檔名和資料夾。",
     "export_saved": "檔案已儲存",
@@ -985,7 +994,6 @@
     "flow_individual_hint": "每條字幕產生一段音訊。時間更緊湊，但語音可能斷斷續續。",
     "flow_prepare_hint": "先準備素材。此步驟不會產生語音。",
     "flow_replace_srt": "替換 SRT 會變更專案文字。請先檢查準備內容再繼續。",
-    "flow_ready": "配音完成 · 完整音軌已合成",
     "flow_listened": "我已試聽結果（選填）",
     "flow_continue_count": "繼續 · 新產生 {{amount}} 段音訊",
     "flow_generate_count": "產生配音 · 新產生 {{amount}} 段音訊",
@@ -1032,6 +1040,7 @@
     "unsupported_translation_language": "NLLB 不支援：{{languages}}。請選擇其他語言或翻譯引擎。"
   },
   "common": {
+    "empty": "這裡還沒有內容",
     "stop": "停止",
     "resume": "繼續",
     "paused": "已暫停",
@@ -1462,7 +1471,7 @@
     "terminal_command_conflict": "{{path}} 屬於另一個安裝，因此 VoiceStudio 未作變更。",
     "close_to_tray": "關閉視窗後在系統匣中繼續執行",
     "close_to_tray_desc": "關閉視窗時 VoiceStudio 會隱藏到系統匣而不是結束，執行中的工作會繼續。可從系統匣圖示重新開啟，並在系統匣選單中選擇「結束」來真正結束。在部分 Linux 桌面上，系統匣圖示需要 AppIndicator 支援；再次啟動 VoiceStudio 也會重新開啟視窗。",
-    "close_to_tray_failed": "無法儲存此設定。請再試一次。",
+    "save_failed": "無法儲存此設定。請再試一次。",
     "review_mode_on": "評論",
     "review_mode_off": "速射",
     "translate_agent": "代理適配",
@@ -1547,6 +1556,7 @@
     "python_runtime_repair_blocked": "此直譯器不支援自動安裝。請選擇其他環境。"
   },
   "gallery": {
+    "empty_favorites": "尚無收藏",
     "all_voices": "所有聲音 ({{count}})",
     "saving": "正在儲存...",
     "trim": "修剪",
@@ -1747,6 +1757,11 @@
     "story": "故事"
   },
   "projectActions": {
+    "open_discard_inputs": "要開啟「{{name}}」嗎？這將取代目前的草稿，並清除所選的媒體和字幕。",
+    "saved_snapshot": "已儲存快照。目前的草稿仍保持開啟。",
+    "switch": "切換專案",
+    "save_new": "儲存並建立新專案",
+    "start_unsaved": "不儲存並開始",
     "open": "開啟「{{name}}」並取代目前的草稿？請先儲存目前的工作。",
     "save_copy": "儲存副本",
     "new": "新增專案",
@@ -2327,6 +2342,8 @@
     "attest_clear": "移除確認"
   },
   "nav": {
+    "more_workspaces": "更多工作區",
+    "pin_workspace": "釘選{{name}}",
     "home": "首頁",
     "voice": "聲音",
     "clone_short": "複製",
@@ -2392,6 +2409,14 @@
     "aria_replay": "透過轉錄器重播 {{label}}"
   },
   "setup": {
+    "drive_space": "可用 {{free}} GiB · 需要 {{needed}} GiB",
+    "usage_stats": "匿名使用統計",
+    "welcome_title": "歡迎使用 VoiceStudio",
+    "welcome_runtime": "請先下載本機執行環境（數 GB）。稍後即可新增語音模型。",
+    "reports_summary": "與 Supermetry 分享技術錯誤報告。",
+    "analytics_summary": "分享匿名的使用與安裝統計資料。",
+    "choose_to_continue": "請在「{{section}}」中選擇一項以繼續",
+    "privacy_ready": "隱私選項已設定。",
     "ready_desc": "現在可以建立你的第一個聲音了。你可以立即設定語音輸入，也可以稍後在設定中完成。",
     "system_preflight": "系統預檢",
     "system_check_desc": "探測 RAM、磁碟、GPU、ffmpeg 和網路。攔截器會預先標記，以便您在下載前知道。",
@@ -2416,6 +2441,7 @@
     "hardware_cpu_no_nvidia": "找不到 NVIDIA GPU · CPU 版（下載較小）",
     "hardware_cpu_windows_arm": "Windows on Arm · CPU 版",
     "hardware_cpu_explicit": "CPU 版（由你設定）",
+    "configure_remote": "設定遠端後端",
     "use_other_computer": "改為在另一台電腦上使用 VoiceStudio",
     "help_label": "安裝說明",
     "help_install": "安裝指南",
@@ -2565,6 +2591,8 @@
     }
   },
   "support": {
+    "sourceCode": "原始碼",
+    "contributing": "貢獻指南",
     "tab_support": "支援",
     "tab_license": "商業許可",
     "toggle_label": "支持或商業許可",
@@ -2929,6 +2957,7 @@
     "pockettts_accepted_toast": "已接受 PocketTTS 條件。"
   },
   "engines": {
+    "startGptSovitsServer": "使用 {{file}} 在連接埠 {{port}} 啟動 GPT-SoVITS 伺服器。",
     "selectCpuFallback": "{{engine}}：正在 CPU 上執行 — {{reason}}",
     "selectWithCaveat": "已切換至 {{engine}} — {{reason}}",
     "acceptLicense": "接受許可",
@@ -3068,6 +3097,7 @@
     "complete": "已完成"
   },
   "dubIntegrity": {
+    "pairedTiming": "請檢查兩個字幕檔的時間戳記。每個檔案中的字幕必須依時間順序排列，且不能重疊。",
     "missingSpeech": "語音缺失或無法讀取。請在匯出前重新產生受影響的片段。",
     "timingOverflow": "語音超出分配的時長。請縮短譯文，或選擇嚴格時間區段或延展影片。",
     "sourceChanged": "產生此配音時字幕已變更。已保留先前的音軌；請重新產生以使用新字幕。",
@@ -4404,7 +4434,9 @@
     "title": "安裝似乎卡住了",
     "stalled_hint": "下載已五分鐘沒有進展。您可以繼續等待、取消後重試或尋求協助。下載並分享安裝記錄以便排查。",
     "download_log": "下載安裝記錄",
-    "discord": "在 Discord 上取得協助",
+    "discord_short": "Discord",
+    "cloud": "雲端",
+    "discord": "加入我們的 Discord",
     "check_connection": "檢查下載連線",
     "checking": "正在檢查連線…",
     "use_cpu": "改為安裝 CPU 版本",

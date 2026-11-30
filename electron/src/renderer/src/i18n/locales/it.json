@@ -128,6 +128,8 @@
     "copied": "Copiato"
   },
   "homeUi": {
+    "continueWorking": "Riprendi il lavoro",
+    "startCreating": "Inizia a creare",
     "subtitle": "La tua alternativa a ElevenLabs, open source e completamente locale: clona e crea voci, doppia video, detta, trascrivi e crea audiolibri in 646 lingue.",
     "all": "Tutti",
     "allContributors": "Tutti i collaboratori",
@@ -427,6 +429,7 @@
     "expand": "Espandi pannello"
   },
   "modelSettings": {
+    "searchModels": "Cerca modelli o autori",
     "localModelEnvironmentOverride": "Una variabile d’ambiente ha la precedenza; la cartella salvata non è in uso:",
     "localModelHint": "Solo checkpoint completi OmniVoice o MLX Qwen3-TTS Base o VoiceDesign quantizzati. I file locali mancanti o incompatibili causano un errore, mai un download automatico.",
     "localModelReset": "Usa predefinito",
@@ -469,6 +472,9 @@
     "dictation_enabled": "Attiva dettatura"
   },
   "modelMaintenance": {
+    "installForDevice": "Installa per {{device}}",
+    "installRuntime": "Installa il runtime",
+    "downloadWeights": "Scarica i pesi",
     "download": "Scarica",
     "install": "Installa",
     "installing": "lavorando",
@@ -522,7 +528,6 @@
     "capture": "Avvia dettatura",
     "capture_failed": "Impossibile avviare la dettatura. Verifica l’accesso al microfono e riprova.",
     "empty_search_title": "Nessuna trascrizione corrispondente",
-    "empty_search_desc": "Prova un termine di ricerca diverso.",
     "copy": "Copia",
     "delete": "Elimina",
     "segments_title": "Segmenti",
@@ -731,6 +736,9 @@
     "engine_cannot_reuse_sample": "{{engine}} non può usare audio di riferimento, quindi non può rigenerare questa voce salvata dal suo campione. Passa a un motore che supporta la clonazione vocale, come OmniVoice."
   },
   "dub": {
+    "project_setup": "Configurazione progetto",
+    "clip_takes": "Scegli la registrazione da esportare",
+    "clip_latest": "Usa sempre la registrazione più recente",
     "timing_label": "Sincronizzazione",
     "timing_concise": "Conciso",
     "timing_stretch_video": "Allunga video",
@@ -765,6 +773,7 @@
     "transcript": "Trascrizione",
     "generate_dub": "Genera doppiaggio",
     "upload_transcribe": "Carica e trascrivi",
+    "prep_captions": "Download dei sottotitoli in corso…",
     "prep_download": "Download del video…",
     "prep_extract": "Estrazione dell'audio…",
     "prep_demucs": "Separare voce/musica (Demucs)…",
@@ -838,6 +847,8 @@
     "keep_source_text": "Mantieni il testo originale (senza traduzione)",
     "qc_btn": "Verifica i tempi di duplicazione (controllo del secondo passaggio)",
     "verify": "Verifica",
+    "cue_value_range": "Inserisci un valore tra {{min}} e {{max}}.",
+    "qc_saved_mix": "Il mix salvato è stato verificato. Rigenera le battute modificate per verificarle.",
     "qc_result": "{{flagged}} delle righe {{total}} potrebbe richiedere un nuovo ascolto",
     "qc_clean": "Tutte le righe {{total}} corrispondono allo script",
     "qc_failed": "Controllo cronometraggio fallito: {{message}}",
@@ -958,8 +969,6 @@
     "issue_fast": "L’audio è stato accelerato oltre 1,5×.",
     "issue_fast_solution": "Ascolta prima. Se è troppo veloce, accorcia il testo o estendi l’intervallo e rigenera questo segmento.",
     "regen_one": "Rigenera questo segmento…",
-    "listen_complete": "Ascolta il doppiaggio completo",
-    "listen_saved_hint": "Riproduce la traccia salvata e assemblata con le regolazioni temporali. Non genera voce.",
     "watch_video": "Guarda il video",
     "export_destination_hint": "L’esportazione apre una finestra per scegliere nome e cartella.",
     "export_saved": "File salvato",
@@ -987,7 +996,6 @@
     "flow_individual_hint": "Un audio per sottotitolo. Tempi più precisi, ma la voce può risultare frammentata.",
     "flow_prepare_hint": "Prima prepara il materiale. Questo passaggio non genera voce.",
     "flow_replace_srt": "Sostituire il SRT cambia il testo del progetto. Controlla la preparazione prima di continuare.",
-    "flow_ready": "Doppiaggio pronto · traccia completa assemblata",
     "flow_listened": "Ho ascoltato il risultato (facoltativo)",
     "flow_continue_count": "Continua · {{amount}} nuovi audio",
     "flow_generate_count": "Genera doppiaggio · {{amount}} nuovi audio",
@@ -1034,6 +1042,7 @@
     "unsupported_translation_language": "NLLB non supporta: {{languages}}. Scegli un'altra lingua o un altro motore di traduzione."
   },
   "common": {
+    "empty": "Ancora niente",
     "stop": "Fermati",
     "resume": "Riprendi",
     "paused": "In pausa",
@@ -1464,7 +1473,7 @@
     "terminal_command_conflict": "{{path}} appartiene a un'altra installazione, quindi VoiceStudio non l'ha modificato.",
     "close_to_tray": "Continua in esecuzione nell’area di notifica alla chiusura",
     "close_to_tray_desc": "Chiudendo la finestra VoiceStudio si nasconde nell’area di notifica invece di uscire, quindi le attività in corso continuano. Riaprilo dall’icona nell’area di notifica e scegli Esci da lì per chiuderlo. Su alcuni desktop Linux l’icona richiede il supporto AppIndicator; riavviare VoiceStudio riapre comunque la finestra.",
-    "close_to_tray_failed": "Impossibile salvare questa impostazione. Riprova.",
+    "save_failed": "Impossibile salvare questa impostazione. Riprova.",
     "review_mode_on": "Recensione",
     "review_mode_off": "Fuoco rapido",
     "translate_agent": "Agente in forma",
@@ -1549,6 +1558,7 @@
     "python_runtime_repair_blocked": "L’installazione automatica non è disponibile per questo interprete. Scegli un altro ambiente."
   },
   "gallery": {
+    "empty_favorites": "Ancora nessun preferito",
     "all_voices": "Tutte le voci ({{count}})",
     "saving": "Salvataggio…",
     "trim": "Tagliare",
@@ -1749,6 +1759,11 @@
     "story": "Storia"
   },
   "projectActions": {
+    "open_discard_inputs": "Aprire «{{name}}»? La bozza attuale verrà sostituita e la selezione dei file multimediali e dei sottotitoli verrà cancellata.",
+    "saved_snapshot": "Lo stato del progetto è stato salvato. La bozza attuale rimane aperta.",
+    "switch": "Cambia progetto",
+    "save_new": "Salva e inizia un nuovo progetto",
+    "start_unsaved": "Inizia senza salvare",
     "open": "Aprire “{{name}}” e sostituire la bozza attuale? Salva prima il tuo lavoro.",
     "save_copy": "Salva una copia",
     "new": "Nuovo progetto",
@@ -2329,6 +2344,8 @@
     "attest_clear": "Rimuovi conferma"
   },
   "nav": {
+    "more_workspaces": "Altri spazi di lavoro",
+    "pin_workspace": "Fissa {{name}}",
     "home": "Home",
     "voice": "Voce",
     "clone_short": "Clona",
@@ -2394,6 +2411,14 @@
     "aria_replay": "Riproduci {{label}} tramite il trascrittore"
   },
   "setup": {
+    "drive_space": "{{free}} GiB liberi · {{needed}} GiB necessari",
+    "usage_stats": "Statistiche di utilizzo anonime",
+    "welcome_title": "Benvenuto in VoiceStudio",
+    "welcome_runtime": "Scarica l’ambiente di esecuzione locale (diversi GB) per iniziare. Potrai aggiungere i modelli vocali in seguito.",
+    "reports_summary": "Condividi i rapporti sugli errori tecnici con Supermetry.",
+    "analytics_summary": "Condividi statistiche anonime sull’uso e sulla configurazione.",
+    "choose_to_continue": "Scegli un’opzione in «{{section}}» per continuare",
+    "privacy_ready": "Le scelte sulla privacy sono complete.",
     "ready_desc": "Puoi creare la tua prima voce. Configura la dettatura ora o più tardi nelle Impostazioni.",
     "system_preflight": "Verifica preliminare del sistema",
     "system_check_desc": "Analizza RAM, disco, GPU, ffmpeg e rete. I bloccanti vengono contrassegnati in anticipo in modo da saperlo prima del download.",
@@ -2418,6 +2443,7 @@
     "hardware_cpu_no_nvidia": "Nessuna GPU NVIDIA trovata · versione CPU (download più piccolo)",
     "hardware_cpu_windows_arm": "Windows su Arm · versione CPU",
     "hardware_cpu_explicit": "Versione CPU (scelta da te)",
+    "configure_remote": "Configura il backend remoto",
     "use_other_computer": "Usa VoiceStudio su un altro computer",
     "help_label": "Aiuto per la configurazione",
     "help_install": "Guida all’installazione",
@@ -2567,6 +2593,8 @@
     }
   },
   "support": {
+    "sourceCode": "Codice sorgente",
+    "contributing": "Guida ai contributi",
     "tab_support": "Supporto",
     "tab_license": "Licenza commerciale",
     "toggle_label": "Supporto o licenza commerciale",
@@ -2931,6 +2959,7 @@
     "pockettts_accepted_toast": "Condizioni di PocketTTS accettate."
   },
   "engines": {
+    "startGptSovitsServer": "Avvia il server GPT-SoVITS con {{file}} sulla porta {{port}}.",
     "selectCpuFallback": "{{engine}}: in esecuzione sulla CPU — {{reason}}",
     "selectWithCaveat": "Passato a {{engine}} — {{reason}}",
     "acceptLicense": "Accetta la licenza",
@@ -3070,6 +3099,7 @@
     "complete": "Completato"
   },
   "dubIntegrity": {
+    "pairedTiming": "Controlla i tempi in entrambi i file dei sottotitoli. In ogni file i sottotitoli devono essere in ordine cronologico e non devono sovrapporsi.",
     "missingSpeech": "Il parlato manca o non è leggibile. Rigenera il segmento interessato prima di esportare.",
     "timingOverflow": "Il parlato supera il tempo disponibile. Accorcia la traduzione oppure scegli uno slot rigoroso o estendi il video.",
     "sourceChanged": "I sottotitoli sono cambiati durante la generazione di questo doppiaggio. La traccia precedente è stata mantenuta; genera di nuovo per usare i nuovi sottotitoli.",
@@ -4406,7 +4436,9 @@
     "title": "La configurazione sembra bloccata",
     "stalled_hint": "Il download non avanza da cinque minuti. Attendi, annulla e riprova oppure chiedi aiuto. Scarica il registro di configurazione per condividerlo.",
     "download_log": "Scarica il registro di configurazione",
-    "discord": "Ricevi assistenza su Discord",
+    "discord_short": "Discord",
+    "cloud": "Cloud",
+    "discord": "Unisciti al nostro Discord",
     "check_connection": "Verifica la connessione di download",
     "checking": "Verifica della connessione…",
     "use_cpu": "Installa invece la versione CPU",

@@ -25,6 +25,9 @@ def render_dub(monkeypatch, tmp_path):
     checkpoint = tmp_path / 'fixture-model'
     checkpoint.mkdir()
     (checkpoint / 'model.safetensors').write_bytes(b'fixture weights')
+    tokenizer = checkpoint / 'audio_tokenizer'
+    tokenizer.mkdir()
+    (tokenizer / 'model.safetensors').write_bytes(b'fixture tokenizer')
     monkeypatch.setenv('OMNIVOICE_MODEL', str(checkpoint))
     events = []
     generated = []
@@ -101,6 +104,25 @@ def test_segment_watermark_does_not_block_the_event_loop(
     audio, sr = sf.read(render_dub.path / "seg_en_a.wav")
     assert sr == 24000
     assert audio.mean() == pytest.approx(0.12, abs=1 / 32768)
+
+
+def test_same_second_dub_publications_have_distinct_revisions_and_cue_bounds(render_dub, monkeypatch):
+    import api.routers.dub_generate as dg
+
+    clock = SimpleNamespace(**vars(dg.time))
+    clock.time = lambda: 123
+    monkeypatch.setattr(dg, "time", clock)
+
+    render_dub.run()
+    first = render_dub.job["dubbed_tracks"]["en"]
+    assert first["playback_cues"]["a"] == {"start": 0, "end": 1}
+
+    events = render_dub.run(segments=[dict(start=2, end=3, text="hello")])
+    latest = render_dub.job["dubbed_tracks"]["en"]
+    assert latest["publication"] != first["publication"]
+    assert latest["playback_cues"]["a"] == {"start": 2, "end": 3}
+    done = next(event for event in reversed(events) if event["type"] == "done")
+    assert latest["playback_cues"] == done["playback_cues"]
 
 
 def test_failed_segment_does_not_publish_complete_track(render_dub):
@@ -442,10 +464,12 @@ def test_synthesis_failure_reuses_completed_rows_on_retry(render_dub):
 
 
 def test_explicit_regenerate_still_creates_a_new_take(render_dub):
+    from services.dub_clip_takes import choices
     assert render_dub.run()[-1]['type']=='done'
     before=len(render_dub.generated)
     assert render_dub.run(regen_only=['a'])[-1]['type']=='done'
     assert len(render_dub.generated)==before+1
+    assert len(choices(str(render_dub.path), 0, "en", "a")["takes"]) == 2
 
 
 def test_edit_only_regenerates_the_changed_text_after_failure(render_dub):
@@ -709,6 +733,10 @@ def test_bounded_narration_does_not_move_the_following_block_and_reuses_full_tak
     events=render_dub.run(**kwargs)
     done=next(e for e in events if e['type']=='done')
     assert [(s['placed_start'],s['placed_end'],s['drift_s']) for s in done['fit_status']]==[(0,1,0),(2,3,0)]
+    assert done["playback_cues"] == {
+        "one": {"start": 0.0, "end": 1.0},
+        "two": {"start": 2.0, "end": 3.0},
+    }
     assert all(c[0]==48000 and c[1]==24000 and c[2]==pytest.approx(.3,abs=1e-4) for c in calls)
     assert [s['end'] for s in render_dub.job['narration_scripts']['en']['blocks']]==[1,3]
     audio,_=sf.read(render_dub.job['dubbed_tracks']['en']['path'])
@@ -816,6 +844,32 @@ def test_concise_rescue_never_lets_overflow_through_unfitted(render_dub, monkeyp
     track, _ = sf.read(render_dub.job['dubbed_tracks']['en']['path'], dtype='float32')
     assert len(track) >= 24000
     assert abs(track[:24000]).max() > .05
+
+
+def test_pitch_preserving_fit_reports_missing_ffmpeg(monkeypatch):
+    from services import ffmpeg_utils
+
+    monkeypatch.setattr(ffmpeg_utils, 'find_ffmpeg', lambda: None)
+    with pytest.raises(RuntimeError, match='FFmpeg.*Audio tools'):
+        asyncio.run(ffmpeg_utils._pitch_preserving_stretch(torch.ones(1, 480), 240, 24000))
+
+
+def test_cold_engine_probe_runs_off_the_dubbing_event_loop(monkeypatch):
+    from services import tts_backend
+
+    probe_threads = []
+
+    def unavailable():
+        probe_threads.append(threading.get_ident())
+        return False, 'test engine unavailable'
+
+    monkeypatch.setattr(tts_backend, 'active_backend_id', lambda: 'omnivoice')
+    monkeypatch.setattr(tts_backend, 'ensure_engine_licence', lambda cls: None)
+    monkeypatch.setattr(tts_backend.OmniVoiceBackend, 'is_available', staticmethod(unavailable))
+    with pytest.raises(ValueError, match='test engine unavailable'):
+        asyncio.run(tts_backend.resolve_generation_backend(require_cloning=True))
+    assert len(probe_threads) == 1
+    assert probe_threads[0] != threading.get_ident()
 
 
 def test_fixed_window_tiny_cue_language_is_validated_before_synthesis(render_dub, monkeypatch):

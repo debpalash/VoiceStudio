@@ -30,6 +30,7 @@ export function SystemPreflight() {
       <SettingsRow
         id="system-preflight-check"
         title={t('setup.system_check')}
+        descriptionOnDemand
         description={t('setup.system_check_desc')}
       >
         <Button

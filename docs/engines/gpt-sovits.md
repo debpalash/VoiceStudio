@@ -29,8 +29,7 @@ HTTP.
    `custom` section of `tts_infer.yaml` so it points at your own
    `GPT_weights*` and `SoVITS_weights*` files before starting the server.
 
-2. Select the engine via **Model Catalogue** (TTS tab → **Use**) or
-   `OMNIVOICE_TTS_BACKEND=gpt-sovits`.
+2. In **Settings → Models → TTS**, expand **GPT-SoVITS** and choose **Select** once the server is running. The download button beside the engine name shows the size of its pretrained weights. You can also select the engine with `OMNIVOICE_TTS_BACKEND=gpt-sovits`.
 
 VoiceStudio marks the engine available only when the server responds
 (2-second reachability probe).

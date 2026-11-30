@@ -128,6 +128,8 @@
     "copied": "Skopiowano"
   },
   "homeUi": {
+    "continueWorking": "Kontynuuj pracę",
+    "startCreating": "Zacznij tworzyć",
     "subtitle": "Twoja otwartoźródłowa, w pełni lokalna alternatywa dla ElevenLabs — klonuj i projektuj głosy, dubbinguj filmy, dyktuj, transkrybuj i twórz audiobooki w 646 językach.",
     "all": "Wszyscy",
     "allContributors": "Wszyscy współtwórcy",
@@ -437,6 +439,7 @@
     "expand": "Rozwiń panel"
   },
   "modelSettings": {
+    "searchModels": "Szukaj modeli lub wydawców",
     "localModelEnvironmentOverride": "Zmienna środowiskowa ma pierwszeństwo; zapisany folder nie jest używany:",
     "localModelHint": "Tylko kompletne checkpointy OmniVoice lub skwantyzowane MLX Qwen3-TTS Base lub VoiceDesign. Brakujące lub niezgodne pliki lokalne powodują błąd, nigdy automatyczne pobieranie.",
     "localModelReset": "Użyj domyślnego",
@@ -479,6 +482,9 @@
     "dictation_enabled": "Włącz dyktowanie"
   },
   "modelMaintenance": {
+    "installForDevice": "Zainstaluj dla {{device}}",
+    "installRuntime": "Zainstaluj środowisko uruchomieniowe",
+    "downloadWeights": "Pobierz wagi",
     "download": "Pobierz",
     "install": "Zainstaluj",
     "installing": "pracujący",
@@ -532,7 +538,6 @@
     "capture": "Rozpocznij dyktowanie",
     "capture_failed": "Nie udało się rozpocząć dyktowania. Sprawdź dostęp do mikrofonu i spróbuj ponownie.",
     "empty_search_title": "Brak pasujących transkrypcji",
-    "empty_search_desc": "Wypróbuj inne wyszukiwane hasło.",
     "copy": "Kopiuj",
     "delete": "Usuń",
     "segments_title": "Segmenty",
@@ -741,6 +746,9 @@
     "engine_cannot_reuse_sample": "{{engine}} nie może używać dźwięku referencyjnego, więc nie odtworzy tego zapisanego głosu z jego próbki. Wybierz silnik obsługujący klonowanie głosu, np. OmniVoice."
   },
   "dub": {
+    "project_setup": "Ustawienia projektu",
+    "clip_takes": "Wybierz ujęcie do eksportu klipu",
+    "clip_latest": "Zawsze używaj najnowszego ujęcia",
     "timing_label": "Synchronizacja",
     "timing_concise": "Zwięźle",
     "timing_stretch_video": "Wydłuż wideo",
@@ -775,6 +783,7 @@
     "transcript": "Transkrypcja",
     "generate_dub": "Wygeneruj dub",
     "upload_transcribe": "Prześlij i dokonaj transkrypcji",
+    "prep_captions": "Pobieranie napisów…",
     "prep_download": "Pobieram wideo…",
     "prep_extract": "Wyodrębnianie dźwięku…",
     "prep_demucs": "Oddzielenie wokalu/muzyki (Demucs)…",
@@ -848,6 +857,8 @@
     "keep_source_text": "Zachowaj tekst oryginalny (bez tłumaczenia)",
     "qc_btn": "Sprawdź czas dubowania (kontrola drugiego przejścia)",
     "verify": "Sprawdź",
+    "cue_value_range": "Wpisz wartość od {{min}} do {{max}}.",
+    "qc_saved_mix": "Sprawdzono zapisany miks. Wygeneruj ponownie zmienione wiersze, aby je zweryfikować.",
     "qc_result": "{{flagged}} z {{total}} wierszy może wymagać ponownego przesłuchania",
     "qc_clean": "Wszystkie linie {{total}} odpowiadają skryptowi",
     "qc_failed": "Kontrola czasu nie powiodła się: {{message}}",
@@ -972,8 +983,6 @@
     "issue_fast": "Dźwięk przyspieszono ponad 1,5×.",
     "issue_fast_solution": "Najpierw posłuchaj. Jeśli jest za szybko, skróć tekst lub wydłuż przedział i wygeneruj segment ponownie.",
     "regen_one": "Wygeneruj ponownie ten segment…",
-    "listen_complete": "Posłuchaj całego dubbingu",
-    "listen_saved_hint": "Odtwarza zapisany, złożony dźwięk z dopasowaniem czasu. Nie generuje głosu.",
     "watch_video": "Obejrzyj film",
     "export_destination_hint": "Eksport otwiera okno wyboru nazwy pliku i folderu.",
     "export_saved": "Plik zapisany",
@@ -1001,7 +1010,6 @@
     "flow_individual_hint": "Jeden klip na napis. Dokładniejsze czasy, ale mowa może brzmieć urywanie.",
     "flow_prepare_hint": "Najpierw przygotuj materiał. Ten krok nie generuje głosu.",
     "flow_replace_srt": "Zastąpienie SRT zmienia tekst projektu. Sprawdź przygotowanie przed kontynuowaniem.",
-    "flow_ready": "Dubbing gotowy · złożono pełną ścieżkę",
     "flow_listened": "Odsłuchałem wynik (opcjonalnie)",
     "flow_continue_count": "Kontynuuj · {{amount}} nowych klipów",
     "flow_generate_count": "Generuj dubbing · {{amount}} nowych klipów",
@@ -1048,6 +1056,7 @@
     "mirror_none": "Żaden wiersz nie wymagał wskazówki"
   },
   "common": {
+    "empty": "Jeszcze nic tu nie ma",
     "stop": "Zatrzymaj się",
     "resume": "Wznów",
     "paused": "Wstrzymany",
@@ -1478,7 +1487,7 @@
     "terminal_command_conflict": "{{path}} należy do innej instalacji, więc VoiceStudio go nie zmienił.",
     "close_to_tray": "Działaj w zasobniku po zamknięciu okna",
     "close_to_tray_desc": "Zamknięcie okna ukrywa VoiceStudio w zasobniku zamiast zamykać aplikację, więc trwające zadania są kontynuowane. Otwórz ją ponownie z ikony w zasobniku i wybierz tam Zakończ, aby wyjść. Na niektórych pulpitach Linux ikona wymaga obsługi AppIndicator; ponowne uruchomienie VoiceStudio również otwiera okno.",
-    "close_to_tray_failed": "Nie udało się zapisać tego ustawienia. Spróbuj ponownie.",
+    "save_failed": "Nie udało się zapisać tego ustawienia. Spróbuj ponownie.",
     "review_mode_on": "Recenzja",
     "review_mode_off": "Szybkostrzelny",
     "translate_agent": "Agent pasuje",
@@ -1563,6 +1572,7 @@
     "python_runtime_repair_blocked": "Automatyczna instalacja jest niedostępna dla tego interpretera. Wybierz inne środowisko."
   },
   "gallery": {
+    "empty_favorites": "Brak ulubionych głosów",
     "all_voices": "Wszystkie głosy ({{count}})",
     "saving": "Zapisuję…",
     "trim": "Przytnij",
@@ -1763,6 +1773,11 @@
     "story": "Opowieść"
   },
   "projectActions": {
+    "open_discard_inputs": "Otworzyć „{{name}}”? Spowoduje to zastąpienie bieżącego szkicu i wyczyszczenie wyboru multimediów i napisów.",
+    "saved_snapshot": "Zapisano stan projektu. Bieżący szkic pozostaje otwarty.",
+    "switch": "Zmień projekt",
+    "save_new": "Zapisz i rozpocznij nowy projekt",
+    "start_unsaved": "Rozpocznij bez zapisywania",
     "open": "Otworzyć „{{name}}” i zastąpić bieżący szkic? Najpierw zapisz swoją pracę.",
     "save_copy": "Zapisz kopię",
     "new": "Nowy projekt",
@@ -2353,6 +2368,8 @@
     "attest_clear": "Usuń potwierdzenie"
   },
   "nav": {
+    "more_workspaces": "Więcej obszarów roboczych",
+    "pin_workspace": "Przypnij {{name}}",
     "home": "Strona główna",
     "voice": "Głos",
     "clone_short": "Klonuj",
@@ -2418,6 +2435,14 @@
     "aria_replay": "Odtwórz ponownie {{label}} przez transkrypcję"
   },
   "setup": {
+    "drive_space": "Wolne {{free}} GiB · wymagane {{needed}} GiB",
+    "usage_stats": "Anonimowe statystyki użytkowania",
+    "welcome_title": "Witamy w VoiceStudio",
+    "welcome_runtime": "Na początek pobierz lokalne środowisko uruchomieniowe (kilka GB). Modele głosu możesz dodać później.",
+    "reports_summary": "Udostępniaj raporty o błędach technicznych usłudze Supermetry.",
+    "analytics_summary": "Udostępniaj anonimowe statystyki użytkowania i konfiguracji.",
+    "choose_to_continue": "Aby kontynuować, wybierz opcję w sekcji „{{section}}”",
+    "privacy_ready": "Wybór opcji prywatności został zakończony.",
     "ready_desc": "Możesz już utworzyć swój pierwszy głos. Dyktowanie skonfigurujesz teraz lub później w Ustawieniach.",
     "system_preflight": "Wstępna inspekcja systemu",
     "system_check_desc": "Sprawdź pamięć RAM, dysk, procesor graficzny, ffmpeg i sieć. Blokery są oznaczone od razu, więc wiesz o tym przed pobraniem.",
@@ -2442,6 +2467,7 @@
     "hardware_cpu_no_nvidia": "Nie znaleziono GPU NVIDIA · wersja CPU (mniejsze pobieranie)",
     "hardware_cpu_windows_arm": "Windows na Arm · wersja CPU",
     "hardware_cpu_explicit": "Wersja CPU (ustawiona przez Ciebie)",
+    "configure_remote": "Skonfiguruj zdalny serwer",
     "use_other_computer": "Użyj VoiceStudio na innym komputerze",
     "help_label": "Pomoc w konfiguracji",
     "help_install": "Instrukcja instalacji",
@@ -2593,6 +2619,8 @@
     }
   },
   "support": {
+    "sourceCode": "Kod źródłowy",
+    "contributing": "Poradnik współtwórcy",
     "tab_support": "Wsparcie",
     "tab_license": "Licencja komercyjna",
     "toggle_label": "Wsparcie lub licencja komercyjna",
@@ -2957,6 +2985,7 @@
     "pockettts_accepted_toast": "Warunki PocketTTS zaakceptowane."
   },
   "engines": {
+    "startGptSovitsServer": "Uruchom serwer GPT-SoVITS za pomocą {{file}} na porcie {{port}}.",
     "selectCpuFallback": "{{engine}}: działa na CPU — {{reason}}",
     "selectWithCaveat": "Przełączono na {{engine}} — {{reason}}",
     "acceptLicense": "Zaakceptuj licencję",
@@ -3096,6 +3125,7 @@
     "complete": "Zakończono"
   },
   "dubIntegrity": {
+    "pairedTiming": "Sprawdź znaczniki czasu w obu plikach napisów. W każdym pliku napisy muszą być ułożone chronologicznie i nie mogą na siebie nachodzić.",
     "missingSpeech": "Brak mowy lub nie można jej odczytać. Przed eksportem wygeneruj ponownie dany segment.",
     "timingOverflow": "Mowa przekracza przydzielony czas. Skróć tłumaczenie albo wybierz ścisły przedział czasu lub wydłużenie filmu.",
     "sourceChanged": "Napisy zmieniły się podczas generowania tego dubbingu. Poprzednią ścieżkę zachowano; wygeneruj ponownie, aby użyć nowych napisów.",
@@ -4434,7 +4464,9 @@
     "title": "Konfiguracja wygląda na zablokowaną",
     "stalled_hint": "Pobieranie nie postępuje od pięciu minut. Poczekaj, anuluj i spróbuj ponownie lub poproś o pomoc. Pobierz dziennik konfiguracji, aby go udostępnić.",
     "download_log": "Pobierz dziennik konfiguracji",
-    "discord": "Uzyskaj pomoc na Discordzie",
+    "discord_short": "Discord",
+    "cloud": "Chmura",
+    "discord": "Dołącz do naszego Discorda",
     "check_connection": "Sprawdź połączenie pobierania",
     "checking": "Sprawdzanie połączenia…",
     "use_cpu": "Zainstaluj wersję CPU",

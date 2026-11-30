@@ -130,16 +130,21 @@ export async function setAppLanguage(locale: AppLocale) {
   try {
     await loadLocale(locale);
   } catch {
-    return false;
+    return request === languageRequest ? false : undefined;
   }
   // Bundles may finish out of order; only the latest user choice may apply.
+  if (request !== languageRequest) return;
+  try {
+    await i18next.changeLanguage(locale);
+  } catch {
+    return request === languageRequest ? false : undefined;
+  }
   if (request !== languageRequest) return;
   try {
     localStorage.setItem(LOCALE_KEY, locale);
   } catch {
     // The in-memory choice still applies for this session.
   }
-  await i18next.changeLanguage(locale);
   return true;
 }
 

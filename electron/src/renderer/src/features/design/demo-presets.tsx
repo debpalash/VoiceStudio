@@ -52,7 +52,7 @@ export function DemoPresets({
           .map((preset) => (
             <article
               key={preset.id}
-              className="flex min-w-0 flex-col gap-2 rounded-xl border border-border/40 bg-muted/15 p-3"
+              className="flex min-w-0 flex-col gap-2 studio-panel p-3"
             >
               <h3 className="text-sm font-medium">{preset.name}</h3>
               <p className="text-xs leading-5 text-muted-foreground">{preset.description}</p>

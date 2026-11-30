@@ -236,11 +236,7 @@ export function UpdateSettings() {
   return (
     <>
       <SettingsSection icon={RefreshCwIcon} title={t('updates.tab')}>
-        <div className="relative flex flex-col gap-4 overflow-hidden px-4 py-4 @2xl:flex-row @2xl:items-center">
-          <div
-            className="pointer-events-none absolute inset-x-0 top-0 h-16 bg-linear-to-b from-primary/7 to-transparent"
-            aria-hidden="true"
-          />
+        <div className="flex flex-col gap-3 px-3.5 py-3 @2xl:flex-row @2xl:items-center">
           <div className="flex min-w-0 flex-1 items-start gap-3">
             <span
               data-slot="update-status-icon"
@@ -505,24 +501,24 @@ export function UpdateSettings() {
             {!backendUp
               ? t('updates.backup_needs_runtime')
               : backup.data?.available && backup.data.latest
-                  ? t('updates.backup_latest', {
-                      when: new Date(backup.data.latest.created_at * 1000).toLocaleString(),
-                    })
-                  : t('updates.backup_none')}
+                ? t('updates.backup_latest', {
+                    when: new Date(backup.data.latest.created_at * 1000).toLocaleString(),
+                  })
+                : t('updates.backup_none')}
           </div>
         )}
       </SettingsSection>
 
       {changelog.data?.available && changelog.data.releases.length > 0 && (
-        <SettingsSection icon={SparklesIcon} title={t('update.whats_new')}>
+        <SettingsSection collapsible icon={SparklesIcon} title={t('update.whats_new')}>
           <div className="divide-y divide-border/50">
             {changelog.data.releases.map((release, index) => {
               const open =
                 expandedRelease === undefined ? index === 0 : expandedRelease === release.version;
               return (
-                <details key={release.version} className="group px-4 py-3" open={open}>
+                <details key={release.version} className="group" open={open}>
                   <summary
-                    className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium"
+                    className="flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-md px-3.5 py-2 text-sm font-medium hover:bg-muted/35 focus-visible:outline-ring"
                     onClick={(event) => {
                       event.preventDefault();
                       setExpandedRelease(open ? null : release.version);
@@ -536,7 +532,7 @@ export function UpdateSettings() {
                       </time>
                     )}
                   </summary>
-                  <div className="mt-3 space-y-4 pl-6 text-xs leading-5 text-muted-foreground">
+                  <div className="mx-3.5 mb-3 max-w-prose space-y-3 border-s border-border/70 ps-3.5 text-sm leading-6 text-muted-foreground">
                     {release.intro && <MarkdownLite text={release.intro} />}
                     {release.sections?.map((section, sectionIndex) => (
                       <section key={`${section.title || 'notes'}-${sectionIndex}`}>
@@ -561,7 +557,11 @@ export function UpdateSettings() {
       )}
 
       {canListReleases && (
-        <SettingsSection icon={Clock3Icon} title={t('updates.releases')}>
+        <SettingsSection
+          collapsible={releaseHistory.isSuccess && !newerStable}
+          icon={Clock3Icon}
+          title={t('updates.releases')}
+        >
           {releaseHistory.isError || releasesDeadline.expired ? (
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-sm text-muted-foreground">
               <span className="min-w-0 flex-1">{t('updates.load_error')}</span>
@@ -621,8 +621,8 @@ export function UpdateSettings() {
                 </div>
               )}
               {releaseRows.map((release: UpdateReleaseInfo & { current: boolean }) => (
-                <details key={`${release.version}-${release.date}`} className="group px-4 py-3">
-                  <summary className="flex cursor-pointer list-none items-center gap-2 text-sm outline-none">
+                <details key={`${release.version}-${release.date}`} className="group">
+                  <summary className="flex min-h-10 cursor-pointer list-none items-center gap-2 rounded-md px-3.5 py-2 text-sm hover:bg-muted/35 focus-visible:outline-ring">
                     <ChevronDownIcon className="size-4 -rotate-90 text-muted-foreground transition-transform group-open:rotate-0" />
                     <span className="font-medium">v{release.version}</span>
                     {release.current && (
@@ -634,7 +634,7 @@ export function UpdateSettings() {
                       {release.date ? new Date(release.date).toLocaleDateString() : ''}
                     </time>
                   </summary>
-                  <div className="mt-2 space-y-2 pl-6 text-xs leading-5 text-muted-foreground">
+                  <div className="mx-3.5 mb-3 max-w-prose space-y-2 border-s border-border/70 ps-3.5 text-sm leading-6 text-muted-foreground">
                     {release.name && release.name !== `v${release.version}` && (
                       <p className="font-medium text-foreground">{release.name}</p>
                     )}

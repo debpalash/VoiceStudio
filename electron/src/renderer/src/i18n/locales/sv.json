@@ -128,6 +128,8 @@
     "copied": "Kopierat"
   },
   "homeUi": {
+    "continueWorking": "Fortsätt arbeta",
+    "startCreating": "Börja skapa",
     "subtitle": "Ditt alternativ till ElevenLabs med öppen källkod, helt lokalt — klona och skapa röster, dubba videor, diktera, transkribera och skapa ljudböcker på 646 språk.",
     "all": "Alla",
     "allContributors": "Alla bidragsgivare",
@@ -425,6 +427,7 @@
     "expand": "Expandera panel"
   },
   "modelSettings": {
+    "searchModels": "Sök modeller eller utgivare",
     "localModelEnvironmentOverride": "En miljövariabel har företräde; den sparade mappen används inte:",
     "localModelHint": "Endast fullständiga OmniVoice- eller kvantiserade MLX Qwen3-TTS Base eller VoiceDesign-checkpoints. Saknade eller inkompatibla lokala filer ger ett fel, aldrig en automatisk nedladdning.",
     "localModelReset": "Använd standard",
@@ -467,6 +470,9 @@
     "dictation_enabled": "Aktivera diktering"
   },
   "modelMaintenance": {
+    "installForDevice": "Installera för {{device}}",
+    "installRuntime": "Installera körmiljö",
+    "downloadWeights": "Hämta modellvikter",
     "download": "Ladda ner",
     "install": "Installera",
     "installing": "arbetar",
@@ -520,7 +526,6 @@
     "capture": "Starta diktering",
     "capture_failed": "Det gick inte att starta dikteringen. Kontrollera mikrofonåtkomsten och försök igen.",
     "empty_search_title": "Inga matchande transkriptioner",
-    "empty_search_desc": "Prova en annan sökterm.",
     "copy": "Kopiera",
     "delete": "Ta bort",
     "segments_title": "Segment",
@@ -729,6 +734,9 @@
     "engine_cannot_reuse_sample": "{{engine}} kan inte använda referensljud och kan därför inte återskapa den sparade rösten från dess exempel. Byt till en motor som stöder röstkloning, till exempel OmniVoice."
   },
   "dub": {
+    "project_setup": "Projektinställningar",
+    "clip_takes": "Välj tagning för klippexport",
+    "clip_latest": "Använd alltid den senaste tagningen",
     "timing_label": "Tajming",
     "timing_concise": "Kortfattat",
     "timing_stretch_video": "Förläng video",
@@ -763,6 +771,7 @@
     "transcript": "Avskrift",
     "generate_dub": "Generera Dub",
     "upload_transcribe": "Ladda upp och transkribera",
+    "prep_captions": "Hämtar undertexter…",
     "prep_download": "Laddar ned video...",
     "prep_extract": "Extraherar ljud...",
     "prep_demucs": "Separerar sång/musik (Demucs)...",
@@ -836,6 +845,8 @@
     "keep_source_text": "Behåll originaltexten (ingen översättning)",
     "qc_btn": "Verifiera dubbningstid (second-pass check)",
     "verify": "Verifiera",
+    "cue_value_range": "Ange ett värde mellan {{min}} och {{max}}.",
+    "qc_saved_mix": "Den sparade mixen kontrollerades. Generera om de redigerade raderna för att kontrollera dem.",
     "qc_result": "{{flagged}} av {{total}} rader kan behöva lyssnas om",
     "qc_clean": "Alla {{total}} rader matchar skriptet",
     "qc_failed": "Tidskontroll misslyckades: {{message}}",
@@ -956,8 +967,6 @@
     "issue_fast": "Ljudet har snabbats upp mer än 1,5×.",
     "issue_fast_solution": "Lyssna först. Om det låter för snabbt, korta texten eller förläng intervallet och generera segmentet igen.",
     "regen_one": "Generera detta segment igen…",
-    "listen_complete": "Lyssna på hela dubbningen",
-    "listen_saved_hint": "Spelar det sparade, sammanfogade spåret med tidsanpassningar. Inget tal genereras.",
     "watch_video": "Se video",
     "export_destination_hint": "Export öppnar ett fönster där du väljer filnamn och mapp.",
     "export_saved": "Fil sparad",
@@ -985,7 +994,6 @@
     "flow_individual_hint": "Ett ljudklipp per undertext. Snävare tider, men talet kan låta hackigt.",
     "flow_prepare_hint": "Förbered materialet först. Detta steg skapar ingen röst.",
     "flow_replace_srt": "Att ersätta SRT-filen ändrar projektets text. Granska förberedelsen innan du fortsätter.",
-    "flow_ready": "Dubbning klar · komplett ljudspår sammanfogat",
     "flow_listened": "Jag har lyssnat på resultatet (valfritt)",
     "flow_continue_count": "Fortsätt · {{amount}} nya ljudklipp",
     "flow_generate_count": "Skapa dubbning · {{amount}} nya ljudklipp",
@@ -1032,6 +1040,7 @@
     "unsupported_translation_language": "NLLB stöder inte: {{languages}}. Välj ett annat språk eller en annan översättningsmotor."
   },
   "common": {
+    "empty": "Inget här än",
     "stop": "Sluta",
     "resume": "Återuppta",
     "paused": "Pausad",
@@ -1462,7 +1471,7 @@
     "terminal_command_conflict": "{{path}} tillhör en annan installation, så VoiceStudio lämnade det oförändrat.",
     "close_to_tray": "Fortsätt köra i systemfältet när fönstret stängs",
     "close_to_tray_desc": "När du stänger fönstret döljs VoiceStudio i systemfältet i stället för att avslutas, så pågående jobb fortsätter. Öppna det igen från ikonen i systemfältet och välj Avsluta där för att stänga. På vissa Linux-skrivbord kräver ikonen AppIndicator-stöd; att starta VoiceStudio igen öppnar också fönstret.",
-    "close_to_tray_failed": "Det gick inte att spara inställningen. Försök igen.",
+    "save_failed": "Det gick inte att spara inställningen. Försök igen.",
     "review_mode_on": "Granska",
     "review_mode_off": "Snabb eld",
     "translate_agent": "Agent passar",
@@ -1547,6 +1556,7 @@
     "python_runtime_repair_blocked": "Automatisk installation är inte tillgänglig för den här tolken. Välj en annan miljö."
   },
   "gallery": {
+    "empty_favorites": "Inga favoriter än",
     "all_voices": "Alla röster ({{count}})",
     "saving": "Sparar...",
     "trim": "Trimma",
@@ -1747,6 +1757,11 @@
     "story": "Berättelse"
   },
   "projectActions": {
+    "open_discard_inputs": "Vill du öppna ”{{name}}”? Det aktuella utkastet ersätts och valet av mediefiler och undertexter rensas.",
+    "saved_snapshot": "Ögonblicksbilden sparades. Ditt aktuella utkast är fortfarande öppet.",
+    "switch": "Byt projekt",
+    "save_new": "Spara och starta nytt projekt",
+    "start_unsaved": "Starta utan att spara",
     "open": "Öppna ”{{name}}” och ersätta det aktuella utkastet? Spara ditt arbete först.",
     "save_copy": "Spara en kopia",
     "new": "Nytt projekt",
@@ -2327,6 +2342,8 @@
     "attest_clear": "Ta bort bekräftelse"
   },
   "nav": {
+    "more_workspaces": "Fler arbetsytor",
+    "pin_workspace": "Fäst {{name}}",
     "home": "Hem",
     "voice": "Röst",
     "clone_short": "Klona",
@@ -2392,6 +2409,14 @@
     "aria_replay": "Spela om {{label}} genom transcriber"
   },
   "setup": {
+    "drive_space": "{{free}} GiB ledigt · {{needed}} GiB krävs",
+    "usage_stats": "Anonym användningsstatistik",
+    "welcome_title": "Välkommen till VoiceStudio",
+    "welcome_runtime": "Ladda ner den lokala körmiljön (flera GB) för att komma igång. Du kan lägga till röstmodeller senare.",
+    "reports_summary": "Dela tekniska felrapporter med Supermetry.",
+    "analytics_summary": "Dela anonym statistik om användning och installation.",
+    "choose_to_continue": "Välj ett alternativ under ”{{section}}” för att fortsätta",
+    "privacy_ready": "Dina integritetsval är klara.",
     "ready_desc": "Du kan nu skapa din första röst. Ställ in diktering nu eller senare i Inställningar.",
     "system_preflight": "System preflight",
     "system_check_desc": "Probe RAM, disk, GPU, ffmpeg och nätverk. Blockerare flaggas i förväg så att du vet innan du laddar ner.",
@@ -2416,6 +2441,7 @@
     "hardware_cpu_no_nvidia": "Inget NVIDIA-GPU hittades · CPU-version (mindre nedladdning)",
     "hardware_cpu_windows_arm": "Windows på Arm · CPU-version",
     "hardware_cpu_explicit": "CPU-version (vald av dig)",
+    "configure_remote": "Konfigurera fjärrserver",
     "use_other_computer": "Använd VoiceStudio på en annan dator i stället",
     "help_label": "Hjälp med installationen",
     "help_install": "Installationsguide",
@@ -2565,6 +2591,8 @@
     }
   },
   "support": {
+    "sourceCode": "Källkod",
+    "contributing": "Guide för bidragsgivare",
     "tab_support": "Support",
     "tab_license": "Kommersiell licens",
     "toggle_label": "Support eller kommersiell licens",
@@ -2929,6 +2957,7 @@
     "pockettts_accepted_toast": "PocketTTS-villkoren har godkänts."
   },
   "engines": {
+    "startGptSovitsServer": "Starta GPT-SoVITS-servern med {{file}} på port {{port}}.",
     "selectCpuFallback": "{{engine}}: körs på CPU — {{reason}}",
     "selectWithCaveat": "Bytte till {{engine}} — {{reason}}",
     "acceptLicense": "Acceptera licens",
@@ -3068,6 +3097,7 @@
     "complete": "Klart"
   },
   "dubIntegrity": {
+    "pairedTiming": "Kontrollera tidskoderna i båda undertextfilerna. I varje fil måste undertexterna ligga i tidsordning och får inte överlappa.",
     "missingSpeech": "Tal saknas eller kan inte läsas. Generera det berörda segmentet på nytt före export.",
     "timingOverflow": "Talet överskrider sin tidslucka. Korta översättningen eller välj strikt tidslucka eller sträck ut videon.",
     "sourceChanged": "Undertexterna ändrades medan dubbningen skapades. Det tidigare spåret behölls; generera igen för att använda de nya undertexterna.",
@@ -4404,7 +4434,9 @@
     "title": "Installationen verkar ha fastnat",
     "stalled_hint": "Nedladdningen har inte gått framåt på fem minuter. Vänta, avbryt och försök igen eller be om hjälp. Ladda ned installationsloggen för att dela den.",
     "download_log": "Ladda ned installationslogg",
-    "discord": "Få hjälp på Discord",
+    "discord_short": "Discord",
+    "cloud": "Moln",
+    "discord": "Gå med i vår Discord",
     "check_connection": "Kontrollera nedladdningsanslutning",
     "checking": "Kontrollerar anslutning…",
     "use_cpu": "Installera CPU-versionen i stället",

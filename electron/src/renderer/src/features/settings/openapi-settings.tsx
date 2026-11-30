@@ -1,10 +1,4 @@
-import {
-  CheckCircle2Icon,
-  CopyIcon,
-  ExternalLinkIcon,
-  LoaderCircleIcon,
-  RefreshCwIcon,
-} from 'lucide-react';
+import { CopyIcon, ExternalLinkIcon, LoaderCircleIcon, RefreshCwIcon } from 'lucide-react';
 import { lazy, Suspense } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -21,10 +15,10 @@ const ScalarApiReference = lazy(() => import('./scalar-api-reference'));
 function LoadingReference() {
   const { t } = useTranslation();
   return (
-    <div className="flex min-h-72 items-center justify-center gap-2 text-sm text-muted-foreground">
+    <main className="flex min-h-72 items-center justify-center gap-2 text-sm text-muted-foreground">
       <LoaderCircleIcon className="size-4 animate-spin" />
       {t('common.loading')}
-    </div>
+    </main>
   );
 }
 
@@ -64,62 +58,59 @@ export function OpenApiSettings() {
 
   return (
     <div className="flex h-full min-h-0 min-w-0 flex-col">
-      <div className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-3 gap-y-2 border-b border-border/50 bg-muted/15 px-4 py-2">
+      <div className="flex min-h-11 shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border/50 px-3 py-1.5">
         <div className="flex min-w-0 flex-1 items-center gap-2">
-          <CheckCircle2Icon
+          <span
             aria-hidden="true"
             className={
               isBackendReachable(backend.stage)
-                ? 'size-4 shrink-0 text-emerald-500'
-                : 'size-4 shrink-0 text-muted-foreground'
+                ? 'size-2 shrink-0 rounded-full bg-success'
+                : 'size-2 shrink-0 rounded-full bg-muted-foreground'
             }
           />
           <span className="shrink-0 text-xs font-medium">{t(`backend.${backend.stage}`)}</span>
           <code
             title={rawUrl}
-            className="min-w-0 truncate rounded-md border border-border/50 bg-background/50 px-2 py-1 font-mono text-[11px] text-muted-foreground"
+            className="min-w-0 truncate border-s border-border/60 ps-2 font-mono text-xs text-muted-foreground"
           >
             {displayedBaseUrl}
           </code>
         </div>
-        <div className="flex shrink-0 items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-0.5">
           <Button
             variant="ghost"
-            size="sm"
+            size="icon-sm"
             aria-label={t('common.refresh')}
             title={t('common.refresh')}
             disabled={spec.isFetching}
             onClick={() => void spec.refetch()}
           >
             <RefreshCwIcon className={spec.isFetching ? 'animate-spin' : undefined} />
-            <span className="hidden @2xl:inline">{t('common.refresh')}</span>
           </Button>
           <Button
-            variant="outline"
-            size="sm"
+            variant="ghost"
+            size="icon-sm"
             aria-label={t('openapi.copy_url')}
             title={t('openapi.copy_url')}
             onClick={() => void copyUrl()}
           >
             <CopyIcon />
-            <span className="hidden @2xl:inline">{t('openapi.copy_url')}</span>
           </Button>
           <Button
-            variant="outline"
-            size="sm"
+            variant="ghost"
+            size="icon-sm"
             aria-label={t('openapi.open_raw')}
             title={t('openapi.open_raw')}
             onClick={openRaw}
           >
             <ExternalLinkIcon />
-            <span className="hidden @2xl:inline">{t('openapi.open_raw')}</span>
           </Button>
         </div>
       </div>
       {spec.isPending ? (
-        <main className="min-h-0 flex-1">
+        <div className="min-h-0 flex-1">
           <LoadingReference />
-        </main>
+        </div>
       ) : spec.isError ? (
         <main className="min-h-0 flex-1 p-4">
           <SettingsActionError

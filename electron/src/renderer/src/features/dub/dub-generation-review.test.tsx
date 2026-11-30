@@ -40,6 +40,9 @@ it('inspects saved takes and waits for a deliberate start before generating anyt
   );
   const start = vi.fn();
   render(<DubGenerationReview {...props} onConfirm={start} />);
+  expect(screen.getByRole('dialog', { name: 'dub.guide_audio' })).toBeTruthy();
+  expect(screen.getAllByRole('heading', { name: 'dub.guide_audio' })).toHaveLength(1);
+  expect(screen.getAllByText('dub.plan_mix_hint')).toHaveLength(1);
   expect(screen.getByRole('button', { name: 'dub.plan_checking' }).hasAttribute('disabled')).toBe(
     true,
   );
@@ -63,6 +66,27 @@ it('describes a mix-only run when all takes can be reused', async () => {
   render(<DubGenerationReview {...props} />);
   expect(await screen.findByText('dub.plan_mix_only')).toBeTruthy();
 });
+
+it('plans each language with its own text even when a source cue is empty', async () => {
+  vi.mocked(apiJson).mockResolvedValue({ total: 2, reuse: 0, synthesize: 1, silence: 1, forced: 0 });
+  render(<DubGenerationReview {...props}
+    targets={[...props.targets, { lang: 'Spanish', code: 'es' }]}
+    session={{
+      ...session,
+      segments: [
+        { ...session.segments[0], translations: { en: 'Hello', es: 'Hola' } },
+        { ...session.segments[0], id: 'blank', text_original: '', text: 'Visible from Spanish',
+          translations: { es: 'Una linea' } },
+      ],
+    }}
+  />);
+  await waitFor(() => expect(apiJson).toHaveBeenCalledTimes(2));
+  const bodies = vi.mocked(apiJson).mock.calls.map(([, init]) => JSON.parse(init!.body as string));
+  expect(bodies.map((body) => [body.language_code, body.segments.map((cue: { text: string }) => cue.text)])).toEqual([
+    ['en', ['Hello', '']],
+    ['es', ['Hola', 'Una linea']],
+  ]);
+});
 it('blocks start when inspection fails and allows a fresh check', async () => {
   vi.mocked(apiJson)
     .mockRejectedValueOnce(new Error('unavailable'))
@@ -79,6 +103,39 @@ it('blocks start when inspection fails and allows a fresh check', async () => {
     ).toBe(false),
   );
 });
+it('checks the plan again when the engine becomes ready', async () => {
+  vi.mocked(apiJson)
+    .mockRejectedValueOnce(new Error('engine loading'))
+    .mockResolvedValueOnce({ total: 1, reuse: 0, synthesize: 1, silence: 0, forced: 0 });
+  const { rerender } = render(<DubGenerationReview {...props} readinessMessage="Engine loading" />);
+  await screen.findByRole('alert');
+  rerender(<DubGenerationReview {...props} />);
+  await waitFor(() => expect(screen.getByRole('button', {
+    name: /dub.flow_(generate|continue)_count/,
+  })).toBeEnabled());
+  expect(apiJson).toHaveBeenCalledTimes(2);
+});
+
+it('waits for fresh counts when readiness changes after a successful plan', async () => {
+  const plan = { total: 1, reuse: 0, synthesize: 1, silence: 0, forced: 0 };
+  let finish!: (result: DubGenerationPlan) => void;
+  vi.mocked(apiJson)
+    .mockResolvedValueOnce(plan)
+    .mockRejectedValueOnce(new Error('engine loading'))
+    .mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+  const { rerender } = render(<DubGenerationReview {...props} />);
+  await screen.findByText('1');
+  rerender(<DubGenerationReview {...props} readinessMessage="Engine loading" />);
+  await screen.findByRole('alert');
+  await screen.findByText('1');
+  rerender(<DubGenerationReview {...props} />);
+  expect(screen.getByRole('button', { name: 'dub.plan_checking' })).toBeDisabled();
+  finish(plan);
+  await waitFor(() => expect(screen.getByRole('button', {
+    name: /dub.flow_(generate|continue)_count/,
+  })).toBeEnabled());
+});
+
 it('makes forced quick regeneration explicit and passes the same scope to inspection', async () => {
   vi.mocked(apiJson).mockResolvedValueOnce({
     total: 1,
@@ -186,4 +243,19 @@ it('keeps blocking when the plan route exists but the check fails', async () => 
   expect(screen.getByRole('button', { name: /dub\.(flow_|generate_)/ }).hasAttribute('disabled')).toBe(
     true,
   );
+});
+
+it('keeps a checked plan visible while its speech engine is starting', async () => {
+  vi.mocked(apiJson).mockResolvedValue({ total: 1, reuse: 0, synthesize: 1, silence: 0, forced: 0 });
+  const start = vi.fn();
+  const view = render(<DubGenerationReview {...props} inline readinessMessage="Starting engine" onConfirm={start} />);
+  const run = await screen.findByRole('button', { name: /dub.flow_generate_count/ });
+  expect(screen.getByText('Starting engine').getAttribute('role')).toBe('status');
+  expect(run.hasAttribute('disabled')).toBe(true);
+  fireEvent.click(run);
+  expect(start).not.toHaveBeenCalled();
+  view.rerender(<DubGenerationReview {...props} inline onConfirm={start} />);
+  expect(screen.getByRole('button', { name: 'dub.plan_checking' })).toBeDisabled();
+  fireEvent.click(await screen.findByRole('button', { name: /dub.flow_generate_count/ }));
+  expect(start).toHaveBeenCalledOnce();
 });

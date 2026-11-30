@@ -128,6 +128,8 @@
     "copied": "Kopyalandı"
   },
   "homeUi": {
+    "continueWorking": "Çalışmaya devam et",
+    "startCreating": "Oluşturmaya başla",
     "subtitle": "ElevenLabs’a açık kaynaklı, tamamen yerel alternatifiniz — 646 dilde ses klonlayıp tasarlayın, videolara dublaj yapın, dikte edin, yazıya dökün ve sesli kitaplar oluşturun.",
     "all": "Tümü",
     "allContributors": "Tüm katkıda bulunanlar",
@@ -425,6 +427,7 @@
     "expand": "Paneli genişlet"
   },
   "modelSettings": {
+    "searchModels": "Model veya yayıncı ara",
     "localModelEnvironmentOverride": "Ortam değişkeni önceliklidir; kaydedilen klasör kullanılmıyor:",
     "localModelHint": "Yalnızca eksiksiz OmniVoice veya nicemlenmiş MLX Qwen3-TTS Base veya VoiceDesign kontrol noktaları desteklenir. Eksik veya uyumsuz yerel dosyalar otomatik indirme yerine hataya yol açar.",
     "localModelReset": "Varsayılanı kullan",
@@ -467,6 +470,9 @@
     "dictation_enabled": "Dikteyi etkinleştir"
   },
   "modelMaintenance": {
+    "installForDevice": "{{device}} için yükle",
+    "installRuntime": "Çalışma zamanını yükle",
+    "downloadWeights": "Model ağırlıklarını indir",
     "download": "İndir",
     "install": "Yükle",
     "installing": "çalışıyor",
@@ -520,7 +526,6 @@
     "capture": "Dikteyi başlat",
     "capture_failed": "Dikte başlatılamadı. Mikrofon erişimini kontrol edip tekrar deneyin.",
     "empty_search_title": "Eşleşen transkripsiyon yok",
-    "empty_search_desc": "Farklı bir arama terimi deneyin.",
     "copy": "Kopyala",
     "delete": "Sil",
     "segments_title": "Segmentler",
@@ -729,6 +734,9 @@
     "engine_cannot_reuse_sample": "{{engine}} referans ses kullanamadığı için kayıtlı bu sesi örneğinden yeniden oluşturamaz. OmniVoice gibi ses klonlamayı destekleyen bir motora geçin."
   },
   "dub": {
+    "project_setup": "Proje ayarları",
+    "clip_takes": "Klip olarak dışa aktarılacak kaydı seç",
+    "clip_latest": "Her zaman son kaydı kullan",
     "timing_label": "Zamanlama",
     "timing_concise": "Kısa",
     "timing_stretch_video": "Videoyu uzat",
@@ -763,6 +771,7 @@
     "transcript": "Transkript",
     "generate_dub": "Dub Oluştur",
     "upload_transcribe": "Yükleme ve Metne Dönüştürme",
+    "prep_captions": "Altyazılar indiriliyor…",
     "prep_download": "Video indiriliyor…",
     "prep_extract": "Ses çıkarılıyor…",
     "prep_demucs": "Vokal/müzik ayrımı (Demucs)…",
@@ -836,6 +845,8 @@
     "keep_source_text": "Özgün metni koru (çeviri yok)",
     "qc_btn": "Dub zamanlamasını doğrulayın (ikinci geçiş kontrolü)",
     "verify": "Doğrula",
+    "cue_value_range": "{{min}} ile {{max}} arasında bir değer girin.",
+    "qc_saved_mix": "Kaydedilen miks kontrol edildi. Düzenlenen satırları doğrulamak için yeniden oluşturun.",
     "qc_result": "{{flagged}} / {{total}} satırların yeniden dinlenmesi gerekebilir",
     "qc_clean": "Tüm {{total}} satırları komut dosyasıyla eşleşiyor",
     "qc_failed": "Zamanlama kontrolü başarısız oldu: {{message}}",
@@ -956,8 +967,6 @@
     "issue_fast": "Ses 1,5 kattan fazla hızlandırıldı.",
     "issue_fast_solution": "Önce dinleyin. Çok hızlıysa metni kısaltın veya aralığı uzatıp bu bölümü yeniden oluşturun.",
     "regen_one": "Bu bölümü yeniden oluştur…",
-    "listen_complete": "Dublajın tamamını dinle",
-    "listen_saved_hint": "Zaman ayarlarıyla kaydedilmiş ve birleştirilmiş parçayı çalar. Konuşma oluşturmaz.",
     "watch_video": "Videoyu izle",
     "export_destination_hint": "Dışa aktarma, dosya adı ve klasör seçme penceresini açar.",
     "export_saved": "Dosya kaydedildi",
@@ -985,7 +994,6 @@
     "flow_individual_hint": "Her altyazı için bir ses. Zamanlama daha sıkıdır ancak konuşma kesik duyulabilir.",
     "flow_prepare_hint": "Önce içeriği hazırlayın. Bu adım ses oluşturmaz.",
     "flow_replace_srt": "SRT’yi değiştirmek proje metnini değiştirir. Devam etmeden önce hazırlığı inceleyin.",
-    "flow_ready": "Dublaj hazır · tam parça birleştirildi",
     "flow_listened": "Sonucu dinledim (isteğe bağlı)",
     "flow_continue_count": "Devam et · {{amount}} yeni ses",
     "flow_generate_count": "Dublaj oluştur · {{amount}} yeni ses",
@@ -1032,6 +1040,7 @@
     "unsupported_translation_language": "NLLB şunu desteklemiyor: {{languages}}. Başka bir dil veya çeviri motoru seçin."
   },
   "common": {
+    "empty": "Henüz bir şey yok",
     "stop": "Durdur",
     "resume": "Sürdür",
     "paused": "Duraklatıldı",
@@ -1462,7 +1471,7 @@
     "terminal_command_conflict": "{{path}} başka bir kuruluma ait, bu yüzden VoiceStudio onu değiştirmedi.",
     "close_to_tray": "Kapatınca tepside çalışmaya devam et",
     "close_to_tray_desc": "Pencereyi kapatmak VoiceStudio’yu çıkmak yerine tepsiye gizler, böylece süren işler devam eder. Tepsi simgesinden yeniden açın ve kapatmak için orada Çık’ı seçin. Bazı Linux masaüstlerinde tepsi simgesi AppIndicator desteği gerektirir; VoiceStudio’yu yeniden açmak da pencereyi geri getirir.",
-    "close_to_tray_failed": "Bu ayar kaydedilemedi. Lütfen tekrar deneyin.",
+    "save_failed": "Bu ayar kaydedilemedi. Lütfen tekrar deneyin.",
     "review_mode_on": "İncele",
     "review_mode_off": "Hızlı ateş",
     "translate_agent": "Ajanla uyarlama",
@@ -1547,6 +1556,7 @@
     "python_runtime_repair_blocked": "Bu yorumlayıcı için otomatik kurulum kullanılamıyor. Başka bir ortam seçin."
   },
   "gallery": {
+    "empty_favorites": "Henüz favori yok",
     "all_voices": "Tüm Sesler ({{count}})",
     "saving": "Kaydediliyor…",
     "trim": "Kırpma",
@@ -1747,6 +1757,11 @@
     "story": "Hikâye"
   },
   "projectActions": {
+    "open_discard_inputs": "“{{name}}” açılsın mı? Mevcut taslak değiştirilecek ve medya ile altyazı seçimleri temizlenecek.",
+    "saved_snapshot": "Projenin durumu kaydedildi. Geçerli taslağınız açık kaldı.",
+    "switch": "Proje değiştir",
+    "save_new": "Kaydet ve yeni proje başlat",
+    "start_unsaved": "Kaydetmeden başlat",
     "open": "“{{name}}” açılıp mevcut taslak değiştirilsin mi? Önce çalışmanızı kaydedin.",
     "save_copy": "Kopyasını kaydet",
     "new": "Yeni proje",
@@ -2327,6 +2342,8 @@
     "attest_clear": "Onayı kaldır"
   },
   "nav": {
+    "more_workspaces": "Diğer çalışma alanları",
+    "pin_workspace": "{{name}} öğesini sabitle",
     "home": "Ana sayfa",
     "voice": "Ses",
     "clone_short": "Klonla",
@@ -2392,6 +2409,14 @@
     "aria_replay": "{{label}} metnini aktarıcı aracılığıyla tekrar oynat"
   },
   "setup": {
+    "drive_space": "{{free}} GiB boş · {{needed}} GiB gerekli",
+    "usage_stats": "Anonim kullanım istatistikleri",
+    "welcome_title": "VoiceStudio’ya hoş geldiniz",
+    "welcome_runtime": "Başlamak için yerel çalışma ortamını (birkaç GB) indirin. Ses modellerini daha sonra ekleyebilirsiniz.",
+    "reports_summary": "Teknik hata raporlarını Supermetry ile paylaşın.",
+    "analytics_summary": "Anonim kullanım ve kurulum istatistiklerini paylaşın.",
+    "choose_to_continue": "Devam etmek için “{{section}}” bölümünden bir seçenek belirleyin",
+    "privacy_ready": "Gizlilik tercihleri tamamlandı.",
     "ready_desc": "İlk sesinizi oluşturmaya hazırsınız. Dikteyi şimdi veya daha sonra Ayarlar’dan yapılandırabilirsiniz.",
     "system_preflight": "Sistem ön kontrolü",
     "system_check_desc": "RAM, disk, GPU, ffmpeg ve ağı araştırın. Engelleyiciler önceden işaretlenir, böylece indirmeden önce bilgi sahibi olursunuz.",
@@ -2416,6 +2441,7 @@
     "hardware_cpu_no_nvidia": "NVIDIA GPU bulunamadı · CPU sürümü (daha küçük indirme)",
     "hardware_cpu_windows_arm": "Arm üzerinde Windows · CPU sürümü",
     "hardware_cpu_explicit": "CPU sürümü (sizin ayarınız)",
+    "configure_remote": "Uzak sunucuyu ayarla",
     "use_other_computer": "Bunun yerine VoiceStudio'yu başka bir bilgisayarda kullan",
     "help_label": "Kurulum yardımı",
     "help_install": "Kurulum kılavuzu",
@@ -2565,6 +2591,8 @@
     }
   },
   "support": {
+    "sourceCode": "Kaynak kodu",
+    "contributing": "Katkı rehberi",
     "tab_support": "Destek",
     "tab_license": "Ticari Lisans",
     "toggle_label": "Destek veya ticari lisans",
@@ -2929,6 +2957,7 @@
     "pockettts_accepted_toast": "PocketTTS koşulları kabul edildi."
   },
   "engines": {
+    "startGptSovitsServer": "GPT-SoVITS sunucusunu {{file}} ile {{port}} numaralı bağlantı noktasında başlatın.",
     "selectCpuFallback": "{{engine}}: CPU üzerinde çalışıyor — {{reason}}",
     "selectWithCaveat": "{{engine}} motoruna geçildi — {{reason}}",
     "acceptLicense": "Lisansı kabul et",
@@ -3068,6 +3097,7 @@
     "complete": "Tamamlandı"
   },
   "dubIntegrity": {
+    "pairedTiming": "Her iki altyazı dosyasındaki zaman damgalarını kontrol edin. Her dosyadaki altyazılar zaman sırasına göre dizilmeli ve çakışmamalıdır.",
     "missingSpeech": "Konuşma eksik veya okunamıyor. Dışa aktarmadan önce ilgili bölümü yeniden oluşturun.",
     "timingOverflow": "Konuşma ayrılan süreyi aşıyor. Çeviriyi kısaltın veya kesin zaman aralığını ya da videoyu uzatmayı seçin.",
     "sourceChanged": "Bu dublaj oluşturulurken altyazılar değişti. Önceki parça korundu; yeni altyazıları kullanmak için yeniden oluşturun.",
@@ -4404,7 +4434,9 @@
     "title": "Kurulum takılmış görünüyor",
     "stalled_hint": "İndirme beş dakikadır ilerlemiyor. Bekleyin, iptal edip yeniden deneyin veya yardım isteyin. Paylaşmak için kurulum günlüğünü indirin.",
     "download_log": "Kurulum günlüğünü indir",
-    "discord": "Discord üzerinden yardım al",
+    "discord_short": "Discord",
+    "cloud": "Bulut",
+    "discord": "Discord sunucumuza katıl",
     "check_connection": "İndirme bağlantısını kontrol et",
     "checking": "Bağlantı kontrol ediliyor…",
     "use_cpu": "Bunun yerine CPU sürümünü kur",

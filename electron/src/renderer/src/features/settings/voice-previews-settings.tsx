@@ -75,7 +75,7 @@ export function VoicePreviewsSettings() {
     actionError || status?.last_error || (query.isError ? describeError(query.error) : '');
 
   return (
-    <SettingsSection icon={AudioLinesIcon} title={t('models.voice_previews')}>
+    <SettingsSection collapsible defaultOpen icon={AudioLinesIcon} title={t('models.voice_previews')}>
       <SettingsRow
         id="voice-previews"
         title={t('models.voice_previews')}

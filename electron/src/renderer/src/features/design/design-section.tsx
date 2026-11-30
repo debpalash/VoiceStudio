@@ -3,7 +3,7 @@ import { ChevronDownIcon, type LucideIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 /** The Design panel's one card style: same radius, padding and quiet border everywhere. */
-export const DESIGN_CARD = 'rounded-xl border border-border/40 bg-muted/15 p-3';
+export const DESIGN_CARD = 'studio-panel p-3';
 
 /** A section heading row: icon, title, then whatever sits at its end. */
 export function DesignHeading({

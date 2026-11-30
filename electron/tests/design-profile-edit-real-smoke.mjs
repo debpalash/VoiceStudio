@@ -62,7 +62,7 @@ try {
     initial.seed = null;
   }
   await pane.locator('form input[required]').fill(name + ' edited');
-  await pane.getByRole('button', { name: 'Language', exact: true }).click({ timeout: 3000 });
+  await pane.getByRole('button', { name: /^Language\b/ }).click({ timeout: 3000 });
   await page.getByPlaceholder(/Search .* languages/).fill('French');
   await page.getByRole('option', { name: 'French', exact: true }).click();
   await pane.locator('summary', { hasText: 'Export persona' }).click();

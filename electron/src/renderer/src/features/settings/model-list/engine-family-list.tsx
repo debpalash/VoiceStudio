@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import { useContext, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
 import { Button } from '@/components/ui/button';
@@ -23,7 +23,8 @@ import {
 } from './linking';
 import { useModelOps, type ModelOps } from './model-ops';
 import { describeJob } from './model-job';
-import { ModelActions } from './model-actions';
+import { SettingsPageTitleContext } from '../settings-layout';
+import { modelRowActions, weightDownload } from './model-actions';
 import { ModelFailure, ModelGatedAccess } from './model-notices';
 import { ModelLine, SelectButton, modelFamilyItem } from './model-line';
 import { DeviceChip, RecommendedBadge, StatusBadge, ActiveBadge } from './badges';
@@ -33,12 +34,17 @@ import type { FamilyItem } from './family-row';
 import { useEngineSelect } from './use-engine-select';
 import { GGUF_ENGINE, GgufQuantPicker } from './gguf-quant-picker';
 import { GgufSelfTest } from './gguf-self-test';
-import { asrSetupHint, engineUnavailableReason } from './engine-guidance';
+import {
+  asrSetupHint,
+  engineUnavailableReason,
+  GENERIC_ENGINE_UNAVAILABLE,
+} from './engine-guidance';
 import { LocalModelPath } from './local-model-path';
 
 type Family = 'tts' | 'asr';
 
 interface Context {
+  browsing: boolean;
   family: Family;
   state: EngineFamilyState;
   models: CatalogueModel[];
@@ -63,13 +69,16 @@ function modelChoice(ctx: Context, engine: EngineBackend, model: CatalogueModel)
 function engineSummary(ctx: Context, engine: EngineBackend, active: boolean) {
   if (engine.local_install_required && !engine.available)
     return ctx.t('engines.localInstallRequired');
-  if (!engine.available)
-    return (
-      engineUnavailableReason(engine.reason, ctx.t) ||
-      (ctx.family === 'asr' ? asrSetupHint(engine, ctx.t) : engine.install_hint) ||
-      engine.hint ||
-      undefined
-    );
+  if (!engine.available) {
+    const reason = engineUnavailableReason(engine.reason, ctx.t);
+    const hint = ctx.family === 'asr' ? asrSetupHint(engine, ctx.t) : engine.install_hint;
+    const setup =
+      engine.id === 'gpt-sovits' && hint === 'External API server — start api_v2.py on port 9880'
+        ? ctx.t('engines.startGptSovitsServer', { file: 'api_v2.py', port: '9880' })
+        : hint;
+    if (engine.reason === GENERIC_ENGINE_UNAVAILABLE && setup) return setup;
+    return reason || setup || engine.hint || undefined;
+  }
   if (active && ctx.state.active_model) {
     const model = ctx.models.find(
       (item) =>
@@ -96,6 +105,22 @@ function engineItem(ctx: Context, engine: EngineBackend): FamilyItem {
       onSelect={() => void select.select(engine.id)}
     />
   ) : null;
+  const singleInfo = single ? describeJob(single, ops) : undefined;
+  const device =
+    ctx.browsing &&
+    !['unknown', 'unavailable'].includes(engine.routing_status ?? '') &&
+    !['unknown', 'network'].includes(engine.effective_device ?? '')
+      ? engine.effective_device
+      : undefined;
+  const reason = engine.routing_reason;
+  const runtimeInstaller =
+    !engine.available &&
+    !licenseId &&
+    (engine.one_click_install || AUDIOCPP_TTS_ENGINES.has(engine.id));
+  const combinedWeights =
+    ctx.browsing && runtimeInstaller && single && singleInfo
+      ? weightDownload(single, singleInfo, ops)
+      : undefined;
   const setup: ReactNode = engine.available ? (
     engine.one_click_install ? (
       <EngineInstall id={engine.id} name={engine.display_name} repairOnly />
@@ -103,11 +128,22 @@ function engineItem(ctx: Context, engine: EngineBackend): FamilyItem {
   ) : licenseId ? (
     <EngineLicense id={licenseId} name={engine.display_name} />
   ) : engine.one_click_install ? (
-    <EngineInstall id={engine.id} />
+    <EngineInstall id={engine.id} device={device} reason={reason} weights={combinedWeights} />
   ) : AUDIOCPP_TTS_ENGINES.has(engine.id) ? (
-    <AudioCppRuntimeInstall />
+    <AudioCppRuntimeInstall device={device} reason={reason} weights={combinedWeights} />
   ) : null;
-  const singleInfo = single ? describeJob(single, ops) : undefined;
+  const modelControls =
+    single && singleInfo
+      ? modelRowActions({
+          model: single,
+          info: singleInfo,
+          ops,
+          engineWeights: true,
+          device,
+          reason,
+          select: engineSelect,
+        })
+      : null;
   const fallbackNote =
     engine.available && engine.routing_status === 'cpu_fallback' ? engine.routing_reason : null;
   const setupHint =
@@ -116,9 +152,17 @@ function engineItem(ctx: Context, engine: EngineBackend): FamilyItem {
         ? asrSetupHint(engine, t)
         : engine.install_hint
       : undefined;
+  const summary = engineSummary(ctx, engine, active);
+  const setupSummary =
+    !engine.available &&
+    (Boolean(engine.setup_snippet) ||
+      (Boolean(engine.docs_url) && engine.reason !== GENERIC_ENGINE_UNAVAILABLE) ||
+      AUDIOCPP_TTS_ENGINES.has(engine.id));
+  const detail = engine.available ? fallbackNote : setupHint || summary;
   const details = (
     <EngineDetails
-      detail={engine.available ? fallbackNote : setupHint || engineSummary(ctx, engine, active)}
+      setupSummary={setupSummary ? summary : undefined}
+      detail={detail !== summary ? detail : undefined}
       snippet={engine.available ? null : engine.setup_snippet}
       docsUrl={engine.docs_url}
       tools={
@@ -141,31 +185,37 @@ function engineItem(ctx: Context, engine: EngineBackend): FamilyItem {
           const choice = modelChoice(ctx, engine, model);
           const modelActive =
             active && Boolean(choice?.keys.includes(ctx.state.active_model ?? ''));
-          return (
-            <ModelLine
-              key={model.repo_id}
-              model={model}
-              ops={ops}
-              active={modelActive}
-              anchorId={`engine-${engine.id}-model-${model.repo_id.replaceAll('/', '-')}`}
-              select={
-                choice && engine.available ? (
-                  <SelectButton
-                    active={modelActive}
-                    disabled={select.busy}
-                    onSelect={() => void select.select(engine.id, choice.id)}
-                  />
-                ) : undefined
-              }
-            />
-          );
+          return {
+            repo: model.repo_id,
+            content: (
+              <ModelLine
+                key={model.repo_id}
+                device={device}
+                reason={reason}
+                model={model}
+                ops={ops}
+                active={modelActive}
+                anchorId={`engine-${engine.id}-model-${model.repo_id.replaceAll('/', '-')}`}
+                select={
+                  choice && engine.available ? (
+                    <SelectButton
+                      active={modelActive}
+                      disabled={select.busy}
+                      onSelect={() => void select.select(engine.id, choice.id)}
+                    />
+                  ) : undefined
+                }
+              />
+            ),
+          };
         })
-      : null;
+      : undefined;
   return {
     key: 'engine:' + engine.id,
     anchorId: 'engine-' + engine.id,
     name: engine.display_name,
-    summary: engineSummary(ctx, engine, active),
+    summary,
+    summaryInDetails: setupSummary,
     badges: (
       <>
         {active && <ActiveBadge />}
@@ -204,22 +254,17 @@ function engineItem(ctx: Context, engine: EngineBackend): FamilyItem {
         />
       </>
     ),
+    headerActions: (
+      <>
+        {!engine.available && setup}
+        {!combinedWeights && modelControls?.header}
+      </>
+    ),
     actions: (
       <>
-        {setup}
-        {single && singleInfo ? (
-          <>
-            <ModelActions
-              model={single}
-              ops={ops}
-              info={singleInfo}
-              select={single.installed ? engineSelect : undefined}
-            />
-            {!single.installed && engineSelect}
-          </>
-        ) : (
-          engineSelect
-        )}
+        {engine.available && setup}
+        {modelControls?.details}
+        {(!single || !single.installed) && engineSelect}
       </>
     ),
     notices:
@@ -229,15 +274,12 @@ function engineItem(ctx: Context, engine: EngineBackend): FamilyItem {
           <ModelFailure model={single} ops={ops} info={singleInfo} />
         </>
       ) : undefined,
-    body: (
-      <>
-        {hosted}
-        {details}
-      </>
-    ),
+    body: details,
+    hosted,
     defaultOpen: active && linked.length > 1,
+    jobActive: linked.some((model) => describeJob(model, ops).downloading),
     search: [engine.display_name, engine.id, engine.hint, engine.reason],
-    childSearch: linked.flatMap(modelSearchText),
+    childSearch: linked.map(modelSearchText),
     rank: {
       active,
       ready: engine.available,
@@ -278,6 +320,7 @@ function standaloneItem(ctx: Context, model: CatalogueModel): FamilyItem {
 /** Settings -> Models -> TTS / ASR: engines with their models, in one list. */
 export function EngineFamilyList({ family, footer }: { family: Family; footer?: ReactNode }) {
   const { t } = useTranslation();
+  const browsing = useContext(SettingsPageTitleContext) !== null;
   const engines = useEngines();
   const catalogue = useModelCatalogue();
   const ops = useModelOps();
@@ -289,7 +332,7 @@ export function EngineFamilyList({ family, footer }: { family: Family; footer?: 
   const models = familyModels(catalogue.data?.models, family);
   let items: FamilyItem[] | undefined;
   if (state) {
-    const ctx: Context = { family, state, models, ops, select, t };
+    const ctx: Context = { browsing, family, state, models, ops, select, t };
     const claimed = state.backends.flatMap((engine) =>
       modelsForEngine(engine.id, models, engine.curated_models),
     );

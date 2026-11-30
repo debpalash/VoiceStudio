@@ -34,11 +34,11 @@ function diagnosticBuildConfig(): unknown {
     }
   }
   try {
-    const opened = fstatSync(fd);
-    if (!opened.isFile() || opened.size > 4096) return {};
+    const opened = fstatSync(fd, { bigint: true });
+    if (!opened.isFile() || opened.size > 4096n) return {};
     // Check the name only after opening; read exclusively from the validated
     // descriptor. This also rejects links on platforms without NOFOLLOW.
-    const named = lstatSync(file);
+    const named = lstatSync(file, { bigint: true });
     if (!named.isFile() || opened.dev !== named.dev || opened.ino !== named.ino) return {};
     // The extra byte detects concurrent growth without reading an unbounded
     // file. NOFOLLOW plus the identity check also fails closed on replacement.

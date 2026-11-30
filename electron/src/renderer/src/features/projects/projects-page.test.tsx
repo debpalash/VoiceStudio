@@ -1,5 +1,5 @@
 import { beforeEach, afterEach, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import '@/i18n';
 
@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   api: vi.fn(),
   remove: vi.fn(),
   detach: vi.fn(),
+  open: vi.fn(() => true),
   edit: vi.fn(),
   replace: vi.fn(),
   active: false,
@@ -24,6 +25,11 @@ vi.mock('@/components/pipeline-failure', () => ({
 }));
 vi.mock('@/components/profile-avatar', () => ({ ProfileAvatar: () => null }));
 vi.mock('@tanstack/react-router', () => ({
+  Link: ({ to, children, ...props }: any) => (
+    <a href={to} {...props}>
+      {children}
+    </a>
+  ),
   useNavigate: () => vi.fn(),
   useSearch: () => '',
   useLocation: () => undefined,
@@ -40,9 +46,10 @@ vi.mock('@/lib/api/client', () => ({
 }));
 vi.mock('../dub/dub-session', () => ({
   useDubSession: () => ({ phase: mocks.active ? 'generating' : 'idle' }),
+  dubSession: { state: {} },
   detachDubProject: mocks.detach,
   attachDubProject: vi.fn(),
-  openDubProject: vi.fn(),
+  openDubProject: mocks.open,
 }));
 vi.mock('../longform/longform-session', () => ({
   useLongformSession: () => ({ active: mocks.active }),
@@ -142,6 +149,25 @@ it('confirms single export deletion, supports cancellation, and refreshes the li
   expect(deletions().map(([path]) => path)).toEqual(['/export/history/same']);
   showFilter(/^All projects/);
   expect(screen.getByRole('checkbox', { name: 'Select Dub project' })).toBeTruthy();
+});
+
+it('leaves the current draft alone when a project load completes after leaving the library', async () => {
+  await mount();
+  const original = mocks.api.getMockImplementation()!;
+  let complete!: (project: unknown) => void;
+  let signal: AbortSignal | undefined;
+  mocks.api.mockImplementation(async (path, options) => {
+    if (path !== '/projects/same') return original(path, options);
+    signal = options?.signal;
+    return new Promise(resolve => { complete = resolve; });
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Dub project' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+  await waitFor(() => expect(signal).toBeDefined());
+  cleanup();
+  expect(signal?.aborted).toBe(true);
+  await act(async () => { complete({ id: 'same', name: 'Dub project' }); });
+  expect(mocks.open).not.toHaveBeenCalled();
 });
 
 it('bulk deletion retains failures for retry and does not repeat successful deletes', async () => {
@@ -265,4 +291,22 @@ it('opens a saved story through the explicit replacement boundary', async () => 
     ),
   );
   expect(mocks.edit).not.toHaveBeenCalled();
+});
+
+it('restores matching projects when clearing an empty search from the results pane', async () => {
+  await mount();
+  const search = screen.getByRole('searchbox');
+  fireEvent.change(search, { target: { value: 'missing project' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Clear search' }));
+  expect(search).toHaveValue('');
+  expect(screen.getByRole('checkbox', { name: 'Select Saved story' })).toBeVisible();
+});
+
+it('links an empty transcripts library to its workspace', async () => {
+  await mount();
+  showFilter(/^Transcripts/);
+  expect(screen.getByRole('link', { name: 'Transcribe' })).toHaveAttribute(
+    'href',
+    '/transcriptions',
+  );
 });

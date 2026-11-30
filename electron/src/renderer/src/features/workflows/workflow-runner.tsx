@@ -13,7 +13,7 @@ import { workflowOperations } from './workflow-operations';
 import { readWorkflowRun, writeWorkflowRun } from './workflow-run-store';
 
 function AudioOutput({ audio }: { audio: Blob }) {
-  const [url, setUrl] = useState('');
+  const [url, setUrl] = useState<string>();
   useEffect(() => {
     const next = URL.createObjectURL(audio);
     setUrl(next);

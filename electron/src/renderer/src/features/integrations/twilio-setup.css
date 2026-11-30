@@ -33,12 +33,12 @@
 }
 .twilio-pill[data-status='ready'] {
   border-color: color-mix(in srgb, var(--primary) 35%, var(--border));
-  color: var(--primary);
+  color: var(--accent-text);
 }
 .twilio-pill[data-status='live'] {
   border-color: color-mix(in srgb, var(--primary) 45%, var(--border));
   background: color-mix(in srgb, var(--primary) 12%, transparent);
-  color: var(--primary);
+  color: var(--accent-text);
 }
 .twilio-pill[data-status='attention'] {
   border-color: color-mix(in srgb, var(--destructive) 40%, var(--border));
@@ -112,7 +112,7 @@
 .twilio-step-badge[data-status='done'] {
   border-color: color-mix(in srgb, var(--primary) 30%, transparent);
   background: color-mix(in srgb, var(--primary) 10%, transparent);
-  color: var(--primary);
+  color: var(--accent-text);
 }
 .twilio-step-fieldset {
   display: grid;
@@ -211,14 +211,14 @@
 .twilio-secret > svg {
   width: 15px;
   height: 15px;
-  color: var(--primary);
+  color: var(--accent-text);
 }
 .twilio-own {
   margin-left: auto;
   padding: 1px 6px;
   border-radius: 99px;
   background: color-mix(in srgb, var(--primary) 12%, transparent);
-  color: var(--primary);
+  color: var(--accent-text);
   font-size: 10px;
 }
 
@@ -262,7 +262,7 @@
   color: var(--muted-foreground);
 }
 .twilio-substeps a {
-  color: var(--primary);
+  color: var(--accent-text);
   text-decoration: underline;
   text-underline-offset: 3px;
 }
@@ -358,7 +358,7 @@
   color: var(--muted-foreground);
 }
 .twilio-checklist svg.is-ok {
-  color: var(--primary);
+  color: var(--accent-text);
 }
 .twilio-checklist small {
   display: block;

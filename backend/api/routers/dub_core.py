@@ -307,14 +307,18 @@ def dub_parse_subtitle_text(req: ParseSubtitleTextRequest):
     }
 
 
-async def _read_subtitle_upload(file: UploadFile):
+async def _read_subtitle_upload(file: UploadFile, *, paired: bool = False):
     from services.text_upload import decode_text_upload
-    from services.srt_parser import parse_srt
+    from services.srt_parser import PairedSubtitleError, parse_srt
 
     raw = await file.read(_MAX_SUBTITLE_PASTE_CHARS + 1)
     if len(raw) > _MAX_SUBTITLE_PASTE_CHARS:
         raise HTTPException(status_code=413, detail="Subtitle file exceeds 2 MB.")
-    result = parse_srt(decode_text_upload(raw))
+    content = decode_text_upload(raw)
+    try:
+        result = parse_srt(content, paired=paired)
+    except PairedSubtitleError as exc:
+        raise HTTPException(422, {"code": "dub_paired_timing", "message": str(exc)}) from exc
     if not result.segments:
         raise HTTPException(status_code=400, detail="No valid subtitle cues found.")
     if max(seg["end"] for seg in result.segments) > _MAX_SUBTITLE_TIMELINE_S:
@@ -325,11 +329,93 @@ async def _read_subtitle_upload(file: UploadFile):
     return result
 
 
+async def _paired_subtitle_rows(source, translated):
+    target = await _read_subtitle_upload(translated, paired=True)
+    if (source.skipped_cues or target.skipped_cues or source.dropped_overlaps or target.dropped_overlaps or
+            len(source.segments) != len(target.segments)):
+        raise HTTPException(422, "Both subtitle files need one valid cue per line.")
+    rows = []
+    for original, translation in zip(source.segments, target.segments):
+        if min(original["end"], translation["end"]) <= max(original["start"], translation["start"]):
+            raise HTTPException(422, "Each translated cue must overlap its corresponding source cue.")
+        rows.append({**translation, "start": original["start"], "end": original["end"],
+                     "text_original": original["text"]})
+    return rows
+
+
+@router.post("/dub/import-paired-srt/{job_id}", dependencies=[Depends(require_admin)])
+async def dub_import_paired_srt(job_id: str, file: UploadFile = File(...),
+                                translated: UploadFile = File(...), target: str = Form(...)):
+    """Import corresponding source and translated cues against prepared media."""
+    from services.speaker_clone import (
+        MAX_REF_DURATION_S, MIN_SEGMENT_REF_DURATION_S, auto_profile_id, build_cast_sources,
+    )
+
+    _safe_lang_or_400(target)
+    job = _get_job(job_id)
+    directory = _safe_job_dir(job_id)
+    if not job or not directory or not os.path.isdir(directory):
+        raise HTTPException(404, "Prepared media not found.")
+    revision = segments_revision(job)
+    rows = await _paired_subtitle_rows(await _read_subtitle_upload(file, paired=True), translated)
+    audio = next((p for p in (job.get("vocals_path"), job.get("audio_path"))
+                  if p and os.path.isfile(p)), None)
+    if not audio:
+        raise HTTPException(409, "The original audio is unavailable.")
+
+    def prepare():
+        # Seek directly to each cue so long recordings need only one clip in memory.
+        run_dir = dub_pipeline.new_reference_run_dir(directory)
+        refs = {}
+        try:
+            with sf.SoundFile(audio) as source:
+                for row in rows:
+                    start = round(row["start"] * source.samplerate)
+                    end = round(row["end"] * source.samplerate)
+                    if end > len(source) + round(source.samplerate / 1000):
+                        raise HTTPException(422, "A subtitle cue extends beyond the original audio.")
+                    row["translations"] = {target: row["text"]}
+                    duration = round(row["end"] - row["start"], 3)  # Subtitle timestamps use milliseconds.
+                    if not MIN_SEGMENT_REF_DURATION_S <= duration <= MAX_REF_DURATION_S:
+                        continue
+                    source.seek(start)
+                    samples = source.read(end - start, dtype="float32", always_2d=True)
+                    key = str(row["id"])
+                    path = os.path.join(run_dir, f"seg_ref_{key}.wav")
+                    _safe_soundfile_write(path, samples.mean(axis=1), source.samplerate)
+                    refs[key] = {"ref_audio": path, "ref_text": row["text_original"], "duration": duration}
+                    row["profile_id"] = auto_profile_id(row["speaker_id"])
+            with dub_pipeline._dub_jobs_lock:
+                if _dub_jobs.get(job_id) is not job or segments_revision(job) != revision:
+                    raise HTTPException(409, "The source changed during subtitle import.")
+                candidate = dict(job)
+                replace_source_segments(candidate, rows)
+                candidate.update(segment_clones=refs, speaker_clones={},
+                                 cast_sources=build_cast_sources(rows, None, refs))
+                previous_run = candidate.pop("ref_run", None)
+                if refs:
+                    candidate["ref_run"] = os.path.basename(run_dir)
+                _save_job(job_id, candidate, strict=True)
+                job.update(candidate)
+                if not refs:
+                    job.pop("ref_run", None)
+            if previous_run:
+                previous_dir = os.path.join(os.path.dirname(run_dir), os.path.basename(previous_run))
+                dub_pipeline.discard_reference_run(previous_dir, job)
+        finally:
+            dub_pipeline.discard_reference_run(run_dir, job)
+
+    await asyncio.to_thread(prepare)
+    return {"segments": rows, "stats": {"imported": len(rows)}}
+
+
 @router.post("/dub/validate-srt", dependencies=[Depends(require_admin)])
-async def dub_validate_srt(file: UploadFile = File(...)):
+async def dub_validate_srt(file: UploadFile = File(...), translated: Optional[UploadFile] = None):
     """Validate a selected subtitle file without starting or changing a job."""
     try:
-        result = await _read_subtitle_upload(file)
+        result = await _read_subtitle_upload(file, paired=translated is not None)
+        if translated is not None:
+            await _paired_subtitle_rows(result, translated)
         return {"imported": len(result.segments)}
     finally:
         await file.close()
@@ -492,23 +578,36 @@ def _select_downloaded_caption_track(
     if not available:
         return None
     preferred_tag = (preferred or "").strip().lower().replace("_", "-")
-    preferred_base = preferred_tag.split("-", 1)[0]
 
-    def rank(key: str) -> tuple[int, int, int, str]:
-        tag = key.strip().lower().replace("_", "-")
-        base = tag.split("-", 1)[0]
-        if preferred_tag:
-            language_rank = 0 if tag == preferred_tag else 1 if base == preferred_base else 2
-        else:
-            language_rank = 0
-        return (
-            language_rank,
-            0 if tag.endswith("-orig") else 1,
-            0 if "-" not in tag else 1,
-            tag,
-        )
+    def tag(key: str) -> str:
+        return key.strip().lower().replace("_", "-")
 
-    return min(available, key=rank)
+    def detected_base(key: str) -> str | None:
+        language = _detected_source_lang(key)
+        if language == "zh":
+            script = re.match(r"zh-(hans|hant)(?:-|$)", tag(key))
+            if script:
+                return "cmn-" + script.group(1)
+        return language
+
+    def base(key: str) -> str:
+        return detected_base(key) or tag(key)
+
+    preferred_base = detected_base(preferred_tag)
+    if preferred_base:
+        compatible = {"zh", "cmn-hans", "cmn-hant"} if preferred_base == "zh" else {preferred_base}
+        available = [key for key in available if base(key) in compatible]
+    else:
+        originals = [key for key in available if tag(key).endswith("-orig")]
+        available = originals or available
+        # Multiple authored languages do not identify the language actually spoken.
+        # Let the renderer take its ordinary transcription path in that case.
+        if len({base(key) for key in available}) > 1:
+            return None
+
+    return min(available, key=lambda key: (
+        tag(key) != preferred_tag, not tag(key).endswith("-orig"), "-" in tag(key), tag(key),
+    ), default=None)
 
 
 def _prepare_downloaded_caption_segments(cues: list[dict], duration: float) -> list[dict]:
@@ -600,10 +699,10 @@ def dub_use_downloaded_captions(job_id: str):
         raise HTTPException(status_code=404, detail="No downloaded captions are available")
     caption_lang = _select_downloaded_caption_track(
         tracks,
-        job.get("source_lang_override") or job.get("source_lang"),
+        job.get("source_lang_override") or job.get("source_lang") or job.get("media_language"),
     )
     if caption_lang is None:
-        raise HTTPException(status_code=404, detail="No downloaded captions are available")
+        raise HTTPException(status_code=404, detail="No downloaded caption track identifies the spoken language")
     segments = _prepare_downloaded_caption_segments(
         tracks[caption_lang],
         float(job.get("duration") or 0.0),

@@ -111,6 +111,18 @@ class TestSegmentsI18n:
 
 
 class TestPerLanguageSubtitles:
+    @pytest.mark.parametrize(("extension", "separator"), [("srt", ","), ("vtt", ".")])
+    def test_silent_cue_is_omitted_for_the_selected_track(self, client, two_track_job, extension, separator):
+        job_id, job = two_track_job
+        job["segments_i18n"]["es"]["a1"] = ""
+        response = client.get(f"/dub/{extension}/{job_id}", params={"lang": "es"})
+        assert response.status_code == 200
+        assert "hello world" not in response.text
+        assert "ohe prithibi" not in response.text
+        assert f"1\n00:00:01{separator}000 --> 00:00:02{separator}000\nhasta pronto" in response.text
+        dual = client.get(f"/dub/{extension}/{job_id}", params={"lang": "es", "dual": "true"})
+        assert "<i>hello world</i>" in dual.text
+
     def test_srt_lang_selects_that_tracks_text(self, client, two_track_job):
         """FAILED pre-fix: both languages returned the last-generated text."""
         job_id, _ = two_track_job
@@ -194,6 +206,15 @@ class TestSegmentsForLang:
         _segments_for_lang(job, "de")
         assert job["segments"][0]["text"] == "uno"
 
+    def test_preserves_silent_cue_on_an_earlier_track(self):
+        from api.routers.dub_export import _segments_for_lang
+        job = {
+            "segments": [{"id": "a1", "start": 0.0, "end": 1.0, "text": "Bonjour"}],
+            "segments_i18n": {"es": {"a1": ""}, "fr": {"a1": "Bonjour"}},
+        }
+        assert _segments_for_lang(job, "es")[0]["text"] == ""
+        assert _segments_for_lang(job, "fr")[0]["text"] == "Bonjour"
+
     def test_malformed_i18n_shapes_are_ignored(self):
         from api.routers.dub_export import _segments_for_lang
         segs = [{"id": "a1", "start": 0.0, "end": 1.0, "text": "uno"}]
@@ -203,6 +224,17 @@ class TestSegmentsForLang:
 
 
 class TestBurnSrtPerLanguage:
+    def test_burn_omits_a_silent_cue_on_the_selected_track(self, tmp_path, two_track_job):
+        from pathlib import Path
+        from api.routers.dub_export import _write_burn_srt
+
+        _, job = two_track_job
+        job["segments_i18n"]["es"]["a1"] = ""
+        output = _write_burn_srt(job, str(tmp_path), "silent", dual=False, lang="es")
+        assert Path(output).read_text(encoding="utf-8") == "1\n00:00:01,000 --> 00:00:02,000\nhasta pronto\n"
+        job["segments_i18n"]["es"]["a2"] = ""
+        assert _write_burn_srt(job, str(tmp_path), "all_silent", dual=False, lang="es") is None
+
     def test_burn_uses_named_tracks_text(self, tmp_path, two_track_job):
         from api.routers.dub_export import _write_burn_srt
         _, job = two_track_job

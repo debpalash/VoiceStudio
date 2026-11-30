@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { TriangleAlertIcon } from 'lucide-react';
+import { FileDownIcon, TriangleAlertIcon } from 'lucide-react';
 import type {
   BackendStatus,
   SetupConnectionCheck as ConnectionCheckResult,
@@ -64,6 +64,7 @@ export function SetupLogButton() {
           }
         }}
       >
+        <FileDownIcon className="size-3.5" aria-hidden="true" />
         {t('setupHelp.download_log')}
       </Button>
       {failed && (

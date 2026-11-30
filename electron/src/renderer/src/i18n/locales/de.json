@@ -128,6 +128,8 @@
     "copied": "Kopiert"
   },
   "homeUi": {
+    "continueWorking": "Weiterarbeiten",
+    "startCreating": "Neues erstellen",
     "subtitle": "Deine quelloffene, vollständig lokale Alternative zu ElevenLabs — Stimmen klonen und gestalten, Videos synchronisieren, diktieren, transkribieren und Hörbücher in 646 Sprachen erstellen.",
     "all": "Alle",
     "allContributors": "Alle Mitwirkenden",
@@ -425,6 +427,7 @@
     "expand": "Bereich ausklappen"
   },
   "modelSettings": {
+    "searchModels": "Modelle oder Anbieter suchen",
     "localModelEnvironmentOverride": "Eine Umgebungsvariable hat Vorrang; der gespeicherte Ordner wird nicht verwendet:",
     "localModelHint": "Nur vollständige OmniVoice- oder quantisierte MLX-Qwen3-TTS-Base oder VoiceDesign-Checkpoints. Fehlende oder inkompatible lokale Dateien führen zu einem Fehler, niemals zu einem automatischen Download.",
     "localModelReset": "Standard verwenden",
@@ -467,6 +470,9 @@
     "dictation_enabled": "Diktat aktivieren"
   },
   "modelMaintenance": {
+    "installForDevice": "Für {{device}} installieren",
+    "installRuntime": "Laufzeitumgebung installieren",
+    "downloadWeights": "Modellgewichte laden",
     "download": "Herunterladen",
     "install": "Installieren",
     "installing": "arbeiten",
@@ -520,7 +526,6 @@
     "capture": "Diktat starten",
     "capture_failed": "Das Diktat konnte nicht gestartet werden. Prüfe den Mikrofonzugriff und versuche es erneut.",
     "empty_search_title": "Keine passenden Transkriptionen",
-    "empty_search_desc": "Versuchen Sie es mit einem anderen Suchbegriff.",
     "copy": "Kopieren",
     "delete": "Löschen",
     "segments_title": "Segmente",
@@ -729,6 +734,9 @@
     "engine_cannot_reuse_sample": "{{engine}} kann kein Referenzaudio verwenden und diese gespeicherte Stimme daher nicht aus ihrem Sample neu erzeugen. Wechsle zu einer Engine mit Stimmklonen, etwa OmniVoice."
   },
   "dub": {
+    "project_setup": "Projekteinstellungen",
+    "clip_takes": "Aufnahme für den Clip-Export wählen",
+    "clip_latest": "Immer die neueste Aufnahme verwenden",
     "timing_label": "Timing",
     "timing_concise": "Kurz",
     "timing_stretch_video": "Video strecken",
@@ -763,6 +771,7 @@
     "transcript": "Transkript",
     "generate_dub": "Dub generieren",
     "upload_transcribe": "Hochladen und transkribieren",
+    "prep_captions": "Untertitel werden heruntergeladen…",
     "prep_download": "Video wird heruntergeladen…",
     "prep_extract": "Audio extrahieren…",
     "prep_demucs": "Trennung von Gesang und Musik (Demucs)…",
@@ -836,6 +845,8 @@
     "keep_source_text": "Originaltext behalten (ohne Übersetzung)",
     "qc_btn": "Überprüfen des Dub-Timings (Second-Pass-Check)",
     "verify": "Prüfen",
+    "cue_value_range": "Gib einen Wert zwischen {{min}} und {{max}} ein.",
+    "qc_saved_mix": "Der gespeicherte Mix wurde geprüft. Erzeuge bearbeitete Zeilen neu, um sie zu prüfen.",
     "qc_result": "{{flagged}} von {{total}} Zeilen müssen möglicherweise erneut abgehört werden",
     "qc_clean": "Alle {{total}}-Zeilen stimmen mit dem Skript überein",
     "qc_failed": "Zeitprüfung fehlgeschlagen: {{message}}",
@@ -956,8 +967,6 @@
     "issue_fast": "Das Audio wurde um mehr als das 1,5-Fache beschleunigt.",
     "issue_fast_solution": "Zuerst anhören. Falls zu schnell, Text kürzen oder Intervall verlängern und diesen Abschnitt neu erzeugen.",
     "regen_one": "Diesen Abschnitt neu erzeugen…",
-    "listen_complete": "Komplette Synchronisation anhören",
-    "listen_saved_hint": "Spielt die gespeicherte, zusammengesetzte Spur mit Zeitanpassungen ab. Es wird keine Sprache erzeugt.",
     "watch_video": "Video ansehen",
     "export_destination_hint": "Beim Export öffnet sich ein Fenster zur Auswahl von Dateiname und Ordner.",
     "export_saved": "Datei gespeichert",
@@ -985,7 +994,6 @@
     "flow_individual_hint": "Eine Audiodatei je Untertitel. Genauere Zeiten, aber möglicherweise abgehackte Sprache.",
     "flow_prepare_hint": "Zuerst wird das Material vorbereitet. Dieser Schritt erzeugt keine Stimme.",
     "flow_replace_srt": "Das Ersetzen der SRT ändert den Projekttext. Prüfen Sie die Vorbereitung, bevor Sie fortfahren.",
-    "flow_ready": "Synchronisation fertig · vollständige Tonspur zusammengesetzt",
     "flow_listened": "Ich habe das Ergebnis angehört (optional)",
     "flow_continue_count": "Fortsetzen · {{amount}} neue Audios",
     "flow_generate_count": "Synchronisation erzeugen · {{amount}} neue Audios",
@@ -1032,6 +1040,7 @@
     "mirror_none": "Keine Zeile benötigte eine Anweisung"
   },
   "common": {
+    "empty": "Noch nichts hier",
     "stop": "Stopp",
     "resume": "Fortsetzen",
     "paused": "Pausiert",
@@ -1462,7 +1471,7 @@
     "terminal_command_conflict": "{{path}} gehört zu einer anderen Installation, daher hat VoiceStudio es nicht verändert.",
     "close_to_tray": "Beim Schließen im Infobereich weiterlaufen",
     "close_to_tray_desc": "Beim Schließen des Fensters wird VoiceStudio im Infobereich ausgeblendet statt beendet, laufende Aufgaben laufen weiter. Über das Symbol im Infobereich wieder öffnen und dort „Beenden“ wählen. Auf manchen Linux-Desktops braucht das Symbol AppIndicator-Unterstützung; VoiceStudio erneut zu starten öffnet das Fenster ebenfalls wieder.",
-    "close_to_tray_failed": "Diese Einstellung konnte nicht gespeichert werden. Versuche es erneut.",
+    "save_failed": "Diese Einstellung konnte nicht gespeichert werden. Versuche es erneut.",
     "review_mode_on": "Rezension",
     "review_mode_off": "Schnellfeuer",
     "translate_agent": "Agententauglich",
@@ -1547,6 +1556,7 @@
     "python_runtime_repair_blocked": "Für diesen Interpreter ist keine automatische Installation möglich. Wählen Sie eine andere Umgebung."
   },
   "gallery": {
+    "empty_favorites": "Noch keine Favoriten",
     "all_voices": "Alle Stimmen ({{count}})",
     "saving": "Sparen…",
     "trim": "Trimmen",
@@ -1747,6 +1757,11 @@
     "story": "Geschichte"
   },
   "projectActions": {
+    "open_discard_inputs": "„{{name}}“ öffnen? Dadurch wird der aktuelle Entwurf ersetzt und die Auswahl von Medien und Untertiteln gelöscht.",
+    "saved_snapshot": "Die Momentaufnahme wurde gespeichert. Dein aktueller Entwurf bleibt geöffnet.",
+    "switch": "Projekt wechseln",
+    "save_new": "Speichern und neues Projekt starten",
+    "start_unsaved": "Ohne Speichern starten",
     "open": "„{{name}}“ öffnen und den aktuellen Entwurf ersetzen? Speichere zuerst deine Arbeit.",
     "save_copy": "Kopie speichern",
     "new": "Neues Projekt",
@@ -2327,6 +2342,8 @@
     "attest_clear": "Bestätigung entfernen"
   },
   "nav": {
+    "more_workspaces": "Weitere Arbeitsbereiche",
+    "pin_workspace": "{{name}} anheften",
     "home": "Start",
     "voice": "Stimme",
     "clone_short": "Klonen",
@@ -2392,6 +2409,14 @@
     "aria_replay": "Wiederholen Sie {{label}} durch den Transkriptor"
   },
   "setup": {
+    "drive_space": "{{free}} GiB frei · {{needed}} GiB benötigt",
+    "usage_stats": "Anonyme Nutzungsstatistik",
+    "welcome_title": "Willkommen bei VoiceStudio",
+    "welcome_runtime": "Lade zuerst die lokale Laufzeitumgebung herunter (mehrere GB). Sprachmodelle kannst du später hinzufügen.",
+    "reports_summary": "Technische Fehlerberichte mit Supermetry teilen.",
+    "analytics_summary": "Anonyme Nutzungs- und Einrichtungsstatistiken teilen.",
+    "choose_to_continue": "Wähle unter „{{section}}“ eine Option, um fortzufahren.",
+    "privacy_ready": "Die Datenschutzauswahl ist abgeschlossen.",
     "ready_desc": "Du kannst jetzt deine erste Stimme erstellen. Die Diktierfunktion kannst du jetzt oder später in den Einstellungen einrichten.",
     "system_preflight": "System-Preflight",
     "system_check_desc": "Prüfen Sie RAM, Festplatte, GPU, ffmpeg und Netzwerk. Blocker werden im Voraus gekennzeichnet, sodass Sie vor dem Herunterladen Bescheid wissen.",
@@ -2416,6 +2441,7 @@
     "hardware_cpu_no_nvidia": "Keine NVIDIA-GPU gefunden · CPU-Version (kleinerer Download)",
     "hardware_cpu_windows_arm": "Windows on Arm · CPU-Version",
     "hardware_cpu_explicit": "CPU-Version (von dir festgelegt)",
+    "configure_remote": "Remote-Backend einrichten",
     "use_other_computer": "VoiceStudio stattdessen auf einem anderen Computer verwenden",
     "help_label": "Hilfe zur Einrichtung",
     "help_install": "Installationsanleitung",
@@ -2565,6 +2591,8 @@
     }
   },
   "support": {
+    "sourceCode": "Quellcode",
+    "contributing": "Leitfaden zum Mitwirken",
     "tab_support": "Unterstützung",
     "tab_license": "Kommerzielle Lizenz",
     "toggle_label": "Support oder kommerzielle Lizenz",
@@ -2929,6 +2957,7 @@
     "pockettts_accepted_toast": "PocketTTS-Bedingungen akzeptiert."
   },
   "engines": {
+    "startGptSovitsServer": "Starte den GPT-SoVITS-Server mit {{file}} auf Port {{port}}.",
     "selectCpuFallback": "{{engine}}: läuft auf der CPU — {{reason}}",
     "selectWithCaveat": "Zu {{engine}} gewechselt — {{reason}}",
     "acceptLicense": "Lizenz akzeptieren",
@@ -3068,6 +3097,7 @@
     "complete": "Abgeschlossen"
   },
   "dubIntegrity": {
+    "pairedTiming": "Prüfe die Zeitstempel in beiden Untertiteldateien. Innerhalb jeder Datei müssen die Untertitel zeitlich geordnet sein und dürfen sich nicht überschneiden.",
     "missingSpeech": "Sprache fehlt oder ist nicht lesbar. Erzeuge das betroffene Segment vor dem Export erneut.",
     "timingOverflow": "Die Sprache überschreitet ihr Zeitfenster. Kürze die Übersetzung oder wähle ein festes Zeitfenster oder die Videostreckung.",
     "sourceChanged": "Die Untertitel haben sich während der Erstellung dieser Synchronisation geändert. Die vorherige Spur wurde beibehalten; erzeuge sie erneut, um die neuen Untertitel zu verwenden.",
@@ -4404,7 +4434,9 @@
     "title": "Die Einrichtung scheint festzuhängen",
     "stalled_hint": "Seit fünf Minuten kein Downloadfortschritt. Weiter warten, abbrechen und erneut versuchen oder Hilfe holen. Lade das Einrichtungsprotokoll zum Teilen herunter.",
     "download_log": "Einrichtungsprotokoll herunterladen",
-    "discord": "Hilfe auf Discord",
+    "discord_short": "Discord",
+    "cloud": "Cloud",
+    "discord": "Tritt unserem Discord bei",
     "check_connection": "Downloadverbindung prüfen",
     "checking": "Verbindung wird geprüft…",
     "use_cpu": "Stattdessen die CPU-Version installieren",

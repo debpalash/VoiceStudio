@@ -13,8 +13,11 @@ class CLIError(Exception):
 
 def scrub(value: str, secrets=()) -> str:
     for secret in secrets:
-        if secret:
-            value = value.replace(secret, '[redacted]')
+        # Requests send the normalized credential (BOM and whitespace dropped),
+        # so redact that form too, whatever form the caller registered.
+        for form in (secret, (secret or '').removeprefix('\ufeff').strip()):
+            if form:
+                value = value.replace(form, '[redacted]')
     value = re.sub(r'(?i)(bearer\s+)[^\s"<>]+', r'\1[redacted]', value)
     value = re.sub(r'(https?://)[^/\s@]+@', r'\1[redacted]@', value)
     value = re.sub(r'(?i)((?:api_key|token|password|pin)=)[^&\s]+', r'\1[redacted]', value)

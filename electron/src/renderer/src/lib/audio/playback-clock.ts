@@ -6,16 +6,31 @@ interface SeekRequest {
   time: number;
   play?: boolean;
   end?: number;
+  track?: string;
+  mediaSource?: string;
+  cue?: boolean;
 }
 
 interface PlaybackClock {
   time: number;
   duration: number;
   seek?: SeekRequest;
+  appliedSeek?: Pick<SeekRequest, 'id' | 'track'>;
 }
 
 const clocks = new Store<Record<string, PlaybackClock>>({});
 let seekId = 0;
+
+export function getPlaybackSeekId(source: string, track?: string): number {
+  const clock = clocks.state[source];
+  const matchingId = (request?: Pick<SeekRequest, 'id' | 'track'>) =>
+    request && (!track || !request.track || track === request.track) ? request.id : 0;
+  return matchingId(clock?.seek) || matchingId(clock?.appliedSeek);
+}
+
+export function getAppliedPlaybackSeekId(source: string): number {
+  return clocks.state[source]?.appliedSeek?.id ?? 0;
+}
 
 const emptyClock: PlaybackClock = { time: 0, duration: 0 };
 
@@ -30,31 +45,61 @@ export function publishPlaybackClock(source: string, time: number, duration: num
   }));
 }
 
-export function requestPlaybackSeek(source: string, time: number): void {
+export function requestPlaybackSeek(
+  source: string,
+  time: number,
+  { track, mediaSource, cue, deferClamping = false }: {
+    track?: string;
+    mediaSource?: string;
+    cue?: boolean;
+    deferClamping?: boolean;
+  } = {},
+): void {
   if (!Number.isFinite(time)) return;
   const current = clocks.state[source] || emptyClock;
-  const target = Math.max(0, Math.min(time, current.duration || time));
+  const target = Math.max(0, deferClamping ? time : Math.min(time, current.duration || time));
+  const seek = { id: ++seekId, time: target, track, mediaSource, cue };
   clocks.setState((state) => ({
     ...state,
     [source]: {
       ...current,
-      time: target,
-      seek: { id: ++seekId, time: target },
+      time: deferClamping ? current.time : target,
+      seek,
     },
   }));
 }
 
-export function requestPlaybackRange(source: string, start: number, end: number): void {
+export function requestPlaybackRange(
+  source: string,
+  start: number,
+  end: number,
+  track?: string,
+  mediaSource?: string,
+): void {
   if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return;
   const current = clocks.state[source] || emptyClock;
-  const target = Math.max(0, Math.min(start, current.duration || start));
-  const rangeEnd = Math.max(target, Math.min(end, current.duration || end));
+  const target = Math.max(0, start);
+  if (end <= target) return;
+  const seek = { id: ++seekId, time: target, play: true, end, track, mediaSource, cue: true };
   clocks.setState((state) => ({
     ...state,
     [source]: {
       ...current,
-      time: target,
-      seek: { id: ++seekId, time: target, play: true, end: rangeEnd },
+      seek,
+    },
+  }));
+}
+
+export function completePlaybackSeek(source: string, id: number, applied: boolean): void {
+  const clock = clocks.state[source];
+  const seek = clock?.seek;
+  if (seek?.id !== id) return;
+  clocks.setState((state) => ({
+    ...state,
+    [source]: {
+      ...clock,
+      seek: undefined,
+      appliedSeek: applied ? { id, track: seek.track } : clock.appliedSeek,
     },
   }));
 }
@@ -70,6 +115,10 @@ export function resetPlaybackClock(source: string): void {
 
 export function usePlaybackClock(source: string): PlaybackClock {
   return useStore(clocks, (state) => state[source] || emptyClock);
+}
+
+export function getPlaybackSeek(source: string): SeekRequest | undefined {
+  return clocks.state[source]?.seek;
 }
 
 export function usePlaybackSeek(source: string): SeekRequest | undefined {

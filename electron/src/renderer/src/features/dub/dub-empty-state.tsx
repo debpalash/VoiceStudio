@@ -75,19 +75,18 @@ export function DubProgress({
 export function DubEmptyState({
   session,
   busy,
-  stage,
   localPreview,
   demo,
+  preparation,
   onChangeFile,
 }: {
   session: DubSession;
   busy: boolean;
-  /** Translation key of the running stage. */
-  stage: string;
   /** Object URL of the file picked in this window, when the sidebar shows no preview. */
   localPreview?: string;
   /** The sample comparison, shown only while nothing is loaded. */
   demo?: ReactNode;
+  preparation?: ReactNode;
   onChangeFile: () => void;
 }) {
   const { t } = useTranslation();
@@ -100,13 +99,29 @@ export function DubEmptyState({
   );
   if (!session.jobId)
     return (
-      <div className="mx-auto flex min-h-[24rem] w-full max-w-5xl flex-col items-center justify-center px-6 text-center">
-        <div className="mb-3 flex size-12 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-          <FilmIcon className="size-6" />
-        </div>
-        <h2 className="text-lg font-semibold">{t('dub.video_dubbing_studio')}</h2>
-        <p className="mt-2 text-sm text-muted-foreground">{t('dub.supported_formats')}</p>
-        {demo && <div className="mt-4 w-full">{demo}</div>}
+      <div className="mx-auto w-full max-w-3xl space-y-5 px-1 pb-6 pt-[clamp(1rem,6vh,4rem)]">
+        <header className="flex items-center gap-4">
+          <span className="grid size-12 shrink-0 place-items-center rounded-2xl border border-primary/20 bg-primary/10 text-primary">
+            <FilmIcon aria-hidden="true" className="size-6" />
+          </span>
+          <h2 className="text-2xl font-semibold tracking-tight">{t('dub.video_dubbing_studio')}</h2>
+        </header>
+        {preparation}
+        {demo && (
+          <details
+            className="rounded-xl border border-border/60"
+            onToggle={(event) => {
+              if (!event.currentTarget.open)
+                event.currentTarget.querySelectorAll<HTMLMediaElement>('audio, video')
+                  .forEach((media) => media.pause());
+            }}
+          >
+            <summary className="cursor-pointer rounded-xl px-4 py-3 text-sm font-medium focus-visible:outline-ring">
+              {t('demo.dubbing_title')}
+            </summary>
+            <div className="px-2 pb-2">{demo}</div>
+          </details>
+        )}
       </div>
     );
   const issue = session.inputIssue;
@@ -132,16 +147,12 @@ export function DubEmptyState({
         <h2 className="truncate text-base font-semibold" title={session.filename}>
           {compactSourceLabel(session.filename)}
         </h2>
-        {busy ? (
-          <p role="status" className="text-sm text-muted-foreground">
-            {t(stage)}
-          </p>
-        ) : issue ? (
+        {!busy && issue && (
           <p role="status" className="flex items-center justify-center gap-1.5 text-sm">
             <TriangleAlertIcon aria-hidden="true" className="size-4 shrink-0 text-warning" />
             {t(DUB_INPUT_ISSUE_KEYS[issue])}
           </p>
-        ) : null}
+        )}
       </div>
       {issue && !busy && (
         <Button size="sm" variant="outline" onClick={onChangeFile}>

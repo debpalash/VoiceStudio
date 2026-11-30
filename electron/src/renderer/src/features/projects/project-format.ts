@@ -1,6 +1,15 @@
 import { translationTargetCode } from '@/lib/translation-targets';
 import { restoreDubDraft } from '../dub/dub-draft';
 import type { DubSession } from '../dub/dub-session';
+export function timestamp(value: number | string | undefined): number {
+  if (!value) return 0;
+  if (typeof value === 'number') return value < 1e12 ? value * 1000 : value;
+  const numeric = Number(value);
+  if (Number.isFinite(numeric)) return timestamp(numeric);
+  const parsed = Date.parse(value);
+  return Number.isNaN(parsed) ? 0 : parsed;
+}
+
 export interface DubProject {
   id: string;
   name: string;
@@ -60,6 +69,8 @@ export function projectSession(project: DubProject, defaults: DubSession): DubSe
       voiceMatch: s.voiceMatch,
       generatedTiming: s.generatedTiming,
       fingerprintsByLang: s.segHashesByLang,
+      cuePlaybackByLang: s.cuePlaybackByLang,
+      publishedRevisionByLang: s.publishedRevisionByLang,
       generatedRequestKeys: s.generatedRequestKeys,
       exportedRequestKeys: s.exportedRequestKeys,
       lastGenerationError: s.lastGenerationError,
@@ -112,11 +123,13 @@ export function projectPayload(session: DubSession, name: string) {
             burnSubs: session.exportOptions.burn,
             dualSubs: session.exportOptions.dual,
             karaokeSubs: session.exportOptions.karaoke,
-            exportTracks: Object.fromEntries(
-              ['original', ...session.tracks, ...(session.exportOptions.excluded || [])].map(
-                (code) => [code, !session.exportOptions?.excluded?.includes(code)],
-              ),
-            ),
+            exportTracks: session.exportOptions.excluded
+              ? Object.fromEntries(
+                  ['original', ...session.tracks, ...session.exportOptions.excluded].map(
+                    (code) => [code, !session.exportOptions?.excluded?.includes(code)],
+                  ),
+                )
+              : undefined,
           }
         : {}),
       fitOptions: session.fitOptions,
@@ -131,6 +144,8 @@ export function projectPayload(session: DubSession, name: string) {
       voiceMatch: session.voiceMatch,
       generatedTiming: session.generatedTiming,
       segHashesByLang: session.fingerprintsByLang,
+      cuePlaybackByLang: session.cuePlaybackByLang,
+      publishedRevisionByLang: session.publishedRevisionByLang,
       generatedRequestKeys: session.generatedRequestKeys,
       exportedRequestKeys: session.exportedRequestKeys,
       lastGenerationError: session.lastGenerationError,

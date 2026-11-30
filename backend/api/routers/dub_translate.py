@@ -652,6 +652,11 @@ async def dub_translate(req: TranslateRequest):
                         )
                     return decoded
 
+                def _nllb_result(seg, text):
+                    if not isinstance(text, str) or not text.strip():
+                        return {"id": seg.id, "text": seg.text, "error": "empty translation"}
+                    return {"id": seg.id, "text": text}
+
                 # A target-language BOS token is shared by a forward pass, so
                 # group mixed-language rows first. Preserve request order in
                 # the final response even though groups render independently.
@@ -701,7 +706,7 @@ async def dub_translate(req: TranslateRequest):
                             for index, seg in batch:
                                 try:
                                     translated_text = _generate_rows([(index, seg)], target)[0]
-                                    results_by_index[index] = {"id": seg.id, "text": translated_text}
+                                    results_by_index[index] = _nllb_result(seg, translated_text)
                                 except Exception as row_error:
                                     results_by_index[index] = {
                                         "id": seg.id,
@@ -710,7 +715,7 @@ async def dub_translate(req: TranslateRequest):
                                     }
                             continue
                         for (index, seg), translated_text in zip(batch, translated_texts):
-                            results_by_index[index] = {"id": seg.id, "text": translated_text}
+                            results_by_index[index] = _nllb_result(seg, translated_text)
 
                 return [results_by_index[index] for index in range(len(req.segments))]
 

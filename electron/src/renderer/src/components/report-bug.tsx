@@ -1,3 +1,4 @@
+import { BugIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { composeBugReportUrl } from '@shared/utils/bugReportDocument';
@@ -365,6 +366,7 @@ export function ReportBug({
             setDialogOpen(true);
           }}
         >
+          {variant === 'ghost' && <BugIcon className="size-3.5" aria-hidden="true" />}
           {t(busy ? 'common.loading' : 'reportBug.label')}
         </Button>
         {failed && (

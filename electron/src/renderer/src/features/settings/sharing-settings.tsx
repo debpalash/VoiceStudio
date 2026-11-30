@@ -228,7 +228,6 @@ export function SharingSettings() {
   const state = network.data;
   return (
     <>
-      <RemoteBackendSettings />
       <SettingsSection icon={WifiIcon} title={t('sharing.title')}>
         <SettingsRow
           id="sharing-lan"
@@ -267,7 +266,7 @@ export function SharingSettings() {
           )}
         </SettingsRow>
         {state?.enabled && (
-          <div className="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-2 p-3.5">
             {state.lan_addresses.length === 0 && (
               <p className="text-sm text-muted-foreground">{t('network.no_interface')}</p>
             )}
@@ -450,6 +449,7 @@ export function SharingSettings() {
           </p>
         )}
       </SettingsSection>
+      <RemoteBackendSettings />
       <McpBindingsSettings />
     </>
   );

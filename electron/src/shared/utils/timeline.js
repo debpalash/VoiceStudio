@@ -208,8 +208,8 @@ export function snapCandidates({ onsets = [], prevEnd, nextStart, playhead, pxPe
  * Default = hard non-overlap: edges clamp exactly at the neighbour's
  * boundary (segments may touch, never cross). With allowOverlap (Alt held)
  * the edge may push up to MAX_OVERLAP past the neighbour. Reordering past a
- * neighbour is never possible. Resizes preserve MIN_SEG_DUR against the
- * opposite edge; moves preserve duration.
+ * neighbour is never possible. Resizes use the available room when a
+ * neighbour is less than MIN_SEG_DUR away. Moves preserve duration.
  */
 export function clampSegmentEdit(segments, index, mode, proposed, opts = {}) {
   const { allowOverlap = false, duration = Infinity } = opts;
@@ -219,24 +219,29 @@ export function clampSegmentEdit(segments, index, mode, proposed, opts = {}) {
   const give = allowOverlap ? MAX_OVERLAP : 0;
   const minStart = Math.max(0, prev ? prev.end - give : 0);
   const maxEnd = Math.min(duration, next ? next.start + give : duration);
+  const roundTime = (time) => +time.toFixed(3);
 
   let start;
   let end;
   if (mode === 'move') {
     const dur = seg.end - seg.start;
-    start = Math.max(minStart, Math.min(proposed.start, maxEnd - dur));
-    // Degenerate squeeze (neighbours closer than the segment is long):
-    // pin to the lower bound rather than producing start > end games.
-    if (start < minStart) start = minStart;
-    end = start + dur;
+    if (maxEnd - minStart + 1e-9 < dur) return { start: seg.start, end: seg.end };
+    start = Math.max(minStart, Math.min(roundTime(proposed.start), maxEnd - dur));
+    end = Math.min(maxEnd, start + dur);
+    const roundedEnd = roundTime(end);
+    if (Math.abs(roundedEnd - end) < 1e-9) end = Math.min(maxEnd, roundedEnd);
   } else if (mode === 'start') {
-    start = Math.min(Math.max(proposed.start, minStart), seg.end - MIN_SEG_DUR);
+    if (minStart >= seg.end) return { start: seg.start, end: seg.end };
+    const latestStart = Math.max(minStart, seg.end - MIN_SEG_DUR);
+    start = Math.min(Math.max(roundTime(proposed.start), minStart), latestStart);
     end = seg.end;
   } else {
-    end = Math.max(Math.min(proposed.end, maxEnd), seg.start + MIN_SEG_DUR);
+    if (maxEnd <= seg.start) return { start: seg.start, end: seg.end };
+    const earliestEnd = Math.min(maxEnd, seg.start + MIN_SEG_DUR);
+    end = Math.max(Math.min(roundTime(proposed.end), maxEnd), earliestEnd);
     start = seg.start;
   }
-  return { start: +start.toFixed(3), end: +end.toFixed(3) };
+  return { start, end };
 }
 
 /**
@@ -246,8 +251,9 @@ export function clampSegmentEdit(segments, index, mode, proposed, opts = {}) {
  *
  *  - A pure MOVE (duration preserved) touches ONLY start/end. Neither field
  *    is a generation input, so the segment stays cache-fresh.
- *  - Start/end round to milliseconds, matching clampSegmentEdit and SRT
- *    import. Rounding both edges to hundredths snapped the unedited edge
+ *  - Raw edits round to milliseconds, matching SRT import. Edits that went
+ *    through the clamp keep exact source and neighboring boundaries.
+ *    Rounding both edges to hundredths snapped the unedited edge
  *    and could turn a move of 1.234-3.456 into a resize at 1.23-3.46.
  *  - A RESIZE recomputes speed exactly like the old Regions handler:
  *    speed = +(original_duration / newDuration).toFixed(2), persisting the
@@ -257,13 +263,13 @@ export function clampSegmentEdit(segments, index, mode, proposed, opts = {}) {
  *    as "" but 1.0 as 1.0, so storing the literal would wrongly mark a
  *    never-speed-adjusted segment stale.
  */
-export function commitMoveResize(seg, { start, end }) {
-  const newStart = +start.toFixed(3);
-  const newEnd = +end.toFixed(3);
+export function commitMoveResize(seg, { start, end }, { preservePrecision = false, mode } = {}) {
+  const newStart = preservePrecision ? start : +start.toFixed(3);
+  const newEnd = preservePrecision ? end : +end.toFixed(3);
   const oldDur = seg.end - seg.start;
   const newDur = newEnd - newStart;
   // Classify the gesture before rounding: sub-millisecond imported edges can round differently.
-  const isMove = Math.abs(end - start - oldDur) < 0.0005;
+  const isMove = mode ? mode === 'move' : Math.abs(end - start - oldDur) < 0.0005;
   if (isMove) {
     return { ...seg, start: newStart, end: newEnd };
   }

@@ -44,13 +44,14 @@ export function WorkspaceHeader({ children }: { children: ReactNode }) {
         <Button
           variant="ghost"
           size="sm"
-          className="h-7 shrink-0 gap-1 px-1.5 text-muted-foreground hover:text-foreground"
-          aria-label={t('preferences.search')}
+          className="h-7 shrink-0 gap-1.5 rounded-full bg-muted px-2 text-muted-foreground hover:text-foreground @3xl:ms-2 @3xl:min-w-32 @3xl:px-3"
+          aria-keyshortcuts={isMac() ? 'Meta+K' : 'Control+K'}
           title={isMac() ? 'Command + K' : 'Ctrl + K'}
           onClick={() => window.dispatchEvent(new Event('voicestudio:commands'))}
         >
           <SearchIcon />
-          <span className="hidden text-xs font-medium lg:inline">{isMac() ? '⌘K' : 'Ctrl K'}</span>
+          <span className="sr-only @3xl:not-sr-only @3xl:text-xs">{t('preferences.search')}</span>{' '}
+          <span className="ms-auto hidden text-[11px] font-medium tabular-nums @3xl:inline">{isMac() ? '⌘K' : 'Ctrl K'}</span>
         </Button>
       </div>
     </header>

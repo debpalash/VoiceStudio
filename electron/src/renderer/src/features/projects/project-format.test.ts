@@ -100,6 +100,18 @@ it('saves and restores the full source duration when the last cue ends early', (
   expect(projectPayload({ ...session, duration: undefined }, 'Legacy draft').duration).toBe(5);
 });
 
+it('round-trips published playback revisions for saved tracks', () => {
+  const session = {
+    ...defaults,
+    tracks: ['es', 'fr'],
+    publishedRevisionByLang: { es: 'spanish-mix', fr: 'french-mix', de: 'removed-mix' },
+  };
+  const saved = projectPayload(session, 'Two published tracks');
+  expect(projectSession({ id: 'saved', ...saved }, defaults).publishedRevisionByLang).toEqual({
+    es: 'spanish-mix', fr: 'french-mix',
+  });
+});
+
 it('opens projects that only store modern export preferences', () => {
   const exportOptions = {
     preserveBg: false,
@@ -116,4 +128,10 @@ it('opens projects that only store modern export preferences', () => {
   expect(session.exportOptions).toMatchObject(exportOptions);
   const saved = projectPayload(session, 'Updated');
   expect(projectSession({ id: 'saved', ...saved }, defaults).exportOptions).toMatchObject(exportOptions);
+});
+
+it.each([{ excluded: undefined }, { excluded: [] }, { excluded: ['original'] }])('round-trips the MP4 exclusion preference $excluded', ({ excluded }) => {
+  const session = { ...defaults, jobId: 'job', tracks: ['fr'], exportOptions: { excluded } };
+  const saved = JSON.parse(JSON.stringify(projectPayload(session, 'Dub')));
+  expect(projectSession({ ...saved, id: 'job' }, defaults).exportOptions?.excluded).toEqual(excluded);
 });

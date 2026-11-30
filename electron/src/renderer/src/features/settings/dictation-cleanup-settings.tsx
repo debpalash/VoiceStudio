@@ -42,7 +42,7 @@ export function DictationCleanupSettings() {
   };
   if (query.isError)
     return (
-      <SettingsSection title={t('dictation.cleanup_title')}>
+      <SettingsSection collapsible title={t('dictation.cleanup_title')}>
         <p role="alert" className="p-4 text-sm text-destructive">
           {t('common.error')}
         </p>
@@ -55,7 +55,7 @@ export function DictationCleanupSettings() {
     );
   if (!query.data) return null;
   return (
-    <SettingsSection title={t('dictation.cleanup_title')}>
+    <SettingsSection collapsible title={t('dictation.cleanup_title')}>
       {error && (
         <p role="alert" className="p-4 text-sm text-destructive">
           {t('common.error')}

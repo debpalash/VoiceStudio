@@ -68,7 +68,7 @@ it('shows an exact live count and refreshes it every 20 minutes', async () => {
   expect(fetchCount).toHaveBeenCalledTimes(2);
   vi.useRealTimers();
   await waitFor(() => expect(screen.getByText('43.9K')).toBeVisible());
-  expect(screen.getByRole('link', { name: 'support.star_github' })).toHaveAttribute(
+  expect(screen.getByRole('link', { name: /support.star_short.*43.9K/ })).toHaveAttribute(
     'href',
     'https://github.com/debpalash/VoiceStudio',
   );

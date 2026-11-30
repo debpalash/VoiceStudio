@@ -13,16 +13,22 @@ vi.mock('@/lib/api/client', () => ({
 }));
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => mocks.navigate }));
 vi.mock('../dub/dub-session', () => ({
+  dubSession: { state: mocks.session },
   useDubSession: () => mocks.session,
   openDubProject: mocks.open,
 }));
-vi.mock('../longform/longform-session', () => ({ useLongformSession: () => ({ active: null }) }));
+vi.mock('../longform/longform-session', () => ({
+  longformSession: { state: { active: null } },
+  useLongformSession: () => ({ active: null }),
+}));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 import { ProfileUsagePanel } from './profile-usage';
+import { clearDubInputFiles, setDubInputSelection } from '../dub/dub-input-selection';
 afterEach(() => {
   cleanup();
   vi.resetAllMocks();
   mocks.session.phase = 'idle';
+  clearDubInputFiles();
 });
 const usage = {
   synth_total: 3,
@@ -41,9 +47,11 @@ function mount() {
 it('loads scoped usage and only replaces the workspace after confirmation', async () => {
   mocks.api.mockResolvedValueOnce(usage).mockResolvedValueOnce({ id: 'p/1' });
   mocks.open.mockReturnValue(true);
+  setDubInputSelection({ captions: new File(['1'], 'new.srt') });
   mount();
   fireEvent.click(await screen.findByRole('button', { name: /My project/ }));
   expect(mocks.open).not.toHaveBeenCalled();
+  expect(screen.getByText('projectActions.open_discard_inputs')).toBeInTheDocument();
   expect(mocks.api).toHaveBeenCalledWith('/profiles/voice%2F1/usage', expect.anything());
   fireEvent.click(screen.getByRole('button', { name: 'common.confirm' }));
   await waitFor(() => expect(mocks.navigate).toHaveBeenCalledWith({ to: '/dub' }));
