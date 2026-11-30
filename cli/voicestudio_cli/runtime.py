@@ -13,7 +13,7 @@ import subprocess
 import sys
 import time
 
-from .config import loopback
+from .config import loopback, normalize_credential
 from .desktop import BACKGROUND_FLAG, STOP_FLAG, desktop_process
 from .errors import CLIError
 from .transport import Client
@@ -174,7 +174,7 @@ class LocalClient(Client):
             url = start_backend(self.url, quiet=self.quiet)
         if url != self.url:
             # A saved credential is bound to its origin; only the environment key may follow.
-            self.key = os.environ.get('OMNIVOICE_API_KEY', '').strip()
+            self.key = normalize_credential(os.environ.get('OMNIVOICE_API_KEY', ''))
         self.url = url
         self.remote = Client(url, self.key, self.timeout)
 
