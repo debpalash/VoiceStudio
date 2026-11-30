@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PlusIcon, XIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -40,6 +41,7 @@ export function DubCueInspector({
   onClose: () => void;
 }) {
   const { t } = useTranslation();
+  const [menuLayer, setMenuLayer] = useState<HTMLDivElement | null>(null);
   const segment = session.segments[index];
   const fields = (
     <div
@@ -89,7 +91,7 @@ export function DubCueInspector({
         previewLoading={previewLoading}
         disabled={disabled}
         ariaLabel={t('segment.voice')}
-        menuPortal
+        menuPortal={compact ? menuLayer || false : true}
       />
       <div className="mt-3 grid grid-cols-2 gap-2">
         <label className="space-y-1">
@@ -191,26 +193,29 @@ export function DubCueInspector({
         id={`dub-segment-options-${index}`}
         showCloseButton={false}
         finalFocus={() => document.getElementById(`dub-cue-trigger-${index}`)}
-        className="inset-x-0 top-auto bottom-0 mx-auto max-h-[80dvh] max-w-2xl translate-x-0 translate-y-0 overflow-y-auto rounded-b-none sm:max-w-2xl"
+        className="inset-x-0 top-auto bottom-0 mx-auto max-h-[80dvh] max-w-2xl translate-x-0 translate-y-0 overflow-visible rounded-b-none p-0 sm:max-w-2xl"
       >
-        <header className="flex items-center justify-between gap-3">
-          <DialogTitle>
-            {t('batch.seg', {
-              current: index + 1,
-              total: session.segments.length,
-            })}{' '}
-            · {segmentTimeLabel(segment.start)}
-          </DialogTitle>
-          <DialogClose
-            render={<Button size="icon-sm" variant="ghost" aria-label={t('common.close')} />}
-          >
-            <XIcon />
-          </DialogClose>
-        </header>
-        <p dir="auto" className="text-sm">
-          {segment.text}
-        </p>
-        {fields}
+        <div className="max-h-[80dvh] space-y-4 overflow-y-auto p-4">
+          <header className="flex items-center justify-between gap-3">
+            <DialogTitle>
+              {t('batch.seg', {
+                current: index + 1,
+                total: session.segments.length,
+              })}{' '}
+              · {segmentTimeLabel(segment.start)}
+            </DialogTitle>
+            <DialogClose
+              render={<Button size="icon-sm" variant="ghost" aria-label={t('common.close')} />}
+            >
+              <XIcon />
+            </DialogClose>
+          </header>
+          <p dir="auto" className="text-sm">
+            {segment.text}
+          </p>
+          {fields}
+        </div>
+        <div ref={setMenuLayer} className="pointer-events-none absolute inset-0 z-10" />
       </DialogContent>
     </Dialog>
   );

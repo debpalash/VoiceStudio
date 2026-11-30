@@ -1034,6 +1034,24 @@ try {
       assert.equal(timing.end, cueIndex * 3 + 2);
     }
     if (index) {
+      await page.evaluate(async () => {
+        const { queryClient, queryKeys } = await import('/src/lib/query.ts');
+        queryClient.setQueryData(queryKeys.profiles, [
+          { id: 'fixture-voice', name: 'Fixture Voice', kind: 'clone', language: 'en' },
+        ]);
+      });
+      const dialog = page.getByRole('dialog');
+      await dialog.getByRole('button', { name: 'Voice', exact: true }).click();
+      const voiceSearch = dialog.getByRole('combobox', { name: 'Voice', exact: true });
+      await voiceSearch.waitFor({ timeout: 5000 });
+      assert.equal(await voiceSearch.evaluate((input) => input === document.activeElement), true);
+      await voiceSearch.fill('Fixture Voice');
+      await dialog.getByRole('option', { name: 'Fixture Voice', exact: true }).waitFor();
+      await voiceSearch.press('Enter');
+      await page.waitForFunction(async () => {
+        const { dubSession } = await import('/src/features/dub/dub-session.ts');
+        return dubSession.state.segments.find((cue) => cue.id === 'long-91')?.profile_id === 'fixture-voice';
+      });
       await page.keyboard.press('Escape');
       await page.waitForFunction(() =>
         document.activeElement?.matches('[data-dub-row-id="long-91"] [data-segment-options-trigger]'),

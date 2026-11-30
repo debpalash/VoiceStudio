@@ -39,7 +39,8 @@ between matches. A modal editor keeps its keyboard focus while it is open.
 Select a cue to seek to its position. Open its options to change timing, speaker,
 voice, volume, speed or direction, or to audition the line. On a wide screen the
 controls open in the row. A narrow window opens a panel with the cue text and
-time. Escape closes the panel and returns keyboard focus to its cue.
+time. The voice menu supports search and keyboard selection inside that panel.
+Escape closes the panel and returns keyboard focus to its cue.
 
 The generation plan shows which takes need recording. With a verified local
 OmniVoice checkpoint, editing one line can reuse the other saved takes. After
