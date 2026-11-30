@@ -592,6 +592,8 @@ try {
   const setup = page.getByRole('button', { name: 'Project setup', exact: true });
   if ((await setup.getAttribute('aria-expanded')) !== 'true') await setup.click();
   assert.equal(await page.getByRole('button', { name: 'Generate 2 dubs' }).isDisabled(), true);
+  assert.equal(await page.getByRole('navigation', { name: 'Project guide' })
+    .getByRole('button', { name: /^Generate audio\b/ }).isDisabled(), true);
   assert.equal(await dubbedPreview.isEnabled(), true);
   const liveToggle = page.locator('[data-slot="dub-live-preview-toggle"]');
   const cueHeadphones = segmentRows.first().getByRole('button', { name: 'Live preview', exact: true });
@@ -652,6 +654,15 @@ try {
   try {
     const regenerateChanged = page.getByRole('button', { name: 'Regenerate 1 changed segments' });
     await regenerateChanged.waitFor();
+    await regenerateChanged.click();
+    const review = page.getByRole('dialog');
+    await review.waitFor();
+    await page.evaluate(async () => {
+      const { dubSession, editDubCueText } = await import('/src/features/dub/dub-session.ts');
+      const cue = dubSession.state.segments[0];
+      editDubCueText(cue.id, cue.text + ' updated');
+    });
+    await review.waitFor({ state: 'hidden' });
     await page.evaluate(async () => {
       const { setDubTarget } = await import('/src/features/dub/dub-session.ts');
       setDubTarget('French', 'fr');

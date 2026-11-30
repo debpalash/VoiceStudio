@@ -165,6 +165,8 @@ playable when the speech engine is unavailable. A cue without a saved take
 needs a ready speech engine. Continuous live TTS preview is a separate opt-in
 control. Forced regeneration retains its scope-confirmation dialog. A backend
 without the plan route still generates without the counts.
+Editing the draft closes an open review for selected cues so stale cue IDs
+cannot be submitted.
 
 Background playback/export is disabled for subtitle-only projects and for projects
 that explicitly skipped separation, even if a legacy export setting requests it.

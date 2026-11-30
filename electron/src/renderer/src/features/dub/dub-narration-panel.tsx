@@ -15,26 +15,34 @@ import {
   type DubSession,
 } from './dub-session';
 
+export function useDubNarrationDisclosure(projectKey: string | null) {
+  const [keepOpenFor, setKeepOpenFor] = useState<string>();
+  useEffect(() => {
+    setKeepOpenFor((current) => (current === projectKey ? current : undefined));
+  }, [projectKey]);
+  return {
+    keepOpen: keepOpenFor === projectKey,
+    setKeepOpen: (open: boolean) => setKeepOpenFor(open ? projectKey ?? undefined : undefined),
+  };
+}
+
 export function DubNarrationPanel({
   session,
   code,
   disabled,
   onLocate,
+  disclosure,
 }: {
   onLocate?: (id: string) => void;
   session: DubSession;
   code?: string;
   disabled: boolean;
+  disclosure: ReturnType<typeof useDubNarrationDisclosure>;
 }) {
   const { t } = useTranslation();
   const [error, setError] = useState('');
   const [saving, setSaving] = useState(false);
   const [savedPath, setSavedPath] = useState('');
-  const [keepOpenFor, setKeepOpenFor] = useState<string>();
-  const projectKey = session.project?.id || session.jobId || undefined;
-  useEffect(() => {
-    setKeepOpenFor((current) => current === projectKey ? current : undefined);
-  }, [projectKey]);
   if (!session.jobId || (!session.segments.length && !session.narration?.enabled)) return null;
   const active = Boolean(session.narration?.enabled),
     captions = session.narration?.captions || session.segments;
@@ -79,9 +87,9 @@ export function DubNarrationPanel({
   };
   return (
     <details
-      open={keepOpenFor === projectKey || narrationOpen}
+      open={disclosure.keepOpen || narrationOpen}
       onToggle={(event) => {
-        if (!event.currentTarget.open && keepOpenFor === projectKey) setKeepOpenFor(undefined);
+        if (!event.currentTarget.open && disclosure.keepOpen) disclosure.setKeepOpen(false);
       }}
       data-slot="dub-narration"
       className="shrink-0 space-y-2 border-b bg-muted/15 px-4 py-3"
@@ -128,7 +136,7 @@ export function DubNarrationPanel({
           variant={active ? 'outline' : 'secondary'}
           disabled={disabled || (!active && !canPrepare)}
           onClick={() => {
-            if (setDubNarrationEnabled(!active) && active) setKeepOpenFor(projectKey);
+            if (setDubNarrationEnabled(!active) && active) disclosure.setKeepOpen(true);
           }}
         >
           {t(active ? 'dub.narration_use_captions' : 'dub.narration_prepare')}
@@ -140,7 +148,7 @@ export function DubNarrationPanel({
             disabled={disabled}
             onClick={() => {
               setDubProduction({ narrationWanted: false });
-              setKeepOpenFor(projectKey);
+              disclosure.setKeepOpen(true);
             }}
           >
             {t('dub.narration_use_captions')}

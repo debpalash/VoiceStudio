@@ -101,6 +101,7 @@ export function DubProjectGuide({
   onSelect,
   disabled,
   audioBlocked,
+  audioActionBlocked,
   staleIds,
 }: {
   staleIds?: readonly string[] | null;
@@ -109,6 +110,7 @@ export function DubProjectGuide({
   onSelect: (step: DubGuideStep) => void;
   disabled: boolean;
   audioBlocked?: string | null;
+  audioActionBlocked?: boolean;
 }) {
   const { t } = useTranslation();
   const state = dubGuideState(session, code, staleIds);
@@ -154,7 +156,7 @@ export function DubProjectGuide({
                 }
                 title={t('dub.guide_' + step)}
                 onClick={() => onSelect(step)}
-                disabled={disabled || index > state.next}
+                disabled={disabled || index > state.next || (step === 'audio' && audioActionBlocked)}
                 aria-current={current ? 'step' : undefined}
                 className={cn(
                   'flex h-full w-full flex-row items-center gap-2 @min-[26rem]/guide:flex-col @min-[26rem]/guide:items-start @min-[34rem]/guide:flex-row @min-[34rem]/guide:items-center @min-[34rem]/guide:gap-1.5 border-s-2 @min-[26rem]/guide:border-s-0 @min-[26rem]/guide:border-b-2 px-1 py-1 text-start text-xs disabled:cursor-default',

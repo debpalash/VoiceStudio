@@ -5,7 +5,7 @@ import { PlayInDockButton } from '@/components/now-playing-dock';
 import { dubPreservesBackground } from './dub-flow-state';
 import { dubGenerationKey } from './dub-generation-request';
 import { recordDubListened } from './dub-session';
-import { DubNarrationPanel } from './dub-narration-panel';
+import { DubNarrationPanel, useDubNarrationDisclosure } from './dub-narration-panel';
 import { DubIssuesPanel } from './dub-issues';
 import { dubSegmentIssues } from './dub-issue-state';
 import './dub-workspace.css';
@@ -293,7 +293,16 @@ export function DubPage() {
   const languageGuide = useRef<HTMLDivElement>(null);
   const voiceGuide = useRef<HTMLDivElement>(null);
   const exportGuide = useRef<HTMLDivElement>(null);
-  const [generationReview, setGenerationReview] = useState<DubGenerationOptions | null>(null);
+  const [generationReview, setGenerationReview] = useState<{
+    options: DubGenerationOptions;
+    segments?: typeof session.segments;
+  } | null>(null);
+  const reviewDraftChanged = Boolean(generationReview?.segments && generationReview.segments !== session.segments);
+  const reviewOptions = reviewDraftChanged ? null : generationReview?.options;
+  const narrationDisclosure = useDubNarrationDisclosure(session.project?.id || session.jobId);
+  useLayoutEffect(() => {
+    if (reviewDraftChanged) setGenerationReview(null);
+  }, [reviewDraftChanged]);
   const cursors = useRef(new Map<string, number>());
   const mainScroll = useRef<HTMLDivElement>(null);
   const mainScrollContent = useRef<HTMLDivElement>(null);
@@ -1058,7 +1067,10 @@ export function DubPage() {
 
   const generateTargets = (regenOnly?: string[]) => {
     if (!code || ttsBlocker !== null || busy || session.recovery) return;
-    setGenerationReview({ regenOnly, preview: Boolean(regenOnly?.length) });
+    setGenerationReview({
+      options: { regenOnly, preview: Boolean(regenOnly?.length) },
+      segments: regenOnly?.length ? session.segments : undefined,
+    });
   };
   const openExport = () => {
     setSidebarView('controls');
@@ -1254,6 +1266,7 @@ export function DubPage() {
           code={code}
           disabled={busy || Boolean(session.recovery)}
           audioBlocked={readinessMessage}
+          audioActionBlocked={batchTargets.length > 1 && Boolean(readinessMessage)}
           staleIds={session.phase === 'done' ? incrementalPlan?.stale : undefined}
           onSelect={selectGuideStep}
         />
@@ -1263,6 +1276,7 @@ export function DubPage() {
         session={session}
         code={code}
         disabled={busy || Boolean(session.recovery)}
+        disclosure={narrationDisclosure}
       />
       {guide.nextStep === 'audio' &&
         code &&
@@ -1675,12 +1689,15 @@ export function DubPage() {
                 setPasteTranslationOpen(false);
                 setGlossaryOpen(false);
                 setGlossaryCount(0);
+                setGenerationReview(null);
+                narrationDisclosure.setKeepOpen(false);
                 previewHandoff.current = null;
                 pendingCueRange.current = null;
                 previewPosition.current = null;
                 resetPlaybackClock(playbackSource);
                 setLocalSource(null);
                 setPreviewChoice(undefined);
+                setAudioOnlyPreview(false);
                 setSidebarView('controls');
                 setPaneChoice(undefined);
                 requestAnimationFrame(() => switchProjectToggle.current?.focus());
@@ -2144,17 +2161,17 @@ export function DubPage() {
                 {!hasMonitor && workflow}
               </div>
               <DubGenerationReview
-                open={generationReview !== null}
+                open={Boolean(reviewOptions)}
                 session={session}
                 targets={
-                  generationReview?.regenOnly?.length
+                  reviewOptions?.regenOnly?.length
                     ? [{ lang: target, code: code || '' }]
                     : batchTargets
                 }
-                options={generationReview || {}}
+                options={reviewOptions || {}}
                 readinessMessage={
                   readinessMessage ??
-                  (generationReview?.regenOnly?.length ? undefined : batchTranslationBlock)
+                  (reviewOptions?.regenOnly?.length ? undefined : batchTranslationBlock)
                 }
                 onClose={() => setGenerationReview(null)}
                 onFix={(id) => {
@@ -2162,9 +2179,9 @@ export function DubPage() {
                   openCueOptions(id);
                 }}
                 onConfirm={() => {
-                  const options = generationReview;
                   setGenerationReview(null);
-                  void executeGeneration(options?.regenOnly);
+                  if (reviewOptions && (!generationReview?.segments || generationReview.segments === dubSession.state.segments))
+                    void executeGeneration(reviewOptions.regenOnly);
                 }}
               />
 
