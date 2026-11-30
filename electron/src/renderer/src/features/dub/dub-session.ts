@@ -705,12 +705,15 @@ const invalidateQc = (segment: DubSegment, language?: string, activeLanguage?: s
   }
   return next;
 };
-const patchSegment = (segment: DubSegment, value: Partial<DubSegment>) => {
+const patchSegment = (segment: DubSegment, value: Partial<DubSegment>, translationLanguage?: string) => {
   const fields = Object.keys(value);
   // Any text write (edit, paste) replaces the import's words, even when equal.
   const base = 'text' in value ? withoutCueSource(segment) : segment;
-  const next = fields.some((field) => QC_INVALIDATING_FIELDS.has(field))
-    ? { ...invalidateQc(base), ...value, id: segment.id }
+  const qcFields = fields.filter((field) => QC_INVALIDATING_FIELDS.has(field));
+  const qcLanguage = qcFields.every((field) => field === 'text') ? translationLanguage : undefined;
+  const activeLanguage = qcLanguage ? translationTargetCode(dubSession.state.target) : undefined;
+  const next = qcFields.length
+    ? { ...invalidateQc(base, qcLanguage, activeLanguage), ...value, id: segment.id }
     : { ...base, ...value, id: segment.id };
   if (value.translations && next.translate_errors) {
     const errors = { ...next.translate_errors };
@@ -752,7 +755,7 @@ const patchSegment = (segment: DubSegment, value: Partial<DubSegment>) => {
 export const editDubSegment = (
   id: string,
   value: Partial<DubSegment>,
-  options?: { historyGroup?: string },
+  options?: { historyGroup?: string; translationLanguage?: string },
 ) => {
   const current = dubSession.state.segments.find((segment) => segment.id === id);
   if (
@@ -762,7 +765,7 @@ export const editDubSegment = (
     return;
   commitSegmentEdit(
     dubSession.state.segments.map((segment) =>
-      segment.id === id ? patchSegment(segment, value) : segment,
+      segment.id === id ? patchSegment(segment, value, options?.translationLanguage) : segment,
     ),
     options?.historyGroup,
   );
@@ -793,11 +796,11 @@ export function editDubCueText(id: string, text: string) {
   if (!cue || cue.text === text) return;
   const code = translationTargetCode(session.target);
   const value = dubCueTextPatch(cue, text, code, editingDubTranslation(session, code));
-  editDubSegment(
-    id,
-    value,
-    { historyGroup: `text:${value.translations ? code : 'source'}:${id}` },
-  );
+  const translationLanguage = value.translations ? code : undefined;
+  editDubSegment(id, value, {
+    historyGroup: `text:${translationLanguage || 'source'}:${id}`,
+    translationLanguage,
+  });
 }
 
 export function editDubSegments(ids: ReadonlySet<string>, value: Partial<DubSegment>) {
@@ -896,7 +899,8 @@ export function replaceDubSegmentTexts(
     const text = byId.get(String(segment.id));
     if (text === undefined || text === segment.text) return segment;
     changed += 1;
-    return patchSegment(segment, dubCueTextPatch(segment, text, targetCode, translation));
+    const value = dubCueTextPatch(segment, text, targetCode, translation);
+    return patchSegment(segment, value, value.translations ? targetCode : undefined);
   });
   if (!changed) return 0;
   return commitSegmentEdit(next) ? changed : 0;
@@ -920,11 +924,15 @@ export function applyDubTranslationRows(targetCode: string, rows: PasteTranslati
     // Accepting replacement text also resolves a failed attempt with identical text.
     const errors = { ...segment.translate_errors };
     delete errors[targetCode];
-    return patchSegment(segment, {
-      text,
-      translations: { ...segment.translations, [targetCode]: text },
-      translate_errors: Object.keys(errors).length ? errors : undefined,
-    });
+    return patchSegment(
+      segment,
+      {
+        text,
+        translations: { ...segment.translations, [targetCode]: text },
+        translate_errors: Object.keys(errors).length ? errors : undefined,
+      },
+      targetCode,
+    );
   });
   return changed ? commitSegmentEdit(next) : false;
 }

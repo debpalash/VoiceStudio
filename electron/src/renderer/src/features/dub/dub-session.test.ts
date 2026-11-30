@@ -170,6 +170,36 @@ it('undoes adjacent edits in each language independently and displays the curren
   }
 });
 
+it('keeps French verification when Spanish is edited and clears it for a shared timing edit', () => {
+  const prior = dubSession.state;
+  try {
+    dubSession.setState((state) => ({
+      ...state,
+      phase: 'editing', recovery: null, target: 'Spanish',
+      segments: [{
+        id: 'a', start: 0, end: 2, text: 'Hola', text_original: 'Hello',
+        translations: { es: 'Hola', fr: 'Salut' },
+      }],
+    }));
+    const mark = { seg_id: 'a', drift: 0.5, flagged: true, recognized_text: 'Test' };
+    applyDubQc('fr', [mark]);
+    applyDubQc('es', [mark]);
+    editDubCueText('a', 'Buenas');
+    expect(dubSession.state.segments[0].qcByLang?.fr?.qc_flagged).toBe(true);
+    expect(dubSession.state.segments[0].qc_flagged).toBeUndefined();
+    expect(dubSession.state.segments[0].qcByLang?.es).toBeUndefined();
+    applyDubQc('es', [mark]);
+    replaceDubSegmentTexts([{ id: 'a', text: 'Buenos días' }], 'es');
+    expect(dubSession.state.segments[0].qcByLang?.fr?.qc_flagged).toBe(true);
+    expect(dubSession.state.segments[0].qcByLang?.es).toBeUndefined();
+    moveResizeDubSegment('a', { start: 0, end: 1 });
+    expect(dubSession.state.segments[0].qcByLang).toBeUndefined();
+  } finally {
+    dubSession.setState(() => prior);
+    clearDubEditHistory();
+  }
+});
+
 it('versions every published mix even when it reuses the same speech takes', async () => {
   const prior = dubSession.state;
   try {

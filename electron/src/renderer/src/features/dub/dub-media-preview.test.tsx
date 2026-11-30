@@ -78,7 +78,7 @@ it('keeps an unapplied seek through a second track switch in the same project', 
   Object.defineProperty(video, 'duration', { value: 30 });
   fireEvent.loadedMetadata(video);
   expect(video.currentTime).toBe(10);
-  expect(onPlaybackPosition).toHaveBeenCalledWith(video);
+  expect(onPlaybackPosition).toHaveBeenCalledWith(video, expect.objectContaining({ id: requestId }));
   expect(getPlaybackSeekId(sourceKey)).toBe(requestId);
   Object.defineProperty(video, 'readyState', { value: 0 });
   act(() => requestPlaybackSeek(sourceKey, 12));
@@ -87,6 +87,32 @@ it('keeps an unapplied seek through a second track switch in the same project', 
   fireEvent.loadedMetadata(video);
   expect(video.currentTime).toBe(10);
   expect(getPlaybackSeekId(sourceKey)).toBe(0);
+});
+
+it('ignores the zero-position reset on a loading track and reports a real seek to zero', () => {
+  const sourceKey = 'preview-switch';
+  const onPlaybackPosition = vi.fn();
+  const props = { kind: 'video' as const, sourceKey, onPlaybackPosition };
+  const { container, rerender } = render(<DubMediaPreview src="/old" {...props} />);
+  const video = container.querySelector('video')!;
+  const clock = renderHook(() => usePlaybackClock(sourceKey));
+  Object.defineProperty(video, 'duration', { value: 50 });
+  Object.defineProperty(video, 'readyState', { value: 1, configurable: true });
+  video.currentTime = 42;
+  fireEvent.timeUpdate(video);
+  expect(clock.result.current.time).toBe(42);
+  onPlaybackPosition.mockClear();
+  Object.defineProperty(video, 'readyState', { value: 0, configurable: true });
+  rerender(<DubMediaPreview src="/new" {...props} />);
+  video.currentTime = 0;
+  fireEvent.pause(video);
+  fireEvent.timeUpdate(video);
+  expect(clock.result.current.time).toBe(42);
+  expect(onPlaybackPosition).not.toHaveBeenCalled();
+  Object.defineProperty(video, 'readyState', { value: 1 });
+  fireEvent.timeUpdate(video);
+  expect(clock.result.current.time).toBe(0);
+  expect(onPlaybackPosition).toHaveBeenCalledWith(video);
 });
 
 it('drops a queued cue range when the preview switches languages', () => {

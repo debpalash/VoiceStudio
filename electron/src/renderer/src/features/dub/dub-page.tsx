@@ -712,8 +712,14 @@ export function DubPage() {
     const duration = Number.isFinite(player.duration) ? player.duration : handoff.time;
     player.currentTime = Math.max(0, Math.min(handoff.time, duration));
     publishPlaybackClock(playbackSource, player.currentTime, player.duration);
+    previewPosition.current = {
+      source: playbackSource,
+      url: source,
+      time: player.currentTime,
+      play: handoff.play,
+    };
     if (handoff.play) void player.play().catch(() => {});
-  }, [playbackSource, preview]);
+  }, [playbackSource, preview, source]);
   const stage = dubStageKey(session);
   const progressPercent = dubProgressPercent(session);
   useEffect(() => {
@@ -3325,15 +3331,16 @@ export function DubPage() {
                                         onClick={() => {
                                           const text = segment.plan?.suggested_text;
                                           if (!text) return;
-                                          editDubSegment(segment.id, {
-                                            text,
-                                            translations: code
-                                              ? {
-                                                  ...segment.translations,
-                                                  [code]: text,
-                                                }
-                                              : segment.translations,
-                                          });
+                                          editDubSegment(
+                                            segment.id,
+                                            {
+                                              text,
+                                              translations: code
+                                                ? { ...segment.translations, [code]: text }
+                                                : segment.translations,
+                                            },
+                                            { translationLanguage: code },
+                                          );
                                         }}
                                       >
                                         {t('segment.plan_apply')}

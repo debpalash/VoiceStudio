@@ -38,6 +38,10 @@ export function DubMediaPreview({
   const rangeEnd = useRef<number | undefined>(undefined);
   const pending = useRef(seek);
   pending.current = seek;
+  const reportPlaybackPosition = () => {
+    const media = player.current;
+    if (media && media.readyState > 0) onPlaybackPosition?.(media);
+  };
   const applySeek = () => {
     const element = player.current,
       request = pending.current;
@@ -105,25 +109,25 @@ export function DubMediaPreview({
     },
     onError: () => setFailed(true),
     onPlay: () => {
-      if (player.current) onPlaybackPosition?.(player.current);
+      reportPlaybackPosition();
       release.current?.();
       release.current = claimPlayback(() => {
         player.current?.pause();
       }, sourceKey);
     },
     onPause: () => {
-      if (player.current) onPlaybackPosition?.(player.current);
+      reportPlaybackPosition();
       release.current?.();
       release.current = null;
     },
     onEnded: () => {
-      if (player.current) onPlaybackPosition?.(player.current);
+      reportPlaybackPosition();
       release.current?.();
       release.current = null;
     },
     onTimeUpdate: () => {
       const element = player.current;
-      if (!element) return;
+      if (!element || element.readyState === 0) return;
       onPlaybackPosition?.(element);
       publishPlaybackClock(sourceKey, element.currentTime, element.duration);
       if (rangeEnd.current !== undefined && element.currentTime >= rangeEnd.current) {
