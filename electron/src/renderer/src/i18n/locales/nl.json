@@ -741,6 +741,7 @@
     "timing_concise": "Bondig",
     "timing_stretch_video": "Video uitrekken",
     "dismiss_error": "Sluiten",
+    "argos_install_failed": "De taalpakketten voor vertaling konden niet worden geïnstalleerd. Controleer je verbinding en vrije schijfruimte en probeer het opnieuw.",
     "translate": "Vertalen",
     "export": "Exporteren",
     "video_dubbing_studio": "Video-nasynchronisatiestudio",
@@ -1754,7 +1755,9 @@
     "render_size_label": "Grootte",
     "render_speed": "Snelheid",
     "render_voice": "Stem",
-    "story": "Verhaal"
+    "story": "Verhaal",
+    "longform_active": "Er loopt een lange taak. Probeer het opnieuw als die klaar is.",
+    "project_unavailable": "Dit project is niet meer beschikbaar."
   },
   "projectActions": {
     "open_discard_inputs": "‘{{name}}’ openen? Hiermee vervang je het huidige concept en wis je de selectie van media en ondertitels.",

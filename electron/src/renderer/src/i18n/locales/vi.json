@@ -741,6 +741,7 @@
     "timing_concise": "Ngắn gọn",
     "timing_stretch_video": "Kéo dài video",
     "dismiss_error": "Bỏ qua",
+    "argos_install_failed": "Không thể cài đặt các gói ngôn ngữ dịch. Hãy kiểm tra kết nối và dung lượng đĩa trống rồi thử lại.",
     "translate": "Dịch",
     "export": "Xuất khẩu",
     "video_dubbing_studio": "Studio lồng tiếng video",
@@ -1754,7 +1755,9 @@
     "render_size": "Chương: {{chapters}} · Dòng: {{lines}} · Từ: {{words}}",
     "render_size_label": "Kích thước",
     "render_speed": "Tốc độ",
-    "story": "Truyện"
+    "story": "Truyện",
+    "longform_active": "Một tác vụ dài đang chạy. Hãy thử lại khi nó hoàn tất.",
+    "project_unavailable": "Dự án này không còn khả dụng."
   },
   "projectActions": {
     "open_discard_inputs": "Bạn có muốn mở “{{name}}” không? Bản nháp hiện tại sẽ được thay thế và lựa chọn tệp đa phương tiện, phụ đề sẽ bị xóa.",

@@ -741,6 +741,7 @@
     "timing_concise": "Kurz",
     "timing_stretch_video": "Video strecken",
     "dismiss_error": "Schließen",
+    "argos_install_failed": "Die Sprachpakete für die Übersetzung konnten nicht installiert werden. Prüfe deine Verbindung und den freien Speicherplatz und versuche es dann erneut.",
     "translate": "Übersetzen",
     "export": "Exportieren",
     "video_dubbing_studio": "Video-Synchronisationsstudio",
@@ -1754,7 +1755,9 @@
     "render_size": "Kapitel: {{chapters}} · Zeilen: {{lines}} · Wörter: {{words}}",
     "render_size_label": "Größe",
     "render_voice": "Stimme",
-    "story": "Geschichte"
+    "story": "Geschichte",
+    "longform_active": "Es läuft gerade eine Langform-Aufgabe. Versuche es erneut, wenn sie fertig ist.",
+    "project_unavailable": "Dieses Projekt ist nicht mehr verfügbar."
   },
   "projectActions": {
     "open_discard_inputs": "„{{name}}“ öffnen? Dadurch wird der aktuelle Entwurf ersetzt und die Auswahl von Medien und Untertiteln gelöscht.",

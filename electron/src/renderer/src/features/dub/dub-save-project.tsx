@@ -6,7 +6,7 @@ import { SaveIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { apiJson, describeError } from '@/lib/api/client';
-import { useLongformSession } from '../longform/longform-session';
+import { longformSession, useLongformSession } from '../longform/longform-session';
 import { projectPayload } from '../projects/project-format';
 import { attachDubProject, dubSession, useDubSession } from './dub-session';
 
@@ -68,7 +68,9 @@ export function DubSaveProject({
       if (mounted.current) {
         setDraft(null);
         setSaved(unchanged ? 'project' : 'snapshot');
-        if (unchanged) onSaved?.();
+        // The caller's start-new closure predates this await; a longform render may
+        // have started meanwhile, so read the live lock.
+        if (unchanged && !longformSession.state.active) onSaved?.();
       }
       await client.invalidateQueries({ queryKey: ['projects'] });
     } catch (failure) {

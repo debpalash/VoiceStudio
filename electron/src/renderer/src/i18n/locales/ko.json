@@ -739,6 +739,7 @@
     "clip_latest": "항상 최신 테이크 사용",
     "timing_label": "타이밍",
     "dismiss_error": "닫기",
+    "argos_install_failed": "번역 언어 팩을 설치하지 못했습니다. 연결 상태와 디스크 여유 공간을 확인한 후 다시 시도하세요.",
     "translate": "번역",
     "video_dubbing_studio": "비디오 더빙 스튜디오",
     "drop_here": "여기에 비디오나 오디오를 드롭하세요.",
@@ -1754,7 +1755,9 @@
     "generated_audio": "생성된 오디오",
     "library_group": "라이브러리",
     "search_placeholder": "더빙, 음성, 전사문, 내보낸 항목 검색…",
-    "voice_profiles": "음성 프로필"
+    "voice_profiles": "음성 프로필",
+    "longform_active": "긴 작업이 진행 중입니다. 완료된 후 다시 시도하세요.",
+    "project_unavailable": "이 프로젝트를 더 이상 사용할 수 없습니다."
   },
   "projectActions": {
     "open_discard_inputs": "‘{{name}}’을(를) 열까요? 현재 초안이 바뀌고 선택한 미디어와 자막이 해제됩니다.",

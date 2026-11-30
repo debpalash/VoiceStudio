@@ -2752,7 +2752,10 @@ export async function translateDubBatch(
 export async function translateDubBatchWithAgent(
   targets: Array<{ lang: string; code: string }>,
   agent: RepairAgentId,
+  /** Set `completed` to false when a cancel or recovery stopped the run before every language ran. */
+  outcome?: { completed: boolean },
 ): Promise<string[]> {
+  if (outcome) outcome.completed = false;
   const unique = targets.filter(
     (target, index, all) =>
       target.code && all.findIndex((candidate) => candidate.code === target.code) === index,
@@ -2775,6 +2778,7 @@ export async function translateDubBatchWithAgent(
       phase: 'editing',
       batchProgress: undefined,
     });
+    if (outcome) outcome.completed = !dubSession.state.recovery;
   }
   return skipped;
 }

@@ -741,6 +741,7 @@
     "timing_concise": "संक्षिप्त",
     "timing_stretch_video": "वीडियो लंबा करें",
     "dismiss_error": "खारिज करें",
+    "argos_install_failed": "अनुवाद भाषा पैक इंस्टॉल नहीं हो सके। अपना कनेक्शन और खाली डिस्क स्थान जाँचें, फिर दोबारा कोशिश करें।",
     "translate": "अनुवाद करें",
     "export": "निर्यात करें",
     "video_dubbing_studio": "वीडियो डबिंग स्टूडियो",
@@ -1754,7 +1755,9 @@
     "render_size_label": "आकार",
     "render_speed": "गति",
     "render_voice": "आवाज़",
-    "story": "कहानी"
+    "story": "कहानी",
+    "longform_active": "लंबा काम चल रहा है। समाप्त होने पर फिर कोशिश करें।",
+    "project_unavailable": "यह प्रोजेक्ट अब उपलब्ध नहीं है।"
   },
   "projectActions": {
     "open_discard_inputs": "क्या आप “{{name}}” खोलना चाहते हैं? इससे मौजूदा ड्राफ़्ट बदल जाएगा और चुने हुए मीडिया और उपशीर्षक हट जाएँगे।",

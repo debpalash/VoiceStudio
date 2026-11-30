@@ -741,6 +741,7 @@
     "timing_concise": "Kısa",
     "timing_stretch_video": "Videoyu uzat",
     "dismiss_error": "Kapat",
+    "argos_install_failed": "Çeviri dil paketleri yüklenemedi. Bağlantınızı ve boş disk alanını kontrol edip yeniden deneyin.",
     "translate": "Çevir",
     "export": "İhracat",
     "video_dubbing_studio": "Video Dublaj Stüdyosu",
@@ -1754,7 +1755,9 @@
     "render_size_label": "Boyut",
     "render_speed": "Hız",
     "render_voice": "Ses",
-    "story": "Hikâye"
+    "story": "Hikâye",
+    "longform_active": "Uzun bir iş sürüyor. Bittiğinde tekrar deneyin.",
+    "project_unavailable": "Bu proje artık kullanılamıyor."
   },
   "projectActions": {
     "open_discard_inputs": "“{{name}}” açılsın mı? Mevcut taslak değiştirilecek ve medya ile altyazı seçimleri temizlenecek.",

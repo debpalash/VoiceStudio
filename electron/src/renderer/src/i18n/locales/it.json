@@ -743,6 +743,7 @@
     "timing_concise": "Conciso",
     "timing_stretch_video": "Allunga video",
     "dismiss_error": "Ignora",
+    "argos_install_failed": "Impossibile installare i pacchetti lingua per la traduzione. Controlla la connessione e lo spazio libero su disco, poi riprova.",
     "translate": "Traduci",
     "export": "Esportazione",
     "video_dubbing_studio": "Studio di doppiaggio video",
@@ -1756,7 +1757,9 @@
     "render_size_label": "Dimensione",
     "render_speed": "Velocità",
     "render_voice": "Voce",
-    "story": "Storia"
+    "story": "Storia",
+    "longform_active": "Un lavoro lungo è in corso. Riprova al termine.",
+    "project_unavailable": "Questo progetto non è più disponibile."
   },
   "projectActions": {
     "open_discard_inputs": "Aprire «{{name}}»? La bozza attuale verrà sostituita e la selezione dei file multimediali e dei sottotitoli verrà cancellata.",

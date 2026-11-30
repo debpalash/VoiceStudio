@@ -743,6 +743,7 @@
     "timing_concise": "Concis",
     "timing_stretch_video": "Étirer la vidéo",
     "dismiss_error": "Ignorer",
+    "argos_install_failed": "Impossible d’installer les packs de langues de traduction. Vérifiez votre connexion et l’espace disque libre, puis réessayez.",
     "translate": "Traduire",
     "export": "Exporter",
     "video_dubbing_studio": "Studio de doublage vidéo",
@@ -1756,7 +1757,9 @@
     "render_size_label": "Taille",
     "render_speed": "Vitesse",
     "render_voice": "Voix",
-    "story": "Histoire"
+    "story": "Histoire",
+    "longform_active": "Un travail long est en cours. Réessayez une fois terminé.",
+    "project_unavailable": "Ce projet n'est plus disponible."
   },
   "projectActions": {
     "open_discard_inputs": "Ouvrir « {{name}} » ? Le brouillon actuel sera remplacé et la sélection de médias et de sous-titres sera effacée.",
