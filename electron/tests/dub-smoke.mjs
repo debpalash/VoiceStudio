@@ -94,6 +94,7 @@ try {
   let releaseVideo;
   let frenchPreview;
   let publishedServerTracks = {};
+  let publishedLookupFails = false;
   const videoReady = new Promise((resolve) => {
     releaseVideo = resolve;
   });
@@ -260,7 +261,9 @@ try {
     return route.fulfill({ json: { job_id: 'fixture', task_id: 'prep-fixture' } });
   });
   await page.route(/\/api\/dub\/tracks\/[^/?]+\?playback=true$/, (route) =>
-    route.fulfill({ json: { tracks: publishedServerTracks } }),
+    route.fulfill(publishedLookupFails
+      ? { status: 503, json: { detail: 'Playback metadata unavailable' } }
+      : { json: { tracks: publishedServerTracks } }),
   );
   let generation;
   let generationFailure = null;
@@ -653,6 +656,41 @@ try {
     queryClient.setQueryData(queryKeys.engines, engines);
   }, savedEngines);
 
+  const priorBatch = await page.evaluate(async () => {
+    const { dubSession } = await import('/src/features/dub/dub-session.ts');
+    const { multiTargets, segments, sourceLanguage, sourceLang, subtitleTargetLang } = dubSession.state;
+    dubSession.setState((state) => ({
+      ...state,
+      multiTargets: [{ lang: 'French', code: 'fr' }],
+      sourceLanguage: 'en', sourceLang: 'en', subtitleTargetLang: undefined,
+      segments: segments.map((cue, index) => ({
+        ...cue,
+        text: index ? 'Hola' : '',
+        text_original: 'Source speech',
+        translations: { es: index ? 'Hola' : '', fr: 'Bonjour' },
+        silentTranslationLanguages: index ? undefined : ['es'],
+      })),
+    }));
+    return { multiTargets, segments, sourceLanguage, sourceLang, subtitleTargetLang };
+  });
+  const batch = page.getByRole('button', { name: 'Generate 2 dubs', exact: true });
+  try {
+    assert.equal(await batch.isEnabled(), true);
+    await page.evaluate(async () => {
+      const { dubSession } = await import('/src/features/dub/dub-session.ts');
+      dubSession.setState((state) => ({
+        ...state,
+        segments: state.segments.map((cue) => ({ ...cue, silentTranslationLanguages: undefined })),
+      }));
+    });
+    assert.equal(await batch.isDisabled(), true);
+  } finally {
+    await page.evaluate(async (prior) => {
+      const { dubSession } = await import('/src/features/dub/dub-session.ts');
+      dubSession.setState((state) => ({ ...state, ...prior }));
+    }, priorBatch);
+  }
+
   // A stale recommendation from one language must not be offered for the next.
   let finishFrenchPlan;
   const frenchPlan = new Promise((resolve) => { finishFrenchPlan = resolve; });
@@ -687,7 +725,14 @@ try {
       await request;
       await regenerateChanged.waitFor();
     }
+    const partialPlan = page.waitForRequest((request) =>
+      request.url().endsWith('/api/dub/plan/fixture'));
     await regenerateChanged.click();
+    const partial = (await partialPlan).postDataJSON();
+    assert.deepEqual(partial.regen_only, ['1']);
+    assert.equal(partial.num_step, 16);
+    assert.equal(partial.guidance_scale, 3);
+    assert.equal(partial.preview, false);
     const review = page.getByRole('dialog');
     await review.waitFor();
     await page.evaluate(async () => {
@@ -949,15 +994,17 @@ try {
       dubSession.setState((state) => ({ ...state, ...priorFrenchState, tracks }));
     }, { tracks, priorFrenchState });
 
-    publishedServerTracks = { es: { revision: 'replacement-mix', cues: { '1': { start: 2.4, end: 2.8 } } } };
+    publishedLookupFails = true;
+    const failedPublication = page.waitForResponse((response) =>
+      response.url().endsWith('?playback=true') && response.status() === 503);
     const priorSavedMix = await page.evaluate(async () => {
       const { dubSession } = await import('/src/features/dub/dub-session.ts');
       const { project, publishedRevisionByLang, cuePlaybackByLang, segments } = dubSession.state;
       dubSession.setState((state) => ({
         ...state,
-        project: { id: 'original-copy', name: 'Original saved draft' },
+        project: { id: 'unverified-saved-mix', name: 'Unverified saved draft' },
         publishedRevisionByLang: { es: 'older-mix' },
-        cuePlaybackByLang: { es: { '1': { start: 0.5, end: 1 } } },
+        cuePlaybackByLang: { es: {} },
         segments: [...segments, {
           id: 'inserted-cue', start: 4.4, end: 5.2, text: 'Unpublished cue',
           text_original: 'Unpublished cue',
@@ -967,6 +1014,36 @@ try {
     });
     try {
       await dubbedPreview.click();
+      await failedPublication;
+      await page.waitForFunction(() => {
+        const media = document.querySelector('[data-slot="dub-monitor"] video');
+        const edit = document.querySelector('[data-slot="dub-monitor-cue"] button');
+        return media?.currentSrc.includes('v=older-mix') && media.readyState >= 2 && edit?.disabled;
+      });
+      const beforeUnverifiedSeek = await picture.evaluate((media) => media.currentTime);
+      await timeline.locator('[data-timeline-segment]').first().dblclick();
+      assert.equal(await picture.evaluate((media) => media.currentTime), beforeUnverifiedSeek);
+      publishedLookupFails = false;
+      await page.evaluate(async () => {
+        const { dubSession } = await import('/src/features/dub/dub-session.ts');
+        dubSession.setState((state) => ({
+          ...state,
+          project: { id: 'legacy-cached-mix', name: 'Older saved draft' },
+        }));
+      });
+      await page.waitForFunction(() => {
+        const media = document.querySelector('[data-slot="dub-monitor"] video');
+        const edit = document.querySelector('[data-slot="dub-monitor-cue"] button');
+        return media?.currentSrc.includes('v=older-mix') && media.readyState >= 2 && edit && !edit.disabled;
+      });
+      publishedServerTracks = { es: { revision: 'replacement-mix', cues: { '1': { start: 2.4, end: 2.8 } } } };
+      await page.evaluate(async () => {
+        const { dubSession } = await import('/src/features/dub/dub-session.ts');
+        dubSession.setState((state) => ({
+          ...state,
+          project: { id: 'original-copy', name: 'Original saved draft' },
+        }));
+      });
       await page.waitForFunction(() => {
         const media = document.querySelector('[data-slot="dub-monitor"] video');
         return media?.currentSrc.includes('publication=replacement-mix') && media.readyState >= 2;
@@ -977,7 +1054,9 @@ try {
           globalThis.__replacementMixStart = media.currentTime;
         }, { once: true });
       });
-      await timeline.locator('[data-timeline-segment]').first().dblclick();
+      const publishedCue = timeline.locator('[data-timeline-segment]').first();
+      await publishedCue.click();
+      await publishedCue.getByRole('button', { name: 'Play 1', exact: true }).press('Enter');
       await page.waitForFunction(() => {
         const media = document.querySelector('[data-slot="dub-monitor"] video');
         return media && media.currentTime >= 2.8 && media.currentTime < 3.25 && media.paused;
@@ -990,6 +1069,7 @@ try {
         { time: position, paused: true },
       );
     } finally {
+      publishedLookupFails = false;
       publishedServerTracks = {};
       await page.evaluate(async (prior) => {
         const { dubSession } = await import('/src/features/dub/dub-session.ts');

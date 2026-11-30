@@ -79,3 +79,14 @@ it('snaps to an onset with S but leaves Mod+S and Alt+S alone', () => {
   fireEvent.keyDown(segment, { key: 's' });
   expect(moveResizeDubSegment).toHaveBeenCalledWith('a', expect.objectContaining({ start: 0.25 }), 'start');
 });
+
+it('allows Enter to activate the cue play button', () => {
+  clock.duration = 10;
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1000);
+  const segments = [{ id: 'a', start: 0, end: 2, text: 'Cue', text_original: 'Cue' }];
+  render(
+    <DubTimeline segments={segments} mediaDuration={10} disabled={false} selectedId="a" onSelect={vi.fn()} />,
+  );
+  const play = screen.getByRole('button', { name: 'player.play 1' });
+  expect(fireEvent.keyDown(play, { key: 'Enter' })).toBe(true);
+});

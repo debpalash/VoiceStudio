@@ -13,6 +13,7 @@ import {
 export function DubMediaPreview({
   src,
   kind,
+  allowCueSeeks = true,
   poster,
   playerRef,
   onCanPlay,
@@ -25,6 +26,7 @@ export function DubMediaPreview({
   track?: string;
   src: string;
   kind: 'audio' | 'video';
+  allowCueSeeks?: boolean;
   poster?: string;
   playerRef?: RefObject<HTMLMediaElement | null>;
   onCanPlay?: () => void;
@@ -54,7 +56,7 @@ export function DubMediaPreview({
       request = pending.current;
     if (!request) return;
     if ((request.track && request.track !== track) ||
-        (request.mediaSource && request.mediaSource !== src)) {
+        (request.mediaSource && (!allowCueSeeks || request.mediaSource !== src))) {
       pending.current = undefined;
       completePlaybackSeek(sourceKey, request.id, false);
       return;
@@ -83,7 +85,7 @@ export function DubMediaPreview({
   };
   useEffect(() => {
     applySeek();
-  }, [seek, track, src]);
+  }, [seek, track, src, allowCueSeeks]);
   useEffect(() => {
     setFailed(false);
   }, [src, kind]);

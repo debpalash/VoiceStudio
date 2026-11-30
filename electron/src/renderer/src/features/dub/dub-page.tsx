@@ -533,9 +533,11 @@ export function DubPage() {
       return readPublishedCuePlayback(result.tracks);
     },
   });
-  const publicationLookupPending = Boolean(session.project && session.tracks.length && publishedPlayback.isPending);
-  const canSeekPreview = preview === 'original' || !publicationLookupPending;
-  const savedPlaybackCues = publicationLookupPending ? undefined : session.cuePlaybackByLang;
+  const publicationLookupUnavailable =
+    publishedPlayback.isError ||
+    Boolean(session.tracks.length && publishedPlayback.isPending);
+  const canSeekPreview = preview === 'original' || !publicationLookupUnavailable;
+  const savedPlaybackCues = publicationLookupUnavailable ? undefined : session.cuePlaybackByLang;
   const playbackCuesByLang = useMemo(() => ({
     ...savedPlaybackCues,
     ...Object.fromEntries(Object.entries(publishedPlayback.data ?? {}).map(([track, mix]) => [track, mix.cues])),
@@ -742,7 +744,7 @@ export function DubPage() {
     previewHandoff.current = null;
     pendingCueRange.current = null;
     const latestSeek = getPlaybackSeekId(playbackSource, preview);
-    if (range?.track === preview && latestSeek <= range.seekId) {
+    if (canSeekPreview && range?.track === preview && latestSeek <= range.seekId) {
       const bounds = cueRangeForTrack(preview, session.segments.find((cue) => cue.id === range.cueId));
       if (bounds) {
         requestPlaybackRange(playbackSource, bounds.start, bounds.end, preview, source);
@@ -760,7 +762,7 @@ export function DubPage() {
       play: handoff.play,
     };
     if (handoff.play) void player.play().catch(() => {});
-  }, [cueRangeForTrack, playbackSource, preview, session.segments, source]);
+  }, [canSeekPreview, cueRangeForTrack, playbackSource, preview, session.segments, source]);
   const stage = dubStageKey(session);
   const progressPercent = dubProgressPercent(session);
   useEffect(() => {
@@ -1098,10 +1100,7 @@ export function DubPage() {
   const executeGeneration = async (regenOnly?: string[]) => {
     if (!code || ttsBlocker !== null) return;
     if (batchTargets.length <= 1 || regenOnly?.length) {
-      await generateDub(target, code, {
-        regenOnly,
-        preview: Boolean(regenOnly?.length),
-      });
+      await generateDub(target, code, { regenOnly });
       return;
     }
     if (batchTranslationBlock) return;
@@ -1112,7 +1111,7 @@ export function DubPage() {
   const generateTargets = (regenOnly?: string[]) => {
     if (!code || ttsBlocker !== null || busy || session.recovery) return;
     setGenerationReview({
-      options: { regenOnly, preview: Boolean(regenOnly?.length) },
+      options: { regenOnly },
       segments: regenOnly?.length ? session.segments : undefined,
     });
   };
@@ -1529,7 +1528,7 @@ export function DubPage() {
                 ttsBlocker !== null ||
                 !code ||
                 Boolean(batchTranslationBlock) ||
-                session.segments.some((s) => !s.text.trim())
+                (!batchTranslationsReady && !guide.textReady && session.segments.some((s) => !s.text.trim()))
               }
               onClick={() => generateTargets()}
             >
@@ -2086,6 +2085,7 @@ export function DubPage() {
                     sourceKey={playbackSource}
                     track={preview}
                     src={source}
+                    allowCueSeeks={canSeekPreview}
                     kind={previewAudio ? 'audio' : 'video'}
                     poster={apiPath(`/dub/thumb/${job}`)}
                     playerRef={previewPlayer}
@@ -2113,7 +2113,7 @@ export function DubPage() {
                     playbackSource={playbackSource}
                     segments={session.segments}
                     playbackBounds={previewBounds}
-                    publishedCues={preview === 'original' ? undefined : playbackCuesByLang[preview]}
+                    publishedCues={publishedPlayback.data?.[preview]?.cues}
                     disabled={busy || Boolean(session.recovery) || !canEditPreviewCue || !canSeekPreview}
                     onEdit={(id) => {
                       if (!canEditPreviewCue) return;
@@ -2561,7 +2561,7 @@ export function DubPage() {
                     onRegenerate={(id) => generateTargets([id])}
                     regenerationBlocked={regenerationBlock}
                     onListen={
-                      code && guide.audioReady && previewTracks.includes(code) && !publicationLookupPending
+                      code && guide.audioReady && previewTracks.includes(code) && !publicationLookupUnavailable
                         ? (id) => {
                             if (preview !== code) {
                               capturePreviewPosition();

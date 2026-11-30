@@ -293,7 +293,7 @@ export function DubTimeline({
 
   const nudge = (event: React.KeyboardEvent<HTMLDivElement>, index: number) => {
     const segment = segments[index];
-    if (disabled) return;
+    if (disabled || event.target !== event.currentTarget) return;
     if (event.key === 'Delete' || event.key === 'Backspace') {
       event.preventDefault();
       event.stopPropagation();

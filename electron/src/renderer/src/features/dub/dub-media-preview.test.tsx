@@ -165,6 +165,22 @@ it('drops same-track cue ranges from an older publication', () => {
   expect(getPlaybackSeekId(sourceKey, 'es')).toBe(0);
 });
 
+it('drops a queued cue if its preview could not be verified while loading', () => {
+  const sourceKey = 'unverified-range';
+  const src = '/video?lang=es';
+  const preview = (verified: boolean) => (
+    <DubMediaPreview src={src} kind="video" sourceKey={sourceKey} track="es" allowCueSeeks={verified} />
+  );
+  const { container, rerender } = render(preview(true));
+  act(() => requestPlaybackRange(sourceKey, 12, 14, 'es', src));
+  rerender(preview(false));
+  const video = container.querySelector('video')!;
+  Object.defineProperties(video, { duration: { value: 30 }, readyState: { value: 1 } });
+  fireEvent.loadedMetadata(video);
+  expect(video.currentTime).toBe(0);
+  expect(getPlaybackSeekId(sourceKey, 'es')).toBe(0);
+});
+
 it('reports play failures only for the current media load', async () => {
   const sourceKey = 'republished-error';
   let reject!: (reason: unknown) => void;

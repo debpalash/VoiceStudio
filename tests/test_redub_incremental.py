@@ -253,11 +253,13 @@ def test_incremental_plan_respects_inherited_synthesis_settings(patched_generate
         {"start": 0.0, "end": 1.0, "text": "Buenos dias"},
         {"start": 1.0, "end": 2.0, "text": "Hasta luego", field: individual},
     ]
-    done = next(event for event in run(_body(segments)) if event["type"] == "done")
+    body = _body(segments)
+    done = next(event for event in run(body) if event["type"] == "done")
+    steps = body["num_step"]
     plan = incremental.plan_incremental(
         [
-            {**segments[0], "id": "0", field: changed},
-            {**segments[1], "id": "1"},
+            {**segments[0], "id": "0", field: changed, "num_step": steps},
+            {**segments[1], "id": "1", "num_step": steps},
         ],
         stored_hashes=done["seg_hashes"],
         track_lang="es",
@@ -281,7 +283,8 @@ def test_edited_line_produces_different_cached_output(patched_generate):
     ]
 
     # ── First full run: both lines rendered, hashes stored ──
-    parsed = run(_body(segs))
+    body = _body(segs)
+    parsed = run(body)
     done = [p for p in parsed if p.get("type") == "done"]
     assert done, f"no done event in {parsed}"
     seg_hashes = done[0]["seg_hashes"]
@@ -298,7 +301,7 @@ def test_edited_line_produces_different_cached_output(patched_generate):
         {"start": 1.0, "end": 2.0, "text": "Hasta luego"},
     ]
     plan = incremental.plan_incremental(
-        [{"id": "0", "text": "Buenas noches"}, {"id": "1", "text": "Hasta luego"}],
+        [{"id": str(i), **seg, "num_step": body["num_step"]} for i, seg in enumerate(edited)],
         stored_hashes=seg_hashes,
         track_lang="es",  # the recompute names the track it's judging (P1.3)
     )
