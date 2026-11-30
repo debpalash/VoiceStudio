@@ -2227,6 +2227,7 @@ export async function translateDub(
               ...segment.translations,
               ...(row.error ? {} : { [target]: translatedText }),
             },
+            translate_error: updateActive ? row.error : editedLanguage ? translateErrors[editedLanguage] : undefined,
             translate_errors: Object.keys(translateErrors).length ? translateErrors : undefined,
             agent_generated_langs: agentLanguages.size ? [...agentLanguages] : undefined,
           };
@@ -2234,7 +2235,6 @@ export async function translateDub(
           return {
             ...scoped,
             text: translatedText,
-            translate_error: row?.error,
             translate_degraded: row?.degraded,
             translation_skipped: undefined,
             translate_literal: row?.literal,

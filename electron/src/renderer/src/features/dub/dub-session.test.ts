@@ -178,7 +178,7 @@ it.each([true, false])('retries another language without replacing the displayed
       jobId: 'retry-language', phase: 'editing', recovery: null, quality: 'fast', target: 'Spanish',
       segments: [{
         id: 'a', start: 0, end: 1, text: 'Hola', text_original: 'Hello',
-        translations: { es: 'Hola' }, translate_errors: { fr: 'Network failure' },
+        translations: { es: 'Hola' }, translate_error: 'Network failure', translate_errors: { fr: 'Network failure' },
         ...spanishQc, qcByLang: { es: spanishQc },
       }],
     }));
@@ -190,6 +190,7 @@ it.each([true, false])('retries another language without replacing the displayed
       text: 'Hola', translations: { es: 'Hola', fr: 'Bonjour' }, ...spanishQc, qcByLang: { es: spanishQc },
     });
     expect(dubSession.state.segments[0].translate_errors).toBeUndefined();
+    expect(dubSession.state.segments[0].translate_error).toBeUndefined();
   } finally {
     dubSession.setState(() => prior);
   }
