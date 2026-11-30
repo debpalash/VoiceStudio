@@ -673,6 +673,9 @@ async def _pitch_preserving_stretch(wav, target_samples: int, sr: int):
     wl = int(wav.shape[-1])
     if target_samples <= 0 or wl == target_samples:
         return wav
+    ffmpeg = find_ffmpeg()
+    if not ffmpeg:
+        raise RuntimeError("Fitting speech to a subtitle window requires FFmpeg. Install it in Settings → Audio tools.")
     ratio = wl / target_samples
     filter_str = _atempo_chain(ratio)
 
@@ -680,7 +683,7 @@ async def _pitch_preserving_stretch(wav, target_samples: int, sr: int):
     # run off the event loop so concurrent requests stay responsive.
     arr = wav.detach().cpu().to(torch.float32).numpy().reshape(-1).astype(np.float32, copy=False)
     proc = await spawn_subprocess(
-        find_ffmpeg(), "-hide_banner", "-loglevel", "error", "-y",
+        ffmpeg, "-hide_banner", "-loglevel", "error", "-y",
         "-f", "f32le", "-ar", str(sr), "-ac", "1", "-i", "pipe:0",
         "-af", filter_str,
         "-f", "f32le", "-ar", str(sr), "-ac", "1", "pipe:1",

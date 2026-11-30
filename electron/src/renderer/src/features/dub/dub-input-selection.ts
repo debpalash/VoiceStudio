@@ -3,6 +3,7 @@ import { Store } from '@tanstack/store';
 export interface DubInputOptions {
   separateBackground?: boolean;
   subtitlesInTarget?: boolean;
+  translatedCaptions?: File;
   narrationWanted?: boolean;
 }
 
@@ -17,7 +18,7 @@ function readPreferences(): DubInputOptions {
   }
 }
 
-interface DubInputSelection extends DubInputOptions {
+export interface DubInputSelection extends DubInputOptions {
   media?: File;
   captions?: File;
   profileId: string;
@@ -64,26 +65,31 @@ export async function submitDubInput(
   if (selected.submitting || (!selected.media && !selected.captions)) return false;
   setDubInputSelection({ submitting: true });
   try {
+    const subtitleOptions = {
+      ...(selected.translatedCaptions && !selected.subtitlesInTarget && selected.captions
+        ? { translatedCaptions: selected.translatedCaptions }
+        : {}),
+      subtitlesInTarget: selected.subtitlesInTarget === true,
+      narrationWanted: selected.narrationWanted === true,
+    };
     const accepted = selected.media
       ? await onFile(selected.media, selected.captions, selected.profileId, {
+          ...subtitleOptions,
           separateBackground: selected.separateBackground !== false,
-          subtitlesInTarget: selected.subtitlesInTarget === true,
-          narrationWanted: selected.narrationWanted === true,
         })
-      : await onSubtitles(selected.captions!, selected.profileId, {
-          subtitlesInTarget: selected.subtitlesInTarget === true,
-          narrationWanted: selected.narrationWanted === true,
-        });
+      : await onSubtitles(selected.captions!, selected.profileId, subtitleOptions);
     // Only a confirmed handoff may consume these files. A busy/rejected or
     // failed attempt keeps them; a later selection is never cleared by an old run.
     if (
       accepted === true &&
       dubInputSelection.state.media === selected.media &&
+      dubInputSelection.state.translatedCaptions === selected.translatedCaptions &&
       dubInputSelection.state.captions === selected.captions
     ) {
       setDubInputSelection({
         media: undefined,
         captions: undefined,
+        translatedCaptions: undefined,
         step: 0,
         srtChoice: undefined,
         srtLanguageChosen: false,

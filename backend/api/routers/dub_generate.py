@@ -44,6 +44,7 @@ from services.ffmpeg_utils import (
 from services.rvc import apply_rvc, is_enabled as rvc_is_enabled
 from services.incremental import segment_fingerprint, fit_fingerprint
 from services.dub_speech_checkpoints import SpeechCheckpoints
+from services import dub_clip_takes
 from services.dub_speech_preview import preview_path, prune_previews, save_preview
 from services.dub_issues import (
     MIN_SPOKEN_SEGMENT_S, cue_issues, describe_issues, segment_id_issues, uses_fixed_windows,
@@ -796,18 +797,25 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
             except Exception as err:  # noqa: BLE001
                 logger.debug("speech preview pruning skipped: %s", type(err).__name__)
 
-        def _save_ready(sid, path):
+        def _save_ready(sid, path, fresh):
             with _dub_jobs_lock:
                 if task_manager.is_cancelled(task_id) or source_segments_revision(job) != admitted_rev:
                     return None
-                return save_preview(os.path.dirname(dub_seg_path(job_id, "preview")), preview_render, str(sid), path)
+                job_dir = os.path.dirname(dub_seg_path(job_id, "preview"))
+                token = save_preview(job_dir, preview_render, str(sid), path)
+                if fresh:
+                    try:
+                        dub_clip_takes.record(job_dir, admitted_rev, lang_code, sid, preview_render, path)
+                    except (OSError, ValueError) as err:
+                        logger.warning("could not retain clip take: %s", type(err).__name__)
+                return token
 
-        async def _ready(index, sid, path):
+        async def _ready(index, sid, path, *, fresh=False):
             # Independent, immutable files remain playable after failure/cancel;
             # they do not claim that the assembled track has been published.
             # Where hard links are unavailable the take is copied: off the loop.
             try:
-                token = await asyncio.to_thread(_save_ready, sid, path)
+                token = await asyncio.to_thread(_save_ready, sid, path, fresh)
                 if token is None:
                     return None
                 return f"data: {json.dumps({'type': 'segment_ready', 'current': index + 1, 'total': total, 'segment': index, 'segment_id': str(sid), 'language_code': lang_code, 'preview_url': f'/dub/speech-preview/{job_id}/{preview_render}/{token}'})}\n\n"
@@ -2139,7 +2147,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                     all_segment_wavs.append(
                         _store_mix_wav(seg.start, seg.end, audio_tensor, backend.sample_rate, f"mix_{seg_id}")
                     )
-                ready = await _ready(i, seg_id, all_segment_wavs[-1][2])
+                ready = await _ready(i, seg_id, all_segment_wavs[-1][2], fresh=(_recovered_wav is None and not _from_checkpoint) or _rvc_converted)
                 if ready:
                     yield ready
                 # Check natural speech immediately, before synthesizing the rest
