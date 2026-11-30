@@ -186,14 +186,19 @@ def _checkpoint_path(checkpoint: str) -> str:
 
     if checkpoint != _DEFAULT_CHECKPOINT:
         # Preserve explicit operator-selected Hub repositories.
-        return snapshot_download(repo_id=checkpoint)  # nosec B615 -- operator override
+        return snapshot_download(repo_id=checkpoint)  # nosec B615
 
-    try:
-        cached = snapshot_download(repo_id=checkpoint, local_files_only=True)
-    except LocalEntryNotFoundError as error:
-        # A partial HF snapshot might lack only a file the loader does not use.
-        cached = getattr(error, "snapshot_path", None)
-    if cached:
+    # A previously pinned download need not have a cached main ref. Keep
+    # supporting complete snapshots installed before the pin was added.
+    for revision in (_DEFAULT_CHECKPOINT_REVISION, None):
+        try:
+            cached = snapshot_download(repo_id=checkpoint, revision=revision, local_files_only=True)
+        except LocalEntryNotFoundError as error:
+            # A partial snapshot might lack only a file the loader does not use.
+            cached = getattr(error, "snapshot_path", None)
+        if not cached:
+            continue
+
         def has(*filenames: str) -> bool:
             return any(os.path.isfile(os.path.join(cached, name)) for name in filenames)
 
@@ -204,9 +209,7 @@ def _checkpoint_path(checkpoint: str) -> str:
             and has("audiovae.safetensors", "audiovae.pth")
         ):
             return str(cached)
-    return snapshot_download(  # nosec B615 -- the immutable revision is defined above
-        repo_id=checkpoint, revision=_DEFAULT_CHECKPOINT_REVISION,
-    )
+    return snapshot_download(repo_id=checkpoint, revision=_DEFAULT_CHECKPOINT_REVISION)
 
 
 def _load_model(stdout):
