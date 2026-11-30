@@ -313,35 +313,17 @@ try {
   assert.match(await translateWithAgent.getAttribute('title'), /Codex/);
   let script = await editSegment(0);
   if (video) {
-    const poster = page.locator('[data-media-player] img[src*="/dub/thumb/fixture"]');
-    await poster.waitFor({ state: 'visible', timeout: 5000 });
-    await page.waitForFunction(() => {
-      const image = document.querySelector('[data-media-player] img[src*="/dub/thumb/fixture"]');
-      return image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0;
-    });
-    await page.getByRole('button', { name: 'Play', exact: true }).click();
-    await page.waitForTimeout(100);
+    const player = page.locator('video[poster*="/dub/thumb/fixture"]');
+    await player.waitFor({ state: 'visible' });
+    assert.equal(await player.evaluate((media) => media.controls), true);
     releaseVideo();
-    await page.waitForFunction(() => {
-      const image = document.querySelector('[data-media-player] img[src*="/dub/thumb/fixture"]');
-      return image && getComputedStyle(image).opacity === '0';
-    });
-    await page.waitForFunction(() => {
-      const video = document.querySelector('video');
-      return video && !video.paused && video.currentTime > 0.1;
-    });
-    await page.getByRole('button', { name: 'Pause', exact: true }).click();
-    await page.getByRole('button', { name: 'Mute', exact: true }).click();
-    await page.waitForFunction(() => document.querySelector('video')?.muted);
-    await page.getByRole('slider', { name: 'Volume', exact: true }).fill('0.35');
-    await page.waitForFunction(() => {
-      const video = document.querySelector('video');
-      return video && !video.muted && Math.abs(video.volume - 0.35) < 0.01;
-    });
-    await page.getByRole('button', { name: 'Full screen', exact: true }).click();
-    await page.waitForFunction(() => Boolean(document.fullscreenElement));
-    await page.getByRole('button', { name: 'Exit full screen', exact: true }).click();
-    await page.waitForFunction(() => !document.fullscreenElement);
+    await player.evaluate((media) => media.play());
+    await page.waitForFunction(() => document.querySelector('video')?.currentTime > 0.1);
+    await player.evaluate((media) => media.pause());
+    await page.getByRole('button', { name: 'Audio only', exact: true }).click();
+    await page.locator('audio[src*="/dub/audio/fixture"]').waitFor();
+    await page.getByRole('button', { name: 'Watch video', exact: true }).click();
+    await player.waitFor({ state: 'visible' });
   }
   script = await editSegment(0);
   assert.equal(await script.inputValue(), 'Hello there');
