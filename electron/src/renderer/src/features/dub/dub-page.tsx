@@ -1,12 +1,12 @@
+import { DubProjectNavigation } from './dub-project-navigation';
+import { DubSetupSidebar } from './dub-setup-sidebar';
 import { LIVE_PREVIEW_KEY } from './dub-workspace-helpers';
 import { DubTranscript } from './dub-transcript';
 import { useCompactViewport } from '@/components/app-shell/use-workspace-sidebar';
 import { DubActionFooter, DEFAULT_TRANSLATION_AGENT_KEY } from './dub-action-footer';
 import { DubCueInspector } from './dub-cue-inspector';
 import { dubStageKey, dubProgressPercent } from './dub-task-status';
-import { PlayInDockButton } from '@/components/now-playing-dock';
 import { dubPreservesBackground } from './dub-flow-state';
-import { dubListenedKey, recordDubListened } from './dub-session';
 import { DubNarrationPanel, useDubNarrationDisclosure } from './dub-narration-panel';
 import { dubSegmentIssues, MIN_SPOKEN_CUE_SECONDS } from './dub-issue-state';
 import './dub-workspace.css';
@@ -26,37 +26,22 @@ import {
   dubInputSelection,
   type DubInputOptions,
 } from './dub-input-selection';
-import { DubSaveProject } from './dub-save-project';
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-  DialogFooter,
-} from '@/components/ui/dialog';
-import { DubProjects } from './dub-projects';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { SecondarySidebar } from '@/components/workspace-sidebar';
 import { DisabledReason } from '@/components/disabled-reason';
 import { getBridge } from '@/components/bridge';
 import { WorkspaceHeader } from '@/components/app-shell/workspace-header';
 import { hasCompleteTranslation, multiLangTargets, translationProgressByCode } from '@shared/utils/multiLang';
 import { castSpeakers } from '@shared/utils/segments';
-import { DubExportPanel } from './dub-export-panel';
 import { DubSourcePanel } from './dub-source-panel';
 import { compactSourceLabel } from './dub-source-row';
-import { DubTranslationPanel } from './dub-translation-panel';
 import { argosPackInstall, argosPackQuery, buildArgosPackRequest } from './argos-packs';
 import { DubTimeline } from './dub-timeline';
 import { getDubTranslationError } from './transcript-issues';
 import { isFindBarTarget, useSegmentFind } from './use-segment-find';
-import { CastingBoard } from './casting-board';
 import { dubCheckpoint } from './checkpoint-banner';
-import { ConfirmDialog } from '../clone/confirm-dialog';
 import { useDubOnsets } from './use-dub-onsets';
 import { useDubLivePreview } from './use-dub-live-preview';
-import { setDubFitOptions, setDubQuality, setDubProduction } from './dub-session';
+import { setDubQuality } from './dub-session';
 import { DEFAULT_REPAIR_AGENT_KEY } from '@/lib/repair-agent-events';
 import type { RepairAgentId, RepairAgentInfo } from '../../../../preload/index.d';
 import {
@@ -76,18 +61,11 @@ import { canCreateStoryFromDub, loadDubIntoStories, storiesDraftOccupied } from 
 import { useLongformSession } from '../longform/longform-session';
 import { useTranslation } from 'react-i18next';
 import {
-  ChevronDownIcon,
-  Clock3Icon,
-  AudioLinesIcon,
   FilmIcon,
-  PlusIcon,
-  SlidersHorizontalIcon,
-  FolderOpenIcon,
   DownloadIcon,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { useTranslationEngines } from '@/features/settings/translation-settings';
 import { usePerformanceProfile } from '@/hooks/use-performance-profile';
 import { agentFitSkillsReady, useLlmSkills } from '@/features/settings/llm-skills';
@@ -128,7 +106,6 @@ import {
   resetDubSession,
   dubSourceRemovable,
   applyDubQc,
-  assignDubSpeakerProfile,
   dubSession,
   DUB_STOP_FAILED,
   DUB_AGENT_UNAVAILABLE,
@@ -1349,135 +1326,32 @@ export function DubPage() {
       <WorkspaceHeader>
         <h1 className="text-sm font-medium">{t('dubWorkspace.title')}</h1>
       </WorkspaceHeader>
-      <div
-        data-slot="dub-project-navigation"
-        className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border/50 px-4 py-1.5"
-      >
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
-          <Button
-            ref={switchProjectToggle}
-            size="sm"
-            variant="ghost"
-            className="min-w-0"
-            aria-label={t('projectActions.switch')}
-            aria-description={projectName || undefined}
-            title={t('projectActions.switch')}
-            aria-expanded={projectListOpen}
-            onClick={() => {
-              if (projectListOpen) {
-                setSidebarView('controls');
-                if (landing) setLaunchControlsCollapsed(true);
-                return;
-              }
-              setSidebarView('library');
-              if (landing) setLaunchControlsCollapsed(false);
-              else setSidebarCollapsed(false);
-            }}
-          >
-            <FolderOpenIcon />
-            {projectName && (
-              <span
-                title={projectName}
-                className="max-w-[clamp(4rem,18vw,18rem)] truncate font-medium"
-              >
-                {projectName}
-              </span>
-            )}
-            <span className="text-muted-foreground">{t('projectActions.switch')}</span>
-            <ChevronDownIcon />
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            className="shrink-0"
-            disabled={projectLocked}
-            onClick={() => {
-              const staged = dubInputSelection.state;
-              if (staged.submitting) return;
-              if (session.jobId || staged.media || staged.captions) setNewProjectOpen(true);
-              else startNewProject();
-            }}
-          >
-            <PlusIcon />
-            {t('projectActions.new')}
-          </Button>
-        </div>
-        {!landing && (
-          <Button
-            ref={projectSetupToggle}
-            size="sm"
-            variant={sidebarView === 'controls' && !sidebarCollapsed ? 'secondary' : 'ghost'}
-            aria-expanded={sidebarView === 'controls' && !sidebarCollapsed}
-            onClick={() => {
-              setSidebarCollapsed(sidebarView === 'controls' && !sidebarCollapsed);
-              setSidebarView('controls');
-            }}
-          >
-            <SlidersHorizontalIcon />
-            {t('dub.project_setup')}
-          </Button>
-        )}
-        {storyFromDub && (
-          <Button
-            variant="ghost"
-            size="sm"
-            // editLongform is a no-op while a longform render is running, so the
-            // action would navigate to Stories having loaded nothing.
-            disabled={Boolean(longform.active) || !profiles.isSuccess}
-            title={
-              longform.active
-                ? t('dubWorkspace.storyBusy')
-                : !profiles.isSuccess
-                  ? t(profiles.isError ? 'common.error' : 'common.loading')
-                  : undefined
-            }
-            onClick={() => (storyOccupied ? setStoryOpen(true) : createStoryFromDub())}
-          >
-            <AudioLinesIcon />
-            {t('dubWorkspace.createStory')}
-          </Button>
-        )}
-      </div>
-      <Dialog
-        open={newProjectOpen}
-        onOpenChange={(open) => {
-          if (!savingBeforeNew) setNewProjectOpen(open);
-        }}
-      >
-        <DialogContent showCloseButton={false}>
-          <DialogHeader>
-            <DialogTitle>{t('projectActions.new')}</DialogTitle>
-            <DialogDescription>{t('projectActions.new_confirm')}</DialogDescription>
-          </DialogHeader>
-          {session.jobId && (
-            <DubSaveProject onSaved={startNewProject} onSavingChange={setSavingBeforeNew} />
-          )}
-          <DialogFooter>
-            <Button
-              variant="ghost"
-              disabled={savingBeforeNew}
-              onClick={() => setNewProjectOpen(false)}
-            >
-              {t('common.cancel')}
-            </Button>
-            <Button
-              variant="outline"
-              disabled={projectLocked || savingBeforeNew}
-              onClick={startNewProject}
-            >
-              {t('projectActions.start_unsaved')}
-            </Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
-      <ConfirmDialog
-        open={storyOpen}
-        onOpenChange={setStoryOpen}
-        title={t('dubWorkspace.createStory')}
-        description={t('dubWorkspace.createStoryConfirm')}
-        confirmLabel={t('dubWorkspace.createStory')}
-        destructive
-        onConfirm={createStoryFromDub}
+      <DubProjectNavigation
+        createStoryFromDub={createStoryFromDub}
+        landing={landing}
+        longform={longform}
+        navigate={navigate}
+        newProjectOpen={newProjectOpen}
+        profiles={profiles}
+        projectListOpen={projectListOpen}
+        projectLocked={projectLocked}
+        projectName={projectName}
+        projectSetupToggle={projectSetupToggle}
+        savingBeforeNew={savingBeforeNew}
+        session={session}
+        setLaunchControlsCollapsed={setLaunchControlsCollapsed}
+        setNewProjectOpen={setNewProjectOpen}
+        setSavingBeforeNew={setSavingBeforeNew}
+        setSidebarCollapsed={setSidebarCollapsed}
+        setSidebarView={setSidebarView}
+        setStoryOpen={setStoryOpen}
+        sidebarCollapsed={sidebarCollapsed}
+        sidebarView={sidebarView}
+        startNewProject={startNewProject}
+        storyFromDub={storyFromDub}
+        storyOccupied={storyOccupied}
+        storyOpen={storyOpen}
+        switchProjectToggle={switchProjectToggle}
       />
       <div
         className={cn(
@@ -1485,325 +1359,65 @@ export function DubPage() {
           !landing && '[&>[data-collapsed=true]]:hidden',
         )}
       >
-        <SecondarySidebar
-          title={t('dubWorkspace.title')}
-          icon={FilmIcon}
-          size="wide"
-          variant="controls"
-          tabsInHeader
-          view={sidebarView}
-          onViewChange={(view) => {
-            setSidebarView(view);
-            if (view === 'library' && !landing) setSidebarCollapsed(false);
-          }}
-          collapsed={landing ? launchControlsCollapsed : sidebarCollapsed}
-          onCollapsedChange={
-            landing
-              ? setLaunchControlsCollapsed
-              : (collapsed) => {
-                  if (collapsed) projectSetupToggle.current?.focus();
-                  setSidebarCollapsed(collapsed);
-                }
-          }
-          library={(active) => (
-            <DubProjects
-              active={active}
-              onOpened={() => {
-                sampleDownloadAbort.current?.abort();
-                cancelVerification();
-                clearCueSelection();
-                clearAuditions();
-                setPasteTranslationOpen(false);
-                setGlossaryOpen(false);
-                setGlossaryCount(0);
-                setGenerationReview(null);
-                narrationDisclosure.setKeepOpen(false);
-                previewHandoff.current = null;
-                pendingCueRange.current = null;
-                previewPosition.current = null;
-                resetPlaybackClock(playbackSource);
-                setLocalSource(null);
-                setPreviewChoice(undefined);
-                setAudioOnlyPreview(false);
-                setSidebarView('controls');
-                setPaneChoice(undefined);
-                requestAnimationFrame(() => switchProjectToggle.current?.focus());
-              }}
-            />
-          )}
-          libraryLabel={t('projects.title')}
-          className="flex flex-col gap-2"
-        >
-          {hasMonitor && workflow}
-          {!landing && sourcePanel}
-          <div ref={languageGuide}>
-            <DubTranslationPanel
-              session={session}
-              locked={busy || Boolean(session.recovery)}
-              provider={provider}
-              agentLabel={selectedTranslationAgent?.label}
-              agentAvailable={Boolean(selectedTranslationAgent) || llmAgentReady}
-              engineQuality={lastEngineQuality.current}
-              argos={{
-                error: argosPacks.isError ? argosPacks.error : null,
-                missing: missingArgosPacks,
-                installing: installingArgosPacks,
-                retry: () => void queryClient.invalidateQueries({ queryKey: ['argos-language-packs'] }),
-                install: () => void installArgosLanguagePacks(),
-              }}
-            />
-          </div>
-          <div ref={voiceGuide}>
-            <CastingBoard
-              segments={session.segments}
-              profiles={profiles.data || []}
-              disabled={busy || Boolean(session.recovery)}
-              onAssign={assignDubSpeakerProfile}
-            />
-          </div>
-          {!session.narration?.enabled && (
-            <details className="group studio-panel p-3">
-              <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium">
-                <Clock3Icon className="size-4 text-muted-foreground" />
-                {t('dub.timing_label')}
-                <ChevronDownIcon className="ml-auto size-4 text-muted-foreground transition-transform group-open:rotate-180" />
-              </summary>
-              <div className="mt-3 space-y-3">
-                <div className="flex flex-wrap gap-1">
-                  {(['concise', 'smart_fit', 'stretch_video', 'strict_slot'] as const).map(
-                    (value) => (
-                      <Button
-                        key={value}
-                        size="xs"
-                        disabled={busy || Boolean(session.recovery)}
-                        aria-pressed={(session.timingStrategy || 'strict_slot') === value}
-                        variant={
-                          (session.timingStrategy || 'strict_slot') === value
-                            ? 'secondary'
-                            : 'ghost'
-                        }
-                        onClick={() => setDubProduction({ timingStrategy: value })}
-                      >
-                        {t('dub.timing_' + (value === 'strict_slot' ? 'lip_sync' : value))}
-                      </Button>
-                    ),
-                  )}
-                </div>
-                <label className="flex items-start gap-2 text-xs">
-                  <input
-                    type="checkbox"
-                    className="mt-0.5 accent-primary"
-                    checked={session.autoFitOverflow === true}
-                    disabled={busy || Boolean(session.recovery)}
-                    onChange={(event) =>
-                      setDubProduction({ autoFitOverflow: event.target.checked })
-                    }
-                  />
-                  <span>
-                    {t('dub.auto_fit_overflow')}
-                    <span className="mt-1 block text-muted-foreground">
-                      {t('dub.auto_fit_overflow_hint')}
-                    </span>
-                  </span>
-                </label>
-                {['smart_fit', 'stretch_video'].includes(session.timingStrategy || '') && (
-                  <p className="text-xs text-muted-foreground">{t('exportModal.retime_note')}</p>
-                )}
-                {session.timingStrategy === 'smart_fit' && (
-                  <div className="space-y-2">
-                    <p className="text-xs text-muted-foreground">{t('dub.fit_speed_hint')}</p>
-                    {(
-                      [
-                        {
-                          key: 'audio_rate_cap',
-                          label: 'dub.fit_max_speed',
-                          min: 1,
-                          max: 2,
-                          defaultValue: 1.5,
-                        },
-                        {
-                          key: 'min_audio_rate',
-                          label: 'dub.fit_min_speed',
-                          min: 0.5,
-                          max: 1,
-                          defaultValue: 0.85,
-                        },
-                      ] as const
-                    ).map((knob) => {
-                      const current = session.fitOptions?.[knob.key] ?? knob.defaultValue;
-                      return (
-                        <label key={knob.key} className="block space-y-1 text-xs">
-                          <span className="flex justify-between">
-                            <span>{t(knob.label)}</span>
-                            <span className="tabular-nums">{current.toFixed(2)}×</span>
-                          </span>
-                          <input
-                            type="range"
-                            className="w-full accent-primary"
-                            aria-label={t(knob.label)}
-                            min={knob.min}
-                            max={knob.max}
-                            step={0.05}
-                            value={current}
-                            disabled={busy || Boolean(session.recovery)}
-                            onChange={(event) => {
-                              const value = Number(event.target.value);
-                              setDubFitOptions({
-                                [knob.key]: value === knob.defaultValue ? undefined : value,
-                              });
-                            }}
-                          />
-                        </label>
-                      );
-                    })}
-                  </div>
-                )}
-                <p className="text-xs font-medium text-muted-foreground">{t('dub.voice_match')}</p>
-                <p className="text-xs text-muted-foreground">{t('dub.voice_match_title')}</p>
-                <div className="flex flex-wrap gap-1">
-                  {(['per_line', 'consistent'] as const).map((value) => (
-                    <Button
-                      key={value}
-                      size="xs"
-                      disabled={busy || Boolean(session.recovery)}
-                      aria-pressed={(session.voiceMatch || 'per_line') === value}
-                      variant={(session.voiceMatch || 'per_line') === value ? 'secondary' : 'ghost'}
-                      onClick={() => setDubProduction({ voiceMatch: value })}
-                    >
-                      {t('dub.voice_match_' + value)}
-                    </Button>
-                  ))}
-                </div>
-              </div>
-            </details>
-          )}
-          <details className="group studio-panel p-3">
-            <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium">
-              <SlidersHorizontalIcon className="size-4 text-muted-foreground" />
-              {t('clone.production_overrides')}
-              <ChevronDownIcon className="ml-auto size-4 text-muted-foreground transition-transform group-open:rotate-180" />
-            </summary>
-            <div className="mt-3 space-y-3">
-              {(
-                [
-                  {
-                    key: 'steps',
-                    label: 'steps',
-                    min: 8,
-                    max: 64,
-                    step: 1,
-                    defaultValue: 16,
-                  },
-                  {
-                    key: 'guidance',
-                    label: 'cfg',
-                    min: 0,
-                    max: 4,
-                    step: 0.1,
-                    defaultValue: 2,
-                  },
-                  {
-                    key: 'speed',
-                    label: 'speed',
-                    min: 0.5,
-                    max: 2,
-                    step: 0.05,
-                    defaultValue: 1,
-                  },
-                ] as const
-              ).map((knob) => (
-                <label key={knob.key} className="block space-y-2 text-xs">
-                  <span className="flex justify-between">
-                    <span>{t('clone.' + knob.label)}</span>
-                    <span className="tabular-nums">{session[knob.key] ?? knob.defaultValue}</span>
-                  </span>
-                  <input
-                    type="range"
-                    className="w-full accent-primary"
-                    aria-label={t('clone.' + knob.label)}
-                    min={knob.min}
-                    max={knob.max}
-                    step={knob.step}
-                    value={session[knob.key] ?? knob.defaultValue}
-                    disabled={busy || Boolean(session.recovery)}
-                    onChange={(event) =>
-                      setDubProduction({
-                        [knob.key]: Number(event.target.value),
-                      })
-                    }
-                  />
-                </label>
-              ))}
-              <label className="block space-y-2 text-xs">
-                <span>{t('dub.style')}</span>
-                <Input
-                  value={session.instruct || ''}
-                  placeholder={t('dub.style_placeholder')}
-                  disabled={busy || Boolean(session.recovery)}
-                  onChange={(event) => setDubProduction({ instruct: event.target.value })}
-                />
-              </label>
-              <Button
-                size="xs"
-                variant="ghost"
-                disabled={busy || Boolean(session.recovery)}
-                onClick={() =>
-                  setDubProduction({
-                    steps: undefined,
-                    guidance: undefined,
-                    speed: undefined,
-                    instruct: undefined,
-                  })
-                }
-              >
-                {t('dub.reset')}
-              </Button>
-            </div>
-          </details>
-          {hasMonitor && session.inputType === 'video' && !session.subtitleOnly && (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => {
-                capturePreviewPosition(true);
-                setAudioOnlyPreview(!audioOnlyPreview);
-              }}
-            >
-              {t(audioOnlyPreview ? 'dub.watch_video' : 'dub.audio_only_view')}
-            </Button>
-          )}
-          <div ref={exportGuide}>
-            <DubExportPanel
-              key={session.jobId || session.inputType}
-              session={session}
-              disabled={busy || Boolean(session.recovery)}
-            />
-          </div>
-          {code && guide.audioReady && (
-            <div className="flex flex-wrap items-center gap-3 px-2">
-              <PlayInDockButton
-                src={completedAudioUrl}
-                source={`dub-${job}-${code}-${completePublication || completeRevision}-${previewMix}`}
-                title={`${session.filename || t('dubWorkspace.title')} · ${code.toUpperCase()}`}
-                kind="dub"
-                showLabel
-              />
-              {guide.audioReady && (
-                <label className="flex items-start gap-2 text-xs text-muted-foreground">
-                  <input
-                    type="checkbox"
-                    checked={
-                      session.listenedRequestKeys?.[code] === dubListenedKey(session, code)
-                    }
-                    onChange={(event) => recordDubListened(session, code, event.target.checked)}
-                  />
-                  {t('dub.flow_listened')}
-                </label>
-              )}
-            </div>
-          )}
-          {actionsInSetup && actions}
-        </SecondarySidebar>
+        <DubSetupSidebar
+          actions={actions}
+          actionsInSetup={actionsInSetup}
+          argosPacks={argosPacks}
+          audioOnlyPreview={audioOnlyPreview}
+          busy={busy}
+          cancelVerification={cancelVerification}
+          capturePreviewPosition={capturePreviewPosition}
+          clearAuditions={clearAuditions}
+          clearCueSelection={clearCueSelection}
+          code={code}
+          completePublication={completePublication}
+          completeRevision={completeRevision}
+          completedAudioUrl={completedAudioUrl}
+          exportGuide={exportGuide}
+          guide={guide}
+          hasMonitor={hasMonitor}
+          input={input}
+          installArgosLanguagePacks={installArgosLanguagePacks}
+          installingArgosPacks={installingArgosPacks}
+          job={job}
+          landing={landing}
+          languageGuide={languageGuide}
+          lastEngineQuality={lastEngineQuality}
+          launchControlsCollapsed={launchControlsCollapsed}
+          llmAgentReady={llmAgentReady}
+          missingArgosPacks={missingArgosPacks}
+          narrationDisclosure={narrationDisclosure}
+          pendingCueRange={pendingCueRange}
+          playbackSource={playbackSource}
+          previewHandoff={previewHandoff}
+          previewMix={previewMix}
+          previewPosition={previewPosition}
+          profiles={profiles}
+          projectSetupToggle={projectSetupToggle}
+          provider={provider}
+          queryClient={queryClient}
+          sampleDownloadAbort={sampleDownloadAbort}
+          selectedTranslationAgent={selectedTranslationAgent}
+          session={session}
+          setAudioOnlyPreview={setAudioOnlyPreview}
+          setGenerationReview={setGenerationReview}
+          setGlossaryCount={setGlossaryCount}
+          setGlossaryOpen={setGlossaryOpen}
+          setLaunchControlsCollapsed={setLaunchControlsCollapsed}
+          setLocalSource={setLocalSource}
+          setPaneChoice={setPaneChoice}
+          setPasteTranslationOpen={setPasteTranslationOpen}
+          setPreviewChoice={setPreviewChoice}
+          setSidebarCollapsed={setSidebarCollapsed}
+          setSidebarView={setSidebarView}
+          sidebarCollapsed={sidebarCollapsed}
+          sidebarView={sidebarView}
+          source={source}
+          sourcePanel={sourcePanel}
+          switchProjectToggle={switchProjectToggle}
+          voiceGuide={voiceGuide}
+          workflow={workflow}
+        />
         <section
           data-slot="dub-transcript"
           className="@container/editor flex min-h-0 min-w-0 flex-1 flex-col"

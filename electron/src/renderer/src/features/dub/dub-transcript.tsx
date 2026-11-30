@@ -15,10 +15,7 @@ import { type DubGuideStep } from './dub-project-guide';
 import { DubGenerationReview } from './dub-generation-review';
 import type { DubGenerationOptions } from './dub-generation-request';
 import { DubSpeechReady } from './dub-speech-ready';
-import {
-  dubInputSelection,
-  type DubInputOptions,
-} from './dub-input-selection';
+import { dubInputSelection, type DubInputOptions } from './dub-input-selection';
 import { segmentTimeLabel } from './segment-time-label';
 import { Menu } from '@base-ui/react/menu';
 import { PipelineFailure } from '@/components/pipeline-failure';
@@ -68,13 +65,8 @@ import { WaveformPlayer } from '@/components/waveform-player';
 import { LanguagePicker } from '@/features/clone/language-picker';
 import { EngineLanguagePicker } from '@/features/clone/engine-language-picker';
 import { apiFetch, describeError } from '@/lib/api/client';
-import {
-  getPlaybackSeekId,
-  requestPlaybackRange,
-} from '@/lib/audio/playback-clock';
-import {
-  translationTargetCode,
-} from '@/lib/translation-targets';
+import { getPlaybackSeekId, requestPlaybackRange } from '@/lib/audio/playback-clock';
+import { translationTargetCode } from '@/lib/translation-targets';
 import { cn } from '@/lib/utils';
 import {
   translateDub,
@@ -106,7 +98,7 @@ import {
 export interface DubTranscriptProps {
   actions: ReactNode;
   actionsInSetup: boolean;
-  activeTranslationProgress: { ready: number; total: number; };
+  activeTranslationProgress: { ready: number; total: number };
   batchTargets: MultiLanguageTarget[];
   batchTranslationBlock: string | undefined;
   busy: boolean;
@@ -114,14 +106,14 @@ export interface DubTranscriptProps {
   canSeekTrack: (track: string) => boolean;
   cancelling: boolean;
   capturePreviewPosition: (stopAudition?: boolean) => void;
-  checkpoint: { stage: CheckpointStage; id: string; } | null;
+  checkpoint: { stage: CheckpointStage; id: string } | null;
   clearAuditions: () => void;
   code: string | undefined;
   compact: boolean;
-  cueRangeForTrack: (track: string, cue: (DubSegment[])[number] | undefined) => CueBounds | undefined;
+  cueRangeForTrack: (track: string, cue: DubSegment[][number] | undefined) => CueBounds | undefined;
   cursors: RefObject<Map<string, number>>;
   demoDismissed: boolean;
-  editHistory: { undoDepth: number; redoDepth: number; };
+  editHistory: { undoDepth: number; redoDepth: number };
   editingSegmentId: string | null;
   errorMessage: string | null | undefined;
   executeGeneration: (regenOnly?: string[]) => Promise<void>;
@@ -129,31 +121,73 @@ export interface DubTranscriptProps {
   failedSpeechRow: number;
   failedSpeechSegmentId: unknown;
   failedTranslationCount: number;
-  find: { query: string; activeRange: (id: string, field: TextMatch['field']) => { activeStart: number; activeEnd: number; } | { activeStart: undefined; activeEnd: undefined; }; holdsActive: (id: string, field: TextMatch['field']) => boolean; bar: { query: string; replacement: string; matchIndex: number; matchCount: number; canReplace: boolean; canReplaceAll: boolean; onQuery: (value: string) => void; onReplacement: Dispatch<SetStateAction<string>>; onPrev: () => void; onNext: () => void; onReplace: () => void; onReplaceAll: () => void; }; };
+  find: {
+    query: string;
+    activeRange: (
+      id: string,
+      field: TextMatch['field'],
+    ) =>
+      | { activeStart: number; activeEnd: number }
+      | { activeStart: undefined; activeEnd: undefined };
+    holdsActive: (id: string, field: TextMatch['field']) => boolean;
+    bar: {
+      query: string;
+      replacement: string;
+      matchIndex: number;
+      matchCount: number;
+      canReplace: boolean;
+      canReplaceAll: boolean;
+      onQuery: (value: string) => void;
+      onReplacement: Dispatch<SetStateAction<string>>;
+      onPrev: () => void;
+      onNext: () => void;
+      onReplace: () => void;
+      onReplaceAll: () => void;
+    };
+  };
   generateTargets: (regenOnly?: string[]) => void;
-  generationReview: { options: DubGenerationOptions; segments?: DubSegment[] | undefined; effectiveTts?: string | undefined; } | null;
+  generationReview: {
+    options: DubGenerationOptions;
+    segments?: DubSegment[] | undefined;
+    effectiveTts?: string | undefined;
+  } | null;
   glossaryLabel: string;
   glossaryOpen: boolean;
-  guide: { completed: boolean[]; textReady: boolean; voiceReady: boolean; scriptReady: boolean; audioReady: boolean; allComplete: boolean; next: number; nextStep: DubGuideStep; running: boolean; };
+  guide: {
+    completed: boolean[];
+    textReady: boolean;
+    voiceReady: boolean;
+    scriptReady: boolean;
+    audioReady: boolean;
+    allComplete: boolean;
+    next: number;
+    nextStep: DubGuideStep;
+    running: boolean;
+  };
   hasMonitor: boolean;
   input: RefObject<HTMLInputElement | null>;
   inspector: ReactNode;
   installedAsrModel: CatalogueModel | undefined;
-  issueSeverities: Map<string, "error" | "warning">;
+  issueSeverities: Map<string, 'error' | 'warning'>;
   job: string;
   landing: boolean;
-  livePreview: { liveSegmentId: string | null; onEdit: (segment: DubSegment, text: string) => void; onToggle: (segment: DubSegment) => void; stop: () => void; };
+  livePreview: {
+    liveSegmentId: string | null;
+    onEdit: (segment: DubSegment, text: string) => void;
+    onToggle: (segment: DubSegment) => void;
+    stop: () => void;
+  };
   livePreviewEnabled: boolean;
-  localSource: { name: string; size: number; url?: string | undefined; } | null;
+  localSource: { name: string; size: number; url?: string | undefined } | null;
   mainScroll: RefObject<HTMLDivElement | null>;
   mainScrollContent: RefObject<HTMLDivElement | null>;
   narrationPending: boolean;
   openCueOptions: (id: string) => void;
   pasteTranslationOpen: boolean;
-  pendingCueRange: RefObject<{ cueId: string; track: string; seekId: number; } | null>;
+  pendingCueRange: RefObject<{ cueId: string; track: string; seekId: number } | null>;
   playbackSource: string;
   preview: string;
-  previewDubSegment: (segment: (DubSegment[])[number]) => Promise<void>;
+  previewDubSegment: (segment: DubSegment[][number]) => Promise<void>;
   previewPlayer: RefObject<HTMLMediaElement | null>;
   previewTracks: string[];
   previewingSegmentId: string | null;
@@ -168,27 +202,33 @@ export interface DubTranscriptProps {
   retryTranslationReady: boolean;
   reviewOptions: DubGenerationOptions | null | undefined;
   sampleDownloadAbort: RefObject<AbortController | null>;
-  seekToSegment: (segment: (DubSegment[])[number]) => void;
+  seekToSegment: (segment: DubSegment[][number]) => void;
   segmentList: RefObject<HTMLDivElement | null>;
-  segmentPreview: { jobId: string; id: string; url: string; } | null;
+  segmentPreview: { jobId: string; id: string; url: string } | null;
   segmentScrollMargin: number;
   segmentVirtualizer: ReactVirtualizer<HTMLDivElement, Element>;
   selectTranscriptSegment: (id: string, seek?: boolean) => void;
   selectedSegmentId: string | null;
   selectedSegmentIds: Set<string>;
   session: DubSession;
-  setClipCue: Dispatch<SetStateAction<{ job: string; language: string; id: string; } | undefined>>;
+  setClipCue: Dispatch<SetStateAction<{ job: string; language: string; id: string } | undefined>>;
   setDemoDismissed: Dispatch<SetStateAction<boolean>>;
   setDismissedCheckpoints: Dispatch<SetStateAction<Set<string>>>;
   setEditingSegmentId: Dispatch<SetStateAction<string | null>>;
   setExpandedSegmentId: Dispatch<SetStateAction<string | null>>;
-  setGenerationReview: Dispatch<SetStateAction<{ options: DubGenerationOptions; segments?: DubSegment[] | undefined; effectiveTts?: string | undefined; } | null>>;
+  setGenerationReview: Dispatch<
+    SetStateAction<{
+      options: DubGenerationOptions;
+      segments?: DubSegment[] | undefined;
+      effectiveTts?: string | undefined;
+    } | null>
+  >;
   setGlossaryCount: Dispatch<SetStateAction<number>>;
   setGlossaryOpen: Dispatch<SetStateAction<boolean>>;
   setLivePreviewEnabled: Dispatch<SetStateAction<boolean>>;
   setPasteTranslationOpen: Dispatch<SetStateAction<boolean>>;
   setPreview: (track: string) => void;
-  setSegmentPreview: Dispatch<SetStateAction<{ jobId: string; id: string; url: string; } | null>>;
+  setSegmentPreview: Dispatch<SetStateAction<{ jobId: string; id: string; url: string } | null>>;
   setSelectedSegmentId: Dispatch<SetStateAction<string | null>>;
   setSelectedSegmentIds: Dispatch<SetStateAction<Set<string>>>;
   source: string;
@@ -196,11 +236,16 @@ export interface DubTranscriptProps {
   speakers: string[];
   splitAtCursor: (id: string, text: string) => void;
   stage: string;
-  startUpload: (file: File, subtitles?: File, profileId?: string, options?: DubInputOptions) => false | Promise<boolean>;
+  startUpload: (
+    file: File,
+    subtitles?: File,
+    profileId?: string,
+    options?: DubInputOptions,
+  ) => false | Promise<boolean>;
   target: string;
   translateTargets: (forceAgent?: boolean) => Promise<void>;
   translationReady: boolean;
-  ttsBlocker: "engine" | "loading" | null;
+  ttsBlocker: 'engine' | 'loading' | null;
   verificationPublication: string | undefined;
   verifyDub: () => Promise<void>;
   workflow: ReactNode;
@@ -314,10 +359,7 @@ export function DubTranscript({
     >
       {/* The guide and its next-step panels scroll inside one band
       that shrinks first, so a short window keeps the timeline and transcript. */}
-      <div
-        data-slot="dub-flow-panels"
-        className="max-h-[45%] min-h-0 shrink overflow-y-auto"
-      >
+      <div data-slot="dub-flow-panels" className="max-h-[45%] min-h-0 shrink overflow-y-auto">
         {segmentPreview && segmentPreview.jobId === session.jobId && (
           <section className="space-y-2 studio-panel p-3">
             <div className="flex items-center gap-2 text-xs font-medium">
@@ -347,14 +389,11 @@ export function DubTranscript({
         open={Boolean(reviewOptions)}
         session={session}
         targets={
-          reviewOptions?.regenOnly?.length
-            ? [{ lang: target, code: code || '' }]
-            : batchTargets
+          reviewOptions?.regenOnly?.length ? [{ lang: target, code: code || '' }] : batchTargets
         }
         options={reviewOptions || {}}
         readinessMessage={
-          readinessMessage ??
-          (reviewOptions?.regenOnly?.length ? undefined : batchTranslationBlock)
+          readinessMessage ?? (reviewOptions?.regenOnly?.length ? undefined : batchTranslationBlock)
         }
         onClose={() => setGenerationReview(null)}
         onFix={(id) => {
@@ -363,7 +402,10 @@ export function DubTranscript({
         }}
         onConfirm={() => {
           setGenerationReview(null);
-          if (reviewOptions && (!generationReview?.segments || generationReview.segments === dubSession.state.segments))
+          if (
+            reviewOptions &&
+            (!generationReview?.segments || generationReview.segments === dubSession.state.segments)
+          )
             void executeGeneration(reviewOptions.regenOnly);
         }}
       />
@@ -396,9 +438,7 @@ export function DubTranscript({
               }}
             >
               <HeadphonesIcon />
-              <span className="hidden @min-[47rem]/script:inline">
-                {t('dub.live_preview')}
-              </span>
+              <span className="hidden @min-[47rem]/script:inline">{t('dub.live_preview')}</span>
             </Button>
           </div>
           <div className="contents">
@@ -454,9 +494,7 @@ export function DubTranscript({
               onClick={undoDubEdit}
             >
               <Undo2Icon />
-              <span className="hidden @min-[55rem]/script:inline">
-                {t('segmentEditing.undo')}
-              </span>
+              <span className="hidden @min-[55rem]/script:inline">{t('segmentEditing.undo')}</span>
             </Button>
             <Button
               size="sm"
@@ -467,9 +505,7 @@ export function DubTranscript({
               onClick={redoDubEdit}
             >
               <Redo2Icon />
-              <span className="hidden @min-[55rem]/script:inline">
-                {t('segmentEditing.redo')}
-              </span>
+              <span className="hidden @min-[55rem]/script:inline">{t('segmentEditing.redo')}</span>
             </Button>
             {failedTranslationCount > 0 && code && (
               <Button
@@ -551,12 +587,9 @@ export function DubTranscript({
                               );
                               return;
                             }
-                            const valid = new Set(
-                              dubSession.state.segments.map((item) => item.id),
-                            );
+                            const valid = new Set(dubSession.state.segments.map((item) => item.id));
                             setSelectedSegmentIds(
-                              (current) =>
-                                new Set([...current].filter((id) => valid.has(id))),
+                              (current) => new Set([...current].filter((id) => valid.has(id))),
                             );
                             toast.success(
                               removed
@@ -642,15 +675,17 @@ export function DubTranscript({
                 size="sm"
                 variant="ghost"
                 title={t('dub.qc_btn')}
-                disabled={qcRunning || busy || narrationPending || Boolean(session.recovery) || !verificationPublication}
+                disabled={
+                  qcRunning ||
+                  busy ||
+                  narrationPending ||
+                  Boolean(session.recovery) ||
+                  !verificationPublication
+                }
                 aria-busy={qcRunning}
                 onClick={() => void verifyDub()}
               >
-                {qcRunning ? (
-                  <LoaderCircleIcon className="animate-spin" />
-                ) : (
-                  <ShieldCheckIcon />
-                )}
+                {qcRunning ? <LoaderCircleIcon className="animate-spin" /> : <ShieldCheckIcon />}
                 {t('dub.verify')}
               </Button>
             )}
@@ -711,7 +746,10 @@ export function DubTranscript({
                       setPreview(code);
                       return;
                     }
-                    const bounds = cueRangeForTrack(code, session.segments.find((cue) => cue.id === id));
+                    const bounds = cueRangeForTrack(
+                      code,
+                      session.segments.find((cue) => cue.id === id),
+                    );
                     if (!bounds) return;
                     const player = previewPlayer.current;
                     if (!player?.readyState) {
@@ -785,9 +823,7 @@ export function DubTranscript({
                 )
               ) : (
                 <Button size="sm" variant="outline" onClick={() => void resumeDub()}>
-                  {t(
-                    session.recovery === 'transcribing' ? 'common.retry' : 'common.resume',
-                  )}
+                  {t(session.recovery === 'transcribing' ? 'common.retry' : 'common.resume')}
                 </Button>
               )}
               <Button size="sm" variant="ghost" onClick={() => void cancelDub()}>
@@ -863,19 +899,21 @@ export function DubTranscript({
                           controller.signal.aborted ||
                           dubSession.state !== current ||
                           dubInputSelection.state !== inputSnapshot
-                        ) return;
+                        )
+                          return;
                         startUpload(
                           new File([blob], filename, {
                             type: blob.type || 'video/mp4',
                           }),
                         );
                       } catch {
-                        if (!controller.signal.aborted) toast.error(t('demo.dubbing_download_failed'), {
-                          action: {
-                            label: t('settings.audio_tools_choose_file'),
-                            onClick: () => input.current?.click(),
-                          },
-                        });
+                        if (!controller.signal.aborted)
+                          toast.error(t('demo.dubbing_download_failed'), {
+                            action: {
+                              label: t('settings.audio_tools_choose_file'),
+                              onClick: () => input.current?.click(),
+                            },
+                          });
                       } finally {
                         if (sampleDownloadAbort.current === controller)
                           sampleDownloadAbort.current = null;
@@ -927,9 +965,7 @@ export function DubTranscript({
                           : undefined
                     }
                     onDismiss={() =>
-                      setDismissedCheckpoints((current) =>
-                        new Set(current).add(checkpoint.id),
-                      )
+                      setDismissedCheckpoints((current) => new Set(current).add(checkpoint.id))
                     }
                   />
                 )}
@@ -953,9 +989,7 @@ export function DubTranscript({
               <GlossaryPanel
                 key={code}
                 projectId={session.jobId}
-                sourceLang={
-                  dubSourceLanguage(session.sourceLanguage, session.sourceLang) || 'auto'
-                }
+                sourceLang={dubSourceLanguage(session.sourceLanguage, session.sourceLang) || 'auto'}
                 targetLang={code}
                 segments={session.segments}
                 disabled={busy || Boolean(session.recovery)}
@@ -1030,9 +1064,7 @@ export function DubTranscript({
                         {speakers.map((speaker) => (
                           <Menu.Item
                             key={speaker}
-                            onClick={() =>
-                              setDubSegmentsSpeaker(selectedSegmentIds, speaker)
-                            }
+                            onClick={() => setDubSegmentsSpeaker(selectedSegmentIds, speaker)}
                             className="cursor-default rounded-md px-3 py-2 text-sm outline-none data-highlighted:bg-accent"
                           >
                             {speaker}
@@ -1092,11 +1124,7 @@ export function DubTranscript({
                   <Trash2Icon />
                   {t('dub.delete_selected')}
                 </Button>
-                <Button
-                  size="sm"
-                  variant="ghost"
-                  onClick={() => setSelectedSegmentIds(new Set())}
-                >
+                <Button size="sm" variant="ghost" onClick={() => setSelectedSegmentIds(new Set())}>
                   <XIcon />
                   {t('dub.clear_selection')}
                 </Button>
@@ -1175,7 +1203,11 @@ export function DubTranscript({
                                 selectedSegmentId === segment.id && 'text-foreground/85',
                               )}
                               aria-expanded={expandedSegmentId === segment.id}
-                              aria-controls={expandedSegmentId === segment.id ? `dub-segment-options-${index}` : undefined}
+                              aria-controls={
+                                expandedSegmentId === segment.id
+                                  ? `dub-segment-options-${index}`
+                                  : undefined
+                              }
                               onClick={() => {
                                 setExpandedSegmentId((current) =>
                                   current === segment.id ? null : segment.id,
@@ -1191,9 +1223,8 @@ export function DubTranscript({
                               />
                               <span className="truncate">
                                 {segment.speaker_id || t('clone.voice_source')} &middot;{' '}
-                                {profiles.data?.find(
-                                  (profile) => profile.id === segment.profile_id,
-                                )?.name ||
+                                {profiles.data?.find((profile) => profile.id === segment.profile_id)
+                                  ?.name ||
                                   (segment.profile_id?.startsWith('auto:')
                                     ? t('clone.auto')
                                     : segment.profile_id) ||
@@ -1260,16 +1291,12 @@ export function DubTranscript({
                                   <span
                                     className="inline-flex items-center gap-1 rounded-full bg-destructive/10 px-1.5 py-0.5 text-[10px] font-medium text-destructive"
                                     title={t('segment.fit_overflows_title', {
-                                      seconds: (segment.fit_status.overflow_s || 0).toFixed(
-                                        1,
-                                      ),
+                                      seconds: (segment.fit_status.overflow_s || 0).toFixed(1),
                                     })}
                                   >
                                     <ScissorsIcon className="size-3" />
                                     {t('segment.fit_overflows', {
-                                      seconds: (segment.fit_status.overflow_s || 0).toFixed(
-                                        1,
-                                      ),
+                                      seconds: (segment.fit_status.overflow_s || 0).toFixed(1),
                                     })}
                                   </span>
                                 )}
@@ -1280,9 +1307,7 @@ export function DubTranscript({
                                 size="xs"
                                 variant="ghost"
                                 className={
-                                  issueSeverity === 'error'
-                                    ? 'text-destructive'
-                                    : 'text-warning'
+                                  issueSeverity === 'error' ? 'text-destructive' : 'text-warning'
                                 }
                                 onClick={() => {
                                   setExpandedSegmentId(segment.id);
@@ -1348,7 +1373,8 @@ export function DubTranscript({
                                         'bg-primary/10 text-primary',
                                     )}
                                     onClick={() => {
-                                      if (speechReady || !livePreviewEnabled) void previewDubSegment(segment);
+                                      if (speechReady || !livePreviewEnabled)
+                                        void previewDubSegment(segment);
                                       else if (!auditionReason) livePreview.onToggle(segment);
                                     }}
                                   >
@@ -1373,11 +1399,7 @@ export function DubTranscript({
                                   <MoreHorizontalIcon />
                                 </Menu.Trigger>
                                 <Menu.Portal>
-                                  <Menu.Positioner
-                                    sideOffset={6}
-                                    align="end"
-                                    className="z-50"
-                                  >
+                                  <Menu.Positioner sideOffset={6} align="end" className="z-50">
                                     <Menu.Popup className="min-w-52 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg outline-none">
                                       {session.jobId && code && speechReady && (
                                         <Menu.Item
@@ -1396,9 +1418,7 @@ export function DubTranscript({
                                       )}
                                       <Menu.Item
                                         disabled={segment.text.trim().length < 2}
-                                        onClick={() =>
-                                          splitAtCursor(segment.id, segment.text)
-                                        }
+                                        onClick={() => splitAtCursor(segment.id, segment.text)}
                                         className="flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-disabled:opacity-40 data-highlighted:bg-accent"
                                       >
                                         <ScissorsIcon className="size-4" />
@@ -1442,19 +1462,18 @@ export function DubTranscript({
                               </Button>
                             </div>
                           </div>
-                          {segment.text_original &&
-                            segment.text_original !== segment.text && (
-                              <p
-                                dir="auto"
-                                className="mx-2.5 mt-1 text-xs leading-relaxed text-muted-foreground"
-                              >
-                                <HighlightedText
-                                  text={segment.text_original}
-                                  query={find.query}
-                                  {...find.activeRange(segment.id, 'text_original')}
-                                />
-                              </p>
-                            )}
+                          {segment.text_original && segment.text_original !== segment.text && (
+                            <p
+                              dir="auto"
+                              className="mx-2.5 mt-1 text-xs leading-relaxed text-muted-foreground"
+                            >
+                              <HighlightedText
+                                text={segment.text_original}
+                                query={find.query}
+                                {...find.activeRange(segment.id, 'text_original')}
+                              />
+                            </p>
+                          )}
                           {editingSegmentId === segment.id ? (
                             <textarea
                               dir="auto"
@@ -1472,14 +1491,13 @@ export function DubTranscript({
                                 const row = event.currentTarget.closest('[data-dub-row-id]');
                                 setEditingSegmentId(null);
                                 requestAnimationFrame(() =>
-                                  row?.querySelector<HTMLButtonElement>('button[data-segment-id]')?.focus(),
+                                  row
+                                    ?.querySelector<HTMLButtonElement>('button[data-segment-id]')
+                                    ?.focus(),
                                 );
                               }}
                               onSelect={(event) =>
-                                cursors.current.set(
-                                  segment.id,
-                                  event.currentTarget.selectionStart,
-                                )
+                                cursors.current.set(segment.id, event.currentTarget.selectionStart)
                               }
                               onChange={(event) => {
                                 const text = event.target.value;
@@ -1491,7 +1509,11 @@ export function DubTranscript({
                             <button
                               type="button"
                               data-segment-id={segment.id}
-                              aria-label={segment.text.trim() ? undefined : t('clone.text_label') + ' ' + (index + 1)}
+                              aria-label={
+                                segment.text.trim()
+                                  ? undefined
+                                  : t('clone.text_label') + ' ' + (index + 1)
+                              }
                               disabled={busy || Boolean(session.recovery)}
                               className={cn(
                                 'block min-h-10 w-full rounded-lg bg-transparent px-2.5 py-1.5 text-left text-[15px] leading-6 text-foreground/90 outline-none transition-[color,background-color,box-shadow] hover:bg-background/25 hover:text-foreground focus-visible:bg-background/35 focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default disabled:opacity-60',
@@ -1506,9 +1528,7 @@ export function DubTranscript({
                             >
                               <HighlightedText
                                 className={
-                                  find.holdsActive(segment.id, 'text')
-                                    ? undefined
-                                    : 'line-clamp-2'
+                                  find.holdsActive(segment.id, 'text') ? undefined : 'line-clamp-2'
                                 }
                                 dir="auto"
                                 text={segment.text}
