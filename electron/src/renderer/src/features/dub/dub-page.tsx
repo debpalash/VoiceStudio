@@ -1,4 +1,5 @@
 import { useCompactViewport } from '@/components/app-shell/use-workspace-sidebar';
+import { DubActionFooter, DEFAULT_TRANSLATION_AGENT_KEY } from './dub-action-footer';
 import { DubCueInspector } from './dub-cue-inspector';
 import { dubStageKey, dubProgressPercent } from './dub-task-status';
 import { PlayInDockButton } from '@/components/now-playing-dock';
@@ -41,7 +42,7 @@ import { useVirtualizer } from '@tanstack/react-virtual';
 import { SecondarySidebar } from '@/components/workspace-sidebar';
 import { PipelineFailure } from '@/components/pipeline-failure';
 import { EngineNotice } from '@/components/engine-notice';
-import { DisabledReason, firstReason } from '@/components/disabled-reason';
+import { DisabledReason } from '@/components/disabled-reason';
 import { AgentFixButton } from '@/components/agent-fix-button';
 import { getBridge } from '@/components/bridge';
 import { WorkspaceHeader } from '@/components/app-shell/workspace-header';
@@ -103,7 +104,6 @@ import {
   LoaderCircleIcon,
   MergeIcon,
   MoreHorizontalIcon,
-  PlayIcon,
   PlusIcon,
   Redo2Icon,
   RotateCcwIcon,
@@ -195,7 +195,6 @@ import {
   planDubIncremental,
 } from './dub-session';
 
-const DEFAULT_TRANSLATION_AGENT_KEY = 'voicestudio.defaultTranslationAgent';
 const LIVE_PREVIEW_KEY = 'voicestudio.dubLivePreview';
 // Targets include translate-and-speak-only languages (Kabyle, Uyghur).
 const targetOptions = TRANSLATION_TARGET_LABELS;
@@ -1407,215 +1406,30 @@ export function DubPage() {
   );
   const actionsInSetup = !busy && (guide.audioReady || (hasMonitor && compact && !sidebarCollapsed));
   const actions = (busy || session.segments.length > 0) && (
-    <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border/50 px-4 py-2">
-      {busy ? (
-        <>
-          <span role="status" className="mr-auto text-sm text-muted-foreground">
-            {session.batchProgress
-              ? `${session.batchProgress.current}/${session.batchProgress.total} · ${session.batchProgress.language} · `
-              : ''}
-            {t(stage)}
-            {progressPercent !== null
-              ? ` ${Math.max(0, Math.min(100, Math.round(progressPercent)))}%`
-              : ''}
-          </span>
-          <Button
-            variant="outline"
-            disabled={session.phase === 'importing'}
-            onClick={() => void cancelDub()}
-          >
-            {t('common.cancel')}
-          </Button>
-        </>
-      ) : (
-        <>
-          {session.phase === 'done' && incrementalPlan && (
-            <span className="mr-auto text-xs text-muted-foreground">
-              {incrementalPlan.stale.length
-                ? t('dub.segments_changed', {
-                    count: incrementalPlan.stale.length,
-                  })
-                : t('dub.all_up_to_date', {
-                    count: incrementalPlan.fresh.length,
-                  })}
-            </span>
-          )}
-          {!session.narration?.enabled && (
-            <>
-              {session.quality !== 'agent' && (
-                <DisabledReason
-                  reason={firstReason([
-                    [Boolean(session.recovery), t('disabledReason.recovery_pending')],
-                    [!session.segments.length, t('disabledReason.segments_required')],
-                    [!code, t('disabledReason.language_required')],
-                    [!translationReady, t('disabledReason.translation_not_ready')],
-                  ])}
-                >
-                  {(describedBy) => (
-                    <Button
-                      variant="outline"
-                      disabled={
-                        Boolean(session.recovery) ||
-                        !session.segments.length ||
-                        !code ||
-                        !translationReady
-                      }
-                      aria-describedby={describedBy}
-                      onClick={() => void translateTargets()}
-                    >
-                      <LanguagesIcon />
-                      {t(
-                        code && hasCompleteTranslation(session.segments, code)
-                          ? 'dub.retranslate_all'
-                          : 'dub.translate_all',
-                      )}
-                    </Button>
-                  )}
-                </DisabledReason>
-              )}
-              {selectedTranslationAgent ? (
-                <div className="flex items-center">
-                  <Button
-                    data-slot="translate-with-agent"
-                    variant={
-                      session.agentCli === selectedTranslationAgent.id ? 'default' : 'outline'
-                    }
-                    className="rounded-r-none border-primary/25 bg-primary/[0.06] text-foreground hover:bg-primary/10"
-                    disabled={
-                      Boolean(session.recovery) || !session.segments.length || !code || busy
-                    }
-                    title={t('dub.agent_cli_desc', {
-                      agent: selectedTranslationAgent.label,
-                    })}
-                    onClick={() => void translateTargets(true)}
-                  >
-                    <WandSparklesIcon />
-                    {t('dub.translate_with_agent')}
-                  </Button>
-                  <Menu.Root>
-                    <Menu.Trigger
-                      aria-label={t('dub.choose_translation_agent')}
-                      title={selectedTranslationAgent.label}
-                      className={cn(
-                        buttonVariants({
-                          variant:
-                            session.agentCli === selectedTranslationAgent.id
-                              ? 'default'
-                              : 'outline',
-                          size: 'icon',
-                        }),
-                        'rounded-l-none border-l-0 border-primary/25 bg-primary/[0.06] hover:bg-primary/10',
-                      )}
-                    >
-                      <ChevronDownIcon />
-                    </Menu.Trigger>
-                    <Menu.Portal>
-                      <Menu.Positioner side="top" sideOffset={6} align="end" className="z-50">
-                        <Menu.Popup className="cn-menu-target cn-menu-translucent min-w-44 rounded-lg p-1 surface-glass text-popover-foreground shadow-lg ring-1 ring-border outline-none">
-                          {availableTranslationAgents.map((agent) => (
-                            <Menu.Item
-                              key={agent.id}
-                              onClick={() => {
-                                setTranslationAgent(agent.id);
-                                try {
-                                  localStorage.setItem(DEFAULT_TRANSLATION_AGENT_KEY, agent.id);
-                                } catch {
-                                  // The selection remains active for this session.
-                                }
-                              }}
-                              className="flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-highlighted:bg-accent"
-                            >
-                              <span
-                                className={cn(
-                                  'size-1.5 rounded-full',
-                                  agent.id === translationAgent
-                                    ? 'bg-primary'
-                                    : 'bg-muted-foreground/40',
-                                )}
-                              />
-                              <span>{agent.label}</span>
-                              <span className="ml-auto max-w-32 truncate text-xs text-muted-foreground">
-                                {agent.version}
-                              </span>
-                            </Menu.Item>
-                          ))}
-                        </Menu.Popup>
-                      </Menu.Positioner>
-                    </Menu.Portal>
-                  </Menu.Root>
-                </div>
-              ) : translationAgentsLoading || llmSkills.isPending ? (
-                <Button data-slot="translate-with-agent" variant="outline" disabled>
-                  <LoaderCircleIcon className="animate-spin motion-reduce:animate-none" />
-                  {t('dub.translate_with_agent')}
-                </Button>
-              ) : llmAgentReady ? (
-                <DisabledReason reason={!translationReady ? translationBlock : undefined}>
-                  {(describedBy) => (
-                    <Button
-                      data-slot="translate-with-agent"
-                      variant={session.quality === 'agent' ? 'default' : 'outline'}
-                      className="border-primary/25 bg-primary/[0.06] text-foreground hover:bg-primary/10"
-                      disabled={
-                        Boolean(session.recovery) ||
-                        !session.segments.length ||
-                        !code ||
-                        busy ||
-                        !translationReady
-                      }
-                      aria-describedby={describedBy}
-                      title={translationReady ? t('dub.agent_quality_desc') : undefined}
-                      onClick={() => void translateTargets(true)}
-                    >
-                      <WandSparklesIcon />
-                      {t('dub.translate_with_agent')}
-                    </Button>
-                  )}
-                </DisabledReason>
-              ) : (
-                <Button
-                  data-slot="translate-with-agent"
-                  variant="outline"
-                  disabled
-                  title={t('dub.no_local_agents')}
-                >
-                  <WandSparklesIcon />
-                  {t('dub.translate_with_agent')}
-                </Button>
-              )}
-            </>
-          )}
-          {batchTargets.length > 1 && (
-            <Button
-              variant="outline"
-              disabled={
-                Boolean(session.recovery) ||
-                ttsBlocker !== null ||
-                !code ||
-                Boolean(batchTranslationBlock) ||
-                (!batchTranslationsReady && !guide.textReady && session.segments.some((s) => !s.text.trim()))
-              }
-              onClick={() => generateTargets()}
-            >
-              <PlayIcon />
-              {t('dub.generate_dub_multi', { count: batchTargets.length })}
-            </Button>
-          )}
-          {session.phase === 'done' && Boolean(incrementalPlan?.stale.length) && (
-            <Button
-              variant="secondary"
-              disabled={Boolean(session.recovery) || ttsBlocker !== null || !code}
-              onClick={() => void generateTargets(incrementalPlan?.stale)}
-            >
-              <PlayIcon />
-              {t('dub.regen_changed', {
-                count: incrementalPlan?.stale.length || 0,
-              })}
-            </Button>
-          )}
-        </>
-      )}
-    </footer>
+    <DubActionFooter
+      session={session}
+      busy={busy}
+      code={code}
+      stage={stage}
+      progressPercent={progressPercent}
+      incrementalPlan={incrementalPlan}
+      translationReady={translationReady}
+      translationBlock={translationBlock}
+      selectedTranslationAgent={selectedTranslationAgent}
+      availableTranslationAgents={availableTranslationAgents}
+      translationAgent={translationAgent}
+      setTranslationAgent={setTranslationAgent}
+      translationAgentsLoading={translationAgentsLoading}
+      llmSkillsPending={llmSkills.isPending}
+      llmAgentReady={llmAgentReady}
+      translateTargets={translateTargets}
+      generateTargets={generateTargets}
+      batchTargetCount={batchTargets.length}
+      ttsBlocker={ttsBlocker}
+      batchTranslationBlock={batchTranslationBlock}
+      batchTranslationsReady={batchTranslationsReady}
+      textReady={guide.textReady}
+    />
   );
   return (
     <div className="flex h-full min-h-0 flex-col">
