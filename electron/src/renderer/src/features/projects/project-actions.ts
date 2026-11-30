@@ -126,13 +126,14 @@ export function useProjectActions({
     act(async () => {
       if (!confirm) return;
       if (confirm.kind !== 'dub') {
-        if (longformSession.state.active) throw new Error('Longform work is active');
+        if (longformSession.state.active) throw new Error(t('projects.longform_active'));
         if (confirm.action === 'rename') await projectLibrary.rename(confirm.id, rename);
         else {
           const project = (await projectLibrary.list()).find(
             (project) => project.id === confirm.id,
           );
-          if (!project || longformSession.state.active) throw new Error('Project unavailable');
+          if (!project || longformSession.state.active)
+            throw new Error(t('projects.project_unavailable'));
           replaceLongformDraft(project.mode, {
             ...blankLongformDraft(),
             ...structuredClone(project.draft),
@@ -162,7 +163,9 @@ export function useProjectActions({
           projectLoad.current = controller;
           let project: DubProject;
           try {
-            project = await apiJson<DubProject>(path, { signal: controller.signal });
+            project = await apiJson<DubProject>(path, {
+              signal: controller.signal,
+            });
           } catch (error) {
             if (controller.signal.aborted) return;
             throw error;
@@ -265,5 +268,13 @@ export function useProjectActions({
       });
   };
 
-  return { locked, apply, requestDelete, deleteRows, useProfile, reuseTake, reveal };
+  return {
+    locked,
+    apply,
+    requestDelete,
+    deleteRows,
+    useProfile,
+    reuseTake,
+    reveal,
+  };
 }

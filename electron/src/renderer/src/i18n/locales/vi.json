@@ -1754,7 +1754,9 @@
     "render_size": "Chương: {{chapters}} · Dòng: {{lines}} · Từ: {{words}}",
     "render_size_label": "Kích thước",
     "render_speed": "Tốc độ",
-    "story": "Truyện"
+    "story": "Truyện",
+    "longform_active": "Một tác vụ dài đang chạy. Hãy thử lại khi nó hoàn tất.",
+    "project_unavailable": "Dự án này không còn khả dụng."
   },
   "projectActions": {
     "open_discard_inputs": "Bạn có muốn mở “{{name}}” không? Bản nháp hiện tại sẽ được thay thế và lựa chọn tệp đa phương tiện, phụ đề sẽ bị xóa.",

@@ -1754,7 +1754,9 @@
     "render_size_label": "आकार",
     "render_speed": "गति",
     "render_voice": "आवाज़",
-    "story": "कहानी"
+    "story": "कहानी",
+    "longform_active": "लंबा काम चल रहा है। समाप्त होने पर फिर कोशिश करें।",
+    "project_unavailable": "यह प्रोजेक्ट अब उपलब्ध नहीं है।"
   },
   "projectActions": {
     "open_discard_inputs": "क्या आप “{{name}}” खोलना चाहते हैं? इससे मौजूदा ड्राफ़्ट बदल जाएगा और चुने हुए मीडिया और उपशीर्षक हट जाएँगे।",

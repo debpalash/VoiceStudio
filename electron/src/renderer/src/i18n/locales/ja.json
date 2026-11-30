@@ -1754,7 +1754,9 @@
     "render_size_label": "規模",
     "render_speed": "速度",
     "render_voice": "音声",
-    "story": "ストーリー"
+    "story": "ストーリー",
+    "longform_active": "長文の処理が進行中です。完了後にもう一度お試しください。",
+    "project_unavailable": "このプロジェクトは利用できなくなりました。"
   },
   "projectActions": {
     "open_discard_inputs": "「{{name}}」を開きますか？現在の下書きが置き換わり、メディアと字幕の選択が解除されます。",

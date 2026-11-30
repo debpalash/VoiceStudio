@@ -1754,7 +1754,9 @@
     "generated_audio": "생성된 오디오",
     "library_group": "라이브러리",
     "search_placeholder": "더빙, 음성, 전사문, 내보낸 항목 검색…",
-    "voice_profiles": "음성 프로필"
+    "voice_profiles": "음성 프로필",
+    "longform_active": "긴 작업이 진행 중입니다. 완료된 후 다시 시도하세요.",
+    "project_unavailable": "이 프로젝트를 더 이상 사용할 수 없습니다."
   },
   "projectActions": {
     "open_discard_inputs": "‘{{name}}’을(를) 열까요? 현재 초안이 바뀌고 선택한 미디어와 자막이 해제됩니다.",

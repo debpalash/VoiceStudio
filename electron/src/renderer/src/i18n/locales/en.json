@@ -1951,7 +1951,9 @@
     "draft_changed": "Your draft changed while this project was loading. Confirm again to replace it.",
     "all_projects": "All projects",
     "library_group": "Library",
-    "render_size": "{{chapters}} ch. · {{lines}} lines · {{words}} words"
+    "render_size": "{{chapters}} ch. · {{lines}} lines · {{words}} words",
+    "longform_active": "Longform work is active. Try again when it finishes.",
+    "project_unavailable": "This project is no longer available."
   },
   "projectActions": {
     "open_discard_inputs": "Open “{{name}}”? This replaces the current draft and clears the selected media and subtitles.",

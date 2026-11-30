@@ -1754,7 +1754,9 @@
     "designed_voice": "设计声音",
     "dub_projects": "配音项目",
     "generated_audio": "生成的音频",
-    "voice_profiles": "声音配置"
+    "voice_profiles": "声音配置",
+    "longform_active": "长文本任务正在进行。完成后请重试。",
+    "project_unavailable": "此项目已不可用。"
   },
   "projectActions": {
     "open_discard_inputs": "要打开“{{name}}”吗？这将替换当前草稿并清除所选的媒体和字幕。",

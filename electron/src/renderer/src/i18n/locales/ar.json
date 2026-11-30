@@ -1786,7 +1786,9 @@
     "render_size_label": "الحجم",
     "render_speed": "السرعة",
     "render_voice": "الصوت",
-    "story": "قصة"
+    "story": "قصة",
+    "longform_active": "هناك عمل طويل نشط. حاول مرة أخرى عند انتهائه.",
+    "project_unavailable": "هذا المشروع لم يعد متاحًا."
   },
   "projectActions": {
     "open_discard_inputs": "هل تريد فتح «{{name}}»؟ سيحل المشروع محل المسودة الحالية ويزيل الوسائط والترجمات النصية المحددة.",

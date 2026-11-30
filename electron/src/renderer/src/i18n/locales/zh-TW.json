@@ -1754,7 +1754,9 @@
     "render_size_label": "大小",
     "render_speed": "速度",
     "render_voice": "聲音",
-    "story": "故事"
+    "story": "故事",
+    "longform_active": "長文本任務進行中。完成後請重試。",
+    "project_unavailable": "此專案已無法使用。"
   },
   "projectActions": {
     "open_discard_inputs": "要開啟「{{name}}」嗎？這將取代目前的草稿，並清除所選的媒體和字幕。",

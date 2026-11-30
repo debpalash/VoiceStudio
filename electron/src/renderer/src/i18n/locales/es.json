@@ -1756,7 +1756,9 @@
     "render_size_label": "Tamaño",
     "render_speed": "Velocidad",
     "render_voice": "Voz",
-    "story": "Historia"
+    "story": "Historia",
+    "longform_active": "Hay un trabajo largo en curso. Inténtalo de nuevo cuando termine.",
+    "project_unavailable": "Este proyecto ya no está disponible."
   },
   "projectActions": {
     "open_discard_inputs": "¿Abrir «{{name}}»? Se reemplazará el borrador actual y se borrará la selección de archivos multimedia y subtítulos.",
