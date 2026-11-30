@@ -1,4 +1,4 @@
-import { SecondarySidebar } from '@/components/workspace-sidebar';
+import { focusSidebarControl, SecondarySidebar } from '@/components/workspace-sidebar';
 import { WorkspaceHeader } from '@/components/app-shell/workspace-header';
 import { TranscriptSegments } from './transcript-segments';
 import { LiveDictation } from './live-dictation';
@@ -99,6 +99,7 @@ export function TranscriptionsPage() {
   useEffect(() => () => live.cancel(), [live]);
   const [entries, setEntries] = useState(loadTranscriptions);
   const [selectedId, setSelectedId] = useState<number | null>(null);
+  const searchInput = useRef<HTMLInputElement>(null);
   const [search, setSearch] = useState('');
   const [url, setUrl] = useState<string | null>(null);
   const [mode, setMode] = useState<TranscriptionMode>(initialTranscriptionMode);
@@ -249,32 +250,21 @@ export function TranscriptionsPage() {
         <h1 className="text-sm font-medium">{t('nav.transcribe')}</h1>
       </WorkspaceHeader>
       <div className="flex min-h-0 flex-1 @max-[40rem]:flex-col">
-        <SecondarySidebar
-          title={t('projects.history')}
-          icon={HistoryIcon}
-          variant="library"
-          className="flex flex-col"
-          meta={entries.length}
-        >
-          {entries.length === 0 ? (
-            <div className="grid min-h-32 flex-1 place-items-center px-4 text-center text-muted-foreground">
-              <div className="space-y-2">
-                <span className="mx-auto grid size-9 place-items-center rounded-xl border border-border/45 bg-background/45 text-muted-foreground">
-                  <HistoryIcon className="size-4" aria-hidden="true" />
-                </span>
-                <p className="max-w-40 text-xs leading-5">{t('transcriptions.empty_title')}</p>
-              </div>
-            </div>
-          ) : null}
-          {entries.length > 0 ? (
+        {entries.length > 0 && (
+          <SecondarySidebar
+            title={t('projects.history')}
+            icon={HistoryIcon}
+            variant="library"
+            className="flex flex-col"
+            meta={entries.length}
+          >
             <Input
+              ref={searchInput}
               aria-label={t('transcriptions.search_placeholder')}
               placeholder={t('transcriptions.search_placeholder')}
               value={search}
               onChange={(event) => setSearch(event.target.value)}
             />
-          ) : null}
-          {entries.length > 0 && (
             <div ref={historyRef} className="mt-3 min-h-0 flex-1 overflow-y-auto">
               <VirtualList
                 items={visible}
@@ -304,59 +294,57 @@ export function TranscriptionsPage() {
                           {formatRelative(entry.timestamp, i18n.language)}
                         </span>
                       </span>
-                      {entry.language && entry.language !== 'unknown' ? (
+                      {entry.language && entry.language !== 'unknown' && (
                         <span className="inline-flex min-w-0 items-center gap-1">
                           <LanguagesIcon className="size-3 shrink-0" aria-hidden="true" />
                           <span className="truncate">{entry.language}</span>
                         </span>
-                      ) : null}
-                      {Number(entry.duration_s) > 0 ? (
+                      )}
+                      {Number(entry.duration_s) > 0 && (
                         <span className="shrink-0 tabular-nums">
                           {Number(entry.duration_s).toFixed(1)}s
                         </span>
-                      ) : null}
+                      )}
                     </div>
                   </button>
                 )}
               />
             </div>
-          )}
-          {entries.length > 0 && (
             <Button variant="ghost" onClick={() => void exportText(entries)}>
               <DownloadIcon />
               {t('transcriptions.export_title')}
             </Button>
-          )}
-          {entries.length > 0 && confirmClear ? (
-            <div className="space-y-2 p-3 text-xs">
-              <p>
-                {t('transcriptions.clear_title')} ({entries.length})
-              </p>
-              <div className="flex gap-2">
-                <Button
-                  size="sm"
-                  variant="destructive"
-                  disabled={busy || capturing}
-                  onClick={clearAll}
-                >
-                  {t('common.confirm')}
-                </Button>
-                <Button size="sm" variant="ghost" onClick={() => setConfirmClear(false)}>
-                  {t('common.cancel')}
-                </Button>
+            {confirmClear ? (
+              <div className="space-y-2 p-3 text-xs">
+                <p>
+                  {t('transcriptions.clear_title')} ({entries.length})
+                </p>
+                <div className="flex gap-2">
+                  <Button
+                    size="sm"
+                    variant="destructive"
+                    disabled={busy || capturing}
+                    onClick={clearAll}
+                  >
+                    {t('common.confirm')}
+                  </Button>
+                  <Button size="sm" variant="ghost" onClick={() => setConfirmClear(false)}>
+                    {t('common.cancel')}
+                  </Button>
+                </div>
               </div>
-            </div>
-          ) : entries.length > 0 ? (
-            <Button
-              variant="ghost"
-              disabled={!entries.length || busy || capturing}
-              onClick={() => setConfirmClear(true)}
-            >
-              <Trash2Icon />
-              {t('transcriptions.clear_title')}
-            </Button>
-          ) : null}
-        </SecondarySidebar>
+            ) : (
+              <Button
+                variant="ghost"
+                disabled={busy || capturing}
+                onClick={() => setConfirmClear(true)}
+              >
+                <Trash2Icon />
+                {t('transcriptions.clear_title')}
+              </Button>
+            )}
+          </SecondarySidebar>
+        )}
         <section className="flex min-w-0 flex-1 flex-col">
           <div className="border-b border-border/50 px-6 py-4">
             <div className="mx-auto flex w-full max-w-4xl flex-wrap items-center gap-2 studio-panel p-2">
@@ -712,7 +700,11 @@ export function TranscriptionsPage() {
                   </details>
                 ) : null}
                 {selected.segments?.length > 0 && (
-                  <TranscriptSegments key={selected.id} segments={selected.segments} scrollRef={detailRef} />
+                  <TranscriptSegments
+                    key={selected.id}
+                    segments={selected.segments}
+                    scrollRef={detailRef}
+                  />
                 )}
                 <Button
                   variant="outline"
@@ -733,7 +725,7 @@ export function TranscriptionsPage() {
                 </Button>
               </article>
             ) : (
-              <div className="mx-auto flex min-h-[28rem] max-w-lg flex-col items-center justify-center px-6 text-center">
+              <div className="mx-auto flex min-h-64 max-w-lg flex-col items-center justify-center px-6 text-center">
                 <div className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
                   {search ? <FileTextIcon className="size-6" /> : <MicIcon className="size-6" />}
                 </div>
@@ -741,9 +733,17 @@ export function TranscriptionsPage() {
                   {t(search ? 'transcriptions.empty_search_title' : 'transcriptions.empty_title')}
                 </h2>
                 {search ? (
-                  <p className="mt-2 text-sm text-muted-foreground">
-                    {t('transcriptions.empty_search_desc')}
-                  </p>
+                  <Button
+                    className="mt-3"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setSearch('');
+                      focusSidebarControl(searchInput.current);
+                    }}
+                  >
+                    {t('languagePicker.clearSearch')}
+                  </Button>
                 ) : !busy && !capturing ? (
                   <div className="mt-6 flex flex-wrap justify-center gap-2">
                     <Button

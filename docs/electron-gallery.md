@@ -13,6 +13,7 @@ existing local archetype catalogue by category, search it, and load more results
 Age, gender, pitch, accent, language and whisper filters reuse the Tauri taxonomy.
 Their labels reuse the existing translated voice-design vocabulary, so no internal
 translation keys appear in the filter sidebar.
+An empty Favorites list links back to Archetypes. Reset clears a search and active filters together. Keyboard focus returns to the search field, or to the expand button when the pane is collapsed.
 Star voices to keep local favorites; Favorites searches all matching catalogue
 pages, including voices beyond the currently loaded cards.
 Preview playback starts only on click and uses the shared Vidstack player.

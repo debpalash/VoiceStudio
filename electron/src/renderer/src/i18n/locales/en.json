@@ -728,6 +728,7 @@
     "kind_convert": "Voice conversion"
   },
   "common": {
+    "empty": "Nothing here yet",
     "close": "Close",
     "confirm": "Confirm",
     "cancel": "Cancel",
@@ -954,7 +955,6 @@
     "capture": "Start dictation",
     "capture_failed": "Could not start dictation. Check microphone access, then try again.",
     "empty_search_title": "No matching transcripts",
-    "empty_search_desc": "Try another word or clear the search.",
     "copy": "Copy",
     "delete": "Delete",
     "segments_title": "Segments",
@@ -1752,6 +1752,7 @@
     "python_runtime_repair_blocked": "Automatic installation is unavailable for this interpreter. Choose another environment."
   },
   "gallery": {
+    "empty_favorites": "No favorites yet",
     "all_voices": "All Voices ({{count}})",
     "saving": "Saving…",
     "trim": "Trim",

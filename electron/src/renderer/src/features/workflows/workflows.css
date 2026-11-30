@@ -471,7 +471,8 @@
   top: 12px;
   left: 12px;
   display: flex;
-  max-height: calc(100% - 24px);
+  /* Leave the bottom-left zoom and fit controls reachable in short windows. */
+  max-height: calc(100% - 116px);
   flex-direction: column;
   gap: 2px;
   overflow-y: auto;

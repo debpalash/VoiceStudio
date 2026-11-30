@@ -538,7 +538,6 @@
     "capture": "Rozpocznij dyktowanie",
     "capture_failed": "Nie udało się rozpocząć dyktowania. Sprawdź dostęp do mikrofonu i spróbuj ponownie.",
     "empty_search_title": "Brak pasujących transkrypcji",
-    "empty_search_desc": "Wypróbuj inne wyszukiwane hasło.",
     "copy": "Kopiuj",
     "delete": "Usuń",
     "segments_title": "Segmenty",
@@ -1056,6 +1055,7 @@
     "mirror_none": "Żaden wiersz nie wymagał wskazówki"
   },
   "common": {
+    "empty": "Jeszcze nic tu nie ma",
     "stop": "Zatrzymaj się",
     "resume": "Wznów",
     "paused": "Wstrzymany",
@@ -1571,6 +1571,7 @@
     "python_runtime_repair_blocked": "Automatyczna instalacja jest niedostępna dla tego interpretera. Wybierz inne środowisko."
   },
   "gallery": {
+    "empty_favorites": "Brak ulubionych głosów",
     "all_voices": "Wszystkie głosy ({{count}})",
     "saving": "Zapisuję…",
     "trim": "Przytnij",

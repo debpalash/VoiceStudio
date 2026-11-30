@@ -728,6 +728,7 @@
     "kind_convert": "Conversión de voz"
   },
   "common": {
+    "empty": "Aínda non hai nada aquí",
     "close": "Pechar",
     "confirm": "Confirmar",
     "cancel": "Cancelar",
@@ -954,7 +955,6 @@
     "capture": "Comeza o ditado",
     "capture_failed": "Non se puido iniciar o ditado. Comproba o acceso ao micrófono e téntao de novo.",
     "empty_search_title": "Non hai transcricións coincidentes",
-    "empty_search_desc": "Proba con outra palabra ou borra a busca.",
     "copy": "Copiar",
     "delete": "Eliminar",
     "segments_title": "Segmentos",
@@ -1752,6 +1752,7 @@
     "python_runtime_repair_blocked": "A instalación automática non está dispoñible para este intérprete. Escolle outro contorno."
   },
   "gallery": {
+    "empty_favorites": "Aínda non hai favoritos",
     "all_voices": "Todas as voces ({{count}})",
     "saving": "Gardando…",
     "trim": "Recortar",

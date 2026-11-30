@@ -8,6 +8,8 @@
 
 Settings > Privacy exposes the existing invisible-watermark setting, analytics consent, automatic error reports and generation-history retention.
 
+On configured installs with an unanswered analytics choice, **Help improve VoiceStudio?** appears below the workspace. Expand the row to review and answer, or dismiss it to keep analytics off.
+
 Diagnostic bundles and prefilled bug reports scrub known credential query
 parameters, including share PINs, API keys and passwords. The backend and
 Electron report builder also recognize percent-encoded parameter names, preserve
@@ -203,6 +205,8 @@ embedded build metadata when the file is absent, and native builds
 generate an equivalent private resource. These values are never exposed through
 renderer configuration or the diagnostics status API. Fork and unconfigured local
 builds need no app credentials. Product analytics does not read them.
+Electron checks the packaged file's full device and file identifiers before
+reading it, including on Windows.
 `SUPERMETRY_SITE_ID`, `SUPERMETRY_HOST` and, for the desktop/native fallback sender,
 `SUPERMETRY_APP_URL` support
 developer destinations; an empty site disables reporting. Tests use isolated
