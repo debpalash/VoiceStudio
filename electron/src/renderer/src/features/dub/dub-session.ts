@@ -515,10 +515,15 @@ export const setDubTranslationOptions = (
   if (['idle', 'editing', 'done'].includes(dubSession.state.phase) && !dubSession.state.recovery)
     patch(value);
 };
-function segmentsForDubTarget(segments: DubSegment[], code: string | undefined, switched: boolean) {
+function segmentsForDubTarget(segments: DubSegment[], code: string | undefined, switched: boolean, previousCode?: string) {
   if (!code && !switched) return segments;
   return segments.map((segment) => {
     const scoped = switched ? withoutActiveQc(segment) : segment;
+    if (switched) {
+      if (!scoped.translate_errors && scoped.translate_error && previousCode)
+        scoped.translate_errors = { [previousCode]: scoped.translate_error };
+      scoped.translate_error = code ? scoped.translate_errors?.[code] : undefined;
+    }
     const mark = switched && code ? segment.qcByLang?.[code] : undefined;
     if (mark) {
       scoped.qc_flagged = mark.qc_flagged === true;
@@ -550,7 +555,7 @@ export const setDubTarget = (target: string, code?: string) => {
   return dubSession.setState((current) => ({
     ...current,
     target,
-    segments: segmentsForDubTarget(current.segments, code, target !== current.target),
+    segments: segmentsForDubTarget(current.segments, code, target !== current.target, translationTargetCode(current.target)),
   }));
 };
 export const setDubMultiTargets = (multiTargets: Array<{ lang: string; code: string }>) => {
@@ -612,7 +617,7 @@ const restoreCueEdit = (snapshot: CueEditSnapshot) => {
   const sharedInputs = [...QC_INVALIDATING_FIELDS].filter((field) => field !== 'text') as Array<keyof DubSegment>;
   const restored = snapshot.target === target
     ? snapshot.segments
-    : segmentsForDubTarget(snapshot.segments, language, true);
+    : segmentsForDubTarget(snapshot.segments, language, true, translationTargetCode(snapshot.target));
   patch({ segments: restored.map((segment) => {
     const current = currentById.get(segment.id);
     const next = invalidateQc(segment);
@@ -2651,7 +2656,7 @@ function dubBatchTarget({ lang, code }: { lang: string; code: string }) {
   if (dubSession.state.narration?.enabled && dubSession.state.target !== lang)
     setDubNarrationEnabled(false);
   const { segments, target } = dubSession.state;
-  return { target: lang, segments: segmentsForDubTarget(segments, code, target !== lang) };
+  return { target: lang, segments: segmentsForDubTarget(segments, code, target !== lang, translationTargetCode(target)) };
 }
 
 export async function generateDubBatch(

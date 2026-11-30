@@ -214,3 +214,27 @@ def test_qc_annotates_the_current_matching_rows_after_script_replacement(qc_env,
     assert all("qc_drift" not in row for row in old_rows)
     assert "qc_drift" not in qc_env["job"]["segments"][1]
     assert qc_env["job"]["segments"][0]["qc_recognized"] == TEXTS["b"]
+
+
+def test_qc_does_not_write_to_another_tracks_working_script(qc_env, monkeypatch):
+    from services import asr_backend
+
+    job = qc_env["job"]
+    job["language_code"] = "de"
+    track = job["dubbed_tracks"]["de"]
+    track["publication"] = "published"
+    track["qc_inputs"] = {
+        key: {"text": TEXTS[key], "start": start, "end": end}
+        for key, (start, end) in ORIGINAL.items()
+    }
+    _hear_at(qc_env, ORIGINAL)
+
+    async def publish_another_track(_pool, fn, **_kw):
+        result = fn()
+        job["language_code"] = "fr"
+        return result
+
+    monkeypatch.setattr(asr_backend, "run_transcribe_guarded", publish_another_track)
+    result = _qc(qc_env, "published")
+    assert [row["recognized_text"] for row in result["segments"]] == list(TEXTS.values())
+    assert all("qc_drift" not in row for row in job["segments"])

@@ -196,6 +196,29 @@ it.each([true, false])('retries another language without replacing the displayed
   }
 });
 
+it('keeps a legacy translation error with the language that failed', () => {
+  const prior = dubSession.state;
+  try {
+    dubSession.setState((state) => ({
+      ...state,
+      phase: 'editing', recovery: null, target: 'Spanish',
+      segments: [{
+        id: 'a', start: 0, end: 1, text: 'Hello', text_original: 'Hello',
+        translations: { fr: 'Bonjour' }, translate_error: 'Network failure',
+      }],
+    }));
+    setDubTarget('French', 'fr');
+    expect(dubSession.state.segments[0]).toMatchObject({
+      text: 'Bonjour', translate_errors: { es: 'Network failure' },
+    });
+    expect(dubSession.state.segments[0].translate_error).toBeUndefined();
+    setDubTarget('Spanish', 'es');
+    expect(dubSession.state.segments[0].translate_error).toBe('Network failure');
+  } finally {
+    dubSession.setState(() => prior);
+  }
+});
+
 it('corrects the source in a fresh transcript and scopes later edits to the active translation', () => {
   const prior = dubSession.state;
   try {

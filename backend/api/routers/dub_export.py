@@ -2005,7 +2005,9 @@ async def dub_qc_pass(
         if current is None:
             raise HTTPException(status_code=404, detail="Job not found")
         script = (current.get("narration_scripts") or {}).get(track_lang)
-        segments = script["blocks"] if script else (current.get("segments") or [])
+        segments = script["blocks"] if script else (
+            (current.get("segments") or []) if current.get("language_code") in (None, track_lang) else []
+        )
         projection = _speech_segments(current, track_lang) if published_inputs is None else segments
         for i, (s, cue) in enumerate(zip(segments, projection)):
             sid = str(s.get("id", seg_ids[i] if i < len(seg_ids) else i))
@@ -2101,6 +2103,8 @@ class _LeasedMixResponse(FileResponse):
 async def _mixed_dub_audio(
     exports_dir: str, lang: str, bg_audio: str, track_path: str,
     bed_level: float = DEFAULT_BED_LEVEL,
+    *,
+    pinned: bool = False,
 ) -> str:
     """One reusable background + dub WAV per (background, track) version.
 
@@ -2127,7 +2131,10 @@ async def _mixed_dub_audio(
         # the key they were cached under before #2964.
         identity.append(("bed_level", bed_level))
     key = hashlib.sha256(json.dumps(identity).encode()).hexdigest()[:16]
-    target = os.path.realpath(os.path.join(exports, f"mixed_{lang}_{key}.wav"))
+    # Canonical and publication-pinned waveforms have different file names.
+    # Replacing either variant must not evict the other reader's mix.
+    prefix = f"mixed_published_{lang}" if pinned else f"mixed_{lang}"
+    target = os.path.realpath(os.path.join(exports, f"{prefix}_{key}.wav"))
     if not target.startswith(exports + os.sep):
         raise HTTPException(status_code=400, detail="Invalid export path")
     lock = _mixed_audio_locks.get(target)
@@ -2158,7 +2165,7 @@ async def _mixed_dub_audio(
             # A mix another request has chosen is deleted by its last reader.
             # Windows refuses to unlink a file open elsewhere; the next mix of
             # this track retries it.
-            stale = re.compile(rf"mixed_{re.escape(lang)}_[0-9a-f]{{16}}\.wav|{_LEGACY_MIX.pattern}")
+            stale = re.compile(rf"{re.escape(prefix)}_[0-9a-f]{{16}}\.wav|{_LEGACY_MIX.pattern}")
             _prune_mix_cache(exports, target, stale)
         _mix_readers[target] = _mix_readers.get(target, 0) + 1
     return target
@@ -2246,7 +2253,9 @@ async def dub_download_audio(
             wav_path = published_audio = await _published_dub_audio(job_id, exports_dir, lang_label, publication, wav_path)
         if bg_audio:
             try:
-                wav_path = leased = await _mixed_dub_audio(exports_dir, lang_label, bg_audio, wav_path, bed_level)
+                wav_path = leased = await _mixed_dub_audio(
+                    exports_dir, lang_label, bg_audio, wav_path, bed_level, pinned=published_audio is not None,
+                )
             except Exception as exc:
                 logger.warning("Failed to mix audio (%s)", type(exc).__name__)
                 raise HTTPException(status_code=500, detail={"code": "dub_background_unavailable", "message": "Could not preserve background audio"}) from exc

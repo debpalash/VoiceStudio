@@ -442,6 +442,28 @@ class TestDubExportUniqueness:
             assert len(mixes()) == 1
             assert not list(exports.glob("*.tmp.wav"))
 
+    def test_pinned_and_unpinned_ranges_each_reuse_their_mix(self, app_client):
+        client, dc, dx, tmp = app_client
+        job_id, _ = _seed_job_with_tracks(dc, tmp)
+        dc._dub_jobs[job_id]["dubbed_tracks"]["es"]["publication"] = "current"
+        commands = []
+
+        async def fake_run(cmd, **_kwargs):
+            commands.append(cmd)
+            Path(cmd[-1]).write_bytes(b"RIFF" + b"\x01" * 60)
+            return 0, b"", b""
+
+        with (
+            patch.object(dx, "find_ffmpeg", return_value="ffmpeg"),
+            patch.object(dx, "run_ffmpeg", new=fake_run),
+        ):
+            url = f"/dub/download-audio/{job_id}"
+            for params in ({"lang": "es"}, {"lang": "es", "publication": "current"}) * 2:
+                response = client.get(url, params=params, headers={"Range": "bytes=10-19"})
+                assert response.status_code == 206, response.text
+                assert response.content == b"\x01" * 10
+        assert len(commands) == 2
+
     def test_regenerated_mix_never_prunes_a_mix_still_being_served(self, app_client):
         """#2581: a preview that had chosen its mix lost the file when a
         regenerated track's mix pruned it before FileResponse opened it."""
