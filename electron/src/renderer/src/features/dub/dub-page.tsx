@@ -11,7 +11,7 @@ import { dubSegmentIssues } from './dub-issue-state';
 import './dub-workspace.css';
 import { usePaneResize } from '@/hooks/use-pane-resize';
 import { DubMonitorCue } from './dub-monitor-cue';
-import { cuePlaybackBounds } from './dub-cue-playback';
+import { cuePlaybackBounds, dubCueEditDuration } from './dub-cue-playback';
 import { languageTagName } from '@/lib/language-variants';
 import { DubMediaPreview } from './dub-media-preview';
 import { dubErrorRevision } from './dub-issue-state';
@@ -160,6 +160,7 @@ import {
   cancelDub,
   deleteDubSegment,
   deleteDubSegments,
+  editDubCueText,
   editDubSegment,
   editDubSegments,
   insertDubSegment,
@@ -826,6 +827,7 @@ export function DubPage() {
     if (auditionTarget.current === target) return;
     auditionTarget.current = target;
     clearAuditions();
+    setPasteTranslationOpen(false);
   }, [target, clearAuditions]);
   const removeVideo = async () => {
     if (!sourceRemovable || !(await removeDubSource())) return;
@@ -863,6 +865,7 @@ export function DubPage() {
     clearCueSelection();
     clearAuditions();
     setGenerationReview(null);
+    setPasteTranslationOpen(false);
     setAudioOnlyPreview(false);
   }, [session.jobId, cancelVerification, clearAuditions, clearCueSelection]);
 
@@ -1665,6 +1668,7 @@ export function DubPage() {
                 cancelVerification();
                 clearCueSelection();
                 clearAuditions();
+                setPasteTranslationOpen(false);
                 previewHandoff.current = null;
                 pendingCueRange.current = null;
                 previewPosition.current = null;
@@ -2083,7 +2087,7 @@ export function DubPage() {
                   canPlay={hasMonitor}
                   segments={session.segments}
                   disabled={busy || Boolean(session.recovery)}
-                  mediaDuration={session.duration}
+                  mediaDuration={dubCueEditDuration(session)}
                   onsets={timelineOnsets.onsets}
                   peaks={timelineOnsets.peaks}
                   previewingId={previewingSegmentId}
@@ -3262,31 +3266,7 @@ export function DubPage() {
                                       }
                                       onChange={(event) => {
                                         const text = event.target.value;
-                                        if (
-                                          code &&
-                                          typeof segment.translations?.[code] === 'string'
-                                        )
-                                          editDubSegment(
-                                            segment.id,
-                                            {
-                                              text,
-                                              translations: {
-                                                ...segment.translations,
-                                                [code]: text,
-                                              },
-                                            },
-                                            { historyGroup: `text:${segment.id}` },
-                                          );
-                                        else
-                                          editDubSegment(
-                                            segment.id,
-                                            {
-                                              text,
-                                              text_original: text,
-                                              translations: undefined,
-                                            },
-                                            { historyGroup: `text:${segment.id}` },
-                                          );
+                                        editDubCueText(segment.id, text);
                                         livePreview.onEdit(segment, text);
                                       }}
                                     />

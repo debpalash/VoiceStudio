@@ -755,6 +755,37 @@ export const editDubSegment = (
   );
 };
 
+function editingDubTranslation(session: DubSession, code?: string): boolean {
+  if (!code) return false;
+  const source = (
+    session.subtitleTargetLang || dubSourceLanguage(session.sourceLanguage, session.sourceLang)
+  )?.toLowerCase();
+  // A fresh transcript shows editable source text even with a default target selected.
+  return code !== source && (
+    session.tracks.includes(code) || session.segments.some((item) =>
+      Object.keys(item.translations ?? {}).length > 0 || Boolean(getDubTranslationError(item, code)),
+    )
+  );
+}
+
+function dubCueTextPatch(cue: DubSegment, text: string, code?: string, translation = false) {
+  if (code && (translation || typeof cue.translations?.[code] === 'string'))
+    return { text, translations: { ...cue.translations, [code]: text } };
+  return { text, text_original: text, translations: undefined };
+}
+
+export function editDubCueText(id: string, text: string) {
+  const session = dubSession.state;
+  const cue = session.segments.find((item) => item.id === id);
+  if (!cue || cue.text === text) return;
+  const code = translationTargetCode(session.target);
+  editDubSegment(
+    id,
+    dubCueTextPatch(cue, text, code, editingDubTranslation(session, code)),
+    { historyGroup: `text:${id}` },
+  );
+}
+
 export function editDubSegments(ids: ReadonlySet<string>, value: Partial<DubSegment>) {
   if (!ids.size) return;
   const next = dubSession.state.segments.map((segment) =>
@@ -843,23 +874,15 @@ export function replaceDubSegmentTexts(
   targetCode?: string,
 ) {
   if (!updates.length) return 0;
+  const session = dubSession.state;
   const byId = new Map(updates.map((update) => [String(update.id), update.text]));
+  const translation = editingDubTranslation(session, targetCode);
   let changed = 0;
-  const next = dubSession.state.segments.map((segment) => {
+  const next = session.segments.map((segment) => {
     const text = byId.get(String(segment.id));
     if (text === undefined || text === segment.text) return segment;
     changed += 1;
-    // Same rules as the row editor: a translated row rewrites its target
-    // translation; an untranslated row is a source edit, so text_original
-    // carries the corrected words into later translations and stale
-    // translations of the old source are dropped rather than counted as done.
-    if (targetCode && typeof segment.translations?.[targetCode] === 'string') {
-      return patchSegment(segment, {
-        text,
-        translations: { ...segment.translations, [targetCode]: text },
-      });
-    }
-    return patchSegment(segment, { text, text_original: text, translations: undefined });
+    return patchSegment(segment, dubCueTextPatch(segment, text, targetCode, translation));
   });
   if (!changed) return 0;
   return commitSegmentEdit(next) ? changed : 0;
@@ -1114,7 +1137,7 @@ export function moveResizeDubSegment(id: string, timing: { start: number; end: n
     segments.map((item) =>
       item.id === id
         ? invalidateQc({
-            ...(commitMoveResize(item, timing) as DubSegment),
+            ...(commitMoveResize(item, timing, { preservePrecision: true }) as DubSegment),
             agent_generated_lang: undefined,
             agent_generated_langs: undefined,
           })

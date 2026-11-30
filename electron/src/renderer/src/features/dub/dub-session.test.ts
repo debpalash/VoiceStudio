@@ -71,6 +71,7 @@ import {
   generateDub,
   planDubIncremental,
   resumeDub,
+  editDubCueText,
   editDubSegment,
   clearDubEditHistory,
   clearDubDraftForReset,
@@ -98,6 +99,41 @@ import {
   recordDubSavedFile,
   flushDubDraft,
 } from './dub-session';
+
+it('corrects the source in a fresh transcript and scopes later edits to the active translation', () => {
+  const prior = dubSession.state;
+  try {
+    const cue = { id: 'a', start: 0, end: 2, text: 'Source', text_original: 'Source' };
+    dubSession.setState((state) => ({
+      ...state,
+      phase: 'editing',
+      recovery: null,
+      sourceLanguage: 'en',
+      sourceLang: 'en',
+      subtitleTargetLang: undefined,
+      target: 'Spanish',
+      tracks: [],
+      segments: [cue],
+    }));
+    editDubCueText('a', 'Corrected source');
+    expect(dubSession.state.segments[0]).toMatchObject({ text_original: 'Corrected source' });
+    dubSession.setState((state) => ({
+      ...state,
+      target: 'French',
+      segments: [{ ...state.segments[0], translations: { es: 'Texto' }, translate_errors: { fr: 'Failed' } }],
+    }));
+    editDubCueText('a', 'Texte');
+    expect(dubSession.state.segments[0]).toMatchObject({
+      text: 'Texte',
+      text_original: 'Corrected source',
+      translations: { es: 'Texto', fr: 'Texte' },
+    });
+    expect(dubSession.state.segments[0].translate_errors).toBeUndefined();
+  } finally {
+    dubSession.setState(() => prior);
+    clearDubEditHistory();
+  }
+});
 
 it('keeps verification marks with the language that was checked', async () => {
   const prior = dubSession.state;
@@ -379,11 +415,13 @@ it('replaces spoken text from find-and-replace as one undoable edit', () => {
   expect(dubSession.state.segments[0].translations).toEqual({ es: 'Hola ACME' });
 });
 
-it('does not mark untranslated rows as translated when find-and-replace edits them', () => {
+it('keeps source text and other translations when find-and-replace fills a target', () => {
   dubSession.setState((current) => ({
     ...current,
     phase: 'editing',
     recovery: null,
+    sourceLanguage: 'en',
+    subtitleTargetLang: undefined,
     segments: [
       { id: 'a', start: 0, end: 1, text: 'Hello ACME', text_original: 'Hello ACME' },
       {
@@ -406,10 +444,12 @@ it('does not mark untranslated rows as translated when find-and-replace edits th
       'es',
     ),
   ).toBe(2);
-  expect(dubSession.state.segments[0].text).toBe('Hello Apex');
-  expect(dubSession.state.segments[0].translations).toBeUndefined();
-  // Like a row edit, the corrected source replaces stale translations of the old words.
-  expect(dubSession.state.segments[1].translations).toBeUndefined();
+  expect(dubSession.state.segments[0]).toMatchObject({
+    text: 'Hello Apex', text_original: 'Hello ACME', translations: { es: 'Hello Apex' },
+  });
+  expect(dubSession.state.segments[1]).toMatchObject({
+    text: 'Bye Apex', text_original: 'Bye ACME', translations: { es: 'Bye Apex', fr: 'Au revoir ACME' },
+  });
 });
 
 it('keeps find-and-replace corrections on untranslated rows as the source for translation', () => {

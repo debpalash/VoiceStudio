@@ -18,6 +18,7 @@ import {
 } from './dub-session';
 import { formatSegmentTime, parseSegmentTimeField } from './segment-time-field';
 import { segmentTimeLabel } from './segment-time-label';
+import { dubCueEditDuration } from './dub-cue-playback';
 
 export function DubCueInspector({
   session,
@@ -185,7 +186,7 @@ export function DubCueInspector({
                   index,
                   edge,
                   { start: segment.start, end: segment.end, [edge]: value },
-                  { duration: session.duration || undefined },
+                  { duration: dubCueEditDuration(session) || undefined },
                 );
                 event.currentTarget.value = formatSegmentTime(timing[edge]);
                 moveResizeDubSegment(segment.id, timing);

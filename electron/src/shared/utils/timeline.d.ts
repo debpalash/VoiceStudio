@@ -20,6 +20,7 @@ export function clampSegmentEdit(
 export function commitMoveResize<T extends TimelineSegment>(
   segment: T,
   timing: { start: number; end: number },
+  options?: { preservePrecision?: boolean },
 ): T;
 export function detectOverlaps(segments: TimelineSegment[], epsilon?: number): Set<string>;
 export function snapCandidates(options: {

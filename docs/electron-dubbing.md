@@ -78,6 +78,8 @@ Set `VOICESTUDIO_KEEP_SMOKE_ARTIFACTS=1` to keep the MP4 and print its directory
 
 Opening a saved dub asks before replacing the draft and warns when selected media
 or subtitles are waiting to be prepared.
+In translation review, editing a cue fills in the active language and preserves
+the original text and other translations.
 
 Local-file preparation offers **Keep music and ambience**, initially on (as
 before) and remembered for later uploads. Choosing voice only skips both Demucs

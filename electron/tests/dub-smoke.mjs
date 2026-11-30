@@ -1391,6 +1391,11 @@ try {
   // Saved copies can share both the source job and every cue ID.
   const currentSelection = translationRow.getByRole('checkbox').first();
   await currentSelection.check();
+  const transcriptScroll = page.locator('[data-slot="dub-transcript-scroll"]');
+  const selectedRowScroll = await transcriptScroll.evaluate((node) => node.scrollTop);
+  await page.getByRole('button', { name: 'Paste Translation', exact: true }).click();
+  const pasteDraft = page.getByRole('textbox', { name: 'Paste a translation', exact: true });
+  await pasteDraft.fill('Translation for the previous project only');
   const savedCopy = await page.evaluate(async () => {
     const { dubSession } = await import('/src/features/dub/dub-session.ts');
     const { projectPayload } = await import('/src/features/projects/project-format.ts');
@@ -1407,6 +1412,8 @@ try {
     const { dubSession } = await import('/src/features/dub/dub-session.ts');
     return dubSession.state.project?.id === 'same-job-copy';
   });
+  assert.equal(await pasteDraft.count(), 0);
+  await transcriptScroll.evaluate((node, top) => { node.scrollTop = top; }, selectedRowScroll);
   assert.equal(await currentSelection.isChecked(), false);
   assert.deepEqual(errors, []);
   assert.deepEqual(vidstackWarnings, []);

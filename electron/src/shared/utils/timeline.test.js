@@ -130,6 +130,15 @@ describe('clampSegmentEdit', () => {
     });
   });
 
+  it('keeps a sub-millisecond neighbour boundary through the resize and commit', () => {
+    const cues = [seg(1, 9.9004, 9.99), seg(2, 10.0006, 11)];
+    const timing = clampSegmentEdit(cues, 0, 'end', { start: 9.9004, end: 10.02 });
+    expect(timing).toEqual({ start: 9.9004, end: 10.0006 });
+    const saved = commitMoveResize(cues[0], timing, { preservePrecision: true });
+    expect(saved).toMatchObject(timing);
+    expect(detectOverlaps([saved, cues[1]]).size).toBe(0);
+  });
+
   const segs = [seg(1, 0, 2), seg(2, 3, 5), seg(3, 6, 8)];
 
   it('start edge clamps at previous neighbour boundary', () => {

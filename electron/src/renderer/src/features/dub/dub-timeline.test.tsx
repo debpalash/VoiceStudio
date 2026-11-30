@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { DubTimeline } from './dub-timeline';
+import { dubCueEditDuration } from './dub-cue-playback';
 import { moveResizeDubSegment } from './dub-session';
 import { requestPlaybackSeek } from '@/lib/audio/playback-clock';
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
@@ -11,6 +12,11 @@ beforeEach(() => {
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+it('keeps cues editable beyond an old subtitle-only duration', () => {
+  const segments = [{ id: 'last', start: 8, end: 10, text: 'Cue', text_original: 'Cue' }];
+  expect(dubCueEditDuration({ segments, duration: 4, subtitleOnly: true })).toBe(10);
+  expect(dubCueEditDuration({ segments, duration: 4, subtitleOnly: false })).toBe(4);
+});
 it('seeks on the timeline for the track that was visible when it was clicked', () => {
   render(
     <DubTimeline

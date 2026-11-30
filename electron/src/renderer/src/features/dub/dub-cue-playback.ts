@@ -1,7 +1,15 @@
-import type { DubSegment } from './dub-session';
+import type { DubSegment, DubSession } from './dub-session';
 
 export type CueBounds = { start: number; end: number };
 export type CuePlaybackByLanguage = Record<string, Record<string, CueBounds>>;
+
+export function dubCueEditDuration(
+  session: Pick<DubSession, 'duration' | 'subtitleOnly' | 'segments'>,
+): number | undefined {
+  return session.subtitleOnly
+    ? Math.max(0.3, session.duration || 0, ...session.segments.map((cue) => cue.end))
+    : session.duration;
+}
 
 function readBounds(value: unknown): CueBounds | null {
   if (!value || typeof value !== 'object') return null;
