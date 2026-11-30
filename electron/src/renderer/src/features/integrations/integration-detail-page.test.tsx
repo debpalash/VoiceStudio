@@ -7,7 +7,12 @@ import { INTEGRATION_SETUPS } from './setup-registry';
 import en from '@/i18n/locales/en.json';
 vi.mock('@shared/config/sponsors', () => ({
   SPONSORS: [
-    { name: 'Example sponsor', url: 'https://example.org', logoUrl: '/example.svg', tier: 'strategic' },
+    {
+      name: 'Example sponsor',
+      url: 'https://example.org',
+      logoUrl: '/example.svg',
+      tier: 'strategic',
+    },
   ],
 }));
 const route = vi.hoisted(() => ({ slug: 'claude-code' }));
@@ -64,6 +69,12 @@ it('exports the n8n workflow only on request and handles canceled saves', async 
   save.mockResolvedValue({ canceled: true });
   render(<IntegrationDetailPage />);
   expect(screen.getByText(/Import this workflow into n8n/)).toBeInTheDocument();
+  const preview = screen.getByRole('button', { name: 'n8n workflow' });
+  expect(preview).toHaveAttribute('aria-expanded', 'false');
+  expect(screen.queryByRole('group', { name: 'n8n workflow' })).toBeNull();
+  fireEvent.click(preview);
+  expect(screen.getByRole('group', { name: 'n8n workflow' })).toHaveTextContent('manualTrigger');
+  fireEvent.click(preview);
   expect(save).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Save as…' }));
   await waitFor(() => expect(save).toHaveBeenCalledTimes(1));
@@ -124,7 +135,7 @@ it('shows the OpenAI Agents snippet for the live backend', async () => {
 it('renders Twilio from the registry as a working connector with its setup panel', () => {
   route.slug = 'twilio';
   render(<IntegrationDetailPage />);
-  expect(screen.getByRole('heading', { name: 'Twilio', level: 2 })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Twilio', level: 1 })).toBeInTheDocument();
   expect(screen.getByText('Twilio phone setup panel')).toBeInTheDocument();
   expect(screen.getByText('Works with VoiceStudio')).toBeInTheDocument();
   expect(screen.getByText('Phone calls')).toBeInTheDocument();
@@ -165,7 +176,7 @@ it('gives every working integration its own tagline and exactly one docs link', 
 it('lays out setup beside a rail inside a full-width scroller', () => {
   route.slug = 'twilio';
   const { container } = render(<IntegrationDetailPage />);
-  const scroller = container.querySelector('main.integrations-content')!;
+  const scroller = container.querySelector('.integrations-content')!;
   // The width cap is on an inner column, so the scrollbar sits at the window edge.
   expect(scroller.firstElementChild).toHaveClass('integrations-container');
   route.slug = 'n8n';

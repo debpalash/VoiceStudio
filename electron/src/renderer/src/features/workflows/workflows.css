@@ -32,9 +32,9 @@
   flex: 1;
   overflow: hidden;
   margin: 0 14px 12px;
-  border: 1px solid color-mix(in srgb, var(--border) 50%, transparent);
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--card) 20%, transparent);
+  border: 1px solid var(--border);
+  border-radius: var(--studio-panel-radius);
+  background: var(--background);
 }
 .workflow-workspace.has-selection {
   grid-template-columns: 192px minmax(0, 1fr) 250px;
@@ -44,7 +44,7 @@
   min-width: 0;
   overflow-x: hidden;
   overflow-y: auto;
-  background: transparent;
+  background: var(--card);
 }
 .workflow-rail {
   border-right: 1px solid var(--border);
@@ -99,11 +99,7 @@
 }
 .workflow-library-item.is-active {
   border-color: color-mix(in srgb, var(--primary) 18%, var(--border));
-  background: linear-gradient(
-    90deg,
-    color-mix(in srgb, var(--primary) 12%, var(--background)),
-    color-mix(in srgb, var(--primary) 6%, var(--background))
-  );
+  background: var(--sidebar-row-active);
   box-shadow: inset 2px 0 0 color-mix(in srgb, var(--primary) 86%, transparent);
   color: var(--foreground);
 }
@@ -210,8 +206,8 @@
   gap: 10px;
   padding: 12px;
   border: 1px solid color-mix(in srgb, var(--border) 65%, transparent);
-  border-radius: 11px;
-  background: color-mix(in srgb, var(--card) 85%, var(--background));
+  border-radius: var(--studio-field-radius);
+  background: var(--card);
   box-shadow: 0 3px 14px color-mix(in srgb, var(--foreground) 4%, transparent);
   text-align: left;
   transition:
@@ -228,10 +224,13 @@
   min-height: 64px;
   align-items: center;
 }
-.workflow-node:hover,
-.workflow-node.is-selected {
+.workflow-node:hover {
   border-color: color-mix(in srgb, var(--primary) 28%, var(--border));
   background: color-mix(in srgb, var(--accent) 50%, var(--card));
+}
+.workflow-node.is-selected {
+  border-color: var(--ring);
+  box-shadow: 0 0 0 1px var(--ring);
 }
 .workflow-node__body {
   display: grid;
@@ -472,14 +471,15 @@
   top: 12px;
   left: 12px;
   display: flex;
-  max-height: calc(100% - 24px);
+  /* Leave the bottom-left zoom and fit controls reachable in short windows. */
+  max-height: calc(100% - 116px);
   flex-direction: column;
   gap: 2px;
   overflow-y: auto;
   padding: 4px;
   border: 1px solid color-mix(in srgb, var(--border) 50%, transparent);
-  border-radius: 12px;
-  background: color-mix(in srgb, var(--card) 88%, transparent);
+  border-radius: var(--studio-field-radius);
+  background: var(--popover);
   box-shadow: 0 4px 16px color-mix(in srgb, var(--foreground) 6%, transparent);
   scrollbar-width: none;
 }
@@ -533,7 +533,7 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
 }
-.workflow-node.needs-setup {
+.workflow-node.needs-setup:not(.is-selected) {
   border-color: color-mix(in srgb, var(--warning, #d97706) 35%, var(--border));
 }
 .workflow-inspector__issue {

@@ -44,7 +44,7 @@ import { STEP_DRAG_TYPE, WorkflowStepPalette } from './workflow-step-palette';
 import { nodeTypes, stepSummary, type CanvasNode } from './workflow-step-node';
 import { WorkflowTemplatePicker } from './workflow-template-picker';
 import { WorkflowTitleBar } from './workflow-title-bar';
-import { FitWorkflowOnOpen } from './workflow-fit';
+import { FitWorkflowOnOpen, workflowFitPadding, useWorkflowMinZoom } from './workflow-fit';
 
 function WorkflowCanvas({
   onCalls,
@@ -65,6 +65,7 @@ function WorkflowCanvas({
     library.documents.find((item) => item.id === library.activeId) ?? library.documents[0];
   const selected = document.steps.find((step) => step.id === selectedId) ?? null;
   const [nodes, setNodes, onNodesChange] = useNodesState<CanvasNode>([]);
+  const minZoom = useWorkflowMinZoom(nodes);
 
   const mappedNodes = useMemo<CanvasNode[]>(
     () =>
@@ -360,7 +361,7 @@ function WorkflowCanvas({
             }
             // Framed by FitWorkflowOnOpen once the steps are measured.
             defaultViewport={{ x: 64, y: 40, zoom: 0.95 }}
-            minZoom={0.2}
+            minZoom={minZoom}
             maxZoom={1.8}
             deleteKeyCode={running ? null : ['Backspace', 'Delete']}
           >
@@ -371,7 +372,7 @@ function WorkflowCanvas({
               size={1.2}
             />
             <FitWorkflowOnOpen />
-            <Controls showInteractive={false} />
+            <Controls showInteractive={false} fitViewOptions={{ padding: workflowFitPadding }} />
             <MiniMap
               pannable
               zoomable

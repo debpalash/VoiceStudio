@@ -3,23 +3,23 @@
 :root {
   color-scheme: light;
   --radius: 0.5rem;
-  --studio-light-canvas: var(--color-zinc-25);
-  --studio-light-sidebar: var(--color-zinc-50);
+  --studio-light-canvas: #f4f5f8;
+  --studio-light-sidebar: #e9ebf1;
   --studio-light-text: var(--color-zinc-900);
   --studio-light-action: oklch(0.488 0.217 264);
-  --studio-dark-canvas: #000;
-  --studio-dark-sidebar: color-mix(in srgb, var(--color-neutral-950) 97%, var(--color-white));
+  --studio-dark-canvas: #17181d;
+  --studio-dark-sidebar: #111217;
   --studio-dark-text: var(--color-neutral-100);
   --studio-dark-action: oklch(0.571 0.21 264);
   --background: var(--studio-light-canvas);
-  --app-chrome-background: var(--background);
+  --app-chrome-background: var(--sidebar);
   --toolbar-background: var(--app-chrome-background);
   --toolbar-foreground: var(--foreground);
   --toolbar-border: var(--border);
   --toolbar-control: var(--popover);
   --toolbar-control-foreground: var(--foreground);
   --toolbar-control-hover: var(--accent);
-  --surface-raised: color-mix(in srgb, var(--card) 20%, transparent);
+  --surface-raised: var(--card);
   --foreground: var(--studio-light-text);
   --card: var(--color-white);
   --card-foreground: var(--foreground);
@@ -30,7 +30,7 @@
   --secondary: var(--color-zinc-50);
   --secondary-foreground: var(--color-zinc-800);
   --muted: var(--color-zinc-50);
-  --muted-foreground: var(--color-zinc-500);
+  --muted-foreground: #626573;
   --placeholder: var(--muted-foreground);
   --secondary-label: var(--muted-foreground);
   --icon-muted: var(--muted-foreground);
@@ -81,9 +81,9 @@
   @variant dark {
     color-scheme: dark;
     --background: var(--studio-dark-canvas);
-    --surface-raised: var(--studio-dark-sidebar);
+    --surface-raised: #2a2d36;
     --foreground: var(--studio-dark-text);
-    --card: var(--surface-raised);
+    --card: #22242b;
     --popover: var(--surface-raised);
     --primary: var(--studio-dark-action);
     --secondary: --alpha(var(--color-white) / 3%);
@@ -105,12 +105,12 @@
     --warning-surface: color-mix(in srgb, var(--warning) 16%, transparent);
     --update-foreground: var(--color-blue-400);
     --update-surface: color-mix(in srgb, var(--update) 18%, transparent);
-    --sidebar: var(--card);
+    --sidebar: var(--studio-dark-sidebar);
     --sidebar-control-surface: var(--muted);
     --sidebar-row-hover: var(--accent);
-    --sidebar-row-active: var(--accent);
+    --sidebar-row-active: var(--card);
     --sidebar-row-selected: var(--muted);
-    --sidebar-stage-fade: var(--card);
+    --sidebar-stage-fade: var(--sidebar);
     --terminal-cursor: rgb(180 203 255);
     --terminal-selection-background: rgb(180 203 255 / 25%);
   }

@@ -42,7 +42,7 @@ export function WorkspacePane({
       data-layout={layout}
       style={{ width, maxWidth: 'calc(100% - 3rem)' }}
       className={cn(
-        'workspace-pane relative flex h-full min-h-0 shrink-0 flex-col border-l border-border/55 bg-[color-mix(in_oklab,var(--muted)_13%,var(--background))] shadow-[inset_1px_0_0_color-mix(in_oklab,var(--foreground)_2%,transparent)]',
+        'workspace-pane relative flex h-full min-h-0 shrink-0 flex-col',
         className,
       )}
     >
@@ -59,7 +59,7 @@ export function WorkspacePane({
       >
         <div className="flex min-w-0 flex-1 items-center gap-2.5">
           {Icon && (
-            <span className="grid size-7 shrink-0 place-items-center rounded-lg border border-border/45 bg-background/50 text-primary shadow-[inset_0_1px_0_rgb(255_255_255/7%)]">
+            <span className="grid size-7 shrink-0 place-items-center rounded-lg border border-border/45 bg-card text-primary">
               <Icon aria-hidden="true" className="size-4" />
             </span>
           )}

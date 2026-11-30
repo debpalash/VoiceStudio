@@ -122,7 +122,7 @@ export function CompareVoices() {
           placeholder={t('compare.test_phrase_placeholder')}
           onChange={(event) => setText(event.target.value)}
           rows={4}
-          className="w-full resize-y rounded-lg border border-input bg-transparent p-3 text-sm leading-6 outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
+          className="w-full resize-y rounded-field border border-input bg-card p-3 text-sm leading-6 outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
         />
       </label>
       <div className="grid grid-cols-2 gap-5 max-md:grid-cols-1">

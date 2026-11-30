@@ -6,6 +6,7 @@ import {
   CheckIcon,
   DownloadIcon,
   HardDriveIcon,
+  InfoIcon,
   LoaderCircleIcon,
   SparklesIcon,
   type LucideIcon,
@@ -23,7 +24,8 @@ import {
 } from '@/hooks/use-performance-profile';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { SettingsSection, SettingsRow } from './settings-layout';
-import { familyIcons, type ModelFamily } from './model-family';
+import { ModelBrandMark } from './model-list/model-brand';
+import { type ModelFamily } from './model-family';
 import { useModelCatalogue, type CatalogueModel } from './model-catalogue-query';
 import { ModelLicense } from './model-license';
 import { largestFittingTier, resolvePerformanceModelPack } from './performance-model-packs';
@@ -167,18 +169,31 @@ export function PerformanceModelPacks({ compact = false }: { compact?: boolean }
   if (pack.models.length === 0) return null;
 
   return (
-    <SettingsSection icon={SparklesIcon} title={t('models.pack_title')}>
-      <div className="space-y-4 p-4">
+    <SettingsSection
+      collapsible={!packView && !lowDisk}
+      defaultOpen
+      icon={SparklesIcon}
+      title={t('models.pack_title')}
+    >
+      <div className="space-y-2.5 p-3">
         <div className="flex min-w-0 flex-wrap items-start justify-between gap-3">
-          <div className="min-w-0 space-y-1">
+          <div className="flex min-w-0 flex-1 flex-wrap items-center gap-x-1.5">
             <p className="text-sm font-medium">
               {t('models.pack_for', {
                 device: recommendations.data?.device.label ?? t('common.loading'),
               })}
             </p>
-            <p className="max-w-3xl text-xs leading-relaxed text-muted-foreground">
-              {t('models.pack_desc')}
-            </p>
+            <details className="contents">
+              <summary
+                aria-label={t('common.more_info')}
+                className="grid size-6 cursor-pointer list-none place-items-center rounded-full text-muted-foreground hover:bg-muted focus-visible:outline-ring [&::-webkit-details-marker]:hidden"
+              >
+                <InfoIcon className="size-3.5" />
+              </summary>
+              <p className="w-full max-w-prose py-1 text-xs leading-5 text-muted-foreground">
+                {t('models.pack_desc')}
+              </p>
+            </details>
           </div>
           <span className="inline-flex items-center gap-1.5 text-xs tabular-nums text-muted-foreground">
             <HardDriveIcon className="size-3.5" aria-hidden="true" />
@@ -203,23 +218,23 @@ export function PerformanceModelPacks({ compact = false }: { compact?: boolean }
           ))}
         </ToggleGroup>
 
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,15rem),1fr))] gap-2">
+        <div className="grid gap-x-5 @xl:grid-cols-2">
           {pack.models.map((model) => {
             const family = packModelFamily(model);
-            const Icon = familyIcons[family];
             const active = activeJobs.some((job) => job.repo_id === model.repo_id);
             return (
               <div
                 key={model.repo_id}
-                className="flex min-w-0 items-center gap-2.5 rounded-xl border border-border/55 bg-background/25 px-3 py-2.5"
+                className="flex min-w-0 items-center gap-2.5 border-b border-border/40 px-1 py-2"
               >
-                <span className="grid size-7 shrink-0 place-items-center rounded-lg bg-muted/55 text-muted-foreground">
-                  <Icon className="size-3.5" aria-hidden="true" />
-                </span>
+                <ModelBrandMark id={model.repo_id} />
                 <span className="min-w-0 flex-1">
                   {/* Name the model even in the compact setup view: a pack can
                       hold two models of one family (two dictation engines). */}
-                  <span className="block truncate text-xs font-medium" title={model.label}>
+                  <span
+                    className="line-clamp-2 text-xs font-medium [overflow-wrap:anywhere]"
+                    title={model.label}
+                  >
                     {model.label}
                   </span>
                   <span className="text-[11px] text-muted-foreground">
@@ -350,7 +365,7 @@ export function ModelLibrary({ title, icon }: { title?: string; icon?: LucideIco
             {primary?.map(renderModel)}
             {optional.length > 0 && (
               <details className="group/models col-span-full">
-                <summary className="glass-panel cursor-pointer rounded-xl border border-border/60 bg-card/40 px-4 py-3 text-sm text-muted-foreground shadow-xs/5 focus-visible:outline-ring">
+                <summary className="glass-panel cursor-pointer rounded-panel border border-border bg-card px-4 py-3 text-sm text-muted-foreground focus-visible:outline-ring">
                   {t('firstrun.lib_show_all', { count: optional.length })}
                 </summary>
                 <div className="mt-3 grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-3">

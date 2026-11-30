@@ -188,8 +188,9 @@ def _tracked_path(scope):
     for prefix in ("/elevenlabs/v1/text-to-speech/", "/v1/text-to-speech/"):
         if path.startswith(prefix):
             pieces = path[len(prefix):].split("/")
-            if pieces[0] and (len(pieces) == 1 or pieces[1:] == ["stream"]):
-                suffix = "/stream" if len(pieces) == 2 else ""
+            tail = tuple(pieces[1:])
+            if pieces[0] and tail in {(), ("stream",), ("with-timestamps",), ("stream", "with-timestamps")}:
+                suffix = "/" + "/".join(tail) if tail else ""
                 return prefix + "{voice_id}" + suffix, "elevenlabs"
     return None
 

@@ -26,23 +26,19 @@ export function SavedVoicesPage() {
             size="sm"
             variant="ghost"
             title={t('clone.title')}
-            onClick={() =>
-              runRendererTask('Open voice cloning', () => navigate({ to: '/clone' }))
-            }
+            onClick={() => runRendererTask('Open voice cloning', () => navigate({ to: '/clone' }))}
           >
             <FingerprintIcon />
-            <span className="hidden sm:inline">{t('clone.title')}</span>
+            <span className="sr-only @3xl:not-sr-only">{t('clone.title')}</span>
           </Button>
           <Button
             size="sm"
             variant="ghost"
             title={t('designWorkspace.title')}
-            onClick={() =>
-              runRendererTask('Open voice design', () => navigate({ to: '/design' }))
-            }
+            onClick={() => runRendererTask('Open voice design', () => navigate({ to: '/design' }))}
           >
             <WandSparklesIcon />
-            <span className="hidden sm:inline">{t('designWorkspace.title')}</span>
+            <span className="sr-only @3xl:not-sr-only">{t('designWorkspace.title')}</span>
           </Button>
         </div>
       </WorkspaceHeader>

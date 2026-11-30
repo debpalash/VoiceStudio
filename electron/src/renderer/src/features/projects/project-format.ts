@@ -1,6 +1,15 @@
 import { translationTargetCode } from '@/lib/translation-targets';
 import { restoreDubDraft } from '../dub/dub-draft';
 import type { DubSession } from '../dub/dub-session';
+export function timestamp(value: number | string | undefined): number {
+  if (!value) return 0;
+  if (typeof value === 'number') return value < 1e12 ? value * 1000 : value;
+  const numeric = Number(value);
+  if (Number.isFinite(numeric)) return timestamp(numeric);
+  const parsed = Date.parse(value);
+  return Number.isNaN(parsed) ? 0 : parsed;
+}
+
 export interface DubProject {
   id: string;
   name: string;
@@ -112,11 +121,13 @@ export function projectPayload(session: DubSession, name: string) {
             burnSubs: session.exportOptions.burn,
             dualSubs: session.exportOptions.dual,
             karaokeSubs: session.exportOptions.karaoke,
-            exportTracks: Object.fromEntries(
-              ['original', ...session.tracks, ...(session.exportOptions.excluded || [])].map(
-                (code) => [code, !session.exportOptions?.excluded?.includes(code)],
-              ),
-            ),
+            exportTracks: session.exportOptions.excluded
+              ? Object.fromEntries(
+                  ['original', ...session.tracks, ...session.exportOptions.excluded].map(
+                    (code) => [code, !session.exportOptions?.excluded?.includes(code)],
+                  ),
+                )
+              : undefined,
           }
         : {}),
       fitOptions: session.fitOptions,

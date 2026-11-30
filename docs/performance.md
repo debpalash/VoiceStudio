@@ -35,7 +35,7 @@ Before touching any knob, check these — they account for most slowness reports
    - **Settings → Performance → Device & compute** shows the live compute
      device (`cuda` / `mps` / `cpu`), a "GPU active" badge, and RAM/VRAM
      readouts.
-   - **Settings → About → Run self-check** (the `/system/diagnose` endpoint)
+   - **Settings → Diagnostics → Run self-check** (the `/system/diagnose` endpoint)
      warns explicitly: *"cpu (no GPU acceleration detected)"* with a hint
      about drivers.
    - **Model Catalogue** shows a routing badge per engine — "GPU active",

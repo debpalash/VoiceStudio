@@ -51,6 +51,8 @@ only, and a time limit (10 minutes by default, 30 at most).
 While the call runs you can watch the live transcript. You can also take over:
 pause the agent and type exactly what it should say. You can hang up at any time.
 
+If **Recent calls** cannot load, choose **Retry** in the history pane.
+
 ## AI disclosure
 
 By default every call opens with:

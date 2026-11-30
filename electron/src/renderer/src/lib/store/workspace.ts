@@ -4,6 +4,8 @@ type Layout = {
   editingProfileId?: string | null;
   panel: 'voice' | null;
   libraryOpen: boolean;
+  homeLibraryOpen: boolean;
+  pinnedWorkspaces: string[];
   libraryTab: 'voices' | 'takes';
   /** Allow the sidebar to fold into an icon rail on its own (default on). */
   autoCollapseSidebar: boolean;
@@ -12,6 +14,8 @@ const key = 'voicestudio.workspace-layout';
 const defaults: Layout = {
   autoCollapseSidebar: true,
   libraryOpen: true,
+  homeLibraryOpen: false,
+  pinnedWorkspaces: ['/transcriptions', '/projects'],
   libraryTab: 'voices',
   panel: null,
 };
@@ -22,6 +26,10 @@ function read(): Layout {
       // Voice controls moved to a composer popover; a stored 'settings' pane is dropped.
       panel: value?.panel === 'voice' ? 'voice' : null,
       libraryOpen: typeof value?.libraryOpen === 'boolean' ? value.libraryOpen : true,
+      homeLibraryOpen: value?.homeLibraryOpen === true,
+      pinnedWorkspaces: Array.isArray(value?.pinnedWorkspaces)
+        ? value.pinnedWorkspaces.filter((route: unknown) => typeof route === 'string')
+        : defaults.pinnedWorkspaces,
       libraryTab: value?.libraryTab === 'takes' ? 'takes' : 'voices',
       autoCollapseSidebar: value?.autoCollapseSidebar !== false,
     };

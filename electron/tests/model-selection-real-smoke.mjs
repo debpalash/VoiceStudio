@@ -1,3 +1,4 @@
+import { openModelRow } from './settings-disclosures.mjs';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 
@@ -8,7 +9,14 @@ const browser = await chromium.launch({
   headless: true,
 });
 const page = await browser.newPage();
-await page.addInitScript(() => localStorage.setItem('voicestudio.setup.complete.v1', '1'));
+await page.addInitScript(() => {
+  localStorage.setItem('voicestudio.setup.complete.v1', '1');
+  localStorage.setItem(
+    'voicestudio.workspace-layout',
+    JSON.stringify({ autoCollapseSidebar: false }),
+  );
+  localStorage.setItem('voicestudio.engine-detail-level', 'details');
+});
 
 const engines = async () => {
   const response = await page.request.get(api + '/engines');
@@ -31,7 +39,10 @@ try {
     }
   });
   await page.goto(ui + '/#/settings/models/asr');
-  const row = (backendId) => page.locator(`[id="engine-${backendId}"]`).locator('xpath=../..');
+  const row = (backendId) =>
+    page
+      .locator('[data-slot="model-row"]')
+      .filter({ has: page.locator(`[id="engine-${backendId}"]`) });
   const navigate = async (path) => {
     await page.evaluate((next) => {
       window.location.hash = next;
@@ -41,25 +52,25 @@ try {
   const assertSidebarRuntime = async (backendId) => {
     const backend = original.backends.find((item) => item.id === backendId);
     assert.ok(backend?.display_name, `Missing display name for ${backendId}`);
-    const trigger = page.locator('footer a[aria-label$="ASR"]').first();
-    await trigger.hover();
-    await page.waitForFunction(
-      (expected) =>
-        [...document.querySelectorAll('[data-slot="tooltip-content"]')].some((tooltip) =>
-          tooltip.textContent?.includes(expected),
-        ),
-      backend.display_name,
-    );
-    const tooltip = page.locator('[data-slot="tooltip-content"]:visible').first();
-    assert.ok(((await tooltip.textContent()) || '').includes(backend.display_name));
-    await page.mouse.move(0, 0);
+    const panel = page.locator('#sidebar-engine-details');
+    const disclosure = panel.getByRole('button', { name: /^Speech to text:/ });
+    if ((await disclosure.getAttribute('aria-expanded')) !== 'true') await disclosure.click();
+    await panel.getByRole('definition').filter({ hasText: original.active_model }).waitFor();
+    const engine = panel.locator('[data-slot="engine-diagnostics"] dd[title]');
+    await engine.waitFor();
+    assert.equal(await engine.getAttribute('title'), backend.display_name);
   };
   const select = async (backendId) => {
+    const engine = await openModelRow(row(backendId));
     const responsePromise = page.waitForResponse(
       (response) =>
         response.url().endsWith('/api/engines/select') && response.request().method() === 'POST',
     );
-    await row(backendId).getByRole('button', { name: 'Select', exact: true }).click();
+    const displayName = original.backends.find((backend) => backend.id === backendId).display_name;
+    await engine
+      .getByRole('group', { name: displayName, exact: true })
+      .getByRole('button', { name: 'Select', exact: true })
+      .click();
     assert.equal((await responsePromise).status(), 200);
     await page.waitForFunction(
       async (expected) => (await (await fetch('/api/engines')).json()).asr.active === expected,
@@ -93,7 +104,9 @@ try {
         data: {
           family: 'asr',
           backend_id: original.active,
-          model_id: original.active_model,
+          ...(current.active_model !== original.active_model
+            ? { model_id: original.active_model }
+            : {}),
         },
       });
       assert.equal(restored.status(), 200, 'Failed to restore the original ASR selection');

@@ -16,7 +16,7 @@ it('updates allowed choices after an engine switch without rewriting the saved l
   vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(340);
   const onValueChange = vi.fn();
   const view = render(<EngineLanguagePicker onValueChange={onValueChange} />);
-  fireEvent.click(screen.getByRole('button', { name: 'Language' }));
+  fireEvent.click(screen.getByRole('button', { name: /^Language\b/ }));
   // The saved unsupported choice stays visible rather than hiding behind "Show all languages".
   expect(await screen.findByRole('option', { name: 'Japanese' })).toBeDisabled();
   // A toggle that cannot hide the saved choice would do nothing, so none is offered.

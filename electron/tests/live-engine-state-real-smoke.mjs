@@ -1,3 +1,4 @@
+import { openModelRow } from './settings-disclosures.mjs';
 import assert from 'node:assert/strict';
 import { chromium } from 'playwright';
 
@@ -75,7 +76,12 @@ try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 900 } });
   await page.addInitScript(() => {
     localStorage.setItem('voicestudio.setup.complete.v1', '1');
-    localStorage.setItem('voicestudio.language', 'en');
+    localStorage.setItem('voicestudio.locale', 'en');
+    localStorage.setItem(
+      'voicestudio.workspace-layout',
+      JSON.stringify({ autoCollapseSidebar: false }),
+    );
+    localStorage.setItem('voicestudio.engine-detail-level', 'details');
   });
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));
@@ -99,23 +105,29 @@ try {
     await page.getByText(sysinfo.gpu_name, { exact: true }).waitFor({ timeout: 10_000 });
   await page.keyboard.press('Escape');
 
-  await page.getByRole('button', { name: 'Models', exact: true }).click();
   const details = page.locator('#sidebar-engine-details');
-  await details.getByText(engines.tts.active_model, { exact: true }).waitFor();
-  await details.getByText(engines.asr.active_model, { exact: true }).waitFor();
-  await details.getByText(activeTranslation.display_name, { exact: true }).waitFor();
-  await details.getByText(activeDictation.label, { exact: true }).waitFor();
-  await details.getByText(diarisation.model, { exact: true }).waitFor();
-
-  for (const [family, expected] of [
-    ['tts', engines.tts.active_model],
-    ['asr', engines.asr.active_model],
-    ['dictation', activeDictation.label],
-    ['diarisation', diarisation.model],
-    ['translation', activeTranslation.display_name],
-  ]) {
+  const selected = [
+    ['tts', 'Text to speech', engines.tts.active_model],
+    ['asr', 'Speech to text', engines.asr.active_model],
+    ['dictation', 'Voice typing', activeDictation.label],
+    ['diarisation', 'Identify speakers', diarisation.model],
+    ['translation', 'Translation', activeTranslation.display_name],
+  ];
+  for (const [, familyLabel, expected] of selected) {
+    const toggle = details.getByRole('button', { name: new RegExp('^' + familyLabel + ':') });
+    if ((await toggle.getAttribute('aria-expanded')) !== 'true') await toggle.click();
+    await details
+      .locator('[data-slot="engine-diagnostics"]')
+      .getByText(expected, { exact: true })
+      .waitFor();
+  }
+  for (const [family, , expected] of selected) {
     await page.goto(`${ui}/#/settings/models/${family}`);
-    await page.getByText(expected, { exact: true }).first().waitFor({ timeout: 15_000 });
+    const search = page.getByRole('searchbox', { name: 'Search models or publishers' });
+    await search.fill(expected);
+    const row = page.locator('[data-slot="model-row"][data-active="true"]');
+    await openModelRow(row);
+    await row.getByRole('group').first().waitFor();
     await page
       .getByText('Loading…', { exact: true })
       .waitFor({ state: 'detached', timeout: 15_000 });

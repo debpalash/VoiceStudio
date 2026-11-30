@@ -1,8 +1,9 @@
+import { SetupPrivacyRow } from './setup-privacy-row';
 import { getBridge } from './bridge';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { BarChart3Icon, XIcon } from 'lucide-react';
+import { BarChart3Icon, ChevronDownIcon, XIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { apiJson } from '@/lib/api/client';
 import { getBackendStatusSnapshot, useBackendStatus } from '@/hooks/use-backend-status';
@@ -117,7 +118,8 @@ export function AnalyticsRuntime() {
   // from here, on the early answer until the backend can give its own.
   const allowed = analytics.data
     ? analytics.data.available && analytics.data.opted_in && !backend.analyticsDisabled
-    : analyticsAvailable() && setupAnalyticsAllowed(readSetupAnalytics(), backend.analyticsDisabled);
+    : analyticsAvailable() &&
+      setupAnalyticsAllowed(readSetupAnalytics(), backend.analyticsDisabled);
   useEffect(() => {
     const events = funnel.current.observe(backend, setupWasCompleted(), allowed);
     if (!allowed || !events.length) return;
@@ -133,35 +135,48 @@ export function AnalyticsRuntime() {
   return null;
 }
 
-/** The first-run question, asked before setup so a failed install can be counted. */
-export function SetupAnalyticsConsent({ analyticsDisabled }: { analyticsDisabled?: boolean }) {
+function offersSetupAnalytics(analyticsDisabled?: boolean) {
+  return !analyticsDisabled && analyticsAvailable() && !setupWasCompleted();
+}
+
+export function confirmSetupAnalytics(analyticsDisabled?: boolean) {
+  if (offersSetupAnalytics(analyticsDisabled) && !readSetupAnalytics()) {
+    rememberSetupAnalytics({ enabled: false, settled: false });
+  }
+}
+
+export function SetupAnalyticsConsent({
+  analyticsDisabled,
+  preselectUnanswered = false,
+}: {
+  analyticsDisabled?: boolean;
+  preselectUnanswered?: boolean;
+}) {
   const { t } = useTranslation();
-  const [answered, setAnswered] = useState(() => readSetupAnalytics() !== null);
-  if (answered || analyticsDisabled || !analyticsAvailable() || setupWasCompleted()) return null;
+  const [choice, setChoice] = useState(readSetupAnalytics);
+  if (choice?.settled || !offersSetupAnalytics(analyticsDisabled)) return null;
   const choose = (enabled: boolean) => {
-    rememberSetupAnalytics({ enabled, settled: false });
-    setAnswered(true);
+    const next = { enabled, settled: false };
+    rememberSetupAnalytics(next);
+    setChoice(next);
     if (enabled) void enableAnalytics();
-    else disableAnalytics();
+    else {
+      pendingAnalytics.length = 0;
+      disableAnalytics();
+    }
   };
   return (
-    <section
-      className="w-full space-y-2 rounded-lg border border-border/60 bg-muted/20 p-3 text-left"
-      data-testid="setup-analytics-consent"
-    >
-      <h2 className="text-sm font-medium">{t('consent.title')}</h2>
-      <p className="text-xs leading-5 text-muted-foreground">
-        {t('consent.body')} {t('consent.setup_note')}
-      </p>
-      <div className="flex flex-wrap gap-2">
-        <Button type="button" size="sm" variant="outline" onClick={() => choose(true)}>
-          {t('consent.yes')}
-        </Button>
-        <Button type="button" size="sm" variant="outline" onClick={() => choose(false)}>
-          {t('consent.no')}
-        </Button>
-      </div>
-    </section>
+    <SetupPrivacyRow
+      testId="setup-analytics-consent"
+      icon={BarChart3Icon}
+      title={t('setup.usage_stats')}
+      summary={t('setup.analytics_summary')}
+      details={t('consent.body') + ' ' + t('consent.setup_note')}
+      checked={choice?.enabled ?? preselectUnanswered}
+      declineLabel={t('consent.no')}
+      confirmLabel={preselectUnanswered && !choice ? t('consent.yes') : undefined}
+      onChange={choose}
+    />
   );
 }
 
@@ -239,7 +254,13 @@ export function AnalyticsConsent({
         {t('consent.learn_more')}
       </Button>
       <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" disabled={busy} onClick={() => void choose(true)}>
+        <Button
+          type="button"
+          variant="outline"
+          data-consent-choice
+          disabled={busy}
+          onClick={() => void choose(true)}
+        >
           {t('consent.yes')}
         </Button>
         <Button type="button" variant="outline" disabled={busy} onClick={() => void choose(false)}>
@@ -309,24 +330,34 @@ export function AnalyticsConsentBanner() {
   return (
     <aside
       aria-label={t('consent.title')}
-      className="glass-panel fixed top-4 left-1/2 z-[70] flex w-[min(680px,calc(100vw-32px))] -translate-x-1/2 items-start gap-3 rounded-xl border border-border/60 bg-popover/85 p-4 shadow-xl backdrop-blur-2xl"
+      className="shrink-0 border-t border-border/60 bg-background"
     >
-      <BarChart3Icon className="mt-1 size-4 shrink-0 text-primary" aria-hidden="true" />
-      <div className="min-w-0 flex-1">
-        <h2 className="mb-1 text-sm font-semibold">{t('consent.title')}</h2>
-        <AnalyticsConsent compact onDone={() => setHidden(true)} />
+      <div className="mx-auto flex w-full max-w-3xl items-start gap-2 px-3 py-1">
+        <details className="group min-w-0 flex-1">
+          <summary className="flex min-h-8 cursor-pointer list-none items-center gap-2 rounded-md px-2 text-sm font-medium text-muted-foreground hover:bg-accent hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring [&::-webkit-details-marker]:hidden">
+            <BarChart3Icon className="size-4 shrink-0" aria-hidden="true" />
+            {t('consent.title')}
+            <ChevronDownIcon
+              className="size-3.5 shrink-0 group-open:rotate-180"
+              aria-hidden="true"
+            />
+          </summary>
+          <div className="max-h-[min(38dvh,16rem)] overflow-y-auto px-2 pb-3 pt-1">
+            <AnalyticsConsent compact onDone={() => setHidden(true)} />
+          </div>
+        </details>
+        <Button
+          type="button"
+          variant="ghost"
+          size="icon-sm"
+          disabled={busy}
+          aria-label={t('consent.dismiss')}
+          title={t('consent.dismiss')}
+          onClick={() => void dismiss()}
+        >
+          <XIcon />
+        </Button>
       </div>
-      <Button
-        type="button"
-        variant="ghost"
-        size="icon-sm"
-        disabled={busy}
-        aria-label={t('consent.dismiss')}
-        title={t('consent.dismiss')}
-        onClick={() => void dismiss()}
-      >
-        <XIcon />
-      </Button>
     </aside>
   );
 }

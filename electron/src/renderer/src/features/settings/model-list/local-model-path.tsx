@@ -96,13 +96,16 @@ function LocalModelPathControl({ family, engineId }: Props) {
   });
   const validationText = (validation: Validation) => t(validationKeys[validation.code] ?? 'modelSettings.localModelValidationUnknown');
   return (
-    <div aria-busy={Boolean(busy)} className="mt-2 flex min-w-0 flex-wrap items-center gap-2 text-xs">
-      <span className="text-muted-foreground">{t('modelSettings.localModelLabel')}</span>
+    <div aria-busy={Boolean(busy)} className="flex w-full min-w-0 flex-wrap items-center gap-x-3 gap-y-2 py-2 text-xs">
+      <div className="min-w-0 flex-1 space-y-1">
+        <p className="font-medium">{t('modelSettings.localModelLabel')}</p>
       {!path.isError && <code data-model-path={path.data?.path ?? ''} className="min-w-0 max-w-full whitespace-normal break-all" title={path.data?.path ?? undefined}>
         {path.isPending ? t('common.loading') : path.data?.path ?? t('modelSettings.localModelDefault')}
       </code>}
       {path.data?.model_name && <span className="break-all" data-model-name={path.data.model_name}>{path.data.model_name}</span>}
       {path.data?.model_type && <span className="break-all" data-model-type={path.data.model_type}>{path.data.model_type}{path.data.checkpoint_type ? ` / ${path.data.checkpoint_type}` : ''}</span>}
+      </div>
+      <div className="flex flex-wrap items-center gap-1.5">
       <Button data-testid="local-model-choose" size="xs" variant="outline" disabled={Boolean(busy)} onClick={() => void choose()}>
         <FolderOpenIcon />{t('modelSettings.localModelChoose')}
       </Button>
@@ -112,7 +115,8 @@ function LocalModelPathControl({ family, engineId }: Props) {
       {path.data?.path && <Button size="xs" variant="ghost" disabled={Boolean(busy)} onClick={() => void clear()}>
         <RotateCcwIcon />{t('modelSettings.localModelReset')}
       </Button>}
-      <span className="basis-full text-muted-foreground">{t('modelSettings.localModelHint')}</span>
+      </div>
+      <p className="max-w-prose basis-full leading-5 text-muted-foreground">{t('modelSettings.localModelHint')}</p>
       {path.data?.validation && path.data.validation.status !== 'unconfigured' && <span data-testid="local-model-validation" role={path.data.validation.status === 'invalid' ? 'alert' : 'status'} className="basis-full text-muted-foreground">
         {validationText(path.data.validation)}
       </span>}

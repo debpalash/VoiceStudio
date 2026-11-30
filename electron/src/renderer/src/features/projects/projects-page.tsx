@@ -1,3 +1,4 @@
+import { LibraryEmptyState } from '@/components/library-empty-state';
 import { ProjectHandoff } from './project-handoff';
 import { SecondarySidebar } from '@/components/workspace-sidebar';
 import { WorkspaceHeader } from '@/components/app-shell/workspace-header';
@@ -16,7 +17,7 @@ import {
 } from '../longform/longform-session';
 import { projectLibrary } from '../longform/project-library';
 import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
-import { useLocation, useNavigate, useSearch } from '@tanstack/react-router';
+import { Link, useLocation, useNavigate, useSearch } from '@tanstack/react-router';
 import { dubProjectsQuery, longformProjectsQuery } from './project-queries';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -36,7 +37,7 @@ import {
   SearchIcon,
   TrashIcon,
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import {
   Dialog,
   DialogContent,
@@ -71,7 +72,7 @@ import {
   attachDubProject,
   detachDubProject,
 } from '../dub/dub-session';
-import type { DubProject } from './project-format';
+import { timestamp, type DubProject } from './project-format';
 import { RenderDisclosure, renderRecipe, type RenderRecord } from './render-details';
 
 import {
@@ -81,6 +82,22 @@ import {
   type Filter,
   type LibraryKind,
 } from './library-filter';
+
+const DUB = { to: '/dub', label: 'nav.dub' } as const;
+const STORIES = { to: '/stories', label: 'nav.stories' } as const;
+const AUDIOBOOK = { to: '/audiobook', label: 'projects.audiobook' } as const;
+const VOICE = { to: '/clone', label: 'nav.clone' } as const;
+
+const EMPTY_DESTINATIONS = {
+  all: [DUB, STORIES, AUDIOBOOK],
+  dub: [DUB],
+  stories: [STORIES],
+  audiobooks: [AUDIOBOOK],
+  profiles: [VOICE, { to: '/design', label: 'nav.design' }],
+  transcripts: [{ to: '/transcriptions', label: 'nav.transcribe' }],
+  history: [VOICE],
+  exports: [DUB, AUDIOBOOK],
+} as const satisfies Record<Filter, readonly { to: string; label: string }[]>;
 
 interface ExportRecord {
   id: string;
@@ -103,15 +120,6 @@ interface LibraryRow {
   take?: HistoryItem;
   export?: ExportRecord;
   render?: RenderRecord;
-}
-
-function timestamp(value: number | string | undefined): number {
-  if (!value) return 0;
-  if (typeof value === 'number') return value < 1e12 ? value * 1000 : value;
-  const numeric = Number(value);
-  if (Number.isFinite(numeric)) return timestamp(numeric);
-  const parsed = Date.parse(value);
-  return Number.isNaN(parsed) ? 0 : parsed;
 }
 
 function when(value: number): string {
@@ -143,6 +151,7 @@ export function ProjectsPage() {
   const history = useHistory();
   const [transcripts, setTranscripts] = useState<TranscriptEntry[]>(loadTranscriptions);
   const [rename, setRename] = useState('');
+  const searchInput = useRef<HTMLInputElement>(null);
   const [search, setSearch] = useState(projectSearch);
   const [filter, setFilter] = useState<Filter>('all');
   const [view, setView] = useState<'grid' | 'list'>('list');
@@ -529,6 +538,7 @@ export function ProjectsPage() {
                 <Input
                   type="search"
                   className="pl-9"
+                  ref={searchInput}
                   aria-label={t('projects.search_placeholder')}
                   placeholder={t('projects.search_placeholder')}
                   value={search}
@@ -623,10 +633,47 @@ export function ProjectsPage() {
               />
             )}
             {loading && rows.length === 0 && <p role="status">{t('common.loading')}</p>}
-            {!loading && visible.length === 0 && (
-              <p className="py-12 text-center text-sm text-muted-foreground">
-                {search ? t('projects.no_matches', { query: search }) : t('projects.empty')}
-              </p>
+            {!failure && !loading && visible.length === 0 && (
+              <LibraryEmptyState
+                icon={
+                  search.trim() ? SearchIcon : filterItems.find((item) => item.id === filter)!.icon
+                }
+                title={
+                  search.trim()
+                    ? t('projects.no_matches', { query: search.trim() })
+                    : t(
+                        filter === 'all' ||
+                          filter === 'dub' ||
+                          filter === 'stories' ||
+                          filter === 'audiobooks'
+                          ? 'projects.empty'
+                          : 'common.empty',
+                      )
+                }
+              >
+                {search.trim() ? (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => {
+                      setSearch('');
+                      searchInput.current?.focus();
+                    }}
+                  >
+                    {t('languagePicker.clearSearch')}
+                  </Button>
+                ) : (
+                  EMPTY_DESTINATIONS[filter].map(({ to, label }) => (
+                    <Link
+                      key={to}
+                      to={to}
+                      className={buttonVariants({ variant: 'outline', size: 'sm' })}
+                    >
+                      {t(label)}
+                    </Link>
+                  ))
+                )}
+              </LibraryEmptyState>
             )}
             <div>
               {(() => {
@@ -651,7 +698,7 @@ export function ProjectsPage() {
                       key={row.key}
                       className={
                         view === 'grid'
-                          ? 'flex min-w-0 flex-col gap-4 rounded-xl border border-border/50 bg-card/35 p-4'
+                          ? 'flex min-w-0 flex-col gap-4 studio-panel p-4'
                           : 'flex min-w-0 flex-wrap items-center gap-3 py-3'
                       }
                     >

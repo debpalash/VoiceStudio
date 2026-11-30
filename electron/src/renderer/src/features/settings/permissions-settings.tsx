@@ -106,10 +106,14 @@ export function PermissionsSettings() {
         <>
           <SettingsRow
             id="permission-microphone"
-            title={t('permissions.microphone')}
+            title={
+              <span className="inline-flex items-center gap-2">
+                <MicIcon aria-hidden="true" className="size-4 text-muted-foreground" />
+                {t('permissions.microphone')}
+              </span>
+            }
             description={t('permissions.microphone_why')}
           >
-            <MicIcon aria-hidden="true" className="size-4 text-muted-foreground" />
             <PermissionBadge status={state.microphone} />
             {state.microphone === 'denied' && state.platform !== 'linux' && (
               <Button variant="ghost" size="sm" onClick={() => void open('microphone')}>
@@ -120,10 +124,14 @@ export function PermissionsSettings() {
           {state.platform === 'darwin' && state.accessibility && (
             <SettingsRow
               id="permission-accessibility"
-              title={t('permissions.accessibility')}
+              title={
+                <span className="inline-flex items-center gap-2">
+                  <KeyboardIcon aria-hidden="true" className="size-4 text-muted-foreground" />
+                  {t('permissions.accessibility')}
+                </span>
+              }
               description={t('permissions.accessibility_why')}
             >
-              <KeyboardIcon aria-hidden="true" className="size-4 text-muted-foreground" />
               <PermissionBadge status={state.accessibility} />
               {state.accessibility === 'denied' && (
                 <Button variant="ghost" size="sm" onClick={() => void open('accessibility')}>

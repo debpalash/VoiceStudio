@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button';
 import {
   Dialog,
   DialogContent,
-  DialogHeader,
   DialogTitle,
   DialogDescription,
 } from '@/components/ui/dialog';
@@ -165,12 +164,14 @@ function OpenDubGenerationReview({
             : 'dub.flow_generate_count',
           { amount: totalNew },
         );
+  const Title = inline ? 'h2' : DialogTitle;
+  const Description = inline ? 'p' : DialogDescription;
   const content = (
     <div className="space-y-3">
       <div className="space-y-1">
-        <h2 className="text-sm font-medium">
+        <Title className="text-sm font-medium">
           {t(mixOnly ? 'dub.assemble_track' : 'dub.guide_audio')}
-        </h2>
+        </Title>
         <p className="text-xs text-muted-foreground">
           {t(force ? 'dub.plan_forced' : 'dub.plan_needed')}
         </p>
@@ -249,7 +250,7 @@ function OpenDubGenerationReview({
           )}
         </div>
       )}
-      <p className="text-xs text-muted-foreground">{t('dub.plan_mix_hint')}</p>
+      <Description className="text-xs text-muted-foreground">{t('dub.plan_mix_hint')}</Description>
       {options.preview && session.quality !== 'agent' && (
         <p className="text-xs text-muted-foreground">{t('dub.plan_preview_hint')}</p>
       )}
@@ -282,10 +283,6 @@ function OpenDubGenerationReview({
       }}
     >
       <DialogContent className="sm:max-w-lg" showCloseButton={false}>
-        <DialogHeader className="sr-only">
-          <DialogTitle>{t('dub.guide_audio')}</DialogTitle>
-          <DialogDescription>{t('dub.plan_mix_hint')}</DialogDescription>
-        </DialogHeader>
         {content}
       </DialogContent>
     </Dialog>

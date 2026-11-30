@@ -142,7 +142,37 @@ def _webvtt_cues(text: str) -> list[tuple[re.Match[str], str]]:
     return cues
 
 
-def parse_srt(content: str) -> SrtParseResult:
+class PairedSubtitleError(ValueError):
+    """A cue cannot be paired without changing its text or timing."""
+
+
+def _validate_paired_blocks(text: str, is_webvtt: bool) -> None:
+    """A malformed block must never become part of the previous voice reference."""
+    if is_webvtt:
+        blocks = webvtt_content_blocks(text)
+    else:
+        blocks = re.split(r"\n[^\S\n]*\n", text)
+    for index, block in enumerate(blocks):
+        lines = block.strip().splitlines()
+        if is_webvtt and index == 0:
+            # A header block may contain metadata. The regular parser also
+            # accepts a first timing line directly after the header.
+            first_cue = next((i for i, line in enumerate(lines) if "-->" in line), len(lines))
+            lines = lines[first_cue:]
+        if not lines:
+            continue
+        if _is_index_line(lines[0]) or (is_webvtt and not _is_valid_timing_line(lines[0])):
+            lines = lines[1:]
+        if not lines or not _is_valid_timing_line(lines[0]):
+            raise PairedSubtitleError("Each subtitle block needs a valid cue timestamp.")
+        for line in lines:
+            if re.match(r"^[ \t]*\d[\d:,. \t]*-->", line):
+                timing = _TIMING_RE.fullmatch(line)
+                if timing is None or (line[timing.end(8):] and not line[timing.end(8)].isspace()):
+                    raise PairedSubtitleError("Check the timestamp in each subtitle cue.")
+
+
+def parse_srt(content: str, *, paired: bool = False) -> SrtParseResult:
     """Parse SRT text and return cleaned, non-overlapping segments.
 
     - Skips cues with non-positive duration or unparseable timestamps.
@@ -160,6 +190,8 @@ def parse_srt(content: str) -> SrtParseResult:
     text = content.lstrip("﻿").replace("\r\n", "\n").replace("\r", "\n")
 
     is_webvtt = bool(re.match(r"WEBVTT(?:[ \t]|\n|$)", text.lstrip()))
+    if paired:
+        _validate_paired_blocks(text.strip(), is_webvtt)
     raw: list[dict] = []
     skipped = 0
     # Each cue source gets an id unique to this import. A later generate keeps
@@ -195,15 +227,18 @@ def parse_srt(content: str) -> SrtParseResult:
             before = pieces[:-1]
             has_dialogue = any(piece.strip() for piece in before)
             separated = len(pieces) > 2 and not pieces[-2].strip(" \t")
+            # A validated block can introduce or skip an index even if the
+            # previous cue was unnumbered. Numbers inside dialogue stay intact.
+            paired_header = paired and separated
             if (
                 marker
                 and _is_index_line(marker)
-                and marker.lstrip("0") == str(expected)
+                and (marker.lstrip("0") == str(expected) or paired_header)
                 and (has_dialogue or separated)
                 and (cue_index is not None or separated)
             ):
                 body = "\n".join(before)
-                next_index = expected
+                next_index = int(marker) if len(marker) <= 12 else None
         cue_index = next_index
         try:
             start = _ts_to_seconds(m.group(1), m.group(2), m.group(3), m.group(4))
@@ -228,6 +263,8 @@ def parse_srt(content: str) -> SrtParseResult:
         raw.append({"start": start, "end": end, "text": cue_text,
                     source_key: {"id": f"{import_id}:{i}", "text": cue_text, "cue": source_cue}})
 
+    if paired and any(right["start"] < left["end"] for left, right in zip(raw, raw[1:])):
+        raise PairedSubtitleError("Cues in each subtitle file must be in time order and cannot overlap.")
     raw.sort(key=lambda r: r["start"])
 
     # De-overlap pass.

@@ -129,6 +129,21 @@ def test_mobile_tokens_match_electron_theme():
     assert result.returncode == 0, result.stderr
 
 
+def test_studio_secondary_text_contrast_on_workspace_surfaces():
+    def luminance(rgba):
+        assert rgba.endswith("ff"), f"Expected an opaque text or surface color: {rgba}"
+        srgb = [int(rgba[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+        linear = [v / 12.92 if v <= 0.04045 else ((v + 0.055) / 1.055) ** 2.4 for v in srgb]
+        return sum(channel * weight for channel, weight in zip(linear, (0.2126, 0.7152, 0.0722)))
+
+    tokens = json.loads((CONTRACT / "tokens.json").read_text(encoding="utf-8"))
+    studio = next(palette for palette in tokens["palettes"] if palette["id"] == "default")
+    for appearance, colors in studio["colors"].items():
+        for text, background in (("textMuted", "canvas"), ("textMuted", "surface"), ("sidebarMutedForeground", "sidebar")):
+            darker, lighter = sorted((luminance(colors[text]), luminance(colors[background])))
+            assert (lighter + 0.05) / (darker + 0.05) >= 4.5, (appearance, text, background)
+
+
 def test_bun_probe_spawns_resolved_path_and_never_raises(monkeypatch):
     shim = r"C:\npm\bun.CMD"
     monkeypatch.setattr(shutil, "which", lambda name: shim if name == "bun" else None)

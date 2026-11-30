@@ -17,6 +17,7 @@ const settingsRoutes = new Set([
   '/settings/support',
   '/settings/updates',
   '/settings/openapi',
+  '/settings/about',
   '/settings/diagnostics',
 ]);
 const modelFamilyRoute = /^\/settings\/models\/(?:tts|asr|dictation|diarisation|translation|llm)$/;

@@ -23,6 +23,25 @@ test('launch: window, title and bridge match the real OS', async (t) => {
   });
 });
 
+test('all first-run UI scale buttons clear the native title bar', async (t) => {
+  await withApp(t, { seed: false }, async ({ app, page }) => {
+    await app.evaluate(({ BrowserWindow }) => {
+      const win = BrowserWindow.getAllWindows()[0];
+      win.setSize(...win.getMinimumSize());
+    });
+    await page.getByRole('button', { name: 'Advanced', exact: true }).click();
+    const titlebar = await page.locator('header.workspace-titlebar').boundingBox();
+    for (const scale of [90, 100, 110, 125]) {
+      const button = page.getByRole('button', { name: `${scale}%`, exact: true });
+      const box = await button.boundingBox();
+      assert.ok(box && box.y >= titlebar.y + titlebar.height, `${scale}% overlaps the title bar`);
+      await button.click();
+      assert.equal(await button.getAttribute('aria-pressed'), 'true');
+      assert.equal(await page.evaluate(() => document.documentElement.style.fontSize), `${scale}%`);
+    }
+  });
+});
+
 test('guard: a main-process request leaving the machine fails the run', async (t) => {
   await assert.rejects(
     withApp(t, {}, async ({ app }) => {
@@ -120,7 +139,7 @@ test('first run: setup gate completes to home', async (t) => {
           const yes = page.getByRole('button', { name: 'Turn on account features', exact: true });
           assert.equal(await yes.isVisible(), true, 'Both choices must carry equal weight');
           await local.click();
-          await local.waitFor({ state: 'detached' });
+          await local.and(page.locator('[aria-pressed="true"]')).waitFor();
         }
       }
     }
@@ -142,6 +161,13 @@ test('consent: declining analytics keeps the app usable and sends nothing', asyn
     async ({ page, backend }) => {
       const yes = page.getByRole('button', { name: 'Yes, share anonymous stats', exact: true });
       const no = page.getByRole('button', { name: 'No thanks', exact: true });
+      const prompt = page.getByRole('complementary', { name: 'Help improve VoiceStudio?' });
+      const disclosure = prompt.locator('summary');
+      await disclosure.waitFor();
+      assert.equal(await yes.isVisible(), false);
+      assert.equal(await no.isVisible(), false);
+      await disclosure.focus();
+      await disclosure.press('Enter');
       await yes.waitFor();
       assert.equal(await no.isVisible(), true, 'Both choices must carry equal weight');
       await no.click();
@@ -163,6 +189,40 @@ test('backend down: app shows the connecting state without crashing', async (t) 
   await withApp(t, { backend: 'down' }, async ({ page }) => {
     await page.getByText('Connecting to the running engine…').waitFor();
     assert.equal(await page.evaluate(() => typeof window.voicestudio?.files?.saveData), 'function');
+  });
+});
+
+test('closing the dictation shortcut recorder releases keyboard navigation', async (t) => {
+  await withApp(t, {}, async ({ page }) => {
+    await page.evaluate(() => { location.hash = '/settings/models/dictation'; });
+    const summary = page.locator('summary').filter({ hasText: /^Dictation shortcut$/ });
+    await summary.click();
+    await page.getByRole('button', { name: 'Record shortcut', exact: true }).click();
+    const immediate = await summary.evaluate((el) => {
+      const send = (key) => {
+        const event = new KeyboardEvent('keydown', { key, cancelable: true });
+        window.dispatchEvent(event);
+        return event.defaultPrevented;
+      };
+      const recording = send('Control');
+      el.click();
+      // The native details element has closed but its toggle event is queued.
+      return { recording, closed: !el.parentElement.open, prevented: send('Tab') };
+    });
+    assert.deepEqual(immediate, { recording: true, closed: true, prevented: false });
+    // macOS can focus the summary on this Tab after a pointer click. Observe
+    // the native event itself: an active recorder prevents its default action.
+    await page.evaluate(() => {
+      window.addEventListener('keydown', (event) => { window.dictationTestKey = event; }, {
+        capture: true,
+        once: true,
+      });
+    });
+    await page.keyboard.press('Tab');
+    assert.deepEqual(await page.evaluate(() => ({
+      key: window.dictationTestKey?.key,
+      prevented: window.dictationTestKey?.defaultPrevented,
+    })), { key: 'Tab', prevented: false });
   });
 });
 
@@ -223,7 +283,7 @@ test('settings: theme and language survive restart, user data stays in the profi
     await page.evaluate(() => {
       location.hash = '#/settings/general';
     });
-    await page.getByRole('combobox', { name: 'Language', exact: true }).click();
+    await page.getByRole('button', { name: 'Language', exact: true }).click();
     await page.getByRole('option', { name: 'Deutsch', exact: true }).click();
     await page.waitForFunction(() => localStorage.getItem('voicestudio.locale') === 'de');
 
@@ -336,6 +396,18 @@ test('harness: seeding survives a document without storage access', async (t) =>
   });
 });
 
+test('reloading an API reference section keeps desktop assets and navigation working', async (t) => {
+  await withApp(t, {}, async ({ page }) => {
+    await page.evaluate(() => { location.hash = '/settings/openapi'; });
+    await page.waitForFunction(() => location.pathname.startsWith('/api-reference/'));
+    await page.reload();
+    await page.locator('.scalar-app').first().waitFor();
+    assert.equal(await page.evaluate(() => location.hash), '#/settings/openapi');
+    await page.evaluate(() => { location.hash = '/projects'; });
+    await page.getByRole('searchbox', { name: /Search dubs/ }).waitFor();
+  });
+});
+
 test('reload keeps the bridge working', async (t) => {
   await withApp(t, {}, async ({ page }) => {
     await page.reload();
@@ -402,5 +474,56 @@ test('runtime install status bursts keep the renderer and lifecycle usable', asy
     await send(ready);
     await page.getByTestId('backend-gate-scroll').waitFor({ state: 'hidden' });
     assert.deepEqual(errors, [], 'status burst must not crash the real renderer');
+  });
+});
+
+test('a zoomed settings picker keeps the last keyboard option on screen', async (t) => {
+  await withApp(t, {}, async ({ app, page }) => {
+    const window = await app.browserWindow(page);
+    await window.evaluate((w) => {
+      w.setMinimumSize(480, 360);
+      w.unmaximize();
+      w.setContentSize(900, 600);
+      w.setResizable(false);
+      w.webContents.setZoomFactor(1.5);
+    });
+    await page.evaluate(() => { location.hash = '/settings/general'; });
+    const picker = page.getByRole('button', { name: 'Language', exact: true });
+    await picker.scrollIntoViewIfNeeded();
+    await picker.click();
+    const input = page.getByRole('combobox', { name: 'Language', exact: true });
+    const list = page.getByRole('listbox', { name: 'Language', exact: true });
+    const options = list.getByRole('option');
+    const bounds = await list.evaluate((listbox) => {
+      const { top, bottom } = listbox.parentElement.getBoundingClientRect();
+      return { top, bottom, height: innerHeight };
+    });
+    assert.ok(bounds.top >= 0 && bounds.bottom <= bounds.height + 1,
+      'The complete popup should fit the viewport: ' + JSON.stringify(bounds));
+    const count = await options.count();
+    assert.ok(count > 1);
+    for (let index = 0; index < count; index++) await input.press('ArrowDown');
+    const last = options.last();
+    assert.equal(await input.getAttribute('aria-activedescendant'), await last.getAttribute('id'));
+    const optionVisible = () => last.evaluate((el) => {
+      const { x, y, width, height } = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+    });
+    assert.ok(await optionVisible(), 'The highlighted option should be visible and reachable by pointer');
+
+    await window.evaluate((w) => {
+      w.setResizable(true);
+      w.setContentSize(900, 480);
+      w.setResizable(false);
+    });
+    await page.waitForFunction(() => {
+      const list = document.querySelector('[role="listbox"]');
+      return innerHeight <= 322 && list && list.getBoundingClientRect().bottom <= innerHeight;
+    });
+    assert.equal(await input.getAttribute('aria-activedescendant'), await last.getAttribute('id'));
+    assert.ok(await optionVisible(), 'Resizing should keep the active keyboard option in view');
+    const locale = await last.locator('[lang]').getAttribute('lang');
+    await input.press('Enter');
+    await page.waitForFunction((chosen) => document.documentElement.lang === chosen, locale);
   });
 });

@@ -1,3 +1,4 @@
+import { SettingsPageTitleContext } from '../settings-layout';
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
@@ -160,7 +161,7 @@ it('searches hosted models and opens the engine that holds the match', async () 
   serve();
   renderList();
   await screen.findByRole('heading', { name: 'OmniVoice' });
-  fireEvent.change(screen.getByRole('searchbox', { name: 'preferences.search' }), {
+  fireEvent.change(screen.getByRole('searchbox', { name: 'modelSettings.searchModels' }), {
     target: { value: 'csm' },
   });
   expect(screen.queryByRole('heading', { name: 'OmniVoice' })).not.toBeInTheDocument();
@@ -169,6 +170,7 @@ it('searches hosted models and opens the engine that holds the match', async () 
     'true',
   );
   expect(screen.getByRole('group', { name: 'CSM' })).toBeInTheDocument();
+  expect(screen.queryByRole('group', { name: 'Kokoro' })).toBeNull();
 });
 
 it('leaves install-only model rows to the first-run store shown above it', async () => {
@@ -439,3 +441,209 @@ it.each(
     }
   },
 );
+
+it('lets Settings users browse a compact row, inspect its models and return by keyboard', async () => {
+  serve();
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <SettingsPageTitleContext.Provider value="TTS">
+        <EngineFamilyList family="tts" />
+      </SettingsPageTitleContext.Provider>
+    </QueryClientProvider>,
+  );
+  const engine = await screen.findByRole('button', { name: 'MLX-Audio' });
+  expect(engine).toHaveAttribute('aria-expanded', 'false');
+  fireEvent.click(engine);
+  expect(await screen.findByRole('group', { name: 'Kokoro' })).toBeVisible();
+  expect(screen.getByText('profileIdentity.details')).toBeVisible();
+  fireEvent.click(engine);
+  const search = screen.getByRole('searchbox', { name: 'modelSettings.searchModels' });
+  fireEvent.change(search, { target: { value: 'unlisted publisher' } });
+  expect(screen.getByText('preferences.no_matches')).toBeVisible();
+  fireEvent.keyDown(search, { key: 'Escape' });
+  expect(await screen.findByRole('button', { name: 'MLX-Audio' })).toBeVisible();
+});
+
+it('keeps engine setup advice distinct from downloading its weights', async () => {
+  serve();
+  const fallback = mock.api.getMockImplementation()!;
+  mock.api.mockImplementation((path: string, ...rest: unknown[]) => {
+    if (path === '/engines')
+      return Promise.resolve({
+        tts: {
+          active: 'other',
+          backends: [
+            {
+              id: 'gpt-sovits',
+              display_name: 'GPT-SoVITS (5 langs)',
+              available: false,
+              reason: 'Engine unavailable. Check installation and configuration.',
+              install_hint: 'External API server — start api_v2.py on port 9880',
+            },
+            { id: 'other', display_name: 'Other', available: true },
+          ],
+        },
+      });
+    if (path === '/models')
+      return Promise.resolve({
+        models: [
+          {
+            ...base,
+            repo_id: 'lj1995/GPT-SoVITS',
+            label: 'GPT-SoVITS weights',
+            engines: ['gpt-sovits'],
+          },
+        ],
+      });
+    return fallback(path, ...rest);
+  });
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <SettingsPageTitleContext.Provider value="TTS">
+        <EngineFamilyList family="tts" />
+      </SettingsPageTitleContext.Provider>
+    </QueryClientProvider>,
+  );
+  const engine = await screen.findByRole('button', { name: 'GPT-SoVITS (5 langs)' });
+  const download = screen.getByRole('button', {
+    name: /modelMaintenance.downloadWeights.*1.00 GB/,
+  });
+  expect(engine).toHaveAttribute('aria-expanded', 'false');
+  expect(screen.queryByText('5 langs')).not.toBeInTheDocument();
+  fireEvent.click(download);
+  expect(engine).toHaveAttribute('aria-expanded', 'false');
+  await waitFor(() =>
+    expect(mock.api).toHaveBeenCalledWith('/models/install', {
+      method: 'POST',
+      body: JSON.stringify({ repo_id: 'lj1995/GPT-SoVITS' }),
+    }),
+  );
+  fireEvent.click(engine);
+  expect(screen.getByText('5 langs')).toBeVisible();
+  expect(screen.getByText('engines.startGptSovitsServer')).toBeVisible();
+  expect(screen.getAllByRole('button', { name: /modelMaintenance.downloadWeights/ })).toHaveLength(
+    1,
+  );
+  fireEvent.click(screen.getByRole('button', { name: /modelSettings.available/ }));
+  expect(screen.queryByRole('button', { name: 'GPT-SoVITS (5 langs)' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'Other' })).toBeVisible();
+});
+
+it('offers runtime and weights from one device-labelled header button', async () => {
+  serve();
+  const fallback = mock.api.getMockImplementation()!;
+  mock.t.mockImplementation((key, options) =>
+    key === 'modelMaintenance.installForDevice' ? 'Install for ' + options?.device : key,
+  );
+  mock.api.mockImplementation((path: string, ...rest: unknown[]) => {
+    if (path === '/engines')
+      return Promise.resolve({
+        tts: {
+          backends: [
+            {
+              id: 'audiocpp',
+              display_name: 'Breeze',
+              available: false,
+              effective_device: 'cpu',
+            },
+          ],
+        },
+      });
+    if (path === '/models')
+      return Promise.resolve({
+        models: [
+          {
+            ...base,
+            repo_id: 'test/breeze',
+            label: 'Breeze weights',
+            engines: ['audiocpp'],
+          },
+        ],
+      });
+    if (path === '/engines/audiocpp/runtime/install/status')
+      return Promise.resolve({
+        installed: false,
+        supported: true,
+      });
+    return fallback(path, ...rest);
+  });
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <SettingsPageTitleContext.Provider value="TTS">
+        <EngineFamilyList family="tts" />
+      </SettingsPageTitleContext.Provider>
+    </QueryClientProvider>,
+  );
+  const trigger = await screen.findByRole('button', { name: /Install for CPU.*1.00 GB/ });
+  await waitFor(() => expect(trigger).toHaveAttribute('aria-haspopup', 'dialog'));
+  const heading = screen.getByRole('button', { name: 'Breeze' });
+  expect(
+    within(heading.closest('.model-row-header') as HTMLElement).getAllByRole('button'),
+  ).toHaveLength(2);
+  fireEvent.click(trigger);
+  const options = await screen.findByRole('dialog');
+  fireEvent.click(
+    within(options).getByRole('button', { name: /modelMaintenance.downloadWeights/ }),
+  );
+  await waitFor(() =>
+    expect(mock.api).toHaveBeenCalledWith(
+      '/models/install',
+      expect.objectContaining({
+        body: JSON.stringify({ repo_id: 'test/breeze' }),
+      }),
+    ),
+  );
+  expect(heading).toHaveAttribute('aria-expanded', 'false');
+  expect(mock.api).not.toHaveBeenCalledWith('/engines/audiocpp/runtime/install', {
+    method: 'POST',
+  });
+});
+
+it.each([
+  ['cuda', 'CUDA'],
+  ['mps', 'Apple MPS'],
+  ['rocm', 'AMD ROCm'],
+  ['xpu', 'Intel XPU'],
+])('uses the reported %s device on a direct weights install', async (device, label) => {
+  serve();
+  const fallback = mock.api.getMockImplementation()!;
+  mock.t.mockImplementation((key, options) =>
+    key === 'modelMaintenance.installForDevice' ? 'Install for ' + options?.device : key,
+  );
+  mock.api.mockImplementation((path: string, ...rest: unknown[]) =>
+    path === '/engines'
+      ? Promise.resolve({
+          tts: {
+            backends: [
+              {
+                id: 'omnivoice',
+                display_name: 'OmniVoice',
+                available: true,
+                effective_device: device,
+              },
+            ],
+          },
+        })
+      : fallback(path, ...rest),
+  );
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <SettingsPageTitleContext.Provider value="TTS">
+        <EngineFamilyList family="tts" />
+      </SettingsPageTitleContext.Provider>
+    </QueryClientProvider>,
+  );
+  const button = await screen.findByRole('button', {
+    name: new RegExp('Install for ' + label + '.*2.40 GB'),
+  });
+  expect(button.querySelector('svg[aria-hidden="true"]')).not.toBeNull();
+  fireEvent.click(button);
+  await waitFor(() =>
+    expect(mock.api).toHaveBeenCalledWith(
+      '/models/install',
+      expect.objectContaining({
+        body: JSON.stringify({ repo_id: 'k2-fsa/OmniVoice' }),
+      }),
+    ),
+  );
+});

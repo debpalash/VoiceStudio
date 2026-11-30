@@ -33,6 +33,8 @@ export const SETTINGS_ENTRIES: SettingsEntry[] = [
   { to: '/settings/logs', label: 'settings.logs' },
   { to: '/settings/updates', label: 'updates.tab' },
   { to: '/settings/support', label: 'donate.title' },
+  { to: '/settings/about', label: 'about.title' },
+  { to: '/settings/about', label: 'about.model_credits' },
   { to: '/settings/diagnostics', label: 'about.diagnostics' },
   { to: '/settings/openapi', label: 'openapi.title' },
 ];

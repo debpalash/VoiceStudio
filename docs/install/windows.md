@@ -186,7 +186,7 @@ verdict for every engine (uses the GPU, runs on the CPU and why, or CPU by
 design). Manually installed HIP sidecars are recognized in Windows virtual
 environments too. If HIP cannot enumerate a GPU, diagnostics point to AMD's
 supported GPU, driver and wheel combination; an SDK directory on PATH alone
-does not prove a working PyTorch runtime. **Settings → About → Run self-check** names the card instead of just
+does not prove a working PyTorch runtime. **Settings → Diagnostics → Run self-check** names the card instead of just
 saying "no GPU acceleration detected".
 
 ## Building from source

@@ -53,7 +53,7 @@ export function IntegrationsPage() {
       <WorkspaceHeader>
         <h1 className="text-sm font-medium">{t('integrationCatalog.title')}</h1>
       </WorkspaceHeader>
-      <main className="integrations-content">
+      <div className="integrations-content">
         <div className="integrations-container">
           <div className="integrations-toolbar">
             <label className="integrations-search">
@@ -103,7 +103,7 @@ export function IntegrationsPage() {
                   <ChevronRightIcon aria-hidden="true" />
                 </div>
                 <div className="integration-card-title">
-                  <h3>{entry.name}</h3>
+                  <h2>{entry.name}</h2>
                   <span className="integration-badge integration-badge--works">
                     {t('integrationCatalog.worksWith')}
                   </span>
@@ -126,7 +126,7 @@ export function IntegrationsPage() {
             )}
           </section>
         </div>
-      </main>
+      </div>
     </div>
   );
 }

@@ -58,6 +58,7 @@ export function BatchPage() {
   const input = useRef<HTMLInputElement>(null);
   const uploading = useRef(false);
   const [files, setFiles] = useState<File[]>([]);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [langs, setLangs] = useState(['Spanish']);
   const [voice, setVoice] = useState('');
   const [preserve, setPreserve] = useState(true);
@@ -67,13 +68,14 @@ export function BatchPage() {
   const [deleting, setDeleting] = useState<string | null>(null);
   const [acting, setActing] = useState<string | null>(null);
   const exports = usePendingKeys();
-  const addFiles = (selected: File[]) =>
-    setFiles((current) => [
-      ...current,
-      ...selected.filter(
-        (file) => file.type.startsWith('video/') || /\.(mkv|mov|mp4|webm)$/i.test(file.name),
-      ),
-    ]);
+  const addFiles = (selected: File[]) => {
+    const videos = selected.filter(
+      (file) => file.type.startsWith('video/') || /\.(mkv|mov|mp4|webm)$/i.test(file.name),
+    );
+    if (!videos.length) return;
+    setFiles((current) => [...current, ...videos]);
+    setSidebarCollapsed(false);
+  };
   const jobs = useQuery({
     queryKey: ['batch-jobs', tab],
     queryFn: ({ signal }) =>
@@ -198,6 +200,45 @@ export function BatchPage() {
           icon={LayersIcon}
           size="wide"
           variant="controls"
+          collapsed={sidebarCollapsed}
+          onCollapsedChange={setSidebarCollapsed}
+          footer={
+            <DisabledReason
+              className="w-full"
+              reason={firstReason([
+                [ttsBlocker !== null, t('engines.none_ready_title')],
+                [!files.length, t('disabledReason.files_required')],
+                [!langs.length, t('disabledReason.languages_required')],
+                [
+                  Boolean(
+                    translationEngines.data &&
+                    !(translationEngine?.ready ?? translationEngine?.installed),
+                  ),
+                  t('disabledReason.translation_not_ready'),
+                ],
+              ])}
+            >
+              {(describedBy) => (
+                <Button
+                  className="w-full"
+                  disabled={
+                    busy ||
+                    ttsBlocker !== null ||
+                    !files.length ||
+                    !langs.length ||
+                    Boolean(
+                      translationEngines.data &&
+                      !(translationEngine?.ready ?? translationEngine?.installed),
+                    )
+                  }
+                  aria-describedby={describedBy}
+                  onClick={() => void submit()}
+                >
+                  {t(busy ? 'common.loading' : 'batch.add_to_queue')}
+                </Button>
+              )}
+            </DisabledReason>
+          }
           className="space-y-3"
         >
           <input
@@ -214,7 +255,7 @@ export function BatchPage() {
             }}
           />
           <section
-            className="space-y-3 rounded-xl border border-border/60 bg-muted/20 p-3"
+            className="space-y-3 studio-panel p-3"
             onDragOver={(event) => event.preventDefault()}
             onDrop={(event) => {
               event.preventDefault();
@@ -259,7 +300,7 @@ export function BatchPage() {
               </p>
             )}
           </section>
-          <section className="space-y-3 rounded-xl border border-border/60 bg-muted/20 p-3">
+          <section className="space-y-3 studio-panel p-3">
             <h2 className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
               <LanguagesIcon className="size-4" />
               {t('batch.target_languages')}
@@ -303,7 +344,7 @@ export function BatchPage() {
                 />
               )}
           </section>
-          <section className="space-y-3 rounded-xl border border-border/60 bg-muted/20 p-3">
+          <section className="space-y-3 studio-panel p-3">
             <details className="text-xs">
               <summary className="cursor-pointer font-medium">{t('batch.voice_kicker')}</summary>
               <div className="mt-2 flex flex-wrap gap-1">
@@ -360,41 +401,6 @@ export function BatchPage() {
               />
             </div>
           </section>
-          <DisabledReason
-            className="w-full"
-            reason={firstReason([
-              [ttsBlocker !== null, t('engines.none_ready_title')],
-              [!files.length, t('disabledReason.files_required')],
-              [!langs.length, t('disabledReason.languages_required')],
-              [
-                Boolean(
-                  translationEngines.data &&
-                  !(translationEngine?.ready ?? translationEngine?.installed),
-                ),
-                t('disabledReason.translation_not_ready'),
-              ],
-            ])}
-          >
-            {(describedBy) => (
-              <Button
-                className="w-full"
-                disabled={
-                  busy ||
-                  ttsBlocker !== null ||
-                  !files.length ||
-                  !langs.length ||
-                  Boolean(
-                    translationEngines.data &&
-                    !(translationEngine?.ready ?? translationEngine?.installed),
-                  )
-                }
-                aria-describedby={describedBy}
-                onClick={() => void submit()}
-              >
-                {t(busy ? 'common.loading' : 'batch.add_to_queue')}
-              </Button>
-            )}
-          </DisabledReason>
           <EngineNotice operation="batch" />
           <WatchFolder
             langs={langs.map((label) => translationTargetCode(label)!)}
@@ -496,9 +502,9 @@ export function BatchPage() {
 const statusAppearance = {
   queued: { icon: CircleIcon, className: 'text-muted-foreground' },
   running: { icon: ActivityIcon, className: 'text-primary' },
-  done: { icon: CheckCircle2Icon, className: 'text-emerald-500' },
+  done: { icon: CheckCircle2Icon, className: 'text-[var(--success-foreground)]' },
   failed: { icon: AlertCircleIcon, className: 'text-destructive' },
-  cancelled: { icon: SquareIcon, className: 'text-amber-500' },
+  cancelled: { icon: SquareIcon, className: 'text-[var(--warning-foreground)]' },
 } satisfies Record<BatchJob['status'], { icon: typeof CircleIcon; className: string }>;
 
 function BatchJobCard({
@@ -528,7 +534,7 @@ function BatchJobCard({
   const created = formatTimestamp(job.created_at, i18n.resolvedLanguage);
 
   return (
-    <article className="rounded-xl border border-border/50 bg-card/20 p-4 transition-colors hover:border-border">
+    <article className="studio-panel p-4 transition-colors hover:border-border">
       <div className="flex items-center gap-3">
         <span className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted/35 text-muted-foreground">
           <FilmIcon className="size-4" />

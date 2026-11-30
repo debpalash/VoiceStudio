@@ -1,4 +1,6 @@
+import { BugIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { SetupPrivacyRow } from './setup-privacy-row';
 import { getBridge } from './bridge';
 import { Button } from './ui/button';
 import { Switch } from './ui/switch';
@@ -15,7 +17,9 @@ function choose(enabled: boolean): void {
   void setDiagnosticConsent(enabled).catch(() => {});
 }
 
-export function DiagnosticConsent() {
+export function DiagnosticConsent({
+  preselectUnanswered = false,
+}: { preselectUnanswered?: boolean } = {}) {
   const { t } = useTranslation();
   const { status, loading, saving, error } = useDiagnostics();
   if (!status && error)
@@ -35,51 +39,48 @@ export function DiagnosticConsent() {
         </p>
       </section>
     );
-  if (status?.prompted || status?.opted_in)
-    return (
-      <section className="rounded-lg border border-border/60 bg-muted/20">
-        <DiagnosticPrivacySetting />
-      </section>
-    );
-  if (
-    !status?.available ||
-    status.prompted ||
-    (status.externally_managed && !getBridge()?.diagnostics)
-  )
-    return null;
+  if (!status) return null;
+  const managed = Boolean(status.externally_managed && !getBridge()?.diagnostics);
+  if (!status.prompted && !status.opted_in && (!status.available || managed)) return null;
+  const pending =
+    preselectUnanswered &&
+    !status.prompted &&
+    !status.opted_in &&
+    status.available &&
+    !managed &&
+    !saving &&
+    !error;
   return (
-    <section
-      className="space-y-2 rounded-lg border border-border/60 bg-muted/20 p-3 text-left"
-      data-testid="diagnostic-consent"
+    <SetupPrivacyRow
+      testId="diagnostic-consent"
+      icon={BugIcon}
+      title={t('diagnostics.title')}
+      summary={t('setup.reports_summary')}
+      details={t('diagnostics.body')}
+      checked={pending || status.opted_in}
+      declineLabel={t('diagnostics.keep_off')}
+      confirmLabel={pending ? t('diagnostics.allow') : undefined}
+      disabled={saving || managed || (!status.available && !status.opted_in)}
+      onChange={choose}
     >
-      <h2 className="text-sm font-medium">{t('diagnostics.title')}</h2>
-      <p className="text-xs leading-5 text-muted-foreground">{t('diagnostics.body')}</p>
-      <div className="flex flex-wrap gap-2">
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          disabled={saving}
-          onClick={() => choose(true)}
-        >
-          {t('diagnostics.allow')}
-        </Button>
-        <Button
-          type="button"
-          size="sm"
-          variant="outline"
-          disabled={saving}
-          onClick={() => choose(false)}
-        >
-          {t('diagnostics.keep_off')}
-        </Button>
-      </div>
+      {!status.available && (
+        <p className="text-xs text-muted-foreground">{t('diagnostics.unavailable')}</p>
+      )}
+      {managed && <p className="text-xs text-muted-foreground">{t('diagnostics.managed')}</p>}
       {error && (
         <p role="alert" className="text-xs text-destructive">
-          {t('diagnostics.save_failed')}
+          {t('diagnostics.save_failed')}{' '}
+          <Button
+            size="sm"
+            variant="ghost"
+            disabled={saving}
+            onClick={() => void retryDiagnosticConsent().catch(() => {})}
+          >
+            {t('common.retry')}
+          </Button>
         </p>
       )}
-    </section>
+    </SetupPrivacyRow>
   );
 }
 
