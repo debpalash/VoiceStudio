@@ -457,3 +457,54 @@ test('runtime install status bursts keep the renderer and lifecycle usable', asy
     assert.deepEqual(errors, [], 'status burst must not crash the real renderer');
   });
 });
+
+test('a zoomed settings picker keeps the last keyboard option on screen', async (t) => {
+  await withApp(t, {}, async ({ app, page }) => {
+    const window = await app.browserWindow(page);
+    await window.evaluate((w) => {
+      w.setMinimumSize(480, 360);
+      w.unmaximize();
+      w.setContentSize(900, 600);
+      w.setResizable(false);
+      w.webContents.setZoomFactor(1.5);
+    });
+    await page.evaluate(() => { location.hash = '/settings/general'; });
+    const picker = page.getByRole('button', { name: 'Language', exact: true });
+    await picker.scrollIntoViewIfNeeded();
+    await picker.click();
+    const input = page.getByRole('combobox', { name: 'Language', exact: true });
+    const list = page.getByRole('listbox', { name: 'Language', exact: true });
+    const options = list.getByRole('option');
+    const bounds = await list.evaluate((listbox) => {
+      const { top, bottom } = listbox.parentElement.getBoundingClientRect();
+      return { top, bottom, height: innerHeight };
+    });
+    assert.ok(bounds.top >= 0 && bounds.bottom <= bounds.height + 1,
+      'The complete popup should fit the viewport: ' + JSON.stringify(bounds));
+    const count = await options.count();
+    assert.ok(count > 1);
+    for (let index = 0; index < count; index++) await input.press('ArrowDown');
+    const last = options.last();
+    assert.equal(await input.getAttribute('aria-activedescendant'), await last.getAttribute('id'));
+    const optionVisible = () => last.evaluate((el) => {
+      const { x, y, width, height } = el.getBoundingClientRect();
+      return el.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+    });
+    assert.ok(await optionVisible(), 'The highlighted option should be visible and reachable by pointer');
+
+    await window.evaluate((w) => {
+      w.setResizable(true);
+      w.setContentSize(900, 480);
+      w.setResizable(false);
+    });
+    await page.waitForFunction(() => {
+      const list = document.querySelector('[role="listbox"]');
+      return innerHeight <= 322 && list && list.getBoundingClientRect().bottom <= innerHeight;
+    });
+    assert.equal(await input.getAttribute('aria-activedescendant'), await last.getAttribute('id'));
+    assert.ok(await optionVisible(), 'Resizing should keep the active keyboard option in view');
+    const locale = await last.locator('[lang]').getAttribute('lang');
+    await input.press('Enter');
+    await page.waitForFunction((chosen) => document.documentElement.lang === chosen, locale);
+  });
+});
