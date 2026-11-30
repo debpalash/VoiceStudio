@@ -728,18 +728,40 @@ def _render_with_pauses(gen_span, segments, sample_rate, *, trim_spans=False,
     return torch.cat(fill_gaps(items, sample_rate, pause_fill), dim=-1)
 
 
-def _plan_generate(text, joins, effect_preset):
+def _span_duration(segments, duration, chunk_index=None, speed_factor=None):
+    """The explicit ``duration`` a span render passes to the engine, or None.
+
+    An overall duration cannot be split across spans, so only a take that is
+    one span, rendered unsplit at the take's own speed, keeps it.
+    """
+    if not duration or len(segments) != 1 or chunk_index is not None:
+        return None
+    factor = segments[0][2] if len(segments[0]) > 2 else None
+    return duration if speed_factor is None and factor is None else None
+
+
+def _plan_generate(text, joins, effect_preset, duration=None, max_chunk_chars=0):
     """Plan a Generate render: ``(segments, use_span_renderer, trim_spans)``.
 
     ``joins`` is a :class:`services.generate_markup.JoinOptions` or None.
     Trim engine silence trims every span even for the raw preset; otherwise
-    spans are trimmed whenever the whole take would be.
+    spans are trimmed whenever the whole take would be, and a span that
+    carries the explicit duration keeps its edges like plain text does (#4562).
     """
     from services.generate_markup import needs_span_render, plan_spans
 
     segments = plan_spans(text, joins)
     use_spans = needs_span_render(segments, joins, text)
-    trim_spans = bool(joins and joins.trim_engine_silence) or _wants_edge_trim(effect_preset)
+    span_duration = _span_duration(segments, duration)
+    if span_duration and max_chunk_chars > 0:
+        from services.chunked_tts import split_text_into_chunks
+
+        # A span the renderer splits sends no duration to any chunk, so it
+        # is trimmed like any other (same split _render_with_pauses makes).
+        if len(split_text_into_chunks(segments[0][0], max_chunk_chars)) > 1:
+            span_duration = None
+    trim_spans = bool(joins and joins.trim_engine_silence) or _wants_edge_trim(
+        effect_preset, span_duration)
     return segments, use_spans, trim_spans
 
 
@@ -1402,14 +1424,14 @@ def _run_inference(
         # opt-in paragraph gaps: split the text and stitch silence
         # between independently-synthesized spans. Plain text with default
         # joins takes the unchanged single-shot path below.
-        segments, has_pause, trim_spans = _plan_generate(text, joins, effect_preset)
-
         from services.chunked_tts import (
             DEFAULT_CROSSFADE_MS, DEFAULT_MAX_CHUNK_CHARS,
             concatenate_audio_chunks, split_text_into_chunks,
         )
         _max_chars = DEFAULT_MAX_CHUNK_CHARS if max_chunk_chars is None else max_chunk_chars
         _xfade_ms = DEFAULT_CROSSFADE_MS if crossfade_ms is None else crossfade_ms
+        segments, has_pause, trim_spans = _plan_generate(
+            text, joins, effect_preset, duration, _max_chars)
 
         if has_pause:
             def _gen_span(span_text, chunk_index=None, speed_factor=None):
@@ -1417,8 +1439,7 @@ def _run_inference(
                 # it only applies to a take that is one unsplit span. Every
                 # span and chunk restarts from the take's seed (#3730).
                 seed_engine_call(used_seed)
-                span_duration = duration if (len(segments) == 1 and chunk_index is None
-                                             and speed_factor is None) else None
+                span_duration = _span_duration(segments, duration, chunk_index, speed_factor)
                 return _gen(span_text, span_duration, _span_speed(speed, speed_factor))[0]
             audio_out = _render_with_pauses(
                 _gen_span, segments, sr, trim_spans=trim_spans,
@@ -1518,14 +1539,14 @@ def _run_backend_inference(
 
         # Inline [pause Nms] markers (issue #276), SSML-lite tags and the
         # opt-in gaps work for every engine — the silence stitching is model-free.
-        segments, has_pause, trim_spans = _plan_generate(text, joins, effect_preset)
-
         from services.chunked_tts import (
             DEFAULT_CROSSFADE_MS, DEFAULT_MAX_CHUNK_CHARS,
             concatenate_audio_chunks, split_text_into_chunks,
         )
         _max_chars = DEFAULT_MAX_CHUNK_CHARS if max_chunk_chars is None else max_chunk_chars
         _xfade_ms = DEFAULT_CROSSFADE_MS if crossfade_ms is None else crossfade_ms
+        segments, has_pause, trim_spans = _plan_generate(
+            text, joins, effect_preset, duration, _max_chars)
 
         if has_pause:
             def _gen_span(span_text, chunk_index=None, speed_factor=None):
@@ -1535,8 +1556,7 @@ def _run_backend_inference(
                 # that accept one on every call, not only the first (#3730).
                 span_kwargs = {**gen_kwargs, **seed_engine_call(used_seed, backend)}
                 span_kwargs["speed"] = _span_speed(speed, speed_factor)
-                span_duration = duration if (len(segments) == 1 and chunk_index is None
-                                             and speed_factor is None) else None
+                span_duration = _span_duration(segments, duration, chunk_index, speed_factor)
                 return trace_call("synthesis", backend.generate, span_text,
                                   duration=span_duration, **span_kwargs)
             audio_out = _render_with_pauses(
@@ -2476,7 +2496,7 @@ async def generate_speech(
     if stream:
         from services.chunked_tts import split_text_into_chunks
 
-        _segments, _has_pause, _ = _plan_generate(text, joins, effect_preset)
+        _segments, _has_pause, _ = _plan_generate(text, joins, effect_preset, duration)
         _text_chunks = [] if _has_pause else split_text_into_chunks(text, max_chunk_chars)
         # #1330 — see the non-streaming path: chunks the engine rendered to
         # nothing land here so the stream can say the take is missing text

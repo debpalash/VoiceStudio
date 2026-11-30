@@ -2235,6 +2235,11 @@ def test_missing_compiler_remediation_per_platform():
     assert "xcode-select --install" in si._missing_compiler_remediation("darwin")
     assert "build-essential" in si._missing_compiler_remediation("linux")
     assert not si._output_shows_missing_compiler(["connection reset by peer"])
+    # #4559: uv wraps the MSVC message across lines.
+    assert si._output_shows_missing_compiler([
+        "error: Microsoft Visual C++ 14.0 or greater is",
+        'required. Get it with "Microsoft C++ Build Tools":',
+    ])
     # An installed compiler that fails to build is a build error, not a
     # missing toolchain.
     assert not si._output_shows_missing_compiler([
