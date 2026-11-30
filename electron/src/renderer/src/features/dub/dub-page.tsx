@@ -354,6 +354,7 @@ export function DubPage() {
     seekId: number;
   } | null>(null);
   const pendingCueRange = useRef<{ start: number; end: number; track: string; seekId: number } | null>(null);
+  const appliedPreviewSeek = useRef(0);
   const previewPosition = useRef<{ source: string; track: string; time: number; play: boolean }>(null);
   const [audioOnlyPreview, setAudioOnlyPreview] = useState(false);
   const reviewMode = useReviewMode();
@@ -654,6 +655,7 @@ export function DubPage() {
   useLayoutEffect(() => {
     previewHandoff.current = null;
     pendingCueRange.current = null;
+    appliedPreviewSeek.current = 0;
     previewPosition.current = null;
     return () => resetPlaybackClock(playbackSource);
   }, [playbackSource]);
@@ -663,7 +665,7 @@ export function DubPage() {
       previewHandoff.current = {
         time: previous.time,
         play: previous.play,
-        seekId: getPlaybackSeekId(playbackSource),
+        seekId: appliedPreviewSeek.current,
       };
     }
   }, [playbackSource, preview]);
@@ -673,7 +675,7 @@ export function DubPage() {
       previewHandoff.current = {
         time: Number.isFinite(player.currentTime) ? player.currentTime : 0,
         play: !player.paused,
-        seekId: getPlaybackSeekId(playbackSource),
+        seekId: appliedPreviewSeek.current,
       };
     }
   };
@@ -1619,6 +1621,7 @@ export function DubPage() {
                 clearAuditions();
                 previewHandoff.current = null;
                 pendingCueRange.current = null;
+                appliedPreviewSeek.current = 0;
                 previewPosition.current = null;
                 resetPlaybackClock(playbackSource);
                 setLocalSource(null);
@@ -1972,6 +1975,7 @@ export function DubPage() {
                     onCanPlay={restorePreviewPosition}
                     onPlaybackPosition={(media, appliedSeek) => {
                       if (!Number.isFinite(media.currentTime)) return;
+                      if (appliedSeek) appliedPreviewSeek.current = appliedSeek.id;
                       const handoff = previewHandoff.current;
                       if (appliedSeek && handoff && appliedSeek.id > handoff.seekId) {
                         previewHandoff.current = null;

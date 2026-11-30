@@ -110,6 +110,14 @@ describe('snapCandidates', () => {
 });
 
 describe('clampSegmentEdit', () => {
+  it('moves a cue into an exact-fit gap despite floating-point roundoff', () => {
+    const cues = [seg(1, 0, 0.1), seg(2, 0.2, 0.4), seg(3, 0.3, 1)];
+    expect(clampSegmentEdit(cues, 1, 'move', { start: 0.1, end: 0.3 })).toEqual({
+      start: 0.1,
+      end: 0.3,
+    });
+  });
+
   it('keeps a short imported cue inside both neighbouring cues', () => {
     const cues = [seg(1, 0, 1), seg(2, 1, 1.02), seg(3, 1.02, 2)];
     expect(clampSegmentEdit(cues, 1, 'start', { start: 1.01, end: 1.02 })).toEqual({

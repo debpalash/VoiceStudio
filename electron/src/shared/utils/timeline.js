@@ -224,7 +224,7 @@ export function clampSegmentEdit(segments, index, mode, proposed, opts = {}) {
   let end;
   if (mode === 'move') {
     const dur = seg.end - seg.start;
-    if (maxEnd - minStart < dur) return { start: seg.start, end: seg.end };
+    if (maxEnd - minStart + 1e-9 < dur) return { start: seg.start, end: seg.end };
     start = Math.max(minStart, Math.min(proposed.start, maxEnd - dur));
     end = start + dur;
   } else if (mode === 'start') {
