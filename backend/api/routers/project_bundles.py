@@ -496,13 +496,25 @@ def _import(directory: Path,source: Path,allow_voices: bool):
                 if doc.get('native'):
                     # Foreign render caches remain portable assets; they are not current host output.
                     job['dubbed_tracks'] = {}; state['segHashesByLang'] = {}
-                job['segments_i18n'] = {
-                    target['code']: {
-                        segment['id']: segment.get('translations', {}).get(target['code'], segment['text_original'])
-                        for segment in segments
-                    }
-                    for target in doc.get('targets', [])
-                }
+                # Retained desktop renders keep the words that went into their
+                # audio. Draft text can fill gaps in that older track metadata.
+                existing_translations = job.get('segments_i18n')
+                retained_tracks = job.get('dubbed_tracks') or {}
+                translations_by_track = {
+                    code: dict(texts)
+                    for code, texts in existing_translations.items()
+                    if code in retained_tracks and isinstance(texts, dict)
+                } if isinstance(existing_translations, dict) else {}
+                for language in doc.get('targets', []):
+                    code = language['code']
+                    existing = translations_by_track.get(code, {})
+                    texts = dict(existing)
+                    for index, segment in enumerate(segments):
+                        cue = segment['id']
+                        fallback = segment.get('translations', {}).get(code, segment['text_original'])
+                        texts[cue] = existing.get(cue, existing.get(str(index), fallback))
+                    translations_by_track[code] = texts
+                job['segments_i18n'] = translations_by_track
                 state.update(dubJobId=identifier,dubFilename=source_asset,dubSegments=segments,dubLang=target['name'],dubLangCode=target['code'],dubTracks=[t['code'] for t in doc.get('targets',[])],dubStep='editing',inputType='audio' if doc.get('audioOnly') else 'video')
                 job.update(video_path=source_asset,audio_path=audio,vocals_path=audio,duration=doc['duration'],filename=manifest['title'],segments=segments,dubbed_tracks=job.get('dubbed_tracks') or {},input_type=state['inputType'])
                 conn.execute('INSERT INTO studio_projects (id,name,video_path,audio_path,duration,state_json,created_at,updated_at) VALUES (?,?,?,?,?,?,?,?)',(identifier,manifest['title'],source_asset,audio,doc['duration'],json.dumps(state),time.time(),time.time()))

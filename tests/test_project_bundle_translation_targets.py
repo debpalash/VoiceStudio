@@ -84,3 +84,41 @@ def test_export_import_preserves_saved_translations_and_selected_target(
     for code, translation in expected_translations.items():
         assert imported_job['segments_i18n'][code]['cue'] == translation
     assert set(imported['dubTracks']) == set(expected_codes)
+
+
+def test_import_preserves_the_subtitle_text_of_a_retained_render(handoff, monkeypatch):
+    from services import dub_pipeline
+
+    client, routes, db = handoff
+    source = routes.DUB_DIR / 'source.wav'
+    with wave.open(str(source), 'wb') as output:
+        output.setnchannels(1)
+        output.setsampwidth(2)
+        output.setframerate(24000)
+        output.writeframes(b'\0\0' * 72000)
+    segments = [
+        {'id': 'first', 'start': 0, 'end': 1, 'text': 'Source one'},
+        {'id': 'second', 'start': 1, 'end': 2, 'text': 'Source two'},
+        {'id': 'third', 'start': 2, 'end': 3, 'text': 'Source three', 'translations': {'fr': 'Trois'}},
+    ]
+    state = {'dubJobId': 'job', 'dubSegments': segments, 'dubLangCode': 'en',
+             'dubLang': 'English', 'dubTracks': ['fr'], 'inputType': 'audio'}
+    job = {'video_path': str(source), 'audio_path': str(source), 'segments': segments,
+           'dubbed_tracks': {'fr': {'path': str(source)}},
+           'segments_i18n': {'fr': {'first': 'Bonjour', '1': ''}}}
+    monkeypatch.setattr(dub_pipeline, '_dub_jobs', {'job': job})
+    with db.db_conn() as conn:
+        conn.execute(
+            'INSERT INTO studio_projects (id,name,audio_path,duration,state_json,created_at,updated_at) VALUES (?,?,?,?,?,?,?)',
+            ('project', 'Retained render', str(source), 3, json.dumps(state), 0, 0),
+        )
+
+    exported = client.post('/project-bundles/export', json={'kind': 'dub', 'project_id': 'project'})
+    assert exported.status_code == 200, exported.text
+    restored = client.post('/project-bundles/import?allow_voices=true', content=exported.content)
+    assert restored.status_code == 200, restored.text
+    with db.db_conn() as conn:
+        row = conn.execute('SELECT job_data FROM dub_history WHERE id=?', (restored.json()['projectId'],)).fetchone()
+    restored_job = json.loads(row[0])
+    assert 'fr' in restored_job['dubbed_tracks']
+    assert restored_job['segments_i18n']['fr'] == {'first': 'Bonjour', '1': '', 'second': '', 'third': 'Trois'}
