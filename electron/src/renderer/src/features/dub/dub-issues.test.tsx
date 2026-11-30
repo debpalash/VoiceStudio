@@ -76,10 +76,16 @@ it('distinguishes blocking errors from quality warnings and provides solutions',
       disabled={false}
       onFocus={vi.fn()}
       onMerge={vi.fn()}
+      onRegenerate={vi.fn()}
+      regenerationBlocked="No engine ready"
     />,
   );
   expect(screen.getByText('dub.issue_blocking')).toBeTruthy();
   expect(screen.getByText('dub.issue_warning')).toBeTruthy();
   expect(screen.getByText('dub.issue_fast_solution')).toBeTruthy();
   expect(screen.getByText('dub.issue_short_solution')).toBeTruthy();
+  expect(screen.getByText('No engine ready')).toBeVisible();
+  expect(screen.getByRole('button', { name: 'dub.regen_one' })).toBeDisabled();
+  expect(screen.getAllByRole('button', { name: 'dub.issue_locate' }).every((button) =>
+    !button.hasAttribute('disabled'))).toBe(true);
 });

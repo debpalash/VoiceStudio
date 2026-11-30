@@ -185,6 +185,18 @@ describe('SearchableSelect menu', () => {
     expect(screen.getAllByRole('option')).toHaveLength(2);
   });
 
+  it('ignores the Enter that commits IME composition before accepting a voice', () => {
+    const onChange = vi.fn();
+    render(<SearchableSelect options={['Alpha']} onChange={onChange} ariaLabel="Voice" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Voice' }));
+    const input = screen.getByRole('combobox');
+    fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(input).toBeInTheDocument();
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onChange).toHaveBeenCalledWith('Alpha');
+  });
+
   it('press keeps the menu and search focus; click commits', () => {
     const onChange = vi.fn();
     render(<SearchableSelect options={['Alpha', 'Beta']} onChange={onChange} ariaLabel="Voice" />);

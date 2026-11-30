@@ -736,6 +736,7 @@
     "engine_cannot_reuse_sample": "{{engine}} non può usare audio di riferimento, quindi non può rigenerare questa voce salvata dal suo campione. Passa a un motore che supporta la clonazione vocale, come OmniVoice."
   },
   "dub": {
+    "project_setup": "Configurazione progetto",
     "clip_takes": "Scegli la registrazione da esportare",
     "clip_latest": "Usa sempre la registrazione più recente",
     "timing_label": "Sincronizzazione",
@@ -772,6 +773,7 @@
     "transcript": "Trascrizione",
     "generate_dub": "Genera doppiaggio",
     "upload_transcribe": "Carica e trascrivi",
+    "prep_captions": "Download dei sottotitoli in corso…",
     "prep_download": "Download del video…",
     "prep_extract": "Estrazione dell'audio…",
     "prep_demucs": "Separare voce/musica (Demucs)…",
@@ -845,6 +847,8 @@
     "keep_source_text": "Mantieni il testo originale (senza traduzione)",
     "qc_btn": "Verifica i tempi di duplicazione (controllo del secondo passaggio)",
     "verify": "Verifica",
+    "cue_value_range": "Inserisci un valore tra {{min}} e {{max}}.",
+    "qc_saved_mix": "Il mix salvato è stato verificato. Rigenera le battute modificate per verificarle.",
     "qc_result": "{{flagged}} delle righe {{total}} potrebbe richiedere un nuovo ascolto",
     "qc_clean": "Tutte le righe {{total}} corrispondono allo script",
     "qc_failed": "Controllo cronometraggio fallito: {{message}}",
@@ -965,8 +969,6 @@
     "issue_fast": "L’audio è stato accelerato oltre 1,5×.",
     "issue_fast_solution": "Ascolta prima. Se è troppo veloce, accorcia il testo o estendi l’intervallo e rigenera questo segmento.",
     "regen_one": "Rigenera questo segmento…",
-    "listen_complete": "Ascolta il doppiaggio completo",
-    "listen_saved_hint": "Riproduce la traccia salvata e assemblata con le regolazioni temporali. Non genera voce.",
     "watch_video": "Guarda il video",
     "export_destination_hint": "L’esportazione apre una finestra per scegliere nome e cartella.",
     "export_saved": "File salvato",
@@ -994,7 +996,6 @@
     "flow_individual_hint": "Un audio per sottotitolo. Tempi più precisi, ma la voce può risultare frammentata.",
     "flow_prepare_hint": "Prima prepara il materiale. Questo passaggio non genera voce.",
     "flow_replace_srt": "Sostituire il SRT cambia il testo del progetto. Controlla la preparazione prima di continuare.",
-    "flow_ready": "Doppiaggio pronto · traccia completa assemblata",
     "flow_listened": "Ho ascoltato il risultato (facoltativo)",
     "flow_continue_count": "Continua · {{amount}} nuovi audio",
     "flow_generate_count": "Genera doppiaggio · {{amount}} nuovi audio",
@@ -1758,6 +1759,11 @@
     "story": "Storia"
   },
   "projectActions": {
+    "open_discard_inputs": "Aprire «{{name}}»? La bozza attuale verrà sostituita e la selezione dei file multimediali e dei sottotitoli verrà cancellata.",
+    "saved_snapshot": "Lo stato del progetto è stato salvato. La bozza attuale rimane aperta.",
+    "switch": "Cambia progetto",
+    "save_new": "Salva e inizia un nuovo progetto",
+    "start_unsaved": "Inizia senza salvare",
     "open": "Aprire “{{name}}” e sostituire la bozza attuale? Salva prima il tuo lavoro.",
     "save_copy": "Salva una copia",
     "new": "Nuovo progetto",

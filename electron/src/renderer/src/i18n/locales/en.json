@@ -985,6 +985,7 @@
     "engine_cannot_reuse_sample": "{{engine}} can't use reference audio, so it can't re-render this saved voice from its sample. Switch to an engine that supports voice cloning, such as OmniVoice."
   },
   "dub": {
+    "project_setup": "Project setup",
     "clip_takes": "Choose take for clip export",
     "clip_latest": "Follow latest render",
     "timing_label": "Timing",
@@ -1024,6 +1025,7 @@
     "upload_transcribe": "Upload and transcribe",
     "num_speakers_label": "Speakers",
     "num_speakers_auto": "Auto",
+    "prep_captions": "Downloading captions…",
     "prep_download": "Downloading video…",
     "prep_extract": "Extracting audio…",
     "prep_demucs": "Separating vocals and music (Demucs)…",
@@ -1084,6 +1086,8 @@
     "regen_changed": "Regenerate {{count}} changed segments",
     "qc_btn": "Verify dub timing (second-pass check)",
     "verify": "Verify",
+    "cue_value_range": "Enter a value between {{min}} and {{max}}.",
+    "qc_saved_mix": "Verify checked the saved mix. Regenerate edited lines to verify them.",
     "qc_result": "{{flagged}} of {{total}} lines may need a re-listen",
     "qc_clean": "All {{total}} lines match the script",
     "qc_failed": "Timing check failed: {{message}}",
@@ -1214,8 +1218,6 @@
     "issue_fast": "The audio was accelerated more than 1.5×.",
     "issue_fast_solution": "Listen first. If it sounds too fast, shorten the text or extend its interval, then regenerate this segment.",
     "regen_one": "Regenerate this segment…",
-    "listen_complete": "Listen to complete dub",
-    "listen_saved_hint": "Plays the saved, assembled track with its timing adjustments. No speech is generated.",
     "watch_video": "Watch video",
     "export_destination_hint": "Export opens a window to choose the filename and folder.",
     "export_saved": "File saved",
@@ -1243,7 +1245,6 @@
     "flow_individual_hint": "One voice clip per subtitle. Tighter timing, but speech may sound fragmented.",
     "flow_prepare_hint": "Prepare the material first. This does not generate voice.",
     "flow_replace_srt": "Replacing the SRT changes this project’s text. Review the preparation before continuing.",
-    "flow_ready": "Dubbing ready · complete track assembled",
     "flow_listened": "I have listened to the result (optional)",
     "flow_continue_count": "Continue · {{amount}} new clips",
     "flow_generate_count": "Generate dubbing · {{amount}} new clips",
@@ -1953,6 +1954,11 @@
     "render_size": "{{chapters}} ch. · {{lines}} lines · {{words}} words"
   },
   "projectActions": {
+    "open_discard_inputs": "Open “{{name}}”? This replaces the current draft and clears the selected media and subtitles.",
+    "saved_snapshot": "The snapshot was saved. Your current draft is still open.",
+    "switch": "Switch project",
+    "save_new": "Save and start new",
+    "start_unsaved": "Start without saving",
     "open": "Open “{{name}}” and replace the current draft? Save your current work first.",
     "save_copy": "Save a copy",
     "new": "New project",

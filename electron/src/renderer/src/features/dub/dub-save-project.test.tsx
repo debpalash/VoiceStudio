@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, expect, it, vi } from 'vitest';
 
@@ -21,16 +21,21 @@ vi.mock('../projects/project-format', () => ({
 }));
 vi.mock('./dub-session', () => ({
   useDubSession: () => state.dub,
+  dubSession: {
+    get state() {
+      return state.dub;
+    },
+  },
   attachDubProject: state.attach,
 }));
 import { DubSaveProject } from './dub-save-project';
 
 afterEach(cleanup);
 
-const mount = () =>
+const mount = (onSaved?: () => void) =>
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <DubSaveProject />
+      <DubSaveProject onSaved={onSaved} />
     </QueryClientProvider>,
   );
 
@@ -55,4 +60,63 @@ it('stays out of the way until there is a dub to save', () => {
   const { container } = mount();
   expect(container).toBeEmptyDOMElement();
   state.dub.jobId = 'job';
+});
+
+it('keeps the editor open if the draft changes before save-and-start finishes', async () => {
+  let finish!: (value: { id: string }) => void;
+  state.api.mockImplementationOnce(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
+  const leave = vi.fn();
+  mount(leave);
+  fireEvent.click(screen.getByRole('button', { name: 'projectActions.save_new' }));
+  const original = state.dub;
+  try {
+    state.dub = { ...original, filename: 'changed.wav' };
+    finish({ id: 'saved' });
+    expect(await screen.findByRole('status')).toHaveTextContent('projectActions.saved_snapshot');
+    expect(leave).not.toHaveBeenCalled();
+  } finally {
+    state.dub = original;
+  }
+});
+
+it('finishes a pending save after navigation without resetting the draft', async () => {
+  let finish!: (value: { id: string }) => void;
+  state.api.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+  const startNew = vi.fn();
+  const { unmount } = mount(startNew);
+  fireEvent.click(screen.getByRole('button', { name: 'projectActions.save_new' }));
+  unmount();
+  await act(async () => finish({ id: 'saved-after-navigation' }));
+  expect(state.attach).toHaveBeenCalledWith(state.dub, {
+    id: 'saved-after-navigation', name: state.dub.filename,
+  });
+  expect(startNew).not.toHaveBeenCalled();
+  mount();
+  expect(screen.getByRole('button', { name: 'common.save' })).toBeEnabled();
+});
+
+it('serializes regular saves and save-and-start across two mounted forms', async () => {
+  const original = state.dub;
+  state.dub = { ...original, project: { id: 'saved', name: 'Interview' } };
+  state.api.mockClear();
+  let finish!: (value: { id: string }) => void;
+  state.api.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+  try {
+    mount();
+    mount(vi.fn());
+    const saveAndStart = screen.getByRole('button', { name: 'projectActions.save_new' });
+    fireEvent.click(screen.getByRole('button', { name: 'common.save' }));
+    expect(saveAndStart).toBeDisabled();
+    fireEvent.submit(saveAndStart.closest('form')!);
+    expect(state.api).toHaveBeenCalledTimes(1);
+  } finally {
+    if (finish) await act(async () => finish({ id: 'saved' }));
+    state.dub = original;
+  }
+  expect(screen.getByRole('button', { name: 'projectActions.save_new' })).toBeEnabled();
 });

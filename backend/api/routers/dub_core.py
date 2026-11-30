@@ -578,23 +578,36 @@ def _select_downloaded_caption_track(
     if not available:
         return None
     preferred_tag = (preferred or "").strip().lower().replace("_", "-")
-    preferred_base = preferred_tag.split("-", 1)[0]
 
-    def rank(key: str) -> tuple[int, int, int, str]:
-        tag = key.strip().lower().replace("_", "-")
-        base = tag.split("-", 1)[0]
-        if preferred_tag:
-            language_rank = 0 if tag == preferred_tag else 1 if base == preferred_base else 2
-        else:
-            language_rank = 0
-        return (
-            language_rank,
-            0 if tag.endswith("-orig") else 1,
-            0 if "-" not in tag else 1,
-            tag,
-        )
+    def tag(key: str) -> str:
+        return key.strip().lower().replace("_", "-")
 
-    return min(available, key=rank)
+    def detected_base(key: str) -> str | None:
+        language = _detected_source_lang(key)
+        if language == "zh":
+            script = re.match(r"zh-(hans|hant)(?:-|$)", tag(key))
+            if script:
+                return "cmn-" + script.group(1)
+        return language
+
+    def base(key: str) -> str:
+        return detected_base(key) or tag(key)
+
+    preferred_base = detected_base(preferred_tag)
+    if preferred_base:
+        compatible = {"zh", "cmn-hans", "cmn-hant"} if preferred_base == "zh" else {preferred_base}
+        available = [key for key in available if base(key) in compatible]
+    else:
+        originals = [key for key in available if tag(key).endswith("-orig")]
+        available = originals or available
+        # Multiple authored languages do not identify the language actually spoken.
+        # Let the renderer take its ordinary transcription path in that case.
+        if len({base(key) for key in available}) > 1:
+            return None
+
+    return min(available, key=lambda key: (
+        tag(key) != preferred_tag, not tag(key).endswith("-orig"), "-" in tag(key), tag(key),
+    ), default=None)
 
 
 def _prepare_downloaded_caption_segments(cues: list[dict], duration: float) -> list[dict]:
@@ -686,10 +699,10 @@ def dub_use_downloaded_captions(job_id: str):
         raise HTTPException(status_code=404, detail="No downloaded captions are available")
     caption_lang = _select_downloaded_caption_track(
         tracks,
-        job.get("source_lang_override") or job.get("source_lang"),
+        job.get("source_lang_override") or job.get("source_lang") or job.get("media_language"),
     )
     if caption_lang is None:
-        raise HTTPException(status_code=404, detail="No downloaded captions are available")
+        raise HTTPException(status_code=404, detail="No downloaded caption track identifies the spoken language")
     segments = _prepare_downloaded_caption_segments(
         tracks[caption_lang],
         float(job.get("duration") or 0.0),

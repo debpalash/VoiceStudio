@@ -110,6 +110,35 @@ describe('snapCandidates', () => {
 });
 
 describe('clampSegmentEdit', () => {
+  it('moves a cue into an exact-fit gap despite floating-point roundoff', () => {
+    const cues = [seg(1, 0, 0.1), seg(2, 0.2, 0.4), seg(3, 0.3, 1)];
+    expect(clampSegmentEdit(cues, 1, 'move', { start: 0.1, end: 0.3 })).toEqual({
+      start: 0.1,
+      end: 0.3,
+    });
+  });
+
+  it('keeps a short imported cue inside both neighbouring cues', () => {
+    const cues = [seg(1, 0, 1), seg(2, 1, 1.02), seg(3, 1.02, 2)];
+    expect(clampSegmentEdit(cues, 1, 'start', { start: 1.01, end: 1.02 })).toEqual({
+      start: 1,
+      end: 1.02,
+    });
+    expect(clampSegmentEdit(cues, 1, 'end', { start: 1, end: 1.01 })).toEqual({
+      start: 1,
+      end: 1.02,
+    });
+  });
+
+  it('keeps a sub-millisecond neighbour boundary through the resize and commit', () => {
+    const cues = [seg(1, 9.9004, 9.99), seg(2, 10.0006, 11)];
+    const timing = clampSegmentEdit(cues, 0, 'end', { start: 9.9004, end: 10.02 });
+    expect(timing).toEqual({ start: 9.9004, end: 10.0006 });
+    const saved = commitMoveResize(cues[0], timing, { preservePrecision: true });
+    expect(saved).toMatchObject(timing);
+    expect(detectOverlaps([saved, cues[1]]).size).toBe(0);
+  });
+
   const segs = [seg(1, 0, 2), seg(2, 3, 5), seg(3, 6, 8)];
 
   it('start edge clamps at previous neighbour boundary', () => {
@@ -223,6 +252,13 @@ describe('commitMoveResize — fingerprint parity (#281 invariants)', () => {
     expect(after.end).toBe(1.335);
     expect(after.original_duration).toBeCloseTo(0.1, 10);
     expect(segmentGenInputs(after).speed).toBe(0.99);
+  });
+
+  it('recalculates speed for a sub-millisecond resize to a precise neighbor', () => {
+    const before = seg(1, 1, 1.06);
+    const timing = clampSegmentEdit([before, seg(2, 1.0604, 2)], 0, 'end', { start: 1, end: 1.07 });
+    expect(commitMoveResize(before, timing, { preservePrecision: true, mode: 'end' }))
+      .toMatchObject({ end: 1.0604, speed: 0.99 });
   });
 
   it('a pure move of millisecond times does not rewrite speed', () => {

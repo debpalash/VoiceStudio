@@ -45,7 +45,7 @@ function routeHasSecondarySidebar(pathname: string): boolean {
   );
 }
 
-function useCompactViewport(): boolean {
+export function useCompactViewport(): boolean {
   return useSyncExternalStore(
     (notify) => {
       const query = window.matchMedia(COMPACT_QUERY);

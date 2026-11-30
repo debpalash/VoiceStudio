@@ -1296,6 +1296,7 @@ def yt_download_sync(
     fetch_subs: bool = False,
     sub_langs: list[str] | None = None,
     progress_hook=None,
+    metadata: dict | None = None,
     cookie_file: str | None = None,
     cancel_event: threading.Event | None = None,
 ) -> tuple[str, str, list[str]]:
@@ -1476,6 +1477,8 @@ def yt_download_sync(
     _stop_if_cancelled()
     video_path = _ensure_browser_playable_mp4(video_path)
     title = info.get("title") or os.path.basename(video_path)
+    if metadata is not None:
+        metadata["language"] = info.get("language")
 
     sub_files: list[str] = []
     _stop_if_cancelled()
@@ -1487,8 +1490,13 @@ def yt_download_sync(
         if not langs:
             logger.info("No captions available on %s (skipping subtitle pass)", log_safe(url))
         else:
+            if progress_hook:
+                progress_hook({"status": "captions"})
             sub_opts = {
                 **ydl_opts,
+                # Caption files each start at zero bytes. Keep cancellation but
+                # do not present their individual transfers as video progress.
+                "progress_hooks": [_stop_if_cancelled],
                 "skip_download": True,
                 "writesubtitles": True,
                 "writeautomaticsub": True,
@@ -1713,6 +1721,7 @@ async def ingest_pipeline(
     demucs_start, demucs_done, scene_start, scene_done, ready, error, cancelled.
     """
     youtube_subs_by_lang: dict[str, list[dict]] = {}
+    download_metadata: dict = {}
     # Audio-only jobs (#119) skip scene detection + thumbnailing below; the
     # transcribe → translate → TTS core is identical.
     input_type = (source.get("input_type") or "video").lower()
@@ -1739,7 +1748,9 @@ async def ingest_pipeline(
             def _yt_progress(d: dict) -> None:
                 nonlocal _last_pct
                 status = d.get("status")
-                if status == "downloading":
+                if status == "captions":
+                    loop.call_soon_threadsafe(dl_queue.put_nowait, ("caption_download_start", {}))
+                elif status == "downloading":
                     total = d.get("total_bytes") or d.get("total_bytes_estimate") or 0
                     cur = d.get("downloaded_bytes") or 0
                     if total > 0:
@@ -1751,27 +1762,28 @@ async def ingest_pipeline(
                                 "speed_bps": d.get("speed") or 0,
                                 "eta_s": d.get("eta"),
                             }
-                            loop.call_soon_threadsafe(dl_queue.put_nowait, payload)
+                            loop.call_soon_threadsafe(dl_queue.put_nowait, ("download_progress", payload))
 
             stop_download = threading.Event()
             dl_task = asyncio.create_task(asyncio.to_thread(
                 yt_download_sync, url, job_dir,
                 fetch_subs=fetch_subs, sub_langs=sub_langs,
                 progress_hook=_yt_progress,
+                metadata=download_metadata,
                 cookie_file=cookie_file,
                 cancel_event=stop_download,
             ))
             try:
                 while not dl_task.done():
                     try:
-                        payload = await asyncio.wait_for(dl_queue.get(), timeout=0.5)
-                        yield prep_event("download_progress", **payload)
+                        event_type, payload = await asyncio.wait_for(dl_queue.get(), timeout=0.5)
+                        yield prep_event(event_type, **payload)
                     except asyncio.TimeoutError:
                         continue
                 # Drain any final queued events.
                 while not dl_queue.empty():
-                    payload = dl_queue.get_nowait()
-                    yield prep_event("download_progress", **payload)
+                    event_type, payload = dl_queue.get_nowait()
+                    yield prep_event(event_type, **payload)
                 video_path, title, sub_files = await dl_task
             except Exception as e:
                 logger.error("Download failed for job %s: %s", log_safe(job_id), log_safe(e))
@@ -1974,6 +1986,7 @@ async def ingest_pipeline(
                 "dubbed_tracks": {},
                 "scene_cuts": scene_cuts,
                 "youtube_subs": youtube_subs_by_lang or None,
+                "media_language": download_metadata.get("language"),
                 "input_type": input_type,
                 "source_lang_override": source.get("source_lang"),
                 "separate_background": separate_background,
@@ -2005,6 +2018,7 @@ async def ingest_pipeline(
                 "dubbed_tracks": {},
                 "scene_cuts": [],
                 "youtube_subs": youtube_subs_by_lang or None,
+                "media_language": download_metadata.get("language"),
                 "input_type": input_type,
                 "source_lang_override": source.get("source_lang"),
                 "separate_background": separate_background,

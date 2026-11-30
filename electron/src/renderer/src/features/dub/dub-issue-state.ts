@@ -2,13 +2,15 @@ import type { DubSession } from './dub-session';
 import { segmentGenInputs } from '@shared/utils/segments';
 import { dubGenerationKey } from './dub-generation-request';
 
+export const MIN_SPOKEN_CUE_SECONDS = 0.05;
+
 export function dubCueIssues(session: DubSession) {
   if (session.subtitleOnly || session.narration?.enabled) return [];
   return session.segments.flatMap((segment, index) => {
-    if (!segment.text.trim() || segment.end - segment.start > 0.05) return [];
+    if (!segment.text.trim() || segment.end - segment.start > MIN_SPOKEN_CUE_SECONDS) return [];
     const inputs = segmentGenInputs(segment);
     const compatible = (other: typeof segment | undefined) => {
-      if (!other || Math.max(other.end, segment.end) - Math.min(other.start, segment.start) <= 0.05)
+      if (!other || Math.max(other.end, segment.end) - Math.min(other.start, segment.start) <= MIN_SPOKEN_CUE_SECONDS)
         return false;
       const candidate = segmentGenInputs(other);
       return (
