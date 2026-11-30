@@ -734,6 +734,8 @@
     "engine_cannot_reuse_sample": "{{engine}} kan geen referentieaudio gebruiken en deze opgeslagen stem dus niet opnieuw maken uit het voorbeeld. Kies een engine die stemklonen ondersteunt, zoals OmniVoice."
   },
   "dub": {
+    "clip_takes": "Opname kiezen voor clipexport",
+    "clip_latest": "Altijd de nieuwste opname gebruiken",
     "timing_label": "Timing",
     "timing_concise": "Bondig",
     "timing_stretch_video": "Video uitrekken",
@@ -3089,6 +3091,7 @@
     "complete": "Voltooid"
   },
   "dubIntegrity": {
+    "pairedTiming": "Controleer de tijdcodes in beide ondertitelbestanden. Binnen elk bestand moeten de ondertitels op tijdsvolgorde staan en mogen ze elkaar niet overlappen.",
     "missingSpeech": "Spraak ontbreekt of is onleesbaar. Genereer het betreffende segment opnieuw voordat je exporteert.",
     "timingOverflow": "De spraak overschrijdt het tijdvak. Verkort de vertaling of kies een strikt tijdvak of het uitrekken van de video.",
     "sourceChanged": "De ondertitels zijn gewijzigd terwijl deze nasynchronisatie werd gemaakt. Het vorige spoor is behouden; genereer opnieuw om de nieuwe ondertitels te gebruiken.",

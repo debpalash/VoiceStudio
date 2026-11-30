@@ -985,6 +985,8 @@
     "engine_cannot_reuse_sample": "{{engine}} non pode usar o audio de referencia, polo que non pode volver renderizar esta voz gardada a partir da súa mostra. Cambia a un motor que admita a clonación de voz, como OmniVoice."
   },
   "dub": {
+    "clip_takes": "Escoller unha toma para exportar o clip",
+    "clip_latest": "Usar sempre a última toma",
     "timing_label": "Temporalización",
     "dismiss_error": "Descartar",
     "translate": "Traducir",
@@ -3089,6 +3091,7 @@
     "complete": "Completa"
   },
   "dubIntegrity": {
+    "pairedTiming": "Revisa os tempos dos dous ficheiros de subtítulos. En cada ficheiro, os subtítulos deben estar en orde e non se poden solapar.",
     "missingSpeech": "Falta o discurso ou non se pode lexir. Rexenera o segmento afectado antes de exportar.",
     "timingOverflow": "A fala supera a súa franxa horaria. Acurta a tradución ou escolle Slot Strict ou Stretch Video.",
     "sourceChanged": "Os subtítulos cambiaron mentres se procesaba esta dobraxe. Mantívose a pista anterior; xerar de novo para usar os novos subtítulos.",

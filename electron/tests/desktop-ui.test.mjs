@@ -23,6 +23,25 @@ test('launch: window, title and bridge match the real OS', async (t) => {
   });
 });
 
+test('all first-run UI scale buttons clear the native title bar', async (t) => {
+  await withApp(t, { seed: false }, async ({ app, page }) => {
+    await app.evaluate(({ BrowserWindow }) => {
+      const win = BrowserWindow.getAllWindows()[0];
+      win.setSize(...win.getMinimumSize());
+    });
+    await page.getByRole('button', { name: 'Advanced', exact: true }).click();
+    const titlebar = await page.locator('header.workspace-titlebar').boundingBox();
+    for (const scale of [90, 100, 110, 125]) {
+      const button = page.getByRole('button', { name: `${scale}%`, exact: true });
+      const box = await button.boundingBox();
+      assert.ok(box && box.y >= titlebar.y + titlebar.height, `${scale}% overlaps the title bar`);
+      await button.click();
+      assert.equal(await button.getAttribute('aria-pressed'), 'true');
+      assert.equal(await page.evaluate(() => document.documentElement.style.fontSize), `${scale}%`);
+    }
+  });
+});
+
 test('guard: a main-process request leaving the machine fails the run', async (t) => {
   await assert.rejects(
     withApp(t, {}, async ({ app }) => {
@@ -179,8 +198,18 @@ test('closing the dictation shortcut recorder releases keyboard navigation', asy
     const summary = page.locator('summary').filter({ hasText: /^Dictation shortcut$/ });
     await summary.click();
     await page.getByRole('button', { name: 'Record shortcut', exact: true }).click();
-    await summary.click();
-    assert.equal(await summary.evaluate((el) => el.parentElement.open), false);
+    const immediate = await summary.evaluate((el) => {
+      const send = (key) => {
+        const event = new KeyboardEvent('keydown', { key, cancelable: true });
+        window.dispatchEvent(event);
+        return event.defaultPrevented;
+      };
+      const recording = send('Control');
+      el.click();
+      // The native details element has closed but its toggle event is queued.
+      return { recording, closed: !el.parentElement.open, prevented: send('Tab') };
+    });
+    assert.deepEqual(immediate, { recording: true, closed: true, prevented: false });
     // macOS can focus the summary on this Tab after a pointer click. Observe
     // the native event itself: an active recorder prevents its default action.
     await page.evaluate(() => {

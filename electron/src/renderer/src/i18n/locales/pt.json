@@ -736,6 +736,8 @@
     "engine_cannot_reuse_sample": "{{engine}} não consegue usar áudio de referência, por isso não pode gerar novamente esta voz salva a partir da amostra. Mude para um motor compatível com clonagem de voz, como o OmniVoice."
   },
   "dub": {
+    "clip_takes": "Escolher a tomada para exportar o clipe",
+    "clip_latest": "Usar sempre a tomada mais recente",
     "timing_label": "Sincronização",
     "timing_concise": "Conciso",
     "timing_stretch_video": "Estender vídeo",
@@ -3091,6 +3093,7 @@
     "complete": "Completo"
   },
   "dubIntegrity": {
+    "pairedTiming": "Confira os tempos nos dois arquivos de legendas. Em cada arquivo, as legendas devem estar em ordem cronológica e não podem se sobrepor.",
     "missingSpeech": "A fala está ausente ou ilegível. Gere novamente o segmento afetado antes de exportar.",
     "timingOverflow": "A fala excede o intervalo de tempo. Encurte a tradução ou escolha um intervalo estrito ou estique o vídeo.",
     "sourceChanged": "As legendas mudaram enquanto esta dublagem era gerada. A faixa anterior foi mantida; gere novamente para usar as novas legendas.",

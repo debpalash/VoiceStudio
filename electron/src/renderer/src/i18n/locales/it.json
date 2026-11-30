@@ -736,6 +736,8 @@
     "engine_cannot_reuse_sample": "{{engine}} non può usare audio di riferimento, quindi non può rigenerare questa voce salvata dal suo campione. Passa a un motore che supporta la clonazione vocale, come OmniVoice."
   },
   "dub": {
+    "clip_takes": "Scegli la registrazione da esportare",
+    "clip_latest": "Usa sempre la registrazione più recente",
     "timing_label": "Sincronizzazione",
     "timing_concise": "Conciso",
     "timing_stretch_video": "Allunga video",
@@ -3091,6 +3093,7 @@
     "complete": "Completato"
   },
   "dubIntegrity": {
+    "pairedTiming": "Controlla i tempi in entrambi i file dei sottotitoli. In ogni file i sottotitoli devono essere in ordine cronologico e non devono sovrapporsi.",
     "missingSpeech": "Il parlato manca o non è leggibile. Rigenera il segmento interessato prima di esportare.",
     "timingOverflow": "Il parlato supera il tempo disponibile. Accorcia la traduzione oppure scegli uno slot rigoroso o estendi il video.",
     "sourceChanged": "I sottotitoli sono cambiati durante la generazione di questo doppiaggio. La traccia precedente è stata mantenuta; genera di nuovo per usare i nuovi sottotitoli.",

@@ -734,6 +734,8 @@
     "engine_cannot_reuse_sample": "{{engine}} 無法使用參考音訊，因此不能用樣本重新產生這個已儲存的聲音。請切換到支援聲音複製的引擎（例如 OmniVoice）。"
   },
   "dub": {
+    "clip_takes": "選擇要匯出為片段的錄音",
+    "clip_latest": "一律使用最新產生的錄音",
     "timing_label": "時間匹配",
     "timing_concise": "精簡",
     "timing_stretch_video": "延長影片",
@@ -3089,6 +3091,7 @@
     "complete": "已完成"
   },
   "dubIntegrity": {
+    "pairedTiming": "請檢查兩個字幕檔的時間戳記。每個檔案中的字幕必須依時間順序排列，且不能重疊。",
     "missingSpeech": "語音缺失或無法讀取。請在匯出前重新產生受影響的片段。",
     "timingOverflow": "語音超出分配的時長。請縮短譯文，或選擇嚴格時間區段或延展影片。",
     "sourceChanged": "產生此配音時字幕已變更。已保留先前的音軌；請重新產生以使用新字幕。",

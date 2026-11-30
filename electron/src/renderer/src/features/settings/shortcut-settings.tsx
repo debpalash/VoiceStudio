@@ -1,5 +1,5 @@
 import { DictationDemo } from '@/components/dictation-demo';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { KeyboardIcon } from 'lucide-react';
@@ -25,6 +25,7 @@ export function ShortcutSettings() {
     queryFn: () => api!.getShortcut(),
   });
   const [recording, setRecording] = useState(false);
+  const recordButton = useRef<HTMLButtonElement>(null);
   const [pending, setPending] = useState('');
   const [rejected, setRejected] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -45,6 +46,12 @@ export function ShortcutSettings() {
       setRejected(false);
     };
     const key = (event: KeyboardEvent) => {
+      const button = recordButton.current;
+      // The disclosure closes before the browser dispatches its toggle event.
+      if (!button || button.closest('details')?.open === false) {
+        cancel();
+        return;
+      }
       event.preventDefault();
       event.stopPropagation();
       if (event.key === 'Escape') {
@@ -189,6 +196,7 @@ export function ShortcutSettings() {
             </SettingsRow>
             <div className="flex flex-wrap items-center gap-2 px-4 py-3">
               <Button
+                ref={recordButton}
                 variant="outline"
                 size="sm"
                 disabled={busy}

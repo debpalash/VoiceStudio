@@ -92,10 +92,10 @@ it('can retry a failed local account read without blocking offline setup', async
   const required = vi.fn();
   render(<AccountConsent onRequirementChange={required} />);
   const retry = await screen.findByRole('button', { name: 'account.retry' });
-  expect(required).toHaveBeenLastCalledWith(false);
+  await waitFor(() => expect(required).toHaveBeenLastCalledWith(false));
   fireEvent.click(retry);
   expect(await screen.findByText('account.use_no')).toBeVisible();
-  expect(required).toHaveBeenLastCalledWith(true);
+  await waitFor(() => expect(required).toHaveBeenLastCalledWith(true));
   expect(account.setSwitches).not.toHaveBeenCalled();
   expect(account.signIn).not.toHaveBeenCalled();
 });

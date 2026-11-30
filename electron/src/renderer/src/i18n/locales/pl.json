@@ -746,6 +746,8 @@
     "engine_cannot_reuse_sample": "{{engine}} nie może używać dźwięku referencyjnego, więc nie odtworzy tego zapisanego głosu z jego próbki. Wybierz silnik obsługujący klonowanie głosu, np. OmniVoice."
   },
   "dub": {
+    "clip_takes": "Wybierz ujęcie do eksportu klipu",
+    "clip_latest": "Zawsze używaj najnowszego ujęcia",
     "timing_label": "Synchronizacja",
     "timing_concise": "Zwięźle",
     "timing_stretch_video": "Wydłuż wideo",
@@ -3117,6 +3119,7 @@
     "complete": "Zakończono"
   },
   "dubIntegrity": {
+    "pairedTiming": "Sprawdź znaczniki czasu w obu plikach napisów. W każdym pliku napisy muszą być ułożone chronologicznie i nie mogą na siebie nachodzić.",
     "missingSpeech": "Brak mowy lub nie można jej odczytać. Przed eksportem wygeneruj ponownie dany segment.",
     "timingOverflow": "Mowa przekracza przydzielony czas. Skróć tłumaczenie albo wybierz ścisły przedział czasu lub wydłużenie filmu.",
     "sourceChanged": "Napisy zmieniły się podczas generowania tego dubbingu. Poprzednią ścieżkę zachowano; wygeneruj ponownie, aby użyć nowych napisów.",

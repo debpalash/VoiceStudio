@@ -25,7 +25,7 @@ type IngestFn = (file: File | null) => Promise<void>;
 export type AcceptReference = (file: File, durationSeconds: number | null) => void;
 
 async function checkClip(file: File): Promise<SetReferenceResult> {
-  const durationSeconds = await probeAudioDuration(file);
+  const durationSeconds = await probeAudioDuration(file, REF_HARD_MAX_SECONDS);
   return {
     ok: !(durationSeconds !== null && durationSeconds > REF_HARD_MAX_SECONDS),
     durationSeconds,
@@ -61,9 +61,13 @@ function useIngest(onAccept?: AcceptReference, sharedPick?: PickToken): IngestFn
     if (onAccept && result.ok) onAccept(file, result.durationSeconds);
     // An accepted long clip gets ReferenceUsageNote beside it instead: how
     // much of it the active engine really uses (#2281).
-    if (!result.ok) {
-      const duration = Math.round(result.durationSeconds ?? 0);
-      toast.error(t('tts_errors.too_long', { duration, max: REF_HARD_MAX_SECONDS }));
+    if (!result.ok && result.durationSeconds !== null) {
+      toast.error(
+        t('tts_errors.too_long', {
+          duration: Number(result.durationSeconds.toFixed(6)),
+          max: REF_HARD_MAX_SECONDS,
+        }),
+      );
     }
   };
 }
