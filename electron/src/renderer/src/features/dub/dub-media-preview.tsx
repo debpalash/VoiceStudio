@@ -34,7 +34,7 @@ export function DubMediaPreview({
   onMetadata?: () => void;
   onCanPlay?: () => void;
   onLoadError?: () => void;
-  onPlaybackPosition?: (media: HTMLMediaElement, appliedSeek?: { id: number; play?: boolean }) => void;
+  onPlaybackPosition?: (media: HTMLMediaElement, appliedSeek?: { id: number; play?: boolean; end?: number }) => void;
 }) {
   const { t } = useTranslation();
   const local = useRef<HTMLMediaElement>(null);

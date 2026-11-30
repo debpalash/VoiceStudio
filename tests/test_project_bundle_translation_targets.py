@@ -29,6 +29,7 @@ def handoff(tmp_path, monkeypatch):
     ([], None, {'es':'Hola','fr':'Bonjour'}, 'Hello', None, ['es','fr'], {'es':'Hola','fr':'Bonjour'}),
     (['es'], 'de', {'es':'Hola'}, 'Hola', 'es', ['de','es'], {'es':'Hola'}),
     (['fr'], 'fr', {'fr':'Edited translation'}, 'Stale text', 'fr', ['fr'], {'fr':'Edited translation'}),
+    (['es'], 'es', {'es':'','fr':'Bonjour'}, '', 'es', ['es','fr'], {'es':'','fr':'Bonjour'}),
     ([], 'fr', None, 'Bonjour', 'fr', ['fr'], {'fr':'Bonjour'}),
     ([], 'fr', None, 'Hello', None, ['fr'], {}),
 ])
@@ -72,6 +73,14 @@ def test_export_import_preserves_saved_translations_and_selected_target(
     with db.db_conn() as conn:
         row = conn.execute('SELECT state_json FROM studio_projects WHERE id=?', (restored.json()['projectId'],)).fetchone()
         imported = json.loads(row[0])
+        row = conn.execute('SELECT job_data FROM dub_history WHERE id=?', (restored.json()['projectId'],)).fetchone()
+        imported_job = json.loads(row[0])
     assert imported['dubLangCode'] == expected_codes[0]
     assert imported['dubSegments'][0]['translations'] == expected_translations
+    silent = [code for code, value in expected_translations.items() if value == '']
+    assert imported['dubSegments'][0].get('silentTranslationLanguages', []) == silent
+    if expected_translations.get(expected_codes[0]) == '':
+        assert imported['dubSegments'][0]['text'] == ''
+    for code, translation in expected_translations.items():
+        assert imported_job['segments_i18n'][code]['cue'] == translation
     assert set(imported['dubTracks']) == set(expected_codes)

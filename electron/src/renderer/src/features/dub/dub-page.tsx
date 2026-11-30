@@ -283,6 +283,7 @@ export function DubPage() {
   const queryClient = useQueryClient();
   const playbackSource = `dub-preview:${session.jobId || 'draft'}:${session.playbackDraftId || 0}`;
   const performance = usePerformanceProfile().data;
+  const effectiveTts = JSON.stringify([performance?.effective?.tts, performance?.selections?.tts?.engine]);
   const cancelling = useDubCancelling();
   const editHistory = useDubEditHistory();
   const input = useRef<HTMLInputElement>(null);
@@ -299,8 +300,11 @@ export function DubPage() {
   const [generationReview, setGenerationReview] = useState<{
     options: DubGenerationOptions;
     segments?: typeof session.segments;
+    effectiveTts?: string;
   } | null>(null);
-  const reviewDraftChanged = Boolean(generationReview?.segments && generationReview.segments !== session.segments);
+  const reviewDraftChanged = Boolean(generationReview?.segments && (
+    generationReview.segments !== session.segments || generationReview.effectiveTts !== effectiveTts
+  ));
   const reviewOptions = reviewDraftChanged ? null : generationReview?.options;
   const narrationDisclosure = useDubNarrationDisclosure(playbackSource);
   useLayoutEffect(() => {
@@ -374,6 +378,7 @@ export function DubPage() {
     seekId: number;
   } | null>(null);
   const pendingCueRange = useRef<{ cueId: string; track: string; seekId: number } | null>(null);
+  const auditionSource = useRef<string | null>(null);
   const previewPosition = useRef<{ source: string; url: string; time: number; play: boolean }>(null);
   const [audioOnlyPreview, setAudioOnlyPreview] = useState(false);
   const reviewMode = useReviewMode();
@@ -722,6 +727,7 @@ export function DubPage() {
   useLayoutEffect(() => {
     previewHandoff.current = null;
     pendingCueRange.current = null;
+    auditionSource.current = null;
     previewPosition.current = null;
     return () => resetPlaybackClock(playbackSource);
   }, [playbackSource]);
@@ -735,12 +741,12 @@ export function DubPage() {
       };
     }
   }, [playbackSource, source]);
-  const capturePreviewPosition = () => {
+  const capturePreviewPosition = (stopAudition = false) => {
     const player = previewPlayer.current;
     if (player && !previewHandoff.current) {
       previewHandoff.current = {
         time: Number.isFinite(player.currentTime) ? player.currentTime : 0,
-        play: !player.paused,
+        play: !player.paused && !(stopAudition && auditionSource.current === source),
         seekId: getAppliedPlaybackSeekId(playbackSource),
       };
     }
@@ -1151,6 +1157,7 @@ export function DubPage() {
     setGenerationReview({
       options: { regenOnly },
       segments: regenOnly?.length ? session.segments : undefined,
+      effectiveTts: regenOnly?.length ? effectiveTts : undefined,
     });
   };
   const openExport = () => {
@@ -2025,7 +2032,7 @@ export function DubPage() {
               size="sm"
               variant="outline"
               onClick={() => {
-                capturePreviewPosition();
+                capturePreviewPosition(true);
                 setAudioOnlyPreview(!audioOnlyPreview);
               }}
             >
@@ -2139,6 +2146,11 @@ export function DubPage() {
                     onLoadError={previewPublication ? () => { void publishedPlayback.refetch(); } : undefined}
                     onPlaybackPosition={(media, appliedSeek) => {
                       if (!Number.isFinite(media.currentTime)) return;
+                      if (appliedSeek) {
+                        auditionSource.current = appliedSeek.end === undefined ? null : source;
+                      } else if (media.paused || media.ended) {
+                        auditionSource.current = null;
+                      }
                       const handoff = previewHandoff.current;
                       if (appliedSeek && handoff && appliedSeek.id > handoff.seekId) {
                         previewHandoff.current = null;
@@ -2607,6 +2619,7 @@ export function DubPage() {
                     onFocus={openCueOptions}
                     onRegenerate={(id) => generateTargets([id])}
                     regenerationBlocked={regenerationBlock}
+                    canListen={(cue) => Boolean(code && cueRangeForTrack(code, cue))}
                     onListen={
                       code && guide.audioReady && previewTracks.includes(code) && canSeekTrack(code)
                         ? (id) => {

@@ -11,6 +11,19 @@ const browser = await chromium.launch({
 try {
   const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
   page.setDefaultTimeout(12000);
+  const startMedia = (element) => element.evaluate(async (media) => {
+    let timer;
+    try {
+      await Promise.race([
+        media.play(),
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error('Media did not start playing')), 10000);
+        }),
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
+  });
   const seekMonitorVideo = async (video, time) => {
     await video.evaluate((media, target) => {
       media.pause();
@@ -368,7 +381,7 @@ try {
     await player.waitFor({ state: 'visible' });
     assert.equal(await player.evaluate((media) => media.controls), true);
     releaseVideo();
-    await player.evaluate((media) => media.play());
+    await startMedia(player);
     await page.waitForFunction(() => document.querySelector('video')?.currentTime > 0.1);
     await player.evaluate((media) => media.pause());
     await page.getByRole('button', { name: 'Audio only', exact: true }).click();
@@ -709,7 +722,7 @@ try {
   }
   await dubbedPreview.click();
   const rendered = monitor.locator(video ? 'video' : 'audio');
-  await rendered.evaluate((media) => media.play());
+  await startMedia(rendered);
   const playbackUrl = new URL(await rendered.evaluate((media) => media.currentSrc));
   assert.equal(playbackUrl.searchParams.get('lang'), 'es');
   assert.equal(playbackUrl.searchParams.get('v'), 'generation-fixture');
@@ -853,10 +866,14 @@ try {
     });
     await review.waitFor({ state: 'hidden' });
     await regenerateChanged.waitFor();
-    await page.evaluate(async () => {
-      const { setDubTarget } = await import('/src/features/dub/dub-session.ts');
-      setDubTarget('French', 'fr');
-    });
+    await Promise.all([
+      page.waitForRequest((request) => request.url().endsWith('/api/tools/incremental') &&
+        request.postDataJSON().lang === 'fr'),
+      page.evaluate(async () => {
+        const { setDubTarget } = await import('/src/features/dub/dub-session.ts');
+        setDubTarget('French', 'fr');
+      }),
+    ]);
     await regenerateChanged.waitFor({ state: 'hidden', timeout: 5000 });
   } finally {
     await page.evaluate(async (prior) => {
@@ -966,7 +983,7 @@ try {
       const media = document.querySelector('[data-slot="dub-monitor"] video');
       return media?.currentSrc.includes('/preview-video/fixture') && media.readyState >= 2;
     });
-    await picture.evaluate((media) => media.play());
+    await startMedia(picture);
     await page.waitForFunction(() => {
       const media = document.querySelector('[data-slot="dub-monitor"] video');
       return media && media.currentTime > 0.5;

@@ -2,7 +2,7 @@ import { AlertTriangleIcon, ArrowRightIcon, MergeIcon } from 'lucide-react';
 import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
-import type { DubSession } from './dub-session';
+import type { DubSegment, DubSession } from './dub-session';
 import { dubSegmentIssues } from './dub-issue-state';
 import { formatTimestamp } from '@shared/utils/timeFormat';
 const formatSegmentTime = (seconds: number) => formatTimestamp(seconds, { decimals: 3 });
@@ -15,6 +15,7 @@ export function DubIssuesPanel({
   onRegenerate,
   regenerationBlocked,
   onListen,
+  canListen,
 }: {
   session: DubSession;
   disabled: boolean;
@@ -22,6 +23,7 @@ export function DubIssuesPanel({
   onRegenerate?: (id: string) => void;
   regenerationBlocked?: string;
   onListen?: (id: string) => void;
+  canListen?: (segment: DubSegment) => boolean;
   onMerge: (id: string, direction: 'prev' | 'next') => void;
 }) {
   const { t } = useTranslation();
@@ -87,7 +89,7 @@ export function DubIssuesPanel({
                     : t('dub.issue_' + kind + '_solution')}
                 </p>
               </div>
-              {onListen && (
+              {onListen && (canListen?.(segment) ?? true) && (
                 <Button
                   size="xs"
                   variant="outline"

@@ -177,6 +177,7 @@ it('drops a queued cue if its preview could not be verified while loading', () =
   const { container, rerender } = render(preview(true));
   act(() => requestPlaybackRange(sourceKey, 12, 14, 'es', src));
   rerender(preview(false));
+  expect(getPlaybackSeek(sourceKey)).toBeUndefined();
   const video = container.querySelector('video')!;
   Object.defineProperties(video, { duration: { value: 30 }, readyState: { value: 1 } });
   fireEvent.loadedMetadata(video);
