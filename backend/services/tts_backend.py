@@ -2227,8 +2227,41 @@ def prepare_voxcpm_reference(kw: dict) -> None:
         kw["ref_text"] = None
 
 
-def _prepare_voxcpm_ref(path: str) -> str:
-    """Prepare a cloning reference clip for VoxCPM2.
+#: CosyVoice's speech tokenizer asserts on clips of 30 s or more (#4559).
+_COSYVOICE_REF_MAX_S = 25.0
+
+
+def prepare_cosyvoice_reference(kw: dict) -> None:
+    """Cap ``kw["ref_audio"]`` in place for CosyVoice (both adapters).
+
+    Upstream's tokenizer refuses prompt audio longer than 30 s (#4559). A cut
+    clip no longer matches a whole-clip transcript, so the transcript is
+    dropped and the engine takes its transcript-free cross-lingual path, which
+    still clones the voice. Fail-open: any problem leaves the request as is.
+    """
+    if not kw.get("ref_audio"):
+        return
+    kw["ref_audio"] = _prepare_voxcpm_ref(
+        kw["ref_audio"], max_s=_COSYVOICE_REF_MAX_S, label="CosyVoice",
+        prefix="cosyvoice_ref_",
+    )
+    if kw["ref_audio"] in _VOXCPM_CAPPED_REFS:
+        logger.info(
+            "CosyVoice: reference capped at %.0fs (the tokenizer limit is 30s)%s",
+            _COSYVOICE_REF_MAX_S,
+            "; ignoring its whole-clip transcript" if kw.get("ref_text") else "",
+        )
+        kw["ref_text"] = None
+
+
+def _prepare_voxcpm_ref(
+    path: str,
+    *,
+    max_s: float = _VOXCPM_REF_MAX_S,
+    label: str = "VoxCPM2",
+    prefix: str = "voxcpm_ref_",
+) -> str:
+    """Prepare a cloning reference clip for VoxCPM2 (or, via ``max_s``, CosyVoice).
 
     The `voxcpm` package used to trim reference audio itself but no longer
     does — raw user clips reach the model unconditioned. This applies the
@@ -2253,7 +2286,7 @@ def _prepare_voxcpm_ref(path: str) -> str:
 
         abspath = os.path.abspath(path)
         st = os.stat(abspath)
-        cache_key = (abspath, st.st_mtime_ns, st.st_size)
+        cache_key = (abspath, st.st_mtime_ns, st.st_size, max_s)
         cached = _VOXCPM_REF_PREP_CACHE.get(cache_key)
         if cached is not None and (cached == abspath or os.path.exists(cached)):
             return cached
@@ -2275,7 +2308,7 @@ def _prepare_voxcpm_ref(path: str) -> str:
         pad = int(_VOXCPM_REF_EDGE_PAD_S * sr)
         start = max(0, int(voiced[0]) - pad)
         end = min(n, int(voiced[-1]) + 1 + pad)
-        cap = int(_VOXCPM_REF_MAX_S * sr)
+        cap = int(max_s * sr)
         capped = end > start + cap
         end = min(end, start + cap)
 
@@ -2286,22 +2319,22 @@ def _prepare_voxcpm_ref(path: str) -> str:
             return path
 
         import tempfile
-        fd, prepared = tempfile.mkstemp(prefix="voxcpm_ref_", suffix=".wav")
+        fd, prepared = tempfile.mkstemp(prefix=prefix, suffix=".wav")
         os.close(fd)
         sf.write(prepared, audio[start:end], sr)
         _VOXCPM_REF_PREP_CACHE[cache_key] = prepared
         if capped:
             _VOXCPM_CAPPED_REFS.add(prepared)
         logger.info(
-            "VoxCPM2: prepared reference clip %s → %s (%.2fs → %.2fs; "
+            "%s: prepared reference clip %s → %s (%.2fs → %.2fs; "
             "silence trimmed, cap %.0fs)",
-            path, prepared, n / sr, (end - start) / sr, _VOXCPM_REF_MAX_S,
+            label, path, prepared, n / sr, (end - start) / sr, max_s,
         )
         return prepared
     except Exception as e:  # noqa: BLE001 — prep is best-effort by contract
         logger.warning(
-            "VoxCPM2: reference-clip preparation failed for %s — using the "
-            "raw clip: %s", path, e,
+            "%s: reference-clip preparation failed for %s — using the "
+            "raw clip: %s", label, path, e,
         )
         return path
 
@@ -3613,6 +3646,9 @@ class CosyVoiceBackend(TTSBackend):
 
     id = "cosyvoice"
     display_name = "CosyVoice 3 (9 langs, zero-shot, instruct, Apache-2.0)"
+    # prepare_cosyvoice_reference keeps the first _COSYVOICE_REF_MAX_S.
+    max_ref_seconds = _COSYVOICE_REF_MAX_S
+    ref_strategy = "head"
     # instruct + reference → inference_instruct2 (emotion, dialect, pace).
     instruct_directs_delivery = True
     # generate() calls explicit inference_* entry points with no quality
@@ -3710,6 +3746,7 @@ class CosyVoiceBackend(TTSBackend):
         import numpy as np
         self._ensure_loaded()
 
+        prepare_cosyvoice_reference(kw)
         ref_audio = kw.get("ref_audio")
         ref_text = kw.get("ref_text")
         instruct = kw.get("instruct")
