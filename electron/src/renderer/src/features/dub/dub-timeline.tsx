@@ -55,9 +55,11 @@ export function DubTimeline({
   onSelect,
   onPreviewSegment,
   readyIds,
+  auditionBlocked,
   issueSeverities,
 }: {
   readyIds?: ReadonlySet<string>;
+  auditionBlocked?: string;
   issueSeverities?: ReadonlyMap<string, 'error' | 'warning'>;
   segments: DubSegment[];
   disabled: boolean;
@@ -490,6 +492,7 @@ export function DubTimeline({
                       </button>
                     )}
                     {onPreviewSegment &&
+                      (!auditionBlocked || readyIds?.has(segment.id)) &&
                       ((segment.end - segment.start) / duration) * timelineWidth > 100 && (
                         <button
                           type="button"

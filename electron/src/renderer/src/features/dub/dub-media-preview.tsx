@@ -63,12 +63,12 @@ export function DubMediaPreview({
   }, [seek, track]);
   useEffect(() => {
     setFailed(false);
-    rangeEnd.current = undefined;
     if (player.current?.readyState === 0)
       publishPlaybackClock(sourceKey, pending.current?.time ?? 0, 0);
   }, [src, kind, sourceKey]);
   useEffect(
     () => () => {
+      rangeEnd.current = undefined;
       release.current?.();
       release.current = null;
     },

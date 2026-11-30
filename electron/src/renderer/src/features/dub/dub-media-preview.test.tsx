@@ -121,3 +121,25 @@ it('keeps active playback exclusive when saving changes the project key', () => 
     pause.mockRestore();
   }
 });
+
+it('stops at the active cue end even when saving changes the project key', () => {
+  const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
+  const pause = vi.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => {});
+  try {
+    const { container, rerender } = render(
+      <DubMediaPreview src="/video" kind="video" sourceKey="unsaved" />,
+    );
+    const video = container.querySelector('video')!;
+    Object.defineProperty(video, 'readyState', { value: 4 });
+    Object.defineProperty(video, 'duration', { value: 30 });
+    act(() => requestPlaybackRange('unsaved', 12, 14));
+    expect(video.currentTime).toBe(12);
+    rerender(<DubMediaPreview src="/video" kind="video" sourceKey="saved" />);
+    video.currentTime = 14;
+    fireEvent.timeUpdate(video);
+    expect(pause).toHaveBeenCalledOnce();
+  } finally {
+    play.mockRestore();
+    pause.mockRestore();
+  }
+});

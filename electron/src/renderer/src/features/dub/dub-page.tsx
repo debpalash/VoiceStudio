@@ -859,6 +859,7 @@ export function DubPage() {
 
   const previewDubSegment = async (segment: (typeof session.segments)[number]) => {
     if (!session.jobId || previewingSegmentId) return;
+    if (regenerationBlock && !readySpeechIds.has(segment.id)) return;
     segmentPreviewAbort.current?.abort();
     const controller = new AbortController();
     const readyUrl = speechPreviewFor(segment, session, code);
@@ -937,7 +938,7 @@ export function DubPage() {
         ]),
       );
       if (!sameTrack() || revision !== currentRevision) return;
-      if (translationTargetCode(dubSession.state.target) === language) applyDubQc(result.segments);
+      applyDubQc(language, result.segments);
       if (result.flagged_count)
         toast.warning(
           t('dub.qc_result', {
@@ -2020,6 +2021,7 @@ export function DubPage() {
                   onSelect={selectTranscriptSegment}
                   playbackBounds={previewBounds}
                   readyIds={readySpeechIds}
+                  auditionBlocked={regenerationBlock}
                   issueSeverities={issueSeverities}
                   onPreviewSegment={(segment) => void previewDubSegment(segment)}
                 />
@@ -2819,6 +2821,8 @@ export function DubPage() {
                           if (!segment) return null;
                           const translationError = getDubTranslationError(segment, code);
                           const speechReady = readySpeechIds.has(segment.id);
+                          const auditionReason =
+                            !livePreviewEnabled && !speechReady ? regenerationBlock : undefined;
                           const issueSeverity = issueSeverities.get(segment.id);
                           return (
                             <div
@@ -3029,37 +3033,42 @@ export function DubPage() {
                                       </span>
                                     )}
                                     <div className="ml-auto flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover/segment:opacity-100 group-focus-within/segment:opacity-100">
-                                      <Button
-                                        size="icon-xs"
-                                        variant="ghost"
-                                        disabled={
-                                          busy ||
-                                          Boolean(session.recovery) ||
-                                          (!livePreviewEnabled && Boolean(previewingSegmentId))
-                                        }
-                                        aria-label={t('dub.live_preview')}
-                                        aria-busy={
-                                          previewingSegmentId === segment.id ||
-                                          livePreview.liveSegmentId === segment.id
-                                        }
-                                        aria-pressed={livePreview.liveSegmentId === segment.id}
-                                        className={cn(
-                                          livePreview.liveSegmentId === segment.id &&
-                                            'bg-primary/10 text-primary',
+                                      <DisabledReason reason={auditionReason}>
+                                        {(describedBy) => (
+                                          <Button
+                                            size="icon-xs"
+                                            variant="ghost"
+                                            disabled={
+                                              busy ||
+                                              Boolean(session.recovery || auditionReason) ||
+                                              (!livePreviewEnabled && Boolean(previewingSegmentId))
+                                            }
+                                            aria-label={t('dub.live_preview')}
+                                            aria-describedby={describedBy}
+                                            aria-busy={
+                                              previewingSegmentId === segment.id ||
+                                              livePreview.liveSegmentId === segment.id
+                                            }
+                                            aria-pressed={livePreview.liveSegmentId === segment.id}
+                                            className={cn(
+                                              livePreview.liveSegmentId === segment.id &&
+                                                'bg-primary/10 text-primary',
+                                            )}
+                                            onClick={() =>
+                                              livePreviewEnabled
+                                                ? livePreview.onToggle(segment)
+                                                : void previewDubSegment(segment)
+                                            }
+                                          >
+                                            {previewingSegmentId === segment.id ||
+                                            livePreview.liveSegmentId === segment.id ? (
+                                              <LoaderCircleIcon className="animate-spin" />
+                                            ) : (
+                                              <HeadphonesIcon />
+                                            )}
+                                          </Button>
                                         )}
-                                        onClick={() =>
-                                          livePreviewEnabled
-                                            ? livePreview.onToggle(segment)
-                                            : void previewDubSegment(segment)
-                                        }
-                                      >
-                                        {previewingSegmentId === segment.id ||
-                                        livePreview.liveSegmentId === segment.id ? (
-                                          <LoaderCircleIcon className="animate-spin" />
-                                        ) : (
-                                          <HeadphonesIcon />
-                                        )}
-                                      </Button>
+                                      </DisabledReason>
                                       <Menu.Root>
                                         <Menu.Trigger
                                           disabled={busy || Boolean(session.recovery)}

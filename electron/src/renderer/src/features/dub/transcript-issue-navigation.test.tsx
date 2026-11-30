@@ -40,9 +40,11 @@ it('announces zero in the existing status element after the last issue clears', 
   const view = render(navigation([cue('line', { qc_flagged: true })]));
   const status = screen.getByRole('status');
   expect(status).toHaveTextContent('Flagged segments: 1');
+  next().focus();
   view.rerender(navigation([cue('line')]));
   expect(screen.getByRole('status')).toBe(status);
   expect(status).toHaveTextContent('Flagged segments: 0');
+  expect(status).toHaveFocus();
 });
 
 it.each<Partial<DubSegment>>([

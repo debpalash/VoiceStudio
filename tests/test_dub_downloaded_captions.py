@@ -314,6 +314,7 @@ def test_caption_import_prefers_known_spoken_language_to_download_hint(monkeypat
 def test_caption_pass_announces_its_stage_and_keeps_video_percent_separate(monkeypatch, tmp_path):
     import yt_dlp
     from services import dub_pipeline as pipeline
+    from core import url_safety
 
     video = tmp_path / "original.mp4"
     video.write_bytes(b"prepared video fixture")
@@ -341,6 +342,7 @@ def test_caption_pass_announces_its_stage_and_keeps_video_percent_separate(monke
             return str(video)
 
     monkeypatch.setattr(yt_dlp, "YoutubeDL", Downloader)
+    monkeypatch.setattr(url_safety.socket, "getaddrinfo", lambda *a, **k: [(2, 1, 6, "", ("93.184.215.14", 443))])
     monkeypatch.setattr(pipeline, "_ensure_browser_playable_mp4", lambda path: path)
     pipeline.yt_download_sync("https://www.youtube.com/watch?v=fixture", str(tmp_path),
                               fetch_subs=True, progress_hook=progress.append)

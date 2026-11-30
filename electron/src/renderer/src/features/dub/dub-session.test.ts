@@ -59,6 +59,7 @@ it.each(['transport', 'too-large'] as const)(
   },
 );
 import {
+  applyDubQc,
   applyDubTranslationRows,
   replaceDubSegmentTexts,
   restoreDubSegments,
@@ -97,6 +98,25 @@ import {
   recordDubSavedFile,
   flushDubDraft,
 } from './dub-session';
+
+it('keeps verification marks with the language that was checked', () => {
+  const prior = dubSession.state;
+  try {
+    dubSession.setState((current) => ({
+      ...current,
+      target: 'Spanish',
+      segments: [{ id: 'a', start: 0, end: 1, text: 'Hola', text_original: 'Hello' }],
+    }));
+    applyDubQc('fr', [{ seg_id: 'a', drift: 0.5, flagged: true, recognized_text: 'Bonjour' }]);
+    expect(dubSession.state.segments[0].qc_flagged).toBeUndefined();
+    setDubTarget('French', 'fr');
+    expect(dubSession.state.segments[0]).toMatchObject({ qc_flagged: true, qc_recognized: 'Bonjour' });
+    setDubTarget('Spanish', 'es');
+    expect(dubSession.state.segments[0].qc_flagged).toBeUndefined();
+  } finally {
+    dubSession.setState(() => prior);
+  }
+});
 vi.mock('@/lib/api/client', async (load) => ({
   ...(await load<typeof import('@/lib/api/client')>()),
   apiJson: vi.fn(),

@@ -841,6 +841,9 @@ and delivery controls after rendering. Running work shows progress and **Cancel*
 below the transcript. The setup pane's audio-only option plays the saved mix
 without building a video preview.
 
+Verification checks the selected preview language and keeps its cue marks
+with that language. Switch the editor to that language to review its marks.
+
 Native Export asks for a filename and folder. A confirmed save shows the full
 path and **Show in folder**; Cancel never records a destination or completes
 export. The current window shows the confirmed destination. Saved projects retain export completion for the audio revision and omit the local destination path.

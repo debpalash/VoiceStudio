@@ -87,7 +87,15 @@ import type {
   DubAgentTranslationResult,
   RepairAgentId,
 } from '../../../../preload/index.d';
-export interface DubSegment {
+interface DubQcMark {
+  qc_drift?: number;
+  qc_flagged?: boolean;
+  qc_recognized?: string;
+  qc_measured_start?: number;
+  qc_measured_end?: number;
+}
+
+export interface DubSegment extends DubQcMark {
   source_ids?: string[];
   gain?: number;
   speed?: number;
@@ -111,11 +119,7 @@ export interface DubSegment {
   merge_parts?: SegmentPart[];
   merge_parts_original?: SegmentPart[];
   original_duration?: number;
-  qc_drift?: number;
-  qc_flagged?: boolean;
-  qc_recognized?: string;
-  qc_measured_start?: number;
-  qc_measured_end?: number;
+  qcByLang?: Record<string, DubQcMark>;
   translate_error?: string;
   translate_errors?: Record<string, string>;
   translation_skipped?: boolean;
@@ -517,7 +521,17 @@ export const setDubTarget = (target: string, code?: string) => {
     target,
     segments: code || target !== current.target
       ? current.segments.map((segment) => {
-          const scoped = target === current.target ? segment : invalidateQc(segment);
+          const switched = target !== current.target;
+          const scoped = switched ? withoutActiveQc(segment) : segment;
+          const mark = switched && code ? segment.qcByLang?.[code] : undefined;
+          if (mark) {
+            scoped.qc_flagged = mark.qc_flagged === true;
+            if (typeof mark.qc_recognized === 'string') scoped.qc_recognized = mark.qc_recognized;
+            if (Number.isFinite(mark.qc_drift)) scoped.qc_drift = mark.qc_drift;
+            if (Number.isFinite(mark.qc_measured_start))
+              scoped.qc_measured_start = mark.qc_measured_start;
+            if (Number.isFinite(mark.qc_measured_end)) scoped.qc_measured_end = mark.qc_measured_end;
+          }
           if (!code) return scoped;
           const translated = segment.translations?.[code];
           const next = {
@@ -660,13 +674,18 @@ const QC_INVALIDATING_FIELDS = new Set([
   'start',
   'end',
 ]);
-const invalidateQc = (segment: DubSegment): DubSegment => {
+const withoutActiveQc = (segment: DubSegment): DubSegment => {
   const next = { ...segment };
   delete next.qc_drift;
   delete next.qc_flagged;
   delete next.qc_recognized;
   delete next.qc_measured_start;
   delete next.qc_measured_end;
+  return next;
+};
+const invalidateQc = (segment: DubSegment): DubSegment => {
+  const next = withoutActiveQc(segment);
+  delete next.qcByLang;
   return next;
 };
 const patchSegment = (segment: DubSegment, value: Partial<DubSegment>) => {
@@ -1101,6 +1120,7 @@ export function moveResizeDubSegment(id: string, timing: { start: number; end: n
 }
 
 export function applyDubQc(
+  language: string,
   results: Array<{
     seg_id: string;
     drift: number;
@@ -1111,17 +1131,22 @@ export function applyDubQc(
   }>,
 ) {
   const byId = new Map(results.map((result) => [String(result.seg_id), result]));
+  const active = translationTargetCode(dubSession.state.target) === language;
   patch({
     segments: dubSession.state.segments.map((segment, index) => {
       const result = byId.get(String(segment.id)) || byId.get(String(index));
       if (!result) return segment;
-      return {
-        ...segment,
+      const mark: DubQcMark = {
         qc_drift: result.drift,
         qc_flagged: result.flagged,
         qc_recognized: result.recognized_text,
         qc_measured_start: result.measured_start ?? undefined,
         qc_measured_end: result.measured_end ?? undefined,
+      };
+      return {
+        ...segment,
+        ...(active ? mark : undefined),
+        qcByLang: { ...segment.qcByLang, [language]: mark },
       };
     }),
   });

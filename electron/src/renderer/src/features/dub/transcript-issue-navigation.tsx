@@ -1,4 +1,5 @@
 import { ChevronDownIcon, ChevronUpIcon } from 'lucide-react';
+import { useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import type { DubSegment } from './dub-session';
@@ -42,10 +43,23 @@ export function TranscriptIssueNavigation({
   const next = issues.find((index) => index > selectedIndex) ?? issues[0];
   const previous = issues.findLast((index) => index < selectedIndex) ?? issues.at(-1);
   const hasIssues = issues.length > 0;
+  const status = useRef<HTMLSpanElement>(null);
+  const focusWithin = useRef(false);
+  useLayoutEffect(() => {
+    if (!hasIssues && focusWithin.current) {
+      status.current?.focus();
+      focusWithin.current = false;
+    }
+  }, [hasIssues]);
   return (
     <div
       role={hasIssues ? 'group' : undefined}
       aria-label={hasIssues ? t('dubWorkspace.transcriptIssues') : undefined}
+      onFocusCapture={() => { focusWithin.current = hasIssues; }}
+      onBlurCapture={(event) => {
+        if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget))
+          focusWithin.current = false;
+      }}
       className={
         hasIssues
           ? 'col-span-full mt-1 flex min-w-0 flex-wrap items-center gap-1 border-t border-border/50 pt-1'
@@ -54,6 +68,8 @@ export function TranscriptIssueNavigation({
     >
       <span
         role="status"
+        ref={status}
+        tabIndex={-1}
         aria-atomic="true"
         className={hasIssues ? 'mr-auto px-2 text-xs tabular-nums text-muted-foreground' : 'sr-only'}
       >

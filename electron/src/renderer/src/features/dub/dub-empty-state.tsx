@@ -108,7 +108,14 @@ export function DubEmptyState({
         </header>
         {preparation}
         {demo && (
-          <details className="rounded-xl border border-border/60">
+          <details
+            className="rounded-xl border border-border/60"
+            onToggle={(event) => {
+              if (!event.currentTarget.open)
+                event.currentTarget.querySelectorAll<HTMLMediaElement>('audio, video')
+                  .forEach((media) => media.pause());
+            }}
+          >
             <summary className="cursor-pointer rounded-xl px-4 py-3 text-sm font-medium focus-visible:outline-ring">
               {t('demo.dubbing_title')}
             </summary>
