@@ -1952,6 +1952,7 @@
     "render_size": "{{chapters}} cap. · {{lines}} liñas · {{words}} palabras"
   },
   "projectActions": {
+    "open_discard_inputs": "Queres abrir «{{name}}»? Substituirase o borrador actual e borrarase a selección de ficheiros multimedia e subtítulos.",
     "saved_snapshot": "Gardouse a copia. O teu borrador actual segue aberto.",
     "switch": "Cambiar de proxecto",
     "save_new": "Gardar e iniciar outro proxecto",

@@ -22,7 +22,8 @@ import { setWorkspace, useWorkspace } from '@/lib/store/workspace';
 import { displayTitle, formatRelative } from '@/features/clone/format';
 import { isVoiceWorkspaceTake, playbackKindLabelKey, takePlaybackKind, clipTitle } from '@/lib/audio/playback-kind';
 import { formatClock } from '@/components/media-clock';
-import { openDubProject } from '@/features/dub/dub-session';
+import { dubInputSelection, hasStagedDubInputs } from '@/features/dub/dub-input-selection';
+import { dubSession, openDubProject } from '@/features/dub/dub-session';
 import { timestamp, type DubProject } from '@/features/projects/project-format';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
@@ -101,14 +102,13 @@ function DestinationList({ items, primary = false }: { items: Destination[]; pri
   );
 }
 
-type LongformRecent = Extract<HomeRecentProject, { kind: 'longform' }>;
-
 export function HomePage() {
   const { homeLibraryOpen } = useWorkspace();
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const [projectError, setProjectError] = useState<string | null>(null);
-  const [pendingLongform, setPendingLongform] = useState<LongformRecent | null>(null);
+  const [pendingProject, setPendingProject] = useState<HomeRecentProject | null>(null);
+  const [openingProject, setOpeningProject] = useState(false);
   const { data: profiles = [] } = useProfiles();
   const { data: exports = [] } = useQuery({
     queryKey: ['export-history'],
@@ -211,31 +211,41 @@ export function HomePage() {
         }
       : null;
   const otherProjects = (take ? recentProjects : recentProjects.slice(1)).slice(0, 4);
-  const openProject = async (item: HomeRecentProject) => {
+  const openProject = (item: HomeRecentProject) => {
     setProjectError(null);
+    if (longformSession.state.active) {
+      setProjectError(t('audiobook.blocked.busy'));
+      return;
+    }
+    setPendingProject(item);
+  };
+  const confirmProject = async () => {
+    const item = pendingProject;
+    if (!item || openingProject) return;
+    if (longformSession.state.active) {
+      setProjectError(t('audiobook.blocked.busy'));
+      return;
+    }
     if (item.kind === 'dub') {
+      const snapshot = dubSession.state;
+      const selectedInputs = dubInputSelection.state;
+      setOpeningProject(true);
       try {
         const project = await apiJson<DubProject>(
           '/projects/' + encodeURIComponent(item.project.id),
         );
-        if (openDubProject(project)) await navigate({ to: '/dub' });
-        else setProjectError(t('audiobook.blocked.busy'));
+        if (dubSession.state !== snapshot || dubInputSelection.state !== selectedInputs) {
+          setProjectError(t('projects.draft_changed'));
+        } else if (longformSession.state.active || !openDubProject(project)) {
+          setProjectError(t('audiobook.blocked.busy'));
+        } else {
+          await navigate({ to: '/dub' });
+        }
       } catch (error) {
         setProjectError(describeError(error));
+      } finally {
+        setOpeningProject(false);
       }
-      return;
-    }
-    if (longformSession.state.active) {
-      setProjectError(t('audiobook.blocked.busy'));
-      return;
-    }
-    // Same rule as the Stories/Audiobook project list: opening replaces the
-    // working draft, so ask first. Cancelling leaves the draft untouched.
-    setPendingLongform(item);
-  };
-  const openLongformProject = async (item: LongformRecent) => {
-    if (longformSession.state.active) {
-      setProjectError(t('audiobook.blocked.busy'));
       return;
     }
     if (
@@ -279,7 +289,7 @@ export function HomePage() {
       openTake(take);
       await navigate({ to: take.mode === 'design' ? '/design' : '/clone' });
     } else if (project) {
-      await openProject(project);
+      openProject(project);
     }
   };
   return (
@@ -290,14 +300,23 @@ export function HomePage() {
         </p>
       )}
       <ConfirmDialog
-        open={pendingLongform !== null}
+        open={pendingProject !== null}
         onOpenChange={(open) => {
-          if (!open) setPendingLongform(null);
+          if (!open && !openingProject) setPendingProject(null);
         }}
-        title={pendingLongform?.project.name ?? ''}
-        description={t('projectActions.open', { name: pendingLongform?.project.name ?? '' })}
+        title={pendingProject?.project.name ?? ''}
+        description={t(
+          pendingProject?.kind === 'dub' && hasStagedDubInputs()
+            ? 'projectActions.open_discard_inputs'
+            : 'projectActions.open',
+          { name: pendingProject?.project.name ?? '' },
+        )}
         destructive
-        onConfirm={() => (pendingLongform ? openLongformProject(pendingLongform) : undefined)}
+        confirmDisabled={openingProject}
+        onConfirm={async () => {
+          await confirmProject();
+          setPendingProject(null);
+        }}
       />
       <WorkspaceHeader>
         <h1 className="text-sm font-medium">{t('nav.home')}</h1>

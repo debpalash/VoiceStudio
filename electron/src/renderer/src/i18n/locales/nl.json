@@ -1755,6 +1755,7 @@
     "story": "Verhaal"
   },
   "projectActions": {
+    "open_discard_inputs": "‘{{name}}’ openen? Hiermee vervang je het huidige concept en wis je de selectie van media en ondertitels.",
     "saved_snapshot": "De momentopname is opgeslagen. Je huidige concept blijft open.",
     "switch": "Wisselen van project",
     "save_new": "Opslaan en nieuw project starten",

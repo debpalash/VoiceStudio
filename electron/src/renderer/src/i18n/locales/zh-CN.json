@@ -1755,6 +1755,7 @@
     "voice_profiles": "声音配置"
   },
   "projectActions": {
+    "open_discard_inputs": "要打开“{{name}}”吗？这将替换当前草稿并清除所选的媒体和字幕。",
     "saved_snapshot": "已保存快照。当前草稿仍处于打开状态。",
     "switch": "切换项目",
     "save_new": "保存并新建项目",

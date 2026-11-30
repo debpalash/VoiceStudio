@@ -1952,6 +1952,7 @@
     "render_size": "{{chapters}} ch. · {{lines}} lines · {{words}} words"
   },
   "projectActions": {
+    "open_discard_inputs": "Open “{{name}}”? This replaces the current draft and clears the selected media and subtitles.",
     "saved_snapshot": "The snapshot was saved. Your current draft is still open.",
     "switch": "Switch project",
     "save_new": "Save and start new",

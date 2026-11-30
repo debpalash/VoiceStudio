@@ -1755,6 +1755,7 @@
     "story": "Berättelse"
   },
   "projectActions": {
+    "open_discard_inputs": "Vill du öppna ”{{name}}”? Det aktuella utkastet ersätts och valet av mediefiler och undertexter rensas.",
     "saved_snapshot": "Ögonblicksbilden sparades. Ditt aktuella utkast är fortfarande öppet.",
     "switch": "Byt projekt",
     "save_new": "Spara och starta nytt projekt",

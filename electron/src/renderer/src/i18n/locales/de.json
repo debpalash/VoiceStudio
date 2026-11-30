@@ -1755,6 +1755,7 @@
     "story": "Geschichte"
   },
   "projectActions": {
+    "open_discard_inputs": "„{{name}}“ öffnen? Dadurch wird der aktuelle Entwurf ersetzt und die Auswahl von Medien und Untertiteln gelöscht.",
     "saved_snapshot": "Die Momentaufnahme wurde gespeichert. Dein aktueller Entwurf bleibt geöffnet.",
     "switch": "Projekt wechseln",
     "save_new": "Speichern und neues Projekt starten",

@@ -71,10 +71,13 @@ For the live Electron smoke, start a backend using an isolated
 `bunx --no-install vite --config tests/renderer-smoke.vite.config.mjs`
 using the same backend port. Set `VOICESTUDIO_UI_URL` to the printed renderer
 origin, then run `node tests/dub-live-youtube.mjs` with those three variables.
-It uses a fresh Electron profile and prints the path of the exported MP4. The
-test chooses a temporary destination in place of the operating-system dialog.
+The test uses a fresh Electron profile and chooses a temporary export destination.
+Set `VOICESTUDIO_KEEP_SMOKE_ARTIFACTS=1` to keep the MP4 and print its directory.
 
 ## Prepare media and subtitles before starting
+
+Opening a saved dub asks before replacing the draft and warns when selected media
+or subtitles are waiting to be prepared.
 
 Local-file preparation offers **Keep music and ambience**, initially on (as
 before) and remembered for later uploads. Choosing voice only skips both Demucs

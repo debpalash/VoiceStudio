@@ -399,7 +399,7 @@ export function DubTimeline({
               requestPlaybackSeek(
                 playbackSource,
                 ((event.clientX - bounds.left) / bounds.width) * duration,
-                { deferClamping: true },
+                { track: playbackTrack, deferClamping: true },
               );
           }}
           className="relative h-12 touch-none overflow-hidden rounded-lg border border-border/50 bg-muted/20 [background-image:repeating-linear-gradient(90deg,transparent_0,transparent_calc(10%_-_1px),color-mix(in_oklch,var(--border),transparent_55%)_10%)] [@media(max-height:700px)]:h-9"

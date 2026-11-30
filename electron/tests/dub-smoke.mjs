@@ -776,16 +776,19 @@ try {
       await seeked;
       return media.currentTime;
     });
-    const priorPlayback = await page.evaluate(async () => {
+    const priorFrenchState = await page.evaluate(async () => {
       const { dubSession } = await import('/src/features/dub/dub-session.ts');
-      const prior = dubSession.state.cuePlaybackByLang;
-      const id = dubSession.state.segments[0].id;
+      const { cuePlaybackByLang, multiTargets, target, segments } = dubSession.state;
+      const id = segments[0].id;
       dubSession.setState((state) => ({
         ...state,
         tracks: [...state.tracks, 'fr'],
-        cuePlaybackByLang: { ...prior, fr: { [id]: { start: 2.4, end: 2.8 } } },
+        cuePlaybackByLang: { ...cuePlaybackByLang, fr: { [id]: { start: 2.4, end: 2.8 } } },
+        segments: segments.map((cue) => cue.id === id
+          ? { ...cue, translations: { ...cue.translations, fr: 'Bonjour du moniteur' } }
+          : cue),
       }));
-      return prior;
+      return { cuePlaybackByLang, multiTargets, target, segments };
     });
     const french = monitor.getByRole('button', { name: 'French', exact: true });
     const requestedFrench = () =>
@@ -828,10 +831,49 @@ try {
         media.paused && media.currentTime >= 2.8 && media.currentTime < 3.25;
     });
     assert.ok(Math.abs(await page.evaluate(() => globalThis.__frenchCueStart) - 2.4) < 0.05);
-    await page.evaluate(async ({ tracks, priorPlayback }) => {
+    await picture.evaluate((media) => {
+      media.currentTime = 2.5;
+      media.dispatchEvent(new Event('timeupdate'));
+    });
+    const editMonitorCue = monitor.locator('[data-slot="dub-monitor-cue"]')
+      .getByRole('button', { name: 'Edit', exact: true });
+    const auditionUrl = /\/api\/dub\/(?:preview\/fixture\/0\?lang=es|preview-segment\/fixture)$/;
+    let finishAudition;
+    const auditionResponse = new Promise((resolve) => { finishAudition = resolve; });
+    const auditionRoute = async (route) => {
+      await auditionResponse;
+      await route.fulfill({ contentType: 'audio/wav', body: wave }).catch(() => {});
+    };
+    await page.route(auditionUrl, auditionRoute);
+    try {
+      await Promise.all([
+        page.waitForRequest((request) => auditionUrl.test(request.url())),
+        timeline.locator('[data-timeline-segment]').first()
+          .getByRole('button', { name: 'Live preview', exact: true }).click(),
+      ]);
+      await Promise.all([
+        page.waitForEvent('requestfailed', (request) => auditionUrl.test(request.url())),
+        editMonitorCue.click(),
+      ]);
+    } finally {
+      finishAudition();
+      await page.unroute(auditionUrl, auditionRoute);
+    }
+    const frenchEditor = segmentRows.first().locator('textarea[data-segment-id]');
+    await frenchEditor.waitFor();
+    assert.equal(await frenchEditor.inputValue(), 'Bonjour du moniteur');
+    await frenchEditor.fill('Bonjour corrigé');
+    await frenchEditor.press('Escape');
+    const cueTranslations = await page.evaluate(async () => {
       const { dubSession } = await import('/src/features/dub/dub-session.ts');
-      dubSession.setState((state) => ({ ...state, tracks, cuePlaybackByLang: priorPlayback }));
-    }, { tracks, priorPlayback });
+      return dubSession.state.segments[0].translations;
+    });
+    assert.equal(cueTranslations.fr, 'Bonjour corrigé');
+    assert.equal(cueTranslations.es, priorFrenchState.segments[0].translations.es);
+    await page.evaluate(async ({ tracks, priorFrenchState }) => {
+      const { dubSession } = await import('/src/features/dub/dub-session.ts');
+      dubSession.setState((state) => ({ ...state, ...priorFrenchState, tracks }));
+    }, { tracks, priorFrenchState });
   }
   await monitor.getByRole('button', { name: 'Export', exact: true }).click();
   assert.equal(

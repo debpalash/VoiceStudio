@@ -36,6 +36,11 @@ export const dubInputSelection = new Store<DubInputSelection>({
   submitting: false,
 });
 
+export function hasStagedDubInputs(): boolean {
+  const { media, captions, translatedCaptions } = dubInputSelection.state;
+  return Boolean(media || captions || translatedCaptions);
+}
+
 export function setDubInputSelection(patch: Partial<DubInputSelection>) {
   dubInputSelection.setState((current) => ({ ...current, ...patch }));
   if (patch.separateBackground !== undefined) {

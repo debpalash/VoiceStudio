@@ -1755,6 +1755,7 @@
     "voice_profiles": "음성 프로필"
   },
   "projectActions": {
+    "open_discard_inputs": "‘{{name}}’을(를) 열까요? 현재 초안이 바뀌고 선택한 미디어와 자막이 해제됩니다.",
     "saved_snapshot": "스냅샷을 저장했습니다. 현재 초안은 계속 열려 있습니다.",
     "switch": "프로젝트 전환",
     "save_new": "저장 후 새 프로젝트 시작",

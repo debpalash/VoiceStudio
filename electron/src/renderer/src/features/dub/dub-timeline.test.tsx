@@ -2,6 +2,7 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { DubTimeline } from './dub-timeline';
 import { moveResizeDubSegment } from './dub-session';
+import { requestPlaybackSeek } from '@/lib/audio/playback-clock';
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock('./dub-session', () => ({ deleteDubSegment: vi.fn(), moveResizeDubSegment: vi.fn() }));
 vi.mock('@/lib/audio/playback-clock', () => ({ usePlaybackClock: () => ({ duration: 1980, time: 0 }), requestPlaybackRange: vi.fn(), requestPlaybackSeek: vi.fn() }));
@@ -10,6 +11,26 @@ beforeEach(() => {
   vi.stubGlobal('ResizeObserver', class { observe() {} disconnect() {} });
 });
 afterEach(() => { cleanup(); vi.restoreAllMocks(); vi.unstubAllGlobals(); });
+it('seeks on the timeline for the track that was visible when it was clicked', () => {
+  render(
+    <DubTimeline
+      segments={[]}
+      disabled={false}
+      selectedId={null}
+      onSelect={vi.fn()}
+      playbackSource="dub-project"
+      playbackTrack="es"
+      mediaDuration={1980}
+    />,
+  );
+  const timeline = screen.getByRole('listbox');
+  vi.spyOn(timeline, 'getBoundingClientRect').mockReturnValue(new DOMRect(100, 0, 400, 48));
+  fireEvent.click(timeline, { clientX: 200 });
+  expect(requestPlaybackSeek).toHaveBeenCalledWith('dub-project', 495, {
+    track: 'es',
+    deferClamping: true,
+  });
+});
 it('keeps short segments proportional on long recordings and offers zoom', () => {
   render(<DubTimeline segments={[{id:'a',start:0,end:1,text:'a',text_original:'a'},{id:'b',start:2,end:3,text:'b',text_original:'b'}]}
     disabled={false} mediaDuration={1980} selectedId={null} onSelect={vi.fn()} />);

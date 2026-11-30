@@ -1755,6 +1755,7 @@
     "story": "故事"
   },
   "projectActions": {
+    "open_discard_inputs": "要開啟「{{name}}」嗎？這將取代目前的草稿，並清除所選的媒體和字幕。",
     "saved_snapshot": "已儲存快照。目前的草稿仍保持開啟。",
     "switch": "切換專案",
     "save_new": "儲存並建立新專案",

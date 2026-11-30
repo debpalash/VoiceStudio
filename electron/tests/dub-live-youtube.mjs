@@ -1,8 +1,8 @@
 // Explicit live smoke. Start the QA backend and renderer first (docs/electron-dubbing.md).
 import assert from 'node:assert/strict';
-import { mkdtemp, stat } from 'node:fs/promises';
+import { mkdtemp, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { basename, join, resolve } from 'node:path';
+import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { _electron as electron } from 'playwright';
 
@@ -11,21 +11,22 @@ assert(
   renderer && process.env.OMNIVOICE_DATA_DIR && process.env.OMNIVOICE_PORT,
   'Set VOICESTUDIO_UI_URL, OMNIVOICE_PORT and an isolated OMNIVOICE_DATA_DIR',
 );
-const output = await mkdtemp(join(tmpdir(), 'voicestudio-dub-live-'));
+const tempRoot = resolve(tmpdir());
+const output = await mkdtemp(join(tempRoot, 'voicestudio-dub-live-'));
 const movie = join(output, 'dub.mp4');
 const main = fileURLToPath(new URL('../out/main/index.js', import.meta.url));
-const app = await electron.launch({
-  args: [main, '--user-data-dir=' + join(output, 'profile')],
-  env: {
-    ...process.env,
-    ELECTRON_RENDERER_URL: renderer,
-    VOICESTUDIO_ALLOW_MULTIPLE_INSTANCES: '1',
-    VOICESTUDIO_ELECTRON_PROXY_PORT: '0',
-    OMNIVOICE_DATA_DIR: resolve(process.env.OMNIVOICE_DATA_DIR),
-  },
-});
-
+let app;
 try {
+  app = await electron.launch({
+    args: [main, '--user-data-dir=' + join(output, 'profile')],
+    env: {
+      ...process.env,
+      ELECTRON_RENDERER_URL: renderer,
+      VOICESTUDIO_ALLOW_MULTIPLE_INSTANCES: '1',
+      VOICESTUDIO_ELECTRON_PROXY_PORT: '0',
+      OMNIVOICE_DATA_DIR: resolve(process.env.OMNIVOICE_DATA_DIR),
+    },
+  });
   const origin = new URL(renderer).origin;
   const page =
     app.windows().find((window) => new URL(window.url() || 'about:blank').origin === origin) ||
@@ -92,5 +93,13 @@ try {
   assert((await stat(movie)).size > 1000);
   console.log('Passed live Electron import, translation, generation, playback and export.', basename(movie));
 } finally {
-  await app.close();
+  try {
+    await app?.close();
+  } finally {
+    if (process.env.VOICESTUDIO_KEEP_SMOKE_ARTIFACTS === '1') {
+      console.log('Smoke artifacts:', output);
+    } else if (dirname(output) === tempRoot) {
+      await rm(output, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
+    }
+  }
 }

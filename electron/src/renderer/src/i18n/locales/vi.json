@@ -1755,6 +1755,7 @@
     "story": "Truyện"
   },
   "projectActions": {
+    "open_discard_inputs": "Bạn có muốn mở “{{name}}” không? Bản nháp hiện tại sẽ được thay thế và lựa chọn tệp đa phương tiện, phụ đề sẽ bị xóa.",
     "saved_snapshot": "Đã lưu bản sao. Bản nháp hiện tại vẫn đang mở.",
     "switch": "Chuyển dự án",
     "save_new": "Lưu và bắt đầu dự án mới",

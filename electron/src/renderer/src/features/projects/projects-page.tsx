@@ -73,7 +73,7 @@ import {
   attachDubProject,
   detachDubProject,
 } from '../dub/dub-session';
-import { dubInputSelection } from '../dub/dub-input-selection';
+import { dubInputSelection, hasStagedDubInputs } from '../dub/dub-input-selection';
 import { timestamp, type DubProject } from './project-format';
 import { RenderDisclosure, renderRecipe, type RenderRecord } from './render-details';
 
@@ -894,7 +894,12 @@ export function ProjectsPage() {
                               />
                             ) : (
                               <span className="flex-1">
-                                {t('projectActions.open', { name: row.name })}
+                                {t(
+                                  row.projectKind === 'dub' && hasStagedDubInputs()
+                                    ? 'projectActions.open_discard_inputs'
+                                    : 'projectActions.open',
+                                  { name: row.name },
+                                )}
                               </span>
                             )}
                             <Button

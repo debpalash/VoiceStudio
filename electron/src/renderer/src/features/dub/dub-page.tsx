@@ -141,7 +141,11 @@ import {
   resetPlaybackClock,
 } from '@/lib/audio/playback-clock';
 import { beginAppActivity } from '@/lib/app-activity';
-import { TRANSLATION_TARGET_LABELS, translationTargetCode } from '@/lib/translation-targets';
+import {
+  TRANSLATION_TARGET_LABELS,
+  translationTargetCode,
+  translationTargetLabel,
+} from '@/lib/translation-targets';
 import { cn } from '@/lib/utils';
 import {
   useDubSession,
@@ -499,6 +503,7 @@ export function DubPage() {
     (previewTracks.includes(preferred) || (!session.subtitleOnly && preferred === 'original'))
       ? preferred
       : defaultTrack || 'original';
+  const previewLanguage = translationTargetLabel(preview);
   const setPreview = (track: string) => setPreviewChoice({ job: session.jobId, track });
   const hasMonitor = Boolean(
     session.jobId &&
@@ -553,10 +558,10 @@ export function DubPage() {
   }, []);
   const switchEditingLanguage = useCallback(
     (next: { lang: string; code: string }) => {
-      if (!code || next.code === code) return;
+      if (next.code === code) return;
       setDubMultiTargets([
         ...(session.multiTargets || []).filter((item) => item.code !== next.code),
-        { lang: target, code },
+        ...(code ? [{ lang: target, code }] : []),
       ]);
       setTarget(next.lang, next.code);
     },
@@ -816,6 +821,12 @@ export function DubPage() {
     setSegmentPreview(null);
     setPreviewingSegmentId(null);
   }, [livePreview.stop]);
+  const auditionTarget = useRef(target);
+  useLayoutEffect(() => {
+    if (auditionTarget.current === target) return;
+    auditionTarget.current = target;
+    clearAuditions();
+  }, [target, clearAuditions]);
   const removeVideo = async () => {
     if (!sourceRemovable || !(await removeDubSource())) return;
     clearAuditions();
@@ -909,13 +920,13 @@ export function DubPage() {
       });
       const url = createObjectUrl(await response.blob());
       if (!url) throw new Error(t('player.unavailable'));
-      if (controller.signal.aborted) {
+      if (controller.signal.aborted || dubSession.state.target !== target) {
         revokeObjectUrl(url);
         return;
       }
       setSegmentPreview({ jobId: session.jobId, id: segment.id, url });
     } catch (error) {
-      if (!isAbortError(error))
+      if (!controller.signal.aborted && !isAbortError(error))
         toast.error(t('tts_errors.error_prefix', { message: describeError(error) }));
     } finally {
       finishActivity();
@@ -2029,8 +2040,12 @@ export function DubPage() {
                     playbackSource={playbackSource}
                     segments={session.segments}
                     playbackBounds={previewBounds}
-                    disabled={busy || Boolean(session.recovery)}
+                    disabled={busy || Boolean(session.recovery) || (preview !== 'original' && !previewLanguage)}
                     onEdit={(id) => {
+                      if (preview !== 'original' && preview !== code) {
+                        if (!previewLanguage) return;
+                        switchEditingLanguage({ lang: previewLanguage, code: preview });
+                      }
                       selectTranscriptSegment(id, false);
                       setEditingSegmentId(id);
                     }}
