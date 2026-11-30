@@ -14225,7 +14225,7 @@
   },
   "/dub/preview-video/{job_id}": {
    "get": {
-    "description": "Return an inline-playable MP4 with the chosen dubbed track as sole audio.\n\nCache each mux by the published track and background combination.",
+    "description": "Return an inline-playable MP4 with the chosen dubbed track as sole audio.\n\nCaches per lang+preserve_bg combination under exports/preview_{lang}_{bg}.mp4.\nCache is invalidated when the underlying dubbed track mtime is newer than the cache.",
     "operationId": "dub_preview_video_dub_preview_video__job_id__get",
     "parameters": [
      {
@@ -14296,7 +14296,7 @@
     "summary": "Dub Preview Video"
    },
    "head": {
-    "description": "Return an inline-playable MP4 with the chosen dubbed track as sole audio.\n\nCache each mux by the published track and background combination.",
+    "description": "Return an inline-playable MP4 with the chosen dubbed track as sole audio.\n\nCaches per lang+preserve_bg combination under exports/preview_{lang}_{bg}.mp4.\nCache is invalidated when the underlying dubbed track mtime is newer than the cache.",
     "operationId": "dub_preview_video_dub_preview_video__job_id__head",
     "parameters": [
      {

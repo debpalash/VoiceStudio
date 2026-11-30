@@ -1313,7 +1313,8 @@ async def dub_preview_video(
 ):
     """Return an inline-playable MP4 with the chosen dubbed track as sole audio.
 
-    Cache each mux by the published track and background combination.
+    Caches per lang+preserve_bg combination under exports/preview_{lang}_{bg}.mp4.
+    Cache is invalidated when the underlying dubbed track mtime is newer than the cache.
     """
     # Strict allowlist on the path param BEFORE it reaches any filesystem
     # path or ffmpeg argv (exports dir, preview/retime work paths) — same
