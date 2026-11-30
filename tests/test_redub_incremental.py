@@ -274,7 +274,8 @@ def test_incremental_plan_respects_inherited_synthesis_settings(patched_generate
     assert model.calls == ["Buenos dias"]
 
 
-def test_incremental_uses_new_tier_for_implicit_steps(patched_generate, monkeypatch):
+@pytest.mark.parametrize("quality", [{"num_step": None}, {"guidance_scale": 2.5}])
+def test_incremental_uses_new_tier_for_implicit_steps(patched_generate, monkeypatch, quality):
     from api.routers.tools import IncrementalReq, plan_incremental
     from services import performance_profiles
 
@@ -282,10 +283,10 @@ def test_incremental_uses_new_tier_for_implicit_steps(patched_generate, monkeypa
     steps = 16
     monkeypatch.setattr(performance_profiles, "tts_defaults", lambda _engine: {"num_step": steps})
     segments = [{"start": 0.0, "end": 1.0, "text": "Buenos dias"}]
-    body = _body(segments, num_step=None)
+    body = _body(segments, num_step=None, guidance_scale=quality.get("guidance_scale", 2.0))
     done = next(event for event in run(body) if event["type"] == "done")
     request = IncrementalReq(
-        segments=[{**segments[0], "id": "0", "num_step": None}],
+        segments=[{**segments[0], "id": "0", **quality}],
         lang="es",
         language="Auto",
         stored_hashes=done["seg_hashes"],

@@ -1253,6 +1253,7 @@ try {
     await page.getByRole('button', { name: 'File actions', exact: true }).click();
     await page.getByRole('menuitem', { name: 'Use link', exact: true }).click();
   };
+  await revealSetup();
   assert.equal(
     await page.locator('[data-slot="dub-source-row"]').getByRole('button').count(),
     1,
@@ -1648,8 +1649,8 @@ try {
     }));
   });
   await page.getByText('Flagged segments: 0', { exact: true }).waitFor();
-  assert.equal(await nextIssue.count(), 0);
-  assert.equal(await previousIssue.count(), 0);
+  assert.equal(await page.getByRole('button', { name: 'Next issue', exact: true }).count(), 0);
+  assert.equal(await page.getByRole('button', { name: 'Previous issue', exact: true }).count(), 0);
 
   // A later successful translation clears the scalar error, but an earlier
   // language's failure must remain discoverable when switching back to it.
@@ -1706,7 +1707,7 @@ try {
     ]);
   });
   await page.getByText('Flagged segments: 0', { exact: true }).waitFor();
-  assert.equal(await nextIssue.count(), 0);
+  assert.equal(await page.getByRole('button', { name: 'Next issue', exact: true }).count(), 0);
   assert.equal(await translationRow.locator('[title*="French translation failed"]').count(), 0);
   // Saved copies can share both the source job and every cue ID.
   const currentSelection = translationRow.getByRole('checkbox').first();

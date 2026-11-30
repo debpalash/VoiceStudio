@@ -136,8 +136,14 @@ function OpenDubGenerationReview({
       }
       if (!controller.signal.aborted) setResult({ request, plans });
     })().catch((error) => {
-      if (!isAbortError(error) && !controller.signal.aborted)
-        setResult({ request, plans: [], error: describeError(error) });
+      if (!isAbortError(error) && !controller.signal.aborted) {
+        setResult((previous) => ({
+          request,
+          plans: previous?.request.encoded === encoded && previous.request.jobId === jobId
+            ? previous.plans : [],
+          error: describeError(error),
+        }));
+      }
     });
     return () => controller.abort();
   }, [request]);
@@ -205,7 +211,7 @@ function OpenDubGenerationReview({
           <LoaderCircleIcon className="size-4 animate-spin" />
           {t('dub.plan_checking')}
         </p>
-      ) : current.error ? (
+      ) : current.error && (
         <div role="alert" className="space-y-2 text-sm">
           <p>{current.error}</p>
           <Button
@@ -218,7 +224,8 @@ function OpenDubGenerationReview({
             {t('common.retry')}
           </Button>
         </div>
-      ) : (
+      )}
+      {current && (!current.error || (readinessMessage && current.plans.length > 0)) && (
         <div className="max-h-[45vh] space-y-3 overflow-auto">
           {current.plans.map((row) => (
             <section key={row.language} className="rounded-lg border border-border/50 p-3">

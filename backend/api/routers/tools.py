@@ -100,10 +100,13 @@ class IncrementalReq(BaseModel):
 def plan_incremental(req: IncrementalReq):
     from services.pronunciation import speech_text_preparer
 
-    # An explicit null requests the current performance tier. Older clients
-    # omit the key and keep their existing fingerprint behavior.
+    # Quality-aware requests can inherit steps from the performance tier.
+    # Clients that omit both keys keep their existing fingerprint behavior.
+    def uses_profile_steps(seg: dict) -> bool:
+        return seg.get("num_step") is None and ("num_step" in seg or "guidance_scale" in seg)
+
     profile_steps = None
-    if any("num_step" in seg and seg["num_step"] is None for seg in req.segments):
+    if any(uses_profile_steps(seg) for seg in req.segments):
         from services.performance_profiles import tts_defaults
         from services.tts_backend import active_backend_id
 
@@ -115,7 +118,7 @@ def plan_incremental(req: IncrementalReq):
             seg.get("text") or "", seg.get("target_lang") or req.language or req.lang,
             profile_id=seg.get("profile_id"),
         )}
-        if "num_step" in seg and seg["num_step"] is None:
+        if uses_profile_steps(seg):
             prepared["num_step"] = profile_steps
         segments.append(prepared)
     return incremental.plan_incremental(

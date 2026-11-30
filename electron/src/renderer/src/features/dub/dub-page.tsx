@@ -1023,12 +1023,16 @@ export function DubPage() {
     const language = verificationLanguage;
     const publication = verificationPublication;
     if (!session.jobId || !language || !publication || qcAbort.current || narrationPending) return;
-    const sameTrack = () =>
-      dubSession.state.jobId === session.jobId &&
-      dubSession.state.playbackDraftId === session.playbackDraftId &&
-      dubSession.state.publishedRevisionByLang?.[language] === session.publishedRevisionByLang?.[language] &&
-      dubSession.state.fingerprintsByLang?.[language] === session.fingerprintsByLang?.[language] &&
-      queryClient.getQueryData<typeof publishedPlayback.data>(publishedPlaybackKey)?.mixes[language]?.revision === publication;
+    const sameTrack = () => {
+      const current = dubSession.state;
+      return current.jobId === session.jobId &&
+        current.playbackDraftId === session.playbackDraftId &&
+        current.publishedRevisionByLang?.[language] === session.publishedRevisionByLang?.[language] &&
+        current.fingerprintsByLang?.[language] === session.fingerprintsByLang?.[language] &&
+        queryClient.getQueryData<typeof publishedPlayback.data>([
+          publishedPlaybackKey[0], playbackSource, current.publishedRevisionByLang,
+        ])?.mixes[language]?.revision === publication;
+    };
     const revisionFor = (snapshot: typeof session) => {
       const isEditedLanguage = translationTargetCode(snapshot.target) === language;
       return JSON.stringify(snapshot.segments.map((cue) => [

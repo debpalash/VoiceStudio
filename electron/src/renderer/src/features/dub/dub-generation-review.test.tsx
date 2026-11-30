@@ -82,9 +82,9 @@ it('plans each language with its own text even when a source cue is empty', asyn
   />);
   await waitFor(() => expect(apiJson).toHaveBeenCalledTimes(2));
   const bodies = vi.mocked(apiJson).mock.calls.map(([, init]) => JSON.parse(init!.body as string));
-  expect(bodies.map((body) => body.segments.map((cue: {text: string}) => cue.text))).toEqual([
-    ['Hello', ''],
-    ['Hola', 'Una linea'],
+  expect(bodies.map((body) => [body.language_code, body.segments.map((cue: { text: string }) => cue.text)])).toEqual([
+    ['en', ['Hello', '']],
+    ['es', ['Hola', 'Una linea']],
   ]);
 });
 it('blocks start when inspection fails and allows a fresh check', async () => {
@@ -121,11 +121,12 @@ it('waits for fresh counts when readiness changes after a successful plan', asyn
   let finish!: (result: DubGenerationPlan) => void;
   vi.mocked(apiJson)
     .mockResolvedValueOnce(plan)
-    .mockResolvedValueOnce(plan)
+    .mockRejectedValueOnce(new Error('engine loading'))
     .mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
   const { rerender } = render(<DubGenerationReview {...props} />);
   await screen.findByText('1');
   rerender(<DubGenerationReview {...props} readinessMessage="Engine loading" />);
+  await screen.findByRole('alert');
   await screen.findByText('1');
   rerender(<DubGenerationReview {...props} />);
   expect(screen.getByRole('button', { name: 'dub.plan_checking' })).toBeDisabled();
