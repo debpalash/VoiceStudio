@@ -315,7 +315,10 @@ ITEMS: tuple[Item, ...] = (
         "settings", "llm", reader=_read_llm, writer=_write_llm,
         extra_sources=(("settings", _LLM_PROVIDER),),
         prefixes=(("settings", "llm.model."), ("settings", "llm_skill.")),
-        keys=frozenset({"provider", "model", "skills"}),
+        # baseUrl stays a managed key although it is never read or written:
+        # an unmanaged key is carried over from the merge base, which would
+        # re-upload an endpoint synced by an older version (#4569).
+        keys=frozenset({"provider", "model", "baseUrl", "skills"}),
     ),
     Item("shortcuts", "global", {"dictation.toggle": Local(SHORTCUT_KEY)}),
     Item("favorites", "gallery", reader=_read_favorites, writer=_write_favorites,
