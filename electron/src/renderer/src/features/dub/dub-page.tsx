@@ -531,7 +531,7 @@ export function DubPage() {
     )),
     staleTime: 0,
     refetchOnWindowFocus: true,
-    retry: false,
+    retry: 1,
     queryFn: async ({ signal }) => {
       const id = encodeURIComponent(session.jobId || '');
       const result = await apiJson<{ tracks: unknown; source_voices?: unknown }>(`/dub/tracks/${id}?playback=true`, {

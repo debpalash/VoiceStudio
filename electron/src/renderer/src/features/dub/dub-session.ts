@@ -535,7 +535,7 @@ function segmentsForDubTarget(segments: DubSegment[], code: string | undefined, 
       agent_generated_lang: segment.agent_generated_langs?.includes(code) ? code : undefined,
     };
     // Untouched source words regain their imported caption markup (#2295).
-    return translated != null ? withoutCueSource(next) : withOriginalCueSource(next);
+    return typeof translated === 'string' ? withoutCueSource(next) : withOriginalCueSource(next);
   });
 }
 

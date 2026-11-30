@@ -358,6 +358,14 @@ try {
         picture.clientHeight > 102 && Math.abs(preview.getBoundingClientRect().height - picture.clientHeight) <= 1;
     });
     await page.setViewportSize({ width: 1400, height: 900 });
+    const resizePreview = page.locator('.dub-monitor-divider');
+    await resizePreview.waitFor({ state: 'visible' });
+    const responsiveWidth = await resizePreview.getAttribute('aria-valuenow');
+    await resizePreview.press('ArrowLeft');
+    assert.notEqual(await resizePreview.getAttribute('aria-valuenow'), responsiveWidth);
+    await resizePreview.press('Home');
+    assert.equal(await resizePreview.getAttribute('aria-valuenow'), responsiveWidth);
+    assert.equal(await page.evaluate(() => localStorage.getItem('voicestudio.dub.monitorWidth')), null);
   }
   script = await editSegment(0);
   assert.equal(await script.inputValue(), 'Hello there');
@@ -998,7 +1006,7 @@ try {
       const media = document.querySelector('[data-slot="dub-monitor"] video');
       return media?.currentSrc.includes('/preview-video/fixture?lang=fr') &&
         media.paused && media.currentTime >= 2.8 && media.currentTime < 3.25;
-    });
+    }, undefined, { timeout: 8000 });
     assert.ok(Math.abs(await page.evaluate(() => globalThis.__frenchCueStart) - 2.4) < 0.05);
     await picture.evaluate((media) => {
       media.currentTime = 2.5;
@@ -1141,7 +1149,7 @@ try {
       await page.waitForFunction(() => {
         const media = document.querySelector('[data-slot="dub-monitor"] video');
         return media && media.currentTime >= 2.8 && media.currentTime < 3.25 && media.paused;
-      });
+      }, undefined, { timeout: 8000 });
       assert.ok(Math.abs(await page.evaluate(() => globalThis.__replacementMixStart) - 2.4) < 0.15);
       const position = await picture.evaluate((media) => media.currentTime);
       await timeline.locator('[data-timeline-segment="inserted-cue"]').dblclick();

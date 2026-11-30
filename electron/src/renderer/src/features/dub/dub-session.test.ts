@@ -229,6 +229,24 @@ it('uses corrected target subtitles as source and drops old Agent provenance', (
   }
 });
 
+it('falls back to source text for a damaged saved translation', () => {
+  const prior = dubSession.state;
+  try {
+    dubSession.setState((state) => ({
+      ...state,
+      phase: 'editing', recovery: null, target: 'English',
+      segments: [{
+        id: 'a', start: 0, end: 2, text: 'Hello', text_original: 'Hello',
+        translations: JSON.parse('{"es":0}'),
+      }],
+    }));
+    setDubTarget('Spanish', 'es');
+    expect(dubSession.state.segments[0].text).toBe('Hello');
+  } finally {
+    dubSession.setState(() => prior);
+  }
+});
+
 it('keeps an intentionally silent translation after switching away and back', () => {
   const prior = dubSession.state;
   try {

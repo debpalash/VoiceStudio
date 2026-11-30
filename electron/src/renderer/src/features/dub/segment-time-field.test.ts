@@ -3,6 +3,7 @@ import { formatSegmentTime, parseSegmentTimeField } from './segment-time-field';
 
 it('commits nothing for a field left showing the rounded current time', () => {
   expect(parseSegmentTimeField(formatSegmentTime(1.234), 1.234)).toBeNull();
+  expect(parseSegmentTimeField('1.230', 1.234)).toBeNull();
   expect(parseSegmentTimeField('2.00', 2)).toBeNull();
   expect(parseSegmentTimeField('2', 2)).toBeNull();
 });

@@ -4,7 +4,8 @@ import type { DubSession } from './dub-session';
 export type DubGenerationOptions = { regenOnly?: string[]; preview?: boolean };
 
 export function dubTextForLanguage(segment: DubSession['segments'][number], code: string) {
-  return segment.translations?.[code] ?? segment.text_original ?? segment.text;
+  const translation = segment.translations?.[code];
+  return typeof translation === 'string' ? translation : segment.text_original ?? segment.text;
 }
 
 /** One request builder for inspection and execution: counts describe the actual call. */
