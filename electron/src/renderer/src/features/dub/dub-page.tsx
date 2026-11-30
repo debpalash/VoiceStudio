@@ -354,6 +354,7 @@ export function DubPage() {
   const sampleDownloadAbort = useRef<AbortController | null>(null);
   const qcAbort = useRef<AbortController | null>(null);
   const projectSetupToggle = useRef<HTMLButtonElement>(null);
+  const switchProjectToggle = useRef<HTMLButtonElement>(null);
   const previewPlayer = useRef<HTMLMediaElement>(null);
   const previewHandoff = useRef<{
     time: number;
@@ -1513,6 +1514,7 @@ export function DubPage() {
       >
         <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
           <Button
+            ref={switchProjectToggle}
             size="sm"
             variant="ghost"
             className="min-w-0"
@@ -1681,6 +1683,7 @@ export function DubPage() {
                 setPreviewChoice(undefined);
                 setSidebarView('controls');
                 setPaneChoice(undefined);
+                requestAnimationFrame(() => switchProjectToggle.current?.focus());
               }}
             />
           )}
@@ -2439,7 +2442,7 @@ export function DubPage() {
                         size="sm"
                         variant="ghost"
                         title={t('dub.qc_btn')}
-                        disabled={qcRunning || busy || Boolean(session.recovery)}
+                        disabled={qcRunning || busy || narrationPending || Boolean(session.recovery)}
                         aria-busy={qcRunning}
                         onClick={() => void verifyDub()}
                       >

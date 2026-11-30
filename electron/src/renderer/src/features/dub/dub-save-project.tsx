@@ -1,4 +1,4 @@
-import { useId, useState } from 'react';
+import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Store, useStore } from '@tanstack/react-store';
 import { useTranslation } from 'react-i18next';
@@ -36,6 +36,13 @@ export function DubSaveProject({
   const busy = useStore(projectSavePending);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState<'project' | 'snapshot' | null>(null);
+  const mounted = useRef(false);
+  useLayoutEffect(() => {
+    mounted.current = true;
+    return () => {
+      mounted.current = false;
+    };
+  }, []);
   if (!session.jobId) return null;
   const locked =
     busy ||
@@ -58,12 +65,14 @@ export function DubSaveProject({
       );
       const unchanged = dubSession.state === snapshot;
       attachDubProject(snapshot, { ...payload, id: result.id });
-      setDraft(null);
-      setSaved(unchanged ? 'project' : 'snapshot');
-      if (unchanged) onSaved?.();
+      if (mounted.current) {
+        setDraft(null);
+        setSaved(unchanged ? 'project' : 'snapshot');
+        if (unchanged) onSaved?.();
+      }
       await client.invalidateQueries({ queryKey: ['projects'] });
     } catch (failure) {
-      setError(describeError(failure));
+      if (mounted.current) setError(describeError(failure));
     } finally {
       projectSavePending.setState(() => false);
       onSavingChange?.(false);

@@ -84,6 +84,22 @@ it('keeps the editor open if the draft changes before save-and-start finishes', 
   }
 });
 
+it('finishes a pending save after navigation without resetting the draft', async () => {
+  let finish!: (value: { id: string }) => void;
+  state.api.mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+  const startNew = vi.fn();
+  const { unmount } = mount(startNew);
+  fireEvent.click(screen.getByRole('button', { name: 'projectActions.save_new' }));
+  unmount();
+  await act(async () => finish({ id: 'saved-after-navigation' }));
+  expect(state.attach).toHaveBeenCalledWith(state.dub, {
+    id: 'saved-after-navigation', name: state.dub.filename,
+  });
+  expect(startNew).not.toHaveBeenCalled();
+  mount();
+  expect(screen.getByRole('button', { name: 'common.save' })).toBeEnabled();
+});
+
 it('serializes regular saves and save-and-start across two mounted forms', async () => {
   const original = state.dub;
   state.dub = { ...original, project: { id: 'saved', name: 'Interview' } };

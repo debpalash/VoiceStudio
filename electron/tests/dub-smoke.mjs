@@ -1441,6 +1441,7 @@ try {
     const { dubSession } = await import('/src/features/dub/dub-session.ts');
     return dubSession.state.project?.id === 'same-job-copy';
   });
+  await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Switch project');
   assert.equal(await pasteDraft.count(), 0);
   await transcriptScroll.evaluate((node, top) => { node.scrollTop = top; }, selectedRowScroll);
   assert.equal(await currentSelection.isChecked(), false);
