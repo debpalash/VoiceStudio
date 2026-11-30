@@ -1160,6 +1160,8 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                         # snapshot or tokenizer files across backend restarts.
                         return True, None, None
                     checkpoint = os.path.realpath(folder)
+                    if engine_id == "omnivoice" and not os.path.isdir(os.path.join(checkpoint, "audio_tokenizer")):
+                        return True, None, None
                     fp = tree_fingerprint(checkpoint)
                     files = fp[1] if len(fp) > 1 else None
                     result = (True, repr(files) if isinstance(files, tuple) else None, checkpoint)

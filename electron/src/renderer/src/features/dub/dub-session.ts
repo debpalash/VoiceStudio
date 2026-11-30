@@ -2047,12 +2047,22 @@ export async function translateDubWithAgent(
 export async function translateDub(
   target: string,
   provider: string,
-  options: { retryFailed?: boolean } = {},
+  options: { retryFailed?: boolean; forGeneration?: boolean } = {},
 ): Promise<boolean> {
   if (dubSession.state.narration?.enabled) setDubNarrationEnabled(false);
   const snapshot = dubSession.state;
   if (!snapshot.jobId || !snapshot.segments.length || snapshot.recovery) return false;
-  const requestedSegments = options.retryFailed
+  const requestedSegments = options.forGeneration
+    ? snapshot.segments.filter((segment) => {
+        const source = segment.text_original ?? segment.text;
+        const silent = segment.translations?.[target] === '' &&
+          segment.silentTranslationLanguages?.includes(target);
+        return source.trim() && !silent && (
+          (snapshot.quality === 'agent' && !snapshot.agentCli) ||
+          !hasCompleteTranslation([segment], target)
+        );
+      })
+    : options.retryFailed
     ? snapshot.segments.filter(
         (segment) =>
           segment.translate_errors?.[target] ||
@@ -2077,6 +2087,7 @@ export async function translateDub(
         })),
         retry: () =>
           translateDub(target, provider, {
+            forGeneration: options.forGeneration,
             retryFailed: Boolean(
               dubSession.state.segments.some((s) => s.translate_errors?.[target]),
             ),
@@ -2655,7 +2666,7 @@ export async function generateDubBatch(
     let translated =
       (dubSession.state.quality !== 'agent' || Boolean(dubSession.state.agentCli)) &&
       hasCompleteTranslation(dubSession.state.segments, target.code);
-    if (!translated && provider) translated = await translateDub(target.code, provider);
+    if (!translated && provider) translated = await translateDub(target.code, provider, { forGeneration: true });
     if (!translated) {
       if (runId === batchRunId) skipped.push(target.lang);
       continue;

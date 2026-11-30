@@ -25,6 +25,9 @@ def render_dub(monkeypatch, tmp_path):
     checkpoint = tmp_path / 'fixture-model'
     checkpoint.mkdir()
     (checkpoint / 'model.safetensors').write_bytes(b'fixture weights')
+    tokenizer = checkpoint / 'audio_tokenizer'
+    tokenizer.mkdir()
+    (tokenizer / 'model.safetensors').write_bytes(b'fixture tokenizer')
     monkeypatch.setenv('OMNIVOICE_MODEL', str(checkpoint))
     events = []
     generated = []

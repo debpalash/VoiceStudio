@@ -143,6 +143,32 @@ it.each([
   }
 });
 
+it('preserves silent and completed cues during automatic batch translation', async () => {
+  const prior = dubSession.state;
+  try {
+    dubSession.setState((state) => ({
+      ...state,
+      jobId: 'batch-with-silence', phase: 'editing', recovery: null, quality: 'fast', target: 'Spanish',
+      segments: [
+        { id: 'a', start: 0, end: 1, text: '', text_original: 'Quiet', translations: { es: '' },
+          silentTranslationLanguages: ['es'] },
+        { id: 'b', start: 1, end: 2, text: 'Hola', text_original: 'Hello', translations: { es: 'Hola' } },
+        { id: 'c', start: 2, end: 3, text: 'Goodbye', text_original: 'Goodbye' },
+      ],
+    }));
+    const api = vi.mocked(apiJson);
+    api.mockReset().mockResolvedValueOnce([]).mockResolvedValueOnce({
+      translated: [{ id: 'c', text: 'Adios' }],
+    });
+    await expect(translateDub('es', 'google', { forGeneration: true })).resolves.toBe(true);
+    const request = api.mock.calls.find(([path]) => path === '/dub/translate');
+    expect(JSON.parse(String(request?.[1]?.body)).segments.map((cue: { id: string }) => cue.id)).toEqual(['c']);
+    expect(dubSession.state.segments.map((cue) => cue.translations?.es)).toEqual(['', 'Hola', 'Adios']);
+  } finally {
+    dubSession.setState(() => prior);
+  }
+});
+
 it('corrects the source in a fresh transcript and scopes later edits to the active translation', () => {
   const prior = dubSession.state;
   try {
