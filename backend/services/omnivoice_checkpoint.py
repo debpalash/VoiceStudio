@@ -89,7 +89,7 @@ def omnivoice_pin_kwargs(checkpoint: str) -> dict:
 def checkpoint_proof_folder(checkpoint: str, load_options: dict) -> str | None:
     """Identify all local model and tokenizer bytes used by this pinned load."""
     if os.path.isdir(checkpoint):
-        return os.path.realpath(checkpoint)
+        return os.path.realpath(checkpoint) if os.path.isdir(os.path.join(checkpoint, "audio_tokenizer")) else None
     revision = load_options.get("revision", "")
     if not re.fullmatch(r"[0-9a-f]{40}", revision):
         return None

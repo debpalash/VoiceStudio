@@ -437,28 +437,49 @@ async def cancel_task(task_id: str):
 
 @router.get("/dub/tracks/{job_id}")
 async def dub_list_tracks(job_id: str, playback: Annotated[bool, Query(include_in_schema=False)] = False):
-    job = _get_job(job_id)
-    if not job:
-        raise HTTPException(status_code=404, detail="Job not found")
-    tracks = job.get("dubbed_tracks", {})
-    if playback is True:
-        published = {
-            code: {"revision": track["publication"], "cues": track.get("playback_cues", {})}
-            for code, track in tracks.items()
-            if isinstance(track, dict) and isinstance(track.get("publication"), str)
-        }
-        return JSONResponse({"tracks": published}, headers={"Cache-Control": "no-store"})
-    return {"tracks": {
-        code: {name: value for name, value in meta.items() if name not in {"publication", "playback_cues"}}
-        for code, meta in tracks.items()
-    }}
+    from services.dub_pipeline import _dub_jobs_lock
+
+    with _dub_jobs_lock:
+        job = _get_job(job_id)
+        if not job:
+            raise HTTPException(status_code=404, detail="Job not found")
+        tracks = job.get("dubbed_tracks", {})
+        if playback is True:
+            published = {}
+            for code, track in tracks.items():
+                revision = _dub_track_revision(track, job_id)
+                if revision is None:
+                    continue
+                cues = track.get("playback_cues")
+                if cues is None:
+                    cues = _legacy_playback_cues(job, code)
+                published[code] = {"revision": revision, "cues": cues}
+            return JSONResponse({"tracks": published}, headers={"Cache-Control": "no-store"})
+        return {"tracks": {
+            code: {name: value for name, value in meta.items() if name not in {"publication", "playback_cues"}}
+            for code, meta in tracks.items()
+        }}
 
 
-def _require_current_dub_publication(job: dict, language: str, publication: str | None) -> None:
+def _dub_track_revision(track: dict, job_id: str) -> str | None:
+    if not isinstance(track, dict):
+        return None
+    publication = track.get("publication")
+    if isinstance(publication, str):
+        return publication
+    try:
+        info = os.stat(_dub_artifact(track.get("path"), job_id, missing_detail="Dubbed audio file not found"))
+    except (HTTPException, OSError):
+        return None
+    identity = f"{info.st_ino}:{info.st_size}:{info.st_mtime_ns}"
+    return "legacy-" + hashlib.sha256(identity.encode("ascii")).hexdigest()[:24]
+
+
+def _require_current_dub_publication(job: dict, job_id: str, language: str, publication: str | None) -> None:
     if publication is None:
         return
     track = job.get("dubbed_tracks", {}).get(language, {})
-    if track.get("publication") != publication:
+    if _dub_track_revision(track, job_id) != publication:
         raise HTTPException(status_code=409, detail="The dubbed mix has been replaced")
 
 
@@ -1329,7 +1350,7 @@ async def dub_preview_video(
     track_info = tracks.get(lang)
     if not track_info:
         raise HTTPException(status_code=404, detail=f"No dubbed track for lang={lang}")
-    _require_current_dub_publication(job, lang, publication)
+    _require_current_dub_publication(job, job_id, lang, publication)
 
     track_path = _dub_artifact(track_info.get("path"), job_id, missing_detail="Dubbed track file missing")
 
@@ -1785,6 +1806,26 @@ def _speech_segments(job: dict, lang: str | None) -> list:
     return script["blocks"] if script else _segments_for_lang(job, language)
 
 
+def _timed_speech_segments(job: dict, lang: str) -> list[dict]:
+    segments = _speech_segments(job, lang)
+    fitted = _fitted_segments_for(job, lang)
+    if fitted:
+        return _apply_fitted_times(segments, fitted)
+    cues = _fitted_cue_times(job, lang)
+    return [dict(seg, start=start, end=end) for seg, (start, end) in zip(segments, cues)] if cues else segments
+
+
+def _legacy_playback_cues(job: dict, lang: str) -> dict:
+    order = _speech_order(job, lang)
+    return {
+        str(order[index] if index < len(order) else cue.get("id", index)): {
+            "start": cue["start"], "end": cue["end"],
+        }
+        for index, cue in enumerate(_timed_speech_segments(job, lang))
+        if "start" in cue and "end" in cue
+    }
+
+
 def _has_narration_audio(tracks) -> bool:
     """True when one of the tracks this mux maps was rendered as narration."""
     return any((track or {}).get("timing_strategy") == "narration" for track in tracks)
@@ -1816,7 +1857,12 @@ async def dub_preview_segment(job_id: str, segment_index: int, lang: str = Query
 
 
 @router.post("/dub/qc/{job_id}", dependencies=[Depends(require_consumer_reads_admin_writes)])
-async def dub_qc_pass(job_id: str, lang: str = Query(None), drift_threshold: float = Query(0.5)):
+async def dub_qc_pass(
+    job_id: str,
+    lang: str = Query(None),
+    drift_threshold: float = Query(0.5),
+    publication: Annotated[str | None, Query(include_in_schema=False)] = None,
+):
     """Re-recognize the dubbed audio and flag lines whose recognized text
     drifts from the target text. Opt-in, never fatal: the dub is untouched —
     this only annotates segments with a per-line drift score and a measured
@@ -1824,9 +1870,9 @@ async def dub_qc_pass(job_id: str, lang: str = Query(None), drift_threshold: flo
     re-dub. The generated text stays authoritative (design delta from
     pyvideotrans, which overwrites subtitles)."""
     from services import dub_qc
-    from services.dub_pipeline import put_job, save_job
+    from services.dub_pipeline import _dub_jobs_lock, put_job, save_job
 
-    _job_dir_or_400(job_id)
+    job_dir = _job_dir_or_400(job_id)
     lang = _safe_lang_or_400(lang)
     job = _get_job(job_id)
     if not job:
@@ -1835,6 +1881,7 @@ async def dub_qc_pass(job_id: str, lang: str = Query(None), drift_threshold: flo
     track_lang = lang if (lang and lang in tracks) else next(iter(tracks), None)
     if track_lang is None:
         raise HTTPException(status_code=400, detail="No dubbed audio track generated yet")
+    _require_current_dub_publication(job, job_id, track_lang, publication)
     wav_path = _dub_artifact(tracks[track_lang].get("path"), job_id, missing_detail="Dubbed audio file not found")
     script = (job.get("narration_scripts") or {}).get(track_lang)
     segments = script["blocks"] if script else (job.get("segments") or [])
@@ -1843,20 +1890,8 @@ async def dub_qc_pass(job_id: str, lang: str = Query(None), drift_threshold: flo
     # Score the recognized audio against THAT track's text. `job["segments"]`
     # holds whichever language was generated last, so QC of an earlier track
     # compared its speech with another language and flagged every line (#2574).
-    scored_segments = _speech_segments(job, track_lang)
-    # Smart Fit and Stretch Video place each line at its fitted position, so
-    # the recognized speech is timed on that track. Score each line in the
-    # window it plays in (the cue timing the subtitle exports use); source
-    # times paired lines with their neighbours' speech once the video slowed.
-    fitted = _fitted_segments_for(job, track_lang)
-    if fitted:
-        scored_segments = _apply_fitted_times(scored_segments, fitted)
-    else:
-        cues = _fitted_cue_times(job, track_lang)
-        if cues:
-            scored_segments = [
-                dict(seg, start=s, end=e) for seg, (s, e) in zip(scored_segments, cues)
-            ]
+    scored_segments = _timed_speech_segments(job, track_lang)
+    seg_ids = _speech_order(job, track_lang) or [s.get("id", i) for i, s in enumerate(segments)]
 
     # TTS-only install: no ASR model on disk → typed 409 with a download CTA,
     # BEFORE any backend load could silently auto-download whisper weights.
@@ -1876,6 +1911,12 @@ async def dub_qc_pass(job_id: str, lang: str = Query(None), drift_threshold: flo
         backend = load_active_asr_backend()
         result = backend.transcribe(wav_path, word_timestamps=False)
         return result.get("segments", []), backend.id
+
+    leased = None
+    if publication is not None:
+        exports_dir = os.path.join(job_dir, "exports")
+        os.makedirs(exports_dir, exist_ok=True)
+        wav_path = leased = await _published_dub_audio(job_id, exports_dir, track_lang, publication, wav_path)
 
     try:
         from services.asr_backend import (
@@ -1902,27 +1943,32 @@ async def dub_qc_pass(job_id: str, lang: str = Query(None), drift_threshold: flo
         from services.model_acceptance import ModelLicenceNotAccepted
         if isinstance(e, ModelLicenceNotAccepted):
             raise  # typed 403 via the app handler (#2689)
-        logger.exception("dub QC ASR pass failed")
+        logger.warning("dub QC ASR pass failed (%s)", type(e).__name__)
         raise HTTPException(status_code=500, detail=f"QC transcription failed: {scrub_text(str(e))}")
+    finally:
+        if leased is not None:
+            _release_mix(leased)
 
-    seg_ids = _speech_order(job, track_lang) or [s.get("id", i) for i, s in enumerate(segments)]
     scored = dub_qc.score_dub(scored_segments, recognized, drift_threshold=drift_threshold, seg_ids=seg_ids)
 
     # Annotate each segment (non-destructive — content text untouched).
     by_id = {q.seg_id: q for q in scored}
-    for i, s in enumerate(segments):
-        sid = str(seg_ids[i]) if i < len(seg_ids) else str(s.get("id", i))
-        q = by_id.get(sid)
-        if q is None:
-            continue
-        s["qc_drift"] = q.drift
-        s["qc_flagged"] = q.flagged
-        s["qc_recognized"] = q.recognized_text
-        if q.new_start is not None:
-            s["qc_measured_start"] = q.new_start
-            s["qc_measured_end"] = q.new_end
-    put_job(job_id, job)
-    save_job(job_id, job)
+    with _dub_jobs_lock:
+        if publication is not None:
+            _require_current_dub_publication(_get_job(job_id) or {}, job_id, track_lang, publication)
+        for i, s in enumerate(segments):
+            sid = str(seg_ids[i]) if i < len(seg_ids) else str(s.get("id", i))
+            q = by_id.get(sid)
+            if q is None:
+                continue
+            s["qc_drift"] = q.drift
+            s["qc_flagged"] = q.flagged
+            s["qc_recognized"] = q.recognized_text
+            if q.new_start is not None:
+                s["qc_measured_start"] = q.new_start
+                s["qc_measured_end"] = q.new_end
+        put_job(job_id, job)
+        save_job(job_id, job)
 
     flagged = [q for q in scored if q.flagged]
     payload = json.dumps({"event": "qc_done", "engine": engine_id,
@@ -2082,13 +2128,13 @@ async def _published_dub_audio(
     if lock is None:
         lock = _mixed_audio_locks[lock_key] = asyncio.Lock()
     async with lock:
-        _require_current_dub_publication(_get_job(job_id) or {}, lang, publication)
+        _require_current_dub_publication(_get_job(job_id) or {}, job_id, lang, publication)
         if not os.path.isfile(target):
             snapshot, entries = await run_in_threadpool(
                 _snapshot_zip_entries, job_id, [(source, "audio")], required=frozenset({"audio"}),
             )
             try:
-                _require_current_dub_publication(_get_job(job_id) or {}, lang, publication)
+                _require_current_dub_publication(_get_job(job_id) or {}, job_id, lang, publication)
                 os.replace(entries[0][0], target)
             finally:
                 shutil.rmtree(snapshot, ignore_errors=True)
@@ -2125,7 +2171,7 @@ async def dub_download_audio(
 
     lang_label = lang or list(tracks.keys())[0]
     _safe_lang_or_400(lang_label)
-    _require_current_dub_publication(job, lang_label, publication)
+    _require_current_dub_publication(job, job_id, lang_label, publication)
     stamp = _unique_stamp()
     exports_dir = os.path.join(job_dir, "exports")
     os.makedirs(exports_dir, exist_ok=True)
@@ -2151,7 +2197,7 @@ async def dub_download_audio(
                 logger.warning("Failed to mix audio (%s)", type(exc).__name__)
                 raise HTTPException(status_code=500, detail={"code": "dub_background_unavailable", "message": "Could not preserve background audio"}) from exc
         if publication is not None:
-            _require_current_dub_publication(_get_job(job_id) or {}, lang_label, publication)
+            _require_current_dub_publication(_get_job(job_id) or {}, job_id, lang_label, publication)
         save_path = _consume_native_save(save_authorization)
         if save_path:
             return _native_save(wav_path, save_path, dl_name, media_type="audio/wav")

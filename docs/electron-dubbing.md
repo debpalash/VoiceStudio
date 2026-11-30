@@ -53,6 +53,8 @@ on their first incremental render.
 After generation, play the selected language in **Preview** and choose **Export**. Native
 MP4 exports use three-letter audio language tags so media players can identify
 the tracks.
+**Verify** checks the mix shown in Preview. If the mix changes during the check,
+open the latest preview and run **Verify** again.
 
 ## Reproduce the live verification
 

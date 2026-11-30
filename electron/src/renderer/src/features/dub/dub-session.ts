@@ -605,10 +605,28 @@ const saveCueEdit = (): CueEditSnapshot => {
   return { target, segments: cloneSegments(segments) };
 };
 const restoreCueEdit = (snapshot: CueEditSnapshot) => {
-  const { target } = dubSession.state;
-  patch({ segments: snapshot.target === target
+  const { target, segments } = dubSession.state;
+  const language = translationTargetCode(target);
+  const currentById = new Map(segments.map((segment) => [segment.id, segment]));
+  const sharedInputs = [...QC_INVALIDATING_FIELDS].filter((field) => field !== 'text') as Array<keyof DubSegment>;
+  const restored = snapshot.target === target
     ? snapshot.segments
-    : segmentsForDubTarget(snapshot.segments, translationTargetCode(target), true) });
+    : segmentsForDubTarget(snapshot.segments, language, true);
+  patch({ segments: restored.map((segment) => {
+    const current = currentById.get(segment.id);
+    const next = invalidateQc(segment);
+    if (!current?.qcByLang || sharedInputs.some((field) => current[field] !== segment[field])) return next;
+    const retained = Object.fromEntries(Object.entries(current.qcByLang).filter(([code]) => {
+      const currentText = current.translations?.[code] ?? (code === language ? current.text : current.text_original);
+      const restoredText = segment.translations?.[code] ?? (code === language ? segment.text : segment.text_original);
+      return currentText === restoredText;
+    }));
+    return {
+      ...next,
+      ...(language ? retained[language] : undefined),
+      qcByLang: Object.keys(retained).length ? retained : undefined,
+    };
+  }) });
 };
 const publishEditHistory = () =>
   editHistory.setState(() => ({
@@ -1237,8 +1255,8 @@ export function applyDubQc(
   const byId = new Map(results.map((result) => [String(result.seg_id), result]));
   const active = translationTargetCode(dubSession.state.target) === language;
   patch({
-    segments: dubSession.state.segments.map((segment, index) => {
-      const result = byId.get(String(segment.id)) || byId.get(String(index));
+    segments: dubSession.state.segments.map((segment) => {
+      const result = byId.get(String(segment.id));
       if (!result) return segment;
       const mark: DubQcMark = {
         qc_drift: result.drift,

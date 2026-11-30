@@ -82,7 +82,7 @@ import {
   useState,
   type CSSProperties,
 } from 'react';
-import { useQuery } from '@tanstack/react-query';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { runRendererTask } from '@/lib/global-error-recovery';
 import { isImeComposing } from '@/lib/ime';
@@ -280,6 +280,7 @@ function fingerprintRevision(values?: Record<string, string>) {
 export function DubPage() {
   const { t, i18n } = useTranslation();
   const session = useDubSession();
+  const queryClient = useQueryClient();
   const playbackSource = `dub-preview:${session.jobId || 'draft'}:${session.playbackDraftId || 0}`;
   const performance = usePerformanceProfile().data;
   const cancelling = useDubCancelling();
@@ -522,8 +523,9 @@ export function DubPage() {
       ? preferred
       : defaultTrack || 'original';
   const previewLanguage = translationTargetLabel(preview);
+  const publishedPlaybackKey = ['dub-published-playback', playbackSource, session.publishedRevisionByLang] as const;
   const publishedPlayback = useQuery({
-    queryKey: ['dub-published-playback', playbackSource, session.publishedRevisionByLang],
+    queryKey: publishedPlaybackKey,
     enabled: Boolean(session.jobId && session.tracks.length),
     staleTime: 0,
     refetchOnWindowFocus: true,
@@ -1002,14 +1004,18 @@ export function DubPage() {
       }
     }
   };
+  const verificationLanguage = preview === 'original' ? session.tracks[0] : preview;
+  const verificationPublication = publishedPlayback.data?.[verificationLanguage]?.revision;
   const verifyDub = async () => {
-    if (!session.jobId || qcAbort.current || !session.tracks.length || narrationPending) return;
-    const language = preview === 'original' ? session.tracks[0] : preview;
+    const language = verificationLanguage;
+    const publication = verificationPublication;
+    if (!session.jobId || !language || !publication || qcAbort.current || narrationPending) return;
     const sameTrack = () =>
       dubSession.state.jobId === session.jobId &&
-      dubSession.state.project?.id === session.project?.id &&
+      dubSession.state.playbackDraftId === session.playbackDraftId &&
       dubSession.state.publishedRevisionByLang?.[language] === session.publishedRevisionByLang?.[language] &&
-      dubSession.state.fingerprintsByLang?.[language] === session.fingerprintsByLang?.[language];
+      dubSession.state.fingerprintsByLang?.[language] === session.fingerprintsByLang?.[language] &&
+      queryClient.getQueryData<typeof publishedPlayback.data>(publishedPlaybackKey)?.[language]?.revision === publication;
     const revisionFor = (snapshot: typeof session) => {
       const isEditedLanguage = translationTargetCode(snapshot.target) === language;
       return JSON.stringify(snapshot.segments.map((cue) => [
@@ -1037,7 +1043,7 @@ export function DubPage() {
           measured_start?: number | null;
           measured_end?: number | null;
         }>;
-      }>(`/dub/qc/${encodeURIComponent(session.jobId)}?lang=${encodeURIComponent(language)}`, {
+      }>(`/dub/qc/${encodeURIComponent(session.jobId)}?lang=${encodeURIComponent(language)}&publication=${encodeURIComponent(publication)}`, {
         method: 'POST',
         signal: controller.signal,
       });
@@ -2099,6 +2105,7 @@ export function DubPage() {
                     kind={previewAudio ? 'audio' : 'video'}
                     poster={apiPath(`/dub/thumb/${job}`)}
                     playerRef={previewPlayer}
+                    onMetadata={restorePreviewPosition}
                     onCanPlay={restorePreviewPosition}
                     onLoadError={previewPublication ? () => { void publishedPlayback.refetch(); } : undefined}
                     onPlaybackPosition={(media, appliedSeek) => {
@@ -2515,7 +2522,7 @@ export function DubPage() {
                         size="sm"
                         variant="ghost"
                         title={t('dub.qc_btn')}
-                        disabled={qcRunning || busy || narrationPending || Boolean(session.recovery)}
+                        disabled={qcRunning || busy || narrationPending || Boolean(session.recovery) || !verificationPublication}
                         aria-busy={qcRunning}
                         onClick={() => void verifyDub()}
                       >

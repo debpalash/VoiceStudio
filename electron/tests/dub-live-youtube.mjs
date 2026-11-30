@@ -102,6 +102,9 @@ try {
   const info = JSON.parse(probe.stdout);
   assert.ok(info.format?.format_name?.split(',').includes('mp4'), 'Export is not an MP4');
   assert.ok(info.streams?.some((stream) =>
+    stream.codec_type === 'video' && !stream.disposition?.attached_pic,
+  ), 'Export has no video stream');
+  assert.ok(info.streams?.some((stream) =>
     stream.codec_type === 'audio' && stream.tags?.language === 'spa',
   ), 'Export has no Spanish audio stream');
   console.log('Passed live Electron import, translation, generation, playback and export.', basename(movie));

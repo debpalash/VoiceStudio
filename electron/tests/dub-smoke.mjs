@@ -1083,6 +1083,13 @@ try {
         }));
       });
       await missingPublication;
+      await page.waitForFunction(async () => {
+        const { queryClient } = await import('/src/lib/query.ts');
+        const { dubSession } = await import('/src/features/dub/dub-session.ts');
+        const { jobId, playbackDraftId, publishedRevisionByLang } = dubSession.state;
+        const key = ['dub-published-playback', `dub-preview:${jobId}:${playbackDraftId || 0}`, publishedRevisionByLang];
+        return queryClient.getQueryState(key)?.status === 'success';
+      });
       assert.equal(await monitor.locator('[data-slot="dub-monitor-cue"] button').isDisabled(), true);
       await page.evaluate(async () => {
         const { dubSession } = await import('/src/features/dub/dub-session.ts');
@@ -1138,6 +1145,24 @@ try {
         await picture.evaluate((media) => ({ time: media.currentTime, paused: media.paused })),
         { time: position, paused: true },
       );
+      const qcRoute = '**/api/dub/qc/fixture?*';
+      await page.route(qcRoute, (route) => route.fulfill({
+        json: { total: 1, flagged_count: 0, segments: [{
+          seg_id: '1', drift: 0, flagged: false, recognized_text: 'Verified cue',
+        }] },
+      }));
+      try {
+        const verification = page.waitForRequest((request) => request.url().includes('/api/dub/qc/fixture?'));
+        await page.getByTitle('Verify dub timing (second-pass check)').click();
+        const verificationUrl = new URL((await verification).url());
+        assert.equal(verificationUrl.searchParams.get('publication'), 'replacement-mix');
+        await page.waitForFunction(async () => {
+          const { dubSession } = await import('/src/features/dub/dub-session.ts');
+          return dubSession.state.segments.find((cue) => cue.id === '1')?.qcByLang?.es?.qc_recognized === 'Verified cue';
+        });
+      } finally {
+        await page.unroute(qcRoute);
+      }
     } finally {
       publishedLookupFails = false;
       publishedServerTracks = {};

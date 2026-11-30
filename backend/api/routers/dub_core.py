@@ -587,7 +587,8 @@ def _select_downloaded_caption_track(
 
     preferred_base = _detected_source_lang(preferred_tag)
     if preferred_base:
-        available = [key for key in available if base(key) == preferred_base]
+        compatible = {"zh", "cmn-hans", "cmn-hant"} if preferred_base == "zh" else {preferred_base}
+        available = [key for key in available if base(key) in compatible]
     else:
         originals = [key for key in available if tag(key).endswith("-orig")]
         available = originals or available

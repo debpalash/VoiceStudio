@@ -9,9 +9,11 @@ speech and flagged clean lines as drifted.
 from __future__ import annotations
 
 import asyncio
+import json
 import os
 
 import pytest
+from fastapi import HTTPException
 
 os.environ.setdefault("OMNIVOICE_MODEL", "test")
 
@@ -73,8 +75,10 @@ def _hear_at(env, placement):
     ]
 
 
-def _qc(env):
-    return asyncio.run(env["module"].dub_qc_pass(env["job_id"], lang="de", drift_threshold=0.5))
+def _qc(env, publication=None):
+    return asyncio.run(env["module"].dub_qc_pass(
+        env["job_id"], lang="de", drift_threshold=0.5, publication=publication,
+    ))
 
 
 def test_smart_fit_track_is_scored_on_its_fitted_cues(qc_env):
@@ -88,7 +92,11 @@ def test_smart_fit_track_is_scored_on_its_fitted_cues(qc_env):
     }}
     _hear_at(qc_env, FITTED)
 
-    res = _qc(qc_env)
+    playback = asyncio.run(qc_env["module"].dub_list_tracks(qc_env["job_id"], playback=True))
+    legacy = json.loads(playback.body)["tracks"]["de"]
+    assert legacy["revision"].startswith("legacy-")
+    assert legacy["cues"] == {key: {"start": a, "end": b} for key, (a, b) in FITTED.items()}
+    res = _qc(qc_env, legacy["revision"])
 
     assert res["flagged_count"] == 0
     assert [s["recognized_text"] for s in res["segments"]] == list(TEXTS.values())
@@ -118,9 +126,32 @@ def test_unfitted_track_keeps_original_windows(qc_env):
     _hear_at(qc_env, ORIGINAL)
     assert _qc(qc_env)["flagged_count"] == 0
 
-    # A stale Smart Fit plan from an earlier render must not move the windows
-    # of a track that was regenerated under another strategy.
+    # An earlier Smart Fit plan cannot move a track rendered in another mode.
     qc_env["job"]["fit_plans"] = {"de": {"plan": [], "fitted_segments": [
         {"id": key, "start": start, "end": end} for key, (start, end) in FITTED.items()
     ]}}
     assert _qc(qc_env)["flagged_count"] == 0
+
+def test_qc_rejects_a_replaced_publication_before_annotating(qc_env, monkeypatch):
+    from services import asr_backend
+
+    job = qc_env["job"]
+    track = job["dubbed_tracks"]["de"]
+    track["publication"] = "expected"
+    _hear_at(qc_env, ORIGINAL)
+
+    async def replace_during_transcription(_pool, fn, **_kw):
+        result = fn()
+        track["publication"] = "replacement"
+        return result
+
+    monkeypatch.setattr(asr_backend, "run_transcribe_guarded", replace_during_transcription)
+    with pytest.raises(HTTPException) as initial:
+        _qc(qc_env, "stale")
+    assert initial.value.status_code == 409
+    assert track["publication"] == "expected"
+    with pytest.raises(HTTPException) as superseded:
+        _qc(qc_env, "expected")
+    assert superseded.value.status_code == 409
+    assert track["publication"] == "replacement"
+    assert all("qc_drift" not in segment for segment in job["segments"])

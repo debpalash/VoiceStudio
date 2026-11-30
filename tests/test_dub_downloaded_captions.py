@@ -291,6 +291,8 @@ def test_caption_selection_matches_canonical_source_language_aliases():
     assert _select_downloaded_caption_track({"jv-orig": cues, "id": cues}, "jw") == "jv-orig"
     assert _select_downloaded_caption_track({"jv": cues, "jw": cues}, None) == "jv"
     assert _select_downloaded_caption_track({"zh-hant-hakka": cues}, "zh") is None
+    assert _select_downloaded_caption_track({"cmn-Hans": cues, "yue": cues}, "zh") == "cmn-Hans"
+    assert _select_downloaded_caption_track({"yue": cues}, "zh") is None
     assert _select_downloaded_caption_track({"en-orig": cues}, "und") == "en-orig"
 
 

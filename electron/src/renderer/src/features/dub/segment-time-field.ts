@@ -11,5 +11,5 @@ export function parseSegmentTimeField(value: string, current: number): number | 
   const text = value.trim();
   if (!text || text === formatSegmentTime(current)) return null;
   const seconds = Number(text);
-  return Number.isFinite(seconds) ? seconds : null;
+  return Number.isFinite(seconds) && seconds !== current ? seconds : null;
 }

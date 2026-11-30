@@ -17,6 +17,7 @@ export function DubMediaPreview({
   allowCueSeeks = true,
   poster,
   playerRef,
+  onMetadata,
   onCanPlay,
   onLoadError,
   onPlaybackPosition,
@@ -30,6 +31,7 @@ export function DubMediaPreview({
   allowCueSeeks?: boolean;
   poster?: string;
   playerRef?: RefObject<HTMLMediaElement | null>;
+  onMetadata?: () => void;
   onCanPlay?: () => void;
   onLoadError?: () => void;
   onPlaybackPosition?: (media: HTMLMediaElement, appliedSeek?: { id: number; play?: boolean }) => void;
@@ -108,6 +110,8 @@ export function DubMediaPreview({
       player.current = element;
     },
     onLoadedMetadata: () => {
+      applySeek();
+      onMetadata?.();
       applySeek();
       const media = player.current;
       if (media) {

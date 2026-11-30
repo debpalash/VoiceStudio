@@ -2,6 +2,8 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { DubMediaPreview } from './dub-media-preview';
 import {
+  getAppliedPlaybackSeekId,
+  getPlaybackSeek,
   getPlaybackSeekId,
   publishPlaybackClock,
   requestPlaybackRange,
@@ -79,7 +81,8 @@ it('keeps an unapplied seek through a second track switch in the same project', 
   fireEvent.loadedMetadata(video);
   expect(video.currentTime).toBe(10);
   expect(onPlaybackPosition).toHaveBeenCalledWith(video, expect.objectContaining({ id: requestId }));
-  expect(getPlaybackSeekId(sourceKey)).toBe(requestId);
+  expect(getPlaybackSeek(sourceKey)).toBeUndefined();
+  expect(getAppliedPlaybackSeekId(sourceKey)).toBe(requestId);
   Object.defineProperty(video, 'readyState', { value: 0 });
   act(() => requestPlaybackSeek(sourceKey, 12));
   rerender(preview('/other-project', 'new-project-preview'));

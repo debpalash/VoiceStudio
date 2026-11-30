@@ -527,6 +527,19 @@ class TestAPIEndpoints:
         res = client.get("/dub/download/nonexistent")
         assert res.status_code == 404
 
+    def test_legacy_audio_revision_cannot_open_a_replacement_mix(self, client, seeded_job):
+        job_id, job = seeded_job
+        published = client.get(f"/dub/tracks/{job_id}", params={"playback": "true"}).json()
+        revision = published["tracks"]["en"]["revision"]
+        assert revision.startswith("legacy-")
+
+        params = {"lang": "en", "preserve_bg": "false", "publication": revision}
+        assert client.head(f"/dub/preview-video/{job_id}", params=params).status_code == 200
+        assert client.get(f"/dub/download-audio/{job_id}", params=params).status_code == 200
+        job["dubbed_tracks"]["en"]["publication"] = "replacement-mix"
+        assert client.head(f"/dub/preview-video/{job_id}", params=params).status_code == 409
+        assert client.get(f"/dub/download-audio/{job_id}", params=params).status_code == 409
+
 
 # ═══════════════════════════════════════════════════════════════════════
 # STREAMING TTS TESTS

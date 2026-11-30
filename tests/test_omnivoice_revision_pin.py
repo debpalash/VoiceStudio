@@ -175,3 +175,11 @@ def test_dub_proof_uses_installed_pinned_snapshot_with_bundled_tokenizer(tmp_pat
     (folder / "audio_tokenizer").mkdir()
     assert checkpoint_proof_folder("test/repo", {"revision":revision}) == str(folder)
     assert calls == [("test/repo", revision, True)] * 2
+
+
+def test_local_dub_proof_requires_its_own_audio_tokenizer(tmp_path):
+    from services.omnivoice_checkpoint import checkpoint_proof_folder
+
+    assert checkpoint_proof_folder(str(tmp_path), {}) is None
+    (tmp_path / "audio_tokenizer").mkdir()
+    assert checkpoint_proof_folder(str(tmp_path), {}) == str(tmp_path.resolve())

@@ -347,6 +347,37 @@ it('keeps French verification when Spanish is edited and clears it for a shared 
   }
 });
 
+it('matches verification by cue ID and preserves an unchanged language when undoing', () => {
+  const prior = dubSession.state;
+  try {
+    dubSession.setState((state) => ({
+      ...state, phase: 'editing', recovery: null, target: 'French',
+      sourceLanguage: 'en', sourceLang: 'en', subtitleTargetLang: undefined,
+      segments: [
+        {
+          id: '1', start: 0, end: 1, text: 'Bonjour', text_original: 'Hello',
+          translations: { fr: 'Bonjour', es: 'Hola' },
+        },
+        { id: '0_new', start: 1, end: 2, text: 'New', text_original: 'New' },
+      ],
+    }));
+    editDubCueText('1', 'Salut');
+    setDubTarget('Spanish', 'es');
+    applyDubQc('es', [{ seg_id: '1', drift: 0.6, flagged: true, recognized_text: 'Hola' }]);
+    applyDubQc('fr', [{ seg_id: '1', drift: 0.4, flagged: true, recognized_text: 'Salut' }]);
+    expect(dubSession.state.segments[1].qcByLang).toBeUndefined();
+    undoDubEdit();
+    expect(dubSession.state.segments[0]).toMatchObject({ text: 'Hola', qc_recognized: 'Hola' });
+    expect(dubSession.state.segments[0].qcByLang?.fr).toBeUndefined();
+    setDubTarget('French', 'fr');
+    expect(dubSession.state.segments[0].text).toBe('Bonjour');
+    expect(dubSession.state.segments[0].qc_flagged).toBeUndefined();
+  } finally {
+    dubSession.setState(() => prior);
+    clearDubEditHistory();
+  }
+});
+
 it('versions every published mix even when it reuses the same speech takes', async () => {
   const prior = dubSession.state;
   try {
