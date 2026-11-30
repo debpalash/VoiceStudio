@@ -845,6 +845,7 @@
     "keep_source_text": "Originaltext behalten (ohne Übersetzung)",
     "qc_btn": "Überprüfen des Dub-Timings (Second-Pass-Check)",
     "verify": "Prüfen",
+    "cue_value_range": "Gib einen Wert zwischen {{min}} und {{max}} ein.",
     "qc_saved_mix": "Der gespeicherte Mix wurde geprüft. Erzeuge bearbeitete Zeilen neu, um sie zu prüfen.",
     "qc_result": "{{flagged}} von {{total}} Zeilen müssen möglicherweise erneut abgehört werden",
     "qc_clean": "Alle {{total}}-Zeilen stimmen mit dem Skript überein",

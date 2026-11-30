@@ -845,6 +845,7 @@
     "keep_source_text": "Originele tekst behouden (geen vertaling)",
     "qc_btn": "Controleer de dub-timing (tweede-doorgangscontrole)",
     "verify": "Controleren",
+    "cue_value_range": "Voer een waarde tussen {{min}} en {{max}} in.",
     "qc_saved_mix": "De opgeslagen mix is gecontroleerd. Genereer bewerkte regels opnieuw om ze te controleren.",
     "qc_result": "{{flagged}} van {{total}} regels moeten mogelijk opnieuw worden beluisterd",
     "qc_clean": "Alle {{total}} regels komen overeen met het script",

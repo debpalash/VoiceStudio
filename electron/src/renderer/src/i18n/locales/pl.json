@@ -857,6 +857,7 @@
     "keep_source_text": "Zachowaj tekst oryginalny (bez tłumaczenia)",
     "qc_btn": "Sprawdź czas dubowania (kontrola drugiego przejścia)",
     "verify": "Sprawdź",
+    "cue_value_range": "Wpisz wartość od {{min}} do {{max}}.",
     "qc_saved_mix": "Sprawdzono zapisany miks. Wygeneruj ponownie zmienione wiersze, aby je zweryfikować.",
     "qc_result": "{{flagged}} z {{total}} wierszy może wymagać ponownego przesłuchania",
     "qc_clean": "Wszystkie linie {{total}} odpowiadają skryptowi",

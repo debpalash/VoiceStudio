@@ -845,6 +845,7 @@
     "keep_source_text": "Giữ nguyên văn bản gốc (không dịch)",
     "qc_btn": "Xác minh thời gian lồng tiếng (kiểm tra lần thứ hai)",
     "verify": "Xác minh",
+    "cue_value_range": "Nhập một giá trị từ {{min}} đến {{max}}.",
     "qc_saved_mix": "Đã kiểm tra bản phối đã lưu. Hãy tạo lại các câu đã sửa để kiểm tra chúng.",
     "qc_result": "{{flagged}} trong số {{total}} dòng có thể cần nghe lại",
     "qc_clean": "Tất cả các dòng {{total}} đều khớp với tập lệnh",

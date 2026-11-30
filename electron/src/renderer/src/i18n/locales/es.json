@@ -847,6 +847,7 @@
     "keep_source_text": "Mantener el texto original (sin traducir)",
     "qc_btn": "Verificar el tiempo de doblaje (verificación de segundo paso)",
     "verify": "Verificar",
+    "cue_value_range": "Introduce un valor entre {{min}} y {{max}}.",
     "qc_saved_mix": "Se comprobó la mezcla guardada. Vuelve a generar las líneas editadas para verificarlas.",
     "qc_result": "Es posible que sea necesario volver a escuchar {{flagged}} de {{total}} líneas",
     "qc_clean": "Todas las líneas {{total}} coinciden con el guión.",

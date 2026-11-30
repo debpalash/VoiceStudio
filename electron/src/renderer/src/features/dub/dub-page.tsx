@@ -589,11 +589,10 @@ export function DubPage() {
     code || '',
     session.narration?.enabled ? [] : session.multiTargets || [],
   );
-  const batchTranslationsReady = Boolean(
-    (session.quality !== 'agent' || session.agentCli) &&
-    batchTargets.length > 1 &&
-    batchTargets.every((item) => hasCompleteTranslation(session.segments, item.code)),
-  );
+  const batchNeedsTranslation = batchTargets.length > 1 ? batchTargets.filter(({ code }) =>
+    (session.quality === 'agent' && !session.agentCli) || !hasCompleteTranslation(session.segments, code),
+  ) : [];
+  const batchTranslationsReady = batchTargets.length > 1 && batchNeedsTranslation.length === 0;
   useEffect(() => {
     const repair = getBridge()?.repair;
     if (!repair) {
@@ -646,9 +645,14 @@ export function DubPage() {
     needsArgosPackCheck && (argosPacks.isPending || argosPacks.isError || missingArgosPacks.length),
   );
   const translationReady = Boolean((provider?.ready ?? provider?.installed) && !argosPackBlocked);
+  const batchPackBlocked = needsArgosPackCheck && (
+    argosPacks.isPending || argosPacks.isError ||
+    missingArgosPacks.some((pair) => batchNeedsTranslation.some(({ code }) => code === pair.target_lang))
+  );
   const translationBlock = t('disabledReason.translation_not_ready');
   const batchTranslationBlock =
-    batchTargets.length > 1 && !translationReady && !batchTranslationsReady
+    batchTargets.length > 1 && !batchTranslationsReady &&
+    (!(provider?.ready ?? provider?.installed) || batchPackBlocked)
       ? translationBlock
       : undefined;
   const regenerationBlock = readinessMessage ?? (!code ? t('disabledReason.language_required') : undefined);
@@ -3084,7 +3088,7 @@ export function DubPage() {
                                         selectedSegmentId === segment.id && 'text-foreground/85',
                                       )}
                                       aria-expanded={expandedSegmentId === segment.id}
-                                      aria-controls={`dub-segment-options-${index}`}
+                                      aria-controls={expandedSegmentId === segment.id ? `dub-segment-options-${index}` : undefined}
                                       onClick={() => {
                                         setExpandedSegmentId((current) =>
                                           current === segment.id ? null : segment.id,

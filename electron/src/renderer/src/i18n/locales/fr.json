@@ -847,6 +847,7 @@
     "keep_source_text": "Garder le texte d’origine (sans traduction)",
     "qc_btn": "Vérifier le timing du doublage (vérification du deuxième passage)",
     "verify": "Vérifier",
+    "cue_value_range": "Saisissez une valeur comprise entre {{min}} et {{max}}.",
     "qc_saved_mix": "Le mixage enregistré a été vérifié. Régénérez les lignes modifiées pour les vérifier.",
     "qc_result": "{{flagged}} lignes sur {{total}} peuvent nécessiter une réécoute",
     "qc_clean": "Toutes les lignes {{total}} correspondent au script",

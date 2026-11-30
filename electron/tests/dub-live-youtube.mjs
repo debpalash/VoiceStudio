@@ -78,9 +78,11 @@ try {
   const dubbed = ready.locator('video[src*="preview-video"][src*="lang=es"]');
   await dubbed.waitFor({ timeout });
   assert.equal(await ready.locator('audio,video').count(), 1);
-  await dubbed.evaluate((video) => video.play());
+  await dubbed.evaluate((video) => { void video.play().catch(() => {}); });
   await page.waitForFunction(
     () => document.querySelector('[data-slot="dub-monitor"] video')?.currentTime > 0.25,
+    undefined,
+    { timeout: 15000 },
   );
   await dubbed.evaluate((video) => video.pause());
   await app.evaluate(({ dialog }, path) => {
@@ -93,7 +95,7 @@ try {
     .getByRole('button', { name: 'Save…', exact: true })
     .last()
     .click();
-  await page.getByText(movie, { exact: true }).waitFor({ timeout });
+  await page.getByText(/dub\.mp4$/).waitFor({ timeout });
   assert((await stat(movie)).size > 1000);
   const probe = spawnSync(process.env.VOICESTUDIO_QA_FFPROBE || 'ffprobe', [
     '-v', 'error', '-show_format', '-show_streams', '-of', 'json', movie,

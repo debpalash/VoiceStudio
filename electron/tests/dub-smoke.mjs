@@ -11,6 +11,21 @@ const browser = await chromium.launch({
 try {
   const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
   page.setDefaultTimeout(12000);
+  const seekMonitorVideo = async (video, time) => {
+    await video.evaluate((media, target) => {
+      media.pause();
+      media.currentTime = target;
+    }, time);
+    await page.waitForFunction((target) => {
+      const media = document.querySelector('[data-slot="dub-monitor"] video');
+      return media && !media.seeking && Math.abs(media.currentTime - target) < 0.05;
+    }, time);
+    return video.evaluate((media) => media.currentTime);
+  };
+  const observedVideo = (video) => video.evaluate(async (media) => {
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    return { time: media.currentTime, paused: media.paused };
+  });
   const segmentRows = page.locator('article[data-dub-row-id]');
   const editSegment = async (index) => {
     const row = segmentRows.nth(index);
@@ -205,6 +220,11 @@ try {
         return route.fulfill({ contentType: 'video/mp4', body: video });
       const start = Number(first);
       const end = last ? Math.min(Number(last), video.length - 1) : video.length - 1;
+      if (start > end)
+        return route.fulfill({
+          status: 416,
+          headers: { 'accept-ranges': 'bytes', 'content-range': `bytes */${video.length}` },
+        });
       return route.fulfill({
         status: 206,
         contentType: 'video/mp4',
@@ -561,11 +581,11 @@ try {
   const switchProject = page.getByRole('button', { name: 'Switch project', exact: true });
   let finishGeneration;
   generationPause = new Promise((resolve) => { finishGeneration = resolve; });
-  const startedGeneration = page.waitForRequest((request) =>
-    request.url().endsWith('/api/tasks/stream/generation-fixture'));
   try {
-    await page.getByRole('button', { name: 'Generate dubbing · 2 new clips', exact: true }).click();
-    await startedGeneration;
+    await Promise.all([
+      page.waitForRequest((request) => request.url().endsWith('/api/tasks/stream/generation-fixture')),
+      page.getByRole('button', { name: 'Generate dubbing · 2 new clips', exact: true }).click(),
+    ]);
     await page.waitForFunction(async () => {
       const { dubSession } = await import('/src/features/dub/dub-session.ts');
       return dubSession.state.phase === 'generating';
@@ -719,16 +739,38 @@ try {
     await segmentRows.first().getByRole('button', { name: 'Script 1', exact: true }).waitFor();
     assert.equal(await batch.isEnabled(), true);
     await page.evaluate(async () => {
+      const { queryClient } = await import('/src/lib/query.ts');
+      const { dubSession } = await import('/src/features/dub/dub-session.ts');
+      queryClient.setQueriesData({ queryKey: ['argos-language-packs'] }, (data) => ({
+        ...data,
+        pairs: [
+          { source_lang: 'en', target_lang: 'es', installed: false },
+          { source_lang: 'en', target_lang: 'fr', installed: true },
+        ],
+      }));
+      dubSession.setState((state) => ({
+        ...state,
+        segments: state.segments.map((cue) => ({
+          ...cue, text: 'Hola', translations: { es: 'Hola' }, silentTranslationLanguages: undefined,
+        })),
+      }));
+    });
+    assert.equal(await batch.isEnabled(), true, 'a completed language needs no Argos pack for batch generation');
+    await page.evaluate(async () => {
       const { dubSession } = await import('/src/features/dub/dub-session.ts');
       dubSession.setState((state) => ({
         ...state,
-        segments: state.segments.map((cue) => ({ ...cue, silentTranslationLanguages: undefined })),
+        segments: state.segments.map((cue, index) => ({
+          ...cue, text: index ? 'Hola' : '', translations: { es: index ? 'Hola' : '', fr: 'Bonjour' },
+        })),
       }));
     });
     assert.equal(await batch.isDisabled(), true);
   } finally {
     await page.evaluate(async (prior) => {
+      const { queryClient } = await import('/src/lib/query.ts');
       const { dubSession } = await import('/src/features/dub/dub-session.ts');
+      queryClient.setQueriesData({ queryKey: ['argos-language-packs'] }, (data) => ({ ...data, pairs: [] }));
       dubSession.setState((state) => ({ ...state, ...prior }));
     }, priorBatch);
   }
@@ -930,13 +972,7 @@ try {
       const media = document.querySelector('[data-slot="dub-monitor"] video');
       return media?.currentSrc.includes('/preview-video/fixture?lang=es') && media.readyState >= 2;
     });
-    const stablePosition = await picture.evaluate(async (media) => {
-      media.pause();
-      const seeked = new Promise((resolve) => media.addEventListener('seeked', resolve, { once: true }));
-      media.currentTime = 1.5;
-      await seeked;
-      return media.currentTime;
-    });
+    const stablePosition = await seekMonitorVideo(picture, 1.5);
     const frenchCueId = await page.evaluate(async () => {
       const { dubSession } = await import('/src/features/dub/dub-session.ts');
       return dubSession.state.segments[0].id;
@@ -1083,7 +1119,7 @@ try {
       });
       const beforeUnverifiedSeek = await picture.evaluate((media) => media.currentTime);
       await timeline.locator('[data-timeline-segment]').first().dblclick();
-      assert.equal(await picture.evaluate((media) => media.currentTime), beforeUnverifiedSeek);
+      assert.equal((await observedVideo(picture)).time, beforeUnverifiedSeek);
       publishedLookupFails = false;
       const missingPublication = page.waitForResponse((response) =>
         response.url().endsWith('?playback=true') && response.ok());
@@ -1137,10 +1173,8 @@ try {
         const media = document.querySelector('[data-slot="dub-monitor"] video');
         return media && media.paused && !media.seeking && Math.abs(media.currentTime - 2.4) < 0.05;
       });
-      await picture.evaluate(async (media) => {
-        const settled = new Promise((resolve) => media.addEventListener('seeked', resolve, { once: true }));
-        media.currentTime = 0.75;
-        await settled;
+      await seekMonitorVideo(picture, 0.75);
+      await picture.evaluate((media) => {
         globalThis.__replacementMixStart = undefined;
         media.addEventListener('playing', () => {
           globalThis.__replacementMixStart = media.currentTime;
@@ -1155,7 +1189,7 @@ try {
       const position = await picture.evaluate((media) => media.currentTime);
       await timeline.locator('[data-timeline-segment="inserted-cue"]').dblclick();
       assert.deepEqual(
-        await picture.evaluate((media) => ({ time: media.currentTime, paused: media.paused })),
+        await observedVideo(picture),
         { time: position, paused: true },
       );
       const input = await page.evaluate(async () => {
@@ -1170,9 +1204,12 @@ try {
         }] },
       }));
       try {
-        const verification = page.waitForRequest((request) => request.url().includes('/api/dub/qc/fixture?'));
-        await page.getByTitle('Verify dub timing (second-pass check)').click();
-        const verificationUrl = new URL((await verification).url());
+        const verify = page.getByTitle('Verify dub timing (second-pass check)');
+        const [verification] = await Promise.all([
+          page.waitForRequest((request) => request.url().includes('/api/dub/qc/fixture?')),
+          verify.click(),
+        ]);
+        const verificationUrl = new URL(verification.url());
         assert.equal(verificationUrl.searchParams.get('publication'), 'replacement-mix');
         await page.waitForFunction(async () => {
           const { dubSession } = await import('/src/features/dub/dub-session.ts');
@@ -1182,10 +1219,11 @@ try {
           const { editDubCueText } = await import('/src/features/dub/dub-session.ts');
           editDubCueText('1', 'Edited after this mix');
         });
-        const verificationOfOldMix = page.waitForResponse((response) => response.url().includes('/api/dub/qc/fixture?'));
-        const verify = page.getByTitle('Verify dub timing (second-pass check)');
-        await verify.click();
-        assert.equal((await verificationOfOldMix).status(), 200);
+        const [verificationOfOldMix] = await Promise.all([
+          page.waitForResponse((response) => response.url().includes('/api/dub/qc/fixture?')),
+          verify.click(),
+        ]);
+        assert.equal(verificationOfOldMix.status(), 200);
         await page.waitForFunction(() => {
           const verifyButton = document.querySelector('button[title="Verify dub timing (second-pass check)"]');
           return verifyButton && !verifyButton.disabled;

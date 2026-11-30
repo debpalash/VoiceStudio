@@ -845,6 +845,7 @@
     "keep_source_text": "Behåll originaltexten (ingen översättning)",
     "qc_btn": "Verifiera dubbningstid (second-pass check)",
     "verify": "Verifiera",
+    "cue_value_range": "Ange ett värde mellan {{min}} och {{max}}.",
     "qc_saved_mix": "Den sparade mixen kontrollerades. Generera om de redigerade raderna för att kontrollera dem.",
     "qc_result": "{{flagged}} av {{total}} rader kan behöva lyssnas om",
     "qc_clean": "Alla {{total}} rader matchar skriptet",

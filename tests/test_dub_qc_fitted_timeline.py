@@ -179,3 +179,38 @@ def test_qc_scores_published_cues_after_the_working_script_changes(qc_env):
     assert [row["input"]["text"] for row in result["segments"]] == list(TEXTS.values())
     assert "qc_drift" not in next(row for row in job["segments"] if row["id"] == "a")
     assert next(row for row in job["segments"] if row["id"] == "b")["qc_recognized"] == TEXTS["b"]
+
+
+def test_legacy_playback_keeps_the_track_source_timing(qc_env):
+    job = qc_env["job"]
+    track = job["dubbed_tracks"]["de"]
+    job["seg_order_by_lang"] = {"de": list(ORIGINAL)}
+    track["source_segments"] = [{"start": start, "end": end} for start, end in ORIGINAL.values()]
+    job["segments"][0].update(start=10.0, end=12.0)
+    job["segments"].reverse()
+    result = asyncio.run(qc_env["module"].dub_list_tracks(qc_env["job_id"], playback=True))
+    assert json.loads(result.body)["tracks"]["de"]["cues"] == {
+        key: {"start": start, "end": end} for key, (start, end) in ORIGINAL.items()
+    }
+
+
+def test_qc_annotates_the_current_matching_rows_after_script_replacement(qc_env, monkeypatch):
+    from services import asr_backend
+
+    old_rows = qc_env["job"]["segments"]
+    _hear_at(qc_env, ORIGINAL)
+
+    async def replace_while_transcribing(_pool, fn, **_kw):
+        result = fn()
+        qc_env["job"]["segments"] = [
+            dict(old_rows[1]),
+            dict(old_rows[0], text="Edited during verification"),
+            dict(old_rows[2]),
+        ]
+        return result
+
+    monkeypatch.setattr(asr_backend, "run_transcribe_guarded", replace_while_transcribing)
+    assert _qc(qc_env)["flagged_count"] == 0
+    assert all("qc_drift" not in row for row in old_rows)
+    assert "qc_drift" not in qc_env["job"]["segments"][1]
+    assert qc_env["job"]["segments"][0]["qc_recognized"] == TEXTS["b"]

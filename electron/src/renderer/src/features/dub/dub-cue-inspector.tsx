@@ -121,7 +121,8 @@ export function DubCueInspector({
               const field = event.currentTarget;
               const value = field.valueAsNumber;
               if (!(value >= 0 && value <= 2)) {
-                if (field.validationMessage) toast.error(field.validationMessage);
+                if (field.value || field.validity.badInput)
+                  toast.error(t('dub.cue_value_range', { min: 0, max: 2 }));
                 field.value = String(gain);
               } else if (value !== gain) editDubSegment(segment.id, { gain: value });
             }}
@@ -150,7 +151,7 @@ export function DubCueInspector({
               const field = event.currentTarget;
               const speed = field.value === '' ? undefined : field.valueAsNumber;
               if (field.validity.badInput || (speed !== undefined && !(speed >= 0.5 && speed <= 2))) {
-                if (field.validationMessage) toast.error(field.validationMessage);
+                toast.error(t('dub.cue_value_range', { min: 0.5, max: 2 }));
                 field.value = segment.speed === undefined ? '' : String(segment.speed);
                 return;
               }

@@ -1086,6 +1086,7 @@
     "regen_changed": "Regenerate {{count}} changed segments",
     "qc_btn": "Verify dub timing (second-pass check)",
     "verify": "Verify",
+    "cue_value_range": "Enter a value between {{min}} and {{max}}.",
     "qc_saved_mix": "Verify checked the saved mix. Regenerate edited lines to verify them.",
     "qc_result": "{{flagged}} of {{total}} lines may need a re-listen",
     "qc_clean": "All {{total}} lines match the script",

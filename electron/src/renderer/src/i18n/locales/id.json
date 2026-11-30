@@ -845,6 +845,7 @@
     "keep_source_text": "Pertahankan teks asli (tanpa terjemahan)",
     "qc_btn": "Verifikasi waktu sulih suara (pemeriksaan jalur kedua)",
     "verify": "Verifikasi",
+    "cue_value_range": "Masukkan nilai antara {{min}} dan {{max}}.",
     "qc_saved_mix": "Hasil mix tersimpan telah diperiksa. Buat ulang baris yang diedit untuk memeriksanya.",
     "qc_result": "{{flagged}} dari {{total}} baris mungkin perlu didengarkan ulang",
     "qc_clean": "Semua baris {{total}} cocok dengan skrip",

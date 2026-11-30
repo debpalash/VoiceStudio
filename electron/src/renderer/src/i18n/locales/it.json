@@ -847,6 +847,7 @@
     "keep_source_text": "Mantieni il testo originale (senza traduzione)",
     "qc_btn": "Verifica i tempi di duplicazione (controllo del secondo passaggio)",
     "verify": "Verifica",
+    "cue_value_range": "Inserisci un valore tra {{min}} e {{max}}.",
     "qc_saved_mix": "Il mix salvato è stato verificato. Rigenera le battute modificate per verificarle.",
     "qc_result": "{{flagged}} delle righe {{total}} potrebbe richiedere un nuovo ascolto",
     "qc_clean": "Tutte le righe {{total}} corrispondono allo script",

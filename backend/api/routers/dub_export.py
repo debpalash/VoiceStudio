@@ -1817,12 +1817,37 @@ def _speech_segments(job: dict, lang: str | None) -> list:
     return script["blocks"] if script else _segments_for_lang(job, language)
 
 
-def _timed_speech_segments(job: dict, lang: str) -> list[dict]:
+def _published_source_speech_segments(job: dict, lang: str) -> list[dict]:
     segments = _speech_segments(job, lang)
+    source = (job.get("dubbed_tracks", {}).get(lang) or {}).get("source_segments")
+    if not source:
+        return segments
+    order = _speech_order(job, lang)
+    by_id = {str(row.get("id", i)): row for i, row in enumerate(segments)}
+    translations = job.get("segments_i18n")
+    texts = translations.get(lang) if isinstance(translations, dict) else None
+    published = []
+    for index, times in enumerate(source):
+        row = segments[index] if index < len(segments) else {}
+        sid = str(order[index] if index < len(order) else row.get("id", index))
+        cue = by_id.get(sid, {})
+        translated = texts.get(sid) if isinstance(texts, dict) else None
+        published.append({
+            **cue,
+            "id": sid,
+            "text": cue.get("text", translated if isinstance(translated, str) else ""),
+            "start": times["start"],
+            "end": times["end"],
+        })
+    return published
+
+
+def _timed_speech_segments(job: dict, lang: str) -> list[dict]:
+    segments = _published_source_speech_segments(job, lang)
     fitted = _fitted_segments_for(job, lang)
     if fitted:
         return _apply_fitted_times(segments, fitted)
-    cues = _fitted_cue_times(job, lang)
+    cues = _fitted_cue_times(job, lang, segments)
     return [dict(seg, start=start, end=end) for seg, (start, end) in zip(segments, cues)] if cues else segments
 
 
@@ -1894,8 +1919,6 @@ async def dub_qc_pass(
         raise HTTPException(status_code=400, detail="No dubbed audio track generated yet")
     _require_current_dub_publication(job, job_id, track_lang, publication)
     wav_path = _dub_artifact(tracks[track_lang].get("path"), job_id, missing_detail="Dubbed audio file not found")
-    script = (job.get("narration_scripts") or {}).get(track_lang)
-    segments = script["blocks"] if script else (job.get("segments") or [])
     track = tracks[track_lang]
     published_inputs = track.get("qc_inputs")
     if published_inputs is not None:
@@ -1908,13 +1931,11 @@ async def dub_qc_pass(
     else:
         # Match older tracks with their language projection (#2574).
         scored_segments = _timed_speech_segments(job, track_lang)
-        seg_ids = _speech_order(job, track_lang) or [s.get("id", i) for i, s in enumerate(segments)]
-        original_timings = track.get("source_segments") or []
+        seg_ids = _speech_order(job, track_lang) or [s.get("id", i) for i, s in enumerate(scored_segments)]
         inputs = {}
-        for index, cue in enumerate(_speech_segments(job, track_lang)):
+        for index, cue in enumerate(_published_source_speech_segments(job, track_lang)):
             sid = str(seg_ids[index] if index < len(seg_ids) else cue.get("id", index))
-            times = original_timings[index] if index < len(original_timings) else cue
-            inputs[sid] = {"text": cue.get("text", ""), "start": times.get("start"), "end": times.get("end")}
+            inputs[sid] = {key: cue.get(key) for key in ("text", "start", "end")}
     if not scored_segments:
         raise HTTPException(status_code=400, detail="Job has no segments")
 
@@ -1979,11 +2000,16 @@ async def dub_qc_pass(
     # Annotate each segment (non-destructive — content text untouched).
     by_id = {q.seg_id: q for q in scored}
     with _dub_jobs_lock:
-        if publication is not None:
-            _require_current_dub_publication(_get_job(job_id) or {}, job_id, track_lang, publication)
-        for i, s in enumerate(segments):
-            sid = str(seg_ids[i]) if published_inputs is None and i < len(seg_ids) else str(s.get("id", i))
-            if published_inputs is not None and inputs.get(sid) != {key: s.get(key) for key in ("text", "start", "end")}:
+        current = _get_job(job_id)
+        _require_current_dub_publication(current or {}, job_id, track_lang, publication)
+        if current is None:
+            raise HTTPException(status_code=404, detail="Job not found")
+        script = (current.get("narration_scripts") or {}).get(track_lang)
+        segments = script["blocks"] if script else (current.get("segments") or [])
+        projection = _speech_segments(current, track_lang) if published_inputs is None else segments
+        for i, (s, cue) in enumerate(zip(segments, projection)):
+            sid = str(s.get("id", seg_ids[i] if i < len(seg_ids) else i))
+            if inputs.get(sid) != {key: cue.get(key) for key in ("text", "start", "end")}:
                 continue
             q = by_id.get(sid)
             if q is None:
@@ -1994,8 +2020,8 @@ async def dub_qc_pass(
             if q.new_start is not None:
                 s["qc_measured_start"] = q.new_start
                 s["qc_measured_end"] = q.new_end
-        put_job(job_id, job)
-        save_job(job_id, job)
+        put_job(job_id, current)
+        save_job(job_id, current)
 
     flagged = [q for q in scored if q.flagged]
     payload = json.dumps({"event": "qc_done", "engine": engine_id,
@@ -2298,7 +2324,7 @@ def _srt_lines(segments: list[dict], dual: bool, cues: list | None = None) -> li
 # (#309). The frontend's JSON-envelope save flow stays for binary exports.
 
 
-def _fitted_cue_times(job: dict, lang: str | None) -> list | None:
+def _fitted_cue_times(job: dict, lang: str | None, segments: list[dict] | None = None) -> list | None:
     """Per-segment (start, end) on the fitted timeline when this job used
     stretch_video; None to use the original segment times. (Wave 3.1.)"""
     tracks = job.get("dubbed_tracks", {})
@@ -2307,7 +2333,7 @@ def _fitted_cue_times(job: dict, lang: str | None) -> list | None:
     if not entry:
         return None
     from services.fitted_subtitles import fitted_cues
-    return fitted_cues(job.get("segments", []), entry["plan"])
+    return fitted_cues(job.get("segments", []) if segments is None else segments, entry["plan"])
 
 
 @router.get("/dub/txt/{job_id}", response_class=PlainTextResponse)

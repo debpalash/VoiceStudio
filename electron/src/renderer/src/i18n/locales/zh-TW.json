@@ -845,6 +845,7 @@
     "keep_source_text": "保留原文（不翻譯）",
     "qc_btn": "驗證配音時序（第二遍檢視）",
     "verify": "驗證",
+    "cue_value_range": "請輸入 {{min}} 到 {{max}} 之間的值。",
     "qc_saved_mix": "已檢查儲存的混音。請重新產生已編輯的台詞以進行驗證。",
     "qc_result": "{{flagged}} 行（共 {{total}} 行）可能需要重新聆聽",
     "qc_clean": "所有 {{total}} 行都與腳本匹配",

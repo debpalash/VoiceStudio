@@ -845,6 +845,7 @@
     "keep_source_text": "Özgün metni koru (çeviri yok)",
     "qc_btn": "Dub zamanlamasını doğrulayın (ikinci geçiş kontrolü)",
     "verify": "Doğrula",
+    "cue_value_range": "{{min}} ile {{max}} arasında bir değer girin.",
     "qc_saved_mix": "Kaydedilen miks kontrol edildi. Düzenlenen satırları doğrulamak için yeniden oluşturun.",
     "qc_result": "{{flagged}} / {{total}} satırların yeniden dinlenmesi gerekebilir",
     "qc_clean": "Tüm {{total}} satırları komut dosyasıyla eşleşiyor",

@@ -145,12 +145,12 @@ export function DubMediaPreview({
     onTimeUpdate: () => {
       const element = player.current;
       if (!element || element.readyState === 0) return;
-      onPlaybackPosition?.(element);
-      publishPlaybackClock(sourceKey, element.currentTime, element.duration);
       if (rangeEnd.current !== undefined && element.currentTime >= rangeEnd.current) {
         rangeEnd.current = undefined;
         element.pause();
       }
+      onPlaybackPosition?.(element);
+      publishPlaybackClock(sourceKey, element.currentTime, element.duration);
     },
   };
   return (
