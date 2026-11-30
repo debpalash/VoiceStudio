@@ -10,7 +10,10 @@ vi.mock('@/lib/api/client', () => ({
   describeError: (error: unknown) => (error instanceof Error ? error.message : String(error)),
   errorFromResponse: vi.fn(),
 }));
-vi.mock('./dub-session', () => ({ setDubExportPreferences: mocks.preferences }));
+vi.mock('./dub-session', () => ({
+  setDubExportPreferences: mocks.preferences,
+  recordDubSavedFile: vi.fn(),
+}));
 vi.mock('@/components/pipeline-failure', () => ({
   PipelineFailure: ({ fallback }: { fallback: string }) => <p role="alert">{fallback}</p>,
 }));
@@ -32,6 +35,33 @@ beforeEach(() => {
   mocks.api.mockResolvedValue({ ok: true });
 });
 afterEach(cleanup);
+
+it('syncs edited subtitles before saving an undubbed MP4 with original audio', async () => {
+  let finishSync!: () => void;
+  const sync = new Promise<void>((resolve) => {
+    finishSync = resolve;
+  });
+  mocks.api.mockReturnValueOnce(sync);
+  mocks.save.mockResolvedValueOnce({ canceled: false, path: '/chosen/video.mp4' });
+  render(<DubExportPanel session={session({ exportOptions: { burn: true } })} disabled={false} />);
+
+  fireEvent.click(screen.getByRole('button', { name: 'dub.flow_save' }));
+
+  expect(mocks.api).toHaveBeenCalledOnce();
+  const [path, options] = mocks.api.mock.calls[0];
+  expect(path).toBe('/dub/sync-transcript/job');
+  expect(options.method).toBe('POST');
+  expect(JSON.parse(options.body).segments[0].text).toBe('Edited & complete');
+  expect(mocks.save).not.toHaveBeenCalled();
+
+  finishSync();
+  await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
+  const url = new URL(mocks.save.mock.calls[0][0].url, 'http://localhost');
+  expect(url.pathname).toBe('/api/dub/download/job');
+  expect(url.searchParams.get('include_tracks')).toBe('original');
+  expect(url.searchParams.get('default_track')).toBe('original');
+  expect(url.searchParams.get('burn_subs')).toBe('true');
+});
 
 it('offers plain text before a dub, syncs the complete edited transcript and opens native Save As', async () => {
   render(<DubExportPanel session={session()} disabled={false} />);

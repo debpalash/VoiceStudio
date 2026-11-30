@@ -18,6 +18,13 @@ SEGMENTS = [dict(start=i, end=i + 1, text=f"line {i}") for i in range(4)]
 IDS = ["a", "b", "c", "d"]
 
 
+def _fixture_checkpoint(folder):
+    tokenizer = folder / "audio_tokenizer"
+    tokenizer.mkdir(parents=True)
+    (tokenizer / "model.safetensors").write_bytes(b"fixture tokenizer")
+    return folder
+
+
 @pytest.fixture
 def dub(monkeypatch, tmp_path):
     import api.routers.dub_generate as dg
@@ -25,8 +32,7 @@ def dub(monkeypatch, tmp_path):
     job = {"duration": 4.0, "dubbed_tracks": {}, "segments": []}
     path = tmp_path / "job"
     path.mkdir()
-    checkpoint = tmp_path / "fixture-model"
-    checkpoint.mkdir()
+    checkpoint = _fixture_checkpoint(tmp_path / "fixture-model")
     (checkpoint / "model.safetensors").write_bytes(b"fixture weights")
     monkeypatch.setenv("OMNIVOICE_MODEL", str(checkpoint))
     events, generated = [], []
@@ -189,8 +195,7 @@ def test_changed_omnivoice_environment_checkpoint_does_not_reuse_speech(dub, mon
 
 
 def test_changed_environment_checkpoint_weights_do_not_reuse_speech(dub, monkeypatch, tmp_path):
-    folder = tmp_path / "checkpoint"
-    folder.mkdir()
+    folder = _fixture_checkpoint(tmp_path / "checkpoint")
     weights = folder / "model.safetensors"
     weights.write_bytes(b"checkpoint-a")
     monkeypatch.setenv("OMNIVOICE_MODEL", str(folder))
@@ -250,8 +255,7 @@ def test_resume_failures_do_not_log_private_paths(dub, monkeypatch, caplog, fail
         raise PermissionError("/home/resume-private-user/recordings/private.wav")
 
     if failure_point == "model_folder":
-        folder = tmp_path / "checkpoint"
-        folder.mkdir()
+        folder = _fixture_checkpoint(tmp_path / "checkpoint")
         monkeypatch.setenv("OMNIVOICE_MODEL", str(folder))
         monkeypatch.setattr("core.model_fingerprint.tree_fingerprint", fail)
     else:
@@ -309,8 +313,7 @@ def test_explicit_partial_render_never_reuses_recovery_copies(dub, regen_only):
 
 
 def test_unreadable_model_fingerprint_never_records_reusable_speech(dub, monkeypatch, tmp_path):
-    folder = tmp_path / "checkpoint"
-    folder.mkdir()
+    folder = _fixture_checkpoint(tmp_path / "checkpoint")
     monkeypatch.setenv("OMNIVOICE_MODEL", str(folder))
 
     def fail(_folder):
@@ -450,8 +453,7 @@ def test_local_model_folder_change_rerenders(dub, monkeypatch, tmp_path):
     from services import local_model_paths
 
     monkeypatch.delenv("OMNIVOICE_MODEL", raising=False)
-    folder = tmp_path / "weights"
-    folder.mkdir()
+    folder = _fixture_checkpoint(tmp_path / "weights")
     (folder / "model.safetensors").write_bytes(b"v1")
     monkeypatch.setattr(local_model_paths, "get", lambda family, engine: str(folder))
     _crash_after(dub, 2)
@@ -473,8 +475,7 @@ def test_environment_checkpoint_ignores_unused_saved_folder_changes(dub, monkeyp
     weights = folder / "model.safetensors"
     weights.write_bytes(b"v1")
     monkeypatch.setattr(local_model_paths, "get", lambda family, engine: str(folder))
-    active = tmp_path / "active-checkpoint"
-    active.mkdir()
+    active = _fixture_checkpoint(tmp_path / "active-checkpoint")
     (active / "model.safetensors").write_bytes(b"active weights")
     monkeypatch.setenv("OMNIVOICE_MODEL", str(active))
     _crash_after(dub, 2)
@@ -556,8 +557,7 @@ def test_unproven_model_identity_never_records_reusable_speech(dub, monkeypatch,
 def test_resident_model_fingerprint_must_match_disk_before_journaling(dub, monkeypatch, tmp_path, change):
     from services import local_model_paths
 
-    folder = tmp_path / "resident"
-    folder.mkdir()
+    folder = _fixture_checkpoint(tmp_path / "resident")
     weights = folder / "model.pt"
     weights.write_bytes(b"loaded weights")
     _, backend = asyncio.run(dub.dg._resolve_dub_execution())
@@ -577,8 +577,7 @@ def test_resident_model_fingerprint_must_match_disk_before_journaling(dub, monke
 def test_model_loaded_during_synthesis_must_match_recovery_key(dub, monkeypatch, tmp_path):
     from services import local_model_paths
 
-    folder = tmp_path / "during-load"
-    folder.mkdir()
+    folder = _fixture_checkpoint(tmp_path / "during-load")
     weights = folder / "model.pt"
     weights.write_bytes(b"old weights")
     monkeypatch.setenv("OMNIVOICE_MODEL", str(folder))
@@ -602,8 +601,7 @@ def test_model_loaded_during_synthesis_must_match_recovery_key(dub, monkeypatch,
 def test_model_change_during_load_never_publishes_mixed_recovered_weights(dub, monkeypatch, tmp_path):
     from services import local_model_paths
 
-    folder = tmp_path / "recovered-before-load"
-    folder.mkdir()
+    folder = _fixture_checkpoint(tmp_path / "recovered-before-load")
     weights = folder / "model.pt"
     weights.write_bytes(b"old weights")
     monkeypatch.setenv("OMNIVOICE_MODEL", str(folder))
@@ -634,8 +632,7 @@ def test_model_change_after_checkpoint_reuse_never_publishes_mixed_weights(dub, 
     the newly loaded weights rendered, exactly like journal recovery."""
     from services import local_model_paths
 
-    folder = tmp_path / "checkpointed-before-load"
-    folder.mkdir()
+    folder = _fixture_checkpoint(tmp_path / "checkpointed-before-load")
     weights = folder / "model.pt"
     weights.write_bytes(b"old weights")
     monkeypatch.setenv("OMNIVOICE_MODEL", str(folder))
@@ -664,6 +661,17 @@ def test_model_change_after_checkpoint_reuse_never_publishes_mixed_weights(dub, 
 
 def test_hub_repository_name_alone_never_records_reusable_speech(dub, monkeypatch):
     monkeypatch.setenv("OMNIVOICE_MODEL", "example/mutable-hub-checkpoint")
+    _crash_after(dub, 2)
+    assert not list(dub.journal.glob("*.json"))
+    dub.run()
+    assert len(dub.generated) == 4
+
+
+def test_local_checkpoint_without_tokenizer_never_records_reusable_speech(dub, monkeypatch, tmp_path):
+    folder = tmp_path / "model-without-tokenizer"
+    folder.mkdir()
+    (folder / "model.safetensors").write_bytes(b"fixture weights without a local tokenizer")
+    monkeypatch.setenv("OMNIVOICE_MODEL", str(folder))
     _crash_after(dub, 2)
     assert not list(dub.journal.glob("*.json"))
     dub.run()

@@ -121,3 +121,172 @@ def test_narration_qc_annotates_speech_blocks_without_changing_captions(qc_env):
     assert result['flagged_count'] == 0
     assert [row['qc_drift'] for row in blocks] == [0.0, 0.0]
     assert job['segments'] == captions
+
+
+def test_qc_snapshot_lease_outlives_a_timed_out_asr_worker(qc_env, monkeypatch):
+    """A timed-out QC must keep its published snapshot until the abandoned
+    worker stops reading it; on_abandon releases it exactly once."""
+    import threading
+
+    from services import asr_backend
+
+    dub_export = qc_env["module"]
+    snapshot = "/nonexistent/published_audio_es_x.wav"
+    monkeypatch.setattr(dub_export, "_require_current_dub_publication", lambda *a, **k: None)
+
+    async def _published(*_a, **_k):
+        dub_export._mix_readers[snapshot] = dub_export._mix_readers.get(snapshot, 0) + 1
+        return snapshot
+
+    monkeypatch.setattr(dub_export, "_published_dub_audio", _published)
+    monkeypatch.setattr(dub_export, "_dub_track_revision", lambda *a, **k: "rev")
+    gate = threading.Event()
+    entered = threading.Event()
+    worker_done = threading.Event()
+
+    class _Slow:
+        id = "fake-asr"
+
+        def transcribe(self, path, **_kw):
+            entered.set()
+            gate.wait(5)
+            return {"segments": []}
+
+    monkeypatch.setattr(asr_backend, "load_active_asr_backend", lambda: _Slow())
+
+    async def _guarded(_pool, fn, on_abandon=None, **_kw):
+        def _run():
+            try:
+                fn()
+            finally:
+                worker_done.set()
+
+        threading.Thread(target=_run, daemon=True).start()
+        await asyncio.to_thread(entered.wait, 5)
+        # Deadline hit while the worker still holds the file open.
+        raise asr_backend.ASRTimeoutError("too slow")
+
+    monkeypatch.setattr(asr_backend, "run_transcribe_guarded", _guarded)
+    dub_export._mix_readers.pop(snapshot, None)
+
+    async def _run():
+        from fastapi import HTTPException
+
+        with pytest.raises(HTTPException) as exc:
+            await dub_export.dub_qc_pass(
+                qc_env["job_id"], lang="es", drift_threshold=0.5, publication="rev",
+            )
+        assert exc.value.status_code == 504
+        assert dub_export._mix_readers.get(snapshot) == 1  # still leased
+        return asyncio.get_running_loop()
+
+    # Capture the on_abandon the endpoint registered.
+    captured = {}
+    orig = asr_backend.run_transcribe_guarded
+
+    async def _capture(pool, fn, on_abandon=None, **kw):
+        captured["cb"] = on_abandon
+        return await orig(pool, fn, on_abandon=on_abandon, **kw)
+
+    monkeypatch.setattr(asr_backend, "run_transcribe_guarded", _capture)
+
+    async def _main():
+        await _run()
+        assert captured["cb"] is not None
+        gate.set()
+        await asyncio.to_thread(worker_done.wait, 5)
+        captured["cb"]()
+        captured["cb"]()  # idempotent
+        # call_soon_threadsafe callbacks run FIFO: once this barrier callback
+        # has run, both release callbacks queued above have completed.
+        barrier = asyncio.get_running_loop().create_future()
+        asyncio.get_running_loop().call_soon(barrier.set_result, None)
+        await barrier
+        assert snapshot not in dub_export._mix_readers
+
+    asyncio.run(_main())
+
+
+def test_original_audio_keeps_registered_media_language_tag():
+    from api.routers.dub_export import _original_audio_mp4_language as tag
+
+    assert tag({"media_language": "fil"}) == "fil"  # not tl -> tgl
+    assert tag({"media_language": "estonian"}) == "est"
+    assert tag({"media_language": "pt-BR"}) == "por"
+    assert tag({"source_lang_override": "es", "media_language": "fil"}) == "spa"
+    assert tag({}) == "und"
+
+
+def test_legacy_render_with_generated_segment_ids_keeps_spoken_text(qc_env):
+    """segment_ids omitted -> manifest ids seg_0/seg_1 while rows kept a/b."""
+    job = qc_env["job"]
+    job["seg_order_by_lang"] = {"es": ["seg_0", "seg_1"]}
+    job["dubbed_tracks"]["es"]["source_segments"] = [
+        {"start": 0.0, "end": 1.0}, {"start": 1.0, "end": 2.0},
+    ]
+
+    res = _qc(qc_env, "es")
+
+    assert [s["input"]["text"] for s in res["segments"]] == ["hola mundo", "muchas gracias"]
+    assert res["flagged_count"] == 0
+    assert [s["seg_id"] for s in res["segments"]] == ["seg_0", "seg_1"]
+    # Annotation reaches the saved rows even though the ids differ.
+    assert [row.get("qc_recognized") for row in job["segments"]] == ["hola mundo", "muchas gracias"]
+
+
+def test_published_qc_inputs_with_generated_ids_annotate_unchanged_rows(qc_env):
+    job = qc_env["job"]
+    job["language_code"] = "es"
+    job["segments"] = [
+        {"id": "a", "start": 0.0, "end": 1.0, "text": "hola mundo"},
+        {"id": "b", "start": 1.0, "end": 2.0, "text": "muchas gracias"},
+    ]
+    job["dubbed_tracks"]["es"]["qc_inputs"] = {
+        "seg_0": {"text": "hola mundo", "start": 0.0, "end": 1.0},
+        "seg_1": {"text": "muchas gracias", "start": 1.0, "end": 2.0},
+    }
+
+    _qc(qc_env, "es")
+
+    assert [row.get("qc_recognized") for row in job["segments"]] == ["hola mundo", "muchas gracias"]
+
+
+def test_generated_ids_pair_by_snapshot_after_source_rows_reorder(qc_env):
+    job = qc_env["job"]
+    job["language_code"] = "es"
+    job["seg_order_by_lang"] = {"es": ["seg_0", "seg_1"]}
+    job["dubbed_tracks"]["es"]["source_segments"] = [
+        {"start": 0.0, "end": 1.0}, {"start": 1.0, "end": 2.0},
+    ]
+    job["dubbed_tracks"]["es"]["qc_inputs"] = {
+        "seg_0": {"text": "hola mundo", "start": 0.0, "end": 1.0},
+        "seg_1": {"text": "muchas gracias", "start": 1.0, "end": 2.0},
+    }
+    # A source edit reordered the saved rows after the render.
+    job["segments"] = [
+        {"id": "b", "start": 1.0, "end": 2.0, "text": "muchas gracias"},
+        {"id": "a", "start": 0.0, "end": 1.0, "text": "hola mundo"},
+    ]
+
+    from api.routers import dub_export
+
+    cues = dub_export._published_source_speech_segments(job, "es")
+    assert [c["text"] for c in cues] == ["hola mundo", "muchas gracias"]
+
+
+def test_generated_ids_without_a_stable_match_are_not_guessed(qc_env):
+    job = qc_env["job"]
+    job["language_code"] = "es"
+    job["seg_order_by_lang"] = {"es": ["seg_0", "seg_1"]}
+    job["dubbed_tracks"]["es"]["source_segments"] = [
+        {"start": 0.0, "end": 1.0}, {"start": 1.0, "end": 2.0},
+    ]
+    job["segments"] = [
+        {"id": "b", "start": 1.0, "end": 2.0, "text": "muchas gracias"},
+        {"id": "a", "start": 0.0, "end": 1.0, "text": "hola mundo"},
+    ]
+
+    from api.routers import dub_export
+
+    cues = dub_export._published_source_speech_segments(job, "es")
+    assert [c["text"] for c in cues] == ["", ""]

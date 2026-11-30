@@ -33,6 +33,20 @@ const plan = (status: 'fits' | 'tight' | 'impossible'): DubSegment['plan'] => ({
 const previous = () => screen.getByRole('button', { name: 'Previous issue' });
 const next = () => screen.getByRole('button', { name: 'Next issue' });
 
+it('announces zero in the existing status element after the last issue clears', () => {
+  const navigation = (segments: DubSegment[]) => (
+    <TranscriptIssueNavigation segments={segments} selectedId={null} disabled={false} onSelect={vi.fn()} />
+  );
+  const view = render(navigation([cue('line', { qc_flagged: true })]));
+  const status = screen.getByRole('status');
+  expect(status).toHaveTextContent('Flagged segments: 1');
+  next().focus();
+  view.rerender(navigation([cue('line')]));
+  expect(screen.getByRole('status')).toBe(status);
+  expect(status).toHaveTextContent('Flagged segments: 0');
+  expect(status).toHaveFocus();
+});
+
 it.each<Partial<DubSegment>>([
   { plan: plan('tight') },
   { plan: plan('impossible') },
@@ -163,14 +177,14 @@ it('finds a failed language after another translation succeeds', () => {
   const props = { segments, selectedId: null, disabled: false, onSelect };
   const view = render(<TranscriptIssueNavigation {...props} language="de" />);
   expect(screen.getByRole('status')).toHaveTextContent('Flagged segments: 0');
-  expect(next()).toBeDisabled();
+  expect(screen.queryByRole('button')).not.toBeInTheDocument();
   view.rerender(<TranscriptIssueNavigation {...props} language="fr" />);
   expect(screen.getByRole('status')).toHaveTextContent('Flagged segments: 1');
   fireEvent.click(next());
   expect(onSelect).toHaveBeenLastCalledWith('translated');
   view.rerender(<TranscriptIssueNavigation {...props} language="de" />);
   expect(screen.getByRole('status')).toHaveTextContent('Flagged segments: 0');
-  expect(next()).toBeDisabled();
+  expect(screen.queryByRole('button')).not.toBeInTheDocument();
 });
 
 it('ignores another language error while preserving legacy translation failures', () => {
@@ -210,8 +224,7 @@ it('does not invent warnings for unscored or successfully fitted segments', () =
     />,
   );
   expect(screen.getByRole('status')).toHaveTextContent('Flagged segments: 0');
-  expect(next()).toBeDisabled();
-  expect(previous()).toBeDisabled();
+  expect(screen.queryByRole('button')).not.toBeInTheDocument();
 });
 
 it('disables navigation during generation or recovery', () => {
@@ -269,7 +282,7 @@ it('navigates to discarded translations after restore only for affected language
 
   view.rerender(<TranscriptIssueNavigation {...props} language="de" />);
   expect(screen.getByRole('status')).toHaveTextContent('Flagged segments: 0');
-  expect(next()).toBeDisabled();
+  expect(screen.queryByRole('button')).not.toBeInTheDocument();
 
   view.rerender(<TranscriptIssueNavigation {...props} language="es" />);
   expect(screen.getByRole('status')).toHaveTextContent('Flagged segments: 1');

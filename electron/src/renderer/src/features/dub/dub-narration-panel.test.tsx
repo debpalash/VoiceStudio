@@ -1,6 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { DubNarrationPanel } from './dub-narration-panel';
+import type { ComponentProps } from 'react';
+import { DubNarrationPanel, useDubNarrationDisclosure } from './dub-narration-panel';
 import type { DubSession } from './dub-session';
 const toggle = vi.hoisted(() => vi.fn());
 const native = vi.hoisted(() => ({ save: vi.fn(), reveal: vi.fn() }));
@@ -34,18 +35,28 @@ const session = {
   tracks: [],
   recovery: null,
 } as unknown as DubSession;
+
+function PanelHarness({
+  inSetup,
+  ...props
+}: Omit<ComponentProps<typeof DubNarrationPanel>, 'disclosure'> & { inSetup?: boolean }) {
+  const disclosure = useDubNarrationDisclosure(props.session.project?.id || props.session.jobId);
+  const panel = <DubNarrationPanel {...props} disclosure={disclosure} />;
+  return inSetup ? <aside>{panel}</aside> : <section>{panel}</section>;
+}
+
 it('offers consolidation as an explicit step without generating audio', () => {
-  render(<DubNarrationPanel session={session} code="en" disabled={false} />);
+  render(<PanelHarness session={session} code="en" disabled={false} />);
   fireEvent.click(screen.getByRole('button', { name: 'dub.narration_prepare' }));
   expect(toggle).toHaveBeenCalledWith(true);
 });
 it('locks changes during generation and permits returning from an empty block script', () => {
-  const { rerender } = render(<DubNarrationPanel session={session} code="en" disabled />);
+  const { rerender } = render(<PanelHarness session={session} code="en" disabled />);
   expect(
     screen.getByRole('button', { name: 'dub.narration_prepare' }).hasAttribute('disabled'),
   ).toBe(true);
   rerender(
-    <DubNarrationPanel
+    <PanelHarness
       session={{
         ...session,
         segments: [],
@@ -65,11 +76,34 @@ it('locks changes during generation and permits returning from an empty block sc
   expect(toggle).toHaveBeenCalledWith(false);
 });
 
+it.each([false, true])('keeps narration open after returning to subtitles, setup pane %s', (inSetup) => {
+  toggle.mockReturnValueOnce(true);
+  const narration = {
+    enabled: true,
+    language: 'en',
+    captions: segments,
+    blocks: segments,
+    sourceKey: '',
+  };
+  const onUseCaptions = vi.fn();
+  const { container, rerender } = render(
+    <PanelHarness session={{ ...session, narration }} code="en" disabled={false} onUseCaptions={onUseCaptions} />,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'dub.narration_use_captions' }));
+  expect(onUseCaptions).toHaveBeenCalledOnce();
+  rerender(<PanelHarness session={session} code="en" disabled={false} inSetup={inSetup} />);
+  expect(container.querySelector('details')?.open).toBe(true);
+  rerender(<PanelHarness session={{ ...session, jobId: 'another-job' }} code="en" disabled={false} inSetup={inSetup} />);
+  expect(container.querySelector('details')?.open).toBe(false);
+  rerender(<PanelHarness session={session} code="en" disabled={false} inSetup={inSetup} />);
+  expect(container.querySelector('details')?.open).toBe(false);
+});
+
 it('shows the confirmed script destination and can reveal its folder', async () => {
   native.save.mockResolvedValue({ canceled: false, path: '/chosen/script.dub.json' });
   native.reveal.mockResolvedValue(undefined);
   render(
-    <DubNarrationPanel
+    <PanelHarness
       session={{
         ...session,
         narration: {

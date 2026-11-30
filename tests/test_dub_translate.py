@@ -125,7 +125,8 @@ async def test_nllb_batches_segments_by_target_language(monkeypatch):
 
         def generate(self, *, input_ids, forced_bos_token_id, **kwargs):
             self.calls.append((list(input_ids), forced_bos_token_id))
-            return [f"{forced_bos_token_id}:{text}" for text in input_ids]
+            special = {"one": "That's an error.", "five": ""}
+            return [special.get(text, f"{forced_bos_token_id}:{text}") for text in input_ids]
 
     model = FakeModel()
     monkeypatch.setattr(dub_translate, "_nllb_tokenizer", FakeTokenizer())
@@ -154,7 +155,9 @@ async def test_nllb_batches_segments_by_target_language(monkeypatch):
 
     assert len(model.calls) == 3  # two German batches + one Spanish batch
     assert [row["id"] for row in response["translated"]] == ["1", "2", "3", "4", "5"]
+    assert response["translated"][0] == {"id": "1", "text": "That's an error."}
     assert response["translated"][2]["text"].startswith("spa_Latn:")
+    assert response["translated"][4] == {"id": "5", "text": "five", "error": "empty translation"}
 
 
 @pytest.mark.asyncio

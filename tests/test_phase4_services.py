@@ -116,6 +116,22 @@ def test_incremental_text_change_makes_stale():
     assert plan["fresh"] == []
 
 
+@pytest.mark.parametrize("settings", [{"num_step": 16}, {"guidance_scale": 3}])
+def test_incremental_synthesis_setting_changes_require_new_speech(settings):
+    base = {"id": "s1", "text": "Hello", "target_lang": "de"}
+    default = incremental.segment_fingerprint(base, track_lang="de")
+    assert incremental.segment_fingerprint(
+        {**base, "num_step": None, "guidance_scale": 2}, track_lang="de",
+    ) == default
+    changed = {**base, **settings}
+    plan = incremental.plan_incremental([changed], stored_hashes={"s1": default}, track_lang="de")
+    assert plan["stale"] == ["s1"]
+    repeat = incremental.plan_incremental(
+        [changed], stored_hashes=plan["fingerprints"], track_lang="de",
+    )
+    assert repeat["fresh"] == ["s1"]
+
+
 def test_incremental_gain_change_is_ignored():
     """Gain doesn't affect TTS output, so a gain-only change stays fresh."""
     base = {"id": "s1", "text": "Hello", "target_lang": "de"}

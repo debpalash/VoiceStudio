@@ -499,9 +499,56 @@ class TestAPIEndpoints:
         res = client.get("/tasks/stream/nonexistent")
         assert res.status_code == 404
 
+    def test_dub_playback_voice_choices_require_a_prepared_source(self, client, seeded_job):
+        job_id, job = seeded_job
+        job["cast_sources"] = {"Prepared speaker": {"kind": "speaker", "source_count": 1}}
+        job["segments"][0]["speaker_id"] = "Manual cast label"
+
+        response = client.get(f"/dub/tracks/{job_id}", params={"playback": "true"})
+        assert response.status_code == 200
+        assert response.json()["source_voices"] == ["Prepared speaker"]
+        assert "source_voices" not in client.get(f"/dub/tracks/{job_id}").json()
+
+    def test_dub_playback_rejects_requests_for_a_replaced_mix(self, client, seeded_job):
+        job_id, job = seeded_job
+        track = job["dubbed_tracks"]["en"]
+        track["publication"] = "current-mix"
+        track["playback_cues"] = {"a1": {"start": 0.5, "end": 1.5}}
+
+        response = client.get(f"/dub/tracks/{job_id}", params={"playback": "true"})
+        assert response.headers["cache-control"] == "no-store"
+        assert response.json() == {"tracks": {"en": {
+            "revision": "current-mix", "cues": {"a1": {"start": 0.5, "end": 1.5}},
+        }}}
+        standard = client.get(f"/dub/tracks/{job_id}")
+        assert "playback_cues" not in standard.json()["tracks"]["en"]
+
+        params = {"lang": "en", "preserve_bg": "false", "publication": "replaced-mix"}
+        preview = f"/dub/preview-video/{job_id}"
+        audio = f"/dub/download-audio/{job_id}"
+        assert client.head(preview, params=params).status_code == 409
+        assert client.get(preview, params=params).status_code == 409
+        assert client.get(audio, params=params).status_code == 409
+        params["publication"] = "current-mix"
+        assert client.head(preview, params=params).status_code == 200
+        assert client.get(audio, params=params).status_code == 200
+
     def test_dub_download_404(self, client):
         res = client.get("/dub/download/nonexistent")
         assert res.status_code == 404
+
+    def test_legacy_audio_revision_cannot_open_a_replacement_mix(self, client, seeded_job):
+        job_id, job = seeded_job
+        published = client.get(f"/dub/tracks/{job_id}", params={"playback": "true"}).json()
+        revision = published["tracks"]["en"]["revision"]
+        assert revision.startswith("legacy-")
+
+        params = {"lang": "en", "preserve_bg": "false", "publication": revision}
+        assert client.head(f"/dub/preview-video/{job_id}", params=params).status_code == 200
+        assert client.get(f"/dub/download-audio/{job_id}", params=params).status_code == 200
+        job["dubbed_tracks"]["en"]["publication"] = "replacement-mix"
+        assert client.head(f"/dub/preview-video/{job_id}", params=params).status_code == 409
+        assert client.get(f"/dub/download-audio/{job_id}", params=params).status_code == 409
 
 
 # ═══════════════════════════════════════════════════════════════════════

@@ -78,13 +78,14 @@ function ClassicSearchableSelect({
   // to no-ops so the pre-existing call sites are unaffected. (#1219)
   onQueryChange,
   onOpenChange,
-  // Render the dropdown in a body portal with fixed positioning instead of
-  // inline. Required inside clipping ancestors (overflow:auto / react-window
+  // Portal to the body with fixed positioning or to the supplied positioned host.
+  // Required inside clipping ancestors (overflow:auto / react-window
   // virtualized rows) where an inline absolute popup would be cut off — the dub
   // segment table is the driving case (#1220). Default false so the existing
   // inline call sites are unaffected.
   menuPortal = false,
 }) {
+  const portalContainer = menuPortal && menuPortal !== true ? menuPortal : null;
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
@@ -206,9 +207,12 @@ function ClassicSearchableSelect({
       const below = vh - top - margin;
       const above = vh - bottom - margin;
       const openUp = below < 220 && above > below;
+      const host = portalContainer?.getBoundingClientRect();
       setMenuPos({
-        ...(openUp ? { bottom } : { top }),
-        left,
+        ...(openUp
+          ? { bottom: bottom - (host ? vh - host.bottom : 0) }
+          : { top: top - (host?.top ?? 0) }),
+        left: left - (host?.left ?? 0),
         width,
         maxHeight: Math.max(0, Math.floor(openUp ? above : below)),
       });
@@ -220,7 +224,7 @@ function ClassicSearchableSelect({
       window.removeEventListener('scroll', place, true);
       window.removeEventListener('resize', place);
     };
-  }, [open, menuPortal]);
+  }, [open, menuPortal, portalContainer]);
 
   useEffect(() => {
     if (open) {
@@ -269,6 +273,7 @@ function ClassicSearchableSelect({
   };
 
   const onKey = (e) => {
+    if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       setHighlight((h) => Math.min(flatItems.length - 1, h + 1));
@@ -296,7 +301,7 @@ function ClassicSearchableSelect({
 
   // Escape clipping ancestors (overflow:auto / react-window rows) by portaling
   // the dropdown to <body>; otherwise render it inline as an absolute child.
-  const wrapMenu = (el) => (menuPortal ? createPortal(el, document.body) : el);
+  const wrapMenu = (el) => (menuPortal ? createPortal(el, portalContainer || document.body) : el);
 
   return (
     // `ss-wrap` is retained as a marker class: residual.css targets
@@ -335,7 +340,9 @@ function ClassicSearchableSelect({
           <div
             ref={menuRef}
             className={`${menuClassName} z-[1000] bg-popover text-popover-foreground rounded-field ring-1 ring-border shadow-md overflow-hidden max-w-[calc(100vw-16px)] ${
-              menuPortal ? 'fixed flex flex-col' : 'absolute top-[calc(100%+4px)] left-0 right-0'
+              menuPortal
+                ? `${portalContainer ? 'pointer-events-auto absolute' : 'fixed'} flex flex-col`
+                : 'absolute top-[calc(100%+4px)] left-0 right-0'
             }`}
             style={
               menuPortal && menuPos

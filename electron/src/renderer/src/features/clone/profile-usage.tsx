@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -7,18 +7,23 @@ import type { ProfileUsage } from '@shared/api/types';
 import { apiJson, describeError } from '@/lib/api/client';
 import { Button } from '@/components/ui/button';
 import { PipelineFailure } from '@/components/pipeline-failure';
-import { openDubProject, useDubSession } from '../dub/dub-session';
-import { useLongformSession } from '../longform/longform-session';
+import { dubInputSelection, useHasStagedDubInputs } from '../dub/dub-input-selection';
+import { dubSession, openDubProject, useDubSession } from '../dub/dub-session';
+import { longformSession, useLongformSession } from '../longform/longform-session';
 import type { DubProject } from '../projects/project-format';
 
 export function ProfileUsagePanel({ id }: { id: string }) {
   const { t } = useTranslation();
+  const hasStagedInputs = useHasStagedDubInputs();
   const navigate = useNavigate();
   const session = useDubSession();
   const longform = useLongformSession();
   const [pending, setPending] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
+  const openAbort = useRef<AbortController | null>(null);
+  // Leaving the page must not let an in-flight project open take over later.
+  useEffect(() => () => openAbort.current?.abort(), []);
   const usage = useQuery({
     queryKey: ['profile-usage', id],
     queryFn: ({ signal }) =>
@@ -30,10 +35,20 @@ export function ProfileUsagePanel({ id }: { id: string }) {
     !['idle', 'editing', 'done'].includes(session.phase);
   const open = async (projectId: string) => {
     if (locked) return;
+    const snapshot = dubSession.state;
+    const selectedInputs = dubInputSelection.state;
+    const abort = new AbortController();
+    openAbort.current = abort;
     setBusy(true);
     setFailed(null);
     try {
-      const project = await apiJson<DubProject>('/projects/' + encodeURIComponent(projectId));
+      const project = await apiJson<DubProject>('/projects/' + encodeURIComponent(projectId), {
+        signal: abort.signal,
+      });
+      if (abort.signal.aborted) return;
+      if (dubSession.state !== snapshot || dubInputSelection.state !== selectedInputs)
+        throw new Error(t('projects.draft_changed'));
+      if (longformSession.state.active) throw new Error(t('audiobook.blocked.busy'));
       if (!openDubProject(project)) throw new Error('Project is busy');
       await navigate({ to: '/dub' });
     } catch (error) {
@@ -88,7 +103,11 @@ export function ProfileUsagePanel({ id }: { id: string }) {
             </Button>
             {pending === project.project_id && (
               <div className="space-y-2 rounded-md bg-muted/40 p-3 text-xs">
-                <p>{t('projectActions.open', { name: project.project_name })}</p>
+                <p>
+                  {t(hasStagedInputs ? 'projectActions.open_discard_inputs' : 'projectActions.open', {
+                    name: project.project_name,
+                  })}
+                </p>
                 <div className="flex gap-2">
                   <Button
                     type="button"

@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { isImeComposing } from '@/lib/ime';
-import { useState, type KeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 
 export function SegmentFindBar({
   query,
@@ -36,16 +36,38 @@ export function SegmentFindBar({
 }) {
   const { t } = useTranslation();
   const hasQuery = Boolean(query.trim());
+  const search = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    const focusSearch = (event: KeyboardEvent) => {
+      if (
+        event.defaultPrevented ||
+        isImeComposing(event) ||
+        event.altKey ||
+        event.shiftKey ||
+        !(event.ctrlKey || event.metaKey) ||
+        event.key.toLowerCase() !== 'f' ||
+        !search.current ||
+        search.current.disabled ||
+        document.querySelector('[aria-modal="true"], [role="dialog"][data-open], dialog[open]')
+      )
+        return;
+      event.preventDefault();
+      search.current.focus();
+      search.current.select();
+    };
+    window.addEventListener('keydown', focusSearch);
+    return () => window.removeEventListener('keydown', focusSearch);
+  }, []);
   // Replace stays folded into one slim row until asked for (or already in use).
   const [replaceOpen, setReplaceOpen] = useState(false);
   const showReplace = replaceOpen || Boolean(replacement);
-  const onFindKey = (event: KeyboardEvent<HTMLInputElement>) => {
+  const onFindKey = (event: ReactKeyboardEvent<HTMLInputElement>) => {
     if (isImeComposing(event) || event.key !== 'Enter') return;
     event.preventDefault();
     if (event.shiftKey) onPrev();
     else onNext();
   };
-  const onReplaceKey = (event: KeyboardEvent<HTMLInputElement>) => {
+  const onReplaceKey = (event: ReactKeyboardEvent<HTMLInputElement>) => {
     if (isImeComposing(event) || event.key !== 'Enter') return;
     event.preventDefault();
     if (canReplace) onReplace();
@@ -53,6 +75,7 @@ export function SegmentFindBar({
   return (
     <div data-slot="dub-find-bar" className="flex min-w-0 flex-wrap items-center gap-1.5 px-2 py-1">
       <Input
+        ref={search}
         value={query}
         disabled={disabled}
         aria-label={t('segment.search_placeholder')}
@@ -61,7 +84,7 @@ export function SegmentFindBar({
         onChange={(event) => onQuery(event.target.value)}
         onKeyDown={onFindKey}
       />
-      <span className="min-w-14 text-xs tabular-nums text-muted-foreground" aria-live="polite">
+      <span className="text-xs tabular-nums text-muted-foreground" aria-live="polite">
         {hasQuery
           ? matchCount
             ? t('segment.find_count', {

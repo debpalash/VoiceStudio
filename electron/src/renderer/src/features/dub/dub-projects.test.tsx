@@ -50,12 +50,13 @@ vi.mock('./dub-session', () => ({
   detachDubProject: state.detach,
 }));
 import { DubProjects } from './dub-projects';
+import { dubInputSelection, setDubInputSelection } from './dub-input-selection';
 
-const renderList = () => {
+const renderList = (onOpened?: () => void) => {
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
   const content = (active: boolean) => (
     <QueryClientProvider client={client}>
-      <DubProjects active={active} />
+      <DubProjects active={active} onOpened={onOpened} />
     </QueryClientProvider>
   );
   const view = render(content(true));
@@ -127,6 +128,19 @@ it('asks before replacing a draft and leaves it unchanged when cancelled', async
   expect(state.navigate).not.toHaveBeenCalled();
 });
 
+it('updates the discard warning if a subtitle file is staged with confirmation open', async () => {
+  const prior = dubInputSelection.state;
+  try {
+    renderList();
+    fireEvent.click(await screen.findByRole('button', { name: /^Launch video/ }));
+    expect(screen.getByText('projectActions.open')).toBeVisible();
+    act(() => setDubInputSelection({ captions: new File(['1'], 'incoming.srt') }));
+    expect(await screen.findByText('projectActions.open_discard_inputs')).toBeVisible();
+  } finally {
+    act(() => dubInputSelection.setState(() => prior));
+  }
+});
+
 function pauseProjectRead() {
   let resolve!: (value: unknown) => void;
   state.readProject.mockReturnValue(
@@ -171,6 +185,20 @@ it('cancels a load when its tab hides, even if the user returns before it finish
   expect(state.navigate).not.toHaveBeenCalled();
 });
 
+it('reports a committed open even when the new project closes the pane', async () => {
+  let finishNavigation!: () => void;
+  state.navigate.mockReturnValueOnce(new Promise<void>((resolve) => { finishNavigation = resolve; }));
+  const onOpened = vi.fn();
+  const view = renderList(onOpened);
+  await confirmProject(/Launch video/);
+  await waitFor(() => expect(state.navigate).toHaveBeenCalled());
+  expect(onOpened).toHaveBeenCalledTimes(1);
+  view.setActive(false);
+  view.setActive(true);
+  await act(async () => finishNavigation());
+  expect(onOpened).toHaveBeenCalledTimes(1);
+});
+
 it('rechecks active work after a pending project read', async () => {
   const resolve = pauseProjectRead();
   renderList();
@@ -195,6 +223,23 @@ it('requires a fresh confirmation if the working draft changes during a load', a
   state.readProject.mockResolvedValueOnce(state.dubs[0]);
   fireEvent.click(screen.getByRole('button', { name: 'common.confirm' }));
   await waitFor(() => expect(state.navigate).toHaveBeenCalledWith({ to: '/dub' }));
+});
+
+it('keeps new input files when they were staged during a project load', async () => {
+  const prior = dubInputSelection.state;
+  try {
+    const resolve = pauseProjectRead();
+    const captions = new File(['captions'], 'new.srt');
+    renderList();
+    await confirmProject(/Launch video/);
+    setDubInputSelection({ captions });
+    await act(async () => resolve(state.dubs[0]));
+    expect(await screen.findByRole('alert')).toHaveTextContent('projects.draft_changed');
+    expect(state.openDub).not.toHaveBeenCalled();
+    expect(dubInputSelection.state.captions).toBe(captions);
+  } finally {
+    dubInputSelection.setState(() => prior);
+  }
 });
 
 it('localizes the error when dubbing work starts during a project load', async () => {

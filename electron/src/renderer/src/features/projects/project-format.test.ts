@@ -100,6 +100,18 @@ it('saves and restores the full source duration when the last cue ends early', (
   expect(projectPayload({ ...session, duration: undefined }, 'Legacy draft').duration).toBe(5);
 });
 
+it('round-trips published playback revisions for saved tracks', () => {
+  const session = {
+    ...defaults,
+    tracks: ['es', 'fr'],
+    publishedRevisionByLang: { es: 'spanish-mix', fr: 'french-mix', de: 'removed-mix' },
+  };
+  const saved = projectPayload(session, 'Two published tracks');
+  expect(projectSession({ id: 'saved', ...saved }, defaults).publishedRevisionByLang).toEqual({
+    es: 'spanish-mix', fr: 'french-mix',
+  });
+});
+
 it('opens projects that only store modern export preferences', () => {
   const exportOptions = {
     preserveBg: false,

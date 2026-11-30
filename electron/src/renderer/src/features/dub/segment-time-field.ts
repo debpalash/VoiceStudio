@@ -9,7 +9,10 @@ export const formatSegmentTime = (seconds: number) => seconds.toFixed(2);
  */
 export function parseSegmentTimeField(value: string, current: number): number | null {
   const text = value.trim();
-  if (!text || text === formatSegmentTime(current)) return null;
+  if (!text) return null;
   const seconds = Number(text);
-  return Number.isFinite(seconds) ? seconds : null;
+  if (!Number.isFinite(seconds) || seconds === current || text === formatSegmentTime(current)) {
+    return null;
+  }
+  return seconds;
 }
