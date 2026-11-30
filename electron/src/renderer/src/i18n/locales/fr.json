@@ -743,6 +743,7 @@
     "timing_concise": "Concis",
     "timing_stretch_video": "Étirer la vidéo",
     "dismiss_error": "Ignorer",
+    "argos_install_failed": "Impossible d’installer les packs de langues de traduction. Vérifiez votre connexion et l’espace disque libre, puis réessayez.",
     "translate": "Traduire",
     "export": "Exporter",
     "video_dubbing_studio": "Studio de doublage vidéo",

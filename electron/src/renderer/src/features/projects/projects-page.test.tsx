@@ -76,6 +76,7 @@ vi.mock('../longform/project-library', () => ({
   },
 }));
 import { longformSession } from '../longform/longform-session';
+import { projectLibrary } from '../longform/project-library';
 import { ProjectsPage } from './projects-page';
 
 let exports: { id: string; filename: string; destination_path: string }[];
@@ -319,6 +320,23 @@ it('opens a saved story through the explicit replacement boundary', async () => 
     ),
   );
   expect(mocks.edit).not.toHaveBeenCalled();
+});
+
+it('reports active longform work, not a missing project, when a render starts while opening', async () => {
+  const list = vi.spyOn(projectLibrary, 'list').mockImplementation(async () => {
+    (longformSession.state as unknown as { active: boolean }).active = true;
+    return [
+      { id: 'book', mode: 'stories', name: 'Saved story', updatedAt: 1, draft: { lines: [] } },
+    ] as never;
+  });
+  await mount();
+  fireEvent.click(screen.getByRole('button', { name: 'Saved story' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+  expect((await screen.findByRole('alert')).textContent).toBe(
+    'Longform work is active. Try again when it finishes.',
+  );
+  expect(mocks.replace).not.toHaveBeenCalled();
+  list.mockRestore();
 });
 
 it('restores matching projects when clearing an empty search from the results pane', async () => {

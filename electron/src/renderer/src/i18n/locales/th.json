@@ -741,6 +741,7 @@
     "timing_concise": "กระชับ",
     "timing_stretch_video": "ยืดวิดีโอ",
     "dismiss_error": "ปิด",
+    "argos_install_failed": "ติดตั้งชุดภาษาสำหรับการแปลไม่สำเร็จ ตรวจสอบการเชื่อมต่อและพื้นที่ดิสก์ว่าง แล้วลองอีกครั้ง",
     "translate": "แปล",
     "export": "ส่งออก",
     "video_dubbing_studio": "สตูดิโอพากย์วิดีโอ",

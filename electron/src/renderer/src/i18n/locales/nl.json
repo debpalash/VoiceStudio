@@ -741,6 +741,7 @@
     "timing_concise": "Bondig",
     "timing_stretch_video": "Video uitrekken",
     "dismiss_error": "Sluiten",
+    "argos_install_failed": "De taalpakketten voor vertaling konden niet worden geïnstalleerd. Controleer je verbinding en vrije schijfruimte en probeer het opnieuw.",
     "translate": "Vertalen",
     "export": "Exporteren",
     "video_dubbing_studio": "Video-nasynchronisatiestudio",

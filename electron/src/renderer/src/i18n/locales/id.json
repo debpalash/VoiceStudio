@@ -741,6 +741,7 @@
     "timing_concise": "Ringkas",
     "timing_stretch_video": "Perpanjang video",
     "dismiss_error": "Tutup",
+    "argos_install_failed": "Paket bahasa terjemahan tidak dapat dipasang. Periksa koneksi dan ruang disk kosong Anda, lalu coba lagi.",
     "translate": "Terjemahkan",
     "export": "Ekspor",
     "video_dubbing_studio": "Studio Sulih Suara Video",

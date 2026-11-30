@@ -741,6 +741,7 @@
     "timing_concise": "精簡",
     "timing_stretch_video": "延長影片",
     "dismiss_error": "關閉",
+    "argos_install_failed": "無法安裝翻譯語言包。請檢查網路連線與可用磁碟空間，然後重試。",
     "translate": "翻譯",
     "export": "出口",
     "video_dubbing_studio": "視訊配音工作室",

@@ -18,7 +18,6 @@ import {
 } from './dub-session';
 import { toast } from 'sonner';
 import { argosPackInstall } from './argos-packs';
-import { describeError } from '@/lib/api/client';
 import { type DubGuideStep } from './dub-project-guide';
 import { useLayoutEffect } from 'react';
 
@@ -109,12 +108,14 @@ export function useDubWorkflowActions({
   const translateTargets = async (forceAgent = false) => {
     const agentMode = forceAgent || session.quality === 'agent';
     if (agentMode && selectedTranslationAgent && code) {
+      const outcome = { completed: true };
       const skipped =
         batchTargets.length <= 1
           ? (await translateDubWithAgent(code, selectedTranslationAgent.id, target))
             ? []
             : [target]
-          : await translateDubBatchWithAgent(batchTargets, selectedTranslationAgent.id);
+          : await translateDubBatchWithAgent(batchTargets, selectedTranslationAgent.id, outcome);
+      if (!outcome.completed) return;
       if (skipped.length) toast.error(t('dub.multi_lang_skipped', { langs: skipped.join(', ') }));
       else
         toast.success(
@@ -141,7 +142,8 @@ export function useDubWorkflowActions({
       await argosPackInstall(argosPackRequest);
       await queryClient.invalidateQueries({ queryKey: ['argos-language-packs'] });
     } catch (error) {
-      toast.error(describeError(error));
+      console.warn('Could not install Argos language packs:', error);
+      toast.error(t('dub.argos_install_failed'));
     } finally {
       setInstallingArgosPacks(false);
     }

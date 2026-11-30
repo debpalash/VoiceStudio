@@ -743,6 +743,7 @@
     "timing_concise": "Conciso",
     "timing_stretch_video": "Allunga video",
     "dismiss_error": "Ignora",
+    "argos_install_failed": "Impossibile installare i pacchetti lingua per la traduzione. Controlla la connessione e lo spazio libero su disco, poi riprova.",
     "translate": "Traduci",
     "export": "Esportazione",
     "video_dubbing_studio": "Studio di doppiaggio video",

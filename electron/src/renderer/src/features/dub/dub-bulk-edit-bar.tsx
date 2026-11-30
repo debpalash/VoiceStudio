@@ -65,6 +65,22 @@ export function DubBulkEditBar({
                 <RotateCcwIcon className="size-4" />
                 {t('dub.clear_voice')}
               </Menu.Item>
+              {profiles.isError && !profiles.data && (
+                <div
+                  role="alert"
+                  className="flex items-center justify-between gap-2 px-3 py-2 text-xs text-destructive"
+                >
+                  <span>{t('pronunciation.voices_error')}</span>
+                  <Menu.Item
+                    closeOnClick={false}
+                    onClick={() => void profiles.refetch()}
+                    className="flex cursor-default items-center gap-1 rounded-md px-2 py-1 text-foreground outline-none data-highlighted:bg-accent"
+                  >
+                    <RotateCcwIcon className="size-3" />
+                    {t('backend.retry')}
+                  </Menu.Item>
+                </div>
+              )}
               {profiles.data?.map((profile) => (
                 <Menu.Item
                   key={profile.id}

@@ -990,6 +990,7 @@
     "clip_latest": "Follow latest render",
     "timing_label": "Timing",
     "dismiss_error": "Dismiss",
+    "argos_install_failed": "Could not install the translation language packs. Check your connection and free disk space, then try again.",
     "translate": "Translate",
     "export": "Export",
     "video_dubbing_studio": "Video dubbing studio",

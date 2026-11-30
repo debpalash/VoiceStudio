@@ -1,3 +1,4 @@
+import { hasNarrationSources } from './dub-page-helpers';
 import { DubSpeechReady } from './dub-speech-ready';
 import { segmentTimeLabel } from './segment-time-label';
 import { Menu } from '@base-ui/react/menu';
@@ -251,10 +252,10 @@ export function DubTranscriptRow({
               {t(issueSeverity === 'error' ? 'dub.issue_blocking' : 'dub.issue_warning')}
             </Button>
           )}
-          {session.narration?.enabled && segment.source_ids?.length && (
+          {session.narration?.enabled && hasNarrationSources(segment) && (
             <span className="text-[10px] text-muted-foreground">
               {t('dub.narration_sources', {
-                count: segment.source_ids.length,
+                count: segment.source_ids?.length ?? 0,
               })}
             </span>
           )}

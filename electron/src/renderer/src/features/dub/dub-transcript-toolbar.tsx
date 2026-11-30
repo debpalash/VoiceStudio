@@ -1,4 +1,5 @@
 import { LIVE_PREVIEW_KEY, describeMirrorOutcome } from './dub-workspace-helpers';
+import { allSegmentsSelected } from './dub-page-helpers';
 import { Menu } from '@base-ui/react/menu';
 import { TranscriptIssueNavigation } from './transcript-issue-navigation';
 import {
@@ -97,6 +98,8 @@ export function DubTranscriptToolbar({
   | 'verifyDub'
 >) {
   const { t } = useTranslation();
+  const allSelected =
+    allSegmentsSelected(selectedSegmentIds, session.segments);
   return (
     <div
       data-slot="dub-transcript-toolbar"
@@ -160,10 +163,10 @@ export function DubTranscriptToolbar({
           variant="ghost"
           aria-label={t('projects.all')}
           title={t('projects.all')}
-          aria-pressed={selectedSegmentIds.size === session.segments.length}
+          aria-pressed={allSelected}
           onClick={() =>
             setSelectedSegmentIds((current) =>
-              current.size === session.segments.length
+              allSegmentsSelected(current, session.segments)
                 ? new Set()
                 : new Set(session.segments.map((segment) => segment.id)),
             )

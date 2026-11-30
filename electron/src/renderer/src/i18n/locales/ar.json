@@ -765,6 +765,7 @@
     "timing_concise": "موجز",
     "timing_stretch_video": "تمديد الفيديو",
     "dismiss_error": "إغلاق",
+    "argos_install_failed": "تعذر تثبيت حزم لغات الترجمة. تحقق من اتصالك ومن المساحة الحرة على القرص، ثم حاول مرة أخرى.",
     "translate": "ترجمة",
     "export": "تصدير",
     "video_dubbing_studio": "استوديو دبلجة الفيديو",

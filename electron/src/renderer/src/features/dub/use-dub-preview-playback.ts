@@ -19,6 +19,7 @@ import {
   mergeDubSegment,
   planDubIncremental,
 } from './dub-session';
+import { pruneSelection } from './dub-page-helpers';
 import { isAbortError } from '@/lib/api/client';
 
 export interface DubPreviewPlaybackInput {
@@ -194,10 +195,7 @@ export function useDubPreviewPlayback({
       setSelectedSegmentId(null);
   }, [selectedSegmentId, session.segments]);
   useEffect(() => {
-    setSelectedSegmentIds(
-      (current) =>
-        new Set([...current].filter((id) => session.segments.some((segment) => segment.id === id))),
-    );
+    setSelectedSegmentIds((current) => pruneSelection(current, session.segments));
   }, [session.segments]);
   useEffect(() => {
     if (session.narration?.enabled || session.phase !== 'done' || !code || !fingerprints) {

@@ -132,8 +132,8 @@ export function useProjectActions({
           const project = (await projectLibrary.list()).find(
             (project) => project.id === confirm.id,
           );
-          if (!project || longformSession.state.active)
-            throw new Error(t('projects.project_unavailable'));
+          if (longformSession.state.active) throw new Error(t('projects.longform_active'));
+          if (!project) throw new Error(t('projects.project_unavailable'));
           replaceLongformDraft(project.mode, {
             ...blankLongformDraft(),
             ...structuredClone(project.draft),

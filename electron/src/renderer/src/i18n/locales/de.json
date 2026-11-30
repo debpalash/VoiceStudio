@@ -741,6 +741,7 @@
     "timing_concise": "Kurz",
     "timing_stretch_video": "Video strecken",
     "dismiss_error": "Schließen",
+    "argos_install_failed": "Die Sprachpakete für die Übersetzung konnten nicht installiert werden. Prüfe deine Verbindung und den freien Speicherplatz und versuche es dann erneut.",
     "translate": "Übersetzen",
     "export": "Exportieren",
     "video_dubbing_studio": "Video-Synchronisationsstudio",

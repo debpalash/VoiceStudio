@@ -739,6 +739,7 @@
     "clip_latest": "항상 최신 테이크 사용",
     "timing_label": "타이밍",
     "dismiss_error": "닫기",
+    "argos_install_failed": "번역 언어 팩을 설치하지 못했습니다. 연결 상태와 디스크 여유 공간을 확인한 후 다시 시도하세요.",
     "translate": "번역",
     "video_dubbing_studio": "비디오 더빙 스튜디오",
     "drop_here": "여기에 비디오나 오디오를 드롭하세요.",

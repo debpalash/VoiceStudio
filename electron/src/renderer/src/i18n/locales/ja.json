@@ -741,6 +741,7 @@
     "timing_concise": "簡潔",
     "timing_stretch_video": "動画を引き伸ばす",
     "dismiss_error": "閉じる",
+    "argos_install_failed": "翻訳用の言語パックをインストールできませんでした。接続とディスクの空き容量を確認して、もう一度お試しください。",
     "translate": "翻訳する",
     "export": "エクスポート",
     "video_dubbing_studio": "ビデオダビングスタジオ",

@@ -741,6 +741,7 @@
     "timing_concise": "Kısa",
     "timing_stretch_video": "Videoyu uzat",
     "dismiss_error": "Kapat",
+    "argos_install_failed": "Çeviri dil paketleri yüklenemedi. Bağlantınızı ve boş disk alanını kontrol edip yeniden deneyin.",
     "translate": "Çevir",
     "export": "İhracat",
     "video_dubbing_studio": "Video Dublaj Stüdyosu",

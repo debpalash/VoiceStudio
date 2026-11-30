@@ -33,10 +33,9 @@ export function useDubFailureRecovery({
 }: DubFailureRecoveryInput) {
   const splitAtCursor = (id: string, text: string) => {
     const remembered = cursors.current.get(id);
-    splitDubSegment(
-      id,
-      remembered && remembered > 0 && remembered < text.length ? remembered : bestSplitPoint(text),
-    );
+    const point =
+      remembered && remembered > 0 && remembered < text.length ? remembered : bestSplitPoint(text);
+    if (point > 0) splitDubSegment(id, point);
   };
   const savedGenerationError =
     !busy &&

@@ -755,6 +755,7 @@
     "timing_concise": "精简",
     "timing_stretch_video": "拉伸视频",
     "dismiss_error": "关闭",
+    "argos_install_failed": "无法安装翻译语言包。请检查网络连接和可用磁盘空间，然后重试。",
     "translate": "翻译",
     "export": "导出",
     "paste_url": "…或粘贴视频网址",

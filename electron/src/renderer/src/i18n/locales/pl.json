@@ -753,6 +753,7 @@
     "timing_concise": "Zwięźle",
     "timing_stretch_video": "Wydłuż wideo",
     "dismiss_error": "Odrzuć",
+    "argos_install_failed": "Nie udało się zainstalować pakietów językowych tłumaczenia. Sprawdź połączenie i wolne miejsce na dysku, a następnie spróbuj ponownie.",
     "translate": "Przetłumacz",
     "export": "Eksportuj",
     "video_dubbing_studio": "Studio dubbingu wideo",

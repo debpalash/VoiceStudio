@@ -741,6 +741,7 @@
     "timing_concise": "Ngắn gọn",
     "timing_stretch_video": "Kéo dài video",
     "dismiss_error": "Bỏ qua",
+    "argos_install_failed": "Không thể cài đặt các gói ngôn ngữ dịch. Hãy kiểm tra kết nối và dung lượng đĩa trống rồi thử lại.",
     "translate": "Dịch",
     "export": "Xuất khẩu",
     "video_dubbing_studio": "Studio lồng tiếng video",

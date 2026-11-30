@@ -741,6 +741,7 @@
     "timing_concise": "Kortfattat",
     "timing_stretch_video": "Förläng video",
     "dismiss_error": "Avfärda",
+    "argos_install_failed": "Det gick inte att installera språkpaketen för översättning. Kontrollera anslutningen och det lediga diskutrymmet och försök igen.",
     "translate": "Översätt",
     "export": "Exportera",
     "video_dubbing_studio": "Videodubbningsstudio",

@@ -990,6 +990,7 @@
     "clip_latest": "Usar sempre a última toma",
     "timing_label": "Temporalización",
     "dismiss_error": "Descartar",
+    "argos_install_failed": "Non se puideron instalar os paquetes de idiomas de tradución. Comproba a conexión e o espazo libre en disco e téntao de novo.",
     "translate": "Traducir",
     "export": "Exportar",
     "video_dubbing_studio": "Estudio de dobraxe de vídeo",
