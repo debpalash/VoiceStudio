@@ -2741,8 +2741,13 @@ export function DubPage() {
                                     type: blob.type || 'video/mp4',
                                   }),
                                 );
-                              } catch (error) {
-                                if (!controller.signal.aborted) toast.error(describeError(error));
+                              } catch {
+                                if (!controller.signal.aborted) toast.error(t('demo.dubbing_download_failed'), {
+                                  action: {
+                                    label: t('settings.audio_tools_choose_file'),
+                                    onClick: () => input.current?.click(),
+                                  },
+                                });
                               } finally {
                                 if (sampleDownloadAbort.current === controller)
                                   sampleDownloadAbort.current = null;

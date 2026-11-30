@@ -205,6 +205,30 @@ it.each(['generating', 'recovery'] as const)('keeps the transcript language duri
   }
 });
 
+it('uses corrected target subtitles as source and drops old Agent provenance', () => {
+  const prior = dubSession.state;
+  try {
+    dubSession.setState((state) => ({
+      ...state,
+      phase: 'editing', recovery: null, target: 'French', subtitleTargetLang: 'fr',
+      segments: [{
+        id: 'a', start: 0, end: 2, text: 'Bonjour', text_original: 'Bonjour',
+        translations: { fr: 'Bonjour', es: 'Hola' },
+        agent_generated_lang: 'fr', agent_generated_langs: ['fr', 'es'],
+      }],
+    }));
+    editDubCueText('a', 'Salut');
+    setDubTarget('Spanish', 'es');
+    expect(dubSession.state.segments[0]).toMatchObject({
+      text: 'Salut', text_original: 'Salut', translations: undefined,
+      agent_generated_lang: undefined, agent_generated_langs: undefined,
+    });
+  } finally {
+    dubSession.setState(() => prior);
+    clearDubEditHistory();
+  }
+});
+
 it('keeps an intentionally silent translation after switching away and back', () => {
   const prior = dubSession.state;
   try {

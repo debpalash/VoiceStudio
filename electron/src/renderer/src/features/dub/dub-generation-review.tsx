@@ -89,11 +89,17 @@ function OpenDubGenerationReview({
     }),
   );
   const jobId = session.jobId;
-  const [result, setResult] = useState<{ key: string; plans: TargetPlan[]; error?: string } | null>(
-    null,
-  );
   const [revision, setRevision] = useState(0);
+  const request = useMemo(() => ({ encoded, jobId, open }), [
+    encoded, jobId, open, readinessMessage, revision,
+  ]);
+  const [result, setResult] = useState<{
+    request: typeof request;
+    plans: TargetPlan[];
+    error?: string;
+  } | null>(null);
   useEffect(() => {
+    const { encoded, jobId, open } = request;
     if (!open || !jobId) return;
     const controller = new AbortController();
     void (async () => {
@@ -128,14 +134,17 @@ function OpenDubGenerationReview({
           unplanned,
         });
       }
-      if (!controller.signal.aborted) setResult({ key: encoded, plans });
+      if (!controller.signal.aborted) setResult({ request, plans });
     })().catch((error) => {
       if (!isAbortError(error) && !controller.signal.aborted)
-        setResult({ key: encoded, plans: [], error: describeError(error) });
+        setResult({ request, plans: [], error: describeError(error) });
     });
     return () => controller.abort();
-  }, [open, jobId, encoded, revision, readinessMessage]);
-  const current = result?.key === encoded ? result : null;
+  }, [request]);
+  const current = result && (
+    result.request === request ||
+    (readinessMessage && !result.error && result.request.encoded === encoded && result.request.jobId === jobId)
+  ) ? result : null;
   const pending = !current;
   const localIssues = dubCueIssues(session);
   const serverIssues = current?.plans.flatMap((row) => row.plan?.issues || []) || [];

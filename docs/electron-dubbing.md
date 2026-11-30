@@ -74,7 +74,10 @@ For the live Electron smoke, start a backend using an isolated
 using the same backend port. Set `VOICESTUDIO_UI_URL` to the printed renderer
 origin, then run `node tests/dub-live-youtube.mjs` with those three variables.
 The test uses a fresh Electron profile and chooses a temporary export destination.
-Set `VOICESTUDIO_KEEP_SMOKE_ARTIFACTS=1` to keep the MP4 and print its directory.
+The smoke uses FFprobe from `PATH` to check the exported Spanish audio track.
+Set `VOICESTUDIO_QA_FFPROBE` to use another installed FFprobe executable.
+Set `VOICESTUDIO_KEEP_SMOKE_ARTIFACTS=1` to keep the MP4 under the printed
+directory name in the configured temp folder.
 
 ## Prepare media and subtitles before starting
 

@@ -3,7 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { DubTimeline } from './dub-timeline';
 import { dubCueEditDuration } from './dub-cue-playback';
 import { moveResizeDubSegment } from './dub-session';
-import { requestPlaybackSeek } from '@/lib/audio/playback-clock';
+import { requestPlaybackRange, requestPlaybackSeek } from '@/lib/audio/playback-clock';
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock('./dub-session', () => ({ deleteDubSegment: vi.fn(), moveResizeDubSegment: vi.fn() }));
 const clock = vi.hoisted(() => ({ duration: 1980, time: 0 }));
@@ -89,4 +89,6 @@ it('allows Enter to activate the cue play button', () => {
   );
   const play = screen.getByRole('button', { name: 'player.play 1' });
   expect(fireEvent.keyDown(play, { key: 'Enter' })).toBe(true);
+  fireEvent.click(play);
+  expect(requestPlaybackRange).toHaveBeenCalledExactlyOnceWith('dub-preview', 0, 2, undefined, undefined);
 });

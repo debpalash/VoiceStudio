@@ -1,5 +1,6 @@
 // Explicit live smoke. Start the QA backend and renderer first (docs/electron-dubbing.md).
 import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
 import { mkdtemp, rm, stat } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
@@ -94,13 +95,22 @@ try {
     .click();
   await page.getByText(movie, { exact: true }).waitFor({ timeout });
   assert((await stat(movie)).size > 1000);
+  const probe = spawnSync(process.env.VOICESTUDIO_QA_FFPROBE || 'ffprobe', [
+    '-v', 'error', '-show_format', '-show_streams', '-of', 'json', movie,
+  ], { encoding: 'utf8' });
+  assert.equal(probe.status, 0, 'FFprobe could not read the exported file. Check VOICESTUDIO_QA_FFPROBE or PATH.');
+  const info = JSON.parse(probe.stdout);
+  assert.ok(info.format?.format_name?.split(',').includes('mp4'), 'Export is not an MP4');
+  assert.ok(info.streams?.some((stream) =>
+    stream.codec_type === 'audio' && stream.tags?.language === 'spa',
+  ), 'Export has no Spanish audio stream');
   console.log('Passed live Electron import, translation, generation, playback and export.', basename(movie));
 } finally {
   try {
     await app?.close();
   } finally {
     if (process.env.VOICESTUDIO_KEEP_SMOKE_ARTIFACTS === '1') {
-      console.log('Smoke artifacts:', output);
+      console.log('Smoke artifacts were kept in the configured temp directory under', basename(output));
     } else if (dirname(output) === tempRoot) {
       await rm(output, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 });
     }

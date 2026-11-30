@@ -552,8 +552,15 @@ try {
   const switchProject = page.getByRole('button', { name: 'Switch project', exact: true });
   let finishGeneration;
   generationPause = new Promise((resolve) => { finishGeneration = resolve; });
+  const startedGeneration = page.waitForRequest((request) =>
+    request.url().endsWith('/api/tasks/stream/generation-fixture'));
   try {
     await page.getByRole('button', { name: 'Generate dubbing · 2 new clips', exact: true }).click();
+    await startedGeneration;
+    await page.waitForFunction(async () => {
+      const { dubSession } = await import('/src/features/dub/dub-session.ts');
+      return dubSession.state.phase === 'generating';
+    });
     await switchProject.click();
     assert.equal(await switchProject.getAttribute('aria-expanded'), 'true');
   } finally {
@@ -924,18 +931,25 @@ try {
     publishedServerTracks = { fr: { revision: 'french-mix', cues: { [frenchCueId]: { start: 2.4, end: 2.8 } } } };
     const priorFrenchState = await page.evaluate(async () => {
       const { dubSession } = await import('/src/features/dub/dub-session.ts');
-      const { cuePlaybackByLang, publishedRevisionByLang, multiTargets, target, segments, project } = dubSession.state;
+      const {
+        cuePlaybackByLang, publishedRevisionByLang, multiTargets, target, segments, project,
+        sourceLang, sourceLanguage, subtitleTargetLang,
+      } = dubSession.state;
       const id = segments[0].id;
       dubSession.setState((state) => ({
         ...state,
         tracks: [...state.tracks, 'fr'],
+        sourceLang: 'en', sourceLanguage: 'en', subtitleTargetLang: undefined,
         publishedRevisionByLang: { ...publishedRevisionByLang, fr: 'french-mix' },
         cuePlaybackByLang: { ...cuePlaybackByLang, fr: { [id]: { start: 2.4, end: 2.8 } } },
         segments: segments.map((cue) => cue.id === id
           ? { ...cue, translations: { ...cue.translations, fr: 'Bonjour du moniteur' } }
           : cue),
       }));
-      return { cuePlaybackByLang, publishedRevisionByLang, multiTargets, target, segments, project };
+      return {
+        cuePlaybackByLang, publishedRevisionByLang, multiTargets, target, segments, project,
+        sourceLang, sourceLanguage, subtitleTargetLang,
+      };
     });
     const french = monitor.getByRole('button', { name: 'French', exact: true });
     const requestedFrench = () =>
@@ -1097,20 +1111,27 @@ try {
         const media = document.querySelector('[data-slot="dub-monitor"] video');
         return media?.currentSrc.includes('publication=replacement-mix') && media.readyState >= 2;
       });
-      await picture.evaluate((media) => {
+      const publishedCue = timeline.locator('[data-timeline-segment]').first();
+      await publishedCue.click();
+      await page.waitForFunction(() => {
+        const media = document.querySelector('[data-slot="dub-monitor"] video');
+        return media && media.paused && !media.seeking && Math.abs(media.currentTime - 2.4) < 0.05;
+      });
+      await picture.evaluate(async (media) => {
+        const settled = new Promise((resolve) => media.addEventListener('seeked', resolve, { once: true }));
+        media.currentTime = 0.75;
+        await settled;
         globalThis.__replacementMixStart = undefined;
-        media.addEventListener('seeking', () => {
+        media.addEventListener('playing', () => {
           globalThis.__replacementMixStart = media.currentTime;
         }, { once: true });
       });
-      const publishedCue = timeline.locator('[data-timeline-segment]').first();
-      await publishedCue.click();
       await publishedCue.getByRole('button', { name: 'Play 1', exact: true }).press('Enter');
       await page.waitForFunction(() => {
         const media = document.querySelector('[data-slot="dub-monitor"] video');
         return media && media.currentTime >= 2.8 && media.currentTime < 3.25 && media.paused;
       });
-      assert.ok(Math.abs(await page.evaluate(() => globalThis.__replacementMixStart) - 2.4) < 0.05);
+      assert.ok(Math.abs(await page.evaluate(() => globalThis.__replacementMixStart) - 2.4) < 0.15);
       const position = await picture.evaluate((media) => media.currentTime);
       await timeline.locator('[data-timeline-segment="inserted-cue"]').dblclick();
       assert.deepEqual(

@@ -95,6 +95,25 @@ it('checks the plan again when the engine becomes ready', async () => {
   expect(apiJson).toHaveBeenCalledTimes(2);
 });
 
+it('waits for fresh counts when readiness changes after a successful plan', async () => {
+  const plan = { total: 1, reuse: 0, synthesize: 1, silence: 0, forced: 0 };
+  let finish!: (result: DubGenerationPlan) => void;
+  vi.mocked(apiJson)
+    .mockResolvedValueOnce(plan)
+    .mockResolvedValueOnce(plan)
+    .mockImplementationOnce(() => new Promise((resolve) => { finish = resolve; }));
+  const { rerender } = render(<DubGenerationReview {...props} />);
+  await screen.findByText('1');
+  rerender(<DubGenerationReview {...props} readinessMessage="Engine loading" />);
+  await screen.findByText('1');
+  rerender(<DubGenerationReview {...props} />);
+  expect(screen.getByRole('button', { name: 'dub.plan_checking' })).toBeDisabled();
+  finish(plan);
+  await waitFor(() => expect(screen.getByRole('button', {
+    name: /dub.flow_(generate|continue)_count/,
+  })).toBeEnabled());
+});
+
 it('makes forced quick regeneration explicit and passes the same scope to inspection', async () => {
   vi.mocked(apiJson).mockResolvedValueOnce({
     total: 1,
@@ -214,6 +233,7 @@ it('keeps a checked plan visible while its speech engine is starting', async () 
   fireEvent.click(run);
   expect(start).not.toHaveBeenCalled();
   view.rerender(<DubGenerationReview {...props} inline onConfirm={start} />);
-  fireEvent.click(run);
+  expect(screen.getByRole('button', { name: 'dub.plan_checking' })).toBeDisabled();
+  fireEvent.click(await screen.findByRole('button', { name: /dub.flow_generate_count/ }));
   expect(start).toHaveBeenCalledOnce();
 });

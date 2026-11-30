@@ -11,8 +11,8 @@ it('jumps to a numbered cue, keeps focus and follows a later selection', () => {
   fireEvent.change(field, { target: { value: '267' } });
   fireEvent.submit(field.form!);
   expect(jump).toHaveBeenCalledWith(266);
-  view.rerender(<DubCueJump count={315} selectedIndex={266} onJump={jump} />);
-  expect(field).toHaveValue(267);
+  view.rerender(<DubCueJump count={315} selectedIndex={299} onJump={jump} />);
+  expect(field).toHaveValue(300);
   expect(field).toHaveFocus();
   fireEvent.change(field, { target: { value: '316' } });
   fireEvent.submit(field.form!);

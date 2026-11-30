@@ -812,17 +812,33 @@ function editingDubTranslation(session: DubSession, code?: string): boolean {
 }
 
 function dubCueTextPatch(cue: DubSegment, text: string, code?: string, translation = false) {
-  if (code && (translation || typeof cue.translations?.[code] === 'string')) {
+  if (code && translation) {
     const silent = new Set(cue.silentTranslationLanguages);
     if (text === '') silent.add(code);
     else silent.delete(code);
+    const agentLanguages = cue.agent_generated_langs?.filter((language) => language !== code);
     return {
       text,
       translations: { ...cue.translations, [code]: text },
       silentTranslationLanguages: silent.size ? [...silent] : undefined,
+      agent_generated_lang: cue.agent_generated_lang === code ? undefined : cue.agent_generated_lang,
+      agent_generated_langs: agentLanguages?.length ? agentLanguages : undefined,
     };
   }
-  return { text, text_original: text, translations: undefined };
+  return {
+    text,
+    text_original: text,
+    translations: undefined,
+    silentTranslationLanguages: undefined,
+    agent_generated_lang: undefined,
+    agent_generated_langs: undefined,
+    translate_error: undefined,
+    translate_errors: undefined,
+    translation_skipped: undefined,
+    translate_degraded: undefined,
+    translate_literal: undefined,
+    translate_critique: undefined,
+  };
 }
 
 export function editDubCueText(id: string, text: string) {
