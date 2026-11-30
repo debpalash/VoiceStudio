@@ -553,6 +553,8 @@ def _segments_for_lang(job: dict, lang: "str | None") -> list:
             # Imported cue markup belongs to this track only if this track's
             # generate carried the import's own text (#2295).
             row = dict(seg, text=txt)
+            if not txt.strip():
+                row["_subtitle_silent"] = True
             if isinstance(cue_maps, dict):
                 cues = lang_cues if isinstance(lang_cues, dict) else {}
                 vouch_cue_source(row, txt, cues.get(key))
@@ -583,12 +585,9 @@ def _write_burn_srt(job: dict, exports_dir: str, stamp: str, dual: bool,
         return None
     if fitted_segments:
         segments = _apply_fitted_times(segments, fitted_segments)
-    lines = []
-    for i, seg in enumerate(segments):
-        lines.append(str(i + 1))
-        lines.append(f"{_format_srt_time(seg['start'])} --> {_format_srt_time(seg['end'])}")
-        lines.append(_pick_subtitle_text(seg, dual, escape=_srt_cue_text(seg)))
-        lines.append("")
+    lines = _srt_lines(segments, dual)
+    if not lines:
+        return None
     sub_path = os.path.join(exports_dir, f"burn_subs_{stamp}.srt")
     with open(sub_path, "w", encoding="utf-8") as f:
         f.write("\n".join(lines))
@@ -2268,8 +2267,29 @@ def _pick_subtitle_text(seg: dict, dual: bool, escape=lambda text: text) -> str:
     translated = (seg.get("text") or "").strip()
     original = (seg.get("text_original") or "").strip()
     if not dual or not original or original == translated:
+        if seg.get("_subtitle_silent"):
+            return ""
         return escape(translated or original)
-    return f"{escape(translated)}\n<i>{escape(original)}</i>"
+    original_line = f"<i>{escape(original)}</i>"
+    return f"{escape(translated)}\n{original_line}" if translated else original_line
+
+
+def _srt_lines(segments: list[dict], dual: bool, cues: list | None = None) -> list[str]:
+    lines: list[str] = []
+    number = 1
+    for i, seg in enumerate(segments):
+        text = _pick_subtitle_text(seg, dual, escape=_srt_cue_text(seg))
+        if not text:
+            continue
+        start, end = cues[i] if cues else (seg["start"], seg["end"])
+        lines.extend([
+            str(number),
+            f"{_format_srt_time(start)} --> {_format_srt_time(end)}",
+            text,
+            "",
+        ])
+        number += 1
+    return lines
 
 
 # Subtitles deliberately have no ?save_path= variant: they're small text
@@ -2343,15 +2363,7 @@ async def dub_export_srt(
         segments = _apply_fitted_times(segments, fitted)
     cues = None if fitted else _fitted_cue_times(job, lang)
 
-    srt_lines = []
-    for i, seg in enumerate(segments):
-        s, e = cues[i] if cues else (seg["start"], seg["end"])
-        srt_lines.append(f"{i + 1}")
-        srt_lines.append(f"{_format_srt_time(s)} --> {_format_srt_time(e)}")
-        srt_lines.append(_pick_subtitle_text(seg, dual, escape=_srt_cue_text(seg)))
-        srt_lines.append("")
-
-    srt_content = "\n".join(srt_lines)
+    srt_content = "\n".join(_srt_lines(segments, dual, cues))
     base_name = os.path.splitext(job.get('filename', 'video'))[0]
     suffix = "_dual" if dual else ""
     dl_name = portable_filename(f"subtitles_{base_name}{suffix}.srt", "subtitles")
@@ -2392,10 +2404,8 @@ async def dub_export_vtt(
     from services.srt_parser import escape_webvtt_text, source_cue_or, srt_cue_to_webvtt
 
     vtt_lines = ["WEBVTT", ""]
+    number = 1
     for i, seg in enumerate(segments):
-        s, e = cues[i] if cues else (seg["start"], seg["end"])
-        vtt_lines.append(str(i + 1))
-        vtt_lines.append(f"{_format_vtt_time(s)} --> {_format_vtt_time(e)}")
         # Reuse imported cue syntax only while the corresponding text is unchanged.
         # This distinguishes literal &lt;i&gt; from genuine <i> markup and survives
         # persistence; older projects retain the legacy markup interpretation.
@@ -2407,8 +2417,17 @@ async def dub_export_vtt(
                 # markup, `a<b and c>d` is dialogue.
                 return srt_cue_to_webvtt(source_cue_or(seg, text, "srt_source"))
             return escape_webvtt_text(text)
-        vtt_lines.append(_pick_subtitle_text(seg, dual, escape=escape_text))
-        vtt_lines.append("")
+        text = _pick_subtitle_text(seg, dual, escape=escape_text)
+        if not text:
+            continue
+        s, e = cues[i] if cues else (seg["start"], seg["end"])
+        vtt_lines.extend([
+            str(number),
+            f"{_format_vtt_time(s)} --> {_format_vtt_time(e)}",
+            text,
+            "",
+        ])
+        number += 1
 
     vtt_content = "\n".join(vtt_lines)
     base_name = os.path.splitext(job.get('filename', 'video'))[0]
