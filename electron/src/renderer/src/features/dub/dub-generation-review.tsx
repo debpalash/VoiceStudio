@@ -77,7 +77,7 @@ function OpenDubGenerationReview({
               target: target.lang,
               segments: session.segments.map((segment) => ({
                 ...segment,
-                text: segment.translations?.[target.code] || segment.text,
+                text: segment.translations?.[target.code] ?? segment.text,
               })),
             }
           : session;

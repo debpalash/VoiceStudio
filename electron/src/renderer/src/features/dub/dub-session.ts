@@ -526,11 +526,11 @@ function segmentsForDubTarget(segments: DubSegment[], code: string | undefined, 
     const translated = segment.translations?.[code];
     const next = {
       ...scoped,
-      text: translated || segment.text_original || segment.text,
+      text: translated ?? segment.text_original ?? segment.text,
       agent_generated_lang: segment.agent_generated_langs?.includes(code) ? code : undefined,
     };
     // Untouched source words regain their imported caption markup (#2295).
-    return translated ? withoutCueSource(next) : withOriginalCueSource(next);
+    return translated != null ? withoutCueSource(next) : withOriginalCueSource(next);
   });
 }
 
@@ -2588,7 +2588,7 @@ export async function generateDubBatch(
         target: target.lang,
         segments: dubSession.state.segments.map((segment) => ({
           ...segment,
-          text: segment.translations?.[target.code] || segment.text,
+          text: segment.translations?.[target.code] ?? segment.text,
           agent_generated_lang: segment.agent_generated_langs?.includes(target.code)
             ? target.code
             : undefined,
@@ -2610,7 +2610,7 @@ export async function generateDubBatch(
       phase: dubSession.state.tracks.length ? 'done' : 'editing',
       segments: dubSession.state.segments.map((segment) => ({
         ...segment,
-        text: segment.translations?.[primary.code] || segment.text_original || segment.text,
+        text: segment.translations?.[primary.code] ?? segment.text_original ?? segment.text,
         agent_generated_lang: segment.agent_generated_langs?.includes(primary.code)
           ? primary.code
           : undefined,
@@ -2651,7 +2651,7 @@ export async function translateDubBatch(
       phase: 'editing',
       segments: dubSession.state.segments.map((segment) => ({
         ...segment,
-        text: segment.translations?.[primary.code] || segment.text_original || segment.text,
+        text: segment.translations?.[primary.code] ?? segment.text_original ?? segment.text,
         agent_generated_lang: segment.agent_generated_langs?.includes(primary.code)
           ? primary.code
           : undefined,
@@ -2688,7 +2688,7 @@ export async function translateDubBatchWithAgent(
       phase: 'editing',
       segments: dubSession.state.segments.map((segment) => ({
         ...segment,
-        text: segment.translations?.[primary.code] || segment.text_original || segment.text,
+        text: segment.translations?.[primary.code] ?? segment.text_original ?? segment.text,
         agent_generated_lang: segment.agent_generated_langs?.includes(primary.code)
           ? primary.code
           : undefined,

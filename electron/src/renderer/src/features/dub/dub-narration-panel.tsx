@@ -1,5 +1,5 @@
 import { DubScriptComparison } from './dub-script-comparison';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { DownloadIcon, LayersIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
@@ -31,8 +31,11 @@ export function DubNarrationPanel({
   const [saving, setSaving] = useState(false);
   const [savedPath, setSavedPath] = useState('');
   const [keepOpenFor, setKeepOpenFor] = useState<string>();
+  const projectKey = session.project?.id || session.jobId || undefined;
+  useEffect(() => {
+    setKeepOpenFor((current) => current === projectKey ? current : undefined);
+  }, [projectKey]);
   if (!session.jobId || (!session.segments.length && !session.narration?.enabled)) return null;
-  const projectKey = session.project?.id || session.jobId;
   const active = Boolean(session.narration?.enabled),
     captions = session.narration?.captions || session.segments;
   const guide = dubGuideState(session, code);

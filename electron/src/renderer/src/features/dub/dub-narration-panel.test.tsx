@@ -82,6 +82,8 @@ it('keeps narration controls visible when returning to subtitle segments', () =>
   expect(container.querySelector('details')?.open).toBe(true);
   rerender(<DubNarrationPanel session={{ ...session, jobId: 'another-job' }} code="en" disabled={false} />);
   expect(container.querySelector('details')?.open).toBe(false);
+  rerender(<DubNarrationPanel session={session} code="en" disabled={false} />);
+  expect(container.querySelector('details')?.open).toBe(false);
 });
 
 it('shows the confirmed script destination and can reveal its folder', async () => {

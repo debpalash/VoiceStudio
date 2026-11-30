@@ -163,6 +163,30 @@ it.each(['generating', 'recovery'] as const)('keeps the transcript language duri
   }
 });
 
+it('keeps an intentionally silent translation after switching away and back', () => {
+  const prior = dubSession.state;
+  try {
+    dubSession.setState((state) => ({
+      ...state,
+      phase: 'editing', recovery: null, target: 'Spanish',
+      segments: [{
+        id: 'a', start: 0, end: 2, text: 'Hola', text_original: 'Hello',
+        translations: { es: 'Hola', fr: 'Salut' },
+      }],
+    }));
+    editDubCueText('a', '');
+    setDubTarget('French', 'fr');
+    expect(dubSession.state.segments[0].text).toBe('Salut');
+    setDubTarget('Spanish', 'es');
+    expect(dubSession.state.segments[0]).toMatchObject({
+      text: '', text_original: 'Hello', translations: { es: '', fr: 'Salut' },
+    });
+  } finally {
+    dubSession.setState(() => prior);
+    clearDubEditHistory();
+  }
+});
+
 it('undoes adjacent edits in each language independently and displays the current language', () => {
   const prior = dubSession.state;
   clearDubEditHistory();
