@@ -96,6 +96,11 @@ on your GPU, VoxCPM2 loads on the CPU instead and says so in the backend log.
 It works, but slowly: expect minutes per sentence, and it needs a lot of
 system RAM. Set `OMNIVOICE_VOXCPM_DEVICE` to choose the device yourself.
 
+The one-click runtime initializes the language model at its inference precision
+to reduce peak system RAM during the first render. The audio codec runs in FP32.
+The runtime reuses complete cached weights. A fresh download of the default model
+uses the pinned VoxCPM2 revision.
+
 ## Troubleshooting
 
 - Engine shows unavailable: the `voxcpm` package isn't installed — run the
