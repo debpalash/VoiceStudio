@@ -124,11 +124,14 @@ function captionBlocks(text, webvtt) {
       .filter(Boolean);
     if (!lines.length) return false;
     const first = lines[0];
-    if (/^WEBVTT(?:[ \t]|$)/.test(first)) return false;
+    const nextIsTiming = lines.length > 1 && isTimingLine(lines[1]);
+    // The file header starts with WEBVTT and has no timing line next. A cue
+    // identifier may start with the same word when the next line is the timing line.
+    if (/^WEBVTT(?:[ \t]|$)/.test(first) && !nextIsTiming) return false;
     if (/^NOTE(?:[ \t]|$)/.test(first)) return false;
     // A cue starts with a timing line or an identifier immediately followed
     // by one. This also permits STYLE and REGION as cue identifiers.
-    return isTimingLine(first) || (lines.length > 1 && isTimingLine(lines[1]));
+    return isTimingLine(first) || nextIsTiming;
   });
 }
 
