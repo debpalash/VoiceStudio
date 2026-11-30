@@ -2,7 +2,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { chmod, mkdir, mkdtemp, readFile, readdir, rm, symlink, writeFile } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
-import { fstatSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
+import { fstatSync, lstatSync, readFileSync, renameSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { DiagnosticReports, type DiagnosticsOptions } from './diagnostics';
@@ -20,6 +20,8 @@ vi.mock('node:fs', async (load) => {
   const actual = await load<typeof import('node:fs')>();
   return {
     ...actual,
+    fstatSync: vi.fn(actual.fstatSync),
+    lstatSync: vi.fn(actual.lstatSync),
     openSync: (...args: Parameters<typeof actual.openSync>) => {
       const metadata = String(args[0]).endsWith('supermetry-app.generated.json');
       const flags =
@@ -838,13 +840,15 @@ it.runIf(process.platform !== 'win32' && process.getuid?.() !== 0)(
 
 it('rejects metadata replaced after opening and closes the original descriptor', async () => {
   vi.stubGlobal('__SUPERMETRY_APP_CONFIG__', embeddedMetadata);
-  await packagedMetadata(JSON.stringify(packagedConfig));
+  const file = await packagedMetadata(JSON.stringify(packagedConfig));
   storageGate.afterMetadataOpen = (file) => {
     renameSync(file, file + '.previous');
     writeFileSync(file, JSON.stringify(embeddedMetadata));
   };
   expect(diagnosticAppDestination({})).toBeNull();
   expect(storageGate.metadataOpenedFd).toBeTypeOf('number');
+  expect(fstatSync).toHaveBeenCalledWith(storageGate.metadataOpenedFd, { bigint: true });
+  expect(lstatSync).toHaveBeenCalledWith(file, { bigint: true });
   expect(() => fstatSync(storageGate.metadataOpenedFd!)).toThrow();
 });
 
