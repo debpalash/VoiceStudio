@@ -227,6 +227,9 @@ try {
   await page.route('**/api/dub/audio/fixture', (route) =>
     route.fulfill({ contentType: 'audio/wav', body: wave }),
   );
+  await page.route('**/api/dub/download-audio/fixture?*', (route) =>
+    route.fulfill({ contentType: 'audio/wav', body: wave }),
+  );
   const translations = [];
   let fallback = false;
   await page.route('**/api/dub/translate', (route) => {
@@ -580,7 +583,10 @@ try {
   await page.getByText('110%', { exact: true }).waitFor();
   rejectExport = true;
   await page.getByRole('button', { name: 'Save…', exact: true }).click();
-  await page.getByRole('alert').waitFor();
+  const exportOptions = page.locator('details').filter({
+    has: page.locator('summary').filter({ hasText: 'Export options' }),
+  });
+  await exportOptions.getByRole('alert').waitFor();
   assert.equal(await page.getByText('private backend trace').count(), 0);
   assert.equal(exportRequests.at(-1).searchParams.get('preserve_bg'), 'true');
   assert.equal(exportRequests.at(-1).searchParams.get('bed_level'), '1.1');
