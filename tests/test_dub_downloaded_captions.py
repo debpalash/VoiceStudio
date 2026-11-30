@@ -296,6 +296,16 @@ def test_caption_selection_matches_canonical_source_language_aliases():
     assert _select_downloaded_caption_track({"en-orig": cues}, "und") == "en-orig"
 
 
+def test_downloaded_chinese_caption_matches_the_requested_script():
+    from api.routers.dub_core import _select_downloaded_caption_track
+
+    cues = [{"start": 0, "end": 1, "text": "caption"}]
+    tracks = {"zh-Hans": cues, "zh-Hant": cues, "yue": cues}
+    assert _select_downloaded_caption_track(tracks, "cmn-hans") == "zh-Hans"
+    assert _select_downloaded_caption_track(tracks, "cmn-hant") == "zh-Hant"
+    assert _select_downloaded_caption_track({"zh": cues, "zh-Hant": cues}, "cmn-hans") is None
+
+
 def test_caption_import_prefers_known_spoken_language_to_download_hint(monkeypatch):
     from api.routers import dub_core
 

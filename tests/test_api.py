@@ -499,6 +499,16 @@ class TestAPIEndpoints:
         res = client.get("/tasks/stream/nonexistent")
         assert res.status_code == 404
 
+    def test_dub_playback_voice_choices_require_a_prepared_source(self, client, seeded_job):
+        job_id, job = seeded_job
+        job["cast_sources"] = {"Prepared speaker": {"kind": "speaker", "source_count": 1}}
+        job["segments"][0]["speaker_id"] = "Manual cast label"
+
+        response = client.get(f"/dub/tracks/{job_id}", params={"playback": "true"})
+        assert response.status_code == 200
+        assert response.json()["source_voices"] == ["Prepared speaker"]
+        assert "source_voices" not in client.get(f"/dub/tracks/{job_id}").json()
+
     def test_dub_playback_rejects_requests_for_a_replaced_mix(self, client, seeded_job):
         job_id, job = seeded_job
         track = job["dubbed_tracks"]["en"]

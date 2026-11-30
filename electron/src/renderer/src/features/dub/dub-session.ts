@@ -9,6 +9,7 @@ import {
   dubGenerationRequest,
   dubGenerationKey,
   dubExportRevision,
+  dubTextForLanguage,
 } from './dub-generation-request';
 import { speechPreviewKey } from './dub-speech-preview';
 import { LANG_CODES } from '@shared/utils/languages';
@@ -530,7 +531,7 @@ function segmentsForDubTarget(segments: DubSegment[], code: string | undefined, 
     const translated = segment.translations?.[code];
     const next = {
       ...scoped,
-      text: translated ?? segment.text_original ?? segment.text,
+      text: dubTextForLanguage(segment, code),
       agent_generated_lang: segment.agent_generated_langs?.includes(code) ? code : undefined,
     };
     // Untouched source words regain their imported caption markup (#2295).

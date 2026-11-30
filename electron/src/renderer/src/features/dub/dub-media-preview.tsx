@@ -42,12 +42,17 @@ export function DubMediaPreview({
   const [failed, setFailed] = useState(false);
   const release = useRef<(() => void) | null>(null);
   const mediaLoad = useRef(0);
+  const rangeEnd = useRef<number | undefined>(undefined);
   useLayoutEffect(() => {
     mediaLoad.current += 1;
-    return () => { mediaLoad.current += 1; };
+    rangeEnd.current = undefined;
+    return () => {
+      mediaLoad.current += 1;
+      release.current?.();
+      release.current = null;
+    };
   }, [src, kind]);
   const seek = usePlaybackSeek(sourceKey);
-  const rangeEnd = useRef<number | undefined>(undefined);
   const reportPlaybackPosition = () => {
     const media = player.current;
     if (media && media.readyState > 0) onPlaybackPosition?.(media);
@@ -88,14 +93,6 @@ export function DubMediaPreview({
   useEffect(() => {
     setFailed(false);
   }, [src, kind]);
-  useEffect(
-    () => () => {
-      rangeEnd.current = undefined;
-      release.current?.();
-      release.current = null;
-    },
-    [src, kind],
-  );
   useEffect(() => {
     const media = player.current;
     if (media && media.readyState > 0)

@@ -263,7 +263,7 @@ try {
   await page.route(/\/api\/dub\/tracks\/[^/?]+\?playback=true$/, (route) =>
     route.fulfill(publishedLookupFails
       ? { status: 503, json: { detail: 'Playback metadata unavailable' } }
-      : { json: { tracks: publishedServerTracks } }),
+      : { json: { tracks: publishedServerTracks, source_voices: ['SPEAKER_00', 'SPEAKER_01'] } }),
   );
   let generation;
   let generationFailure = null;
@@ -589,10 +589,14 @@ try {
       };
       document.addEventListener('playing', capture, true);
     });
+    await dubbedPreview.evaluate((button) => button.addEventListener('click', () => {
+      globalThis.__outgoingDubPosition = document.querySelector('video').currentTime;
+    }, { capture: true, once: true }));
     await dubbedPreview.click();
     await page.waitForFunction(() => globalThis.__firstDubbedPosition !== undefined);
     const start = await page.evaluate(() => globalThis.__firstDubbedPosition);
-    assert.ok(start >= 0.7 && start < 1.25, `Dubbed video first played at ${start}`);
+    const outgoing = await page.evaluate(() => globalThis.__outgoingDubPosition);
+    assert.ok(Math.abs(start - outgoing) < 0.3, `Dubbed video started at ${start} after leaving ${outgoing}`);
     await page.waitForFunction((position) => {
       const media = document.querySelector('video');
       return media && !media.paused && media.currentTime > position + 0.1;
@@ -1145,10 +1149,15 @@ try {
         await picture.evaluate((media) => ({ time: media.currentTime, paused: media.paused })),
         { time: position, paused: true },
       );
+      const input = await page.evaluate(async () => {
+        const { dubSession } = await import('/src/features/dub/dub-session.ts');
+        const cue = dubSession.state.segments.find((row) => row.id === '1');
+        return { text: cue.translations?.es ?? cue.text, start: cue.start, end: cue.end };
+      });
       const qcRoute = '**/api/dub/qc/fixture?*';
       await page.route(qcRoute, (route) => route.fulfill({
         json: { total: 1, flagged_count: 0, segments: [{
-          seg_id: '1', drift: 0, flagged: false, recognized_text: 'Verified cue',
+          seg_id: '1', drift: 0, flagged: false, recognized_text: 'Verified cue', input,
         }] },
       }));
       try {
@@ -1160,6 +1169,20 @@ try {
           const { dubSession } = await import('/src/features/dub/dub-session.ts');
           return dubSession.state.segments.find((cue) => cue.id === '1')?.qcByLang?.es?.qc_recognized === 'Verified cue';
         });
+        await page.evaluate(async () => {
+          const { editDubCueText } = await import('/src/features/dub/dub-session.ts');
+          editDubCueText('1', 'Edited after this mix');
+        });
+        const verificationOfOldMix = page.waitForResponse((response) => response.url().includes('/api/dub/qc/fixture?'));
+        const verify = page.getByTitle('Verify dub timing (second-pass check)');
+        await verify.click();
+        assert.equal((await verificationOfOldMix).status(), 200);
+        await page.waitForFunction(() =>
+          !document.querySelector('button[title="Verify dub timing (second-pass check)"]')?.disabled);
+        assert.equal(await page.evaluate(async () => {
+          const { dubSession } = await import('/src/features/dub/dub-session.ts');
+          return dubSession.state.segments.find((cue) => cue.id === '1').qcByLang?.es?.qc_recognized;
+        }), undefined, 'Verify must leave edited draft cues unmarked');
       } finally {
         await page.unroute(qcRoute);
       }

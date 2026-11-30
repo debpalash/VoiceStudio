@@ -2598,6 +2598,10 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                     "publication": task_id,
                     "playback_cues": playback_cues,
                     "source_segments": [{"start": seg.start, "end": seg.end} for seg in req.segments],
+                    "qc_inputs": {
+                        str(sid): {"text": seg.text, "start": seg.start, "end": seg.end}
+                        for sid, seg in zip(seg_order, req.segments)
+                    },
                 }
 
                 # Persist the timing strategy + (for Mode B) the per-segment stretch

@@ -438,6 +438,7 @@ async def cancel_task(task_id: str):
 @router.get("/dub/tracks/{job_id}")
 async def dub_list_tracks(job_id: str, playback: Annotated[bool, Query(include_in_schema=False)] = False):
     from services.dub_pipeline import _dub_jobs_lock
+    from services.speaker_clone import build_cast_sources
 
     with _dub_jobs_lock:
         job = _get_job(job_id)
@@ -454,9 +455,20 @@ async def dub_list_tracks(job_id: str, playback: Annotated[bool, Query(include_i
                 if cues is None:
                     cues = _legacy_playback_cues(job, code)
                 published[code] = {"revision": revision, "cues": cues}
-            return JSONResponse({"tracks": published}, headers={"Cache-Control": "no-store"})
+            voices = job.get("cast_sources")
+            if voices is None:
+                voices = build_cast_sources(
+                    job.get("segments", []), job.get("speaker_clones"), job.get("segment_clones"),
+                )
+            payload = {"tracks": published}
+            if voices:
+                payload["source_voices"] = list(voices)
+            return JSONResponse(payload, headers={"Cache-Control": "no-store"})
         return {"tracks": {
-            code: {name: value for name, value in meta.items() if name not in {"publication", "playback_cues"}}
+            code: {
+                name: value for name, value in meta.items()
+                if name not in {"publication", "playback_cues", "qc_inputs"}
+            }
             for code, meta in tracks.items()
         }}
 
@@ -1885,13 +1897,27 @@ async def dub_qc_pass(
     wav_path = _dub_artifact(tracks[track_lang].get("path"), job_id, missing_detail="Dubbed audio file not found")
     script = (job.get("narration_scripts") or {}).get(track_lang)
     segments = script["blocks"] if script else (job.get("segments") or [])
-    if not segments:
+    track = tracks[track_lang]
+    published_inputs = track.get("qc_inputs")
+    if published_inputs is not None:
+        # Published cues still describe this mix after other languages or edits
+        # replace the working segments.
+        inputs = published_inputs
+        playback = track.get("playback_cues") or {}
+        seg_ids = list(inputs)
+        scored_segments = [dict(inputs[sid], **playback.get(sid, {})) for sid in seg_ids]
+    else:
+        # Match older tracks with their language projection (#2574).
+        scored_segments = _timed_speech_segments(job, track_lang)
+        seg_ids = _speech_order(job, track_lang) or [s.get("id", i) for i, s in enumerate(segments)]
+        original_timings = track.get("source_segments") or []
+        inputs = {}
+        for index, cue in enumerate(_speech_segments(job, track_lang)):
+            sid = str(seg_ids[index] if index < len(seg_ids) else cue.get("id", index))
+            times = original_timings[index] if index < len(original_timings) else cue
+            inputs[sid] = {"text": cue.get("text", ""), "start": times.get("start"), "end": times.get("end")}
+    if not scored_segments:
         raise HTTPException(status_code=400, detail="Job has no segments")
-    # Score the recognized audio against THAT track's text. `job["segments"]`
-    # holds whichever language was generated last, so QC of an earlier track
-    # compared its speech with another language and flagged every line (#2574).
-    scored_segments = _timed_speech_segments(job, track_lang)
-    seg_ids = _speech_order(job, track_lang) or [s.get("id", i) for i, s in enumerate(segments)]
 
     # TTS-only install: no ASR model on disk → typed 409 with a download CTA,
     # BEFORE any backend load could silently auto-download whisper weights.
@@ -1957,7 +1983,9 @@ async def dub_qc_pass(
         if publication is not None:
             _require_current_dub_publication(_get_job(job_id) or {}, job_id, track_lang, publication)
         for i, s in enumerate(segments):
-            sid = str(seg_ids[i]) if i < len(seg_ids) else str(s.get("id", i))
+            sid = str(seg_ids[i]) if published_inputs is None and i < len(seg_ids) else str(s.get("id", i))
+            if published_inputs is not None and inputs.get(sid) != {key: s.get(key) for key in ("text", "start", "end")}:
+                continue
             q = by_id.get(sid)
             if q is None:
                 continue
@@ -1988,7 +2016,8 @@ async def dub_qc_pass(
         "segments": [
             {"seg_id": q.seg_id, "drift": q.drift, "flagged": q.flagged,
              "recognized_text": q.recognized_text,
-             "measured_start": q.new_start, "measured_end": q.new_end}
+             "measured_start": q.new_start, "measured_end": q.new_end,
+             "input": inputs.get(q.seg_id)}
             for q in scored
         ],
     }

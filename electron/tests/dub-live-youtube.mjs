@@ -97,10 +97,11 @@ try {
   assert((await stat(movie)).size > 1000);
   const probe = spawnSync(process.env.VOICESTUDIO_QA_FFPROBE || 'ffprobe', [
     '-v', 'error', '-show_format', '-show_streams', '-of', 'json', movie,
-  ], { encoding: 'utf8' });
+  ], { encoding: 'utf8', timeout: 15000 });
+  assert.notEqual(probe.error?.code, 'ETIMEDOUT', 'FFprobe timed out while inspecting the export');
   assert.equal(probe.status, 0, 'FFprobe could not read the exported file. Check VOICESTUDIO_QA_FFPROBE or PATH.');
   const info = JSON.parse(probe.stdout);
-  assert.ok(info.format?.format_name?.split(',').includes('mp4'), 'Export is not an MP4');
+  assert.match(info.format?.tags?.major_brand || '', /^(?:isom|iso[2-9]|mp4[12])$/, 'Export is not an MP4');
   assert.ok(info.streams?.some((stream) =>
     stream.codec_type === 'video' && !stream.disposition?.attached_pic,
   ), 'Export has no video stream');

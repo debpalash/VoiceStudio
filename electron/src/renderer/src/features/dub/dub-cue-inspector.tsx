@@ -25,6 +25,7 @@ export function DubCueInspector({
   index,
   compact,
   speakers,
+  sourceVoices,
   profiles,
   disabled,
   onAudition,
@@ -35,6 +36,7 @@ export function DubCueInspector({
   index: number;
   compact: boolean;
   speakers: string[];
+  sourceVoices?: string[];
   profiles: Profile[];
   disabled: boolean;
   onAudition?: () => void;
@@ -85,7 +87,7 @@ export function DubCueInspector({
         onChange={(profile_id: string) => editDubSegment(segment.id, { profile_id })}
         profiles={profiles}
         speakerClones={
-          session.subtitleOnly ? null : Object.fromEntries(speakers.map((s) => [s, true]))
+          session.subtitleOnly ? null : Object.fromEntries((sourceVoices ?? []).map((s) => [s, true]))
         }
         gallery={false}
         presets

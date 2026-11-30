@@ -100,6 +100,9 @@ def test_smart_fit_track_is_scored_on_its_fitted_cues(qc_env):
 
     assert res["flagged_count"] == 0
     assert [s["recognized_text"] for s in res["segments"]] == list(TEXTS.values())
+    assert [s["input"] for s in res["segments"]] == [
+        {"text": TEXTS[key], "start": start, "end": end} for key, (start, end) in ORIGINAL.items()
+    ]
     # Annotations only: the stored source timing is untouched.
     assert [(s["start"], s["end"]) for s in job["segments"]] == list(ORIGINAL.values())
 
@@ -155,3 +158,24 @@ def test_qc_rejects_a_replaced_publication_before_annotating(qc_env, monkeypatch
     assert superseded.value.status_code == 409
     assert track["publication"] == "replacement"
     assert all("qc_drift" not in segment for segment in job["segments"])
+
+
+def test_qc_scores_published_cues_after_the_working_script_changes(qc_env):
+    job = qc_env["job"]
+    track = job["dubbed_tracks"]["de"]
+    track["publication"] = "published"
+    track["qc_inputs"] = {
+        key: {"text": TEXTS[key], "start": start, "end": end}
+        for key, (start, end) in ORIGINAL.items()
+    }
+    track["playback_cues"] = {key: {"start": start, "end": end} for key, (start, end) in FITTED.items()}
+    job["segments"][0]["text"] = "New script"
+    job["segments"].reverse()
+    _hear_at(qc_env, FITTED)
+
+    result = _qc(qc_env, "published")
+
+    assert result["flagged_count"] == 0
+    assert [row["input"]["text"] for row in result["segments"]] == list(TEXTS.values())
+    assert "qc_drift" not in next(row for row in job["segments"] if row["id"] == "a")
+    assert next(row for row in job["segments"] if row["id"] == "b")["qc_recognized"] == TEXTS["b"]

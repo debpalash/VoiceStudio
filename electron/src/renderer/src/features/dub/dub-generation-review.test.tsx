@@ -66,6 +66,27 @@ it('describes a mix-only run when all takes can be reused', async () => {
   render(<DubGenerationReview {...props} />);
   expect(await screen.findByText('dub.plan_mix_only')).toBeTruthy();
 });
+
+it('plans each language with its own text even when a source cue is empty', async () => {
+  vi.mocked(apiJson).mockResolvedValue({ total: 2, reuse: 0, synthesize: 1, silence: 1, forced: 0 });
+  render(<DubGenerationReview {...props}
+    targets={[...props.targets, { lang: 'Spanish', code: 'es' }]}
+    session={{
+      ...session,
+      segments: [
+        { ...session.segments[0], translations: { en: 'Hello', es: 'Hola' } },
+        { ...session.segments[0], id: 'blank', text_original: '', text: 'Visible from Spanish',
+          translations: { es: 'Una linea' } },
+      ],
+    }}
+  />);
+  await waitFor(() => expect(apiJson).toHaveBeenCalledTimes(2));
+  const bodies = vi.mocked(apiJson).mock.calls.map(([, init]) => JSON.parse(init!.body as string));
+  expect(bodies.map((body) => body.segments.map((cue: {text: string}) => cue.text))).toEqual([
+    ['Hello', ''],
+    ['Hola', 'Una linea'],
+  ]);
+});
 it('blocks start when inspection fails and allows a fresh check', async () => {
   vi.mocked(apiJson)
     .mockRejectedValueOnce(new Error('unavailable'))

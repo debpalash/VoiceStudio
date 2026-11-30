@@ -20,7 +20,7 @@ import { DubGenerationReview } from './dub-generation-review';
 import type { DubGenerationOptions } from './dub-generation-request';
 import { DubClipTakes } from './dub-clip-takes';
 import { DubSpeechReady } from './dub-speech-ready';
-import { segmentAuditionRequest, speechPreviewFor } from './dub-speech-preview';
+import { segmentAuditionRequest, speechPreviewFor, speechPreviewKey } from './dub-speech-preview';
 import {
   clearDubInputFiles,
   dubInputSelection,
@@ -526,35 +526,43 @@ export function DubPage() {
   const publishedPlaybackKey = ['dub-published-playback', playbackSource, session.publishedRevisionByLang] as const;
   const publishedPlayback = useQuery({
     queryKey: publishedPlaybackKey,
-    enabled: Boolean(session.jobId && session.tracks.length),
+    enabled: Boolean(session.jobId && (
+      session.tracks.length || (!session.subtitleOnly && ['editing', 'done'].includes(session.phase))
+    )),
     staleTime: 0,
     refetchOnWindowFocus: true,
     retry: false,
     queryFn: async ({ signal }) => {
       const id = encodeURIComponent(session.jobId || '');
-      const result = await apiJson<{ tracks: unknown }>(`/dub/tracks/${id}?playback=true`, {
+      const result = await apiJson<{ tracks: unknown; source_voices?: unknown }>(`/dub/tracks/${id}?playback=true`, {
         signal,
         cache: 'no-store',
       });
-      return readPublishedCuePlayback(result.tracks);
+      return {
+        mixes: readPublishedCuePlayback(result.tracks),
+        sourceVoices: Array.isArray(result.source_voices)
+          ? result.source_voices.filter((name): name is string => typeof name === 'string')
+          : [],
+      };
     },
   });
+  const publishedMixes = publishedPlayback.data?.mixes;
   const publicationLookupUnavailable =
     publishedPlayback.isError ||
     Boolean(session.tracks.length && publishedPlayback.isPending);
   const canSeekTrack = (track: string) => !publicationLookupUnavailable && (
-    Boolean(publishedPlayback.data?.[track]) || !Object.keys(session.cuePlaybackByLang?.[track] ?? {}).length
+    Boolean(publishedMixes?.[track]) || !Object.keys(session.cuePlaybackByLang?.[track] ?? {}).length
   );
   const canSeekPreview = preview === 'original' || canSeekTrack(preview);
   const playbackCuesByLang = useMemo(() =>
-    Object.fromEntries(Object.entries(publishedPlayback.data ?? {}).map(([track, mix]) => [track, mix.cues])),
-  [publishedPlayback.data]);
+    Object.fromEntries(Object.entries(publishedMixes ?? {}).map(([track, mix]) => [track, mix.cues])),
+  [publishedMixes]);
   const cueRangeForTrack = useCallback((track: string, cue: (typeof session.segments)[number] | undefined) => {
     if (!cue) return undefined;
-    const published = publishedPlayback.data?.[track];
+    const published = publishedMixes?.[track];
     if (published) return Object.hasOwn(published.cues, cue.id) ? published.cues[cue.id] : undefined;
     return cuePlaybackBounds(playbackCuesByLang, track, cue);
-  }, [publishedPlayback.data, playbackCuesByLang]);
+  }, [publishedMixes, playbackCuesByLang]);
   const editsDifferentTrack = preview !== 'original' && preview !== code;
   const canEditPreviewCue = !editsDifferentTrack || Boolean(previewLanguage && !session.narration?.enabled);
   const setPreview = (track: string) => setPreviewChoice({ job: session.jobId, track });
@@ -679,8 +687,8 @@ export function DubPage() {
       : '',
     [code, session.fingerprintsByLang, session.publishedRevisionByLang],
   );
-  const previewPublication = publishedPlayback.data?.[preview]?.revision;
-  const completePublication = code ? publishedPlayback.data?.[code]?.revision : undefined;
+  const previewPublication = publishedMixes?.[preview]?.revision;
+  const completePublication = code ? publishedMixes?.[code]?.revision : undefined;
   const publicationQuery = (publication: string | undefined, revision: string) =>
     publication
       ? `&publication=${encodeURIComponent(publication)}`
@@ -965,6 +973,7 @@ export function DubPage() {
     segmentPreviewAbort.current?.abort();
     const controller = new AbortController();
     const readyUrl = speechPreviewFor(segment, session, code);
+    const inputs = speechPreviewKey(segment, session);
     if (busy && !readyUrl) return;
     livePreview.stop();
     // Saved takes are read back; a line without one is auditioned as before.
@@ -988,7 +997,11 @@ export function DubPage() {
       });
       const url = createObjectUrl(await response.blob());
       if (!url) throw new Error(t('player.unavailable'));
-      if (controller.signal.aborted || dubSession.state.target !== target) {
+      const current = dubSession.state;
+      const cue = current.segments.find((row) => row.id === segment.id);
+      if (controller.signal.aborted || !cue || current.jobId !== session.jobId ||
+          current.playbackDraftId !== session.playbackDraftId || current.timingStrategy !== session.timingStrategy ||
+          cue.start !== segment.start || cue.end !== segment.end || speechPreviewKey(cue, current) !== inputs) {
         revokeObjectUrl(url);
         return;
       }
@@ -1005,7 +1018,7 @@ export function DubPage() {
     }
   };
   const verificationLanguage = preview === 'original' ? session.tracks[0] : preview;
-  const verificationPublication = publishedPlayback.data?.[verificationLanguage]?.revision;
+  const verificationPublication = publishedMixes?.[verificationLanguage]?.revision;
   const verifyDub = async () => {
     const language = verificationLanguage;
     const publication = verificationPublication;
@@ -1015,7 +1028,7 @@ export function DubPage() {
       dubSession.state.playbackDraftId === session.playbackDraftId &&
       dubSession.state.publishedRevisionByLang?.[language] === session.publishedRevisionByLang?.[language] &&
       dubSession.state.fingerprintsByLang?.[language] === session.fingerprintsByLang?.[language] &&
-      queryClient.getQueryData<typeof publishedPlayback.data>(publishedPlaybackKey)?.[language]?.revision === publication;
+      queryClient.getQueryData<typeof publishedPlayback.data>(publishedPlaybackKey)?.mixes[language]?.revision === publication;
     const revisionFor = (snapshot: typeof session) => {
       const isEditedLanguage = translationTargetCode(snapshot.target) === language;
       return JSON.stringify(snapshot.segments.map((cue) => [
@@ -1042,6 +1055,7 @@ export function DubPage() {
           recognized_text: string;
           measured_start?: number | null;
           measured_end?: number | null;
+          input?: { text: string; start: number; end: number } | null;
         }>;
       }>(`/dub/qc/${encodeURIComponent(session.jobId)}?lang=${encodeURIComponent(language)}&publication=${encodeURIComponent(publication)}`, {
         method: 'POST',
@@ -1049,7 +1063,15 @@ export function DubPage() {
       });
       if (controller.signal.aborted || !sameTrack() || revision !== revisionFor(dubSession.state))
         return;
-      applyDubQc(language, result.segments);
+      const current = dubSession.state;
+      const active = translationTargetCode(current.target) === language;
+      const byId = new Map(current.segments.map((cue) => [cue.id, cue]));
+      applyDubQc(language, result.segments.filter(({ seg_id, input }) => {
+        const cue = byId.get(String(seg_id));
+        if (!cue || !input) return false;
+        const text = cue.translations?.[language] ?? (active ? cue.text : cue.text_original);
+        return text === input.text && cue.start === input.start && cue.end === input.end;
+      }));
       if (result.flagged_count)
         toast.warning(
           t('dub.qc_result', {
@@ -1284,6 +1306,7 @@ export function DubPage() {
       index={inspectorIndex}
       compact={compact}
       speakers={speakers}
+      sourceVoices={publishedPlayback.data?.sourceVoices}
       profiles={profiles.data || []}
       disabled={busy || Boolean(session.recovery)}
       onAudition={
@@ -2130,7 +2153,7 @@ export function DubPage() {
                     playbackSource={playbackSource}
                     segments={session.segments}
                     playbackBounds={previewBounds}
-                    publishedCues={publishedPlayback.data?.[preview]?.cues}
+                    publishedCues={publishedMixes?.[preview]?.cues}
                     disabled={busy || Boolean(session.recovery) || !canEditPreviewCue || !canSeekPreview}
                     onEdit={(id) => {
                       if (!canEditPreviewCue) return;

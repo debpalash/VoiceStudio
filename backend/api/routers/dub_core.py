@@ -582,10 +582,18 @@ def _select_downloaded_caption_track(
     def tag(key: str) -> str:
         return key.strip().lower().replace("_", "-")
 
-    def base(key: str) -> str:
-        return _detected_source_lang(key) or tag(key)
+    def detected_base(key: str) -> str | None:
+        language = _detected_source_lang(key)
+        if language == "zh":
+            script = re.match(r"zh-(hans|hant)(?:-|$)", tag(key))
+            if script:
+                return "cmn-" + script.group(1)
+        return language
 
-    preferred_base = _detected_source_lang(preferred_tag)
+    def base(key: str) -> str:
+        return detected_base(key) or tag(key)
+
+    preferred_base = detected_base(preferred_tag)
     if preferred_base:
         compatible = {"zh", "cmn-hans", "cmn-hant"} if preferred_base == "zh" else {preferred_base}
         available = [key for key in available if base(key) in compatible]

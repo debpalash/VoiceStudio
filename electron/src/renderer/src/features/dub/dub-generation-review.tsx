@@ -12,7 +12,7 @@ import {
 import { ApiError, apiJson, describeError, isAbortError } from '@/lib/api/client';
 import { hasCompleteTranslation } from '@shared/utils/multiLang';
 import type { DubSession } from './dub-session';
-import { dubGenerationRequest, type DubGenerationOptions } from './dub-generation-request';
+import { dubGenerationRequest, dubTextForLanguage, type DubGenerationOptions } from './dub-generation-request';
 
 export interface DubGenerationPlan {
   total: number;
@@ -77,7 +77,7 @@ function OpenDubGenerationReview({
               target: target.lang,
               segments: session.segments.map((segment) => ({
                 ...segment,
-                text: segment.translations?.[target.code] ?? segment.text,
+                text: dubTextForLanguage(segment, target.code),
               })),
             }
           : session;
