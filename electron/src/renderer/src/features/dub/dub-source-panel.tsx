@@ -12,9 +12,11 @@ import { LANG_CODES } from '@shared/utils/languages';
 import { DUB_CARD, DubFieldRow, DubStepHeading } from './dub-section';
 import { setDubProduction, type DubSession } from './dub-session';
 import {
+  clearDubInputFiles,
   dubInputSelection,
   setDubInputSelection,
   submitDubInput,
+  useDubProjectOpening,
   type PrepareInputResult,
   type DubInputOptions,
 } from './dub-input-selection';
@@ -63,8 +65,10 @@ export function DubSourcePanel({
   const [dragging, setDragging] = useState(false);
   const [linkModeJob, setLinkModeJob] = useState<string | null>(null);
   // A link form opened for one project closes once another project replaces it.
-  const linkMode = Boolean(session.jobId) && linkModeJob === session.jobId;
-  const locked = busy || submitting || Boolean(session.recovery);
+  const linkKey = session.jobId ? `${session.jobId}:${session.playbackDraftId ?? ''}` : null;
+  const linkMode = linkKey !== null && linkModeJob === linkKey;
+  const projectOpening = useDubProjectOpening();
+  const locked = busy || submitting || projectOpening || Boolean(session.recovery);
   const staging = !session.jobId || Boolean(media || captions);
   const sourceName =
     LANG_CODES.find((item) => item.code === session.sourceLanguage)?.label ||
@@ -389,16 +393,7 @@ export function DubSourcePanel({
               size="xs"
               variant="ghost"
               disabled={locked}
-              onClick={() =>
-                setDubInputSelection({
-                  media: undefined,
-                  captions: undefined,
-                  translatedCaptions: undefined,
-                  step: 0,
-                  srtChoice: undefined,
-                  srtLanguageChosen: false,
-                })
-              }
+              onClick={clearDubInputFiles}
             >
               {t('common.clear')}
             </Button>
@@ -418,7 +413,7 @@ export function DubSourcePanel({
             confirmRemove={confirmRemove}
             recovering={Boolean(session.recovery)}
             onChangeFile={() => inputRef.current?.click()}
-            onToggleLink={() => setLinkModeJob(linkMode ? null : session.jobId)}
+            onToggleLink={() => setLinkModeJob(linkMode ? null : linkKey)}
             onRemove={onRemove}
           />
           {linkMode && linkForm(true)}

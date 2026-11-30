@@ -3,8 +3,7 @@ import { DubCueInspector } from './dub-cue-inspector';
 import { dubStageKey, dubProgressPercent } from './dub-task-status';
 import { PlayInDockButton } from '@/components/now-playing-dock';
 import { dubPreservesBackground } from './dub-flow-state';
-import { dubGenerationKey } from './dub-generation-request';
-import { recordDubListened } from './dub-session';
+import { dubListenedKey, recordDubListened } from './dub-session';
 import { DubNarrationPanel, useDubNarrationDisclosure } from './dub-narration-panel';
 import { DubIssuesPanel } from './dub-issues';
 import { dubSegmentIssues, MIN_SPOKEN_CUE_SECONDS } from './dub-issue-state';
@@ -639,6 +638,16 @@ export function DubPage() {
   // Ask for the batch's exact translation scope so the reply needs no tag matching.
   const batchArgosRequest = buildArgosPackRequest(session, batchNeedsTranslation.map(({ code }) => code));
   const batchArgosPacks = useQuery(argosPackQuery(batchArgosRequest, needsArgosPackCheck));
+  // Retrying one language's failed cues needs only that language's pack.
+  const activeArgosPacks = useQuery(
+    argosPackQuery(buildArgosPackRequest(session, code ? [code] : []), needsArgosPackCheck && Boolean(code)),
+  );
+  const activePackBlocked = Boolean(
+    needsArgosPackCheck && code &&
+      (activeArgosPacks.isPending || activeArgosPacks.isError ||
+        activeArgosPacks.data?.pairs.some((pair) => !pair.installed)),
+  );
+  const retryTranslationReady = Boolean((provider?.ready ?? provider?.installed) && !activePackBlocked);
   const missingArgosPacks = argosPacks.data?.pairs.filter((pair) => !pair.installed) || [];
   const argosPackBlocked = Boolean(
     needsArgosPackCheck && argosTargets.length &&
@@ -754,7 +763,7 @@ export function DubPage() {
   const switchPreview = (next: string) => {
     if (next === preview) return;
     if (pendingCueRange.current?.track !== next) pendingCueRange.current = null;
-    capturePreviewPosition();
+    capturePreviewPosition(true);
     setPreview(next);
   };
   const restorePreviewPosition = useCallback(() => {
@@ -762,7 +771,8 @@ export function DubPage() {
     const handoff = previewHandoff.current;
     const range = pendingCueRange.current;
     if (!player) return;
-    pendingCueRange.current = null;
+    // Keep a Listen request for this track until seeking is possible.
+    if (canSeekPreview || range?.track !== preview) pendingCueRange.current = null;
     const latestSeek = getPlaybackSeekId(playbackSource, preview);
     if (canSeekPreview && range?.track === preview && latestSeek <= range.seekId) {
       const bounds = cueRangeForTrack(preview, session.segments.find((cue) => cue.id === range.cueId));
@@ -1000,6 +1010,13 @@ export function DubPage() {
     segmentPreviewAbort.current = controller;
     setPreviewingSegmentId(segment.id);
     seekToSegment(segment);
+    const stillCurrent = () => {
+      const current = dubSession.state;
+      const cue = current.segments.find((row) => row.id === segment.id);
+      return Boolean(cue) && current.jobId === session.jobId &&
+        current.playbackDraftId === session.playbackDraftId && current.timingStrategy === session.timingStrategy &&
+        cue!.start === segment.start && cue!.end === segment.end && speechPreviewKey(cue!, current) === inputs;
+    };
     try {
       const response = await apiFetch(request.path, {
         ...request.init,
@@ -1007,17 +1024,13 @@ export function DubPage() {
       });
       const url = createObjectUrl(await response.blob());
       if (!url) throw new Error(t('player.unavailable'));
-      const current = dubSession.state;
-      const cue = current.segments.find((row) => row.id === segment.id);
-      if (controller.signal.aborted || !cue || current.jobId !== session.jobId ||
-          current.playbackDraftId !== session.playbackDraftId || current.timingStrategy !== session.timingStrategy ||
-          cue.start !== segment.start || cue.end !== segment.end || speechPreviewKey(cue, current) !== inputs) {
+      if (controller.signal.aborted || !stillCurrent()) {
         revokeObjectUrl(url);
         return;
       }
       setSegmentPreview({ jobId: session.jobId, id: segment.id, url });
     } catch (error) {
-      if (!controller.signal.aborted && !isAbortError(error))
+      if (!controller.signal.aborted && !isAbortError(error) && stillCurrent())
         toast.error(t('tts_errors.error_prefix', { message: describeError(error) }));
     } finally {
       finishActivity();
@@ -1039,20 +1052,13 @@ export function DubPage() {
         current.playbackDraftId === session.playbackDraftId &&
         current.publishedRevisionByLang?.[language] === session.publishedRevisionByLang?.[language] &&
         current.fingerprintsByLang?.[language] === session.fingerprintsByLang?.[language] &&
-        queryClient.getQueryData<typeof publishedPlayback.data>([
-          publishedPlaybackKey[0], playbackSource, current.publishedRevisionByLang,
-        ])?.mixes[language]?.revision === publication;
+        // Another language publishing changes the query key, not this mix.
+        queryClient
+          .getQueriesData<typeof publishedPlayback.data>({
+            queryKey: [publishedPlaybackKey[0], playbackSource],
+          })
+          .some(([, data]) => data?.mixes[language]?.revision === publication);
     };
-    const revisionFor = (snapshot: typeof session) => {
-      const isEditedLanguage = translationTargetCode(snapshot.target) === language;
-      return JSON.stringify(snapshot.segments.map((cue) => [
-        cue.id,
-        cue.translations?.[language] ?? (isEditedLanguage ? cue.text : cue.text_original),
-        cue.start,
-        cue.end,
-      ]));
-    };
-    const revision = revisionFor(session);
     const controller = new AbortController();
     qcAbort.current = controller;
     setQcRunning(true);
@@ -1073,8 +1079,7 @@ export function DubPage() {
         method: 'POST',
         signal: controller.signal,
       });
-      if (controller.signal.aborted || !sameTrack() || revision !== revisionFor(dubSession.state))
-        return;
+      if (controller.signal.aborted || !sameTrack()) return;
       const current = dubSession.state;
       const active = translationTargetCode(current.target) === language;
       const byId = new Map(current.segments.map((cue) => [cue.id, cue]));
@@ -1281,6 +1286,7 @@ export function DubPage() {
           if (busy || cancelling || session.recovery || !isDubUrl(link)) return;
           setPreview('original');
           void ingestDubUrl(link, cookieFile, fetchSubs);
+          clearDubInputFiles();
         }}
         onSubtitles={(file, profileId, options) => {
           setPreview('original');
@@ -2061,8 +2067,7 @@ export function DubPage() {
                   <input
                     type="checkbox"
                     checked={
-                      session.listenedRequestKeys?.[code] ===
-                      dubGenerationKey(session, session.target, code)
+                      session.listenedRequestKeys?.[code] === dubListenedKey(session, code)
                     }
                     onChange={(event) => recordDubListened(session, code, event.target.checked)}
                   />
@@ -2168,6 +2173,7 @@ export function DubPage() {
                   />
                 </div>
                 <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-2 border-t border-border/50 bg-card/45 px-3 py-1">
+                  {!(publicationLookupUnavailable && preview !== 'original') && (
                   <DubMonitorCue
                     playbackSource={playbackSource}
                     segments={session.segments}
@@ -2182,6 +2188,7 @@ export function DubPage() {
                       setEditingSegmentId(id);
                     }}
                   />
+                  )}
                   {sidebarCollapsed && !guide.audioReady && !busy && (
                     <DisabledReason reason={nextStepBlock}>
                       {(describedBy) => (
@@ -2398,7 +2405,7 @@ export function DubPage() {
                       <Button
                         size="sm"
                         variant="secondary"
-                        disabled={busy || Boolean(session.recovery) || !translationReady}
+                        disabled={busy || Boolean(session.recovery) || !retryTranslationReady}
                         onClick={() =>
                           void translateDub(code, provider?.id || 'argos', {
                             retryFailed: true,
@@ -2874,6 +2881,7 @@ export function DubPage() {
                     )}
                     {glossaryOpen && code && session.jobId && session.segments.length > 0 && (
                       <GlossaryPanel
+                        key={code}
                         projectId={session.jobId}
                         sourceLang={
                           dubSourceLanguage(session.sourceLanguage, session.sourceLang) || 'auto'

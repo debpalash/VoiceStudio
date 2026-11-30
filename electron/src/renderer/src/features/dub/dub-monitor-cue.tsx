@@ -47,20 +47,29 @@ export function DubMonitorCue({
     rows.find(({ start, end }) => start <= time && time < end) ??
     rows.find(({ start }) => start > time) ??
     rows.at(-1);
-  if (!cue || deleted.some(({ start, end }) => start <= time && time < end)) return null;
+  if (!cue) return null;
+  // Keep the (disabled) Edit button mounted while a deleted cue plays so
+  // keyboard focus isn't dropped, but don't announce a cue that isn't heard.
+  const playingDeleted = deleted.some(({ start, end }) => start <= time && time < end);
   return (
     <section data-slot="dub-monitor-cue" className="flex flex-1 items-center gap-3">
       <div role="status" aria-atomic="true" className="flex items-center gap-3">
-        <h3 className="text-xs font-medium">{t('dub.issue_segment', { number: cue.index + 1 })}</h3>
-        <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
-          {segmentTimeLabel(cue.start)} – {segmentTimeLabel(cue.end)}
-        </span>
+        {playingDeleted ? null : (
+          <>
+            <h3 className="text-xs font-medium">
+              {t('dub.issue_segment', { number: cue.index + 1 })}
+            </h3>
+            <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
+              {segmentTimeLabel(cue.start)} – {segmentTimeLabel(cue.end)}
+            </span>
+          </>
+        )}
       </div>
       <Button
         size="xs"
         variant="ghost"
         className="ms-auto"
-        disabled={disabled}
+        disabled={disabled || playingDeleted}
         onClick={() => onEdit(cue.id)}
       >
         <PencilIcon />

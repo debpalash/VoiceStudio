@@ -39,7 +39,7 @@ export function dubGuideState(
   staleIds?: readonly string[] | null,
 ) {
   const spoken = session.segments.filter((segment) => segment.text.trim());
-  const source = Boolean(session.jobId && spoken.length);
+  const source = Boolean(session.jobId && session.segments.length);
   const voice =
     source &&
     Boolean(code) &&

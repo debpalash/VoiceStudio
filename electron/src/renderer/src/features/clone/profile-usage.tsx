@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -21,6 +21,9 @@ export function ProfileUsagePanel({ id }: { id: string }) {
   const [pending, setPending] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
+  const openAbort = useRef<AbortController | null>(null);
+  // Leaving the page must not let an in-flight project open take over later.
+  useEffect(() => () => openAbort.current?.abort(), []);
   const usage = useQuery({
     queryKey: ['profile-usage', id],
     queryFn: ({ signal }) =>
@@ -34,10 +37,15 @@ export function ProfileUsagePanel({ id }: { id: string }) {
     if (locked) return;
     const snapshot = dubSession.state;
     const selectedInputs = dubInputSelection.state;
+    const abort = new AbortController();
+    openAbort.current = abort;
     setBusy(true);
     setFailed(null);
     try {
-      const project = await apiJson<DubProject>('/projects/' + encodeURIComponent(projectId));
+      const project = await apiJson<DubProject>('/projects/' + encodeURIComponent(projectId), {
+        signal: abort.signal,
+      });
+      if (abort.signal.aborted) return;
       if (dubSession.state !== snapshot || dubInputSelection.state !== selectedInputs)
         throw new Error(t('projects.draft_changed'));
       if (longformSession.state.active) throw new Error(t('audiobook.blocked.busy'));
