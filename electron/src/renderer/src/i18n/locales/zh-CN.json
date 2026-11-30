@@ -834,6 +834,7 @@
     "keep_source_text": "保留原文（不翻译）",
     "qc_btn": "验证配音时序（第二遍检查）",
     "verify": "验证",
+    "qc_saved_mix": "已检查保存的混音。请重新生成已编辑的台词以进行验证。",
     "qc_result": "{{flagged}} 行（共 {{total}} 行）可能需要重新收听",
     "qc_clean": "所有 {{total}} 行都与脚本匹配",
     "paste_translation_btn": "粘贴译文",

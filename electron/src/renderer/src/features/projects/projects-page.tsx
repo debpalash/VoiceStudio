@@ -16,7 +16,7 @@ import {
   type Mode,
 } from '../longform/longform-session';
 import { projectLibrary } from '../longform/project-library';
-import { Fragment, useEffect, useMemo, useRef, useState } from 'react';
+import { Fragment, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useNavigate, useSearch } from '@tanstack/react-router';
 import { dubProjectsQuery, longformProjectsQuery } from './project-queries';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
@@ -171,6 +171,8 @@ export function ProjectsPage() {
   const scrollRef = useRef<HTMLElement>(null);
   const [busy, setBusy] = useState(false);
   const pending = useRef(false);
+  const projectLoad = useRef<AbortController | null>(null);
+  useLayoutEffect(() => () => projectLoad.current?.abort(), []);
   const [error, setError] = useState<string | null>(null);
   const query = useQuery(dubProjectsQuery);
   const books = useQuery(longformProjectsQuery);
@@ -252,7 +254,18 @@ export function ProjectsPage() {
         } else {
           const snapshot = dubSession.state;
           const selectedInputs = dubInputSelection.state;
-          const project = await apiJson<DubProject>(path);
+          const controller = new AbortController();
+          projectLoad.current = controller;
+          let project: DubProject;
+          try {
+            project = await apiJson<DubProject>(path, { signal: controller.signal });
+          } catch (error) {
+            if (controller.signal.aborted) return;
+            throw error;
+          } finally {
+            projectLoad.current = null;
+          }
+          if (controller.signal.aborted) return;
           if (dubSession.state !== snapshot || dubInputSelection.state !== selectedInputs) {
             throw new Error(t('projects.draft_changed'));
           }

@@ -61,8 +61,8 @@ export function DubMediaPreview({
     const element = player.current,
       request = getPlaybackSeek(sourceKey);
     if (!request) return;
-    if ((request.track && request.track !== track) ||
-        (request.mediaSource && (!allowCueSeeks || request.mediaSource !== src))) {
+    if ((request.cue && !allowCueSeeks) || (request.track && request.track !== track) ||
+        (request.mediaSource && request.mediaSource !== src)) {
       completePlaybackSeek(sourceKey, request.id, false);
       return;
     }
@@ -174,6 +174,7 @@ export function DubMediaPreview({
             onClick={() => {
               setFailed(false);
               mediaLoad.current += 1;
+              rangeEnd.current = undefined;
               player.current?.load();
             }}
           >

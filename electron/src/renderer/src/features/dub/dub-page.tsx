@@ -7,7 +7,7 @@ import { dubGenerationKey } from './dub-generation-request';
 import { recordDubListened } from './dub-session';
 import { DubNarrationPanel, useDubNarrationDisclosure } from './dub-narration-panel';
 import { DubIssuesPanel } from './dub-issues';
-import { dubSegmentIssues } from './dub-issue-state';
+import { dubSegmentIssues, MIN_SPOKEN_CUE_SECONDS } from './dub-issue-state';
 import './dub-workspace.css';
 import { usePaneResize } from '@/hooks/use-pane-resize';
 import { DubMonitorCue } from './dub-monitor-cue';
@@ -446,6 +446,7 @@ export function DubPage() {
     requestPlaybackSeek(playbackSource, bounds.start, {
       track: preview,
       mediaSource: source,
+      cue: true,
       deferClamping: true,
     });
   };
@@ -865,7 +866,7 @@ export function DubPage() {
     session.narration?.enabled,
   ]);
   useEffect(() => () => segmentPreviewAbort.current?.abort(), []);
-  useEffect(() => () => sampleDownloadAbort.current?.abort(), []);
+  useLayoutEffect(() => () => sampleDownloadAbort.current?.abort(), []);
   useEffect(() => () => revokeObjectUrl(segmentPreview?.url), [segmentPreview?.url]);
 
   const sourceRemovable = dubSourceRemovable(session, cancelling);
@@ -946,11 +947,14 @@ export function DubPage() {
     () => new Map(segmentIssues.map((issue) => [issue.segment.id, issue.severity])),
     [segmentIssues],
   );
+  const canFitShortSpeech = Boolean(session.narration?.enabled || (session.subtitleOnly && session.autoFitOverflow));
   const readySpeechIds = useMemo(
     () =>
       new Set(
         session.segments
-          .filter((segment) => guide.audioReady || speechPreviewFor(segment, session, code))
+          .filter((segment) => segment.text.trim() &&
+            ((guide.audioReady && (canFitShortSpeech || segment.end - segment.start > MIN_SPOKEN_CUE_SECONDS)) ||
+              speechPreviewFor(segment, session, code)))
           .map((segment) => segment.id),
       ),
     [
@@ -964,11 +968,12 @@ export function DubPage() {
       session.voiceMatch,
       code,
       guide.audioReady,
+      canFitShortSpeech,
     ],
   );
 
   const previewDubSegment = async (segment: (typeof session.segments)[number]) => {
-    if (!session.jobId || previewingSegmentId) return;
+    if (!session.jobId || previewingSegmentId || !segment.text.trim()) return;
     if (regenerationBlock && !readySpeechIds.has(segment.id)) return;
     segmentPreviewAbort.current?.abort();
     const controller = new AbortController();
@@ -1050,8 +1055,6 @@ export function DubPage() {
     if (preview === 'original') switchPreview(language);
     try {
       const result = await apiJson<{
-        total: number;
-        flagged_count: number;
         segments: Array<{
           seg_id: string;
           drift: number;
@@ -1070,20 +1073,18 @@ export function DubPage() {
       const current = dubSession.state;
       const active = translationTargetCode(current.target) === language;
       const byId = new Map(current.segments.map((cue) => [cue.id, cue]));
-      applyDubQc(language, result.segments.filter(({ seg_id, input }) => {
+      const applicable = result.segments.filter(({ seg_id, input }) => {
         const cue = byId.get(String(seg_id));
         if (!cue || !input) return false;
         const text = cue.translations?.[language] ?? (active ? cue.text : cue.text_original);
         return text === input.text && cue.start === input.start && cue.end === input.end;
-      }));
-      if (result.flagged_count)
-        toast.warning(
-          t('dub.qc_result', {
-            flagged: result.flagged_count,
-            total: result.total,
-          }),
-        );
-      else toast.success(t('dub.qc_clean', { total: result.total }));
+      });
+      applyDubQc(language, applicable);
+      const flagged = applicable.filter((cue) => cue.flagged).length;
+      const description = applicable.length < result.segments.length ? t('dub.qc_saved_mix') : undefined;
+      if (flagged) toast.warning(t('dub.qc_result', { flagged, total: applicable.length }), { description });
+      else if (applicable.length) toast.success(t('dub.qc_clean', { total: applicable.length }), { description });
+      else if (description) toast.info(description);
     } catch (error) {
       if (!controller.signal.aborted && sameTrack())
         toast.error(t('dub.qc_failed', { message: describeError(error) }));
@@ -1316,6 +1317,7 @@ export function DubPage() {
       onAudition={
         !busy &&
         !session.recovery &&
+        inspectedCue.text.trim() &&
         (readySpeechIds.has(inspectedCue.id) || (code && ttsBlocker === null))
           ? () => void previewDubSegment(inspectedCue)
           : undefined
@@ -2125,6 +2127,7 @@ export function DubPage() {
                   )}
                 >
                   <DubMediaPreview
+                    key={playbackSource}
                     sourceKey={playbackSource}
                     track={preview}
                     src={source}
@@ -2199,6 +2202,7 @@ export function DubPage() {
                   playbackTrack={preview}
                   playbackMediaSource={source}
                   canPlay={hasMonitor && canSeekPreview}
+                  canScrub={Boolean(hasMonitor && source)}
                   segments={session.segments}
                   disabled={busy || Boolean(session.recovery)}
                   mediaDuration={dubCueEditDuration(session)}
@@ -3237,6 +3241,7 @@ export function DubPage() {
                                             variant="ghost"
                                             disabled={
                                               busy ||
+                                              !segment.text.trim() ||
                                               Boolean(session.recovery || auditionReason) ||
                                               Boolean(previewingSegmentId)
                                             }

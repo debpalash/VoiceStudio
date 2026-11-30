@@ -196,6 +196,22 @@ it('uses the committed player clock if a seek arrives just before metadata', () 
   });
 });
 
+it('can scrub the current mix without cue metadata', () => {
+  const sourceKey = 'unverified-scrub';
+  const src = '/video?lang=es&publication=current';
+  const { container } = render(
+    <DubMediaPreview src={src} kind="video" sourceKey={sourceKey} track="es" allowCueSeeks={false} />,
+  );
+  const video = container.querySelector('video')!;
+  Object.defineProperties(video, { duration: { value: 30 }, readyState: { value: 1 } });
+  act(() => requestPlaybackSeek(sourceKey, 8, { track: 'es', mediaSource: src, deferClamping: true }));
+  expect(video.currentTime).toBe(8);
+  act(() => requestPlaybackSeek(sourceKey, 12, {
+    track: 'es', mediaSource: '/video?lang=es&publication=older', deferClamping: true,
+  }));
+  expect(video.currentTime).toBe(8);
+});
+
 it('reports play failures only for the current media load', async () => {
   const sourceKey = 'republished-error';
   let reject!: (reason: unknown) => void;

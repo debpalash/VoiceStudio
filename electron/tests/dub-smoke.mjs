@@ -10,6 +10,7 @@ const browser = await chromium.launch({
 });
 try {
   const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
+  page.setDefaultTimeout(12000);
   const segmentRows = page.locator('article[data-dub-row-id]');
   const editSegment = async (index) => {
     const row = segmentRows.nth(index);
@@ -1185,8 +1186,10 @@ try {
         const verify = page.getByTitle('Verify dub timing (second-pass check)');
         await verify.click();
         assert.equal((await verificationOfOldMix).status(), 200);
-        await page.waitForFunction(() =>
-          !document.querySelector('button[title="Verify dub timing (second-pass check)"]')?.disabled);
+        await page.waitForFunction(() => {
+          const verifyButton = document.querySelector('button[title="Verify dub timing (second-pass check)"]');
+          return verifyButton && !verifyButton.disabled;
+        });
         assert.equal(await page.evaluate(async () => {
           const { dubSession } = await import('/src/features/dub/dub-session.ts');
           return dubSession.state.segments.find((cue) => cue.id === '1').qcByLang?.es?.qc_recognized;

@@ -8,6 +8,7 @@ interface SeekRequest {
   end?: number;
   track?: string;
   mediaSource?: string;
+  cue?: boolean;
 }
 
 interface PlaybackClock {
@@ -47,16 +48,17 @@ export function publishPlaybackClock(source: string, time: number, duration: num
 export function requestPlaybackSeek(
   source: string,
   time: number,
-  { track, mediaSource, deferClamping = false }: {
+  { track, mediaSource, cue, deferClamping = false }: {
     track?: string;
     mediaSource?: string;
+    cue?: boolean;
     deferClamping?: boolean;
   } = {},
 ): void {
   if (!Number.isFinite(time)) return;
   const current = clocks.state[source] || emptyClock;
   const target = Math.max(0, deferClamping ? time : Math.min(time, current.duration || time));
-  const seek = { id: ++seekId, time: target, track, mediaSource };
+  const seek = { id: ++seekId, time: target, track, mediaSource, cue };
   clocks.setState((state) => ({
     ...state,
     [source]: {
@@ -78,7 +80,7 @@ export function requestPlaybackRange(
   const current = clocks.state[source] || emptyClock;
   const target = Math.max(0, start);
   if (end <= target) return;
-  const seek = { id: ++seekId, time: target, play: true, end, track, mediaSource };
+  const seek = { id: ++seekId, time: target, play: true, end, track, mediaSource, cue: true };
   clocks.setState((state) => ({
     ...state,
     [source]: {

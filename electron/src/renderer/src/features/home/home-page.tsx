@@ -1,7 +1,7 @@
 import { HomeRecentProjects, type HomeRecentProject } from './home-recent-projects';
 import { HomeFeatureIcon } from './home-feature-icon';
 import { HomeAbout } from './home-about';
-import { useState } from 'react';
+import { useLayoutEffect, useRef, useState } from 'react';
 import { ConfirmDialog } from '@/features/clone/confirm-dialog';
 import './home-page.css';
 import { WorkspaceHeader } from '@/components/app-shell/workspace-header';
@@ -110,6 +110,8 @@ export function HomePage() {
   const [projectError, setProjectError] = useState<string | null>(null);
   const [pendingProject, setPendingProject] = useState<HomeRecentProject | null>(null);
   const [openingProject, setOpeningProject] = useState(false);
+  const projectLoad = useRef<AbortController | null>(null);
+  useLayoutEffect(() => () => projectLoad.current?.abort(), []);
   const { data: profiles = [] } = useProfiles();
   const { data: exports = [] } = useQuery({
     queryKey: ['export-history'],
@@ -222,7 +224,7 @@ export function HomePage() {
   };
   const confirmProject = async () => {
     const item = pendingProject;
-    if (!item || openingProject) return;
+    if (!item || openingProject || projectLoad.current) return;
     if (longformSession.state.active) {
       setProjectError(t('audiobook.blocked.busy'));
       return;
@@ -230,11 +232,15 @@ export function HomePage() {
     if (item.kind === 'dub') {
       const snapshot = dubSession.state;
       const selectedInputs = dubInputSelection.state;
+      const controller = new AbortController();
+      projectLoad.current = controller;
       setOpeningProject(true);
       try {
         const project = await apiJson<DubProject>(
           '/projects/' + encodeURIComponent(item.project.id),
+          { signal: controller.signal },
         );
+        if (controller.signal.aborted) return;
         if (dubSession.state !== snapshot || dubInputSelection.state !== selectedInputs) {
           setProjectError(t('projects.draft_changed'));
         } else if (longformSession.state.active) {
@@ -245,8 +251,9 @@ export function HomePage() {
           await navigate({ to: '/dub' });
         }
       } catch (error) {
-        setProjectError(describeError(error));
+        if (!controller.signal.aborted) setProjectError(describeError(error));
       } finally {
+        projectLoad.current = null;
         setOpeningProject(false);
       }
       return;

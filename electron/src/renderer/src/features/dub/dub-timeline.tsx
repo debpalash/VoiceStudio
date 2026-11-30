@@ -51,6 +51,7 @@ export function DubTimeline({
   playbackTrack,
   playbackMediaSource,
   canPlay = true,
+  canScrub = canPlay,
   playbackBounds,
   previewingId,
   selectedId,
@@ -72,6 +73,7 @@ export function DubTimeline({
   playbackTrack?: string;
   playbackMediaSource?: string;
   canPlay?: boolean;
+  canScrub?: boolean;
   playbackBounds?: (cue: DubSegment) => CueBounds | undefined;
   previewingId?: string | null;
   selectedId: string | null;
@@ -398,7 +400,7 @@ export function DubTimeline({
           aria-label={t('segmentEditing.timeline')}
           aria-orientation="horizontal"
           onClick={(event) => {
-            if (!canPlay || (event.target as HTMLElement).closest('[data-timeline-segment]')) return;
+            if (!canScrub || (event.target as HTMLElement).closest('[data-timeline-segment]')) return;
             const bounds = event.currentTarget.getBoundingClientRect();
             if (bounds.width > 0)
               requestPlaybackSeek(
@@ -500,7 +502,7 @@ export function DubTimeline({
                         <PlayIcon className="size-3 fill-current" />
                       </button>
                     )}
-                    {onPreviewSegment &&
+                    {onPreviewSegment && segment.text.trim() &&
                       (!auditionBlocked || readyIds?.has(segment.id)) &&
                       ((segment.end - segment.start) / duration) * timelineWidth > 100 && (
                         <button

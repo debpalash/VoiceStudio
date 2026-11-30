@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { PlusIcon, XIcon } from 'lucide-react';
+import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Dialog, DialogClose, DialogContent, DialogTitle } from '@/components/ui/dialog';
@@ -119,8 +120,10 @@ export function DubCueInspector({
             onBlur={(event) => {
               const field = event.currentTarget;
               const value = field.valueAsNumber;
-              if (!(value >= 0 && value <= 2)) field.value = String(gain);
-              else if (value !== gain) editDubSegment(segment.id, { gain: value });
+              if (!(value >= 0 && value <= 2)) {
+                if (field.validationMessage) toast.error(field.validationMessage);
+                field.value = String(gain);
+              } else if (value !== gain) editDubSegment(segment.id, { gain: value });
             }}
           />
         </label>
@@ -147,6 +150,7 @@ export function DubCueInspector({
               const field = event.currentTarget;
               const speed = field.value === '' ? undefined : field.valueAsNumber;
               if (field.validity.badInput || (speed !== undefined && !(speed >= 0.5 && speed <= 2))) {
+                if (field.validationMessage) toast.error(field.validationMessage);
                 field.value = segment.speed === undefined ? '' : String(segment.speed);
                 return;
               }

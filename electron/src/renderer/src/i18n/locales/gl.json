@@ -1086,6 +1086,7 @@
     "regen_changed": "Rexenera {{count}} segmentos modificados",
     "qc_btn": "Verificar o tempo de dobraxe (comprobación de segundo paso)",
     "verify": "Verificar",
+    "qc_saved_mix": "Comprobouse a mestura gardada. Rexenera as liñas editadas para verificalas.",
     "qc_result": "É posible que {{flagged}} de {{total}} liñas necesites volver escoitar",
     "qc_clean": "Todas as {{total}} liñas coinciden co script",
     "qc_failed": "Fallou a verificación do tempo: {{message}}",

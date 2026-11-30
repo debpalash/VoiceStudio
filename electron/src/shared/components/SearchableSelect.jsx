@@ -273,6 +273,7 @@ function ClassicSearchableSelect({
   };
 
   const onKey = (e) => {
+    if (e.nativeEvent.isComposing || e.nativeEvent.keyCode === 229) return;
     if (e.key === 'ArrowDown') {
       e.preventDefault();
       setHighlight((h) => Math.min(flatItems.length - 1, h + 1));
