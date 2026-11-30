@@ -422,7 +422,10 @@ export function DubPage() {
     cuePlaybackBounds(session.cuePlaybackByLang, preview, segment);
   const seekToSegment = (segment: (typeof session.segments)[number]) => {
     if (!hasMonitor) return;
-    requestPlaybackSeek(playbackSource, previewBounds(segment).start, preview);
+    requestPlaybackSeek(playbackSource, previewBounds(segment).start, {
+      track: preview,
+      deferClamping: true,
+    });
   };
   const selectTranscriptSegment = (id: string, seek = true) => {
     const index = session.segments.findIndex((segment) => segment.id === id);

@@ -1,7 +1,12 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { DubMediaPreview } from './dub-media-preview';
-import { getPlaybackSeekId, requestPlaybackRange, requestPlaybackSeek } from '@/lib/audio/playback-clock';
+import {
+  getPlaybackSeekId,
+  publishPlaybackClock,
+  requestPlaybackRange,
+  requestPlaybackSeek,
+} from '@/lib/audio/playback-clock';
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 afterEach(cleanup);
 it('attaches the playable URL immediately and surfaces failures with a retry', () => {
@@ -98,6 +103,29 @@ it('drops a queued cue range when the preview switches languages', () => {
     fireEvent.loadedMetadata(video);
     expect(video.currentTime).toBe(0);
     expect(play).not.toHaveBeenCalled();
+  } finally {
+    play.mockRestore();
+  }
+});
+
+it('uses the destination duration for a queued cue and skips a range beyond it', () => {
+  const sourceKey = 'project-preview';
+  const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();
+  try {
+    const { container } = render(
+      <DubMediaPreview src="/video?lang=fr" kind="video" sourceKey={sourceKey} track="fr" />,
+    );
+    act(() => publishPlaybackClock(sourceKey, 0, 6));
+    act(() => requestPlaybackRange(sourceKey, 8, 9, 'fr'));
+    const video = container.querySelector('video')!;
+    Object.defineProperty(video, 'readyState', { value: 1 });
+    Object.defineProperty(video, 'duration', { value: 12 });
+    fireEvent.loadedMetadata(video);
+    expect(video.currentTime).toBe(8);
+    expect(play).toHaveBeenCalledOnce();
+    act(() => requestPlaybackRange(sourceKey, 13, 14, 'fr'));
+    expect(video.currentTime).toBe(8);
+    expect(play).toHaveBeenCalledOnce();
   } finally {
     play.mockRestore();
   }

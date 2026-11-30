@@ -796,6 +796,12 @@ try {
       await Promise.all([requestedFrench(), french.click()]);
       await timeline.locator('[data-fitted-cue]').first().waitFor();
       await timeline.locator('[data-timeline-segment]').first().dblclick();
+      await picture.evaluate((media) => {
+        globalThis.__frenchCueStart = undefined;
+        media.addEventListener('seeking', () => {
+          globalThis.__frenchCueStart = media.currentTime;
+        }, { once: true });
+      });
     } finally {
       finishFrench();
     }
@@ -804,6 +810,7 @@ try {
       return media?.currentSrc.includes('/preview-video/fixture?lang=fr') &&
         media.paused && media.currentTime >= 2.8 && media.currentTime < 3.25;
     });
+    assert.ok(Math.abs(await page.evaluate(() => globalThis.__frenchCueStart) - 2.4) < 0.05);
     await page.evaluate(async ({ tracks, priorPlayback }) => {
       const { dubSession } = await import('/src/features/dub/dub-session.ts');
       dubSession.setState((state) => ({ ...state, tracks, cuePlaybackByLang: priorPlayback }));

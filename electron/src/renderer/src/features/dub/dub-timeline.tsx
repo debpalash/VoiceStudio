@@ -113,6 +113,9 @@ export function DubTimeline({
     ...segments.map((segment) => segment.end),
     ...fitted.map((range) => range.end),
   );
+  const editDuration = Number.isFinite(mediaDuration) && Number(mediaDuration) > 0
+    ? Number(mediaDuration)
+    : duration;
   const effective = useMemo(
     () =>
       live
@@ -247,7 +250,7 @@ export function DubTimeline({
     }
     const next = clampSegmentEdit(segments, active.index, active.mode, snapped, {
       allowOverlap: event.altKey,
-      duration,
+      duration: editDuration,
     });
     liveRef.current = { id: active.id, ...next };
     setLive(liveRef.current);
@@ -317,7 +320,7 @@ export function DubTimeline({
         index,
         adjustEnd ? 'end' : 'start',
         adjustEnd ? { start: segment.start, end: onset } : { start: onset, end: segment.end },
-        { duration },
+        { duration: editDuration },
       );
       moveResizeDubSegment(segment.id, next);
       return;
@@ -341,7 +344,7 @@ export function DubTimeline({
         : mode === 'end'
           ? { start: segment.start, end: segment.end + amount }
           : { start: segment.start + amount, end: segment.end },
-      { duration },
+      { duration: editDuration },
     );
     moveResizeDubSegment(segment.id, next);
   };
@@ -396,6 +399,7 @@ export function DubTimeline({
               requestPlaybackSeek(
                 playbackSource,
                 ((event.clientX - bounds.left) / bounds.width) * duration,
+                { deferClamping: true },
               );
           }}
           className="relative h-12 touch-none overflow-hidden rounded-lg border border-border/50 bg-muted/20 [background-image:repeating-linear-gradient(90deg,transparent_0,transparent_calc(10%_-_1px),color-mix(in_oklch,var(--border),transparent_55%)_10%)] [@media(max-height:700px)]:h-9"

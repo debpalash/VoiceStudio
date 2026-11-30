@@ -683,9 +683,13 @@ const withoutActiveQc = (segment: DubSegment): DubSegment => {
   delete next.qc_measured_end;
   return next;
 };
-const invalidateQc = (segment: DubSegment): DubSegment => {
-  const next = withoutActiveQc(segment);
-  delete next.qcByLang;
+const invalidateQc = (segment: DubSegment, language?: string, activeLanguage?: string): DubSegment => {
+  const next = !language || language === activeLanguage ? withoutActiveQc(segment) : { ...segment };
+  if (!language) delete next.qcByLang;
+  else if (next.qcByLang && Object.hasOwn(next.qcByLang, language)) {
+    next.qcByLang = { ...next.qcByLang };
+    delete next.qcByLang[language];
+  }
   return next;
 };
 const patchSegment = (segment: DubSegment, value: Partial<DubSegment>) => {
@@ -2178,6 +2182,7 @@ async function watchGeneration(
           typeof event.language_code === 'string' && event.language_code
             ? event.language_code
             : undefined;
+        const activeLanguage = translationTargetCode(dubSession.state.target);
         const hashes =
           event.seg_hashes &&
           typeof event.seg_hashes === 'object' &&
@@ -2212,9 +2217,9 @@ async function watchGeneration(
                 },
               }
             : {}),
-          // QC marks measured the previous track; the new one is unchecked.
+          // Only the regenerated track needs a new quality check.
           segments: dubSession.state.segments.map((segment, index) => ({
-            ...invalidateQc(segment),
+            ...invalidateQc(segment, languageCode, activeLanguage),
             sync_ratio:
               typeof syncScores[index] === 'number' ? (syncScores[index] as number) : undefined,
             fit_status:

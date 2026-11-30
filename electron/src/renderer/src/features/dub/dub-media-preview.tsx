@@ -50,11 +50,13 @@ export function DubMediaPreview({
     if (!element || element.readyState === 0) return;
     pending.current = undefined;
     completePlaybackSeek(sourceKey, request.id);
-    element.currentTime = Math.min(
-      request.time,
-      Number.isFinite(element.duration) ? element.duration : request.time,
-    );
-    rangeEnd.current = request.end;
+    const duration = Number.isFinite(element.duration) ? element.duration : Infinity;
+    const start = Math.min(request.time, duration);
+    const end = request.end === undefined ? undefined : Math.min(request.end, duration);
+    if (end !== undefined && end <= start) return;
+    element.currentTime = start;
+    rangeEnd.current = end;
+    publishPlaybackClock(sourceKey, start, element.duration);
     if (request.play) void element.play().catch(() => setFailed(true));
     onPlaybackPosition?.(element);
   };

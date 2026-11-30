@@ -583,9 +583,9 @@ def _select_downloaded_caption_track(
         return key.strip().lower().replace("_", "-")
 
     def base(key: str) -> str:
-        return _detected_source_lang(key) or tag(key).split("-", 1)[0]
+        return _detected_source_lang(key) or tag(key)
 
-    preferred_base = base(preferred_tag)
+    preferred_base = _detected_source_lang(preferred_tag)
     if preferred_base:
         available = [key for key in available if base(key) == preferred_base]
     else:

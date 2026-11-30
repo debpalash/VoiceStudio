@@ -37,10 +37,14 @@ export function publishPlaybackClock(source: string, time: number, duration: num
   }));
 }
 
-export function requestPlaybackSeek(source: string, time: number, track?: string): void {
+export function requestPlaybackSeek(
+  source: string,
+  time: number,
+  { track, deferClamping = false }: { track?: string; deferClamping?: boolean } = {},
+): void {
   if (!Number.isFinite(time)) return;
   const current = clocks.state[source] || emptyClock;
-  const target = Math.max(0, Math.min(time, current.duration || time));
+  const target = Math.max(0, deferClamping ? time : Math.min(time, current.duration || time));
   const seek = { id: ++seekId, time: target, track };
   clocks.setState((state) => ({
     ...state,
@@ -56,9 +60,9 @@ export function requestPlaybackSeek(source: string, time: number, track?: string
 export function requestPlaybackRange(source: string, start: number, end: number, track?: string): void {
   if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return;
   const current = clocks.state[source] || emptyClock;
-  const target = Math.max(0, Math.min(start, current.duration || start));
-  const rangeEnd = Math.max(target, Math.min(end, current.duration || end));
-  const seek = { id: ++seekId, time: target, play: true, end: rangeEnd, track };
+  const target = Math.max(0, start);
+  if (end <= target) return;
+  const seek = { id: ++seekId, time: target, play: true, end, track };
   clocks.setState((state) => ({
     ...state,
     [source]: {

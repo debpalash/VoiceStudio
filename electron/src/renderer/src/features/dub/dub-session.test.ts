@@ -99,15 +99,26 @@ import {
   flushDubDraft,
 } from './dub-session';
 
-it('keeps verification marks with the language that was checked', () => {
+it('keeps verification marks with the language that was checked', async () => {
   const prior = dubSession.state;
   try {
     dubSession.setState((current) => ({
       ...current,
+      phase: 'editing',
+      jobId: 'qc-job',
+      recovery: null,
+      quality: 'fast',
       target: 'Spanish',
       segments: [{ id: 'a', start: 0, end: 1, text: 'Hola', text_original: 'Hello' }],
     }));
     applyDubQc('fr', [{ seg_id: 'a', drift: 0.5, flagged: true, recognized_text: 'Bonjour' }]);
+    expect(dubSession.state.segments[0].qc_flagged).toBeUndefined();
+    applyDubQc('es', [{ seg_id: 'a', drift: 0.6, flagged: true, recognized_text: 'Hola' }]);
+    vi.mocked(apiJson).mockClear().mockResolvedValueOnce({ task_id: 'qc-task' });
+    vi.mocked(consumeTaskStream).mockImplementationOnce(async (_path, emit) => {
+      emit({ type: 'done', language_code: 'es', tracks: ['es', 'fr'] });
+    });
+    await expect(generateDub('Spanish', 'es')).resolves.toBe(true);
     expect(dubSession.state.segments[0].qc_flagged).toBeUndefined();
     setDubTarget('French', 'fr');
     expect(dubSession.state.segments[0]).toMatchObject({ qc_flagged: true, qc_recognized: 'Bonjour' });
