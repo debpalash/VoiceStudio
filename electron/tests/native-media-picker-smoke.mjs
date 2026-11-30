@@ -1,5 +1,5 @@
 import { _electron as electron } from 'playwright';
-import { existsSync, mkdtempSync, rmSync } from 'node:fs';
+import { existsSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -55,7 +55,7 @@ try {
   }, ffmpeg);
   const selected = await page.evaluate(() => window.voicestudio.files.authorizeMediaTool('ffmpeg'));
   assert.ok(selected);
-  assert.equal(selected.path.toLowerCase(), ffmpeg.toLowerCase());
+  assert.equal(realpathSync.native(selected.path), realpathSync.native(ffmpeg));
   assert.match(selected.authorization, /^[a-f0-9]{64}$/);
   const authorizationFile = rememberAuthorization(selected);
   assert.equal(existsSync(authorizationFile), true, 'Picker authorization was not persisted');
@@ -74,7 +74,7 @@ try {
   }, modelsPath);
   const models = await page.evaluate(() => window.voicestudio.files.authorizeModelsDirectory());
   assert.ok(models);
-  assert.equal(models.path.toLowerCase(), modelsPath.toLowerCase());
+  assert.equal(realpathSync.native(models.path), realpathSync.native(modelsPath));
   assert.equal(existsSync(modelsPath), true, 'The selected model directory was not prepared');
   assert.equal(existsSync(rememberAuthorization(models)), true);
 
