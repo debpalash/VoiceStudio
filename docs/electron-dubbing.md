@@ -83,6 +83,8 @@ In translation review, editing a cue fills in the active language and preserves
 the original text and other translations. An intentionally cleared translation
 stays empty when you switch languages and return.
 Batch generation keeps that cue silent when it reuses the translation.
+If a translator returns an empty result for a spoken cue, review or retry that
+cue before reusing the translation.
 
 Local-file preparation offers **Keep music and ambience**, initially on (as
 before) and remembered for later uploads. Choosing voice only skips both Demucs

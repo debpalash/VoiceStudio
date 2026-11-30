@@ -60,6 +60,9 @@ try {
   assert.equal(imported.sourceLang, 'en');
   assert.match(imported.filename, /zoo/i);
   assert.match(imported.segments.map((cue) => cue.text).join(' '), /elephant/i);
+  await page.locator('[data-slot="dub-transcript-toolbar"]')
+    .getByRole('button', { name: /^Dub into\b/ }).click();
+  await page.getByRole('option', { name: 'Spanish', exact: true }).click();
   await page.getByRole('button', { name: 'Translate every segment', exact: true }).click();
   await page.waitForFunction(
     () =>

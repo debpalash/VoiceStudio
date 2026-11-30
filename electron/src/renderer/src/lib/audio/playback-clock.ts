@@ -7,6 +7,7 @@ interface SeekRequest {
   play?: boolean;
   end?: number;
   track?: string;
+  mediaSource?: string;
 }
 
 interface PlaybackClock {
@@ -46,12 +47,16 @@ export function publishPlaybackClock(source: string, time: number, duration: num
 export function requestPlaybackSeek(
   source: string,
   time: number,
-  { track, deferClamping = false }: { track?: string; deferClamping?: boolean } = {},
+  { track, mediaSource, deferClamping = false }: {
+    track?: string;
+    mediaSource?: string;
+    deferClamping?: boolean;
+  } = {},
 ): void {
   if (!Number.isFinite(time)) return;
   const current = clocks.state[source] || emptyClock;
   const target = Math.max(0, deferClamping ? time : Math.min(time, current.duration || time));
-  const seek = { id: ++seekId, time: target, track };
+  const seek = { id: ++seekId, time: target, track, mediaSource };
   clocks.setState((state) => ({
     ...state,
     [source]: {
@@ -62,12 +67,18 @@ export function requestPlaybackSeek(
   }));
 }
 
-export function requestPlaybackRange(source: string, start: number, end: number, track?: string): void {
+export function requestPlaybackRange(
+  source: string,
+  start: number,
+  end: number,
+  track?: string,
+  mediaSource?: string,
+): void {
   if (!Number.isFinite(start) || !Number.isFinite(end) || end <= start) return;
   const current = clocks.state[source] || emptyClock;
   const target = Math.max(0, start);
   if (end <= target) return;
-  const seek = { id: ++seekId, time: target, play: true, end, track };
+  const seek = { id: ++seekId, time: target, play: true, end, track, mediaSource };
   clocks.setState((state) => ({
     ...state,
     [source]: {

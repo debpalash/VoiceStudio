@@ -1,4 +1,5 @@
 import asyncio
+import hashlib
 import json
 import logging
 import ntpath
@@ -1296,19 +1297,9 @@ async def dub_get_media(job_id: str, request: Request):
         return Response(media_type=media_type, headers=headers)
     return FileResponse(video_path, media_type=media_type, headers=headers)
 
-# One mux at a time per preview file. Without this, two overlapping requests
-# (e.g. the <video> element remounting right after a re-dub) both ran ffmpeg
-# against the same output path, and the mtime check below saw the half-written
-# file as a valid cache — serving a truncated MP4 that left the player stuck
-# loading forever (#281).
-_preview_mux_locks: dict[str, asyncio.Lock] = {}
-
-
-def _preview_lock(path: str) -> asyncio.Lock:
-    lock = _preview_mux_locks.get(path)
-    if lock is None:
-        lock = _preview_mux_locks.setdefault(path, asyncio.Lock())
-    return lock
+# Serialize mux and pruning for a language and background setting. A lock
+# lives while a request holds or awaits it.
+_preview_mux_locks: weakref.WeakValueDictionary[str, asyncio.Lock] = weakref.WeakValueDictionary()
 
 
 @router.api_route("/dub/preview-video/{job_id}", methods=["GET", "HEAD"], dependencies=[Depends(reject_cross_site_get)])
@@ -1322,8 +1313,7 @@ async def dub_preview_video(
 ):
     """Return an inline-playable MP4 with the chosen dubbed track as sole audio.
 
-    Caches per lang+preserve_bg combination under exports/preview_{lang}_{bg}.mp4.
-    Cache is invalidated when the underlying dubbed track mtime is newer than the cache.
+    Cache each mux by the published track and background combination.
     """
     # Strict allowlist on the path param BEFORE it reaches any filesystem
     # path or ffmpeg argv (exports dir, preview/retime work paths) — same
@@ -1360,20 +1350,15 @@ async def dub_preview_video(
         "surgical_v2_" + Path(bg_audio).stem + _bed_level_tag(bed_level)
         if (preserve_bg and has_bg) else "nobg"
     )
-    preview_path = os.path.realpath(
-        os.path.join(exports_dir, f"preview_v2_{lang}_{bg_suffix}.mp4")
-    )
-    if not preview_path.startswith(_base + os.sep):
-        raise HTTPException(status_code=400, detail="Invalid path")
-
-    # Match both the published mix and the file that the mux opened.
+    # Each response must keep its bytes even if ffmpeg builds a replacement
+    # before Starlette opens the path to serve the requested range.
     track_stat = os.stat(track_path)
     track_identity = (track_info.get("publication"), track_stat.st_mtime_ns, track_stat.st_size)
-    cache_identity = json.dumps(track_identity).encode("ascii")
-    revision_path = os.path.realpath(preview_path + ".mix-version")
-    if not revision_path.startswith(exports_dir + os.sep):
+    cache_key = hashlib.sha256(json.dumps(track_identity).encode()).hexdigest()[:16]
+    prefix = f"preview_v2_{lang}_{bg_suffix}"
+    preview_path = os.path.realpath(os.path.join(exports_dir, f"{prefix}_{cache_key}.mp4"))
+    if not preview_path.startswith(exports_dir + os.sep):
         raise HTTPException(status_code=400, detail="Invalid path")
-    cache_revision = Path(revision_path)
 
     def _require_preview_snapshot() -> None:
         current_job = _get_job(job_id) or {}
@@ -1388,12 +1373,6 @@ async def dub_preview_video(
         if current_identity != track_identity:
             raise HTTPException(status_code=409, detail="The dubbed mix has been replaced")
 
-    def _cache_ok() -> bool:
-        try:
-            return os.path.getsize(preview_path) > 0 and cache_revision.read_bytes() == cache_identity
-        except OSError:
-            return False
-
     # Vidstack probes extensionless routes with HEAD before choosing a native
     # provider. Confirm that this preview is valid without starting an ffmpeg
     # mux; the following GET builds it lazily when needed.
@@ -1403,8 +1382,12 @@ async def dub_preview_video(
     }
     if request.method == "HEAD":
         _require_preview_snapshot()
-        if _cache_ok():
-            headers["Content-Length"] = str(os.path.getsize(preview_path))
+        try:
+            length = os.path.getsize(preview_path)
+        except OSError:
+            length = 0
+        if length:
+            headers["Content-Length"] = str(length)
         return Response(media_type="video/mp4", headers=headers)
 
     async def _mux_preview():
@@ -1576,16 +1559,22 @@ async def dub_preview_video(
                     logger.debug("retime intermediate cleanup failed: %s", e)
 
         os.replace(mux_path, preview_path)
-        cache_revision.write_bytes(cache_identity)
 
-    async with _preview_lock(preview_path):
+    lock_key = os.path.join(exports_dir, prefix)
+    lock = _preview_mux_locks.get(lock_key)
+    if lock is None:
+        lock = _preview_mux_locks[lock_key] = asyncio.Lock()
+    async with lock:
         _require_preview_snapshot()
-        if not _cache_ok():
+        if not (os.path.isfile(preview_path) and os.path.getsize(preview_path) > 0):
             await _mux_preview()
+            stale = re.compile(rf"{re.escape(prefix)}(?:_[0-9a-f]{{16}}\.mp4|\.mp4(?:\.mix-version)?)")
+            _prune_mix_cache(exports_dir, preview_path, stale)
         _require_preview_snapshot()
+        _mix_readers[preview_path] = _mix_readers.get(preview_path, 0) + 1
 
     # Validated publication URLs can reuse local ranges after switching tracks.
-    return FileResponse(preview_path, media_type="video/mp4", headers=headers)
+    return _LeasedMixResponse(preview_path, media_type="video/mp4", headers=headers)
 
 
 def _compute_timeline_sync(src_path: str) -> tuple[list[float], list[float]]:
@@ -1967,6 +1956,19 @@ _mix_readers: dict[str, int] = {}
 _mix_superseded: set[str] = set()
 
 
+def _prune_mix_cache(directory: str, target: str, stale: re.Pattern[str]) -> None:
+    for entry in os.scandir(directory):
+        if entry.path == target or not stale.fullmatch(entry.name) or not entry.is_file(follow_symlinks=False):
+            continue
+        if entry.path in _mix_readers:
+            _mix_superseded.add(entry.path)
+            continue
+        try:
+            os.remove(entry.path)
+        except OSError:
+            pass  # still open (Windows); the next mix of this track retries
+
+
 def _release_mix(path: str) -> None:
     left = _mix_readers.get(path, 0) - 1
     if left > 0:
@@ -2011,8 +2013,6 @@ async def _mixed_dub_audio(
     The returned path is leased: the caller must ``_release_mix`` it once
     served, and pruning defers a leased mix until its last reader is done.
     """
-    import hashlib
-
     _base = os.path.realpath(DUB_DIR)
     exports = os.path.realpath(exports_dir)
     if not exports.startswith(_base + os.sep):
@@ -2057,18 +2057,8 @@ async def _mixed_dub_audio(
             # A mix another request has chosen is deleted by its last reader.
             # Windows refuses to unlink a file open elsewhere; the next mix of
             # this track retries it.
-            stale = re.compile(rf"mixed_{re.escape(lang)}_[0-9a-f]{{16}}\.wav")
-            for entry in os.scandir(exports):
-                if entry.path != target and entry.is_file(follow_symlinks=False) and (
-                    stale.fullmatch(entry.name) or _LEGACY_MIX.fullmatch(entry.name)
-                ):
-                    if entry.path in _mix_readers:
-                        _mix_superseded.add(entry.path)
-                        continue
-                    try:
-                        os.remove(entry.path)
-                    except OSError:
-                        pass  # still open (Windows); the next mix of this track retries
+            stale = re.compile(rf"mixed_{re.escape(lang)}_[0-9a-f]{{16}}\.wav|{_LEGACY_MIX.pattern}")
+            _prune_mix_cache(exports, target, stale)
         _mix_readers[target] = _mix_readers.get(target, 0) + 1
     return target
 

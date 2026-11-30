@@ -111,6 +111,7 @@ export interface DubSegment extends DubQcMark {
   instruct?: string;
   target_lang?: string;
   translations?: Record<string, string>;
+  silentTranslationLanguages?: string[];
   /** The cue a caption import wrote, kept for unchanged exports. */
   webvtt_source?: { id?: string; text: string; cue: string };
   srt_source?: { id?: string; text: string; cue: string };
@@ -587,6 +588,7 @@ const cloneSegments = (segments: DubSegment[]) =>
   segments.map((segment) => ({
     ...segment,
     translations: segment.translations ? { ...segment.translations } : undefined,
+    silentTranslationLanguages: segment.silentTranslationLanguages?.slice(),
     agent_generated_langs: segment.agent_generated_langs
       ? [...segment.agent_generated_langs]
       : undefined,
@@ -687,7 +689,16 @@ const patch = (value: Partial<DubSession>) =>
     ...value,
     // An imported cue whose text no longer matches is dropped for good, so
     // no writer can revive it by landing on equal text later (#2295).
-    ...(value.segments ? { segments: settleCueSources(value.segments) } : {}),
+    ...(value.segments ? {
+      segments: settleCueSources(value.segments).map((segment) => {
+        const languages = segment.silentTranslationLanguages;
+        if (!languages) return segment;
+        const silent = languages.filter((language) => segment.translations?.[language] === '');
+        return silent.length === languages.length
+          ? segment
+          : { ...segment, silentTranslationLanguages: silent.length ? silent : undefined };
+      }),
+    } : {}),
   }));
 const QC_INVALIDATING_FIELDS = new Set([
   'text',
@@ -798,8 +809,16 @@ function editingDubTranslation(session: DubSession, code?: string): boolean {
 }
 
 function dubCueTextPatch(cue: DubSegment, text: string, code?: string, translation = false) {
-  if (code && (translation || typeof cue.translations?.[code] === 'string'))
-    return { text, translations: { ...cue.translations, [code]: text } };
+  if (code && (translation || typeof cue.translations?.[code] === 'string')) {
+    const silent = new Set(cue.silentTranslationLanguages);
+    if (text === '') silent.add(code);
+    else silent.delete(code);
+    return {
+      text,
+      translations: { ...cue.translations, [code]: text },
+      silentTranslationLanguages: silent.size ? [...silent] : undefined,
+    };
+  }
   return { text, text_original: text, translations: undefined };
 }
 

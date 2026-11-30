@@ -181,7 +181,10 @@ it('keeps an intentionally silent translation after switching away and back', ()
     setDubTarget('Spanish', 'es');
     expect(dubSession.state.segments[0]).toMatchObject({
       text: '', text_original: 'Hello', translations: { es: '', fr: 'Salut' },
+      silentTranslationLanguages: ['es'],
     });
+    editDubCueText('a', 'De vuelta');
+    expect(dubSession.state.segments[0].silentTranslationLanguages).toBeUndefined();
   } finally {
     dubSession.setState(() => prior);
     clearDubEditHistory();

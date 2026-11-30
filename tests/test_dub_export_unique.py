@@ -134,7 +134,7 @@ class TestDubExportUniqueness:
         assert response.headers["cache-control"] == "private, no-cache"
         assert response.content == b""
         run_ffmpeg.assert_not_called()
-        assert not (job_dir / "exports" / "preview_v2_es_surgical_v2_no_vocals.mp4").exists()
+        assert not list((job_dir / "exports").glob("preview_v2_es_*.mp4"))
 
     def test_preview_is_faststart_and_reuses_immutable_cache(self, app_client):
         client, dc, dx, tmp = app_client
@@ -161,7 +161,7 @@ class TestDubExportUniqueness:
         assert commands[0][commands[0].index("-movflags") + 1] == "+faststart"
         assert first.headers["cache-control"] == "private, max-age=31536000, immutable"
         assert first.headers["accept-ranges"] == "bytes"
-        assert (job_dir / "exports" / "preview_v2_es_surgical_v2_no_vocals.mp4").is_file()
+        assert len(list((job_dir / "exports").glob("preview_v2_es_surgical_v2_no_vocals_*.mp4"))) == 1
 
     def test_superseded_unversioned_mux_cannot_cache_under_replacement(self, app_client):
         client, dc, dx, tmp = app_client
@@ -191,6 +191,46 @@ class TestDubExportUniqueness:
         assert new.status_code == 200, new.text
         assert new.content == b"new video"
         assert len(commands) == 2
+
+    def test_new_preview_cannot_replace_the_file_chosen_by_an_earlier_range(self, app_client):
+        _client, dc, dx, tmp = app_client
+        job_id, job_dir = _seed_job_with_tracks(dc, tmp)
+        track = dc._dub_jobs[job_id]["dubbed_tracks"]["es"]
+
+        async def fake_run(cmd, **_kwargs):
+            Path(cmd[-2]).write_bytes(track["publication"].encode())
+            return 0, b"", b""
+
+        async def send_range(response):
+            messages = []
+
+            async def send(message):
+                messages.append(message)
+
+            await response(
+                {"type": "http", "method": "GET", "headers": [(b"range", b"bytes=0-2")]}, None, send
+            )
+            assert messages[0]["status"] == 206
+            return b"".join(message["body"] for message in messages[1:])
+
+        async def scenario():
+            from starlette.requests import Request
+
+            request = Request({"type": "http", "method": "GET"})
+            track["publication"] = "old-mix"
+            old = await dx.dub_preview_video(request, job_id, "es", publication="old-mix")
+            track["publication"] = "new-mix"
+            new = await dx.dub_preview_video(request, job_id, "es", publication="new-mix")
+            assert await send_range(old) == b"old"
+            assert await send_range(new) == b"new"
+
+        with (
+            patch.object(dx, "find_ffmpeg", return_value="ffmpeg"),
+            patch.object(dx, "run_ffmpeg", new=fake_run),
+        ):
+            _asyncio.run(scenario())
+        assert len(list((job_dir / "exports").glob("preview_v2_es_*.mp4"))) == 1
+        assert dx._mix_readers == {} and dx._mix_superseded == set()
 
     def test_original_only_resolves_stale_default_before_retime(self, app_client):
         client, dc, dx, tmp = app_client

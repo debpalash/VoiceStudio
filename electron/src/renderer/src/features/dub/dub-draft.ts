@@ -81,11 +81,17 @@ export function restoreDubDraft(raw: string | null, defaults: DubSession): DubSe
           agentGeneratedLangs.includes(segment.agent_generated_lang)
             ? segment.agent_generated_lang
             : undefined;
+        const silent = Array.isArray(segment.silentTranslationLanguages)
+          ? [...new Set(segment.silentTranslationLanguages.filter(
+            (language) => typeof language === 'string' && translations[language] === '',
+          ))]
+          : [];
         return {
           ...segment,
           text: invalidActiveText ? textOriginal : segment.text,
           text_original: textOriginal,
           translations: Object.keys(translations).length ? translations : undefined,
+          silentTranslationLanguages: silent.length ? silent : undefined,
           agent_generated_lang: activeAgentLanguage,
           agent_generated_langs: agentGeneratedLangs.length ? agentGeneratedLangs : undefined,
           translate_error: rejectedProviderOutput ? invalidOutputError : segment.translate_error,

@@ -9,10 +9,9 @@ function languageProgress(segments, code) {
     if (!String(source).trim()) continue;
     total += 1;
     const translated = segment.translations?.[code];
-    // The editor writes an empty entry when a cue is intentionally silent.
-    // Providers omit the entry on failure and may leave a language error.
     const failed = segment.translate_errors?.[code] || (!segment.translate_errors && segment.translate_error);
-    if (!failed && typeof translated === 'string' && (translated === '' || translated.trim())) ready += 1;
+    const intentionallySilent = translated === '' && segment.silentTranslationLanguages?.includes(code);
+    if (!failed && typeof translated === 'string' && (translated.trim() || intentionallySilent)) ready += 1;
   }
   return { ready, total };
 }

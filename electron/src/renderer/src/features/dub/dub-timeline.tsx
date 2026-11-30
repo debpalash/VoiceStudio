@@ -49,6 +49,7 @@ export function DubTimeline({
   peaks = [],
   playbackSource = 'dub-preview',
   playbackTrack,
+  playbackMediaSource,
   canPlay = true,
   playbackBounds,
   previewingId,
@@ -69,8 +70,9 @@ export function DubTimeline({
   peaks?: number[];
   playbackSource?: string;
   playbackTrack?: string;
+  playbackMediaSource?: string;
   canPlay?: boolean;
-  playbackBounds?: (cue: DubSegment) => CueBounds;
+  playbackBounds?: (cue: DubSegment) => CueBounds | undefined;
   previewingId?: string | null;
   selectedId: string | null;
   onSelect: (id: string) => void;
@@ -78,10 +80,11 @@ export function DubTimeline({
 }) {
   const { t } = useTranslation();
   const playback = usePlaybackClock(playbackSource);
+  const cueBounds = (segment: DubSegment) => playbackBounds ? playbackBounds(segment) : segment;
   const playCue = (segment: DubSegment) => {
     if (!canPlay) return;
-    const { start, end } = playbackBounds?.(segment) ?? segment;
-    requestPlaybackRange(playbackSource, start, end, playbackTrack);
+    const bounds = cueBounds(segment);
+    if (bounds) requestPlaybackRange(playbackSource, bounds.start, bounds.end, playbackTrack, playbackMediaSource);
   };
   const host = useRef<HTMLDivElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
@@ -102,7 +105,7 @@ export function DubTimeline({
     if (!canPlay || !playbackBounds) return [];
     return segments.flatMap((segment) => {
       const range = playbackBounds(segment);
-      return Math.abs(range.start - segment.start) > 0.05 || Math.abs(range.end - segment.end) > 0.05
+      return range && (Math.abs(range.start - segment.start) > 0.05 || Math.abs(range.end - segment.end) > 0.05)
         ? [{ id: segment.id, start: range.start, end: range.end }]
         : [];
     });
@@ -482,7 +485,7 @@ export function DubTimeline({
               {selectedId === segment.id &&
                 ((segment.end - segment.start) / duration) * timelineWidth > 60 && (
                   <span className="ml-auto flex shrink-0 gap-0.5">
-                    {canPlay && (
+                    {canPlay && cueBounds(segment) && (
                       <button
                         type="button"
                         aria-label={`${t('player.play')} ${index + 1}`}

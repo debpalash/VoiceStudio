@@ -4,8 +4,8 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { segmentGenInputs } from '@shared/utils/segments';
+import { hasCompleteTranslation } from '@shared/utils/multiLang';
 import type { DubSession } from './dub-session';
-import { getDubTranslationError } from './transcript-issues';
 import { dubGenerationKey, dubExportRevision } from './dub-generation-request';
 
 export type DubGuideStep = 'source' | 'voice' | 'text' | 'audio' | 'export';
@@ -55,12 +55,7 @@ export function dubGuideState(
   const sameLanguage = Boolean(code && textLanguages.includes(code));
   const text =
     source &&
-    Boolean(code) &&
-    (sameLanguage ||
-      spoken.every(
-        (segment) =>
-          Boolean(segment.translations?.[code!]?.trim()) && !getDubTranslationError(segment, code),
-      ));
+    Boolean(code && (sameLanguage || hasCompleteTranslation(session.segments, code)));
   const record = code ? session.generatedRequestKeys?.[code] : undefined;
   const audio = Boolean(
     code &&

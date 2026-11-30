@@ -150,6 +150,45 @@ it('keeps the observed playhead until a deferred seek reaches a ready player', (
   }
 });
 
+it('drops same-track cue ranges from an older publication', () => {
+  const sourceKey = 'republished-range';
+  const first = '/video?lang=es&publication=first';
+  const second = '/video?lang=es&publication=second';
+  const preview = (src: string) => <DubMediaPreview src={src} kind="video" sourceKey={sourceKey} track="es" />;
+  const { container, rerender } = render(preview(first));
+  act(() => requestPlaybackRange(sourceKey, 12, 14, 'es', first));
+  rerender(preview(second));
+  const video = container.querySelector('video')!;
+  Object.defineProperties(video, { duration: { value: 30 }, readyState: { value: 1 } });
+  fireEvent.loadedMetadata(video);
+  expect(video.currentTime).toBe(0);
+  expect(getPlaybackSeekId(sourceKey, 'es')).toBe(0);
+});
+
+it('reports play failures only for the current media load', async () => {
+  const sourceKey = 'republished-error';
+  let reject!: (reason: unknown) => void;
+  const play = vi.spyOn(HTMLMediaElement.prototype, 'play')
+    .mockImplementationOnce(() => new Promise<void>((_, fail) => { reject = fail; }))
+    .mockRejectedValueOnce(new DOMException('Interrupted', 'AbortError'))
+    .mockRejectedValueOnce(new Error('Playback failed'));
+  try {
+    const preview = (src: string) => <DubMediaPreview src={src} kind="video" sourceKey={sourceKey} />;
+    const { container, rerender } = render(preview('/first'));
+    const video = container.querySelector('video')!;
+    Object.defineProperties(video, { duration: { value: 30 }, readyState: { value: 1 } });
+    act(() => requestPlaybackRange(sourceKey, 12, 14));
+    rerender(preview('/second'));
+    await act(async () => { reject(new Error('Failed before the media changed')); });
+    await act(async () => requestPlaybackRange(sourceKey, 12, 14));
+    expect(screen.queryByRole('alert')).toBeNull();
+    await act(async () => requestPlaybackRange(sourceKey, 12, 14));
+    expect(screen.getByRole('alert')).toBeTruthy();
+  } finally {
+    play.mockRestore();
+  }
+});
+
 it('uses the destination duration for a queued cue and skips a range beyond it', () => {
   const sourceKey = 'project-preview';
   const play = vi.spyOn(HTMLMediaElement.prototype, 'play').mockResolvedValue();

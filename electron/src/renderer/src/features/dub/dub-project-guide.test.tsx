@@ -52,6 +52,13 @@ it('accepts target-language SRT text and requests a missing voice', () => {
   s.segments[0].profile_id = undefined;
   expect(dubGuideState(s, 'en').nextStep).toBe('voice');
 });
+it('requires the user to choose silence for an empty translation', () => {
+  const s = session();
+  s.segments.push({ ...s.segments[0], id: 'b', text: '', translations: { en: '' } });
+  expect(dubGuideState(s, 'en').textReady).toBe(false);
+  s.segments[1].silentTranslationLanguages = ['en'];
+  expect(dubGuideState(s, 'en').textReady).toBe(true);
+});
 it('marks audio complete only for the current text, voice, settings and timings', () => {
   const s = session();
   s.tracks = ['en'];

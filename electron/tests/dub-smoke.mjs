@@ -570,16 +570,23 @@ try {
       media.currentTime = 0.75;
       await media.play();
     });
-    await dubbedPreview.click();
-    await page.waitForFunction(() => {
-      const media = document.querySelector('video');
-      return Boolean(
-        media &&
-        media.currentSrc.includes('/preview-video/fixture') &&
-        media.currentTime >= 0.7 &&
-        !media.paused,
-      );
+    await page.evaluate(() => {
+      globalThis.__firstDubbedPosition = undefined;
+      const capture = (event) => {
+        if (!event.target.currentSrc?.includes('/preview-video/fixture')) return;
+        document.removeEventListener('playing', capture, true);
+        globalThis.__firstDubbedPosition = event.target.currentTime;
+      };
+      document.addEventListener('playing', capture, true);
     });
+    await dubbedPreview.click();
+    await page.waitForFunction(() => globalThis.__firstDubbedPosition !== undefined);
+    const start = await page.evaluate(() => globalThis.__firstDubbedPosition);
+    assert.ok(start >= 0.7 && start < 1.25, `Dubbed video first played at ${start}`);
+    await page.waitForFunction((position) => {
+      const media = document.querySelector('video');
+      return media && !media.paused && media.currentTime > position + 0.1;
+    }, start);
   }
   assert.equal(generation.segments[0].text, 'Hola');
   assert.equal(generation.segments[0].gain, 0);
@@ -932,14 +939,18 @@ try {
     publishedServerTracks = { es: { revision: 'replacement-mix', cues: { '1': { start: 2.4, end: 2.8 } } } };
     const priorSavedMix = await page.evaluate(async () => {
       const { dubSession } = await import('/src/features/dub/dub-session.ts');
-      const { project, publishedRevisionByLang, cuePlaybackByLang } = dubSession.state;
+      const { project, publishedRevisionByLang, cuePlaybackByLang, segments } = dubSession.state;
       dubSession.setState((state) => ({
         ...state,
         project: { id: 'original-copy', name: 'Original saved draft' },
         publishedRevisionByLang: { es: 'older-mix' },
         cuePlaybackByLang: { es: { '1': { start: 0.5, end: 1 } } },
+        segments: [...segments, {
+          id: 'inserted-cue', start: 4.4, end: 5.2, text: 'Unpublished cue',
+          text_original: 'Unpublished cue',
+        }],
       }));
-      return { project, publishedRevisionByLang, cuePlaybackByLang };
+      return { project, publishedRevisionByLang, cuePlaybackByLang, segments };
     });
     try {
       await dubbedPreview.click();
@@ -959,6 +970,12 @@ try {
         return media && media.currentTime >= 2.8 && media.currentTime < 3.25 && media.paused;
       });
       assert.ok(Math.abs(await page.evaluate(() => globalThis.__replacementMixStart) - 2.4) < 0.05);
+      const position = await picture.evaluate((media) => media.currentTime);
+      await timeline.locator('[data-timeline-segment="inserted-cue"]').dblclick();
+      assert.deepEqual(
+        await picture.evaluate((media) => ({ time: media.currentTime, paused: media.paused })),
+        { time: position, paused: true },
+      );
     } finally {
       publishedServerTracks = {};
       await page.evaluate(async (prior) => {

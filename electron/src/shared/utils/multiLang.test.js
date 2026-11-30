@@ -53,9 +53,11 @@ describe('hasCompleteTranslation', () => {
   });
 
   it('counts an explicitly silent translated cue and leaves a failed cue incomplete', () => {
-    const cue = { text_original: 'Speech', translations: { es: '' } };
-    expect(hasCompleteTranslation([cue], 'es')).toBe(true);
-    expect(hasCompleteTranslation([{ ...cue, translate_errors: { es: 'Failed' } }], 'es')).toBe(false);
-    expect(hasCompleteTranslation([cue], 'fr')).toBe(false);
+    const cue = { text_original: 'Speech', translations: { es: '', fr: '' } };
+    expect(hasCompleteTranslation([cue], 'es')).toBe(false);
+    const edited = { ...cue, silentTranslationLanguages: ['es'] };
+    expect(hasCompleteTranslation([edited], 'es')).toBe(true);
+    expect(hasCompleteTranslation([{ ...edited, translate_errors: { es: 'Failed' } }], 'es')).toBe(false);
+    expect(hasCompleteTranslation([edited], 'fr')).toBe(false);
   });
 });

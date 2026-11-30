@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { claimPlayback } from '@/lib/audio/playback';
@@ -36,6 +36,11 @@ export function DubMediaPreview({
   const player = playerRef || local;
   const [failed, setFailed] = useState(false);
   const release = useRef<(() => void) | null>(null);
+  const mediaLoad = useRef(0);
+  useLayoutEffect(() => {
+    mediaLoad.current += 1;
+    return () => { mediaLoad.current += 1; };
+  }, [src, kind]);
   const seek = usePlaybackSeek(sourceKey);
   const rangeEnd = useRef<number | undefined>(undefined);
   const pending = useRef(seek);
@@ -48,7 +53,8 @@ export function DubMediaPreview({
     const element = player.current,
       request = pending.current;
     if (!request) return;
-    if (request.track && request.track !== track) {
+    if ((request.track && request.track !== track) ||
+        (request.mediaSource && request.mediaSource !== src)) {
       pending.current = undefined;
       completePlaybackSeek(sourceKey, request.id, false);
       return;
@@ -66,12 +72,18 @@ export function DubMediaPreview({
     completePlaybackSeek(sourceKey, request.id, true);
     rangeEnd.current = end;
     publishPlaybackClock(sourceKey, start, element.duration);
-    if (request.play) void element.play().catch(() => setFailed(true));
+    if (request.play) {
+      const load = mediaLoad.current;
+      void element.play().catch((error: unknown) => {
+        if (load === mediaLoad.current && !(error instanceof DOMException && error.name === 'AbortError'))
+          setFailed(true);
+      });
+    }
     onPlaybackPosition?.(element, request);
   };
   useEffect(() => {
     applySeek();
-  }, [seek, track]);
+  }, [seek, track, src]);
   useEffect(() => {
     setFailed(false);
   }, [src, kind]);
@@ -161,6 +173,7 @@ export function DubMediaPreview({
             variant="outline"
             onClick={() => {
               setFailed(false);
+              mediaLoad.current += 1;
               player.current?.load();
             }}
           >

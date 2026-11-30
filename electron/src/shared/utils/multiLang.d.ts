@@ -3,8 +3,17 @@ export interface MultiLanguageTarget {
   code: string;
 }
 
+interface TranslationCue {
+  text?: string;
+  text_original?: string;
+  translations?: Record<string, string>;
+  silentTranslationLanguages?: string[];
+  translate_errors?: Record<string, string>;
+  translate_error?: string;
+}
+
 export function hasCompleteTranslation(
-  segments: Array<{ text?: string; text_original?: string; translations?: Record<string, string> }>,
+  segments: TranslationCue[],
   languageCode: string,
 ): boolean;
 
@@ -15,6 +24,6 @@ export function multiLangTargets(
 ): MultiLanguageTarget[];
 
 export function translationProgressByCode(
-  segments: Array<{ text?: string; text_original?: string; translations?: Record<string, string> }>,
+  segments: TranslationCue[],
   targets: MultiLanguageTarget[],
 ): Record<string, { ready: number; total: number }>;
