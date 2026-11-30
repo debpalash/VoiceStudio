@@ -210,6 +210,9 @@ try {
       return route.fulfill({ contentType: 'video/mp4', body: video });
     });
   }
+  await page.route('**/api/dub/download-audio/fixture?*', (route) =>
+    route.fulfill({ contentType: 'audio/wav', body: wave }),
+  );
   await page.route('**/api/dub/audio/fixture', (route) =>
     route.fulfill({ contentType: 'audio/wav', body: wave }),
   );
@@ -254,7 +257,7 @@ try {
       contentType: 'text/event-stream',
       body: generationFailure
         ? `data: ${JSON.stringify({ type: 'error', stage: 'generate', ...generationFailure })}\n\n`
-        : 'data: {"type":"progress","current":0,"total":1}\n\ndata: {"type":"done","tracks":["es"]}\n\n',
+        : 'data: {"type":"progress","current":0,"total":1}\n\ndata: {"type":"done","language_code":"es","tracks":["es"]}\n\n',
     }),
   );
   await page.goto(
@@ -310,35 +313,17 @@ try {
   assert.match(await translateWithAgent.getAttribute('title'), /Codex/);
   let script = await editSegment(0);
   if (video) {
-    const poster = page.locator('[data-media-player] img[src*="/dub/thumb/fixture"]');
-    await poster.waitFor({ state: 'visible', timeout: 5000 });
-    await page.waitForFunction(() => {
-      const image = document.querySelector('[data-media-player] img[src*="/dub/thumb/fixture"]');
-      return image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0;
-    });
-    await page.getByRole('button', { name: 'Play', exact: true }).click();
-    await page.waitForTimeout(100);
+    const player = page.locator('video[poster*="/dub/thumb/fixture"]');
+    await player.waitFor({ state: 'visible' });
+    assert.equal(await player.evaluate((media) => media.controls), true);
     releaseVideo();
-    await page.waitForFunction(() => {
-      const image = document.querySelector('[data-media-player] img[src*="/dub/thumb/fixture"]');
-      return image && getComputedStyle(image).opacity === '0';
-    });
-    await page.waitForFunction(() => {
-      const video = document.querySelector('video');
-      return video && !video.paused && video.currentTime > 0.1;
-    });
-    await page.getByRole('button', { name: 'Pause', exact: true }).click();
-    await page.getByRole('button', { name: 'Mute', exact: true }).click();
-    await page.waitForFunction(() => document.querySelector('video')?.muted);
-    await page.getByRole('slider', { name: 'Volume', exact: true }).fill('0.35');
-    await page.waitForFunction(() => {
-      const video = document.querySelector('video');
-      return video && !video.muted && Math.abs(video.volume - 0.35) < 0.01;
-    });
-    await page.getByRole('button', { name: 'Full screen', exact: true }).click();
-    await page.waitForFunction(() => Boolean(document.fullscreenElement));
-    await page.getByRole('button', { name: 'Exit full screen', exact: true }).click();
-    await page.waitForFunction(() => !document.fullscreenElement);
+    await player.evaluate((media) => media.play());
+    await page.waitForFunction(() => document.querySelector('video')?.currentTime > 0.1);
+    await player.evaluate((media) => media.pause());
+    await page.getByRole('button', { name: 'Audio only', exact: true }).click();
+    await page.locator('audio[src*="/dub/audio/fixture"]').waitFor();
+    await page.getByRole('button', { name: 'Watch video', exact: true }).click();
+    await player.waitFor({ state: 'visible' });
   }
   script = await editSegment(0);
   assert.equal(await script.inputValue(), 'Hello there');
@@ -552,8 +537,41 @@ try {
   assert.equal(generation.guidance_scale, 0);
   assert.equal(generation.speed, 0.5);
   assert.equal(generation.instruct, 'calm narrator');
-  await page.locator('summary').filter({ hasText: 'Export options' }).click();
-  assert.equal(await page.getByRole('button', { name: 'Save…', exact: true }).isEnabled(), true);
+  // A finished track remains playable when its synthesis engine later goes offline.
+  const savedEngines = await page.evaluate(async () => {
+    const { queryClient, queryKeys } = await import('/src/lib/query.ts');
+    const engines = queryClient.getQueryData(queryKeys.engines);
+    queryClient.setQueryData(queryKeys.engines, { tts: { active: null, backends: [] } });
+    return engines;
+  });
+  await page.waitForFunction(() => document.body.innerText.includes('Text-to-speech is not ready'));
+  const listen = page
+    .locator('footer')
+    .getByRole('button', { name: 'Listen to complete dub', exact: true });
+  await listen.waitFor();
+  assert.equal(await listen.isEnabled(), true, 'saved playback does not need a TTS engine');
+  await listen.click();
+  assert.equal(await page.locator('[data-slot="dub-complete-audio"] audio').count(), 1);
+  await page.evaluate(async () => {
+    const { setDubMultiTargets } = await import('/src/features/dub/dub-session.ts');
+    setDubMultiTargets([{ lang: 'French', code: 'fr' }]);
+  });
+  assert.equal(
+    await page.locator('footer').getByRole('button', { name: 'Generate 2 dubs' }).isDisabled(),
+    true,
+  );
+  await page.evaluate(async (engines) => {
+    const { setDubMultiTargets } = await import('/src/features/dub/dub-session.ts');
+    setDubMultiTargets([]);
+    const { queryClient, queryKeys } = await import('/src/lib/query.ts');
+    queryClient.setQueryData(queryKeys.engines, engines);
+  }, savedEngines);
+  const exportSummary = page.locator('summary').filter({ hasText: 'Export options' });
+  const saveExport = page.locator('details').filter({ has: exportSummary }).getByRole('button', {
+    name: 'Save…', exact: true,
+  });
+  await exportSummary.click();
+  assert.equal(await saveExport.isEnabled(), true);
   if (video) {
     assert.equal(
       await page.getByRole('switch', { name: 'Burn into video', exact: true }).isDisabled(),
@@ -580,7 +598,7 @@ try {
   await bedLevel.press('ArrowRight');
   await page.getByText('110%', { exact: true }).waitFor();
   rejectExport = true;
-  await page.getByRole('button', { name: 'Save…', exact: true }).click();
+  await saveExport.click();
   await page.getByRole('alert').waitFor();
   assert.equal(await page.getByText('private backend trace').count(), 0);
   assert.equal(exportRequests.at(-1).searchParams.get('preserve_bg'), 'true');
@@ -588,7 +606,7 @@ try {
   await page.getByRole('switch', { name: 'Background audio', exact: true }).click();
   await bedLevel.waitFor({ state: 'hidden' });
   rejectExport = false;
-  await page.getByRole('button', { name: 'Save…', exact: true }).click();
+  await saveExport.click();
   await page.waitForFunction(() => globalThis.__nativeSaveRequests.length === 1);
   let savedExport = await page.evaluate(() => globalThis.__nativeSaveRequests.at(-1));
   assert.match(savedExport.suggestedName, /-es-mp3\.mp3$/);
@@ -606,7 +624,7 @@ try {
   });
   await page.getByRole('button', { name: 'SRT', exact: true }).click();
   await page.getByRole('switch', { name: 'Translation + original', exact: true }).click();
-  await page.getByRole('button', { name: 'Save…', exact: true }).click();
+  await saveExport.click();
   await page.waitForFunction(() => globalThis.__nativeSaveRequests.length === 2);
   savedExport = await page.evaluate(() => globalThis.__nativeSaveRequests.at(-1));
   assert.match(savedExport.suggestedName, /-es-srt\.srt$/);
@@ -631,7 +649,7 @@ try {
     return route.fulfill({ contentType: 'text/plain; charset=utf-8', body: plainText });
   });
   await page.getByRole('button', { name: 'Save plain text', exact: true }).click();
-  await page.getByRole('button', { name: 'Save…', exact: true }).click();
+  await saveExport.click();
   // addInitScript resets the native-save fixture on the reload above.
   await page.waitForFunction(() => globalThis.__nativeSaveRequests.length === 1);
   savedExport = await page.evaluate(() => globalThis.__nativeSaveRequests.at(-1));
