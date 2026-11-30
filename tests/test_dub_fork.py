@@ -293,7 +293,7 @@ def test_delete_during_a_fork_leaves_the_directory_to_the_fork(clients, prepared
     monkeypatch.setattr(dp, "_link_or_copy", link_then_delete)
     with pytest.raises(ValueError, match="deleted while it was being created"):
         dp.fork_job(job_id, fork_id)
-    assert seen == {"status": 200, "kept": ["original.mp4"], "held": True}, "the delete left the directory alone"
+    assert seen == {"status": 200, "kept": [dp._FORK_MARKER, "original.mp4"], "held": True}, "the delete left the directory alone"
     assert len(calls) == 1, "the fork stops at its next file"
     assert not fork_dir.exists() and fork_id not in dp._job_dir_claims
     assert fork_id not in dp._dub_jobs and fork_id not in dp._inflight_jobs
@@ -302,30 +302,43 @@ def test_delete_during_a_fork_leaves_the_directory_to_the_fork(clients, prepared
     assert dp.fork_job(job_id, fork_id)["forked_from"] == job_id, "the id is free again"
 
 
+class _WatchedLock:
+    """The job lock, reporting when any thread but the one that built it asks for it."""
+
+    def __init__(self, inner, watched: dict, reached: threading.Event):
+        self._inner, self._watched, self._reached = inner, watched, reached
+        self._owner = threading.get_ident()  # the fork runs here; a route runs in a worker thread
+
+    def __enter__(self):
+        if "thread" in self._watched and threading.get_ident() != self._owner:
+            self._reached.set()
+        return self._inner.__enter__()
+
+    def __exit__(self, *exc):
+        return self._inner.__exit__(*exc)
+
+
 def test_delete_right_after_a_fork_is_saved_removes_its_directory(clients, prepared, monkeypatch):
     """A fork lets go of its directory in the step that saves it: a delete from then on is an ordinary one."""
     dp, job_id, folder = prepared
     local, _ = clients
     fork_id = new_id()
     fork_dir = folder.parent / fork_id
-    persist, release, answers, workers = dp._persist_job, dp._release_job_dir, [], []
+    persist, answers, watched, reached = dp._persist_job, [], {}, threading.Event()
+    monkeypatch.setattr(dp, "_dub_jobs_lock", _WatchedLock(dp._dub_jobs_lock, watched, reached))
 
     def persist_then_delete(saved_id, *args, **kwargs):
         persist(saved_id, *args, **kwargs)
-        if saved_id == fork_id and not workers:
-            workers.append(threading.Thread(target=lambda: answers.append(local.delete(f"/dub/history/{fork_id}"))))
-            workers[0].start()
-            time.sleep(0.2)  # the delete has reached the job lock by now
-
-    def slow_release(released_id):
-        if released_id == fork_id and workers:
-            time.sleep(0.3)  # room for a delete to find the saved fork still holding its directory
-        release(released_id)
+        if saved_id == fork_id and "thread" not in watched:
+            watched["thread"] = threading.Thread(
+                target=lambda: answers.append(local.delete(f"/dub/history/{fork_id}")), daemon=True,
+            )
+            watched["thread"].start()
+            assert reached.wait(10), "the delete asked for the job lock while the fork still held it"
 
     monkeypatch.setattr(dp, "_persist_job", persist_then_delete)
-    monkeypatch.setattr(dp, "_release_job_dir", slow_release)
     assert dp.fork_job(job_id, fork_id)["forked_from"] == job_id
-    workers[0].join(10)
+    watched["thread"].join(10)
     assert [answer.status_code for answer in answers] == [200]
     assert not fork_dir.exists(), "the deleted fork's media are not left behind"
     assert fork_id not in dp._dub_jobs and fork_id not in dp._job_dir_claims
@@ -563,3 +576,158 @@ def test_route_reports_a_full_disk(clients, prepared, monkeypatch):
     response = local.post(f"/dub/fork/{job_id}", json={"job_id": new_id()})
     assert response.status_code == 507
     assert "disk space" in response.json()["detail"]
+
+
+def test_fork_carries_the_media_language(prepared):
+    """Captions and the original-audio tag read the spoken language the source recorded."""
+    dp, job_id, _ = prepared
+    dp.get_job(job_id)["media_language"] = "en"
+    assert dp.fork_job(job_id, new_id())["media_language"] == "en"
+
+
+def test_clear_history_during_the_directory_claim_withdraws_the_fork(prepared, monkeypatch):
+    """The fork is in progress from the claim on, before its directory exists."""
+    dp, job_id, folder = prepared
+    fork_id = new_id()
+    makedirs, seen = os.makedirs, []
+
+    def clear_then_make(path, *args, **kwargs):
+        if os.path.basename(path) == fork_id:
+            seen.append(fork_id in dp._inflight_jobs)
+            dp.purge_jobs([], delete_rows=lambda: None, include_inflight=True)
+        return makedirs(path, *args, **kwargs)
+
+    monkeypatch.setattr(os, "makedirs", clear_then_make)
+    with pytest.raises(ValueError, match="deleted while it was being created"):
+        dp.fork_job(job_id, fork_id)
+    assert seen == [True]
+    assert not (folder.parent / fork_id).exists() and fork_id not in dp._dub_jobs
+
+
+def test_failed_directory_creation_frees_the_id(prepared, monkeypatch):
+    """A fork that cannot create its directory leaves no in-progress mark or claim."""
+    dp, job_id, folder = prepared
+    fork_id = new_id()
+    monkeypatch.setattr(os, "makedirs", lambda *a, **k: (_ for _ in ()).throw(OSError(errno.EACCES, "denied")))
+    with pytest.raises(OSError):
+        dp.fork_job(job_id, fork_id)
+    assert fork_id not in dp._inflight_jobs and fork_id not in dp._job_dir_claims
+
+
+def test_clear_history_selects_its_ids_in_the_locked_step(prepared):
+    """Ids chosen by a callable are read after the lock is held and cover every row removed."""
+    dp, job_id, _ = prepared
+    held = []
+
+    def select():
+        held.append(dp._dub_jobs_lock._is_owned())
+        return [job_id]
+
+    with dp.purge_jobs_claiming_dirs(select, delete_rows=lambda: None) as removable:
+        assert removable == {job_id}
+    assert held == [True]
+
+
+def test_fork_aborts_when_the_source_is_replaced_midway(prepared, monkeypatch):
+    """A source deleted and made again while the media are shared does not lend its new media to the old record."""
+    dp, job_id, folder = prepared
+    fork_id = new_id()
+    link, seen = dp._link_or_copy, []
+
+    def replace_source_then_link(src, dst):
+        if not seen:
+            seen.append(1)
+            dp._dub_jobs[job_id] = dict(dp._dub_jobs[job_id])
+        link(src, dst)
+
+    monkeypatch.setattr(dp, "_link_or_copy", replace_source_then_link)
+    with pytest.raises(LookupError):
+        dp.fork_job(job_id, fork_id)
+    assert not (folder.parent / fork_id).exists() and fork_id not in dp._dub_jobs
+    assert fork_id not in dp._inflight_jobs and fork_id not in dp._job_dir_claims
+
+
+def test_a_retry_clears_the_directory_a_failed_cleanup_left(prepared, monkeypatch, caplog):
+    """When removing an abandoned fork's files fails, the same id works on the next attempt."""
+    dp, job_id, folder = prepared
+    fork_id = new_id()
+    fork_dir = folder.parent / fork_id
+    rmtree = shutil.rmtree
+
+    def refuse(path, *args, onerror=None, **kwargs):
+        onerror(os.remove, os.path.join(path, "original.mp4"), (PermissionError, PermissionError(), None))
+
+    def broken(*args, **kwargs):
+        raise RuntimeError("database unavailable")
+
+    with monkeypatch.context() as patch, caplog.at_level(logging.ERROR):
+        patch.setattr(dp, "_persist_job", broken)
+        patch.setattr(shutil, "rmtree", refuse)
+        with pytest.raises(RuntimeError):
+            dp.fork_job(job_id, fork_id)
+    assert fork_dir.is_dir() and (fork_dir / dp._FORK_MARKER).is_file()
+    assert "could not remove" in caplog.text
+    assert fork_id not in dp._inflight_jobs and fork_id not in dp._job_dir_claims
+    assert dp.fork_job(job_id, fork_id)["forked_from"] == job_id
+    assert not (fork_dir / dp._FORK_MARKER).exists(), "a saved fork carries no marker"
+    # A directory without the marker is a job's: never cleared.
+    other = new_id()
+    (folder.parent / other).mkdir()
+    with pytest.raises(FileExistsError):
+        dp.fork_job(job_id, other)
+    assert (folder.parent / other).is_dir()
+    assert rmtree is shutil.rmtree
+
+
+def test_fork_refuses_a_borrowed_media_file_that_is_gone(prepared):
+    """A carried path to a missing stem is rejected rather than saved; a missing thumbnail is dropped."""
+    dp, job_id, folder = prepared
+    gone = folder.parent / "another-job" / "vocals.wav"
+    job = dp.get_job(job_id)
+    job["vocals_path"] = str(gone)
+    fork_id = new_id()
+    with pytest.raises(ValueError, match="vocals.wav"):
+        dp.fork_job(job_id, fork_id)
+    assert not (folder.parent / fork_id).exists() and fork_id not in dp._inflight_jobs
+    job["vocals_path"] = str(folder / "vocals.wav")
+    job["thumb_path"] = str(folder.parent / "another-job" / "thumb.jpg")
+    assert dp.fork_job(job_id, fork_id)["thumb_path"] is None
+
+
+def test_a_withdrawal_marker_outlives_the_limits_while_its_claim_is_held(prepared, monkeypatch):
+    """Age and size pruning keep the marker of an id a running fork still holds."""
+    dp, _, _ = prepared
+    held = new_id()
+    monkeypatch.setattr(dp, "_WITHDRAWN_MAX", 1)
+    dp._job_dir_claims.add(held)
+    dp._withdrawn_jobs[held] = 0.0
+    for index in range(3):
+        dp._withdrawn_jobs[f"later-{index}"] = 10.0 ** 9
+    dp._expire_withdrawn(10.0 ** 9 + dp._WITHDRAWN_TTL_S * 2)
+    assert held in dp._withdrawn_jobs, "age"
+    dp._withdrawn_jobs.update({f"newer-{index}": time.monotonic() for index in range(5)})
+    dp._expire_withdrawn(time.monotonic())
+    assert held in dp._withdrawn_jobs, "size"
+    dp._release_job_dir(held)
+    dp._expire_withdrawn(10.0 ** 9 + dp._WITHDRAWN_TTL_S * 2)
+    assert held not in dp._withdrawn_jobs
+
+
+def test_fork_does_not_inherit_a_stale_history_row(prepared):
+    """An id whose row outlived its directory is a conflict, not a record to merge into."""
+    dp, job_id, folder = prepared
+    stale = new_id()
+    dp.save_job(stale, {"language": "French", "language_code": "fr"}, "old.mp4", 1.0, "oldhash")
+    with pytest.raises(FileExistsError):
+        dp.fork_job(job_id, stale)
+    assert not (folder.parent / stale).exists() and stale not in dp._inflight_jobs
+
+
+def test_route_documents_its_response():
+    """The OpenAPI contract names the fork response fields."""
+    from fastapi import FastAPI
+
+    app = FastAPI()
+    app.include_router(importlib.import_module("api.routers.dub_core").router)
+    schema = app.openapi()["components"]["schemas"]["DubForkResponse"]
+    assert {"job_id", "forked_from", "duration"} <= set(schema["properties"])

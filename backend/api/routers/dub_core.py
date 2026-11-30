@@ -27,7 +27,7 @@ from core.url_safety import UnsafeURLError, check_public_url, is_manifest_file, 
 from core.failure import InvalidMediaFileError
 from core import event_bus
 from schemas.requests import (
-    CleanupSegmentsRequest, DubAttachStemsRequest, DubForkRequest, DubIngestUrlRequest, ParseSubtitleTextRequest,
+    CleanupSegmentsRequest, DubAttachStemsRequest, DubForkRequest, DubForkResponse, DubIngestUrlRequest, ParseSubtitleTextRequest,
     TranscriptSyncRequest,
 )
 from services.srt_parser import CUE_SOURCE_FIELDS, CUE_SOURCE_ID, vouch_cue_source
@@ -856,8 +856,14 @@ def list_dub_history(full: bool = Query(False, description="Include each row's f
 @router.delete("/dub/history", dependencies=[Depends(require_admin)])
 def clear_dub_history():
     """Delete persisted dub rows and their on-disk dirs (scoped to known IDs)."""
-    with db_conn() as conn:
-        ids = [r["id"] for r in conn.execute("SELECT id FROM dub_history").fetchall()]
+    ids: list[str] = []
+
+    def _select_ids() -> list[str]:
+        # Runs in the same locked step as the delete: a fork that saves between
+        # a read and the purge would lose its row but keep its record and files.
+        with db_conn() as conn:
+            ids[:] = [r["id"] for r in conn.execute("SELECT id FROM dub_history").fetchall()]
+        return ids
 
     def _delete_rows():
         with db_conn() as conn:
@@ -867,7 +873,7 @@ def clear_dub_history():
     # can't re-save a job the user just cleared (#1252 review). This path
     # never evicted from memory at all before, so an in-flight job survived
     # "clear history" outright.
-    with dub_pipeline.purge_jobs_claiming_dirs(ids, delete_rows=_delete_rows, include_inflight=True) as removable:
+    with dub_pipeline.purge_jobs_claiming_dirs(_select_ids, delete_rows=_delete_rows, include_inflight=True) as removable:
         for jid in ids:
             safe = _safe_job_dir(jid)
             # Not a directory a fork is still creating: it removes what it made.
@@ -1208,8 +1214,8 @@ async def dub_attach_stems(job_id: str, req: DubAttachStemsRequest):
     return {"job_id": job_id, "has_bg": has_bg}
 
 
-@router.post("/dub/fork/{job_id}", dependencies=[Depends(require_admin)])
-async def dub_fork(job_id: str, req: DubForkRequest):
+@router.post("/dub/fork/{job_id}", dependencies=[Depends(require_admin)], response_model=DubForkResponse)
+async def dub_fork(job_id: str, req: DubForkRequest) -> DubForkResponse:
     """Create a new dubbing job over a prepared job's media.
 
     The new job shares the source's video, audio and stems (hard-linked where
@@ -1227,7 +1233,7 @@ async def dub_fork(job_id: str, req: DubForkRequest):
         if exc.errno == errno.ENOSPC or getattr(exc, "winerror", None) == 112:
             raise HTTPException(status_code=507, detail="Not enough disk space to copy this job's media.") from exc
         raise
-    return {"job_id": req.job_id, "forked_from": job_id, "duration": record.get("duration")}
+    return DubForkResponse(job_id=req.job_id, forked_from=job_id, duration=record.get("duration"))
 
 
 @router.post("/dub/ingest-url")

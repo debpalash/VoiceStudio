@@ -296,6 +296,14 @@ class DubForkRequest(BaseModel):
     job_id: str = Field(min_length=1, max_length=64, pattern=r"^[A-Za-z0-9_-]+$")
 
 
+class DubForkResponse(BaseModel):
+    """The new job, the job it was forked from and the shared media's length."""
+
+    job_id: str
+    forked_from: str
+    duration: float | None = None
+
+
 class CleanupSegmentsRequest(BaseModel):
     """The editor's current segments; without them the stored copy is cleaned."""
 

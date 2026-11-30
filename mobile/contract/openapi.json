@@ -2767,6 +2767,36 @@
     "title": "DubForkRequest",
     "type": "object"
    },
+   "DubForkResponse": {
+    "description": "The new job, the job it was forked from and the shared media's length.",
+    "properties": {
+     "duration": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Duration"
+     },
+     "forked_from": {
+      "title": "Forked From",
+      "type": "string"
+     },
+     "job_id": {
+      "title": "Job Id",
+      "type": "string"
+     }
+    },
+    "required": [
+     "job_id",
+     "forked_from"
+    ],
+    "title": "DubForkResponse",
+    "type": "object"
+   },
    "DubIngestUrlRequest": {
     "properties": {
      "cookie_file": {
@@ -13715,7 +13745,9 @@
      "200": {
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "$ref": "#/components/schemas/DubForkResponse"
+        }
        }
       },
       "description": "Successful Response"

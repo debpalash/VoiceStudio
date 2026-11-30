@@ -40,6 +40,7 @@ import sys
 import threading
 import time
 from collections import OrderedDict
+from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
 from typing import AsyncIterator, Optional
 
@@ -602,15 +603,23 @@ def _expire_withdrawn(now: float, protected: int = 0) -> None:
     markers — which is what broke CI. The bound therefore is
     ``cap + one purge``, not ``cap``.
     """
+    # A marker whose id's directory is claimed (a fork is still running under
+    # it) outlives both limits: the fork's publication guard reads it, and
+    # dropping it would let a deleted job reappear. It goes once the claim does.
     cutoff = now - _WITHDRAWN_TTL_S
-    while _withdrawn_jobs:
-        _, deleted_at = next(iter(_withdrawn_jobs.items()))
+    for job_id, deleted_at in list(_withdrawn_jobs.items()):
         if deleted_at >= cutoff:
             break
-        _withdrawn_jobs.popitem(last=False)
+        if job_id not in _job_dir_claims:
+            del _withdrawn_jobs[job_id]
     floor = max(_WITHDRAWN_MAX, protected)
-    while len(_withdrawn_jobs) > floor:
-        _withdrawn_jobs.popitem(last=False)
+    excess = len(_withdrawn_jobs) - floor
+    for job_id in list(_withdrawn_jobs):
+        if excess <= 0:
+            break
+        if job_id not in _job_dir_claims:
+            del _withdrawn_jobs[job_id]
+            excess -= 1
 
 
 def begin_ingest(job_id: str) -> None:
@@ -756,6 +765,7 @@ _FORK_FIELDS = (
     "filename",
     "scene_cuts",
     "youtube_subs",
+    "media_language",
     "input_type",
     "source_lang_override",
     "separate_background",
@@ -764,6 +774,9 @@ _FORK_FIELDS = (
 )
 #: Ingest artifacts kept by file presence rather than in the record.
 _FORK_FILES = ("audio_hq.wav",)
+#: Present in a fork's directory until the fork is saved: it tells a retry that
+#: the directory is an unfinished fork's, safe to clear.
+_FORK_MARKER = ".fork-incomplete"
 
 
 #: Ids whose directory one operation holds: a fork creating it, or a delete
@@ -778,8 +791,17 @@ def _release_job_dir(job_id: str) -> None:
 
 
 @contextlib.contextmanager
-def purge_jobs_claiming_dirs(job_ids, *, delete_rows, include_inflight: bool = False):
+def purge_jobs_claiming_dirs(
+    job_ids: Iterable[str] | Callable[[], Iterable[str]],
+    *,
+    delete_rows: Callable[[], None],
+    include_inflight: bool = False,
+) -> Iterator[set[str]]:
     """:func:`purge_jobs` for a delete that also removes job directories.
+
+    ``job_ids`` may be a callable: it then runs in the locked step, so the ids
+    it selects cannot differ from the rows ``delete_rows`` removes (a fork that
+    saves in between is neither missed nor left half-removed).
 
     Yields the ids whose directory is the caller's to remove, and holds those
     directories until the block ends. An id that a fork is still creating is
@@ -789,8 +811,9 @@ def purge_jobs_claiming_dirs(job_ids, *, delete_rows, include_inflight: bool = F
     job puts at that path once the fork is gone.
     """
     with _dub_jobs_lock:
-        purge_jobs(job_ids, delete_rows=delete_rows, include_inflight=include_inflight)
-        mine = {job_id for job_id in job_ids if job_id not in _job_dir_claims}
+        ids = list(job_ids() if callable(job_ids) else job_ids)
+        purge_jobs(ids, delete_rows=delete_rows, include_inflight=include_inflight)
+        mine = {job_id for job_id in ids if job_id not in _job_dir_claims}
         _job_dir_claims.update(mine)
     try:
         yield mine
@@ -829,7 +852,8 @@ def fork_job(source_id: str, new_id: str) -> dict:
     voice references and render state stay with the source.
 
     Raises ``LookupError`` for an unknown source, ``FileExistsError`` for an id
-    that is taken or that an ingest, a fork or a delete is still working on,
+    that is taken (a job, or a history row, already has it) or that an ingest,
+    a fork or a delete is still working on,
     and ``ValueError`` for an unusable id, a source that has no media, is still
     being prepared or has lost a media file, or a new job that was deleted
     while it was being created.
@@ -843,25 +867,62 @@ def fork_job(source_id: str, new_id: str) -> dict:
     if not job.get("audio_path"):
         # A subtitle-only job (POST /dub/from-srt) has cues and no media to share.
         raise ValueError("This job has no prepared media to fork")
-    if os.path.lexists(new_dir):
-        raise FileExistsError(new_id)  # taken; its tombstone, if any, is not this fork's to clear
     with _dub_jobs_lock:
         if source_id in _inflight_jobs:
             raise ValueError("Wait for media preparation before forking this job")
-        if new_id in _job_dir_claims or new_id in _inflight_jobs:
+        if new_id in _job_dir_claims or new_id in _inflight_jobs or new_id in _dub_jobs:
+            raise FileExistsError(new_id)
+        if _history_row_exists(new_id):
+            # A row whose directory is gone is an earlier job's: its language and
+            # content hash are not this fork's to inherit, and it is not ours to drop.
             raise FileExistsError(new_id)
         # From here until the fork ends, a delete of the new id leaves its
         # directory to the fork, so no other job can reserve the id meanwhile.
         _job_dir_claims.add(new_id)
-        # The id has no directory, so a tombstone here is an earlier job's. One
-        # that a delete sets after this stays, and withdraws the fork.
+        # In progress from the moment of the claim, so "clear history" withdraws
+        # the fork whatever step it is at. Not begin_ingest: it would clear a
+        # tombstone that a delete sets after this.
+        _inflight_jobs.add(new_id)
+        # The id has no job, so a tombstone here is an earlier job's. One that a
+        # delete sets after this stays, and withdraws the fork.
         _withdrawn_jobs.pop(new_id, None)
     try:
+        if os.path.lexists(new_dir):
+            _remove_abandoned_fork_dir(new_id, new_dir)  # FileExistsError unless it is an unfinished fork's
         os.makedirs(new_dir, exist_ok=False)  # atomic reservation; FileExistsError: the id is taken
+        with open(os.path.join(new_dir, _FORK_MARKER), "wb"):
+            pass  # until the fork is saved, a later attempt may clear this directory
+    except BaseException:
+        end_ingest(new_id)
+        _release_job_dir(new_id)
+        raise
+    try:
         return _fork_into(job, source_id, source_dir, new_id, new_dir)  # lets go of the claim as it saves
     except BaseException:
         _release_job_dir(new_id)
         raise
+
+
+def _history_row_exists(job_id: str) -> bool:
+    with db_conn() as conn:
+        return conn.execute("SELECT 1 FROM dub_history WHERE id=?", (job_id,)).fetchone() is not None
+
+
+def _remove_abandoned_fork_dir(new_id: str, new_dir: str) -> None:
+    """Clear the directory a fork left behind when its own cleanup failed.
+
+    Only a directory that still carries the fork marker, with no saved job
+    under its id, qualifies; anything else is a job's and stays
+    (``FileExistsError``). The caller holds the id's claim.
+    """
+    if not os.path.isfile(os.path.join(new_dir, _FORK_MARKER)) or os.path.islink(new_dir):
+        raise FileExistsError(new_id)
+    logger.warning("Dub fork: clearing the unfinished directory of an earlier attempt for %s", log_safe(new_id))
+    errors: list[str] = []
+    shutil.rmtree(new_dir, onerror=lambda _fn, path, exc: errors.append(os.path.basename(path)))
+    if errors or os.path.lexists(new_dir):
+        logger.error("Dub fork: could not clear the unfinished directory for %s", log_safe(new_id))
+        raise FileExistsError(new_id)
 
 
 def _fork_into(job: dict, source_id: str, source_dir: str, new_id: str, new_dir: str) -> dict:
@@ -884,19 +945,31 @@ def _fork_into(job: dict, source_id: str, source_dir: str, new_id: str, new_dir:
         # The mark goes first: once the directory is gone, an upload may
         # reserve the id, and its own mark must not be the one ended here.
         end_ingest(new_id)
-        shutil.rmtree(new_dir, ignore_errors=True)
+        errors: list[str] = []
+        shutil.rmtree(new_dir, onerror=lambda _fn, path, exc: errors.append(os.path.basename(path)))
+        if errors:
+            # Keep the marker (rmtree may have taken it first) so a retry with this id clears the rest.
+            with contextlib.suppress(OSError):
+                with open(os.path.join(new_dir, _FORK_MARKER), "wb"):
+                    pass
+            logger.error(
+                "Dub fork: could not remove %d file(s) of the abandoned job %s; a retry with this id clears them",
+                len(errors), log_safe(new_id),
+            )
 
-    with _dub_jobs_lock:
-        # In progress before any file is linked or copied, so "clear history"
-        # withdraws the fork too. Not begin_ingest: it would clear a tombstone
-        # that a delete has set since the directory was reserved.
-        _inflight_jobs.add(new_id)
     try:
         record = {key: job.get(key) for key in _FORK_FIELDS}
         for key in ("video_path", "audio_path", "vocals_path", "no_vocals_path", "thumb_path"):
             path = record.get(key)
-            if not path or os.path.dirname(os.path.realpath(path)) != real_source:
-                continue  # absent, or borrowed from another job: carried as it is
+            if not path:
+                continue
+            if os.path.dirname(os.path.realpath(path)) != real_source:
+                # Borrowed from another job: carried as it is, so it has to be there.
+                if key == "thumb_path" and not os.path.isfile(path):
+                    record[key] = None  # a thumbnail is optional
+                elif not os.path.isfile(path):
+                    raise ValueError(f"The source job's {os.path.basename(path)} is missing")
+                continue
             if not os.path.isfile(path):
                 if key == "thumb_path":
                     record[key] = None  # a thumbnail is optional
@@ -919,6 +992,11 @@ def _fork_into(job: dict, source_id: str, source_dir: str, new_id: str, new_dir:
         with _dub_jobs_lock:
             if new_id in _withdrawn_jobs:
                 raise ValueError("The new job was deleted while it was being created")
+            if _dub_jobs.get(source_id) is not job:
+                # The source was deleted (and perhaps made again) while its media
+                # were being shared: the duration and cuts in the record are the
+                # old job's, and the files may be the new one's.
+                raise LookupError("Dub job not found")
             # Durable before visible: a fork the caller is told about must
             # survive a restart, and a failed write must not leave a job in
             # memory whose directory is about to be removed.
@@ -926,6 +1004,8 @@ def _fork_into(job: dict, source_id: str, source_dir: str, new_id: str, new_dir:
                 new_id, record, record.get("filename") or "", float(record.get("duration") or 0.0), strict=True,
             )
             _dub_jobs[new_id] = record
+            with contextlib.suppress(OSError):
+                os.remove(os.path.join(new_dir, _FORK_MARKER))
             end_ingest(new_id)
             _release_job_dir(new_id)
     except FileNotFoundError:
