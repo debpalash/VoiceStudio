@@ -1035,7 +1035,9 @@ try {
     }
     if (index) {
       await page.keyboard.press('Escape');
-      await page.waitForFunction(() => document.activeElement?.hasAttribute('data-segment-options-trigger'));
+      await page.waitForFunction(() =>
+        document.activeElement?.matches('[data-dub-row-id="long-91"] [data-segment-options-trigger]'),
+      );
     }
     // Expanded row measurements and a resized content prefix must not corrupt
     // subsequent virtualized reveals.

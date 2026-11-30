@@ -67,7 +67,6 @@ export function requestPlaybackRange(source: string, start: number, end: number,
     ...state,
     [source]: {
       ...current,
-      time: target,
       seek,
       lastSeek: seek,
     },

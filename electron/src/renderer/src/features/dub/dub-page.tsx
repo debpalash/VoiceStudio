@@ -594,6 +594,7 @@ export function DubPage() {
       ? translationBlock
       : undefined;
   const regenerationBlock = readinessMessage ?? (!code ? t('disabledReason.language_required') : undefined);
+  const nextStepBlock = guide.nextStep === 'audio' ? regenerationBlock : undefined;
   const failedTranslationCount = code
     ? session.segments.filter((segment) => getDubTranslationError(segment, code)).length
     : 0;
@@ -914,9 +915,16 @@ export function DubPage() {
       dubSession.state.jobId === session.jobId &&
       dubSession.state.project?.id === session.project?.id &&
       dubSession.state.fingerprintsByLang?.[language] === session.fingerprintsByLang?.[language];
-    const revision = JSON.stringify(
-      session.segments.map((segment) => [segment.id, segment.text, segment.start, segment.end]),
-    );
+    const revisionFor = (snapshot: typeof session) => {
+      const isEditedLanguage = translationTargetCode(snapshot.target) === language;
+      return JSON.stringify(snapshot.segments.map((cue) => [
+        cue.id,
+        cue.translations?.[language] ?? (isEditedLanguage ? cue.text : cue.text_original),
+        cue.start,
+        cue.end,
+      ]));
+    };
+    const revision = revisionFor(session);
     setQcRunning(true);
     const finishActivity = beginAppActivity('transcription');
     if (preview === 'original') switchPreview(language);
@@ -935,15 +943,7 @@ export function DubPage() {
       }>(`/dub/qc/${encodeURIComponent(session.jobId)}?lang=${encodeURIComponent(language)}`, {
         method: 'POST',
       });
-      const currentRevision = JSON.stringify(
-        dubSession.state.segments.map((segment) => [
-          segment.id,
-          segment.text,
-          segment.start,
-          segment.end,
-        ]),
-      );
-      if (!sameTrack() || revision !== currentRevision) return;
+      if (!sameTrack() || revision !== revisionFor(dubSession.state)) return;
       applyDubQc(language, result.segments);
       if (result.flagged_count)
         toast.warning(
@@ -1972,8 +1972,12 @@ export function DubPage() {
                     onCanPlay={restorePreviewPosition}
                     onPlaybackPosition={(media, appliedSeek) => {
                       if (!Number.isFinite(media.currentTime)) return;
-                      if (appliedSeek && previewHandoff.current && appliedSeek > previewHandoff.current.seekId)
+                      const handoff = previewHandoff.current;
+                      if (appliedSeek && handoff && appliedSeek.id > handoff.seekId) {
                         previewHandoff.current = null;
+                        if (handoff.play && !appliedSeek.play && media.paused)
+                          void media.play().catch(() => {});
+                      }
                       previewPosition.current = {
                         source: playbackSource,
                         track: preview,
@@ -1995,14 +1999,19 @@ export function DubPage() {
                     }}
                   />
                   {sidebarCollapsed && !guide.audioReady && !busy && (
-                    <Button
-                      size="xs"
-                      variant="secondary"
-                      disabled={Boolean(session.recovery)}
-                      onClick={() => selectGuideStep(guide.nextStep)}
-                    >
-                      {t('dub.guide_next')} {t('dub.guide_' + guide.nextStep)}
-                    </Button>
+                    <DisabledReason reason={nextStepBlock}>
+                      {(describedBy) => (
+                        <Button
+                          size="xs"
+                          variant="secondary"
+                          disabled={Boolean(session.recovery || nextStepBlock)}
+                          aria-describedby={describedBy}
+                          onClick={() => selectGuideStep(guide.nextStep)}
+                        >
+                          {t('dub.guide_next')} {t('dub.guide_' + guide.nextStep)}
+                        </Button>
+                      )}
+                    </DisabledReason>
                   )}
                 </div>
                 {splitWorkspace && (

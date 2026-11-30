@@ -27,7 +27,7 @@ export function DubMediaPreview({
   poster?: string;
   playerRef?: RefObject<HTMLMediaElement | null>;
   onCanPlay?: () => void;
-  onPlaybackPosition?: (media: HTMLMediaElement, appliedSeekId?: number) => void;
+  onPlaybackPosition?: (media: HTMLMediaElement, appliedSeek?: { id: number; play?: boolean }) => void;
 }) {
   const { t } = useTranslation();
   const local = useRef<HTMLMediaElement>(null);
@@ -58,16 +58,14 @@ export function DubMediaPreview({
     rangeEnd.current = end;
     publishPlaybackClock(sourceKey, start, element.duration);
     if (request.play) void element.play().catch(() => setFailed(true));
-    onPlaybackPosition?.(element, request.id);
+    onPlaybackPosition?.(element, request);
   };
   useEffect(() => {
     applySeek();
   }, [seek, track]);
   useEffect(() => {
     setFailed(false);
-    if (player.current?.readyState === 0)
-      publishPlaybackClock(sourceKey, pending.current?.time ?? 0, 0);
-  }, [src, kind, sourceKey]);
+  }, [src, kind]);
   useEffect(
     () => () => {
       rangeEnd.current = undefined;
@@ -76,7 +74,12 @@ export function DubMediaPreview({
     },
     [src, kind],
   );
-  useEffect(() => () => resetPlaybackClock(sourceKey), [sourceKey]);
+  useEffect(() => {
+    const media = player.current;
+    if (media && media.readyState > 0)
+      publishPlaybackClock(sourceKey, media.currentTime, media.duration);
+    return () => resetPlaybackClock(sourceKey);
+  }, [player, sourceKey]);
   const props = {
     src,
     controls: true,
@@ -86,7 +89,11 @@ export function DubMediaPreview({
     },
     onLoadedMetadata: () => {
       applySeek();
-      if (player.current) onPlaybackPosition?.(player.current);
+      const media = player.current;
+      if (media) {
+        publishPlaybackClock(sourceKey, media.currentTime, media.duration);
+        onPlaybackPosition?.(media);
+      }
     },
     onCanPlay: () => {
       setFailed(false);

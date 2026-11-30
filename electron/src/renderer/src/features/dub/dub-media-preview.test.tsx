@@ -1,11 +1,12 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { DubMediaPreview } from './dub-media-preview';
 import {
   getPlaybackSeekId,
   publishPlaybackClock,
   requestPlaybackRange,
   requestPlaybackSeek,
+  usePlaybackClock,
 } from '@/lib/audio/playback-clock';
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 afterEach(cleanup);
@@ -116,7 +117,9 @@ it('uses the destination duration for a queued cue and skips a range beyond it',
       <DubMediaPreview src="/video?lang=fr" kind="video" sourceKey={sourceKey} track="fr" />,
     );
     act(() => publishPlaybackClock(sourceKey, 0, 6));
+    const clock = renderHook(() => usePlaybackClock(sourceKey));
     act(() => requestPlaybackRange(sourceKey, 8, 9, 'fr'));
+    expect(clock.result.current.time).toBe(0);
     const video = container.querySelector('video')!;
     Object.defineProperty(video, 'readyState', { value: 1 });
     Object.defineProperty(video, 'duration', { value: 12 });
@@ -125,6 +128,7 @@ it('uses the destination duration for a queued cue and skips a range beyond it',
     expect(play).toHaveBeenCalledOnce();
     act(() => requestPlaybackRange(sourceKey, 13, 14, 'fr'));
     expect(video.currentTime).toBe(8);
+    expect(clock.result.current.time).toBe(8);
     expect(play).toHaveBeenCalledOnce();
   } finally {
     play.mockRestore();

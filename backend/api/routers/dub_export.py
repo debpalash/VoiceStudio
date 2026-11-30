@@ -35,7 +35,7 @@ from services.ffmpeg_utils import (
 )
 from services import dub_clip_takes, video_encoder
 from services.dub_pipeline import source_segments_revision
-from services.dub_language import mp4_audio_language
+from services.dub_language import detected_source_language, mp4_audio_language
 from services.karaoke_ass import build_ass, scale_words
 from services.prosody_mirror import AnalysisBudgetExceeded, SegmentSpan, mirror_file
 from services.video_retime import (
@@ -1136,7 +1136,7 @@ async def dub_download(
     if include_original:
         source_language = (
             job.get("source_lang_override") or job.get("source_lang")
-            or job.get("media_language") or "und"
+            or detected_source_language(job.get("media_language")) or "und"
         )
         cmd += [
             f"-metadata:s:a:{audio_stream_idx}", f"language={mp4_audio_language(source_language)}",
