@@ -549,7 +549,7 @@ def _segments_for_lang(job: dict, lang: "str | None") -> list:
         if txt is None:
             txt = lang_texts.get(str(i))
             key = str(i)
-        if isinstance(txt, str) and txt.strip():
+        if isinstance(txt, str):
             # Imported cue markup belongs to this track only if this track's
             # generate carried the import's own text (#2295).
             row = dict(seg, text=txt)

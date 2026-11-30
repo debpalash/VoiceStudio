@@ -2005,6 +2005,7 @@ export async function translateDubWithAgent(
         () => translateDubWithAgent(target, agent, targetLabel),
       );
       const rows = new Map(translated.translations.map((row) => [row.id, row.text]));
+      const editedLanguage = translationTargetCode(snapshot.target);
       clearDubEditHistory();
       patch({
         quality: 'agent',
@@ -2020,7 +2021,7 @@ export async function translateDubWithAgent(
           const agentLanguages = new Set(segment.agent_generated_langs || []);
           agentLanguages.add(target);
           return {
-            ...withoutCueSource(segment),
+            ...withoutCueSource(invalidateQc(segment, target, editedLanguage)),
             text,
             translations: { ...segment.translations, [target]: text },
             translate_error: undefined,
@@ -2183,6 +2184,7 @@ export async function translateDub(
         : snapshot.dialectUsed;
       agentFallback = fallback && snapshot.quality === 'agent';
       const rows = new Map(translated.translated.map((row) => [String(row.id), row]));
+      const editedLanguage = translationTargetCode(snapshot.target);
       clearDubEditHistory();
       patch({
         quality: fallback && !agentFallback ? 'fast' : snapshot.quality,
@@ -2201,7 +2203,7 @@ export async function translateDub(
           if (row?.error) translateErrors[target] = row.error;
           else delete translateErrors[target];
           return {
-            ...(row?.error ? segment : withoutCueSource(segment)),
+            ...(row.error ? segment : withoutCueSource(invalidateQc(segment, target, editedLanguage))),
             text: translatedText,
             translations: {
               ...segment.translations,

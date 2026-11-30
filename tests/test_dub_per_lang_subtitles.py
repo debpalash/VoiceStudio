@@ -194,6 +194,15 @@ class TestSegmentsForLang:
         _segments_for_lang(job, "de")
         assert job["segments"][0]["text"] == "uno"
 
+    def test_preserves_silent_cue_on_an_earlier_track(self):
+        from api.routers.dub_export import _segments_for_lang
+        job = {
+            "segments": [{"id": "a1", "start": 0.0, "end": 1.0, "text": "Bonjour"}],
+            "segments_i18n": {"es": {"a1": ""}, "fr": {"a1": "Bonjour"}},
+        }
+        assert _segments_for_lang(job, "es")[0]["text"] == ""
+        assert _segments_for_lang(job, "fr")[0]["text"] == "Bonjour"
+
     def test_malformed_i18n_shapes_are_ignored(self):
         from api.routers.dub_export import _segments_for_lang
         segs = [{"id": "a1", "start": 0.0, "end": 1.0, "text": "uno"}]

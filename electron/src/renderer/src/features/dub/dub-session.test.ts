@@ -538,17 +538,23 @@ it('translates the current dubbing segments with an installed local CLI agent', 
     ...current,
     jobId: 'agent-job',
     phase: 'editing',
+    target: 'Spanish',
     recovery: null,
     sourceLang: 'en',
     dialect: 'es-MX',
     translationInstructions: 'Warm and conversational',
     segments: [
-      { id: 'a', start: 0, end: 1.25, text: 'Hello', text_original: 'Hello' },
+      {
+        id: 'a', start: 0, end: 1.25, text: 'Hello', text_original: 'Hello', qc_flagged: true,
+        qcByLang: { es: { qc_flagged: true }, fr: { qc_recognized: 'Bonjour' } },
+      },
       { id: 'b', start: 1.25, end: 3, text: 'Goodbye', text_original: 'Goodbye' },
     ],
   }));
 
   await expect(translateDubWithAgent('es', 'codex')).resolves.toBe(true);
+  expect(dubSession.state.segments[0].qc_flagged).toBeUndefined();
+  expect(dubSession.state.segments[0].qcByLang).toEqual({ fr: { qc_recognized: 'Bonjour' } });
   expect(unsubscribe).toHaveBeenCalledOnce();
   expect(translationActivity.state.runs.at(-1)).toMatchObject({
     status: 'complete',
@@ -1502,10 +1508,14 @@ it('does not generate-ready an Agent Fit translation that fell back without an L
     ...current,
     jobId: 'agent-fit',
     phase: 'editing',
+    target: 'Spanish',
     recovery: null,
     quality: 'agent',
     translationFallback: false,
-    segments: [{ id: '1', start: 0, end: 2, text: 'Hello', text_original: 'Hello' }],
+    segments: [{
+      id: '1', start: 0, end: 2, text: 'Hello', text_original: 'Hello', qc_flagged: true,
+      qcByLang: { es: { qc_flagged: true }, fr: { qc_recognized: 'Bonjour' } },
+    }],
   }));
   vi.mocked(apiJson)
     .mockClear()
@@ -1516,6 +1526,8 @@ it('does not generate-ready an Agent Fit translation that fell back without an L
     });
 
   await expect(translateDub('es', 'google')).resolves.toBe(false);
+  expect(dubSession.state.segments[0].qc_flagged).toBeUndefined();
+  expect(dubSession.state.segments[0].qcByLang).toEqual({ fr: { qc_recognized: 'Bonjour' } });
   expect(dubSession.state).toMatchObject({
     phase: 'editing',
     quality: 'agent',
