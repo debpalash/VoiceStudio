@@ -1209,8 +1209,9 @@ try {
       }, undefined, { timeout: 15000 });
       await page.waitForFunction(() => {
         const media = document.querySelector('[data-slot="dub-monitor"] video');
-        const edit = document.querySelector('[data-slot="dub-monitor-cue"] button');
-        return media?.currentSrc.includes('v=older-mix') && media.readyState >= 2 && edit?.disabled;
+        // With the publication lookup failed the cue control is removed, not just disabled.
+        const cue = document.querySelector('[data-slot="dub-monitor-cue"]');
+        return media?.currentSrc.includes('v=older-mix') && media.readyState >= 2 && !cue;
       });
       const beforeUnverifiedSeek = await picture.evaluate((media) => media.currentTime);
       await timeline.locator('[data-timeline-segment]').first().dblclick();

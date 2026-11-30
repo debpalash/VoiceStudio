@@ -76,3 +76,25 @@ it('keeps the pane and shows the retryable reason when opening is rejected', asy
   expect(mocks.navigate).not.toHaveBeenCalled();
   expect(screen.getByRole('button', { name: 'common.confirm' })).toBeEnabled();
 });
+it('aborts the project open and ignores its result when unmounted mid-request', async () => {
+  let release!: (value: unknown) => void;
+  mocks.api.mockResolvedValueOnce(usage).mockReturnValueOnce(new Promise((resolve) => (release = resolve)));
+  mocks.open.mockReturnValue(true);
+  const view = render(
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+      <ProfileUsagePanel id="voice/1" />
+    </QueryClientProvider>,
+  );
+  fireEvent.click(await screen.findByRole('button', { name: /My project/ }));
+  fireEvent.click(screen.getByRole('button', { name: 'common.confirm' }));
+  await waitFor(() => expect(mocks.api).toHaveBeenCalledTimes(2));
+  const signal = (mocks.api.mock.calls[1][1] as { signal: AbortSignal }).signal;
+  expect(signal.aborted).toBe(false);
+  view.unmount();
+  expect(signal.aborted).toBe(true);
+  release({ id: 'p/1' });
+  await Promise.resolve();
+  await Promise.resolve();
+  expect(mocks.open).not.toHaveBeenCalled();
+  expect(mocks.navigate).not.toHaveBeenCalled();
+});

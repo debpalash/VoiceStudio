@@ -197,7 +197,11 @@ def test_qc_snapshot_lease_outlives_a_timed_out_asr_worker(qc_env, monkeypatch):
         await asyncio.to_thread(worker_done.wait, 5)
         captured["cb"]()
         captured["cb"]()  # idempotent
-        await asyncio.sleep(0.05)
+        # call_soon_threadsafe callbacks run FIFO: once this barrier callback
+        # has run, both release callbacks queued above have completed.
+        barrier = asyncio.get_running_loop().create_future()
+        asyncio.get_running_loop().call_soon(barrier.set_result, None)
+        await barrier
         assert snapshot not in dub_export._mix_readers
 
     asyncio.run(_main())
@@ -245,3 +249,44 @@ def test_published_qc_inputs_with_generated_ids_annotate_unchanged_rows(qc_env):
     _qc(qc_env, "es")
 
     assert [row.get("qc_recognized") for row in job["segments"]] == ["hola mundo", "muchas gracias"]
+
+
+def test_generated_ids_pair_by_snapshot_after_source_rows_reorder(qc_env):
+    job = qc_env["job"]
+    job["language_code"] = "es"
+    job["seg_order_by_lang"] = {"es": ["seg_0", "seg_1"]}
+    job["dubbed_tracks"]["es"]["source_segments"] = [
+        {"start": 0.0, "end": 1.0}, {"start": 1.0, "end": 2.0},
+    ]
+    job["dubbed_tracks"]["es"]["qc_inputs"] = {
+        "seg_0": {"text": "hola mundo", "start": 0.0, "end": 1.0},
+        "seg_1": {"text": "muchas gracias", "start": 1.0, "end": 2.0},
+    }
+    # A source edit reordered the saved rows after the render.
+    job["segments"] = [
+        {"id": "b", "start": 1.0, "end": 2.0, "text": "muchas gracias"},
+        {"id": "a", "start": 0.0, "end": 1.0, "text": "hola mundo"},
+    ]
+
+    from api.routers import dub_export
+
+    cues = dub_export._published_source_speech_segments(job, "es")
+    assert [c["text"] for c in cues] == ["hola mundo", "muchas gracias"]
+
+
+def test_generated_ids_without_a_stable_match_are_not_guessed(qc_env):
+    job = qc_env["job"]
+    job["language_code"] = "es"
+    job["seg_order_by_lang"] = {"es": ["seg_0", "seg_1"]}
+    job["dubbed_tracks"]["es"]["source_segments"] = [
+        {"start": 0.0, "end": 1.0}, {"start": 1.0, "end": 2.0},
+    ]
+    job["segments"] = [
+        {"id": "b", "start": 1.0, "end": 2.0, "text": "muchas gracias"},
+        {"id": "a", "start": 0.0, "end": 1.0, "text": "hola mundo"},
+    ]
+
+    from api.routers import dub_export
+
+    cues = dub_export._published_source_speech_segments(job, "es")
+    assert [c["text"] for c in cues] == ["", ""]

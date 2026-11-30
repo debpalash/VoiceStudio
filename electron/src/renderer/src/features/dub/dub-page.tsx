@@ -795,6 +795,13 @@ export function DubPage() {
     };
     if (handoff.play) void player.play().catch(() => {});
   }, [canSeekPreview, cueRangeForTrack, playbackSource, preview, session.segments, source]);
+  // Metadata/canplay may have fired while seeking was still blocked; apply the
+  // retained Listen range as soon as seeking opens up.
+  useEffect(() => {
+    const player = previewPlayer.current;
+    if (canSeekPreview && player && player.readyState >= 1 && pendingCueRange.current?.track === preview)
+      restorePreviewPosition();
+  }, [canSeekPreview, preview, restorePreviewPosition]);
   const stage = dubStageKey(session);
   const progressPercent = dubProgressPercent(session);
   useEffect(() => {

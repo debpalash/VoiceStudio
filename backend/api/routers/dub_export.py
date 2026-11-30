@@ -1844,6 +1844,29 @@ def _speech_segments(job: dict, lang: str | None) -> list:
 _GENERATED_SEG_ID = re.compile(r"seg_\d+")
 
 
+def _same_span(row: dict, start, end) -> bool:
+    try:
+        return abs(float(row["start"]) - float(start)) < 1e-3 and abs(float(row["end"]) - float(end)) < 1e-3
+    except (KeyError, TypeError, ValueError):
+        return False
+
+
+def _legacy_cue_row(segments: list, index: int, times: dict, snapshot) -> dict | None:
+    """The saved row a generated ``seg_N`` cue was rendered from, or None when ambiguous."""
+    if isinstance(snapshot, dict):
+        matches = [
+            row for row in segments
+            if row.get("text") == snapshot.get("text")
+            and _same_span(row, snapshot.get("start"), snapshot.get("end"))
+        ]
+        if len(matches) == 1:
+            return matches[0]
+    spans = [row for row in segments if _same_span(row, times["start"], times["end"])]
+    if len(spans) == 1 and index < len(segments) and spans[0] is segments[index]:
+        return spans[0]
+    return None
+
+
 def _published_source_speech_segments(job: dict, lang: str) -> list[dict]:
     segments = _speech_segments(job, lang)
     source = (job.get("dubbed_tracks", {}).get(lang) or {}).get("source_segments")
@@ -1853,16 +1876,21 @@ def _published_source_speech_segments(job: dict, lang: str) -> list[dict]:
     by_id = {str(row.get("id", i)): row for i, row in enumerate(segments)}
     translations = job.get("segments_i18n")
     texts = translations.get(lang) if isinstance(translations, dict) else None
+    qc_inputs = (job.get("dubbed_tracks", {}).get(lang) or {}).get("qc_inputs") or {}
     published = []
     for index, times in enumerate(source):
         row = segments[index] if index < len(segments) else {}
         sid = str(order[index] if index < len(order) else row.get("id", index))
         cue = by_id.get(sid)
         row_key = sid
-        if cue is None and _GENERATED_SEG_ID.fullmatch(sid) and index < len(segments):
+        if cue is None and _GENERATED_SEG_ID.fullmatch(sid):
             # A render that omitted segment_ids named its cues seg_N while the
-            # saved row kept its own id: resolve that row by render position.
-            cue, row_key = row, str(row.get("id", index))
+            # saved row kept its own id. Source edits can reorder rows, so pair
+            # by the render-time snapshot (text + timing) first; fall back to the
+            # render position only when that row alone still has the rendered timing.
+            matched = _legacy_cue_row(segments, index, times, qc_inputs.get(sid))
+            if matched is not None:
+                cue, row_key = matched, str(matched.get("id", segments.index(matched)))
         cue = cue or {}
         translated = texts.get(row_key) if isinstance(texts, dict) else None
         published.append({
