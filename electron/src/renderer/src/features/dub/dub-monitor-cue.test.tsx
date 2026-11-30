@@ -62,7 +62,10 @@ it('edits the line heard at the playhead, including across gaps and fitted takes
   rerender(
     <DubMonitorCue
       {...props}
-      segments={segments.slice(1)}
+      segments={[
+        ...segments.slice(1),
+        { id: 'inserted', text: 'Draft only', text_original: 'Draft only', start: 8, end: 11 },
+      ]}
       playbackBounds={bounds('es')}
       publishedCues={playback.es}
     />,

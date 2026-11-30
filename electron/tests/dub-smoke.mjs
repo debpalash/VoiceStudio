@@ -664,16 +664,29 @@ try {
   await page.route('**/api/tools/incremental', planRoute);
   const priorPlanState = await page.evaluate(async () => {
     const { dubSession } = await import('/src/features/dub/dub-session.ts');
-    const { target, segments, fingerprintsByLang } = dubSession.state;
+    const { target, segments, fingerprintsByLang, steps, guidance } = dubSession.state;
     dubSession.setState((state) => ({
       ...state,
       fingerprintsByLang: { es: { '1': 'es-hash' }, fr: { '1': 'fr-hash' } },
     }));
-    return { target, segments, fingerprintsByLang };
+    return { target, segments, fingerprintsByLang, steps, guidance };
   });
   try {
     const regenerateChanged = page.getByRole('button', { name: 'Regenerate 1 changed segments' });
     await regenerateChanged.waitFor();
+    for (const setting of [{ steps: 16 }, { guidance: 3 }]) {
+      const request = page.waitForRequest((request) => {
+        if (!request.url().endsWith('/api/tools/incremental')) return false;
+        const [cue] = request.postDataJSON().segments;
+        return setting.steps ? cue.num_step === setting.steps : cue.guidance_scale === setting.guidance;
+      });
+      await page.evaluate(async (value) => {
+        const { setDubProduction } = await import('/src/features/dub/dub-session.ts');
+        setDubProduction(value);
+      }, setting);
+      await request;
+      await regenerateChanged.waitFor();
+    }
     await regenerateChanged.click();
     const review = page.getByRole('dialog');
     await review.waitFor();

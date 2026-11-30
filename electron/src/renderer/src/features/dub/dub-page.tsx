@@ -489,6 +489,8 @@ export function DubPage() {
       fingerprints,
       session.voiceMatch,
       session.speed,
+      session.steps,
+      session.guidance,
       session.instruct,
       session.narration?.enabled,
     ],

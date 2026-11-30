@@ -46,8 +46,9 @@ Escape closes the panel and returns keyboard focus to its cue.
 The generation plan shows which takes need recording. With a verified local
 OmniVoice checkpoint, editing one line can reuse the other saved takes. After
 changing the project's **Speed** or **Style**, **Regenerate changed** includes
-cues that inherit that setting. Older takes recorded without an effective
-speed refresh on their first incremental render.
+cues that inherit that setting. Changing **Steps** or **CFG** queues the spoken
+lines for new takes. Older takes recorded without an effective speed refresh
+on their first incremental render.
 
 After generation, play the selected language in **Preview** and choose **Export**. Native
 MP4 exports use three-letter audio language tags so media players can identify

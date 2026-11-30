@@ -70,6 +70,7 @@ import {
   dubSession,
   openDubProject,
   generateDub,
+  generateDubBatch,
   planDubIncremental,
   resumeDub,
   editDubCueText,
@@ -89,6 +90,7 @@ import {
   removeDubSource,
   dubSourceRemovable,
   translateDub,
+  translateDubBatch,
   translateDubBatchWithAgent,
   translateDubWithAgent,
   setDubTarget,
@@ -101,6 +103,45 @@ import {
   recordDubSavedFile,
   flushDubDraft,
 } from './dub-session';
+
+it.each([
+  ['generate', (targets: Array<{ lang: string; code: string }>) => generateDubBatch(targets, 'google')],
+  ['translate', (targets: Array<{ lang: string; code: string }>) => translateDubBatch(targets, 'google')],
+  ['agent', (targets: Array<{ lang: string; code: string }>) => translateDubBatchWithAgent(targets, 'codex')],
+] as const)('keeps QC attached to the restored language when the %s batch fails', async (_, batch) => {
+  const prior = dubSession.state;
+  try {
+    dubSession.setState((state) => ({
+      ...state,
+      jobId: 'batch-qc',
+      phase: 'editing',
+      recovery: null,
+      quality: 'fast',
+      target: 'Spanish',
+      segments: [
+        {
+          id: 'a', start: 0, end: 1, text: 'Hola', text_original: 'Hello',
+          translations: { es: 'Hola', fr: 'Bonjour' },
+          qc_flagged: true, qc_recognized: 'Hola',
+          qcByLang: {
+            es: { qc_flagged: true, qc_recognized: 'Hola' },
+            fr: { qc_flagged: false, qc_recognized: 'Bonjour' },
+          },
+        },
+        { id: 'b', start: 1, end: 2, text: 'Otra frase', text_original: 'Another line' },
+      ],
+    }));
+    vi.mocked(apiJson).mockRejectedValueOnce(new Error('Translation unavailable'));
+
+    await expect(batch([{ lang: 'French', code: 'fr' }])).resolves.toEqual(['French']);
+    expect(dubSession.state.target).toBe('French');
+    expect(dubSession.state.segments[0]).toMatchObject({
+      text: 'Bonjour', qc_flagged: false, qc_recognized: 'Bonjour',
+    });
+  } finally {
+    dubSession.setState(() => prior);
+  }
+});
 
 it('corrects the source in a fresh transcript and scopes later edits to the active translation', () => {
   const prior = dubSession.state;

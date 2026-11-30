@@ -92,6 +92,11 @@ def segment_fingerprint(
             payload["speed"] = 1.0
     if voice_match and voice_match != "per_line":
         payload["voice_match"] = str(voice_match)
+    # Keep the existing fingerprints for implicit/default synthesis settings.
+    if seg.get("num_step") is not None:
+        payload["num_step"] = _canon_value("num_step", seg["num_step"])
+    if seg.get("guidance_scale") not in (None, 2.0):
+        payload["guidance_scale"] = _canon_value("guidance_scale", seg["guidance_scale"])
     blob = json.dumps(payload, sort_keys=True, ensure_ascii=False)
     return hashlib.sha1(blob.encode("utf-8"), usedforsecurity=False).hexdigest()[:16]
 

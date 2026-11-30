@@ -653,8 +653,9 @@ async def dub_translate(req: TranslateRequest):
                     return decoded
 
                 def _nllb_result(seg, text):
-                    error = _translation_output_error(text)
-                    return {"id": seg.id, "text": seg.text, "error": error} if error else {"id": seg.id, "text": text}
+                    if not isinstance(text, str) or not text.strip():
+                        return {"id": seg.id, "text": seg.text, "error": "empty translation"}
+                    return {"id": seg.id, "text": text}
 
                 # A target-language BOS token is shared by a forward pass, so
                 # group mixed-language rows first. Preserve request order in

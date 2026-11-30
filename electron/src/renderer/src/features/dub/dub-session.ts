@@ -2563,6 +2563,8 @@ export async function planDubIncremental(
           ...inputs,
           speed: inputs.speed ?? snapshot.speed ?? 1,
           instruct: inputs.instruct || snapshot.instruct,
+          num_step: snapshot.steps,
+          guidance_scale: snapshot.guidance ?? 2,
         };
       }),
       stored_hashes: stored,
@@ -2582,6 +2584,13 @@ export async function planDubIncremental(
   };
 }
 
+function dubBatchTarget({ lang, code }: { lang: string; code: string }) {
+  if (dubSession.state.narration?.enabled && dubSession.state.target !== lang)
+    setDubNarrationEnabled(false);
+  const { segments, target } = dubSession.state;
+  return { target: lang, segments: segmentsForDubTarget(segments, code, target !== lang) };
+}
+
 export async function generateDubBatch(
   targets: Array<{ lang: string; code: string }>,
   provider?: string,
@@ -2596,28 +2605,17 @@ export async function generateDubBatch(
   for (const [index, target] of unique.entries()) {
     if (runId !== batchRunId || dubSession.state.recovery) break;
     patch({
+      ...dubBatchTarget(target),
       batchProgress: {
         current: index + 1,
         total: unique.length,
         language: target.lang,
       },
     });
-    let translated = true;
-    if (
+    let translated =
       (dubSession.state.quality !== 'agent' || Boolean(dubSession.state.agentCli)) &&
-      hasCompleteTranslation(dubSession.state.segments, target.code)
-    ) {
-      patch({
-        target: target.lang,
-        segments: dubSession.state.segments.map((segment) => ({
-          ...segment,
-          text: segment.translations?.[target.code] ?? segment.text,
-          agent_generated_lang: segment.agent_generated_langs?.includes(target.code)
-            ? target.code
-            : undefined,
-        })),
-      });
-    } else translated = provider ? await translateDub(target.code, provider) : false;
+      hasCompleteTranslation(dubSession.state.segments, target.code);
+    if (!translated && provider) translated = await translateDub(target.code, provider);
     if (!translated) {
       if (runId === batchRunId) skipped.push(target.lang);
       continue;
@@ -2627,17 +2625,9 @@ export async function generateDubBatch(
     if (!generated && runId === batchRunId) skipped.push(target.lang);
   }
   if (runId === batchRunId) {
-    const primary = unique[0];
     patch({
-      target: primary.lang,
+      ...dubBatchTarget(unique[0]),
       phase: dubSession.state.tracks.length ? 'done' : 'editing',
-      segments: dubSession.state.segments.map((segment) => ({
-        ...segment,
-        text: segment.translations?.[primary.code] ?? segment.text_original ?? segment.text,
-        agent_generated_lang: segment.agent_generated_langs?.includes(primary.code)
-          ? primary.code
-          : undefined,
-      })),
       batchProgress: undefined,
     });
   }
@@ -2658,6 +2648,7 @@ export async function translateDubBatch(
   for (const [index, target] of unique.entries()) {
     if (runId !== batchRunId || dubSession.state.recovery) break;
     patch({
+      ...dubBatchTarget(target),
       batchProgress: {
         current: index + 1,
         total: unique.length,
@@ -2668,17 +2659,9 @@ export async function translateDubBatch(
       skipped.push(target.lang);
   }
   if (runId === batchRunId) {
-    const primary = unique[0];
     patch({
-      target: primary.lang,
+      ...dubBatchTarget(unique[0]),
       phase: 'editing',
-      segments: dubSession.state.segments.map((segment) => ({
-        ...segment,
-        text: segment.translations?.[primary.code] ?? segment.text_original ?? segment.text,
-        agent_generated_lang: segment.agent_generated_langs?.includes(primary.code)
-          ? primary.code
-          : undefined,
-      })),
       batchProgress: undefined,
     });
   }
@@ -2699,23 +2682,16 @@ export async function translateDubBatchWithAgent(
   for (const [index, target] of unique.entries()) {
     if (runId !== batchRunId || dubSession.state.recovery) break;
     patch({
+      ...dubBatchTarget(target),
       batchProgress: { current: index + 1, total: unique.length, language: target.lang },
     });
     if (!(await translateDubWithAgent(target.code, agent, target.lang)) && runId === batchRunId)
       skipped.push(target.lang);
   }
   if (runId === batchRunId) {
-    const primary = unique[0];
     patch({
-      target: primary.lang,
+      ...dubBatchTarget(unique[0]),
       phase: 'editing',
-      segments: dubSession.state.segments.map((segment) => ({
-        ...segment,
-        text: segment.translations?.[primary.code] ?? segment.text_original ?? segment.text,
-        agent_generated_lang: segment.agent_generated_langs?.includes(primary.code)
-          ? primary.code
-          : undefined,
-      })),
       batchProgress: undefined,
     });
   }

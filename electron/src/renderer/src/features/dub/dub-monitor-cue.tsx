@@ -34,12 +34,13 @@ export function DubMonitorCue({
   const rows = useMemo(
     () =>
       segments
-        .map((segment, index) => {
-          const { start, end } = playbackBounds(segment);
-          return { id: segment.id, index, start, end };
+        .flatMap((segment, index) => {
+          if (publishedCues && !Object.hasOwn(publishedCues, segment.id)) return [];
+          const bounds = publishedCues ? publishedCues[segment.id] : playbackBounds(segment);
+          return [{ id: segment.id, index, start: bounds.start, end: bounds.end }];
         })
         .sort((a, b) => a.start - b.start),
-    [segments, playbackBounds],
+    [segments, playbackBounds, publishedCues],
   );
   // In a gap, cue the next line. After the credits keep the final line available.
   const cue =
