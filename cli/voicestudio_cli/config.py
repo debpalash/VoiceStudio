@@ -78,6 +78,10 @@ def loopback(host: str | None) -> bool:
         return False
 
 
+def normalize_credential(value: str) -> str:
+    return value.removeprefix('\ufeff').strip()
+
+
 def connection(explicit: str | None) -> tuple[str, str, str]:
     config = load_config()
     candidates = [(explicit, 'flag'), (os.environ.get('VOICESTUDIO_URL'), 'environment'),
@@ -93,7 +97,7 @@ def connection(explicit: str | None) -> tuple[str, str, str]:
     url = normalize_url(raw)
     # Credentials saved for one endpoint must never follow a --url override elsewhere.
     saved_key = config.get('api_key', '') if config.get('credential_url') == url else ''
-    key = os.environ.get('OMNIVOICE_API_KEY', saved_key).strip()
+    key = normalize_credential(os.environ.get('OMNIVOICE_API_KEY', saved_key))
     if any(c in key for c in '\r\n'):
         raise CLIError('config_error', 'Invalid API credential')
     if key and urlsplit(url).scheme != 'https' and not loopback(urlsplit(url).hostname):

@@ -43,6 +43,81 @@ class IsolationTests(unittest.TestCase):
         if os.name != 'nt':
             self.assertEqual((self.path / 'config.json').stat().st_mode & 0o777, 0o600)
 
+    def test_saved_and_environment_api_keys_drop_a_leading_bom(self):
+        key = 'a' * 64
+        save_config({'url': 'http://127.0.0.1:3900', 'credential_url': 'http://127.0.0.1:3900',
+                     'api_key': '\ufeff' + key})
+        url, loaded, source = connection(None)
+        header = f'Bearer {loaded}'
+        self.assertEqual((url, loaded, source), ('http://127.0.0.1:3900', key, 'configuration'))
+        self.assertEqual(header.encode('latin-1'), b'Bearer ' + key.encode())
+        os.environ['OMNIVOICE_API_KEY'] = '\ufeff' + 'b' * 64
+        self.assertEqual(connection(None)[1], 'b' * 64)
+        os.environ['OMNIVOICE_API_KEY'] = '\ufeffbad\nkey'
+        with self.assertRaises(CLIError) as raised:
+            connection(None)
+        self.assertEqual(raised.exception.code, 'config_error')
+
+    def test_auth_set_stdin_drops_a_leading_bom(self):
+        key = 'c' * 64
+        with patch.object(sys, 'stdin', io.StringIO('\ufeff' + key + '\n')), \
+                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(main(['connection', 'auth', 'set', '--stdin', '--json']), 0)
+        saved = json.loads((self.path / 'config.json').read_text(encoding='utf-8'))
+        self.assertEqual(saved['api_key'], key)
+        self.assertNotIn('\ufeff', saved['api_key'])
+        with patch.object(sys, 'stdin', io.StringIO('\ufeff' + key + '\nembedded')), \
+                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as err:
+            self.assertEqual(main(['connection', 'auth', 'set', '--stdin', '--json']), 2)
+        self.assertEqual(json.loads(err.getvalue())['error']['code'], 'usage_error')
+        self.assertEqual(json.loads((self.path / 'config.json').read_text(encoding='utf-8'))['api_key'], key)
+        with patch.object(sys, 'stdin', io.StringIO('\ufeff\n')), \
+                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as err:
+            self.assertEqual(main(['connection', 'auth', 'set', '--stdin', '--json']), 2)
+        self.assertEqual(json.loads(err.getvalue())['error']['code'], 'usage_error')
+        self.assertEqual(json.loads((self.path / 'config.json').read_text(encoding='utf-8'))['api_key'], key)
+
+    def test_auth_set_refuses_a_key_http_cannot_send(self):
+        key = 'c' * 63
+        with patch.object(sys, 'stdin', io.StringIO(key + '\u0100')), \
+                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()) as err:
+            self.assertEqual(main(['connection', 'auth', 'set', '--stdin', '--json']), 2)
+        body = json.loads(err.getvalue())
+        self.assertEqual(body['error']['code'], 'usage_error')
+        self.assertIn('HTTP header', body['error']['message'])
+        self.assertFalse((self.path / 'config.json').exists())
+        ok = key + '\u00e9'
+        with patch.object(sys, 'stdin', io.StringIO(ok)), \
+                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(main(['connection', 'auth', 'set', '--stdin', '--json']), 0)
+        saved = json.loads((self.path / 'config.json').read_text(encoding='utf-8'))['api_key']
+        self.assertEqual(saved, ok)
+        self.assertEqual(f'Bearer {saved}'.encode('latin-1'), ('Bearer ' + ok).encode('latin-1'))
+
+    def test_hf_token_stdin_drops_a_leading_bom(self):
+        token = 'hf_' + 'd' * 32
+        captured = {}
+
+        def fake_json(self, method, path, **kwargs):
+            captured['payload'] = kwargs.get('payload')
+            return {'ok': True}
+
+        with patch.object(command_module.Client, 'json', fake_json), \
+                patch.object(sys, 'stdin', io.StringIO('\ufeff' + token + '\n')), \
+                contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+            self.assertEqual(main(['settings', 'hf-token', 'set', '--stdin', '--json']), 0)
+        self.assertEqual(captured['payload'], {'token': token})
+
+    def test_local_client_environment_key_drops_a_leading_bom(self):
+        from voicestudio_cli.runtime import LocalClient
+        key = 'e' * 64
+        client = LocalClient('http://127.0.0.1:3900', 'previous', 1, 'voices list')
+        os.environ['OMNIVOICE_API_KEY'] = '\ufeff' + key
+        with patch('voicestudio_cli.runtime.running_backend', return_value=('http://127.0.0.1:3901', {})):
+            client._resolve()
+        self.assertEqual(client.key, key)
+        self.assertEqual(f'Bearer {client.remote.key}'.encode('latin-1'), b'Bearer ' + key.encode())
+
     def test_unsafe_urls_and_credential_transports(self):
         for url in ['file:///etc/passwd', 'http://user:password@host', 'http://host?token=x',
                     'http://host/#secret', 'http://host:0', 'http://host:99999', 'http://host/\n']:
@@ -88,6 +163,10 @@ class IsolationTests(unittest.TestCase):
         output = scrub(raw, ['abc'])
         self.assertNotIn('abc', output); self.assertNotIn('secret', output)
         self.assertNotIn('u:p', output); self.assertNotIn('\x1b', output)
+
+    def test_redaction_covers_the_normalized_bom_key(self):
+        output = scrub('backend echoed key-123 in its error', ['﻿key-123\n'])
+        self.assertNotIn('key-123', output)
 
     def test_parser_failures_are_structured(self):
         for args in [['speak'], ['engines', 'list', '--type', 'wrong'],

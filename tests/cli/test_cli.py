@@ -95,6 +95,14 @@ class CommandTests(unittest.TestCase):
         self.assertEqual(r.returncode, 1)
         self.assertIn(b"Can't find the VoiceStudio app", r.stderr)
 
+    def test_auth_set_stdin_saves_a_key_without_a_leading_bom(self):
+        key = b'k' * 64
+        result = self.run_cli('connection', 'auth', 'set', '--stdin', '--json',
+                              input=b'\xef\xbb\xbf' + key + b'\n')
+        self.assertEqual(result.returncode, 0, result.stderr)
+        saved = json.loads(Path(self.env['VOICESTUDIO_CONFIG']).read_text(encoding='utf-8'))
+        self.assertEqual(saved['api_key'].encode(), key)
+
 
 if __name__ == '__main__':
     unittest.main()
