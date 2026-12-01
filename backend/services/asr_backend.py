@@ -724,6 +724,10 @@ def _harden_speechbrain_lazy_imports() -> None:
 #: transcribes on the GPU) reuses exactly the aligner WhisperX would have used.
 _ALIGN_CACHE: dict[tuple[str, str], object] = {}
 _NOT_CACHED = object()
+#: Bumped by every release, so a load that a release overtook does not put the
+#: released aligner back into the cache after the unload reported success.
+_align_generation = 0
+_align_lock = threading.Lock()
 
 #: Forced alignment is torch/wav2vec2 (not CTranslate2), so unlike Whisper itself
 #: it *can* run on MPS — measured on an M2: 20.3 s vs 28.4 s for a 30 s chunk, with
@@ -749,7 +753,9 @@ def load_align_model(language_code: str, device: str):
     key = (language_code, device)
     # One read and a local result: release_align_models() may clear the cache
     # from another thread at any point, so a second lookup could miss (#4585).
-    cached = _ALIGN_CACHE.get(key, _NOT_CACHED)
+    with _align_lock:
+        cached = _ALIGN_CACHE.get(key, _NOT_CACHED)
+        generation = _align_generation
     if cached is not _NOT_CACHED:
         return cached
     result: object
@@ -768,7 +774,9 @@ def load_align_model(language_code: str, device: str):
             language_code, device, e,
         )
         result = None
-    _ALIGN_CACHE[key] = result
+    with _align_lock:
+        if generation == _align_generation:
+            _ALIGN_CACHE[key] = result
     return result
 
 
@@ -787,8 +795,11 @@ def release_align_models() -> bool:
     aligning keeps its own reference and finishes normally; the next one
     reloads lazily. Returns True when an aligner was released. Never raises.
     """
-    released = bool(loaded_align_models())
-    _ALIGN_CACHE.clear()
+    global _align_generation
+    with _align_lock:
+        released = bool(loaded_align_models())
+        _ALIGN_CACHE.clear()
+        _align_generation += 1
     if released:
         import gc
 

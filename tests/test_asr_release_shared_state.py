@@ -210,3 +210,25 @@ def test_a_release_right_after_the_cache_check_returns_the_aligner(ab, monkeypat
     monkeypatch.setattr(ab, "_ALIGN_CACHE", ReleasedAfterCheck({("en", "cpu"): cached}))
 
     assert ab.load_align_model("en", "cpu") is cached
+
+
+def test_a_release_during_a_load_keeps_the_aligner_out_of_the_cache(ab, monkeypatch):
+    """The overtaken load still answers its caller but must not re-cache the
+    aligner that Unload just reported as released."""
+    loaded = (object(), {})
+
+    def load_align_model(**_kw):
+        ab.release_align_models()  # Unload all lands while the weights load
+        return loaded
+
+    monkeypatch.setitem(sys.modules, "whisperx", SimpleNamespace(load_align_model=load_align_model))
+    monkeypatch.setattr("core.windows_rocm.pipelines.pipeline_error", lambda _device: None)
+    monkeypatch.setattr("core.windows_rocm.pipelines.prepare_audio_imports", lambda: None)
+
+    assert ab.load_align_model("en", "cpu") == loaded
+    assert ab.loaded_align_models() == []
+
+
+def test_an_uninterrupted_load_is_cached(ab, align_runtime):
+    assert ab.load_align_model("en", "cpu") == align_runtime
+    assert ab.loaded_align_models() == [("en", "cpu")]
