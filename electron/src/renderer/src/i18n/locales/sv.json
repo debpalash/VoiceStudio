@@ -2931,6 +2931,7 @@
     "memory_management": "Minneshantering",
     "no_models": "Inga modeller laddade",
     "unload": "Lossa",
+    "word_aligner": "Ordjustering (wav2vec2)",
     "flush_caches": "Spola cacher",
     "unload_all_flush": "Lossa alla + spola"
   },

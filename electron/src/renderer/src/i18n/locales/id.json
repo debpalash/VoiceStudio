@@ -2931,6 +2931,7 @@
     "memory_management": "Manajemen memori",
     "no_models": "Tidak ada model yang dimuat",
     "unload": "Bongkar",
+    "word_aligner": "Penyelaras kata (wav2vec2)",
     "flush_caches": "Siram cache",
     "unload_all_flush": "Bongkar semua + siram"
   },

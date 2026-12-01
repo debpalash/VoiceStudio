@@ -266,6 +266,28 @@ def list_loaded() -> dict:
         logger.warning("Loaded-model inventory unavailable for transcription")
         degraded_sources.append("transcription")
 
+    # 6c. wav2vec2 word aligners: a module-level cache shared by the ASR
+    #     engines, so they outlive whichever engine loaded them (#4573).
+    try:
+        import services.asr_backend as ab
+
+        aligners = ab.loaded_align_models()
+        if aligners:
+            models.append({
+                "id": "asr-aligner",
+                "name": "Word aligner (wav2vec2)",
+                "checkpoint": ", ".join(sorted({language for language, _ in aligners})),
+                # An MPS aligner whose alignment failed stays cached beside
+                # its CPU fallback, so one row can cover several devices.
+                "device": ", ".join(sorted({device for _, device in aligners})),
+                "vram_mb": 0,
+                "unloadable": True,
+                "note": "released with the transcription ASR",
+            })
+    except Exception:
+        logger.warning("Loaded-model inventory unavailable for word aligners")
+        degraded_sources.append("aligner")
+
     # 7. Offline translation can remain resident when the user opts out of the
     # default post-job release. Keep it visible and manually unloadable.
     try:
@@ -359,6 +381,13 @@ def _unload_blocking(model_id: str) -> dict:
         mm.free_vram()
         return {"unloaded": model_id, "success": True}
 
+    if model_id == "asr-aligner":
+        import services.asr_backend as ab
+
+        if not ab.release_align_models():
+            return {"unloaded": model_id, "success": False, "reason": "not loaded"}
+        return {"unloaded": model_id, "success": True}
+
     if model_id == "translation:nllb":
         from api.routers import dub_translate as dt
 
@@ -409,7 +438,8 @@ async def unload_all() -> dict:
     """Release shared/alternate TTS, diarisation, sidecars, dictation and translation."""
     results = {}
     model_ids = [
-        "tts", "diarization", "sidecars", "capture-asr", "transcription-asr", "translation:nllb",
+        "tts", "diarization", "sidecars", "capture-asr", "transcription-asr", "asr-aligner",
+        "translation:nllb",
     ]
     try:
         model_ids.extend(

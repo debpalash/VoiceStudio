@@ -2931,6 +2931,7 @@
     "memory_management": "स्मृति प्रबंधन",
     "no_models": "कोई मॉडल लोड नहीं किया गया",
     "unload": "उतारो",
+    "word_aligner": "शब्द संरेखक (wav2vec2)",
     "flush_caches": "कैश फ्लश करें",
     "unload_all_flush": "सभी को अनलोड करें + फ्लश करें"
   },

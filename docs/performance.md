@@ -223,7 +223,8 @@ Subprocess-engine unload skips a sidecar while an operation holds its lock, incl
   switched away from it is marked *"not active — safe to unload"*. Below the
   list are the two bulk actions:
   - **Flush caches** — runs a multi-pass garbage collection and releases the
-    accelerator's cached memory (CUDA/MPS/XPU/NPU `empty_cache`). Models stay
+    accelerator's cached memory (CUDA/MPS/XPU/NPU `empty_cache`, and MLX's
+    buffer cache on Apple Silicon). Models stay
     loaded, so there's no reload cost; this recovers cache/fragmentation
     memory only.
   - **Unload all + flush** — the above **plus** fully unloads the resident
@@ -411,7 +412,11 @@ so a slow client cannot inflate it. The backend log records the same values, so 
   dictation, voice-clone reference transcripts, `/v1/audio/transcriptions` and
   voice conversion share one loaded model between requests. It is released
   after the idle timeout, before a TTS model loads or generates, or from the
-  loaded-models **Unload** control (listed as *transcription*).
+  loaded-models **Unload** control (listed as *transcription*). Releasing it
+  also frees MLX Whisper's weights and the wav2vec2 word aligner, which
+  otherwise stay resident outside the model. While dictation also uses MLX
+  Whisper, the shared MLX weights stay loaded until dictation is released. The aligner is listed as *Word
+  aligner* and has its own **Unload**.
 - **`OMNIVOICE_PRELOAD_TTS_ASR`** exists for a legacy in-process Whisper
   fallback; enabling it costs memory on every start and speeds up nothing on
   a default install.

@@ -2933,6 +2933,7 @@
     "memory_management": "Gestion de la mémoire",
     "no_models": "Aucun modèle chargé",
     "unload": "Décharger",
+    "word_aligner": "Aligneur de mots (wav2vec2)",
     "flush_caches": "Vider les caches",
     "unload_all_flush": "Tout décharger + rincer"
   },

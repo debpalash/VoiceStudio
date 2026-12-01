@@ -2931,6 +2931,7 @@
     "memory_management": "การจัดการหน่วยความจำ",
     "no_models": "ไม่มีการโหลดโมเดล",
     "unload": "ยกเลิกการโหลด",
+    "word_aligner": "ตัวจัดแนวคำ (wav2vec2)",
     "flush_caches": "ล้างแคช",
     "unload_all_flush": "ยกเลิกการโหลดทั้งหมด + ฟลัช"
   },

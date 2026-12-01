@@ -2927,6 +2927,7 @@
     "memory_management": "内存管理",
     "no_models": "没有加载模型",
     "unload": "卸载",
+    "word_aligner": "词对齐器 (wav2vec2)",
     "flush_caches": "刷新缓存",
     "unload_all_flush": "全部卸载并清空"
   },

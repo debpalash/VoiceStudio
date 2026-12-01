@@ -2959,6 +2959,7 @@
     "memory_management": "Управление памятью",
     "no_models": "Ни одна модель не загружена",
     "unload": "Разгрузить",
+    "word_aligner": "Выравнивание слов (wav2vec2)",
     "flush_caches": "Очистить кеши",
     "unload_all_flush": "Выгрузить все + сбросить"
   },

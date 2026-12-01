@@ -2959,6 +2959,7 @@
     "memory_management": "Zarządzanie pamięcią",
     "no_models": "Nie załadowano żadnych modeli",
     "unload": "Rozładuj",
+    "word_aligner": "Wyrównywanie słów (wav2vec2)",
     "flush_caches": "Opróżnij pamięci podręczne",
     "unload_all_flush": "Rozładuj wszystko + spłucz"
   },

@@ -723,6 +723,11 @@ def _harden_speechbrain_lazy_imports() -> None:
 #: aligner is independent of whatever produced the segments, so MLX (which
 #: transcribes on the GPU) reuses exactly the aligner WhisperX would have used.
 _ALIGN_CACHE: dict[tuple[str, str], object] = {}
+_NOT_CACHED = object()
+#: Bumped by every release, so a load that a release overtook does not put the
+#: released aligner back into the cache after the unload reported success.
+_align_generation = 0
+_align_lock = threading.Lock()
 
 #: Forced alignment is torch/wav2vec2 (not CTranslate2), so unlike Whisper itself
 #: it *can* run on MPS — measured on an M2: 20.3 s vs 28.4 s for a 30 s chunk, with
@@ -746,8 +751,14 @@ def load_align_model(language_code: str, device: str):
         logger.info("%s Keeping native word timestamps.", reason)
         return None
     key = (language_code, device)
-    if key in _ALIGN_CACHE:
-        return _ALIGN_CACHE[key]
+    # One read and a local result: release_align_models() may clear the cache
+    # from another thread at any point, so a second lookup could miss (#4585).
+    with _align_lock:
+        cached = _ALIGN_CACHE.get(key, _NOT_CACHED)
+        generation = _align_generation
+    if cached is not _NOT_CACHED:
+        return cached
+    result: object
     try:
         prepare_audio_imports()
         import whisperx
@@ -755,15 +766,51 @@ def load_align_model(language_code: str, device: str):
         model, metadata = whisperx.load_align_model(
             language_code=language_code, device=device,
         )
-        _ALIGN_CACHE[key] = (model, metadata)
+        result = (model, metadata)
     except Exception as e:  # noqa: BLE001 — missing aligner is normal, not fatal
         logger.info(
             "no wav2vec2 aligner for language=%r on %s (%s); "
             "falling back to Whisper's native word timestamps",
             language_code, device, e,
         )
-        _ALIGN_CACHE[key] = None
-    return _ALIGN_CACHE[key]
+        result = None
+    with _align_lock:
+        if generation == _align_generation:
+            _ALIGN_CACHE[key] = result
+    return result
+
+
+def loaded_align_models() -> list[tuple[str, str]]:
+    """The (language, device) aligners currently resident, for the loaded-model list."""
+    return [key for key, value in list(_ALIGN_CACHE.items()) if value is not None]
+
+
+def release_align_models() -> bool:
+    """Drop every cached wav2vec2 aligner and return its device memory (#4573).
+
+    The cache is module-level and shared by every engine that aligns, so no
+    engine's own ``unload()`` used to reach it: after an unload, the aligner
+    stayed resident and pinned the torch allocator's blocks around it (measured
+    on MPS: 1.25 GB still reserved for 0.38 GB of weights). A call that is
+    aligning keeps its own reference and finishes normally; the next one
+    reloads lazily. Returns True when an aligner was released. Never raises.
+    """
+    global _align_generation
+    with _align_lock:
+        released = bool(loaded_align_models())
+        _ALIGN_CACHE.clear()
+        _align_generation += 1
+    if released:
+        import gc
+
+        gc.collect()
+        try:
+            from services.model_manager import release_device_cache
+
+            release_device_cache()
+        except Exception:  # noqa: BLE001 — freeing memory must never raise
+            logger.debug("releasing the aligner's device cache failed", exc_info=True)
+    return released
 
 
 def forced_align(segments: list, audio, language_code: str, device: str | None = None) -> list:
@@ -837,7 +884,6 @@ class WhisperXBackend(ASRBackend):
     def __init__(self):
         self._model_name = os.environ.get("ASR_MODEL_WHISPERX", "large-v3")
         self._asr = None
-        self._align_cache = {}  # language_code → (align_model, metadata)
         self._device, self._compute_type = self._pick_device()
 
     @staticmethod
@@ -1288,7 +1334,7 @@ class WhisperXBackend(ASRBackend):
 
     def unload(self) -> None:
         self._asr = None
-        self._align_cache.clear()
+        release_align_models()
         import gc
         gc.collect()
         try:
@@ -1705,6 +1751,8 @@ class MLXWhisperBackend(ASRBackend):
         import sys
         module = sys.modules.get("mlx_whisper.transcribe")
         holder = getattr(module, "ModelHolder", None)
+        # Its word-timing aligner is module-level too (#4573).
+        release_align_models()
         if holder is None:
             return
         holder.model = None
@@ -3743,8 +3791,10 @@ def load_active_asr_backend(
 # decoding). Those request paths opt in with ``warm=True`` and share one loaded
 # instance per (engine, model). It is released like the warm dictation ASR: by
 # the idle worker, before TTS loads or generates, and by the Unload control.
-# Releasing only drops this reference, so a request still holding the instance
-# finishes normally and the weights are freed once it lets go.
+# Releasing drops this reference, so a request still holding the instance
+# finishes normally and the weights are freed once it lets go. State the
+# engine keeps outside the instance is released too (#4573): see
+# _release_shared_transcription_state.
 _transcribe_backend: ASRBackend | None = None
 _transcribe_backend_key: tuple | None = None
 _transcribe_last_used: float = 0.0
@@ -3799,7 +3849,31 @@ def release_transcription_backend(idle_s: float = 0.0, *, now: float | None = No
         backend = _transcribe_backend
         _transcribe_backend, _transcribe_backend_key = None, None
     logger.info("Releasing the warm transcription ASR (%s).", type(backend).__name__)
+    _release_shared_transcription_state(backend)
     return True
+
+
+def _release_shared_transcription_state(released: ASRBackend) -> None:
+    """Free what dropping a warm instance cannot reach (#4573).
+
+    mlx-whisper keeps its weights in a library-level singleton and MLX keeps a
+    buffer cache, and the wav2vec2 aligners live in a module-level cache shared
+    by every engine. None of them belongs to the instance, so dropping it left
+    gigabytes of GPU memory resident while the loaded-model list showed
+    nothing. Each of these is safe while a request is still running: it holds
+    its own model reference and the next request reloads lazily. The MLX
+    singleton stays while the dictation ASR is MLX Whisper, which shares it.
+    Never raises.
+    """
+    try:
+        release_align_models()
+        if isinstance(released, MLXWhisperBackend):
+            with _capture_backend_lock:
+                capture = _capture_backend
+            if not isinstance(capture, MLXWhisperBackend):
+                released.unload()
+    except Exception:  # noqa: BLE001 — a failed release must not fail the caller
+        logger.warning("releasing transcription state failed", exc_info=True)
 
 
 # ── Reference-transcript cache (#1032) ──────────────────────────────────────

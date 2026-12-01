@@ -3019,6 +3019,7 @@
     "memory_management": "Xestión da memoria",
     "no_models": "Non hai modelos cargados",
     "unload": "Descarga",
+    "word_aligner": "Aliñador de palabras (wav2vec2)",
     "flush_caches": "Borrar cachés",
     "unload_all_flush": "Descargar todo + vaciar"
   },

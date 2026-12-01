@@ -2931,6 +2931,7 @@
     "memory_management": "Quản lý bộ nhớ",
     "no_models": "Không có mô hình nào được tải",
     "unload": "Dỡ bỏ",
+    "word_aligner": "Bộ căn chỉnh từ (wav2vec2)",
     "flush_caches": "Xóa bộ nhớ đệm",
     "unload_all_flush": "Dỡ bỏ tất cả + xả nước"
   },

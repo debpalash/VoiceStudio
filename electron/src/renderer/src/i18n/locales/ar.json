@@ -2987,6 +2987,7 @@
     "memory_management": "إدارة الذاكرة",
     "no_models": "لم يتم تحميل أي نماذج",
     "unload": "تفريغ",
+    "word_aligner": "محاذي الكلمات (wav2vec2)",
     "flush_caches": "مسح المخابئ",
     "unload_all_flush": "تفريغ كافة + تدفق"
   },
