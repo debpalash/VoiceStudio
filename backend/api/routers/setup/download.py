@@ -27,7 +27,7 @@ from core.failure import is_disk_full_error, is_hf_connectivity_error
 from core.path_security import UnsafePath, contained_child, safe_relative_path
 from services.hf_auth import token_for_endpoint
 from services.hf_revisions import revision_for
-from services.segmented_download import DownloadIntegrityError
+from services.segmented_download import AcceleratorUnavailable, DownloadIntegrityError
 from core.url_safety import UnsafeURLError
 from core.scrub import scrub_text
 from utils import hf_progress
@@ -601,8 +601,14 @@ def _segmented_retry_plan(exc: Exception, attempt: int, max_attempts: int) -> tu
     resume; falling through immediately would use a separate incomplete file.
     The penultimate attempt disables and retries, reserving the last attempt
     for the plain downloader. A terminal or non-transient failure hands over
-    immediately because no useful accelerator retry remains.
+    immediately because no useful accelerator retry remains, and so does a
+    network that cannot carry an address-pinned transfer at all (a fake-IP
+    VPN/proxy or a lookup that does not finish): retrying it only delays the
+    plain downloader, which uses the system resolver and proxy like the Hub
+    metadata requests that already succeeded.
     """
+    if isinstance(exc, AcceleratorUnavailable):
+        return True, False
     if not _is_retryable_download_error(exc) or attempt >= max_attempts:
         return True, False
     return attempt >= max_attempts - 1, True
