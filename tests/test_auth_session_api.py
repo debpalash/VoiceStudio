@@ -612,7 +612,8 @@ def test_whoami_reports_an_admin_session_without_its_token():
     assert body["kind"] == "admin_session"
     assert set(body["capabilities"]) == {"admin", "consume"}
     assert body["transport"] == "cookie"
-    assert body["credential_id"]
+    # Neither the token nor the session-store id derived from it is echoed.
+    assert set(body) == {"kind", "capabilities", "transport"}
     # The token stays in the cookie jar; the answer never carries it.
     assert MASTER not in response.text
     assert "ov_session" not in response.text
@@ -624,6 +625,10 @@ def test_whoami_reports_an_api_key_and_an_anonymous_caller(monkeypatch):
     assert response.status_code == 200
     assert response.json()["kind"] == "api_key"
     assert set(response.json()["capabilities"]) == {"admin", "consume"}
+
+    # With a key configured, the credential gate answers a remote caller that
+    # brings none before the route runs: 401 is the documented answer.
+    assert _whoami_client("10.0.0.5").get("/api/auth/whoami").status_code == 401
 
     # With no key configured, a remote caller resolves to the anonymous tier
     # instead of being refused, which is the answer the caller is asking for.
