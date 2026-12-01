@@ -237,7 +237,9 @@ network bindings to bypass a tunnel. Android's Wi-Fi-only
 policy requires an unmetered Wi-Fi or Ethernet route, including the VPN's own
 underlying route. A metered tunnel or one whose underlying route is unknown
 remains waiting unless you allow mobile data. Network changes and restored
-queues retain saved partial downloads.
+queues retain saved partial downloads. A transfer that receives nothing for two
+minutes while the app is open is restarted, trying the other download source
+first, instead of waiting at 0 B/s; received bytes are kept.
 
 Concurrent downloads reserve their combined remaining disk space. If they will
 not fit together, finish or cancel one before starting another; completed ranges

@@ -292,6 +292,11 @@ All tabs work without pairing once on-device models are installed (see M2); the 
   Retry transient network/408/429/5xx failures with bounded exponential backoff,
   jitter and `Retry-After`; retry 403 from the original pinned URL to refresh
   expiring delivery URLs. Permanent failures require an explicit retry.
+  A transfer that receives no bytes for the transport's idle interval (120 s)
+  during time the app is running is abandoned as a transient failure and retried,
+  next source first; iOS cancels the system task with resume data rather than
+  reattaching it, because background sessions retry timeouts silently and treat
+  tasks started in the background as discretionary.
   iOS uses system background URLSession tasks and durable completion receipts;
   Android uses user-initiated transfer jobs on API 34+ and foreground WorkManager
   jobs on older supported devices; blocked foreground promotion retries without

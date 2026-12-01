@@ -379,7 +379,7 @@ public actor ModelStore {
                     try await connections.acquire()
                     let reply: DownloadReply
                     do {
-                        reply = try await transport.download(request,progress: { count in await meter.update(meterKey ?? file.path,bytes: base+min(count,end-offset+1)) })
+                        reply = try await Self.watchedDownload(request,transport: transport) { count in await meter.update(meterKey ?? file.path,bytes: base+min(count,end-offset+1)) }
                         await connections.release()
                     } catch { await connections.release(); throw error }
                     let count = size(reply.file)
@@ -421,6 +421,34 @@ public actor ModelStore {
             }
         }
         throw lastFailure ?? ClientError("mobile.local.download_failed")
+    }
+    /// A background URLSession retries timed-out tasks silently and can hold a task started
+    /// while the app was in the background as discretionary, so a range wait could last for
+    /// days at 0 B/s. A wait that receives no byte for the transport's stall interval is
+    /// abandoned as a retryable network failure. Only time this process spends awake counts,
+    /// so a suspension never abandons a transfer that kept running meanwhile.
+    private nonisolated static func watchedDownload(_ request: URLRequest,transport: any HTTPTransport,progress: @escaping @Sendable (Int64) async -> Void) async throws -> DownloadReply {
+        guard let stall = transport.progressStallSeconds,stall > 0 else { return try await transport.download(request,progress: progress) }
+        let activity = RangeActivity()
+        return try await withThrowingTaskGroup(of: DownloadReply?.self) { group in
+            defer { group.cancelAll() }
+            group.addTask { try await transport.download(request) { count in activity.received(count); await progress(count) } }
+            group.addTask {
+                var idle = 0.0, seen = activity.bytes
+                while idle < stall {
+                    let step = min(1,stall-idle)
+                    try await Task.sleep(for: .seconds(step))
+                    let now = activity.bytes
+                    if now != seen { seen = now; idle = 0 } else { idle += step }
+                }
+                activity.abandon(); await transport.abandon(request)
+                return nil
+            }
+            do {
+                if let reply = try await group.next() ?? nil { return reply }
+            } catch where activity.abandoned && !Task.isCancelled {}
+            throw URLError(.timedOut)
+        }
     }
     private func diagnostic(_ model: PhoneModel,event: String,host: String,status: Int) {
         // Only local, bounded status metadata; never URLs or credentials.
@@ -471,6 +499,17 @@ public actor ModelStore {
     private func directory(_ model: PhoneModel) -> URL { root.appendingPathComponent(model.id, isDirectory: true) }
     private func partial(_ model: PhoneModel, _ file: PhoneModel.File) -> URL { directory(model).appendingPathComponent(".partial/" + file.sha256) }
     private func size(_ url: URL) -> Int64 { (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.int64Value ?? 0 }
+}
+
+/// Bytes received by one range attempt, shared with its stall watchdog.
+private final class RangeActivity: @unchecked Sendable {
+    private let lock = NSLock()
+    private var received: Int64 = 0
+    private var stopped = false
+    var bytes: Int64 { lock.withLock { received } }
+    var abandoned: Bool { lock.withLock { stopped } }
+    func received(_ count: Int64) { lock.withLock { received = max(received,count) } }
+    func abandon() { lock.withLock { stopped = true } }
 }
 
 private enum HTTPDate {

@@ -896,6 +896,72 @@ private struct LargeRangeTransport: HTTPTransport {
     }
 }
 
+/// A range wait that never receives a byte, like a background URLSession task that the
+/// system retries silently after timeouts or holds as discretionary (#4587).
+private actor StalledTailServer: HTTPTransport {
+    let server: RangeServer
+    let tail: String
+    private var stalled = false
+    private(set) var abandoned: [String] = []
+    init(bytes: Data,tail: String) { server = RangeServer(bytes: bytes); self.tail = tail }
+    nonisolated var preferredRangeBytes: Int64 { 16_777_216 }
+    nonisolated var progressStallSeconds: Double? { 0.3 }
+    func send(_ request: URLRequest) async throws -> HTTPReply { throw ClientError("unused") }
+    func download(_ request: URLRequest) async throws -> DownloadReply { try await server.download(request) }
+    func download(_ request: URLRequest,progress: @escaping @Sendable (Int64) async -> Void) async throws -> DownloadReply {
+        if request.value(forHTTPHeaderField: "Range") == tail && !stalled {
+            stalled = true
+            try await Task.sleep(for: .seconds(3600))
+        }
+        let reply = try await server.download(request)
+        await progress(Int64((try? reply.file.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0))
+        return reply
+    }
+    func abandon(_ request: URLRequest) { abandoned.append(request.value(forHTTPHeaderField: "Range") ?? "") }
+}
+@Test func stalledTailRangeIsAbandonedAndRetriedInsteadOfHanging() async throws {
+    let root = try localDirectory(); defer { try? FileManager.default.removeItem(at: root) }
+    // Two parallel ranges complete, then the lone tail range never makes progress:
+    // Kitten's 166 MB file stopped at 80% exactly like this.
+    let chunk = 16_777_216,bytes = Data(repeating: 41,count: chunk*2+7_000_000),model = try localFixture(bytes: bytes)
+    let tail = "bytes=\(chunk*2)-\(bytes.count-1)"
+    let store = try ModelStore(root: root,available: { _ in 100_000_000_000 }),server = StalledTailServer(bytes: bytes,tail: tail)
+    let finished = try await withThrowingTaskGroup(of: Bool.self) { group in
+        group.addTask { try await store.download(model,wifi: { true },transport: server); return true }
+        group.addTask { try await Task.sleep(for: .seconds(20)); return false }
+        let first = try await group.next() ?? false
+        group.cancelAll(); return first
+    }
+    #expect(finished,"the download waited forever on a range that never received a byte")
+    #expect(await server.abandoned == [tail])
+    #expect(await store.installed(model))
+    let installed = try await store.authorize(model)
+    #expect(try Data(contentsOf: installed.appendingPathComponent("model.bin")) == bytes)
+}
+
+/// Takes several stall intervals per range but keeps receiving bytes.
+private actor SlowProgressServer: HTTPTransport {
+    let server: RangeServer
+    private(set) var abandoned = 0
+    init(bytes: Data) { server = RangeServer(bytes: bytes) }
+    nonisolated var progressStallSeconds: Double? { 0.3 }
+    func send(_ request: URLRequest) async throws -> HTTPReply { throw ClientError("unused") }
+    func download(_ request: URLRequest) async throws -> DownloadReply { try await server.download(request) }
+    func download(_ request: URLRequest,progress: @escaping @Sendable (Int64) async -> Void) async throws -> DownloadReply {
+        for step in 1...10 { try await Task.sleep(for: .milliseconds(100)); await progress(Int64(step)) }
+        return try await server.download(request)
+    }
+    func abandon(_ request: URLRequest) { abandoned += 1 }
+}
+@Test func slowRangeThatKeepsReceivingBytesIsNotAbandoned() async throws {
+    let root = try localDirectory(); defer { try? FileManager.default.removeItem(at: root) }
+    let model = try localFixture(),store = try ModelStore(root: root,available: { _ in 100_000_000_000 }),server = SlowProgressServer(bytes: Data("model".utf8))
+    try await store.download(model,wifi: { true },transport: server)
+    #expect(await server.abandoned == 0)
+    #expect(await server.server.requests.count == 1)
+    #expect(await store.installed(model))
+}
+
 private actor IgnoredRangeServer: HTTPTransport {
     let server: RangeServer
     let count: Int
