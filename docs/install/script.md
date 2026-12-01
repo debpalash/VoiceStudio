@@ -255,6 +255,14 @@ sudo apt-get install build-essential pkg-config libasound2-dev libxdo-dev \
   binutils zsync
 ```
 
+On openSUSE:
+
+```sh
+sudo zypper install gcc gcc-c++ make pkg-config alsa-devel xdotool-devel \
+  libXtst-devel libX11-devel libxkbcommon-devel wayland-devel \
+  libopenssl-devel binutils zsync
+```
+
 Other Linux distributions need equivalent development packages. A graphical
 session and the normal Electron runtime libraries are required to run the app.
 The build downloads dependencies and may take several minutes and multiple GB.

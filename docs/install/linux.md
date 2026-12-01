@@ -134,6 +134,11 @@ Prerequisites:
   sudo dnf install gcc gcc-c++ make pkgconf-pkg-config alsa-lib-devel libxdo-devel \
     libXtst-devel libX11-devel libxkbcommon-devel wayland-devel openssl-devel
 
+  # openSUSE
+  sudo zypper install gcc gcc-c++ make pkg-config alsa-devel xdotool-devel \
+    libXtst-devel libX11-devel libxkbcommon-devel wayland-devel \
+    libopenssl-devel binutils zsync
+
   # Arch
   sudo pacman -S --needed base-devel alsa-lib xdotool libxtst libx11 libxkbcommon wayland openssl
   ```
