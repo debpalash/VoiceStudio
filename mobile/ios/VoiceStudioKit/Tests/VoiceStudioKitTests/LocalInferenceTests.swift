@@ -962,6 +962,44 @@ private actor SlowProgressServer: HTTPTransport {
     #expect(await store.installed(model))
 }
 
+private final class ConnectionFlag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = true
+    var up: Bool { lock.withLock { value } }
+    func set(_ up: Bool) { lock.withLock { value = up } }
+}
+/// The connection drops after the first range starts; the system task waits for it to
+/// return without receiving a byte, longer than several stall intervals.
+private actor ConnectivityWaitServer: HTTPTransport {
+    let server: RangeServer
+    let flag: ConnectionFlag
+    private var first = true
+    private(set) var abandoned = 0
+    init(bytes: Data,flag: ConnectionFlag) { server = RangeServer(bytes: bytes); self.flag = flag }
+    nonisolated var progressStallSeconds: Double? { 0.3 }
+    func send(_ request: URLRequest) async throws -> HTTPReply { throw ClientError("unused") }
+    func download(_ request: URLRequest) async throws -> DownloadReply { try await server.download(request) }
+    func download(_ request: URLRequest,progress: @escaping @Sendable (Int64) async -> Void) async throws -> DownloadReply {
+        if first {
+            first = false; flag.set(false); defer { flag.set(true) }
+            try await Task.sleep(for: .milliseconds(1500))
+        }
+        return try await server.download(request)
+    }
+    func abandon(_ request: URLRequest) { abandoned += 1 }
+}
+@Test(arguments: [false,true]) func waitingForTheRequiredConnectionIsNotAStall(_ mobile: Bool) async throws {
+    let root = try localDirectory(); defer { try? FileManager.default.removeItem(at: root) }
+    let model = try localFixture(),store = try ModelStore(root: root,available: { _ in 100_000_000_000 })
+    let flag = ConnectionFlag(),server = ConnectivityWaitServer(bytes: Data("model".utf8),flag: flag)
+    // Wi-Fi-only downloads watch Wi-Fi; mobile-data downloads watch any connection.
+    try await store.download(model,policy: DownloadPolicy(allowMobileData: mobile),
+                             wifi: { mobile || flag.up },connected: { !mobile || flag.up },transport: server)
+    #expect(await server.abandoned == 0)
+    #expect(await server.server.requests.count == 1)
+    #expect(await store.installed(model))
+}
+
 private actor IgnoredRangeServer: HTTPTransport {
     let server: RangeServer
     let count: Int

@@ -293,7 +293,8 @@ All tabs work without pairing once on-device models are installed (see M2); the 
   jitter and `Retry-After`; retry 403 from the original pinned URL to refresh
   expiring delivery URLs. Permanent failures require an explicit retry.
   A transfer that receives no bytes for the transport's idle interval (120 s)
-  during time the app is running is abandoned as a transient failure and retried,
+  during time the app is running, with the connection its policy requires
+  available, is abandoned as a transient failure and retried,
   next source first; iOS cancels the system task with resume data rather than
   reattaching it, because background sessions retry timeouts silently and treat
   tasks started in the background as discretionary.

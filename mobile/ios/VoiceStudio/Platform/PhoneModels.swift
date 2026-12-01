@@ -277,7 +277,7 @@ final class WifiState: @unchecked Sendable {
                         try await Task.sleep(for: .seconds(2)); continue
                     }
                     do {
-                        try await store.download(model,policy: policy,wifi: { wifi.wifi },transport: transport,details: { details in
+                        try await store.download(model,policy: policy,wifi: { wifi.wifi },connected: { wifi.connected },transport: transport,details: { details in
                             await MainActor.run {
                                 guard self.downloadTokens[model.id] == token else { return }
                                 self.downloadDetails[model.id] = details; self.progress[model.id] = details.fraction
