@@ -741,6 +741,7 @@
     "timing_concise": "กระชับ",
     "timing_stretch_video": "ยืดวิดีโอ",
     "dismiss_error": "ปิด",
+    "argos_install_failed": "ติดตั้งชุดภาษาสำหรับการแปลไม่สำเร็จ ตรวจสอบการเชื่อมต่อและพื้นที่ดิสก์ว่าง แล้วลองอีกครั้ง",
     "translate": "แปล",
     "export": "ส่งออก",
     "video_dubbing_studio": "สตูดิโอพากย์วิดีโอ",
@@ -1754,7 +1755,9 @@
     "render_size_label": "ขนาด",
     "render_speed": "ความเร็ว",
     "render_voice": "เสียง",
-    "story": "เรื่องราว"
+    "story": "เรื่องราว",
+    "longform_active": "มีงานแบบยาวกำลังทำงานอยู่ ลองอีกครั้งเมื่อเสร็จสิ้น",
+    "project_unavailable": "โปรเจกต์นี้ไม่พร้อมใช้งานอีกต่อไป"
   },
   "projectActions": {
     "open_discard_inputs": "เปิด “{{name}}” หรือไม่ แบบร่างปัจจุบันจะถูกแทนที่และระบบจะล้างการเลือกสื่อและคำบรรยาย",

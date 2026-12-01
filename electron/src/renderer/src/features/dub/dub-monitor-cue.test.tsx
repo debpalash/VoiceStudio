@@ -71,7 +71,8 @@ it('edits the line heard at the playhead, including across gaps and fitted takes
     />,
   );
   seek(3);
-  expect(screen.queryByRole('button', { name: 'clone.edit' })).toBeNull();
+  expect(screen.getByRole('button', { name: 'clone.edit' }).hasAttribute('disabled')).toBe(true);
+  expect(screen.queryByRole('heading')).toBeNull();
   seek(9.5);
   edit('b');
 });

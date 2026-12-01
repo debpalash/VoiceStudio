@@ -741,6 +741,7 @@
     "timing_concise": "Ringkas",
     "timing_stretch_video": "Perpanjang video",
     "dismiss_error": "Tutup",
+    "argos_install_failed": "Paket bahasa terjemahan tidak dapat dipasang. Periksa koneksi dan ruang disk kosong Anda, lalu coba lagi.",
     "translate": "Terjemahkan",
     "export": "Ekspor",
     "video_dubbing_studio": "Studio Sulih Suara Video",
@@ -1754,7 +1755,9 @@
     "render_size_label": "Ukuran",
     "render_speed": "Kecepatan",
     "render_voice": "Suara",
-    "story": "Cerita"
+    "story": "Cerita",
+    "longform_active": "Pekerjaan panjang sedang berjalan. Coba lagi setelah selesai.",
+    "project_unavailable": "Proyek ini tidak lagi tersedia."
   },
   "projectActions": {
     "open_discard_inputs": "Buka “{{name}}”? Draf saat ini akan diganti dan pilihan media serta takarir akan dihapus.",

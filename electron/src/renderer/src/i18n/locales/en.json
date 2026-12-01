@@ -990,6 +990,7 @@
     "clip_latest": "Follow latest render",
     "timing_label": "Timing",
     "dismiss_error": "Dismiss",
+    "argos_install_failed": "Could not install the translation language packs. Check your connection and free disk space, then try again.",
     "translate": "Translate",
     "export": "Export",
     "video_dubbing_studio": "Video dubbing studio",
@@ -1951,7 +1952,9 @@
     "draft_changed": "Your draft changed while this project was loading. Confirm again to replace it.",
     "all_projects": "All projects",
     "library_group": "Library",
-    "render_size": "{{chapters}} ch. · {{lines}} lines · {{words}} words"
+    "render_size": "{{chapters}} ch. · {{lines}} lines · {{words}} words",
+    "longform_active": "Longform work is active. Try again when it finishes.",
+    "project_unavailable": "This project is no longer available."
   },
   "projectActions": {
     "open_discard_inputs": "Open “{{name}}”? This replaces the current draft and clears the selected media and subtitles.",

@@ -741,6 +741,7 @@
     "timing_concise": "精簡",
     "timing_stretch_video": "延長影片",
     "dismiss_error": "關閉",
+    "argos_install_failed": "無法安裝翻譯語言包。請檢查網路連線與可用磁碟空間，然後重試。",
     "translate": "翻譯",
     "export": "出口",
     "video_dubbing_studio": "視訊配音工作室",
@@ -1754,7 +1755,9 @@
     "render_size_label": "大小",
     "render_speed": "速度",
     "render_voice": "聲音",
-    "story": "故事"
+    "story": "故事",
+    "longform_active": "長文本任務進行中。完成後請重試。",
+    "project_unavailable": "此專案已無法使用。"
   },
   "projectActions": {
     "open_discard_inputs": "要開啟「{{name}}」嗎？這將取代目前的草稿，並清除所選的媒體和字幕。",

@@ -753,6 +753,7 @@
     "timing_concise": "Zwięźle",
     "timing_stretch_video": "Wydłuż wideo",
     "dismiss_error": "Odrzuć",
+    "argos_install_failed": "Nie udało się zainstalować pakietów językowych tłumaczenia. Sprawdź połączenie i wolne miejsce na dysku, a następnie spróbuj ponownie.",
     "translate": "Przetłumacz",
     "export": "Eksportuj",
     "video_dubbing_studio": "Studio dubbingu wideo",
@@ -1770,7 +1771,9 @@
     "render_settings": "Ustawienia",
     "render_size_label": "Rozmiar",
     "render_voice": "Głos",
-    "story": "Opowieść"
+    "story": "Opowieść",
+    "longform_active": "Trwa długie zadanie. Spróbuj ponownie po jego zakończeniu.",
+    "project_unavailable": "Ten projekt nie jest już dostępny."
   },
   "projectActions": {
     "open_discard_inputs": "Otworzyć „{{name}}”? Spowoduje to zastąpienie bieżącego szkicu i wyczyszczenie wyboru multimediów i napisów.",

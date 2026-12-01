@@ -180,6 +180,39 @@ class TestDubExportUniqueness:
         assert first.headers["accept-ranges"] == "bytes"
         assert len(list((job_dir / "exports").glob("preview_v2_es_surgical_v2_no_vocals_*.mp4"))) == 1
 
+    def test_failed_or_cancelled_preview_mux_leaves_no_intermediate(self, app_client):
+        import asyncio
+
+        client, dc, dx, tmp = app_client
+        job_id, job_dir = _seed_job_with_tracks(dc, tmp)
+        dc._dub_jobs[job_id]["dubbed_tracks"]["es"]["publication"] = "published-mix"
+        params = {"lang": "es", "publication": "published-mix"}
+
+        async def writes_then_cancelled(cmd, **_kwargs):
+            Path(cmd[-2]).write_bytes(b"\x00PARTIAL")
+            raise asyncio.CancelledError()
+
+        async def writes(cmd, **_kwargs):
+            Path(cmd[-2]).write_bytes(b"\x00DONE")
+            return 0, b"", b""
+
+        def no_replace(*_a, **_k):
+            raise PermissionError("locked")
+
+        with patch.object(dx, "find_ffmpeg", return_value="ffmpeg"):
+            with patch.object(dx, "run_ffmpeg", new=writes_then_cancelled):
+                try:
+                    client.get(f"/dub/preview-video/{job_id}", params=params)
+                except BaseException:  # noqa: BLE001 — cancellation surfaces differently per server
+                    pass
+            with patch.object(dx, "run_ffmpeg", new=writes), patch.object(dx.os, "replace", new=no_replace):
+                try:
+                    client.get(f"/dub/preview-video/{job_id}", params=params)
+                except BaseException:  # noqa: BLE001
+                    pass
+
+        assert not list((job_dir / "exports").glob("*.tmp.mp4"))
+
     def test_superseded_unversioned_mux_cannot_cache_under_replacement(self, app_client):
         client, dc, dx, tmp = app_client
         job_id, _ = _seed_job_with_tracks(dc, tmp)

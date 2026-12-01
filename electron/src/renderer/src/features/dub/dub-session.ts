@@ -461,11 +461,14 @@ export function recordDubExport(snapshot: DubSession, code: string) {
   patch({ exportedRequestKeys: { ...current.exportedRequestKeys, [code]: key } });
 }
 
+/** A listen counts for one generation and the mix published from it. */
+export const dubListenedKey = (snapshot: DubSession, code: string) =>
+  `${dubGenerationKey(snapshot, snapshot.target, code)}@${snapshot.publishedRevisionByLang?.[code] ?? ''}`;
+
 export function recordDubListened(snapshot: DubSession, code: string, listened: boolean) {
   const current = dubSession.state;
-  const key = dubGenerationKey(snapshot, snapshot.target, code);
-  if (current.jobId !== snapshot.jobId || dubGenerationKey(current, current.target, code) !== key)
-    return;
+  const key = dubListenedKey(snapshot, code);
+  if (current.jobId !== snapshot.jobId || dubListenedKey(current, code) !== key) return;
   patch({ listenedRequestKeys: { ...current.listenedRequestKeys, [code]: listened ? key : '' } });
 }
 
@@ -520,6 +523,9 @@ function segmentsForDubTarget(segments: DubSegment[], code: string | undefined, 
   return segments.map((segment) => {
     const scoped = switched ? withoutActiveQc(segment) : segment;
     if (switched) {
+      // Legacy sessions kept one top-level QC mark; keep it with its language.
+      if (previousCode && !segment.qcByLang?.[previousCode] && Object.keys(QC_MARK_FIELDS(segment)).length)
+        scoped.qcByLang = { ...segment.qcByLang, [previousCode]: QC_MARK_FIELDS(segment) };
       if (!scoped.translate_errors && scoped.translate_error && previousCode)
         scoped.translate_errors = { [previousCode]: scoped.translate_error };
       scoped.translate_error = code ? scoped.translate_errors?.[code] : undefined;
@@ -738,6 +744,12 @@ const QC_INVALIDATING_FIELDS = new Set([
   'start',
   'end',
 ]);
+const QC_MARK_FIELDS = (segment: DubSegment): DubQcMark => {
+  const { qc_drift, qc_flagged, qc_recognized, qc_measured_start, qc_measured_end } = segment;
+  const mark: DubQcMark = { qc_drift, qc_flagged, qc_recognized, qc_measured_start, qc_measured_end };
+  for (const key of Object.keys(mark) as (keyof DubQcMark)[]) if (mark[key] === undefined) delete mark[key];
+  return mark;
+};
 const withoutActiveQc = (segment: DubSegment): DubSegment => {
   const next = { ...segment };
   delete next.qc_drift;
@@ -2061,7 +2073,8 @@ export async function translateDub(
     ? snapshot.segments.filter((segment) => {
         const source = segment.text_original ?? segment.text;
         const silent = segment.translations?.[target] === '' &&
-          segment.silentTranslationLanguages?.includes(target);
+          segment.silentTranslationLanguages?.includes(target) &&
+          !segment.translate_errors?.[target];
         return source.trim() && !silent && (
           (snapshot.quality === 'agent' && !snapshot.agentCli) ||
           !hasCompleteTranslation([segment], target)
@@ -2739,7 +2752,10 @@ export async function translateDubBatch(
 export async function translateDubBatchWithAgent(
   targets: Array<{ lang: string; code: string }>,
   agent: RepairAgentId,
+  /** Set `completed` to false when a cancel or recovery stopped the run before every language ran. */
+  outcome?: { completed: boolean },
 ): Promise<string[]> {
+  if (outcome) outcome.completed = false;
   const unique = targets.filter(
     (target, index, all) =>
       target.code && all.findIndex((candidate) => candidate.code === target.code) === index,
@@ -2762,6 +2778,7 @@ export async function translateDubBatchWithAgent(
       phase: 'editing',
       batchProgress: undefined,
     });
+    if (outcome) outcome.completed = !dubSession.state.recovery;
   }
   return skipped;
 }

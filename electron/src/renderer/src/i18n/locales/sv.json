@@ -741,6 +741,7 @@
     "timing_concise": "Kortfattat",
     "timing_stretch_video": "Förläng video",
     "dismiss_error": "Avfärda",
+    "argos_install_failed": "Det gick inte att installera språkpaketen för översättning. Kontrollera anslutningen och det lediga diskutrymmet och försök igen.",
     "translate": "Översätt",
     "export": "Exportera",
     "video_dubbing_studio": "Videodubbningsstudio",
@@ -1754,7 +1755,9 @@
     "render_size": "Kapitel: {{chapters}} · Rader: {{lines}} · Ord: {{words}}",
     "render_speed": "Hastighet",
     "render_voice": "Röst",
-    "story": "Berättelse"
+    "story": "Berättelse",
+    "longform_active": "Ett långt arbete pågår. Försök igen när det är klart.",
+    "project_unavailable": "Projektet är inte längre tillgängligt."
   },
   "projectActions": {
     "open_discard_inputs": "Vill du öppna ”{{name}}”? Det aktuella utkastet ersätts och valet av mediefiler och undertexter rensas.",

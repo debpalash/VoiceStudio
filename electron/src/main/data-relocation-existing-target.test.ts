@@ -156,7 +156,7 @@ vi.mock('node:fs/promises', async (importOriginal) => {
         const originalStat = handle.stat.bind(handle);
         handle.stat = (async (options: Parameters<typeof handle.stat>[0]) => {
           const info = await originalStat(options);
-          if (!('ctimeNs' in info)) return info;
+          if (!info || !('ctimeNs' in info)) return info;
           const snapshot = constraints.reuseAllMetadata
             ? Object.assign(Object.create(info), {
                 birthtimeNs: constraints.collisionBirthtime,

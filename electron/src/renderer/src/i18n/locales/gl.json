@@ -990,6 +990,7 @@
     "clip_latest": "Usar sempre a última toma",
     "timing_label": "Temporalización",
     "dismiss_error": "Descartar",
+    "argos_install_failed": "Non se puideron instalar os paquetes de idiomas de tradución. Comproba a conexión e o espazo libre en disco e téntao de novo.",
     "translate": "Traducir",
     "export": "Exportar",
     "video_dubbing_studio": "Estudio de dobraxe de vídeo",
@@ -1951,7 +1952,9 @@
     "draft_changed": "O teu borrador cambiou mentres se cargaba este proxecto. Confirme de novo para substituílo.",
     "all_projects": "Todos os proxectos",
     "library_group": "Biblioteca",
-    "render_size": "{{chapters}} cap. · {{lines}} liñas · {{words}} palabras"
+    "render_size": "{{chapters}} cap. · {{lines}} liñas · {{words}} palabras",
+    "longform_active": "Hai un traballo longo en curso. Téntao de novo cando remate.",
+    "project_unavailable": "Este proxecto xa non está dispoñible."
   },
   "projectActions": {
     "open_discard_inputs": "Queres abrir «{{name}}»? Substituirase o borrador actual e borrarase a selección de ficheiros multimedia e subtítulos.",

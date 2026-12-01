@@ -1272,7 +1272,9 @@ _MISSING_COMPILER_MARKERS = (
 
 def _output_shows_missing_compiler(lines: Iterable[str]) -> bool:
     """True when a failing build's own output says no compiler is installed."""
-    text = "\n".join(lines).lower()
+    # Build tools wrap long messages across lines ("... 14.0 or greater is\n
+    # required"), so compare with all whitespace collapsed (#4559).
+    text = " ".join(" ".join(lines).split()).lower()
     return any(marker in text for marker in _MISSING_COMPILER_MARKERS)
 
 
