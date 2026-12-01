@@ -373,6 +373,7 @@ POST /system/logs/clear
 POST /system/logs/tauri/clear
 POST /system/network/disable
 POST /system/network/enable
+POST /system/network/rotate-pin
 POST /system/set-env
 POST /system/shutdown-intent
 POST /system/tailscale/disable
