@@ -44,6 +44,10 @@ const IntegrationsPage = lazyRouteComponent(
   () => import('@/features/integrations/integrations-page'),
   'IntegrationsPage',
 );
+const ApiActivityPage = lazyRouteComponent(
+  () => import('@/features/api-activity/api-activity-page'),
+  'ApiActivityPage',
+);
 const IntegrationDetailPage = lazyRouteComponent(
   () => import('@/features/integrations/integration-detail-page'),
   'IntegrationDetailPage',
@@ -167,6 +171,11 @@ export const integrationsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/integrations',
   component: IntegrationsPage,
+});
+export const apiActivityRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/api-activity',
+  component: ApiActivityPage,
 });
 export const integrationDetailRoute = createRoute({
   getParentRoute: () => rootRoute,
@@ -310,6 +319,7 @@ export const routeTree = rootRoute.addChildren([
   callsRoute,
   workflowsRoute,
   integrationsRoute,
+  apiActivityRoute,
   integrationDetailRoute,
   batchRoute,
   galleryRoute,

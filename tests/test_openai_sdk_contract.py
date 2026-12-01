@@ -860,3 +860,46 @@ def test_large_models_response_is_valid_compressed_body_over_the_wire(engine):
     assert zlib.decompress(raw, 31)[:1] == b"{"
     assert length is None or int(length) == len(raw)
     assert tc.get("/v1/models", headers={"Accept-Encoding": "gzip"}).json()["object"] == "list"
+
+
+def test_native_pcm_stays_queued_until_its_first_inference_step(engine, monkeypatch):
+    """API Activity shows Generating only once the worker runs, not while admitted."""
+    from api.routers import openai_compat
+    from core.api_activity import store
+
+    worker = openai_compat.ThreadPoolExecutor(max_workers=1)
+    monkeypatch.setattr(openai_compat, "_native_pcm_worker", worker)
+    real_run = openai_compat.run_on_gpu_pool_guarded
+    stages = []
+
+    def stage():
+        rows = [r for r in store.snapshot()["requests"]
+                if r["status"] == "running" and r["path"] == "/v1/audio/speech"]
+        return rows[0]["stage"] if rows else None
+
+    async def run(fn, **kwargs):
+        stages.append(("submitted", stage()))
+        return await real_run(fn, **kwargs)
+
+    def chunks(self, text, **kwargs):
+        stages.append(("first step", stage()))
+        yield torch.zeros(1, 4800)
+
+    monkeypatch.setattr(openai_compat, "run_on_gpu_pool_guarded", run)
+    monkeypatch.setattr(engine, "can_stream", lambda self, **kw: True, raising=False)
+    monkeypatch.setattr(engine, "stream_audio", chunks, raising=False)
+    from main import app
+
+    http = TestClient(app, client=("127.0.0.1", 50000))
+    try:
+        ok = http.post("/v1/audio/speech", json={
+            "model": "tts-1", "voice": "alloy", "input": "Hello.",
+            "response_format": "pcm", "stream_format": "audio",
+        })
+        assert ok.status_code == 200
+    finally:
+        worker.shutdown()
+    native = [entry for entry in stages if entry[0] == "first step"]
+    assert native == [("first step", "generating")]
+    first_submit = stages[stages.index(native[0]) - 1]
+    assert first_submit == ("submitted", "queued")

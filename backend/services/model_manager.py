@@ -904,7 +904,8 @@ async def run_on_gpu_pool_guarded(fn, *, what: str = "GPU job",
                 _fire_abandon_callback()
 
     from core.render_trace import bind as bind_render_trace
-    concurrent_fut = ex.submit(bind_render_trace(diagnostic_reports.bind_callable(_job, diagnostic_epoch)))
+    from core.api_activity import bind as bind_api_activity
+    concurrent_fut = ex.submit(bind_api_activity(bind_render_trace(diagnostic_reports.bind_callable(_job, diagnostic_epoch))))
     fut = asyncio.wrap_future(concurrent_fut, loop=loop)
 
     def _abandon() -> None:
@@ -3381,6 +3382,8 @@ async def get_model(*, allow_load: bool = True):
         if model is None:
             from core.run_sentinel import touch_activity
             touch_activity("model_load", "omnivoice-tts")
+            from core.api_activity import update_current
+            update_current(stage="loading_model")
             model = _load_model_exclusive()
         return model
 
@@ -3391,6 +3394,8 @@ async def get_model(*, allow_load: bool = True):
             # started so an unclean death is attributable by the next run.
             from core.run_sentinel import touch_activity
             touch_activity("model_load", "omnivoice-tts")
+            from core.api_activity import update_current
+            update_current(stage="loading_model")
             model = await _load_model_with_timeout()
     return model
 

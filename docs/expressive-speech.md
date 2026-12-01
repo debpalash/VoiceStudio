@@ -119,6 +119,8 @@ fields are `paragraph_gap_ms` (0–5000 ms) and `trim_engine_silence` on
 
 **PLS lexicons.** **Export PLS** saves the dictionary's enabled entries as a W3C Pronunciation Lexicon (`.pls`); a lexicon holds one language, so a dictionary with entries for several languages must be exported as JSON. A deletion override (empty replacement) exports as an empty `<alias/>`. **Import** also takes `.pls` and `.xml` lexicons, so pronunciation dictionaries made for ElevenLabs, Azure or Google speech carry over. `<alias>` becomes a respelling, an IPA `<phoneme>` an IPA entry, and a CMU ARPABET `<phoneme>` (`x-cmu`, `cmu-arpabet`) a CMU entry; when a word has several readings, the one marked `prefer="true"` wins across aliases and phonemes, otherwise the first usable one. Entries take the lexicon's `xml:lang` as their language. Phonemes in other alphabets, such as X-SAMPA, or that the dictionary would reject give way to the word's next reading or are left out, and the import says how many. A lexicon with a DOCTYPE or entity declarations is refused. Over the API, `GET /pronunciation/export?format=pls` returns the lexicon, and `POST /pronunciation/parse-pls` with `{"text": ...}` returns entries for `/pronunciation/import` without saving anything.
 
+The dictionary file picker supports UTF-8 and UTF-16 with a byte-order mark.
+
 Spoken text is normalized first, then saved respellings and explicit inline
 overrides are resolved before sentence splitting or synthesis. Respellings are
 not processed a second time. Async speech requests read the current saved
