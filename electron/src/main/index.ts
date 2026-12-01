@@ -247,6 +247,9 @@ async function tearDownNativeResources(): Promise<void> {
 
 function beginOrderlyQuit(flushPersistence = true): Promise<void> {
   if (quitPreparation) return quitPreparation;
+  // An installer asks the app to close and force-kills it shortly after: an
+  // orderly quit is not a crash even if the renderer flush outlasts that.
+  diagnostics?.endSession();
   quitPreparation = (async () => {
     if (flushPersistence) await flushRendererPersistence();
     const teardown = tearDownNativeResources();
@@ -337,8 +340,11 @@ function createWindow(): BrowserWindow {
     publishDiscovery();
   });
   win.on('session-end', () => {
-    // Windows is logging off or shutting down: never hide the window instead.
+    // Windows is logging off, shutting down or restarting: never hide the
+    // window instead. Windows may end the process as soon as this returns,
+    // before the orderly quit runs, so retire the crash marker now.
     sessionEnding = true;
+    diagnostics?.endSession();
   });
   win.on('close', (event) => {
     const action = decideWindowClose({
