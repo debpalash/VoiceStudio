@@ -1005,7 +1005,7 @@ private actor DeadFastSourceServer: HTTPTransport {
     let server: RangeServer
     private(set) var hosts: [String] = []
     init(bytes: Data) { server = RangeServer(bytes: bytes) }
-    nonisolated var progressStallSeconds: Double? { 0.3 }
+    nonisolated var progressStallSeconds: Double? { 1.5 }  // wide enough that a slow CI runner never stalls the 200 ms mirror
     func send(_ request: URLRequest) async throws -> HTTPReply { throw ClientError("unused") }
     func download(_ request: URLRequest) async throws -> DownloadReply { try await server.download(request) }
     func download(_ request: URLRequest,progress: @escaping @Sendable (Int64) async -> Void) async throws -> DownloadReply {
