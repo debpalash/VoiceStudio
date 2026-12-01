@@ -1346,7 +1346,7 @@ export class BackendSupervisor extends EventEmitter<{
   /** The user cancelled this launch's setup: start() must not restart it or call it failed. */
   private setupCancelled = false;
   /** Why the existing runtime was unusable; kept in the log tail across the repair it starts. */
-  private unusableRuntimeNote: string | undefined;
+  private unusableRuntimeNote: { project: string; text: string } | undefined;
   private setupPhase: BackendStatus['setupPhase'] = 'checking';
   private readonly setupProgress = new SetupProgressTracker();
   private readonly setupLog = new SetupLog(join(app.getPath('userData'), 'setup.log'));
@@ -1664,12 +1664,17 @@ export class BackendSupervisor extends EventEmitter<{
             // so a rebuild that does not help still says why (BROKEN_VENV).
             this.unusableRuntimeNote =
               previouslyInstalled && reason
-                ? scrubText(`The Python environment in ${project} is not usable: ${reason}.`)
+                ? {
+                    project,
+                    text: scrubText(
+                      `The Python environment in ${project} is not usable: ${reason}.`,
+                    ),
+                  }
                 : undefined;
             if (this.unusableRuntimeNote) {
-              this.pushLog('out', this.unusableRuntimeNote);
+              this.pushLog('out', this.unusableRuntimeNote.text);
               // pushLog records the setup log only while installing; this runs before.
-              this.setupLog.append(this.unusableRuntimeNote);
+              this.setupLog.append(this.unusableRuntimeNote.text);
             }
             this.runtimeRepairFailed = action === 'repair_failed';
             this.runtimeInterrupted = await runtimeInstallInterrupted(project);
@@ -1782,7 +1787,10 @@ export class BackendSupervisor extends EventEmitter<{
     this.startedAt = Date.now();
     this.log.length = 0;
     // The reason this repair runs stays readable on the setup screen.
-    if (this.unusableRuntimeNote) this.log.push(this.unusableRuntimeNote);
+    // Only for the project it describes: a moved runtime location starts clean.
+    if (this.unusableRuntimeNote && samePath(this.unusableRuntimeNote.project, project))
+      this.log.push(this.unusableRuntimeNote.text);
+    else this.unusableRuntimeNote = undefined;
     this.childLog.length = 0;
     this.childErrorLog.length = 0;
     this.setupIssue = undefined;

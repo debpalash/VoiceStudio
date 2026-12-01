@@ -513,6 +513,46 @@ it('leaves a cancelled automatic repair to Resume without reinstalling or report
   }
 });
 
+it('drops the unusable-runtime reason when setup runs for another location', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => {
+      throw new Error('no backend');
+    }),
+  );
+  vi.stubEnv('OMNIVOICE_BACKEND_CMD', '');
+  vi.stubEnv('VOICESTUDIO_SKIP_BACKEND', '');
+  mocks.previouslyInstalled.mockResolvedValue(true);
+  mocks.install.mockImplementation(
+    (_bundle: string, _project: string, _uv: string | null, _run: unknown, signal: AbortSignal) =>
+      new Promise((_resolve, reject) =>
+        signal.addEventListener('abort', () => reject(signal.reason), { once: true }),
+      ),
+  );
+  const supervisor = new BackendSupervisor();
+  const note = 'is not usable: its Python interpreter is missing.';
+  try {
+    await supervisor.start();
+    await vi.waitFor(() => expect(mocks.install).toHaveBeenCalledOnce());
+    expect(supervisor.status.logTail.some((line) => line.includes(note))).toBe(true);
+    mocks.interrupted.mockResolvedValue(true);
+    await supervisor.restart(); // Cancel
+    expect(supervisor.status.stage).toBe('setup_required');
+
+    // The user moves the runtime elsewhere: the old diagnosis does not describe it.
+    (supervisor as unknown as { runtimeProject: string }).runtimeProject = join(
+      tmpdir(),
+      'voicestudio-other-runtime',
+      'project',
+    );
+    void supervisor.setupRuntime();
+    await vi.waitFor(() => expect(mocks.install).toHaveBeenCalledTimes(2));
+    expect(supervisor.status.logTail.some((line) => line.includes(note))).toBe(false);
+  } finally {
+    await supervisor.shutdown();
+  }
+});
+
 it('lets a Cancel during the failure handler keep its Resume screen', async () => {
   vi.stubGlobal(
     'fetch',
