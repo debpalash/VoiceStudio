@@ -398,8 +398,9 @@ public actor ModelStore {
                         try? FileManager.default.removeItem(at: reply.file)
                         throw ModelRangeUnsupported()
                     }
-                    if reply.status == 200 && count == file.size { return reply }
-                    if reply.status == 206 && count == end-offset+1 && reply.headers["content-range"] == "bytes \(offset)-\(end)/\(file.size)" { return reply }
+                    // A validated answer ends a demotion even when it was too quick to sample a rate.
+                    if reply.status == 200 && count == file.size { if sourceRates[host] == 0 { sourceRates[host] = nil }; return reply }
+                    if reply.status == 206 && count == end-offset+1 && reply.headers["content-range"] == "bytes \(offset)-\(end)/\(file.size)" { if sourceRates[host] == 0 { sourceRates[host] = nil }; return reply }
                     try? FileManager.default.removeItem(at: reply.file)
                     if reply.status == 429 || reply.status == 408 || reply.status == 403 || (500...599).contains(reply.status) {
                         if let raw = reply.headers["retry-after"] {

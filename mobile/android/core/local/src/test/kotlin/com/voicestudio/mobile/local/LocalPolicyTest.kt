@@ -130,6 +130,40 @@ class LocalPolicyTest {
             assertEquals(1,deadRequests.get())
         }}
     }
+    @Test fun aSourceThatDeliversAgainIsNoLongerDemoted() = runTest {
+        fun respond(request: okhttp3.mockwebserver.RecordedRequest): MockResponse {
+            val range=request.getHeader("Range") ?: return MockResponse().setBody(Buffer().write(payload))
+            val bounds=range.removePrefix("bytes=").split('-').map {it.toInt()}
+            return MockResponse().setResponseCode(206).setHeader("Content-Range","bytes ${bounds[0]}-${bounds[1]}/${payload.size}").setBody(Buffer().write(payload.copyOfRange(bounds[0],bounds[1]+1)))
+        }
+        MockWebServer().use {first -> MockWebServer().use {second ->
+            val phase=java.util.concurrent.atomic.AtomicInteger(1)
+            val firstRequests=java.util.concurrent.atomic.AtomicInteger()
+            first.dispatcher=object:okhttp3.mockwebserver.Dispatcher() {
+                override fun dispatch(request: okhttp3.mockwebserver.RecordedRequest): MockResponse {
+                    if(phase.get()==3) firstRequests.incrementAndGet()
+                    // Phase 1: it stops answering and is demoted. Later it answers at once.
+                    return if(phase.get()==1) MockResponse().setSocketPolicy(okhttp3.mockwebserver.SocketPolicy.NO_RESPONSE) else respond(request)
+                }
+            }
+            second.dispatcher=object:okhttp3.mockwebserver.Dispatcher() {
+                override fun dispatch(request: okhttp3.mockwebserver.RecordedRequest): MockResponse =
+                    // Phase 2: a retry status, which does not demote this source.
+                    if(phase.get()==2) MockResponse().setResponseCode(503) else respond(request).setHeadersDelay(150,TimeUnit.MILLISECONDS)
+            }
+            first.start();second.start()
+            val d=ModelDownloads(File(temporary.root,"models"),gate(),8_000_000_000,{true},{Long.MAX_VALUE},
+                OkHttpClient.Builder().followRedirects(false).readTimeout(1,TimeUnit.SECONDS).build(),
+                listOf(first.url("/").toString(),second.url("/").toString()),true,chunkSize=256)
+            d.download(model().copy(id="one"),false)
+            phase.set(2)
+            d.download(model().copy(id="two"),false)  // delivered by the first source again
+            phase.set(3)
+            d.download(model().copy(id="three"),false)
+            assertTrue(d.installed(model().copy(id="three")))
+            assertEquals(1,firstRequests.get())
+        }}
+    }
     @Test fun parallelUnsupportedRangesFallBackToOneWholeStream() = runTest {
         MockWebServer().use {server ->
             val bytes=ByteArray(1024) {(it%251).toByte()}

@@ -1030,6 +1030,37 @@ private actor DeadFastSourceServer: HTTPTransport {
     #expect(await store.installed(model))
 }
 
+private actor RecoveringSourceServer: HTTPTransport {
+    let server: RangeServer
+    private(set) var hosts: [String] = []
+    init(bytes: Data) { server = RangeServer(bytes: bytes) }
+    func send(_ request: URLRequest) async throws -> HTTPReply { throw ClientError("unused") }
+    func download(_ request: URLRequest) async throws -> DownloadReply {
+        let host = request.url?.host ?? ""
+        hosts.append(host)
+        switch hosts.count {
+        case 1: throw URLError(.networkConnectionLost)  // Hugging Face fails: demoted
+        case 2: try await Task.sleep(for: .milliseconds(150))  // the mirror measures a rate
+        case 3:  // the mirror answers a retry status, which does not demote it
+            let empty = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            try Data().write(to: empty)
+            return DownloadReply(file: empty,status: 503,headers: [:])
+        default: break  // Hugging Face answers again, too quickly to sample a rate
+        }
+        return try await server.download(request)
+    }
+}
+@Test func aSourceThatDeliversAgainIsNoLongerDemoted() async throws {
+    let root = try localDirectory(); defer { try? FileManager.default.removeItem(at: root) }
+    let bytes = Data("model-fixture".utf8),server = RecoveringSourceServer(bytes: bytes)
+    let store = try ModelStore(root: root,available: { _ in 100_000_000_000 })
+    for id in ["first","second","third"] {
+        try await store.download(try localFixture(bytes: bytes,id: id),wifi: { true },transport: server)
+    }
+    // After Hugging Face delivered the second model, the third starts there again.
+    #expect(await server.hosts == ["huggingface.co","hf-mirror.com","hf-mirror.com","huggingface.co","huggingface.co"])
+}
+
 private actor IgnoredRangeServer: HTTPTransport {
     let server: RangeServer
     let count: Int

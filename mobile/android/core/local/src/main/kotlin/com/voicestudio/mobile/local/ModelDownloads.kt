@@ -324,6 +324,8 @@ class ModelDownloads internal constructor(
                     transfer(endpoint,model,file,partial,allowMobile,{report(it,"downloading",0)},lower,upper,wholeFile)
                     val elapsed=(System.nanoTime()-before)/1e9
                     if(elapsed>=0.1&&partial.length()>initial) sourceRates[endpoint]=(partial.length()-initial)/elapsed
+                    // A delivered answer ends a demotion even when it was too quick to sample a rate.
+                    else if(sourceRates[endpoint]==0.0) sourceRates.remove(endpoint)
                     diagnostic(model,"received",endpoint.toHttpUrl().host,null)
                     return
                 }
