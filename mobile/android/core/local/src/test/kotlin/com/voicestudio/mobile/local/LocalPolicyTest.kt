@@ -94,6 +94,42 @@ class LocalPolicyTest {
             assertArrayEquals(bytes,File(temporary.root,"models/fixture/weights.bin").readBytes())
         }
     }
+    @Test fun stalledSourceIsNotTriedFirstAgain() = runTest {
+        val first=ByteArray(1024) {(it%251).toByte()}
+        val parallel=model().let {it.copy(files=listOf(it.files.single().copy(size=first.size.toLong(),sha256=hash(first))),totalBytes=first.size.toLong())}
+        val serial=model().let {it.copy(id="second",files=listOf(it.files.single().copy(path="a.bin"),it.files.single().copy(path="b.bin")),totalBytes=payload.size*2L)}
+        fun respond(request: okhttp3.mockwebserver.RecordedRequest): MockResponse {
+            val body=if(request.path!!.endsWith("weights.bin")) first else payload
+            val range=request.getHeader("Range") ?: return MockResponse().setBody(Buffer().write(body))
+            val bounds=range.removePrefix("bytes=").split('-').map {it.toInt()}
+            return MockResponse().setResponseCode(206).setHeader("Content-Range","bytes ${bounds[0]}-${bounds[1]}/${body.size}").setBody(Buffer().write(body.copyOfRange(bounds[0],bounds[1]+1)))
+        }
+        MockWebServer().use {fast -> MockWebServer().use {slow ->
+            val dead=java.util.concurrent.atomic.AtomicBoolean(false)
+            val deadRequests=java.util.concurrent.atomic.AtomicInteger()
+            fast.dispatcher=object:okhttp3.mockwebserver.Dispatcher() {
+                override fun dispatch(request: okhttp3.mockwebserver.RecordedRequest): MockResponse {
+                    if(dead.get()) {deadRequests.incrementAndGet();return MockResponse().setSocketPolicy(okhttp3.mockwebserver.SocketPolicy.NO_RESPONSE)}
+                    return respond(request).setHeadersDelay(150,TimeUnit.MILLISECONDS)
+                }
+            }
+            slow.dispatcher=object:okhttp3.mockwebserver.Dispatcher() {
+                override fun dispatch(request: okhttp3.mockwebserver.RecordedRequest)=respond(request).setHeadersDelay(400,TimeUnit.MILLISECONDS)
+            }
+            fast.start();slow.start()
+            val d=ModelDownloads(File(temporary.root,"models"),gate(),8_000_000_000,{true},{Long.MAX_VALUE},
+                OkHttpClient.Builder().followRedirects(false).readTimeout(1,TimeUnit.SECONDS).build(),
+                listOf(fast.url("/").toString(),slow.url("/").toString()),true,chunkSize=256)
+            // Parallel ranges measure both sources; the first one is faster.
+            d.download(parallel,false)
+            // Then it stops answering: its first file waits for a read timeout and completes on
+            // the other source, and the second file must not wait on the dead source again.
+            dead.set(true)
+            d.download(serial,false)
+            assertTrue(d.installed(serial))
+            assertEquals(1,deadRequests.get())
+        }}
+    }
     @Test fun parallelUnsupportedRangesFallBackToOneWholeStream() = runTest {
         MockWebServer().use {server ->
             val bytes=ByteArray(1024) {(it%251).toByte()}

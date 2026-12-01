@@ -1000,6 +1000,36 @@ private actor ConnectivityWaitServer: HTTPTransport {
     #expect(await store.installed(model))
 }
 
+/// Hugging Face measures faster on the first range, then stops sending bytes.
+private actor DeadFastSourceServer: HTTPTransport {
+    let server: RangeServer
+    private(set) var hosts: [String] = []
+    init(bytes: Data) { server = RangeServer(bytes: bytes) }
+    nonisolated var progressStallSeconds: Double? { 0.3 }
+    func send(_ request: URLRequest) async throws -> HTTPReply { throw ClientError("unused") }
+    func download(_ request: URLRequest) async throws -> DownloadReply { try await server.download(request) }
+    func download(_ request: URLRequest,progress: @escaping @Sendable (Int64) async -> Void) async throws -> DownloadReply {
+        let host = request.url?.host ?? ""
+        hosts.append(host)
+        if host == "huggingface.co" {
+            if hosts.count > 1 { try await Task.sleep(for: .seconds(3600)) }
+            try await Task.sleep(for: .milliseconds(120))
+        } else { try await Task.sleep(for: .milliseconds(200)) }
+        return try await server.download(request)
+    }
+}
+@Test func stalledSourceIsNotTriedFirstAgain() async throws {
+    let root = try localDirectory(); defer { try? FileManager.default.removeItem(at: root) }
+    let bytes = Data(repeating: 29,count: 8_388_608+100),model = try localFixture(bytes: bytes)
+    let store = try ModelStore(root: root,available: { _ in 100_000_000_000 }),server = DeadFastSourceServer(bytes: bytes)
+    try await store.download(model,wifi: { true },transport: server)
+    // Range 1 stalls on Hugging Face and completes on the mirror; the tail must start
+    // on the mirror instead of waiting out another stall on the faster-measured source.
+    let hosts = await server.hosts
+    #expect(hosts == ["huggingface.co","huggingface.co","hf-mirror.com","hf-mirror.com"])
+    #expect(await store.installed(model))
+}
+
 private actor IgnoredRangeServer: HTTPTransport {
     let server: RangeServer
     let count: Int

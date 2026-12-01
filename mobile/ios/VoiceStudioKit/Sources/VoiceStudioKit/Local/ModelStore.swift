@@ -363,7 +363,9 @@ public actor ModelStore {
             var retryAfter: Int?
             let fixedHost = file.url.flatMap { URL(string: $0)?.host }
             let hosts = fixedHost != nil && fixedHost != "huggingface.co" ? [fixedHost!] : ["huggingface.co","hf-mirror.com"]
-            let sources = hosts.allSatisfy { sourceRates[$0] != nil } ? hosts.sorted { sourceRates[$0,default: 0] > sourceRates[$1,default: 0] } : (offset >= max(16_777_216,transport.preferredRangeBytes) ? Array(hosts.reversed()) : hosts)
+            let ordered = hosts.allSatisfy { sourceRates[$0] != nil } ? hosts.sorted { sourceRates[$0,default: 0] > sourceRates[$1,default: 0] } : (offset >= max(16_777_216,transport.preferredRangeBytes) ? Array(hosts.reversed()) : hosts)
+            // A source demoted after a stall or network failure goes last until it delivers again.
+            let sources = ordered.filter { sourceRates[$0] != 0 }+ordered.filter { sourceRates[$0] == 0 }
             for host in sources where !permanent.contains(host) {
                 try Task.checkCancellation(); try checkPermission(model)
                 if let until = sourceCooldowns[host],until > Date() { try await Task.sleep(for: .seconds(until.timeIntervalSinceNow)) }
@@ -414,7 +416,12 @@ public actor ModelStore {
                 catch is CancellationError { throw CancellationError() }
                 catch let error as HistoricalModelDownloadFailure { if lastFailure == nil { lastFailure = error }; permanent.insert(host) }
                 catch let error as ClientError { if lastFailure == nil { lastFailure = error }; permanent.insert(host) }
-                catch { if Task.isCancelled { throw CancellationError() }; lastFailure = error }
+                catch {
+                    if Task.isCancelled { throw CancellationError() }
+                    // A source that stalled or dropped the connection loses its measured
+                    // rate, so the next range or attempt tries the other source first.
+                    lastFailure = error; sourceRates[host] = 0
+                }
             }
             // Test/application-level validation failures are permanent; network failures are retried.
             if permanent.count == hosts.count { throw lastFailure ?? ClientError("mobile.local.download_failed") }
