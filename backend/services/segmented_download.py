@@ -29,8 +29,9 @@ import httpx
 
 from services.hf_auth import host_gets_auth as _host_gets_auth
 from core.url_safety import UnsafeURLError, check_public_url
-from services.public_download_transport import PublicDownloadTransport
+from services.public_download_transport import PinnedLookupRefused, PublicDownloadTransport
 from services import _download_policy
+from services._download_policy import DestinationCheckIncomplete
 
 _DEFAULT_CONNECTIONS = 8
 _MIN_SEGMENT_BYTES = 4 * 1024 * 1024   # don't split below this — overhead > gain
@@ -44,6 +45,36 @@ class DownloadCancelled(Exception):
 
 class DownloadIntegrityError(ValueError):
     """Verified bytes were corrupt; never install them through a fallback."""
+
+
+class AcceleratorUnavailable(RuntimeError):
+    """This network cannot carry an address-pinned transfer; use the plain one.
+
+    Raised when the wire lookup for an already accepted host does not finish
+    (resolver error, timeout), or when the starting URL - the Hub client's own
+    answer, which the plain downloader fetches anyway - resolves only to
+    non-public addresses, as a VPN or proxy app's fake-IP DNS does. Neither
+    names a destination the accelerator discovered, so the install hands over.
+    """
+
+
+def _origin(value: str) -> tuple:
+    url = httpx.URL(value)
+    return url.scheme, url.raw_host.lower(), url.port or (443 if url.scheme == "https" else 80)
+
+
+async def _send(client, request, auth, origin_url, *, stream=False):
+    try:
+        return await client.send(request, auth=auth, stream=stream, follow_redirects=False)
+    except DestinationCheckIncomplete as error:
+        raise AcceleratorUnavailable("the address-pinned lookup did not complete") from error
+    except PinnedLookupRefused as error:
+        if _origin(str(request.url)) != _origin(origin_url):
+            raise  # A redirect target that now resolves privately: refuse it.
+        raise AcceleratorUnavailable(
+            "this network resolves the download host to non-public addresses "
+            "(a VPN or proxy app's fake-IP mode)"
+        ) from error
 
 
 def _auth_headers(url: str, token: Optional[str]) -> dict:
@@ -80,7 +111,7 @@ def _hop_request(client, method, url, token, origin_url, *, headers=None):
 @asynccontextmanager
 async def _hop_stream(client, url, token, origin_url, *, headers=None):
     request, auth = _hop_request(client, "GET", url, token, origin_url, headers=headers)
-    response = await client.send(request, auth=auth, stream=True, follow_redirects=False)
+    response = await _send(client, request, auth, origin_url, stream=True)
     try:
         yield response
     finally:
@@ -102,7 +133,7 @@ async def _resolve(client: httpx.AsyncClient, url: str, token: Optional[str], ma
         _require_safe_client(client, cur)
         if isinstance(client, httpx.AsyncClient):
             request, auth = _hop_request(client, "HEAD", cur, token, url)
-            r = await client.send(request, auth=auth, follow_redirects=False)
+            r = await _send(client, request, auth, url)
         else:
             r = await client.head(cur, headers=_auth_headers(cur, token), follow_redirects=False)
         if r.status_code in (301, 302, 303, 307, 308) and "location" in r.headers:
@@ -369,8 +400,10 @@ async def _gather_or_cancel(coros) -> None:
             if cancelled_during_cleanup:
                 raise asyncio.CancelledError()
         failures = [task.exception() for task in tasks if not task.cancelled() and task.exception() is not None]
-        # Known refusals beat cancellation; an interrupted check cannot become
-        # an ordinary range error eligible for the unpinned legacy fallback.
+        # Known refusals beat cancellation; an interrupted redirect check cannot
+        # become an ordinary range error eligible for the unpinned legacy
+        # fallback. Re-resolving an accepted host never marks the scope (see
+        # PublicDownloadTransport), so cancelling it surfaces the real failure.
         for terminal in (UnsafeURLError, DownloadCancelled):
             for error in failures:
                 if isinstance(error, terminal):
