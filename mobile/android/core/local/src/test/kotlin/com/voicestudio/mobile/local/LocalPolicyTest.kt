@@ -148,8 +148,9 @@ class LocalPolicyTest {
             }
             second.dispatcher=object:okhttp3.mockwebserver.Dispatcher() {
                 override fun dispatch(request: okhttp3.mockwebserver.RecordedRequest): MockResponse =
-                    // Phase 2: a retry status, which does not demote this source.
-                    if(phase.get()==2) MockResponse().setResponseCode(503) else respond(request).setHeadersDelay(150,TimeUnit.MILLISECONDS)
+                    // Phase 2: a retry status, which does not demote this source. Its slow
+                    // measured rate keeps the order fixed even if the recovery is sampled.
+                    if(phase.get()==2) MockResponse().setResponseCode(503) else respond(request).setHeadersDelay(600,TimeUnit.MILLISECONDS)
             }
             first.start();second.start()
             val d=ModelDownloads(File(temporary.root,"models"),gate(),8_000_000_000,{true},{Long.MAX_VALUE},

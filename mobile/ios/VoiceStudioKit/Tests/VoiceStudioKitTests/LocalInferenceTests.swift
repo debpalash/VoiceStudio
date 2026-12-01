@@ -1040,7 +1040,9 @@ private actor RecoveringSourceServer: HTTPTransport {
         hosts.append(host)
         switch hosts.count {
         case 1: throw URLError(.networkConnectionLost)  // Hugging Face fails: demoted
-        case 2: try await Task.sleep(for: .milliseconds(150))  // the mirror measures a rate
+        // The mirror measures a slow rate, so the recovered source ranks first even if a
+        // slow runner samples its answer too.
+        case 2: try await Task.sleep(for: .milliseconds(1000))
         case 3:  // the mirror answers a retry status, which does not demote it
             let empty = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
             try Data().write(to: empty)
