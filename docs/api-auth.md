@@ -200,6 +200,13 @@ The bundled UI uses a narrower protocol:
 3. `DELETE /api/auth/session` revokes the session. Removing or rotating
    `OMNIVOICE_API_KEY`, backend restart, explicit logout, and the eight-hour
    deadline also invalidate it.
+4. `GET /api/auth/whoami` reports the calling credential's tier as
+   `{"kind", "capabilities", "transport"}`, so a client (or an integration)
+   can ask what it may do instead of provoking a `403` on a real route. It
+   never echoes a token, a PIN, an API key or a session id. The route sits
+   behind the usual credential gates: when an API key or a share PIN is
+   configured, a remote caller with no credential gets `401` from the gate,
+   which is itself the answer (sign in first).
 
 Choosing **Use local** discards the current stored bearer session, including
 one created by testing an unsaved backend URL. The stored session is revoked

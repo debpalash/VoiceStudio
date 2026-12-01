@@ -7606,6 +7606,26 @@
     ]
    }
   },
+  "/api/auth/whoami": {
+   "get": {
+    "description": "Report the caller's own resolved tier.\n\nThe capability document advertises the auth routes, and the 403 wording\nalready differs per tier, so a client can discover what it may do -- but\nonly by provoking an error on a real route. This answers the question\ndirectly for every tier, anonymous included, and echoes no credential.",
+    "operationId": "whoami_api_auth_whoami_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Whoami",
+    "tags": [
+     "auth"
+    ]
+   }
+  },
   "/api/auth/ws-ticket": {
    "post": {
     "operationId": "create_ws_ticket_api_auth_ws_ticket_post",
@@ -23193,6 +23213,23 @@
      }
     },
     "summary": "Network Enable"
+   }
+  },
+  "/system/network/rotate-pin": {
+   "post": {
+    "description": "Issue a new share PIN without closing the listener (see network_share.rotate_pin).",
+    "operationId": "network_rotate_pin_system_network_rotate_pin_post",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Network Rotate Pin"
    }
   },
   "/system/network/state": {
