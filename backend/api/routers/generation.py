@@ -2078,6 +2078,8 @@ async def generate_speech(
     sampling_defaults = tts_defaults(engine_id)
     try:
         backend_cls = get_backend_class(engine_id)
+        from core.api_activity import update_current
+        update_current(stage="queued", engine=backend_cls.id)
     except ValueError:
         raise HTTPException(
             status_code=400,
@@ -2597,6 +2599,9 @@ async def generate_speech(
 
             def _line(obj) -> bytes:
                 """Encode one streaming synthesis event as a compact NDJSON line."""
+                if obj.get("type") == "error":
+                    from core.api_activity import mark_error_current
+                    mark_error_current()
                 return (json.dumps(obj, separators=(",", ":")) + "\n").encode("utf-8")
 
             try:

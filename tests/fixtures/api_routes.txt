@@ -28,6 +28,7 @@ DELETE /profiles/{profile_id}/attestation
 DELETE /profiles/{profile_id}/consent
 DELETE /projects/{project_id}
 DELETE /pronunciation/{entry_id}
+DELETE /system/api-activity
 GET /.well-known/voicestudio-speech
 GET /api/cloud-sync/devices
 GET /api/cloud-sync/local
@@ -194,6 +195,7 @@ GET /startup/progress
 GET /stats/usage
 GET /sysinfo
 GET /system/activity
+GET /system/api-activity
 GET /system/asr-backends
 GET /system/diagnose
 GET /system/errors/recent

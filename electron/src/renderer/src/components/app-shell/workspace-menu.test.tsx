@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 
 const route = vi.hoisted(() => ({ pathname: '/gallery' }));
@@ -98,6 +98,20 @@ it('closes the compact flyout when choosing the current route again', async () =
   await waitFor(() => expect(screen.queryByRole('link', { name: 'nav.gallery' })).toBeNull());
 });
 
+it('links to API activity from expanded navigation and the compact rail', async () => {
+  const { rerender } = render(<WorkspaceNavigation />);
+  expect(screen.getByRole('link', { name: 'nav.api_activity' })).toHaveAttribute(
+    'href',
+    '/api-activity',
+  );
+  rerender(<WorkspaceNavigation compact />);
+  fireEvent.click(screen.getByRole('button', { name: 'nav.more_workspaces' }));
+  expect(await screen.findByRole('link', { name: 'nav.api_activity' })).toHaveAttribute(
+    'href',
+    '/api-activity',
+  );
+});
+
 it('moves focus between compact group links with arrow keys and returns to the trigger', async () => {
   render(<WorkspaceNavigation compact />);
   const group = screen.getByRole('button', { name: 'nav.voice' });
@@ -121,7 +135,8 @@ it('lets a compact rail keep a workspace pinned and marks More when the current 
   const more = screen.getByRole('button', { name: 'nav.more_workspaces' });
   expect(more).toHaveAttribute('data-active', 'true');
   fireEvent.click(more);
-  const pin = (await screen.findAllByRole('button', { name: 'nav.pin_workspace' })).at(-1)!;
+  const integration = await screen.findByRole('link', { name: 'integrationCatalog.title' });
+  const pin = within(integration.parentElement!).getByRole('button', { name: 'nav.pin_workspace' });
   fireEvent.click(pin);
   expect(pin).toHaveAttribute('aria-pressed', 'true');
   expect(more).toHaveAttribute('data-active', 'false');

@@ -77,11 +77,14 @@ async def test_prewarm_uses_the_model_load_budget_and_calls_ensure_ready(monkeyp
 
     monkeypatch.setattr(gpu_gateway, "_run_local", run_local)
     monkeypatch.setenv("OMNIVOICE_MODEL_LOAD_TIMEOUT", "321")
-    backend = SimpleNamespace(ensure_ready=lambda: None, engine_id="fake")
+    readied = []
+    backend = SimpleNamespace(ensure_ready=lambda: readied.append(True), engine_id="fake")
 
     await gpu_gateway.prewarm(backend=backend, engine="fake")
 
     assert seen["timeout"] == 321.0
-    assert seen["fn"] is backend.ensure_ready
+    # The worker callable reports the load stage, then readies the engine.
+    seen["fn"]()
+    assert readied == [True]
     await gpu_gateway.prewarm(backend=backend, engine="fake", timeout=7)
     assert seen["timeout"] == 7

@@ -51,6 +51,7 @@ AUTH_CALL_NAMES = frozenset(
         "require_admin",
         "require_admin_action",
         "require_admin_media_action",
+        "require_admin_diagnostics",
         "require_loopback",
         "require_local",
         "require_native_access",
