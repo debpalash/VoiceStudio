@@ -121,6 +121,11 @@ async def test_resident_aligners_are_listed_and_unloadable(ab, model_lifecycle, 
     listed = {m["id"]: m for m in model_lifecycle.list_loaded()["models"]}
     assert listed["asr-aligner"]["unloadable"] is True
     assert listed["asr-aligner"]["checkpoint"] == "vi"
+    assert listed["asr-aligner"]["device"] == "mps"
+
+    ab._ALIGN_CACHE[("vi", "cpu")] = (object(), {})
+    listed = {m["id"]: m for m in model_lifecycle.list_loaded()["models"]}
+    assert listed["asr-aligner"]["device"] == "cpu, mps"
 
     result = await model_lifecycle.unload("asr-aligner")
 

@@ -414,7 +414,8 @@ so a slow client cannot inflate it. The backend log records the same values, so 
   after the idle timeout, before a TTS model loads or generates, or from the
   loaded-models **Unload** control (listed as *transcription*). Releasing it
   also frees MLX Whisper's weights and the wav2vec2 word aligner, which
-  otherwise stay resident outside the model. The aligner is listed as *Word
+  otherwise stay resident outside the model. While dictation also uses MLX
+  Whisper, the shared MLX weights stay loaded until dictation is released. The aligner is listed as *Word
   aligner* and has its own **Unload**.
 - **`OMNIVOICE_PRELOAD_TTS_ASR`** exists for a legacy in-process Whisper
   fallback; enabling it costs memory on every start and speeds up nothing on

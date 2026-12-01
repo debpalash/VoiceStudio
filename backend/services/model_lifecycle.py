@@ -277,7 +277,9 @@ def list_loaded() -> dict:
                 "id": "asr-aligner",
                 "name": "Word aligner (wav2vec2)",
                 "checkpoint": ", ".join(sorted({language for language, _ in aligners})),
-                "device": aligners[0][1],
+                # An MPS aligner whose alignment failed stays cached beside
+                # its CPU fallback, so one row can cover several devices.
+                "device": ", ".join(sorted({device for _, device in aligners})),
                 "vram_mb": 0,
                 "unloadable": True,
                 "note": "released with the transcription ASR",
