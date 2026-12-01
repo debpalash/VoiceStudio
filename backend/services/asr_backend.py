@@ -723,6 +723,7 @@ def _harden_speechbrain_lazy_imports() -> None:
 #: aligner is independent of whatever produced the segments, so MLX (which
 #: transcribes on the GPU) reuses exactly the aligner WhisperX would have used.
 _ALIGN_CACHE: dict[tuple[str, str], object] = {}
+_NOT_CACHED = object()
 
 #: Forced alignment is torch/wav2vec2 (not CTranslate2), so unlike Whisper itself
 #: it *can* run on MPS — measured on an M2: 20.3 s vs 28.4 s for a 30 s chunk, with
@@ -746,8 +747,12 @@ def load_align_model(language_code: str, device: str):
         logger.info("%s Keeping native word timestamps.", reason)
         return None
     key = (language_code, device)
-    if key in _ALIGN_CACHE:
-        return _ALIGN_CACHE[key]
+    # One read and a local result: release_align_models() may clear the cache
+    # from another thread at any point, so a second lookup could miss (#4585).
+    cached = _ALIGN_CACHE.get(key, _NOT_CACHED)
+    if cached is not _NOT_CACHED:
+        return cached
+    result: object
     try:
         prepare_audio_imports()
         import whisperx
@@ -755,15 +760,16 @@ def load_align_model(language_code: str, device: str):
         model, metadata = whisperx.load_align_model(
             language_code=language_code, device=device,
         )
-        _ALIGN_CACHE[key] = (model, metadata)
+        result = (model, metadata)
     except Exception as e:  # noqa: BLE001 — missing aligner is normal, not fatal
         logger.info(
             "no wav2vec2 aligner for language=%r on %s (%s); "
             "falling back to Whisper's native word timestamps",
             language_code, device, e,
         )
-        _ALIGN_CACHE[key] = None
-    return _ALIGN_CACHE[key]
+        result = None
+    _ALIGN_CACHE[key] = result
+    return result
 
 
 def loaded_align_models() -> list[tuple[str, str]]:

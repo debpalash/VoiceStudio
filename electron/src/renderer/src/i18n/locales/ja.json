@@ -2931,6 +2931,7 @@
     "memory_management": "メモリ管理",
     "no_models": "モデルがロードされていません",
     "unload": "アンロード",
+    "word_aligner": "単語アライナー (wav2vec2)",
     "flush_caches": "キャッシュをフラッシュする",
     "unload_all_flush": "すべてアンロード + フラッシュ"
   },

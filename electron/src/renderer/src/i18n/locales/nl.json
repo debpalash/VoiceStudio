@@ -2931,6 +2931,7 @@
     "memory_management": "Geheugenbeheer",
     "no_models": "Er zijn geen modellen geladen",
     "unload": "Lossen",
+    "word_aligner": "Woorduitlijning (wav2vec2)",
     "flush_caches": "Caches leegmaken",
     "unload_all_flush": "Alles leegmaken + spoelen"
   },

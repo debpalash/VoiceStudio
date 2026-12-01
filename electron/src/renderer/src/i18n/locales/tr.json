@@ -2931,6 +2931,7 @@
     "memory_management": "Bellek yönetimi",
     "no_models": "Hiçbir model yüklenmedi",
     "unload": "Boşalt",
+    "word_aligner": "Kelime hizalayıcı (wav2vec2)",
     "flush_caches": "Önbellekleri temizle",
     "unload_all_flush": "Tümünü boşalt + temizle"
   },

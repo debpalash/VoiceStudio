@@ -3019,6 +3019,7 @@
     "memory_management": "Memory management",
     "no_models": "No models loaded",
     "unload": "Unload",
+    "word_aligner": "Word aligner (wav2vec2)",
     "flush_caches": "Flush caches",
     "unload_all_flush": "Unload all + flush"
   },

@@ -165,3 +165,44 @@ it('shows the opt-in GGUF resident toggle only when its server is bundled, and s
     expect.objectContaining({ method: 'PUT', body: JSON.stringify({ enabled: true }) }),
   );
 });
+
+it('names the shared word aligner through the translation layer (#4585)', async () => {
+  mock.api.mockImplementation(async (path: string) => {
+    if (path === '/model/loaded')
+      return {
+        count: 2,
+        models: [
+          {
+            id: 'asr-aligner',
+            name: 'Word aligner (wav2vec2)',
+            checkpoint: 'vi',
+            device: 'mps',
+            vram_mb: 0,
+            unloadable: true,
+          },
+          {
+            id: 'translation:nllb',
+            name: 'NLLB-200 Translation',
+            checkpoint: 'nllb',
+            device: 'cpu',
+            vram_mb: 0,
+            unloadable: true,
+          },
+        ],
+      };
+    if (path === '/api/settings/cuda-device') return { value: 'auto', devices: [] };
+    if (path === '/api/settings/compute-device')
+      return { value: 'auto', effective_family: 'cpu', available_families: ['cpu'] };
+    return {};
+  });
+  render(
+    <QueryClientProvider
+      client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}
+    >
+      <PerformanceSettings />
+    </QueryClientProvider>,
+  );
+  expect(await screen.findByText('header.word_aligner')).toBeInTheDocument();
+  expect(screen.queryByText('Word aligner (wav2vec2)')).not.toBeInTheDocument();
+  expect(screen.getByText('NLLB-200 Translation')).toBeInTheDocument();
+});

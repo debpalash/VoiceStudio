@@ -168,3 +168,45 @@ def test_free_vram_never_imports_mlx(mm, monkeypatch):
     mm.free_vram()
 
     assert "mlx.core" not in sys.modules
+
+
+
+@pytest.fixture
+def align_runtime(monkeypatch):
+    loaded = (object(), {})
+    monkeypatch.setitem(sys.modules, "whisperx", SimpleNamespace(load_align_model=lambda **_kw: loaded))
+    monkeypatch.setattr("core.windows_rocm.pipelines.pipeline_error", lambda _device: None)
+    monkeypatch.setattr("core.windows_rocm.pipelines.prepare_audio_imports", lambda: None)
+    return loaded
+
+
+def test_a_release_right_after_a_load_is_stored_returns_the_aligner(ab, monkeypatch, align_runtime):
+    """Unload all can clear the cache between the loader's write and its return."""
+
+    class ReleasedAfterWrite(dict):
+        def __setitem__(self, key, value):
+            super().__setitem__(key, value)
+            self.clear()
+
+    monkeypatch.setattr(ab, "_ALIGN_CACHE", ReleasedAfterWrite())
+
+    assert ab.load_align_model("en", "cpu") == align_runtime
+
+
+def test_a_release_right_after_the_cache_check_returns_the_aligner(ab, monkeypatch, align_runtime):
+    cached = (object(), {})
+
+    class ReleasedAfterCheck(dict):
+        def __contains__(self, key):
+            found = super().__contains__(key)
+            self.clear()
+            return found
+
+        def get(self, key, default=None):
+            value = super().get(key, default)
+            self.clear()
+            return value
+
+    monkeypatch.setattr(ab, "_ALIGN_CACHE", ReleasedAfterCheck({("en", "cpu"): cached}))
+
+    assert ab.load_align_model("en", "cpu") is cached

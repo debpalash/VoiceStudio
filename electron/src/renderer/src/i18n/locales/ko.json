@@ -2931,6 +2931,7 @@
     "memory_management": "메모리 관리",
     "no_models": "로드된 모델이 없습니다.",
     "unload": "언로드",
+    "word_aligner": "단어 정렬기 (wav2vec2)",
     "flush_caches": "캐시 플러시",
     "unload_all_flush": "모두 언로드하고 메모리 비우기"
   },

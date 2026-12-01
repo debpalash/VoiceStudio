@@ -2931,6 +2931,7 @@
     "memory_management": "Speicherverwaltung",
     "no_models": "Keine Modelle geladen",
     "unload": "Entladen",
+    "word_aligner": "Wortausrichtung (wav2vec2)",
     "flush_caches": "Caches leeren",
     "unload_all_flush": "Alles entladen + spülen"
   },

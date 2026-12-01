@@ -360,7 +360,7 @@ function MemoryManagement() {
           <SettingsRow
             key={model.id}
             id={'loaded-' + model.id}
-            title={model.name}
+            title={model.id === 'asr-aligner' ? t('header.word_aligner') : model.name}
             description={[
               model.checkpoint,
               model.device,
