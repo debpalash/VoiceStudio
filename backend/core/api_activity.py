@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import asyncio
 from collections import deque
+from collections.abc import Awaitable, Callable
 from contextvars import ContextVar
 from functools import wraps
 import json
@@ -10,10 +11,14 @@ import logging
 import re
 import threading
 import time
+from typing import TypeVar
 import uuid
 
 from starlette.types import ASGIApp, Receive, Scope, Send
 from starlette.requests import ClientDisconnect
+from starlette.responses import Response
+
+T = TypeVar("T")
 
 STAGES = frozenset({"received", "queued", "loading_model", "generating", "encoding", "streaming"})
 ERROR_CODES = frozenset({"http_error", "internal_error", "client_disconnected", "stream_error"})
@@ -22,7 +27,7 @@ _IDENTIFIER = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]{0,159}\Z")
 logger = logging.getLogger("omnivoice.api_activity")
 
 
-def _identifier(value):
+def _identifier(value: object) -> str | None:
     # Only explicitly supplied model/engine identifiers, never filesystem paths.
     if isinstance(value, str) and _IDENTIFIER.fullmatch(value) and ".." not in value:
         return value
@@ -55,7 +60,10 @@ class RequestActivityStore:
             }
             return identity
 
-    def update(self, identity, *, stage=None, engine=None, model=None, http_status=None, response_bytes=None):
+    def update(
+        self, identity: str, *, stage: str | None = None, engine: str | None = None,
+        model: str | None = None, http_status: int | None = None, response_bytes: int | None = None,
+    ) -> None:
         with self._lock:
             record = self._active.get(identity)
             if record is None:
@@ -70,12 +78,15 @@ class RequestActivityStore:
                 if _identifier(value) is not None:
                     record[key] = value
 
-    def mark_error(self, identity, code="stream_error"):
+    def mark_error(self, identity: str, code: str = "stream_error") -> None:
         with self._lock:
             if identity in self._active and code in ERROR_CODES:
                 self._active[identity]["error_code"] = code
 
-    def finish(self, identity, *, status="completed", http_status=None, response_bytes=0, error_code=None):
+    def finish(
+        self, identity: str, *, status: str = "completed", http_status: int | None = None,
+        response_bytes: int = 0, error_code: str | None = None,
+    ) -> dict | None:
         with self._lock:
             record = self._active.pop(identity, None)
             if record is None:
@@ -105,7 +116,7 @@ class RequestActivityStore:
             records.sort(key=lambda item: item["started_at"], reverse=True)
             return {"requests": records, "dropped": self._dropped, "limit": self.limit}
 
-    def error_response(self, identity, http_status, response_bytes=0):
+    def error_response(self, identity: str, http_status: int, response_bytes: int = 0) -> None:
         """Correlate an error produced by Starlette's outer error boundary."""
         with self._lock:
             for record in reversed(self._recent):
@@ -128,20 +139,20 @@ class RequestActivityStore:
 store = RequestActivityStore()
 
 
-def update_current(*, stage=None, engine=None, model=None):
+def update_current(*, stage: str | None = None, engine: str | None = None, model: str | None = None) -> None:
     current = _CURRENT.get()
     if current is not None:
         activity_store, identity = current
         activity_store.update(identity, stage=stage, engine=engine, model=model)
 
 
-def mark_error_current(code="stream_error"):
+def mark_error_current(code: str = "stream_error") -> None:
     current = _CURRENT.get()
     if current is not None:
         current[0].mark_error(current[1], code)
 
 
-def bind(function):
+def bind(function: Callable[..., T]) -> Callable[..., T]:
     """Carry only activity identity into an executor; leave other contexts alone."""
     current = _CURRENT.get()
     if current is None:
@@ -157,7 +168,7 @@ def bind(function):
     return wrapped
 
 
-def track_error_response(handler):
+def track_error_response(handler: Callable[..., Awaitable[Response]]) -> Callable[..., Awaitable[Response]]:
     """Preserve error-handler responses and their request correlation header."""
     @wraps(handler)
     async def wrapped(request, exc):
@@ -177,7 +188,7 @@ def track_error_response(handler):
     return wrapped
 
 
-def _tracked_path(scope):
+def _tracked_path(scope: Scope) -> tuple[str, str] | None:
     if scope.get("type") != "http" or scope.get("method") != "POST":
         return None
     path = scope.get("path", "")
@@ -215,7 +226,7 @@ class _SseFailureDetector:
         self.oversized = False
         self.failed = False
 
-    def feed(self, chunk):
+    def feed(self, chunk: bytes) -> None:
         for part in chunk.splitlines(keepends=True):
             ended = part.endswith((b"\n", b"\r"))
             if not self.oversized:
@@ -244,11 +255,11 @@ class _SseFailureDetector:
 class ApiActivityMiddleware:
     """Observe the full ASGI response without consuming or retaining request data."""
 
-    def __init__(self, app: ASGIApp, activity_store=store):
+    def __init__(self, app: ASGIApp, activity_store: RequestActivityStore = store) -> None:
         self.app = app
         self.store = activity_store
 
-    async def __call__(self, scope: Scope, receive: Receive, send: Send):
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         tracked = _tracked_path(scope)
         if tracked is None:
             await self.app(scope, receive, send)
@@ -318,7 +329,9 @@ class ApiActivityMiddleware:
             else:
                 outcome, error = "failed", "internal_error"
         except asyncio.CancelledError:
-            outcome, error = "cancelled", "client_disconnected"
+            # Server-side cancellation (shutdown, a timeout) is not a client
+            # disconnect; the transport flags a real disconnect below.
+            outcome, error = "cancelled", None
             raise
         except ClientDisconnect:
             outcome, error = "cancelled", "client_disconnected"

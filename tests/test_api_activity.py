@@ -164,6 +164,7 @@ def test_stream_remains_running_until_final_body_and_counts_only_bytes():
 
 
 def test_concurrent_requests_and_executor_updates_keep_their_own_context():
+    from core import api_activity
     from core.api_activity import ApiActivityMiddleware, RequestActivityStore, bind, update_current
 
     from concurrent.futures import ThreadPoolExecutor
@@ -193,10 +194,15 @@ def test_concurrent_requests_and_executor_updates_keep_their_own_context():
             pass
 
         middleware = ApiActivityMiddleware(app, activity_store=activity)
-        await asyncio.gather(
-            middleware(_scope("/generate"), _receive, send),
-            middleware(_scope("/v1/audio/speech"), _receive, send),
-        )
+        restored = []
+
+        async def request(path):
+            # Each request task must get its previous (empty) binding back.
+            await middleware(_scope(path), _receive, send)
+            restored.append(api_activity._CURRENT.get())
+
+        await asyncio.gather(request("/generate"), request("/v1/audio/speech"))
+        assert restored == [None, None]
         rows = {row["path"]: row for row in activity.snapshot()["requests"]}
         assert rows["/generate"]["engine"] == "omnivoice"
         assert rows["/v1/audio/speech"]["engine"] == "voxcpm2"
@@ -245,6 +251,11 @@ def test_failed_and_cancelled_requests_have_terminal_status_without_error_conten
             await middleware(_scope(), receive, send)
         row, = activity.snapshot()["requests"]
         assert row["status"] == ("cancelled" if outcome in {"cancel", "disconnect"} else "failed")
+        # Only the transport can say the client left; a server cancel says nothing.
+        assert row["error_code"] == {
+            "http_error": "http_error", "exception": "internal_error",
+            "cancel": None, "disconnect": "client_disconnected",
+        }[outcome]
         assert row["finished_at"] is not None
         assert "SECRET" not in json.dumps(row)
 
@@ -372,20 +383,17 @@ def test_activity_read_and_clear_do_not_wait_for_http_worker_capacity(monkeypatc
         limiter = anyio.to_thread.current_default_thread_limiter()
         previous_tokens = limiter.total_tokens
         limiter.total_tokens = 1
-        occupied = threading.Event()
+        loop = asyncio.get_running_loop()
+        occupied = asyncio.Event()
         release = threading.Event()
 
         def busy_handler():
-            occupied.set()
+            loop.call_soon_threadsafe(occupied.set)
             assert release.wait(BARRIER_WATCHDOG_S), "HTTP worker watchdog expired"
-
-        async def wait_until_occupied():
-            while not occupied.is_set():
-                await asyncio.sleep(0.01)
 
         worker = asyncio.create_task(anyio.to_thread.run_sync(busy_handler))
         try:
-            await asyncio.wait_for(wait_until_occupied(), timeout=HANG_GUARD_S)
+            await asyncio.wait_for(occupied.wait(), timeout=HANG_GUARD_S)
             transport = httpx.ASGITransport(app, client=("127.0.0.1", 12345))
             async with httpx.AsyncClient(transport=transport, base_url="http://testserver") as client:
                 snapshot = await asyncio.wait_for(client.get("/system/api-activity"), timeout=HANG_GUARD_S)
@@ -907,8 +915,11 @@ def test_speech_routes_behind_an_asgi_root_path_are_tracked():
     asyncio.run(run())
 
 
-@pytest.mark.parametrize("keepalive", [b"\n", b": keepalive\n\n"])
-def test_keepalives_do_not_mark_a_quiet_synthesis_as_streaming(keepalive):
+@pytest.mark.parametrize(("content_type", "keepalive", "frame"), [
+    (b"application/x-ndjson", b"\n", b'{"audio":"x"}\n'),
+    (b"text/event-stream", b": keepalive\n\n", b'data: {"audio":"x"}\n\n'),
+])
+def test_keepalives_do_not_mark_a_quiet_synthesis_as_streaming(content_type, keepalive, frame):
     from core.api_activity import ApiActivityMiddleware, RequestActivityStore, update_current
 
     async def run():
@@ -918,10 +929,10 @@ def test_keepalives_do_not_mark_a_quiet_synthesis_as_streaming(keepalive):
         async def app(scope, receive, send):
             update_current(stage="generating")
             await send({"type": "http.response.start", "status": 200,
-                        "headers": [(b"content-type", b"application/x-ndjson")]})
+                        "headers": [(b"content-type", content_type)]})
             await send({"type": "http.response.body", "body": keepalive, "more_body": True})
             stages.append(activity.snapshot()["requests"][0]["stage"])
-            await send({"type": "http.response.body", "body": b'{"audio":"x"}\n', "more_body": True})
+            await send({"type": "http.response.body", "body": frame, "more_body": True})
             stages.append(activity.snapshot()["requests"][0]["stage"])
             await send({"type": "http.response.body", "body": b"", "more_body": False})
 
@@ -931,7 +942,7 @@ def test_keepalives_do_not_mark_a_quiet_synthesis_as_streaming(keepalive):
         await ApiActivityMiddleware(app, activity_store=activity)(_scope("/generate/stream"), _receive, send)
         assert stages == ["generating", "streaming"]
         row, = activity.snapshot()["requests"]
-        assert row["response_bytes"] == len(keepalive) + len(b'{"audio":"x"}\n')
+        assert row["response_bytes"] == len(keepalive) + len(frame)
 
     asyncio.run(run())
 
