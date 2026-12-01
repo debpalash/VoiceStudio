@@ -7,9 +7,16 @@ issues a new PIN on the running listener and forgets the old lockout state.
 import asyncio
 from types import SimpleNamespace
 
+import importlib
+
 import pytest
 
-from services import network_share as ns
+
+@pytest.fixture
+def ns():
+    # Resolved per test: a module-level binding can outlive a sys.modules
+    # replacement and point the patches at a different module than main uses.
+    return importlib.import_module("services.network_share")
 
 
 class _FakeServer:
@@ -25,7 +32,7 @@ class _FakeServer:
             await asyncio.sleep(0)
 
 
-def _prepare(monkeypatch, pins):
+def _prepare(ns, monkeypatch, pins):
     monkeypatch.setattr(ns, "_runtime", ns._ShareRuntime())
     monkeypatch.setattr(ns.uvicorn, "Server", _FakeServer)
     monkeypatch.setattr(ns, "_find_free_port", lambda *_: 3901)
@@ -34,10 +41,10 @@ def _prepare(monkeypatch, pins):
     monkeypatch.setattr(ns, "_gen_pin", lambda: next(remaining))
 
 
-def test_rotating_the_pin_keeps_the_listener(monkeypatch):
+def test_rotating_the_pin_keeps_the_listener(ns, monkeypatch):
     from services.pin_guard import pin_guard
 
-    _prepare(monkeypatch, ["111111", "222222"])
+    _prepare(ns, monkeypatch, ["111111", "222222"])
     resets: list[bool] = []
     monkeypatch.setattr(pin_guard, "reset", lambda: resets.append(True))
 
@@ -69,11 +76,11 @@ def test_rotating_the_pin_keeps_the_listener(monkeypatch):
     asyncio.run(exercise())
 
 
-def test_rotation_never_reissues_the_current_pin(monkeypatch):
+def test_rotation_never_reissues_the_current_pin(ns, monkeypatch):
     from services.pin_guard import pin_guard
 
     # The generator repeats the live PIN before producing a different one.
-    _prepare(monkeypatch, ["111111", "111111", "111111", "333333"])
+    _prepare(ns, monkeypatch, ["111111", "111111", "111111", "333333"])
     monkeypatch.setattr(pin_guard, "reset", lambda: None)
 
     async def exercise():
@@ -88,8 +95,8 @@ def test_rotation_never_reissues_the_current_pin(monkeypatch):
     asyncio.run(exercise())
 
 
-def test_rotating_the_pin_requires_an_enabled_share(monkeypatch):
-    _prepare(monkeypatch, ["111111"])
+def test_rotating_the_pin_requires_an_enabled_share(ns, monkeypatch):
+    _prepare(ns, monkeypatch, ["111111"])
 
     async def exercise():
         app = SimpleNamespace(state=SimpleNamespace())
@@ -99,7 +106,7 @@ def test_rotating_the_pin_requires_an_enabled_share(monkeypatch):
     asyncio.run(exercise())
 
 
-def test_the_rotate_route_returns_the_new_pin(monkeypatch):
+def test_the_rotate_route_returns_the_new_pin(ns, monkeypatch):
     from fastapi.testclient import TestClient
     from main import app
 
@@ -122,7 +129,7 @@ def test_the_rotate_route_returns_the_new_pin(monkeypatch):
     }
 
 
-def test_the_rotate_route_conflicts_when_sharing_is_off(monkeypatch):
+def test_the_rotate_route_conflicts_when_sharing_is_off(ns, monkeypatch):
     from fastapi.testclient import TestClient
     from main import app
 
