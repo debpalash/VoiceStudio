@@ -61,7 +61,8 @@ codes follow the new address.
     switch) settings stops LAN traffic. Allow local network access or turn
     the VPN off.
 - **The page opens but asks for a PIN:** enter the PIN from the panel, or scan
-  the QR code, which includes it. A new PIN is made every time sharing starts.
+  the QR code, which includes it. A new PIN is made every time sharing starts,
+  and it can be rotated while sharing stays on.
 
 For access from outside your network, use Tailscale (below) instead of opening
 ports on your router.
@@ -80,6 +81,7 @@ to `localhost`, because on that device it is not VoiceStudio.
 
 ### How the PIN works
 - A fresh 6-digit PIN is generated each time you enable sharing; it is never written to disk.
+- `POST /system/network/rotate-pin` issues a new PIN on the running listener: guests holding the previous PIN (or its `ov_pin` cookie) are bounced to the PIN form, and the share port, its addresses and every other guest's connection stay up. Like the rest of `/system/*`, the control surface is loopback-only. Rotating also clears the PIN lockout state, so a guest locked out under the old PIN starts clean.
 - The QR encodes the PIN (`…/?pin=######`) so scanning connects in one step. Typing the bare URL instead prompts for the PIN.
 - Requests from other devices must present the PIN (sent automatically once entered/scanned); requests from this machine never need it. In Docker the host's own browser does not count as this machine and needs the PIN unless you opt in with `OMNIVOICE_TRUST_HOST_LOOPBACK=1` (see [Docker install](install/docker.md#trust-host-loopback)).
 
