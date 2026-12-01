@@ -366,3 +366,59 @@ def test_cancelled_wire_lookup_of_a_sibling_range_does_not_mask_the_real_failure
 def sd_module():
     from services import segmented_download
     return segmented_download
+
+
+@pytest.mark.parametrize('accepts_ranges', [False, True], ids=['single-stream', 'range'])
+def test_same_host_redirect_that_resolves_privately_still_stops_the_install(
+    install_origin, monkeypatch, accepts_ranges,
+):
+    """Handover is by provenance, not host: a redirect on the starting host is
+    still a destination the accelerator discovered."""
+    state = install_origin
+    state.good = True
+    state.etag = hashlib.sha256(CONTENT).hexdigest()
+    state.accepts_ranges = accepts_ranges
+    state.transport = _WireLookupTransport
+    state.redirect_to = 'https://download.example/rebound/config.json'
+    monkeypatch.setattr(sd_module(), 'check_public_url', lambda url: url)  # passed, then rebinds
+    lookups = []
+
+    def resolve(host, *_args, **_kwargs):
+        lookups.append(host)
+        # HEAD and the first GET see a public answer; the redirected GET does not.
+        return _answers('127.0.0.1' if len(lookups) > 2 else '93.184.216.34')
+
+    monkeypatch.setattr(socket, 'getaddrinfo', resolve)
+    monkeypatch.delenv('OMNIVOICE_ALLOW_PRIVATE_URL_IMPORTS', raising=False)
+    _install(state)
+    assert state.fallback_calls == [], 'A redirected private answer reached the legacy downloader'
+    assert all(httpx.URL(url).path != '/rebound/config.json' for url in state.requested)
+    phases = [event['phase'] for event in state.events]
+    assert 'install_error' in phases and 'install_done' not in phases
+
+
+def test_same_host_head_redirect_that_resolves_privately_is_refused(monkeypatch, tmp_path):
+    from services.public_download_transport import PinnedLookupRefused
+    sd = sd_module()
+    lookups = []
+
+    def resolve(host, *_args, **_kwargs):
+        lookups.append(host)
+        return _answers('127.0.0.1' if len(lookups) > 1 else '93.184.216.34')
+
+    def response(request):
+        if request.url.path == '/a':
+            return httpx.Response(302, headers={'Location': '/b'})
+        return httpx.Response(200, headers={'Content-Length': str(len(CONTENT))})
+
+    monkeypatch.setattr(socket, 'getaddrinfo', resolve)
+    monkeypatch.setattr(sd, 'check_public_url', lambda url: url)
+    monkeypatch.delenv('OMNIVOICE_ALLOW_PRIVATE_URL_IMPORTS', raising=False)
+
+    async def run():
+        async with httpx.AsyncClient(transport=_WireLookupTransport(response), trust_env=False) as client:
+            await sd.segmented_download('https://download.example/a', str(tmp_path / 'blob'), client=client)
+
+    with pytest.raises(PinnedLookupRefused):
+        asyncio.run(run())
+    assert lookups == ['download.example', 'download.example']
