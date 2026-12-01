@@ -23195,6 +23195,23 @@
     "summary": "Network Enable"
    }
   },
+  "/system/network/rotate-pin": {
+   "post": {
+    "description": "Issue a new share PIN without closing the listener (see network_share.rotate_pin).",
+    "operationId": "network_rotate_pin_system_network_rotate_pin_post",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Network Rotate Pin"
+   }
+  },
   "/system/network/state": {
    "get": {
     "operationId": "network_state_system_network_state_get",

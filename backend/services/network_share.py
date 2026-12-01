@@ -465,7 +465,12 @@ async def rotate_pin(app) -> ShareState:
         state = _runtime.state
         if not state.enabled or not state.pin:
             raise RuntimeError("Network sharing is not enabled")
-        rotated = ShareState(True, state.share_port, _gen_pin(), list(state.lan_addresses))
+        # A redraw of the current PIN would leave the leaked value (and its
+        # ov_pin cookies) valid while reporting a successful rotation.
+        pin = _gen_pin()
+        while pin == state.pin:
+            pin = _gen_pin()
+        rotated = ShareState(True, state.share_port, pin, list(state.lan_addresses))
         _runtime.state = rotated
         app.state.network_share = rotated
         # Forget lockouts and the passed set now rather than on the next PIN

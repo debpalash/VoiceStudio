@@ -69,6 +69,25 @@ def test_rotating_the_pin_keeps_the_listener(monkeypatch):
     asyncio.run(exercise())
 
 
+def test_rotation_never_reissues_the_current_pin(monkeypatch):
+    from services.pin_guard import pin_guard
+
+    # The generator repeats the live PIN before producing a different one.
+    _prepare(monkeypatch, ["111111", "111111", "111111", "333333"])
+    monkeypatch.setattr(pin_guard, "reset", lambda: None)
+
+    async def exercise():
+        app = SimpleNamespace(state=SimpleNamespace())
+        try:
+            await ns.enable(app)
+            rotated = await ns.rotate_pin(app)
+            assert rotated.pin == "333333"
+        finally:
+            await ns.disable(app)
+
+    asyncio.run(exercise())
+
+
 def test_rotating_the_pin_requires_an_enabled_share(monkeypatch):
     _prepare(monkeypatch, ["111111"])
 
