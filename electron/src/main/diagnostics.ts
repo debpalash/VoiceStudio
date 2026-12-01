@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { closeSync, constants, fstatSync, openSync, readSync, rmSync } from 'node:fs';
-import { mkdir, open, opendir, rm } from 'node:fs/promises';
+import { mkdir, open, opendir, rename, rm } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import destinationConfig from '../../../config/analytics.json';
 import type { DiagnosticState } from '../preload/diagnostics';
@@ -170,8 +170,16 @@ function ownsMarker(marker: unknown, session: string, epoch: string): boolean {
   );
 }
 
-/** Private state replaces a symlink itself; export-oriented replaceFile follows it. */
-async function writePrivate(path: string, text: string): Promise<void> {
+/**
+ * Private state replaces a symlink itself; export-oriented replaceFile follows it.
+ * `publishable` is checked right before the rename and again as it completes,
+ * so a synchronous retirement that runs meanwhile leaves nothing published.
+ */
+async function writePrivate(
+  path: string,
+  text: string,
+  publishable: () => boolean = () => true,
+): Promise<void> {
   await mkdir(dirname(path), { recursive: true, mode: 0o700 });
   const temporary = join(dirname(path), `.diagnostic-${id()}.tmp`);
   const file = await open(temporary, 'wx', 0o600);
@@ -182,7 +190,26 @@ async function writePrivate(path: string, text: string): Promise<void> {
     } finally {
       await file.close();
     }
-    await renameWithRetry(temporary, path, FILE_RENAME);
+    let published = false;
+    await renameWithRetry(temporary, path, {
+      ...FILE_RENAME,
+      rename: async (from, to) => {
+        if (!publishable()) return;
+        await rename(from, to);
+        published = true;
+        // No await between the rename completing and this removal: the
+        // process may be ended at the next one.
+        if (!publishable()) {
+          published = false;
+          try {
+            rmSync(to, { force: true });
+          } catch {
+            /* The caller's own retirement check retries the removal. */
+          }
+        }
+      },
+    });
+    if (!published) return;
     // POSIX file fsync does not commit the renamed directory entry. Windows
     // does not support this directory-handle sync; keep its atomic file path.
     if (process.platform !== 'win32') {
@@ -1456,6 +1483,7 @@ export class DiagnosticReports {
         timestamp_ms: now,
         started_at_ms: this.sessionStartedAt,
       }),
+      () => !this.sessionEnded,
     );
     if (revision !== this.revision || this.sessionEnded)
       await rm(this.sessionPath, { force: true }).catch(() => {});

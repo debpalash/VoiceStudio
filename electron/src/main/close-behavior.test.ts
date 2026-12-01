@@ -169,7 +169,7 @@ describe('recovery when the tray icon is missing', () => {
       /win\.on\('session-end', \(\) => \{[^}]*?sessionEnding = true;\s*diagnostics\?\.endSession\(\);/,
     );
     expect(source).toMatch(
-      /return quitPreparation;\n(?:\s*\/\/[^\n]*\n)*\s*diagnostics\?\.endSession\(\);\s*quitPreparation = \(async/,
+      /return quitPreparation;\r?\n(?:\s*\/\/[^\r\n]*\r?\n)*\s*diagnostics\?\.endSession\(\);\s*quitPreparation = \(async/,
     );
   });
 
