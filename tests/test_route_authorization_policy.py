@@ -258,6 +258,10 @@ ALLOWLIST: dict[str, str] = {
 _DEPENDENCY_FREE_GETS: frozenset[str] = frozenset(
     {
         "GET /.well-known/voicestudio-speech",
+        # Reports the caller's own resolved tier and nothing else: no object is
+        # read, no capability is granted, and answering an anonymous caller is
+        # the point (it replaces probing a real route for a 403).
+        "GET /api/auth/whoami",
         "GET /archetypes",
         "GET /archetypes/{archetype_id}",
         "GET /archetypes/{archetype_id}/preview",

@@ -594,3 +594,18 @@ def principal_for(
     store: AdminSessionStore | None = None,
 ) -> AuthPrincipal:
     return _attached_principal(connection) or resolve_principal(connection, store=store)
+
+
+def describe_principal(principal: AuthPrincipal) -> dict[str, object]:
+    """A content-free description of one resolved principal.
+
+    Reports the tier a caller already holds: kind, capabilities and how the
+    credential arrived. It carries no token, PIN, API key or session-store id
+    (an admin session's id is the hash its revocation is keyed on), so it is
+    safe to answer any tier that reaches the route.
+    """
+    return {
+        "kind": principal.kind.value,
+        "capabilities": sorted(principal.capabilities),
+        "transport": principal.transport.value,
+    }

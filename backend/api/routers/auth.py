@@ -18,6 +18,7 @@ from core.auth import (
     CredentialTransport,
     PrincipalKind,
     authorization_credential_present,
+    describe_principal,
     legacy_master_cookie_valid,
     master_header_valid,
     principal_for,
@@ -184,6 +185,18 @@ def create_session(payload: SessionRequest, request: Request) -> Response:
     if migrating_legacy or request.cookies.get("ov_key"):
         _expire_cookie(response, request, "ov_key")
     return response
+
+
+@router.get("/whoami")
+def whoami(request: Request) -> JSONResponse:
+    """Report the caller's own resolved tier.
+
+    The capability document advertises the auth routes, and the 403 wording
+    already differs per tier, so a client can discover what it may do -- but
+    only by provoking an error on a real route. This answers the question
+    directly for every tier, anonymous included, and echoes no credential.
+    """
+    return JSONResponse(describe_principal(principal_for(request)))
 
 
 @router.delete("/session", status_code=204)

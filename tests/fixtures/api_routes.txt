@@ -30,6 +30,7 @@ DELETE /projects/{project_id}
 DELETE /pronunciation/{entry_id}
 DELETE /system/api-activity
 GET /.well-known/voicestudio-speech
+GET /api/auth/whoami
 GET /api/cloud-sync/devices
 GET /api/cloud-sync/local
 GET /api/cloud-sync/local/keys
