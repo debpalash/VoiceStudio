@@ -358,11 +358,11 @@ metadata and the backend fallback mirror it.
 
 **Highlights**
 
-- Optional automatic error reports stay off until separately allowed in Privacy
-- Android Stories and Audiobook keep long manuscripts scrollable and recover drafts through activity recreation
-- Stories can merge adjacent lines with compatible speaker and voice settings
-- Linux ROCm setup preserves its installed PyTorch stack, and GPU readiness reflects failed self-tests
-- Phone dub exports check available space and avoid false low-space errors on iOS
+- Dubbing puts video playback, cue editing and the timeline on one screen, with project switching and export in reach (#4551)
+- API Activity shows live speech requests with their generation stages, timings and failures (#4561)
+- Apple Silicon: unloading MLX Whisper now frees its GPU memory instead of holding gigabytes until restart (#4585)
+- Voice cloning opens a paired-SRT dubbing workflow with per-line voices from the source recording (#4523)
+- Electron, Vite and the setup download proxy are updated, clearing the npm security advisories (#4580)
 
 ### Changed
 
@@ -678,6 +678,9 @@ metadata and the backend fallback mirror it.
 
 ### Bug reporters
 
+- @ngominhtrungcmag — GPU memory kept after MLX Whisper transcription and unload (#4573)
+- @monsterbude123 — the CLI saving a leading BOM with an API key (#4557)
+- @BichengWang — Stories dropping WebVTT cues whose identifier starts with WEBVTT (#4550)
 - @tng7576650-commits — translation provider and agent failure messages (#4356, #4357)
 - @Error404-page — speaker labels lost on M4A uploads (#4337)
 - @luanweslley77 — untranslated dubs, missing-background exports, ROCm dictation on 4 GB cards and licence notes edits (#4317, #4318, #4334, #4335, #4346, #4347)
