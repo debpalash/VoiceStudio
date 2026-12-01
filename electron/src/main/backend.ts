@@ -1651,13 +1651,19 @@ export class BackendSupervisor extends EventEmitter<{
         const { project, ready, reason } = await this.resolveRuntimeProject();
         if (!ready) {
           if (gen === this.generation) {
+            // Every read first: a restart() or shutdown() during these awaits
+            // owns the state, so this older start must not write any of it.
             const previouslyInstalled = await runtimeWasInstalled(project);
+            const rocmNotYetInstalled =
+              windowsRocmRequested() && !(await windowsRocmInstalled(project));
+            const interrupted = await runtimeInstallInterrupted(project);
+            if (gen !== this.generation) return;
             const action = decideMissingRuntime({
               packaged: true,
               previouslyInstalled,
               repairAttempted: this.repairAttempted,
               unsupported: isUnsupportedPlatform(),
-              rocmNotYetInstalled: windowsRocmRequested() && !(await windowsRocmInstalled(project)),
+              rocmNotYetInstalled,
               cancelled: this.setupCancelled,
             });
             // Name what is wrong with an existing runtime before acting on it,
@@ -1677,7 +1683,7 @@ export class BackendSupervisor extends EventEmitter<{
               this.setupLog.append(this.unusableRuntimeNote.text);
             }
             this.runtimeRepairFailed = action === 'repair_failed';
-            this.runtimeInterrupted = await runtimeInstallInterrupted(project);
+            this.runtimeInterrupted = interrupted;
             // Intel Macs can never resolve the runtime (#889), and the Intel
             // build under Rosetta resolves the same wheels (#2598): say so
             // now, before the setup screen offers an install that must fail.

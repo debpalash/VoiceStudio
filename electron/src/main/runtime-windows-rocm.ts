@@ -98,6 +98,17 @@ export function withWindowsRocmReadinessDecision(check: () => Promise<boolean>):
   return readinessDecision.run(new Map(), check);
 }
 
+/** True only when this readiness decision already proved the Windows ROCm check failed. */
+export async function windowsRocmDecidedNotReady(project: string): Promise<boolean> {
+  const result = readinessDecision.getStore()?.get(project);
+  return result
+    ? result.then(
+        (ready) => !ready,
+        () => false,
+      )
+    : false;
+}
+
 export async function windowsRocmReady(
   project: string,
   onFailure?: (detail: string) => void,

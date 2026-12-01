@@ -553,6 +553,34 @@ it('drops the unusable-runtime reason when setup runs for another location', asy
   }
 });
 
+it('a start that a shutdown overtook while it read the runtime state writes nothing', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => {
+      throw new Error('no backend');
+    }),
+  );
+  vi.stubEnv('OMNIVOICE_BACKEND_CMD', '');
+  vi.stubEnv('VOICESTUDIO_SKIP_BACKEND', '');
+  let settleInstalled!: (value: boolean) => void;
+  mocks.previouslyInstalled.mockImplementationOnce(
+    () => new Promise<boolean>((resolve) => (settleInstalled = resolve)),
+  );
+  mocks.install.mockResolvedValue(undefined);
+  const supervisor = new BackendSupervisor();
+  const starting = supervisor.start();
+  await vi.waitFor(() => expect(settleInstalled).toBeTypeOf('function'));
+  await supervisor.shutdown();
+  const stopped = supervisor.status.stage;
+  settleInstalled(true);
+  await starting;
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  // The older start would have shown setup and started a repair after shutdown.
+  expect(supervisor.status.stage).toBe(stopped);
+  expect(mocks.install).not.toHaveBeenCalled();
+  expect(supervisor.status.logTail.some((line) => line.startsWith('Repairing'))).toBe(false);
+});
+
 it('lets a Cancel during the failure handler keep its Resume screen', async () => {
   vi.stubGlobal(
     'fetch',

@@ -6,8 +6,12 @@ import {
   runtimeDependenciesReady,
   runtimeInstallInterrupted,
   runtimePython,
+  runtimeStampAccepted,
 } from './runtime-project';
-import { withWindowsRocmReadinessDecision } from './runtime-windows-rocm';
+import {
+  windowsRocmDecidedNotReady,
+  withWindowsRocmReadinessDecision,
+} from './runtime-windows-rocm';
 
 /**
  * Share only the native result just proven for this read-only decision.
@@ -23,7 +27,7 @@ export function runtimeProjectReady(
 ): Promise<boolean> {
   return withWindowsRocmReadinessDecision(async () => {
     if (!(await runtimeReady(bundle, project)) && !(await runtimeCompatible(bundle, project))) {
-      onFailure?.(await structuralReason(project));
+      if (onFailure) onFailure(await structuralReason(bundle, project));
       return false;
     }
     if (!onFailure) return runtimeDependenciesReady(project);
@@ -33,8 +37,12 @@ export function runtimeProjectReady(
   });
 }
 
-/** Why the install record rejected the project, in the order a repair would see it. */
-async function structuralReason(project: string): Promise<string> {
+/**
+ * Why the install record rejected the project, in the order a repair would see
+ * it. A build mismatch is named only when the marker proves it; otherwise the
+ * reason stays neutral rather than guessing.
+ */
+async function structuralReason(bundle: string, project: string): Promise<string> {
   // Only "not there" is missing; a file the app may not read (EACCES, EPERM,
   // EIO) is a different problem and is named as such.
   const problem = async (path: string, what: string): Promise<string | null> => {
@@ -56,5 +64,9 @@ async function structuralReason(project: string): Promise<string> {
   if (config) return config;
   if (await runtimeInstallInterrupted(project).catch(() => false))
     return 'an earlier install did not finish';
-  return 'it was installed for a different VoiceStudio version or device build';
+  // Reuses this decision's native result; it never starts another probe.
+  if (await windowsRocmDecidedNotReady(project)) return 'its Windows ROCm verification failed';
+  if ((await runtimeStampAccepted(bundle, project)) === false)
+    return 'it was installed for a different VoiceStudio version or device build';
+  return 'its install record was not accepted by this VoiceStudio build';
 }
