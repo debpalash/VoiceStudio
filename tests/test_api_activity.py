@@ -963,3 +963,78 @@ def test_a_cold_omnivoice_load_reports_loading_model(monkeypatch):
 
     asyncio.run(run())
     assert stages == ["loading_model"]
+
+
+def test_a_keepalive_never_completes_an_unfinished_stream():
+    from core.api_activity import ApiActivityMiddleware, RequestActivityStore
+
+    async def run():
+        activity = RequestActivityStore()
+        disconnected = False
+
+        async def app(scope, receive, send):
+            nonlocal disconnected
+            await send({"type": "http.response.start", "status": 200,
+                        "headers": [(b"content-type", b"application/x-ndjson")]})
+            await send({"type": "http.response.body", "body": b"\n", "more_body": True})
+            # The client leaves before any audio; the app returns without raising.
+            disconnected = (await receive())["type"] == "http.disconnect"
+
+        async def receive():
+            return {"type": "http.disconnect"}
+
+        async def send(message):
+            pass
+
+        await ApiActivityMiddleware(app, activity_store=activity)(_scope("/generate/stream"), receive, send)
+        assert disconnected
+        row, = activity.snapshot()["requests"]
+        assert row["status"] == "cancelled"
+        assert row["error_code"] == "client_disconnected"
+
+    asyncio.run(run())
+
+
+def test_binary_audio_that_looks_like_a_keepalive_is_still_output():
+    from core.api_activity import ApiActivityMiddleware, RequestActivityStore, update_current
+
+    async def run():
+        activity = RequestActivityStore()
+        stages = []
+
+        async def app(scope, receive, send):
+            update_current(stage="generating")
+            await send({"type": "http.response.start", "status": 200,
+                        "headers": [(b"content-type", b"audio/pcm")]})
+            await send({"type": "http.response.body", "body": b":\x00\x01\x00", "more_body": True})
+            stages.append(activity.snapshot()["requests"][0]["stage"])
+            await send({"type": "http.response.body", "body": b"", "more_body": False})
+
+        async def send(message):
+            pass
+
+        await ApiActivityMiddleware(app, activity_store=activity)(_scope(), _receive, send)
+        assert stages == ["streaming"]
+
+    asyncio.run(run())
+
+
+def test_a_rejected_response_start_records_no_http_status():
+    from core.api_activity import ApiActivityMiddleware, RequestActivityStore
+
+    async def run():
+        activity = RequestActivityStore()
+
+        async def app(scope, receive, send):
+            await _reply(send)
+
+        async def send(message):
+            raise OSError("transport closed")
+
+        with pytest.raises(OSError):
+            await ApiActivityMiddleware(app, activity_store=activity)(_scope(), _receive, send)
+        row, = activity.snapshot()["requests"]
+        assert row["status"] == "cancelled"
+        assert row["http_status"] is None
+
+    asyncio.run(run())

@@ -199,6 +199,14 @@ def _tracked_path(scope):
     return None
 
 
+def _is_keepalive(body: bytes) -> bool:
+    """Blank NDJSON lines and SSE comments keep a framed text stream open.
+
+    Binary audio chunks are never checked: their bytes can look like either.
+    """
+    return not body.strip() or body.lstrip().startswith(b":")
+
+
 class _SseFailureDetector:
     """Inspect bounded SSE lines for coarse error signals, retaining no payload."""
 
@@ -270,7 +278,6 @@ class ApiActivityMiddleware:
         async def observed_send(message):
             nonlocal http_status, response_bytes, complete, streaming, disconnected
             if message["type"] == "http.response.start":
-                http_status = message["status"]
                 headers = [(k, v) for k, v in message.get("headers", []) if k.lower() != b"x-voicestudio-request-id"]
                 headers.append((b"x-voicestudio-request-id", identity.encode("ascii")))
                 streaming = any(
@@ -285,6 +292,8 @@ class ApiActivityMiddleware:
                 disconnected = True
                 raise
             if message["type"] == "http.response.start":
+                # Only a start the transport accepted gives the request a status.
+                http_status = message["status"]
                 scope["_voicestudio_api_response_started"] = True
                 self.store.update(identity, http_status=http_status)
             if message["type"] == "http.response.body":
@@ -293,11 +302,10 @@ class ApiActivityMiddleware:
                 self.store.update(identity, response_bytes=response_bytes)
                 if streaming:
                     detector.feed(body)
-                # Blank NDJSON lines and SSE comments are keepalives, not output.
-                if message.get("more_body", False) and body.strip() and not body.lstrip().startswith(b":"):
-                    self.store.update(identity, stage="streaming")
-                else:
+                if not message.get("more_body", False):
                     complete = True
+                elif body and not (streaming and _is_keepalive(body)):
+                    self.store.update(identity, stage="streaming")
 
         try:
             await self.app(scope, observed_receive, observed_send)
