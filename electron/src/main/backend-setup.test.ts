@@ -479,11 +479,17 @@ it('leaves a cancelled automatic repair to Resume without reinstalling or report
         signal.addEventListener('abort', () => reject(signal.reason), { once: true }),
       ),
   );
+  const setupLog = vi.spyOn(SetupLog.prototype, 'append');
   const supervisor = new BackendSupervisor();
   try {
     await supervisor.start();
     await vi.waitFor(() => expect(mocks.install).toHaveBeenCalledOnce());
     expect(supervisor.status.stage).toBe('installing');
+    // The reason the repair runs survives the repair's log reset and reaches
+    // the exported setup log, which pushLog only feeds while installing.
+    const note = 'is not usable: its Python interpreter is missing.';
+    expect(supervisor.status.logTail.some((line) => line.includes(note))).toBe(true);
+    expect(setupLog).toHaveBeenCalledWith(expect.stringContaining(note));
 
     mocks.interrupted.mockResolvedValue(true);
     await supervisor.restart(); // Cancel
@@ -502,6 +508,43 @@ it('leaves a cancelled automatic repair to Resume without reinstalling or report
     mocks.install.mockResolvedValue(undefined);
     await supervisor.setupRuntime();
     expect(mocks.install).toHaveBeenCalledTimes(2);
+  } finally {
+    await supervisor.shutdown();
+  }
+});
+
+it('lets a Cancel during the failure handler keep its Resume screen', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => {
+      throw new Error('no backend');
+    }),
+  );
+  vi.stubEnv('OMNIVOICE_BACKEND_CMD', '');
+  vi.stubEnv('VOICESTUDIO_SKIP_BACKEND', '');
+  mocks.previouslyInstalled.mockResolvedValue(true);
+  let settleInterrupted!: (value: boolean) => void;
+  mocks.install.mockImplementation(async () => {
+    // The failure handler's own marker read stays pending until the Cancel ran.
+    mocks.interrupted.mockImplementationOnce(
+      () => new Promise<boolean>((resolve) => (settleInterrupted = resolve)),
+    );
+    throw new Error('Runtime setup exited with code 2');
+  });
+  const supervisor = new BackendSupervisor();
+  try {
+    await supervisor.start();
+    await vi.waitFor(() => expect(settleInterrupted).toBeTypeOf('function'));
+    mocks.interrupted.mockResolvedValue(true);
+    await supervisor.restart(); // Cancel
+    settleInterrupted(true);
+    await vi.waitFor(() => expect(mocks.interrupted).toHaveBeenCalledTimes(3));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(supervisor.status.stage).toBe('setup_required');
+    expect(supervisor.status.message).toBeUndefined();
+    expect(supervisor.status.failure).toBeUndefined();
+    expect(supervisor.status.runtimeRepairFailed).toBeUndefined();
+    expect(mocks.install).toHaveBeenCalledOnce();
   } finally {
     await supervisor.shutdown();
   }

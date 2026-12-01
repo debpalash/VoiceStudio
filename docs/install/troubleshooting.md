@@ -132,7 +132,7 @@ This source checkout's `.venv` is missing or incomplete. Run `bun run setup:api`
 
 ### `BROKEN_VENV`
 
-The managed Python environment is damaged and the automatic repair this launch ran did not fix it. The engine log (and the log under **More fixes**) has a line `The Python environment in <folder> is not usable: <reason>` naming what failed: a missing interpreter, an unfinished earlier install, a build for another version, or the import that failed. Press **Retry** to run the repair again; if it keeps failing, use **Clean & Retry** under **More fixes**. Cancelling setup is not a failure: the screen offers **Resume** and VoiceStudio does not restart the download by itself.
+The managed Python environment is damaged and the automatic repair this launch ran did not fix it. The engine log (and the log under **More fixes**) has a line `The Python environment in <folder> is not usable: <reason>` naming what failed: a missing or unreadable interpreter, an unfinished earlier install, a build for another version, or the import that failed. Press **Retry** to run the repair again; if it keeps failing, use **Clean & Retry** under **More fixes**. Cancelling setup is not a failure: the screen offers **Resume** and VoiceStudio does not restart the download by itself.
 
 ### `NATIVE_ACCESS_VIOLATION`
 

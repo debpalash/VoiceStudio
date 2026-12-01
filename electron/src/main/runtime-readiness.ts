@@ -35,16 +35,25 @@ export function runtimeProjectReady(
 
 /** Why the install record rejected the project, in the order a repair would see it. */
 async function structuralReason(project: string): Promise<string> {
-  const isFile = async (path: string) => {
+  // Only "not there" is missing; a file the app may not read (EACCES, EPERM,
+  // EIO) is a different problem and is named as such.
+  const problem = async (path: string, what: string): Promise<string | null> => {
     try {
-      return (await stat(path)).isFile();
-    } catch {
-      return false;
+      return (await stat(path)).isFile() ? null : `${what} is not a file`;
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException | null)?.code;
+      return !code || code === 'ENOENT' || code === 'ENOTDIR'
+        ? `${what} is missing`
+        : `${what} could not be read (${code})`;
     }
   };
-  if (!(await isFile(runtimePython(project)))) return 'its Python interpreter is missing';
-  if (!(await isFile(join(project, '.venv', 'pyvenv.cfg'))))
-    return 'its virtual environment record (pyvenv.cfg) is missing';
+  const python = await problem(runtimePython(project), 'its Python interpreter');
+  if (python) return python;
+  const config = await problem(
+    join(project, '.venv', 'pyvenv.cfg'),
+    'its virtual environment record (pyvenv.cfg)',
+  );
+  if (config) return config;
   if (await runtimeInstallInterrupted(project).catch(() => false))
     return 'an earlier install did not finish';
   return 'it was installed for a different VoiceStudio version or device build';
