@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { closeSync, constants, fstatSync, openSync, readSync, rmSync } from 'node:fs';
-import { mkdir, open, opendir, rename, rm } from 'node:fs/promises';
+import { mkdir, open, opendir, rm } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import destinationConfig from '../../../config/analytics.json';
 import type { DiagnosticState } from '../preload/diagnostics';
@@ -190,26 +190,18 @@ async function writePrivate(
     } finally {
       await file.close();
     }
-    let published = false;
-    await renameWithRetry(temporary, path, {
-      ...FILE_RENAME,
-      rename: async (from, to) => {
-        if (!publishable()) return;
-        await rename(from, to);
-        published = true;
-        // No await between the rename completing and this removal: the
-        // process may be ended at the next one.
-        if (!publishable()) {
-          published = false;
-          try {
-            rmSync(to, { force: true });
-          } catch {
-            /* The caller's own retirement check retries the removal. */
-          }
-        }
-      },
-    });
-    if (!published) return;
+    if (!publishable()) return;
+    await renameWithRetry(temporary, path, FILE_RENAME);
+    // Only microtasks run between the rename settling and this check, so no
+    // session-end handler can slip in: an ended session never keeps the file.
+    if (!publishable()) {
+      try {
+        rmSync(path, { force: true });
+      } catch {
+        /* The caller's own retirement check retries the removal. */
+      }
+      return;
+    }
     // POSIX file fsync does not commit the renamed directory entry. Windows
     // does not support this directory-handle sync; keep its atomic file path.
     if (process.platform !== 'win32') {
