@@ -3967,6 +3967,27 @@ def free_vram():
     if torch.cuda.is_available():
         _clear_cublas_workspaces(torch)
     release_device_cache(raise_on_failure=True)
+    _release_mlx_cache()
+
+
+def _release_mlx_cache() -> None:
+    """Return MLX's buffer cache to the system when MLX is in use (#4573).
+
+    MLX engines (MLX Whisper, mlx-audio TTS) allocate through MLX, not torch,
+    so torch's ``empty_cache`` never reaches the buffers MLX keeps for reuse.
+    Only already-freed buffers are returned; live arrays are untouched. MLX is
+    never imported here: a process that has not loaded it has nothing cached.
+    """
+    import sys
+
+    mx = sys.modules.get("mlx.core")
+    clear = getattr(mx, "clear_cache", None)
+    if clear is None:
+        return
+    try:
+        clear()
+    except Exception:  # noqa: BLE001 — freeing memory must never raise
+        logger.debug("clearing the MLX buffer cache failed", exc_info=True)
 
 
 def release_after_oom(error: BaseException) -> None:
