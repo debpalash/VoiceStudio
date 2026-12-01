@@ -9,18 +9,34 @@ aligners.
 """
 from __future__ import annotations
 
+import importlib
 import sys
 from types import SimpleNamespace
 from unittest.mock import Mock
 
 import pytest
 
-from services import asr_backend as ab
-from services import model_lifecycle
+# Resolved per test, not at import: a module-level binding can outlive a
+# sys.modules replacement and patch a different module than the app uses.
+
+
+@pytest.fixture
+def ab():
+    return importlib.import_module("services.asr_backend")
+
+
+@pytest.fixture
+def model_lifecycle():
+    return importlib.import_module("services.model_lifecycle")
+
+
+@pytest.fixture
+def mm():
+    return importlib.import_module("services.model_manager")
 
 
 @pytest.fixture(autouse=True)
-def _isolated_state(monkeypatch):
+def _isolated_state(ab, monkeypatch):
     ab._ALIGN_CACHE.clear()
     monkeypatch.setattr(ab, "_transcribe_backend", None)
     monkeypatch.setattr(ab, "_transcribe_backend_key", None)
@@ -38,14 +54,14 @@ def mlx_runtime(monkeypatch):
     return SimpleNamespace(holder=holder, clear=clear)
 
 
-def _warm(monkeypatch, backend):
+def _warm(ab, monkeypatch, backend):
     monkeypatch.setattr(ab, "_transcribe_backend", backend)
     monkeypatch.setattr(ab, "_transcribe_backend_key", ("warm",))
 
 
-def test_releasing_warm_mlx_whisper_frees_its_weights_and_aligners(monkeypatch, mlx_runtime):
+def test_releasing_warm_mlx_whisper_frees_its_weights_and_aligners(ab, monkeypatch, mlx_runtime):
     ab._ALIGN_CACHE[("vi", "mps")] = (object(), {})
-    _warm(monkeypatch, ab.MLXWhisperBackend("local-model"))
+    _warm(ab, monkeypatch, ab.MLXWhisperBackend("local-model"))
 
     assert ab.release_transcription_backend(0.0) is True
 
@@ -54,10 +70,10 @@ def test_releasing_warm_mlx_whisper_frees_its_weights_and_aligners(monkeypatch, 
     assert ab._ALIGN_CACHE == {}, "the aligner stayed resident"
 
 
-def test_the_shared_singleton_stays_while_dictation_uses_mlx_whisper(monkeypatch, mlx_runtime):
+def test_the_shared_singleton_stays_while_dictation_uses_mlx_whisper(ab, monkeypatch, mlx_runtime):
     weights = mlx_runtime.holder.model
     ab._ALIGN_CACHE[("en", "mps")] = (object(), {})
-    _warm(monkeypatch, ab.MLXWhisperBackend("local-model"))
+    _warm(ab, monkeypatch, ab.MLXWhisperBackend("local-model"))
     monkeypatch.setattr(ab, "_capture_backend", ab.MLXWhisperBackend("local-model"))
 
     assert ab.release_transcription_backend(0.0) is True
@@ -66,16 +82,16 @@ def test_the_shared_singleton_stays_while_dictation_uses_mlx_whisper(monkeypatch
     assert ab._ALIGN_CACHE == {}
 
 
-def test_releasing_any_warm_engine_frees_the_shared_aligners(monkeypatch):
+def test_releasing_any_warm_engine_frees_the_shared_aligners(ab, monkeypatch):
     ab._ALIGN_CACHE[("de", "cuda")] = (object(), {})
-    _warm(monkeypatch, SimpleNamespace(unload=Mock()))
+    _warm(ab, monkeypatch, SimpleNamespace(unload=Mock()))
 
     assert ab.release_transcription_backend(0.0) is True
 
     assert ab._ALIGN_CACHE == {}
 
 
-def test_engine_unloads_release_the_shared_aligners(monkeypatch, mlx_runtime):
+def test_engine_unloads_release_the_shared_aligners(ab, monkeypatch, mlx_runtime):
     ab._ALIGN_CACHE[("fr", "mps")] = (object(), {})
     ab.MLXWhisperBackend("local-model").unload()
     assert ab._ALIGN_CACHE == {}
@@ -87,14 +103,14 @@ def test_engine_unloads_release_the_shared_aligners(monkeypatch, mlx_runtime):
     assert ab._ALIGN_CACHE == {}
 
 
-def test_a_language_without_an_aligner_is_not_reported_as_loaded():
+def test_a_language_without_an_aligner_is_not_reported_as_loaded(ab):
     ab._ALIGN_CACHE[("xx", "mps")] = None
     assert ab.loaded_align_models() == []
     assert ab.release_align_models() is False
 
 
 @pytest.mark.asyncio
-async def test_resident_aligners_are_listed_and_unloadable(monkeypatch):
+async def test_resident_aligners_are_listed_and_unloadable(ab, model_lifecycle, monkeypatch):
     released = []
     monkeypatch.setattr(
         "services.model_manager.release_device_cache",
@@ -115,7 +131,7 @@ async def test_resident_aligners_are_listed_and_unloadable(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_unload_all_releases_the_aligners(monkeypatch):
+async def test_unload_all_releases_the_aligners(model_lifecycle, monkeypatch):
     seen = []
 
     async def fake_unload(model_id):
@@ -130,9 +146,7 @@ async def test_unload_all_releases_the_aligners(monkeypatch):
     assert "asr-aligner" in seen
 
 
-def test_free_vram_clears_the_mlx_buffer_cache(monkeypatch):
-    from services import model_manager as mm
-
+def test_free_vram_clears_the_mlx_buffer_cache(mm, monkeypatch):
     clear = Mock()
     monkeypatch.setitem(sys.modules, "mlx.core", SimpleNamespace(clear_cache=clear))
     monkeypatch.setattr(mm, "release_device_cache", lambda **kw: None)
@@ -142,9 +156,7 @@ def test_free_vram_clears_the_mlx_buffer_cache(monkeypatch):
     clear.assert_called_once()
 
 
-def test_free_vram_never_imports_mlx(monkeypatch):
-    from services import model_manager as mm
-
+def test_free_vram_never_imports_mlx(mm, monkeypatch):
     monkeypatch.delitem(sys.modules, "mlx.core", raising=False)
     monkeypatch.setattr(mm, "release_device_cache", lambda **kw: None)
 
