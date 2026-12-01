@@ -46,8 +46,14 @@ async def prewarm(
     """Make a local engine ready under the model-load budget."""
     if backend is None:
         return
+    def load():
+        # Requests waiting for a GPU worker stay queued; loading starts here.
+        from core.api_activity import update_current
+        update_current(stage="loading_model")
+        return backend.ensure_ready()
+
     call = LocalCall(
-        backend.ensure_ready,
+        load,
         what=f"TTS engine '{engine or getattr(backend, 'engine_id', '') or 'model'}' model load",
         timeout=timeout if timeout is not None else _model_load_timeout(),
     )

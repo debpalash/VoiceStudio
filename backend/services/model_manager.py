@@ -3382,6 +3382,8 @@ async def get_model(*, allow_load: bool = True):
         if model is None:
             from core.run_sentinel import touch_activity
             touch_activity("model_load", "omnivoice-tts")
+            from core.api_activity import update_current
+            update_current(stage="loading_model")
             model = _load_model_exclusive()
         return model
 
@@ -3392,6 +3394,8 @@ async def get_model(*, allow_load: bool = True):
             # started so an unclean death is attributable by the next run.
             from core.run_sentinel import touch_activity
             touch_activity("model_load", "omnivoice-tts")
+            from core.api_activity import update_current
+            update_current(stage="loading_model")
             model = await _load_model_with_timeout()
     return model
 

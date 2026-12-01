@@ -2246,7 +2246,6 @@ async def generate_speech(
     if _backend is not None:
         from services import gpu_gateway
         try:
-            update_current(stage="loading_model")
             await gpu_gateway.prewarm(backend=_backend, engine=engine_id)
         # Builtin TimeoutError base, not GpuJobTimeoutError — reload-proof
         # class identity (see the twin catch in openai_compat.py).

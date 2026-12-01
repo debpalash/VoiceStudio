@@ -370,11 +370,20 @@ describe('API activity', () => {
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1);
     });
+    const seconds = () =>
+      Number.parseFloat(document.querySelector('summary .tabular-nums')?.textContent ?? '');
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1_000);
+    });
+    const beforeFailure = seconds();
+    expect(beforeFailure).toBeGreaterThan(1.5);
     vi.mocked(apiJson).mockRejectedValue(new Error('connection lost'));
     await act(async () => {
-      await vi.advanceTimersByTimeAsync(2_000);
+      await vi.advanceTimersByTimeAsync(1_000);
     });
     expect(screen.getByRole('alert')).toHaveTextContent('api_activity.load_error');
+    // A failed poll freezes the shown duration; it never jumps back to the last sample.
+    expect(seconds()).toBeGreaterThanOrEqual(beforeFailure);
     expect(screen.getByRole('status')).toHaveTextContent('api_activity.paused');
     expect(screen.getByText('/v1/audio/speech')).toBeInTheDocument();
     const elapsed = document.querySelector('summary .tabular-nums');

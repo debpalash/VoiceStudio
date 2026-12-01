@@ -707,10 +707,17 @@ async def _native_pcm_stream(backend, text, kw, *, sse, timed=False):
     from core import diagnostic_reports
     diagnostic_epoch = diagnostic_reports.inherited_grant()
     closed = False
+    generating = False
 
     def encode_next():
+        nonlocal generating
         if closed:
             return None
+        if not generating:
+            # Admission waits for a GPU worker; the request stays queued until here.
+            from core.api_activity import update_current
+            update_current(stage="generating")
+            generating = True
         started = perf_counter()
         wav = next(iterator, None)
         if wav is None:
@@ -1118,7 +1125,7 @@ async def create_speech(req: SpeechRequest):
     diagnostic_epoch = diagnostic_reports.inherited_grant()
     try:
         if native:
-            update_current(stage="generating")
+            update_current(stage="queued")
             sse = req.stream_format == "sse"
             stream = _native_pcm_stream(backend, text, kw, sse=sse)
             first = await diagnostic_reports.await_owned(anext(stream), diagnostic_epoch)

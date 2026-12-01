@@ -154,7 +154,7 @@ export function ApiActivityPage() {
                     <ActivityRow
                       key={request.id}
                       request={request}
-                      now={loadFailed ? activity.dataUpdatedAt : now}
+                      now={now}
                       sampledAt={activity.dataUpdatedAt}
                     />
                   ))}

@@ -166,6 +166,12 @@ def test_stream_remains_running_until_final_body_and_counts_only_bytes():
 def test_concurrent_requests_and_executor_updates_keep_their_own_context():
     from core.api_activity import ApiActivityMiddleware, RequestActivityStore, bind, update_current
 
+    from concurrent.futures import ThreadPoolExecutor
+
+    # A plain executor does not copy context (asyncio.to_thread would), so the
+    # engines only land on the right rows if bind() carries the identity.
+    pool = ThreadPoolExecutor(max_workers=2)
+
     async def run():
         activity = RequestActivityStore()
         both_started = asyncio.Event()
@@ -178,7 +184,9 @@ def test_concurrent_requests_and_executor_updates_keep_their_own_context():
             if started == 2:
                 both_started.set()
             await asyncio.wait_for(both_started.wait(), timeout=15)
-            await asyncio.to_thread(bind(lambda: update_current(stage="generating", engine=engine)))
+            await asyncio.get_running_loop().run_in_executor(
+                pool, bind(lambda: update_current(stage="generating", engine=engine)),
+            )
             await _reply(send)
 
         async def send(message):
@@ -197,7 +205,10 @@ def test_concurrent_requests_and_executor_updates_keep_their_own_context():
         update_current(stage="outside request", engine="other")
         assert activity.snapshot() == before
 
-    asyncio.run(run())
+    try:
+        asyncio.run(run())
+    finally:
+        pool.shutdown(wait=True)
 
 
 @pytest.mark.parametrize("outcome", ["http_error", "exception", "cancel", "disconnect"])
@@ -223,10 +234,15 @@ def test_failed_and_cancelled_requests_have_terminal_status_without_error_conten
         async def send(message):
             pass
 
-        try:
-            await ApiActivityMiddleware(app, activity_store=activity)(_scope(), receive, send)
-        except (ValueError, asyncio.CancelledError):
-            assert outcome in {"exception", "cancel"}
+        middleware = ApiActivityMiddleware(app, activity_store=activity)
+        if outcome == "exception":
+            with pytest.raises(ValueError):
+                await middleware(_scope(), receive, send)
+        elif outcome == "cancel":
+            with pytest.raises(asyncio.CancelledError):
+                await middleware(_scope(), receive, send)
+        else:
+            await middleware(_scope(), receive, send)
         row, = activity.snapshot()["requests"]
         assert row["status"] == ("cancelled" if outcome in {"cancel", "disconnect"} else "failed")
         assert row["finished_at"] is not None
@@ -457,8 +473,8 @@ def test_clear_accepts_same_site_admin_session_with_csrf(monkeypatch, origin, ma
     assert len(activity.snapshot()["requests"]) == (0 if expected == 200 else 1)
 
 
-def test_native_generation_reports_loading_before_prewarm(monkeypatch):
-    from fastapi import FastAPI, HTTPException
+def test_native_generation_reports_loading_once_the_load_worker_starts(monkeypatch):
+    from fastapi import FastAPI
     from fastapi.testclient import TestClient
     from api.routers import engines, generation
     from core import device_caps
@@ -480,14 +496,21 @@ def test_native_generation_reports_loading_before_prewarm(monkeypatch):
         def generate(self, text, **kwargs):
             raise AssertionError("generation must not start in this load-stage test")
 
+        def ensure_ready(self):
+            # Runs on the GPU worker: loading starts here, not while queued.
+            row, = activity.snapshot()["requests"]
+            phases.append(row["stage"])
+            assert row["engine"] == Backend.id
+            # End at the load boundary without running synthesis or saving audio.
+            raise TimeoutError("test model-load timeout")
+
     backend = Backend()
+    real_prewarm = gpu_gateway.prewarm
 
     async def prewarm(**kwargs):
         row, = activity.snapshot()["requests"]
         phases.append(row["stage"])
-        assert row["engine"] == Backend.id
-        # End at the load boundary without running synthesis or saving audio.
-        raise HTTPException(status_code=503, detail="test model-load failure")
+        return await real_prewarm(**kwargs)
 
     async def evict(*args):
         pass
@@ -509,7 +532,7 @@ def test_native_generation_reports_loading_before_prewarm(monkeypatch):
     client = TestClient(app, client=("127.0.0.1", 12345))
     response = client.post("/generate", data={"text": "test input", "engine": Backend.id})
     assert response.status_code == 503, response.text
-    assert phases == ["loading_model"]
+    assert phases == ["queued", "loading_model"]
 
 
 def test_finished_requests_ignore_late_executor_updates_and_duplicate_finish():
@@ -862,3 +885,81 @@ def test_benign_progress_error_field_is_not_a_stream_failure(mime, prefix, error
         assert row["response_bytes"] == len(body)
 
     asyncio.run(run())
+
+
+def test_speech_routes_behind_an_asgi_root_path_are_tracked():
+    from core.api_activity import ApiActivityMiddleware, RequestActivityStore
+
+    async def run():
+        activity = RequestActivityStore()
+
+        async def app(scope, receive, send):
+            await _reply(send)
+
+        async def send(message):
+            pass
+
+        scope = {**_scope("/studio/v1/audio/speech"), "root_path": "/studio"}
+        await ApiActivityMiddleware(app, activity_store=activity)(scope, _receive, send)
+        row, = activity.snapshot()["requests"]
+        assert row["path"] == "/v1/audio/speech"
+
+    asyncio.run(run())
+
+
+@pytest.mark.parametrize("keepalive", [b"\n", b": keepalive\n\n"])
+def test_keepalives_do_not_mark_a_quiet_synthesis_as_streaming(keepalive):
+    from core.api_activity import ApiActivityMiddleware, RequestActivityStore, update_current
+
+    async def run():
+        activity = RequestActivityStore()
+        stages = []
+
+        async def app(scope, receive, send):
+            update_current(stage="generating")
+            await send({"type": "http.response.start", "status": 200,
+                        "headers": [(b"content-type", b"application/x-ndjson")]})
+            await send({"type": "http.response.body", "body": keepalive, "more_body": True})
+            stages.append(activity.snapshot()["requests"][0]["stage"])
+            await send({"type": "http.response.body", "body": b'{"audio":"x"}\n', "more_body": True})
+            stages.append(activity.snapshot()["requests"][0]["stage"])
+            await send({"type": "http.response.body", "body": b"", "more_body": False})
+
+        async def send(message):
+            pass
+
+        await ApiActivityMiddleware(app, activity_store=activity)(_scope("/generate/stream"), _receive, send)
+        assert stages == ["generating", "streaming"]
+        row, = activity.snapshot()["requests"]
+        assert row["response_bytes"] == len(keepalive) + len(b'{"audio":"x"}\n')
+
+    asyncio.run(run())
+
+
+def test_a_cold_omnivoice_load_reports_loading_model(monkeypatch):
+    from core import api_activity
+    from services import model_manager
+
+    activity = api_activity.RequestActivityStore()
+    identity = activity.start("POST", "/generate", "native")
+    stages = []
+
+    async def load():
+        stages.append(activity.snapshot()["requests"][0]["stage"])
+        return object()
+
+    monkeypatch.setattr(model_manager, "model", None)
+    monkeypatch.setattr(model_manager, "_ensure_omnivoice_licence", lambda: None)
+    monkeypatch.setattr(model_manager, "running_on_gpu_pool", lambda: False, raising=False)
+    monkeypatch.setattr(model_manager, "_load_model_with_timeout", load)
+    monkeypatch.setattr(model_manager, "make_room_before_generate", lambda: None, raising=False)
+
+    async def run():
+        token = api_activity._CURRENT.set((activity, identity))
+        try:
+            await model_manager.get_model()
+        finally:
+            api_activity._CURRENT.reset(token)
+
+    asyncio.run(run())
+    assert stages == ["loading_model"]

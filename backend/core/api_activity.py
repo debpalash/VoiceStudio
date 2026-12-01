@@ -79,7 +79,7 @@ class RequestActivityStore:
         with self._lock:
             record = self._active.pop(identity, None)
             if record is None:
-                return
+                return None
             if error_code in ERROR_CODES:
                 record["error_code"] = error_code
             if status == "completed" and record["error_code"]:
@@ -181,6 +181,10 @@ def _tracked_path(scope):
     if scope.get("type") != "http" or scope.get("method") != "POST":
         return None
     path = scope.get("path", "")
+    root = scope.get("root_path", "")
+    if root and path.startswith(root + "/"):
+        # Behind a root prefix the router matches the route-relative path.
+        path = path[len(root):]
     if path in {"/v1/audio/speech", "/v1/audio/transcriptions", "/v1/audio/translations"}:
         return path, "openai"
     if path in {"/generate", "/generate/stream"}:
@@ -289,7 +293,8 @@ class ApiActivityMiddleware:
                 self.store.update(identity, response_bytes=response_bytes)
                 if streaming:
                     detector.feed(body)
-                if message.get("more_body", False):
+                # Blank NDJSON lines and SSE comments are keepalives, not output.
+                if message.get("more_body", False) and body.strip() and not body.lstrip().startswith(b":"):
                     self.store.update(identity, stage="streaming")
                 else:
                     complete = True
