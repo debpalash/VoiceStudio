@@ -125,7 +125,7 @@ try {
     .getByRole('textbox', { name: 'Script', exact: true })
     .fill('# Chapter one\n[voice:Mara] Hello from this book.');
   await page.getByRole('button', { name: 'Create audiobook', exact: true }).click();
-  await page.getByRole('heading', { name: 'Audiobook ready', exact: true }).waitFor();
+  await page.getByRole('heading', { name: 'Last completed render', exact: true }).waitFor();
   assert.equal(bodies[0].default_voice, 'voice');
   assert.equal(bodies[0].seed, 0);
   assert.deepEqual(bodies[0].voice_map, { Mara: 'actor' });
@@ -140,7 +140,7 @@ try {
   });
   assert.equal(bodies.length, 1);
   await page.reload();
-  await page.getByRole('heading', { name: 'Audiobook ready', exact: true }).waitFor();
+  await page.getByRole('heading', { name: 'Last completed render', exact: true }).waitFor();
   assert.equal(
     await page.getByRole('textbox', { name: 'Script', exact: true }).inputValue(),
     '# Chapter one\n[voice:Mara] Hello from this book.',
@@ -257,10 +257,28 @@ try {
   assert.ok(bytes.length > 44);
 
   await page.getByRole('button', { name: 'Generate', exact: true }).click();
-  await page.getByRole('heading', { name: 'Audiobook ready', exact: true }).waitFor();
+  await page.getByRole('heading', { name: 'Last completed render', exact: true }).waitFor();
   assert.equal(bodies[1].chapters[0].spans[1].pause_ms_after, 500);
   assert.equal(bodies[1].chapters[0].spans[0].text, 'Second line');
   assert.equal(bodies[1].chapters[0].spans[1].voice_id, 'actor');
+  // A failed retry leaves the earlier playable file in the result panel.
+  await page.route('**/api/longform/render', (route) =>
+    route.fulfill({
+      contentType: 'text/event-stream',
+      body: 'data: {"type":"error","reason":"Generation timed out"}\n\n',
+    }),
+  );
+  await page.getByRole('button', { name: 'Generate', exact: true }).click();
+  await page.getByText('Generation timed out', { exact: true }).first().waitFor();
+  const earlier = page.getByRole('heading', { name: 'Last completed render', exact: true });
+  await earlier.waitFor({ timeout: 5000 });
+  assert.equal(await page.getByRole('heading', { name: 'Audiobook ready' }).count(), 0);
+  const previousOutput = page.locator('section').filter({ has: earlier }).last();
+  const saved = page.waitForEvent('download');
+  await previousOutput.getByRole('button', { name: 'Download', exact: true }).click();
+  const previousFile = await saved;
+  assert.equal(previousFile.suggestedFilename(), 'longform-fixture.m4b');
+  assert.deepEqual(await readFile(await previousFile.path()), Buffer.from(wave));
   assert.deepEqual(errors, []);
   console.log(
     'PASS: audiobook and story rendering, voice guard, shared pause parser, independent playback and reload persistence',

@@ -1957,7 +1957,7 @@
     "chapter_meta": "{{spans}} aralık(lar) · {{chars}} karakter",
     "synthesizing": "{{total}} {{title}} bölümünün {{current}} bölümü sentezleniyor",
     "assembling": "Sesli kitap oluşturuluyor…",
-    "ready": "Sesli kitap hazır",
+    "last_completed_render": "Son tamamlanan ses çıktısı",
     "download": "İndir",
     "download_cues": "Bölüm sürelerini kaydet (.txt)",
     "lyrics": "Metni takip edin",

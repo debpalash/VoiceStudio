@@ -1958,7 +1958,7 @@
     "chapter_meta": "{{spans}} ช่วง · {{chars}} ตัวอักษร",
     "synthesizing": "การสังเคราะห์บทที่ {{current}} จาก {{total}} {{title}}",
     "assembling": "กำลังประกอบหนังสือเสียง...",
-    "ready": "หนังสือเสียงพร้อม",
+    "last_completed_render": "การเรนเดอร์ที่เสร็จสิ้นล่าสุด",
     "download": "ดาวน์โหลด",
     "download_cues": "บันทึกเวลาของบท (.txt)",
     "lyrics": "อ่านตาม",

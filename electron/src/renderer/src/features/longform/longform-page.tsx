@@ -532,7 +532,7 @@ export function LongformPage({ mode }: { mode: Mode }) {
               <section className="shrink-0 space-y-3 border-t border-border/50 pt-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <h2 className="text-sm font-medium">{t('audiobook.ready')}</h2>
+                    <h2 className="text-sm font-medium">{t('audiobook.last_completed_render')}</h2>
                     {mode === 'audiobook' && draft.outputCachedChapters > 0 && (
                       <p className="mt-0.5 text-xs text-muted-foreground">
                         {t('audiobook.cached_note', {

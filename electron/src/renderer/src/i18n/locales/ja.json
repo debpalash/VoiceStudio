@@ -1959,7 +1959,7 @@
     "chapter_meta": "{{spans}} スパン · {{chars}} 文字",
     "synthesizing": "{{total}} {{title}} の章 {{current}} を合成中",
     "assembling": "オーディオブックを組み立てています…",
-    "ready": "オーディオブック対応",
+    "last_completed_render": "最後に完了したレンダリング",
     "download": "ダウンロード",
     "download_cues": "章の時刻を保存 (.txt)",
     "lyrics": "テキストを追う",

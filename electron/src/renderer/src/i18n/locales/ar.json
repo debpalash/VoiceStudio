@@ -2001,7 +2001,7 @@
     "chapter_meta": "{{spans}} امتداد (s) · {{chars}} حرف",
     "synthesizing": "تجميع الفصل {{current}} من {{total}} {{title}}",
     "assembling": "جارٍ تجميع الكتاب الصوتي…",
-    "ready": "كتاب صوتي جاهز",
+    "last_completed_render": "آخر عملية تصيير مكتملة",
     "download": "تحميل",
     "download_cues": "حفظ توقيتات الفصول (.txt)",
     "lyrics": "تابع النص",
