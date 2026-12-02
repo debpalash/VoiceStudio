@@ -1343,6 +1343,10 @@ export class BackendSupervisor extends EventEmitter<{
   private runtimeInterrupted = false;
   private repairAttempted = false;
   private runtimeRepairFailed = false;
+  /** The user cancelled this launch's setup: start() must not restart it or call it failed. */
+  private setupCancelled = false;
+  /** Why the existing runtime was unusable; kept in the log tail across the repair it starts. */
+  private unusableRuntimeNote: { project: string; text: string } | undefined;
   private setupPhase: BackendStatus['setupPhase'] = 'checking';
   private readonly setupProgress = new SetupProgressTracker();
   private readonly setupLog = new SetupLog(join(app.getPath('userData'), 'setup.log'));
@@ -1644,18 +1648,42 @@ export class BackendSupervisor extends EventEmitter<{
           Boolean(parseBackendCmdOverride(process.env.OMNIVOICE_BACKEND_CMD)),
         )
       ) {
-        const { project, ready } = await this.resolveRuntimeProject();
+        const { project, ready, reason } = await this.resolveRuntimeProject();
         if (!ready) {
           if (gen === this.generation) {
+            // Every read first: a restart() or shutdown() during these awaits
+            // owns the state, so this older start must not write any of it.
+            const previouslyInstalled = await runtimeWasInstalled(project);
+            const rocmNotYetInstalled =
+              windowsRocmRequested() && !(await windowsRocmInstalled(project));
+            const interrupted = await runtimeInstallInterrupted(project);
+            if (gen !== this.generation) return;
             const action = decideMissingRuntime({
               packaged: true,
-              previouslyInstalled: await runtimeWasInstalled(project),
+              previouslyInstalled,
               repairAttempted: this.repairAttempted,
               unsupported: isUnsupportedPlatform(),
-              rocmNotYetInstalled: windowsRocmRequested() && !(await windowsRocmInstalled(project)),
+              rocmNotYetInstalled,
+              cancelled: this.setupCancelled,
             });
+            // Name what is wrong with an existing runtime before acting on it,
+            // so a rebuild that does not help still says why (BROKEN_VENV).
+            this.unusableRuntimeNote =
+              previouslyInstalled && reason
+                ? {
+                    project,
+                    text: scrubText(
+                      `The Python environment in ${project} is not usable: ${reason}.`,
+                    ),
+                  }
+                : undefined;
+            if (this.unusableRuntimeNote) {
+              this.pushLog('out', this.unusableRuntimeNote.text);
+              // pushLog records the setup log only while installing; this runs before.
+              this.setupLog.append(this.unusableRuntimeNote.text);
+            }
             this.runtimeRepairFailed = action === 'repair_failed';
-            this.runtimeInterrupted = await runtimeInstallInterrupted(project);
+            this.runtimeInterrupted = interrupted;
             // Intel Macs can never resolve the runtime (#889), and the Intel
             // build under Rosetta resolves the same wheels (#2598): say so
             // now, before the setup screen offers an install that must fail.
@@ -1665,7 +1693,7 @@ export class BackendSupervisor extends EventEmitter<{
               action === 'repair_failed'
                 ? {
                     message:
-                      'The Python environment is missing and automatic repair did not finish. ' +
+                      'The Python environment is incomplete and automatic repair did not finish. ' +
                       `See the engine log in ${app.getPath('logs')}.`,
                   }
                 : undefined,
@@ -1673,13 +1701,14 @@ export class BackendSupervisor extends EventEmitter<{
             if (action === 'repair') {
               // Same flow as the setup wizard, one attempt per launch (no loop).
               this.repairAttempted = true;
-              this.pushLog('out', `Python environment missing in ${project}; repairing it.`);
+              this.pushLog('out', `Repairing the Python environment in ${project}.`);
               void this.setupRuntime();
             }
           }
           return;
         }
         this.runtimeInterrupted = false;
+        this.unusableRuntimeNote = undefined;
         await stageRuntimeSources(backendRoot(), project);
         if (gen !== this.generation) return;
       }
@@ -1753,6 +1782,7 @@ export class BackendSupervisor extends EventEmitter<{
     let project =
       this.runtimeProject ?? join(storedRuntimeRoot() ?? defaultRuntimeRoot(), 'project');
     this.runtimeProject = project;
+    this.setupCancelled = false;
     const controller = new AbortController();
     this.installation = controller;
     let settled = () => {};
@@ -1762,6 +1792,11 @@ export class BackendSupervisor extends EventEmitter<{
     const gen = ++this.generation;
     this.startedAt = Date.now();
     this.log.length = 0;
+    // The reason this repair runs stays readable on the setup screen.
+    // Only for the project it describes: a moved runtime location starts clean.
+    if (this.unusableRuntimeNote && samePath(this.unusableRuntimeNote.project, project))
+      this.log.push(this.unusableRuntimeNote.text);
+    else this.unusableRuntimeNote = undefined;
     this.childLog.length = 0;
     this.childErrorLog.length = 0;
     this.setupIssue = undefined;
@@ -1964,6 +1999,10 @@ export class BackendSupervisor extends EventEmitter<{
         await this.start();
       }
     } catch (error) {
+      // Read before writing any state: a Cancel (restart) during this await
+      // owns the stage, and a stale failure must not overwrite its Resume screen.
+      const interrupted =
+        gen === this.generation ? await runtimeInstallInterrupted(project) : false;
       if (gen === this.generation) {
         this.setupFailedDownloadSource = runtimeFailureDownloadSource(error);
         const code = (error as NodeJS.ErrnoException)?.code;
@@ -1986,7 +2025,7 @@ export class BackendSupervisor extends EventEmitter<{
         this.setupRequiredGib =
           code === 'ENOSPC' ? (error as { requiredGib?: number }).requiredGib : undefined;
         this.runtimeRepairFailed = this.repairAttempted;
-        this.runtimeInterrupted = await runtimeInstallInterrupted(project);
+        this.runtimeInterrupted = interrupted;
         const message = runtimeFailureMessage(error);
         this.pushLog('err', message);
         this.setStage('setup_required', { message });
@@ -2184,8 +2223,12 @@ export class BackendSupervisor extends EventEmitter<{
 
   /** Kill the managed child (if any) and run the attach-or-spawn sequence again. */
   async restart(): Promise<void> {
-    if (this.installation)
+    if (this.installation) {
       this.setupLog.append('Setup cancelled by restart; completed downloads retained');
+      // Cancel on the progress screen lands here. Offer Resume instead of
+      // starting the same install again or reporting a failed repair.
+      this.setupCancelled = true;
+    }
     this.installation?.abort();
     this.generation++;
     await this.killChild(true);
@@ -2468,7 +2511,12 @@ export class BackendSupervisor extends EventEmitter<{
     });
   }
 
-  private async resolveRuntimeProject(): Promise<{ project: string; ready: boolean }> {
+  private async resolveRuntimeProject(): Promise<{
+    project: string;
+    ready: boolean;
+    /** Why the selected project is not usable, when it was checked. */
+    reason?: string;
+  }> {
     const bundle = backendRoot();
     const own = join(defaultRuntimeRoot(), 'project');
     const configuredRoot = storedRuntimeRoot();
@@ -2479,9 +2527,14 @@ export class BackendSupervisor extends EventEmitter<{
     ).filter((candidate): candidate is string => Boolean(candidate));
     const selected = configured ?? own;
     let selectedRefusal: RuntimeLaunchRefusedError | undefined;
+    let reason: string | undefined;
+    // Only the selected project's reason is reported: legacy candidates are optional.
+    const noteReason = (project: string) => (why: string) => {
+      if (samePath(project, selected)) reason = why;
+    };
     for (const project of new Set(candidates.map((candidate) => resolve(candidate)))) {
       try {
-        if (await runtimeProjectReady(bundle, project)) {
+        if (await runtimeProjectReady(bundle, project, noteReason(project))) {
           this.runtimeProject = project;
           rememberTorchVariant();
           if (project !== own && project !== configured)
@@ -2496,7 +2549,7 @@ export class BackendSupervisor extends EventEmitter<{
     }
     this.runtimeProject = selected;
     if (selectedRefusal) throw selectedRefusal;
-    return { project: this.runtimeProject, ready: false };
+    return { project: this.runtimeProject, ready: false, reason };
   }
 
   private emitStatus(): void {

@@ -311,6 +311,9 @@ class ModelDownloads internal constructor(
                 if(list.all {sourceRates.containsKey(it)}) list.sortedByDescending {sourceRates[it] ?: 0.0}
                 else if(list.size>1&&lower>0) list.drop((lower/chunkSize%list.size).toInt())+list.take((lower/chunkSize%list.size).toInt())
                 else list
+            }.let { ordered ->
+                // A source demoted after a stall or network failure goes last until it delivers again.
+                ordered.filter {sourceRates[it]!=0.0}+ordered.filter {sourceRates[it]==0.0}
             }
             for(endpoint in sources.filterNot {it in permanent}) {
                 currentCoroutineContext().ensureActive()
@@ -321,6 +324,8 @@ class ModelDownloads internal constructor(
                     transfer(endpoint,model,file,partial,allowMobile,{report(it,"downloading",0)},lower,upper,wholeFile)
                     val elapsed=(System.nanoTime()-before)/1e9
                     if(elapsed>=0.1&&partial.length()>initial) sourceRates[endpoint]=(partial.length()-initial)/elapsed
+                    // A delivered answer ends a demotion even when it was too quick to sample a rate.
+                    else if(sourceRates[endpoint]==0.0) sourceRates.remove(endpoint)
                     diagnostic(model,"received",endpoint.toHttpUrl().host,null)
                     return
                 }
@@ -328,6 +333,9 @@ class ModelDownloads internal constructor(
                 catch(e:PermanentDownloadFailure) {if(failure==null) failure=e;permanent+=endpoint}
                 catch(e:IOException) {
                     currentCoroutineContext().ensureActive();failure=e
+                    // A read timeout or dropped connection demotes the source, so the next range
+                    // or attempt does not wait on it first again because of an earlier fast rate.
+                    if(e !is RetryDownloadFailure) sourceRates[endpoint]=0.0
                     diagnostic(model,e.javaClass.simpleName,endpoint.toHttpUrl().host,(e as? RetryDownloadFailure)?.status)
                     if(e is RetryDownloadFailure&&e.status==429) {
                         sourceCooldowns[endpoint]=System.currentTimeMillis()+(e.retryAfter?.toLongOrNull()?.coerceIn(1,3600) ?: 1)*1000
