@@ -1957,7 +1957,7 @@
     "chapter_meta": "{{spans}} bereik(en) · {{chars}} tekens",
     "synthesizing": "Synthetiseren van hoofdstuk {{current}} van {{total}} {{title}}",
     "assembling": "Het audioboek samenstellen…",
-    "ready": "Audioboek klaar",
+    "last_completed_render": "Laatst voltooide render",
     "download": "Downloaden",
     "download_cues": "Hoofdstuktijden opslaan (.txt)",
     "lyrics": "Lees mee",

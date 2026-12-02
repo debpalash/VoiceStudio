@@ -1959,7 +1959,7 @@
     "chapter_meta": "{{spans}} intervalo(s) · {{chars}} caracteres",
     "synthesizing": "Sintetizando el capítulo {{current}} de {{total}} {{title}}",
     "assembling": "Armando el audiolibro...",
-    "ready": "Audiolibro listo",
+    "last_completed_render": "Última generación completada",
     "download": "Descargar",
     "download_cues": "Guardar tiempos de capítulos (.txt)",
     "lyrics": "Sigue el texto",

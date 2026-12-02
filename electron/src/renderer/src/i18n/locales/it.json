@@ -1959,7 +1959,7 @@
     "chapter_meta": "{{spans}} span(i) · {{chars}} car",
     "synthesizing": "Capitolo di sintesi {{current}} di {{total}} {{title}}",
     "assembling": "Assemblaggio dell'audiolibro…",
-    "ready": "Audiolibro pronto",
+    "last_completed_render": "Ultimo rendering completato",
     "download": "Scarica",
     "download_cues": "Salva tempi dei capitoli (.txt)",
     "lyrics": "Segui il testo",

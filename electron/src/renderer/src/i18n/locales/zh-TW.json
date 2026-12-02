@@ -1961,7 +1961,7 @@
     "chapter_meta": "{{spans}} 跨距 · {{chars}} 字符",
     "synthesizing": "綜合 {{total}} {{title}} 的第 {{current}} 章",
     "assembling": "正在組裝有聲書...",
-    "ready": "有聲書準備就緒",
+    "last_completed_render": "上次完成的算繪",
     "download": "下載",
     "download_cues": "儲存章節時間 (.txt)",
     "lyrics": "跟隨文字",
