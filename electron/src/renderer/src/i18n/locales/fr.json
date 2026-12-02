@@ -1959,7 +1959,7 @@
     "chapter_meta": "{{spans}} étendue(s) · {{chars}} caractères",
     "synthesizing": "Synthèse du chapitre {{current}} de {{total}} {{title}}",
     "assembling": "Assemblage du livre audio…",
-    "ready": "Livre audio prêt",
+    "last_completed_render": "Dernier rendu terminé",
     "download": "Télécharger",
     "download_cues": "Enregistrer les temps des chapitres (.txt)",
     "lyrics": "Suivez le texte",

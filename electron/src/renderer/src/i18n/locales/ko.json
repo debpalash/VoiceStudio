@@ -2019,7 +2019,7 @@
     "import": "가져오기",
     "insert_pause": "일시 정지",
     "preview_plan": "계획 미리 보기",
-    "ready": "오디오북 준비 완료",
+    "last_completed_render": "마지막으로 완료된 렌더링",
     "title": "오디오북",
     "result_other_connection": "이 저장된 오디오는 다른 VoiceStudio 연결에 속합니다. 재생하려면 해당 연결로 돌아가세요.",
     "result_connection_unknown": "저장된 오디오를 표시하려면 로컬 엔진이나 원격 컴퓨터에 연결하세요.",

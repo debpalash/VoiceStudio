@@ -1957,7 +1957,7 @@
     "chapter_meta": "{{spans}} rentang · {{chars}} karakter",
     "synthesizing": "Mensintesis bab {{current}} dari {{total}} {{title}}",
     "assembling": "Merakit buku audio…",
-    "ready": "Buku audio sudah siap",
+    "last_completed_render": "Render terakhir yang selesai",
     "download": "Unduh",
     "download_cues": "Simpan waktu bab (.txt)",
     "lyrics": "Ikuti teks",

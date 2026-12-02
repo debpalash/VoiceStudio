@@ -1957,7 +1957,7 @@
     "chapter_meta": "{{spans}} Spanne(n) · {{chars}} Zeichen",
     "synthesizing": "Synthese von Kapitel {{current}} von {{total}} {{title}}",
     "assembling": "Das Hörbuch zusammenstellen…",
-    "ready": "Hörbuch fertig",
+    "last_completed_render": "Letzter abgeschlossener Renderdurchlauf",
     "download": "Herunterladen",
     "download_cues": "Kapitelzeiten speichern (.txt)",
     "lyrics": "Mitlesen",

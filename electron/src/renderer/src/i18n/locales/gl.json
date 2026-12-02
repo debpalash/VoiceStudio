@@ -2142,7 +2142,7 @@
     "cached_tag": "almacenado en caché",
     "failed_tag": "fallou",
     "empty_hint": "Aínda non hai nada que narrar — Carga a mostra para probar un guión de demostración.",
-    "ready": "Audiolibro listo",
+    "last_completed_render": "Última xeración completada",
     "download": "Descargar",
     "download_cues": "Gardar os tempos dos capítulos (.txt)",
     "lyrics": "Segue",

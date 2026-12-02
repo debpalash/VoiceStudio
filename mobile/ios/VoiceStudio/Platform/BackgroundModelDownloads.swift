@@ -6,6 +6,10 @@ import VoiceStudioKit
 /// delivering completions, so a relaunch can recover a finished range without downloading it again.
 final class BackgroundModelDownloads: NSObject, HTTPTransport, URLSessionDownloadDelegate, @unchecked Sendable {
     let preferredRangeBytes: Int64 = 67_108_864
+    /// Background sessions retry a timed-out task instead of failing it, so the store
+    /// abandons a wait after this long without a byte (#4587).
+    static let idleSeconds: TimeInterval = 120
+    var progressStallSeconds: Double? { Self.idleSeconds }
     static let wifiIdentifier = "sh.voicestudio.models.wifi"
     static let mobileIdentifier = "sh.voicestudio.models.mobile"
     private struct Receipt: Codable { let status: Int; let headers: [String:String] }
@@ -18,6 +22,7 @@ final class BackgroundModelDownloads: NSObject, HTTPTransport, URLSessionDownloa
     private let lock = NSLock()
     private var pending: [Int:Pending] = [:]
     private var failures: [Int:any Error] = [:]
+    private var abandoned = Set<Int>()
     private var session: URLSession!
     private var progressTimes: [Int:TimeInterval] = [:]
     private var eventsFinished = false
@@ -31,7 +36,7 @@ final class BackgroundModelDownloads: NSObject, HTTPTransport, URLSessionDownloa
         config.allowsCellularAccess = allowMobile; config.allowsExpensiveNetworkAccess = allowMobile
         config.httpCookieStorage = nil; config.httpShouldSetCookies = false; config.urlCredentialStorage = nil; config.urlCache = nil
         config.httpMaximumConnectionsPerHost = 4
-        config.timeoutIntervalForRequest = 120; config.timeoutIntervalForResource = 7*24*3600
+        config.timeoutIntervalForRequest = Self.idleSeconds; config.timeoutIntervalForResource = 7*24*3600
         session = URLSession(configuration: config,delegate: self,delegateQueue: nil)
     }
     func finishEvents(_ completion: @escaping @Sendable () -> Void) {
@@ -45,12 +50,7 @@ final class BackgroundModelDownloads: NSObject, HTTPTransport, URLSessionDownloa
     func download(_ request: URLRequest) async throws -> DownloadReply { try await download(request,progress: { _ in }) }
     func download(_ request: URLRequest,progress: @escaping @Sendable (Int64) async -> Void) async throws -> DownloadReply {
         guard let url = request.url, ModelRedirectDelegate.allowed(url) else { throw ClientError("mobile.local.download_failed") }
-        let identity = url.absoluteString + "|" + (request.value(forHTTPHeaderField: "Range") ?? "")
-        let owner = URLProtocol.property(forKey: "VoiceStudioModel",in: request) as? String ?? "unscoped"
-        let bounds = request.value(forHTTPHeaderField: "Range")?.dropFirst(6).split(separator: "-").compactMap { Int64($0) } ?? []
-        let maximum = bounds.count == 2 ? bounds[1]-bounds[0]+1 : (URLProtocol.property(forKey: "VoiceStudioExpectedBytes",in: request) as? Int64 ?? 0)
-        // Keep the byte bound in OS-owned task metadata, including after relaunch/resume.
-        let key = ownerKey(owner)+"."+SHA256.hash(data: Data(identity.utf8)).map { String(format: "%02x",$0) }.joined()+".\(maximum)"
+        let key = taskKey(url,request)
         if let cached = receipt(key) { return cached }
         let tasks = await session.allTasks
         let task: URLSessionDownloadTask
@@ -77,6 +77,25 @@ final class BackgroundModelDownloads: NSObject, HTTPTransport, URLSessionDownloa
                 else if !startGate.start({ task.resume() }) { self.stopWaiting(task) }
             }
         } onCancel: { startGate.cancel { self.stopWaiting(task) } }
+    }
+    /// Keep the byte bound in OS-owned task metadata, including after relaunch/resume.
+    private func taskKey(_ url: URL,_ request: URLRequest) -> String {
+        let identity = url.absoluteString + "|" + (request.value(forHTTPHeaderField: "Range") ?? "")
+        let owner = URLProtocol.property(forKey: "VoiceStudioModel",in: request) as? String ?? "unscoped"
+        let bounds = request.value(forHTTPHeaderField: "Range")?.dropFirst(6).split(separator: "-").compactMap { Int64($0) } ?? []
+        let maximum = bounds.count == 2 ? bounds[1]-bounds[0]+1 : (URLProtocol.property(forKey: "VoiceStudioExpectedBytes",in: request) as? Int64 ?? 0)
+        return ownerKey(owner)+"."+SHA256.hash(data: Data(identity.utf8)).map { String(format: "%02x",$0) }.joined()+".\(maximum)"
+    }
+    /// A stalled task is cancelled, not suspended: reattaching it would resume the same
+    /// silently retried or discretionary system transfer. Its resume data lets the retry
+    /// continue from the received bytes in a fresh task started now.
+    func abandon(_ request: URLRequest) async {
+        guard let url = request.url else { return }
+        let key = taskKey(url,request)
+        for case let task as URLSessionDownloadTask in await session.allTasks where task.taskDescription == key && task.state != .completed && task.state != .canceling {
+            lock.withLock { _ = abandoned.insert(task.taskIdentifier) }
+            if let data = await task.cancelByProducingResumeData() { try? data.write(to: path(key,"resume"),options: .atomic) }
+        }
     }
     private func stopWaiting(_ task: URLSessionDownloadTask) {
         // Suspending keeps the system-owned partial range available for Resume.
@@ -140,8 +159,10 @@ final class BackgroundModelDownloads: NSObject, HTTPTransport, URLSessionDownloa
     }
     func urlSession(_ session: URLSession,task: URLSessionTask,didCompleteWithError error: (any Error)?) {
         guard let key = task.taskDescription else { return }
+        // An abandoned task's resume data arrives through its cancellation handler instead.
+        let wasAbandoned = lock.withLock { abandoned.remove(task.taskIdentifier) != nil }
         if let data = (error as NSError?)?.userInfo[NSURLSessionDownloadTaskResumeData] as? Data { try? data.write(to: path(key,"resume"),options: .atomic) }
-        else if error != nil { try? FileManager.default.removeItem(at: path(key,"resume")) }
+        else if error != nil && !wasAbandoned { try? FileManager.default.removeItem(at: path(key,"resume")) }
         let state = lock.withLock { () -> (Pending?,(any Error)?) in
             if failures[task.taskIdentifier] == nil,let error { failures[task.taskIdentifier] = error }
             let waiting = pending.removeValue(forKey: task.taskIdentifier)

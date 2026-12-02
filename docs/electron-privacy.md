@@ -163,6 +163,13 @@ when that transfer starts.
 Temporary queue-read failures preserve current in-memory reports and completed
 delivery decisions. Crash recovery retains its report until the prior session
 marker can be replaced; orderly close removes only a marker owned by that process.
+A quit, an update or uninstall exit, and Windows signing out, shutting down or
+restarting while the app has a window (shown or hidden to the tray) remove that
+marker before the process can be ended, so they are not reported as an unclean
+exit. An installer closing the app counts as a quit, except with close to tray
+on: the window then only hides, and the installer's forced kill is still
+reported, as is a Windows shutdown of an app started from a terminal without a
+window. A process that dies any other way is reported too.
 A failed consent write is shown with Retry and leaves the current process off.
 On iOS, unread diagnostics consent also keeps reporting off and offers Retry.
 After the initial privacy check finishes, that read failure does not block

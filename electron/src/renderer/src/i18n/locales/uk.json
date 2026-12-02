@@ -1979,7 +1979,7 @@
     "chapter_meta": "{{spans}} проміжків · {{chars}} символів",
     "synthesizing": "Синтез розділу {{current}} з {{total}} {{title}}",
     "assembling": "Збірка аудіокниги…",
-    "ready": "Готова аудіокнига",
+    "last_completed_render": "Останній завершений рендеринг",
     "download": "Завантажити",
     "download_cues": "Зберегти час розділів (.txt)",
     "lyrics": "Стежте за текстом",

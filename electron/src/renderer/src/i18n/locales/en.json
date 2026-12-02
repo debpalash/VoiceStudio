@@ -2142,7 +2142,7 @@
     "cached_tag": "cached",
     "failed_tag": "failed",
     "empty_hint": "Nothing to narrate yet — Load sample to try a demo script.",
-    "ready": "Audiobook ready",
+    "last_completed_render": "Last completed render",
     "download": "Download",
     "download_cues": "Save chapter timings (.txt)",
     "lyrics": "Follow along",

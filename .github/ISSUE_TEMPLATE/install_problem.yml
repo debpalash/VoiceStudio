@@ -42,6 +42,8 @@ body:
         - Linux (.deb)
         - Linux (other / from source)
         - Docker
+        - iOS (iPhone / iPad)
+        - Android
     validations:
       required: true
   - type: dropdown
@@ -52,6 +54,7 @@ body:
         - Desktop app (installer / AppImage)
         - Docker image
         - From source (uv sync)
+        - Phone app (APK / IPA from the release)
     validations:
       required: true
   - type: input

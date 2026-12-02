@@ -1957,7 +1957,7 @@
     "chapter_meta": "{{spans}} स्पैन(s) · {{chars}} वर्ण",
     "synthesizing": "{{total}} {{title}} के अध्याय {{current}} का संश्लेषण",
     "assembling": "ऑडियोबुक को असेंबल किया जा रहा है…",
-    "ready": "ऑडियोबुक तैयार",
+    "last_completed_render": "पिछला पूरा हुआ रेंडर",
     "download": "डाउनलोड करें",
     "download_cues": "अध्याय समय सहेजें (.txt)",
     "lyrics": "साथ में पढ़ें",
