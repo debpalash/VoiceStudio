@@ -69,6 +69,16 @@ inference works offline without retaining the token. See
 - Installed model fails to load: inspect Settings > Logs > Backend. A runtime
   failure does not by itself indicate a licence or token problem.
 
+- Sortformer shows **Unavailable** after its model downloaded: it needs the model
+  bundle **and** the audio.cpp runtime. Use **Install** on the Sortformer row to
+  add the runtime (macOS Apple Silicon and Intel included). If it stays
+  unavailable, `GET /engines/diarisation` reports `missing` for that option:
+  `model` (no file at the reviewed revision, so repair the bundle), `runtime`
+  (install the runtime) or `cli` (the installed runtime lacks diarisation, so
+  reinstall it). Attach that value and Settings > Logs > Backend to a bug report.
+- Pyannote is the default selection, so it shows **Selected** even before its
+  model is installed; install it or select an installed engine.
+
 ## Local installation and repair
 
 Install pyannote from Settings > Models > Diarisation after completing the access steps above. The install includes its segmentation and speaker-embedding checkpoints. A pipeline configuration alone is not a complete installation; repair also retrieves missing dependencies.
