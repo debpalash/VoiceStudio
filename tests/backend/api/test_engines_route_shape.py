@@ -218,6 +218,7 @@ def test_diarisation_status_distinguishes_model_from_native_runtime(
             "reason": (
                 "The Sortformer model is installed. Install the audio.cpp runtime to use it"
             ),
+            "missing": "runtime",
         },
     )
 
@@ -235,6 +236,7 @@ def test_diarisation_status_distinguishes_model_from_native_runtime(
     native = next(item for item in body["options"] if item["id"] == body["active"])
     assert native["model_installed"] is True
     assert native["runtime_installed"] is False
+    assert native["missing"] == "runtime"
 
 
 def test_audiocpp_runtime_installer_routes_are_desktop_scoped(
