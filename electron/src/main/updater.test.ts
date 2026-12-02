@@ -79,6 +79,15 @@ vi.mock('electron-updater', () => ({
 
 vi.mock('node:fs', () => ({ ...mocks.fs, default: mocks.fs }));
 
+// The updater saves through the atomic writer (temp file + rename); this mock
+// keeps the same observable contract the old writeFileSync mock gave the suite:
+// the last saved document, with no real disk involved.
+vi.mock('./replace-file-sync', () => ({
+  replaceFileSync: (_path: string, data: string) => {
+    mocks.disk.file = data;
+  },
+}));
+
 vi.mock('./trusted-renderer', () => ({ isTrustedRenderer: mocks.trusted }));
 
 import {
