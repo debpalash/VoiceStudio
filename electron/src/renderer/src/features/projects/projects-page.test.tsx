@@ -1,5 +1,5 @@
 import { beforeEach, afterEach, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import '@/i18n';
 
@@ -7,6 +7,7 @@ const mocks = vi.hoisted(() => ({
   api: vi.fn(),
   remove: vi.fn(),
   detach: vi.fn(),
+  open: vi.fn(() => true),
   edit: vi.fn(),
   replace: vi.fn(),
   active: false,
@@ -18,12 +19,19 @@ vi.mock('@/components/workspace-sidebar', () => ({
 vi.mock('@/components/app-shell/workspace-header', () => ({
   WorkspaceHeader: ({ children }: any) => <header>{children}</header>,
 }));
-vi.mock('@/components/audio-preview-button', () => ({ AudioPreviewButton: () => null }));
+vi.mock('@/components/audio-preview-button', () => ({
+  AudioPreviewButton: () => null,
+}));
 vi.mock('@/components/pipeline-failure', () => ({
   PipelineFailure: ({ fallback }: any) => <p role="alert">{fallback}</p>,
 }));
 vi.mock('@/components/profile-avatar', () => ({ ProfileAvatar: () => null }));
 vi.mock('@tanstack/react-router', () => ({
+  Link: ({ to, children, ...props }: any) => (
+    <a href={to} {...props}>
+      {children}
+    </a>
+  ),
   useNavigate: () => vi.fn(),
   useSearch: () => '',
   useLocation: () => undefined,
@@ -40,9 +48,10 @@ vi.mock('@/lib/api/client', () => ({
 }));
 vi.mock('../dub/dub-session', () => ({
   useDubSession: () => ({ phase: mocks.active ? 'generating' : 'idle' }),
+  dubSession: { state: {} },
   detachDubProject: mocks.detach,
   attachDubProject: vi.fn(),
-  openDubProject: vi.fn(),
+  openDubProject: mocks.open,
 }));
 vi.mock('../longform/longform-session', () => ({
   useLongformSession: () => ({ active: mocks.active }),
@@ -66,6 +75,8 @@ vi.mock('../longform/project-library', () => ({
     rename: vi.fn(),
   },
 }));
+import { longformSession } from '../longform/longform-session';
+import { projectLibrary } from '../longform/project-library';
 import { ProjectsPage } from './projects-page';
 
 let exports: { id: string; filename: string; destination_path: string }[];
@@ -75,7 +86,14 @@ beforeEach(() => {
   vi.clearAllMocks();
   localStorage.clear();
   mocks.active = false;
-  exports = [{ id: 'same', filename: 'Exported audio', destination_path: '/kept/audio.wav' }];
+  (longformSession.state as unknown as { active: boolean }).active = false;
+  exports = [
+    {
+      id: 'same',
+      filename: 'Exported audio',
+      destination_path: '/kept/audio.wav',
+    },
+  ];
   dubs = [{ id: 'same', name: 'Dub project' }];
   mocks.api.mockImplementation(async (path: string, options?: { method?: string }) => {
     if (options?.method === 'DELETE') {
@@ -144,6 +162,29 @@ it('confirms single export deletion, supports cancellation, and refreshes the li
   expect(screen.getByRole('checkbox', { name: 'Select Dub project' })).toBeTruthy();
 });
 
+it('leaves the current draft alone when a project load completes after leaving the library', async () => {
+  await mount();
+  const original = mocks.api.getMockImplementation()!;
+  let complete!: (project: unknown) => void;
+  let signal: AbortSignal | undefined;
+  mocks.api.mockImplementation(async (path, options) => {
+    if (path !== '/projects/same') return original(path, options);
+    signal = options?.signal;
+    return new Promise((resolve) => {
+      complete = resolve;
+    });
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Dub project' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+  await waitFor(() => expect(signal).toBeDefined());
+  cleanup();
+  expect(signal?.aborted).toBe(true);
+  await act(async () => {
+    complete({ id: 'same', name: 'Dub project' });
+  });
+  expect(mocks.open).not.toHaveBeenCalled();
+});
+
 it('bulk deletion retains failures for retry and does not repeat successful deletes', async () => {
   await mount();
   const original = mocks.api.getMockImplementation()!;
@@ -177,7 +218,9 @@ it('bulk deletion retains failures for retry and does not repeat successful dele
 it('clears hidden selections when searching and selects only visible rows', async () => {
   await mount();
   fireEvent.click(screen.getByRole('checkbox', { name: 'Select Dub project' }));
-  fireEvent.change(screen.getByRole('searchbox'), { target: { value: 'Saved' } });
+  fireEvent.change(screen.getByRole('searchbox'), {
+    target: { value: 'Saved' },
+  });
   expect(screen.queryByRole('button', { name: /Delete selected/ })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'Select visible' }));
   fireEvent.click(screen.getByRole('button', { name: 'Delete selected (1)' }));
@@ -200,10 +243,22 @@ it('detaches deleted longform drafts and blocks deletion during generation', asy
   expect(screen.getByRole('button', { name: 'Select visible' })).toBeDisabled();
 });
 
+it('shows a localized error when longform work starts before a rename applies', async () => {
+  await mount();
+  fireEvent.click(screen.getByRole('button', { name: 'Rename Saved story' }));
+  (longformSession.state as unknown as { active: boolean }).active = true;
+  fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter' });
+  expect((await screen.findByRole('alert')).textContent).toBe(
+    'Longform work is active. Try again when it finishes.',
+  );
+});
+
 it('renaming a dub never issues a deletion', async () => {
   await mount();
   fireEvent.click(screen.getByRole('button', { name: /Rename Dub project/i }));
-  fireEvent.change(screen.getByRole('textbox'), { target: { value: 'Renamed' } });
+  fireEvent.change(screen.getByRole('textbox'), {
+    target: { value: 'Renamed' },
+  });
   fireEvent.keyDown(screen.getByRole('textbox'), { key: 'Enter' });
   await waitFor(() =>
     expect(mocks.api).toHaveBeenCalledWith('/projects/same', {
@@ -265,4 +320,39 @@ it('opens a saved story through the explicit replacement boundary', async () => 
     ),
   );
   expect(mocks.edit).not.toHaveBeenCalled();
+});
+
+it('reports active longform work, not a missing project, when a render starts while opening', async () => {
+  const list = vi.spyOn(projectLibrary, 'list').mockImplementation(async () => {
+    (longformSession.state as unknown as { active: boolean }).active = true;
+    return [
+      { id: 'book', mode: 'stories', name: 'Saved story', updatedAt: 1, draft: { lines: [] } },
+    ] as never;
+  });
+  await mount();
+  fireEvent.click(screen.getByRole('button', { name: 'Saved story' }));
+  fireEvent.click(screen.getByRole('button', { name: 'Confirm' }));
+  expect((await screen.findByRole('alert')).textContent).toBe(
+    'Longform work is active. Try again when it finishes.',
+  );
+  expect(mocks.replace).not.toHaveBeenCalled();
+  list.mockRestore();
+});
+
+it('restores matching projects when clearing an empty search from the results pane', async () => {
+  await mount();
+  const search = screen.getByRole('searchbox');
+  fireEvent.change(search, { target: { value: 'missing project' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Clear search' }));
+  expect(search).toHaveValue('');
+  expect(screen.getByRole('checkbox', { name: 'Select Saved story' })).toBeVisible();
+});
+
+it('links an empty transcripts library to its workspace', async () => {
+  await mount();
+  showFilter(/^Transcripts/);
+  expect(screen.getByRole('link', { name: 'Transcribe' })).toHaveAttribute(
+    'href',
+    '/transcriptions',
+  );
 });

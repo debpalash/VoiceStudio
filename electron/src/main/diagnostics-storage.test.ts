@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest';
 import { mkdir, mkdtemp, open, readFile, rm, symlink, writeFile } from 'node:fs/promises';
-import { constants } from 'node:fs';
+import { constants, existsSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { basename, join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -32,6 +32,7 @@ const gate = vi.hoisted(() => ({
   blockedRead: null as null | { entered: () => void; wait: Promise<void> },
   blockedConsentRead: null as null | { entered: () => void; wait: Promise<void> },
   blockedSessionReadReturn: null as null | { entered: () => void; wait: Promise<void> },
+  beforeRename: null as null | ((target: string) => void),
 }));
 vi.mock('node:fs/promises', async (original) => {
   const fs = await original<typeof import('node:fs/promises')>();
@@ -50,6 +51,7 @@ vi.mock('node:fs/promises', async (original) => {
       if (String(args[1]).endsWith('session.json')) gate.sessionWrites++;
       if (gate.failRenameTarget && String(args[1]).endsWith(gate.failRenameTarget))
         throw Object.assign(new Error('ENOSPC'), { code: 'ENOSPC' });
+      gate.beforeRename?.(String(args[1]));
       await fs.rename(...args);
       gate.publications.push(`rename:${basename(String(args[1]))}`);
     },
@@ -154,6 +156,7 @@ afterEach(async () => {
   gate.blockedRead = null;
   gate.blockedConsentRead = null;
   gate.blockedSessionReadReturn = null;
+  gate.beforeRename = null;
   await reports?.close();
   if (root) await rm(root, { recursive: true, force: true });
 });
@@ -266,6 +269,36 @@ it.each([false, true])('does not create a second crash after session post-rename
   expect(initial.send).toHaveBeenCalledOnce();
   expect(JSON.parse(String(initial.send.mock.calls[0][1]?.body)).id).toBe(original.id);
 });
+
+it.each(['before', 'during'] as const)(
+  'publishes no crash marker when the session ends %s a pending marker rename',
+  async (when) => {
+    const initial = await create();
+    const session = join(initial.options.directory, 'session.json');
+    const pending = initial.reports as unknown as { writeSession(): Promise<void> };
+    // The process may be killed at the write path's next await: record the
+    // disk state there, when the temporary file is cleaned up.
+    let markerAtNextAwait: boolean | undefined;
+    gate.removeBlocker = async (path) => {
+      if (basename(path).startsWith('.diagnostic-') && markerAtNextAwait === undefined)
+        markerAtNextAwait = existsSync(session);
+    };
+    if (when === 'during') {
+      gate.beforeRename = (target) => {
+        if (!target.endsWith('session.json')) return;
+        gate.beforeRename = null;
+        initial.reports.endSession();
+      };
+      await pending.writeSession();
+    } else {
+      const write = pending.writeSession();
+      initial.reports.endSession();
+      await write;
+    }
+    expect(markerAtNextAwait).toBe(false);
+    expect(existsSync(session)).toBe(false);
+  },
+);
 
 it.each(['previous', 'unknown', 'unreadable'] as const)(
   'preserves %s session markers during orderly close even without pending startup recovery',

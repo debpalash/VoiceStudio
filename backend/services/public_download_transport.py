@@ -24,6 +24,15 @@ from core.url_safety import (
 )
 
 
+class PinnedLookupRefused(UnsafeURLError):
+    """The wire lookup for a request's host gave no public address to pin.
+
+    Every host reaching this transport was already accepted: it is the
+    starting URL or a redirect target whose check passed. The caller decides
+    whether that host's origin makes the refusal terminal.
+    """
+
+
 async def _addresses(url: httpx.URL, timeout: float | None) -> list[str]:
     if url.scheme not in {'http', 'https'} or not url.host:
         raise UnsafeURLError('Model download URL must use HTTP or HTTPS')
@@ -32,15 +41,17 @@ async def _addresses(url: httpx.URL, timeout: float | None) -> list[str]:
         ipaddress.ip_address(host)
         addresses = [host]
     except ValueError:
+        # Cancelling this re-resolution leaves no unchecked destination behind:
+        # a cancelled request never connects. See run_check.
         answers = await _download_policy.run_check(
             socket.getaddrinfo, host, url.port or (443 if url.scheme == 'https' else 80),
-            type=socket.SOCK_STREAM, timeout=timeout,
+            type=socket.SOCK_STREAM, timeout=timeout, marks_interruption=False,
         )
         addresses = list(dict.fromkeys(answer[4][0] for answer in answers))
     if not addresses:
-        raise UnsafeURLError('Model download hostname has no validated addresses')
+        raise PinnedLookupRefused('Model download hostname has no validated addresses')
     if not private_url_imports_allowed() and any(not is_public_address(ip) for ip in addresses):
-        raise UnsafeURLError(PRIVATE_DESTINATION_DETAIL)
+        raise PinnedLookupRefused(PRIVATE_DESTINATION_DETAIL)
     return addresses
 
 

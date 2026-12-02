@@ -42,6 +42,15 @@ export function argosPackStatus(request: ArgosPackRequest, signal?: AbortSignal)
   });
 }
 
+export function argosPackQuery(request: ArgosPackRequest, enabled: boolean) {
+  return {
+    enabled: enabled && request.target_langs.length > 0,
+    queryKey: ['argos-language-packs', request.source_lang, request.job_id, ...request.target_langs],
+    queryFn: ({ signal }: { signal: AbortSignal }) => argosPackStatus(request, signal),
+    staleTime: 30_000,
+  };
+}
+
 export function argosPackInstall(request: ArgosPackRequest) {
   return apiJson<ArgosPackStatus>('/engines/translation/argos/packs/install', {
     method: 'POST',

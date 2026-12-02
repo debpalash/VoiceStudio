@@ -365,7 +365,7 @@
               pkgs.nodejs_22
             ];
             outputHashMode = "recursive";
-            outputHash = "sha256-wyyCEEMFBR82IvoPeTH4IpdDR8EjmZ6QgXMVjVQBK2g=";
+            outputHash = "sha256-KNrlCwMrF8aLX8IPM4KSdneNhE6m7aa+dkGdxqjsVEQ=";
             sourceProvenance = null;
           } ''
           export HOME=$TMPDIR
@@ -593,9 +593,10 @@
         let
           electron = pkgs.electron_44-bin;
 
-          # electron/package.json pins electron to ^44.3.0; the nixpkgs pinned by
-          # flake.lock ships electron_44-bin 44.5.1, which satisfies that range
-          # and is the same upstream binary CI packages. Its dist is already
+          # electron/package.json pins electron to ^44.11.6, while the nixpkgs
+          # pinned by flake.lock ships electron_44-bin 44.5.1: the same major and
+          # upstream binary line CI packages, but older. Bump the nixpkgs input to
+          # follow the bun.lock patch release. Its dist is already
           # patchelf'd (generic.nix sets the interpreter and an RPATH), so the
           # copy below needs no loader work — only a rename, because Electron
           # derives app.isPackaged from the executable's basename.

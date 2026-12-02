@@ -635,6 +635,9 @@ _STREAM_CHUNK = 32 * 1024
 
 
 def _speech_event(event: dict) -> str:
+    if event.get("type") == "error":
+        from core.api_activity import mark_error_current
+        mark_error_current()
     return f"data: {json.dumps(event)}\n\n"
 
 
@@ -704,10 +707,17 @@ async def _native_pcm_stream(backend, text, kw, *, sse, timed=False):
     from core import diagnostic_reports
     diagnostic_epoch = diagnostic_reports.inherited_grant()
     closed = False
+    generating = False
 
     def encode_next():
+        nonlocal generating
         if closed:
             return None
+        if not generating:
+            # Admission waits for a GPU worker; the request stays queued until here.
+            from core.api_activity import update_current
+            update_current(stage="generating")
+            generating = True
         started = perf_counter()
         wav = next(iterator, None)
         if wav is None:
@@ -853,6 +863,9 @@ async def create_speech(req: SpeechRequest):
     except ModelLicenceNotAccepted as exc:
         # OpenAI's error shape; `detail` keeps the models for VoiceStudio clients.
         raise OpenAIError(403, exc.detail(), param="model", code=exc.detail()["code"]) from exc
+
+    from core.api_activity import bind as bind_activity, update_current
+    update_current(engine=backend.id)
 
     # Compressed formats need ffmpeg: fail fast, before any model load or GPU
     # work, and never fall back to a body that doesn't match the format.
@@ -1006,9 +1019,15 @@ async def create_speech(req: SpeechRequest):
     from services.model_manager import _model_load_timeout
     from core import diagnostic_reports
     diagnostic_epoch = diagnostic_reports.inherited_grant()
+    update_current(stage="queued")
+
+    def load_for_request():
+        update_current(stage="loading_model")
+        return backend.ensure_ready()
+
     try:
         await diagnostic_reports.await_owned(run_on_gpu_pool_guarded(
-            backend.ensure_ready,
+            bind_activity(load_for_request),
             what=f"TTS engine '{backend.id}' model load",
             timeout=_model_load_timeout(),
         ), diagnostic_epoch)
@@ -1086,16 +1105,19 @@ async def create_speech(req: SpeechRequest):
 
     async def render(segment: str) -> tuple[bytes, str, str]:
         def generate():
+            update_current(stage="generating")
             with engine_in_use(backend, yield_to_native=True):
                 return _run_tts(backend, segment, kw)
 
         try:
+            update_current(stage="queued")
             wav, sr = await run_on_gpu_pool_guarded(
-                generate, what="OpenAI TTS generate",
+                bind_activity(generate), what="OpenAI TTS generate",
                 timeout=generate_timeout_s(segment, engine=backend))
         except EngineBusyError:
             # A native stream owns this engine until it closes.
             raise _native_pcm_busy() from None
+        update_current(stage="encoding")
         return await _encode_audio(wav, sr, req.response_format, ffmpeg)
 
     # Finish the first segment before sending headers so validation and
@@ -1103,6 +1125,7 @@ async def create_speech(req: SpeechRequest):
     diagnostic_epoch = diagnostic_reports.inherited_grant()
     try:
         if native:
+            update_current(stage="queued")
             sse = req.stream_format == "sse"
             stream = _native_pcm_stream(backend, text, kw, sse=sse)
             first = await diagnostic_reports.await_owned(anext(stream), diagnostic_epoch)
@@ -1410,7 +1433,10 @@ async def _transcribe_request(
         explicit_engine = model if _is_asr_engine_id(model) else None
 
         def _run():
+            from core.api_activity import update_current
+            update_current(stage="loading_model")
             backend = load_active_asr_backend(warm=True, require_installed=require_installed)
+            update_current(stage="generating", engine=getattr(backend, "id", None))
             if explicit_engine and getattr(backend, "id", None) != explicit_engine:
                 raise _ModelNotActive(explicit_engine, getattr(backend, "id", "?"))
             extra = _backend_request_kwargs(backend, options)
@@ -1422,8 +1448,10 @@ async def _transcribe_request(
                 raise _TaskUnsupported(backend.id)
             return backend.transcribe(tmp_path, word_timestamps=word_ts, **extra)
 
+        from core.api_activity import bind as bind_activity, update_current
+        update_current(stage="queued")
         result = await diagnostic_reports.await_owned(
-            run_transcribe_guarded(_gpu_pool, _run, what="OpenAI", audio_path=tmp_path), diagnostic_epoch)
+            run_transcribe_guarded(_gpu_pool, bind_activity(_run), what="OpenAI", audio_path=tmp_path), diagnostic_epoch)
 
         segments = _result_segments(result)
         full_text = (result.get("text") or "").strip() if not segments else " ".join(

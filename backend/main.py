@@ -808,6 +808,7 @@ def _phase_a_build_inner() -> None:
 
     _startup_progress.begin_step("api_routes")
     from api.routers import (
+        api_activity,
         system,
         profiles,
         profile_images,
@@ -855,6 +856,7 @@ def _phase_a_build_inner() -> None:
     from api.routers import calls as _calls_router  # noqa: E402
     from api.routers import cloud_sync as _cloud_sync_router  # noqa: E402
     _router_modules.extend([
+        api_activity,
         system, profiles, profile_images, exports, generation, voice_convert, sfx, dub_core, dub_generate,
         dub_export, dub_translate, projects, glossary, engines, tools,
         stories, setup, gallery, demo_assets_router, archetypes, describe_voice, community,
@@ -1832,7 +1834,11 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
     )
 
 
+from core.api_activity import track_error_response
+
+
 @app.exception_handler(Exception)
+@track_error_response
 async def global_exception_handler(request: Request, exc: Exception):
     # Client disconnected mid-stream (browser canceled a <video>/range fetch).
     # The response is already partially sent — trying to wrap it in a 500 just
@@ -2084,11 +2090,27 @@ class NetworkAccessMiddleware:
         pin_guard.passed(client, pin)
         # Valid PIN. Set the cookie by wrapping send to inject Set-Cookie on the
         # http.response.start message — without ever materialising the body.
-        if request.cookies.get("ov_pin") != pin:
+        from core.csrf import effective_scheme
+
+        # The PIN is a credential: keep it out of reach of scripts in the share
+        # origin (HttpOnly), out of cross-site sends (Strict), and off a
+        # plaintext hop when a TLS-terminating proxy fronts us (Secure). A plain
+        # http hop cannot carry Secure — the browser would drop the cookie — so
+        # it is conditional, exactly like ov_session.
+        secure = effective_scheme(request) == "https"
+        # A session that started over http still holds a matching cookie when
+        # the same host is later reached over TLS, and a matching value must not
+        # skip the reissue: without it that cookie never gains Secure and stays
+        # sendable over plain http.
+        if request.cookies.get("ov_pin") != pin or secure:
+            flags = "; Path=/; HttpOnly; SameSite=Strict"
+            if secure:
+                flags += "; Secure"
+
             async def send_with_cookie(message):
                 if message["type"] == "http.response.start":
                     headers = MutableHeaders(scope=message)
-                    headers.append("set-cookie", f"ov_pin={pin}; Path=/; SameSite=Lax")
+                    headers.append("set-cookie", f"ov_pin={pin}{flags}")
                 await send(message)
 
             return await self.app(scope, receive, send_with_cookie)
@@ -2344,6 +2366,10 @@ app.add_middleware(BackendMarkerMiddleware)
 # No responses or network work: snapshot before any request middleware awaits.
 # The private ASGI scope value also outlives this middleware's exception unwind.
 app.add_middleware(DiagnosticRequestAuthorityMiddleware)
+from core.api_activity import ApiActivityMiddleware
+
+# Include rejected requests and the entire response stream; never read bodies.
+app.add_middleware(ApiActivityMiddleware)
 
 # Register canonical audio MIME types before any StaticFiles mount.
 # Python's `mimetypes.guess_type()` returns `audio/x-wav` for `.wav` and

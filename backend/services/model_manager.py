@@ -904,7 +904,8 @@ async def run_on_gpu_pool_guarded(fn, *, what: str = "GPU job",
                 _fire_abandon_callback()
 
     from core.render_trace import bind as bind_render_trace
-    concurrent_fut = ex.submit(bind_render_trace(diagnostic_reports.bind_callable(_job, diagnostic_epoch)))
+    from core.api_activity import bind as bind_api_activity
+    concurrent_fut = ex.submit(bind_api_activity(bind_render_trace(diagnostic_reports.bind_callable(_job, diagnostic_epoch))))
     fut = asyncio.wrap_future(concurrent_fut, loop=loop)
 
     def _abandon() -> None:
@@ -2682,11 +2683,14 @@ def _load_model_sync():
         checkpoint = resolve_omnivoice_checkpoint()
         # Recovery must identify resident bytes, not weights replaced on disk
         # after loading. Keep this snapshot on the model that actually loaded.
+        load_options = omnivoice_pin_kwargs(checkpoint)
+        resume_folder = None
         resume_fingerprint = None
         try:
             from core.model_fingerprint import tree_fingerprint
-            if os.path.isabs(checkpoint) or os.path.isdir(checkpoint):
-                resume_fingerprint = tree_fingerprint(os.path.realpath(checkpoint))
+            resume_folder = _omnivoice_checkpoint.checkpoint_proof_folder(checkpoint, load_options)
+            if resume_folder:
+                resume_fingerprint = tree_fingerprint(resume_folder)
         except Exception as err:  # noqa: BLE001 - optional recovery proof
             logger.debug("Recovery fingerprint unavailable: %s", type(err).__name__)
         local_fingerprint = None
@@ -2709,7 +2713,7 @@ def _load_model_sync():
                 checkpoint, device_map=device,
                 dtype=getattr(torch, tts_dtype_name(device)), load_asr=False,
                 tokenizer_fallback_guard=_guard_tokenizer_fallback,
-                **omnivoice_pin_kwargs(checkpoint),
+                **load_options,
             )
 
         def _recover_corrupt_weights(exc: BaseException):
@@ -3003,8 +3007,9 @@ def _load_model_sync():
             if resume_fingerprint is not None:
                 # Native loading can read many files. A tree that changed
                 # during that interval cannot certify the resident bytes.
-                if tree_fingerprint(os.path.realpath(checkpoint)) != resume_fingerprint:
+                if tree_fingerprint(resume_folder) != resume_fingerprint:
                     resume_fingerprint = None
+            setattr(_model, "_voicestudio_proof_folder", resume_folder)
             setattr(_model, "_voicestudio_weights_fingerprint", resume_fingerprint)
             setattr(
                 _model,
@@ -3377,6 +3382,8 @@ async def get_model(*, allow_load: bool = True):
         if model is None:
             from core.run_sentinel import touch_activity
             touch_activity("model_load", "omnivoice-tts")
+            from core.api_activity import update_current
+            update_current(stage="loading_model")
             model = _load_model_exclusive()
         return model
 
@@ -3387,6 +3394,8 @@ async def get_model(*, allow_load: bool = True):
             # started so an unclean death is attributable by the next run.
             from core.run_sentinel import touch_activity
             touch_activity("model_load", "omnivoice-tts")
+            from core.api_activity import update_current
+            update_current(stage="loading_model")
             model = await _load_model_with_timeout()
     return model
 
@@ -3958,6 +3967,27 @@ def free_vram():
     if torch.cuda.is_available():
         _clear_cublas_workspaces(torch)
     release_device_cache(raise_on_failure=True)
+    _release_mlx_cache()
+
+
+def _release_mlx_cache() -> None:
+    """Return MLX's buffer cache to the system when MLX is in use (#4573).
+
+    MLX engines (MLX Whisper, mlx-audio TTS) allocate through MLX, not torch,
+    so torch's ``empty_cache`` never reaches the buffers MLX keeps for reuse.
+    Only already-freed buffers are returned; live arrays are untouched. MLX is
+    never imported here: a process that has not loaded it has nothing cached.
+    """
+    import sys
+
+    mx = sys.modules.get("mlx.core")
+    clear = getattr(mx, "clear_cache", None)
+    if clear is None:
+        return
+    try:
+        clear()
+    except Exception:  # noqa: BLE001 — freeing memory must never raise
+        logger.debug("clearing the MLX buffer cache failed", exc_info=True)
 
 
 def release_after_oom(error: BaseException) -> None:

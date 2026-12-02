@@ -8,6 +8,22 @@ describe('SearchableSelect menu', () => {
   // cases that assert what an empty store renders.
   beforeEach(() => window.localStorage.clear());
 
+  it('opens from the trigger with ArrowDown and retains the selected option', () => {
+    const change = vi.fn();
+    render(
+      <SearchableSelect
+        ariaLabel="Voice"
+        value="Beta"
+        options={['Alpha', 'Beta']}
+        onChange={change}
+        menuPortal
+      />,
+    );
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Voice' }), { key: 'ArrowDown' });
+    fireEvent.keyDown(screen.getByRole('combobox', { name: 'Voice' }), { key: 'Enter' });
+    expect(change).toHaveBeenCalledWith('Beta');
+  });
+
   it('shows pinned options only once and keeps keyboard selection aligned', () => {
     const onChange = vi.fn();
     render(
@@ -46,7 +62,9 @@ describe('SearchableSelect menu', () => {
   );
 
   it('exposes keyboard highlight separately from selection and clears it for no matches', () => {
-    render(<SearchableSelect options={['Alpha', 'Beta']} value="Beta" ariaLabel="Voice" menuPortal />);
+    render(
+      <SearchableSelect options={['Alpha', 'Beta']} value="Beta" ariaLabel="Voice" menuPortal />,
+    );
     const trigger = screen.getByRole('button', { name: 'Voice' });
     fireEvent.click(trigger);
     const input = screen.getByRole('combobox', { name: 'Voice' });
@@ -88,21 +106,22 @@ describe('SearchableSelect menu', () => {
   // origin or a hand-edited devtools value can leave any JSON value there. The
   // component iterates the parsed value during render, so a non-array used to be
   // a TypeError that the error boundary turned into the crash screen.
-  it.each([['a number', '5'], ['an object', '{"Alpha":1}'], ['a bare string', '"Alpha"']])(
-    'renders instead of crashing when the stored recents value is %s',
-    (_label, stored) => {
-      window.localStorage.setItem('test.recents.invalid', stored);
-      render(
-        <SearchableSelect
-          options={['Alpha', 'Beta']}
-          recentsKey="test.recents.invalid"
-          ariaLabel="Voice"
-        />,
-      );
-      fireEvent.click(screen.getByRole('button', { name: 'Voice' }));
-      expect(screen.getAllByRole('option')).toHaveLength(2);
-    },
-  );
+  it.each([
+    ['a number', '5'],
+    ['an object', '{"Alpha":1}'],
+    ['a bare string', '"Alpha"'],
+  ])('renders instead of crashing when the stored recents value is %s', (_label, stored) => {
+    window.localStorage.setItem('test.recents.invalid', stored);
+    render(
+      <SearchableSelect
+        options={['Alpha', 'Beta']}
+        recentsKey="test.recents.invalid"
+        ariaLabel="Voice"
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Voice' }));
+    expect(screen.getAllByRole('option')).toHaveLength(2);
+  });
 
   it('keeps only string entries from a mixed recents array', () => {
     window.localStorage.setItem(
@@ -132,7 +151,10 @@ describe('SearchableSelect menu', () => {
     );
     fireEvent.click(screen.getByRole('button', { name: 'Voice' }));
     fireEvent.click(screen.getByRole('option', { name: 'Beta' }));
-    expect(JSON.parse(window.localStorage.getItem('test.recents.write'))).toEqual(['Beta', 'Alpha']);
+    expect(JSON.parse(window.localStorage.getItem('test.recents.write'))).toEqual([
+      'Beta',
+      'Alpha',
+    ]);
   });
 
   it('writes a fresh list when the stored recents value is a bare string', () => {
@@ -161,6 +183,18 @@ describe('SearchableSelect menu', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Voice' }));
     expect(screen.queryByRole('option', { name: 'Ghost' })).toBeNull();
     expect(screen.getAllByRole('option')).toHaveLength(2);
+  });
+
+  it('ignores the Enter that commits IME composition before accepting a voice', () => {
+    const onChange = vi.fn();
+    render(<SearchableSelect options={['Alpha']} onChange={onChange} ariaLabel="Voice" />);
+    fireEvent.click(screen.getByRole('button', { name: 'Voice' }));
+    const input = screen.getByRole('combobox');
+    fireEvent.keyDown(input, { key: 'Enter', isComposing: true });
+    expect(onChange).not.toHaveBeenCalled();
+    expect(input).toBeInTheDocument();
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onChange).toHaveBeenCalledWith('Alpha');
   });
 
   it('press keeps the menu and search focus; click commits', () => {

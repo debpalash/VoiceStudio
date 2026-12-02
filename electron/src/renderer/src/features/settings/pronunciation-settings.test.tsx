@@ -80,6 +80,15 @@ const posts = (path: string) =>
     ([p, init]) => p === path && (init as RequestInit | undefined)?.method === 'POST',
   );
 
+function importFile(name: string, content: string | Uint8Array) {
+  const bytes = typeof content === 'string' ? new TextEncoder().encode(content) : content;
+  return {
+    name,
+    text: async () => new TextDecoder().decode(bytes),
+    arrayBuffer: async () => bytes.buffer,
+  };
+}
+
 it('never retargets a pending import to another voice', async () => {
   const { container } = setup();
   fireEvent.click(screen.getByRole('button', { name: 'pronunciation.scope_voice' }));
@@ -87,7 +96,7 @@ it('never retargets a pending import to another voice', async () => {
   fireEvent.change(screen.getAllByRole('combobox')[0], { target: { value: 'A' } });
   await screen.findByText('x → y');
   const entry = { term: 'a', replacement: 'b', type: 'respelling', language: '*', enabled: true };
-  const file = { text: async () => JSON.stringify({ entries: [entry] }) };
+  const file = importFile('entries.json', JSON.stringify({ entries: [entry] }));
   fireEvent.change(container.querySelector('input[type=file]')!, { target: { files: [file] } });
   await screen.findByText('pronunciation.import_replace_prompt');
 
@@ -99,7 +108,7 @@ it('never retargets a pending import to another voice', async () => {
 it('never offers to replace a dictionary with an import that has no usable entries', async () => {
   const { container } = setup({ '/pronunciation/parse-pls': { entries: [], skipped: 3 } });
   await screen.findByText('x → y');
-  const file = { name: 'lexicon.pls', text: async () => '<lexicon/>' };
+  const file = importFile('lexicon.pls', '<lexicon/>');
   fireEvent.change(container.querySelector('input[type=file]')!, { target: { files: [file] } });
   await screen.findByText(/pronunciation\.import_skipped/);
   expect(screen.queryByText('pronunciation.import_replace_prompt')).toBeNull();
@@ -122,7 +131,7 @@ it('imports a PLS lexicon through the same flow and says what was left out', asy
   const { container } = setup({ '/pronunciation/parse-pls': { entries, skipped: 2 } });
   await screen.findByText('x → y');
   const lexicon = '<lexicon xmlns="http://www.w3.org/2005/01/pronunciation-lexicon"/>';
-  const file = { name: 'azure.pls', text: async () => lexicon };
+  const file = importFile('azure.pls', lexicon);
   fireEvent.change(container.querySelector('input[type=file]')!, { target: { files: [file] } });
   await screen.findByText('pronunciation.import_replace_prompt');
   expect(JSON.parse(String(posts('/pronunciation/parse-pls')[0][1]!.body))).toEqual({
@@ -133,6 +142,28 @@ it('imports a PLS lexicon through the same flow and says what was left out', asy
   await screen.findByText('pronunciation.import_done pronunciation.import_skipped');
   const sent = JSON.parse(String(posts('/pronunciation/import')[0][1]!.body));
   expect(sent).toMatchObject({ entries, replace: false });
+});
+
+it.each([true, false])('keeps UTF-16 lexicon text intact (LE: %s)', async (littleEndian) => {
+  const { container } = setup({ '/pronunciation/parse-pls': { entries: [row], skipped: 0 } });
+  await screen.findByText('x → y');
+  const lexicon =
+    '<?xml version="1.0" encoding="UTF-16"?>' +
+    '<lexicon version="1.0" xmlns="http://www.w3.org/2005/01/pronunciation-lexicon" alphabet="ipa" xml:lang="fr">' +
+    '<lexeme><grapheme>café</grapheme><phoneme>kaˈfe</phoneme></lexeme></lexicon>';
+  const bytes = new Uint8Array(2 + 2 * lexicon.length);
+  const view = new DataView(bytes.buffer);
+  view.setUint16(0, 0xfeff, littleEndian);
+  for (let i = 0; i < lexicon.length; i++) {
+    view.setUint16(2 + 2 * i, lexicon.charCodeAt(i), littleEndian);
+  }
+  const file = importFile('lexicon.pls', bytes);
+  fireEvent.change(container.querySelector('input[type=file]')!, { target: { files: [file] } });
+  await screen.findByText('pronunciation.import_replace_prompt');
+  expect(JSON.parse(String(posts('/pronunciation/parse-pls')[0][1]!.body))).toEqual({
+    text: lexicon,
+  });
+  expect(posts('/pronunciation/import')).toHaveLength(0);
 });
 
 it('exports the dictionary as a PLS lexicon', async () => {

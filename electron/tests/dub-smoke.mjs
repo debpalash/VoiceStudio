@@ -10,6 +10,43 @@ const browser = await chromium.launch({
 });
 try {
   const page = await browser.newPage({ viewport: { width: 1400, height: 900 } });
+  page.setDefaultTimeout(12000);
+  const startMedia = (element) => element.evaluate(async (media) => {
+    let timer;
+    try {
+      await Promise.race([
+        media.play(),
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error('Media did not start playing')), 10000);
+        }),
+      ]);
+    } finally {
+      clearTimeout(timer);
+    }
+  });
+  const settleArgosPacks = () => page.evaluate(async () => {
+    const { queryClient } = await import('/src/lib/query.ts');
+    while (queryClient.isFetching({ queryKey: ['argos-language-packs'] }) > 0) {
+      await new Promise((resolve) => setTimeout(resolve, 25));
+    }
+    // Let React commit the settled query result before the DOM is read.
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+  });
+  const seekMonitorVideo = async (video, time) => {
+    await video.evaluate((media, target) => {
+      media.pause();
+      media.currentTime = target;
+    }, time);
+    await page.waitForFunction((target) => {
+      const media = document.querySelector('[data-slot="dub-monitor"] video');
+      return media && !media.seeking && Math.abs(media.currentTime - target) < 0.05;
+    }, time);
+    return video.evaluate((media) => media.currentTime);
+  };
+  const observedVideo = (video) => video.evaluate(async (media) => {
+    await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    return { time: media.currentTime, paused: media.paused };
+  });
   const segmentRows = page.locator('article[data-dub-row-id]');
   const editSegment = async (index) => {
     const row = segmentRows.nth(index);
@@ -31,6 +68,7 @@ try {
   await page.addInitScript(() => {
     localStorage.setItem('voicestudio.setup.complete.v1', '1');
     localStorage.setItem('voicestudio.locale', 'en');
+    localStorage.setItem('voicestudio.setup.analytics-consent.v1', JSON.stringify({ enabled: false }));
     globalThis.__dubAgentRequests = [];
     globalThis.__nativeSaveRequests = [];
     globalThis.__nativeSavedBodies = [];
@@ -91,6 +129,9 @@ try {
   const vidstackWarnings = [];
   let mediaHeadRequests = 0;
   let releaseVideo;
+  let frenchPreview;
+  let publishedServerTracks = {};
+  let publishedLookupFails = false;
   const videoReady = new Promise((resolve) => {
     releaseVideo = resolve;
   });
@@ -141,9 +182,14 @@ try {
       },
     }),
   );
-  await page.route('**/api/engines/translation/argos/packs/status', (route) =>
-    route.fulfill({ json: { pairs: [] } }),
-  );
+  const missingArgosPacks = new Set();
+  await page.route('**/api/engines/translation/argos/packs/status', (route) => {
+    const { target_langs, source_lang } = route.request().postDataJSON();
+    const targets = target_langs.map((code) => code === 'cmn-Hans' ? 'zh' : code);
+    return route.fulfill({ json: { source_lang, pairs: targets.map((target_lang) => ({
+      source_lang, target_lang, installed: !missingArgosPacks.has(target_lang),
+    })) } });
+  });
   await page.route('**/api/glossary/fixture', (route) =>
     route.fulfill({ json: [{ source: 'VoiceStudio', target: 'VoiceStudio' }] }),
   );
@@ -194,6 +240,24 @@ try {
     });
   });
   if (video) {
+    const serveVideo = (route) => {
+      const [, first, last] = /^bytes=(\d+)-(\d*)$/.exec(route.request().headers().range || '') || [];
+      if (first === undefined)
+        return route.fulfill({ contentType: 'video/mp4', body: video });
+      const start = Number(first);
+      const end = last ? Math.min(Number(last), video.length - 1) : video.length - 1;
+      if (start > end)
+        return route.fulfill({
+          status: 416,
+          headers: { 'accept-ranges': 'bytes', 'content-range': `bytes */${video.length}` },
+        });
+      return route.fulfill({
+        status: 206,
+        contentType: 'video/mp4',
+        headers: { 'accept-ranges': 'bytes', 'content-range': `bytes ${start}-${end}/${video.length}` },
+        body: video.subarray(start, end + 1),
+      });
+    };
     await page.route('**/api/dub/thumb/fixture', (route) =>
       route.fulfill({
         contentType: 'image/svg+xml',
@@ -203,14 +267,18 @@ try {
     await page.route('**/api/dub/media/fixture', async (route) => {
       await videoReady;
       if (route.request().method() === 'HEAD') mediaHeadRequests++;
-      return route.fulfill({ contentType: 'video/mp4', body: video });
+      return serveVideo(route);
     });
-    await page.route('**/api/dub/preview-video/fixture*', (route) => {
+    await page.route('**/api/dub/preview-video/fixture*', async (route) => {
+      if (new URL(route.request().url()).searchParams.get('lang') === 'fr') await frenchPreview;
       if (route.request().method() === 'HEAD') mediaHeadRequests++;
-      return route.fulfill({ contentType: 'video/mp4', body: video });
+      return serveVideo(route);
     });
   }
   await page.route('**/api/dub/audio/fixture', (route) =>
+    route.fulfill({ contentType: 'audio/wav', body: wave }),
+  );
+  await page.route('**/api/dub/download-audio/fixture?*', (route) =>
     route.fulfill({ contentType: 'audio/wav', body: wave }),
   );
   const translations = [];
@@ -239,8 +307,14 @@ try {
     urlRequest = route.request().postDataJSON();
     return route.fulfill({ json: { job_id: 'fixture', task_id: 'prep-fixture' } });
   });
+  await page.route(/\/api\/dub\/tracks\/[^/?]+\?playback=true$/, (route) =>
+    route.fulfill(publishedLookupFails
+      ? { status: 503, json: { detail: 'Playback metadata unavailable' } }
+      : { json: { tracks: publishedServerTracks, source_voices: ['SPEAKER_00', 'SPEAKER_01'] } }),
+  );
   let generation;
   let generationFailure = null;
+  let generationPause = Promise.resolve();
   // Generation first shows what it will create and reuse.
   await page.route('**/api/dub/plan/fixture', (route) =>
     route.fulfill({ json: { total: 2, synthesize: 2, reuse: 0, silence: 0, forced: 0 } }),
@@ -249,20 +323,21 @@ try {
     generation = route.request().postDataJSON();
     return route.fulfill({ json: { task_id: 'generation-fixture' } });
   });
-  await page.route('**/api/tasks/stream/generation-fixture', (route) =>
-    route.fulfill({
+  await page.route('**/api/tasks/stream/generation-fixture', async (route) => {
+    await generationPause;
+    return route.fulfill({
       contentType: 'text/event-stream',
       body: generationFailure
         ? `data: ${JSON.stringify({ type: 'error', stage: 'generate', ...generationFailure })}\n\n`
-        : 'data: {"type":"progress","current":0,"total":1}\n\ndata: {"type":"done","tracks":["es"]}\n\n',
-    }),
-  );
+        : 'data: {"type":"progress","current":0,"total":1}\n\ndata: {"type":"done","language_code":"es","tracks":["es"]}\n\n',
+    });
+  });
   await page.goto(
     new URL('/#/dub', process.env.VOICESTUDIO_UI_URL || 'http://localhost:3902').href,
   );
   // Choosing a file starts nothing: the user transcribes it, picks the spoken
   // language and speaker count, then reviews and prepares the project.
-  const sourcePanel = page.getByRole('tabpanel', { name: 'Dubbing', exact: true });
+  const sourcePanel = page.locator('[data-slot="dub-source-panel"]');
   const prepareSource = async (file, { pickLanguage = false } = {}) => {
     await page.locator('input[type=file]').first().setInputFiles(file);
     await page.locator('input[type=radio][name=srt][value=false]').check();
@@ -310,38 +385,41 @@ try {
   assert.match(await translateWithAgent.getAttribute('title'), /Codex/);
   let script = await editSegment(0);
   if (video) {
-    const poster = page.locator('[data-media-player] img[src*="/dub/thumb/fixture"]');
-    await poster.waitFor({ state: 'visible', timeout: 5000 });
-    await page.waitForFunction(() => {
-      const image = document.querySelector('[data-media-player] img[src*="/dub/thumb/fixture"]');
-      return image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0;
-    });
-    await page.getByRole('button', { name: 'Play', exact: true }).click();
-    await page.waitForTimeout(100);
+    const player = page.locator('video[poster*="/dub/thumb/fixture"]');
+    await player.waitFor({ state: 'visible' });
+    assert.equal(await player.evaluate((media) => media.controls), true);
     releaseVideo();
+    await startMedia(player);
+    await page.waitForFunction(() => document.querySelector('video')?.currentTime > 0.1);
+    await player.evaluate((media) => media.pause());
+    await page.getByRole('button', { name: 'Audio only', exact: true }).click();
+    await page.locator('audio[src*="/dub/audio/fixture"]').waitFor();
+    await page.getByRole('button', { name: 'Watch video', exact: true }).click();
+    await player.waitFor({ state: 'visible' });
+    await page.setViewportSize({ width: 1400, height: 600 });
     await page.waitForFunction(() => {
-      const image = document.querySelector('[data-media-player] img[src*="/dub/thumb/fixture"]');
-      return image && getComputedStyle(image).opacity === '0';
+      const layout = document.querySelector('.dub-workspace-layout[data-split]');
+      const picture = layout?.querySelector('[data-slot="dub-monitor-picture"]');
+      const preview = picture?.querySelector('video');
+      return layout && getComputedStyle(layout).display === 'grid' && picture && preview &&
+        picture.clientHeight > 102 && Math.abs(preview.getBoundingClientRect().height - picture.clientHeight) <= 1;
     });
-    await page.waitForFunction(() => {
-      const video = document.querySelector('video');
-      return video && !video.paused && video.currentTime > 0.1;
-    });
-    await page.getByRole('button', { name: 'Pause', exact: true }).click();
-    await page.getByRole('button', { name: 'Mute', exact: true }).click();
-    await page.waitForFunction(() => document.querySelector('video')?.muted);
-    await page.getByRole('slider', { name: 'Volume', exact: true }).fill('0.35');
-    await page.waitForFunction(() => {
-      const video = document.querySelector('video');
-      return video && !video.muted && Math.abs(video.volume - 0.35) < 0.01;
-    });
-    await page.getByRole('button', { name: 'Full screen', exact: true }).click();
-    await page.waitForFunction(() => Boolean(document.fullscreenElement));
-    await page.getByRole('button', { name: 'Exit full screen', exact: true }).click();
-    await page.waitForFunction(() => !document.fullscreenElement);
+    await page.setViewportSize({ width: 1400, height: 900 });
+    const resizePreview = page.locator('.dub-monitor-divider');
+    await resizePreview.waitFor({ state: 'visible' });
+    const responsiveWidth = await resizePreview.getAttribute('aria-valuenow');
+    await resizePreview.press('ArrowLeft');
+    assert.notEqual(await resizePreview.getAttribute('aria-valuenow'), responsiveWidth);
+    await resizePreview.press('Home');
+    assert.equal(await resizePreview.getAttribute('aria-valuenow'), responsiveWidth);
+    assert.equal(await page.evaluate(() => localStorage.getItem('voicestudio.dub.monitorWidth')), null);
   }
   script = await editSegment(0);
   assert.equal(await script.inputValue(), 'Hello there');
+  await script.press('Escape');
+  await page.waitForFunction(() =>
+    document.activeElement?.matches('button[data-segment-id="1"]'),
+  );
   await editSegment(1);
   const timeline = page.getByRole('region', { name: 'Segment timeline', exact: true });
   await timeline.waitFor();
@@ -359,6 +437,8 @@ try {
   // 3.004 shows as 3.00; tabbing through the untouched field must not commit
   // that rounding, so Undo still reverts the nudge above.
   await secondStart.focus();
+  await secondStart.dispatchEvent('keydown', { key: 'Enter', isComposing: true });
+  assert.equal(await secondStart.evaluate((field) => document.activeElement === field), true);
   await secondStart.press('Tab');
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
   await segmentRows.first().locator('[data-segment-options-trigger]').click();
@@ -370,6 +450,20 @@ try {
   await page.getByRole('button', { name: 'Redo', exact: true }).click();
   await segmentRows.nth(1).locator('[data-segment-options-trigger]').click();
   await secondStart.fill('1.9');
+  const startBeforeCommit = await page.evaluate(async () => {
+    const { dubSession } = await import('/src/features/dub/dub-session.ts');
+    return dubSession.state.segments[1].start;
+  });
+  // Composing Enter must neither move focus nor commit the dirty value.
+  await secondStart.dispatchEvent('keydown', { key: 'Enter', isComposing: true });
+  assert.equal(await secondStart.evaluate((field) => document.activeElement === field), true);
+  assert.equal(
+    await page.evaluate(async () => {
+      const { dubSession } = await import('/src/features/dub/dub-session.ts');
+      return dubSession.state.segments[1].start;
+    }),
+    startBeforeCommit,
+  );
   await secondStart.press('Tab');
   assert.equal(await secondStart.inputValue(), '2.00');
   assert.equal(
@@ -470,7 +564,12 @@ try {
   await page.getByRole('slider', { name: 'Speed', exact: true }).press('Home');
   await page.getByRole('textbox', { name: 'Voice style', exact: true }).fill('calm narrator');
   await page.locator('[data-segment-options-trigger]').first().click();
-  await page.getByRole('spinbutton', { name: 'Volume', exact: true }).fill('0');
+  const gain = page.getByRole('spinbutton', { name: 'Volume', exact: true });
+  await gain.clear();
+  assert.equal(await gain.inputValue(), '');
+  await gain.press('Tab');
+  assert.equal(await gain.inputValue(), '1');
+  await gain.fill('0');
   await page.getByRole('spinbutton', { name: 'Speed', exact: true }).fill('1.2');
   await page.getByRole('textbox', { name: 'Direction', exact: true }).fill('whispered');
   script = await editSegment(0);
@@ -519,26 +618,79 @@ try {
     await page.getByRole('status').getByRole('link').getAttribute('href'),
     /\/settings\/models\/llm$/,
   );
-  await page.getByRole('button', { name: 'Generate dubbing · 2 new clips', exact: true }).click();
-  const dubbedPreview = page.getByRole('button', { name: 'es dubbed audio', exact: true });
+  const switchProject = page.getByRole('button', { name: 'Switch project', exact: true });
+  let finishGeneration;
+  generationPause = new Promise((resolve) => { finishGeneration = resolve; });
+  try {
+    await Promise.all([
+      page.waitForRequest((request) => request.url().endsWith('/api/tasks/stream/generation-fixture')),
+      page.getByRole('button', { name: 'Generate dubbing · 2 new clips', exact: true }).click(),
+    ]);
+    await page.waitForFunction(async () => {
+      const { dubSession } = await import('/src/features/dub/dub-session.ts');
+      return dubSession.state.phase === 'generating';
+    });
+    await switchProject.click();
+    assert.equal(await switchProject.getAttribute('aria-expanded'), 'true');
+  } finally {
+    finishGeneration();
+  }
+  const monitor = page.locator('[data-slot="dub-monitor"]');
+  const dubbedPreview = monitor.getByRole('button', { name: 'Spanish', exact: true });
   await dubbedPreview.waitFor();
+  assert.equal(await switchProject.getAttribute('aria-expanded'), 'true');
+  await switchProject.click();
   if (video) {
+    await monitor.getByRole('button', { name: 'Original', exact: true }).click();
+    await page.waitForFunction(() => document.querySelector('video')?.currentSrc.includes('/media/fixture') && document.querySelector('video').readyState >= 2);
     await page.evaluate(async () => {
       const media = document.querySelector('video');
       if (!media) throw new Error('missing Dubbing preview video');
       media.currentTime = 0.75;
       await media.play();
     });
-    await dubbedPreview.click();
-    await page.waitForFunction(() => {
-      const media = document.querySelector('video');
-      return Boolean(
-        media &&
-        media.currentSrc.includes('/preview-video/fixture') &&
-        media.currentTime >= 0.7 &&
-        !media.paused,
-      );
+    await page.evaluate(() => {
+      globalThis.__firstDubbedPosition = undefined;
+      const capture = (event) => {
+        if (!event.target.currentSrc?.includes('/preview-video/fixture')) return;
+        document.removeEventListener('playing', capture, true);
+        globalThis.__firstDubbedPosition = event.target.currentTime;
+      };
+      document.addEventListener('playing', capture, true);
     });
+    await dubbedPreview.evaluate((button) => button.addEventListener('click', () => {
+      globalThis.__outgoingDubPosition = document.querySelector('video').currentTime;
+    }, { capture: true, once: true }));
+    await dubbedPreview.click();
+    await page.waitForFunction(() => globalThis.__firstDubbedPosition !== undefined);
+    const start = await page.evaluate(() => globalThis.__firstDubbedPosition);
+    const outgoing = await page.evaluate(() => globalThis.__outgoingDubPosition);
+    assert.ok(Math.abs(start - outgoing) < 0.3, `Dubbed video started at ${start} after leaving ${outgoing}`);
+    await page.waitForFunction((position) => {
+      const media = document.querySelector('video');
+      return media && !media.paused && media.currentTime > position + 0.1;
+    }, start);
+    await page.evaluate(() => {
+      globalThis.__originalScrubStart = undefined;
+      const original = (event) => event.target.currentSrc?.includes('/dub/media/fixture');
+      const capture = (event) => {
+        if (!original(event)) return;
+        document.removeEventListener('playing', capture, true);
+        globalThis.__originalScrubStart = event.target.currentTime;
+      };
+      const scrub = (event) => {
+        if (!original(event)) return;
+        document.removeEventListener('loadedmetadata', scrub, true);
+        event.target.currentTime = 0.2;
+      };
+      document.addEventListener('loadedmetadata', scrub, true);
+      document.addEventListener('playing', capture, true);
+    });
+    await monitor.getByRole('button', { name: 'Original', exact: true }).click();
+    await page.waitForFunction(() => globalThis.__originalScrubStart !== undefined);
+    const scrubbed = await page.evaluate(() => globalThis.__originalScrubStart);
+    assert.ok(scrubbed < 0.5 && scrubbed >= 0.15, `Original video resumed at ${scrubbed} after scrubbing`);
+    await dubbedPreview.click();
   }
   assert.equal(generation.segments[0].text, 'Hola');
   assert.equal(generation.segments[0].gain, 0);
@@ -552,7 +704,242 @@ try {
   assert.equal(generation.guidance_scale, 0);
   assert.equal(generation.speed, 0.5);
   assert.equal(generation.instruct, 'calm narrator');
-  await page.locator('summary').filter({ hasText: 'Export options' }).click();
+  // Playing a saved dub does not need a synthesis engine. Generating new dubs does.
+  const savedEngines = await page.evaluate(async () => {
+    const { queryClient, queryKeys } = await import('/src/lib/query.ts');
+    const { setDubMultiTargets } = await import('/src/features/dub/dub-session.ts');
+    const engines = queryClient.getQueryData(queryKeys.engines);
+    queryClient.setQueryData(queryKeys.engines, { tts: { active: null, backends: [] } });
+    setDubMultiTargets([{ lang: 'French', code: 'fr' }]);
+    return engines;
+  });
+  const setup = page.getByRole('button', { name: 'Project setup', exact: true });
+  if ((await setup.getAttribute('aria-expanded')) !== 'true') await setup.click();
+  assert.equal(await page.getByRole('button', { name: 'Generate 2 dubs' }).isDisabled(), true);
+  assert.equal(await page.getByRole('navigation', { name: 'Project guide' })
+    .getByRole('button', { name: /^Generate audio\b/ }).isDisabled(), true);
+  assert.equal(await dubbedPreview.isEnabled(), true);
+  const liveToggle = page.locator('[data-slot="dub-live-preview-toggle"]');
+  const cueHeadphones = segmentRows.first().getByRole('button', { name: 'Live preview', exact: true });
+  const savedTakeUrl = /\/api\/dub\/preview\/fixture\/0\?lang=es$/;
+  const serveSavedTake = (route) => route.fulfill({ contentType: 'audio/wav', body: wave });
+  await page.route(savedTakeUrl, serveSavedTake);
+  try {
+    await liveToggle.click();
+    await Promise.all([
+      page.waitForResponse((response) => savedTakeUrl.test(response.url()) && response.ok()),
+      cueHeadphones.click(),
+    ]);
+    const editLanguage = page.locator('[data-slot="dub-transcript-toolbar"]')
+      .getByRole('button', { name: /^Dub into\b/ });
+    await editLanguage.click();
+    await page.getByRole('option', { name: 'French', exact: true }).click();
+    assert.equal(await cueHeadphones.isDisabled(), true);
+    assert.ok(await cueHeadphones.getAttribute('aria-describedby'));
+    await editLanguage.click();
+    await page.getByRole('option', { name: 'Spanish', exact: true }).click();
+    await liveToggle.click();
+  } finally {
+    await page.unroute(savedTakeUrl, serveSavedTake);
+  }
+  await dubbedPreview.click();
+  const rendered = monitor.locator(video ? 'video' : 'audio');
+  await startMedia(rendered);
+  const playbackUrl = new URL(await rendered.evaluate((media) => media.currentSrc));
+  assert.equal(playbackUrl.searchParams.get('lang'), 'es');
+  assert.equal(playbackUrl.searchParams.get('v'), 'generation-fixture');
+  assert.match(playbackUrl.pathname, /\/dub\/(preview-video|download-audio)\/fixture$/);
+  await rendered.evaluate((media) => media.pause());
+  await page.evaluate(async (engines) => {
+    const { queryClient, queryKeys } = await import('/src/lib/query.ts');
+    const { setDubMultiTargets } = await import('/src/features/dub/dub-session.ts');
+    setDubMultiTargets([]);
+    queryClient.setQueryData(queryKeys.engines, engines);
+  }, savedEngines);
+
+  const priorBatch = await page.evaluate(async () => {
+    const { dubSession } = await import('/src/features/dub/dub-session.ts');
+    const { multiTargets, segments, sourceLanguage, sourceLang, subtitleTargetLang } = dubSession.state;
+    dubSession.setState((state) => ({
+      ...state,
+      multiTargets: [{ lang: 'French', code: 'fr' }],
+      sourceLanguage: 'en', sourceLang: 'en', subtitleTargetLang: undefined,
+      segments: segments.map((cue, index) => ({
+        ...cue,
+        text: index ? 'Hola' : '',
+        text_original: 'Source speech',
+        translations: { es: index ? 'Hola' : '', fr: 'Bonjour' },
+        silentTranslationLanguages: index ? undefined : ['es'],
+      })),
+    }));
+    return { multiTargets, segments, sourceLanguage, sourceLang, subtitleTargetLang };
+  });
+  const batch = page.getByRole('button', { name: 'Generate 2 dubs', exact: true });
+  try {
+    await segmentRows.first().getByRole('button', { name: 'Script 1', exact: true }).waitFor();
+    assert.equal(await batch.isEnabled(), true);
+    missingArgosPacks.add('es');
+    missingArgosPacks.add('zh');
+    await page.evaluate(async () => {
+      const { queryClient } = await import('/src/lib/query.ts');
+      const { dubSession } = await import('/src/features/dub/dub-session.ts');
+      dubSession.setState((state) => ({
+        ...state,
+        segments: state.segments.map((cue) => ({
+          ...cue, text: 'Hola', translations: { es: 'Hola' }, silentTranslationLanguages: undefined,
+        })),
+      }));
+      await queryClient.invalidateQueries({ queryKey: ['argos-language-packs'] });
+    });
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll('button')].some((button) =>
+        !button.disabled && button.textContent?.trim() === 'Generate 2 dubs'));
+    assert.equal(await batch.isEnabled(), true, 'a completed language needs no Argos pack for batch generation');
+    await Promise.all([
+      page.waitForResponse((response) => {
+        if (!response.url().endsWith('/argos/packs/status')) return false;
+        const { target_langs } = response.request().postDataJSON();
+        return target_langs.length === 1 && target_langs[0] === 'cmn-Hans';
+      }),
+      page.evaluate(async () => {
+        const { dubSession } = await import('/src/features/dub/dub-session.ts');
+        dubSession.setState((state) => ({
+          ...state,
+          multiTargets: [{ lang: 'Chinese (Simplified)', code: 'cmn-Hans' }],
+        }));
+      }),
+    ]);
+    await page.waitForFunction(async () => {
+      const { queryClient } = await import('/src/lib/query.ts');
+      return queryClient.getQueriesData({ queryKey: ['argos-language-packs'] }).some(([key, data]) =>
+        key.slice(3).join() === 'cmn-Hans' &&
+        data?.pairs.some((pair) => pair.target_lang === 'zh' && !pair.installed));
+    });
+    await settleArgosPacks();
+    assert.equal(await batch.isDisabled(), true, 'a pending Chinese translation needs its normalized zh pack');
+    await page.evaluate(async () => {
+      const { dubSession } = await import('/src/features/dub/dub-session.ts');
+      dubSession.setState((state) => ({
+        ...state,
+        multiTargets: [{ lang: 'French', code: 'fr' }],
+        segments: state.segments.map((cue, index) => ({
+          ...cue, text: index ? 'Hola' : '', translations: { es: index ? 'Hola' : '', fr: 'Bonjour' },
+        })),
+      }));
+    });
+    await settleArgosPacks();
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll('button')].some((button) =>
+        button.disabled && button.textContent?.trim() === 'Generate 2 dubs'));
+    assert.equal(await batch.isDisabled(), true);
+  } finally {
+    missingArgosPacks.clear();
+    await page.evaluate(async (prior) => {
+      const { queryClient } = await import('/src/lib/query.ts');
+      const { dubSession } = await import('/src/features/dub/dub-session.ts');
+      dubSession.setState((state) => ({ ...state, ...prior }));
+      await queryClient.invalidateQueries({ queryKey: ['argos-language-packs'] });
+    }, priorBatch);
+  }
+
+  // A stale recommendation from one language must not be offered for the next.
+  let finishFrenchPlan;
+  const frenchPlan = new Promise((resolve) => { finishFrenchPlan = resolve; });
+  const planRoute = async (route) => {
+    const { lang } = route.request().postDataJSON();
+    if (lang === 'fr') await frenchPlan;
+    await route.fulfill({ json: { stale: ['1'], fresh: ['2'] } });
+  };
+  await page.route('**/api/tools/incremental', planRoute);
+  const priorPlanState = await page.evaluate(async () => {
+    const { dubSession } = await import('/src/features/dub/dub-session.ts');
+    const { target, segments, fingerprintsByLang, steps, guidance } = dubSession.state;
+    dubSession.setState((state) => ({
+      ...state,
+      fingerprintsByLang: { es: { '1': 'es-hash' }, fr: { '1': 'fr-hash' } },
+    }));
+    return { target, segments, fingerprintsByLang, steps, guidance };
+  });
+  try {
+    const regenerateChanged = page.getByRole('button', { name: 'Regenerate 1 changed segments' });
+    await regenerateChanged.waitFor();
+    for (const setting of [{ steps: 16 }, { guidance: 3 }]) {
+      const request = page.waitForRequest((request) => {
+        if (!request.url().endsWith('/api/tools/incremental')) return false;
+        const [cue] = request.postDataJSON().segments;
+        return setting.steps ? cue.num_step === setting.steps : cue.guidance_scale === setting.guidance;
+      });
+      await page.evaluate(async (value) => {
+        const { setDubProduction } = await import('/src/features/dub/dub-session.ts');
+        setDubProduction(value);
+      }, setting);
+      await request;
+      await regenerateChanged.waitFor();
+    }
+    const partialPlan = page.waitForRequest((request) =>
+      request.url().endsWith('/api/dub/plan/fixture'));
+    await regenerateChanged.click();
+    const partial = (await partialPlan).postDataJSON();
+    assert.deepEqual(partial.regen_only, ['1']);
+    assert.equal(partial.num_step, 16);
+    assert.equal(partial.guidance_scale, 3);
+    assert.equal(partial.preview, false);
+    const review = page.getByRole('dialog');
+    await review.waitFor();
+    await page.evaluate(async () => {
+      const { dubSession, editDubCueText } = await import('/src/features/dub/dub-session.ts');
+      const cue = dubSession.state.segments[0];
+      editDubCueText(cue.id, cue.text + ' updated');
+    });
+    await review.waitFor({ state: 'hidden' });
+    await regenerateChanged.waitFor();
+    await Promise.all([
+      page.waitForRequest((request) => request.url().endsWith('/api/tools/incremental') &&
+        request.postDataJSON().lang === 'fr'),
+      page.evaluate(async () => {
+        const { setDubTarget } = await import('/src/features/dub/dub-session.ts');
+        setDubTarget('French', 'fr');
+      }),
+    ]);
+    await regenerateChanged.waitFor({ state: 'hidden', timeout: 5000 });
+    // The French plan is still held: the Spanish recommendation must stay hidden.
+    await page.waitForTimeout(300);
+    assert.equal(await regenerateChanged.count(), 0);
+  } finally {
+    await page.evaluate(async (prior) => {
+      const { dubSession } = await import('/src/features/dub/dub-session.ts');
+      dubSession.setState((state) => ({ ...state, ...prior, fingerprintsByLang: prior.fingerprintsByLang }));
+    }, priorPlanState);
+    finishFrenchPlan();
+    await page.unroute('**/api/tools/incremental', planRoute);
+  }
+
+  // Cleanup must expose progress and Cancel even with a finished dub and setup closed.
+  if ((await setup.getAttribute('aria-expanded')) !== 'true') await setup.click();
+  await page.locator('[data-slot="secondary-sidebar"]')
+    .getByRole('button', { name: 'Collapse pane', exact: true }).press('Enter');
+  assert.equal(await setup.evaluate((button) => button === document.activeElement), true);
+  assert.equal(await setup.getAttribute('aria-expanded'), 'false');
+  let finishCleanup;
+  const pendingCleanup = new Promise((resolve) => { finishCleanup = resolve; });
+  await page.route('**/api/dub/cleanup-segments/fixture', async (route) => {
+    await pendingCleanup;
+    return route.fulfill({ json: route.request().postDataJSON() });
+  });
+  const toolbar = page.locator('[data-slot="dub-transcript-toolbar"]');
+  await toolbar.getByRole('button', { name: 'More actions', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Clean Up', exact: true }).click();
+  const runningCleanup = page.locator('[data-slot="dub-transcript"] footer')
+    .filter({ hasText: 'Clean Up' });
+  try {
+    await runningCleanup.getByRole('status').waitFor();
+    assert.equal(await runningCleanup.getByRole('button', { name: 'Cancel', exact: true }).isEnabled(), true);
+  } finally {
+    finishCleanup();
+  }
+  await runningCleanup.waitFor({ state: 'hidden' });
+
+  await monitor.getByRole('button', { name: 'Export', exact: true }).click();
   assert.equal(await page.getByRole('button', { name: 'Save…', exact: true }).isEnabled(), true);
   if (video) {
     assert.equal(
@@ -581,7 +968,10 @@ try {
   await page.getByText('110%', { exact: true }).waitFor();
   rejectExport = true;
   await page.getByRole('button', { name: 'Save…', exact: true }).click();
-  await page.getByRole('alert').waitFor();
+  const exportOptions = page.locator('details').filter({
+    has: page.locator('summary').filter({ hasText: 'Export options' }),
+  });
+  await exportOptions.getByRole('alert').waitFor();
   assert.equal(await page.getByText('private backend trace').count(), 0);
   assert.equal(exportRequests.at(-1).searchParams.get('preserve_bg'), 'true');
   assert.equal(exportRequests.at(-1).searchParams.get('bed_level'), '1.1');
@@ -613,7 +1003,347 @@ try {
   assert.equal(subtitleRequest.searchParams.get('dual'), 'true');
   assert.equal(subtitleRequest.searchParams.get('lang'), 'es');
   await page.reload();
-  await page.locator('summary').filter({ hasText: 'Export options' }).click();
+  if (video) {
+    await monitor.getByRole('button', { name: 'Original', exact: true }).click();
+    await dubbedPreview.click();
+    const edited = await editSegment(0);
+    const priorText = await edited.inputValue();
+    const picture = monitor.locator('video');
+    await page.waitForFunction(() => {
+      const media = document.querySelector('[data-slot="dub-monitor"] video');
+      return media?.currentSrc.includes('/preview-video/fixture') && media.readyState >= 2;
+    });
+    await startMedia(picture);
+    await page.waitForFunction(() => {
+      const media = document.querySelector('[data-slot="dub-monitor"] video');
+      return media && media.currentTime > 0.5;
+    });
+    const playhead = await picture.evaluate((media) => {
+      media.pause();
+      return media.currentTime;
+    });
+    await edited.fill(priorText + ' reviewed');
+    assert.equal(await dubbedPreview.getAttribute('aria-pressed'), 'true');
+    assert.ok(await picture.evaluate((media, time) => Math.abs(media.currentTime - time) < 0.05, playhead));
+    await edited.fill(priorText);
+
+    const tracks = await page.evaluate(async () => {
+      const { dubSession } = await import('/src/features/dub/dub-session.ts');
+      const tracks = dubSession.state.tracks;
+      dubSession.setState((state) => ({ ...state, tracks: [] }));
+      return tracks;
+    });
+    await page.waitForFunction((time) => {
+      const media = document.querySelector('[data-slot="dub-monitor"] video');
+      return media?.currentSrc.includes('/media/fixture') &&
+        media.paused && Math.abs(media.currentTime - time) < 0.05;
+    }, playhead);
+    await page.evaluate(async (tracks) => {
+      const { dubSession } = await import('/src/features/dub/dub-session.ts');
+      dubSession.setState((state) => ({ ...state, tracks }));
+    }, tracks);
+    await page.waitForFunction(() => {
+      const media = document.querySelector('[data-slot="dub-monitor"] video');
+      return media?.currentSrc.includes('/preview-video/fixture?lang=es') && media.readyState >= 2;
+    });
+    // The restored Spanish video must sit at the paused playhead, not at zero.
+    await page.waitForFunction((time) => {
+      const media = document.querySelector('[data-slot="dub-monitor"] video');
+      return media?.paused && Math.abs(media.currentTime - time) < 0.1;
+    }, playhead);
+    const stablePosition = await seekMonitorVideo(picture, 1.5);
+    const frenchCueId = await page.evaluate(async () => {
+      const { dubSession } = await import('/src/features/dub/dub-session.ts');
+      return dubSession.state.segments[0].id;
+    });
+    publishedServerTracks = { fr: { revision: 'french-mix', cues: { [frenchCueId]: { start: 2.4, end: 2.8 } } } };
+    const priorFrenchState = await page.evaluate(async () => {
+      const { dubSession } = await import('/src/features/dub/dub-session.ts');
+      const {
+        cuePlaybackByLang, publishedRevisionByLang, multiTargets, target, segments, project,
+        sourceLang, sourceLanguage, subtitleTargetLang,
+      } = dubSession.state;
+      const id = segments[0].id;
+      dubSession.setState((state) => ({
+        ...state,
+        tracks: [...state.tracks, 'fr'],
+        sourceLang: 'en', sourceLanguage: 'en', subtitleTargetLang: undefined,
+        publishedRevisionByLang: { ...publishedRevisionByLang, fr: 'french-mix' },
+        cuePlaybackByLang: { ...cuePlaybackByLang, fr: { [id]: { start: 2.4, end: 2.8 } } },
+        segments: segments.map((cue) => cue.id === id
+          ? { ...cue, translations: { ...cue.translations, fr: 'Bonjour du moniteur' } }
+          : cue),
+      }));
+      return {
+        cuePlaybackByLang, publishedRevisionByLang, multiTargets, target, segments, project,
+        sourceLang, sourceLanguage, subtitleTargetLang,
+      };
+    });
+    const french = monitor.getByRole('button', { name: 'French', exact: true });
+    const requestedFrench = () =>
+      page.waitForRequest((request) =>
+        request.url().includes('/preview-video/fixture?lang=fr'),
+      );
+    let finishFrench;
+    frenchPreview = new Promise((resolve) => { finishFrench = resolve; });
+    try {
+      await Promise.all([requestedFrench(), french.click()]);
+      await dubbedPreview.click();
+      await page.waitForFunction((time) => {
+        const media = document.querySelector('[data-slot="dub-monitor"] video');
+        return media?.currentSrc.includes('/preview-video/fixture?lang=es') &&
+          media.readyState >= 2 && Math.abs(media.currentTime - time) < 0.05;
+      }, stablePosition, { timeout: 7000 }).catch(async (error) => {
+        const position = await picture.evaluate((media) => ({
+          src: media.currentSrc,
+          time: media.currentTime,
+          readyState: media.readyState,
+          paused: media.paused,
+        }));
+        throw new Error(`Spanish preview did not return to ${stablePosition}: ${JSON.stringify(position)}`, { cause: error });
+      });
+      // Let the superseded French response settle while Spanish stays selected;
+      // it must not replace the Spanish video once it arrives.
+      finishFrench();
+      await page.waitForTimeout(500);
+      assert.equal(await dubbedPreview.getAttribute('aria-pressed'), 'true');
+      assert.ok(await picture.evaluate((media) => media.currentSrc.includes('/preview-video/fixture?lang=es')));
+      frenchPreview = new Promise((resolve) => { finishFrench = resolve; });
+      await Promise.all([requestedFrench(), french.click()]);
+      await timeline.locator('[data-fitted-cue]').first().waitFor();
+      await timeline.locator('[data-timeline-segment]').first().dblclick();
+      await page.evaluate(async () => {
+        const { attachDubProject, dubSession } = await import('/src/features/dub/dub-session.ts');
+        attachDubProject(dubSession.state, { id: 'saved-during-seek', name: 'Saved dub', state: {} });
+      });
+      await picture.evaluate((media) => {
+        globalThis.__frenchCueStart = undefined;
+        media.addEventListener('seeking', () => {
+          globalThis.__frenchCueStart = media.currentTime;
+        }, { once: true });
+      });
+    } finally {
+      finishFrench();
+    }
+    await page.waitForFunction(() => {
+      const media = document.querySelector('[data-slot="dub-monitor"] video');
+      return media?.currentSrc.includes('/preview-video/fixture?lang=fr') &&
+        media.paused && media.currentTime >= 2.8 && media.currentTime < 3.25;
+    }, undefined, { timeout: 8000 });
+    assert.ok(Math.abs(await page.evaluate(() => globalThis.__frenchCueStart) - 2.4) < 0.05);
+    await picture.evaluate((media) => {
+      media.currentTime = 2.5;
+      media.dispatchEvent(new Event('timeupdate'));
+    });
+    const editMonitorCue = monitor.locator('[data-slot="dub-monitor-cue"]')
+      .getByRole('button', { name: 'Edit', exact: true });
+    const auditionUrl = /\/api\/dub\/(?:preview\/fixture\/0\?lang=es|preview-segment\/fixture)$/;
+    let finishAudition;
+    const auditionResponse = new Promise((resolve) => { finishAudition = resolve; });
+    const auditionRoute = async (route) => {
+      await auditionResponse;
+      await route.fulfill({ contentType: 'audio/wav', body: wave }).catch(() => {});
+    };
+    await page.route(auditionUrl, auditionRoute);
+    try {
+      await Promise.all([
+        page.waitForRequest((request) => auditionUrl.test(request.url())),
+        timeline.locator('[data-timeline-segment]').first()
+          .getByRole('button', { name: 'Live preview', exact: true }).click(),
+      ]);
+      await Promise.all([
+        page.waitForEvent('requestfailed', (request) => auditionUrl.test(request.url())),
+        editMonitorCue.click(),
+      ]);
+    } finally {
+      finishAudition();
+      await page.unroute(auditionUrl, auditionRoute);
+    }
+    const frenchEditor = segmentRows.first().locator('textarea[data-segment-id]');
+    await frenchEditor.waitFor();
+    assert.equal(await frenchEditor.inputValue(), 'Bonjour du moniteur');
+    await frenchEditor.fill('Bonjour corrigé');
+    await frenchEditor.press('Escape');
+    const cueTranslations = await page.evaluate(async () => {
+      const { dubSession } = await import('/src/features/dub/dub-session.ts');
+      return dubSession.state.segments[0].translations;
+    });
+    assert.equal(cueTranslations.fr, 'Bonjour corrigé');
+    assert.equal(cueTranslations.es, priorFrenchState.segments[0].translations.es);
+    await page.evaluate(async ({ tracks, priorFrenchState }) => {
+      const { dubSession } = await import('/src/features/dub/dub-session.ts');
+      dubSession.setState((state) => ({ ...state, ...priorFrenchState, tracks }));
+    }, { tracks, priorFrenchState });
+    publishedServerTracks = {};
+
+    publishedLookupFails = true;
+    const failedPublication = page.waitForResponse((response) =>
+      response.url().endsWith('?playback=true') && response.status() === 503);
+    const priorSavedMix = await page.evaluate(async () => {
+      const { dubSession } = await import('/src/features/dub/dub-session.ts');
+      const { project, playbackDraftId, publishedRevisionByLang, cuePlaybackByLang, segments } = dubSession.state;
+      dubSession.setState((state) => ({
+        ...state,
+        project: { id: 'unverified-saved-mix', name: 'Unverified saved draft' },
+        playbackDraftId: (playbackDraftId || 0) + 1,
+        publishedRevisionByLang: { es: 'older-mix' },
+        cuePlaybackByLang: { es: { '1': { start: 4, end: 4.2 } } },
+        segments: [...segments, {
+          id: 'inserted-cue', start: 4.4, end: 5.2, text: 'Unpublished cue',
+          text_original: 'Unpublished cue',
+        }],
+      }));
+      return { project, playbackDraftId, publishedRevisionByLang, cuePlaybackByLang, segments };
+    });
+    try {
+      await dubbedPreview.click();
+      await failedPublication;
+      // The renderer retries once: keep the 503 fixture until the lookup is terminal.
+      await page.waitForFunction(async () => {
+        const { queryClient } = await import('/src/lib/query.ts');
+        const { dubSession } = await import('/src/features/dub/dub-session.ts');
+        const { jobId, playbackDraftId, publishedRevisionByLang } = dubSession.state;
+        const key = ['dub-published-playback', `dub-preview:${jobId}:${playbackDraftId || 0}`, publishedRevisionByLang];
+        const state = queryClient.getQueryState(key);
+        return state?.status === 'error' && state.fetchStatus === 'idle';
+      }, undefined, { timeout: 15000 });
+      await page.waitForFunction(() => {
+        const media = document.querySelector('[data-slot="dub-monitor"] video');
+        // With the publication lookup failed the cue control is removed, not just disabled.
+        const cue = document.querySelector('[data-slot="dub-monitor-cue"]');
+        return media?.currentSrc.includes('v=older-mix') && media.readyState >= 2 && !cue;
+      });
+      const beforeUnverifiedSeek = await picture.evaluate((media) => media.currentTime);
+      await timeline.locator('[data-timeline-segment]').first().dblclick();
+      assert.equal((await observedVideo(picture)).time, beforeUnverifiedSeek);
+      publishedLookupFails = false;
+      const missingPublication = page.waitForResponse((response) =>
+        response.url().endsWith('?playback=true') && response.ok());
+      await page.evaluate(async () => {
+        const { dubSession } = await import('/src/features/dub/dub-session.ts');
+        dubSession.setState((state) => ({
+          ...state,
+          project: { id: 'missing-current-publication', name: 'Missing publication' },
+          playbackDraftId: (state.playbackDraftId || 0) + 1,
+        }));
+      });
+      await missingPublication;
+      await page.waitForFunction(async () => {
+        const { queryClient } = await import('/src/lib/query.ts');
+        const { dubSession } = await import('/src/features/dub/dub-session.ts');
+        const { jobId, playbackDraftId, publishedRevisionByLang } = dubSession.state;
+        const key = ['dub-published-playback', `dub-preview:${jobId}:${playbackDraftId || 0}`, publishedRevisionByLang];
+        const state = queryClient.getQueryState(key);
+        return state?.status === 'success' && state.fetchStatus === 'idle';
+      });
+      // Let React commit the settled empty publication before reading the DOM.
+      await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+      assert.equal(await monitor.locator('[data-slot="dub-monitor-cue"] button').isDisabled(), true);
+      await page.evaluate(async () => {
+        const { dubSession } = await import('/src/features/dub/dub-session.ts');
+        dubSession.setState((state) => ({
+          ...state,
+          project: { id: 'legacy-cached-mix', name: 'Older saved draft' },
+          playbackDraftId: (state.playbackDraftId || 0) + 1,
+          cuePlaybackByLang: { es: {} },
+        }));
+      });
+      await page.waitForFunction(() => {
+        const media = document.querySelector('[data-slot="dub-monitor"] video');
+        const edit = document.querySelector('[data-slot="dub-monitor-cue"] button');
+        return media?.currentSrc.includes('v=older-mix') && media.readyState >= 2 && edit && !edit.disabled;
+      });
+      publishedServerTracks = { es: { revision: 'replacement-mix', cues: { '1': { start: 2.4, end: 2.8 } } } };
+      await page.evaluate(async () => {
+        const { dubSession } = await import('/src/features/dub/dub-session.ts');
+        dubSession.setState((state) => ({
+          ...state,
+          project: { id: 'original-copy', name: 'Original saved draft' },
+          playbackDraftId: (state.playbackDraftId || 0) + 1,
+        }));
+      });
+      await page.waitForFunction(() => {
+        const media = document.querySelector('[data-slot="dub-monitor"] video');
+        return media?.currentSrc.includes('publication=replacement-mix') && media.readyState >= 2;
+      });
+      const publishedCue = timeline.locator('[data-timeline-segment]').first();
+      await publishedCue.click();
+      await page.waitForFunction(() => {
+        const media = document.querySelector('[data-slot="dub-monitor"] video');
+        return media && media.paused && !media.seeking && Math.abs(media.currentTime - 2.4) < 0.05;
+      });
+      await seekMonitorVideo(picture, 0.75);
+      await picture.evaluate((media) => {
+        globalThis.__replacementMixStart = undefined;
+        media.addEventListener('playing', () => {
+          globalThis.__replacementMixStart = media.currentTime;
+        }, { once: true });
+      });
+      await publishedCue.getByRole('button', { name: 'Play 1', exact: true }).press('Enter');
+      await page.waitForFunction(() => {
+        const media = document.querySelector('[data-slot="dub-monitor"] video');
+        return media && media.currentTime >= 2.8 && media.currentTime < 3.25 && media.paused;
+      }, undefined, { timeout: 8000 });
+      assert.ok(Math.abs(await page.evaluate(() => globalThis.__replacementMixStart) - 2.4) < 0.15);
+      const position = await picture.evaluate((media) => media.currentTime);
+      await timeline.locator('[data-timeline-segment="inserted-cue"]').dblclick();
+      assert.deepEqual(
+        await observedVideo(picture),
+        { time: position, paused: true },
+      );
+      const input = await page.evaluate(async () => {
+        const { dubSession } = await import('/src/features/dub/dub-session.ts');
+        const cue = dubSession.state.segments.find((row) => row.id === '1');
+        return { text: cue.translations?.es ?? cue.text, start: cue.start, end: cue.end };
+      });
+      const qcRoute = '**/api/dub/qc/fixture?*';
+      await page.route(qcRoute, (route) => route.fulfill({
+        json: { total: 1, flagged_count: 0, segments: [{
+          seg_id: '1', drift: 0, flagged: false, recognized_text: 'Verified cue', input,
+        }] },
+      }));
+      try {
+        const verify = page.getByTitle('Verify dub timing (second-pass check)');
+        const [verification] = await Promise.all([
+          page.waitForRequest((request) => request.url().includes('/api/dub/qc/fixture?')),
+          verify.click(),
+        ]);
+        const verificationUrl = new URL(verification.url());
+        assert.equal(verificationUrl.searchParams.get('publication'), 'replacement-mix');
+        await page.waitForFunction(async () => {
+          const { dubSession } = await import('/src/features/dub/dub-session.ts');
+          return dubSession.state.segments.find((cue) => cue.id === '1')?.qcByLang?.es?.qc_recognized === 'Verified cue';
+        });
+        await page.evaluate(async () => {
+          const { editDubCueText } = await import('/src/features/dub/dub-session.ts');
+          editDubCueText('1', 'Edited after this mix');
+        });
+        const [verificationOfOldMix] = await Promise.all([
+          page.waitForResponse((response) => response.url().includes('/api/dub/qc/fixture?')),
+          verify.click(),
+        ]);
+        assert.equal(verificationOfOldMix.status(), 200);
+        await page.waitForFunction(() => {
+          const verifyButton = document.querySelector('button[title="Verify dub timing (second-pass check)"]');
+          return verifyButton && !verifyButton.disabled;
+        });
+        assert.equal(await page.evaluate(async () => {
+          const { dubSession } = await import('/src/features/dub/dub-session.ts');
+          return dubSession.state.segments.find((cue) => cue.id === '1').qcByLang?.es?.qc_recognized;
+        }), undefined, 'Verify must leave edited draft cues unmarked');
+      } finally {
+        await page.unroute(qcRoute);
+      }
+    } finally {
+      publishedLookupFails = false;
+      publishedServerTracks = {};
+      await page.evaluate(async (prior) => {
+        const { dubSession } = await import('/src/features/dub/dub-session.ts');
+        dubSession.setState((state) => ({ ...state, ...prior }));
+      }, priorSavedMix);
+    }
+  }
+  await monitor.getByRole('button', { name: 'Export', exact: true }).click();
   assert.equal(
     await page.getByRole('button', { name: 'SRT', exact: true }).getAttribute('aria-pressed'),
     'true',
@@ -642,7 +1372,7 @@ try {
     ...Buffer.from(plainText),
   ]);
   await page.reload();
-  await page.locator('summary').filter({ hasText: 'Export options' }).click();
+  await monitor.getByRole('button', { name: 'Export', exact: true }).click();
   assert.equal(
     await page
       .getByRole('button', { name: 'Save plain text', exact: true })
@@ -662,10 +1392,16 @@ try {
   );
   // A prepared upload can be replaced with a URL without first removing it.
   // The file row keeps Change file / Use link / Remove in one overflow menu.
+  const revealSetup = async () => {
+    const setup = page.getByRole('button', { name: 'Project setup', exact: true });
+    if (await setup.getAttribute('aria-expanded') === 'false') await setup.click();
+  };
   const useLink = async () => {
+    await revealSetup();
     await page.getByRole('button', { name: 'File actions', exact: true }).click();
     await page.getByRole('menuitem', { name: 'Use link', exact: true }).click();
   };
+  await revealSetup();
   assert.equal(
     await page.locator('[data-slot="dub-source-row"]').getByRole('button').count(),
     1,
@@ -765,8 +1501,8 @@ try {
       const cue = row.getBoundingClientRect();
       return {
         timelineVisible: controls.top >= bounds.top - 1 && controls.bottom <= bounds.bottom + 1,
-        cueBelowTimeline: cue.top >= controls.bottom - 1,
-        toolbarClear: !toolbar || toolbar.getBoundingClientRect().bottom <= controls.top + 1,
+        cueClear: cue.top >= controls.bottom - 1 || cue.bottom <= controls.top + 1,
+        toolbarClear: !toolbar || toolbar.getBoundingClientRect().bottom <= controls.top + 1 || toolbar.getBoundingClientRect().top >= controls.bottom - 1,
         cueViewportHeight: scroll.clientHeight,
       };
     }, id);
@@ -775,9 +1511,9 @@ try {
       true,
       `${id}: timeline must stay in the transcript viewport`,
     );
-    assert.equal(layout.cueBelowTimeline, true, `${id}: controls must not cover the revealed cue`);
+    assert.equal(layout.cueClear, true, `${id}: controls must not cover the revealed cue`);
     assert.equal(layout.toolbarClear, true, `${id}: timeline must not overlap the toolbar`);
-    assert(layout.cueViewportHeight >= 140, 'compact layouts must retain usable transcript space');
+    assert(layout.cueViewportHeight >= 140, `compact layouts must retain usable transcript space (${layout.cueViewportHeight}px)`);
   };
   for (const [index, viewport] of [
     { width: 1400, height: 900 },
@@ -802,7 +1538,7 @@ try {
     const selectedRow = page.locator('article[data-dub-row-id="long-91"]');
     await selectedRow.locator('[data-segment-options-trigger]').click();
     assert.equal(
-      await selectedRow.getByRole('spinbutton', { name: 'Start', exact: true }).inputValue(),
+      await (index ? page.getByRole('dialog') : selectedRow).getByRole('spinbutton', { name: 'Start', exact: true }).inputValue(),
       (273 + (index + 1) * 0.1).toFixed(2),
     );
     await page.waitForFunction(
@@ -825,6 +1561,45 @@ try {
       );
       assert.equal(timing.end, cueIndex * 3 + 2);
     }
+    if (index) {
+      await page.evaluate(async () => {
+        const { queryClient, queryKeys } = await import('/src/lib/query.ts');
+        queryClient.setQueryData(queryKeys.profiles, [
+          { id: 'fixture-voice', name: 'Fixture Voice', kind: 'clone', language: 'en' },
+        ]);
+      });
+      const dialog = page.getByRole('dialog');
+      await dialog.getByRole('button', { name: 'Voice', exact: true }).click();
+      const voiceSearch = dialog.getByRole('combobox', { name: 'Voice', exact: true });
+      await voiceSearch.waitFor({ timeout: 5000 });
+      assert.equal(await voiceSearch.evaluate((input) => input === document.activeElement), true);
+      await voiceSearch.fill('Fixture Voice');
+      await dialog.getByRole('option', { name: 'Fixture Voice', exact: true }).waitFor();
+      await voiceSearch.press('Enter');
+      await page.waitForFunction(async () => {
+        const { dubSession } = await import('/src/features/dub/dub-session.ts');
+        return dubSession.state.segments.find((cue) => cue.id === 'long-91')?.profile_id === 'fixture-voice';
+      });
+      const speed = dialog.getByRole('spinbutton', { name: 'Speed', exact: true });
+      await speed.fill('0');
+      assert.equal(await speed.inputValue(), '0');
+      await speed.fill('0.75');
+      await speed.press('Enter');
+      await page.waitForFunction(async () => {
+        const { dubSession } = await import('/src/features/dub/dub-session.ts');
+        return dubSession.state.segments.find((cue) => cue.id === 'long-91')?.speed === 0.75;
+      });
+      await speed.clear();
+      await speed.press('Tab');
+      await page.waitForFunction(async () => {
+        const { dubSession } = await import('/src/features/dub/dub-session.ts');
+        return dubSession.state.segments.find((cue) => cue.id === 'long-91')?.speed === undefined;
+      });
+      await page.keyboard.press('Escape');
+      await page.waitForFunction(() =>
+        document.activeElement?.matches('[data-dub-row-id="long-91"] [data-segment-options-trigger]'),
+      );
+    }
     // Expanded row measurements and a resized content prefix must not corrupt
     // subsequent virtualized reveals.
     await timeline.locator('[data-timeline-segment="long-5"]').click();
@@ -833,18 +1608,44 @@ try {
     await timeline.locator('[data-timeline-segment="long-110"]').click();
     await assertTimelineCueVisible('long-110');
     await timeline.locator('[data-timeline-segment="long-91"]').click();
-    await selectedRow.locator('[data-segment-options-trigger]').click();
+    if (!index) await selectedRow.locator('[data-segment-options-trigger]').click();
+    const jump = page.getByRole('spinbutton', { name: 'Go to segment' });
+    await jump.fill('115');
+    await jump.press('Enter');
+    await assertTimelineCueVisible('long-114');
+    const find = page.getByRole('textbox', { name: 'Search text…' });
+    await jump.press('Control+f');
+    assert(await find.evaluate((element) => element === document.activeElement));
+    await find.fill('Original cue 23');
+    await find.press('Enter');
+    await assertTimelineCueVisible('long-22');
+    assert(await find.evaluate((element) => {
+      const rect = element.getBoundingClientRect();
+      if (rect.top < 0 || rect.bottom > innerHeight || rect.left < 0 || rect.right > innerWidth)
+        return false;
+      for (let parent = element.parentElement; parent; parent = parent.parentElement) {
+        const style = getComputedStyle(parent);
+        if (!/auto|scroll|hidden|clip/.test(style.overflowY)) continue;
+        const container = parent.getBoundingClientRect();
+        if (rect.top < container.top || rect.bottom > container.bottom) return false;
+      }
+      return true;
+    }));
+    await find.fill('');
     await timeline.locator('[data-timeline-segment="long-0"]').click();
     await assertTimelineCueVisible('long-0');
   }
   // Error notices sit above the same virtualized list without resizing the
   // scrollport. Appearing, growing and dismissing one must keep reveals accurate.
-  const generationNotice = page.locator('[data-slot="dub-transcript-scroll"] [role="alert"]');
+  const generationNotice = page
+    .locator('[data-slot="dub-transcript-scroll"] [role="alert"]')
+    .filter({ has: page.getByRole('button', { name: 'Dismiss', exact: true }) });
   for (const hint of [
     'Retry generation after the model is ready.',
     'Retry generation after the model is ready. Confirm that the selected voice model is installed and its reference clip can be read. The existing transcript remains editable while the model problem is resolved. No cue edits need to be discarded, and generation can be retried when the local engine is available again.',
   ]) {
     generationFailure = { reason: 'The voice model could not generate this dub.', hint };
+    await revealSetup();
     await page.getByRole('button', { name: 'Generate dubbing · 2 new clips', exact: true }).click();
     await generationNotice.getByText(hint, { exact: true }).waitFor();
     await timeline.locator('[data-timeline-segment="long-90"]').click();
@@ -856,9 +1657,18 @@ try {
   await assertTimelineCueVisible('long-0');
   // A mix failure carries the row index even when the backend omits its ID.
   generationFailure = { error_code: 'dub_speech_missing', segment: 90 };
+  await revealSetup();
   await page.getByRole('button', { name: 'Generate dubbing · 2 new clips', exact: true }).click();
   await generationNotice.getByRole('button', { name: /^Segment 91 of / }).click({ timeout: 5000 });
   await assertTimelineCueVisible('long-90');
+  assert.equal(
+    await page.locator('[data-dub-row-id="long-90"] [data-segment-options-trigger]').getAttribute('aria-expanded'),
+    'true',
+  );
+  const failedCueInspector = page.getByRole('dialog');
+  await failedCueInspector.getByRole('spinbutton', { name: 'Start', exact: true }).waitFor();
+  await page.keyboard.press('Escape');
+  await failedCueInspector.waitFor({ state: 'hidden' });
   await generationNotice.getByRole('button', { name: 'Dismiss', exact: true }).click();
   generationFailure = null;
   await page.setViewportSize({ width: 1400, height: 900 });
@@ -986,9 +1796,9 @@ try {
       segments: current.segments.map(({ plan, fit_status, ...segment }) => segment),
     }));
   });
-  await issues.getByText('Flagged segments: 0', { exact: true }).waitFor();
-  assert.equal(await nextIssue.isDisabled(), true);
-  assert.equal(await previousIssue.isDisabled(), true);
+  await page.getByText('Flagged segments: 0', { exact: true }).waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Next issue', exact: true }).count(), 0);
+  assert.equal(await page.getByRole('button', { name: 'Previous issue', exact: true }).count(), 0);
 
   // A later successful translation clears the scalar error, but an earlier
   // language's failure must remain discoverable when switching back to it.
@@ -1009,7 +1819,7 @@ try {
     }));
     setDubTarget('German', 'de');
   });
-  await issues.getByText('Flagged segments: 0', { exact: true }).waitFor();
+  await page.getByText('Flagged segments: 0', { exact: true }).waitFor();
   await page.evaluate(async () => {
     const { setDubTarget } = await import('/src/features/dub/dub-session.ts');
     setDubTarget('French', 'fr');
@@ -1023,7 +1833,7 @@ try {
     const { setDubTarget } = await import('/src/features/dub/dub-session.ts');
     setDubTarget('German', 'de');
   });
-  await issues.getByText('Flagged segments: 0', { exact: true }).waitFor();
+  await page.getByText('Flagged segments: 0', { exact: true }).waitFor();
   assert.equal(await translationRow.locator('[title*="French translation failed"]').count(), 0);
   await page.evaluate(async () => {
     const { setDubTarget } = await import('/src/features/dub/dub-session.ts');
@@ -1044,14 +1854,65 @@ try {
       },
     ]);
   });
-  await issues.getByText('Flagged segments: 0', { exact: true }).waitFor();
-  assert.equal(await nextIssue.isDisabled(), true);
+  await page.getByText('Flagged segments: 0', { exact: true }).waitFor();
+  assert.equal(await page.getByRole('button', { name: 'Next issue', exact: true }).count(), 0);
   assert.equal(await translationRow.locator('[title*="French translation failed"]').count(), 0);
+  // Saved copies can share both the source job and every cue ID.
+  const currentSelection = translationRow.getByRole('checkbox').first();
+  await currentSelection.check();
+  const transcriptScroll = page.locator('[data-slot="dub-transcript-scroll"]');
+  const selectedRowScroll = await transcriptScroll.evaluate((node) => node.scrollTop);
+  await page.getByRole('button', { name: 'Paste Translation', exact: true }).click();
+  const pasteDraft = page.getByRole('textbox', { name: 'Paste a translation', exact: true });
+  await pasteDraft.fill('Translation for the previous project only');
+  const savedCopy = await page.evaluate(async () => {
+    const { dubSession } = await import('/src/features/dub/dub-session.ts');
+    const { projectPayload } = await import('/src/features/projects/project-format.ts');
+    const { queryClient } = await import('/src/lib/query.ts');
+    const copy = { ...projectPayload(dubSession.state, 'Saved copy'), id: 'same-job-copy' };
+    queryClient.setQueryData(['projects'], [copy]);
+    return copy;
+  });
+  await page.route('**/api/projects/same-job-copy', (route) => route.fulfill({ json: savedCopy }));
+  await switchProject.click();
+  await page.getByRole('button', { name: /^Saved copy/ }).click();
+  await page.getByRole('button', { name: 'Confirm', exact: true }).click();
+  await page.waitForFunction(async () => {
+    const { dubSession } = await import('/src/features/dub/dub-session.ts');
+    return dubSession.state.project?.id === 'same-job-copy';
+  });
+  await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Switch project');
+  assert.equal(await pasteDraft.count(), 0);
+  // The saved copy must not inherit the previous project's draft text.
+  await page.getByRole('button', { name: 'Paste Translation', exact: true }).click();
+  assert.equal(await pasteDraft.inputValue(), '');
+  await transcriptScroll.evaluate((node, top) => { node.scrollTop = top; }, selectedRowScroll);
+  assert.equal(await currentSelection.isChecked(), false);
   assert.deepEqual(errors, []);
   assert.deepEqual(vidstackWarnings, []);
   if (video) assert.equal(mediaHeadRequests, 0);
   if (process.env.VOICESTUDIO_SCREENSHOT)
     await page.screenshot({ path: process.env.VOICESTUDIO_SCREENSHOT });
+  // The recovery panel's picker must target the newly mounted import input.
+  await page.evaluate(() => {
+    sessionStorage.setItem('voicestudio.test.timeline-draft', JSON.stringify({
+      jobId: 'fixture',
+      phase: 'transcribing',
+      segments: [],
+      filename: 'old.wav',
+      inputType: 'audio',
+    }));
+  });
+  await page.reload();
+  const recoveryFile = page.locator('[data-slot="dub-transcript-scroll"]')
+    .getByRole('button', { name: 'Change file', exact: true });
+  const [chooser] = await Promise.all([page.waitForEvent('filechooser'), recoveryFile.click()]);
+  await chooser.setFiles({ name: 'replacement.wav', mimeType: 'audio/wav', buffer: wave });
+  await page.waitForFunction(async () => {
+    const { dubInputSelection } = await import('/src/features/dub/dub-input-selection.ts');
+    return dubInputSelection.state.media?.name === 'replacement.wav';
+  });
+  assert.deepEqual(errors, []);
   console.log(
     'PASS: dub upload, streamed transcription, subtitle import, translate, edit, reload recovery, generate, export readiness, long virtualized timeline visibility, error-notice resizing and dismissal, and URL import',
   );

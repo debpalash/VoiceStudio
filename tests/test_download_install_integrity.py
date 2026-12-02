@@ -3,6 +3,7 @@ import asyncio
 import hashlib
 import importlib
 import re
+import socket
 from types import SimpleNamespace
 
 import httpx
@@ -30,6 +31,7 @@ def install_origin(monkeypatch, tmp_path):
         snapshot=snapshot, good=False, unsupported=False, etag="", gets=[],
         fallback_calls=[], events=[], redirect_to=None, accepts_ranges=True,
         requested=[], range_errors={}, raised_ranges=[], connections=1, get_handler=None,
+        transport=httpx.MockTransport,
     )
     monkeypatch.setattr(constants, "HF_HUB_CACHE", str(cache))
     monkeypatch.setattr(download, "KNOWN_MODELS", [{
@@ -99,7 +101,7 @@ def install_origin(monkeypatch, tmp_path):
     transfer = sd.segmented_download
 
     async def download_with_transport(*args, **kwargs):
-        async with httpx.AsyncClient(transport=httpx.MockTransport(response), trust_env=False) as client:
+        async with httpx.AsyncClient(transport=state.transport(response), trust_env=False) as client:
             return await transfer(*args, **kwargs, client=client, num_connections=state.connections)
 
     monkeypatch.setattr(huggingface_hub, "HfApi", Hub)
@@ -262,3 +264,161 @@ def test_pending_range_policy_refusal_cannot_be_cancelled_into_legacy_fallback(i
     assert not (state.snapshot/'config.json').exists()
     assert 'install_error' in [event['phase'] for event in state.events]
     assert 'install_done' not in [event['phase'] for event in state.events]
+
+
+class _WireLookupTransport(httpx.MockTransport):
+    """MockTransport that first runs PublicDownloadTransport's real wire lookup."""
+
+    async def handle_async_request(self, request):
+        from services import public_download_transport
+        await public_download_transport._addresses(request.url, 2.0)
+        return await super().handle_async_request(request)
+
+
+def _answers(address):
+    return [(socket.AF_INET, socket.SOCK_STREAM, 6, '', (address, 443))]
+
+
+@pytest.mark.parametrize('network', ['fake-ip-dns', 'resolver-error'])
+def test_network_that_cannot_pin_the_hub_url_falls_back_to_the_plain_downloader(
+    install_origin, monkeypatch, caplog, network,
+):
+    """Windows reports: a Clash/sing-box fake-IP DNS (198.18.0.0/15) or a resolver
+    that only works through the proxy refused the Hub's own download URL, and the
+    install stopped instead of using the plain downloader that the Hub metadata
+    requests had just proven to work."""
+    state = install_origin
+    state.good = True
+    state.etag = hashlib.sha256(CONTENT).hexdigest()
+    state.transport = _WireLookupTransport
+
+    def resolve(host, *_args, **_kwargs):
+        if network == 'resolver-error':
+            raise socket.gaierror(11001, 'getaddrinfo failed')
+        return _answers('198.18.0.7')
+
+    monkeypatch.setattr(socket, 'getaddrinfo', resolve)
+    monkeypatch.delenv('OMNIVOICE_ALLOW_PRIVATE_URL_IMPORTS', raising=False)
+    with caplog.at_level('INFO', logger=state.download.logger.name):
+        _install(state)
+    assert state.requested == [], 'No request may reach an unpinned address'
+    assert len(state.fallback_calls) == 1
+    assert (state.snapshot / 'config.json').read_bytes() == CONTENT
+    assert 'install_done' in [event['phase'] for event in state.events]
+    assert 'falling back to the plain downloader now' in caplog.text
+
+
+def test_redirect_target_that_resolves_privately_still_stops_the_install(install_origin, monkeypatch):
+    """Only the Hub's own starting URL may hand over; a discovered hop may not."""
+    state = install_origin
+    state.good = True
+    state.etag = hashlib.sha256(CONTENT).hexdigest()
+    state.transport = _WireLookupTransport
+    state.redirect_to = 'https://rebind.example/config.json'
+    monkeypatch.setattr(sd_module(), 'check_public_url', lambda url: url)  # passed, then rebinds
+    monkeypatch.setattr(socket, 'getaddrinfo', lambda host, *_a, **_k: _answers(
+        '127.0.0.1' if host == 'rebind.example' else '93.184.216.34'))
+    monkeypatch.delenv('OMNIVOICE_ALLOW_PRIVATE_URL_IMPORTS', raising=False)
+    _install(state)
+    assert state.fallback_calls == []
+    assert all(httpx.URL(url).host != 'rebind.example' for url in state.requested)
+    phases = [event['phase'] for event in state.events]
+    assert 'install_error' in phases and 'install_done' not in phases
+
+
+def test_cancelled_wire_lookup_of_a_sibling_range_does_not_mask_the_real_failure(install_origin, monkeypatch):
+    """Windows reports: one range failed while a sibling was still in its DNS
+    lookup; cancelling that lookup was reported as an interrupted destination
+    check, which stopped the install instead of handing over."""
+    import threading
+    state = install_origin
+    state.good = True
+    state.etag = hashlib.sha256(CONTENT).hexdigest()
+    state.connections = 2
+    state.transport = _WireLookupTransport
+    entered, release = threading.Event(), threading.Event()
+    lookups = []
+
+    def resolve(host, *_args, **_kwargs):
+        lookups.append(host)
+        if len(lookups) == 3:  # HEAD, first range, then the second range blocks.
+            entered.set()
+            release.wait(5)
+        return _answers('93.184.216.34')
+
+    async def unsupported_range(_request):
+        assert await asyncio.to_thread(entered.wait, 2)
+        return httpx.Response(200, content=CONTENT)  # ignores Range: ordinary failure
+
+    state.get_handler = unsupported_range
+    monkeypatch.setattr(socket, 'getaddrinfo', resolve)
+    monkeypatch.delenv('OMNIVOICE_ALLOW_PRIVATE_URL_IMPORTS', raising=False)
+    try:
+        _install(state)
+    finally:
+        release.set()
+    assert entered.is_set()
+    assert len(state.fallback_calls) == 1
+    assert (state.snapshot / 'config.json').read_bytes() == CONTENT
+    assert 'install_done' in [event['phase'] for event in state.events]
+
+
+def sd_module():
+    from services import segmented_download
+    return segmented_download
+
+
+@pytest.mark.parametrize('accepts_ranges', [False, True], ids=['single-stream', 'range'])
+def test_same_host_redirect_that_resolves_privately_still_stops_the_install(
+    install_origin, monkeypatch, accepts_ranges,
+):
+    """Handover is by provenance, not host: a redirect on the starting host is
+    still a destination the accelerator discovered."""
+    state = install_origin
+    state.good = True
+    state.etag = hashlib.sha256(CONTENT).hexdigest()
+    state.accepts_ranges = accepts_ranges
+    state.transport = _WireLookupTransport
+    state.redirect_to = 'https://download.example/rebound/config.json'
+    monkeypatch.setattr(sd_module(), 'check_public_url', lambda url: url)  # passed, then rebinds
+    lookups = []
+
+    def resolve(host, *_args, **_kwargs):
+        lookups.append(host)
+        # HEAD and the first GET see a public answer; the redirected GET does not.
+        return _answers('127.0.0.1' if len(lookups) > 2 else '93.184.216.34')
+
+    monkeypatch.setattr(socket, 'getaddrinfo', resolve)
+    monkeypatch.delenv('OMNIVOICE_ALLOW_PRIVATE_URL_IMPORTS', raising=False)
+    _install(state)
+    assert state.fallback_calls == [], 'A redirected private answer reached the legacy downloader'
+    assert all(httpx.URL(url).path != '/rebound/config.json' for url in state.requested)
+    phases = [event['phase'] for event in state.events]
+    assert 'install_error' in phases and 'install_done' not in phases
+
+
+def test_same_host_head_redirect_that_resolves_privately_is_refused(monkeypatch, tmp_path):
+    from services.public_download_transport import PinnedLookupRefused
+    sd = sd_module()
+    lookups = []
+
+    def resolve(host, *_args, **_kwargs):
+        lookups.append(host)
+        return _answers('127.0.0.1' if len(lookups) > 1 else '93.184.216.34')
+
+    def response(request):
+        if request.url.path == '/a':
+            return httpx.Response(302, headers={'Location': '/b'})
+        return httpx.Response(200, headers={'Content-Length': str(len(CONTENT))})
+
+    monkeypatch.setattr(socket, 'getaddrinfo', resolve)
+    monkeypatch.setattr(sd, 'check_public_url', lambda url: url)
+    monkeypatch.delenv('OMNIVOICE_ALLOW_PRIVATE_URL_IMPORTS', raising=False)
+
+    async def run():
+        async with httpx.AsyncClient(transport=_WireLookupTransport(response), trust_env=False) as client:
+            await sd.segmented_download('https://download.example/a', str(tmp_path / 'blob'), client=client)
+
+    with pytest.raises(PinnedLookupRefused):
+        asyncio.run(run())
+    assert lookups == ['download.example', 'download.example']

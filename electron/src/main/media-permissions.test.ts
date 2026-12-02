@@ -30,6 +30,22 @@ describe('renderer permissions', () => {
     );
   });
 
+  it('denies a media request whose type it cannot classify as audio', () => {
+    // The app only ever asks for the microphone, so "no type" and "unknown
+    // type" are not evidence of an audio-only request: deny them instead of
+    // granting whatever Chromium could not name.
+    expect(allowsRendererPermission('media', 'app://voicestudio/#/capture', undefined)).toBe(false);
+    expect(allowsRendererPermission('media', 'app://voicestudio/#/capture', [])).toBe(false);
+    expect(allowsRendererPermission('media', 'app://voicestudio/#/capture', ['unknown'])).toBe(
+      false,
+    );
+    expect(allowsRendererPermission('media', 'app://voicestudio/#/capture', ['audio', 'video'])).toBe(
+      false,
+    );
+    // A named audio request still passes on both handers.
+    expect(allowsRendererPermission('media', 'app://voicestudio/#/capture', ['audio'])).toBe(true);
+  });
+
   it('installs matching check and request handlers', () => {
     let check: (...args: any[]) => boolean = () => false;
     let request: (...args: any[]) => void = () => {};

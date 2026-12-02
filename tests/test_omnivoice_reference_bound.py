@@ -32,9 +32,11 @@ def _model(*, reject_tokenization=True):
 
 
 def test_supplied_transcript_rejects_long_tensor_before_tokenization():
-    audio = torch.full((1, 21 * 24_000), 0.1)
+    audio = torch.full((1, 20 * 24_000 + 1), 0.1)
 
-    with pytest.raises(ValueError, match=r"\[clone_ref_too_long\].*at most 20 seconds"):
+    with pytest.raises(
+        ValueError, match=r"\[clone_ref_too_long\].*20\.000042 seconds long.*at most 20 seconds"
+    ):
         _model().create_voice_clone_prompt(
             (audio, 24_000),
             ref_text="Transcript supplied by the user.",
@@ -247,6 +249,7 @@ def test_auto_select_rejects_one_sample_over_limit_before_asr():
     ) as caught:
         model.create_voice_clone_prompt((audio, 100), ref_text=None)
 
+    assert "75.01 seconds long" in str(caught.value)
     # Over 20 s a typed transcript is refused, so it must not be suggested.
     assert "matching transcript" not in str(caught.value)
     assert calls == []

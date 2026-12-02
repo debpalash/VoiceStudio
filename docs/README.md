@@ -12,7 +12,7 @@
 | Stories and audiobooks | [Longform guide](electron-longform.md) · [Projects](electron-projects.md) |
 | Voices and sharing | [Gallery](electron-gallery.md) · [Persona format](persona-format.md) · [Network sharing](sharing.md) |
 | Dictation and transcription | [Dictation](features/dictation.md) · [Transcriptions](electron-transcriptions.md) |
-| Automation | [Local API](speech-platform.md) · [MCP](mcp.md) · [Workflows and calls](calls.md) |
+| Automation | [Local API](speech-platform.md) · [API Activity](api-activity.md) · [MCP](mcp.md) · [Workflows and calls](calls.md) |
 
 ## Develop and maintain
 

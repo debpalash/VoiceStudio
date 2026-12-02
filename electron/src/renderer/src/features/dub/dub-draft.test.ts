@@ -2,6 +2,7 @@ import { expect, it } from 'vitest';
 import { restoreDubDraft } from './dub-draft';
 import type { DubSession } from './dub-session';
 import { getDubTranslationError } from './transcript-issues';
+import { cuePlaybackBounds } from './dub-cue-playback';
 const defaults: DubSession = {
   jobId: null,
   taskId: null,
@@ -37,6 +38,38 @@ it('restores edits but requires explicit reconnection for interrupted generation
   });
   expect(result.segments[0]).toMatchObject({ text: 'Edited', text_original: 'Edited' });
 });
+it('restores only valid cue bounds for their saved language', () => {
+  const script = {
+    segments: [
+      { id: 'a', start: 1, end: 2, text: 'Hello', fit_status: { placed_start: 2, placed_end: 3 } },
+    ],
+  };
+  const legacy = restoreDubDraft(JSON.stringify({ ...script, tracks: ['fr'] }), defaults);
+  expect(cuePlaybackBounds(legacy.cuePlaybackByLang, 'fr', legacy.segments[0])).toEqual({
+    start: 2,
+    end: 3,
+  });
+  const current = restoreDubDraft(
+    JSON.stringify({
+      ...script,
+      tracks: ['fr', 'es'],
+      cuePlaybackByLang: {
+        fr: { a: { start: 4, end: 5 } },
+        es: { a: { start: 7, end: 6 } },
+        de: { a: { start: 8, end: 9 } },
+      },
+    }),
+    defaults,
+  );
+  expect(current.cuePlaybackByLang).toEqual({ fr: { a: { start: 4, end: 5 } }, es: {} });
+  expect(cuePlaybackBounds(current.cuePlaybackByLang, 'es', current.segments[0])).toMatchObject({
+    start: 1,
+    end: 2,
+  });
+  expect(cuePlaybackBounds(current.cuePlaybackByLang, 'original', current.segments[0]))
+    .toMatchObject({ start: 1, end: 2 });
+});
+
 it('rejects malformed drafts, unsafe IDs and invalid timings', () => {
   expect(restoreDubDraft('{', defaults)).toEqual(defaults);
   const result = restoreDubDraft(

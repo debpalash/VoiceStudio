@@ -22,6 +22,15 @@ _cancel_check = ContextVar('model_download_cancel_check', default=None)
 _scope = ContextVar('model_download_policy_scope', default=None)
 
 
+class DestinationCheckIncomplete(UnsafeURLError):
+    """A destination check ended without an answer (timeout, resolver error).
+
+    It is still an :class:`UnsafeURLError`, so any caller that only knows the
+    base class keeps failing closed. Callers that can tell the check was a
+    re-resolution of an already accepted host may hand over to another path.
+    """
+
+
 class _Scope:
     interrupted = False
 
@@ -63,15 +72,19 @@ def _unwrap(outcome):
         return value
     if isinstance(value, UnsafeURLError):
         raise value
-    raise UnsafeURLError('Model download destination validation could not complete') from value
+    raise DestinationCheckIncomplete('Model download destination validation could not complete') from value
 
 
-async def run_check(function, *args, timeout=None, **kwargs):
+async def run_check(function, *args, timeout=None, marks_interruption=True, **kwargs):
     """Use a finite admission/DNS budget without retaining a cancelled loop.
 
     Only the synchronous validator and its plain arguments reach a worker.
     Completion wakes a live waiter through weak references; cancelled callers
     abandon the result, while the worker always releases its own capacity.
+
+    ``marks_interruption=False`` is for re-resolving a host that was already
+    accepted: cancelling that lookup leaves no unchecked destination behind,
+    so it must not turn a sibling range's ordinary failure into a refusal.
     """
     budget = timeout if type(timeout) in (int, float) and math.isfinite(timeout) else _DEFAULT_TIMEOUT
     deadline = time.monotonic() + max(0.0, budget)
@@ -92,7 +105,7 @@ async def run_check(function, *args, timeout=None, **kwargs):
     def remaining():
         left = deadline - time.monotonic()
         if left <= 0:
-            raise UnsafeURLError('Model download destination validation timed out')
+            raise DestinationCheckIncomplete('Model download destination validation timed out')
         return min(_POLL, left)
 
     def worker():
@@ -128,7 +141,7 @@ async def run_check(function, *args, timeout=None, **kwargs):
             threading.Thread(target=worker, name='model-download-policy', daemon=True).start()
         except Exception as error:
             slots.release()
-            raise UnsafeURLError('Model download destination validation is unavailable') from error
+            raise DestinationCheckIncomplete('Model download destination validation is unavailable') from error
         while True:
             outcome = _take(results)
             # A completed refusal stays authoritative even if cancellation races it.
@@ -143,7 +156,7 @@ async def run_check(function, *args, timeout=None, **kwargs):
             outcome = _take(results)
         if outcome is not _MISSING and not outcome[0]:
             return _unwrap(outcome)
-        if state is not None:
+        if state is not None and marks_interruption:
             # A raw DNS result may be ready while the caller's public-address
             # filter has not run yet. A cancelled handoff is still incomplete.
             state.interrupted = True

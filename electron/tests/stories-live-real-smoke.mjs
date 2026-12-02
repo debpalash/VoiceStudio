@@ -50,7 +50,7 @@ try {
   await page.getByRole('button', { name: 'Generate', exact: true }).click();
   const body = (await request).postDataJSON();
   assert.equal(body.chapters[0].spans[1].voice_id, actor.id);
-  const ready = page.getByRole('heading', { name: 'Audiobook ready', exact: true });
+  const ready = page.getByRole('heading', { name: 'Last completed render', exact: true });
   await ready.waitFor({ timeout: 120000 });
   const output = page.locator('section').filter({ has: ready }).last();
   await output.getByRole('button', { name: 'Play', exact: true }).click();

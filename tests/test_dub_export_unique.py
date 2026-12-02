@@ -108,6 +108,23 @@ def _fake_ffmpeg_factory(write_file: bool = True):
 _SUBPROC_ATTR = "create_subprocess_" + "exec"  # dodge overzealous code-scan hooks
 
 
+@pytest.mark.parametrize(("code", "expected"), [
+    ("cmn-Hans", "zho"),
+    ("yue-HK", "zho"),
+    ("fre", "fra"),
+    ("fil", "fil"),
+    ("kab", "kab"),
+    ("gsw-CH", "gsw"),
+    ("nb", "nob"),
+    ("zh-Hant", "zho"),
+    ("qxy", "und"),
+])
+def test_mp4_track_tag_uses_iso_639_2_codes(code, expected):
+    from services.dub_language import mp4_audio_language
+
+    assert mp4_audio_language(code) == expected
+
+
 class TestDubExportUniqueness:
     def test_media_head_reports_native_type_without_body(self, app_client):
         client, dc, _dx, tmp = app_client
@@ -131,13 +148,15 @@ class TestDubExportUniqueness:
         assert response.status_code == 200, response.text
         assert response.headers["content-type"] == "video/mp4"
         assert response.headers["accept-ranges"] == "bytes"
+        assert response.headers["cache-control"] == "private, no-cache"
         assert response.content == b""
         run_ffmpeg.assert_not_called()
-        assert not (job_dir / "exports" / "preview_v2_es_surgical_v2_no_vocals.mp4").exists()
+        assert not list((job_dir / "exports").glob("preview_v2_es_*.mp4"))
 
     def test_preview_is_faststart_and_reuses_immutable_cache(self, app_client):
         client, dc, dx, tmp = app_client
         job_id, job_dir = _seed_job_with_tracks(dc, tmp)
+        dc._dub_jobs[job_id]["dubbed_tracks"]["es"]["publication"] = "published-mix"
         commands = []
 
         async def fake_run(cmd, **_kwargs):
@@ -149,8 +168,9 @@ class TestDubExportUniqueness:
             patch.object(dx, "find_ffmpeg", return_value="ffmpeg"),
             patch.object(dx, "run_ffmpeg", new=fake_run),
         ):
-            first = client.get(f"/dub/preview-video/{job_id}", params={"lang": "es"})
-            second = client.get(f"/dub/preview-video/{job_id}", params={"lang": "es"})
+            params = {"lang": "es", "publication": "published-mix"}
+            first = client.get(f"/dub/preview-video/{job_id}", params=params)
+            second = client.get(f"/dub/preview-video/{job_id}", params=params)
 
         assert first.status_code == 200, first.text
         assert second.status_code == 200, second.text
@@ -158,7 +178,132 @@ class TestDubExportUniqueness:
         assert commands[0][commands[0].index("-movflags") + 1] == "+faststart"
         assert first.headers["cache-control"] == "private, max-age=31536000, immutable"
         assert first.headers["accept-ranges"] == "bytes"
-        assert (job_dir / "exports" / "preview_v2_es_surgical_v2_no_vocals.mp4").is_file()
+        assert len(list((job_dir / "exports").glob("preview_v2_es_surgical_v2_no_vocals_*.mp4"))) == 1
+
+    def test_failed_or_cancelled_preview_mux_leaves_no_intermediate(self, app_client):
+        import asyncio
+
+        client, dc, dx, tmp = app_client
+        job_id, job_dir = _seed_job_with_tracks(dc, tmp)
+        dc._dub_jobs[job_id]["dubbed_tracks"]["es"]["publication"] = "published-mix"
+        params = {"lang": "es", "publication": "published-mix"}
+
+        async def writes_then_cancelled(cmd, **_kwargs):
+            Path(cmd[-2]).write_bytes(b"\x00PARTIAL")
+            raise asyncio.CancelledError()
+
+        async def writes(cmd, **_kwargs):
+            Path(cmd[-2]).write_bytes(b"\x00DONE")
+            return 0, b"", b""
+
+        def no_replace(*_a, **_k):
+            raise PermissionError("locked")
+
+        with patch.object(dx, "find_ffmpeg", return_value="ffmpeg"):
+            with patch.object(dx, "run_ffmpeg", new=writes_then_cancelled):
+                try:
+                    client.get(f"/dub/preview-video/{job_id}", params=params)
+                except BaseException:  # noqa: BLE001 — cancellation surfaces differently per server
+                    pass
+            with patch.object(dx, "run_ffmpeg", new=writes), patch.object(dx.os, "replace", new=no_replace):
+                try:
+                    client.get(f"/dub/preview-video/{job_id}", params=params)
+                except BaseException:  # noqa: BLE001
+                    pass
+
+        assert not list((job_dir / "exports").glob("*.tmp.mp4"))
+
+    def test_superseded_unversioned_mux_cannot_cache_under_replacement(self, app_client):
+        client, dc, dx, tmp = app_client
+        job_id, _ = _seed_job_with_tracks(dc, tmp)
+        track = dc._dub_jobs[job_id]["dubbed_tracks"]["es"]
+        track["publication"] = "first-mix"
+        commands = []
+
+        async def fake_run(cmd, **_kwargs):
+            commands.append(cmd)
+            if len(commands) == 1:
+                track["publication"] = "second-mix"
+                Path(cmd[-2]).write_bytes(b"old video")
+            else:
+                Path(cmd[-2]).write_bytes(b"new video")
+            return 0, b"", b""
+
+        preview = f"/dub/preview-video/{job_id}"
+        with (
+            patch.object(dx, "find_ffmpeg", return_value="ffmpeg"),
+            patch.object(dx, "run_ffmpeg", new=fake_run),
+        ):
+            old = client.get(preview, params={"lang": "es"})
+            new = client.get(preview, params={"lang": "es", "publication": "second-mix"})
+
+        assert old.status_code == 409, old.text
+        assert new.status_code == 200, new.text
+        assert new.content == b"new video"
+        assert len(commands) == 2
+
+    @pytest.mark.parametrize("media", ["video", "audio"])
+    def test_new_preview_cannot_replace_the_file_chosen_by_an_earlier_range(self, app_client, media):
+        _client, dc, dx, tmp = app_client
+        job_id, job_dir = _seed_job_with_tracks(dc, tmp)
+        track = dc._dub_jobs[job_id]["dubbed_tracks"]["es"]
+
+        async def fake_run(cmd, **_kwargs):
+            Path(cmd[-2]).write_bytes(track["publication"].encode())
+            return 0, b"", b""
+
+        async def send_range(response):
+            messages = []
+
+            async def send(message):
+                messages.append(message)
+
+            await response(
+                {"type": "http", "method": "GET", "headers": [(b"range", b"bytes=0-2")]}, None, send
+            )
+            assert messages[0]["status"] == 206
+            return b"".join(message["body"] for message in messages[1:])
+
+        async def scenario():
+            from starlette.requests import Request
+
+            request = Request({"type": "http", "method": "GET"})
+            async def publish_and_prepare(publication):
+                track["publication"] = publication
+                if media == "video":
+                    return await dx.dub_preview_video(request, job_id, "es", publication=publication)
+                replacement = job_dir / "replacement.wav"
+                replacement.write_bytes(publication.encode())
+                os.replace(replacement, track["path"])
+                return await dx.dub_download_audio(
+                    job_id, "es", preserve_bg=False, save_authorization="", publication=publication,
+                )
+
+            old = await publish_and_prepare("old-mix")
+            new = await publish_and_prepare("new-mix")
+            assert await send_range(old) == b"old"
+            assert await send_range(new) == b"new"
+
+        with (
+            patch.object(dx, "find_ffmpeg", return_value="ffmpeg"),
+            patch.object(dx, "run_ffmpeg", new=fake_run),
+        ):
+            _asyncio.run(scenario())
+        pattern = "preview_v2_es_*.mp4" if media == "video" else "published_audio_es_*.wav"
+        assert len(list((job_dir / "exports").glob(pattern))) == 1
+        assert dx._mix_readers == {} and dx._mix_superseded == set()
+
+    def test_mix_failure_keeps_private_paths_out_of_logs(self, app_client, caplog):
+        client, dc, dx, tmp = app_client
+        job_id, _ = _seed_job_with_tracks(dc, tmp)
+        private_path = r"C:\Users\private-user\voice-cache\mix.wav"
+        with patch.object(dx, "_mixed_dub_audio", side_effect=PermissionError(private_path)):
+            response = client.get(f"/dub/download-audio/{job_id}", params={"lang": "es"})
+
+        assert response.status_code == 500
+        assert response.json()["detail"]["code"] == "dub_background_unavailable"
+        assert "PermissionError" in caplog.text
+        assert private_path not in caplog.text
 
     def test_original_only_resolves_stale_default_before_retime(self, app_client):
         client, dc, dx, tmp = app_client
@@ -212,6 +357,7 @@ class TestDubExportUniqueness:
         """#1575: players that honor MP4 disposition must choose the dub."""
         client, dc, _dx, tmp = app_client
         job_id, job_dir = _seed_job_with_tracks(dc, tmp)
+        dc._dub_jobs[job_id]["source_lang"] = "pt-BR"
         video_path = job_dir / "original.mp4"
         subprocess.run(  # noqa: S603 -- fixed test binary and argument vector
             [
@@ -233,7 +379,7 @@ class TestDubExportUniqueness:
         probe = subprocess.run(  # noqa: S603 -- fixed ffprobe inspection command
             [
                 shutil.which("ffprobe"), "-v", "error", "-select_streams", "a",
-                "-show_entries", "stream_tags=title:stream_disposition=default",
+                "-show_entries", "stream_tags=language:stream_disposition=default",
                 "-of", "json", str(exported),
             ],
             check=True,
@@ -242,6 +388,7 @@ class TestDubExportUniqueness:
         )
         streams = json.loads(probe.stdout)["streams"]
         defaults = [index for index, stream in enumerate(streams) if stream["disposition"]["default"]]
+        assert [stream.get("tags", {}).get("language") for stream in streams] == ["por", "spa"]
         assert defaults == [1], "the dubbed stream follows the original and must be the sole default"
 
     def test_mp4_export_produces_unique_file_each_call(self, app_client):
@@ -327,6 +474,28 @@ class TestDubExportUniqueness:
             assert len(commands) == 2
             assert len(mixes()) == 1
             assert not list(exports.glob("*.tmp.wav"))
+
+    def test_pinned_and_unpinned_ranges_each_reuse_their_mix(self, app_client):
+        client, dc, dx, tmp = app_client
+        job_id, _ = _seed_job_with_tracks(dc, tmp)
+        dc._dub_jobs[job_id]["dubbed_tracks"]["es"]["publication"] = "current"
+        commands = []
+
+        async def fake_run(cmd, **_kwargs):
+            commands.append(cmd)
+            Path(cmd[-1]).write_bytes(b"RIFF" + b"\x01" * 60)
+            return 0, b"", b""
+
+        with (
+            patch.object(dx, "find_ffmpeg", return_value="ffmpeg"),
+            patch.object(dx, "run_ffmpeg", new=fake_run),
+        ):
+            url = f"/dub/download-audio/{job_id}"
+            for params in ({"lang": "es"}, {"lang": "es", "publication": "current"}) * 2:
+                response = client.get(url, params=params, headers={"Range": "bytes=10-19"})
+                assert response.status_code == 206, response.text
+                assert response.content == b"\x01" * 10
+        assert len(commands) == 2
 
     def test_regenerated_mix_never_prunes_a_mix_still_being_served(self, app_client):
         """#2581: a preview that had chosen its mix lost the file when a
@@ -537,7 +706,8 @@ class TestExportBeforeDub:
 
     def test_original_video_with_burned_transcript_exports_without_a_dub(self, app_client):
         client, dc, dx, tmp = app_client
-        job_id, _job = self._seed_transcribed(dc, tmp)
+        job_id, job = self._seed_transcribed(dc, tmp)
+        job["media_language"] = "en"
         commands = []
 
         async def fake_run(cmd, **_kwargs):
@@ -557,6 +727,7 @@ class TestExportBeforeDub:
         assert response.status_code == 200, response.text
         cmd = commands[0]
         assert "0:a:0" in cmd
+        assert "language=eng" in cmd
         assert any("subtitles=" in arg for arg in cmd)
         assert "subtitled_" in response.headers["content-disposition"]
 

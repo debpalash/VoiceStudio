@@ -2,20 +2,21 @@ import { useRef, useState, type DragEvent, type RefObject } from 'react';
 import { useStore } from '@tanstack/react-store';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { CheckIcon, FileTextIcon, UploadIcon } from 'lucide-react';
+import { CheckIcon, FileTextIcon, LinkIcon, UploadIcon } from 'lucide-react';
 import { describeError } from '@/lib/api/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { LanguagePicker } from '@/features/clone/language-picker';
-import { TRANSLATION_TARGET_LABELS } from '@/lib/translation-targets';
+import { DubSourceOptions } from './dub-source-options';
 import { cn } from '@/lib/utils';
 import { LANG_CODES } from '@shared/utils/languages';
 import { DUB_CARD, DubFieldRow, DubStepHeading } from './dub-section';
-import { setDubProduction, setDubTarget, type DubSession } from './dub-session';
+import { setDubProduction, type DubSession } from './dub-session';
 import {
+  clearDubInputFiles,
   dubInputSelection,
   setDubInputSelection,
   submitDubInput,
+  useDubProjectOpening,
   type PrepareInputResult,
   type DubInputOptions,
 } from './dub-input-selection';
@@ -64,8 +65,10 @@ export function DubSourcePanel({
   const [dragging, setDragging] = useState(false);
   const [linkModeJob, setLinkModeJob] = useState<string | null>(null);
   // A link form opened for one project closes once another project replaces it.
-  const linkMode = Boolean(session.jobId) && linkModeJob === session.jobId;
-  const locked = busy || submitting || Boolean(session.recovery);
+  const linkKey = session.jobId ? `${session.jobId}:${session.playbackDraftId ?? ''}` : null;
+  const linkMode = linkKey !== null && linkModeJob === linkKey;
+  const projectOpening = useDubProjectOpening();
+  const locked = busy || submitting || projectOpening || Boolean(session.recovery);
   const staging = !session.jobId || Boolean(media || captions);
   const sourceName =
     LANG_CODES.find((item) => item.code === session.sourceLanguage)?.label ||
@@ -97,49 +100,27 @@ export function DubSourcePanel({
   };
   const choose = (file: File) => {
     if (/\.(srt|vtt)$/i.test(file.name))
-      setDubInputSelection({ captions: file, srtChoice: true, srtLanguageChosen: false, step: 2 });
+      setDubInputSelection({
+        captions: file,
+        translatedCaptions: undefined,
+        srtChoice: true,
+        srtLanguageChosen: false,
+        step: 2,
+      });
     else setDubInputSelection({ media: file, step: 1 });
   };
-  const linkForm = (
+  const linkForm = (replacement = false) => (
     <DubUrlForm
       disabled={locked || cancelling}
-      autoFocus={linkMode}
-      onCancel={() => setLinkModeJob(null)}
+      autoFocus={replacement}
+      onCancel={replacement ? () => setLinkModeJob(null) : undefined}
       onSubmit={(url, cookies, fetchSubs) => {
         onUrl(url, cookies, fetchSubs);
         setLinkModeJob(null);
       }}
     />
   );
-  const option = (
-    name: string,
-    value: boolean,
-    checked: boolean,
-    title: string,
-    hint: string,
-    change: () => void,
-  ) => (
-    <label
-      className={cn(
-        'flex cursor-pointer items-start gap-2 rounded-lg border p-3 text-xs',
-        checked ? 'border-primary/50 bg-primary/5' : 'border-border/50 bg-background/30',
-      )}
-    >
-      <input
-        type="radio"
-        name={name}
-        value={String(value)}
-        checked={checked}
-        disabled={locked}
-        onChange={change}
-        className="mt-0.5 accent-primary"
-      />
-      <span>
-        <span className="block font-medium">{title}</span>
-        <span className="mt-1 block text-muted-foreground">{hint}</span>
-      </span>
-    </label>
-  );
+  const initialChoice = step === 0 && !media && !captions;
   const valid =
     step === 0
       ? Boolean(media || captions)
@@ -171,6 +152,9 @@ export function DubSourcePanel({
         <div>
           <dt className="text-muted-foreground">{t('dub.flow_subtitles')}</dt>
           <dd className="break-all">{captions.name}</dd>
+          {selected.translatedCaptions && (
+            <dd className="break-all">{selected.translatedCaptions.name}</dd>
+          )}
         </div>
       )}
       <div>
@@ -188,9 +172,14 @@ export function DubSourcePanel({
       <div>
         <dt className="text-muted-foreground">{t('dub.guide_text')}</dt>
         <dd>
-          {t(captions && subtitlesInTarget ? 'dub.srt_target_hint' : 'dub.srt_source_hint', {
-            language: session.target,
-          })}
+          {t(
+            captions && (subtitlesInTarget || selected.translatedCaptions)
+              ? 'dub.srt_target_hint'
+              : 'dub.srt_source_hint',
+            {
+              language: session.target,
+            },
+          )}
         </dd>
       </div>
       <div>
@@ -230,7 +219,13 @@ export function DubSourcePanel({
   );
   return (
     <section
-      className={cn(DUB_CARD, 'space-y-3', dragging && 'border-primary/60 bg-primary/5')}
+      data-slot="dub-source-panel"
+      className={cn(
+        DUB_CARD,
+        'space-y-3',
+        !session.jobId && 'rounded-2xl p-4 sm:p-6',
+        dragging && 'border-primary/60 bg-primary/5',
+      )}
       onDragEnter={(e) => {
         e.preventDefault();
         if (!locked) setDragging(true);
@@ -245,9 +240,11 @@ export function DubSourcePanel({
         if (!locked) Array.from(e.dataTransfer.files).forEach(choose);
       }}
     >
-      <DubStepHeading step={1}>
-        {t(staging ? 'dub.prepare_project' : 'dub.flow_material_ready')}
-      </DubStepHeading>
+      {(!staging || !initialChoice) && (
+        <DubStepHeading step={1}>
+          {t(staging ? 'dub.prepare_project' : 'dub.flow_material_ready')}
+        </DubStepHeading>
+      )}
       <input
         ref={inputRef}
         type="file"
@@ -272,229 +269,118 @@ export function DubSourcePanel({
       />
       {staging ? (
         <>
-          <ol className="space-y-1 text-xs" aria-label={t('dub.prepare_project')}>
-            {activeSteps.map((n, i) => (
-              <li
-                key={n}
-                className={cn(
-                  'flex items-center gap-2',
-                  n === step
-                    ? 'font-medium text-primary'
-                    : n < step
-                      ? 'text-emerald-600 dark:text-emerald-400'
-                      : 'text-muted-foreground',
-                )}
-                aria-current={n === step ? 'step' : undefined}
-              >
-                <span aria-hidden="true">{n < step ? '✓' : n === step ? '→' : i + 1}</span>
-                {t('dub.' + steps[n])}
-              </li>
-            ))}
-          </ol>
-          <hr role="presentation" className="border-border/40" />
+          {!initialChoice && (
+            <ol
+              className="flex flex-wrap gap-x-3 gap-y-1 border-b border-border/50 pb-3 text-xs"
+              aria-label={t('dub.prepare_project')}
+            >
+              {activeSteps.map((n, i) => (
+                <li
+                  key={n}
+                  aria-current={n === step ? 'step' : undefined}
+                  className={cn(
+                    'flex items-center gap-1.5',
+                    n === step ? 'font-medium text-foreground' : 'text-muted-foreground',
+                  )}
+                >
+                  {n < step ? (
+                    <CheckIcon aria-hidden="true" className="size-3 text-primary" />
+                  ) : (
+                    <span aria-hidden="true" className="tabular-nums">
+                      {i + 1}
+                    </span>
+                  )}
+                  {t('dub.' + steps[n])}
+                </li>
+              ))}
+            </ol>
+          )}
           {step === 0 && (
-            <div className="space-y-3">
-              <p className="text-xs text-muted-foreground">{t('dub.flow_no_processing')}</p>
-              <Button
-                className="w-full"
-                disabled={locked}
-                onClick={() => inputRef.current?.click()}
-              >
-                <UploadIcon />
-                {t('dub.flow_file')}
-              </Button>
-              <p className="text-xs text-muted-foreground">{t('dub.drop_here')}</p>
-              {media && (
-                <p className="break-all text-xs text-emerald-600 dark:text-emerald-400">
-                  ✓ {media.name}
-                </p>
-              )}
-              {subtitleControl}
-              <p className="text-xs text-muted-foreground">{t('dub.subtitle_only_hint')}</p>
-              <details>
-                <summary className="cursor-pointer text-xs text-muted-foreground">
-                  {t('dub.use_link')}
-                </summary>
-                {linkForm}
-              </details>
-            </div>
-          )}
-          {step === 1 && (
-            <div className="space-y-2">
-              <p className="break-all text-xs text-emerald-600 dark:text-emerald-400">
-                ✓ {media?.name}
-              </p>
-              <h3 className="text-sm font-medium">{t('dub.flow_subtitles')}</h3>
-              {option(
-                'srt',
-                true,
-                selected.srtChoice === true,
-                t('dub.import_srt'),
-                t('dub.skip_asr_hint'),
-                () => setDubInputSelection({ srtChoice: true }),
-              )}
-              {option(
-                'srt',
-                false,
-                selected.srtChoice === false,
-                t('nav.transcribe'),
-                t('dub.transcribe_hint'),
-                () =>
-                  setDubInputSelection({
-                    srtChoice: false,
-                    captions: undefined,
-                    subtitlesInTarget: false,
-                    srtLanguageChosen: false,
-                  }),
-              )}
-              {selected.srtChoice && subtitleControl}
-              {captions && <p className="break-all text-xs">✓ {captions.name}</p>}
-            </div>
-          )}
-          {(step === 1 || step === 2) && (
-            <div className="space-y-2">
-              <DubFieldRow label={t('dub.source_language')}>
-                <LanguagePicker
-                  ariaLabel={t('dub.source_language')}
-                  value={sourceName}
-                  options={[t('dub.num_speakers_auto'), ...LANG_CODES.map((x) => x.label)]}
+            <div className="space-y-4">
+              <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-primary/35 bg-primary/[0.04] px-4 py-7 text-center">
+                <UploadIcon aria-hidden="true" className="mb-1 size-7 text-primary" />
+                <p className="text-base font-medium">{t('dub.drop_here')}</p>
+                <p className="text-xs text-muted-foreground">{t('dub.supported_formats')}</p>
+                <Button
+                  data-slot="dub-choose-source"
+                  className="mt-2"
                   disabled={locked}
-                  onValueChange={(value) => {
-                    setDubProduction({
-                      sourceLanguage: LANG_CODES.find((x) => x.label === value)?.code,
-                    });
-                    setDubInputSelection({ srtLanguageChosen: false });
-                  }}
-                />
-              </DubFieldRow>
-              <DubFieldRow label={t('dub.target_language')}>
-                <LanguagePicker
-                  ariaLabel={t('dub.target_language')}
-                  value={session.target}
-                  options={TRANSLATION_TARGET_LABELS}
-                  disabled={locked}
-                  onValueChange={(value) => {
-                    setDubTarget(value);
-                    setDubInputSelection({ srtLanguageChosen: false });
-                  }}
-                />
-              </DubFieldRow>
-              {selected.srtChoice === false && speakersRow}
+                  onClick={() => inputRef.current?.click()}
+                >
+                  {t('dub.flow_file')}
+                </Button>
+                {media && <p className="break-all text-xs">{media.name}</p>}
+              </div>
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div>
+                  {subtitleControl}
+                  <p className="mt-2 text-xs text-muted-foreground">
+                    {t('dub.subtitle_only_hint')}
+                  </p>
+                </div>
+                <details className="min-w-0">
+                  <summary className="flex min-h-9 cursor-pointer items-center justify-center gap-2 rounded-lg border border-border px-3 text-sm font-medium hover:bg-muted focus-visible:outline-ring">
+                    <LinkIcon aria-hidden="true" className="size-4" />
+                    {t('dub.use_link')}
+                  </summary>
+                  <div className="mt-2">{linkForm()}</div>
+                </details>
+              </div>
             </div>
           )}
-          {step === 2 && (
-            <div className="space-y-2">
-              <p className="break-all text-xs text-emerald-600 dark:text-emerald-400">
-                ✓ {captions?.name}
-              </p>
-              <h3 className="text-sm font-medium">{t('dub.flow_srt_language')}</h3>
-              {option(
-                'srtLanguage',
-                false,
-                selected.srtLanguageChosen === true && !subtitlesInTarget,
-                t('dub.flow_srt_original', { language: sourceName }),
-                t('dub.srt_source_hint'),
-                () => setDubInputSelection({ subtitlesInTarget: false, srtLanguageChosen: true }),
-              )}
-              {option(
-                'srtLanguage',
-                true,
-                selected.srtLanguageChosen === true && subtitlesInTarget === true,
-                t('dub.flow_srt_target', { language: session.target }),
-                t('dub.srt_target_hint', { language: session.target }),
-                () => setDubInputSelection({ subtitlesInTarget: true, srtLanguageChosen: true }),
-              )}
-            </div>
-          )}
-          {step === 3 && (
-            <div className="space-y-2">
-              <h3 className="text-sm font-medium">{t('dub.keep_background')}</h3>
-              {option(
-                'background',
-                false,
-                separateBackground === false,
-                t('dub.flow_background_no'),
-                t('dub.keep_background_hint'),
-                () => setDubInputSelection({ separateBackground: false }),
-              )}
-              {option(
-                'background',
-                true,
-                separateBackground !== false,
-                t('dub.flow_background_yes'),
-                t('dub.flow_background_cost'),
-                () => setDubInputSelection({ separateBackground: true }),
-              )}
-            </div>
-          )}
-          {step === 4 && (
-            <div className="space-y-2">
-              <h3 className="text-sm font-medium">{t('dub.flow_script')}</h3>
-              {option(
-                'script',
-                true,
-                narrationWanted === true,
-                t('dub.narration_prepare'),
-                t('dub.narration_intro'),
-                () => setDubInputSelection({ narrationWanted: true }),
-              )}
-              {narrationWanted && (
-                <p className="text-xs text-warning">{t('dub.narration_active_hint')}</p>
-              )}
-              {option(
-                'script',
-                false,
-                !narrationWanted,
-                t('dub.narration_use_captions'),
-                t('dub.flow_individual_hint'),
-                () => setDubInputSelection({ narrationWanted: false }),
-              )}
-              <p className="text-xs text-muted-foreground">{t('dub.narration_need_text')}</p>
-            </div>
-          )}
+          <DubSourceOptions
+            session={session}
+            selected={selected}
+            locked={locked}
+            sourceName={sourceName}
+            speakersRow={speakersRow}
+            subtitleControl={subtitleControl}
+          />
           {step === 5 && (
             <div className="space-y-3">
               {pendingSummary}
               <p className="text-xs text-muted-foreground">{t('dub.flow_prepare_hint')}</p>
             </div>
           )}
-          <div className="flex gap-2">
-            {step > 0 && (
-              <Button variant="outline" disabled={locked} onClick={() => move(-1)}>
-                {t('common.back')}
-              </Button>
-            )}
-            <Button
-              className="min-w-0 flex-1 whitespace-normal"
-              disabled={
-                locked ||
-                !valid ||
-                (step === 5 &&
-                  !media &&
-                  !session.jobId &&
-                  !session.sourceLanguage &&
-                  !subtitlesInTarget)
-              }
-              onClick={() =>
-                step === 5
-                  ? void submitDubInput(onFile, onSubtitles).catch((error) =>
-                      toast.error(describeError(error)),
-                    )
-                  : move(1)
-              }
-            >
-              {submitting && <CheckIcon />}
-              {t(
-                step === 5
-                  ? captions && (!media || separateBackground === false)
-                    ? 'dub.flow_import'
-                    : 'dub.prepare_project'
-                  : step === 4
-                    ? 'dub.flow_summary'
-                    : 'dub.guide_continue',
+          {!initialChoice && (
+            <div className="flex gap-2">
+              {step > 0 && (
+                <Button variant="outline" disabled={locked} onClick={() => move(-1)}>
+                  {t('common.back')}
+                </Button>
               )}
-            </Button>
-          </div>
+              <Button
+                className="min-w-0 flex-1 whitespace-normal"
+                disabled={
+                  locked ||
+                  !valid ||
+                  (step === 5 &&
+                    !media &&
+                    !session.jobId &&
+                    !session.sourceLanguage &&
+                    !subtitlesInTarget)
+                }
+                onClick={() =>
+                  step === 5
+                    ? void submitDubInput(onFile, onSubtitles).catch((error) =>
+                        toast.error(describeError(error)),
+                      )
+                    : move(1)
+                }
+              >
+                {submitting && <CheckIcon />}
+                {t(
+                  step === 5
+                    ? captions && (!media || separateBackground === false)
+                      ? 'dub.flow_import'
+                      : 'dub.prepare_project'
+                    : step === 4
+                      ? 'dub.flow_summary'
+                      : 'dub.guide_continue',
+                )}
+              </Button>
+            </div>
+          )}
           {step === 5 &&
             !media &&
             !session.jobId &&
@@ -502,22 +388,16 @@ export function DubSourcePanel({
             !subtitlesInTarget && (
               <p className="text-xs text-warning">{t('dub.flow_choose_source')}</p>
             )}
-          <Button
-            size="xs"
-            variant="ghost"
-            disabled={locked}
-            onClick={() =>
-              setDubInputSelection({
-                media: undefined,
-                captions: undefined,
-                step: 0,
-                srtChoice: undefined,
-                srtLanguageChosen: false,
-              })
-            }
-          >
-            {t('common.clear')}
-          </Button>
+          {!initialChoice && (
+            <Button
+              size="xs"
+              variant="ghost"
+              disabled={locked}
+              onClick={clearDubInputFiles}
+            >
+              {t('common.clear')}
+            </Button>
+          )}
         </>
       ) : (
         <>
@@ -533,10 +413,10 @@ export function DubSourcePanel({
             confirmRemove={confirmRemove}
             recovering={Boolean(session.recovery)}
             onChangeFile={() => inputRef.current?.click()}
-            onToggleLink={() => setLinkModeJob(linkMode ? null : session.jobId)}
+            onToggleLink={() => setLinkModeJob(linkMode ? null : linkKey)}
             onRemove={onRemove}
           />
-          {linkMode && linkForm}
+          {linkMode && linkForm(true)}
           {session.skipTranscription && !session.segments.length && session.phase === 'editing' && (
             // The media is prepared but its SRT did not import (or a reload lost
             // the file): choosing it again imports into this project, without ASR.

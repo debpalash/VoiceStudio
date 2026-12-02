@@ -44,7 +44,7 @@ it('opens wired integration cards in-app, never the vendor website', async () =>
 
 it('keeps the vendor website action on the wired integration detail page', () => {
   render(<IntegrationDetailPage />);
-  expect(screen.getByRole('heading', { name: 'Codex CLI', level: 2 })).toBeInTheDocument();
+  expect(screen.getByRole('heading', { name: 'Codex CLI', level: 1 })).toBeInTheDocument();
   expect(bridge.openExternal).not.toHaveBeenCalled();
   fireEvent.click(screen.getByRole('button', { name: 'Open' }));
   expect(bridge.openExternal).toHaveBeenCalledWith('https://github.com/openai/codex');

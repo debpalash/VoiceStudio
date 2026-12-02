@@ -19,6 +19,7 @@ const SECONDARY_ROUTES = new Set([
   // No pane of their own, but they keep the same icon rail as every other
   // workspace so the navigation never changes shape between pages.
   '/integrations',
+  '/api-activity',
   '/pro',
 ]);
 // Voice-section routes whose context pane is the shared library (ContextSidebar).
@@ -45,7 +46,7 @@ function routeHasSecondarySidebar(pathname: string): boolean {
   );
 }
 
-function useCompactViewport(): boolean {
+export function useCompactViewport(): boolean {
   return useSyncExternalStore(
     (notify) => {
       const query = window.matchMedia(COMPACT_QUERY);

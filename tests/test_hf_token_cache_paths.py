@@ -8,7 +8,7 @@ import sys
 import pytest
 
 
-@pytest.mark.parametrize("scenario", ["empty", "default", "legacy", "both", "explicit_token", "explicit_home", "explicit_cache", "explicit_app_cache", "xdg"])
+@pytest.mark.parametrize("scenario", ["empty", "default", "legacy", "both", "explicit_token", "explicit_home", "explicit_cache", "explicit_app_cache", "xdg", "unreadable_default"])
 def test_windows_token_path_matches_hub_and_preserves_existing_login(tmp_path, scenario):
     script = r'''
 import json, os, sys
@@ -38,6 +38,16 @@ if scenario == "explicit_app_cache":
     os.environ["HF_HOME"] = os.environ["OMNIVOICE_CACHE_DIR"]
     os.environ["HF_HUB_CACHE"] = os.environ["OMNIVOICE_CACHE_DIR"]
     expected = root / "app-cache" / "token"
+if scenario == "unreadable_default":
+    # #4560: an NTFS ACL makes the default file unreadable; exists() says False.
+    import builtins
+    real_open = builtins.open
+    def guarded_open(file, *args, **kwargs):
+        if Path(file) == canonical:
+            raise PermissionError(13, "Permission denied", str(file))
+        return real_open(file, *args, **kwargs)
+    builtins.open = guarded_open
+    expected = legacy
 if scenario == "xdg":
     os.environ["XDG_CACHE_HOME"] = "~/xdg"; expected = home / "xdg" / "huggingface" / "token"
 host = sys.platform; sys.platform = "win32"
@@ -75,7 +85,8 @@ else:
     sys.platform = "win32"
     importlib.reload(config)
     sys.platform = host
-    assert os.environ["HF_TOKEN_PATH"] != str(legacy), "Cleared legacy login must not resurrect"
+    if scenario != "unreadable_default":  # the app token file is the only readable choice
+        assert os.environ["HF_TOKEN_PATH"] != str(legacy), "Cleared legacy login must not resurrect"
 print(json.dumps({"selected": str(expected)}))
 '''
     env = {key: value for key, value in os.environ.items() if not key.startswith(("HF_", "HUGGING_FACE_", "OMNIVOICE_CACHE", "XDG_CACHE"))}

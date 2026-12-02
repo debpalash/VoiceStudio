@@ -197,3 +197,49 @@ it('shows the loaded project summary without next-import switches', () => {
   expect(screen.queryByRole('radio')).toBeNull();
   expect(screen.queryByText('dub.next_srt_import')).toBeNull();
 });
+
+it('submits both subtitle files with media and shows both names before preparation', async () => {
+  const { container, onFile } = setup();
+  const media = pick(container, 'media');
+  const original = pick(container, 'srt');
+  fireEvent.click(screen.getByRole('radio', { name: /dub.flow_srt_original/ }));
+  const translated = new File(['translation'], 'translated.srt');
+  fireEvent.change(screen.getByLabelText('dub.flow_srt_target', { selector: 'input[type=file]' }), {
+    target: { files: [translated] },
+  });
+  toSummary();
+  expect(screen.getByText('translated.srt')).toBeVisible();
+  expect(screen.getByText('captions.srt')).toBeVisible();
+  fireEvent.click(screen.getByRole('button', { name: 'dub.prepare_project' }));
+  await waitFor(() => expect(onFile).toHaveBeenCalledWith(media, original, '', expect.objectContaining({
+    translatedCaptions: translated, subtitlesInTarget: false,
+  })));
+});
+
+it('reselects both SRTs for prepared media after a reload', async () => {
+  const { container, props, rerender, onSubtitles } = setup();
+  rerender(<DubSourcePanel {...props} session={{
+    ...props.session, jobId: 'prepared', filename: 'audio.wav', phase: 'editing',
+    skipTranscription: true, segments: [],
+  }} />);
+  const original = pick(container, 'srt');
+  fireEvent.click(screen.getByRole('radio', { name: /dub.flow_srt_original/ }));
+  const translated = new File(['translation'], 'translated.srt');
+  fireEvent.change(screen.getByLabelText('dub.flow_srt_target', { selector: 'input[type=file]' }), {
+    target: { files: [translated] },
+  });
+  next();
+  fireEvent.click(screen.getByRole('button', { name: 'dub.flow_summary' }));
+  fireEvent.click(screen.getByRole('button', { name: 'dub.flow_import' }));
+  await waitFor(() => expect(onSubtitles).toHaveBeenCalledWith(original, '', expect.objectContaining({
+    translatedCaptions: translated,
+  })));
+});
+
+it('starts with actionable import choices and reveals progression after a file is picked', () => {
+  const { container } = setup();
+  expect(screen.queryByRole('button', { name: 'dub.guide_continue' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'common.clear' })).toBeNull();
+  pick(container, 'media');
+  expect(screen.getByRole('button', { name: 'dub.guide_continue' })).toBeTruthy();
+});

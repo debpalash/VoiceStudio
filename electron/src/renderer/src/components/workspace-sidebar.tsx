@@ -84,6 +84,13 @@ const VARIANT_STYLES = {
     '[&_input]:bg-background/45 [&_input]:shadow-xs [&_button]:outline-none [&_button:focus-visible]:ring-2 [&_button:focus-visible]:ring-ring/40',
 } as const;
 
+/** Keep keyboard navigation in the pane when clearing a filter removes its reset button. */
+export function focusSidebarControl(control: HTMLElement | null) {
+  const expand = control?.closest('[data-slot="secondary-sidebar"]')
+    ?.querySelector<HTMLButtonElement>('[data-slot="secondary-sidebar-expand"]');
+  (expand ?? control)?.focus();
+}
+
 /** Local workspace controls; the global library and navigation remain in the app shell. */
 export function SecondarySidebar({
   title,
@@ -318,7 +325,7 @@ export function SecondarySidebar({
         <div
           role="tabpanel"
           id={`${tabsId}-panel-library`}
-          aria-labelledby={`${tabsId}-library`}
+          aria-labelledby={!collapsed ? `${tabsId}-library` : undefined}
           hidden={!showLibrary || collapsed}
           className={cn('flex min-h-0 flex-1 flex-col', (!showLibrary || collapsed) && 'hidden')}
         >
@@ -333,7 +340,7 @@ export function SecondarySidebar({
         hidden={collapsed || showLibrary}
         role={library != null ? 'tabpanel' : undefined}
         id={library != null ? `${tabsId}-panel-controls` : undefined}
-        aria-labelledby={library != null ? `${tabsId}-controls` : undefined}
+        aria-labelledby={library != null && !collapsed ? `${tabsId}-controls` : undefined}
         data-slot="secondary-sidebar-content"
         className={cn(
           'studio-scrollbar min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain p-3.5 text-[13px] [scroll-padding-block:0.875rem] [scrollbar-gutter:stable] [&>*]:min-w-0 [&>section]:w-full [&>section]:shrink-0 [&_button]:max-w-full [&_h2]:tracking-[-0.012em] [&_h3]:tracking-[-0.01em] [&_input]:max-w-full [&_label]:leading-5 [&_p]:leading-[1.55] [&_summary]:rounded-lg [&_summary]:outline-none [&_summary]:transition-[color,background-color] [&_summary]:duration-150 [&_summary:hover]:text-foreground [&_summary:focus-visible]:ring-2 [&_summary:focus-visible]:ring-ring/35 [&_textarea]:max-w-full',

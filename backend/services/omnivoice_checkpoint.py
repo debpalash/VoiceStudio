@@ -6,6 +6,7 @@ cyclic import.
 import importlib
 import logging
 import os
+import re
 
 logger = logging.getLogger(__name__)
 
@@ -83,6 +84,24 @@ def omnivoice_pin_kwargs(checkpoint: str) -> dict:
     if revision:
         kwargs["tokenizer_fallback_revision"] = revision
     return kwargs
+
+
+def checkpoint_proof_folder(checkpoint: str, load_options: dict) -> str | None:
+    """Identify all local model and tokenizer bytes used by this pinned load."""
+    if os.path.isdir(checkpoint):
+        return os.path.realpath(checkpoint) if os.path.isdir(os.path.join(checkpoint, "audio_tokenizer")) else None
+    revision = load_options.get("revision", "")
+    if not re.fullmatch(r"[0-9a-f]{40}", revision):
+        return None
+    from huggingface_hub import snapshot_download
+
+    # Use exactly the revision passed to from_pretrained, with the same Hub
+    # cache. A separately loaded fallback tokenizer has no proof in this tree.
+    try:
+        folder = snapshot_download(checkpoint, revision=revision, local_files_only=True)
+    except (OSError, ValueError):
+        return None
+    return os.path.realpath(folder) if os.path.isdir(os.path.join(folder, "audio_tokenizer")) else None
 
 
 def _pinned_revision(repo_id: str) -> "str | None":

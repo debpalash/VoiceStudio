@@ -116,7 +116,9 @@
   background: var(--card);
   color: var(--foreground);
   text-align: left;
-  transition: background-color 150ms, border-color 150ms;
+  transition:
+    background-color 150ms,
+    border-color 150ms;
 }
 .integration-featured-card {
   display: flex;
@@ -293,17 +295,19 @@
     max-width: 1400px;
   }
 }
+.integration-catalog-link,
 .integration-back-link {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  margin-bottom: 18px;
   color: var(--muted-foreground);
   font-size: 12px;
 }
+.integration-catalog-link:hover,
 .integration-back-link:hover {
   color: var(--foreground);
 }
+.integration-catalog-link svg,
 .integration-back-link svg {
   width: 15px;
   height: 15px;
@@ -344,7 +348,7 @@
   width: 14px;
   height: 14px;
 }
-.integration-detail-hero h2 {
+.integration-detail-hero h1 {
   margin-top: 4px;
   font-size: clamp(26px, 4vw, 38px);
   font-weight: 650;

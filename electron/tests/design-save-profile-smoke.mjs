@@ -39,7 +39,11 @@ try {
       return false;
     },
   });
-  await page.goto(`${BASE}/#/design`);
+  await page.setViewportSize({ width: 640, height: 540 });
+  await page.goto(`${BASE}/#/personas`);
+  await page.locator('[data-slot="workspace-header"]').getByRole('button', { name: 'Design', exact: true }).click({ timeout: 4500 });
+  await page.waitForURL('**/#/design');
+  await page.setViewportSize({ width: 1280, height: 860 });
   await page.getByRole('textbox', { name: 'Profile name' }).fill('Release voice');
   await page.getByRole('button', { name: 'Save as voice profile' }).click();
   const saving = page.getByRole('button', { name: 'Saving…', exact: true });
@@ -50,6 +54,18 @@ try {
   await page.locator('[data-sonner-toast]', { hasText: 'Voice profile saved.' }).waitFor();
   assert.equal(created.length, 1);
   assert.equal(await page.getByRole('textbox', { name: 'Profile name' }).inputValue(), '');
+  await page.setViewportSize({ width: 960, height: 680 });
+  const sidebar = page.locator('[data-slot="secondary-sidebar"]');
+  await sidebar.getByRole('tab', { name: 'Saved', exact: true }).click();
+  await sidebar.getByRole('button', { name: 'Collapse pane', exact: true }).click();
+  const changeVoice = page.locator('button[aria-description="Change voice"]');
+  await changeVoice.focus();
+  await changeVoice.press('Enter');
+  const voice = sidebar.locator('details[open]').getByRole('button', { name: 'Release voice', exact: true });
+  await voice.waitFor({ timeout: 4000 });
+  assert(await voice.evaluate((el) => el === document.activeElement), 'Keyboard focus enters the saved voice list');
+  await voice.press('Enter');
+  assert.equal(await voice.getAttribute('aria-pressed'), 'true');
   await page.setViewportSize({ width: 900, height: 720 });
   await page.getByTitle('Show recent takes').click();
   const pane = page.locator('[data-slot=workspace-pane]');

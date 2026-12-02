@@ -452,6 +452,35 @@ async def disable(app) -> ShareState:
         return await _disable(app)
 
 
+async def rotate_pin(app) -> ShareState:
+    """Issue a new PIN on the running listener.
+
+    Disabling and re-enabling sharing is the only way to change a PIN today,
+    and it closes the socket, drops every guest and can move the port. Rotation
+    keeps the listener (and its port) and invalidates the old PIN, so guests
+    holding the previous value -- or its ``ov_pin`` cookie -- are bounced to the
+    PIN form on their next request.
+    """
+    async with _runtime.lifecycle_lock:
+        state = _runtime.state
+        if not state.enabled or not state.pin:
+            raise RuntimeError("Network sharing is not enabled")
+        # A redraw of the current PIN would leave the leaked value (and its
+        # ov_pin cookies) valid while reporting a successful rotation.
+        pin = _gen_pin()
+        while pin == state.pin:
+            pin = _gen_pin()
+        rotated = ShareState(True, state.share_port, pin, list(state.lan_addresses))
+        _runtime.state = rotated
+        app.state.network_share = rotated
+        # Forget lockouts and the passed set now rather than on the next PIN
+        # comparison, so a guest locked out under the old PIN starts clean.
+        from services.pin_guard import pin_guard
+
+        pin_guard.reset()
+        return rotated
+
+
 async def _disable(app) -> ShareState:
     if _runtime.server is not None:
         _runtime.server.should_exit = True

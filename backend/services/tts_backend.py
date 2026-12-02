@@ -18,6 +18,7 @@ dub generator consumes whole segments today.
 """
 from __future__ import annotations
 
+import asyncio
 import functools
 import inspect
 import logging
@@ -2205,6 +2206,26 @@ def _voxcpm_upgrade_hint() -> Optional[str]:
 _VOXCPM_REF_PREP_CACHE: dict[tuple, str] = {}
 #: Prepared paths whose voiced span was cut at :data:`_VOXCPM_REF_MAX_S`.
 _VOXCPM_CAPPED_REFS: set[str] = set()
+#: Prepared copies kept on disk; older ones are deleted beyond this many.
+_PREPARED_REF_LIMIT = 32
+
+
+def _remember_prepared_ref(cache_key: tuple, prepared: str) -> None:
+    """Cache a prepared copy, deleting the oldest copies past the limit.
+
+    Each distinct reference that needs trimming leaves a temporary WAV; without
+    a bound they pile up for the life of the process. An evicted copy that is
+    still open (Windows) is left for the OS temp cleanup.
+    """
+    _VOXCPM_REF_PREP_CACHE[cache_key] = prepared
+    owned = [(key, value) for key, value in _VOXCPM_REF_PREP_CACHE.items() if value != key[0]]
+    for key, value in owned[: max(0, len(owned) - _PREPARED_REF_LIMIT)]:
+        _VOXCPM_REF_PREP_CACHE.pop(key, None)
+        _VOXCPM_CAPPED_REFS.discard(value)
+        try:
+            os.remove(value)
+        except OSError:
+            pass  # still open on Windows: the OS temp cleanup removes it later
 
 
 def prepare_voxcpm_reference(kw: dict) -> None:
@@ -2226,8 +2247,41 @@ def prepare_voxcpm_reference(kw: dict) -> None:
         kw["ref_text"] = None
 
 
-def _prepare_voxcpm_ref(path: str) -> str:
-    """Prepare a cloning reference clip for VoxCPM2.
+#: CosyVoice's speech tokenizer asserts on clips of 30 s or more (#4559).
+_COSYVOICE_REF_MAX_S = 25.0
+
+
+def prepare_cosyvoice_reference(kw: dict) -> None:
+    """Cap ``kw["ref_audio"]`` in place for CosyVoice (both adapters).
+
+    Upstream's tokenizer refuses prompt audio longer than 30 s (#4559). A cut
+    clip no longer matches a whole-clip transcript, so the transcript is
+    dropped and the engine takes its transcript-free cross-lingual path, which
+    still clones the voice. Fail-open: any problem leaves the request as is.
+    """
+    if not kw.get("ref_audio"):
+        return
+    kw["ref_audio"] = _prepare_voxcpm_ref(
+        kw["ref_audio"], max_s=_COSYVOICE_REF_MAX_S, label="CosyVoice",
+        prefix="cosyvoice_ref_",
+    )
+    if kw["ref_audio"] in _VOXCPM_CAPPED_REFS:
+        logger.info(
+            "CosyVoice: reference capped at %.0fs (the tokenizer limit is 30s)%s",
+            _COSYVOICE_REF_MAX_S,
+            "; ignoring its whole-clip transcript" if kw.get("ref_text") else "",
+        )
+        kw["ref_text"] = None
+
+
+def _prepare_voxcpm_ref(
+    path: str,
+    *,
+    max_s: float = _VOXCPM_REF_MAX_S,
+    label: str = "VoxCPM2",
+    prefix: str = "voxcpm_ref_",
+) -> str:
+    """Prepare a cloning reference clip for VoxCPM2 (or, via ``max_s``, CosyVoice).
 
     The `voxcpm` package used to trim reference audio itself but no longer
     does — raw user clips reach the model unconditioned. This applies the
@@ -2252,12 +2306,18 @@ def _prepare_voxcpm_ref(path: str) -> str:
 
         abspath = os.path.abspath(path)
         st = os.stat(abspath)
-        cache_key = (abspath, st.st_mtime_ns, st.st_size)
+        cache_key = (abspath, st.st_mtime_ns, st.st_size, max_s)
         cached = _VOXCPM_REF_PREP_CACHE.get(cache_key)
         if cached is not None and (cached == abspath or os.path.exists(cached)):
             return cached
 
-        audio, sr = sf.read(abspath, dtype="float32", always_2d=True)  # (n, ch)
+        try:
+            audio, sr = sf.read(abspath, dtype="float32", always_2d=True)  # (n, ch)
+        except Exception:  # noqa: BLE001 — M4A/AAC etc.: decode like every other path
+            from services.audio_io import load_audio
+
+            wave, sr = load_audio(abspath)  # (ch, n)
+            audio = wave.detach().cpu().numpy().T.astype("float32", copy=False)
         n = audio.shape[0]
         if n == 0 or sr <= 0:
             return path
@@ -2274,33 +2334,38 @@ def _prepare_voxcpm_ref(path: str) -> str:
         pad = int(_VOXCPM_REF_EDGE_PAD_S * sr)
         start = max(0, int(voiced[0]) - pad)
         end = min(n, int(voiced[-1]) + 1 + pad)
-        cap = int(_VOXCPM_REF_MAX_S * sr)
+        cap = int(max_s * sr)
         capped = end > start + cap
         end = min(end, start + cap)
 
         # No-op path: nothing meaningful to cut (>0.1 s total) — hand the
-        # original file to the model byte-identical.
-        if (start + (n - end)) <= int(0.1 * sr):
+        # original file to the model byte-identical. A clip over the cap is
+        # always cut, however little, so its transcript is dropped with it.
+        if not capped and (start + (n - end)) <= int(0.1 * sr):
             _VOXCPM_REF_PREP_CACHE[cache_key] = abspath
             return path
 
         import tempfile
-        fd, prepared = tempfile.mkstemp(prefix="voxcpm_ref_", suffix=".wav")
+        fd, prepared = tempfile.mkstemp(prefix=prefix, suffix=".wav")
         os.close(fd)
         sf.write(prepared, audio[start:end], sr)
-        _VOXCPM_REF_PREP_CACHE[cache_key] = prepared
+        # Mark it capped before it is visible in the cache, so a concurrent
+        # request never sees a capped copy without the marker.
         if capped:
             _VOXCPM_CAPPED_REFS.add(prepared)
+        _remember_prepared_ref(cache_key, prepared)
+        # File names only: full paths would put the user's home in the log.
         logger.info(
-            "VoxCPM2: prepared reference clip %s → %s (%.2fs → %.2fs; "
+            "%s: prepared reference clip %s → %s (%.2fs → %.2fs; "
             "silence trimmed, cap %.0fs)",
-            path, prepared, n / sr, (end - start) / sr, _VOXCPM_REF_MAX_S,
+            label, os.path.basename(path), os.path.basename(prepared),
+            n / sr, (end - start) / sr, max_s,
         )
         return prepared
     except Exception as e:  # noqa: BLE001 — prep is best-effort by contract
         logger.warning(
-            "VoxCPM2: reference-clip preparation failed for %s — using the "
-            "raw clip: %s", path, e,
+            "%s: reference-clip preparation failed for %s — using the "
+            "raw clip (%s)", label, os.path.basename(str(path)), type(e).__name__,
         )
         return path
 
@@ -3612,6 +3677,9 @@ class CosyVoiceBackend(TTSBackend):
 
     id = "cosyvoice"
     display_name = "CosyVoice 3 (9 langs, zero-shot, instruct, Apache-2.0)"
+    # prepare_cosyvoice_reference keeps the first _COSYVOICE_REF_MAX_S.
+    max_ref_seconds = _COSYVOICE_REF_MAX_S
+    ref_strategy = "head"
     # instruct + reference → inference_instruct2 (emotion, dialect, pace).
     instruct_directs_delivery = True
     # generate() calls explicit inference_* entry points with no quality
@@ -3709,6 +3777,7 @@ class CosyVoiceBackend(TTSBackend):
         import numpy as np
         self._ensure_loaded()
 
+        prepare_cosyvoice_reference(kw)
         ref_audio = kw.get("ref_audio")
         ref_text = kw.get("ref_text")
         instruct = kw.get("instruct")
@@ -5348,7 +5417,8 @@ async def resolve_generation_backend(
 
     ensure_engine_licence(backend_cls)
     try:
-        ok, msg = backend_cls.is_available()
+        # An engine's first probe can import its entire inference runtime.
+        ok, msg = await asyncio.to_thread(backend_cls.is_available)
     except Exception as exc:  # noqa: BLE001 — surface as an actionable ValueError
         ok, msg = False, f"{type(exc).__name__}: {exc}"
     if not ok:

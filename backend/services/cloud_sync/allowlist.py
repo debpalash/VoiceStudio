@@ -209,11 +209,12 @@ def _read_llm() -> dict:
     if provider:
         values["provider"] = provider
         model = settings_store.get_text(f"llm.model.{provider}")
-        base_url = settings_store.get_text(f"llm.base_url.{provider}")
         if model:
             values["model"] = model
-        if base_url:
-            values["baseUrl"] = base_url
+        # ``llm.base_url.<provider>`` is deliberately not synced: the endpoint
+        # is device-local (a local LM Studio, a LAN box, a mirror on this
+        # machine), so another device's record must not become the destination
+        # this device sends its stored provider key to.
     skills = _skill_rows()
     if skills:
         values["skills"] = skills
@@ -224,11 +225,12 @@ def _write_llm(values: dict) -> None:
     provider = values.get("provider")
     if provider:
         settings_store.set_text(_LLM_PROVIDER, str(provider))
-        for name, prefix in (("model", "llm.model."), ("baseUrl", "llm.base_url.")):
-            if name in values:
-                settings_store.set_text(prefix + provider, str(values[name]))
-            else:
-                settings_store.clear_text(prefix + provider)
+        # Only the model is applied from a pulled record; the endpoint stays
+        # whatever this device configured.
+        if "model" in values:
+            settings_store.set_text(f"llm.model.{provider}", str(values["model"]))
+        else:
+            settings_store.clear_text(f"llm.model.{provider}")
     else:
         settings_store.clear_text(_LLM_PROVIDER)
     wanted = values.get("skills") or {}
@@ -312,7 +314,10 @@ ITEMS: tuple[Item, ...] = (
     Item(
         "settings", "llm", reader=_read_llm, writer=_write_llm,
         extra_sources=(("settings", _LLM_PROVIDER),),
-        prefixes=(("settings", "llm.model."), ("settings", "llm.base_url."), ("settings", "llm_skill.")),
+        prefixes=(("settings", "llm.model."), ("settings", "llm_skill.")),
+        # baseUrl stays a managed key although it is never read or written:
+        # an unmanaged key is carried over from the merge base, which would
+        # re-upload an endpoint synced by an older version (#4569).
         keys=frozenset({"provider", "model", "baseUrl", "skills"}),
     ),
     Item("shortcuts", "global", {"dictation.toggle": Local(SHORTCUT_KEY)}),

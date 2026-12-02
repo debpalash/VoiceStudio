@@ -896,6 +896,173 @@ private struct LargeRangeTransport: HTTPTransport {
     }
 }
 
+/// A range wait that never receives a byte, like a background URLSession task that the
+/// system retries silently after timeouts or holds as discretionary (#4587).
+private actor StalledTailServer: HTTPTransport {
+    let server: RangeServer
+    let tail: String
+    private var stalled = false
+    private(set) var abandoned: [String] = []
+    init(bytes: Data,tail: String) { server = RangeServer(bytes: bytes); self.tail = tail }
+    nonisolated var preferredRangeBytes: Int64 { 16_777_216 }
+    nonisolated var progressStallSeconds: Double? { 0.3 }
+    func send(_ request: URLRequest) async throws -> HTTPReply { throw ClientError("unused") }
+    func download(_ request: URLRequest) async throws -> DownloadReply { try await server.download(request) }
+    func download(_ request: URLRequest,progress: @escaping @Sendable (Int64) async -> Void) async throws -> DownloadReply {
+        if request.value(forHTTPHeaderField: "Range") == tail && !stalled {
+            stalled = true
+            try await Task.sleep(for: .seconds(3600))
+        }
+        let reply = try await server.download(request)
+        await progress(Int64((try? reply.file.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0))
+        return reply
+    }
+    func abandon(_ request: URLRequest) { abandoned.append(request.value(forHTTPHeaderField: "Range") ?? "") }
+}
+@Test func stalledTailRangeIsAbandonedAndRetriedInsteadOfHanging() async throws {
+    let root = try localDirectory(); defer { try? FileManager.default.removeItem(at: root) }
+    // Two parallel ranges complete, then the lone tail range never makes progress:
+    // Kitten's 166 MB file stopped at 80% exactly like this.
+    let chunk = 16_777_216,bytes = Data(repeating: 41,count: chunk*2+7_000_000),model = try localFixture(bytes: bytes)
+    let tail = "bytes=\(chunk*2)-\(bytes.count-1)"
+    let store = try ModelStore(root: root,available: { _ in 100_000_000_000 }),server = StalledTailServer(bytes: bytes,tail: tail)
+    let finished = try await withThrowingTaskGroup(of: Bool.self) { group in
+        group.addTask { try await store.download(model,wifi: { true },transport: server); return true }
+        group.addTask { try await Task.sleep(for: .seconds(20)); return false }
+        let first = try await group.next() ?? false
+        group.cancelAll(); return first
+    }
+    #expect(finished,"the download waited forever on a range that never received a byte")
+    #expect(await server.abandoned == [tail])
+    #expect(await store.installed(model))
+    let installed = try await store.authorize(model)
+    #expect(try Data(contentsOf: installed.appendingPathComponent("model.bin")) == bytes)
+}
+
+/// Takes several stall intervals per range but keeps receiving bytes.
+private actor SlowProgressServer: HTTPTransport {
+    let server: RangeServer
+    private(set) var abandoned = 0
+    init(bytes: Data) { server = RangeServer(bytes: bytes) }
+    nonisolated var progressStallSeconds: Double? { 0.3 }
+    func send(_ request: URLRequest) async throws -> HTTPReply { throw ClientError("unused") }
+    func download(_ request: URLRequest) async throws -> DownloadReply { try await server.download(request) }
+    func download(_ request: URLRequest,progress: @escaping @Sendable (Int64) async -> Void) async throws -> DownloadReply {
+        for step in 1...10 { try await Task.sleep(for: .milliseconds(100)); await progress(Int64(step)) }
+        return try await server.download(request)
+    }
+    func abandon(_ request: URLRequest) { abandoned += 1 }
+}
+@Test func slowRangeThatKeepsReceivingBytesIsNotAbandoned() async throws {
+    let root = try localDirectory(); defer { try? FileManager.default.removeItem(at: root) }
+    let model = try localFixture(),store = try ModelStore(root: root,available: { _ in 100_000_000_000 }),server = SlowProgressServer(bytes: Data("model".utf8))
+    try await store.download(model,wifi: { true },transport: server)
+    #expect(await server.abandoned == 0)
+    #expect(await server.server.requests.count == 1)
+    #expect(await store.installed(model))
+}
+
+private final class ConnectionFlag: @unchecked Sendable {
+    private let lock = NSLock()
+    private var value = true
+    var up: Bool { lock.withLock { value } }
+    func set(_ up: Bool) { lock.withLock { value = up } }
+}
+/// The connection drops after the first range starts; the system task waits for it to
+/// return without receiving a byte, longer than several stall intervals.
+private actor ConnectivityWaitServer: HTTPTransport {
+    let server: RangeServer
+    let flag: ConnectionFlag
+    private var first = true
+    private(set) var abandoned = 0
+    init(bytes: Data,flag: ConnectionFlag) { server = RangeServer(bytes: bytes); self.flag = flag }
+    nonisolated var progressStallSeconds: Double? { 0.3 }
+    func send(_ request: URLRequest) async throws -> HTTPReply { throw ClientError("unused") }
+    func download(_ request: URLRequest) async throws -> DownloadReply { try await server.download(request) }
+    func download(_ request: URLRequest,progress: @escaping @Sendable (Int64) async -> Void) async throws -> DownloadReply {
+        if first {
+            first = false; flag.set(false); defer { flag.set(true) }
+            try await Task.sleep(for: .milliseconds(1500))
+        }
+        return try await server.download(request)
+    }
+    func abandon(_ request: URLRequest) { abandoned += 1 }
+}
+@Test(arguments: [false,true]) func waitingForTheRequiredConnectionIsNotAStall(_ mobile: Bool) async throws {
+    let root = try localDirectory(); defer { try? FileManager.default.removeItem(at: root) }
+    let model = try localFixture(),store = try ModelStore(root: root,available: { _ in 100_000_000_000 })
+    let flag = ConnectionFlag(),server = ConnectivityWaitServer(bytes: Data("model".utf8),flag: flag)
+    // Wi-Fi-only downloads watch Wi-Fi; mobile-data downloads watch any connection.
+    try await store.download(model,policy: DownloadPolicy(allowMobileData: mobile),
+                             wifi: { mobile || flag.up },connected: { !mobile || flag.up },transport: server)
+    #expect(await server.abandoned == 0)
+    #expect(await server.server.requests.count == 1)
+    #expect(await store.installed(model))
+}
+
+/// Hugging Face measures faster on the first range, then stops sending bytes.
+private actor DeadFastSourceServer: HTTPTransport {
+    let server: RangeServer
+    private(set) var hosts: [String] = []
+    init(bytes: Data) { server = RangeServer(bytes: bytes) }
+    nonisolated var progressStallSeconds: Double? { 1.5 }  // wide enough that a slow CI runner never stalls the 200 ms mirror
+    func send(_ request: URLRequest) async throws -> HTTPReply { throw ClientError("unused") }
+    func download(_ request: URLRequest) async throws -> DownloadReply { try await server.download(request) }
+    func download(_ request: URLRequest,progress: @escaping @Sendable (Int64) async -> Void) async throws -> DownloadReply {
+        let host = request.url?.host ?? ""
+        hosts.append(host)
+        if host == "huggingface.co" {
+            if hosts.count > 1 { try await Task.sleep(for: .seconds(3600)) }
+            try await Task.sleep(for: .milliseconds(120))
+        } else { try await Task.sleep(for: .milliseconds(200)) }
+        return try await server.download(request)
+    }
+}
+@Test func stalledSourceIsNotTriedFirstAgain() async throws {
+    let root = try localDirectory(); defer { try? FileManager.default.removeItem(at: root) }
+    let bytes = Data(repeating: 29,count: 8_388_608+100),model = try localFixture(bytes: bytes)
+    let store = try ModelStore(root: root,available: { _ in 100_000_000_000 }),server = DeadFastSourceServer(bytes: bytes)
+    try await store.download(model,wifi: { true },transport: server)
+    // Range 1 stalls on Hugging Face and completes on the mirror; the tail must start
+    // on the mirror instead of waiting out another stall on the faster-measured source.
+    let hosts = await server.hosts
+    #expect(hosts == ["huggingface.co","huggingface.co","hf-mirror.com","hf-mirror.com"])
+    #expect(await store.installed(model))
+}
+
+private actor RecoveringSourceServer: HTTPTransport {
+    let server: RangeServer
+    private(set) var hosts: [String] = []
+    init(bytes: Data) { server = RangeServer(bytes: bytes) }
+    func send(_ request: URLRequest) async throws -> HTTPReply { throw ClientError("unused") }
+    func download(_ request: URLRequest) async throws -> DownloadReply {
+        let host = request.url?.host ?? ""
+        hosts.append(host)
+        switch hosts.count {
+        case 1: throw URLError(.networkConnectionLost)  // Hugging Face fails: demoted
+        // The mirror measures a slow rate, so the recovered source ranks first even if a
+        // slow runner samples its answer too.
+        case 2: try await Task.sleep(for: .milliseconds(1000))
+        case 3:  // the mirror answers a retry status, which does not demote it
+            let empty = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+            try Data().write(to: empty)
+            return DownloadReply(file: empty,status: 503,headers: [:])
+        default: break  // Hugging Face answers again, too quickly to sample a rate
+        }
+        return try await server.download(request)
+    }
+}
+@Test func aSourceThatDeliversAgainIsNoLongerDemoted() async throws {
+    let root = try localDirectory(); defer { try? FileManager.default.removeItem(at: root) }
+    let bytes = Data("model-fixture".utf8),server = RecoveringSourceServer(bytes: bytes)
+    let store = try ModelStore(root: root,available: { _ in 100_000_000_000 })
+    for id in ["first","second","third"] {
+        try await store.download(try localFixture(bytes: bytes,id: id),wifi: { true },transport: server)
+    }
+    // After Hugging Face delivered the second model, the third starts there again.
+    #expect(await server.hosts == ["huggingface.co","hf-mirror.com","hf-mirror.com","huggingface.co","huggingface.co"])
+}
+
 private actor IgnoredRangeServer: HTTPTransport {
     let server: RangeServer
     let count: Int
