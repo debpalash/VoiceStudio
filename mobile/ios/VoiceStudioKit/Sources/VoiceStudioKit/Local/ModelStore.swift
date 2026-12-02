@@ -144,6 +144,7 @@ public actor ModelStore {
     /// Call only from a user action. Each range is persisted before the next request, including across relaunch.
     public func download(_ model: PhoneModel, policy: DownloadPolicy = DownloadPolicy(),
                          wifi: @escaping @Sendable () async -> Bool,
+                         connected: @escaping @Sendable () async -> Bool = { true },
                          transport supplied: (any HTTPTransport)? = nil,
                          details: @escaping @Sendable (ModelDownloadProgress) async -> Void = { _ in },
                          progress: @escaping @Sendable (Double) async -> Void = { _ in }) async throws {
@@ -152,6 +153,11 @@ public actor ModelStore {
         active.insert(model.id)
         defer { active.remove(model.id); reservations.removeValue(forKey: model.id); assemblyReservations.removeValue(forKey: model.id) }
         let transport = supplied ?? ModelDownloadTransport(policy: policy)
+        // Waiting for the connection this policy requires is not a stalled transfer.
+        let network: @Sendable () async -> Bool = {
+            guard await connected() else { return false }
+            return policy.allowMobileData ? true : await wifi()
+        }
         try FileManager.default.createDirectory(at: directory(model), withIntermediateDirectories: true)
         let identity = try phoneModelPin(model)
         for file in model.files where try !verify(directory(model).appendingPathComponent(file.path),file: file,identity: identity) {
@@ -203,7 +209,7 @@ public actor ModelStore {
             }
             if f.bundled == nil && f.size-size(part) >= max(16_777_216,transport.preferredRangeBytes)*2 {
                 do {
-                    let recoveredRanges = try await downloadParallel(model,file: f,part: part,policy: policy,wifi: wifi,transport: transport,meter: meter)
+                    let recoveredRanges = try await downloadParallel(model,file: f,part: part,policy: policy,wifi: wifi,network: network,transport: transport,meter: meter)
                     recoveredBytes = recoveredBytes || recoveredRanges
                 }
                 catch is ModelRangeUnsupported {
@@ -213,7 +219,7 @@ public actor ModelStore {
                     // Retire the parallel range counts before the whole-file request, or the
                     // replacement is counted twice and progress can reach 100% early.
                     await meter.replaceFile(f.path,rangePrefix: f.sha256+":",bytes: size(part))
-                    let whole = try await downloadRange(model,file: f,offset: 0,end: f.size-1,transport: transport,meter: meter,base: 0,wholeFile: true)
+                    let whole = try await downloadRange(model,file: f,offset: 0,end: f.size-1,network: network,transport: transport,meter: meter,base: 0,wholeFile: true)
                     try await stageWhole(whole,model: model,file: f,part: part,identity: identity,meter: meter)
                     recoveredBytes = whole.origin == .recovered
                     await meter.replaceFile(f.path,rangePrefix: f.sha256+":",bytes: f.size)
@@ -228,11 +234,11 @@ public actor ModelStore {
                 let end = min(offset + transport.preferredRangeBytes - 1, f.size - 1)
                 let reply: DownloadReply
                 var wholeFile = false
-                do { reply = try await downloadRange(model,file: f,offset: offset,end: end,transport: transport,meter: meter,base: offset) }
+                do { reply = try await downloadRange(model,file: f,offset: offset,end: end,network: network,transport: transport,meter: meter,base: offset) }
                 catch is ModelRangeUnsupported {
                     assemblyReservations[model.id] = max(assemblyReservations[model.id,default: 0],size(part))
                     try checkDownloadSpace()
-                    reply = try await downloadRange(model,file: f,offset: 0,end: f.size-1,transport: transport,meter: meter,base: 0,wholeFile: true)
+                    reply = try await downloadRange(model,file: f,offset: 0,end: f.size-1,network: network,transport: transport,meter: meter,base: 0,wholeFile: true)
                     wholeFile = true
                 }
                 if wholeFile || reply.status == 200 {
@@ -266,7 +272,7 @@ public actor ModelStore {
         await progress(1)
     }
     private let connections = ModelDownloadPermits(limit: 4)
-    private func downloadParallel(_ model: PhoneModel,file: PhoneModel.File,part: URL,policy: DownloadPolicy,wifi: @escaping @Sendable () async -> Bool,transport: any HTTPTransport,meter: DownloadMeter) async throws -> Bool {
+    private func downloadParallel(_ model: PhoneModel,file: PhoneModel.File,part: URL,policy: DownloadPolicy,wifi: @escaping @Sendable () async -> Bool,network: @escaping @Sendable () async -> Bool,transport: any HTTPTransport,meter: DownloadMeter) async throws -> Bool {
         var recoveredBytes = false
         let chunkSize = max(16_777_216,transport.preferredRangeBytes)
         let chunks = part.appendingPathExtension("ranges")
@@ -290,7 +296,7 @@ public actor ModelStore {
             try await withThrowingTaskGroup(of: Bool.self) { group in
                 for (lower,upper) in ranges {
                     group.addTask {
-                        try await self.persistRange(model,file: file,lower: lower,upper: upper,chunks: chunks,transport: transport,meter: meter)
+                        try await self.persistRange(model,file: file,lower: lower,upper: upper,chunks: chunks,network: network,transport: transport,meter: meter)
                     }
                 }
                 for try await recovered in group { recoveredBytes = recoveredBytes || recovered }
@@ -308,10 +314,10 @@ public actor ModelStore {
         try? FileManager.default.removeItem(at: chunks)
         return recoveredBytes
     }
-    private func persistRange(_ model: PhoneModel,file: PhoneModel.File,lower: Int64,upper: Int64,chunks: URL,transport: any HTTPTransport,meter: DownloadMeter) async throws -> Bool {
+    private func persistRange(_ model: PhoneModel,file: PhoneModel.File,lower: Int64,upper: Int64,chunks: URL,network: @escaping @Sendable () async -> Bool,transport: any HTTPTransport,meter: DownloadMeter) async throws -> Bool {
         let destination = chunks.appendingPathComponent("\(lower)-\(upper)")
         if size(destination) == upper-lower+1 { return true }
-        let reply = try await downloadRange(model,file: file,offset: lower,end: upper,transport: transport,meter: meter,base: 0,meterKey: file.sha256+":\(lower)")
+        let reply = try await downloadRange(model,file: file,offset: lower,end: upper,network: network,transport: transport,meter: meter,base: 0,meterKey: file.sha256+":\(lower)")
         defer { try? FileManager.default.removeItem(at: reply.file) }
         try Task.checkCancellation(); try checkPermission(model)
         if FileManager.default.fileExists(atPath: destination.path) { try FileManager.default.removeItem(at: destination) }
@@ -350,14 +356,16 @@ public actor ModelStore {
         while let bytes = try reader.read(upToCount: 1_048_576), !bytes.isEmpty { try writer.write(contentsOf: bytes) }
         try writer.synchronize()
     }
-    private func downloadRange(_ model: PhoneModel,file: PhoneModel.File,offset: Int64,end: Int64,transport: any HTTPTransport,meter: DownloadMeter,base: Int64,meterKey: String? = nil,wholeFile: Bool = false) async throws -> DownloadReply {
+    private func downloadRange(_ model: PhoneModel,file: PhoneModel.File,offset: Int64,end: Int64,network: @escaping @Sendable () async -> Bool,transport: any HTTPTransport,meter: DownloadMeter,base: Int64,meterKey: String? = nil,wholeFile: Bool = false) async throws -> DownloadReply {
         var lastFailure: (any Error)?
         var permanent = Set<String>()
         for attempt in 0..<5 {
             var retryAfter: Int?
             let fixedHost = file.url.flatMap { URL(string: $0)?.host }
             let hosts = fixedHost != nil && fixedHost != "huggingface.co" ? [fixedHost!] : ["huggingface.co","hf-mirror.com"]
-            let sources = hosts.allSatisfy { sourceRates[$0] != nil } ? hosts.sorted { sourceRates[$0,default: 0] > sourceRates[$1,default: 0] } : (offset >= max(16_777_216,transport.preferredRangeBytes) ? Array(hosts.reversed()) : hosts)
+            let ordered = hosts.allSatisfy { sourceRates[$0] != nil } ? hosts.sorted { sourceRates[$0,default: 0] > sourceRates[$1,default: 0] } : (offset >= max(16_777_216,transport.preferredRangeBytes) ? Array(hosts.reversed()) : hosts)
+            // A source demoted after a stall or network failure goes last until it delivers again.
+            let sources = ordered.filter { sourceRates[$0] != 0 }+ordered.filter { sourceRates[$0] == 0 }
             for host in sources where !permanent.contains(host) {
                 try Task.checkCancellation(); try checkPermission(model)
                 if let until = sourceCooldowns[host],until > Date() { try await Task.sleep(for: .seconds(until.timeIntervalSinceNow)) }
@@ -379,7 +387,7 @@ public actor ModelStore {
                     try await connections.acquire()
                     let reply: DownloadReply
                     do {
-                        reply = try await transport.download(request,progress: { count in await meter.update(meterKey ?? file.path,bytes: base+min(count,end-offset+1)) })
+                        reply = try await Self.watchedDownload(request,transport: transport,network: network) { count in await meter.update(meterKey ?? file.path,bytes: base+min(count,end-offset+1)) }
                         await connections.release()
                     } catch { await connections.release(); throw error }
                     let count = size(reply.file)
@@ -390,8 +398,9 @@ public actor ModelStore {
                         try? FileManager.default.removeItem(at: reply.file)
                         throw ModelRangeUnsupported()
                     }
-                    if reply.status == 200 && count == file.size { return reply }
-                    if reply.status == 206 && count == end-offset+1 && reply.headers["content-range"] == "bytes \(offset)-\(end)/\(file.size)" { return reply }
+                    // A validated answer ends a demotion even when it was too quick to sample a rate.
+                    if reply.status == 200 && count == file.size { if sourceRates[host] == 0 { sourceRates[host] = nil }; return reply }
+                    if reply.status == 206 && count == end-offset+1 && reply.headers["content-range"] == "bytes \(offset)-\(end)/\(file.size)" { if sourceRates[host] == 0 { sourceRates[host] = nil }; return reply }
                     try? FileManager.default.removeItem(at: reply.file)
                     if reply.status == 429 || reply.status == 408 || reply.status == 403 || (500...599).contains(reply.status) {
                         if let raw = reply.headers["retry-after"] {
@@ -408,7 +417,12 @@ public actor ModelStore {
                 catch is CancellationError { throw CancellationError() }
                 catch let error as HistoricalModelDownloadFailure { if lastFailure == nil { lastFailure = error }; permanent.insert(host) }
                 catch let error as ClientError { if lastFailure == nil { lastFailure = error }; permanent.insert(host) }
-                catch { if Task.isCancelled { throw CancellationError() }; lastFailure = error }
+                catch {
+                    if Task.isCancelled { throw CancellationError() }
+                    // A source that stalled or dropped the connection loses its measured
+                    // rate, so the next range or attempt tries the other source first.
+                    lastFailure = error; sourceRates[host] = 0
+                }
             }
             // Test/application-level validation failures are permanent; network failures are retried.
             if permanent.count == hosts.count { throw lastFailure ?? ClientError("mobile.local.download_failed") }
@@ -421,6 +435,37 @@ public actor ModelStore {
             }
         }
         throw lastFailure ?? ClientError("mobile.local.download_failed")
+    }
+    /// A background URLSession retries timed-out tasks silently and can hold a task started
+    /// while the app was in the background as discretionary, so a range wait could last for
+    /// days at 0 B/s. A wait that receives no byte for the transport's stall interval is
+    /// abandoned as a retryable network failure. Only time this process spends awake counts,
+    /// so a suspension never abandons a transfer that kept running meanwhile, and a wait for
+    /// the connection the policy requires restarts the interval instead of spending retries.
+    private nonisolated static func watchedDownload(_ request: URLRequest,transport: any HTTPTransport,network: @escaping @Sendable () async -> Bool,progress: @escaping @Sendable (Int64) async -> Void) async throws -> DownloadReply {
+        guard let stall = transport.progressStallSeconds,stall > 0 else { return try await transport.download(request,progress: progress) }
+        let activity = RangeActivity()
+        return try await withThrowingTaskGroup(of: DownloadReply?.self) { group in
+            defer { group.cancelAll() }
+            group.addTask { try await transport.download(request) { count in activity.received(count); await progress(count) } }
+            group.addTask {
+                var idle = 0.0, seen = activity.bytes, wasReachable = await network()
+                while idle < stall {
+                    let step = min(1,stall-idle)
+                    try await Task.sleep(for: .seconds(step))
+                    let now = activity.bytes, reachable = await network()
+                    // Only a step connected from start to end counts toward a stall.
+                    if now != seen || !reachable || !wasReachable { seen = now; idle = 0 } else { idle += step }
+                    wasReachable = reachable
+                }
+                activity.abandon(); await transport.abandon(request)
+                return nil
+            }
+            do {
+                if let reply = try await group.next() ?? nil { return reply }
+            } catch where activity.abandoned && !Task.isCancelled {}
+            throw URLError(.timedOut)
+        }
     }
     private func diagnostic(_ model: PhoneModel,event: String,host: String,status: Int) {
         // Only local, bounded status metadata; never URLs or credentials.
@@ -471,6 +516,17 @@ public actor ModelStore {
     private func directory(_ model: PhoneModel) -> URL { root.appendingPathComponent(model.id, isDirectory: true) }
     private func partial(_ model: PhoneModel, _ file: PhoneModel.File) -> URL { directory(model).appendingPathComponent(".partial/" + file.sha256) }
     private func size(_ url: URL) -> Int64 { (try? FileManager.default.attributesOfItem(atPath: url.path)[.size] as? NSNumber)?.int64Value ?? 0 }
+}
+
+/// Bytes received by one range attempt, shared with its stall watchdog.
+private final class RangeActivity: @unchecked Sendable {
+    private let lock = NSLock()
+    private var received: Int64 = 0
+    private var stopped = false
+    var bytes: Int64 { lock.withLock { received } }
+    var abandoned: Bool { lock.withLock { stopped } }
+    func received(_ count: Int64) { lock.withLock { received = max(received,count) } }
+    func abandon() { lock.withLock { stopped = true } }
 }
 
 private enum HTTPDate {

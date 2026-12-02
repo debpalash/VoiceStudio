@@ -133,7 +133,8 @@ describe('wiring (#3804)', () => {
 
   it('saves the choice only on the path that found a ready runtime', async () => {
     expect(await source('backend.ts')).toMatch(
-      /await runtimeProjectReady\(bundle, project\)\) \{\s+this\.runtimeProject = project;\s+rememberTorchVariant\(\);/,
+      // The readiness check may also take a reason callback (`noteReason(project)`).
+      /await runtimeProjectReady\(bundle, project(?:, \w+\(project\))?\)\) \{\s+this\.runtimeProject = project;\s+rememberTorchVariant\(\);/,
     );
   });
 });
