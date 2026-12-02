@@ -1957,7 +1957,7 @@
     "chapter_meta": "{{spans}} khoảng · {{chars}} ký tự",
     "synthesizing": "Tổng hợp chương {{current}} của {{total}} {{title}}",
     "assembling": "Đang lắp ráp sách nói…",
-    "ready": "Sách nói đã sẵn sàng",
+    "last_completed_render": "Bản kết xuất hoàn tất gần nhất",
     "download": "Tải xuống",
     "download_cues": "Lưu thời điểm chương (.txt)",
     "lyrics": "Đọc theo",

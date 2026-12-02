@@ -1979,7 +1979,7 @@
     "chapter_meta": "{{spans}} zakres(y) · {{chars}} znaków",
     "synthesizing": "Syntetyzowanie rozdziału {{current}} z {{total}} {{title}}",
     "assembling": "Składanie audiobooka…",
-    "ready": "Audiobook gotowy",
+    "last_completed_render": "Ostatnie ukończone renderowanie",
     "download": "Pobierz",
     "download_cues": "Zapisz czasy rozdziałów (.txt)",
     "lyrics": "Śledź tekst",

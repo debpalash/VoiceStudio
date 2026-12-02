@@ -533,6 +533,22 @@ async function dependencyStamp(
 }
 
 /**
+ * Whether the ready marker names a build this bundle accepts; null when that
+ * cannot be established (no marker, unreadable marker or bundle).
+ */
+export async function runtimeStampAccepted(
+  bundle: string,
+  project: string,
+): Promise<boolean | null> {
+  try {
+    const marker = await readFile(join(project, RUNTIME_READY_MARKER), 'utf8');
+    return (await acceptedStamps(bundle)).includes(marker);
+  } catch {
+    return null;
+  }
+}
+
+/**
  * Markers proving the installed environment fits this host's torch flavour.
  * An inferred CPU choice also accepts a pre-existing default (CUDA) environment:
  * it runs fine on CPU and must not be discarded just because this version learned

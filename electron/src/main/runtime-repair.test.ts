@@ -22,3 +22,7 @@ it('advises setup:api for a source checkout', () => {
 it('asks before switching an existing runtime to Windows ROCm', () => {
   expect(decideMissingRuntime({ ...base, rocmNotYetInstalled: true })).toBe('wizard');
 });
+it('never restarts a setup the user cancelled, even after an automatic attempt', () => {
+  expect(decideMissingRuntime({ ...base, cancelled: true })).toBe('wizard');
+  expect(decideMissingRuntime({ ...base, cancelled: true, repairAttempted: true })).toBe('wizard');
+});

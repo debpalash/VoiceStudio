@@ -1979,7 +1979,7 @@
     "chapter_meta": "{{spans}} интервал(ы) · {{chars}} символов",
     "synthesizing": "Синтез главы {{current}} из {{total}} {{title}}",
     "assembling": "Собираем аудиокнигу…",
-    "ready": "Аудиокнига готова",
+    "last_completed_render": "Последний завершённый рендер",
     "download": "Скачать",
     "download_cues": "Сохранить время глав (.txt)",
     "lyrics": "Следите за текстом",
