@@ -225,6 +225,14 @@ publishing. Local packages are unsigned. See
 
 The picker in **Model Catalogue** shows which backend is active.
 
+## Speaker diarisation (Sortformer) on macOS
+
+Sortformer needs two downloads from **Settings → Models → Diarisation**: the
+model bundle and the audio.cpp runtime (Metal build, Apple Silicon and Intel).
+Accept the licence from the **Non-commercial** badge, install both, then select
+Sortformer. See [Diarisation troubleshooting](../features/diarization.md#troubleshooting)
+if it still shows Unavailable.
+
 ## Hugging Face token (optional but recommended)
 
 The default install works without a token, but diarization (the
