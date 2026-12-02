@@ -162,6 +162,17 @@ describe('recovery when the tray icon is missing', () => {
     expect(decide({ closeToTray: true, quitRequested: true, platform: 'darwin' })).toBe('quit');
   });
 
+  it('retires the crash marker synchronously when an exit is known not to be a crash', () => {
+    // Windows can kill the process right after session-end returns, and an
+    // installer force-kills it shortly after asking it to close.
+    expect(source).toMatch(
+      /win\.on\('session-end', \(\) => \{[^}]*?sessionEnding = true;\s*diagnostics\?\.endSession\(\);/,
+    );
+    expect(source).toMatch(
+      /return quitPreparation;\r?\n(?:\s*\/\/[^\r\n]*\r?\n)*\s*diagnostics\?\.endSession\(\);\s*quitPreparation = \(async/,
+    );
+  });
+
   it('keeps the update install path on the app quit flow', () => {
     const updater = readFileSync(join(__dirname, 'updater.ts'), 'utf8');
     expect(updater).toMatch(/autoUpdater\.quitAndInstall\(/);
