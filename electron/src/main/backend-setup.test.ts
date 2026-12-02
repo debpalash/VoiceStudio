@@ -20,6 +20,7 @@ const mocks = vi.hoisted(() => ({
   ready: vi.fn(async () => false),
   compatible: vi.fn(async () => false),
   interrupted: vi.fn(async () => false),
+  previouslyInstalled: vi.fn(async (_project?: string) => false),
   install: vi.fn(),
   promoteCaches: vi.fn(),
   rm: vi.fn(),
@@ -109,6 +110,10 @@ vi.mock('./runtime-project', async (importOriginal) => ({
   },
   cpuTorchApplies: () => true,
 }));
+vi.mock('./runtime-repair', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./runtime-repair')>()),
+  runtimeWasInstalled: mocks.previouslyInstalled,
+}));
 vi.mock('./torch-choice', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./torch-choice')>()),
   rememberTorchVariant: vi.fn(),
@@ -171,6 +176,7 @@ afterEach(() => {
   mocks.ready.mockResolvedValue(false);
   mocks.compatible.mockResolvedValue(false);
   mocks.interrupted.mockResolvedValue(false);
+  mocks.previouslyInstalled.mockResolvedValue(false);
   mocks.promoteCaches.mockResolvedValue(undefined);
 });
 
@@ -454,6 +460,201 @@ it('startup and retry await explicit setup without staging, spawning or installi
   expect(mocks.install).not.toHaveBeenCalled();
   await supervisor.shutdown();
 });
+// BROKEN_VENV telemetry: Cancel on the automatic repair's progress screen
+// restarted that install, and a second Cancel reported "automatic repair did
+// not finish" as a broken environment. A cancel is the user's choice.
+it('leaves a cancelled automatic repair to Resume without reinstalling or reporting it', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => {
+      throw new Error('no backend');
+    }),
+  );
+  vi.stubEnv('OMNIVOICE_BACKEND_CMD', '');
+  vi.stubEnv('VOICESTUDIO_SKIP_BACKEND', '');
+  mocks.previouslyInstalled.mockResolvedValue(true);
+  mocks.install.mockImplementation(
+    (_bundle: string, _project: string, _uv: string | null, _run: unknown, signal: AbortSignal) =>
+      new Promise((_resolve, reject) =>
+        signal.addEventListener('abort', () => reject(signal.reason), { once: true }),
+      ),
+  );
+  const setupLog = vi.spyOn(SetupLog.prototype, 'append');
+  const supervisor = new BackendSupervisor();
+  try {
+    await supervisor.start();
+    await vi.waitFor(() => expect(mocks.install).toHaveBeenCalledOnce());
+    expect(supervisor.status.stage).toBe('installing');
+    // The reason the repair runs survives the repair's log reset and reaches
+    // the exported setup log, which pushLog only feeds while installing.
+    const note = 'is not usable: its Python interpreter is missing.';
+    expect(supervisor.status.logTail.some((line) => line.includes(note))).toBe(true);
+    expect(setupLog).toHaveBeenCalledWith(expect.stringContaining(note));
+
+    mocks.interrupted.mockResolvedValue(true);
+    await supervisor.restart(); // Cancel
+    expect(supervisor.status.stage).toBe('setup_required');
+    expect(supervisor.status.runtimeInterrupted).toBe(true);
+    expect(supervisor.status.message).toBeUndefined();
+    expect(supervisor.status.failure).toBeUndefined();
+    expect(supervisor.status.runtimeRepairFailed).toBeUndefined();
+
+    await supervisor.restart(); // a later Retry still leaves the choice to the user
+    expect(supervisor.status.stage).toBe('setup_required');
+    expect(supervisor.status.failure).toBeUndefined();
+    expect(mocks.install).toHaveBeenCalledOnce();
+
+    // Resume is the user's explicit choice and runs the same repair again.
+    mocks.install.mockResolvedValue(undefined);
+    await supervisor.setupRuntime();
+    expect(mocks.install).toHaveBeenCalledTimes(2);
+  } finally {
+    await supervisor.shutdown();
+  }
+});
+
+it('drops the unusable-runtime reason when setup runs for another location', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => {
+      throw new Error('no backend');
+    }),
+  );
+  vi.stubEnv('OMNIVOICE_BACKEND_CMD', '');
+  vi.stubEnv('VOICESTUDIO_SKIP_BACKEND', '');
+  mocks.previouslyInstalled.mockResolvedValue(true);
+  mocks.install.mockImplementation(
+    (_bundle: string, _project: string, _uv: string | null, _run: unknown, signal: AbortSignal) =>
+      new Promise((_resolve, reject) =>
+        signal.addEventListener('abort', () => reject(signal.reason), { once: true }),
+      ),
+  );
+  const supervisor = new BackendSupervisor();
+  const note = 'is not usable: its Python interpreter is missing.';
+  try {
+    await supervisor.start();
+    await vi.waitFor(() => expect(mocks.install).toHaveBeenCalledOnce());
+    expect(supervisor.status.logTail.some((line) => line.includes(note))).toBe(true);
+    mocks.interrupted.mockResolvedValue(true);
+    await supervisor.restart(); // Cancel
+    expect(supervisor.status.stage).toBe('setup_required');
+
+    // The user moves the runtime elsewhere: the old diagnosis does not describe it.
+    (supervisor as unknown as { runtimeProject: string }).runtimeProject = join(
+      tmpdir(),
+      'voicestudio-other-runtime',
+      'project',
+    );
+    void supervisor.setupRuntime();
+    await vi.waitFor(() => expect(mocks.install).toHaveBeenCalledTimes(2));
+    expect(supervisor.status.logTail.some((line) => line.includes(note))).toBe(false);
+  } finally {
+    await supervisor.shutdown();
+  }
+});
+
+it('a start that a shutdown overtook while it read the runtime state writes nothing', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => {
+      throw new Error('no backend');
+    }),
+  );
+  vi.stubEnv('OMNIVOICE_BACKEND_CMD', '');
+  vi.stubEnv('VOICESTUDIO_SKIP_BACKEND', '');
+  let settleInstalled!: (value: boolean) => void;
+  mocks.previouslyInstalled.mockImplementationOnce(
+    () => new Promise<boolean>((resolve) => (settleInstalled = resolve)),
+  );
+  mocks.install.mockResolvedValue(undefined);
+  const supervisor = new BackendSupervisor();
+  const starting = supervisor.start();
+  await vi.waitFor(() => expect(settleInstalled).toBeTypeOf('function'));
+  await supervisor.shutdown();
+  const stopped = supervisor.status.stage;
+  settleInstalled(true);
+  await starting;
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  // The older start would have shown setup and started a repair after shutdown.
+  expect(supervisor.status.stage).toBe(stopped);
+  expect(mocks.install).not.toHaveBeenCalled();
+  expect(supervisor.status.logTail.some((line) => line.startsWith('Repairing'))).toBe(false);
+});
+
+it('lets a Cancel during the failure handler keep its Resume screen', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => {
+      throw new Error('no backend');
+    }),
+  );
+  vi.stubEnv('OMNIVOICE_BACKEND_CMD', '');
+  vi.stubEnv('VOICESTUDIO_SKIP_BACKEND', '');
+  mocks.previouslyInstalled.mockResolvedValue(true);
+  let settleInterrupted!: (value: boolean) => void;
+  mocks.install.mockImplementation(async () => {
+    // The failure handler's own marker read stays pending until the Cancel ran.
+    mocks.interrupted.mockImplementationOnce(
+      () => new Promise<boolean>((resolve) => (settleInterrupted = resolve)),
+    );
+    throw new Error('Runtime setup exited with code 2');
+  });
+  const supervisor = new BackendSupervisor();
+  try {
+    await supervisor.start();
+    await vi.waitFor(() => expect(settleInterrupted).toBeTypeOf('function'));
+    mocks.interrupted.mockResolvedValue(true);
+    await supervisor.restart(); // Cancel
+    settleInterrupted(true);
+    await vi.waitFor(() => expect(mocks.interrupted).toHaveBeenCalledTimes(3));
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(supervisor.status.stage).toBe('setup_required');
+    expect(supervisor.status.message).toBeUndefined();
+    expect(supervisor.status.failure).toBeUndefined();
+    expect(supervisor.status.runtimeRepairFailed).toBeUndefined();
+    expect(mocks.install).toHaveBeenCalledOnce();
+  } finally {
+    await supervisor.shutdown();
+  }
+});
+
+it('logs why an installed runtime is unusable and keeps BROKEN_VENV for a repair that did not help', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async () => {
+      throw new Error('no backend');
+    }),
+  );
+  vi.stubEnv('OMNIVOICE_BACKEND_CMD', '');
+  vi.stubEnv('VOICESTUDIO_SKIP_BACKEND', '');
+  mocks.previouslyInstalled.mockResolvedValue(true);
+  mocks.ready.mockResolvedValue(true);
+  mocks.dependencies.mockImplementation(
+    async (_project?: string, onFailure?: (detail: string) => void) => {
+      onFailure?.("ModuleNotFoundError: No module named 'sentencepiece'");
+      return false;
+    },
+  );
+  mocks.install.mockResolvedValue(undefined);
+  const supervisor = new BackendSupervisor();
+  try {
+    await supervisor.start();
+    // The automatic repair ran, yet the runtime still fails its import check.
+    await vi.waitFor(() => expect(supervisor.status.runtimeRepairFailed).toBe(true));
+    expect(mocks.install).toHaveBeenCalledOnce();
+    expect(supervisor.status.failure?.code).toBe('BROKEN_VENV');
+    expect(
+      supervisor.status.logTail.some((line) =>
+        line.includes(
+          "is not usable: its packages do not import: ModuleNotFoundError: No module named 'sentencepiece'",
+        ),
+      ),
+    ).toBe(true);
+  } finally {
+    await supervisor.shutdown();
+  }
+});
+
 // #3411: uv prints nothing while a big wheel downloads. Bytes landing in its
 // cache keep the install live; when they stop, the screen names the stalled host.
 it('shows a stalled download with its source host once in-flight bytes stop growing', async () => {
