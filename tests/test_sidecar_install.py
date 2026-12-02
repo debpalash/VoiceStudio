@@ -667,6 +667,8 @@ def test_weights_step_downloads_via_endpoint_autoselect(monkeypatch):
     seen = {}
 
     def fake_snapshot_download(**kwargs):
+        if kwargs.get("dry_run"):
+            return []  # no Hub plan in this test: the size floor is the fallback
         seen.update(kwargs)
         Path(kwargs["local_dir"]).mkdir(parents=True, exist_ok=True)
         (Path(kwargs["local_dir"]) / "config.yaml").write_text("ok\n")
@@ -688,6 +690,83 @@ def test_weights_step_downloads_via_endpoint_autoselect(monkeypatch):
     assert si._weights_present(spec)
 
 
+class _PlanFile:
+    """One dry-run row, shaped like huggingface_hub's RepoFile."""
+
+    def __init__(self, filename: str, file_size: int) -> None:
+        self.filename = filename
+        self.file_size = file_size
+
+
+def _fake_hub(monkeypatch, plan, write):
+    """A Hub whose dry run reports *plan* and whose transfer calls *write*."""
+    import huggingface_hub
+
+    def fake_snapshot_download(**kwargs):
+        if kwargs.get("dry_run"):
+            return list(plan)
+        Path(kwargs["local_dir"]).mkdir(parents=True, exist_ok=True)
+        write(Path(kwargs["local_dir"]))
+
+    monkeypatch.setattr(huggingface_hub, "snapshot_download", fake_snapshot_download)
+    from services import endpoint_race
+    monkeypatch.setattr(endpoint_race, "effective_endpoint", lambda: None)
+    monkeypatch.setattr("services.token_resolver.resolve", lambda: None)
+
+
+def test_a_partial_multishard_download_is_never_marked_complete(monkeypatch):
+    """The Hub's own file list decides, not a 5 MB floor.
+
+    snapshot_download can return an already-incomplete snapshot instead of
+    raising (a metadata timeout). Marking that complete made the engine report
+    already_installed forever, so the documented "re-run to resume" never ran and
+    the model failed at load with a missing shard.
+    """
+    spec = _mk_spec(weights_repo_id="Example/Weights", weights_revision="rev-1")
+    wdir = si.managed_checkout(spec) / spec.weights_subdir
+    plan = [
+        _PlanFile("config.yaml", 12),
+        _PlanFile("shard-1.safetensors", 6 * 1024 * 1024),
+        _PlanFile("shard-2.safetensors", 6 * 1024 * 1024),
+    ]
+
+    def write(directory: Path) -> None:
+        (directory / "config.yaml").write_bytes(b"model: fake\n")
+        # One finished shard clears the old floor; the second never arrived.
+        (directory / "shard-1.safetensors").write_bytes(b"\0" * (6 * 1024 * 1024))
+
+    _fake_hub(monkeypatch, plan, write)
+    job = si._new_job(spec.engine_id)
+    si._job_step(job, "fetch_weights")["state"] = "running"
+
+    with pytest.raises(si._StepError, match="interrupted"):
+        si._step_fetch_weights(spec, job)
+    assert not (wdir / si._WEIGHTS_COMPLETE_MARKER).exists(), (
+        "a partial snapshot must not be marked complete"
+    )
+    assert si._weights_present(spec) is False
+
+
+def test_a_complete_download_is_marked_complete(monkeypatch):
+    spec = _mk_spec(weights_repo_id="Example/Weights", weights_revision="rev-1")
+    plan = [
+        _PlanFile("config.yaml", 12),
+        _PlanFile("shard-1.safetensors", 6 * 1024 * 1024),
+    ]
+
+    def write(directory: Path) -> None:
+        (directory / "config.yaml").write_bytes(b"model: fake\n")
+        (directory / "shard-1.safetensors").write_bytes(b"\0" * (6 * 1024 * 1024))
+
+    _fake_hub(monkeypatch, plan, write)
+    job = si._new_job(spec.engine_id)
+    si._job_step(job, "fetch_weights")["state"] = "running"
+
+    si._step_fetch_weights(spec, job)
+
+    assert si._weights_present(spec) is True
+
+
 @pytest.mark.parametrize("first,second", [
     ("https://hf-mirror.com", None),
     (None, "https://hf-mirror.com"),
@@ -706,6 +785,8 @@ def test_weights_download_retries_once_on_changed_endpoint(monkeypatch, first, s
     monkeypatch.setattr(endpoint_race, "reselect_after_failure", lambda repo, reason: failures.append((repo, reason)) or True)
     monkeypatch.setattr("services.token_resolver.resolve", lambda: ResolvedToken(token="hf_test_secret", source="app", username="test"))
     def download(**kwargs):
+        if kwargs.get("dry_run"):
+            return []  # the Hub's file list; this test counts transfers, not plans
         calls.append(kwargs)
         if len(calls) == 1 or retry_fails:
             raise RuntimeError("Connection reset by peer")
@@ -733,6 +814,8 @@ def test_weights_download_stops_when_endpoint_does_not_change(monkeypatch):
     spec = _mk_spec(weights_repo_id="Example/Weights")
     calls = []
     def download(**kwargs):
+        if kwargs.get("dry_run"):
+            return []
         calls.append(kwargs)
         raise RuntimeError("Connection reset by peer")
     monkeypatch.setattr(huggingface_hub, "snapshot_download", download)
@@ -751,6 +834,8 @@ class _DownloadRecorder:
         self.received = None
 
     def __call__(self, **kwargs):
+        if kwargs.get("dry_run"):
+            return []
         self.received = kwargs
         target = Path(kwargs["local_dir"])
         target.mkdir(parents=True, exist_ok=True)
@@ -800,6 +885,8 @@ def test_weights_revision_is_pinned_and_old_marker_forces_upgrade(monkeypatch):
     seen = {}
 
     def fake_snapshot_download(**kwargs):
+        if kwargs.get("dry_run"):
+            return []  # no Hub plan in this test: the size floor is the fallback
         seen.update(kwargs)
         _write_weights(
             Path(kwargs["local_dir"]), complete=False,
