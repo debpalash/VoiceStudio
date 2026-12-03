@@ -57,6 +57,7 @@ import { bundledPython, bundledRuntimeEnv } from './bundled-runtime';
 import { asciiSafePthFiles } from './pth-ascii';
 import { devProbeStamped, writeDevProbeStamp } from './dev-probe-stamp';
 import { applyWeightLoadFallback, CrashJournal } from './crash-journal';
+import { AutoRestartBudget } from './backend-auto-restart';
 import { pinComputeDeviceToCpu } from './compute-device-pref';
 import { nativeFaultSummary } from '../shared/utils/crashReport';
 import {
@@ -1285,6 +1286,11 @@ export class BackendSupervisor extends EventEmitter<{
   private exitCode: number | null | undefined;
   private exitSignal: string | null | undefined;
   private startedAt = Date.now();
+  /** The ownership generation that last reached `ready`. */
+  private readyGeneration = -1;
+  private readonly autoRestarts = new AutoRestartBudget();
+  /** When the pending automatic restart of a crashed engine runs (epoch ms). */
+  private autoRestartAt: number | undefined;
   private child: ChildProcess | null = null;
   /** The last spawned backend's pid: Windows names a crash's faulting module by it. */
   private childPid: number | undefined;
@@ -1544,6 +1550,8 @@ export class BackendSupervisor extends EventEmitter<{
     }
     if (this.cpuSetupAvailable()) status.cpuSetupAvailable = true;
     if (this.cpuRestartAvailable()) status.cpuRestartAvailable = true;
+    if (this.stage === 'crashed' && this.autoRestartAt !== undefined)
+      status.autoRestartAt = this.autoRestartAt;
     if (/^(1|true|yes|on)$/i.test((process.env.OMNIVOICE_ANALYTICS_DISABLED ?? '').trim()))
       status.analyticsDisabled = true;
     if (this.diagnosis) status.diagnosis = this.diagnosis;
@@ -2213,6 +2221,10 @@ export class BackendSupervisor extends EventEmitter<{
     const launch = this.launchLog;
     if (!this.cpuRestartAvailable() || !launch)
       throw new Error('Restart on CPU is only available after the local engine crashed');
+    // This restart replaces a pending automatic one, which could otherwise
+    // start the engine on the old device while the preference is written.
+    this.autoRestartAt = undefined;
+    this.emitStatus();
     await pinComputeDeviceToCpu(backendDataDir(launch));
     this.pushLog(
       'out',
@@ -2397,6 +2409,7 @@ export class BackendSupervisor extends EventEmitter<{
     } = {},
   ): void {
     this.stage = stage;
+    if (stage !== 'crashed') this.autoRestartAt = undefined;
     this.diagnosis = patch.diagnosis;
     if ('managed' in patch) this.managed = patch.managed ?? false;
     if ('message' in patch) this.message = patch.message;
@@ -2895,6 +2908,11 @@ export class BackendSupervisor extends EventEmitter<{
       void this.setupRuntime();
       return;
     }
+    // An engine that was serving and then died is restarted on its own, with
+    // backoff and a crash-loop limit. One that never started is not: that
+    // crash repeats, and its failure screen names the fix.
+    const wait = this.readyGeneration === gen ? this.autoRestarts.next(exitedAt) : null;
+    if (wait !== null) this.autoRestartAt = Date.now() + wait;
     this.setStage('crashed', {
       // The child was ours: the failure belongs to the managed runtime, and a
       // report that says "Managed: false" sends the triage the wrong way.
@@ -2903,6 +2921,20 @@ export class BackendSupervisor extends EventEmitter<{
         ? `Backend failed to start during '${startup.step}' (${why}): ${startup.reason}`
         : `Backend exited unexpectedly (${why}).${lastLine ? ` Last output: ${lastLine}` : ''}${stderrTail(this.childErrorLog)}`,
     });
+    if (wait === null) return;
+    const crashedGeneration = this.generation;
+    const scheduled = this.autoRestartAt;
+    await delay(wait);
+    // Retry, Restart on CPU or quitting during the wait takes over.
+    if (
+      crashedGeneration !== this.generation ||
+      this.shuttingDown ||
+      this.stage !== 'crashed' ||
+      this.autoRestartAt !== scheduled
+    )
+      return;
+    this.pushLog('out', `Restarting the engine automatically after the crash (${why}).`);
+    await this.restart();
   }
 
   /**
@@ -3059,6 +3091,7 @@ export class BackendSupervisor extends EventEmitter<{
       // A healthy run must not leave import errors behind: a later unrelated
       // exit would otherwise match them and be misread as a broken runtime.
       this.childErrorLog.length = 0;
+      this.readyGeneration = gen;
       this.setStage('ready', patch);
     } else if (credentials === 'rejected') {
       if (this.diagnosis !== 'auth_required' || this.stage !== 'failed') {

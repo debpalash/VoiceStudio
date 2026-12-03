@@ -1572,7 +1572,12 @@ try {
       await dialog.getByRole('button', { name: 'Voice', exact: true }).click();
       const voiceSearch = dialog.getByRole('combobox', { name: 'Voice', exact: true });
       await voiceSearch.waitFor({ timeout: 5000 });
-      assert.equal(await voiceSearch.evaluate((input) => input === document.activeElement), true);
+      // The picker moves focus a frame after the field becomes visible.
+      await page.waitForFunction(
+        (input) => input === document.activeElement,
+        await voiceSearch.elementHandle(),
+        { timeout: 5000 },
+      );
       await voiceSearch.fill('Fixture Voice');
       await dialog.getByRole('option', { name: 'Fixture Voice', exact: true }).waitFor();
       await voiceSearch.press('Enter');
