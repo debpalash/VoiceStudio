@@ -28,10 +28,11 @@ export function mergePronounCast(
   );
   let lastNamed: string | undefined;
   const lines = draft.lines.map((line) => {
-    if (isChapterLine(line.text) || !line.character) return line;
+    if (!line.character) return line;
     const reference = references.get(line.character);
     if (!reference) {
-      if (named.has(line.character)) lastNamed = line.character;
+      // A chapter marker names no speaker, so it never becomes "the last one named".
+      if (named.has(line.character) && !isChapterLine(line.text)) lastNamed = line.character;
       return line;
     }
     const character = reference === 'first' ? narrator : (lastNamed ?? narrator);

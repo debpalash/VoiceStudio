@@ -63,13 +63,16 @@ function applyInlineVoice(text: string, start: number, end: number, profileId: s
  * same speaker shows it once.
  */
 export function speakerChangeFlags(lines: Draft['lines']) {
-  let previous: string | undefined | null = null;
+  // A sentinel, not null: legacy lines store `character: null`, and two such
+  // lines in a row are the same speaker.
+  const START = Symbol('start');
+  let previous: string | undefined | null | typeof START = START;
   return lines.map((line) => {
     if (isChapterLine(line.text)) {
-      previous = null;
+      previous = START;
       return false;
     }
-    const changed = previous === null || line.character !== previous;
+    const changed = previous === START || (line.character ?? null) !== (previous ?? null);
     previous = line.character;
     return changed;
   });

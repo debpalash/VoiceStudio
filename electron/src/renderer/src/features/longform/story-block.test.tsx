@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import { useState } from 'react';
 import { expect, it, vi } from 'vitest';
 import i18n from '@/i18n';
 
@@ -190,7 +191,7 @@ it('keeps line actions in a labelled toolbar that appears on hover and keyboard 
     within(toolbars[1]).getByRole('button', { name: i18n.t(`stories.${key}`) });
   expect(
     within(toolbars[0]).getByRole('button', { name: i18n.t('stories.moveUp') }),
-  ).toBeDisabled();
+  ).toHaveAttribute('aria-disabled', 'true');
   fireEvent.click(within(toolbars[1]).getByRole('button', { name: i18n.t('stories.moveUp') }));
   expect(onChange.mock.calls[0][0].lines.map((line: { id: string }) => line.id)).toEqual([
     'b',
@@ -322,4 +323,43 @@ it('treats a row as unchanged unless its own data, the cast or book speed change
   expect(sameStoryBlock(props, { ...props, line: { ...props.line, text: 'Hey.' } })).toBe(false);
   expect(sameStoryBlock(props, { ...props, draft: { ...draft, globalSpeed: 1.2 } })).toBe(false);
   expect(sameStoryBlock(props, { ...props, draft: { ...draft, cast: [] } })).toBe(false);
+});
+
+it('keeps the speed popup open while a first speed is set', () => {
+  function Harness() {
+    const [draft, setDraft] = useState(() =>
+      draftWith([{ id: 'a', text: 'Hello.', profileId: null }]),
+    );
+    return (
+      <StoryEditor
+        draft={draft}
+        profiles={profiles}
+        disabled={false}
+        onChange={(patch) => setDraft((d) => ({ ...d, ...patch }))}
+      />
+    );
+  }
+  render(<Harness />);
+  fireEvent.click(
+    screen.getByRole('button', { name: i18n.t('stories.toneChip', { speed: '1.00×' }) }),
+  );
+  fireEvent.change(screen.getByRole('slider', { name: i18n.t('stories.speed') }), {
+    target: { value: '1.2' },
+  });
+  fireEvent.change(screen.getByRole('slider', { name: i18n.t('stories.speed') }), {
+    target: { value: '1.3' },
+  });
+  expect(
+    (screen.getByRole('slider', { name: i18n.t('stories.speed') }) as HTMLInputElement).value,
+  ).toBe('1.3');
+});
+
+it('treats consecutive legacy lines without a speaker as one speaker', () => {
+  expect(
+    speakerChangeFlags([
+      { id: 'a', text: 'One.', profileId: null, character: null as unknown as undefined },
+      { id: 'b', text: 'Two.', profileId: null, character: null as unknown as undefined },
+      { id: 'c', text: 'Three.', profileId: null },
+    ]),
+  ).toEqual([true, false, false]);
 });

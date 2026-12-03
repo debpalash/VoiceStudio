@@ -42,3 +42,15 @@ it('gives pronoun lines to the last named speaker, first person to the narrator'
   ]);
   expect(mergePronounCast({ cast: fixed!.cast, lines: fixed!.lines })).toBeNull();
 });
+
+it('reassigns a chapter marker that names a pronoun member, without it counting as a speaker', () => {
+  const fixed = mergePronounCast({
+    cast,
+    lines: [
+      { id: 'a', text: 'Hello.', character: 'jan', profileId: null },
+      { id: 'b', text: '# Chapter 1', character: 'she', profileId: null },
+      { id: 'c', text: 'Hi.', character: 'she', profileId: null },
+    ],
+  });
+  expect(fixed?.lines.map((l) => l.character)).toEqual(['jan', 'jan', 'jan']);
+});

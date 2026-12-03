@@ -171,6 +171,17 @@ describe('parseScript — pronoun attributions', () => {
   });
 });
 
+describe('parseScript — mixed screenplay and prose', () => {
+  it('lets a pronoun refer to the last screenplay speaker', () => {
+    const r = parseScript('"Hello," Alice said.\nBOB: Hi.\n"Goodbye," he said.');
+    expect(r.filter((s) => s.speaker !== 'Narrator').map((s) => s.speaker)).toEqual([
+      'Alice',
+      'Bob',
+      'Bob',
+    ]);
+  });
+});
+
 describe('parseScript — determiners and possessives', () => {
   it('names the noun after "our" / "her" instead of casting the determiner', () => {
     const r = parseScript('"Welcome," said our host.\n"Thanks," her mother replied.');
