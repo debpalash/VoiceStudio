@@ -34,7 +34,8 @@ describe('StorySpeed', () => {
     expect(slider).toHaveAttribute('max', '2');
     fireEvent.change(slider, { target: { value: '1.8' } });
     expect(spy).toHaveBeenCalledWith({ globalSpeed: 1.8 });
-    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('button', { name: i18n.t('stories.global_speed_apply') })).toBeNull();
+    screen.getByRole('button', { name: i18n.t('stories.speedHint') });
   });
 
   it('clears every per-line speed from the reset button', () => {
@@ -48,6 +49,15 @@ describe('StorySpeed', () => {
   it('locks the controls while the page is busy', () => {
     render(<StorySpeed draft={draftWith([mk('a', 1.1)])} disabled onChange={vi.fn()} />);
     expect(screen.getByLabelText(i18n.t('stories.global_speed'))).toBeDisabled();
-    expect(screen.getByRole('button')).toBeDisabled();
+    const reset = screen.getByRole('button', { name: i18n.t('stories.global_speed_apply') });
+    expect(reset.getAttribute('aria-disabled')).toBe('true');
+    // The help tip still opens from the keyboard while busy.
+    const help = screen.getAllByRole('button').filter((button) => button !== reset);
+    expect(help.length).toBeGreaterThan(0);
+    for (const button of help) {
+      expect(button.matches(':disabled')).toBe(false);
+      // Nor announced as unavailable through an aria-disabled ancestor.
+      expect(button.closest('[aria-disabled="true"]')).toBeNull();
+    }
   });
 });

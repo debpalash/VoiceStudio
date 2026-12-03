@@ -31,15 +31,18 @@ export function normalizeSpeaker(raw) {
     .join(' ');
 }
 
+// "said our host" / "her mother asked": skip the determiner, keep the noun.
+const DET = '(?:(?:the|a|an|our|my|his|her|their|your)\\s+)?';
+
 function attributionName(before, after) {
   const V = TAG_VERBS;
   const tests = [
-    new RegExp(`^[\\s,]*(?:${V})\\s+(?:the\\s+)?([A-Za-z][A-Za-z'-]*)`, 'i'), // "," asked the fox
-    new RegExp(`^[\\s,]*(?:the\\s+)?([A-Za-z][A-Za-z'-]*)\\s+(?:${V})`, 'i'), // "," the owl said
+    new RegExp(`^[\\s,]*(?:${V})\\s+${DET}([A-Za-z][A-Za-z'-]*)`, 'i'), // "," asked the fox
+    new RegExp(`^[\\s,]*${DET}([A-Za-z][A-Za-z'-]*)\\s+(?:${V})`, 'i'), // "," the owl said
   ].map((re) => after.match(re));
   const before2 = [
-    new RegExp(`(?:the\\s+)?([A-Za-z][A-Za-z'-]*)\\s+(?:${V})\\s*[,:]?\\s*$`, 'i'), // The fox asked,
-    new RegExp(`(?:${V})\\s+(?:the\\s+)?([A-Za-z][A-Za-z'-]*)\\s*[,:]?\\s*$`, 'i'), // asked the fox,
+    new RegExp(`${DET}([A-Za-z][A-Za-z'-]*)\\s+(?:${V})\\s*[,:]?\\s*$`, 'i'), // The fox asked,
+    new RegExp(`(?:${V})\\s+${DET}([A-Za-z][A-Za-z'-]*)\\s*[,:]?\\s*$`, 'i'), // asked the fox,
   ].map((re) => before.match(re));
   const hit = [...tests, ...before2].find(Boolean);
   return hit ? hit[1] : null;
@@ -118,6 +121,68 @@ export function parseTaggedScript(text) {
   return out;
 }
 
+const FIRST_PERSON = new Set(['i', 'me', 'my', 'we', 'us', 'our']);
+const PRONOUNS = new Set([
+  'he',
+  'she',
+  'they',
+  'him',
+  'her',
+  'his',
+  'them',
+  'their',
+  'you',
+  'your',
+  'it',
+  'one',
+  'someone',
+]);
+
+/**
+ * How a speaker name refers to someone: 'first' for the narrator's own voice
+ * (I, we, our), 'other' for a pronoun naming no one (she, him, their), or null
+ * for a real name. Older auto-casts stored such words as cast members.
+ */
+export function pronounReference(name) {
+  const key = String(name || '')
+    .trim()
+    .toLowerCase();
+  if (FIRST_PERSON.has(key)) return 'first';
+  if (PRONOUNS.has(key)) return 'other';
+  return null;
+}
+
+const SCREENPLAY_LINE = /^([A-Za-z][A-Za-z0-9 ._'-]{0,30}):\s+(.+)$/;
+
+/**
+ * Decide which `Label:` prefixes are speakers. Any short `Words: text` line
+ * matches the screenplay shape, so prose, notes and changelogs ("Smaller
+ * install: removed …") would otherwise invent a cast member per line. A label
+ * is a speaker when it is written in capitals (screenplay convention), when it
+ * labels more than one line, or when it looks like a name (up to three
+ * capitalised words) in text where most lines are labelled.
+ */
+function screenplayLabels(paras) {
+  const counts = new Map();
+  let labelled = 0;
+  for (const para of paras) {
+    const m = para.match(SCREENPLAY_LINE);
+    if (!m || /^https?$/i.test(m[1].trim())) continue;
+    labelled += 1;
+    const key = normalizeSpeaker(m[1]);
+    counts.set(key, (counts.get(key) || 0) + 1);
+  }
+  const dialogue = labelled * 2 >= paras.length;
+  return (raw) => {
+    const label = raw.trim();
+    if (/^https?$/i.test(label)) return false;
+    if (/[A-Z]/.test(label) && label === label.toUpperCase()) return true;
+    if ((counts.get(normalizeSpeaker(label)) || 0) > 1) return true;
+    const words = label.split(/\s+/);
+    return dialogue && words.length <= 3 && words.every((w) => /^[A-Z]/.test(w));
+  };
+}
+
 export function parseScript(text) {
   const out = [];
   const src = String(text || '')
@@ -135,11 +200,27 @@ export function parseScript(text) {
     .map((s) => s.trim())
     .filter(Boolean);
 
+  const isSpeakerLabel = screenplayLabels(paras);
+  // "she said" / "he asked" name no one: the quote goes to the most recently
+  // named speaker instead of inventing a cast member called "She". First
+  // person ("I said") is the narrator's own voice.
+  let lastNamed = null;
+  const resolveSpeaker = (name) => {
+    if (!name) return 'Narrator';
+    const reference = pronounReference(name);
+    if (reference === 'first') return 'Narrator';
+    if (reference === 'other') return lastNamed || 'Narrator';
+    const speaker = normalizeSpeaker(name);
+    // An explicit NARRATOR: line is not someone a later "she said" refers to.
+    if (speaker !== 'Narrator') lastNamed = speaker;
+    return speaker;
+  };
   for (const para of paras) {
     // 1. Screenplay "NAME: dialogue" (avoid matching URLs like http://…)
-    const sp = para.match(/^([A-Za-z][A-Za-z0-9 ._'-]{0,30}):\s+(.+)$/);
-    if (sp && !/^https?$/i.test(sp[1].trim())) {
-      out.push({ speaker: normalizeSpeaker(sp[1]), text: sp[2].trim() });
+    const sp = para.match(SCREENPLAY_LINE);
+    if (sp && isSpeakerLabel(sp[1])) {
+      // Through resolveSpeaker so a later "she said" refers to this speaker.
+      out.push({ speaker: resolveSpeaker(sp[1]), text: sp[2].trim() });
       continue;
     }
 
@@ -156,7 +237,11 @@ export function parseScript(text) {
       const after = para.slice(quoteRe.lastIndex);
       if (before.trim()) segs.push({ speaker: 'Narrator', text: before.trim() });
       const name = attributionName(before, after);
-      if (quote) segs.push({ speaker: name ? normalizeSpeaker(name) : 'Narrator', text: quote });
+      if (quote)
+        segs.push({
+          speaker: resolveSpeaker(name),
+          text: quote,
+        });
       last = quoteRe.lastIndex;
     }
     if (!found) {

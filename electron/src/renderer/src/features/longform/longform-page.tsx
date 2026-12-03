@@ -35,6 +35,8 @@ import {
   validateScript,
 } from '@shared/utils/audiobookScript';
 import { BookSettings } from './book-settings';
+import { IconAction, InfoTip } from './story-chips';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { duplicateWords } from './book-options';
 import { useMemo, useRef, useState } from 'react';
 import { useEngines } from '@/hooks/use-engines';
@@ -385,45 +387,51 @@ export function LongformPage({ mode }: { mode: Mode }) {
                 <h2 className="flex items-center gap-2 text-sm font-medium">
                   <BookOpenTextIcon className="size-4 text-muted-foreground" />
                   {t('clone.script')}
+                  <InfoTip
+                    text={t(mode === 'stories' ? 'stories.scriptSubtitle' : 'audiobook.subtitle')}
+                  />
                 </h2>
-                <p className="mt-1 text-xs text-muted-foreground">
-                  {t(mode === 'stories' ? 'stories.scriptSubtitle' : 'audiobook.subtitle')}
-                </p>
               </div>
               <div className="flex min-w-0 flex-wrap items-center gap-1">
-                <label
-                  className={cn(
-                    buttonVariants({ variant: 'outline', size: 'sm' }),
-                    'has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:disabled]:opacity-50',
-                  )}
-                >
-                  <ImportIcon />
-                  {t('audiobook.import')}
-                  <input
-                    aria-label={t('audiobook.import')}
-                    type="file"
-                    accept={
-                      mode === 'stories' ? '.txt,.md,.srt,.vtt,.epub,.pdf' : '.txt,.md,.epub,.pdf'
+                <Tooltip>
+                  <TooltipTrigger
+                    render={
+                      <label
+                        className={cn(
+                          buttonVariants({ variant: 'ghost', size: 'icon-sm' }),
+                          'has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring has-[:disabled]:opacity-50',
+                        )}
+                      />
                     }
-                    disabled={locked}
-                    className="sr-only"
-                    onChange={(e) => {
-                      const file = e.target.files?.[0];
-                      e.target.value = '';
-                      if (file) void importFile(file);
-                    }}
-                  />
-                </label>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  title={t('stories.clearScriptHint')}
+                  >
+                    <ImportIcon />
+                    <input
+                      aria-label={t('audiobook.import')}
+                      type="file"
+                      accept={
+                        mode === 'stories' ? '.txt,.md,.srt,.vtt,.epub,.pdf' : '.txt,.md,.epub,.pdf'
+                      }
+                      disabled={locked}
+                      className="sr-only"
+                      onChange={(e) => {
+                        const file = e.target.files?.[0];
+                        e.target.value = '';
+                        if (file) void importFile(file);
+                      }}
+                    />
+                  </TooltipTrigger>
+                  <TooltipContent surface="theme" side="top">
+                    {t('audiobook.import')}
+                  </TooltipContent>
+                </Tooltip>
+                <IconAction
+                  size="icon-sm"
+                  label={t('stories.clearScript')}
+                  description={t('stories.clearScriptHint')}
+                  icon={Trash2Icon}
                   disabled={resetIsUnavailable}
                   onClick={() => setScriptResetRequested(true)}
-                >
-                  <Trash2Icon />
-                  {t('stories.clearScript')}
-                </Button>
+                />
                 <ConfirmDialog
                   open={scriptResetRequested}
                   onOpenChange={(nextOpen) => setScriptResetRequested(nextOpen)}

@@ -1,4 +1,5 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
+import { useState } from 'react';
 import { expect, it, vi } from 'vitest';
 import i18n from '@/i18n';
 
@@ -7,7 +8,8 @@ vi.mock('./story-preview', () => ({ previewStoryLine: vi.fn() }));
 vi.mock('./story-stems', () => ({ StoryStems: () => null }));
 vi.mock('@/components/pipeline-failure', () => ({ PipelineFailure: () => null }));
 
-import { StoryEditor } from './story-editor';
+import { formatTimecode, lineStartTimes, speakerChangeFlags, StoryEditor } from './story-editor';
+import { castColor } from './cast-color';
 import { blankLongformDraft, type Draft } from './longform-session';
 
 const profiles = [
@@ -55,7 +57,7 @@ it('auto-sizes line text instead of a tall resizable box', () => {
   expect(classes).not.toContain('min-h-24');
 });
 
-it('shows one chip row: speaker, effective voice, and speed only when overridden', () => {
+it('keeps default voice and speed in the toolbar and shows only overrides under the text', () => {
   const draft = draftWith(
     [
       { id: 'a', text: 'Hello.', profileId: null, character: 'mara' },
@@ -90,6 +92,50 @@ it('shows one chip row: speaker, effective voice, and speed only when overridden
     name: i18n.t('stories.toneChip', { speed: '1.25×' }),
   });
   expect(secondTone.textContent).toBe('1.25×');
+
+  const toolbar = (block: HTMLElement) =>
+    within(block).getByRole('toolbar', { name: i18n.t('stories.lineActions') });
+  expect(first.querySelector('[data-slot="line-overrides"]')).toBeNull();
+  expect(toolbar(first).contains(firstTone)).toBe(true);
+  const overrides = second.querySelector<HTMLElement>('[data-slot="line-overrides"]');
+  expect(overrides?.contains(secondTone)).toBe(true);
+  expect(toolbar(second).contains(secondTone)).toBe(false);
+});
+
+it('names the speaker only when it changes and tints its bar with the cast colour', () => {
+  const lines: Draft['lines'] = [
+    { id: 'a', text: 'One.', profileId: null, character: 'mara' },
+    { id: 'b', text: 'Two.', profileId: null, character: 'mara' },
+    { id: 'c', text: 'Three.', profileId: null, character: 'ben' },
+    { id: 'h', text: '# Two', profileId: null },
+    { id: 'd', text: 'Four.', profileId: null, character: 'ben' },
+    { id: 'e', text: 'Five.', profileId: null },
+  ];
+  expect(speakerChangeFlags(lines)).toEqual([true, false, true, false, true, true]);
+  const cast = [
+    { id: 'mara', name: 'Mara', profileId: null },
+    { id: 'ben', name: 'Ben', profileId: null },
+  ];
+  const { container } = render(
+    <StoryEditor
+      draft={draftWith(lines, cast)}
+      profiles={profiles}
+      disabled={false}
+      onChange={vi.fn()}
+    />,
+  );
+  const blocks = Array.from(
+    container.querySelectorAll<HTMLElement>('[data-slot="story-block"][data-kind="line"]'),
+  );
+  const speaker = (block: HTMLElement) =>
+    within(block).getByRole('button', { name: /^Speaker|Mara|Ben/ });
+  expect(speaker(blocks[0]).className).not.toContain('opacity-0');
+  expect(speaker(blocks[1]).className).toContain('opacity-0');
+  const bar = (block: HTMLElement) =>
+    block.querySelector<HTMLElement>('[data-slot="speaker-bar"]')?.style.backgroundColor;
+  expect(bar(blocks[0])).toBe(bar(blocks[1]));
+  expect(bar(blocks[2])).not.toBe(bar(blocks[0]));
+  expect(bar(blocks[4])).toBe('');
 });
 
 it('names a removed voice profile as unavailable instead of a fallback voice', () => {
@@ -144,10 +190,111 @@ it('keeps line actions in a labelled toolbar that appears on hover and keyboard 
     within(toolbars[1]).getByRole('button', { name: i18n.t(`stories.${key}`) });
   expect(
     within(toolbars[0]).getByRole('button', { name: i18n.t('stories.moveUp') }),
-  ).toBeDisabled();
+  ).toHaveAttribute('aria-disabled', 'true');
   fireEvent.click(within(toolbars[1]).getByRole('button', { name: i18n.t('stories.moveUp') }));
   expect(onChange.mock.calls[0][0].lines.map((line: { id: string }) => line.id)).toEqual([
     'b',
     'a',
   ]);
+});
+
+it('estimates each line start from its words and speed, skipping chapter headings', () => {
+  const words = (n: number) => Array.from({ length: n }, () => 'word').join(' ');
+  const lines: Draft['lines'] = [
+    { id: 'h', text: '# One', profileId: null },
+    { id: 'a', text: words(150), profileId: null },
+    { id: 'b', text: words(150), profileId: null, speed: 2 },
+    { id: 'c', text: 'Last.', profileId: null },
+  ];
+  const [h, a, b, c] = lineStartTimes(lines, 1);
+  expect([h, a]).toEqual([0, 0]);
+  expect(b).toBeGreaterThan(0);
+  // The same words at double speed take half as long.
+  expect(c - b).toBeCloseTo(b / 2);
+  expect(formatTimecode(65)).toBe('1:05');
+  expect(formatTimecode(3725)).toBe('1:02:05');
+});
+
+it('keeps the narrator neutral so colours mark the characters', () => {
+  const cast = [
+    { id: 'narrator', name: 'Narrator', profileId: null },
+    { id: 'mara', name: 'Mara', profileId: null },
+  ];
+  expect(castColor(cast, 'narrator')).toBeUndefined();
+  expect(castColor(cast, 'mara')).toBe(castColor([cast[1]], 'mara'));
+});
+
+it('folds the auto-cast panel away after casting and keeps the result visible', () => {
+  const draft = draftWith([]);
+  draft.importText = 'MARA: Hello.\nBEN: Hi.';
+  const onChange = vi.fn();
+  const { container } = render(
+    <StoryEditor draft={draft} profiles={profiles} disabled={false} onChange={onChange} />,
+  );
+  const panel = container.querySelector('details')!;
+  expect(panel.open).toBe(true);
+  fireEvent.click(screen.getByRole('button', { name: i18n.t('stories.autocast') }));
+  expect(onChange).toHaveBeenCalled();
+  expect(panel.open).toBe(false);
+  expect(screen.getByRole('status').textContent).not.toBe('');
+});
+
+it('offers to fold pronoun cast members left by older auto-casts into real speakers', () => {
+  const draft = draftWith(
+    [
+      { id: 'a', text: 'Very good.', profileId: null, character: 'jan' },
+      { id: 'b', text: 'Indeed.', profileId: null, character: 'she' },
+    ],
+    [
+      { id: 'jan', name: 'Jan', profileId: null },
+      { id: 'she', name: 'She', profileId: null },
+    ],
+  );
+  const onChange = vi.fn();
+  render(<StoryEditor draft={draft} profiles={profiles} disabled={false} onChange={onChange} />);
+  screen.getByText(i18n.t('stories.pronounCast', { names: 'She' }));
+  fireEvent.click(screen.getByRole('button', { name: i18n.t('stories.pronounCastFix') }));
+  expect(onChange).toHaveBeenCalledWith({
+    cast: [draft.cast[0]],
+    lines: [draft.lines[0], { ...draft.lines[1], character: 'jan' }],
+  });
+});
+
+it('keeps the speed popup open while a first speed is set', () => {
+  function Harness() {
+    const [draft, setDraft] = useState(() =>
+      draftWith([{ id: 'a', text: 'Hello.', profileId: null }]),
+    );
+    return (
+      <StoryEditor
+        draft={draft}
+        profiles={profiles}
+        disabled={false}
+        onChange={(patch) => setDraft((d) => ({ ...d, ...patch }))}
+      />
+    );
+  }
+  render(<Harness />);
+  fireEvent.click(
+    screen.getByRole('button', { name: i18n.t('stories.toneChip', { speed: '1.00×' }) }),
+  );
+  fireEvent.change(screen.getByRole('slider', { name: i18n.t('stories.speed') }), {
+    target: { value: '1.2' },
+  });
+  fireEvent.change(screen.getByRole('slider', { name: i18n.t('stories.speed') }), {
+    target: { value: '1.3' },
+  });
+  expect(
+    (screen.getByRole('slider', { name: i18n.t('stories.speed') }) as HTMLInputElement).value,
+  ).toBe('1.3');
+});
+
+it('treats consecutive legacy lines without a speaker as one speaker', () => {
+  expect(
+    speakerChangeFlags([
+      { id: 'a', text: 'One.', profileId: null, character: null as unknown as undefined },
+      { id: 'b', text: 'Two.', profileId: null, character: null as unknown as undefined },
+      { id: 'c', text: 'Three.', profileId: null },
+    ]),
+  ).toEqual([true, false, false]);
 });

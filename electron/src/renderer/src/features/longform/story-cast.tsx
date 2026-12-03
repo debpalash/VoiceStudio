@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { FingerprintIcon, PlusIcon, TrashIcon, UsersIcon } from 'lucide-react';
 import { ChipPopover, ChoiceList } from './story-chips';
 import { SettingsSection } from './settings-section';
+import { castColor } from './cast-color';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import type { Draft } from './longform-session';
@@ -31,6 +32,11 @@ export function StoryCast({ draft, profiles, disabled, onChange }: Props) {
           : t('stories.defaultVoice');
         return (
           <div key={character.id} data-slot="cast-member" className="flex items-center gap-1">
+            <span
+              aria-hidden="true"
+              className="size-2.5 shrink-0 rounded-full bg-muted-foreground/40"
+              style={{ backgroundColor: castColor(draft.cast, character.id) }}
+            />
             <Input
               aria-label={t('stories.characterName')}
               className="h-8 min-w-0 flex-1"

@@ -15,6 +15,7 @@ import { PipelineFailure } from '@/components/pipeline-failure';
 import { apiJson, describeError } from '@/lib/api/client';
 import { metadataFields, duplicateWords } from './book-options';
 import type { Draft } from './longform-session';
+import { revokeObjectUrl } from '@/lib/audio/object-url';
 export function BookSettings({
   draft,
   disabled,
@@ -36,7 +37,7 @@ export function BookSettings({
   useEffect(() => () => controller.current?.abort(), []);
   useEffect(
     () => () => {
-      if (preview) URL.revokeObjectURL(preview);
+      if (preview) revokeObjectUrl(preview);
     },
     [preview],
   );
@@ -67,8 +68,10 @@ export function BookSettings({
       }
     }
   };
+  // A fragment, not a wrapper: the setup pane styles its direct child sections
+  // as one flat list, so a wrapper would leave these as boxed cards.
   return (
-    <div className="space-y-3">
+    <>
       <SettingsSection title={t('audiobook.details')} icon={ImageIcon}>
         {metadataFields.map((field) => (
           <label key={field} className="block space-y-1 text-xs text-muted-foreground">
@@ -222,6 +225,6 @@ export function BookSettings({
           )}
         </SettingsSection>
       )}
-    </div>
+    </>
   );
 }
