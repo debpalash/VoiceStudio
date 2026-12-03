@@ -48,7 +48,8 @@ export function useDubTranscriptRows({
     count: session.segments.length,
     getScrollElement: () => mainScroll.current,
     estimateSize: () => 88,
-    overscan: 12,
+    // Rows are heavy (editors, takes, pickers); each extra one costs every visit.
+    overscan: 4,
     getItemKey: (index) => session.segments[index]?.id ?? index,
     scrollMargin: segmentScrollMargin,
   });

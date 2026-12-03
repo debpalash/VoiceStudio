@@ -1,5 +1,6 @@
 import { CopyIcon, ExternalLinkIcon, LoaderCircleIcon, RefreshCwIcon } from 'lucide-react';
 import { lazy, Suspense } from 'react';
+import { AfterPaint } from '@/hooks/use-after-paint';
 import { useQuery } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -126,9 +127,12 @@ export function OpenApiSettings() {
         </main>
       ) : (
         <div className="isolate min-h-0 min-w-0 flex-1 overflow-auto bg-background [&_.scalar-app]:min-h-full">
-          <Suspense fallback={<LoadingReference />}>
-            <ScalarApiReference spec={spec.data} />
-          </Suspense>
+          {/* The reference takes ~0.5 s to build; show the page and a loading state first. */}
+          <AfterPaint fallback={<LoadingReference />}>
+            <Suspense fallback={<LoadingReference />}>
+              <ScalarApiReference spec={spec.data} />
+            </Suspense>
+          </AfterPaint>
         </div>
       )}
     </div>

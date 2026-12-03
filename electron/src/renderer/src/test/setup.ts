@@ -13,3 +13,8 @@ if (typeof Element !== 'undefined' && !Element.prototype.scrollIntoView) {
 
 // Type-only: keeps jest-dom's matcher types on `vitest`'s Assertion.
 import type {} from '@testing-library/jest-dom/vitest';
+
+// Pages defer heavy regions until after their first paint; tests assert the
+// finished page, so render it at once.
+import { setAfterPaintDeferred } from '@/hooks/use-after-paint';
+setAfterPaintDeferred(false);

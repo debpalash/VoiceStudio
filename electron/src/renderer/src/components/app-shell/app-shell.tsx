@@ -10,6 +10,8 @@ import { useBackendStatus } from '@/hooks/use-backend-status';
 import { AccountCorner } from './account-corner';
 import { AnalyticsConsentBanner } from '@/components/analytics-consent';
 import { NowPlayingDock } from '@/components/now-playing-dock';
+import { KEPT_PATHS, KeepAliveOutlet } from './keep-alive-outlet';
+import { Activity, useState } from 'react';
 
 export function AppShell() {
   const backend = useBackendStatus();
@@ -17,6 +19,10 @@ export function AppShell() {
     select: (state) => state.location.pathname,
   });
   const shellOnly = pathname.startsWith('/settings') || pathname === '/pro';
+  // Once a kept page (Dubbing) exists, the workspace stays mounted, hidden,
+  // while Settings or Pro shows, so going back doesn't rebuild that page.
+  const [keeping, setKeeping] = useState(false);
+  if (!keeping && KEPT_PATHS.includes(pathname)) setKeeping(true);
   // Settings pads its own header (account-corner-safe); every other page, /pro
   // included, gets the shared clearance so its search button never sits under
   // the account corner and notifications bell.
@@ -30,7 +36,7 @@ export function AppShell() {
       )}
     >
       <div className="flex min-h-0 flex-1">
-        {shellOnly ? (
+        {shellOnly && (
           <>
             <CommandPalette />
             <WorkspaceSidebar />
@@ -44,21 +50,24 @@ export function AppShell() {
               <RepairAgentDock />
             </SettingsWorkspace>
           </>
-        ) : (
-          <BackendGate repairDock={<RepairAgentDock />}>
-            <CommandPalette />
-            <WorkspaceSidebar />
-            <ContextSidebar />
-            <main
-              data-slot="workspace-content"
-              className="@container relative flex min-w-0 flex-1 flex-col overflow-hidden"
-            >
-              <div className="min-h-0 flex-1 overflow-hidden">
-                <Outlet />
-              </div>
-              <RepairAgentDock />
-            </main>
-          </BackendGate>
+        )}
+        {(!shellOnly || keeping) && (
+          <Activity mode={shellOnly ? 'hidden' : 'visible'}>
+            <BackendGate repairDock={<RepairAgentDock />}>
+              <CommandPalette />
+              <WorkspaceSidebar />
+              <ContextSidebar />
+              <main
+                data-slot="workspace-content"
+                className="@container relative flex min-w-0 flex-1 flex-col overflow-hidden"
+              >
+                <div className="min-h-0 flex-1 overflow-hidden">
+                  <KeepAliveOutlet parked={shellOnly} />
+                </div>
+                <RepairAgentDock />
+              </main>
+            </BackendGate>
+          </Activity>
         )}
       </div>
       <AnalyticsConsentBanner />
