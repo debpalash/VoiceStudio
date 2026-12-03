@@ -41,6 +41,58 @@ type Gesture = {
 
 const formatTime = (seconds: number) => formatTimestamp(seconds, { decimals: 1 });
 
+/** Above this many cues in reach, only grabbable cues get an element of their own. */
+export const TIMELINE_ELEMENT_LIMIT = 120;
+/** Narrower cues cannot start a drag (see `begin`), so they lose nothing on the canvas. */
+const GRAB_MIN_PX = 16;
+/** A click this close to a painted cue selects it; at fit-all zoom cues can be under a pixel. */
+const PAINTED_HIT_PX = 3;
+
+/**
+ * Indexes of the cues that render as elements. Every cue used to be an element,
+ * so a long dub mounted thousands of them on each visit to Dubbing. Within the
+ * visible stretch (plus a viewport either side) all cues stay elements until
+ * there are more than TIMELINE_ELEMENT_LIMIT; past that, only cues wide enough
+ * to drag do, and the rest are painted. `keep` (focus, selection, a live drag)
+ * always renders so keyboard focus and editing never land on a painted cue.
+ */
+export function timelineElementIndexes(
+  segments: readonly { id: string; start: number; end: number }[],
+  {
+    duration,
+    width,
+    viewStart,
+    viewEnd,
+    keep,
+  }: {
+    duration: number;
+    width: number;
+    viewStart: number;
+    viewEnd: number;
+    keep: ReadonlySet<string>;
+  },
+): number[] {
+  const pad = Math.max(0, viewEnd - viewStart);
+  const from = viewStart - pad;
+  const to = viewEnd + pad;
+  const near: number[] = [];
+  segments.forEach((segment, index) => {
+    if (segment.end >= from && segment.start <= to) near.push(index);
+  });
+  const shown =
+    near.length <= TIMELINE_ELEMENT_LIMIT
+      ? near
+      : near.filter((index) => {
+          const segment = segments[index];
+          return ((segment.end - segment.start) / duration) * width >= GRAB_MIN_PX;
+        });
+  const indexes = new Set(shown);
+  segments.forEach((segment, index) => {
+    if (keep.has(segment.id)) indexes.add(index);
+  });
+  return [...indexes].sort((a, b) => a - b);
+}
+
 export function DubTimeline({
   segments,
   disabled,
@@ -103,6 +155,9 @@ export function DubTimeline({
   } | null>(null);
   const [focusId, setFocusId] = useState<string | null>(selectedId || segments[0]?.id || null);
   const [editMode, setEditMode] = useState(false);
+  const segmentCanvas = useRef<HTMLCanvasElement>(null);
+  const paletteRef = useRef<HTMLSpanElement>(null);
+  const [scroll, setScroll] = useState<{ left: number; width: number } | null>(null);
   const fitted = useMemo(() => {
     if (!canPlay || !playbackBounds) return [];
     return segments.flatMap((segment) => {
@@ -132,6 +187,113 @@ export function DubTimeline({
     [live, segments],
   );
   const overlaps = useMemo(() => detectOverlaps(effective), [effective]);
+  const elementIndexes = useMemo(() => {
+    const keep = new Set<string>();
+    for (const id of [focusId ?? segments[0]?.id, selectedId, live?.id]) if (id) keep.add(id);
+    const hostWidth = Math.max(1, timelineWidth);
+    // Until the viewport has a size (first frame, hidden), treat all of it as in view.
+    const view = scroll && scroll.width > 0 ? scroll : null;
+    return timelineElementIndexes(effective, {
+      duration,
+      width: hostWidth,
+      viewStart: view ? (view.left / hostWidth) * duration : 0,
+      viewEnd: view ? ((view.left + view.width) / hostWidth) * duration : duration,
+      keep,
+    });
+  }, [duration, effective, focusId, live?.id, scroll, segments, selectedId, timelineWidth]);
+  const painted = useMemo(() => {
+    const elements = new Set(elementIndexes);
+    return effective.flatMap((_, index) => (elements.has(index) ? [] : [index]));
+  }, [effective, elementIndexes]);
+
+  useEffect(() => {
+    const element = viewport.current;
+    if (!element) return;
+    let frame = 0;
+    const read = () => {
+      frame = 0;
+      setScroll((current) =>
+        current?.left === element.scrollLeft && current.width === element.clientWidth
+          ? current
+          : { left: element.scrollLeft, width: element.clientWidth },
+      );
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(read);
+    };
+    read();
+    element.addEventListener('scroll', schedule, { passive: true });
+    const observer = new ResizeObserver(schedule);
+    observer.observe(element);
+    return () => {
+      element.removeEventListener('scroll', schedule);
+      observer.disconnect();
+      if (frame) cancelAnimationFrame(frame);
+    };
+  }, []);
+
+  useEffect(() => {
+    const canvas = segmentCanvas.current;
+    const container = host.current;
+    const palette = paletteRef.current;
+    if (!canvas || !container || !palette) return;
+    const draw = () => {
+      const width = container.clientWidth;
+      const height = container.clientHeight;
+      const dpr = window.devicePixelRatio || 1;
+      canvas.width = Math.min(8192, Math.max(1, Math.round(width * dpr)));
+      canvas.height = Math.max(1, Math.round(height * dpr));
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      const context = canvas.getContext('2d');
+      if (!context) return;
+      context.clearRect(0, 0, canvas.width, canvas.height);
+      if (!painted.length) return;
+      const colors: Record<string, string> = {};
+      for (const swatch of palette.children)
+        colors[(swatch as HTMLElement).dataset.tone ?? ''] = getComputedStyle(swatch).color;
+      const inset = 4 * dpr;
+      for (const index of painted) {
+        const segment = effective[index];
+        const tone = overlaps.has(segment.id)
+          ? 'overlap'
+          : (issueSeverities?.get(segment.id) ?? (readyIds?.has(segment.id) ? 'ready' : 'cue'));
+        context.fillStyle = colors[tone] ?? colors.cue;
+        const x = (segment.start / duration) * canvas.width;
+        const w = ((segment.end - segment.start) / duration) * canvas.width;
+        context.fillRect(x, inset, Math.max(1, w), Math.max(1, canvas.height - inset * 2));
+      }
+    };
+    draw();
+    const observer = new ResizeObserver(draw);
+    observer.observe(container);
+    const themeObserver = new MutationObserver(draw);
+    themeObserver.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['class', 'data-theme', 'style'],
+    });
+    return () => {
+      observer.disconnect();
+      themeObserver.disconnect();
+    };
+  }, [duration, effective, issueSeverities, overlaps, painted, readyIds]);
+
+  /** The painted cue under a click, if any; element cues handle their own events. */
+  const paintedHit = (event: React.MouseEvent<HTMLDivElement>) => {
+    if ((event.target as HTMLElement).closest('[data-timeline-segment]')) return null;
+    const bounds = event.currentTarget.getBoundingClientRect();
+    if (!painted.length || bounds.width <= 0) return null;
+    const time = ((event.clientX - bounds.left) / bounds.width) * duration;
+    const tolerance = (PAINTED_HIT_PX / bounds.width) * duration;
+    let best: { index: number; distance: number } | null = null;
+    for (const index of painted) {
+      const segment = effective[index];
+      const distance =
+        time < segment.start ? segment.start - time : time > segment.end ? time - segment.end : 0;
+      if (distance <= tolerance && (!best || distance < best.distance)) best = { index, distance };
+    }
+    return best ? effective[best.index] : null;
+  };
 
   useEffect(() => {
     if (focusId && segments.some((segment) => segment.id === focusId)) return;
@@ -400,6 +562,11 @@ export function DubTimeline({
           aria-label={t('segmentEditing.timeline')}
           aria-orientation="horizontal"
           onClick={(event) => {
+            const hit = paintedHit(event);
+            if (hit) {
+              selectAndFocus(hit.id);
+              return;
+            }
             if (!canScrub || (event.target as HTMLElement).closest('[data-timeline-segment]')) return;
             const bounds = event.currentTarget.getBoundingClientRect();
             if (bounds.width > 0)
@@ -409,6 +576,10 @@ export function DubTimeline({
                 { track: playbackTrack, mediaSource: playbackMediaSource, deferClamping: true },
               );
           }}
+          onDoubleClick={(event) => {
+            const hit = paintedHit(event);
+            if (hit) playCue(hit);
+          }}
           className="relative h-12 touch-none overflow-hidden rounded-lg border border-border/50 bg-muted/20 [background-image:repeating-linear-gradient(90deg,transparent_0,transparent_calc(10%_-_1px),color-mix(in_oklch,var(--border),transparent_55%)_10%)] [@media(max-height:700px)]:h-9"
         >
           <canvas
@@ -416,6 +587,19 @@ export function DubTimeline({
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 text-muted-foreground/45"
           />
+          <canvas
+            ref={segmentCanvas}
+            aria-hidden="true"
+            data-slot="timeline-painted-cues"
+            className="pointer-events-none absolute inset-0"
+          />
+          <span ref={paletteRef} aria-hidden="true" hidden>
+            <span data-tone="cue" className="text-primary/30" />
+            <span data-tone="ready" className="text-primary/25" />
+            <span data-tone="warning" className="text-warning/60" />
+            <span data-tone="error" className="text-destructive/60" />
+            <span data-tone="overlap" className="text-destructive/20" />
+          </span>
           {playback.duration > 0 && (
             <span
               aria-hidden="true"
@@ -434,7 +618,9 @@ export function DubTimeline({
               style={{ left: `${(start / duration) * 100}%`, width: `${((end - start) / duration) * 100}%` }}
             />
           ))}
-          {effective.map((segment, index) => (
+          {elementIndexes.map((index) => {
+            const segment = effective[index];
+            return (
             <div
               key={segment.id}
               ref={(element) => {
@@ -446,6 +632,8 @@ export function DubTimeline({
               data-timeline-segment={segment.id}
               aria-label={`${t('clone.text_label')} ${index + 1}, ${formatTime(segment.start)} - ${formatTime(segment.end)}`}
               aria-selected={selectedId === segment.id}
+              aria-posinset={index + 1}
+              aria-setsize={effective.length}
               onClick={() => selectAndFocus(segment.id)}
               onDoubleClick={() => playCue(segment)}
               onKeyDown={(event) => nudge(event, index)}
@@ -534,7 +722,8 @@ export function DubTimeline({
                 />
               )}
             </div>
-          ))}
+            );
+          })}
         </div>
       </div>
       <div className="mt-1 flex items-center justify-between font-mono text-[10px] text-muted-foreground tabular-nums">
