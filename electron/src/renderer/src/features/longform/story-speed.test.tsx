@@ -49,8 +49,11 @@ describe('StorySpeed', () => {
   it('locks the controls while the page is busy', () => {
     render(<StorySpeed draft={draftWith([mk('a', 1.1)])} disabled onChange={vi.fn()} />);
     expect(screen.getByLabelText(i18n.t('stories.global_speed'))).toBeDisabled();
-    expect(
-      screen.getByRole('button', { name: i18n.t('stories.global_speed_apply') }),
-    ).toBeDisabled();
+    const reset = screen.getByRole('button', { name: i18n.t('stories.global_speed_apply') });
+    expect(reset.getAttribute('aria-disabled')).toBe('true');
+    // The help tip still opens from the keyboard while busy.
+    const help = screen.getAllByRole('button').filter((button) => button !== reset);
+    expect(help.length).toBeGreaterThan(0);
+    for (const button of help) expect(button.matches(':disabled')).toBe(false);
   });
 });

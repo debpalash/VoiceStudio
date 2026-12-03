@@ -27,7 +27,9 @@ export function StorySpeed({
     onChange({ lines: draft.lines.map((l) => ({ ...l, speed: null })) });
 
   return (
-    <fieldset className="grid gap-1.5 border-0 p-0" disabled={disabled}>
+    // Not a disabled fieldset: that would also take the help tip out of the tab
+    // order while busy. The controls that change the story are disabled one by one.
+    <fieldset className="grid gap-1.5 border-0 p-0" aria-disabled={disabled || undefined}>
       <div className="flex items-baseline gap-2 text-xs font-medium text-muted-foreground">
         <TimerIcon className="size-4 self-center" aria-hidden="true" />
         <legend className="float-left p-0">{t('stories.global_speed')}</legend>
@@ -43,6 +45,7 @@ export function StorySpeed({
         aria-label={t('stories.global_speed')}
         title={t('stories.global_speed_hint')}
         value={draft.globalSpeed}
+        disabled={disabled}
         onChange={(e) => onChange({ globalSpeed: Number(e.currentTarget.value) })}
       />
       {overridden > 0 ? (
@@ -53,6 +56,7 @@ export function StorySpeed({
           <IconAction
             label={t('stories.global_speed_apply')}
             icon={RotateCcwIcon}
+            disabled={disabled}
             onClick={clearLineSpeeds}
           />
         </p>
