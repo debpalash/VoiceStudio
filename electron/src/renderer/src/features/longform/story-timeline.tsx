@@ -24,12 +24,10 @@ import type { MediaPlayerInstance } from '@/components/media-player';
 import { requestPlaybackSeek, usePlaybackValue } from '@/lib/audio/playback-clock';
 import { castColor, isNarrator } from './cast-color';
 import { IconAction, InfoTip } from './story-chips';
-import { TimelineTracks, type RoleControls } from './story-timeline-tracks';
+import { TimelineTracks } from './story-timeline-tracks';
 import { useSkimAudio, useSkimming } from './story-skim';
 import {
-  clipAt,
   formatLineTime,
-  roleAudible,
   type DropSlot,
   STORY_PLAYBACK,
   storyTimeline,
@@ -394,56 +392,10 @@ export function StoryTimeline({
   const seek = (seconds: number) => {
     if (canSeek) requestPlaybackSeek(STORY_PLAYBACK, Math.max(0, Math.min(seconds, total)));
   };
-  // Roles, as in Final Cut: mute or solo a speaker's lane while previewing.
-  // Clips play one after another, so silencing the player across a muted
-  // role's clips silences just that role; renders always include everyone.
-  const [muted, setMuted] = useState<ReadonlySet<string>>(() => new Set());
-  const [solo, setSolo] = useState<ReadonlySet<string>>(() => new Set());
-  const flip = (set: ReadonlySet<string>, role: string) => {
-    const next = new Set(set);
-    if (!next.delete(role)) next.add(role);
-    return next;
-  };
-  const roles = useMemo<RoleControls>(
-    () => ({
-      muted,
-      solo,
-      audible: (role) => roleAudible(role, muted, solo),
-      onMute: (role) => setMuted((set) => flip(set, role)),
-      onSolo: (role) => setSolo((set) => flip(set, role)),
-    }),
-    [muted, solo],
-  );
-  // Clip times only match the audio once measured; until then roles can't be silenced.
-  const silencing = canSeek && (muted.size > 0 || solo.size > 0);
-  const audibleAt = (seconds: number) => {
-    const clip = clipAt(timeline.clips, seconds);
-    return !clip || roles.audible(rowOf(clip.character));
-  };
-  const silent = silencing && !audibleAt(time);
-  const silencedByRole = useRef(false);
-  useEffect(() => {
-    const media = player.current;
-    if (!media) return;
-    if (silent && !media.muted) {
-      media.muted = true;
-      silencedByRole.current = true;
-    } else if (!silent && silencedByRole.current) {
-      media.muted = false;
-      silencedByRole.current = false;
-    }
-  }, [silent]);
-  useEffect(
-    () => () => {
-      if (silencedByRole.current && player.current) player.current.muted = false;
-    },
-    [],
-  );
-
   const skimAudio = useSkimAudio(canSeek ? src : null);
   const onSkim = (seconds: number | null) => {
     // While the render plays, the skimmer only shows where you point.
-    if (seconds === null || !player.current?.paused || !audibleAt(seconds)) skimAudio.stop();
+    if (seconds === null || !player.current?.paused) skimAudio.stop();
     else skimAudio.skim(seconds);
   };
 
@@ -485,14 +437,6 @@ export function StoryTimeline({
         </span>
         {!timeline.measured && <InfoTip text={t('stories.timelineEstimate')} />}
         {src && <InfoTip text={t('stories.transportKeys')} />}
-        {silencing && (
-          <span
-            data-slot="timeline-preview-only"
-            className="ms-1 text-[11px] text-muted-foreground"
-          >
-            <InfoTip text={t('stories.previewMuted')} />
-          </span>
-        )}
         {changed > 0 && (
           <span
             data-slot="timeline-changed"
@@ -574,7 +518,6 @@ export function StoryTimeline({
             rowOf={rowOf}
             textOf={textOf}
             peaks={peaks}
-            roles={canSeek ? roles : undefined}
             skimming={skimming}
             onSkim={onSkim}
             onMove={onMoveLine}

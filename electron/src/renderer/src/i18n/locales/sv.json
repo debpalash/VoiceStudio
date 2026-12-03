@@ -1898,7 +1898,7 @@
     "showTimeline": "Visa tidslinje",
     "hideTimeline": "Dölj tidslinje",
     "resizeTimeline": "Ändra tidslinjens storlek",
-    "transportKeys": "Tangenter: Mellanslag spela/paus · J 5 s bakåt · K paus · L spela, igen för snabbare · Home/End · S skumning · Skift+Z anpassa · dra ett klipp, eller Alt+←/→, för att flytta dess rad",
+    "transportKeys": "Tangenter: Mellanslag spela/paus · J 5 s bakåt · K paus · L spela, igen för snabbare · Home/End · S skumning · Skift+Z anpassa · dra ett klipp för att flytta dess rad, eller markera det och tryck Alt+←/→",
     "lineChanged": "Ändrad sedan senaste renderingen",
     "changedSinceRender": "Rader ändrade sedan senaste renderingen: {{count}}",
     "inspector": "Granskare",
@@ -1916,12 +1916,7 @@
     "split_sentences": "Meningar",
     "skimOn": "Slå på skumning (S)",
     "skimOff": "Slå av skumning (S)",
-    "fitTimeline": "Anpassa berättelsen till vyn (Skift+Z)",
-    "muteRole": "Tysta {{name}} i förhandsvisningen",
-    "unmuteRole": "Slå på ljudet för {{name}}",
-    "soloRole": "Solo för {{name}} i förhandsvisningen",
-    "unsoloRole": "Sluta solo för {{name}}",
-    "previewMuted": "Tystade och solo-roller gäller bara förhandsvisningen; renderingar innehåller alla talare."
+    "fitTimeline": "Anpassa berättelsen till vyn (Skift+Z)"
   },
   "audiobook": {
     "cast": "Rollbesättning",

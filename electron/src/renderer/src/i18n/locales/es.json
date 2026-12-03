@@ -1900,7 +1900,7 @@
     "showTimeline": "Mostrar línea de tiempo",
     "hideTimeline": "Ocultar línea de tiempo",
     "resizeTimeline": "Cambiar tamaño de la línea de tiempo",
-    "transportKeys": "Teclas: Espacio reproducir/pausa · J atrás 5 s · K pausa · L reproducir, otra vez más rápido · Inicio/Fin · S skimming · Mayús+Z ajustar · arrastra un clip, o Alt+←/→, para mover su línea",
+    "transportKeys": "Teclas: Espacio reproducir/pausa · J atrás 5 s · K pausa · L reproducir, otra vez más rápido · Inicio/Fin · S skimming · Mayús+Z ajustar · arrastra un clip para mover su línea, o selecciónalo y pulsa Alt+←/→",
     "lineChanged": "Cambiada desde la última generación",
     "changedSinceRender": "Líneas cambiadas desde la última generación: {{count}}",
     "inspector": "Inspector",
@@ -1918,12 +1918,7 @@
     "split_sentences": "Oraciones",
     "skimOn": "Activar el skimming (S)",
     "skimOff": "Desactivar el skimming (S)",
-    "fitTimeline": "Ajustar la historia a la vista (Mayús+Z)",
-    "muteRole": "Silenciar a {{name}} en la vista previa",
-    "unmuteRole": "Reactivar el sonido de {{name}}",
-    "soloRole": "Solo de {{name}} en la vista previa",
-    "unsoloRole": "Quitar el solo de {{name}}",
-    "previewMuted": "Los roles silenciados y en solo solo afectan a la vista previa; los renders incluyen a todos los hablantes."
+    "fitTimeline": "Ajustar la historia a la vista (Mayús+Z)"
   },
   "audiobook": {
     "cast": "Reparto",

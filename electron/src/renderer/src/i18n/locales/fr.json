@@ -1900,7 +1900,7 @@
     "showTimeline": "Afficher la chronologie",
     "hideTimeline": "Masquer la chronologie",
     "resizeTimeline": "Redimensionner la chronologie",
-    "transportKeys": "Touches : Espace lecture/pause · J recul 5 s · K pause · L lecture, encore pour accélérer · Début/Fin · S survol · Maj+Z ajuster · faites glisser un clip, ou Alt+←/→, pour déplacer sa ligne",
+    "transportKeys": "Touches : Espace lecture/pause · J recul 5 s · K pause · L lecture, encore pour accélérer · Début/Fin · S survol · Maj+Z ajuster · faites glisser un clip pour déplacer sa ligne, ou sélectionnez-le et appuyez sur Alt+←/→",
     "lineChanged": "Modifiée depuis le dernier rendu",
     "changedSinceRender": "Lignes modifiées depuis le dernier rendu : {{count}}",
     "inspector": "Inspecteur",
@@ -1918,12 +1918,7 @@
     "split_sentences": "Phrases",
     "skimOn": "Activer le survol audio (S)",
     "skimOff": "Désactiver le survol audio (S)",
-    "fitTimeline": "Ajuster l'histoire à la vue (Maj+Z)",
-    "muteRole": "Couper {{name}} dans l'aperçu",
-    "unmuteRole": "Rétablir le son de {{name}}",
-    "soloRole": "Mettre {{name}} en solo dans l'aperçu",
-    "unsoloRole": "Retirer le solo de {{name}}",
-    "previewMuted": "Les rôles coupés ou en solo ne concernent que l'aperçu ; les rendus incluent tous les intervenants."
+    "fitTimeline": "Ajuster l'histoire à la vue (Maj+Z)"
   },
   "audiobook": {
     "cast": "Distribution",

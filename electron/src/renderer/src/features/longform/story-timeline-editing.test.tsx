@@ -1,10 +1,9 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import i18n from '@/i18n';
 
 const media = vi.hoisted(() => ({
   paused: true,
-  muted: false,
   currentTime: 0,
   duration: 30,
   playbackRate: 1,
@@ -22,11 +21,7 @@ vi.mock('@/components/waveform-player', () => ({
   },
 }));
 
-import {
-  getPlaybackSeek,
-  publishPlaybackClock,
-  resetPlaybackClock,
-} from '@/lib/audio/playback-clock';
+import { getPlaybackSeek, resetPlaybackClock } from '@/lib/audio/playback-clock';
 import { blankLongformDraft } from './longform-session';
 import { StoryTimeline, transportAction } from './story-timeline';
 import { TRACK_LABEL_WIDTH } from './story-timeline-tracks';
@@ -80,7 +75,7 @@ function renderedStory(onMoveLine = vi.fn()) {
 
 beforeEach(() => {
   vi.stubGlobal('Audio', FakeAudio);
-  Object.assign(media, { paused: true, muted: false });
+  media.paused = true;
   grains.length = 0;
 });
 afterEach(() => {
@@ -141,44 +136,6 @@ it('fits the whole story back in view with Shift+Z', () => {
   expect(fit).toHaveAttribute('aria-disabled', 'true');
 });
 
-it('silences a muted role, and all but a soloed one, only across their clips', () => {
-  const { lanes } = renderedStory();
-  fireEvent.click(
-    screen.getByRole('button', { name: i18n.t('stories.muteRole', { name: 'Mara' }) }),
-  );
-  act(() => publishPlaybackClock(STORY_PLAYBACK, 5, 30));
-  expect(media.muted).toBe(false);
-  act(() => publishPlaybackClock(STORY_PLAYBACK, 15, 30));
-  expect(media.muted).toBe(true);
-  // A muted role's clips don't sound when skimmed either.
-  fireEvent.pointerMove(lanes, { clientX: TRACK_LABEL_WIDTH + 400 });
-  expect(grains).toEqual([]);
-  act(() => publishPlaybackClock(STORY_PLAYBACK, 25, 30));
-  expect(media.muted).toBe(false);
-
-  fireEvent.click(
-    screen.getByRole('button', { name: i18n.t('stories.unmuteRole', { name: 'Mara' }) }),
-  );
-  fireEvent.click(
-    screen.getByRole('button', { name: i18n.t('stories.soloRole', { name: 'Mara' }) }),
-  );
-  expect(media.muted).toBe(true);
-  act(() => publishPlaybackClock(STORY_PLAYBACK, 15, 30));
-  expect(media.muted).toBe(false);
-  screen.getByRole('button', { name: i18n.t('stories.previewMuted') });
-});
-
-it('leaves a mute the listener set alone', () => {
-  renderedStory();
-  media.muted = true;
-  fireEvent.click(
-    screen.getByRole('button', { name: i18n.t('stories.muteRole', { name: 'Mara' }) }),
-  );
-  act(() => publishPlaybackClock(STORY_PLAYBACK, 15, 30));
-  act(() => publishPlaybackClock(STORY_PLAYBACK, 25, 30));
-  expect(media.muted).toBe(true);
-});
-
 it('drags a clip along the story to move its line, closing the gap live', () => {
   const { clip, onMoveLine } = renderedStory();
   fireEvent.pointerDown(clip('a'), { button: 0, pointerId: 1, clientX: 10 });
@@ -205,6 +162,23 @@ it('treats a press that barely moves as a click', () => {
   expect(getPlaybackSeek(STORY_PLAYBACK)?.time).toBeCloseTo(10);
 });
 
+it('keeps the order when a long first clip barely moves left', () => {
+  // A long clip's middle once decided its slot, so a nudge sent it past short neighbours.
+  const onMoveLine = vi.fn();
+  const draft = blankLongformDraft();
+  draft.lines = [
+    { id: 'long', text: words(150), profileId: null },
+    { id: 'x', text: 'Hi.', profileId: null },
+    { id: 'y', text: 'Yes.', profileId: null },
+  ];
+  const { container } = render(<StoryTimeline draft={draft} src={null} onMoveLine={onMoveLine} />);
+  const long = container.querySelector('[data-clip-id="long"]') as HTMLElement;
+  fireEvent.pointerDown(long, { button: 0, pointerId: 1, clientX: 100 });
+  fireEvent.pointerMove(window, { pointerId: 1, clientX: 95 });
+  fireEvent.pointerUp(window, { pointerId: 1, clientX: 95 });
+  expect(onMoveLine).toHaveBeenCalledWith('long', { before: 'x' });
+});
+
 it('moves a line with Alt+arrows on its clip', () => {
   const { clip, onMoveLine } = renderedStory();
   fireEvent.keyDown(clip('a'), { key: 'ArrowRight', altKey: true });
@@ -215,7 +189,7 @@ it('moves a line with Alt+arrows on its clip', () => {
   expect(onMoveLine).toHaveBeenCalledTimes(2);
 });
 
-it('skims silently and offers no roles while clips are only estimates', () => {
+it('skims silently while clips are only estimates', () => {
   const draft = blankLongformDraft();
   draft.lines = [{ id: 'a', text: words(10), profileId: null }];
   // A render of an older script: its audio no longer lines up with the clips.
@@ -226,5 +200,4 @@ it('skims silently and offers no roles while clips are only estimates', () => {
   fireEvent.pointerMove(lanes, { clientX: TRACK_LABEL_WIDTH + 400 });
   expect(container.querySelector('[data-slot="timeline-skimmer"]')).not.toBeNull();
   expect(grains).toEqual([]);
-  expect(container.querySelector('[data-slot="role-mute"]')).toBeNull();
 });

@@ -1899,7 +1899,7 @@
     "showTimeline": "Hiện dòng thời gian",
     "hideTimeline": "Ẩn dòng thời gian",
     "resizeTimeline": "Đổi kích thước dòng thời gian",
-    "transportKeys": "Phím: Space phát/tạm dừng · J lùi 5 giây · K tạm dừng · L phát, nhấn lại để nhanh hơn · Home/End · S lướt nghe · Shift+Z vừa khung · kéo clip, hoặc Alt+←/→, để di chuyển dòng",
+    "transportKeys": "Phím: Space phát/tạm dừng · J lùi 5 giây · K tạm dừng · L phát, nhấn lại để nhanh hơn · Home/End · S lướt nghe · Shift+Z vừa khung · kéo clip để di chuyển dòng, hoặc chọn clip rồi nhấn Alt+←/→",
     "lineChanged": "Đã thay đổi kể từ lần tạo gần nhất",
     "changedSinceRender": "Số dòng đã thay đổi kể từ lần tạo gần nhất: {{count}}",
     "inspector": "Trình kiểm tra",
@@ -1916,12 +1916,7 @@
     "split_sentences": "Câu",
     "skimOn": "Bật lướt nghe (S)",
     "skimOff": "Tắt lướt nghe (S)",
-    "fitTimeline": "Vừa câu chuyện với khung nhìn (Shift+Z)",
-    "muteRole": "Tắt tiếng {{name}} khi xem trước",
-    "unmuteRole": "Bật tiếng {{name}}",
-    "soloRole": "Chỉ nghe {{name}} khi xem trước",
-    "unsoloRole": "Ngừng chỉ nghe {{name}}",
-    "previewMuted": "Tắt tiếng và chỉ nghe chỉ áp dụng khi xem trước; bản kết xuất có mọi người nói."
+    "fitTimeline": "Vừa câu chuyện với khung nhìn (Shift+Z)"
   },
   "audiobook": {
     "cast": "Dàn giọng",

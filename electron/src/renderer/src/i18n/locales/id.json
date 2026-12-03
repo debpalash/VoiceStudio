@@ -1899,7 +1899,7 @@
     "showTimeline": "Tampilkan lini waktu",
     "hideTimeline": "Sembunyikan lini waktu",
     "resizeTimeline": "Ubah ukuran lini waktu",
-    "transportKeys": "Tombol: Spasi putar/jeda · J mundur 5 dtk · K jeda · L putar, lagi untuk lebih cepat · Home/End · S skimming · Shift+Z muatkan · seret klip, atau Alt+←/→, untuk memindahkan barisnya",
+    "transportKeys": "Tombol: Spasi putar/jeda · J mundur 5 dtk · K jeda · L putar, lagi untuk lebih cepat · Home/End · S skimming · Shift+Z muatkan · seret klip untuk memindahkan barisnya, atau pilih lalu tekan Alt+←/→",
     "lineChanged": "Berubah sejak render terakhir",
     "changedSinceRender": "Baris yang berubah sejak render terakhir: {{count}}",
     "inspector": "Inspektur",
@@ -1916,12 +1916,7 @@
     "split_sentences": "Kalimat",
     "skimOn": "Aktifkan skimming (S)",
     "skimOff": "Matikan skimming (S)",
-    "fitTimeline": "Muatkan cerita ke tampilan (Shift+Z)",
-    "muteRole": "Bisukan {{name}} di pratinjau",
-    "unmuteRole": "Bunyikan {{name}}",
-    "soloRole": "Solo {{name}} di pratinjau",
-    "unsoloRole": "Hentikan solo {{name}}",
-    "previewMuted": "Peran yang dibisukan dan solo hanya berlaku untuk pratinjau; render menyertakan semua pembicara."
+    "fitTimeline": "Muatkan cerita ke tampilan (Shift+Z)"
   },
   "audiobook": {
     "cast": "Pemeran",

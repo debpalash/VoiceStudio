@@ -8,8 +8,6 @@ import {
   type MouseEvent,
   type PointerEvent,
 } from 'react';
-import { useTranslation } from 'react-i18next';
-import { HeadphonesIcon, Volume2Icon, VolumeXIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   clipOutline,
@@ -22,7 +20,7 @@ import {
 } from './story-timeline-model';
 
 /** Width of the speaker-name column, in pixels. */
-export const TRACK_LABEL_WIDTH = 132;
+export const TRACK_LABEL_WIDTH = 112;
 /** Lane width before the scroller is measured (and in environments without layout). */
 const FALLBACK_LANES_WIDTH = 800;
 /** A clip narrower than this shows only its colour: a cut-off "L…" says nothing. */
@@ -41,15 +39,6 @@ export interface TrackRow {
   id: string;
   name: string;
   color?: string;
-}
-
-/** A role's preview controls: Final Cut's mute and solo, per speaker lane. */
-export interface RoleControls {
-  muted: ReadonlySet<string>;
-  solo: ReadonlySet<string>;
-  audible: (role: string) => boolean;
-  onMute: (role: string) => void;
-  onSolo: (role: string) => void;
 }
 
 type Drag = { id: string; slot: DropSlot | null };
@@ -73,13 +62,10 @@ export function TimelineTracks({
   onSeek,
   onClip,
   peaks,
-  roles,
   skimming = false,
   onSkim,
   onMove,
 }: {
-  /** Mute and solo per lane, when there is a render to preview. */
-  roles?: RoleControls;
   /** Show the skimmer under the pointer and report its time. */
   skimming?: boolean;
   /** The skim position in seconds, or null when the pointer leaves the lanes. */
@@ -210,9 +196,7 @@ export function TimelineTracks({
         if (e.pointerId !== pointer) return;
         if (!dragging && Math.abs(e.clientX - x) < DRAG_THRESHOLD_PX) return;
         dragging = true;
-        // Where the clip's middle is now decides its slot, as when sliding it along.
-        const middle = secondsAt(e.clientX) + (clip.end - clip.start) / 2;
-        const slot = dropSlot(latest.current.clips, clip.id, middle);
+        const slot = dropSlot(latest.current.clips, clip.id, secondsAt(e.clientX));
         setDrag({ id: clip.id, slot });
       };
       const finish = (e?: globalThis.PointerEvent) => {
@@ -226,8 +210,7 @@ export function TimelineTracks({
         setTimeout(() => (justDragged.current = false));
         setDrag(null);
         if (e?.type !== 'pointerup') return;
-        const middle = secondsAt(e.clientX) + (clip.end - clip.start) / 2;
-        const slot = dropSlot(latest.current.clips, clip.id, middle);
+        const slot = dropSlot(latest.current.clips, clip.id, secondsAt(e.clientX));
         if (slot) latest.current.onMove?.(clip.id, slot);
       };
       const cancel = (e: globalThis.PointerEvent) => finish(e);
@@ -245,7 +228,6 @@ export function TimelineTracks({
     () => (
       <>
         {tracks.map((track) => {
-          const heard = roles ? roles.audible(track.id) : true;
           return (
             <div key={track.id} data-role={track.id} className="flex h-6 border-b border-border/20">
               <div
@@ -257,10 +239,9 @@ export function TimelineTracks({
                   className="size-2 shrink-0 rounded-full bg-muted-foreground/40"
                   style={track.color ? { backgroundColor: track.color } : undefined}
                 />
-                <span dir="auto" className={cn('min-w-0 flex-1 truncate', !heard && 'opacity-50')}>
+                <span dir="auto" className="min-w-0 flex-1 truncate">
                   {track.name}
                 </span>
-                {roles && <RoleButtons role={track} roles={roles} />}
               </div>
               <div
                 data-slot="timeline-track"
@@ -287,7 +268,6 @@ export function TimelineTracks({
                         'absolute inset-y-0.5 truncate rounded-[3px] border border-border/60 bg-muted-foreground/35 px-1 text-start text-[10px] leading-[18px] text-foreground/90 outline-none hover:brightness-125 focus-visible:ring-1 focus-visible:ring-ring',
                         onMove && 'cursor-grab active:cursor-grabbing',
                         dragging && 'z-10 border-dashed border-primary ring-1 ring-primary',
-                        !heard && 'opacity-40',
                         dragId && 'transition-[left] duration-100 ease-out',
                       )}
                       style={{
@@ -328,7 +308,7 @@ export function TimelineTracks({
         })}
       </>
     ),
-    [tracks, byTrack, lanes, peaks, textOf, tabStop, lanesBody, original, dragId, roles, onMove],
+    [tracks, byTrack, lanes, peaks, textOf, tabStop, lanesBody, original, dragId, onMove],
   );
 
   // The skimmer: a line under the pointer showing (and, with audio, sounding) that moment.
@@ -433,41 +413,5 @@ function ClipWave({ values }: { values: number[] }) {
     >
       <path d={d} stroke="currentColor" strokeWidth={1} vectorEffect="non-scaling-stroke" />
     </svg>
-  );
-}
-
-/** A lane's mute and solo toggles; shown on hover, and always while on. */
-function RoleButtons({ role, roles }: { role: TrackRow; roles: RoleControls }) {
-  const { t } = useTranslation();
-  const muted = roles.muted.has(role.id);
-  const solo = roles.solo.has(role.id);
-  const button =
-    'flex size-4 shrink-0 items-center justify-center rounded-sm outline-none hover:bg-muted hover:text-foreground focus-visible:ring-1 focus-visible:ring-ring';
-  const hidden = 'opacity-0 group-hover/role:opacity-100 focus-visible:opacity-100';
-  return (
-    <>
-      <button
-        type="button"
-        data-slot="role-mute"
-        aria-pressed={muted}
-        aria-label={t(muted ? 'stories.unmuteRole' : 'stories.muteRole', { name: role.name })}
-        title={t(muted ? 'stories.unmuteRole' : 'stories.muteRole', { name: role.name })}
-        className={cn(button, muted ? 'text-destructive' : hidden)}
-        onClick={() => roles.onMute(role.id)}
-      >
-        {muted ? <VolumeXIcon className="size-3" /> : <Volume2Icon className="size-3" />}
-      </button>
-      <button
-        type="button"
-        data-slot="role-solo"
-        aria-pressed={solo}
-        aria-label={t(solo ? 'stories.unsoloRole' : 'stories.soloRole', { name: role.name })}
-        title={t(solo ? 'stories.unsoloRole' : 'stories.soloRole', { name: role.name })}
-        className={cn(button, solo ? 'bg-primary/20 text-primary' : hidden)}
-        onClick={() => roles.onSolo(role.id)}
-      >
-        <HeadphonesIcon className="size-3" />
-      </button>
-    </>
   );
 }

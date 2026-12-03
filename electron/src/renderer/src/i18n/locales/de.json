@@ -1898,7 +1898,7 @@
     "showTimeline": "Zeitleiste anzeigen",
     "hideTimeline": "Zeitleiste ausblenden",
     "resizeTimeline": "Zeitleistengröße ändern",
-    "transportKeys": "Tasten: Leertaste Wiedergabe/Pause · J 5 s zurück · K Pause · L Wiedergabe, erneut schneller · Pos1/Ende · S Skimming · Umschalt+Z einpassen · Clip ziehen oder Alt+←/→, um seine Zeile zu verschieben",
+    "transportKeys": "Tasten: Leertaste Wiedergabe/Pause · J 5 s zurück · K Pause · L Wiedergabe, erneut schneller · Pos1/Ende · S Skimming · Umschalt+Z einpassen · Clip ziehen, um seine Zeile zu verschieben, oder auswählen und Alt+←/→ drücken",
     "lineChanged": "Seit der letzten Erzeugung geändert",
     "changedSinceRender": "Seit der letzten Erzeugung geänderte Zeilen: {{count}}",
     "inspector": "Inspektor",
@@ -1916,12 +1916,7 @@
     "split_sentences": "Sätze",
     "skimOn": "Skimming einschalten (S)",
     "skimOff": "Skimming ausschalten (S)",
-    "fitTimeline": "Geschichte einpassen (Umschalt+Z)",
-    "muteRole": "{{name}} in der Vorschau stummschalten",
-    "unmuteRole": "Stummschaltung von {{name}} aufheben",
-    "soloRole": "{{name}} in der Vorschau solo",
-    "unsoloRole": "Solo von {{name}} beenden",
-    "previewMuted": "Stummgeschaltete und Solo-Rollen gelten nur für die Vorschau; Renderings enthalten alle Sprecher."
+    "fitTimeline": "Geschichte einpassen (Umschalt+Z)"
   },
   "audiobook": {
     "cast": "Besetzung",

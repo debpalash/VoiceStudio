@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { dropSlot, magneticLayout, placeLine, roleAudible } from './story-timeline-model';
+import { dropSlot, magneticLayout, placeLine } from './story-timeline-model';
 
 const clips = [
   { id: 'a', start: 0, end: 2 },
@@ -15,6 +15,14 @@ describe('magnetic timeline', () => {
     expect(dropSlot(clips, 'b', 4.5)).toEqual({ after: 'c' });
     expect(dropSlot(clips, 'a', 99)).toEqual({ after: 'c' });
     expect(dropSlot([clips[0]], 'a', 1)).toBeNull();
+    // A clip whose leading edge is still at its own start keeps its place.
+    for (const clip of clips) {
+      const others = clips.filter((other) => other.id !== clip.id);
+      const before = others.filter((other) => other.start < clip.start).at(-1);
+      expect(dropSlot(clips, clip.id, clip.start)).toEqual(
+        before ? { after: before.id } : { before: others[0].id },
+      );
+    }
   });
 
   it('closes the gap and makes room at the slot', () => {
@@ -48,13 +56,5 @@ describe('magnetic timeline', () => {
     ]);
     // A drop back where it started changes nothing.
     expect(placeLine(lines, 'b', { after: 'a' })).toBe(lines);
-  });
-
-  it('hears only soloed roles while any is soloed', () => {
-    const none = new Set<string>();
-    expect(roleAudible('mara', new Set(['mara']), none)).toBe(false);
-    expect(roleAudible('tom', new Set(['mara']), none)).toBe(true);
-    expect(roleAudible('mara', new Set(['mara']), new Set(['mara']))).toBe(true);
-    expect(roleAudible('tom', none, new Set(['mara']))).toBe(false);
   });
 });

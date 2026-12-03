@@ -282,10 +282,12 @@ export function clipAt(clips: TimelineClip[], time: number) {
 export type DropSlot = { after: string } | { before: string };
 
 /**
- * The slot a clip dragged to `seconds` drops into on a magnetic timeline: the
- * other clips close the gap it left, and it goes after the last one whose
- * middle it has passed (so a drop just past a chapter's last clip stays in that
- * chapter), or before the first. Null when there is nowhere else to go.
+ * The slot a clip whose leading edge is dragged to `seconds` drops into on a
+ * magnetic timeline: the other clips close the gap it left, and it goes after
+ * the last one whose middle that edge has passed (so a drop just past a
+ * chapter's last clip stays in that chapter), or before the first. A clip left
+ * at its own start keeps its place, however long it is. Null when there is
+ * nowhere else to go.
  */
 export function dropSlot(clips: TimelineClip[], dragged: string, seconds: number): DropSlot | null {
   const others = clips.filter((clip) => clip.id !== dragged);
@@ -328,11 +330,6 @@ export function placeLine<T extends { id: string }>(lines: T[], id: string, slot
   if (anchor < 0) return lines;
   rest.splice('after' in slot ? anchor + 1 : anchor, 0, moving);
   return rest.every((line, i) => line === lines[i]) ? lines : rest;
-}
-
-/** Whether a role is heard in preview: soloed roles only, else every role not muted. */
-export function roleAudible(role: string, muted: ReadonlySet<string>, solo: ReadonlySet<string>) {
-  return solo.size > 0 ? solo.has(role) : !muted.has(role);
 }
 
 /** `M:SS`, or `H:MM:SS` from an hour on. */

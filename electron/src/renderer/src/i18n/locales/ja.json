@@ -1899,7 +1899,7 @@
     "showTimeline": "タイムラインを表示",
     "hideTimeline": "タイムラインを隠す",
     "resizeTimeline": "タイムラインのサイズを変更",
-    "transportKeys": "キー: Space 再生/一時停止 · J 5秒戻る · K 一時停止 · L 再生、もう一度で速く · Home/End · S スキミング · Shift+Z 全体表示 · クリップをドラッグまたは Alt+←/→ で行を移動",
+    "transportKeys": "キー: Space 再生/一時停止 · J 5秒戻る · K 一時停止 · L 再生、もう一度で速く · Home/End · S スキミング · Shift+Z 全体表示 · クリップをドラッグして行を移動、または選択して Alt+←/→",
     "lineChanged": "前回の生成以降に変更",
     "changedSinceRender": "前回の生成以降に変更された行: {{count}}",
     "inspector": "インスペクター",
@@ -1916,12 +1916,7 @@
     "split_sentences": "文",
     "skimOn": "スキミングをオン (S)",
     "skimOff": "スキミングをオフ (S)",
-    "fitTimeline": "ストーリー全体を表示 (Shift+Z)",
-    "muteRole": "プレビューで{{name}}をミュート",
-    "unmuteRole": "{{name}}のミュートを解除",
-    "soloRole": "プレビューで{{name}}をソロ",
-    "unsoloRole": "{{name}}のソロを解除",
-    "previewMuted": "ミュートとソロはプレビューのみに適用され、書き出しには全員の声が含まれます。"
+    "fitTimeline": "ストーリー全体を表示 (Shift+Z)"
   },
   "audiobook": {
     "cast": "キャスト",
