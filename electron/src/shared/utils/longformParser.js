@@ -50,6 +50,11 @@ function _pauseMs(num, unit) {
   return Math.max(0, Math.min(msInt, PAUSE_MAX_MS));
 }
 
+/** Milliseconds of silence the `[pause …]` markers in `text` add, as rendered. */
+export function pauseMilliseconds(text) {
+  return parsePauseMarkers(text).reduce((sum, [, ms]) => sum + ms, 0);
+}
+
 /** Mirror of text.py:parse_pause_markers → [[spanText, pauseMsAfter], …]. */
 function parsePauseMarkers(text) {
   if (!text || text.indexOf('[') === -1) return [[text, 0]];

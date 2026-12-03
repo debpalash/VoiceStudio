@@ -1,6 +1,8 @@
+import { useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FingerprintIcon, PlusIcon, TrashIcon, UsersIcon } from 'lucide-react';
-import { ChipPopover, ChoiceList } from './story-chips';
+import { ChipPopover } from './story-chips';
+import { VoicePickList } from './voice-pick-list';
 import { SettingsSection } from './settings-section';
 import { castColor } from './cast-color';
 import { Button } from '@/components/ui/button';
@@ -16,6 +18,12 @@ interface Props {
 
 export function StoryCast({ draft, profiles, disabled, onChange }: Props) {
   const { t } = useTranslation();
+  // Voice picks can land a moment after they are made (a gallery voice is saved
+  // first), so they apply to the cast as it is then, not as it was.
+  const latest = useRef(draft);
+  useLayoutEffect(() => {
+    latest.current = draft;
+  });
   return (
     <SettingsSection
       title={t('stories.cast')}
@@ -56,15 +64,18 @@ export function StoryCast({ draft, profiles, disabled, onChange }: Props) {
               tone={character.profileId ? 'default' : 'muted'}
               disabled={disabled}
               className="h-8 max-w-32 px-2"
+              contentClassName="w-72"
               content={(close) => (
-                <ChoiceList
+                <VoicePickList
                   label={t('stories.voiceChip', { name: character.name })}
-                  options={[{ id: null, name: t('stories.defaultVoice') }, ...profiles]}
+                  defaultLabel={t('stories.defaultVoice')}
+                  profiles={profiles}
                   value={character.profileId}
                   disabled={disabled}
+                  autoFocus
                   onSelect={(profileId) => {
                     onChange({
-                      cast: draft.cast.map((c) =>
+                      cast: latest.current.cast.map((c) =>
                         c.id === character.id ? { ...c, profileId } : c,
                       ),
                     });

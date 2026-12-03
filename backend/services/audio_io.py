@@ -341,6 +341,57 @@ async def encode_mp3(wav: bytes | str | os.PathLike[str]) -> bytes:
     return await _encode_with_ffmpeg(wav, "MP3", [*MP3_CODEC_ARGS, "-f", "mp3"])
 
 
+PEAKS_SAMPLE_RATE = 1000
+
+
+async def audio_peaks(path: str | os.PathLike[str], buckets: int) -> dict:
+    """Loudness outline of a saved render, for drawing its waveform.
+
+    ffmpeg decodes any format the app saves to a 1 kHz mono loudness
+    envelope (about 5 MB for an hour), so a long render costs neither the
+    browser's memory nor a full-rate decode. The signal is rectified before
+    that last resample: 1 kHz audio keeps nothing above 500 Hz, so resampling
+    the waveform itself would draw speech's higher frequencies as silence.
+    Rectifying at 8 kHz keeps the speech band at a fraction of a full-rate
+    pass. Returns the duration in seconds and ``buckets`` peaks scaled 0-100
+    to the loudest one.
+    """
+    pcm = await _encode_with_ffmpeg(
+        path, "Waveform",
+        [
+            "-vn", "-ac", "1",
+            "-af", f"aresample=8000,aeval=abs(val(0)),aresample={PEAKS_SAMPLE_RATE}",
+            "-acodec", "pcm_s16le", "-f", "s16le",
+        ],
+    )
+    import asyncio
+
+    # Scanning an hours-long envelope is pure Python: keep it off the event loop.
+    return await asyncio.to_thread(peaks_from_pcm, pcm, buckets)
+
+
+def peaks_from_pcm(pcm: bytes, buckets: int) -> dict:
+    """Split 16-bit little-endian mono PCM at PEAKS_SAMPLE_RATE into peaks."""
+    import array
+    import sys
+
+    samples = array.array("h")
+    samples.frombytes(pcm[: len(pcm) // 2 * 2])
+    if sys.byteorder == "big":
+        samples.byteswap()
+    total = len(samples)
+    count = max(1, min(int(buckets), total)) if total else 0
+    raw = []
+    for index in range(count):
+        chunk = samples[index * total // count:(index + 1) * total // count]
+        raw.append(max(-min(chunk), max(chunk)) if chunk else 0)
+    loudest = max(raw, default=0) or 1
+    return {
+        "duration": total / PEAKS_SAMPLE_RATE,
+        "peaks": [round(value * 100 / loudest) for value in raw],
+    }
+
+
 async def _encode_with_ffmpeg(
     wav: bytes | str | os.PathLike[str], label: str, output_args: list[str],
 ) -> bytes:
