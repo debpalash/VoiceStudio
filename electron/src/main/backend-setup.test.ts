@@ -28,7 +28,9 @@ const mocks = vi.hoisted(() => ({
   spawn: vi.fn(),
   inFlight: vi.fn(async (_cache: string) => 0),
   hosts: vi.fn(async () => new Map<string, string>()),
+  pinCpu: vi.fn(async (_dataDir: string) => {}),
 }));
+vi.mock('./compute-device-pref', () => ({ pinComputeDeviceToCpu: mocks.pinCpu }));
 vi.mock('electron', () => ({ app: { isPackaged: true, getPath: () => '/private/voicestudio' } }));
 // The setup screen's hardware line follows the torch choice in the environment.
 // Probes stay pending until a test settles them, so a race can be ordered.
@@ -1384,6 +1386,43 @@ it('lets Retry during the wait replace the automatic restart', async () => {
   await vi.advanceTimersByTimeAsync(5_000);
   await recovery;
   expect(restart).not.toHaveBeenCalled();
+  vi.useRealTimers();
+});
+
+it('lets Restart on CPU replace the automatic restart while it saves the choice', async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+  const supervisor = new BackendSupervisor();
+  const internal = supervisor as unknown as {
+    generation: number;
+    readyGeneration: number;
+    restart: () => Promise<void>;
+    recoverAfterChildExit: (
+      gen: number,
+      code: number | null,
+      signal: NodeJS.Signals | null,
+    ) => Promise<void>;
+  };
+  const restart = vi.fn(async () => {});
+  internal.restart = restart;
+  internal.generation = 1;
+  internal.readyGeneration = 1;
+  const recovery = internal.recoverAfterChildExit(1, null, 'SIGKILL');
+  await vi.advanceTimersByTimeAsync(10_500);
+  expect(supervisor.status.autoRestartAt).toBeTypeOf('number');
+  // Restart on CPU begins while its preference write is still pending; the
+  // automatic restart must not start the engine on the old device meanwhile.
+  (internal as unknown as { launchLog: unknown }).launchLog = { env: {}, cwd: '/tmp' };
+  let saved!: () => void;
+  mocks.pinCpu.mockImplementationOnce(() => new Promise<void>((resolve) => (saved = resolve)));
+  const cpu = supervisor.restartOnCpu();
+  expect(supervisor.status.autoRestartAt).toBeUndefined();
+  await vi.advanceTimersByTimeAsync(5_000);
+  await recovery;
+  expect(restart).not.toHaveBeenCalled();
+  saved();
+  await cpu;
+  expect(restart).toHaveBeenCalledTimes(1);
   vi.useRealTimers();
 });
 

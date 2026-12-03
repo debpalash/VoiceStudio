@@ -37,6 +37,15 @@ export function parseQuitGuardLabels(raw: unknown): QuitGuardLabels | null {
   return out as QuitGuardLabels;
 }
 
+/**
+ * What a quit would stop: the engine's long-running work, plus "requests" while
+ * a generation, clone, design or transcription is still being answered (those
+ * run inside their request, with no job to register).
+ */
+export function busyForQuit(activity: { busy: string[]; work_requests?: number }): string[] {
+  return activity.work_requests ? [...activity.busy, 'requests'] : activity.busy;
+}
+
 export interface QuitGuardDeps {
   /** Names of running work, `[]` when idle, or null when the engine could not say. */
   readBusy(): Promise<string[] | null>;

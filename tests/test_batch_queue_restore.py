@@ -106,3 +106,102 @@ async def test_a_record_without_its_upload_or_outside_the_folder_is_dropped(batc
     assert await _restart(batch, monkeypatch) == 0
     assert not list((tmp_path / "batch").glob("*.queued.json"))
     assert outside.exists()
+
+
+async def test_records_hold_only_the_upload_name_and_survive_a_moved_data_folder(
+        batch, tmp_path, monkeypatch):
+    _queued(batch, tmp_path, "moved", created_at=1)
+    record = json.loads((tmp_path / "batch" / "moved.queued.json").read_text())
+    assert record["video_path"] == "moved.mp4"
+
+    # The user moves the data folder; the copied record still finds its upload.
+    moved_to = tmp_path / "elsewhere"
+    moved_to.mkdir()
+    (tmp_path / "batch").rename(moved_to / "batch")
+    monkeypatch.setattr(batch, "DATA_DIR", str(moved_to))
+    assert await _restart(batch, monkeypatch) == 1
+    assert batch._jobs["moved"]["video_path"] == str((moved_to / "batch" / "moved.mp4").resolve())
+
+
+async def test_a_save_racing_a_cancel_does_not_bring_the_job_back(batch, tmp_path, monkeypatch):
+    job = _queued(batch, tmp_path, "raced", created_at=1)
+    batch.cancel_batch_job("raced")
+    batch._save_record(job)  # the retry's write finishing after the cancel
+    assert await _restart(batch, monkeypatch) == 0
+
+
+async def test_the_worker_drops_the_record_of_a_job_cancelled_while_queued(batch, tmp_path):
+    job = _queued(batch, tmp_path, "skipped", created_at=1)
+    job["status"] = "cancelled"
+    await batch._queue.put("skipped")
+    worker = asyncio.create_task(batch._worker())
+    await batch._queue.join()
+    worker.cancel()
+    with pytest.raises(asyncio.CancelledError):
+        await worker
+    assert not (tmp_path / "batch" / "skipped.queued.json").exists()
+
+
+async def test_a_record_that_cannot_be_removed_is_marked_finished(batch, tmp_path, monkeypatch):
+    _queued(batch, tmp_path, "stuck", created_at=1)
+    (tmp_path / "batch" / "stuck").mkdir()
+    (tmp_path / "batch" / "stuck" / "dubbed_es.mp4").write_bytes(b"result")
+
+    def refuse(_path):
+        raise batch.FileCleanupError("locked")
+
+    monkeypatch.setattr(batch, "unlink_if_present", refuse)
+    batch._discard_record("stuck")  # the worker's terminal path
+    monkeypatch.undo()
+    monkeypatch.setattr(batch, "DATA_DIR", str(tmp_path))
+    assert await _restart(batch, monkeypatch) == 0
+    # The finished job's results are left alone.
+    assert (tmp_path / "batch" / "stuck" / "dubbed_es.mp4").exists()
+
+
+@pytest.mark.parametrize("field, value", [
+    ("created_at", "yesterday"), ("created_at", True), ("attempts", "2"), ("attempts", 0),
+    ("langs", ["es", 3]), ("video_path", 7), ("voice_id", ["v1"]),
+])
+async def test_one_malformed_record_is_dropped_without_blocking_the_rest(
+        batch, tmp_path, monkeypatch, field, value):
+    _queued(batch, tmp_path, "good", created_at=5)
+    _queued(batch, tmp_path, "bad", created_at=1)
+    path = tmp_path / "batch" / "bad.queued.json"
+    record = json.loads(path.read_text())
+    record[field] = value
+    path.write_text(json.dumps(record))
+
+    assert await _restart(batch, monkeypatch) == 1
+    assert list(batch._jobs) == ["good"]
+    assert not path.exists()
+
+
+async def test_a_job_finding_its_speech_model_removed_fails_instead_of_downloading(
+        monkeypatch, tmp_path):
+    # Enqueue checks the model; a job that waited in the queue (or came back
+    # after a restart) must check again rather than let the transcriber fetch it.
+    from api.routers import batch
+    from services import asr_backend
+
+    monkeypatch.setattr(batch, "DATA_DIR", str(tmp_path))
+    missing = {"error": "asr_model_missing", "missing_repo_id": "Systran/faster-whisper-large-v3",
+               "recommended": None}
+    monkeypatch.setattr(asr_backend, "asr_model_missing_error", lambda **_kw: missing)
+    loaded = []
+    monkeypatch.setattr(asr_backend, "load_active_asr_backend", lambda: loaded.append(1))
+
+    class _Probe:
+        stdout = b""
+        stderr = b"Duration: 00:00:02.00, start: 0.000000, bitrate: 1000 kb/s\n"
+
+    monkeypatch.setattr("subprocess.run", lambda *a, **k: _Probe())
+    monkeypatch.setattr("services.ffmpeg_utils.find_ffmpeg", lambda: "ffmpeg")
+    video = tmp_path / "in.mp4"
+    video.write_bytes(b"video")
+    job = {"id": "nomodel", "status": "running", "filename": "in.mp4", "video_path": str(video),
+           "langs": ["es"], "voice_id": None, "preserve_bg": False,
+           "translation_provider": "argos", "created_at": 1, "attempts": 1}
+    with pytest.raises(RuntimeError, match="(?i)model"):
+        await batch._run_batch_pipeline("nomodel", job)
+    assert loaded == []

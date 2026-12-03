@@ -1,5 +1,10 @@
 import { expect, it, vi } from 'vitest';
-import { createQuitGuard, DEFAULT_QUIT_GUARD_LABELS, parseQuitGuardLabels } from './quit-guard';
+import {
+  busyForQuit,
+  createQuitGuard,
+  DEFAULT_QUIT_GUARD_LABELS,
+  parseQuitGuardLabels,
+} from './quit-guard';
 
 it('quits without asking when the engine is idle', async () => {
   const confirm = vi.fn(async () => false);
@@ -40,4 +45,11 @@ it('accepts only a complete set of translated labels', () => {
   expect(parseQuitGuardLabels({ ...DEFAULT_QUIT_GUARD_LABELS, quit: '' })).toBeNull();
   expect(parseQuitGuardLabels({ ...DEFAULT_QUIT_GUARD_LABELS, keep: 7 })).toBeNull();
   expect(parseQuitGuardLabels('Quit')).toBeNull();
+});
+
+it('counts a generation or transcription still being answered as running work', () => {
+  expect(busyForQuit({ busy: [], work_requests: 1 })).toEqual(['requests']);
+  expect(busyForQuit({ busy: ['batch'], work_requests: 0 })).toEqual(['batch']);
+  // An engine from before the count reports only its registered work.
+  expect(busyForQuit({ busy: [] })).toEqual([]);
 });

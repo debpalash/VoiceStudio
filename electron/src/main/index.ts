@@ -32,6 +32,7 @@ import { APP_ORIGIN, installAppProtocol, registerAppScheme } from './protocol';
 import { electronProxyPort, startDevBackendProxy } from './dev-backend-proxy';
 import { DesktopUpdater, registerUpdateIpc } from './updater';
 import {
+  busyForQuit,
   createQuitGuard,
   DEFAULT_QUIT_GUARD_LABELS,
   parseQuitGuardLabels,
@@ -281,7 +282,8 @@ const confirmQuitWithRunningWork = createQuitGuard({
   readBusy: async () => {
     const backend = supervisor;
     if (!backend || !['ready', 'unresponsive'].includes(backend.status.stage)) return [];
-    return (await readBackendActivity(backend))?.busy ?? null;
+    const activity = await readBackendActivity(backend);
+    return activity ? busyForQuit(activity) : null;
   },
   confirm: async () => {
     const labels = quitGuardLabels;

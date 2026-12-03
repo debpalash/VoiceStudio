@@ -61,7 +61,13 @@ export function relaunchArguments(intent: LaunchIntent, currentArgv: readonly st
   ];
 }
 
-export type BackendActivity = { inflight: number; busy: string[]; idle_seconds: number };
+export type BackendActivity = {
+  inflight: number;
+  busy: string[];
+  idle_seconds: number;
+  /** Open requests that do work (a generation, a transcription); older engines omit it. */
+  work_requests?: number;
+};
 
 /** Stages where the backend is (re)starting or installing: never idle. */
 const STARTING: ReadonlySet<BackendStage> = new Set(['attaching', 'starting', 'installing']);

@@ -2221,6 +2221,10 @@ export class BackendSupervisor extends EventEmitter<{
     const launch = this.launchLog;
     if (!this.cpuRestartAvailable() || !launch)
       throw new Error('Restart on CPU is only available after the local engine crashed');
+    // This restart replaces a pending automatic one, which could otherwise
+    // start the engine on the old device while the preference is written.
+    this.autoRestartAt = undefined;
+    this.emitStatus();
     await pinComputeDeviceToCpu(backendDataDir(launch));
     this.pushLog(
       'out',
@@ -2919,9 +2923,15 @@ export class BackendSupervisor extends EventEmitter<{
     });
     if (wait === null) return;
     const crashedGeneration = this.generation;
+    const scheduled = this.autoRestartAt;
     await delay(wait);
     // Retry, Restart on CPU or quitting during the wait takes over.
-    if (crashedGeneration !== this.generation || this.shuttingDown || this.stage !== 'crashed')
+    if (
+      crashedGeneration !== this.generation ||
+      this.shuttingDown ||
+      this.stage !== 'crashed' ||
+      this.autoRestartAt !== scheduled
+    )
       return;
     this.pushLog('out', `Restarting the engine automatically after the crash (${why}).`);
     await this.restart();

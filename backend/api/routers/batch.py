@@ -85,6 +85,7 @@ _RECORD_FIELDS = (
 )
 # Server-generated ids (uuid4 prefix). Anything else in the folder is not ours.
 _JOB_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+_TERMINAL = frozenset({"done", "failed", "cancelled"})
 
 
 def _batch_root() -> str:
@@ -97,12 +98,7 @@ def _record_path(job_id: str) -> Optional[str]:
     return os.path.join(_batch_root(), os.path.basename(f"{job_id}{_RECORD_SUFFIX}"))
 
 
-def _save_record(job: dict) -> None:
-    """Write the job's queue record atomically. Best-effort: never fails a job."""
-    path = _record_path(job.get("id", ""))
-    if path is None:
-        return
-    record = {key: job.get(key) for key in _RECORD_FIELDS}
+def _write_record(path: str, record: dict) -> None:
     tmp = f"{path}.tmp"
     try:
         os.makedirs(os.path.dirname(path), exist_ok=True)
@@ -115,7 +111,23 @@ def _save_record(job: dict) -> None:
         os.replace(tmp, path)
         flush_dir(os.path.dirname(path))
     except OSError:
-        logger.warning("Could not save the batch queue record for %s", log_safe(job.get("id")), exc_info=True)
+        logger.warning("Could not save the batch queue record for %s", log_safe(record.get("id")), exc_info=True)
+
+
+def _save_record(job: dict) -> None:
+    """Write the job's queue record atomically. Best-effort: never fails a job."""
+    path = _record_path(job.get("id", ""))
+    if path is None:
+        return
+    record = {key: job.get(key) for key in _RECORD_FIELDS}
+    # Only the upload's name: the record never holds a home path, and a data
+    # folder moved elsewhere still finds its uploads.
+    record["video_path"] = os.path.basename(job.get("video_path") or "")
+    _write_record(path, record)
+    # A cancel that ran during the write already removed the record; the write
+    # must not bring back work the user cancelled.
+    if job.get("status") in _TERMINAL:
+        _discard_record(job["id"])
 
 
 def _discard_record(job_id: str) -> None:
@@ -126,6 +138,9 @@ def _discard_record(job_id: str) -> None:
         unlink_if_present(path)
     except FileCleanupError:
         logger.warning("Could not remove the batch queue record for %s", log_safe(job_id), exc_info=True)
+        # A record left behind would run the job again (and clear its results)
+        # on the next start; mark it finished so restoring skips it.
+        _write_record(path, {"id": job_id, "finished": True})
 
 
 def _load_records() -> list[dict]:
@@ -147,23 +162,46 @@ def _load_records() -> list[dict]:
                 record = json.load(handle)
         except (OSError, ValueError):
             record = None
-        video = os.path.realpath(record.get("video_path") or "") if isinstance(record, dict) else ""
-        usable = (
-            isinstance(record, dict)
-            and record.get("id") == job_id
-            and isinstance(record.get("langs"), list)
-            and record["langs"]
-            and os.path.dirname(video) == root
-            and os.path.basename(video).startswith(job_id)
-            and os.path.isfile(video)
-        )
-        if not usable:
+        record = _usable_record(record, job_id, root)
+        if record is None:
             _discard_record(job_id)
             continue
-        record["video_path"] = video
         records.append(record)
-    records.sort(key=lambda r: r.get("created_at") or 0)
+    records.sort(key=lambda r: r["created_at"])
     return records
+
+
+def _is_number(value) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _usable_record(record, job_id: str, root: str) -> Optional[dict]:
+    """The record with checked, normalised fields, or None to drop only it."""
+    if not isinstance(record, dict) or record.get("id") != job_id or record.get("finished"):
+        return None
+    langs = record.get("langs")
+    if not isinstance(langs, list) or not langs or not all(isinstance(x, str) and x for x in langs):
+        return None
+    name = record.get("video_path")
+    if not isinstance(name, str) or not name:
+        return None
+    # The upload is found by name in the current batch folder (older records
+    # held a full path), confined there and owned by this job.
+    video = os.path.realpath(os.path.join(root, os.path.basename(name)))
+    if (
+        os.path.dirname(video) != root
+        or not os.path.basename(video).startswith(job_id)
+        or not os.path.isfile(video)
+    ):
+        return None
+    created_at = record.get("created_at")
+    attempts = record.get("attempts", 1)
+    if not _is_number(created_at) or not isinstance(attempts, int) or isinstance(attempts, bool)             or attempts < 1:
+        return None
+    for key in ("filename", "voice_id", "translation_provider"):
+        if record.get(key) is not None and not isinstance(record[key], str):
+            return None
+    return {**record, "video_path": video, "created_at": float(created_at)}
 
 
 async def restore_interrupted_jobs() -> int:
@@ -189,8 +227,8 @@ async def restore_interrupted_jobs() -> int:
             "voice_id": record.get("voice_id"),
             "preserve_bg": bool(record.get("preserve_bg", True)),
             "translation_provider": record.get("translation_provider") or "argos",
-            "created_at": float(record.get("created_at") or time.time()),
-            "attempts": int(record.get("attempts") or 1),
+            "created_at": record["created_at"],
+            "attempts": record.get("attempts", 1),
             "started_at": None,
             "finished_at": None,
             "error": None,
@@ -245,6 +283,8 @@ async def _worker():
         job_id = await _queue.get()
         job = _jobs.get(job_id)
         if not job or job["status"] == "cancelled":
+            # A record a racing save left behind must not run it next start.
+            _discard_record(job_id)
             _queue.task_done()
             continue
 
@@ -498,6 +538,14 @@ async def _run_batch_pipeline_leased(job_id: str, job: dict, lease: voice_leases
     from services.segmentation import (
         segment_transcript, assign_speakers_heuristic,
     )
+
+    # A job queued earlier, or restored after a restart, may find the speech
+    # model removed since it was accepted: fail it with the message enqueue
+    # gives, instead of letting the transcriber download the weights unasked.
+    from services.asr_backend import asr_model_missing_detail, asr_model_missing_error
+    missing = await asyncio.to_thread(asr_model_missing_error)
+    if missing is not None:
+        raise RuntimeError(asr_model_missing_detail(missing))
 
     def _transcribe():
         # `load_*`, not `get_*`: the plain selector returns engines whose

@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { useTranslation } from 'react-i18next';
 import { useBackendStatus } from '@/hooks/use-backend-status';
@@ -8,6 +8,9 @@ import { readDismissed, recoveriesFor, type Recovery } from './render-recovery';
 import type { Mode } from './longform-session';
 
 const NOTIFIED_KEY = 'voicestudio.longform.notified-recoveries';
+/** A failed check is tried again this many times, this far apart. */
+export const RECOVERY_CHECK_ATTEMPTS = 3;
+export const RECOVERY_CHECK_RETRY_MS = 5_000;
 const PAGE: Record<Mode, '/stories' | '/audiobook'> = {
   stories: '/stories',
   audiobook: '/audiobook',
@@ -48,9 +51,11 @@ export function InterruptedRenderNotice() {
   const { t } = useTranslation();
   const ready = useBackendStatus().stage === 'ready';
   const checked = useRef(false);
+  const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    if (!ready || checked.current) return;
+    if (!ready || checked.current || attempt >= RECOVERY_CHECK_ATTEMPTS) return;
     checked.current = true;
+    let retry: ReturnType<typeof setTimeout> | undefined;
     void (async () => {
       const { jobs } = await apiJson<{ jobs: Recovery[] }>('/audiobook/jobs');
       const notified = readNotified();
@@ -84,8 +89,12 @@ export function InterruptedRenderNotice() {
         });
       }
     })().catch(() => {
-      // The page's own Resume card still offers the render.
+      // A briefly unreachable engine gets a few more tries; after that the
+      // page's own Resume card still offers the render.
+      checked.current = false;
+      retry = setTimeout(() => setAttempt((n) => n + 1), RECOVERY_CHECK_RETRY_MS);
     });
-  }, [ready, t]);
+    return () => clearTimeout(retry);
+  }, [ready, t, attempt]);
   return null;
 }
