@@ -1899,7 +1899,7 @@
     "showTimeline": "टाइमलाइन दिखाएँ",
     "hideTimeline": "टाइमलाइन छिपाएँ",
     "resizeTimeline": "टाइमलाइन का आकार बदलें",
-    "transportKeys": "कुंजियाँ: Space चलाएँ/रोकें · J 5 से. पीछे · K रोकें · L चलाएँ, फिर से तेज़ · Home/End",
+    "transportKeys": "कुंजियाँ: Space चलाएँ/रोकें · J 5 से. पीछे · K रोकें · L चलाएँ, फिर से तेज़ · Home/End · S स्किमिंग · Shift+Z फ़िट · लाइन हिलाने के लिए क्लिप खींचें, या उसे चुनकर Alt+←/→ दबाएँ",
     "lineChanged": "पिछले रेंडर के बाद बदली गई",
     "changedSinceRender": "पिछले रेंडर के बाद बदली पंक्तियाँ: {{count}}",
     "inspector": "निरीक्षक",
@@ -1913,7 +1913,10 @@
     "recovery_title": "रुकी हुई कहानी",
     "split_chapters": "अध्याय",
     "split_paragraphs": "अनुच्छेद",
-    "split_sentences": "वाक्य"
+    "split_sentences": "वाक्य",
+    "skimOn": "स्किमिंग चालू करें (S)",
+    "skimOff": "स्किमिंग बंद करें (S)",
+    "fitTimeline": "कहानी को दृश्य में फ़िट करें (Shift+Z)"
   },
   "audiobook": {
     "cast": "कास्ट",

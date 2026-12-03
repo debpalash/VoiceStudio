@@ -72,9 +72,7 @@ export interface VoiceContext {
  * sends. Every caller builds it here, so the saved key and the live comparison
  * can never disagree about what counts.
  */
-export function timingContext(
-  draft: Pick<Draft, 'cast' | 'voice' | 'language'>,
-): VoiceContext {
+export function timingContext(draft: Pick<Draft, 'cast' | 'voice' | 'language'>): VoiceContext {
   return { cast: draft.cast, voice: draft.voice, language: draft.language };
 }
 
@@ -278,6 +276,63 @@ export function clipAt(clips: TimelineClip[], time: number) {
     else return clip;
   }
   return null;
+}
+
+/** Where a dragged clip lands: right after one line, or before the first. */
+export type DropSlot = { after: string } | { before: string };
+
+/**
+ * The slot a clip whose leading edge is dragged to `seconds` drops into on a
+ * magnetic timeline: the other clips close the gap it left, and it goes after
+ * the last one whose middle that edge has passed (so a drop just past a
+ * chapter's last clip stays in that chapter), or before the first. A clip left
+ * at its own start keeps its place, however long it is. Null when the clip
+ * would land where it already is: the script keeps chapter headings between
+ * lines and the timeline does not show them, so "after the previous line"
+ * could still pull a chapter's first line back into the chapter before.
+ */
+export function dropSlot(clips: TimelineClip[], dragged: string, seconds: number): DropSlot | null {
+  const others = clips.filter((clip) => clip.id !== dragged);
+  if (!others.length) return null;
+  const length = (clip: TimelineClip) => clip.end - clip.start;
+  let at = 0;
+  let landed = 0;
+  for (const clip of others) {
+    if (seconds < at + length(clip) / 2) break;
+    landed += 1;
+    at += length(clip);
+  }
+  if (landed === clips.findIndex((clip) => clip.id === dragged)) return null;
+  return landed ? { after: others[landed - 1].id } : { before: others[0].id };
+}
+
+/** Clip positions once `dragged` drops into `slot`: the rest close up around it. */
+export function magneticLayout(clips: TimelineClip[], dragged: string, slot: DropSlot | null) {
+  const moving = clips.find((clip) => clip.id === dragged);
+  if (!moving || !slot) return clips;
+  const order = clips.filter((clip) => clip.id !== dragged);
+  const anchor = order.findIndex(
+    (clip) => clip.id === ('after' in slot ? slot.after : slot.before),
+  );
+  order.splice('after' in slot ? anchor + 1 : Math.max(anchor, 0), 0, moving);
+  let at = 0;
+  return order.map((clip) => {
+    const placed = { ...clip, start: at, end: at + clip.end - clip.start };
+    at = placed.end;
+    return placed;
+  });
+}
+
+/** The script with line `id` moved into `slot`. */
+export function placeLine<T extends { id: string }>(lines: T[], id: string, slot: DropSlot): T[] {
+  const moving = lines.find((line) => line.id === id);
+  const target = 'after' in slot ? slot.after : slot.before;
+  if (!moving || target === id) return lines;
+  const rest = lines.filter((line) => line.id !== id);
+  const anchor = rest.findIndex((line) => line.id === target);
+  if (anchor < 0) return lines;
+  rest.splice('after' in slot ? anchor + 1 : anchor, 0, moving);
+  return rest.every((line, i) => line === lines[i]) ? lines : rest;
 }
 
 /** `M:SS`, or `H:MM:SS` from an hour on. */
