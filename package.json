@@ -33,6 +33,8 @@
     "test": "bun run --cwd electron test",
     "typecheck": "bun run --cwd electron typecheck",
     "lint": "bun run --cwd electron lint",
+    "lint:py": "uv run ruff check && uv run ty check --exit-zero-on-warning",
+    "fix:py": "uv run ruff check --fix",
     "format": "bun run --cwd electron format",
     "dist:dir": "bun run --cwd electron dist:dir --publish never"
   },

@@ -240,6 +240,9 @@ Batch related small fixes into one pull request rather than opening many.
    uv run pytest tests/ -q -n auto
    uv run pytest backend/tests/ -q
 
+   # Python lint and type check (Ruff and ty, as CI runs them)
+   bun run lint:py
+
    # Frontend build check
    bun run check:electron
    ```
@@ -295,6 +298,15 @@ class MyEngineBackend(TTSBackend):
 
 ### Python (Backend)
 
+- **Lint and types**: `bun run lint:py` runs [Ruff](https://docs.astral.sh/ruff/)
+  and [ty](https://docs.astral.sh/ty/), pinned in the `dev` group of
+  `pyproject.toml`, exactly as CI does. Ruff checks the rules that catch
+  runtime bugs (undefined names, f-strings without fields, dropped asyncio
+  tasks); `bun run fix:py` applies its safe fixes. ty fails on any type error
+  in a rule the code already passes; rules with a backlog are listed as
+  warnings in `[tool.ty.rules]`, so fix a few when you touch nearby code and
+  delete a rule's line once it is clean. Editor extensions: Ruff
+  (`charliermarsh.ruff`) and ty (`astral-sh.ty`) read the same settings.
 - **Formatter**: We don't enforce one globally — match the style of the file you're editing
 - **Logging**: Use `logger.warning()` / `logger.error()`, never bare `print()`
 - **Exceptions**: Avoid bare `except: pass` — catch specific exceptions
