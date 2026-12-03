@@ -14,6 +14,8 @@ const uiPort = Number(process.env.VOICESTUDIO_SMOKE_PORT) || 3912;
 
 export default defineConfig({
   root: rendererRoot,
+  // Its own pre-bundle cache, so a smoke run never invalidates a running `bun dev`.
+  cacheDir: resolve(electronRoot, 'node_modules/.vite-smoke'),
   // Serve the same static files as the app (early-error-capture.js, aec-worklet.js, ...).
   publicDir: resolve(electronRoot, 'public'),
   plugins: [
