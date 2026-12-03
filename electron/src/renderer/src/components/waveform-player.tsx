@@ -24,6 +24,15 @@ import {
   type MediaPlayerInstance,
 } from './media-player';
 
+/**
+ * The page an address shows: its path and, for hash routes, the hash path,
+ * without query strings (a page updating its own filters is still that page).
+ */
+export function routeOf(href: string) {
+  const url = new URL(href, 'http://local');
+  return url.pathname + url.hash.split('?')[0];
+}
+
 export interface WaveformPlayerProps {
   src: string;
   source?: string;
@@ -237,12 +246,15 @@ function WaveformControls({
     return () => resetPlaybackClock(source);
   }, [source, src]);
   // Playback outlives the page: if this player is playing when a navigation
-  // unmounts it, the bottom player picks the clip up where it was. The latest
-  // state is read at unmount; the address is compared to the one last
-  // rendered, so other unmounts (a closed preview, a deleted take) still stop.
-  const latest = useRef({ paused, time, duration: mediaDuration, href: '' });
+  // unmounts it, the bottom player picks the clip up where it was. The page's
+  // route is taken once, when the player mounts: during a navigation the
+  // outgoing page can stay mounted (and keep publishing playback updates)
+  // after the address has changed, so it must not follow the address. Other
+  // unmounts on the same page (a closed preview, a deleted take) still stop.
+  const [home] = useState(() => routeOf(window.location.href));
+  const latest = useRef({ paused, time, duration: mediaDuration });
   useEffect(() => {
-    latest.current = { paused, time, duration: mediaDuration, href: window.location.href };
+    latest.current = { paused, time, duration: mediaDuration };
   });
   const title = continueAs === false ? null : (continueAs?.title ?? t('player.generated_audio'));
   const kind = (continueAs && continueAs.kind) || 'audio';
@@ -250,7 +262,7 @@ function WaveformControls({
     if (title === null) return;
     return () => {
       const state = latest.current;
-      if (state.paused || !state.href || window.location.href === state.href) return;
+      if (state.paused || routeOf(window.location.href) === home) return;
       playInDock({
         src,
         source,
@@ -260,7 +272,7 @@ function WaveformControls({
         startAt: state.time,
       });
     };
-  }, [src, source, title, kind]);
+  }, [src, source, title, kind, home]);
   // A playing blob URL stays valid even if its owner revokes it, so the
   // hand-off above (and the audio itself) never loses its data mid-play.
   useEffect(() => {

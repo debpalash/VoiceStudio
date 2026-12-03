@@ -75,6 +75,29 @@ it('moves a playing clip to the bottom player when navigation closes its page', 
   });
 });
 
+it('still hands off when playback updates after the address changed but before unmount', () => {
+  const props = {
+    src: '/api/audio/story.m4b',
+    source: 'longform-stories',
+    continueAs: { title: 'My story' },
+  };
+  const view = render(<WaveformPlayer {...props} />);
+  window.location.hash = '#/settings';
+  // The outgoing page is still mounted and re-renders with a newer position.
+  mocks.time = 14;
+  view.rerender(<WaveformPlayer {...props} className="leaving" />);
+  view.unmount();
+  expect(nowPlayingStore.state).toMatchObject({ src: '/api/audio/story.m4b', startAt: 14 });
+});
+
+it('treats a page changing its own query as the same page', () => {
+  window.location.hash = '#/stories?tab=cast';
+  const view = render(<WaveformPlayer src="/api/audio/a.wav" />);
+  window.location.hash = '#/stories?tab=timeline';
+  view.unmount();
+  expect(nowPlayingStore.state).toBeNull();
+});
+
 it('lets a clip stop when it closes without navigation, is paused, or is the bottom player', () => {
   render(<WaveformPlayer src="/api/audio/a.wav" />).unmount();
   expect(nowPlayingStore.state).toBeNull();
