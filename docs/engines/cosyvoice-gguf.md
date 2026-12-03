@@ -32,7 +32,7 @@ cmake --build build --config Release --parallel
 
 On Linux, install the build tools and Vulkan headers first (on Ubuntu or
 Debian: `sudo apt install build-essential git libvulkan-dev glslc zlib1g-dev
-ca-certificates`; on openSUSE: `sudo zypper install gcc gcc-c++ make git
+ca-certificates`; on openSUSE: `sudo zypper install gcc gcc-c++ make cmake git
 vulkan-devel shaderc zlib-devel ca-certificates`), then run the same `git` and
 `cmake` commands in a terminal.
 The project needs CMake 3.28 or newer; Ubuntu 22.04 and Debian 12 ship older
