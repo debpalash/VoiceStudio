@@ -7,6 +7,6 @@ import source from './longform-page.tsx?raw';
 // list. The column now grows but never shrinks below its content, and the pane
 // scrolls instead.
 it('lets the script column grow without shrinking below its content', () => {
-  expect(source).toContain('max-w-6xl flex-[1_0_auto] flex-col');
-  expect(source).not.toMatch(/max-w-6xl min-h-0 flex-1/);
+  expect(source).toContain('mx-auto flex w-full flex-[1_0_auto] flex-col');
+  expect(source).not.toMatch(/min-h-0 flex-1 flex-col gap-4 px-6/);
 });

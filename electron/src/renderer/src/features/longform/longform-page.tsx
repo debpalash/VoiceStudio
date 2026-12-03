@@ -385,7 +385,12 @@ export function LongformPage({ mode }: { mode: Mode }) {
           {/* Grows to fill the pane but never shrinks below its content: the
               editor keeps its height and the notes below it stay in normal flow,
               so a short window scrolls the pane instead of stacking them. */}
-          <div className="mx-auto flex w-full max-w-6xl flex-[1_0_auto] flex-col gap-4 px-6 py-5">
+          <div
+            className={cn(
+              'mx-auto flex w-full flex-[1_0_auto] flex-col gap-4 px-6 py-5',
+              mode === 'stories' ? 'max-w-[112rem]' : 'max-w-6xl',
+            )}
+          >
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <div className="min-w-0 grow basis-64">
                 <h2 className="flex items-center gap-2 text-sm font-medium">

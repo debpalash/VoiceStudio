@@ -1,4 +1,4 @@
-import { type ReactNode } from 'react';
+import { memo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AnnoyedIcon,
@@ -281,7 +281,7 @@ export function StoryBlock({
       data-line-id={line.id}
       data-active={active || undefined}
       className={cn(
-        'group/block relative rounded-lg border border-transparent transition-colors focus-within:border-border/60 focus-within:bg-muted/15 hover:border-border/60 hover:bg-muted/15',
+        'group/block relative rounded-lg border border-transparent transition-colors [contain-intrinsic-size:auto_2.5rem] [content-visibility:auto] focus-within:border-border/60 focus-within:bg-muted/15 hover:border-border/60 hover:bg-muted/15',
         heading
           ? 'px-3 py-1.5'
           : 'grid grid-cols-1 gap-x-3 ps-1 pe-3 py-1 sm:grid-cols-[10rem_minmax(0,1fr)]',
@@ -397,3 +397,21 @@ export function StoryBlock({
     </div>
   );
 }
+
+type StoryBlockProps = Parameters<typeof StoryBlock>[0];
+
+/**
+ * Whether a row would render the same: its data props match, and of the draft
+ * only the cast and book speed (all a row reads) are unchanged. Handlers are
+ * ignored; StoryEditor's read the current draft, so an older one is safe.
+ */
+export function sameStoryBlock(a: StoryBlockProps, b: StoryBlockProps) {
+  for (const key of Object.keys(b) as (keyof StoryBlockProps)[]) {
+    if (key === 'draft' || typeof b[key] === 'function') continue;
+    if (a[key] !== b[key]) return false;
+  }
+  return a.draft.cast === b.draft.cast && a.draft.globalSpeed === b.draft.globalSpeed;
+}
+
+/** A StoryBlock that re-renders only when what it shows changes. */
+export const MemoStoryBlock = memo(StoryBlock, sameStoryBlock);

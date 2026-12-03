@@ -7,6 +7,7 @@ vi.mock('./story-preview', () => ({ previewStoryLine: vi.fn() }));
 vi.mock('./story-stems', () => ({ StoryStems: () => null }));
 vi.mock('@/components/pipeline-failure', () => ({ PipelineFailure: () => null }));
 
+import { sameStoryBlock } from './story-block';
 import { speakerChangeFlags, StoryEditor } from './story-editor';
 import { castColor } from './cast-color';
 import { blankLongformDraft, type Draft } from './longform-session';
@@ -240,4 +241,85 @@ it('offers to fold pronoun cast members left by older auto-casts into real speak
     cast: [draft.cast[0]],
     lines: [draft.lines[0], { ...draft.lines[1], character: 'jan' }],
   });
+});
+
+it('re-renders only the edited row, and an unrendered row still edits the current draft', () => {
+  const lines = [
+    { id: 'a', text: 'First.', profileId: null },
+    { id: 'b', text: 'Second.', profileId: null },
+  ];
+  let draft = draftWith(lines);
+  const onChange = vi.fn((patch: Partial<Draft>) => {
+    draft = { ...draft, ...patch };
+  });
+  const view = render(
+    <StoryEditor draft={draft} profiles={profiles} disabled={false} onChange={onChange} />,
+  );
+  const second = () =>
+    screen.getAllByRole('textbox', { name: i18n.t('stories.linePlaceholder') })[1];
+  fireEvent.change(screen.getAllByRole('textbox', { name: i18n.t('stories.linePlaceholder') })[0], {
+    target: { value: 'First, edited.' },
+  });
+  view.rerender(
+    <StoryEditor draft={draft} profiles={profiles} disabled={false} onChange={onChange} />,
+  );
+  // Row b kept its handlers from the first render; they must not undo row a's edit.
+  fireEvent.change(second(), { target: { value: 'Second, edited.' } });
+  expect(onChange).toHaveBeenLastCalledWith({
+    lines: [
+      { id: 'a', text: 'First, edited.', profileId: null },
+      { id: 'b', text: 'Second, edited.', profileId: null },
+    ],
+  });
+});
+
+it('shows the focused line in the inspector and edits it there', () => {
+  const draft = draftWith(
+    [
+      { id: 'a', text: 'Hello there.', profileId: null, character: 'jan' },
+      { id: 'b', text: 'Hi.', profileId: null },
+    ],
+    [{ id: 'jan', name: 'Jan', profileId: null }],
+  );
+  const onChange = vi.fn();
+  render(<StoryEditor draft={draft} profiles={profiles} disabled={false} onChange={onChange} />);
+  const inspector = screen.getByRole('complementary', { name: i18n.t('stories.inspector') });
+  within(inspector).getByText(i18n.t('stories.inspectorEmpty'));
+  fireEvent.focus(screen.getAllByRole('textbox', { name: i18n.t('stories.linePlaceholder') })[1]);
+  within(inspector).getByText(i18n.t('stories.lineOf', { index: 2, count: 2 }));
+  const speakers = within(inspector).getByRole('group', { name: i18n.t('stories.speaker') });
+  fireEvent.click(within(speakers).getByRole('button', { name: 'Jan' }));
+  expect(onChange).toHaveBeenCalledWith({
+    lines: [draft.lines[0], { ...draft.lines[1], character: 'jan' }],
+  });
+});
+
+it('treats a row as unchanged unless its own data, the cast or book speed changes', () => {
+  const draft = draftWith([{ id: 'a', text: 'Hi.', profileId: null }]);
+  const props = {
+    line: draft.lines[0],
+    index: 0,
+    count: 1,
+    draft,
+    profiles,
+    disabled: false,
+    canMerge: false,
+    canPreview: true,
+    previewing: false,
+    previewUrl: null,
+    inputRef: () => {},
+    onUpdate: () => {},
+    onPreview: () => {},
+    onStopPreview: () => {},
+    onInsert: () => {},
+    onInlineVoice: () => {},
+    onMove: () => {},
+    onRemove: () => {},
+    onMerge: () => {},
+  };
+  const other = { ...draft, lines: [...draft.lines, { id: 'b', text: 'x', profileId: null }] };
+  expect(sameStoryBlock(props, { ...props, draft: other, onUpdate: () => {} })).toBe(true);
+  expect(sameStoryBlock(props, { ...props, line: { ...props.line, text: 'Hey.' } })).toBe(false);
+  expect(sameStoryBlock(props, { ...props, draft: { ...draft, globalSpeed: 1.2 } })).toBe(false);
+  expect(sameStoryBlock(props, { ...props, draft: { ...draft, cast: [] } })).toBe(false);
 });
