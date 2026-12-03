@@ -20,6 +20,8 @@ import { DubRecoveryBanner } from './dub-recovery-banner';
 import { DubTranscriptStatus } from './dub-transcript-status';
 import { DubBulkEditBar } from './dub-bulk-edit-bar';
 import { DubTranscriptRow } from './dub-transcript-row';
+import { useAfterPaint } from '@/hooks/use-after-paint';
+import { Skeleton } from '@/components/ui/skeleton';
 
 export type { DubTranscriptProps } from './dub-transcript-props';
 
@@ -123,6 +125,8 @@ export function DubTranscript({
   verifyDub,
   workflow,
 }: DubTranscriptProps) {
+  // Rows are the heaviest part of Dubbing; the page frame paints first.
+  const rowsReady = useAfterPaint();
   const { t } = useTranslation();
   return (
     <section
@@ -395,7 +399,14 @@ export function DubTranscript({
                 className="relative w-full"
                 style={{ height: segmentVirtualizer.getTotalSize() }}
               >
-                {segmentVirtualizer.getVirtualItems().map((row) => {
+                {!rowsReady && (
+                  <div aria-hidden="true" className="space-y-2 p-3">
+                    {[0, 1, 2, 3, 4].map((row) => (
+                      <Skeleton key={row} className="h-20 w-full" />
+                    ))}
+                  </div>
+                )}
+                {rowsReady && segmentVirtualizer.getVirtualItems().map((row) => {
                   const index = row.index;
                   const segment = session.segments[index];
                   if (!segment) return null;

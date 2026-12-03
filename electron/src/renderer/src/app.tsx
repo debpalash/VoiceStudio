@@ -8,6 +8,7 @@ import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { queryClient } from '@/lib/query';
 import { router } from './router';
+import { preloadPagesWhenIdle } from './routes';
 import { ErrorBoundary } from '@/components/error-boundary';
 import { UpdateRestartConfirm } from '@/components/update-restart-confirm';
 import { AnalyticsRuntime } from '@/components/analytics-consent';
@@ -27,6 +28,7 @@ import { ModelLicenceGate } from '@/features/settings/model-licence-acceptance';
 
 export function App() {
   const { t } = useTranslation();
+  useEffect(preloadPagesWhenIdle, []);
   useEffect(() => {
     const record = () => recordRouteBreadcrumb();
     record();
