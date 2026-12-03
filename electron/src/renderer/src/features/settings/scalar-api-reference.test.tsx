@@ -2,7 +2,7 @@ import { act, cleanup, render } from '@testing-library/react';
 import { useEffect } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 
-const built = vi.hoisted(() => ({ count: 0 }));
+const built = vi.hoisted(() => ({ count: 0, theme: 'dark' }));
 vi.mock('@scalar/api-reference-react', () => ({
   ApiReferenceReact: () => {
     useEffect(() => {
@@ -13,7 +13,7 @@ vi.mock('@scalar/api-reference-react', () => ({
 }));
 vi.mock('@scalar/api-reference-react/style.css', () => ({}));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-vi.mock('@/hooks/use-theme', () => ({ useTheme: () => ({ theme: 'dark' }) }));
+vi.mock('@/hooks/use-theme', () => ({ useTheme: () => ({ theme: built.theme }) }));
 
 import ScalarApiReference, { RELEASE_AFTER_MS, releaseHeldReference } from './scalar-api-reference';
 
@@ -21,6 +21,7 @@ afterEach(() => {
   cleanup();
   act(() => releaseHeldReference());
   built.count = 0;
+  built.theme = 'dark';
 });
 
 // Building the reference froze the window for ~0.5 s on every visit.
@@ -57,4 +58,18 @@ it('lets the reference go a while after the page closes', async () => {
   } finally {
     vi.useRealTimers();
   }
+});
+
+// Detaching the reference to apply a theme dropped focus from a field inside it.
+it('keeps the reference attached when the theme changes', async () => {
+  const spec = { openapi: '3.1.0' };
+  const view = render(<ScalarApiReference spec={spec} />);
+  await act(async () => {});
+  const remove = vi.spyOn(Element.prototype, 'remove');
+  built.theme = 'light';
+  view.rerender(<ScalarApiReference spec={spec} />);
+  await act(async () => {});
+  expect(remove).not.toHaveBeenCalled();
+  expect(view.container.textContent).toContain('reference');
+  remove.mockRestore();
 });

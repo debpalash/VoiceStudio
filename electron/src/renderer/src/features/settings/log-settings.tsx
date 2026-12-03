@@ -63,9 +63,10 @@ export function LogSettings() {
     .slice(-40)
     .map(stripLogAnsi)
     .join('');
+  // Also once the deferred lines mount, or Logs opens at the oldest line.
   useEffect(() => {
     if (follow.current && scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight;
-  }, [text]);
+  }, [text, linesReady]);
   const clear = async () => {
     setBusy(true);
     setFailed(false);

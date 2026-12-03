@@ -58,16 +58,23 @@ export default function ScalarApiReference({ spec }: { spec: Record<string, unkn
     }),
     [spec, theme],
   );
+  // A theme change re-renders the held reference in place. Only a new spec (or
+  // leaving) detaches it, so focus inside the reference survives a theme switch.
+  const latest = useRef(configuration);
+  useLayoutEffect(() => {
+    latest.current = configuration;
+    if (held?.spec === spec && held.host.isConnected) heldReference(spec, configuration);
+  }, [configuration, spec]);
   useLayoutEffect(() => {
     const root = rootRef.current;
     if (!root) return;
-    const host = heldReference(spec, configuration);
+    const host = heldReference(spec, latest.current);
     root.appendChild(host);
     return () => {
       host.remove();
       releaseTimer = window.setTimeout(releaseHeldReference, RELEASE_AFTER_MS);
     };
-  }, [configuration, spec]);
+  }, [spec]);
   useEffect(() => {
     const root = rootRef.current;
     if (!root) return;
@@ -97,7 +104,5 @@ export default function ScalarApiReference({ spec }: { spec: Record<string, unkn
     observer.observe(root, { childList: true, subtree: true });
     return () => observer.disconnect();
   }, [t]);
-  return (
-    <div ref={rootRef} data-slot="scalar-reference" className="contents" />
-  );
+  return <div ref={rootRef} data-slot="scalar-reference" className="contents" />;
 }

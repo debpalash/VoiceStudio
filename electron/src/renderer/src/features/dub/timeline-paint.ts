@@ -27,7 +27,13 @@ export function timelineElementIndexes(
     viewStart,
     viewEnd,
     keep,
-  }: { duration: number; width: number; viewStart: number; viewEnd: number; keep: ReadonlySet<string> },
+  }: {
+    duration: number;
+    width: number;
+    viewStart: number;
+    viewEnd: number;
+    keep: ReadonlySet<string>;
+  },
 ): number[] {
   const pad = Math.max(0, viewEnd - viewStart);
   const from = viewStart - pad;
@@ -57,7 +63,13 @@ export function timelineElementIndexes(
  */
 export function cueAtPoint(
   segments: readonly Span[],
-  { x, y, width, height, duration }: { x: number; y: number; width: number; height: number; duration: number },
+  {
+    x,
+    y,
+    width,
+    height,
+    duration,
+  }: { x: number; y: number; width: number; height: number; duration: number },
 ): number | null {
   if (width <= 0 || y < CUE_INSET_PX || y > height - CUE_INSET_PX) return null;
   const time = (x / width) * duration;
@@ -149,7 +161,12 @@ export function useTimelineWaveform({
         context.globalAlpha = 0.28;
         for (let index = 0; index < peaks.length; index += 1) {
           const amplitude = Math.min(1, Math.max(0.02, peaks[index])) * element.height * 0.42;
-          context.fillRect(index * step, middle - amplitude, Math.max(1, step * 0.65), amplitude * 2);
+          context.fillRect(
+            index * step,
+            middle - amplitude,
+            Math.max(1, step * 0.65),
+            amplitude * 2,
+          );
         }
         context.globalAlpha = 1;
       }
@@ -195,17 +212,24 @@ export function usePaintedCues({
   const palette = useRef<HTMLSpanElement>(null);
   const [scroll, setScroll] = useState<{ left: number; width: number } | null>(null);
   const keepKey = keep.filter(Boolean).join('\n');
+  // Scrolling changes the view every frame but rarely which cues are elements;
+  // reuse the last array then, so `painted` and the canvas don't rebuild.
+  const lastIndexes = useRef<number[]>([]);
   const elementIndexes = useMemo(() => {
     const width = Math.max(1, trackWidth);
     // Until the viewport has a size (first frame, hidden), treat all of it as in view.
     const view = scroll && scroll.width > 0 ? scroll : null;
-    return timelineElementIndexes(segments, {
+    const next = timelineElementIndexes(segments, {
       duration,
       width,
       viewStart: view ? (view.left / width) * duration : 0,
       viewEnd: view ? ((view.left + view.width) / width) * duration : duration,
       keep: new Set(keepKey.split('\n').filter(Boolean)),
     });
+    const last = lastIndexes.current;
+    if (next.length === last.length && next.every((index, i) => index === last[i])) return last;
+    lastIndexes.current = next;
+    return next;
   }, [duration, keepKey, scroll, segments, trackWidth]);
   const painted = useMemo(() => {
     const elements = new Set(elementIndexes);

@@ -1,7 +1,45 @@
-import { createContext, useContext, useLayoutEffect, useRef, type ReactNode } from 'react';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useRef,
+  type ReactNode,
+} from 'react';
+import { revokeObjectUrl } from '@/lib/audio/object-url';
 
 type Register = (read: () => string) => void;
 const KeptPageContext = createContext<Register | null>(null);
+const HoldingsContext = createContext<Set<() => void> | null>(null);
+
+/**
+ * Releases what a page holds when the page really goes away. A kept page's
+ * effects also clean up each time it hides, while its state survives, so
+ * releasing in a plain cleanup would leave that state pointing at something
+ * freed (a revoked object URL plays nothing when you come back).
+ */
+export function useReleaseOnDiscard(release: () => void) {
+  const holdings = useContext(HoldingsContext);
+  const latest = useRef(release);
+  useLayoutEffect(() => {
+    latest.current = release;
+  });
+  const run = useRef(() => latest.current()).current;
+  useEffect(() => {
+    if (!holdings) return run;
+    holdings.add(run);
+  }, [holdings, run]);
+}
+
+/** Owns an object URL kept in state: revoked when replaced or when the page is discarded. */
+export function useOwnedObjectUrl(url: string | null | undefined) {
+  const held = useRef(url);
+  useEffect(() => {
+    if (held.current !== url) revokeObjectUrl(held.current);
+    held.current = url;
+  }, [url]);
+  useReleaseOnDiscard(() => revokeObjectUrl(held.current));
+}
 
 /**
  * Names what a kept page is showing (for Dubbing, the open dub). If it differs
@@ -19,7 +57,15 @@ export function useKeptPageIdentity(read: () => string) {
  * would keep playing, so they are paused here, as removal from the document
  * pauses them. `onStale` asks the owner to rebuild the page.
  */
-export function KeptPage({ children, onStale }: { children: ReactNode; onStale: () => void }) {
+export function KeptPage({
+  children,
+  holdings,
+  onStale,
+}: {
+  children: ReactNode;
+  holdings?: Set<() => void>;
+  onStale: () => void;
+}) {
   const host = useRef<HTMLDivElement>(null);
   const read = useRef<(() => string) | null>(null);
   const hiddenAs = useRef<string | null>(null);
@@ -34,15 +80,19 @@ export function KeptPage({ children, onStale }: { children: ReactNode; onStale: 
     hiddenAs.current = null;
     const element = host.current;
     return () => {
-      element?.querySelectorAll('audio, video').forEach((media) => (media as HTMLMediaElement).pause());
+      element
+        ?.querySelectorAll('audio, video')
+        .forEach((media) => (media as HTMLMediaElement).pause());
       hiddenAs.current = read.current?.() ?? '';
     };
   }, []);
   return (
     <KeptPageContext.Provider value={register}>
-      <div ref={host} data-slot="kept-page" className="contents">
-        {children}
-      </div>
+      <HoldingsContext.Provider value={holdings ?? null}>
+        <div ref={host} data-slot="kept-page" className="contents">
+          {children}
+        </div>
+      </HoldingsContext.Provider>
     </KeptPageContext.Provider>
   );
 }
