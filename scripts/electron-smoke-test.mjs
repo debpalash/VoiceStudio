@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 import { spawnSync } from 'node:child_process';
 import process from 'node:process';
+import { bunCommand, explainBunError } from '../electron/scripts/bun-command.mjs';
 
 function run(command, args) {
   console.log(`\n> ${command} ${args.join(' ')}`);
@@ -9,14 +10,14 @@ function run(command, args) {
     env: process.env,
     stdio: 'inherit',
   });
-  if (result.error) throw result.error;
+  if (result.error) throw explainBunError(result.error);
   if (result.status !== 0) process.exit(result.status ?? 1);
 }
 
 const args = process.argv.slice(2);
 
 if (!args.includes('--skip-build')) {
-  run('bun', ['run', '--cwd', 'electron', 'dist:dir']);
+  run(bunCommand(), ['run', '--cwd', 'electron', 'dist:dir']);
 }
 
 const testArgs = args.filter((arg) => arg !== '--skip-build');

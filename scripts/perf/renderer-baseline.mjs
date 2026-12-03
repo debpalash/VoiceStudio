@@ -9,6 +9,7 @@ import { mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from 'node:f
 import { tmpdir } from 'node:os';
 import { join, relative, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
+import { bunCommand, explainBunError } from '../../electron/scripts/bun-command.mjs';
 
 const repo = resolve(import.meta.dirname, '../..');
 const electron = join(repo, 'electron');
@@ -16,11 +17,15 @@ const out = mkdtempSync(join(tmpdir(), 'vs-perf-'));
 // The build is only measured, never kept: remove it however the script exits.
 process.on('exit', () => rmSync(out, { recursive: true, force: true }));
 
-execFileSync(
-  'bunx',
-  ['vite', 'build', '--config', 'vite.web.config.ts', '--outDir', out, '--emptyOutDir'],
-  { cwd: electron, stdio: 'ignore' },
-);
+try {
+  execFileSync(
+    bunCommand(),
+    ['x', 'vite', 'build', '--config', 'vite.web.config.ts', '--outDir', out, '--emptyOutDir'],
+    { cwd: electron, stdio: 'ignore' },
+  );
+} catch (error) {
+  throw explainBunError(error);
+}
 
 const kb = (n) => `${(n / 1024).toFixed(0)} KB`;
 const assets = readdirSync(join(out, 'assets')).map((name) => ({
