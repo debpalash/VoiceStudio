@@ -24,6 +24,7 @@ import { cn } from '@/lib/utils';
 import type { Draft } from './longform-session';
 import { castColor } from './cast-color';
 import { AutoSizeTextarea, ChipPopover, ChoiceList, IconAction } from './story-chips';
+import { VoicePickList } from './voice-pick-list';
 
 type Line = Draft['lines'][number];
 type Profile = { id: string; name: string };
@@ -171,11 +172,13 @@ export function StoryBlock({
       content={(close) => (
         <>
           <PopoverHeading>{t('stories.lineVoice')}</PopoverHeading>
-          <ChoiceList
+          <VoicePickList
             label={t('stories.lineVoice')}
-            options={[{ id: null, name: t('stories.defaultVoice') }, ...profiles]}
+            defaultLabel={t('stories.defaultVoice')}
+            profiles={profiles}
             value={line.profileId}
             disabled={disabled}
+            autoFocus
             onSelect={(profileId) => {
               onUpdate({ profileId });
               close();

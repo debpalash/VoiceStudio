@@ -5,6 +5,7 @@ import { isChapterLine } from '@shared/utils/storyExport';
 import { castColor, isNarrator } from './cast-color';
 import type { Draft } from './longform-session';
 import { ChoiceList, IconAction } from './story-chips';
+import { VoicePickList } from './voice-pick-list';
 import { formatLineTime, type TimelineClip } from './story-timeline-model';
 
 type Line = Draft['lines'][number];
@@ -167,9 +168,10 @@ export function StoryInspector({
         />
       </Section>
       <Section title={t('stories.lineVoice')}>
-        <ChoiceList
+        <VoicePickList
           label={t('stories.lineVoice')}
-          options={[{ id: null, name: t('stories.defaultVoice') }, ...profiles]}
+          defaultLabel={t('stories.defaultVoice')}
+          profiles={profiles}
           value={line.profileId}
           disabled={disabled}
           onSelect={(profileId) => onUpdate({ profileId })}

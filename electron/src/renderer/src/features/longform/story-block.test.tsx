@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react';
+import { fireEvent, render as renderUi, screen, within } from '@testing-library/react';
 import { useState } from 'react';
 import { expect, it, vi } from 'vitest';
 import i18n from '@/i18n';
@@ -13,6 +13,19 @@ import { storyTimingKey } from './story-timeline-model';
 import { speakerChangeFlags, StoryEditor } from './story-editor';
 import { castColor } from './cast-color';
 import { blankLongformDraft, type Draft } from './longform-session';
+
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import type { ReactElement, ReactNode } from 'react';
+
+// The voice list searches the gallery; keep it offline and pending here.
+vi.mock('@/lib/api/client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api/client')>()),
+  apiJson: vi.fn(() => new Promise(() => {})),
+}));
+function Queries({ children }: { children: ReactNode }) {
+  return <QueryClientProvider client={new QueryClient()}>{children}</QueryClientProvider>;
+}
+const render = (ui: ReactElement) => renderUi(ui, { wrapper: Queries });
 
 const profiles = [
   { id: 'p1', name: 'Ava' },

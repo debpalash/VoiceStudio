@@ -3493,6 +3493,7 @@
   "voiceSelector": {
     "createVoice": "创建新声音",
     "gallery": "音色库",
+    "yourVoices": "你的声音",
     "clone": "克隆声音",
     "presets": "预设",
     "missingVoice": "找不到语音（重新选择）",
