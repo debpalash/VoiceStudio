@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import type { AudiobookRenderChapter } from './longform-session';
+import { SaveDiagnosticsButton } from './save-diagnostics-button';
 import { formatDuration, renderStatus, type RenderProgressSnapshot } from './render-eta';
 
 function ChapterStatusIcon({ status }: { status: string }) {
@@ -104,6 +105,11 @@ export function GenerationProgress({
           <TriangleAlertIcon className="mt-0.5 size-3.5 shrink-0" />
           <span>{t('audiobook.stalled', { time: formatDuration(status.stalledForS) })}</span>
         </p>
+      )}
+      {status.stalledForS != null && (
+        <div className="mt-1.5 pl-5">
+          <SaveDiagnosticsButton />
+        </div>
       )}
       {total > 0 && (
         <ol className="mt-2 max-h-36 space-y-0.5 overflow-y-auto">
