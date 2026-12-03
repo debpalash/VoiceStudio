@@ -1896,6 +1896,8 @@
     "speaker": "Мовець",
     "speakerNone": "Оповідач",
     "speakerChip": "Мовець: {{name}}",
+    "pronounCast": "{{names}} — займенники, а не персонажі",
+    "pronounCastFix": "Передати їхні репліки тим, кого вони позначають",
     "voiceChip": "Голос: {{name}}",
     "toneChip": "Тон і швидкість: {{speed}}",
     "lineVoice": "Голос рядка",

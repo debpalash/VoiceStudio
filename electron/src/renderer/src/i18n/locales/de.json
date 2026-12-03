@@ -1876,6 +1876,8 @@
     "speaker": "Sprecher",
     "speakerNone": "Erzähler",
     "speakerChip": "Sprecher: {{name}}",
+    "pronounCast": "{{names}} sind Pronomen, keine Figuren",
+    "pronounCastFix": "Ihre Zeilen den gemeinten Sprechern zuordnen",
     "voiceChip": "Stimme: {{name}}",
     "toneChip": "Ton & Tempo: {{speed}}",
     "lineVoice": "Zeilenstimme",

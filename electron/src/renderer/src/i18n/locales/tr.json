@@ -1876,6 +1876,8 @@
     "speaker": "Konuşmacı",
     "speakerNone": "Anlatıcı",
     "speakerChip": "Konuşmacı: {{name}}",
+    "pronounCast": "{{names}} zamirdir, karakter değil",
+    "pronounCastFix": "Satırlarını işaret ettikleri konuşmacılara ver",
     "voiceChip": "Ses: {{name}}",
     "toneChip": "Ton ve hız: {{speed}}",
     "lineVoice": "Satır sesi",

@@ -220,3 +220,24 @@ it('folds the auto-cast panel away after casting and keeps the result visible', 
   expect(panel.open).toBe(false);
   expect(screen.getByRole('status').textContent).not.toBe('');
 });
+
+it('offers to fold pronoun cast members left by older auto-casts into real speakers', () => {
+  const draft = draftWith(
+    [
+      { id: 'a', text: 'Very good.', profileId: null, character: 'jan' },
+      { id: 'b', text: 'Indeed.', profileId: null, character: 'she' },
+    ],
+    [
+      { id: 'jan', name: 'Jan', profileId: null },
+      { id: 'she', name: 'She', profileId: null },
+    ],
+  );
+  const onChange = vi.fn();
+  render(<StoryEditor draft={draft} profiles={profiles} disabled={false} onChange={onChange} />);
+  screen.getByText(i18n.t('stories.pronounCast', { names: 'She' }));
+  fireEvent.click(screen.getByRole('button', { name: i18n.t('stories.pronounCastFix') }));
+  expect(onChange).toHaveBeenCalledWith({
+    cast: [draft.cast[0]],
+    lines: [draft.lines[0], { ...draft.lines[1], character: 'jan' }],
+  });
+});

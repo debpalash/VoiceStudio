@@ -1910,6 +1910,8 @@
     "speaker": "المتحدث",
     "speakerNone": "الراوي",
     "speakerChip": "المتحدث: {{name}}",
+    "pronounCast": "{{names}} ضمائر وليست شخصيات",
+    "pronounCastFix": "أسند أسطرها إلى المتحدثين الذين تشير إليهم",
     "voiceChip": "الصوت: {{name}}",
     "toneChip": "النبرة والسرعة: {{speed}}",
     "lineVoice": "صوت السطر",

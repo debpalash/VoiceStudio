@@ -1868,6 +1868,8 @@
     "speaker": "화자",
     "speakerNone": "내레이터",
     "speakerChip": "화자: {{name}}",
+    "pronounCast": "{{names}}은(는) 대명사이며 등장인물이 아닙니다",
+    "pronounCastFix": "대사를 가리키는 화자에게 배정",
     "voiceChip": "음성: {{name}}",
     "toneChip": "톤 및 속도: {{speed}}",
     "lineVoice": "줄 음성",

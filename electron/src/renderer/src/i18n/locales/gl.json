@@ -2065,6 +2065,8 @@
     "speaker": "Orador",
     "speakerNone": "Narrador",
     "speakerChip": "Orador: {{name}}",
+    "pronounCast": "{{names}} son pronomes, non personaxes",
+    "pronounCastFix": "Asignar as súas liñas aos falantes aos que se refiren",
     "voiceChip": "Voz: {{name}}",
     "toneChip": "Ton e velocidade: {{speed}}",
     "lineVoice": "Voz de liña",
