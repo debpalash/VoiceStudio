@@ -210,8 +210,10 @@ export function parseScript(text) {
     const reference = pronounReference(name);
     if (reference === 'first') return 'Narrator';
     if (reference === 'other') return lastNamed || 'Narrator';
-    lastNamed = normalizeSpeaker(name);
-    return lastNamed;
+    const speaker = normalizeSpeaker(name);
+    // An explicit NARRATOR: line is not someone a later "she said" refers to.
+    if (speaker !== 'Narrator') lastNamed = speaker;
+    return speaker;
   };
   for (const para of paras) {
     // 1. Screenplay "NAME: dialogue" (avoid matching URLs like http://…)

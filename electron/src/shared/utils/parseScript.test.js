@@ -180,6 +180,17 @@ describe('parseScript — mixed screenplay and prose', () => {
       'Bob',
     ]);
   });
+
+  it('never lets an explicit NARRATOR line take the pronoun referent', () => {
+    const r = parseScript(
+      ['"Hello," Alice said.', 'NARRATOR: The door creaked.', '"Who is it?" she asked.'].join('\n'),
+    );
+    expect(r.some((s) => s.speaker === 'Narrator' && s.text === 'The door creaked.')).toBe(true);
+    expect(r.filter((s) => s.speaker !== 'Narrator').map((s) => s.speaker)).toEqual([
+      'Alice',
+      'Alice',
+    ]);
+  });
 });
 
 describe('parseScript — determiners and possessives', () => {
