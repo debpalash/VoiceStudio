@@ -3,6 +3,8 @@ import { render, screen } from '@testing-library/react';
 import '@/i18n';
 import { GenerationProgress } from './generation-progress';
 
+vi.mock('@/components/bridge', () => ({ getBridge: () => ({}) }));
+
 const NOW = 1_700_000_000_000;
 
 beforeEach(() => {
@@ -31,6 +33,7 @@ it('shows per-chunk progress, time left and the realtime factor mid-chapter (#34
   expect(screen.getByText(/~1:02:05 left/)).toBeVisible();
   expect(screen.getByText('0.45× realtime')).toBeVisible();
   expect(screen.queryByRole('alert')).toBeNull();
+  expect(screen.queryByRole('button', { name: 'Save diagnostic bundle' })).toBeNull();
 });
 
 it('says it is estimating until a chunk has been timed', () => {
@@ -61,6 +64,7 @@ it('shows a stalled state with where to look when chunks stop landing', () => {
   const alert = screen.getByRole('alert');
   expect(alert).toHaveTextContent('No progress for 15:00');
   expect(alert).toHaveTextContent('Logs → Backend');
+  expect(screen.getByRole('button', { name: 'Save diagnostic bundle' })).toBeVisible();
 });
 
 it('keeps the elapsed clock from the session across a remount', () => {
