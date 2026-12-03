@@ -363,3 +363,17 @@ it('treats consecutive legacy lines without a speaker as one speaker', () => {
     ]),
   ).toEqual([true, false, false]);
 });
+
+it('keeps the unassigned choice in the inspector when the cast has a Narrator', () => {
+  const draft = draftWith(
+    [{ id: 'a', text: 'Hello.', profileId: null, character: 'narrator' }],
+    [{ id: 'narrator', name: 'Narrator', profileId: 'p1' }],
+  );
+  const onChange = vi.fn();
+  render(<StoryEditor draft={draft} profiles={profiles} disabled={false} onChange={onChange} />);
+  fireEvent.focus(screen.getByRole('textbox', { name: i18n.t('stories.linePlaceholder') }));
+  const inspector = screen.getByRole('complementary', { name: i18n.t('stories.inspector') });
+  const speakers = within(inspector).getByRole('group', { name: i18n.t('stories.speaker') });
+  fireEvent.click(within(speakers).getByRole('button', { name: i18n.t('stories.defaultVoice') }));
+  expect(onChange).toHaveBeenCalledWith({ lines: [{ ...draft.lines[0], character: undefined }] });
+});

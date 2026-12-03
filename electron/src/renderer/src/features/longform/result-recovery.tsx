@@ -24,7 +24,7 @@ export function LongformResultRecovery({
         : null;
   if (!message) return null;
   return (
-    <section className="flex items-center gap-1.5 rounded-lg border border-border/60 bg-muted/30 px-2 py-1.5 text-xs">
+    <section className="flex flex-wrap items-center gap-1.5 rounded-lg border border-border/60 bg-muted/30 px-2 py-1.5 text-xs">
       <InfoTip text={t(message)} />
       {state.status === 'legacy' ? (
         <>
@@ -47,7 +47,7 @@ export function LongformResultRecovery({
         </p>
       )}
       {state.recoveryFailed && (
-        <p role="alert" className="sr-only">
+        <p role="alert" className="basis-full text-destructive">
           {t('audiobook.result_recovery_failed')}
         </p>
       )}

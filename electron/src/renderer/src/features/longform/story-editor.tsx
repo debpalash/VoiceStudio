@@ -211,7 +211,10 @@ export function StoryEditor({
   const selected = draft.lines.find((line) => line.id === selectedId) ?? null;
   const timeline = useStoryTimeline(draft);
   const activeId = usePlaybackValue(STORY_PLAYBACK, (clock) =>
-    draft.output && clock.time > 0 ? (clipAt(timeline.clips, clock.time)?.id ?? null) : null,
+    // Only a measured timeline says which line the audio is on.
+    draft.output && timeline.measured && clock.time > 0
+      ? (clipAt(timeline.clips, clock.time)?.id ?? null)
+      : null,
   );
   const add = (text = '') =>
     onChange({

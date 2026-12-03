@@ -1,6 +1,8 @@
 import {
   useCallback,
+  useEffect,
   useMemo,
+  useRef,
   useState,
   type KeyboardEvent,
   type PointerEvent,
@@ -53,14 +55,28 @@ export function useStoryTimeline(draft: Draft): Timeline {
       storyTimeline(
         draft.lines,
         draft.globalSpeed,
-        draft.output ? { chapters: draft.outputChapters, duration: renderSeconds } : undefined,
+        draft.output
+          ? {
+              chapters: draft.outputChapters,
+              duration: renderSeconds,
+              failed: draft.outputFailedChapters,
+              script: draft.outputScript,
+            }
+          : undefined,
       ),
-    [draft.lines, draft.globalSpeed, draft.output, draft.outputChapters, renderSeconds],
+    [
+      draft.lines,
+      draft.globalSpeed,
+      draft.output,
+      draft.outputChapters,
+      draft.outputFailedChapters,
+      draft.outputScript,
+      renderSeconds,
+    ],
   );
 }
 
 /**
- * The track a line sits on./**
  * The track a line sits on. Lines with no (or a removed) speaker are read in
  * the default voice, which the script labels Narrator, so they share the
  * narrator's track when the cast has one.
@@ -135,17 +151,33 @@ export function StoryTimeline({
       // Private mode or a full quota: the size still applies for this session.
     }
   };
+  // The drag in progress: pointer capture keeps moves on the handle, and
+  // release, cancel, lost capture or unmount all end it.
+  const endDrag = useRef<(() => void) | null>(null);
+  useEffect(() => () => endDrag.current?.(), []);
   const startResize = (event: PointerEvent<HTMLElement>) => {
+    if (event.button !== 0) return;
     event.preventDefault();
+    endDrag.current?.();
+    const handle = event.currentTarget;
+    const pointer = event.pointerId;
     const origin = event.clientY;
     const from = height;
-    const move = (e: globalThis.PointerEvent) => resize(from + (origin - e.clientY));
-    const stop = () => {
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', stop);
+    const move = (e: globalThis.PointerEvent) => {
+      if (e.pointerId === pointer) resize(from + (origin - e.clientY));
     };
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', stop);
+    const stop = () => {
+      handle.removeEventListener('pointermove', move);
+      for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const)
+        handle.removeEventListener(type, stop);
+      if (handle.hasPointerCapture?.(pointer)) handle.releasePointerCapture(pointer);
+      endDrag.current = null;
+    };
+    handle.setPointerCapture?.(pointer);
+    handle.addEventListener('pointermove', move);
+    for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const)
+      handle.addEventListener(type, stop);
+    endDrag.current = stop;
   };
 
   const seek = (seconds: number) => {
@@ -241,7 +273,8 @@ export function StoryTimeline({
             textOf={textOf}
             onSeek={seek}
             onClip={(clip) => {
-              seek(clip.start);
+              // Estimated positions don't match the audio, so only select the line.
+              if (timeline.measured) seek(clip.start);
               focusStoryLine(clip.id);
             }}
           />

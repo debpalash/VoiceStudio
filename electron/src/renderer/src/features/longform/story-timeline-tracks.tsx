@@ -98,6 +98,10 @@ export function TimelineTracks({
   return (
     <div
       ref={scroller}
+      // Time runs left to right in every language (as in editing suites), so
+      // positions, sticky columns and scrolling share one direction; names
+      // inside keep their own direction.
+      dir="ltr"
       data-slot="timeline-scroller"
       className="studio-scrollbar relative overflow-auto overscroll-contain"
       style={{ maxHeight: height }}
@@ -136,7 +140,9 @@ export function TimelineTracks({
                 className="size-2 shrink-0 rounded-full bg-muted-foreground/40"
                 style={track.color ? { backgroundColor: track.color } : undefined}
               />
-              <span className="truncate">{track.name}</span>
+              <span dir="auto" className="truncate">
+                {track.name}
+              </span>
             </div>
             <div
               data-slot="timeline-track"

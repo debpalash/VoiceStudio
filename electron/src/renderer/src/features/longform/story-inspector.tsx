@@ -154,12 +154,14 @@ export function StoryInspector({
       <Section title={t('stories.speaker')}>
         <ChoiceList
           label={t('stories.speaker')}
-          // Unassigned lines are read by the narrator, so with a narrator in
-          // the cast it is the one choice for both.
-          options={
-            narrator ? draft.cast : [{ id: '', name: t('stories.speakerNone') }, ...draft.cast]
-          }
-          value={character ? character.id : (narrator?.id ?? '')}
+          // Unassigned lines use the book voice, which may differ from a
+          // Narrator cast member's, so both stay choosable; with a Narrator in
+          // the cast the unassigned choice is named after its voice instead.
+          options={[
+            { id: '', name: t(narrator ? 'stories.defaultVoice' : 'stories.speakerNone') },
+            ...draft.cast,
+          ]}
+          value={character ? character.id : ''}
           disabled={disabled}
           onSelect={(id) => onUpdate({ character: id || undefined })}
         />

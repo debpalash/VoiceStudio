@@ -12,7 +12,13 @@ import {
 import { blankLongformDraft, type Draft } from './longform-session';
 import { StoryTimeline } from './story-timeline';
 import { MIN_LABELLED_CLIP, rulerStep, TRACK_LABEL_WIDTH } from './story-timeline-tracks';
-import { clipAt, formatLineTime, STORY_PLAYBACK, storyTimeline } from './story-timeline-model';
+import {
+  clipAt,
+  formatLineTime,
+  STORY_PLAYBACK,
+  storyTimeline,
+  storyTimingKey,
+} from './story-timeline-model';
 
 const words = (n: number) => Array.from({ length: n }, () => 'word').join(' ');
 
@@ -161,5 +167,89 @@ it('resizes the track area from its handle and remembers the height', () => {
       .getByRole('separator', { name: i18n.t('stories.resizeTimeline') })
       .getAttribute('aria-valuenow'),
   ).toBe(String(before + 24));
+  localStorage.removeItem('voicestudio.stories.timelineHeight');
+});
+
+const line = (id: string, text: string): Draft['lines'][number] => ({ id, text, profileId: null });
+
+it('gives pauses their silence, even in a chapter with nothing to say', () => {
+  const lines = [
+    line('h1', '# Intro'),
+    line('p', '[pause 10s]'),
+    line('h2', '# One'),
+    line('a', `${words(150)} [pause 2s]`),
+  ];
+  const timeline = storyTimeline(lines, 1);
+  const speech = storyTimeline([line('x', words(150))], 1).total;
+  expect(timeline.clips.map((c) => [c.id, c.start, c.end])).toEqual([
+    ['p', 0, 10],
+    ['a', 10, 10 + speech + 2],
+  ]);
+  // Both chapters are rendered, so per-chapter durations still line up.
+  const rendered = storyTimeline(lines, 1, {
+    chapters: [
+      { title: 'Intro', status: 'done', duration_s: 10 },
+      { title: 'One', status: 'done', duration_s: 31 },
+    ],
+  });
+  expect(rendered.measured).toBe(true);
+  expect(rendered.clips[1].start).toBe(10);
+});
+
+it('gives a failed chapter no time, since its audio is missing', () => {
+  const lines = [
+    line('h1', '# One'),
+    line('a', words(150)),
+    line('h2', '# Two'),
+    line('b', words(150)),
+  ];
+  const timeline = storyTimeline(lines, 1, {
+    chapters: [
+      { title: 'One', status: 'failed' },
+      { title: 'Two', status: 'done', duration_s: 50 },
+    ],
+    duration: 50,
+    failed: 1,
+  });
+  expect(timeline.measured).toBe(true);
+  expect(timeline.clips.map((c) => [c.id, c.start, c.end])).toEqual([['b', 0, 50]]);
+  // Without per-chapter durations a partial render can't be spread over the script.
+  expect(storyTimeline(lines, 1, { duration: 50, failed: 1 }).measured).toBe(false);
+});
+
+it('maps a render only onto the script it was made from', () => {
+  const lines = [line('a', words(150)), line('b', words(150))];
+  const render = { duration: 100, script: storyTimingKey(lines, 1) };
+  expect(storyTimeline(lines, 1, render).measured).toBe(true);
+  const reordered = [lines[1], lines[0]];
+  expect(storyTimeline(reordered, 1, render).measured).toBe(false);
+  expect(storyTimeline(lines, 1.2, render).measured).toBe(false);
+  // Renders saved before the key existed keep their timing.
+  expect(storyTimeline(reordered, 1, { duration: 100, script: '' }).measured).toBe(true);
+});
+
+it('lays the time grid out left to right in right-to-left languages', () => {
+  const draft = blankLongformDraft();
+  draft.lines = [line('a', words(10))];
+  const { container } = render(<StoryTimeline draft={draft} src={null} />);
+  expect(container.querySelector('[data-slot="timeline-scroller"]')?.getAttribute('dir')).toBe(
+    'ltr',
+  );
+});
+
+it('ends a resize drag when the pointer is cancelled', () => {
+  localStorage.removeItem('voicestudio.stories.timelineHeight');
+  const draft = blankLongformDraft();
+  draft.lines = [line('a', words(10))];
+  render(<StoryTimeline draft={draft} src={null} />);
+  const handle = screen.getByRole('separator', { name: i18n.t('stories.resizeTimeline') });
+  const height = () => Number(handle.getAttribute('aria-valuenow'));
+  const start = height();
+  fireEvent.pointerDown(handle, { button: 0, pointerId: 1, clientY: 500 });
+  fireEvent.pointerMove(handle, { pointerId: 1, clientY: 450 });
+  expect(height()).toBe(start + 50);
+  fireEvent.pointerCancel(handle, { pointerId: 1 });
+  fireEvent.pointerMove(handle, { pointerId: 1, clientY: 300 });
+  expect(height()).toBe(start + 50);
   localStorage.removeItem('voicestudio.stories.timelineHeight');
 });
