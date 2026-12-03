@@ -911,6 +911,10 @@ def preflight():
 
 # ── Warmup ─────────────────────────────────────────────────────────────────
 
+# The event loop keeps only weak references to tasks: hold each warmup until it
+# finishes, or it can be garbage-collected partway through loading the model.
+_warmup_tasks: set[asyncio.Task] = set()
+
 @router.post("/setup/warmup", dependencies=[Depends(require_consumer)])
 async def setup_warmup():
     """Trigger a model load in the background so the first dub doesn't pay
@@ -929,5 +933,7 @@ async def setup_warmup():
                 return
             logger.warning("setup/warmup: model load failed: %s", e)
 
-    loop.create_task(_do_warmup())
+    task = loop.create_task(_do_warmup())
+    _warmup_tasks.add(task)
+    task.add_done_callback(_warmup_tasks.discard)
     return {"status": "warmup_started"}
