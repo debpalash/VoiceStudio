@@ -377,6 +377,7 @@ def test_audiobook_preview_route_output_is_watermarked(tmp_path, monkeypatch, ma
 # ── Batch dub queue (harness from test_text_normalization_routes.py) ─────────
 
 
+@pytest.mark.usefixtures("asr_model_installed")
 def test_batch_dub_track_is_watermarked(tmp_path, monkeypatch, fake_engine, marking_on):
     import api.routers.batch as b
     from services.audio_io import load_audio

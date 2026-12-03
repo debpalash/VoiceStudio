@@ -111,7 +111,7 @@ async def test_a_record_without_its_upload_or_outside_the_folder_is_dropped(batc
 async def test_records_hold_only_the_upload_name_and_survive_a_moved_data_folder(
         batch, tmp_path, monkeypatch):
     _queued(batch, tmp_path, "moved", created_at=1)
-    record = json.loads((tmp_path / "batch" / "moved.queued.json").read_text())
+    record = json.loads((tmp_path / "batch" / "moved.queued.json").read_text(encoding="utf-8"))
     assert record["video_path"] == "moved.mp4"
 
     # The user moves the data folder; the copied record still finds its upload.
@@ -168,7 +168,7 @@ async def test_one_malformed_record_is_dropped_without_blocking_the_rest(
     _queued(batch, tmp_path, "good", created_at=5)
     _queued(batch, tmp_path, "bad", created_at=1)
     path = tmp_path / "batch" / "bad.queued.json"
-    record = json.loads(path.read_text())
+    record = json.loads(path.read_text(encoding="utf-8"))
     record[field] = value
     path.write_text(json.dumps(record))
 
@@ -218,9 +218,34 @@ async def test_record_path_stays_inside_the_batch_folder(batch, tmp_path):
         assert batch._record_path(bad) is None
     # A record name planted as a link out of the folder is refused, not followed.
     outside = tmp_path / "elsewhere.json"
-    outside.write_text("{}")
+    outside.write_text("{}", encoding="utf-8")
     try:
         os.symlink(outside, root / "evil.queued.json")
     except OSError:
         pytest.skip("symlinks not permitted here")
     assert batch._record_path("evil") is None
+    # A link to another record inside the folder is refused too: discarding it
+    # must not delete the other job's record.
+    (root / "other.queued.json").write_text("{}", encoding="utf-8")
+    os.symlink(root / "other.queued.json", root / "alias.queued.json")
+    assert batch._record_path("alias") is None
+    # A link that loops resolves to nothing instead of raising.
+    os.symlink(root / "loop.queued.json", root / "loop.queued.json")
+    assert batch._record_path("loop") is None
+
+
+async def test_record_write_never_follows_a_planted_temporary_link(batch, tmp_path):
+    import os
+
+    root = tmp_path / "batch"
+    root.mkdir()
+    outside = tmp_path / "victim.txt"
+    outside.write_text("keep", encoding="utf-8")
+    try:
+        os.symlink(outside, root / "abc.queued.json.tmp")
+    except OSError:
+        pytest.skip("symlinks not permitted here")
+    batch._save_record({"id": "abc", "status": "queued", "video_path": "x.mp4"})
+    assert outside.read_text(encoding="utf-8") == "keep"
+    assert json.loads((root / "abc.queued.json").read_text(encoding="utf-8"))["id"] == "abc"
+    assert not [p for p in root.iterdir() if p.name.startswith(".record-")]

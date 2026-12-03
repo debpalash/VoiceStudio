@@ -10,6 +10,7 @@ from test_text_normalization_routes import (  # noqa: F401
 )
 
 
+@pytest.mark.usefixtures("asr_model_installed")
 def test_batch_budget_uses_the_saved_respelling_sent_to_inference(
     batch_env, fake_engine, saved_pronunciations, monkeypatch,
 ):
@@ -36,6 +37,7 @@ def test_batch_budget_uses_the_saved_respelling_sent_to_inference(
     assert budgeted == [expected]
 
 
+@pytest.mark.usefixtures("asr_model_installed")
 @pytest.mark.parametrize("native", [False, True])
 def test_batch_whole_line_deletion_never_dispatches_empty_speech(
     batch_env, fake_engine, saved_pronunciations, monkeypatch, native,
