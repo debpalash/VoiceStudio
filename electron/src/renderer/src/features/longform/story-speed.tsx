@@ -27,9 +27,10 @@ export function StorySpeed({
     onChange({ lines: draft.lines.map((l) => ({ ...l, speed: null })) });
 
   return (
-    // Not a disabled fieldset: that would also take the help tip out of the tab
-    // order while busy. The controls that change the story are disabled one by one.
-    <fieldset className="grid gap-1.5 border-0 p-0" aria-disabled={disabled || undefined}>
+    // Not disabled (nor aria-disabled) as a group: that would also take the help
+    // tip out of the tab order, or announce it as unavailable, while busy. The
+    // controls that change the story are disabled one by one.
+    <fieldset className="grid gap-1.5 border-0 p-0">
       <div className="flex items-baseline gap-2 text-xs font-medium text-muted-foreground">
         <TimerIcon className="size-4 self-center" aria-hidden="true" />
         {/* Muted like the other setting rows; the sidebar styles every legend

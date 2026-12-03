@@ -34,6 +34,7 @@ import { reorder } from '@shared/utils/storyReorder';
 import { isChapterLine } from '@shared/utils/storyExport';
 import { canMergeStoryLines, mergeStoryLineWithNext } from './story-merge';
 import type { Draft } from './longform-session';
+import { revokeObjectUrl } from '@/lib/audio/object-url';
 interface Props {
   draft: Draft;
   profiles: { id: string; name: string }[];
@@ -109,7 +110,7 @@ export function StoryEditor({
   useEffect(() => () => controller.current?.abort(), []);
   useEffect(
     () => () => {
-      if (preview) URL.revokeObjectURL(preview.url);
+      if (preview) revokeObjectUrl(preview.url);
     },
     [preview],
   );

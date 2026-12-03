@@ -14,6 +14,7 @@ import {
   setDubProduction,
   type DubSession,
 } from './dub-session';
+import { revokeObjectUrl } from '@/lib/audio/object-url';
 
 export function useDubNarrationDisclosure(projectKey: string | null) {
   const [keepOpenFor, setKeepOpenFor] = useState<string>();
@@ -22,7 +23,7 @@ export function useDubNarrationDisclosure(projectKey: string | null) {
   }, [projectKey]);
   return {
     keepOpen: keepOpenFor === projectKey,
-    setKeepOpen: (open: boolean) => setKeepOpenFor(open ? projectKey ?? undefined : undefined),
+    setKeepOpen: (open: boolean) => setKeepOpenFor(open ? (projectKey ?? undefined) : undefined),
   };
 }
 
@@ -51,7 +52,9 @@ export function DubNarrationPanel({
   const saveScope = useRef(0);
   useLayoutEffect(() => {
     setSaved(undefined);
-    return () => { saveScope.current += 1; };
+    return () => {
+      saveScope.current += 1;
+    };
   }, [session.jobId, session.playbackDraftId]);
   if (!session.jobId || (!session.segments.length && !session.narration?.enabled)) return null;
   const active = Boolean(session.narration?.enabled),
@@ -90,7 +93,7 @@ export function DubNarrationPanel({
         link.href = url;
         link.download = name;
         link.click();
-        setTimeout(() => URL.revokeObjectURL(url), 30000);
+        setTimeout(() => revokeObjectUrl(url), 30000);
       }
     } catch (error) {
       if (currentDraft()) setError(describeError(error));

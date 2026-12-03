@@ -54,6 +54,10 @@ describe('StorySpeed', () => {
     // The help tip still opens from the keyboard while busy.
     const help = screen.getAllByRole('button').filter((button) => button !== reset);
     expect(help.length).toBeGreaterThan(0);
-    for (const button of help) expect(button.matches(':disabled')).toBe(false);
+    for (const button of help) {
+      expect(button.matches(':disabled')).toBe(false);
+      // Nor announced as unavailable through an aria-disabled ancestor.
+      expect(button.closest('[aria-disabled="true"]')).toBeNull();
+    }
   });
 });

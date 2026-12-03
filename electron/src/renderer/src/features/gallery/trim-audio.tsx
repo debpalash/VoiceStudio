@@ -8,11 +8,8 @@ import { Input } from '@/components/ui/input';
 import { PipelineFailure } from '@/components/pipeline-failure';
 import { WaveformPlayer } from '@/components/waveform-player';
 import { apiFetch, describeError } from '@/lib/api/client';
-import {
-  decodeToMonoLowRate,
-  sliceToMono,
-  encodeWav,
-} from '@shared/utils/audioTrim';
+import { decodeToMonoLowRate, sliceToMono, encodeWav } from '@shared/utils/audioTrim';
+import { revokeObjectUrl } from '@/lib/audio/object-url';
 
 const MAX_TRIM_SECONDS = 60;
 
@@ -119,7 +116,7 @@ export function TrimAudio({
       const blob = trimmedAudio(buffer.current, range.start, range.end);
       const url = URL.createObjectURL(blob);
       setPreview({ blob, url });
-      return () => URL.revokeObjectURL(url);
+      return () => revokeObjectUrl(url);
     } catch {
       setPreview(null);
     }
