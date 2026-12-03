@@ -117,6 +117,19 @@ it('skims: a line and timecode under the pointer, and a grain of audio there', (
   screen.getByRole('button', { name: i18n.t('stories.skimOn') });
 });
 
+it('does not skim over the pinned speaker names after scrolling', () => {
+  const { container, lanes } = renderedStory();
+  const scroller = container.querySelector('[data-slot="timeline-scroller"]') as HTMLElement;
+  // Scrolled 300 px: the lanes' box starts left of the view, names stay pinned at 0.
+  vi.spyOn(lanes, 'getBoundingClientRect').mockReturnValue({ left: -300 } as DOMRect);
+  vi.spyOn(scroller, 'getBoundingClientRect').mockReturnValue({ left: 0 } as DOMRect);
+  fireEvent.pointerMove(lanes, { clientX: TRACK_LABEL_WIDTH - 10 });
+  expect(container.querySelector('[data-slot="timeline-skimmer"]')).toBeNull();
+  expect(grains).toEqual([]);
+  fireEvent.pointerMove(lanes, { clientX: TRACK_LABEL_WIDTH + 10 });
+  expect(container.querySelector('[data-slot="timeline-skimmer"]')).not.toBeNull();
+});
+
 it('shows the skimmer without sound while the render plays', () => {
   const { container, lanes } = renderedStory();
   media.paused = false;

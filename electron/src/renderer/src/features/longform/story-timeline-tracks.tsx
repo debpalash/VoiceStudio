@@ -316,8 +316,12 @@ export function TimelineTracks({
   const skimAt = (event: PointerEvent<HTMLDivElement>) => {
     if (!skimming || dragId || event.pointerType === 'touch') return;
     const box = event.currentTarget.getBoundingClientRect();
+    // The speaker names stay pinned at the scroller's left edge while the lanes
+    // scroll under them, so pointing at a name is never a moment in the story.
+    const view = scroller.current?.getBoundingClientRect();
+    const overNames = view ? event.clientX < view.left + TRACK_LABEL_WIDTH : false;
     const x = event.clientX - box.left - TRACK_LABEL_WIDTH;
-    const seconds = x >= 0 && x <= lanes ? (x / lanes) * total : null;
+    const seconds = !overNames && x >= 0 && x <= lanes ? (x / lanes) * total : null;
     setSkim(seconds);
     onSkim?.(seconds);
   };
