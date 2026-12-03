@@ -1,5 +1,6 @@
-import { scriptStats } from '@shared/utils/audiobookScript';
-import { pauseMilliseconds } from '@shared/utils/longformParser';
+import { AUDIOBOOK_WPM } from '@shared/utils/audiobookScript';
+import { parseChapterBody, pauseMilliseconds } from '@shared/utils/longformParser';
+import { TAGS } from '@shared/utils/constants';
 import { isChapterLine } from '@shared/utils/storyExport';
 import type { AudiobookRenderChapter, Draft } from './longform-session';
 
@@ -24,28 +25,67 @@ export interface StoryTimeline {
   measured: boolean;
 }
 
+/** Rough length of a voiced reaction such as `[laughter]` or `[sigh]`. */
+export const REACTION_SECONDS = 0.8;
+const REACTIONS = new Set(TAGS.map((tag) => tag.toLowerCase()));
+const BRACKET = /\[[^\]]*\]/g;
+
 /**
- * Seconds of one line: its words at the audiobook reading rate and effective
- * speed, plus the silence of its `[pause …]` markers (which speed leaves alone,
- * and which a render keeps even in a line with nothing to say).
+ * Seconds of one line, from what the render will actually voice (the parser's
+ * spans): their words at the audiobook reading rate and effective speed, each
+ * reaction tag the engine voices (`[laughter]`), plus the silence of its
+ * `[pause …]` markers (which speed leaves alone, and which a render keeps even
+ * in a line with nothing to say).
  */
 export function estimateLineSeconds(line: Line, globalSpeed: number) {
   if (isChapterLine(line.text)) return 0;
   const speed = (line.speed && line.speed > 0 ? line.speed : globalSpeed) || 1;
-  return scriptStats(line.text).runtimeSec / speed + pauseMilliseconds(line.text) / 1000;
+  let words = 0;
+  let reactions = 0;
+  for (const span of parseChapterBody(line.text)) {
+    for (const tag of span.text.match(BRACKET) ?? [])
+      if (REACTIONS.has(tag.toLowerCase())) reactions++;
+    words += span.text.replace(BRACKET, ' ').split(/\s+/).filter(Boolean).length;
+  }
+  const spoken = (words / AUDIOBOOK_WPM) * 60 + reactions * REACTION_SECONDS;
+  return spoken / speed + pauseMilliseconds(line.text) / 1000;
 }
 
-/** A short fingerprint of what a line renders as: its text, speaker and speed. */
-function lineKey(line: Line) {
+/** Who voices each line: what a render's sound depends on beyond the text. */
+export interface VoiceContext {
+  cast: Draft['cast'];
+  /** The book voice, used by lines with no voice of their own or their speaker's. */
+  voice: string | null;
+}
+
+/** The voice a line renders with, as the render resolves it. */
+function lineVoice(line: Line, voices: VoiceContext | undefined) {
+  if (!voices) return '';
+  return (
+    line.profileId ||
+    voices.cast.find((member) => member.id === line.character)?.profileId ||
+    voices.voice ||
+    ''
+  );
+}
+
+/** A short fingerprint of what a line renders as: its text, speaker, voice and speed. */
+function lineKey(line: Line, voices?: VoiceContext) {
   let hash = 0x811c9dc5;
-  for (const value of [line.id, line.text, line.character ?? '', String(line.speed ?? '')]) {
+  for (const value of [
+    line.id,
+    line.text,
+    line.character ?? '',
+    String(line.speed ?? ''),
+    lineVoice(line, voices),
+  ]) {
     for (let i = 0; i < value.length; i++) hash = Math.imul(hash ^ value.charCodeAt(i), 0x01000193);
     hash = Math.imul(hash ^ 0x1f, 0x01000193);
   }
   return (hash >>> 0).toString(36);
 }
 
-const KEY_PREFIX = 'story-timing:v1:';
+const KEY_PREFIX = 'story-timing:v2:';
 
 /**
  * A fingerprint of everything that sets the timing: book speed, then each
@@ -53,8 +93,8 @@ const KEY_PREFIX = 'story-timing:v1:';
  * render's real durations onto the script it was made from, and the editor
  * can tell which lines changed since.
  */
-export function storyTimingKey(lines: Line[], globalSpeed: number) {
-  return KEY_PREFIX + globalSpeed + ':' + lines.map(lineKey).join(',');
+export function storyTimingKey(lines: Line[], globalSpeed: number, voices?: VoiceContext) {
+  return KEY_PREFIX + globalSpeed + ':' + lines.map((line) => lineKey(line, voices)).join(',');
 }
 
 /**
@@ -63,7 +103,12 @@ export function storyTimingKey(lines: Line[], globalSpeed: number) {
  * changed after a book speed change. Empty when there is no key to compare
  * (no render, or one saved before keys existed).
  */
-export function linesChangedSinceRender(lines: Line[], globalSpeed: number, renderKey: string) {
+export function linesChangedSinceRender(
+  lines: Line[],
+  globalSpeed: number,
+  renderKey: string,
+  voices?: VoiceContext,
+) {
   const changed = new Set<string>();
   if (!renderKey.startsWith(KEY_PREFIX)) return changed;
   const [speed, keys = ''] = renderKey.slice(KEY_PREFIX.length).split(':');
@@ -71,7 +116,7 @@ export function linesChangedSinceRender(lines: Line[], globalSpeed: number, rend
   const sameSpeed = speed === String(globalSpeed);
   for (const line of lines) {
     if (isChapterLine(line.text)) continue;
-    if (!sameSpeed || !rendered.has(lineKey(line))) changed.add(line.id);
+    if (!sameSpeed || !rendered.has(lineKey(line, voices))) changed.add(line.id);
   }
   return changed;
 }
@@ -106,6 +151,8 @@ export function storyTimeline(
     failed?: number;
     /** storyTimingKey of the script the render was made from ('' when unknown). */
     script?: string;
+    /** Who voices each line now, to compare with the render's key. */
+    voices?: VoiceContext;
   },
 ): StoryTimeline {
   const estimates = lines.map((line) => estimateLineSeconds(line, globalSpeed));
@@ -123,7 +170,8 @@ export function storyTimeline(
   const scale = Array.from({ length: lines.length }, () => 1);
   let measured = false;
   // A render of an older version of the script can't place today's lines.
-  const sameScript = !render?.script || render.script === storyTimingKey(lines, globalSpeed);
+  const sameScript =
+    !render?.script || render.script === storyTimingKey(lines, globalSpeed, render.voices);
   const chapters = sameScript ? (render?.chapters ?? []) : [];
   // A failed chapter is missing from the audio: its lines take no time.
   const failed = chapters.map((chapter) => chapter.status === 'failed');

@@ -81,6 +81,41 @@ it('adds a picked gallery voice to the user’s voices and selects the new profi
   ).toBe(true);
 });
 
+it('drops a gallery pick still saving when the picker closes', async () => {
+  let save!: (value: { profile_id: string }) => void;
+  vi.mocked(apiJson).mockImplementation(async (path = '') => {
+    if (path.startsWith('/archetypes?')) return page([{ id: 'old-sage', name: 'Old Sage' }]);
+    if (path.startsWith('/archetypes/old-sage/use'))
+      return new Promise((resolve) => {
+        save = resolve;
+      });
+    return undefined;
+  });
+  const onSelect = vi.fn();
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const view = render(
+    <QueryClientProvider client={client}>
+      <VoicePickList
+        label="Voice"
+        defaultLabel="Default voice"
+        profiles={profiles}
+        value={null}
+        onSelect={onSelect}
+      />
+    </QueryClientProvider>,
+  );
+  fireEvent.click(await screen.findByRole('option', { name: 'Old Sage' }));
+  await waitFor(() => expect(save).toBeTypeOf('function'));
+  const signal = vi
+    .mocked(apiJson)
+    .mock.calls.find(([path]) => path?.includes('/use'))?.[1]?.signal;
+  view.unmount();
+  expect(signal?.aborted).toBe(true);
+  save({ profile_id: 'p9' });
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(onSelect).not.toHaveBeenCalled();
+});
+
 it('picks the user’s own voices directly, and the default as null', async () => {
   vi.mocked(apiJson).mockResolvedValue(page([]));
   const { onSelect } = show();

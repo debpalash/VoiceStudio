@@ -199,11 +199,26 @@ it('keeps line actions in a labelled toolbar that appears on hover and keyboard 
   const toolbars = screen.getAllByRole('toolbar', { name: i18n.t('stories.lineActions') });
   expect(toolbars).toHaveLength(2);
   const classes = toolbars[1].className.split(' ');
-  expect(classes).toContain('group-hover/block:opacity-100');
-  // Keyboard focus inside the toolbar shows it; typing in the line does not,
-  // so it never covers the text being written.
-  expect(classes).toContain('focus-within:opacity-100');
+  // Hidden and click-through until the pointer reaches ⋯ or keyboard focus
+  // enters: hovering or typing in the line never puts buttons over its words.
+  expect(classes).toEqual(
+    expect.arrayContaining([
+      'pointer-events-none',
+      'opacity-0',
+      'group-hover/actions:opacity-100',
+      'focus-within:opacity-100',
+    ]),
+  );
+  expect(classes).not.toContain('group-hover/block:opacity-100');
   expect(classes).not.toContain('group-focus-within/block:opacity-100');
+  // The row keeps an empty end strip for ⋯, wider than the text's own padding.
+  const row = toolbars[1].closest('[data-slot="story-block"]')!;
+  expect(row.className.split(' ')).toContain('pe-9');
+  const more = within(row as HTMLElement).getAllByRole('button', {
+    name: i18n.t('stories.lineActions'),
+  })[0];
+  fireEvent.click(more);
+  expect(toolbars[1].className.split(' ')).toContain('pointer-events-auto');
   for (const key of ['preview', 'insertPause', 'moveUp', 'moveDown', 'removeLine'])
     within(toolbars[1]).getByRole('button', { name: i18n.t(`stories.${key}`) });
   expect(

@@ -883,7 +883,10 @@ export async function renderLongform(mode: Mode, resumeId?: string) {
             ? ''
             : mode === 'audiobook'
               ? draft.script
-              : storyTimingKey(draft.lines, draft.globalSpeed),
+              : storyTimingKey(draft.lines, draft.globalSpeed, {
+                  cast: draft.cast,
+                  voice: draft.voice,
+                }),
           outputChapters: outputChapters.map((chapter) => ({ ...chapter })),
           outputCachedChapters: Number(event.cached_chapters) || 0,
           outputFailedChapters: failed,

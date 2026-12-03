@@ -38,7 +38,9 @@ import {
   STORY_PLAYBACK,
   storyTimeline,
   clipOutline,
+  estimateLineSeconds,
   linesChangedSinceRender,
+  REACTION_SECONDS,
   storyTimingKey,
 } from './story-timeline-model';
 
@@ -335,6 +337,58 @@ it('names the lines that changed since the render', () => {
   expect([...linesChangedSinceRender([lines[2], lines[1]], 1, key)]).toEqual([]);
   // No key (no render, or one saved before keys existed): nothing to compare.
   expect(linesChangedSinceRender(edited, 1, '').size).toBe(0);
+});
+
+it('marks lines whose voice changed, directly, through their speaker or the book voice', () => {
+  const lines = [
+    { ...line('a', 'Hello.'), character: 'mara' },
+    line('b', 'Hi.'),
+    { ...line('c', 'Bye.'), profileId: 'p3' },
+  ];
+  const cast = [{ id: 'mara', name: 'Mara', profileId: 'p1' }];
+  const voices = { cast, voice: 'book' };
+  const key = storyTimingKey(lines, 1, voices);
+  expect(linesChangedSinceRender(lines, 1, key, voices).size).toBe(0);
+  // The line's own voice.
+  const own = [lines[0], { ...lines[1], profileId: 'p9' }, lines[2]];
+  expect([...linesChangedSinceRender(own, 1, key, voices)]).toEqual(['b']);
+  // Its speaker's voice in the cast.
+  const recast = { cast: [{ ...cast[0], profileId: 'p2' }], voice: 'book' };
+  expect([...linesChangedSinceRender(lines, 1, key, recast)]).toEqual(['a']);
+  // The book voice, used by lines with neither.
+  expect([...linesChangedSinceRender(lines, 1, key, { cast, voice: 'other' })]).toEqual(['b']);
+  // The timeline stops mapping the old audio onto the re-voiced script too.
+  const timeline = storyTimeline(own, 1, {
+    chapters: [{ title: '', status: 'done', duration_s: 9 }],
+    script: key,
+    voices,
+  });
+  expect(timeline.measured).toBe(false);
+});
+
+it('gives reaction-only lines the time the engine voices them in', () => {
+  expect(estimateLineSeconds(line('a', '[laughter]'), 1)).toBeCloseTo(REACTION_SECONDS);
+  expect(estimateLineSeconds(line('b', '[sigh] [laughter]'), 2)).toBeCloseTo(REACTION_SECONDS);
+  // Other markup is still not spoken.
+  expect(estimateLineSeconds(line('c', '[voice:p1]'), 1)).toBe(0);
+  const withWords = estimateLineSeconds(line('d', 'Well [laughter] fine.'), 1);
+  expect(withWords).toBeCloseTo(REACTION_SECONDS + (2 / 155) * 60);
+  // A chapter of reactions alone is still a spoken chapter, so later chapters
+  // stay aligned with the render's.
+  const lines = [
+    line('h1', '# One'),
+    line('r', '[laughter]'),
+    line('h2', '# Two'),
+    line('w', words(10)),
+  ];
+  const timeline = storyTimeline(lines, 1, {
+    chapters: [
+      { title: 'One', status: 'done', duration_s: 2 },
+      { title: 'Two', status: 'done', duration_s: 8 },
+    ],
+  });
+  expect(timeline.measured).toBe(true);
+  expect(timeline.starts[3]).toBeCloseTo(2);
 });
 
 it('outlines a clip from the loudest peak in each column', () => {

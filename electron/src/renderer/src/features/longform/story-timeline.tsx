@@ -66,6 +66,7 @@ export function useStoryTimeline(draft: Draft): Timeline {
               duration: renderSeconds,
               failed: draft.outputFailedChapters,
               script: draft.outputScript,
+              voices: { cast: draft.cast, voice: draft.voice },
             }
           : undefined,
       ),
@@ -77,6 +78,8 @@ export function useStoryTimeline(draft: Draft): Timeline {
       draft.outputFailedChapters,
       draft.outputScript,
       renderSeconds,
+      draft.cast,
+      draft.voice,
     ],
   );
 }
@@ -196,9 +199,12 @@ export function StoryTimeline({
   const changed = useMemo(
     () =>
       draft.output
-        ? linesChangedSinceRender(draft.lines, draft.globalSpeed, draft.outputScript).size
+        ? linesChangedSinceRender(draft.lines, draft.globalSpeed, draft.outputScript, {
+            cast: draft.cast,
+            voice: draft.voice,
+          }).size
         : 0,
-    [draft.output, draft.lines, draft.globalSpeed, draft.outputScript],
+    [draft.output, draft.lines, draft.globalSpeed, draft.outputScript, draft.cast, draft.voice],
   );
   const time = usePlaybackValue(STORY_PLAYBACK, (clock) => clock.time);
   const [open, setOpen] = useState(true);

@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import { FingerprintIcon, PlusIcon, TrashIcon, UsersIcon } from 'lucide-react';
 import { ChipPopover } from './story-chips';
@@ -17,6 +18,12 @@ interface Props {
 
 export function StoryCast({ draft, profiles, disabled, onChange }: Props) {
   const { t } = useTranslation();
+  // Voice picks can land a moment after they are made (a gallery voice is saved
+  // first), so they apply to the cast as it is then, not as it was.
+  const latest = useRef(draft);
+  useLayoutEffect(() => {
+    latest.current = draft;
+  });
   return (
     <SettingsSection
       title={t('stories.cast')}
@@ -68,7 +75,7 @@ export function StoryCast({ draft, profiles, disabled, onChange }: Props) {
                   autoFocus
                   onSelect={(profileId) => {
                     onChange({
-                      cast: draft.cast.map((c) =>
+                      cast: latest.current.cast.map((c) =>
                         c.id === character.id ? { ...c, profileId } : c,
                       ),
                     });

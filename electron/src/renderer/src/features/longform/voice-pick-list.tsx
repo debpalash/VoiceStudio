@@ -115,6 +115,10 @@ export function VoicePickList({
   const [adding, setAdding] = useState<string | null>(null);
   const [active, setActive] = useState(-1);
   const scroller = useRef<HTMLDivElement>(null);
+  // A gallery pick still saving when the list closes is dropped: by the time it
+  // finished, the story it was picked for may have moved on.
+  const pending = useRef<AbortController | null>(null);
+  useEffect(() => () => pending.current?.abort(), []);
 
   const catalogue = useInfiniteQuery({
     queryKey: ['voice-pick-gallery', galleryQuery],
@@ -190,20 +194,24 @@ export function VoicePickList({
       return;
     }
     setAdding(row.id);
+    const current = new AbortController();
+    pending.current = current;
     try {
       const result = await apiJson<{ profile_id: string }>(
         '/archetypes/' +
           encodeURIComponent(row.id) +
           '/use?' +
           new URLSearchParams({ name: row.name }),
-        { method: 'POST' },
+        { method: 'POST', signal: current.signal },
       );
       await client.invalidateQueries({ queryKey: queryKeys.profiles });
+      if (current.signal.aborted) return;
       onSelect(result.profile_id);
     } catch {
-      toast.error(t('voiceSelector.addVoiceFailed'));
+      if (!current.signal.aborted) toast.error(t('voiceSelector.addVoiceFailed'));
     } finally {
-      setAdding(null);
+      if (pending.current === current) pending.current = null;
+      if (!current.signal.aborted) setAdding(null);
     }
   };
 

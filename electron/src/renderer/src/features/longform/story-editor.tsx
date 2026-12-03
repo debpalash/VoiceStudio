@@ -219,9 +219,12 @@ export function StoryEditor({
   const changedLines = useMemo(
     () =>
       draft.output
-        ? linesChangedSinceRender(draft.lines, draft.globalSpeed, draft.outputScript)
+        ? linesChangedSinceRender(draft.lines, draft.globalSpeed, draft.outputScript, {
+            cast: draft.cast,
+            voice: draft.voice,
+          })
         : new Set<string>(),
-    [draft.output, draft.lines, draft.globalSpeed, draft.outputScript],
+    [draft.output, draft.lines, draft.globalSpeed, draft.outputScript, draft.cast, draft.voice],
   );
   const activeId = usePlaybackValue(STORY_PLAYBACK, (clock) =>
     // Only a measured timeline says which line the audio is on.
