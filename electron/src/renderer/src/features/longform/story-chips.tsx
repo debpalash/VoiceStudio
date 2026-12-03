@@ -85,6 +85,7 @@ export function ChipPopover({
   contentClassName,
   children,
   content,
+  onOpenChange,
 }: {
   label: string;
   icon: ComponentType<{ className?: string; 'aria-hidden'?: boolean | 'true' }>;
@@ -95,8 +96,13 @@ export function ChipPopover({
   contentClassName?: string;
   children?: ReactNode;
   content: (close: () => void) => ReactNode;
+  onOpenChange?: (open: boolean) => void;
 }) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpenState] = useState(false);
+  const setOpen = (next: boolean) => {
+    setOpenState(next);
+    onOpenChange?.(next);
+  };
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
@@ -190,8 +196,9 @@ export function IconAction({
             aria-label={label}
             disabled={disabled}
             onClick={onClick}
-            focusableWhenDisabled={Boolean(hint)}
-            className={cn(hint && 'aria-disabled:opacity-50', className)}
+            // Disabled actions stay focusable so their tooltip still names them.
+            focusableWhenDisabled
+            className={cn('aria-disabled:opacity-50', className)}
           />
         }
       >

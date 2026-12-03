@@ -1,4 +1,4 @@
-import { type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AnnoyedIcon,
@@ -117,6 +117,11 @@ export function StoryBlock({
     : t('stories.defaultVoice');
   const speakerName = character?.name || t('stories.speakerNone');
   const ownSpeed = hasOwnSpeed(line);
+  // Where the tone chip sat when its popup opened. Setting a first speed
+  // moves the chip under the text; doing that while the popup is open would
+  // remount it mid-drag and close it, so the chip stays put until it closes.
+  const [tonePinned, setTonePinned] = useState<boolean | null>(null);
+  const toneUnderText = tonePinned ?? ownSpeed;
   const speed = line.speed ?? draft.globalSpeed;
   const speedText = `${speed.toFixed(2)}×`;
   const speakerChip = (
@@ -212,6 +217,7 @@ export function StoryBlock({
   const toneChip = (
     <ChipPopover
       label={t('stories.toneChip', { speed: speedText })}
+      onOpenChange={(open) => setTonePinned(open ? toneUnderText : null)}
       icon={SlidersHorizontalIcon}
       tone={ownSpeed ? 'accent' : 'muted'}
       disabled={disabled}
@@ -319,10 +325,10 @@ export function StoryBlock({
           disabled={disabled}
           onChange={(e) => onUpdate({ text: e.target.value })}
         />
-        {!heading && (line.profileId || ownSpeed) && (
+        {!heading && (line.profileId || toneUnderText) && (
           <div data-slot="line-overrides" className="mt-1 flex flex-wrap items-center gap-1">
             {line.profileId && voiceChip}
-            {ownSpeed && toneChip}
+            {toneUnderText && toneChip}
           </div>
         )}
         {previewing && (
@@ -347,7 +353,7 @@ export function StoryBlock({
         {!heading && (
           <>
             {!line.profileId && voiceChip}
-            {!ownSpeed && toneChip}
+            {!toneUnderText && toneChip}
             <IconAction
               label={t('stories.preview')}
               icon={PlayIcon}

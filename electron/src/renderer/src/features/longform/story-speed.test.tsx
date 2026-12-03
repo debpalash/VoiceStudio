@@ -34,7 +34,8 @@ describe('StorySpeed', () => {
     expect(slider).toHaveAttribute('max', '2');
     fireEvent.change(slider, { target: { value: '1.8' } });
     expect(spy).toHaveBeenCalledWith({ globalSpeed: 1.8 });
-    expect(screen.queryByRole('button')).toBeNull();
+    expect(screen.queryByRole('button', { name: i18n.t('stories.global_speed_apply') })).toBeNull();
+    screen.getByRole('button', { name: i18n.t('stories.speedHint') });
   });
 
   it('clears every per-line speed from the reset button', () => {
@@ -48,6 +49,8 @@ describe('StorySpeed', () => {
   it('locks the controls while the page is busy', () => {
     render(<StorySpeed draft={draftWith([mk('a', 1.1)])} disabled onChange={vi.fn()} />);
     expect(screen.getByLabelText(i18n.t('stories.global_speed'))).toBeDisabled();
-    expect(screen.getByRole('button')).toBeDisabled();
+    expect(
+      screen.getByRole('button', { name: i18n.t('stories.global_speed_apply') }),
+    ).toBeDisabled();
   });
 });

@@ -217,7 +217,8 @@ export function parseScript(text) {
     // 1. Screenplay "NAME: dialogue" (avoid matching URLs like http://…)
     const sp = para.match(SCREENPLAY_LINE);
     if (sp && isSpeakerLabel(sp[1])) {
-      out.push({ speaker: normalizeSpeaker(sp[1]), text: sp[2].trim() });
+      // Through resolveSpeaker so a later "she said" refers to this speaker.
+      out.push({ speaker: resolveSpeaker(sp[1]), text: sp[2].trim() });
       continue;
     }
 
