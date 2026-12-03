@@ -21,12 +21,15 @@ import { openRepairAgent } from '@/lib/repair-agent-events';
 import { cn } from '@/lib/utils';
 import { getFrontendLogs, clearFrontendLogs } from '@shared/utils/consoleBuffer';
 import { relaxWhenBackendBusy } from '@/lib/status-polling';
+import { useAfterPaint } from '@/hooks/use-after-paint';
 interface LogResponse {
   lines: string[];
   path?: string;
   exists?: boolean;
 }
 export function LogSettings() {
+  // A long log is a thousand-plus lines; the page and its controls paint first.
+  const linesReady = useAfterPaint();
   const { t } = useTranslation();
   const backend = useBackendStatus();
   const [source, setSource] = useState<'backend' | 'frontend'>('backend');
@@ -60,9 +63,10 @@ export function LogSettings() {
     .slice(-40)
     .map(stripLogAnsi)
     .join('');
+  // Also once the deferred lines mount, or Logs opens at the oldest line.
   useEffect(() => {
     if (follow.current && scroll.current) scroll.current.scrollTop = scroll.current.scrollHeight;
-  }, [text]);
+  }, [text, linesReady]);
   const clear = async () => {
     setBusy(true);
     setFailed(false);
@@ -228,7 +232,9 @@ export function LogSettings() {
           follow.current = element.scrollHeight - element.scrollTop - element.clientHeight < 32;
         }}
       >
-        {visibleLines.length > 0 ? (
+        {!linesReady && visibleLines.length > 0 ? (
+          <span className="block px-2 text-muted-foreground">{t('preferences.loading')}</span>
+        ) : visibleLines.length > 0 ? (
           visibleLines.map((line, index) => {
             const severity = logSeverity(line);
             const severityStyle: Record<LogSeverity, string> = {

@@ -3,7 +3,9 @@ import type { DubGenerationOptions } from './dub-generation-request';
 import type { DubGuideStep } from './dub-project-guide';
 import type { DubSegment, DubSession } from './dub-session';
 import { useEffect, useLayoutEffect, useCallback, useRef, useMemo } from 'react';
-import { revokeObjectUrl, createObjectUrl } from '@/lib/audio/object-url';
+import { createObjectUrl } from '@/lib/audio/object-url';
+import { useOwnedObjectUrl } from '@/components/app-shell/kept-page';
+import { useVerificationCancel } from './use-verification-cancel';
 import { dubSourceRemovable, uploadDub, removeDubSource } from './dub-session';
 import { type DubInputOptions } from './dub-input-selection';
 import { dubSegmentIssues, MIN_SPOKEN_CUE_SECONDS } from './dub-issue-state';
@@ -92,10 +94,11 @@ export function useDubAuditions({
 }: DubAuditionsInput) {
   useEffect(() => () => segmentPreviewAbort.current?.abort(), []);
   useLayoutEffect(() => () => sampleDownloadAbort.current?.abort(), []);
-  useEffect(() => () => revokeObjectUrl(segmentPreview?.url), [segmentPreview?.url]);
+  // Owned, not revoked in a cleanup: hiding kept Dubbing runs cleanups but keeps state.
+  useOwnedObjectUrl(segmentPreview?.url);
 
   const sourceRemovable = dubSourceRemovable(session, cancelling);
-  useEffect(() => () => revokeObjectUrl(localSource?.url), [localSource]);
+  useOwnedObjectUrl(localSource?.url);
   const startUpload = (
     file: File,
     subtitles?: File,
@@ -133,20 +136,7 @@ export function useDubAuditions({
   };
 
   const auditionJob = useRef(session.jobId);
-  const cancelVerification = useCallback(() => {
-    const controller = qcAbort.current;
-    if (!controller) return;
-    qcAbort.current = null;
-    controller.abort();
-    setQcRunning(false);
-  }, []);
-  useEffect(
-    () => () => {
-      qcAbort.current?.abort();
-      qcAbort.current = null;
-    },
-    [],
-  );
+  const cancelVerification = useVerificationCancel(qcAbort, setQcRunning);
   const clearCueSelection = useCallback(() => {
     setSelectedSegmentId(null);
     setSelectedSegmentIds(new Set());

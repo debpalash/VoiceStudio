@@ -2568,10 +2568,10 @@ async def dub_transcribe_stream(
                     # err_sentinel == DIARIZATION_ERR_LOAD (or unexpected None
                     # with a resolved token — historical safety net).
                     detail = (
-                        f"The installed speaker diarization model failed to load. "
-                        f"See Settings > Logs > Backend for "
-                        f"the underlying error. Falling back to a silence-gap "
-                        f"heuristic; rapid speaker turns may be merged."
+                        "The installed speaker diarization model failed to load. "
+                        "See Settings > Logs > Backend for "
+                        "the underlying error. Falling back to a silence-gap "
+                        "heuristic; rapid speaker turns may be merged."
                     )
                     from core.windows_rocm.pipelines import pipeline_error
                     if compatibility := pipeline_error():

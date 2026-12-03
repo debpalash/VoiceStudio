@@ -1,6 +1,13 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { HTMLAttributes } from 'react';
 
+/**
+ * Last measured space per pane. A page that remounts (every navigation) starts
+ * from it, so the first layout measurement matches and React skips the second
+ * render of the whole page that a placeholder width forced.
+ */
+const lastAvailable = new Map<string, number>();
+
 export function usePaneResize({
   storageKey,
   side,
@@ -22,7 +29,7 @@ export function usePaneResize({
 }) {
   const host = useRef<HTMLElement>(null);
   const drag = useRef<{ x: number; width: number } | null>(null);
-  const [available, setAvailable] = useState(initial + reserve);
+  const [available, setAvailable] = useState(() => lastAvailable.get(storageKey) ?? initial + reserve);
   const limit = Math.max(minimum, Math.min(maximum, available - reserve));
   const defaultWidth = initialFraction ? Math.round(available * initialFraction) : initial;
   const [preferred, setPreferred] = useState<number | undefined>(() => {
@@ -42,12 +49,15 @@ export function usePaneResize({
     )
       parent = parent.parentElement;
     if (!enabled || !parent) return;
-    const measure = () => setAvailable(parent.clientWidth);
+    const measure = () => {
+      lastAvailable.set(storageKey, parent.clientWidth);
+      setAvailable(parent.clientWidth);
+    };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(parent);
     return () => observer.disconnect();
-  }, [enabled, maximum, minimum, reserve]);
+  }, [enabled, maximum, minimum, reserve, storageKey]);
   const resize = (value: number) => {
     const next = Math.max(minimum, Math.min(value, limit));
     setPreferred(next);

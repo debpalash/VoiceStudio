@@ -1,6 +1,9 @@
 import { useLayoutEffect, useRef, useState } from 'react';
 import type { HTMLAttributes } from 'react';
 
+/** Last measured limit per dock; see `lastAvailable` in use-pane-resize. */
+const lastLimit = new Map<string, number>();
+
 export function useDockResize({
   storageKey,
   minimum = 256,
@@ -18,7 +21,7 @@ export function useDockResize({
 }) {
   const host = useRef<HTMLElement>(null);
   const drag = useRef<{ y: number; height: number } | null>(null);
-  const [limit, setLimit] = useState(maximum);
+  const [limit, setLimit] = useState(() => lastLimit.get(storageKey) ?? maximum);
   const [preferred, setPreferred] = useState(() => {
     try {
       const stored = Number(localStorage.getItem(storageKey));
@@ -38,13 +41,16 @@ export function useDockResize({
     )
       parent = parent.parentElement;
     if (!parent) return;
-    const measure = () =>
-      setLimit(Math.max(minimum, Math.min(maximum, parent.clientHeight - reserve)));
+    const measure = () => {
+      const next = Math.max(minimum, Math.min(maximum, parent.clientHeight - reserve));
+      lastLimit.set(storageKey, next);
+      setLimit(next);
+    };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(parent);
     return () => observer.disconnect();
-  }, [enabled, maximum, minimum, reserve]);
+  }, [enabled, maximum, minimum, reserve, storageKey]);
 
   const resize = (value: number) => {
     const next = Math.max(minimum, Math.min(value, limit));

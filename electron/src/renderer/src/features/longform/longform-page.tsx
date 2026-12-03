@@ -1,13 +1,5 @@
 import { readTextFile } from '@shared/utils/readTextFile';
-import { ProfileAvatar } from '@/components/profile-avatar';
-import {
-  BookOpenTextIcon,
-  FileAudioIcon,
-  FingerprintIcon,
-  ImportIcon,
-  LanguagesIcon,
-  Trash2Icon,
-} from 'lucide-react';
+import { BookOpenTextIcon, ImportIcon, Trash2Icon } from 'lucide-react';
 import { AudioLinesIcon } from 'lucide-react';
 import { SecondarySidebar } from '@/components/workspace-sidebar';
 import { WorkspaceHeader } from '@/components/app-shell/workspace-header';
@@ -17,7 +9,6 @@ import { cueSheetFor } from './cue-sheet';
 import { saveLocalFile } from '@/lib/local-export';
 import { StoryEditor } from './story-editor';
 import { StoryCast } from './story-cast';
-import { StorySpeed } from './story-speed';
 import { clearedScriptPatch, scriptSize } from './story-clear';
 import { ConfirmDialog } from '../clone/confirm-dialog';
 import { AudiobookMarkupToolbar } from './audiobook-markup-toolbar';
@@ -35,6 +26,10 @@ import {
   validateScript,
 } from '@shared/utils/audiobookScript';
 import { BookSettings } from './book-settings';
+import { BookBasics } from './book-basics';
+import { AudiobookResult, StoriesResultDock } from './longform-result';
+import { useStoryTimeline } from './story-timeline';
+import { placeLine } from './story-timeline-model';
 import { IconAction, InfoTip } from './story-chips';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { duplicateWords } from './book-options';
@@ -43,13 +38,9 @@ import { useEngines } from '@/hooks/use-engines';
 import { engineShortName, expressionCaps } from '@/lib/expression';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { DownloadIcon, ListIcon, SparklesIcon } from 'lucide-react';
+import { SparklesIcon } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { Input } from '@/components/ui/input';
-import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { WaveformPlayer } from '@/components/waveform-player';
-import { SyncedAudiobookPlayer } from './synced-audiobook-player';
 import { GeneratePanel } from './generate-panel';
 import { LongformResultRecovery } from './result-recovery';
 import { generateBlocker } from './generate-blocker';
@@ -59,8 +50,6 @@ import { useProfiles } from '@/hooks/use-profiles';
 import { apiJson, apiPath, describeError } from '@/lib/api/client';
 import { RenderRecovery } from './render-recovery';
 import { saveExport } from '@/lib/export-history';
-import { EngineLanguagePicker } from '@/features/clone/engine-language-picker';
-import { outputLanguageOptions } from './output-languages';
 import {
   editLongform,
   dismissLongformError,
@@ -73,9 +62,9 @@ import {
   storiesImportEpoch,
   type Mode,
 } from './longform-session';
+import { SaveDiagnosticsButton } from './save-diagnostics-button';
 import { SAMPLE_AUDIOBOOK_SCRIPT } from '@shared/data/sampleAudiobook';
 import { useTtsReadiness } from '@/hooks/use-tts-readiness';
-const FORMATS = ['m4b', 'mp3'] as const;
 export function LongformPage({ mode }: { mode: Mode }) {
   const { t } = useTranslation();
   const session = useLongformSession();
@@ -86,7 +75,10 @@ export function LongformPage({ mode }: { mode: Mode }) {
     mode === 'audiobook' ? draft.script : draft.lines.map((line) => line.text).join('\n');
   const names = useMemo(() => parseCastNames(text), [text]);
   const stats = useMemo(() => scriptStats(text), [text]);
-  const languageOptions = useMemo(() => outputLanguageOptions(draft.language), [draft.language]);
+  // Stories lays lines out with their own speeds (and real durations once
+  // rendered); the runtime under the script matches the timeline's length.
+  const storyTiming = useStoryTimeline(draft);
+  const runtimeSec = mode === 'stories' ? storyTiming.total : stats.runtimeSec;
   const { data: profiles = [] } = useProfiles();
   const [importing, setImporting] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
@@ -265,85 +257,13 @@ export function LongformPage({ mode }: { mode: Mode }) {
           onCollapsedChange={setSidebarCollapsed}
           className="space-y-3"
         >
-          <div className="space-y-4 studio-panel p-3">
-            <label className="block space-y-2 text-xs font-medium text-muted-foreground">
-              <span className="flex items-center gap-2">
-                <BookOpenTextIcon className="size-4" aria-hidden="true" />
-                {t('audiobook.meta_title')}
-              </span>
-              <Input
-                value={draft.title}
-                disabled={locked}
-                placeholder={t(mode === 'stories' ? 'stories.untitled' : 'audiobook.untitled')}
-                onChange={(e) => set({ title: e.target.value })}
-              />
-            </label>
-            <div className="space-y-1">
-              <h2 className="mb-2 flex items-center gap-2 text-xs font-medium text-muted-foreground">
-                <FingerprintIcon className="size-4" aria-hidden="true" />
-                {t('stories.voiceLabel')}
-              </h2>
-              {!profiles.length && (
-                <p className="text-xs text-muted-foreground">{t('stories.noProfiles')}</p>
-              )}
-              {profiles.map((profile) => (
-                <Button
-                  key={profile.id}
-                  variant={draft.voice === profile.id ? 'secondary' : 'ghost'}
-                  className="w-full justify-start truncate"
-                  disabled={locked}
-                  onClick={() => set({ voice: profile.id })}
-                >
-                  <ProfileAvatar name={profile.name} className="size-6 shrink-0" />
-                  <span className="truncate">{profile.name}</span>
-                </Button>
-              ))}
-            </div>
-            {mode === 'stories' ? (
-              <StorySpeed draft={draft} disabled={locked} onChange={set} />
-            ) : null}
-            <div className="space-y-2">
-              <h2 className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-                <LanguagesIcon className="size-4" aria-hidden="true" />
-                {t('clone.language')}
-              </h2>
-              <EngineLanguagePicker
-                operation={ttsOperation}
-                value={draft.language}
-                options={languageOptions}
-                disabled={locked}
-                onValueChange={(language) => set({ language })}
-              />
-            </div>
-            <div className="space-y-2">
-              <h2 className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-                <FileAudioIcon className="size-4" aria-hidden="true" />
-                {t('audiobook.format')}
-              </h2>
-              <ToggleGroup
-                aria-label={t('audiobook.format')}
-                value={[draft.format]}
-                disabled={locked}
-                onValueChange={(values) => {
-                  const format = FORMATS.find((candidate) => candidate === values[0]);
-                  if (format) set({ format });
-                }}
-                spacing={0}
-                className="grid w-full grid-cols-2 gap-0.5 rounded-lg bg-muted/40 p-0.5 ring-1 ring-inset ring-border/50"
-              >
-                {FORMATS.map((format) => (
-                  <ToggleGroupItem
-                    key={format}
-                    value={format}
-                    size="sm"
-                    className="h-7 w-full rounded-md text-muted-foreground hover:bg-background/60 aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm"
-                  >
-                    {t('audiobook.format_' + format)}
-                  </ToggleGroupItem>
-                ))}
-              </ToggleGroup>
-            </div>
-          </div>
+          <BookBasics
+            mode={mode}
+            draft={draft}
+            profiles={profiles}
+            disabled={locked}
+            onChange={set}
+          />
           {mode === 'stories' && (
             <StoryCast draft={draft} profiles={profiles} disabled={locked} onChange={set} />
           )}
@@ -381,7 +301,12 @@ export function LongformPage({ mode }: { mode: Mode }) {
           {/* Grows to fill the pane but never shrinks below its content: the
               editor keeps its height and the notes below it stay in normal flow,
               so a short window scrolls the pane instead of stacking them. */}
-          <div className="mx-auto flex w-full max-w-6xl flex-[1_0_auto] flex-col gap-4 px-6 py-5">
+          <div
+            className={cn(
+              'mx-auto flex w-full flex-[1_0_auto] flex-col gap-4 px-6 py-5',
+              mode === 'stories' ? 'max-w-[112rem]' : 'max-w-6xl',
+            )}
+          >
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
               <div className="min-w-0 grow basis-64">
                 <h2 className="flex items-center gap-2 text-sm font-medium">
@@ -497,13 +422,14 @@ export function LongformPage({ mode }: { mode: Mode }) {
                 canSynthesize={ttsBlocker === null}
                 onChange={set}
                 onBusy={setImporting}
+                onImportFile={(file) => void importFile(file)}
               />
             )}
             <p className="text-xs text-muted-foreground">
               {t('audiobook.stats', {
                 count: stats.chapters,
                 words: stats.words,
-                runtime: formatRuntimeClock(stats.runtimeSec),
+                runtime: formatRuntimeClock(runtimeSec),
               })}
             </p>
             {!warningsDismissed && warnings.length > 0 && !session.active && (
@@ -516,6 +442,7 @@ export function LongformPage({ mode }: { mode: Mode }) {
               <PipelineFailure
                 failure={session.failure}
                 fallback={session.error}
+                action={<SaveDiagnosticsButton />}
                 onDismiss={dismissLongformError}
               />
             )}
@@ -531,63 +458,37 @@ export function LongformPage({ mode }: { mode: Mode }) {
                 </Link>
               </div>
             )}
-            {sidebarCollapsed && (
-              <div className="sticky bottom-0 z-10 -mx-3 mt-auto shrink-0 rounded-2xl border border-border/70 bg-background/75 p-3.5 shadow-lg backdrop-blur-lg">
-                {generatePanel}
-              </div>
-            )}
-            {draft.output && (
-              <section className="shrink-0 space-y-3 border-t border-border/50 pt-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <h2 className="text-sm font-medium">{t('audiobook.last_completed_render')}</h2>
-                    {mode === 'audiobook' && draft.outputCachedChapters > 0 && (
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        {t('audiobook.cached_note', {
-                          count: draft.outputCachedChapters,
-                        })}
-                      </p>
-                    )}
-                    {draft.outputFailedChapters > 0 && (
-                      <p className="mt-0.5 text-xs text-muted-foreground">
-                        {t('audiobook.failed_note', {
-                          count: draft.outputFailedChapters,
-                        })}
-                      </p>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-1">
-                    {downloadableCues !== null && (
-                      <Button variant="ghost" size="sm" onClick={() => void saveCueSheet()}>
-                        <ListIcon />
-                        {t('audiobook.download_cues')}
-                      </Button>
-                    )}
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      disabled={exporting}
-                      onClick={() => void download()}
-                    >
-                      <DownloadIcon />
-                      {t('audiobook.download')}
-                    </Button>
-                  </div>
-                </div>
-                {mode === 'audiobook' ? (
-                  <SyncedAudiobookPlayer
-                    src={apiPath('/audio/' + encodeURIComponent(draft.output))}
-                    script={draft.outputScript}
-                    chapters={draft.outputChapters}
-                  />
-                ) : (
-                  <WaveformPlayer
-                    showWaveform={false}
-                    src={apiPath('/audio/' + encodeURIComponent(draft.output))}
-                    source={'longform-' + mode}
+            {(sidebarCollapsed || mode === 'stories') && (
+              <div className="sticky bottom-0 z-10 -mx-3 mt-auto shrink-0 space-y-2">
+                {mode === 'stories' && (
+                  <StoriesResultDock
+                    draft={draft}
+                    canSaveCues={downloadableCues !== null}
+                    exporting={exporting}
+                    onSaveCues={() => void saveCueSheet()}
+                    onDownload={() => void download()}
+                    onMoveLine={
+                      locked
+                        ? undefined
+                        : (id, slot) => set({ lines: placeLine(draft.lines, id, slot) })
+                    }
                   />
                 )}
-              </section>
+                {sidebarCollapsed && (
+                  <div className="rounded-2xl border border-border/70 bg-background/75 p-3.5 shadow-lg backdrop-blur-lg">
+                    {generatePanel}
+                  </div>
+                )}
+              </div>
+            )}
+            {draft.output && mode === 'audiobook' && (
+              <AudiobookResult
+                draft={draft}
+                canSaveCues={downloadableCues !== null}
+                exporting={exporting}
+                onSaveCues={() => void saveCueSheet()}
+                onDownload={() => void download()}
+              />
             )}
           </div>
         </section>

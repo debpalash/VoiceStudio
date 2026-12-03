@@ -978,6 +978,11 @@ export class DesktopUpdater {
     return this.snapshot();
   }
 
+  /** The user chose to install now; the app is quitting into the installer. */
+  get installingUpdate(): boolean {
+    return this.installing;
+  }
+
   install(): void {
     if (!this.updatesSupported() || this.state.status !== 'downloaded') return;
     if (this.state.availableVersion)

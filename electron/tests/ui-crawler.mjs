@@ -463,8 +463,10 @@ async function fillForm(page) {
   const files = page.locator('main input[type="file"]');
   for (let index = 0; index < (await files.count()); index += 1) {
     const input = files.nth(index);
-    const accept = (await input.getAttribute('accept')) ?? '';
-    await input.setInputFiles(fixtureFor(accept), { timeout: 1_000 }).catch(() => {});
+    // An earlier upload can re-render the page and drop this input; skip it, don't wait 30s.
+    const accept = await input.getAttribute('accept', { timeout: 1_000 }).catch(() => undefined);
+    if (accept === undefined) continue;
+    await input.setInputFiles(fixtureFor(accept ?? ''), { timeout: 1_000 }).catch(() => {});
   }
 }
 

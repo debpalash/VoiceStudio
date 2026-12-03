@@ -51,6 +51,7 @@ beforeEach(() => {
   delete backendStatus.setupHardware;
   delete backendStatus.failure;
   delete backendStatus.cpuRestartAvailable;
+  delete backendStatus.autoRestartAt;
   platform.current = 'linux';
 });
 
@@ -495,6 +496,25 @@ it('names a native crash and makes Copy diagnostics the primary action', () => {
   );
   expect(screen.getByRole('button', { name: i18n.t('backend.copy_diagnostics') })).toBeEnabled();
   expect(screen.getByRole('button', { name: i18n.t('backend.retry') })).toBeEnabled();
+});
+
+it('says a crashed engine is restarting on its own while the restart is pending', () => {
+  backendStatus.message = 'Backend exited unexpectedly (signal SIGKILL).';
+  backendStatus.autoRestartAt = Date.now() + 1000;
+
+  renderGate('crashed');
+
+  expect(screen.getByTestId('backend-auto-restart')).toHaveTextContent(
+    i18n.t('backend.auto_restarting'),
+  );
+});
+
+it('shows no automatic restart once the crash-loop limit is reached', () => {
+  backendStatus.message = 'Backend exited unexpectedly (signal SIGKILL).';
+
+  renderGate('crashed');
+
+  expect(screen.queryByTestId('backend-auto-restart')).not.toBeInTheDocument();
 });
 
 it('offers Restart on CPU after a graphics driver crash, without the engine running', async () => {

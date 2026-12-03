@@ -13,9 +13,12 @@ Add to Queue stays at the bottom of the pane while the file list scrolls.
 Active, Completed and Failed views poll backend jobs. Progress shows backend stages
 and percentages. Active jobs can be cancelled; finished records require an inline
 confirmation before deletion. Completed language outputs use the native save dialog.
-Reloading the renderer reads existing jobs and never re-enqueues them. Backend
-process restart recovery is not established by this behavior: the batch queue is
-in memory. Native watch folders detect settled files through a capability-scoped
+Reloading the renderer reads existing jobs and never re-enqueues them. Jobs that
+have not finished survive a quit, crash or update restart: each keeps a small
+record beside its upload, and the next backend start queues them again in their
+original order. A job that was mid-pipeline starts over, with its partial outputs
+reset. Finishing, failing, cancelling or deleting a job removes its record.
+Quitting while a batch or another task runs asks first (see `electron-runtime.md`). Native watch folders detect settled files through a capability-scoped
 directory handle and stream multipart uploads directly to the selected local or
 HTTPS remote backend. Remote uploads receive the scoped session from Electron main;
 the renderer never handles it.

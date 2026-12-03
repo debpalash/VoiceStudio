@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { memo, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AnnoyedIcon,
@@ -16,6 +16,7 @@ import {
   UserIcon,
   WindIcon,
   ZapIcon,
+  EllipsisIcon,
 } from 'lucide-react';
 import { isChapterLine } from '@shared/utils/storyExport';
 import { Button } from '@/components/ui/button';
@@ -24,6 +25,8 @@ import { cn } from '@/lib/utils';
 import type { Draft } from './longform-session';
 import { castColor } from './cast-color';
 import { AutoSizeTextarea, ChipPopover, ChoiceList, IconAction } from './story-chips';
+import { VoicePickList } from './voice-pick-list';
+import { formatSpeed } from './story-timeline-model';
 
 type Line = Draft['lines'][number];
 type Profile = { id: string; name: string };
@@ -68,6 +71,8 @@ export function StoryBlock({
   canPreview,
   showSpeaker = true,
   start,
+  active = false,
+  changed = false,
   previewing,
   previewUrl,
   inputRef,
@@ -92,6 +97,10 @@ export function StoryBlock({
   showSpeaker?: boolean;
   /** Estimated start time, shown in the gutter like a timeline position. */
   start?: string;
+  /** The line the render player is speaking now. */
+  active?: boolean;
+  /** The line sounds different from the last render (edited, re-cast or added since). */
+  changed?: boolean;
   previewing: boolean;
   previewUrl: string | null;
   inputRef: (node: HTMLTextAreaElement | null) => void;
@@ -104,7 +113,7 @@ export function StoryBlock({
   onRemove: () => void;
   onMerge: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const heading = isChapterLine(line.text);
   const character = draft.cast.find((c) => c.id === line.character);
   const color = castColor(draft.cast, character?.id);
@@ -121,9 +130,11 @@ export function StoryBlock({
   // moves the chip under the text; doing that while the popup is open would
   // remount it mid-drag and close it, so the chip stays put until it closes.
   const [tonePinned, setTonePinned] = useState<boolean | null>(null);
+  // Touch screens have no hover: the ⋯ button opens the actions instead.
+  const [actionsOpen, setActionsOpen] = useState(false);
   const toneUnderText = tonePinned ?? ownSpeed;
   const speed = line.speed ?? draft.globalSpeed;
-  const speedText = `${speed.toFixed(2)}×`;
+  const speedText = formatSpeed(speed, i18n.language);
   const speakerChip = (
     <ChipPopover
       label={t('stories.speakerChip', { name: speakerName })}
@@ -165,11 +176,13 @@ export function StoryBlock({
       content={(close) => (
         <>
           <PopoverHeading>{t('stories.lineVoice')}</PopoverHeading>
-          <ChoiceList
+          <VoicePickList
             label={t('stories.lineVoice')}
-            options={[{ id: null, name: t('stories.defaultVoice') }, ...profiles]}
+            defaultLabel={t('stories.defaultVoice')}
+            profiles={profiles}
             value={line.profileId}
             disabled={disabled}
+            autoFocus
             onSelect={(profileId) => {
               onUpdate({ profileId });
               close();
@@ -281,13 +294,16 @@ export function StoryBlock({
     <div
       data-slot="story-block"
       data-kind={heading ? 'heading' : 'line'}
+      data-line-id={line.id}
+      data-active={active || undefined}
       className={cn(
-        'group/block relative rounded-lg border border-transparent transition-colors focus-within:border-border/60 focus-within:bg-muted/15 hover:border-border/60 hover:bg-muted/15',
+        'group/block relative rounded-lg border border-transparent transition-colors [contain-intrinsic-size:auto_2.5rem] [content-visibility:auto] focus-within:border-border/60 focus-within:bg-muted/15 hover:border-border/60 hover:bg-muted/15',
         heading
-          ? 'px-3 py-1.5'
-          : 'grid grid-cols-1 gap-x-3 ps-1 pe-3 py-1 sm:grid-cols-[10rem_minmax(0,1fr)]',
+          ? 'ps-3 pe-9 py-1.5'
+          : 'grid grid-cols-1 gap-x-3 ps-1 pe-9 py-1 sm:grid-cols-[10rem_minmax(0,1fr)]',
         heading && index > 0 && 'mt-4',
         !heading && showSpeaker && index > 0 && 'mt-1.5',
+        active && 'border-primary/40 bg-primary/8',
       )}
     >
       {!heading && (
@@ -300,6 +316,15 @@ export function StoryBlock({
       )}
       {!heading && (
         <div className="flex min-w-0 items-start gap-2 pt-px">
+          {changed && (
+            <span
+              role="img"
+              data-slot="line-changed"
+              aria-label={t('stories.lineChanged')}
+              title={t('stories.lineChanged')}
+              className="absolute start-2 top-[0.7rem] size-1.5 rounded-full bg-amber-500"
+            />
+          )}
           <span
             data-slot="line-start"
             title={t('stories.lineStart')}
@@ -345,55 +370,96 @@ export function StoryBlock({
           </div>
         )}
       </div>
+      {/* The row keeps an empty strip at its end for the ⋯ button, so the
+          actions never sit over words being clicked or selected: they expand
+          leftwards only while the pointer or keyboard focus is on ⋯ or on the
+          actions themselves (or a popup of theirs is open). Inside the row,
+          which skips layout while off-screen and so clips anything outside it. */}
       <div
-        role="toolbar"
-        aria-label={t('stories.lineActions')}
-        className="absolute -top-3 end-2 z-10 flex items-center gap-0.5 rounded-lg border border-border/60 bg-background/95 p-0.5 opacity-0 shadow-sm transition-opacity group-focus-within/block:opacity-100 group-hover/block:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100"
+        data-slot="line-actions"
+        className="group/actions pointer-events-none absolute top-0.5 end-1 z-10 flex flex-row-reverse items-center"
+        onMouseLeave={() => setActionsOpen(false)}
       >
-        {!heading && (
-          <>
-            {!line.profileId && voiceChip}
-            {!toneUnderText && toneChip}
-            <IconAction
-              label={t('stories.preview')}
-              icon={PlayIcon}
-              disabled={disabled || !canPreview}
-              onClick={onPreview}
-            />
-            <IconAction
-              label={t('stories.insertPause')}
-              icon={PauseIcon}
-              disabled={disabled}
-              onClick={() => onInsert('[pause 0.5s]')}
-            />
-            <IconAction
-              label={t('stories.mergeNext')}
-              hint={!canMerge ? t('stories.mergeNextHint') : undefined}
-              icon={MergeIcon}
-              disabled={disabled || !canMerge}
-              onClick={onMerge}
-            />
-          </>
-        )}
+        {/* Only ⋯ and an open toolbar take the pointer: the hidden toolbar's
+            box must not reveal it, or catch clicks meant for the words. No gap
+            between them, so moving from ⋯ to the actions keeps them open. */}
         <IconAction
-          label={t('stories.moveUp')}
-          icon={ArrowUpIcon}
-          disabled={disabled || index === 0}
-          onClick={() => onMove(-1)}
+          label={t('stories.lineActions')}
+          icon={EllipsisIcon}
+          className="pointer-events-auto opacity-0 transition-opacity group-hover/block:opacity-60 group-hover/actions:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-60"
+          onClick={() => setActionsOpen((open) => !open)}
         />
-        <IconAction
-          label={t('stories.moveDown')}
-          icon={ArrowDownIcon}
-          disabled={disabled || index === count - 1}
-          onClick={() => onMove(1)}
-        />
-        <IconAction
-          label={t('stories.removeLine')}
-          icon={TrashIcon}
-          disabled={disabled}
-          onClick={onRemove}
-        />
+        <div
+          role="toolbar"
+          aria-label={t('stories.lineActions')}
+          className={cn(
+            'pointer-events-none flex items-center gap-0.5 rounded-lg border border-border/60 bg-background/95 p-0.5 opacity-0 shadow-sm transition-opacity group-hover/actions:pointer-events-auto group-hover/actions:opacity-100 focus-within:pointer-events-auto focus-within:opacity-100 has-data-popup-open:pointer-events-auto has-data-popup-open:opacity-100',
+            actionsOpen && 'pointer-events-auto opacity-100',
+          )}
+        >
+          {!heading && (
+            <>
+              {!line.profileId && voiceChip}
+              {!toneUnderText && toneChip}
+              <IconAction
+                label={t('stories.preview')}
+                icon={PlayIcon}
+                disabled={disabled || !canPreview}
+                onClick={onPreview}
+              />
+              <IconAction
+                label={t('stories.insertPause')}
+                icon={PauseIcon}
+                disabled={disabled}
+                onClick={() => onInsert('[pause 0.5s]')}
+              />
+              <IconAction
+                label={t('stories.mergeNext')}
+                hint={!canMerge ? t('stories.mergeNextHint') : undefined}
+                icon={MergeIcon}
+                disabled={disabled || !canMerge}
+                onClick={onMerge}
+              />
+            </>
+          )}
+          <IconAction
+            label={t('stories.moveUp')}
+            icon={ArrowUpIcon}
+            disabled={disabled || index === 0}
+            onClick={() => onMove(-1)}
+          />
+          <IconAction
+            label={t('stories.moveDown')}
+            icon={ArrowDownIcon}
+            disabled={disabled || index === count - 1}
+            onClick={() => onMove(1)}
+          />
+          <IconAction
+            label={t('stories.removeLine')}
+            icon={TrashIcon}
+            disabled={disabled}
+            onClick={onRemove}
+          />
+        </div>
       </div>
     </div>
   );
 }
+
+type StoryBlockProps = Parameters<typeof StoryBlock>[0];
+
+/**
+ * Whether a row would render the same: its data props match, and of the draft
+ * only the cast and book speed (all a row reads) are unchanged. Handlers are
+ * ignored; StoryEditor's read the current draft, so an older one is safe.
+ */
+export function sameStoryBlock(a: StoryBlockProps, b: StoryBlockProps) {
+  for (const key of Object.keys(b) as (keyof StoryBlockProps)[]) {
+    if (key === 'draft' || typeof b[key] === 'function') continue;
+    if (a[key] !== b[key]) return false;
+  }
+  return a.draft.cast === b.draft.cast && a.draft.globalSpeed === b.draft.globalSpeed;
+}
+
+/** A StoryBlock that re-renders only when what it shows changes. */
+export const MemoStoryBlock = memo(StoryBlock, sameStoryBlock);
