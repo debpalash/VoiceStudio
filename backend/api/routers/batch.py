@@ -95,7 +95,12 @@ def _batch_root() -> str:
 def _record_path(job_id: str) -> Optional[str]:
     if not _JOB_ID_RE.match(job_id or ""):
         return None
-    return os.path.join(_batch_root(), os.path.basename(f"{job_id}{_RECORD_SUFFIX}"))
+    root = _batch_root()
+    path = os.path.realpath(os.path.join(root, f"{job_id}{_RECORD_SUFFIX}"))
+    # Ids reach here from request paths: the record must stay in the batch folder.
+    if not path.startswith(root + os.sep):
+        return None
+    return path
 
 
 def _write_record(path: str, record: dict) -> None:
@@ -207,6 +212,13 @@ def _usable_record(record, job_id: str, root: str) -> Optional[dict]:
 async def restore_interrupted_jobs() -> int:
     """Queue again every job the previous backend did not finish. Returns the count."""
     records = await asyncio.to_thread(_load_records)
+    # The speech model may have been removed while the app was closed. Enqueue
+    # checks it, but a restored job skips enqueue: without this check its
+    # transcribe stage would download the weights unasked.
+    missing = None
+    if records:
+        from services.asr_backend import asr_model_missing_detail, asr_model_missing_error
+        missing = await asyncio.to_thread(asr_model_missing_error)
     restored = 0
     for record in records:
         job_id = record["id"]
@@ -235,6 +247,19 @@ async def restore_interrupted_jobs() -> int:
             "progress": None,
             "restored": True,
         }
+        if missing is not None:
+            # Shown as failed with Retry, which checks the model again; the
+            # record goes, so the next start does not report it twice.
+            now = time.time()
+            _jobs[job_id].update({
+                "status": "failed",
+                "error": asr_model_missing_detail(missing),
+                "started_at": now,
+                "finished_at": now,
+                "retry_ready": True,
+            })
+            await asyncio.to_thread(_discard_record, job_id)
+            continue
         _ensure_queue()
         await _queue.put(job_id)
         restored += 1
@@ -538,14 +563,6 @@ async def _run_batch_pipeline_leased(job_id: str, job: dict, lease: voice_leases
     from services.segmentation import (
         segment_transcript, assign_speakers_heuristic,
     )
-
-    # A job queued earlier, or restored after a restart, may find the speech
-    # model removed since it was accepted: fail it with the message enqueue
-    # gives, instead of letting the transcriber download the weights unasked.
-    from services.asr_backend import asr_model_missing_detail, asr_model_missing_error
-    missing = await asyncio.to_thread(asr_model_missing_error)
-    if missing is not None:
-        raise RuntimeError(asr_model_missing_detail(missing))
 
     def _transcribe():
         # `load_*`, not `get_*`: the plain selector returns engines whose

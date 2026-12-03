@@ -8,7 +8,8 @@ import json
 
 import pytest
 
-pytestmark = pytest.mark.asyncio
+# The hermetic test env has no speech model; restore checks for one.
+pytestmark = [pytest.mark.asyncio, pytest.mark.usefixtures("asr_model_installed")]
 
 
 @pytest.fixture
@@ -111,7 +112,7 @@ async def test_a_record_without_its_upload_or_outside_the_folder_is_dropped(batc
 async def test_records_hold_only_the_upload_name_and_survive_a_moved_data_folder(
         batch, tmp_path, monkeypatch):
     _queued(batch, tmp_path, "moved", created_at=1)
-    record = json.loads((tmp_path / "batch" / "moved.queued.json").read_text())
+    record = json.loads((tmp_path / "batch" / "moved.queued.json").read_text(encoding="utf-8"))
     assert record["video_path"] == "moved.mp4"
 
     # The user moves the data folder; the copied record still finds its upload.
@@ -150,10 +151,9 @@ async def test_a_record_that_cannot_be_removed_is_marked_finished(batch, tmp_pat
     def refuse(_path):
         raise batch.FileCleanupError("locked")
 
-    monkeypatch.setattr(batch, "unlink_if_present", refuse)
-    batch._discard_record("stuck")  # the worker's terminal path
-    monkeypatch.undo()
-    monkeypatch.setattr(batch, "DATA_DIR", str(tmp_path))
+    with monkeypatch.context() as patch:
+        patch.setattr(batch, "unlink_if_present", refuse)
+        batch._discard_record("stuck")  # the worker's terminal path
     assert await _restart(batch, monkeypatch) == 0
     # The finished job's results are left alone.
     assert (tmp_path / "batch" / "stuck" / "dubbed_es.mp4").exists()
@@ -168,40 +168,29 @@ async def test_one_malformed_record_is_dropped_without_blocking_the_rest(
     _queued(batch, tmp_path, "good", created_at=5)
     _queued(batch, tmp_path, "bad", created_at=1)
     path = tmp_path / "batch" / "bad.queued.json"
-    record = json.loads(path.read_text())
+    record = json.loads(path.read_text(encoding="utf-8"))
     record[field] = value
-    path.write_text(json.dumps(record))
+    path.write_text(json.dumps(record), encoding="utf-8")
 
     assert await _restart(batch, monkeypatch) == 1
     assert list(batch._jobs) == ["good"]
     assert not path.exists()
 
 
-async def test_a_job_finding_its_speech_model_removed_fails_instead_of_downloading(
-        monkeypatch, tmp_path):
-    # Enqueue checks the model; a job that waited in the queue (or came back
-    # after a restart) must check again rather than let the transcriber fetch it.
-    from api.routers import batch
+async def test_a_restored_job_whose_speech_model_was_removed_waits_as_failed(
+        batch, tmp_path, monkeypatch):
+    # Enqueue checks the speech model; a job restored after a restart skips
+    # enqueue, so it must be checked here instead of downloading the weights.
     from services import asr_backend
 
-    monkeypatch.setattr(batch, "DATA_DIR", str(tmp_path))
     missing = {"error": "asr_model_missing", "missing_repo_id": "Systran/faster-whisper-large-v3",
                "recommended": None}
     monkeypatch.setattr(asr_backend, "asr_model_missing_error", lambda **_kw: missing)
-    loaded = []
-    monkeypatch.setattr(asr_backend, "load_active_asr_backend", lambda: loaded.append(1))
+    _queued(batch, tmp_path, "nomodel", created_at=1)
 
-    class _Probe:
-        stdout = b""
-        stderr = b"Duration: 00:00:02.00, start: 0.000000, bitrate: 1000 kb/s\n"
-
-    monkeypatch.setattr("subprocess.run", lambda *a, **k: _Probe())
-    monkeypatch.setattr("services.ffmpeg_utils.find_ffmpeg", lambda: "ffmpeg")
-    video = tmp_path / "in.mp4"
-    video.write_bytes(b"video")
-    job = {"id": "nomodel", "status": "running", "filename": "in.mp4", "video_path": str(video),
-           "langs": ["es"], "voice_id": None, "preserve_bg": False,
-           "translation_provider": "argos", "created_at": 1, "attempts": 1}
-    with pytest.raises(RuntimeError, match="(?i)model"):
-        await batch._run_batch_pipeline("nomodel", job)
-    assert loaded == []
+    assert await _restart(batch, monkeypatch) == 0
+    job = batch._jobs["nomodel"]
+    assert job["status"] == "failed" and job["retry_ready"] is True
+    assert "speech-to-text" in job["error"]
+    assert batch._queue.empty()
+    assert not (tmp_path / "batch" / "nomodel.queued.json").exists()
