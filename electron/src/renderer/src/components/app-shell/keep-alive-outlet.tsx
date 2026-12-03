@@ -15,25 +15,39 @@ export const KEPT_PATHS: readonly string[] = ['/dub'];
 
 export function KeepAliveOutlet() {
   const router = useRouter();
-  const pathname = useRouterState({ select: (state) => state.location.pathname });
+  // The route the router has finished loading, not the address: the address
+  // changes before the page's code arrives, and rendering a lazy page then
+  // suspends it mid-load (React reports a conditional use()). <Outlet> follows
+  // these same matches, so both always agree on the page.
+  const pathname = useRouterState({ select: (state) => state.matches.at(-1)?.fullPath ?? '' });
   const [kept, setKept] = useState<{ path: string; generation: number }[]>([]);
   const current = KEPT_PATHS.includes(pathname) ? pathname : null;
   if (current && !kept.some((page) => page.path === current))
     setKept((pages) => [...pages, { path: current, generation: 0 }]);
   const rebuild = (path: string) =>
     setKept((pages) =>
-      pages.map((page) => (page.path === path ? { ...page, generation: page.generation + 1 } : page)),
+      pages.map((page) =>
+        page.path === path ? { ...page, generation: page.generation + 1 } : page,
+      ),
     );
+  // The page you are on comes first in the document, so lookups that take the
+  // first match (`document.querySelector('main')`, landmarks, tests) find it
+  // rather than a hidden kept page. Keyed, so reordering keeps each page's state.
+  const order = [...kept].sort((a, b) => Number(b.path === current) - Number(a.path === current));
   return (
     <>
-      {kept.map(({ path, generation }) => {
+      {!current && <Outlet />}
+      {order.map(({ path, generation }) => {
         const Page = router.routesByPath[path as keyof typeof router.routesByPath]?.options
           .component as ComponentType | undefined;
         if (!Page) return null;
         return (
           <Activity key={path} mode={path === current ? 'visible' : 'hidden'}>
             <KeptPage key={generation} onStale={() => rebuild(path)}>
-              <CatchBoundary getResetKey={() => `${path}:${generation}`} errorComponent={router.options.defaultErrorComponent}>
+              <CatchBoundary
+                getResetKey={() => `${path}:${generation}`}
+                errorComponent={router.options.defaultErrorComponent}
+              >
                 <Suspense fallback={null}>
                   <Page />
                 </Suspense>
@@ -42,7 +56,6 @@ export function KeepAliveOutlet() {
           </Activity>
         );
       })}
-      {!current && <Outlet />}
     </>
   );
 }
