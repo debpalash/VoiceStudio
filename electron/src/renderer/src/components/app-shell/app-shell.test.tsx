@@ -8,6 +8,7 @@ vi.mock('@tanstack/react-router', () => ({
   useRouterState: ({ select }: { select: (s: unknown) => unknown }) =>
     select({ location: { pathname: where.path } }),
 }));
+vi.mock('./keep-alive-outlet', () => ({ KeepAliveOutlet: () => <i data-mock="outlet" /> }));
 vi.mock('./workspace-sidebar', () => ({ WorkspaceSidebar: () => <i data-mock="sidebar" /> }));
 vi.mock('./context-sidebar', () => ({ ContextSidebar: () => <i data-mock="context" /> }));
 vi.mock('./account-corner', () => ({ AccountCorner: () => <i data-mock="corner" /> }));

@@ -10,6 +10,7 @@ import { useBackendStatus } from '@/hooks/use-backend-status';
 import { AccountCorner } from './account-corner';
 import { AnalyticsConsentBanner } from '@/components/analytics-consent';
 import { NowPlayingDock } from '@/components/now-playing-dock';
+import { KeepAliveOutlet } from './keep-alive-outlet';
 
 export function AppShell() {
   const backend = useBackendStatus();
@@ -54,7 +55,7 @@ export function AppShell() {
               className="@container relative flex min-w-0 flex-1 flex-col overflow-hidden"
             >
               <div className="min-h-0 flex-1 overflow-hidden">
-                <Outlet />
+                <KeepAliveOutlet />
               </div>
               <RepairAgentDock />
             </main>
