@@ -29,7 +29,11 @@ import { ModelLicenceGate } from '@/features/settings/model-licence-acceptance';
 
 export function App() {
   const { t } = useTranslation();
-  useEffect(preloadPagesWhenIdle, []);
+  // Built apps only: on the dev server each page is dozens of module requests,
+  // which kept the UI crawler's traffic from ever going quiet after a reload.
+  useEffect(() => {
+    if (import.meta.env.PROD) preloadPagesWhenIdle();
+  }, []);
   useEffect(() => {
     const record = () => recordRouteBreadcrumb();
     record();
