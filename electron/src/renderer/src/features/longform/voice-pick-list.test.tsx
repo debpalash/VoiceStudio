@@ -162,3 +162,62 @@ it('mounts only the rows in view once the list is long', async () => {
   expect(65).toBeGreaterThan(VOICE_LIST_VIRTUAL_ABOVE);
   expect(screen.queryAllByRole('option').length).toBeLessThan(60);
 });
+
+it('refreshes the user’s voices when a cancelled gallery pick may still have saved', async () => {
+  vi.mocked(apiJson).mockImplementation(async (path = '', init?: RequestInit) => {
+    if (path.startsWith('/archetypes?')) return page([{ id: 'old-sage', name: 'Old Sage' }]);
+    if (!path.includes('/use')) return undefined;
+    // Like the real client, an aborted request rejects.
+    return new Promise((_, reject) =>
+      init?.signal?.addEventListener('abort', () => reject(new DOMException('', 'AbortError'))),
+    );
+  });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  const invalidate = vi.spyOn(client, 'invalidateQueries');
+  const view = render(
+    <QueryClientProvider client={client}>
+      <VoicePickList label="Voice" profiles={profiles} value={null} onSelect={vi.fn()} />
+    </QueryClientProvider>,
+  );
+  fireEvent.click(await screen.findByRole('option', { name: 'Old Sage' }));
+  view.unmount();
+  await waitFor(() =>
+    expect(invalidate).toHaveBeenCalledWith({ queryKey: expect.arrayContaining(['profiles']) }),
+  );
+});
+
+it('never picks a gallery voice found for the previous search words', async () => {
+  vi.mocked(apiJson).mockImplementation(async (path = '') =>
+    new URLSearchParams(path.split('?')[1]).get('q') === 'sage'
+      ? page([{ id: 'old-sage', name: 'Old Sage' }])
+      : page([]),
+  );
+  const { onSelect } = show();
+  const search = screen.getByRole('combobox', { name: i18n.t('common.search') });
+  fireEvent.change(search, { target: { value: 'sage' } });
+  await screen.findByRole('option', { name: 'Old Sage' });
+  // Retyped, and Enter before the new search has run.
+  fireEvent.change(search, { target: { value: 'bard' } });
+  expect(screen.queryByRole('option', { name: 'Old Sage' })).toBeNull();
+  fireEvent.keyDown(search, { key: 'ArrowDown' });
+  fireEvent.keyDown(search, { key: 'Enter' });
+  expect(onSelect).not.toHaveBeenCalled();
+  expect(vi.mocked(apiJson).mock.calls.every(([path]) => !path.includes('/use'))).toBe(true);
+});
+
+it('keeps loaded gallery voices when a later page fails', async () => {
+  const first = Array.from({ length: 5 }, (_, i) => ({ id: `a${i}`, name: `Voice ${i}` }));
+  vi.mocked(apiJson).mockImplementation(async (path = '') => {
+    if (!path.startsWith('/archetypes?')) return undefined;
+    if (new URLSearchParams(path.split('?')[1]).get('offset') === '0') return page(first, 300);
+    throw new Error('offline');
+  });
+  show();
+  await screen.findByRole('option', { name: 'Voice 4' });
+  fireEvent.scroll(screen.getByRole('listbox'));
+  await waitFor(() =>
+    expect(vi.mocked(apiJson).mock.calls.some(([path]) => path.includes('offset=5'))).toBe(true),
+  );
+  await new Promise((resolve) => setTimeout(resolve, 0));
+  expect(screen.getByRole('option', { name: 'Voice 4' })).toBeTruthy();
+});

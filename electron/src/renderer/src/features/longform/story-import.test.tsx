@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 import i18n from '@/i18n';
-import { scriptPreview, StoryImport } from './story-import';
+import { formatExamples, scriptPreview, StoryImport } from './story-import';
 import type { Draft } from './longform-session';
 
 const SCRIPT = 'MARA: Hello.\nBEN: Hi there.\nMARA: Bye.';
@@ -76,4 +76,13 @@ it('loads a dropped text file and ignores other files', () => {
   expect(props.onImportFile).not.toHaveBeenCalled();
   drop('chapter.txt');
   expect(props.onImportFile).toHaveBeenCalledWith(expect.objectContaining({ name: 'chapter.txt' }));
+});
+
+it('shows the format examples in the reader’s language, prose attribution only in English', () => {
+  expect(formatExamples('Hello.', 'en-US')).toEqual([
+    '[Mara] Hello.',
+    'MARA: Hello.',
+    '“Hello,” Mara said.',
+  ]);
+  expect(formatExamples('Hallo.', 'de')).toEqual(['[Mara] Hallo.', 'MARA: Hallo.']);
 });

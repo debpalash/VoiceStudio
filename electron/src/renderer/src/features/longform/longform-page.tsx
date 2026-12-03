@@ -287,6 +287,7 @@ export function LongformPage({ mode }: { mode: Mode }) {
                 profiles={profiles}
                 value={draft.voice}
                 disabled={locked}
+                required
                 onSelect={(voice) => set({ voice })}
               />
             </SettingRow>

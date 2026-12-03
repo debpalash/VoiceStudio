@@ -237,6 +237,8 @@ export function StoryTimeline({
   useEffect(() => {
     if (!src) return;
     const onKey = (event: globalThis.KeyboardEvent) => {
+      // Another control (a tab list's Home/End) already used this key.
+      if (event.defaultPrevented) return;
       const action = transportAction(event);
       const media = player.current;
       if (!action || !media) return;

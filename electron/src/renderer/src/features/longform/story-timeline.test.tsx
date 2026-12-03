@@ -1,6 +1,7 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import i18n from '@/i18n';
+import { parseChapterBody } from '@shared/utils/longformParser';
 
 const media = vi.hoisted(() => ({
   paused: true,
@@ -78,7 +79,10 @@ it('lines clips up with a render per spoken chapter, skipping chapters with noth
     { title: 'One', status: 'done', duration_s: 20 },
     { title: 'Two', status: 'done', duration_ms: 5000 },
   ];
-  const { clips, total, measured } = storyTimeline(lines, 1, { chapters });
+  const { clips, total, measured } = storyTimeline(lines, 1, {
+    chapters,
+    script: storyTimingKey(lines, 1),
+  });
   expect(measured).toBe(true);
   expect(total).toBeCloseTo(25);
   // Chapter one's 20 s split by word count: 10 words then 30.
@@ -100,6 +104,7 @@ it('falls back to the audio length when chapter durations do not match the scrip
       { title: '2', status: 'done', duration_s: 3 },
     ],
     duration: 40,
+    script: storyTimingKey(lines, 1),
   });
   expect(stale.measured).toBe(true);
   expect(stale.total).toBeCloseTo(40);
@@ -126,6 +131,7 @@ it('draws one track per speaker, follows playback and seeks from a clip', () => 
     { id: 'c', text: words(10), profileId: null },
   ];
   draft.output = 'story.m4b';
+  draft.outputScript = storyTimingKey(draft.lines, 1);
   draft.outputChapters = [{ title: '', status: 'done', duration_s: 30 }];
   const { container } = render(<StoryTimeline draft={draft} src="/audio/story.m4b" />);
   const tracks = container.querySelectorAll('[data-slot="timeline-track"]');
@@ -215,6 +221,7 @@ it('gives pauses their silence, even in a chapter with nothing to say', () => {
       { title: 'Intro', status: 'done', duration_s: 10 },
       { title: 'One', status: 'done', duration_s: 31 },
     ],
+    script: storyTimingKey(lines, 1),
   });
   expect(rendered.measured).toBe(true);
   expect(rendered.clips[1].start).toBe(10);
@@ -234,6 +241,7 @@ it('gives a failed chapter no time, since its audio is missing', () => {
     ],
     duration: 50,
     failed: 1,
+    script: storyTimingKey(lines, 1),
   });
   expect(timeline.measured).toBe(true);
   expect(timeline.clips.map((c) => [c.id, c.start, c.end])).toEqual([['b', 0, 50]]);
@@ -248,8 +256,10 @@ it('maps a render only onto the script it was made from', () => {
   const reordered = [lines[1], lines[0]];
   expect(storyTimeline(reordered, 1, render).measured).toBe(false);
   expect(storyTimeline(lines, 1.2, render).measured).toBe(false);
-  // Renders saved before the key existed keep their timing.
-  expect(storyTimeline(reordered, 1, { duration: 100, script: '' }).measured).toBe(true);
+  // A render with no saved key (resumed, or saved before keys existed) can't
+  // prove it matches today's lines, so they keep their estimates.
+  expect(storyTimeline(lines, 1, { duration: 100, script: '' }).measured).toBe(false);
+  expect(storyTimeline(lines, 1, { duration: 100 }).measured).toBe(false);
 });
 
 it('lays the time grid out left to right in right-to-left languages', () => {
@@ -318,6 +328,13 @@ it('drives the render from the keyboard', () => {
   expect(media.playbackRate).toBe(1);
   fireEvent.keyDown(document.body, { key: 'End' });
   expect(media.currentTime).toBe(120);
+  // A key another control already used (a tab list's Home) leaves playback alone.
+  const tab = document.createElement('div');
+  document.body.append(tab);
+  tab.addEventListener('keydown', (event) => event.preventDefault());
+  fireEvent.keyDown(tab, { key: 'Home' });
+  expect(media.currentTime).toBe(120);
+  tab.remove();
 });
 
 it('names the lines that changed since the render', () => {
@@ -366,6 +383,16 @@ it('marks lines whose voice changed, directly, through their speaker or the book
   expect(timeline.measured).toBe(false);
 });
 
+it('times [slow] and [fast] spans at their own speed', () => {
+  const plain = estimateLineSeconds(line('a', words(10)), 1);
+  // A [fast] span replaces the line's speed for its words only.
+  const half = `${words(5)} [fast]${words(5)}[/fast]`;
+  const fast = parseChapterBody(half).find((span) => span.speed)?.speed ?? 1;
+  expect(estimateLineSeconds(line('b', half), 1)).toBeCloseTo(plain / 2 + plain / 2 / fast);
+  // At another book speed, only the untagged words follow it.
+  expect(estimateLineSeconds(line('c', half), 0.5)).toBeCloseTo(plain + plain / 2 / fast);
+});
+
 it('gives reaction-only lines the time the engine voices them in', () => {
   expect(estimateLineSeconds(line('a', '[laughter]'), 1)).toBeCloseTo(REACTION_SECONDS);
   expect(estimateLineSeconds(line('b', '[sigh] [laughter]'), 2)).toBeCloseTo(REACTION_SECONDS);
@@ -386,6 +413,7 @@ it('gives reaction-only lines the time the engine voices them in', () => {
       { title: 'One', status: 'done', duration_s: 2 },
       { title: 'Two', status: 'done', duration_s: 8 },
     ],
+    script: storyTimingKey(lines, 1),
   });
   expect(timeline.measured).toBe(true);
   expect(timeline.starts[3]).toBeCloseTo(2);

@@ -60,6 +60,7 @@ export function VoicePickerButton({
   value,
   disabled,
   defaultLabel,
+  required = false,
   extra,
   onSelect,
 }: {
@@ -69,12 +70,16 @@ export function VoicePickerButton({
   disabled?: boolean;
   /** What no choice means here (defaults to the engine's own voice). */
   defaultLabel?: string;
+  /** A voice must be chosen: no "no choice" row, which generation would refuse. */
+  required?: boolean;
   extra?: VoiceGroup;
   onSelect: (profileId: string | null) => void;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const fallback = defaultLabel ?? t('voiceSelector.engineDefault');
+  const fallback = required
+    ? t('cloneFlow.choose_voice')
+    : (defaultLabel ?? t('voiceSelector.engineDefault'));
   const current = profiles.find((profile) => profile.id === value);
   const name = value
     ? (current?.name ??
@@ -95,7 +100,7 @@ export function VoicePickerButton({
       <PopoverContent align="end" className="w-72 p-2">
         <VoicePickList
           label={label}
-          defaultLabel={fallback}
+          defaultLabel={required ? undefined : fallback}
           profiles={profiles}
           extra={extra}
           value={value}

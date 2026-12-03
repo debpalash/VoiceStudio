@@ -376,13 +376,16 @@ export function StoryBlock({
           which skips layout while off-screen and so clips anything outside it. */}
       <div
         data-slot="line-actions"
-        className="group/actions absolute top-0.5 end-1 z-10 flex flex-row-reverse items-center gap-0.5"
+        className="group/actions pointer-events-none absolute top-0.5 end-1 z-10 flex flex-row-reverse items-center"
         onMouseLeave={() => setActionsOpen(false)}
       >
+        {/* Only ⋯ and an open toolbar take the pointer: the hidden toolbar's
+            box must not reveal it, or catch clicks meant for the words. No gap
+            between them, so moving from ⋯ to the actions keeps them open. */}
         <IconAction
           label={t('stories.lineActions')}
           icon={EllipsisIcon}
-          className="opacity-0 transition-opacity group-hover/block:opacity-60 group-hover/actions:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-60"
+          className="pointer-events-auto opacity-0 transition-opacity group-hover/block:opacity-60 group-hover/actions:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-60"
           onClick={() => setActionsOpen((open) => !open)}
         />
         <div

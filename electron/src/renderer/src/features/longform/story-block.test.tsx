@@ -210,6 +210,12 @@ it('keeps line actions in a labelled toolbar that appears on hover and keyboard 
     ]),
   );
   expect(classes).not.toContain('group-hover/block:opacity-100');
+  // Nor does the hidden toolbar's box, through its container, catch the pointer.
+  const actions = toolbars[1].closest('[data-slot="line-actions"]')!;
+  expect(actions.className.split(' ')).toEqual(
+    expect.arrayContaining(['group/actions', 'pointer-events-none']),
+  );
+  expect(actions.className.split(' ')).not.toContain('gap-0.5');
   expect(classes).not.toContain('group-focus-within/block:opacity-100');
   // The row keeps an empty end strip for ⋯, wider than the text's own padding.
   const row = toolbars[1].closest('[data-slot="story-block"]')!;

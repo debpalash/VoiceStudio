@@ -38,7 +38,8 @@ export function voiceRows({
   extra,
 }: {
   query: string;
-  defaultLabel: string;
+  /** What no choice means here; omitted where a voice must be chosen. */
+  defaultLabel?: string;
   profiles: readonly { id: string; name: string }[];
   /** More choices after the user's voices, under their own heading (e.g. presets). */
   extra?: VoiceGroup;
@@ -48,7 +49,7 @@ export function voiceRows({
   const needle = query.trim().toLocaleLowerCase();
   const matches = (name: string) => !needle || name.toLocaleLowerCase().includes(needle);
   const rows: VoiceRow[] = [];
-  if (matches(defaultLabel))
+  if (defaultLabel !== undefined && matches(defaultLabel))
     rows.push({ kind: 'voice', key: 'default', id: null, name: defaultLabel, gallery: false });
   const own = profiles.filter((profile) => matches(profile.name));
   if (own.length) {
@@ -124,7 +125,7 @@ export function VoicePickList({
   label: string;
   profiles: readonly { id: string; name: string }[];
   value: string | null;
-  defaultLabel: string;
+  defaultLabel?: string;
   disabled?: boolean;
   autoFocus?: boolean;
   onSelect: (profileId: string | null) => void;
@@ -161,16 +162,21 @@ export function VoicePickList({
         : undefined,
     staleTime: 300_000,
   });
-  // A failed gallery shows nothing rather than a spinner forever: the user's
-  // own voices still work.
+  // Until the search settles the gallery shows as loading, so Enter can't pick
+  // a voice found for the previous words. Pages already loaded stay when a
+  // later page fails; a gallery that never loaded shows nothing rather than a
+  // spinner forever, since the user's own voices still work.
+  const settled = galleryQuery === query.trim();
   const gallery = useMemo(
     () =>
-      catalogue.isError
-        ? []
+      !settled
+        ? null
         : catalogue.data
           ? catalogue.data.pages.flatMap((page) => page.items)
-          : null,
-    [catalogue.isError, catalogue.data],
+          : catalogue.isError
+            ? []
+            : null,
+    [settled, catalogue.isError, catalogue.data],
   );
 
   const rows = useMemo(
@@ -231,7 +237,9 @@ export function VoicePickList({
       if (current.signal.aborted) return;
       onSelect(result.profile_id);
     } catch {
-      if (!current.signal.aborted) toast.error(t('voiceSelector.addVoiceFailed'));
+      // A save cancelled on our side may still have finished on the server.
+      if (current.signal.aborted) void client.invalidateQueries({ queryKey: queryKeys.profiles });
+      else toast.error(t('voiceSelector.addVoiceFailed'));
     } finally {
       if (pending.current === current) pending.current = null;
       if (!current.signal.aborted) setAdding(null);

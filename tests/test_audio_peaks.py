@@ -11,13 +11,11 @@ os.environ.setdefault("OMNIVOICE_DISABLE_FILE_LOG", "1")
 import pytest
 
 
-def _wav(seconds=2.0, rate=24000):
-    # Silence for the first half, a tone for the second.
+def _wav(seconds=2.0, rate=24000, first=None, second=220):
+    # Silence (or a ``first`` tone) for the first half, a ``second`` tone after.
     frames = int(seconds * rate)
-    samples = [
-        0 if i < frames // 2 else int(16000 * math.sin(i * 2 * math.pi * 220 / rate))
-        for i in range(frames)
-    ]
+    tone = lambda hz, i: int(16000 * math.sin(i * 2 * math.pi * hz / rate)) if hz else 0
+    samples = [tone(first if i < frames // 2 else second, i) for i in range(frames)]
     buf = io.BytesIO()
     with wave.open(buf, "wb") as out:
         out.setnchannels(1)
@@ -65,6 +63,19 @@ def test_peaks_outline_a_saved_render(monkeypatch, tmp_path):
     assert max(body["peaks"][:9]) <= 2  # silent half
     assert min(body["peaks"][11:]) >= 50  # tone half
     assert client.get("/audio-peaks/story_ab12.wav", params={"buckets": 20}).json() == body
+
+
+def test_peaks_draw_high_frequencies_as_loud_as_low_ones(monkeypatch, tmp_path):
+    from services.ffmpeg_utils import find_ffmpeg
+
+    if not find_ffmpeg():
+        pytest.skip("ffmpeg is not installed")
+    # Equally loud halves: a low hum, then a 2 kHz tone that 1 kHz audio can't carry.
+    (tmp_path / "story_hf.wav").write_bytes(_wav(first=220, second=2000))
+    body = _client(monkeypatch, tmp_path).get(
+        "/audio-peaks/story_hf.wav", params={"buckets": 20},
+    ).json()
+    assert min(body["peaks"][11:]) >= 30
 
 
 def test_peaks_reject_missing_and_escaping_names(monkeypatch, tmp_path):

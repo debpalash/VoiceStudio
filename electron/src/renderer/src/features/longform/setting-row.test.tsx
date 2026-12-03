@@ -64,3 +64,19 @@ it('names the chosen voice, preset or default on its button and picks from the l
   fireEvent.click(screen.getByRole('option', { name: 'Narrator' }));
   expect(onSelect).toHaveBeenCalledWith('preset:narrator');
 });
+
+it('offers no "no voice" choice where generation needs a real voice', () => {
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <VoicePickerButton
+        label="Voice"
+        profiles={[{ id: 'p1', name: 'Ava' }]}
+        value={null}
+        required
+        onSelect={vi.fn()}
+      />
+    </QueryClientProvider>,
+  );
+  fireEvent.click(screen.getByRole('button', { name: /^Voice: / }));
+  expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Ava']);
+});

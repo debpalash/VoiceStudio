@@ -347,14 +347,22 @@ PEAKS_SAMPLE_RATE = 1000
 async def audio_peaks(path: str | os.PathLike[str], buckets: int) -> dict:
     """Loudness outline of a saved render, for drawing its waveform.
 
-    ffmpeg decodes any format the app saves to 1 kHz mono PCM (about 5 MB
-    for an hour), so a long render costs neither the browser's memory nor a
-    full-rate decode. Returns the duration in seconds and ``buckets`` peaks
-    scaled 0-100 to the loudest one.
+    ffmpeg decodes any format the app saves to a 1 kHz mono loudness
+    envelope (about 5 MB for an hour), so a long render costs neither the
+    browser's memory nor a full-rate decode. The signal is rectified before
+    that last resample: 1 kHz audio keeps nothing above 500 Hz, so resampling
+    the waveform itself would draw speech's higher frequencies as silence.
+    Rectifying at 8 kHz keeps the speech band at a fraction of a full-rate
+    pass. Returns the duration in seconds and ``buckets`` peaks scaled 0-100
+    to the loudest one.
     """
     pcm = await _encode_with_ffmpeg(
         path, "Waveform",
-        ["-vn", "-ac", "1", "-ar", str(PEAKS_SAMPLE_RATE), "-acodec", "pcm_s16le", "-f", "s16le"],
+        [
+            "-vn", "-ac", "1",
+            "-af", f"aresample=8000,aeval=abs(val(0)),aresample={PEAKS_SAMPLE_RATE}",
+            "-acodec", "pcm_s16le", "-f", "s16le",
+        ],
     )
     return peaks_from_pcm(pcm, buckets)
 

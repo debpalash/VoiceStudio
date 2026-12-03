@@ -8,6 +8,17 @@ import { ChoiceList, IconAction } from './story-chips';
 import { VoicePickList } from './voice-pick-list';
 import { formatLineTime, type TimelineClip } from './story-timeline-model';
 
+/** A clip's length in seconds, as the app's language writes it (1.5 s, 1,5 s). */
+export function formatClipLength(seconds: number, language: string) {
+  return new Intl.NumberFormat(language, {
+    style: 'unit',
+    unit: 'second',
+    unitDisplay: 'narrow',
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  }).format(seconds);
+}
+
 type Line = Draft['lines'][number];
 type Profile = { id: string; name: string };
 
@@ -74,7 +85,7 @@ export function StoryInspector({
   onPreview: () => void;
   onStopPreview: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   if (!line || isChapterLine(line.text)) {
     const totals = castBreakdown(clips, trackOf);
     const rows = draft.cast.filter((member) => totals.has(member.id));
@@ -148,7 +159,7 @@ export function StoryInspector({
             <dt className="font-sans text-[10px] text-muted-foreground">
               {t('stories.lineLength')}
             </dt>
-            <dd>{(clip.end - clip.start).toFixed(1)}s</dd>
+            <dd>{formatClipLength(clip.end - clip.start, i18n.language)}</dd>
           </div>
         </dl>
       )}

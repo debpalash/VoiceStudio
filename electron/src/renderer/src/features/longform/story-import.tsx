@@ -13,7 +13,16 @@ import type { Draft } from './longform-session';
 /** Speaker chips shown before the rest collapse into "+N". */
 const SHOWN_SPEAKERS = 6;
 /** The script formats auto-cast understands, shown as examples. */
-const FORMAT_EXAMPLES = ['[Mara] Hello.', 'MARA: Hello.', '“Hello,” Mara said.'] as const;
+/**
+ * The script formats auto-cast reads, with a line in the reader's language.
+ * Speaker tags and screenplay names work in any language; prose attribution
+ * (`said Mara`) only knows English dialogue verbs, so it is shown in English.
+ */
+export function formatExamples(line: string, language: string) {
+  const examples = [`[Mara] ${line}`, `MARA: ${line}`];
+  if (language.startsWith('en')) examples.push('“Hello,” Mara said.');
+  return examples;
+}
 const MAC = typeof navigator !== 'undefined' && /Mac|iP(hone|ad)/.test(navigator.platform);
 const TEXT_FILE = /\.(txt|md|srt|vtt|epub|pdf)$/i;
 
@@ -73,7 +82,7 @@ export function StoryImport({
   onSplit: () => void;
   onImportFile?: (file: File) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const script = draft.importText;
   // Parsing a long paste on every keystroke would stall typing; the preview
   // follows a frame behind instead.
@@ -174,7 +183,7 @@ export function StoryImport({
         {empty ? (
           <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
             <span>{t('stories.importFormats')}</span>
-            {FORMAT_EXAMPLES.map((example) => (
+            {formatExamples(t('stories.importExampleLine'), i18n.language).map((example) => (
               <code
                 key={example}
                 dir="ltr"

@@ -40,15 +40,17 @@ const BRACKET = /\[[^\]]*\]/g;
 export function estimateLineSeconds(line: Line, globalSpeed: number) {
   if (isChapterLine(line.text)) return 0;
   const speed = (line.speed && line.speed > 0 ? line.speed : globalSpeed) || 1;
-  let words = 0;
-  let reactions = 0;
+  let spoken = 0;
   for (const span of parseChapterBody(line.text)) {
+    let reactions = 0;
     for (const tag of span.text.match(BRACKET) ?? [])
       if (REACTIONS.has(tag.toLowerCase())) reactions++;
-    words += span.text.replace(BRACKET, ' ').split(/\s+/).filter(Boolean).length;
+    const words = span.text.replace(BRACKET, ' ').split(/\s+/).filter(Boolean).length;
+    // `[slow]`/`[fast]` set their span's own speed in place of the line's.
+    const spanSpeed = (span.speed && span.speed > 0 ? span.speed : speed) || 1;
+    spoken += ((words / AUDIOBOOK_WPM) * 60 + reactions * REACTION_SECONDS) / spanSpeed;
   }
-  const spoken = (words / AUDIOBOOK_WPM) * 60 + reactions * REACTION_SECONDS;
-  return spoken / speed + pauseMilliseconds(line.text) / 1000;
+  return spoken + pauseMilliseconds(line.text) / 1000;
 }
 
 /** Who voices each line: what a render's sound depends on beyond the text. */
@@ -169,9 +171,11 @@ export function storyTimeline(
 
   const scale = Array.from({ length: lines.length }, () => 1);
   let measured = false;
-  // A render of an older version of the script can't place today's lines.
+  // A render of an older version of the script can't place today's lines, and
+  // one with no saved key (resumed, or from before keys existed) can't prove
+  // it matches, so only a matching key lets real durations in.
   const sameScript =
-    !render?.script || render.script === storyTimingKey(lines, globalSpeed, render.voices);
+    !!render?.script && render.script === storyTimingKey(lines, globalSpeed, render.voices);
   const chapters = sameScript ? (render?.chapters ?? []) : [];
   // A failed chapter is missing from the audio: its lines take no time.
   const failed = chapters.map((chapter) => chapter.status === 'failed');

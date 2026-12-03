@@ -82,7 +82,9 @@ export function TimelineTracks({
     const rows = new Map<string, TimelineClip[]>();
     for (const clip of clips) {
       const row = rowOf(clip.character);
-      rows.set(row, [...(rows.get(row) ?? []), clip]);
+      const list = rows.get(row);
+      if (list) list.push(clip);
+      else rows.set(row, [clip]);
     }
     return rows;
   }, [clips, rowOf]);
