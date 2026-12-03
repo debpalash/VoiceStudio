@@ -29,6 +29,7 @@ import { BookSettings } from './book-settings';
 import { BookBasics } from './book-basics';
 import { AudiobookResult, StoriesResultDock } from './longform-result';
 import { useStoryTimeline } from './story-timeline';
+import { placeLine } from './story-timeline-model';
 import { IconAction, InfoTip } from './story-chips';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { duplicateWords } from './book-options';
@@ -466,6 +467,11 @@ export function LongformPage({ mode }: { mode: Mode }) {
                     exporting={exporting}
                     onSaveCues={() => void saveCueSheet()}
                     onDownload={() => void download()}
+                    onMoveLine={
+                      locked
+                        ? undefined
+                        : (id, slot) => set({ lines: placeLine(draft.lines, id, slot) })
+                    }
                   />
                 )}
                 {sidebarCollapsed && (

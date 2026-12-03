@@ -1932,7 +1932,7 @@
     "showTimeline": "إظهار المخطط الزمني",
     "hideTimeline": "إخفاء المخطط الزمني",
     "resizeTimeline": "تغيير حجم المخطط الزمني",
-    "transportKeys": "المفاتيح: مسافة تشغيل/إيقاف مؤقت · J رجوع 5 ث · K إيقاف مؤقت · L تشغيل، ومرة أخرى أسرع · Home/End",
+    "transportKeys": "المفاتيح: مسافة تشغيل/إيقاف مؤقت · J رجوع 5 ث · K إيقاف مؤقت · L تشغيل، ومرة أخرى أسرع · Home/End · S تصفح سمعي · Shift+Z ملاءمة · اسحب مقطعًا لنقل سطره، أو حدده واضغط Alt+←/→",
     "lineChanged": "تغيّر منذ آخر توليد",
     "changedSinceRender": "أسطر تغيّرت منذ آخر توليد: {{count}}",
     "inspector": "المراقب",
@@ -1949,7 +1949,10 @@
     "autocastDone_other": "تم توزيع {{lines}} سطرًا على {{count}} صوت",
     "recovery_title": "قصة متوقفة",
     "split_chapters": "الفصول",
-    "split_paragraphs": "الفقرات"
+    "split_paragraphs": "الفقرات",
+    "skimOn": "تشغيل التصفح السمعي (S)",
+    "skimOff": "إيقاف التصفح السمعي (S)",
+    "fitTimeline": "ملاءمة القصة للعرض (Shift+Z)"
   },
   "audiobook": {
     "cast": "طاقم الأصوات",

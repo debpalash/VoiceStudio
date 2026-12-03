@@ -1899,7 +1899,7 @@
     "showTimeline": "Tampilkan lini waktu",
     "hideTimeline": "Sembunyikan lini waktu",
     "resizeTimeline": "Ubah ukuran lini waktu",
-    "transportKeys": "Tombol: Spasi putar/jeda · J mundur 5 dtk · K jeda · L putar, lagi untuk lebih cepat · Home/End",
+    "transportKeys": "Tombol: Spasi putar/jeda · J mundur 5 dtk · K jeda · L putar, lagi untuk lebih cepat · Home/End · S skimming · Shift+Z muatkan · seret klip untuk memindahkan barisnya, atau pilih lalu tekan Alt+←/→",
     "lineChanged": "Berubah sejak render terakhir",
     "changedSinceRender": "Baris yang berubah sejak render terakhir: {{count}}",
     "inspector": "Inspektur",
@@ -1913,7 +1913,10 @@
     "recovery_title": "Cerita terputus",
     "split_chapters": "Bab",
     "split_paragraphs": "Paragraf",
-    "split_sentences": "Kalimat"
+    "split_sentences": "Kalimat",
+    "skimOn": "Aktifkan skimming (S)",
+    "skimOff": "Matikan skimming (S)",
+    "fitTimeline": "Muatkan cerita ke tampilan (Shift+Z)"
   },
   "audiobook": {
     "cast": "Pemeran",

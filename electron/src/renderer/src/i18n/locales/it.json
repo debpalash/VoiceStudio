@@ -1900,7 +1900,7 @@
     "showTimeline": "Mostra timeline",
     "hideTimeline": "Nascondi timeline",
     "resizeTimeline": "Ridimensiona timeline",
-    "transportKeys": "Tasti: Spazio riproduci/pausa · J indietro 5 s · K pausa · L riproduci, di nuovo più veloce · Home/Fine",
+    "transportKeys": "Tasti: Spazio riproduci/pausa · J indietro 5 s · K pausa · L riproduci, di nuovo più veloce · Home/Fine · S skimming · Maiusc+Z adatta · trascina una clip per spostarne la riga, oppure selezionala e premi Alt+←/→",
     "lineChanged": "Modificata dall'ultima generazione",
     "changedSinceRender": "Righe modificate dall'ultima generazione: {{count}}",
     "inspector": "Ispettore",
@@ -1915,7 +1915,10 @@
     "splitMode": "Dividi per",
     "split_chapters": "Capitoli",
     "split_paragraphs": "Paragrafi",
-    "split_sentences": "Frasi"
+    "split_sentences": "Frasi",
+    "skimOn": "Attiva lo skimming (S)",
+    "skimOff": "Disattiva lo skimming (S)",
+    "fitTimeline": "Adatta la storia alla vista (Maiusc+Z)"
   },
   "audiobook": {
     "cast": "Cast",
