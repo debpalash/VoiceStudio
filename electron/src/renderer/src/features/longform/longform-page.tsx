@@ -62,6 +62,7 @@ import {
   storiesImportEpoch,
   type Mode,
 } from './longform-session';
+import { SaveDiagnosticsButton } from './save-diagnostics-button';
 import { SAMPLE_AUDIOBOOK_SCRIPT } from '@shared/data/sampleAudiobook';
 import { useTtsReadiness } from '@/hooks/use-tts-readiness';
 export function LongformPage({ mode }: { mode: Mode }) {
@@ -441,6 +442,7 @@ export function LongformPage({ mode }: { mode: Mode }) {
               <PipelineFailure
                 failure={session.failure}
                 fallback={session.error}
+                action={<SaveDiagnosticsButton />}
                 onDismiss={dismissLongformError}
               />
             )}

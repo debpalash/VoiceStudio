@@ -118,6 +118,24 @@ try {
           })),
           `${locale} ${route} at ${width}px`,
         );
+        // Narrow Voice Clone drops its header actions to icons so the title keeps
+        // room; the actions must keep their names.
+        if (route === 'clone' && width === 640) {
+          const strings = await catalog(locale);
+          const header = page.locator('main header').first();
+          for (const [role, name] of [
+            ['link', strings.dub.import_srt],
+            ['button', strings.clone.history_title],
+          ]) {
+            const action = header.getByRole(role, { name, exact: true });
+            await action.waitFor();
+            const label = await action.locator('span').boundingBox();
+            assert.ok(label.width <= 1, `${locale} ${name} label still takes header room`);
+          }
+          const title = await header.locator('h1').boundingBox();
+          // Wider than a stray ellipsis: Linux fonts run wider than macOS ones.
+          assert.ok(title && title.width >= 48, `${locale} Voice Clone title collapsed`);
+        }
       }
       assert.deepEqual(
         errors,

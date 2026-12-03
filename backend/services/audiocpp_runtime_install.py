@@ -5,6 +5,7 @@ import hashlib
 import logging
 import os
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tarfile
@@ -49,6 +50,21 @@ def _runtime_paths() -> tuple[Path | None, Path | None]:
 
 class RuntimeSelfCheckError(RuntimeError):
     """The downloaded runtime cannot start on this host."""
+
+
+_OLD_SYSTEM_LIBRARY = re.compile(rb"version `((?:GLIBC|GLIBCXX|CXXABI)_[0-9.]+)' not found")
+
+
+def _probe_failure(probe: subprocess.CompletedProcess) -> str:
+    """Why the device probe failed, naming an outdated system library (#4607)."""
+    missing = _OLD_SYSTEM_LIBRARY.search(probe.stderr or b"")
+    if missing:
+        # Only the version token: the rest of the line holds local paths.
+        return (
+            f"this system's C libraries are older than the runtime needs: "
+            f"{missing.group(1).decode('ascii')} is missing"
+        )
+    return f"device check exit code {probe.returncode}"
 
 
 def status() -> dict:
@@ -172,17 +188,17 @@ def _install() -> None:
                 timeout=20,
                 check=False,
             )
-            failure = None if probe.returncode == 0 else f"exit code {probe.returncode}"
+            failure = None if probe.returncode == 0 else _probe_failure(probe)
         except subprocess.TimeoutExpired:
-            failure = "timed out"
+            failure = "device check timed out"
         except OSError as exc:
-            failure = f"could not start: {type(exc).__name__}"
+            failure = f"device check could not start: {type(exc).__name__}"
         if failure:
             # Raised before anything is published: a runtime already in use
             # (including an earlier pin) stays in place and keeps working.
             raise RuntimeSelfCheckError(
                 f"The audio.cpp {bootstrap.VERSION} runtime failed its self-check "
-                f"on this computer (device check {failure}). Nothing was "
+                f"on this computer ({failure}). Nothing was "
                 "replaced; any audio.cpp runtime already installed stays in "
                 "use. See docs/engines/audio-cpp.md."
             )

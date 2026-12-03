@@ -3,6 +3,7 @@ import { GemIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Tooltip, TooltipTrigger, TooltipContent } from '@/components/ui/tooltip';
 import './support-shortcut.css';
+import { cn } from '@/lib/utils';
 import { GithubStar } from './github-star';
 import { useAccount } from '@/features/account/use-account';
 import { isProPlan } from '@/features/account/account-format';
@@ -12,7 +13,12 @@ import { runRendererTask } from '@/lib/global-error-recovery';
 const CLASSES =
   'support-shortcut app-no-drag flex items-center gap-1 px-1.5 focus-visible:outline-2 focus-visible:outline-ring';
 
-export function SupportShortcut() {
+export function SupportShortcut({
+  labelClassName,
+}: {
+  /** Lets a narrow header drop the visible label; the link keeps it as its name. */
+  labelClassName?: string;
+}) {
   const { t } = useTranslation();
   const { state } = useAccount();
   // Three states: signed out -> "Get Pro" (plans page); signed in on a non-Pro plan ->
@@ -21,7 +27,11 @@ export function SupportShortcut() {
   const signedIn = !!(state?.available && state.accountEnabled && state.signedIn);
   const proDownload = signedIn && isProPlan(state?.plan) ? state?.links?.proDownload : undefined;
   const label = t(
-    proDownload ? 'supportPlans.get_pro_app' : signedIn ? 'supportPlans.upgrade_pro' : 'supportPlans.get_pro'
+    proDownload
+      ? 'supportPlans.get_pro_app'
+      : signedIn
+        ? 'supportPlans.upgrade_pro'
+        : 'supportPlans.get_pro',
   );
   return (
     <div className="flex shrink-0 items-center gap-0.5">
@@ -34,7 +44,9 @@ export function SupportShortcut() {
                 aria-label={label}
                 className={CLASSES}
                 onClick={() =>
-                  runRendererTask('Open Pro download page', () => getBridge()?.files.openExternal(proDownload))
+                  runRendererTask('Open Pro download page', () =>
+                    getBridge()?.files.openExternal(proDownload),
+                  )
                 }
               />
             ) : (
@@ -43,7 +55,9 @@ export function SupportShortcut() {
           }
         >
           <GemIcon aria-hidden="true" className="size-3.5" />
-          <span className="hidden text-xs font-medium sm:inline">{label}</span>
+          <span className={cn('hidden text-xs font-medium sm:inline', labelClassName)}>
+            {label}
+          </span>
         </TooltipTrigger>
         <TooltipContent surface="theme" side="bottom">
           {label}
