@@ -133,7 +133,8 @@ try {
             assert.ok(label.width <= 1, `${locale} ${name} label still takes header room`);
           }
           const title = await header.locator('h1').boundingBox();
-          assert.ok(title && title.width > 0, `${locale} Voice Clone title collapsed`);
+          // Wider than a stray ellipsis: Linux fonts run wider than macOS ones.
+          assert.ok(title && title.width >= 48, `${locale} Voice Clone title collapsed`);
         }
       }
       assert.deepEqual(

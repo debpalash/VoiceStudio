@@ -168,7 +168,7 @@ export function ClonePage() {
               <h1 className="truncate text-sm font-medium">{t('clone.title')}</h1>
             </div>
             <div className="flex shrink-0 items-center gap-1">
-              <SupportShortcut />
+              <SupportShortcut labelClassName="@max-lg/clone-header:sr-only" />
               <Button
                 variant="ghost"
                 size="icon-sm"
