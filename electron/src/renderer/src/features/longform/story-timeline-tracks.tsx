@@ -183,7 +183,7 @@ export function TimelineTracks({
                     data-clip-id={clip.id}
                     aria-label={text.slice(0, 80)}
                     title={text.slice(0, 160)}
-                    className="absolute inset-y-0.5 truncate rounded-[3px] border border-black/25 bg-muted-foreground/35 px-1 text-start text-[10px] leading-[18px] text-foreground/90 outline-none hover:brightness-125 focus-visible:ring-1 focus-visible:ring-ring"
+                    className="absolute inset-y-0.5 truncate rounded-[3px] border border-border/60 bg-muted-foreground/35 px-1 text-start text-[10px] leading-[18px] text-foreground/90 outline-none hover:brightness-125 focus-visible:ring-1 focus-visible:ring-ring"
                     style={{
                       left: px(clip.start),
                       width: Math.max(width, 2),
