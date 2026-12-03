@@ -174,6 +174,47 @@ async def generated_ogg_opus(audio_id: str, request: Request):
 
 
 
+_peaks_cache: "OrderedDict[tuple, dict]" = OrderedDict()
+_PEAKS_CACHE_ENTRIES = 16
+
+
+# Decoding a render is real work (an ffmpeg pass over the whole file), so the
+# outline needs the same consumer tier that generates audio, not an open read.
+@router.get(
+    "/audio-peaks/{name}",
+    dependencies=[Depends(reject_cross_site_get), Depends(require_consumer)],
+)
+async def audio_peaks(name: str, buckets: int = Query(2000, ge=1, le=20000)):
+    """Waveform outline of a saved output (``buckets`` peaks, 0-100).
+
+    Lets the Stories timeline draw a long render's waveform without the
+    browser downloading and decoding the whole file. Cached per file
+    version, so redrawing at another zoom is instant."""
+    path = _safe_output_path(name)
+    if path is None or not os.path.isfile(path):
+        raise HTTPException(status_code=404, detail="Audio file not found")
+    stat = os.stat(path)
+    key = (path, stat.st_mtime_ns, stat.st_size, buckets)
+    cached = _peaks_cache.get(key)
+    if cached is not None:
+        _peaks_cache.move_to_end(key)
+        return cached
+    from services.audio_io import audio_peaks as read_peaks
+    try:
+        result = await read_peaks(path, buckets)
+    except asyncio.TimeoutError as exc:
+        raise HTTPException(
+            status_code=503, detail="Reading the waveform timed out; try again later"
+        ) from exc
+    except RuntimeError as exc:
+        logger.warning("Waveform peaks failed: %s", log_safe(exc))
+        raise HTTPException(status_code=503, detail=str(exc)) from exc
+    _peaks_cache[key] = result
+    while len(_peaks_cache) > _PEAKS_CACHE_ENTRIES:
+        _peaks_cache.popitem(last=False)
+    return result
+
+
 @router.get(
     "/audio/{audio_id}.mp3",
     dependencies=[Depends(reject_cross_site_get)],

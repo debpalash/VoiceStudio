@@ -117,6 +117,11 @@ export function usePlaybackClock(source: string): PlaybackClock {
   return useStore(clocks, (state) => state[source] || emptyClock);
 }
 
+/** One derived value from a source's clock; re-renders only when that value changes. */
+export function usePlaybackValue<T>(source: string, select: (clock: PlaybackClock) => T): T {
+  return useStore(clocks, (state) => select(state[source] || emptyClock));
+}
+
 export function getPlaybackSeek(source: string): SeekRequest | undefined {
   return clocks.state[source]?.seek;
 }
