@@ -103,13 +103,16 @@ def _record_path(job_id: str) -> Optional[str]:
     root = _batch_root()
     name = f"{job_id}{_RECORD_SUFFIX}"
     try:
-        if os.path.islink(os.path.join(root, name)):
-            return None
-        return str(resolve_within(root, name))
+        resolved = str(resolve_within(root, name))
     # resolve() raises RuntimeError on a link loop (Python 3.11) and OSError on
     # an unreadable entry: a record we cannot place is simply not ours.
     except (UnsafePath, RuntimeError, OSError):
         return None
+    # A link resolves somewhere other than its own name, except a link to
+    # itself, which newer Pythons leave unresolved: refuse both.
+    if os.path.normcase(resolved) != os.path.normcase(os.path.join(root, name)) or os.path.islink(resolved):
+        return None
+    return resolved
 
 
 def _write_record(path: str, record: dict) -> None:
@@ -135,7 +138,7 @@ def _write_record(path: str, record: dict) -> None:
             try:
                 os.unlink(tmp)
             except OSError:
-                pass
+                logger.debug("Could not remove a temporary batch record", exc_info=True)
 
 
 def _save_record(job: dict) -> None:
