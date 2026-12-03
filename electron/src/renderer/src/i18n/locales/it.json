@@ -1890,6 +1890,7 @@
     "timelineEstimate": "Le posizioni delle clip sono stimate finché la storia non viene generata",
     "showTimeline": "Mostra timeline",
     "hideTimeline": "Nascondi timeline",
+    "resizeTimeline": "Ridimensiona timeline",
     "mergeNext": "Unisci con il successivo",
     "mergeNextHint": "Unisci righe adiacenti con lo stesso parlante, la stessa voce sostitutiva e la stessa impostazione di velocità.",
     "autocastDone_one": "{{lines}} righe assegnate a {{count}} voce",

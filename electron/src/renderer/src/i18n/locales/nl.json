@@ -1889,6 +1889,7 @@
     "timelineEstimate": "Clipposities zijn schattingen totdat het verhaal is gegenereerd",
     "showTimeline": "Tijdlijn tonen",
     "hideTimeline": "Tijdlijn verbergen",
+    "resizeTimeline": "Tijdlijn vergroten of verkleinen",
     "mergeNext": "Samenvoegen met volgende",
     "mergeNextHint": "Voeg aangrenzende regels samen met dezelfde spreker, stemoverschrijving en snelheidsinstelling.",
     "autocastDone_one": "{{lines}} regels toegewezen aan {{count}} stem",

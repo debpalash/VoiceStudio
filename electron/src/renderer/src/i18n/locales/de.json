@@ -1888,6 +1888,7 @@
     "timelineEstimate": "Clip-Positionen sind Schätzungen, bis die Geschichte erzeugt wurde",
     "showTimeline": "Zeitleiste anzeigen",
     "hideTimeline": "Zeitleiste ausblenden",
+    "resizeTimeline": "Zeitleistengröße ändern",
     "mergeNext": "Mit dem nächsten zusammenführen",
     "mergeNextHint": "Benachbarte Zeilen mit gleichem Sprecher, gleicher Stimmüberschreibung und gleicher Geschwindigkeit zusammenführen.",
     "autocastDone_one": "{{lines}} Zeilen mit {{count}} Stimme besetzt",

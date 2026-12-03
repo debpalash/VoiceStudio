@@ -2077,6 +2077,7 @@
     "timelineEstimate": "As posicións dos clips son estimadas ata que se xere a historia",
     "showTimeline": "Amosar a liña de tempo",
     "hideTimeline": "Ocultar a liña de tempo",
+    "resizeTimeline": "Cambiar o tamaño da liña de tempo",
     "mergeNext": "Combina co seguinte",
     "mergeNextHint": "Combina liñas contiguas co mesmo falante, a mesma voz substitutiva e o mesmo axuste de velocidade.",
     "autocastDone_one": "Emite automaticamente {{lines}} liñas con {{count}} voz",

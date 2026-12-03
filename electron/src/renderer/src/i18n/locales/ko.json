@@ -1880,6 +1880,7 @@
     "timelineEstimate": "스토리를 생성하기 전까지 클립 위치는 추정값입니다",
     "showTimeline": "타임라인 표시",
     "hideTimeline": "타임라인 숨기기",
+    "resizeTimeline": "타임라인 크기 조정",
     "mergeNext": "다음과 병합",
     "mergeNextHint": "화자, 개별 음성 지정, 속도 설정이 같은 인접한 줄을 합칩니다.",
     "autocastDone_one": "{{lines}}줄을 음성 {{count}}개에 자동 배정했습니다",

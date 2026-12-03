@@ -1888,6 +1888,7 @@
     "timelineEstimate": "Hikâye oluşturulana kadar klip konumları tahminidir",
     "showTimeline": "Zaman çizelgesini göster",
     "hideTimeline": "Zaman çizelgesini gizle",
+    "resizeTimeline": "Zaman çizelgesini yeniden boyutlandır",
     "mergeNext": "Sonrakiyle birleştir",
     "mergeNextHint": "Aynı konuşmacı, ses geçersiz kılma ve hız ayarına sahip bitişik satırları birleştirin.",
     "autocastDone_one": "{{lines}} satır {{count}} sese dağıtıldı",

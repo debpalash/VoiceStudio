@@ -1890,6 +1890,7 @@
     "timelineEstimate": "Les positions des clips sont estimées jusqu’à la génération de l’histoire",
     "showTimeline": "Afficher la chronologie",
     "hideTimeline": "Masquer la chronologie",
+    "resizeTimeline": "Redimensionner la chronologie",
     "mergeNext": "Fusionner avec le suivant",
     "mergeNextHint": "Fusionnez les lignes adjacentes ayant le même locuteur, la même voix personnalisée et le même réglage de vitesse.",
     "autocastDone_one": "{{lines}} lignes distribuées à {{count}} voix",

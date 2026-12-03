@@ -1,4 +1,11 @@
-import { useMemo, useState, type KeyboardEvent, type MouseEvent, type ReactNode } from 'react';
+import {
+  useCallback,
+  useMemo,
+  useState,
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+} from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AudioWaveformIcon,
@@ -9,9 +16,9 @@ import {
 } from 'lucide-react';
 import { WaveformPlayer } from '@/components/waveform-player';
 import { requestPlaybackSeek, usePlaybackValue } from '@/lib/audio/playback-clock';
-import { cn } from '@/lib/utils';
 import { castColor, isNarrator } from './cast-color';
 import { IconAction, InfoTip } from './story-chips';
+import { TimelineTracks } from './story-timeline-tracks';
 import {
   formatLineTime,
   STORY_PLAYBACK,
@@ -20,8 +27,23 @@ import {
 } from './story-timeline-model';
 import type { Draft } from './longform-session';
 
-const ZOOM_LEVELS = [1, 1.5, 2, 3, 4, 6, 8, 12, 16] as const;
-const RULER_STEPS = [1, 2, 5, 10, 15, 30, 60, 120, 300, 600, 900, 1800, 3600];
+const ZOOM_LEVELS = [1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32] as const;
+const HEIGHT_KEY = 'voicestudio.stories.timelineHeight';
+const MIN_HEIGHT = 72;
+const MAX_HEIGHT = 480;
+const DEFAULT_HEIGHT = 176;
+
+/** The dock's saved track-area height, clamped to what fits. */
+export function readHeight() {
+  try {
+    const saved = Number(localStorage.getItem(HEIGHT_KEY));
+    if (Number.isFinite(saved) && saved > 0)
+      return Math.max(MIN_HEIGHT, Math.min(MAX_HEIGHT, saved));
+  } catch {
+    // Storage unavailable: use the default.
+  }
+  return DEFAULT_HEIGHT;
+}
 
 /** The script laid out in time, shared by the gutter timecodes and the timeline dock. */
 export function useStoryTimeline(draft: Draft): Timeline {
@@ -37,12 +59,8 @@ export function useStoryTimeline(draft: Draft): Timeline {
   );
 }
 
-/** A tick spacing that keeps roughly a dozen labels across the visible width. */
-export function rulerStep(visibleSeconds: number) {
-  return RULER_STEPS.find((step) => visibleSeconds / step <= 12) ?? 3600;
-}
-
 /**
+ * The track a line sits on./**
  * The track a line sits on. Lines with no (or a removed) speaker are read in
  * the default voice, which the script labels Narrator, so they share the
  * narrator's track when the cast has one.
@@ -88,7 +106,7 @@ export function StoryTimeline({
   const zoom = ZOOM_LEVELS[zoomIndex];
   const total = Math.max(timeline.total, 1);
 
-  const rowOf = (character?: string) => trackOf(draft.cast, character);
+  const rowOf = useCallback((character?: string) => trackOf(draft.cast, character), [draft.cast]);
   const tracks = useMemo(() => {
     const used = new Set(timeline.clips.map((clip) => trackOf(draft.cast, clip.character)));
     const rows = draft.cast
@@ -105,17 +123,33 @@ export function StoryTimeline({
     () => new Map(draft.lines.map((line) => [line.id, line.text])),
     [draft.lines],
   );
+  const textOf = useCallback((id: string) => lineText.get(id) ?? '', [lineText]);
 
-  const step = rulerStep(total / zoom);
-  const ticks = Array.from({ length: Math.floor(total / step) + 1 }, (_, i) => i * step);
-  const percent = (seconds: number) => `${(seconds / total) * 100}%`;
+  const [height, setHeight] = useState(readHeight);
+  const resize = (next: number) => {
+    const clamped = Math.round(Math.max(MIN_HEIGHT, Math.min(MAX_HEIGHT, next)));
+    setHeight(clamped);
+    try {
+      localStorage.setItem(HEIGHT_KEY, String(clamped));
+    } catch {
+      // Private mode or a full quota: the size still applies for this session.
+    }
+  };
+  const startResize = (event: PointerEvent<HTMLElement>) => {
+    event.preventDefault();
+    const origin = event.clientY;
+    const from = height;
+    const move = (e: globalThis.PointerEvent) => resize(from + (origin - e.clientY));
+    const stop = () => {
+      window.removeEventListener('pointermove', move);
+      window.removeEventListener('pointerup', stop);
+    };
+    window.addEventListener('pointermove', move);
+    window.addEventListener('pointerup', stop);
+  };
 
   const seek = (seconds: number) => {
     if (src) requestPlaybackSeek(STORY_PLAYBACK, Math.max(0, Math.min(seconds, total)));
-  };
-  const seekFromPointer = (event: MouseEvent<HTMLElement>) => {
-    const box = event.currentTarget.getBoundingClientRect();
-    if (box.width > 0) seek(((event.clientX - box.left) / box.width) * total);
   };
   const zoomBy = (delta: number) =>
     setZoomIndex((index) => Math.max(0, Math.min(ZOOM_LEVELS.length - 1, index + delta)));
@@ -177,92 +211,41 @@ export function StoryTimeline({
         </div>
       )}
       {open && timeline.clips.length > 0 && (
-        <div className="flex max-h-44 overflow-y-auto">
-          <div className="w-28 shrink-0 border-e border-border/40 bg-card">
-            <div className="h-5 border-b border-border/40" />
-            {tracks.map((track) => (
-              <div
-                key={track.id}
-                className="flex h-6 items-center gap-1.5 truncate px-2 text-[11px] text-muted-foreground"
-              >
-                <span
-                  aria-hidden="true"
-                  className="size-2 shrink-0 rounded-full bg-muted-foreground/40"
-                  style={track.color ? { backgroundColor: track.color } : undefined}
-                />
-                <span className="truncate">{track.name}</span>
-              </div>
-            ))}
-          </div>
-          <div className="studio-scrollbar min-w-0 flex-1 overflow-x-auto">
-            <div className="relative" style={{ width: `${zoom * 100}%` }}>
-              <div
-                data-slot="timeline-ruler"
-                className={cn('relative h-5 border-b border-border/40', src && 'cursor-pointer')}
-                onClick={seekFromPointer}
-              >
-                {ticks.map((tick) => (
-                  <span
-                    key={tick}
-                    className="absolute inset-y-0 border-s border-border/50 ps-1 font-mono text-[10px] leading-5 tabular-nums text-muted-foreground/70"
-                    style={{ left: percent(tick) }}
-                  >
-                    {formatLineTime(tick)}
-                  </span>
-                ))}
-              </div>
-              {tracks.map((track) => (
-                <div
-                  key={track.id}
-                  data-slot="timeline-track"
-                  className="relative h-6 border-b border-border/20"
-                  onClick={src ? seekFromPointer : undefined}
-                >
-                  {timeline.clips
-                    .filter((clip) => rowOf(clip.character) === track.id)
-                    .map((clip) => {
-                      const text = lineText.get(clip.id) ?? '';
-                      return (
-                        <button
-                          key={clip.id}
-                          type="button"
-                          tabIndex={-1}
-                          data-slot="timeline-clip"
-                          aria-label={text.slice(0, 80)}
-                          title={text.slice(0, 160)}
-                          className="absolute inset-y-0.5 min-w-1 truncate rounded-sm border border-black/20 bg-muted-foreground/35 px-1 text-start text-[10px] leading-5 text-foreground/90 outline-none hover:brightness-125 focus-visible:ring-1 focus-visible:ring-ring"
-                          style={{
-                            left: percent(clip.start),
-                            width: percent(clip.end - clip.start),
-                            ...(track.color
-                              ? {
-                                  backgroundColor: `color-mix(in srgb, ${track.color} 45%, transparent)`,
-                                }
-                              : {}),
-                          }}
-                          onClick={(event) => {
-                            event.stopPropagation();
-                            seek(clip.start);
-                            focusStoryLine(clip.id);
-                          }}
-                        >
-                          {text}
-                        </button>
-                      );
-                    })}
-                </div>
-              ))}
-              {src && (
-                <span
-                  aria-hidden="true"
-                  data-slot="timeline-playhead"
-                  className="pointer-events-none absolute inset-y-0 w-px bg-primary shadow-[0_0_0_1px_color-mix(in_srgb,var(--primary)_30%,transparent)]"
-                  style={{ left: percent(Math.min(time, total)) }}
-                />
-              )}
-            </div>
-          </div>
-        </div>
+        <>
+          <div
+            role="separator"
+            aria-orientation="horizontal"
+            aria-label={t('stories.resizeTimeline')}
+            aria-valuemin={MIN_HEIGHT}
+            aria-valuemax={MAX_HEIGHT}
+            aria-valuenow={height}
+            tabIndex={0}
+            data-slot="timeline-resize"
+            className="h-1.5 cursor-row-resize border-b border-border/40 bg-muted/30 outline-none hover:bg-primary/30 focus-visible:bg-primary/40"
+            onPointerDown={startResize}
+            onKeyDown={(event) => {
+              if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+              event.preventDefault();
+              resize(height + (event.key === 'ArrowUp' ? 24 : -24));
+            }}
+          />
+          <TimelineTracks
+            tracks={tracks}
+            clips={timeline.clips}
+            total={total}
+            zoom={zoom}
+            height={height}
+            time={src ? time : null}
+            canSeek={Boolean(src)}
+            rowOf={rowOf}
+            textOf={textOf}
+            onSeek={seek}
+            onClip={(clip) => {
+              seek(clip.start);
+              focusStoryLine(clip.id);
+            }}
+          />
+        </>
       )}
     </section>
   );

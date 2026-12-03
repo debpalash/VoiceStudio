@@ -10,7 +10,8 @@ import {
   resetPlaybackClock,
 } from '@/lib/audio/playback-clock';
 import { blankLongformDraft, type Draft } from './longform-session';
-import { StoryTimeline, rulerStep } from './story-timeline';
+import { StoryTimeline } from './story-timeline';
+import { MIN_LABELLED_CLIP, rulerStep, TRACK_LABEL_WIDTH } from './story-timeline-tracks';
 import { clipAt, formatLineTime, STORY_PLAYBACK, storyTimeline } from './story-timeline-model';
 
 const words = (n: number) => Array.from({ length: n }, () => 'word').join(' ');
@@ -76,10 +77,11 @@ it('falls back to the audio length when chapter durations do not match the scrip
   expect(clipAt(stale.clips, 41)).toBeNull();
 });
 
-it('keeps about a dozen ruler labels in view', () => {
-  expect(rulerStep(30)).toBe(5);
-  expect(rulerStep(600)).toBe(60);
-  expect(rulerStep(10 * 3600)).toBe(3600);
+it('spaces ruler labels about 90 px apart at any length and zoom', () => {
+  expect(rulerStep(30, 800)).toBe(5);
+  expect(rulerStep(600, 800)).toBe(120);
+  expect(rulerStep(600, 6400)).toBe(10);
+  expect(rulerStep(10 * 3600, 800)).toBe(3600);
 });
 
 it('draws one track per speaker, follows playback and seeks from a clip', () => {
@@ -103,7 +105,8 @@ it('draws one track per speaker, follows playback and seeks from a clip', () => 
 
   act(() => publishPlaybackClock(STORY_PLAYBACK, 15, 30));
   const playhead = container.querySelector<HTMLElement>('[data-slot="timeline-playhead"]');
-  expect(playhead?.style.left).toBe('50%');
+  // Lanes default to 800 px beside the name column before layout is measured.
+  expect(playhead?.style.left).toBe(`${TRACK_LABEL_WIDTH + 400}px`);
   expect(container.querySelector('[data-slot="timeline-clock"]')?.textContent).toBe('0:15 / 0:30');
 
   const clips = container.querySelectorAll<HTMLElement>('[data-slot="timeline-clip"]');
@@ -121,4 +124,42 @@ it('says positions are estimates before anything is rendered and hides on reques
   fireEvent.click(screen.getByRole('button', { name: i18n.t('stories.hideTimeline') }));
   expect(container.querySelector('[data-slot="timeline-track"]')).toBeNull();
   screen.getByRole('button', { name: i18n.t('stories.showTimeline') });
+});
+
+it('drops the label of a clip too narrow to read instead of showing "L…"', () => {
+  const draft = blankLongformDraft();
+  draft.lines = [
+    { id: 'long', text: words(200), profileId: null },
+    { id: 'short', text: 'Hi.', profileId: null },
+  ];
+  const { container } = render(<StoryTimeline draft={draft} src={null} />);
+  const [long, short] = Array.from(
+    container.querySelectorAll<HTMLElement>('[data-slot="timeline-clip"]'),
+  );
+  expect(parseFloat(short.style.width)).toBeLessThan(MIN_LABELLED_CLIP);
+  expect(short.textContent).toBe('');
+  expect(short.getAttribute('aria-label')).toBe('Hi.');
+  expect(long.textContent).not.toBe('');
+});
+
+it('resizes the track area from its handle and remembers the height', () => {
+  localStorage.removeItem('voicestudio.stories.timelineHeight');
+  const draft = blankLongformDraft();
+  draft.lines = [{ id: 'a', text: words(10), profileId: null }];
+  const { container, unmount } = render(<StoryTimeline draft={draft} src={null} />);
+  const handle = screen.getByRole('separator', { name: i18n.t('stories.resizeTimeline') });
+  const scroller = () =>
+    container.querySelector<HTMLElement>('[data-slot="timeline-scroller"]')!.style.maxHeight;
+  const before = Number(handle.getAttribute('aria-valuenow'));
+  fireEvent.keyDown(handle, { key: 'ArrowUp' });
+  expect(Number(handle.getAttribute('aria-valuenow'))).toBe(before + 24);
+  expect(scroller()).toBe(`${before + 24}px`);
+  unmount();
+  render(<StoryTimeline draft={draft} src={null} />);
+  expect(
+    screen
+      .getByRole('separator', { name: i18n.t('stories.resizeTimeline') })
+      .getAttribute('aria-valuenow'),
+  ).toBe(String(before + 24));
+  localStorage.removeItem('voicestudio.stories.timelineHeight');
 });

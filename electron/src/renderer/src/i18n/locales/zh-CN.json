@@ -1888,6 +1888,7 @@
     "timelineEstimate": "在生成故事之前，片段位置为估计值",
     "showTimeline": "显示时间线",
     "hideTimeline": "隐藏时间线",
+    "resizeTimeline": "调整时间线大小",
     "mergeNext": "与下一段合并",
     "mergeNextHint": "合并说话人、单独指定的音色和速度设置相同的相邻行。",
     "autocastDone_one": "已将 {{lines}} 行自动分配给 {{count}} 个声音",

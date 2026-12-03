@@ -1889,6 +1889,7 @@
     "timelineEstimate": "Posisi klip masih perkiraan sampai cerita dibuat",
     "showTimeline": "Tampilkan lini waktu",
     "hideTimeline": "Sembunyikan lini waktu",
+    "resizeTimeline": "Ubah ukuran lini waktu",
     "mergeNext": "Gabungkan dengan berikutnya",
     "mergeNextHint": "Gabungkan baris bersebelahan dengan pembicara, penggantian suara, dan pengaturan kecepatan yang sama.",
     "autocastDone_one": "{{lines}} baris dibagikan ke {{count}} suara",

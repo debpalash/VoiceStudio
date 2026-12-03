@@ -1904,6 +1904,7 @@
     "timelineEstimate": "Pozycje klipów są szacunkowe, dopóki historia nie zostanie wygenerowana",
     "showTimeline": "Pokaż oś czasu",
     "hideTimeline": "Ukryj oś czasu",
+    "resizeTimeline": "Zmień rozmiar osi czasu",
     "mergeNext": "Połącz z następnym",
     "mergeNextHint": "Połącz sąsiednie wiersze z tym samym mówcą, takim samym nadpisaniem głosu i ustawieniem szybkości.",
     "autocastDone_one": "Przydzielono {{lines}} linii do {{count}} głosu",
