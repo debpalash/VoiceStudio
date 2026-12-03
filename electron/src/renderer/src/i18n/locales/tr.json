@@ -1898,7 +1898,7 @@
     "showTimeline": "Zaman çizelgesini göster",
     "hideTimeline": "Zaman çizelgesini gizle",
     "resizeTimeline": "Zaman çizelgesini yeniden boyutlandır",
-    "transportKeys": "Tuşlar: Boşluk oynat/duraklat · J 5 sn geri · K duraklat · L oynat, tekrar daha hızlı · Home/End",
+    "transportKeys": "Tuşlar: Boşluk oynat/duraklat · J 5 sn geri · K duraklat · L oynat, tekrar daha hızlı · Home/End · S gezinme · Shift+Z sığdır · satırını taşımak için klibi sürükleyin ya da seçip Alt+←/→ tuşlarına basın",
     "lineChanged": "Son oluşturmadan beri değişti",
     "changedSinceRender": "Son oluşturmadan beri değişen satırlar: {{count}}",
     "inspector": "Denetçi",
@@ -1913,7 +1913,10 @@
     "splitMode": "Şuna göre böl",
     "split_chapters": "Bölümler",
     "split_paragraphs": "Paragraflar",
-    "split_sentences": "Cümleler"
+    "split_sentences": "Cümleler",
+    "skimOn": "Gezinmeyi aç (S)",
+    "skimOff": "Gezinmeyi kapat (S)",
+    "fitTimeline": "Hikâyeyi görünüme sığdır (Shift+Z)"
   },
   "audiobook": {
     "cast": "Kadro",
@@ -2210,6 +2213,11 @@
     "starting": "Yerel motor başlatılıyor…",
     "attaching": "Çalışan motora bağlanılıyor…",
     "crashed": "Yerel motor beklenmedik şekilde durdu.",
+    "auto_restarting": "Motor otomatik olarak yeniden başlatılıyor…",
+    "quit_running_message": "VoiceStudio hâlâ çalışıyor.",
+    "quit_running_detail": "Şimdi çıkmak çalışan görevleri durdurur. VoiceStudio'yu yeniden açtığınızda bitmemiş toplu işler devam eder ve yarıda kalan işlemeler sürdürülebilir.",
+    "quit_anyway": "Yine de çık",
+    "keep_working": "Çalışmaya devam et",
     "unresponsive": "Yerel motor şu anda meşgul ve yanıt vermiyor — kendiliğinden toparlanacak.",
     "unresponsive_remote": "Uzak motorla bağlantı doğrulanamıyor — otomatik olarak yeniden deneniyor.",
     "unhealthy": "Motor yanıt veriyor ancak sağlıklı olmadığını bildiriyor. Ayarlar → Günlükler → Arka uç bölümüne bakın, ardından yeniden deneyin.",

@@ -84,10 +84,7 @@ try {
   const base = process.env.VOICESTUDIO_UI_URL || 'http://localhost:3902';
   await page.goto(base + '/#/audiobook');
   assert(await page.getByRole('button', { name: 'Create audiobook', exact: true }).isDisabled());
-  await page
-    .locator('[data-slot=secondary-sidebar]')
-    .getByRole('button', { name: 'Narrator fixture', exact: true })
-    .click();
+  await pickNarrator(page);
   await page
     .getByRole('textbox', { name: 'Script', exact: true })
     .fill('# Chapter one\n[voice:Mara] Hello from this book.');
@@ -180,10 +177,7 @@ try {
     .getByRole('button', { name: 'Stories', exact: true })
     .click();
   await page.getByRole('dialog').getByRole('link', { name: 'Stories', exact: true }).click();
-  await page
-    .locator('[data-slot=secondary-sidebar]')
-    .getByRole('button', { name: 'Narrator fixture', exact: true })
-    .click();
+  await pickNarrator(page);
   await page.getByRole('button', { name: 'Add First Line', exact: true }).click();
   await page.getByRole('textbox', { name: /Enter dialogue/ }).fill('A story line [pause 0.5s]');
   await page.locator('aside summary').filter({ hasText: /^Cast/ }).click();
@@ -194,8 +188,8 @@ try {
     .filter({ has: page.getByLabel('Character name', { exact: true }) });
   await character.getByRole('button', { name: 'Voice: Default', exact: true }).click();
   await page
-    .getByRole('dialog')
-    .getByRole('button', { name: 'Actor fixture', exact: true })
+    .getByRole('listbox', { name: 'Voice: Mara', exact: true })
+    .getByRole('option', { name: /^Actor fixture/ })
     .click();
   // Each script line carries one row of chips; the speaker chip opens a picker.
   await page
@@ -209,10 +203,12 @@ try {
     .getByRole('textbox', { name: /Enter dialogue/ })
     .last()
     .fill('Second line');
+  // A line's actions open from its ⋯ button.
+  await page.getByRole('button', { name: 'Line actions', exact: true }).last().click();
   await page.getByRole('button', { name: 'Move up', exact: true }).last().click();
-  await page.locator('summary').filter({ hasText: 'Auto-cast' }).click();
+  await page.locator('summary').filter({ hasText: 'Add lines from text' }).click();
   await page
-    .getByRole('textbox', { name: 'Auto-cast', exact: true })
+    .getByRole('textbox', { name: 'Add lines from text', exact: true })
     .fill('[Mara] Hello.\n[Guest] Welcome.');
   await page.getByRole('button', { name: 'Auto-cast', exact: true }).click();
   assert.equal(await page.getByRole('textbox', { name: /Enter dialogue/ }).count(), 4);
@@ -221,13 +217,14 @@ try {
     mimeType: 'text/plain',
     buffer: Buffer.from('1\n00:00:01,000 --> 00:00:02,000\nImported cue'),
   });
-  await page.getByRole('textbox', { name: 'Auto-cast', exact: true }).waitFor();
+  await page.getByRole('textbox', { name: 'Add lines from text', exact: true }).waitFor();
   assert.equal(
-    await page.getByRole('textbox', { name: 'Auto-cast', exact: true }).inputValue(),
+    await page.getByRole('textbox', { name: 'Add lines from text', exact: true }).inputValue(),
     'Imported cue',
   );
   await page.getByRole('button', { name: 'Split into lines', exact: true }).click();
   assert.equal(await page.getByRole('textbox', { name: /Enter dialogue/ }).count(), 5);
+  await page.getByRole('button', { name: 'Line actions', exact: true }).first().click();
   await page.getByRole('button', { name: 'Preview this line', exact: true }).first().click();
   // The line audition renders its own player; it does not autoplay.
   await page.getByRole('button', { name: 'Play', exact: true }).click();
@@ -285,4 +282,16 @@ try {
   );
 } finally {
   await browser.close();
+}
+
+// The sidebar's narrator is a picker: open it, then choose the voice from its list.
+async function pickNarrator(page) {
+  await page
+    .locator('[data-slot=secondary-sidebar]')
+    .getByRole('button', { name: 'Voice: Choose a voice', exact: true })
+    .click();
+  await page
+    .getByRole('listbox', { name: 'Voice', exact: true })
+    .getByRole('option', { name: /^Narrator fixture/ })
+    .click();
 }

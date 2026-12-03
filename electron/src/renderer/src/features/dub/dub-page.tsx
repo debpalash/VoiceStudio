@@ -9,13 +9,19 @@ import { DubTimeline } from './dub-timeline';
 import { type CSSProperties } from 'react';
 import { cn } from '@/lib/utils';
 import { useDubPageModel } from './use-dub-page-model';
+import { useKeptPageIdentity } from '@/components/app-shell/kept-page';
+import { dubSession } from './dub-session';
 import { DubMonitor } from './dub-monitor';
 import { DubSourcePanelSlot } from './dub-source-panel-slot';
 import { DubInspectorSlot } from './dub-inspector-slot';
 import { DubWorkflowSlot } from './dub-workflow-slot';
 import { DubActionsSlot } from './dub-actions-slot';
 
+/** The open dub; Dubbing is rebuilt if this changed while you were elsewhere. */
+const openDub = () => `${dubSession.state.jobId ?? ''}|${dubSession.state.project?.id ?? ''}`;
+
 export function DubPage() {
+  useKeptPageIdentity(openDub);
   const model = useDubPageModel();
   const {
     t,

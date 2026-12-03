@@ -1900,7 +1900,7 @@
     "showTimeline": "Mostrar linha do tempo",
     "hideTimeline": "Ocultar linha do tempo",
     "resizeTimeline": "Redimensionar linha do tempo",
-    "transportKeys": "Teclas: Espaço reproduzir/pausar · J recuar 5 s · K pausar · L reproduzir, de novo mais rápido · Home/End",
+    "transportKeys": "Teclas: Espaço reproduzir/pausar · J recuar 5 s · K pausar · L reproduzir, de novo mais rápido · Home/End · S skimming · Shift+Z ajustar · arraste um clipe para mover a linha, ou selecione-o e prima Alt+←/→",
     "lineChanged": "Alterada desde a última geração",
     "changedSinceRender": "Linhas alteradas desde a última geração: {{count}}",
     "inspector": "Inspetor",
@@ -1915,7 +1915,10 @@
     "splitMode": "Dividir por",
     "split_chapters": "Capítulos",
     "split_paragraphs": "Parágrafos",
-    "split_sentences": "Frases"
+    "split_sentences": "Frases",
+    "skimOn": "Ativar o skimming (S)",
+    "skimOff": "Desativar o skimming (S)",
+    "fitTimeline": "Ajustar a história à vista (Shift+Z)"
   },
   "audiobook": {
     "cast": "Elenco",
@@ -2212,6 +2215,11 @@
     "starting": "Iniciando o motor local…",
     "attaching": "Conectando ao motor em execução…",
     "crashed": "O motor local parou inesperadamente.",
+    "auto_restarting": "Reiniciando o mecanismo automaticamente…",
+    "quit_running_message": "O VoiceStudio ainda está trabalhando.",
+    "quit_running_detail": "Sair agora interrompe as tarefas em andamento. Ao abrir o VoiceStudio novamente, os lotes inacabados continuam e as renderizações interrompidas podem ser retomadas.",
+    "quit_anyway": "Sair mesmo assim",
+    "keep_working": "Continuar trabalhando",
     "unresponsive": "O motor local está ocupado e não está a responder neste momento — recupera sozinho.",
     "unresponsive_remote": "Não é possível confirmar a ligação ao motor remoto — a tentar novamente automaticamente.",
     "unhealthy": "O motor está a responder, mas indica que não está saudável. Verifique Definições → Registos → Backend e tente novamente.",

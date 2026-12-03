@@ -9,16 +9,17 @@ from core import activity
 def isolated(monkeypatch):
     monkeypatch.setattr(activity, '_probes', {})
     monkeypatch.setattr(activity, '_inflight', 0)
+    monkeypatch.setattr(activity, '_work_requests', 0)
 
 
-def run(app, path, scope_type='http'):
+def run(app, path, scope_type='http', method='GET'):
     async def receive():
         return {'type': 'http.request', 'body': b''}
 
     async def send(_message):
         pass
 
-    asyncio.run(app({'type': scope_type, 'path': path}, receive, send))
+    asyncio.run(app({'type': scope_type, 'path': path, 'method': method}, receive, send))
 
 
 def test_requests_reset_idle_time_but_owner_polls_do_not(isolated, monkeypatch):
@@ -38,7 +39,24 @@ def test_requests_reset_idle_time_but_owner_polls_do_not(isolated, monkeypatch):
     run(middleware, '/profiles')
     assert seen == [0, 0, 1]
     clock[0] = 170.0
-    assert activity.snapshot() == {'inflight': 0, 'busy': [], 'idle_seconds': 10.0}
+    assert activity.snapshot() == {
+        'inflight': 0, 'work_requests': 0, 'busy': [], 'idle_seconds': 10.0}
+
+
+def test_counts_open_requests_that_do_work_but_not_reads(isolated):
+    # The desktop asks before a quit would cut a generation or transcription
+    # short; an open read (or a WebSocket session) loses nothing.
+    seen = []
+
+    async def endpoint(scope, receive, send):
+        seen.append(activity.snapshot()['work_requests'])
+
+    middleware = activity.ActivityMiddleware(endpoint)
+    run(middleware, '/profiles')
+    run(middleware, '/generate', method='POST')
+    run(middleware, '/ws/events', scope_type='websocket')
+    assert seen == [0, 1, 0]
+    assert activity.snapshot()['work_requests'] == 0
 
 
 def test_open_stream_keeps_the_backend_busy(isolated):

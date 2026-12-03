@@ -12,7 +12,14 @@ import { TakeDetails } from './take-details';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from '@tanstack/react-router';
-import { HistoryIcon, AudioLinesIcon, ChevronDownIcon, PencilIcon, SearchIcon } from 'lucide-react';
+import {
+  AudioLinesIcon,
+  CaptionsIcon,
+  ChevronDownIcon,
+  HistoryIcon,
+  PencilIcon,
+  SearchIcon,
+} from 'lucide-react';
 import { isMac } from '@/components/bridge';
 import { cn } from '@/lib/utils';
 import { Button, buttonVariants } from '@/components/ui/button';
@@ -147,7 +154,8 @@ export function ClonePage() {
         <section className="flex min-w-0 flex-1 flex-col">
           <header
             className={cn(
-              'workspace-titlebar flex shrink-0 items-center justify-between gap-3 px-5',
+              // A container: in a narrow pane the actions drop to icons so the title stays.
+              '@container/clone-header workspace-titlebar flex shrink-0 items-center justify-between gap-3 px-5',
               !editingProfile &&
                 !selectedTake &&
                 (!panel || choosingVoice) &&
@@ -160,7 +168,7 @@ export function ClonePage() {
               <h1 className="truncate text-sm font-medium">{t('clone.title')}</h1>
             </div>
             <div className="flex shrink-0 items-center gap-1">
-              <SupportShortcut />
+              <SupportShortcut labelClassName="@max-lg/clone-header:sr-only" />
               <Button
                 variant="ghost"
                 size="icon-sm"
@@ -170,19 +178,25 @@ export function ClonePage() {
               >
                 <SearchIcon />
               </Button>
-              <Link to="/dub" className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
-                {t('dub.import_srt')}
+              <Link
+                to="/dub"
+                title={t('dub.import_srt')}
+                className={buttonVariants({ variant: 'ghost', size: 'sm' })}
+              >
+                <CaptionsIcon data-icon="inline-start" />
+                <span className="@max-lg/clone-header:sr-only">{t('dub.import_srt')}</span>
               </Link>
               <Button
                 variant="ghost"
                 size="sm"
+                title={t('clone.history_title')}
                 onClick={() => {
                   setLibraryTab('takes');
                   setWorkspace({ libraryOpen: true });
                 }}
               >
                 <HistoryIcon data-icon="inline-start" />
-                {t('clone.history_title')}
+                <span className="@max-lg/clone-header:sr-only">{t('clone.history_title')}</span>
               </Button>
             </div>
           </header>

@@ -1898,7 +1898,7 @@
     "showTimeline": "Visa tidslinje",
     "hideTimeline": "Dölj tidslinje",
     "resizeTimeline": "Ändra tidslinjens storlek",
-    "transportKeys": "Tangenter: Mellanslag spela/paus · J 5 s bakåt · K paus · L spela, igen för snabbare · Home/End",
+    "transportKeys": "Tangenter: Mellanslag spela/paus · J 5 s bakåt · K paus · L spela, igen för snabbare · Home/End · S skumning · Skift+Z anpassa · dra ett klipp för att flytta dess rad, eller markera det och tryck Alt+←/→",
     "lineChanged": "Ändrad sedan senaste renderingen",
     "changedSinceRender": "Rader ändrade sedan senaste renderingen: {{count}}",
     "inspector": "Granskare",
@@ -1913,7 +1913,10 @@
     "splitMode": "Dela upp efter",
     "split_chapters": "Kapitel",
     "split_paragraphs": "Stycken",
-    "split_sentences": "Meningar"
+    "split_sentences": "Meningar",
+    "skimOn": "Slå på skumning (S)",
+    "skimOff": "Slå av skumning (S)",
+    "fitTimeline": "Anpassa berättelsen till vyn (Skift+Z)"
   },
   "audiobook": {
     "cast": "Rollbesättning",
@@ -2210,6 +2213,11 @@
     "starting": "Startar den lokala motorn…",
     "attaching": "Ansluter till den körande motorn…",
     "crashed": "Den lokala motorn stannade oväntat.",
+    "auto_restarting": "Motorn startas om automatiskt…",
+    "quit_running_message": "VoiceStudio arbetar fortfarande.",
+    "quit_running_detail": "Om du avslutar nu stoppas pågående uppgifter. När du öppnar VoiceStudio igen fortsätter ofullständiga batcher och avbrutna renderingar kan återupptas.",
+    "quit_anyway": "Avsluta ändå",
+    "keep_working": "Fortsätt arbeta",
     "unresponsive": "Den lokala motorn är upptagen och svarar inte just nu — den återgår av sig själv.",
     "unresponsive_remote": "Det går inte att bekräfta anslutningen till den fjärranslutna motorn — försöker igen automatiskt.",
     "unhealthy": "Motorn svarar men rapporterar att den inte mår bra. Kontrollera Inställningar → Loggar → Backend och försök igen.",

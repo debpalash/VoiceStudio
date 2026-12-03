@@ -367,6 +367,11 @@
     "attaching": "Conectando ao motor en marcha…",
     "ready": "Motor listo",
     "crashed": "O motor local parou inesperadamente.",
+    "auto_restarting": "Reiniciando o motor automaticamente…",
+    "quit_running_message": "VoiceStudio aínda está traballando.",
+    "quit_running_detail": "Saír agora detén as tarefas en curso. Ao abrir de novo VoiceStudio, os lotes sen rematar continúan e as renderizacións interrompidas pódense retomar.",
+    "quit_anyway": "Saír igualmente",
+    "keep_working": "Seguir traballando",
     "unresponsive": "O motor local está ocupado e non responde nestes momentos: recuperase por si só.",
     "unresponsive_remote": "Non se pode confirmar a conexión co motor remoto. Téntao de novo automaticamente.",
     "unhealthy": "O motor responde pero informa que non é saudable. Verifique Configuración → Rexistros → Backend e, a continuación, ténteo de novo.",
@@ -2087,7 +2092,7 @@
     "showTimeline": "Amosar a liña de tempo",
     "hideTimeline": "Ocultar a liña de tempo",
     "resizeTimeline": "Cambiar o tamaño da liña de tempo",
-    "transportKeys": "Teclas: Espazo reproducir/pausa · J atrás 5 s · K pausa · L reproducir, outra vez máis rápido · Inicio/Fin",
+    "transportKeys": "Teclas: Espazo reproducir/pausa · J atrás 5 s · K pausa · L reproducir, outra vez máis rápido · Inicio/Fin · S skimming · Maiús+Z axustar · arrastra un clip para mover a súa liña, ou selecciónao e preme Alt+←/→",
     "lineChanged": "Cambiada desde a última xeración",
     "changedSinceRender": "Liñas cambiadas desde a última xeración: {{count}}",
     "inspector": "Inspector",
@@ -2098,7 +2103,10 @@
     "mergeNextHint": "Combina liñas contiguas co mesmo falante, a mesma voz substitutiva e o mesmo axuste de velocidade.",
     "autocastDone_one": "Emite automaticamente {{lines}} liñas con {{count}} voz",
     "autocastDone_other": "Transmite automaticamente {{lines}} liñas en {{count}} voces",
-    "recovery_title": "Historia interrompida"
+    "recovery_title": "Historia interrompida",
+    "skimOn": "Activar o skimming (S)",
+    "skimOff": "Desactivar o skimming (S)",
+    "fitTimeline": "Axustar a historia á vista (Maiús+Z)"
   },
   "audiobook": {
     "cast": "Cast",

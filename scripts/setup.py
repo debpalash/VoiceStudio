@@ -302,7 +302,7 @@ def main(argv=None):
         n = _count_cudnn8_libs(lib_dir)
         print(f"✓ cuDNN 8 installed: {n} libraries")
     except subprocess.CalledProcessError as e:
-        print(f"⚠ cuDNN 8 install failed (transcription may not work on CUDA):")
+        print("⚠ cuDNN 8 install failed (transcription may not work on CUDA):")
         print(f"  {(e.stderr or '')[:300]}")
     except Exception as e:
         print(f"⚠ cuDNN 8 install skipped: {e}")

@@ -56,7 +56,8 @@ try {
     assert.equal(Math.round(bounds.x), 0);
     assert.equal(Math.round(bounds.width), 48);
     assert.equal(await nav.locator('[aria-current=page], [data-active=true]').count(), 1);
-    assert.equal(await page.locator('main h1').count(), 1);
+    // Dubbing stays mounted, hidden, after a visit; count the page that shows.
+    assert.equal(await page.locator('main h1').filter({ visible: true }).count(), 1);
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
   }
   await nav.getByRole('button', { name: 'Voice', exact: true }).click();

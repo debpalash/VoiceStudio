@@ -367,6 +367,11 @@
     "attaching": "Connecting to the running engine…",
     "ready": "Engine ready",
     "crashed": "The local engine stopped unexpectedly.",
+    "auto_restarting": "Restarting the engine automatically…",
+    "quit_running_message": "VoiceStudio is still working.",
+    "quit_running_detail": "Quitting now stops the running tasks. When you open VoiceStudio again, unfinished batches continue and interrupted renders can be resumed.",
+    "quit_anyway": "Quit anyway",
+    "keep_working": "Keep working",
     "unresponsive": "The local engine is busy and not answering right now — it recovers on its own.",
     "unresponsive_remote": "Can't confirm the connection to the remote engine — retrying automatically.",
     "unhealthy": "The engine is answering but reports that it isn't healthy. Check Settings → Logs → Backend, then retry.",
@@ -2087,7 +2092,7 @@
     "showTimeline": "Show timeline",
     "hideTimeline": "Hide timeline",
     "resizeTimeline": "Resize timeline",
-    "transportKeys": "Keys: Space play/pause · J back 5 s · K pause · L play, again for faster · Home/End",
+    "transportKeys": "Keys: Space play/pause · J back 5 s · K pause · L play, again for faster · Home/End · S skimming · Shift+Z fit · drag a clip to move its line, or select it and press Alt+←/→",
     "lineChanged": "Changed since the last render",
     "changedSinceRender": "Lines changed since the last render: {{count}}",
     "inspector": "Inspector",
@@ -2098,7 +2103,10 @@
     "mergeNextHint": "Merge adjacent lines with the same speaker, voice override and speed setting.",
     "autocastDone_one": "Auto-cast {{lines}} lines with {{count}} voice",
     "autocastDone_other": "Auto-cast {{lines}} lines across {{count}} voices",
-    "recovery_title": "Interrupted story"
+    "recovery_title": "Interrupted story",
+    "skimOn": "Turn skimming on (S)",
+    "skimOff": "Turn skimming off (S)",
+    "fitTimeline": "Fit the story in view (Shift+Z)"
   },
   "audiobook": {
     "cast": "Cast",

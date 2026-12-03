@@ -27,16 +27,30 @@ export function languageCode(name: string) {
   return codes[name.toLowerCase()] || '';
 }
 
+/** Names and codes of one engine's list; pickers check every language against it per render. */
+const supportedIndex = new WeakMap<readonly string[], { names: Set<string>; codes: Set<string> }>();
+function indexSupported(supported: readonly string[]) {
+  let index = supportedIndex.get(supported);
+  if (!index) {
+    const names = new Set<string>();
+    const codes = new Set<string>();
+    for (const candidate of supported) {
+      const other = candidate.toLowerCase();
+      names.add(other);
+      codes.add(languageCode(candidate).toLowerCase() || other);
+    }
+    index = { names, codes };
+    supportedIndex.set(supported, index);
+  }
+  return index;
+}
+
 export function languageSupported(name: string, supported?: readonly string[] | null) {
   const key = name.toLowerCase();
   if (key === 'auto' || supported == null) return true;
   const code = languageCode(name).toLowerCase() || (codeValues.has(key) ? key : '');
-  return supported.some((candidate) => {
-    const other = candidate.toLowerCase();
-    return (
-      other === key || Boolean(code && (languageCode(candidate).toLowerCase() || other) === code)
-    );
-  });
+  const index = indexSupported(supported);
+  return index.names.has(key) || Boolean(code && index.codes.has(code));
 }
 
 /** Shared guard for persisted selections after an engine switch. Unknown metadata remains open. */

@@ -1900,7 +1900,7 @@
     "showTimeline": "Afficher la chronologie",
     "hideTimeline": "Masquer la chronologie",
     "resizeTimeline": "Redimensionner la chronologie",
-    "transportKeys": "Touches : Espace lecture/pause · J recul 5 s · K pause · L lecture, encore pour accélérer · Début/Fin",
+    "transportKeys": "Touches : Espace lecture/pause · J recul 5 s · K pause · L lecture, encore pour accélérer · Début/Fin · S survol · Maj+Z ajuster · faites glisser un clip pour déplacer sa ligne, ou sélectionnez-le et appuyez sur Alt+←/→",
     "lineChanged": "Modifiée depuis le dernier rendu",
     "changedSinceRender": "Lignes modifiées depuis le dernier rendu : {{count}}",
     "inspector": "Inspecteur",
@@ -1915,7 +1915,10 @@
     "splitMode": "Découper par",
     "split_chapters": "Chapitres",
     "split_paragraphs": "Paragraphes",
-    "split_sentences": "Phrases"
+    "split_sentences": "Phrases",
+    "skimOn": "Activer le survol audio (S)",
+    "skimOff": "Désactiver le survol audio (S)",
+    "fitTimeline": "Ajuster l'histoire à la vue (Maj+Z)"
   },
   "audiobook": {
     "cast": "Distribution",
@@ -2212,6 +2215,11 @@
     "starting": "Démarrage du moteur local…",
     "attaching": "Connexion au moteur en cours d’exécution…",
     "crashed": "Le moteur local s’est arrêté de manière inattendue.",
+    "auto_restarting": "Redémarrage automatique du moteur…",
+    "quit_running_message": "VoiceStudio est encore en train de travailler.",
+    "quit_running_detail": "Quitter maintenant arrête les tâches en cours. À la prochaine ouverture de VoiceStudio, les lots inachevés reprennent et les rendus interrompus peuvent être repris.",
+    "quit_anyway": "Quitter quand même",
+    "keep_working": "Continuer",
     "unresponsive": "Le moteur local est occupé et ne répond pas pour le moment ; il reprendra de lui-même.",
     "unresponsive_remote": "Impossible de confirmer la connexion au moteur distant ; nouvelle tentative automatique.",
     "unhealthy": "Le moteur répond, mais signale qu'il n'est pas en bon état. Consultez Réglages → Journaux → Backend, puis réessayez.",

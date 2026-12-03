@@ -1900,7 +1900,7 @@
     "showTimeline": "Mostrar línea de tiempo",
     "hideTimeline": "Ocultar línea de tiempo",
     "resizeTimeline": "Cambiar tamaño de la línea de tiempo",
-    "transportKeys": "Teclas: Espacio reproducir/pausa · J atrás 5 s · K pausa · L reproducir, otra vez más rápido · Inicio/Fin",
+    "transportKeys": "Teclas: Espacio reproducir/pausa · J atrás 5 s · K pausa · L reproducir, otra vez más rápido · Inicio/Fin · S skimming · Mayús+Z ajustar · arrastra un clip para mover su línea, o selecciónalo y pulsa Alt+←/→",
     "lineChanged": "Cambiada desde la última generación",
     "changedSinceRender": "Líneas cambiadas desde la última generación: {{count}}",
     "inspector": "Inspector",
@@ -1915,7 +1915,10 @@
     "splitMode": "Dividir por",
     "split_chapters": "Capítulos",
     "split_paragraphs": "Párrafos",
-    "split_sentences": "Oraciones"
+    "split_sentences": "Oraciones",
+    "skimOn": "Activar el skimming (S)",
+    "skimOff": "Desactivar el skimming (S)",
+    "fitTimeline": "Ajustar la historia a la vista (Mayús+Z)"
   },
   "audiobook": {
     "cast": "Reparto",
@@ -2212,6 +2215,11 @@
     "starting": "Iniciando el motor local…",
     "attaching": "Conectando con el motor en ejecución…",
     "crashed": "El motor local se detuvo inesperadamente.",
+    "auto_restarting": "Reiniciando el motor automáticamente…",
+    "quit_running_message": "VoiceStudio todavía está trabajando.",
+    "quit_running_detail": "Salir ahora detiene las tareas en curso. Al volver a abrir VoiceStudio, los lotes sin terminar continúan y los renders interrumpidos se pueden reanudar.",
+    "quit_anyway": "Salir de todos modos",
+    "keep_working": "Seguir trabajando",
     "unresponsive": "El motor local está ocupado y no responde ahora mismo; se recuperará por sí solo.",
     "unresponsive_remote": "No se puede confirmar la conexión con el motor remoto; se reintentará automáticamente.",
     "unhealthy": "El motor responde, pero informa de que no está en buen estado. Revisa Ajustes → Registros → Backend y vuelve a intentarlo.",

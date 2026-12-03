@@ -36,6 +36,8 @@ import { mergeDescribedAttrs } from '@shared/utils/voiceInstruct';
 import { STORAGE, readDraft } from '@/features/design/design-draft';
 import { setCloneSetting } from '@/lib/store/clone-settings';
 import { onStorageKey } from '@/lib/storage-events';
+import { useAfterPaint } from '@/hooks/use-after-paint';
+import { Skeleton } from '@/components/ui/skeleton';
 
 const FACET_LABELS: Record<string, string> = {
   gender: 'clone.cat_Gender',
@@ -47,6 +49,8 @@ const FACET_LABELS: Record<string, string> = {
 
 export function GalleryPage() {
   const { t } = useTranslation();
+  // Dozens of voice cards; the filters and header paint first.
+  const cardsReady = useAfterPaint();
   const navigate = useNavigate();
   const client = useQueryClient();
   const [zone, setZone] = useState<'archetypes' | 'imports' | 'community'>('archetypes');
@@ -370,7 +374,11 @@ export function GalleryPage() {
                 </LibraryEmptyState>
               )}
               <div className="grid grid-cols-[repeat(auto-fill,minmax(min(260px,100%),1fr))] gap-3">
-                {items.map((item) => (
+                {!cardsReady &&
+                  items.slice(0, 6).map((item) => (
+                    <Skeleton key={item.id} aria-hidden="true" className="h-40" />
+                  ))}
+                {cardsReady && items.map((item) => (
                   <article key={item.id} className="flex flex-col gap-3 studio-panel p-4">
                     <div className="flex items-center gap-3">
                       <ProfileAvatar name={item.name} />

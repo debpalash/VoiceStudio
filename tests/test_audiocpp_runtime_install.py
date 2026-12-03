@@ -169,6 +169,7 @@ def test_failed_self_check_reports_clearly_and_keeps_the_old_runtime(monkeypatch
 
     class FailedProbe:
         returncode = 3
+        stderr = b""
 
     monkeypatch.setattr(installer.subprocess, "run", lambda *_a, **_k: FailedProbe())
     monkeypatch.setattr(installer, "status", lambda: {"installed": False, "supported": True})
@@ -182,6 +183,23 @@ def test_failed_self_check_reports_clearly_and_keeps_the_old_runtime(monkeypatch
     assert "exit code 3" in job["error"]
     assert (target / "previous").read_bytes() == b"kept"
     installer.reset_job_for_tests()
+
+
+def test_self_check_names_an_outdated_system_library_without_paths():
+    probe = installer.subprocess.CompletedProcess(
+        [],
+        1,
+        b"",
+        b"/home/someone/engines/audiocpp_server: /usr/lib/x86_64-linux-gnu/libm.so.6: "
+        b"version `GLIBC_2.43' not found (required by /home/someone/engines/audiocpp_server)",
+    )
+    reason = installer._probe_failure(probe)
+    assert "GLIBC_2.43 is missing" in reason
+    assert "/home/" not in reason
+    assert installer._probe_failure(installer.subprocess.CompletedProcess([], 3, b"", b"")) == (
+        "device check exit code 3"
+    )
+
 
 
 def test_self_check_that_cannot_start_is_reported(monkeypatch, tmp_path):

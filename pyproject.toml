@@ -373,7 +373,69 @@ dev = [
     "pytest>=9.0.3",
     "pytest-asyncio>=1.3.0",
     "pytest-xdist>=3.6",
+    # Python lint and type check (`bun run lint:py`); pinned exactly so local
+    # runs and CI report the same findings. Never installed for users: the app
+    # syncs with --no-dev and Docker installs the project without groups.
+    "ruff==0.17.6",
+    "ty==1.1.0",
 ]
+
+# Ruff and ty gate CI on the rules below. Each starts at the rules the code
+# already passes, so a new instance fails the check; widen the lists as the
+# backlog of the other rules is fixed, never by adding blanket ignores.
+[tool.ruff]
+target-version = "py311"
+extend-exclude = ["research", "vendor", "notebooks", "omnivoice-gallery", "native", "electron", "mobile"]
+
+[tool.ruff.lint]
+# Errors that are bugs at runtime: syntax, undefined names and exports,
+# misused comparisons, f-strings without fields, invalid characters and
+# fire-and-forget asyncio tasks that the event loop may garbage-collect.
+select = ["E9", "F63", "F7", "F82", "F541", "PLE", "RUF006"]
+
+[tool.ruff.lint.per-file-ignores]
+# These tests bind the module's names in an autouse fixture (see its
+# docstring), so the names exist only at run time.
+"tests/backend/services/test_audiocpp_drama3_backend.py" = ["F821"]
+"tests/test_audiobook_expressive.py" = ["F821"]
+
+[tool.ty.environment]
+python-version = "3.11"
+# The backend imports its modules from backend/ (`from services import ...`).
+root = [".", "backend", "cli"]
+# Checked as on Linux everywhere, so local runs and CI agree on platform branches.
+python-platform = "linux"
+
+[tool.ty.src]
+include = ["backend", "omnivoice", "cli", "scripts", "tests"]
+
+[tool.ty.rules]
+# Rules with findings today warn (listed in CI, fixed as a backlog); every
+# other rule stays an error, so CI fails on its first new instance. Move a rule
+# back to error by deleting its line once its count reaches zero.
+import-not-found = "warn"  # 80
+incompatible-method-override = "warn"  # 25
+incompatible-mutable-override = "warn"  # 3
+incompatible-property-override = "warn"  # 21
+invalid-argument-type = "warn"  # 1007
+invalid-assignment = "warn"  # 108
+invalid-await = "warn"  # 1
+invalid-explicit-return = "warn"  # 9
+invalid-parameter-default = "warn"  # 6
+invalid-raise = "warn"  # 3
+invalid-type-form = "warn"  # 1
+lost-keyword-for-regular-parameter = "warn"  # 2
+missing-argument = "warn"  # 5
+missing-attribute = "warn"  # 461
+missing-module-member = "warn"  # 1
+missing-union-attribute = "warn"  # 648
+no-matching-overload = "warn"  # 41
+not-callable = "warn"  # 46
+not-iterable = "warn"  # 20
+not-subscriptable = "warn"  # 218
+unknown-argument = "warn"  # 2
+unresolved-reference = "warn"  # 84
+unsupported-operator = "warn"  # 125
 
 [tool.pytest.ini_options]
 # Bare `pytest` would otherwise walk into `research/` (1.2 GB of vendored

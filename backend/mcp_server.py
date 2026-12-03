@@ -42,6 +42,11 @@ import re
 import stat
 import sys
 
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    import httpx  # imported where used, so the server starts without it
+
 logger = logging.getLogger("omnivoice.mcp")
 
 

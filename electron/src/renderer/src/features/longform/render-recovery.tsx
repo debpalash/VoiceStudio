@@ -24,7 +24,7 @@ export const RECOVERY_JOB_TYPE: Record<Mode, string> = {
 
 const DISMISSED_KEY = 'voicestudio.longform.dismissed-recoveries';
 
-function readDismissed(): string[] {
+export function readDismissed(): string[] {
   try {
     const value: unknown = JSON.parse(localStorage.getItem(DISMISSED_KEY) ?? '[]');
     return Array.isArray(value) ? value.filter((id): id is string => typeof id === 'string') : [];

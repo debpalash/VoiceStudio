@@ -32,6 +32,7 @@ clear reason until that branch merges; they were validated against it.
 from __future__ import annotations
 
 import os
+import time
 
 os.environ.setdefault("OMNIVOICE_MODEL", "test")
 os.environ.setdefault("OMNIVOICE_DISABLE_FILE_LOG", "1")

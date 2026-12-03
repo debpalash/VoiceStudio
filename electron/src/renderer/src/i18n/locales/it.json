@@ -1900,7 +1900,7 @@
     "showTimeline": "Mostra timeline",
     "hideTimeline": "Nascondi timeline",
     "resizeTimeline": "Ridimensiona timeline",
-    "transportKeys": "Tasti: Spazio riproduci/pausa · J indietro 5 s · K pausa · L riproduci, di nuovo più veloce · Home/Fine",
+    "transportKeys": "Tasti: Spazio riproduci/pausa · J indietro 5 s · K pausa · L riproduci, di nuovo più veloce · Home/Fine · S skimming · Maiusc+Z adatta · trascina una clip per spostarne la riga, oppure selezionala e premi Alt+←/→",
     "lineChanged": "Modificata dall'ultima generazione",
     "changedSinceRender": "Righe modificate dall'ultima generazione: {{count}}",
     "inspector": "Ispettore",
@@ -1915,7 +1915,10 @@
     "splitMode": "Dividi per",
     "split_chapters": "Capitoli",
     "split_paragraphs": "Paragrafi",
-    "split_sentences": "Frasi"
+    "split_sentences": "Frasi",
+    "skimOn": "Attiva lo skimming (S)",
+    "skimOff": "Disattiva lo skimming (S)",
+    "fitTimeline": "Adatta la storia alla vista (Maiusc+Z)"
   },
   "audiobook": {
     "cast": "Cast",
@@ -2212,6 +2215,11 @@
     "starting": "Avvio del motore locale…",
     "attaching": "Connessione al motore in esecuzione…",
     "crashed": "Il motore locale si è arrestato in modo imprevisto.",
+    "auto_restarting": "Riavvio automatico del motore…",
+    "quit_running_message": "VoiceStudio sta ancora lavorando.",
+    "quit_running_detail": "Uscire ora interrompe le attività in corso. Alla prossima apertura di VoiceStudio i batch non finiti proseguono e i rendering interrotti possono essere ripresi.",
+    "quit_anyway": "Esci comunque",
+    "keep_working": "Continua a lavorare",
     "unresponsive": "Il motore locale è occupato e al momento non risponde — si riprenderà da solo.",
     "unresponsive_remote": "Impossibile confermare la connessione al motore remoto: nuovo tentativo automatico.",
     "unhealthy": "Il motore risponde ma segnala di non essere in buono stato. Controlla Impostazioni → Log → Backend, poi riprova.",
