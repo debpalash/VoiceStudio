@@ -54,3 +54,26 @@ it('verifies only the current registered shortcut and removes its listener on de
   expect(mock.unsubscribe).toHaveBeenCalledTimes(1);
   Reflect.deleteProperty(window, 'voicestudio');
 });
+
+it('keeps the shortcut and the buttons that change it on one row', async () => {
+  Object.defineProperty(window, 'voicestudio', {
+    configurable: true,
+    value: {
+      capture: {
+        getShortcut: () => Promise.resolve({ accelerator: 'Ctrl+Shift+Space', active: true }),
+        onShortcutPressed: () => () => {},
+      },
+    },
+  });
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <ShortcutSettings />
+    </QueryClientProvider>,
+  );
+  await screen.findByText('Ctrl+Shift+Space');
+  const row = screen.getByText('capture.active_shortcut').closest('[data-slot="settings-row"]');
+  expect(row).toContainElement(screen.getByRole('button', { name: /capture.record_shortcut/ }));
+  expect(row).toContainElement(screen.getByRole('button', { name: 'settings.shortcut_reset' }));
+  expect(row).toHaveTextContent('demo.dictation_status_pending');
+  Reflect.deleteProperty(window, 'voicestudio');
+});
