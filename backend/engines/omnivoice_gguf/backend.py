@@ -1886,7 +1886,7 @@ def select_default_engine() -> str:
 
 
 __all__ = [
-    "OmniVoiceGGUFBackend",
+    "OmniVoiceGGUFBackend",  # noqa: F822 - built on first access by __getattr__ above
     "select_default_engine",
     "_allowed_quant_filenames",
     "_load_quant_map",

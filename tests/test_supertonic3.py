@@ -74,8 +74,8 @@ def test_lockfile_no_onnxruntime_double_install():
         f"expected exactly 1 'onnxruntime' row in uv.lock, found {len(cpu_rows)}"
     )
     assert len(gpu_rows) == 0, (
-        f"uv.lock contains an onnxruntime-gpu row "
-        f"(double-install risk per Pitfall 1)"
+        "uv.lock contains an onnxruntime-gpu row "
+        "(double-install risk per Pitfall 1)"
     )
 
 

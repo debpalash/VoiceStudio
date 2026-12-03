@@ -62,7 +62,7 @@ COMMENT_WARNING = f"""{WARNING_MARKER}
 # ── Pure logic (unit-tested) ────────────────────────────────────────────
 
 # Invisible characters scammers use to break up keywords.
-_INVISIBLE = re.compile("[­​-‏⁠-⁤﻿]")
+_INVISIBLE = re.compile("[\u00ad\u200b-\u200f\u2060-\u2064\ufeff]")
 _FETCH = re.compile(
     r"\b(?:irm|iwr|invoke-restmethod|invoke-webrequest|curl(?:\.exe)?|wget|"
     r"downloadstring|downloadfile|start-bitstransfer)\b",

@@ -286,6 +286,14 @@ jobs:
           HF_HUB_OFFLINE: "1"
           VOICESTUDIO_TEST_SHARD: ${{ matrix.shard }}/2
 
+      # Ruff (runtime-bug rules) and ty (rules the code already passes; the
+      # backlog warns). Versions come from uv.lock, the same as `bun run lint:py`.
+      - name: Python lint and type check
+        if: steps.pass.outputs.hit != 'true' && matrix.shard == 1
+        run: |
+          uv run --no-sync ruff check --output-format github
+          uv run --no-sync ty check --exit-zero-on-warning --output-format concise
+
       # `backend/tests/` mounts routers on bare FastAPI apps (no heavy main
       # import chain) with a hermetic data dir from its conftest.py. It no
       # longer stubs sys.modules, so mixed sessions with tests/ are safe;
