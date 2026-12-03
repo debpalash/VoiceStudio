@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { backendStartupFailure, isBrokenEnvironmentOutput, windowsLoadBlock } from './backendOutput';
+import {
+  backendStartupFailure,
+  isBrokenEnvironmentOutput,
+  windowsLoadBlock,
+} from './backendOutput';
 
 const TRACE = [
   'Traceback (most recent call last):',
@@ -57,9 +61,7 @@ describe('isBrokenEnvironmentOutput', () => {
 
   it('does not treat an import error about something else as a broken environment', () => {
     expect(
-      isBrokenEnvironmentOutput([
-        'ModuleNotFoundError: No module named "some_user_package"',
-      ]),
+      isBrokenEnvironmentOutput(['ModuleNotFoundError: No module named "some_user_package"']),
     ).toBe(false);
   });
 
@@ -86,6 +88,21 @@ describe('windowsLoadBlock (#3209)', () => {
     expect(windowsLoadBlock(blocked('This program is blocked by group policy.'))).toBe(
       'group_policy',
     );
+  });
+  it('reads the error number when Windows words it in another language (#4600)', () => {
+    const uv = (number: number) => [
+      'error: Failed to query Python interpreter at `D:\\VoiceStudio\\project\\.venv\\Scripts\\python.exe`',
+      `Caused by: Uma política de Controle de Aplicativo bloqueou este arquivo. (os error ${number})`,
+    ];
+    expect(windowsLoadBlock(uv(4551))).toBe('application_control');
+    expect(windowsLoadBlock(uv(1260))).toBe('group_policy');
+    expect(windowsLoadBlock(uv(225))).toBe('antivirus');
+    expect(windowsLoadBlock(['OSError: [WinError 4551] localized text'])).toBe(
+      'application_control',
+    );
+    expect(isBrokenEnvironmentOutput(uv(4551))).toBe(false);
+    expect(windowsLoadBlock(uv(2))).toBeNull();
+    expect(windowsLoadBlock(['Caused by: broken pipe (os error 32)'])).toBeNull();
   });
   it('names an antivirus that refused the load', () => {
     expect(
