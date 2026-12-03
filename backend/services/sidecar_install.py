@@ -2252,10 +2252,12 @@ def _step_fetch_weights(spec: SidecarSpec, job: dict) -> None:
         # What this revision is supposed to hold, asked before the transfer.
         # snapshot_download can return an existing incomplete snapshot instead of
         # raising (a Hub metadata timeout), so "it returned" proves nothing — the
-        # same reasoning services/hf_revisions records for the model store. A
-        # failed plan (offline, restricted mirror) is not proof either, so the
-        # size floor below remains the documented fallback.
-        expected = hf_revisions.fetch_expected_files(**kwargs)
+        # same reasoning services/hf_revisions records for the model store. The
+        # list comes from the Hub's tree for the revision, not a local_dir dry
+        # run, which can report an older local file's size. A failed listing
+        # (offline, restricted mirror) is not proof either, so the size floor
+        # below remains the documented fallback.
+        expected = hf_revisions.fetch_revision_files(**kwargs)
         for attempt in range(2):
             try:
                 snapshot_download(**kwargs)  # nosec B615 — deliberate default-branch policy, see above

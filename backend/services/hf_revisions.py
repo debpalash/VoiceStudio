@@ -166,6 +166,39 @@ def fetch_expected_files(**download_kwargs) -> "list[tuple[str, int]] | None":
         return None
 
 
+def fetch_revision_files(*, repo_id: str, revision: "str | None" = None, token=None,
+                         endpoint: "str | None" = None, repo_type: "str | None" = None,
+                         allow_patterns=None, ignore_patterns=None,
+                         **_download_kwargs) -> "list[tuple[str, int]] | None":
+    """``[(name, size)]`` the Hub lists for ``revision``; None on any failure.
+
+    Unlike a ``local_dir`` dry run, this never reads local files: when a file's
+    metadata request fails, ``snapshot_download(dry_run=True, local_dir=...)``
+    reports the size of the file already in that folder (huggingface_hub 1.28,
+    ``_hf_hub_download_to_local_dir``), so an older file could stand in for the
+    one this revision holds. Takes ``snapshot_download``'s keyword arguments.
+    """
+    try:
+        from huggingface_hub import HfApi
+        from huggingface_hub.hf_api import RepoFile
+        from huggingface_hub.utils import filter_repo_objects
+
+        api = HfApi(endpoint=endpoint, token=token)
+        entries = [
+            entry for entry in api.list_repo_tree(
+                repo_id, revision=revision, repo_type=repo_type, recursive=True)
+            if isinstance(entry, RepoFile)
+        ]
+        wanted = set(filter_repo_objects(
+            items=[entry.path for entry in entries],
+            allow_patterns=allow_patterns, ignore_patterns=ignore_patterns))
+        files = [(entry.path, int(entry.size or 0)) for entry in entries if entry.path in wanted]
+        return files or None
+    except Exception as exc:
+        _logger.debug("revision file list unavailable (%s)", type(exc).__name__)
+        return None
+
+
 # HF's own partial download, and the segmented downloader's, both named after the blob.
 _PARTIAL_SUFFIXES = (".incomplete", ".part")
 
