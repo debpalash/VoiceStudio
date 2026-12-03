@@ -43,7 +43,7 @@ into the installed binary and selects the best available device. VoiceStudio dri
 | Host | Binary | Compute |
 |---|---|---|
 | Windows x64 | CPU, Vulkan, CUDA 12.4/13.3 prebuilts | CPU, Vulkan, CUDA |
-| Linux x64 | CPU and Vulkan prebuilts | CPU, Vulkan; CUDA/ROCm from a self-build |
+| Linux x64 | CPU and Vulkan prebuilts (need GLIBC 2.43, see below) | CPU, Vulkan; CUDA/ROCm from a self-build |
 | macOS arm64 | upstream Metal prebuilt | Metal + CPU |
 | macOS x64 | upstream `metal` archive (Metal disabled by upstream) | CPU |
 | Linux aarch64 | none upstream | unavailable in v1 |
@@ -66,6 +66,12 @@ the pinned archive, verifies its published size and SHA-256, rejects unsafe
 archive paths, probes its device list, and installs it under the update-surviving
 app-data engine directory. The action is explicit; generation never downloads
 or updates executable code.
+
+**Linux system libraries.** The upstream v0.9.4 Linux prebuilts need GLIBC 2.43.
+On an older system, including the Ubuntu 24.04 base of the VoiceStudio Docker
+image (GLIBC 2.39), the install stops at its self-check and names the missing
+version. Use pyannote for diarisation there, or point `OMNIVOICE_AUDIOCPP_BIN`
+at a runtime built on that system.
 
 **Updating from v0.7.4.** VoiceStudio now pins audio.cpp v0.9.4. An
 app-managed v0.7.4 runtime keeps running Breeze-TTS-2, dots.tts and Sortformer
