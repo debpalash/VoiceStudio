@@ -177,20 +177,47 @@ async def test_one_malformed_record_is_dropped_without_blocking_the_rest(
     assert not path.exists()
 
 
-async def test_a_restored_job_whose_speech_model_was_removed_waits_as_failed(
-        batch, tmp_path, monkeypatch):
-    # Enqueue checks the speech model; a job restored after a restart skips
-    # enqueue, so it must be checked here instead of downloading the weights.
+async def test_a_job_finding_its_speech_model_removed_fails_instead_of_downloading(
+        monkeypatch, tmp_path):
+    # Enqueue checks the model; a job that waited in the queue (or came back
+    # after a restart) must check again rather than let the transcriber fetch it.
+    from api.routers import batch
     from services import asr_backend
 
+    monkeypatch.setattr(batch, "DATA_DIR", str(tmp_path))
     missing = {"error": "asr_model_missing", "missing_repo_id": "Systran/faster-whisper-large-v3",
                "recommended": None}
     monkeypatch.setattr(asr_backend, "asr_model_missing_error", lambda **_kw: missing)
-    _queued(batch, tmp_path, "nomodel", created_at=1)
+    loaded = []
+    monkeypatch.setattr(asr_backend, "load_active_asr_backend", lambda: loaded.append(1))
 
-    assert await _restart(batch, monkeypatch) == 0
-    job = batch._jobs["nomodel"]
-    assert job["status"] == "failed" and job["retry_ready"] is True
-    assert "speech-to-text" in job["error"]
-    assert batch._queue.empty()
-    assert not (tmp_path / "batch" / "nomodel.queued.json").exists()
+    class _Probe:
+        stdout = b""
+        stderr = b"Duration: 00:00:02.00, start: 0.000000, bitrate: 1000 kb/s\n"
+
+    monkeypatch.setattr("subprocess.run", lambda *a, **k: _Probe())
+    monkeypatch.setattr("services.ffmpeg_utils.find_ffmpeg", lambda: "ffmpeg")
+    video = tmp_path / "in.mp4"
+    video.write_bytes(b"video")
+    job = {"id": "nomodel", "status": "running", "filename": "in.mp4", "video_path": str(video),
+           "langs": ["es"], "voice_id": None, "preserve_bg": False,
+           "translation_provider": "argos", "created_at": 1, "attempts": 1}
+    with pytest.raises(RuntimeError, match="speech-to-text"):
+        await batch._run_batch_pipeline("nomodel", job)
+    assert loaded == []
+
+
+async def test_a_record_linked_to_another_jobs_record_never_removes_that_record(
+        batch, tmp_path, monkeypatch):
+    _queued(batch, tmp_path, "real", created_at=1)
+    link = tmp_path / "batch" / "alias.queued.json"
+    try:
+        link.symlink_to(tmp_path / "batch" / "real.queued.json")
+    except OSError:
+        pytest.skip("symlinks need extra rights on this host")
+
+    assert await _restart(batch, monkeypatch) == 1
+    assert list(batch._jobs) == ["real"]
+    # The mismatched link is dropped; the record it pointed at stays.
+    assert not link.is_symlink()
+    assert (tmp_path / "batch" / "real.queued.json").is_file()
