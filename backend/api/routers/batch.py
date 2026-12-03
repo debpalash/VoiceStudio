@@ -4,11 +4,16 @@ This is a lightweight batch orchestrator. Each job is a dub project that
 runs through the same ingest→transcribe→translate→generate pipeline as
 a manual dub, but driven by the queue instead of the UI.
 
-The queue is in-memory (lives for the process lifetime). Jobs persist to
-the SQLite `jobs` table for history, but the queue itself restarts empty
-on backend restart — intentional, since GPU jobs can't be safely resumed.
+The queue runs in memory. Each job that has not finished also keeps a small
+record beside its upload (``<job_id>.queued.json``), so a quit, crash or update
+restart does not drop the rest of a long batch: the next backend start queues
+those jobs again, in their original order, from their saved upload and
+settings. A job that was mid-pipeline starts over (its partial outputs are
+reset), since GPU work cannot be resumed mid-stage. Finishing, failing,
+cancelling or deleting a job removes its record.
 """
 import os
+import re
 import json
 import shutil
 import uuid
@@ -28,6 +33,7 @@ from core import failure, voice_leases
 from core.logging_utils import log_safe
 from core.media_types import media_upload_suffix
 from core.path_security import contained_join, portable_filename
+from core.durable_io import flush_dir, flush_fd
 from core.file_cleanup import FileCleanupError, unlink_if_present
 from services.dub_batching import (
     BATCH_WIDTH_ENV,
@@ -69,6 +75,173 @@ _job_reservations: set[str] = set()
 _reservation_lock = threading.Lock()
 _jobs: dict = {}                   # job_id → status dict
 
+# ── Durable queue records ───────────────────────────────────────────────
+
+_RECORD_SUFFIX = ".queued.json"
+# Settings needed to run a job again; progress and results are rebuilt.
+_RECORD_FIELDS = (
+    "id", "filename", "video_path", "langs", "voice_id", "preserve_bg",
+    "translation_provider", "created_at", "attempts",
+)
+# Server-generated ids (uuid4 prefix). Anything else in the folder is not ours.
+_JOB_ID_RE = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+_TERMINAL = frozenset({"done", "failed", "cancelled"})
+
+
+def _batch_root() -> str:
+    return os.path.realpath(os.path.join(DATA_DIR, "batch"))
+
+
+def _record_path(job_id: str) -> Optional[str]:
+    if not _JOB_ID_RE.match(job_id or ""):
+        return None
+    return os.path.join(_batch_root(), os.path.basename(f"{job_id}{_RECORD_SUFFIX}"))
+
+
+def _write_record(path: str, record: dict) -> None:
+    tmp = f"{path}.tmp"
+    try:
+        os.makedirs(os.path.dirname(path), exist_ok=True)
+        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_BINARY", 0), 0o600)
+        try:
+            os.write(fd, json.dumps(record).encode("utf-8"))
+            flush_fd(fd)
+        finally:
+            os.close(fd)
+        os.replace(tmp, path)
+        flush_dir(os.path.dirname(path))
+    except OSError:
+        logger.warning("Could not save the batch queue record for %s", log_safe(record.get("id")), exc_info=True)
+
+
+def _save_record(job: dict) -> None:
+    """Write the job's queue record atomically. Best-effort: never fails a job."""
+    path = _record_path(job.get("id", ""))
+    if path is None:
+        return
+    record = {key: job.get(key) for key in _RECORD_FIELDS}
+    # Only the upload's name: the record never holds a home path, and a data
+    # folder moved elsewhere still finds its uploads.
+    record["video_path"] = os.path.basename(job.get("video_path") or "")
+    _write_record(path, record)
+    # A cancel that ran during the write already removed the record; the write
+    # must not bring back work the user cancelled.
+    if job.get("status") in _TERMINAL:
+        _discard_record(job["id"])
+
+
+def _discard_record(job_id: str) -> None:
+    path = _record_path(job_id)
+    if path is None:
+        return
+    try:
+        unlink_if_present(path)
+    except FileCleanupError:
+        logger.warning("Could not remove the batch queue record for %s", log_safe(job_id), exc_info=True)
+        # A record left behind would run the job again (and clear its results)
+        # on the next start; mark it finished so restoring skips it.
+        _write_record(path, {"id": job_id, "finished": True})
+
+
+def _load_records() -> list[dict]:
+    """Saved jobs whose upload still exists, oldest first. Unusable records are removed."""
+    root = _batch_root()
+    try:
+        names = os.listdir(root)
+    except OSError:
+        return []
+    records = []
+    for name in names:
+        if not name.endswith(_RECORD_SUFFIX):
+            continue
+        job_id = name[: -len(_RECORD_SUFFIX)]
+        if not _JOB_ID_RE.match(job_id):
+            continue
+        try:
+            with open(os.path.join(root, name), encoding="utf-8") as handle:
+                record = json.load(handle)
+        except (OSError, ValueError):
+            record = None
+        record = _usable_record(record, job_id, root)
+        if record is None:
+            _discard_record(job_id)
+            continue
+        records.append(record)
+    records.sort(key=lambda r: r["created_at"])
+    return records
+
+
+def _is_number(value) -> bool:
+    return isinstance(value, (int, float)) and not isinstance(value, bool)
+
+
+def _usable_record(record, job_id: str, root: str) -> Optional[dict]:
+    """The record with checked, normalised fields, or None to drop only it."""
+    if not isinstance(record, dict) or record.get("id") != job_id or record.get("finished"):
+        return None
+    langs = record.get("langs")
+    if not isinstance(langs, list) or not langs or not all(isinstance(x, str) and x for x in langs):
+        return None
+    name = record.get("video_path")
+    if not isinstance(name, str) or not name:
+        return None
+    # The upload is found by name in the current batch folder (older records
+    # held a full path), confined there and owned by this job.
+    video = os.path.realpath(os.path.join(root, os.path.basename(name)))
+    if (
+        os.path.dirname(video) != root
+        or not os.path.basename(video).startswith(job_id)
+        or not os.path.isfile(video)
+    ):
+        return None
+    created_at = record.get("created_at")
+    attempts = record.get("attempts", 1)
+    if not _is_number(created_at) or not isinstance(attempts, int) or isinstance(attempts, bool)             or attempts < 1:
+        return None
+    for key in ("filename", "voice_id", "translation_provider"):
+        if record.get(key) is not None and not isinstance(record[key], str):
+            return None
+    return {**record, "video_path": video, "created_at": float(created_at)}
+
+
+async def restore_interrupted_jobs() -> int:
+    """Queue again every job the previous backend did not finish. Returns the count."""
+    records = await asyncio.to_thread(_load_records)
+    restored = 0
+    for record in records:
+        job_id = record["id"]
+        if job_id in _jobs:
+            continue
+        output_dir = os.path.join(_batch_root(), job_id)
+        try:
+            if os.path.isdir(output_dir):
+                await asyncio.to_thread(shutil.rmtree, output_dir)
+        except OSError:
+            logger.warning("Could not reset batch outputs for %s; it will overwrite them", log_safe(job_id))
+        _jobs[job_id] = {
+            "id": job_id,
+            "status": "queued",
+            "filename": record.get("filename") or os.path.basename(record["video_path"]),
+            "video_path": record["video_path"],
+            "langs": [str(lang) for lang in record["langs"]],
+            "voice_id": record.get("voice_id"),
+            "preserve_bg": bool(record.get("preserve_bg", True)),
+            "translation_provider": record.get("translation_provider") or "argos",
+            "created_at": record["created_at"],
+            "attempts": record.get("attempts", 1),
+            "started_at": None,
+            "finished_at": None,
+            "error": None,
+            "progress": None,
+            "restored": True,
+        }
+        _ensure_queue()
+        await _queue.put(job_id)
+        restored += 1
+    if restored:
+        logger.info("Batch: queued %d job(s) the previous run did not finish.", restored)
+    return restored
+
 from core import activity as _activity  # noqa: E402
 
 _activity.register_probe("batch", lambda: any(
@@ -92,6 +265,8 @@ class BatchJobStatus(BaseModel):
     attempts: int = 1
     retry_ready: bool = True
     setup_required: Optional[dict] = None
+    #: Queued again after the backend restarted before the job finished.
+    restored: bool = False
 
 
 def _ensure_queue():
@@ -108,6 +283,8 @@ async def _worker():
         job_id = await _queue.get()
         job = _jobs.get(job_id)
         if not job or job["status"] == "cancelled":
+            # A record a racing save left behind must not run it next start.
+            _discard_record(job_id)
             _queue.task_done()
             continue
 
@@ -117,6 +294,7 @@ async def _worker():
         logger.info("Batch job %s starting: %s", job_id, job["filename"])
         from core import diagnostic_reports
         diagnostic_epoch = diagnostic_reports.observe_grant()
+        shutting_down = False
 
         # Each new job owns its grant independently of the request that
         # created this long-lived worker. Delayed failures keep that owner.
@@ -142,6 +320,9 @@ async def _worker():
                 # the in-flight job, then let the cancellation propagate.
                 job["status"] = "cancelled"
                 job["finished_at"] = time.time()
+                # The backend is stopping, not the user: keep the queue record
+                # so the next start runs this job again.
+                shutting_down = True
                 raise
             except Exception as e:
                 if job["status"] == "cancelled":
@@ -165,6 +346,8 @@ async def _worker():
                 _processing_job_ids.discard(job_id)
                 if job["status"] == "cancelled":
                     job["retry_ready"] = True
+                if not shutting_down and job["status"] in ("done", "failed", "cancelled"):
+                    _discard_record(job_id)
                 _queue.task_done()
 
 
@@ -355,6 +538,14 @@ async def _run_batch_pipeline_leased(job_id: str, job: dict, lease: voice_leases
     from services.segmentation import (
         segment_transcript, assign_speakers_heuristic,
     )
+
+    # A job queued earlier, or restored after a restart, may find the speech
+    # model removed since it was accepted: fail it with the message enqueue
+    # gives, instead of letting the transcriber download the weights unasked.
+    from services.asr_backend import asr_model_missing_detail, asr_model_missing_error
+    missing = await asyncio.to_thread(asr_model_missing_error)
+    if missing is not None:
+        raise RuntimeError(asr_model_missing_detail(missing))
 
     def _transcribe():
         # `load_*`, not `get_*`: the plain selector returns engines whose
@@ -918,6 +1109,7 @@ async def enqueue_batch_job(
         "progress": None,
     }
     _jobs[job_id] = job
+    await asyncio.to_thread(_save_record, job)
     await _queue.put(job_id)
 
     logger.info(
@@ -964,6 +1156,7 @@ def cancel_batch_job(job_id: str):
     job["status"] = "cancelled"
     job["retry_ready"] = not was_running
     job["finished_at"] = time.time()
+    _discard_record(job_id)
     return {"cancelled": True}
 
 
@@ -1058,6 +1251,7 @@ async def _admit_retry(job_id: str, job: dict):
         "progress": None,
         "attempts": int(job.get("attempts", 1)) + 1,
     })
+    await asyncio.to_thread(_save_record, job)
     _ensure_queue()
     await _queue.put(job_id)
     return {"job_id": job_id, "status": "queued", "queue_position": _queue.qsize()}
@@ -1111,6 +1305,7 @@ def _delete_job_files(job_id: str, job: dict):
             status_code=500,
             detail="Could not delete the batch output files. Close any app using them and retry.",
         ) from exc
+    _discard_record(job_id)
     _jobs.pop(job_id, None)
     return {"deleted": True}
 

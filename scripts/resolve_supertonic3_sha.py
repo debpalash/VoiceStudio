@@ -222,8 +222,8 @@ def main(argv: list[str] | None = None) -> int:
     if args.dry_run:
         if current == candidate:
             print(
-                f"info: current PINNED_REVISION_SHA already matches "
-                f"(no change needed)",
+                "info: current PINNED_REVISION_SHA already matches "
+                "(no change needed)",
                 file=sys.stderr,
             )
             return 2

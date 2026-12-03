@@ -450,6 +450,11 @@ export function BackendGate({ children, repairDock }: BackendGateProps) {
                 >
                   {stageText}
                 </h1>
+                {status.stage === 'crashed' && status.autoRestartAt ? (
+                  <p className="text-sm font-medium" data-testid="backend-auto-restart">
+                    {t('backend.auto_restarting')}
+                  </p>
+                ) : null}
                 {problemText ? (
                   <p
                     className={cn(

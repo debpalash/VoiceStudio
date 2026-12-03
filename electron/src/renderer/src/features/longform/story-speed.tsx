@@ -2,6 +2,7 @@ import { RotateCcwIcon, TimerIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { IconAction, InfoTip } from './story-chips';
 import type { Draft } from './longform-session';
+import { formatSpeed } from './story-timeline-model';
 
 type SpeedLine = { speed?: number | null };
 
@@ -21,7 +22,7 @@ export function StorySpeed({
   disabled: boolean;
   onChange: (patch: Partial<Draft>) => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const overridden = linesWithOwnSpeed(draft.lines);
   const clearLineSpeeds = () =>
     onChange({ lines: draft.lines.map((l) => ({ ...l, speed: null })) });
@@ -33,10 +34,13 @@ export function StorySpeed({
     <fieldset className="grid gap-1.5 border-0 p-0">
       <div className="flex items-baseline gap-2 text-xs font-medium text-muted-foreground">
         <TimerIcon className="size-4 self-center" aria-hidden="true" />
-        <legend className="float-left p-0">{t('stories.global_speed')}</legend>
+        {/* Muted like the other setting rows; the sidebar styles every legend
+            as a heading, so the legend itself is for screen readers. */}
+        <legend className="sr-only">{t('stories.global_speed')}</legend>
+        <span aria-hidden="true">{t('stories.global_speed')}</span>
         <InfoTip text={t('stories.speedHint')} />
         <output className="ml-auto font-mono tabular-nums text-foreground">
-          {`${draft.globalSpeed.toFixed(2)}×`}
+          {formatSpeed(draft.globalSpeed, i18n.language)}
         </output>
       </div>
       <input

@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { DubTimeline } from './dub-timeline';
+import { TIMELINE_ELEMENT_LIMIT, cueAtPoint, timelineElementIndexes } from './timeline-paint';
 import { dubCueEditDuration } from './dub-cue-playback';
 import { moveResizeDubSegment } from './dub-session';
 import { requestPlaybackRange, requestPlaybackSeek } from '@/lib/audio/playback-clock';
@@ -91,4 +92,64 @@ it('allows Enter to activate the cue play button', () => {
   expect(fireEvent.keyDown(play, { key: 'Enter' })).toBe(true);
   fireEvent.click(play);
   expect(requestPlaybackRange).toHaveBeenCalledExactlyOnceWith('dub-preview', 0, 2, undefined, undefined);
+});
+
+// A long dub mounted one element per cue on every visit to Dubbing; only focus, selection and grabbable cues get elements.
+it('bounds cue elements on long dubs and keeps painted cues selectable', () => {
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1000);
+  const segments = Array.from({ length: 2000 }, (_, index) => ({
+    id: `cue-${index}`, start: index, end: index + 0.8, text: 't', text_original: 't',
+  }));
+  const onSelect = vi.fn();
+  render(<DubTimeline segments={segments} disabled={false} mediaDuration={2000} selectedId="cue-700" onSelect={onSelect} />);
+  const options = screen.getAllByRole('option');
+  expect(options.length).toBeLessThanOrEqual(TIMELINE_ELEMENT_LIMIT);
+  expect(options.map((option) => option.dataset.timelineSegment)).toEqual(['cue-700']);
+  expect(options[0].getAttribute('aria-posinset')).toBe('701');
+  expect(options[0].getAttribute('aria-setsize')).toBe('2000');
+  const timeline = screen.getByRole('listbox');
+  vi.spyOn(timeline, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 1000, 48));
+  fireEvent.click(timeline, { clientX: 308.6, clientY: 24 });
+  expect(onSelect).toHaveBeenCalledWith('cue-617');
+  expect(requestPlaybackSeek).not.toHaveBeenCalled();
+});
+
+it('keeps every nearby cue an element once zoomed in', () => {
+  const segments = Array.from({ length: 2000 }, (_, index) => ({ id: `c${index}`, start: index, end: index + 0.8 }));
+  const indexes = timelineElementIndexes(segments, {
+    duration: 2000, width: 16000, viewStart: 1000, viewEnd: 1030, keep: new Set(['c3']),
+  });
+  expect(indexes[0]).toBe(3);
+  expect(indexes.slice(1)).toEqual(Array.from({ length: 91 }, (_, i) => 970 + i));
+});
+
+// The first click turns a sub-pixel cue into an element; the second must still find it.
+it('double-clicking a tiny painted cue selects and plays it', () => {
+  clock.duration = 2000;
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(1000);
+  const segments = Array.from({ length: 2000 }, (_, index) => ({
+    id: `cue-${index}`, start: index, end: index + 0.8, text: 't', text_original: 't',
+  }));
+  const onSelect = vi.fn();
+  const { rerender } = render(
+    <DubTimeline segments={segments} disabled={false} mediaDuration={2000} selectedId={null} onSelect={onSelect} />,
+  );
+  const timeline = screen.getByRole('listbox');
+  vi.spyOn(timeline, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 1000, 48));
+  fireEvent.click(timeline, { clientX: 308.6, clientY: 24 });
+  expect(onSelect).toHaveBeenLastCalledWith('cue-617');
+  rerender(<DubTimeline segments={segments} disabled={false} mediaDuration={2000} selectedId="cue-617" onSelect={onSelect} />);
+  fireEvent.click(timeline, { clientX: 308.925, clientY: 24 });
+  fireEvent.doubleClick(timeline, { clientX: 308.925, clientY: 24 });
+  expect(onSelect).toHaveBeenLastCalledWith('cue-617');
+  expect(requestPlaybackRange).toHaveBeenCalledWith('dub-preview', 617, 617.8, undefined, undefined);
+  expect(requestPlaybackSeek).not.toHaveBeenCalled();
+});
+
+it('scrubs from the strips above and below the cues', () => {
+  const cues = [{ id: 'a', start: 0, end: 10 }];
+  const at = (y: number) => cueAtPoint(cues, { x: 50, y, width: 1000, height: 48, duration: 100 });
+  expect(at(24)).toBe(0);
+  expect(at(2)).toBeNull();
+  expect(at(46)).toBeNull();
 });

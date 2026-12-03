@@ -58,6 +58,8 @@ export interface BackendStatus {
   failure?: InstallFailure;
   /** The local engine crashed and can be started again on CPU (`backend.restartOnCpu`). */
   cpuRestartAvailable?: boolean;
+  /** The engine crashed after it had started and restarts on its own at this time (epoch ms). */
+  autoRestartAt?: number;
   stage: BackendStage;
   setupIssue?:
     | 'space'
@@ -517,6 +519,14 @@ export interface VoiceStudioBridge {
     getCloseToTray(): Promise<boolean>;
     setCloseToTray(enabled: boolean): Promise<boolean>;
     onPersistenceFlush(callback: () => void | Promise<void>): () => void;
+    /** Translated text for the question asked when quitting would stop running work. */
+    setQuitGuardLabels?(labels: {
+      title: string;
+      message: string;
+      detail: string;
+      quit: string;
+      keep: string;
+    }): Promise<void>;
   };
   backend: {
     getStatus(): Promise<BackendStatus>;

@@ -14,7 +14,7 @@ import {
   SquareIcon,
   Trash2Icon,
   Volume2Icon,
-  WandSparklesIcon,
+  FingerprintIcon,
 } from 'lucide-react';
 import { SecondarySidebar } from '@/components/workspace-sidebar';
 import { WorkspaceHeader } from '@/components/app-shell/workspace-header';
@@ -43,6 +43,7 @@ import { usePendingKeys } from './use-pending-keys';
 import { cachedTtsLanguagesSupported } from '@/lib/language-options';
 import { useTranslationEngines } from '@/features/settings/translation-settings';
 import { relaxWhenBackendBusy } from '@/lib/status-polling';
+import { SettingRow, VoicePickerButton } from '@/features/longform/setting-row';
 const languageOptions = TRANSLATION_TARGET_LABELS;
 const exportKey = (job: BatchJob, lang: string) => `${job.id}:${lang}`;
 
@@ -301,19 +302,17 @@ export function BatchPage() {
             )}
           </section>
           <section className="space-y-3 studio-panel p-3">
-            <h2 className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-              <LanguagesIcon className="size-4" />
-              {t('batch.target_languages')}
-            </h2>
-            <EngineLanguagePicker
-              operation="batch"
-              options={languageOptions}
-              value={langs.at(-1) || 'Spanish'}
-              disabled={busy}
-              onValueChange={(value) =>
-                setLangs((current) => (current.includes(value) ? current : [...current, value]))
-              }
-            />
+            <SettingRow icon={LanguagesIcon} label={t('batch.target_languages')}>
+              <EngineLanguagePicker
+                operation="batch"
+                options={languageOptions}
+                value={langs.at(-1) || 'Spanish'}
+                disabled={busy}
+                onValueChange={(value) =>
+                  setLangs((current) => (current.includes(value) ? current : [...current, value]))
+                }
+              />
+            </SettingRow>
             <div className="flex flex-wrap gap-1">
               {langs.map((lang) => (
                 <Button
@@ -345,61 +344,31 @@ export function BatchPage() {
               )}
           </section>
           <section className="space-y-3 studio-panel p-3">
-            <details className="text-xs">
-              <summary className="cursor-pointer font-medium">{t('batch.voice_kicker')}</summary>
-              <div className="mt-2 flex flex-wrap gap-1">
-                <Button
-                  size="xs"
-                  variant={!voice ? 'secondary' : 'ghost'}
-                  disabled={busy}
-                  onClick={() => setVoice('')}
-                >
-                  {t('batch.default_option')}
-                </Button>
-                {profiles.data?.map((profile) => (
-                  <Button
-                    key={profile.id}
-                    size="xs"
-                    variant={voice === profile.id ? 'secondary' : 'ghost'}
-                    disabled={busy}
-                    onClick={() => setVoice(profile.id)}
-                  >
-                    {profile.name}
-                  </Button>
-                ))}
-              </div>
-              <p className="mt-3 flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
-                <WandSparklesIcon className="size-3.5" />
-                {t('batch.presets')}
-              </p>
-              <div className="mt-1 flex flex-wrap gap-1">
-                {PRESETS.map((preset) => (
-                  <Button
-                    key={preset.id}
-                    size="xs"
-                    variant={voice === `preset:${preset.id}` ? 'secondary' : 'ghost'}
-                    disabled={busy}
-                    onClick={() => setVoice(`preset:${preset.id}`)}
-                  >
-                    {t(`clone.preset_${preset.id}`, {
-                      defaultValue: preset.name,
-                    })}
-                  </Button>
-                ))}
-              </div>
-            </details>
-            <div className="flex items-center justify-between gap-3 text-xs leading-5">
-              <span className="flex items-center gap-2">
-                <Volume2Icon className="size-4 shrink-0 text-muted-foreground" />
-                {t('batch.preserve_bg')}
-              </span>
+            <SettingRow icon={FingerprintIcon} label={t('batch.voice_kicker')}>
+              <VoicePickerButton
+                label={t('batch.voice_kicker')}
+                profiles={profiles.data ?? []}
+                value={voice || null}
+                disabled={busy}
+                defaultLabel={t('batch.default_option')}
+                extra={{
+                  label: t('batch.presets'),
+                  options: PRESETS.map((preset) => ({
+                    id: `preset:${preset.id}`,
+                    name: t(`clone.preset_${preset.id}`, { defaultValue: preset.name }),
+                  })),
+                }}
+                onSelect={(id) => setVoice(id ?? '')}
+              />
+            </SettingRow>
+            <SettingRow icon={Volume2Icon} label={t('batch.preserve_bg')} wide>
               <Switch
                 aria-label={t('batch.preserve_bg')}
                 checked={preserve}
                 disabled={busy}
                 onCheckedChange={setPreserve}
               />
-            </div>
+            </SettingRow>
           </section>
           <EngineNotice operation="batch" />
           <WatchFolder
