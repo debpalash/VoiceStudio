@@ -52,11 +52,11 @@ try {
   assert(preview?.duration_s > 0);
   await page.getByRole('button', { name: 'Create audiobook', exact: true }).click();
   await page
-    .getByRole('heading', { name: 'Audiobook ready', exact: true })
+    .getByRole('heading', { name: 'Last completed render', exact: true })
     .waitFor({ timeout: 120000 });
   const output = page
     .locator('section')
-    .filter({ has: page.getByRole('heading', { name: 'Audiobook ready', exact: true }) })
+    .filter({ has: page.getByRole('heading', { name: 'Last completed render', exact: true }) })
     .last();
   await output.getByRole('button', { name: 'Play', exact: true }).click();
   await page.waitForFunction(() =>

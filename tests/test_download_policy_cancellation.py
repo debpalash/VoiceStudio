@@ -59,7 +59,10 @@ def test_policy_exit_returns_from_asyncio_run_before_stuck_dns_finishes(tmp_path
         if exit_kind=='user_cancel':cancelled.set()
         elif exit_kind=='task_cancel':controller[0].call_soon_threadsafe(controller[1].cancel)
         assert finished.wait(1), 'Policy exit waited for the blocked OS destination check'
-        expected={'user_cancel':sd.DownloadCancelled,'task_cancel':asyncio.CancelledError,'deadline':UnsafeURLError}[exit_kind]
+        # A stuck wire lookup of the Hub's own URL hands over to the plain
+        # downloader; a stuck redirect check stays a refusal.
+        deadline=sd.AcceleratorUnavailable if phase=='pinned_dns' else UnsafeURLError
+        expected={'user_cancel':sd.DownloadCancelled,'task_cancel':asyncio.CancelledError,'deadline':deadline}[exit_kind]
         assert len(outcome)==1 and isinstance(outcome[0],expected)
         assert destination.read_bytes()==b'previous complete destination'
     finally:
@@ -70,7 +73,10 @@ def test_policy_exit_returns_from_asyncio_run_before_stuck_dns_finishes(tmp_path
 @pytest.mark.asyncio
 @pytest.mark.parametrize('phase',['head_redirect','get_single','get_range','pinned_dns'])
 @pytest.mark.parametrize('ordinary_first',[False,True])
-async def test_pending_policy_interruption_is_terminal_for_every_check_path(monkeypatch,phase,ordinary_first):
+async def test_pending_redirect_check_interruption_is_terminal_but_wire_lookup_is_not(monkeypatch,phase,ordinary_first):
+    """An interrupted redirect check leaves an unchecked destination: refuse.
+    Cancelling the wire lookup of an accepted host leaves none (the request
+    never connects), so the sibling's real failure must surface instead."""
     from core.url_safety import UnsafeURLError
     from services import segmented_download as sd
     entered=threading.Event();release=threading.Event();awaiter_done=threading.Event();checker_done=threading.Event()
@@ -120,7 +126,10 @@ async def test_pending_policy_interruption_is_terminal_for_every_check_path(monk
         worker.start()
         try:
             operations=[ordinary(),pending()] if ordinary_first else [pending(),ordinary()]
-            with pytest.raises(UnsafeURLError):await sd._gather_or_cancel(operations)
+            expected=ValueError if phase=='pinned_dns' else UnsafeURLError
+            with pytest.raises(expected) as raised:await sd._gather_or_cancel(operations)
+            if phase=='pinned_dns':
+                assert not isinstance(raised.value,UnsafeURLError) and str(raised.value)=='unsupported range'
         finally:
             release.set();worker.join(3)
         assert not worker.is_alive() and controller_errors==[] and checker_done.wait(1)
@@ -232,7 +241,9 @@ async def test_expired_admission_never_starts_a_late_dns_call(monkeypatch):
 
 
 @pytest.mark.asyncio
-async def test_completed_raw_dns_answer_cannot_lose_its_unrun_policy_filter(monkeypatch):
+async def test_completed_raw_dns_answer_of_a_cancelled_lookup_is_never_used(monkeypatch):
+    """The raw private answer is dropped with its cancelled request, and the
+    sibling's real failure surfaces instead of an interruption refusal."""
     from core.url_safety import UnsafeURLError
     from services import _download_policy as policy,segmented_download as sd
     from services.public_download_transport import PublicDownloadTransport
@@ -261,5 +272,7 @@ async def test_completed_raw_dns_answer_cannot_lose_its_unrun_policy_filter(monk
         async def ordinary():
             await published.wait()
             raise ValueError('unsupported range')
-        with pytest.raises(UnsafeURLError):await sd._gather_or_cancel([pending(),ordinary()])
-        assert published.is_set()
+        with pytest.raises(ValueError,match='unsupported range') as raised:
+            await sd._gather_or_cancel([pending(),ordinary()])
+        assert not isinstance(raised.value,UnsafeURLError)
+        assert published.is_set() and pending_task[0].cancelled()

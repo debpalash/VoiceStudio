@@ -56,11 +56,21 @@ HTTP-to-HTTPS upgrade on default ports); an explicit Hub token remains authorita
 DNS validation uses a finite connection-timeout budget (30 seconds by default),
 including waiting for bounded resolver capacity. Cancellation does not wait for
 a stalled operating-system resolver. An interrupted, timed-out or unavailable
-destination check stops the install, including when another range fails first;
-its unresolved result cannot enable a plain-transfer fallback.
+check of a redirect target stops the install, including when another range
+fails first; its unresolved result cannot enable a plain-transfer fallback.
 
-A destination-policy refusal stops the install instead of switching to a
-plain transfer. For an intentionally private model mirror, the existing
+Some networks cannot carry an address-pinned transfer: a VPN or proxy app in
+TUN or fake-IP mode (Clash, sing-box, Surge) answers every lookup with
+198.18.x.x addresses, and some resolvers only work through the proxy. When the
+lookup of the Hub's own download URL returns only such addresses, or the lookup
+of an already checked host does not finish, the install switches to the plain
+downloader at once and logs the reason. That URL is the Hub client's own answer,
+which the plain downloader fetches anyway, so nothing new is contacted. A range
+whose lookup was cancelled because another range failed reports that range's
+real error, which keeps the usual retry and fallback behaviour.
+
+A redirect that the accelerator found pointing at a private address stops the
+install instead of switching to a plain transfer. For an intentionally private model mirror, the existing
 `OMNIVOICE_ALLOW_PRIVATE_URL_IMPORTS=1` opt-in permits private destinations;
 that setting also permits private URL imports elsewhere in the app. Leave it
 off for public model hosts. This policy is scoped to the segmented downloader

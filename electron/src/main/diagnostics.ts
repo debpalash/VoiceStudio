@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { constants } from 'node:fs';
+import { closeSync, constants, fstatSync, openSync, readSync, rmSync } from 'node:fs';
 import { mkdir, open, opendir, rm } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import destinationConfig from '../../../config/analytics.json';
@@ -134,8 +134,52 @@ async function readJson(path: string, limit: number): Promise<unknown> {
   }
 }
 
-/** Private state replaces a symlink itself; export-oriented replaceFile follows it. */
-async function writePrivate(path: string, text: string): Promise<void> {
+/** readJson for paths that cannot wait: the OS may end the process on return. */
+function readJsonSync(path: string, limit: number): unknown {
+  const fd = openSync(
+    path,
+    constants.O_RDONLY | (constants.O_NOFOLLOW ?? 0) | (constants.O_NONBLOCK ?? 0),
+  );
+  try {
+    const info = fstatSync(fd);
+    if (!info.isFile() || info.size > limit)
+      throw new InvalidDiagnosticStore('Invalid diagnostics file');
+    const buffer = Buffer.alloc(limit + 1);
+    let length = 0;
+    while (length < buffer.length) {
+      const bytesRead = readSync(fd, buffer, length, buffer.length - length, length);
+      if (!bytesRead) break;
+      length += bytesRead;
+    }
+    if (length > limit) throw new InvalidDiagnosticStore('Invalid diagnostics file');
+    return JSON.parse(buffer.toString('utf8', 0, length));
+  } finally {
+    closeSync(fd);
+  }
+}
+
+/** Whether a session marker is this process's own live marker. */
+function ownsMarker(marker: unknown, session: string, epoch: string): boolean {
+  if (!marker || typeof marker !== 'object' || Array.isArray(marker)) return false;
+  const record = marker as Record<string, unknown>;
+  return (
+    record.version === 1 &&
+    record.active === true &&
+    record.session_id === session &&
+    record.epoch === epoch
+  );
+}
+
+/**
+ * Private state replaces a symlink itself; export-oriented replaceFile follows it.
+ * `publishable` is checked right before the rename and again as it completes,
+ * so a synchronous retirement that runs meanwhile leaves nothing published.
+ */
+async function writePrivate(
+  path: string,
+  text: string,
+  publishable: () => boolean = () => true,
+): Promise<void> {
   await mkdir(dirname(path), { recursive: true, mode: 0o700 });
   const temporary = join(dirname(path), `.diagnostic-${id()}.tmp`);
   const file = await open(temporary, 'wx', 0o600);
@@ -146,7 +190,18 @@ async function writePrivate(path: string, text: string): Promise<void> {
     } finally {
       await file.close();
     }
+    if (!publishable()) return;
     await renameWithRetry(temporary, path, FILE_RENAME);
+    // Only microtasks run between the rename settling and this check, so no
+    // session-end handler can slip in: an ended session never keeps the file.
+    if (!publishable()) {
+      try {
+        rmSync(path, { force: true });
+      } catch {
+        /* The caller's own retirement check retries the removal. */
+      }
+      return;
+    }
     // POSIX file fsync does not commit the renamed directory entry. Windows
     // does not support this directory-handle sync; keep its atomic file path.
     if (process.platform !== 'win32') {
@@ -215,6 +270,8 @@ export class DiagnosticReports {
   private sessionRecoveryAt = 0;
   private sessionRecoveryWork: Promise<boolean> | null = null;
   private sessionEvidenceRecovered = false;
+  // Set once the process is ending for a known non-crash reason.
+  private sessionEnded = false;
   private sessionId = id();
   private wakeRetry: (() => void) | null = null;
   private readonly destination: Destination | null;
@@ -550,21 +607,36 @@ export class DiagnosticReports {
     }
   }
 
+  /**
+   * The process is ending for a known non-crash reason: an orderly quit, an
+   * update or uninstall exit, or Windows logging off, shutting down or
+   * restarting. Windows may terminate the process as soon as its end-session
+   * handler returns, and installers force-kill it shortly after asking it to
+   * close, so this retires the crash marker synchronously and keeps later
+   * liveness writes from restoring it. Like close(), it retires only a marker
+   * this process owns; a previous session's unrecovered marker stays.
+   */
+  endSession(): void {
+    this.sessionEnded = true;
+    const epoch = this.consent?.epoch;
+    if (!epoch) return;
+    try {
+      if (ownsMarker(readJsonSync(this.sessionPath, 4096), this.sessionId, epoch))
+        rmSync(this.sessionPath, { force: true });
+    } catch {
+      // Unknown, previous or unreadable evidence is never ours to retire.
+    }
+  }
+
   private async retireOwnedSession(): Promise<void> {
     const revision = this.revision;
     const session = this.sessionId;
     const epoch = this.consent?.epoch;
     if (!epoch) return;
     try {
-      const marker = (await readJson(this.sessionPath, 4096)) as Record<string, unknown>;
+      const marker = await readJson(this.sessionPath, 4096);
       if (
-        !marker ||
-        typeof marker !== 'object' ||
-        Array.isArray(marker) ||
-        marker.version !== 1 ||
-        marker.active !== true ||
-        marker.session_id !== session ||
-        marker.epoch !== epoch ||
+        !ownsMarker(marker, session, epoch) ||
         revision !== this.revision ||
         this.sessionId !== session ||
         this.consent?.epoch !== epoch
@@ -1384,6 +1456,12 @@ export class DiagnosticReports {
     const revision = this.revision;
     const now = this.now();
     this.sessionWriteAttemptAt = now;
+    // Callers only reach here once the current marker may be replaced; an
+    // ending process replaces it with nothing.
+    if (this.sessionEnded) {
+      await rm(this.sessionPath, { force: true });
+      return;
+    }
     this.sessionStartedAt ??= now;
     await mkdir(this.options.directory, { recursive: true });
     await writePrivate(
@@ -1397,7 +1475,9 @@ export class DiagnosticReports {
         timestamp_ms: now,
         started_at_ms: this.sessionStartedAt,
       }),
+      () => !this.sessionEnded,
     );
-    if (revision !== this.revision) await rm(this.sessionPath, { force: true }).catch(() => {});
+    if (revision !== this.revision || this.sessionEnded)
+      await rm(this.sessionPath, { force: true }).catch(() => {});
   }
 }

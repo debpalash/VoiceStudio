@@ -32,6 +32,21 @@ describe('renderer build-time globals', () => {
   }
 });
 
+describe('renderer dev servers', () => {
+  // Each server pre-bundles dependencies into its cache directory. Two servers
+  // sharing one (the default, node_modules/.vite) overwrite each other's bundles,
+  // so starting the web UI or a smoke run beside `bun dev` empties the app window.
+  it('give every standalone renderer config its own dependency cache', () => {
+    const servers = ['vite.web.config.ts', 'tests/renderer-smoke.vite.config.mjs'];
+    const dirs = servers.map(
+      (config) => read(config).match(/cacheDir:\s*resolve\([^,]+,\s*'([^']+)'\)/)?.[1],
+    );
+    expect(dirs).not.toContain(undefined);
+    expect(dirs).not.toContain('node_modules/.vite');
+    expect(new Set(dirs).size).toBe(dirs.length);
+  });
+});
+
 describe('main-process app version', () => {
   // app.getVersion() reads electron/package.json, a placeholder outside packaged
   // builds; the root package.json version reaches main as __APP_VERSION__.

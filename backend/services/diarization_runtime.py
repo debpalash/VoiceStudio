@@ -1,10 +1,13 @@
 """Persisted selection and installed-only resolution for diarisation runtimes."""
 from __future__ import annotations
 
+import logging
 import os
 from pathlib import Path
 
 from core import prefs
+
+_logger = logging.getLogger(__name__)
 
 PYANNOTE = "pyannote"
 SORTFORMER = "audiocpp-sortformer"
@@ -93,10 +96,16 @@ def sortformer_status() -> dict:
         "runtime_installed": False,
         "installed": False,
         "reason": _SORTFORMER_MODEL_MISSING,
+        # Which piece blocks use: "model", "runtime" or "cli"; None when ready.
+        "missing": "model",
     }
     try:
         model = sortformer_model_path()
-    except Exception:
+    except Exception as exc:
+        # The Model Library can list the bundle as installed while this
+        # pinned-revision lookup finds no file; name the class so a report
+        # says which of the two disagrees (never the path or message).
+        _logger.info("Sortformer model not found at its pinned revision (%s)", type(exc).__name__)
         return status
     try:
         if not model.is_file() or model.suffix.lower() != ".gguf":
@@ -111,6 +120,7 @@ def sortformer_status() -> dict:
 
     status["model_installed"] = True
     status["reason"] = _SORTFORMER_RUNTIME_MISSING
+    status["missing"] = "runtime"
     try:
         from engines.audiocpp.bootstrap import resolve_server_binary
 
@@ -120,8 +130,9 @@ def sortformer_status() -> dict:
     cli = server.with_name("audiocpp_cli.exe" if os.name == "nt" else "audiocpp_cli")
     if not cli.is_file() or (os.name != "nt" and not os.access(cli, os.X_OK)):
         status["reason"] = _SORTFORMER_CLI_MISSING
+        status["missing"] = "cli"
         return status
-    status.update(runtime_installed=True, installed=True, reason=None)
+    status.update(runtime_installed=True, installed=True, reason=None, missing=None)
     return status
 
 

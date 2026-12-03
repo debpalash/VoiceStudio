@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { getBridge } from '@/components/bridge';
 import { apiFetch, apiPath, ApiError } from '@/lib/api/client';
 import { saveBackendFile } from '@/lib/native-save';
+import { revokeObjectUrl } from '@/lib/audio/object-url';
 
 function exportPath(profileId: string, includeReference: boolean): string {
   return (
@@ -63,7 +64,7 @@ export function PersonaExport({
       link.click();
       link.remove();
       // Let Chromium's download consume the blob before releasing it.
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      setTimeout(() => revokeObjectUrl(url), 1000);
       toast.success(t('voice_profile.persona_exported'));
     } catch (error) {
       setIssue(

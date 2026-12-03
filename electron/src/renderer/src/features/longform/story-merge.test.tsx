@@ -231,7 +231,8 @@ it('locks merging while the editor is busy and keeps the button keyboard focusab
   const draft = draftWith([line('first', 'First.'), line('second', 'Second.')]);
   editLongform('stories', draft);
   const view = render(<Editor disabled />);
-  expect(mergeButton()).toBeDisabled();
+  // Disabled but still focusable, so its tooltip can say why.
+  expect(mergeButton()).toHaveAttribute('aria-disabled', 'true');
   fireEvent.click(mergeButton());
   expect(longformSession.state.drafts.stories.lines).toEqual(draft.lines);
   view.rerender(<Editor />);

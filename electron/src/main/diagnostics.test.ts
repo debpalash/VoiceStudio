@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { EventEmitter } from 'node:events';
@@ -870,6 +871,56 @@ it('bounds a failed delivery cycle to three attempts and retains the report for 
   expect(send).toHaveBeenCalledTimes(3);
   await reports.setConsent(false);
   expect(reports.status().pending_count).toBe(0);
+});
+
+describe('known non-crash exits', () => {
+  it('retires its own crash marker synchronously when the session ends', async () => {
+    let now = Date.now();
+    const first = reporter({ now: () => now });
+    await first.initialize();
+    await first.setConsent(true);
+    expect(await exists('session.json')).toBe(true);
+    // Windows may terminate the process as soon as the end-session handler returns.
+    first.endSession();
+    expect(existsSync(join(root, 'diagnostics', 'session.json'))).toBe(false);
+    // The liveness refresh must not restore it before the process is killed.
+    now += 120_000;
+    await first.flush();
+    expect(await exists('session.json')).toBe(false);
+    // No close(): the OS ended the process. The next launch reports nothing.
+    const send = success();
+    const second = reporter({ send });
+    await second.initialize();
+    await second.flush();
+    expect(send).not.toHaveBeenCalled();
+    expect(second.status().pending_count).toBe(0);
+  });
+
+  it('keeps a crash marker that this process does not own', async () => {
+    const first = reporter();
+    await first.initialize();
+    await first.setConsent(true);
+    const foreign = { ...(await json('session.json')), session_id: 'f'.repeat(32) };
+    await writeFile(join(root, 'diagnostics', 'session.json'), JSON.stringify(foreign));
+    first.endSession();
+    expect(await json('session.json')).toEqual(foreign);
+    // Unreadable evidence is never ours to retire either.
+    const oversized = JSON.stringify({ ...foreign, session_id: undefined, pad: 'x'.repeat(5000) });
+    await writeFile(join(root, 'diagnostics', 'session.json'), oversized);
+    first.endSession();
+    expect(await readFile(join(root, 'diagnostics', 'session.json'), 'utf8')).toBe(oversized);
+  });
+
+  it('still reports a process that died without ending its session', async () => {
+    const first = reporter();
+    await first.initialize();
+    await first.setConsent(true);
+    const send = success();
+    const second = reporter({ send });
+    await second.initialize();
+    await second.flush();
+    expect(JSON.parse(String(send.mock.calls[0][1]?.body)).props.reason).toBe('unclean_exit');
+  });
 });
 
 it('does not attribute a later native exit to an earlier nonfatal rejected task', async () => {

@@ -29,8 +29,9 @@ import httpx
 
 from services.hf_auth import host_gets_auth as _host_gets_auth
 from core.url_safety import UnsafeURLError, check_public_url
-from services.public_download_transport import PublicDownloadTransport
+from services.public_download_transport import PinnedLookupRefused, PublicDownloadTransport
 from services import _download_policy
+from services._download_policy import DestinationCheckIncomplete
 
 _DEFAULT_CONNECTIONS = 8
 _MIN_SEGMENT_BYTES = 4 * 1024 * 1024   # don't split below this — overhead > gain
@@ -44,6 +45,36 @@ class DownloadCancelled(Exception):
 
 class DownloadIntegrityError(ValueError):
     """Verified bytes were corrupt; never install them through a fallback."""
+
+
+class AcceleratorUnavailable(RuntimeError):
+    """This network cannot carry an address-pinned transfer; use the plain one.
+
+    Raised when the wire lookup for an already accepted host does not finish
+    (resolver error, timeout), or when a request for the starting URL itself -
+    the Hub client's own answer, which the plain downloader fetches anyway -
+    resolves only to non-public addresses, as a VPN or proxy app's fake-IP DNS
+    does. Neither names a destination the accelerator discovered, so the
+    install hands over.
+    """
+
+
+async def _send(client, request, auth, *, starting, stream=False):
+    """``starting`` is provenance: True only for a request to the starting URL
+    that no redirect produced. A redirected request keeps a private answer
+    terminal whatever its host, since a same-host hop is still a destination
+    the accelerator discovered."""
+    try:
+        return await client.send(request, auth=auth, stream=stream, follow_redirects=False)
+    except DestinationCheckIncomplete as error:
+        raise AcceleratorUnavailable("the address-pinned lookup did not complete") from error
+    except PinnedLookupRefused as error:
+        if not starting:
+            raise  # A redirect target that now resolves privately: refuse it.
+        raise AcceleratorUnavailable(
+            "this network resolves the download host to non-public addresses "
+            "(a VPN or proxy app's fake-IP mode)"
+        ) from error
 
 
 def _auth_headers(url: str, token: Optional[str]) -> dict:
@@ -78,9 +109,9 @@ def _hop_request(client, method, url, token, origin_url, *, headers=None):
 
 
 @asynccontextmanager
-async def _hop_stream(client, url, token, origin_url, *, headers=None):
+async def _hop_stream(client, url, token, origin_url, *, headers=None, starting=False):
     request, auth = _hop_request(client, "GET", url, token, origin_url, headers=headers)
-    response = await client.send(request, auth=auth, stream=True, follow_redirects=False)
+    response = await _send(client, request, auth, starting=starting, stream=True)
     try:
         yield response
     finally:
@@ -88,6 +119,12 @@ async def _hop_stream(client, url, token, origin_url, *, headers=None):
 
 
 async def _resolve(client: httpx.AsyncClient, url: str, token: Optional[str], max_hops: int = 10):
+    """Return (final_url, size_or_None, accepts_ranges_bool); see _resolve_hops."""
+    final_url, size, accepts, _redirected = await _resolve_hops(client, url, token, max_hops)
+    return final_url, size, accepts
+
+
+async def _resolve_hops(client: httpx.AsyncClient, url: str, token: Optional[str], max_hops: int = 10):
     """Follow redirects manually, dropping the auth header on any cross-host hop.
 
     Redirect targets receive an early public-destination check. The guarded
@@ -95,14 +132,14 @@ async def _resolve(client: httpx.AsyncClient, url: str, token: Optional[str], ma
     addresses, including proxy targets and requests that might reuse a pool.
     Private mirrors require the existing explicit private-URL opt-in.
 
-    Returns (final_url, size_or_None, accepts_ranges_bool).
+    Returns (final_url, size_or_None, accepts_ranges_bool, redirected_bool).
     """
     cur = url
-    for _ in range(max_hops):
+    for hop in range(max_hops):
         _require_safe_client(client, cur)
         if isinstance(client, httpx.AsyncClient):
             request, auth = _hop_request(client, "HEAD", cur, token, url)
-            r = await client.send(request, auth=auth, follow_redirects=False)
+            r = await _send(client, request, auth, starting=hop == 0)
         else:
             r = await client.head(cur, headers=_auth_headers(cur, token), follow_redirects=False)
         if r.status_code in (301, 302, 303, 307, 308) and "location" in r.headers:
@@ -117,7 +154,7 @@ async def _resolve(client: httpx.AsyncClient, url: str, token: Optional[str], ma
         size = r.headers.get("content-length")
         size = int(size) if size and size.isdigit() else None
         accepts = r.headers.get("accept-ranges", "").lower() == "bytes"
-        return cur, size, accepts
+        return cur, size, accepts, hop > 0
     raise httpx.TooManyRedirects(f"exceeded {max_hops} redirects for {url}")
 
 
@@ -137,7 +174,8 @@ def _require_safe_client(client, url):
 
 
 @asynccontextmanager
-async def _stream_get(client, url, token, cancelled, *, headers=None, max_hops=10, origin_url=None):
+async def _stream_get(client, url, token, cancelled, *, headers=None, max_hops=10, origin_url=None,
+                      starting=False):
     """Keep GET-only redirects inside the pinned transfer and policy boundary.
 
     Some CDNs answer HEAD directly but redirect the body or a range request.
@@ -145,11 +183,12 @@ async def _stream_get(client, url, token, cancelled, *, headers=None, max_hops=1
     failure that the installer may retry through the legacy Hub transfer.
     """
     cur = url
-    for _ in range(max_hops):
+    for hop in range(max_hops):
         if cancelled():
             raise DownloadCancelled()
         _require_safe_client(client, cur)
-        async with _hop_stream(client, cur, token, origin_url or url, headers=headers) as response:
+        async with _hop_stream(client, cur, token, origin_url or url, headers=headers,
+                               starting=starting and hop == 0) as response:
             if response.status_code in (301, 302, 303, 307, 308) and 'location' in response.headers:
                 if cancelled():
                     raise DownloadCancelled()
@@ -255,13 +294,15 @@ async def segmented_download(
     policy_token = _download_policy.set_cancellation_check(_check_cancelled)
     try:
         _check_cancelled()
-        final_url, probed_size, accepts_ranges = await _resolve(client, url, token)
+        final_url, probed_size, accepts_ranges, redirected = await _resolve_hops(client, url, token)
+        starting = not redirected  # provenance: GETs to the unredirected starting URL
         _require_safe_client(client, final_url)
         size = expected_size or probed_size
 
         # Single-stream fallback: server won't range, or we don't know the size.
         if not accepts_ranges or not size:
-            await _stream_single(client, final_url, token, part, on_bytes, _cancelled, origin_url=url)
+            await _stream_single(client, final_url, token, part, on_bytes, _cancelled, origin_url=url,
+                                 starting=starting)
         else:
             done = _load_done(part, size)
             _preallocate(part, size)
@@ -273,7 +314,8 @@ async def segmented_download(
                 start, end = seg
                 want = end - start + 1
                 headers = {"Range": f"bytes={start}-{end}"}
-                async with _stream_get(client, final_url, token, _cancelled, headers=headers, origin_url=url) as r:
+                async with _stream_get(client, final_url, token, _cancelled, headers=headers, origin_url=url,
+                                       starting=starting) as r:
                     match = re.fullmatch(r"bytes\s+([0-9]+)-([0-9]+)/([0-9]+|\*)",
                                          r.headers.get("content-range", "").strip(), re.IGNORECASE)
                     if (r.status_code != 206 or match is None
@@ -369,8 +411,10 @@ async def _gather_or_cancel(coros) -> None:
             if cancelled_during_cleanup:
                 raise asyncio.CancelledError()
         failures = [task.exception() for task in tasks if not task.cancelled() and task.exception() is not None]
-        # Known refusals beat cancellation; an interrupted check cannot become
-        # an ordinary range error eligible for the unpinned legacy fallback.
+        # Known refusals beat cancellation; an interrupted redirect check cannot
+        # become an ordinary range error eligible for the unpinned legacy
+        # fallback. Re-resolving an accepted host never marks the scope (see
+        # PublicDownloadTransport), so cancelling it surfaces the real failure.
         for terminal in (UnsafeURLError, DownloadCancelled):
             for error in failures:
                 if isinstance(error, terminal):
@@ -381,8 +425,9 @@ async def _gather_or_cancel(coros) -> None:
             raise failures[0]
 
 
-async def _stream_single(client, url, token, part, on_bytes, cancelled, *, origin_url=None) -> None:
-    async with _stream_get(client, url, token, cancelled, origin_url=origin_url) as r:
+async def _stream_single(client, url, token, part, on_bytes, cancelled, *, origin_url=None,
+                         starting=False) -> None:
+    async with _stream_get(client, url, token, cancelled, origin_url=origin_url, starting=starting) as r:
         if cancelled():
             raise DownloadCancelled()
         # A fallback replaces the partial's bytes; invalidate their old proof

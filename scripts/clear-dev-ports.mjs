@@ -186,28 +186,54 @@ function inspectMac(pid) {
   };
 }
 
-function inspectWindows(pid) {
+/** True while `pid` exists. Signal 0 only checks; EPERM means it exists but is not ours. */
+export function processExists(pid, kill = process.kill) {
+  try {
+    kill(pid, 0);
+    return true;
+  } catch (error) {
+    return error?.code === "EPERM";
+  }
+}
+
+export function inspectWindows(pid, run = spawnSync, exists = processExists) {
   const powershell = [
+    "$ErrorActionPreference = 'Stop'",
     `$item = Get-CimInstance -ClassName Win32_Process -Filter 'ProcessId = ${pid}'`,
     "if ($item) {",
     "  [pscustomobject]@{",
     "    ProcessId = $item.ProcessId",
     "    ExecutablePath = $item.ExecutablePath",
     "    CommandLine = $item.CommandLine",
-    "    CreationDate = $item.CreationDate.ToUniversalTime().ToString('o')",
+    "    CreationDate = $(if ($item.CreationDate) { $item.CreationDate.ToUniversalTime().ToString('o') } else { $null })",
     "  } | ConvertTo-Json -Compress",
     "}",
-  ].join("; ");
-  const inspection = spawnSync(
+  ].join("\n"); // Newlines, not "; ": a `;` right after `@{` is a PowerShell parse error.
+  const inspection = run(
     "powershell.exe",
     ["-NoProfile", "-NonInteractive", "-Command", powershell],
     { encoding: "utf8" },
   );
   if (inspection.error) throw inspection.error;
-  if (inspection.status !== 0) throw new Error(`Windows process inspection failed for pid ${pid}`);
-  const json = inspection.stdout.trim();
+  if (inspection.status !== 0) {
+    // The listener list is a snapshot: a dev server that exits between the
+    // listing and this query (a restart, a closed terminal) fails the CIM
+    // lookup. A process that is gone no longer holds the port.
+    if (!exists(pid)) return null;
+    const reason = String(inspection.stderr ?? "").trim().split(/\r?\n/)[0];
+    throw new Error(
+      `Windows process inspection failed for pid ${pid}${reason ? `: ${reason}` : ""}`,
+    );
+  }
+  const json = String(inspection.stdout ?? "").trim();
   if (!json) return null;
   const info = JSON.parse(json);
+  if (!info.CreationDate) {
+    if (!exists(pid)) return null;
+    throw new Error(
+      `Windows did not report when pid ${pid} started, so it cannot be stopped safely; end it in Task Manager and retry`,
+    );
+  }
   return {
     identity: `windows:${info.CreationDate}`,
     owned: belongsToCheckout("", info.CommandLine, info.ExecutablePath, true),

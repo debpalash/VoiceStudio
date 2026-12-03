@@ -202,7 +202,9 @@ choose a shorter temporary directory before starting a source build.
 Prerequisites:
 
 - **Git for Windows** — `winget install --id Git.Git -e`.
-- **Bun** — `powershell -c "irm bun.sh/install.ps1 | iex"`.
+- **Bun** — `powershell -c "irm bun.sh/install.ps1 | iex"`. Bun installed with
+  `npm install -g bun` works too; the dev and renderer scripts find its real
+  executable behind the npm shim. Open a new terminal and check `bun --version`.
 - **uv** — `powershell -c "irm https://astral.sh/uv/install.ps1 | iex"` (it
   provides the managed Python 3.11 the backend uses).
 - **Node.js 22.12.0 or newer** (a current LTS release is recommended). Source

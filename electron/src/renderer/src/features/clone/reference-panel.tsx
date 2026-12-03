@@ -34,6 +34,7 @@ import { setWorkspace } from '@/lib/store/workspace';
 import { cn } from '@/lib/utils';
 import { ReferenceSourcePicker, ReferenceUsageNote } from './reference-input';
 import { FOCUS_TRANSCRIPT_EVENT } from './add-transcript-button';
+import { revokeObjectUrl } from '@/lib/audio/object-url';
 
 interface SaveProfileFormProps {
   metadata?: { refText: string; instruct: string; language: string; seed: number | null };
@@ -64,7 +65,7 @@ export function SaveProfileForm({
     }
     const url = URL.createObjectURL(image);
     setImageUrl(url);
-    return () => URL.revokeObjectURL(url);
+    return () => revokeObjectUrl(url);
   }, [image]);
   const nameId = useId();
   const errorId = useId();

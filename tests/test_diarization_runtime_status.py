@@ -29,6 +29,7 @@ def test_sortformer_status_distinguishes_installed_model_from_missing_runtime(
         "runtime_installed": False,
         "installed": False,
         "reason": "The Sortformer model is installed. Install the audio.cpp runtime to use it",
+        "missing": "runtime",
     }
 
 
@@ -71,6 +72,7 @@ def test_sortformer_status_reports_complete_runtime(monkeypatch, tmp_path):
         "runtime_installed": True,
         "installed": True,
         "reason": None,
+        "missing": None,
     }
 
 
