@@ -165,6 +165,16 @@ it('drags a clip along the story to move its line, closing the gap live', () => 
   expect(getPlaybackSeek(STORY_PLAYBACK)).toBeFalsy();
 });
 
+it('hides the skimmer while a clip is dragged', () => {
+  const { container, clip, lanes } = renderedStory();
+  fireEvent.pointerMove(lanes, { clientX: TRACK_LABEL_WIDTH + 400 });
+  expect(container.querySelector('[data-slot="timeline-skimmer"]')).not.toBeNull();
+  fireEvent.pointerDown(clip('a'), { button: 0, pointerId: 1, clientX: 10 });
+  fireEvent.pointerMove(window, { pointerId: 1, clientX: 710 });
+  expect(container.querySelector('[data-slot="timeline-skimmer"]')).toBeNull();
+  fireEvent.pointerUp(window, { pointerId: 1, clientX: 710 });
+});
+
 it('treats a press that barely moves as a click', () => {
   const { clip, onMoveLine } = renderedStory();
   fireEvent.pointerDown(clip('b'), { button: 0, pointerId: 1, clientX: 300 });
@@ -189,7 +199,9 @@ it('keeps the order when a long first clip barely moves left', () => {
   fireEvent.pointerDown(long, { button: 0, pointerId: 1, clientX: 100 });
   fireEvent.pointerMove(window, { pointerId: 1, clientX: 95 });
   fireEvent.pointerUp(window, { pointerId: 1, clientX: 95 });
-  expect(onMoveLine).toHaveBeenCalledWith('long', { before: 'x' });
+  // Left where it was, the line is not moved at all (a slot relative to its
+  // neighbour could carry it across a chapter heading the timeline hides).
+  expect(onMoveLine).not.toHaveBeenCalled();
 });
 
 it('moves a line with Alt+arrows on its clip', () => {

@@ -286,21 +286,24 @@ export type DropSlot = { after: string } | { before: string };
  * magnetic timeline: the other clips close the gap it left, and it goes after
  * the last one whose middle that edge has passed (so a drop just past a
  * chapter's last clip stays in that chapter), or before the first. A clip left
- * at its own start keeps its place, however long it is. Null when there is
- * nowhere else to go.
+ * at its own start keeps its place, however long it is. Null when the clip
+ * would land where it already is: the script keeps chapter headings between
+ * lines and the timeline does not show them, so "after the previous line"
+ * could still pull a chapter's first line back into the chapter before.
  */
 export function dropSlot(clips: TimelineClip[], dragged: string, seconds: number): DropSlot | null {
   const others = clips.filter((clip) => clip.id !== dragged);
   if (!others.length) return null;
   const length = (clip: TimelineClip) => clip.end - clip.start;
   let at = 0;
-  let after: TimelineClip | null = null;
+  let landed = 0;
   for (const clip of others) {
     if (seconds < at + length(clip) / 2) break;
-    after = clip;
+    landed += 1;
     at += length(clip);
   }
-  return after ? { after: after.id } : { before: others[0].id };
+  if (landed === clips.findIndex((clip) => clip.id === dragged)) return null;
+  return landed ? { after: others[landed - 1].id } : { before: others[0].id };
 }
 
 /** Clip positions once `dragged` drops into `slot`: the rest close up around it. */

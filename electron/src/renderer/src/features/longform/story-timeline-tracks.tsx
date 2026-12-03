@@ -135,9 +135,9 @@ export function TimelineTracks({
   // The lanes below don't depend on the playhead, so they are built once per
   // layout change instead of on every playback update; handlers read the
   // latest callbacks through a ref.
-  const latest = useRef({ canSeek, onSeek, onClip, onMove, lanes, total, clips });
+  const latest = useRef({ canSeek, onSeek, onClip, onMove, lanes, total, clips, onSkim });
   useLayoutEffect(() => {
-    latest.current = { canSeek, onSeek, onClip, onMove, lanes, total, clips };
+    latest.current = { canSeek, onSeek, onClip, onMove, lanes, total, clips, onSkim };
   });
   // The press or drag in progress; a finished drag swallows the click it ends with.
   const pressing = useRef<(() => void) | null>(null);
@@ -332,6 +332,13 @@ export function TimelineTracks({
   useEffect(() => {
     if (!skimming) setSkim(null);
   }, [skimming]);
+  // A clip drag takes over the pointer; the skimmer would otherwise stay frozen
+  // where the drag began.
+  useEffect(() => {
+    if (!dragId) return;
+    setSkim(null);
+    latest.current.onSkim?.(null);
+  }, [dragId]);
 
   return (
     <div

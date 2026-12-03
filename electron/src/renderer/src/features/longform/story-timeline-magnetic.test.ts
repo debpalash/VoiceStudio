@@ -11,18 +11,14 @@ describe('magnetic timeline', () => {
   it('drops after the last clip whose middle the drag has passed', () => {
     // Without b the others sit at a 0–2, c 2–6.
     expect(dropSlot(clips, 'b', 0.5)).toEqual({ before: 'a' });
-    expect(dropSlot(clips, 'b', 1.5)).toEqual({ after: 'a' });
+    expect(dropSlot(clips, 'b', 1.5)).toBeNull();
     expect(dropSlot(clips, 'b', 4.5)).toEqual({ after: 'c' });
     expect(dropSlot(clips, 'a', 99)).toEqual({ after: 'c' });
     expect(dropSlot([clips[0]], 'a', 1)).toBeNull();
-    // A clip whose leading edge is still at its own start keeps its place.
-    for (const clip of clips) {
-      const others = clips.filter((other) => other.id !== clip.id);
-      const before = others.filter((other) => other.start < clip.start).at(-1);
-      expect(dropSlot(clips, clip.id, clip.start)).toEqual(
-        before ? { after: before.id } : { before: others[0].id },
-      );
-    }
+    // A clip whose leading edge is still at its own start keeps its place:
+    // no move at all, so a chapter's first line never slips into the one before.
+    for (const clip of clips) expect(dropSlot(clips, clip.id, clip.start)).toBeNull();
+    expect(dropSlot(clips, 'b', 2.2)).toBeNull();
   });
 
   it('closes the gap and makes room at the slot', () => {
