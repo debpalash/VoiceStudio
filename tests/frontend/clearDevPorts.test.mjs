@@ -5,7 +5,9 @@ import {
   APP_BUNDLE_ID,
   belongsToCheckout,
   clearDevPortsWith,
+  inspectWindows,
   isUninspectableProcessError,
+  processExists,
   parseSsListeners,
   parseWindowsListeners,
   stopWindowsProcess,
@@ -233,3 +235,40 @@ test("a foreign process is still refused", () => {
     false,
   );
 });
+
+test("a Windows listener that exits while it is inspected counts as gone", () => {
+  const failed = () => ({ status: 1, stdout: "", stderr: "Get-CimInstance : Not found\r\n" });
+  assert.equal(inspectWindows(4242, failed, () => false), null);
+  assert.throws(
+    () => inspectWindows(4242, failed, () => true),
+    /inspection failed for pid 4242: Get-CimInstance : Not found$/,
+  );
+});
+
+test("a Windows process without a start time is never stopped blind", () => {
+  const undated = () => ({
+    status: 0,
+    stdout: JSON.stringify({ ProcessId: 7, CommandLine: "node vite", CreationDate: null }),
+  });
+  assert.equal(inspectWindows(7, undated, () => false), null);
+  assert.throws(() => inspectWindows(7, undated, () => true), /Task Manager/);
+});
+
+test("processExists treats EPERM as alive and ESRCH as gone", () => {
+  const fail = (code) => () => {
+    throw Object.assign(new Error(code), { code });
+  };
+  assert.equal(processExists(1, () => true), true);
+  assert.equal(processExists(1, fail("EPERM")), true);
+  assert.equal(processExists(1, fail("ESRCH")), false);
+});
+
+test(
+  "the real Windows inspection parses and identifies a running process",
+  { skip: process.platform !== "win32" },
+  () => {
+    const info = inspectWindows(process.pid);
+    assert.match(info?.identity ?? "", /^windows:\d{4}-\d{2}-\d{2}T/);
+    assert.equal(inspectWindows(2 ** 31 - 2), null);
+  },
+);

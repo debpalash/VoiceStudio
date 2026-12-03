@@ -6,15 +6,29 @@ import { useEffect, useRef, useState } from 'react';
 import { buildAutoCast } from '@shared/utils/autoCast';
 import { SAMPLE_STORY_CAST, SAMPLE_STORY_LINES, SAMPLE_STORY_NAME } from '@shared/data/sampleStory';
 import { useTranslation } from 'react-i18next';
-import { BookOpenTextIcon, ChevronRightIcon, PlusIcon, SparklesIcon } from 'lucide-react';
+import {
+  BookmarkPlusIcon,
+  BookOpenTextIcon,
+  ChevronRightIcon,
+  PlusIcon,
+  ScissorsIcon,
+  SparklesIcon,
+  UsersIcon,
+  WandSparklesIcon,
+} from 'lucide-react';
+import { mergePronounCast, pronounCast } from './cast-cleanup';
+import { IconAction, InfoTip } from './story-chips';
 import { StoryBlock } from './story-block';
 import { Button } from '@/components/ui/button';
 import { SplitPresetPicker } from './split-preset-picker';
 import { PipelineFailure } from '@/components/pipeline-failure';
 import { describeError } from '@/lib/api/client';
 import { reorder } from '@shared/utils/storyReorder';
+import { isChapterLine } from '@shared/utils/storyExport';
+import { scriptStats } from '@shared/utils/audiobookScript';
 import { canMergeStoryLines, mergeStoryLineWithNext } from './story-merge';
 import type { Draft } from './longform-session';
+import { revokeObjectUrl } from '@/lib/audio/object-url';
 interface Props {
   draft: Draft;
   profiles: { id: string; name: string }[];
@@ -41,6 +55,54 @@ function applyInlineVoice(text: string, start: number, end: number, profileId: s
     ? `${before}${token}${selected}[voice:default]${after}`
     : `${before}${token}${after}`;
 }
+/**
+ * Which lines name their speaker. Like a screenplay, a name is shown when the
+ * speaker changes and again after each chapter heading; a run of lines by the
+ * same speaker shows it once.
+ */
+export function speakerChangeFlags(lines: Draft['lines']) {
+  // A sentinel, not null: legacy lines store `character: null`, and two such
+  // lines in a row are the same speaker.
+  const START = Symbol('start');
+  let previous: string | undefined | null | typeof START = START;
+  return lines.map((line) => {
+    if (isChapterLine(line.text)) {
+      previous = START;
+      return false;
+    }
+    const changed = previous === START || (line.character ?? null) !== (previous ?? null);
+    previous = line.character;
+    return changed;
+  });
+}
+
+/**
+ * Estimated start time of every line in seconds, from its spoken words at the
+ * audiobook reading rate and its effective speed. Chapter headings take no
+ * time. It is the same estimate as the runtime under the script, laid out per
+ * line, so the gutter reads like a timeline before anything is rendered.
+ */
+export function lineStartTimes(lines: Draft['lines'], globalSpeed: number) {
+  let at = 0;
+  return lines.map((line) => {
+    const start = at;
+    if (!isChapterLine(line.text)) {
+      const speed = (line.speed && line.speed > 0 ? line.speed : globalSpeed) || 1;
+      at += scriptStats(line.text).runtimeSec / speed;
+    }
+    return start;
+  });
+}
+
+/** `M:SS`, or `H:MM:SS` from an hour on. */
+export function formatTimecode(seconds: number) {
+  const total = Math.max(0, Math.round(seconds));
+  const h = Math.floor(total / 3600);
+  const m = Math.floor((total % 3600) / 60);
+  const s = String(total % 60).padStart(2, '0');
+  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
+}
+
 export function StoryEditor({
   draft,
   profiles,
@@ -58,7 +120,7 @@ export function StoryEditor({
   useEffect(() => () => controller.current?.abort(), []);
   useEffect(
     () => () => {
-      if (preview) URL.revokeObjectURL(preview.url);
+      if (preview) revokeObjectUrl(preview.url);
     },
     [preview],
   );
@@ -120,6 +182,7 @@ export function StoryEditor({
       ],
     });
     setScript('');
+    setInputOpen(false);
     setNotice(
       t('stories.autocastDone', {
         lines: result.tracks.length,
@@ -159,6 +222,9 @@ export function StoryEditor({
       next.setSelectionRange(nextCaret, nextCaret);
     });
   };
+  const speakerChanges = speakerChangeFlags(draft.lines);
+  const pronouns = pronounCast(draft.cast);
+  const starts = lineStartTimes(draft.lines, draft.globalSpeed);
   const add = (text = '') =>
     onChange({
       lines: [...draft.lines, { id: crypto.randomUUID(), text, profileId: null }],
@@ -193,12 +259,10 @@ export function StoryEditor({
       >
         <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium">
           <ChevronRightIcon className="size-4 text-muted-foreground transition-transform group-open:rotate-90" />
+          <WandSparklesIcon className="size-4 text-primary" aria-hidden="true" />
           {t('stories.autocast')}
         </summary>
-        <div className="mt-3 space-y-3">
-          <p className="text-xs leading-relaxed text-muted-foreground">
-            {t('stories.autocastHint')}
-          </p>
+        <div className="mt-3 space-y-2">
           <textarea
             dir="auto"
             aria-label={t('stories.autocast')}
@@ -208,18 +272,21 @@ export function StoryEditor({
             disabled={disabled}
             onChange={(e) => setScript(e.target.value)}
           />
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1">
             <Button
               size="sm"
               variant="outline"
               disabled={disabled || !script.trim()}
               onClick={autoCast}
             >
+              <WandSparklesIcon />
               {t('stories.autocast')}
             </Button>
-            <Button
-              size="sm"
-              variant="ghost"
+            <InfoTip text={t('stories.autocastHint')} />
+            <IconAction
+              size="icon-sm"
+              label={t('stories.splitIntoTracks')}
+              icon={ScissorsIcon}
               disabled={disabled || !script.trim()}
               onClick={() => {
                 const parts = splitStoryText(script, preset, charLimit);
@@ -236,9 +303,7 @@ export function StoryEditor({
                 });
                 setNotice(t('stories.lines', { count: parts.length }));
               }}
-            >
-              {t('stories.splitIntoTracks')}
-            </Button>
+            />
             <SplitPresetPicker
               preset={preset}
               onPreset={setPreset}
@@ -246,15 +311,38 @@ export function StoryEditor({
               onCharLimit={setCharLimit}
               disabled={disabled}
             />
+            <InfoTip text={t('stories.splitModeHint')} />
           </div>
-          <p className="text-xs text-muted-foreground">{t('stories.splitModeHint')}</p>
-          {notice && (
-            <p role="status" className="text-xs text-muted-foreground">
-              {notice}
-            </p>
-          )}
         </div>
       </details>
+      {notice && (
+        <p role="status" className="-mt-2 px-1 text-xs text-muted-foreground">
+          {notice}
+        </p>
+      )}
+      {pronouns.length > 0 && (
+        <div
+          data-slot="pronoun-cast"
+          className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/8 px-3 py-1.5 text-xs"
+        >
+          <UsersIcon className="size-3.5 shrink-0 text-amber-500" aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            {t('stories.pronounCast', { names: pronouns.map((m) => m.name).join(', ') })}
+          </span>
+          <Button
+            size="xs"
+            variant="outline"
+            disabled={disabled}
+            onClick={() => {
+              const fixed = mergePronounCast(draft);
+              if (fixed) onChange(fixed);
+            }}
+          >
+            <WandSparklesIcon />
+            {t('stories.pronounCastFix')}
+          </Button>
+        </div>
+      )}
 
       {draft.lines.length === 0 && (
         <div className="flex min-h-72 flex-col items-center justify-center rounded-2xl border border-dashed border-border/60 px-6 text-center">
@@ -284,7 +372,7 @@ export function StoryEditor({
       )}
 
       {draft.lines.length > 0 && (
-        <div data-slot="story-script" className="space-y-1">
+        <div data-slot="story-script" className="space-y-px">
           {draft.lines.map((line, index) => (
             <StoryBlock
               key={line.id}
@@ -292,6 +380,8 @@ export function StoryEditor({
               index={index}
               count={draft.lines.length}
               canMerge={canMergeStoryLines(line, draft.lines[index + 1]) && !previewing}
+              showSpeaker={speakerChanges[index]}
+              start={formatTimecode(starts[index])}
               draft={draft}
               profiles={profiles}
               disabled={disabled}
@@ -326,13 +416,15 @@ export function StoryEditor({
         </div>
       )}
       {draft.lines.length > 0 && (
-        <div className="flex gap-2">
-          <Button variant="ghost" disabled={disabled} onClick={() => add()}>
+        <div className="flex items-center gap-1">
+          <Button variant="ghost" size="sm" disabled={disabled} onClick={() => add()}>
             <PlusIcon />
             {t('stories.addLine')}
           </Button>
-          <Button
-            variant="ghost"
+          <IconAction
+            size="icon-sm"
+            label={t('stories.addChapter')}
+            icon={BookmarkPlusIcon}
             disabled={disabled}
             onClick={() =>
               add(
@@ -342,9 +434,7 @@ export function StoryEditor({
                   }),
               )
             }
-          >
-            {t('stories.addChapter')}
-          </Button>
+          />
         </div>
       )}
       <StoryStems

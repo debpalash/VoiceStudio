@@ -1,5 +1,6 @@
 import { Store } from '@tanstack/store';
 import { useStore } from '@tanstack/react-store';
+import { revokeObjectUrl } from '@/lib/audio/object-url';
 
 type Comparison = { text: string; voices: string[]; searches: string[]; urls: string[] };
 const empty = (): Comparison => ({
@@ -19,7 +20,7 @@ export function setComparison<K extends keyof Comparison>(
     const next = typeof value === 'function' ? value(current[key]) : value;
     if (key === 'urls') {
       for (const url of current.urls)
-        if (url && !(next as string[]).includes(url)) URL.revokeObjectURL(url);
+        if (url && !(next as string[]).includes(url)) revokeObjectUrl(url);
     }
     return { ...current, [key]: next };
   });
@@ -27,7 +28,7 @@ export function setComparison<K extends keyof Comparison>(
 
 export function clearComparison() {
   comparison.state.urls.forEach((url) => {
-    if (url) URL.revokeObjectURL(url);
+    if (url) revokeObjectUrl(url);
   });
   comparison.setState(empty);
 }

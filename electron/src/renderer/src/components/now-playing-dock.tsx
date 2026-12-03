@@ -65,6 +65,8 @@ export function NowPlayingDock() {
           src={clip.src}
           source={dockSource(clip.source)}
           durationHint={clip.duration ?? undefined}
+          startTime={clip.startAt}
+          continueAs={false}
           autoPlay
           compact
           height={32}
