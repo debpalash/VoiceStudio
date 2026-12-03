@@ -1,5 +1,4 @@
 import { readTextFile } from '@shared/utils/readTextFile';
-import { ProfileAvatar } from '@/components/profile-avatar';
 import {
   BookOpenTextIcon,
   FileAudioIcon,
@@ -39,7 +38,7 @@ import { StoryTimeline, useStoryTimeline } from './story-timeline';
 import { IconAction, InfoTip } from './story-chips';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { duplicateWords } from './book-options';
-import { useMemo, useRef, useState } from 'react';
+import { useId, useMemo, useRef, useState } from 'react';
 import { useEngines } from '@/hooks/use-engines';
 import { engineShortName, expressionCaps } from '@/lib/expression';
 import { Link } from '@tanstack/react-router';
@@ -48,6 +47,7 @@ import { DownloadIcon, ListIcon, SparklesIcon } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
+import { VoicePickerButton, SettingRow } from './setting-row';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { SyncedAudiobookPlayer } from './synced-audiobook-player';
 import { GeneratePanel } from './generate-panel';
@@ -92,6 +92,7 @@ export function LongformPage({ mode }: { mode: Mode }) {
   const runtimeSec = mode === 'stories' ? storyTiming.total : stats.runtimeSec;
   const languageOptions = useMemo(() => outputLanguageOptions(draft.language), [draft.language]);
   const { data: profiles = [] } = useProfiles();
+  const titleId = useId();
   const [importing, setImporting] = useState(false);
   const [localError, setLocalError] = useState<string | null>(null);
   const [exporting, setExporting] = useState(false);
@@ -269,48 +270,30 @@ export function LongformPage({ mode }: { mode: Mode }) {
           onCollapsedChange={setSidebarCollapsed}
           className="space-y-3"
         >
-          <div className="space-y-4 studio-panel p-3">
-            <label className="block space-y-2 text-xs font-medium text-muted-foreground">
-              <span className="flex items-center gap-2">
-                <BookOpenTextIcon className="size-4" aria-hidden="true" />
-                {t('audiobook.meta_title')}
-              </span>
+          <div className="space-y-2 studio-panel p-3">
+            <SettingRow icon={BookOpenTextIcon} label={t('audiobook.meta_title')} labelId={titleId}>
               <Input
+                aria-labelledby={titleId}
+                className="h-8"
                 value={draft.title}
                 disabled={locked}
                 placeholder={t(mode === 'stories' ? 'stories.untitled' : 'audiobook.untitled')}
                 onChange={(e) => set({ title: e.target.value })}
               />
-            </label>
-            <div className="space-y-1">
-              <h2 className="mb-2 flex items-center gap-2 text-xs font-medium text-muted-foreground">
-                <FingerprintIcon className="size-4" aria-hidden="true" />
-                {t('stories.voiceLabel')}
-              </h2>
-              {!profiles.length && (
-                <p className="text-xs text-muted-foreground">{t('stories.noProfiles')}</p>
-              )}
-              {profiles.map((profile) => (
-                <Button
-                  key={profile.id}
-                  variant={draft.voice === profile.id ? 'secondary' : 'ghost'}
-                  className="w-full justify-start truncate"
-                  disabled={locked}
-                  onClick={() => set({ voice: profile.id })}
-                >
-                  <ProfileAvatar name={profile.name} className="size-6 shrink-0" />
-                  <span className="truncate">{profile.name}</span>
-                </Button>
-              ))}
-            </div>
+            </SettingRow>
+            <SettingRow icon={FingerprintIcon} label={t('stories.voiceLabel')}>
+              <VoicePickerButton
+                label={t('stories.voiceLabel')}
+                profiles={profiles}
+                value={draft.voice}
+                disabled={locked}
+                onSelect={(voice) => set({ voice })}
+              />
+            </SettingRow>
             {mode === 'stories' ? (
               <StorySpeed draft={draft} disabled={locked} onChange={set} />
             ) : null}
-            <div className="space-y-2">
-              <h2 className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-                <LanguagesIcon className="size-4" aria-hidden="true" />
-                {t('clone.language')}
-              </h2>
+            <SettingRow icon={LanguagesIcon} label={t('clone.language')}>
               <EngineLanguagePicker
                 operation={ttsOperation}
                 value={draft.language}
@@ -318,12 +301,8 @@ export function LongformPage({ mode }: { mode: Mode }) {
                 disabled={locked}
                 onValueChange={(language) => set({ language })}
               />
-            </div>
-            <div className="space-y-2">
-              <h2 className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-                <FileAudioIcon className="size-4" aria-hidden="true" />
-                {t('audiobook.format')}
-              </h2>
+            </SettingRow>
+            <SettingRow icon={FileAudioIcon} label={t('audiobook.format')}>
               <ToggleGroup
                 aria-label={t('audiobook.format')}
                 value={[draft.format]}
@@ -333,7 +312,7 @@ export function LongformPage({ mode }: { mode: Mode }) {
                   if (format) set({ format });
                 }}
                 spacing={0}
-                className="grid w-full grid-cols-2 gap-0.5 rounded-lg bg-muted/40 p-0.5 ring-1 ring-inset ring-border/50"
+                className="grid w-44 grid-cols-2 gap-0.5 rounded-lg bg-muted/40 p-0.5 ring-1 ring-inset ring-border/50"
               >
                 {FORMATS.map((format) => (
                   <ToggleGroupItem
@@ -346,7 +325,7 @@ export function LongformPage({ mode }: { mode: Mode }) {
                   </ToggleGroupItem>
                 ))}
               </ToggleGroup>
-            </div>
+            </SettingRow>
           </div>
           {mode === 'stories' && (
             <StoryCast draft={draft} profiles={profiles} disabled={locked} onChange={set} />

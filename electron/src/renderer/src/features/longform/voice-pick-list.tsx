@@ -15,6 +15,11 @@ const ROW_HEIGHT = 28;
 export const VOICE_LIST_VIRTUAL_ABOVE = 40;
 const SEARCH_DELAY_MS = 150;
 
+export interface VoiceGroup {
+  label: string;
+  options: readonly { id: string; name: string }[];
+}
+
 export type VoiceRow =
   | { kind: 'heading'; key: string; label: string }
   | { kind: 'status'; key: string; label: string }
@@ -30,10 +35,13 @@ export function voiceRows({
   profiles,
   gallery,
   headings,
+  extra,
 }: {
   query: string;
   defaultLabel: string;
   profiles: readonly { id: string; name: string }[];
+  /** More choices after the user's voices, under their own heading (e.g. presets). */
+  extra?: VoiceGroup;
   gallery: readonly { id: string; name: string }[] | null;
   headings: { yours: string; gallery: string; loading: string; empty: string };
 }): VoiceRow[] {
@@ -51,6 +59,18 @@ export function voiceRows({
         key: 'p:' + profile.id,
         id: profile.id,
         name: profile.name,
+        gallery: false,
+      });
+  }
+  const extras = extra?.options.filter((option) => matches(option.name)) ?? [];
+  if (extra && extras.length) {
+    rows.push({ kind: 'heading', key: 'h:extra', label: extra.label });
+    for (const option of extras)
+      rows.push({
+        kind: 'voice',
+        key: 'x:' + option.id,
+        id: option.id,
+        name: option.name,
         gallery: false,
       });
   }
@@ -97,8 +117,10 @@ export function VoicePickList({
   defaultLabel,
   disabled,
   autoFocus,
+  extra,
   onSelect,
 }: {
+  extra?: VoiceGroup;
   label: string;
   profiles: readonly { id: string; name: string }[];
   value: string | null;
@@ -158,6 +180,7 @@ export function VoicePickList({
         defaultLabel,
         profiles,
         gallery,
+        extra,
         headings: {
           yours: t('voiceSelector.yourVoices'),
           gallery: t('voiceSelector.gallery'),
@@ -165,7 +188,7 @@ export function VoicePickList({
           empty: t('common.no_matches'),
         },
       }),
-    [query, defaultLabel, profiles, gallery, t],
+    [query, defaultLabel, profiles, gallery, extra, t],
   );
   const choices = useMemo(
     () => rows.flatMap((row, index) => (row.kind === 'voice' ? [index] : [])),

@@ -32,7 +32,10 @@ export function StorySpeed({
     <fieldset className="grid gap-1.5 border-0 p-0" aria-disabled={disabled || undefined}>
       <div className="flex items-baseline gap-2 text-xs font-medium text-muted-foreground">
         <TimerIcon className="size-4 self-center" aria-hidden="true" />
-        <legend className="float-left p-0">{t('stories.global_speed')}</legend>
+        {/* Muted like the other setting rows; the sidebar styles every legend
+            as a heading, so the legend itself is for screen readers. */}
+        <legend className="sr-only">{t('stories.global_speed')}</legend>
+        <span aria-hidden="true">{t('stories.global_speed')}</span>
         <InfoTip text={t('stories.speedHint')} />
         <output className="ml-auto font-mono tabular-nums text-foreground">
           {`${draft.globalSpeed.toFixed(2)}×`}
