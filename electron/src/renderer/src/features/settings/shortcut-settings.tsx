@@ -2,7 +2,7 @@ import { DictationDemo } from '@/components/dictation-demo';
 import { useEffect, useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { KeyboardIcon } from 'lucide-react';
+import { KeyboardIcon, ArrowRightIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
 import { apiJson } from '@/lib/api/client';
@@ -195,13 +195,18 @@ export function ShortcutSettings() {
               )}
             >
               <div className="flex flex-wrap items-center gap-2">
-                <kbd className="text-xs">
-                  {pending || shortcut.data?.accelerator || t('common.loading')}
-                </kbd>
+                {/* The registered key stays shown: the status describes it, not a draft. */}
+                <kbd className="text-xs">{shortcut.data?.accelerator || t('common.loading')}</kbd>
                 {pending && (
-                  <Button size="sm" disabled={busy} onClick={() => void save(pending)}>
-                    {t('common.save')}
-                  </Button>
+                  <>
+                    <ArrowRightIcon aria-hidden="true" className="size-3.5 text-muted-foreground" />
+                    <kbd data-slot="shortcut-draft" className="text-xs">
+                      {pending}
+                    </kbd>
+                    <Button size="sm" disabled={busy} onClick={() => void save(pending)}>
+                      {t('common.save')}
+                    </Button>
+                  </>
                 )}
                 <Button
                   ref={recordButton}
