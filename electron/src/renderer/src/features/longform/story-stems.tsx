@@ -9,6 +9,7 @@ import { renderStoryStems } from './story-preview';
 import { storyVoicesReady } from './story-inputs';
 import { saveLocalFile } from '@/lib/local-export';
 import type { Draft } from './longform-session';
+import { revokeObjectUrl } from '@/lib/audio/object-url';
 
 export function StoryStems({
   draft,
@@ -30,7 +31,7 @@ export function StoryStems({
     [],
   );
   useEffect(() => () => controller.current?.abort(), []);
-  useEffect(() => () => stems.forEach((stem) => URL.revokeObjectURL(stem.url)), [stems]);
+  useEffect(() => () => stems.forEach((stem) => revokeObjectUrl(stem.url)), [stems]);
   useEffect(() => {
     setStems([]);
   }, [

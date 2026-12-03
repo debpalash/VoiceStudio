@@ -70,6 +70,7 @@ import {
 } from './transcription-job';
 import { saveLocalFile } from '@/lib/local-export';
 import { formatShortcut } from '@shared/utils/dictationShortcut';
+import { revokeObjectUrl } from '@/lib/audio/object-url';
 
 const TRANSCRIPTION_MODE_KEY = 'voicestudio.transcription.mode';
 const TRANSCRIPTION_DIARIZE_KEY = 'voicestudio.transcription.diarize';
@@ -174,7 +175,7 @@ export function TranscriptionsPage() {
     }
     const next = URL.createObjectURL(file);
     setUrl(next);
-    return () => URL.revokeObjectURL(next);
+    return () => revokeObjectUrl(next);
   }, [file]);
   const historyRef = useRef<HTMLDivElement>(null);
   const detailRef = useRef<HTMLDivElement>(null);

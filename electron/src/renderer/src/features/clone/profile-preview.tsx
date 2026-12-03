@@ -20,6 +20,7 @@ import { queryKeys } from '@/lib/query';
 import { beginAppActivity } from '@/lib/app-activity';
 import type { TtsReadinessBlocker } from '@/hooks/use-tts-readiness';
 import { announceDroppedSpeech } from '@/lib/dropped-speech';
+import { revokeObjectUrl } from '@/lib/audio/object-url';
 
 export function ProfilePreview({
   profile,
@@ -44,7 +45,7 @@ export function ProfilePreview({
   useEffect(() => () => request.current?.abort(), []);
   useEffect(
     () => () => {
-      if (url) URL.revokeObjectURL(url);
+      if (url) revokeObjectUrl(url);
     },
     [url],
   );

@@ -16,6 +16,9 @@ const backendPort = process.env.OMNIVOICE_PORT || String(DEFAULT_BACKEND_PORT);
 
 export default defineConfig({
   root,
+  // Its own pre-bundle cache: `bun dev` serves the same renderer root, and a
+  // shared cache lets either server's re-optimise break the other's page.
+  cacheDir: resolve(import.meta.dirname, 'node_modules/.vite-web'),
   publicDir: resolve(import.meta.dirname, 'public'),
   plugins: [
     react(),
