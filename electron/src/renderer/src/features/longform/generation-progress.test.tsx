@@ -3,6 +3,8 @@ import { render, screen } from '@testing-library/react';
 import '@/i18n';
 import { GenerationProgress } from './generation-progress';
 
+vi.mock('@/components/bridge', () => ({ getBridge: () => ({}) }));
+
 const NOW = 1_700_000_000_000;
 
 beforeEach(() => {
