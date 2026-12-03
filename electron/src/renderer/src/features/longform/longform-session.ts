@@ -25,6 +25,7 @@ import { beginAppActivity } from '@/lib/app-activity';
 import { publishLongformActivity, publishLongformFailure } from '@/lib/longform-activity';
 import { publicFailureFromEvent, type PublicFailure } from '@/lib/api/failure';
 import { parseProgressEvent, type RenderProgressSnapshot } from './render-eta';
+import { storyTimingKey, timingContext } from './story-timeline-model';
 export type Mode = 'stories' | 'audiobook';
 export interface Character {
   id: string;
@@ -876,7 +877,13 @@ export async function renderLongform(mode: Mode, resumeId?: string) {
         const result: CompletedResult = {
           output: event.output,
           outputOwner: owner,
-          outputScript: mode === 'audiobook' && !resumeId ? draft.script : '',
+          // Stories keep the timing key of the lines it was rendered from, so the
+          // timeline knows when edits have moved the script away from the audio.
+          outputScript: resumeId
+            ? ''
+            : mode === 'audiobook'
+              ? draft.script
+              : storyTimingKey(draft.lines, draft.globalSpeed, timingContext(draft)),
           outputChapters: outputChapters.map((chapter) => ({ ...chapter })),
           outputCachedChapters: Number(event.cached_chapters) || 0,
           outputFailedChapters: failed,
@@ -931,8 +938,10 @@ export function dismissLongformError(): void {
 function canRetryLongform(session: Session): boolean {
   const failed = session.failedRender;
   return Boolean(
-    !session.active && failed && failed.draft === session.drafts[failed.mode] &&
-      failed.connection === connectionRevision,
+    !session.active &&
+    failed &&
+    failed.draft === session.drafts[failed.mode] &&
+    failed.connection === connectionRevision,
   );
 }
 
