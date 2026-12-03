@@ -13,6 +13,8 @@ import {
   AudioWaveformIcon,
   ChevronDownIcon,
   ChevronUpIcon,
+  FoldHorizontalIcon,
+  ScanLineIcon,
   ZoomInIcon,
   ZoomOutIcon,
 } from 'lucide-react';
@@ -22,9 +24,13 @@ import type { MediaPlayerInstance } from '@/components/media-player';
 import { requestPlaybackSeek, usePlaybackValue } from '@/lib/audio/playback-clock';
 import { castColor, isNarrator } from './cast-color';
 import { IconAction, InfoTip } from './story-chips';
-import { TimelineTracks } from './story-timeline-tracks';
+import { TimelineTracks, type RoleControls } from './story-timeline-tracks';
+import { useSkimAudio, useSkimming } from './story-skim';
 import {
+  clipAt,
   formatLineTime,
+  roleAudible,
+  type DropSlot,
   STORY_PLAYBACK,
   storyTimeline,
   type StoryTimeline as Timeline,
@@ -132,7 +138,15 @@ export function useRenderPeaks(output: string, seconds: number) {
   return peaksCache.get(key) ?? (loaded?.key === key ? loaded.peaks : null);
 }
 
-export type TransportAction = 'toggle' | 'pause' | 'back' | 'forward' | 'start' | 'end';
+export type TransportAction =
+  | 'toggle'
+  | 'pause'
+  | 'back'
+  | 'forward'
+  | 'start'
+  | 'end'
+  | 'skim'
+  | 'fit';
 
 /**
  * The editing-suite key for a keydown, or null. Keys typed into a field, or
@@ -144,6 +158,7 @@ export function transportAction(event: {
   altKey: boolean;
   ctrlKey: boolean;
   metaKey: boolean;
+  shiftKey?: boolean;
 }): TransportAction | null {
   if (event.altKey || event.ctrlKey || event.metaKey) return null;
   const target = event.target as HTMLElement | null;
@@ -165,6 +180,11 @@ export function transportAction(event: {
       return 'start';
     case 'end':
       return 'end';
+    // Final Cut's keys: S turns skimming on or off, Shift+Z fits the story.
+    case 's':
+      return event.shiftKey ? null : 'skim';
+    case 'z':
+      return event.shiftKey ? 'fit' : null;
     default:
       return null;
   }
@@ -214,8 +234,11 @@ export function StoryTimeline({
   src,
   actions,
   status,
+  onMoveLine,
 }: {
   draft: Draft;
+  /** Move a line by dragging its clip; absent while editing is locked. */
+  onMoveLine?: (id: string, slot: DropSlot) => void;
   /** The last render's audio URL, when there is one. */
   src: string | null;
   /** Render actions (download, cue sheet) shown in the header. */
@@ -228,7 +251,12 @@ export function StoryTimeline({
   const changed = useMemo(
     () =>
       draft.output
-        ? linesChangedSinceRender(draft.lines, draft.globalSpeed, draft.outputScript, timingContext(draft)).size
+        ? linesChangedSinceRender(
+            draft.lines,
+            draft.globalSpeed,
+            draft.outputScript,
+            timingContext(draft),
+          ).size
         : 0,
     [
       draft.output,
@@ -269,12 +297,24 @@ export function StoryTimeline({
   // Editing-suite keys for the render: Space plays or pauses, J jumps back,
   // K pauses, L plays (again for faster), Home/End go to either end.
   const player = useRef<MediaPlayerInstance | null>(null);
+  const [skimming, toggleSkimming] = useSkimming();
+  const shown = open && timeline.clips.length > 0;
+  const view = useRef({ shown, toggleSkimming });
   useEffect(() => {
-    if (!src) return;
+    view.current = { shown, toggleSkimming };
+  });
+  useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => {
       // Another control (a tab list's Home/End) already used this key.
       if (event.defaultPrevented) return;
       const action = transportAction(event);
+      if (action === 'skim' || action === 'fit') {
+        if (!view.current.shown) return;
+        event.preventDefault();
+        if (action === 'skim') view.current.toggleSkimming();
+        else setZoomIndex(0);
+        return;
+      }
       const media = player.current;
       if (!action || !media) return;
       event.preventDefault();
@@ -302,7 +342,7 @@ export function StoryTimeline({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [src]);
+  }, []);
 
   const peaks = useRenderPeaks(timeline.measured ? draft.output : '', timeline.total);
 
@@ -354,6 +394,59 @@ export function StoryTimeline({
   const seek = (seconds: number) => {
     if (canSeek) requestPlaybackSeek(STORY_PLAYBACK, Math.max(0, Math.min(seconds, total)));
   };
+  // Roles, as in Final Cut: mute or solo a speaker's lane while previewing.
+  // Clips play one after another, so silencing the player across a muted
+  // role's clips silences just that role; renders always include everyone.
+  const [muted, setMuted] = useState<ReadonlySet<string>>(() => new Set());
+  const [solo, setSolo] = useState<ReadonlySet<string>>(() => new Set());
+  const flip = (set: ReadonlySet<string>, role: string) => {
+    const next = new Set(set);
+    if (!next.delete(role)) next.add(role);
+    return next;
+  };
+  const roles = useMemo<RoleControls>(
+    () => ({
+      muted,
+      solo,
+      audible: (role) => roleAudible(role, muted, solo),
+      onMute: (role) => setMuted((set) => flip(set, role)),
+      onSolo: (role) => setSolo((set) => flip(set, role)),
+    }),
+    [muted, solo],
+  );
+  // Clip times only match the audio once measured; until then roles can't be silenced.
+  const silencing = canSeek && (muted.size > 0 || solo.size > 0);
+  const audibleAt = (seconds: number) => {
+    const clip = clipAt(timeline.clips, seconds);
+    return !clip || roles.audible(rowOf(clip.character));
+  };
+  const silent = silencing && !audibleAt(time);
+  const silencedByRole = useRef(false);
+  useEffect(() => {
+    const media = player.current;
+    if (!media) return;
+    if (silent && !media.muted) {
+      media.muted = true;
+      silencedByRole.current = true;
+    } else if (!silent && silencedByRole.current) {
+      media.muted = false;
+      silencedByRole.current = false;
+    }
+  }, [silent]);
+  useEffect(
+    () => () => {
+      if (silencedByRole.current && player.current) player.current.muted = false;
+    },
+    [],
+  );
+
+  const skimAudio = useSkimAudio(canSeek ? src : null);
+  const onSkim = (seconds: number | null) => {
+    // While the render plays, the skimmer only shows where you point.
+    if (seconds === null || !player.current?.paused || !audibleAt(seconds)) skimAudio.stop();
+    else skimAudio.skim(seconds);
+  };
+
   const zoomBy = (delta: number) =>
     setZoomIndex((index) => Math.max(0, Math.min(ZOOM_LEVELS.length - 1, index + delta)));
   const onKeyDown = (event: KeyboardEvent<HTMLElement>) => {
@@ -392,6 +485,14 @@ export function StoryTimeline({
         </span>
         {!timeline.measured && <InfoTip text={t('stories.timelineEstimate')} />}
         {src && <InfoTip text={t('stories.transportKeys')} />}
+        {silencing && (
+          <span
+            data-slot="timeline-preview-only"
+            className="ms-1 text-[11px] text-muted-foreground"
+          >
+            <InfoTip text={t('stories.previewMuted')} />
+          </span>
+        )}
         {changed > 0 && (
           <span
             data-slot="timeline-changed"
@@ -404,6 +505,18 @@ export function StoryTimeline({
         <span className="flex-1" />
         {open && (
           <>
+            <IconAction
+              label={t(skimming ? 'stories.skimOff' : 'stories.skimOn')}
+              icon={ScanLineIcon}
+              variant={skimming ? 'secondary' : 'ghost'}
+              onClick={toggleSkimming}
+            />
+            <IconAction
+              label={t('stories.fitTimeline')}
+              icon={FoldHorizontalIcon}
+              disabled={zoomIndex === 0}
+              onClick={() => setZoomIndex(0)}
+            />
             <IconAction
               label={t('trimmer.zoom_out')}
               icon={ZoomOutIcon}
@@ -431,7 +544,7 @@ export function StoryTimeline({
           />
         </div>
       )}
-      {open && timeline.clips.length > 0 && (
+      {shown && (
         <>
           <div
             role="separator"
@@ -461,6 +574,10 @@ export function StoryTimeline({
             rowOf={rowOf}
             textOf={textOf}
             peaks={peaks}
+            roles={canSeek ? roles : undefined}
+            skimming={skimming}
+            onSkim={onSkim}
+            onMove={onMoveLine}
             onSeek={seek}
             onClip={(clip) => {
               // Estimated positions don't match the audio, so only select the line.

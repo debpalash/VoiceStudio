@@ -1898,7 +1898,7 @@
     "showTimeline": "Zaman çizelgesini göster",
     "hideTimeline": "Zaman çizelgesini gizle",
     "resizeTimeline": "Zaman çizelgesini yeniden boyutlandır",
-    "transportKeys": "Tuşlar: Boşluk oynat/duraklat · J 5 sn geri · K duraklat · L oynat, tekrar daha hızlı · Home/End",
+    "transportKeys": "Tuşlar: Boşluk oynat/duraklat · J 5 sn geri · K duraklat · L oynat, tekrar daha hızlı · Home/End · S gezinme · Shift+Z sığdır · satırını taşımak için klibi sürükleyin veya Alt+←/→",
     "lineChanged": "Son oluşturmadan beri değişti",
     "changedSinceRender": "Son oluşturmadan beri değişen satırlar: {{count}}",
     "inspector": "Denetçi",
@@ -1913,7 +1913,15 @@
     "splitMode": "Şuna göre böl",
     "split_chapters": "Bölümler",
     "split_paragraphs": "Paragraflar",
-    "split_sentences": "Cümleler"
+    "split_sentences": "Cümleler",
+    "skimOn": "Gezinmeyi aç (S)",
+    "skimOff": "Gezinmeyi kapat (S)",
+    "fitTimeline": "Hikâyeyi görünüme sığdır (Shift+Z)",
+    "muteRole": "Önizlemede {{name}} sesini kapat",
+    "unmuteRole": "{{name}} sesini aç",
+    "soloRole": "Önizlemede yalnızca {{name}}",
+    "unsoloRole": "{{name}} solosunu bitir",
+    "previewMuted": "Sessiz ve solo roller yalnızca önizlemeye uygulanır; işlemeler tüm konuşmacıları içerir."
   },
   "audiobook": {
     "cast": "Kadro",

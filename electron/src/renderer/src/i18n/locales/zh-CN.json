@@ -1898,7 +1898,7 @@
     "showTimeline": "显示时间线",
     "hideTimeline": "隐藏时间线",
     "resizeTimeline": "调整时间线大小",
-    "transportKeys": "快捷键：空格 播放/暂停 · J 后退 5 秒 · K 暂停 · L 播放，再按加速 · Home/End",
+    "transportKeys": "快捷键：空格 播放/暂停 · J 后退 5 秒 · K 暂停 · L 播放，再按加速 · Home/End · S 浏览试听 · Shift+Z 适合视图 · 拖动片段或按 Alt+←/→ 移动其所在行",
     "lineChanged": "自上次生成后已更改",
     "changedSinceRender": "自上次生成后更改的行：{{count}}",
     "inspector": "检查器",
@@ -1913,7 +1913,15 @@
     "split_chapters": "章节",
     "split_paragraphs": "段落",
     "split_sentences": "句子",
-    "global_speed_hint": "适用于未单独设置语速的所有台词"
+    "global_speed_hint": "适用于未单独设置语速的所有台词",
+    "skimOn": "开启浏览试听 (S)",
+    "skimOff": "关闭浏览试听 (S)",
+    "fitTimeline": "使故事适合视图 (Shift+Z)",
+    "muteRole": "在预览中将{{name}}静音",
+    "unmuteRole": "取消{{name}}的静音",
+    "soloRole": "在预览中独奏{{name}}",
+    "unsoloRole": "取消{{name}}的独奏",
+    "previewMuted": "静音和独奏仅作用于预览；渲染始终包含所有说话人。"
   },
   "audiobook": {
     "cast_hint": "将脚本中的每个 [voice:NAME] 映射到一个声音。",

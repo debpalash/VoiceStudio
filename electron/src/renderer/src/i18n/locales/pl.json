@@ -1914,7 +1914,7 @@
     "showTimeline": "Pokaż oś czasu",
     "hideTimeline": "Ukryj oś czasu",
     "resizeTimeline": "Zmień rozmiar osi czasu",
-    "transportKeys": "Klawisze: Spacja odtwórz/pauza · J 5 s wstecz · K pauza · L odtwórz, ponownie szybciej · Home/End",
+    "transportKeys": "Klawisze: Spacja odtwórz/pauza · J 5 s wstecz · K pauza · L odtwórz, ponownie szybciej · Home/End · S skimming · Shift+Z dopasuj · przeciągnij klip lub Alt+←/→, aby przenieść jego linię",
     "lineChanged": "Zmieniono od ostatniego renderu",
     "changedSinceRender": "Linie zmienione od ostatniego renderu: {{count}}",
     "inspector": "Inspektor",
@@ -1931,7 +1931,15 @@
     "splitMode": "Podziel według",
     "split_chapters": "Rozdziały",
     "split_paragraphs": "Akapity",
-    "split_sentences": "Zdania"
+    "split_sentences": "Zdania",
+    "skimOn": "Włącz skimming (S)",
+    "skimOff": "Wyłącz skimming (S)",
+    "fitTimeline": "Dopasuj historię do widoku (Shift+Z)",
+    "muteRole": "Wycisz {{name}} w podglądzie",
+    "unmuteRole": "Wyłącz wyciszenie {{name}}",
+    "soloRole": "Solo {{name}} w podglądzie",
+    "unsoloRole": "Wyłącz solo {{name}}",
+    "previewMuted": "Wyciszenie i solo dotyczą tylko podglądu; render zawiera wszystkich mówców."
   },
   "audiobook": {
     "cast": "Obsada",

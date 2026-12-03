@@ -1899,7 +1899,7 @@
     "showTimeline": "Tijdlijn tonen",
     "hideTimeline": "Tijdlijn verbergen",
     "resizeTimeline": "Tijdlijn vergroten of verkleinen",
-    "transportKeys": "Toetsen: Spatie afspelen/pauze · J 5 s terug · K pauze · L afspelen, nogmaals sneller · Home/End",
+    "transportKeys": "Toetsen: Spatie afspelen/pauze · J 5 s terug · K pauze · L afspelen, nogmaals sneller · Home/End · S skimmen · Shift+Z passend · sleep een clip, of Alt+←/→, om de regel te verplaatsen",
     "lineChanged": "Gewijzigd sinds de laatste generatie",
     "changedSinceRender": "Regels gewijzigd sinds de laatste generatie: {{count}}",
     "inspector": "Inspector",
@@ -1913,7 +1913,15 @@
     "recovery_title": "Onderbroken verhaal",
     "splitMode": "Splitsen op",
     "split_chapters": "Hoofdstukken",
-    "split_sentences": "Zinnen"
+    "split_sentences": "Zinnen",
+    "skimOn": "Skimmen aanzetten (S)",
+    "skimOff": "Skimmen uitzetten (S)",
+    "fitTimeline": "Verhaal passend maken (Shift+Z)",
+    "muteRole": "{{name}} dempen in voorbeeld",
+    "unmuteRole": "Demping van {{name}} opheffen",
+    "soloRole": "{{name}} solo in voorbeeld",
+    "unsoloRole": "Solo van {{name}} stoppen",
+    "previewMuted": "Gedempte en solo-rollen gelden alleen voor het voorbeeld; renders bevatten alle sprekers."
   },
   "audiobook": {
     "cast": "Cast",

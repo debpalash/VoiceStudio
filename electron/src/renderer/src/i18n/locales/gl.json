@@ -2087,7 +2087,7 @@
     "showTimeline": "Amosar a liña de tempo",
     "hideTimeline": "Ocultar a liña de tempo",
     "resizeTimeline": "Cambiar o tamaño da liña de tempo",
-    "transportKeys": "Teclas: Espazo reproducir/pausa · J atrás 5 s · K pausa · L reproducir, outra vez máis rápido · Inicio/Fin",
+    "transportKeys": "Teclas: Espazo reproducir/pausa · J atrás 5 s · K pausa · L reproducir, outra vez máis rápido · Inicio/Fin · S skimming · Maiús+Z axustar · arrastra un clip, ou Alt+←/→, para mover a súa liña",
     "lineChanged": "Cambiada desde a última xeración",
     "changedSinceRender": "Liñas cambiadas desde a última xeración: {{count}}",
     "inspector": "Inspector",
@@ -2098,7 +2098,15 @@
     "mergeNextHint": "Combina liñas contiguas co mesmo falante, a mesma voz substitutiva e o mesmo axuste de velocidade.",
     "autocastDone_one": "Emite automaticamente {{lines}} liñas con {{count}} voz",
     "autocastDone_other": "Transmite automaticamente {{lines}} liñas en {{count}} voces",
-    "recovery_title": "Historia interrompida"
+    "recovery_title": "Historia interrompida",
+    "skimOn": "Activar o skimming (S)",
+    "skimOff": "Desactivar o skimming (S)",
+    "fitTimeline": "Axustar a historia á vista (Maiús+Z)",
+    "muteRole": "Silenciar a {{name}} na vista previa",
+    "unmuteRole": "Activar o son de {{name}}",
+    "soloRole": "Solo de {{name}} na vista previa",
+    "unsoloRole": "Quitar o solo de {{name}}",
+    "previewMuted": "Os papeis silenciados e en solo só afectan á vista previa; as renderizacións inclúen todas as voces."
   },
   "audiobook": {
     "cast": "Cast",

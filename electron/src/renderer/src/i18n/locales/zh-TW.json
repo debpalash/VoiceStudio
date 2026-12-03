@@ -1899,7 +1899,7 @@
     "showTimeline": "顯示時間軸",
     "hideTimeline": "隱藏時間軸",
     "resizeTimeline": "調整時間軸大小",
-    "transportKeys": "快速鍵：空白鍵 播放/暫停 · J 倒退 5 秒 · K 暫停 · L 播放，再按加速 · Home/End",
+    "transportKeys": "快速鍵：空白鍵 播放/暫停 · J 倒退 5 秒 · K 暫停 · L 播放，再按加速 · Home/End · S 瀏覽試聽 · Shift+Z 符合檢視 · 拖曳片段或按 Alt+←/→ 移動其所在行",
     "lineChanged": "自上次生成後已變更",
     "changedSinceRender": "自上次生成後變更的行：{{count}}",
     "inspector": "檢查器",
@@ -1913,7 +1913,15 @@
     "recovery_title": "中斷的故事",
     "split_chapters": "章節",
     "split_paragraphs": "段落",
-    "split_sentences": "句子"
+    "split_sentences": "句子",
+    "skimOn": "開啟瀏覽試聽 (S)",
+    "skimOff": "關閉瀏覽試聽 (S)",
+    "fitTimeline": "讓故事符合檢視 (Shift+Z)",
+    "muteRole": "在預覽中將{{name}}靜音",
+    "unmuteRole": "取消{{name}}的靜音",
+    "soloRole": "在預覽中獨奏{{name}}",
+    "unsoloRole": "取消{{name}}的獨奏",
+    "previewMuted": "靜音與獨奏只作用於預覽；算繪一律包含所有說話者。"
   },
   "audiobook": {
     "cast": "配音角色",

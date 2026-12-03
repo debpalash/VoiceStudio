@@ -2087,7 +2087,7 @@
     "showTimeline": "Show timeline",
     "hideTimeline": "Hide timeline",
     "resizeTimeline": "Resize timeline",
-    "transportKeys": "Keys: Space play/pause · J back 5 s · K pause · L play, again for faster · Home/End",
+    "transportKeys": "Keys: Space play/pause · J back 5 s · K pause · L play, again for faster · Home/End · S skimming · Shift+Z fit · drag a clip, or Alt+←/→, to move its line",
     "lineChanged": "Changed since the last render",
     "changedSinceRender": "Lines changed since the last render: {{count}}",
     "inspector": "Inspector",
@@ -2098,7 +2098,15 @@
     "mergeNextHint": "Merge adjacent lines with the same speaker, voice override and speed setting.",
     "autocastDone_one": "Auto-cast {{lines}} lines with {{count}} voice",
     "autocastDone_other": "Auto-cast {{lines}} lines across {{count}} voices",
-    "recovery_title": "Interrupted story"
+    "recovery_title": "Interrupted story",
+    "skimOn": "Turn skimming on (S)",
+    "skimOff": "Turn skimming off (S)",
+    "fitTimeline": "Fit the story in view (Shift+Z)",
+    "muteRole": "Mute {{name}} in preview",
+    "unmuteRole": "Unmute {{name}}",
+    "soloRole": "Solo {{name}} in preview",
+    "unsoloRole": "Stop soloing {{name}}",
+    "previewMuted": "Muted and soloed roles apply to preview only; renders include every speaker."
   },
   "audiobook": {
     "cast": "Cast",

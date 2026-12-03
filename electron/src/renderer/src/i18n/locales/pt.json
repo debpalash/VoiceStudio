@@ -1900,7 +1900,7 @@
     "showTimeline": "Mostrar linha do tempo",
     "hideTimeline": "Ocultar linha do tempo",
     "resizeTimeline": "Redimensionar linha do tempo",
-    "transportKeys": "Teclas: Espaço reproduzir/pausar · J recuar 5 s · K pausar · L reproduzir, de novo mais rápido · Home/End",
+    "transportKeys": "Teclas: Espaço reproduzir/pausar · J recuar 5 s · K pausar · L reproduzir, de novo mais rápido · Home/End · S skimming · Shift+Z ajustar · arraste um clipe, ou Alt+←/→, para mover a linha",
     "lineChanged": "Alterada desde a última geração",
     "changedSinceRender": "Linhas alteradas desde a última geração: {{count}}",
     "inspector": "Inspetor",
@@ -1915,7 +1915,15 @@
     "splitMode": "Dividir por",
     "split_chapters": "Capítulos",
     "split_paragraphs": "Parágrafos",
-    "split_sentences": "Frases"
+    "split_sentences": "Frases",
+    "skimOn": "Ativar o skimming (S)",
+    "skimOff": "Desativar o skimming (S)",
+    "fitTimeline": "Ajustar a história à vista (Shift+Z)",
+    "muteRole": "Silenciar {{name}} na pré-visualização",
+    "unmuteRole": "Reativar o som de {{name}}",
+    "soloRole": "Solo de {{name}} na pré-visualização",
+    "unsoloRole": "Parar o solo de {{name}}",
+    "previewMuted": "Funções silenciadas e em solo valem só para a pré-visualização; as renderizações incluem todas as vozes."
   },
   "audiobook": {
     "cast": "Elenco",

@@ -1878,7 +1878,7 @@
     "showTimeline": "타임라인 표시",
     "hideTimeline": "타임라인 숨기기",
     "resizeTimeline": "타임라인 크기 조정",
-    "transportKeys": "키: Space 재생/일시정지 · J 5초 뒤로 · K 일시정지 · L 재생, 다시 누르면 빠르게 · Home/End",
+    "transportKeys": "키: Space 재생/일시정지 · J 5초 뒤로 · K 일시정지 · L 재생, 다시 누르면 빠르게 · Home/End · S 스키밍 · Shift+Z 맞추기 · 클립을 드래그하거나 Alt+←/→로 줄 이동",
     "lineChanged": "마지막 생성 이후 변경됨",
     "changedSinceRender": "마지막 생성 이후 변경된 줄: {{count}}",
     "inspector": "검사기",
@@ -1913,7 +1913,15 @@
     "resetInlineVoice": "줄의 음성으로 초기화",
     "splitIntoTracks": "줄 단위로 나누기",
     "stemsDone": "등장인물 분리 트랙 {{count}}개를 내보냈습니다",
-    "subtitle": "등장인물마다 음성을 지정하는 멀티트랙 오디오북"
+    "subtitle": "등장인물마다 음성을 지정하는 멀티트랙 오디오북",
+    "skimOn": "스키밍 켜기 (S)",
+    "skimOff": "스키밍 끄기 (S)",
+    "fitTimeline": "이야기 전체 맞추기 (Shift+Z)",
+    "muteRole": "미리 듣기에서 {{name}} 음소거",
+    "unmuteRole": "{{name}} 음소거 해제",
+    "soloRole": "미리 듣기에서 {{name}} 솔로",
+    "unsoloRole": "{{name}} 솔로 해제",
+    "previewMuted": "음소거와 솔로는 미리 듣기에만 적용되며, 렌더에는 모든 화자가 포함됩니다."
   },
   "audiobook": {
     "cast": "캐스트",
