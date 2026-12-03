@@ -21,6 +21,7 @@ import { ApiError, apiPath, describeError } from '@/lib/api/client';
 import { convertSpeech, type ConvertResult } from '@/lib/api/convert';
 import { queryKeys } from '@/lib/query';
 import { beginAppActivity } from '@/lib/app-activity';
+import { revokeObjectUrl } from '@/lib/audio/object-url';
 
 // Containers the backend can swap the voice in (#3750). WebM stays audio.
 const VIDEO_PATTERN = /\.(mp4|mov|m4v|mkv)$/i;
@@ -38,8 +39,15 @@ export function ConvertVoice() {
       b.available && b.supports_voice_conversion === true && b.routing_status !== 'unavailable',
   );
   const client = useQueryClient();
-  const { file, voice, search, match, keepDelivery: keepDeliveryChoice, language, result } =
-    useConversion();
+  const {
+    file,
+    voice,
+    search,
+    match,
+    keepDelivery: keepDeliveryChoice,
+    language,
+    result,
+  } = useConversion();
   // A video always swaps the voice in place: re-speaking could not stay in sync.
   const video = isVideoFile(file);
   const keepDelivery = keepDeliveryChoice || video;
@@ -86,7 +94,7 @@ export function ConvertVoice() {
     const url = file ? URL.createObjectURL(file) : '';
     setSourceUrl(url);
     return () => {
-      if (url) URL.revokeObjectURL(url);
+      if (url) revokeObjectUrl(url);
     };
   }, [file]);
   useEffect(() => () => request.current?.abort(), []);

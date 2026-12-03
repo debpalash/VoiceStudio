@@ -10,6 +10,9 @@ import {
   resetPlaybackClock,
   usePlaybackSeek,
 } from '@/lib/audio/playback-clock';
+import { holdObjectUrl } from '@/lib/audio/object-url';
+import type { PlaybackKind } from '@/lib/audio/playback-kind';
+import { playInDock } from '@/lib/store/now-playing';
 import { cn } from '@/lib/utils';
 import { formatClock } from './media-clock';
 import {
@@ -31,6 +34,14 @@ export interface WaveformPlayerProps {
   compact?: boolean;
   /** Known clip length in seconds, shown until the audio's own metadata loads. */
   durationHint?: number;
+  /** Seconds to start from once the audio can play. */
+  startTime?: number;
+  /**
+   * What the bottom player calls this clip if the page closes while it plays:
+   * playback then continues there instead of stopping. False for the bottom
+   * player itself.
+   */
+  continueAs?: { title: string; kind?: PlaybackKind } | false;
   onEnded?: () => void;
   onCanPlay?: MediaPlayerProps['onCanPlay'];
   playerRef?: React.RefObject<MediaPlayerInstance | null>;
@@ -127,6 +138,8 @@ export const WaveformPlayer = memo(function WaveformPlayer({
   height = 44,
   compact = false,
   durationHint,
+  startTime,
+  continueAs,
   onEnded,
   onCanPlay,
   playerRef: externalPlayerRef,
@@ -160,6 +173,8 @@ export const WaveformPlayer = memo(function WaveformPlayer({
         height={height}
         compact={compact}
         durationHint={durationHint}
+        startTime={startTime}
+        continueAs={continueAs}
         media={media}
         player={player}
         source={source}
@@ -173,6 +188,8 @@ function WaveformControls({
   height,
   compact,
   durationHint,
+  startTime,
+  continueAs,
   media,
   player,
   source,
@@ -182,6 +199,8 @@ function WaveformControls({
   height: number;
   compact: boolean;
   durationHint?: number;
+  startTime?: number;
+  continueAs?: WaveformPlayerProps['continueAs'];
   media: HTMLMediaElement | null;
   player: React.RefObject<MediaPlayerInstance | null>;
   source: string;
@@ -217,6 +236,43 @@ function WaveformControls({
     resetPlaybackClock(source);
     return () => resetPlaybackClock(source);
   }, [source, src]);
+  // Playback outlives the page: if this player is playing when a navigation
+  // unmounts it, the bottom player picks the clip up where it was. The latest
+  // state is read at unmount; the address is compared to the one last
+  // rendered, so other unmounts (a closed preview, a deleted take) still stop.
+  const latest = useRef({ paused, time, duration: mediaDuration, href: '' });
+  useEffect(() => {
+    latest.current = { paused, time, duration: mediaDuration, href: window.location.href };
+  });
+  const title = continueAs === false ? null : (continueAs?.title ?? t('player.generated_audio'));
+  const kind = (continueAs && continueAs.kind) || 'audio';
+  useEffect(() => {
+    if (title === null) return;
+    return () => {
+      const state = latest.current;
+      if (state.paused || !state.href || window.location.href === state.href) return;
+      playInDock({
+        src,
+        source,
+        title,
+        kind,
+        duration: Number.isFinite(state.duration) && state.duration > 0 ? state.duration : null,
+        startAt: state.time,
+      });
+    };
+  }, [src, source, title, kind]);
+  // A playing blob URL stays valid even if its owner revokes it, so the
+  // hand-off above (and the audio itself) never loses its data mid-play.
+  useEffect(() => {
+    if (paused) return;
+    return holdObjectUrl(src);
+  }, [paused, src]);
+  const started = useRef(false);
+  useEffect(() => {
+    if (started.current || !canPlay || !startTime || !player.current) return;
+    started.current = true;
+    player.current.currentTime = startTime;
+  }, [canPlay, player, startTime]);
   useEffect(() => publishPlaybackClock(source, time, mediaDuration), [mediaDuration, source, time]);
   useEffect(() => {
     if (!seek || !player.current) return;

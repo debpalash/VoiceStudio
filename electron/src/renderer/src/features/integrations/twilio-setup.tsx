@@ -43,6 +43,7 @@ import {
 } from './twilio-parts';
 import './twilio-setup.css';
 import { relaxWhenBackendBusy } from '@/lib/status-polling';
+import { revokeObjectUrl } from '@/lib/audio/object-url';
 
 export const TWILIO_DOCS =
   'https://github.com/debpalash/VoiceStudio/blob/main/docs/integrations/twilio.md';
@@ -274,7 +275,7 @@ export function TwilioSetup({ hero, rail }: IntegrationPanelProps) {
   }, [callsSettings.data, callsDraft, t]);
   useEffect(
     () => () => {
-      if (previewRef.current) URL.revokeObjectURL(previewRef.current);
+      if (previewRef.current) revokeObjectUrl(previewRef.current);
     },
     [],
   );
@@ -975,7 +976,7 @@ export function TwilioSetup({ hero, rail }: IntegrationPanelProps) {
         }),
       });
       const url = URL.createObjectURL(await res.blob());
-      if (previewRef.current) URL.revokeObjectURL(previewRef.current);
+      if (previewRef.current) revokeObjectUrl(previewRef.current);
       previewRef.current = url;
       setPreview(url);
     } catch (reason) {
