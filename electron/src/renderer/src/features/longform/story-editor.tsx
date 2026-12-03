@@ -2,7 +2,7 @@ import { StoryStems } from './story-stems';
 import { previewStoryLine } from './story-preview';
 import { storyVoicesReady } from './story-inputs';
 import { DEFAULT_SPLIT_MODE, splitStoryText, type SplitMode } from '@shared/utils/splitStoryText';
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { buildAutoCast } from '@shared/utils/autoCast';
 import { SAMPLE_STORY_CAST, SAMPLE_STORY_LINES, SAMPLE_STORY_NAME } from '@shared/data/sampleStory';
 import { useTranslation } from 'react-i18next';
@@ -18,7 +18,12 @@ import {
 } from 'lucide-react';
 import { mergePronounCast, pronounCast } from './cast-cleanup';
 import { IconAction, InfoTip } from './story-chips';
-import { clipAt, formatLineTime, STORY_PLAYBACK } from './story-timeline-model';
+import {
+  clipAt,
+  formatLineTime,
+  linesChangedSinceRender,
+  STORY_PLAYBACK,
+} from './story-timeline-model';
 import { trackOf, useStoryTimeline } from './story-timeline';
 import { StoryInspector } from './story-inspector';
 import { usePlaybackValue } from '@/lib/audio/playback-clock';
@@ -210,6 +215,13 @@ export function StoryEditor({
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const selected = draft.lines.find((line) => line.id === selectedId) ?? null;
   const timeline = useStoryTimeline(draft);
+  const changedLines = useMemo(
+    () =>
+      draft.output
+        ? linesChangedSinceRender(draft.lines, draft.globalSpeed, draft.outputScript)
+        : new Set<string>(),
+    [draft.output, draft.lines, draft.globalSpeed, draft.outputScript],
+  );
   const activeId = usePlaybackValue(STORY_PLAYBACK, (clock) =>
     // Only a measured timeline says which line the audio is on.
     draft.output && timeline.measured && clock.time > 0
@@ -385,6 +397,7 @@ export function StoryEditor({
                   showSpeaker={speakerChanges[index]}
                   start={formatLineTime(timeline.starts[index])}
                   active={activeId === line.id}
+                  changed={changedLines.has(line.id)}
                   draft={draft}
                   profiles={profiles}
                   disabled={disabled}

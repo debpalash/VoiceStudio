@@ -9,6 +9,7 @@ vi.mock('./story-stems', () => ({ StoryStems: () => null }));
 vi.mock('@/components/pipeline-failure', () => ({ PipelineFailure: () => null }));
 
 import { sameStoryBlock } from './story-block';
+import { storyTimingKey } from './story-timeline-model';
 import { speakerChangeFlags, StoryEditor } from './story-editor';
 import { castColor } from './cast-color';
 import { blankLongformDraft, type Draft } from './longform-session';
@@ -186,7 +187,10 @@ it('keeps line actions in a labelled toolbar that appears on hover and keyboard 
   expect(toolbars).toHaveLength(2);
   const classes = toolbars[1].className.split(' ');
   expect(classes).toContain('group-hover/block:opacity-100');
-  expect(classes).toContain('group-focus-within/block:opacity-100');
+  // Keyboard focus inside the toolbar shows it; typing in the line does not,
+  // so it never covers the text being written.
+  expect(classes).toContain('focus-within:opacity-100');
+  expect(classes).not.toContain('group-focus-within/block:opacity-100');
   for (const key of ['preview', 'insertPause', 'moveUp', 'moveDown', 'removeLine'])
     within(toolbars[1]).getByRole('button', { name: i18n.t(`stories.${key}`) });
   expect(
@@ -376,4 +380,23 @@ it('keeps the unassigned choice in the inspector when the cast has a Narrator', 
   const speakers = within(inspector).getByRole('group', { name: i18n.t('stories.speaker') });
   fireEvent.click(within(speakers).getByRole('button', { name: i18n.t('stories.defaultVoice') }));
   expect(onChange).toHaveBeenCalledWith({ lines: [{ ...draft.lines[0], character: undefined }] });
+});
+
+it('marks lines that sound different from the last render', () => {
+  const lines = [
+    { id: 'a', text: 'Hello.', profileId: null },
+    { id: 'b', text: 'Hi.', profileId: null },
+  ];
+  const draft = {
+    ...draftWith([lines[0], { ...lines[1], text: 'Hi there.' }]),
+    output: 'story.m4b',
+    outputScript: storyTimingKey(lines, 1),
+  };
+  const { container } = render(
+    <StoryEditor draft={draft} profiles={profiles} disabled={false} onChange={vi.fn()} />,
+  );
+  const marks = container.querySelectorAll('[data-slot="line-changed"]');
+  expect(marks).toHaveLength(1);
+  expect(marks[0].closest('[data-line-id]')?.getAttribute('data-line-id')).toBe('b');
+  expect(marks[0].getAttribute('aria-label')).toBe(i18n.t('stories.lineChanged'));
 });

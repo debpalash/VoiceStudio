@@ -69,6 +69,7 @@ export function StoryBlock({
   showSpeaker = true,
   start,
   active = false,
+  changed = false,
   previewing,
   previewUrl,
   inputRef,
@@ -95,6 +96,8 @@ export function StoryBlock({
   start?: string;
   /** The line the render player is speaking now. */
   active?: boolean;
+  /** The line sounds different from the last render (edited, re-cast or added since). */
+  changed?: boolean;
   previewing: boolean;
   previewUrl: string | null;
   inputRef: (node: HTMLTextAreaElement | null) => void;
@@ -287,7 +290,7 @@ export function StoryBlock({
       data-line-id={line.id}
       data-active={active || undefined}
       className={cn(
-        'group/block relative rounded-lg border border-transparent transition-colors focus-within:border-border/60 focus-within:bg-muted/15 hover:border-border/60 hover:bg-muted/15',
+        'group/block relative rounded-lg border border-transparent transition-colors [contain-intrinsic-size:auto_2.5rem] [content-visibility:auto] focus-within:border-border/60 focus-within:bg-muted/15 hover:border-border/60 hover:bg-muted/15',
         heading
           ? 'px-3 py-1.5'
           : 'grid grid-cols-1 gap-x-3 ps-1 pe-3 py-1 sm:grid-cols-[10rem_minmax(0,1fr)]',
@@ -305,7 +308,16 @@ export function StoryBlock({
         />
       )}
       {!heading && (
-        <div className="flex min-w-0 items-start gap-2 pt-px [contain-intrinsic-size:auto_1.75rem] [content-visibility:auto]">
+        <div className="flex min-w-0 items-start gap-2 pt-px">
+          {changed && (
+            <span
+              role="img"
+              data-slot="line-changed"
+              aria-label={t('stories.lineChanged')}
+              title={t('stories.lineChanged')}
+              className="absolute start-2 top-[0.7rem] size-1.5 rounded-full bg-amber-500"
+            />
+          )}
           <span
             data-slot="line-start"
             title={t('stories.lineStart')}
@@ -316,9 +328,7 @@ export function StoryBlock({
           <span className="min-w-0">{speakerChip}</span>
         </div>
       )}
-      {/* Each column skips layout while off-screen; the row itself is not
-          contained, so the hover toolbar above it is never clipped. */}
-      <div className="min-w-0 [contain-intrinsic-size:auto_1.75rem] [content-visibility:auto]">
+      <div className="min-w-0">
         <AutoSizeTextarea
           inputRef={inputRef}
           aria-label={t(heading ? 'stories.chapterHeading' : 'stories.linePlaceholder')}
@@ -353,10 +363,14 @@ export function StoryBlock({
           </div>
         )}
       </div>
+      {/* Inside the row, which skips layout while off-screen (and so clips
+          anything outside it). Shown on hover and when focus moves into it
+          (Tab from the text), not while typing: it sits over the end of the
+          first line. */}
       <div
         role="toolbar"
         aria-label={t('stories.lineActions')}
-        className="absolute -top-3 end-2 z-10 flex items-center gap-0.5 rounded-lg border border-border/60 bg-background/95 p-0.5 opacity-0 shadow-sm transition-opacity group-focus-within/block:opacity-100 group-hover/block:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100"
+        className="absolute top-0.5 end-2 z-10 flex items-center gap-0.5 rounded-lg border border-border/60 bg-background/95 p-0.5 opacity-0 shadow-sm transition-opacity group-hover/block:opacity-100 focus-within:opacity-100 [@media(hover:none)]:opacity-100"
       >
         {!heading && (
           <>

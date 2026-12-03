@@ -35,25 +35,45 @@ export function estimateLineSeconds(line: Line, globalSpeed: number) {
   return scriptStats(line.text).runtimeSec / speed + pauseMilliseconds(line.text) / 1000;
 }
 
-/**
- * A fingerprint of everything that sets the timing: line order, text, speaker
- * and speed. Saved with a render, so the timeline only maps the render's real
- * durations onto the script it was made from.
- */
-export function storyTimingKey(lines: Line[], globalSpeed: number) {
+/** A short fingerprint of what a line renders as: its text, speaker and speed. */
+function lineKey(line: Line) {
   let hash = 0x811c9dc5;
-  const add = (value: string) => {
+  for (const value of [line.id, line.text, line.character ?? '', String(line.speed ?? '')]) {
     for (let i = 0; i < value.length; i++) hash = Math.imul(hash ^ value.charCodeAt(i), 0x01000193);
     hash = Math.imul(hash ^ 0x1f, 0x01000193);
-  };
-  add(String(globalSpeed));
-  for (const line of lines) {
-    add(line.id);
-    add(line.text);
-    add(line.character ?? '');
-    add(String(line.speed ?? ''));
   }
-  return `story-timing:${lines.length}:${(hash >>> 0).toString(36)}`;
+  return (hash >>> 0).toString(36);
+}
+
+const KEY_PREFIX = 'story-timing:v1:';
+
+/**
+ * A fingerprint of everything that sets the timing: book speed, then each
+ * line's key in order. Saved with a render, so the timeline only maps the
+ * render's real durations onto the script it was made from, and the editor
+ * can tell which lines changed since.
+ */
+export function storyTimingKey(lines: Line[], globalSpeed: number) {
+  return KEY_PREFIX + globalSpeed + ':' + lines.map(lineKey).join(',');
+}
+
+/**
+ * Ids of lines that would sound different from the render saved with
+ * `renderKey`: edited, re-cast, re-timed or added since. Every line counts as
+ * changed after a book speed change. Empty when there is no key to compare
+ * (no render, or one saved before keys existed).
+ */
+export function linesChangedSinceRender(lines: Line[], globalSpeed: number, renderKey: string) {
+  const changed = new Set<string>();
+  if (!renderKey.startsWith(KEY_PREFIX)) return changed;
+  const [speed, keys = ''] = renderKey.slice(KEY_PREFIX.length).split(':');
+  const rendered = new Set(keys ? keys.split(',') : []);
+  const sameSpeed = speed === String(globalSpeed);
+  for (const line of lines) {
+    if (isChapterLine(line.text)) continue;
+    if (!sameSpeed || !rendered.has(lineKey(line))) changed.add(line.id);
+  }
+  return changed;
 }
 
 function chapterSeconds(chapter: AudiobookRenderChapter) {
@@ -135,6 +155,37 @@ export function storyTimeline(
     at += length;
   });
   return { clips, starts, total: at, measured };
+}
+
+/** A render's loudness outline from /audio-peaks: `peaks` (0-100) evenly spread over `duration`. */
+export interface RenderPeaks {
+  duration: number;
+  peaks: number[];
+}
+
+/** Peaks per second requested for a render: enough detail at the deepest zoom. */
+export function peakBuckets(seconds: number) {
+  return Math.max(200, Math.min(20000, Math.round(seconds * 20)));
+}
+
+/**
+ * The outline of `[start, end)` of the render in `bins` columns, each the
+ * loudest peak it covers, for drawing a clip's waveform.
+ */
+export function clipOutline(render: RenderPeaks, start: number, end: number, bins: number) {
+  const { peaks, duration } = render;
+  if (!peaks.length || duration <= 0 || end <= start || bins < 1) return [];
+  const perSecond = peaks.length / duration;
+  const from = Math.max(0, Math.floor(start * perSecond));
+  const to = Math.min(peaks.length, Math.max(from + 1, Math.ceil(end * perSecond)));
+  const count = Math.max(1, Math.min(bins, to - from));
+  return Array.from({ length: count }, (_, i) => {
+    let loudest = 0;
+    const a = from + Math.floor((i * (to - from)) / count);
+    const b = from + Math.floor(((i + 1) * (to - from)) / count);
+    for (let k = a; k < Math.max(b, a + 1); k++) loudest = Math.max(loudest, peaks[k] ?? 0);
+    return loudest;
+  });
 }
 
 /** The clip playing at `time`, or null between and after clips. */

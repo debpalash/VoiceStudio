@@ -2,7 +2,27 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import i18n from '@/i18n';
 
-vi.mock('@/components/waveform-player', () => ({ WaveformPlayer: () => null }));
+const media = vi.hoisted(() => ({
+  paused: true,
+  currentTime: 30,
+  duration: 120,
+  playbackRate: 1,
+  play: vi.fn(),
+  pause: vi.fn(),
+}));
+const api = vi.hoisted(() => ({
+  apiJson: vi.fn((..._args: unknown[]): Promise<unknown> => new Promise(() => {})),
+}));
+vi.mock('@/lib/api/client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/lib/api/client')>()),
+  apiJson: api.apiJson,
+}));
+vi.mock('@/components/waveform-player', () => ({
+  WaveformPlayer: ({ playerRef }: { playerRef?: { current: unknown } }) => {
+    if (playerRef) playerRef.current = media;
+    return null;
+  },
+}));
 
 import {
   getPlaybackSeek,
@@ -10,13 +30,15 @@ import {
   resetPlaybackClock,
 } from '@/lib/audio/playback-clock';
 import { blankLongformDraft, type Draft } from './longform-session';
-import { StoryTimeline } from './story-timeline';
+import { StoryTimeline, transportAction } from './story-timeline';
 import { MIN_LABELLED_CLIP, rulerStep, TRACK_LABEL_WIDTH } from './story-timeline-tracks';
 import {
   clipAt,
   formatLineTime,
   STORY_PLAYBACK,
   storyTimeline,
+  clipOutline,
+  linesChangedSinceRender,
   storyTimingKey,
 } from './story-timeline-model';
 
@@ -252,4 +274,92 @@ it('ends a resize drag when the pointer is cancelled', () => {
   fireEvent.pointerMove(handle, { pointerId: 1, clientY: 300 });
   expect(height()).toBe(start + 50);
   localStorage.removeItem('voicestudio.stories.timelineHeight');
+});
+
+it('maps editing-suite keys, leaving fields, buttons and modified keys alone', () => {
+  const key = (k: string, target: Element = document.body, mods = {}) =>
+    transportAction({ key: k, target, altKey: false, ctrlKey: false, metaKey: false, ...mods });
+  expect([' ', 'k', 'J', 'l', 'Home', 'End', 'x'].map((k) => key(k))).toEqual([
+    'toggle',
+    'pause',
+    'back',
+    'forward',
+    'start',
+    'end',
+    null,
+  ]);
+  expect(key('k', document.createElement('textarea'))).toBeNull();
+  expect(key(' ', document.createElement('button'))).toBeNull();
+  expect(key('j', document.body, { ctrlKey: true })).toBeNull();
+});
+
+it('drives the render from the keyboard', () => {
+  Object.assign(media, { paused: true, currentTime: 30, playbackRate: 1 });
+  media.play.mockImplementation(() => {
+    media.paused = false;
+    return Promise.resolve();
+  });
+  media.pause.mockImplementation(() => {
+    media.paused = true;
+  });
+  const draft = blankLongformDraft();
+  draft.lines = [{ id: 'a', text: words(10), profileId: null }];
+  render(<StoryTimeline draft={draft} src="/api/audio/story.m4b" />);
+  fireEvent.keyDown(document.body, { key: ' ' });
+  expect(media.play).toHaveBeenCalledOnce();
+  fireEvent.keyDown(document.body, { key: 'l' });
+  expect(media.playbackRate).toBe(1.5);
+  fireEvent.keyDown(document.body, { key: 'j' });
+  expect(media.currentTime).toBe(25);
+  fireEvent.keyDown(document.body, { key: 'k' });
+  expect(media.paused).toBe(true);
+  expect(media.playbackRate).toBe(1);
+  fireEvent.keyDown(document.body, { key: 'End' });
+  expect(media.currentTime).toBe(120);
+});
+
+it('names the lines that changed since the render', () => {
+  const lines = [line('h', '# One'), line('a', 'Hello.'), line('b', 'Hi.'), line('c', 'Bye.')];
+  const key = storyTimingKey(lines, 1);
+  expect([...linesChangedSinceRender(lines, 1, key)]).toEqual([]);
+  const edited = [
+    lines[0],
+    { ...lines[1], text: 'Hello there.' },
+    { ...lines[2], character: 'jan' },
+    { ...lines[3], speed: 1.2 },
+    line('d', 'New.'),
+  ];
+  expect([...linesChangedSinceRender(edited, 1, key)]).toEqual(['a', 'b', 'c', 'd']);
+  // A book speed change re-times every line; reordering alone changes none.
+  expect([...linesChangedSinceRender(lines, 1.1, key)]).toEqual(['a', 'b', 'c']);
+  expect([...linesChangedSinceRender([lines[2], lines[1]], 1, key)]).toEqual([]);
+  // No key (no render, or one saved before keys existed): nothing to compare.
+  expect(linesChangedSinceRender(edited, 1, '').size).toBe(0);
+});
+
+it('outlines a clip from the loudest peak in each column', () => {
+  const render = { duration: 4, peaks: [10, 80, 20, 40, 0, 0, 90, 5] };
+  expect(clipOutline(render, 0, 2, 2)).toEqual([80, 40]);
+  expect(clipOutline(render, 3, 4, 10)).toEqual([90, 5]);
+  expect(clipOutline(render, 2, 2, 4)).toEqual([]);
+});
+
+it('draws the render waveform in clips once their timing matches the audio', async () => {
+  api.apiJson.mockResolvedValue({ duration: 100, peaks: Array.from({ length: 2000 }, () => 50) });
+  const draft = blankLongformDraft();
+  draft.lines = [
+    { id: 'a', text: words(150), profileId: null },
+    { id: 'b', text: words(150), profileId: null },
+  ];
+  draft.output = 'story_1.m4b';
+  draft.outputScript = storyTimingKey(draft.lines, 1);
+  draft.outputChapters = [{ title: 'Story', status: 'done', duration_s: 100 }];
+  const { container } = render(<StoryTimeline draft={draft} src="/api/audio/story_1.m4b" />);
+  await screen.findAllByRole('button', { name: /word/ });
+  await act(async () => {});
+  expect(api.apiJson).toHaveBeenCalledWith(
+    '/audio-peaks/story_1.m4b?buckets=2000',
+    expect.objectContaining({ signal: expect.any(AbortSignal) }),
+  );
+  expect(container.querySelectorAll('[data-slot="clip-wave"]')).toHaveLength(2);
 });

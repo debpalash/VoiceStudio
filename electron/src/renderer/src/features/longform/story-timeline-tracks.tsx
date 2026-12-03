@@ -1,5 +1,10 @@
 import { useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
-import { formatLineTime, type TimelineClip } from './story-timeline-model';
+import {
+  clipOutline,
+  formatLineTime,
+  type RenderPeaks,
+  type TimelineClip,
+} from './story-timeline-model';
 
 /** Width of the speaker-name column, in pixels. */
 export const TRACK_LABEL_WIDTH = 112;
@@ -39,7 +44,10 @@ export function TimelineTracks({
   textOf,
   onSeek,
   onClip,
+  peaks,
 }: {
+  /** The render's loudness outline, drawn inside clips when they match the audio. */
+  peaks?: RenderPeaks | null;
   tracks: TrackRow[];
   clips: TimelineClip[];
   total: number;
@@ -174,7 +182,12 @@ export function TimelineTracks({
                       onClip(clip);
                     }}
                   >
-                    {width >= MIN_LABELLED_CLIP ? text : null}
+                    {peaks && width >= 6 && (
+                      <ClipWave
+                        values={clipOutline(peaks, clip.start, clip.end, Math.floor(width / 2))}
+                      />
+                    )}
+                    {width >= MIN_LABELLED_CLIP ? <span className="relative">{text}</span> : null}
                   </button>
                 );
               })}
@@ -191,5 +204,27 @@ export function TimelineTracks({
         )}
       </div>
     </div>
+  );
+}
+
+/** A clip's slice of the render waveform, mirrored around the middle like an editor's clip. */
+function ClipWave({ values }: { values: number[] }) {
+  if (!values.length) return null;
+  const d = values
+    .map((value, i) => {
+      const half = Math.max(1, value) / 2;
+      return `M${i + 0.5} ${50 - half}V${50 + half}`;
+    })
+    .join('');
+  return (
+    <svg
+      aria-hidden="true"
+      data-slot="clip-wave"
+      className="pointer-events-none absolute inset-0 size-full text-foreground/45"
+      viewBox={`0 0 ${values.length} 100`}
+      preserveAspectRatio="none"
+    >
+      <path d={d} stroke="currentColor" strokeWidth={1} vectorEffect="non-scaling-stroke" />
+    </svg>
   );
 }

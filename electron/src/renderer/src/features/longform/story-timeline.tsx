@@ -17,6 +17,8 @@ import {
   ZoomOutIcon,
 } from 'lucide-react';
 import { WaveformPlayer } from '@/components/waveform-player';
+import { apiJson } from '@/lib/api/client';
+import type { MediaPlayerInstance } from '@/components/media-player';
 import { requestPlaybackSeek, usePlaybackValue } from '@/lib/audio/playback-clock';
 import { castColor, isNarrator } from './cast-color';
 import { IconAction, InfoTip } from './story-chips';
@@ -26,6 +28,9 @@ import {
   STORY_PLAYBACK,
   storyTimeline,
   type StoryTimeline as Timeline,
+  linesChangedSinceRender,
+  peakBuckets,
+  type RenderPeaks,
 } from './story-timeline-model';
 import type { Draft } from './longform-session';
 
@@ -76,6 +81,78 @@ export function useStoryTimeline(draft: Draft): Timeline {
   );
 }
 
+const peaksCache = new Map<string, RenderPeaks>();
+
+/**
+ * The render's loudness outline from the backend (decoded there at a low
+ * rate, so a long render costs the browser nothing), or null while loading,
+ * on failure, or with no render. Cached per render and detail level.
+ */
+export function useRenderPeaks(output: string, seconds: number) {
+  const buckets = peakBuckets(seconds);
+  const key = output ? `${output}|${buckets}` : '';
+  const [loaded, setLoaded] = useState<{ key: string; peaks: RenderPeaks } | null>(null);
+  useEffect(() => {
+    if (!key || peaksCache.has(key)) return;
+    const controller = new AbortController();
+    apiJson<RenderPeaks>(`/audio-peaks/${encodeURIComponent(output)}?buckets=${buckets}`, {
+      signal: controller.signal,
+    })
+      .then((peaks) => {
+        if (!Array.isArray(peaks?.peaks) || !(peaks.duration > 0)) return;
+        peaksCache.set(key, peaks);
+        setLoaded({ key, peaks });
+      })
+      // The waveform is decoration: without it the clips still work.
+      .catch(() => {});
+    return () => controller.abort();
+  }, [key, output, buckets]);
+  if (!key) return null;
+  return peaksCache.get(key) ?? (loaded?.key === key ? loaded.peaks : null);
+}
+
+export type TransportAction = 'toggle' | 'pause' | 'back' | 'forward' | 'start' | 'end';
+
+/**
+ * The editing-suite key for a keydown, or null. Keys typed into a field, or
+ * with a modifier held, stay with the field and the app.
+ */
+export function transportAction(event: {
+  key: string;
+  target: EventTarget | null;
+  altKey: boolean;
+  ctrlKey: boolean;
+  metaKey: boolean;
+}): TransportAction | null {
+  if (event.altKey || event.ctrlKey || event.metaKey) return null;
+  const target = event.target as HTMLElement | null;
+  if (target?.closest?.('input, textarea, select, [contenteditable=""], [contenteditable="true"]'))
+    return null;
+  // A focused button or link already acts on Space.
+  if (event.key === ' ' && target?.closest?.('button, a, [role="button"], [role="slider"]'))
+    return null;
+  switch (event.key.toLowerCase()) {
+    case ' ':
+      return 'toggle';
+    case 'k':
+      return 'pause';
+    case 'j':
+      return 'back';
+    case 'l':
+      return 'forward';
+    case 'home':
+      return 'start';
+    case 'end':
+      return 'end';
+    default:
+      return null;
+  }
+}
+
+/** Playback speeds L steps through while playing, as in editing suites. */
+const SHUTTLE_RATES = [1, 1.5, 2] as const;
+const JUMP_BACK_SECONDS = 5;
+
 /**
  * The track a line sits on. Lines with no (or a removed) speaker are read in
  * the default voice, which the script labels Narrator, so they share the
@@ -116,6 +193,13 @@ export function StoryTimeline({
 }) {
   const { t } = useTranslation();
   const timeline = useStoryTimeline(draft);
+  const changed = useMemo(
+    () =>
+      draft.output
+        ? linesChangedSinceRender(draft.lines, draft.globalSpeed, draft.outputScript).size
+        : 0,
+    [draft.output, draft.lines, draft.globalSpeed, draft.outputScript],
+  );
   const time = usePlaybackValue(STORY_PLAYBACK, (clock) => clock.time);
   const [open, setOpen] = useState(true);
   const [zoomIndex, setZoomIndex] = useState(0);
@@ -140,6 +224,44 @@ export function StoryTimeline({
     [draft.lines],
   );
   const textOf = useCallback((id: string) => lineText.get(id) ?? '', [lineText]);
+
+  // Editing-suite keys for the render: Space plays or pauses, J jumps back,
+  // K pauses, L plays (again for faster), Home/End go to either end.
+  const player = useRef<MediaPlayerInstance | null>(null);
+  useEffect(() => {
+    if (!src) return;
+    const onKey = (event: globalThis.KeyboardEvent) => {
+      const action = transportAction(event);
+      const media = player.current;
+      if (!action || !media) return;
+      event.preventDefault();
+      if (action === 'toggle') {
+        if (media.paused) void media.play().catch(() => {});
+        else void media.pause();
+      } else if (action === 'pause') {
+        void media.pause();
+        media.playbackRate = 1;
+      } else if (action === 'back') {
+        media.currentTime = Math.max(0, media.currentTime - JUMP_BACK_SECONDS);
+      } else if (action === 'forward') {
+        if (media.paused) {
+          media.playbackRate = 1;
+          void media.play().catch(() => {});
+        } else {
+          const next = SHUTTLE_RATES.find((rate) => rate > media.playbackRate);
+          media.playbackRate = next ?? SHUTTLE_RATES[SHUTTLE_RATES.length - 1];
+        }
+      } else if (action === 'start') {
+        media.currentTime = 0;
+      } else if (Number.isFinite(media.duration)) {
+        media.currentTime = media.duration;
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [src]);
+
+  const peaks = useRenderPeaks(timeline.measured ? draft.output : '', timeline.total);
 
   const [height, setHeight] = useState(readHeight);
   const resize = (next: number) => {
@@ -217,6 +339,16 @@ export function StoryTimeline({
           {formatLineTime(src ? time : 0)} / {formatLineTime(timeline.total)}
         </span>
         {!timeline.measured && <InfoTip text={t('stories.timelineEstimate')} />}
+        {src && <InfoTip text={t('stories.transportKeys')} />}
+        {changed > 0 && (
+          <span
+            data-slot="timeline-changed"
+            className="ms-1 flex items-center gap-1 text-[11px] text-amber-500"
+          >
+            <span aria-hidden="true" className="size-1.5 rounded-full bg-amber-500" />
+            {t('stories.changedSinceRender', { count: changed })}
+          </span>
+        )}
         <span className="flex-1" />
         {open && (
           <>
@@ -239,7 +371,12 @@ export function StoryTimeline({
       {src && (
         <div className="border-b border-border/40 px-2 py-1">
           {status}
-          <WaveformPlayer showWaveform={false} src={src} source={STORY_PLAYBACK} />
+          <WaveformPlayer
+            showWaveform={false}
+            src={src}
+            source={STORY_PLAYBACK}
+            playerRef={player}
+          />
         </div>
       )}
       {open && timeline.clips.length > 0 && (
@@ -271,6 +408,7 @@ export function StoryTimeline({
             canSeek={Boolean(src)}
             rowOf={rowOf}
             textOf={textOf}
+            peaks={peaks}
             onSeek={seek}
             onClip={(clip) => {
               // Estimated positions don't match the audio, so only select the line.
