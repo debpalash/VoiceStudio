@@ -1881,6 +1881,7 @@
     "lineVoice": "Zeilenstimme",
     "chapterHeading": "Kapiteltitel",
     "lineActions": "Zeilenaktionen",
+    "lineStart": "Geschätzte Startzeit",
     "mergeNext": "Mit dem nächsten zusammenführen",
     "mergeNextHint": "Benachbarte Zeilen mit gleichem Sprecher, gleicher Stimmüberschreibung und gleicher Geschwindigkeit zusammenführen.",
     "autocastDone_one": "{{lines}} Zeilen mit {{count}} Stimme besetzt",

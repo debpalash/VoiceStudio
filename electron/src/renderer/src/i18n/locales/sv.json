@@ -1881,6 +1881,7 @@
     "lineVoice": "Radens röst",
     "chapterHeading": "Kapiteltitel",
     "lineActions": "Radåtgärder",
+    "lineStart": "Beräknad starttid",
     "mergeNext": "Slå samman med nästa",
     "mergeNextHint": "Slå ihop intilliggande rader med samma talare, åsidosättning av röst och hastighetsinställning.",
     "autocastDone_one": "{{lines}} rader tilldelade {{count}} röst",

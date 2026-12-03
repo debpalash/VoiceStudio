@@ -4,11 +4,13 @@ import {
   useState,
   type ComponentProps,
   type ComponentType,
+  type CSSProperties,
   type ReactNode,
 } from 'react';
-import { CheckIcon } from 'lucide-react';
+import { CheckIcon, InfoIcon } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/popover';
 import { Button } from '@/components/ui/button';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { cn } from '@/lib/utils';
 
 const supportsFieldSizing = () =>
@@ -26,7 +28,9 @@ export function AutoSizeTextarea({
   className,
   value,
   ...props
-}: ComponentProps<'textarea'> & { inputRef?: (node: HTMLTextAreaElement | null) => void }) {
+}: ComponentProps<'textarea'> & {
+  inputRef?: (node: HTMLTextAreaElement | null) => void;
+}) {
   const local = useRef<HTMLTextAreaElement | null>(null);
   useLayoutEffect(() => {
     const node = local.current;
@@ -77,6 +81,7 @@ export function ChipPopover({
   tone = 'default',
   disabled,
   className,
+  style,
   contentClassName,
   children,
   content,
@@ -86,6 +91,7 @@ export function ChipPopover({
   tone?: keyof typeof chipTone;
   disabled?: boolean;
   className?: string;
+  style?: CSSProperties;
   contentClassName?: string;
   children?: ReactNode;
   content: (close: () => void) => ReactNode;
@@ -97,6 +103,7 @@ export function ChipPopover({
         disabled={disabled}
         aria-label={label}
         title={label}
+        style={style}
         className={cn(
           'inline-flex h-6 min-w-0 max-w-48 items-center gap-1 rounded-md px-1.5 text-xs outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:pointer-events-none disabled:opacity-50 data-popup-open:bg-secondary data-popup-open:text-foreground',
           chipTone[tone],
@@ -147,5 +154,74 @@ export function ChoiceList<T extends string | null>({
         );
       })}
     </div>
+  );
+}
+
+/** An icon-only button that names itself in a tooltip (and to screen readers). */
+export function IconAction({
+  label,
+  icon: Icon,
+  disabled,
+  onClick,
+  hint,
+  description,
+  size = 'icon-xs',
+  variant = 'ghost',
+  className,
+}: {
+  label: string;
+  icon: ComponentType;
+  disabled?: boolean;
+  onClick: () => void;
+  hint?: string;
+  /** Longer tooltip text; the label stays the accessible name. */
+  description?: string;
+  size?: 'icon-xs' | 'icon-sm' | 'icon';
+  variant?: 'ghost' | 'outline' | 'secondary';
+  className?: string;
+}) {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <Button
+            size={size}
+            variant={variant}
+            aria-label={label}
+            disabled={disabled}
+            onClick={onClick}
+            focusableWhenDisabled={Boolean(hint)}
+            className={cn(hint && 'aria-disabled:opacity-50', className)}
+          />
+        }
+      >
+        <Icon />
+      </TooltipTrigger>
+      <TooltipContent surface="theme" side="top">
+        {hint ?? description ?? label}
+      </TooltipContent>
+    </Tooltip>
+  );
+}
+
+/** A small (i) that explains a control in a tooltip instead of a paragraph of help text. */
+export function InfoTip({ text }: { text: string }) {
+  return (
+    <Tooltip>
+      <TooltipTrigger
+        render={
+          <button
+            type="button"
+            aria-label={text}
+            className="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+          />
+        }
+      >
+        <InfoIcon className="size-3.5" aria-hidden="true" />
+      </TooltipTrigger>
+      <TooltipContent surface="theme" side="top" className="max-w-72">
+        {text}
+      </TooltipContent>
+    </Tooltip>
   );
 }

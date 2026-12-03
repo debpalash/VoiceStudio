@@ -1882,6 +1882,7 @@
     "lineVoice": "Suara baris",
     "chapterHeading": "Judul bab",
     "lineActions": "Tindakan baris",
+    "lineStart": "Perkiraan waktu mulai",
     "mergeNext": "Gabungkan dengan berikutnya",
     "mergeNextHint": "Gabungkan baris bersebelahan dengan pembicara, penggantian suara, dan pengaturan kecepatan yang sama.",
     "autocastDone_one": "{{lines}} baris dibagikan ke {{count}} suara",

@@ -1882,6 +1882,7 @@
     "lineVoice": "Regelstem",
     "chapterHeading": "Hoofdstuktitel",
     "lineActions": "Regelacties",
+    "lineStart": "Geschatte starttijd",
     "mergeNext": "Samenvoegen met volgende",
     "mergeNextHint": "Voeg aangrenzende regels samen met dezelfde spreker, stemoverschrijving en snelheidsinstelling.",
     "autocastDone_one": "{{lines}} regels toegewezen aan {{count}} stem",

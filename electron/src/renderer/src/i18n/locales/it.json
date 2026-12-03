@@ -1883,6 +1883,7 @@
     "lineVoice": "Voce della riga",
     "chapterHeading": "Titolo del capitolo",
     "lineActions": "Azioni della riga",
+    "lineStart": "Ora di inizio stimata",
     "mergeNext": "Unisci con il successivo",
     "mergeNextHint": "Unisci righe adiacenti con lo stesso parlante, la stessa voce sostitutiva e la stessa impostazione di velocità.",
     "autocastDone_one": "{{lines}} righe assegnate a {{count}} voce",

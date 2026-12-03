@@ -1881,6 +1881,7 @@
     "lineVoice": "Satır sesi",
     "chapterHeading": "Bölüm başlığı",
     "lineActions": "Satır işlemleri",
+    "lineStart": "Tahmini başlangıç zamanı",
     "mergeNext": "Sonrakiyle birleştir",
     "mergeNextHint": "Aynı konuşmacı, ses geçersiz kılma ve hız ayarına sahip bitişik satırları birleştirin.",
     "autocastDone_one": "{{lines}} satır {{count}} sese dağıtıldı",

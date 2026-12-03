@@ -2070,6 +2070,7 @@
     "lineVoice": "Voz de liña",
     "chapterHeading": "Título do capítulo",
     "lineActions": "Accións de liña",
+    "lineStart": "Hora de inicio estimada",
     "mergeNext": "Combina co seguinte",
     "mergeNextHint": "Combina liñas contiguas co mesmo falante, a mesma voz substitutiva e o mesmo axuste de velocidade.",
     "autocastDone_one": "Emite automaticamente {{lines}} liñas con {{count}} voz",
