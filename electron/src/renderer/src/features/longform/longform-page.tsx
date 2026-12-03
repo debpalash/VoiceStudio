@@ -506,6 +506,7 @@ export function LongformPage({ mode }: { mode: Mode }) {
                 canSynthesize={ttsBlocker === null}
                 onChange={set}
                 onBusy={setImporting}
+                onImportFile={(file) => void importFile(file)}
               />
             )}
             <p className="text-xs text-muted-foreground">

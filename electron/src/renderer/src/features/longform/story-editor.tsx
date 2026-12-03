@@ -9,15 +9,13 @@ import { useTranslation } from 'react-i18next';
 import {
   BookmarkPlusIcon,
   BookOpenTextIcon,
-  ChevronRightIcon,
   PlusIcon,
-  ScissorsIcon,
   SparklesIcon,
   UsersIcon,
   WandSparklesIcon,
 } from 'lucide-react';
 import { mergePronounCast, pronounCast } from './cast-cleanup';
-import { IconAction, InfoTip } from './story-chips';
+import { IconAction } from './story-chips';
 import {
   clipAt,
   formatLineTime,
@@ -29,7 +27,7 @@ import { StoryInspector } from './story-inspector';
 import { usePlaybackValue } from '@/lib/audio/playback-clock';
 import { MemoStoryBlock } from './story-block';
 import { Button } from '@/components/ui/button';
-import { SplitPresetPicker } from './split-preset-picker';
+import { StoryImport } from './story-import';
 import { PipelineFailure } from '@/components/pipeline-failure';
 import { describeError } from '@/lib/api/client';
 import { reorder } from '@shared/utils/storyReorder';
@@ -43,6 +41,8 @@ interface Props {
   canSynthesize?: boolean;
   onChange: (patch: Partial<Draft>) => void;
   onBusy?: (busy: boolean) => void;
+  /** Loads a text file into the paste box (the page owns file reading). */
+  onImportFile?: (file: File) => void;
 }
 
 function insertStoryToken(text: string, caret: number, token: string) {
@@ -90,6 +90,7 @@ export function StoryEditor({
   canSynthesize = true,
   onChange,
   onBusy,
+  onImportFile,
 }: Props) {
   const { t } = useTranslation();
   const controller = useRef<AbortController | null>(null);
@@ -255,69 +256,32 @@ export function StoryEditor({
       {previewError && (
         <PipelineFailure fallback={previewError} onDismiss={() => setPreviewError(null)} />
       )}
-      <details
-        className="group studio-panel p-3"
+      <StoryImport
+        draft={draft}
+        profiles={profiles}
+        disabled={disabled}
         open={inputOpen}
-        onToggle={(event) => setInputOpen(event.currentTarget.open)}
-      >
-        <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium">
-          <ChevronRightIcon className="size-4 text-muted-foreground transition-transform group-open:rotate-90" />
-          <WandSparklesIcon className="size-4 text-primary" aria-hidden="true" />
-          {t('stories.autocast')}
-        </summary>
-        <div className="mt-3 space-y-2">
-          <textarea
-            dir="auto"
-            aria-label={t('stories.autocast')}
-            placeholder={t('stories.splitPlaceholder')}
-            className="min-h-32 w-full rounded-lg border border-border/60 bg-background/40 p-3 text-sm outline-none focus-visible:ring-1 focus-visible:ring-ring"
-            value={script}
-            disabled={disabled}
-            onChange={(e) => setScript(e.target.value)}
-          />
-          <div className="flex flex-wrap items-center gap-1">
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={disabled || !script.trim()}
-              onClick={autoCast}
-            >
-              <WandSparklesIcon />
-              {t('stories.autocast')}
-            </Button>
-            <InfoTip text={t('stories.autocastHint')} />
-            <IconAction
-              size="icon-sm"
-              label={t('stories.splitIntoTracks')}
-              icon={ScissorsIcon}
-              disabled={disabled || !script.trim()}
-              onClick={() => {
-                const parts = splitStoryText(script, preset, charLimit);
-                onChange({
-                  lines: [
-                    ...draft.lines,
-                    ...parts.map((text) => ({
-                      id: crypto.randomUUID(),
-                      text,
-                      profileId: null,
-                    })),
-                  ],
-                  importText: '',
-                });
-                setNotice(t('stories.lines', { count: parts.length }));
-              }}
-            />
-            <SplitPresetPicker
-              preset={preset}
-              onPreset={setPreset}
-              charLimit={charLimit}
-              onCharLimit={setCharLimit}
-              disabled={disabled}
-            />
-            <InfoTip text={t('stories.splitModeHint')} />
-          </div>
-        </div>
-      </details>
+        onOpenChange={setInputOpen}
+        preset={preset}
+        onPreset={setPreset}
+        charLimit={charLimit}
+        onCharLimit={setCharLimit}
+        onScript={setScript}
+        onCast={autoCast}
+        onSplit={() => {
+          const parts = splitStoryText(script, preset, charLimit);
+          onChange({
+            lines: [
+              ...draft.lines,
+              ...parts.map((text) => ({ id: crypto.randomUUID(), text, profileId: null })),
+            ],
+            importText: '',
+          });
+          setInputOpen(false);
+          setNotice(t('stories.lines', { count: parts.length }));
+        }}
+        onImportFile={onImportFile}
+      />
       {notice && (
         <p role="status" className="-mt-2 px-1 text-xs text-muted-foreground">
           {notice}
