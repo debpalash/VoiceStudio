@@ -54,6 +54,7 @@ def test_reported_language_is_preserved():
     assert parse_transcript({'result': {'language': 'nl'}}, word_timestamps=False)['language'] == 'nl'
 
 
+@pytest.mark.usefixtures("asr_model_installed")
 @pytest.mark.parametrize('language', [None, 'unknown', 'und', ' '])
 def test_batch_stops_before_translation_when_language_unknown(tmp_path, monkeypatch, m, language):
     from api.routers import batch

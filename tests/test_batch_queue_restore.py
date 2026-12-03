@@ -205,3 +205,22 @@ async def test_a_job_finding_its_speech_model_removed_fails_instead_of_downloadi
     with pytest.raises(RuntimeError, match="(?i)model"):
         await batch._run_batch_pipeline("nomodel", job)
     assert loaded == []
+
+
+@pytest.mark.skipif(not hasattr(__import__("os"), "symlink"), reason="needs symlinks")
+async def test_record_path_stays_inside_the_batch_folder(batch, tmp_path):
+    import os
+
+    root = tmp_path / "batch"
+    root.mkdir()
+    assert batch._record_path("abc123") == str((root / "abc123.queued.json").resolve())
+    for bad in ("", "../x", "a/b", "a\b", "..", "x" * 65):
+        assert batch._record_path(bad) is None
+    # A record name planted as a link out of the folder is refused, not followed.
+    outside = tmp_path / "elsewhere.json"
+    outside.write_text("{}")
+    try:
+        os.symlink(outside, root / "evil.queued.json")
+    except OSError:
+        pytest.skip("symlinks not permitted here")
+    assert batch._record_path("evil") is None

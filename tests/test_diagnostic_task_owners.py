@@ -399,6 +399,7 @@ def test_reused_batch_worker_observes_each_new_job_grant(reporter, monkeypatch, 
     }
 
 
+@pytest.mark.usefixtures("asr_model_installed")
 @pytest.mark.parametrize('choice',['unchanged','replacement','later_opt_in','fresh_asr'])
 def test_batch_empty_asr_result_uses_its_unit_grant_not_job_lifetime(reporter,monkeypatch,tmp_path,choice):
     import subprocess

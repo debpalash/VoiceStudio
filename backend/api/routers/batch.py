@@ -95,7 +95,13 @@ def _batch_root() -> str:
 def _record_path(job_id: str) -> Optional[str]:
     if not _JOB_ID_RE.match(job_id or ""):
         return None
-    return os.path.join(_batch_root(), os.path.basename(f"{job_id}{_RECORD_SUFFIX}"))
+    # Proven inside the batch folder, not only pattern-checked: the id reaches
+    # here from requests and from file names found on disk at startup.
+    from core.path_security import UnsafePath, resolve_within
+    try:
+        return str(resolve_within(_batch_root(), f"{job_id}{_RECORD_SUFFIX}"))
+    except UnsafePath:
+        return None
 
 
 def _write_record(path: str, record: dict) -> None:
