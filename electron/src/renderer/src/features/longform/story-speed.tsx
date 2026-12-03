@@ -1,6 +1,6 @@
-import { TimerIcon } from 'lucide-react';
+import { RotateCcwIcon, TimerIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
+import { IconAction, InfoTip } from './story-chips';
 import type { Draft } from './longform-session';
 
 type SpeedLine = { speed?: number | null };
@@ -27,10 +27,14 @@ export function StorySpeed({
     onChange({ lines: draft.lines.map((l) => ({ ...l, speed: null })) });
 
   return (
-    <fieldset className="m-0 grid gap-1.5 border-0 p-0" disabled={disabled}>
+    // Not disabled (nor aria-disabled) as a group: that would also take the help
+    // tip out of the tab order, or announce it as unavailable, while busy. The
+    // controls that change the story are disabled one by one.
+    <fieldset className="grid gap-1.5 border-0 p-0">
       <div className="flex items-baseline gap-2 text-xs font-medium text-muted-foreground">
         <TimerIcon className="size-4 self-center" aria-hidden="true" />
         <legend className="float-left p-0">{t('stories.global_speed')}</legend>
+        <InfoTip text={t('stories.speedHint')} />
         <output className="ml-auto font-mono tabular-nums text-foreground">
           {`${draft.globalSpeed.toFixed(2)}×`}
         </output>
@@ -42,17 +46,20 @@ export function StorySpeed({
         aria-label={t('stories.global_speed')}
         title={t('stories.global_speed_hint')}
         value={draft.globalSpeed}
+        disabled={disabled}
         onChange={(e) => onChange({ globalSpeed: Number(e.currentTarget.value) })}
       />
-      <p className="m-0 text-xs text-muted-foreground">{t('stories.speedHint')}</p>
       {overridden > 0 ? (
-        <p className="m-0 flex items-center gap-2 text-xs text-muted-foreground">
-          <span className="min-w-0 flex-1">
+        <p className="m-0 flex items-center justify-between gap-2 text-xs text-muted-foreground">
+          <span className="min-w-0">
             {t('stories.global_speed_overrides', { count: overridden })}
           </span>
-          <Button size="xs" variant="ghost" onClick={clearLineSpeeds}>
-            {t('stories.global_speed_apply')}
-          </Button>
+          <IconAction
+            label={t('stories.global_speed_apply')}
+            icon={RotateCcwIcon}
+            disabled={disabled}
+            onClick={clearLineSpeeds}
+          />
         </p>
       ) : null}
     </fieldset>
