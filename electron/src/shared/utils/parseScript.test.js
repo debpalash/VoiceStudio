@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { parseScript, normalizeSpeaker, parseTaggedScript, hasSpeakerTags } from './parseScript';
+import {
+  parseScript,
+  normalizeSpeaker,
+  parseTaggedScript,
+  hasSpeakerTags,
+  pronounReference,
+} from './parseScript';
 
 const L = '“'; // “
 const R = '”'; // ”
@@ -118,6 +124,90 @@ describe('parseTaggedScript — [Name] tagged scripts (#487)', () => {
     expect(r).toEqual([
       { speaker: 'Alice', text: 'Hello.' },
       { speaker: 'Bob', text: 'Hi!' },
+    ]);
+  });
+});
+
+describe('parseScript — labels that are not speakers', () => {
+  it('keeps one-off "Phrase: text" notes with the Narrator', () => {
+    const r = parseScript(
+      [
+        'Smaller install: removed unused leftover images.',
+        'Idle polling is relaxed: the backend health probe slows when steady.',
+        'Projects grid view stays smooth with thousands of items.',
+      ].join('\n'),
+    );
+    expect(new Set(r.map((s) => s.speaker))).toEqual(new Set(['Narrator']));
+    expect(r[0].text).toBe('Smaller install: removed unused leftover images.');
+  });
+  it('still casts recurring and name-like labels', () => {
+    expect(parseScript('Note: one.\nNote: two.').map((s) => s.speaker)).toEqual(['Note', 'Note']);
+    expect(parseScript('Alice: Hello.\nBob: Hi!').map((s) => s.speaker)).toEqual(['Alice', 'Bob']);
+  });
+});
+
+describe('parseScript — pronoun attributions', () => {
+  it('gives "she said" to the last named speaker, never a cast member called She', () => {
+    const r = parseScript(
+      [
+        '"Sit down," Jan said.',
+        '"Very good, thank you," she continued.',
+        '"Dude," said Donny.',
+        '"Really?" he asked.',
+        '"Fine," I said.',
+      ].join('\n'),
+    );
+    const quotes = r.filter((s) => s.speaker !== 'Narrator' || s.text === 'Fine,');
+    expect(quotes.map((s) => [s.speaker, s.text])).toEqual([
+      ['Jan', 'Sit down,'],
+      ['Jan', 'Very good, thank you,'],
+      ['Donny', 'Dude,'],
+      ['Donny', 'Really?'],
+      ['Narrator', 'Fine,'],
+    ]);
+  });
+  it('leaves a pronoun quote with the Narrator before anyone is named', () => {
+    expect(parseScript('"Hello," she said.')[0]).toEqual({ speaker: 'Narrator', text: 'Hello,' });
+  });
+});
+
+describe('parseScript — mixed screenplay and prose', () => {
+  it('lets a pronoun refer to the last screenplay speaker', () => {
+    const r = parseScript('"Hello," Alice said.\nBOB: Hi.\n"Goodbye," he said.');
+    expect(r.filter((s) => s.speaker !== 'Narrator').map((s) => s.speaker)).toEqual([
+      'Alice',
+      'Bob',
+      'Bob',
+    ]);
+  });
+
+  it('never lets an explicit NARRATOR line take the pronoun referent', () => {
+    const r = parseScript(
+      ['"Hello," Alice said.', 'NARRATOR: The door creaked.', '"Who is it?" she asked.'].join('\n'),
+    );
+    expect(r.some((s) => s.speaker === 'Narrator' && s.text === 'The door creaked.')).toBe(true);
+    expect(r.filter((s) => s.speaker !== 'Narrator').map((s) => s.speaker)).toEqual([
+      'Alice',
+      'Alice',
+    ]);
+  });
+});
+
+describe('parseScript — determiners and possessives', () => {
+  it('names the noun after "our" / "her" instead of casting the determiner', () => {
+    const r = parseScript('"Welcome," said our host.\n"Thanks," her mother replied.');
+    expect(r.filter((s) => s.speaker !== 'Narrator').map((s) => s.speaker)).toEqual([
+      'Host',
+      'Mother',
+    ]);
+  });
+  it('classifies pronoun speaker names', () => {
+    expect(['I', 'Our', 'she', 'Their', 'Jan'].map(pronounReference)).toEqual([
+      'first',
+      'first',
+      'other',
+      'other',
+      null,
     ]);
   });
 });

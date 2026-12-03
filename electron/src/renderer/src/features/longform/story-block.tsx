@@ -1,4 +1,4 @@
-import { type ComponentType, type ReactNode } from 'react';
+import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   AnnoyedIcon,
@@ -19,11 +19,11 @@ import {
 } from 'lucide-react';
 import { isChapterLine } from '@shared/utils/storyExport';
 import { Button } from '@/components/ui/button';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { WaveformPlayer } from '@/components/waveform-player';
 import { cn } from '@/lib/utils';
 import type { Draft } from './longform-session';
-import { AutoSizeTextarea, ChipPopover, ChoiceList } from './story-chips';
+import { castColor } from './cast-color';
+import { AutoSizeTextarea, ChipPopover, ChoiceList, IconAction } from './story-chips';
 
 type Line = Draft['lines'][number];
 type Profile = { id: string; name: string };
@@ -49,47 +49,12 @@ function PopoverHeading({ children, aside }: { children: ReactNode; aside?: Reac
   );
 }
 
-function BlockAction({
-  label,
-  icon: Icon,
-  disabled,
-  onClick,
-  hint,
-}: {
-  label: string;
-  icon: ComponentType;
-  disabled?: boolean;
-  onClick: () => void;
-  hint?: string;
-}) {
-  return (
-    <Tooltip>
-      <TooltipTrigger
-        render={
-          <Button
-            size="icon-xs"
-            variant="ghost"
-            aria-label={label}
-            disabled={disabled}
-            onClick={onClick}
-            focusableWhenDisabled={Boolean(hint)}
-            className={hint ? 'aria-disabled:opacity-50' : undefined}
-          />
-        }
-      >
-        <Icon />
-      </TooltipTrigger>
-      <TooltipContent surface="theme" side="top">
-        {hint ?? label}
-      </TooltipContent>
-    </Tooltip>
-  );
-}
-
 /**
- * One script line. Text first; who speaks it, which voice and any tone/speed
- * override sit in a row of chips underneath, and the line actions appear as a
- * small toolbar on hover or keyboard focus. A `# Title` line is a chapter
+ * One script line, laid out like a screenplay: the speaker sits in a gutter
+ * (named only when it changes, always tinted with the cast colour), the text
+ * fills the rest. Voice and tone/speed chips appear under the text only when
+ * the line overrides them; otherwise they live in the hover/focus toolbar with
+ * the other line actions, so default lines stay clean. A `# Title` line is a chapter
  * marker, so it renders as a compact heading without the voice controls.
  */
 export function StoryBlock({
@@ -101,6 +66,8 @@ export function StoryBlock({
   disabled,
   canMerge,
   canPreview,
+  showSpeaker = true,
+  start,
   previewing,
   previewUrl,
   inputRef,
@@ -121,6 +88,10 @@ export function StoryBlock({
   disabled: boolean;
   canMerge: boolean;
   canPreview: boolean;
+  /** False when the previous line has the same speaker, so the name is shown only on a change. */
+  showSpeaker?: boolean;
+  /** Estimated start time, shown in the gutter like a timeline position. */
+  start?: string;
   previewing: boolean;
   previewUrl: string | null;
   inputRef: (node: HTMLTextAreaElement | null) => void;
@@ -136,6 +107,7 @@ export function StoryBlock({
   const { t } = useTranslation();
   const heading = isChapterLine(line.text);
   const character = draft.cast.find((c) => c.id === line.character);
+  const color = castColor(draft.cast, character?.id);
   // Same lookup order as storyVoicesReady: a removed profile reads as
   // unavailable instead of falling through to a voice that will not be used.
   const voiceId = line.profileId || character?.profileId;
@@ -145,189 +117,234 @@ export function StoryBlock({
     : t('stories.defaultVoice');
   const speakerName = character?.name || t('stories.speakerNone');
   const ownSpeed = hasOwnSpeed(line);
+  // Where the tone chip sat when its popup opened. Setting a first speed
+  // moves the chip under the text; doing that while the popup is open would
+  // remount it mid-drag and close it, so the chip stays put until it closes.
+  const [tonePinned, setTonePinned] = useState<boolean | null>(null);
+  const toneUnderText = tonePinned ?? ownSpeed;
   const speed = line.speed ?? draft.globalSpeed;
   const speedText = `${speed.toFixed(2)}×`;
+  const speakerChip = (
+    <ChipPopover
+      label={t('stories.speakerChip', { name: speakerName })}
+      icon={UserIcon}
+      tone="muted"
+      disabled={disabled}
+      className={cn(
+        'h-7 max-w-full px-1 text-[11px] font-semibold uppercase tracking-wide',
+        !showSpeaker &&
+          'opacity-0 group-focus-within/block:opacity-100 group-hover/block:opacity-100 data-popup-open:opacity-100 [@media(hover:none)]:opacity-100',
+      )}
+      style={color ? { color } : undefined}
+      content={(close) => (
+        <>
+          <PopoverHeading>{t('stories.speaker')}</PopoverHeading>
+          <ChoiceList
+            label={t('stories.speaker')}
+            options={[{ id: '', name: t('stories.speakerNone') }, ...draft.cast]}
+            value={character ? character.id : ''}
+            disabled={disabled}
+            onSelect={(id) => {
+              onUpdate({ character: id || undefined });
+              close();
+            }}
+          />
+        </>
+      )}
+    >
+      {speakerName}
+    </ChipPopover>
+  );
+  const voiceChip = (
+    <ChipPopover
+      label={t('stories.voiceChip', { name: voiceName })}
+      icon={FingerprintIcon}
+      tone={line.profileId ? 'default' : 'muted'}
+      disabled={disabled}
+      contentClassName="w-72"
+      content={(close) => (
+        <>
+          <PopoverHeading>{t('stories.lineVoice')}</PopoverHeading>
+          <ChoiceList
+            label={t('stories.lineVoice')}
+            options={[{ id: null, name: t('stories.defaultVoice') }, ...profiles]}
+            value={line.profileId}
+            disabled={disabled}
+            onSelect={(profileId) => {
+              onUpdate({ profileId });
+              close();
+            }}
+          />
+          {profiles.length > 0 && (
+            <div className="space-y-1.5 border-t border-border/50 pt-2">
+              <PopoverHeading>{t('stories.inlineVoice')}</PopoverHeading>
+              <p className="px-1 text-xs text-muted-foreground">{t('stories.inlineVoiceHint')}</p>
+              <div className="flex flex-wrap gap-1 px-1">
+                {profiles.map((profile) => (
+                  <Button
+                    key={profile.id}
+                    size="xs"
+                    variant="outline"
+                    disabled={disabled}
+                    onClick={() => {
+                      onInlineVoice(profile.id);
+                      close();
+                    }}
+                  >
+                    {profile.name}
+                  </Button>
+                ))}
+                <Button
+                  size="xs"
+                  variant="ghost"
+                  disabled={disabled}
+                  onClick={() => {
+                    onInlineVoice('default');
+                    close();
+                  }}
+                >
+                  {t('stories.resetInlineVoice')}
+                </Button>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+    >
+      {line.profileId ? voiceName : undefined}
+    </ChipPopover>
+  );
+  const toneChip = (
+    <ChipPopover
+      label={t('stories.toneChip', { speed: speedText })}
+      onOpenChange={(open) => setTonePinned(open ? toneUnderText : null)}
+      icon={SlidersHorizontalIcon}
+      tone={ownSpeed ? 'accent' : 'muted'}
+      disabled={disabled}
+      contentClassName="w-72"
+      content={(close) => (
+        <>
+          <PopoverHeading>{t('stories.tune')}</PopoverHeading>
+          <div className="flex flex-wrap gap-1 px-1">
+            {STORY_TONES.map((tone) => {
+              const Icon = tone.icon;
+              return (
+                <Button
+                  key={tone.tag}
+                  size="xs"
+                  variant="outline"
+                  disabled={disabled}
+                  title={tone.tag}
+                  onClick={() => {
+                    onInsert(tone.tag);
+                    close();
+                  }}
+                >
+                  <Icon />
+                  {t(`stories.tones.${tone.key}`)}
+                </Button>
+              );
+            })}
+          </div>
+          <div className="space-y-1 border-t border-border/50 px-1 pt-2">
+            <div className="flex items-center justify-between text-xs text-muted-foreground">
+              <span className="font-medium">{t('stories.speed')}</span>
+              <span className="tabular-nums text-foreground/90">{speedText}</span>
+            </div>
+            <input
+              className="w-full accent-primary"
+              aria-label={t('stories.speed')}
+              type="range"
+              min="0.5"
+              max="2"
+              step="0.05"
+              value={speed}
+              disabled={disabled}
+              onChange={(e) => onUpdate({ speed: Number(e.target.value) })}
+            />
+            <Button
+              size="xs"
+              variant="ghost"
+              disabled={disabled || !ownSpeed}
+              onClick={() => onUpdate({ speed: null })}
+            >
+              {t('stories.reset')}
+            </Button>
+          </div>
+        </>
+      )}
+    >
+      {ownSpeed ? speedText : undefined}
+    </ChipPopover>
+  );
   return (
     <div
       data-slot="story-block"
       data-kind={heading ? 'heading' : 'line'}
       className={cn(
-        'group/block relative rounded-lg border border-transparent px-3 transition-colors focus-within:border-border/60 focus-within:bg-muted/15 hover:border-border/60 hover:bg-muted/15',
-        heading ? 'py-1.5' : 'py-2',
+        'group/block relative rounded-lg border border-transparent transition-colors focus-within:border-border/60 focus-within:bg-muted/15 hover:border-border/60 hover:bg-muted/15',
+        heading
+          ? 'px-3 py-1.5'
+          : 'grid grid-cols-1 gap-x-3 ps-1 pe-3 py-1 sm:grid-cols-[10rem_minmax(0,1fr)]',
         heading && index > 0 && 'mt-4',
+        !heading && showSpeaker && index > 0 && 'mt-1.5',
       )}
     >
-      <AutoSizeTextarea
-        inputRef={inputRef}
-        aria-label={t(heading ? 'stories.chapterHeading' : 'stories.linePlaceholder')}
-        placeholder={heading ? undefined : t('stories.linePlaceholder')}
-        className={cn(
-          'pe-2',
-          heading ? 'text-base font-semibold leading-7 tracking-tight' : 'text-sm leading-6',
-        )}
-        value={line.text}
-        disabled={disabled}
-        onChange={(e) => onUpdate({ text: e.target.value })}
-      />
       {!heading && (
-        <div className="mt-1.5 flex flex-wrap items-center gap-1">
-          <ChipPopover
-            label={t('stories.speakerChip', { name: speakerName })}
-            icon={UserIcon}
-            tone={character ? 'default' : 'muted'}
-            disabled={disabled}
-            content={(close) => (
-              <>
-                <PopoverHeading>{t('stories.speaker')}</PopoverHeading>
-                <ChoiceList
-                  label={t('stories.speaker')}
-                  options={[{ id: '', name: t('stories.speakerNone') }, ...draft.cast]}
-                  value={character ? character.id : ''}
-                  disabled={disabled}
-                  onSelect={(id) => {
-                    onUpdate({ character: id || undefined });
-                    close();
-                  }}
-                />
-              </>
-            )}
+        <span
+          aria-hidden="true"
+          data-slot="speaker-bar"
+          className="absolute inset-y-1.5 start-0 w-0.5 rounded-full bg-border"
+          style={color ? { backgroundColor: color } : undefined}
+        />
+      )}
+      {!heading && (
+        <div className="flex min-w-0 items-start gap-2 pt-px">
+          <span
+            data-slot="line-start"
+            title={t('stories.lineStart')}
+            className="w-10 shrink-0 pt-2 text-end font-mono text-[10px] leading-none tabular-nums text-muted-foreground/60"
           >
-            {speakerName}
-          </ChipPopover>
-          <ChipPopover
-            label={t('stories.voiceChip', { name: voiceName })}
-            icon={FingerprintIcon}
-            tone={line.profileId ? 'default' : 'muted'}
-            disabled={disabled}
-            contentClassName="w-72"
-            content={(close) => (
-              <>
-                <PopoverHeading>{t('stories.lineVoice')}</PopoverHeading>
-                <ChoiceList
-                  label={t('stories.lineVoice')}
-                  options={[{ id: null, name: t('stories.defaultVoice') }, ...profiles]}
-                  value={line.profileId}
-                  disabled={disabled}
-                  onSelect={(profileId) => {
-                    onUpdate({ profileId });
-                    close();
-                  }}
-                />
-                {profiles.length > 0 && (
-                  <div className="space-y-1.5 border-t border-border/50 pt-2">
-                    <PopoverHeading>{t('stories.inlineVoice')}</PopoverHeading>
-                    <p className="px-1 text-xs text-muted-foreground">
-                      {t('stories.inlineVoiceHint')}
-                    </p>
-                    <div className="flex flex-wrap gap-1 px-1">
-                      {profiles.map((profile) => (
-                        <Button
-                          key={profile.id}
-                          size="xs"
-                          variant="outline"
-                          disabled={disabled}
-                          onClick={() => {
-                            onInlineVoice(profile.id);
-                            close();
-                          }}
-                        >
-                          {profile.name}
-                        </Button>
-                      ))}
-                      <Button
-                        size="xs"
-                        variant="ghost"
-                        disabled={disabled}
-                        onClick={() => {
-                          onInlineVoice('default');
-                          close();
-                        }}
-                      >
-                        {t('stories.resetInlineVoice')}
-                      </Button>
-                    </div>
-                  </div>
-                )}
-              </>
-            )}
-          >
-            {voiceName}
-          </ChipPopover>
-          <ChipPopover
-            label={t('stories.toneChip', { speed: speedText })}
-            icon={SlidersHorizontalIcon}
-            tone={ownSpeed ? 'accent' : 'muted'}
-            disabled={disabled}
-            contentClassName="w-72"
-            content={(close) => (
-              <>
-                <PopoverHeading>{t('stories.tune')}</PopoverHeading>
-                <div className="flex flex-wrap gap-1 px-1">
-                  {STORY_TONES.map((tone) => {
-                    const Icon = tone.icon;
-                    return (
-                      <Button
-                        key={tone.tag}
-                        size="xs"
-                        variant="outline"
-                        disabled={disabled}
-                        title={tone.tag}
-                        onClick={() => {
-                          onInsert(tone.tag);
-                          close();
-                        }}
-                      >
-                        <Icon />
-                        {t(`stories.tones.${tone.key}`)}
-                      </Button>
-                    );
-                  })}
-                </div>
-                <div className="space-y-1 border-t border-border/50 px-1 pt-2">
-                  <div className="flex items-center justify-between text-xs text-muted-foreground">
-                    <span className="font-medium">{t('stories.speed')}</span>
-                    <span className="tabular-nums text-foreground/90">{speedText}</span>
-                  </div>
-                  <input
-                    className="w-full accent-primary"
-                    aria-label={t('stories.speed')}
-                    type="range"
-                    min="0.5"
-                    max="2"
-                    step="0.05"
-                    value={speed}
-                    disabled={disabled}
-                    onChange={(e) => onUpdate({ speed: Number(e.target.value) })}
-                  />
-                  <Button
-                    size="xs"
-                    variant="ghost"
-                    disabled={disabled || !ownSpeed}
-                    onClick={() => onUpdate({ speed: null })}
-                  >
-                    {t('stories.reset')}
-                  </Button>
-                </div>
-              </>
-            )}
-          >
-            {ownSpeed ? speedText : undefined}
-          </ChipPopover>
+            {start}
+          </span>
+          <span className="min-w-0">{speakerChip}</span>
         </div>
       )}
-      {previewing && (
-        <div className="mt-1.5 flex items-center gap-2 text-xs text-muted-foreground">
-          <span role="status">{t('common.loading')}</span>
-          <Button size="xs" variant="ghost" onClick={onStopPreview}>
-            {t('common.stop')}
-          </Button>
-        </div>
-      )}
-      {previewUrl && (
-        <div className="mt-2">
-          <WaveformPlayer showWaveform={false} src={previewUrl} source="story-line-preview" />
-        </div>
-      )}
+      <div className="min-w-0">
+        <AutoSizeTextarea
+          inputRef={inputRef}
+          aria-label={t(heading ? 'stories.chapterHeading' : 'stories.linePlaceholder')}
+          placeholder={heading ? undefined : t('stories.linePlaceholder')}
+          className={cn(
+            'pe-2',
+            heading
+              ? 'text-base font-semibold leading-7 tracking-tight'
+              : 'py-0.5 text-sm leading-[1.55]',
+          )}
+          value={line.text}
+          disabled={disabled}
+          onChange={(e) => onUpdate({ text: e.target.value })}
+        />
+        {!heading && (line.profileId || toneUnderText) && (
+          <div data-slot="line-overrides" className="mt-1 flex flex-wrap items-center gap-1">
+            {line.profileId && voiceChip}
+            {toneUnderText && toneChip}
+          </div>
+        )}
+        {previewing && (
+          <div className="mt-1.5 flex items-center gap-2 text-xs text-muted-foreground">
+            <span role="status">{t('common.loading')}</span>
+            <Button size="xs" variant="ghost" onClick={onStopPreview}>
+              {t('common.stop')}
+            </Button>
+          </div>
+        )}
+        {previewUrl && (
+          <div className="mt-2">
+            <WaveformPlayer showWaveform={false} src={previewUrl} source="story-line-preview" />
+          </div>
+        )}
+      </div>
       <div
         role="toolbar"
         aria-label={t('stories.lineActions')}
@@ -335,19 +352,21 @@ export function StoryBlock({
       >
         {!heading && (
           <>
-            <BlockAction
+            {!line.profileId && voiceChip}
+            {!toneUnderText && toneChip}
+            <IconAction
               label={t('stories.preview')}
               icon={PlayIcon}
               disabled={disabled || !canPreview}
               onClick={onPreview}
             />
-            <BlockAction
+            <IconAction
               label={t('stories.insertPause')}
               icon={PauseIcon}
               disabled={disabled}
               onClick={() => onInsert('[pause 0.5s]')}
             />
-            <BlockAction
+            <IconAction
               label={t('stories.mergeNext')}
               hint={!canMerge ? t('stories.mergeNextHint') : undefined}
               icon={MergeIcon}
@@ -356,19 +375,19 @@ export function StoryBlock({
             />
           </>
         )}
-        <BlockAction
+        <IconAction
           label={t('stories.moveUp')}
           icon={ArrowUpIcon}
           disabled={disabled || index === 0}
           onClick={() => onMove(-1)}
         />
-        <BlockAction
+        <IconAction
           label={t('stories.moveDown')}
           icon={ArrowDownIcon}
           disabled={disabled || index === count - 1}
           onClick={() => onMove(1)}
         />
-        <BlockAction
+        <IconAction
           label={t('stories.removeLine')}
           icon={TrashIcon}
           disabled={disabled}

@@ -95,10 +95,12 @@ try {
   const book = await browser.newPage({ viewport: { width: 960, height: 540 } });
   await prepare(book);
   await book.goto(`${UI}/#/audiobook`);
-  const hint = book.getByText('Write or import your story', { exact: false });
+  // The script instructions sit behind the (i) beside the heading, so even a
+  // narrow window keeps them one click away next to the editing actions.
+  const hint = book.getByRole('button', { name: /Write or import your story/ });
   await hint.waitFor();
-  const box = await hint.boundingBox();
-  assert(box.width >= 240, 'The script instructions must have room beside or above the editing actions');
+  await hint.hover();
+  await book.locator('[data-slot=tooltip-content]').filter({ hasText: 'Write or import your story' }).waitFor();
   await book.getByRole('button', { name: 'Load sample', exact: true }).click();
   assert((await book.getByRole('textbox', { name: 'Script', exact: true }).inputValue()).length > 0);
   await book.getByRole('button', { name: 'Erase script', exact: true }).click();
