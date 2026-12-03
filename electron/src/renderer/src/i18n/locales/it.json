@@ -3515,6 +3515,7 @@
     "presets": "Preimpostazioni",
     "missingVoice": "Voce non trovata (riseleziona)",
     "addVoiceFailed": "Impossibile aggiungere quella voce",
+    "galleryFailed": "Impossibile caricare la galleria delle voci. Le tue voci funzionano comunque.",
     "openGallery": "Apri nella Galleria vocale",
     "addingVoice": "Aggiunta voce…",
     "engineDefault": "Motore difettoso",

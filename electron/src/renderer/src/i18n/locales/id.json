@@ -3513,6 +3513,7 @@
     "presets": "Preset",
     "missingVoice": "Suara tidak ditemukan (pilih ulang)",
     "addVoiceFailed": "Tidak dapat menambahkan suara itu",
+    "galleryFailed": "Galeri Suara gagal dimuat. Suara milik Anda tetap bisa dipakai.",
     "openGallery": "Buka di Galeri Suara",
     "addingVoice": "Menambahkan suara…",
     "engineDefault": "Default mesin",

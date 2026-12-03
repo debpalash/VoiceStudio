@@ -3513,6 +3513,7 @@
     "presets": "cài đặt trước",
     "missingVoice": "Không tìm thấy giọng nói (chọn lại)",
     "addVoiceFailed": "Không thể thêm giọng nói đó",
+    "galleryFailed": "Không tải được Thư viện giọng. Giọng của bạn vẫn dùng được.",
     "openGallery": "Mở trong Thư viện giọng nói",
     "addingVoice": "Đang thêm giọng nói…",
     "engineDefault": "Mặc định công cụ",

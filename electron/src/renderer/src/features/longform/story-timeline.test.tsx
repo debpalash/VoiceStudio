@@ -43,6 +43,7 @@ import {
   linesChangedSinceRender,
   REACTION_SECONDS,
   storyTimingKey,
+  timingContext,
 } from './story-timeline-model';
 
 const words = (n: number) => Array.from({ length: n }, () => 'word').join(' ');
@@ -131,7 +132,7 @@ it('draws one track per speaker, follows playback and seeks from a clip', () => 
     { id: 'c', text: words(10), profileId: null },
   ];
   draft.output = 'story.m4b';
-  draft.outputScript = storyTimingKey(draft.lines, 1);
+  draft.outputScript = storyTimingKey(draft.lines, 1, timingContext(draft));
   draft.outputChapters = [{ title: '', status: 'done', duration_s: 30 }];
   const { container } = render(<StoryTimeline draft={draft} src="/audio/story.m4b" />);
   const tracks = container.querySelectorAll('[data-slot="timeline-track"]');
@@ -246,7 +247,9 @@ it('gives a failed chapter no time, since its audio is missing', () => {
   expect(timeline.measured).toBe(true);
   expect(timeline.clips.map((c) => [c.id, c.start, c.end])).toEqual([['b', 0, 50]]);
   // Without per-chapter durations a partial render can't be spread over the script.
-  expect(storyTimeline(lines, 1, { duration: 50, failed: 1 }).measured).toBe(false);
+  expect(
+    storyTimeline(lines, 1, { duration: 50, failed: 1, script: storyTimingKey(lines, 1) }).measured,
+  ).toBe(false);
 });
 
 it('maps a render only onto the script it was made from', () => {
@@ -434,7 +437,7 @@ it('draws the render waveform in clips once their timing matches the audio', asy
     { id: 'b', text: words(150), profileId: null },
   ];
   draft.output = 'story_1.m4b';
-  draft.outputScript = storyTimingKey(draft.lines, 1);
+  draft.outputScript = storyTimingKey(draft.lines, 1, timingContext(draft));
   draft.outputChapters = [{ title: 'Story', status: 'done', duration_s: 100 }];
   const { container } = render(<StoryTimeline draft={draft} src="/api/audio/story_1.m4b" />);
   await screen.findAllByRole('button', { name: /word/ });

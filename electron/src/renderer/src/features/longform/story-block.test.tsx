@@ -9,7 +9,7 @@ vi.mock('./story-stems', () => ({ StoryStems: () => null }));
 vi.mock('@/components/pipeline-failure', () => ({ PipelineFailure: () => null }));
 
 import { sameStoryBlock } from './story-block';
-import { storyTimingKey } from './story-timeline-model';
+import { storyTimingKey, timingContext } from './story-timeline-model';
 import { speakerChangeFlags, StoryEditor } from './story-editor';
 import { castColor } from './cast-color';
 import { blankLongformDraft, type Draft } from './longform-session';
@@ -424,7 +424,7 @@ it('marks lines that sound different from the last render', () => {
   const draft = {
     ...draftWith([lines[0], { ...lines[1], text: 'Hi there.' }]),
     output: 'story.m4b',
-    outputScript: storyTimingKey(lines, 1),
+    outputScript: storyTimingKey(lines, 1, timingContext(draftWith(lines))),
   };
   const { container } = render(
     <StoryEditor draft={draft} profiles={profiles} disabled={false} onChange={vi.fn()} />,

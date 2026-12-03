@@ -3513,6 +3513,7 @@
     "presets": "사전 설정",
     "missingVoice": "음성을 찾을 수 없음(다시 선택)",
     "addVoiceFailed": "해당 음성을 추가할 수 없습니다",
+    "galleryFailed": "보이스 갤러리를 불러오지 못했습니다. 내 음성은 계속 사용할 수 있습니다.",
     "openGallery": "음성 갤러리에서 열기",
     "addingVoice": "음성 추가 중…",
     "preview": "음성 미리보기",

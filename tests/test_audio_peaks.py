@@ -25,7 +25,8 @@ def _wav(seconds=2.0, rate=24000, first=None, second=220):
     return buf.getvalue()
 
 
-def _client(monkeypatch, outputs):
+def _client(monkeypatch, outputs, consumer=True):
+    from api.dependencies import require_consumer
     from api.routers import generation
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
@@ -34,7 +35,16 @@ def _client(monkeypatch, outputs):
     generation._peaks_cache.clear()
     app = FastAPI()
     app.include_router(generation.router)
+    if consumer:
+        app.dependency_overrides[require_consumer] = lambda: None
     return TestClient(app)
+
+
+def test_peaks_need_the_consumer_tier(monkeypatch, tmp_path):
+    # Decoding a render is real work, so an unauthorised caller can't start it.
+    (tmp_path / "story_ab12.wav").write_bytes(_wav())
+    client = _client(monkeypatch, tmp_path, consumer=False)
+    assert client.get("/audio-peaks/story_ab12.wav").status_code in (401, 403)
 
 
 def test_peaks_from_pcm_scales_each_bucket_to_the_loudest():

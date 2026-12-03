@@ -25,7 +25,7 @@ import { beginAppActivity } from '@/lib/app-activity';
 import { publishLongformActivity, publishLongformFailure } from '@/lib/longform-activity';
 import { publicFailureFromEvent, type PublicFailure } from '@/lib/api/failure';
 import { parseProgressEvent, type RenderProgressSnapshot } from './render-eta';
-import { storyTimingKey } from './story-timeline-model';
+import { storyTimingKey, timingContext } from './story-timeline-model';
 export type Mode = 'stories' | 'audiobook';
 export interface Character {
   id: string;
@@ -883,10 +883,7 @@ export async function renderLongform(mode: Mode, resumeId?: string) {
             ? ''
             : mode === 'audiobook'
               ? draft.script
-              : storyTimingKey(draft.lines, draft.globalSpeed, {
-                  cast: draft.cast,
-                  voice: draft.voice,
-                }),
+              : storyTimingKey(draft.lines, draft.globalSpeed, timingContext(draft)),
           outputChapters: outputChapters.map((chapter) => ({ ...chapter })),
           outputCachedChapters: Number(event.cached_chapters) || 0,
           outputFailedChapters: failed,

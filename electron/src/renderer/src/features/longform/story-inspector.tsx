@@ -6,7 +6,7 @@ import { castColor, isNarrator } from './cast-color';
 import type { Draft } from './longform-session';
 import { ChoiceList, IconAction } from './story-chips';
 import { VoicePickList } from './voice-pick-list';
-import { formatLineTime, type TimelineClip } from './story-timeline-model';
+import { formatLineTime, formatSpeed, type TimelineClip } from './story-timeline-model';
 
 /** A clip's length in seconds, as the app's language writes it (1.5 s, 1,5 s). */
 export function formatClipLength(seconds: number, language: string) {
@@ -88,7 +88,20 @@ export function StoryInspector({
   const { t, i18n } = useTranslation();
   if (!line || isChapterLine(line.text)) {
     const totals = castBreakdown(clips, trackOf);
-    const rows = draft.cast.filter((member) => totals.has(member.id));
+    // Lines with no speaker share the Narrator's track when the cast has one;
+    // otherwise they get their own row, as on the timeline.
+    const rows = [
+      ...draft.cast
+        .filter((member) => totals.has(member.id))
+        .map((member) => ({
+          id: member.id,
+          name: member.name,
+          color: castColor(draft.cast, member.id),
+        })),
+      ...(totals.has('')
+        ? [{ id: '', name: t('stories.speakerNone'), color: undefined as string | undefined }]
+        : []),
+    ];
     return (
       <div data-slot="story-inspector" className="space-y-3 text-xs">
         <p className="text-muted-foreground">{t('stories.inspectorEmpty')}</p>
@@ -97,7 +110,7 @@ export function StoryInspector({
             <ul className="space-y-1">
               {rows.map((member) => {
                 const row = totals.get(member.id)!;
-                const color = castColor(draft.cast, member.id);
+                const color = member.color;
                 return (
                   <li key={member.id} className="flex items-center gap-2">
                     <span
@@ -192,7 +205,7 @@ export function StoryInspector({
         title={t('stories.speed')}
         aside={
           <span className="font-mono normal-case tabular-nums text-foreground/90">
-            {speed.toFixed(2)}×
+            {formatSpeed(speed, i18n.language)}
           </span>
         }
       >

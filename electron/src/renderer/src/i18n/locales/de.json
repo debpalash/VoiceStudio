@@ -3513,6 +3513,7 @@
     "presets": "Voreinstellungen",
     "missingVoice": "Stimme nicht gefunden (erneut auswählen)",
     "addVoiceFailed": "Diese Stimme konnte nicht hinzugefügt werden",
+    "galleryFailed": "Die Stimmengalerie konnte nicht geladen werden. Deine eigenen Stimmen funktionieren weiterhin.",
     "openGallery": "In der Sprachgalerie öffnen",
     "addingVoice": "Stimme wird hinzugefügt…",
     "engineDefault": "Motorstandard",

@@ -178,7 +178,12 @@ _peaks_cache: "OrderedDict[tuple, dict]" = OrderedDict()
 _PEAKS_CACHE_ENTRIES = 16
 
 
-@router.get("/audio-peaks/{name}", dependencies=[Depends(reject_cross_site_get)])
+# Decoding a render is real work (an ffmpeg pass over the whole file), so the
+# outline needs the same consumer tier that generates audio, not an open read.
+@router.get(
+    "/audio-peaks/{name}",
+    dependencies=[Depends(reject_cross_site_get), Depends(require_consumer)],
+)
 async def audio_peaks(name: str, buckets: int = Query(2000, ge=1, le=20000)):
     """Waveform outline of a saved output (``buckets`` peaks, 0-100).
 

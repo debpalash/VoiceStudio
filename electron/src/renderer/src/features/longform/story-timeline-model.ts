@@ -43,9 +43,14 @@ export function estimateLineSeconds(line: Line, globalSpeed: number) {
   let spoken = 0;
   for (const span of parseChapterBody(line.text)) {
     let reactions = 0;
-    for (const tag of span.text.match(BRACKET) ?? [])
-      if (REACTIONS.has(tag.toLowerCase())) reactions++;
-    const words = span.text.replace(BRACKET, ' ').split(/\s+/).filter(Boolean).length;
+    // The parser has already removed the markup that isn't spoken; a bracket
+    // left in the text is a voiced reaction or literal text (`[Appendix]`).
+    const spokenText = span.text.replace(BRACKET, (tag) => {
+      if (!REACTIONS.has(tag.toLowerCase())) return tag;
+      reactions++;
+      return ' ';
+    });
+    const words = spokenText.split(/\s+/).filter(Boolean).length;
     // `[slow]`/`[fast]` set their span's own speed in place of the line's.
     const spanSpeed = (span.speed && span.speed > 0 ? span.speed : speed) || 1;
     spoken += ((words / AUDIOBOOK_WPM) * 60 + reactions * REACTION_SECONDS) / spanSpeed;
@@ -53,11 +58,24 @@ export function estimateLineSeconds(line: Line, globalSpeed: number) {
   return spoken + pauseMilliseconds(line.text) / 1000;
 }
 
-/** Who voices each line: what a render's sound depends on beyond the text. */
+/** What a render's sound depends on beyond each line's text. */
 export interface VoiceContext {
   cast: Draft['cast'];
   /** The book voice, used by lines with no voice of their own or their speaker's. */
   voice: string | null;
+  /** The language the render speaks in; changing it re-times every line. */
+  language?: string;
+}
+
+/**
+ * The context of a draft's render, from the same fields the render request
+ * sends. Every caller builds it here, so the saved key and the live comparison
+ * can never disagree about what counts.
+ */
+export function timingContext(
+  draft: Pick<Draft, 'cast' | 'voice' | 'language'>,
+): VoiceContext {
+  return { cast: draft.cast, voice: draft.voice, language: draft.language };
 }
 
 /** The voice a line renders with, as the render resolves it. */
@@ -87,7 +105,7 @@ function lineKey(line: Line, voices?: VoiceContext) {
   return (hash >>> 0).toString(36);
 }
 
-const KEY_PREFIX = 'story-timing:v2:';
+const KEY_PREFIX = 'story-timing:v3:';
 
 /**
  * A fingerprint of everything that sets the timing: book speed, then each
@@ -96,7 +114,14 @@ const KEY_PREFIX = 'story-timing:v2:';
  * can tell which lines changed since.
  */
 export function storyTimingKey(lines: Line[], globalSpeed: number, voices?: VoiceContext) {
-  return KEY_PREFIX + globalSpeed + ':' + lines.map((line) => lineKey(line, voices)).join(',');
+  return (
+    KEY_PREFIX +
+    globalSpeed +
+    ':' +
+    encodeURIComponent(voices?.language ?? '') +
+    ':' +
+    lines.map((line) => lineKey(line, voices)).join(',')
+  );
 }
 
 /**
@@ -113,12 +138,13 @@ export function linesChangedSinceRender(
 ) {
   const changed = new Set<string>();
   if (!renderKey.startsWith(KEY_PREFIX)) return changed;
-  const [speed, keys = ''] = renderKey.slice(KEY_PREFIX.length).split(':');
+  const [speed, language, keys = ''] = renderKey.slice(KEY_PREFIX.length).split(':');
   const rendered = new Set(keys ? keys.split(',') : []);
-  const sameSpeed = speed === String(globalSpeed);
+  const sameWhole =
+    speed === String(globalSpeed) && language === encodeURIComponent(voices?.language ?? '');
   for (const line of lines) {
     if (isChapterLine(line.text)) continue;
-    if (!sameSpeed || !rendered.has(lineKey(line, voices))) changed.add(line.id);
+    if (!sameWhole || !rendered.has(lineKey(line, voices))) changed.add(line.id);
   }
   return changed;
 }
@@ -255,6 +281,15 @@ export function clipAt(clips: TimelineClip[], time: number) {
 }
 
 /** `M:SS`, or `H:MM:SS` from an hour on. */
+/** A speed such as 1.25×, written with the app language's decimal mark (1,25×). */
+export function formatSpeed(speed: number, language: string) {
+  return (
+    new Intl.NumberFormat(language, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(
+      speed,
+    ) + '×'
+  );
+}
+
 export function formatLineTime(seconds: number) {
   const total = Math.max(0, Math.round(seconds));
   const h = Math.floor(total / 3600);

@@ -3515,6 +3515,7 @@
     "presets": "Predefinições",
     "missingVoice": "Voz não encontrada (re-escolha)",
     "addVoiceFailed": "Não foi possível adicionar essa voz",
+    "galleryFailed": "Não foi possível carregar a galeria de vozes. As suas próprias vozes continuam funcionando.",
     "openGallery": "Abrir na Galeria de Voz",
     "addingVoice": "Adicionando voz…",
     "engineDefault": "Padrão do mecanismo",

@@ -3513,6 +3513,7 @@
     "presets": "Presets",
     "missingVoice": "Non se atopou a voz (recolla)",
     "addVoiceFailed": "Non se puido engadir esa voz. Téntao de novo.",
+    "galleryFailed": "Non se puido cargar a galería de voces. As túas propias voces seguen funcionando.",
     "openGallery": "Abrir na Galería de voz",
     "addingVoice": "Engadindo voz…",
     "engineDefault": "Motor predeterminado",

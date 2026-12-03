@@ -3513,6 +3513,7 @@
     "presets": "Presets",
     "missingVoice": "Voice not found (re-pick)",
     "addVoiceFailed": "Couldn't add that voice — please try again.",
+    "galleryFailed": "Couldn’t load the Voice Gallery. Your own voices still work.",
     "openGallery": "Open in Voice Gallery",
     "addingVoice": "Adding voice…",
     "engineDefault": "Engine default",

@@ -364,7 +364,10 @@ async def audio_peaks(path: str | os.PathLike[str], buckets: int) -> dict:
             "-acodec", "pcm_s16le", "-f", "s16le",
         ],
     )
-    return peaks_from_pcm(pcm, buckets)
+    import asyncio
+
+    # Scanning an hours-long envelope is pure Python: keep it off the event loop.
+    return await asyncio.to_thread(peaks_from_pcm, pcm, buckets)
 
 
 def peaks_from_pcm(pcm: bytes, buckets: int) -> dict:

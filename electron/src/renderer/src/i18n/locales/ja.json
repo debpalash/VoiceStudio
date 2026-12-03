@@ -3513,6 +3513,7 @@
     "presets": "プリセット",
     "missingVoice": "音声が見つかりません (再選択)",
     "addVoiceFailed": "その音声を追加できませんでした",
+    "galleryFailed": "ボイスギャラリーを読み込めませんでした。自分のボイスは引き続き使えます。",
     "openGallery": "ボイスギャラリーで開く",
     "addingVoice": "音声を追加中…",
     "engineDefault": "エンジンのデフォルト",

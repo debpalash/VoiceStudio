@@ -3541,6 +3541,7 @@
     "presets": "Ustawienia wstępne",
     "missingVoice": "Nie znaleziono głosu (wybierz ponownie)",
     "addVoiceFailed": "Nie udało się dodać tego głosu",
+    "galleryFailed": "Nie udało się wczytać galerii głosów. Twoje własne głosy nadal działają.",
     "openGallery": "Otwórz w Galerii Voice",
     "addingVoice": "Dodawanie głosu…",
     "engineDefault": "Domyślne ustawienie silnika",

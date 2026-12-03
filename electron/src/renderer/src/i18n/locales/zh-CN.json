@@ -3510,6 +3510,7 @@
     "engineDefault": "引擎默认",
     "preview": "预览语音",
     "addVoiceFailed": "无法添加该声音 — 请重试。",
+    "galleryFailed": "无法加载声音库。你自己的声音仍可使用。",
     "designed": "设计声音",
     "fromVideo": "来自视频",
     "openGallery": "在声音库中打开"

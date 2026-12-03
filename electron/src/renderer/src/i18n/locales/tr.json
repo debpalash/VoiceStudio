@@ -3513,6 +3513,7 @@
     "presets": "Ön ayarlar",
     "missingVoice": "Ses bulunamadı (yeniden seç)",
     "addVoiceFailed": "Bu ses eklenemedi",
+    "galleryFailed": "Ses Galerisi yüklenemedi. Kendi sesleriniz hâlâ çalışıyor.",
     "openGallery": "Ses Galerisinde aç",
     "addingVoice": "Ses ekleniyor…",
     "engineDefault": "Motor varsayılanı",

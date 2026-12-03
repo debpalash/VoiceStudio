@@ -221,3 +221,20 @@ it('keeps loaded gallery voices when a later page fails', async () => {
   await new Promise((resolve) => setTimeout(resolve, 0));
   expect(screen.getByRole('option', { name: 'Voice 4' })).toBeTruthy();
 });
+
+it('says the gallery failed and retries on request, keeping the user’s voices', async () => {
+  let fail = true;
+  vi.mocked(apiJson).mockImplementation(async (path = '') => {
+    if (!path.startsWith('/archetypes?')) return undefined;
+    if (fail) throw new Error('offline');
+    return page([{ id: 'old-sage', name: 'Old Sage' }]);
+  });
+  show();
+  const retry = await screen.findByRole('button', { name: i18n.t('common.retry') });
+  screen.getByText(i18n.t('voiceSelector.galleryFailed'));
+  expect(screen.getByRole('option', { name: 'Ben' })).toBeTruthy();
+  fail = false;
+  fireEvent.click(retry);
+  await screen.findByRole('option', { name: 'Old Sage' });
+  expect(screen.queryByText(i18n.t('voiceSelector.galleryFailed'))).toBeNull();
+});

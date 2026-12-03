@@ -29,10 +29,11 @@ import {
   storyTimeline,
   type StoryTimeline as Timeline,
   linesChangedSinceRender,
+  timingContext,
   peakBuckets,
   type RenderPeaks,
 } from './story-timeline-model';
-import type { Draft } from './longform-session';
+import { getLongformResultState, type Draft } from './longform-session';
 
 const ZOOM_LEVELS = [1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32] as const;
 const HEIGHT_KEY = 'voicestudio.stories.timelineHeight';
@@ -55,22 +56,26 @@ export function readHeight() {
 /** The script laid out in time, shared by the gutter timecodes and the timeline dock. */
 export function useStoryTimeline(draft: Draft): Timeline {
   const renderSeconds = usePlaybackValue(STORY_PLAYBACK, (clock) => clock.duration);
+  // A result recovered only by finding its file name can't vouch that the file
+  // holds that render's audio: it still plays, but clips keep their estimates.
+  const verified = !getLongformResultState('stories').availabilityOnly;
   return useMemo(
     () =>
       storyTimeline(
         draft.lines,
         draft.globalSpeed,
-        draft.output
+        draft.output && verified
           ? {
               chapters: draft.outputChapters,
               duration: renderSeconds,
               failed: draft.outputFailedChapters,
               script: draft.outputScript,
-              voices: { cast: draft.cast, voice: draft.voice },
+              voices: timingContext(draft),
             }
           : undefined,
       ),
     [
+      verified,
       draft.lines,
       draft.globalSpeed,
       draft.output,
@@ -80,11 +85,24 @@ export function useStoryTimeline(draft: Draft): Timeline {
       renderSeconds,
       draft.cast,
       draft.voice,
+      draft.language,
     ],
   );
 }
 
 const peaksCache = new Map<string, RenderPeaks>();
+/** Each render gets a new file name, so keep only the last few outlines. */
+export const PEAKS_CACHE_LIMIT = 4;
+function cachePeaks(key: string, peaks: RenderPeaks) {
+  peaksCache.delete(key);
+  peaksCache.set(key, peaks);
+  for (const old of peaksCache.keys()) {
+    if (peaksCache.size <= PEAKS_CACHE_LIMIT) break;
+    peaksCache.delete(old);
+  }
+}
+/** Test seam: how many outlines are held. */
+export const cachedPeakCount = () => peaksCache.size;
 
 /**
  * The render's loudness outline from the backend (decoded there at a low
@@ -103,7 +121,7 @@ export function useRenderPeaks(output: string, seconds: number) {
     })
       .then((peaks) => {
         if (!Array.isArray(peaks?.peaks) || !(peaks.duration > 0)) return;
-        peaksCache.set(key, peaks);
+        cachePeaks(key, peaks);
         setLoaded({ key, peaks });
       })
       // The waveform is decoration: without it the clips still work.
@@ -166,11 +184,22 @@ export function trackOf(cast: Draft['cast'], character?: string) {
   return cast.find(isNarrator)?.id ?? '';
 }
 
-/** Move the caret to a script line and bring it into view. */
+/**
+ * Select a script line and bring it into view: the caret goes to its text, or,
+ * while editing is locked (a render running) and the text can't take focus,
+ * to the line itself, so the inspector still follows the selection.
+ */
 export function focusStoryLine(id: string) {
   const block = document.querySelector<HTMLElement>(`[data-line-id="${CSS.escape(id)}"]`);
-  block?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  block?.querySelector('textarea')?.focus({ preventScroll: true });
+  if (!block) return;
+  block.scrollIntoView({ block: 'center', behavior: 'smooth' });
+  const text = block.querySelector('textarea');
+  if (text && !text.disabled) {
+    text.focus({ preventScroll: true });
+    return;
+  }
+  if (!block.hasAttribute('tabindex')) block.tabIndex = -1;
+  block.focus({ preventScroll: true });
 }
 
 /**
@@ -199,14 +228,20 @@ export function StoryTimeline({
   const changed = useMemo(
     () =>
       draft.output
-        ? linesChangedSinceRender(draft.lines, draft.globalSpeed, draft.outputScript, {
-            cast: draft.cast,
-            voice: draft.voice,
-          }).size
+        ? linesChangedSinceRender(draft.lines, draft.globalSpeed, draft.outputScript, timingContext(draft)).size
         : 0,
-    [draft.output, draft.lines, draft.globalSpeed, draft.outputScript, draft.cast, draft.voice],
+    [
+      draft.output,
+      draft.lines,
+      draft.globalSpeed,
+      draft.outputScript,
+      draft.cast,
+      draft.voice,
+      draft.language,
+    ],
   );
   const time = usePlaybackValue(STORY_PLAYBACK, (clock) => clock.time);
+  const renderSeconds = usePlaybackValue(STORY_PLAYBACK, (clock) => clock.duration);
   const [open, setOpen] = useState(true);
   const [zoomIndex, setZoomIndex] = useState(0);
   const zoom = ZOOM_LEVELS[zoomIndex];
@@ -296,7 +331,10 @@ export function StoryTimeline({
     const move = (e: globalThis.PointerEvent) => {
       if (e.pointerId === pointer) resize(from + (origin - e.clientY));
     };
-    const stop = () => {
+    // Only this drag's pointer ends it: a second finger or pen lifting off the
+    // handle must not stop the first one's resize.
+    const stop = (e?: Event) => {
+      if (e && 'pointerId' in e && (e as globalThis.PointerEvent).pointerId !== pointer) return;
       handle.removeEventListener('pointermove', move);
       for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const)
         handle.removeEventListener(type, stop);
@@ -307,11 +345,14 @@ export function StoryTimeline({
     handle.addEventListener('pointermove', move);
     for (const type of ['pointerup', 'pointercancel', 'lostpointercapture'] as const)
       handle.addEventListener(type, stop);
-    endDrag.current = stop;
+    endDrag.current = () => stop();
   };
 
+  // Seeking by position needs clips that match the audio: with estimates, a
+  // point on the lanes is not that moment of the render.
+  const canSeek = Boolean(src) && timeline.measured;
   const seek = (seconds: number) => {
-    if (src) requestPlaybackSeek(STORY_PLAYBACK, Math.max(0, Math.min(seconds, total)));
+    if (canSeek) requestPlaybackSeek(STORY_PLAYBACK, Math.max(0, Math.min(seconds, total)));
   };
   const zoomBy = (delta: number) =>
     setZoomIndex((index) => Math.max(0, Math.min(ZOOM_LEVELS.length - 1, index + delta)));
@@ -344,7 +385,10 @@ export function StoryTimeline({
           data-slot="timeline-clock"
           className="ms-1 font-mono text-[11px] tabular-nums text-muted-foreground"
         >
-          {formatLineTime(src ? time : 0)} / {formatLineTime(timeline.total)}
+          {formatLineTime(src ? time : 0)} /{' '}
+          {formatLineTime(
+            src && !timeline.measured && renderSeconds > 0 ? renderSeconds : timeline.total,
+          )}
         </span>
         {!timeline.measured && <InfoTip text={t('stories.timelineEstimate')} />}
         {src && <InfoTip text={t('stories.transportKeys')} />}
@@ -412,8 +456,8 @@ export function StoryTimeline({
             total={total}
             zoom={zoom}
             height={height}
-            time={src ? time : null}
-            canSeek={Boolean(src)}
+            time={canSeek ? time : null}
+            canSeek={canSeek}
             rowOf={rowOf}
             textOf={textOf}
             peaks={peaks}

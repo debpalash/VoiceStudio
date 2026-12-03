@@ -338,6 +338,22 @@ export function VoicePickList({
           className="h-8 w-full rounded-md border border-input bg-transparent ps-7 pe-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
         />
       </div>
+      {catalogue.isError && !catalogue.data && (
+        <p
+          role="status"
+          data-slot="gallery-error"
+          className="m-0 flex items-center gap-2 px-1 text-xs text-muted-foreground"
+        >
+          <span className="min-w-0 flex-1">{t('voiceSelector.galleryFailed')}</span>
+          <button
+            type="button"
+            className="shrink-0 rounded px-1.5 py-0.5 text-foreground underline-offset-2 hover:underline focus-visible:ring-2 focus-visible:ring-ring outline-none"
+            onClick={() => void catalogue.refetch()}
+          >
+            {t('common.retry')}
+          </button>
+        </p>
+      )}
       <div
         ref={scroller}
         id={listId}

@@ -3513,6 +3513,7 @@
     "presets": "Förinställningar",
     "missingVoice": "Rösten hittades inte (välj om)",
     "addVoiceFailed": "Kunde inte lägga till den rösten",
+    "galleryFailed": "Röstgalleriet kunde inte läsas in. Dina egna röster fungerar fortfarande.",
     "openGallery": "Öppna i Voice Gallery",
     "addingVoice": "Lägger till röst…",
     "engineDefault": "Standard för motor",

@@ -1,4 +1,11 @@
-import { useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
+import {
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent,
+  type MouseEvent,
+} from 'react';
 import {
   clipOutline,
   formatLineTime,
@@ -75,7 +82,6 @@ export function TimelineTracks({
   }, []);
 
   const lanes = Math.max(viewport - TRACK_LABEL_WIDTH, 120) * zoom;
-  const px = (seconds: number) => (seconds / total) * lanes;
   const step = rulerStep(total, lanes);
   const ticks = Array.from({ length: Math.floor(total / step) + 1 }, (_, i) => i * step);
   const byTrack = useMemo(() => {
@@ -99,11 +105,115 @@ export function TimelineTracks({
     if (x < left || x > left + visible - 24) node.scrollLeft = Math.max(0, x - visible / 4);
   }, [time, zoom, lanes, total]);
 
-  const seekFromPointer = (event: MouseEvent<HTMLElement>) => {
-    if (!canSeek) return;
-    const box = event.currentTarget.getBoundingClientRect();
-    onSeek(((event.clientX - box.left) / lanes) * total);
-  };
+  // The lanes below don't depend on the playhead, so they are built once per
+  // layout change instead of on every playback update; handlers read the
+  // latest callbacks through a ref.
+  const latest = useRef({ canSeek, onSeek, onClip, lanes, total });
+  useLayoutEffect(() => {
+    latest.current = { canSeek, onSeek, onClip, lanes, total };
+  });
+  // One clip is in the Tab order at a time; arrows move along the story.
+  const [active, setActive] = useState<string | null>(null);
+  const tabStop = clips.some((clip) => clip.id === active) ? active : (clips[0]?.id ?? null);
+  const order = useMemo(() => clips.map((clip) => clip.id), [clips]);
+  const lanesBody = useMemo(() => {
+    const px = (seconds: number) => (seconds / total) * lanes;
+    const seekFromPointer = (event: MouseEvent<HTMLElement>) => {
+      const now = latest.current;
+      if (!now.canSeek) return;
+      const box = event.currentTarget.getBoundingClientRect();
+      now.onSeek(((event.clientX - box.left) / now.lanes) * now.total);
+    };
+    const moveFocus = (event: KeyboardEvent<HTMLButtonElement>, id: string) => {
+      const index = order.indexOf(id);
+      const next =
+        event.key === 'ArrowRight' || event.key === 'ArrowDown'
+          ? order[index + 1]
+          : event.key === 'ArrowLeft' || event.key === 'ArrowUp'
+            ? order[index - 1]
+            : event.key === 'Home'
+              ? order[0]
+              : event.key === 'End'
+                ? order[order.length - 1]
+                : undefined;
+      if (!['ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp', 'Home', 'End'].includes(event.key))
+        return;
+      event.preventDefault();
+      if (!next) return;
+      setActive(next);
+      scroller.current?.querySelector<HTMLElement>(`[data-clip-id="${CSS.escape(next)}"]`)?.focus();
+    };
+    return { px, seekFromPointer, moveFocus };
+  }, [lanes, total, order]);
+  const { px, seekFromPointer } = lanesBody;
+
+  const rows = useMemo(
+    () => (
+      <>
+        {tracks.map((track) => (
+          <div key={track.id} className="flex h-6 border-b border-border/20">
+            <div
+              className="sticky left-0 z-10 flex shrink-0 items-center gap-1.5 truncate border-e border-border/40 bg-card px-2 text-[11px] text-muted-foreground"
+              style={{ width: TRACK_LABEL_WIDTH }}
+            >
+              <span
+                aria-hidden="true"
+                className="size-2 shrink-0 rounded-full bg-muted-foreground/40"
+                style={track.color ? { backgroundColor: track.color } : undefined}
+              />
+              <span dir="auto" className="truncate">
+                {track.name}
+              </span>
+            </div>
+            <div
+              data-slot="timeline-track"
+              className="relative"
+              style={{ width: lanes }}
+              onClick={seekFromPointer}
+            >
+              {(byTrack.get(track.id) ?? []).map((clip) => {
+                const text = textOf(clip.id);
+                const width = px(clip.end - clip.start);
+                return (
+                  <button
+                    key={clip.id}
+                    type="button"
+                    tabIndex={clip.id === tabStop ? 0 : -1}
+                    data-slot="timeline-clip"
+                    data-clip-id={clip.id}
+                    aria-label={text.slice(0, 80)}
+                    title={text.slice(0, 160)}
+                    className="absolute inset-y-0.5 truncate rounded-[3px] border border-black/25 bg-muted-foreground/35 px-1 text-start text-[10px] leading-[18px] text-foreground/90 outline-none hover:brightness-125 focus-visible:ring-1 focus-visible:ring-ring"
+                    style={{
+                      left: px(clip.start),
+                      width: Math.max(width, 2),
+                      ...(track.color
+                        ? { backgroundColor: `color-mix(in srgb, ${track.color} 45%, transparent)` }
+                        : {}),
+                    }}
+                    onClick={(event) => {
+                      event.stopPropagation();
+                      setActive(clip.id);
+                      latest.current.onClip(clip);
+                    }}
+                    onKeyDown={(event) => lanesBody.moveFocus(event, clip.id)}
+                  >
+                    {peaks && width >= 6 && (
+                      <ClipWave
+                        values={clipOutline(peaks, clip.start, clip.end, Math.floor(width / 2))}
+                      />
+                    )}
+                    {width >= MIN_LABELLED_CLIP ? <span className="relative">{text}</span> : null}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        ))}
+      </>
+    ),
+    [tracks, byTrack, lanes, peaks, textOf, tabStop, lanesBody],
+  );
 
   return (
     <div
@@ -139,63 +249,7 @@ export function TimelineTracks({
             ))}
           </div>
         </div>
-        {tracks.map((track) => (
-          <div key={track.id} className="flex h-6 border-b border-border/20">
-            <div
-              className="sticky left-0 z-10 flex shrink-0 items-center gap-1.5 truncate border-e border-border/40 bg-card px-2 text-[11px] text-muted-foreground"
-              style={{ width: TRACK_LABEL_WIDTH }}
-            >
-              <span
-                aria-hidden="true"
-                className="size-2 shrink-0 rounded-full bg-muted-foreground/40"
-                style={track.color ? { backgroundColor: track.color } : undefined}
-              />
-              <span dir="auto" className="truncate">
-                {track.name}
-              </span>
-            </div>
-            <div
-              data-slot="timeline-track"
-              className="relative"
-              style={{ width: lanes }}
-              onClick={seekFromPointer}
-            >
-              {(byTrack.get(track.id) ?? []).map((clip) => {
-                const text = textOf(clip.id);
-                const width = px(clip.end - clip.start);
-                return (
-                  <button
-                    key={clip.id}
-                    type="button"
-                    tabIndex={-1}
-                    data-slot="timeline-clip"
-                    aria-label={text.slice(0, 80)}
-                    title={text.slice(0, 160)}
-                    className="absolute inset-y-0.5 truncate rounded-[3px] border border-black/25 bg-muted-foreground/35 px-1 text-start text-[10px] leading-[18px] text-foreground/90 outline-none hover:brightness-125 focus-visible:ring-1 focus-visible:ring-ring"
-                    style={{
-                      left: px(clip.start),
-                      width: Math.max(width, 2),
-                      ...(track.color
-                        ? { backgroundColor: `color-mix(in srgb, ${track.color} 45%, transparent)` }
-                        : {}),
-                    }}
-                    onClick={(event) => {
-                      event.stopPropagation();
-                      onClip(clip);
-                    }}
-                  >
-                    {peaks && width >= 6 && (
-                      <ClipWave
-                        values={clipOutline(peaks, clip.start, clip.end, Math.floor(width / 2))}
-                      />
-                    )}
-                    {width >= MIN_LABELLED_CLIP ? <span className="relative">{text}</span> : null}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ))}
+        {rows}
         {time !== null && (
           <span
             aria-hidden="true"

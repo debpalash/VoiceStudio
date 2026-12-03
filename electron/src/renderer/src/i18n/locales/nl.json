@@ -3513,6 +3513,7 @@
     "presets": "Voorinstellingen",
     "missingVoice": "Stem niet gevonden (opnieuw kiezen)",
     "addVoiceFailed": "Kon die stem niet toevoegen",
+    "galleryFailed": "De stemmengalerij kon niet worden geladen. Je eigen stemmen werken nog steeds.",
     "openGallery": "Openen in Voice Gallery",
     "addingVoice": "Stem toevoegen…",
     "engineDefault": "Standaard motor",

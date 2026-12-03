@@ -20,6 +20,7 @@ import {
   clipAt,
   formatLineTime,
   linesChangedSinceRender,
+  timingContext,
   STORY_PLAYBACK,
 } from './story-timeline-model';
 import { trackOf, useStoryTimeline } from './story-timeline';
@@ -220,12 +221,17 @@ export function StoryEditor({
   const changedLines = useMemo(
     () =>
       draft.output
-        ? linesChangedSinceRender(draft.lines, draft.globalSpeed, draft.outputScript, {
-            cast: draft.cast,
-            voice: draft.voice,
-          })
+        ? linesChangedSinceRender(draft.lines, draft.globalSpeed, draft.outputScript, timingContext(draft))
         : new Set<string>(),
-    [draft.output, draft.lines, draft.globalSpeed, draft.outputScript, draft.cast, draft.voice],
+    [
+      draft.output,
+      draft.lines,
+      draft.globalSpeed,
+      draft.outputScript,
+      draft.cast,
+      draft.voice,
+      draft.language,
+    ],
   );
   const activeId = usePlaybackValue(STORY_PLAYBACK, (clock) =>
     // Only a measured timeline says which line the audio is on.

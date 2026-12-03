@@ -3513,6 +3513,7 @@
     "presets": "預設",
     "missingVoice": "找不到語音（重新選擇）",
     "addVoiceFailed": "無法新增該聲音",
+    "galleryFailed": "無法載入聲音庫。你自己的聲音仍可使用。",
     "openGallery": "在語音庫中打開",
     "addingVoice": "正在新增聲音…",
     "engineDefault": "引擎預設",

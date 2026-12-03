@@ -26,6 +26,7 @@ import type { Draft } from './longform-session';
 import { castColor } from './cast-color';
 import { AutoSizeTextarea, ChipPopover, ChoiceList, IconAction } from './story-chips';
 import { VoicePickList } from './voice-pick-list';
+import { formatSpeed } from './story-timeline-model';
 
 type Line = Draft['lines'][number];
 type Profile = { id: string; name: string };
@@ -112,7 +113,7 @@ export function StoryBlock({
   onRemove: () => void;
   onMerge: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const heading = isChapterLine(line.text);
   const character = draft.cast.find((c) => c.id === line.character);
   const color = castColor(draft.cast, character?.id);
@@ -133,7 +134,7 @@ export function StoryBlock({
   const [actionsOpen, setActionsOpen] = useState(false);
   const toneUnderText = tonePinned ?? ownSpeed;
   const speed = line.speed ?? draft.globalSpeed;
-  const speedText = `${speed.toFixed(2)}×`;
+  const speedText = formatSpeed(speed, i18n.language);
   const speakerChip = (
     <ChipPopover
       label={t('stories.speakerChip', { name: speakerName })}
