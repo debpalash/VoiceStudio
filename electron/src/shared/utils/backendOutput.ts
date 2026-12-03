@@ -119,11 +119,17 @@ export type WindowsLoadBlock = 'application_control' | 'group_policy' | 'antivir
  */
 export function windowsLoadBlock(lines: readonly string[]): WindowsLoadBlock | null {
   const tail = lines.slice(-RECENT_OUTPUT_LINES).join('\n');
-  if (/an application control policy has blocked this file/i.test(tail))
+  // The sentence follows the Windows display language; the error number uv
+  // (`os error N`) and Python (`WinError N`) print beside it does not.
+  const code = /\(os error (4551|1260|225)\)|\[WinError (4551|1260|225)\]/.exec(tail);
+  const number = code?.[1] ?? code?.[2];
+  if (number === '4551' || /an application control policy has blocked this file/i.test(tail))
     return 'application_control';
   // ERROR 1260 is AppLocker / Software Restriction Policies, never Smart App Control.
-  if (/this program is blocked by group policy/i.test(tail)) return 'group_policy';
-  if (/contains a virus or potentially unwanted software/i.test(tail)) return 'antivirus';
+  if (number === '1260' || /this program is blocked by group policy/i.test(tail))
+    return 'group_policy';
+  if (number === '225' || /contains a virus or potentially unwanted software/i.test(tail))
+    return 'antivirus';
   return null;
 }
 
