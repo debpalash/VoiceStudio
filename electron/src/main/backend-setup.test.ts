@@ -1291,6 +1291,102 @@ it('exposes the current process signal separately from the durable crash journal
   vi.useRealTimers();
 });
 
+it('restarts an engine that crashed after it was serving, then stops at the crash-loop limit', async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+  const supervisor = new BackendSupervisor();
+  const internal = supervisor as unknown as {
+    generation: number;
+    readyGeneration: number;
+    restart: () => Promise<void>;
+    recoverAfterChildExit: (
+      gen: number,
+      code: number | null,
+      signal: NodeJS.Signals | null,
+    ) => Promise<void>;
+  };
+  const restart = vi.fn(async () => {
+    internal.generation++;
+  });
+  internal.restart = restart;
+  const crashAfterServing = async () => {
+    const gen = internal.generation;
+    internal.readyGeneration = gen;
+    const recovery = internal.recoverAfterChildExit(gen, null, 'SIGKILL');
+    await vi.advanceTimersByTimeAsync(10_500);
+    expect(supervisor.status.stage).toBe('crashed');
+    expect(supervisor.status.autoRestartAt).toBeTypeOf('number');
+    await vi.advanceTimersByTimeAsync(31_000);
+    await recovery;
+  };
+  internal.generation = 1;
+  for (let attempt = 1; attempt <= 5; attempt++) {
+    await crashAfterServing();
+    expect(restart).toHaveBeenCalledTimes(attempt);
+  }
+  // A sixth crash inside the window is a crash loop: the failure screen stays.
+  const gen = internal.generation;
+  internal.readyGeneration = gen;
+  const recovery = internal.recoverAfterChildExit(gen, null, 'SIGKILL');
+  await vi.advanceTimersByTimeAsync(60_000);
+  await recovery;
+  expect(restart).toHaveBeenCalledTimes(5);
+  expect(supervisor.status.stage).toBe('crashed');
+  expect(supervisor.status.autoRestartAt).toBeUndefined();
+  vi.useRealTimers();
+});
+
+it('leaves an engine that crashed before it ever served on the failure screen', async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+  const supervisor = new BackendSupervisor();
+  const internal = supervisor as unknown as {
+    generation: number;
+    restart: () => Promise<void>;
+    recoverAfterChildExit: (
+      gen: number,
+      code: number | null,
+      signal: NodeJS.Signals | null,
+    ) => Promise<void>;
+  };
+  const restart = vi.fn(async () => {});
+  internal.restart = restart;
+  internal.generation = 1;
+  const recovery = internal.recoverAfterChildExit(1, 1, null);
+  await vi.advanceTimersByTimeAsync(60_000);
+  await recovery;
+  expect(restart).not.toHaveBeenCalled();
+  expect(supervisor.status.autoRestartAt).toBeUndefined();
+  vi.useRealTimers();
+});
+
+it('lets Retry during the wait replace the automatic restart', async () => {
+  vi.useFakeTimers();
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('offline')));
+  const supervisor = new BackendSupervisor();
+  const internal = supervisor as unknown as {
+    generation: number;
+    readyGeneration: number;
+    restart: () => Promise<void>;
+    recoverAfterChildExit: (
+      gen: number,
+      code: number | null,
+      signal: NodeJS.Signals | null,
+    ) => Promise<void>;
+  };
+  const restart = vi.fn(async () => {});
+  internal.restart = restart;
+  internal.generation = 1;
+  internal.readyGeneration = 1;
+  const recovery = internal.recoverAfterChildExit(1, null, 'SIGKILL');
+  await vi.advanceTimersByTimeAsync(10_500);
+  internal.generation++; // the user pressed Retry
+  await vi.advanceTimersByTimeAsync(5_000);
+  await recovery;
+  expect(restart).not.toHaveBeenCalled();
+  vi.useRealTimers();
+});
+
 function impersonateHost(identity: { platform: NodeJS.Platform; arch: string }): void {
   const originals = new Map(
     ['platform', 'arch'].map((property) => [
