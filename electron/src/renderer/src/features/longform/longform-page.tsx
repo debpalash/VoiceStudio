@@ -35,6 +35,7 @@ import {
   validateScript,
 } from '@shared/utils/audiobookScript';
 import { BookSettings } from './book-settings';
+import { StoryTimeline, useStoryTimeline } from './story-timeline';
 import { IconAction, InfoTip } from './story-chips';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { duplicateWords } from './book-options';
@@ -48,7 +49,6 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { Input } from '@/components/ui/input';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
-import { WaveformPlayer } from '@/components/waveform-player';
 import { SyncedAudiobookPlayer } from './synced-audiobook-player';
 import { GeneratePanel } from './generate-panel';
 import { LongformResultRecovery } from './result-recovery';
@@ -86,6 +86,10 @@ export function LongformPage({ mode }: { mode: Mode }) {
     mode === 'audiobook' ? draft.script : draft.lines.map((line) => line.text).join('\n');
   const names = useMemo(() => parseCastNames(text), [text]);
   const stats = useMemo(() => scriptStats(text), [text]);
+  // Stories lays lines out with their own speeds (and real durations once
+  // rendered); the runtime under the script matches the timeline's length.
+  const storyTiming = useStoryTimeline(draft);
+  const runtimeSec = mode === 'stories' ? storyTiming.total : stats.runtimeSec;
   const languageOptions = useMemo(() => outputLanguageOptions(draft.language), [draft.language]);
   const { data: profiles = [] } = useProfiles();
   const [importing, setImporting] = useState(false);
@@ -503,7 +507,7 @@ export function LongformPage({ mode }: { mode: Mode }) {
               {t('audiobook.stats', {
                 count: stats.chapters,
                 words: stats.words,
-                runtime: formatRuntimeClock(stats.runtimeSec),
+                runtime: formatRuntimeClock(runtimeSec),
               })}
             </p>
             {!warningsDismissed && warnings.length > 0 && !session.active && (
@@ -531,17 +535,60 @@ export function LongformPage({ mode }: { mode: Mode }) {
                 </Link>
               </div>
             )}
-            {sidebarCollapsed && (
-              <div className="sticky bottom-0 z-10 -mx-3 mt-auto shrink-0 rounded-2xl border border-border/70 bg-background/75 p-3.5 shadow-lg backdrop-blur-lg">
-                {generatePanel}
+            {(sidebarCollapsed || mode === 'stories') && (
+              <div className="sticky bottom-0 z-10 -mx-3 mt-auto shrink-0 space-y-2">
+                {mode === 'stories' && (
+                  <StoryTimeline
+                    draft={draft}
+                    src={
+                      draft.output ? apiPath('/audio/' + encodeURIComponent(draft.output)) : null
+                    }
+                    status={
+                      draft.output && (
+                        <div className="flex items-baseline gap-2 px-1 pt-0.5 text-[11px] text-muted-foreground">
+                          <h2 className="font-medium">{t('audiobook.last_completed_render')}</h2>
+                          {draft.outputFailedChapters > 0 && (
+                            <span>
+                              {t('audiobook.failed_note', { count: draft.outputFailedChapters })}
+                            </span>
+                          )}
+                        </div>
+                      )
+                    }
+                    actions={
+                      draft.output && (
+                        <>
+                          {downloadableCues !== null && (
+                            <IconAction
+                              label={t('audiobook.download_cues')}
+                              icon={ListIcon}
+                              onClick={() => void saveCueSheet()}
+                            />
+                          )}
+                          <IconAction
+                            label={t('audiobook.download')}
+                            icon={DownloadIcon}
+                            disabled={exporting}
+                            onClick={() => void download()}
+                          />
+                        </>
+                      )
+                    }
+                  />
+                )}
+                {sidebarCollapsed && (
+                  <div className="rounded-2xl border border-border/70 bg-background/75 p-3.5 shadow-lg backdrop-blur-lg">
+                    {generatePanel}
+                  </div>
+                )}
               </div>
             )}
-            {draft.output && (
+            {draft.output && mode === 'audiobook' && (
               <section className="shrink-0 space-y-3 border-t border-border/50 pt-4">
                 <div className="flex items-center justify-between">
                   <div>
                     <h2 className="text-sm font-medium">{t('audiobook.last_completed_render')}</h2>
-                    {mode === 'audiobook' && draft.outputCachedChapters > 0 && (
+                    {draft.outputCachedChapters > 0 && (
                       <p className="mt-0.5 text-xs text-muted-foreground">
                         {t('audiobook.cached_note', {
                           count: draft.outputCachedChapters,
@@ -574,19 +621,11 @@ export function LongformPage({ mode }: { mode: Mode }) {
                     </Button>
                   </div>
                 </div>
-                {mode === 'audiobook' ? (
-                  <SyncedAudiobookPlayer
-                    src={apiPath('/audio/' + encodeURIComponent(draft.output))}
-                    script={draft.outputScript}
-                    chapters={draft.outputChapters}
-                  />
-                ) : (
-                  <WaveformPlayer
-                    showWaveform={false}
-                    src={apiPath('/audio/' + encodeURIComponent(draft.output))}
-                    source={'longform-' + mode}
-                  />
-                )}
+                <SyncedAudiobookPlayer
+                  src={apiPath('/audio/' + encodeURIComponent(draft.output))}
+                  script={draft.outputScript}
+                  chapters={draft.outputChapters}
+                />
               </section>
             )}
           </div>

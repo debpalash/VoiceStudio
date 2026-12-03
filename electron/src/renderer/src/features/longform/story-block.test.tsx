@@ -7,7 +7,7 @@ vi.mock('./story-preview', () => ({ previewStoryLine: vi.fn() }));
 vi.mock('./story-stems', () => ({ StoryStems: () => null }));
 vi.mock('@/components/pipeline-failure', () => ({ PipelineFailure: () => null }));
 
-import { formatTimecode, lineStartTimes, speakerChangeFlags, StoryEditor } from './story-editor';
+import { speakerChangeFlags, StoryEditor } from './story-editor';
 import { castColor } from './cast-color';
 import { blankLongformDraft, type Draft } from './longform-session';
 
@@ -195,23 +195,6 @@ it('keeps line actions in a labelled toolbar that appears on hover and keyboard 
     'b',
     'a',
   ]);
-});
-
-it('estimates each line start from its words and speed, skipping chapter headings', () => {
-  const words = (n: number) => Array.from({ length: n }, () => 'word').join(' ');
-  const lines: Draft['lines'] = [
-    { id: 'h', text: '# One', profileId: null },
-    { id: 'a', text: words(150), profileId: null },
-    { id: 'b', text: words(150), profileId: null, speed: 2 },
-    { id: 'c', text: 'Last.', profileId: null },
-  ];
-  const [h, a, b, c] = lineStartTimes(lines, 1);
-  expect([h, a]).toEqual([0, 0]);
-  expect(b).toBeGreaterThan(0);
-  // The same words at double speed take half as long.
-  expect(c - b).toBeCloseTo(b / 2);
-  expect(formatTimecode(65)).toBe('1:05');
-  expect(formatTimecode(3725)).toBe('1:02:05');
 });
 
 it('keeps the narrator neutral so colours mark the characters', () => {

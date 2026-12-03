@@ -68,6 +68,7 @@ export function StoryBlock({
   canPreview,
   showSpeaker = true,
   start,
+  active = false,
   previewing,
   previewUrl,
   inputRef,
@@ -92,6 +93,8 @@ export function StoryBlock({
   showSpeaker?: boolean;
   /** Estimated start time, shown in the gutter like a timeline position. */
   start?: string;
+  /** The line the render player is speaking now. */
+  active?: boolean;
   previewing: boolean;
   previewUrl: string | null;
   inputRef: (node: HTMLTextAreaElement | null) => void;
@@ -275,6 +278,8 @@ export function StoryBlock({
     <div
       data-slot="story-block"
       data-kind={heading ? 'heading' : 'line'}
+      data-line-id={line.id}
+      data-active={active || undefined}
       className={cn(
         'group/block relative rounded-lg border border-transparent transition-colors focus-within:border-border/60 focus-within:bg-muted/15 hover:border-border/60 hover:bg-muted/15',
         heading
@@ -282,6 +287,7 @@ export function StoryBlock({
           : 'grid grid-cols-1 gap-x-3 ps-1 pe-3 py-1 sm:grid-cols-[10rem_minmax(0,1fr)]',
         heading && index > 0 && 'mt-4',
         !heading && showSpeaker && index > 0 && 'mt-1.5',
+        active && 'border-primary/40 bg-primary/8',
       )}
     >
       {!heading && (

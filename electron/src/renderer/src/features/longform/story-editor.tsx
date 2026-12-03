@@ -16,6 +16,9 @@ import {
   WandSparklesIcon,
 } from 'lucide-react';
 import { IconAction, InfoTip } from './story-chips';
+import { clipAt, formatLineTime, STORY_PLAYBACK } from './story-timeline-model';
+import { useStoryTimeline } from './story-timeline';
+import { usePlaybackValue } from '@/lib/audio/playback-clock';
 import { StoryBlock } from './story-block';
 import { Button } from '@/components/ui/button';
 import { SplitPresetPicker } from './split-preset-picker';
@@ -23,7 +26,6 @@ import { PipelineFailure } from '@/components/pipeline-failure';
 import { describeError } from '@/lib/api/client';
 import { reorder } from '@shared/utils/storyReorder';
 import { isChapterLine } from '@shared/utils/storyExport';
-import { scriptStats } from '@shared/utils/audiobookScript';
 import { canMergeStoryLines, mergeStoryLineWithNext } from './story-merge';
 import type { Draft } from './longform-session';
 interface Props {
@@ -68,33 +70,6 @@ export function speakerChangeFlags(lines: Draft['lines']) {
     previous = line.character;
     return changed;
   });
-}
-
-/**
- * Estimated start time of every line in seconds, from its spoken words at the
- * audiobook reading rate and its effective speed. Chapter headings take no
- * time. It is the same estimate as the runtime under the script, laid out per
- * line, so the gutter reads like a timeline before anything is rendered.
- */
-export function lineStartTimes(lines: Draft['lines'], globalSpeed: number) {
-  let at = 0;
-  return lines.map((line) => {
-    const start = at;
-    if (!isChapterLine(line.text)) {
-      const speed = (line.speed && line.speed > 0 ? line.speed : globalSpeed) || 1;
-      at += scriptStats(line.text).runtimeSec / speed;
-    }
-    return start;
-  });
-}
-
-/** `M:SS`, or `H:MM:SS` from an hour on. */
-export function formatTimecode(seconds: number) {
-  const total = Math.max(0, Math.round(seconds));
-  const h = Math.floor(total / 3600);
-  const m = Math.floor((total % 3600) / 60);
-  const s = String(total % 60).padStart(2, '0');
-  return h > 0 ? `${h}:${String(m).padStart(2, '0')}:${s}` : `${m}:${s}`;
 }
 
 export function StoryEditor({
@@ -217,7 +192,10 @@ export function StoryEditor({
     });
   };
   const speakerChanges = speakerChangeFlags(draft.lines);
-  const starts = lineStartTimes(draft.lines, draft.globalSpeed);
+  const timeline = useStoryTimeline(draft);
+  const activeId = usePlaybackValue(STORY_PLAYBACK, (clock) =>
+    draft.output && clock.time > 0 ? (clipAt(timeline.clips, clock.time)?.id ?? null) : null,
+  );
   const add = (text = '') =>
     onChange({
       lines: [...draft.lines, { id: crypto.randomUUID(), text, profileId: null }],
@@ -351,7 +329,8 @@ export function StoryEditor({
               count={draft.lines.length}
               canMerge={canMergeStoryLines(line, draft.lines[index + 1]) && !previewing}
               showSpeaker={speakerChanges[index]}
-              start={formatTimecode(starts[index])}
+              start={formatLineTime(timeline.starts[index])}
+              active={activeId === line.id}
               draft={draft}
               profiles={profiles}
               disabled={disabled}
