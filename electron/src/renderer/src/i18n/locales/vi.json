@@ -1877,6 +1877,8 @@
     "speaker": "Người nói",
     "speakerNone": "Người kể chuyện",
     "speakerChip": "Người nói: {{name}}",
+    "pronounCast": "{{names}} là đại từ, không phải nhân vật",
+    "pronounCastFix": "Gán lời thoại cho người nói mà chúng chỉ đến",
     "voiceChip": "Giọng: {{name}}",
     "toneChip": "Ngữ điệu và tốc độ: {{speed}}",
     "lineVoice": "Giọng của dòng",

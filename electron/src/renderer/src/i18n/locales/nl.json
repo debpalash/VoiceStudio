@@ -1877,6 +1877,8 @@
     "speaker": "Spreker",
     "speakerNone": "Verteller",
     "speakerChip": "Spreker: {{name}}",
+    "pronounCast": "{{names}} zijn voornaamwoorden, geen personages",
+    "pronounCastFix": "Hun regels toewijzen aan de sprekers die ze bedoelen",
     "voiceChip": "Stem: {{name}}",
     "toneChip": "Toon en snelheid: {{speed}}",
     "lineVoice": "Regelstem",

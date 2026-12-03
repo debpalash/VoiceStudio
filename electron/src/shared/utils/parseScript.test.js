@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { parseScript, normalizeSpeaker, parseTaggedScript, hasSpeakerTags } from './parseScript';
+import {
+  parseScript,
+  normalizeSpeaker,
+  parseTaggedScript,
+  hasSpeakerTags,
+  pronounReference,
+} from './parseScript';
 
 const L = '“'; // “
 const R = '”'; // ”
@@ -162,5 +168,24 @@ describe('parseScript — pronoun attributions', () => {
   });
   it('leaves a pronoun quote with the Narrator before anyone is named', () => {
     expect(parseScript('"Hello," she said.')[0]).toEqual({ speaker: 'Narrator', text: 'Hello,' });
+  });
+});
+
+describe('parseScript — determiners and possessives', () => {
+  it('names the noun after "our" / "her" instead of casting the determiner', () => {
+    const r = parseScript('"Welcome," said our host.\n"Thanks," her mother replied.');
+    expect(r.filter((s) => s.speaker !== 'Narrator').map((s) => s.speaker)).toEqual([
+      'Host',
+      'Mother',
+    ]);
+  });
+  it('classifies pronoun speaker names', () => {
+    expect(['I', 'Our', 'she', 'Their', 'Jan'].map(pronounReference)).toEqual([
+      'first',
+      'first',
+      'other',
+      'other',
+      null,
+    ]);
   });
 });

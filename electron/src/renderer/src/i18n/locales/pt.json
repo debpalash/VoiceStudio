@@ -1878,6 +1878,8 @@
     "speaker": "Falante",
     "speakerNone": "Narrador",
     "speakerChip": "Falante: {{name}}",
+    "pronounCast": "{{names}} são pronomes, não personagens",
+    "pronounCastFix": "Atribuir as falas aos oradores a que se referem",
     "voiceChip": "Voz: {{name}}",
     "toneChip": "Tom e velocidade: {{speed}}",
     "lineVoice": "Voz da linha",

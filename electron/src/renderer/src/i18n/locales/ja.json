@@ -1877,6 +1877,8 @@
     "speaker": "話者",
     "speakerNone": "ナレーター",
     "speakerChip": "話者: {{name}}",
+    "pronounCast": "{{names}} は代名詞で、登場人物ではありません",
+    "pronounCastFix": "セリフを指している話者に割り当てる",
     "voiceChip": "音声: {{name}}",
     "toneChip": "トーンと速度: {{speed}}",
     "lineVoice": "行の音声",

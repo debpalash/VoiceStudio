@@ -2065,6 +2065,8 @@
     "speaker": "Speaker",
     "speakerNone": "Narrator",
     "speakerChip": "Speaker: {{name}}",
+    "pronounCast": "{{names}} are pronouns, not characters",
+    "pronounCastFix": "Give their lines to the speakers they refer to",
     "voiceChip": "Voice: {{name}}",
     "toneChip": "Tone & speed: {{speed}}",
     "lineVoice": "Line voice",

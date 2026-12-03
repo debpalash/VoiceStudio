@@ -1877,6 +1877,8 @@
     "speaker": "ผู้พูด",
     "speakerNone": "ผู้บรรยาย",
     "speakerChip": "ผู้พูด: {{name}}",
+    "pronounCast": "{{names}} เป็นคำสรรพนาม ไม่ใช่ตัวละคร",
+    "pronounCastFix": "มอบบทพูดให้ผู้พูดที่คำเหล่านั้นอ้างถึง",
     "voiceChip": "เสียง: {{name}}",
     "toneChip": "น้ำเสียงและความเร็ว: {{speed}}",
     "lineVoice": "เสียงของบรรทัด",

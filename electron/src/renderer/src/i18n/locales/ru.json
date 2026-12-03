@@ -1896,6 +1896,8 @@
     "speaker": "Говорящий",
     "speakerNone": "Рассказчик",
     "speakerChip": "Говорящий: {{name}}",
+    "pronounCast": "{{names}} — местоимения, а не персонажи",
+    "pronounCastFix": "Передать их реплики тем, кого они обозначают",
     "voiceChip": "Голос: {{name}}",
     "toneChip": "Тон и скорость: {{speed}}",
     "lineVoice": "Голос строки",

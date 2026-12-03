@@ -1876,6 +1876,8 @@
     "speaker": "Talare",
     "speakerNone": "Berättare",
     "speakerChip": "Talare: {{name}}",
+    "pronounCast": "{{names}} är pronomen, inte rollfigurer",
+    "pronounCastFix": "Ge deras repliker till talarna de syftar på",
     "voiceChip": "Röst: {{name}}",
     "toneChip": "Ton och tempo: {{speed}}",
     "lineVoice": "Radens röst",

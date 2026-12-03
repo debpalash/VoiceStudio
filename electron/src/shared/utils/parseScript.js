@@ -31,15 +31,18 @@ export function normalizeSpeaker(raw) {
     .join(' ');
 }
 
+// "said our host" / "her mother asked": skip the determiner, keep the noun.
+const DET = '(?:(?:the|a|an|our|my|his|her|their|your)\\s+)?';
+
 function attributionName(before, after) {
   const V = TAG_VERBS;
   const tests = [
-    new RegExp(`^[\\s,]*(?:${V})\\s+(?:the\\s+)?([A-Za-z][A-Za-z'-]*)`, 'i'), // "," asked the fox
-    new RegExp(`^[\\s,]*(?:the\\s+)?([A-Za-z][A-Za-z'-]*)\\s+(?:${V})`, 'i'), // "," the owl said
+    new RegExp(`^[\\s,]*(?:${V})\\s+${DET}([A-Za-z][A-Za-z'-]*)`, 'i'), // "," asked the fox
+    new RegExp(`^[\\s,]*${DET}([A-Za-z][A-Za-z'-]*)\\s+(?:${V})`, 'i'), // "," the owl said
   ].map((re) => after.match(re));
   const before2 = [
-    new RegExp(`(?:the\\s+)?([A-Za-z][A-Za-z'-]*)\\s+(?:${V})\\s*[,:]?\\s*$`, 'i'), // The fox asked,
-    new RegExp(`(?:${V})\\s+(?:the\\s+)?([A-Za-z][A-Za-z'-]*)\\s*[,:]?\\s*$`, 'i'), // asked the fox,
+    new RegExp(`${DET}([A-Za-z][A-Za-z'-]*)\\s+(?:${V})\\s*[,:]?\\s*$`, 'i'), // The fox asked,
+    new RegExp(`(?:${V})\\s+${DET}([A-Za-z][A-Za-z'-]*)\\s*[,:]?\\s*$`, 'i'), // asked the fox,
   ].map((re) => before.match(re));
   const hit = [...tests, ...before2].find(Boolean);
   return hit ? hit[1] : null;
@@ -118,19 +121,36 @@ export function parseTaggedScript(text) {
   return out;
 }
 
-const FIRST_PERSON = new Set(['i', 'me', 'we', 'us']);
+const FIRST_PERSON = new Set(['i', 'me', 'my', 'we', 'us', 'our']);
 const PRONOUNS = new Set([
   'he',
   'she',
   'they',
   'him',
   'her',
+  'his',
   'them',
+  'their',
   'you',
+  'your',
   'it',
   'one',
   'someone',
 ]);
+
+/**
+ * How a speaker name refers to someone: 'first' for the narrator's own voice
+ * (I, we, our), 'other' for a pronoun naming no one (she, him, their), or null
+ * for a real name. Older auto-casts stored such words as cast members.
+ */
+export function pronounReference(name) {
+  const key = String(name || '')
+    .trim()
+    .toLowerCase();
+  if (FIRST_PERSON.has(key)) return 'first';
+  if (PRONOUNS.has(key)) return 'other';
+  return null;
+}
 
 const SCREENPLAY_LINE = /^([A-Za-z][A-Za-z0-9 ._'-]{0,30}):\s+(.+)$/;
 
@@ -187,9 +207,9 @@ export function parseScript(text) {
   let lastNamed = null;
   const resolveSpeaker = (name) => {
     if (!name) return 'Narrator';
-    const key = name.toLowerCase();
-    if (FIRST_PERSON.has(key)) return 'Narrator';
-    if (PRONOUNS.has(key)) return lastNamed || 'Narrator';
+    const reference = pronounReference(name);
+    if (reference === 'first') return 'Narrator';
+    if (reference === 'other') return lastNamed || 'Narrator';
     lastNamed = normalizeSpeaker(name);
     return lastNamed;
   };

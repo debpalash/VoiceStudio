@@ -1876,6 +1876,8 @@
     "speaker": "说话人",
     "speakerNone": "旁白",
     "speakerChip": "说话人：{{name}}",
+    "pronounCast": "{{names}} 是代词，不是角色",
+    "pronounCastFix": "将其台词分配给所指的说话人",
     "voiceChip": "声音：{{name}}",
     "toneChip": "语气与语速：{{speed}}",
     "lineVoice": "本行声音",

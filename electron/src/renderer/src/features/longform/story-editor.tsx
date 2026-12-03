@@ -13,8 +13,10 @@ import {
   PlusIcon,
   ScissorsIcon,
   SparklesIcon,
+  UsersIcon,
   WandSparklesIcon,
 } from 'lucide-react';
+import { mergePronounCast, pronounCast } from './cast-cleanup';
 import { IconAction, InfoTip } from './story-chips';
 import { StoryBlock } from './story-block';
 import { Button } from '@/components/ui/button';
@@ -217,6 +219,7 @@ export function StoryEditor({
     });
   };
   const speakerChanges = speakerChangeFlags(draft.lines);
+  const pronouns = pronounCast(draft.cast);
   const starts = lineStartTimes(draft.lines, draft.globalSpeed);
   const add = (text = '') =>
     onChange({
@@ -312,6 +315,29 @@ export function StoryEditor({
         <p role="status" className="-mt-2 px-1 text-xs text-muted-foreground">
           {notice}
         </p>
+      )}
+      {pronouns.length > 0 && (
+        <div
+          data-slot="pronoun-cast"
+          className="flex items-center gap-2 rounded-lg border border-amber-500/30 bg-amber-500/8 px-3 py-1.5 text-xs"
+        >
+          <UsersIcon className="size-3.5 shrink-0 text-amber-500" aria-hidden="true" />
+          <span className="min-w-0 flex-1">
+            {t('stories.pronounCast', { names: pronouns.map((m) => m.name).join(', ') })}
+          </span>
+          <Button
+            size="xs"
+            variant="outline"
+            disabled={disabled}
+            onClick={() => {
+              const fixed = mergePronounCast(draft);
+              if (fixed) onChange(fixed);
+            }}
+          >
+            <WandSparklesIcon />
+            {t('stories.pronounCastFix')}
+          </Button>
+        </div>
       )}
 
       {draft.lines.length === 0 && (

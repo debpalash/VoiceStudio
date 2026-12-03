@@ -1892,6 +1892,8 @@
     "speaker": "Mówca",
     "speakerNone": "Narrator",
     "speakerChip": "Mówca: {{name}}",
+    "pronounCast": "{{names}} to zaimki, nie postacie",
+    "pronounCastFix": "Przypisz ich kwestie mówcom, do których się odnoszą",
     "voiceChip": "Głos: {{name}}",
     "toneChip": "Ton i tempo: {{speed}}",
     "lineVoice": "Głos linii",

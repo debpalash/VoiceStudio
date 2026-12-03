@@ -1878,6 +1878,8 @@
     "speaker": "Hablante",
     "speakerNone": "Narrador",
     "speakerChip": "Hablante: {{name}}",
+    "pronounCast": "{{names}} son pronombres, no personajes",
+    "pronounCastFix": "Asignar sus líneas a los hablantes a los que se refieren",
     "voiceChip": "Voz: {{name}}",
     "toneChip": "Tono y velocidad: {{speed}}",
     "lineVoice": "Voz de la línea",
