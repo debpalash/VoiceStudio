@@ -524,6 +524,7 @@
     "clear_title": "Rensa alla",
     "empty_title": "Inga transkriptioner än",
     "capture": "Starta diktering",
+    "upload_media": "Ladda upp ljud eller video",
     "capture_failed": "Det gick inte att starta dikteringen. Kontrollera mikrofonåtkomsten och försök igen.",
     "empty_search_title": "Inga matchande transkriptioner",
     "copy": "Kopiera",

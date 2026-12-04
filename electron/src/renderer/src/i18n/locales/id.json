@@ -524,6 +524,7 @@
     "clear_title": "Hapus semuanya",
     "empty_title": "Belum ada transkripsi",
     "capture": "Mulai dikte",
+    "upload_media": "Unggah audio atau video",
     "capture_failed": "Dikte tidak dapat dimulai. Periksa akses mikrofon, lalu coba lagi.",
     "empty_search_title": "Tidak ada transkripsi yang cocok",
     "copy": "Salin",

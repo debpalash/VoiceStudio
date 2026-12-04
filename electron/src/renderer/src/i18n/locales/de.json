@@ -524,6 +524,7 @@
     "clear_title": "Alles löschen",
     "empty_title": "Noch keine Transkriptionen",
     "capture": "Diktat starten",
+    "upload_media": "Audio oder Video hochladen",
     "capture_failed": "Das Diktat konnte nicht gestartet werden. Prüfe den Mikrofonzugriff und versuche es erneut.",
     "empty_search_title": "Keine passenden Transkriptionen",
     "copy": "Kopieren",

@@ -524,6 +524,7 @@
     "clear_title": "全部清除",
     "empty_title": "還沒有轉錄",
     "capture": "開始聽寫",
+    "upload_media": "上傳音訊或影片",
     "capture_failed": "無法開始聽寫。請檢查麥克風存取權限，然後再試一次。",
     "empty_search_title": "沒有匹配的轉錄",
     "copy": "複製",
