@@ -278,31 +278,11 @@ _DEPENDENCY_FREE_GETS: frozenset[str] = frozenset(
         "GET /community/sources",
         "GET /community/submit-url",
         "GET /docs",
-        "GET /dub/ass/{job_id}",
-        "GET /dub/ass/{job_id}/{filename}",
-        "GET /dub/audio/{job_id}",
-        "GET /dub/download/{job_id}",
-        "GET /dub/download/{job_id}/{filename}",
-        "GET /dub/download-audio/{job_id}",
-        "GET /dub/download-audio/{job_id}/{filename}",
-        "GET /dub/download-mp3/{job_id}",
-        "GET /dub/download-mp3/{job_id}/{filename}",
-        "GET /dub/export-segments/{job_id}",
-        "GET /dub/export-stems/{job_id}",
-        "GET /dub/history",
-        "GET /dub/media/{job_id}",
-        "GET /dub/onsets/{job_id}",
-        "GET /dub/preview/{job_id}/{segment_index}",
-        "GET /dub/preview-video/{job_id}",
-        "GET /dub/segments-text/{job_id}",
-        "GET /dub/srt/{job_id}",
-        "GET /dub/srt/{job_id}/{filename}",
-        "GET /dub/thumb/{job_id}",
-        "GET /dub/tracks/{job_id}",
-        "GET /dub/transcribe-stream/{job_id}",
-        "GET /dub/txt/{job_id}",
-        "GET /dub/vtt/{job_id}",
-        "GET /dub/vtt/{job_id}/{filename}",
+        # The dub and shared-job reads are NOT here: dub_export.py and
+        # dub_core.py carry `require_consumer` at router level, so a paired
+        # guest, a trusted-network client and the API key still read them while
+        # an anonymous remote peer does not. They expose dubbed audio, full
+        # transcripts and the job inventory.
         "GET /engines",
         "GET /engines/asr",
         "GET /engines/diarisation",
@@ -317,9 +297,7 @@ _DEPENDENCY_FREE_GETS: frozenset[str] = frozenset(
         "GET /health",
         "GET /history",
         "GET /history/{history_id}",
-        "GET /jobs",
-        "GET /jobs/{job_id}",
-        "GET /jobs/{job_id}/events",
+        # /jobs lives in dub_export.py, whose router now carries require_consumer.
         "GET /longform/jobs",
         "GET /models",
         "GET /models/access/status",
@@ -516,6 +494,43 @@ def test_allowlist_reasons_are_one_line_justifications():
         assert len(reason.strip()) >= 30, (
             f"{key}: justification is too short to be a real reason: {reason!r}"
         )
+
+
+def test_dub_and_shared_job_reads_require_the_consumer_tier(live_auth_routes):
+    """The dub read family is content, not a pre-credential page.
+
+    Dubbed audio, full transcripts, segment text and the shared job inventory
+    were reachable by any caller that could reach the backend, because those
+    routes carried only `reject_cross_site_get` — a browser check that never
+    looks at the principal. Every sibling mutation in the same modules already
+    required the consumption tier. A peer that is neither loopback nor trusted,
+    presenting no credential, resolves to ANONYMOUS with no capabilities; the
+    PIN and API-key middlewares are inert when neither is configured, so a
+    backend published without a credential answered these reads.
+    """
+    routes = live_auth_routes["routes"]
+    reads = [
+        route
+        for route in routes
+        if "GET" in route["methods"]
+        and (route["path"] == "/jobs" or route["path"].startswith("/jobs/")
+             or route["path"].startswith("/dub/"))
+    ]
+    assert len(reads) >= 15, (
+        f"Only {len(reads)} dub/job GETs seen — the dump missed the routers, so "
+        "this guard would pass vacuously."
+    )
+    undecided = sorted(
+        f"GET {route['path']}"
+        for route in reads
+        if not any("consumer" in name for name in route["auth_dependencies"])
+    )
+    assert not undecided, (
+        "These dub/job reads carry no consumption-tier dependency:\n  "
+        + "\n  ".join(undecided)
+        + "\nPut require_consumer on the router (dub_export.py, dub_core.py) or "
+        "state the decision in the allowlist."
+    )
 
 
 def test_route_counts_are_sane(live_auth_routes):

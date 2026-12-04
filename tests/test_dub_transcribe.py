@@ -76,7 +76,7 @@ def app_client(tmp_path, monkeypatch):
     monkeypatch.setattr(_dc, "get_model", _get_model_stub)
     monkeypatch.setattr(_dc, "get_diarization_pipeline", lambda: None)
 
-    with TestClient(_main.app) as client:
+    with TestClient(_main.app, client=("127.0.0.1", 50000)) as client:
         yield client, _dc, tmp_path
 
 

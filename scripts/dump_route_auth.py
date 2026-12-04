@@ -57,6 +57,7 @@ AUTH_CALL_NAMES = frozenset(
         "require_native_access",
         "require_desktop",
         "require_consumer",
+        "require_consumer_credential",
         "require_consumer_reads_admin_writes",
         "check_admin",
         "require_call_control",

@@ -20,7 +20,7 @@ def client():
     from main import app
 
     init_db()
-    return TestClient(app)
+    return TestClient(app, client=("127.0.0.1", 50000))
 
 
 def _seed():

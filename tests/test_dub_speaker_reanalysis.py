@@ -56,7 +56,7 @@ def reanalysis(tmp_path,monkeypatch,original_extract):
         return result
     monkeypatch.setattr('services.speaker_clone.extract_speaker_clones',extract)
     app = FastAPI(); app.include_router(dc.router)
-    return TestClient(app),job,calls,saved,job_dir,pipe
+    return TestClient(app, client=("127.0.0.1", 50000)),job,calls,saved,job_dir,pipe
 
 
 def events(response):
