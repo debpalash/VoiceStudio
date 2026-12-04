@@ -49,12 +49,16 @@ from services.video_retime import (
 )
 
 from api.routers.dub_core import _get_job, _safe_lang_or_400
-from api.dependencies import require_consumer, require_consumer_reads_admin_writes
+from api.dependencies import (
+    require_consumer,
+    require_consumer_credential,
+    require_consumer_reads_admin_writes,
+)
 from schemas.requests import ProsodyMirrorRequest
 from core.browser_guard import reject_cross_site_get
 from core.scrub import scrub_text
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(require_consumer_credential)])
 logger = logging.getLogger("omnivoice.api")
 
 

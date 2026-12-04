@@ -162,19 +162,43 @@ def _request_presents_admin_credential(
     return True
 
 
-def require_consumer(request: Request) -> None:
-    """Allow metadata access to local clients and authenticated remote consumers."""
+def _require_consumer(request: Request, *, allow_bare_server: bool) -> None:
     principal = principal_for(request)
     if not principal.allows("consume"):
         # Explicit bare-server deployments delegate consumption to their port
         # mapping. Preserve browser export history without granting admin/native.
-        if (_server_mode() and not _admin_credential_configured(request)
+        if (allow_bare_server and _server_mode() and not _admin_credential_configured(request)
                 and principal.transport == CredentialTransport.NONE):
             return
         raise HTTPException(status_code=403, detail="authenticated consumer required")
     if principal.transport in {CredentialTransport.COOKIE, CredentialTransport.LEGACY_COOKIE}:
         if request.method.upper() not in SAFE_HTTP_METHODS and not cookie_csrf_allowed(request):
             raise HTTPException(status_code=403, detail="CSRF validation failed")
+
+
+def require_consumer(request: Request) -> None:
+    """Allow metadata access to local clients and authenticated remote consumers."""
+    _require_consumer(request, allow_bare_server=True)
+
+
+async def require_consumer_credential(request: Request) -> None:
+    """The consumption tier for surfaces that return stored user content.
+
+    Same tiers as `require_consumer` — loopback, admin session, API key, share
+    PIN, trusted network — minus the credential-free server-mode exemption. That
+    exemption exists so the operator's own browser behind Docker's NAT is not
+    refused, and it cannot tell that browser from an anonymous LAN peer: in a
+    bare `docker run` (server mode, no API key, no PIN) every request looks
+    anonymous. Reads that hand back recorded audio, transcripts or stored job
+    rows therefore require a real tier, which a Docker deployment satisfies
+    with the API key its compose file already requires, or with a share PIN.
+
+    ``async`` on purpose, like `require_admin`: the check is pure in-memory work,
+    and a sync dependency is dispatched through the shared worker pool, where the
+    blocking sync dub reads on these same routers can queue it behind them
+    (#2594 class).
+    """
+    _require_consumer(request, allow_bare_server=False)
 
 
 def require_loopback(request: Request) -> None:
