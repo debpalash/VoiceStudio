@@ -31,7 +31,8 @@ import {
   resetPlaybackClock,
 } from '@/lib/audio/playback-clock';
 import { blankLongformDraft, type Draft } from './longform-session';
-import { StoryTimeline, transportAction } from './story-timeline';
+import { StoryTimeline } from './story-timeline';
+import { transportAction } from './story-timeline-keys';
 import { MIN_LABELLED_CLIP, rulerStep, TRACK_LABEL_WIDTH } from './story-timeline-tracks';
 import {
   clipAt,

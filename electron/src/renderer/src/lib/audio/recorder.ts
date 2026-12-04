@@ -30,6 +30,23 @@ export async function listAudioInputs(): Promise<MediaDeviceInfo[]> {
   return devices.filter((device) => device.kind === 'audioinput');
 }
 
+/**
+ * Chromium on Windows also lists each OS role as its own input: "Default - X"
+ * (id `default`) and "Communications - X" (id `communications`) are the same
+ * microphone as X. The picker already offers the system default, so those
+ * aliases only repeat a device. One stays listed while it is the saved choice.
+ */
+export const INPUT_ALIASES: ReadonlySet<string> = new Set(['default', 'communications']);
+export function pickableInputs<T extends Pick<MediaDeviceInfo, 'deviceId'>>(
+  inputs: readonly T[],
+  selected: string,
+): T[] {
+  return inputs.filter(
+    (device) =>
+      device.deviceId && (!INPUT_ALIASES.has(device.deviceId) || device.deviceId === selected),
+  );
+}
+
 // Chromium encodes WebM/Opus; the rest are kept so an unusual build (or a
 // future engine swap) still finds a container it can produce.
 const AUDIO_TYPES: ReadonlyArray<readonly [mimeType: string, extension: string]> = [

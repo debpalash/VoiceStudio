@@ -1935,7 +1935,19 @@
     "split_sentences": "Zdania",
     "skimOn": "Włącz skimming (S)",
     "skimOff": "Wyłącz skimming (S)",
-    "fitTimeline": "Dopasuj historię do widoku (Shift+Z)"
+    "fitTimeline": "Dopasuj historię do widoku (Shift+Z)",
+    "marked": "Oznaczony do przeglądu",
+    "markLine": "Oznacz do przeglądu (M)",
+    "unmarkLine": "Usuń oznaczenie przeglądu (M)",
+    "splitLine": "Podziel wiersz przy kursorze (Ctrl+B)",
+    "splitHint": "Dzieli między słowami, przed znacznikami",
+    "blade": "Podziel wiersz przy głowicy (Ctrl+B)",
+    "setIn": "Ustaw punkt początkowy (I)",
+    "setOut": "Ustaw punkt końcowy (O)",
+    "clearRange": "Wyczyść początek i koniec (Alt+X)",
+    "editKeys": "Klawisze edycji: M oznacza wiersz do przeglądu · Shift+↑/↓ poprzednie/następne oznaczenie · I/O ustawiają początek i koniec (odtwarzanie zatrzymuje się na końcu) · Alt+X je czyści · Ctrl+B dzieli wiersz przy kursorze lub głowicy · Ctrl+Z / Ctrl+Shift+Z cofnij i ponów",
+    "previousLine": "Poprzedni wiersz (↑)",
+    "nextLine": "Następny wiersz (↓)"
   },
   "audiobook": {
     "cast": "Obsada",

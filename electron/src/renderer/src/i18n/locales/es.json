@@ -1919,7 +1919,19 @@
     "split_sentences": "Oraciones",
     "skimOn": "Activar el skimming (S)",
     "skimOff": "Desactivar el skimming (S)",
-    "fitTimeline": "Ajustar la historia a la vista (Mayús+Z)"
+    "fitTimeline": "Ajustar la historia a la vista (Mayús+Z)",
+    "marked": "Marcada para revisar",
+    "markLine": "Marcar para revisar (M)",
+    "unmarkLine": "Quitar marca de revisión (M)",
+    "splitLine": "Dividir la línea en el cursor (Ctrl+B)",
+    "splitHint": "Divide entre palabras, antes de cualquier marcado",
+    "blade": "Dividir la línea en el cabezal (Ctrl+B)",
+    "setIn": "Fijar punto de entrada (I)",
+    "setOut": "Fijar punto de salida (O)",
+    "clearRange": "Borrar entrada y salida (Alt+X)",
+    "editKeys": "Teclas de edición: M marca la línea para revisar · Mayús+↑/↓ marca anterior/siguiente · I/O fijan entrada y salida (la reproducción se detiene en la salida) · Alt+X las borra · Ctrl+B divide la línea en el cursor o el cabezal · Ctrl+Z / Ctrl+Mayús+Z deshacer y rehacer",
+    "previousLine": "Línea anterior (↑)",
+    "nextLine": "Línea siguiente (↓)"
   },
   "audiobook": {
     "cast": "Reparto",

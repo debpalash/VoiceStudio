@@ -13,7 +13,7 @@ vi.mock('./longform-session', async (importOriginal) => ({
 }));
 
 import { blankLongformDraft } from './longform-session';
-import { useStoryTimeline } from './story-timeline';
+import { useStoryTimeline } from './story-timeline-data';
 import { storyTimingKey, timingContext } from './story-timeline-model';
 
 it('keeps estimated clips for a result recovered only by its file name', () => {

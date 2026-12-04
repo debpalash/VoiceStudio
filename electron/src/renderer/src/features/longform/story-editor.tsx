@@ -23,7 +23,8 @@ import {
   timingContext,
   STORY_PLAYBACK,
 } from './story-timeline-model';
-import { trackOf, useStoryTimeline } from './story-timeline';
+import { noteSelectedStoryLine, trackOf, useStoryTimeline } from './story-timeline-data';
+import { splitStoryLine, toggleMark } from './story-edit-tools';
 import { StoryInspector } from './story-inspector';
 import { usePlaybackValue } from '@/lib/audio/playback-clock';
 import { MemoStoryBlock } from './story-block';
@@ -213,6 +214,11 @@ export function StoryEditor({
       next.setSelectionRange(nextCaret, nextCaret);
     });
   };
+  const splitAtCaret = (id: string) => {
+    const caret = lineInputs.current.get(id)?.selectionStart ?? 0;
+    const lines = splitStoryLine(latest.current.lines, id, caret);
+    if (lines) onChange({ lines });
+  };
   const speakerChanges = speakerChangeFlags(draft.lines);
   const pronouns = pronounCast(draft.cast);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -221,7 +227,12 @@ export function StoryEditor({
   const changedLines = useMemo(
     () =>
       draft.output
-        ? linesChangedSinceRender(draft.lines, draft.globalSpeed, draft.outputScript, timingContext(draft))
+        ? linesChangedSinceRender(
+            draft.lines,
+            draft.globalSpeed,
+            draft.outputScript,
+            timingContext(draft),
+          )
         : new Set<string>(),
     [
       draft.output,
@@ -262,7 +273,7 @@ export function StoryEditor({
   return (
     // Deliberately not min-h-0: the page column is what scrolls. A root that could
     // shrink would let a tall script spill over the pinned generate controls.
-    <div data-slot="story-editor" className="space-y-4 flex-1">
+    <div data-slot="story-editor" className="@container/editor space-y-4 flex-1">
       {previewError && (
         <PipelineFailure fallback={previewError} onDismiss={() => setPreviewError(null)} />
       )}
@@ -349,7 +360,10 @@ export function StoryEditor({
       )}
 
       {draft.lines.length > 0 && (
-        <div className="xl:grid xl:grid-cols-[minmax(0,1fr)_17rem] xl:items-start xl:gap-6">
+        <div
+          data-slot="story-workspace"
+          className="@min-[40rem]/editor:grid @min-[40rem]/editor:grid-cols-[minmax(0,1fr)_15rem] @min-[40rem]/editor:items-start @min-[60rem]/editor:grid-cols-[minmax(0,1fr)_18rem]"
+        >
           <div className="min-w-0 space-y-4">
             <div
               data-slot="story-script"
@@ -358,7 +372,26 @@ export function StoryEditor({
                 const id = (event.target as HTMLElement)
                   .closest<HTMLElement>('[data-line-id]')
                   ?.getAttribute('data-line-id');
-                if (id) setSelectedId(id);
+                if (id) {
+                  setSelectedId(id);
+                  noteSelectedStoryLine(id);
+                }
+              }}
+              onKeyDown={(event) => {
+                // Ctrl/⌘+B splits the line at its caret, like a blade at the playhead.
+                if (
+                  !(event.ctrlKey || event.metaKey) ||
+                  event.altKey ||
+                  event.shiftKey ||
+                  event.key.toLowerCase() !== 'b'
+                )
+                  return;
+                const id = (event.target as HTMLElement)
+                  .closest<HTMLElement>('[data-line-id]')
+                  ?.getAttribute('data-line-id');
+                if (!id || disabled) return;
+                event.preventDefault();
+                splitAtCaret(id);
               }}
             >
               {draft.lines.map((line, index) => (
@@ -408,6 +441,10 @@ export function StoryEditor({
                   onRemove={() =>
                     onChange({ lines: latest.current.lines.filter((l) => l.id !== line.id) })
                   }
+                  onSplit={() => splitAtCaret(line.id)}
+                  onToggleMark={() =>
+                    onChange({ lines: toggleMark(latest.current.lines, line.id) })
+                  }
                   onMerge={() => {
                     if (disabled || controller.current) return;
                     const lines = mergeStoryLineWithNext(latest.current.lines, line.id);
@@ -439,7 +476,8 @@ export function StoryEditor({
           </div>
           <aside
             aria-label={t('stories.inspector')}
-            className="sticky top-4 hidden max-h-[calc(100vh-7rem)] overflow-y-auto rounded-xl border border-border/60 bg-card/60 p-3 xl:block"
+            data-slot="story-inspector"
+            className="sticky top-0 hidden max-h-[calc(100vh-7rem)] overflow-y-auto border-s border-border/50 ps-4 pe-1 pt-1 @min-[40rem]/editor:block"
           >
             <StoryInspector
               draft={draft}

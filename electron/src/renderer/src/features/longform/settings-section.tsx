@@ -35,8 +35,8 @@ export function SettingsSection({
       open={open}
       onToggle={(event) => onToggle?.(event.currentTarget.open)}
     >
-      <summary className="flex cursor-pointer list-none items-center gap-2 rounded-xl px-3 py-2.5 text-xs font-medium text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
-        {Icon && <Icon className="size-4 shrink-0" aria-hidden="true" />}
+      <summary className="flex cursor-pointer list-none items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs font-medium text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+        {Icon && <Icon className="size-3.5 shrink-0" aria-hidden="true" />}
         <span className="min-w-0 flex-1 truncate">{title}</span>
         {meta !== undefined && meta !== null && meta !== '' && (
           <span className="max-w-[45%] truncate font-normal tabular-nums text-muted-foreground">
@@ -48,7 +48,7 @@ export function SettingsSection({
           aria-hidden="true"
         />
       </summary>
-      <div className="space-y-3 px-3 pt-1 pb-3">{children}</div>
+      <div className="space-y-2.5 px-2.5 pt-1 pb-2.5">{children}</div>
     </details>
   );
 }

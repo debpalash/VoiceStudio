@@ -1255,6 +1255,18 @@ def delete_model(repo_id: str):
     files it selected, so uninstalling one package never deletes another's.
     """
     model = next((m for m in KNOWN_MODELS if model_key(m) == repo_id), None)
+    if model is None:
+        # The catalogue is the ownership boundary. The HF cache is shared with
+        # every other tool on this machine, so accepting an arbitrary repo id
+        # here would delete models VoiceStudio never installed (and every cached
+        # revision of them) on the strength of one request.
+        raise HTTPException(
+            status_code=404,
+            detail=(
+                f"Model {repo_id!r} isn't in the VoiceStudio catalogue. Nothing to "
+                "delete — run POST /models/install first if you want a fresh download."
+            ),
+        )
     hf_progress.emit({
         "repo_id": repo_id,
         "filename": repo_id,
@@ -1262,7 +1274,7 @@ def delete_model(repo_id: str):
         "phase": "delete_start",
     })
     try:
-        if model is not None and shares_repo(model):
+        if shares_repo(model):
             freed = delete_package_files(model)
             if freed is None:
                 raise HTTPException(

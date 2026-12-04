@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { startInputLevelMonitor } from './recorder';
+import { pickableInputs, startInputLevelMonitor } from './recorder';
 
 function stubAudioContext(overrides: Record<string, unknown> = {}) {
   const node = () => ({ connect: vi.fn(), disconnect: vi.fn() });
@@ -22,7 +22,10 @@ afterEach(() => vi.unstubAllGlobals());
 
 describe('startInputLevelMonitor setup failure', () => {
   it('closes the AudioContext when graph setup throws', () => {
-    vi.stubGlobal('requestAnimationFrame', vi.fn(() => 1));
+    vi.stubGlobal(
+      'requestAnimationFrame',
+      vi.fn(() => 1),
+    );
     vi.stubGlobal('cancelAnimationFrame', vi.fn());
     const context = stubAudioContext({
       createMediaStreamSource: vi.fn(() => {
@@ -44,5 +47,23 @@ describe('startInputLevelMonitor setup failure', () => {
     const context = stubAudioContext();
     expect(() => startInputLevelMonitor({} as MediaStream, vi.fn())).toThrow('no frames');
     expect(context.close).toHaveBeenCalledOnce();
+  });
+});
+
+describe('pickableInputs', () => {
+  const devices = [
+    { deviceId: 'default', label: 'Default - Headset' },
+    { deviceId: 'communications', label: 'Communications - Headset' },
+    { deviceId: 'abc', label: 'Headset' },
+    { deviceId: '', label: '' },
+  ];
+  it('drops the Windows role aliases that repeat a real microphone', () => {
+    expect(pickableInputs(devices, '').map((d) => d.deviceId)).toEqual(['abc']);
+  });
+  it('keeps an alias while it is the saved choice, so the picker can show it', () => {
+    expect(pickableInputs(devices, 'communications').map((d) => d.deviceId)).toEqual([
+      'communications',
+      'abc',
+    ]);
   });
 });

@@ -1,5 +1,6 @@
 import { readTextFile } from '@shared/utils/readTextFile';
-import { BookOpenTextIcon, ImportIcon, Trash2Icon } from 'lucide-react';
+import { BookOpenTextIcon, ImportIcon, Redo2Icon, Trash2Icon, Undo2Icon } from 'lucide-react';
+import { useStoryHistory } from './story-history';
 import { AudioLinesIcon } from 'lucide-react';
 import { SecondarySidebar } from '@/components/workspace-sidebar';
 import { WorkspaceHeader } from '@/components/app-shell/workspace-header';
@@ -28,7 +29,7 @@ import {
 import { BookSettings } from './book-settings';
 import { BookBasics } from './book-basics';
 import { AudiobookResult, StoriesResultDock } from './longform-result';
-import { useStoryTimeline } from './story-timeline';
+import { useStoryTimeline } from './story-timeline-data';
 import { placeLine } from './story-timeline-model';
 import { IconAction, InfoTip } from './story-chips';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
@@ -95,6 +96,7 @@ export function LongformPage({ mode }: { mode: Mode }) {
       ? t('stories.clearConfirmScript')
       : t('stories.clearConfirm', { count: resetEntryCount });
   const set = (value: Parameters<typeof editLongform>[1]) => editLongform(mode, value);
+  const history = useStoryHistory(draft, set, mode === 'stories' && !locked);
   const usable =
     mode === 'audiobook'
       ? draft.script.trim().length > 0
@@ -255,7 +257,7 @@ export function LongformPage({ mode }: { mode: Mode }) {
           }
           libraryLabel={t('projects.title')}
           onCollapsedChange={setSidebarCollapsed}
-          className="space-y-3"
+          className="space-y-1"
         >
           <BookBasics
             mode={mode}
@@ -349,6 +351,24 @@ export function LongformPage({ mode }: { mode: Mode }) {
                     {t('audiobook.import')}
                   </TooltipContent>
                 </Tooltip>
+                {mode === 'stories' && (
+                  <>
+                    <IconAction
+                      size="icon-sm"
+                      label={t('segmentEditing.undo')}
+                      icon={Undo2Icon}
+                      disabled={!history.canUndo}
+                      onClick={history.undo}
+                    />
+                    <IconAction
+                      size="icon-sm"
+                      label={t('segmentEditing.redo')}
+                      icon={Redo2Icon}
+                      disabled={!history.canRedo}
+                      onClick={history.redo}
+                    />
+                  </>
+                )}
                 <IconAction
                   size="icon-sm"
                   label={t('stories.clearScript')}
@@ -459,7 +479,12 @@ export function LongformPage({ mode }: { mode: Mode }) {
               </div>
             )}
             {(sidebarCollapsed || mode === 'stories') && (
-              <div className="sticky bottom-0 z-10 -mx-3 mt-auto shrink-0 space-y-2">
+              <div
+                className={cn(
+                  'sticky bottom-0 z-10 mt-auto shrink-0 space-y-2',
+                  mode === 'stories' ? '-mx-6 -mb-5' : '-mx-3',
+                )}
+              >
                 {mode === 'stories' && (
                   <StoriesResultDock
                     draft={draft}
@@ -472,6 +497,7 @@ export function LongformPage({ mode }: { mode: Mode }) {
                         ? undefined
                         : (id, slot) => set({ lines: placeLine(draft.lines, id, slot) })
                     }
+                    onChangeLines={locked ? undefined : (lines) => set({ lines })}
                   />
                 )}
                 {sidebarCollapsed && (

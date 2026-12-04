@@ -1917,7 +1917,19 @@
     "split_sentences": "Kalimat",
     "skimOn": "Aktifkan skimming (S)",
     "skimOff": "Matikan skimming (S)",
-    "fitTimeline": "Muatkan cerita ke tampilan (Shift+Z)"
+    "fitTimeline": "Muatkan cerita ke tampilan (Shift+Z)",
+    "marked": "Ditandai untuk ditinjau",
+    "markLine": "Tandai untuk ditinjau (M)",
+    "unmarkLine": "Hapus tanda tinjauan (M)",
+    "splitLine": "Pisahkan baris di kursor (Ctrl+B)",
+    "splitHint": "Memisahkan di antara kata, sebelum markup apa pun",
+    "blade": "Pisahkan baris di playhead (Ctrl+B)",
+    "setIn": "Atur titik masuk (I)",
+    "setOut": "Atur titik keluar (O)",
+    "clearRange": "Hapus titik masuk dan keluar (Alt+X)",
+    "editKeys": "Tombol penyuntingan: M menandai baris untuk ditinjau · Shift+↑/↓ tanda sebelumnya/berikutnya · I/O mengatur titik masuk dan keluar (pemutaran berhenti di titik keluar) · Alt+X menghapusnya · Ctrl+B memisahkan baris di kursor atau playhead · Ctrl+Z / Ctrl+Shift+Z urungkan dan ulangi",
+    "previousLine": "Baris sebelumnya (↑)",
+    "nextLine": "Baris berikutnya (↓)"
   },
   "audiobook": {
     "cast": "Pemeran",

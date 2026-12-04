@@ -1917,7 +1917,19 @@
     "global_speed_hint": "适用于未单独设置语速的所有台词",
     "skimOn": "开启浏览试听 (S)",
     "skimOff": "关闭浏览试听 (S)",
-    "fitTimeline": "使故事适合视图 (Shift+Z)"
+    "fitTimeline": "使故事适合视图 (Shift+Z)",
+    "marked": "已标记待审阅",
+    "markLine": "标记待审阅 (M)",
+    "unmarkLine": "取消审阅标记 (M)",
+    "splitLine": "在光标处拆分此行 (Ctrl+B)",
+    "splitHint": "在任何标记之前、词语之间拆分",
+    "blade": "在播放头处拆分此行 (Ctrl+B)",
+    "setIn": "设置入点 (I)",
+    "setOut": "设置出点 (O)",
+    "clearRange": "清除入点和出点 (Alt+X)",
+    "editKeys": "编辑按键：M 标记此行待审阅 · Shift+↑/↓ 上一个/下一个标记 · I/O 设置入点和出点（播放在出点停止）· Alt+X 清除 · Ctrl+B 在光标或播放头处拆分此行 · Ctrl+Z / Ctrl+Shift+Z 撤销和重做",
+    "previousLine": "上一行 (↑)",
+    "nextLine": "下一行 (↓)"
   },
   "audiobook": {
     "cast_hint": "将脚本中的每个 [voice:NAME] 映射到一个声音。",
