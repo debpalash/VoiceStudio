@@ -533,6 +533,7 @@
     "mode_accurate_desc": "使用所选的语音转文字模型，并提供详细时间戳。",
     "export": "导出",
     "capture": "开始听写",
+    "upload_media": "上传音频或视频",
     "capture_failed": "无法开始听写。请检查麦克风访问权限，然后重试。",
     "copy": "复制",
     "delete": "删除",

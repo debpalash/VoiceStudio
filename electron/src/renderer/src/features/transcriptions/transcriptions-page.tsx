@@ -402,7 +402,7 @@ export function TranscriptionsPage() {
               <input
                 ref={input}
                 type="file"
-                accept="audio/*,.wav,.mp3,.m4a,.flac,.ogg,.webm"
+                accept="audio/*,video/*,.wav,.mp3,.m4a,.flac,.ogg,.webm,.mov,.mp4"
                 className="hidden"
                 onChange={(event) => {
                   const audio = event.target.files?.[0];
@@ -418,7 +418,7 @@ export function TranscriptionsPage() {
                     onClick={() => input.current?.click()}
                   >
                     <UploadIcon />
-                    {t('clone.upload_audio')}
+                    {t('transcriptions.upload_media')}
                   </Button>
                   <Button
                     variant={recording.isRecording ? 'destructive' : 'outline'}
@@ -760,7 +760,7 @@ export function TranscriptionsPage() {
                       onClick={() => input.current?.click()}
                     >
                       <UploadIcon />
-                      {t('clone.upload_audio')}
+                      {t('transcriptions.upload_media')}
                     </Button>
                     <Button
                       variant="outline"

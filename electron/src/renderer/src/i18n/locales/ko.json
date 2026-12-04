@@ -521,6 +521,7 @@
     "export_title": "모두 내보내기",
     "clear_title": "모두 지우기",
     "capture": "받아쓰기 시작",
+    "upload_media": "오디오 또는 비디오 업로드",
     "capture_failed": "받아쓰기를 시작할 수 없습니다. 마이크 접근 권한을 확인한 후 다시 시도하세요.",
     "copy": "복사",
     "delete": "삭제",

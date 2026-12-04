@@ -526,6 +526,7 @@
     "clear_title": "Cancella tutto",
     "empty_title": "Nessuna trascrizione ancora",
     "capture": "Avvia dettatura",
+    "upload_media": "Carica audio o video",
     "capture_failed": "Impossibile avviare la dettatura. Verifica l’accesso al microfono e riprova.",
     "empty_search_title": "Nessuna trascrizione corrispondente",
     "copy": "Copia",

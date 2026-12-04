@@ -524,6 +524,7 @@
     "clear_title": "すべてクリア",
     "empty_title": "転写はまだありません",
     "capture": "音声入力を開始",
+    "upload_media": "音声または動画をアップロード",
     "capture_failed": "音声入力を開始できませんでした。マイクへのアクセスを確認して、もう一度お試しください。",
     "empty_search_title": "一致する文字起こしはありません",
     "copy": "コピー",
