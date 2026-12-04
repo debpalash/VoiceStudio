@@ -54,6 +54,9 @@ def test_reported_language_is_preserved():
     assert parse_transcript({'result': {'language': 'nl'}}, word_timestamps=False)['language'] == 'nl'
 
 
+# The transcribe stage checks for an installed speech model first; this test
+# stubs the model itself, so it opts out of that check.
+@pytest.mark.usefixtures('asr_model_installed')
 @pytest.mark.parametrize('language', [None, 'unknown', 'und', ' '])
 def test_batch_stops_before_translation_when_language_unknown(tmp_path, monkeypatch, m, language):
     from api.routers import batch
