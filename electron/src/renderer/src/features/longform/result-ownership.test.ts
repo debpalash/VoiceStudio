@@ -444,13 +444,15 @@ it.each(['owned', 'legacy'] as const)(
     expect(session.longformSession.state.drafts.stories.output).toBe('');
     const { projectLibrary } = await import('./project-library');
     vi.spyOn(projectLibrary, 'list').mockResolvedValue([]);
-    const save = vi.spyOn(projectLibrary, 'save').mockImplementation(async (name, mode, draft) => ({
-      id: 'saved',
-      name,
-      mode,
-      updatedAt: 1,
-      draft: structuredClone(draft),
-    }));
+    const save = vi
+      .spyOn(projectLibrary, 'save')
+      .mockImplementation(async (name, mode, draft) => ({
+        id: 'saved',
+        name,
+        mode,
+        updatedAt: 1,
+        draft: structuredClone(draft),
+      }));
     const { QueryClient, QueryClientProvider } = await import('@tanstack/react-query');
     const { ProjectSettings } = await import('./project-settings');
     render(

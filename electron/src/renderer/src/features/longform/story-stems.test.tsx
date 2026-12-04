@@ -27,22 +27,11 @@ it('does not retain audio object URLs when encoding is canceled partway through'
   ]);
   vi.mocked(apiFetch)
     .mockResolvedValueOnce(new Response('encoded audio'))
-    .mockImplementationOnce(
-      (_path, options) =>
-        new Promise((_, reject) => {
-          options?.signal?.addEventListener('abort', () => reject(options.signal?.reason), {
-            once: true,
-          });
-        }),
-    );
+    .mockImplementationOnce((_path, options) => new Promise((_, reject) => {
+      options?.signal?.addEventListener('abort', () => reject(options.signal?.reason), { once: true });
+    }));
 
-  render(
-    <StoryStems
-      draft={{ ...blankLongformDraft(), format: 'mp3' }}
-      profiles={[]}
-      disabled={false}
-    />,
-  );
+  render(<StoryStems draft={{ ...blankLongformDraft(), format: 'mp3' }} profiles={[]} disabled={false} />);
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'stories.stems' })));
   expect(apiFetch).toHaveBeenCalledTimes(2);
   await act(async () => fireEvent.click(screen.getByRole('button', { name: 'common.stop' })));

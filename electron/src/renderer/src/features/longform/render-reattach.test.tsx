@@ -279,12 +279,7 @@ it('attaches a stored done even while the job row still reads running (#4090)', 
 it('keeps the stream error while a running job has not stored done yet', async () => {
   apiJsonMock.mockResolvedValue({
     job: { status: 'running' },
-    events: [
-      {
-        seq: 2,
-        payload: JSON.stringify({ type: 'chapter', index: 0, title: 'One', duration_s: 1 }),
-      },
-    ],
+    events: [{ seq: 2, payload: JSON.stringify({ type: 'chapter', index: 0, title: 'One', duration_s: 1 }) }],
     event_watermark: { seq: 2 },
   });
   await startDroppedRender();
@@ -308,10 +303,7 @@ it('restores chapter results lost with done, so cue timings stay complete (#4090
   apiJsonMock.mockResolvedValue({
     job: { status: 'done' },
     events: [
-      {
-        seq: 2,
-        payload: JSON.stringify({ type: 'chapter', index: 0, title: 'One', duration_s: 1 }),
-      },
+      { seq: 2, payload: JSON.stringify({ type: 'chapter', index: 0, title: 'One', duration_s: 1 }) },
       { seq: 3, payload: JSON.stringify(lost) },
       { seq: 5, payload: JSON.stringify(done) },
     ],
