@@ -8,7 +8,8 @@ import json
 
 import pytest
 
-pytestmark = pytest.mark.asyncio
+# The hermetic test env has no speech model; restore checks for one.
+pytestmark = [pytest.mark.asyncio, pytest.mark.usefixtures("asr_model_installed")]
 
 
 @pytest.fixture
@@ -150,10 +151,9 @@ async def test_a_record_that_cannot_be_removed_is_marked_finished(batch, tmp_pat
     def refuse(_path):
         raise batch.FileCleanupError("locked")
 
-    monkeypatch.setattr(batch, "unlink_if_present", refuse)
-    batch._discard_record("stuck")  # the worker's terminal path
-    monkeypatch.undo()
-    monkeypatch.setattr(batch, "DATA_DIR", str(tmp_path))
+    with monkeypatch.context() as patch:
+        patch.setattr(batch, "unlink_if_present", refuse)
+        batch._discard_record("stuck")  # the worker's terminal path
     assert await _restart(batch, monkeypatch) == 0
     # The finished job's results are left alone.
     assert (tmp_path / "batch" / "stuck" / "dubbed_es.mp4").exists()
@@ -170,7 +170,7 @@ async def test_one_malformed_record_is_dropped_without_blocking_the_rest(
     path = tmp_path / "batch" / "bad.queued.json"
     record = json.loads(path.read_text(encoding="utf-8"))
     record[field] = value
-    path.write_text(json.dumps(record))
+    path.write_text(json.dumps(record), encoding="utf-8")
 
     assert await _restart(batch, monkeypatch) == 1
     assert list(batch._jobs) == ["good"]
@@ -202,7 +202,7 @@ async def test_a_job_finding_its_speech_model_removed_fails_instead_of_downloadi
     job = {"id": "nomodel", "status": "running", "filename": "in.mp4", "video_path": str(video),
            "langs": ["es"], "voice_id": None, "preserve_bg": False,
            "translation_provider": "argos", "created_at": 1, "attempts": 1}
-    with pytest.raises(RuntimeError, match="(?i)model"):
+    with pytest.raises(RuntimeError, match="speech-to-text"):
         await batch._run_batch_pipeline("nomodel", job)
     assert loaded == []
 
@@ -264,3 +264,19 @@ async def test_a_linked_record_is_never_restored_and_is_removed(batch, tmp_path)
     assert ids == ["real"]
     assert not os.path.lexists(root / "alias.queued.json")
     assert (root / "real.queued.json").exists()
+
+
+async def test_a_record_linked_to_another_jobs_record_never_removes_that_record(
+        batch, tmp_path, monkeypatch):
+    _queued(batch, tmp_path, "real", created_at=1)
+    link = tmp_path / "batch" / "alias.queued.json"
+    try:
+        link.symlink_to(tmp_path / "batch" / "real.queued.json")
+    except OSError:
+        pytest.skip("symlinks need extra rights on this host")
+
+    assert await _restart(batch, monkeypatch) == 1
+    assert list(batch._jobs) == ["real"]
+    # The mismatched link is dropped; the record it pointed at stays.
+    assert not link.is_symlink()
+    assert (tmp_path / "batch" / "real.queued.json").is_file()
