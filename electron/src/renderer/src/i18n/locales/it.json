@@ -1903,6 +1903,7 @@
     "resizeTimeline": "Ridimensiona timeline",
     "transportKeys": "Tasti: Spazio riproduci/pausa · J indietro 5 s · K pausa · L riproduci, di nuovo più veloce · Home/Fine · S skimming · Maiusc+Z adatta · trascina una clip per spostarne la riga, oppure selezionala e premi Alt+←/→",
     "lineChanged": "Modificata dall'ultima generazione",
+    "lineFailed": "Non renderizzata: il suo capitolo è fallito nell’ultimo rendering",
     "changedSinceRender": "Righe modificate dall'ultima generazione: {{count}}",
     "inspector": "Ispettore",
     "inspectorEmpty": "Seleziona una riga per modificarne parlante, voce e velocità.",
@@ -2954,7 +2955,18 @@
     "seg_merge": "Unisci con il segmento successivo",
     "seg_merge_prev": "Unisci con il segmento precedente",
     "seg_undo": "Annulla",
-    "seg_redo": "Rifare"
+    "seg_redo": "Rifare",
+    "stories": "Timeline delle storie",
+    "story_play": "Riproduci o metti in pausa",
+    "story_shuttle": "Indietro 5 s · pausa · riproduci (di nuovo per più veloce)",
+    "story_lines": "Riga precedente o successiva",
+    "story_mark": "Segna la riga per revisione",
+    "story_marks": "Segno precedente o successivo",
+    "story_split": "Dividi la riga al cursore o alla testina",
+    "story_range": "Imposta attacco e stacco",
+    "story_clear_range": "Cancella attacco e stacco",
+    "story_skim": "Attiva o disattiva lo skimming",
+    "story_fit": "Adatta la storia alla vista"
   },
   "checkpoint": {
     "timing_review": "{{count}} segmenti richiedono una verifica dei tempi",

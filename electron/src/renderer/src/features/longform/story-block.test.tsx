@@ -434,3 +434,31 @@ it('marks lines that sound different from the last render', () => {
   expect(marks[0].closest('[data-line-id]')?.getAttribute('data-line-id')).toBe('b');
   expect(marks[0].getAttribute('aria-label')).toBe(i18n.t('stories.lineChanged'));
 });
+
+it('marks lines whose chapter failed in the last render, unless they changed since', () => {
+  const lines = [
+    { id: 'h1', text: '# One', profileId: null },
+    { id: 'a', text: 'Hello.', profileId: null },
+    { id: 'h2', text: '# Two', profileId: null },
+    { id: 'b', text: 'Hi.', profileId: null },
+    { id: 'c', text: 'Bye.', profileId: null },
+  ];
+  const draft = {
+    ...draftWith(lines.map((l) => (l.id === 'c' ? { ...l, text: 'Bye now.' } : l))),
+    output: 'story.m4b',
+    outputScript: storyTimingKey(lines, 1, timingContext(draftWith(lines))),
+    outputChapters: [
+      { title: 'One', status: 'done', duration_s: 2 },
+      { title: 'Two', status: 'failed' },
+    ],
+  };
+  const { container } = render(
+    <StoryEditor draft={draft} profiles={profiles} disabled={false} onChange={vi.fn()} />,
+  );
+  const failed = [...container.querySelectorAll('[data-slot="line-failed"]')];
+  // c changed, so it shows the changed mark instead; Generate renders both.
+  expect(failed.map((m) => m.closest('[data-line-id]')?.getAttribute('data-line-id'))).toEqual([
+    'b',
+  ]);
+  expect(failed[0].getAttribute('aria-label')).toBe(i18n.t('stories.lineFailed'));
+});

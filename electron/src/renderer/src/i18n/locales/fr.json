@@ -1903,6 +1903,7 @@
     "resizeTimeline": "Redimensionner la chronologie",
     "transportKeys": "Touches : Espace lecture/pause · J recul 5 s · K pause · L lecture, encore pour accélérer · Début/Fin · S survol · Maj+Z ajuster · faites glisser un clip pour déplacer sa ligne, ou sélectionnez-le et appuyez sur Alt+←/→",
     "lineChanged": "Modifiée depuis le dernier rendu",
+    "lineFailed": "Non rendue : son chapitre a échoué au dernier rendu",
     "changedSinceRender": "Lignes modifiées depuis le dernier rendu : {{count}}",
     "inspector": "Inspecteur",
     "inspectorEmpty": "Sélectionnez une ligne pour modifier son locuteur, sa voix et sa vitesse.",
@@ -2954,7 +2955,18 @@
     "seg_merge": "Fusionner avec le segment suivant",
     "seg_merge_prev": "Fusionner avec le segment précédent",
     "seg_undo": "Annuler",
-    "seg_redo": "Refaire"
+    "seg_redo": "Refaire",
+    "stories": "Chronologie des histoires",
+    "story_play": "Lecture ou pause",
+    "story_shuttle": "Recul de 5 s · pause · lecture (encore pour accélérer)",
+    "story_lines": "Ligne précédente ou suivante",
+    "story_mark": "Marquer la ligne pour relecture",
+    "story_marks": "Marque précédente ou suivante",
+    "story_split": "Couper la ligne au curseur ou à la tête de lecture",
+    "story_range": "Définir l’entrée et la sortie",
+    "story_clear_range": "Effacer l’entrée et la sortie",
+    "story_skim": "Activer ou désactiver le survol",
+    "story_fit": "Ajuster l’histoire à la vue"
   },
   "checkpoint": {
     "timing_review": "{{count}} segments nécessitent une vérification du minutage",

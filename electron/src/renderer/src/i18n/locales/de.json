@@ -1901,6 +1901,7 @@
     "resizeTimeline": "Zeitleistengröße ändern",
     "transportKeys": "Tasten: Leertaste Wiedergabe/Pause · J 5 s zurück · K Pause · L Wiedergabe, erneut schneller · Pos1/Ende · S Skimming · Umschalt+Z einpassen · Clip ziehen, um seine Zeile zu verschieben, oder auswählen und Alt+←/→ drücken",
     "lineChanged": "Seit der letzten Erzeugung geändert",
+    "lineFailed": "Nicht gerendert: sein Kapitel ist beim letzten Rendern fehlgeschlagen",
     "changedSinceRender": "Seit der letzten Erzeugung geänderte Zeilen: {{count}}",
     "inspector": "Inspektor",
     "inspectorEmpty": "Wähle eine Zeile, um Sprecher, Stimme und Tempo zu bearbeiten.",
@@ -2952,7 +2953,18 @@
     "seg_merge": "Mit dem nächsten Segment zusammenführen",
     "seg_merge_prev": "Mit dem vorherigen Segment zusammenführen",
     "seg_undo": "Rückgängig machen",
-    "seg_redo": "Wiederholen"
+    "seg_redo": "Wiederholen",
+    "stories": "Stories-Zeitleiste",
+    "story_play": "Wiedergabe oder Pause",
+    "story_shuttle": "5 s zurück · Pause · Wiedergabe (erneut für schneller)",
+    "story_lines": "Vorherige oder nächste Zeile",
+    "story_mark": "Zeile zur Prüfung markieren",
+    "story_marks": "Vorherige oder nächste Marke",
+    "story_split": "Zeile am Cursor oder Abspielkopf teilen",
+    "story_range": "In- und Out-Punkt setzen",
+    "story_clear_range": "In und Out löschen",
+    "story_skim": "Überfliegen ein oder aus",
+    "story_fit": "Geschichte einpassen"
   },
   "checkpoint": {
     "timing_review": "{{count}} Segmente benötigen eine Timing-Prüfung",

@@ -45,6 +45,8 @@ import {
   MAX_HEIGHT,
   MIN_HEIGHT,
   readHeight,
+  readTimelineOpen,
+  saveTimelineOpen,
   trackOf,
   useRenderPeaks,
   useStoryTimeline,
@@ -104,7 +106,9 @@ export function StoryTimeline({
   );
   const time = usePlaybackValue(STORY_PLAYBACK, (clock) => clock.time);
   const renderSeconds = usePlaybackValue(STORY_PLAYBACK, (clock) => clock.duration);
-  const [open, setOpen] = useState(true);
+  // The dock stays as it was left (open or collapsed) across visits.
+  const [open, setOpen] = useState(readTimelineOpen);
+  useEffect(() => saveTimelineOpen(open), [open]);
   const [zoomIndex, setZoomIndex] = useState(0);
   const zoom = ZOOM_LEVELS[zoomIndex];
   const total = Math.max(timeline.total, 1);
