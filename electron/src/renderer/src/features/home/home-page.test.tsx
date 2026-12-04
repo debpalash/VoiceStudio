@@ -48,7 +48,11 @@ import { homeContributors } from './home-contributors-data';
 import { HOME_CONTRIBUTOR_SLOTS } from './home-contributors';
 import en from '@/i18n/locales/en.json';
 import { blankLongformDraft, longformSession } from '@/features/longform/longform-session';
-import { clearDubInputFiles, dubInputSelection, setDubInputSelection } from '@/features/dub/dub-input-selection';
+import {
+  clearDubInputFiles,
+  dubInputSelection,
+  setDubInputSelection,
+} from '@/features/dub/dub-input-selection';
 
 afterEach(() => {
   cleanup();
@@ -83,6 +87,16 @@ it('links the Home community panel to Support, each current sponsor and the proj
     ...SPONSORS.map(({ name, url }) => [name, url]),
   ]) {
     expect(screen.getByRole('link', { name })).toHaveAttribute('href', url);
+  }
+});
+
+it('marks each project contact with its own icon', () => {
+  render(<HomePage />);
+  for (const name of ['support.sourceCode', 'support.join_discord', 'contact.email']) {
+    const link = screen.getByRole('link', { name });
+    // The brand or mail mark says where it goes; no generic external arrow beside it.
+    expect(link.querySelectorAll('svg')).toHaveLength(1);
+    expect(link.querySelector('svg')).toHaveAttribute('data-slot', 'contact-icon');
   }
 });
 

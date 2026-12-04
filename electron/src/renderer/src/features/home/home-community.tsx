@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router';
-import { ArrowUpRightIcon } from 'lucide-react';
+import { ArrowUpRightIcon, MailIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
+import { DiscordIcon, GitHubIcon } from '@/components/brand-icons';
 import { ExternalLink } from '@/components/external-link';
 import { studioCat } from '@/lib/brand';
 import { SPONSORS } from '@shared/config/sponsors';
@@ -17,18 +18,39 @@ export function HomeCommunity() {
       </Link>
       <div className="min-w-0">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-          {SPONSORS.length > 0 && <span className="text-xs text-muted-foreground">{t('support.sponsors_title')}</span>}
+          {SPONSORS.length > 0 && (
+            <span className="text-xs text-muted-foreground">{t('support.sponsors_title')}</span>
+          )}
           {SPONSORS.map((sponsor) => (
-            <ExternalLink key={sponsor.name} href={sponsor.url} variant="ghost" showIcon={false} className="gap-1.5 px-1">
+            <ExternalLink
+              key={sponsor.name}
+              href={sponsor.url}
+              variant="ghost"
+              showIcon={false}
+              className="gap-1.5 px-1"
+            >
               <img src={sponsor.logoUrl} alt="" width={18} height={18} loading="lazy" />
               {sponsor.name}
             </ExternalLink>
           ))}
         </div>
-        <div className="flex flex-wrap gap-x-4">
-          <ExternalLink href={REPO_URL} variant="link" className="px-0">{t('support.sourceCode')}</ExternalLink>
-          <ExternalLink href={DISCORD_URL} variant="link" className="px-0">{t('support.join_discord')}</ExternalLink>
-          <ExternalLink href={'mailto:' + EMAIL} variant="link" className="px-0">{t('contact.email')}</ExternalLink>
+        <div className="home-community-contacts">
+          {[
+            { href: REPO_URL, label: t('support.sourceCode'), icon: GitHubIcon },
+            { href: DISCORD_URL, label: t('support.join_discord'), icon: DiscordIcon },
+            { href: 'mailto:' + EMAIL, label: t('contact.email'), icon: MailIcon },
+          ].map(({ href, label, icon: Icon }) => (
+            <ExternalLink
+              key={href}
+              href={href}
+              variant="ghost"
+              showIcon={false}
+              className="home-community-contact"
+            >
+              <Icon aria-hidden="true" data-slot="contact-icon" className="size-4 shrink-0" />
+              {label}
+            </ExternalLink>
+          ))}
         </div>
       </div>
     </div>
