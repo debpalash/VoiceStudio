@@ -49,7 +49,13 @@ export function useTimelineEdits({
   // The last mark jumped to, and the playhead then: a mark in a chapter that
   // failed to render has no clip and doesn't move the playhead, so the next
   // jump starts from the mark itself rather than the line under the playhead.
-  const markCursor = useRef<{ id: string; at: number[] } | null>(null);
+  // While a jump's seek is in flight the playhead is still at `from`; once it
+  // lands, `from` is forgotten, so returning there later (J) doesn't count.
+  const markCursor = useRef<{ id: string; at: number; from?: number } | null>(null);
+  useEffect(() => {
+    const cursor = markCursor.current;
+    if (cursor?.from !== undefined && Math.abs(time - cursor.at) < 0.05) cursor.from = undefined;
+  }, [time]);
 
   const actions = useMemo(() => {
     /** The line edits act on: the one under the playhead, else the selected line. */
@@ -88,14 +94,19 @@ export function useTimelineEdits({
         // its mark), so a line picked by hand always counts.
         const cursor = measured ? markCursor.current : null;
         const from =
-          cursor && cursor.at.some((t) => Math.abs(t - now) < 0.05) ? cursor.id : currentLine();
+          cursor &&
+          [cursor.at, cursor.from].some((t) => t !== undefined && Math.abs(t - now) < 0.05)
+            ? cursor.id
+            : currentLine();
         const target = nextMarked(all, from, direction);
         if (!target) return;
         noteSelectedStoryLine(target.id);
         revealStoryLine(target.id);
         const clip = measured && laid.find((c) => c.id === target.id);
         if (clip) requestPlaybackSeek(STORY_PLAYBACK, clip.start);
-        markCursor.current = { id: target.id, at: clip ? [now, clip.start] : [now] };
+        markCursor.current = clip
+          ? { id: target.id, at: clip.start, from: now }
+          : { id: target.id, at: now };
       },
       setRangeAt(end: 'in' | 'out') {
         const media = player.current;

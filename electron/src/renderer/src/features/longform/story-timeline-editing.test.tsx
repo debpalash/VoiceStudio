@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/i18n';
 
@@ -28,7 +28,11 @@ vi.mock('@/components/waveform-player', () => ({
   },
 }));
 
-import { getPlaybackSeek, resetPlaybackClock } from '@/lib/audio/playback-clock';
+import {
+  getPlaybackSeek,
+  publishPlaybackClock,
+  resetPlaybackClock,
+} from '@/lib/audio/playback-clock';
 import { blankLongformDraft } from './longform-session';
 import { StoryTimeline } from './story-timeline';
 import { lineStep, transportAction } from './story-timeline-keys';
@@ -350,4 +354,19 @@ it('steps from a line picked by hand when there is no render', () => {
   noteSelectedStoryLine('b');
   next();
   expect(selectedStoryLine()).toBe('c');
+});
+
+it('forgets the pre-jump playhead once a mark jump lands', () => {
+  renderedStory(vi.fn(), ['b', 'c']);
+  media.currentTime = 0;
+  const next = () => fireEvent.keyDown(document.body, { key: 'ArrowDown', shiftKey: true });
+  next();
+  expect(getPlaybackSeek(STORY_PLAYBACK)?.time).toBeCloseTo(10);
+  // The seek lands at b, then J goes back to the start.
+  act(() => publishPlaybackClock(STORY_PLAYBACK, 10, 30));
+  media.currentTime = 0;
+  act(() => publishPlaybackClock(STORY_PLAYBACK, 0, 30));
+  next();
+  // From the start the next mark is b again, not c.
+  expect(getPlaybackSeek(STORY_PLAYBACK)?.time).toBeCloseTo(10);
 });
