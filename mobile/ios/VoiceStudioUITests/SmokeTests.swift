@@ -9,6 +9,21 @@ extension XCUIElement {
     /// Waits for the element to exist and be hittable, then taps it. XCTest scrolls an element into view
     /// only once it is in the accessibility hierarchy; a row of a lazy stack, grid or list
     /// that has not been scrolled to is not, so reach those with `reveal` instead.
+    /// Types into a field once it has keyboard focus. A tap can land while the field
+    /// is still settling (a list scrolling, a sheet closing), and typing then fails
+    /// with "Neither element nor any descendant has keyboard focus".
+    @MainActor func typeReady(_ text: String, timeout: TimeInterval = uiReadyTimeout, file: StaticString = #filePath, line: UInt = #line) {
+        let focused = NSPredicate(format: "hasKeyboardFocus == true")
+        for _ in 0..<3 {
+            tapReady(timeout: timeout, file: file, line: line)
+            let wait = XCTNSPredicateExpectation(predicate: focused, object: self)
+            if XCTWaiter().wait(for: [wait], timeout: 5) == .completed {
+                typeText(text)
+                return
+            }
+        }
+        XCTFail("Element \(description) never took keyboard focus", file: file, line: line)
+    }
     @MainActor func tapReady(timeout: TimeInterval = uiReadyTimeout, file: StaticString = #filePath, line: UInt = #line) {
         // Fast path: an element that is already there and hittable is tapped at once. The
         // predicate wait below costs a fresh accessibility query and a polling interval even
@@ -139,7 +154,7 @@ final class SmokeTests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-smoke", "-AppleLanguages", "(en)"]
         app.launch(); connect(app)
-        app.tabButton("Voices").tapReady(); app.buttons["voices.create"].tapReady()
+        app.selectTab("Voices"); app.buttons["voices.create"].tapReady()
         let phone = app.segmentedControls.buttons["This phone"]
         XCTAssertTrue(phone.waitForExistence(timeout: uiReadyTimeout)); phone.tapReady()
         app.buttons["Cancel"].tapReady()
@@ -259,13 +274,13 @@ final class SmokeTests: XCTestCase {
         connect(app)
         XCTAssertTrue(app.textViews["speak.text"].waitForExistence(timeout: uiReadyTimeout))
         XCTAssertTrue(app.descendants(matching: .any)["page.loading"].firstMatch.waitForExistence(timeout: uiReadyTimeout))
-        app.tabButton("Dub").tapReady()
+        app.selectTab("Dub")
         XCTAssertTrue(app.textFields["dub.source_url"].waitForExistence(timeout: uiReadyTimeout))
-        app.tabButton("Voices").tapReady()
+        app.selectTab("Voices")
         XCTAssertTrue(app.buttons["voices.create"].waitForExistence(timeout: uiReadyTimeout))
-        app.tabButton("Dictate").tapReady()
+        app.selectTab("Dictate")
         XCTAssertTrue(app.buttons["dictate.record"].waitForExistence(timeout: uiReadyTimeout))
-        app.tabButton("Settings").tapReady()
+        app.selectTab("Settings")
         XCTAssertTrue(app.buttons["settings.language"].waitForExistence(timeout: uiReadyTimeout))
     }
 
@@ -275,25 +290,25 @@ final class SmokeTests: XCTestCase {
         app.launch()
         connect(app)
         XCTAssertTrue(app.textViews["speak.text"].waitForExistence(timeout: uiReadyTimeout))
-        app.tabButton("Voices").tapReady()
+        app.selectTab("Voices")
         let search = app.textFields["search.field"]
         XCTAssertTrue(search.waitForExistence(timeout: uiReadyTimeout))
-        search.tapReady(); search.typeText("unmatched-voice")
+        search.typeReady("unmatched-voice")
         XCTAssertTrue(app.staticTexts["search.empty"].exists)
         XCTAssertEqual(app.staticTexts["search.empty"].label, "No matches for \"unmatched-voice\".")
         dismissUsingDone(app)
         app.openSpeak()
         app.buttons["speak.engine"].tapReady()
         XCTAssertTrue(search.waitForExistence(timeout: uiReadyTimeout))
-        search.tapReady(); search.typeText("unmatched-engine")
+        search.typeReady("unmatched-engine")
         XCTAssertTrue(app.staticTexts["search.empty"].exists)
         dismissUsingDone(app)
         app.buttons["Close"].tapReady()
-        app.tabButton("Dub").tapReady()
+        app.selectTab("Dub")
         XCTAssertEqual(app.buttons["dub.languages"].value as? String, "Choose")
         app.buttons["dub.languages"].tapReady()
         XCTAssertTrue(search.waitForExistence(timeout: uiReadyTimeout))
-        search.tapReady(); search.typeText("unmatched-language")
+        search.typeReady("unmatched-language")
         XCTAssertTrue(app.staticTexts["search.empty"].exists)
         dismissUsingDone(app)
         app.buttons["Confirm"].tapReady()
@@ -309,12 +324,12 @@ final class SmokeTests: XCTestCase {
 
     @MainActor private func connect(_ app: XCUIApplication) {
         app.declineConsent()
-        app.tabButton("Settings").tapReady()
+        app.selectTab("Settings")
         app.buttons["settings.connect"].tapReady()
         app.buttons["Enter address"].tapReady()
         let address = app.textFields["connect.url"]
         XCTAssertTrue(address.waitForExistence(timeout: uiReadyTimeout))
-        address.tapReady(); address.typeText("http://127.0.0.1:3900")
+        address.typeReady("http://127.0.0.1:3900")
         dismissUsingDone(app)
         app.swipeUp()
         app.buttons["connect.submit"].tapReady()
@@ -327,12 +342,12 @@ final class SmokeTests: XCTestCase {
         app.launch()
         app.declineConsent()
         XCTAssertTrue(app.tabButton("Home").exists)
-        app.tabButton("Settings").tapReady()
+        app.selectTab("Settings")
         app.buttons["settings.connect"].tapReady()
         app.buttons["Enter address"].tapReady()
         let address = app.textFields["connect.url"]
         XCTAssertTrue(address.waitForExistence(timeout: uiReadyTimeout))
-        address.tapReady(); address.typeText("http://127.0.0.1:3900")
+        address.typeReady("http://127.0.0.1:3900")
         dismissUsingDone(app)
         app.swipeUp()
         app.buttons["connect.submit"].tapReady()
@@ -362,10 +377,10 @@ final class SmokeTests: XCTestCase {
         app.buttons["speak.language"].tapReady()
         let search = app.textFields["search.field"]
         XCTAssertTrue(search.waitForExistence(timeout: uiReadyTimeout))
-        search.tapReady(); search.typeText("Spanish")
+        search.typeReady("Spanish")
         XCTAssertTrue(app.buttons["choice.option.spanish"].exists)
         app.buttons["Close"].tapReady()
-        editor.tapReady(); editor.typeText("VoiceStudio smoke test")
+        editor.typeReady("VoiceStudio smoke test")
         editor.waitForValue("VoiceStudio smoke test")
         dismissUsingDone(app)
         app.swipeUp()
@@ -391,50 +406,50 @@ final class SmokeTests: XCTestCase {
         app.launchArguments = ["--ui-smoke", "-AppleLanguages", "(en)"]
         app.launch()
         app.declineConsent()
-        app.tabButton("Settings").tapReady()
+        app.selectTab("Settings")
         app.buttons["settings.connect"].tapReady()
         app.buttons["Enter address"].tapReady()
         let address = app.textFields["connect.url"]
         XCTAssertTrue(address.waitForExistence(timeout: uiReadyTimeout))
-        address.tapReady(); address.typeText("http://127.0.0.1:3900")
+        address.typeReady("http://127.0.0.1:3900")
         // A field tap must retain focus; a tap on surrounding chrome dismisses it.
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: uiReadyTimeout))
         app.navigationBars.firstMatch.tapReady()
         assertKeyboardDismissed(app)
-        address.tapReady(); address.typeText("\n")
+        address.typeReady("\n")
         assertKeyboardDismissed(app)
         app.swipeUp()
         app.buttons["connect.submit"].tapReady()
         app.openSpeak()
         let editor = app.textViews["speak.text"]
         XCTAssertTrue(editor.waitForExistence(timeout: uiReadyTimeout))
-        editor.tapReady(); editor.typeText("An editable multiline message\nwith a second line")
+        editor.typeReady("An editable multiline message\nwith a second line")
         dismissUsingDone(app)
         app.swipeUp()
         XCTAssertTrue(app.buttons["speak.generate"].isHittable)
 
-        app.tabButton("Voices").tapReady()
+        app.selectTab("Voices")
         app.buttons["voices.actions.smoke-profile"].tapReady()
         app.buttons["Rename"].tapReady()
         let rename = app.textFields["voices.rename.name"]
         XCTAssertTrue(rename.waitForExistence(timeout: uiReadyTimeout))
-        rename.tapReady(); rename.typeText(" updated\n")
+        rename.typeReady(" updated\n")
         assertKeyboardDismissed(app)
         app.buttons["Cancel"].tapReady()
         app.buttons["voices.create"].tapReady()
         let name = app.textFields["voices.clone.name"]
         XCTAssertTrue(name.waitForExistence(timeout: uiReadyTimeout))
-        name.tapReady(); name.typeText("Sample voice")
+        name.typeReady("Sample voice")
         dismissUsingDone(app)
         app.buttons["Cancel"].tapReady()
 
-        app.tabButton("Dub").tapReady()
+        app.selectTab("Dub")
         let source = app.textFields["dub.source_url"]
         XCTAssertTrue(source.waitForExistence(timeout: uiReadyTimeout))
-        source.tapReady(); source.typeText("https://media.example/sample\n")
+        source.typeReady("https://media.example/sample\n")
         assertKeyboardDismissed(app)
 
-        app.tabButton("Settings").tapReady()
+        app.selectTab("Settings")
         let language = app.buttons["settings.language"]
         for _ in 0..<5 {
             if language.isHittable { break }
@@ -443,7 +458,7 @@ final class SmokeTests: XCTestCase {
         language.tapReady()
         let search = app.textFields["search.field"]
         XCTAssertTrue(search.waitForExistence(timeout: uiReadyTimeout))
-        search.tapReady(); search.typeText("English")
+        search.typeReady("English")
         dismissUsingDone(app)
         XCTAssertTrue(app.buttons["choice.option.en"].isHittable)
     }

@@ -290,6 +290,40 @@ class AutomaticDiagnosticsTest {
         }
     }
 
+    // Tests share this object. A test that runs the real Application starts its
+    // startup load, which blocks capture while it loads or retries; a reporter
+    // injected into the private field alone then lost reports depending on which
+    // tests ran first. The seam must deliver regardless of that startup.
+    @Test fun testReporterSeamCapturesWhileAStartupLoadBlocksCapture() = runTest {
+        val transport = Transport(); val reports = reports(Store(), transport, StandardTestDispatcher(testScheduler))
+        val owner = AutomaticDiagnostics::class.java.getDeclaredField("initialization").apply { isAccessible = true }
+        val reporter = AutomaticDiagnostics::class.java.getDeclaredField("reporter").apply { isAccessible = true }
+        val oldOwner = owner.get(AutomaticDiagnostics); val oldReporter = reporter.get(AutomaticDiagnostics)
+        val scope = CoroutineScope(SupervisorJob() + StandardTestDispatcher(testScheduler))
+        // Created but not yet loaded: it blocks capture, as a startup in progress does.
+        val loading = AutomaticDiagnosticInitialization(scope, { reports }, {}, {}, {}, { AutomaticDiagnostics.observationRevision }, { null })
+        assertTrue(loading.blocksCapture)
+        try {
+            reports.setConsent(true)
+            owner.set(AutomaticDiagnostics, loading)
+            // Negative control: the old private-field injection loses the grant.
+            reporter.set(AutomaticDiagnostics, reports)
+            assertNull(AutomaticDiagnostics.observeConsent())
+            reporter.set(AutomaticDiagnostics, oldReporter)
+            AutomaticDiagnostics.useReporterForTesting(reports).use {
+                val observation = AutomaticDiagnostics.observeConsent()
+                assertNotNull("The injected reporter must see its own grant", observation)
+                AutomaticDiagnostics.captureObservedFailure(IllegalStateException("private"), observation, stage = "other")
+                reports.flush()
+            }
+            assertEquals(1, transport.sends)
+            assertNull("Closing the seam restores the blocked startup", AutomaticDiagnostics.observeConsent())
+        } finally {
+            owner.set(AutomaticDiagnostics, oldOwner); reporter.set(AutomaticDiagnostics, oldReporter)
+            scope.cancel(); reports.close()
+        }
+    }
+
     private suspend fun stallCaptureAfter(scenario: String, dispatcher: CoroutineDispatcher): Int {
         val transport = Transport(); val reports = reports(Store(), transport, dispatcher)
         val reporter = AutomaticDiagnostics::class.java.getDeclaredField("reporter").apply { isAccessible = true }

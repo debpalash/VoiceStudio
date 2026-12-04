@@ -33,7 +33,7 @@ final class HomeScreens: XCTestCase {
         for _ in 0..<5 { if app.staticTexts["Your generations will appear here."].isHittable { break }; app.swipeUp() }
         XCTAssertTrue(app.staticTexts["Your generations will appear here."].exists)
         XCTAssertTrue(app.staticTexts["No projects yet"].exists)
-        app.tabButton("Settings").tapReady()
+        app.selectTab("Settings")
         app.buttons["Mode"].tapReady(); app.buttons["choice.option.light"].tapReady()
         app.tabButton("Home").tapReady()
         app.reveal(app.buttons["home.speak"], swipingDown: true)
