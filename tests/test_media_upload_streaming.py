@@ -6,9 +6,8 @@ import asyncio
 import io
 from pathlib import Path
 
+import pytest
 from fastapi import UploadFile
-
-from core.upload_copy import copy_upload
 
 ROUTERS = Path(__file__).resolve().parents[1] / "backend" / "api" / "routers"
 
@@ -22,6 +21,8 @@ WHOLE_READS_ALLOWED = {
 
 
 def test_copy_upload_never_asks_for_the_whole_body():
+    from core.upload_copy import copy_upload
+
     payload = b"x" * (3 * 1024 * 1024 + 17)
     sizes = []
 
@@ -35,6 +36,26 @@ def test_copy_upload_never_asks_for_the_whole_body():
 
     assert output.getvalue() == payload
     assert sizes and all(0 < size <= 1024 * 1024 for size in sizes)
+
+
+@pytest.mark.parametrize("failure", [OSError("connection lost"), asyncio.CancelledError()])
+def test_an_unfinished_copy_leaves_no_partial_file(tmp_path, failure):
+    from core.upload_copy import copy_upload
+
+    class Interrupted(io.BytesIO):
+        def read(self, size=-1):
+            if self.tell():
+                raise failure
+            return super().read(size)
+
+    destination = tmp_path / "partial.wav"
+    upload = UploadFile(filename="long.wav", file=Interrupted(b"x" * (2 * 1024 * 1024)))
+
+    with open(destination, "wb") as output, pytest.raises(type(failure)):
+        asyncio.run(copy_upload(upload, output))
+
+    assert output.closed
+    assert not destination.exists()
 
 
 def _whole_reads():
