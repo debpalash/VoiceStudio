@@ -81,7 +81,7 @@ it('offers no "no voice" choice where generation needs a real voice', () => {
   expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Ava']);
 });
 
-it('lets a long translated label widen its row instead of clipping it', () => {
+it('gives a regular row a label column that grows past its minimum, not a fixed width', () => {
   render(
     <SettingRow icon={FingerprintIcon} label="Geschwindigkeit">
       <input aria-label="value" />
