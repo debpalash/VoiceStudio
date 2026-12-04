@@ -10,6 +10,7 @@ import pytest
 from test_diagnostic_reports import reporter, records  # noqa: F401
 
 
+@pytest.mark.usefixtures("asr_model_installed")
 @pytest.mark.parametrize("transition", ["off_to_on", "regrant", "same", "withdraw", "cancel"])
 def test_batch_worker_asr_keeps_job_owner_through_extraction(
     reporter, monkeypatch, tmp_path, transition,

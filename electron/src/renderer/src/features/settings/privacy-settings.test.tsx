@@ -61,6 +61,20 @@ it('enables Save for takes-to-keep only after the value changes', async () => {
   expect(save).toBeDisabled();
 });
 
+it('explains retention once: the hint in the row, the full text only when lowering the cap', async () => {
+  mock.api.mockImplementation((path: string) =>
+    Promise.resolve(path === '/api/settings/history-retention' ? { cap: 50, default: 50 } : {}),
+  );
+  renderWith(<PrivacySettings showAnalytics={false} />);
+  const input = await screen.findByRole('spinbutton', { name: 'settings.history_retention_cap' });
+  await waitFor(() => expect(input).toHaveValue(50));
+  expect(screen.getByText('settings.history_retention_cap_hint')).toBeVisible();
+  expect(screen.queryByText('settings.history_retention_help')).not.toBeInTheDocument();
+  fireEvent.change(input, { target: { value: '10' } });
+  fireEvent.click(screen.getByRole('button', { name: 'common.save' }));
+  expect(await screen.findByText('settings.history_retention_help')).toBeInTheDocument();
+});
+
 it('enables the proxy Save only after the proxy changes', async () => {
   mock.api.mockImplementation((path: string) =>
     Promise.resolve(path === '/system/info' ? { proxy_url: 'http://proxy:8080' } : {}),

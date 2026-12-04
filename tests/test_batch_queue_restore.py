@@ -207,6 +207,65 @@ async def test_a_job_finding_its_speech_model_removed_fails_instead_of_downloadi
     assert loaded == []
 
 
+@pytest.mark.skipif(not hasattr(__import__("os"), "symlink"), reason="needs symlinks")
+async def test_record_path_stays_inside_the_batch_folder(batch, tmp_path):
+    import os
+
+    root = tmp_path / "batch"
+    root.mkdir()
+    assert batch._record_path("abc123") == str((root / "abc123.queued.json").resolve())
+    for bad in ("", "../x", "a/b", "a\b", "..", "x" * 65):
+        assert batch._record_path(bad) is None
+    # A record name planted as a link out of the folder is refused, not followed.
+    outside = tmp_path / "elsewhere.json"
+    outside.write_text("{}", encoding="utf-8")
+    try:
+        os.symlink(outside, root / "evil.queued.json")
+    except OSError:
+        pytest.skip("symlinks not permitted here")
+    assert batch._record_path("evil") is None
+    # A link to another record inside the folder is refused too: discarding it
+    # must not delete the other job's record.
+    (root / "other.queued.json").write_text("{}", encoding="utf-8")
+    os.symlink(root / "other.queued.json", root / "alias.queued.json")
+    assert batch._record_path("alias") is None
+    # A link that loops resolves to nothing instead of raising.
+    os.symlink(root / "loop.queued.json", root / "loop.queued.json")
+    assert batch._record_path("loop") is None
+
+
+async def test_record_write_never_follows_a_planted_temporary_link(batch, tmp_path):
+    import os
+
+    root = tmp_path / "batch"
+    root.mkdir()
+    outside = tmp_path / "victim.txt"
+    outside.write_text("keep", encoding="utf-8")
+    try:
+        os.symlink(outside, root / "abc.queued.json.tmp")
+    except OSError:
+        pytest.skip("symlinks not permitted here")
+    batch._save_record({"id": "abc", "status": "queued", "video_path": "x.mp4"})
+    assert outside.read_text(encoding="utf-8") == "keep"
+    assert json.loads((root / "abc.queued.json").read_text(encoding="utf-8"))["id"] == "abc"
+    assert not [p for p in root.iterdir() if p.name.startswith(".record-")]
+
+
+async def test_a_linked_record_is_never_restored_and_is_removed(batch, tmp_path):
+    import os
+
+    _queued(batch, tmp_path, "real", created_at=1)
+    root = tmp_path / "batch"
+    try:
+        os.symlink(root / "real.queued.json", root / "alias.queued.json")
+    except OSError:
+        pytest.skip("symlinks not permitted here")
+    ids = [record["id"] for record in batch._load_records()]
+    assert ids == ["real"]
+    assert not os.path.lexists(root / "alias.queued.json")
+    assert (root / "real.queued.json").exists()
+
+
 async def test_a_record_linked_to_another_jobs_record_never_removes_that_record(
         batch, tmp_path, monkeypatch):
     _queued(batch, tmp_path, "real", created_at=1)

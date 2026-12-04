@@ -182,6 +182,7 @@ def test_ws_uses_saved_voice_pronunciations_before_sentence_split(
     assert spoken == "Professor Smith has two felines. cats"
 
 
+@pytest.mark.usefixtures("asr_model_installed")
 def test_batch_uses_saved_pronunciations_once(
     batch_env, fake_engine, saved_pronunciations, monkeypatch,
 ):
@@ -193,6 +194,7 @@ def test_batch_uses_saved_pronunciations_once(
     assert fake_engine.calls[-1][0] == "Professor Smith has two kittens"
 
 
+@pytest.mark.usefixtures("asr_model_installed")
 def test_batch_fallback_keeps_the_dictionary_snapshot_for_this_render(
     batch_env, fake_engine, saved_pronunciations, monkeypatch,
 ):
@@ -352,6 +354,7 @@ def batch_env(monkeypatch, tmp_path):
     return b, _make_job
 
 
+@pytest.mark.usefixtures("asr_model_installed")
 def test_batch_applies_normalization_exactly_once(
     batch_env, fake_engine, norm_spy, monkeypatch,
 ):
@@ -368,6 +371,7 @@ def test_batch_applies_normalization_exactly_once(
     assert fake_engine.calls[0][0] == "Doctor Smith has two cats"
 
 
+@pytest.mark.usefixtures("asr_model_installed")
 def test_batch_toggle_off_sends_raw_text(batch_env, fake_engine, monkeypatch):
     b, make_job = batch_env
     monkeypatch.setenv("OMNIVOICE_TTS_BACKEND", "fake-norm-route")
@@ -380,6 +384,7 @@ def test_batch_toggle_off_sends_raw_text(batch_env, fake_engine, monkeypatch):
     assert fake_engine.calls[-1][0] == "Dr. Smith has 2 cats"
 
 
+@pytest.mark.usefixtures("asr_model_installed")
 def test_batch_uses_native_tts_batches(batch_env, monkeypatch):
     """Batch dubbing sends eight-segment chunks to a native adapter once."""
     b, make_job = batch_env

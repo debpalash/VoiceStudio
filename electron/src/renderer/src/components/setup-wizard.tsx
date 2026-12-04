@@ -25,6 +25,7 @@ import { FIRST_SOUND_EVENT } from '@/lib/first-sound';
 import { isMac } from './bridge';
 import { rememberSetupCompleted } from '@/lib/setup-progress';
 import { ArrowUpIcon, CheckIcon } from 'lucide-react';
+import { SettingsStepTitleContext } from '@/features/settings/settings-layout';
 
 export interface SetupStatus {
   models_ready: boolean;
@@ -131,130 +132,139 @@ export function SetupWizard({ onComplete }: { onComplete: () => void }) {
         </nav>
         <div className="flex min-h-0 min-w-0 flex-1 flex-col">
           <main key={step} className="min-h-0 flex-1 overflow-y-auto p-4 sm:p-6">
-            <div className="mx-auto max-w-3xl space-y-6">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <h2 className="min-w-0 flex-1 hyphens-auto text-lg font-semibold [overflow-wrap:anywhere]">
-                  {t(steps[step])}
-                </h2>
-                <Button
-                  className="h-auto min-h-8 max-w-full whitespace-normal py-1.5"
-                  variant={advanced ? 'secondary' : 'outline'}
-                  aria-pressed={advanced}
-                  onClick={() => setAdvanced((value) => !value)}
-                >
-                  {t('dub.advanced')}
-                </Button>
-              </div>
-              {advanced && (
-                <div
-                  role="group"
-                  aria-label={t('preferences.ui_scale')}
-                  className="flex flex-wrap items-center gap-1"
-                >
-                  <span className="mr-1 text-xs text-muted-foreground">{t('preferences.ui_scale')}</span>
-                  {appearanceScales.map((scale) => (
-                    <Button
-                      key={scale}
-                      size="sm"
-                      variant={appearance.scale === scale ? 'secondary' : 'ghost'}
-                      className="h-7 px-2 text-xs tabular-nums"
-                      aria-pressed={appearance.scale === scale}
-                      onClick={() => appearance.update({ scale })}
-                    >
-                      {scale}%
-                    </Button>
-                  ))}
-                </div>
-              )}
-              {step === 0 && (
-                <>
-                  <DiagnosticConsent />
-                  <SystemPreflight />
-                  <SetupMediaEngine />
-                  {preflight.data?.checks?.some(
-                    (check) => check.id === 'network' && check.status !== 'pass',
-                  ) && <MirrorSettings />}
-                </>
-              )}
-              {step === 1 && (
-                <>
-                  <PerformanceModelPacks compact={!advanced} />
-                  {advanced && (
-                    <div className="space-y-4">
-                      <ModelLibrary />
-                      <div className="flex flex-wrap gap-1">
-                        {modelFamilies.map((value) => (
-                          <Button
-                            key={value}
-                            variant={family === value ? 'secondary' : 'ghost'}
-                            size="sm"
-                            onClick={() => setFamily(value)}
-                          >
-                            {t('engineSidebar.' + value)}
-                          </Button>
-                        ))}
-                      </div>
-                      {/* The store above lists every model; the family list
-                          adds engines and choices without repeating rows. */}
-                      <ModelStoreShownContext.Provider value>
-                        <ModelSettings family={family} />
-                      </ModelStoreShownContext.Provider>
-                    </div>
-                  )}
-                  {Boolean(status.data?.missing?.length) && (
-                    <p role="status" className="text-sm text-muted-foreground">
-                      {t('setup.still_needed')}{' '}
-                      {status.data?.missing?.map((model) => model.label).join(', ')}
-                    </p>
-                  )}
-                </>
-              )}
-              {step < 2 &&
-                (advanced ||
-                  preflight.isError ||
-                  preflight.data?.ok === false ||
-                  status.isError) && <SetupRecovery />}
-              {step === 2 && (
-                <>
-                  <div ref={accountOptions} id="setup-account-options" className="empty:hidden">
-                    <AccountConsent onRequirementChange={setAccountChoiceRequired} />
-                  </div>
-                  <div ref={analyticsOptions} id="setup-analytics-options" className="empty:hidden">
-                    <AnalyticsConsent onRequirementChange={setConsentRequired} />
-                  </div>
-                  {advanced && <PrivacySettings showAnalytics={false} />}
-                  {canContinue && (
-                    <p
-                      role="status"
-                      className="flex items-center gap-2 text-sm text-muted-foreground"
-                    >
-                      <CheckIcon aria-hidden="true" className="size-4 text-primary" />
-                      {t('setup.privacy_ready')}
-                    </p>
-                  )}
-                </>
-              )}
-              {step === 3 && (
-                <div className="space-y-6">
-                  <p className="text-sm leading-relaxed text-muted-foreground">
-                    {t('setup.ready_desc')}
-                  </p>
+            {/* Sections titled like the step (Privacy, the model packs) don't repeat it. */}
+            <SettingsStepTitleContext.Provider value={t(steps[step])}>
+              <div className="mx-auto max-w-3xl space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <h2 className="min-w-0 flex-1 hyphens-auto text-lg font-semibold [overflow-wrap:anywhere]">
+                    {t(steps[step])}
+                  </h2>
                   <Button
-                    variant="outline"
-                    aria-expanded={dictationSetup}
-                    onClick={() => setDictationSetup((value) => !value)}
+                    className="h-auto min-h-8 max-w-full whitespace-normal py-1.5"
+                    variant={advanced ? 'secondary' : 'outline'}
+                    aria-pressed={advanced}
+                    onClick={() => setAdvanced((value) => !value)}
                   >
-                    {t('demo.dictation_title')} · {t('firstrun.chip_optional')}
+                    {t('dub.advanced')}
                   </Button>
-                  {dictationSetup && (
-                    <>
-                      <PermissionsSettings />
-                      <ShortcutSettings />
-                    </>
-                  )}
                 </div>
-              )}
-            </div>
+                {advanced && (
+                  <div
+                    role="group"
+                    aria-label={t('preferences.ui_scale')}
+                    className="flex flex-wrap items-center gap-1"
+                  >
+                    <span className="mr-1 text-xs text-muted-foreground">
+                      {t('preferences.ui_scale')}
+                    </span>
+                    {appearanceScales.map((scale) => (
+                      <Button
+                        key={scale}
+                        size="sm"
+                        variant={appearance.scale === scale ? 'secondary' : 'ghost'}
+                        className="h-7 px-2 text-xs tabular-nums"
+                        aria-pressed={appearance.scale === scale}
+                        onClick={() => appearance.update({ scale })}
+                      >
+                        {scale}%
+                      </Button>
+                    ))}
+                  </div>
+                )}
+                {step === 0 && (
+                  <>
+                    <DiagnosticConsent />
+                    <SystemPreflight />
+                    <SetupMediaEngine />
+                    {preflight.data?.checks?.some(
+                      (check) => check.id === 'network' && check.status !== 'pass',
+                    ) && <MirrorSettings />}
+                  </>
+                )}
+                {step === 1 && (
+                  <>
+                    <PerformanceModelPacks compact={!advanced} />
+                    {advanced && (
+                      <div className="space-y-4">
+                        <ModelLibrary />
+                        <div className="flex flex-wrap gap-1">
+                          {modelFamilies.map((value) => (
+                            <Button
+                              key={value}
+                              variant={family === value ? 'secondary' : 'ghost'}
+                              size="sm"
+                              onClick={() => setFamily(value)}
+                            >
+                              {t('engineSidebar.' + value)}
+                            </Button>
+                          ))}
+                        </div>
+                        {/* The store above lists every model; the family list
+                          adds engines and choices without repeating rows. */}
+                        <ModelStoreShownContext.Provider value>
+                          <ModelSettings family={family} />
+                        </ModelStoreShownContext.Provider>
+                      </div>
+                    )}
+                    {Boolean(status.data?.missing?.length) && (
+                      <p role="status" className="text-sm text-muted-foreground">
+                        {t('setup.still_needed')}{' '}
+                        {status.data?.missing?.map((model) => model.label).join(', ')}
+                      </p>
+                    )}
+                  </>
+                )}
+                {step < 2 &&
+                  (advanced ||
+                    preflight.isError ||
+                    preflight.data?.ok === false ||
+                    status.isError) && <SetupRecovery />}
+                {step === 2 && (
+                  <>
+                    <div ref={accountOptions} id="setup-account-options" className="empty:hidden">
+                      <AccountConsent onRequirementChange={setAccountChoiceRequired} />
+                    </div>
+                    <div
+                      ref={analyticsOptions}
+                      id="setup-analytics-options"
+                      className="empty:hidden"
+                    >
+                      <AnalyticsConsent onRequirementChange={setConsentRequired} />
+                    </div>
+                    {advanced && <PrivacySettings showAnalytics={false} />}
+                    {canContinue && (
+                      <p
+                        role="status"
+                        className="flex items-center gap-2 text-sm text-muted-foreground"
+                      >
+                        <CheckIcon aria-hidden="true" className="size-4 text-primary" />
+                        {t('setup.privacy_ready')}
+                      </p>
+                    )}
+                  </>
+                )}
+                {step === 3 && (
+                  <div className="space-y-6">
+                    <p className="text-sm leading-relaxed text-muted-foreground">
+                      {t('setup.ready_desc')}
+                    </p>
+                    <Button
+                      variant="outline"
+                      aria-expanded={dictationSetup}
+                      onClick={() => setDictationSetup((value) => !value)}
+                    >
+                      {t('demo.dictation_title')} · {t('firstrun.chip_optional')}
+                    </Button>
+                    {dictationSetup && (
+                      <>
+                        <PermissionsSettings />
+                        <ShortcutSettings />
+                      </>
+                    )}
+                  </div>
+                )}
+              </div>
+            </SettingsStepTitleContext.Provider>
           </main>
           <footer className="flex shrink-0 items-center justify-between gap-3 border-t border-border/50 p-4">
             <Button
