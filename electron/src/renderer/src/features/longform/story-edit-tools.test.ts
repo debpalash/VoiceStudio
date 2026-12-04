@@ -113,3 +113,30 @@ it('keeps the gap the blade chose across runs of spaces and leading indents', ()
   // A caret after markup splits at the last gap before it.
   expect(splitIndex('Hi [slow]there friend now', 25)).toBe(2);
 });
+
+it('finds split points in a long imported line in one pass', () => {
+  const text = Array.from({ length: 20000 }, () => 'word').join(' ');
+  const started = performance.now();
+  expect(splitGaps(text)).toHaveLength(19999);
+  expect(performance.now() - started).toBeLessThan(250);
+  // A right half after a tab-separated `#` is a heading too: only the gap after it splits.
+  expect(splitGaps('Say #\tthis')).toEqual([[5, 6]]);
+});
+
+it('matches letter keys by physical key on other keyboard layouts', () => {
+  const press = (key: string, code: string) =>
+    transportAction({
+      key,
+      code,
+      target: null,
+      altKey: false,
+      ctrlKey: false,
+      metaKey: false,
+      shiftKey: false,
+    } as Parameters<typeof transportAction>[0]);
+  // Russian layout: the I key types ш, M types ь, K types л.
+  expect(press('ш', 'KeyI')).toBe('setIn');
+  expect(press('ь', 'KeyM')).toBe('mark');
+  expect(press('л', 'KeyK')).toBe('pause');
+  expect(press(' ', 'Space')).toBe('toggle');
+});

@@ -11,14 +11,20 @@ import type { Line } from './longform-session';
  */
 export function splitGaps(text: string): [number, number][] {
   if (isChapterLine(text)) return [];
+  // One pass, no copies: this runs on every keystroke, and imports can make long lines.
+  const markup = text.indexOf('[');
+  const heading = /#[ \t]+\S/y;
   const gaps: [number, number][] = [];
   for (const match of text.matchAll(/\s+/g)) {
     const start = match.index ?? 0;
     const end = start + match[0].length;
-    const left = text.slice(0, start).trim();
-    const right = text.slice(end).trim();
-    if (!left || !right || left.includes('[')) continue;
-    if (isChapterLine(left) || isChapterLine(right)) continue;
+    if (markup >= 0 && start > markup) break;
+    // Whitespace at either end has no text on one side.
+    if (start === 0 || end === text.length) continue;
+    // A right half starting `# word` would become a chapter heading. (A left half
+    // can't: it starts the line, which is not a heading.)
+    heading.lastIndex = end;
+    if (heading.test(text)) continue;
     gaps.push([start, end]);
   }
   return gaps;

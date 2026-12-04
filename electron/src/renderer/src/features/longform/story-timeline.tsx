@@ -196,7 +196,8 @@ export function transportAction(event: {
   // A focused button or link already acts on Space.
   if (event.key === ' ' && target?.closest?.('button, a, [role="button"], [role="slider"]'))
     return null;
-  switch (event.key.toLowerCase()) {
+  // Letters by physical key too, so J/K/L, S, M, I and O work on any keyboard layout.
+  switch (letter) {
     case ' ':
       return 'toggle';
     case 'k':
@@ -412,14 +413,23 @@ export function StoryTimeline({
     const next = splitStoryLine(lines, clip.id, bladeIndex(line.text, fraction));
     if (next) change(next);
   };
+  // The last mark jumped to, and the playhead then: a mark in a chapter that
+  // failed to render has no clip and doesn't move the playhead, so the next
+  // jump starts from the mark itself rather than the line under the playhead.
+  const markCursor = useRef<{ id: string; at: number[] } | null>(null);
   const stepMark = (direction: -1 | 1) => {
     const { lines, clips } = view.current.edit;
-    const target = nextMarked(lines, currentLine(), direction);
+    const now = player.current?.currentTime ?? 0;
+    const cursor = markCursor.current;
+    const from =
+      cursor && cursor.at.some((t) => Math.abs(t - now) < 0.05) ? cursor.id : currentLine();
+    const target = nextMarked(lines, from, direction);
     if (!target) return;
     noteSelectedStoryLine(target.id);
     revealStoryLine(target.id);
     const clip = view.current.canStep && clips.find((c) => c.id === target.id);
     if (clip) requestPlaybackSeek(STORY_PLAYBACK, clip.start);
+    markCursor.current = { id: target.id, at: clip ? [now, clip.start] : [now] };
   };
   const setRangeAt = (end: 'in' | 'out') => {
     const media = player.current;

@@ -300,3 +300,30 @@ describe('in and out points', () => {
     expect(document.activeElement).toBe(clip('a'));
   });
 });
+
+it('steps on past a review mark in a chapter that failed to render', () => {
+  const draft = blankLongformDraft();
+  draft.lines = [
+    { id: 'h1', text: '# One', profileId: null },
+    { id: 'a', text: words(10), profileId: null, marked: true },
+    { id: 'h2', text: '# Two', profileId: null },
+    { id: 'b', text: words(10), profileId: null, marked: true },
+    { id: 'h3', text: '# Three', profileId: null },
+    { id: 'c', text: words(10), profileId: null, marked: true },
+  ];
+  draft.output = 'story.m4b';
+  draft.outputScript = storyTimingKey(draft.lines, 1, timingContext(draft));
+  draft.outputChapters = [
+    { title: 'One', status: 'done', duration_s: 10 },
+    { title: 'Two', status: 'failed' },
+    { title: 'Three', status: 'done', duration_s: 10 },
+  ];
+  draft.outputFailedChapters = 1;
+  render(<StoryTimeline draft={draft} src="/audio/story.m4b" />);
+  media.currentTime = 1;
+  const next = () => fireEvent.keyDown(document.body, { key: 'ArrowDown', shiftKey: true });
+  next(); // b: in the failed chapter, no clip, so the playhead stays
+  expect(getPlaybackSeek(STORY_PLAYBACK)).toBeFalsy();
+  next(); // on to c rather than b again
+  expect(getPlaybackSeek(STORY_PLAYBACK)?.time).toBeCloseTo(10);
+});
