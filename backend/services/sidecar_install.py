@@ -2145,6 +2145,28 @@ def _weights_present(spec: SidecarSpec) -> bool:
     return _weights_floor_ok(wdir, config_names=spec.weights_config_names)
 
 
+def _missing_weight_files(
+    wdir: Path, expected: "list[tuple[str, int]]",
+) -> "list[str]":
+    """Names of expected files that are absent, empty, or the wrong size.
+
+    ``snapshot_download(local_dir=...)`` puts each repo-relative name directly
+    under *wdir*, so the file list the Hub reports for the revision is the
+    completeness proof. The floor below is only the fallback for a Host that
+    cannot be asked: one finished shard of a multi-shard model satisfies it.
+    """
+    missing = []
+    for name, size in expected:
+        try:
+            actual = (wdir / name).stat().st_size
+        except OSError:
+            missing.append(name)
+            continue
+        if actual <= 0 or (size > 0 and actual != size):
+            missing.append(name)
+    return missing
+
+
 def _weights_floor_ok(wdir: Path, *, config_names: tuple[str, ...] = ("config.yaml",)) -> bool:
     if not any((wdir / name).is_file() for name in config_names):
         return False
@@ -2180,6 +2202,7 @@ def _step_fetch_weights(spec: SidecarSpec, job: dict) -> None:
 
     from huggingface_hub import snapshot_download
     from services import endpoint_race
+    from services import hf_revisions
     from services.hf_auth import token_for_endpoint
     from services.token_resolver import resolve as resolve_token
     from utils import hf_progress
@@ -2226,6 +2249,15 @@ def _step_fetch_weights(spec: SidecarSpec, job: dict) -> None:
         tqdm_cls = hf_progress.tracked_tqdm_class()
         if tqdm_cls is not None:
             kwargs["tqdm_class"] = tqdm_cls
+        # What this revision is supposed to hold, asked before the transfer.
+        # snapshot_download can return an existing incomplete snapshot instead of
+        # raising (a Hub metadata timeout), so "it returned" proves nothing — the
+        # same reasoning services/hf_revisions records for the model store. The
+        # list comes from the Hub's tree for the revision, not a local_dir dry
+        # run, which can report an older local file's size. A failed listing
+        # (offline, restricted mirror) is not proof either, so the size floor
+        # below remains the documented fallback.
+        expected = hf_revisions.fetch_revision_files(**kwargs)
         for attempt in range(2):
             try:
                 snapshot_download(**kwargs)  # nosec B615 — deliberate default-branch policy, see above
@@ -2254,14 +2286,24 @@ def _step_fetch_weights(spec: SidecarSpec, job: dict) -> None:
         hf_progress.unregister_listener(listener_id)
         hf_progress.current_repo_id.reset(repo_token)
 
-    if not _weights_floor_ok(wdir, config_names=spec.weights_config_names):
+    missing = _missing_weight_files(wdir, expected) if expected else []
+    if missing:
+        raise _StepError(
+            f"Weight download finished but {len(missing)} file(s) this revision "
+            f"declares are missing or short (first: {missing[0]}) — the download "
+            "was interrupted.",
+            "Re-run the install to resume the download.",
+        )
+    if not expected and not _weights_floor_ok(wdir, config_names=spec.weights_config_names):
         raise _StepError(
             "Weight download finished but no plausible weight files were found — "
             "the download was likely interrupted.",
             "Re-run the install to resume the download.",
         )
-    # snapshot_download returned AND the sanity floor holds → mark complete,
-    # so _weights_present/_healthy stop treating this dir as a partial.
+    # Either the Hub named every expected file and all of them are on disk at
+    # their declared size, or the Hub could not be asked and the size floor
+    # stands in. Only then is the dir marked complete, so _weights_present and
+    # the health check stop treating it as a partial.
     (wdir / _WEIGHTS_COMPLETE_MARKER).write_text(
         f"{spec.weights_repo_id}\n{spec.weights_revision or ''}\n{time.time():.0f}\n",
         encoding="utf-8",
