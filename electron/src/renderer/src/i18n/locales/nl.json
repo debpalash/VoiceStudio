@@ -1917,7 +1917,9 @@
     "split_sentences": "Zinnen",
     "skimOn": "Skimmen aanzetten (S)",
     "skimOff": "Skimmen uitzetten (S)",
-    "fitTimeline": "Verhaal passend maken (Shift+Z)"
+    "fitTimeline": "Verhaal passend maken (Shift+Z)",
+    "previousLine": "Vorige regel (↑)",
+    "nextLine": "Volgende regel (↓)"
   },
   "audiobook": {
     "cast": "Cast",

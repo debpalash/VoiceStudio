@@ -1919,7 +1919,9 @@
     "split_sentences": "Oraciones",
     "skimOn": "Activar el skimming (S)",
     "skimOff": "Desactivar el skimming (S)",
-    "fitTimeline": "Ajustar la historia a la vista (Mayús+Z)"
+    "fitTimeline": "Ajustar la historia a la vista (Mayús+Z)",
+    "previousLine": "Línea anterior (↑)",
+    "nextLine": "Línea siguiente (↓)"
   },
   "audiobook": {
     "cast": "Reparto",

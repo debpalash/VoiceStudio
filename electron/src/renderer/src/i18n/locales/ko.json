@@ -1917,7 +1917,9 @@
     "subtitle": "등장인물마다 음성을 지정하는 멀티트랙 오디오북",
     "skimOn": "스키밍 켜기 (S)",
     "skimOff": "스키밍 끄기 (S)",
-    "fitTimeline": "이야기 전체 맞추기 (Shift+Z)"
+    "fitTimeline": "이야기 전체 맞추기 (Shift+Z)",
+    "previousLine": "이전 줄 (↑)",
+    "nextLine": "다음 줄 (↓)"
   },
   "audiobook": {
     "cast": "캐스트",

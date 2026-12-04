@@ -1919,7 +1919,9 @@
     "split_sentences": "Frases",
     "skimOn": "Ativar o skimming (S)",
     "skimOff": "Desativar o skimming (S)",
-    "fitTimeline": "Ajustar a história à vista (Shift+Z)"
+    "fitTimeline": "Ajustar a história à vista (Shift+Z)",
+    "previousLine": "Linha anterior (↑)",
+    "nextLine": "Próxima linha (↓)"
   },
   "audiobook": {
     "cast": "Elenco",

@@ -1917,7 +1917,9 @@
     "split_sentences": "文",
     "skimOn": "スキミングをオン (S)",
     "skimOff": "スキミングをオフ (S)",
-    "fitTimeline": "ストーリー全体を表示 (Shift+Z)"
+    "fitTimeline": "ストーリー全体を表示 (Shift+Z)",
+    "previousLine": "前の行 (↑)",
+    "nextLine": "次の行 (↓)"
   },
   "audiobook": {
     "cast": "キャスト",

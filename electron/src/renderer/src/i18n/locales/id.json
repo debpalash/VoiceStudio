@@ -1917,7 +1917,9 @@
     "split_sentences": "Kalimat",
     "skimOn": "Aktifkan skimming (S)",
     "skimOff": "Matikan skimming (S)",
-    "fitTimeline": "Muatkan cerita ke tampilan (Shift+Z)"
+    "fitTimeline": "Muatkan cerita ke tampilan (Shift+Z)",
+    "previousLine": "Baris sebelumnya (↑)",
+    "nextLine": "Baris berikutnya (↓)"
   },
   "audiobook": {
     "cast": "Pemeran",

@@ -1935,7 +1935,9 @@
     "split_sentences": "Zdania",
     "skimOn": "Włącz skimming (S)",
     "skimOff": "Wyłącz skimming (S)",
-    "fitTimeline": "Dopasuj historię do widoku (Shift+Z)"
+    "fitTimeline": "Dopasuj historię do widoku (Shift+Z)",
+    "previousLine": "Poprzedni wiersz (↑)",
+    "nextLine": "Następny wiersz (↓)"
   },
   "audiobook": {
     "cast": "Obsada",

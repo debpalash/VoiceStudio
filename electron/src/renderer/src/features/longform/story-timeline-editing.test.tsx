@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, beforeEach, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/i18n';
 
 const media = vi.hoisted(() => ({
@@ -23,7 +23,7 @@ vi.mock('@/components/waveform-player', () => ({
 
 import { getPlaybackSeek, resetPlaybackClock } from '@/lib/audio/playback-clock';
 import { blankLongformDraft } from './longform-session';
-import { StoryTimeline, transportAction } from './story-timeline';
+import { lineStep, StoryTimeline, transportAction } from './story-timeline';
 import { TRACK_LABEL_WIDTH } from './story-timeline-tracks';
 import { STORY_PLAYBACK, storyTimingKey, timingContext } from './story-timeline-model';
 
@@ -225,4 +225,37 @@ it('skims silently while clips are only estimates', () => {
   fireEvent.pointerMove(lanes, { clientX: TRACK_LABEL_WIDTH + 400 });
   expect(container.querySelector('[data-slot="timeline-skimmer"]')).not.toBeNull();
   expect(grains).toEqual([]);
+});
+
+describe('line steps', () => {
+  const starts = [0, 2, 2, 5, 9];
+  it('maps ↑ and ↓ to the previous and next line', () => {
+    const key = (k: string, shiftKey = false) =>
+      transportAction({
+        key: k,
+        target: null,
+        altKey: false,
+        ctrlKey: false,
+        metaKey: false,
+        shiftKey,
+      });
+    expect(key('ArrowUp')).toBe('previousLine');
+    expect(key('ArrowDown')).toBe('nextLine');
+    expect(key('ArrowDown', true)).toBeNull();
+  });
+  it('moves to the next line start after the playhead', () => {
+    expect(lineStep(starts, 0, 1)).toBe(2);
+    expect(lineStep(starts, 3, 1)).toBe(5);
+    expect(lineStep(starts, 9, 1)).toBeNull();
+  });
+  it('goes back a line when already at a line start, like an editing suite', () => {
+    expect(lineStep(starts, 5.1, -1)).toBe(2);
+    expect(lineStep(starts, 6, -1)).toBe(5);
+    expect(lineStep(starts, 0.1, -1)).toBeNull();
+  });
+  it('never skips a line shorter than the start slack', () => {
+    // A 0.1 s pause-only line at 5 s, then the next line at 5.1 s.
+    expect(lineStep([0, 5, 5.1, 8], 5.1, -1)).toBe(5);
+    expect(lineStep([0, 5, 5.1, 8], 5, -1)).toBe(0);
+  });
 });

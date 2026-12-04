@@ -2107,7 +2107,9 @@
     "recovery_title": "Interrupted story",
     "skimOn": "Turn skimming on (S)",
     "skimOff": "Turn skimming off (S)",
-    "fitTimeline": "Fit the story in view (Shift+Z)"
+    "fitTimeline": "Fit the story in view (Shift+Z)",
+    "previousLine": "Previous line (↑)",
+    "nextLine": "Next line (↓)"
   },
   "audiobook": {
     "cast": "Cast",

@@ -1917,7 +1917,9 @@
     "split_sentences": "句子",
     "skimOn": "開啟瀏覽試聽 (S)",
     "skimOff": "關閉瀏覽試聽 (S)",
-    "fitTimeline": "讓故事符合檢視 (Shift+Z)"
+    "fitTimeline": "讓故事符合檢視 (Shift+Z)",
+    "previousLine": "上一行 (↑)",
+    "nextLine": "下一行 (↓)"
   },
   "audiobook": {
     "cast": "配音角色",

@@ -225,14 +225,16 @@ export function RecordZone({
         className={cn(
           'outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring',
           compact
-            ? cn(compactControl, 'hover:bg-muted/40')
+            ? cn(compactControl, 'group/record')
             : 'flex size-24 flex-col items-center justify-center gap-2 rounded-full bg-muted text-[length:var(--text-label)] font-medium text-muted-foreground hover:bg-destructive/10 hover:text-destructive',
         )}
       >
         <span
           className={cn(
             'shrink-0',
-            compact && 'grid size-9 place-items-center rounded-xl bg-primary/10 text-primary',
+            // Red like a record button, so it reads as the action it starts.
+            compact &&
+              'grid size-9 place-items-center rounded-full bg-destructive/12 text-destructive transition-colors group-hover/record:bg-destructive group-hover/record:text-white',
           )}
         >
           <MicIcon className={compact ? 'size-4' : 'size-5'} aria-hidden="true" />

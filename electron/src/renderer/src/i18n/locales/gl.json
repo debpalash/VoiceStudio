@@ -2107,7 +2107,9 @@
     "recovery_title": "Historia interrompida",
     "skimOn": "Activar o skimming (S)",
     "skimOff": "Desactivar o skimming (S)",
-    "fitTimeline": "Axustar a historia á vista (Maiús+Z)"
+    "fitTimeline": "Axustar a historia á vista (Maiús+Z)",
+    "previousLine": "Liña anterior (↑)",
+    "nextLine": "Liña seguinte (↓)"
   },
   "audiobook": {
     "cast": "Cast",

@@ -1917,7 +1917,9 @@
     "split_sentences": "वाक्य",
     "skimOn": "स्किमिंग चालू करें (S)",
     "skimOff": "स्किमिंग बंद करें (S)",
-    "fitTimeline": "कहानी को दृश्य में फ़िट करें (Shift+Z)"
+    "fitTimeline": "कहानी को दृश्य में फ़िट करें (Shift+Z)",
+    "previousLine": "पिछली पंक्ति (↑)",
+    "nextLine": "अगली पंक्ति (↓)"
   },
   "audiobook": {
     "cast": "कास्ट",

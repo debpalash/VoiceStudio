@@ -1,5 +1,6 @@
 import { readTextFile } from '@shared/utils/readTextFile';
-import { BookOpenTextIcon, ImportIcon, Trash2Icon } from 'lucide-react';
+import { BookOpenTextIcon, ImportIcon, Redo2Icon, Trash2Icon, Undo2Icon } from 'lucide-react';
+import { useStoryHistory } from './story-history';
 import { AudioLinesIcon } from 'lucide-react';
 import { SecondarySidebar } from '@/components/workspace-sidebar';
 import { WorkspaceHeader } from '@/components/app-shell/workspace-header';
@@ -95,6 +96,7 @@ export function LongformPage({ mode }: { mode: Mode }) {
       ? t('stories.clearConfirmScript')
       : t('stories.clearConfirm', { count: resetEntryCount });
   const set = (value: Parameters<typeof editLongform>[1]) => editLongform(mode, value);
+  const history = useStoryHistory(draft, set, mode === 'stories' && !locked);
   const usable =
     mode === 'audiobook'
       ? draft.script.trim().length > 0
@@ -349,6 +351,24 @@ export function LongformPage({ mode }: { mode: Mode }) {
                     {t('audiobook.import')}
                   </TooltipContent>
                 </Tooltip>
+                {mode === 'stories' && (
+                  <>
+                    <IconAction
+                      size="icon-sm"
+                      label={t('segmentEditing.undo')}
+                      icon={Undo2Icon}
+                      disabled={!history.canUndo}
+                      onClick={history.undo}
+                    />
+                    <IconAction
+                      size="icon-sm"
+                      label={t('segmentEditing.redo')}
+                      icon={Redo2Icon}
+                      disabled={!history.canRedo}
+                      onClick={history.redo}
+                    />
+                  </>
+                )}
                 <IconAction
                   size="icon-sm"
                   label={t('stories.clearScript')}

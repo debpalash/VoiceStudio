@@ -1917,7 +1917,9 @@
     "split_sentences": "Meningar",
     "skimOn": "Slå på skumning (S)",
     "skimOff": "Slå av skumning (S)",
-    "fitTimeline": "Anpassa berättelsen till vyn (Skift+Z)"
+    "fitTimeline": "Anpassa berättelsen till vyn (Skift+Z)",
+    "previousLine": "Föregående rad (↑)",
+    "nextLine": "Nästa rad (↓)"
   },
   "audiobook": {
     "cast": "Rollbesättning",

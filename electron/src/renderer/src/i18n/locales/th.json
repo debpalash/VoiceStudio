@@ -1917,7 +1917,9 @@
     "split_sentences": "ประโยค",
     "skimOn": "เปิดการสกิม (S)",
     "skimOff": "ปิดการสกิม (S)",
-    "fitTimeline": "ปรับเรื่องให้พอดีกับมุมมอง (Shift+Z)"
+    "fitTimeline": "ปรับเรื่องให้พอดีกับมุมมอง (Shift+Z)",
+    "previousLine": "บรรทัดก่อนหน้า (↑)",
+    "nextLine": "บรรทัดถัดไป (↓)"
   },
   "audiobook": {
     "cast": "นักพากย์",

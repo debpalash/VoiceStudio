@@ -1917,7 +1917,9 @@
     "split_sentences": "Câu",
     "skimOn": "Bật lướt nghe (S)",
     "skimOff": "Tắt lướt nghe (S)",
-    "fitTimeline": "Vừa câu chuyện với khung nhìn (Shift+Z)"
+    "fitTimeline": "Vừa câu chuyện với khung nhìn (Shift+Z)",
+    "previousLine": "Dòng trước (↑)",
+    "nextLine": "Dòng tiếp theo (↓)"
   },
   "audiobook": {
     "cast": "Dàn giọng",
