@@ -351,6 +351,7 @@ def batch_job_env(monkeypatch, tmp_path):
     return b, _make_job
 
 
+@pytest.mark.usefixtures("asr_model_installed")
 def test_batch_unpinned_voice_succeeds_on_noncloning_engine(
     batch_job_env, fake_registry, no_omnivoice_model_manager, monkeypatch,
 ):
@@ -366,6 +367,7 @@ def test_batch_unpinned_voice_succeeds_on_noncloning_engine(
     assert "en" in job.get("outputs", {})
 
 
+@pytest.mark.usefixtures("asr_model_installed")
 def test_batch_pinned_voice_fails_fast_on_noncloning_engine(
     batch_job_env, fake_registry, monkeypatch,
 ):
@@ -396,6 +398,7 @@ def test_batch_pinned_voice_fails_fast_on_noncloning_engine(
     assert not fake.calls  # never reached generate
 
 
+@pytest.mark.usefixtures("asr_model_installed")
 def test_batch_respects_applies_own_mastering(
     batch_job_env, fake_registry, no_omnivoice_model_manager, monkeypatch,
 ):
@@ -417,6 +420,7 @@ def test_batch_respects_applies_own_mastering(
     assert mastering_calls == []
 
 
+@pytest.mark.usefixtures("asr_model_installed")
 def test_batch_engine_contention_fails_instead_of_exporting_silence(
     batch_job_env, fake_registry, no_omnivoice_model_manager, monkeypatch,
 ):
@@ -440,6 +444,7 @@ def test_batch_engine_contention_fails_instead_of_exporting_silence(
     assert not job.get("warnings")
 
 
+@pytest.mark.usefixtures("asr_model_installed")
 def test_batch_segment_waits_for_busy_engine_then_succeeds(
     batch_job_env, fake_registry, no_omnivoice_model_manager, monkeypatch,
 ):

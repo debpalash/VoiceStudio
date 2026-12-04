@@ -77,6 +77,7 @@ def test_argos_descendant_retains_parent_operation_grant(reporter, monkeypatch, 
         asyncio.run(run())
 
 
+@pytest.mark.usefixtures("asr_model_installed")
 def test_batch_worker_preserves_real_empty_asr_failure(reporter, monkeypatch, tmp_path):
     batch = importlib.import_module("api.routers.batch")
     asr = importlib.import_module("services.asr_backend")
