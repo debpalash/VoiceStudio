@@ -23,7 +23,8 @@ import {
   timingContext,
   STORY_PLAYBACK,
 } from './story-timeline-model';
-import { trackOf, useStoryTimeline } from './story-timeline';
+import { noteSelectedStoryLine, trackOf, useStoryTimeline } from './story-timeline-data';
+import { splitStoryLine, toggleMark } from './story-edit-tools';
 import { StoryInspector } from './story-inspector';
 import { usePlaybackValue } from '@/lib/audio/playback-clock';
 import { MemoStoryBlock } from './story-block';
@@ -213,6 +214,11 @@ export function StoryEditor({
       next.setSelectionRange(nextCaret, nextCaret);
     });
   };
+  const splitAtCaret = (id: string) => {
+    const caret = lineInputs.current.get(id)?.selectionStart ?? 0;
+    const lines = splitStoryLine(latest.current.lines, id, caret);
+    if (lines) onChange({ lines });
+  };
   const speakerChanges = speakerChangeFlags(draft.lines);
   const pronouns = pronounCast(draft.cast);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -366,7 +372,26 @@ export function StoryEditor({
                 const id = (event.target as HTMLElement)
                   .closest<HTMLElement>('[data-line-id]')
                   ?.getAttribute('data-line-id');
-                if (id) setSelectedId(id);
+                if (id) {
+                  setSelectedId(id);
+                  noteSelectedStoryLine(id);
+                }
+              }}
+              onKeyDown={(event) => {
+                // Ctrl/⌘+B splits the line at its caret, like a blade at the playhead.
+                if (
+                  !(event.ctrlKey || event.metaKey) ||
+                  event.altKey ||
+                  event.shiftKey ||
+                  event.key.toLowerCase() !== 'b'
+                )
+                  return;
+                const id = (event.target as HTMLElement)
+                  .closest<HTMLElement>('[data-line-id]')
+                  ?.getAttribute('data-line-id');
+                if (!id || disabled) return;
+                event.preventDefault();
+                splitAtCaret(id);
               }}
             >
               {draft.lines.map((line, index) => (
@@ -415,6 +440,10 @@ export function StoryEditor({
                   }
                   onRemove={() =>
                     onChange({ lines: latest.current.lines.filter((l) => l.id !== line.id) })
+                  }
+                  onSplit={() => splitAtCaret(line.id)}
+                  onToggleMark={() =>
+                    onChange({ lines: toggleMark(latest.current.lines, line.id) })
                   }
                   onMerge={() => {
                     if (disabled || controller.current) return;
