@@ -110,6 +110,12 @@ async def transcribe_audio(
     tmp = tempfile.NamedTemporaryFile(delete=False, suffix=ext)
 
     def _cleanup_tmp() -> None:
+        # Close first: a copy that failed part-way leaves the handle open, and
+        # Windows cannot delete an open file.
+        try:
+            tmp.close()
+        except OSError:
+            pass
         try:
             os.unlink(tmp.name)
         except OSError:
