@@ -79,6 +79,12 @@ vi.mock('electron-updater', () => ({
 
 vi.mock('node:fs', () => ({ ...mocks.fs, default: mocks.fs }));
 
+// The updater saves through the atomic writer; route it to the shared fs mock's
+// writer so failure injection and "never wrote" assertions target the real path.
+vi.mock('./replace-file-sync', () => ({
+  replaceFileSync: (path: string, data: string) => mocks.fs.writeFileSync(path, data),
+}));
+
 vi.mock('./trusted-renderer', () => ({ isTrustedRenderer: mocks.trusted }));
 
 import {
@@ -377,6 +383,8 @@ describe('DesktopUpdater', () => {
     });
     const updater = new DesktopUpdater();
     expect(() => updater.setChannel('beta')).not.toThrow();
+    // The failing writer really was reached, and the in-memory choice still holds.
+    expect(mocks.fs.writeFileSync).toHaveBeenCalledTimes(1);
     expect(updater.snapshot().channel).toBe('beta');
   });
 

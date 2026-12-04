@@ -1,5 +1,6 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { replaceFileSync } from './replace-file-sync';
 
 const PREFS_FILE = 'window-prefs.json';
 
@@ -59,7 +60,9 @@ export function readCloseToTray(userData: string): boolean {
 
 /** Throws when the choice cannot be written, so the caller never confirms an unsaved value. */
 export function saveCloseToTray(userData: string, enabled: boolean): void {
-  writeFileSync(join(userData, PREFS_FILE), JSON.stringify({ closeToTray: enabled }));
+  // Atomic: a failed save must leave the previous choice readable, not an empty
+  // file that readCloseToTray reports as "off" (#4174 read-back invariant).
+  replaceFileSync(join(userData, PREFS_FILE), JSON.stringify({ closeToTray: enabled }));
 }
 
 /**

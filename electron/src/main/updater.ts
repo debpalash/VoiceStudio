@@ -1,8 +1,9 @@
 import { app, BrowserWindow, ipcMain } from 'electron';
 import updaterPackage, { type ProgressInfo, type UpdateInfo } from 'electron-updater';
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { assertTrustedMainFrame } from './trusted-ipc';
+import { replaceFileSync } from './replace-file-sync';
 import type { UpdateErrorKind, UpdateReleaseInfo, UpdateState } from '../preload/index.d';
 import { isLiveWindow, sendToLiveWindow } from './window-safety';
 import { applicationUpdatesUnsupportedReason, CURRENT_DISTRIBUTION } from './distribution';
@@ -184,7 +185,9 @@ function readUpdatePrefs(userData: string = app.getPath('userData')): UpdatePref
 /** Merges `patch` into the saved preferences; an undefined field is removed. */
 function saveUpdatePrefs(patch: UpdatePrefs, userData: string = app.getPath('userData')) {
   try {
-    writeFileSync(
+    // Atomic: a partial write here reads back as `{}`, which resets the channel
+    // to stable and switches automatic update downloads back on.
+    replaceFileSync(
       join(userData, PREFS_FILE),
       JSON.stringify({ ...readUpdatePrefs(userData), ...patch }),
     );
