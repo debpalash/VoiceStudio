@@ -959,6 +959,7 @@
     "clear_title": "Clear all",
     "empty_title": "No transcripts saved yet",
     "capture": "Start dictation",
+    "upload_media": "Upload audio or video",
     "capture_failed": "Could not start dictation. Check microphone access, then try again.",
     "empty_search_title": "No matching transcripts",
     "copy": "Copy",

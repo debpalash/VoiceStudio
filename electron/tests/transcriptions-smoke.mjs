@@ -100,8 +100,11 @@ try {
     route.fulfill({ json: { jobs: [] } }),
   );
   let refine;
+  const uploadBodies = [];
   await page.route('**/api/transcribe', (route) => {
-    refine = route.request().postData();
+    const body = route.request().postData();
+    refine = body;
+    uploadBodies.push(body);
     return route.fulfill({
       json: {
         text: 'um original',
@@ -117,7 +120,7 @@ try {
   await page.reload();
   await page.getByText('No speech-to-text model is installed', { exact: false }).waitFor();
   await page.getByRole('button', { name: /Download Fixture dictation/ }).click();
-  await page.getByRole('button', { name: 'Upload audio', exact: true }).click({ trial: true });
+  await page.getByRole('button', { name: 'Upload audio or video', exact: true }).click({ trial: true });
   assert.deepEqual(installs, [{ repo_id: 'fixture/dictation' }]);
   await page.locator('summary').filter({ hasText: 'Input device' }).click();
   await page.getByRole('combobox', { name: 'Input device', exact: true }).click();
@@ -129,6 +132,8 @@ try {
     /Studio microphone/,
   );
 
+  const accept = await page.locator('input[type=file]').getAttribute('accept');
+  assert.ok(accept?.includes('video/') && accept?.includes('.mp4'), 'file input accepts video');
   await page
     .locator('input[type=file]')
     .setInputFiles({ name: 'sample.wav', mimeType: 'audio/wav', buffer: wave });
@@ -159,11 +164,16 @@ try {
   await page.getByRole('button', { name: 'Export all', exact: true }).click();
   const output = readFileSync(await (await downloaded).path(), 'utf8');
   assert.match(output, /\(en\)\nOriginal\./);
+  await page
+    .locator('input[type=file]')
+    .setInputFiles({ name: 'sample.mp4', mimeType: 'video/mp4', buffer: wave });
+  await page.waitForFunction(() => JSON.parse(localStorage.getItem('omni_transcriptions')).length === 2);
+  assert.match(uploadBodies[uploadBodies.length - 1], /filename="sample\.mp4"/);
   await page.getByRole('button', { name: 'Clear all', exact: true }).click();
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
   assert.equal(
     await page.evaluate(() => JSON.parse(localStorage.getItem('omni_transcriptions')).length),
-    1,
+    2,
   );
   await page.getByRole('button', { name: 'Clear all', exact: true }).click();
   await page.evaluate(() => {
@@ -176,7 +186,7 @@ try {
   await page.getByRole('button', { name: 'Confirm', exact: true }).click();
   assert.equal(
     await page.evaluate(() => JSON.parse(localStorage.getItem('omni_transcriptions')).length),
-    1,
+    2,
   );
   await page.evaluate(() => {
     Storage.prototype.setItem = window.restoreStorageWrite;
