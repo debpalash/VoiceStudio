@@ -42,11 +42,13 @@ export function SettingRow({
         data-slot="setting-label"
         className={cn(
           'flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground',
-          wide ? 'min-w-0 flex-1' : 'w-[5.5rem] shrink-0 truncate whitespace-nowrap',
+          // Most labels fit the shared column; a longer translation widens
+          // its own row rather than being clipped.
+          wide ? 'min-w-0 flex-1' : 'min-w-[5.5rem] max-w-[45%] shrink-0 whitespace-nowrap',
         )}
       >
         <Icon className="size-3.5 shrink-0" aria-hidden="true" />
-        <span id={labelId} className={cn(wide && 'min-w-0')}>
+        <span id={labelId} title={label} className="min-w-0 truncate">
           {label}
         </span>
       </span>

@@ -33,12 +33,12 @@ export function StorySpeed({
     // controls that change the story are disabled one by one.
     <fieldset className="grid gap-1 border-0 p-0">
       <div className="flex min-h-7 items-center gap-2 text-xs">
-        <span className="flex w-[5.5rem] shrink-0 items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+        <span className="flex min-w-[5.5rem] max-w-[45%] shrink-0 items-center gap-1.5 whitespace-nowrap text-[11px] font-medium text-muted-foreground">
           <TimerIcon className="size-3.5 shrink-0" aria-hidden="true" />
           {/* Muted like the other setting rows; the sidebar styles every legend
               as a heading, so the legend itself is for screen readers. */}
           <legend className="sr-only">{t('stories.global_speed')}</legend>
-          <span aria-hidden="true" className="truncate">
+          <span aria-hidden="true" title={t('stories.global_speed')} className="min-w-0 truncate">
             {t('stories.global_speed')}
           </span>
           <InfoTip text={t('stories.speedHint')} />

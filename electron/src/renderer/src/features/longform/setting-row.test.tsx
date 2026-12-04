@@ -80,3 +80,17 @@ it('offers no "no voice" choice where generation needs a real voice', () => {
   fireEvent.click(screen.getByRole('button', { name: /^Voice: / }));
   expect(screen.getAllByRole('option').map((option) => option.textContent)).toEqual(['Ava']);
 });
+
+it('lets a long translated label widen its row instead of clipping it', () => {
+  render(
+    <SettingRow icon={FingerprintIcon} label="Geschwindigkeit">
+      <input aria-label="value" />
+    </SettingRow>,
+  );
+  const label = screen.getByText('Geschwindigkeit');
+  // The full text stays readable on hover if it ever reaches the cap.
+  expect(label).toHaveAttribute('title', 'Geschwindigkeit');
+  const column = label.closest('[data-slot="setting-label"]');
+  expect(column?.className).toMatch(/min-w-\[5\.5rem\]/);
+  expect(column?.className).not.toMatch(/(^|\s)w-\[/);
+});
