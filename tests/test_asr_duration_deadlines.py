@@ -625,6 +625,7 @@ def test_legacy_dub_uses_the_recording_budget(tmp_path, monkeypatch):
     assert budgets == [pytest.approx(3000, abs=1)]
 
 
+@pytest.mark.usefixtures("asr_model_installed")
 def test_batch_uses_the_extracted_duration(tmp_path, monkeypatch):
     import subprocess
     from api.routers import batch

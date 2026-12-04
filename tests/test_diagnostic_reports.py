@@ -670,6 +670,7 @@ def test_killed_startup_revokes_without_a_reporting_policy(reporter,monkeypatch,
     assert not restarted.thread.is_alive()
 
 
+@pytest.mark.usefixtures("asr_model_installed")
 @pytest.mark.parametrize('cancelled',[False,True])
 def test_batch_empty_transcript_keeps_cancellation_out_of_diagnostics(reporter,monkeypatch,tmp_path,cancelled):
     from types import SimpleNamespace

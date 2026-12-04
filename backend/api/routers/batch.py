@@ -16,6 +16,7 @@ import os
 import re
 import json
 import shutil
+import tempfile
 import uuid
 import threading
 import time
@@ -32,7 +33,7 @@ from core.config import DATA_DIR
 from core import failure, voice_leases
 from core.logging_utils import log_safe
 from core.media_types import media_upload_suffix
-from core.path_security import contained_join, portable_filename
+from core.path_security import UnsafePath, contained_join, portable_filename, resolve_within
 from core.durable_io import flush_dir, flush_fd
 from core.file_cleanup import FileCleanupError, unlink_if_present
 from services.dub_batching import (
@@ -95,30 +96,49 @@ def _batch_root() -> str:
 def _record_path(job_id: str) -> Optional[str]:
     if not _JOB_ID_RE.match(job_id or ""):
         return None
+    # Proven inside the batch folder, not only pattern-checked: the id reaches
+    # here from requests and from file names found on disk at startup. A record
+    # is never a link: following one would read, replace or delete its target
+    # (inside the folder or out of it) instead of the record.
     root = _batch_root()
-    path = os.path.join(root, f"{job_id}{_RECORD_SUFFIX}")
-    # Ids reach here from request paths: the record must stay in the batch
-    # folder. The resolved path is only checked; replacing or removing works on
-    # the entry itself, so a link never redirects them to another job's record.
-    if not os.path.realpath(path).startswith(root + os.sep):
+    name = f"{job_id}{_RECORD_SUFFIX}"
+    try:
+        resolved = str(resolve_within(root, name))
+    # resolve() raises RuntimeError on a link loop (Python 3.11) and OSError on
+    # an unreadable entry: a record we cannot place is simply not ours.
+    except (UnsafePath, RuntimeError, OSError):
         return None
-    return path
+    # A link resolves somewhere other than its own name, except a link to
+    # itself, which newer Pythons leave unresolved: refuse both.
+    if os.path.normcase(resolved) != os.path.normcase(os.path.join(root, name)) or os.path.islink(resolved):
+        return None
+    return resolved
 
 
 def _write_record(path: str, record: dict) -> None:
-    tmp = f"{path}.tmp"
+    folder = os.path.dirname(path)
+    tmp = None
     try:
-        os.makedirs(os.path.dirname(path), exist_ok=True)
-        fd = os.open(tmp, os.O_WRONLY | os.O_CREAT | os.O_TRUNC | getattr(os, "O_BINARY", 0), 0o600)
+        os.makedirs(folder, exist_ok=True)
+        # A fresh, exclusively created temporary file: never a name that an
+        # existing file or link could already hold.
+        fd, tmp = tempfile.mkstemp(prefix=".record-", suffix=".tmp", dir=folder)
         try:
             os.write(fd, json.dumps(record).encode("utf-8"))
             flush_fd(fd)
         finally:
             os.close(fd)
         os.replace(tmp, path)
-        flush_dir(os.path.dirname(path))
+        tmp = None
+        flush_dir(folder)
     except OSError:
         logger.warning("Could not save the batch queue record for %s", log_safe(record.get("id")), exc_info=True)
+    finally:
+        if tmp is not None:
+            try:
+                os.unlink(tmp)
+            except OSError:
+                logger.debug("Could not remove a temporary batch record", exc_info=True)
 
 
 def _save_record(job: dict) -> None:
@@ -164,8 +184,19 @@ def _load_records() -> list[dict]:
         job_id = name[: -len(_RECORD_SUFFIX)]
         if not _JOB_ID_RE.match(job_id):
             continue
+        path = _record_path(job_id)
+        if path is None:
+            # Not a record we wrote (a link, or a link loop): never follow it,
+            # and remove the link itself so it can't come back every start.
+            entry = os.path.join(root, name)
+            if os.path.islink(entry):
+                try:
+                    os.unlink(entry)
+                except OSError:
+                    logger.warning("Could not remove a linked batch record", exc_info=True)
+            continue
         try:
-            with open(os.path.join(root, name), encoding="utf-8") as handle:
+            with open(path, encoding="utf-8") as handle:
                 record = json.load(handle)
         except (OSError, ValueError):
             record = None
