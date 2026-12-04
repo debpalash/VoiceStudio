@@ -21,3 +21,17 @@ it('lets the editor grow inside the page scroller instead of clipping to its own
   expect(editor).toHaveClass('flex-1');
   expect(editor).not.toHaveClass('min-h-0');
 });
+
+it('shows the inspector by the editor width, not the window width', () => {
+  // Display scaling shrinks the window's CSS width: a 1920-pixel screen at
+  // 150% is 1280 wide, and the old window breakpoint hid the inspector there.
+  const draft = blankLongformDraft();
+  draft.lines = [{ id: 'only', text: 'A single line of story.', profileId: null }];
+  const { container } = render(
+    <StoryEditor draft={draft} profiles={[]} disabled={false} onChange={() => {}} />,
+  );
+  expect(container.querySelector('[data-slot="story-editor"]')).toHaveClass('@container/editor');
+  const inspector = container.querySelector('[data-slot="story-inspector"]');
+  expect(inspector).toHaveClass('@min-[40rem]/editor:block');
+  expect(inspector?.className).not.toMatch(/(^|\s)xl:/);
+});
