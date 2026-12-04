@@ -1902,6 +1902,7 @@
     "resizeTimeline": "Ubah ukuran lini waktu",
     "transportKeys": "Tombol: Spasi putar/jeda · J mundur 5 dtk · K jeda · L putar, lagi untuk lebih cepat · Home/End · S skimming · Shift+Z muatkan · seret klip untuk memindahkan barisnya, atau pilih lalu tekan Alt+←/→",
     "lineChanged": "Berubah sejak render terakhir",
+    "lineFailed": "Belum dirender: babnya gagal pada render terakhir",
     "changedSinceRender": "Baris yang berubah sejak render terakhir: {{count}}",
     "inspector": "Inspektur",
     "inspectorEmpty": "Pilih baris untuk mengubah pembicara, suara, dan kecepatannya.",
@@ -2952,7 +2953,18 @@
     "seg_merge": "Gabungkan dengan segmen berikutnya",
     "seg_merge_prev": "Gabungkan dengan segmen sebelumnya",
     "seg_undo": "Membatalkan",
-    "seg_redo": "Ulangi"
+    "seg_redo": "Ulangi",
+    "stories": "Linimasa Cerita",
+    "story_play": "Putar atau jeda",
+    "story_shuttle": "Mundur 5 dtk · jeda · putar (lagi untuk lebih cepat)",
+    "story_lines": "Baris sebelumnya atau berikutnya",
+    "story_mark": "Tandai baris untuk ditinjau",
+    "story_marks": "Tanda sebelumnya atau berikutnya",
+    "story_split": "Pisahkan baris di kursor atau playhead",
+    "story_range": "Atur titik masuk dan keluar",
+    "story_clear_range": "Hapus titik masuk dan keluar",
+    "story_skim": "Aktifkan atau matikan skimming",
+    "story_fit": "Paskan cerita ke tampilan"
   },
   "checkpoint": {
     "timing_review": "{{count}} segmen perlu peninjauan waktu",

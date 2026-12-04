@@ -20,6 +20,7 @@ import {
   clipAt,
   formatLineTime,
   linesChangedSinceRender,
+  linesInFailedChapters,
   timingContext,
   STORY_PLAYBACK,
 } from './story-timeline-model';
@@ -244,6 +245,14 @@ export function StoryEditor({
       draft.language,
     ],
   );
+  // Lines whose chapter failed in the last render: Generate fills them in.
+  const failedLines = useMemo(
+    () =>
+      draft.output
+        ? linesInFailedChapters(draft.lines, draft.globalSpeed, draft.outputChapters)
+        : new Set<string>(),
+    [draft.output, draft.lines, draft.globalSpeed, draft.outputChapters],
+  );
   const activeId = usePlaybackValue(STORY_PLAYBACK, (clock) =>
     // Only a measured timeline says which line the audio is on.
     draft.output && timeline.measured && clock.time > 0
@@ -405,6 +414,7 @@ export function StoryEditor({
                   start={formatLineTime(timeline.starts[index])}
                   active={activeId === line.id}
                   changed={changedLines.has(line.id)}
+                  failed={failedLines.has(line.id)}
                   draft={draft}
                   profiles={profiles}
                   disabled={disabled}

@@ -1901,6 +1901,7 @@
     "resizeTimeline": "Zaman çizelgesini yeniden boyutlandır",
     "transportKeys": "Tuşlar: Boşluk oynat/duraklat · J 5 sn geri · K duraklat · L oynat, tekrar daha hızlı · Home/End · S gezinme · Shift+Z sığdır · satırını taşımak için klibi sürükleyin ya da seçip Alt+←/→ tuşlarına basın",
     "lineChanged": "Son oluşturmadan beri değişti",
+    "lineFailed": "İşlenmedi: bölümü son işlemede başarısız oldu",
     "changedSinceRender": "Son oluşturmadan beri değişen satırlar: {{count}}",
     "inspector": "Denetçi",
     "inspectorEmpty": "Konuşmacısını, sesini ve hızını düzenlemek için bir satır seçin.",
@@ -2952,7 +2953,18 @@
     "seg_merge": "Sonraki segmentle birleştir",
     "seg_merge_prev": "Önceki segmentle birleştir",
     "seg_undo": "Geri al",
-    "seg_redo": "Yinele"
+    "seg_redo": "Yinele",
+    "stories": "Hikâye zaman çizelgesi",
+    "story_play": "Oynat veya duraklat",
+    "story_shuttle": "5 sn geri · duraklat · oynat (daha hızlı için yine)",
+    "story_lines": "Önceki veya sonraki satır",
+    "story_mark": "Satırı inceleme için işaretle",
+    "story_marks": "Önceki veya sonraki işaret",
+    "story_split": "Satırı imleçte veya oynatma kafasında böl",
+    "story_range": "Giriş ve çıkış noktalarını ayarla",
+    "story_clear_range": "Giriş ve çıkışı temizle",
+    "story_skim": "Gözden geçirmeyi aç veya kapat",
+    "story_fit": "Hikâyeyi görünüme sığdır"
   },
   "checkpoint": {
     "timing_review": "{{count}} bölümün zamanlaması incelenmeli",

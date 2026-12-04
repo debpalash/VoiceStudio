@@ -167,6 +167,46 @@ function chapterSeconds(chapter: AudiobookRenderChapter) {
  *
  * Without a render the layout is the word-rate estimate.
  */
+/**
+ * Spoken chapters, as line indexes: runs of lines between `# ` headings that
+ * contain speech. A render makes one chapter per run, in this order.
+ */
+function spokenChapters(lines: Line[], estimates: number[]) {
+  const groups: number[][] = [];
+  let current: number[] = [];
+  lines.forEach((line, index) => {
+    if (isChapterLine(line.text)) {
+      if (current.some((i) => estimates[i] > 0)) groups.push(current);
+      current = [];
+    } else current.push(index);
+  });
+  if (current.some((i) => estimates[i] > 0)) groups.push(current);
+  return groups;
+}
+
+/**
+ * Ids of spoken lines in chapters the last render failed, so they have no
+ * audio. Edits elsewhere keep them marked; only when the script's chapters no
+ * longer line up with the render's (one added or removed) is it unknown, and
+ * none are.
+ */
+export function linesInFailedChapters(
+  lines: Line[],
+  globalSpeed: number,
+  chapters: readonly AudiobookRenderChapter[] | undefined,
+) {
+  const failed = new Set<string>();
+  if (!chapters?.some((chapter) => chapter.status === 'failed')) return failed;
+  const estimates = lines.map((line) => estimateLineSeconds(line, globalSpeed));
+  const groups = spokenChapters(lines, estimates);
+  if (groups.length !== chapters.length) return failed;
+  groups.forEach((group, g) => {
+    if (chapters[g].status !== 'failed') return;
+    for (const i of group) if (estimates[i] > 0) failed.add(lines[i].id);
+  });
+  return failed;
+}
+
 export function storyTimeline(
   lines: Line[],
   globalSpeed: number,
@@ -182,16 +222,7 @@ export function storyTimeline(
   },
 ): StoryTimeline {
   const estimates = lines.map((line) => estimateLineSeconds(line, globalSpeed));
-  // Spoken chapters: runs of lines between headings that contain speech.
-  const groups: number[][] = [];
-  let current: number[] = [];
-  lines.forEach((line, index) => {
-    if (isChapterLine(line.text)) {
-      if (current.some((i) => estimates[i] > 0)) groups.push(current);
-      current = [];
-    } else current.push(index);
-  });
-  if (current.some((i) => estimates[i] > 0)) groups.push(current);
+  const groups = spokenChapters(lines, estimates);
 
   const scale = Array.from({ length: lines.length }, () => 1);
   let measured = false;

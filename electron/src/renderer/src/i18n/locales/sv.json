@@ -1901,6 +1901,7 @@
     "resizeTimeline": "Ändra tidslinjens storlek",
     "transportKeys": "Tangenter: Mellanslag spela/paus · J 5 s bakåt · K paus · L spela, igen för snabbare · Home/End · S skumning · Skift+Z anpassa · dra ett klipp för att flytta dess rad, eller markera det och tryck Alt+←/→",
     "lineChanged": "Ändrad sedan senaste renderingen",
+    "lineFailed": "Inte renderad: kapitlet misslyckades vid senaste renderingen",
     "changedSinceRender": "Rader ändrade sedan senaste renderingen: {{count}}",
     "inspector": "Granskare",
     "inspectorEmpty": "Välj en rad för att ändra talare, röst och hastighet.",
@@ -2952,7 +2953,18 @@
     "seg_merge": "Slå samman med nästa segment",
     "seg_merge_prev": "Slå samman med föregående segment",
     "seg_undo": "Ångra",
-    "seg_redo": "Gör om"
+    "seg_redo": "Gör om",
+    "stories": "Tidslinje för berättelser",
+    "story_play": "Spela upp eller pausa",
+    "story_shuttle": "5 s bakåt · paus · spela (igen för snabbare)",
+    "story_lines": "Föregående eller nästa rad",
+    "story_mark": "Markera raden för granskning",
+    "story_marks": "Föregående eller nästa markering",
+    "story_split": "Dela raden vid markören eller spelhuvudet",
+    "story_range": "Ange in- och utpunkt",
+    "story_clear_range": "Rensa in och ut",
+    "story_skim": "Skumning på eller av",
+    "story_fit": "Anpassa berättelsen till vyn"
   },
   "checkpoint": {
     "timing_review": "{{count}} segment behöver tidsgranskas",

@@ -131,6 +131,12 @@ outside the range and stops at the out point, and **Alt+X** clears both. A new
 render clears the range. Clip edges come from the generated speech, so there is
 no trim; change a line's speed or add a `[pause]` instead.
 
+The **?** keyboard cheatsheet lists these keys under Stories timeline. Each
+line's gutter shows its render state: an amber dot when it sounds different
+from the last render, a red dot when its chapter failed in that render and it
+has no audio. Generate renders both; unchanged lines come from the cache. The
+timeline dock stays open or collapsed as you left it.
+
 ### Clear a script
 
 Stories and Audiobook offer **Clear script** with confirmation. Stories removes all lines, chapter markers and pending import text while retaining the cast; Audiobook clears its manuscript. The web Stories editor clears pending pasted text too, stops playback, ignores late preview results and releases preview audio when clearing, removing or replacing lines. Confirmation also names pending imported text. Clearing an imported script does not recreate the demo story.

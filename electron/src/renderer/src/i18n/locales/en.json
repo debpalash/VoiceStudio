@@ -2095,6 +2095,7 @@
     "resizeTimeline": "Resize timeline",
     "transportKeys": "Keys: Space play/pause · J back 5 s · K pause · L play, again for faster · Home/End · S skimming · Shift+Z fit · drag a clip to move its line, or select it and press Alt+←/→",
     "lineChanged": "Changed since the last render",
+    "lineFailed": "Not rendered: its chapter failed in the last render",
     "changedSinceRender": "Lines changed since the last render: {{count}}",
     "inspector": "Inspector",
     "inspectorEmpty": "Select a line to edit its speaker, voice and speed.",
@@ -3040,7 +3041,18 @@
     "seg_merge": "Merge with next segment",
     "seg_merge_prev": "Merge with previous segment",
     "seg_undo": "Undo",
-    "seg_redo": "Redo"
+    "seg_redo": "Redo",
+    "stories": "Stories timeline",
+    "story_play": "Play or pause",
+    "story_shuttle": "Back 5 s · pause · play (again for faster)",
+    "story_lines": "Previous or next line",
+    "story_mark": "Mark the line for review",
+    "story_marks": "Previous or next mark",
+    "story_split": "Split the line at the cursor or playhead",
+    "story_range": "Set in and out points",
+    "story_clear_range": "Clear in and out",
+    "story_skim": "Skimming on or off",
+    "story_fit": "Fit the story in view"
   },
   "checkpoint": {
     "timing_review": "{{count}} segments need timing review",

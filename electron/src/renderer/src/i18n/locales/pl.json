@@ -1917,6 +1917,7 @@
     "resizeTimeline": "Zmień rozmiar osi czasu",
     "transportKeys": "Klawisze: Spacja odtwórz/pauza · J 5 s wstecz · K pauza · L odtwórz, ponownie szybciej · Home/End · S skimming · Shift+Z dopasuj · przeciągnij klip, aby przenieść jego linię, lub zaznacz go i naciśnij Alt+←/→",
     "lineChanged": "Zmieniono od ostatniego renderu",
+    "lineFailed": "Nie wyrenderowano: rozdział nie powiódł się przy ostatnim renderowaniu",
     "changedSinceRender": "Linie zmienione od ostatniego renderu: {{count}}",
     "inspector": "Inspektor",
     "inspectorEmpty": "Wybierz linię, aby edytować mówcę, głos i tempo.",
@@ -2980,7 +2981,18 @@
     "seg_merge": "Połącz z następnym segmentem",
     "seg_merge_prev": "Połącz z poprzednim segmentem",
     "seg_undo": "Cofnij",
-    "seg_redo": "Powtórz"
+    "seg_redo": "Powtórz",
+    "stories": "Oś czasu opowieści",
+    "story_play": "Odtwórz lub wstrzymaj",
+    "story_shuttle": "5 s wstecz · pauza · odtwórz (ponownie szybciej)",
+    "story_lines": "Poprzedni lub następny wiersz",
+    "story_mark": "Oznacz wiersz do przeglądu",
+    "story_marks": "Poprzednie lub następne oznaczenie",
+    "story_split": "Podziel wiersz przy kursorze lub głowicy",
+    "story_range": "Ustaw początek i koniec",
+    "story_clear_range": "Wyczyść początek i koniec",
+    "story_skim": "Przeglądanie wł. lub wył.",
+    "story_fit": "Dopasuj opowieść do widoku"
   },
   "checkpoint": {
     "timing_review": "{{count}} segmentów wymaga sprawdzenia synchronizacji",
