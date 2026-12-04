@@ -43,7 +43,7 @@ const ZOOM_LEVELS = [1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32] as const;
 const HEIGHT_KEY = 'voicestudio.stories.timelineHeight';
 const MIN_HEIGHT = 72;
 const MAX_HEIGHT = 480;
-const DEFAULT_HEIGHT = 176;
+const DEFAULT_HEIGHT = 224;
 
 /** The dock's saved track-area height, clamped to what fits. */
 export function readHeight() {
@@ -416,7 +416,7 @@ export function StoryTimeline({
       data-slot="story-timeline"
       aria-label={t('stories.timeline')}
       onKeyDown={onKeyDown}
-      className="overflow-hidden rounded-xl border border-border/70 bg-card/95 shadow-lg backdrop-blur-lg"
+      className="overflow-hidden border-t border-border/70 bg-card"
     >
       <div className="flex h-9 items-center gap-1.5 border-b border-border/50 px-1.5">
         <IconAction
@@ -428,7 +428,7 @@ export function StoryTimeline({
         <span className="text-xs font-medium">{t('stories.timeline')}</span>
         <span
           data-slot="timeline-clock"
-          className="ms-1 font-mono text-[11px] tabular-nums text-muted-foreground"
+          className="ms-1 rounded bg-background/60 px-2 py-0.5 font-mono text-[13px] tabular-nums text-foreground"
         >
           {formatLineTime(src ? time : 0)} /{' '}
           {formatLineTime(
