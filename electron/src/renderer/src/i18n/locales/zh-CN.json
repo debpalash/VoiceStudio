@@ -1917,7 +1917,9 @@
     "global_speed_hint": "适用于未单独设置语速的所有台词",
     "skimOn": "开启浏览试听 (S)",
     "skimOff": "关闭浏览试听 (S)",
-    "fitTimeline": "使故事适合视图 (Shift+Z)"
+    "fitTimeline": "使故事适合视图 (Shift+Z)",
+    "previousLine": "上一行 (↑)",
+    "nextLine": "下一行 (↓)"
   },
   "audiobook": {
     "cast_hint": "将脚本中的每个 [voice:NAME] 映射到一个声音。",

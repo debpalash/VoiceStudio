@@ -1919,7 +1919,9 @@
     "split_sentences": "Phrases",
     "skimOn": "Activer le survol audio (S)",
     "skimOff": "Désactiver le survol audio (S)",
-    "fitTimeline": "Ajuster l'histoire à la vue (Maj+Z)"
+    "fitTimeline": "Ajuster l'histoire à la vue (Maj+Z)",
+    "previousLine": "Ligne précédente (↑)",
+    "nextLine": "Ligne suivante (↓)"
   },
   "audiobook": {
     "cast": "Distribution",

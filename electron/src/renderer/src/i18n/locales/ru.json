@@ -1935,7 +1935,9 @@
     "recovery_title": "Прерванная история",
     "skimOn": "Включить скимминг (S)",
     "skimOff": "Выключить скимминг (S)",
-    "fitTimeline": "Вписать историю в окно (Shift+Z)"
+    "fitTimeline": "Вписать историю в окно (Shift+Z)",
+    "previousLine": "Предыдущая строка (↑)",
+    "nextLine": "Следующая строка (↓)"
   },
   "audiobook": {
     "cast": "Актёры",

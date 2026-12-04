@@ -1917,7 +1917,9 @@
     "split_sentences": "Sätze",
     "skimOn": "Skimming einschalten (S)",
     "skimOff": "Skimming ausschalten (S)",
-    "fitTimeline": "Geschichte einpassen (Umschalt+Z)"
+    "fitTimeline": "Geschichte einpassen (Umschalt+Z)",
+    "previousLine": "Vorherige Zeile (↑)",
+    "nextLine": "Nächste Zeile (↓)"
   },
   "audiobook": {
     "cast": "Besetzung",

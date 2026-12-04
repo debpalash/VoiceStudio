@@ -15,6 +15,8 @@ import {
   ChevronUpIcon,
   FoldHorizontalIcon,
   ScanLineIcon,
+  SkipBackIcon,
+  SkipForwardIcon,
   ZoomInIcon,
   ZoomOutIcon,
 } from 'lucide-react';
@@ -144,7 +146,9 @@ export type TransportAction =
   | 'start'
   | 'end'
   | 'skim'
-  | 'fit';
+  | 'fit'
+  | 'previousLine'
+  | 'nextLine';
 
 /**
  * The editing-suite key for a keydown, or null. Keys typed into a field, or
@@ -183,9 +187,28 @@ export function transportAction(event: {
       return event.shiftKey ? null : 'skim';
     case 'z':
       return event.shiftKey ? 'fit' : null;
+    // ↑/↓ step between edit points (here, line starts), as in Final Cut.
+    case 'arrowup':
+      return event.shiftKey ? null : 'previousLine';
+    case 'arrowdown':
+      return event.shiftKey ? null : 'nextLine';
     default:
       return null;
   }
+}
+
+/** How far into a line ↑ still counts as its start, so ↑ there goes back one more. */
+const LINE_START_SLACK = 0.25;
+/**
+ * The line start ↑ or ↓ moves the playhead to from `time`, or null at either
+ * end. Starts are sorted and deduplicated so stacked clips count once.
+ */
+export function lineStep(starts: readonly number[], time: number, direction: -1 | 1) {
+  const sorted = [...new Set(starts)].sort((a, b) => a - b);
+  if (direction > 0) return sorted.find((start) => start > time + 0.01) ?? null;
+  for (let i = sorted.length - 1; i >= 0; i--)
+    if (sorted[i] < time - LINE_START_SLACK) return sorted[i];
+  return null;
 }
 
 /** Playback speeds L steps through while playing, as in editing suites. */
@@ -297,9 +320,19 @@ export function StoryTimeline({
   const player = useRef<MediaPlayerInstance | null>(null);
   const [skimming, toggleSkimming] = useSkimming();
   const shown = open && timeline.clips.length > 0;
-  const view = useRef({ shown, toggleSkimming });
+  // Line steps need a render whose clips match its audio.
+  const canStep = Boolean(src) && timeline.measured && timeline.clips.length > 0;
+  const starts = useMemo(() => timeline.clips.map((clip) => clip.start), [timeline.clips]);
+  const view = useRef({ shown, toggleSkimming, canStep, starts });
+  // Reads refs only, so the key handler bound once still sees the latest clips.
+  const stepLine = (direction: -1 | 1) => {
+    const media = player.current;
+    if (!media || !view.current.canStep) return;
+    const next = lineStep(view.current.starts, media.currentTime, direction);
+    if (next !== null) requestPlaybackSeek(STORY_PLAYBACK, next);
+  };
   useEffect(() => {
-    view.current = { shown, toggleSkimming };
+    view.current = { shown, toggleSkimming, canStep, starts };
   });
   useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => {
@@ -311,6 +344,13 @@ export function StoryTimeline({
         event.preventDefault();
         if (action === 'skim') view.current.toggleSkimming();
         else setZoomIndex(0);
+        return;
+      }
+      if (action === 'previousLine' || action === 'nextLine') {
+        // Without a measured render the arrows keep scrolling the page.
+        if (!view.current.shown || !view.current.canStep) return;
+        event.preventDefault();
+        stepLine(action === 'previousLine' ? -1 : 1);
         return;
       }
       const media = player.current;
@@ -447,6 +487,22 @@ export function StoryTimeline({
           </span>
         )}
         <span className="flex-1" />
+        {src && (
+          <>
+            <IconAction
+              label={t('stories.previousLine')}
+              icon={SkipBackIcon}
+              disabled={!canStep}
+              onClick={() => stepLine(-1)}
+            />
+            <IconAction
+              label={t('stories.nextLine')}
+              icon={SkipForwardIcon}
+              disabled={!canStep}
+              onClick={() => stepLine(1)}
+            />
+          </>
+        )}
         {open && (
           <>
             <IconAction

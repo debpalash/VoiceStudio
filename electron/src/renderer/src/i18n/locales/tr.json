@@ -1917,7 +1917,9 @@
     "split_sentences": "Cümleler",
     "skimOn": "Gezinmeyi aç (S)",
     "skimOff": "Gezinmeyi kapat (S)",
-    "fitTimeline": "Hikâyeyi görünüme sığdır (Shift+Z)"
+    "fitTimeline": "Hikâyeyi görünüme sığdır (Shift+Z)",
+    "previousLine": "Önceki satır (↑)",
+    "nextLine": "Sonraki satır (↓)"
   },
   "audiobook": {
     "cast": "Kadro",

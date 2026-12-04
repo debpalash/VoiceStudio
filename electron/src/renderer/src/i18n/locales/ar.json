@@ -1953,7 +1953,9 @@
     "split_paragraphs": "الفقرات",
     "skimOn": "تشغيل التصفح السمعي (S)",
     "skimOff": "إيقاف التصفح السمعي (S)",
-    "fitTimeline": "ملاءمة القصة للعرض (Shift+Z)"
+    "fitTimeline": "ملاءمة القصة للعرض (Shift+Z)",
+    "previousLine": "السطر السابق (↑)",
+    "nextLine": "السطر التالي (↓)"
   },
   "audiobook": {
     "cast": "طاقم الأصوات",

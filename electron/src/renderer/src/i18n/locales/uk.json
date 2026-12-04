@@ -1935,7 +1935,9 @@
     "recovery_title": "Перервана історія",
     "skimOn": "Увімкнути скімінг (S)",
     "skimOff": "Вимкнути скімінг (S)",
-    "fitTimeline": "Умістити історію у вікно (Shift+Z)"
+    "fitTimeline": "Умістити історію у вікно (Shift+Z)",
+    "previousLine": "Попередній рядок (↑)",
+    "nextLine": "Наступний рядок (↓)"
   },
   "audiobook": {
     "cast": "Актори",

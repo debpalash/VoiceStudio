@@ -9,6 +9,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import type { UseRecording } from '@/hooks/use-recording';
+import { pickableInputs } from '@/lib/audio/recorder';
 const DEFAULT_INPUT = '__default__';
 export function RecordingInputs({
   rec,
@@ -24,12 +25,10 @@ export function RecordingInputs({
 
   const inputItems = [
     { value: DEFAULT_INPUT, label: t('recording.default_input') },
-    ...rec.inputs
-      .filter((d) => d.deviceId)
-      .map((d, i) => ({
-        value: d.deviceId,
-        label: d.label || t('recording.microphone_number', { number: i + 1 }),
-      })),
+    ...pickableInputs(rec.inputs, rec.selectedInputId).map((d, i) => ({
+      value: d.deviceId,
+      label: d.label || t('recording.microphone_number', { number: i + 1 }),
+    })),
   ];
   const channelItems = (['auto', 'mono', 'stereo'] as const).map((value) => ({
     value,

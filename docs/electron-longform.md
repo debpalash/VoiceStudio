@@ -105,6 +105,18 @@ EPUB decompression limits include required metadata as well as navigation and ch
 
 A long script grows the editor inside the page's own scroll container, so it never draws over what sits below it. Generate or Stop, the chapter tracker and the render status share one footer pinned to the setup pane. With the pane collapsed, the same panel sticks to the bottom of the editor instead. When Generate is unavailable, the panel gives the single reason: an import is running, the engine is not ready, there are no spoken lines or no script, a line has no voice and no default voice is set, or a pronunciation word is listed twice.
 
+### Editing-suite layout
+
+Stories lays out like an editing suite. The setup pane sits on the left, the
+script in the middle, and the selected line's inspector on the right whenever
+the editor has room, with the timeline docked along the bottom. With a measured
+render, **Previous line** and **Next line** in the timeline header (or ↑ and ↓
+outside a text field) move the playhead between line starts; at a line's start,
+↑ goes back one more line. Undo and redo in the Script header (Ctrl+Z and
+Ctrl+Shift+Z or Ctrl+Y, ⌘ on macOS) step through edits to the lines and cast;
+typing in one line counts as one step, and inside a text field the keys keep
+the field's own undo. Opening another story starts a fresh history.
+
 ### Clear a script
 
 Stories and Audiobook offer **Clear script** with confirmation. Stories removes all lines, chapter markers and pending import text while retaining the cast; Audiobook clears its manuscript. The web Stories editor clears pending pasted text too, stops playback, ignores late preview results and releases preview audio when clearing, removing or replacing lines. Confirmation also names pending imported text. Clearing an imported script does not recreate the demo story.
