@@ -33,6 +33,8 @@ export interface Character {
   profileId: string | null;
 }
 export interface Line {
+  /** Flagged for review (M), as editing suites mark clips; not sent to the render. */
+  marked?: boolean;
   character?: string;
   speed?: number | null;
   id: string;
