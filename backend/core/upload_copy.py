@@ -1,6 +1,7 @@
 """Write an uploaded media file to disk without holding it all in memory."""
 from __future__ import annotations
 
+import asyncio
 import os
 from typing import BinaryIO
 
@@ -22,9 +23,21 @@ async def copy_upload(upload: UploadFile, output: BinaryIO) -> None:
     """
     try:
         while chunk := await upload.read(_CHUNK_BYTES):
-            output.write(chunk)
+            await _write(output, chunk)
     except BaseException:
         _discard(output)
+        raise
+
+
+async def _write(output: BinaryIO, chunk: bytes) -> None:
+    """Write in a worker thread, so a slow disk does not stall the event loop."""
+    write = asyncio.ensure_future(asyncio.to_thread(output.write, chunk))
+    try:
+        await asyncio.shield(write)
+    except asyncio.CancelledError:
+        # The thread cannot be stopped: let it finish before the file is
+        # closed and removed.
+        await asyncio.wait([write])
         raise
 
 
@@ -35,9 +48,9 @@ def _discard(output: BinaryIO) -> None:
     try:
         output.close()
     except OSError:
-        pass
+        pass  # Best effort: the unlink below still runs.
     if isinstance(path, str):
         try:
             os.unlink(path)
         except OSError:
-            pass
+            pass  # Already gone, or not removable; keep the original failure.

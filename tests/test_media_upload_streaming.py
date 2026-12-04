@@ -4,6 +4,7 @@ from __future__ import annotations
 import ast
 import asyncio
 import io
+import threading
 from pathlib import Path
 
 import pytest
@@ -55,6 +56,45 @@ def test_an_unfinished_copy_leaves_no_partial_file(tmp_path, failure):
         asyncio.run(copy_upload(upload, output))
 
     assert output.closed
+    assert not destination.exists()
+
+
+def test_cancelling_mid_write_waits_for_the_write_before_removing(tmp_path):
+    from core.upload_copy import copy_upload
+
+    destination = tmp_path / "partial.wav"
+    writing, release, finished = threading.Event(), threading.Event(), []
+
+    class SlowOutput:
+        name = str(destination)
+
+        def __init__(self):
+            self.file = open(destination, "wb")
+
+        def write(self, data):
+            writing.set()
+            assert release.wait(timeout=5)
+            self.file.write(data)
+            finished.append(True)
+
+        def close(self):
+            assert finished, "closed while the write was still running"
+            self.file.close()
+
+    async def run():
+        upload = UploadFile(filename="long.wav", file=io.BytesIO(b"x" * 64))
+        task = asyncio.create_task(copy_upload(upload, SlowOutput()))
+        # The loop stays free while the write is blocked in its thread.
+        while not writing.is_set():
+            await asyncio.sleep(0.01)
+        task.cancel()
+        await asyncio.sleep(0.05)
+        release.set()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+
+    asyncio.run(run())
+
     assert not destination.exists()
 
 
