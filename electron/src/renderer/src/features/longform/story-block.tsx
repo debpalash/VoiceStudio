@@ -7,10 +7,12 @@ import {
   CircleCheckIcon,
   CircleQuestionMarkIcon,
   FingerprintIcon,
+  FlagIcon,
   LaughIcon,
   MergeIcon,
   PauseIcon,
   PlayIcon,
+  ScissorsIcon,
   SlidersHorizontalIcon,
   TrashIcon,
   UserIcon,
@@ -27,6 +29,7 @@ import { castColor } from './cast-color';
 import { AutoSizeTextarea, ChipPopover, ChoiceList, IconAction } from './story-chips';
 import { VoicePickList } from './voice-pick-list';
 import { formatSpeed } from './story-timeline-model';
+import { splitIndex } from './story-edit-tools';
 
 type Line = Draft['lines'][number];
 type Profile = { id: string; name: string };
@@ -84,6 +87,8 @@ export function StoryBlock({
   onMove,
   onRemove,
   onMerge,
+  onSplit,
+  onToggleMark,
 }: {
   line: Line;
   index: number;
@@ -112,9 +117,14 @@ export function StoryBlock({
   onMove: (direction: -1 | 1) => void;
   onRemove: () => void;
   onMerge: () => void;
+  /** Split the line in two at its caret. */
+  onSplit?: () => void;
+  /** Flag the line for review, or clear its flag. */
+  onToggleMark?: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const heading = isChapterLine(line.text);
+  const canSplit = splitIndex(line.text, 0) !== null;
   const character = draft.cast.find((c) => c.id === line.character);
   const color = castColor(draft.cast, character?.id);
   // Same lookup order as storyVoicesReady: a removed profile reads as
@@ -328,8 +338,16 @@ export function StoryBlock({
           <span
             data-slot="line-start"
             title={t('stories.lineStart')}
-            className="w-10 shrink-0 pt-2 text-end font-mono text-[10px] leading-none tabular-nums text-muted-foreground/60"
+            className="relative w-10 shrink-0 pt-2 text-end font-mono text-[10px] leading-none tabular-nums text-muted-foreground/60"
           >
+            {line.marked && (
+              <FlagIcon
+                role="img"
+                data-slot="line-mark"
+                aria-label={t('stories.marked')}
+                className="absolute -start-1 top-1.5 size-3 fill-primary text-primary"
+              />
+            )}
             {start}
           </span>
           <span className="min-w-0">{speakerChip}</span>
@@ -413,6 +431,24 @@ export function StoryBlock({
                 disabled={disabled}
                 onClick={() => onInsert('[pause 0.5s]')}
               />
+              {onSplit && (
+                <IconAction
+                  label={t('stories.splitLine')}
+                  hint={!canSplit ? t('stories.splitHint') : undefined}
+                  icon={ScissorsIcon}
+                  disabled={disabled || !canSplit}
+                  onClick={onSplit}
+                />
+              )}
+              {onToggleMark && (
+                <IconAction
+                  label={t(line.marked ? 'stories.unmarkLine' : 'stories.markLine')}
+                  icon={FlagIcon}
+                  variant={line.marked ? 'secondary' : 'ghost'}
+                  disabled={disabled}
+                  onClick={onToggleMark}
+                />
+              )}
               <IconAction
                 label={t('stories.mergeNext')}
                 hint={!canMerge ? t('stories.mergeNextHint') : undefined}

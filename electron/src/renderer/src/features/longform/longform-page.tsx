@@ -497,6 +497,7 @@ export function LongformPage({ mode }: { mode: Mode }) {
                         ? undefined
                         : (id, slot) => set({ lines: placeLine(draft.lines, id, slot) })
                     }
+                    onChangeLines={locked ? undefined : (lines) => set({ lines })}
                   />
                 )}
                 {sidebarCollapsed && (

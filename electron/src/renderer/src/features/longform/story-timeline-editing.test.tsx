@@ -241,7 +241,8 @@ describe('line steps', () => {
       });
     expect(key('ArrowUp')).toBe('previousLine');
     expect(key('ArrowDown')).toBe('nextLine');
-    expect(key('ArrowDown', true)).toBeNull();
+    expect(key('ArrowDown', true)).toBe('nextMark');
+    expect(key('ArrowUp', true)).toBe('previousMark');
   });
   it('moves to the next line start after the playhead', () => {
     expect(lineStep(starts, 0, 1)).toBe(2);

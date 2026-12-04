@@ -14,7 +14,11 @@ import {
   ChevronDownIcon,
   ChevronUpIcon,
   FoldHorizontalIcon,
+  BetweenVerticalEndIcon,
+  BetweenVerticalStartIcon,
   ScanLineIcon,
+  ScissorsIcon,
+  XIcon,
   SkipBackIcon,
   SkipForwardIcon,
   ZoomInIcon,
@@ -29,6 +33,7 @@ import { IconAction, InfoTip } from './story-chips';
 import { TimelineTracks } from './story-timeline-tracks';
 import { useSkimAudio, useSkimming } from './story-skim';
 import {
+  clipAt,
   formatLineTime,
   type DropSlot,
   STORY_PLAYBACK,
@@ -39,7 +44,15 @@ import {
   peakBuckets,
   type RenderPeaks,
 } from './story-timeline-model';
-import { getLongformResultState, type Draft } from './longform-session';
+import { getLongformResultState, type Draft, type Line } from './longform-session';
+import {
+  bladeIndex,
+  nextMarked,
+  setRangeEnd,
+  splitStoryLine,
+  toggleMark,
+  type PlayRange,
+} from './story-edit-tools';
 
 const ZOOM_LEVELS = [1, 1.5, 2, 3, 4, 6, 8, 12, 16, 24, 32] as const;
 const HEIGHT_KEY = 'voicestudio.stories.timelineHeight';
@@ -148,7 +161,14 @@ export type TransportAction =
   | 'skim'
   | 'fit'
   | 'previousLine'
-  | 'nextLine';
+  | 'nextLine'
+  | 'mark'
+  | 'previousMark'
+  | 'nextMark'
+  | 'setIn'
+  | 'setOut'
+  | 'clearRange'
+  | 'blade';
 
 /**
  * The editing-suite key for a keydown, or null. Keys typed into a field, or
@@ -162,10 +182,17 @@ export function transportAction(event: {
   metaKey: boolean;
   shiftKey?: boolean;
 }): TransportAction | null {
-  if (event.altKey || event.ctrlKey || event.metaKey) return null;
   const target = event.target as HTMLElement | null;
   if (target?.closest?.('input, textarea, select, [contenteditable=""], [contenteditable="true"]'))
     return null;
+  // Matched by physical key: on macOS, Option+X types a symbol instead of x.
+  const code = (event as { code?: string }).code;
+  const letter = code?.startsWith('Key') ? code.slice(3).toLowerCase() : event.key.toLowerCase();
+  // Final Cut's Option+X clears the range; Ctrl/⌘+B blades at the playhead.
+  if (event.altKey && !event.ctrlKey && !event.metaKey && letter === 'x') return 'clearRange';
+  if ((event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && letter === 'b')
+    return 'blade';
+  if (event.altKey || event.ctrlKey || event.metaKey) return null;
   // A focused button or link already acts on Space.
   if (event.key === ' ' && target?.closest?.('button, a, [role="button"], [role="slider"]'))
     return null;
@@ -189,9 +216,16 @@ export function transportAction(event: {
       return event.shiftKey ? 'fit' : null;
     // ↑/↓ step between edit points (here, line starts), as in Final Cut.
     case 'arrowup':
-      return event.shiftKey ? null : 'previousLine';
+      return event.shiftKey ? 'previousMark' : 'previousLine';
     case 'arrowdown':
-      return event.shiftKey ? null : 'nextLine';
+      return event.shiftKey ? 'nextMark' : 'nextLine';
+    // M marks the line for review; I and O set the in and out points.
+    case 'm':
+      return event.shiftKey ? null : 'mark';
+    case 'i':
+      return event.shiftKey ? null : 'setIn';
+    case 'o':
+      return event.shiftKey ? null : 'setOut';
     default:
       return null;
   }
@@ -229,6 +263,21 @@ export function trackOf(cast: Draft['cast'], character?: string) {
   return cast.find(isNarrator)?.id ?? '';
 }
 
+// The script line last selected in the editor: M marks it, and mark steps start
+// from it, when no measured render says which line the playhead is on.
+let selectedLine: string | null = null;
+export const selectedStoryLine = () => selectedLine;
+export function noteSelectedStoryLine(id: string | null) {
+  selectedLine = id;
+}
+
+/** Scroll a script line into view without taking focus, so editing keys keep working. */
+export function revealStoryLine(id: string) {
+  document
+    .querySelector<HTMLElement>(`[data-line-id="${CSS.escape(id)}"]`)
+    ?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
+
 /**
  * Select a script line and bring it into view: the caret goes to its text, or,
  * while editing is locked (a render running) and the text can't take focus,
@@ -260,8 +309,11 @@ export function StoryTimeline({
   actions,
   status,
   onMoveLine,
+  onChangeLines,
 }: {
   draft: Draft;
+  /** Replace the script's lines (blade, marks); absent while editing is locked. */
+  onChangeLines?: (lines: Line[]) => void;
   /** Move a line by dragging its clip; absent while editing is locked. */
   onMoveLine?: (id: string, slot: DropSlot) => void;
   /** The last render's audio URL, when there is one. */
@@ -327,7 +379,52 @@ export function StoryTimeline({
   // Line steps need a render whose clips match its audio.
   const canStep = Boolean(src) && timeline.measured && timeline.clips.length > 0;
   const starts = useMemo(() => timeline.clips.map((clip) => clip.start), [timeline.clips]);
-  const view = useRef({ shown, toggleSkimming, canStep, starts });
+  const [range, setRange] = useState<PlayRange>({ in: null, out: null });
+  // A new render has different timings: its range starts empty.
+  useEffect(() => setRange({ in: null, out: null }), [src]);
+  const edit = {
+    lines: draft.lines,
+    clips: timeline.clips,
+    onChangeLines,
+    range,
+  };
+  const view = useRef({ shown, toggleSkimming, canStep, starts, edit });
+  /** The line edits act on: the one under the playhead, else the selected line. */
+  const currentLine = () => {
+    const media = player.current;
+    const { clips } = view.current.edit;
+    if (media && view.current.canStep) return clipAt(clips, media.currentTime)?.id ?? null;
+    return selectedStoryLine();
+  };
+  const markLine = () => {
+    const { lines, onChangeLines: change } = view.current.edit;
+    const id = currentLine();
+    if (change && id) change(toggleMark(lines, id));
+  };
+  const blade = () => {
+    const media = player.current;
+    const { lines, clips, onChangeLines: change } = view.current.edit;
+    if (!media || !change || !view.current.canStep) return;
+    const clip = clipAt(clips, media.currentTime);
+    const line = clip && lines.find((l) => l.id === clip.id);
+    if (!clip || !line) return;
+    const fraction = (media.currentTime - clip.start) / Math.max(clip.end - clip.start, 0.001);
+    const next = splitStoryLine(lines, clip.id, bladeIndex(line.text, fraction));
+    if (next) change(next);
+  };
+  const stepMark = (direction: -1 | 1) => {
+    const { lines, clips } = view.current.edit;
+    const target = nextMarked(lines, currentLine(), direction);
+    if (!target) return;
+    noteSelectedStoryLine(target.id);
+    revealStoryLine(target.id);
+    const clip = view.current.canStep && clips.find((c) => c.id === target.id);
+    if (clip) requestPlaybackSeek(STORY_PLAYBACK, clip.start);
+  };
+  const setRangeAt = (end: 'in' | 'out') => {
+    const media = player.current;
+    if (media && view.current.canStep) setRange((r) => setRangeEnd(r, end, media.currentTime));
+  };
   // Reads refs only, so the key handler bound once still sees the latest clips.
   const stepLine = (direction: -1 | 1) => {
     const media = player.current;
@@ -336,7 +433,7 @@ export function StoryTimeline({
     if (next !== null) requestPlaybackSeek(STORY_PLAYBACK, next);
   };
   useEffect(() => {
-    view.current = { shown, toggleSkimming, canStep, starts };
+    view.current = { shown, toggleSkimming, canStep, starts, edit };
   });
   useEffect(() => {
     const onKey = (event: globalThis.KeyboardEvent) => {
@@ -350,6 +447,25 @@ export function StoryTimeline({
         else setZoomIndex(0);
         return;
       }
+      if (action === 'mark' || action === 'previousMark' || action === 'nextMark') {
+        if (!view.current.edit.lines.length) return;
+        event.preventDefault();
+        if (action === 'mark') markLine();
+        else stepMark(action === 'previousMark' ? -1 : 1);
+        return;
+      }
+      if (action === 'blade' || action === 'setIn' || action === 'setOut') {
+        if (!view.current.shown || !view.current.canStep) return;
+        event.preventDefault();
+        if (action === 'blade') blade();
+        else setRangeAt(action === 'setIn' ? 'in' : 'out');
+        return;
+      }
+      if (action === 'clearRange') {
+        event.preventDefault();
+        setRange({ in: null, out: null });
+        return;
+      }
       if (action === 'previousLine' || action === 'nextLine') {
         // Without a measured render the arrows keep scrolling the page.
         if (!view.current.shown || !view.current.canStep) return;
@@ -361,6 +477,14 @@ export function StoryTimeline({
       if (!action || !media) return;
       event.preventDefault();
       if (action === 'toggle') {
+        // With a range set, play starts at its in point from outside it.
+        const { in: from, out: to } = view.current.edit.range;
+        if (
+          media.paused &&
+          from !== null &&
+          (media.currentTime < from || (to !== null && media.currentTime >= to))
+        )
+          media.currentTime = from;
         if (media.paused) void media.play().catch(() => {});
         else void media.pause();
       } else if (action === 'pause') {
@@ -385,6 +509,16 @@ export function StoryTimeline({
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
+
+  // Playback stops at the out point, as editing suites play a marked range.
+  useEffect(() => {
+    const media = player.current;
+    if (range.out !== null && media && !media.paused && time >= range.out) void media.pause();
+  }, [time, range.out]);
+  const marked = useMemo(
+    () => new Set(draft.lines.filter((line) => line.marked).map((line) => line.id)),
+    [draft.lines],
+  );
 
   const peaks = useRenderPeaks(timeline.measured ? draft.output : '', timeline.total);
 
@@ -481,6 +615,7 @@ export function StoryTimeline({
         </span>
         {!timeline.measured && <InfoTip text={t('stories.timelineEstimate')} />}
         {src && <InfoTip text={t('stories.transportKeys')} />}
+        <InfoTip text={t('stories.editKeys')} />
         {changed > 0 && (
           <span
             data-slot="timeline-changed"
@@ -493,6 +628,33 @@ export function StoryTimeline({
         <span className="flex-1" />
         {src && (
           <>
+            <IconAction
+              label={t('stories.setIn')}
+              icon={BetweenVerticalStartIcon}
+              variant={range.in !== null ? 'secondary' : 'ghost'}
+              disabled={!canStep}
+              onClick={() => setRangeAt('in')}
+            />
+            <IconAction
+              label={t('stories.setOut')}
+              icon={BetweenVerticalEndIcon}
+              variant={range.out !== null ? 'secondary' : 'ghost'}
+              disabled={!canStep}
+              onClick={() => setRangeAt('out')}
+            />
+            {(range.in !== null || range.out !== null) && (
+              <IconAction
+                label={t('stories.clearRange')}
+                icon={XIcon}
+                onClick={() => setRange({ in: null, out: null })}
+              />
+            )}
+            <IconAction
+              label={t('stories.blade')}
+              icon={ScissorsIcon}
+              disabled={!canStep || !onChangeLines}
+              onClick={blade}
+            />
             <IconAction
               label={t('stories.previousLine')}
               icon={SkipBackIcon}
@@ -579,6 +741,8 @@ export function StoryTimeline({
             textOf={textOf}
             peaks={peaks}
             skimming={skimming}
+            marked={marked}
+            range={range}
             onSkim={onSkim}
             onMove={onMoveLine}
             onSeek={seek}

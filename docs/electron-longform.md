@@ -117,6 +117,20 @@ Ctrl+Shift+Z or Ctrl+Y, ⌘ on macOS) step through edits to the lines and cast;
 typing in one line counts as one step, and inside a text field the keys keep
 the field's own undo. Opening another story starts a fresh history.
 
+Editing tools follow Final Cut's keys outside text fields. **M** marks the
+current line for review (the line under the playhead of a measured render, else
+the selected line); marked lines show a flag in the script and on their clip,
+and Shift+↑/↓ jump between them. Marks save with the draft and the project and
+are never sent to the render. **Ctrl/⌘+B** splits a line in two: at the text
+cursor inside a line, or at the playhead on the timeline, as far through the
+line's words as the playhead is through its clip. A split falls between words,
+and only before the line's first inline tag, because each line starts with its
+markup reset. The new line keeps the speaker, voice and speed. **I** and **O**
+set in and out points on a measured render; play starts at the in point from
+outside the range and stops at the out point, and **Alt+X** clears both. A new
+render clears the range. Clip edges come from the generated speech, so there is
+no trim; change a line's speed or add a `[pause]` instead.
+
 ### Clear a script
 
 Stories and Audiobook offer **Clear script** with confirmation. Stories removes all lines, chapter markers and pending import text while retaining the cast; Audiobook clears its manuscript. The web Stories editor clears pending pasted text too, stops playback, ignores late preview results and releases preview audio when clearing, removing or replacing lines. Confirmation also names pending imported text. Clearing an imported script does not recreate the demo story.

@@ -42,8 +42,7 @@ function writeDismissed(ids: readonly string[]) {
   }
 }
 
-const projectKey = (job: Recovery) =>
-  job.plan_key ? `plan:${job.plan_key}` : `job:${job.job_id}`;
+const projectKey = (job: Recovery) => (job.plan_key ? `plan:${job.plan_key}` : `job:${job.job_id}`);
 
 const stamp = (job: Recovery) =>
   typeof job.created_at === 'number' ? job.created_at : Date.parse(job.created_at ?? '') || 0;
