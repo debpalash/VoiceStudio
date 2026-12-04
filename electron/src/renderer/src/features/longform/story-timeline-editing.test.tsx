@@ -30,7 +30,9 @@ vi.mock('@/components/waveform-player', () => ({
 
 import { getPlaybackSeek, resetPlaybackClock } from '@/lib/audio/playback-clock';
 import { blankLongformDraft } from './longform-session';
-import { lineStep, StoryTimeline, transportAction } from './story-timeline';
+import { StoryTimeline } from './story-timeline';
+import { lineStep, transportAction } from './story-timeline-keys';
+import { noteSelectedStoryLine, selectedStoryLine } from './story-timeline-data';
 import { TRACK_LABEL_WIDTH } from './story-timeline-tracks';
 import { STORY_PLAYBACK, storyTimingKey, timingContext } from './story-timeline-model';
 
@@ -326,4 +328,26 @@ it('steps on past a review mark in a chapter that failed to render', () => {
   expect(getPlaybackSeek(STORY_PLAYBACK)).toBeFalsy();
   next(); // on to c rather than b again
   expect(getPlaybackSeek(STORY_PLAYBACK)?.time).toBeCloseTo(10);
+});
+
+it('steps from a line picked by hand when there is no render', () => {
+  const draft = blankLongformDraft();
+  draft.lines = ['a', 'b', 'c', 'd'].map((id) => ({
+    id,
+    text: words(3),
+    profileId: null,
+    ...(id === 'a' || id === 'c' ? { marked: true } : {}),
+  }));
+  render(<StoryTimeline draft={draft} src={null} />);
+  const next = () => fireEvent.keyDown(document.body, { key: 'ArrowDown', shiftKey: true });
+  noteSelectedStoryLine('d');
+  next();
+  expect(selectedStoryLine()).toBe('a');
+  // Picking c by hand: the next jump starts there, not from the last mark.
+  noteSelectedStoryLine('c');
+  next();
+  expect(selectedStoryLine()).toBe('a');
+  noteSelectedStoryLine('b');
+  next();
+  expect(selectedStoryLine()).toBe('c');
 });

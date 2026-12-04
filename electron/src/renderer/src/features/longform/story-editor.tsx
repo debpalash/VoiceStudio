@@ -23,7 +23,7 @@ import {
   timingContext,
   STORY_PLAYBACK,
 } from './story-timeline-model';
-import { noteSelectedStoryLine, trackOf, useStoryTimeline } from './story-timeline';
+import { noteSelectedStoryLine, trackOf, useStoryTimeline } from './story-timeline-data';
 import { splitStoryLine, toggleMark } from './story-edit-tools';
 import { StoryInspector } from './story-inspector';
 import { usePlaybackValue } from '@/lib/audio/playback-clock';

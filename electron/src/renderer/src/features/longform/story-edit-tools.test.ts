@@ -9,7 +9,7 @@ import {
   splitStoryLine,
   toggleMark,
 } from './story-edit-tools';
-import { transportAction } from './story-timeline';
+import { transportAction } from './story-timeline-keys';
 
 const line = (id: string, text: string, extra: Partial<Line> = {}): Line => ({
   id,
