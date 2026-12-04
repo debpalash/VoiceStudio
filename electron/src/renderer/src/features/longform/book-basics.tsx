@@ -6,7 +6,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { EngineLanguagePicker } from '@/features/clone/engine-language-picker';
 import type { Draft, Mode } from './longform-session';
 import { outputLanguageOptions } from './output-languages';
-import { SettingRow, VoicePickerButton } from './setting-row';
+import { SETTING_FIELD, SettingRow, VoicePickerButton } from './setting-row';
 import { StorySpeed } from './story-speed';
 
 const FORMATS = ['m4b', 'mp3'] as const;
@@ -32,11 +32,11 @@ export function BookBasics({
   const titleId = useId();
   const languageOptions = useMemo(() => outputLanguageOptions(draft.language), [draft.language]);
   return (
-    <div className="space-y-2 studio-panel p-3">
+    <div data-slot="book-basics" className="space-y-1 studio-panel p-2.5">
       <SettingRow icon={BookOpenTextIcon} label={t('audiobook.meta_title')} labelId={titleId}>
         <Input
           aria-labelledby={titleId}
-          className="h-8"
+          className={SETTING_FIELD}
           value={draft.title}
           disabled={disabled}
           placeholder={t(mode === 'stories' ? 'stories.untitled' : 'audiobook.untitled')}
@@ -61,6 +61,7 @@ export function BookBasics({
           operation={mode === 'stories' ? 'longform' : 'audiobook'}
           value={draft.language}
           options={languageOptions}
+          className={SETTING_FIELD}
           disabled={disabled}
           onValueChange={(language) => onChange({ language })}
         />
@@ -75,14 +76,14 @@ export function BookBasics({
             if (format) onChange({ format });
           }}
           spacing={0}
-          className="grid w-44 grid-cols-2 gap-0.5 rounded-lg bg-muted/40 p-0.5 ring-1 ring-inset ring-border/50"
+          className="grid h-7 w-full grid-cols-2 gap-0.5 rounded-md bg-muted/40 p-0.5"
         >
           {FORMATS.map((format) => (
             <ToggleGroupItem
               key={format}
               value={format}
               size="sm"
-              className="h-7 w-full rounded-md text-muted-foreground hover:bg-background/60 aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm"
+              className="h-6 w-full rounded text-[11px] text-muted-foreground hover:bg-background/60 aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm"
             >
               {t('audiobook.format_' + format)}
             </ToggleGroupItem>
