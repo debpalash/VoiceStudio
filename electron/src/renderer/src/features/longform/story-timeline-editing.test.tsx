@@ -253,4 +253,9 @@ describe('line steps', () => {
     expect(lineStep(starts, 6, -1)).toBe(5);
     expect(lineStep(starts, 0.1, -1)).toBeNull();
   });
+  it('never skips a line shorter than the start slack', () => {
+    // A 0.1 s pause-only line at 5 s, then the next line at 5.1 s.
+    expect(lineStep([0, 5, 5.1, 8], 5.1, -1)).toBe(5);
+    expect(lineStep([0, 5, 5.1, 8], 5, -1)).toBe(0);
+  });
 });

@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
-import { blankLongformDraft, type Draft } from './longform-session';
+import { blankLongformDraft, replaceLongformDraft, type Draft } from './longform-session';
 import { textEditedLine, useStoryHistory } from './story-history';
 
 const line = (id: string, text: string) => ({ id, text, profileId: null });
@@ -51,11 +51,24 @@ it('counts typing in one line as one step', () => {
   vi.useRealTimers();
 });
 
-it('starts a fresh history when another story replaces this one', () => {
+it('starts a fresh history when New, Open or a dub replaces the story', () => {
   const { hook, edit } = setup([line('a', 'One')]);
   edit([line('a', 'One'), line('b', 'Two')]);
-  edit([line('x', 'Other story')]);
+  expect(hook.result.current.canUndo).toBe(true);
+  // New: an empty story with no project, as unsaved as the one it replaces.
+  replaceLongformDraft('stories', blankLongformDraft());
+  edit([]);
   expect(hook.result.current.canUndo).toBe(false);
+});
+
+it('keeps the history through a first save, which only gives the story a project', () => {
+  const { hook, edit, current } = setup([line('a', 'One')]);
+  edit([line('a', 'One'), line('b', 'Two')]);
+  hook.rerender({ d: { ...current(), projectId: 'saved' } });
+  edit([line('a', 'One'), line('b', 'Two'), line('c', 'Three')]);
+  act(() => hook.result.current.undo());
+  act(() => hook.result.current.undo());
+  expect(current().lines.map((l) => l.id)).toEqual(['a']);
 });
 
 it('leaves Ctrl+Z inside a text field to the field', () => {

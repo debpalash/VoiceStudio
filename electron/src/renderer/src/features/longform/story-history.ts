@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Draft } from './longform-session';
+import { longformReplacements, type Draft } from './longform-session';
 
 type Snapshot = Pick<Draft, 'lines' | 'cast'>;
 
@@ -28,17 +28,10 @@ export function textEditedLine(before: Draft['lines'], after: Draft['lines']): s
   return edited;
 }
 
-/** A different story replaced this one (loaded, imported), not an edit of it. */
-function replaced(before: Draft['lines'], after: Draft['lines']) {
-  if (!before.length || !after.length) return false;
-  const ids = new Set(before.map((line) => line.id));
-  return !after.some((line) => ids.has(line.id));
-}
-
 /**
  * Undo and redo for the Stories script: its lines and cast. Each edit is a
- * step; typing in one line is a single step. Opening another story starts a
- * fresh history.
+ * step; typing in one line is a single step. New, Open or a dub replacing the
+ * story starts a fresh history.
  */
 export function useStoryHistory(
   draft: Draft,
@@ -50,7 +43,9 @@ export function useStoryHistory(
   const last = useRef<Snapshot>({ lines: draft.lines, cast: draft.cast });
   const typing = useRef<{ id: string; at: number } | null>(null);
   const restoring = useRef(false);
-  const project = useRef(draft.projectId);
+  // New, Open and dub replacement swap in another story: its history starts over.
+  // Saving (a new projectId) and clearing the script are edits of this one.
+  const story = useRef(longformReplacements('stories'));
   const [, render] = useState(0);
   const changed = () => render((n) => n + 1);
 
@@ -63,8 +58,9 @@ export function useStoryHistory(
       restoring.current = false;
       return;
     }
-    if (project.current !== draft.projectId || replaced(before.lines, now.lines)) {
-      project.current = draft.projectId;
+    const replacement = longformReplacements('stories');
+    if (story.current !== replacement) {
+      story.current = replacement;
       past.current = [];
       future.current = [];
       typing.current = null;
@@ -81,7 +77,7 @@ export function useStoryHistory(
     if (past.current.length > STORY_HISTORY_LIMIT) past.current.shift();
     future.current = [];
     changed();
-  }, [draft.lines, draft.cast, draft.projectId]);
+  }, [draft.lines, draft.cast]);
 
   const step = useCallback(
     (from: { current: Snapshot[] }, to: { current: Snapshot[] }) => {

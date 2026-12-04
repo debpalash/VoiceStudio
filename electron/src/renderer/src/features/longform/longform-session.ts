@@ -338,9 +338,13 @@ export function editLongform(mode: Mode, value: Partial<Draft>) {
   updateDraft(mode, value);
   if ('output' in value) projectResult(mode);
 }
+const replacements: Record<Mode, number> = { stories: 0, audiobook: 0 };
+/** Counts New/Open/dub replacements, so per-story state (undo history) can start over. */
+export const longformReplacements = (mode: Mode) => replacements[mode];
 /** New/Open/dub replacement must never inherit a previous draft's backend slots. */
 export function replaceLongformDraft(mode: Mode, value: Draft): boolean {
   if (longformSession.state.active || persistenceClosed) return false;
+  replacements[mode]++;
   invalidateResults(mode);
   retainResult(mode, value);
   updateDraft(mode, { ...value, ...emptyResult() });

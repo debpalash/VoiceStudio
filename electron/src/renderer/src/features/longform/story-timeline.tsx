@@ -206,9 +206,13 @@ const LINE_START_SLACK = 0.25;
 export function lineStep(starts: readonly number[], time: number, direction: -1 | 1) {
   const sorted = [...new Set(starts)].sort((a, b) => a - b);
   if (direction > 0) return sorted.find((start) => start > time + 0.01) ?? null;
-  for (let i = sorted.length - 1; i >= 0; i--)
-    if (sorted[i] < time - LINE_START_SLACK) return sorted[i];
-  return null;
+  // The line the playhead is in; right at its start, ↑ goes to the one before.
+  // Only that line's start gets the slack, so a short line before it is kept.
+  let current = -1;
+  for (let i = 0; i < sorted.length && sorted[i] <= time + 0.01; i++) current = i;
+  if (current < 0) return null;
+  if (time - sorted[current] > LINE_START_SLACK) return sorted[current];
+  return current > 0 ? sorted[current - 1] : null;
 }
 
 /** Playback speeds L steps through while playing, as in editing suites. */
