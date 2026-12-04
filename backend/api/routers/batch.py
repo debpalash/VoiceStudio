@@ -184,8 +184,19 @@ def _load_records() -> list[dict]:
         job_id = name[: -len(_RECORD_SUFFIX)]
         if not _JOB_ID_RE.match(job_id):
             continue
+        path = _record_path(job_id)
+        if path is None:
+            # Not a record we wrote (a link, or a link loop): never follow it,
+            # and remove the link itself so it can't come back every start.
+            entry = os.path.join(root, name)
+            if os.path.islink(entry):
+                try:
+                    os.unlink(entry)
+                except OSError:
+                    logger.warning("Could not remove a linked batch record", exc_info=True)
+            continue
         try:
-            with open(os.path.join(root, name), encoding="utf-8") as handle:
+            with open(path, encoding="utf-8") as handle:
                 record = json.load(handle)
         except (OSError, ValueError):
             record = None

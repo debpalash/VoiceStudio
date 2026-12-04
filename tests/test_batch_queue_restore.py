@@ -249,3 +249,18 @@ async def test_record_write_never_follows_a_planted_temporary_link(batch, tmp_pa
     assert outside.read_text(encoding="utf-8") == "keep"
     assert json.loads((root / "abc.queued.json").read_text(encoding="utf-8"))["id"] == "abc"
     assert not [p for p in root.iterdir() if p.name.startswith(".record-")]
+
+
+async def test_a_linked_record_is_never_restored_and_is_removed(batch, tmp_path):
+    import os
+
+    _queued(batch, tmp_path, "real", created_at=1)
+    root = tmp_path / "batch"
+    try:
+        os.symlink(root / "real.queued.json", root / "alias.queued.json")
+    except OSError:
+        pytest.skip("symlinks not permitted here")
+    ids = [record["id"] for record in batch._load_records()]
+    assert ids == ["real"]
+    assert not os.path.lexists(root / "alias.queued.json")
+    assert (root / "real.queued.json").exists()
