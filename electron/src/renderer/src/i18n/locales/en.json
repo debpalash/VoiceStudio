@@ -2107,7 +2107,19 @@
     "recovery_title": "Interrupted story",
     "skimOn": "Turn skimming on (S)",
     "skimOff": "Turn skimming off (S)",
-    "fitTimeline": "Fit the story in view (Shift+Z)"
+    "fitTimeline": "Fit the story in view (Shift+Z)",
+    "marked": "Marked for review",
+    "markLine": "Mark for review (M)",
+    "unmarkLine": "Remove review mark (M)",
+    "splitLine": "Split line at the cursor (Ctrl+B)",
+    "splitHint": "Splits between words, before any markup",
+    "blade": "Split the line at the playhead (Ctrl+B)",
+    "setIn": "Set in point (I)",
+    "setOut": "Set out point (O)",
+    "clearRange": "Clear in and out (Alt+X)",
+    "editKeys": "Editing keys: M marks the line for review · Shift+↑/↓ previous/next mark · I/O set in and out (playback stops at out) · Alt+X clears them · Ctrl+B splits the line at the cursor or playhead · Ctrl+Z / Ctrl+Shift+Z undo and redo",
+    "previousLine": "Previous line (↑)",
+    "nextLine": "Next line (↓)"
   },
   "audiobook": {
     "cast": "Cast",

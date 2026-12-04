@@ -2107,7 +2107,19 @@
     "recovery_title": "Historia interrompida",
     "skimOn": "Activar o skimming (S)",
     "skimOff": "Desactivar o skimming (S)",
-    "fitTimeline": "Axustar a historia á vista (Maiús+Z)"
+    "fitTimeline": "Axustar a historia á vista (Maiús+Z)",
+    "marked": "Marcada para revisar",
+    "markLine": "Marcar para revisar (M)",
+    "unmarkLine": "Quitar a marca de revisión (M)",
+    "splitLine": "Dividir a liña no cursor (Ctrl+B)",
+    "splitHint": "Divide entre palabras, antes de calquera marcaxe",
+    "blade": "Dividir a liña no cabezal (Ctrl+B)",
+    "setIn": "Fixar punto de entrada (I)",
+    "setOut": "Fixar punto de saída (O)",
+    "clearRange": "Borrar entrada e saída (Alt+X)",
+    "editKeys": "Teclas de edición: M marca a liña para revisar · Maiús+↑/↓ marca anterior/seguinte · I/O fixan entrada e saída (a reprodución detense na saída) · Alt+X bórraas · Ctrl+B divide a liña no cursor ou no cabezal · Ctrl+Z / Ctrl+Maiús+Z desfacer e refacer",
+    "previousLine": "Liña anterior (↑)",
+    "nextLine": "Liña seguinte (↓)"
   },
   "audiobook": {
     "cast": "Cast",

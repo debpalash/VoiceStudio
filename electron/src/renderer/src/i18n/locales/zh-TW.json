@@ -1917,7 +1917,19 @@
     "split_sentences": "句子",
     "skimOn": "開啟瀏覽試聽 (S)",
     "skimOff": "關閉瀏覽試聽 (S)",
-    "fitTimeline": "讓故事符合檢視 (Shift+Z)"
+    "fitTimeline": "讓故事符合檢視 (Shift+Z)",
+    "marked": "已標記待審閱",
+    "markLine": "標記待審閱 (M)",
+    "unmarkLine": "取消審閱標記 (M)",
+    "splitLine": "在游標處分割此行 (Ctrl+B)",
+    "splitHint": "在任何標記之前、字詞之間分割",
+    "blade": "在播放頭處分割此行 (Ctrl+B)",
+    "setIn": "設定入點 (I)",
+    "setOut": "設定出點 (O)",
+    "clearRange": "清除入點和出點 (Alt+X)",
+    "editKeys": "編輯按鍵：M 標記此行待審閱 · Shift+↑/↓ 上一個/下一個標記 · I/O 設定入點和出點（播放在出點停止）· Alt+X 清除 · Ctrl+B 在游標或播放頭處分割此行 · Ctrl+Z / Ctrl+Shift+Z 復原和重做",
+    "previousLine": "上一行 (↑)",
+    "nextLine": "下一行 (↓)"
   },
   "audiobook": {
     "cast": "配音角色",

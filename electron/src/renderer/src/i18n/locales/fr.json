@@ -1919,7 +1919,19 @@
     "split_sentences": "Phrases",
     "skimOn": "Activer le survol audio (S)",
     "skimOff": "Désactiver le survol audio (S)",
-    "fitTimeline": "Ajuster l'histoire à la vue (Maj+Z)"
+    "fitTimeline": "Ajuster l'histoire à la vue (Maj+Z)",
+    "marked": "Marquée pour relecture",
+    "markLine": "Marquer pour relecture (M)",
+    "unmarkLine": "Retirer la marque de relecture (M)",
+    "splitLine": "Couper la ligne au curseur (Ctrl+B)",
+    "splitHint": "Coupe entre deux mots, avant tout balisage",
+    "blade": "Couper la ligne à la tête de lecture (Ctrl+B)",
+    "setIn": "Définir le point d’entrée (I)",
+    "setOut": "Définir le point de sortie (O)",
+    "clearRange": "Effacer l’entrée et la sortie (Alt+X)",
+    "editKeys": "Touches d’édition : M marque la ligne pour relecture · Maj+↑/↓ marque précédente/suivante · I/O définissent l’entrée et la sortie (la lecture s’arrête à la sortie) · Alt+X les efface · Ctrl+B coupe la ligne au curseur ou à la tête de lecture · Ctrl+Z / Ctrl+Maj+Z annuler et rétablir",
+    "previousLine": "Ligne précédente (↑)",
+    "nextLine": "Ligne suivante (↓)"
   },
   "audiobook": {
     "cast": "Distribution",

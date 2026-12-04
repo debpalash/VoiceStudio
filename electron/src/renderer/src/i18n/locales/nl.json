@@ -1917,7 +1917,19 @@
     "split_sentences": "Zinnen",
     "skimOn": "Skimmen aanzetten (S)",
     "skimOff": "Skimmen uitzetten (S)",
-    "fitTimeline": "Verhaal passend maken (Shift+Z)"
+    "fitTimeline": "Verhaal passend maken (Shift+Z)",
+    "marked": "Gemarkeerd voor controle",
+    "markLine": "Markeren voor controle (M)",
+    "unmarkLine": "Controlemarkering verwijderen (M)",
+    "splitLine": "Regel splitsen bij de cursor (Ctrl+B)",
+    "splitHint": "Splitst tussen woorden, vóór eventuele opmaak",
+    "blade": "Regel splitsen bij de afspeelkop (Ctrl+B)",
+    "setIn": "In-punt instellen (I)",
+    "setOut": "Uit-punt instellen (O)",
+    "clearRange": "In en uit wissen (Alt+X)",
+    "editKeys": "Bewerkingstoetsen: M markeert de regel voor controle · Shift+↑/↓ vorige/volgende markering · I/O stellen in en uit in (afspelen stopt bij uit) · Alt+X wist ze · Ctrl+B splitst de regel bij de cursor of afspeelkop · Ctrl+Z / Ctrl+Shift+Z ongedaan maken en opnieuw",
+    "previousLine": "Vorige regel (↑)",
+    "nextLine": "Volgende regel (↓)"
   },
   "audiobook": {
     "cast": "Cast",

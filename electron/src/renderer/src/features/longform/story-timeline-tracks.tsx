@@ -8,7 +8,9 @@ import {
   type MouseEvent,
   type PointerEvent,
 } from 'react';
+import { FlagIcon } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import type { PlayRange } from './story-edit-tools';
 import {
   clipOutline,
   dropSlot,
@@ -63,9 +65,15 @@ export function TimelineTracks({
   onClip,
   peaks,
   skimming = false,
+  marked,
+  range,
   onSkim,
   onMove,
 }: {
+  /** Lines flagged for review: their clips carry a flag. */
+  marked?: ReadonlySet<string>;
+  /** The in/out range, shaded across the ruler and lanes. */
+  range?: PlayRange;
   /** Show the skimmer under the pointer and report its time. */
   skimming?: boolean;
   /** The skim position in seconds, or null when the pointer leaves the lanes. */
@@ -157,6 +165,8 @@ export function TimelineTracks({
     };
     const moveFocus = (event: KeyboardEvent<HTMLButtonElement>, id: string) => {
       const index = order.indexOf(id);
+      // Shift+↑/↓ jump between review marks (the window's handler).
+      if (event.shiftKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) return;
       // Alt+arrows move the line itself one place along the story.
       const move = latest.current.onMove;
       if (event.altKey && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {
@@ -288,6 +298,13 @@ export function TimelineTracks({
                       }}
                       onKeyDown={(event) => lanesBody.moveFocus(event, clip.id)}
                     >
+                      {marked?.has(clip.id) && (
+                        <FlagIcon
+                          aria-hidden="true"
+                          data-slot="clip-mark"
+                          className="pointer-events-none absolute top-0 left-0 z-10 size-2.5 fill-primary text-primary"
+                        />
+                      )}
                       {peaks && width >= 6 && (
                         <ClipWave
                           values={clipOutline(
@@ -380,6 +397,17 @@ export function TimelineTracks({
           </div>
         </div>
         {rows}
+        {range && (range.in !== null || range.out !== null) && (
+          <span
+            aria-hidden="true"
+            data-slot="timeline-range"
+            className="pointer-events-none absolute top-0 bottom-0 z-20 border-x-2 border-amber-400 bg-amber-400/10"
+            style={{
+              left: TRACK_LABEL_WIDTH + px(range.in ?? 0),
+              width: px((range.out ?? total) - (range.in ?? 0)),
+            }}
+          />
+        )}
         {time !== null && (
           <span
             aria-hidden="true"

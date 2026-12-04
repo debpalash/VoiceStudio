@@ -17,14 +17,14 @@ import {
   resetPlaybackClock,
 } from '@/lib/audio/playback-clock';
 import { blankLongformDraft, type Draft } from './longform-session';
+import { StoryTimeline } from './story-timeline';
 import {
   cachedPeakCount,
   focusStoryLine,
   PEAKS_CACHE_LIMIT,
-  StoryTimeline,
   trackOf,
   useRenderPeaks,
-} from './story-timeline';
+} from './story-timeline-data';
 import { StoryInspector } from './story-inspector';
 import {
   estimateLineSeconds,
