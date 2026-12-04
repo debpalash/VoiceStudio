@@ -392,6 +392,7 @@ def test_openai_dictionary_read_keeps_the_request_loop_responsive(
     assert released_while_reading == [True]
 
 
+@pytest.mark.usefixtures("asr_model_installed")
 def test_queue_native_batch_uses_the_saved_voice_dictionary_without_fallback(
     batch_env, fake_engine, saved_pronunciations, monkeypatch,
 ):

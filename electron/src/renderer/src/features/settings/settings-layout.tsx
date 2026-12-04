@@ -12,6 +12,14 @@ import { cn } from '@/lib/utils';
  */
 export const SettingsPageTitleContext = createContext<string | null>(null);
 
+/**
+ * The heading of a step that hosts settings sections outside the Settings page
+ * (the setup wizard). A section with that same title keeps its heading for
+ * screen readers only, as under a page title, without changing how other
+ * sections in the step lay out.
+ */
+export const SettingsStepTitleContext = createContext<string | null>(null);
+
 export function SettingsContent({
   children,
   fullBleed = false,
@@ -58,8 +66,10 @@ export function SettingsSection({
   onCollapse?: () => void;
 }) {
   const pageTitle = useContext(SettingsPageTitleContext);
-  const repeatsPageTitle = pageTitle === title;
-  if (pageTitle !== null && collapsible)
+  const stepTitle = useContext(SettingsStepTitleContext);
+  const repeatsPageTitle = pageTitle === title || stepTitle === title;
+  // A section named like its page is that page's body: nothing to fold away.
+  if (pageTitle !== null && collapsible && !repeatsPageTitle)
     return (
       <details
         data-slot="settings-disclosure"

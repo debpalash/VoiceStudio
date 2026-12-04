@@ -834,6 +834,24 @@
   border-radius: var(--radius);
   font-weight: 600;
 }
+.home-community-contacts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 6px;
+}
+.home-community-contact {
+  gap: 8px;
+  height: 32px;
+  padding-inline: 12px;
+  border: 1px solid color-mix(in srgb, var(--border) 80%, transparent);
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--background) 45%, transparent);
+  color: var(--foreground);
+  font-weight: 500;
+}
+.home-community-contact svg { color: var(--muted-foreground); transition: color 150ms ease-out; }
+.home-community-contact:is(:hover, :focus-visible) svg { color: var(--foreground); }
 .home-community-support img {
   width: 64px;
   height: 64px;

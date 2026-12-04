@@ -434,6 +434,7 @@ def _make_fake_batch_engine():
     return _FakeBatchEngine
 
 
+@pytest.mark.usefixtures("asr_model_installed")
 def test_batch_budget_exact_native_batch_calls(monkeypatch, tmp_path):
     """Budget: with native batching and width W, N renderable segments cost
     exactly ceil(N/W) `generate_batch` calls and ZERO per-segment `generate`
