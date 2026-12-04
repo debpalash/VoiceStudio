@@ -255,7 +255,7 @@ export function LongformPage({ mode }: { mode: Mode }) {
           }
           libraryLabel={t('projects.title')}
           onCollapsedChange={setSidebarCollapsed}
-          className="space-y-3"
+          className="space-y-1"
         >
           <BookBasics
             mode={mode}
@@ -459,7 +459,12 @@ export function LongformPage({ mode }: { mode: Mode }) {
               </div>
             )}
             {(sidebarCollapsed || mode === 'stories') && (
-              <div className="sticky bottom-0 z-10 -mx-3 mt-auto shrink-0 space-y-2">
+              <div
+                className={cn(
+                  'sticky bottom-0 z-10 mt-auto shrink-0 space-y-2',
+                  mode === 'stories' ? '-mx-6 -mb-5' : '-mx-3',
+                )}
+              >
                 {mode === 'stories' && (
                   <StoriesResultDock
                     draft={draft}

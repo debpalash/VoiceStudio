@@ -31,28 +31,32 @@ export function StorySpeed({
     // Not disabled (nor aria-disabled) as a group: that would also take the help
     // tip out of the tab order, or announce it as unavailable, while busy. The
     // controls that change the story are disabled one by one.
-    <fieldset className="grid gap-1.5 border-0 p-0">
-      <div className="flex items-baseline gap-2 text-xs font-medium text-muted-foreground">
-        <TimerIcon className="size-4 self-center" aria-hidden="true" />
-        {/* Muted like the other setting rows; the sidebar styles every legend
-            as a heading, so the legend itself is for screen readers. */}
-        <legend className="sr-only">{t('stories.global_speed')}</legend>
-        <span aria-hidden="true">{t('stories.global_speed')}</span>
-        <InfoTip text={t('stories.speedHint')} />
-        <output className="ml-auto font-mono tabular-nums text-foreground">
+    <fieldset className="grid gap-1 border-0 p-0">
+      <div className="flex min-h-7 items-center gap-2 text-xs">
+        <span className="flex min-w-[5.5rem] max-w-[45%] shrink-0 items-center gap-1.5 whitespace-nowrap text-[11px] font-medium text-muted-foreground">
+          <TimerIcon className="size-3.5 shrink-0" aria-hidden="true" />
+          {/* Muted like the other setting rows; the sidebar styles every legend
+              as a heading, so the legend itself is for screen readers. */}
+          <legend className="sr-only">{t('stories.global_speed')}</legend>
+          <span aria-hidden="true" title={t('stories.global_speed')} className="min-w-0 truncate">
+            {t('stories.global_speed')}
+          </span>
+          <InfoTip text={t('stories.speedHint')} />
+        </span>
+        <input
+          type="range"
+          {...SPEED_RANGE}
+          className="min-w-0 flex-1 accent-primary"
+          aria-label={t('stories.global_speed')}
+          title={t('stories.global_speed_hint')}
+          value={draft.globalSpeed}
+          disabled={disabled}
+          onChange={(e) => onChange({ globalSpeed: Number(e.currentTarget.value) })}
+        />
+        <output className="w-11 shrink-0 text-end font-mono text-[11px] tabular-nums text-foreground">
           {formatSpeed(draft.globalSpeed, i18n.language)}
         </output>
       </div>
-      <input
-        type="range"
-        {...SPEED_RANGE}
-        className="w-full accent-primary"
-        aria-label={t('stories.global_speed')}
-        title={t('stories.global_speed_hint')}
-        value={draft.globalSpeed}
-        disabled={disabled}
-        onChange={(e) => onChange({ globalSpeed: Number(e.currentTarget.value) })}
-      />
       {overridden > 0 ? (
         <p className="m-0 flex items-center justify-between gap-2 text-xs text-muted-foreground">
           <span className="min-w-0">
