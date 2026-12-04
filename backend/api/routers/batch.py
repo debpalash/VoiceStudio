@@ -95,7 +95,14 @@ def _batch_root() -> str:
 def _record_path(job_id: str) -> Optional[str]:
     if not _JOB_ID_RE.match(job_id or ""):
         return None
-    return os.path.join(_batch_root(), os.path.basename(f"{job_id}{_RECORD_SUFFIX}"))
+    root = _batch_root()
+    path = os.path.join(root, f"{job_id}{_RECORD_SUFFIX}")
+    # Ids reach here from request paths: the record must stay in the batch
+    # folder. The resolved path is only checked; replacing or removing works on
+    # the entry itself, so a link never redirects them to another job's record.
+    if not os.path.realpath(path).startswith(root + os.sep):
+        return None
+    return path
 
 
 def _write_record(path: str, record: dict) -> None:
@@ -539,15 +546,14 @@ async def _run_batch_pipeline_leased(job_id: str, job: dict, lease: voice_leases
         segment_transcript, assign_speakers_heuristic,
     )
 
-    # A job queued earlier, or restored after a restart, may find the speech
-    # model removed since it was accepted: fail it with the message enqueue
-    # gives, instead of letting the transcriber download the weights unasked.
-    from services.asr_backend import asr_model_missing_detail, asr_model_missing_error
-    missing = await asyncio.to_thread(asr_model_missing_error)
-    if missing is not None:
-        raise RuntimeError(asr_model_missing_detail(missing))
-
     def _transcribe():
+        # Enqueue checked the speech model, but it may have been removed since
+        # (or while the app was closed, for a restored job). Loading it now
+        # would download the weights without the user asking.
+        from services.asr_backend import asr_model_missing_detail, asr_model_missing_error
+        missing = asr_model_missing_error()
+        if missing is not None:
+            raise RuntimeError(asr_model_missing_detail(missing))
         # `load_*`, not `get_*`: the plain selector returns engines whose
         # shallow probe passed but whose deep import chain is broken, failing
         # the whole batch job at `.transcribe()` instead of degrading (#1185).
