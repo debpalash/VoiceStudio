@@ -85,8 +85,10 @@ so server-mode settings and diagnostics require an administrator API key even
 when the published port is loopback-only. That includes the runtime log
 (`GET /system/logs`), the log stream (`/system/logs/stream`), recent errors and
 the last-run crash report: they are readable only from loopback or with the
-key, because they contain host paths and crash records. Bare-server bootstrap
-discovery stays open without a key (`GET /system/info`, `GET /stats/usage`).
+key, because they contain host paths and crash records. Finished dubs, their
+transcripts and exports, and the job list (`/dub/*`, `/jobs`) likewise need a real
+tier: loopback, the key or a signed-in session, a share PIN, or a trusted
+network. Bare-server bootstrap discovery stays open without a key (`GET /system/info`, `GET /stats/usage`).
 Generate a key before using any Studio profile or `docker run` command below:
 
 ```bash

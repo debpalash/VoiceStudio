@@ -15,7 +15,7 @@ def events_client(tmp_path, monkeypatch):
     from api.routers.dub_export import router
     app = FastAPI()
     app.include_router(router)
-    client = TestClient(app)
+    client = TestClient(app, client=("127.0.0.1", 50000))
     try:
         yield client, db, job_store
     finally:
