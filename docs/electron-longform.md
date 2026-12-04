@@ -133,7 +133,7 @@ no trim; change a line's speed or add a `[pause]` instead.
 
 The **?** keyboard cheatsheet lists these keys under Stories timeline. Each
 line's gutter shows its render state: an amber dot when it sounds different
-from the last render, a red dot when its chapter failed in that render and it
+from the last render, a red dot when it was in a chapter that failed in that render, so it
 has no audio. Generate renders both; unchanged lines come from the cache. The
 timeline dock stays open or collapsed as you left it.
 

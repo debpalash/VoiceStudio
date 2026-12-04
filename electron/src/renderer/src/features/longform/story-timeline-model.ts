@@ -186,23 +186,34 @@ function spokenChapters(lines: Line[], estimates: number[]) {
 
 /**
  * Ids of spoken lines in chapters the last render failed, so they have no
- * audio. Edits elsewhere keep them marked; only when the script's chapters no
- * longer line up with the render's (one added or removed) is it unknown, and
- * none are.
+ * audio. Chapters are rebuilt from the render's own key, which lists every line
+ * it was made from in order, so a line keeps the chapter it was rendered in
+ * when it moves. Lines edited or added since are not in the key (they show as
+ * changed instead). When the rebuilt chapters do not match the render's, as
+ * after a heading was edited or removed, it is unknown, and none are marked.
  */
 export function linesInFailedChapters(
   lines: Line[],
   globalSpeed: number,
+  renderKey: string,
   chapters: readonly AudiobookRenderChapter[] | undefined,
+  voices?: VoiceContext,
 ) {
   const failed = new Set<string>();
   if (!chapters?.some((chapter) => chapter.status === 'failed')) return failed;
-  const estimates = lines.map((line) => estimateLineSeconds(line, globalSpeed));
-  const groups = spokenChapters(lines, estimates);
+  if (!renderKey.startsWith(KEY_PREFIX)) return failed;
+  const keys = renderKey.slice(KEY_PREFIX.length).split(':')[2] ?? '';
+  const current = new Map(lines.map((line) => [lineKey(line, voices), line]));
+  // A line no longer in the script was rendered: count it as spoken text.
+  const rendered = (keys ? keys.split(',') : []).map(
+    (key) => current.get(key) ?? { id: '', text: '.', profileId: null },
+  );
+  const estimates = rendered.map((line) => estimateLineSeconds(line, globalSpeed));
+  const groups = spokenChapters(rendered, estimates);
   if (groups.length !== chapters.length) return failed;
   groups.forEach((group, g) => {
     if (chapters[g].status !== 'failed') return;
-    for (const i of group) if (estimates[i] > 0) failed.add(lines[i].id);
+    for (const i of group) if (estimates[i] > 0 && rendered[i].id) failed.add(rendered[i].id);
   });
   return failed;
 }

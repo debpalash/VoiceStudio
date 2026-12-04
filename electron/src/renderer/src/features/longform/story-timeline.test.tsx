@@ -478,22 +478,33 @@ it('finds the lines of chapters the last render failed, through later edits', ()
     line('b', words(20)),
     line('c', words(20)),
   ];
+  const key = storyTimingKey(lines, 1);
   const chapters = [
     { title: 'One', status: 'done', duration_s: 8 },
     { title: 'Two', status: 'failed' },
   ];
-  expect([...linesInFailedChapters(lines, 1, chapters)]).toEqual(['b', 'c']);
-  // An edit elsewhere keeps them marked.
-  const edited = lines.map((l) => (l.id === 'a' ? { ...l, text: words(5) } : l));
-  expect([...linesInFailedChapters(edited, 1, chapters)]).toEqual(['b', 'c']);
-  // A chapter added: the render no longer lines up, so nothing is claimed.
+  const failed = (script: typeof lines, list = chapters) =>
+    [...linesInFailedChapters(script, 1, key, list)].sort();
+  const byId = (...ids: string[]) => ids.map((id) => lines.find((l) => l.id === id)!);
+  expect(failed(lines)).toEqual(['b', 'c']);
+  // An edit elsewhere keeps them marked; the edited line itself shows as changed.
+  expect(failed(lines.map((l) => (l.id === 'a' ? { ...l, text: words(5) } : l)))).toEqual([
+    'b',
+    'c',
+  ]);
+  expect(failed(lines.map((l) => (l.id === 'b' ? { ...l, text: words(5) } : l)))).toEqual(['c']);
+  // A line keeps the chapter it was rendered in when it moves across a heading.
+  expect(failed(byId('h1', 'a', 'b', 'h2', 'c'))).toEqual(['b', 'c']);
+  expect(failed(byId('h1', 'h2', 'a', 'b', 'c'))).toEqual(['b', 'c']);
+  // A chapter added after the render does not move the rendered ones.
+  expect(failed([...lines, line('h3', '# Three'), line('d', words(3))])).toEqual(['b', 'c']);
+  // A heading removed: the render's chapters can no longer be rebuilt.
+  expect(failed(byId('h1', 'a', 'b', 'c'))).toEqual([]);
+  expect(linesInFailedChapters(lines, 1, '', chapters).size).toBe(0);
   expect(
-    linesInFailedChapters([...lines, line('h3', '# Three'), line('d', words(3))], 1, chapters).size,
-  ).toBe(0);
-  expect(
-    linesInFailedChapters(lines, 1, [
+    failed(lines, [
       { title: 'One', status: 'done' },
       { title: 'Two', status: 'done' },
-    ]).size,
-  ).toBe(0);
+    ]),
+  ).toEqual([]);
 });

@@ -249,9 +249,24 @@ export function StoryEditor({
   const failedLines = useMemo(
     () =>
       draft.output
-        ? linesInFailedChapters(draft.lines, draft.globalSpeed, draft.outputChapters)
+        ? linesInFailedChapters(
+            draft.lines,
+            draft.globalSpeed,
+            draft.outputScript,
+            draft.outputChapters,
+            timingContext(draft),
+          )
         : new Set<string>(),
-    [draft.output, draft.lines, draft.globalSpeed, draft.outputChapters],
+    [
+      draft.output,
+      draft.lines,
+      draft.globalSpeed,
+      draft.outputScript,
+      draft.outputChapters,
+      draft.cast,
+      draft.voice,
+      draft.language,
+    ],
   );
   const activeId = usePlaybackValue(STORY_PLAYBACK, (clock) =>
     // Only a measured timeline says which line the audio is on.

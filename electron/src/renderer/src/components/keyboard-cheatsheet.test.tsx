@@ -9,3 +9,10 @@ it('lists the Stories timeline keys', () => {
   for (const key of ['story_play', 'story_mark', 'story_split', 'story_range', 'story_clear_range'])
     expect(screen.getByText(i18n.t(`keyboard.${key}`))).toBeTruthy();
 });
+
+it('scrolls instead of clipping in a short window', () => {
+  render(<KeyboardCheatsheet open onOpenChange={() => {}} />);
+  const dialog = screen.getByRole('dialog');
+  expect(dialog.className).toContain('max-h-[85dvh]');
+  expect(dialog.className).toContain('overflow-y-auto');
+});
