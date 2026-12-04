@@ -18,19 +18,17 @@ from __future__ import annotations
 
 import logging
 import os
-import shutil
 import tempfile
 import time
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from api.dependencies import consumer_generation, require_consumer_reads_admin_writes
 from typing import Optional
+from core.upload_copy import copy_upload
 from core.path_security import upload_suffix
 
 router = APIRouter(dependencies=[Depends(require_consumer_reads_admin_writes)])
 logger = logging.getLogger("omnivoice.capture")
-
-_UPLOAD_COPY_CHUNK = 1024 * 1024
 
 
 def _timing(value):
@@ -126,29 +124,11 @@ async def transcribe_audio(
     # Set while a worker that reads the upload may outlive this request.
     defer_tmp_cleanup = False
     try:
-        # Stream the spooled upload onto disk. `await audio.read()` kept the whole
-        # body in RAM, so a very large file could get the backend OOM-killed next
-        # to the loaded models (#4632); copy in chunks, as the dub preview does.
-        def _copy_upload() -> None:
-            audio.file.seek(0)
-            shutil.copyfileobj(audio.file, tmp, _UPLOAD_COPY_CHUNK)
-
-        copy = asyncio.ensure_future(asyncio.to_thread(_copy_upload))
+        # Closed even when the copy fails: Windows cannot delete an open file.
         try:
-            await asyncio.shield(copy)
-        except asyncio.CancelledError:
-            # The worker thread cannot be stopped: remove the partial copy once
-            # it has finished writing, not while it still holds the file open.
-            defer_tmp_cleanup = True
-
-            def _release_tmp(done) -> None:
-                if not done.cancelled():
-                    done.exception()
-                _cleanup_tmp()
-
-            copy.add_done_callback(_release_tmp)
-            raise
-        tmp.close()
+            await copy_upload(audio, tmp)
+        finally:
+            tmp.close()
 
         requested_mode = (mode or "").strip().lower()
         use_accurate = requested_mode == "accurate"

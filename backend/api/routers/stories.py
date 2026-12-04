@@ -14,6 +14,7 @@ from fastapi import APIRouter, Depends, UploadFile, File, Form, HTTPException
 from api.dependencies import consumer_generation, require_consumer_reads_admin_writes
 from fastapi.responses import Response
 
+from core.upload_copy import copy_upload
 from services.ffmpeg_utils import find_ffmpeg, spawn_subprocess
 from core.http_headers import content_disposition
 
@@ -58,12 +59,11 @@ async def stories_encode(
             detail="ffmpeg not available. Install system ffmpeg or re-run the setup.",
         )
 
-    data = await file.read()
     in_path = out_path = None
     try:
         with tempfile.NamedTemporaryFile(delete=False, suffix=".wav") as f:
-            f.write(data)
             in_path = f.name
+            await copy_upload(file, f)
         out_path = f"{in_path[:-4]}.{ext}"
         proc = await spawn_subprocess(
             ffmpeg, "-hide_banner", "-loglevel", "error", "-y",

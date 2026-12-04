@@ -11,6 +11,7 @@ import logging
 from collections import OrderedDict
 import weakref
 
+from core.upload_copy import copy_upload
 from core.render_trace import timed as _render_timed
 import threading
 import traceback
@@ -2377,7 +2378,7 @@ async def generate_speech(
         try:
             suffix = _ref_upload_suffix(ref_audio.filename)
             with tempfile.NamedTemporaryFile(delete=False, suffix=suffix) as f:
-                f.write(await ref_audio.read())
+                await copy_upload(ref_audio, f)
                 ref_audio_path = f.name
                 cleanup_ref = True
                 ref_lease = _TempReferenceLease(ref_audio_path)
