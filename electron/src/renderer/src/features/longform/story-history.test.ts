@@ -23,7 +23,11 @@ function setup(initial: Draft['lines']) {
     draft = { ...draft, lines };
     hook.rerender({ d: draft });
   };
-  return { hook, edit, current: () => draft };
+  const update = (patch: Partial<Draft>) => {
+    draft = { ...draft, ...patch };
+    hook.rerender({ d: draft });
+  };
+  return { hook, edit, update, current: () => draft };
 }
 
 it('undoes and redoes a structural edit', () => {
@@ -62,10 +66,11 @@ it('starts a fresh history when New, Open or a dub replaces the story', () => {
 });
 
 it('keeps the history through a first save, which only gives the story a project', () => {
-  const { hook, edit, current } = setup([line('a', 'One')]);
+  const { hook, edit, update, current } = setup([line('a', 'One')]);
   edit([line('a', 'One'), line('b', 'Two')]);
-  hook.rerender({ d: { ...current(), projectId: 'saved' } });
+  update({ projectId: 'saved' });
   edit([line('a', 'One'), line('b', 'Two'), line('c', 'Three')]);
+  expect(current().projectId).toBe('saved');
   act(() => hook.result.current.undo());
   act(() => hook.result.current.undo());
   expect(current().lines.map((l) => l.id)).toEqual(['a']);
