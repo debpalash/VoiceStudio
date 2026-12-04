@@ -549,7 +549,7 @@ def export_app(tmp_path, monkeypatch):
     import main as _main
     importlib.reload(_main)
     from fastapi.testclient import TestClient
-    with TestClient(_main.app) as c:
+    with TestClient(_main.app, client=("127.0.0.1", 50000)) as c:
         yield c, _dc, tmp_path
 
 

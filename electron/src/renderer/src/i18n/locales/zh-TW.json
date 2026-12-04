@@ -1902,6 +1902,7 @@
     "resizeTimeline": "調整時間軸大小",
     "transportKeys": "快速鍵：空白鍵 播放/暫停 · J 倒退 5 秒 · K 暫停 · L 播放，再按加速 · Home/End · S 瀏覽試聽 · Shift+Z 符合檢視 · 拖曳片段以移動其所在行，或選取後按 Alt+←/→",
     "lineChanged": "自上次生成後已變更",
+    "lineFailed": "未轉譯：上次轉譯中此章節失敗",
     "changedSinceRender": "自上次生成後變更的行：{{count}}",
     "inspector": "檢查器",
     "inspectorEmpty": "選取一行以編輯其說話者、聲音和語速。",
@@ -2952,7 +2953,18 @@
     "seg_merge": "與下一個片段合併",
     "seg_merge_prev": "與上一個片段合併",
     "seg_undo": "撤銷",
-    "seg_redo": "重做"
+    "seg_redo": "重做",
+    "stories": "故事時間軸",
+    "story_play": "播放或暫停",
+    "story_shuttle": "後退 5 秒 · 暫停 · 播放（再按加速）",
+    "story_lines": "上一行或下一行",
+    "story_mark": "標記此行待審閱",
+    "story_marks": "上一個或下一個標記",
+    "story_split": "在游標或播放頭處分割此行",
+    "story_range": "設定入點和出點",
+    "story_clear_range": "清除入點和出點",
+    "story_skim": "開啟或關閉瀏覽",
+    "story_fit": "讓整個故事符合檢視"
   },
   "checkpoint": {
     "timing_review": "{{count}} 個片段需要檢查時間同步",

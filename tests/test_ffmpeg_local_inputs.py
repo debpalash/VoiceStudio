@@ -296,7 +296,7 @@ def test_dub_upload_of_a_playlist_is_refused_and_never_fetched(route, recorder, 
     monkeypatch.setattr("core.tasks.task_manager.add_task", fake_add_task)
     monkeypatch.setattr(dub_pipeline, "find_ffmpeg", lambda: shutil.which("ffmpeg") or "ffmpeg")
 
-    with TestClient(app) as client:
+    with TestClient(app, client=("127.0.0.1", 50000)) as client:
         response = client.post(
             route,
             files={"video": ("clip.mp4", _playlist(base), "video/mp4")},

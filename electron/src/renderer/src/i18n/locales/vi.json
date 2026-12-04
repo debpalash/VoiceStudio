@@ -1902,6 +1902,7 @@
     "resizeTimeline": "Đổi kích thước dòng thời gian",
     "transportKeys": "Phím: Space phát/tạm dừng · J lùi 5 giây · K tạm dừng · L phát, nhấn lại để nhanh hơn · Home/End · S lướt nghe · Shift+Z vừa khung · kéo clip để di chuyển dòng, hoặc chọn clip rồi nhấn Alt+←/→",
     "lineChanged": "Đã thay đổi kể từ lần tạo gần nhất",
+    "lineFailed": "Chưa kết xuất: chương của dòng này lỗi ở lần kết xuất trước",
     "changedSinceRender": "Số dòng đã thay đổi kể từ lần tạo gần nhất: {{count}}",
     "inspector": "Trình kiểm tra",
     "inspectorEmpty": "Chọn một dòng để sửa người nói, giọng và tốc độ.",
@@ -2952,7 +2953,18 @@
     "seg_merge": "Hợp nhất với phân đoạn tiếp theo",
     "seg_merge_prev": "Hợp nhất với phân đoạn trước đó",
     "seg_undo": "Hoàn tác",
-    "seg_redo": "Làm lại"
+    "seg_redo": "Làm lại",
+    "stories": "Dòng thời gian Truyện",
+    "story_play": "Phát hoặc tạm dừng",
+    "story_shuttle": "Lùi 5 giây · tạm dừng · phát (nhấn lại để nhanh hơn)",
+    "story_lines": "Dòng trước hoặc sau",
+    "story_mark": "Đánh dấu dòng để xem lại",
+    "story_marks": "Dấu trước hoặc sau",
+    "story_split": "Tách dòng tại con trỏ hoặc đầu phát",
+    "story_range": "Đặt điểm vào và ra",
+    "story_clear_range": "Xóa điểm vào và ra",
+    "story_skim": "Bật hoặc tắt nghe lướt",
+    "story_fit": "Vừa toàn bộ truyện"
   },
   "checkpoint": {
     "timing_review": "{{count}} đoạn cần kiểm tra thời gian",

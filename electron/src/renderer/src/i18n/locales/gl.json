@@ -2095,6 +2095,7 @@
     "resizeTimeline": "Cambiar o tamaño da liña de tempo",
     "transportKeys": "Teclas: Espazo reproducir/pausa · J atrás 5 s · K pausa · L reproducir, outra vez máis rápido · Inicio/Fin · S skimming · Maiús+Z axustar · arrastra un clip para mover a súa liña, ou selecciónao e preme Alt+←/→",
     "lineChanged": "Cambiada desde a última xeración",
+    "lineFailed": "Sen renderizar: o seu capítulo fallou no último renderizado",
     "changedSinceRender": "Liñas cambiadas desde a última xeración: {{count}}",
     "inspector": "Inspector",
     "inspectorEmpty": "Selecciona unha liña para editar o seu falante, voz e velocidade.",
@@ -3040,7 +3041,18 @@
     "seg_merge": "Combina co seguinte segmento",
     "seg_merge_prev": "Combina co segmento anterior",
     "seg_undo": "Desfacer",
-    "seg_redo": "Refacer"
+    "seg_redo": "Refacer",
+    "stories": "Liña de tempo de Historias",
+    "story_play": "Reproducir ou pausar",
+    "story_shuttle": "Atrás 5 s · pausa · reproducir (outra vez para máis rápido)",
+    "story_lines": "Liña anterior ou seguinte",
+    "story_mark": "Marcar a liña para revisar",
+    "story_marks": "Marca anterior ou seguinte",
+    "story_split": "Dividir a liña no cursor ou no cabezal",
+    "story_range": "Fixar entrada e saída",
+    "story_clear_range": "Borrar entrada e saída",
+    "story_skim": "Activar ou desactivar o varrido",
+    "story_fit": "Axustar a historia á vista"
   },
   "checkpoint": {
     "timing_review": "{{count}} segmentos necesitan revisión de tempo",

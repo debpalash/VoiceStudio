@@ -50,7 +50,7 @@ def test_stems_zip_uses_the_same_retimed_background_as_playback(export_module, m
     monkeypatch.setattr(module, "_optional_dub_artifact", lambda value, *a: value)
     prepare = AsyncMock(return_value=str(fitted_bed))
     monkeypatch.setattr(module, "_preserved_background", prepare)
-    with TestClient(module.test_app) as client:
+    with TestClient(module.test_app, client=("127.0.0.1", 50000)) as client:
         response = client.get("/dub/export-stems/job", params={"lang": "de"})
     assert response.status_code == 200
     with zipfile.ZipFile(io.BytesIO(response.content)) as archive:
@@ -69,7 +69,7 @@ def test_stems_without_separated_background_still_export_vocals(export_module, m
     monkeypatch.setattr(module, "_dub_artifact", lambda value, *a, **kw: value)
     prepare = AsyncMock()
     monkeypatch.setattr(module, "_preserved_background", prepare)
-    with TestClient(module.test_app) as client:
+    with TestClient(module.test_app, client=("127.0.0.1", 50000)) as client:
         response = client.get("/dub/export-stems/job", params={"lang": "de"})
     assert response.status_code == 200
     with zipfile.ZipFile(io.BytesIO(response.content)) as archive:
@@ -111,7 +111,7 @@ def test_stems_use_selected_tracks_strategy_after_another_language_is_generated(
     # the expensive audio renderer is replaced at its output boundary.
     renderer = AsyncMock(return_value=str(fitted))
     monkeypatch.setattr(dub_background, "surgical_background", renderer)
-    with TestClient(module.test_app) as client:
+    with TestClient(module.test_app, client=("127.0.0.1", 50000)) as client:
         response = client.get("/dub/export-stems/job", params={"lang": "de"})
     assert response.status_code == 200
     with zipfile.ZipFile(io.BytesIO(response.content)) as archive:
@@ -384,7 +384,7 @@ def test_copied_zip_snapshot_retries_after_a_publication(export_module, monkeypa
         return result
 
     monkeypatch.setattr(module.shutil, "copyfile", copy_then_publish)
-    with TestClient(module.test_app) as client:
+    with TestClient(module.test_app, client=("127.0.0.1", 50000)) as client:
         response = client.get("/dub/export-segments/job", params={"lang": "de"})
     assert response.status_code == expected
     if expected == 200:

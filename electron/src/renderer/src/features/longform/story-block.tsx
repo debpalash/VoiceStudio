@@ -76,6 +76,7 @@ export function StoryBlock({
   start,
   active = false,
   changed = false,
+  failed = false,
   previewing,
   previewUrl,
   inputRef,
@@ -106,6 +107,8 @@ export function StoryBlock({
   active?: boolean;
   /** The line sounds different from the last render (edited, re-cast or added since). */
   changed?: boolean;
+  /** In a chapter the last render failed: the line has no audio yet. */
+  failed?: boolean;
   previewing: boolean;
   previewUrl: string | null;
   inputRef: (node: HTMLTextAreaElement | null) => void;
@@ -326,6 +329,15 @@ export function StoryBlock({
       )}
       {!heading && (
         <div className="flex min-w-0 items-start gap-2 pt-px">
+          {failed && !changed && (
+            <span
+              role="img"
+              data-slot="line-failed"
+              aria-label={t('stories.lineFailed')}
+              title={t('stories.lineFailed')}
+              className="absolute start-2 top-[0.7rem] size-1.5 rounded-full bg-destructive"
+            />
+          )}
           {changed && (
             <span
               role="img"

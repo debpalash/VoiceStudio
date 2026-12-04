@@ -42,6 +42,7 @@ import {
   clipOutline,
   estimateLineSeconds,
   linesChangedSinceRender,
+  linesInFailedChapters,
   REACTION_SECONDS,
   storyTimingKey,
   timingContext,
@@ -49,7 +50,11 @@ import {
 
 const words = (n: number) => Array.from({ length: n }, () => 'word').join(' ');
 
-afterEach(() => resetPlaybackClock(STORY_PLAYBACK));
+afterEach(() => {
+  resetPlaybackClock(STORY_PLAYBACK);
+  // Collapsing the dock is remembered; the next test starts with it open.
+  localStorage.removeItem('voicestudio.stories.timelineOpen');
+});
 
 it('estimates each line from its words and speed, skipping chapter headings', () => {
   const lines: Draft['lines'] = [
@@ -448,4 +453,58 @@ it('draws the render waveform in clips once their timing matches the audio', asy
     expect.objectContaining({ signal: expect.any(AbortSignal) }),
   );
   expect(container.querySelectorAll('[data-slot="clip-wave"]')).toHaveLength(2);
+});
+
+it('remembers whether the dock was left open or collapsed', () => {
+  localStorage.removeItem('voicestudio.stories.timelineOpen');
+  const draft = blankLongformDraft();
+  draft.lines = [{ id: 'a', text: words(10), profileId: null }];
+  const resize = () => screen.queryByRole('separator', { name: i18n.t('stories.resizeTimeline') });
+  const { unmount } = render(<StoryTimeline draft={draft} src={null} />);
+  expect(resize()).not.toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: i18n.t('stories.hideTimeline') }));
+  expect(resize()).toBeNull();
+  unmount();
+  render(<StoryTimeline draft={draft} src={null} />);
+  expect(resize()).toBeNull();
+  localStorage.removeItem('voicestudio.stories.timelineOpen');
+});
+
+it('finds the lines of chapters the last render failed, through later edits', () => {
+  const lines = [
+    line('h1', '# One'),
+    line('a', words(20)),
+    line('h2', '# Two'),
+    line('b', words(20)),
+    line('c', words(20)),
+  ];
+  const key = storyTimingKey(lines, 1);
+  const chapters = [
+    { title: 'One', status: 'done', duration_s: 8 },
+    { title: 'Two', status: 'failed' },
+  ];
+  const failed = (script: typeof lines, list = chapters) =>
+    [...linesInFailedChapters(script, 1, key, list)].sort();
+  const byId = (...ids: string[]) => ids.map((id) => lines.find((l) => l.id === id)!);
+  expect(failed(lines)).toEqual(['b', 'c']);
+  // An edit elsewhere keeps them marked; the edited line itself shows as changed.
+  expect(failed(lines.map((l) => (l.id === 'a' ? { ...l, text: words(5) } : l)))).toEqual([
+    'b',
+    'c',
+  ]);
+  expect(failed(lines.map((l) => (l.id === 'b' ? { ...l, text: words(5) } : l)))).toEqual(['c']);
+  // A line keeps the chapter it was rendered in when it moves across a heading.
+  expect(failed(byId('h1', 'a', 'b', 'h2', 'c'))).toEqual(['b', 'c']);
+  expect(failed(byId('h1', 'h2', 'a', 'b', 'c'))).toEqual(['b', 'c']);
+  // A chapter added after the render does not move the rendered ones.
+  expect(failed([...lines, line('h3', '# Three'), line('d', words(3))])).toEqual(['b', 'c']);
+  // A heading removed: the render's chapters can no longer be rebuilt.
+  expect(failed(byId('h1', 'a', 'b', 'c'))).toEqual([]);
+  expect(linesInFailedChapters(lines, 1, '', chapters).size).toBe(0);
+  expect(
+    failed(lines, [
+      { title: 'One', status: 'done' },
+      { title: 'Two', status: 'done' },
+    ]),
+  ).toEqual([]);
 });

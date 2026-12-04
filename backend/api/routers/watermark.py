@@ -14,6 +14,7 @@ from api.dependencies import consumer_generation, require_consumer_reads_admin_w
 # degrades to soundfile/ffmpeg when torchaudio is unusable.
 
 from services.watermark import detect_watermark, is_enabled, _check_available
+from core.upload_copy import copy_upload
 from core.prefs import get as pref_get, set_ as pref_set
 from core.public_errors import public_failure
 
@@ -48,8 +49,7 @@ async def detect_audio_watermark(file: UploadFile = File(...)):
     # Write to temp file for torchaudio to load
     try:
         with tempfile.NamedTemporaryFile(suffix=ext, delete=False) as tmp:
-            content = await file.read()
-            tmp.write(content)
+            await copy_upload(file, tmp)
             tmp_path = tmp.name
 
         from services.audio_io import load_audio

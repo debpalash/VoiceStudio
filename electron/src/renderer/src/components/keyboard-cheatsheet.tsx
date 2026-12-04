@@ -1,4 +1,4 @@
-import { CommandIcon, KeyboardIcon, ScissorsIcon } from 'lucide-react';
+import { AudioWaveformIcon, CommandIcon, KeyboardIcon, ScissorsIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { isMac } from '@/components/bridge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -18,6 +18,7 @@ export function KeyboardCheatsheet({
 }) {
   const { t } = useTranslation();
   const modifier = isMac() ? '⌘' : 'Ctrl';
+  const option = isMac() ? '⌥' : 'Alt';
   const sections: Array<{
     title: string;
     icon: typeof CommandIcon;
@@ -44,11 +45,31 @@ export function KeyboardCheatsheet({
         { keys: [modifier, 'Shift', 'Z'], label: t('keyboard.seg_redo') },
       ],
     },
+    {
+      // Outside text fields, as in an editing suite.
+      title: t('keyboard.stories'),
+      icon: AudioWaveformIcon,
+      shortcuts: [
+        { keys: ['Space'], label: t('keyboard.story_play') },
+        { keys: ['J', 'K', 'L'], label: t('keyboard.story_shuttle') },
+        { keys: ['↑', '↓'], label: t('keyboard.story_lines') },
+        { keys: ['M'], label: t('keyboard.story_mark') },
+        { keys: ['Shift', '↑', '↓'], label: t('keyboard.story_marks') },
+        { keys: [modifier, 'B'], label: t('keyboard.story_split') },
+        { keys: ['I', 'O'], label: t('keyboard.story_range') },
+        { keys: [option, 'X'], label: t('keyboard.story_clear_range') },
+        { keys: ['S'], label: t('keyboard.story_skim') },
+        { keys: ['Shift', 'Z'], label: t('keyboard.story_fit') },
+      ],
+    },
   ];
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-2xl gap-5 p-5" aria-describedby={undefined}>
+      <DialogContent
+        className="max-h-[85dvh] max-w-2xl gap-5 overflow-y-auto p-5"
+        aria-describedby={undefined}
+      >
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2 text-base">
             <span className="flex size-8 items-center justify-center rounded-lg bg-primary/10 text-primary">

@@ -252,6 +252,45 @@ def test_consumer_generation_guard_behaviour(monkeypatch):
     assert client.delete("/thing/x").status_code == 403
 
 
+def test_dub_guard_never_exempts_a_bare_server_caller(monkeypatch):
+    """Server mode must not hand an anonymous caller stored recordings.
+
+    `require_consumer` deliberately exempts a credential-free caller when the
+    process runs in server mode (the Docker image's marker) and no admin
+    credential is configured, so the operator's own browser behind Docker's NAT
+    keeps working. That exemption cannot tell the operator's browser from an
+    anonymous LAN peer, and a bare `docker run` has neither an API key nor a PIN,
+    so the reads that return recorded audio, transcripts and stored job rows use
+    the variant without it. Ordinary metadata reads keep the exemption.
+    """
+    from fastapi import APIRouter, Depends, FastAPI
+    from fastapi.testclient import TestClient
+
+    from api import dependencies as deps
+
+    monkeypatch.setenv("OMNIVOICE_SERVER_MODE", "1")
+    monkeypatch.delenv("OMNIVOICE_API_KEY", raising=False)
+
+    app = FastAPI()
+    metadata_router = APIRouter(dependencies=[Depends(deps.require_consumer)])
+    content_router = APIRouter(dependencies=[Depends(deps.require_consumer_credential)])
+
+    @metadata_router.get("/engines")
+    def engines():
+        return {"ok": True}
+
+    @content_router.get("/dub/history")
+    def dub_history():
+        return {"ok": True}
+
+    app.include_router(metadata_router)
+    app.include_router(content_router)
+    client = TestClient(app, client=("10.0.0.7", 50000))
+
+    assert client.get("/engines").status_code == 200
+    assert client.get("/dub/history").status_code == 403
+
+
 def test_openai_compat_router_uses_consumer_gate():
     """The /v1 audio routes are the documented consumption surface for PIN and
     trusted-network clients, so the router stays on require_consumer rather

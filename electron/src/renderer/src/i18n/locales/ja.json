@@ -1902,6 +1902,7 @@
     "resizeTimeline": "タイムラインのサイズを変更",
     "transportKeys": "キー: Space 再生/一時停止 · J 5秒戻る · K 一時停止 · L 再生、もう一度で速く · Home/End · S スキミング · Shift+Z 全体表示 · クリップをドラッグして行を移動、または選択して Alt+←/→",
     "lineChanged": "前回の生成以降に変更",
+    "lineFailed": "未レンダリング: 前回のレンダリングでこの章が失敗しました",
     "changedSinceRender": "前回の生成以降に変更された行: {{count}}",
     "inspector": "インスペクター",
     "inspectorEmpty": "行を選択すると、話者・声・速度を編集できます。",
@@ -2952,7 +2953,18 @@
     "seg_merge": "次のセグメントと結合",
     "seg_merge_prev": "前のセグメントと結合",
     "seg_undo": "元に戻す",
-    "seg_redo": "やり直し"
+    "seg_redo": "やり直し",
+    "stories": "ストーリーのタイムライン",
+    "story_play": "再生または一時停止",
+    "story_shuttle": "5 秒戻る · 一時停止 · 再生 (もう一度で高速)",
+    "story_lines": "前または次の行",
+    "story_mark": "行をレビュー用にマーク",
+    "story_marks": "前または次のマーク",
+    "story_split": "カーソルまたは再生ヘッドの位置で行を分割",
+    "story_range": "イン点とアウト点を設定",
+    "story_clear_range": "イン点とアウト点を消去",
+    "story_skim": "スキミングのオン/オフ",
+    "story_fit": "ストーリー全体を表示"
   },
   "checkpoint": {
     "timing_review": "{{count}} 個のセグメントでタイミングの確認が必要です",
