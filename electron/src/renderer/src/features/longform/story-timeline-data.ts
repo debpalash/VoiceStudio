@@ -21,6 +21,23 @@ export const MIN_HEIGHT = 72;
 export const MAX_HEIGHT = 480;
 const DEFAULT_HEIGHT = 224;
 
+const OPEN_KEY = 'voicestudio.stories.timelineOpen';
+/** Whether the dock was left open (the default) or collapsed. */
+export function readTimelineOpen() {
+  try {
+    return localStorage.getItem(OPEN_KEY) !== '0';
+  } catch {
+    return true;
+  }
+}
+export function saveTimelineOpen(open: boolean) {
+  try {
+    localStorage.setItem(OPEN_KEY, open ? '1' : '0');
+  } catch {
+    // Storage unavailable: the choice still applies for this session.
+  }
+}
+
 /** The dock's saved track-area height, clamped to what fits. */
 export function readHeight() {
   try {

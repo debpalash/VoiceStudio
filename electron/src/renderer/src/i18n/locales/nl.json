@@ -1902,6 +1902,7 @@
     "resizeTimeline": "Tijdlijn vergroten of verkleinen",
     "transportKeys": "Toetsen: Spatie afspelen/pauze · J 5 s terug · K pauze · L afspelen, nogmaals sneller · Home/End · S skimmen · Shift+Z passend · sleep een clip om de regel te verplaatsen, of selecteer hem en druk op Alt+←/→",
     "lineChanged": "Gewijzigd sinds de laatste generatie",
+    "lineFailed": "Niet gerenderd: het hoofdstuk mislukte bij de laatste render",
     "changedSinceRender": "Regels gewijzigd sinds de laatste generatie: {{count}}",
     "inspector": "Inspector",
     "inspectorEmpty": "Selecteer een regel om spreker, stem en snelheid te bewerken.",
@@ -2952,7 +2953,18 @@
     "seg_merge": "Samenvoegen met het volgende segment",
     "seg_merge_prev": "Samenvoegen met het vorige segment",
     "seg_undo": "Ongedaan maken",
-    "seg_redo": "Opnieuw uitvoeren"
+    "seg_redo": "Opnieuw uitvoeren",
+    "stories": "Tijdlijn van verhalen",
+    "story_play": "Afspelen of pauzeren",
+    "story_shuttle": "5 s terug · pauze · afspelen (nogmaals voor sneller)",
+    "story_lines": "Vorige of volgende regel",
+    "story_mark": "Regel markeren voor controle",
+    "story_marks": "Vorige of volgende markering",
+    "story_split": "Regel splitsen bij de cursor of afspeelkop",
+    "story_range": "In- en uitpunt instellen",
+    "story_clear_range": "In en uit wissen",
+    "story_skim": "Skimmen aan of uit",
+    "story_fit": "Verhaal passend weergeven"
   },
   "checkpoint": {
     "timing_review": "{{count}} segmenten vereisen controle van de timing",
