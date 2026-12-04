@@ -120,8 +120,9 @@ the field's own undo. Opening another story starts a fresh history.
 Editing tools follow Final Cut's keys outside text fields. **M** marks the
 current line for review (the line under the playhead of a measured render, else
 the selected line); marked lines show a flag in the script and on their clip,
-and Shift+↑/↓ jump between them. Marks save with the draft and the project and
-are never sent to the render. **Ctrl/⌘+B** splits a line in two: at the text
+and Shift+↑/↓ jump between them. Merging lines keeps a review mark if either
+input line was marked. Marks save with the draft and the project and are never
+sent to the render. **Ctrl/⌘+B** splits a line in two: at the text
 cursor inside a line, or at the playhead on the timeline, as far through the
 line's words as the playhead is through its clip. A split falls between words,
 and only before the line's first inline tag, because each line starts with its

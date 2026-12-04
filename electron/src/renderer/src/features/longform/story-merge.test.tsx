@@ -254,3 +254,32 @@ it('locks merging while the editor is busy and keeps the button keyboard focusab
   fireEvent.click(mergeButton(), { detail: 0 });
   expect(longformSession.state.drafts.stories.lines).toHaveLength(1);
 });
+
+
+it.each([
+  [false, true],
+  [true, false],
+  [true, true],
+  [false, false],
+])('preserves review marks when merging (%s, %s)', (firstMarked, nextMarked) => {
+  editLongform(
+    'stories',
+    draftWith([
+      line('first', 'First.', firstMarked ? { marked: true } : {}),
+      line('second', 'Second.', nextMarked ? { marked: true } : {}),
+    ]),
+  );
+  render(<Editor />);
+  fireEvent.click(mergeButton());
+
+  const expectedMark = firstMarked || nextMarked ? true : undefined;
+  expect(longformSession.state.drafts.stories.lines).toEqual([
+    line('first', 'First.\nSecond.', expectedMark ? { marked: true } : {}),
+  ]);
+  expect(screen.queryAllByRole('img', { name: i18n.t('stories.marked') })).toHaveLength(
+    expectedMark ? 1 : 0,
+  );
+  flushLongformSessionPersistence();
+  const saved = JSON.parse(localStorage.getItem('voicestudio.longform.v1')!).stories;
+  expect(saved.lines[0].marked).toBe(expectedMark);
+});

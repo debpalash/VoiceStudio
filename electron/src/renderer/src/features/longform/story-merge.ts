@@ -24,7 +24,11 @@ export function mergeStoryLineWithNext(lines: Line[], id: string): Line[] | null
   const reset = first.text.includes('[') || next.text.includes('[') ? '[voice:]' : '';
   return [
     ...lines.slice(0, index),
-    { ...first, text: `${first.text}\n${reset}${next.text}` },
+    {
+      ...first,
+      ...(next.marked ? { marked: true } : {}),
+      text: `${first.text}\n${reset}${next.text}`,
+    },
     ...lines.slice(index + 2),
   ];
 }
