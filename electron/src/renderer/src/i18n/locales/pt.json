@@ -526,6 +526,7 @@
     "clear_title": "Limpar tudo",
     "empty_title": "Ainda não há transcrições",
     "capture": "Iniciar ditado",
+    "upload_media": "Carregar áudio ou vídeo",
     "capture_failed": "Não foi possível iniciar o ditado. Verifique o acesso ao microfone e tente novamente.",
     "empty_search_title": "Nenhuma transcrição correspondente",
     "copy": "Copiar",

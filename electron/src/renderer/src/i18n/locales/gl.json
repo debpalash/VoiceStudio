@@ -959,6 +959,7 @@
     "clear_title": "Borrar todo",
     "empty_title": "Aínda non se gardou ningunha transcrición",
     "capture": "Comeza o ditado",
+    "upload_media": "Cargar audio ou vídeo",
     "capture_failed": "Non se puido iniciar o ditado. Comproba o acceso ao micrófono e téntao de novo.",
     "empty_search_title": "Non hai transcricións coincidentes",
     "copy": "Copiar",

@@ -65,7 +65,7 @@ async def transcribe_audio(
     """Transcribe an audio file to text.
 
     Args:
-        audio: The audio file to transcribe.
+        audio: The audio or video file to transcribe (a video's audio track is used).
         language: Optional language hint (not currently used; auto-detected).
         model: Whisper model size (legacy; ignored in dual-mode architecture).
         mode: 'fast' (default) uses MLX Turbo for speed; 'accurate' uses

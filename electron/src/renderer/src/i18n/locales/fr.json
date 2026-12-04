@@ -526,6 +526,7 @@
     "clear_title": "Tout effacer",
     "empty_title": "Aucune transcription pour l'instant",
     "capture": "Démarrer la dictée",
+    "upload_media": "Importer un audio ou une vidéo",
     "capture_failed": "Impossible de démarrer la dictée. Vérifiez l’accès au microphone, puis réessayez.",
     "empty_search_title": "Aucune transcription correspondante",
     "copy": "Copier",

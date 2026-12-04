@@ -536,6 +536,7 @@
     "clear_title": "Wyczyść wszystko",
     "empty_title": "Nie ma jeszcze transkrypcji",
     "capture": "Rozpocznij dyktowanie",
+    "upload_media": "Prześlij dźwięk lub wideo",
     "capture_failed": "Nie udało się rozpocząć dyktowania. Sprawdź dostęp do mikrofonu i spróbuj ponownie.",
     "empty_search_title": "Brak pasujących transkrypcji",
     "copy": "Kopiuj",
