@@ -61,7 +61,7 @@ sudo apt-get install -y \
 ```
 
 See the [Linux source-build guide](../docs/install/linux.md#building-from-source)
-for Fedora and Arch packages.
+for Fedora, openSUSE and Arch packages.
 
 ### Clone & Run
 

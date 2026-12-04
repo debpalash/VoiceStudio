@@ -32,7 +32,13 @@ cmake --build build --config Release --parallel
 
 On Linux, install the build tools and Vulkan headers first (on Ubuntu or
 Debian: `sudo apt install build-essential git libvulkan-dev glslc zlib1g-dev
-ca-certificates`), then run the same `git` and `cmake` commands in a terminal.
+ca-certificates`; on openSUSE: `sudo zypper install gcc-c++ make cmake git
+vulkan-devel shaderc zlib-devel ca-certificates`). The runtime needs a C++20
+compiler, and Leap 15.6's default `gcc-c++` is GCC 7: on Leap 15.6, also run
+`sudo zypper install gcc14-c++` and `export CC=gcc-14 CXX=g++-14` before the
+first `cmake` command (CMake keeps the compiler it first found, so delete an
+existing `build` folder first). Then run the same `git` and `cmake` commands in
+a terminal.
 The project needs CMake 3.28 or newer; Ubuntu 22.04 and Debian 12 ship older
 versions, so install a current one with `pipx install cmake` (or Kitware's APT
 repository) and check `cmake --version` before configuring.
