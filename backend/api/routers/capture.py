@@ -24,6 +24,7 @@ import time
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from api.dependencies import consumer_generation, require_consumer_reads_admin_writes
 from typing import Optional
+from core.upload_copy import copy_upload
 from core.path_security import upload_suffix
 
 router = APIRouter(dependencies=[Depends(require_consumer_reads_admin_writes)])
@@ -117,9 +118,11 @@ async def transcribe_audio(
     # Set while a worker that reads the upload may outlive this request.
     defer_tmp_cleanup = False
     try:
-        content = await audio.read()
-        tmp.write(content)
-        tmp.close()
+        # Closed even when the copy fails: Windows cannot delete an open file.
+        try:
+            await copy_upload(audio, tmp)
+        finally:
+            tmp.close()
 
         requested_mode = (mode or "").strip().lower()
         use_accurate = requested_mode == "accurate"
