@@ -477,14 +477,6 @@ export function StoryTimeline({
       if (!action || !media) return;
       event.preventDefault();
       if (action === 'toggle') {
-        // With a range set, play starts at its in point from outside it.
-        const { in: from, out: to } = view.current.edit.range;
-        if (
-          media.paused &&
-          from !== null &&
-          (media.currentTime < from || (to !== null && media.currentTime >= to))
-        )
-          media.currentTime = from;
         if (media.paused) void media.play().catch(() => {});
         else void media.pause();
       } else if (action === 'pause') {
@@ -510,6 +502,20 @@ export function StoryTimeline({
     return () => window.removeEventListener('keydown', onKey);
   }, []);
 
+  // However playback starts (Space, L, the play button), from outside the range
+  // it starts at the range's start: the in point, or 0 with only an out point.
+  useEffect(() => {
+    const media = player.current as (MediaPlayerInstance & EventTarget) | null;
+    if (!media?.addEventListener) return;
+    const onPlay = () => {
+      const { in: from, out: to } = view.current.edit.range;
+      const now = media.currentTime;
+      if ((from !== null && now < from) || (to !== null && now >= to))
+        media.currentTime = from ?? 0;
+    };
+    media.addEventListener('play', onPlay);
+    return () => media.removeEventListener('play', onPlay);
+  }, [src]);
   // Playback stops at the out point, as editing suites play a marked range.
   useEffect(() => {
     const media = player.current;

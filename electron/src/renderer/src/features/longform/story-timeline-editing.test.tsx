@@ -3,6 +3,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import i18n from '@/i18n';
 
 const media = vi.hoisted(() => ({
+  events: new EventTarget(),
+  addEventListener(type: string, listener: EventListener) {
+    this.events.addEventListener(type, listener);
+  },
+  removeEventListener(type: string, listener: EventListener) {
+    this.events.removeEventListener(type, listener);
+  },
   paused: true,
   currentTime: 0,
   duration: 30,
@@ -48,7 +55,7 @@ class FakeAudio {
 const words = (n: number) => Array.from({ length: n }, () => 'word').join(' ');
 
 /** Narrator reads a (0–10 s) and c (20–30 s), Mara reads b (10–20 s), all rendered. */
-function renderedStory(onMoveLine = vi.fn()) {
+function renderedStory(onMoveLine = vi.fn(), marked: string[] = []) {
   const draft = blankLongformDraft();
   draft.cast = [
     { id: 'narrator', name: 'Narrator', profileId: null },
@@ -59,6 +66,7 @@ function renderedStory(onMoveLine = vi.fn()) {
     { id: 'b', text: words(10), profileId: null, character: 'mara' },
     { id: 'c', text: words(10), profileId: null, character: 'narrator' },
   ];
+  for (const line of draft.lines) if (marked.includes(line.id)) line.marked = true;
   draft.output = 'story.m4b';
   draft.outputScript = storyTimingKey(draft.lines, 1, timingContext(draft));
   draft.outputChapters = [{ title: '', status: 'done', duration_s: 30 }];
@@ -258,5 +266,37 @@ describe('line steps', () => {
     // A 0.1 s pause-only line at 5 s, then the next line at 5.1 s.
     expect(lineStep([0, 5, 5.1, 8], 5.1, -1)).toBe(5);
     expect(lineStep([0, 5, 5.1, 8], 5, -1)).toBe(0);
+  });
+});
+
+describe('in and out points', () => {
+  const startPlaying = () => media.events.dispatchEvent(new Event('play'));
+
+  it('starts playback at the in point from before it, however play was pressed', () => {
+    renderedStory();
+    media.currentTime = 10;
+    fireEvent.keyDown(document.body, { key: 'i', code: 'KeyI' });
+    media.currentTime = 0;
+    startPlaying();
+    expect(media.currentTime).toBe(10);
+  });
+
+  it('starts from 0 when only an out point is set and the playhead is past it', () => {
+    renderedStory();
+    media.currentTime = 10;
+    fireEvent.keyDown(document.body, { key: 'o', code: 'KeyO' });
+    media.currentTime = 12;
+    startPlaying();
+    expect(media.currentTime).toBe(0);
+  });
+
+  it('jumps to the next review mark with Shift+↓ even from a focused clip', () => {
+    const { clip } = renderedStory(vi.fn(), ['c']);
+    media.currentTime = 1;
+    clip('a').focus();
+    fireEvent.keyDown(clip('a'), { key: 'ArrowDown', shiftKey: true });
+    // Line c starts at 20 s; the clip's own arrow handling would have moved focus to b.
+    expect(getPlaybackSeek(STORY_PLAYBACK)?.time).toBeCloseTo(20);
+    expect(document.activeElement).toBe(clip('a'));
   });
 });

@@ -2112,7 +2112,7 @@
     "markLine": "Marcar para revisar (M)",
     "unmarkLine": "Quitar a marca de revisión (M)",
     "splitLine": "Dividir a liña no cursor (Ctrl+B)",
-    "splitHint": "Divide entre palabras, antes de calquera marcado",
+    "splitHint": "Divide entre palabras, antes de calquera marcaxe",
     "blade": "Dividir a liña no cabezal (Ctrl+B)",
     "setIn": "Fixar punto de entrada (I)",
     "setOut": "Fixar punto de saída (O)",

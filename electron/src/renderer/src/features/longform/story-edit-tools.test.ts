@@ -4,6 +4,7 @@ import {
   bladeIndex,
   nextMarked,
   setRangeEnd,
+  splitGaps,
   splitIndex,
   splitStoryLine,
   toggleMark,
@@ -25,8 +26,10 @@ it('splits at the word gap nearest the caret', () => {
 it('refuses splits that would leave a half empty or move text out of a markup scope', () => {
   expect(splitIndex('Single', 3)).toBeNull();
   expect(splitIndex('# Chapter one', 5)).toBeNull();
-  // After [slow] the text is slowed; a new line would reset that.
-  expect(splitIndex('Say [slow]this part[/slow] now', 20)).toBeNull();
+  // After [slow] the text is slowed; a new line would reset that, so the split
+  // falls at the last gap before the tag, and a line starting with one has none.
+  expect(splitIndex('Say [slow]this part[/slow] now', 20)).toBe(3);
+  expect(splitIndex('[slow]this part[/slow] now', 12)).toBeNull();
   // Before the first tag nothing is in scope yet, so the split is safe.
   expect(splitIndex('Plain start then [slow]slow[/slow]', 5)).toBe(5);
 });
@@ -95,4 +98,18 @@ it('maps the editing keys, leaving them to text fields', () => {
   expect(key('b', { ctrlKey: true })).toBe('blade');
   expect(key('b', { metaKey: true })).toBe('blade');
   expect(key('m', {}, document.createElement('textarea'))).toBeNull();
+});
+
+it('never turns spoken words into a chapter heading', () => {
+  expect(splitIndex('Read # Chapter one', 4)).not.toBe(4);
+  expect(splitGaps('Hello # Chapter').every(([s]) => s !== 5)).toBe(true);
+});
+
+it('keeps the gap the blade chose across runs of spaces and leading indents', () => {
+  const text = 'one          two three four';
+  expect(text.slice(0, splitIndex(text, bladeIndex(text, 0.25))!).trim()).toBe('one');
+  // An indented line still has an allowed split, so its action is enabled.
+  expect(splitGaps('  Hello there friend').length).toBeGreaterThan(0);
+  // A caret after markup splits at the last gap before it.
+  expect(splitIndex('Hi [slow]there friend now', 25)).toBe(2);
 });

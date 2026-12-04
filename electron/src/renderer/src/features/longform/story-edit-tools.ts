@@ -2,23 +2,39 @@ import { isChapterLine } from '@shared/utils/storyExport';
 import type { Line } from './longform-session';
 
 /**
- * Where a split at `at` (a caret index) really falls: the nearest gap between
- * words, or null when either half would be empty, the line is a chapter
- * heading, or markup comes before that point. Every line starts with its
- * markup scopes reset, so moving text that follows a `[voice:]`, `[emotion:]`,
- * `[slow]` or other tag into a new line would change how it sounds; text before
- * the first tag has no scope to lose.
+ * The places a line can be split: gaps between words (as [start, end] spans)
+ * with text on both sides, before any markup, and not leaving either half a
+ * `# heading` (a chapter marker, which the render would not speak). Every line
+ * starts with its markup scopes reset, so moving text that follows a
+ * `[voice:]`, `[emotion:]`, `[slow]` or other tag into a new line would change
+ * how it sounds; text before the first tag has no scope to lose.
+ */
+export function splitGaps(text: string): [number, number][] {
+  if (isChapterLine(text)) return [];
+  const gaps: [number, number][] = [];
+  for (const match of text.matchAll(/\s+/g)) {
+    const start = match.index ?? 0;
+    const end = start + match[0].length;
+    const left = text.slice(0, start).trim();
+    const right = text.slice(end).trim();
+    if (!left || !right || left.includes('[')) continue;
+    if (isChapterLine(left) || isChapterLine(right)) continue;
+    gaps.push([start, end]);
+  }
+  return gaps;
+}
+
+/**
+ * Where a split at `at` (a caret index) really falls: the start of the allowed
+ * gap nearest to it, or null when the line has none. A caret after the markup
+ * splits at the last gap before it, as the action's hint says.
  */
 export function splitIndex(text: string, at: number): number | null {
-  if (isChapterLine(text)) return null;
-  const gaps: number[] = [];
-  for (const match of text.matchAll(/\s+/g)) gaps.push(match.index ?? 0);
+  const gaps = splitGaps(text);
   if (!gaps.length) return null;
-  const point = gaps.reduce((best, gap) => (Math.abs(gap - at) < Math.abs(best - at) ? gap : best));
-  const left = text.slice(0, point).trim();
-  const right = text.slice(point).trim();
-  if (!left || !right || left.includes('[')) return null;
-  return point;
+  const distance = ([start, end]: [number, number]) =>
+    at < start ? start - at : at > end ? at - end : 0;
+  return gaps.reduce((best, gap) => (distance(gap) < distance(best) ? gap : best))[0];
 }
 
 /** The lines with `id` split in two at `at`, or null when it can't be split there. */

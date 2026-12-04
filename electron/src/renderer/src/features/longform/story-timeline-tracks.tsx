@@ -165,6 +165,8 @@ export function TimelineTracks({
     };
     const moveFocus = (event: KeyboardEvent<HTMLButtonElement>, id: string) => {
       const index = order.indexOf(id);
+      // Shift+↑/↓ jump between review marks (the window's handler).
+      if (event.shiftKey && (event.key === 'ArrowUp' || event.key === 'ArrowDown')) return;
       // Alt+arrows move the line itself one place along the story.
       const move = latest.current.onMove;
       if (event.altKey && (event.key === 'ArrowLeft' || event.key === 'ArrowRight')) {

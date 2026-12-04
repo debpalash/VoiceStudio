@@ -29,7 +29,7 @@ import { castColor } from './cast-color';
 import { AutoSizeTextarea, ChipPopover, ChoiceList, IconAction } from './story-chips';
 import { VoicePickList } from './voice-pick-list';
 import { formatSpeed } from './story-timeline-model';
-import { splitIndex } from './story-edit-tools';
+import { splitGaps } from './story-edit-tools';
 
 type Line = Draft['lines'][number];
 type Profile = { id: string; name: string };
@@ -124,7 +124,7 @@ export function StoryBlock({
 }) {
   const { t, i18n } = useTranslation();
   const heading = isChapterLine(line.text);
-  const canSplit = splitIndex(line.text, 0) !== null;
+  const canSplit = splitGaps(line.text).length > 0;
   const character = draft.cast.find((c) => c.id === line.character);
   const color = castColor(draft.cast, character?.id);
   // Same lookup order as storyVoicesReady: a removed profile reads as
