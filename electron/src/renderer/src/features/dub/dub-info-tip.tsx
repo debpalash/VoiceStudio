@@ -1,15 +1,33 @@
-import type { ReactElement } from 'react';
+import { useState, type ReactElement } from 'react';
 import { InfoIcon } from 'lucide-react';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 
 /**
  * The setup panels are toolboxes: controls stay visible and each explanation
- * is one hover or focus away instead of a paragraph.
+ * is one hover, focus or tap away instead of a paragraph. Tooltips open on
+ * hover only for a mouse, so a touch tap opens this one too.
  */
-export function DubTip({ text, children }: { text: string; children: ReactElement }) {
+export function DubTip({
+  text,
+  children,
+  openOnClick = false,
+}: {
+  text: string;
+  children: ReactElement;
+  /** For an info button: any click shows the explanation. It only opens, never
+   *  toggles: a touch tap already opened it, and blur or an outside tap closes it. */
+  openOnClick?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
   return (
-    <Tooltip>
-      <TooltipTrigger render={children} />
+    <Tooltip open={open} onOpenChange={setOpen}>
+      <TooltipTrigger
+        render={children}
+        onPointerUp={(event) => {
+          if (event.pointerType === 'touch') setOpen(true);
+        }}
+        onClick={openOnClick ? () => setOpen(true) : undefined}
+      />
       <TooltipContent surface="theme" side="top" className="max-w-64">
         {text}
       </TooltipContent>
@@ -20,7 +38,7 @@ export function DubTip({ text, children }: { text: string; children: ReactElemen
 /** An info button whose accessible name is the explanation itself. */
 export function DubInfoTip({ text }: { text: string }) {
   return (
-    <DubTip text={text}>
+    <DubTip text={text} openOnClick>
       <button
         type="button"
         aria-label={text}

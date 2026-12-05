@@ -1020,8 +1020,8 @@
     "bounded_hint": "Cada bloco permanece no seu intervalo SRT. A voz é ajustada sem alterar o tom; acelerações fortes são assinaladas para revisão.",
     "restore_srt_times": "Restaurar tempos do SRT",
     "timing_lip_sync_hint": "Cada linha é gerada com a duração exata da sua legenda, para que a fala acompanhe quem fala.",
-    "timing_concise_hint": "A fala mantém o seu ritmo natural dentro da legenda e da breve pausa seguinte. Uma linha longa demais interrompe a geração para que você possa encurtá-la.",
-    "timing_stretch_video_hint": "A fala mantém o seu ritmo natural e o vídeo desacelera onde uma linha precisa de mais tempo. A exportação recodifica o vídeo.",
+    "timing_concise_hint": "A fala mantém o seu ritmo natural dentro da legenda e da breve pausa seguinte. Uma linha longa demais interrompe a geração para que você possa encurtá-la, a menos que o ajuste automático esteja ativado.",
+    "timing_stretch_video_hint": "A fala mantém o seu ritmo natural e o vídeo desacelera ou acelera para que cada linha caiba. A exportação recodifica o vídeo.",
     "timing_reencodes": "Recodifica o vídeo ao exportar",
     "narration_merge_title": "Opcional: juntar legendas em frases"
   },

@@ -1020,8 +1020,8 @@
     "bounded_hint": "Ogni blocco resta nel proprio intervallo SRT. La voce viene adattata senza cambiare tonalità; le accelerazioni forti vengono segnalate.",
     "restore_srt_times": "Ripristina tempi SRT",
     "timing_lip_sync_hint": "Ogni riga viene generata con la durata esatta del suo sottotitolo, così il parlato resta al passo con chi parla.",
-    "timing_concise_hint": "Il parlato mantiene il suo ritmo naturale entro il sottotitolo e la breve pausa successiva. Una riga troppo lunga interrompe la generazione perché tu possa accorciarla.",
-    "timing_stretch_video_hint": "Il parlato mantiene il suo ritmo naturale e il video rallenta dove una riga richiede più tempo. L'esportazione ricodifica il video.",
+    "timing_concise_hint": "Il parlato mantiene il suo ritmo naturale entro il sottotitolo e la breve pausa successiva. Una riga troppo lunga interrompe la generazione perché tu possa accorciarla, a meno che l'adattamento automatico sia attivo.",
+    "timing_stretch_video_hint": "Il parlato mantiene il suo ritmo naturale e il video rallenta o accelera perché ogni riga ci stia. L'esportazione ricodifica il video.",
     "timing_reencodes": "Ricodifica il video all'esportazione",
     "narration_merge_title": "Facoltativo: unisci i sottotitoli in frasi"
   },

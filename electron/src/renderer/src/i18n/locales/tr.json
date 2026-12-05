@@ -1018,8 +1018,8 @@
     "bounded_hint": "Her blok kendi SRT aralığında kalır. Ses perdesi değiştirilmeden süre ayarlanır; aşırı hızlandırma inceleme için işaretlenir.",
     "restore_srt_times": "SRT zamanlarını geri yükle",
     "timing_lip_sync_hint": "Her satır, altyazısının tam süresine göre üretilir; böylece konuşma konuşmacıyla uyumlu kalır.",
-    "timing_concise_hint": "Konuşma, altyazısı ve sonrasındaki kısa boşluk içinde doğal hızını korur. Fazla uzun bir satır, kısaltabilmeniz için üretimi durdurur.",
-    "timing_stretch_video_hint": "Konuşma doğal hızını korur ve bir satırın daha fazla zamana ihtiyaç duyduğu yerde video yavaşlar. Dışa aktarma videoyu yeniden kodlar.",
+    "timing_concise_hint": "Konuşma, altyazısı ve sonrasındaki kısa boşluk içinde doğal hızını korur. Fazla uzun bir satır, kısaltabilmeniz için üretimi durdurur; otomatik sığdırma açıksa durdurmaz.",
+    "timing_stretch_video_hint": "Konuşma doğal hızını korur ve her satır sığsın diye video yavaşlar ya da hızlanır. Dışa aktarma videoyu yeniden kodlar.",
     "timing_reencodes": "Dışa aktarırken videoyu yeniden kodlar",
     "narration_merge_title": "İsteğe bağlı: altyazıları cümlelerde birleştir"
   },

@@ -1018,8 +1018,8 @@
     "bounded_hint": "每個語音區塊均位於其 SRT 時間區間內。調整時長而不改變音高；大幅加速會標記為需要檢查。",
     "restore_srt_times": "還原 SRT 時間",
     "timing_lip_sync_hint": "每行依其字幕的確切長度生成，讓語音與說話者保持同步。",
-    "timing_concise_hint": "語音在字幕及其後的短暫間隔內保持自然語速。過長的行會停止生成，方便你縮短它。",
-    "timing_stretch_video_hint": "語音保持自然語速，影片會在某行需要更多時間的地方放慢。匯出時會重新編碼影片。",
+    "timing_concise_hint": "語音在字幕及其後的短暫間隔內保持自然語速。過長的行會停止生成，方便你縮短它，除非開啟了自動調整。",
+    "timing_stretch_video_hint": "語音保持自然語速，影片會放慢或加快，讓每行都能放進去。匯出時會重新編碼影片。",
     "timing_reencodes": "匯出時重新編碼影片",
     "narration_merge_title": "選用：將字幕合併為句子"
   },

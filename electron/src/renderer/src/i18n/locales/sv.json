@@ -1018,8 +1018,8 @@
     "bounded_hint": "Varje block stannar inom sitt SRT-intervall. Talet anpassas utan ändrad tonhöjd; kraftig acceleration markeras för granskning.",
     "restore_srt_times": "Återställ SRT-tider",
     "timing_lip_sync_hint": "Varje rad skapas med exakt samma längd som sin undertext, så att talet följer talaren.",
-    "timing_concise_hint": "Talet behåller sitt naturliga tempo inom undertexten och den korta pausen efter. En för lång rad stoppar genereringen så att du kan korta den.",
-    "timing_stretch_video_hint": "Talet behåller sitt naturliga tempo, och videon saktas ner där en rad behöver mer tid. Exporten kodar om videon.",
+    "timing_concise_hint": "Talet behåller sitt naturliga tempo inom undertexten och den korta pausen efter. En för lång rad stoppar genereringen så att du kan korta den, om inte automatisk anpassning är på.",
+    "timing_stretch_video_hint": "Talet behåller sitt naturliga tempo, och videon saktas ner eller snabbas upp så att varje rad får plats. Exporten kodar om videon.",
     "timing_reencodes": "Kodar om videon vid export",
     "narration_merge_title": "Valfritt: slå ihop undertexter till meningar"
   },

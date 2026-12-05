@@ -1020,8 +1020,8 @@
     "bounded_hint": "Chaque bloc reste dans son intervalle SRT. La parole est ajustée sans changer la hauteur ; les fortes accélérations sont signalées.",
     "restore_srt_times": "Rétablir les temps du SRT",
     "timing_lip_sync_hint": "Chaque ligne est générée à la durée exacte de son sous-titre, pour que la voix suive le locuteur.",
-    "timing_concise_hint": "La voix garde son rythme naturel dans son sous-titre et la courte pause qui suit. Une ligne trop longue arrête la génération pour que vous puissiez la raccourcir.",
-    "timing_stretch_video_hint": "La voix garde son rythme naturel et la vidéo ralentit là où une ligne a besoin de plus de temps. L'export réencode la vidéo.",
+    "timing_concise_hint": "La voix garde son rythme naturel dans son sous-titre et la courte pause qui suit. Une ligne trop longue arrête la génération pour que vous puissiez la raccourcir, sauf si l'ajustement automatique est activé.",
+    "timing_stretch_video_hint": "La voix garde son rythme naturel et la vidéo ralentit ou accélère pour que chaque ligne tienne. L'export réencode la vidéo.",
     "timing_reencodes": "Réencode la vidéo à l'export",
     "narration_merge_title": "Facultatif : fusionner les sous-titres en phrases"
   },

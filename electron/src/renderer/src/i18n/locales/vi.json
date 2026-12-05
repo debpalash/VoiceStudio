@@ -1018,8 +1018,8 @@
     "bounded_hint": "Mỗi khối nằm trong khoảng SRT của nó. Giọng nói được điều chỉnh thời lượng mà không đổi cao độ; tăng tốc lớn được đánh dấu để kiểm tra.",
     "restore_srt_times": "Khôi phục thời gian SRT",
     "timing_lip_sync_hint": "Mỗi dòng được tạo đúng bằng độ dài phụ đề của nó, để lời nói khớp nhịp với người nói.",
-    "timing_concise_hint": "Lời nói giữ nhịp tự nhiên trong phụ đề và khoảng nghỉ ngắn sau đó. Dòng quá dài sẽ dừng việc tạo để bạn rút ngắn.",
-    "timing_stretch_video_hint": "Lời nói giữ nhịp tự nhiên, và video chậm lại ở chỗ một dòng cần thêm thời gian. Khi xuất, video được mã hóa lại.",
+    "timing_concise_hint": "Lời nói giữ nhịp tự nhiên trong phụ đề và khoảng nghỉ ngắn sau đó. Dòng quá dài sẽ dừng việc tạo để bạn rút ngắn, trừ khi bật tự động khớp.",
+    "timing_stretch_video_hint": "Lời nói giữ nhịp tự nhiên, và video chậm lại hoặc nhanh lên để mỗi dòng vừa khớp. Khi xuất, video được mã hóa lại.",
     "timing_reencodes": "Mã hóa lại video khi xuất",
     "narration_merge_title": "Tùy chọn: gộp phụ đề thành câu"
   },

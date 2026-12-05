@@ -1018,8 +1018,8 @@
     "bounded_hint": "Setiap blok tetap dalam interval SRT-nya. Durasi suara disesuaikan tanpa mengubah nada; percepatan besar ditandai untuk ditinjau.",
     "restore_srt_times": "Pulihkan waktu SRT",
     "timing_lip_sync_hint": "Setiap baris dibuat sesuai durasi tepat subtitelnya, sehingga ucapan tetap selaras dengan pembicara.",
-    "timing_concise_hint": "Ucapan mempertahankan tempo alaminya di dalam subtitel dan jeda singkat setelahnya. Baris yang terlalu panjang menghentikan pembuatan agar Anda dapat mempersingkatnya.",
-    "timing_stretch_video_hint": "Ucapan mempertahankan tempo alaminya, dan video diperlambat saat sebuah baris butuh waktu lebih. Ekspor mengenkode ulang video.",
+    "timing_concise_hint": "Ucapan mempertahankan tempo alaminya di dalam subtitel dan jeda singkat setelahnya. Baris yang terlalu panjang menghentikan pembuatan agar Anda dapat mempersingkatnya, kecuali penyesuaian otomatis aktif.",
+    "timing_stretch_video_hint": "Ucapan mempertahankan tempo alaminya, dan video diperlambat atau dipercepat agar setiap baris pas. Ekspor mengenkode ulang video.",
     "timing_reencodes": "Mengenkode ulang video saat ekspor",
     "narration_merge_title": "Opsional: gabungkan subtitel menjadi kalimat"
   },

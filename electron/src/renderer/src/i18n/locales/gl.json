@@ -1275,8 +1275,8 @@
     "bounded_hint": "Cada bloque permanece dentro do seu intervalo do SRT. A voz axústase sen cambiar o ton; as aceleracións fortes márcanse para revisar.",
     "restore_srt_times": "Restaurar tempos do SRT",
     "timing_lip_sync_hint": "Cada liña xérase coa duración exacta do seu subtítulo, para que a voz vaia ao ritmo do falante.",
-    "timing_concise_hint": "A voz mantén o seu ritmo natural dentro do subtítulo e da breve pausa posterior. Unha liña demasiado longa detén a xeración para que poidas acurtala.",
-    "timing_stretch_video_hint": "A voz mantén o seu ritmo natural e o vídeo vaise máis amodo onde unha liña precisa máis tempo. A exportación volve codificar o vídeo.",
+    "timing_concise_hint": "A voz mantén o seu ritmo natural dentro do subtítulo e da breve pausa posterior. Unha liña demasiado longa detén a xeración para que poidas acurtala, salvo que o axuste automático estea activado.",
+    "timing_stretch_video_hint": "A voz mantén o seu ritmo natural e o vídeo vaise máis amodo ou máis rápido para que cada liña encaixe. A exportación volve codificar o vídeo.",
     "timing_reencodes": "Volve codificar o vídeo ao exportar",
     "narration_merge_title": "Opcional: unir subtítulos en frases"
   },

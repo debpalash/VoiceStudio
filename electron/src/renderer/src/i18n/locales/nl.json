@@ -1018,8 +1018,8 @@
     "bounded_hint": "Elk blok blijft binnen zijn SRT-interval. Spraak wordt aangepast zonder toonhoogtewijziging; sterke versnelling wordt gemarkeerd voor controle.",
     "restore_srt_times": "SRT-tijden herstellen",
     "timing_lip_sync_hint": "Elke regel wordt gemaakt op de exacte lengte van de ondertitel, zodat de spraak gelijk loopt met de spreker.",
-    "timing_concise_hint": "De spraak houdt haar natuurlijke tempo binnen de ondertitel en de korte pauze erna. Een te lange regel stopt het genereren zodat je hem kunt inkorten.",
-    "timing_stretch_video_hint": "De spraak houdt haar natuurlijke tempo en de video vertraagt waar een regel meer tijd nodig heeft. Exporteren codeert de video opnieuw.",
+    "timing_concise_hint": "De spraak houdt haar natuurlijke tempo binnen de ondertitel en de korte pauze erna. Een te lange regel stopt het genereren zodat je hem kunt inkorten, tenzij automatisch passend maken aan staat.",
+    "timing_stretch_video_hint": "De spraak houdt haar natuurlijke tempo en de video vertraagt of versnelt zodat elke regel past. Exporteren codeert de video opnieuw.",
     "timing_reencodes": "Codeert de video opnieuw bij export",
     "narration_merge_title": "Optioneel: ondertitels tot zinnen samenvoegen"
   },

@@ -1018,8 +1018,8 @@
     "bounded_hint": "Jeder Block bleibt in seinem SRT-Intervall. Die Sprache wird ohne Tonhöhenänderung angepasst; starke Beschleunigung wird zur Prüfung markiert.",
     "restore_srt_times": "SRT-Zeiten wiederherstellen",
     "timing_lip_sync_hint": "Jede Zeile wird genau auf die Länge ihres Untertitels erzeugt, damit die Sprache mit dem Sprecher Schritt hält.",
-    "timing_concise_hint": "Die Sprache behält ihr natürliches Tempo innerhalb ihres Untertitels und der kurzen Pause danach. Eine zu lange Zeile stoppt die Erzeugung, damit Sie sie kürzen können.",
-    "timing_stretch_video_hint": "Die Sprache behält ihr natürliches Tempo, und das Video wird dort verlangsamt, wo eine Zeile mehr Zeit braucht. Der Export kodiert das Video neu.",
+    "timing_concise_hint": "Die Sprache behält ihr natürliches Tempo innerhalb ihres Untertitels und der kurzen Pause danach. Eine zu lange Zeile stoppt die Erzeugung, damit Sie sie kürzen können, außer die automatische Anpassung ist aktiv.",
+    "timing_stretch_video_hint": "Die Sprache behält ihr natürliches Tempo, und das Video wird verlangsamt oder beschleunigt, damit jede Zeile passt. Der Export kodiert das Video neu.",
     "timing_reencodes": "Kodiert das Video beim Export neu",
     "narration_merge_title": "Optional: Untertitel zu Sätzen zusammenfügen"
   },

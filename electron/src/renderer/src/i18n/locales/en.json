@@ -1275,8 +1275,8 @@
     "bounded_hint": "Each block stays within its SRT window. Speech is fitted without changing pitch; strong acceleration is flagged for review.",
     "restore_srt_times": "Restore SRT times",
     "timing_lip_sync_hint": "Each line is generated to fit its subtitle's exact length, so speech stays in step with the speaker.",
-    "timing_concise_hint": "Speech keeps its natural pace within its subtitle and the short gap after it. A line that runs long stops generation so you can shorten it.",
-    "timing_stretch_video_hint": "Speech keeps its natural pace, and the video slows down where a line needs more time. Export re-encodes the video.",
+    "timing_concise_hint": "Speech keeps its natural pace within its subtitle and the short gap after it. A line that runs long stops generation so you can shorten it, unless automatic fitting is on.",
+    "timing_stretch_video_hint": "Speech keeps its natural pace, and the video slows down or speeds up so each line fits. Export re-encodes the video.",
     "timing_reencodes": "Re-encodes the video on export",
     "narration_merge_title": "Optional: merge subtitles into sentences"
   },

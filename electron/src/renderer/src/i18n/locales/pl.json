@@ -1034,8 +1034,8 @@
     "bounded_hint": "Każdy blok pozostaje w swoim przedziale SRT. Mowa jest dopasowywana bez zmiany wysokości głosu; duże przyspieszenia wymagają sprawdzenia.",
     "restore_srt_times": "Przywróć czasy SRT",
     "timing_lip_sync_hint": "Każda linia jest generowana dokładnie na długość swojego napisu, aby mowa nadążała za mówcą.",
-    "timing_concise_hint": "Mowa zachowuje naturalne tempo w obrębie napisu i krótkiej przerwy po nim. Zbyt długa linia zatrzymuje generowanie, aby można ją było skrócić.",
-    "timing_stretch_video_hint": "Mowa zachowuje naturalne tempo, a wideo zwalnia tam, gdzie linia potrzebuje więcej czasu. Eksport ponownie koduje wideo.",
+    "timing_concise_hint": "Mowa zachowuje naturalne tempo w obrębie napisu i krótkiej przerwy po nim. Zbyt długa linia zatrzymuje generowanie, aby można ją było skrócić, chyba że automatyczne dopasowanie jest włączone.",
+    "timing_stretch_video_hint": "Mowa zachowuje naturalne tempo, a wideo zwalnia lub przyspiesza, aby każda linia się zmieściła. Eksport ponownie koduje wideo.",
     "timing_reencodes": "Ponownie koduje wideo przy eksporcie",
     "narration_merge_title": "Opcjonalnie: połącz napisy w zdania"
   },
