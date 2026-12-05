@@ -32,3 +32,20 @@ it('keeps the plain notice when the model can neither clone nor design', () => {
     '/settings/models/$family',
   );
 });
+
+// #4608: a visible "Enter some text first." above Synthesize looked like a second text box.
+it('keeps the empty-script reason for screen readers only', () => {
+  engines.activeTts = null;
+  render(<CloneReadinessNotice id="r" blocker="text" demo={false} emptyEditor />);
+  const status = screen.getByRole('status');
+  expect(status).toHaveTextContent('tts_errors.enter_text');
+  expect(status).toHaveAttribute('id', 'r');
+  expect(status).toHaveClass('sr-only');
+});
+
+it('shows the reason when only spaces or line breaks hide the placeholder', () => {
+  engines.activeTts = null;
+  render(<CloneReadinessNotice id="r" blocker="text" demo={false} emptyEditor={false} />);
+  expect(screen.getByRole('status')).toHaveTextContent('tts_errors.enter_text');
+  expect(screen.getByRole('status')).not.toHaveClass('sr-only');
+});

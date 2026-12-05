@@ -16,14 +16,26 @@ export function CloneReadinessNotice({
   id,
   blocker,
   demo,
+  emptyEditor = false,
 }: {
   id: string;
   blocker: NonNullable<CloneBlocker>;
   demo: boolean;
+  /** Nothing typed at all, so the editor placeholder is showing. */
+  emptyEditor?: boolean;
 }) {
   const { t } = useTranslation();
   const { activeTts } = useEngines();
   const designInstead = activeTts?.supports_voice_design !== false;
+  // The empty editor's placeholder already asks for text. A visible line here reads as a
+  // second text box above Synthesize (#4608), so keep it for screen readers.
+  // Spaces or line breaks hide that placeholder, so then the reason stays visible.
+  if (blocker === 'text' && emptyEditor)
+    return (
+      <span id={id} role="status" className="sr-only">
+        {t('tts_errors.enter_text')}
+      </span>
+    );
   return (
     <div
       id={id}
