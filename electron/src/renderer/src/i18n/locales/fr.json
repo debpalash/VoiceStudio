@@ -820,7 +820,7 @@
     "fit_speed_hint": "Limites de vitesse d'Ajustement intelligent. Des limites plus serrées gardent une voix naturelle ; des limites plus larges font tenir plus de lignes sans coupe. Les valeurs par défaut conviennent à la plupart des vidéos.",
     "fit_max_speed": "Vitesse la plus rapide",
     "fit_min_speed": "Vitesse la plus lente",
-    "voice_match": "Correspondance de voix :",
+    "voice_match": "Correspondance de voix",
     "voice_match_title": "Correspondance de voix — chaque ligne doublée est clonée depuis son propre extrait source, ou toutes les lignes d'un locuteur partagent une référence unique.",
     "voice_match_per_line": "Par ligne",
     "voice_match_per_line_title": "Chaque ligne est clonée depuis un extrait de son propre audio source. Meilleure prosodie par ligne, mais l'identité de la voix peut dériver d'une ligne à l'autre.",
@@ -975,7 +975,6 @@
     "export_destination_hint": "L’export ouvre une fenêtre pour choisir le nom du fichier et le dossier.",
     "export_saved": "Fichier enregistré",
     "export_show_folder": "Afficher dans le dossier",
-    "narration_title": "Facultatif : préparer le script de doublage",
     "narration_intro": "Réunit les sous-titres fragmentés en phrases complètes. Sans IA ni création vocale ; les sous-titres restent séparés.",
     "narration_active_hint": "Chaque bloc reste dans son intervalle SRT. La parole est ajustée sans changer la hauteur ; les fortes accélérations sont signalées.",
     "narration_counts": "{{captions}} sous-titres → {{blocks}} blocs vocaux",
@@ -1019,7 +1018,12 @@
     "compare_mismatch": "Les temps ne correspondent pas au SRT original",
     "compare_previous_audio": "Dernier audio : {{start}}–{{end}}",
     "bounded_hint": "Chaque bloc reste dans son intervalle SRT. La parole est ajustée sans changer la hauteur ; les fortes accélérations sont signalées.",
-    "restore_srt_times": "Rétablir les temps du SRT"
+    "restore_srt_times": "Rétablir les temps du SRT",
+    "timing_lip_sync_hint": "Chaque ligne est générée à la durée exacte de son sous-titre, pour que la voix suive le locuteur.",
+    "timing_concise_hint": "La voix garde son rythme naturel dans son sous-titre et la courte pause qui suit. Une ligne trop longue arrête la génération pour que vous puissiez la raccourcir.",
+    "timing_stretch_video_hint": "La voix garde son rythme naturel et la vidéo ralentit là où une ligne a besoin de plus de temps. L'export réencode la vidéo.",
+    "timing_reencodes": "Réencode la vidéo à l'export",
+    "narration_merge_title": "Facultatif : fusionner les sous-titres en phrases"
   },
   "dub_workflow": {
     "transcribing_audio": "Transcription audio…",

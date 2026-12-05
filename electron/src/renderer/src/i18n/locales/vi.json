@@ -818,7 +818,7 @@
     "fit_speed_hint": "Giới hạn tốc độ của Smart Fit. Giới hạn hẹp giữ giọng nói tự nhiên; giới hạn rộng giúp vừa nhiều dòng hơn mà không cần cắt. Giá trị mặc định phù hợp với hầu hết video.",
     "fit_max_speed": "Tốc độ nhanh nhất",
     "fit_min_speed": "Tốc độ chậm nhất",
-    "voice_match": "Khớp giọng:",
+    "voice_match": "Khớp giọng",
     "voice_match_title": "Khớp giọng — mỗi câu lồng tiếng được nhân bản từ đoạn nguồn của chính nó, hay mọi câu của một người nói dùng chung một tham chiếu.",
     "voice_match_per_line": "Theo câu",
     "voice_match_per_line_title": "Mỗi câu được nhân bản từ đoạn âm thanh nguồn của chính nó. Ngữ điệu khớp nhất theo từng câu, nhưng bản sắc giọng có thể trôi giữa các câu.",
@@ -973,7 +973,6 @@
     "export_destination_hint": "Xuất mở cửa sổ để chọn tên tệp và thư mục.",
     "export_saved": "Đã lưu tệp",
     "export_show_folder": "Hiển thị trong thư mục",
-    "narration_title": "Tùy chọn: chuẩn bị kịch bản lồng tiếng",
     "narration_intro": "Ghép các mảnh phụ đề thành câu hoàn chỉnh. Không dùng AI hoặc tạo giọng nói; phụ đề gốc được giữ riêng.",
     "narration_active_hint": "Mỗi khối nằm trong khoảng SRT của nó. Giọng nói được điều chỉnh thời lượng mà không đổi cao độ; tăng tốc lớn được đánh dấu để kiểm tra.",
     "narration_counts": "{{captions}} phụ đề → {{blocks}} khối giọng nói",
@@ -1017,7 +1016,12 @@
     "compare_mismatch": "Thời gian không khớp với SRT gốc",
     "compare_previous_audio": "Âm thanh trước: {{start}}–{{end}}",
     "bounded_hint": "Mỗi khối nằm trong khoảng SRT của nó. Giọng nói được điều chỉnh thời lượng mà không đổi cao độ; tăng tốc lớn được đánh dấu để kiểm tra.",
-    "restore_srt_times": "Khôi phục thời gian SRT"
+    "restore_srt_times": "Khôi phục thời gian SRT",
+    "timing_lip_sync_hint": "Mỗi dòng được tạo đúng bằng độ dài phụ đề của nó, để lời nói khớp nhịp với người nói.",
+    "timing_concise_hint": "Lời nói giữ nhịp tự nhiên trong phụ đề và khoảng nghỉ ngắn sau đó. Dòng quá dài sẽ dừng việc tạo để bạn rút ngắn.",
+    "timing_stretch_video_hint": "Lời nói giữ nhịp tự nhiên, và video chậm lại ở chỗ một dòng cần thêm thời gian. Khi xuất, video được mã hóa lại.",
+    "timing_reencodes": "Mã hóa lại video khi xuất",
+    "narration_merge_title": "Tùy chọn: gộp phụ đề thành câu"
   },
   "dub_workflow": {
     "transcribing_audio": "Phiên âm âm thanh…",

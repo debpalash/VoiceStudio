@@ -818,7 +818,7 @@
     "fit_speed_hint": "Akıllı Sığdırma hız sınırları. Dar sınırlar konuşmayı doğal tutar; geniş sınırlar daha fazla satırı kırpmadan sığdırır. Varsayılan değerler çoğu video için uygundur.",
     "fit_max_speed": "En yüksek hız",
     "fit_min_speed": "En düşük hız",
-    "voice_match": "Ses eşleşmesi:",
+    "voice_match": "Ses eşleşmesi",
     "voice_match_title": "Ses eşleşmesi — her dublaj satırı kendi kaynak klibinden mi klonlansın, yoksa bir konuşmacının tüm satırları tek bir referansı mı paylaşsın.",
     "voice_match_per_line": "Satır başına",
     "voice_match_per_line_title": "Her satır kendi kaynak sesinin klibinden klonlanır. Satır başına en iyi prozodi, ancak ses kimliği satırdan satıra kayabilir.",
@@ -973,7 +973,6 @@
     "export_destination_hint": "Dışa aktarma, dosya adı ve klasör seçme penceresini açar.",
     "export_saved": "Dosya kaydedildi",
     "export_show_folder": "Klasörde göster",
-    "narration_title": "İsteğe bağlı: dublaj metni hazırla",
     "narration_intro": "Altyazı parçalarını tam cümlelerde birleştirir. Yapay zekâ veya ses üretimi yoktur; özgün altyazılar ayrı kalır.",
     "narration_active_hint": "Her blok kendi SRT aralığında kalır. Ses perdesi değiştirilmeden süre ayarlanır; aşırı hızlandırma inceleme için işaretlenir.",
     "narration_counts": "{{captions}} altyazı → {{blocks}} konuşma bloğu",
@@ -1017,7 +1016,12 @@
     "compare_mismatch": "Zamanlar orijinal SRT ile uyuşmuyor",
     "compare_previous_audio": "Son ses: {{start}}–{{end}}",
     "bounded_hint": "Her blok kendi SRT aralığında kalır. Ses perdesi değiştirilmeden süre ayarlanır; aşırı hızlandırma inceleme için işaretlenir.",
-    "restore_srt_times": "SRT zamanlarını geri yükle"
+    "restore_srt_times": "SRT zamanlarını geri yükle",
+    "timing_lip_sync_hint": "Her satır, altyazısının tam süresine göre üretilir; böylece konuşma konuşmacıyla uyumlu kalır.",
+    "timing_concise_hint": "Konuşma, altyazısı ve sonrasındaki kısa boşluk içinde doğal hızını korur. Fazla uzun bir satır, kısaltabilmeniz için üretimi durdurur.",
+    "timing_stretch_video_hint": "Konuşma doğal hızını korur ve bir satırın daha fazla zamana ihtiyaç duyduğu yerde video yavaşlar. Dışa aktarma videoyu yeniden kodlar.",
+    "timing_reencodes": "Dışa aktarırken videoyu yeniden kodlar",
+    "narration_merge_title": "İsteğe bağlı: altyazıları cümlelerde birleştir"
   },
   "dub_workflow": {
     "transcribing_audio": "Ses yazıya aktarılıyor…",

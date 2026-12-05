@@ -460,8 +460,11 @@ Browser fixtures verify MP3/SRT/TXT downloads, UTF-8 transcript bytes, query opt
 unit tests cover video/package parameters. Real rendered exports, batch presets
 and native save dialogs remain unverified or incomplete.
 
-Timing options now match Tauri: Concise, Smart Fit, Stretch Video and Lip sync.
+Timing options now match Tauri: Lip sync (the default), Concise, Smart Fit and Stretch Video.
 Voice matching offers per-line references or one consistent reference per speaker.
+The Timing section is a toolbox: the modes and voice match are icon buttons
+explained by their tooltips, automatic fitting is a switch with an info tip, and
+the folded header names the chosen mode.
 Manually selected saved voices use their stored reference recording and transcript
 on every segment, including designed voices and clones with style instructions.
 A locked voice uses its locked take; legacy instruction-only voices still use
@@ -924,7 +927,9 @@ claim to know its local path.
 
 ### Optional natural narration script
 
-After target text is ready, **Prepare natural script** consolidates subtitle
+The section is titled **Optional: merge subtitles into sentences**; its
+explanation is in the info tip beside the title. Until target text is ready,
+Prepare natural script is unavailable and its tooltip says why. After target text is ready, **Prepare natural script** consolidates subtitle
 fragments into speech blocks without a model call or rewriting words. Blocks
 stop at voice/speaker/delivery changes, pauses of at least 1.2 s, and phrase
 boundaries; a 25 s / 500 character limit bounds joins (an already longer single

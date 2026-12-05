@@ -820,7 +820,7 @@
     "fit_speed_hint": "Limites de velocidade do Ajuste inteligente. Limites mais estreitos mantêm a fala natural; limites mais amplos encaixam mais linhas sem cortar. Os valores padrão servem para a maioria dos vídeos.",
     "fit_max_speed": "Velocidade máxima",
     "fit_min_speed": "Velocidade mínima",
-    "voice_match": "Correspondência de voz:",
+    "voice_match": "Correspondência de voz",
     "voice_match_title": "Correspondência de voz — se cada fala dublada é clonada do seu próprio clipe de origem ou todas as falas de um falante compartilham uma única referência.",
     "voice_match_per_line": "Por fala",
     "voice_match_per_line_title": "Cada fala é clonada de um clipe do seu próprio áudio de origem. Melhor prosódia por fala, mas a identidade da voz pode variar de fala em fala.",
@@ -975,7 +975,6 @@
     "export_destination_hint": "A exportação abre uma janela para escolher o nome e a pasta.",
     "export_saved": "Ficheiro guardado",
     "export_show_folder": "Mostrar na pasta",
-    "narration_title": "Opcional: preparar guião de dobragem",
     "narration_intro": "Une fragmentos de legendas em frases completas. Sem IA nem geração de voz; as legendas originais ficam separadas.",
     "narration_active_hint": "Cada bloco permanece no seu intervalo SRT. A voz é ajustada sem alterar o tom; acelerações fortes são assinaladas para revisão.",
     "narration_counts": "{{captions}} legendas → {{blocks}} blocos de voz",
@@ -1019,7 +1018,12 @@
     "compare_mismatch": "Os tempos não correspondem ao SRT original",
     "compare_previous_audio": "Último áudio: {{start}}–{{end}}",
     "bounded_hint": "Cada bloco permanece no seu intervalo SRT. A voz é ajustada sem alterar o tom; acelerações fortes são assinaladas para revisão.",
-    "restore_srt_times": "Restaurar tempos do SRT"
+    "restore_srt_times": "Restaurar tempos do SRT",
+    "timing_lip_sync_hint": "Cada linha é gerada com a duração exata da sua legenda, para que a fala acompanhe quem fala.",
+    "timing_concise_hint": "A fala mantém o seu ritmo natural dentro da legenda e da breve pausa seguinte. Uma linha longa demais interrompe a geração para que você possa encurtá-la.",
+    "timing_stretch_video_hint": "A fala mantém o seu ritmo natural e o vídeo desacelera onde uma linha precisa de mais tempo. A exportação recodifica o vídeo.",
+    "timing_reencodes": "Recodifica o vídeo ao exportar",
+    "narration_merge_title": "Opcional: juntar legendas em frases"
   },
   "dub_workflow": {
     "transcribing_audio": "Transcribing audio…",

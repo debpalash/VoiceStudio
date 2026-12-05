@@ -818,7 +818,7 @@
     "fit_speed_hint": "Snelheidslimieten van Slim passend maken. Strakkere limieten houden spraak natuurlijk; ruimere limieten laten meer regels passen zonder afkappen. De standaardwaarden werken voor de meeste video's.",
     "fit_max_speed": "Hoogste snelheid",
     "fit_min_speed": "Laagste snelheid",
-    "voice_match": "Stemovereenkomst:",
+    "voice_match": "Stemovereenkomst",
     "voice_match_title": "Stemovereenkomst — of elke gedubde regel wordt gekloond uit zijn eigen bronclip of alle regels van een spreker één referentie delen.",
     "voice_match_per_line": "Per regel",
     "voice_match_per_line_title": "Elke regel wordt gekloond uit een clip van zijn eigen bronaudio. Beste prosodie per regel, maar de stemidentiteit kan per regel verschuiven.",
@@ -973,7 +973,6 @@
     "export_destination_hint": "Exporteren opent een venster om bestandsnaam en map te kiezen.",
     "export_saved": "Bestand opgeslagen",
     "export_show_folder": "Tonen in map",
-    "narration_title": "Optioneel: nasynchronisatiescript voorbereiden",
     "narration_intro": "Voegt ondertitelfragmenten samen tot hele zinnen. Zonder AI of spraakgeneratie; de ondertitels blijven apart.",
     "narration_active_hint": "Elk blok blijft binnen zijn SRT-interval. Spraak wordt aangepast zonder toonhoogtewijziging; sterke versnelling wordt gemarkeerd voor controle.",
     "narration_counts": "{{captions}} ondertitels → {{blocks}} spraakblokken",
@@ -1017,7 +1016,12 @@
     "compare_mismatch": "Tijden komen niet overeen met de originele SRT",
     "compare_previous_audio": "Laatste audio: {{start}}–{{end}}",
     "bounded_hint": "Elk blok blijft binnen zijn SRT-interval. Spraak wordt aangepast zonder toonhoogtewijziging; sterke versnelling wordt gemarkeerd voor controle.",
-    "restore_srt_times": "SRT-tijden herstellen"
+    "restore_srt_times": "SRT-tijden herstellen",
+    "timing_lip_sync_hint": "Elke regel wordt gemaakt op de exacte lengte van de ondertitel, zodat de spraak gelijk loopt met de spreker.",
+    "timing_concise_hint": "De spraak houdt haar natuurlijke tempo binnen de ondertitel en de korte pauze erna. Een te lange regel stopt het genereren zodat je hem kunt inkorten.",
+    "timing_stretch_video_hint": "De spraak houdt haar natuurlijke tempo en de video vertraagt waar een regel meer tijd nodig heeft. Exporteren codeert de video opnieuw.",
+    "timing_reencodes": "Codeert de video opnieuw bij export",
+    "narration_merge_title": "Optioneel: ondertitels tot zinnen samenvoegen"
   },
   "dub_workflow": {
     "transcribing_audio": "Audio transcriberen…",

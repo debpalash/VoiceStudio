@@ -830,7 +830,7 @@
     "fit_speed_hint": "Limity prędkości Inteligentnego dopasowania. Węższe limity zachowują naturalną mowę, szersze mieszczą więcej linii bez przycinania. Wartości domyślne pasują do większości filmów.",
     "fit_max_speed": "Największa prędkość",
     "fit_min_speed": "Najmniejsza prędkość",
-    "voice_match": "Dopasowanie głosu:",
+    "voice_match": "Dopasowanie głosu",
     "voice_match_title": "Dopasowanie głosu — czy każda dubbingowana kwestia jest klonowana z własnego klipu źródłowego, czy wszystkie kwestie mówcy dzielą jedno odniesienie.",
     "voice_match_per_line": "Na kwestię",
     "voice_match_per_line_title": "Każda kwestia jest klonowana z klipu własnego dźwięku źródłowego. Najlepsza prozodia w obrębie kwestii, ale tożsamość głosu może dryfować między kwestiami.",
@@ -989,7 +989,6 @@
     "export_destination_hint": "Eksport otwiera okno wyboru nazwy pliku i folderu.",
     "export_saved": "Plik zapisany",
     "export_show_folder": "Pokaż w folderze",
-    "narration_title": "Opcjonalnie: przygotuj scenariusz dubbingu",
     "narration_intro": "Łączy fragmenty napisów w pełne zdania. Bez SI i generowania głosu; oryginalne napisy pozostają osobno.",
     "narration_active_hint": "Każdy blok pozostaje w swoim przedziale SRT. Mowa jest dopasowywana bez zmiany wysokości głosu; duże przyspieszenia wymagają sprawdzenia.",
     "narration_counts": "{{captions}} napisów → {{blocks}} bloków głosu",
@@ -1033,7 +1032,12 @@
     "compare_mismatch": "Czasy nie odpowiadają oryginalnemu SRT",
     "compare_previous_audio": "Ostatnie audio: {{start}}–{{end}}",
     "bounded_hint": "Każdy blok pozostaje w swoim przedziale SRT. Mowa jest dopasowywana bez zmiany wysokości głosu; duże przyspieszenia wymagają sprawdzenia.",
-    "restore_srt_times": "Przywróć czasy SRT"
+    "restore_srt_times": "Przywróć czasy SRT",
+    "timing_lip_sync_hint": "Każda linia jest generowana dokładnie na długość swojego napisu, aby mowa nadążała za mówcą.",
+    "timing_concise_hint": "Mowa zachowuje naturalne tempo w obrębie napisu i krótkiej przerwy po nim. Zbyt długa linia zatrzymuje generowanie, aby można ją było skrócić.",
+    "timing_stretch_video_hint": "Mowa zachowuje naturalne tempo, a wideo zwalnia tam, gdzie linia potrzebuje więcej czasu. Eksport ponownie koduje wideo.",
+    "timing_reencodes": "Ponownie koduje wideo przy eksporcie",
+    "narration_merge_title": "Opcjonalnie: połącz napisy w zdania"
   },
   "dub_workflow": {
     "transcribing_audio": "Transkrypcja dźwięku…",

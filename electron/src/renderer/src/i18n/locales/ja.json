@@ -818,7 +818,7 @@
     "fit_speed_hint": "スマートフィットの速度制限です。制限が狭いほど自然な話し方を保ち、広いほどカットせずに多くの行を収められます。既定値はほとんどの動画に適しています。",
     "fit_max_speed": "最速",
     "fit_min_speed": "最遅",
-    "voice_match": "声の一致:",
+    "voice_match": "声の一致",
     "voice_match_title": "声の一致 — 各セリフを自身のソースクリップからクローンするか、話者の全セリフで1つの参照を共有するか。",
     "voice_match_per_line": "行ごと",
     "voice_match_per_line_title": "各セリフを自身のソース音声のクリップからクローンします。行ごとの抑揚は最も合いますが、声の同一性が行ごとにぶれることがあります。",
@@ -973,7 +973,6 @@
     "export_destination_hint": "書き出すとファイル名とフォルダーを選ぶ画面が開きます。",
     "export_saved": "ファイルを保存しました",
     "export_show_folder": "フォルダーに表示",
-    "narration_title": "任意：吹き替え台本を準備",
     "narration_intro": "字幕の断片を完全な文にまとめます。AIや音声生成は使わず、元の字幕は別に保持します。",
     "narration_active_hint": "各ブロックはSRTの区間内に収まります。声の高さを変えずに長さを調整し、大きな加速には確認マークを付けます。",
     "narration_counts": "字幕{{captions}}件 → 音声ブロック{{blocks}}件",
@@ -1017,7 +1016,12 @@
     "compare_mismatch": "時間が元のSRTと一致しません",
     "compare_previous_audio": "前回の音声：{{start}}–{{end}}",
     "bounded_hint": "各ブロックはSRTの区間内に収まります。声の高さを変えずに長さを調整し、大きな加速には確認マークを付けます。",
-    "restore_srt_times": "SRTの時間に戻す"
+    "restore_srt_times": "SRTの時間に戻す",
+    "timing_lip_sync_hint": "各行を字幕の長さにぴったり合わせて生成し、話者と発話のタイミングをそろえます。",
+    "timing_concise_hint": "字幕とその直後の短い間の中で、自然な速さの発話を保ちます。長すぎる行があると生成を止めるので、短くできます。",
+    "timing_stretch_video_hint": "発話は自然な速さを保ち、時間が足りない行では動画の速度を落とします。書き出し時に動画を再エンコードします。",
+    "timing_reencodes": "書き出し時に動画を再エンコード",
+    "narration_merge_title": "任意: 字幕を文にまとめる"
   },
   "dub_workflow": {
     "transcribing_audio": "音声を文字に起こしています…",

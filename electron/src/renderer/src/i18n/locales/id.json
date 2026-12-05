@@ -818,7 +818,7 @@
     "fit_speed_hint": "Batas kecepatan Smart Fit. Batas yang lebih ketat menjaga ucapan tetap alami; batas yang lebih longgar memuat lebih banyak baris tanpa dipangkas. Nilai bawaan cocok untuk sebagian besar video.",
     "fit_max_speed": "Kecepatan paling cepat",
     "fit_min_speed": "Kecepatan paling lambat",
-    "voice_match": "Pencocokan suara:",
+    "voice_match": "Pencocokan suara",
     "voice_match_title": "Pencocokan suara — apakah setiap baris sulih suara dikloning dari klip sumbernya sendiri atau semua baris satu pembicara memakai satu referensi bersama.",
     "voice_match_per_line": "Per baris",
     "voice_match_per_line_title": "Setiap baris dikloning dari klip audio sumbernya sendiri. Prosodi per baris paling cocok, tetapi identitas suara bisa bergeser antarbaris.",
@@ -973,7 +973,6 @@
     "export_destination_hint": "Ekspor membuka jendela untuk memilih nama file dan folder.",
     "export_saved": "File disimpan",
     "export_show_folder": "Tampilkan di folder",
-    "narration_title": "Opsional: siapkan naskah sulih suara",
     "narration_intro": "Gabungkan potongan subtitel menjadi kalimat lengkap. Tanpa AI atau pembuatan suara; subtitel asli tetap terpisah.",
     "narration_active_hint": "Setiap blok tetap dalam interval SRT-nya. Durasi suara disesuaikan tanpa mengubah nada; percepatan besar ditandai untuk ditinjau.",
     "narration_counts": "{{captions}} subtitel → {{blocks}} blok suara",
@@ -1017,7 +1016,12 @@
     "compare_mismatch": "Waktu tidak sesuai dengan SRT asli",
     "compare_previous_audio": "Audio terakhir: {{start}}–{{end}}",
     "bounded_hint": "Setiap blok tetap dalam interval SRT-nya. Durasi suara disesuaikan tanpa mengubah nada; percepatan besar ditandai untuk ditinjau.",
-    "restore_srt_times": "Pulihkan waktu SRT"
+    "restore_srt_times": "Pulihkan waktu SRT",
+    "timing_lip_sync_hint": "Setiap baris dibuat sesuai durasi tepat subtitelnya, sehingga ucapan tetap selaras dengan pembicara.",
+    "timing_concise_hint": "Ucapan mempertahankan tempo alaminya di dalam subtitel dan jeda singkat setelahnya. Baris yang terlalu panjang menghentikan pembuatan agar Anda dapat mempersingkatnya.",
+    "timing_stretch_video_hint": "Ucapan mempertahankan tempo alaminya, dan video diperlambat saat sebuah baris butuh waktu lebih. Ekspor mengenkode ulang video.",
+    "timing_reencodes": "Mengenkode ulang video saat ekspor",
+    "narration_merge_title": "Opsional: gabungkan subtitel menjadi kalimat"
   },
   "dub_workflow": {
     "transcribing_audio": "Mentranskripsikan audio…",
