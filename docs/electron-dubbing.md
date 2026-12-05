@@ -170,7 +170,9 @@ preparation, reselect both SRTs to continue with the existing recording.
 VoiceStudio uses the original timestamps and transcript to cut a voice
 reference for each eligible line (3–15 seconds). For other lines, choose a
 saved voice in the editor. You can edit a line, audition it and regenerate it
-individually. Open the line’s **More** menu and choose **Choose take for clip export** to
+individually. Once the language has a dubbed track, each line’s **Regenerate
+this segment…** button renders that line and keeps the take; the headphones
+audition is not saved, and **Play generated audio** replays a saved take. Open the line’s **More** menu and choose **Choose take for clip export** to
 audition and select a recording. Each cue and language keeps up to four recent takes
 plus your selection. The choice survives reopening the project. Choose **Follow latest
 render** to export the line’s current render again. **Per-segment clips (.zip)** in

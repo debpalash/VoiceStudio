@@ -7,6 +7,7 @@ import { getDubTranslationError } from './transcript-issues';
 import { HighlightedText } from './segment-highlight';
 import { isImeComposing } from '@/lib/ime';
 import {
+  RefreshCwIcon,
   AlertCircleIcon,
   ChevronDownIcon,
   Clock3Icon,
@@ -60,6 +61,7 @@ export function DubTranscriptRow({
   setSelectedSegmentId,
   setSelectedSegmentIds,
   splitAtCursor,
+  generateTargets,
   index,
   segment,
 }: Pick<
@@ -92,11 +94,19 @@ export function DubTranscriptRow({
   | 'setSelectedSegmentId'
   | 'setSelectedSegmentIds'
   | 'splitAtCursor'
+  | 'generateTargets'
 > & { index: number; segment: DubSegment }) {
   const { t } = useTranslation();
   const translationError = getDubTranslationError(segment, code);
   const speechReady = readySpeechIds.has(segment.id);
   const auditionReason = speechReady ? undefined : regenerationBlock;
+  // One line can be re-rendered only into a track that already exists (#4617).
+  const canRegenerate = Boolean(
+    code &&
+    session.tracks.includes(code) &&
+    segment.text.trim() &&
+    segment.end - segment.start > 0.05,
+  );
   const issueSeverity = issueSeverities.get(segment.id);
   return (
     <article
@@ -280,6 +290,23 @@ export function DubTranscriptRow({
             </span>
           )}
           <div className="ml-auto flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover/segment:opacity-100 group-focus-within/segment:opacity-100">
+            {canRegenerate && (
+              <DisabledReason reason={regenerationBlock}>
+                {(describedBy) => (
+                  <Button
+                    size="icon-xs"
+                    variant="ghost"
+                    disabled={busy || Boolean(session.recovery || regenerationBlock)}
+                    aria-label={t('dub.regen_one')}
+                    aria-describedby={describedBy}
+                    title={t('dub.regen_one')}
+                    onClick={() => generateTargets([segment.id])}
+                  >
+                    <RefreshCwIcon />
+                  </Button>
+                )}
+              </DisabledReason>
+            )}
             <DisabledReason reason={auditionReason}>
               {(describedBy) => (
                 <Button
