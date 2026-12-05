@@ -336,3 +336,25 @@ def test_speaker_refresh_keeps_an_unknown_source_language_unknown(reanalysis, ov
     result = events(client.get('/dub/transcribe-stream/job?reanalyze_speakers=true'))
     final = next(data for event,data in result if event=='final')
     assert final['source_lang'] == expected
+
+
+def test_analysis_retried_after_a_cancel_runs(reanalysis):
+    """A stop left by an earlier cancel must not end the next analysis at once."""
+    client,job,calls,saved,_,_ = reanalysis
+    job['aborted'] = True
+    result = events(client.get('/dub/transcribe-stream/job?reanalyze_speakers=true'))
+    assert not any(event=='aborted' for event,_ in result)
+    assert len(calls) == 1 and saved
+
+
+def test_analysis_leaves_a_running_transcriptions_stop(reanalysis):
+    """While a transcription owns the job, its Stop is not the analysis's to clear."""
+    client,job,calls,saved,_,_ = reanalysis
+    job['aborted'] = True
+    dc._TRANSCRIBE_RUNS['job'] = owner = object()
+    try:
+        result = events(client.get('/dub/transcribe-stream/job?reanalyze_speakers=true'))
+    finally:
+        assert dc._TRANSCRIBE_RUNS.pop('job') is owner
+    assert job.get('aborted') is True
+    assert any(event=='aborted' for event,_ in result) and saved == []

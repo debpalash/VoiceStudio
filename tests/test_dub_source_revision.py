@@ -463,6 +463,8 @@ def test_a_replaced_blocking_transcription_does_not_publish(transcription, monke
 
 def test_a_cancel_during_blocking_preflight_is_kept(transcription, monkeypatch):
     """A cancel that lands while models load must not be cleared by the claim."""
+    import time
+
     import pytest
     from fastapi import HTTPException
 
@@ -473,8 +475,13 @@ def test_a_cancel_during_blocking_preflight_is_kept(transcription, monkeypatch):
 
     def cancel_while_loading():
         job["aborted"] = True
+        dc._ABORT_TIMES["t_import_during_asr"] = time.monotonic()
+
+    async def asr_must_not_start(*_a, **_k):
+        raise AssertionError("a pass stopped while models loaded started ASR")
 
     monkeypatch.setattr(dc, "_ensure_diarisation_accepted", cancel_while_loading)
+    monkeypatch.setattr(dc, "run_transcribe_guarded", asr_must_not_start)
 
     with pytest.raises(HTTPException) as stopped:
         asyncio.run(dc.dub_transcribe("t_import_during_asr"))

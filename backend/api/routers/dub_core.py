@@ -9,6 +9,7 @@ import logging
 import shutil
 import subprocess
 import tempfile
+import time
 from urllib.parse import urlsplit
 import soundfile as sf
 import torch
@@ -78,9 +79,23 @@ _MANIFEST_HEAD_BYTES = 512
 # The transcription pass that currently owns each job. A new pass replaces the
 # entry, so an earlier pass still winding down stops at its next check.
 _TRANSCRIBE_RUNS: dict[str, object] = {}
+# When /dub/abort last stopped each job (monotonic). A request clears only a
+# stop older than itself; one that lands while it starts up still applies.
+_ABORT_TIMES: dict[str, float] = {}
 
 
-def _claim_transcription(job_id: str, job: dict, token: object):
+def _clear_stale_abort(job_id: str, job: dict, started: float) -> None:
+    """Drop the `aborted` a cancelled earlier pass left, not a newer Stop.
+
+    A stop with no recorded time predates this process (a saved job), so it is
+    stale too.
+    """
+    if _ABORT_TIMES.get(job_id, float("-inf")) < started:
+        job.pop("aborted", None)
+        _ABORT_TIMES.pop(job_id, None)
+
+
+def _claim_transcription(job_id: str, job: dict, token: object, started: float):
     """Make this pass the job's transcription; return its stop check.
 
     Cancelling leaves `aborted` on the job. A new pass replaces the cancelled
@@ -89,7 +104,7 @@ def _claim_transcription(job_id: str, job: dict, token: object):
     down sees it no longer owns the job and stops at its next check.
     """
     _TRANSCRIBE_RUNS[job_id] = token
-    job.pop("aborted", None)
+    _clear_stale_abort(job_id, job, started)
     return lambda: bool(job.get("aborted")) or _TRANSCRIBE_RUNS.get(job_id) is not token
 
 
@@ -836,6 +851,7 @@ def dub_abort(job_id: str):
     prior_flag = job.get("aborted") if job is not None else None
     if job is not None:
         job["aborted"] = True
+        _ABORT_TIMES[job_id] = time.monotonic()
     try:
         _kill_job_procs(job_id)
         had_task = task_manager.cancel_task(job_id)
@@ -1844,6 +1860,8 @@ async def dub_transcribe_stream(
     # the pass committed, so discarded and aborted passes leave no clips.
     _ref_run: dict = {"dir": None, "committed": False}
     _run_token = object()
+    # Before the stream opens: a Stop that lands from here on is not stale.
+    _started = time.monotonic()
 
     def _log_bg_failure(f, what):
         """Retrieve a fire-and-forget future's exception so it isn't swallowed."""
@@ -1917,6 +1935,10 @@ async def dub_transcribe_stream(
                     "detail":"Transcribe the source before analyzing its speakers."})
                 yield _sse_event("done",{})
             else:
+                # A stop left by an earlier cancel would end this at once. A
+                # transcription that owns the job keeps its own stop.
+                if job_id not in _TRANSCRIBE_RUNS:
+                    _clear_stale_abort(job_id, job, _started)
                 async for event in _reanalyze_speakers(job_id,job,num_speakers,_speaker_cancelled):
                     yield event
             return
@@ -1940,7 +1962,11 @@ async def dub_transcribe_stream(
 
         # Only a pass that transcribes claims the job: replaying a saved result
         # or reanalyzing speakers must not stop a transcription in progress.
-        _stopped = _claim_transcription(job_id, job, _run_token) if job is not None else (lambda: False)
+        _stopped = (
+            _claim_transcription(job_id, job, _run_token, _started)
+            if job is not None
+            else (lambda: False)
+        )
 
         preflight_error: Optional[str] = None
         # Extra machine-readable fields merged into the preflight `error` SSE event
@@ -3079,6 +3105,7 @@ async def dub_transcribe(job_id: str, num_speakers: Optional[int] = None):
     heuristic when pyannote is unavailable. None → auto-detect.
     """
     num_speakers = _clamp_num_speakers(num_speakers)
+    started = time.monotonic()
     job = _get_job(job_id)
     if not job:
         raise HTTPException(status_code=404, detail="Job not found")
@@ -3095,7 +3122,7 @@ async def dub_transcribe(job_id: str, num_speakers: Optional[int] = None):
     # Claimed before the preflight awaits below, so a cancel that lands while
     # models load is kept, and released on every exit.
     run_token = object()
-    stopped = _claim_transcription(job_id, job, run_token)
+    stopped = _claim_transcription(job_id, job, run_token, started)
     try:
         # Committed with the segments. This pass cuts no voice references, and the
         # previous transcript's are keyed by its segment ids, which the new
@@ -3253,6 +3280,9 @@ async def dub_transcribe(job_id: str, num_speakers: Optional[int] = None):
 
     try:
         loop = asyncio.get_running_loop()
+        if stopped():
+            # Stopped while models loaded: never start the ASR worker.
+            raise HTTPException(status_code=499, detail="Transcription aborted")
         try:
             # Bound the whole-file transcribe (#730): a wedged whisperx/CTranslate2
             # call would otherwise hold its GPU-pool worker forever and starve

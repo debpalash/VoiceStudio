@@ -1276,3 +1276,28 @@ def test_replaying_a_saved_transcript_leaves_a_running_pass_alone():
 
     assert "event: final" in body, body
     assert owner is running
+
+
+def test_a_stop_that_lands_as_the_stream_opens_is_kept(tmp_path, monkeypatch):
+    """Only a stop older than the request is stale; a newer one still applies."""
+    import time
+
+    from api.routers import dub_core as dc
+
+    job_id = "t_stop_at_open"
+    audio = tmp_path / "a.wav"
+    _make_wav(audio, seconds=1.0)
+    dc._dub_jobs[job_id] = {
+        "audio_path": str(audio), "vocals_path": None, "scene_cuts": [], "aborted": True,
+    }
+    # Recorded after the request began (the clock is monotonic).
+    dc._ABORT_TIMES[job_id] = time.monotonic() + 3600
+    asr = _RecordingASR()
+
+    try:
+        body = _stream_with_asr(monkeypatch, dc, job_id, asr)
+    finally:
+        dc._ABORT_TIMES.pop(job_id, None)
+
+    assert "event: aborted" in body, body
+    assert asr.calls == 0
