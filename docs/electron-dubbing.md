@@ -353,8 +353,10 @@ finished shows the same Retry transcription in its empty editor instead. ASR res
 beginning because its backend stream is request-scoped, not a replayable task. Batch language runs and advanced QC controls remain in `electron/PARITY.md`.
 
 Verification: `node electron/tests/dub-smoke.mjs` against the development renderer.
-The test mocks backend jobs and never uploads or generates user media. Optionally
-set `VOICESTUDIO_TEST_VIDEO` to a local MP4 fixture to verify native video transport.
+The test mocks backend jobs and never uploads or generates user media. It
+generates a 4-second VP9/Opus MP4 with ffmpeg (CI has it) so the video transport and
+layout checks run; set `VOICESTUDIO_TEST_VIDEO` to use another local MP4. Without ffmpeg
+the video checks are skipped.
 These checks establish UI wiring, not a completed real model-backed dubbing run.
 `node electron/tests/native-translation-agent-smoke.mjs <agent>` separately launches the packaged
 app with isolated data and verifies that the detected CLI returns complete, ordered translations
