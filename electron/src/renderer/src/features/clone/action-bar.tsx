@@ -285,7 +285,14 @@ export function ActionBar({ setup: shared }: { setup?: EngineSetup } = {}) {
         <EngineSetupStatus setup={setup} id={readinessId} />
       ) : (
         blocker &&
-        !isGenerating && <CloneReadinessNotice id={readinessId} blocker={blocker} demo={demo} />
+        !isGenerating && (
+          <CloneReadinessNotice
+            id={readinessId}
+            blocker={blocker}
+            demo={demo}
+            emptyEditor={!script}
+          />
+        )
       )}
       {error && (
         <PipelineFailure
