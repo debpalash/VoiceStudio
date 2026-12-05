@@ -969,7 +969,6 @@
     "issue_fast": "音声が1.5倍を超えて高速化されました。",
     "issue_fast_solution": "まず聴いてください。速すぎる場合は文章を短くするか時間間隔を広げ、再生成してください。",
     "regen_one": "この区間を再生成…",
-    "watch_video": "動画を見る",
     "export_destination_hint": "書き出すとファイル名とフォルダーを選ぶ画面が開きます。",
     "export_saved": "ファイルを保存しました",
     "export_show_folder": "フォルダーに表示",

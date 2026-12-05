@@ -969,7 +969,6 @@
     "issue_fast": "오디오가 1.5배 넘게 빨라졌습니다.",
     "issue_fast_solution": "먼저 들어보세요. 너무 빠르면 텍스트를 줄이거나 간격을 늘린 뒤 다시 생성하세요.",
     "regen_one": "이 구간 다시 생성…",
-    "watch_video": "동영상 보기",
     "export_destination_hint": "내보내기를 누르면 파일 이름과 폴더를 고르는 창이 열립니다.",
     "export_saved": "파일 저장됨",
     "export_show_folder": "폴더에서 보기",

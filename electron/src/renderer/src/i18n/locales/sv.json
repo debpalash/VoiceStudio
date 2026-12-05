@@ -969,7 +969,6 @@
     "issue_fast": "Ljudet har snabbats upp mer än 1,5×.",
     "issue_fast_solution": "Lyssna först. Om det låter för snabbt, korta texten eller förläng intervallet och generera segmentet igen.",
     "regen_one": "Generera detta segment igen…",
-    "watch_video": "Se video",
     "export_destination_hint": "Export öppnar ett fönster där du väljer filnamn och mapp.",
     "export_saved": "Fil sparad",
     "export_show_folder": "Visa i mapp",

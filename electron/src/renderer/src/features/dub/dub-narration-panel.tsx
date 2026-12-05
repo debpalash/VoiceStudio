@@ -121,11 +121,15 @@ export function DubNarrationPanel({
   return (
     <section
       data-slot="dub-narration"
-      className="shrink-0 space-y-2 border-b bg-muted/15 px-4 py-2"
+      className="@container/narration shrink-0 space-y-2 border-b bg-muted/15 px-4 py-2"
     >
       <div className="flex min-h-8 items-center gap-2">
         <LayersIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
-        <span id={labelId} className="min-w-0 truncate text-sm font-medium">
+        {/* The title wraps to two lines rather than cutting off in a narrow sidebar. */}
+        <span
+          id={labelId}
+          className="line-clamp-2 min-w-0 text-sm font-medium leading-tight @max-[16rem]/narration:text-xs"
+        >
           {t(
             session.narrationWanted || active
               ? 'dub.flow_voice_script'

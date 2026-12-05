@@ -1,4 +1,5 @@
-import type { Dispatch, ReactNode, RefObject, SetStateAction } from 'react';
+import { useId, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from 'react';
+import { Switch } from '@/components/ui/switch';
 import type { QueryClient, UseQueryResult } from '@tanstack/react-query';
 import type { Profile } from '@/lib/api/types';
 import type { TranslationEngine } from '@/features/settings/translation-settings';
@@ -25,9 +26,7 @@ import {
   SlidersHorizontalIcon,
   UsersIcon,
 } from 'lucide-react';
-import { Button } from '@/components/ui/button';
 import { castSpeakers } from '@shared/utils/segments';
-import { DubTip } from './dub-info-tip';
 import { DubInspector, DubInspectorSection, useInspectorFollowsGuide } from './dub-inspector';
 import { DubVoiceControls } from './dub-voice-controls';
 import { resetPlaybackClock } from '@/lib/audio/playback-clock';
@@ -163,6 +162,7 @@ export function DubSetupSidebar({
   const { t } = useTranslation();
   const locked = busy || Boolean(session.recovery);
   const speakers = castSpeakers(session.segments).length;
+  const audioOnlyId = useId();
   useInspectorFollowsGuide(guide.nextStep, guide.running);
   return (
     <SecondarySidebar
@@ -293,8 +293,8 @@ export function DubSetupSidebar({
                 {((code && guide.audioReady) ||
                   (hasMonitor && session.inputType === 'video' && !session.subtitleOnly)) && (
                   <DubInspectorSection title={t('dub.guide_short_audio')}>
-                    <div className="flex flex-wrap items-center gap-2">
-                      {code && guide.audioReady && (
+                    {code && guide.audioReady && (
+                      <div className="flex flex-wrap items-center gap-2">
                         <PlayInDockButton
                           src={completedAudioUrl}
                           source={`dub-${job}-${code}-${completePublication || completeRevision}-${previewMix}`}
@@ -302,28 +302,30 @@ export function DubSetupSidebar({
                           kind="dub"
                           showLabel
                         />
-                      )}
-                      {hasMonitor && session.inputType === 'video' && !session.subtitleOnly && (
-                        <DubTip
-                          text={t(audioOnlyPreview ? 'dub.watch_video' : 'dub.audio_only_view')}
-                        >
-                          <Button
-                            size="icon-sm"
-                            variant="outline"
-                            aria-label={t(
-                              audioOnlyPreview ? 'dub.watch_video' : 'dub.audio_only_view',
-                            )}
-                            className="ml-auto"
-                            onClick={() => {
-                              capturePreviewPosition(true);
-                              setAudioOnlyPreview(!audioOnlyPreview);
-                            }}
-                          >
-                            {audioOnlyPreview ? <FilmIcon /> : <HeadphonesIcon />}
-                          </Button>
-                        </DubTip>
-                      )}
-                    </div>
+                      </div>
+                    )}
+                    {hasMonitor && session.inputType === 'video' && !session.subtitleOnly && (
+                      // A labelled switch row, like the export toggles: a lone icon read as noise.
+                      <div className="flex items-center gap-2 text-xs">
+                        <HeadphonesIcon
+                          aria-hidden="true"
+                          className="size-3.5 shrink-0 text-muted-foreground"
+                        />
+                        <span id={audioOnlyId} className="min-w-0 truncate font-medium">
+                          {t('dub.audio_only_view')}
+                        </span>
+                        <Switch
+                          size="sm"
+                          className="ml-auto"
+                          aria-labelledby={audioOnlyId}
+                          checked={audioOnlyPreview}
+                          onCheckedChange={(checked) => {
+                            capturePreviewPosition(true);
+                            setAudioOnlyPreview(checked);
+                          }}
+                        />
+                      </div>
+                    )}
                     {code && guide.audioReady && (
                       <label className="flex items-center gap-2 text-xs text-muted-foreground">
                         <input

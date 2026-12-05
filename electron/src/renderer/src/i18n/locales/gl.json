@@ -1226,7 +1226,6 @@
     "issue_fast": "O audio acelerouse máis de 1,5×.",
     "issue_fast_solution": "Escóitao primeiro. Se soa demasiado rápido, acurta o texto ou amplía o intervalo e rexenera este fragmento.",
     "regen_one": "Rexenerar este fragmento…",
-    "watch_video": "Ver vídeo",
     "export_destination_hint": "Ao exportar ábrese unha xanela para escoller o nome e o cartafol.",
     "export_saved": "Ficheiro gardado",
     "export_show_folder": "Amosar no cartafol",

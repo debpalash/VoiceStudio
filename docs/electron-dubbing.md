@@ -370,7 +370,10 @@ A disconnected preparation or generation stream retains its existing task for Re
 The setup sidebar is an inspector: below the project guide and the merge-into-sentences
 row, an icon tab bar (Source, Text, Cast, Timing, Voice, Export) shows one pane at a
 time, with no accordions. Each pane is a flat sheet of small-caps sections and dense
-control rows; arrow, Home and End keys move between tabs. The inspector follows the
+control rows; arrow, Home and End keys move between tabs (reversed in right-to-left
+languages). It adapts to its own width: in a very narrow sidebar the tabs and timing
+modes show icons alone (their names stay in tooltips and for screen readers), format
+tiles fill as many columns as fit, and wrapping rows replace clipped ones. The inspector follows the
 guide: when the next step settles on a new one (source, text, voice or export), its
 pane opens, while a running job's temporary step moves nothing. Choosing a guide step
 opens its pane. The Cast tab appears once speakers are known and shows their count;
@@ -436,8 +439,8 @@ bounded measured-speech loop to rewrite only timing misses before rerendering. T
 is stored per target language, so every translated track keeps that behavior after language switches
 and draft reloads. Cancelling Dubbing also terminates the local agent process tree.
 
-Export options sit in the inspector's Export pane, with Play and the listened check
-above them. Formats are icon tiles (file type plus a short name; the full name is
+Export options sit in the inspector's Export pane, with Play, the listened check and
+an Audio only switch for the preview above them. Formats are icon tiles (file type plus a short name; the full name is
 the tile's label and tooltip). Users can select included video
 tracks and the default track, background mixing, burned subtitles, dual layout and
 karaoke (disabled with dual layout). Audio supports WAV or MP3 with bitrate choice;

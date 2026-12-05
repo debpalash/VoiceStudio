@@ -392,9 +392,12 @@ try {
     await startMedia(player);
     await page.waitForFunction(() => document.querySelector('video')?.currentTime > 0.1);
     await player.evaluate((media) => media.pause());
-    await page.getByRole('button', { name: 'Audio only', exact: true }).click();
+    // The preview mode is a switch in the inspector's Export pane.
+    await page.getByRole('tab', { name: 'Export options', exact: true }).click();
+    const audioOnly = page.getByRole('switch', { name: 'Audio only', exact: true });
+    await audioOnly.click();
     await page.locator('audio[src*="/dub/audio/fixture"]').waitFor();
-    await page.getByRole('button', { name: 'Watch video', exact: true }).click();
+    await audioOnly.click();
     await player.waitFor({ state: 'visible' });
     await page.setViewportSize({ width: 1400, height: 600 });
     await page.waitForFunction(() => {

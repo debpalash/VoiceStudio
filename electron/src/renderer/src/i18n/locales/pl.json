@@ -985,7 +985,6 @@
     "issue_fast": "Dźwięk przyspieszono ponad 1,5×.",
     "issue_fast_solution": "Najpierw posłuchaj. Jeśli jest za szybko, skróć tekst lub wydłuż przedział i wygeneruj segment ponownie.",
     "regen_one": "Wygeneruj ponownie ten segment…",
-    "watch_video": "Obejrzyj film",
     "export_destination_hint": "Eksport otwiera okno wyboru nazwy pliku i folderu.",
     "export_saved": "Plik zapisany",
     "export_show_folder": "Pokaż w folderze",

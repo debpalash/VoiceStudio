@@ -197,13 +197,16 @@ export function DubExportPanel({ session, disabled }: { session: DubSession; dis
     .join(' ');
   return (
     <div data-slot="dub-export" className="space-y-4">
-      <fieldset disabled={locked} className="space-y-3">
+      {/* min-w-0: a fieldset otherwise never shrinks below its content, so a
+          narrow sidebar clipped the tiles and switches. */}
+      <fieldset disabled={locked} className="min-w-0 space-y-3">
         <legend className="mb-2.5 flex w-full items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground">
           {t('exportModal.format')}
           {formatNotes && <DubInfoTip text={formatNotes} />}
         </legend>
-        {/* Format tiles: an icon and a short name; the full name is the label. */}
-        <div className="grid grid-cols-3 gap-1">
+        {/* Format tiles (icon and short name; the full name is the label), as many
+            columns as fit: three in a narrow sidebar, one row when wide. */}
+        <div className="grid grid-cols-[repeat(auto-fill,minmax(4.25rem,1fr))] gap-1">
           {(Object.keys(labels) as DubExportFormat[])
             .filter((value) => value !== 'mp4' || session.inputType === 'video')
             .map((value) => {
@@ -217,7 +220,7 @@ export function DubExportPanel({ session, disabled }: { session: DubSession; dis
                   aria-pressed={format === value}
                   onClick={() => setFormat(value)}
                   className={cn(
-                    'flex min-w-0 flex-col items-center gap-1 rounded-md border px-1 py-2 text-[11px] outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50',
+                    'flex min-w-0 flex-col items-center gap-1 rounded-md border px-1 py-2 text-[11px] @max-[17rem]/inspector:py-1.5 outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50',
                     format === value
                       ? 'border-primary/60 bg-primary/10 text-foreground'
                       : 'border-border/50 text-muted-foreground hover:bg-muted/50 hover:text-foreground',
@@ -293,7 +296,7 @@ export function DubExportPanel({ session, disabled }: { session: DubSession; dis
         {format === 'mp3' && (
           <div className="space-y-2">
             <p className="text-xs text-muted-foreground">{t('exportModal.bitrate')}</p>
-            <div className="flex gap-1">
+            <div className="flex flex-wrap gap-1">
               {['128', '192', '256', '320'].map((value) => (
                 <Button
                   key={value}

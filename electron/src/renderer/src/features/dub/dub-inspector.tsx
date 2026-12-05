@@ -76,8 +76,9 @@ export function DubInspector({ label, panes }: { label: string; panes: DubInspec
     openDubInspector(panes[next].id);
     tabs.current[next]?.focus();
   };
+  // Sized by its own width (container queries), so it fits any sidebar width.
   return (
-    <div data-slot="dub-inspector" className="flex min-w-0 flex-col">
+    <div data-slot="dub-inspector" className="@container/inspector flex min-w-0 flex-col">
       <div
         role="tablist"
         aria-label={label}
@@ -103,7 +104,7 @@ export function DubInspector({ label, panes }: { label: string; panes: DubInspec
               onClick={() => openDubInspector(pane.id)}
               onKeyDown={(event) => move(event, index)}
               className={cn(
-                'relative flex min-w-0 flex-col items-center gap-0.5 px-0.5 pb-1.5 pt-2 text-[10px] outline-none transition-colors focus-visible:bg-muted/60',
+                'relative flex min-w-0 flex-col items-center gap-0.5 px-0.5 pb-1.5 pt-2 text-[10px] @2xl/inspector:flex-row @2xl/inspector:justify-center @2xl/inspector:gap-1.5 @2xl/inspector:text-xs outline-none transition-colors focus-visible:bg-muted/60',
                 selected ? 'text-primary' : 'text-muted-foreground hover:text-foreground',
               )}
             >
@@ -118,7 +119,11 @@ export function DubInspector({ label, panes }: { label: string; panes: DubInspec
                   </span>
                 )}
               </span>
-              <span aria-hidden="true" className="w-full truncate text-center leading-tight">
+              {/* Narrow: icons only (the tab keeps its name); wide: icon beside the word. */}
+              <span
+                aria-hidden="true"
+                className="w-full truncate text-center leading-tight @max-[17rem]/inspector:hidden"
+              >
                 {pane.label}
               </span>
               {selected && (

@@ -66,6 +66,7 @@ function Segmented<V extends string>({
           <button
             type="button"
             aria-pressed={value === item}
+            aria-label={name(item)}
             disabled={disabled}
             onClick={() => onChange(item)}
             className={cn(
@@ -76,7 +77,13 @@ function Segmented<V extends string>({
             )}
           >
             <ItemIcon aria-hidden="true" className="size-4" />
-            <span className="w-full break-words text-center leading-tight">{name(item)}</span>
+            {/* A very narrow inspector shows the icons alone; the tooltip names them. */}
+            <span
+              aria-hidden="true"
+              className="w-full break-words text-center leading-tight @max-[17rem]/inspector:hidden"
+            >
+              {name(item)}
+            </span>
           </button>
         </DubTip>
       ))}

@@ -1226,7 +1226,6 @@
     "issue_fast": "The audio was accelerated more than 1.5×.",
     "issue_fast_solution": "Listen first. If it sounds too fast, shorten the text or extend its interval, then regenerate this segment.",
     "regen_one": "Regenerate this segment…",
-    "watch_video": "Watch video",
     "export_destination_hint": "Export opens a window to choose the filename and folder.",
     "export_saved": "File saved",
     "export_show_folder": "Show in folder",

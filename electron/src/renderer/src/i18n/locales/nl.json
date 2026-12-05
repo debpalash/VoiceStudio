@@ -969,7 +969,6 @@
     "issue_fast": "De audio is meer dan 1,5× versneld.",
     "issue_fast_solution": "Luister eerst. Als het te snel klinkt, verkort de tekst of verleng het interval en genereer dit segment opnieuw.",
     "regen_one": "Dit segment opnieuw genereren…",
-    "watch_video": "Video bekijken",
     "export_destination_hint": "Exporteren opent een venster om bestandsnaam en map te kiezen.",
     "export_saved": "Bestand opgeslagen",
     "export_show_folder": "Tonen in map",

@@ -971,7 +971,6 @@
     "issue_fast": "L’audio a été accéléré de plus de 1,5×.",
     "issue_fast_solution": "Écoutez d’abord. Si le débit est trop rapide, raccourcissez le texte ou allongez l’intervalle, puis régénérez ce segment.",
     "regen_one": "Régénérer ce segment…",
-    "watch_video": "Voir la vidéo",
     "export_destination_hint": "L’export ouvre une fenêtre pour choisir le nom du fichier et le dossier.",
     "export_saved": "Fichier enregistré",
     "export_show_folder": "Afficher dans le dossier",

@@ -163,13 +163,14 @@ export function DubActionFooter({
                 </DisabledReason>
               )}
               {selectedTranslationAgent ? (
-                <div className="flex items-center">
+                // Shrinks with a narrow sidebar: the label truncates instead of overflowing.
+                <div className="flex min-w-0 max-w-full items-center">
                   <Button
                     data-slot="translate-with-agent"
                     variant={
                       session.agentCli === selectedTranslationAgent.id ? 'default' : 'outline'
                     }
-                    className="rounded-r-none border-primary/25 bg-primary/[0.06] text-foreground hover:bg-primary/10"
+                    className="min-w-0 shrink rounded-r-none border-primary/25 bg-primary/[0.06] text-foreground hover:bg-primary/10"
                     disabled={
                       Boolean(session.recovery) || !session.segments.length || !code || busy
                     }
@@ -179,7 +180,7 @@ export function DubActionFooter({
                     onClick={() => void translateTargets(true)}
                   >
                     <WandSparklesIcon />
-                    {t('dub.translate_with_agent')}
+                    <span className="truncate">{t('dub.translate_with_agent')}</span>
                   </Button>
                   <Menu.Root>
                     <Menu.Trigger

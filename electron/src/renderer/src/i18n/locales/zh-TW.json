@@ -969,7 +969,6 @@
     "issue_fast": "音訊已加速超過1.5倍。",
     "issue_fast_solution": "請先試聽。如果太快，請縮短文字或延長區間後重新產生。",
     "regen_one": "重新產生此片段…",
-    "watch_video": "觀看影片",
     "export_destination_hint": "匯出時會開啟視窗，讓你選擇檔名和資料夾。",
     "export_saved": "檔案已儲存",
     "export_show_folder": "在資料夾中顯示",

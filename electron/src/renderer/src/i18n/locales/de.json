@@ -969,7 +969,6 @@
     "issue_fast": "Das Audio wurde um mehr als das 1,5-Fache beschleunigt.",
     "issue_fast_solution": "Zuerst anhören. Falls zu schnell, Text kürzen oder Intervall verlängern und diesen Abschnitt neu erzeugen.",
     "regen_one": "Diesen Abschnitt neu erzeugen…",
-    "watch_video": "Video ansehen",
     "export_destination_hint": "Beim Export öffnet sich ein Fenster zur Auswahl von Dateiname und Ordner.",
     "export_saved": "Datei gespeichert",
     "export_show_folder": "Im Ordner anzeigen",

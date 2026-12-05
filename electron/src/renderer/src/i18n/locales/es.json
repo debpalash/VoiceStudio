@@ -971,7 +971,6 @@
     "issue_fast": "El audio se ha acelerado más de 1,5×.",
     "issue_fast_solution": "Escúchalo primero. Si suena demasiado rápido, acorta el texto o amplía su intervalo y regenera este fragmento.",
     "regen_one": "Regenerar este fragmento…",
-    "watch_video": "Ver vídeo",
     "export_destination_hint": "Al exportar se abre una ventana para elegir el nombre y la carpeta.",
     "export_saved": "Archivo guardado",
     "export_show_folder": "Mostrar en la carpeta",
