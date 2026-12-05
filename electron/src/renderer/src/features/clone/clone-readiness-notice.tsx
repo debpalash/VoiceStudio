@@ -24,6 +24,14 @@ export function CloneReadinessNotice({
   const { t } = useTranslation();
   const { activeTts } = useEngines();
   const designInstead = activeTts?.supports_voice_design !== false;
+  // The empty editor already asks for text. A visible line here reads as a
+  // second text box above Synthesize (#4608), so keep it for screen readers.
+  if (blocker === 'text')
+    return (
+      <span id={id} role="status" className="sr-only">
+        {t('tts_errors.enter_text')}
+      </span>
+    );
   return (
     <div
       id={id}
@@ -41,9 +49,7 @@ export function CloneReadinessNotice({
                 : 'engines.none_ready_title'
               : blocker === 'reference'
                 ? 'tts_errors.upload_or_select'
-                : blocker === 'text'
-                  ? 'tts_errors.enter_text'
-                  : 'preferences.loading',
+                : 'preferences.loading',
         )}
       </span>
       {blocker === 'reference' && (
