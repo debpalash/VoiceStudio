@@ -46,3 +46,17 @@ it('names the stage when no segment count has arrived', () => {
   expect(screen.getByText('stage')).toBeVisible();
   expect(screen.queryByRole('list')).toBeNull();
 });
+
+it('marks a language that failed earlier in the run as failed, not done', () => {
+  show({
+    event: null,
+    batchProgress: {
+      current: 2,
+      total: 2,
+      language: 'Czech',
+      languages: ['Spanish', 'Czech'],
+      skipped: ['Spanish'],
+    },
+  });
+  expect(screen.getAllByRole('listitem')[0].textContent).toBe('Spanishcommon.error');
+});

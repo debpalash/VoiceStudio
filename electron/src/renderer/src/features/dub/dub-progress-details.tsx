@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { CheckIcon, CircleIcon, LoaderCircleIcon } from 'lucide-react';
+import { CheckIcon, CircleIcon, LoaderCircleIcon, XIcon } from 'lucide-react';
 import { Progress } from '@/components/ui/progress';
 import { useVisibleInterval } from '@/lib/visible-interval';
 import { formatElapsed } from '@/lib/format-elapsed';
@@ -41,27 +41,35 @@ export function DubProgressDetails({
         <span>{segment ? t('dubActivity.segment', { current: segment, total }) : t(stage)}</span>
         <span>{t('dubActivity.elapsed', { time: formatElapsed(elapsed) })}</span>
       </div>
-      {line && (
-        <p dir="auto" className="truncate">
-          {line}
-        </p>
-      )}
-      {agentPass && (
-        <p className="text-muted-foreground">
-          {t('dubActivity.pass', { pass: agentPass.pass, count: agentPass.remaining })}
-        </p>
-      )}
+      {/* Announced as it changes; the ticking time above stays outside. */}
+      <div aria-live="polite" className="space-y-2 empty:hidden">
+        {line && (
+          <p dir="auto" className="truncate">
+            {line}
+          </p>
+        )}
+        {agentPass && (
+          <p className="text-muted-foreground">
+            {t('dubActivity.pass', { pass: agentPass.pass, count: agentPass.remaining })}
+          </p>
+        )}
+      </div>
       {batchProgress?.languages && batchProgress.languages.length > 1 && (
         <ul className="flex flex-wrap gap-x-3 gap-y-1">
           {batchProgress.languages.map((language, index) => {
-            const state =
-              index + 1 < batchProgress.current
+            const state = batchProgress.skipped?.includes(language)
+              ? 'failed'
+              : index + 1 < batchProgress.current
                 ? 'done'
                 : index + 1 === batchProgress.current
                   ? 'active'
                   : 'pending';
-            const Icon =
-              state === 'done' ? CheckIcon : state === 'active' ? LoaderCircleIcon : CircleIcon;
+            const Icon = {
+              failed: XIcon,
+              done: CheckIcon,
+              active: LoaderCircleIcon,
+              pending: CircleIcon,
+            }[state];
             return (
               <li key={language} className="flex items-center gap-1">
                 <Icon
@@ -69,11 +77,15 @@ export function DubProgressDetails({
                   className={
                     state === 'active'
                       ? 'size-3 animate-spin text-primary motion-reduce:animate-none'
-                      : 'size-3 text-muted-foreground'
+                      : state === 'failed'
+                        ? 'size-3 text-destructive'
+                        : 'size-3 text-muted-foreground'
                   }
                 />
                 <span>{language}</span>
-                <span className="sr-only">{t('dubActivity.state_' + state)}</span>
+                <span className="sr-only">
+                  {t(state === 'failed' ? 'common.error' : 'dubActivity.state_' + state)}
+                </span>
               </li>
             );
           })}
