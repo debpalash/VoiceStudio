@@ -2877,7 +2877,10 @@ async def dub_transcribe_stream(
 
         previous_ref_run = None
         with dub_pipeline._dub_jobs_lock:
-            superseded = segments_revision(job) != start_rev
+            # Checked again under the lock: a pass cancelled or replaced after
+            # its last check above must not publish over the newer pass.
+            stopped = _stopped()
+            superseded = stopped or segments_revision(job) != start_rev
             if not superseded:
                 previous_ref_run = job.get("ref_run")
                 commit["ref_run"] = (
@@ -2893,6 +2896,9 @@ async def dub_transcribe_stream(
                 # Report the subtitles the job now holds, so the editor shows
                 # what a later dub will actually use.
                 final_segs = job.get("segments") or []
+        if stopped:
+            yield _sse_event("aborted", {})
+            return
         if superseded:
             logger.info(
                 "Transcription result for %s discarded: subtitles were replaced while it ran",

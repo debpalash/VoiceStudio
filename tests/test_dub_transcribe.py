@@ -1202,21 +1202,47 @@ def test_retrying_a_cancelled_transcription_runs_asr_again(tmp_path, monkeypatch
     assert job_id not in dc._TRANSCRIBE_RUNS
 
 
-def test_a_superseded_transcription_pass_stops(tmp_path, monkeypatch):
-    """A newer pass on the same job stops the older one at its next check."""
+def test_a_pass_replaced_before_it_publishes_does_not_save(tmp_path, monkeypatch):
+    """A newer pass on the same job wins, even over one past its last chunk.
+
+    The older pass is replaced after transcribing, just before it would publish:
+    it must report `aborted` and leave the job's transcript to the newer pass.
+    """
     from api.routers import dub_core as dc
 
     job_id = "t_superseded_pass"
     audio = tmp_path / "a.wav"
     _make_wav(audio, seconds=1.0)
     dc._dub_jobs[job_id] = {"audio_path": str(audio), "vocals_path": None, "scene_cuts": []}
+    job = dc._dub_jobs[job_id]
+    real_align = dc._align_to_speech
+    calls = []
 
-    def newer_pass_starts():
+    def align_then_newer_pass_starts(*args, **kwargs):
+        # After the last per-chunk check, before the result is published.
+        calls.append(1)
         dc._TRANSCRIBE_RUNS[job_id] = object()
+        return real_align(*args, **kwargs)
 
-    body = _stream_with_asr(monkeypatch, dc, job_id, _RecordingASR(newer_pass_starts))
+    monkeypatch.setattr(dc, "_align_to_speech", align_then_newer_pass_starts)
+    # The full path to publication, as test_dub_multispeaker_3419 drives it.
+    monkeypatch.setattr(dc, "get_diarization_pipeline",
+                        lambda return_error=False: (None, None) if return_error else None)
+    monkeypatch.setattr(dc, "restore_tts_after_asr", lambda *a, **k: None)
+    monkeypatch.setattr(dc, "_save_job", lambda *a, **k: None)
+    monkeypatch.setattr("services.token_resolver.resolve", lambda *a, **k: None)
 
+    class _OkASR(_RecordingASR):
+        def transcribe(self, path, *, word_timestamps=True):
+            self.calls += 1
+            return {"chunks": [{"text": "hi", "timestamp": (0.0, 0.5)}],
+                    "segments": [], "language": "en"}
+
+    body = _stream_with_asr(monkeypatch, dc, job_id, _OkASR())
+
+    assert calls == [1], body
     assert "event: aborted" in body, body
+    assert not job.get("segments")
+    assert not job.get("transcription_complete")
     # The newer pass still owns the job; the older one does not release it.
-    assert job_id in dc._TRANSCRIBE_RUNS
-    dc._TRANSCRIBE_RUNS.pop(job_id, None)
+    assert dc._TRANSCRIBE_RUNS.pop(job_id, None) is not None
