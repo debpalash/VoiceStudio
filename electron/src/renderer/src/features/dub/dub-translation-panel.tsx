@@ -291,11 +291,9 @@ export function DubTranslationPanel({
             </div>
           )}
           {session.translationFallback && (
-            <div role="status" className="flex min-w-0 items-center gap-1.5 text-xs text-warning">
-              <TriangleAlertIcon aria-hidden="true" className="size-3.5 shrink-0" />
-              <span className="truncate" title={t('dub_workflow.cinematic_no_llm')}>
-                {t('dub_workflow.cinematic_no_llm')}
-              </span>
+            <div role="status" className="flex min-w-0 items-start gap-1.5 text-xs text-warning">
+              <TriangleAlertIcon aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+              <span className="min-w-0 break-words">{t('dub_workflow.cinematic_no_llm')}</span>
               <Link
                 to="/settings/models/$family"
                 params={{ family: 'llm' }}
@@ -308,19 +306,15 @@ export function DubTranslationPanel({
           {/* #2752: the engine could not honour the chosen dialect. Without
           this the pick looked applied and the output looked simply wrong. */}
           {session.dialectIgnored && (
-            <div role="status" className="flex min-w-0 items-center gap-1.5 text-xs text-warning">
-              <TriangleAlertIcon aria-hidden="true" className="size-3.5 shrink-0" />
+            <div role="status" className="flex min-w-0 items-start gap-1.5 text-xs text-warning">
+              <TriangleAlertIcon aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
               {(() => {
                 const note = session.dialectUsed
                   ? t('dub_workflow.dialect_used', {
                       variant: languageTagName(session.dialectUsed, i18n.language),
                     })
                   : t('dub_workflow.dialect_not_applied');
-                return (
-                  <span className="truncate" title={note}>
-                    {note}
-                  </span>
-                );
+                return <span className="min-w-0 break-words">{note}</span>;
               })()}
               <Link
                 to="/settings/models/$family"

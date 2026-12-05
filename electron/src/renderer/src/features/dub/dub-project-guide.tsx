@@ -232,13 +232,10 @@ export function DubProjectGuide({
       {(blocked || continuable) && (
         <div className="mt-2 flex items-center gap-2 px-4">
           {blocked && (
-            // Why audio cannot start yet: one line, the full reason on hover.
-            <p
-              title={audioBlocked!}
-              className="flex min-w-0 flex-1 items-center gap-1.5 text-xs text-warning"
-            >
-              <TriangleAlertIcon aria-hidden="true" className="size-3.5 shrink-0" />
-              <span className="truncate">{audioBlocked}</span>
+            // Why audio cannot start yet, in full: in batch mode this is the only place.
+            <p className="flex min-w-0 flex-1 items-start gap-1.5 text-xs text-warning">
+              <TriangleAlertIcon aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+              <span className="break-words">{audioBlocked}</span>
             </p>
           )}
           {continuable && (

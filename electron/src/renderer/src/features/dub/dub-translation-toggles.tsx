@@ -1,3 +1,4 @@
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Switch } from '@/components/ui/switch';
 import type { TranslationEngine } from '@/features/settings/translation-settings';
@@ -39,21 +40,26 @@ export function DubTranslationToggles({
   provider?: TranslationEngine;
 }) {
   const { t } = useTranslation();
+  const id = useId();
   const rows = provider?.id === 'openai' ? [...LLM_ROWS, CONDENSE] : [CONDENSE];
   return (
     <div className="space-y-1.5 pt-1">
       {rows.map((row) => (
-        <label key={row.key} className="flex items-center justify-between gap-3 text-xs">
-          <span className="flex min-w-0 items-center gap-1.5">
-            <span className="truncate font-medium">{t(row.label)}</span>
-            <DubInfoTip text={t(row.help)} />
-          </span>
+        // The info button stays outside the label, so a click on the text
+        // still toggles the switch and the switch keeps its name.
+        <div key={row.key} className="flex items-center gap-1.5 text-xs">
+          <label htmlFor={`${id}-${row.key}`} className="min-w-0 truncate font-medium">
+            {t(row.label)}
+          </label>
+          <DubInfoTip text={t(row.help)} />
           <Switch
+            id={`${id}-${row.key}`}
+            className="ml-auto"
             checked={session[row.key] ?? row.fallback}
             disabled={locked}
             onCheckedChange={(checked) => setDubTranslationOptions({ [row.key]: checked })}
           />
-        </label>
+        </div>
       ))}
     </div>
   );

@@ -23,6 +23,8 @@ export function DubTip({
     <Tooltip open={open} onOpenChange={setOpen}>
       <TooltipTrigger
         render={children}
+        // Base UI closes on the click that follows a touch tap; keep it open.
+        closeOnClick={false}
         onPointerUp={(event) => {
           if (event.pointerType === 'touch') setOpen(true);
         }}
