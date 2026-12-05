@@ -980,7 +980,6 @@
     "narration_prepare": "Doğal metin hazırla",
     "narration_use_captions": "SRT bölümlerine dön",
     "narration_save": "Metni kaydet (.dub.json)",
-    "narration_original_captions": "Özgün altyazılar (değişmedi)",
     "narration_drift": "En büyük blok gecikmesi: {{seconds}} sn. Dinleyip gerekirse metni veya zamanı düzenleyin.",
     "narration_overrun": "Ses kaynaktan {{seconds}} sn uzundur. WAV ve MP4 tüm konuşmayı korur; görüntü sesten önce biter.",
     "narration_plan": "Her blok kendi SRT aralığında kalır. Ses perdesi değiştirilmeden süre ayarlanır; aşırı hızlandırma inceleme için işaretlenir.",
@@ -1021,12 +1020,14 @@
     "timing_concise_hint": "Konuşma, altyazısı ve sonrasındaki kısa boşluk içinde doğal hızını korur. Fazla uzun bir satır, kısaltabilmeniz için üretimi durdurur; otomatik sığdırma açıksa durdurmaz.",
     "timing_stretch_video_hint": "Konuşma doğal hızını korur ve her satır sığsın diye video yavaşlar ya da hızlanır. Dışa aktarma videoyu yeniden kodlar.",
     "timing_reencodes": "Dışa aktarırken videoyu yeniden kodlar",
-    "narration_merge_title": "İsteğe bağlı: altyazıları cümlelerde birleştir",
+    "narration_merge_title": "Cümlelerde birleştir",
     "guide_short_source": "Kaynak",
     "guide_short_text": "Metin",
     "guide_short_voice": "Ses",
     "guide_short_audio": "Ses kaydı",
-    "guide_short_export": "Dışa aktar"
+    "guide_short_export": "Dışa aktar",
+    "export_tile_stems": "Kanallar",
+    "export_tile_clips": "Klipler"
   },
   "dub_workflow": {
     "transcribing_audio": "Ses yazıya aktarılıyor…",

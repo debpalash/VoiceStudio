@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ColumnsIcon } from 'lucide-react';
+import { DubTip } from './dub-info-tip';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -39,10 +40,18 @@ export function DubScriptComparison({
   );
   return (
     <>
-      <Button size="xs" variant="outline" disabled={!rows.length} onClick={() => setOpen(true)}>
-        <ColumnsIcon />
-        {t('dub.compare_title')}
-      </Button>
+      {/* A compact toolbar button: the name is its label and tooltip. */}
+      <DubTip text={t('dub.compare_title')}>
+        <Button
+          size="icon-xs"
+          variant="ghost"
+          aria-label={t('dub.compare_title')}
+          disabled={!rows.length}
+          onClick={() => setOpen(true)}
+        >
+          <ColumnsIcon />
+        </Button>
+      </DubTip>
       <Dialog open={open} onOpenChange={setOpen}>
         <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-5xl">
           <DialogHeader>

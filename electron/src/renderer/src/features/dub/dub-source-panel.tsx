@@ -10,6 +10,7 @@ import { DubSourceOptions } from './dub-source-options';
 import { cn } from '@/lib/utils';
 import { LANG_CODES } from '@shared/utils/languages';
 import { DUB_CARD, DubFieldRow, DubStepHeading } from './dub-section';
+import { DubInspectorSection } from './dub-inspector';
 import { setDubProduction, type DubSession } from './dub-session';
 import {
   clearDubInputFiles,
@@ -205,6 +206,8 @@ export function DubSourcePanel({
     <DubFieldRow label={t('dub.num_speakers_label')}>
       <Input
         type="number"
+        // A fixed width leaves the label room; a full-width field hid it.
+        className="h-8 w-20 shrink-0"
         aria-label={t('dub.num_speakers_label')}
         min={1}
         max={20}
@@ -222,9 +225,9 @@ export function DubSourcePanel({
     <section
       data-slot="dub-source-panel"
       className={cn(
-        DUB_CARD,
         'space-y-3',
-        !session.jobId && 'rounded-2xl p-4 sm:p-6',
+        // A card on the start screen; a flat sheet once it sits in the inspector.
+        !session.jobId && [DUB_CARD, 'rounded-2xl p-4 sm:p-6'],
         dragging && 'border-primary/60 bg-primary/5',
       )}
       onDragEnter={(e) => {
@@ -241,11 +244,16 @@ export function DubSourcePanel({
         if (!locked) Array.from(e.dataTransfer.files).forEach(choose);
       }}
     >
-      {(!staging || !initialChoice) && (
-        <DubStepHeading step={1}>
-          {t(staging ? 'dub.prepare_project' : 'dub.flow_material_ready')}
-        </DubStepHeading>
-      )}
+      {(!staging || !initialChoice) &&
+        (session.jobId ? (
+          <h3 className="text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground">
+            {t(staging ? 'dub.prepare_project' : 'dub.flow_material_ready')}
+          </h3>
+        ) : (
+          <DubStepHeading step={1}>
+            {t(staging ? 'dub.prepare_project' : 'dub.flow_material_ready')}
+          </DubStepHeading>
+        ))}
       <input
         ref={inputRef}
         type="file"
@@ -444,11 +452,8 @@ export function DubSourcePanel({
               )}
             </p>
           )}
-          <details>
-            <summary className="cursor-pointer text-xs text-muted-foreground">
-              {t('dub.flow_source_tools')}
-            </summary>
-            <div className="mt-3 space-y-2">
+          <DubInspectorSection title={t('dub.flow_source_tools')}>
+            <div className="space-y-2">
               <p
                 title={t('dub.flow_replace_srt')}
                 className="flex min-w-0 items-center gap-1.5 text-xs text-warning"
@@ -459,7 +464,7 @@ export function DubSourcePanel({
               {subtitleControl}
               {speakersRow}
             </div>
-          </details>
+          </DubInspectorSection>
         </>
       )}
     </section>

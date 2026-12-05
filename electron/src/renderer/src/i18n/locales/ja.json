@@ -980,7 +980,6 @@
     "narration_prepare": "自然な台本を準備",
     "narration_use_captions": "SRT区間に戻る",
     "narration_save": "台本を保存 (.dub.json)",
-    "narration_original_captions": "元の字幕（変更なし）",
     "narration_drift": "最大ブロック遅延：{{seconds}}秒。聴いて必要に応じ文章や時間を調整してください。",
     "narration_overrun": "音声は元動画より{{seconds}}秒長くなります。WAVとMP4は音声全体を保持し、映像は先に終了します。",
     "narration_plan": "各ブロックはSRTの区間内に収まります。声の高さを変えずに長さを調整し、大きな加速には確認マークを付けます。",
@@ -1021,12 +1020,14 @@
     "timing_concise_hint": "字幕とその直後の短い間の中で、自然な速さの発話を保ちます。長すぎる行があると生成を止めるので、短くできます（自動調整がオンの場合を除く）。",
     "timing_stretch_video_hint": "発話は自然な速さを保ち、各行が収まるように動画の速度を落としたり上げたりします。書き出し時に動画を再エンコードします。",
     "timing_reencodes": "書き出し時に動画を再エンコード",
-    "narration_merge_title": "任意: 字幕を文にまとめる",
+    "narration_merge_title": "文にまとめる",
     "guide_short_source": "素材",
     "guide_short_text": "テキスト",
     "guide_short_voice": "音声",
     "guide_short_audio": "オーディオ",
-    "guide_short_export": "書き出し"
+    "guide_short_export": "書き出し",
+    "export_tile_stems": "ステム",
+    "export_tile_clips": "クリップ"
   },
   "dub_workflow": {
     "transcribing_audio": "音声を文字に起こしています…",

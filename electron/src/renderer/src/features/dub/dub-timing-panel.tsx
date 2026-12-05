@@ -1,8 +1,6 @@
 import { useId, type ComponentType } from 'react';
 import {
-  ChevronDownIcon,
   ClapperboardIcon,
-  Clock3Icon,
   GaugeIcon,
   ListIcon,
   SpeechIcon,
@@ -15,6 +13,7 @@ import { useTranslation } from 'react-i18next';
 import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
 import { DubInfoTip, DubTip } from './dub-info-tip';
+import { DubInspectorSection } from './dub-inspector';
 import { setDubFitOptions, setDubProduction, type DubSession } from './dub-session';
 
 type Icon = ComponentType<{ className?: string }>;
@@ -92,17 +91,8 @@ export function DubTimingPanel({ session, locked }: { session: DubSession; locke
   const modeName = (value: Strategy) => t('dub.timing_' + modeKey(value));
   const autoFitId = useId();
   return (
-    <details className="group studio-panel p-3" data-slot="dub-timing">
-      <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium">
-        <Clock3Icon className="size-4 text-muted-foreground" />
-        {t('dub.timing_label')}
-        {/* The choice stays visible while the section is folded. */}
-        <span className="ml-auto truncate text-xs font-normal text-muted-foreground">
-          {modeName(strategy)}
-        </span>
-        <ChevronDownIcon className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
-      </summary>
-      <div className="mt-3 space-y-3">
+    <div data-slot="dub-timing" className="space-y-4">
+      <DubInspectorSection title={t('dub.timing_label')}>
         <Segmented
           label={t('dub.timing_label')}
           items={MODES}
@@ -169,22 +159,21 @@ export function DubTimingPanel({ session, locked }: { session: DubSession; locke
             onCheckedChange={(checked) => setDubProduction({ autoFitOverflow: checked })}
           />
         </div>
-        <div className="space-y-1.5">
-          <div className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
-            {t('dub.voice_match')}
-            <DubInfoTip text={t('dub.voice_match_title')} />
-          </div>
-          <Segmented
-            label={t('dub.voice_match')}
-            items={MATCHES}
-            value={match}
-            name={(value) => t('dub.voice_match_' + value)}
-            hint={(value) => t('dub.voice_match_' + value + '_title')}
-            disabled={locked}
-            onChange={(value) => setDubProduction({ voiceMatch: value })}
-          />
-        </div>
-      </div>
-    </details>
+      </DubInspectorSection>
+      <DubInspectorSection
+        title={t('dub.voice_match')}
+        end={<DubInfoTip text={t('dub.voice_match_title')} />}
+      >
+        <Segmented
+          label={t('dub.voice_match')}
+          items={MATCHES}
+          value={match}
+          name={(value) => t('dub.voice_match_' + value)}
+          hint={(value) => t('dub.voice_match_' + value + '_title')}
+          disabled={locked}
+          onChange={(value) => setDubProduction({ voiceMatch: value })}
+        />
+      </DubInspectorSection>
+    </div>
   );
 }

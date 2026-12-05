@@ -17,9 +17,9 @@ afterEach(() => {
 
 const session = (extra: Partial<DubSession> = {}) => ({ ...extra }) as DubSession;
 
-it('names the chosen mode in the folded header and defaults to Lip sync', () => {
+it('is an open inspector sheet, not an accordion, and defaults to Lip sync', () => {
   const { container } = render(<DubTimingPanel session={session()} locked={false} />);
-  expect(container.querySelector('summary')?.textContent).toContain('dub.timing_lip_sync');
+  expect(container.querySelector('details')).toBeNull();
   expect(
     screen.getByRole('button', { name: 'dub.timing_lip_sync' }).getAttribute('aria-pressed'),
   ).toBe('true');

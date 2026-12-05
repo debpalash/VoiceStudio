@@ -982,7 +982,6 @@
     "narration_prepare": "Preparar guion natural",
     "narration_use_captions": "Volver a los fragmentos del SRT",
     "narration_save": "Guardar guion de doblaje (.dub.json)",
-    "narration_original_captions": "Subtítulos originales (sin cambios)",
     "narration_drift": "Retraso máximo de un bloque: {{seconds}} s. Escucha y ajusta el texto o los tiempos si hace falta.",
     "narration_overrun": "El audio supera la fuente en {{seconds}} s. WAV y MP4 conservan toda la voz; la imagen termina antes que el audio.",
     "narration_plan": "Cada bloque permanece dentro de su intervalo del SRT. La voz se ajusta sin cambiar el tono; las aceleraciones fuertes se marcan para revisar.",
@@ -1023,12 +1022,14 @@
     "timing_concise_hint": "La voz mantiene su ritmo natural dentro de su subtítulo y la breve pausa posterior. Una línea demasiado larga detiene la generación para que puedas acortarla, salvo que el ajuste automático esté activado.",
     "timing_stretch_video_hint": "La voz mantiene su ritmo natural y el vídeo se ralentiza o se acelera para que cada línea encaje. La exportación vuelve a codificar el vídeo.",
     "timing_reencodes": "Vuelve a codificar el vídeo al exportar",
-    "narration_merge_title": "Opcional: unir subtítulos en frases",
+    "narration_merge_title": "Unir en frases",
     "guide_short_source": "Fuente",
     "guide_short_text": "Texto",
     "guide_short_voice": "Voz",
     "guide_short_audio": "Audio",
-    "guide_short_export": "Exportar"
+    "guide_short_export": "Exportar",
+    "export_tile_stems": "Pistas",
+    "export_tile_clips": "Clips"
   },
   "dub_workflow": {
     "transcribing_audio": "Transcribiendo audio…",

@@ -507,6 +507,8 @@ try {
   assert.equal(await (await editSegment(0)).inputValue(), 'Hello');
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
   assert.equal(await segmentRows.count(), 2);
+  // Replacing the subtitles lives in the inspector's Source pane.
+  await page.getByRole('tab', { name: 'Prepare source', exact: true }).click();
   await page
     .locator('input[type=file]')
     .nth(1)
@@ -522,8 +524,8 @@ try {
   await waitForSegmentText(0, 'Imported subtitle');
   await page.getByText('2 skipped (malformed)', { exact: true }).waitFor();
   const translatorPicker = page.getByRole('group', { name: 'Translator', exact: true });
-  // The translator and quality choices sit under the translation panel's Advanced.
-  await page.locator('details:has([role=group][aria-label="Translator"]) > summary').click();
+  // The translator and quality choices sit open in the inspector's Text pane.
+  await page.getByRole('tab', { name: 'Dub into', exact: true }).click();
   await translatorPicker.getByRole('button', { name: 'Agent', exact: true }).click();
   await page.getByRole('button', { name: 'Translate', exact: true }).click();
   await waitForSegmentText(0, 'Agent: Imported subtitle');
@@ -545,18 +547,17 @@ try {
   ]);
   assert.equal(generation, undefined, 'translation must remain reviewable before generation');
   await translatorPicker.getByRole('button', { name: 'Argos', exact: true }).click();
-  // Quality choices share that open Advanced section.
+  // Quality choices share that pane.
   await page.getByRole('button', { name: 'Cinematic', exact: true }).waitFor({ state: 'visible' });
   await page.getByRole('button', { name: 'Cinematic', exact: true }).click();
   // Every line already has a translation, so the same button now retranslates.
   await page.getByRole('button', { name: 'Translate all again', exact: true }).click();
   await waitForSegmentText(0, 'Hola');
   assert.equal(translations[0].quality, 'cinematic');
-  // The folded header also names the chosen mode.
-  await page.locator('[data-slot="dub-timing"] > summary').click();
+  await page.getByRole('tab', { name: 'Timing', exact: true }).click();
   await page.getByRole('button', { name: 'Stretch Video', exact: true }).click();
   await page.getByRole('button', { name: 'Consistent', exact: true }).click();
-  await page.locator('summary').filter({ hasText: 'Voice controls' }).click();
+  await page.getByRole('tab', { name: 'Voice controls', exact: true }).click();
   await page.getByRole('slider', { name: 'Steps', exact: true }).press('End');
   await page.getByRole('slider', { name: 'CFG', exact: true }).press('Home');
   await page.getByRole('slider', { name: 'Speed', exact: true }).press('Home');
@@ -576,15 +577,14 @@ try {
   await page.reload();
   script = await editSegment(0);
   assert.equal(await script.inputValue(), 'Hola mundo');
-  // The quality choice survives a reload, under the translation panel's Advanced.
-  await page.locator('details:has([role=group][aria-label="Translator"]) > summary').click();
+  // The quality choice survives a reload.
+  await page.getByRole('tab', { name: 'Dub into', exact: true }).click();
   await page.getByRole('button', { name: 'Cinematic', exact: true }).waitFor({ state: 'visible' });
   assert.equal(
     await page.getByRole('button', { name: 'Cinematic', exact: true }).getAttribute('aria-pressed'),
     'true',
   );
-  // The folded header also names the chosen mode.
-  await page.locator('[data-slot="dub-timing"] > summary').click();
+  await page.getByRole('tab', { name: 'Timing', exact: true }).click();
   assert.equal(
     await page
       .getByRole('button', { name: 'Stretch Video', exact: true })
@@ -598,6 +598,7 @@ try {
     'true',
   );
   fallback = true;
+  await page.getByRole('tab', { name: 'Dub into', exact: true }).click();
   await page.getByRole('button', { name: 'Autofit', exact: true }).click();
   await page.getByRole('button', { name: 'Translate all again', exact: true }).click();
   await page
@@ -954,6 +955,7 @@ try {
     );
   });
   await page.route('**/api/export/record', (route) => route.fulfill({ json: { ok: true } }));
+  await page.getByRole('tab', { name: 'Export options', exact: true }).click();
   await page.getByRole('button', { name: 'MP3 · compressed', exact: true }).click();
   await page.getByRole('button', { name: '320 kbps', exact: true }).click();
   // #2964: the background bed level reaches the export while the background is mixed in.
@@ -963,9 +965,7 @@ try {
   await page.getByText('110%', { exact: true }).waitFor();
   rejectExport = true;
   await page.getByRole('button', { name: 'Save…', exact: true }).click();
-  const exportOptions = page.locator('details').filter({
-    has: page.locator('summary').filter({ hasText: 'Export options' }),
-  });
+  const exportOptions = page.locator('[data-slot="dub-export"]');
   await exportOptions.getByRole('alert').waitFor();
   assert.equal(await page.getByText('private backend trace').count(), 0);
   assert.equal(exportRequests.at(-1).searchParams.get('preserve_bg'), 'true');
@@ -1390,6 +1390,8 @@ try {
   const revealSetup = async () => {
     const setup = page.getByRole('button', { name: 'Project setup', exact: true });
     if (await setup.getAttribute('aria-expanded') === 'false') await setup.click();
+    // The file row lives in the inspector's Source pane.
+    await page.getByRole('tab', { name: 'Prepare source', exact: true }).click();
   };
   const useLink = async () => {
     await revealSetup();

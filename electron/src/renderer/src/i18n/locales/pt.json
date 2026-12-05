@@ -982,7 +982,6 @@
     "narration_prepare": "Preparar guião natural",
     "narration_use_captions": "Voltar aos segmentos SRT",
     "narration_save": "Guardar guião (.dub.json)",
-    "narration_original_captions": "Legendas originais (sem alterações)",
     "narration_drift": "Atraso máximo: {{seconds}} s. Ouça e ajuste o texto ou os tempos se necessário.",
     "narration_overrun": "O áudio excede a fonte em {{seconds}} s. WAV e MP4 conservam toda a voz; a imagem termina antes do áudio.",
     "narration_plan": "Cada bloco permanece no seu intervalo SRT. A voz é ajustada sem alterar o tom; acelerações fortes são assinaladas para revisão.",
@@ -1023,12 +1022,14 @@
     "timing_concise_hint": "A fala mantém o seu ritmo natural dentro da legenda e da breve pausa seguinte. Uma linha longa demais interrompe a geração para que você possa encurtá-la, a menos que o ajuste automático esteja ativado.",
     "timing_stretch_video_hint": "A fala mantém o seu ritmo natural e o vídeo desacelera ou acelera para que cada linha caiba. A exportação recodifica o vídeo.",
     "timing_reencodes": "Recodifica o vídeo ao exportar",
-    "narration_merge_title": "Opcional: juntar legendas em frases",
+    "narration_merge_title": "Juntar em frases",
     "guide_short_source": "Fonte",
     "guide_short_text": "Texto",
     "guide_short_voice": "Voz",
     "guide_short_audio": "Áudio",
-    "guide_short_export": "Exportar"
+    "guide_short_export": "Exportar",
+    "export_tile_stems": "Faixas",
+    "export_tile_clips": "Clipes"
   },
   "dub_workflow": {
     "transcribing_audio": "Transcribing audio…",

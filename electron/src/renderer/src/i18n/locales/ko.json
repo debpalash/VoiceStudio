@@ -980,7 +980,6 @@
     "narration_prepare": "자연스러운 대본 준비",
     "narration_use_captions": "SRT 구간으로 돌아가기",
     "narration_save": "대본 저장 (.dub.json)",
-    "narration_original_captions": "원본 자막 (변경 없음)",
     "narration_drift": "최대 블록 지연: {{seconds}}초. 듣고 필요하면 텍스트나 시간을 조정하세요.",
     "narration_overrun": "오디오가 원본보다 {{seconds}}초 깁니다. WAV와 MP4는 전체 음성을 보존하며 영상이 먼저 끝납니다.",
     "narration_plan": "각 블록은 SRT 구간 안에 배치됩니다. 음높이를 바꾸지 않고 길이를 맞추며, 과도한 가속은 검토 대상으로 표시합니다.",
@@ -1021,12 +1020,14 @@
     "timing_concise_hint": "말은 자막과 그 뒤의 짧은 간격 안에서 자연스러운 속도를 유지합니다. 너무 긴 줄은 생성을 멈추므로 줄일 수 있습니다(자동 맞춤이 켜져 있으면 제외).",
     "timing_stretch_video_hint": "말은 자연스러운 속도를 유지하고, 각 줄이 맞도록 영상이 느려지거나 빨라집니다. 내보내기 시 영상을 다시 인코딩합니다.",
     "timing_reencodes": "내보낼 때 영상을 다시 인코딩",
-    "narration_merge_title": "선택 사항: 자막을 문장으로 합치기",
+    "narration_merge_title": "문장으로 합치기",
     "guide_short_source": "원본",
     "guide_short_text": "텍스트",
     "guide_short_voice": "음성",
     "guide_short_audio": "오디오",
-    "guide_short_export": "내보내기"
+    "guide_short_export": "내보내기",
+    "export_tile_stems": "스템",
+    "export_tile_clips": "클립"
   },
   "dub_workflow": {
     "imported_cues": "{{file}}에서 {{count}} 큐를 가져왔습니다.",
