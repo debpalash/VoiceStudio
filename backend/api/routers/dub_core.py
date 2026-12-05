@@ -850,8 +850,10 @@ def dub_abort(job_id: str):
     had_flag = job is not None and "aborted" in job
     prior_flag = job.get("aborted") if job is not None else None
     if job is not None:
-        job["aborted"] = True
+        # Time first: a claim on the event loop that sees the flag must also
+        # see when it was set, or it would clear a Stop newer than itself.
         _ABORT_TIMES[job_id] = time.monotonic()
+        job["aborted"] = True
     try:
         _kill_job_procs(job_id)
         had_task = task_manager.cancel_task(job_id)
@@ -862,6 +864,7 @@ def dub_abort(job_id: str):
                 job["aborted"] = prior_flag
             else:
                 job.pop("aborted", None)
+            _ABORT_TIMES.pop(job_id, None)
         logger.warning("Dub task cancellation failed")
         raise HTTPException(
             status_code=503,
@@ -1622,7 +1625,10 @@ def _recover_from_phrase_embeddings(
         return None
 
 
-async def _reanalyze_speakers(job_id: str, job: dict, num_speakers: Optional[int], cancelled):
+async def _reanalyze_speakers(
+    job_id: str, job: dict, num_speakers: Optional[int], cancelled,
+    replaced=lambda: False,
+):
     """Refresh acoustic labels on existing cues; never rerun ASR or rewrite text."""
     import copy
     from services.speaker_clone import (
@@ -1637,7 +1643,8 @@ async def _reanalyze_speakers(job_id: str, job: dict, num_speakers: Optional[int
         revision = segments_revision(job)
 
     def is_cancelled():
-        return cancelled.is_set() or bool(job.get("aborted")) or task_manager.is_cancelled(job_id)
+        return (cancelled.is_set() or bool(job.get("aborted")) or replaced()
+                or task_manager.is_cancelled(job_id))
 
     def analyze():
         reference_run = None
@@ -1935,11 +1942,17 @@ async def dub_transcribe_stream(
                     "detail":"Transcribe the source before analyzing its speakers."})
                 yield _sse_event("done",{})
             else:
-                # A stop left by an earlier cancel would end this at once. A
-                # transcription that owns the job keeps its own stop.
+                # The analysis claims the job like a transcription, clearing a
+                # stop an earlier cancel left. While another pass still owns it
+                # (one winding down after its Stop), that pass keeps its stop,
+                # so it can never save over this one.
+                replaced = lambda: False  # noqa: E731
                 if job_id not in _TRANSCRIBE_RUNS:
-                    _clear_stale_abort(job_id, job, _started)
-                async for event in _reanalyze_speakers(job_id,job,num_speakers,_speaker_cancelled):
+                    _claim_transcription(job_id, job, _run_token, _started)
+                    replaced = lambda: _TRANSCRIBE_RUNS.get(job_id) is not _run_token  # noqa: E731
+                async for event in _reanalyze_speakers(
+                    job_id, job, num_speakers, _speaker_cancelled, replaced,
+                ):
                     yield event
             return
 

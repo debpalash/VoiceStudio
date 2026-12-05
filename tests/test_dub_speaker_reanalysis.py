@@ -358,3 +358,36 @@ def test_analysis_leaves_a_running_transcriptions_stop(reanalysis):
         assert dc._TRANSCRIBE_RUNS.pop('job') is owner
     assert job.get('aborted') is True
     assert any(event=='aborted' for event,_ in result) and saved == []
+
+
+def test_a_replaced_analysis_does_not_publish(reanalysis,monkeypatch):
+    """A newer pass that claims the job mid-analysis keeps it; this one stops."""
+    client,job,calls,saved,job_dir,pipe = reanalysis
+    before = copy.deepcopy(job)
+    newer = object()
+    def newer_pass_starts(*args,**kwargs):
+        result = pipe(*args,**kwargs); dc._TRANSCRIBE_RUNS['job'] = newer; return result
+    monkeypatch.setattr(dc,'_diarization_pipeline_checked',lambda:(newer_pass_starts,None))
+    try:
+        result = events(client.get('/dub/transcribe-stream/job?reanalyze_speakers=true'))
+    finally:
+        assert dc._TRANSCRIBE_RUNS.pop('job') is newer
+    assert any(event=='aborted' for event,_ in result)
+    assert job == before and saved == []
+
+
+def test_abort_records_its_time_before_the_flag(monkeypatch):
+    """A claim that sees the flag must see its time, or it clears a fresh Stop."""
+    seen = []
+    class Job(dict):
+        def __setitem__(self,key,value):
+            if key == 'aborted': seen.append('job' in dc._ABORT_TIMES)
+            super().__setitem__(key,value)
+    monkeypatch.setitem(dc._dub_jobs,'job',Job())
+    monkeypatch.setattr(dc,'_kill_job_procs',lambda _:None)
+    monkeypatch.setattr(dc.task_manager,'cancel_task',lambda _:False)
+    try:
+        dc.dub_abort('job')
+    finally:
+        dc._ABORT_TIMES.pop('job',None)
+    assert seen == [True]
