@@ -55,7 +55,7 @@ export function DubProgressDetails({
         )}
       </div>
       {batchProgress?.languages && batchProgress.languages.length > 1 && (
-        <ul className="flex flex-wrap gap-x-3 gap-y-1">
+        <ul aria-live="polite" className="flex flex-wrap gap-x-3 gap-y-1">
           {batchProgress.languages.map((language, index) => {
             const state = batchProgress.skipped?.includes(language)
               ? 'failed'
@@ -71,7 +71,8 @@ export function DubProgressDetails({
               pending: CircleIcon,
             }[state];
             return (
-              <li key={language} className="flex items-center gap-1">
+              // Atomic, so a change is read with its language, not as a bare state.
+              <li key={language} aria-atomic="true" className="flex items-center gap-1">
                 <Icon
                   aria-hidden="true"
                   className={

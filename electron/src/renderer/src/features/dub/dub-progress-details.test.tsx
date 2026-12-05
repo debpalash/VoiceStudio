@@ -58,5 +58,8 @@ it('marks a language that failed earlier in the run as failed, not done', () => 
       skipped: ['Spanish'],
     },
   });
-  expect(screen.getAllByRole('listitem')[0].textContent).toBe('Spanishcommon.error');
+  const failed = screen.getAllByRole('listitem')[0];
+  expect(failed.textContent).toBe('Spanishcommon.error');
+  expect(failed).toHaveAttribute('aria-atomic', 'true');
+  expect(screen.getByRole('list')).toHaveAttribute('aria-live', 'polite');
 });
