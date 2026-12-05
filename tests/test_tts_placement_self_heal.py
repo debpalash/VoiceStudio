@@ -285,12 +285,22 @@ def transcribe_job(tmp_path, monkeypatch):
         dc._dub_jobs.pop(job_id, None)
 
 
-def test_aborted_transcribe_still_restores_the_tts_model(transcribe_job):
+def test_aborted_transcribe_still_restores_the_tts_model(transcribe_job, monkeypatch):
     """THE REPORTED BUG. Fail-before: the restore lived only on the success
     path, so aborting a dub left the TTS model on CPU for the rest of the
     process — and every later generation crawled."""
+    from api.routers import dub_core as dc
+
     job_id, job, calls = transcribe_job
-    job["aborted"] = True
+    real_align = dc._align_to_speech
+
+    def abort_mid_run(*args, **kwargs):
+        # The user cancels while this pass runs. A flag left from an earlier
+        # cancel is cleared when a new pass starts, so it must be set now.
+        job["aborted"] = True
+        return real_align(*args, **kwargs)
+
+    monkeypatch.setattr(dc, "_align_to_speech", abort_mid_run)
 
     body = _run_transcribe_stream(job_id, calls["restored"])
 

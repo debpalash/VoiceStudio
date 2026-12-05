@@ -80,6 +80,24 @@ _MANIFEST_HEAD_BYTES = 512
 _TRANSCRIBE_RUNS: dict[str, object] = {}
 
 
+def _claim_transcription(job_id: str, job: dict, token: object):
+    """Make this pass the job's transcription; return its stop check.
+
+    Cancelling leaves `aborted` on the job. A new pass replaces the cancelled
+    one, so it clears that stop; without this, every retry of a cancelled
+    transcription stopped before its first chunk. An earlier pass still winding
+    down sees it no longer owns the job and stops at its next check.
+    """
+    _TRANSCRIBE_RUNS[job_id] = token
+    job.pop("aborted", None)
+    return lambda: bool(job.get("aborted")) or _TRANSCRIBE_RUNS.get(job_id) is not token
+
+
+def _release_transcription(job_id: str, token: object) -> None:
+    if _TRANSCRIBE_RUNS.get(job_id) is token:
+        del _TRANSCRIBE_RUNS[job_id]
+
+
 def _cookie_transport_allowed(
     scheme: str, client_host: str | None, origin: str | None
 ) -> bool:
@@ -1882,15 +1900,7 @@ async def dub_transcribe_stream(
         touch_activity("transcribe", "dub")
 
         job = _get_job(job_id)
-        if job is not None:
-            # Cancelling leaves `aborted` on the job. This pass replaces the
-            # cancelled one, so it clears that stop; without this, every retry
-            # of a cancelled transcription stopped before its first chunk.
-            _TRANSCRIBE_RUNS[job_id] = _run_token
-            job.pop("aborted", None)
-
-        def _stopped() -> bool:
-            return bool(job.get("aborted")) or _TRANSCRIBE_RUNS.get(job_id) is not _run_token
+        _stopped = _claim_transcription(job_id, job, _run_token) if job is not None else (lambda: False)
 
         # Subtitles imported or a dub published while this pass runs win over
         # its result.
@@ -2989,8 +2999,7 @@ async def dub_transcribe_stream(
             yield _sse_event("error", stream_failure(transcription_failure_code(exc)))
             yield _sse_event("done", {})
         finally:
-            if _TRANSCRIBE_RUNS.get(job_id) is _run_token:
-                del _TRANSCRIBE_RUNS[job_id]
+            _release_transcription(job_id, _run_token)
             _speaker_cancelled.set()
             _asr_work.stop()
             for load_task in _load_tasks:
@@ -3230,6 +3239,8 @@ async def dub_transcribe(job_id: str, num_speakers: Optional[int] = None):
 
         return segments
 
+    run_token = object()
+    stopped = _claim_transcription(job_id, job, run_token)
     try:
         loop = asyncio.get_running_loop()
         try:
@@ -3244,12 +3255,15 @@ async def dub_transcribe(job_id: str, num_speakers: Optional[int] = None):
         except asyncio.CancelledError:
             job["aborted"] = True
             raise
-        if job.get("aborted"):
+        if stopped():
             raise HTTPException(status_code=499, detail="Transcription aborted")
         from services.segmentation import deduplicate_chunk_segments
         segments_result = deduplicate_chunk_segments(segments_result)
         with dub_pipeline._dub_jobs_lock:
-            if segments_revision(job) == start_rev:
+            # Checked again under the lock: a pass cancelled or replaced since
+            # must not publish over the newer one.
+            was_stopped = stopped()
+            if not was_stopped and segments_revision(job) == start_rev:
                 replace_source_segments(job, segments_result)
                 job.update(detected)
                 _save_job(job_id, job)
@@ -3259,6 +3273,8 @@ async def dub_transcribe(job_id: str, num_speakers: Optional[int] = None):
                     log_safe(job_id),
                 )
                 segments_result = job.get("segments") or []
+        if was_stopped:
+            raise HTTPException(status_code=499, detail="Transcription aborted")
         source_lang = job.get("source_lang")
         return {
             "job_id": job_id,
@@ -3274,3 +3290,5 @@ async def dub_transcribe(job_id: str, num_speakers: Optional[int] = None):
         import traceback
         traceback.print_exc()
         raise HTTPException(status_code=500, detail=str(e))
+    finally:
+        _release_transcription(job_id, run_token)
