@@ -279,6 +279,7 @@ export function DubPage() {
             className="dub-workspace-layout"
             data-split={splitWorkspace || undefined}
             data-audio={(hasMonitor && previewAudio) || undefined}
+            data-monitor-custom={monitorResize.custom || undefined}
             style={{ '--dub-monitor-width': monitorResize.width + 'px' } as CSSProperties}
           >
             {hasMonitor && <DubMonitor model={model} />}

@@ -70,6 +70,8 @@ export function useDubPreviewSource({
     initialFraction: 0.52,
     reserve: 360,
     enabled: splitWorkspace,
+    // Full screen fits the column to the window until a width is chosen (dub-workspace.css).
+    rendered: true,
   });
   const source = apiPath(
     preview === 'original'

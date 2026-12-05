@@ -470,12 +470,21 @@ try {
         box(monitor).width > box(layout).width * 0.6 &&
         box(script).width >= 38 * rem - 2 &&
         box(script).height > box(layout).height * 0.75 &&
-        getComputedStyle(layout.querySelector('.dub-monitor-divider')).display === 'none' &&
         box(projects).height >= 280
       );
     });
     if (process.env.VOICESTUDIO_WIDE_SCREENSHOT)
       await page.screenshot({ path: process.env.VOICESTUDIO_WIDE_SCREENSHOT });
+    // The fitted width stays adjustable: a step starts from the width on
+    // screen, and Home returns to the fit.
+    const fittedMonitor = page.locator('.dub-workspace-layout > [data-slot="dub-monitor"]');
+    const fittedWidth = (await fittedMonitor.boundingBox()).width;
+    const fittedDivider = page.locator('.dub-monitor-divider');
+    await fittedDivider.focus();
+    await fittedDivider.press('ArrowLeft');
+    assert(Math.abs((await fittedMonitor.boundingBox()).width - (fittedWidth - 20)) <= 2, 'the divider steps from the fitted width');
+    await fittedDivider.press('Home');
+    assert(Math.abs((await fittedMonitor.boundingBox()).width - fittedWidth) <= 2, 'Home returns to the fitted width');
     // A tall editor stacks the picture over the script instead of leaving a
     // tall column of black around a widescreen frame.
     await page.setViewportSize({ width: 1400, height: 2000 });

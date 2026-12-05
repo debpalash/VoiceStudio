@@ -79,20 +79,17 @@
  * A tall, wide editor (a full-screen 1440p or 4K window) has more height than a
  * 16:9 picture in the default column fills. The column widens until the
  * picture fills its height or the script reaches 38rem, whichever comes first,
- * so less of it is black and the script keeps its full height.
+ * so less of it is black and the script keeps its full height. Dragging the
+ * divider picks a width instead; double-click or Home returns to the fit.
  */
 @container editor (min-width: 46rem) and (min-height: 60rem) and (orientation: landscape) {
-  .dub-workspace-layout[data-split] {
+  .dub-workspace-layout[data-split]:not([data-monitor-custom]) {
     grid-template-columns:
       minmax(
         0,
         max(var(--dub-monitor-width), min(calc((100cqh - 13rem) * 16 / 9), calc(100cqw - 38rem)))
       )
       minmax(0, 1fr);
-  }
-  /* The width follows the window here, so there is nothing to drag. */
-  [data-split] .dub-monitor-divider {
-    display: none;
   }
 }
 [data-slot='dub-monitor-picture'] [role='alert'] {

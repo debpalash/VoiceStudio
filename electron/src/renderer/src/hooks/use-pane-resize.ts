@@ -17,6 +17,7 @@ export function usePaneResize({
   maximum = Infinity,
   reserve = 320,
   enabled = true,
+  rendered = false,
 }: {
   storageKey: string;
   side: 'left' | 'right';
@@ -26,6 +27,12 @@ export function usePaneResize({
   maximum?: number;
   reserve?: number;
   enabled?: boolean;
+  /**
+   * The pane's CSS may size it differently until the user picks a width (a
+   * layout that fits the window). Drags and arrow keys then start from the
+   * width on screen, read from the separator's parent, so nothing jumps.
+   */
+  rendered?: boolean;
 }) {
   const host = useRef<HTMLElement>(null);
   const drag = useRef<{ x: number; width: number } | null>(null);
@@ -58,6 +65,8 @@ export function usePaneResize({
     observer.observe(parent);
     return () => observer.disconnect();
   }, [enabled, maximum, minimum, reserve, storageKey]);
+  const current = (separator: HTMLElement) =>
+    (rendered && separator.parentElement?.getBoundingClientRect().width) || width;
   const resize = (value: number) => {
     const next = Math.max(minimum, Math.min(value, limit));
     setPreferred(next);
@@ -86,7 +95,7 @@ export function usePaneResize({
     onPointerDown: (event) => {
       if (event.button !== 0) return;
       event.preventDefault();
-      drag.current = { x: event.clientX, width };
+      drag.current = { x: event.clientX, width: current(event.currentTarget) };
       event.currentTarget.setPointerCapture(event.pointerId);
     },
     onPointerMove: (event) => {
@@ -108,7 +117,10 @@ export function usePaneResize({
     onKeyDown: (event) => {
       if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
         event.preventDefault();
-        resize(width + (event.key === 'ArrowRight' ? 20 : -20) * (side === 'left' ? 1 : -1));
+        resize(
+          current(event.currentTarget) +
+            (event.key === 'ArrowRight' ? 20 : -20) * (side === 'left' ? 1 : -1),
+        );
       }
       if (event.key === 'Home') {
         event.preventDefault();
@@ -116,5 +128,5 @@ export function usePaneResize({
       }
     },
   };
-  return { host, width, separatorProps };
+  return { host, width, custom: preferred !== undefined, separatorProps };
 }
