@@ -3003,11 +3003,30 @@ export async function removeDubSource(): Promise<boolean> {
  * uploading or preparing it again.
  */
 export async function transcribeDub() {
-  const { jobId, segments, skipTranscription, recovery, duration, failedPhase } = dubSession.state;
-  if (!jobId || segments.length || skipTranscription || recovery || !duration) return;
-  if (failedPhase === 'preparing' || controller || cancelling) return;
+  const { jobId } = dubSession.state;
+  if (!jobId || !canTranscribeDub(dubSession.state, cancelling) || controller) return;
   await run('transcribing', (signal, observeRequest) =>
     transcribeJob(jobId, signal, observeRequest),
+  );
+}
+
+/** Whether the loaded source is prepared, has no transcript and nothing is settling. */
+export function canTranscribeDub(
+  state: Pick<
+    DubSession,
+    'jobId' | 'segments' | 'skipTranscription' | 'recovery' | 'duration' | 'failedPhase'
+  >,
+  stopping: boolean,
+) {
+  return Boolean(
+    state.jobId &&
+    !state.segments.length &&
+    !state.skipTranscription &&
+    !state.recovery &&
+    (state.duration ?? 0) > 0 &&
+    state.failedPhase !== 'preparing' &&
+    // A stop still being confirmed settles into the recovery banner instead.
+    !stopping,
   );
 }
 

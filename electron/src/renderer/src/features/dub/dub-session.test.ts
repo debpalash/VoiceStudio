@@ -74,6 +74,7 @@ import {
   planDubIncremental,
   resumeDub,
   transcribeDub,
+  canTranscribeDub,
   editDubCueText,
   editDubSegment,
   clearDubEditHistory,
@@ -2067,6 +2068,25 @@ it('transcribes a reopened project whose transcription never finished', async ()
   await transcribeDub();
   expect(consumeTaskStream).not.toHaveBeenCalled();
   dubSession.setState((current) => ({ ...current, jobId: null, segments: [], phase: 'idle' }));
+});
+
+it('offers transcription only for a prepared source with nothing settling', () => {
+  const ready = {
+    jobId: 'job',
+    segments: [],
+    skipTranscription: false,
+    recovery: null,
+    duration: 12,
+    failedPhase: undefined,
+  } as Parameters<typeof canTranscribeDub>[0];
+  expect(canTranscribeDub(ready, false)).toBe(true);
+  // A cancel still being confirmed ends in the recovery banner instead.
+  expect(canTranscribeDub(ready, true)).toBe(false);
+  expect(canTranscribeDub({ ...ready, recovery: 'transcribing' }, false)).toBe(false);
+  expect(canTranscribeDub({ ...ready, duration: 0 }, false)).toBe(false);
+  expect(canTranscribeDub({ ...ready, failedPhase: 'preparing' }, false)).toBe(false);
+  expect(canTranscribeDub({ ...ready, skipTranscription: true }, false)).toBe(false);
+  expect(canTranscribeDub({ ...ready, jobId: null }, false)).toBe(false);
 });
 
 it('cancelDub exposes cancel-in-flight state so removal stays disabled', async () => {

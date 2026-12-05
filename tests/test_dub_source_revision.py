@@ -459,3 +459,48 @@ def test_a_replaced_blocking_transcription_does_not_publish(transcription, monke
     assert stopped.value.status_code == 499
     assert [s["text"] for s in job["segments"]] == ["earlier"]
     assert dc._TRANSCRIBE_RUNS.pop("t_import_during_asr", None) is not None
+
+
+def test_a_cancel_during_blocking_preflight_is_kept(transcription, monkeypatch):
+    """A cancel that lands while models load must not be cleared by the claim."""
+    import pytest
+    from fastapi import HTTPException
+
+    from api.routers import dub_core as dc
+
+    job = transcription.job
+    job["segments"] = [{"id": 0, "start": 0.0, "end": 0.9, "text": "earlier"}]
+
+    def cancel_while_loading():
+        job["aborted"] = True
+
+    monkeypatch.setattr(dc, "_ensure_diarisation_accepted", cancel_while_loading)
+
+    with pytest.raises(HTTPException) as stopped:
+        asyncio.run(dc.dub_transcribe("t_import_during_asr"))
+
+    assert stopped.value.status_code == 499
+    assert [s["text"] for s in job["segments"]] == ["earlier"]
+    assert "t_import_during_asr" not in dc._TRANSCRIBE_RUNS
+
+
+def test_a_cancelled_blocking_pass_does_not_stop_its_retry(transcription, monkeypatch):
+    """The cancelled pass's cleanup runs after the retry claimed the job."""
+    import pytest
+
+    from api.routers import dub_core as dc
+
+    job = transcription.job
+    retry = object()
+
+    async def cancelled_after_a_retry_started(*_a, **_k):
+        dc._TRANSCRIBE_RUNS["t_import_during_asr"] = retry
+        raise asyncio.CancelledError
+
+    monkeypatch.setattr(dc, "run_transcribe_guarded", cancelled_after_a_retry_started)
+
+    with pytest.raises(asyncio.CancelledError):
+        asyncio.run(dc.dub_transcribe("t_import_during_asr"))
+
+    assert not job.get("aborted")
+    assert dc._TRANSCRIBE_RUNS.pop("t_import_during_asr") is retry

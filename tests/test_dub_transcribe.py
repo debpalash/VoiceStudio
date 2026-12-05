@@ -1246,3 +1246,33 @@ def test_a_pass_replaced_before_it_publishes_does_not_save(tmp_path, monkeypatch
     assert not job.get("transcription_complete")
     # The newer pass still owns the job; the older one does not release it.
     assert dc._TRANSCRIBE_RUNS.pop(job_id, None) is not None
+
+
+def test_replaying_a_saved_transcript_leaves_a_running_pass_alone():
+    """A reconnect that only replays must not take the job from a live pass."""
+    import asyncio
+
+    from api.routers import dub_core as dc
+
+    job_id = "t_replay_keeps_owner"
+    dc._dub_jobs[job_id] = {
+        "transcription_complete": True,
+        "segments": [{"id": "s0", "start": 0.0, "end": 1.0, "text": "saved"}],
+        "cast_sources": {},
+    }
+    running = object()
+    dc._TRANSCRIBE_RUNS[job_id] = running
+
+    async def _collect():
+        resp = await dc.dub_transcribe_stream(job_id)
+        return "".join([c.decode() if isinstance(c, (bytes, bytearray)) else str(c)
+                        async for c in resp.body_iterator])
+
+    try:
+        body = asyncio.run(_collect())
+    finally:
+        dc._dub_jobs.pop(job_id, None)
+        owner = dc._TRANSCRIBE_RUNS.pop(job_id, None)
+
+    assert "event: final" in body, body
+    assert owner is running
