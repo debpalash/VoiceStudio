@@ -1021,7 +1021,12 @@
     "timing_concise_hint": "말은 자막과 그 뒤의 짧은 간격 안에서 자연스러운 속도를 유지합니다. 너무 긴 줄은 생성을 멈추므로 줄일 수 있습니다(자동 맞춤이 켜져 있으면 제외).",
     "timing_stretch_video_hint": "말은 자연스러운 속도를 유지하고, 각 줄이 맞도록 영상이 느려지거나 빨라집니다. 내보내기 시 영상을 다시 인코딩합니다.",
     "timing_reencodes": "내보낼 때 영상을 다시 인코딩",
-    "narration_merge_title": "선택 사항: 자막을 문장으로 합치기"
+    "narration_merge_title": "선택 사항: 자막을 문장으로 합치기",
+    "guide_short_source": "원본",
+    "guide_short_text": "텍스트",
+    "guide_short_voice": "음성",
+    "guide_short_audio": "오디오",
+    "guide_short_export": "내보내기"
   },
   "dub_workflow": {
     "imported_cues": "{{file}}에서 {{count}} 큐를 가져왔습니다.",

@@ -6,6 +6,7 @@ import {
   LoaderCircleIcon,
   RotateCcwIcon,
   Settings2Icon,
+  TriangleAlertIcon,
   WandSparklesIcon,
   XIcon,
 } from 'lucide-react';
@@ -31,7 +32,8 @@ import {
 import { TRANSLATION_TARGET_LABELS, translationTargetCode } from '@/lib/translation-targets';
 import { cn } from '@/lib/utils';
 import { dialectLabel, dialectMatchesLang, dialectOptionsFor } from '@shared/api/dialects';
-import { DUB_CARD, DubFieldRow, DubHint, DubStepHeading } from './dub-section';
+import { DUB_CARD, DubFieldRow, DubStepHeading } from './dub-section';
+import { DubInfoTip } from './dub-info-tip';
 import {
   setDubMultiTargets,
   setDubQuality,
@@ -197,6 +199,7 @@ export function DubTranslationPanel({
             <p className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
               <LanguagesIcon className="size-3.5" aria-hidden="true" />
               {t('about.translator')}
+              {agent && <DubInfoTip text={agentDescription} />}
             </p>
             <div
               role="group"
@@ -228,13 +231,15 @@ export function DubTranslationPanel({
                 {engineName}
               </Button>
             </div>
-            {agent && <DubHint>{agentDescription}</DubHint>}
           </div>
           {agent ? (
             <div className="space-y-2 border-t border-border/40 pt-2">
-              <label htmlFor="dub-translation-instructions" className="text-xs font-medium">
-                {t('dubStyle.label')}
-              </label>
+              <div className="flex items-center gap-1.5">
+                <label htmlFor="dub-translation-instructions" className="text-xs font-medium">
+                  {t('dubStyle.label')}
+                </label>
+                <DubInfoTip text={t('dubStyle.help')} />
+              </div>
               <textarea
                 dir="auto"
                 id="dub-translation-instructions"
@@ -248,16 +253,16 @@ export function DubTranslationPanel({
                 }
                 className="w-full resize-y rounded-lg border border-input bg-background/40 px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
               />
-              <DubHint id="dub-translation-instructions-help">{t('dubStyle.help')}</DubHint>
+              <span id="dub-translation-instructions-help" className="sr-only">
+                {t('dubStyle.help')}
+              </span>
             </div>
           ) : (
             <div className="space-y-2 border-t border-border/40 pt-2">
-              <p
-                className="flex items-center gap-2 text-xs font-medium text-muted-foreground"
-                title={t('settings.translate_quality_desc')}
-              >
+              <p className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
                 <GaugeIcon className="size-3.5" aria-hidden="true" />
                 {t('settings.translate_quality')}
+                <DubInfoTip text={t('settings.translate_quality_desc')} />
               </p>
               <div
                 role="group"
@@ -279,16 +284,23 @@ export function DubTranslationPanel({
                   </Button>
                 ))}
               </div>
-              <DubHint id="dub-translate-quality-help">
+              <span id="dub-translate-quality-help" className="sr-only">
                 {t('settings.translate_quality_desc')}
-              </DubHint>
+              </span>
               <DubTranslationToggles session={session} locked={locked} provider={provider} />
             </div>
           )}
           {session.translationFallback && (
-            <div role="status" className="space-y-2 text-xs text-muted-foreground">
-              <p>{t('dub_workflow.cinematic_no_llm')}</p>
-              <Link to="/settings/models/$family" params={{ family: 'llm' }}>
+            <div role="status" className="flex min-w-0 items-center gap-1.5 text-xs text-warning">
+              <TriangleAlertIcon aria-hidden="true" className="size-3.5 shrink-0" />
+              <span className="truncate" title={t('dub_workflow.cinematic_no_llm')}>
+                {t('dub_workflow.cinematic_no_llm')}
+              </span>
+              <Link
+                to="/settings/models/$family"
+                params={{ family: 'llm' }}
+                className="shrink-0 underline underline-offset-2"
+              >
                 {t('engineSidebar.llm')}
               </Link>
             </div>
@@ -296,15 +308,25 @@ export function DubTranslationPanel({
           {/* #2752: the engine could not honour the chosen dialect. Without
           this the pick looked applied and the output looked simply wrong. */}
           {session.dialectIgnored && (
-            <div role="status" className="space-y-2 text-xs text-muted-foreground">
-              <p>
-                {session.dialectUsed
+            <div role="status" className="flex min-w-0 items-center gap-1.5 text-xs text-warning">
+              <TriangleAlertIcon aria-hidden="true" className="size-3.5 shrink-0" />
+              {(() => {
+                const note = session.dialectUsed
                   ? t('dub_workflow.dialect_used', {
                       variant: languageTagName(session.dialectUsed, i18n.language),
                     })
-                  : t('dub_workflow.dialect_not_applied')}
-              </p>
-              <Link to="/settings/models/$family" params={{ family: 'llm' }}>
+                  : t('dub_workflow.dialect_not_applied');
+                return (
+                  <span className="truncate" title={note}>
+                    {note}
+                  </span>
+                );
+              })()}
+              <Link
+                to="/settings/models/$family"
+                params={{ family: 'llm' }}
+                className="shrink-0 underline underline-offset-2"
+              >
                 {t('engineSidebar.llm')}
               </Link>
             </div>

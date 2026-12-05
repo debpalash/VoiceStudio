@@ -1021,7 +1021,12 @@
     "timing_concise_hint": "Talet behåller sitt naturliga tempo inom undertexten och den korta pausen efter. En för lång rad stoppar genereringen så att du kan korta den, om inte automatisk anpassning är på.",
     "timing_stretch_video_hint": "Talet behåller sitt naturliga tempo, och videon saktas ner eller snabbas upp så att varje rad får plats. Exporten kodar om videon.",
     "timing_reencodes": "Kodar om videon vid export",
-    "narration_merge_title": "Valfritt: slå ihop undertexter till meningar"
+    "narration_merge_title": "Valfritt: slå ihop undertexter till meningar",
+    "guide_short_source": "Källa",
+    "guide_short_text": "Text",
+    "guide_short_voice": "Röst",
+    "guide_short_audio": "Ljud",
+    "guide_short_export": "Export"
   },
   "dub_workflow": {
     "transcribing_audio": "Transkriberar ljud...",

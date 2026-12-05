@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next';
 import { Switch } from '@/components/ui/switch';
 import type { TranslationEngine } from '@/features/settings/translation-settings';
 import { setDubTranslationOptions, type DubSession } from './dub-session';
+import { DubInfoTip } from './dub-info-tip';
 
 type ToggleKey = 'autoGlossary' | 'reflectPass' | 'condenseSuggest';
 interface ToggleRow {
@@ -27,7 +28,7 @@ const CONDENSE: ToggleRow = {
   fallback: false,
 };
 
-/** Engine translation refinements: one compact switch row each, help on one line. */
+/** Engine translation refinements: one compact switch row each, help in its info tip. */
 export function DubTranslationToggles({
   session,
   locked,
@@ -43,11 +44,9 @@ export function DubTranslationToggles({
     <div className="space-y-1.5 pt-1">
       {rows.map((row) => (
         <label key={row.key} className="flex items-center justify-between gap-3 text-xs">
-          <span className="min-w-0">
-            <span className="block font-medium">{t(row.label)}</span>
-            <span className="line-clamp-1 text-muted-foreground" title={t(row.help)}>
-              {t(row.help)}
-            </span>
+          <span className="flex min-w-0 items-center gap-1.5">
+            <span className="truncate font-medium">{t(row.label)}</span>
+            <DubInfoTip text={t(row.help)} />
           </span>
           <Switch
             checked={session[row.key] ?? row.fallback}

@@ -1021,7 +1021,12 @@
     "timing_concise_hint": "Lời nói giữ nhịp tự nhiên trong phụ đề và khoảng nghỉ ngắn sau đó. Dòng quá dài sẽ dừng việc tạo để bạn rút ngắn, trừ khi bật tự động khớp.",
     "timing_stretch_video_hint": "Lời nói giữ nhịp tự nhiên, và video chậm lại hoặc nhanh lên để mỗi dòng vừa khớp. Khi xuất, video được mã hóa lại.",
     "timing_reencodes": "Mã hóa lại video khi xuất",
-    "narration_merge_title": "Tùy chọn: gộp phụ đề thành câu"
+    "narration_merge_title": "Tùy chọn: gộp phụ đề thành câu",
+    "guide_short_source": "Nguồn",
+    "guide_short_text": "Văn bản",
+    "guide_short_voice": "Giọng",
+    "guide_short_audio": "Âm thanh",
+    "guide_short_export": "Xuất"
   },
   "dub_workflow": {
     "transcribing_audio": "Phiên âm âm thanh…",

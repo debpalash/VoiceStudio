@@ -17,7 +17,13 @@ import { setDubProduction } from './dub-session';
 import { DubTimingPanel } from './dub-timing-panel';
 import type { RepairAgentInfo } from '../../../../preload/index.d';
 import { useTranslation } from 'react-i18next';
-import { ChevronDownIcon, FilmIcon, SlidersHorizontalIcon } from 'lucide-react';
+import {
+  ChevronDownIcon,
+  FilmIcon,
+  HeadphonesIcon,
+  RotateCcwIcon,
+  SlidersHorizontalIcon,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { resetPlaybackClock } from '@/lib/audio/playback-clock';
@@ -257,14 +263,13 @@ export function DubSetupSidebar({
               },
             ] as const
           ).map((knob) => (
-            <label key={knob.key} className="block space-y-2 text-xs">
-              <span className="flex justify-between">
-                <span>{t('clone.' + knob.label)}</span>
-                <span className="tabular-nums">{session[knob.key] ?? knob.defaultValue}</span>
+            <label key={knob.key} className="flex items-center gap-2 text-xs">
+              <span className="w-16 shrink-0 truncate text-muted-foreground">
+                {t('clone.' + knob.label)}
               </span>
               <input
                 type="range"
-                className="w-full accent-primary"
+                className="min-w-0 flex-1 accent-primary"
                 aria-label={t('clone.' + knob.label)}
                 min={knob.min}
                 max={knob.max}
@@ -277,11 +282,15 @@ export function DubSetupSidebar({
                   })
                 }
               />
+              <span className="w-8 text-end tabular-nums">
+                {session[knob.key] ?? knob.defaultValue}
+              </span>
             </label>
           ))}
-          <label className="block space-y-2 text-xs">
-            <span>{t('dub.style')}</span>
+          <label className="flex items-center gap-2 text-xs">
+            <span className="w-16 shrink-0 truncate text-muted-foreground">{t('dub.style')}</span>
             <Input
+              className="h-8 min-w-0 flex-1"
               value={session.instruct || ''}
               placeholder={t('dub.style_placeholder')}
               disabled={busy || Boolean(session.recovery)}
@@ -301,6 +310,7 @@ export function DubSetupSidebar({
               })
             }
           >
+            <RotateCcwIcon />
             {t('dub.reset')}
           </Button>
         </div>
@@ -314,6 +324,7 @@ export function DubSetupSidebar({
             setAudioOnlyPreview(!audioOnlyPreview);
           }}
         >
+          {audioOnlyPreview ? <FilmIcon /> : <HeadphonesIcon />}
           {t(audioOnlyPreview ? 'dub.watch_video' : 'dub.audio_only_view')}
         </Button>
       )}
