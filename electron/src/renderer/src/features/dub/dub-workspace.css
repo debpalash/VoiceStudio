@@ -43,6 +43,36 @@
     height: 100%;
   }
 }
+/*
+ * Height queries need size containment. The editor is a flex item, so its
+ * height never comes from its content.
+ */
+[data-slot='dub-transcript'] {
+  container-type: size;
+}
+/*
+ * A tall editor (a portrait monitor, a 4K screen) stacks the panes. Side by
+ * side, a widescreen frame would fill a fraction of a tall column and leave
+ * the rest black. The picture takes the frame's 16:9 height, up to under
+ * half the editor, and the script fills what is left.
+ */
+@container editor (min-width: 46rem) and (orientation: portrait) {
+  .dub-workspace-layout[data-split] {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    grid-template-areas: 'monitor' 'script' 'timeline';
+  }
+  [data-split] > [data-slot='dub-monitor'] {
+    border-inline-end: 0;
+  }
+  [data-split] .dub-monitor-divider {
+    display: none;
+  }
+  [data-split] [data-slot='dub-monitor-picture'] {
+    flex: none;
+    height: clamp(12rem, 56.25cqw, 45cqh);
+  }
+}
 [data-slot='dub-monitor-picture'] [role='alert'] {
   position: absolute;
   inset-inline: 0;

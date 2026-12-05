@@ -919,7 +919,10 @@ Saved copies of the same source use the timing of the mix currently published
 for that source, including when another copy has rendered it again.
 On wide windows the picture and transcript share a resizable divider above
 the timeline. Drag the divider or focus it and use the arrow keys. Double-click
-to restore its proportional width. Narrow panes stack vertically. **Edit** below
+to restore its proportional width. Narrow panes stack vertically, and so does a
+tall editor (taller than it is wide, as on a portrait or 4K monitor): the picture
+sits on top at its 16:9 height, up to under half the editor, with the transcript
+filling the rest above the timeline. **Edit** below
 the picture focuses the line at the playhead. It skips an interval whose cue
 was deleted from the draft and keeps an active narration script in its own
 language. The monitor, transcript jumps and

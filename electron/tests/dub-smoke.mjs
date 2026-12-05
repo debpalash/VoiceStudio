@@ -407,6 +407,27 @@ try {
       return layout && getComputedStyle(layout).display === 'grid' && picture && preview &&
         picture.clientHeight > 102 && Math.abs(preview.getBoundingClientRect().height - picture.clientHeight) <= 1;
     });
+    // A tall editor stacks the picture over the script instead of leaving a
+    // tall column of black around a widescreen frame.
+    await page.setViewportSize({ width: 1400, height: 2000 });
+    await page.waitForFunction(() => {
+      const layout = document.querySelector('.dub-workspace-layout[data-split]');
+      const monitor = layout?.querySelector(':scope > [data-slot="dub-monitor"]');
+      const picture = monitor?.querySelector('[data-slot="dub-monitor-picture"]');
+      const script = layout?.querySelector('.dub-script-pane');
+      if (!layout || !monitor || !picture || !script) return false;
+      const box = (node) => node.getBoundingClientRect();
+      const editor = box(layout);
+      return (
+        Math.abs(box(monitor).width - editor.width) <= 1 &&
+        box(script).top >= box(monitor).bottom - 1 &&
+        box(picture).height <= editor.width * 0.5625 + 1 &&
+        box(script).height > box(picture).height &&
+        getComputedStyle(layout.querySelector('.dub-monitor-divider')).display === 'none'
+      );
+    });
+    if (process.env.VOICESTUDIO_TALL_SCREENSHOT)
+      await page.screenshot({ path: process.env.VOICESTUDIO_TALL_SCREENSHOT });
     await page.setViewportSize({ width: 1400, height: 900 });
     const resizePreview = page.locator('.dub-monitor-divider');
     await resizePreview.waitFor({ state: 'visible' });
@@ -945,7 +966,10 @@ try {
       await page.getByRole('switch', { name: 'Burn into video', exact: true }).isDisabled(),
       true,
     );
-    await page.getByText('Stretch Video: export subtitles separately.', { exact: true }).waitFor();
+    // The reason sits in the row's info tip, named by its text.
+    await page
+      .getByRole('button', { name: 'Stretch Video: export subtitles separately.', exact: true })
+      .waitFor();
   }
   const exportRequests = [];
   let rejectExport = false;
