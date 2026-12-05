@@ -3175,7 +3175,15 @@
     "waiting": "Nog geen uitvoer ontvangen.",
     "progress": "{{done}} / {{total}} segmenten gevalideerd",
     "cancelled": "Geannuleerd",
-    "fitting": "Timing aanpassen"
+    "fitting": "Timing aanpassen",
+    "segment": "Segment {{current}} van {{total}}",
+    "elapsed": "Verstreken: {{time}}",
+    "pass": "Timingronde {{pass}} · segmenten: {{count}}",
+    "state_done": "Klaar",
+    "state_active": "Bezig",
+    "state_pending": "Wacht",
+    "sent": "Verzonden segmenten: {{count}}",
+    "last_output": "Laatste uitvoer {{time}} geleden"
   },
   "supportPlans": {
     "remove": "Sponsorbalk verwijderen",

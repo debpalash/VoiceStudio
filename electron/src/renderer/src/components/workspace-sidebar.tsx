@@ -78,6 +78,7 @@ export function SecondarySidebar({
   view: controlledView,
   onViewChange,
   tabsInHeader = false,
+  headless = false,
 }: {
   title: string;
   icon: LucideIcon;
@@ -103,6 +104,11 @@ export function SecondarySidebar({
    * pages whose title bar and tabs already name the workspace.
    */
   tabsInHeader?: boolean;
+  /**
+   * For a page whose own title bar opens, closes and switches the pane: no header
+   * row, no tabs, and nothing at all while collapsed.
+   */
+  headless?: boolean;
 }) {
   const { t } = useTranslation();
   const fullscreen = useWindowFullscreen();
@@ -133,7 +139,8 @@ export function SecondarySidebar({
   };
   // macOS traffic lights take ~90px of the header; two tabs beside them and the
   // collapse button truncate to "D…" / "S…", so they move to their own row there.
-  const headerTabs = tabsInHeader && library != null && !lightsInset;
+  const tabbed = library != null && !headless;
+  const headerTabs = tabsInHeader && tabbed && !lightsInset;
   // Entering or leaving fullscreen moves the tabs between rows, which remounts
   // them: keep keyboard focus on the selected tab when one had it.
   const lastHeaderTabs = useRef(headerTabs);
@@ -227,7 +234,9 @@ export function SecondarySidebar({
       className={cn(
         'secondary-sidebar relative [--pane-resize-display:flex] @max-[40rem]:[--pane-resize-display:none] flex min-h-0 shrink-0 flex-col [container-type:inline-size]',
         collapsed
-          ? 'w-11'
+          ? headless
+            ? 'hidden'
+            : 'w-11'
           : 'w-[var(--secondary-sidebar-width)] @max-[40rem]:max-h-[40%] @max-[40rem]:w-full @max-[40rem]:border-r-0 @max-[40rem]:border-b',
       )}
     >
@@ -238,67 +247,66 @@ export function SecondarySidebar({
           className="workspace-resize-handle absolute inset-y-0 -right-1.5 z-20 [display:var(--pane-resize-display)] w-3 cursor-col-resize touch-none outline-none"
         />
       )}
-      <div
-        ref={headerRef}
-        data-slot="secondary-sidebar-header"
-        style={lightsInset ? { paddingInlineStart: lightsInset + 12 } : undefined}
-        className={cn(
-          'workspace-titlebar flex h-12 shrink-0 items-center gap-2.5',
-          collapsed ? 'px-1' : 'px-3',
-        )}
-      >
-        {!collapsed && headerTabs && tabList('flex-1')}
-        {!collapsed && !headerTabs && (
-          <>
-            {/* Without its name beside it, the icon is a stray tile. */}
-            {!titleInShell && (
-              <span className="grid size-7 shrink-0 place-items-center rounded-lg border border-border/45 bg-card text-primary">
-                <Icon aria-hidden="true" className="size-4" />
-              </span>
-            )}
-            {/* The page header already names the page top left; a same-named pane keeps
-                its name for assistive tech only. */}
-            <span
-              data-slot="secondary-sidebar-title"
-              className={cn(
-                'min-w-0 flex-1 truncate text-sm font-semibold tracking-[-0.014em] text-foreground/95',
-                titleInShell && 'sr-only',
+      {!headless && (
+        <div
+          ref={headerRef}
+          data-slot="secondary-sidebar-header"
+          style={lightsInset ? { paddingLeft: lightsInset + 12 } : undefined}
+          className={cn(
+            'workspace-titlebar flex h-12 shrink-0 items-center gap-2.5',
+            collapsed ? 'px-1' : 'px-3',
+          )}
+        >
+          {!collapsed && headerTabs && tabList('flex-1')}
+          {!collapsed && !headerTabs && (
+            <>
+              {/* Without its name beside it, the icon is a stray tile. */}
+              {!titleInShell && (
+                <span className="grid size-7 shrink-0 place-items-center rounded-lg border border-border/45 bg-card text-primary">
+                  <Icon aria-hidden="true" className="size-4" />
+                </span>
               )}
-              title={title}
-            >
-              {title}
-            </span>
-            {titleInShell && <span className="flex-1" aria-hidden="true" />}
-            {meta !== undefined && meta !== null && (
-              <span className="shrink-0 rounded-md border border-border/40 bg-muted/55 px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground">
-                {meta}
+              {/* The page header already names the page top left; a same-named pane keeps
+                its name for assistive tech only. */}
+              <span
+                data-slot="secondary-sidebar-title"
+                className={cn(
+                  'min-w-0 flex-1 truncate text-sm font-semibold tracking-[-0.014em] text-foreground/95',
+                  titleInShell && 'sr-only',
+                )}
+                title={title}
+              >
+                {title}
               </span>
-            )}
-          </>
-        )}
-        {!collapsed && (
-          <Button
-            variant="ghost"
-            size="icon-xs"
-            aria-label={t('paneActions.collapse')}
-            title={t('paneActions.collapse')}
-            aria-expanded
-            onClick={() => setCollapsed(true)}
-            className="text-muted-foreground hover:bg-accent/60 hover:text-foreground"
-          >
-            <PanelLeftCloseIcon />
-          </Button>
-        )}
-      </div>
-      {library != null &&
-        !collapsed &&
-        !headerTabs &&
-        tabList('border-b border-border/45 px-2.5 py-2')}
+              {titleInShell && <span className="flex-1" aria-hidden="true" />}
+              {meta !== undefined && meta !== null && (
+                <span className="shrink-0 rounded-md border border-border/40 bg-muted/55 px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-muted-foreground">
+                  {meta}
+                </span>
+              )}
+            </>
+          )}
+          {!collapsed && (
+            <Button
+              variant="ghost"
+              size="icon-xs"
+              aria-label={t('paneActions.collapse')}
+              title={t('paneActions.collapse')}
+              aria-expanded
+              onClick={() => setCollapsed(true)}
+              className="text-muted-foreground hover:bg-accent/60 hover:text-foreground"
+            >
+              <PanelLeftCloseIcon />
+            </Button>
+          )}
+        </div>
+      )}
+      {tabbed && !collapsed && !headerTabs && tabList('border-b border-border/45 px-2.5 py-2')}
       {library != null && (
         <div
-          role="tabpanel"
+          role={tabbed ? 'tabpanel' : undefined}
           id={`${tabsId}-panel-library`}
-          aria-labelledby={!collapsed ? `${tabsId}-library` : undefined}
+          aria-labelledby={tabbed && !collapsed ? `${tabsId}-library` : undefined}
           hidden={!showLibrary || collapsed}
           className={cn('flex min-h-0 flex-1 flex-col', (!showLibrary || collapsed) && 'hidden')}
         >
@@ -311,9 +319,9 @@ export function SecondarySidebar({
       )}
       <div
         hidden={collapsed || showLibrary}
-        role={library != null ? 'tabpanel' : undefined}
+        role={tabbed ? 'tabpanel' : undefined}
         id={library != null ? `${tabsId}-panel-controls` : undefined}
-        aria-labelledby={library != null && !collapsed ? `${tabsId}-controls` : undefined}
+        aria-labelledby={tabbed && !collapsed ? `${tabsId}-controls` : undefined}
         data-slot="secondary-sidebar-content"
         className={cn(
           'studio-scrollbar min-h-0 flex-1 overflow-x-hidden overflow-y-auto overscroll-contain p-3.5 text-[13px] [scroll-padding-block:0.875rem] [scrollbar-gutter:stable] [&>*]:min-w-0 [&>section]:w-full [&>section]:shrink-0 [&_button]:max-w-full [&_h2]:tracking-[-0.012em] [&_h3]:tracking-[-0.01em] [&_input]:max-w-full [&_label]:leading-5 [&_p]:leading-[1.55] [&_summary]:rounded-lg [&_summary]:outline-none [&_summary]:transition-[color,background-color] [&_summary]:duration-150 [&_summary:hover]:text-foreground [&_summary:focus-visible]:ring-2 [&_summary:focus-visible]:ring-ring/35 [&_textarea]:max-w-full',

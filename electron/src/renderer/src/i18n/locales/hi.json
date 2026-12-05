@@ -3175,7 +3175,15 @@
     "waiting": "अभी कोई आउटपुट नहीं मिला।",
     "progress": "{{done}} / {{total}} खंड सत्यापित",
     "cancelled": "रद्द किया गया",
-    "fitting": "समय समायोजित हो रहा है"
+    "fitting": "समय समायोजित हो रहा है",
+    "segment": "खंड {{current}} / {{total}}",
+    "elapsed": "बीता समय {{time}}",
+    "pass": "टाइमिंग चरण {{pass}} · खंड: {{count}}",
+    "state_done": "पूरा",
+    "state_active": "जारी",
+    "state_pending": "प्रतीक्षा में",
+    "sent": "भेजे गए खंड: {{count}}",
+    "last_output": "आखिरी आउटपुट {{time}} पहले"
   },
   "supportPlans": {
     "remove": "प्रायोजक बार हटाएँ",

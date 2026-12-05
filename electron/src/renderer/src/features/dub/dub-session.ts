@@ -220,7 +220,7 @@ export interface DubSession {
   recovery: 'preparing' | 'generating' | 'transcribing' | null;
   target: string;
   multiTargets?: Array<{ lang: string; code: string }>;
-  batchProgress?: { current: number; total: number; language: string };
+  batchProgress?: { current: number; total: number; language: string; languages?: string[] };
   quality: 'fast' | 'autofit' | 'cinematic' | 'agent';
   agentCli?: RepairAgentId;
   agentPass?: {
@@ -2691,6 +2691,7 @@ export async function generateDubBatch(
         current: index + 1,
         total: unique.length,
         language: target.lang,
+        languages: unique.map((item) => item.lang),
       },
     });
     let translated =
@@ -2734,6 +2735,7 @@ export async function translateDubBatch(
         current: index + 1,
         total: unique.length,
         language: target.lang,
+        languages: unique.map((item) => item.lang),
       },
     });
     if (!(await translateDub(target.code, provider)) && runId === batchRunId)
@@ -2767,7 +2769,12 @@ export async function translateDubBatchWithAgent(
     if (runId !== batchRunId || dubSession.state.recovery) break;
     patch({
       ...dubBatchTarget(target),
-      batchProgress: { current: index + 1, total: unique.length, language: target.lang },
+      batchProgress: {
+        current: index + 1,
+        total: unique.length,
+        language: target.lang,
+        languages: unique.map((item) => item.lang),
+      },
     });
     if (!(await translateDubWithAgent(target.code, agent, target.lang)) && runId === batchRunId)
       skipped.push(target.lang);

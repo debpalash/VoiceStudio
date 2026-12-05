@@ -28,6 +28,7 @@ import { Button } from '@/components/ui/button';
 export interface DubProjectNavigationProps {
   createStoryFromDub: () => void;
   landing: boolean;
+  launchControlsCollapsed: boolean;
   longform: ReturnType<typeof useLongformSession>;
   navigate: ReturnType<typeof useNavigate>;
   newProjectOpen: boolean;
@@ -56,6 +57,7 @@ export interface DubProjectNavigationProps {
 export function DubProjectNavigation({
   createStoryFromDub,
   landing,
+  launchControlsCollapsed,
   longform,
   newProjectOpen,
   profiles,
@@ -80,10 +82,29 @@ export function DubProjectNavigation({
   switchProjectToggle,
 }: DubProjectNavigationProps) {
   const { t } = useTranslation();
+  const setupOpen =
+    sidebarView === 'controls' && !(landing ? launchControlsCollapsed : sidebarCollapsed);
   return (
     <>
       {/* Sits in the title bar beside the page title, so the editor gets the full height. */}
       <div data-slot="dub-project-navigation" className="flex min-w-0 flex-1 items-center gap-2">
+        {/* Beside the page name: it opens and closes the pane underneath. */}
+        <Button
+          ref={projectSetupToggle}
+          size="sm"
+          title={t('dub.project_setup')}
+          variant={setupOpen ? 'secondary' : 'ghost'}
+          className="shrink-0"
+          aria-expanded={setupOpen}
+          onClick={() => {
+            if (landing) setLaunchControlsCollapsed(setupOpen);
+            else setSidebarCollapsed(setupOpen);
+            setSidebarView('controls');
+          }}
+        >
+          <SlidersHorizontalIcon />
+          <span className="@max-5xl:sr-only">{t('dub.project_setup')}</span>
+        </Button>
         <div className="flex min-w-0 items-center gap-1">
           <Button
             ref={switchProjectToggle}
@@ -133,22 +154,6 @@ export function DubProjectNavigation({
           </Button>
         </div>
         <div className="ms-auto flex shrink-0 items-center gap-1">
-          {!landing && (
-            <Button
-              ref={projectSetupToggle}
-              size="sm"
-              title={t('dub.project_setup')}
-              variant={sidebarView === 'controls' && !sidebarCollapsed ? 'secondary' : 'ghost'}
-              aria-expanded={sidebarView === 'controls' && !sidebarCollapsed}
-              onClick={() => {
-                setSidebarCollapsed(sidebarView === 'controls' && !sidebarCollapsed);
-                setSidebarView('controls');
-              }}
-            >
-              <SlidersHorizontalIcon />
-              <span className="@max-5xl:sr-only">{t('dub.project_setup')}</span>
-            </Button>
-          )}
           {storyFromDub && (
             <Button
               variant="ghost"

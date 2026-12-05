@@ -16,6 +16,7 @@ vi.mock('@/features/dub/dub-session', () => ({
 beforeEach(() => {
   translationActivity.setState(() => ({ runs: [], tab: 'output' }));
   vi.clearAllMocks();
+  localStorage.clear();
 });
 afterEach(cleanup);
 const request = {
@@ -29,7 +30,6 @@ it('keeps running translation details open with Cancel available', () => {
   startTranslationRun(request);
   render(<TranslationAgentDock />);
   expect(screen.getByRole('tabpanel')).toBeVisible();
-  expect(screen.queryByRole('button', { name: 'common.details' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'common.close' })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'common.cancel' }));
   expect(cancelDub).toHaveBeenCalledOnce();
@@ -52,4 +52,20 @@ it('retries failed work only in its original project', () => {
   render(<TranslationAgentDock />);
   fireEvent.click(screen.getByRole('button', { name: /common.retry/ }));
   expect(retry).toHaveBeenCalledOnce();
+});
+it('remembers collapsed details and keeps Cancel and progress in view', () => {
+  startTranslationRun(request);
+  render(<TranslationAgentDock />);
+  const toggle = screen.getByRole('button', { name: 'common.details' });
+  expect(toggle).toHaveAttribute('aria-expanded', 'true');
+  fireEvent.click(toggle);
+  expect(screen.queryByRole('tabpanel')).toBeNull();
+  expect(screen.getByRole('progressbar')).toBeVisible();
+  expect(screen.getByRole('button', { name: 'common.cancel' })).toBeVisible();
+  cleanup();
+  render(<TranslationAgentDock />);
+  expect(screen.getByRole('button', { name: 'common.details' })).toHaveAttribute(
+    'aria-expanded',
+    'false',
+  );
 });

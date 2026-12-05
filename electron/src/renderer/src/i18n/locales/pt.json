@@ -3177,7 +3177,15 @@
     "waiting": "Nenhum resultado recebido ainda.",
     "progress": "{{done}} / {{total}} segmentos validados",
     "cancelled": "Cancelado",
-    "fitting": "Ajustando o tempo"
+    "fitting": "Ajustando o tempo",
+    "segment": "Segmento {{current}} de {{total}}",
+    "elapsed": "Decorrido: {{time}}",
+    "pass": "Passagem de sincronização {{pass}} · segmentos: {{count}}",
+    "state_done": "Concluído",
+    "state_active": "Em andamento",
+    "state_pending": "Aguardando",
+    "sent": "Segmentos enviados: {{count}}",
+    "last_output": "Última saída há {{time}}"
   },
   "supportPlans": {
     "remove": "Remover barra de patrocinadores",

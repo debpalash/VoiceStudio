@@ -3171,7 +3171,15 @@
     "waiting": "尚未收到输出。",
     "progress": "已验证 {{done}} / {{total}} 个片段",
     "cancelled": "已取消",
-    "fitting": "正在调整时间"
+    "fitting": "正在调整时间",
+    "segment": "第 {{current}} / {{total}} 段",
+    "elapsed": "已用时间 {{time}}",
+    "pass": "时间校准第 {{pass}} 轮 · 片段数：{{count}}",
+    "state_done": "已完成",
+    "state_active": "进行中",
+    "state_pending": "等待中",
+    "sent": "已发送片段数：{{count}}",
+    "last_output": "上次输出于 {{time}} 前"
   },
   "supportPlans": {
     "remove": "移除赞助商栏",

@@ -3177,7 +3177,15 @@
     "waiting": "Aucune sortie reçue pour le moment.",
     "progress": "{{done}} / {{total}} segments validés",
     "cancelled": "Annulé",
-    "fitting": "Ajustement du minutage"
+    "fitting": "Ajustement du minutage",
+    "segment": "Segment {{current}} sur {{total}}",
+    "elapsed": "Temps écoulé : {{time}}",
+    "pass": "Passe de calage {{pass}} · segments : {{count}}",
+    "state_done": "Terminé",
+    "state_active": "En cours",
+    "state_pending": "En attente",
+    "sent": "Segments envoyés : {{count}}",
+    "last_output": "Dernière sortie il y a {{time}}"
   },
   "supportPlans": {
     "remove": "Retirer la barre des sponsors",

@@ -3175,7 +3175,15 @@
     "waiting": "Belum ada keluaran yang diterima.",
     "progress": "{{done}} / {{total}} segmen divalidasi",
     "cancelled": "Dibatalkan",
-    "fitting": "Menyesuaikan waktu"
+    "fitting": "Menyesuaikan waktu",
+    "segment": "Segmen {{current}} dari {{total}}",
+    "elapsed": "Waktu berjalan {{time}}",
+    "pass": "Putaran penyesuaian waktu {{pass}} · segmen: {{count}}",
+    "state_done": "Selesai",
+    "state_active": "Sedang diproses",
+    "state_pending": "Menunggu",
+    "sent": "Segmen terkirim: {{count}}",
+    "last_output": "Keluaran terakhir {{time}} lalu"
   },
   "supportPlans": {
     "remove": "Hapus bilah sponsor",

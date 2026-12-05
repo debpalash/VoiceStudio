@@ -120,19 +120,30 @@ try {
           `Dubbing transcript was squeezed to ${transcript?.width ?? 0}px at ${width}px viewport`,
         );
       }
-      await side.getByRole("button", { name: "Collapse pane", exact: true }).click();
-      assert.ok(
-        await side.evaluate(
-          (element) => element.getBoundingClientRect().width < 50,
-        ),
-      );
-      // Collapsed, the pane has one expand control and an empty titlebar row.
-      assert.equal(await side.locator("[data-slot=secondary-sidebar-header] button").count(), 0);
-      await side.locator("[data-slot=secondary-sidebar-expand]").click();
-      await page.waitForFunction((expected) =>
-        document.querySelector("[data-slot=secondary-sidebar]")?.getBoundingClientRect().width === expected,
-        expanded.width,
-      );
+      if (route === "dub") {
+        // Dubbing opens and closes its pane from the title bar: no header, no collapsed rail.
+        assert.equal(await side.locator("[data-slot=secondary-sidebar-header]").count(), 0);
+        const setup = page.getByRole("button", { name: "Project setup", exact: true });
+        if ((await setup.getAttribute("aria-expanded")) !== "true") await setup.click();
+        await setup.click();
+        await side.waitFor({ state: "hidden" });
+        await setup.click();
+        await side.waitFor({ state: "visible" });
+      } else {
+        await side.getByRole("button", { name: "Collapse pane", exact: true }).click();
+        assert.ok(
+          await side.evaluate(
+            (element) => element.getBoundingClientRect().width < 50,
+          ),
+        );
+        // Collapsed, the pane has one expand control and an empty titlebar row.
+        assert.equal(await side.locator("[data-slot=secondary-sidebar-header] button").count(), 0);
+        await side.locator("[data-slot=secondary-sidebar-expand]").click();
+        await page.waitForFunction((expected) =>
+          document.querySelector("[data-slot=secondary-sidebar]")?.getBoundingClientRect().width === expected,
+          expanded.width,
+        );
+      }
       assert.ok(
         await page.evaluate(
           () => document.documentElement.scrollWidth <= innerWidth,

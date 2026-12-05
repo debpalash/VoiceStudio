@@ -7,7 +7,6 @@ import { DubClipTakes } from './dub-clip-takes';
 import { WorkspaceHeader } from '@/components/app-shell/workspace-header';
 import { DubTimeline } from './dub-timeline';
 import { type CSSProperties } from 'react';
-import { cn } from '@/lib/utils';
 import { useDubPageModel } from './use-dub-page-model';
 import { useKeptPageIdentity } from '@/components/app-shell/kept-page';
 import { dubSession } from './dub-session';
@@ -189,6 +188,7 @@ export function DubPage() {
       <WorkspaceHeader>
         <h1 className="text-sm font-medium">{t('dubWorkspace.title')}</h1>
         <DubProjectNavigation
+          launchControlsCollapsed={launchControlsCollapsed}
           createStoryFromDub={createStoryFromDub}
           landing={landing}
           longform={longform}
@@ -216,12 +216,7 @@ export function DubPage() {
           switchProjectToggle={switchProjectToggle}
         />
       </WorkspaceHeader>
-      <div
-        className={cn(
-          'flex min-h-0 flex-1 @max-[40rem]:flex-col',
-          !landing && '[&>[data-collapsed=true]]:hidden',
-        )}
-      >
+      <div className="flex min-h-0 flex-1 @max-[40rem]:flex-col">
         <DubSetupSidebar
           actions={<DubActionsSlot model={model} />}
           actionsInSetup={actionsInSetup}
@@ -256,7 +251,6 @@ export function DubPage() {
           previewMix={previewMix}
           previewPosition={previewPosition}
           profiles={profiles}
-          projectSetupToggle={projectSetupToggle}
           provider={provider}
           queryClient={queryClient}
           sampleDownloadAbort={sampleDownloadAbort}
@@ -266,12 +260,10 @@ export function DubPage() {
           setGenerationReview={setGenerationReview}
           setGlossaryCount={setGlossaryCount}
           setGlossaryOpen={setGlossaryOpen}
-          setLaunchControlsCollapsed={setLaunchControlsCollapsed}
           setLocalSource={setLocalSource}
           setPaneChoice={setPaneChoice}
           setPasteTranslationOpen={setPasteTranslationOpen}
           setPreviewChoice={setPreviewChoice}
-          setSidebarCollapsed={setSidebarCollapsed}
           setSidebarView={setSidebarView}
           sidebarCollapsed={sidebarCollapsed}
           sidebarView={sidebarView}

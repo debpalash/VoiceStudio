@@ -264,7 +264,8 @@ stays. See the [multi-speaker walkthrough](dubbing/multi-speaker-guide.md). When
 also opens local controls, constrained or scaled windows automatically use the main
 navigation rail so the transcript keeps the available width; expanding it remains an
 explicit temporary override.
-When several targets are selected, progress tabs above the transcript switch the
+When several targets are selected, the language picker beside the Transcript title
+switches the
 active language in one click while preserving every target for Translate All and
 Generate. Persisted provider error pages are discarded and restored to the source
 dialogue with a retryable error state. Restored errors stay attached to the affected
@@ -290,7 +291,7 @@ without moving the timeline out of view; timing controls remain available while
 editing long projects. Expanded rows, resized inline notices and dismissed errors
 retain their correct virtualized positions.
 
-The Dubbing pane has a Projects tab beside its controls that lists saved dub projects, newest first. Selecting a project and confirming opens it in place (it waits while a dub is running); the Projects workspace remains the place to save, rename and delete.
+The project name in the title bar opens the saved dub projects in the Dubbing pane, newest first; **Project setup**, beside the page name, opens and closes the controls. Selecting a project and confirming opens it in place (it waits while a dub is running); the Projects workspace remains the place to save, rename and delete.
 Timeline waveform peaks and onsets are computed once by the backend and cached as a
 small JSON payload; Chromium never decodes the full separated-vocals WAV to draw the
 timeline. Video previews are written atomically with MP4 fast-start metadata and are
@@ -670,18 +671,26 @@ The field accepts up to 5,000 characters and is locked while work is running.
 
 Translation and timing rewrites use the same footer area as Repair Agent. It opens
 with live CLI stdout/stderr in **Logs**; **Translations** shows original text beside
-validated translated output. The details stay open during and after translation;
-the status, language, elapsed time and Cancel action remain visible. Output from each language stays available
+validated translated output. Details start open and can be folded with the arrow
+and resized; both choices are remembered. The status, language, elapsed time,
+progress bar and Cancel action stay visible either way. While a request runs, the
+footer shows how many segments were sent and when output last arrived. Output from each language stays available
 until dismissed, the app reloads, or translation starts in another project. Logs are bounded to the
 latest 250,000 characters per run and are not saved into project files.
 
-The counter tracks validated returned segments, not estimated progress. A CLI may
+The counter tracks validated returned segments, not estimated progress. With several
+languages the bar advances as each one finishes; for a single running request it only
+shows activity. A CLI may
 stream logs while withholding its translation JSON until completion; API-backed
 translation currently returns one response, so its count updates when that response
 arrives. No fabricated percentage is shown. Errors remain visible, with Retry for
 failed translation work in the same project. API retries use failed segments when
 available; an incomplete CLI response requires retrying that language. Cancel stops
 the active translation and prevents late results from applying.
+
+While a dub job runs, the arrow beside its status opens the current segment and
+line, elapsed time, timing passes and each language of a multi-language run. The
+panel stays as you left it.
 
 ### Long timelines and duplicate ASR context
 
@@ -948,7 +957,7 @@ cues. Requests whose source-linked windows differ from the original SRT or overl
 are rejected before synthesis. JSON script exports use version 2 with the fixed
 window timing contract.
 
-The Dub sidebar’s Projects tab now has a visible delete action per saved project,
+The Dub sidebar’s project list now has a visible delete action per saved project,
 with confirmation, running-job protection, double-submit protection and retry on
 failure. This removes the saved project record only; media, voice profiles and
 rendered audio remain. Deleting an open saved record detaches its ID while leaving

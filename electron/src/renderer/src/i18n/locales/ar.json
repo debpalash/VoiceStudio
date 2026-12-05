@@ -3231,7 +3231,15 @@
     "waiting": "لم يصل أي ناتج بعد.",
     "progress": "تم التحقق من {{done}} / {{total}} مقطع",
     "cancelled": "أُلغي",
-    "fitting": "ضبط التوقيت"
+    "fitting": "ضبط التوقيت",
+    "segment": "المقطع {{current}} من {{total}}",
+    "elapsed": "الوقت المنقضي {{time}}",
+    "pass": "جولة ضبط التوقيت {{pass}} · المقاطع: {{count}}",
+    "state_done": "تم",
+    "state_active": "قيد التنفيذ",
+    "state_pending": "في الانتظار",
+    "sent": "المقاطع المرسلة: {{count}}",
+    "last_output": "آخر مخرجات قبل {{time}}"
   },
   "supportPlans": {
     "remove": "إزالة شريط الرعاة",

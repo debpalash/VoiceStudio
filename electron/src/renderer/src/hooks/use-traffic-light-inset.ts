@@ -48,5 +48,6 @@ export function usePageTitleInset() {
   const fullscreen = useWindowFullscreen();
   const [ref, inset] = useTrafficLightInset<HTMLElement>(isMac() && !fullscreen);
   // Extra air past the lights, so the title does not read as part of them.
-  return { ref, style: inset ? { paddingInlineStart: inset + 20 } : undefined };
+  // The lights stay on the physical left, also in right-to-left languages.
+  return { ref, style: inset ? { paddingLeft: inset + 20 } : undefined };
 }

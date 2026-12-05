@@ -3203,7 +3203,15 @@
     "waiting": "Nie otrzymano jeszcze żadnych wyników.",
     "progress": "Zweryfikowano {{done}} / {{total}} segmentów",
     "cancelled": "Anulowano",
-    "fitting": "Dostosowywanie czasu"
+    "fitting": "Dostosowywanie czasu",
+    "segment": "Segment {{current}} z {{total}}",
+    "elapsed": "Upłynęło: {{time}}",
+    "pass": "Dopasowanie czasu, przebieg {{pass}} · segmenty: {{count}}",
+    "state_done": "Gotowe",
+    "state_active": "W toku",
+    "state_pending": "Oczekuje",
+    "sent": "Wysłane segmenty: {{count}}",
+    "last_output": "Ostatnie dane {{time}} temu"
   },
   "supportPlans": {
     "remove": "Usuń pasek sponsorów",

@@ -324,6 +324,8 @@ export function DubTranscript({
               className="divide-y divide-border/50 overflow-hidden rounded-lg border border-border/60 bg-muted/15 empty:hidden"
             >
               {checkpoint &&
+                // A run waiting to be resumed is the next step; its actions are disabled here.
+                !session.recovery &&
                 (checkpoint.stage !== 'done' ||
                   !guide.audioReady ||
                   session.segments.some((s) => s.fit_status?.status === 'overflows')) && (
@@ -406,56 +408,57 @@ export function DubTranscript({
                     ))}
                   </div>
                 )}
-                {rowsReady && segmentVirtualizer.getVirtualItems().map((row) => {
-                  const index = row.index;
-                  const segment = session.segments[index];
-                  if (!segment) return null;
-                  return (
-                    <div
-                      key={row.key}
-                      ref={segmentVirtualizer.measureElement}
-                      data-index={row.index}
-                      className="absolute top-0 left-0 w-full [contain:layout_style] [will-change:transform]"
-                      style={{
-                        transform: `translate3d(0, ${row.start - segmentScrollMargin}px, 0)`,
-                      }}
-                    >
-                      <DubTranscriptRow
-                        busy={busy}
-                        code={code}
-                        compact={compact}
-                        cursors={cursors}
-                        editingSegmentId={editingSegmentId}
-                        expandedSegmentId={expandedSegmentId}
-                        find={find}
+                {rowsReady &&
+                  segmentVirtualizer.getVirtualItems().map((row) => {
+                    const index = row.index;
+                    const segment = session.segments[index];
+                    if (!segment) return null;
+                    return (
+                      <div
+                        key={row.key}
+                        ref={segmentVirtualizer.measureElement}
+                        data-index={row.index}
+                        className="absolute top-0 left-0 w-full [contain:layout_style] [will-change:transform]"
+                        style={{
+                          transform: `translate3d(0, ${row.start - segmentScrollMargin}px, 0)`,
+                        }}
+                      >
+                        <DubTranscriptRow
+                          busy={busy}
+                          code={code}
+                          compact={compact}
+                          cursors={cursors}
+                          editingSegmentId={editingSegmentId}
+                          expandedSegmentId={expandedSegmentId}
+                          find={find}
 
-                        inspector={inspector}
-                        issueSeverities={issueSeverities}
-                        livePreview={livePreview}
-                        livePreviewEnabled={livePreviewEnabled}
-                        previewDubSegment={previewDubSegment}
-                        previewingSegmentId={previewingSegmentId}
-                        profiles={profiles}
-                        readySpeechIds={readySpeechIds}
-                        regenerationBlock={regenerationBlock}
-                        seekToSegment={seekToSegment}
-                        segmentVirtualizer={segmentVirtualizer}
-                        selectTranscriptSegment={selectTranscriptSegment}
-                        selectedSegmentId={selectedSegmentId}
-                        selectedSegmentIds={selectedSegmentIds}
-                        session={session}
-                        setClipCue={setClipCue}
-                        setEditingSegmentId={setEditingSegmentId}
-                        setExpandedSegmentId={setExpandedSegmentId}
-                        setSelectedSegmentId={setSelectedSegmentId}
-                        setSelectedSegmentIds={setSelectedSegmentIds}
-                        splitAtCursor={splitAtCursor}
-                        index={index}
-                        segment={segment}
-                      />
-                    </div>
-                  );
-                })}
+                          inspector={inspector}
+                          issueSeverities={issueSeverities}
+                          livePreview={livePreview}
+                          livePreviewEnabled={livePreviewEnabled}
+                          previewDubSegment={previewDubSegment}
+                          previewingSegmentId={previewingSegmentId}
+                          profiles={profiles}
+                          readySpeechIds={readySpeechIds}
+                          regenerationBlock={regenerationBlock}
+                          seekToSegment={seekToSegment}
+                          segmentVirtualizer={segmentVirtualizer}
+                          selectTranscriptSegment={selectTranscriptSegment}
+                          selectedSegmentId={selectedSegmentId}
+                          selectedSegmentIds={selectedSegmentIds}
+                          session={session}
+                          setClipCue={setClipCue}
+                          setEditingSegmentId={setEditingSegmentId}
+                          setExpandedSegmentId={setExpandedSegmentId}
+                          setSelectedSegmentId={setSelectedSegmentId}
+                          setSelectedSegmentIds={setSelectedSegmentIds}
+                          splitAtCursor={splitAtCursor}
+                          index={index}
+                          segment={segment}
+                        />
+                      </div>
+                    );
+                  })}
               </div>
             )}
           </div>

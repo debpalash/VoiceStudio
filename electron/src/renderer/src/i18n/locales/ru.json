@@ -3203,7 +3203,15 @@
     "waiting": "Вывод пока не получен.",
     "progress": "Проверено сегментов: {{done}} / {{total}}",
     "cancelled": "Отменено",
-    "fitting": "Настройка времени"
+    "fitting": "Настройка времени",
+    "segment": "Сегмент {{current}} из {{total}}",
+    "elapsed": "Прошло: {{time}}",
+    "pass": "Подгонка тайминга, проход {{pass}} · сегментов: {{count}}",
+    "state_done": "Готово",
+    "state_active": "Выполняется",
+    "state_pending": "Ожидает",
+    "sent": "Отправлено сегментов: {{count}}",
+    "last_output": "Последний вывод {{time}} назад"
   },
   "supportPlans": {
     "remove": "Убрать панель спонсоров",

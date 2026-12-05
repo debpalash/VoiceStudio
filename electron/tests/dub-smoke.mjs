@@ -916,8 +916,7 @@ try {
 
   // Cleanup must expose progress and Cancel even with a finished dub and setup closed.
   if ((await setup.getAttribute('aria-expanded')) !== 'true') await setup.click();
-  await page.locator('[data-slot="secondary-sidebar"]')
-    .getByRole('button', { name: 'Collapse pane', exact: true }).press('Enter');
+  await setup.press('Enter');
   assert.equal(await setup.evaluate((button) => button === document.activeElement), true);
   assert.equal(await setup.getAttribute('aria-expanded'), 'false');
   let finishCleanup;

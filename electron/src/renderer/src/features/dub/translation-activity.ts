@@ -10,6 +10,8 @@ export interface TranslationRun {
   startedAt: number;
   endedAt?: number;
   logs: string;
+  /** When the agent or engine last printed anything. */
+  lastOutputAt?: number;
   error?: string;
   rows: Array<{ id: string; source: string; text?: string; error?: string }>;
   retry?: () => Promise<unknown>;
@@ -47,7 +49,7 @@ export function appendTranslationLog(id: string, text: string) {
     ...state,
     runs: state.runs.map((run) =>
       run.id === id && run.status === 'running'
-        ? { ...run, logs: (run.logs + text).slice(-250_000) }
+        ? { ...run, logs: (run.logs + text).slice(-250_000), lastOutputAt: Date.now() }
         : run,
     ),
   }));
