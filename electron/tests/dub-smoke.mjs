@@ -916,8 +916,7 @@ try {
 
   // Cleanup must expose progress and Cancel even with a finished dub and setup closed.
   if ((await setup.getAttribute('aria-expanded')) !== 'true') await setup.click();
-  await page.locator('[data-slot="secondary-sidebar"]')
-    .getByRole('button', { name: 'Collapse pane', exact: true }).press('Enter');
+  await setup.press('Enter');
   assert.equal(await setup.evaluate((button) => button === document.activeElement), true);
   assert.equal(await setup.getAttribute('aria-expanded'), 'false');
   let finishCleanup;
@@ -1898,6 +1897,31 @@ try {
   if (video) assert.equal(mediaHeadRequests, 0);
   if (process.env.VOICESTUDIO_SCREENSHOT)
     await page.screenshot({ path: process.env.VOICESTUDIO_SCREENSHOT });
+  // Project actions share the title bar: one row, with nothing overlapping when narrow.
+  const viewport = page.viewportSize();
+  for (const width of [viewport.width, 900, 640]) {
+    await page.setViewportSize({ width, height: viewport.height });
+    await page.waitForTimeout(200);
+    const titlebar = page.locator('[data-slot="workspace-header"]').filter({
+      has: page.locator('[data-slot="dub-project-navigation"]'),
+    });
+    const boxes = await titlebar.locator('button:visible, a:visible').evaluateAll((items) =>
+      items.map((item) => {
+        const { left, right, width } = item.getBoundingClientRect();
+        return { left, right, width };
+      }),
+    );
+    boxes.sort((a, b) => a.left - b.left);
+    assert.ok(boxes.length >= 4, `title bar actions missing at ${width}px`);
+    boxes.forEach((box, index) => {
+      assert.ok(box.width >= 24, `title bar action squeezed at ${width}px`);
+      assert.ok(
+        !index || box.left >= boxes[index - 1].right - 1,
+        `title bar actions overlap at ${width}px`,
+      );
+    });
+  }
+  await page.setViewportSize(viewport);
   // The recovery panel's picker must target the newly mounted import input.
   await page.evaluate(() => {
     sessionStorage.setItem('voicestudio.test.timeline-draft', JSON.stringify({

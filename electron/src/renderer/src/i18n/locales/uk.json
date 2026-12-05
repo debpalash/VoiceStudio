@@ -3203,7 +3203,15 @@
     "waiting": "Вивід ще не отримано.",
     "progress": "Перевірено сегментів: {{done}} / {{total}}",
     "cancelled": "Скасовано",
-    "fitting": "Налаштування часу"
+    "fitting": "Налаштування часу",
+    "segment": "Сегмент {{current}} з {{total}}",
+    "elapsed": "Минуло: {{time}}",
+    "pass": "Підгонка таймінгу, прохід {{pass}} · сегментів: {{count}}",
+    "state_done": "Готово",
+    "state_active": "Виконується",
+    "state_pending": "Очікує",
+    "sent": "Надіслано сегментів: {{count}}",
+    "last_output": "Останнє виведення {{time}} тому"
   },
   "supportPlans": {
     "remove": "Прибрати панель спонсорів",
@@ -3211,7 +3219,6 @@
     "free": "Безкоштовно",
     "pro": "Pro",
     "get_pro": "Отримати Pro",
-    "upgrade_pro": "Перейти на Pro",
     "get_pro_app": "Завантажити застосунок Pro",
     "sponsor_bar": "Панель спонсорів",
     "visible": "Видима",

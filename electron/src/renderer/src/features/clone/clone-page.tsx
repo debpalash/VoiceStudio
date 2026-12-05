@@ -10,6 +10,7 @@ import { setWorkspace, useWorkspace } from '@/lib/store/workspace';
 import { openTake, useSelectedTake } from '@/lib/store/takes';
 import { TakeDetails } from './take-details';
 import { useEffect, useRef, useState } from 'react';
+import { usePageTitleInset } from '@/hooks/use-traffic-light-inset';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from '@tanstack/react-router';
 import {
@@ -42,6 +43,7 @@ const DEMO_PROMPTED_KEY = 'omnivoice.demoClonePrompted';
 
 export function ClonePage() {
   const { t } = useTranslation();
+  const titleInset = usePageTitleInset();
   const navigate = useNavigate();
   const selectedTake = useSelectedTake();
   const { generate, isGenerating } = useGenerateClone();
@@ -153,6 +155,7 @@ export function ClonePage() {
       <div className="flex min-w-0 flex-1">
         <section className="flex min-w-0 flex-1 flex-col">
           <header
+            {...titleInset}
             className={cn(
               // A container: in a narrow pane the actions drop to icons so the title stays.
               '@container/clone-header workspace-titlebar flex shrink-0 items-center justify-between gap-3 px-5',

@@ -3175,7 +3175,15 @@
     "waiting": "Ingen utdata har tagits emot ännu.",
     "progress": "{{done}} / {{total}} segment validerade",
     "cancelled": "Avbruten",
-    "fitting": "Justerar tidsplacering"
+    "fitting": "Justerar tidsplacering",
+    "segment": "Segment {{current}} av {{total}}",
+    "elapsed": "Förfluten tid: {{time}}",
+    "pass": "Tidsjustering, omgång {{pass}} · segment: {{count}}",
+    "state_done": "Klart",
+    "state_active": "Pågår",
+    "state_pending": "Väntar",
+    "sent": "Skickade segment: {{count}}",
+    "last_output": "Senaste utdata för {{time}} sedan"
   },
   "supportPlans": {
     "remove": "Ta bort sponsorfältet",
@@ -3183,7 +3191,6 @@
     "free": "Gratis",
     "pro": "Pro",
     "get_pro": "Skaffa Pro",
-    "upgrade_pro": "Uppgradera till Pro",
     "get_pro_app": "Hämta Pro-appen",
     "sponsor_bar": "Sponsorfält",
     "visible": "Synligt",

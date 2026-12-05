@@ -34,6 +34,7 @@ import {
   restoreDubSegments,
   skipFailedDubTranslations,
 } from './dub-session';
+import { cn } from '@/lib/utils';
 import { useTranslation } from 'react-i18next';
 import type { DubTranscriptProps } from './dub-transcript-props';
 
@@ -98,16 +99,44 @@ export function DubTranscriptToolbar({
   | 'verifyDub'
 >) {
   const { t } = useTranslation();
-  const allSelected =
-    allSegmentsSelected(selectedSegmentIds, session.segments);
+  const allSelected = allSegmentsSelected(selectedSegmentIds, session.segments);
   return (
     <div
       data-slot="dub-transcript-toolbar"
-      className="grid min-h-10 w-full min-w-0 shrink-0 grid-cols-[auto_minmax(0,1fr)] items-center border-b border-border/60 px-3 py-1"
+      className="grid min-h-10 w-full min-w-0 shrink-0 grid-cols-[auto_minmax(0,1fr)] items-center border-b border-border/60 px-3 py-px"
       style={{ backgroundColor: 'var(--background)' }}
     >
       <div className="col-start-1 row-start-1 flex min-w-0 items-center gap-1.5">
-        <h2 className="shrink-0 text-sm font-semibold">{t('dub.transcript')}</h2>
+        <h2
+          className={cn(
+            'shrink-0 text-sm font-semibold',
+            // The picker names what is being edited: in a narrow pane it takes the title's place.
+            batchTargets.length > 1 && 'sr-only @min-[40rem]/script:not-sr-only',
+          )}
+        >
+          {t('dub.transcript')}
+        </h2>
+        {batchTargets.length > 1 && (
+          <>
+            <LanguagePicker
+              value={target}
+              ariaLabel={t('dub.target_language')}
+              options={batchTargets.map((item) => item.lang)}
+              disabled={busy || cancelling || Boolean(session.recovery)}
+              onValueChange={(language) => {
+                const next = batchTargets.find((item) => item.lang === language);
+                if (next) switchDubEditingLanguage(next);
+              }}
+              className="h-8 w-28 min-w-0 shrink bg-muted/30 @min-[32rem]/script:w-32"
+            />
+            <span
+              className="hidden shrink-0 rounded-md bg-muted/40 px-1.5 py-0.5 text-xs tabular-nums text-muted-foreground @min-[32rem]/script:inline"
+              title={`${activeTranslationProgress.ready}/${activeTranslationProgress.total}`}
+            >
+              {activeTranslationProgress.ready}/{activeTranslationProgress.total}
+            </span>
+          </>
+        )}
         <Button
           data-slot="dub-live-preview-toggle"
           size="sm"
@@ -131,32 +160,6 @@ export function DubTranscriptToolbar({
           <span className="hidden @min-[47rem]/script:inline">{t('dub.live_preview')}</span>
         </Button>
       </div>
-      <div className="contents">
-        {batchTargets.length > 1 && (
-          <div className="col-span-full row-start-2 flex min-w-0 items-center gap-2 py-1">
-            <span className="hidden text-xs text-muted-foreground @min-[47rem]/script:inline">
-              {t('dub.target_language')}
-            </span>
-            <LanguagePicker
-              value={target}
-              ariaLabel={t('dub.target_language')}
-              options={batchTargets.map((item) => item.lang)}
-              disabled={busy || cancelling || Boolean(session.recovery)}
-              onValueChange={(language) => {
-                const next = batchTargets.find((item) => item.lang === language);
-                if (next) switchDubEditingLanguage(next);
-              }}
-              className="w-40 bg-muted/30 sm:w-48"
-            />
-            <span
-              className="shrink-0 rounded-md bg-muted/40 px-2 py-1 text-xs tabular-nums text-muted-foreground"
-              title={`${activeTranslationProgress.ready}/${activeTranslationProgress.total}`}
-            >
-              {activeTranslationProgress.ready}/{activeTranslationProgress.total}
-            </span>
-          </div>
-        )}
-      </div>
       <div className="col-start-2 row-start-1 flex min-w-0 items-center gap-1 overflow-x-auto ps-2 [scrollbar-width:thin] [&>button:first-child]:ms-auto">
         <Button
           size="sm"
@@ -173,7 +176,7 @@ export function DubTranscriptToolbar({
           }
         >
           <CheckCheckIcon />
-          {t('projects.all')}
+          <span className="hidden @min-[32rem]/script:inline">{t('projects.all')}</span>
         </Button>
         <Button
           size="sm"

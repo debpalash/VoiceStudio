@@ -62,3 +62,9 @@
     transform: none;
   }
 }
+/* A narrow title bar also carries page actions: keep the star, drop its count. */
+@container (max-width: 40rem) {
+  .workspace-titlebar .github-star-count {
+    display: none;
+  }
+}

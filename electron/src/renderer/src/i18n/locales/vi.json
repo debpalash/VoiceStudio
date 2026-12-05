@@ -3175,7 +3175,15 @@
     "waiting": "Chưa nhận được đầu ra.",
     "progress": "Đã xác thực {{done}} / {{total}} đoạn",
     "cancelled": "Đã hủy",
-    "fitting": "Đang điều chỉnh thời gian"
+    "fitting": "Đang điều chỉnh thời gian",
+    "segment": "Đoạn {{current}} / {{total}}",
+    "elapsed": "Đã trôi qua {{time}}",
+    "pass": "Lượt căn thời gian {{pass}} · số đoạn: {{count}}",
+    "state_done": "Xong",
+    "state_active": "Đang xử lý",
+    "state_pending": "Đang chờ",
+    "sent": "Số đoạn đã gửi: {{count}}",
+    "last_output": "Đầu ra gần nhất {{time}} trước"
   },
   "supportPlans": {
     "remove": "Xóa thanh nhà tài trợ",
@@ -3183,7 +3191,6 @@
     "free": "Miễn phí",
     "pro": "Pro",
     "get_pro": "Nhận Pro",
-    "upgrade_pro": "Nâng cấp lên Pro",
     "get_pro_app": "Tải ứng dụng Pro",
     "sponsor_bar": "Thanh nhà tài trợ",
     "visible": "Hiển thị",

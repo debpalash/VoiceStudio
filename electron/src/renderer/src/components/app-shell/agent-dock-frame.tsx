@@ -7,6 +7,7 @@ export function AgentDockFrame({
   expanded = true,
   resizable = false,
   resizeStorageKey = 'voicestudio.agent-dock-height',
+  initialHeight,
   className,
   children,
 }: {
@@ -14,10 +15,15 @@ export function AgentDockFrame({
   expanded?: boolean;
   resizable?: boolean;
   resizeStorageKey?: string;
+  initialHeight?: number;
   className?: string;
   children: ReactNode;
 }) {
-  const resize = useDockResize({ storageKey: resizeStorageKey, enabled: resizable });
+  const resize = useDockResize({
+    storageKey: resizeStorageKey,
+    enabled: resizable && expanded,
+    initial: initialHeight,
+  });
   return (
     <section
       ref={resize.host}

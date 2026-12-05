@@ -3175,7 +3175,15 @@
     "waiting": "Aínda non se recibiu ningunha saída.",
     "progress": "{{done}} / {{total}} segmentos validados",
     "cancelled": "Cancelado",
-    "fitting": "Axuste do tempo"
+    "fitting": "Axuste do tempo",
+    "segment": "Segmento {{current}} de {{total}}",
+    "elapsed": "Transcorrido: {{time}}",
+    "pass": "Axuste de tempos {{pass}} · segmentos: {{count}}",
+    "state_done": "Feito",
+    "state_active": "En curso",
+    "state_pending": "En espera",
+    "sent": "Segmentos enviados: {{count}}",
+    "last_output": "Última saída hai {{time}}"
   },
   "supportPlans": {
     "remove": "Eliminar a barra de patrocinadores",
@@ -3183,7 +3191,6 @@
     "free": "Libre",
     "pro": "Pro",
     "get_pro": "Obtén Pro",
-    "upgrade_pro": "Mellorar a Pro",
     "get_pro_app": "Obter a app Pro",
     "sponsor_bar": "Barra de patrocinadores",
     "visible": "Visible",

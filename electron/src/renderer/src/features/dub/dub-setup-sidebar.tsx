@@ -66,7 +66,6 @@ export interface DubSetupSidebarProps {
   previewMix: string;
   previewPosition: RefObject<{ source: string; url: string; time: number; play: boolean } | null>;
   profiles: UseQueryResult<Profile[]>;
-  projectSetupToggle: RefObject<HTMLButtonElement | null>;
   provider: TranslationEngine | undefined;
   queryClient: QueryClient;
   sampleDownloadAbort: RefObject<AbortController | null>;
@@ -82,14 +81,12 @@ export interface DubSetupSidebarProps {
   >;
   setGlossaryCount: Dispatch<SetStateAction<number>>;
   setGlossaryOpen: Dispatch<SetStateAction<boolean>>;
-  setLaunchControlsCollapsed: Dispatch<SetStateAction<boolean>>;
   setLocalSource: Dispatch<
     SetStateAction<{ name: string; size: number; url?: string | undefined } | null>
   >;
   setPaneChoice: Dispatch<SetStateAction<{ jobId: string | null; collapsed: boolean } | undefined>>;
   setPasteTranslationOpen: Dispatch<SetStateAction<boolean>>;
   setPreviewChoice: Dispatch<SetStateAction<{ job: string | null; track: string } | undefined>>;
-  setSidebarCollapsed: (collapsed: boolean) => void;
   setSidebarView: Dispatch<SetStateAction<'controls' | 'library'>>;
   sidebarCollapsed: boolean;
   sidebarView: 'controls' | 'library';
@@ -133,7 +130,6 @@ export function DubSetupSidebar({
   previewMix,
   previewPosition,
   profiles,
-  projectSetupToggle,
   provider,
   queryClient,
   sampleDownloadAbort,
@@ -143,12 +139,10 @@ export function DubSetupSidebar({
   setGenerationReview,
   setGlossaryCount,
   setGlossaryOpen,
-  setLaunchControlsCollapsed,
   setLocalSource,
   setPaneChoice,
   setPasteTranslationOpen,
   setPreviewChoice,
-  setSidebarCollapsed,
   setSidebarView,
   sidebarCollapsed,
   sidebarView,
@@ -164,21 +158,9 @@ export function DubSetupSidebar({
       icon={FilmIcon}
       size="wide"
       variant="controls"
-      tabsInHeader
+      headless
       view={sidebarView}
-      onViewChange={(view) => {
-        setSidebarView(view);
-        if (view === 'library' && !landing) setSidebarCollapsed(false);
-      }}
       collapsed={landing ? launchControlsCollapsed : sidebarCollapsed}
-      onCollapsedChange={
-        landing
-          ? setLaunchControlsCollapsed
-          : (collapsed) => {
-              if (collapsed) projectSetupToggle.current?.focus();
-              setSidebarCollapsed(collapsed);
-            }
-      }
       library={(active) => (
         <DubProjects
           active={active}
@@ -206,7 +188,8 @@ export function DubSetupSidebar({
         />
       )}
       libraryLabel={t('projects.title')}
-      className="flex flex-col gap-2"
+      // The guide's header runs to the pane's edges, level with the headers beside it.
+      className="flex flex-col gap-2 [&>nav:first-child]:-mx-3.5 [&>nav:first-child]:-mt-3.5"
     >
       {hasMonitor && workflow}
       {!landing && sourcePanel}

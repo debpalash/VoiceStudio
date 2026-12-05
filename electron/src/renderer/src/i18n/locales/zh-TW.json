@@ -3175,7 +3175,15 @@
     "waiting": "尚未收到輸出。",
     "progress": "已驗證 {{done}} / {{total}} 個片段",
     "cancelled": "已取消",
-    "fitting": "正在調整時間"
+    "fitting": "正在調整時間",
+    "segment": "第 {{current}} / {{total}} 段",
+    "elapsed": "已用時間 {{time}}",
+    "pass": "時間校準第 {{pass}} 輪 · 片段數：{{count}}",
+    "state_done": "已完成",
+    "state_active": "進行中",
+    "state_pending": "等待中",
+    "sent": "已傳送片段數：{{count}}",
+    "last_output": "上次輸出於 {{time}} 前"
   },
   "supportPlans": {
     "remove": "移除贊助商列",
@@ -3183,7 +3191,6 @@
     "free": "免費版",
     "pro": "Pro",
     "get_pro": "取得 Pro",
-    "upgrade_pro": "升級到 Pro",
     "get_pro_app": "取得 Pro 應用程式",
     "sponsor_bar": "贊助商列",
     "visible": "顯示",

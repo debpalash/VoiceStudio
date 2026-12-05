@@ -164,13 +164,13 @@ describe('macOS traffic lights', () => {
 
   it('insets the header when the column begins under them', () => {
     columnStartingAt(64);
-    expect(header().style.paddingInlineStart).toBe(`${MAC_TRAFFIC_LIGHTS_INLINE_END - 64 + 12}px`);
+    expect(header().style.paddingLeft).toBe(`${MAC_TRAFFIC_LIGHTS_INLINE_END - 64 + 12}px`);
     expect(header().style.paddingTop).toBe('');
   });
 
   it('leaves the header alone far from them', () => {
     columnStartingAt(300);
-    expect(header().style.paddingInlineStart).toBe('');
+    expect(header().style.paddingLeft).toBe('');
   });
 
   it('moves header tabs to their own row beside the lights so labels stay readable', () => {
@@ -265,4 +265,26 @@ it('lets a guided action reveal controls while retaining the saved-project pane'
   expect(onViewChange).toHaveBeenCalledWith('library');
   rerender(pane({ ...props, view: 'library' }));
   expect(screen.getByLabelText('saved-project')).toHaveValue('retained');
+});
+
+it('has no header or tabs when the page title bar drives it, and hides when collapsed', () => {
+  const library = { libraryLabel: 'Saved', library: <p>lib</p> };
+  const view = render(pane({ headless: true, view: 'library', ...library }));
+  expect(screen.queryByRole('tablist')).toBeNull();
+  expect(screen.queryByRole('tabpanel')).toBeNull();
+  expect(slot('secondary-sidebar-header')).toBeNull();
+  expect(screen.getByText('lib')).toBeVisible();
+  view.rerender(pane({ headless: true, collapsed: true, ...library }));
+  expect(slot('secondary-sidebar')).toHaveClass('hidden');
+});
+
+it('has no header or tabs when the page title bar drives it, and hides when collapsed', () => {
+  const library = { libraryLabel: 'Saved', library: <p>lib</p> };
+  const view = render(pane({ headless: true, view: 'library', ...library }));
+  expect(screen.queryByRole('tablist')).toBeNull();
+  expect(screen.queryByRole('tabpanel')).toBeNull();
+  expect(slot('secondary-sidebar-header')).toBeNull();
+  expect(screen.getByText('lib')).toBeVisible();
+  view.rerender(pane({ headless: true, collapsed: true, ...library }));
+  expect(slot('secondary-sidebar')).toHaveClass('hidden');
 });

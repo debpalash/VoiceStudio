@@ -3203,7 +3203,15 @@
     "waiting": "Nie otrzymano jeszcze żadnych wyników.",
     "progress": "Zweryfikowano {{done}} / {{total}} segmentów",
     "cancelled": "Anulowano",
-    "fitting": "Dostosowywanie czasu"
+    "fitting": "Dostosowywanie czasu",
+    "segment": "Segment {{current}} z {{total}}",
+    "elapsed": "Upłynęło: {{time}}",
+    "pass": "Dopasowanie czasu, przebieg {{pass}} · segmenty: {{count}}",
+    "state_done": "Gotowe",
+    "state_active": "W toku",
+    "state_pending": "Oczekuje",
+    "sent": "Wysłane segmenty: {{count}}",
+    "last_output": "Ostatnie dane {{time}} temu"
   },
   "supportPlans": {
     "remove": "Usuń pasek sponsorów",
@@ -3211,7 +3219,6 @@
     "free": "Darmowa",
     "pro": "Pro",
     "get_pro": "Zdobądź Pro",
-    "upgrade_pro": "Przejdź na Pro",
     "get_pro_app": "Pobierz aplikację Pro",
     "sponsor_bar": "Pasek sponsorów",
     "visible": "Widoczny",

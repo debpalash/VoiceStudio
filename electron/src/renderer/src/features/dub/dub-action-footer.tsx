@@ -2,6 +2,7 @@ import { Menu } from '@base-ui/react/menu';
 import { useTranslation } from 'react-i18next';
 import {
   ChevronDownIcon,
+  ChevronUpIcon,
   LanguagesIcon,
   LoaderCircleIcon,
   PlayIcon,
@@ -14,6 +15,8 @@ import { hasCompleteTranslation } from '@shared/utils/multiLang';
 import type { RepairAgentId, RepairAgentInfo } from '../../../../preload/index.d';
 import type { TtsReadinessBlocker } from '@/hooks/use-tts-readiness';
 import { cancelDub, type DubSession } from './dub-session';
+import { DubProgressDetails, useElapsedSeconds } from './dub-progress-details';
+import { useStickyOpen } from '@/hooks/use-sticky-open';
 
 export const DEFAULT_TRANSLATION_AGENT_KEY = 'voicestudio.defaultTranslationAgent';
 
@@ -67,19 +70,44 @@ export function DubActionFooter({
   textReady,
 }: DubActionFooterProps) {
   const { t } = useTranslation();
+  const [detailsOpen, toggleDetails] = useStickyOpen('voicestudio.dub-progress-open');
+  const elapsed = useElapsedSeconds(busy);
   return (
     <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border/50 px-4 py-2">
       {busy ? (
         <>
-          <span role="status" className="mr-auto text-sm text-muted-foreground">
-            {session.batchProgress
-              ? `${session.batchProgress.current}/${session.batchProgress.total} · ${session.batchProgress.language} · `
-              : ''}
-            {t(stage)}
-            {progressPercent !== null
-              ? ` ${Math.max(0, Math.min(100, Math.round(progressPercent)))}%`
-              : ''}
-          </span>
+          {detailsOpen && (
+            <DubProgressDetails
+              id="dub-progress-details"
+              session={session}
+              stage={stage}
+              percent={progressPercent}
+              elapsed={elapsed}
+            />
+          )}
+          <button
+            type="button"
+            aria-expanded={detailsOpen}
+            aria-controls={detailsOpen ? 'dub-progress-details' : undefined}
+            title={t('common.details')}
+            onClick={toggleDetails}
+            className="mr-auto flex min-w-0 items-center gap-1.5 rounded text-start text-sm text-muted-foreground hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            {detailsOpen ? (
+              <ChevronDownIcon aria-hidden="true" className="size-4 shrink-0" />
+            ) : (
+              <ChevronUpIcon aria-hidden="true" className="size-4 shrink-0" />
+            )}
+            <span role="status">
+              {session.batchProgress
+                ? `${session.batchProgress.current}/${session.batchProgress.total} · ${session.batchProgress.language} · `
+                : ''}
+              {t(stage)}
+              {progressPercent !== null
+                ? ` ${Math.max(0, Math.min(100, Math.round(progressPercent)))}%`
+                : ''}
+            </span>
+          </button>
           <Button
             variant="outline"
             disabled={session.phase === 'importing'}

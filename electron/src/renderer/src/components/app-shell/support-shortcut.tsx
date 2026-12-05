@@ -21,18 +21,12 @@ export function SupportShortcut({
 }) {
   const { t } = useTranslation();
   const { state } = useAccount();
-  // Three states: signed out -> "Get Pro" (plans page); signed in on a non-Pro plan ->
-  // "Upgrade to Pro" (plans page); Pro account -> "Get Pro app" (dashboard download page,
-  // the open-source app and VoiceStudio Pro being different builds) (#4284).
+  // Two states: a Pro account sees "Get Pro app" (dashboard download page, the
+  // open-source app and VoiceStudio Pro being different builds, #4284); everyone
+  // else, signed in or not, sees "Get Pro" (plans page).
   const signedIn = !!(state?.available && state.accountEnabled && state.signedIn);
   const proDownload = signedIn && isProPlan(state?.plan) ? state?.links?.proDownload : undefined;
-  const label = t(
-    proDownload
-      ? 'supportPlans.get_pro_app'
-      : signedIn
-        ? 'supportPlans.upgrade_pro'
-        : 'supportPlans.get_pro',
-  );
+  const label = t(proDownload ? 'supportPlans.get_pro_app' : 'supportPlans.get_pro');
   return (
     <div className="flex shrink-0 items-center gap-0.5">
       <Tooltip>
