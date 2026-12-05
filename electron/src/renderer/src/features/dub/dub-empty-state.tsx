@@ -1,6 +1,12 @@
 import { useMemo, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { FilmIcon, FolderOpenIcon, LoaderCircleIcon, TriangleAlertIcon } from 'lucide-react';
+import {
+  AudioLinesIcon,
+  FilmIcon,
+  FolderOpenIcon,
+  LoaderCircleIcon,
+  TriangleAlertIcon,
+} from 'lucide-react';
 import { videoSource } from '@/components/media-player';
 import { Button } from '@/components/ui/button';
 import { VideoPlayer } from '@/components/video-player';
@@ -79,6 +85,7 @@ export function DubEmptyState({
   demo,
   preparation,
   onChangeFile,
+  onTranscribe,
 }: {
   session: DubSession;
   busy: boolean;
@@ -88,6 +95,8 @@ export function DubEmptyState({
   demo?: ReactNode;
   preparation?: ReactNode;
   onChangeFile: () => void;
+  /** Transcribes the prepared source; given when it has no transcript yet. */
+  onTranscribe?: () => void;
 }) {
   const { t } = useTranslation();
   const video = useMemo(
@@ -112,7 +121,8 @@ export function DubEmptyState({
             className="rounded-xl border border-border/60"
             onToggle={(event) => {
               if (!event.currentTarget.open)
-                event.currentTarget.querySelectorAll<HTMLMediaElement>('audio, video')
+                event.currentTarget
+                  .querySelectorAll<HTMLMediaElement>('audio, video')
                   .forEach((media) => media.pause());
             }}
           >
@@ -158,6 +168,14 @@ export function DubEmptyState({
         <Button size="sm" variant="outline" onClick={onChangeFile}>
           <FolderOpenIcon />
           {t('dub.change_file')}
+        </Button>
+      )}
+      {!issue && !busy && onTranscribe && (
+        // A transcription that was cancelled or never finished: the source is
+        // already prepared, so it continues from there.
+        <Button size="sm" onClick={onTranscribe}>
+          <AudioLinesIcon />
+          {t('dub.retry_transcription')}
         </Button>
       )}
       <DubProgress

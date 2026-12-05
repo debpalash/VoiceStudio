@@ -124,3 +124,31 @@ it('labels subtitle-first preparation without claiming to transcribe or translat
   expect(screen.queryByRole('status')).toBeNull();
   expect(screen.getByText('dub.srt_in_target')).toBeTruthy();
 });
+
+it('offers to transcribe a prepared source that has no transcript', () => {
+  const onTranscribe = vi.fn();
+  const { rerender } = render(
+    <DubEmptyState
+      session={session({})}
+      busy={false}
+      onChangeFile={vi.fn()}
+      onTranscribe={onTranscribe}
+    />,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'dub.retry_transcription' }));
+  expect(onTranscribe).toHaveBeenCalledOnce();
+  // Not while work runs, nor over a file that cannot be used.
+  rerender(
+    <DubEmptyState session={session({})} busy onChangeFile={vi.fn()} onTranscribe={onTranscribe} />,
+  );
+  expect(screen.queryByRole('button', { name: 'dub.retry_transcription' })).toBeNull();
+  rerender(
+    <DubEmptyState
+      session={session({ inputIssue: 'no_audio' })}
+      busy={false}
+      onChangeFile={vi.fn()}
+      onTranscribe={onTranscribe}
+    />,
+  );
+  expect(screen.queryByRole('button', { name: 'dub.retry_transcription' })).toBeNull();
+});

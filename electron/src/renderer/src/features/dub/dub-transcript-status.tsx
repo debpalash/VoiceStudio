@@ -5,7 +5,13 @@ import { DubbingDemo } from './dubbing-demo';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { apiFetch } from '@/lib/api/client';
-import { dismissDubError, dubSession } from './dub-session';
+import {
+  canTranscribeDub,
+  dismissDubError,
+  dubSession,
+  transcribeDub,
+  useDubCancelling,
+} from './dub-session';
 import { useTranslation } from 'react-i18next';
 import type { DubTranscriptProps } from './dub-transcript-props';
 
@@ -42,6 +48,7 @@ export function DubTranscriptStatus({
   | 'startUpload'
 >) {
   const { t } = useTranslation();
+  const cancelling = useDubCancelling();
   return (
     <>
       {errorMessage &&
@@ -83,6 +90,9 @@ export function DubTranscriptStatus({
               : undefined
           }
           onChangeFile={() => input.current?.click()}
+          onTranscribe={
+            canTranscribeDub(session, cancelling) ? () => void transcribeDub() : undefined
+          }
           demo={
             !demoDismissed && !busy ? (
               <DubbingDemo
