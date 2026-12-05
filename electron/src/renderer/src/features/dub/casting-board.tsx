@@ -1,6 +1,12 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronDownIcon, GripVerticalIcon, SparklesIcon, UserRoundIcon } from 'lucide-react';
+import {
+  ChevronDownIcon,
+  GripVerticalIcon,
+  InfoIcon,
+  SparklesIcon,
+  UserRoundIcon,
+} from 'lucide-react';
 import { toast } from 'sonner';
 import {
   Select,
@@ -13,6 +19,7 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { ProfileAvatar } from '@/components/profile-avatar';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import type { Profile } from '@/lib/api/types';
 import { cn } from '@/lib/utils';
 import { PRESETS } from '@shared/utils/constants';
@@ -28,6 +35,9 @@ interface VoiceChoice {
   profile?: Profile;
 }
 
+/** Preset names that open with an emoji already carry their own icon. */
+const opensWithEmoji = (label: string) => /^\p{Extended_Pictographic}/u.test(label);
+
 function VoiceIcon({ choice }: { choice: VoiceChoice }) {
   if (choice.profile)
     return (
@@ -37,7 +47,8 @@ function VoiceIcon({ choice }: { choice: VoiceChoice }) {
         className="size-5 text-[10px]"
       />
     );
-  if (choice.kind === 'preset') return <SparklesIcon className="size-4 text-primary" />;
+  if (choice.kind === 'preset')
+    return opensWithEmoji(choice.label) ? null : <SparklesIcon className="size-4 text-primary" />;
   return <UserRoundIcon className="size-4 text-muted-foreground" />;
 }
 
@@ -125,12 +136,31 @@ export function CastingBoard({
         <ChevronDownIcon className="ml-auto size-4 text-muted-foreground transition-transform group-open:rotate-180" />
       </summary>
       <div className="mt-3 space-y-3">
-        <p className="text-xs leading-5 text-muted-foreground">{t('dub.casting_drag_hint')}</p>
+        {/* How to cast stays one hover or focus away, not a paragraph. */}
+        <div className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
+          {t('dub.casting_voices')}
+          <Tooltip>
+            <TooltipTrigger
+              render={
+                <button
+                  type="button"
+                  aria-label={t('dub.casting_drag_hint')}
+                  className="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                />
+              }
+            >
+              <InfoIcon aria-hidden="true" className="size-3.5" />
+            </TooltipTrigger>
+            <TooltipContent surface="theme" side="top" className="max-w-64">
+              {t('dub.casting_drag_hint')}
+            </TooltipContent>
+          </Tooltip>
+        </div>
         {chipChoices.length > 0 && (
           <div
             role="list"
             aria-label={t('dub.casting_voices')}
-            className="flex flex-wrap gap-1.5 pb-1"
+            className="grid grid-cols-2 gap-1.5 pb-1"
           >
             {chipChoices.map((choice) => (
               <span
@@ -141,7 +171,7 @@ export function CastingBoard({
                   event.dataTransfer.setData('text/plain', choice.value);
                   event.dataTransfer.effectAllowed = 'copy';
                 }}
-                className="inline-flex h-8 max-w-36 shrink-0 cursor-grab items-center gap-1.5 rounded-lg border border-border/50 bg-background/45 px-2 text-xs shadow-xs active:cursor-grabbing"
+                className="flex h-8 min-w-0 cursor-grab items-center gap-1.5 rounded-lg border border-border/50 bg-background/45 px-2 text-xs shadow-xs active:cursor-grabbing"
                 title={choice.label}
               >
                 <GripVerticalIcon className="size-3 text-muted-foreground/70" />
@@ -165,7 +195,7 @@ export function CastingBoard({
                 key={speaker}
                 data-speaker={speaker}
                 className={cn(
-                  'rounded-lg border border-border/50 bg-background/25 p-2 transition-[background-color,border-color,box-shadow] duration-150',
+                  'flex min-w-0 items-center gap-2 rounded-lg border border-border/50 bg-background/25 p-1.5 ps-2 transition-[background-color,border-color,box-shadow] duration-150',
                   dropTarget === speaker &&
                     'border-primary/60 bg-primary/8 shadow-[inset_0_0_0_1px_rgb(255_255_255/5%)]',
                 )}
@@ -187,13 +217,15 @@ export function CastingBoard({
                   if (!disabled) assign(speaker, event.dataTransfer.getData('text/plain'));
                 }}
               >
-                <div className="mb-2 flex min-w-0 items-center gap-2">
-                  <UserRoundIcon className="size-3.5 shrink-0 text-muted-foreground" />
-                  <span className="min-w-0 flex-1 truncate text-xs font-medium">{speaker}</span>
-                  <span className="max-w-32 truncate text-[10px] text-muted-foreground">
-                    {selected.label}
+                <span className="flex min-w-0 max-w-[40%] shrink-0 items-center gap-1.5 text-xs font-medium">
+                  <UserRoundIcon
+                    aria-hidden="true"
+                    className="size-3.5 shrink-0 text-muted-foreground"
+                  />
+                  <span className="truncate" title={speaker}>
+                    {speaker}
                   </span>
-                </div>
+                </span>
                 <Select
                   items={choices}
                   value={value}
@@ -202,7 +234,7 @@ export function CastingBoard({
                 >
                   <SelectTrigger
                     size="sm"
-                    className="h-8 w-full bg-background/40"
+                    className="h-8 min-w-0 flex-1 bg-background/40"
                     aria-label={t('dub.casting_assign_to', { speaker })}
                   >
                     <SelectValue>
@@ -239,7 +271,7 @@ export function CastingBoard({
                       <SelectLabel>{t('dub.design_presets')}</SelectLabel>
                       {PRESETS.map((preset) => (
                         <SelectItem key={preset.id} value={`preset:${preset.id}`}>
-                          <SparklesIcon />
+                          {!opensWithEmoji(t(`clone.preset_${preset.id}`)) && <SparklesIcon />}
                           {t(`clone.preset_${preset.id}`)}
                         </SelectItem>
                       ))}

@@ -20,6 +20,7 @@ import {
   type PrepareInputResult,
   type DubInputOptions,
 } from './dub-input-selection';
+import { DubSourceFacts } from './dub-source-facts';
 import { DubSourceRow } from './dub-source-row';
 import { DubUrlForm } from './dub-url-form';
 
@@ -389,12 +390,7 @@ export function DubSourcePanel({
               <p className="text-xs text-warning">{t('dub.flow_choose_source')}</p>
             )}
           {!initialChoice && (
-            <Button
-              size="xs"
-              variant="ghost"
-              disabled={locked}
-              onClick={clearDubInputFiles}
-            >
+            <Button size="xs" variant="ghost" disabled={locked} onClick={clearDubInputFiles}>
               {t('common.clear')}
             </Button>
           )}
@@ -425,27 +421,11 @@ export function DubSourcePanel({
               {subtitleControl}
             </div>
           )}
-          <dl className="space-y-2 text-xs">
-            <div>
-              <dt className="text-muted-foreground">{t('dub.source_language')}</dt>
-              <dd>{sourceName}</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">{t('dub.flow_srt_language')}</dt>
-              <dd>{importedName || t('dub.num_speakers_auto')}</dd>
-            </div>
-            <div>
-              <dt className="text-muted-foreground">{t('dub.target_language')}</dt>
-              <dd>{session.target}</dd>
-            </div>
-          </dl>
-          <p className="text-xs text-muted-foreground">
-            {t(
-              session.separateBackground === false || session.subtitleOnly
-                ? 'dub.flow_background_no'
-                : 'dub.flow_background_yes',
-            )}
-          </p>
+          <DubSourceFacts
+            spoken={sourceName}
+            subtitles={importedName || t('dub.num_speakers_auto')}
+            keepsBackground={session.separateBackground !== false && !session.subtitleOnly}
+          />
           {session.subtitleImport && (
             <p role="status" className="break-words text-xs text-emerald-600 dark:text-emerald-400">
               ✓{' '}

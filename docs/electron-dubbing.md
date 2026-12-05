@@ -569,7 +569,7 @@ timeline segment. A single operation applies a saved voice, per-segment target
 language reset/override, or deletion to the selection and records one undo step.
 Select all and Clear keep large transcripts manageable while generation is idle.
 
-The resizable Project setup pane groups source, target and casting. A prepared file appears as a compact source row. Automatic cast matching is the default, so its overrides start folded. Voice chips wrap instead of requiring horizontal scrolling. Segment rows show the original text only when it differs from the editable text, retaining source comparison after translation without duplicating every unmodified transcript.
+The resizable Project setup pane groups source, target and casting. A prepared file appears as a compact source row. Automatic cast matching is the default, so its overrides start folded. The source row's settings are one line each with an icon (spoken language, SRT language, background); the dub language is shown only in the Dub into step. Voice chips sit in an even two-column grid instead of requiring horizontal scrolling; preset names that open with an emoji show no second icon. How to cast (drag a chip or press Enter on a speaker) is behind the info button beside Voices, and each speaker is one row with its voice picker. Segment rows show the original text only when it differs from the editable text, retaining source comparison after translation without duplicating every unmodified transcript.
 
 Below 40rem of workspace width, Dubbing stacks its controls above the editor with controls limited to 40% of the available height. Both regions retain independent scrolling.
 
@@ -821,8 +821,10 @@ changes is measured again.
 
 The project guide replaces the dismissible stage banner. It tracks five steps:
 source/script prepared, target language and cast assigned, target text available,
-current audio generated, and audio exported. It highlights the next action and
-links back to the relevant controls. Target text requires every spoken line,
+current audio generated, and audio exported. The steps are one row of icons
+(a check once done, a ring on the next step, a spinner while it runs), each
+named with its state for hover and screen readers; wider panes also label them.
+It highlights the next action and links back to the relevant controls. Target text requires every spoken line,
 not merely one translation anywhere. Text availability does not claim a human
 review. A prior track or partial take does not certify a current final render;
 the guide compares the completed request with the editor's current inputs.
