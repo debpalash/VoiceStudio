@@ -1130,3 +1130,93 @@ def test_disconnect_during_diarization_waits_before_unload_and_restore(tmp_path,
     finally:
         dc._dub_jobs.pop(job_id, None)
     assert events == ["diarization finished", "unloaded", "restored"]
+
+
+def _stream_with_asr(monkeypatch, dc, job_id, asr):
+    import asyncio
+
+    fake_model = MagicMock()
+    fake_model._asr_pipe = MagicMock()
+
+    async def _ok_model():
+        return fake_model
+
+    monkeypatch.setattr(dc, "get_model", _ok_model)
+    monkeypatch.setattr(dc, "_CHUNK_TRANSCRIBE_ATTEMPTS", 1)
+    monkeypatch.setattr(dc, "offload_tts_for_asr", lambda *a, **k: None)
+    monkeypatch.setattr("services.asr_backend.get_active_asr_backend", lambda *a, **k: asr)
+
+    async def _collect():
+        resp = await dc.dub_transcribe_stream(job_id)
+        parts = []
+        async for chunk in resp.body_iterator:
+            parts.append(chunk.decode() if isinstance(chunk, (bytes, bytearray)) else str(chunk))
+        return "".join(parts)
+
+    try:
+        return asyncio.run(_collect())
+    finally:
+        dc._dub_jobs.pop(job_id, None)
+
+
+class _RecordingASR:
+    id = "fake"
+
+    def __init__(self, on_transcribe=None):
+        self.calls = 0
+        self.on_transcribe = on_transcribe
+
+    def ensure_loaded(self):
+        pass
+
+    def transcribe(self, path, *, word_timestamps=True):
+        self.calls += 1
+        if self.on_transcribe:
+            self.on_transcribe()
+        raise RuntimeError("stop after the first chunk")
+
+    def unload(self):
+        pass
+
+
+def test_retrying_a_cancelled_transcription_runs_asr_again(tmp_path, monkeypatch):
+    """Cancelling leaves `aborted` on the job; the retry must not inherit it.
+
+    The flag used to stay set, so every later pass stopped before its first
+    chunk and a cancelled dub could never be transcribed from its prepared media.
+    """
+    from api.routers import dub_core as dc
+
+    job_id = "t_retry_cancelled"
+    audio = tmp_path / "a.wav"
+    _make_wav(audio, seconds=1.0)
+    dc._dub_jobs[job_id] = {
+        "audio_path": str(audio), "vocals_path": None, "scene_cuts": [], "aborted": True,
+    }
+    asr = _RecordingASR()
+
+    body = _stream_with_asr(monkeypatch, dc, job_id, asr)
+
+    assert asr.calls == 1, body
+    assert "event: aborted" not in body
+    assert job_id not in dc._TRANSCRIBE_RUNS
+
+
+def test_a_superseded_transcription_pass_stops(tmp_path, monkeypatch):
+    """A newer pass on the same job stops the older one at its next check."""
+    from api.routers import dub_core as dc
+
+    job_id = "t_superseded_pass"
+    audio = tmp_path / "a.wav"
+    _make_wav(audio, seconds=1.0)
+    dc._dub_jobs[job_id] = {"audio_path": str(audio), "vocals_path": None, "scene_cuts": []}
+
+    def newer_pass_starts():
+        dc._TRANSCRIBE_RUNS[job_id] = object()
+
+    body = _stream_with_asr(monkeypatch, dc, job_id, _RecordingASR(newer_pass_starts))
+
+    assert "event: aborted" in body, body
+    # The newer pass still owns the job; the older one does not release it.
+    assert job_id in dc._TRANSCRIBE_RUNS
+    dc._TRANSCRIBE_RUNS.pop(job_id, None)

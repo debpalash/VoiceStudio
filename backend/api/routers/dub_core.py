@@ -75,6 +75,10 @@ _UPLOAD_COPY_CHUNK = 1024 * 1024
 # Enough to tell a playlist or concat manifest from real media (core/url_safety.py).
 _MANIFEST_HEAD_BYTES = 512
 
+# The transcription pass that currently owns each job. A new pass replaces the
+# entry, so an earlier pass still winding down stops at its next check.
+_TRANSCRIBE_RUNS: dict[str, object] = {}
+
 
 def _cookie_transport_allowed(
     scheme: str, client_host: str | None, origin: str | None
@@ -1821,6 +1825,7 @@ async def dub_transcribe_stream(
     # This pass's voice-reference folder; gen()'s `finally` deletes it unless
     # the pass committed, so discarded and aborted passes leave no clips.
     _ref_run: dict = {"dir": None, "committed": False}
+    _run_token = object()
 
     def _log_bg_failure(f, what):
         """Retrieve a fire-and-forget future's exception so it isn't swallowed."""
@@ -1877,6 +1882,16 @@ async def dub_transcribe_stream(
         touch_activity("transcribe", "dub")
 
         job = _get_job(job_id)
+        if job is not None:
+            # Cancelling leaves `aborted` on the job. This pass replaces the
+            # cancelled one, so it clears that stop; without this, every retry
+            # of a cancelled transcription stopped before its first chunk.
+            _TRANSCRIBE_RUNS[job_id] = _run_token
+            job.pop("aborted", None)
+
+        def _stopped() -> bool:
+            return bool(job.get("aborted")) or _TRANSCRIBE_RUNS.get(job_id) is not _run_token
+
         # Subtitles imported or a dub published while this pass runs win over
         # its result.
         start_rev = segments_revision(job) if job else 0
@@ -2175,7 +2190,7 @@ async def dub_transcribe_stream(
         asr_speaker_turns: list[dict] = []
 
         for i in range(chunks_n):
-            if job.get("aborted"):
+            if _stopped():
                 yield _sse_event("aborted", {})
                 return
             t0 = i * chunk_len
@@ -2344,7 +2359,7 @@ async def dub_transcribe_stream(
                 "error_code": part.get("error_code"),
             })
 
-        if job.get("aborted"):
+        if _stopped():
             yield _sse_event("aborted", {})
             return
 
@@ -2601,7 +2616,7 @@ async def dub_transcribe_stream(
                 if isinstance(diar_pipe, NativeSortformer):
                     diar = diar_pipe(
                         asr_audio_target, num_speakers=num_speakers, job_id=job_id,
-                        cancel_check=lambda: bool(job.get("aborted")) or task_manager.is_cancelled(job_id),
+                        cancel_check=lambda: _stopped() or task_manager.is_cancelled(job_id),
                     )
                 elif num_speakers:
                     logger.info("Diarizing with num_speakers=%d (user hint)", num_speakers)
@@ -2672,7 +2687,7 @@ async def dub_transcribe_stream(
         async for _ping in _ping_while(fut_diar):
             yield _ping
         final_segs, diar_warning, labels_source = fut_diar.result()
-        if job.get("aborted") or task_manager.is_cancelled(job_id):
+        if _stopped() or task_manager.is_cancelled(job_id):
             yield _sse_event("aborted", {})
             return
         if diar_warning:
@@ -2968,6 +2983,8 @@ async def dub_transcribe_stream(
             yield _sse_event("error", stream_failure(transcription_failure_code(exc)))
             yield _sse_event("done", {})
         finally:
+            if _TRANSCRIBE_RUNS.get(job_id) is _run_token:
+                del _TRANSCRIBE_RUNS[job_id]
             _speaker_cancelled.set()
             _asr_work.stop()
             for load_task in _load_tasks:
