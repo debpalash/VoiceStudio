@@ -927,8 +927,8 @@ sits on top at its 16:9 height, up to under half the editor, with the transcript
 filling the rest above the timeline. A narrow editor keeps the picture at the
 full width of the frame, up to 40% of the editor, and the translate buttons in
 the Project setup sidebar span its width. A tall, wide editor (a full-screen
-1440p or 4K window) keeps the picture at its 16:9 size beside the transcript and
-gives the spare height to the timeline, whose clips then show each line's words.
+1440p or 4K window) widens the picture column to use the height, keeping the
+transcript at least 38rem wide and full height; the divider hides there.
 When the window is at least 60rem tall, the project list fills the bottom of the
 Project setup sidebar. **Edit** below
 the picture focuses the line at the playhead. It skips an interval whose cue

@@ -75,18 +75,11 @@ export function DubTimeline({
 }) {
   const { t } = useTranslation();
   const playback = usePlaybackClock(playbackSource);
-  const cueBounds = (segment: DubSegment) => (playbackBounds ? playbackBounds(segment) : segment);
+  const cueBounds = (segment: DubSegment) => playbackBounds ? playbackBounds(segment) : segment;
   const playCue = (segment: DubSegment) => {
     if (!canPlay) return;
     const bounds = cueBounds(segment);
-    if (bounds)
-      requestPlaybackRange(
-        playbackSource,
-        bounds.start,
-        bounds.end,
-        playbackTrack,
-        playbackMediaSource,
-      );
+    if (bounds) requestPlaybackRange(playbackSource, bounds.start, bounds.end, playbackTrack, playbackMediaSource);
   };
   const host = useRef<HTMLDivElement>(null);
   const viewport = useRef<HTMLDivElement>(null);
@@ -106,8 +99,7 @@ export function DubTimeline({
     if (!canPlay || !playbackBounds) return [];
     return segments.flatMap((segment) => {
       const range = playbackBounds(segment);
-      return range &&
-        (Math.abs(range.start - segment.start) > 0.05 || Math.abs(range.end - segment.end) > 0.05)
+      return range && (Math.abs(range.start - segment.start) > 0.05 || Math.abs(range.end - segment.end) > 0.05)
         ? [{ id: segment.id, start: range.start, end: range.end }]
         : [];
     });
@@ -119,8 +111,9 @@ export function DubTimeline({
     ...segments.map((segment) => segment.end),
     ...fitted.map((range) => range.end),
   );
-  const editDuration =
-    Number.isFinite(mediaDuration) && Number(mediaDuration) > 0 ? Number(mediaDuration) : duration;
+  const editDuration = Number.isFinite(mediaDuration) && Number(mediaDuration) > 0
+    ? Number(mediaDuration)
+    : duration;
   const effective = useMemo(
     () =>
       live
@@ -242,14 +235,10 @@ export function DubTimeline({
     gesture.current = null;
     const current = liveRef.current;
     if (commit && active && current?.id === active.id)
-      moveResizeDubSegment(
-        active.id,
-        {
-          start: current.start,
-          end: current.end,
-        },
-        active.mode,
-      );
+      moveResizeDubSegment(active.id, {
+        start: current.start,
+        end: current.end,
+      }, active.mode);
     liveRef.current = null;
     setLive(null);
     try {
@@ -370,14 +359,9 @@ export function DubTimeline({
           <MaximizeIcon />
         </Button>
       </div>
-      <div
-        ref={viewport}
-        data-slot="dub-timeline-viewport"
-        className="overflow-x-auto rounded-lg [scrollbar-width:thin]"
-      >
+      <div ref={viewport} className="overflow-x-auto rounded-lg [scrollbar-width:thin]">
         <div
           ref={host}
-          data-slot="dub-timeline-track"
           style={{ width: `${zoom * 100}%` }}
           role="listbox"
           aria-label={t('segmentEditing.timeline')}
@@ -388,8 +372,7 @@ export function DubTimeline({
               selectAndFocus(hit.id);
               return;
             }
-            if (!canScrub || (event.target as HTMLElement).closest('[data-timeline-segment]'))
-              return;
+            if (!canScrub || (event.target as HTMLElement).closest('[data-timeline-segment]')) return;
             const bounds = event.currentTarget.getBoundingClientRect();
             if (bounds.width > 0)
               requestPlaybackSeek(
@@ -437,10 +420,7 @@ export function DubTimeline({
               aria-hidden="true"
               data-fitted-cue={id}
               className="pointer-events-none absolute bottom-0 z-[2] h-0.5 rounded-full bg-primary/80"
-              style={{
-                left: `${(start / duration) * 100}%`,
-                width: `${((end - start) / duration) * 100}%`,
-              }}
+              style={{ left: `${(start / duration) * 100}%`, width: `${((end - start) / duration) * 100}%` }}
             />
           ))}
           {painting.elementIndexes.map((index) => {
@@ -466,8 +446,8 @@ export function DubTimeline({
                 canPlay={Boolean(canPlay && cueBounds(segment))}
                 canPreview={Boolean(
                   onPreviewSegment &&
-                  segment.text.trim() &&
-                  (!auditionBlocked || readyIds?.has(segment.id)),
+                    segment.text.trim() &&
+                    (!auditionBlocked || readyIds?.has(segment.id)),
                 )}
                 previewing={previewingId === segment.id}
                 previewBusy={Boolean(previewingId)}

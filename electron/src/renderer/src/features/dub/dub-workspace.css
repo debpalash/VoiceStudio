@@ -76,49 +76,23 @@
   }
 }
 /*
- * A tall, wide editor (a full-screen 4K or 1440p window) has more height than
- * a 16:9 picture beside the script needs. The picture keeps its frame's size
- * and the timeline below takes the rest, its clips tall enough to show each
- * line's words, instead of black bars above and below the picture.
+ * A tall, wide editor (a full-screen 1440p or 4K window) has more height than a
+ * 16:9 picture in the default column fills. The column widens until the
+ * picture fills its height or the script reaches 38rem, whichever comes first,
+ * so less of it is black and the script keeps its full height.
  */
 @container editor (min-width: 46rem) and (min-height: 60rem) and (orientation: landscape) {
   .dub-workspace-layout[data-split] {
-    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-columns:
+      minmax(
+        0,
+        max(var(--dub-monitor-width), min(calc((100cqh - 13rem) * 16 / 9), calc(100cqw - 38rem)))
+      )
+      minmax(0, 1fr);
   }
-  [data-split] > [data-slot='dub-monitor'] {
-    container: dub-monitor / inline-size;
-  }
-  [data-split] [data-slot='dub-monitor-picture'] {
-    flex: none;
-    height: min(56.25cqw, calc(100cqh - 18rem));
-  }
-  /* The script fills the picture's row; its long list must not size that row. */
-  [data-split] .dub-script-pane {
-    contain: size;
-  }
-  [data-split] .dub-workspace-timeline,
-  [data-split] .dub-workspace-timeline > section {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-  }
-  [data-split] .dub-workspace-timeline > section,
-  [data-split] [data-slot='dub-timeline-viewport'] {
-    flex: 1;
-    min-height: 0;
-  }
-  [data-split] [data-slot='dub-timeline-track'] {
-    container: dub-track / size;
-    height: 100%;
-  }
-}
-@container dub-track (min-height: 5rem) {
-  [data-timeline-segment] {
-    align-items: flex-start;
-    padding-top: 0.25rem;
-  }
-  [data-slot='timeline-cue-text'] {
-    display: block;
+  /* The width follows the window here, so there is nothing to drag. */
+  [data-split] .dub-monitor-divider {
+    display: none;
   }
 }
 [data-slot='dub-monitor-picture'] [role='alert'] {
