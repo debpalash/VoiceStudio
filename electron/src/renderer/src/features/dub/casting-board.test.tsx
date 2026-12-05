@@ -4,7 +4,11 @@ import { CastingBoard } from './casting-board';
 import type { DubSegment } from './dub-session';
 
 vi.mock('react-i18next', () => ({
-  useTranslation: () => ({ t: (key: string) => key, i18n: { language: 'en' } }),
+  useTranslation: () => ({
+    // One preset keeps its real emoji-led name, so its chip can be checked.
+    t: (key: string) => (key === 'clone.preset_excited_child' ? '\u{1F973} Excited child' : key),
+    i18n: { language: 'en' },
+  }),
 }));
 vi.mock('sonner', () => ({ toast: { success: vi.fn() } }));
 
@@ -63,4 +67,32 @@ it('shows Default, not Auto, for a voice that is no longer available', () => {
   );
   expect(screen.getAllByText('dub.default').length).toBeGreaterThan(0);
   expect(screen.queryByText('dub.auto · Speaker 1')).toBeNull();
+});
+
+it('shows one icon per voice chip: an emoji-led preset name needs no sparkle', () => {
+  render(
+    <CastingBoard
+      segments={[segment('auto:speaker_1')]}
+      profiles={[]}
+      disabled={false}
+      onAssign={vi.fn()}
+    />,
+  );
+  const chip = (name: string) =>
+    screen.getAllByRole('listitem').find((item) => item.textContent?.includes(name))!;
+  expect(chip('Excited child').querySelector('.lucide-sparkles')).toBeNull();
+  expect(chip('clone.preset_narrator').querySelector('.lucide-sparkles')).not.toBeNull();
+});
+
+it('keeps the casting how-to behind the info button beside Voices', () => {
+  render(
+    <CastingBoard
+      segments={[segment('auto:speaker_1')]}
+      profiles={[]}
+      disabled={false}
+      onAssign={vi.fn()}
+    />,
+  );
+  expect(screen.getByRole('button', { name: 'dub.casting_drag_hint' })).toBeTruthy();
+  expect(screen.queryByText('dub.casting_drag_hint')).toBeNull();
 });
