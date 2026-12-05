@@ -188,34 +188,34 @@ export function DubPage() {
       )}
       <WorkspaceHeader>
         <h1 className="text-sm font-medium">{t('dubWorkspace.title')}</h1>
+        <DubProjectNavigation
+          createStoryFromDub={createStoryFromDub}
+          landing={landing}
+          longform={longform}
+          navigate={navigate}
+          newProjectOpen={newProjectOpen}
+          profiles={profiles}
+          projectListOpen={projectListOpen}
+          projectLocked={projectLocked}
+          projectName={projectName}
+          projectSetupToggle={projectSetupToggle}
+          savingBeforeNew={savingBeforeNew}
+          session={session}
+          setLaunchControlsCollapsed={setLaunchControlsCollapsed}
+          setNewProjectOpen={setNewProjectOpen}
+          setSavingBeforeNew={setSavingBeforeNew}
+          setSidebarCollapsed={setSidebarCollapsed}
+          setSidebarView={setSidebarView}
+          setStoryOpen={setStoryOpen}
+          sidebarCollapsed={sidebarCollapsed}
+          sidebarView={sidebarView}
+          startNewProject={startNewProject}
+          storyFromDub={storyFromDub}
+          storyOccupied={storyOccupied}
+          storyOpen={storyOpen}
+          switchProjectToggle={switchProjectToggle}
+        />
       </WorkspaceHeader>
-      <DubProjectNavigation
-        createStoryFromDub={createStoryFromDub}
-        landing={landing}
-        longform={longform}
-        navigate={navigate}
-        newProjectOpen={newProjectOpen}
-        profiles={profiles}
-        projectListOpen={projectListOpen}
-        projectLocked={projectLocked}
-        projectName={projectName}
-        projectSetupToggle={projectSetupToggle}
-        savingBeforeNew={savingBeforeNew}
-        session={session}
-        setLaunchControlsCollapsed={setLaunchControlsCollapsed}
-        setNewProjectOpen={setNewProjectOpen}
-        setSavingBeforeNew={setSavingBeforeNew}
-        setSidebarCollapsed={setSidebarCollapsed}
-        setSidebarView={setSidebarView}
-        setStoryOpen={setStoryOpen}
-        sidebarCollapsed={sidebarCollapsed}
-        sidebarView={sidebarView}
-        startNewProject={startNewProject}
-        storyFromDub={storyFromDub}
-        storyOccupied={storyOccupied}
-        storyOpen={storyOpen}
-        switchProjectToggle={switchProjectToggle}
-      />
       <div
         className={cn(
           'flex min-h-0 flex-1 @max-[40rem]:flex-col',

@@ -2,11 +2,19 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-vi.mock('@/components/bridge', () => ({ isMac: () => true }));
+vi.mock('@/components/bridge', () => ({ isMac: () => true, getBridge: () => undefined }));
 vi.mock('./support-shortcut', () => ({ SupportShortcut: () => null }));
 vi.mock('./sidebar-toggle', () => ({ SidebarToggle: () => null }));
 
 import { WorkspaceHeader } from './workspace-header';
+
+vi.stubGlobal(
+  'ResizeObserver',
+  class {
+    observe() {}
+    disconnect() {}
+  },
+);
 
 afterEach(cleanup);
 

@@ -15,38 +15,7 @@ import { cn } from '@/lib/utils';
 import { isMac } from '@/components/bridge';
 import { useWindowFullscreen } from '@/hooks/use-window-fullscreen';
 
-/**
- * How far a titlebar row must inset its content to clear the macOS traffic
- * lights. Measured, not assumed: the lights reach past the slim rail into a
- * column beside it, but never into one further right.
- */
-function useTrafficLightInset(enabled: boolean) {
-  const ref = useRef<HTMLDivElement>(null);
-  const [inset, setInset] = useState(0);
-  useLayoutEffect(() => {
-    const row = ref.current;
-    if (!enabled || !row) return setInset(0);
-    const measure = () =>
-      setInset(
-        Math.max(0, Math.ceil(MAC_TRAFFIC_LIGHTS_INLINE_END - row.getBoundingClientRect().left)),
-      );
-    measure();
-    // The row moves when a column before it resizes (rail collapse, pane drag).
-    const observer = new ResizeObserver(measure);
-    const column = row.parentElement;
-    for (let node = column?.previousElementSibling; node; node = node.previousElementSibling) {
-      observer.observe(node);
-    }
-    observer.observe(row);
-    window.addEventListener('resize', measure);
-    return () => {
-      observer.disconnect();
-      window.removeEventListener('resize', measure);
-    };
-  }, [enabled]);
-  return [ref, inset] as const;
-}
-import { MAC_TRAFFIC_LIGHTS_INLINE_END } from '@shared/utils/windowChrome';
+import { useTrafficLightInset } from '@/hooks/use-traffic-light-inset';
 import { paneTitleInShell } from '@/components/app-shell/workspace-header';
 
 /** Whether the page header above already shows this pane's title. */
@@ -86,7 +55,8 @@ const VARIANT_STYLES = {
 
 /** Keep keyboard navigation in the pane when clearing a filter removes its reset button. */
 export function focusSidebarControl(control: HTMLElement | null) {
-  const expand = control?.closest('[data-slot="secondary-sidebar"]')
+  const expand = control
+    ?.closest('[data-slot="secondary-sidebar"]')
     ?.querySelector<HTMLButtonElement>('[data-slot="secondary-sidebar-expand"]');
   (expand ?? control)?.focus();
 }
@@ -280,9 +250,12 @@ export function SecondarySidebar({
         {!collapsed && headerTabs && tabList('flex-1')}
         {!collapsed && !headerTabs && (
           <>
-            <span className="grid size-7 shrink-0 place-items-center rounded-lg border border-border/45 bg-card text-primary">
-              <Icon aria-hidden="true" className="size-4" />
-            </span>
+            {/* Without its name beside it, the icon is a stray tile. */}
+            {!titleInShell && (
+              <span className="grid size-7 shrink-0 place-items-center rounded-lg border border-border/45 bg-card text-primary">
+                <Icon aria-hidden="true" className="size-4" />
+              </span>
+            )}
             {/* The page header already names the page top left; a same-named pane keeps
                 its name for assistive tech only. */}
             <span

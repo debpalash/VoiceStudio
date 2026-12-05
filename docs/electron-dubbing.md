@@ -6,9 +6,10 @@
 
 ## Start a dub
 
-Open **Dubbing**. The project bar below the title shows the current project.
-**Switch project** opens the saved dubbing projects. Choose a project and
-confirm to return to its editor. **New project** opens a clean import workspace.
+Open **Dubbing**. The title bar shows the current project beside the page name.
+Select the project name (**Switch project**) to open the saved dubbing projects.
+Choose a project and confirm to return to its editor. **+** (**New project**)
+opens a clean import workspace. On narrow windows, title bar actions show as icons.
 If a dub is open, choose **Save and start new** to keep it in the project list,
 or **Start without saving** to discard the current draft. If you leave Dubbing
 during the save, the project still saves and the draft remains available.

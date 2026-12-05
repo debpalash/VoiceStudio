@@ -7,9 +7,7 @@ vi.mock('react-i18next', () => ({
   useTranslation: () => ({ t: (key: string) => key }),
 }));
 vi.mock('@tanstack/react-router', () => ({
-  Link: ({ children, ...rest }: { children?: unknown }) => (
-    <a {...rest}>{children as never}</a>
-  ),
+  Link: ({ children, ...rest }: { children?: unknown }) => <a {...rest}>{children as never}</a>,
 }));
 vi.mock('./github-star', () => ({ GithubStar: () => null }));
 
@@ -51,10 +49,9 @@ it('offers Get Pro to a signed-out user, linking to the plans page', async () =>
   expect(screen.queryByText('supportPlans.get_pro_app')).toBeNull();
 });
 
-it('offers Upgrade to Pro to a signed-in Free account', async () => {
+it('offers Get Pro to a signed-in Free account', async () => {
   await show({ available: true, accountEnabled: true, signedIn: true, plan: plan({}), links });
-  expect(screen.getAllByText('supportPlans.upgrade_pro').length).toBeGreaterThan(0);
-  expect(screen.queryByText('supportPlans.get_pro')).toBeNull();
+  expect(screen.getAllByText('supportPlans.get_pro').length).toBeGreaterThan(0);
 });
 
 it('offers Get Pro app to Pro accounts and opens the dashboard download page', async () => {
@@ -64,12 +61,18 @@ it('offers Get Pro app to Pro accounts and opens the dashboard download page', a
   await act(async () => {});
   expect(mock.open).toHaveBeenCalledWith('https://app.voicestudio.sh/pro/download');
   cleanup();
-  await show({ available: true, accountEnabled: true, signedIn: true, plan: plan({ proDesktop: true }), links });
+  await show({
+    available: true,
+    accountEnabled: true,
+    signedIn: true,
+    plan: plan({ proDesktop: true }),
+    links,
+  });
   expect(screen.getAllByText('supportPlans.get_pro_app').length).toBeGreaterThan(0);
 });
 
-it('falls back to Upgrade to Pro when the links lack a Pro download', async () => {
+it('falls back to Get Pro when the links lack a Pro download', async () => {
   await show({ available: true, accountEnabled: true, signedIn: true, plan: proPlan, links: null });
-  expect(screen.getAllByText('supportPlans.upgrade_pro').length).toBeGreaterThan(0);
+  expect(screen.getAllByText('supportPlans.get_pro').length).toBeGreaterThan(0);
   expect(screen.queryByRole('button')).toBeNull();
 });
