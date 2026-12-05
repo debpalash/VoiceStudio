@@ -1,0 +1,59 @@
+import { afterEach, expect, it, vi } from 'vitest';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { DubTimingPanel } from './dub-timing-panel';
+import type { DubSession } from './dub-session';
+
+const store = vi.hoisted(() => ({ production: vi.fn(), fit: vi.fn() }));
+vi.mock('./dub-session', () => ({
+  setDubProduction: store.production,
+  setDubFitOptions: store.fit,
+}));
+vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+
+afterEach(() => {
+  cleanup();
+  vi.clearAllMocks();
+});
+
+const session = (extra: Partial<DubSession> = {}) => ({ ...extra }) as DubSession;
+
+it('names the chosen mode in the folded header and defaults to Lip sync', () => {
+  const { container } = render(<DubTimingPanel session={session()} locked={false} />);
+  expect(container.querySelector('summary')?.textContent).toContain('dub.timing_lip_sync');
+  expect(
+    screen.getByRole('button', { name: 'dub.timing_lip_sync' }).getAttribute('aria-pressed'),
+  ).toBe('true');
+});
+
+it('is a toolbox: every mode and option is a control, explained by its tooltip', () => {
+  render(<DubTimingPanel session={session({ timingStrategy: 'smart_fit' })} locked={false} />);
+  for (const hint of [
+    'dub.timing_lip_sync_hint',
+    'dub.timing_concise_hint',
+    'dub.timing_smart_fit_title',
+    'dub.timing_stretch_video_hint',
+    'dub.auto_fit_overflow_hint',
+    'dub.voice_match_title',
+  ])
+    expect(screen.queryByText(hint)).toBeNull();
+  expect(screen.getByRole('button', { name: 'dub.auto_fit_overflow_hint' })).toBeTruthy();
+  expect(screen.getByRole('button', { name: 'dub.voice_match_title' })).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'dub.timing_concise' }));
+  expect(store.production).toHaveBeenCalledWith({ timingStrategy: 'concise' });
+  fireEvent.click(screen.getByRole('switch', { name: 'dub.auto_fit_overflow' }));
+  expect(store.production).toHaveBeenCalledWith({ autoFitOverflow: true });
+  fireEvent.click(screen.getByRole('button', { name: 'dub.voice_match_consistent' }));
+  expect(store.production).toHaveBeenCalledWith({ voiceMatch: 'consistent' });
+});
+
+it('shows the speed limits only for Smart Fit and locks every control while busy', () => {
+  const { rerender } = render(<DubTimingPanel session={session()} locked={false} />);
+  expect(screen.queryByRole('slider', { name: 'dub.fit_max_speed' })).toBeNull();
+  rerender(<DubTimingPanel session={session({ timingStrategy: 'smart_fit' })} locked />);
+  expect(screen.getByRole('slider', { name: 'dub.fit_max_speed' }).hasAttribute('disabled')).toBe(
+    true,
+  );
+  expect(screen.getByRole('button', { name: 'dub.timing_concise' }).hasAttribute('disabled')).toBe(
+    true,
+  );
+});

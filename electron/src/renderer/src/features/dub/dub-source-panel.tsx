@@ -2,7 +2,7 @@ import { useRef, useState, type DragEvent, type RefObject } from 'react';
 import { useStore } from '@tanstack/react-store';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { CheckIcon, FileTextIcon, LinkIcon, UploadIcon } from 'lucide-react';
+import { CheckIcon, FileTextIcon, LinkIcon, TriangleAlertIcon, UploadIcon } from 'lucide-react';
 import { describeError } from '@/lib/api/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -449,7 +449,13 @@ export function DubSourcePanel({
               {t('dub.flow_source_tools')}
             </summary>
             <div className="mt-3 space-y-2">
-              <p className="text-xs text-warning">{t('dub.flow_replace_srt')}</p>
+              <p
+                title={t('dub.flow_replace_srt')}
+                className="flex min-w-0 items-center gap-1.5 text-xs text-warning"
+              >
+                <TriangleAlertIcon aria-hidden="true" className="size-3.5 shrink-0" />
+                <span className="line-clamp-2">{t('dub.flow_replace_srt')}</span>
+              </p>
               {subtitleControl}
               {speakersRow}
             </div>

@@ -1,7 +1,8 @@
 import { DubScriptComparison } from './dub-script-comparison';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { DownloadIcon, LayersIcon } from 'lucide-react';
+import { CombineIcon, DownloadIcon, LayersIcon, Undo2Icon } from 'lucide-react';
+import { DubInfoTip, DubTip } from './dub-info-tip';
 import { Button } from '@/components/ui/button';
 import { saveNativeData } from '@/lib/native-save';
 import { getBridge } from '@/components/bridge';
@@ -112,11 +113,11 @@ export function DubNarrationPanel({
     >
       <summary className="flex cursor-pointer items-center gap-2 text-sm font-medium">
         <LayersIcon className="size-4" />
-        {t(session.narrationWanted || active ? 'dub.flow_voice_script' : 'dub.narration_title')}
+        {t(
+          session.narrationWanted || active ? 'dub.flow_voice_script' : 'dub.narration_merge_title',
+        )}
+        <DubInfoTip text={t(active ? 'dub.narration_active_hint' : 'dub.narration_intro')} />
       </summary>
-      <p className="text-xs text-muted-foreground">
-        {t(active ? 'dub.narration_active_hint' : 'dub.narration_intro')}
-      </p>
       {active && compareNarration(captions, session.segments).some((row) => !row.matches) && (
         <div role="alert" className="space-y-2 text-xs text-destructive">
           <p>{t('dub.compare_mismatch')}</p>
@@ -138,29 +139,46 @@ export function DubNarrationPanel({
           })}
         </p>
       )}
-      {!active && !canPrepare && (
-        <p className="text-xs text-muted-foreground">{t('dub.narration_need_text')}</p>
-      )}
       <div className="flex flex-wrap gap-2">
         <DubScriptComparison
           captions={captions}
           blocks={active ? session.segments : []}
           onLocate={onLocate}
         />
-        <Button
-          ref={prepareRef}
-          size="xs"
-          variant={active ? 'outline' : 'secondary'}
-          disabled={disabled || (!active && !canPrepare)}
-          onClick={() => {
-            if (setDubNarrationEnabled(!active) && active) {
-              disclosure.setKeepOpen(true);
-              onUseCaptions?.();
-            }
-          }}
-        >
-          {t(active ? 'dub.narration_use_captions' : 'dub.narration_prepare')}
-        </Button>
+        {(() => {
+          const prepare = (
+            <Button
+              ref={prepareRef}
+              size="xs"
+              variant={active ? 'outline' : 'secondary'}
+              disabled={disabled || (!active && !canPrepare)}
+              onClick={() => {
+                if (setDubNarrationEnabled(!active) && active) {
+                  disclosure.setKeepOpen(true);
+                  onUseCaptions?.();
+                }
+              }}
+            >
+              {active ? <Undo2Icon /> : <CombineIcon />}
+              {t(active ? 'dub.narration_use_captions' : 'dub.narration_prepare')}
+            </Button>
+          );
+          // A disabled button takes no hover or focus, so the reason it is
+          // unavailable sits on a focusable wrapper.
+          return !active && !canPrepare ? (
+            <DubTip text={t('dub.narration_need_text')}>
+              <span
+                tabIndex={0}
+                aria-label={t('dub.narration_need_text')}
+                className="inline-flex rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                {prepare}
+              </span>
+            </DubTip>
+          ) : (
+            prepare
+          );
+        })()}
         {!active && session.narrationWanted && (
           <Button
             size="xs"
@@ -174,6 +192,7 @@ export function DubNarrationPanel({
               queueMicrotask(() => prepareRef.current?.focus());
             }}
           >
+            <Undo2Icon />
             {t('dub.narration_use_captions')}
           </Button>
         )}
