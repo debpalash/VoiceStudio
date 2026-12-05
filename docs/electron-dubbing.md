@@ -802,8 +802,10 @@ the existing WAV storage; other systems copy it.
 
 A `dub_timing_overflow` error event carries `speech_s` and `room_s` in seconds:
 the line's speech as it was measured, after any fitting its timing mode had
-applied, and the time it was allowed. The difference is how much to shorten the
-text or widen the cue by.
+applied, and the time it was allowed. The difference is how far the line ran
+over when it was measured, not an exact amount to change it by: Smart Fit
+accepts speech up to 20 ms longer than `room_s`, and a line whose text or cue
+changes is measured again.
 
 ### Project guide and generation review
 
