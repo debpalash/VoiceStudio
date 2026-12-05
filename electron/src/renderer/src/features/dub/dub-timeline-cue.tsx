@@ -150,6 +150,16 @@ export function DubTimelineCue({
           )}
         </span>
       )}
+      {/* Shown only on a tall track (dub-workspace.css): the line's words under its number. */}
+      {pixels >= 40 && (
+        <span
+          data-slot="timeline-cue-text"
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-x-1.5 top-6 bottom-1 hidden overflow-hidden break-words text-[11px] font-normal leading-snug text-foreground/85"
+        >
+          {segment.text}
+        </span>
+      )}
       {edge('end')}
     </div>
   );

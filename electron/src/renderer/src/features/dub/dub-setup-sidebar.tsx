@@ -31,6 +31,9 @@ import { DubInspector, DubInspectorSection, useInspectorFollowsGuide } from './d
 import { DubVoiceControls } from './dub-voice-controls';
 import { resetPlaybackClock } from '@/lib/audio/playback-clock';
 import { assignDubSpeakerProfile } from './dub-session';
+import { useMediaQuery } from '@/hooks/use-media-query';
+
+const PROJECTS_BELOW_QUERY = '(min-height: 60rem)';
 
 export interface DubSetupSidebarProps {
   actions: ReactNode;
@@ -164,6 +167,28 @@ export function DubSetupSidebar({
   const speakers = castSpeakers(session.segments).length;
   const audioOnlyId = useId();
   useInspectorFollowsGuide(guide.nextStep, guide.running);
+  // A tall sidebar has room below the setup panes: the project list lives there.
+  const projectsBelow = useMediaQuery(PROJECTS_BELOW_QUERY) && !landing;
+  const projectOpened = () => {
+    sampleDownloadAbort.current?.abort();
+    cancelVerification();
+    clearCueSelection();
+    clearAuditions();
+    setPasteTranslationOpen(false);
+    setGlossaryOpen(false);
+    setGlossaryCount(0);
+    setGenerationReview(null);
+    previewHandoff.current = null;
+    pendingCueRange.current = null;
+    previewPosition.current = null;
+    resetPlaybackClock(playbackSource);
+    setLocalSource(null);
+    setPreviewChoice(undefined);
+    setAudioOnlyPreview(false);
+    setSidebarView('controls');
+    setPaneChoice(undefined);
+    requestAnimationFrame(() => switchProjectToggle.current?.focus());
+  };
   return (
     <SecondarySidebar
       title={t('dubWorkspace.title')}
@@ -173,31 +198,7 @@ export function DubSetupSidebar({
       headless
       view={sidebarView}
       collapsed={landing ? launchControlsCollapsed : sidebarCollapsed}
-      library={(active) => (
-        <DubProjects
-          active={active}
-          onOpened={() => {
-            sampleDownloadAbort.current?.abort();
-            cancelVerification();
-            clearCueSelection();
-            clearAuditions();
-            setPasteTranslationOpen(false);
-            setGlossaryOpen(false);
-            setGlossaryCount(0);
-            setGenerationReview(null);
-            previewHandoff.current = null;
-            pendingCueRange.current = null;
-            previewPosition.current = null;
-            resetPlaybackClock(playbackSource);
-            setLocalSource(null);
-            setPreviewChoice(undefined);
-            setAudioOnlyPreview(false);
-            setSidebarView('controls');
-            setPaneChoice(undefined);
-            requestAnimationFrame(() => switchProjectToggle.current?.focus());
-          }}
-        />
-      )}
+      library={(active) => <DubProjects active={active} onOpened={projectOpened} />}
       libraryLabel={t('projects.title')}
       // The guide's header runs to the pane's edges, level with the headers beside it.
       className="flex flex-col gap-2 [&>nav:first-child]:-mx-3.5 [&>nav:first-child]:-mt-3.5"
@@ -363,6 +364,18 @@ export function DubSetupSidebar({
         >
           {actions}
         </div>
+      )}
+      {projectsBelow && (
+        <section
+          data-slot="dub-projects-below"
+          aria-label={t('projects.title')}
+          className="-mx-3.5 -mb-3.5 mt-2 flex min-h-[18rem] flex-1 flex-col border-t border-border/60"
+        >
+          <h3 className="px-3.5 pt-3 text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground">
+            {t('projects.title')}
+          </h3>
+          <DubProjects active={sidebarView === 'controls'} onOpened={projectOpened} />
+        </section>
       )}
     </SecondarySidebar>
   );

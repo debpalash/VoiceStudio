@@ -446,6 +446,28 @@ try {
     });
     if (process.env.VOICESTUDIO_TALL_SCREENSHOT)
       await page.screenshot({ path: process.env.VOICESTUDIO_TALL_SCREENSHOT });
+    // A full-screen 1440p/4K window: the picture keeps its 16:9 size, the
+    // timeline takes the spare height and shows each line's words, and the
+    // project list fills the bottom of the setup sidebar.
+    await page.setViewportSize({ width: 2560, height: 1440 });
+    await page.waitForFunction(() => {
+      const layout = document.querySelector('.dub-workspace-layout[data-split]');
+      const monitor = layout?.querySelector(':scope > [data-slot="dub-monitor"]');
+      const picture = monitor?.querySelector('[data-slot="dub-monitor-picture"]');
+      const track = layout?.querySelector('[data-slot="dub-timeline-track"]');
+      const words = track?.querySelector('[data-slot="timeline-cue-text"]');
+      const projects = document.querySelector('[data-slot="dub-projects-below"]');
+      if (!picture || !track || !words || !projects) return false;
+      const box = (node) => node.getBoundingClientRect();
+      return (
+        Math.abs(box(picture).height - box(monitor).width * 0.5625) <= 2 &&
+        box(track).height >= 160 &&
+        getComputedStyle(words).display === 'block' &&
+        box(projects).height >= 280
+      );
+    });
+    if (process.env.VOICESTUDIO_WIDE_SCREENSHOT)
+      await page.screenshot({ path: process.env.VOICESTUDIO_WIDE_SCREENSHOT });
     await page.setViewportSize({ width: 1400, height: 900 });
     const resizePreview = page.locator('.dub-monitor-divider');
     await resizePreview.waitFor({ state: 'visible' });

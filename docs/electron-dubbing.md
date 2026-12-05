@@ -924,7 +924,11 @@ tall editor (taller than it is wide, as on a portrait or 4K monitor): the pictur
 sits on top at its 16:9 height, up to under half the editor, with the transcript
 filling the rest above the timeline. A narrow editor keeps the picture at the
 full width of the frame, up to 40% of the editor, and the translate buttons in
-the Project setup sidebar span its width. **Edit** below
+the Project setup sidebar span its width. A tall, wide editor (a full-screen
+1440p or 4K window) keeps the picture at its 16:9 size beside the transcript and
+gives the spare height to the timeline, whose clips then show each line's words.
+When the window is at least 60rem tall, the project list fills the bottom of the
+Project setup sidebar. **Edit** below
 the picture focuses the line at the playhead. It skips an interval whose cue
 was deleted from the draft and keeps an active narration script in its own
 language. The monitor, transcript jumps and
