@@ -61,10 +61,15 @@ export function DubInspector({ label, panes }: { label: string; panes: DubInspec
   const active = panes.some((pane) => pane.id === chosen) ? chosen : panes[0]?.id;
   const base = useId();
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
-  const move = (event: KeyboardEvent, index: number) => {
-    const step = { ArrowRight: 1, ArrowLeft: -1, Home: -index, End: panes.length - 1 - index }[
-      event.key
-    ];
+  const move = (event: KeyboardEvent<HTMLElement>, index: number) => {
+    // Right-to-left layouts show the tabs reversed, so the arrows swap too.
+    const forward = getComputedStyle(event.currentTarget).direction === 'rtl' ? -1 : 1;
+    const step = {
+      ArrowRight: forward,
+      ArrowLeft: -forward,
+      Home: -index,
+      End: panes.length - 1 - index,
+    }[event.key];
     if (step === undefined) return;
     event.preventDefault();
     const next = (index + step + panes.length) % panes.length;

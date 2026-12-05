@@ -15,11 +15,13 @@ const block = {
   text: 'Hello world.',
   text_original: 'Hola mundo.',
 };
-it('compares original SRT words with grouped speech without altering either', () => {
+it('compares the merged (translated) captions, with their source words beneath', () => {
   const original = structuredClone(captions);
   render(<DubScriptComparison captions={captions} blocks={[block]} />);
   fireEvent.click(screen.getByRole('button', { name: 'dub.compare_title' }));
   const dialog = within(screen.getByRole('dialog'));
+  expect(dialog.getByText('Hello')).toBeVisible();
+  expect(dialog.getByText('world.')).toBeVisible();
   expect(dialog.getByText('Hola')).toBeVisible();
   expect(dialog.getByText('mundo.')).toBeVisible();
   expect(dialog.getByText('Hello world.')).toBeVisible();

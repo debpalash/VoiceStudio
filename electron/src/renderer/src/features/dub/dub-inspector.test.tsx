@@ -57,6 +57,18 @@ it('moves between tabs with the arrow, Home and End keys', () => {
   expect(document.activeElement).toBe(screen.getByRole('tab', { name: 'Cast' }));
 });
 
+it('swaps the arrow keys in a right-to-left layout', () => {
+  render(
+    <div dir="rtl" style={{ direction: 'rtl' }}>
+      <DubInspector label="Project setup" panes={panes} />
+    </div>,
+  );
+  fireEvent.keyDown(screen.getByRole('tab', { name: 'Dub into' }), { key: 'ArrowLeft' });
+  expect(dubInspectorTab.state).toBe('cast');
+  fireEvent.keyDown(screen.getByRole('tab', { name: 'Cast' }), { key: 'ArrowRight' });
+  expect(dubInspectorTab.state).toBe('text');
+});
+
 it('falls back to the first pane when the chosen one is not offered', () => {
   act(() => openDubInspector('timing'));
   render(<DubInspector label="Project setup" panes={panes} />);

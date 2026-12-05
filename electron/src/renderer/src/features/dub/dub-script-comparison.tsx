@@ -118,7 +118,13 @@ export function DubScriptComparison({
                       <p className="text-xs tabular-nums text-muted-foreground">
                         {stamp(cue.start)}–{stamp(cue.end)}
                       </p>
-                      <p className="break-words text-sm">{cue.text_original || cue.text}</p>
+                      {/* The caption being merged (translated when it was), with its source below. */}
+                      <p className="break-words text-sm">{cue.text}</p>
+                      {cue.text_original && cue.text_original !== cue.text && (
+                        <p className="break-words text-xs text-muted-foreground">
+                          {cue.text_original}
+                        </p>
+                      )}
                     </div>
                   ))}
                 </section>

@@ -1020,7 +1020,7 @@
     "timing_concise_hint": "Konuşma, altyazısı ve sonrasındaki kısa boşluk içinde doğal hızını korur. Fazla uzun bir satır, kısaltabilmeniz için üretimi durdurur; otomatik sığdırma açıksa durdurmaz.",
     "timing_stretch_video_hint": "Konuşma doğal hızını korur ve her satır sığsın diye video yavaşlar ya da hızlanır. Dışa aktarma videoyu yeniden kodlar.",
     "timing_reencodes": "Dışa aktarırken videoyu yeniden kodlar",
-    "narration_merge_title": "Cümlelerde birleştir",
+    "narration_merge_title": "Cümleler halinde birleştir",
     "guide_short_source": "Kaynak",
     "guide_short_text": "Metin",
     "guide_short_voice": "Ses",
