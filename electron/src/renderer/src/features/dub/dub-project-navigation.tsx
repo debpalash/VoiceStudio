@@ -15,7 +15,6 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { ConfirmDialog } from '../clone/confirm-dialog';
-import {} from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ChevronDownIcon,
@@ -29,6 +28,7 @@ import { Button } from '@/components/ui/button';
 export interface DubProjectNavigationProps {
   createStoryFromDub: () => void;
   landing: boolean;
+  launchControlsCollapsed: boolean;
   longform: ReturnType<typeof useLongformSession>;
   navigate: ReturnType<typeof useNavigate>;
   newProjectOpen: boolean;
@@ -57,6 +57,7 @@ export interface DubProjectNavigationProps {
 export function DubProjectNavigation({
   createStoryFromDub,
   landing,
+  launchControlsCollapsed,
   longform,
   newProjectOpen,
   profiles,
@@ -81,18 +82,35 @@ export function DubProjectNavigation({
   switchProjectToggle,
 }: DubProjectNavigationProps) {
   const { t } = useTranslation();
+  const setupOpen =
+    sidebarView === 'controls' && !(landing ? launchControlsCollapsed : sidebarCollapsed);
   return (
     <>
-      <div
-        data-slot="dub-project-navigation"
-        className="flex shrink-0 flex-wrap items-center gap-x-3 gap-y-1 border-b border-border/50 px-4 py-1.5"
-      >
-        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-2">
+      {/* Sits in the title bar beside the page title, so the editor gets the full height. */}
+      <div data-slot="dub-project-navigation" className="flex min-w-0 flex-1 items-center gap-2">
+        {/* Beside the page name: it opens and closes the pane underneath. */}
+        <Button
+          ref={projectSetupToggle}
+          size="sm"
+          title={t('dub.project_setup')}
+          variant={setupOpen ? 'secondary' : 'ghost'}
+          className="shrink-0"
+          aria-expanded={setupOpen}
+          onClick={() => {
+            if (landing) setLaunchControlsCollapsed(setupOpen);
+            else setSidebarCollapsed(setupOpen);
+            setSidebarView('controls');
+          }}
+        >
+          <SlidersHorizontalIcon />
+          <span className="@max-5xl:sr-only">{t('dub.project_setup')}</span>
+        </Button>
+        <div className="flex min-w-0 items-center gap-1">
           <Button
             ref={switchProjectToggle}
             size="sm"
             variant="ghost"
-            className="min-w-0"
+            className="min-w-0 shrink overflow-hidden"
             aria-label={t('projectActions.switch')}
             aria-description={projectName || undefined}
             title={t('projectActions.switch')}
@@ -109,21 +127,21 @@ export function DubProjectNavigation({
             }}
           >
             <FolderOpenIcon />
-            {projectName && (
-              <span
-                title={projectName}
-                className="max-w-[clamp(4rem,18vw,18rem)] truncate font-medium"
-              >
+            {projectName ? (
+              <span title={projectName} className="max-w-[18rem] min-w-0 truncate font-medium">
                 {projectName}
               </span>
+            ) : (
+              <span className="truncate @max-3xl:sr-only">{t('projectActions.switch')}</span>
             )}
-            <span className="text-muted-foreground">{t('projectActions.switch')}</span>
             <ChevronDownIcon />
           </Button>
           <Button
-            size="sm"
-            variant="outline"
+            size="icon-sm"
+            variant="ghost"
             className="shrink-0"
+            aria-label={t('projectActions.new')}
+            title={t('projectActions.new')}
             disabled={projectLocked}
             onClick={() => {
               const staged = dubInputSelection.state;
@@ -133,44 +151,30 @@ export function DubProjectNavigation({
             }}
           >
             <PlusIcon />
-            {t('projectActions.new')}
           </Button>
         </div>
-        {!landing && (
-          <Button
-            ref={projectSetupToggle}
-            size="sm"
-            variant={sidebarView === 'controls' && !sidebarCollapsed ? 'secondary' : 'ghost'}
-            aria-expanded={sidebarView === 'controls' && !sidebarCollapsed}
-            onClick={() => {
-              setSidebarCollapsed(sidebarView === 'controls' && !sidebarCollapsed);
-              setSidebarView('controls');
-            }}
-          >
-            <SlidersHorizontalIcon />
-            {t('dub.project_setup')}
-          </Button>
-        )}
-        {storyFromDub && (
-          <Button
-            variant="ghost"
-            size="sm"
-            // editLongform is a no-op while a longform render is running, so the
-            // action would navigate to Stories having loaded nothing.
-            disabled={Boolean(longform.active) || !profiles.isSuccess}
-            title={
-              longform.active
-                ? t('dubWorkspace.storyBusy')
-                : !profiles.isSuccess
-                  ? t(profiles.isError ? 'common.error' : 'common.loading')
-                  : undefined
-            }
-            onClick={() => (storyOccupied ? setStoryOpen(true) : createStoryFromDub())}
-          >
-            <AudioLinesIcon />
-            {t('dubWorkspace.createStory')}
-          </Button>
-        )}
+        <div className="ms-auto flex shrink-0 items-center gap-1">
+          {storyFromDub && (
+            <Button
+              variant="ghost"
+              size="sm"
+              // editLongform is a no-op while a longform render is running, so the
+              // action would navigate to Stories having loaded nothing.
+              disabled={Boolean(longform.active) || !profiles.isSuccess}
+              title={
+                longform.active
+                  ? t('dubWorkspace.storyBusy')
+                  : !profiles.isSuccess
+                    ? t(profiles.isError ? 'common.error' : 'common.loading')
+                    : t('dubWorkspace.createStory')
+              }
+              onClick={() => (storyOccupied ? setStoryOpen(true) : createStoryFromDub())}
+            >
+              <AudioLinesIcon />
+              <span className="@max-5xl:sr-only">{t('dubWorkspace.createStory')}</span>
+            </Button>
+          )}
+        </div>
       </div>
       <Dialog
         open={newProjectOpen}

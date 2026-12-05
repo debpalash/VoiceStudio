@@ -3175,7 +3175,15 @@
     "waiting": "No output received yet.",
     "progress": "{{done}} / {{total}} segments validated",
     "cancelled": "Cancelled",
-    "fitting": "Adjusting timing"
+    "fitting": "Adjusting timing",
+    "segment": "Segment {{current}} of {{total}}",
+    "elapsed": "Elapsed {{time}}",
+    "pass": "Timing pass {{pass}} · {{count}} segments",
+    "state_done": "Done",
+    "state_active": "In progress",
+    "state_pending": "Waiting",
+    "sent": "Segments sent: {{count}}",
+    "last_output": "Last output {{time}} ago"
   },
   "supportPlans": {
     "remove": "Remove sponsor bar",
@@ -3183,7 +3191,6 @@
     "free": "Free",
     "pro": "Pro",
     "get_pro": "Get Pro",
-    "upgrade_pro": "Upgrade to Pro",
     "get_pro_app": "Get Pro app",
     "sponsor_bar": "Sponsor bar",
     "visible": "Visible",

@@ -6,6 +6,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { isMac } from '@/components/bridge';
+import { usePageTitleInset } from '@/hooks/use-traffic-light-inset';
 
 /**
  * True when a page's own pane is titled exactly like the page, so the pane
@@ -19,8 +20,10 @@ export function paneTitleInShell(row: HTMLElement, title: string): boolean {
 
 export function WorkspaceHeader({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
+  const titleInset = usePageTitleInset();
   return (
     <header
+      {...titleInset}
       data-slot="workspace-header"
       className={cn(
         'workspace-titlebar flex shrink-0 items-center gap-3 px-5',
@@ -40,7 +43,7 @@ export function WorkspaceHeader({ children }: { children: ReactNode }) {
         {children}
       </div>
       <div className="flex shrink-0 items-center gap-0.5">
-        <SupportShortcut />
+        <SupportShortcut labelClassName="@max-3xl:hidden" />
         <Button
           variant="ghost"
           size="sm"
@@ -50,8 +53,12 @@ export function WorkspaceHeader({ children }: { children: ReactNode }) {
           onClick={() => window.dispatchEvent(new Event('voicestudio:commands'))}
         >
           <SearchIcon />
-          <span className="sr-only @3xl:not-sr-only @3xl:text-xs">{t('preferences.search')}</span>{' '}
-          <span className="ms-auto hidden text-[11px] font-medium tabular-nums @3xl:inline">{isMac() ? '⌘K' : 'Ctrl K'}</span>
+          <span className="sr-only @3xl:not-sr-only @3xl:text-xs">
+            {t('preferences.search')}
+          </span>{' '}
+          <span className="ms-auto hidden text-[11px] font-medium tabular-nums @3xl:inline">
+            {isMac() ? '⌘K' : 'Ctrl K'}
+          </span>
         </Button>
       </div>
     </header>

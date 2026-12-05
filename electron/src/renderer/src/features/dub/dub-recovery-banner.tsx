@@ -18,12 +18,12 @@ export function DubRecoveryBanner({
 >) {
   const { t } = useTranslation();
   return (
-    <div className="mb-4 flex flex-wrap items-center gap-2 rounded-xl border border-warning/20 bg-warning/5 p-3">
-      <div className="mr-auto min-w-48">
+    <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-warning/20 bg-warning/5 px-2.5 py-1.5">
+      <div className="mr-auto flex min-w-0 flex-wrap items-baseline gap-x-2">
         <p className="text-sm font-medium">
           {session.asrModelMissing ? t('asr_missing.message') : t('dub.pipeline')}
         </p>
-        <p className="mt-0.5 text-xs text-muted-foreground">
+        <p className="text-xs text-muted-foreground">
           {session.asrModelMissing && installedAsrModel
             ? `${installedAsrModel.label} · ${t('asr_missing.installed')}`
             : t(

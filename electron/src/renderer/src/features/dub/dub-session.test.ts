@@ -2798,3 +2798,35 @@ it('sends both subtitles with the selected target and keeps the source reference
     translations: { en: 'Hello' },
   });
 });
+
+it('tells the running batch which earlier languages failed', async () => {
+  const prior = dubSession.state;
+  const seen: string[][] = [];
+  const subscription = dubSession.subscribe(() => {
+    const progress = dubSession.state.batchProgress;
+    if (progress?.current === 2) seen.push(progress.skipped ?? []);
+  });
+  try {
+    dubSession.setState((state) => ({
+      ...state,
+      jobId: 'batch-skipped',
+      phase: 'editing',
+      recovery: null,
+      quality: 'fast',
+      segments: [{ id: 'a', start: 0, end: 1, text: 'Hello', text_original: 'Hello' }],
+    }));
+    vi.mocked(apiJson).mockRejectedValue(new Error('Translation unavailable'));
+    await translateDubBatch(
+      [
+        { lang: 'Spanish', code: 'es' },
+        { lang: 'French', code: 'fr' },
+      ],
+      'google',
+    );
+    expect(seen[0]).toEqual(['Spanish']);
+  } finally {
+    (subscription as { unsubscribe?: () => void }).unsubscribe?.();
+    vi.mocked(apiJson).mockReset();
+    dubSession.setState(() => prior);
+  }
+});

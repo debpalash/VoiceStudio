@@ -3175,7 +3175,15 @@
     "waiting": "Henüz çıktı alınmadı.",
     "progress": "{{done}} / {{total}} bölüm doğrulandı",
     "cancelled": "İptal edildi",
-    "fitting": "Zamanlama ayarlanıyor"
+    "fitting": "Zamanlama ayarlanıyor",
+    "segment": "Bölüm {{current}} / {{total}}",
+    "elapsed": "Geçen süre {{time}}",
+    "pass": "Zamanlama turu {{pass}} · bölüm: {{count}}",
+    "state_done": "Tamamlandı",
+    "state_active": "Sürüyor",
+    "state_pending": "Bekliyor",
+    "sent": "Gönderilen bölüm: {{count}}",
+    "last_output": "Son çıktı {{time}} önce"
   },
   "supportPlans": {
     "remove": "Sponsor çubuğunu kaldır",
@@ -3183,7 +3191,6 @@
     "free": "Ücretsiz",
     "pro": "Pro",
     "get_pro": "Pro'yu edin",
-    "upgrade_pro": "Pro'ya yükselt",
     "get_pro_app": "Pro uygulamasını edin",
     "sponsor_bar": "Sponsor çubuğu",
     "visible": "Görünür",

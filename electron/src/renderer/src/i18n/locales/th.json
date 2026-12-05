@@ -3175,7 +3175,15 @@
     "waiting": "ยังไม่ได้รับผลลัพธ์",
     "progress": "ตรวจสอบแล้ว {{done}} / {{total}} ช่วง",
     "cancelled": "ยกเลิกแล้ว",
-    "fitting": "กำลังปรับเวลา"
+    "fitting": "กำลังปรับเวลา",
+    "segment": "ช่วงที่ {{current}} จาก {{total}}",
+    "elapsed": "เวลาที่ใช้ {{time}}",
+    "pass": "รอบปรับจังหวะ {{pass}} · ช่วง: {{count}}",
+    "state_done": "เสร็จแล้ว",
+    "state_active": "กำลังดำเนินการ",
+    "state_pending": "รออยู่",
+    "sent": "ช่วงที่ส่ง: {{count}}",
+    "last_output": "เอาต์พุตล่าสุดเมื่อ {{time}} ที่แล้ว"
   },
   "supportPlans": {
     "remove": "ลบแถบผู้สนับสนุน",
@@ -3183,7 +3191,6 @@
     "free": "ฟรี",
     "pro": "Pro",
     "get_pro": "รับ Pro",
-    "upgrade_pro": "อัปเกรดเป็น Pro",
     "get_pro_app": "รับแอป Pro",
     "sponsor_bar": "แถบผู้สนับสนุน",
     "visible": "แสดง",

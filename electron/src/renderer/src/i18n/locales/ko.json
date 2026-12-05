@@ -3175,7 +3175,15 @@
     "waiting": "아직 수신된 출력이 없습니다.",
     "progress": "{{done}} / {{total}}개 구간 검증됨",
     "cancelled": "취소됨",
-    "fitting": "타이밍 조정 중"
+    "fitting": "타이밍 조정 중",
+    "segment": "세그먼트 {{current}} / {{total}}",
+    "elapsed": "경과 시간 {{time}}",
+    "pass": "타이밍 조정 {{pass}}차 · 세그먼트: {{count}}",
+    "state_done": "완료",
+    "state_active": "진행 중",
+    "state_pending": "대기 중",
+    "sent": "보낸 세그먼트: {{count}}",
+    "last_output": "마지막 출력 {{time}} 전"
   },
   "supportPlans": {
     "remove": "스폰서 바 제거",
@@ -3183,7 +3191,6 @@
     "free": "무료",
     "pro": "Pro",
     "get_pro": "Pro 받기",
-    "upgrade_pro": "Pro로 업그레이드",
     "get_pro_app": "Pro 앱 받기",
     "sponsor_bar": "스폰서 바",
     "visible": "표시됨",

@@ -61,7 +61,7 @@ export function GithubStar() {
       >
         <span className="github-star-label">
           <StarIcon aria-hidden="true" className="size-3.5" />
-          <span>{t('support.star_short')}</span>
+          <span className="sr-only">{t('support.star_short')}</span>
         </span>
         <span className="github-star-count">{formatCount.format(stars.data ?? BUNDLED_STARS)}</span>
       </TooltipTrigger>

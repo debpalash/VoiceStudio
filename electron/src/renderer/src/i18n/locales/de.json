@@ -3175,7 +3175,15 @@
     "waiting": "Noch keine Ausgabe empfangen.",
     "progress": "{{done}} / {{total}} Segmente geprüft",
     "cancelled": "Abgebrochen",
-    "fitting": "Timing anpassen"
+    "fitting": "Timing anpassen",
+    "segment": "Segment {{current}} von {{total}}",
+    "elapsed": "Verstrichen: {{time}}",
+    "pass": "Timing-Durchlauf {{pass}} · Segmente: {{count}}",
+    "state_done": "Fertig",
+    "state_active": "Läuft",
+    "state_pending": "Wartet",
+    "sent": "Gesendete Segmente: {{count}}",
+    "last_output": "Letzte Ausgabe vor {{time}}"
   },
   "supportPlans": {
     "remove": "Sponsorenleiste entfernen",
@@ -3183,7 +3191,6 @@
     "free": "Kostenlos",
     "pro": "Pro",
     "get_pro": "Pro holen",
-    "upgrade_pro": "Auf Pro upgraden",
     "get_pro_app": "Pro-App holen",
     "sponsor_bar": "Sponsorenleiste",
     "visible": "Sichtbar",

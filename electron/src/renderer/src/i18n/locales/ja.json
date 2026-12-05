@@ -3175,7 +3175,15 @@
     "waiting": "まだ出力を受信していません。",
     "progress": "{{done}} / {{total}} セグメントを検証済み",
     "cancelled": "キャンセル済み",
-    "fitting": "タイミングを調整中"
+    "fitting": "タイミングを調整中",
+    "segment": "セグメント {{current}} / {{total}}",
+    "elapsed": "経過時間 {{time}}",
+    "pass": "タイミング調整 {{pass}} 回目 · セグメント数: {{count}}",
+    "state_done": "完了",
+    "state_active": "処理中",
+    "state_pending": "待機中",
+    "sent": "送信したセグメント数: {{count}}",
+    "last_output": "最後の出力: {{time}} 前"
   },
   "supportPlans": {
     "remove": "スポンサー欄を非表示にする",
@@ -3183,7 +3191,6 @@
     "free": "無料",
     "pro": "Pro",
     "get_pro": "Pro を入手",
-    "upgrade_pro": "Proにアップグレード",
     "get_pro_app": "Proアプリを入手",
     "sponsor_bar": "スポンサー欄",
     "visible": "表示",

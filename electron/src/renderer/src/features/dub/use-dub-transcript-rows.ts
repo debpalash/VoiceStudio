@@ -47,7 +47,7 @@ export function useDubTranscriptRows({
   const segmentVirtualizer = useVirtualizer({
     count: session.segments.length,
     getScrollElement: () => mainScroll.current,
-    estimateSize: () => 88,
+    estimateSize: () => 72,
     // Rows are heavy (editors, takes, pickers); each extra one costs every visit.
     overscan: 4,
     getItemKey: (index) => session.segments[index]?.id ?? index,
