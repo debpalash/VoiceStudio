@@ -66,3 +66,13 @@ it('stays disabled while generation is blocked', () => {
   row({ regenerationBlock: 'No engine' });
   expect(regenerate()).toBeDisabled();
 });
+
+it('keeps the button for a very short cue that the timing mode can still speak', () => {
+  const short = { ...segment, end: 0.04 };
+  const session = { segments: [short], tracks: ['es'], recovery: null, jobId: 'job' };
+  row({ segment: short, session });
+  expect(regenerate()).toBeNull();
+  cleanup();
+  row({ segment: short, session: { ...session, subtitleOnly: true, autoFitOverflow: true } });
+  expect(regenerate()).not.toBeNull();
+});
