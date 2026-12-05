@@ -53,6 +53,12 @@ const DEFAULT_DIALECT = '__default__';
 const SEGMENTS = 'grid gap-1 rounded-lg bg-muted/30 p-1';
 const SEGMENT = 'h-auto min-h-8 min-w-0 whitespace-normal px-2 py-1.5 text-center leading-tight';
 
+/** "NLLB-200 (Local, Heavy)" → ["NLLB-200", "Local, Heavy"]: a name, and details to show small. */
+export function splitEngineName(name: string): [string, string | undefined] {
+  const match = /^(.+?)\s*\((.+)\)$/.exec(name);
+  return match ? [match[1], match[2]] : [name, undefined];
+}
+
 export interface DubTranslationPanelProps {
   session: DubSession;
   locked: boolean;
@@ -91,10 +97,12 @@ export function DubTranslationPanel({
     ? t('dub.agent_cli_desc', { agent: agentLabel })
     : t('dub.agent_quality_desc');
   const engineName = provider?.display_name || t('engineSidebar.translation');
+  const [engineShort, engineDetail] = splitEngineName(engineName);
   return (
     <DubInspectorSection title={t('dub.target_language')}>
       <div className="space-y-2">
-        <div className="flex min-w-0 items-center gap-1.5">
+        {/* A narrow inspector stacks the pickers so the language name is not cut off. */}
+        <div className="flex min-w-0 items-center gap-1.5 @max-[24rem]/inspector:flex-col @max-[24rem]/inspector:items-stretch">
           <LanguagePicker
             ariaLabel={t('dub.target_language')}
             value={hasVariantChoices(target) ? variantChoice(target, session.dialect) : target}
@@ -122,7 +130,7 @@ export function DubTranslationPanel({
               options={addable}
               recentsScope="dub"
               disabled={locked}
-              className="shrink-0 text-xs text-muted-foreground"
+              className="shrink-0 text-xs text-muted-foreground @max-[24rem]/inspector:self-start"
               onValueChange={(language) => {
                 const itemCode = translationTargetCode(language);
                 if (itemCode) setDubMultiTargets([...extra, { lang: language, code: itemCode }]);
@@ -222,10 +230,19 @@ export function DubTranslationPanel({
               disabled={locked || !provider}
               className={SEGMENT}
               title={engineName}
+              aria-label={engineName}
               onClick={() => setDubQuality(engineQuality)}
             >
               <LanguagesIcon className="shrink-0" />
-              {engineName}
+              {/* "NLLB-200 (Local, Heavy)": the name, its details small beneath. */}
+              <span className="flex min-w-0 flex-col leading-tight">
+                <span className="truncate">{engineShort}</span>
+                {engineDetail && (
+                  <span className="truncate text-[10px] font-normal text-muted-foreground">
+                    {engineDetail}
+                  </span>
+                )}
+              </span>
             </Button>
           </div>
         </div>
