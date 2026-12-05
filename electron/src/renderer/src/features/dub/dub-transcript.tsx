@@ -453,6 +453,7 @@ export function DubTranscript({
                           setSelectedSegmentId={setSelectedSegmentId}
                           setSelectedSegmentIds={setSelectedSegmentIds}
                           splitAtCursor={splitAtCursor}
+                          generateTargets={generateTargets}
                           index={index}
                           segment={segment}
                         />

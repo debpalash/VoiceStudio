@@ -1,8 +1,8 @@
 import { hasNarrationSources } from './dub-page-helpers';
 import { DubSpeechReady } from './dub-speech-ready';
+import { DubRowAudioActions } from './dub-row-audio-actions';
 import { segmentTimeLabel } from './segment-time-label';
 import { Menu } from '@base-ui/react/menu';
-import { DisabledReason } from '@/components/disabled-reason';
 import { getDubTranslationError } from './transcript-issues';
 import { HighlightedText } from './segment-highlight';
 import { isImeComposing } from '@/lib/ime';
@@ -11,7 +11,6 @@ import {
   ChevronDownIcon,
   Clock3Icon,
   HeadphonesIcon,
-  LoaderCircleIcon,
   MergeIcon,
   MoreHorizontalIcon,
   PlusIcon,
@@ -60,6 +59,7 @@ export function DubTranscriptRow({
   setSelectedSegmentId,
   setSelectedSegmentIds,
   splitAtCursor,
+  generateTargets,
   index,
   segment,
 }: Pick<
@@ -92,11 +92,11 @@ export function DubTranscriptRow({
   | 'setSelectedSegmentId'
   | 'setSelectedSegmentIds'
   | 'splitAtCursor'
+  | 'generateTargets'
 > & { index: number; segment: DubSegment }) {
   const { t } = useTranslation();
   const translationError = getDubTranslationError(segment, code);
   const speechReady = readySpeechIds.has(segment.id);
-  const auditionReason = speechReady ? undefined : regenerationBlock;
   const issueSeverity = issueSeverities.get(segment.id);
   return (
     <article
@@ -280,40 +280,19 @@ export function DubTranscriptRow({
             </span>
           )}
           <div className="ml-auto flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover/segment:opacity-100 group-focus-within/segment:opacity-100">
-            <DisabledReason reason={auditionReason}>
-              {(describedBy) => (
-                <Button
-                  size="icon-xs"
-                  variant="ghost"
-                  disabled={
-                    busy ||
-                    !segment.text.trim() ||
-                    Boolean(session.recovery || auditionReason) ||
-                    Boolean(previewingSegmentId)
-                  }
-                  aria-label={t('dub.live_preview')}
-                  aria-describedby={describedBy}
-                  aria-busy={
-                    previewingSegmentId === segment.id || livePreview.liveSegmentId === segment.id
-                  }
-                  aria-pressed={livePreview.liveSegmentId === segment.id}
-                  className={cn(
-                    livePreview.liveSegmentId === segment.id && 'bg-primary/10 text-primary',
-                  )}
-                  onClick={() => {
-                    if (speechReady || !livePreviewEnabled) void previewDubSegment(segment);
-                    else if (!auditionReason) livePreview.onToggle(segment);
-                  }}
-                >
-                  {previewingSegmentId === segment.id ||
-                  livePreview.liveSegmentId === segment.id ? (
-                    <LoaderCircleIcon className="animate-spin" />
-                  ) : (
-                    <HeadphonesIcon />
-                  )}
-                </Button>
-              )}
-            </DisabledReason>
+            <DubRowAudioActions
+              busy={busy}
+              code={code}
+              generateTargets={generateTargets}
+              livePreview={livePreview}
+              livePreviewEnabled={livePreviewEnabled}
+              previewDubSegment={previewDubSegment}
+              previewingSegmentId={previewingSegmentId}
+              regenerationBlock={regenerationBlock}
+              segment={segment}
+              session={session}
+              speechReady={speechReady}
+            />
             <Menu.Root>
               <Menu.Trigger
                 disabled={busy || Boolean(session.recovery)}
