@@ -969,7 +969,6 @@
     "issue_fast": "De audio is meer dan 1,5× versneld.",
     "issue_fast_solution": "Luister eerst. Als het te snel klinkt, verkort de tekst of verleng het interval en genereer dit segment opnieuw.",
     "regen_one": "Dit segment opnieuw genereren…",
-    "watch_video": "Video bekijken",
     "export_destination_hint": "Exporteren opent een venster om bestandsnaam en map te kiezen.",
     "export_saved": "Bestand opgeslagen",
     "export_show_folder": "Tonen in map",
@@ -980,7 +979,6 @@
     "narration_prepare": "Natuurlijk script voorbereiden",
     "narration_use_captions": "Terug naar SRT-segmenten",
     "narration_save": "Script opslaan (.dub.json)",
-    "narration_original_captions": "Originele ondertitels (ongewijzigd)",
     "narration_drift": "Grootste vertraging: {{seconds}} s. Luister en pas zo nodig tekst of tijden aan.",
     "narration_overrun": "Audio duurt {{seconds}} s langer dan de bron. WAV en MP4 behouden alle spraak; het beeld eindigt eerder.",
     "narration_plan": "Elk blok blijft binnen zijn SRT-interval. Spraak wordt aangepast zonder toonhoogtewijziging; sterke versnelling wordt gemarkeerd voor controle.",
@@ -1021,12 +1019,14 @@
     "timing_concise_hint": "De spraak houdt haar natuurlijke tempo binnen de ondertitel en de korte pauze erna. Een te lange regel stopt het genereren zodat je hem kunt inkorten, tenzij automatisch passend maken aan staat.",
     "timing_stretch_video_hint": "De spraak houdt haar natuurlijke tempo en de video vertraagt of versnelt zodat elke regel past. Exporteren codeert de video opnieuw.",
     "timing_reencodes": "Codeert de video opnieuw bij export",
-    "narration_merge_title": "Optioneel: ondertitels tot zinnen samenvoegen",
+    "narration_merge_title": "Samenvoegen tot zinnen",
     "guide_short_source": "Bron",
     "guide_short_text": "Tekst",
     "guide_short_voice": "Stem",
     "guide_short_audio": "Audio",
-    "guide_short_export": "Export"
+    "guide_short_export": "Export",
+    "export_tile_stems": "Stems",
+    "export_tile_clips": "Clips"
   },
   "dub_workflow": {
     "transcribing_audio": "Audio transcriberen…",

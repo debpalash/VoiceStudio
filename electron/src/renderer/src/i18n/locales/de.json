@@ -969,7 +969,6 @@
     "issue_fast": "Das Audio wurde um mehr als das 1,5-Fache beschleunigt.",
     "issue_fast_solution": "Zuerst anhören. Falls zu schnell, Text kürzen oder Intervall verlängern und diesen Abschnitt neu erzeugen.",
     "regen_one": "Diesen Abschnitt neu erzeugen…",
-    "watch_video": "Video ansehen",
     "export_destination_hint": "Beim Export öffnet sich ein Fenster zur Auswahl von Dateiname und Ordner.",
     "export_saved": "Datei gespeichert",
     "export_show_folder": "Im Ordner anzeigen",
@@ -980,7 +979,6 @@
     "narration_prepare": "Natürliches Skript vorbereiten",
     "narration_use_captions": "Zurück zu SRT-Abschnitten",
     "narration_save": "Skript speichern (.dub.json)",
-    "narration_original_captions": "Originaluntertitel (unverändert)",
     "narration_drift": "Größte Blockverzögerung: {{seconds}} s. Anhören und bei Bedarf Text oder Zeiten ändern.",
     "narration_overrun": "Das Audio ist {{seconds}} s länger als die Quelle. WAV und MP4 erhalten die gesamte Sprache; das Bild endet vor dem Audio.",
     "narration_plan": "Jeder Block bleibt in seinem SRT-Intervall. Die Sprache wird ohne Tonhöhenänderung angepasst; starke Beschleunigung wird zur Prüfung markiert.",
@@ -1021,12 +1019,14 @@
     "timing_concise_hint": "Die Sprache behält ihr natürliches Tempo innerhalb ihres Untertitels und der kurzen Pause danach. Eine zu lange Zeile stoppt die Erzeugung, damit Sie sie kürzen können, außer die automatische Anpassung ist aktiv.",
     "timing_stretch_video_hint": "Die Sprache behält ihr natürliches Tempo, und das Video wird verlangsamt oder beschleunigt, damit jede Zeile passt. Der Export kodiert das Video neu.",
     "timing_reencodes": "Kodiert das Video beim Export neu",
-    "narration_merge_title": "Optional: Untertitel zu Sätzen zusammenfügen",
+    "narration_merge_title": "Zu Sätzen zusammenfügen",
     "guide_short_source": "Quelle",
     "guide_short_text": "Text",
     "guide_short_voice": "Stimme",
     "guide_short_audio": "Audio",
-    "guide_short_export": "Export"
+    "guide_short_export": "Export",
+    "export_tile_stems": "Spuren",
+    "export_tile_clips": "Clips"
   },
   "dub_workflow": {
     "transcribing_audio": "Audio transkribieren…",

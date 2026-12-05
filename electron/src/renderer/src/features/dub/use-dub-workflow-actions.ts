@@ -21,6 +21,8 @@ import { argosPackInstall } from './argos-packs';
 import { type DubGuideStep } from './dub-project-guide';
 import { useLayoutEffect } from 'react';
 
+import { GUIDE_PANES, openDubInspector } from './dub-inspector';
+
 export interface DubWorkflowActionsInput {
   session: DubSession;
   selectedTranslationAgent: RepairAgentInfo | undefined;
@@ -168,6 +170,7 @@ export function useDubWorkflowActions({
     });
   };
   const openExport = () => {
+    openDubInspector(GUIDE_PANES.export!);
     setSidebarView('controls');
     setSidebarCollapsed(false);
     setGuideDestination('export');
@@ -183,6 +186,9 @@ export function useDubWorkflowActions({
     }
     setSidebarView('controls');
     setSidebarCollapsed(false);
+    // Open the step's inspector pane in the same render, so the scroll below finds it visible.
+    const pane = GUIDE_PANES[step];
+    if (pane) openDubInspector(pane);
     setGuideDestination(step);
   };
   useLayoutEffect(() => {
@@ -199,18 +205,9 @@ export function useDubWorkflowActions({
       voice: voiceGuide.current,
       text: languageGuide.current,
       export: exportGuide.current,
-      narration: document.querySelector<HTMLDetailsElement>('[data-slot="dub-narration"]'),
+      narration: document.querySelector<HTMLElement>('[data-slot="dub-narration"]'),
     };
     const element = locations[destination];
-    if (destination === 'voice') {
-      const details = voiceGuide.current?.querySelector('details');
-      if (details) details.open = true;
-    }
-    if (destination === 'export') {
-      const details = element?.querySelector('details');
-      if (details) details.open = true;
-    }
-    if (destination === 'narration' && locations.narration) locations.narration.open = true;
     if (destination === 'text') mainScroll.current?.scrollTo({ top: 0, behavior: 'smooth' });
     element?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     setGuideDestination(null);

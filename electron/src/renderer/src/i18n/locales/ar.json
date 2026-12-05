@@ -1001,7 +1001,6 @@
     "issue_fast": "تم تسريع الصوت بأكثر من 1.5 مرة.",
     "issue_fast_solution": "استمع أولاً. إن كان سريعًا جدًا، اختصر النص أو وسّع الفترة ثم أعد إنشاء المقطع.",
     "regen_one": "إعادة إنشاء هذا المقطع…",
-    "watch_video": "مشاهدة الفيديو",
     "export_destination_hint": "يفتح التصدير نافذة لاختيار اسم الملف والمجلد.",
     "export_saved": "تم حفظ الملف",
     "export_show_folder": "عرض في المجلد",
@@ -1012,7 +1011,6 @@
     "narration_prepare": "إعداد نص طبيعي",
     "narration_use_captions": "العودة إلى مقاطع SRT",
     "narration_save": "حفظ النص (.dub.json)",
-    "narration_original_captions": "الترجمة الأصلية (بلا تغيير)",
     "narration_drift": "أقصى تأخير لكتلة: {{seconds}} ث. استمع وعدّل النص أو التوقيت عند الحاجة.",
     "narration_overrun": "يتجاوز الصوت المصدر بمقدار {{seconds}} ث. يحتفظ WAV وMP4 بكل الكلام؛ تنتهي الصورة قبل الصوت.",
     "narration_plan": "يبقى كل مقطع ضمن فترته في SRT. تُضبط مدة الكلام دون تغيير طبقة الصوت؛ ويُعلَّم التسريع الكبير للمراجعة.",
@@ -1053,12 +1051,14 @@
     "timing_concise_hint": "يحافظ الكلام على إيقاعه الطبيعي ضمن ترجمته والفاصل القصير بعدها. السطر الأطول من ذلك يوقف التوليد لتتمكن من تقصيره، ما لم تكن الملاءمة التلقائية مفعّلة.",
     "timing_stretch_video_hint": "يحافظ الكلام على إيقاعه الطبيعي، ويتباطأ الفيديو أو يتسارع ليتسع كل سطر. يعيد التصدير ترميز الفيديو.",
     "timing_reencodes": "يعيد ترميز الفيديو عند التصدير",
-    "narration_merge_title": "اختياري: دمج الترجمات في جمل",
+    "narration_merge_title": "دمج في جمل",
     "guide_short_source": "المصدر",
     "guide_short_text": "النص",
     "guide_short_voice": "الصوت",
     "guide_short_audio": "الصوتيات",
-    "guide_short_export": "تصدير"
+    "guide_short_export": "تصدير",
+    "export_tile_stems": "المسارات",
+    "export_tile_clips": "المقاطع"
   },
   "dub_workflow": {
     "transcribing_audio": "جارٍ تحويل الصوت إلى نص…",

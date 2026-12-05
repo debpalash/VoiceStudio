@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronDownIcon, GripVerticalIcon, SparklesIcon, UserRoundIcon } from 'lucide-react';
+import { GripVerticalIcon, SparklesIcon, UserRoundIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   Select,
@@ -18,6 +18,7 @@ import { cn } from '@/lib/utils';
 import { PRESETS } from '@shared/utils/constants';
 import { autoProfileId, castParts, castSpeakers } from '@shared/utils/segments';
 import { DubInfoTip } from './dub-info-tip';
+import { DubInspectorSection } from './dub-inspector';
 import type { DubSegment } from './dub-session';
 
 const DEFAULT_VOICE = '__default__';
@@ -58,10 +59,6 @@ export function CastingBoard({
   onAssign: (speaker: string, profileId: string) => void;
 }) {
   const { t } = useTranslation();
-  // Automatic speaker matching is already a usable default. Keep the editor
-  // folded until someone wants to override a voice, which makes the primary
-  // upload → language → translate/generate path readable at a glance.
-  const [open, setOpen] = useState(true);
   const [dropTarget, setDropTarget] = useState<string | null>(null);
   const speakers = castSpeakers(segments) as string[];
   if (!speakers.length) return null;
@@ -111,30 +108,12 @@ export function CastingBoard({
   const chipChoices = baseChoices;
 
   return (
-    <details
-      open={open}
-      className="group studio-panel p-3"
-      onToggle={(event) => {
-        setOpen(event.currentTarget.open);
-        if (!event.currentTarget.open) setDropTarget(null);
-      }}
-    >
-      <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium">
-        <span className="grid size-5 place-items-center rounded-full bg-primary/12 text-[11px] font-semibold text-primary">
-          3
-        </span>
-        {t('dub.cast')}
-        <span className="rounded-full bg-muted px-1.5 py-0.5 text-[10px] tabular-nums text-muted-foreground">
-          {speakers.length}
-        </span>
-        <ChevronDownIcon className="ml-auto size-4 text-muted-foreground transition-transform group-open:rotate-180" />
-      </summary>
-      <div className="mt-3 space-y-3">
-        {/* How to cast stays one hover or focus away, not a paragraph. */}
-        <div className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
-          {t('dub.casting_voices')}
-          <DubInfoTip text={t('dub.casting_drag_hint')} />
-        </div>
+    <div data-slot="dub-cast" className="space-y-4">
+      {/* How to cast stays one hover, focus or tap away, not a paragraph. */}
+      <DubInspectorSection
+        title={t('dub.casting_voices')}
+        end={<DubInfoTip text={t('dub.casting_drag_hint')} />}
+      >
         {chipChoices.length > 0 && (
           <div
             role="list"
@@ -160,6 +139,8 @@ export function CastingBoard({
             ))}
           </div>
         )}
+      </DubInspectorSection>
+      <DubInspectorSection title={t('dub.cast')}>
         <div className="space-y-2">
           {speakers.map((speaker) => {
             const choices = choicesFor(speaker);
@@ -261,7 +242,7 @@ export function CastingBoard({
             );
           })}
         </div>
-      </div>
-    </details>
+      </DubInspectorSection>
+    </div>
   );
 }

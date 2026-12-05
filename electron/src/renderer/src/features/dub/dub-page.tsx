@@ -45,7 +45,6 @@ export function DubPage() {
     generationReview,
     setGenerationReview,
     reviewOptions,
-    narrationDisclosure,
     cursors,
     mainScroll,
     mainScrollContent,
@@ -244,7 +243,6 @@ export function DubPage() {
           launchControlsCollapsed={launchControlsCollapsed}
           llmAgentReady={llmAgentReady}
           missingArgosPacks={missingArgosPacks}
-          narrationDisclosure={narrationDisclosure}
           pendingCueRange={pendingCueRange}
           playbackSource={playbackSource}
           previewHandoff={previewHandoff}

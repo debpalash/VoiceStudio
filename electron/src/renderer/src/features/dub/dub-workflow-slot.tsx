@@ -8,7 +8,6 @@ export function DubWorkflowSlot({ model }: { model: DubPageModel }) {
     session,
     playbackSource,
     setSidebarView,
-    narrationDisclosure,
     target,
     code,
     readinessMessage,
@@ -45,7 +44,6 @@ export function DubWorkflowSlot({ model }: { model: DubPageModel }) {
         session={session}
         code={code}
         disabled={busy || Boolean(session.recovery)}
-        disclosure={narrationDisclosure}
       />
       {guide.nextStep === 'audio' &&
         code &&

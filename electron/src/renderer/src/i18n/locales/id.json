@@ -969,7 +969,6 @@
     "issue_fast": "Audio dipercepat lebih dari 1,5×.",
     "issue_fast_solution": "Dengarkan dahulu. Jika terlalu cepat, persingkat teks atau perpanjang interval lalu buat ulang segmen ini.",
     "regen_one": "Buat ulang segmen ini…",
-    "watch_video": "Tonton video",
     "export_destination_hint": "Ekspor membuka jendela untuk memilih nama file dan folder.",
     "export_saved": "File disimpan",
     "export_show_folder": "Tampilkan di folder",
@@ -980,7 +979,6 @@
     "narration_prepare": "Siapkan naskah alami",
     "narration_use_captions": "Kembali ke segmen SRT",
     "narration_save": "Simpan naskah (.dub.json)",
-    "narration_original_captions": "Subtitel asli (tidak berubah)",
     "narration_drift": "Keterlambatan blok maksimum: {{seconds}} dtk. Dengarkan dan atur teks atau waktu jika perlu.",
     "narration_overrun": "Audio lebih panjang {{seconds}} dtk dari sumber. WAV dan MP4 mempertahankan semua ucapan; gambar berakhir lebih awal.",
     "narration_plan": "Setiap blok tetap dalam interval SRT-nya. Durasi suara disesuaikan tanpa mengubah nada; percepatan besar ditandai untuk ditinjau.",
@@ -1021,12 +1019,14 @@
     "timing_concise_hint": "Ucapan mempertahankan tempo alaminya di dalam subtitel dan jeda singkat setelahnya. Baris yang terlalu panjang menghentikan pembuatan agar Anda dapat mempersingkatnya, kecuali penyesuaian otomatis aktif.",
     "timing_stretch_video_hint": "Ucapan mempertahankan tempo alaminya, dan video diperlambat atau dipercepat agar setiap baris pas. Ekspor mengenkode ulang video.",
     "timing_reencodes": "Mengenkode ulang video saat ekspor",
-    "narration_merge_title": "Opsional: gabungkan subtitel menjadi kalimat",
+    "narration_merge_title": "Gabungkan jadi kalimat",
     "guide_short_source": "Sumber",
     "guide_short_text": "Teks",
     "guide_short_voice": "Suara",
     "guide_short_audio": "Audio",
-    "guide_short_export": "Ekspor"
+    "guide_short_export": "Ekspor",
+    "export_tile_stems": "Stem",
+    "export_tile_clips": "Klip"
   },
   "dub_workflow": {
     "transcribing_audio": "Mentranskripsikan audio…",

@@ -985,7 +985,6 @@
     "issue_fast": "Dźwięk przyspieszono ponad 1,5×.",
     "issue_fast_solution": "Najpierw posłuchaj. Jeśli jest za szybko, skróć tekst lub wydłuż przedział i wygeneruj segment ponownie.",
     "regen_one": "Wygeneruj ponownie ten segment…",
-    "watch_video": "Obejrzyj film",
     "export_destination_hint": "Eksport otwiera okno wyboru nazwy pliku i folderu.",
     "export_saved": "Plik zapisany",
     "export_show_folder": "Pokaż w folderze",
@@ -996,7 +995,6 @@
     "narration_prepare": "Przygotuj naturalny scenariusz",
     "narration_use_captions": "Wróć do segmentów SRT",
     "narration_save": "Zapisz scenariusz (.dub.json)",
-    "narration_original_captions": "Oryginalne napisy (bez zmian)",
     "narration_drift": "Największe opóźnienie bloku: {{seconds}} s. Posłuchaj i w razie potrzeby popraw tekst lub czas.",
     "narration_overrun": "Dźwięk przekracza źródło o {{seconds}} s. WAV i MP4 zachowują cały głos; obraz kończy się wcześniej.",
     "narration_plan": "Każdy blok pozostaje w swoim przedziale SRT. Mowa jest dopasowywana bez zmiany wysokości głosu; duże przyspieszenia wymagają sprawdzenia.",
@@ -1037,12 +1035,14 @@
     "timing_concise_hint": "Mowa zachowuje naturalne tempo w obrębie napisu i krótkiej przerwy po nim. Zbyt długa linia zatrzymuje generowanie, aby można ją było skrócić, chyba że automatyczne dopasowanie jest włączone.",
     "timing_stretch_video_hint": "Mowa zachowuje naturalne tempo, a wideo zwalnia lub przyspiesza, aby każda linia się zmieściła. Eksport ponownie koduje wideo.",
     "timing_reencodes": "Ponownie koduje wideo przy eksporcie",
-    "narration_merge_title": "Opcjonalnie: połącz napisy w zdania",
+    "narration_merge_title": "Połącz w zdania",
     "guide_short_source": "Źródło",
     "guide_short_text": "Tekst",
     "guide_short_voice": "Głos",
     "guide_short_audio": "Audio",
-    "guide_short_export": "Eksport"
+    "guide_short_export": "Eksport",
+    "export_tile_stems": "Ścieżki",
+    "export_tile_clips": "Klipy"
   },
   "dub_workflow": {
     "transcribing_audio": "Transkrypcja dźwięku…",

@@ -969,7 +969,6 @@
     "issue_fast": "Âm thanh đã tăng tốc hơn 1,5 lần.",
     "issue_fast_solution": "Hãy nghe trước. Nếu quá nhanh, rút ngắn văn bản hoặc tăng khoảng thời gian rồi tạo lại.",
     "regen_one": "Tạo lại đoạn này…",
-    "watch_video": "Xem video",
     "export_destination_hint": "Xuất mở cửa sổ để chọn tên tệp và thư mục.",
     "export_saved": "Đã lưu tệp",
     "export_show_folder": "Hiển thị trong thư mục",
@@ -980,7 +979,6 @@
     "narration_prepare": "Chuẩn bị kịch bản tự nhiên",
     "narration_use_captions": "Quay lại đoạn SRT",
     "narration_save": "Lưu kịch bản (.dub.json)",
-    "narration_original_captions": "Phụ đề gốc (không đổi)",
     "narration_drift": "Độ trễ khối tối đa: {{seconds}} giây. Nghe và chỉnh văn bản hoặc thời gian nếu cần.",
     "narration_overrun": "Âm thanh dài hơn nguồn {{seconds}} giây. WAV và MP4 giữ toàn bộ lời nói; hình ảnh kết thúc trước âm thanh.",
     "narration_plan": "Mỗi khối nằm trong khoảng SRT của nó. Giọng nói được điều chỉnh thời lượng mà không đổi cao độ; tăng tốc lớn được đánh dấu để kiểm tra.",
@@ -1021,12 +1019,14 @@
     "timing_concise_hint": "Lời nói giữ nhịp tự nhiên trong phụ đề và khoảng nghỉ ngắn sau đó. Dòng quá dài sẽ dừng việc tạo để bạn rút ngắn, trừ khi bật tự động khớp.",
     "timing_stretch_video_hint": "Lời nói giữ nhịp tự nhiên, và video chậm lại hoặc nhanh lên để mỗi dòng vừa khớp. Khi xuất, video được mã hóa lại.",
     "timing_reencodes": "Mã hóa lại video khi xuất",
-    "narration_merge_title": "Tùy chọn: gộp phụ đề thành câu",
+    "narration_merge_title": "Gộp thành câu",
     "guide_short_source": "Nguồn",
     "guide_short_text": "Văn bản",
     "guide_short_voice": "Giọng",
     "guide_short_audio": "Âm thanh",
-    "guide_short_export": "Xuất"
+    "guide_short_export": "Xuất",
+    "export_tile_stems": "Stem",
+    "export_tile_clips": "Đoạn"
   },
   "dub_workflow": {
     "transcribing_audio": "Phiên âm âm thanh…",

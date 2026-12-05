@@ -969,7 +969,6 @@
     "issue_fast": "音訊已加速超過1.5倍。",
     "issue_fast_solution": "請先試聽。如果太快，請縮短文字或延長區間後重新產生。",
     "regen_one": "重新產生此片段…",
-    "watch_video": "觀看影片",
     "export_destination_hint": "匯出時會開啟視窗，讓你選擇檔名和資料夾。",
     "export_saved": "檔案已儲存",
     "export_show_folder": "在資料夾中顯示",
@@ -980,7 +979,6 @@
     "narration_prepare": "準備自然配音稿",
     "narration_use_captions": "返回SRT片段",
     "narration_save": "儲存配音稿 (.dub.json)",
-    "narration_original_captions": "原字幕（未更改）",
     "narration_drift": "最大語音區塊延遲：{{seconds}}秒。請試聽，必要時調整文字或時間。",
     "narration_overrun": "音訊比來源檔案長{{seconds}}秒。WAV和MP4保留全部語音；畫面會先結束。",
     "narration_plan": "每個語音區塊均位於其 SRT 時間區間內。調整時長而不改變音高；大幅加速會標記為需要檢查。",
@@ -1021,12 +1019,14 @@
     "timing_concise_hint": "語音在字幕及其後的短暫間隔內保持自然語速。過長的行會停止生成，方便你縮短它，除非開啟了自動調整。",
     "timing_stretch_video_hint": "語音保持自然語速，影片會放慢或加快，讓每行都能放進去。匯出時會重新編碼影片。",
     "timing_reencodes": "匯出時重新編碼影片",
-    "narration_merge_title": "選用：將字幕合併為句子",
+    "narration_merge_title": "合併為句子",
     "guide_short_source": "素材",
     "guide_short_text": "文字",
     "guide_short_voice": "聲音",
     "guide_short_audio": "音訊",
-    "guide_short_export": "匯出"
+    "guide_short_export": "匯出",
+    "export_tile_stems": "分軌",
+    "export_tile_clips": "片段"
   },
   "dub_workflow": {
     "transcribing_audio": "正在轉錄音訊...",
