@@ -800,6 +800,11 @@ both opaque tokens and job-root containment; they never point into mutable
 published-track caches. On filesystems supporting hard links, auditions reuse
 the existing WAV storage; other systems copy it.
 
+A `dub_timing_overflow` error event carries `speech_s` and `room_s` in seconds:
+the line's speech as it was measured, after any fitting its timing mode had
+applied, and the time it was allowed. The difference is how much to shorten the
+text or widen the cue by.
+
 ### Project guide and generation review
 
 The project guide replaces the dismissible stage banner. It tracks five steps:

@@ -63,6 +63,21 @@ from omnivoice.utils.voice_design import heal_design_instruct
 
 logger = logging.getLogger("omnivoice.dub")
 
+def _timing_overflow(index, segment_id, message, speech_samples, room_samples, sample_rate):
+    """The blocking event for speech that does not fit, with both lengths in seconds.
+
+    ``speech_s`` is the speech as it was measured against its room, after any
+    fitting the timing mode had already applied; ``room_s`` is the time it had.
+    """
+    event = {
+        "type": "error", "segment": index, "segment_id": segment_id,
+        "error_code": "dub_timing_overflow", "error": message,
+        "speech_s": round(speech_samples / sample_rate, 4),
+        "room_s": round(max(0, room_samples) / sample_rate, 4),
+    }
+    return f"data: {json.dumps(event)}\n\n"
+
+
 def _validate_render_languages(backend, req, seg_ids, regen_only, spoken_texts, min_spoken_s=None):
     """Validate the final local render set, including repaired cache misses.
 
@@ -2165,8 +2180,9 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                         if gap > GAP_OVERFLOW_BUFFER_S:
                             effective_end += min(gap - GAP_OVERFLOW_BUFFER_S, GAP_OVERFLOW_MAX_S)
                     spoken = trim_speech_padding(audio_tensor, backend.sample_rate)
-                    if spoken.shape[-1] > int(max(0, effective_end - seg.start) * backend.sample_rate):
-                        yield f"data: {json.dumps({'type': 'error', 'segment': i, 'segment_id': seg_id, 'error_code': 'dub_timing_overflow', 'error': 'The speech does not fit its time slot. Shorten the text or adjust the timing.'})}\n\n"
+                    room_samples = int(max(0, effective_end - seg.start) * backend.sample_rate)
+                    if spoken.shape[-1] > room_samples:
+                        yield _timing_overflow(i, seg_id, 'The speech does not fit its time slot. Shorten the text or adjust the timing.', spoken.shape[-1], room_samples, backend.sample_rate)
                         return
                 try:
                     del audio_tensor
@@ -2392,7 +2408,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                         adjusted = await _pitch_preserving_stretch(adjusted, slot_samples, sr)
                         wl = int(adjusted.shape[-1])
                     if wl > slot_samples:
-                        yield f"data: {json.dumps({'type': 'error', 'segment': i, 'segment_id': seg_order[i], 'error_code': 'dub_timing_overflow', 'error': 'Audio fitting exceeded its subtitle window. Regenerate only this block.'})}\n\n"
+                        yield _timing_overflow(i, seg_order[i], 'Audio fitting exceeded its subtitle window. Regenerate only this block.', wl, slot_samples, sr)
                         return
                     speech_end = place_at + wl / sr
                     fit_status.append({"status": "fits", "overflow_s": 0.0,
@@ -2428,7 +2444,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                                 adjusted = _linear_resize(adjusted, target)
                         wl = adjusted.shape[-1]
                     if planned_slot > 0 and wl > planned_slot + int(sr * 0.02):
-                        yield f"data: {json.dumps({'type': 'error', 'segment': i, 'segment_id': seg_order[i], 'error_code': 'dub_timing_overflow', 'error': 'The speech is longer than the fitting limits allow. Shorten the translation or relax the caps.'})}\n\n"
+                        yield _timing_overflow(i, seg_order[i], 'The speech is longer than the fitting limits allow. Shorten the translation or relax the caps.', wl, planned_slot, sr)
                         return
                     extras = (
                         ("audio_rate", actual_rate, abs(actual_rate - 1.0) > 1e-6),
@@ -2469,7 +2485,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                     if wl > 0 and slot_samples <= 0:
                         # No playable sample to fit into: never report "fits"
                         # and then mix the unfitted speech.
-                        yield f"data: {json.dumps({'type': 'error', 'segment': i, 'segment_id': seg_order[i], 'error_code': 'dub_timing_overflow', 'error': 'This line has no time to play in. Lengthen its subtitle or move it earlier.'})}\n\n"
+                        yield _timing_overflow(i, seg_order[i], 'This line has no time to play in. Lengthen its subtitle or move it earlier.', wl, slot_samples, sr)
                         return
                     if slot_samples > 0 and wl > slot_samples:
                         if req.auto_fit_overflow:
@@ -2479,7 +2495,7 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                             fit_status.append({"status": "fits", "auto_adjusted": True,
                                                "audio_rate": round(rate, 3), "compression_applied": True})
                         else:
-                            yield f"data: {json.dumps({'type': 'error', 'segment': i, 'segment_id': seg_order[i], 'error_code': 'dub_timing_overflow', 'error': 'The speech does not fit its time slot. Shorten the text or adjust the timing.'})}\n\n"
+                            yield _timing_overflow(i, seg_order[i], 'The speech does not fit its time slot. Shorten the text or adjust the timing.', wl, slot_samples, sr)
                             return
                     else:
                         fit_status.append({"status": "fits"})
