@@ -407,6 +407,24 @@ try {
       return layout && getComputedStyle(layout).display === 'grid' && picture && preview &&
         picture.clientHeight > 102 && Math.abs(preview.getBoundingClientRect().height - picture.clientHeight) <= 1;
     });
+    // A narrow editor beside the open sidebar: the picture spans the frame's
+    // width rather than a fixed height that pillarboxes it, and the sidebar's
+    // translate buttons span the sidebar.
+    await page.setViewportSize({ width: 956, height: 1430 });
+    await page.getByRole('button', { name: /project setup/i }).first().click();
+    await page.waitForFunction(() => {
+      const layout = document.querySelector('.dub-workspace-layout');
+      const video = layout?.querySelector('[data-slot="dub-monitor-picture"] video');
+      const actions = document.querySelector('[data-slot="dub-setup-actions"] footer');
+      const agent = actions?.querySelector('[data-slot="translate-with-agent"]');
+      if (!layout || !video || !actions || !agent) return false;
+      const width = layout.getBoundingClientRect().width;
+      const height = video.getBoundingClientRect().height;
+      return (
+        Math.abs(height - Math.min(width * 0.5625, layout.parentElement.clientHeight * 0.4)) <= 2 &&
+        agent.parentElement.getBoundingClientRect().width >= actions.getBoundingClientRect().width - 1
+      );
+    });
     // A tall editor stacks the picture over the script instead of leaving a
     // tall column of black around a widescreen frame.
     await page.setViewportSize({ width: 1400, height: 2000 });

@@ -6,7 +6,9 @@
 }
 [data-slot='dub-monitor-picture'] video {
   display: block;
-  height: clamp(6rem, 24vh, 18rem);
+  /* The frame's 16:9 height across the editor, up to 40% of it, so a narrow
+     editor shows the picture edge to edge instead of pillarboxed. */
+  height: clamp(6rem, 56.25cqw, 40cqh);
   width: 100%;
   object-fit: contain;
   border-radius: 0;
