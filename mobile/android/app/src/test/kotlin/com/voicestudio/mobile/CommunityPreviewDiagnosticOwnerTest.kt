@@ -51,9 +51,7 @@ class CommunityPreviewDiagnosticOwnerTest {
         }
         val policy=app.assets.open("diagnostics.json").bufferedReader(Charsets.UTF_8).use {DiagnosticPolicy(it.readText())}
         val reporter=DiagnosticReports(File(directory,"reports"),policy,DiagnosticDestination("fixture","https://collector.invalid","https://app.invalid"),"1.0.0",transport=transport)
-        val field=AutomaticDiagnostics::class.java.getDeclaredField("reporter").apply {isAccessible=true}
-        val previous=field.get(AutomaticDiagnostics)
-        reporter.load();field.set(AutomaticDiagnostics,reporter)
+        reporter.load();val seam=AutomaticDiagnostics.useReporterForTesting(reporter)
         val store=SessionStore(app,object:CredentialVault {
             override fun read(host:String):Secret?=null
             override fun write(host:String,secret:Secret?)=Unit
@@ -127,7 +125,7 @@ class CommunityPreviewDiagnosticOwnerTest {
             }
             assertTrue(bodies.none {it.contains("private preview error")||it.contains("A fixture reference")})
         } finally {
-            release.countDown();vm.viewModelScope.cancel();field.set(AutomaticDiagnostics,previous);reporter.close();client.dispatcher.executorService.shutdown();directory.deleteRecursively()
+            release.countDown();vm.viewModelScope.cancel();seam.close();reporter.close();client.dispatcher.executorService.shutdown();directory.deleteRecursively()
         }
     }
     @Test fun previewStartedOffCannotBorrowLaterOptIn()=preview(false,true,0)

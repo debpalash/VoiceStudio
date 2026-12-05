@@ -49,12 +49,10 @@ class WorkerDiagnosticConsentTest {
         val policy = app.assets.open("diagnostics.json").bufferedReader(Charsets.UTF_8).use { DiagnosticPolicy(it.readText()) }
         val reporter = DiagnosticReports(directory, policy,
             DiagnosticDestination("fixture", "https://collector.invalid", "https://app.invalid"), "1.0.0", transport = collector)
-        val field = AutomaticDiagnostics::class.java.getDeclaredField("reporter").apply { isAccessible = true }
-        val previous = field.get(AutomaticDiagnostics)
         reporter.load()
-        field.set(AutomaticDiagnostics, reporter)
+        val seam = AutomaticDiagnostics.useReporterForTesting(reporter)
         try { block(reporter, collector) }
-        finally { field.set(AutomaticDiagnostics, previous); reporter.close(); directory.deleteRecursively() }
+        finally { seam.close(); reporter.close(); directory.deleteRecursively() }
     }
     private fun foreground(error: Throwable? = null) = ForegroundUpdater { _, _, _ ->
         CallbackToFutureAdapter.getFuture<Void> { completion ->

@@ -222,10 +222,8 @@ class LocalVideoPlaybackTest {
             }
             override fun cancelAll()=Unit
         })
-        val field=AutomaticDiagnostics::class.java.getDeclaredField("reporter").apply {isAccessible=true}
-        val previous=field.get(AutomaticDiagnostics)
         runBlocking {reporter.load();if(initiallyEnabled)reporter.setConsent(true)}
-        field.set(AutomaticDiagnostics,reporter)
+        val seam=AutomaticDiagnostics.useReporterForTesting(reporter)
         val entered=CountDownLatch(1);val release=CountDownLatch(1)
         val providerCalls=AtomicInteger();val terminalCalls=AtomicInteger();val generatedTasks=AtomicInteger()
         val paths=CopyOnWriteArrayList<String>()
@@ -281,7 +279,7 @@ class LocalVideoPlaybackTest {
             runBlocking {reporter.flush()}
             assertEquals("A separate later Generate click must remain reportable",if(initiallyEnabled&&!replace)2 else 1,reports.size)
         } finally {
-            release.countDown();vm.viewModelScope.cancel();server.shutdown();field.set(AutomaticDiagnostics,previous)
+            release.countDown();vm.viewModelScope.cancel();server.shutdown();seam.close()
             runBlocking {reporter.close()};directory.deleteRecursively()
         }
     }
