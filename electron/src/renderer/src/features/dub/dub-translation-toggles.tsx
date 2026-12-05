@@ -1,7 +1,9 @@
+import { useId } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Switch } from '@/components/ui/switch';
 import type { TranslationEngine } from '@/features/settings/translation-settings';
 import { setDubTranslationOptions, type DubSession } from './dub-session';
+import { DubInfoTip } from './dub-info-tip';
 
 type ToggleKey = 'autoGlossary' | 'reflectPass' | 'condenseSuggest';
 interface ToggleRow {
@@ -27,7 +29,7 @@ const CONDENSE: ToggleRow = {
   fallback: false,
 };
 
-/** Engine translation refinements: one compact switch row each, help on one line. */
+/** Engine translation refinements: one compact switch row each, help in its info tip. */
 export function DubTranslationToggles({
   session,
   locked,
@@ -38,23 +40,26 @@ export function DubTranslationToggles({
   provider?: TranslationEngine;
 }) {
   const { t } = useTranslation();
+  const id = useId();
   const rows = provider?.id === 'openai' ? [...LLM_ROWS, CONDENSE] : [CONDENSE];
   return (
     <div className="space-y-1.5 pt-1">
       {rows.map((row) => (
-        <label key={row.key} className="flex items-center justify-between gap-3 text-xs">
-          <span className="min-w-0">
-            <span className="block font-medium">{t(row.label)}</span>
-            <span className="line-clamp-1 text-muted-foreground" title={t(row.help)}>
-              {t(row.help)}
-            </span>
-          </span>
+        // The info button stays outside the label, so a click on the text
+        // still toggles the switch and the switch keeps its name.
+        <div key={row.key} className="flex items-center gap-1.5 text-xs">
+          <label htmlFor={`${id}-${row.key}`} className="min-w-0 truncate font-medium">
+            {t(row.label)}
+          </label>
+          <DubInfoTip text={t(row.help)} />
           <Switch
+            id={`${id}-${row.key}`}
+            className="ml-auto"
             checked={session[row.key] ?? row.fallback}
             disabled={locked}
             onCheckedChange={(checked) => setDubTranslationOptions({ [row.key]: checked })}
           />
-        </label>
+        </div>
       ))}
     </div>
   );

@@ -76,28 +76,43 @@ it('locks changes during generation and permits returning from an empty block sc
   expect(toggle).toHaveBeenCalledWith(false);
 });
 
-it.each([false, true])('keeps narration open after returning to subtitles, setup pane %s', (inSetup) => {
-  toggle.mockReturnValueOnce(true);
-  const narration = {
-    enabled: true,
-    language: 'en',
-    captions: segments,
-    blocks: segments,
-    sourceKey: '',
-  };
-  const onUseCaptions = vi.fn();
-  const { container, rerender } = render(
-    <PanelHarness session={{ ...session, narration }} code="en" disabled={false} onUseCaptions={onUseCaptions} />,
-  );
-  fireEvent.click(screen.getByRole('button', { name: 'dub.narration_use_captions' }));
-  expect(onUseCaptions).toHaveBeenCalledOnce();
-  rerender(<PanelHarness session={session} code="en" disabled={false} inSetup={inSetup} />);
-  expect(container.querySelector('details')?.open).toBe(true);
-  rerender(<PanelHarness session={{ ...session, jobId: 'another-job' }} code="en" disabled={false} inSetup={inSetup} />);
-  expect(container.querySelector('details')?.open).toBe(false);
-  rerender(<PanelHarness session={session} code="en" disabled={false} inSetup={inSetup} />);
-  expect(container.querySelector('details')?.open).toBe(false);
-});
+it.each([false, true])(
+  'keeps narration open after returning to subtitles, setup pane %s',
+  (inSetup) => {
+    toggle.mockReturnValueOnce(true);
+    const narration = {
+      enabled: true,
+      language: 'en',
+      captions: segments,
+      blocks: segments,
+      sourceKey: '',
+    };
+    const onUseCaptions = vi.fn();
+    const { container, rerender } = render(
+      <PanelHarness
+        session={{ ...session, narration }}
+        code="en"
+        disabled={false}
+        onUseCaptions={onUseCaptions}
+      />,
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'dub.narration_use_captions' }));
+    expect(onUseCaptions).toHaveBeenCalledOnce();
+    rerender(<PanelHarness session={session} code="en" disabled={false} inSetup={inSetup} />);
+    expect(container.querySelector('details')?.open).toBe(true);
+    rerender(
+      <PanelHarness
+        session={{ ...session, jobId: 'another-job' }}
+        code="en"
+        disabled={false}
+        inSetup={inSetup}
+      />,
+    );
+    expect(container.querySelector('details')?.open).toBe(false);
+    rerender(<PanelHarness session={session} code="en" disabled={false} inSetup={inSetup} />);
+    expect(container.querySelector('details')?.open).toBe(false);
+  },
+);
 
 it('shows the confirmed script destination and can reveal its folder', async () => {
   native.save.mockResolvedValue({ canceled: false, path: '/chosen/script.dub.json' });
@@ -122,4 +137,17 @@ it('shows the confirmed script destination and can reveal its folder', async () 
   expect(await screen.findByText('/chosen/script.dub.json')).toBeTruthy();
   fireEvent.click(screen.getByRole('button', { name: 'dub.export_show_folder' }));
   expect(native.reveal).toHaveBeenCalledWith('/chosen/script.dub.json');
+});
+
+it('explains itself and its unavailable action on hover or focus, not in paragraphs', () => {
+  const untranslated = { ...session, target: 'Spanish' } as DubSession;
+  render(<PanelHarness session={untranslated} code="es" disabled={false} />);
+  expect(screen.getByRole('button', { name: 'dub.narration_intro' })).toBeTruthy();
+  expect(screen.queryByText('dub.narration_intro')).toBeNull();
+  expect(
+    screen.getByRole('button', { name: 'dub.narration_prepare' }).hasAttribute('disabled'),
+  ).toBe(true);
+  // The reason stays reachable: the wrapper is focusable and named by it.
+  expect(screen.getByLabelText('dub.narration_need_text').getAttribute('tabindex')).toBe('0');
+  expect(screen.queryByText('dub.narration_need_text')).toBeNull();
 });

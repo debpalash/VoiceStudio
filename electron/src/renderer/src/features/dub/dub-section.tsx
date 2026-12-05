@@ -56,12 +56,3 @@ export function DubFieldRow({
     </div>
   );
 }
-
-/** One line of secondary help; the full text stays readable on hover and to screen readers. */
-export function DubHint({ children, id }: { children: string; id?: string }) {
-  return (
-    <p id={id} title={children} className="line-clamp-1 text-xs text-muted-foreground">
-      {children}
-    </p>
-  );
-}

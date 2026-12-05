@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { ColumnsIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import {
@@ -39,6 +40,7 @@ export function DubScriptComparison({
   return (
     <>
       <Button size="xs" variant="outline" disabled={!rows.length} onClick={() => setOpen(true)}>
+        <ColumnsIcon />
         {t('dub.compare_title')}
       </Button>
       <Dialog open={open} onOpenChange={setOpen}>

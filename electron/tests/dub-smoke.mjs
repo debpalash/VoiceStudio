@@ -552,10 +552,8 @@ try {
   await page.getByRole('button', { name: 'Translate all again', exact: true }).click();
   await waitForSegmentText(0, 'Hola');
   assert.equal(translations[0].quality, 'cinematic');
-  await page
-    .locator('summary')
-    .filter({ hasText: /^Timing$/ })
-    .click();
+  // The folded header also names the chosen mode.
+  await page.locator('[data-slot="dub-timing"] > summary').click();
   await page.getByRole('button', { name: 'Stretch Video', exact: true }).click();
   await page.getByRole('button', { name: 'Consistent', exact: true }).click();
   await page.locator('summary').filter({ hasText: 'Voice controls' }).click();
@@ -585,10 +583,8 @@ try {
     await page.getByRole('button', { name: 'Cinematic', exact: true }).getAttribute('aria-pressed'),
     'true',
   );
-  await page
-    .locator('summary')
-    .filter({ hasText: /^Timing$/ })
-    .click();
+  // The folded header also names the chosen mode.
+  await page.locator('[data-slot="dub-timing"] > summary').click();
   assert.equal(
     await page
       .getByRole('button', { name: 'Stretch Video', exact: true })

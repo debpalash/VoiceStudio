@@ -8,11 +8,13 @@ import {
   LanguagesIcon,
   LoaderCircleIcon,
   MicIcon,
+  TriangleAlertIcon,
   type LucideIcon,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { DubInfoTip } from './dub-info-tip';
 import { segmentGenInputs } from '@shared/utils/segments';
 import { hasCompleteTranslation } from '@shared/utils/multiLang';
 import type { DubSession } from './dub-session';
@@ -125,14 +127,18 @@ export function DubProjectGuide({
 }) {
   const { t } = useTranslation();
   const state = dubGuideState(session, code, staleIds);
+  const done = state.completed.filter(Boolean).length;
+  const progress = t('dub.guide_progress', { amount: done });
+  const blocked = state.nextStep === 'audio' && Boolean(audioBlocked);
+  const continuable = !state.running && (state.nextStep === 'source' || state.nextStep === 'voice');
   return (
     <nav
       aria-label={t('dub.guide_title')}
       className="@container/guide shrink-0 border-b border-border/50 bg-muted/10 pb-3"
     >
       {/* The same height as the Preview and Transcript headers beside it. */}
-      <div className="mb-2 flex min-h-10 flex-wrap items-center justify-between gap-x-2 border-b border-border/50 bg-card/50 px-3 py-1 text-xs">
-        <span role="status" aria-atomic="true" className="text-sm font-semibold">
+      <div className="mb-2 flex min-h-10 items-center gap-1.5 border-b border-border/50 bg-card/50 px-3 py-1 text-xs">
+        <span role="status" aria-atomic="true" className="min-w-0 truncate text-sm font-semibold">
           {state.allComplete ? (
             t('dub.guide_all_done')
           ) : (
@@ -141,8 +147,14 @@ export function DubProjectGuide({
             </>
           )}
         </span>
-        <span className="text-muted-foreground">
-          {t('dub.guide_progress', { amount: state.completed.filter(Boolean).length })}
+        {/* The step's how-to is one hover, focus or tap away. */}
+        {!state.allComplete && <DubInfoTip text={t('dub.guide_' + state.nextStep + '_hint')} />}
+        <span
+          className="ml-auto tabular-nums text-muted-foreground"
+          title={progress}
+          aria-label={progress}
+        >
+          {done}/{STEPS.length}
         </span>
       </div>
       {/* One row of step icons: the header already names the next step, and
@@ -193,14 +205,15 @@ export function DubProjectGuide({
                     <Icon className="size-3.5" />
                   )}
                 </span>
+                {/* One word per step; the full name is in the tooltip. */}
                 <span
                   aria-hidden="true"
                   className={cn(
-                    'hidden max-w-20 truncate leading-tight @min-[30rem]/guide:block',
+                    'max-w-16 truncate leading-tight',
                     current ? 'font-medium text-primary' : 'text-muted-foreground',
                   )}
                 >
-                  {t('dub.guide_' + step)}
+                  {t('dub.guide_short_' + step)}
                 </span>
               </button>
               {index < STEPS.length - 1 && (
@@ -216,24 +229,29 @@ export function DubProjectGuide({
           );
         })}
       </ol>
-      <div className="mt-2 flex items-center gap-2 px-4">
-        <p className="min-w-0 flex-1 text-xs text-muted-foreground">
-          {state.nextStep === 'audio' && audioBlocked
-            ? audioBlocked
-            : t('dub.guide_' + state.nextStep + '_hint')}
-        </p>
-        {!state.running && (state.nextStep === 'source' || state.nextStep === 'voice') && (
-          <Button
-            size="xs"
-            variant="secondary"
-            disabled={disabled}
-            onClick={() => onSelect(state.nextStep)}
-          >
-            {t('dub.guide_continue')}
-            <ArrowRightIcon />
-          </Button>
-        )}
-      </div>
+      {(blocked || continuable) && (
+        <div className="mt-2 flex items-center gap-2 px-4">
+          {blocked && (
+            // Why audio cannot start yet, in full: in batch mode this is the only place.
+            <p className="flex min-w-0 flex-1 items-start gap-1.5 text-xs text-warning">
+              <TriangleAlertIcon aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+              <span className="break-words">{audioBlocked}</span>
+            </p>
+          )}
+          {continuable && (
+            <Button
+              size="xs"
+              variant="secondary"
+              className="ml-auto"
+              disabled={disabled}
+              onClick={() => onSelect(state.nextStep)}
+            >
+              {t('dub.guide_continue')}
+              <ArrowRightIcon />
+            </Button>
+          )}
+        </div>
+      )}
     </nav>
   );
 }

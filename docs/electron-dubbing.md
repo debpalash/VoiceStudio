@@ -460,8 +460,15 @@ Browser fixtures verify MP3/SRT/TXT downloads, UTF-8 transcript bytes, query opt
 unit tests cover video/package parameters. Real rendered exports, batch presets
 and native save dialogs remain unverified or incomplete.
 
-Timing options now match Tauri: Concise, Smart Fit, Stretch Video and Lip sync.
+Timing options now match Tauri: Lip sync (the default), Concise, Smart Fit and Stretch Video.
 Voice matching offers per-line references or one consistent reference per speaker.
+Across the setup sidebar, explanations sit in info tips beside the control they
+describe (translator, translation quality, translation refinements, style
+instructions, export format, background, burned-in and karaoke subtitles, and the
+save destination); warnings and status notes are one line with an icon. Voice
+controls are one row per slider. The Timing section is a toolbox: the modes and voice match are icon buttons
+explained by their tooltips, automatic fitting is a switch with an info tip, and
+the folded header names the chosen mode.
 Manually selected saved voices use their stored reference recording and transcript
 on every segment, including designed voices and clones with style instructions.
 A locked voice uses its locked take; legacy instruction-only voices still use
@@ -822,8 +829,10 @@ changes is measured again.
 The project guide replaces the dismissible stage banner. It tracks five steps:
 source/script prepared, target language and cast assigned, target text available,
 current audio generated, and audio exported. The steps are one row of icons
-(a check once done, a ring on the next step, a spinner while it runs), each
-named with its state for hover and screen readers; wider panes also label them.
+(a check once done, a ring on the next step, a spinner while it runs) with a
+one-word label each; the full name and state are in the tooltip and accessible
+name. The header shows the next step, its how-to in an info tip, and progress as
+n/5. A blocked audio step shows its reason as one warning line.
 It highlights the next action and links back to the relevant controls. Target text requires every spoken line,
 not merely one translation anywhere. Text availability does not claim a human
 review. A prior track or partial take does not certify a current final render;
@@ -924,7 +933,9 @@ claim to know its local path.
 
 ### Optional natural narration script
 
-After target text is ready, **Prepare natural script** consolidates subtitle
+The section is titled **Optional: merge subtitles into sentences**; its
+explanation is in the info tip beside the title. Until target text is ready,
+Prepare natural script is unavailable and its tooltip says why. After target text is ready, **Prepare natural script** consolidates subtitle
 fragments into speech blocks without a model call or rewriting words. Blocks
 stop at voice/speaker/delivery changes, pauses of at least 1.2 s, and phrase
 boundaries; a 25 s / 500 character limit bounds joins (an already longer single

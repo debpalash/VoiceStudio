@@ -1,12 +1,6 @@
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import {
-  ChevronDownIcon,
-  GripVerticalIcon,
-  InfoIcon,
-  SparklesIcon,
-  UserRoundIcon,
-} from 'lucide-react';
+import { ChevronDownIcon, GripVerticalIcon, SparklesIcon, UserRoundIcon } from 'lucide-react';
 import { toast } from 'sonner';
 import {
   Select,
@@ -19,11 +13,11 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { ProfileAvatar } from '@/components/profile-avatar';
-import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import type { Profile } from '@/lib/api/types';
 import { cn } from '@/lib/utils';
 import { PRESETS } from '@shared/utils/constants';
 import { autoProfileId, castParts, castSpeakers } from '@shared/utils/segments';
+import { DubInfoTip } from './dub-info-tip';
 import type { DubSegment } from './dub-session';
 
 const DEFAULT_VOICE = '__default__';
@@ -139,22 +133,7 @@ export function CastingBoard({
         {/* How to cast stays one hover or focus away, not a paragraph. */}
         <div className="flex items-center gap-1.5 text-[11px] font-medium text-muted-foreground">
           {t('dub.casting_voices')}
-          <Tooltip>
-            <TooltipTrigger
-              render={
-                <button
-                  type="button"
-                  aria-label={t('dub.casting_drag_hint')}
-                  className="rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                />
-              }
-            >
-              <InfoIcon aria-hidden="true" className="size-3.5" />
-            </TooltipTrigger>
-            <TooltipContent surface="theme" side="top" className="max-w-64">
-              {t('dub.casting_drag_hint')}
-            </TooltipContent>
-          </Tooltip>
+          <DubInfoTip text={t('dub.casting_drag_hint')} />
         </div>
         {chipChoices.length > 0 && (
           <div
