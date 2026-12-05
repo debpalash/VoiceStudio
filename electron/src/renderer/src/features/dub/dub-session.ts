@@ -2997,6 +2997,20 @@ export async function removeDubSource(): Promise<boolean> {
   return resetDubSession();
 }
 
+/**
+ * Transcribe the loaded job's prepared media: a project whose transcription was
+ * cancelled or never finished continues from its prepared source, without
+ * uploading or preparing it again.
+ */
+export async function transcribeDub() {
+  const { jobId, segments, skipTranscription, recovery, duration, failedPhase } = dubSession.state;
+  if (!jobId || segments.length || skipTranscription || recovery || !duration) return;
+  if (failedPhase === 'preparing' || controller || cancelling) return;
+  await run('transcribing', (signal, observeRequest) =>
+    transcribeJob(jobId, signal, observeRequest),
+  );
+}
+
 export async function resumeDub() {
   const { recovery, taskId, jobId } = dubSession.state;
   if (!recovery || !jobId || (recovery !== 'transcribing' && !taskId)) return;

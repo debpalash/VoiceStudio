@@ -5,7 +5,7 @@ import { DubbingDemo } from './dubbing-demo';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { apiFetch } from '@/lib/api/client';
-import { dismissDubError, dubSession } from './dub-session';
+import { dismissDubError, dubSession, transcribeDub } from './dub-session';
 import { useTranslation } from 'react-i18next';
 import type { DubTranscriptProps } from './dub-transcript-props';
 
@@ -83,6 +83,15 @@ export function DubTranscriptStatus({
               : undefined
           }
           onChangeFile={() => input.current?.click()}
+          onTranscribe={
+            session.jobId &&
+            (session.duration ?? 0) > 0 &&
+            !session.skipTranscription &&
+            !session.recovery &&
+            session.failedPhase !== 'preparing'
+              ? () => void transcribeDub()
+              : undefined
+          }
           demo={
             !demoDismissed && !busy ? (
               <DubbingDemo

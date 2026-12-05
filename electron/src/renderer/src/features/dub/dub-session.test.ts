@@ -73,6 +73,7 @@ import {
   generateDubBatch,
   planDubIncremental,
   resumeDub,
+  transcribeDub,
   editDubCueText,
   editDubSegment,
   clearDubEditHistory,
@@ -2031,6 +2032,41 @@ it('keeps a cancelled transcription retryable from its prepared media', async ()
   await cancelDub();
   expect(dubSession.state.recovery).toBeNull();
   dubSession.setState((current) => ({ ...current, jobId: null, phase: 'idle' }));
+});
+
+it('transcribes a reopened project whose transcription never finished', async () => {
+  dubSession.setState((current) => ({
+    ...current,
+    jobId: 'reopened',
+    taskId: null,
+    recovery: null,
+    phase: 'idle',
+    duration: 346,
+    segments: [],
+    skipTranscription: false,
+    failedPhase: undefined,
+  }));
+  vi.mocked(apiJson).mockReset().mockResolvedValue({});
+  vi.mocked(consumeTaskStream)
+    .mockReset()
+    .mockImplementationOnce(async (_path, emit) => {
+      emit({
+        type: 'final',
+        segments: [{ id: '1', start: 0, end: 1, text: 'Continued' }],
+        source_lang: 'en',
+      });
+      emit({ type: 'done' });
+    });
+  await transcribeDub();
+  expect(vi.mocked(consumeTaskStream).mock.calls[0][0]).toMatch(
+    /^\/dub\/transcribe-stream\/reopened(\?|$)/,
+  );
+  expect(dubSession.state).toMatchObject({ phase: 'editing', segments: [{ text: 'Continued' }] });
+  // Nothing to do once it has a transcript.
+  vi.mocked(consumeTaskStream).mockClear();
+  await transcribeDub();
+  expect(consumeTaskStream).not.toHaveBeenCalled();
+  dubSession.setState((current) => ({ ...current, jobId: null, segments: [], phase: 'idle' }));
 });
 
 it('cancelDub exposes cancel-in-flight state so removal stays disabled', async () => {

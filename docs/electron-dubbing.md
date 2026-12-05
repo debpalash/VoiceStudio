@@ -343,7 +343,8 @@ Interrupted preparation/generation offers Resume, which reads the existing task
 and replays its stream; generation is never resubmitted just because the UI reloaded.
 Interrupted or cancelled transcription offers an explicit Retry against the
 existing prepared media, without uploading or preparing the source again;
-Discard starts over. ASR restarts from the
+Discard starts over. A reopened project whose transcription never finished shows
+the same Retry transcription in its empty editor. ASR restarts from the
 beginning because its backend stream is request-scoped, not a replayable task. Batch language runs and advanced QC controls remain in `electron/PARITY.md`.
 
 Verification: `node electron/tests/dub-smoke.mjs` against the development renderer.
