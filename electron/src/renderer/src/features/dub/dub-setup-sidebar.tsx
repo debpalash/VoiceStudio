@@ -13,10 +13,17 @@ import { SecondarySidebar } from '@/components/workspace-sidebar';
 import { DubExportPanel } from './dub-export-panel';
 import { DubTranslationPanel } from './dub-translation-panel';
 import { CastingBoard } from './casting-board';
-import { setDubFitOptions, setDubProduction } from './dub-session';
+import { setDubProduction } from './dub-session';
+import { DubTimingPanel } from './dub-timing-panel';
 import type { RepairAgentInfo } from '../../../../preload/index.d';
 import { useTranslation } from 'react-i18next';
-import { ChevronDownIcon, Clock3Icon, FilmIcon, SlidersHorizontalIcon } from 'lucide-react';
+import {
+  ChevronDownIcon,
+  FilmIcon,
+  HeadphonesIcon,
+  RotateCcwIcon,
+  SlidersHorizontalIcon,
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { resetPlaybackClock } from '@/lib/audio/playback-clock';
@@ -219,114 +226,7 @@ export function DubSetupSidebar({
         />
       </div>
       {!session.narration?.enabled && (
-        <details className="group studio-panel p-3">
-          <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium">
-            <Clock3Icon className="size-4 text-muted-foreground" />
-            {t('dub.timing_label')}
-            <ChevronDownIcon className="ml-auto size-4 text-muted-foreground transition-transform group-open:rotate-180" />
-          </summary>
-          <div className="mt-3 space-y-3">
-            <div className="flex flex-wrap gap-1">
-              {(['concise', 'smart_fit', 'stretch_video', 'strict_slot'] as const).map((value) => (
-                <Button
-                  key={value}
-                  size="xs"
-                  disabled={busy || Boolean(session.recovery)}
-                  aria-pressed={(session.timingStrategy || 'strict_slot') === value}
-                  variant={
-                    (session.timingStrategy || 'strict_slot') === value ? 'secondary' : 'ghost'
-                  }
-                  onClick={() => setDubProduction({ timingStrategy: value })}
-                >
-                  {t('dub.timing_' + (value === 'strict_slot' ? 'lip_sync' : value))}
-                </Button>
-              ))}
-            </div>
-            <label className="flex items-start gap-2 text-xs">
-              <input
-                type="checkbox"
-                className="mt-0.5 accent-primary"
-                checked={session.autoFitOverflow === true}
-                disabled={busy || Boolean(session.recovery)}
-                onChange={(event) => setDubProduction({ autoFitOverflow: event.target.checked })}
-              />
-              <span>
-                {t('dub.auto_fit_overflow')}
-                <span className="mt-1 block text-muted-foreground">
-                  {t('dub.auto_fit_overflow_hint')}
-                </span>
-              </span>
-            </label>
-            {['smart_fit', 'stretch_video'].includes(session.timingStrategy || '') && (
-              <p className="text-xs text-muted-foreground">{t('exportModal.retime_note')}</p>
-            )}
-            {session.timingStrategy === 'smart_fit' && (
-              <div className="space-y-2">
-                <p className="text-xs text-muted-foreground">{t('dub.fit_speed_hint')}</p>
-                {(
-                  [
-                    {
-                      key: 'audio_rate_cap',
-                      label: 'dub.fit_max_speed',
-                      min: 1,
-                      max: 2,
-                      defaultValue: 1.5,
-                    },
-                    {
-                      key: 'min_audio_rate',
-                      label: 'dub.fit_min_speed',
-                      min: 0.5,
-                      max: 1,
-                      defaultValue: 0.85,
-                    },
-                  ] as const
-                ).map((knob) => {
-                  const current = session.fitOptions?.[knob.key] ?? knob.defaultValue;
-                  return (
-                    <label key={knob.key} className="block space-y-1 text-xs">
-                      <span className="flex justify-between">
-                        <span>{t(knob.label)}</span>
-                        <span className="tabular-nums">{current.toFixed(2)}×</span>
-                      </span>
-                      <input
-                        type="range"
-                        className="w-full accent-primary"
-                        aria-label={t(knob.label)}
-                        min={knob.min}
-                        max={knob.max}
-                        step={0.05}
-                        value={current}
-                        disabled={busy || Boolean(session.recovery)}
-                        onChange={(event) => {
-                          const value = Number(event.target.value);
-                          setDubFitOptions({
-                            [knob.key]: value === knob.defaultValue ? undefined : value,
-                          });
-                        }}
-                      />
-                    </label>
-                  );
-                })}
-              </div>
-            )}
-            <p className="text-xs font-medium text-muted-foreground">{t('dub.voice_match')}</p>
-            <p className="text-xs text-muted-foreground">{t('dub.voice_match_title')}</p>
-            <div className="flex flex-wrap gap-1">
-              {(['per_line', 'consistent'] as const).map((value) => (
-                <Button
-                  key={value}
-                  size="xs"
-                  disabled={busy || Boolean(session.recovery)}
-                  aria-pressed={(session.voiceMatch || 'per_line') === value}
-                  variant={(session.voiceMatch || 'per_line') === value ? 'secondary' : 'ghost'}
-                  onClick={() => setDubProduction({ voiceMatch: value })}
-                >
-                  {t('dub.voice_match_' + value)}
-                </Button>
-              ))}
-            </div>
-          </div>
-        </details>
+        <DubTimingPanel session={session} locked={busy || Boolean(session.recovery)} />
       )}
       <details className="group studio-panel p-3">
         <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium">
@@ -363,14 +263,13 @@ export function DubSetupSidebar({
               },
             ] as const
           ).map((knob) => (
-            <label key={knob.key} className="block space-y-2 text-xs">
-              <span className="flex justify-between">
-                <span>{t('clone.' + knob.label)}</span>
-                <span className="tabular-nums">{session[knob.key] ?? knob.defaultValue}</span>
+            <label key={knob.key} className="flex items-center gap-2 text-xs">
+              <span className="w-16 shrink-0 truncate text-muted-foreground">
+                {t('clone.' + knob.label)}
               </span>
               <input
                 type="range"
-                className="w-full accent-primary"
+                className="min-w-0 flex-1 accent-primary"
                 aria-label={t('clone.' + knob.label)}
                 min={knob.min}
                 max={knob.max}
@@ -383,11 +282,15 @@ export function DubSetupSidebar({
                   })
                 }
               />
+              <span className="w-8 text-end tabular-nums">
+                {session[knob.key] ?? knob.defaultValue}
+              </span>
             </label>
           ))}
-          <label className="block space-y-2 text-xs">
-            <span>{t('dub.style')}</span>
+          <label className="flex items-center gap-2 text-xs">
+            <span className="w-16 shrink-0 truncate text-muted-foreground">{t('dub.style')}</span>
             <Input
+              className="h-8 min-w-0 flex-1"
               value={session.instruct || ''}
               placeholder={t('dub.style_placeholder')}
               disabled={busy || Boolean(session.recovery)}
@@ -407,6 +310,7 @@ export function DubSetupSidebar({
               })
             }
           >
+            <RotateCcwIcon />
             {t('dub.reset')}
           </Button>
         </div>
@@ -420,6 +324,7 @@ export function DubSetupSidebar({
             setAudioOnlyPreview(!audioOnlyPreview);
           }}
         >
+          {audioOnlyPreview ? <FilmIcon /> : <HeadphonesIcon />}
           {t(audioOnlyPreview ? 'dub.watch_video' : 'dub.audio_only_view')}
         </Button>
       )}

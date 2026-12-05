@@ -1,8 +1,20 @@
 import { compareNarration } from './dub-narration';
-import { ArrowRightIcon, CheckIcon, LoaderCircleIcon } from 'lucide-react';
+import {
+  ArrowRightIcon,
+  AudioLinesIcon,
+  CheckIcon,
+  DownloadIcon,
+  FilmIcon,
+  LanguagesIcon,
+  LoaderCircleIcon,
+  MicIcon,
+  TriangleAlertIcon,
+  type LucideIcon,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
+import { DubInfoTip } from './dub-info-tip';
 import { segmentGenInputs } from '@shared/utils/segments';
 import { hasCompleteTranslation } from '@shared/utils/multiLang';
 import type { DubSession } from './dub-session';
@@ -10,6 +22,13 @@ import { dubGenerationKey, dubExportRevision } from './dub-generation-request';
 
 export type DubGuideStep = 'source' | 'voice' | 'text' | 'audio' | 'export';
 const STEPS: DubGuideStep[] = ['source', 'text', 'voice', 'audio', 'export'];
+const STEP_ICONS: Record<DubGuideStep, LucideIcon> = {
+  source: FilmIcon,
+  text: LanguagesIcon,
+  voice: MicIcon,
+  audio: AudioLinesIcon,
+  export: DownloadIcon,
+};
 
 /**
  * Projects generated before guided completion records have no request key.
@@ -108,14 +127,18 @@ export function DubProjectGuide({
 }) {
   const { t } = useTranslation();
   const state = dubGuideState(session, code, staleIds);
+  const done = state.completed.filter(Boolean).length;
+  const progress = t('dub.guide_progress', { amount: done });
+  const blocked = state.nextStep === 'audio' && Boolean(audioBlocked);
+  const continuable = !state.running && (state.nextStep === 'source' || state.nextStep === 'voice');
   return (
     <nav
       aria-label={t('dub.guide_title')}
       className="@container/guide shrink-0 border-b border-border/50 bg-muted/10 pb-3"
     >
       {/* The same height as the Preview and Transcript headers beside it. */}
-      <div className="mb-2 flex min-h-10 flex-wrap items-center justify-between gap-x-2 border-b border-border/50 bg-card/50 px-3 py-1 text-xs">
-        <span role="status" aria-atomic="true" className="text-sm font-semibold">
+      <div className="mb-2 flex min-h-10 items-center gap-1.5 border-b border-border/50 bg-card/50 px-3 py-1 text-xs">
+        <span role="status" aria-atomic="true" className="min-w-0 truncate text-sm font-semibold">
           {state.allComplete ? (
             t('dub.guide_all_done')
           ) : (
@@ -124,100 +147,111 @@ export function DubProjectGuide({
             </>
           )}
         </span>
-        <span className="text-muted-foreground">
-          {t('dub.guide_progress', { amount: state.completed.filter(Boolean).length })}
+        {/* The step's how-to is one hover, focus or tap away. */}
+        {!state.allComplete && <DubInfoTip text={t('dub.guide_' + state.nextStep + '_hint')} />}
+        <span
+          className="ml-auto tabular-nums text-muted-foreground"
+          title={progress}
+          aria-label={progress}
+        >
+          {done}/{STEPS.length}
         </span>
       </div>
-      <ol className="flex flex-col gap-px px-4 @min-[26rem]/guide:flex-row @min-[26rem]/guide:gap-1">
+      {/* One row of step icons: the header already names the next step, and
+          each icon carries its name and state for hover and screen readers. */}
+      <ol className="flex items-start px-4">
         {STEPS.map((step, index) => {
           const done = state.completed[index];
           const current = index === state.next;
+          const Icon = STEP_ICONS[step];
+          const status = t(
+            done
+              ? 'dub.guide_complete'
+              : current
+                ? state.running
+                  ? 'dub.guide_running'
+                  : 'dub.guide_now'
+                : 'dub.guide_pending',
+          );
           return (
-            <li key={step} className="min-w-0 flex-1">
+            <li key={step} className="flex min-w-0 flex-1 items-start last:flex-none">
               <button
                 type="button"
-                aria-label={
-                  t('dub.guide_' + step) +
-                  ' · ' +
-                  t(
-                    done
-                      ? 'dub.guide_complete'
-                      : current
-                        ? state.running
-                          ? 'dub.guide_running'
-                          : 'dub.guide_now'
-                        : 'dub.guide_pending',
-                  )
-                }
-                title={t('dub.guide_' + step)}
+                aria-label={t('dub.guide_' + step) + ' · ' + status}
+                title={t('dub.guide_' + step) + ' · ' + status}
                 onClick={() => onSelect(step)}
                 disabled={
                   disabled || index > state.next || (step === 'audio' && audioActionBlocked)
                 }
                 aria-current={current ? 'step' : undefined}
-                className={cn(
-                  'flex h-full w-full flex-row items-center gap-2 @min-[26rem]/guide:flex-col @min-[26rem]/guide:items-start @min-[34rem]/guide:flex-row @min-[34rem]/guide:items-center @min-[34rem]/guide:gap-1.5 border-s-2 @min-[26rem]/guide:border-s-0 @min-[26rem]/guide:border-b-2 px-1 py-1 text-start text-xs disabled:cursor-default',
-                  done
-                    ? 'border-primary/50'
-                    : current
-                      ? 'border-primary text-primary'
-                      : 'border-transparent text-muted-foreground',
-                )}
+                className="group flex shrink-0 flex-col items-center gap-1 rounded-md text-[10px] outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-default"
               >
                 <span
                   aria-hidden="true"
                   className={cn(
-                    'mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full text-[10px]',
-                    done ? 'bg-emerald-500/20 text-emerald-600 dark:text-emerald-400' : 'bg-muted',
+                    'grid size-7 place-items-center rounded-full border transition-colors',
+                    done
+                      ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400'
+                      : current
+                        ? 'border-primary bg-primary/15 text-primary ring-2 ring-primary/20'
+                        : 'border-border/60 bg-muted/40 text-muted-foreground',
                   )}
                 >
                   {done ? (
-                    <CheckIcon className="size-3" />
+                    <CheckIcon className="size-3.5" />
                   ) : current && state.running ? (
-                    <LoaderCircleIcon className="size-3 animate-spin" />
+                    <LoaderCircleIcon className="size-3.5 animate-spin" />
                   ) : (
-                    index + 1
+                    <Icon className="size-3.5" />
                   )}
                 </span>
-                <span className="min-w-0">
-                  <span className="block break-words font-medium leading-tight">
-                    {t('dub.guide_' + step)}
-                  </span>
-                  <span className="sr-only">
-                    {t(
-                      done
-                        ? 'dub.guide_complete'
-                        : current
-                          ? state.running
-                            ? 'dub.guide_running'
-                            : 'dub.guide_now'
-                          : 'dub.guide_pending',
-                    )}
-                  </span>
+                {/* One word per step; the full name is in the tooltip. */}
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'max-w-16 truncate leading-tight',
+                    current ? 'font-medium text-primary' : 'text-muted-foreground',
+                  )}
+                >
+                  {t('dub.guide_short_' + step)}
                 </span>
               </button>
+              {index < STEPS.length - 1 && (
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    'mx-1 mt-3.5 h-px min-w-2 flex-1',
+                    done ? 'bg-emerald-500/40' : 'bg-border/70',
+                  )}
+                />
+              )}
             </li>
           );
         })}
       </ol>
-      <div className="mt-2 flex items-center gap-2 px-4">
-        <p className="min-w-0 flex-1 text-xs text-muted-foreground">
-          {state.nextStep === 'audio' && audioBlocked
-            ? audioBlocked
-            : t('dub.guide_' + state.nextStep + '_hint')}
-        </p>
-        {!state.running && (state.nextStep === 'source' || state.nextStep === 'voice') && (
-          <Button
-            size="xs"
-            variant="secondary"
-            disabled={disabled}
-            onClick={() => onSelect(state.nextStep)}
-          >
-            {t('dub.guide_continue')}
-            <ArrowRightIcon />
-          </Button>
-        )}
-      </div>
+      {(blocked || continuable) && (
+        <div className="mt-2 flex items-center gap-2 px-4">
+          {blocked && (
+            // Why audio cannot start yet, in full: in batch mode this is the only place.
+            <p className="flex min-w-0 flex-1 items-start gap-1.5 text-xs text-warning">
+              <TriangleAlertIcon aria-hidden="true" className="mt-0.5 size-3.5 shrink-0" />
+              <span className="break-words">{audioBlocked}</span>
+            </p>
+          )}
+          {continuable && (
+            <Button
+              size="xs"
+              variant="secondary"
+              className="ml-auto"
+              disabled={disabled}
+              onClick={() => onSelect(state.nextStep)}
+            >
+              {t('dub.guide_continue')}
+              <ArrowRightIcon />
+            </Button>
+          )}
+        </div>
+      )}
     </nav>
   );
 }

@@ -3,7 +3,14 @@ import { dubGuideState } from './dub-project-guide';
 import { translationTargetCode } from '@/lib/translation-targets';
 import { useId, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ChevronDownIcon, DownloadIcon, FolderOpenIcon, LoaderCircleIcon } from 'lucide-react';
+import {
+  ChevronDownIcon,
+  CircleSlashIcon,
+  DownloadIcon,
+  FolderOpenIcon,
+  LoaderCircleIcon,
+} from 'lucide-react';
+import { DubInfoTip } from './dub-info-tip';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { Switch } from '@/components/ui/switch';
@@ -142,10 +149,13 @@ export function DubExportPanel({ session, disabled }: { session: DubSession; dis
     checked: boolean,
     change: (value: boolean) => void,
     unavailable = false,
+    hint?: string | false,
   ) => (
-    <div key={label} className="flex items-center justify-between gap-3 text-xs">
-      <span>{label}</span>
+    <div key={label} className="flex items-center gap-1.5 text-xs">
+      <span className="min-w-0 truncate">{label}</span>
+      {hint && <DubInfoTip text={hint} />}
       <Switch
+        className="ml-auto"
         aria-label={label}
         checked={checked}
         onCheckedChange={change}
@@ -153,6 +163,16 @@ export function DubExportPanel({ session, disabled }: { session: DubSession; dis
       />
     </div>
   );
+  // Notes about the chosen format sit in its info tip, not under the controls.
+  const formatNotes = [
+    subtitles && t('exportModal.subs_note'),
+    undubbed &&
+      format === 'mp4' &&
+      session.segments.length > 0 &&
+      t('exportModal.undubbed_video_note'),
+  ]
+    .filter(Boolean)
+    .join(' ');
   return (
     <details className="group studio-panel p-3">
       <summary className="flex cursor-pointer list-none items-center gap-2 text-sm font-medium">
@@ -161,7 +181,10 @@ export function DubExportPanel({ session, disabled }: { session: DubSession; dis
         <ChevronDownIcon className="ml-auto size-4 text-muted-foreground transition-transform group-open:rotate-180" />
       </summary>
       <fieldset disabled={locked} className="mt-3 space-y-3">
-        <legend className="mb-2 text-xs text-muted-foreground">{t('exportModal.format')}</legend>
+        <legend className="mb-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+          {t('exportModal.format')}
+          {formatNotes && <DubInfoTip text={formatNotes} />}
+        </legend>
         <div className="flex flex-wrap gap-1">
           {(Object.keys(labels) as DubExportFormat[])
             .filter((value) => value !== 'mp4' || session.inputType === 'video')
@@ -210,10 +233,13 @@ export function DubExportPanel({ session, disabled }: { session: DubSession; dis
         </div>
         {['mp4', 'wav', 'mp3'].includes(format) &&
           !undubbed &&
-          toggle(t('exportModal.bg_audio'), preserveBg, setPreserveBg, backgroundUnavailable)}
-        {backgroundUnavailable && !undubbed && (
-          <p className="text-xs text-muted-foreground">{t('dub.flow_background_no')}</p>
-        )}
+          toggle(
+            t('exportModal.bg_audio'),
+            preserveBg,
+            setPreserveBg,
+            backgroundUnavailable,
+            backgroundUnavailable && t('dub.flow_background_no'),
+          )}
         {['mp4', 'wav', 'mp3'].includes(format) && !undubbed && preserveBg && (
           <div className="space-y-2 text-xs">
             <div className="flex items-center justify-between gap-3">
@@ -250,34 +276,40 @@ export function DubExportPanel({ session, disabled }: { session: DubSession; dis
           </div>
         )}
         {format === 'mp4' &&
-          toggle(t('exportModal.hardsub'), burn && burnAllowed, setBurn, !burnAllowed)}
+          toggle(
+            t('exportModal.hardsub'),
+            burn && burnAllowed,
+            setBurn,
+            !burnAllowed,
+            !burnAllowed && t('exportModal.stretch_subs_note'),
+          )}
         {(['srt', 'vtt'].includes(format) || (format === 'mp4' && burn && burnAllowed)) &&
           toggle(t('exportModal.dual_subs'), dual, setDual)}
-        {format === 'mp4' && burn && burnAllowed && (
-          <>
-            {toggle(t('exportModal.subs_style_karaoke'), karaoke && !dual, setKaraoke, dual)}
-            {dual && (
-              <p className="text-xs text-muted-foreground">{t('exportModal.karaoke_dual_note')}</p>
-            )}
-          </>
-        )}
-        {subtitles && <p className="text-xs text-muted-foreground">{t('exportModal.subs_note')}</p>}
-        {format === 'mp4' && !burnAllowed && (
-          <p className="text-xs text-muted-foreground">{t('exportModal.stretch_subs_note')}</p>
-        )}
-        {undubbed && format === 'mp4' && session.segments.length > 0 && (
-          <p className="text-xs text-muted-foreground">{t('exportModal.undubbed_video_note')}</p>
-        )}
+        {format === 'mp4' &&
+          burn &&
+          burnAllowed &&
+          toggle(
+            t('exportModal.subs_style_karaoke'),
+            karaoke && !dual,
+            setKaraoke,
+            dual,
+            dual && t('exportModal.karaoke_dual_note'),
+          )}
         {!ready && (
-          <p className="text-xs text-muted-foreground">
-            {t(narrationPending ? 'dub.guide_audio_hint' : 'exportModal.nothing_selected')}
+          <p className="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground">
+            <CircleSlashIcon aria-hidden="true" className="size-3.5 shrink-0" />
+            <span className="truncate">
+              {t(narrationPending ? 'dub.guide_audio_hint' : 'exportModal.nothing_selected')}
+            </span>
           </p>
         )}
-        <p className="text-xs text-muted-foreground">{t('dub.export_destination_hint')}</p>
-        <Button className="w-full" disabled={!ready || locked} onClick={() => void save()}>
-          {saving ? <LoaderCircleIcon className="animate-spin" /> : <DownloadIcon />}
-          {t(saving ? 'common.loading' : 'dub.flow_save')}
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button className="flex-1" disabled={!ready || locked} onClick={() => void save()}>
+            {saving ? <LoaderCircleIcon className="animate-spin" /> : <DownloadIcon />}
+            {t(saving ? 'common.loading' : 'dub.flow_save')}
+          </Button>
+          <DubInfoTip text={t('dub.export_destination_hint')} />
+        </div>
       </fieldset>
       {session.lastExport && (
         <div
