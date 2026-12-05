@@ -13,7 +13,7 @@ final class ApplePresentationScreens: XCTestCase {
         XCTAssertTrue(download.isHittable)
         XCTAssertGreaterThanOrEqual(download.frame.height, 44)
         XCTAssertTrue(download.isEnabled)
-        app.tabButton("Settings").tapReady()
+        app.selectTab("Settings")
         let models = app.buttons["Models"]
         for _ in 0..<8 { if models.isHittable { break }; app.swipeUp() }
         models.tapReady()
@@ -35,12 +35,12 @@ final class ApplePresentationScreens: XCTestCase {
         app.launchArguments = ["--ui-smoke", "-AppleLanguages", "(en)"]
         app.launch()
         app.declineConsent()
-        app.tabButton("Dub").tapReady()
+        app.selectTab("Dub")
         app.buttons["dub.languages"].tapReady()
         let french = app.buttons["French"]
         if !french.isHittable {
             let search = app.textFields["search.field"]
-            search.tapReady(); search.typeText("French")
+            search.typeReady("French")
             app.buttons["keyboard.done"].tapReady()
         }
         french.tapReady()
@@ -48,7 +48,7 @@ final class ApplePresentationScreens: XCTestCase {
         app.buttons["Cancel"].tapReady()
         app.buttons["dub.languages"].tapReady()
         let reopenedSearch = app.textFields["search.field"]
-        reopenedSearch.tapReady(); reopenedSearch.typeText("French")
+        reopenedSearch.typeReady("French")
         app.buttons["keyboard.done"].tapReady()
         XCTAssertEqual(app.buttons["French"].value as? String, "Not selected")
         app.buttons["Cancel"].tapReady()

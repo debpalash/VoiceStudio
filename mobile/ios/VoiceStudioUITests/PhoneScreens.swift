@@ -35,7 +35,7 @@ final class PhoneScreens: XCTestCase {
         XCTAssertFalse(app.buttons["speak.generate"].exists)
         app.buttons["BackButton"].tapReady()
         let search = app.textFields["search.field"]
-        app.reveal(search, swipingDown: true); search.tapReady(); search.typeText("Voice 103")
+        app.reveal(search, swipingDown: true); search.typeReady("Voice 103")
         app.buttons["keyboard.done"].tapReady()
         let last = app.buttons["gallery.preset.kokoro-multi-int8.102"]
         XCTAssertTrue(last.waitForExistence(timeout: uiReadyTimeout)); app.reveal(last); last.tapReady()
@@ -52,14 +52,14 @@ final class PhoneScreens: XCTestCase {
         let gallery = app.buttons["home.gallery"]; app.reveal(gallery); gallery.tapReady()
         XCTAssertTrue(app.staticTexts["The Librarian"].waitForExistence(timeout: uiReadyTimeout))
         let search = app.textFields["search.field"]
-        search.tapReady(); search.typeText("Thalia"); app.buttons["keyboard.done"].tapReady()
+        search.typeReady("Thalia"); app.buttons["keyboard.done"].tapReady()
         XCTAssertTrue(app.staticTexts["Thalia"].waitForExistence(timeout: uiReadyTimeout))
         let use = app.buttons["Use voice"]; app.reveal(use); use.tapReady()
         let dialog = app.alerts.firstMatch
         XCTAssertTrue(dialog.waitForExistence(timeout: uiReadyTimeout))
         XCTAssertTrue(dialog.buttons["I have permission"].exists)
         dialog.buttons["Cancel"].tapReady()
-        app.reveal(search, swipingDown: true); search.tapReady(); search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue,count: 6)+"The Librarian")
+        app.reveal(search, swipingDown: true); search.typeReady(String(repeating: XCUIKeyboardKey.delete.rawValue,count: 6)+"The Librarian")
         app.buttons["keyboard.done"].tapReady()
         let recipe = app.buttons["gallery.community.use.feat_00_the_librarian"]
         app.reveal(recipe); recipe.tapReady()
@@ -81,7 +81,7 @@ final class PhoneScreens: XCTestCase {
     @MainActor func testFirstUseOffersSpeechSetupWithoutLosingTheDraft() {
         let app = launch()
         let editor = app.textViews["speak.text"]
-        editor.tapReady(); editor.typeText("My first speech draft.")
+        editor.typeReady("My first speech draft.")
         app.buttons["keyboard.done"].tapReady()
         let download = app.buttons["models.get"]
         XCTAssertTrue(download.isHittable)
@@ -105,7 +105,7 @@ final class PhoneScreens: XCTestCase {
     }
     @MainActor func testDictationExplainsSetupBeforeInvitingRecording() {
         let app = launch()
-        app.tabButton("Dictate").tapReady()
+        app.selectTab("Dictate")
         XCTAssertTrue(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@", "Download a model (")).firstMatch.waitForExistence(timeout: uiReadyTimeout))
         XCTAssertFalse(app.staticTexts["Tap to start"].exists)
         XCTAssertFalse(app.buttons["dictate.record"].isEnabled)
@@ -120,9 +120,9 @@ final class PhoneScreens: XCTestCase {
     @MainActor func testRememberedComputerChoiceFallsBackWhileUnpaired() {
         let app = launch(extra: ["-run-on.speak","computer","-run-on.clone","computer","-run-on.dub","computer"])
         XCTAssertTrue(app.buttons["models.get"].exists)
-        app.tabButton("Voices").tapReady(); app.buttons["voices.create"].tapReady()
+        app.selectTab("Voices"); app.buttons["voices.create"].tapReady()
         XCTAssertTrue(app.buttons["models.get"].waitForExistence(timeout: uiReadyTimeout)); app.buttons["Cancel"].tapReady()
-        app.tabButton("Dub").tapReady()
+        app.selectTab("Dub")
         XCTAssertTrue(app.buttons["Choose video or audio"].waitForExistence(timeout: uiReadyTimeout))
         XCTAssertFalse(app.textFields["dub.source_url"].exists)
     }
@@ -132,7 +132,7 @@ final class PhoneScreens: XCTestCase {
         app.buttons["Voice"].tapReady()
         XCTAssertTrue(app.navigationBars["Voice"].waitForExistence(timeout: uiReadyTimeout))
         let search = app.textFields["search.field"]
-        XCTAssertTrue(search.waitForExistence(timeout: uiReadyTimeout)); search.tapReady(); search.typeText("Voice 103")
+        XCTAssertTrue(search.waitForExistence(timeout: uiReadyTimeout)); search.typeReady("Voice 103")
         app.buttons["choice.option.102"].tapReady()
         XCTAssertEqual(app.buttons["Voice"].value as? String,"Voice 103")
         app.buttons["Models"].tapReady(); app.buttons["choice.option.kitten-mini-en-fp16"].tapReady()
@@ -141,7 +141,7 @@ final class PhoneScreens: XCTestCase {
         XCTAssertFalse(app.buttons["choice.option.102"].exists)
     }
     @MainActor func testUnpairedCloneShowsModelGateAndConsent() {
-        let app = launch(); app.tabButton("Voices").tapReady(); app.buttons["voices.create"].tapReady()
+        let app = launch(); app.selectTab("Voices"); app.buttons["voices.create"].tapReady()
         XCTAssertTrue(app.textFields["voices.clone.name"].waitForExistence(timeout: uiReadyTimeout))
         XCTAssertTrue(app.buttons["models.get"].exists)
         XCTAssertTrue(app.switches["I have permission"].exists)
@@ -149,7 +149,7 @@ final class PhoneScreens: XCTestCase {
         XCTAssertFalse(app.staticTexts["This task currently runs on your paired computer."].exists)
     }
     @MainActor func testUnpairedDubKeepsSetupVisibleAndRequiresInput() {
-        let app = launch(); app.tabButton("Dub").tapReady()
+        let app = launch(); app.selectTab("Dub")
         XCTAssertTrue(app.buttons["Choose video or audio"].waitForExistence(timeout: uiReadyTimeout))
         for label in ["Choose video or audio", "dub.languages", "Voice", "models.get"] {
             XCTAssertTrue(app.buttons[label].isHittable, label)
@@ -161,7 +161,7 @@ final class PhoneScreens: XCTestCase {
         XCTAssertFalse(app.textFields["dub.source_url"].exists)
     }
     @MainActor func testModelsTermsRequireExplicitUncheckedConsent() {
-        let app = launch(); app.tabButton("Settings").tapReady(); app.buttons["Models"].tapReady()
+        let app = launch(); app.selectTab("Settings"); app.buttons["Models"].tapReady()
         let licence = app.buttons["model.licence.kitten-mini-en-fp16"]
         XCTAssertTrue(licence.waitForExistence(timeout: uiReadyTimeout)); licence.tapReady()
         let accept = app.buttons["models.accept"]
@@ -192,14 +192,14 @@ final class PhoneScreens: XCTestCase {
         XCTAssertTrue(app.buttons["models.accept"].waitForExistence(timeout: uiReadyTimeout))
         XCTAssertFalse(app.buttons["models.accept"].isEnabled)
         app.buttons["Close"].tapReady()
-        app.tabButton("Dub").tapReady()
+        app.selectTab("Dub")
         XCTAssertEqual(app.buttons.matching(identifier: "models.get").count, 1)
         XCTAssertTrue(app.buttons["models.open"].label.contains("3 downloads"))
         XCTAssertFalse(app.staticTexts["NOASSERTION"].exists)
         XCTAssertFalse(app.navigationBars.buttons["Settings"].exists)
     }
     @MainActor func testPaletteSelectionAndDictationActionsClearTheTabBar() {
-        let app = launch(); app.tabButton("Dictate").tapReady()
+        let app = launch(); app.selectTab("Dictate")
         let navigation = ["Home", "Voices", "Dub", "Dictate", "Settings"].map { app.tabButton($0) }
         for identifier in ["dictate.copy", "dictate.share"] {
             let action = app.buttons[identifier]
@@ -209,7 +209,7 @@ final class PhoneScreens: XCTestCase {
                 XCTAssertFalse(action.frame.intersects(tab.frame), "Dictation action overlaps navigation")
             }
         }
-        app.tabButton("Settings").tapReady()
+        app.selectTab("Settings")
         app.buttons["settings.palette.light"].tapReady()
         let studio = app.buttons["choice.option.default"]
         XCTAssertTrue(studio.waitForExistence(timeout: uiReadyTimeout)); XCTAssertEqual(studio.value as? String, "Selected")
@@ -218,7 +218,7 @@ final class PhoneScreens: XCTestCase {
         XCTAssertEqual(app.buttons["choice.option.canopy"].value as? String, "Selected")
     }
     @MainActor func testConnectAndPrivacyKeepDetailsCollapsed() {
-        let app = launch(); app.tabButton("Settings").tapReady()
+        let app = launch(); app.selectTab("Settings")
         XCTAssertFalse(app.staticTexts.containing(NSPredicate(format: "label BEGINSWITH %@","On-device tasks send nothing")).firstMatch.exists)
         app.buttons["settings.connect"].tapReady()
         XCTAssertTrue(app.buttons["Scan QR code"].exists)
@@ -282,7 +282,7 @@ final class PhoneScreenshotTour: XCTestCase {
         guard app.selectTab("Settings") else { return }
         openSettingsPage(app.buttons["settings.connect"], destination: app.buttons["Enter address"], app)
         app.buttons["Enter address"].tapReady()
-        let address = app.textFields["connect.url"]; address.tapReady(); address.typeText("http://127.0.0.1:3900")
+        let address = app.textFields["connect.url"]; address.typeReady("http://127.0.0.1:3900")
         app.buttons["keyboard.done"].tapReady(); app.buttons["connect.submit"].tapReady(); app.openSpeak()
         XCTAssertTrue(app.textViews["speak.text"].waitForExistence(timeout: uiReadyTimeout)); capture("Speak-computer",app)
         for tab in ["Voices","Dub","Dictate"] { guard app.selectTab(tab) else { return }; capture(tab+"-computer",app) }

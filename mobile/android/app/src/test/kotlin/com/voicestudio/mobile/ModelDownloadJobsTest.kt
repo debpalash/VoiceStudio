@@ -284,10 +284,8 @@ class ModelDownloadJobsTest {
         val policy=app.assets.open("diagnostics.json").bufferedReader(Charsets.UTF_8).use {com.voicestudio.mobile.network.DiagnosticPolicy(it.readText())}
         val reporter=com.voicestudio.mobile.network.DiagnosticReports(directory,policy,
             com.voicestudio.mobile.network.DiagnosticDestination("fixture","https://collector.invalid","https://app.invalid"),"1.0.0",transport=transport)
-        val field=com.voicestudio.mobile.data.AutomaticDiagnostics::class.java.getDeclaredField("reporter").apply {isAccessible=true}
-        val previous=field.get(com.voicestudio.mobile.data.AutomaticDiagnostics)
         val entered=java.util.concurrent.CountDownLatch(1);val release=java.util.concurrent.CountDownLatch(1)
-        reporter.load();field.set(com.voicestudio.mobile.data.AutomaticDiagnostics,reporter)
+        reporter.load();val seam=com.voicestudio.mobile.data.AutomaticDiagnostics.useReporterForTesting(reporter)
         try {
             if(startEnabled)reporter.setConsent(true)
             ModelDownloadJobs.enqueue(app,model,false)
@@ -317,7 +315,7 @@ class ModelDownloadJobsTest {
             assertEquals("A terminal download must retain its starting consent",expected,bodies.size)
             assertTrue(bodies.none {it.contains("private catalogue detail")})
         }finally{
-            release.countDown();field.set(com.voicestudio.mobile.data.AutomaticDiagnostics,previous)
+            release.countDown();seam.close()
             reporter.close();directory.deleteRecursively()
         }
     }

@@ -24,7 +24,7 @@ final class ScreenshotTour: XCTestCase {
         let address = app.textFields["connect.url"]
         XCTAssertTrue(address.waitForExistence(timeout: uiReadyTimeout))
         shot(app, "03-connect")
-        address.tapReady(); address.typeText("http://127.0.0.1:3900")
+        address.typeReady("http://127.0.0.1:3900")
         shot(app, "03a-connect-keyboard")
         if app.buttons["keyboard.done"].waitForExistence(timeout: 3) { app.buttons["keyboard.done"].tapReady() }
         app.swipeUp()
@@ -35,7 +35,7 @@ final class ScreenshotTour: XCTestCase {
         XCTAssertTrue(editor.waitForExistence(timeout: uiReadyTimeout))
         XCTAssertEqual(editor.label, "Type what you want to hear…")
         shot(app, "04-speak")
-        editor.tapReady(); editor.typeText("Hello from the VoiceStudio iPhone app.")
+        editor.typeReady("Hello from the VoiceStudio iPhone app.")
         shot(app, "05-speak-keyboard")
         if app.buttons["keyboard.done"].waitForExistence(timeout: 3) { app.buttons["keyboard.done"].tapReady() }
         let engine = app.buttons["speak.engine"]

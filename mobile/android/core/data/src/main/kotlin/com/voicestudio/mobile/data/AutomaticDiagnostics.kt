@@ -229,7 +229,21 @@ object AutomaticDiagnostics {
 
     // Retention permits OFF during IO, but a partially loaded grant cannot
     // authorize intake or a new task's observation before load succeeds.
-    private fun captureReporter(): DiagnosticReports? = reporter?.takeUnless { initialization?.blocksCapture == true }
+    private fun captureReporter(): DiagnosticReports? =
+        testReporter ?: reporter?.takeUnless { initialization?.blocksCapture == true }
+
+    @Volatile private var testReporter: DiagnosticReports? = null
+    /**
+     * Test seam: captures and consent observations go to [reports] alone until the
+     * returned handle closes. Tests share this process-wide object, and any test
+     * that runs the real Application starts its startup load, whose loads and
+     * retries would otherwise block capture or replace the reporter mid-test.
+     */
+    fun useReporterForTesting(reports: DiagnosticReports): AutoCloseable {
+        val previous = testReporter
+        testReporter = reports
+        return AutoCloseable { testReporter = previous }
+    }
 
     /** A failure is projected immediately; no Error, message or params are retained. */
     fun captureFailure(error: Throwable, stage: String = "other", engineID: String? = null) {
