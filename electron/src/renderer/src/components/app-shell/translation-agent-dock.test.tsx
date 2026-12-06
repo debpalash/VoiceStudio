@@ -45,6 +45,32 @@ it('shows original and validated translation after completion until dismissed', 
   fireEvent.click(screen.getByRole('button', { name: 'common.close' }));
   expect(translationActivity.state.runs).toHaveLength(0);
 });
+it('counts the lines that are back and marks the ones being translated', () => {
+  const id = startTranslationRun({
+    ...request,
+    rows: [
+      { id: 'a', source: 'Hello' },
+      { id: 'b', source: 'Goodbye' },
+      { id: 'c', source: 'Later' },
+    ],
+  });
+  updateTranslationRun(id, {
+    rows: [
+      { id: 'a', source: 'Hello', text: 'Hola' },
+      { id: 'b', source: 'Goodbye' },
+      { id: 'c', source: 'Later' },
+    ],
+    active: { from: 1, to: 2 },
+  });
+  render(<TranslationAgentDock />);
+  expect(Number(screen.getByRole('progressbar').getAttribute('aria-valuenow'))).toBeCloseTo(
+    33.3,
+    0,
+  );
+  const states = screen.getAllByRole('listitem').map((item) => item.dataset.state);
+  expect(states).toEqual(['done', 'active', 'pending']);
+  expect(screen.getByText('Hola')).toBeVisible();
+});
 it('retries failed work only in its original project', () => {
   const retry = vi.fn().mockResolvedValue(true);
   const id = startTranslationRun({ ...request, retry });

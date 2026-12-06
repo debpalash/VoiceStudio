@@ -454,9 +454,17 @@ scrollbar shows only while the list scrolls. Choosing a
 translator selects it without starting a run; choosing an engine also makes it the app's
 translation engine. Dubbing presents Agent and the active Google, Argos, NLLB
 or API engine as separate translator choices;
-Fast, Autofit and Cinematic remain quality choices for engine translation. The selected agent receives the complete ordered
+Fast, Autofit and Cinematic remain quality choices for engine translation. The selected agent receives the ordered
 dialogue, glossary, dialect and per-segment speech budget as untrusted data, returns a strict
-id-preserving translation, and never receives repository or filesystem write access. Google,
+id-preserving translation, and never receives repository or filesystem write access. A script
+longer than 20 lines goes to the agent in batches of about 20, each with the four lines before it
+(already translated) for continuity, so progress is the lines that are really back: the
+translation dock counts them, shows a percentage and the time left at the pace so far, and lists
+every line as done, in progress or waiting. Before the first batch returns the bar sweeps rather
+than sitting empty, and a note appears only once the agent has printed nothing for 30 seconds.
+If a batch fails, Retry with the same agent, language, instructions and glossary sends only the
+lines that had not come back; a cancelled run starts again from the first line.
+While the dock is on screen the Dubbing footer does not repeat its status and Cancel. Google,
 Argos, NLLB and configured API translators run from the same Translate button. Every translate entry point honors the chosen translator. Agent translations use the same reviewable segment fields and, during generation, reuse the
 bounded measured-speech loop to rewrite only timing misses before rerendering. Timing-fit provenance
 is stored per target language, so every translated track keeps that behavior after language switches

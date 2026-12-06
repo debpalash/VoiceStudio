@@ -42,9 +42,18 @@ describe('packaged app repair sessions', () => {
   });
   it('classifies plain-text provider failures a CLI prints on stderr (#4356)', () => {
     const cases: Array<[string, string]> = [
-      ['ERROR: unexpected status 401 Unauthorized: Your login has expired', 'AgentAuthenticationError'],
-      ['stream error: exceeded retry limit, last status: 429 Too Many Requests', 'AgentRateLimitError'],
-      ["error: The 'gpt-x' model is not supported when using Codex with a ChatGPT account.", 'AgentModelError'],
+      [
+        'ERROR: unexpected status 401 Unauthorized: Your login has expired',
+        'AgentAuthenticationError',
+      ],
+      [
+        'stream error: exceeded retry limit, last status: 429 Too Many Requests',
+        'AgentRateLimitError',
+      ],
+      [
+        "error: The 'gpt-x' model is not supported when using Codex with a ChatGPT account.",
+        'AgentModelError',
+      ],
       ['Error: model_not_found', 'AgentModelError'],
       ['Not logged in', 'AgentAuthenticationError'],
       ['Your login has expired. Run `codex login`.', 'AgentAuthenticationError'],
@@ -217,6 +226,30 @@ describe('packaged app repair sessions', () => {
     expect(prompt).toContain('es-MX');
     expect(prompt).toContain('Warm, conversational; preserve jokes.');
     expect(prompt).toContain('VoiceStudio');
+  });
+
+  it('sends earlier lines as context to keep, not as work to return', () => {
+    const base = {
+      agent: 'codex' as const,
+      purpose: 'translate' as const,
+      targetLanguage: 'Spanish',
+      segments: [{ id: 'line-21', sourceText: 'See you there', start: 0, end: 2 }],
+    };
+    const prompt = dubTranslationPrompt({
+      ...base,
+      context: [{ sourceText: 'Meet me at the dock', text: 'Nos vemos en el muelle' }],
+    });
+    expect(prompt).toContain('never return its entries');
+    const payload = JSON.parse(prompt.slice(prompt.lastIndexOf('{"precedingContext"')));
+    expect(payload.precedingContext).toEqual([
+      { sourceText: 'Meet me at the dock', text: 'Nos vemos en el muelle' },
+    ]);
+    expect(payload.segments.map((row: { id: string }) => row.id)).toEqual(['line-21']);
+    // Without context the prompt is what it always was.
+    expect(dubTranslationPrompt(base)).not.toContain('precedingContext');
+    expect(() =>
+      dubTranslationPrompt({ ...base, context: Array(9).fill({ sourceText: 'a', text: 'b' }) }),
+    ).toThrow('Invalid translation context');
   });
 
   it('parses a strict translation from plain and streamed agent output', () => {

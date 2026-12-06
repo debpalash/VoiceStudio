@@ -5,6 +5,8 @@ import type { TtsReadinessBlocker } from '@/hooks/use-tts-readiness';
 import { cancelDub, type DubSession } from './dub-session';
 import { DubProgressDetails, useElapsedSeconds } from './dub-progress-details';
 import { useStickyOpen } from '@/hooks/use-sticky-open';
+import { useStore } from '@tanstack/react-store';
+import { translationActivity, translationDock } from './translation-activity';
 
 export interface DubActionFooterProps {
   session: DubSession;
@@ -38,6 +40,15 @@ export function DubActionFooter({
   const { t } = useTranslation();
   const [detailsOpen, toggleDetails] = useStickyOpen('voicestudio.dub-progress-open');
   const elapsed = useElapsedSeconds(busy);
+  const dockShown = useStore(translationDock, (state) => state.visible);
+  const agentTranslating = useStore(translationActivity, (state) =>
+    state.runs.some(
+      (run) =>
+        run.status === 'running' && run.purpose === 'translate' && run.jobId === session.jobId,
+    ),
+  );
+  // The translation dock just below already shows this run's status, progress and Cancel.
+  if (busy && dockShown && agentTranslating && session.phase === 'translating') return null;
   return (
     <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border/50 px-4 py-2">
       {busy ? (
