@@ -292,7 +292,11 @@ describe('Linux ROCm install dependency selection', () => {
     },
   );
 
-  it.each([['linux', 'rocm'], ['linux', 'cpu'], ['win32', 'cpu']] as const)(
+  it.each([
+    ['linux', 'rocm'],
+    ['linux', 'cpu'],
+    ['win32', 'cpu'],
+  ] as const)(
     'cleans CUDA packages after an interrupted switch away from %s/%s',
     async (platform, variant) => {
       const f = await setup('fresh');
@@ -709,7 +713,8 @@ describe('packaged runtime setup', () => {
     const { bundle, project } = await fixture();
     const patch = join(project, '..', '.python', 'cpython-3.11.16-test-none');
     await mkdir(join(patch, 'bin'), { recursive: true });
-    const python = process.platform === 'win32' ? join(patch, 'python.exe') : join(patch, 'bin', 'python3');
+    const python =
+      process.platform === 'win32' ? join(patch, 'python.exe') : join(patch, 'bin', 'python3');
     await writeFile(python, '');
     const run = vi.fn(async (_command: string, args: string[]) => {
       if (args[0] === 'python' && args[1] === 'install') {
@@ -2023,12 +2028,14 @@ describe('outdated Visual C++ runtime behind a native import crash (#3293)', () 
     await expect(failure).rejects.toThrow(/"faster_whisper".*14\.23\.27820\.0.*Visual C\+\+/s);
   });
 
-  const dllInit = (dir = 'C:\\x') => () =>
-    Object.assign(new Error('Runtime setup exited with code 1'), {
-      code: 1,
-      stdout: 'VOICESTUDIO_IMPORT=fastapi\nVOICESTUDIO_IMPORT=faster_whisper\n',
-      stderr: `OSError: [WinError 1114] A dynamic link library (DLL) initialization routine failed. Error loading "${dir}\\torch\\lib\\c10.dll" or one of its dependencies.`,
-    });
+  const dllInit =
+    (dir = 'C:\\x') =>
+    () =>
+      Object.assign(new Error('Runtime setup exited with code 1'), {
+        code: 1,
+        stdout: 'VOICESTUDIO_IMPORT=fastapi\nVOICESTUDIO_IMPORT=faster_whisper\n',
+        stderr: `OSError: [WinError 1114] A dynamic link library (DLL) initialization routine failed. Error loading "${dir}\\torch\\lib\\c10.dll" or one of its dependencies.`,
+      });
 
   it('matches WinError 1114 even when the runtime path is very long (#4230)', async () => {
     const { bundle, project } = await fixture();
@@ -2125,7 +2132,9 @@ describe('retryTransientDownload (#3882)', () => {
     const controller = new AbortController();
     controller.abort();
     const sync = vi.fn().mockResolvedValue(undefined);
-    await expect(retryTransientDownload(sync, controller.signal)).rejects.toBe(controller.signal.reason);
+    await expect(retryTransientDownload(sync, controller.signal)).rejects.toBe(
+      controller.signal.reason,
+    );
     expect(sync).not.toHaveBeenCalled();
   });
 
@@ -2133,6 +2142,17 @@ describe('retryTransientDownload (#3882)', () => {
     const sync = vi.fn().mockRejectedValueOnce(gateway).mockResolvedValue(undefined);
     const { retryTransientDownload } = await import('./runtime-project');
     await retryTransientDownload(sync, signal(), undefined, [1, 1], noWait);
+    expect(sync).toHaveBeenCalledTimes(2);
+  });
+
+  it('retries when uv times out reading a wheel body', async () => {
+    const timeout = Object.assign(new Error('Runtime setup exited with code 1'), {
+      stderr:
+        'Failed to download distribution due to network timeout. Try increasing UV_HTTP_TIMEOUT (current value: 900s).',
+    });
+    const sync = vi.fn().mockRejectedValueOnce(timeout).mockResolvedValue(undefined);
+    const { retryTransientDownload } = await import('./runtime-project');
+    await retryTransientDownload(sync, signal(), undefined, [1], noWait);
     expect(sync).toHaveBeenCalledTimes(2);
   });
 

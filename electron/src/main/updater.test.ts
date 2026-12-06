@@ -14,6 +14,7 @@ const mocks = vi.hoisted(() => {
     writeFileSync: vi.fn((_path: string, data: string) => {
       disk.file = data;
     }),
+    existsSync: vi.fn((_path: string) => true),
   };
   const autoUpdater = {
     autoDownload: true,
@@ -122,6 +123,8 @@ describe('DesktopUpdater', () => {
     mocks.autoUpdater.channel = '';
     mocks.autoUpdater.disableDifferentialDownload = false;
     vi.clearAllMocks();
+    mocks.fs.existsSync.mockReset();
+    mocks.fs.existsSync.mockReturnValue(true);
     mocks.autoUpdater.checkForUpdates.mockResolvedValue(undefined);
     mocks.autoUpdater.downloadUpdate.mockResolvedValue(undefined);
     mocks.trusted.mockReturnValue(true);
@@ -566,6 +569,84 @@ describe('DesktopUpdater', () => {
       expect(mocks.autoUpdater.setFeedURL).not.toHaveBeenCalled();
       expect(mocks.autoUpdater.checkForUpdates).not.toHaveBeenCalled();
     } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  test('a packaged Linux install without apt-get never starts the deb updater', async () => {
+    const platform = vi.spyOn(process, 'platform', 'get').mockReturnValue('linux');
+    vi.stubEnv('APPIMAGE', '');
+    mocks.fs.existsSync.mockReturnValue(false);
+    try {
+      const updater = new DesktopUpdater();
+      expect(updater.snapshot()).toMatchObject({
+        status: 'unsupported',
+        unsupportedReason: 'package-manager',
+      });
+      await updater.check();
+      await updater.download();
+      updater.install();
+      expect(mocks.autoUpdater.setFeedURL).not.toHaveBeenCalled();
+      expect(mocks.autoUpdater.checkForUpdates).not.toHaveBeenCalled();
+      expect(mocks.autoUpdater.downloadUpdate).not.toHaveBeenCalled();
+      expect(mocks.autoUpdater.quitAndInstall).not.toHaveBeenCalled();
+    } finally {
+      platform.mockRestore();
+      vi.unstubAllEnvs();
+    }
+  });
+
+  test('apt-get on a non-Debian host still does not start the deb updater', async () => {
+    const platform = vi.spyOn(process, 'platform', 'get').mockReturnValue('linux');
+    vi.stubEnv('APPIMAGE', '');
+    mocks.fs.existsSync.mockImplementation((path: string) => String(path).endsWith('apt-get'));
+    try {
+      const updater = new DesktopUpdater();
+      expect(updater.snapshot()).toMatchObject({
+        status: 'unsupported',
+        unsupportedReason: 'package-manager',
+      });
+      await updater.check();
+      updater.install();
+      expect(mocks.autoUpdater.quitAndInstall).not.toHaveBeenCalled();
+      expect(mocks.autoUpdater.checkForUpdates).not.toHaveBeenCalled();
+    } finally {
+      platform.mockRestore();
+      vi.unstubAllEnvs();
+    }
+  });
+
+  test('an AppImage keeps the in-app updater when apt-get is absent', async () => {
+    const platform = vi.spyOn(process, 'platform', 'get').mockReturnValue('linux');
+    vi.stubEnv('APPIMAGE', '/opt/VoiceStudio.AppImage');
+    mocks.fs.existsSync.mockReturnValue(false);
+    try {
+      const updater = new DesktopUpdater();
+      expect(updater.snapshot().unsupportedReason).toBeUndefined();
+      await updater.check();
+      expect(mocks.autoUpdater.setFeedURL).toHaveBeenCalled();
+      expect(mocks.autoUpdater.checkForUpdates).toHaveBeenCalledOnce();
+    } finally {
+      platform.mockRestore();
+      vi.unstubAllEnvs();
+    }
+  });
+
+  test('a Debian-family install with apt-get still uses the in-app updater', async () => {
+    const platform = vi.spyOn(process, 'platform', 'get').mockReturnValue('linux');
+    vi.stubEnv('APPIMAGE', '');
+    mocks.fs.existsSync.mockImplementation(
+      (path: string) => String(path).endsWith('debian_version') || String(path).endsWith('apt-get'),
+    );
+    try {
+      const updater = new DesktopUpdater();
+      expect(updater.snapshot()).toMatchObject({ status: 'idle' });
+      expect(updater.snapshot().unsupportedReason).toBeUndefined();
+      await updater.check();
+      expect(mocks.autoUpdater.setFeedURL).toHaveBeenCalled();
+      expect(mocks.autoUpdater.checkForUpdates).toHaveBeenCalledOnce();
+    } finally {
+      platform.mockRestore();
       vi.unstubAllEnvs();
     }
   });
@@ -1144,6 +1225,8 @@ describe('background download and install on quit', () => {
     mocks.disk.file = undefined;
     mocks.app.isPackaged = true;
     vi.clearAllMocks();
+    mocks.fs.existsSync.mockReset();
+    mocks.fs.existsSync.mockReturnValue(true);
     mocks.autoUpdater.checkForUpdates.mockResolvedValue(undefined);
     mocks.autoUpdater.downloadUpdate.mockResolvedValue(undefined);
   });

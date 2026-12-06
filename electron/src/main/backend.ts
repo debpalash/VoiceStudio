@@ -1673,6 +1673,7 @@ export class BackendSupervisor extends EventEmitter<{
               unsupported: isUnsupportedPlatform(),
               rocmNotYetInstalled,
               cancelled: this.setupCancelled,
+              interrupted,
             });
             // Name what is wrong with an existing runtime before acting on it,
             // so a rebuild that does not help still says why (BROKEN_VENV).
