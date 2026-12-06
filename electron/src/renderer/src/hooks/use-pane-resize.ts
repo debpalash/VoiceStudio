@@ -50,11 +50,14 @@ export function usePaneResize({
     }
   });
   const width = Math.max(minimum, Math.min(preferred ?? defaultWidth, limit));
+  // The width on screen, when CSS may fit the pane differently: what the
+  // separator announces, so arrow keys move from the value users hear.
+  const [shown, setShown] = useState<number | undefined>(undefined);
   // Re-checked after every render: a pane that remounts elsewhere (Dubbing's
   // dock and grid) is measured in its new place, not the one it left.
   const watched = useRef<{ host: HTMLElement | null; key: string; stop: () => void } | null>(null);
   useLayoutEffect(() => {
-    const key = [enabled, maximum, minimum, reserve, storageKey].join('|');
+    const key = [enabled, maximum, minimum, rendered, reserve, storageKey].join('|');
     if (watched.current?.host === host.current && watched.current?.key === key) return;
     watched.current?.stop();
     watched.current = { host: host.current, key, stop: () => {} };
@@ -66,13 +69,16 @@ export function usePaneResize({
       parent = parent.parentElement;
     if (!enabled || !parent) return;
     const measured = parent;
+    const pane = rendered ? host.current : null;
     const measure = () => {
       lastAvailable.set(storageKey, measured.clientWidth);
       setAvailable(measured.clientWidth);
+      if (pane) setShown(Math.round(pane.getBoundingClientRect().width) || undefined);
     };
     measure();
     const observer = new ResizeObserver(measure);
     observer.observe(measured);
+    if (pane) observer.observe(pane);
     watched.current.stop = () => observer.disconnect();
   });
   useLayoutEffect(
@@ -107,7 +113,7 @@ export function usePaneResize({
     'aria-orientation': 'vertical',
     'aria-valuemin': minimum,
     'aria-valuemax': limit,
-    'aria-valuenow': width,
+    'aria-valuenow': (rendered && shown) || width,
     'aria-keyshortcuts': 'Home',
     onPointerDown: (event) => {
       if (event.button !== 0) return;

@@ -125,3 +125,23 @@ it('measures a pane again when it remounts in another parent', () => {
   view.rerender(<Pane where="large" />);
   expect(limit).toBe(1300);
 });
+
+it('announces the width on screen when CSS fits the pane, without making it custom', () => {
+  vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(2000);
+  vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+    width: 1392,
+  } as DOMRect);
+  let now = 0;
+  function Pane() {
+    const resize = usePaneResize({ storageKey: 'test.pane-fitted', side: 'left', rendered: true });
+    now = Number(resize.separatorProps['aria-valuenow']);
+    return (
+      <div>
+        <section ref={resize.host as React.RefObject<HTMLElement>} />
+      </div>
+    );
+  }
+  render(<Pane />);
+  expect(now).toBe(1392);
+  expect(localStorage.getItem('test.pane-fitted')).toBeNull();
+});
