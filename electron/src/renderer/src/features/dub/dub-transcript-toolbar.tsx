@@ -190,7 +190,7 @@ export function DubTranscriptToolbar({
           <span className="hidden @min-[44rem]/script:inline">{t('projects.all')}</span>
         </Button>
         <Button
-          size="sm"
+          size="icon-sm"
           variant="ghost"
           aria-label={t('segmentEditing.undo')}
           title={t('segmentEditing.undo')}
@@ -198,10 +198,9 @@ export function DubTranscriptToolbar({
           onClick={undoDubEdit}
         >
           <Undo2Icon />
-          <span className="hidden @min-[66rem]/script:inline">{t('segmentEditing.undo')}</span>
         </Button>
         <Button
-          size="sm"
+          size="icon-sm"
           variant="ghost"
           aria-label={t('segmentEditing.redo')}
           title={t('segmentEditing.redo')}
@@ -209,7 +208,6 @@ export function DubTranscriptToolbar({
           onClick={redoDubEdit}
         >
           <Redo2Icon />
-          <span className="hidden @min-[66rem]/script:inline">{t('segmentEditing.redo')}</span>
         </Button>
         {failedTranslationCount > 0 && code && (
           <Button
@@ -228,44 +226,13 @@ export function DubTranscriptToolbar({
             })}
           </Button>
         )}
-        <Button
-          size="sm"
-          variant={pasteTranslationOpen ? 'secondary' : 'ghost'}
-          disabled={busy || Boolean(session.recovery) || !code}
-          aria-expanded={pasteTranslationOpen}
-          aria-label={t('dub.paste_translation_btn')}
-          title={t('dub.paste_translation_btn')}
-          onClick={() => {
-            setPasteTranslationOpen((open) => !open);
-            setGlossaryOpen(false);
-          }}
-        >
-          <ClipboardPasteIcon />
-          <span className="hidden @min-[47rem]/script:inline">
-            {t('dub.paste_translation_btn')}
-          </span>
-        </Button>
-        <Button
-          size="sm"
-          variant={glossaryOpen ? 'secondary' : 'ghost'}
-          disabled={busy || Boolean(session.recovery) || !code || !session.jobId}
-          aria-expanded={glossaryOpen}
-          aria-label={glossaryLabel}
-          title={glossaryLabel}
-          onClick={() => {
-            setGlossaryOpen((open) => !open);
-            setPasteTranslationOpen(false);
-          }}
-        >
-          <BookOpenIcon />
-          <span className="hidden @min-[55rem]/script:inline">{glossaryLabel}</span>
-        </Button>
         <Menu.Root>
           <Menu.Trigger
             disabled={busy || Boolean(session.recovery)}
             aria-label={t('segmentEditing.more')}
             className={buttonVariants({
-              variant: 'ghost',
+              // Lit while one of its panels (pasted translation, glossary) is open.
+              variant: pasteTranslationOpen || glossaryOpen ? 'secondary' : 'ghost',
               size: 'icon-sm',
             })}
           >
@@ -278,6 +245,30 @@ export function DubTranscriptToolbar({
           <Menu.Portal>
             <Menu.Positioner sideOffset={6} align="end" className="z-50">
               <Menu.Popup className="min-w-52 rounded-lg border border-border bg-popover p-1 text-popover-foreground shadow-lg outline-none">
+                {/* Occasional tools live here so the row keeps to what is used on every line. */}
+                <Menu.Item
+                  disabled={!code}
+                  onClick={() => {
+                    setPasteTranslationOpen((open) => !open);
+                    setGlossaryOpen(false);
+                  }}
+                  className="flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-disabled:opacity-40 data-highlighted:bg-accent"
+                >
+                  <ClipboardPasteIcon className="size-4" />
+                  {t('dub.paste_translation_btn')}
+                </Menu.Item>
+                <Menu.Item
+                  disabled={!code || !session.jobId}
+                  onClick={() => {
+                    setGlossaryOpen((open) => !open);
+                    setPasteTranslationOpen(false);
+                  }}
+                  className="flex cursor-default items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-disabled:opacity-40 data-highlighted:bg-accent"
+                >
+                  <BookOpenIcon className="size-4" />
+                  {glossaryLabel}
+                </Menu.Item>
+                <Menu.Separator className="mx-1 my-1 h-px bg-border" />
                 <Menu.Item
                   disabled={!session.jobId || Boolean(session.narration?.enabled)}
                   onClick={() =>

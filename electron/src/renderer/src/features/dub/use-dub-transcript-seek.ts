@@ -4,6 +4,7 @@ import type { CueBounds } from './dub-cue-playback';
 import type { DubSegment, DubSession } from './dub-session';
 import { cuePlaybackBounds } from './dub-cue-playback';
 import { requestPlaybackSeek } from '@/lib/audio/playback-clock';
+import { flash, prefersReducedMotion } from '@/lib/motion';
 
 export interface DubTranscriptSeekInput {
   session: DubSession;
@@ -39,6 +40,8 @@ export function useDubTranscriptSeek({
     if (!hasMonitor || !canSeekPreview) return;
     const bounds = cueRangeForTrack(preview, segment);
     if (!bounds) return;
+    // The picture marks the jump, so the eye ties the line to the frame.
+    flash(document.querySelector('[data-slot="dub-monitor-picture"]'), 500);
     requestPlaybackSeek(playbackSource, bounds.start, {
       track: preview,
       mediaSource: source,
@@ -51,10 +54,26 @@ export function useDubTranscriptSeek({
     if (index < 0) return;
     setSelectedSegmentId(id);
     if (seek) seekToSegment(session.segments[index]);
-    // CSS smooth scrolling can interrupt distant jumps as virtual rows are measured.
-    requestAnimationFrame(() =>
-      segmentVirtualizer.scrollToIndex(index, { align: 'center', behavior: 'instant' }),
-    );
+    requestAnimationFrame(() => {
+      const scroller = segmentVirtualizer.scrollElement;
+      const find = () =>
+        scroller?.querySelector<HTMLElement>(`[data-dub-row-id=${JSON.stringify(id)}]`);
+      const row = find();
+      // A line already on the page glides to the middle and lights up.
+      if (scroller && row && typeof scroller.scrollTo === 'function' && !prefersReducedMotion()) {
+        const box = scroller.getBoundingClientRect();
+        const rect = row.getBoundingClientRect();
+        scroller.scrollTo({
+          top: scroller.scrollTop + rect.top - box.top - (box.height - rect.height) / 2,
+          behavior: 'smooth',
+        });
+        flash(row);
+        return;
+      }
+      // A distant one jumps: smooth scrolling is interrupted as virtual rows are measured.
+      segmentVirtualizer.scrollToIndex(index, { align: 'center', behavior: 'instant' });
+      requestAnimationFrame(() => flash(find()));
+    });
   };
   const openCueOptions = (id: string) => {
     setExpandedSegmentId(id);

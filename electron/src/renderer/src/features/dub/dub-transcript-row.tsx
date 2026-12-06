@@ -33,6 +33,17 @@ import { DubLengthBudget, DubReviewMark } from './dub-review-controls';
 import { reviewScope } from './dub-review';
 import { useSpeakerLabel } from './dub-speaker-names';
 
+const solo = new WeakMap<readonly DubSegment[], boolean>();
+/** One speaker says every line, so naming it on each row tells the reader nothing. */
+function soloCast(segments: readonly DubSegment[]) {
+  let value = solo.get(segments);
+  if (value === undefined) {
+    value = new Set(segments.map((segment) => segment.speaker_id || '')).size <= 1;
+    solo.set(segments, value);
+  }
+  return value;
+}
+
 export function DubTranscriptRow({
   busy,
   code,
@@ -102,6 +113,11 @@ export function DubTranscriptRow({
   const speechReady = readySpeechIds.has(segment.id);
   const issueSeverity = issueSeverities.get(segment.id);
   const speakerName = useSpeakerLabel(session.jobId, segment.speaker_id || '');
+  // A one-speaker project on automatic voices shows the label only on the row in hand.
+  const quietLabel =
+    soloCast(session.segments) &&
+    (!segment.profile_id || segment.profile_id.startsWith('auto:')) &&
+    expandedSegmentId !== segment.id;
   return (
     <article
       data-dub-row-id={segment.id}
@@ -164,7 +180,13 @@ export function DubTranscriptRow({
                 expandedSegmentId === segment.id && 'rotate-180',
               )}
             />
-            <span className="truncate">
+            <span
+              className={cn(
+                'truncate',
+                quietLabel &&
+                  'opacity-0 transition-opacity group-hover/segment:opacity-100 group-focus-within/segment:opacity-100',
+              )}
+            >
               {speakerName || t('clone.voice_source')} &middot;{' '}
               {profiles.data?.find((profile) => profile.id === segment.profile_id)?.name ||
                 (segment.profile_id?.startsWith('auto:') ? t('clone.auto') : segment.profile_id) ||
