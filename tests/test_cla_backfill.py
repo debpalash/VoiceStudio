@@ -40,3 +40,43 @@ def test_one_failure_does_not_stop_the_others():
 
     assert backfill.backfill(FakeGitHub(), check, "https://github.com", pause=0) == [2]
     assert seen == [1, 2, 3]
+
+
+
+def test_the_scheduled_pass_checks_only_pull_requests_that_changed():
+    """Statuses written after the pull request last changed are current; anything
+    else (newer edits, a pending or missing result) is checked again."""
+    class Changed(FakeGitHub):
+        def paginate(self, path, limit=None):
+            return [{"number": n, "head": {"sha": f"sha{n}"}, "updated_at": "2026-12-06T11:00:00Z"} for n in (1, 2, 3, 4)]
+
+        def get(self, path):
+            return {
+                "/repos/debpalash/VoiceStudio/commits/sha1/statuses?per_page=100":
+                    [{"context": "CLA", "state": "success", "created_at": "2026-12-06T12:00:00Z"}],
+                "/repos/debpalash/VoiceStudio/commits/sha2/statuses?per_page=100":
+                    [{"context": "CLA", "state": "success", "created_at": "2026-12-06T10:00:00Z"}],
+                "/repos/debpalash/VoiceStudio/commits/sha3/statuses?per_page=100":
+                    [{"context": "CLA", "state": "pending", "created_at": "2026-12-06T12:00:00Z"}],
+                "/repos/debpalash/VoiceStudio/commits/sha4/statuses?per_page=100":
+                    [{"context": "Commit identity policy", "state": "success", "created_at": "2026-12-06T12:00:00Z"}],
+            }[path]
+
+    seen = []
+    backfill.backfill(Changed(), lambda gh, name, event, url: seen.append(event["pull_request"]["number"]),
+                      "https://github.com", pause=0, changed_only=True)
+    assert seen == [2, 3, 4]
+
+
+
+def test_one_unreadable_status_does_not_stop_the_scheduled_pass():
+    class Flaky(FakeGitHub):
+        def get(self, path):
+            if "/sha2/" in path:
+                raise RuntimeError("502")
+            return []
+
+    seen = []
+    failed = backfill.backfill(Flaky(), lambda gh, name, event, url: seen.append(event["pull_request"]["number"]),
+                               "https://github.com", pause=0, changed_only=True)
+    assert failed == [2] and seen == [1, 3]

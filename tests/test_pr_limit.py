@@ -52,11 +52,11 @@ def test_maintainers_and_bots_are_exempt():
         assert not limit.is_exempt(association, "User")
 
 
-def test_the_workflow_runs_on_owner_request_without_event_data_in_scripts():
+def test_the_workflow_runs_on_schedule_or_owner_request_without_event_data_in_scripts():
     text = (ROOT / ".github/workflows/pr-limit.yml").read_text(encoding="utf-8")
     workflow = yaml.safe_load(text)
     on = workflow.get("on", workflow.get(True))
-    assert set(on) == {"workflow_dispatch"}
+    assert set(on) == {"workflow_dispatch", "schedule"}
     step = workflow["jobs"]["limit"]["steps"][1]
     assert "${{" not in step["run"]
     assert set(step["env"]) == {"GITHUB_TOKEN"}
@@ -94,3 +94,31 @@ def test_runs_queue_one_at_a_time_so_one_author_never_loses_too_many():
     their own and leave one open; one queue serializes them without dropping any."""
     workflow = yaml.safe_load((ROOT / ".github/workflows/pr-limit.yml").read_text(encoding="utf-8"))
     assert workflow["concurrency"] == {"group": "pr-limit", "cancel-in-progress": False, "queue": "max"}
+
+
+def test_the_scheduled_sweep_closes_only_the_newest_beyond_each_outsiders_limit(tmp_path, monkeypatch):
+    import json
+
+    module = _script()
+
+    def pr(number, login, association="CONTRIBUTOR", kind="User"):
+        return {"number": number, "user": {"login": login, "type": kind}, "author_association": association}
+
+    pulls = [pr(1, "a"), pr(2, "a"), pr(3, "b"), pr(4, "a"), pr(5, "a"),
+             pr(6, "owner", "OWNER"), pr(7, "owner", "OWNER"), pr(8, "owner", "OWNER"),
+             pr(9, "bot", kind="Bot"), pr(10, "bot", kind="Bot"), pr(11, "bot", kind="Bot")]
+    closed = []
+
+    def api(method, path, token, body=None):
+        if method == "PATCH":
+            closed.append(int(path.rsplit("/", 1)[1]))
+        return pulls if "state=open" in path else None
+
+    monkeypatch.setattr(module, "_api", api)
+    event = tmp_path / "event.json"
+    event.write_text(json.dumps({"schedule": "12-59/15 * * * *"}), encoding="utf-8")
+    for key, value in {"GITHUB_TOKEN": "t", "GITHUB_REPOSITORY": "o/r", "GITHUB_EVENT_NAME": "schedule",
+                       "GITHUB_EVENT_PATH": str(event)}.items():
+        monkeypatch.setenv(key, value)
+    assert module.main() == 0
+    assert sorted(closed) == [4, 5]  # "a" keeps #1 and #2; "b", the owner and bots are untouched

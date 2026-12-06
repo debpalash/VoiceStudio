@@ -151,10 +151,10 @@ def test_shipped_hash_list_is_digests_only():
     assert all(re.fullmatch(r"[0-9a-f]{64}", e) for e in entries)
 
 
-def test_workflow_runs_main_policy_on_owner_request_with_privileged_status():
-    """Owners start it for one pull request; the policy always comes from main."""
+def test_workflow_runs_main_policy_on_schedule_or_owner_request_with_privileged_status():
+    """A timer or an owner starts it; the policy always comes from main."""
     wf = yaml.load(WORKFLOW.read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
-    assert set(wf["on"]) == {"workflow_dispatch"}
+    assert set(wf["on"]) == {"workflow_dispatch", "schedule"}
     assert set(wf["on"]["workflow_dispatch"]["inputs"]) == {"pr"}
     assert wf["permissions"] == {"contents": "read", "pull-requests": "read", "statuses": "write"}
     (job,) = wf["jobs"].values()
@@ -428,7 +428,7 @@ def test_failed_evaluation_resolves_the_required_status(
     assert "run the commit identity workflow again" in description.lower(), description
 
 
-def test_identity_policy_refuses_to_run_on_any_event_but_an_owner_request(
+def test_identity_policy_refuses_to_run_on_a_pull_request_event(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
     spec = importlib.util.spec_from_file_location("identity_check", IDENTITY_CHECK)
@@ -438,5 +438,38 @@ def test_identity_policy_refuses_to_run_on_any_event_but_an_owner_request(
     event_file.write_text(json.dumps({"pull_request": {"number": 7}}), encoding="utf-8")
     monkeypatch.setenv("GITHUB_EVENT_NAME", "pull_request_target")
     monkeypatch.setenv("GITHUB_EVENT_PATH", str(event_file))
-    with pytest.raises(RuntimeError, match="owner starts it"):
+    with pytest.raises(RuntimeError, match="runs only from main"):
         module.main()
+
+
+def test_the_scheduled_sweep_checks_only_changed_pull_requests_and_survives_a_failure(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    spec = importlib.util.spec_from_file_location("identity_check", IDENTITY_CHECK)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    fresh = {"state": "success", "context": module.STATUS_CONTEXT, "created_at": "2026-12-06T12:00:00Z"}
+    pulls = [{"number": n, "head": {"sha": f"{n}" * 40}, "updated_at": "2026-12-06T11:00:00Z"} for n in (1, 2, 3)]
+    pulls[1]["updated_at"] = "2026-12-06T13:00:00Z"  # edited after its result
+
+    class FakeGitHub:
+        repo = "o/r"
+
+        def paginate(self, path: str, limit: int | None = None) -> list:
+            return pulls
+
+        def get(self, path: str) -> list:
+            return [] if path.startswith("/repos/o/r/commits/3") else [fresh]
+
+    checked: list[int] = []
+
+    def check(gh: object, event: dict) -> bool:
+        checked.append(event["pull_request"]["number"])
+        if event["pull_request"]["number"] == 2:
+            raise RuntimeError("fetch failed")
+        return True
+
+    resolved: list[int] = []
+    monkeypatch.setattr(module, "resolve_failed_evaluation", lambda gh, event: resolved.append(event["pull_request"]["number"]))
+    assert module.sweep(FakeGitHub(), check) == [2]
+    assert checked == [2, 3] and resolved == [2]
