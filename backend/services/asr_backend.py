@@ -32,6 +32,7 @@ import os
 import re
 import contextlib
 import contextvars
+import functools
 import threading
 import time
 import weakref
@@ -582,6 +583,22 @@ def has_recognition_timestamps(result: dict, *, segments=None) -> bool:
     return valid(result.get("segments")) and (segments is None or valid(segments))
 
 
+def _sever_ct2_pipeline(obj) -> None:
+    """Detach the CTranslate2 model/VAD/tokenizer a whisper pipeline holds.
+
+    The pipeline objects can sit in reference cycles (or be pinned by a late
+    caller), so clearing their attributes lets the CT2 model free even then (#4672).
+    """
+    if obj is None:
+        return
+    for attr in ("model", "vad_model", "tokenizer", "feature_extractor"):
+        try:
+            if getattr(obj, attr, None) is not None:
+                setattr(obj, attr, None)
+        except Exception:  # noqa: BLE001 — slots/read-only: best effort
+            pass
+
+
 class ASRBackend(ABC):
     id: str = "base"
     display_name: str = "Base ASR"
@@ -876,7 +893,51 @@ def forced_align(segments: list, audio, language_code: str, device: str | None =
     return segments
 
 
-class WhisperXBackend(ASRBackend):
+class _TranscribeLease:
+    """Defer a destructive unload until the last running request is done (#4672).
+
+    The idle release can fire while a request is mid-decode; clearing the model
+    then would fail it. ``unload()`` on a leased instance only marks it, and the
+    last request to finish performs it.
+    """
+
+    _lease_lock = threading.Lock()
+    _lease_active = 0
+    _lease_unload_pending = False
+
+    def unload_when_idle(self) -> None:
+        with _TranscribeLease._lease_lock:
+            if self._lease_active:
+                self._lease_unload_pending = True
+                return
+        self.unload()
+
+
+def _leased(fn):
+    """Run a transcribe method under the instance's lease, keeping its signature."""
+
+    @functools.wraps(fn)
+    def wrapper(self, *args, **kwargs):
+        with _TranscribeLease._lease_lock:
+            self._lease_active += 1
+        try:
+            return fn(self, *args, **kwargs)
+        finally:
+            with _TranscribeLease._lease_lock:
+                self._lease_active -= 1
+                run = self._lease_active == 0 and self._lease_unload_pending
+                if run:
+                    self._lease_unload_pending = False
+            if run:
+                try:
+                    self.unload()
+                except Exception:  # noqa: BLE001 — cleanup must not fail the request
+                    logger.warning("deferred ASR unload failed", exc_info=True)
+
+    return wrapper
+
+
+class WhisperXBackend(_TranscribeLease, ASRBackend):
     id = "whisperx"
     display_name = "WhisperX (faster-whisper + wav2vec2 forced alignment)"
     # Windows HIP heavy pipelines remain gated pending MIOpen validation.
@@ -1278,6 +1339,7 @@ class WhisperXBackend(ASRBackend):
     def supports_translation(self) -> bool:
         return whisper_checkpoint_translates(self._model_name)
 
+    @_leased
     def transcribe(self, audio_path: str, *, word_timestamps: bool = True,
                    language: str | None = None, task: str = "transcribe") -> dict:
         self._ensure_asr()
@@ -1336,7 +1398,9 @@ class WhisperXBackend(ASRBackend):
         }
 
     def unload(self) -> None:
-        self._asr = None
+        asr, self._asr = self._asr, None
+        _sever_ct2_pipeline(asr)
+        del asr
         release_align_models()
         import gc
         gc.collect()
@@ -1350,7 +1414,7 @@ class WhisperXBackend(ASRBackend):
 # ── Faster-Whisper (cross-platform fallback) ────────────────────────────────
 
 
-class FasterWhisperBackend(ASRBackend):
+class FasterWhisperBackend(_TranscribeLease, ASRBackend):
     id = "faster-whisper"
     display_name = "Faster-Whisper (CTranslate2 — Linux/Windows/macOS)"
     # ROCm is admitted dynamically only for the checked Windows HIP binary.
@@ -1519,6 +1583,7 @@ class FasterWhisperBackend(ASRBackend):
     def supports_translation(self) -> bool:
         return whisper_checkpoint_translates(self._model_name)
 
+    @_leased
     def transcribe(self, audio_path: str, *, word_timestamps: bool = True,
                    language: str | None = None, initial_prompt: str | None = None,
                    temperature: float | None = None,
@@ -1622,9 +1687,12 @@ class FasterWhisperBackend(ASRBackend):
 
         if unload_isolated(self):
             return
-        self._model = None
+        model, self._model = getattr(self, "_model", None), None
         # The batched wrapper and its cache key both reference the model; drop
         # them too or the CUDA weights outlive the unload.
+        _sever_ct2_pipeline(getattr(self, "_batched_pipe", None))
+        _sever_ct2_pipeline(model)
+        del model
         self._batched_pipe = None
         self._batched_for = None
         self._asr = None  # harmless if a subclass ever used it; keeps idempotence
@@ -3875,6 +3943,11 @@ def _release_shared_transcription_state(released: ASRBackend) -> None:
                 capture = _capture_backend
             if not isinstance(capture, MLXWhisperBackend):
                 released.unload()
+        else:
+            # CTranslate2 (WhisperX / faster-whisper) keeps its weights outside
+            # torch's allocator and only returns them when the model object is
+            # freed. Merely dropping the instance left them resident (#4672).
+            (getattr(released, "unload_when_idle", None) or released.unload)()
     except Exception:  # noqa: BLE001 — a failed release must not fail the caller
         logger.warning("releasing transcription state failed", exc_info=True)
 
