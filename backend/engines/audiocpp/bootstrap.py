@@ -184,7 +184,10 @@ _PKG_BIN_DIR: Path = Path(__file__).parent / "bin"
 
 # Recommended (asset filename, sha256) per platform slug, from the digests
 # GitHub publishes for the v0.9.7 release assets. Windows and Linux use the
-# vendor-neutral Vulkan build, which also exposes the native CPU backend.
+# vendor-neutral Vulkan build, which also exposes the native CPU backend. Linux
+# uses the portable build: the plain one is built for newer CPU instructions
+# and dies with an illegal instruction on some processors (checked: an Intel
+# i9-13900HX, v0.9.4 and v0.9.7).
 # Upstream publishes the macOS builds under the Metal package name. No
 # linux-aarch64 prebuilt exists in v0.9.7.
 _ASSETS: dict[str, tuple[str, str]] = {
@@ -193,8 +196,8 @@ _ASSETS: dict[str, tuple[str, str]] = {
         "cb0ba56ec98371c535703a1f2b86ea295a1298edfcd6aadb3d6d1fd468d992be",
     ),
     "linux-x64": (
-        "audio-v0.9.7-bin-ubuntu-x64-vulkan.tar.gz",
-        "9c4ea3808d17492eb3e9ba19aca185ea800d186d91139fc241db7ae5ed2feb96",
+        "audio-v0.9.7-bin-ubuntu-x64-vulkan-portable.tar.gz",
+        "31b238ae41289fd72829fd0bf83c0813eef9e4ba99dcb407baf64161875eb91a",
     ),
     "darwin-arm64": (
         "audio-v0.9.7-bin-macos-arm64-metal.tar.gz",
@@ -207,7 +210,7 @@ _ASSETS: dict[str, tuple[str, str]] = {
 }
 _ASSET_SIZES = {
     "windows-x64": 88_370_681,
-    "linux-x64": 109_599_328,
+    "linux-x64": 87_567_326,
     "darwin-arm64": 42_090_031,
     "darwin-x64": 44_567_786,
 }

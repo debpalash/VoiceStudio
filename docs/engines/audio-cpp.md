@@ -84,7 +84,8 @@ For a user-managed runtime:
 
 1. Download the v0.9.7 prebuilt for your platform from
    [audio.cpp releases](https://github.com/0xShug0/audio.cpp/releases/tag/v0.9.7)
-   and extract it. Use the Vulkan archive on Windows or Linux for broad GPU
+   and extract it. Use the Vulkan archive on Windows, or the `vulkan-portable` one on
+   Linux (the plain Linux build stops with an illegal instruction on some CPUs), for broad GPU
    support, the CPU archive when Vulkan is unavailable, or the matching CUDA
    archive on Windows for NVIDIA. A Windows CUDA install needs both the
    `bin-…-cuda…` and matching `cudart-…-cuda…` archives extracted into the
@@ -102,7 +103,7 @@ For a user-managed runtime:
    | `audio-v0.9.7-bin-windows-x64-cuda13.3.zip` | `151c940ec23a0cfa1b6daba554f086bc4e232762095350c6f519c104b30125c7` |
    | `audio-v0.9.7-cudart-windows-x64-cuda13.3.zip` | `09da3ba1498629ffd21a085ae14d66cc191f3c80faec30307a04301419da74b0` |
    | `audio-v0.9.7-bin-ubuntu-x64-cpu.tar.gz` | `6d6069c2a14dab9f128476b3e440147678cf5a96a48f22f6889ce605aff9bb57` |
-   | `audio-v0.9.7-bin-ubuntu-x64-vulkan.tar.gz` | `9c4ea3808d17492eb3e9ba19aca185ea800d186d91139fc241db7ae5ed2feb96` |
+   | `audio-v0.9.7-bin-ubuntu-x64-vulkan-portable.tar.gz` | `31b238ae41289fd72829fd0bf83c0813eef9e4ba99dcb407baf64161875eb91a` |
    | `audio-v0.9.7-bin-macos-arm64-metal.tar.gz` | `10a56675e169c68a3c61fbf87d9243e3cb549352e74babc919cdf93ab86f215f` |
    | `audio-v0.9.7-bin-macos-x64-metal.tar.gz` | `0f9a802e43ac100f62704e50858c2d1373b4e7d4803c0f1f7cbdc3485ae3779c` |
 
