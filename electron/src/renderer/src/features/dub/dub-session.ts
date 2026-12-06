@@ -982,7 +982,13 @@ export function editDubSegments(ids: ReadonlySet<string>, value: Partial<DubSegm
 export function mergeDubSpeakers(from: string, into: string) {
   if (!from || !into || from === into) return;
   const current = dubSession.state.segments;
-  const voice = current.find((item) => item.speaker_id === into && item.profile_id)?.profile_id;
+  // The kept speaker's voice, Default ('') included: merged lines take it, so
+  // one speaker never speaks in two voices. Unknown only if it has no lines.
+  const voiceOf = (items: { speaker_id?: string; profile_id?: string }[] | undefined) =>
+    items?.find((item) => item.speaker_id === into);
+  const target =
+    voiceOf(current) ?? current.map((segment) => voiceOf(segment.merge_parts)).find(Boolean);
+  const voice = target ? target.profile_id || '' : undefined;
   let changed = false;
   // A merged line keeps who said which part, in its edited and original
   // parts alike; both move to the kept speaker and take its voice, so a later
@@ -991,7 +997,7 @@ export function mergeDubSpeakers(from: string, into: string) {
     parts?.some((part) => part.speaker_id === from)
       ? parts.map((part) =>
           part.speaker_id === from
-            ? { ...part, speaker_id: into, ...(voice ? { profile_id: voice } : {}) }
+            ? { ...part, speaker_id: into, ...(voice !== undefined ? { profile_id: voice } : {}) }
             : part,
         )
       : parts;
@@ -1009,7 +1015,7 @@ export function mergeDubSpeakers(from: string, into: string) {
     };
     if (!moves) return moved;
     moved.speaker_id = into;
-    if (!voice || voice === segment.profile_id) return moved;
+    if (voice === undefined || voice === (segment.profile_id || '')) return moved;
     const recast = invalidateQc({ ...moved, profile_id: voice });
     delete recast.sync_ratio;
     delete recast.fit_status;

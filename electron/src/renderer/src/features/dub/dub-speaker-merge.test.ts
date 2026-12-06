@@ -80,3 +80,32 @@ it('moves the removed speaker out of a merged line’s parts, edited and origina
     dubSession.setState(() => prior);
   }
 });
+
+it('gives merged lines the kept speaker’s Default voice, not their old one', () => {
+  const prior = dubSession.state;
+  try {
+    const part = {
+      speaker_id: 'Speaker 2',
+      profile_id: 'auto:Speaker 2',
+      textStart: 0,
+      textEnd: 1,
+    };
+    dubSession.setState((state) => ({
+      ...state,
+      jobId: 'merge-default',
+      phase: 'editing',
+      recovery: null,
+      segments: [
+        line('a', 'Speaker 1', { profile_id: '' }),
+        line('b', 'Speaker 2', { fit_status: { status: 'fits' }, merge_parts: [part] }),
+      ],
+    }));
+    mergeDubSpeakers('Speaker 2', 'Speaker 1');
+    const b = dubSession.state.segments[1];
+    expect([b.speaker_id, b.profile_id]).toEqual(['Speaker 1', '']);
+    expect(b.merge_parts?.[0]).toMatchObject({ speaker_id: 'Speaker 1', profile_id: '' });
+    expect(b.fit_status).toBeUndefined();
+  } finally {
+    dubSession.setState(() => prior);
+  }
+});
