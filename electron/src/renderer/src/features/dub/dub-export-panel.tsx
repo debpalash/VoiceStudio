@@ -1,7 +1,9 @@
 import { dubPreservesBackground } from './dub-flow-state';
 import { dubGuideState } from './dub-project-guide';
 import { translationTargetCode } from '@/lib/translation-targets';
-import { useId, useRef, useState } from 'react';
+import { useId } from 'react';
+import { Store } from '@tanstack/store';
+import { useStore } from '@tanstack/react-store';
 import { useTranslation } from 'react-i18next';
 import {
   AudioLinesIcon,
@@ -54,6 +56,13 @@ const FORMAT_ICONS: Record<DubExportFormat, LucideIcon> = {
   clips: ScissorsIcon,
 };
 
+
+/** The export being saved (one at a time) and its error, per project. */
+export const dubExportJob = new Store<{
+  jobId: string | null | undefined;
+  saving: boolean;
+  error: string | null;
+}>({ jobId: null, saving: false, error: null });
 export function DubExportPanel({ session, disabled }: { session: DubSession; disabled: boolean }) {
   const { t } = useTranslation();
   const preferences = session.exportOptions || {};
@@ -82,9 +91,13 @@ export function DubExportPanel({ session, disabled }: { session: DubSession; dis
   const setKaraoke = (karaoke: boolean) => setDubExportPreferences({ karaoke });
   const bitrate = preferences.bitrate || '192';
   const setBitrate = (bitrate: string) => setDubExportPreferences({ bitrate });
-  const [saving, setSaving] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const pending = useRef(false);
+  // The save outlives the panel: closing the Export dropdown unmounts it while
+  // the file may still be rendering, so its lock and result live outside.
+  const job = useStore(dubExportJob);
+  const saving = job.saving;
+  const error = job.jobId === session.jobId ? job.error : null;
+  const setError = (message: string | null) =>
+    dubExportJob.setState((state) => ({ ...state, jobId: session.jobId, error: message }));
   const tracks = ['original', ...session.tracks];
   const selected = tracks.filter((code) => !excluded.includes(code));
   // Before any dub, the transcript still exports: as subtitles, or burned into
@@ -121,10 +134,8 @@ export function DubExportPanel({ session, disabled }: { session: DubSession; dis
     clips: t('exportModal.pkg_clips_title'),
   };
   const save = async () => {
-    if (!ready || locked || pending.current) return;
-    pending.current = true;
-    setSaving(true);
-    setError(null);
+    if (!ready || locked || dubExportJob.state.saving) return;
+    dubExportJob.setState(() => ({ jobId: session.jobId, saving: true, error: null }));
     try {
       if (undubbed && (transcript || format === 'mp4'))
         await syncDubTranscript(
@@ -162,8 +173,7 @@ export function DubExportPanel({ session, disabled }: { session: DubSession; dis
     } catch (error) {
       setError(describeError(error));
     } finally {
-      pending.current = false;
-      setSaving(false);
+      dubExportJob.setState((state) => ({ ...state, saving: false }));
     }
   };
   const toggle = (
