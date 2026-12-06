@@ -198,7 +198,11 @@ Its recipe and build instructions live in
 
 The Git-package launcher sets `VOICESTUDIO_DISABLE_UPDATER=1` so `pacman`
 handles application updates. Set the same variable for other package-managed
-installs. Model and Python runtime setup remain explicit in the app.
+installs. A packaged app that is not an AppImage also leaves updates to the
+package manager when `apt-get` is missing or the system is not Debian-family,
+so the AUR `voicestudio-bin` package does not ask to run `apt-get` as root.
+The AppImage still updates itself. Model and Python runtime setup remain
+explicit in the app.
 
 ### Nix / NixOS
 
