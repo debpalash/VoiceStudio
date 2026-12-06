@@ -21,7 +21,7 @@ import { argosPackInstall } from './argos-packs';
 import { type DubGuideStep } from './dub-project-guide';
 import { useLayoutEffect } from 'react';
 
-import { GUIDE_PANES, openDubInspector } from './dub-inspector';
+import { guidePane, openDubInspector } from './dub-inspector';
 import { setDubExportOpen } from './dub-export-popover';
 
 export interface DubWorkflowActionsInput {
@@ -189,7 +189,9 @@ export function useDubWorkflowActions({
     }
     setSidebarCollapsed(false);
     // Open the step's inspector pane in the same render, so the scroll below finds it visible.
-    const pane = GUIDE_PANES[step];
+    // With voices ready but no script yet, Voice points at the narration switch,
+    // which lives in the Text pane.
+    const pane = guidePane(step, guide);
     if (pane) openDubInspector(pane);
     setGuideDestination(step);
   };

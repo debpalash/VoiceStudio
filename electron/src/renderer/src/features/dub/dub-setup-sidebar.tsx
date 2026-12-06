@@ -109,7 +109,7 @@ export function DubSetupSidebar({
   const { t } = useTranslation();
   const locked = busy || Boolean(session.recovery);
   const speakers = castSpeakers(session.segments).length;
-  useInspectorFollowsGuide(guide.nextStep, guide.running);
+  useInspectorFollowsGuide(guide.nextStep, guide.running, guide);
   return (
     <SecondarySidebar
       title={t('dubWorkspace.title')}

@@ -35,17 +35,33 @@ export const GUIDE_PANES: Partial<Record<DubGuideStep, DubInspectorTab>> = {
 };
 
 /**
+ * The pane a guide step opens. With voices ready but no script yet, the Voice
+ * step points at the narration switch, which lives in the Text pane.
+ */
+export const guidePane = (
+  step: DubGuideStep,
+  guide: { voiceReady?: boolean; scriptReady?: boolean } = {},
+): DubInspectorTab | undefined =>
+  step === 'voice' && guide.voiceReady && !guide.scriptReady ? 'text' : GUIDE_PANES[step];
+
+/**
  * The inspector follows the guide: when the next step settles on a new one,
  * its pane opens. A running job only borrows a step (an import counts as
  * "source" while it runs), so it moves nothing and its result stays in view.
  */
-export function useInspectorFollowsGuide(step: DubGuideStep, running = false) {
+export function useInspectorFollowsGuide(
+  step: DubGuideStep,
+  running = false,
+  guide: { voiceReady?: boolean; scriptReady?: boolean } = {},
+) {
   const followed = useRef<DubGuideStep | null>(null);
   useEffect(() => {
     if (running || step === followed.current) return;
     followed.current = step;
-    const pane = GUIDE_PANES[step];
+    const pane = guidePane(step, guide);
     if (pane) openDubInspector(pane);
+    // The step settling is what moves the pane; readiness only picks which one.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [step, running]);
 }
 
