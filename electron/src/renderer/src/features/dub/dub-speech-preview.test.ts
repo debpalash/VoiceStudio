@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
-import { segmentAuditionRequest } from './dub-speech-preview';
+import { segmentAuditionRequest, speechPreviewKey } from './dub-speech-preview';
+import { dubGenerationKey } from './dub-generation-request';
 import type { DubSession } from './dub-session';
 
 const segment = {
@@ -41,4 +42,18 @@ it('reads saved takes back without synthesizing', () => {
   expect(
     segmentAuditionRequest({ ...base, saved: true, savedUrl: '/dub/speech-preview/x' }).path,
   ).toBe('/dub/speech-preview/x');
+});
+
+it('keeps audio ready when only edge whitespace changes (#4617)', () => {
+  const spaced = { ...segment, text: ' Hello ' };
+  const edited = { ...session, segments: [spaced] };
+  expect(speechPreviewKey(spaced, edited)).toBe(speechPreviewKey(segment, session));
+  expect(dubGenerationKey(edited, 'English', 'en')).toBe(
+    dubGenerationKey(session, 'English', 'en'),
+  );
+  const changed = { ...segment, text: 'Hello there' };
+  expect(speechPreviewKey(changed, session)).not.toBe(speechPreviewKey(segment, session));
+  expect(dubGenerationKey({ ...session, segments: [changed] }, 'English', 'en')).not.toBe(
+    dubGenerationKey(session, 'English', 'en'),
+  );
 });

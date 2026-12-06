@@ -1889,6 +1889,8 @@ Windows or another program refused access to the port, often a reserved range
 
 ## Settings → Updates says "This build cannot update itself"
 
+On Linux, AUR and other repackaged installs update through the system package manager. The in-app updater supports AppImage and official `.deb` installs owned by dpkg with the Debian package tools available.
+
 Self-update needs the `app-update.yml` file that release installers ship in the app's resources folder. A custom, repackaged or locally built app without it used to fail with `ENOENT … app-update.yml` when you pressed Download; it now says so and offers no download. Install a release build from the [Releases page](https://github.com/debpalash/VoiceStudio/releases/latest) (or a beta from the same page) to get updates.
 
 ## Backend exits with an illegal instruction on an older CPU

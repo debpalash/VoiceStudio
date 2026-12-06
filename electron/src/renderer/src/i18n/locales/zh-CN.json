@@ -1433,7 +1433,7 @@
     "shortcut_reset": "重置为默认值",
     "updater_desktop": "更新程序仅在桌面应用程序中运行。",
     "updater_development": "开发版本中无法使用更新。",
-    "updater_package_manager": "更新由你的软件包管理器提供。",
+    "updater_package_manager": "请使用系统的软件包管理器更新 VoiceStudio。",
     "updater_no_config": "此构建无法自行更新。请从 GitHub 安装发布版本以获取更新。",
     "updater_store": "更新由应用商店提供。",
     "mcp_title": "MCP 语音绑定",

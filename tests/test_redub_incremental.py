@@ -606,3 +606,12 @@ def test_blank_short_segment_skips_language_validation(patched_generate, monkeyp
         {"start": 1, "end": 2, "text": "Spoken", "target_lang": "English"},
     ], language="English"))
     assert model.calls == ["Spoken"]
+
+
+def test_edge_whitespace_is_not_a_text_change_4617():
+    """A space typed at the end of a line must not mark its take stale."""
+    from services.incremental import segment_fingerprint
+
+    base = segment_fingerprint({"text": "Hello"}, "en")
+    assert segment_fingerprint({"text": " Hello \n"}, "en") == base
+    assert segment_fingerprint({"text": "Hello there"}, "en") != base

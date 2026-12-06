@@ -4,7 +4,8 @@ import type { DubSegment, DubSession } from './dub-session';
 /** Auditions describe one take; edits must never keep a stale green badge. */
 export function speechPreviewKey(segment: DubSegment, session: DubSession): string {
   return JSON.stringify([
-    segmentGenInputs(segment),
+    // A space typed at the edge of a line is not new speech.
+    { ...segmentGenInputs(segment), text: segment.text.trim() },
     session.target,
     session.steps,
     session.guidance,

@@ -5,8 +5,11 @@ VoiceStudio's desktop app follows **Stable** releases unless you opt in to
 update about 10 seconds after launch and every six hours while it stays open.
 A check that fails is retried after one hour, then two, then four, and back to
 every six hours; the first successful check restores the six-hour rhythm.
-**Settings → Updates** also has a manual check. The app never downloads an
-update until you ask, and an available update is only offered, never forced.
+**Settings → Updates** also has a manual check. On Linux, in-app updates are
+available for AppImage and official `.deb` installs owned by dpkg with the
+Debian package tools available. For AUR and other repackaged Linux installs,
+use your system package manager. You can still browse release history in
+**Settings → Updates → Releases**.
 
 | Build | Where it comes from | Who it's for |
 |-------|--------------------|--------------|
@@ -78,7 +81,7 @@ platform; a patch download finishes early.
 | Windows | Yes, from the first update |
 | macOS | From the second update: the first one after installing from the DMG downloads in full |
 | Linux AppImage | Yes |
-| Linux `.deb` | No: install the newer `.deb` |
+| Linux `.deb` | No, downloads the full `.deb` |
 
 There are **no accounts or updater telemetry**. A check fetches one small
 platform/architecture-specific manifest from
@@ -93,9 +96,7 @@ the lookup it already made), and the manifest and installer come from the
 same release assets through `api.github.com/repos/debpalash/VoiceStudio/releases/assets/<id>`.
 Those downloads skip patch updates, because GitHub allows only 60 anonymous
 API requests an hour, and pass the same checksum verification. The next
-check goes back to the normal host. On
-Linux the in-app updater uses the AppImage; update a `.deb` installation by
-installing the newer `.deb`. Source checkouts do not self-update.
+check goes back to the normal host. Source checkouts do not self-update.
 
 The archived Tauri app keeps its frozen, signed `latest.json` feeds at
 immutable URLs; they never offer Electron installers. Move to Electron with the
