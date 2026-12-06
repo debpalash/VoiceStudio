@@ -129,11 +129,25 @@ export function CastingBoard({
 
   // Lines and seconds of speech per speaker, for the cards' stats and share bars.
   const stats = new Map(speakers.map((speaker) => [speaker, { lines: 0, seconds: 0 }]));
+  // A merged line credits every speaker in its parts, its time split by how
+  // much of the text each part holds (parts carry no timestamps of their own).
   for (const segment of segments) {
-    const entry = segment.speaker_id ? stats.get(segment.speaker_id) : undefined;
-    if (!entry || !segment.text.trim()) continue;
-    entry.lines += 1;
-    entry.seconds += Math.max(0, segment.end - segment.start);
+    if (!segment.text.trim()) continue;
+    const parts = segment.merge_parts?.length
+      ? segment.merge_parts
+      : [{ speaker_id: segment.speaker_id, textStart: 0, textEnd: 1 }];
+    const size = (part: { textStart: number; textEnd: number }) =>
+      Math.max(0, part.textEnd - part.textStart);
+    const whole = parts.reduce((sum, part) => sum + size(part), 0) || 1;
+    const length = Math.max(0, segment.end - segment.start);
+    const credited = new Set<string>();
+    for (const part of parts) {
+      const entry = part.speaker_id ? stats.get(part.speaker_id) : undefined;
+      if (!entry || !part.speaker_id) continue;
+      if (!credited.has(part.speaker_id)) entry.lines += 1;
+      credited.add(part.speaker_id);
+      entry.seconds += (length * size(part)) / whole;
+    }
   }
   const totalSeconds = [...stats.values()].reduce((sum, entry) => sum + entry.seconds, 0);
 

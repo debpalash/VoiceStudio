@@ -48,3 +48,35 @@ it('moves a speaker into another with that voice, as one undo step', () => {
     dubSession.setState(() => prior);
   }
 });
+
+it('moves the removed speaker out of a merged line’s parts, edited and original', () => {
+  const prior = dubSession.state;
+  try {
+    const part = (speaker: string, textStart: number, textEnd: number) => ({
+      speaker_id: speaker,
+      profile_id: `auto:${speaker}`,
+      textStart,
+      textEnd,
+    });
+    const parts = [part('Speaker 1', 0, 3), part('Speaker 2', 4, 8)];
+    dubSession.setState((state) => ({
+      ...state,
+      jobId: 'merge',
+      phase: 'editing',
+      recovery: null,
+      segments: [
+        line('a', 'Speaker 1', { merge_parts: parts, merge_parts_original: parts }),
+        line('b', 'Speaker 2'),
+      ],
+    }));
+    mergeDubSpeakers('Speaker 2', 'Speaker 1');
+    const [a] = dubSession.state.segments;
+    for (const list of [a.merge_parts, a.merge_parts_original])
+      expect(list?.map((item) => [item.speaker_id, item.profile_id])).toEqual([
+        ['Speaker 1', 'auto:Speaker 1'],
+        ['Speaker 1', 'auto:Speaker 1'],
+      ]);
+  } finally {
+    dubSession.setState(() => prior);
+  }
+});

@@ -979,16 +979,29 @@ export function mergeDubSpeakers(from: string, into: string) {
   const current = dubSession.state.segments;
   const voice = current.find((item) => item.speaker_id === into && item.profile_id)?.profile_id;
   let changed = false;
-  const next = current.map((segment) => {
-    const parts = segment.merge_parts?.some((part) => part.speaker_id === from)
-      ? segment.merge_parts.map((part) =>
-          part.speaker_id === from ? { ...part, speaker_id: into } : part,
+  // A merged line keeps who said which part, in its edited and original
+  // parts alike; both move to the kept speaker and take its voice, so a later
+  // split or edit never brings the removed speaker back.
+  const moveParts = (parts: SegmentPart[] | undefined) =>
+    parts?.some((part) => part.speaker_id === from)
+      ? parts.map((part) =>
+          part.speaker_id === from
+            ? { ...part, speaker_id: into, ...(voice ? { profile_id: voice } : {}) }
+            : part,
         )
-      : segment.merge_parts;
+      : parts;
+  const next = current.map((segment) => {
+    const parts = moveParts(segment.merge_parts);
+    const originalParts = moveParts(segment.merge_parts_original);
     const moves = segment.speaker_id === from;
-    if (!moves && parts === segment.merge_parts) return segment;
+    if (!moves && parts === segment.merge_parts && originalParts === segment.merge_parts_original)
+      return segment;
     changed = true;
-    const moved: DubSegment = { ...segment, merge_parts: parts };
+    const moved: DubSegment = {
+      ...segment,
+      merge_parts: parts,
+      merge_parts_original: originalParts,
+    };
     if (!moves) return moved;
     moved.speaker_id = into;
     if (!voice || voice === segment.profile_id) return moved;

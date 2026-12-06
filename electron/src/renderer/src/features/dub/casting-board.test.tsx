@@ -113,6 +113,30 @@ it('shows each speaker on a card with their lines, speaking time and share', () 
   expect(second).toHaveAttribute('aria-valuenow', '20');
 });
 
+it('credits every speaker of a merged line, its time split by their text', () => {
+  render(
+    <CastingBoard
+      segments={[
+        {
+          ...segment('auto:speaker_1'),
+          end: 4,
+          text: 'Hi there you',
+          merge_parts: [
+            { speaker_id: 'Speaker 1', textStart: 0, textEnd: 3 },
+            { speaker_id: 'Speaker 2', textStart: 3, textEnd: 12 },
+          ],
+        } as DubSegment,
+      ]}
+      profiles={[]}
+      disabled={false}
+      onAssign={vi.fn()}
+    />,
+  );
+  const [first, second] = screen.getAllByRole('meter');
+  expect(first).toHaveAttribute('aria-valuenow', '25');
+  expect(second).toHaveAttribute('aria-valuenow', '75');
+});
+
 it('keeps the casting how-to behind the info button beside Voices', () => {
   render(
     <CastingBoard
