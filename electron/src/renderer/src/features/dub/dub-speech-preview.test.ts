@@ -61,10 +61,21 @@ it('keeps audio ready when only edge whitespace changes (#4617)', () => {
 
 it('keeps an imported cue current after typing an edge space (#4617)', () => {
   const source = { id: 'c1', text: 'Hello' };
-  const imported = { ...segment, cue_source_id: 'c1', srt_source: source };
-  const before = { ...dubSession.state, ...session, segments: [imported] } as unknown as DubSession;
+  const imported = { ...segment, text_original: 'Hello', cue_source_id: 'c1', srt_source: source };
+  const before = {
+    ...dubSession.state,
+    ...session,
+    phase: 'editing',
+    recovery: null,
+    sourceLanguage: 'en',
+    sourceLang: 'en',
+    tracks: [],
+    segments: [imported],
+  } as unknown as DubSession;
   dubSession.setState(() => before);
   editDubCueText('a', 'Hello ');
+  // The edit must land, or the key comparison below proves nothing.
+  expect(dubSession.state.segments[0]).toMatchObject({ text: 'Hello ', cue_source_id: 'c1' });
   expect(dubGenerationKey(dubSession.state, 'English', 'en')).toBe(
     dubGenerationKey(before, 'English', 'en'),
   );
