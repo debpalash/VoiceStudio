@@ -109,7 +109,7 @@ function TranslatorItem({
           <Icon aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
           <span className="min-w-0 truncate font-medium">{name}</span>
           {detail && (
-            <span className="ms-auto max-w-28 shrink-0 truncate text-xs text-muted-foreground">
+            <span className="ms-auto max-w-[55%] shrink-0 truncate text-xs text-muted-foreground">
               {detail}
             </span>
           )}

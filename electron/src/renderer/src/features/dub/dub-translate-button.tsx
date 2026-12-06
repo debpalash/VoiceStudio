@@ -1,5 +1,6 @@
 import { Menu } from '@base-ui/react/menu';
 import { useNavigate } from '@tanstack/react-router';
+import { useRef } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
   ChevronDownIcon,
@@ -78,6 +79,8 @@ export function DubTranslateButton({
 }: DubTranslateButtonProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  // The menu lines up with the whole control (picker and Translate), not the picker alone.
+  const group = useRef<HTMLDivElement>(null);
   const engines = useTranslationEngines();
   const selection = useSelection('translation', ['translation-engines', 'performance-profile']);
   const activeEngine = engines.data?.engines.find((engine) => engine.id === engines.data?.active);
@@ -141,6 +144,7 @@ export function DubTranslateButton({
 
   return (
     <div
+      ref={group}
       data-slot="dub-translate"
       role="group"
       aria-label={t('dub.translate')}
@@ -191,6 +195,8 @@ export function DubTranslateButton({
         </Menu.Trigger>
         <Menu.Portal>
           <Menu.Positioner
+            anchor={group}
+            collisionPadding={12}
             side={side}
             sideOffset={6}
             align={align ?? (side === 'top' ? 'start' : 'end')}
@@ -198,7 +204,7 @@ export function DubTranslateButton({
           >
             <Menu.Popup
               data-slot="translator-menu"
-              className="cn-menu-target cn-menu-translucent max-h-[min(34rem,var(--available-height))] w-[min(20rem,calc(100vw-1.5rem))] overflow-y-auto rounded-xl p-1 surface-glass text-popover-foreground shadow-lg ring-1 ring-border outline-none"
+              className="cn-menu-target cn-menu-translucent max-h-[min(36rem,var(--available-height))] w-[clamp(min(20rem,var(--available-width)),var(--anchor-width),min(28rem,var(--available-width)))] overflow-y-auto rounded-xl p-1 surface-glass text-popover-foreground shadow-lg ring-1 ring-border outline-none"
             >
               <DubTranslatorMenu
                 session={session}

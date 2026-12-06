@@ -475,9 +475,9 @@ export function DubTranscript({
         {translate && session.segments.length > 0 && (
           <div
             data-slot="dub-translate-float"
-            className="pointer-events-none absolute end-5 bottom-4 z-20 flex @min-[48rem]/script:end-9"
+            className="pointer-events-none absolute end-7 bottom-6 z-20 flex @min-[48rem]/script:end-11"
           >
-            <div className="pointer-events-auto rounded-lg bg-background shadow-lg ring-1 ring-border/60">
+            <div className="pointer-events-auto origin-bottom-right scale-110 rounded-lg bg-background shadow-lg ring-2 ring-primary/60 ring-offset-2 ring-offset-background rtl:origin-bottom-left">
               {translate}
             </div>
           </div>
