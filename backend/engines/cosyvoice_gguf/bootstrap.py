@@ -54,11 +54,12 @@ def install_started() -> bool:
     """
     if any(os.environ.get(name, "").strip() for name in (DIR_ENV, BIN_ENV, CLI_ENV, MODEL_ENV)):
         return True
-    if managed_dir().exists():
-        return True
     try:
+        if managed_dir().exists():
+            return True
         _installed_snapshot()
-    except RuntimeError:
+    except (OSError, RuntimeError):
+        # An unreadable folder or missing cache never turns a probe into a crash.
         return False
     return True
 
