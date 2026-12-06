@@ -30,6 +30,10 @@ _REPO = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(_REPO / "scripts"))
 from dump_api_routes import SNAPSHOT  # noqa: E402
 
+#: Floor for the route census below; the live surface is 430 lines. Kept within
+#: 10% of reality by `test_the_route_floor_never_drifts_far_below_the_surface`.
+_ROUTE_FLOOR = 400
+
 
 @pytest.fixture(scope="module")
 def live_routes():
@@ -107,8 +111,28 @@ def test_critical_endpoint_present(live_routes, entry):
 
 def test_route_count_is_sane(live_routes):
     """A floor so a broken router-mount (silently dropping routes) is caught even
-    if the snapshot were regenerated against the breakage."""
-    assert len(live_routes) >= 180, (
+    if the snapshot were regenerated against the breakage.
+
+    The floor tracks the real surface (400 of 430 lines) instead of a number it
+    long outgrew: regenerating the snapshot against a broken mount is exactly the
+    case the snapshot diff cannot catch, so this is the only guard left — and a
+    guard 250 routes below reality guards nothing.
+    """
+    assert len(live_routes) >= _ROUTE_FLOOR, (
         f"Only {len(live_routes)} routes registered — a router likely failed to "
-        "mount. Expected 200+."
+        f"mount. Expected {_ROUTE_FLOOR}+."
+    )
+
+
+def test_the_route_floor_never_drifts_far_below_the_surface(live_routes):
+    """Keep the floor within 10% of the live surface so it cannot rot again.
+
+    It sat at 180 while the app served 430 route lines; the snapshot diff cannot
+    catch a mount that broke *before* the snapshot was regenerated, so the floor
+    is the guard for that case. Raising it whenever the surface grows is the
+    whole maintenance story, and this assertion enforces it.
+    """
+    assert 10 * _ROUTE_FLOOR >= 9 * len(live_routes), (
+        f"The route floor ({_ROUTE_FLOOR}) has drifted more than 10% below the "
+        f"live surface ({len(live_routes)} routes): raise _ROUTE_FLOOR."
     )
