@@ -2,6 +2,7 @@ import errno
 import hashlib
 import io
 import os
+import re
 from pathlib import Path
 import time
 import zipfile
@@ -151,6 +152,31 @@ def test_runtime_pin_supports_drama3_and_keeps_the_previous_pin_as_fallback():
     assert version >= (0, 9, 3)
     assert bootstrap.VERSION not in bootstrap.LEGACY_VERSIONS
     assert "v0.7.4" in bootstrap.LEGACY_VERSIONS
+
+
+def test_drama3_minimum_is_one_version_across_guards_and_docs():
+    # Drama 3 (``fish_drama3``) first ships in audio.cpp v0.9.3 (#3129). The
+    # guards, the docstrings and the user docs must all name that one minimum.
+    def parse(tag: str) -> tuple[int, ...]:
+        return tuple(int(part) for part in tag.removeprefix("v").split("."))
+
+    minimum = (0, 9, 3)
+    assert set(bootstrap.PRE_DRAMA3_VERSIONS) == {
+        tag for tag in bootstrap.LEGACY_VERSIONS if parse(tag) < minimum
+    }
+    root = Path(__file__).resolve().parents[1]
+    texts = [
+        (root / "docs" / "engines" / "audio-cpp.md").read_text(encoding="utf-8"),
+        (root / "backend" / "engines" / "audiocpp" / "__init__.py").read_text(encoding="utf-8"),
+        (root / "backend" / "engines" / "audiocpp" / "bootstrap.py").read_text(encoding="utf-8"),
+    ]
+    stated = {
+        match
+        for text in texts
+        for match in re.findall(r"v(\d+\.\d+\.\d+) or newer|>= v(\d+\.\d+\.\d+)", text)
+    }
+    versions = {a or b for a, b in stated}
+    assert versions == {"0.9.3"}
 
 
 def test_documented_runtime_checksums_match_the_pins():

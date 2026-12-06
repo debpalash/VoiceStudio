@@ -314,3 +314,31 @@ def test_nested_tags_over_many_paragraphs_plan_in_linear_time():
 def test_too_many_tags_are_refused():
     with pytest.raises(ValueError, match="Too many"):
         plan_spans("[slow]" * 10000 + "A")
+
+
+@pytest.mark.parametrize("text", [
+    "[pause 500ms]…[pause 500ms]Hello.",
+    "…[pause 500ms]Hello.",
+    "[pause 500ms] - [pause 500ms]Hello.",
+])
+def test_punctuation_isolated_by_a_pause_never_reaches_the_engine_4630(text):
+    spans = plan_spans(text)
+    assert [s.text.strip() for s in spans if s.text.strip()] == ["Hello."]
+    assert sum(s.pause_ms for s in spans) == sum(ms for _, ms in parse_pause_markers(text))
+
+
+@pytest.mark.parametrize("text", [
+    "[pause 500ms]…[pause 500ms]Hello.",
+    "…[pause 500ms]Hello.",
+])
+def test_longform_never_sends_bare_punctuation_to_the_engine_4630(text):
+    from services.longform_parser import parse_script_to_spans
+
+    spans = parse_script_to_spans(text)[0]["spans"]
+    assert [s["text"] for s in spans if s["text"]] == ["Hello."]
+
+
+def test_a_script_of_pauses_and_punctuation_synthesizes_nothing_4630():
+    spans = plan_spans("[pause 500ms]\u2026[pause 500ms]")
+    assert not any(s.text.strip() for s in spans)
+    assert sum(s.pause_ms for s in spans) == 1000

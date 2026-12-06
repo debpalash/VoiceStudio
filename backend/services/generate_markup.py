@@ -186,6 +186,11 @@ def plan_spans(text: str, opts: Optional[JoinOptions] = None) -> list[Span]:
         inner[-1] = Span(last.text, pause_ms, last.speed_factor)
         planned.extend(inner)
     planned = _merge_unspoken(planned)
+    if any(s.pause_ms or _has_spoken_text(s.text) for s in planned):
+        # Punctuation isolated by a leading pause has nothing to join: sent to
+        # the engine alone it comes back as babble (#4630).
+        planned = [s if _has_spoken_text(s.text) else Span("", s.pause_ms, s.speed_factor)
+                   for s in planned]
     if opts.gaps_on:
         added = sum(s.pause_ms for s in planned) - explicit_ms
         if added > MAX_JOIN_SILENCE_MS:
