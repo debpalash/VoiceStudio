@@ -87,3 +87,10 @@ def test_an_owner_run_reads_the_author_from_the_pull_request(tmp_path, monkeypat
         monkeypatch.setenv(key, value)
     assert module.main() == 0
     assert ("PATCH", "/repos/o/r/pulls/3") in calls
+
+
+def test_runs_queue_one_at_a_time_so_one_author_never_loses_too_many():
+    """Overlapping runs for two pull requests by one author would each close
+    their own and leave one open; one queue serializes them without dropping any."""
+    workflow = yaml.safe_load((ROOT / ".github/workflows/pr-limit.yml").read_text(encoding="utf-8"))
+    assert workflow["concurrency"] == {"group": "pr-limit", "cancel-in-progress": False, "queue": "max"}

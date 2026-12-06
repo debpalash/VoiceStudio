@@ -59,7 +59,8 @@ the last commit and description edit (the identity policy also checks the
 description), and merge only once both runs succeeded on the current head. A
 failed run, for example a status write GitHub refused, can leave an older
 result on the commit, so a green status alone is not enough. Run `pr-limit.yml` the same way
-for a new outside contributor's pull request, and **cancel-closed-pr-runs**
+when an outside contributor opens or reopens a pull request (a third open one,
+including a reopened one, is closed when it runs), and **cancel-closed-pr-runs**
 (dry run by default) to free runner slots held by closed pull requests.
 
 A signing comment (the sign phrase, or `recheck` on a pull request) still runs
