@@ -498,8 +498,8 @@ it('finds the lines of chapters the last render failed, through later edits', ()
   expect(failed(byId('h1', 'h2', 'a', 'b', 'c'))).toEqual(['b', 'c']);
   // A chapter added after the render does not move the rendered ones.
   expect(failed([...lines, line('h3', '# Three'), line('d', words(3))])).toEqual(['b', 'c']);
-  // A heading removed: the render's chapters can no longer be rebuilt.
-  expect(failed(byId('h1', 'a', 'b', 'c'))).toEqual([]);
+  // A heading removed since: its lines were still rendered in the failed chapter.
+  expect(failed(byId('h1', 'a', 'b', 'c'))).toEqual(['b', 'c']);
   expect(linesInFailedChapters(lines, 1, '', chapters).size).toBe(0);
   expect(
     failed(lines, [
@@ -507,4 +507,84 @@ it('finds the lines of chapters the last render failed, through later edits', ()
       { title: 'Two', status: 'done' },
     ]),
   ).toEqual([]);
+});
+
+it('keeps failed marks after a punctuation-only chapter is deleted', () => {
+  const lines = [line('h1', '# One'), line('p', '…'), line('h2', '# Two'), line('b', words(20))];
+  const key = storyTimingKey(lines, 1);
+  const edited = lines.filter((item) => item.id !== 'p');
+  expect([...linesInFailedChapters(edited, 1, key, [{ title: 'Two', status: 'failed' }])]).toEqual([
+    'b',
+  ]);
+});
+
+it('does not move a failed mark when a silent line and a heading are deleted', () => {
+  const lines = [
+    line('h2', '# Two'),
+    line('alpha', words(20)),
+    line('h3', '# Three'),
+    line('beta', words(20)),
+    line('p', '…'),
+    line('h4', '# Four'),
+  ];
+  const key = storyTimingKey(lines, 1);
+  const edited = lines.filter((item) => !['p', 'h4'].includes(item.id));
+  expect([
+    ...linesInFailedChapters(edited, 1, key, [
+      { title: 'Two', status: 'done' },
+      { title: 'Three', status: 'failed' },
+    ]),
+  ]).toEqual(['beta']);
+});
+
+it('keeps measured timing for a render saved before silent lines were marked', () => {
+  const lines = [line('a', words(20)), line('p', '…')];
+  const render = {
+    script: storyTimingKey(lines, 1)
+      .replace('story-timing:v4:', 'story-timing:v3:')
+      .replace(/[~#](?=,|$)/g, ''),
+    chapters: [{ title: 'Story', status: 'done', duration_s: 100 }],
+  };
+  expect(storyTimeline(lines, 1, render).measured).toBe(true);
+});
+
+it('keeps each failed mark in its chapter after headings are deleted', () => {
+  const lines = [
+    line('ha', '# A'),
+    line('a', words(20)),
+    line('he', '# Empty'),
+    line('hf', '# Also empty'),
+    line('hb', '# B'),
+    line('b', words(20)),
+    line('hc', '# C'),
+    line('c', words(20)),
+  ];
+  const key = storyTimingKey(lines, 1);
+  const edited = lines.filter((item) => !['hf', 'hc'].includes(item.id));
+  expect([
+    ...linesInFailedChapters(edited, 1, key, [
+      { title: 'A', status: 'done' },
+      { title: 'B', status: 'done' },
+      { title: 'C', status: 'failed' },
+    ]),
+  ]).toEqual(['c']);
+});
+
+it('marks nothing when a render saved before line kinds were recorded lost a line', () => {
+  const lines = [
+    line('h1', '# One'),
+    line('a', words(20)),
+    line('h2', '# Two'),
+    line('b', words(20)),
+  ];
+  const legacy = storyTimingKey(lines, 1)
+    .replace('story-timing:v4:', 'story-timing:v3:')
+    .replace(/[~#](?=,|$)/g, '');
+  const chapters = [
+    { title: 'One', status: 'done' },
+    { title: 'Two', status: 'failed' },
+  ] as const;
+  expect([...linesInFailedChapters(lines, 1, legacy, chapters)]).toEqual(['b']);
+  const edited = lines.filter((item) => item.id !== 'h1');
+  expect([...linesInFailedChapters(edited, 1, legacy, chapters)]).toEqual([]);
 });

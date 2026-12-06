@@ -138,12 +138,18 @@ const leadingSpace = (x) => x.slice(0, x.length - x.trimStart().length);
  * (its own trailing space, any dropped blank segments, the next one's leading space),
  * otherwise 'continue'. The final kept segment has no join.
  */
+const hasSpokenText = (text) => /[\p{L}\p{N}]/u.test(text);
+
 function keptSegments(segments, defaultSpeed) {
   const kept = [];
   for (let i = 0; i < segments.length; i++) {
     const seg = segments[i];
     const spoken = (seg.spell ? spellOut(seg.text) : seg.text).trim();
-    if (spoken) {
+    if (spoken && !hasSpokenText(spoken)) {
+      // Never an engine call of its own (#4630): keep it on the text before it,
+      // or drop it when there is none.
+      if (kept.length) kept[kept.length - 1].text += spoken;
+    } else if (spoken) {
       kept.push({
         index: i,
         text: spoken,

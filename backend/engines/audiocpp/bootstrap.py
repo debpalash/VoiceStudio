@@ -44,11 +44,14 @@ logger = logging.getLogger("omnivoice.audiocpp.bootstrap")
 #: family (#3129). The ``breeze_tts``, ``dots_tts`` and ``sortformer_diar``
 #: resource layouts are unchanged since 0.7.4, so GGUFs installed for the
 #: earlier pin keep loading without a re-download.
-VERSION = "v0.9.4"
+VERSION = "v0.9.7"
 
 #: Earlier pins whose app-managed runtime stays usable as a fallback until the
 #: user installs :data:`VERSION`. Newest first.
-LEGACY_VERSIONS: tuple[str, ...] = ("v0.7.4",)
+LEGACY_VERSIONS: tuple[str, ...] = ("v0.9.4", "v0.7.4")
+
+#: Legacy pins that predate the ``fish_drama3`` family (added in v0.9.3).
+PRE_DRAMA3_VERSIONS: tuple[str, ...] = ("v0.7.4",)
 
 #: GitHub repo serving the prebuilt binaries.
 GH_REPO = "0xShug0/audio.cpp"
@@ -157,7 +160,7 @@ DOTS = ModelPackage(
 )
 
 #: Fish Audio Drama 3 (35B-A3B MoE, multilingual, inline/scoped direction tags).
-#: Requires audio.cpp >= v0.9.3 (pinned v0.9.4) and a 24 GB+ GPU for the Q3_K_S
+#: Requires audio.cpp >= v0.9.3 (pinned v0.9.7) and a 24 GB+ GPU for the Q3_K_S
 #: GGUF (~18.93 GiB, self-contained with tokenizer + Fish DAC codec) (#3129).
 DRAMA3 = ModelPackage(
     family="fish_drama3",
@@ -180,33 +183,36 @@ DRAMA3 = ModelPackage(
 _PKG_BIN_DIR: Path = Path(__file__).parent / "bin"
 
 # Recommended (asset filename, sha256) per platform slug, from the digests
-# GitHub publishes for the v0.9.4 release assets. Windows and Linux use the
-# vendor-neutral Vulkan build, which also exposes the native CPU backend.
+# GitHub publishes for the v0.9.7 release assets. Windows and Linux use the
+# vendor-neutral Vulkan build, which also exposes the native CPU backend. Linux
+# uses the portable build: the plain one is built for newer CPU instructions
+# and dies with an illegal instruction on some processors (checked: an Intel
+# i9-13900HX, v0.9.4 and v0.9.7).
 # Upstream publishes the macOS builds under the Metal package name. No
-# linux-aarch64 prebuilt exists in v0.9.4.
+# linux-aarch64 prebuilt exists in v0.9.7.
 _ASSETS: dict[str, tuple[str, str]] = {
     "windows-x64": (
-        "audio-v0.9.4-bin-windows-x64-vulkan.zip",
-        "804f70cf47c7b8450ef37e76fc04ecee71728345061f6e749a412932dd7db7a7",
+        "audio-v0.9.7-bin-windows-x64-vulkan.zip",
+        "cb0ba56ec98371c535703a1f2b86ea295a1298edfcd6aadb3d6d1fd468d992be",
     ),
     "linux-x64": (
-        "audio-v0.9.4-bin-ubuntu-x64-vulkan.tar.gz",
-        "e5d8af8eb6500d87eb2ef94c1bc52be7dfc63b26012ff9abf0adce6f1f960208",
+        "audio-v0.9.7-bin-ubuntu-x64-vulkan-portable.tar.gz",
+        "31b238ae41289fd72829fd0bf83c0813eef9e4ba99dcb407baf64161875eb91a",
     ),
     "darwin-arm64": (
-        "audio-v0.9.4-bin-macos-arm64-metal.tar.gz",
-        "5722c4f33e56114345965c0dee472a9239218f7499ace6393bba6a951a41b86a",
+        "audio-v0.9.7-bin-macos-arm64-metal.tar.gz",
+        "10a56675e169c68a3c61fbf87d9243e3cb549352e74babc919cdf93ab86f215f",
     ),
     "darwin-x64": (
-        "audio-v0.9.4-bin-macos-x64-metal.tar.gz",
-        "be2a35aa004cc3d63978c77723ee3f2805129eedf726172c45145ef114664451",
+        "audio-v0.9.7-bin-macos-x64-metal.tar.gz",
+        "0f9a802e43ac100f62704e50858c2d1373b4e7d4803c0f1f7cbdc3485ae3779c",
     ),
 }
 _ASSET_SIZES = {
-    "windows-x64": 84_083_745,
-    "linux-x64": 116_975_365,
-    "darwin-arm64": 36_947_118,
-    "darwin-x64": 39_330_776,
+    "windows-x64": 88_370_681,
+    "linux-x64": 87_567_326,
+    "darwin-arm64": 42_090_031,
+    "darwin-x64": 44_567_786,
 }
 
 #: Binary filename per platform.
@@ -868,6 +874,7 @@ __all__ = [
     "HF_MODEL_REPO",
     "HF_MODEL_REVISION",
     "LEGACY_VERSIONS",
+    "PRE_DRAMA3_VERSIONS",
     "MODEL_ID",
     "PACKAGE_DIR",
     "PACKAGE_ENV",

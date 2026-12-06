@@ -72,7 +72,7 @@ def test_drama3_rejects_legacy_runtime(tmp_path, monkeypatch):
     monkeypatch.setattr("engines.audiocpp.bootstrap.runtime_targets", lambda: ("vulkan", "cpu"))
     monkeypatch.setattr("engines.audiocpp.bootstrap.legacy_runtime_version", lambda _b: "v0.7.4")
     ok, reason = AudioCPPDrama3Backend.is_available()
-    assert ok is False and "v0.9.4" in reason and "v0.7.4" in reason
+    assert ok is False and "v0.9.7" in reason and "v0.7.4" in reason
 
 
 def test_drama3_accepts_current_runtime(tmp_path, monkeypatch):
@@ -111,3 +111,11 @@ def test_drama3_first_use_licence_gate_blocks_until_accepted(monkeypatch):
 
     model_acceptance.accept("Jmica/Drama-3-GGUF", st["fingerprint"])
     model_acceptance.ensure_engine_accepted("audiocpp-drama3")
+
+
+def test_drama3_keeps_working_on_the_previous_pin():
+    """Moving the pin must not force Drama 3 users to reinstall the runtime."""
+    from engines.audiocpp import bootstrap
+
+    assert "v0.9.4" in bootstrap.LEGACY_VERSIONS
+    assert "v0.9.4" not in bootstrap.PRE_DRAMA3_VERSIONS
