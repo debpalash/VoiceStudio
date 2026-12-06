@@ -44,7 +44,7 @@ const CUE_SOURCE_FIELDS = ['webvtt_source', 'srt_source'];
 
 const importedSource = (segment, text) =>
   CUE_SOURCE_FIELDS.map((key) => segment?.[key]).find(
-    (source) => source && source.id && source.text === text,
+    (source) => source && source.id && source.text?.trim() === text?.trim(),
   );
 
 /** `segment` with its text no longer the import's. Every text write that is

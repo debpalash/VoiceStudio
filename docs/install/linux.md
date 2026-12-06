@@ -85,10 +85,10 @@ The .deb also keeps the pre-rename `voicestudio-electron` command as a link to
 sudo apt install ./VoiceStudio-<version>-linux-x64.deb
 ```
 
-The in-app updater's Linux feed carries the AppImage, which installs a
-downloaded update when you quit. A `.deb` installation never installs on quit
-(that needs an administrator prompt); update it with **Restart** in the app or
-by installing the newer `.deb`, and remove it with your package manager.
+AppImage installs a downloaded update when you quit. An official `.deb`
+installed through dpkg can apply updates with **Restart** in the app, which
+asks for administrator permission. You can also install the newer `.deb`
+through your package manager.
 
 Compare any download with the release's `SHA256SUMS.txt` before installing.
 
@@ -196,13 +196,15 @@ native toolchain, network access and sufficient disk space for the build.
 Its recipe and build instructions live in
 [`packaging/aur`](../../packaging/aur/README.md).
 
-The Git-package launcher sets `VOICESTUDIO_DISABLE_UPDATER=1` so `pacman`
-handles application updates. Set the same variable for other package-managed
-installs. A packaged app that is not an AppImage also leaves updates to the
-package manager when `apt-get` is missing or the system is not Debian-family,
-so the AUR `voicestudio-bin` package does not ask to run `apt-get` as root.
-The AppImage still updates itself. Model and Python runtime setup remain
-explicit in the app.
+Update AUR installs through your AUR helper. VoiceStudio leaves application
+updates to the system package manager for AUR and other repackaged Linux
+installs: a packaged app that is not an AppImage updates itself only when it is
+VoiceStudio's own `.deb` on a Debian-family system with `dpkg` and `apt-get`, so
+the AUR `voicestudio-bin` package never asks to run `apt-get` as root. The
+Git-package launcher also sets `VOICESTUDIO_DISABLE_UPDATER=1` to opt out
+explicitly; set the same variable for other package-managed installs. The
+AppImage still updates itself. Model and Python runtime setup remain explicit in
+the app.
 
 ### Nix / NixOS
 

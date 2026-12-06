@@ -1378,7 +1378,7 @@
     "shortcut_reset": "Đặt lại về mặc định",
     "updater_desktop": "Trình cập nhật chỉ chạy trong ứng dụng dành cho máy tính để bàn.",
     "updater_development": "Bản cập nhật không có trong bản dựng phát triển.",
-    "updater_package_manager": "Bản cập nhật đến từ trình quản lý gói của bạn.",
+    "updater_package_manager": "Hãy cập nhật VoiceStudio bằng trình quản lý gói của hệ thống.",
     "updater_no_config": "Bản dựng này không thể tự cập nhật. Hãy cài bản phát hành từ GitHub để nhận cập nhật.",
     "updater_store": "Bản cập nhật đến từ cửa hàng ứng dụng.",
     "mcp_title": "Liên kết giọng nói MCP",

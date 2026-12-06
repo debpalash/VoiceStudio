@@ -5,7 +5,7 @@ export type DubGenerationOptions = { regenOnly?: string[]; preview?: boolean };
 
 export function dubTextForLanguage(segment: DubSession['segments'][number], code: string) {
   const translation = segment.translations?.[code];
-  return typeof translation === 'string' ? translation : segment.text_original ?? segment.text;
+  return typeof translation === 'string' ? translation : (segment.text_original ?? segment.text);
 }
 
 /** One request builder for inspection and execution: counts describe the actual call. */
@@ -67,9 +67,19 @@ export function dubGenerationKey(
   code: string,
   options: DubGenerationOptions = {},
 ) {
-  const request = dubGenerationRequest(session, language, code, options);
+  // A space typed at the edge of a line is not new speech.
+  const request = dubGenerationRequest(
+    {
+      ...session,
+      segments: session.segments.map((segment) => ({ ...segment, text: segment.text.trim() })),
+    },
+    language,
+    code,
+    options,
+  );
   const text = JSON.stringify(
     session.narration?.enabled || session.subtitleOnly ? { timing_contract: 2, request } : request,
+    (key, value) => (key === 'text' && typeof value === 'string' ? value.trim() : value),
   );
   let first = 2166136261,
     second = 2654435769;

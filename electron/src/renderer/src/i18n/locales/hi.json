@@ -1378,7 +1378,7 @@
     "shortcut_reset": "डिफ़ॉल्ट पर रीसेट करें",
     "updater_desktop": "अपडेटर केवल डेस्कटॉप ऐप में चलता है।",
     "updater_development": "डेवलपमेंट बिल्ड में अपडेट उपलब्ध नहीं हैं।",
-    "updater_package_manager": "अपडेट आपके पैकेज मैनेजर से आते हैं।",
+    "updater_package_manager": "VoiceStudio को अपने सिस्टम के पैकेज मैनेजर से अपडेट करें।",
     "updater_no_config": "यह बिल्ड खुद को अपडेट नहीं कर सकता। अपडेट पाने के लिए GitHub से रिलीज़ बिल्ड इंस्टॉल करें।",
     "updater_store": "अपडेट ऐप स्टोर से आते हैं।",
     "mcp_title": "MCP वॉइस बाइंडिंग",

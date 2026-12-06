@@ -1,5 +1,6 @@
 import { app, BrowserWindow, ipcMain } from 'electron';
 import updaterPackage, { type ProgressInfo, type UpdateInfo } from 'electron-updater';
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { assertTrustedMainFrame } from './trusted-ipc';
@@ -150,6 +151,39 @@ export async function resolveLatestRelease(
   if (typeof tag !== 'string' || !RELEASE_TAG.test(tag))
     throw new Error('Latest release lookup returned invalid data');
   return { tag, assets: releaseAssets((release as Record<string, unknown>).assets) };
+}
+
+/**
+ * A repack can retain electron-builder's marker but has a different owner.
+ * Only the shipped .deb has a compatible package update in our Linux feed.
+ */
+function linuxInstallSupportsUpdates(): boolean {
+  if (process.platform !== 'linux' || process.env.APPIMAGE) return true;
+
+  try {
+    if (readFileSync(join(process.resourcesPath, 'package-type'), 'utf8').trim() !== 'deb')
+      return false;
+
+    const options = { encoding: 'utf8', timeout: 5_000 } as const;
+    const owner = spawnSync('dpkg-query', ['--search', '--', process.execPath], options);
+    // electron-builder names the Debian package after electron/package.json.
+    const ownedByAppPackage = owner.stdout?.split('\n').some((line) => {
+      const separator = line.indexOf(': ');
+      return (
+        separator !== -1 &&
+        /^voicestudio-electron(?::[a-z0-9-]+)?$/.test(line.slice(0, separator)) &&
+        line.slice(separator + 2) === process.execPath
+      );
+    });
+    return (
+      owner.status === 0 &&
+      ownedByAppPackage === true &&
+      spawnSync('dpkg', ['--version'], options).status === 0 &&
+      spawnSync('apt-get', ['--version'], options).status === 0
+    );
+  } catch {
+    return false;
+  }
 }
 
 const PREFS_FILE = 'updates.json';
@@ -481,7 +515,12 @@ export class DesktopUpdater {
     private readonly retryDelaysMs: readonly number[] = UPDATE_RETRY_DELAYS_MS,
     private readonly stallTimeoutMs: number = UPDATE_STALL_TIMEOUT_MS,
   ) {
-    const supported = this.updatesSupported();
+    const buildReason = applicationUpdatesUnsupportedReason(app.isPackaged, distribution);
+    const unsupportedReason =
+      (buildReason === null || buildReason === 'no-update-config') && !linuxInstallSupportsUpdates()
+        ? 'package-manager'
+        : buildReason;
+    const supported = unsupportedReason === null;
     // Store builds are stable-only, so they expose no channel to switch. A dev
     // run cannot update itself but still shows and saves the channel.
     const selectable = (supported || !app.isPackaged) && distribution !== 'microsoft-store';
@@ -491,7 +530,7 @@ export class DesktopUpdater {
       currentVersion: __APP_VERSION__,
       progress: 0,
       channel: selectable ? this.channel : undefined,
-      unsupportedReason: this.unsupportedReason() ?? undefined,
+      unsupportedReason: unsupportedReason ?? undefined,
     };
     if (!supported) return;
     this.cacheCleanup = cleanInstalledUpdateDownload(
@@ -1039,11 +1078,7 @@ export class DesktopUpdater {
   }
 
   private updatesSupported(): boolean {
-    return this.unsupportedReason() === null;
-  }
-
-  private unsupportedReason() {
-    return applicationUpdatesUnsupportedReason(app.isPackaged, this.distribution);
+    return this.state.unsupportedReason === undefined;
   }
 
   private patch(value: Partial<UpdateState>): void {

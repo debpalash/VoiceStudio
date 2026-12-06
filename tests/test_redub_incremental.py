@@ -606,3 +606,25 @@ def test_blank_short_segment_skips_language_validation(patched_generate, monkeyp
         {"start": 1, "end": 2, "text": "Spoken", "target_lang": "English"},
     ], language="English"))
     assert model.calls == ["Spoken"]
+
+
+def test_edge_whitespace_is_not_a_text_change_4617():
+    """A space typed at the end of a line must not mark its take stale."""
+    from services.incremental import segment_fingerprint
+
+    base = segment_fingerprint({"text": "Hello"}, "en")
+    assert segment_fingerprint({"text": " Hello \n"}, "en") == base
+    assert segment_fingerprint({"text": "Hello there"}, "en") != base
+
+
+def test_edge_whitespace_never_reaches_the_engine_4617(monkeypatch):
+    """Takes that share a fingerprint must render the same engine input, even
+    with normalization off, because engines may count edge spaces as duration."""
+    from services import pronunciation
+    from services.incremental import segment_fingerprint
+
+    monkeypatch.setenv("OMNIVOICE_TEXT_NORMALIZATION", "0")
+    prepare = pronunciation.speech_text_preparer(dictionary=False)
+    spoken = [prepare(text, "en") for text in ("hi", " hi \n", "hi ")]
+    assert spoken == ["hi", "hi", "hi"]
+    assert len({segment_fingerprint({"text": text}, "en") for text in spoken}) == 1
