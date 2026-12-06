@@ -1023,7 +1023,13 @@
     "guide_short_audio": "Ses kaydı",
     "guide_short_export": "Dışa aktar",
     "export_tile_stems": "Kanallar",
-    "export_tile_clips": "Klipler"
+    "export_tile_clips": "Klipler",
+    "accuracy_best": "En iyi",
+    "accuracy_great": "Çok iyi",
+    "accuracy_good": "İyi",
+    "accuracy_basic": "Temel",
+    "translator_option": "{{name}}: {{tier}}, yaklaşık %{{value}} doğru",
+    "accuracy_hint": "Tipik doğruluk; sonuçlar dile göre değişir."
   },
   "dub_workflow": {
     "transcribing_audio": "Ses yazıya aktarılıyor…",

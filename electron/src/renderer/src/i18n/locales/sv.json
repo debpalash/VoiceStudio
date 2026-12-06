@@ -1023,7 +1023,13 @@
     "guide_short_audio": "Ljud",
     "guide_short_export": "Export",
     "export_tile_stems": "Stems",
-    "export_tile_clips": "Klipp"
+    "export_tile_clips": "Klipp",
+    "accuracy_best": "Bäst",
+    "accuracy_great": "Mycket bra",
+    "accuracy_good": "Bra",
+    "accuracy_basic": "Grundläggande",
+    "translator_option": "{{name}}: {{tier}}, cirka {{value}} % träffsäker",
+    "accuracy_hint": "Typisk träffsäkerhet; resultaten varierar mellan språk."
   },
   "dub_workflow": {
     "transcribing_audio": "Transkriberar ljud...",

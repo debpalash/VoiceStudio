@@ -1023,7 +1023,13 @@
     "guide_short_audio": "音訊",
     "guide_short_export": "匯出",
     "export_tile_stems": "分軌",
-    "export_tile_clips": "片段"
+    "export_tile_clips": "片段",
+    "accuracy_best": "最佳",
+    "accuracy_great": "優秀",
+    "accuracy_good": "良好",
+    "accuracy_basic": "基礎",
+    "translator_option": "{{name}}：{{tier}}，準確率約 {{value}}%",
+    "accuracy_hint": "典型準確率；結果因語言而異。"
   },
   "dub_workflow": {
     "transcribing_audio": "正在轉錄音訊...",

@@ -185,9 +185,10 @@ a shorter subtitle window uses FFmpeg from Settings → Audio tools.
 
 The five indicators now follow material → target text → voice/script → audio →
 listen/save. A chosen natural-script preference is saved but consolidation is an
-explicit operation after target text is ready. Dialect and quality settings sit open
-in the inspector's Text pane (the translator is chosen from the Translate button's
-menu), and the voice assignment board in its Cast pane.
+explicit operation after target text is ready. The target language and dialect sit
+open in the inspector's Text pane; the translator, its quality and its refinement
+switches are in the translator picker beside the Translate button; the voice
+assignment board is in the Cast pane.
 Settings → Review mode still adds the dismissible stage checkpoint above the
 transcript after transcription, translation and generation.
 
@@ -431,11 +432,18 @@ Brazilian request counts as applied and a European one shows the notice naming
 the variant the engine wrote (`dialect_used` in the response). See
 [Supported Languages](languages.md#regional-variants).
 
-The **Translate** button names the chosen translator, and its menu lists every one: the
-installed Codex, Claude Code, OpenCode and Pi CLIs, then the offline, online and LLM engines
-(Argos, NLLB, Google, DeepL and others), with ones not yet installed shown disabled and a link
-to translation settings. Choosing one selects it without starting a run; choosing an engine also
-makes it the app's translation engine. Dubbing presents Agent and the active Google, Argos, NLLB
+Translating is one split control: the **translator picker** on the left names the chosen
+translator (with a dot in its accuracy tier's colour) and opens upward, and **Translate** on the
+right runs it. The picker lists every translator as a radio choice: the installed Codex, Claude
+Code, OpenCode and Pi CLIs, then the offline, online and LLM engines (Argos, NLLB, Google, DeepL
+and others), each with a typical-accuracy bar, tier (Best, Great, Good, Basic) and percentage.
+These are rough guides from `dub-translator-rating.ts`, not measurements of the user's text; a
+test fails when a backend engine has no rating. Ones not yet installed are shown disabled, and
+the picker ends with a link to translation settings. For an engine it also holds the Fast,
+Autofit and Cinematic quality choice and the refinement switches (Suggest shorter lines, and Auto
+glossary and Reflect pass for the LLM provider), which stay open while toggled. Choosing a
+translator selects it without starting a run; choosing an engine also makes it the app's
+translation engine. Dubbing presents Agent and the active Google, Argos, NLLB
 or API engine as separate translator choices;
 Fast, Autofit and Cinematic remain quality choices for engine translation. The selected agent receives the complete ordered
 dialogue, glossary, dialect and per-segment speech budget as untrusted data, returns a strict
@@ -484,8 +492,7 @@ and native save dialogs remain unverified or incomplete.
 Timing options now match Tauri: Lip sync (the default), Concise, Smart Fit and Stretch Video.
 Voice matching offers per-line references or one consistent reference per speaker.
 Across the setup sidebar, explanations sit in info tips beside the control they
-describe (translator, translation quality, translation refinements, style
-instructions, export format, background, burned-in and karaoke subtitles, and the
+describe (style instructions, export format, background, burned-in and karaoke subtitles, and the
 save destination); warnings and status notes are one line with an icon. Voice
 controls are one row per slider, with Reset as an icon in the section header. The
 Timing pane is a toolbox: the modes and voice match are icon buttons explained by

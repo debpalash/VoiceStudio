@@ -1023,7 +1023,13 @@
     "guide_short_audio": "Audio",
     "guide_short_export": "Export",
     "export_tile_stems": "Stems",
-    "export_tile_clips": "Clips"
+    "export_tile_clips": "Clips",
+    "accuracy_best": "Beste",
+    "accuracy_great": "Zeer goed",
+    "accuracy_good": "Goed",
+    "accuracy_basic": "Basis",
+    "translator_option": "{{name}}: {{tier}}, ongeveer {{value}}% nauwkeurig",
+    "accuracy_hint": "Gangbare nauwkeurigheid; resultaten verschillen per taal."
   },
   "dub_workflow": {
     "transcribing_audio": "Audio transcriberen…",

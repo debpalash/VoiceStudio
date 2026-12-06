@@ -1023,7 +1023,13 @@
     "guide_short_audio": "ऑडियो",
     "guide_short_export": "एक्सपोर्ट",
     "export_tile_stems": "स्टेम्स",
-    "export_tile_clips": "क्लिप्स"
+    "export_tile_clips": "क्लिप्स",
+    "accuracy_best": "सर्वश्रेष्ठ",
+    "accuracy_great": "बहुत अच्छा",
+    "accuracy_good": "अच्छा",
+    "accuracy_basic": "सामान्य",
+    "translator_option": "{{name}}: {{tier}}, लगभग {{value}}% सटीक",
+    "accuracy_hint": "सामान्य सटीकता; परिणाम भाषा के अनुसार बदलते हैं।"
   },
   "dub_workflow": {
     "transcribing_audio": "ऑडियो ट्रांसक्राइब किया जा रहा है...",

@@ -1,7 +1,6 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from '@tanstack/react-router';
 import {
-  GaugeIcon,
   LanguagesIcon,
   LoaderCircleIcon,
   RotateCcwIcon,
@@ -28,19 +27,16 @@ import {
   withVariantChoices,
 } from '@/lib/language-variants';
 import { TRANSLATION_TARGET_LABELS, translationTargetCode } from '@/lib/translation-targets';
-import { cn } from '@/lib/utils';
 import { dialectLabel, dialectMatchesLang, dialectOptionsFor } from '@shared/api/dialects';
 import { DubFieldRow } from './dub-section';
 import { DubInspectorSection } from './dub-inspector';
 import { DubInfoTip } from './dub-info-tip';
 import {
   setDubMultiTargets,
-  setDubQuality,
   setDubTarget,
   setDubTranslationOptions,
   type DubSession,
 } from './dub-session';
-import { DubTranslationToggles } from './dub-translation-toggles';
 
 // Targets include translate-and-speak-only languages (Kabyle, Uyghur).
 const targetOptions = TRANSLATION_TARGET_LABELS;
@@ -48,8 +44,6 @@ const targetOptions = TRANSLATION_TARGET_LABELS;
 // maps to the "Portuguese" track plus its dialect.
 const targetChoices = withVariantChoices(targetOptions);
 const DEFAULT_DIALECT = '__default__';
-const SEGMENTS = 'grid gap-1 rounded-lg bg-muted/30 p-1';
-const SEGMENT = 'h-auto min-h-8 min-w-0 whitespace-normal px-2 py-1.5 text-center leading-tight';
 
 /** "NLLB-200 (Local, Heavy)" → ["NLLB-200", "Local, Heavy"]: a name, and details to show small. */
 export function splitEngineName(name: string): [string, string | undefined] {
@@ -187,7 +181,7 @@ export function DubTranslationPanel({
             </Select>
           </DubFieldRow>
         )}
-        {agent ? (
+        {agent && (
           <div className="space-y-2 border-t border-border/40 pt-2">
             <div className="flex items-center gap-1.5">
               <label htmlFor="dub-translation-instructions" className="text-xs font-medium">
@@ -211,38 +205,6 @@ export function DubTranslationPanel({
             <span id="dub-translation-instructions-help" className="sr-only">
               {t('dubStyle.help')}
             </span>
-          </div>
-        ) : (
-          <div className="space-y-2 border-t border-border/40 pt-2">
-            <p className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-              <GaugeIcon className="size-3.5" aria-hidden="true" />
-              {t('settings.translate_quality')}
-              <DubInfoTip text={t('settings.translate_quality_desc')} />
-            </p>
-            <div
-              role="group"
-              aria-label={t('settings.translate_quality')}
-              aria-describedby="dub-translate-quality-help"
-              className={cn(SEGMENTS, 'grid-cols-3')}
-            >
-              {(['fast', 'autofit', 'cinematic'] as const).map((quality) => (
-                <Button
-                  key={quality}
-                  size="sm"
-                  variant={session.quality === quality ? 'secondary' : 'ghost'}
-                  aria-pressed={session.quality === quality}
-                  disabled={locked}
-                  className={SEGMENT}
-                  onClick={() => setDubQuality(quality)}
-                >
-                  {t('settings.translate_' + quality)}
-                </Button>
-              ))}
-            </div>
-            <span id="dub-translate-quality-help" className="sr-only">
-              {t('settings.translate_quality_desc')}
-            </span>
-            <DubTranslationToggles session={session} locked={locked} provider={provider} />
           </div>
         )}
         {session.translationFallback && (

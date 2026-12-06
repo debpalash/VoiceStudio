@@ -1,14 +1,7 @@
 import { Menu } from '@base-ui/react/menu';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import {
-  CheckIcon,
-  ChevronDownIcon,
-  LanguagesIcon,
-  LoaderCircleIcon,
-  Settings2Icon,
-  WandSparklesIcon,
-} from 'lucide-react';
+import { ChevronUpIcon, LanguagesIcon, LoaderCircleIcon, WandSparklesIcon } from 'lucide-react';
 import { DisabledReason, firstReason } from '@/components/disabled-reason';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { apiJson } from '@/lib/api/client';
@@ -24,11 +17,12 @@ import { hasCompleteTranslation } from '@shared/utils/multiLang';
 import type { RepairAgentId, RepairAgentInfo } from '../../../../preload/index.d';
 import { setDubQuality, type DubSession } from './dub-session';
 import { splitEngineName } from './dub-translation-panel';
+import { DubTranslatorMenu, agentChoice, engineChoice } from './dub-translator-menu';
+import { AGENT_ACCURACY, TIER_BAR, accuracyTier, engineAccuracy } from './dub-translator-rating';
 
 export const DEFAULT_TRANSLATION_AGENT_KEY = 'voicestudio.defaultTranslationAgent';
 
 type EngineQuality = 'fast' | 'autofit' | 'cinematic';
-const CATEGORIES: TranslationEngine['category'][] = ['offline', 'online', 'llm'];
 
 export interface DubTranslateButtonProps {
   session: DubSession;
@@ -47,15 +41,11 @@ export interface DubTranslateButtonProps {
   engineQuality: EngineQuality;
 }
 
-const ITEM =
-  'flex cursor-default items-center gap-2 rounded-md px-2.5 py-1.5 text-sm outline-none data-highlighted:bg-accent data-disabled:opacity-50';
-const GROUP_LABEL =
-  'px-2.5 pb-1 pt-2 text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground';
-
 /**
- * One translate action: the button runs the chosen translator, named beside
- * the verb, and its menu lists every translator, agents and engines alike,
- * grouped by where they run. Choosing one only selects it; nothing starts.
+ * One translate action in two parts: the picker on the left names the chosen
+ * translator and opens its drop-up (every translator with its typical
+ * accuracy, plus the engine's style and switches); Translate on the right runs
+ * it. Choosing a translator only selects it; nothing starts.
  */
 export function DubTranslateButton({
   session,
@@ -98,7 +88,6 @@ export function DubTranslateButton({
       ? 'dub.retranslate_all'
       : 'dub.translate',
   );
-  const variant = 'default' as const;
 
   const chooseEngine = (engine: TranslationEngine) => {
     setDubQuality(engineQuality);
@@ -121,141 +110,96 @@ export function DubTranslateButton({
       // The choice still applies for this session.
     }
   };
-  const check = (on: boolean) => (
-    <CheckIcon aria-hidden="true" className={cn('size-3.5 shrink-0', !on && 'invisible')} />
-  );
+  const choose = (value: string) => {
+    const [kind, id] = [value.slice(0, value.indexOf(':')), value.slice(value.indexOf(':') + 1)];
+    if (kind === 'agent') chooseAgent(availableTranslationAgents.find((agent) => agent.id === id));
+    const engine = engines.data?.engines.find((item) => item.id === id);
+    if (kind === 'engine' && engine) chooseEngine(engine);
+  };
+  const choice = usingAgent
+    ? agentChoice(availableTranslationAgents.length ? translationAgent : '')
+    : engineChoice(engines.data?.active ?? '');
+  const accuracy = usingAgent ? AGENT_ACCURACY : activeEngine && engineAccuracy(activeEngine.id);
+  const tier = accuracy === undefined ? undefined : accuracyTier(accuracy);
+  const pickerLabel = tier
+    ? `${t('about.translator')}, ${t('dub.translator_option', { name: translator, tier: t('dub.accuracy_' + tier), value: accuracy })}`
+    : `${t('about.translator')}, ${translator}`;
 
   return (
-    <div data-slot="dub-translate" className="flex min-w-0 max-w-full items-center">
-      <DisabledReason reason={reason} className="min-w-0">
-        {(describedBy) => (
-          <Button
-            data-slot="translate-with-agent"
-            variant={variant}
-            disabled={Boolean(reason) || busy || (usingAgent && agentLoading)}
-            aria-describedby={describedBy}
-            title={translator}
-            aria-label={`${verb}, ${translator}`}
-            className="min-w-0 shrink rounded-r-none"
-            onClick={() => void translateTargets(usingAgent)}
-          >
-            {usingAgent && agentLoading ? (
-              <LoaderCircleIcon className="animate-spin motion-reduce:animate-none" />
-            ) : (
-              <Icon />
-            )}
-            <span className="truncate">{verb}</span>
-            <span className="truncate font-normal opacity-75">{translator}</span>
-          </Button>
-        )}
-      </DisabledReason>
+    <div
+      data-slot="dub-translate"
+      role="group"
+      aria-label={t('dub.translate')}
+      className="flex min-w-0 max-w-full items-stretch rounded-lg shadow-xs"
+    >
+      {/* The translator picker opens upward from the footer: every choice with
+          how accurate it typically is, then the chosen engine's options. */}
       <Menu.Root>
         <Menu.Trigger
-          aria-label={t('about.translator')}
-          title={t('about.translator')}
+          data-slot="translator-picker"
+          aria-label={pickerLabel}
+          title={pickerLabel}
           disabled={busy || selection.busy}
           className={cn(
-            buttonVariants({ variant, size: 'icon' }),
-            'rounded-l-none border-l border-primary-foreground/20',
+            buttonVariants({ variant: 'outline' }),
+            'min-w-0 flex-1 shrink justify-start gap-1.5 rounded-r-none border-r-0 px-2.5 font-normal data-popup-open:bg-accent',
           )}
         >
-          {selection.busy ? (
+          {selection.busy || (usingAgent && agentLoading) ? (
             <LoaderCircleIcon className="animate-spin motion-reduce:animate-none" />
           ) : (
-            <ChevronDownIcon />
+            <Icon className="text-muted-foreground" />
           )}
+          <span className="min-w-0 truncate font-medium">{translator}</span>
+          {tier && (
+            <span
+              aria-hidden="true"
+              className={cn('size-1.5 shrink-0 rounded-full', TIER_BAR[tier])}
+            />
+          )}
+          <ChevronUpIcon className="ms-auto text-muted-foreground transition-transform in-data-popup-open:rotate-180" />
         </Menu.Trigger>
         <Menu.Portal>
-          <Menu.Positioner side="top" sideOffset={6} align="end" className="z-50">
-            <Menu.Popup className="cn-menu-target cn-menu-translucent max-h-[min(28rem,var(--available-height))] min-w-56 overflow-y-auto rounded-lg p-1 surface-glass text-popover-foreground shadow-lg ring-1 ring-border outline-none">
-              <Menu.Group>
-                <Menu.GroupLabel className={GROUP_LABEL}>
-                  {t('dub.translator_agent')}
-                </Menu.GroupLabel>
-                {availableTranslationAgents.map((agent) => (
-                  <Menu.Item key={agent.id} className={ITEM} onClick={() => chooseAgent(agent)}>
-                    {check(usingAgent && agent.id === translationAgent)}
-                    <WandSparklesIcon
-                      aria-hidden="true"
-                      className="size-3.5 shrink-0 text-muted-foreground"
-                    />
-                    <span className="min-w-0 truncate">{agent.label}</span>
-                    <span className="ml-auto max-w-24 truncate text-xs text-muted-foreground">
-                      {agent.version}
-                    </span>
-                  </Menu.Item>
-                ))}
-                {!availableTranslationAgents.length && (
-                  <Menu.Item
-                    className={ITEM}
-                    disabled={!llmAgentReady}
-                    title={llmAgentReady ? undefined : t('dub.no_local_agents')}
-                    onClick={() => chooseAgent()}
-                  >
-                    {check(usingAgent)}
-                    <WandSparklesIcon
-                      aria-hidden="true"
-                      className="size-3.5 shrink-0 text-muted-foreground"
-                    />
-                    {t('dub.translator_agent')}
-                  </Menu.Item>
-                )}
-              </Menu.Group>
-              {CATEGORIES.map((category) => {
-                const group = engines.data?.engines.filter(
-                  (engine) => engine.category === category,
-                );
-                if (!group?.length) return null;
-                return (
-                  <Menu.Group key={category}>
-                    <Menu.GroupLabel className={GROUP_LABEL}>
-                      {t('modelMaintenance.' + category)}
-                    </Menu.GroupLabel>
-                    {group.map((engine) => {
-                      const ready = engine.ready ?? engine.installed;
-                      const [name, detail] = splitEngineName(engine.display_name);
-                      return (
-                        <Menu.Item
-                          key={engine.id}
-                          className={ITEM}
-                          disabled={!ready}
-                          title={engine.availability_reason ?? engine.display_name}
-                          onClick={() => chooseEngine(engine)}
-                        >
-                          {check(!usingAgent && engine.id === engines.data?.active)}
-                          <LanguagesIcon
-                            aria-hidden="true"
-                            className="size-3.5 shrink-0 text-muted-foreground"
-                          />
-                          <span className="min-w-0 truncate">{name}</span>
-                          <span className="ml-auto max-w-28 truncate text-xs text-muted-foreground">
-                            {ready ? detail : t('repairAgent.notInstalled')}
-                          </span>
-                        </Menu.Item>
-                      );
-                    })}
-                  </Menu.Group>
-                );
-              })}
-              <Menu.Separator className="my-1 h-px bg-border" />
-              <Menu.Item
-                className={ITEM}
-                onClick={() =>
+          <Menu.Positioner side="top" sideOffset={6} align="start" className="z-50">
+            <Menu.Popup
+              data-slot="translator-menu"
+              className="cn-menu-target cn-menu-translucent max-h-[min(34rem,var(--available-height))] w-[min(20rem,calc(100vw-1.5rem))] overflow-y-auto rounded-xl p-1 surface-glass text-popover-foreground shadow-lg ring-1 ring-border outline-none"
+            >
+              <DubTranslatorMenu
+                session={session}
+                locked={busy}
+                usingAgent={usingAgent}
+                choice={choice}
+                onChoose={choose}
+                agents={availableTranslationAgents}
+                llmAgentReady={llmAgentReady}
+                engines={engines.data?.engines ?? []}
+                activeEngine={activeEngine}
+                openSettings={() =>
                   runRendererTask('Open translation settings', () =>
                     navigate({ to: '/settings/models/$family', params: { family: 'translation' } }),
                   )
                 }
-              >
-                <Settings2Icon
-                  aria-hidden="true"
-                  className="size-3.5 shrink-0 text-muted-foreground"
-                />
-                {t('nav.settings')}
-              </Menu.Item>
+              />
             </Menu.Popup>
           </Menu.Positioner>
         </Menu.Portal>
       </Menu.Root>
+      <DisabledReason reason={reason} className="flex shrink-0">
+        {(describedBy) => (
+          <Button
+            data-slot="translate-with-agent"
+            disabled={Boolean(reason) || busy || (usingAgent && agentLoading)}
+            aria-describedby={describedBy}
+            aria-label={`${verb}, ${translator}`}
+            className="rounded-l-none"
+            onClick={() => void translateTargets(usingAgent)}
+          >
+            <LanguagesIcon />
+            <span className="truncate">{verb}</span>
+          </Button>
+        )}
+      </DisabledReason>
       {selection.failed && (
         <span role="alert" className="sr-only">
           {selection.failed}

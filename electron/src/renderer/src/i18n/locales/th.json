@@ -1023,7 +1023,13 @@
     "guide_short_audio": "เสียง",
     "guide_short_export": "ส่งออก",
     "export_tile_stems": "สเต็ม",
-    "export_tile_clips": "คลิป"
+    "export_tile_clips": "คลิป",
+    "accuracy_best": "ดีที่สุด",
+    "accuracy_great": "ดีมาก",
+    "accuracy_good": "ดี",
+    "accuracy_basic": "พื้นฐาน",
+    "translator_option": "{{name}}: {{tier}} แม่นยำประมาณ {{value}}%",
+    "accuracy_hint": "ความแม่นยำโดยทั่วไป ผลลัพธ์ต่างกันไปตามภาษา"
   },
   "dub_workflow": {
     "transcribing_audio": "กำลังถอดเสียง...",

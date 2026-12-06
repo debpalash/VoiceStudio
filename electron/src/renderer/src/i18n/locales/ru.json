@@ -1039,7 +1039,13 @@
     "guide_short_audio": "Аудио",
     "guide_short_export": "Экспорт",
     "export_tile_stems": "Дорожки",
-    "export_tile_clips": "Клипы"
+    "export_tile_clips": "Клипы",
+    "accuracy_best": "Лучшая",
+    "accuracy_great": "Отличная",
+    "accuracy_good": "Хорошая",
+    "accuracy_basic": "Базовая",
+    "translator_option": "{{name}}: {{tier}}, точность около {{value}}%",
+    "accuracy_hint": "Типичная точность; результат зависит от языка."
   },
   "dub_workflow": {
     "transcribing_audio": "Расшифровка аудио…",

@@ -305,7 +305,7 @@ export function DubSetupSidebar({
         // right-aligned footer row that wraps into odd, centered widths.
         <div
           data-slot="dub-setup-actions"
-          className="[&_[data-slot=disabled-reason]>button]:flex-1 [&_[data-slot=translate-with-agent]]:flex-1 [&_footer]:flex-col [&_footer]:items-stretch [&_footer]:px-0 [&_footer>*]:w-full"
+          className="[&_[data-slot=disabled-reason]>button]:flex-1 [&_footer]:flex-col [&_footer]:items-stretch [&_footer]:px-0 [&_footer>*]:w-full"
         >
           {actions}
         </div>

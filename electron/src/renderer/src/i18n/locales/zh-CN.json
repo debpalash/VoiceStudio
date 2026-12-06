@@ -1037,7 +1037,13 @@
     "guide_short_audio": "音频",
     "guide_short_export": "导出",
     "export_tile_stems": "分轨",
-    "export_tile_clips": "片段"
+    "export_tile_clips": "片段",
+    "accuracy_best": "最佳",
+    "accuracy_great": "优秀",
+    "accuracy_good": "良好",
+    "accuracy_basic": "基础",
+    "translator_option": "{{name}}：{{tier}}，准确率约 {{value}}%",
+    "accuracy_hint": "典型准确率；结果因语言而异。"
   },
   "dub_workflow": {
     "transcribing_audio": "正在转录音频...",

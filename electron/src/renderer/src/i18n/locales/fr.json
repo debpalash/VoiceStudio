@@ -1025,7 +1025,13 @@
     "guide_short_audio": "Audio",
     "guide_short_export": "Export",
     "export_tile_stems": "Pistes",
-    "export_tile_clips": "Clips"
+    "export_tile_clips": "Clips",
+    "accuracy_best": "Excellente",
+    "accuracy_great": "Très bonne",
+    "accuracy_good": "Bonne",
+    "accuracy_basic": "Basique",
+    "translator_option": "{{name}} : {{tier}}, environ {{value}} % de précision",
+    "accuracy_hint": "Précision typique ; les résultats varient selon la langue."
   },
   "dub_workflow": {
     "transcribing_audio": "Transcription audio…",

@@ -1023,7 +1023,13 @@
     "guide_short_audio": "Âm thanh",
     "guide_short_export": "Xuất",
     "export_tile_stems": "Stem",
-    "export_tile_clips": "Đoạn"
+    "export_tile_clips": "Đoạn",
+    "accuracy_best": "Tốt nhất",
+    "accuracy_great": "Rất tốt",
+    "accuracy_good": "Tốt",
+    "accuracy_basic": "Cơ bản",
+    "translator_option": "{{name}}: {{tier}}, chính xác khoảng {{value}}%",
+    "accuracy_hint": "Độ chính xác thông thường; kết quả khác nhau theo ngôn ngữ."
   },
   "dub_workflow": {
     "transcribing_audio": "Phiên âm âm thanh…",

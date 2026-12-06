@@ -1023,7 +1023,13 @@
     "guide_short_audio": "Audio",
     "guide_short_export": "Ekspor",
     "export_tile_stems": "Stem",
-    "export_tile_clips": "Klip"
+    "export_tile_clips": "Klip",
+    "accuracy_best": "Terbaik",
+    "accuracy_great": "Sangat baik",
+    "accuracy_good": "Baik",
+    "accuracy_basic": "Dasar",
+    "translator_option": "{{name}}: {{tier}}, akurasi sekitar {{value}}%",
+    "accuracy_hint": "Akurasi umum; hasil berbeda menurut bahasa."
   },
   "dub_workflow": {
     "transcribing_audio": "Mentranskripsikan audio…",

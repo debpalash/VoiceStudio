@@ -1055,7 +1055,13 @@
     "guide_short_audio": "الصوتيات",
     "guide_short_export": "تصدير",
     "export_tile_stems": "المسارات",
-    "export_tile_clips": "المقاطع"
+    "export_tile_clips": "المقاطع",
+    "accuracy_best": "الأفضل",
+    "accuracy_great": "ممتاز",
+    "accuracy_good": "جيد",
+    "accuracy_basic": "أساسي",
+    "translator_option": "{{name}}: {{tier}}، دقة نحو {{value}}%",
+    "accuracy_hint": "الدقة المعتادة؛ تختلف النتائج حسب اللغة."
   },
   "dub_workflow": {
     "transcribing_audio": "جارٍ تحويل الصوت إلى نص…",

@@ -1023,7 +1023,13 @@
     "guide_short_audio": "オーディオ",
     "guide_short_export": "書き出し",
     "export_tile_stems": "ステム",
-    "export_tile_clips": "クリップ"
+    "export_tile_clips": "クリップ",
+    "accuracy_best": "最高",
+    "accuracy_great": "優秀",
+    "accuracy_good": "良好",
+    "accuracy_basic": "基本",
+    "translator_option": "{{name}}: {{tier}}、精度 約{{value}}%",
+    "accuracy_hint": "一般的な精度です。結果は言語によって異なります。"
   },
   "dub_workflow": {
     "transcribing_audio": "音声を文字に起こしています…",

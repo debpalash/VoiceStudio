@@ -404,15 +404,26 @@ try {
       : { name: 'sample.wav', mimeType: 'audio/wav', buffer: wave },
   );
   await segmentRows.first().waitFor();
-  // One translate button names the chosen translator; its menu lists every
-  // translator, the local agents and each engine alike.
+  // The translator picker names the chosen translator beside the Translate
+  // button; its drop-up lists every translator with its typical accuracy.
   const translate = page.locator('[data-slot="translate-with-agent"]');
   await translate.waitFor();
-  assert.equal((await translate.innerText()).replace(/\s+/g, ' ').trim(), 'Translate Argos');
+  assert.equal((await translate.innerText()).replace(/\s+/g, ' ').trim(), 'Translate');
   assert.equal(await translate.isEnabled(), true);
-  await page.getByRole('button', { name: 'Translator', exact: true }).click();
-  await page.getByRole('menuitem', { name: /Codex/ }).waitFor();
-  await page.getByRole('menuitem', { name: /Argos/ }).waitFor();
+  const picker = page.locator('[data-slot="translator-picker"]');
+  assert.equal((await picker.innerText()).trim(), 'Argos');
+  assert.equal(
+    await picker.getAttribute('aria-label'),
+    'Translator, Argos: Basic, about 65% accurate',
+  );
+  await picker.click();
+  await page.getByRole('menuitemradio', { name: /^Codex: Best/ }).waitFor();
+  const argosItem = page.getByRole('menuitemradio', { name: /^Argos: Basic/ });
+  assert.equal(await argosItem.getAttribute('aria-checked'), 'true');
+  if (process.env.VOICESTUDIO_TRANSLATOR_SCREENSHOT) {
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: process.env.VOICESTUDIO_TRANSLATOR_SCREENSHOT });
+  }
   await page.keyboard.press('Escape');
   let script = await editSegment(0);
   if (video) {
@@ -632,10 +643,17 @@ try {
     await sourcePanel.getByRole('button', { name: step, exact: true }).click();
   await waitForSegmentText(0, 'Imported subtitle');
   await page.getByText('2 skipped (malformed)', { exact: true }).waitFor();
-  // The Translate button's menu picks the translator; choosing one starts nothing.
+  // The translator picker chooses; choosing starts nothing. The engine's
+  // style choices sit in the same drop-up.
+  const translatorMenu = () => page.locator('[data-slot="translator-picker"]').click();
   const chooseTranslator = async (name) => {
-    await page.getByRole('button', { name: 'Translator', exact: true }).click();
-    await page.getByRole('menuitem', { name }).click();
+    await translatorMenu();
+    await page.getByRole('menuitemradio', { name }).click();
+  };
+  const chooseStyle = async (name) => {
+    await translatorMenu();
+    await page.getByRole('menuitemradio', { name, exact: true }).click();
+    await page.keyboard.press('Escape');
   };
   // The translator and quality choices sit open in the inspector's Text pane.
   await page.getByRole('tab', { name: 'Dub into', exact: true }).click();
@@ -659,10 +677,8 @@ try {
     },
   ]);
   assert.equal(generation, undefined, 'translation must remain reviewable before generation');
-  await chooseTranslator(/Argos/);
-  // Quality choices share that pane.
-  await page.getByRole('button', { name: 'Cinematic', exact: true }).waitFor({ state: 'visible' });
-  await page.getByRole('button', { name: 'Cinematic', exact: true }).click();
+  await chooseTranslator(/^Argos\b/);
+  await chooseStyle('Cinematic');
   // Every line already has a translation, so the same button now retranslates.
   await page.getByRole('button', { name: /^Translate all again\b/ }).click();
   await waitForSegmentText(0, 'Hola');
@@ -691,12 +707,14 @@ try {
   script = await editSegment(0);
   assert.equal(await script.inputValue(), 'Hola mundo');
   // The quality choice survives a reload.
-  await page.getByRole('tab', { name: 'Dub into', exact: true }).click();
-  await page.getByRole('button', { name: 'Cinematic', exact: true }).waitFor({ state: 'visible' });
+  await translatorMenu();
   assert.equal(
-    await page.getByRole('button', { name: 'Cinematic', exact: true }).getAttribute('aria-pressed'),
+    await page
+      .getByRole('menuitemradio', { name: 'Cinematic', exact: true })
+      .getAttribute('aria-checked'),
     'true',
   );
+  await page.keyboard.press('Escape');
   await page.getByRole('tab', { name: 'Timing', exact: true }).click();
   assert.equal(
     await page
@@ -712,12 +730,14 @@ try {
   );
   fallback = true;
   await page.getByRole('tab', { name: 'Dub into', exact: true }).click();
-  await page.getByRole('button', { name: 'Autofit', exact: true }).click();
+  await chooseStyle('Autofit');
   await page.getByRole('button', { name: /^Translate all again\b/ }).click();
+  await translatorMenu();
   await page
-    .getByRole('button', { name: 'Fast', exact: true })
-    .and(page.locator('[aria-pressed="true"]'))
+    .getByRole('menuitemradio', { name: 'Fast', exact: true })
+    .and(page.locator('[aria-checked="true"]'))
     .waitFor();
+  await page.keyboard.press('Escape');
   assert.equal(translations[1].quality, 'autofit');
   await page
     .getByText('This quality needs an LLM provider. Configure one in LLM Providers to continue.', {
