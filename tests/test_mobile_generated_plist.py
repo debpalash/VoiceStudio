@@ -40,9 +40,12 @@ def english(script):
 def test_every_injected_plist_field_resolves_to_real_text(script, english):
     unresolved = []
     for field, keys in script["INFO_PERMISSIONS"].items():
-        value = "\n".join(script["lookup"](english, key) or "" for key in keys)
-        if not value.strip() or "None" in value:
-            unresolved.append(f"{field} <- {' + '.join(keys)} = {value!r}")
+        # Each key must resolve on its own: the generator joins them with no
+        # fallback, so one missing part fails the build even if another resolves.
+        for key in keys:
+            value = script["lookup"](english, key)
+            if not isinstance(value, str) or not value.strip() or "None" in value:
+                unresolved.append(f"{field} <- {key} = {value!r}")
     assert not unresolved, (
         "These Info.plist fields would ship empty or literal 'None':\n  "
         + "\n  ".join(unresolved)
