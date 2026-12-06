@@ -22,9 +22,11 @@ function generatedVideo() {
       '-f', 'lavfi', '-i', 'sine=duration=4',
       '-c:v', 'libvpx-vp9', '-deadline', 'realtime', '-b:v', '200k', '-c:a', 'libopus', '-shortest',
       file,
-    ], { stdio: 'ignore' });
+    ], { stdio: ['ignore', 'ignore', 'pipe'] });
     return readFileSync(file);
-  } catch {
+  } catch (error) {
+    // Only a missing ffmpeg skips the video checks; a failed encode is a failure.
+    if (error?.code !== 'ENOENT') throw error;
     console.warn('dub smoke: no ffmpeg, so the video checks are skipped');
     return null;
   } finally {
