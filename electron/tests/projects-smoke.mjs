@@ -178,11 +178,14 @@ try {
   await page.getByRole('button', { name: 'Legacy project', exact: true }).click();
   await page.getByRole('button', { name: 'Confirm', exact: true }).click();
   await page.waitForURL('**/#/dub');
-  // The project title drops down the saved projects, including the save form.
-  const pane = page.locator('[data-slot=dub-project-switcher]');
+  // The title bar's project control is a split pair: the open project's name
+  // drops down its own actions (the save form), the folder every saved project.
+  const control = page.locator('[data-slot=dub-project-control]');
+  const current = control.locator('button').first();
+  const pane = page.locator('[data-slot=dub-project-current]');
   const switchProject = page.getByRole('button', { name: 'Switch project', exact: true });
   const openSaveForm = async () => {
-    if ((await switchProject.getAttribute('aria-expanded')) !== 'true') await switchProject.click();
+    if ((await current.getAttribute('aria-expanded')) !== 'true') await current.click();
   };
   const projectName = pane.getByLabel('Save Dubbing Project', { exact: true });
   const workspaces = page.getByRole('navigation', { name: 'Workspaces' });
@@ -192,7 +195,15 @@ try {
     .locator('[data-slot=dub-save-project]')
     .getByRole('button', { name: 'Save', exact: true })
     .click();
-  await pane.getByRole('button', { name: /^Renamed project/ }).waitFor();
+  await page.waitForFunction(
+    () => document.querySelector('[data-slot=dub-project-control] button')?.title === 'Renamed project',
+  );
+  await page.keyboard.press('Escape');
+  await switchProject.click();
+  await page
+    .locator('[data-slot=dub-project-switcher]')
+    .getByRole('button', { name: /^Renamed project/ })
+    .waitFor();
   if (process.env.VOICESTUDIO_SWITCHER_SCREENSHOT) {
     await page.waitForTimeout(300);
     await page.screenshot({ path: process.env.VOICESTUDIO_SWITCHER_SCREENSHOT });

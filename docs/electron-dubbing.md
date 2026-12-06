@@ -300,7 +300,7 @@ The transcript toolbar stays above that scroll container, and both transcript
 views share it, so jumping to a line works the same in either. Expanded rows, resized inline notices and dismissed errors
 retain their correct virtualized positions.
 
-The project name in the title bar opens the saved dub projects in the Dubbing pane, newest first; **Project setup**, beside the page name, opens and closes the controls. Selecting a project and confirming opens it in place (it waits while a dub is running); the Projects workspace remains the place to save, rename and delete.
+The folder beside the project's name in the title bar (**Switch project**) opens the saved dub projects, newest first, and the name itself opens that project's save and Create Story actions; **Project setup**, beside the page name, opens and closes the controls. Selecting a project and confirming opens it in place (it waits while a dub is running); the Projects workspace remains the place to save, rename and delete.
 Video previews are written atomically with MP4 fast-start metadata and are
 immutable per generated-track revision. The renderer warms the current target in the
 background, reuses one Vidstack player while switching tracks, preserves the playhead
@@ -779,7 +779,7 @@ Copy diagnostic.
 Uploads also check that the data drive has room for the source copy. If the drive fills during a copy, VoiceStudio removes the partial job
 file and asks you to free space in Settings → Storage before retrying.
 
-A dub that has segments offers **Create Story** at the foot of the project
+A dub that has segments offers **Create Story** in the project's own
 dropdown (the project name in the title bar), which carries its speakers and
 lines into the Stories editor: one character per speaker, one line per segment,
 each character keeping its saved Cast voice. Auto-clone voices are matched by

@@ -1,10 +1,12 @@
 # Saved dubbing projects
 
-The project title in the Dubbing title bar drops down the saved projects. At the
-top, the open project's name sits in one row with **Save** and a **Save as new
-project** icon; past eight projects a search field follows. Each project's trash
-button appears when you point at or focus its row. The footer links to the
-Projects library and, once the dub has segments, offers **Create Story**. Deletion asks for confirmation and initially focuses Cancel. It waits
+The Dubbing title bar shows the project as one split control. Its first half is
+the open project's name, cut short past about 16rem (the full name is its
+tooltip); it drops down that project's own actions: the name with **Save** and a
+**Save as new project** icon, and, once the dub has segments, **Create Story**.
+The folder half (**Switch project**) drops down every saved project, with a
+search field past eight; each project's trash button appears when you point at
+or focus its row, and the footer links to the Projects library. Deletion asks for confirmation and initially focuses Cancel. It waits
 while a dubbing/rendering task or project load is active and prevents duplicate
 submissions. A failed request retains the dialog for retry.
 

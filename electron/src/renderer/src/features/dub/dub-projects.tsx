@@ -6,7 +6,7 @@ import {
   DialogDescription,
   DialogFooter,
 } from '@/components/ui/dialog';
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -38,12 +38,12 @@ interface Row {
 export function DubProjects({
   active = true,
   onOpened,
-  footerAction,
+  showSave = true,
 }: {
   active?: boolean;
   onOpened?: () => void;
-  /** Beside the library link: an action on the open project. */
-  footerAction?: ReactNode;
+  /** The save form on top; the title bar keeps it under the project's own dropdown. */
+  showSave?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const hasStagedInputs = useHasStagedDubInputs();
@@ -167,25 +167,30 @@ export function DubProjects({
 
   return (
     <div data-slot="dub-projects" className="flex min-h-0 flex-1 flex-col">
-      <DubSaveProject />
+      {showSave && <DubSaveProject />}
       {rows.length > SEARCH_ABOVE && (
-        <div className="relative shrink-0 px-2 pb-1">
-          <SearchIcon
-            aria-hidden="true"
-            className="pointer-events-none absolute start-4.5 top-1/2 -mt-0.5 size-3.5 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            aria-label={t('preferences.search')}
-            placeholder={t('preferences.search')}
-            className="h-8 ps-8 text-xs"
-          />
+        <div className={cn('shrink-0 px-2 pb-1', !showSave && 'pt-2')}>
+          <div className="relative">
+            <SearchIcon
+              aria-hidden="true"
+              className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+            />
+            <Input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              aria-label={t('preferences.search')}
+              placeholder={t('preferences.search')}
+              className="h-8 ps-8 text-xs"
+            />
+          </div>
         </div>
       )}
       <div
         ref={listRef}
-        className="studio-scrollbar min-h-0 flex-1 overflow-y-auto border-t border-border/45 p-1.5"
+        className={cn(
+          'studio-scrollbar min-h-0 flex-1 overflow-y-auto p-1.5',
+          showSave && 'border-t border-border/45',
+        )}
       >
         <VirtualList
           items={shown}
@@ -336,7 +341,6 @@ export function DubProjects({
           {t('projects.title')}
           <ArrowUpRightIcon aria-hidden="true" className="size-3.5" />
         </Link>
-        {footerAction && <div className="ms-auto flex items-center">{footerAction}</div>}
       </div>
     </div>
   );
