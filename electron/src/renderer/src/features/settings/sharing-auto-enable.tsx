@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
-import { apiJson, describeError } from '@/lib/api/client';
+import { apiJson } from '@/lib/api/client';
 import { SettingsRow } from './settings-layout';
 
 interface SharingAutoEnable {
@@ -54,9 +54,13 @@ export function SharingAutoEnableRow({ kind }: { kind: keyof typeof ROWS }) {
       });
       // A read still in flight predates this save; it must not overwrite it.
       await client.cancelQueries({ queryKey: KEY });
-      client.setQueryData(KEY, updated);
-    } catch (error) {
-      toast.error(describeError(error));
+      // Only this row's field: the other row may have saved since this reply was made.
+      client.setQueryData<SharingAutoEnable>(KEY, (current) => ({
+        ...(current ?? updated),
+        [row.field]: updated[row.field],
+      }));
+    } catch {
+      toast.error(t('settings.save_failed'));
     } finally {
       setBusy(false);
     }

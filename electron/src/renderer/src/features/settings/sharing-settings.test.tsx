@@ -33,6 +33,8 @@ function renderSettings(
     autoEnableFailures?: number;
     /** Holds the second read of the startup choices until the test releases it. */
     slowRead?: Promise<void>;
+    /** Holds the reply to the first startup-choice save until the test releases it. */
+    slowFirstSave?: Promise<void>;
   } = {},
 ) {
   let state: {
@@ -44,6 +46,7 @@ function renderSettings(
   let autoEnableState = { lan_share: false, tailscale_serve: false };
   let autoEnableFailures = overrides.autoEnableFailures ?? 0;
   let reads = 0;
+  let saves = 0;
   mock.api.mockImplementation((path: string, init?: RequestInit) => {
     if (path === '/system/network/state') return Promise.resolve(state);
     if (path === '/system/info') {
@@ -72,6 +75,11 @@ function renderSettings(
           tailscale_serve: boolean;
         }>;
         autoEnableState = { ...autoEnableState, ...patch };
+        const reply = { ...autoEnableState };
+        if (++saves === 1 && overrides.slowFirstSave) {
+          return overrides.slowFirstSave.then(() => reply);
+        }
+        return Promise.resolve(reply);
       }
       return Promise.resolve(autoEnableState);
     }
@@ -270,4 +278,22 @@ it('keeps a saved startup choice when an older read lands after it', async () =>
   // Let the stale read land and render.
   await new Promise((resolve) => setTimeout(resolve, 50));
   expect(lan).toHaveAttribute('aria-checked', 'true');
+});
+
+it('keeps both startup choices when their saves reply out of order', async () => {
+  let release = () => {};
+  const slowFirstSave = new Promise<void>((resolve) => (release = resolve));
+  renderSettings({ tailscale: { installed: true, running: true }, slowFirstSave });
+  const lan = await screen.findByRole('switch', { name: 'sharing.auto_enable_lan' });
+  const ts = await screen.findByRole('switch', { name: 'sharing.auto_enable_tailscale' });
+  await waitFor(() => expect(ts).toBeEnabled());
+  fireEvent.click(lan); // its reply, made before Tailscale's save, arrives last
+  fireEvent.click(ts);
+  await waitFor(() => expect(ts).toHaveAttribute('aria-checked', 'true'));
+  release();
+  await slowFirstSave;
+  // Let the late LAN reply land and render.
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(lan).toHaveAttribute('aria-checked', 'true');
+  expect(ts).toHaveAttribute('aria-checked', 'true');
 });
