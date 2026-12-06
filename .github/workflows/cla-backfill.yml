@@ -1,10 +1,15 @@
-# Run the CLA check on every open pull request: updates each CLA status, the
-# `cla-signed` label and the check's comment. Start it by hand from main; it runs
-# only the base branch's checker and never checks out pull-request code.
+# Run the CLA check on open pull requests: updates each CLA status, the
+# `cla-signed` label and the check's comment. Every 15 minutes it checks the pull
+# requests that changed since their last result, so new and updated pull requests
+# get their CLA status without a pull request event starting anything; started by
+# hand it checks every open pull request. It runs only main's checker and never
+# checks out pull-request code.
 
 name: CLA backfill
 
 on:
+  schedule:
+    - cron: "2-59/15 * * * *"
   workflow_dispatch:
 
 permissions:

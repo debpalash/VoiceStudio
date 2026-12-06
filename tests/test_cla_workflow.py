@@ -109,6 +109,24 @@ def test_owner_run_checks_take_their_input_and_run_only_from_main():
         assert _load(_WORKFLOWS / name)["on"]["workflow_dispatch"]["inputs"]["pr"]["required"] is True
 
 
+# Sweeps that run from main on a timer, so new pull requests are checked without
+# a pull request event (which would hand outsiders a write token).
+_SCHEDULED = ("cla-backfill.yml", "commit-identity.yml", "pr-limit.yml", "cancel-closed-pr-runs.yml")
+
+
+def test_pull_request_checks_also_run_every_15_minutes_from_main():
+    minutes = set()
+    for name in _SCHEDULED:
+        workflow = _load(_WORKFLOWS / name)
+        (entry,) = workflow["on"]["schedule"]
+        minute, *rest = entry["cron"].split()
+        assert rest == ["*", "*", "*", "*"] and minute.endswith("/15"), name
+        minutes.add(minute)
+        for job_name, job in workflow["jobs"].items():
+            assert "github.ref == 'refs/heads/main'" in job["if"], f"{name}:{job_name}"
+    assert len(minutes) == len(_SCHEDULED)  # staggered, so the sweeps never start together
+
+
 def test_cla_runs_on_owner_request_or_a_signing_comment():
     workflow = _load(_CLA_WORKFLOW)
     assert _triggers(workflow) == {"workflow_dispatch", "issue_comment"}
@@ -271,9 +289,9 @@ def test_agent_guide_is_short_and_surfaced_with_the_same_prompt_everywhere():
     assert cla.agent_prompt("https://g") in body and "Signing takes a minute" in body
 
 
-def test_backfill_is_manual_main_only_and_never_checks_out_pr_code():
+def test_backfill_is_main_only_and_never_checks_out_pr_code():
     workflow = _load(_WORKFLOWS / "cla-backfill.yml")
-    assert _triggers(workflow) == {"workflow_dispatch"}
+    assert _triggers(workflow) == {"workflow_dispatch", "schedule"}
     job = workflow["jobs"]["backfill"]
     assert job["if"] == "github.ref == 'refs/heads/main'"
     checkout = next(step for step in job["steps"] if "checkout" in step.get("uses", ""))

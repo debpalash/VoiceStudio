@@ -19,7 +19,7 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from owner_run import load_event, pull_request_event  # noqa: E402
+from owner_run import SCHEDULE, load_event, pull_request_event  # noqa: E402
 
 API = "https://api.github.com"
 LIMIT = 2
@@ -84,10 +84,36 @@ def open_pulls(repo: str, token: str) -> list[dict]:
     return pulls
 
 
+def close_beyond_limit(repo: str, token: str, author: str, kept: list[int], to_close: list[int]) -> None:
+    others = ", ".join(f"#{n}" for n in kept)
+    for closing in to_close:
+        _api("POST", f"/repos/{repo}/issues/{closing}/comments", token,
+             {"body": MESSAGE.format(open_count=len(kept), others=others)})
+        _api("PATCH", f"/repos/{repo}/pulls/{closing}", token, {"state": "closed"})
+        print(f"#{closing}: closed ({author} keeps {others} open)")
+
+
+def sweep(repo: str, token: str) -> None:
+    """Every outside contributor keeps their oldest open pull requests; the newest beyond the limit close."""
+    pulls = open_pulls(repo, token)
+    authors: dict[str, list[dict]] = {}
+    for pr in pulls:
+        user = pr.get("user") or {}
+        if not is_exempt(pr.get("author_association", ""), user.get("type", "")):
+            authors.setdefault(user.get("login", ""), []).append(pr)
+    for author, own in sorted(authors.items()):
+        if len(own) > LIMIT:
+            newest = max(int(pr["number"]) for pr in own)
+            close_beyond_limit(repo, token, author, *plan(newest, author, pulls))
+
+
 def main() -> int:
     token = os.environ["GITHUB_TOKEN"]
     repo = os.environ["GITHUB_REPOSITORY"]
-    _, event = load_event()
+    event_name, event = load_event()
+    if event_name == SCHEDULE:
+        sweep(repo, token)
+        return 0
     pr = pull_request_event(lambda path: _api("GET", path, token), repo, event)["pull_request"]
     number, user = int(pr["number"]), pr.get("user") or {}
     author = user.get("login", "")
@@ -98,12 +124,7 @@ def main() -> int:
     if not to_close:
         print(f"#{number}: within the limit")
         return 0
-    others = ", ".join(f"#{n}" for n in kept)
-    for closing in to_close:
-        _api("POST", f"/repos/{repo}/issues/{closing}/comments", token,
-             {"body": MESSAGE.format(open_count=len(kept), others=others)})
-        _api("PATCH", f"/repos/{repo}/pulls/{closing}", token, {"state": "closed"})
-        print(f"#{closing}: closed ({author} keeps {others} open)")
+    close_beyond_limit(repo, token, author, kept, to_close)
     return 0
 
 

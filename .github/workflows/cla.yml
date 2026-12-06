@@ -18,7 +18,8 @@
 # GraphQL mutations use this job's `pull-requests: write`. The hold only calls
 # the GitHub API from the base branch's checker; it runs no pull-request code.
 #
-# Owners check a pull request by hand: Actions → CLA → Run workflow, or
+# New and updated pull requests are checked every 15 minutes by cla-backfill.yml;
+# owners can check one at once: Actions → CLA → Run workflow, or
 # `gh workflow run cla.yml -f pr=<number>` (.github/scripts/owner_run.py). No
 # pull request event starts it. A signing comment (the sign phrase, or `recheck`
 # on a pull request) still runs it, so contributors who sign are recorded and
