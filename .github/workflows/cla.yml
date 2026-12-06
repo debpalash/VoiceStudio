@@ -18,20 +18,25 @@
 # GraphQL mutations use this job's `pull-requests: write`. The hold only calls
 # the GitHub API from the base branch's checker; it runs no pull-request code.
 #
-# Security: pull_request_target and issue_comment run with a write token, even
-# for fork PRs. This workflow therefore checks out only the base branch (the
-# default for both events) and runs the base branch's checker; pull-request code
-# is never checked out or executed. tests/test_cla_workflow.py enforces that.
+# Owners check a pull request by hand: Actions → CLA → Run workflow, or
+# `gh workflow run cla.yml -f pr=<number>` (.github/scripts/owner_run.py). No
+# pull request event starts it. A signing comment (the sign phrase, or `recheck`
+# on a pull request) still runs it, so contributors who sign are recorded and
+# released without waiting for an owner.
+#
+# Security: issue_comment runs with a write token, even for fork PRs. This
+# workflow therefore checks out only main and runs main's checker; pull-request
+# code is never checked out or executed. tests/test_cla_workflow.py enforces that.
 
 name: CLA
 
 on:
-  pull_request_target:
-    # unlabeled: removing `cla-override` rechecks; edited: so does changing
-    # `Supersedes #N` in the description. ready_for_review: an unsigned opener
-    # who marks the pull request ready is held again; for anyone else the
-    # checker returns at once without touching the CLA status.
-    types: [opened, synchronize, reopened, closed, labeled, unlabeled, edited, ready_for_review]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: "Pull request number"
+        required: true
+        type: string
   issue_comment:
     types: [created]
 
@@ -42,17 +47,14 @@ jobs:
   cla:
     name: CLA gate
     if: >-
-      github.event_name == 'pull_request_target' ||
+      (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||
       contains(github.event.comment.body, 'VoiceStudio CLA') ||
       (github.event.issue.pull_request && contains(github.event.comment.body, 'recheck'))
     runs-on: ubuntu-24.04
     # Job level, so comments the `if` skips never take the queue slot. Each run
     # rescans all comments, so a queued run GitHub cancels loses nothing.
-    # ready_for_review queues apart: it often does nothing, so it must never
-    # replace a queued run that sets a new head's status. A run that does
-    # hold re-reads the signatures before writing (see cla_check.run).
     concurrency:
-      group: cla-${{ github.event.pull_request.number || github.event.issue.number }}${{ github.event.action == 'ready_for_review' && '-ready' || '' }}
+      group: cla-${{ inputs.pr || github.event.issue.number }}
     permissions:
       contents: write
       issues: write

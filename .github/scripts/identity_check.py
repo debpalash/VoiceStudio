@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """Run base-owned identity policy against fetched PR commits as inert data.
 
-The trusted pull_request_target workflow publishes a separate commit status.
+An owner starts it by hand for one pull request (.github/scripts/owner_run.py);
+it publishes a separate commit status.
 An unprivileged fork workflow can forge a native job name, but cannot replace
 this status with its read-only token. The native job remains an API-health gate.
 """
@@ -17,6 +18,7 @@ import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from cla_check import GitHub, head_blockers, set_status
+from owner_run import DISPATCH, load_event, pull_request_event
 
 ROOT = Path(__file__).resolve().parents[2]
 STATUS_CONTEXT = "Commit identity policy"
@@ -48,9 +50,12 @@ def run(gh: GitHub, event: dict, root: Path = ROOT) -> bool:
     # Fetch objects only: never checkout PR files, run its workflows, or fall
     # back to its checker. The base checkout holds every executable policy file.
     environment = {key: value for key, value in os.environ.items() if key != "GITHUB_TOKEN"}
-    policy_base = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=root, env=environment, text=True).strip()
-    if policy_base != base:
-        raise RuntimeError("PR base changed since this policy checkout; run a fresh target workflow")
+    # The policy is main as the owner ran it, whatever branch the pull request
+    # targets (main or an integration branch). The base is only the start of the
+    # commit range, so it must be present, as a full clone of every branch has it.
+    has_base = subprocess.run(["git", "cat-file", "-e", f"{base}^{{commit}}"], cwd=root, env=environment)
+    if has_base.returncode != 0:
+        raise RuntimeError("The PR base commit is not in this checkout; run the workflow from main")
     subprocess.run(["git", "fetch", "--no-tags", "origin", f"refs/pull/{number}/head"],
                    cwd=root, env=environment, check=True)
     fetched = subprocess.check_output(["git", "rev-parse", "FETCH_HEAD"], cwd=root, env=environment, text=True).strip()
@@ -86,26 +91,24 @@ def resolve_failed_evaluation(gh: GitHub, event: dict) -> None:
     ``Commit identity policy`` status pending forever: the merge stays blocked
     and the only clue is a log nobody is pointed at.
 
-    The status asks for a new commit rather than a re-run. A re-run replays the
-    same event payload, including the base commit the race already invalidated,
-    so it fails the same way; a new commit, or merging ``main``, produces a fresh
-    event with the current base.
+    Each run reads the pull request afresh, so running the workflow again
+    evaluates the current head and base.
     """
     sha = str(((event.get("pull_request") or {}).get("head") or {}).get("sha") or "")
     try:
-        set_status(gh, sha, "error", "Push a new commit or merge main to re-check the identities",
+        set_status(gh, sha, "error", "Run the commit identity workflow again to re-check",
                    context=STATUS_CONTEXT)
     except Exception as status_error:  # noqa: BLE001 - the job is already failing
         print(f"identity check: could not resolve the pending status: {status_error}", file=sys.stderr)
 
 
 def main() -> int:
-    if os.environ.get("GITHUB_EVENT_NAME") != "pull_request_target":
-        raise RuntimeError("Identity enforcement requires trusted pull_request_target orchestration")
-    with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as handle:
-        event = json.load(handle)
+    event_name, event = load_event()
+    if event_name != DISPATCH:
+        raise RuntimeError("Identity enforcement runs only when an owner starts it for a pull request")
     gh = GitHub(os.environ["GITHUB_TOKEN"], os.environ["GITHUB_REPOSITORY"],
                 os.environ.get("GITHUB_API_URL", "https://api.github.com"))
+    event = pull_request_event(gh.get, gh.repo, event)
     try:
         passed = run(gh, event)
     except Exception:

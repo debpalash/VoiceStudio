@@ -134,12 +134,24 @@ def test_rejected_status_write_fails_native_job(repository, monkeypatch, state):
     assert not any(status['state'] == 'success' for status in gh.statuses)
 
 
-def test_old_base_checkout_cannot_approve_with_obsolete_policy(repository):
+def test_a_checkout_without_the_pr_base_cannot_approve(repository):
+    """Without the base commit the range is unknown, so nothing is approved."""
     gh, event, runner = repository()
     gh.pr['base']['sha'] = 'e' * 40
-    with pytest.raises(RuntimeError, match='base changed'):
+    with pytest.raises(RuntimeError, match='base commit is not in this checkout'):
         gate.run(gh, event, runner)
     assert gh.statuses[-1]['state'] == 'pending'
+
+
+def test_newer_main_runs_the_policy_for_an_older_base(repository):
+    """An owner runs main as it is now; the PR's base is usually behind it."""
+    gh, event, runner = repository()
+    (runner / 'later.txt').write_text('main moved on')
+    for args in (['add', '.'], ['-c', 'user.name=Owner', '-c', 'user.email=1+o@users.noreply.github.com',
+                                'commit', '-qm', 'later main']):
+        subprocess.run(['git', '-C', str(runner), *args], check=True)
+    assert gate.run(gh, event, runner) is True
+    assert gh.statuses[-1]['state'] == 'success'
 
 
 @pytest.mark.parametrize('late', [False, True])
@@ -182,3 +194,19 @@ def test_rerun_uses_current_description_instead_of_old_event(repository):
     assert event['pull_request']['body'] == ''
     assert gate.run(gh, event, runner) is False
     assert gh.statuses[-1]['state'] == 'failure'
+
+
+def test_a_pull_request_into_an_integration_branch_is_checked_with_mains_policy(repository):
+    """The base need not be in main's history: an integration branch forks off it."""
+    gh, event, runner = repository()
+    subprocess.run(['git', '-C', str(runner), 'checkout', '-qb', 'integration'], check=True)
+    (runner / 'integration.txt').write_text('integration work')
+    for args in (['add', '.'], ['-c', 'user.name=Owner', '-c', 'user.email=1+o@users.noreply.github.com',
+                                'commit', '-qm', 'integration']):
+        subprocess.run(['git', '-C', str(runner), *args], check=True)
+    integration = subprocess.check_output(['git', '-C', str(runner), 'rev-parse', 'HEAD'], text=True).strip()
+    subprocess.run(['git', '-C', str(runner), 'checkout', '-q', 'main'], check=True)
+    gh.pr['base']['sha'] = integration
+    event['pull_request']['base']['sha'] = integration
+    assert gate.run(gh, event, runner) is True
+    assert gh.statuses[-1]['state'] == 'success'

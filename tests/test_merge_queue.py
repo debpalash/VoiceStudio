@@ -1,6 +1,6 @@
 """The merge queue must be able to merge: every required check reports on its commit.
 
-`main`'s ruleset requires five checks. The merge queue builds a temporary
+`main`'s ruleset requires three checks. The merge queue builds a temporary
 `gh-readonly-queue/...` commit and waits for them there. Code checks come from ci.yml;
 the PR-level ones (CLA, commit identities) cannot run on that commit, so
 merge-queue-checks.yml reports them. If a name drifts, the queue waits forever.
@@ -14,7 +14,7 @@ import yaml
 ROOT = Path(__file__).resolve().parents[1]
 
 # The ruleset's required_status_checks (Settings > Rules > main). Update with it.
-REQUIRED_JOB_CHECKS = {"Tests (backend + frontend)", "Commit identities", "CLA gate"}
+REQUIRED_JOB_CHECKS = {"Tests (backend + frontend)"}
 REQUIRED_STATUS_CONTEXTS = {"CLA", "Commit identity policy"}
 
 

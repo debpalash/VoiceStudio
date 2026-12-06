@@ -52,12 +52,45 @@ def test_maintainers_and_bots_are_exempt():
         assert not limit.is_exempt(association, "User")
 
 
-def test_the_workflow_runs_on_open_and_reopen_and_passes_event_data_via_env():
+def test_the_workflow_runs_on_owner_request_without_event_data_in_scripts():
     text = (ROOT / ".github/workflows/pr-limit.yml").read_text(encoding="utf-8")
     workflow = yaml.safe_load(text)
     on = workflow.get("on", workflow.get(True))
-    assert set(on["pull_request_target"]["types"]) == {"opened", "reopened"}
+    assert set(on) == {"workflow_dispatch"}
     step = workflow["jobs"]["limit"]["steps"][1]
     assert "${{" not in step["run"]
-    assert step["env"]["ASSOCIATION"] == "${{ github.event.pull_request.author_association }}"
+    assert set(step["env"]) == {"GITHUB_TOKEN"}
     assert workflow["permissions"] == {"contents": "read", "pull-requests": "write"}
+
+
+def test_an_owner_run_reads_the_author_from_the_pull_request(tmp_path, monkeypatch):
+    """The dispatch carries only a number; who opened it comes from the API."""
+    import json
+
+    module = _script()
+    pulls = [_pr(n, "outsider") for n in (1, 2, 3)]
+    pulls[2].update(author_association="CONTRIBUTOR")
+    pulls[2]["user"]["type"] = "User"
+    calls = []
+
+    def api(method, path, token, body=None):
+        calls.append((method, path))
+        if path == "/repos/o/r/pulls/3":
+            return pulls[2]
+        return pulls if "state=open" in path else None
+
+    monkeypatch.setattr(module, "_api", api)
+    event = tmp_path / "event.json"
+    event.write_text(json.dumps({"inputs": {"pr": "3"}}), encoding="utf-8")
+    for key, value in {"GITHUB_TOKEN": "t", "GITHUB_REPOSITORY": "o/r", "GITHUB_EVENT_NAME": "workflow_dispatch",
+                       "GITHUB_EVENT_PATH": str(event)}.items():
+        monkeypatch.setenv(key, value)
+    assert module.main() == 0
+    assert ("PATCH", "/repos/o/r/pulls/3") in calls
+
+
+def test_runs_queue_one_at_a_time_so_one_author_never_loses_too_many():
+    """Overlapping runs for two pull requests by one author would each close
+    their own and leave one open; one queue serializes them without dropping any."""
+    workflow = yaml.safe_load((ROOT / ".github/workflows/pr-limit.yml").read_text(encoding="utf-8"))
+    assert workflow["concurrency"] == {"group": "pr-limit", "cancel-in-progress": False, "queue": "max"}

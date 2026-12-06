@@ -83,13 +83,37 @@ def test_workflow_comment_filter_admits_the_sign_phrase_and_recheck():
     assert "recheck" in needles
 
 
-def test_pull_request_changes_that_affect_the_result_rerun_the_check():
+# The pull request checks an owner runs by hand, and the input each takes.
+_OWNER_RUN = {"cla.yml": "pr", "commit-identity.yml": "pr", "pr-limit.yml": "pr",
+              "cancel-closed-pr-runs.yml": "dry_run"}
+
+
+def test_no_workflow_runs_on_pull_request_target():
+    """GitHub blocks pull_request_target on public repositories by default
+    (2026-12-02): its runs fail before starting, so a check on it silently never
+    runs. It also hands outsiders' events a write token. Owners run the pull
+    request checks by hand instead."""
+    for path in sorted(_WORKFLOWS.glob("*.y*ml")):
+        assert "pull_request_target" not in _triggers(_load(path)), path.name
+
+
+def test_owner_run_checks_take_their_input_and_run_only_from_main():
+    for name, field in _OWNER_RUN.items():
+        workflow = _load(_WORKFLOWS / name)
+        assert "workflow_dispatch" in _triggers(workflow), name
+        assert field in workflow["on"]["workflow_dispatch"]["inputs"], name
+        for job_name, job in workflow["jobs"].items():
+            # A branch could carry an edited checker; only main's code may hold the token.
+            assert "github.ref == 'refs/heads/main'" in job["if"], f"{name}:{job_name}"
+    for name in ("cla.yml", "commit-identity.yml", "pr-limit.yml"):
+        assert _load(_WORKFLOWS / name)["on"]["workflow_dispatch"]["inputs"]["pr"]["required"] is True
+
+
+def test_cla_runs_on_owner_request_or_a_signing_comment():
     workflow = _load(_CLA_WORKFLOW)
-    types = set(workflow["on"]["pull_request_target"]["types"])
-    # New commits, (un)applying `cla-override`, and editing `Supersedes #N`
-    # all change who must sign, so each must refresh the CLA status.
-    assert {"opened", "synchronize", "reopened", "closed", "labeled", "unlabeled", "edited"} <= types
-    assert workflow["jobs"]["cla"]["if"].startswith("github.event_name == 'pull_request_target' ||")
+    assert _triggers(workflow) == {"workflow_dispatch", "issue_comment"}
+    assert workflow["jobs"]["cla"]["if"].startswith(
+        "(github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main') ||")
 
 
 def test_published_agreements_are_never_edited():
@@ -131,7 +155,6 @@ def test_privileged_workflows_never_run_pull_request_code():
                     assert "repository" not in options, f"{where} checks out another repository"
                     assert options.get("ref", "${{ github.sha }}") in {
                         "${{ github.sha }}",
-                        "${{ github.event.pull_request.base.sha }}",
                     }, f"{where} checks out a non-base ref"
                     assert options.get("persist-credentials") is False, f"{where} keeps credentials"
                 assert "${{ github.event" not in str(step.get("run", "")), f"{where} interpolates event data"
@@ -154,9 +177,12 @@ def test_main_ruleset_requires_pull_requests_identities_and_the_cla_status():
     contexts = {c["context"] for c in rules["required_status_checks"]["required_status_checks"]}
     assert cla.STATUS_CONTEXT in contexts
     # Without the identity gate, agent identities that skip the CLA go unblocked.
-    identity_job = next(iter(_load(_WORKFLOWS / "commit-identity.yml")["jobs"].values()))["name"]
-    assert identity_job in contexts
     assert "Commit identity policy" in contexts  # fork jobs cannot forge this privileged status
+    # An owner-run job reports on main's commit, never the pull request's head,
+    # so requiring its name would block every pull request forever.
+    for name in _OWNER_RUN:
+        for job in _load(_WORKFLOWS / name)["jobs"].values():
+            assert job.get("name") not in contexts, name
     assert {"deletion", "non_fast_forward"} <= set(rules)
 
 
@@ -169,11 +195,8 @@ def test_contributing_states_the_open_source_commitment_limits():
     assert "AGPL-3.0 or another OSI-approved licence" in summary
 
 
-def test_cla_api_errors_block_merging_independently_of_the_commit_status():
+def test_cla_api_errors_fail_the_owner_run():
     job = _load(_CLA_WORKFLOW)["jobs"]["cla"]
-    checks = next(rule["parameters"]["required_status_checks"]
-                  for rule in _main_ruleset()["rules"] if rule["type"] == "required_status_checks")
-    assert {"context": job.get("name", "cla"), "integration_id": 15368} in checks
     assert not job.get("continue-on-error", False)
     assert all(not step.get("continue-on-error", False) for step in job["steps"])
 
@@ -190,14 +213,10 @@ def test_cla_gate_job_holds_least_privilege_for_drafting_and_restarting_ci():
     assert set(check["env"]) == {"GITHUB_TOKEN"}
 
 
-def test_ready_for_review_reapplies_the_hold_without_replacing_queued_checks():
-    workflow = _load(_CLA_WORKFLOW)
-    assert "ready_for_review" in workflow["on"]["pull_request_target"]["types"]
-    group = workflow["jobs"]["cla"]["concurrency"]["group"]
-    # A no-op ready_for_review run must not cancel a queued run that sets a new head's status.
-    assert group == ("cla-${{ github.event.pull_request.number || github.event.issue.number }}"
-                     "${{ github.event.action == 'ready_for_review' && '-ready' || '' }}")
-    assert "cancel-in-progress" not in workflow["jobs"]["cla"]["concurrency"]
+def test_runs_for_one_pull_request_queue_without_cancelling_each_other():
+    concurrency = _load(_CLA_WORKFLOW)["jobs"]["cla"]["concurrency"]
+    assert concurrency["group"] == "cla-${{ inputs.pr || github.event.issue.number }}"
+    assert "cancel-in-progress" not in concurrency
 
 
 def test_every_held_workflow_is_restarted_after_signing():

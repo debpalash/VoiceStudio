@@ -151,20 +151,17 @@ def test_shipped_hash_list_is_digests_only():
     assert all(re.fullmatch(r"[0-9a-f]{64}", e) for e in entries)
 
 
-def test_workflow_uses_trusted_target_orchestration_and_privileged_status():
-    """Pin identity policy execution to the pull request's trusted base commit."""
+def test_workflow_runs_main_policy_on_owner_request_with_privileged_status():
+    """Owners start it for one pull request; the policy always comes from main."""
     wf = yaml.load(WORKFLOW.read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
-    assert set(wf["on"]) == {"pull_request_target"}
-    assert "edited" in wf["on"]["pull_request_target"]["types"]
+    assert set(wf["on"]) == {"workflow_dispatch"}
+    assert set(wf["on"]["workflow_dispatch"]["inputs"]) == {"pr"}
     assert wf["permissions"] == {"contents": "read", "pull-requests": "read", "statuses": "write"}
     (job,) = wf["jobs"].values()
     checkout, run = job["steps"]
     assert re.fullmatch(r"actions/checkout@[0-9a-f]{40}", checkout["uses"])
-    assert checkout["with"] == {
-        "ref": "${{ github.event.pull_request.base.sha }}",
-        "fetch-depth": "0",
-        "persist-credentials": "false",
-    }
+    assert checkout["with"] == {"fetch-depth": "0", "persist-credentials": "false"}
+    assert job["if"] == "github.ref == 'refs/heads/main'"
     assert run["run"] == "python3 .github/scripts/identity_check.py"
     assert run["env"] == {"GITHUB_TOKEN": "${{ secrets.GITHUB_TOKEN }}"}
     assert 'tar -c' not in run["run"]  # no bootstrap path through PR-owned policy
@@ -400,12 +397,22 @@ def test_failed_evaluation_resolves_the_required_status(
         raise RuntimeError("PR base changed since this policy checkout; run a fresh target workflow")
 
     monkeypatch.setattr(module, "run", boom)
-    monkeypatch.setattr(module, "GitHub", lambda *args, **kwargs: object())
-
     head = "b" * 40
+
+    class FakeGitHub:
+        repo = "owner/repo"
+
+        def __init__(self, *args: object, **kwargs: object) -> None:
+            pass
+
+        def get(self, path: str) -> dict:
+            assert path == "/repos/owner/repo/pulls/7"
+            return {"number": 7, "head": {"sha": head}}
+
+    monkeypatch.setattr(module, "GitHub", FakeGitHub)
     event_file = tmp_path / "event.json"
-    event_file.write_text(json.dumps({"pull_request": {"number": 7, "head": {"sha": head}}}), encoding="utf-8")
-    monkeypatch.setenv("GITHUB_EVENT_NAME", "pull_request_target")
+    event_file.write_text(json.dumps({"inputs": {"pr": "7"}}), encoding="utf-8")
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "workflow_dispatch")
     monkeypatch.setenv("GITHUB_EVENT_PATH", str(event_file))
     monkeypatch.setenv("GITHUB_TOKEN", "token")
     monkeypatch.setenv("GITHUB_REPOSITORY", "owner/repo")
@@ -417,7 +424,19 @@ def test_failed_evaluation_resolves_the_required_status(
     sha, state, description = recorded[-1]
     assert sha == head
     assert state == "error", f"a failed evaluation must not leave a pending required status: {recorded}"
-    # A re-run replays the same event payload, including the base commit that
-    # already lost the race, so the status has to ask for a new commit instead.
-    assert "new commit" in description.lower(), description
-    assert "re-run" not in description.lower(), description
+    # Each owner run reads the pull request afresh, so running it again is the fix.
+    assert "run the commit identity workflow again" in description.lower(), description
+
+
+def test_identity_policy_refuses_to_run_on_any_event_but_an_owner_request(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    spec = importlib.util.spec_from_file_location("identity_check", IDENTITY_CHECK)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    event_file = tmp_path / "event.json"
+    event_file.write_text(json.dumps({"pull_request": {"number": 7}}), encoding="utf-8")
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "pull_request_target")
+    monkeypatch.setenv("GITHUB_EVENT_PATH", str(event_file))
+    with pytest.raises(RuntimeError, match="owner starts it"):
+        module.main()

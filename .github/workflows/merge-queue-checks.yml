@@ -1,9 +1,8 @@
 # The merge queue's required checks that belong to the pull request, not the code.
 #
-# `main`'s ruleset requires "CLA gate", "Commit identities", "CLA" and "Commit
-# identity policy". They are computed from the PR (its authors and signatures) by
-# cla.yml and commit-identity.yml on pull_request_target, so they cannot run on the
-# merge group's temporary commit. GitHub only enqueues a PR whose required checks
+# `main`'s ruleset requires the "CLA" and "Commit identity policy" statuses. They
+# are computed from the PR (its authors and signatures) when an owner runs cla.yml
+# and commit-identity.yml, so they cannot run on the merge group's temporary commit. GitHub only enqueues a PR whose required checks
 # already pass, so this workflow reports them as passed on the merge group commit.
 # The code checks (Tests, security) still run for real on that commit via ci.yml.
 #
@@ -19,20 +18,6 @@ permissions:
   contents: read
 
 jobs:
-  cla:
-    name: CLA gate
-    runs-on: ubuntu-24.04
-    timeout-minutes: 2
-    steps:
-      - run: echo "CLA was checked on the pull request before it was queued."
-
-  identities:
-    name: Commit identities
-    runs-on: ubuntu-24.04
-    timeout-minutes: 2
-    steps:
-      - run: echo "Commit identities were checked on the pull request before it was queued."
-
   statuses:
     name: Queue statuses
     runs-on: ubuntu-24.04
