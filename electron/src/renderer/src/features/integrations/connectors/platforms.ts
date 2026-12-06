@@ -1652,20 +1652,16 @@ export const PLATFORM_CONNECTORS: ConnectorEntry[] = [
       kind: 'custom',
       language: 'python',
       render: (ctx) =>
-        py(ctx, 'pip install "mcp>=2"', [
-          'import httpx2',
-          'from mcp import Client',
-          'from mcp.client.streamable_http import streamable_http_client',
+        py(ctx, 'pip install "mcp>=1.10,<2"', [
           'import asyncio',
+          'from mcp import ClientSession',
+          'from mcp.client.streamable_http import streamablehttp_client',
         ], [
           'async def main() -> None:',
-          '    async with httpx2.AsyncClient(',
-          '        headers=HEADERS,',
-          '        timeout=httpx2.Timeout(30.0, read=300.0),',
-          '    ) as http_client:',
-          `        transport = streamable_http_client(${q(ctx.mcpUrl)}, http_client=http_client)`,
-          '        async with Client(transport) as client:',
-          '            result = await client.list_tools()',
+          `    async with streamablehttp_client(${q(ctx.mcpUrl)}, headers=HEADERS) as (read, write, _):`,
+          '        async with ClientSession(read, write) as session:',
+          '            await session.initialize()',
+          '            result = await session.list_tools()',
           '            print([tool.name for tool in result.tools])',
           '',
           'asyncio.run(main())',
