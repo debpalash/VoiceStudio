@@ -1,14 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import { ChevronDownIcon, ChevronUpIcon, PlayIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import type { RepairAgentId, RepairAgentInfo } from '../../../../preload/index.d';
 import type { TtsReadinessBlocker } from '@/hooks/use-tts-readiness';
 import { cancelDub, type DubSession } from './dub-session';
 import { DubProgressDetails, useElapsedSeconds } from './dub-progress-details';
 import { useStickyOpen } from '@/hooks/use-sticky-open';
-import { DubTranslateButton } from './dub-translate-button';
-
-export { DEFAULT_TRANSLATION_AGENT_KEY } from './dub-translate-button';
 
 export interface DubActionFooterProps {
   session: DubSession;
@@ -17,23 +13,12 @@ export interface DubActionFooterProps {
   stage: string;
   progressPercent: number | null;
   incrementalPlan: { stale: string[]; fresh: string[] } | null;
-  translationReady: boolean;
-  selectedTranslationAgent: RepairAgentInfo | undefined;
-  availableTranslationAgents: RepairAgentInfo[];
-  translationAgent: RepairAgentId;
-  setTranslationAgent: (agent: RepairAgentId) => void;
-  translationAgentsLoading: boolean;
-  llmSkillsPending: boolean;
-  llmAgentReady: boolean;
-  translateTargets: (forceAgent?: boolean) => Promise<void>;
   generateTargets: (regenOnly?: string[]) => void;
   batchTargetCount: number;
   ttsBlocker: TtsReadinessBlocker;
   batchTranslationBlock: string | undefined;
   batchTranslationsReady: boolean;
   textReady: boolean;
-  /** The engine quality to return to when the translator leaves the agent. */
-  engineQuality: 'fast' | 'autofit' | 'cinematic';
 }
 
 export function DubActionFooter({
@@ -43,22 +28,12 @@ export function DubActionFooter({
   stage,
   progressPercent,
   incrementalPlan,
-  translationReady,
-  selectedTranslationAgent,
-  availableTranslationAgents,
-  translationAgent,
-  setTranslationAgent,
-  translationAgentsLoading,
-  llmSkillsPending,
-  llmAgentReady,
-  translateTargets,
   generateTargets,
   batchTargetCount,
   ttsBlocker,
   batchTranslationBlock,
   batchTranslationsReady,
   textReady,
-  engineQuality,
 }: DubActionFooterProps) {
   const { t } = useTranslation();
   const [detailsOpen, toggleDetails] = useStickyOpen('voicestudio.dub-progress-open');
@@ -119,23 +94,6 @@ export function DubActionFooter({
                     count: incrementalPlan.fresh.length,
                   })}
             </span>
-          )}
-          {!session.narration?.enabled && (
-            <DubTranslateButton
-              session={session}
-              busy={busy}
-              code={code}
-              translationReady={translationReady}
-              selectedTranslationAgent={selectedTranslationAgent}
-              availableTranslationAgents={availableTranslationAgents}
-              translationAgent={translationAgent}
-              setTranslationAgent={setTranslationAgent}
-              translationAgentsLoading={translationAgentsLoading}
-              llmSkillsPending={llmSkillsPending}
-              llmAgentReady={llmAgentReady}
-              translateTargets={translateTargets}
-              engineQuality={engineQuality}
-            />
           )}
           {batchTargetCount > 1 && (
             <Button

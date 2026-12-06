@@ -193,7 +193,7 @@ switches are in the translator picker beside the Translate button; the voice
 assignment board is in the Cast pane.
 Settings → Review mode adds a dismissible note above the transcript when a dub
 finishes, naming lines that run over their time. Transcription and translation get
-no banner: their next step is already the footer's Translate or Generate button.
+no banner: their next step is already the Translate button or the Audio step's Generate.
 
 Before generation, an inline plan checks saved takes without synthesizing speech
 and displays new/reused counts. The primary action distinguishes Generate,
@@ -435,9 +435,11 @@ Brazilian request counts as applied and a European one shows the notice naming
 the variant the engine wrote (`dialect_used` in the response). See
 [Supported Languages](languages.md#regional-variants).
 
-Translating is one split control: the **translator picker** on the left names the chosen
-translator (with a dot in its accuracy tier's colour) and opens upward, and **Translate** on the
-right runs it. The picker lists every translator as a radio choice: the installed Codex, Claude
+Translating is one split control at the end of the Transcript toolbar (the footer below the
+transcript keeps only progress, multi-language generation and partial redos): the
+**translator picker** on the left names the chosen
+translator (with a dot in its accuracy tier's colour; a Transcript pane under 40rem shows just the
+icon and dot) and opens downward, and **Translate** on the right runs it. The picker lists every translator as a radio choice: the installed Codex, Claude
 Code, OpenCode and Pi CLIs, then the offline, online and LLM engines (Argos, NLLB, Google, DeepL
 and others), each with a typical-accuracy bar, tier (Best, Great, Good, Basic) and percentage.
 These are rough guides from `dub-translator-rating.ts`, not measurements of the user's text; a

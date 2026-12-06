@@ -14,7 +14,7 @@ import {
 } from '@shared/utils/multiLang';
 import { getBridge } from '@/components/bridge';
 import { type RepairAgentId } from '../../../../preload/index.d';
-import { DEFAULT_TRANSLATION_AGENT_KEY } from './dub-action-footer';
+import { DEFAULT_TRANSLATION_AGENT_KEY } from './dub-translate-button';
 import { DEFAULT_REPAIR_AGENT_KEY } from '@/lib/repair-agent-events';
 
 export interface DubBatchProgressInput {

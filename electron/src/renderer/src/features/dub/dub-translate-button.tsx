@@ -1,7 +1,13 @@
 import { Menu } from '@base-ui/react/menu';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { ChevronUpIcon, LanguagesIcon, LoaderCircleIcon, WandSparklesIcon } from 'lucide-react';
+import {
+  ChevronDownIcon,
+  ChevronUpIcon,
+  LanguagesIcon,
+  LoaderCircleIcon,
+  WandSparklesIcon,
+} from 'lucide-react';
 import { DisabledReason, firstReason } from '@/components/disabled-reason';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { apiJson } from '@/lib/api/client';
@@ -39,6 +45,9 @@ export interface DubTranslateButtonProps {
   translateTargets: (forceAgent?: boolean) => Promise<void>;
   /** The engine quality to return to when leaving the agent. */
   engineQuality: EngineQuality;
+  /** Toolbar size; the menu opens away from the edge it sits on. */
+  size?: 'default' | 'sm';
+  side?: 'top' | 'bottom';
 }
 
 /**
@@ -61,6 +70,8 @@ export function DubTranslateButton({
   llmAgentReady,
   translateTargets,
   engineQuality,
+  size = 'default',
+  side = 'top',
 }: DubTranslateButtonProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -130,9 +141,13 @@ export function DubTranslateButton({
       data-slot="dub-translate"
       role="group"
       aria-label={t('dub.translate')}
-      className="flex min-w-0 max-w-full items-stretch rounded-lg shadow-xs"
+      // In a toolbar it keeps its size (the toolbar scrolls); in a pane it fills the width.
+      className={cn(
+        'flex max-w-full items-stretch rounded-lg shadow-xs',
+        size === 'sm' ? 'shrink-0' : 'min-w-0',
+      )}
     >
-      {/* The translator picker opens upward from the footer: every choice with
+      {/* The translator picker opens away from its edge: every choice with
           how accurate it typically is, then the chosen engine's options. */}
       <Menu.Root>
         <Menu.Trigger
@@ -141,8 +156,9 @@ export function DubTranslateButton({
           title={pickerLabel}
           disabled={busy || selection.busy}
           className={cn(
-            buttonVariants({ variant: 'outline' }),
-            'min-w-0 flex-1 shrink justify-start gap-1.5 rounded-r-none border-r-0 px-2.5 font-normal data-popup-open:bg-accent',
+            buttonVariants({ variant: 'outline', size }),
+            'min-w-0 justify-start gap-1.5 rounded-r-none border-r-0 px-2.5 font-normal data-popup-open:bg-accent',
+            size === 'sm' ? 'flex-none' : 'flex-1 shrink',
           )}
         >
           {selection.busy || (usingAgent && agentLoading) ? (
@@ -150,17 +166,33 @@ export function DubTranslateButton({
           ) : (
             <Icon className="text-muted-foreground" />
           )}
-          <span className="min-w-0 truncate font-medium">{translator}</span>
+          <span
+            className={cn(
+              'min-w-0 truncate font-medium',
+              size === 'sm' && 'hidden max-w-28 @min-[40rem]/script:block',
+            )}
+          >
+            {translator}
+          </span>
           {tier && (
             <span
               aria-hidden="true"
               className={cn('size-1.5 shrink-0 rounded-full', TIER_BAR[tier])}
             />
           )}
-          <ChevronUpIcon className="ms-auto text-muted-foreground transition-transform in-data-popup-open:rotate-180" />
+          {side === 'top' ? (
+            <ChevronUpIcon className="ms-auto text-muted-foreground transition-transform in-data-popup-open:rotate-180" />
+          ) : (
+            <ChevronDownIcon className="ms-auto hidden text-muted-foreground transition-transform in-data-popup-open:rotate-180 @min-[40rem]/script:block" />
+          )}
         </Menu.Trigger>
         <Menu.Portal>
-          <Menu.Positioner side="top" sideOffset={6} align="start" className="z-50">
+          <Menu.Positioner
+            side={side}
+            sideOffset={6}
+            align={side === 'top' ? 'start' : 'end'}
+            className="z-50"
+          >
             <Menu.Popup
               data-slot="translator-menu"
               className="cn-menu-target cn-menu-translucent max-h-[min(34rem,var(--available-height))] w-[min(20rem,calc(100vw-1.5rem))] overflow-y-auto rounded-xl p-1 surface-glass text-popover-foreground shadow-lg ring-1 ring-border outline-none"
@@ -189,6 +221,7 @@ export function DubTranslateButton({
         {(describedBy) => (
           <Button
             data-slot="translate-with-agent"
+            size={size}
             disabled={Boolean(reason) || busy || (usingAgent && agentLoading)}
             aria-describedby={describedBy}
             aria-label={`${verb}, ${translator}`}

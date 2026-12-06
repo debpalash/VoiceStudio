@@ -14,7 +14,7 @@ import { DubMonitor } from './dub-monitor';
 import { DubSourcePanelSlot } from './dub-source-panel-slot';
 import { DubInspectorSlot } from './dub-inspector-slot';
 import { DubWorkflowSlot } from './dub-workflow-slot';
-import { DubActionsSlot } from './dub-actions-slot';
+import { DubActionsSlot, DubTranslateSlot } from './dub-actions-slot';
 import { resetForOpenedProject } from './dub-project-opened';
 
 /** The open dub; Dubbing is rebuilt if this changed while you were elsewhere. */
@@ -271,6 +271,7 @@ export function DubPage() {
             )}
             <DubTranscript
               actions={<DubActionsSlot model={model} />}
+              translate={<DubTranslateSlot model={model} />}
               actionsInSetup={actionsInSetup}
               activeTranslationProgress={activeTranslationProgress}
               batchTargets={batchTargets}

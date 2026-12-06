@@ -28,6 +28,7 @@ export type { DubTranscriptProps } from './dub-transcript-props';
 export function DubTranscript({
   actions,
   actionsInSetup,
+  translate,
   activeTranslationProgress,
   batchTargets,
   batchTranslationBlock,
@@ -214,6 +215,7 @@ export function DubTranscript({
           target={target}
           verificationPublication={verificationPublication}
           verifyDub={verifyDub}
+          translate={translate}
         />
       )}
       {session.segments.length > 0 && (

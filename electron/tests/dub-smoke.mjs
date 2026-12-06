@@ -411,7 +411,7 @@ try {
   assert.equal((await translate.innerText()).replace(/\s+/g, ' ').trim(), 'Translate');
   assert.equal(await translate.isEnabled(), true);
   const picker = page.locator('[data-slot="translator-picker"]');
-  assert.equal((await picker.innerText()).trim(), 'Argos');
+  // A narrow transcript pane shows the picker as its icon and accuracy dot; its name says the rest.
   assert.equal(
     await picker.getAttribute('aria-label'),
     'Translator, Argos: Basic, about 65% accurate',
@@ -455,21 +455,21 @@ try {
         picture.clientHeight > 102 && Math.abs(preview.getBoundingClientRect().height - picture.clientHeight) <= 1;
     });
     // A narrow editor beside the open sidebar: the picture spans the frame's
-    // width rather than a fixed height that pillarboxes it, and the sidebar's
-    // translate buttons span the sidebar.
+    // width rather than a fixed height that pillarboxes it, and Translate stays
+    // whole at the end of the transcript's toolbar.
     await page.setViewportSize({ width: 956, height: 1430 });
     await page.getByRole('button', { name: /project setup/i }).first().click();
     await page.waitForFunction(() => {
       const layout = document.querySelector('.dub-workspace-layout');
       const video = layout?.querySelector('[data-slot="dub-monitor-picture"] video');
-      const actions = document.querySelector('[data-slot="dub-setup-actions"] footer');
-      const agent = actions?.querySelector('[data-slot="translate-with-agent"]');
-      if (!layout || !video || !actions || !agent) return false;
+      const toolbar = document.querySelector('[data-slot="dub-transcript-toolbar"]');
+      const agent = toolbar?.querySelector('[data-slot="translate-with-agent"]');
+      if (!layout || !video || !toolbar || !agent) return false;
       const width = layout.getBoundingClientRect().width;
       const height = video.getBoundingClientRect().height;
       return (
         Math.abs(height - Math.min(width * 0.5625, layout.parentElement.clientHeight * 0.4)) <= 2 &&
-        agent.parentElement.getBoundingClientRect().width >= actions.getBoundingClientRect().width - 1
+        agent.getBoundingClientRect().right <= toolbar.getBoundingClientRect().right + 1
       );
     });
     // A full-screen 1440p/4K window: the picture column widens to use the

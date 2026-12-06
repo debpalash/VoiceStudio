@@ -15,6 +15,8 @@ import type { DubGenerationOptions } from './dub-generation-request';
 
 export interface DubTranscriptProps {
   actions: ReactNode;
+  /** The translator picker and Translate, at the end of the toolbar. */
+  translate: ReactNode;
   actionsInSetup: boolean;
   activeTranslationProgress: { ready: number; total: number };
   batchTargets: MultiLanguageTarget[];
