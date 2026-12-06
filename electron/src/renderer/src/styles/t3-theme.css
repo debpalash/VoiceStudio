@@ -46,7 +46,8 @@
   --tool-error-icon: var(--error);
   --error-surface: color-mix(in srgb, var(--error) 8%, transparent);
   --destructive: var(--error);
-  --border: var(--color-zinc-200);
+  /* Separators sit a fifth stronger than the stock palette so sections read apart. */
+  --border: color-mix(in srgb, var(--color-zinc-200) 98%, var(--foreground));
   --input: var(--color-zinc-300);
   --ring: var(--primary);
   --destructive-foreground: var(--error-foreground);
@@ -97,7 +98,7 @@
     --error-foreground: var(--color-red-400);
     --tool-error-icon: #fca5a5;
     --error-surface: color-mix(in srgb, var(--error) 16%, transparent);
-    --border: --alpha(var(--color-white) / 8%);
+    --border: color-mix(in srgb, --alpha(var(--color-white) / 8%) 98%, var(--foreground));
     --input: --alpha(var(--color-white) / 11%);
     --info-foreground: var(--color-blue-400);
     --success-foreground: var(--color-emerald-400);
@@ -181,4 +182,13 @@ html[data-theme-id]:not([data-theme-id='']) {
   --terminal-foreground: var(--app-theme-terminal-foreground);
   --terminal-cursor: var(--app-theme-terminal-cursor);
   --terminal-selection-background: var(--app-theme-terminal-selection-background);
+}
+
+/* A palette's separators get the same lift as the stock ones. Kept apart from
+   the block above, which stays a plain role-to-variable table for the phone
+   theme export. */
+html[data-theme-id]:not([data-theme-id='']) {
+  --border: color-mix(in srgb, var(--app-theme-border) 98%, var(--foreground));
+  --sidebar-border: color-mix(in srgb, var(--app-theme-sidebar-border) 98%, var(--foreground));
+  --toolbar-border: color-mix(in srgb, var(--app-theme-toolbar-border) 98%, var(--foreground));
 }

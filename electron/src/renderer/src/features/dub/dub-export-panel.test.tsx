@@ -17,7 +17,7 @@ vi.mock('./dub-session', () => ({
 vi.mock('@/components/pipeline-failure', () => ({
   PipelineFailure: ({ fallback }: { fallback: string }) => <p role="alert">{fallback}</p>,
 }));
-import { DubExportPanel } from './dub-export-panel';
+import { DubExportPanel, dubExportJob } from './dub-export-panel';
 const session = (overrides: Partial<DubSession> = {}) =>
   ({
     jobId: 'job',
@@ -34,7 +34,10 @@ beforeEach(() => {
   mocks.save.mockResolvedValue({ canceled: false, path: '/chosen/transcript.txt' });
   mocks.api.mockResolvedValue({ ok: true });
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  dubExportJob.setState(() => ({ jobId: null, saving: false, error: null }));
+});
 
 it('syncs edited subtitles before saving an undubbed MP4 with original audio', async () => {
   let finishSync!: () => void;
@@ -171,3 +174,18 @@ it.each([
     );
   },
 );
+
+it('keeps a running save locked, and its error, when the Export dropdown closes and reopens', async () => {
+  let finish: (value: unknown) => void = () => {};
+  mocks.save.mockReturnValueOnce(new Promise((resolve) => (finish = resolve)));
+  const first = render(<DubExportPanel session={session()} disabled={false} />);
+  fireEvent.click(screen.getByRole('button', { name: 'dub.flow_save' }));
+  await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
+  // Closing the dropdown unmounts the panel; reopening must not allow a second save.
+  first.unmount();
+  render(<DubExportPanel session={session()} disabled={false} />);
+  expect(screen.getByRole('button', { name: 'common.loading' })).toBeDisabled();
+  finish(Promise.reject(new Error('Disk full')));
+  expect(await screen.findByRole('alert')).toHaveTextContent('Disk full');
+  expect(screen.getByRole('button', { name: 'dub.flow_save' })).toBeEnabled();
+});

@@ -81,3 +81,13 @@ test('renderer smoke count is deliberate', () => {
   const renderer = listSmokes(dir).filter((smoke) => smoke.kind === 'renderer');
   assert.equal(renderer.length, 42);
 });
+
+test('the smoke server turns off the GitHub star fetch, so no smoke reaches the internet', () => {
+  const config = readFileSync(join(dir, 'renderer-smoke.vite.config.mjs'), 'utf8');
+  assert.match(config, /'import\.meta\.env\.VITE_PREVIEW_OFFLINE': JSON\.stringify\('1'\)/);
+  const badge = readFileSync(
+    join(dir, '../src/renderer/src/components/app-shell/github-star.tsx'),
+    'utf8',
+  );
+  assert.match(badge, /enabled: import\.meta\.env\.VITE_PREVIEW_OFFLINE !== '1'/);
+});

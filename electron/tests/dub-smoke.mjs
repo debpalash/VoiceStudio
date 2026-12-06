@@ -2,6 +2,37 @@ import { readFileSync } from 'node:fs';
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 import { wave } from './test-wave.mjs';
+import { execFileSync } from 'node:child_process';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+/**
+ * A 4-second 16:9 MP4 so the video transport and layout checks run in CI, not
+ * only when VOICESTUDIO_TEST_VIDEO names a local file. VP9 and Opus, because
+ * Playwright's Chromium has no H.264 or AAC. Without ffmpeg they are skipped.
+ */
+function generatedVideo() {
+  const dir = mkdtempSync(join(tmpdir(), 'dub-smoke-video-'));
+  const file = join(dir, 'fixture.mp4');
+  try {
+    execFileSync('ffmpeg', [
+      '-nostdin', '-loglevel', 'error',
+      '-f', 'lavfi', '-i', 'testsrc=size=640x360:rate=25:duration=4',
+      '-f', 'lavfi', '-i', 'sine=duration=4',
+      '-c:v', 'libvpx-vp9', '-deadline', 'realtime', '-b:v', '200k', '-c:a', 'libopus', '-shortest',
+      file,
+    ], { stdio: ['ignore', 'ignore', 'pipe'] });
+    return readFileSync(file);
+  } catch (error) {
+    // Only a missing ffmpeg skips the video checks; a failed encode is a failure.
+    if (error?.code !== 'ENOENT') throw error;
+    console.warn('dub smoke: no ffmpeg, so the video checks are skipped');
+    return null;
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+}
 const browser = await chromium.launch({
   ...(process.env.PLAYWRIGHT_EXECUTABLE_PATH
     ? { executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH }
@@ -54,6 +85,32 @@ try {
     if (!(await editor.count())) await row.locator('button[data-segment-id]').click();
     await editor.waitFor();
     return editor;
+  };
+  // The transcript's Timeline view draws the same rows to time; its blocks
+  // select and seek, and their edges drag to retime a line.
+  const showTranscript = async (view) => {
+    const toggle = page.getByRole('button', {
+      name: view === 'timeline' ? 'Timeline view' : 'List view',
+      exact: true,
+    });
+    if ((await toggle.getAttribute('aria-pressed')) !== 'true') await toggle.click();
+    const timingRows = page.locator('[data-slot="dub-timing-row"]');
+    if (view === 'timeline') await timingRows.first().waitFor();
+    else await page.waitForFunction(() => !document.querySelector('[data-slot="dub-timing-row"]'));
+  };
+  const timingCue = (id) =>
+    page.locator(`[data-slot="dub-timing-row"] [data-slot="timing-block"] button[data-segment-id${id === undefined ? '' : `="${id}"`}]`);
+  const dragTiming = async (id, edge, pixels) => {
+    const handle = page.locator(`[data-slot="dub-timing-row"][data-dub-row-id="${id}"] [data-timing-edge="${edge}"]`);
+    await handle.scrollIntoViewIfNeeded();
+    const box = await handle.boundingBox();
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y + pixels / 2);
+    await page.mouse.move(x, y + pixels);
+    await page.mouse.up();
   };
   const waitForSegmentText = (index, text) =>
     page.waitForFunction(
@@ -124,7 +181,7 @@ try {
   });
   const video = process.env.VOICESTUDIO_TEST_VIDEO
     ? readFileSync(process.env.VOICESTUDIO_TEST_VIDEO)
-    : null;
+    : generatedVideo();
   const errors = [];
   const vidstackWarnings = [];
   let mediaHeadRequests = 0;
@@ -375,14 +432,27 @@ try {
       : { name: 'sample.wav', mimeType: 'audio/wav', buffer: wave },
   );
   await segmentRows.first().waitFor();
-  const translateWithAgent = page.locator('[data-slot="translate-with-agent"]');
-  await translateWithAgent.waitFor();
-  assert.equal((await translateWithAgent.innerText()).trim(), 'Translate with Agent');
-  await page.waitForFunction(() =>
-    document.querySelector('[data-slot="translate-with-agent"]')?.hasAttribute('title'),
+  // The translator picker names the chosen translator beside the Translate
+  // button; its drop-up lists every translator with its typical accuracy.
+  const translate = page.locator('[data-slot="translate-with-agent"]');
+  await translate.waitFor();
+  assert.equal((await translate.innerText()).replace(/\s+/g, ' ').trim(), 'Translate');
+  assert.equal(await translate.isEnabled(), true);
+  const picker = page.locator('[data-slot="translator-picker"]');
+  // A narrow transcript pane shows the picker as its icon and accuracy dot; its name says the rest.
+  assert.equal(
+    await picker.getAttribute('aria-label'),
+    'Translator, Argos: Basic, about 65% accurate',
   );
-  assert.equal(await translateWithAgent.isEnabled(), true);
-  assert.match(await translateWithAgent.getAttribute('title'), /Codex/);
+  await picker.click();
+  await page.getByRole('menuitemradio', { name: /^Codex: Best/ }).waitFor();
+  const argosItem = page.getByRole('menuitemradio', { name: /^Argos: Basic/ });
+  assert.equal(await argosItem.getAttribute('aria-checked'), 'true');
+  if (process.env.VOICESTUDIO_TRANSLATOR_SCREENSHOT) {
+    await page.waitForTimeout(400);
+    await page.screenshot({ path: process.env.VOICESTUDIO_TRANSLATOR_SCREENSHOT });
+  }
+  await page.keyboard.press('Escape');
   let script = await editSegment(0);
   if (video) {
     const player = page.locator('video[poster*="/dub/thumb/fixture"]');
@@ -392,24 +462,42 @@ try {
     await startMedia(player);
     await page.waitForFunction(() => document.querySelector('video')?.currentTime > 0.1);
     await player.evaluate((media) => media.pause());
-    // The preview mode is a switch in the inspector's Export pane.
-    await page.getByRole('tab', { name: 'Export options', exact: true }).click();
+    // The preview mode is a switch in the Export button's dropdown.
+    const exportButton = page
+      .locator('[data-slot="dub-monitor"]')
+      .getByRole('button', { name: 'Export', exact: true });
+    await exportButton.click();
     const audioOnly = page.getByRole('switch', { name: 'Audio only', exact: true });
     await audioOnly.click();
     await page.locator('audio[src*="/dub/audio/fixture"]').waitFor();
     await audioOnly.click();
     await player.waitFor({ state: 'visible' });
-    await page.setViewportSize({ width: 1400, height: 600 });
+    await page.keyboard.press('Escape');
+    await page.locator('[data-slot="dub-export-popover"]').waitFor({ state: 'hidden' });
+    // A narrow editor beside the open sidebar: the picture spans the frame's
+    // width rather than a fixed height that pillarboxes it, and Translate stays
+    // whole at the end of the transcript's toolbar.
+    await page.setViewportSize({ width: 956, height: 1430 });
+    await page.getByRole('button', { name: /project setup/i }).first().click();
     await page.waitForFunction(() => {
-      const layout = document.querySelector('.dub-workspace-layout[data-split]');
-      const picture = layout?.querySelector('[data-slot="dub-monitor-picture"]');
-      const preview = picture?.querySelector('video');
-      return layout && getComputedStyle(layout).display === 'grid' && picture && preview &&
-        picture.clientHeight > 102 && Math.abs(preview.getBoundingClientRect().height - picture.clientHeight) <= 1;
+      const layout = document.querySelector('.dub-workspace-layout');
+      const video = layout?.querySelector('[data-slot="dub-monitor-picture"] video');
+      const pane = document.querySelector('.dub-script-pane');
+      const agent = pane?.querySelector('[data-slot="dub-translate-float"] [data-slot="translate-with-agent"]');
+      if (!layout || !video || !pane || !agent) return false;
+      const width = layout.getBoundingClientRect().width;
+      const height = video.getBoundingClientRect().height;
+      const box = agent.getBoundingClientRect();
+      const frame = pane.getBoundingClientRect();
+      return (
+        Math.abs(height - Math.min(width * 0.5625, layout.parentElement.clientHeight * 0.4)) <= 2 &&
+        box.right <= frame.right && box.bottom <= frame.bottom && box.bottom > frame.bottom - 64
+      );
     });
-    // A tall editor stacks the picture over the script instead of leaving a
-    // tall column of black around a widescreen frame.
-    await page.setViewportSize({ width: 1400, height: 2000 });
+    // Below 64rem the editor keeps its own grid. With setup closed the picture
+    // sits beside the script behind a divider, and a tall editor stacks them.
+    await page.getByRole('button', { name: /project setup/i }).first().click();
+    await page.setViewportSize({ width: 1000, height: 2000 });
     await page.waitForFunction(() => {
       const layout = document.querySelector('.dub-workspace-layout[data-split]');
       const monitor = layout?.querySelector(':scope > [data-slot="dub-monitor"]');
@@ -428,15 +516,152 @@ try {
     });
     if (process.env.VOICESTUDIO_TALL_SCREENSHOT)
       await page.screenshot({ path: process.env.VOICESTUDIO_TALL_SCREENSHOT });
-    await page.setViewportSize({ width: 1400, height: 900 });
+    await page.setViewportSize({ width: 1000, height: 700 });
     const resizePreview = page.locator('.dub-monitor-divider');
     await resizePreview.waitFor({ state: 'visible' });
-    const responsiveWidth = await resizePreview.getAttribute('aria-valuenow');
-    await resizePreview.press('ArrowLeft');
+    // Read the default once the resized layout has settled.
+    let responsiveWidth = await resizePreview.getAttribute('aria-valuenow');
+    for (let settled = 0; settled < 3; ) {
+      await page.waitForTimeout(150);
+      const now = await resizePreview.getAttribute('aria-valuenow');
+      settled = now === responsiveWidth ? settled + 1 : 0;
+      responsiveWidth = now;
+    }
+    await resizePreview.press('ArrowRight');
     assert.notEqual(await resizePreview.getAttribute('aria-valuenow'), responsiveWidth);
     await resizePreview.press('Home');
     assert.equal(await resizePreview.getAttribute('aria-valuenow'), responsiveWidth);
     assert.equal(await page.evaluate(() => localStorage.getItem('voicestudio.dub.monitorWidth')), null);
+    // A wide window docks the workspace: setup, cast, picture, script and review
+    // are panels, and the picture fills whatever height its panel has.
+    await page.getByRole('button', { name: /project setup/i }).first().click();
+    await page.setViewportSize({ width: 1400, height: 600 });
+    const slot = (id) => page.locator(`[data-dock-slot="${id}"]`);
+    await page.waitForFunction(() => {
+      const picture = document.querySelector('[data-dock-panel="preview"] [data-slot="dub-monitor-picture"]');
+      const video = picture?.querySelector('video');
+      return ['setup', 'cast', 'preview', 'transcript', 'review'].every((id) =>
+        document.querySelector(`[data-dock-slot="${id}"]`)) &&
+        picture && video && picture.clientHeight > 102 &&
+        Math.abs(video.getBoundingClientRect().height - picture.clientHeight) <= 1;
+    });
+    await page.setViewportSize({ width: 1400, height: 900 });
+    const box = async (id) => slot(id).boundingBox();
+    // A wide video starts with its picture across the top and the script below,
+    // the cast under setup and Review down the right.
+    await page.waitForFunction(() => {
+      const at = (id) => document.querySelector(`[data-dock-slot="${id}"]`)?.getBoundingClientRect();
+      return at('setup').right <= at('preview').left + 8 && at('preview').bottom <= at('transcript').top + 8 &&
+        at('cast').top >= at('setup').bottom - 8 && at('review').left >= at('transcript').right - 8;
+    });
+    // Review lists what is left: a chosen line opens in the transcript.
+    const review = page.locator('[data-dock-panel="review"] [data-slot="dub-review"]');
+    await review.locator('[data-review-filter="unchecked"]').click();
+    await review.locator('[data-review-line]').nth(1).click();
+    await page.locator('[data-dock-panel="transcript"] [aria-current="true"]').first().waitFor();
+    // The cast is a panel of its own, so setup no longer has a Cast tab.
+    assert.equal(await page.locator('[data-dock-panel="setup"] [data-slot="dub-cast"]').count(), 0);
+    await page.locator('[data-dock-panel="cast"] [data-slot="dub-cast"]').waitFor();
+    // The guide stays at the top of setup while the panes scroll underneath it.
+    const guideTop = await page.evaluate(() => {
+      const guide = document.querySelector('[data-dock-panel="setup"] [data-slot="dub-guide"]');
+      const scroller = guide.parentElement;
+      // Inside the inspector, so its own sticky tab bar stays in play too.
+      const spacer = (scroller.querySelector('[data-slot="dub-inspector"]') ?? scroller).appendChild(document.createElement('div'));
+      spacer.style.cssText = 'flex: none; height: 2000px';
+      scroller.scrollTop = 600;
+      const top = guide.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+      const scrolled = scroller.scrollTop > 0;
+      // The setup tabs stick under the guide instead of covering it.
+      const tabs = scroller.querySelector('[role="tablist"]')?.getBoundingClientRect();
+      const tabsClear = !tabs || tabs.top >= guide.getBoundingClientRect().bottom - 1;
+      spacer.remove();
+      scroller.scrollTop = 0;
+      return { top, scrolled, tabsClear };
+    });
+    assert.ok(guideTop.scrolled && Math.abs(guideTop.top) <= 1, `the guide stays on top (${guideTop.top})`);
+    assert.ok(guideTop.tabsClear, 'the setup tabs stick below the guide, not over it');
+    // A gutter resizes the panels on each side, from the keyboard too.
+    const before = await box('review');
+    const gutter = slot('review').locator('xpath=../preceding-sibling::*[@data-slot="dock-gutter"][1]');
+    await gutter.focus();
+    await gutter.press('ArrowLeft');
+    assert(Math.abs((await box('review')).width - (before.width + 16)) <= 3, 'the gutter steps the panels');
+    // Dragging a panel by its header onto another panel's left edge puts it there.
+    // The toolbar's own padding is header, not a control.
+    const grab = await page.locator('[data-slot="dub-transcript-toolbar"]').boundingBox();
+    const preview = await box('preview');
+    await page.mouse.move(grab.x + 3, grab.y + grab.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(grab.x + 40, grab.y + 40, { steps: 4 });
+    await page.mouse.move(preview.x + preview.width * 0.08, preview.y + preview.height / 2, { steps: 6 });
+    await page.locator('[data-slot="dock-drop-zone"][data-drop="left"]').waitFor();
+    await page.mouse.up();
+    await page.waitForFunction(() => {
+      const at = (id) => document.querySelector(`[data-dock-slot="${id}"]`)?.getBoundingClientRect();
+      return at('transcript') && at('preview') && at('transcript').right <= at('preview').left + 8;
+    });
+    // The video kept playing state and its element: panels move, never remount.
+    await page.locator('[data-dock-panel="preview"] video').waitFor();
+    // Its centre trades places; Alt+Shift+Arrow moves a panel from the keyboard.
+    const reviewBox = await box('review');
+    const setupGrab = await page.locator('[data-dock-panel="setup"] [data-dock-handle] [role="status"]').boundingBox();
+    await page.mouse.move(setupGrab.x + 4, setupGrab.y + setupGrab.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(reviewBox.x + reviewBox.width / 2, reviewBox.y + reviewBox.height / 2, { steps: 8 });
+    await page.locator('[data-slot="dock-drop-zone"][data-drop="center"]').waitFor();
+    await page.mouse.up();
+    await page.waitForFunction(() => {
+      const at = (id) => document.querySelector(`[data-dock-slot="${id}"]`)?.getBoundingClientRect();
+      return at('review').right <= at('transcript').left + 8 && at('setup').left >= at('preview').right - 8;
+    });
+    await page.locator('[data-slot="dub-transcript-toolbar"]').getByRole('button', { name: 'Paste Translation', exact: true }).focus();
+    await page.keyboard.press('Alt+Shift+ArrowDown');
+    await page.waitForFunction(() => {
+      const at = (id) => document.querySelector(`[data-dock-slot="${id}"]`)?.getBoundingClientRect();
+      const root = document.querySelector('[data-slot="dock-layout"]').getBoundingClientRect();
+      return Math.abs(at('transcript').bottom - root.bottom) <= 2 && Math.abs(at('transcript').width - root.width) <= 2;
+    });
+    assert.ok(await page.evaluate(() => localStorage.getItem('voicestudio.dub-dock.v1')));
+    // The title bar's Layout menu holds every arrangement: Script first puts the
+    // script in the middle with the picture over Review on the right.
+    const layoutMenu = page.getByRole('button', { name: 'Layout', exact: true });
+    await layoutMenu.click();
+    await page.getByRole('menuitemradio', { name: 'Script first', exact: true }).click();
+    await page.waitForFunction(() => {
+      const at = (id) => document.querySelector(`[data-dock-slot="${id}"]`)?.getBoundingClientRect();
+      return at('setup').right <= at('transcript').left + 8 && at('transcript').right <= at('preview').left + 8 &&
+        at('preview').bottom <= at('review').top + 8;
+    });
+    assert.equal(await page.evaluate(() => localStorage.getItem('voicestudio.dub-dock.preset')), 'script');
+    await layoutMenu.click();
+    if (process.env.VOICESTUDIO_DOCK_SCREENSHOT) {
+      await page.locator('[data-slot="dub-layout-menu"]').waitFor();
+      await page.waitForTimeout(300);
+      await page.screenshot({ path: process.env.VOICESTUDIO_DOCK_SCREENSHOT });
+    }
+    // Match the video returns the wide video's arrangement and forgets the choice.
+    await page.getByRole('menuitemradio', { name: 'Match the video', exact: true }).click();
+    await page.waitForFunction(() => {
+      const at = (id) => document.querySelector(`[data-dock-slot="${id}"]`)?.getBoundingClientRect();
+      return at('setup').right <= at('preview').left + 8 && at('preview').bottom <= at('transcript').top + 8 &&
+        at('review').left >= at('transcript').right - 8;
+    });
+    assert.equal(await page.evaluate(() => localStorage.getItem('voicestudio.dub-dock.v1')), null);
+    assert.equal(await page.evaluate(() => localStorage.getItem('voicestudio.dub-dock.preset')), null);
+    // Full screen: Translate floats whole in the transcript's bottom-right corner.
+    await page.setViewportSize({ width: 2560, height: 1440 });
+    await page.waitForFunction(() => {
+      const pane = document.querySelector('.dub-script-pane');
+      const agent = pane?.querySelector('[data-slot="translate-with-agent"]');
+      if (!agent) return false;
+      const box = agent.getBoundingClientRect();
+      const frame = pane.getBoundingClientRect();
+      return box.right <= frame.right - 4 && box.right > frame.right - 64 && box.bottom > frame.bottom - 64;
+    });
+    if (process.env.VOICESTUDIO_WIDE_SCREENSHOT)
+      await page.screenshot({ path: process.env.VOICESTUDIO_WIDE_SCREENSHOT });
+    await page.setViewportSize({ width: 1400, height: 900 });
   }
   script = await editSegment(0);
   assert.equal(await script.inputValue(), 'Hello there');
@@ -445,15 +670,25 @@ try {
     document.activeElement?.matches('button[data-segment-id="1"]'),
   );
   await editSegment(1);
-  const timeline = page.getByRole('region', { name: 'Segment timeline', exact: true });
-  await timeline.waitFor();
-  assert.equal(await timeline.locator('[data-timeline-segment]').count(), 2);
-  await timeline.locator('[data-timeline-segment]').first().press('Enter');
-  await timeline.locator('[data-timeline-segment]').first().press('Control+ArrowRight');
+  // The Timeline view: a block per line, the speaker named where it changes,
+  // and the silence between lines drawn to scale.
+  await showTranscript('timeline');
+  assert.equal(await timingCue().count(), 2);
+  assert.equal(await page.locator('[data-slot="timing-gap"]').count() >= 1, true);
+  const blockHeights = await page.locator('[data-slot="timing-block"]').evaluateAll((blocks) =>
+    blocks.map((block) => block.getBoundingClientRect().height));
+  assert(blockHeights.every((height) => height >= 29), `blocks keep a readable height (${blockHeights})`);
+  // Dragging a line's top edge 7px later (half a second at 14px a second) retimes its start.
+  await dragTiming(await segmentRows.first().getAttribute('data-dub-row-id'), 'start', 7);
+  await page.waitForFunction(async () => {
+    const { dubSession } = await import('/src/features/dub/dub-session.ts');
+    return Math.abs(dubSession.state.segments[0].start - 0.5) < 0.001;
+  });
+  await showTranscript('list');
   await segmentRows.first().locator('[data-segment-options-trigger]').click();
   assert.equal(
     await segmentRows.first().getByRole('spinbutton', { name: 'Start', exact: true }).inputValue(),
-    '0.10',
+    '0.50',
   );
   await segmentRows.first().locator('[data-segment-options-trigger]').click();
   await segmentRows.nth(1).locator('[data-segment-options-trigger]').click();
@@ -490,12 +725,10 @@ try {
   );
   await secondStart.press('Tab');
   assert.equal(await secondStart.inputValue(), '2.00');
-  assert.equal(
-    await timeline
-      .getByText('Overlaps an adjacent segment — both lines will play together', { exact: true })
-      .count(),
-    0,
-  );
+  // Touching lines are not an overlap: the Timeline view draws no warning between them.
+  await showTranscript('timeline');
+  assert.equal(await page.locator('[data-slot="timing-overlap"]').count(), 0);
+  await showTranscript('list');
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
   await segmentRows.nth(1).locator('[data-segment-options-trigger]').click();
   await segmentRows.first().getByRole('button', { name: 'More actions', exact: true }).click();
@@ -532,7 +765,7 @@ try {
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
   assert.equal(await segmentRows.count(), 2);
   // Replacing the subtitles lives in the inspector's Source pane.
-  await page.getByRole('tab', { name: 'Prepare source', exact: true }).click();
+  await page.getByRole('tab', { name: 'Source', exact: true }).click();
   await page
     .locator('input[type=file]')
     .nth(1)
@@ -547,11 +780,22 @@ try {
     await sourcePanel.getByRole('button', { name: step, exact: true }).click();
   await waitForSegmentText(0, 'Imported subtitle');
   await page.getByText('2 skipped (malformed)', { exact: true }).waitFor();
-  const translatorPicker = page.getByRole('group', { name: 'Translator', exact: true });
+  // The translator picker chooses; choosing starts nothing. The engine's
+  // style choices sit in the same drop-up.
+  const translatorMenu = () => page.locator('[data-slot="translator-picker"]').click();
+  const chooseTranslator = async (name) => {
+    await translatorMenu();
+    await page.getByRole('menuitemradio', { name }).click();
+  };
+  const chooseStyle = async (name) => {
+    await translatorMenu();
+    await page.getByRole('menuitemradio', { name, exact: true }).click();
+    await page.keyboard.press('Escape');
+  };
   // The translator and quality choices sit open in the inspector's Text pane.
   await page.getByRole('tab', { name: 'Dub into', exact: true }).click();
-  await translatorPicker.getByRole('button', { name: 'Agent', exact: true }).click();
-  await page.getByRole('button', { name: 'Translate', exact: true }).click();
+  await chooseTranslator(/Codex/);
+  await page.getByRole('button', { name: 'Translate, Codex', exact: true }).click();
   await waitForSegmentText(0, 'Agent: Imported subtitle');
   const agentRequest = await page.evaluate(() => globalThis.__dubAgentRequests.at(-1));
   assert.equal(agentRequest.agent, 'codex');
@@ -570,12 +814,10 @@ try {
     },
   ]);
   assert.equal(generation, undefined, 'translation must remain reviewable before generation');
-  await translatorPicker.getByRole('button', { name: 'Argos', exact: true }).click();
-  // Quality choices share that pane.
-  await page.getByRole('button', { name: 'Cinematic', exact: true }).waitFor({ state: 'visible' });
-  await page.getByRole('button', { name: 'Cinematic', exact: true }).click();
+  await chooseTranslator(/^Argos\b/);
+  await chooseStyle('Cinematic');
   // Every line already has a translation, so the same button now retranslates.
-  await page.getByRole('button', { name: 'Translate all again', exact: true }).click();
+  await page.getByRole('button', { name: /^Translate all again\b/ }).click();
   await waitForSegmentText(0, 'Hola');
   assert.equal(translations[0].quality, 'cinematic');
   await page.getByRole('tab', { name: 'Timing', exact: true }).click();
@@ -602,12 +844,14 @@ try {
   script = await editSegment(0);
   assert.equal(await script.inputValue(), 'Hola mundo');
   // The quality choice survives a reload.
-  await page.getByRole('tab', { name: 'Dub into', exact: true }).click();
-  await page.getByRole('button', { name: 'Cinematic', exact: true }).waitFor({ state: 'visible' });
+  await translatorMenu();
   assert.equal(
-    await page.getByRole('button', { name: 'Cinematic', exact: true }).getAttribute('aria-pressed'),
+    await page
+      .getByRole('menuitemradio', { name: 'Cinematic', exact: true })
+      .getAttribute('aria-checked'),
     'true',
   );
+  await page.keyboard.press('Escape');
   await page.getByRole('tab', { name: 'Timing', exact: true }).click();
   assert.equal(
     await page
@@ -623,12 +867,14 @@ try {
   );
   fallback = true;
   await page.getByRole('tab', { name: 'Dub into', exact: true }).click();
-  await page.getByRole('button', { name: 'Autofit', exact: true }).click();
-  await page.getByRole('button', { name: 'Translate all again', exact: true }).click();
+  await chooseStyle('Autofit');
+  await page.getByRole('button', { name: /^Translate all again\b/ }).click();
+  await translatorMenu();
   await page
-    .getByRole('button', { name: 'Fast', exact: true })
-    .and(page.locator('[aria-pressed="true"]'))
+    .getByRole('menuitemradio', { name: 'Fast', exact: true })
+    .and(page.locator('[aria-checked="true"]'))
     .waitFor();
+  await page.keyboard.press('Escape');
   assert.equal(translations[1].quality, 'autofit');
   await page
     .getByText('This quality needs an LLM provider. Configure one in LLM Providers to continue.', {
@@ -734,8 +980,9 @@ try {
     setDubMultiTargets([{ lang: 'French', code: 'fr' }]);
     return engines;
   });
+  // Docked, Project setup is a panel; narrower windows open it from the title bar.
   const setup = page.getByRole('button', { name: 'Project setup', exact: true });
-  if ((await setup.getAttribute('aria-expanded')) !== 'true') await setup.click();
+  if ((await setup.count()) && (await setup.getAttribute('aria-expanded')) !== 'true') await setup.click();
   assert.equal(await page.getByRole('button', { name: 'Generate 2 dubs' }).isDisabled(), true);
   assert.equal(await page.getByRole('navigation', { name: 'Project guide' })
     .getByRole('button', { name: /^Generate audio\b/ }).isDisabled(), true);
@@ -936,10 +1183,13 @@ try {
   }
 
   // Cleanup must expose progress and Cancel even with a finished dub and setup closed.
-  if ((await setup.getAttribute('aria-expanded')) !== 'true') await setup.click();
-  await setup.press('Enter');
-  assert.equal(await setup.evaluate((button) => button === document.activeElement), true);
-  assert.equal(await setup.getAttribute('aria-expanded'), 'false');
+  // (Docked, setup is a panel with no toggle and the footer stays in the transcript.)
+  if (await setup.count()) {
+    if ((await setup.getAttribute('aria-expanded')) !== 'true') await setup.click();
+    await setup.press('Enter');
+    assert.equal(await setup.evaluate((button) => button === document.activeElement), true);
+    assert.equal(await setup.getAttribute('aria-expanded'), 'false');
+  }
   let finishCleanup;
   const pendingCleanup = new Promise((resolve) => { finishCleanup = resolve; });
   await page.route('**/api/dub/cleanup-segments/fixture', async (route) => {
@@ -961,6 +1211,12 @@ try {
 
   await monitor.getByRole('button', { name: 'Export', exact: true }).click();
   assert.equal(await page.getByRole('button', { name: 'Save…', exact: true }).isEnabled(), true);
+  if (process.env.VOICESTUDIO_EXPORT_SCREENSHOT) {
+    await page.waitForFunction(() =>
+      document.querySelector('[data-slot="dub-export-popover"]')?.getAnimations().every((a) => a.playState === 'finished'),
+    );
+    await page.screenshot({ path: process.env.VOICESTUDIO_EXPORT_SCREENSHOT });
+  }
   if (video) {
     assert.equal(
       await page.getByRole('switch', { name: 'Burn into video', exact: true }).isDisabled(),
@@ -982,7 +1238,6 @@ try {
     );
   });
   await page.route('**/api/export/record', (route) => route.fulfill({ json: { ok: true } }));
-  await page.getByRole('tab', { name: 'Export options', exact: true }).click();
   await page.getByRole('button', { name: 'MP3 · compressed', exact: true }).click();
   await page.getByRole('button', { name: '320 kbps', exact: true }).click();
   // #2964: the background bed level reaches the export while the background is mixed in.
@@ -1132,8 +1387,10 @@ try {
       assert.ok(await picture.evaluate((media) => media.currentSrc.includes('/preview-video/fixture?lang=es')));
       frenchPreview = new Promise((resolve) => { finishFrench = resolve; });
       await Promise.all([requestedFrench(), french.click()]);
-      await timeline.locator('[data-fitted-cue]').first().waitFor();
-      await timeline.locator('[data-timeline-segment]').first().dblclick();
+      // Clicking a Timeline block seeks the French picture to where that line
+      // starts in its mix (2.4s), not where the line starts in the source (3.0s).
+      await showTranscript('timeline');
+      await timingCue().first().click();
       await page.evaluate(async () => {
         const { attachDubProject, dubSession } = await import('/src/features/dub/dub-session.ts');
         attachDubProject(dubSession.state, { id: 'saved-during-seek', name: 'Saved dub', state: {} });
@@ -1150,8 +1407,9 @@ try {
     await page.waitForFunction(() => {
       const media = document.querySelector('[data-slot="dub-monitor"] video');
       return media?.currentSrc.includes('/preview-video/fixture?lang=fr') &&
-        media.paused && media.currentTime >= 2.8 && media.currentTime < 3.25;
+        media.paused && !media.seeking && Math.abs(media.currentTime - 2.4) < 0.05;
     }, undefined, { timeout: 8000 });
+    await showTranscript('list');
     assert.ok(Math.abs(await page.evaluate(() => globalThis.__frenchCueStart) - 2.4) < 0.05);
     await picture.evaluate((media) => {
       media.currentTime = 2.5;
@@ -1170,8 +1428,7 @@ try {
     try {
       await Promise.all([
         page.waitForRequest((request) => auditionUrl.test(request.url())),
-        timeline.locator('[data-timeline-segment]').first()
-          .getByRole('button', { name: 'Live preview', exact: true }).click(),
+        segmentRows.first().getByRole('button', { name: 'Live preview', exact: true }).click(),
       ]);
       await Promise.all([
         page.waitForEvent('requestfailed', (request) => auditionUrl.test(request.url())),
@@ -1236,7 +1493,8 @@ try {
         return media?.currentSrc.includes('v=older-mix') && media.readyState >= 2 && !cue;
       });
       const beforeUnverifiedSeek = await picture.evaluate((media) => media.currentTime);
-      await timeline.locator('[data-timeline-segment]').first().dblclick();
+      await showTranscript('timeline');
+      await timingCue().first().click();
       assert.equal((await observedVideo(picture)).time, beforeUnverifiedSeek);
       publishedLookupFails = false;
       const missingPublication = page.waitForResponse((response) =>
@@ -1288,31 +1546,21 @@ try {
         const media = document.querySelector('[data-slot="dub-monitor"] video');
         return media?.currentSrc.includes('publication=replacement-mix') && media.readyState >= 2;
       });
-      const publishedCue = timeline.locator('[data-timeline-segment]').first();
-      await publishedCue.click();
+      await showTranscript('timeline');
+      await timingCue().first().click();
       await page.waitForFunction(() => {
         const media = document.querySelector('[data-slot="dub-monitor"] video');
         return media && media.paused && !media.seeking && Math.abs(media.currentTime - 2.4) < 0.05;
       });
       await seekMonitorVideo(picture, 0.75);
-      await picture.evaluate((media) => {
-        globalThis.__replacementMixStart = undefined;
-        media.addEventListener('playing', () => {
-          globalThis.__replacementMixStart = media.currentTime;
-        }, { once: true });
-      });
-      await publishedCue.getByRole('button', { name: 'Play 1', exact: true }).press('Enter');
-      await page.waitForFunction(() => {
-        const media = document.querySelector('[data-slot="dub-monitor"] video');
-        return media && media.currentTime >= 2.8 && media.currentTime < 3.25 && media.paused;
-      }, undefined, { timeout: 8000 });
-      assert.ok(Math.abs(await page.evaluate(() => globalThis.__replacementMixStart) - 2.4) < 0.15);
       const position = await picture.evaluate((media) => media.currentTime);
-      await timeline.locator('[data-timeline-segment="inserted-cue"]').dblclick();
+      // A line the published mix does not hold has nowhere to seek to.
+      await timingCue('inserted-cue').click();
       assert.deepEqual(
         await observedVideo(picture),
         { time: position, paused: true },
       );
+      await showTranscript('list');
       const input = await page.evaluate(async () => {
         const { dubSession } = await import('/src/features/dub/dub-session.ts');
         const cue = dubSession.state.segments.find((row) => row.id === '1');
@@ -1416,9 +1664,9 @@ try {
   // The file row keeps Change file / Use link / Remove in one overflow menu.
   const revealSetup = async () => {
     const setup = page.getByRole('button', { name: 'Project setup', exact: true });
-    if (await setup.getAttribute('aria-expanded') === 'false') await setup.click();
+    if ((await setup.count()) && (await setup.getAttribute('aria-expanded')) === 'false') await setup.click();
     // The file row lives in the inspector's Source pane.
-    await page.getByRole('tab', { name: 'Prepare source', exact: true }).click();
+    await page.getByRole('tab', { name: 'Source', exact: true }).click();
   };
   const useLink = async () => {
     await revealSetup();
@@ -1504,73 +1752,55 @@ try {
     sessionStorage.setItem('voicestudio.test.timeline-draft', JSON.stringify(draft));
   });
   await page.reload();
+  // Far lines are reached through Go to segment; a revealed line must sit fully
+  // in the transcript's scrollport, which keeps usable room at every size.
+  const revealCue = async (id) => {
+    const jump = page.getByRole('spinbutton', { name: 'Go to segment' });
+    await jump.fill(String(Number(id.replace('long-', '')) + 1));
+    await jump.press('Enter');
+  };
   const assertTimelineCueVisible = async (id) => {
     await page.waitForFunction((id) => {
-      const transcript = document.querySelector('[data-slot="dub-transcript"]');
-      const scroll = transcript?.querySelector('[data-slot="dub-transcript-scroll"]');
+      const scroll = document.querySelector('[data-slot="dub-transcript-scroll"]');
       const row = document.querySelector(`article[data-dub-row-id="${id}"]`);
       if (!scroll || !row) return false;
       const viewport = scroll.getBoundingClientRect();
       const bounds = row.getBoundingClientRect();
       return bounds.top >= viewport.top - 1 && bounds.bottom <= viewport.bottom + 1;
     }, id);
-    const layout = await page.evaluate((id) => {
-      const transcript = document.querySelector('[data-slot="dub-transcript"]');
-      const timeline = transcript.querySelector('section[aria-label="Segment timeline"]');
-      const toolbar = transcript.querySelector('[data-slot="dub-transcript-toolbar"]');
-      const scroll = transcript.querySelector('[data-slot="dub-transcript-scroll"]');
-      const row = transcript.querySelector(`article[data-dub-row-id="${id}"]`);
-      const bounds = transcript.getBoundingClientRect();
-      const controls = timeline.getBoundingClientRect();
-      const cue = row.getBoundingClientRect();
-      return {
-        timelineVisible: controls.top >= bounds.top - 1 && controls.bottom <= bounds.bottom + 1,
-        cueClear: cue.top >= controls.bottom - 1 || cue.bottom <= controls.top + 1,
-        toolbarClear: !toolbar || toolbar.getBoundingClientRect().bottom <= controls.top + 1 || toolbar.getBoundingClientRect().top >= controls.bottom - 1,
-        cueViewportHeight: scroll.clientHeight,
-      };
-    }, id);
-    assert.equal(
-      layout.timelineVisible,
-      true,
-      `${id}: timeline must stay in the transcript viewport`,
-    );
-    assert.equal(layout.cueClear, true, `${id}: controls must not cover the revealed cue`);
-    assert.equal(layout.toolbarClear, true, `${id}: timeline must not overlap the toolbar`);
-    assert(layout.cueViewportHeight >= 140, `compact layouts must retain usable transcript space (${layout.cueViewportHeight}px)`);
+    const height = await page.evaluate(() =>
+      document.querySelector('[data-slot="dub-transcript-scroll"]').clientHeight);
+    assert(height >= 140, `compact layouts must retain usable transcript space (${height}px)`);
   };
   for (const [index, viewport] of [
     { width: 1400, height: 900 },
     { width: 1000, height: 600 },
   ].entries()) {
     await page.setViewportSize(viewport);
-    await timeline.locator('[data-timeline-segment="long-90"]').waitFor();
+    await segmentRows.first().waitFor();
     assert((await segmentRows.count()) < 120, 'long transcript must remain virtualized');
     assert.equal(await page.locator('article[data-dub-row-id="long-90"]').count(), 0);
-    await timeline.locator('[data-timeline-segment="long-90"]').click();
+    await revealCue('long-90');
     await assertTimelineCueVisible('long-90');
-    // Use the actual focused control, not locator.press (which can auto-scroll
-    // an offscreen timeline and hide the regression).
-    await page.keyboard.press('ArrowRight');
+    // Retime long-91 in the Timeline view: its top edge dragged 7px later is half a second.
+    await revealCue('long-91');
     await assertTimelineCueVisible('long-91');
-    assert.equal(
-      await page.evaluate(() => document.activeElement?.getAttribute('data-timeline-segment')),
-      'long-91',
-    );
-    await page.keyboard.press('Enter');
-    await page.keyboard.press('Control+ArrowRight');
+    await showTranscript('timeline');
+    await dragTiming('long-91', 'start', 7);
+    await showTranscript('list');
+    await assertTimelineCueVisible('long-91');
     const selectedRow = page.locator('article[data-dub-row-id="long-91"]');
     await selectedRow.locator('[data-segment-options-trigger]').click();
     assert.equal(
       await (index ? page.getByRole('dialog') : selectedRow).getByRole('spinbutton', { name: 'Start', exact: true }).inputValue(),
-      (273 + (index + 1) * 0.1).toFixed(2),
+      (273 + (index + 1) * 0.5).toFixed(2),
     );
     await page.waitForFunction(
       (expectedStart) => {
         const draft = JSON.parse(localStorage.getItem('voicestudio.dub.session.v1'));
         return Math.abs(draft.segments[91].start - expectedStart) < 0.0001;
       },
-      273 + (index + 1) * 0.1,
+      273 + (index + 1) * 0.5,
     );
     const timings = await page.evaluate(() =>
       JSON.parse(localStorage.getItem('voicestudio.dub.session.v1')).segments.map(
@@ -1579,9 +1809,9 @@ try {
     );
     for (const [cueIndex, timing] of timings.entries()) {
       assert(
-        Math.abs(timing.start - (cueIndex * 3 + (cueIndex === 91 ? (index + 1) * 0.1 : 0))) <
+        Math.abs(timing.start - (cueIndex * 3 + (cueIndex === 91 ? (index + 1) * 0.5 : 0))) <
           0.0001,
-        `nudge must only change long-91, not long-${cueIndex}`,
+        `retiming must only change long-91, not long-${cueIndex}`,
       );
       assert.equal(timing.end, cueIndex * 3 + 2);
     }
@@ -1631,12 +1861,12 @@ try {
     }
     // Expanded row measurements and a resized content prefix must not corrupt
     // subsequent virtualized reveals.
-    await timeline.locator('[data-timeline-segment="long-5"]').click();
+    await revealCue('long-5');
     await assertTimelineCueVisible('long-5');
     await page.locator('article[data-dub-row-id="long-5"] input[type="checkbox"]').check();
-    await timeline.locator('[data-timeline-segment="long-110"]').click();
+    await revealCue('long-110');
     await assertTimelineCueVisible('long-110');
-    await timeline.locator('[data-timeline-segment="long-91"]').click();
+    await revealCue('long-91');
     if (!index) await selectedRow.locator('[data-segment-options-trigger]').click();
     const jump = page.getByRole('spinbutton', { name: 'Go to segment' });
     await jump.fill('115');
@@ -1661,7 +1891,7 @@ try {
       return true;
     }));
     await find.fill('');
-    await timeline.locator('[data-timeline-segment="long-0"]').click();
+    await revealCue('long-0');
     await assertTimelineCueVisible('long-0');
   }
   // Error notices sit above the same virtualized list without resizing the
@@ -1677,12 +1907,12 @@ try {
     await revealSetup();
     await page.getByRole('button', { name: 'Generate dubbing · 2 new clips', exact: true }).click();
     await generationNotice.getByText(hint, { exact: true }).waitFor();
-    await timeline.locator('[data-timeline-segment="long-90"]').click();
+    await revealCue('long-90');
     await assertTimelineCueVisible('long-90');
   }
   await generationNotice.getByRole('button', { name: 'Dismiss', exact: true }).click();
   await generationNotice.waitFor({ state: 'hidden' });
-  await timeline.locator('[data-timeline-segment="long-0"]').click();
+  await revealCue('long-0');
   await assertTimelineCueVisible('long-0');
   // A mix failure carries the row index even when the backend omits its ID.
   generationFailure = { error_code: 'dub_speech_missing', segment: 90 };

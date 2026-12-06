@@ -26,7 +26,8 @@ try {
   const nav = compactSidebar.getByRole('navigation', { name: 'Workspaces', exact: true });
   await nav.waitFor();
   await page.setViewportSize({ width: 960, height: 640 });
-  const more = nav.getByRole('button', { name: 'More workspaces' });
+  // Automate is the rail's last item.
+  const more = nav.getByRole('button', { name: 'Automate', exact: true });
   const [navBounds, moreBounds] = await Promise.all([nav.boundingBox(), more.boundingBox()]);
   assert.ok(navBounds && moreBounds && moreBounds.y + moreBounds.height <= navBounds.y + navBounds.height,
     'The compact rail clipped visible shortcuts even though the footer had room.');

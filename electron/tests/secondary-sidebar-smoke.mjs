@@ -31,11 +31,11 @@ try {
       const sideCandidates = page.locator("[data-slot=secondary-sidebar]");
       await sideCandidates.first().waitFor({ state: "attached" });
       if (route === "dub") {
-        const switchProject = page.getByRole("button", { name: "Switch project", exact: true });
+        const projectSetup = page.getByRole("button", { name: "Project setup", exact: true });
         // Dubbing is kept alive between visits: it starts closed, then reopens as it was left.
-        const expanded = await switchProject.getAttribute("aria-expanded");
+        const expanded = await projectSetup.getAttribute("aria-expanded");
         if (width === 1920) assert.equal(expanded, "false");
-        if (expanded === "false") await switchProject.click();
+        if (expanded === "false") await projectSetup.click();
       }
       await sideCandidates.first().getByRole("separator").waitFor({ state: "visible" });
       const compactMain = page.locator("[data-slot=compact-main-sidebar]");
@@ -49,12 +49,12 @@ try {
         await page.locator('[data-slot="account-corner"] button .lucide-bell').count(),
         1,
       );
-      // The rail exposes its workspace groups, shortcuts menu, home and pinned destinations.
+      // The rail exposes its four groups (Voice, Stories, Dubbing, Automate) and four links (Home, Transcribe, Projects, Tools).
       const compactNav = compactMain.getByRole("navigation", {
         name: "Workspaces",
       });
       assert.equal(await compactNav.getByRole("button").count(), 4);
-      assert.equal(await compactNav.getByRole("link").count(), 3);
+      assert.equal(await compactNav.getByRole("link").count(), 4);
       assert.equal(
         await page.locator(".brand-sidebar:not([data-slot=compact-main-sidebar])")
           .count(),
@@ -186,8 +186,8 @@ try {
     await page.goto(baseUrl + "/#/" + route);
     await page.locator("[data-slot=compact-main-sidebar]").waitFor();
     if (route === "dub") {
-      const switchProject = page.getByRole("button", { name: "Switch project", exact: true });
-      if ((await switchProject.getAttribute("aria-expanded")) === "false") await switchProject.click();
+      const projectSetup = page.getByRole("button", { name: "Project setup", exact: true });
+      if ((await projectSetup.getAttribute("aria-expanded")) === "false") await projectSetup.click();
     }
     const side = page.locator("[data-slot=secondary-sidebar]").first();
     const narrowSide = await side.boundingBox();

@@ -1,13 +1,10 @@
 import { useTranslation } from 'react-i18next';
 import { Link } from '@tanstack/react-router';
 import {
-  GaugeIcon,
   LanguagesIcon,
   LoaderCircleIcon,
   RotateCcwIcon,
-  Settings2Icon,
   TriangleAlertIcon,
-  WandSparklesIcon,
   XIcon,
 } from 'lucide-react';
 import { PipelineFailure } from '@/components/pipeline-failure';
@@ -30,19 +27,16 @@ import {
   withVariantChoices,
 } from '@/lib/language-variants';
 import { TRANSLATION_TARGET_LABELS, translationTargetCode } from '@/lib/translation-targets';
-import { cn } from '@/lib/utils';
 import { dialectLabel, dialectMatchesLang, dialectOptionsFor } from '@shared/api/dialects';
 import { DubFieldRow } from './dub-section';
 import { DubInspectorSection } from './dub-inspector';
 import { DubInfoTip } from './dub-info-tip';
 import {
   setDubMultiTargets,
-  setDubQuality,
   setDubTarget,
   setDubTranslationOptions,
   type DubSession,
 } from './dub-session';
-import { DubTranslationToggles } from './dub-translation-toggles';
 
 // Targets include translate-and-speak-only languages (Kabyle, Uyghur).
 const targetOptions = TRANSLATION_TARGET_LABELS;
@@ -50,16 +44,17 @@ const targetOptions = TRANSLATION_TARGET_LABELS;
 // maps to the "Portuguese" track plus its dialect.
 const targetChoices = withVariantChoices(targetOptions);
 const DEFAULT_DIALECT = '__default__';
-const SEGMENTS = 'grid gap-1 rounded-lg bg-muted/30 p-1';
-const SEGMENT = 'h-auto min-h-8 min-w-0 whitespace-normal px-2 py-1.5 text-center leading-tight';
+
+/** "NLLB-200 (Local, Heavy)" → ["NLLB-200", "Local, Heavy"]: a name, and details to show small. */
+export function splitEngineName(name: string): [string, string | undefined] {
+  const match = /^(.+?)\s*\((.+)\)$/.exec(name);
+  return match ? [match[1], match[2]] : [name, undefined];
+}
 
 export interface DubTranslationPanelProps {
   session: DubSession;
   locked: boolean;
   provider?: TranslationEngine;
-  agentLabel?: string;
-  agentAvailable: boolean;
-  engineQuality: Exclude<DubSession['quality'], 'agent'>;
   argos: {
     error: unknown;
     missing: Array<{ source_lang: string; target_lang: string }>;
@@ -73,9 +68,6 @@ export function DubTranslationPanel({
   session,
   locked,
   provider,
-  agentLabel,
-  agentAvailable,
-  engineQuality,
   argos,
 }: DubTranslationPanelProps) {
   const { t, i18n } = useTranslation();
@@ -87,14 +79,11 @@ export function DubTranslationPanel({
   );
   const dialects = code && !hasVariantChoices(code) ? dialectOptionsFor(code) : [];
   const agent = session.quality === 'agent';
-  const agentDescription = agentLabel
-    ? t('dub.agent_cli_desc', { agent: agentLabel })
-    : t('dub.agent_quality_desc');
-  const engineName = provider?.display_name || t('engineSidebar.translation');
   return (
     <DubInspectorSection title={t('dub.target_language')}>
       <div className="space-y-2">
-        <div className="flex min-w-0 items-center gap-1.5">
+        {/* A narrow inspector stacks the pickers so the language name is not cut off. */}
+        <div className="flex min-w-0 items-center gap-1.5 @max-[24rem]/inspector:flex-col @max-[24rem]/inspector:items-stretch">
           <LanguagePicker
             ariaLabel={t('dub.target_language')}
             value={hasVariantChoices(target) ? variantChoice(target, session.dialect) : target}
@@ -122,7 +111,7 @@ export function DubTranslationPanel({
               options={addable}
               recentsScope="dub"
               disabled={locked}
-              className="shrink-0 text-xs text-muted-foreground"
+              className="shrink-0 border border-border/50 bg-background/40 text-xs @max-[24rem]/inspector:self-start"
               onValueChange={(language) => {
                 const itemCode = translationTargetCode(language);
                 if (itemCode) setDubMultiTargets([...extra, { lang: language, code: itemCode }]);
@@ -178,7 +167,11 @@ export function DubTranslationPanel({
                 })
               }
             >
-              <SelectTrigger aria-label={t('dub.dialect_label')} className="max-w-[60%]">
+              <SelectTrigger
+                aria-label={t('dub.dialect_label')}
+                // The same quiet outline as the language picker above it.
+                className="max-w-[60%] border-border/50 bg-background/40 dark:bg-background/40"
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -192,44 +185,7 @@ export function DubTranslationPanel({
             </Select>
           </DubFieldRow>
         )}
-        <div className="space-y-2 border-t border-border/40 pt-2">
-          <p className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-            <LanguagesIcon className="size-3.5" aria-hidden="true" />
-            {t('about.translator')}
-            {agent && <DubInfoTip text={agentDescription} />}
-          </p>
-          <div
-            role="group"
-            aria-label={t('about.translator')}
-            className={cn(SEGMENTS, 'grid-cols-2')}
-          >
-            <Button
-              size="sm"
-              variant={agent ? 'secondary' : 'ghost'}
-              aria-pressed={agent}
-              disabled={locked || !agentAvailable}
-              className={SEGMENT}
-              title={`${t('dub.translate_with_agent')} · ${agentDescription}`}
-              onClick={() => setDubQuality('agent')}
-            >
-              <WandSparklesIcon className="shrink-0" />
-              {t('dub.translator_agent')}
-            </Button>
-            <Button
-              size="sm"
-              variant={!agent ? 'secondary' : 'ghost'}
-              aria-pressed={!agent}
-              disabled={locked || !provider}
-              className={SEGMENT}
-              title={engineName}
-              onClick={() => setDubQuality(engineQuality)}
-            >
-              <LanguagesIcon className="shrink-0" />
-              {engineName}
-            </Button>
-          </div>
-        </div>
-        {agent ? (
+        {agent && (
           <div className="space-y-2 border-t border-border/40 pt-2">
             <div className="flex items-center gap-1.5">
               <label htmlFor="dub-translation-instructions" className="text-xs font-medium">
@@ -253,38 +209,6 @@ export function DubTranslationPanel({
             <span id="dub-translation-instructions-help" className="sr-only">
               {t('dubStyle.help')}
             </span>
-          </div>
-        ) : (
-          <div className="space-y-2 border-t border-border/40 pt-2">
-            <p className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-              <GaugeIcon className="size-3.5" aria-hidden="true" />
-              {t('settings.translate_quality')}
-              <DubInfoTip text={t('settings.translate_quality_desc')} />
-            </p>
-            <div
-              role="group"
-              aria-label={t('settings.translate_quality')}
-              aria-describedby="dub-translate-quality-help"
-              className={cn(SEGMENTS, 'grid-cols-3')}
-            >
-              {(['fast', 'autofit', 'cinematic'] as const).map((quality) => (
-                <Button
-                  key={quality}
-                  size="sm"
-                  variant={session.quality === quality ? 'secondary' : 'ghost'}
-                  aria-pressed={session.quality === quality}
-                  disabled={locked}
-                  className={SEGMENT}
-                  onClick={() => setDubQuality(quality)}
-                >
-                  {t('settings.translate_' + quality)}
-                </Button>
-              ))}
-            </div>
-            <span id="dub-translate-quality-help" className="sr-only">
-              {t('settings.translate_quality_desc')}
-            </span>
-            <DubTranslationToggles session={session} locked={locked} provider={provider} />
           </div>
         )}
         {session.translationFallback && (
@@ -322,17 +246,6 @@ export function DubTranslationPanel({
             </Link>
           </div>
         )}
-        <Link
-          to="/settings/models/$family"
-          params={{ family: 'translation' }}
-          className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground hover:text-foreground"
-        >
-          <Settings2Icon className="size-3.5 shrink-0" />
-          <span className="truncate" title={engineName}>
-            {engineName}
-            {provider ? ` · ${t('modelMaintenance.' + provider.category)}` : ''}
-          </span>
-        </Link>
         {provider?.id === 'argos' && Boolean(argos.error) && (
           <PipelineFailure
             className="text-xs"

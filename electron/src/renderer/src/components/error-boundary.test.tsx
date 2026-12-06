@@ -2,7 +2,9 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { StrictMode } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { ErrorBoundary, ErrorRecovery } from './error-boundary';
-vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
+vi.mock('react-i18next', () => ({
+  useTranslation: () => ({ t: (key: string) => key }),
+}));
 vi.mock('./report-bug', () => ({ ReportBug: () => <button>Report</button> }));
 afterEach(() => {
   cleanup();
@@ -108,4 +110,30 @@ it('Try Again keeps the renderer when the module recovers, and reloads when it r
   cleanup();
   render(<ErrorRecovery error={error} reset={reset} reload={reload} />);
   expect(reload).toHaveBeenCalledOnce();
+});
+
+it('shows a reloading status instead of the card while a stale module reloads', () => {
+  render(
+    <ErrorRecovery
+      error={new Error('Failed to fetch dynamically imported module: dub-page.tsx')}
+      reset={() => {}}
+      reload={() => {}}
+    />,
+  );
+  expect(screen.getByRole('status')).toHaveTextContent('errors.reloading');
+  expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+});
+
+it('leads with Try again, then Ask VoiceStudio Agent, and copies scrubbed details', async () => {
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  Object.assign(navigator, { clipboard: { writeText } });
+  render(<ErrorRecovery error={new Error('Boom at /home/private-user/x')} reset={() => {}} />);
+  const buttons = screen.getAllByRole('button').map((b) => b.textContent);
+  expect(buttons.slice(0, 2)).toEqual(['errors.tryAgain', 'repairAgent.title']);
+  fireEvent.click(screen.getByRole('button', { name: 'errors.copy' }));
+  await waitFor(() =>
+    expect(screen.getByRole('button', { name: 'errors.copied' })).toBeInTheDocument(),
+  );
+  expect(writeText.mock.calls[0]?.[0]).toContain('Boom at');
+  expect(writeText.mock.calls[0]?.[0]).not.toContain('private-user');
 });

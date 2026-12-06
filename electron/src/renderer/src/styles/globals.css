@@ -218,6 +218,16 @@
   background-clip: padding-box;
 }
 
+/* Menus and popovers: a thin scrollbar that shows only while the list scrolls
+   (see lib/scroll-reveal.ts), so a short glance at the choices stays clean. */
+.scroll-reveal {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+.scroll-reveal[data-scrolling] {
+  scrollbar-color: color-mix(in srgb, var(--muted-foreground) 45%, transparent) transparent;
+}
+
 /* Pane headers form the native title bar; interactive controls remain clickable. */
 .workspace-titlebar {
   height: 52px;

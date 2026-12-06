@@ -242,3 +242,15 @@ it('docks the closed launcher in the window edge instead of floating over pane c
   expect(launcher.className).toMatch(/(^|\s)w-2\.5(\s|$)/);
   expect(launcher.className).not.toMatch(/\bright-3\b|\bsize-11\b/);
 });
+
+it('wraps the header controls in a narrow dock instead of pushing Close off screen', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { resolve } = await import('node:path');
+  const css = readFileSync(resolve(__dirname, 'voice-studio-agent.css'), 'utf8');
+  const rule = (selector: string) => {
+    const start = css.indexOf(selector + ' {');
+    return start < 0 ? '' : css.slice(start, css.indexOf('}', start));
+  };
+  expect(rule('.agent-workspace-header')).toMatch(/flex-wrap:\s*wrap/);
+  expect(rule('.agent-workspace-modes')).toMatch(/flex-wrap:\s*wrap/);
+});

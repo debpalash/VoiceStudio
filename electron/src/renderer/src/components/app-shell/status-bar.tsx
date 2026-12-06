@@ -22,7 +22,6 @@ import {
   LayersIcon,
   CodeXmlIcon,
   CpuIcon,
-  GaugeIcon,
   MemoryStickIcon,
   MonitorUpIcon,
 } from 'lucide-react';
@@ -344,12 +343,8 @@ export function StatusBar({
     : t('engineSidebar.localShort');
   const formatMemory = (used: number, total?: number) =>
     total && total > 0 ? `${used.toFixed(1)} / ${total.toFixed(1)} GB` : `${used.toFixed(1)} GB`;
-  const deviceContent = (
-    <PopoverContent
-      side={compact ? 'right' : 'top'}
-      align="start"
-      className="w-[min(18rem,calc(100vw-2rem))] space-y-3 p-3"
-    >
+  const deviceBody = (
+    <>
       <div className="flex items-center gap-2">
         <span className={cn('size-2 shrink-0 rounded-full', stageDot)} aria-hidden="true" />
         <div className="min-w-0 flex-1">
@@ -426,6 +421,15 @@ export function StatusBar({
           ))}
         </div>
       )}
+    </>
+  );
+  const deviceContent = (
+    <PopoverContent
+      side={compact ? 'right' : 'top'}
+      align="start"
+      className="w-[min(18rem,calc(100vw-2rem))] space-y-3 p-3"
+    >
+      {deviceBody}
     </PopoverContent>
   );
   const engines = [
@@ -591,70 +595,49 @@ export function StatusBar({
       })}
     </div>
   );
-  // The simplest view is icon-only: the status dot and tooltip carry what a label did.
-  const deviceIconOnly = level === 'simple';
   const handleApplied = (applied: PerformanceProfileState) => {
     appliedRefreshStarted.current = presetRefreshing;
     setAppliedProfile(applied);
   };
-  // The icon rail has no room for the slider, so the gauge opens it as a popover.
-  const railProfile = (
-    <Popover>
-      <PopoverTrigger
-        render={
-          <button
-            type="button"
-            aria-label={t('performanceProfile.title')}
-            title={t('performanceProfile.title')}
-            // In the macOS rail's footer column the gauge leads, above Settings.
-            className={cn(engineLinkClass, inline ? 'order-first size-8' : 'h-7 w-full')}
-          />
-        }
-      >
-        <GaugeIcon className={engineIconClass} aria-hidden="true" />
-      </PopoverTrigger>
-      <PopoverContent
-        side="right"
-        align="end"
-        className="max-h-[min(36rem,80dvh)] w-72 space-y-2 overflow-y-auto p-3 text-xs"
-      >
-        {isBackendReachable(status.stage) && (
-          <PerformanceProfile showHardware={false} onApplied={handleApplied} />
-        )}
-        {engineRows('models')}
-      </PopoverContent>
-    </Popover>
-  );
-  const iconDevicePopover = (
+  // The icon rail has room for one status icon: the device with its health dot.
+  // It opens everything the wide footer shows: device load, the speed/quality
+  // profile and the loaded engines.
+  const railStatus = (
     <Popover open={deviceOpen} onOpenChange={setDeviceOpen}>
       <PopoverTrigger
         render={
           <button
             type="button"
             aria-label={`${deviceLabel}: ${stageText}`}
+            title={`${deviceLabel}: ${stageText}`}
+            // In the macOS rail's footer column the status leads, above Settings.
             className={cn(
               engineLinkClass,
-              inline ? 'relative size-8' : 'relative h-7 w-full',
-              !compact && !deviceIconOnly && 'justify-start gap-2 px-2',
+              inline ? 'relative order-first size-8' : 'relative h-8 w-full',
             )}
           />
         }
       >
         <CpuIcon className={engineIconClass} aria-hidden="true" />
-        {!compact && !deviceIconOnly && <span className="min-w-0 truncate">{deviceLabel}</span>}
         <span
           className={cn(
-            compact
-              ? 'absolute inset-x-2 bottom-0.5 h-0.5 rounded-full'
-              : deviceIconOnly
-                ? 'absolute end-1.5 top-1 size-1.5 rounded-full'
-                : 'ml-auto size-1.5 shrink-0 rounded-full',
+            'absolute end-1.5 top-1 size-1.5 rounded-full ring-2 ring-sidebar',
             stageDot,
           )}
           aria-hidden="true"
         />
       </PopoverTrigger>
-      {deviceContent}
+      <PopoverContent
+        side="right"
+        align="end"
+        className="max-h-[min(40rem,85dvh)] w-[min(19rem,calc(100vw-2rem))] space-y-3 overflow-y-auto p-3 text-xs"
+      >
+        {deviceBody}
+        {isBackendReachable(status.stage) && (
+          <PerformanceProfile showHardware={false} onApplied={handleApplied} />
+        )}
+        {engineRows('models')}
+      </PopoverContent>
     </Popover>
   );
   // Status dot, chip and device name: the readable form, used wherever there is room for text.
@@ -696,8 +679,7 @@ export function StatusBar({
           inline ? 'contents' : 'border-t border-border/50 px-1.5 py-2',
         )}
       >
-        {railProfile}
-        {iconDevicePopover}
+        {railStatus}
       </footer>
     );
   }

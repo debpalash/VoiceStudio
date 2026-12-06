@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { Store } from '@tanstack/store';
+import { useLayoutEffect } from 'react';
+import { useStore } from '@tanstack/react-store';
 import { useTranslation } from 'react-i18next';
 import { MAX_COOKIE_EXPORT_BYTES } from '@shared/utils/cookieExport';
 import { Button } from '@/components/ui/button';
@@ -6,16 +8,57 @@ import { Input } from '@/components/ui/input';
 import { Switch } from '@/components/ui/switch';
 import { isDubUrl } from './dub-session';
 
+interface LinkDraft {
+  key: string | null;
+  url: string;
+  cookieFile?: File;
+  cookieError: boolean;
+  fetchSubs: boolean;
+}
+const EMPTY: LinkDraft = { key: null, url: '', cookieError: false, fetchSubs: false };
+
 /**
- * The link form. It owns its draft (URL, cookie export, captions switch), so a
- * new or removed source — which remounts it — always starts from empty.
+ * The link being typed (URL, cookie export, captions switch) and the project
+ * whose replacement form is open. They live outside the form: a window
+ * resize can swap the whole Dubbing layout, remounting it, and must not lose
+ * a half-typed link or its chosen cookie file.
+ */
+export const dubLinkDraft = new Store<LinkDraft>(EMPTY);
+export const dubLinkMode = new Store<string | null>(null);
+
+// The project the stored link belongs to. Module-level, like the stores, so a
+// layout remount is not a project change but leaving the project is, even if
+// it happened while no source panel was mounted.
+let linkProject: string | undefined;
+
+/**
+ * Ends the stored link with its project: opening, importing or removing a
+ * project drops the earlier link, its cookie file and any open replacement
+ * form, so a later blank project never restores an abandoned attempt.
+ */
+export function useDubLinkProject(project: string) {
+  useLayoutEffect(() => {
+    if (linkProject === project) return;
+    if (linkProject !== undefined) {
+      dubLinkDraft.setState(() => EMPTY);
+      dubLinkMode.setState(() => null);
+    }
+    linkProject = project;
+  }, [project]);
+}
+
+/**
+ * The link form. Its draft belongs to `draftKey` (the project and source it
+ * is for), so a new or removed source always starts from empty.
  */
 export function DubUrlForm({
+  draftKey,
   disabled,
   autoFocus,
   onSubmit,
   onCancel,
 }: {
+  draftKey: string;
   disabled: boolean;
   autoFocus?: boolean;
   onSubmit: (url: string, cookieFile: File | undefined, fetchSubs: boolean) => void;
@@ -23,15 +66,20 @@ export function DubUrlForm({
   onCancel?: () => void;
 }) {
   const { t } = useTranslation();
-  const [url, setUrl] = useState('');
-  const [cookieFile, setCookieFile] = useState<File>();
-  const [cookieError, setCookieError] = useState(false);
-  const [fetchSubs, setFetchSubs] = useState(false);
-  const clear = () => {
-    setUrl('');
-    setCookieFile(undefined);
-    setCookieError(false);
-  };
+  const stored = useStore(dubLinkDraft);
+  const draft = stored.key === draftKey ? stored : EMPTY;
+  const { url, cookieFile, cookieError, fetchSubs } = draft;
+  const update = (patch: Partial<LinkDraft>) =>
+    dubLinkDraft.setState((state) => ({
+      ...(state.key === draftKey ? state : EMPTY),
+      ...patch,
+      key: draftKey,
+    }));
+  const setUrl = (value: string) => update({ url: value });
+  const setCookieFile = (file: File | undefined) => update({ cookieFile: file });
+  const setCookieError = (value: boolean) => update({ cookieError: value });
+  const setFetchSubs = (value: boolean) => update({ fetchSubs: value });
+  const clear = () => update({ url: '', cookieFile: undefined, cookieError: false });
   return (
     <form
       className="space-y-2"
