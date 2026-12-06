@@ -32,3 +32,20 @@ def test_the_event_carries_the_pull_request_as_it_is_now():
     assert seen == ["/repos/o/r/pulls/9"]
     assert event == {"action": "synchronize", "pull_request": {"number": 9, "head": {"sha": "a" * 40}},
                      "repository": {"id": 1}}
+
+
+
+@pytest.mark.parametrize("statuses,updated,needed", [
+    ([{"context": "CLA", "state": "success", "created_at": "2026-12-06T12:00:00Z"}], "2026-12-06T11:00:00Z", False),
+    ([{"context": "CLA", "state": "failure", "created_at": "2026-12-06T12:00:00Z"}], "2026-12-06T11:00:00Z", False),
+    ([{"context": "CLA", "state": "success", "created_at": "2026-12-06T12:00:00Z"}], "2026-12-06T12:30:00Z", True),
+    ([{"context": "CLA", "state": "pending", "created_at": "2026-12-06T12:00:00Z"}], "2026-12-06T11:00:00Z", True),
+    ([{"context": "other", "state": "success", "created_at": "2026-12-06T12:00:00Z"}], "2026-12-06T11:00:00Z", True),
+    ([], "2026-12-06T11:00:00Z", True),
+    # Newest first, as GitHub lists them: only the latest result for the context counts.
+    ([{"context": "CLA", "state": "pending", "created_at": "2026-12-06T12:10:00Z"},
+      {"context": "CLA", "state": "success", "created_at": "2026-12-06T12:00:00Z"}], "2026-12-06T11:00:00Z", True),
+])
+def test_a_sweep_rechecks_only_what_changed_since_its_last_result(statuses, updated, needed):
+    pr = {"head": {"sha": "a" * 40}, "updated_at": updated}
+    assert owner_run.needs_check(lambda path: statuses, "o/r", pr, "CLA") is needed

@@ -18,7 +18,7 @@ import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from cla_check import GitHub, head_blockers, set_status
-from owner_run import DISPATCH, load_event, pull_request_event
+from owner_run import DISPATCH, SCHEDULE, load_event, needs_check, pull_request_event
 
 ROOT = Path(__file__).resolve().parents[2]
 STATUS_CONTEXT = "Commit identity policy"
@@ -102,12 +102,30 @@ def resolve_failed_evaluation(gh: GitHub, event: dict) -> None:
         print(f"identity check: could not resolve the pending status: {status_error}", file=sys.stderr)
 
 
+def sweep(gh: GitHub, check=run) -> list[int]:
+    """Check every open pull request that changed since its last result. Returns those that failed."""
+    failed = []
+    for pr in gh.paginate(f"/repos/{gh.repo}/pulls?state=open"):
+        if not needs_check(gh.get, gh.repo, pr, STATUS_CONTEXT):
+            continue
+        event = {"pull_request": pr}
+        try:
+            print(f"#{pr['number']}: commit identity policy", "passed" if check(gh, event) else "blocked")
+        except Exception as error:  # noqa: BLE001 - one pull request must not stop the rest
+            print(f"#{pr['number']}: could not check commit identities: {error}", file=sys.stderr)
+            resolve_failed_evaluation(gh, event)
+            failed.append(pr["number"])
+    return failed
+
+
 def main() -> int:
     event_name, event = load_event()
-    if event_name != DISPATCH:
-        raise RuntimeError("Identity enforcement runs only when an owner starts it for a pull request")
+    if event_name not in (DISPATCH, SCHEDULE):
+        raise RuntimeError("Identity enforcement runs only from main, on its schedule or an owner's request")
     gh = GitHub(os.environ["GITHUB_TOKEN"], os.environ["GITHUB_REPOSITORY"],
                 os.environ.get("GITHUB_API_URL", "https://api.github.com"))
+    if event_name == SCHEDULE:
+        return 1 if sweep(gh) else 0
     event = pull_request_event(gh.get, gh.repo, event)
     try:
         passed = run(gh, event)
