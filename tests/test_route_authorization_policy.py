@@ -39,6 +39,13 @@ _DUMP = _REPO / "scripts" / "dump_route_auth.py"
 # entry that states its inline or application-middleware authorization decision.
 _MUTATING_METHODS = ("POST", "PUT", "PATCH", "DELETE")
 
+# Floors for the census below. They sit just under the live surface (433 routes,
+# 243 mutating at the time of writing) so that one missing router fails the
+# guard; `test_the_census_floors_never_drift_far_below_the_surface` keeps them
+# from rotting as the API grows.
+_ROUTE_FLOOR = 410
+_MUTATING_FLOOR = 230
+
 # Every mutating route that carries no authorization dependency AT THIS COMMIT,
 # with the decision written out. Reasons are grouped by the decision they record:
 # "by design" (the route must stay reachable pre-credential, or is a stateless
@@ -547,18 +554,44 @@ def test_route_counts_are_sane(live_auth_routes):
     """A floor so a broken router mount cannot pass silently.
 
     A router that fails to import disappears from the dump; without this, every
-    invariant above would hold vacuously over the routes that survived.
+    invariant above would hold vacuously over the routes that survived. The floor
+    therefore sits just under the real surface (410 of 433 routes, 230 of 243
+    mutating) rather than at a number the surface outgrew: a floor 250 routes
+    below reality would let the whole settings router vanish unnoticed. Removing
+    a route deliberately means lowering the floor in the same PR, which is the
+    point — the deletion has to be visible in review.
     """
     routes = live_auth_routes["routes"]
     mutating = [route for route in routes if _is_mutating(route)]
     assert live_auth_routes["count"] == len(routes)
-    assert len(routes) >= 180, (
+    assert len(routes) >= _ROUTE_FLOOR, (
         f"Only {len(routes)} routes registered — a router likely failed to mount. "
-        "Expected 300+."
+        f"Expected {_ROUTE_FLOOR}+."
     )
-    assert len(mutating) >= 150, (
+    assert len(mutating) >= _MUTATING_FLOOR, (
         f"Only {len(mutating)} mutating routes registered — the dump or a router "
-        "mount is broken. Expected 190+."
+        f"mount is broken. Expected {_MUTATING_FLOOR}+."
+    )
+
+
+def test_the_census_floors_never_drift_far_below_the_surface(live_auth_routes):
+    """The floors must be raised as the API grows, or they stop guarding anything.
+
+    This is the rot this file exists to prevent, applied to itself: the numbers
+    were 180/150 while the app served 433/243 routes, so the whole settings
+    router (58 routes) could fail to import and both assertions still passed.
+    Keeping each floor within 10% of the live count forces a bump whenever the
+    surface grows past it, and the failure message says which file to edit.
+    """
+    routes = live_auth_routes["routes"]
+    mutating = [route for route in routes if _is_mutating(route)]
+    assert 10 * _ROUTE_FLOOR >= 9 * len(routes), (
+        f"The route floor ({_ROUTE_FLOOR}) has drifted more than 10% below the "
+        f"live surface ({len(routes)} routes): raise _ROUTE_FLOOR."
+    )
+    assert 10 * _MUTATING_FLOOR >= 9 * len(mutating), (
+        f"The mutating floor ({_MUTATING_FLOOR}) has drifted more than 10% below "
+        f"the live surface ({len(mutating)} routes): raise _MUTATING_FLOOR."
     )
 
 
