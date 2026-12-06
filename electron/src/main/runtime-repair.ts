@@ -34,6 +34,8 @@ export interface MissingRuntimeFacts {
    * reported as a repair that failed.
    */
   cancelled?: boolean;
+  /** The project carries an unfinished setup marker from this or a prior launch. */
+  interrupted?: boolean;
 }
 
 export function decideMissingRuntime(facts: MissingRuntimeFacts): MissingRuntimeAction {
@@ -42,6 +44,7 @@ export function decideMissingRuntime(facts: MissingRuntimeFacts): MissingRuntime
     facts.unsupported ||
     facts.rocmNotYetInstalled ||
     facts.cancelled ||
+    facts.interrupted ||
     !facts.previouslyInstalled
   )
     return 'wizard';
