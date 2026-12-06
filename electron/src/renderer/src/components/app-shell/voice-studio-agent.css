@@ -3,8 +3,11 @@
 }
 .agent-workspace-header {
   display: flex;
+  /* A narrow dock (or a long translated label) wraps the controls onto a
+     second row instead of pushing Close past the edge. */
+  flex-wrap: wrap;
   align-items: center;
-  gap: 6px;
+  gap: 4px 6px;
   padding: 6px 10px 6px 14px;
   border-bottom: 1px solid var(--border);
 }
@@ -31,6 +34,7 @@
 .agent-workspace-harnesses,
 .agent-workspace-modes {
   display: flex;
+  flex-wrap: wrap;
   gap: 1px;
 }
 .agent-workspace-modes {
