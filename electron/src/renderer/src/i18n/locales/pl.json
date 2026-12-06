@@ -2830,7 +2830,11 @@
     "tailscale_copy": "Skopiuj link",
     "tailscale_open": "Otwórz w przeglądarce",
     "copied": "Skopiowano",
-    "tailscale_qr_alt": "Kod QR dla adresu URL Tailscale"
+    "tailscale_qr_alt": "Kod QR dla adresu URL Tailscale",
+    "auto_enable_lan": "Uruchamiaj udostępnianie w sieci lokalnej przy starcie",
+    "auto_enable_lan_desc": "Automatycznie uruchamiaj udostępnianie w sieci lokalnej po otwarciu VoiceStudio (przy każdym uruchomieniu tworzony jest nowy PIN).",
+    "auto_enable_tailscale": "Uruchamiaj Tailscale serve przy starcie",
+    "auto_enable_tailscale_desc": "Automatycznie uruchamiaj Tailscale serve po otwarciu VoiceStudio, jeśli Tailscale działa."
   },
   "convert": {
     "cloning_required": "Wybierz gotowy do użycia model syntezy mowy obsługujący klonowanie głosu.",

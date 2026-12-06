@@ -2830,7 +2830,11 @@
     "tailscale_copy": "Копіювати посилання",
     "tailscale_open": "Відкрити в браузері",
     "copied": "Скопійовано",
-    "tailscale_qr_alt": "QR-код для URL-адреси Tailscale"
+    "tailscale_qr_alt": "QR-код для URL-адреси Tailscale",
+    "auto_enable_lan": "Вмикати доступ через локальну мережу під час запуску",
+    "auto_enable_lan_desc": "Автоматично вмикати доступ через локальну мережу під час запуску VoiceStudio (щоразу створюється новий PIN-код).",
+    "auto_enable_tailscale": "Запускати Tailscale serve під час запуску",
+    "auto_enable_tailscale_desc": "Автоматично запускати Tailscale serve під час запуску VoiceStudio, якщо Tailscale працює."
   },
   "convert": {
     "cloning_required": "Виберіть готову до роботи модель синтезу мовлення з підтримкою клонування голосу.",

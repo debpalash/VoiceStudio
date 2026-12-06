@@ -2858,7 +2858,11 @@
     "tailscale_copy": "انسخ الرابط",
     "tailscale_open": "فتح في المتصفح",
     "copied": "منقول",
-    "tailscale_qr_alt": "رمز الاستجابة السريعة لعنوان URL لـ Tailscale"
+    "tailscale_qr_alt": "رمز الاستجابة السريعة لعنوان URL لـ Tailscale",
+    "auto_enable_lan": "بدء مشاركة الشبكة المحلية عند التشغيل",
+    "auto_enable_lan_desc": "بدء مشاركة الشبكة المحلية تلقائيًا عند فتح VoiceStudio (يُنشأ رمز PIN جديد في كل تشغيل).",
+    "auto_enable_tailscale": "بدء Tailscale serve عند التشغيل",
+    "auto_enable_tailscale_desc": "بدء Tailscale serve تلقائيًا عند فتح VoiceStudio إذا كان Tailscale يعمل."
   },
   "convert": {
     "cloning_required": "اختر نموذجًا جاهزًا لتحويل النص إلى كلام يدعم استنساخ الصوت.",

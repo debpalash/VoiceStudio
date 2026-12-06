@@ -236,3 +236,37 @@ def test_share_listener_lifecycle():
         # or a dirty module-level _state for the next test.
         if ns.get_state().enabled:
             asyncio.run(ns.disable(__import__("fastapi").FastAPI()))
+
+
+def test_cancelling_enable_before_bind_leaves_no_listener(monkeypatch):
+    """A cancelled enable (shutdown mid-startup) must not leave 0.0.0.0 serving without a PIN."""
+
+    async def exercise():
+        serving = []
+
+        class Server:
+            def __init__(self, _config):
+                self.started = False
+                self.should_exit = False
+
+            async def serve(self):
+                serving.append(asyncio.current_task())
+                while not self.should_exit:  # never reports started
+                    await asyncio.sleep(0)
+
+        monkeypatch.setattr(ns, '_runtime', ns._ShareRuntime())
+        monkeypatch.setattr(ns.uvicorn, 'Server', Server)
+        monkeypatch.setattr(ns, '_find_free_port', lambda *_: 3901)
+        app = SimpleNamespace(state=SimpleNamespace())
+        task = asyncio.create_task(ns.enable(app))
+        while not serving:
+            await asyncio.sleep(0)
+        task.cancel()
+        with pytest.raises(asyncio.CancelledError):
+            await task
+        # Without the fix the listener never stops and this times out.
+        await asyncio.wait_for(asyncio.gather(*serving, return_exceptions=True), timeout=2)
+        assert all(t.done() for t in serving)
+        assert ns._runtime.task is None and not ns.get_state().enabled
+
+    asyncio.run(exercise())

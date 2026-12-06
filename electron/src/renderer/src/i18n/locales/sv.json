@@ -2802,7 +2802,11 @@
     "tailscale_copy": "Kopiera länk",
     "tailscale_open": "Öppna i webbläsaren",
     "copied": "Kopierade",
-    "tailscale_qr_alt": "QR-kod för Tailscale URL"
+    "tailscale_qr_alt": "QR-kod för Tailscale URL",
+    "auto_enable_lan": "Starta delning i lokalt nätverk vid start",
+    "auto_enable_lan_desc": "Starta delning i lokalt nätverk automatiskt när VoiceStudio öppnas (en ny PIN-kod skapas vid varje start).",
+    "auto_enable_tailscale": "Starta Tailscale serve vid start",
+    "auto_enable_tailscale_desc": "Starta Tailscale serve automatiskt när VoiceStudio öppnas om Tailscale körs."
   },
   "convert": {
     "cloning_required": "Välj en användningsklar talsyntesmodell som stöder röstkloning.",

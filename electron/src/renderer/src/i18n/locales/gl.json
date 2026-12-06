@@ -2890,7 +2890,11 @@
     "tailscale_copy": "Copiar ligazón",
     "tailscale_open": "Abrir no navegador",
     "copied": "Copiouse",
-    "tailscale_qr_alt": "Código QR para o URL de Tailscale"
+    "tailscale_qr_alt": "Código QR para o URL de Tailscale",
+    "auto_enable_lan": "Compartir na rede local ao iniciar",
+    "auto_enable_lan_desc": "Inicia automaticamente a compartición na rede local ao abrir VoiceStudio (xérase un PIN novo en cada inicio).",
+    "auto_enable_tailscale": "Iniciar Tailscale serve ao iniciar",
+    "auto_enable_tailscale_desc": "Inicia automaticamente Tailscale serve ao abrir VoiceStudio se Tailscale está en execución."
   },
   "convert": {
     "cloning_required": "Escolle un modelo de texto a voz preparado que admita a clonación de voz.",

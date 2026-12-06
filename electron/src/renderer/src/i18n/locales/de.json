@@ -2802,7 +2802,11 @@
     "tailscale_copy": "Link kopieren",
     "tailscale_open": "Im Browser öffnen",
     "copied": "Kopiert",
-    "tailscale_qr_alt": "QR-Code für die Tailscale-URL"
+    "tailscale_qr_alt": "QR-Code für die Tailscale-URL",
+    "auto_enable_lan": "Lokale Netzwerkfreigabe beim Start aktivieren",
+    "auto_enable_lan_desc": "Lokale Netzwerkfreigabe beim Start von VoiceStudio automatisch starten (bei jedem Start wird eine neue PIN erzeugt).",
+    "auto_enable_tailscale": "Tailscale serve beim Start aktivieren",
+    "auto_enable_tailscale_desc": "Tailscale serve beim Start von VoiceStudio automatisch starten, wenn Tailscale läuft."
   },
   "convert": {
     "cloning_required": "Wähle ein einsatzbereites Sprachsynthesemodell, das Stimmenklonen unterstützt.",

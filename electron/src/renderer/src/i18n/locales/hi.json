@@ -2802,7 +2802,11 @@
     "tailscale_copy": "लिंक कॉपी करें",
     "tailscale_open": "ब्राउज़र में खोलें",
     "copied": "नकल की गई",
-    "tailscale_qr_alt": "टेलस्केल यूआरएल के लिए क्यूआर कोड"
+    "tailscale_qr_alt": "टेलस्केल यूआरएल के लिए क्यूआर कोड",
+    "auto_enable_lan": "शुरू होने पर लोकल नेटवर्क शेयरिंग चालू करें",
+    "auto_enable_lan_desc": "VoiceStudio खुलने पर लोकल नेटवर्क शेयरिंग अपने-आप शुरू करें (हर बार नया PIN बनता है)।",
+    "auto_enable_tailscale": "शुरू होने पर Tailscale serve चालू करें",
+    "auto_enable_tailscale_desc": "Tailscale चल रहा हो तो VoiceStudio खुलने पर Tailscale serve अपने-आप शुरू करें।"
   },
   "convert": {
     "cloning_required": "वॉइस क्लोनिंग का समर्थन करने वाला तैयार टेक्स्ट-टू-स्पीच मॉडल चुनें।",

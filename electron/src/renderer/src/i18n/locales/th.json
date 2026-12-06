@@ -2802,7 +2802,11 @@
     "tailscale_copy": "คัดลอกลิงก์",
     "tailscale_open": "เปิดในเบราว์เซอร์",
     "copied": "คัดลอกแล้ว",
-    "tailscale_qr_alt": "รหัส QR สำหรับ Tailscale URL"
+    "tailscale_qr_alt": "รหัส QR สำหรับ Tailscale URL",
+    "auto_enable_lan": "เริ่มแชร์ผ่านเครือข่ายท้องถิ่นเมื่อเปิดแอป",
+    "auto_enable_lan_desc": "เริ่มแชร์ผ่านเครือข่ายท้องถิ่นโดยอัตโนมัติเมื่อเปิด VoiceStudio (สร้าง PIN ใหม่ทุกครั้งที่เปิด)",
+    "auto_enable_tailscale": "เริ่ม Tailscale serve เมื่อเปิดแอป",
+    "auto_enable_tailscale_desc": "เริ่ม Tailscale serve โดยอัตโนมัติเมื่อเปิด VoiceStudio หาก Tailscale กำลังทำงาน"
   },
   "convert": {
     "cloning_required": "เลือกโมเดลแปลงข้อความเป็นเสียงที่พร้อมใช้งานและรองรับการโคลนเสียง",

@@ -2802,7 +2802,11 @@
     "tailscale_copy": "複製連結",
     "tailscale_open": "在瀏覽器中開啟",
     "copied": "已複製",
-    "tailscale_qr_alt": "Tailscale URL 的二維碼"
+    "tailscale_qr_alt": "Tailscale URL 的二維碼",
+    "auto_enable_lan": "啟動時開啟區域網路分享",
+    "auto_enable_lan_desc": "VoiceStudio 啟動時自動開啟區域網路分享（每次啟動都會產生新的 PIN）。",
+    "auto_enable_tailscale": "啟動時開啟 Tailscale serve",
+    "auto_enable_tailscale_desc": "如果 Tailscale 正在執行，VoiceStudio 啟動時自動開啟 Tailscale serve。"
   },
   "convert": {
     "cloning_required": "請選擇已就緒且支援聲音複製的語音合成模型。",

@@ -2802,7 +2802,11 @@
     "tailscale_copy": "Sao chép liên kết",
     "tailscale_open": "Mở trong trình duyệt",
     "copied": "Đã sao chép",
-    "tailscale_qr_alt": "Mã QR cho URL Tailscale"
+    "tailscale_qr_alt": "Mã QR cho URL Tailscale",
+    "auto_enable_lan": "Bật chia sẻ mạng cục bộ khi khởi động",
+    "auto_enable_lan_desc": "Tự động bật chia sẻ mạng cục bộ khi mở VoiceStudio (mỗi lần mở sẽ tạo mã PIN mới).",
+    "auto_enable_tailscale": "Bật Tailscale serve khi khởi động",
+    "auto_enable_tailscale_desc": "Tự động bật Tailscale serve khi mở VoiceStudio nếu Tailscale đang chạy."
   },
   "convert": {
     "cloning_required": "Chọn mô hình chuyển văn bản thành giọng nói sẵn sàng sử dụng và hỗ trợ nhân bản giọng nói.",

@@ -2802,7 +2802,11 @@
     "tailscale_copy": "Kopieer link",
     "tailscale_open": "Openen in browser",
     "copied": "Gekopieerd",
-    "tailscale_qr_alt": "QR-code voor de Tailscale-URL"
+    "tailscale_qr_alt": "QR-code voor de Tailscale-URL",
+    "auto_enable_lan": "Delen via lokaal netwerk starten bij opstarten",
+    "auto_enable_lan_desc": "Start delen via het lokale netwerk automatisch wanneer VoiceStudio opent (elke keer wordt een nieuwe pincode gemaakt).",
+    "auto_enable_tailscale": "Tailscale serve starten bij opstarten",
+    "auto_enable_tailscale_desc": "Start Tailscale serve automatisch wanneer VoiceStudio opent als Tailscale actief is."
   },
   "convert": {
     "cloning_required": "Kies een gebruiksklaar tekst-naar-spraakmodel dat stemmen klonen ondersteunt.",

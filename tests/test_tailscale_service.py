@@ -234,3 +234,84 @@ def test_serve_config_tolerates_version_skew_warning():
     out = 'Warning: client version "1" != tailscaled server version "2"\n' + json.dumps(_config(p80=("http", {"/": _ours()})))
     with patch("services.tailscale.subprocess.run", return_value=MagicMock(returncode=0, stdout=out)):
         assert "80" in ts._serve_config("/usr/bin/tailscale")["TCP"]
+
+
+def test_serving_url_reports_a_share_already_running():
+    """A share started at launch (or left by `serve --bg`) must show in Settings."""
+    config = _config(p443=("https", {"/": _other()}), p8443=("https", {"/": _ours()}))
+    run, calls = _recording_runner(config)
+    with patch("services.tailscale.shutil.which", return_value="/usr/bin/tailscale"), \
+         patch("services.tailscale.subprocess.run", side_effect=run):
+        assert ts.serving_url("box.ts.net", 3900) == "https://box.ts.net:8443"
+        # Another app's share, or none at all, is not ours to show.
+        assert ts.serving_url("box.ts.net", 4000) == ""
+    assert _serve_calls(calls) == []
+
+
+def test_serving_url_is_empty_when_the_config_is_unreadable():
+    run, _ = _recording_runner(None)
+    with patch("services.tailscale.shutil.which", return_value="/usr/bin/tailscale"), \
+         patch("services.tailscale.subprocess.run", side_effect=run):
+        assert ts.serving_url("box.ts.net", 3900) == ""
+
+
+def test_serving_url_preserves_subpath_mount():
+    """When another app owns `/`, a `/voice` share must include `/voice` in its URL."""
+    config = _config(p443=("https", {"/": _other(), "/voice": _ours()}))
+    run, _ = _recording_runner(config)
+    with patch("services.tailscale.shutil.which", return_value="/usr/bin/tailscale"), \
+         patch("services.tailscale.subprocess.run", side_effect=run):
+        assert ts.serving_url("box.ts.net", 3900) == "https://box.ts.net/voice"
+
+
+def test_serve_enable_and_disable_are_serialized():
+    """Disable must wait for an in-flight enable rather than racing ahead of it."""
+    import threading
+
+    order = []
+    enable_entered = threading.Event()
+    release_enable = threading.Event()
+
+    def fake_enable_locked(port=None):
+        order.append("enable_start")
+        enable_entered.set()
+        release_enable.wait(timeout=2.0)
+        order.append("enable_end")
+        return {"ok": True}
+
+    def fake_disable_locked(port=None):
+        order.append("disable")
+        return {"ok": True}
+
+    class _WatchedLock:
+        """The real lock, plus a signal that disable has reached it."""
+
+        def __init__(self):
+            self._lock = threading.Lock()
+            self.waiting = threading.Event()
+
+        def __enter__(self):
+            if threading.current_thread().name == "disable":
+                self.waiting.set()
+            self._lock.acquire()
+
+        def __exit__(self, *exc):
+            self._lock.release()
+
+    lock = _WatchedLock()
+    with patch("services.tailscale._SERVE_LOCK", lock), \
+         patch("services.tailscale._serve_enable_locked", side_effect=fake_enable_locked), \
+         patch("services.tailscale._serve_disable_locked", side_effect=fake_disable_locked):
+        t_en = threading.Thread(target=ts.serve_enable)
+        t_dis = threading.Thread(target=ts.serve_disable, name="disable")
+        t_en.start()
+        assert enable_entered.wait(timeout=2.0)
+        t_dis.start()
+        # Disable has reached the lock while enable still holds it.
+        assert lock.waiting.wait(timeout=2.0)
+        assert order == ["enable_start"]
+        release_enable.set()
+        t_en.join(timeout=2.0)
+        t_dis.join(timeout=2.0)
+
+    assert order == ["enable_start", "enable_end", "disable"]

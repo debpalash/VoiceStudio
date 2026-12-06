@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button';
 import { getBridge } from '@/components/bridge';
 import { apiJson, describeError } from '@/lib/api/client';
 import { SettingsRow, SettingsSection } from './settings-layout';
+import { SharingAutoEnableRow } from './sharing-auto-enable';
 import { McpBindingsSettings } from './mcp-bindings-settings';
 import { RemoteBackendSettings } from './remote-backend-settings';
 import { SharingPorts } from './sharing-ports';
@@ -40,6 +41,8 @@ interface NetworkCheck {
 interface TailscaleStatus {
   installed: boolean;
   running: boolean;
+  /** The link of a share already running, such as one started at launch. */
+  serving_url?: string;
 }
 
 interface TailscaleResult {
@@ -105,7 +108,9 @@ export function SharingSettings() {
   const [networkError, setNetworkError] = useState('');
   const [tailscaleBusy, setTailscaleBusy] = useState(false);
   const [tailscaleError, setTailscaleError] = useState('');
-  const [tailscaleUrl, setTailscaleUrl] = useState('');
+  // null until this page enables or disables; until then the live share decides.
+  const [tailscaleClicked, setTailscaleUrl] = useState<string | null>(null);
+  const tailscaleUrl = tailscaleClicked ?? tailscale.data?.serving_url ?? '';
   const [tailscaleNote, setTailscaleNote] = useState('');
   const [qrCodes, setQrCodes] = useState<Record<string, string>>({});
 
@@ -369,6 +374,7 @@ export function SharingSettings() {
             {networkError || t('common.error')}
           </p>
         )}
+        <SharingAutoEnableRow kind="lan" />
       </SettingsSection>
 
       <SharingPorts sharing={Boolean(state?.enabled)} />
@@ -448,6 +454,7 @@ export function SharingSettings() {
             {tailscaleError || t('common.error')}
           </p>
         )}
+        {tailscale.data?.installed && <SharingAutoEnableRow kind="tailscale" />}
       </SettingsSection>
       <RemoteBackendSettings />
       <McpBindingsSettings />

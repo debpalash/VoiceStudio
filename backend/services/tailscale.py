@@ -15,11 +15,16 @@ import json
 import logging
 import shutil
 import subprocess
+import threading
 from urllib.parse import urlsplit
 
 from services import network_share
 
 _ADMIN_DNS = "https://login.tailscale.com/admin/dns"
+_SERVE_LOCK = threading.Lock()
+# How many times sharing was stopped. Startup reads it before it begins, so a
+# Stop pressed while startup is still busy is never undone by startup's enable.
+_stops = 0
 logger = logging.getLogger("omnivoice.tailscale")
 
 
@@ -172,7 +177,44 @@ def _url(scheme: str, dns: str, port: int) -> str:
     return f"{scheme}://{dns}:{port}"
 
 
-def serve_enable(port: int | None = None) -> dict:
+def serving_url(dns: str, port: int | None = None) -> str:
+    """The tailnet URL already proxying to this backend, or "" when none.
+
+    `serve --bg` outlives the app, and startup may enable it on its own, so
+    Settings reads the live config instead of remembering its last click.
+    """
+    if port is None:
+        port = network_share.backend_port()
+    cli = _cli()
+    config = _serve_config(cli) if cli else None
+    if not config:
+        return ""
+    tcp = config.get("TCP") or {}
+    for serve_port, mount, handler in sorted(_web_handlers(config), key=lambda item: item[0]):
+        if _is_our_proxy(handler.get("Proxy"), port):
+            scheme = "https" if (tcp.get(str(serve_port)) or {}).get("HTTPS") else "http"
+            base = _url(scheme, dns, serve_port)
+            if not base:
+                return ""
+            if mount and mount != "/":
+                return f"{base}/{mount.lstrip('/')}"
+            return base
+    return ""
+
+
+def stop_count() -> int:
+    return _stops
+
+
+def serve_enable(port: int | None = None, *, unless_stopped_after: int | None = None) -> dict:
+    """Serve this backend; with `unless_stopped_after`, do nothing if Stop ran since."""
+    with _SERVE_LOCK:
+        if unless_stopped_after is not None and _stops != unless_stopped_after:
+            return {"ok": False, "error": "Tailscale sharing was stopped during startup; left off."}
+        return _serve_enable_locked(port)
+
+
+def _serve_enable_locked(port: int | None = None) -> dict:
     if port is None:
         port = network_share.backend_port()
     cli = _cli()
@@ -231,6 +273,13 @@ def serve_enable(port: int | None = None) -> dict:
 
 def serve_disable(port: int | None = None) -> dict:
     """Remove only the serve handlers that proxy to this backend."""
+    global _stops
+    with _SERVE_LOCK:
+        _stops += 1
+        return _serve_disable_locked(port)
+
+
+def _serve_disable_locked(port: int | None = None) -> dict:
     if port is None:
         port = network_share.backend_port()
     cli = _cli()

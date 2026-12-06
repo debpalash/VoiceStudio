@@ -2890,7 +2890,11 @@
     "tailscale_copy": "Copy link",
     "tailscale_open": "Open in browser",
     "copied": "Copied",
-    "tailscale_qr_alt": "QR code for the Tailscale URL"
+    "tailscale_qr_alt": "QR code for the Tailscale URL",
+    "auto_enable_lan": "Start Local network sharing on launch",
+    "auto_enable_lan_desc": "Start Local network sharing automatically when VoiceStudio launches (generates a new PIN each launch).",
+    "auto_enable_tailscale": "Start Tailscale serve on launch",
+    "auto_enable_tailscale_desc": "Start Tailscale serve automatically when VoiceStudio launches if Tailscale is running."
   },
   "convert": {
     "cloning_required": "Choose a ready text-to-speech model that supports voice cloning.",

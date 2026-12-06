@@ -2802,7 +2802,11 @@
     "tailscale_copy": "Salin tautan",
     "tailscale_open": "Buka di peramban",
     "copied": "Disalin",
-    "tailscale_qr_alt": "Kode QR untuk URL Tailscale"
+    "tailscale_qr_alt": "Kode QR untuk URL Tailscale",
+    "auto_enable_lan": "Mulai berbagi jaringan lokal saat dibuka",
+    "auto_enable_lan_desc": "Mulai berbagi jaringan lokal secara otomatis saat VoiceStudio dibuka (PIN baru dibuat setiap kali dibuka).",
+    "auto_enable_tailscale": "Mulai Tailscale serve saat dibuka",
+    "auto_enable_tailscale_desc": "Mulai Tailscale serve secara otomatis saat VoiceStudio dibuka jika Tailscale sedang berjalan."
   },
   "convert": {
     "cloning_required": "Pilih model teks ke suara yang siap digunakan dan mendukung kloning suara.",
