@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { DubIssuesPanel } from './dub-issues';
 import { DubGenerationReview } from './dub-generation-review';
 import { EngineNotice } from '@/components/engine-notice';
@@ -6,6 +7,7 @@ import { PasteTranslation } from './paste-translation';
 import { GlossaryPanel } from './glossary-panel';
 import { DubCueJump } from './dub-cue-jump';
 import { SegmentFindBar } from './segment-find-bar';
+import { DubFindToggle } from './dub-find-toggle';
 import { CheckpointBanner } from './checkpoint-banner';
 import { useTranslation } from 'react-i18next';
 import { HeadphonesIcon, XIcon } from 'lucide-react';
@@ -123,6 +125,13 @@ export function DubTranscript({
   verifyDub,
   workflow,
 }: DubTranscriptProps) {
+  // Search opens from the toolbar or Ctrl/Cmd+F; Escape or the toggle closes and clears it.
+  const [findOpen, setFindOpen] = useState(false);
+  const closeFind = () => {
+    setFindOpen(false);
+    find.bar.onQuery('');
+    find.bar.onReplacement('');
+  };
   // Rows are the heaviest part of Dubbing; the page frame paints first.
   const rowsReady = useAfterPaint();
   const { t } = useTranslation();
@@ -216,20 +225,36 @@ export function DubTranscript({
           verificationPublication={verificationPublication}
           verifyDub={verifyDub}
           translate={translate}
+          navigation={
+            <DubCueJump
+              key={session.jobId}
+              count={session.segments.length}
+              selectedIndex={session.segments.findIndex(
+                (segment) => segment.id === selectedSegmentId,
+              )}
+              onJump={(index) => selectTranscriptSegment(session.segments[index].id)}
+            />
+          }
+          findToggle={
+            <DubFindToggle
+              open={findOpen || Boolean(find.bar.query)}
+              onOpenChange={(open) => (open ? setFindOpen(true) : closeFind())}
+            />
+          }
         />
       )}
-      {session.segments.length > 0 && (
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-x-3 border-y border-border/50 bg-muted/15 px-2 py-1">
-          <DubCueJump
-            key={session.jobId}
-            count={session.segments.length}
-            selectedIndex={session.segments.findIndex(
-              (segment) => segment.id === selectedSegmentId,
-            )}
-            onJump={(index) => selectTranscriptSegment(session.segments[index].id)}
-          />
+      {session.segments.length > 0 && (findOpen || find.bar.query) && (
+        <div
+          className="flex shrink-0 items-center border-b border-border/50 bg-muted/15"
+          onKeyDown={(event) => {
+            if (event.key !== 'Escape' || event.defaultPrevented) return;
+            event.preventDefault();
+            closeFind();
+          }}
+        >
           <SegmentFindBar
             {...find.bar}
+            autoFocus
             canReplace={find.bar.canReplace && !busy && !session.recovery}
             canReplaceAll={find.bar.canReplaceAll && !busy && !session.recovery}
           />

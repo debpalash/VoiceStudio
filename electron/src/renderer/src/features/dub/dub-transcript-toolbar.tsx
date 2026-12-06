@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { LIVE_PREVIEW_KEY, describeMirrorOutcome } from './dub-workspace-helpers';
 import { allSegmentsSelected } from './dub-page-helpers';
 import { Menu } from '@base-ui/react/menu';
@@ -68,7 +69,14 @@ export function DubTranscriptToolbar({
   verificationPublication,
   verifyDub,
   translate,
-}: Pick<
+  navigation,
+  findToggle,
+}: {
+  /** The cue-number jump, beside the title. */
+  navigation?: ReactNode;
+  /** Opens transcript search, at the start of the actions. */
+  findToggle?: ReactNode;
+} & Pick<
   DubTranscriptProps,
   | 'activeTranslationProgress'
   | 'batchTargets'
@@ -113,8 +121,8 @@ export function DubTranscriptToolbar({
         <h2
           className={cn(
             'shrink-0 text-sm font-semibold',
-            // The picker names what is being edited: in a narrow pane it takes the title's place.
-            batchTargets.length > 1 && 'sr-only @min-[40rem]/script:not-sr-only',
+            // A narrow pane gives the title's room to its controls; the panel still names it.
+            'sr-only @min-[40rem]/script:not-sr-only',
           )}
         >
           {t('dub.transcript')}
@@ -160,10 +168,12 @@ export function DubTranscriptToolbar({
           }}
         >
           <HeadphonesIcon />
-          <span className="hidden @min-[47rem]/script:inline">{t('dub.live_preview')}</span>
+          <span className="hidden @min-[60rem]/script:inline">{t('dub.live_preview')}</span>
         </Button>
+        {navigation}
       </div>
       <div className="col-start-2 row-start-1 flex min-w-0 items-center gap-1 overflow-x-auto ps-2 [scrollbar-width:thin] [&>button:first-child]:ms-auto">
+        {findToggle}
         <Button
           size="sm"
           variant="ghost"
@@ -179,7 +189,7 @@ export function DubTranscriptToolbar({
           }
         >
           <CheckCheckIcon />
-          <span className="hidden @min-[32rem]/script:inline">{t('projects.all')}</span>
+          <span className="hidden @min-[44rem]/script:inline">{t('projects.all')}</span>
         </Button>
         <Button
           size="sm"

@@ -35,10 +35,12 @@ their divider to give either pane more room. The waveform spans both panes.
 On a smaller screen, **Project setup** opens the source, language and cast
 controls. **Next** below the picture opens the next incomplete step.
 
-Use **Go to segment** to jump by cue number. Press Enter or use the arrow
-beside the number. The transcript search stays above the scrolling cue list.
-Press Ctrl+F (Command+F on macOS) to focus it. Enter and Shift+Enter move
-between matches. A modal editor keeps its keyboard focus while it is open.
+The Transcript toolbar is one row. Type a cue number in the field beside the
+title and press Enter to jump to it. The search icon (or Ctrl+F, Command+F on
+macOS) opens the transcript search in a slim row above the cue list; Enter and
+Shift+Enter move between matches, and Escape or the icon closes and clears it.
+A modal editor keeps its keyboard focus while it is open. In a narrow pane the
+title and button labels give way to icons, so Translate always stays in view.
 
 Select a cue to seek to its position. Open its options to change timing, speaker,
 voice, volume, speed or direction, or to audition the line. On a wide screen the

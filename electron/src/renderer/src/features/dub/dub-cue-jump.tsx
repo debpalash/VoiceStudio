@@ -1,10 +1,9 @@
 import { useState } from 'react';
-import { ArrowRightIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { isImeComposing } from '@/lib/ime';
 
+/** Jump to a cue by number; Enter goes there. */
 export function DubCueJump({
   count,
   selectedIndex,
@@ -33,30 +32,29 @@ export function DubCueJump({
         }
       }}
     >
-      <label className="flex items-center gap-2">
-        {t('dub.issue_locate')}
-        <Input
-          name="cue"
-          type="number"
-          min={1}
-          max={count}
-          required
-          value={entry ?? (selectedIndex < 0 ? '' : selectedIndex + 1)}
-          onChange={(event) => setEntry(event.currentTarget.value)}
-          placeholder="1"
-          className="h-7 w-[4.5rem] bg-background/70 tabular-nums"
-          onFocus={(event) => event.currentTarget.select()}
-          onKeyDown={(event) => {
-            if (event.key === 'Enter' && isImeComposing(event)) event.preventDefault();
-          }}
-        />
-      </label>
-      <span className="tabular-nums" title={t('dub.segment_count', { count })}>
+      <Input
+        name="cue"
+        type="number"
+        min={1}
+        max={count}
+        required
+        aria-label={t('dub.issue_locate')}
+        title={t('dub.issue_locate')}
+        value={entry ?? (selectedIndex < 0 ? '' : selectedIndex + 1)}
+        onChange={(event) => setEntry(event.currentTarget.value)}
+        placeholder="1"
+        className="h-7 w-12 bg-background/70 px-1 text-center tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+        onFocus={(event) => event.currentTarget.select()}
+        onKeyDown={(event) => {
+          if (event.key === 'Enter' && isImeComposing(event)) event.preventDefault();
+        }}
+      />
+      <span
+        className="hidden tabular-nums @min-[40rem]/script:inline"
+        title={t('dub.segment_count', { count })}
+      >
         / {count}
       </span>
-      <Button size="icon-xs" variant="ghost" type="submit" aria-label={t('dub.issue_locate')}>
-        <ArrowRightIcon className="rtl:rotate-180" />
-      </Button>
     </form>
   );
 }

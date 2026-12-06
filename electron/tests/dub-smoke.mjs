@@ -517,9 +517,10 @@ try {
     await gutter.press('ArrowLeft');
     assert(Math.abs((await box('preview')).width - (before.width - 16)) <= 3, 'the gutter steps the panels');
     // Dragging a panel by its header onto another panel's left edge puts it there.
-    const grab = await page.locator('[data-slot="dub-transcript-toolbar"] h2').boundingBox();
+    // The toolbar's own padding is header, not a control.
+    const grab = await page.locator('[data-slot="dub-transcript-toolbar"]').boundingBox();
     const preview = await box('preview');
-    await page.mouse.move(grab.x + 4, grab.y + grab.height / 2);
+    await page.mouse.move(grab.x + 3, grab.y + grab.height / 2);
     await page.mouse.down();
     await page.mouse.move(grab.x + 40, grab.y + 40, { steps: 4 });
     await page.mouse.move(preview.x + preview.width * 0.08, preview.y + preview.height / 2, { steps: 6 });
