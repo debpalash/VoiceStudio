@@ -48,6 +48,8 @@ export interface DubTranslateButtonProps {
   /** Toolbar size; the menu opens away from the edge it sits on. */
   size?: 'default' | 'sm';
   side?: 'top' | 'bottom';
+  /** Which edge of the button the menu lines up with. */
+  align?: 'start' | 'end';
 }
 
 /**
@@ -72,6 +74,7 @@ export function DubTranslateButton({
   engineQuality,
   size = 'default',
   side = 'top',
+  align,
 }: DubTranslateButtonProps) {
   const { t } = useTranslation();
   const navigate = useNavigate();
@@ -190,7 +193,7 @@ export function DubTranslateButton({
           <Menu.Positioner
             side={side}
             sideOffset={6}
-            align={side === 'top' ? 'start' : 'end'}
+            align={align ?? (side === 'top' ? 'start' : 'end')}
             className="z-50"
           >
             <Menu.Popup

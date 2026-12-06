@@ -40,7 +40,9 @@ title and press Enter to jump to it. The search icon (or Ctrl+F, Command+F on
 macOS) opens the transcript search in a slim row above the cue list; Enter and
 Shift+Enter move between matches, and Escape or the icon closes and clears it.
 A modal editor keeps its keyboard focus while it is open. In a narrow pane the
-title and button labels give way to icons, so Translate always stays in view.
+title and button labels give way to icons. The translator picker and
+**Translate** float in the transcript's bottom-right corner, above any action
+footer, so they stay in reach while you scroll; the picker opens upward.
 
 Select a cue to seek to its position. Open its options to change timing, speaker,
 voice, volume, speed or direction, or to audition the line. On a wide screen the

@@ -61,7 +61,8 @@ export function DubTranslateSlot({ model }: { model: DubPageModel }) {
   return (
     <DubTranslateButton
       size="sm"
-      side="bottom"
+      side="top"
+      align="end"
       session={session}
       busy={busy}
       code={code}

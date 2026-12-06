@@ -454,14 +454,16 @@ try {
     await page.waitForFunction(() => {
       const layout = document.querySelector('.dub-workspace-layout');
       const video = layout?.querySelector('[data-slot="dub-monitor-picture"] video');
-      const toolbar = document.querySelector('[data-slot="dub-transcript-toolbar"]');
-      const agent = toolbar?.querySelector('[data-slot="translate-with-agent"]');
-      if (!layout || !video || !toolbar || !agent) return false;
+      const pane = document.querySelector('.dub-script-pane');
+      const agent = pane?.querySelector('[data-slot="dub-translate-float"] [data-slot="translate-with-agent"]');
+      if (!layout || !video || !pane || !agent) return false;
       const width = layout.getBoundingClientRect().width;
       const height = video.getBoundingClientRect().height;
+      const box = agent.getBoundingClientRect();
+      const frame = pane.getBoundingClientRect();
       return (
         Math.abs(height - Math.min(width * 0.5625, layout.parentElement.clientHeight * 0.4)) <= 2 &&
-        agent.getBoundingClientRect().right <= toolbar.getBoundingClientRect().right + 1
+        box.right <= frame.right && box.bottom <= frame.bottom && box.bottom > frame.bottom - 64
       );
     });
     // Below 64rem the editor keeps its own grid. With setup closed the picture
@@ -563,12 +565,15 @@ try {
     });
     assert.equal(await page.getByRole('button', { name: 'Reset layout', exact: true }).count(), 0);
     assert.equal(await page.evaluate(() => localStorage.getItem('voicestudio.dub-dock.v1')), null);
-    // Full screen: Translate stays whole at the end of the docked toolbar.
+    // Full screen: Translate floats whole in the transcript's bottom-right corner.
     await page.setViewportSize({ width: 2560, height: 1440 });
     await page.waitForFunction(() => {
-      const toolbar = document.querySelector('[data-slot="dub-transcript-toolbar"]');
-      const agent = toolbar?.querySelector('[data-slot="translate-with-agent"]');
-      return agent && agent.getBoundingClientRect().right <= toolbar.getBoundingClientRect().right - 4;
+      const pane = document.querySelector('.dub-script-pane');
+      const agent = pane?.querySelector('[data-slot="translate-with-agent"]');
+      if (!agent) return false;
+      const box = agent.getBoundingClientRect();
+      const frame = pane.getBoundingClientRect();
+      return box.right <= frame.right - 4 && box.right > frame.right - 64 && box.bottom > frame.bottom - 64;
     });
     if (process.env.VOICESTUDIO_WIDE_SCREENSHOT)
       await page.screenshot({ path: process.env.VOICESTUDIO_WIDE_SCREENSHOT });

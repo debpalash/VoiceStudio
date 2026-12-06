@@ -68,7 +68,6 @@ export function DubTranscriptToolbar({
   target,
   verificationPublication,
   verifyDub,
-  translate,
   navigation,
   findToggle,
 }: {
@@ -106,7 +105,6 @@ export function DubTranscriptToolbar({
   | 'target'
   | 'verificationPublication'
   | 'verifyDub'
-  | 'translate'
 >) {
   const { t } = useTranslation();
   const allSelected = allSegmentsSelected(selectedSegmentIds, session.segments);
@@ -395,7 +393,6 @@ export function DubTranscriptToolbar({
             {t('dub.verify')}
           </Button>
         )}
-        {translate}
       </div>
       <TranscriptIssueNavigation
         segments={session.segments}

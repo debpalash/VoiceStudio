@@ -137,7 +137,7 @@ export function DubTranscript({
   const { t } = useTranslation();
   return (
     <section
-      className="@container/script dub-script-pane flex min-w-0 min-h-0 flex-1 flex-col"
+      className="@container/script dub-script-pane relative flex min-w-0 min-h-0 flex-1 flex-col"
       aria-label={t('dub.transcript')}
     >
       {/* The guide and its next-step panels scroll inside one band
@@ -224,7 +224,6 @@ export function DubTranscript({
           target={target}
           verificationPublication={verificationPublication}
           verifyDub={verifyDub}
-          translate={translate}
           navigation={
             <DubCueJump
               key={session.jobId}
@@ -260,216 +259,229 @@ export function DubTranscript({
           />
         </div>
       )}
-      <div
-        ref={mainScroll}
-        data-slot="dub-transcript-scroll"
-        className={cn(
-          // A floor for the segment list: toolbar, timeline and footer never squeeze it away.
-          'studio-scrollbar min-h-24 flex-1 overflow-y-auto overscroll-contain pb-4 ps-2 pe-4 @min-[48rem]/script:ps-4 @min-[48rem]/script:pe-8',
-          session.segments.length > 0 ? 'pt-3' : 'pt-5',
-        )}
-      >
-        <div ref={mainScrollContent}>
-          <DubIssuesPanel
-            session={session}
-            disabled={busy || Boolean(session.recovery)}
-            onFocus={openCueOptions}
-            onRegenerate={(id) => generateTargets([id])}
-            regenerationBlocked={regenerationBlock}
-            canListen={(cue) => Boolean(code && cueRangeForTrack(code, cue))}
-            onListen={
-              code && guide.audioReady && previewTracks.includes(code) && canSeekTrack(code)
-                ? (id) => {
-                    if (preview !== code) {
-                      capturePreviewPosition();
-                      pendingCueRange.current = {
-                        cueId: id,
-                        seekId: getPlaybackSeekId(playbackSource),
-                        track: code,
-                      };
-                      setPreview(code);
-                      return;
-                    }
-                    const bounds = cueRangeForTrack(
-                      code,
-                      session.segments.find((cue) => cue.id === id),
-                    );
-                    if (!bounds) return;
-                    const player = previewPlayer.current;
-                    if (!player?.readyState) {
-                      pendingCueRange.current = {
-                        cueId: id,
-                        seekId: getPlaybackSeekId(playbackSource),
-                        track: code,
-                      };
-                      return;
-                    }
-                    if (Number.isFinite(player.duration) && bounds.start >= player.duration) return;
-                    pendingCueRange.current = null;
-                    requestPlaybackRange(playbackSource, bounds.start, bounds.end, preview, source);
-                  }
-                : undefined
-            }
-            onMerge={(id, direction) => {
-              // Merge previous keeps the earlier row; follow whichever row survives.
-              const kept = mergeDubSegment(id, direction) ?? id;
-              setExpandedSegmentId(kept);
-              selectTranscriptSegment(kept);
-            }}
-          />
-          {session.recovery && !busy && (
-            <DubRecoveryBanner
-              input={input}
-              installedAsrModel={installedAsrModel}
-              recoverWithInstalledAsr={recoverWithInstalledAsr}
-              recoveringAsr={recoveringAsr}
-              session={session}
-            />
+      <div className="relative flex min-h-0 flex-1 flex-col">
+        <div
+          ref={mainScroll}
+          data-slot="dub-transcript-scroll"
+          className={cn(
+            // A floor for the segment list: toolbar, timeline and footer never squeeze it away.
+            'studio-scrollbar min-h-24 flex-1 overflow-y-auto overscroll-contain pb-20 ps-2 pe-4 @min-[48rem]/script:ps-4 @min-[48rem]/script:pe-8',
+            session.segments.length > 0 ? 'pt-3' : 'pt-5',
           )}
-          <DubTranscriptStatus
-            sourcePanel={sourcePanel}
-            busy={busy}
-            demoDismissed={demoDismissed}
-            errorMessage={errorMessage}
-            failedSpeechRow={failedSpeechRow}
-            failedSpeechSegmentId={failedSpeechSegmentId}
-            input={input}
-            landing={landing}
-            localSource={localSource}
-            openCueOptions={openCueOptions}
-            sampleDownloadAbort={sampleDownloadAbort}
-            session={session}
-            setDemoDismissed={setDemoDismissed}
-            startUpload={startUpload}
-          />
-          <div className="w-full space-y-4">
-            <div
-              data-slot="dub-transcript-strip"
-              className="divide-y divide-border/50 overflow-hidden rounded-lg border border-border/60 bg-muted/15 empty:hidden"
-            >
-              {/* The "done" stage only: earlier stages' next steps are the footer's own buttons. */}
-              {checkpoint &&
-                !session.recovery &&
-                (!guide.audioReady ||
-                  session.segments.some((s) => s.fit_status?.status === 'overflows')) && (
-                  <CheckpointBanner
-                    timingWarnings={
-                      session.segments.filter(
-                        (segment) => segment.fit_status?.status === 'overflows',
-                      ).length
+        >
+          <div ref={mainScrollContent}>
+            <DubIssuesPanel
+              session={session}
+              disabled={busy || Boolean(session.recovery)}
+              onFocus={openCueOptions}
+              onRegenerate={(id) => generateTargets([id])}
+              regenerationBlocked={regenerationBlock}
+              canListen={(cue) => Boolean(code && cueRangeForTrack(code, cue))}
+              onListen={
+                code && guide.audioReady && previewTracks.includes(code) && canSeekTrack(code)
+                  ? (id) => {
+                      if (preview !== code) {
+                        capturePreviewPosition();
+                        pendingCueRange.current = {
+                          cueId: id,
+                          seekId: getPlaybackSeekId(playbackSource),
+                          track: code,
+                        };
+                        setPreview(code);
+                        return;
+                      }
+                      const bounds = cueRangeForTrack(
+                        code,
+                        session.segments.find((cue) => cue.id === id),
+                      );
+                      if (!bounds) return;
+                      const player = previewPlayer.current;
+                      if (!player?.readyState) {
+                        pendingCueRange.current = {
+                          cueId: id,
+                          seekId: getPlaybackSeekId(playbackSource),
+                          track: code,
+                        };
+                        return;
+                      }
+                      if (Number.isFinite(player.duration) && bounds.start >= player.duration) return;
+                      pendingCueRange.current = null;
+                      requestPlaybackRange(playbackSource, bounds.start, bounds.end, preview, source);
                     }
-                    onDismiss={() =>
-                      setDismissedCheckpoints((current) => new Set(current).add(checkpoint.id))
-                    }
+                  : undefined
+              }
+              onMerge={(id, direction) => {
+                // Merge previous keeps the earlier row; follow whichever row survives.
+                const kept = mergeDubSegment(id, direction) ?? id;
+                setExpandedSegmentId(kept);
+                selectTranscriptSegment(kept);
+              }}
+            />
+            {session.recovery && !busy && (
+              <DubRecoveryBanner
+                input={input}
+                installedAsrModel={installedAsrModel}
+                recoverWithInstalledAsr={recoverWithInstalledAsr}
+                recoveringAsr={recoveringAsr}
+                session={session}
+              />
+            )}
+            <DubTranscriptStatus
+              sourcePanel={sourcePanel}
+              busy={busy}
+              demoDismissed={demoDismissed}
+              errorMessage={errorMessage}
+              failedSpeechRow={failedSpeechRow}
+              failedSpeechSegmentId={failedSpeechSegmentId}
+              input={input}
+              landing={landing}
+              localSource={localSource}
+              openCueOptions={openCueOptions}
+              sampleDownloadAbort={sampleDownloadAbort}
+              session={session}
+              setDemoDismissed={setDemoDismissed}
+              startUpload={startUpload}
+            />
+            <div className="w-full space-y-4">
+              <div
+                data-slot="dub-transcript-strip"
+                className="divide-y divide-border/50 overflow-hidden rounded-lg border border-border/60 bg-muted/15 empty:hidden"
+              >
+                {/* The "done" stage only: earlier stages' next steps are the footer's own buttons. */}
+                {checkpoint &&
+                  !session.recovery &&
+                  (!guide.audioReady ||
+                    session.segments.some((s) => s.fit_status?.status === 'overflows')) && (
+                    <CheckpointBanner
+                      timingWarnings={
+                        session.segments.filter(
+                          (segment) => segment.fit_status?.status === 'overflows',
+                        ).length
+                      }
+                      onDismiss={() =>
+                        setDismissedCheckpoints((current) => new Set(current).add(checkpoint.id))
+                      }
+                    />
+                  )}
+                {!landing && (
+                  <EngineNotice
+                    operation="dub"
+                    compact
+                    className="rounded-none border-0 bg-transparent"
                   />
                 )}
-              {!landing && (
-                <EngineNotice
-                  operation="dub"
-                  compact
-                  className="rounded-none border-0 bg-transparent"
+              </div>
+              {pasteTranslationOpen && code && session.segments.length > 0 && (
+                <PasteTranslation
+                  segments={session.segments}
+                  disabled={busy || Boolean(session.recovery)}
+                  onClose={() => setPasteTranslationOpen(false)}
+                  onApply={(rows) => applyDubTranslationRows(code, rows)}
                 />
               )}
-            </div>
-            {pasteTranslationOpen && code && session.segments.length > 0 && (
-              <PasteTranslation
-                segments={session.segments}
-                disabled={busy || Boolean(session.recovery)}
-                onClose={() => setPasteTranslationOpen(false)}
-                onApply={(rows) => applyDubTranslationRows(code, rows)}
-              />
-            )}
-            {glossaryOpen && code && session.jobId && session.segments.length > 0 && (
-              <GlossaryPanel
-                key={code}
-                projectId={session.jobId}
-                sourceLang={dubSourceLanguage(session.sourceLanguage, session.sourceLang) || 'auto'}
-                targetLang={code}
-                segments={session.segments}
-                disabled={busy || Boolean(session.recovery)}
-                onCountChange={setGlossaryCount}
-                onClose={() => setGlossaryOpen(false)}
-              />
-            )}
-            {selectedSegmentIds.size > 0 && (
-              <DubBulkEditBar
-                busy={busy}
-                profiles={profiles}
-                selectedSegmentIds={selectedSegmentIds}
-                session={session}
-                setSelectedSegmentIds={setSelectedSegmentIds}
-                speakers={speakers}
-              />
-            )}
-            {session.segments.length > 0 && (
-              <div
-                ref={segmentList}
-                className="relative w-full"
-                style={{ height: segmentVirtualizer.getTotalSize() }}
-              >
-                {!rowsReady && (
-                  <div aria-hidden="true" className="space-y-2 p-3">
-                    {[0, 1, 2, 3, 4].map((row) => (
-                      <Skeleton key={row} className="h-20 w-full" />
-                    ))}
-                  </div>
-                )}
-                {rowsReady &&
-                  segmentVirtualizer.getVirtualItems().map((row) => {
-                    const index = row.index;
-                    const segment = session.segments[index];
-                    if (!segment) return null;
-                    return (
-                      <div
-                        key={row.key}
-                        ref={segmentVirtualizer.measureElement}
-                        data-index={row.index}
-                        className="absolute top-0 left-0 w-full [contain:layout_style] [will-change:transform]"
-                        style={{
-                          transform: `translate3d(0, ${row.start - segmentScrollMargin}px, 0)`,
-                        }}
-                      >
-                        <DubTranscriptRow
-                          busy={busy}
-                          code={code}
-                          compact={compact}
-                          cursors={cursors}
-                          editingSegmentId={editingSegmentId}
-                          expandedSegmentId={expandedSegmentId}
-                          find={find}
+              {glossaryOpen && code && session.jobId && session.segments.length > 0 && (
+                <GlossaryPanel
+                  key={code}
+                  projectId={session.jobId}
+                  sourceLang={dubSourceLanguage(session.sourceLanguage, session.sourceLang) || 'auto'}
+                  targetLang={code}
+                  segments={session.segments}
+                  disabled={busy || Boolean(session.recovery)}
+                  onCountChange={setGlossaryCount}
+                  onClose={() => setGlossaryOpen(false)}
+                />
+              )}
+              {selectedSegmentIds.size > 0 && (
+                <DubBulkEditBar
+                  busy={busy}
+                  profiles={profiles}
+                  selectedSegmentIds={selectedSegmentIds}
+                  session={session}
+                  setSelectedSegmentIds={setSelectedSegmentIds}
+                  speakers={speakers}
+                />
+              )}
+              {session.segments.length > 0 && (
+                <div
+                  ref={segmentList}
+                  className="relative w-full"
+                  style={{ height: segmentVirtualizer.getTotalSize() }}
+                >
+                  {!rowsReady && (
+                    <div aria-hidden="true" className="space-y-2 p-3">
+                      {[0, 1, 2, 3, 4].map((row) => (
+                        <Skeleton key={row} className="h-20 w-full" />
+                      ))}
+                    </div>
+                  )}
+                  {rowsReady &&
+                    segmentVirtualizer.getVirtualItems().map((row) => {
+                      const index = row.index;
+                      const segment = session.segments[index];
+                      if (!segment) return null;
+                      return (
+                        <div
+                          key={row.key}
+                          ref={segmentVirtualizer.measureElement}
+                          data-index={row.index}
+                          className="absolute top-0 left-0 w-full [contain:layout_style] [will-change:transform]"
+                          style={{
+                            transform: `translate3d(0, ${row.start - segmentScrollMargin}px, 0)`,
+                          }}
+                        >
+                          <DubTranscriptRow
+                            busy={busy}
+                            code={code}
+                            compact={compact}
+                            cursors={cursors}
+                            editingSegmentId={editingSegmentId}
+                            expandedSegmentId={expandedSegmentId}
+                            find={find}
 
-                          inspector={inspector}
-                          issueSeverities={issueSeverities}
-                          livePreview={livePreview}
-                          livePreviewEnabled={livePreviewEnabled}
-                          previewDubSegment={previewDubSegment}
-                          previewingSegmentId={previewingSegmentId}
-                          profiles={profiles}
-                          readySpeechIds={readySpeechIds}
-                          regenerationBlock={regenerationBlock}
-                          seekToSegment={seekToSegment}
-                          segmentVirtualizer={segmentVirtualizer}
-                          selectTranscriptSegment={selectTranscriptSegment}
-                          selectedSegmentId={selectedSegmentId}
-                          selectedSegmentIds={selectedSegmentIds}
-                          session={session}
-                          setClipCue={setClipCue}
-                          setEditingSegmentId={setEditingSegmentId}
-                          setExpandedSegmentId={setExpandedSegmentId}
-                          setSelectedSegmentId={setSelectedSegmentId}
-                          setSelectedSegmentIds={setSelectedSegmentIds}
-                          splitAtCursor={splitAtCursor}
-                          generateTargets={generateTargets}
-                          index={index}
-                          segment={segment}
-                        />
-                      </div>
-                    );
-                  })}
-              </div>
-            )}
+                            inspector={inspector}
+                            issueSeverities={issueSeverities}
+                            livePreview={livePreview}
+                            livePreviewEnabled={livePreviewEnabled}
+                            previewDubSegment={previewDubSegment}
+                            previewingSegmentId={previewingSegmentId}
+                            profiles={profiles}
+                            readySpeechIds={readySpeechIds}
+                            regenerationBlock={regenerationBlock}
+                            seekToSegment={seekToSegment}
+                            segmentVirtualizer={segmentVirtualizer}
+                            selectTranscriptSegment={selectTranscriptSegment}
+                            selectedSegmentId={selectedSegmentId}
+                            selectedSegmentIds={selectedSegmentIds}
+                            session={session}
+                            setClipCue={setClipCue}
+                            setEditingSegmentId={setEditingSegmentId}
+                            setExpandedSegmentId={setExpandedSegmentId}
+                            setSelectedSegmentId={setSelectedSegmentId}
+                            setSelectedSegmentIds={setSelectedSegmentIds}
+                            splitAtCursor={splitAtCursor}
+                            generateTargets={generateTargets}
+                            index={index}
+                            segment={segment}
+                          />
+                        </div>
+                      );
+                    })}
+                </div>
+              )}
+            </div>
           </div>
         </div>
+        {/* Translate floats over the list's bottom-right corner, above the action footer. */}
+        {translate && session.segments.length > 0 && (
+          <div
+            data-slot="dub-translate-float"
+            className="pointer-events-none absolute end-5 bottom-4 z-20 flex @min-[48rem]/script:end-9"
+          >
+            <div className="pointer-events-auto rounded-lg bg-background shadow-lg ring-1 ring-border/60">
+              {translate}
+            </div>
+          </div>
+        )}
       </div>
       {compact && inspector}
       {!actionsInSetup && actions}
