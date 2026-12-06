@@ -88,12 +88,18 @@ def _kept_segments(segments: list[dict], default_speed: Optional[float]) -> list
     kept segments (the first's trailing space, any dropped blank segments, the
     second's leading space), else ``"continue"``; the last kept segment has none.
     """
+    from services.generate_markup import _has_spoken_text
     from services.ssml_lite import spell_out
 
     kept = []
     for idx, seg in enumerate(segments):
         spoken = (spell_out(seg["text"]) if seg["spell"] else seg["text"]).strip()
-        if spoken:
+        if spoken and not _has_spoken_text(spoken):
+            # Never an engine call of its own (#4630): keep it on the text
+            # before it, or drop it when there is none.
+            if kept:
+                kept[-1]["text"] += spoken
+        elif spoken:
             speed = seg["speed"] if seg["speed"] is not None else default_speed
             kept.append({"at": idx, "text": spoken, "speed": speed,
                          "emotion": seg.get("emotion")})

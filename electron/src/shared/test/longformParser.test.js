@@ -56,3 +56,8 @@ describe('parseScriptToSpans — guards & rounding', () => {
     }
   });
 });
+
+it('never makes bare punctuation its own engine call (#4630)', () => {
+  const [chapter] = parseScriptToSpans('[pause 500ms]…[pause 500ms]Hello.');
+  expect(chapter.spans.map((span) => span.text).filter(Boolean)).toEqual(['Hello.']);
+});
