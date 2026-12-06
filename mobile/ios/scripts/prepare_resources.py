@@ -16,6 +16,17 @@ IOS = ROOT / "mobile/ios"
 PRODUCTION_REPORTS_URL = "https://appapi.voicestudio.sh"
 REPORTS_URL = re.compile(r"https://[A-Za-z0-9.-]+(?::\d+)?(?:/[A-Za-z0-9._~/-]*)?")
 
+#: Info.plist fields filled from the English catalogs at build time. The template
+#: carries none of them, so a missing catalog key ships an empty prompt (or the
+#: literal "None"), and iOS then refuses the local-network prompt that pairing
+#: needs. `tests/test_mobile_generated_plist.py` pins that every key resolves.
+INFO_PERMISSIONS = {
+    "CFBundleDisplayName": ("mobile.ios.app_name",),
+    "NSCameraUsageDescription": ("mobile.permissions.camera",),
+    "NSMicrophoneUsageDescription": ("permissions.microphone_why", "mobile.local.privacy"),
+    "NSLocalNetworkUsageDescription": ("mobile.permissions.local_network",),
+}
+
 
 def prepare_brand_assets(output):
     """Use macOS CoreGraphics, available with CLT, without an image dependency."""
@@ -162,12 +173,7 @@ def prepare(output, info):
     # Legacy mobile additions fill missing keys; the loaded renderer catalog
     # owns current text, including privacy disclosures in OS permission prompts.
     merge(english, json.loads((source / "en.json").read_text(encoding="utf-8")))
-    permissions = {
-        "CFBundleDisplayName": ("mobile.ios.app_name",),
-        "NSCameraUsageDescription": ("mobile.permissions.camera",),
-        "NSMicrophoneUsageDescription": ("permissions.microphone_why", "mobile.local.privacy"),
-        "NSLocalNetworkUsageDescription": ("mobile.permissions.local_network",),
-    }
+    permissions = INFO_PERMISSIONS
     for path in sorted(source.glob("*.json")):
         shutil.copy2(path, catalogs / path.name)
         locale = json.loads(path.read_text(encoding="utf-8"))
