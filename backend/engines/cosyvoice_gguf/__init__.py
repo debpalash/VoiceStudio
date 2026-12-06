@@ -55,7 +55,9 @@ class CosyVoiceGGUFBackend(TTSBackend):
 
                 # The API shows only an owned category; the specific reason
                 # (what was tried, why) goes to the local log, once per change.
-                logger.warning("CosyVoice GGUF unavailable: %s", scrub_text(reason))
+                # An engine the user never installed is expected to be missing.
+                level = logging.WARNING if bootstrap.install_started() else logging.DEBUG
+                logger.log(level, "CosyVoice GGUF unavailable: %s", scrub_text(reason))
             return False, reason
 
     @classmethod
