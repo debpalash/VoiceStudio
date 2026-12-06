@@ -2404,8 +2404,6 @@
   },
   "nav": {
     "api_activity": "API-aktivitet",
-    "more_workspaces": "Fler arbetsytor",
-    "pin_workspace": "Fäst {{name}}",
     "home": "Hem",
     "voice": "Röst",
     "clone_short": "Klona",
@@ -2420,7 +2418,8 @@
     "dictation": "Diktering",
     "settings": "Inställningar",
     "design": "Röstdesign",
-    "clone": "Röstkloning"
+    "clone": "Röstkloning",
+    "automate": "Automatisera"
   },
   "profiles": {
     "locked": "Rösten låst! Identiteten är nu konsekvent över alla generationer.",

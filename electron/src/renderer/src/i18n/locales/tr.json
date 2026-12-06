@@ -2404,8 +2404,6 @@
   },
   "nav": {
     "api_activity": "API Etkinliği",
-    "more_workspaces": "Diğer çalışma alanları",
-    "pin_workspace": "{{name}} öğesini sabitle",
     "home": "Ana sayfa",
     "voice": "Ses",
     "clone_short": "Klonla",
@@ -2420,7 +2418,8 @@
     "dictation": "Dikte",
     "settings": "Ayarlar",
     "design": "Ses Tasarımı",
-    "clone": "Ses klonlama"
+    "clone": "Ses klonlama",
+    "automate": "Otomasyon"
   },
   "profiles": {
     "locked": "Ses kilitli! Kimlik artık tüm nesiller arasında tutarlıdır.",

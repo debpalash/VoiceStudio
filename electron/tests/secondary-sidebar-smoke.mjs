@@ -49,12 +49,12 @@ try {
         await page.locator('[data-slot="account-corner"] button .lucide-bell').count(),
         1,
       );
-      // The rail exposes its workspace groups, shortcuts menu, home and pinned destinations.
+      // The rail exposes its four groups (Voice, Stories, Dubbing, Automate) and four links (Home, Transcribe, Projects, Tools).
       const compactNav = compactMain.getByRole("navigation", {
         name: "Workspaces",
       });
       assert.equal(await compactNav.getByRole("button").count(), 4);
-      assert.equal(await compactNav.getByRole("link").count(), 3);
+      assert.equal(await compactNav.getByRole("link").count(), 4);
       assert.equal(
         await page.locator(".brand-sidebar:not([data-slot=compact-main-sidebar])")
           .count(),

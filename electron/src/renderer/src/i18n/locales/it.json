@@ -2406,8 +2406,6 @@
   },
   "nav": {
     "api_activity": "Attività API",
-    "more_workspaces": "Altri spazi di lavoro",
-    "pin_workspace": "Fissa {{name}}",
     "home": "Home",
     "voice": "Voce",
     "clone_short": "Clona",
@@ -2422,7 +2420,8 @@
     "dictation": "Dettatura",
     "settings": "Impostazioni",
     "design": "Progettazione vocale",
-    "clone": "Clonazione vocale"
+    "clone": "Clonazione vocale",
+    "automate": "Automazione"
   },
   "profiles": {
     "locked": "Voce bloccata! L’identità è ora coerente in tutte le generazioni.",

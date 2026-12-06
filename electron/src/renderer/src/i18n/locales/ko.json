@@ -2404,8 +2404,6 @@
   },
   "nav": {
     "api_activity": "API 활동",
-    "more_workspaces": "다른 작업 공간",
-    "pin_workspace": "{{name}} 고정",
     "home": "홈",
     "voice": "음성",
     "clone_short": "복제",
@@ -2420,7 +2418,8 @@
     "dictation": "받아쓰기",
     "settings": "설정",
     "design": "음성 디자인",
-    "clone": "음성 복제"
+    "clone": "음성 복제",
+    "automate": "자동화"
   },
   "profiles": {
     "lock_failed": "프로필을 잠그지 못했습니다.",

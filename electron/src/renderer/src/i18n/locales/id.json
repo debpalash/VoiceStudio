@@ -2404,8 +2404,6 @@
   },
   "nav": {
     "api_activity": "Aktivitas API",
-    "more_workspaces": "Ruang kerja lainnya",
-    "pin_workspace": "Sematkan {{name}}",
     "home": "Beranda",
     "voice": "Suara",
     "clone_short": "Klon",
@@ -2420,7 +2418,8 @@
     "dictation": "Dikte",
     "settings": "Pengaturan",
     "design": "Desain Suara",
-    "clone": "Kloning suara"
+    "clone": "Kloning suara",
+    "automate": "Otomatisasi"
   },
   "profiles": {
     "locked": "Suara terkunci! Identitas sekarang konsisten di semua generasi.",

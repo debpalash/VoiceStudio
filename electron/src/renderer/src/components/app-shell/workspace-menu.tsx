@@ -7,8 +7,6 @@ import {
   BookOpenIcon,
   FolderIcon,
   WrenchIcon,
-  EllipsisIcon,
-  PinIcon,
   HouseIcon,
   LayersIcon,
   LibraryIcon,
@@ -23,7 +21,7 @@ import {
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
-import { setWorkspace, useWorkspace } from '@/lib/store/workspace';
+import { setWorkspace } from '@/lib/store/workspace';
 import { cn } from '@/lib/utils';
 import './workspace-menu.css';
 
@@ -65,11 +63,12 @@ const dubDestinations: Destination[] = [
   ['/dub', 'dubWorkspace.title', FilmIcon],
   ['/batch', 'nav.batch_dub', LayersIcon],
 ];
-const laterDestinations: Destination[] = [
-  ['/transcriptions', 'nav.transcribe', MicIcon],
+const transcribeDestination: Destination = ['/transcriptions', 'nav.transcribe', MicIcon];
+const projectsDestination: Destination = ['/projects', 'projects.title', FolderIcon];
+const toolsDestination: Destination = ['/tools', 'tools.title', WrenchIcon];
+/** Power features: connecting VoiceStudio to other apps and watching what they ask of it. */
+const automateDestinations: Destination[] = [
   ['/workflows', 'workflows.title', WorkflowIcon],
-  ['/projects', 'projects.title', FolderIcon],
-  ['/tools', 'tools.title', WrenchIcon],
   ['/integrations', 'integrationCatalog.title', BlocksIcon],
   ['/api-activity', 'nav.api_activity', ActivityIcon],
 ];
@@ -318,84 +317,6 @@ function NavigationGroup({
   );
 }
 
-function WorkspaceShortcuts({
-  pathname,
-  open,
-  onFlyoutChange,
-}: {
-  pathname: string;
-  open: boolean;
-  onFlyoutChange: FlyoutChange;
-}) {
-  const { t } = useTranslation();
-  const { pinnedWorkspaces } = useWorkspace();
-  const setOpen = (next: boolean) => onFlyoutChange('nav.more_workspaces', next);
-  const pinned = laterDestinations.filter(([to]) => pinnedWorkspaces.includes(to));
-  const currentInMenu = laterDestinations.some(
-    ([to]) => !pinnedWorkspaces.includes(to) && (pathname === to || pathname.startsWith(to + '/')),
-  );
-
-  return (
-    <>
-      {pinned.map((destination) => (
-        <NavigationLink key={destination[0]} destination={destination} compact />
-      ))}
-      <Popover open={open} onOpenChange={setOpen}>
-        <PopoverTrigger
-          aria-label={t('nav.more_workspaces')}
-          title={t('nav.more_workspaces')}
-          aria-current={currentInMenu ? 'location' : undefined}
-          data-active={currentInMenu}
-          className={cn(itemClass, 'justify-center')}
-        >
-          <EllipsisIcon aria-hidden="true" className={iconClass} />
-        </PopoverTrigger>
-        <PopoverContent
-          side="right"
-          sideOffset={8}
-          aria-label={t('nav.more_workspaces')}
-          className={cn(flyoutClass, 'w-56')}
-        >
-          <div className={flyoutHeading}>{t('nav.workspaces')}</div>
-          {laterDestinations.map((destination) => {
-            const [to, label] = destination;
-            const selected = pinnedWorkspaces.includes(to);
-            const pinLabel = t('nav.pin_workspace', { name: t(label) });
-            return (
-              <div key={to} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-1">
-                <NavigationLink
-                  destination={destination}
-                  flyout
-                  onCurrentRoute={() => setOpen(false)}
-                />
-                <button
-                  type="button"
-                  aria-label={pinLabel}
-                  title={pinLabel}
-                  aria-pressed={selected}
-                  className="grid size-8 place-items-center rounded-lg text-muted-foreground hover:bg-accent focus-visible:outline-2 focus-visible:outline-ring aria-pressed:bg-muted aria-pressed:text-primary"
-                  onClick={() =>
-                    setWorkspace({
-                      pinnedWorkspaces: selected
-                        ? pinnedWorkspaces.filter((route) => route !== to)
-                        : [...pinnedWorkspaces, to],
-                    })
-                  }
-                >
-                  <PinIcon
-                    aria-hidden="true"
-                    className={cn('size-3.5', selected && 'fill-current')}
-                  />
-                </button>
-              </div>
-            );
-          })}
-        </PopoverContent>
-      </Popover>
-    </>
-  );
-}
-
 export function WorkspaceNavigation({ compact = false }: { compact?: boolean }) {
   const { t } = useTranslation();
   const pathname = useRouterState({
@@ -406,6 +327,12 @@ export function WorkspaceNavigation({ compact = false }: { compact?: boolean }) 
     setOpenGroup((current) => (open ? group : current === group ? null : current));
   };
   useEffect(() => setOpenGroup(null), [pathname, compact]);
+  const divider = (
+    <div
+      aria-hidden="true"
+      className={cn('shrink-0 bg-sidebar-border', compact ? 'my-1 h-px w-5' : 'mx-2.5 my-1.5 h-px')}
+    />
+  );
   return (
     <nav
       data-slot="workspace-navigation"
@@ -443,18 +370,21 @@ export function WorkspaceNavigation({ compact = false }: { compact?: boolean }) 
         openGroup={openGroup}
         onFlyoutChange={changeFlyout}
       />
-      {compact && <div aria-hidden="true" className="my-1 h-px w-5 shrink-0 bg-sidebar-border" />}
-      {compact ? (
-        <WorkspaceShortcuts
-          pathname={pathname}
-          open={openGroup === 'nav.more_workspaces'}
-          onFlyoutChange={changeFlyout}
-        />
-      ) : (
-        laterDestinations.map((destination) => (
-          <NavigationLink key={destination[0]} destination={destination} />
-        ))
-      )}
+      {/* Make, then what you made, then the power features: one rule between each. */}
+      <NavigationLink compact={compact} destination={transcribeDestination} />
+      {divider}
+      <NavigationLink compact={compact} destination={projectsDestination} />
+      {divider}
+      <NavigationLink compact={compact} destination={toolsDestination} />
+      <NavigationGroup
+        label="nav.automate"
+        icon={WorkflowIcon}
+        children={automateDestinations}
+        compact={compact}
+        pathname={pathname}
+        openGroup={openGroup}
+        onFlyoutChange={changeFlyout}
+      />
     </nav>
   );
 }

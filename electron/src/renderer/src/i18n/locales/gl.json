@@ -343,8 +343,6 @@
   },
   "nav": {
     "api_activity": "Actividade da API",
-    "more_workspaces": "Máis espazos de traballo",
-    "pin_workspace": "Fixar {{name}}",
     "home": "Casa",
     "voice": "Voz",
     "clone_short": "Clonar",
@@ -359,7 +357,8 @@
     "saved": "Gardado",
     "gallery": "Galería",
     "batch_dub": "Dobraxe por lotes",
-    "transcribe": "Transcribe"
+    "transcribe": "Transcribe",
+    "automate": "Automatizar"
   },
   "backend": {
     "starting": "Iniciando o motor local…",

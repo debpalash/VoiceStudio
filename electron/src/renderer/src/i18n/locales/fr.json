@@ -2406,8 +2406,6 @@
   },
   "nav": {
     "api_activity": "Activité de l’API",
-    "more_workspaces": "Autres espaces de travail",
-    "pin_workspace": "Épingler {{name}}",
     "home": "Accueil",
     "voice": "Voix",
     "clone_short": "Cloner",
@@ -2422,7 +2420,8 @@
     "dictation": "Dictée",
     "settings": "Paramètres",
     "design": "Conception vocale",
-    "clone": "Clonage vocal"
+    "clone": "Clonage vocal",
+    "automate": "Automatiser"
   },
   "profiles": {
     "locked": "Voix verrouillée ! L’identité est désormais cohérente à travers toutes les générations.",

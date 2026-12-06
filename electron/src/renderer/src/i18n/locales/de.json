@@ -2404,8 +2404,6 @@
   },
   "nav": {
     "api_activity": "API-Aktivität",
-    "more_workspaces": "Weitere Arbeitsbereiche",
-    "pin_workspace": "{{name}} anheften",
     "home": "Start",
     "voice": "Stimme",
     "clone_short": "Klonen",
@@ -2420,7 +2418,8 @@
     "dictation": "Diktat",
     "settings": "Einstellungen",
     "design": "Sprachdesign",
-    "clone": "Stimmklonen"
+    "clone": "Stimmklonen",
+    "automate": "Automatisieren"
   },
   "profiles": {
     "locked": "Stimme gesperrt! Die Identität ist nun über alle Generationen hinweg einheitlich.",

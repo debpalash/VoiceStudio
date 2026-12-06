@@ -2430,8 +2430,6 @@
   },
   "nav": {
     "api_activity": "Aktywność API",
-    "more_workspaces": "Więcej obszarów roboczych",
-    "pin_workspace": "Przypnij {{name}}",
     "home": "Strona główna",
     "voice": "Głos",
     "clone_short": "Klonuj",
@@ -2446,7 +2444,8 @@
     "settings": "Ustawienia",
     "design": "Projekt głosu",
     "clone": "Klonowanie głosu",
-    "dictation": "Dyktowanie"
+    "dictation": "Dyktowanie",
+    "automate": "Automatyzacja"
   },
   "profiles": {
     "locked": "Głos zablokowany! Tożsamość jest teraz spójna we wszystkich pokoleniach.",

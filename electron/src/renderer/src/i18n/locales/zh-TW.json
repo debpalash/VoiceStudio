@@ -2404,8 +2404,6 @@
   },
   "nav": {
     "api_activity": "API 活動",
-    "more_workspaces": "更多工作區",
-    "pin_workspace": "釘選{{name}}",
     "home": "首頁",
     "voice": "聲音",
     "clone_short": "複製",
@@ -2420,7 +2418,8 @@
     "settings": "設定",
     "design": "聲音設計",
     "clone": "聲音複製",
-    "dictation": "聽寫"
+    "dictation": "聽寫",
+    "automate": "自動化"
   },
   "profiles": {
     "locked": "語音鎖定！現在，各代的身份都是一致的。",

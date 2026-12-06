@@ -2404,8 +2404,6 @@
   },
   "nav": {
     "api_activity": "API गतिविधि",
-    "more_workspaces": "अन्य कार्यस्थान",
-    "pin_workspace": "{{name}} पिन करें",
     "home": "होम",
     "voice": "आवाज़",
     "clone_short": "क्लोन",
@@ -2420,7 +2418,8 @@
     "settings": "सेटिंग्स",
     "design": "आवाज डिजाइन",
     "clone": "आवाज़ की क्लोनिंग",
-    "dictation": "श्रुतलेखन"
+    "dictation": "श्रुतलेखन",
+    "automate": "स्वचालन"
   },
   "profiles": {
     "locked": "आवाज लॉक! पहचान अब सभी पीढ़ियों में एक समान है।",

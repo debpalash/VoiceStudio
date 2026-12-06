@@ -343,8 +343,6 @@
   },
   "nav": {
     "api_activity": "API Activity",
-    "more_workspaces": "More workspaces",
-    "pin_workspace": "Pin {{name}}",
     "home": "Home",
     "voice": "Voice",
     "clone_short": "Clone",
@@ -359,7 +357,8 @@
     "saved": "Saved",
     "gallery": "Gallery",
     "batch_dub": "Batch Dubbing",
-    "transcribe": "Transcribe"
+    "transcribe": "Transcribe",
+    "automate": "Automate"
   },
   "backend": {
     "starting": "Starting the local engine…",

@@ -2404,8 +2404,6 @@
   },
   "nav": {
     "api_activity": "API 活动",
-    "more_workspaces": "更多工作区",
-    "pin_workspace": "固定{{name}}",
     "home": "主页",
     "voice": "声音",
     "clone_short": "克隆",
@@ -2420,7 +2418,8 @@
     "settings": "设置",
     "dictation": "听写",
     "batch_dub": "批量配音",
-    "design": "声音设计"
+    "design": "声音设计",
+    "automate": "自动化"
   },
   "compare": {
     "title": "A/B 语音比较",

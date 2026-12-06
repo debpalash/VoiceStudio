@@ -2404,8 +2404,6 @@
   },
   "nav": {
     "api_activity": "APIアクティビティ",
-    "more_workspaces": "その他のワークスペース",
-    "pin_workspace": "{{name}}をピン留め",
     "home": "ホーム",
     "voice": "音声",
     "clone_short": "クローン",
@@ -2420,7 +2418,8 @@
     "settings": "設定",
     "design": "音声デザイン",
     "clone": "音声クローン",
-    "dictation": "音声入力"
+    "dictation": "音声入力",
+    "automate": "自動化"
   },
   "profiles": {
     "locked": "音声ロックされてる！アイデンティティはすべての世代にわたって一貫しています。",

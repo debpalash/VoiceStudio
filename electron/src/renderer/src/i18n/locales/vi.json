@@ -2404,8 +2404,6 @@
   },
   "nav": {
     "api_activity": "Hoạt động API",
-    "more_workspaces": "Không gian làm việc khác",
-    "pin_workspace": "Ghim {{name}}",
     "home": "Trang chủ",
     "voice": "Giọng nói",
     "clone_short": "Nhân bản",
@@ -2420,7 +2418,8 @@
     "settings": "Cài đặt",
     "design": "Thiết kế giọng nói",
     "clone": "Nhân bản giọng nói",
-    "dictation": "Nhập liệu bằng giọng nói"
+    "dictation": "Nhập liệu bằng giọng nói",
+    "automate": "Tự động hóa"
   },
   "profiles": {
     "locked": "Giọng nói bị khóa! Bản sắc bây giờ nhất quán qua tất cả các thế hệ.",

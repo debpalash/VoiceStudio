@@ -43,6 +43,9 @@
 .workspace-nav-icon[data-tone='tools'] {
   --workspace-icon-accent: var(--color-yellow-500);
 }
+.workspace-nav-icon[data-tone='automate'],
+.workspace-nav-icon[data-tone='workflows'],
+.workspace-nav-icon[data-tone='api-activity'],
 .workspace-nav-icon[data-tone='integrations'] {
   --workspace-icon-accent: var(--color-green-500);
 }
