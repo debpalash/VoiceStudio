@@ -8,12 +8,21 @@
 # Only commits new to the PR are checked. The native job detects API and
 # execution failures; the separate required Commit identity policy status
 # carries eligibility, which an unprivileged fork workflow cannot overwrite.
+#
+# Owners run it by hand for one pull request: Actions → commit-identity → Run workflow,
+# or `gh workflow run commit-identity.yml -f pr=<number>`. No pull request event starts it,
+# so an outsider never triggers a job holding a write token
+# (.github/scripts/owner_run.py; tests/test_cla_workflow.py keeps it that way).
 
 name: commit-identity
 
 on:
-  pull_request_target:
-    types: [opened, synchronize, reopened, edited]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: "Pull request number"
+        required: true
+        type: string
 
 permissions:
   contents: read
@@ -21,7 +30,7 @@ permissions:
   statuses: write
 
 concurrency:
-  group: commit-identity-${{ github.event.pull_request.number }}
+  group: commit-identity-${{ inputs.pr }}
   cancel-in-progress: true
 
 jobs:
@@ -29,17 +38,16 @@ jobs:
     name: Commit identities
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    # The checking code always comes from main, never from a branch.
+    if: github.ref == 'refs/heads/main'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          # pull_request_target can otherwise resolve the default branch when
-          # a PR targets an integration branch, invalidating the base snapshot.
-          ref: ${{ github.event.pull_request.base.sha }}
           fetch-depth: 0
           persist-credentials: false
 
       - name: Check PR commit identities
-        # The event's base checkout owns all executable policy. PR commits are
+        # The main checkout owns all executable policy. PR commits are
         # fetched only as git objects; their files and workflows never run.
         run: python3 .github/scripts/identity_check.py
         env:

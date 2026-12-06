@@ -2,31 +2,41 @@
 #
 # A flood of micro pull requests from one author starves review and the
 # repository's shared runner slots. The owner, members, collaborators and bots
-# are exempt; for anyone else every run keeps their oldest two other open pull
+# are exempt; for anyone else each run keeps their oldest two other open pull
 # requests and closes the rest, newest-opened first, with a comment (.github/scripts/enforce_pr_limit.py).
 #
-# Security: pull_request_target holds a write token, so this checks out only the
-# base commit and never runs pull-request code; tests/test_cla_workflow.py
-# enforces that for every privileged workflow.
+# Owners run it by hand for one pull request: Actions → pr-limit → Run workflow,
+# or `gh workflow run pr-limit.yml -f pr=<number>`. No pull request event starts it,
+# so an outsider never triggers a job holding a write token
+# (.github/scripts/owner_run.py; tests/test_cla_workflow.py keeps it that way).
 name: pr-limit
 
 on:
-  pull_request_target:
-    types: [opened, reopened]
+  workflow_dispatch:
+    inputs:
+      pr:
+        description: "Pull request number"
+        required: true
+        type: string
 
 permissions:
   contents: read
   pull-requests: write
 
+# One queue for every run: each lists the pull requests as the previous run
+# left them, so two runs for one author never both close their own pull request.
+# `queue: max` keeps every pending run instead of only the newest.
 concurrency:
-  group: pr-limit-${{ github.event.pull_request.user.login }}
+  group: pr-limit
   cancel-in-progress: false
+  queue: max
 
 jobs:
   limit:
     name: Open pull request limit
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    if: github.ref == 'refs/heads/main'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -36,7 +46,3 @@ jobs:
         run: python3 .github/scripts/enforce_pr_limit.py
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR: ${{ github.event.pull_request.number }}
-          AUTHOR: ${{ github.event.pull_request.user.login }}
-          AUTHOR_TYPE: ${{ github.event.pull_request.user.type }}
-          ASSOCIATION: ${{ github.event.pull_request.author_association }}

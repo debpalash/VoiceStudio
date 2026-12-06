@@ -18,12 +18,9 @@ is merged:
    it: the `CLA` status is the merge gate. Pull requests it clears also get a
    comment linking the agreement and each signature.
 2. Open the public signing issue, label it `cla`, and pin it.
-3. Comment `recheck` on each open pull request, so it gets a `CLA` status.
-   Pull requests opened before these workflows existed also need native
-   `Commit identities` and `CLA gate` runs, plus `Commit identity policy`: merge current `main` into them
-   (the merge protocol asks for that anyway), or close and reopen them. A
-   comment-triggered CLA run updates the signature status but does not satisfy
-   the native required job.
+3. Run the **CLA backfill** workflow (below), so each open pull request gets a
+   `CLA` status, and run **commit-identity** for each one you mean to merge
+   (see [Running the pull request checks](#running-the-pull-request-checks)).
 4. Then apply the `main` ruleset below. A required check that never reported
    blocks the merge with "Expected — waiting for status".
 5. Apply the `cla-signatures` ruleset once the first signature creates the
@@ -37,11 +34,44 @@ request it lists as failed stays pending until you comment `recheck` on it.
 When you fold other people's pull requests into one, write `Supersedes #N` in
 the description: the check then asks their authors to sign too.
 
+## Running the pull request checks
+
+The CLA, commit identity, open pull request limit and closed pull request
+cleanup checks run only when an owner starts them. GitHub blocks
+`pull_request_target`, the event that used to start them, on public
+repositories by default since 2026-12-02 ([changelog](https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2/)):
+such runs fail before they start. That event also hands a job holding a write
+token to anyone who opens a pull request, so the checks stay owner-run rather
+than allowed back through an Actions policy. `tests/test_cla_workflow.py` fails
+if any workflow uses it again.
+
+Before merging a pull request, run both gates on its current head, from `main`:
+
+```bash
+gh workflow run cla.yml -f pr=<number>
+gh workflow run commit-identity.yml -f pr=<number>
+```
+
+The UI equivalent is **Actions → CLA** (or **commit-identity**) **→ Run
+workflow**, with the pull request number. Each run reads the pull request as it
+is now, and nothing re-runs it afterwards: run both right before merging, after
+the last commit and description edit (the identity policy also checks the
+description), and merge only once both runs succeeded on the current head. A
+failed run, for example a status write GitHub refused, can leave an older
+result on the commit, so a green status alone is not enough. Run `pr-limit.yml` the same way
+when an outside contributor opens or reopens a pull request (a third open one,
+including a reopened one, is closed when it runs), and **cancel-closed-pr-runs**
+(dry run by default) to free runner slots held by closed pull requests.
+
+A signing comment (the sign phrase, or `recheck` on a pull request) still runs
+the CLA check by itself, so contributors are recorded and released without
+waiting. CI still holds an unsigned opener's heavy jobs: `ci_scope.py` reads the
+signatures itself.
+
 ## Ruleset: `main`
 
-Requires a pull request, the backend/frontend test job, the commit-identity
-workflow and its privileged policy status, the CLA workflow job and its signature status, and
-blocks force-push and deletion. Without the pull request rule, a direct push
+Requires a pull request, the backend/frontend test job, the commit identity
+policy status, the CLA signature status, and blocks force-push and deletion. Without the pull request rule, a direct push
 whose commit already carries passing checks would be accepted. The rule needs
 no approving review, because `@debpalash` is the only maintainer and GitHub
 does not let authors approve their own pull requests.
@@ -50,9 +80,8 @@ Each CLA recheck marks the head pending before looking up contributors and
 signatures. Once GitHub accepts that transition, later lookup failures leave it
 pending instead of retaining an older approval. Failed lookups of superseded
 PRs are not treated as absent contributors. Status-write failures fail the
-required `CLA gate` job even if GitHub cannot replace an older `CLA` status.
-Rerun that failed pull-request workflow after GitHub recovers; an issue-comment
-run cannot replace its native check. Both checks must pass before merging.
+owner's run even if GitHub cannot replace an older `CLA` status; run it again
+after GitHub recovers.
 
 Commit statuses belong to a SHA, not a particular PR. Both eligibility checkers therefore
 reject every head shared by multiple open PRs, including CLA maintainer overrides;
@@ -67,7 +96,7 @@ fresh evaluation succeeds, so a sibling's description result is not reused.
 These checks are asynchronous, not an atomic lock on GitHub metadata at merge
 time. Wait for the newest head and metadata checks after edits, including
 closing duplicates. A metadata change detected during evaluation leaves the
-status pending and fails the native job; rerun that target workflow. Initial
+status pending and fails the run; run the workflow again. Initial
 rollout is deliberately manual: land the trusted workflows before making their
 contexts required. Repository writers who can publish commit statuses remain
 inside the administrative trust boundary.
@@ -75,34 +104,27 @@ inside the administrative trust boundary.
 The `context` values must match the check names shown on a pull request:
 
 - `Tests (backend + frontend)`: the `name:` of the `test` job in `.github/workflows/ci.yml`. It is a gate that waits for the `test-python` and `test-electron` jobs, so keep this name when changing either.
-- `Commit identities`: the native job in `.github/workflows/commit-identity.yml`.
-  It runs only base-owned code through `pull_request_target` and fails on API,
-  fetch, or policy-execution errors. PR commits are fetched as git objects;
-  PR files are never checked out and there is no PR-owned bootstrap fallback.
 - `Commit identity policy`: the privileged commit status written by
-  `.github/scripts/identity_check.py`. An unprivileged fork workflow can copy
-  a native job name, but cannot overwrite this status with its read-only token.
-  Require both the native job and this status. The policy reads current PR
-  metadata and checks the head/base/description again before publishing. A
-  stale event cannot approve a newer head, and the policy checkout must match
-  the current base SHA; synchronize the PR with `main` to obtain a fresh run.
-- `CLA gate`: the native job in `.github/workflows/cla.yml`, required from
-  GitHub Actions. Pull-request events run this job even when an API call fails,
-  so rejected status writes cannot leave the merge gate green. It also holds a
-  pull request whose opener has not signed: it converts it to a draft and, once
-  they sign, marks it ready and re-runs the CI that skipped. Its `GITHUB_TOKEN`
-  does this with `pull-requests: write` and `actions: write`; no setting or
-  extra token is needed.
+  `.github/scripts/identity_check.py` when an owner runs commit-identity. It
+  runs `main`'s policy (never the pull request's files; PR commits are fetched
+  as git objects only) and fails on API, fetch, or policy-execution errors. An
+  unprivileged fork workflow cannot overwrite this status with its read-only
+  token. The policy reads current PR metadata and checks the head, base and
+  description again before publishing, so a stale run cannot approve a newer
+  head.
 - `CLA`: the commit status that `.github/scripts/cla_check.py` sets on the
-  pull request's head commit. It checks signature eligibility; the native job
-  alone can succeed while contributors still need to sign. Require both.
+  pull request's head commit. It checks signature eligibility. The run also
+  holds a pull request whose opener has not signed: it converts it to a draft
+  and, once they sign, marks it ready and re-runs the CI that skipped. Its
+  `GITHUB_TOKEN` does this with `pull-requests: write` and `actions: write`; no
+  setting or extra token is needed.
 
-GitHub evaluates native jobs triggered by `pull_request_target` as required
-checks; `issue_comment` jobs are not eligible. See [GitHub's required-check
-troubleshooting guide](https://docs.github.com/en/pull-requests/how-tos/merge-and-close-pull-requests/troubleshooting-required-status-checks#checks-from-some-workflow-jobs-are-not-evaluated).
+The workflow jobs themselves (`CLA gate`, `Commit identities`) are not
+required: a run an owner starts reports on `main`'s commit, never the pull
+request's, so requiring them would block every pull request.
 
 `integration_id` 15368 is GitHub Actions, so only workflow runs can satisfy the
-native checks. The `CLA` and `Commit identity policy` entries omit it, so the
+test check. The `CLA` and `Commit identity policy` entries omit it, so the
 statuses count whichever token the trusted workflows use. `strict_required_status_checks_policy` requires branches to be up
 to date with `main` before merging.
 
@@ -135,9 +157,7 @@ gh api --method POST repos/debpalash/VoiceStudio/rulesets --input - <<'JSON'
         "strict_required_status_checks_policy": true,
         "required_status_checks": [
           { "context": "Tests (backend + frontend)", "integration_id": 15368 },
-          { "context": "Commit identities", "integration_id": 15368 },
           { "context": "Commit identity policy" },
-          { "context": "CLA gate", "integration_id": 15368 },
           { "context": "CLA" }
         ]
       }
@@ -159,8 +179,8 @@ UI: **Settings → Rules → Rulesets → New ruleset → New branch ruleset**. 
 target to the default branch, enable **Restrict deletions**, **Require a pull
 request before merging** (required approvals: 0, all other options off),
 **Block force pushes** and **Require status checks to pass**, then add
-`Tests (backend + frontend)`, `Commit identities`, and `CLA gate` with source
-**GitHub Actions**, plus the `CLA` and `Commit identity policy` commit statuses.
+`Tests (backend + frontend)` with source **GitHub Actions**, plus the `CLA` and
+`Commit identity policy` commit statuses.
 
 ## Ruleset: `cla-signatures`
 
