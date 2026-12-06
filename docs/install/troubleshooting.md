@@ -1417,9 +1417,10 @@ A file uv itself was still downloading starts again from zero.
 The next attempt deletes the unfinished parts a cancelled attempt left behind,
 so repeated retries do not fill the disk.
 
-**Resume after an interrupted setup** keeps the existing Python environment and
-installs only what is missing, from the same `.uv-cache`; it never evicts wheels
-that already finished downloading. A runtime whose setup finished is never shown
+**Resume after an interrupted setup** is offered after Cancel or after reopening
+the app. It keeps the existing Python environment and installs only what is
+missing, from the same `.uv-cache`; it never evicts wheels that already finished
+downloading. A runtime whose setup finished is never shown
 as interrupted, even if an old setup marker was left behind in
 `runtime\project`: VoiceStudio sees that setup completed after it and opens
 normally.

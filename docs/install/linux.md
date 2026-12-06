@@ -198,8 +198,13 @@ Its recipe and build instructions live in
 
 Update AUR installs through your AUR helper. VoiceStudio leaves application
 updates to the system package manager for AUR and other repackaged Linux
-installs. The Git-package launcher also sets `VOICESTUDIO_DISABLE_UPDATER=1`
-to opt out explicitly. Model and Python runtime setup remain explicit in the app.
+installs: a packaged app that is not an AppImage updates itself only when it is
+VoiceStudio's own `.deb` on a Debian-family system with `dpkg` and `apt-get`, so
+the AUR `voicestudio-bin` package never asks to run `apt-get` as root. The
+Git-package launcher also sets `VOICESTUDIO_DISABLE_UPDATER=1` to opt out
+explicitly; set the same variable for other package-managed installs. The
+AppImage still updates itself. Model and Python runtime setup remain explicit in
+the app.
 
 ### Nix / NixOS
 

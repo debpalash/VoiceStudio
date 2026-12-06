@@ -198,15 +198,25 @@ it('reports a resumable runtime when startup finds an interrupted install marker
   );
   vi.stubEnv('OMNIVOICE_BACKEND_CMD', '');
   vi.stubEnv('VOICESTUDIO_SKIP_BACKEND', '');
-  mocks.interrupted.mockResolvedValueOnce(true);
+  mocks.previouslyInstalled.mockResolvedValue(true);
+  mocks.interrupted.mockResolvedValue(true);
+  mocks.install.mockRejectedValue(new Error('offline'));
   const supervisor = new BackendSupervisor();
 
-  await supervisor.start();
+  try {
+    await supervisor.start();
+    expect(supervisor.status.stage).toBe('setup_required');
+    expect(supervisor.status.runtimeInterrupted).toBe(true);
+    expect(supervisor.status.failure).toBeUndefined();
+    expect(mocks.install).not.toHaveBeenCalled();
 
-  expect(supervisor.status.stage).toBe('setup_required');
-  expect(supervisor.status.runtimeInterrupted).toBe(true);
-  expect(mocks.install).not.toHaveBeenCalled();
-  await supervisor.shutdown();
+    await supervisor.setupRuntime();
+    expect(mocks.install).toHaveBeenCalledOnce();
+    expect(supervisor.status.runtimeInterrupted).toBe(true);
+    expect(supervisor.status.runtimeRepairFailed).toBeUndefined();
+  } finally {
+    await supervisor.shutdown();
+  }
 });
 
 it('keeps setup status readable for Windows ARM64 with an unsupported ROCm override', async () => {
