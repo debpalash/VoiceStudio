@@ -647,9 +647,11 @@ _ORDINAL_RE = re.compile(r"(?<![\w.,:/$%+-])(\d{1,4})(st|nd|rd|th)(?![\w:/%+-])(
 # A following scale word is captured so it is read before the unit
 # ("$5 million" is "five million dollars", not "five dollars million"), with
 # a redundant unit after it ("$5 million dollars") so it is not said twice.
+# A wrapped line may split the amount from the scale word; a hyphenated
+# compound ("$5 million-dollar") is left alone.
 _CURRENCY_RE = re.compile(
     r"(?<![\w.,:/$%+-])\$(\d{1,6})(?:\.(\d{2}))?(?![\w:/%+-])(?![.,]\d)"
-    r"(?:[ \u00a0\u202f]((?i:thousand|million|billion|trillion))(?!\w)"
+    r"(?:[ \u00a0\u202f\n]((?i:thousand|million|billion|trillion))(?![\w-])"
     r"(?:[ \u00a0\u202f](?i:dollars)(?!\w))?)?"
 )
 
@@ -662,7 +664,7 @@ _PT_TIME_RE = re.compile(
 # A following scale word (mil, milhões, ...) is captured like the dollar rule's.
 _BRL_CURRENCY_RE = re.compile(
     r"(?<![\w.,:/$%+-])R\$\s*(\d{1,3}(?:[.\u00a0\u202f ]\d{3})+|\d{1,6})(?:,(\d{2}))?(?![\w:/%+-])(?![.,]\d)"
-    r"(?:[ \u00a0\u202f]((?i:mil|milh(?:ão|ões)|bilh(?:ão|ões)|trilh(?:ão|ões)))(?!\w)"
+    r"(?:[ \u00a0\u202f\n]((?i:mil|milh(?:ão|ões)|bilh(?:ão|ões)|trilh(?:ão|ões)))(?![\w-])"
     r"(?:[ \u00a0\u202f](?i:de[ \u00a0\u202f])?(?i:reais)(?!\w))?)?"
 )
 
