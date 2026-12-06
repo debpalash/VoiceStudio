@@ -1464,7 +1464,7 @@
     "asr_compat_saved": "已保存",
     "asr_compat_test_hint": "先保存当前设置，然后在不发送音频的情况下检查服务器。",
     "language": "语言",
-    "review_mode_desc": "在管道阶段之间暂停，以便您可以查看 ASR/翻译输出。",
+    "review_mode_desc": "配音完成后，显示一条复查提示，列出超出时长的台词。",
     "terminal_command": "终端命令",
     "terminal_command_desc": "在终端中运行 voicestudio 即可使用 VoiceStudio 的功能；不带参数运行会打开应用。",
     "terminal_command_add": "添加到终端",
@@ -2975,7 +2975,6 @@
   },
   "checkpoint": {
     "timing_review": "{{count}} 个片段需要检查时间同步",
-    "asr_cta": "翻译",
     "done_title": "配音完成",
     "dismiss_title": "关闭 — 在重新加载之前不会再次出现在该阶段",
     "timing_review_one": "{{count}} 个片段需要检查时间",
@@ -2984,12 +2983,7 @@
     "timing_review_two": "{{count}} 个片段需要检查时间同步",
     "timing_review_few": "{{count}} 个片段需要检查时间同步",
     "timing_review_many": "{{count}} 个片段需要检查时间同步",
-    "asr_hint": "请立即修正 ASR 错误 — 准确的文本能减少后续 TTS 重试。",
-    "asr_title": "转写文本已就绪",
-    "done_hint": "请检查时长和同步比例。修改任意台词后，点击“重新生成改动项”即可快速局部重做。",
-    "translate_cta": "生成配音",
-    "translate_hint": "快速检查目标文本。过长台词会自动加速，也可直接编辑。",
-    "translate_title": "译文已就绪"
+    "done_hint": "请检查时长和同步比例。修改任意台词后，点击“重新生成改动项”即可快速局部重做。"
   },
   "header": {
     "memory_management": "内存管理",

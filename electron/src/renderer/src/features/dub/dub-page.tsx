@@ -94,7 +94,6 @@ export function DubPage() {
     storyFromDub,
     storyOccupied,
     createStoryFromDub,
-    ttsBlocker,
     readinessMessage,
     busy,
     livePreview,
@@ -120,7 +119,6 @@ export function DubPage() {
     argosPacks,
     retryTranslationReady,
     missingArgosPacks,
-    translationReady,
     batchTranslationBlock,
     regenerationBlock,
     failedTranslationCount,
@@ -147,7 +145,6 @@ export function DubPage() {
     previewDubSegment,
     verificationPublication,
     verifyDub,
-    translateTargets,
     installArgosLanguagePacks,
     executeGeneration,
     generateTargets,
@@ -367,9 +364,6 @@ export function DubPage() {
               stage={stage}
               startUpload={startUpload}
               target={target}
-              translateTargets={translateTargets}
-              translationReady={translationReady}
-              ttsBlocker={ttsBlocker}
               verificationPublication={verificationPublication}
               verifyDub={verifyDub}
               workflow={<DubWorkflowSlot model={model} />}

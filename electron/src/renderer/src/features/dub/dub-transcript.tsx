@@ -118,9 +118,6 @@ export function DubTranscript({
   splitAtCursor,
   startUpload,
   target,
-  translateTargets,
-  translationReady,
-  ttsBlocker,
   verificationPublication,
   verifyDub,
   workflow,
@@ -323,34 +320,16 @@ export function DubTranscript({
               data-slot="dub-transcript-strip"
               className="divide-y divide-border/50 overflow-hidden rounded-lg border border-border/60 bg-muted/15 empty:hidden"
             >
+              {/* The "done" stage only: earlier stages' next steps are the footer's own buttons. */}
               {checkpoint &&
-                // A run waiting to be resumed is the next step; its actions are disabled here.
                 !session.recovery &&
-                (checkpoint.stage !== 'done' ||
-                  !guide.audioReady ||
+                (!guide.audioReady ||
                   session.segments.some((s) => s.fit_status?.status === 'overflows')) && (
                   <CheckpointBanner
-                    stage={checkpoint.stage}
                     timingWarnings={
                       session.segments.filter(
                         (segment) => segment.fit_status?.status === 'overflows',
                       ).length
-                    }
-                    disabled={
-                      busy ||
-                      Boolean(session.recovery) ||
-                      (checkpoint.stage === 'asr'
-                        ? !code || !translationReady
-                        : checkpoint.stage === 'translate'
-                          ? !code || ttsBlocker !== null
-                          : false)
-                    }
-                    onContinue={
-                      checkpoint.stage === 'asr'
-                        ? () => void translateTargets()
-                        : checkpoint.stage === 'translate'
-                          ? () => generateTargets()
-                          : undefined
                     }
                     onDismiss={() =>
                       setDismissedCheckpoints((current) => new Set(current).add(checkpoint.id))

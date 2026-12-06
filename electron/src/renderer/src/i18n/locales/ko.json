@@ -1333,7 +1333,7 @@
     "language": "언어",
     "language_desc": "인터페이스 언어 선택",
     "review_mode": "검토 모드",
-    "review_mode_desc": "ASR/번역 출력을 검토할 수 있도록 파이프라인 단계 사이에 일시 중지합니다.",
+    "review_mode_desc": "더빙이 끝나면 시간을 초과한 줄을 알려 주는 검토 안내를 표시합니다.",
     "terminal_command": "터미널 명령",
     "terminal_command_desc": "터미널에서 voicestudio를 실행하면 VoiceStudio 기능을 사용할 수 있으며, 인수 없이 실행하면 앱이 열립니다.",
     "terminal_command_add": "터미널에 추가",
@@ -2979,10 +2979,6 @@
   },
   "checkpoint": {
     "timing_review": "{{count}}개 구간의 타이밍을 검토해야 합니다",
-    "asr_cta": "번역",
-    "translate_title": "번역 준비 완료",
-    "translate_cta": "더빙 생성",
-    "translate_hint": "대상 텍스트를 훑어보세요. 길이가 긴 라인은 속도가 향상됩니다. 직접 편집할 수도 있습니다.",
     "done_title": "더빙 완료",
     "dismiss_title": "닫기 — 새로고침할 때까지 이 단계에서는 다시 나타나지 않습니다.",
     "timing_review_one": "세그먼트 {{count}}개의 타이밍 검토가 필요합니다",
@@ -2991,8 +2987,6 @@
     "timing_review_two": "{{count}}개 구간의 타이밍을 검토해야 합니다",
     "timing_review_few": "{{count}}개 구간의 타이밍을 검토해야 합니다",
     "timing_review_many": "{{count}}개 구간의 타이밍을 검토해야 합니다",
-    "asr_hint": "지금 ASR 오류를 바로잡으세요. 정확한 대본이면 나중에 TTS 재시도를 줄일 수 있습니다.",
-    "asr_title": "전사문 준비 완료",
     "done_hint": "타이밍과 동기화 비율을 검토하세요. 줄을 수정한 뒤 \"변경분 재생성\"을 누르면 해당 부분만 빠르게 다시 만들 수 있습니다."
   },
   "header": {

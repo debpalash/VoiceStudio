@@ -191,8 +191,9 @@ explicit operation after target text is ready. The target language and dialect s
 open in the inspector's Text pane; the translator, its quality and its refinement
 switches are in the translator picker beside the Translate button; the voice
 assignment board is in the Cast pane.
-Settings → Review mode still adds the dismissible stage checkpoint above the
-transcript after transcription, translation and generation.
+Settings → Review mode adds a dismissible note above the transcript when a dub
+finishes, naming lines that run over their time. Transcription and translation get
+no banner: their next step is already the footer's Translate or Generate button.
 
 Before generation, an inline plan checks saved takes without synthesizing speech
 and displays new/reused counts. The primary action distinguishes Generate,

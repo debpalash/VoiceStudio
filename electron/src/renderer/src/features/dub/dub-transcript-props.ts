@@ -161,9 +161,6 @@ export interface DubTranscriptProps {
     options?: DubInputOptions,
   ) => false | Promise<boolean>;
   target: string;
-  translateTargets: (forceAgent?: boolean) => Promise<void>;
-  translationReady: boolean;
-  ttsBlocker: 'engine' | 'loading' | null;
   verificationPublication: string | undefined;
   verifyDub: () => Promise<void>;
   workflow: ReactNode;
