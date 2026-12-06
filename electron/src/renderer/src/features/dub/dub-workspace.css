@@ -6,7 +6,9 @@
 }
 [data-slot='dub-monitor-picture'] video {
   display: block;
-  height: clamp(6rem, 24vh, 18rem);
+  /* The frame's 16:9 height across the editor, up to 40% of it, so a narrow
+     editor shows the picture edge to edge instead of pillarboxed. */
+  height: clamp(6rem, 56.25cqw, 40cqh);
   width: 100%;
   object-fit: contain;
   border-radius: 0;
@@ -15,8 +17,8 @@
   .dub-workspace-layout[data-split] {
     display: grid;
     grid-template-columns: minmax(0, var(--dub-monitor-width)) minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) auto;
-    grid-template-areas: 'monitor script' 'timeline timeline';
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: 'monitor script';
   }
   [data-split] > [data-slot='dub-monitor'] {
     grid-area: monitor;
@@ -27,9 +29,6 @@
   }
   [data-split] .dub-script-pane {
     grid-area: script;
-  }
-  [data-split] .dub-workspace-timeline {
-    grid-area: timeline;
   }
   [data-split] [data-slot='dub-monitor-picture'] {
     flex: 1;
@@ -59,8 +58,8 @@
 @container editor (min-width: 46rem) and (orientation: portrait) {
   .dub-workspace-layout[data-split] {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    grid-template-areas: 'monitor' 'script' 'timeline';
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: 'monitor' 'script';
   }
   [data-split] > [data-slot='dub-monitor'] {
     border-inline-end: 0;
@@ -125,4 +124,28 @@
       flex-wrap: wrap;
     }
   }
+}
+
+/*
+ * Docked (a wide window): each panel fills the space the user gave it. The
+ * picture takes what the Preview panel has left after its header and cue bar.
+ */
+[data-dock-panel='preview'] > [data-slot='dub-monitor'] {
+  flex: 1;
+  min-height: 0;
+  border-bottom: 0;
+}
+[data-dock-panel='preview'] .dub-monitor-divider {
+  display: none;
+}
+[data-dock-panel='preview'] [data-slot='dub-monitor-picture'][data-kind='video'] {
+  flex: 1;
+  min-height: 0;
+}
+[data-dock-panel='preview'] [data-slot='dub-monitor-picture'][data-kind='video'] > div {
+  position: absolute;
+  inset: 0;
+}
+[data-dock-panel='preview'] [data-slot='dub-monitor-picture'][data-kind='video'] video {
+  height: 100%;
 }

@@ -15,6 +15,8 @@ import type { DubGenerationOptions } from './dub-generation-request';
 
 export interface DubTranscriptProps {
   actions: ReactNode;
+  /** The translator picker and Translate, at the end of the toolbar. */
+  translate: ReactNode;
   actionsInSetup: boolean;
   activeTranslationProgress: { ready: number; total: number };
   batchTargets: MultiLanguageTarget[];
@@ -161,9 +163,6 @@ export interface DubTranscriptProps {
     options?: DubInputOptions,
   ) => false | Promise<boolean>;
   target: string;
-  translateTargets: (forceAgent?: boolean) => Promise<void>;
-  translationReady: boolean;
-  ttsBlocker: 'engine' | 'loading' | null;
   verificationPublication: string | undefined;
   verifyDub: () => Promise<void>;
   workflow: ReactNode;

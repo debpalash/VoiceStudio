@@ -96,7 +96,6 @@ export interface DubPageWorkflowInput {
   ttsBlocker: 'engine' | 'loading' | null;
   batchTranslationBlock: string | undefined;
   effectiveTts: string;
-  setSidebarView: Dispatch<SetStateAction<'controls' | 'library'>>;
   setSidebarCollapsed: (collapsed: boolean) => void;
   setGuideDestination: Dispatch<SetStateAction<DubGuideStep | null>>;
   guideDestination: DubGuideStep | null;
@@ -105,7 +104,6 @@ export interface DubPageWorkflowInput {
   languageGuide: RefObject<HTMLDivElement | null>;
   exportGuide: RefObject<HTMLDivElement | null>;
   mainScroll: RefObject<HTMLDivElement | null>;
-  sidebarView: 'controls' | 'library';
   sidebarCollapsed: boolean;
   installedAsrModel: CatalogueModel | undefined;
   recoveringAsr: boolean;
@@ -113,7 +111,6 @@ export interface DubPageWorkflowInput {
   longform: Session;
   setLaunchControlsCollapsed: Dispatch<SetStateAction<boolean>>;
   setNewProjectOpen: Dispatch<SetStateAction<boolean>>;
-  launchControlsCollapsed: boolean;
   expandedSegmentId: string | null;
   hasMonitor: boolean;
   compact: boolean;
@@ -172,7 +169,6 @@ export function useDubPageWorkflow({
   ttsBlocker,
   batchTranslationBlock,
   effectiveTts,
-  setSidebarView,
   setSidebarCollapsed,
   setGuideDestination,
   guideDestination,
@@ -181,7 +177,6 @@ export function useDubPageWorkflow({
   languageGuide,
   exportGuide,
   mainScroll,
-  sidebarView,
   sidebarCollapsed,
   installedAsrModel,
   recoveringAsr,
@@ -189,7 +184,6 @@ export function useDubPageWorkflow({
   longform,
   setLaunchControlsCollapsed,
   setNewProjectOpen,
-  launchControlsCollapsed,
   expandedSegmentId,
   hasMonitor,
   compact,
@@ -283,7 +277,6 @@ export function useDubPageWorkflow({
     busy,
     setGenerationReview,
     effectiveTts,
-    setSidebarView,
     setSidebarCollapsed,
     setGuideDestination,
     guideDestination,
@@ -292,8 +285,8 @@ export function useDubPageWorkflow({
     sourceGuide,
     languageGuide,
     exportGuide,
+    hasMonitor,
     mainScroll,
-    sidebarView,
     sidebarCollapsed,
   });
   const {
@@ -319,15 +312,12 @@ export function useDubPageWorkflow({
     clearDubInputFiles();
     setLocalSource(null);
     setPreview('original');
-    setSidebarView('controls');
     setLaunchControlsCollapsed(true);
     setNewProjectOpen(false);
     requestAnimationFrame(() =>
       document.querySelector<HTMLButtonElement>('[data-slot="dub-choose-source"]')?.focus(),
     );
   };
-  const projectListOpen =
-    sidebarView === 'library' && !(landing ? launchControlsCollapsed : sidebarCollapsed);
   const projectName = session.project?.name || compactSourceLabel(session.filename);
   const inspectorIndex =
     expandedSegmentId === null
@@ -362,7 +352,6 @@ export function useDubPageWorkflow({
     landing,
     projectLocked,
     startNewProject,
-    projectListOpen,
     projectName,
     inspectorIndex,
     inspectedCue,

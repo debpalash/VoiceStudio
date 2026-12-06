@@ -5,9 +5,10 @@ import { useRouterState } from '@tanstack/react-router';
 import {
   ArrowUpIcon,
   BotIcon,
-  ChevronDownIcon,
   FolderOpenIcon,
+  InfoIcon,
   PlusIcon,
+  SlidersHorizontalIcon,
   SquareIcon,
   WrenchIcon,
   XIcon,
@@ -19,11 +20,11 @@ import openCodeIcon from '@lobehub/icons-static-svg/icons/opencode.svg';
 import piIcon from '@lobehub/icons-static-svg/icons/pi.svg';
 import { getBridge } from '@/components/bridge';
 import { Button } from '@/components/ui/button';
+import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { ExternalLink } from '@/components/external-link';
 import { cn } from '@/lib/utils';
 import { getFrontendLogs } from '@shared/utils/consoleBuffer';
 import { agentFeatures, type AgentFeature } from '@shared/agent-workspace';
-import { useBackendStatus } from '@/hooks/use-backend-status';
 import type { RepairAgentId, RepairAgentInfo, RepairAgentState } from '../../../../preload/index.d';
 import {
   DEFAULT_REPAIR_AGENT_KEY,
@@ -74,7 +75,6 @@ function savedAgent(): RepairAgentId {
 export function VoiceStudioAgent() {
   const { t } = useTranslation();
   const bridge = getBridge();
-  const backend = useBackendStatus();
   const pathname = useRouterState({ select: (state) => state.location.pathname });
   const conversation = useStore(agentConversation);
   const translation = useStore(translationActivity);
@@ -282,12 +282,94 @@ export function VoiceStudioAgent() {
       resizable
       resizeStorageKey="voicestudio.agent-workspace-height"
     >
+      {/* One toolbar row: who answers, how, and what it may touch. */}
       <header className="agent-workspace-header">
-        <BotIcon className="size-5 text-primary" />
+        <BotIcon className="size-4 shrink-0 text-primary" />
         <strong>{t('repairAgent.title')}</strong>
-        <span className="agent-workspace-state" role="status">
-          {running ? t('common.loading') : t('repairAgent.ready')}
+        <span
+          className={cn('agent-workspace-state', running && 'is-running')}
+          role="status"
+          title={running ? t('common.loading') : t('repairAgent.ready')}
+        >
+          <span className="sr-only">{running ? t('common.loading') : t('repairAgent.ready')}</span>
         </span>
+        <div
+          className="agent-workspace-harnesses"
+          role="group"
+          aria-label={t('agentWorkspace.harness')}
+        >
+          {agents.map((agent) => (
+            <Button
+              key={agent.id}
+              size="icon-sm"
+              variant={selected === agent.id ? 'secondary' : 'ghost'}
+              disabled={running || !agent.available}
+              aria-pressed={selected === agent.id}
+              aria-label={agent.label}
+              title={`${agent.label} · ${agent.available ? agent.version : t('repairAgent.notInstalled')}`}
+              onClick={() => setSelected(agent.id)}
+            >
+              <img
+                src={icons[agent.id]}
+                alt=""
+                className={cn('size-4', ['pi', 'opencode'].includes(agent.id) && 'dark:invert')}
+              />
+            </Button>
+          ))}
+        </div>
+        <div className="agent-workspace-modes" role="group" aria-label={t('agentWorkspace.mode')}>
+          <Button
+            size="xs"
+            variant={mode === 'diagnose' ? 'secondary' : 'ghost'}
+            aria-pressed={mode === 'diagnose'}
+            title={t('agentWorkspace.plan_hint')}
+            disabled={running}
+            onClick={() => setMode('diagnose')}
+          >
+            {t('agentWorkspace.plan')}
+          </Button>
+          <Button
+            size="xs"
+            variant={mode === 'fix' ? 'secondary' : 'ghost'}
+            aria-pressed={mode === 'fix'}
+            title={t('agentWorkspace.autopilot_hint')}
+            disabled={running}
+            onClick={() => setMode('fix')}
+          >
+            {t('agentWorkspace.autopilot')}
+          </Button>
+        </div>
+        <Button
+          size="icon-sm"
+          variant={details ? 'secondary' : 'ghost'}
+          aria-label={t('agentWorkspace.features')}
+          title={t('agentWorkspace.features')}
+          aria-expanded={details}
+          className="relative"
+          onClick={() => setDetails((value) => !value)}
+        >
+          <SlidersHorizontalIcon />
+          {(features.length > 0 || source) && (
+            <span aria-hidden="true" className="absolute right-1 top-1 size-1.5 rounded-full bg-primary" />
+          )}
+        </Button>
+        {/* What leaves the app with a request, one hover away. */}
+        <Tooltip>
+          <TooltipTrigger
+            render={
+              <button
+                type="button"
+                aria-label={t('repairAgent.contextNotice')}
+                className="grid size-7 place-items-center rounded-md text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <InfoIcon className="size-3.5" />
+              </button>
+            }
+          />
+          <TooltipContent side="bottom" className="max-w-64">
+            {t('repairAgent.contextNotice')}
+          </TooltipContent>
+        </Tooltip>
         <Button
           size="icon-sm"
           variant="ghost"
@@ -310,61 +392,6 @@ export function VoiceStudioAgent() {
           <XIcon />
         </Button>
       </header>
-      <div className="agent-workspace-options">
-        <div
-          className="agent-workspace-harnesses"
-          role="group"
-          aria-label={t('agentWorkspace.harness')}
-        >
-          {agents.map((agent) => (
-            <Button
-              key={agent.id}
-              size="sm"
-              variant={selected === agent.id ? 'secondary' : 'ghost'}
-              disabled={running || !agent.available}
-              aria-pressed={selected === agent.id}
-              title={agent.available ? agent.version : t('repairAgent.notInstalled')}
-              onClick={() => setSelected(agent.id)}
-            >
-              <img
-                src={icons[agent.id]}
-                alt=""
-                className={cn('size-4', ['pi', 'opencode'].includes(agent.id) && 'dark:invert')}
-              />
-              {agent.label}
-            </Button>
-          ))}
-        </div>
-        <div className="agent-workspace-modes" role="group" aria-label={t('agentWorkspace.mode')}>
-          <Button
-            size="sm"
-            variant={mode === 'diagnose' ? 'secondary' : 'ghost'}
-            aria-pressed={mode === 'diagnose'}
-            disabled={running}
-            onClick={() => setMode('diagnose')}
-          >
-            {t('agentWorkspace.plan')}
-          </Button>
-          <Button
-            size="sm"
-            variant={mode === 'fix' ? 'secondary' : 'ghost'}
-            aria-pressed={mode === 'fix'}
-            disabled={running}
-            onClick={() => setMode('fix')}
-          >
-            {t('agentWorkspace.autopilot')}
-          </Button>
-        </div>
-        <Button
-          size="sm"
-          variant="ghost"
-          aria-expanded={details}
-          onClick={() => setDetails((value) => !value)}
-        >
-          {t('agentWorkspace.features')}
-          <ChevronDownIcon />
-        </Button>
-      </div>
       <div
         ref={log}
         className="agent-workspace-chat studio-scrollbar"
@@ -450,17 +477,10 @@ export function VoiceStudioAgent() {
                 <ExternalLink href={REPAIR_DOCS_URL}>{t('common.learn_more')}</ExternalLink>
               </div>
             )}
-            <details>
-              <summary>{t('repairAgent.contextNotice')}</summary>
-              <pre className="agent-workspace-diagnostics">
-                {backend.logTail.slice(-40).join('\n')}
-              </pre>
-            </details>
           </div>
         )}
         {conversation.messages.length === 0 ? (
           <div className="agent-workspace-welcome">
-            <p>{t('agentWorkspace.welcome')}</p>
             <div className="agent-workspace-presets">
               {(['setup', 'repair', 'audiobook', 'clone'] as const).map((feature) => (
                 <button
@@ -472,8 +492,7 @@ export function VoiceStudioAgent() {
                     setDraft(t('agentWorkspace.starter', { feature: t(labels[feature]) }));
                   }}
                 >
-                  <span>{t(labels[feature])}</span>
-                  <ArrowUpIcon className="size-3.5 rotate-45" />
+                  {t(labels[feature])}
                 </button>
               ))}
             </div>
@@ -566,9 +585,6 @@ export function VoiceStudioAgent() {
             </Button>
           )}
         </div>
-        <p className="agent-workspace-hint">
-          {t(mode === 'fix' ? 'agentWorkspace.autopilot_hint' : 'agentWorkspace.plan_hint')}
-        </p>
       </form>
     </AgentDockFrame>
   );

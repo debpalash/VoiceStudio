@@ -2,10 +2,11 @@ import { useId, useLayoutEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Store, useStore } from '@tanstack/react-store';
 import { useTranslation } from 'react-i18next';
-import { SaveIcon } from 'lucide-react';
+import { CopyPlusIcon, SaveIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { apiJson, describeError } from '@/lib/api/client';
+import { cn } from '@/lib/utils';
 import { longformSession, useLongformSession } from '../longform/longform-session';
 import { projectPayload } from '../projects/project-format';
 import { attachDubProject, dubSession, useDubSession } from './dub-session';
@@ -80,50 +81,54 @@ export function DubSaveProject({
       onSavingChange?.(false);
     }
   };
+  // In the switcher the field is the project's name with Save beside it; the
+  // start-new dialog keeps a visible label because nothing else names the field.
+  const inline = !onSaved;
   return (
     <form
       data-slot="dub-save-project"
-      className="shrink-0 space-y-2 border-b border-border/45 p-2.5"
+      className={cn('shrink-0 space-y-2', inline ? 'p-2' : 'border-b border-border/45 p-2.5')}
       onSubmit={(event) => {
         event.preventDefault();
         void save(false);
       }}
     >
-      <label htmlFor={inputId} className="text-xs font-medium">
+      <label htmlFor={inputId} className={inline ? 'sr-only' : 'text-xs font-medium'}>
         {t('sidebar.save_project')}
       </label>
-      <div className="flex gap-1.5">
+      <div className="flex items-center gap-1">
         <Input
           id={inputId}
           value={name}
           onChange={(event) => setDraft({ base: current, value: event.target.value })}
           disabled={locked}
-          className="h-8 min-w-0 flex-1 text-xs"
+          className="h-8 min-w-0 flex-1 text-[13px] font-medium"
         />
         <Button type="submit" size="sm" disabled={locked || !name.trim()}>
           <SaveIcon />
           {t(onSaved ? 'projectActions.save_new' : 'common.save')}
         </Button>
+        {session.project && inline && (
+          <Button
+            type="button"
+            size="icon-sm"
+            variant="ghost"
+            aria-label={t('sidebar.save_new_project')}
+            title={t('sidebar.save_new_project')}
+            disabled={locked || !name.trim()}
+            onClick={() => void save(true)}
+          >
+            <CopyPlusIcon />
+          </Button>
+        )}
       </div>
-      {session.project && !onSaved && (
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          className="w-full"
-          disabled={locked || !name.trim()}
-          onClick={() => void save(true)}
-        >
-          {t('sidebar.save_new_project')}
-        </Button>
-      )}
       {saved && (
-        <p role="status" className="text-xs text-muted-foreground">
+        <p role="status" className="px-0.5 text-xs text-muted-foreground">
           {t(saved === 'snapshot' ? 'projectActions.saved_snapshot' : 'app.toast_project_saved')}
         </p>
       )}
       {error && (
-        <p role="alert" className="text-xs text-destructive">
+        <p role="alert" className="px-0.5 text-xs text-destructive">
           {error}
         </p>
       )}

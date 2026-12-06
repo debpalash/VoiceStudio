@@ -92,8 +92,8 @@ export function DubSourceRow({
     <div
       data-slot="dub-source-row"
       className={cn(
-        'rounded-lg border px-2.5 py-2',
-        issue ? 'border-warning/30 bg-warning/5' : 'border-transparent bg-background/35',
+        // Flat like the rows under it; only a problem draws a box.
+        issue ? 'rounded-lg border border-warning/30 bg-warning/5 px-2.5 py-2' : 'py-1',
       )}
     >
       <div className="flex min-w-0 items-center gap-2">

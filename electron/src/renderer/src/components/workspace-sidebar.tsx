@@ -79,6 +79,7 @@ export function SecondarySidebar({
   onViewChange,
   tabsInHeader = false,
   headless = false,
+  docked = false,
 }: {
   title: string;
   icon: LucideIcon;
@@ -109,6 +110,8 @@ export function SecondarySidebar({
    * row, no tabs, and nothing at all while collapsed.
    */
   headless?: boolean;
+  /** Inside a dock panel: the panel sizes it, so it fills and has no resize edge of its own. */
+  docked?: boolean;
 }) {
   const { t } = useTranslation();
   const fullscreen = useWindowFullscreen();
@@ -237,10 +240,12 @@ export function SecondarySidebar({
           ? headless
             ? 'hidden'
             : 'w-11'
-          : 'w-[var(--secondary-sidebar-width)] @max-[40rem]:max-h-[40%] @max-[40rem]:w-full @max-[40rem]:border-r-0 @max-[40rem]:border-b',
+          : docked
+            ? 'h-full w-full border-r-0'
+            : 'w-[var(--secondary-sidebar-width)] @max-[40rem]:max-h-[40%] @max-[40rem]:w-full @max-[40rem]:border-r-0 @max-[40rem]:border-b',
       )}
     >
-      {!collapsed && (
+      {!collapsed && !docked && (
         <div
           {...resize.separatorProps}
           aria-label={title}

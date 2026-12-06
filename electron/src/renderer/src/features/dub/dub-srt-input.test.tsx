@@ -6,7 +6,10 @@ import { dubSession } from './dub-session';
 import { dubInputSelection } from './dub-input-selection';
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key, i18n: {language: 'en'} }) }));
 vi.mock('@/features/clone/language-picker', () => ({ LanguagePicker: () => null }));
-vi.mock('./dub-url-form', () => ({ DubUrlForm: () => null }));
+vi.mock('./dub-url-form', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./dub-url-form')>()),
+  DubUrlForm: () => null,
+}));
 afterEach(() => {
   cleanup();
   dubInputSelection.setState(() => ({ profileId: '', submitting: false }));

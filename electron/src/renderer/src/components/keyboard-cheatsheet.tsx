@@ -1,4 +1,10 @@
-import { AudioWaveformIcon, CommandIcon, KeyboardIcon, ScissorsIcon } from 'lucide-react';
+import {
+  AudioWaveformIcon,
+  CommandIcon,
+  HeadphonesIcon,
+  KeyboardIcon,
+  ScissorsIcon,
+} from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { isMac } from '@/components/bridge';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -43,6 +49,19 @@ export function KeyboardCheatsheet({
         { keys: [modifier, 'Shift', 'M'], label: t('keyboard.seg_merge_prev') },
         { keys: [modifier, 'Z'], label: t('keyboard.seg_undo') },
         { keys: [modifier, 'Shift', 'Z'], label: t('keyboard.seg_redo') },
+      ],
+    },
+    {
+      // Outside text fields, while reviewing a dub by ear.
+      title: t('keyboard.dub_review'),
+      icon: HeadphonesIcon,
+      shortcuts: [
+        { keys: ['↑', '↓'], label: t('keyboard.dub_lines') },
+        { keys: ['Space'], label: t('keyboard.dub_play') },
+        { keys: ['L'], label: t('keyboard.dub_loop') },
+        { keys: ['O'], label: t('keyboard.dub_original') },
+        { keys: [',', '.'], label: t('keyboard.dub_speed') },
+        { keys: ['R'], label: t('keyboard.dub_mark') },
       ],
     },
     {

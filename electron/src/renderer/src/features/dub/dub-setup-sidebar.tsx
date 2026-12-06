@@ -1,36 +1,27 @@
-import { useId, type Dispatch, type ReactNode, type RefObject, type SetStateAction } from 'react';
-import { Switch } from '@/components/ui/switch';
+import { type Dispatch, type ReactNode, type RefObject, type SetStateAction } from 'react';
 import type { QueryClient, UseQueryResult } from '@tanstack/react-query';
 import type { Profile } from '@/lib/api/types';
 import type { TranslationEngine } from '@/features/settings/translation-settings';
-import type { DubSegment, DubSession } from './dub-session';
+import type { DubSession } from './dub-session';
 import type { ArgosPackStatus } from './argos-packs';
-import { PlayInDockButton } from '@/components/now-playing-dock';
-import { dubListenedKey, recordDubListened } from './dub-session';
 import { type DubGuideStep } from './dub-project-guide';
-import type { DubGenerationOptions } from './dub-generation-request';
-import { DubProjects } from './dub-projects';
 import { SecondarySidebar } from '@/components/workspace-sidebar';
-import { DubExportPanel } from './dub-export-panel';
+import { DubExportContent } from './dub-export-popover';
 import { DubTranslationPanel } from './dub-translation-panel';
-import { CastingBoard } from './casting-board';
+import { DubCast } from './dub-cast-panel';
 import { DubTimingPanel } from './dub-timing-panel';
-import type { RepairAgentInfo } from '../../../../preload/index.d';
 import { useTranslation } from 'react-i18next';
 import {
   Clock3Icon,
   DownloadIcon,
   FilmIcon,
-  HeadphonesIcon,
   LanguagesIcon,
   SlidersHorizontalIcon,
   UsersIcon,
 } from 'lucide-react';
 import { castSpeakers } from '@shared/utils/segments';
-import { DubInspector, DubInspectorSection, useInspectorFollowsGuide } from './dub-inspector';
+import { DubInspector, useInspectorFollowsGuide } from './dub-inspector';
 import { DubVoiceControls } from './dub-voice-controls';
-import { resetPlaybackClock } from '@/lib/audio/playback-clock';
-import { assignDubSpeakerProfile } from './dub-session';
 
 export interface DubSetupSidebarProps {
   actions: ReactNode;
@@ -38,14 +29,13 @@ export interface DubSetupSidebarProps {
   argosPacks: UseQueryResult<ArgosPackStatus, Error>;
   audioOnlyPreview: boolean;
   busy: boolean;
-  cancelVerification: () => void;
   capturePreviewPosition: (stopAudition?: boolean) => void;
-  clearAuditions: () => void;
-  clearCueSelection: () => void;
   code: string | undefined;
   completePublication: string | undefined;
   completeRevision: string;
   completedAudioUrl: string;
+  /** Inside the Dubbing dock: the panel sizes the sidebar. */
+  docked?: boolean;
   exportGuide: RefObject<HTMLDivElement | null>;
   guide: {
     completed: boolean[];
@@ -65,43 +55,19 @@ export interface DubSetupSidebarProps {
   job: string;
   landing: boolean;
   languageGuide: RefObject<HTMLDivElement | null>;
-  lastEngineQuality: RefObject<'autofit' | 'cinematic' | 'fast'>;
   launchControlsCollapsed: boolean;
-  llmAgentReady: boolean;
   missingArgosPacks: { source_lang: string; target_lang: string; installed: boolean }[];
-  pendingCueRange: RefObject<{ cueId: string; track: string; seekId: number } | null>;
-  playbackSource: string;
-  previewHandoff: RefObject<{ time: number; play: boolean; seekId: number } | null>;
   previewMix: string;
-  previewPosition: RefObject<{ source: string; url: string; time: number; play: boolean } | null>;
   profiles: UseQueryResult<Profile[]>;
   provider: TranslationEngine | undefined;
   queryClient: QueryClient;
-  sampleDownloadAbort: RefObject<AbortController | null>;
-  selectedTranslationAgent: RepairAgentInfo | undefined;
+  /** The merge-into-sentences switch, shown under the language. */
+  script: ReactNode;
   session: DubSession;
   setAudioOnlyPreview: Dispatch<SetStateAction<boolean>>;
-  setGenerationReview: Dispatch<
-    SetStateAction<{
-      options: DubGenerationOptions;
-      segments?: DubSegment[] | undefined;
-      effectiveTts?: string | undefined;
-    } | null>
-  >;
-  setGlossaryCount: Dispatch<SetStateAction<number>>;
-  setGlossaryOpen: Dispatch<SetStateAction<boolean>>;
-  setLocalSource: Dispatch<
-    SetStateAction<{ name: string; size: number; url?: string | undefined } | null>
-  >;
-  setPaneChoice: Dispatch<SetStateAction<{ jobId: string | null; collapsed: boolean } | undefined>>;
-  setPasteTranslationOpen: Dispatch<SetStateAction<boolean>>;
-  setPreviewChoice: Dispatch<SetStateAction<{ job: string | null; track: string } | undefined>>;
-  setSidebarView: Dispatch<SetStateAction<'controls' | 'library'>>;
   sidebarCollapsed: boolean;
-  sidebarView: 'controls' | 'library';
   source: string;
   sourcePanel: ReactNode;
-  switchProjectToggle: RefObject<HTMLButtonElement | null>;
   voiceGuide: RefObject<HTMLDivElement | null>;
   workflow: ReactNode;
 }
@@ -112,14 +78,12 @@ export function DubSetupSidebar({
   argosPacks,
   audioOnlyPreview,
   busy,
-  cancelVerification,
   capturePreviewPosition,
-  clearAuditions,
-  clearCueSelection,
   code,
   completePublication,
   completeRevision,
   completedAudioUrl,
+  docked = false,
   exportGuide,
   guide,
   hasMonitor,
@@ -128,42 +92,24 @@ export function DubSetupSidebar({
   job,
   landing,
   languageGuide,
-  lastEngineQuality,
   launchControlsCollapsed,
-  llmAgentReady,
   missingArgosPacks,
-  pendingCueRange,
-  playbackSource,
-  previewHandoff,
   previewMix,
-  previewPosition,
   profiles,
   provider,
   queryClient,
-  sampleDownloadAbort,
-  selectedTranslationAgent,
+  script,
   session,
   setAudioOnlyPreview,
-  setGenerationReview,
-  setGlossaryCount,
-  setGlossaryOpen,
-  setLocalSource,
-  setPaneChoice,
-  setPasteTranslationOpen,
-  setPreviewChoice,
-  setSidebarView,
   sidebarCollapsed,
-  sidebarView,
   sourcePanel,
-  switchProjectToggle,
   voiceGuide,
   workflow,
 }: DubSetupSidebarProps) {
   const { t } = useTranslation();
   const locked = busy || Boolean(session.recovery);
   const speakers = castSpeakers(session.segments).length;
-  const audioOnlyId = useId();
-  useInspectorFollowsGuide(guide.nextStep, guide.running);
+  useInspectorFollowsGuide(guide.nextStep, guide.running, guide);
   return (
     <SecondarySidebar
       title={t('dubWorkspace.title')}
@@ -171,36 +117,11 @@ export function DubSetupSidebar({
       size="wide"
       variant="controls"
       headless
-      view={sidebarView}
+      docked={docked}
       collapsed={landing ? launchControlsCollapsed : sidebarCollapsed}
-      library={(active) => (
-        <DubProjects
-          active={active}
-          onOpened={() => {
-            sampleDownloadAbort.current?.abort();
-            cancelVerification();
-            clearCueSelection();
-            clearAuditions();
-            setPasteTranslationOpen(false);
-            setGlossaryOpen(false);
-            setGlossaryCount(0);
-            setGenerationReview(null);
-            previewHandoff.current = null;
-            pendingCueRange.current = null;
-            previewPosition.current = null;
-            resetPlaybackClock(playbackSource);
-            setLocalSource(null);
-            setPreviewChoice(undefined);
-            setAudioOnlyPreview(false);
-            setSidebarView('controls');
-            setPaneChoice(undefined);
-            requestAnimationFrame(() => switchProjectToggle.current?.focus());
-          }}
-        />
-      )}
-      libraryLabel={t('projects.title')}
-      // The guide's header runs to the pane's edges, level with the headers beside it.
-      className="flex flex-col gap-2 [&>nav:first-child]:-mx-3.5 [&>nav:first-child]:-mt-3.5"
+      // The guide's header runs to the pane's edges, level with the headers beside it,
+      // and stays at the top while the setup below it scrolls underneath.
+      className="flex flex-col gap-2 ![scroll-padding-top:9rem] [&>nav:first-child]:sticky [&>nav:first-child]:-top-3.5 [&>nav:first-child]:z-10 [&>nav:first-child]:-mx-3.5 [&>nav:first-child]:-mt-3.5"
     >
       {hasMonitor && workflow}
       <DubInspector
@@ -213,7 +134,7 @@ export function DubSetupSidebar({
                   id: 'source' as const,
                   icon: FilmIcon,
                   label: t('dub.guide_short_source'),
-                  title: t('dub.flow_material_ready'),
+                  title: t('dub.guide_short_source'),
                   content: sourcePanel,
                 },
               ]),
@@ -228,9 +149,6 @@ export function DubSetupSidebar({
                   session={session}
                   locked={locked}
                   provider={provider}
-                  agentLabel={selectedTranslationAgent?.label}
-                  agentAvailable={Boolean(selectedTranslationAgent) || llmAgentReady}
-                  engineQuality={lastEngineQuality.current}
                   argos={{
                     error: argosPacks.isError ? argosPacks.error : null,
                     missing: missingArgosPacks,
@@ -240,10 +158,12 @@ export function DubSetupSidebar({
                     install: () => void installArgosLanguagePacks(),
                   }}
                 />
+                {script}
               </div>
             ),
           },
-          ...(speakers
+          // Docked, the cast is a panel of its own beside setup.
+          ...(speakers && !docked
             ? [
                 {
                   id: 'cast' as const,
@@ -252,14 +172,12 @@ export function DubSetupSidebar({
                   title: t('dub.cast'),
                   badge: speakers,
                   content: (
-                    <div ref={voiceGuide}>
-                      <CastingBoard
-                        segments={session.segments}
-                        profiles={profiles.data || []}
-                        disabled={locked}
-                        onAssign={assignDubSpeakerProfile}
-                      />
-                    </div>
+                    <DubCast
+                      session={session}
+                      profiles={profiles.data || []}
+                      locked={locked}
+                      guideRef={voiceGuide}
+                    />
                   ),
                 },
               ]
@@ -283,78 +201,47 @@ export function DubSetupSidebar({
             title: t('clone.production_overrides'),
             content: <DubVoiceControls session={session} locked={locked} />,
           },
-          {
-            id: 'export',
-            icon: DownloadIcon,
-            label: t('dub.guide_short_export'),
-            title: t('exportModal.export_options'),
-            content: (
-              <>
-                {((code && guide.audioReady) ||
-                  (hasMonitor && session.inputType === 'video' && !session.subtitleOnly)) && (
-                  <DubInspectorSection title={t('dub.guide_short_audio')}>
-                    {code && guide.audioReady && (
-                      <div className="flex flex-wrap items-center gap-2">
-                        <PlayInDockButton
-                          src={completedAudioUrl}
-                          source={`dub-${job}-${code}-${completePublication || completeRevision}-${previewMix}`}
-                          title={`${session.filename || t('dubWorkspace.title')} · ${code.toUpperCase()}`}
-                          kind="dub"
-                          showLabel
-                        />
-                      </div>
-                    )}
-                    {hasMonitor && session.inputType === 'video' && !session.subtitleOnly && (
-                      // A labelled switch row, like the export toggles: a lone icon read as noise.
-                      <div className="flex items-center gap-2 text-xs">
-                        <HeadphonesIcon
-                          aria-hidden="true"
-                          className="size-3.5 shrink-0 text-muted-foreground"
-                        />
-                        <span id={audioOnlyId} className="min-w-0 truncate font-medium">
-                          {t('dub.audio_only_view')}
-                        </span>
-                        <Switch
-                          size="sm"
-                          className="ml-auto"
-                          aria-labelledby={audioOnlyId}
-                          checked={audioOnlyPreview}
-                          onCheckedChange={(checked) => {
-                            capturePreviewPosition(true);
-                            setAudioOnlyPreview(checked);
-                          }}
-                        />
-                      </div>
-                    )}
-                    {code && guide.audioReady && (
-                      <label className="flex items-center gap-2 text-xs text-muted-foreground">
-                        <input
-                          type="checkbox"
-                          checked={
-                            session.listenedRequestKeys?.[code] === dubListenedKey(session, code)
-                          }
-                          onChange={(event) =>
-                            recordDubListened(session, code, event.target.checked)
-                          }
-                        />
-                        {t('dub.flow_listened')}
-                      </label>
-                    )}
-                  </DubInspectorSection>
-                )}
-                <div ref={exportGuide}>
-                  <DubExportPanel
-                    key={session.jobId || session.inputType}
-                    session={session}
-                    disabled={locked}
-                  />
-                </div>
-              </>
-            ),
-          },
+          // With a preview, export opens from its Export button; without one it needs a pane.
+          ...(hasMonitor
+            ? []
+            : [
+                {
+                  id: 'export' as const,
+                  icon: DownloadIcon,
+                  label: t('dub.guide_short_export'),
+                  title: t('exportModal.export_options'),
+                  content: (
+                    <DubExportContent
+                      session={session}
+                      code={code}
+                      audioReady={guide.audioReady}
+                      hasMonitor={hasMonitor}
+                      locked={locked}
+                      completedAudioUrl={completedAudioUrl}
+                      job={job}
+                      completePublication={completePublication}
+                      completeRevision={completeRevision}
+                      previewMix={previewMix}
+                      audioOnlyPreview={audioOnlyPreview}
+                      setAudioOnlyPreview={setAudioOnlyPreview}
+                      capturePreviewPosition={capturePreviewPosition}
+                      exportGuide={exportGuide}
+                    />
+                  ),
+                },
+              ]),
         ]}
       />
-      {actionsInSetup && actions}
+      {actionsInSetup && (
+        // In the sidebar the actions are a column of full-width buttons, not a
+        // right-aligned footer row that wraps into odd, centered widths.
+        <div
+          data-slot="dub-setup-actions"
+          className="[&_[data-slot=disabled-reason]>button]:flex-1 [&_footer]:flex-col [&_footer]:items-stretch [&_footer]:px-0 [&_footer>*]:w-full"
+        >
+          {actions}
+        </div>
+      )}
     </SecondarySidebar>
   );
 }

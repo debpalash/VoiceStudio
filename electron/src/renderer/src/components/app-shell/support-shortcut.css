@@ -18,9 +18,6 @@
   color: var(--foreground);
   background: var(--toolbar-control-hover, var(--accent));
 }
-.support-shortcut svg {
-  color: var(--primary);
-}
 .github-star-label {
   display: inline-flex;
   align-items: center;
@@ -28,13 +25,15 @@
   padding: 0 2px 0 6px;
 }
 .github-star-label svg {
-  color: var(--warning);
+  /* Grey at rest; the star turns gold on hover. */
+  color: currentColor;
   transition:
     fill 150ms ease,
     transform 260ms ease;
 }
 .github-star-shortcut:hover .github-star-label svg,
 .github-star-shortcut:focus-visible .github-star-label svg {
+  color: var(--warning);
   fill: var(--warning);
   transform: rotate(72deg);
 }
@@ -42,8 +41,8 @@
   display: inline-flex;
   align-items: center;
   padding: 0 6px 0 2px;
-  color: var(--muted-foreground);
-  font-size: 11px;
+  /* Same weight and colour as Get Pro beside it: one pair, not two styles. */
+  font-size: 12px;
   font-weight: 500;
   font-variant-numeric: tabular-nums;
 }

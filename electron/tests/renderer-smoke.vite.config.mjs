@@ -36,6 +36,10 @@ export default defineConfig({
     __APP_VERSION__: JSON.stringify(version),
     __BUILD_COMMIT__: JSON.stringify('000000000'),
     __WEB_DEPLOYMENT__: false,
+    // Smokes never reach the internet: the GitHub star badge would fetch a live
+    // count, and a rate-limited CI runner gets a 403 that fails any smoke
+    // watching the console.
+    'import.meta.env.VITE_PREVIEW_OFFLINE': JSON.stringify('1'),
   },
   resolve: {
     alias: {

@@ -45,18 +45,20 @@ const proPlan = plan({ planCode: 'pro_lifetime', planOrigin: 'purchase' });
 
 it('offers Get Pro to a signed-out user, linking to the plans page', async () => {
   await show({ available: true, accountEnabled: true, signedIn: false, plan: null });
-  expect(screen.getAllByText('supportPlans.get_pro').length).toBeGreaterThan(0);
-  expect(screen.queryByText('supportPlans.get_pro_app')).toBeNull();
+  expect(screen.getAllByLabelText('supportPlans.get_pro').length).toBeGreaterThan(0);
+  expect(screen.queryByLabelText('supportPlans.get_pro_app')).toBeNull();
+  // The visible label is the Pro mark and the word alone.
+  expect(screen.getByText('supportPlans.pro')).toBeTruthy();
 });
 
 it('offers Get Pro to a signed-in Free account', async () => {
   await show({ available: true, accountEnabled: true, signedIn: true, plan: plan({}), links });
-  expect(screen.getAllByText('supportPlans.get_pro').length).toBeGreaterThan(0);
+  expect(screen.getAllByLabelText('supportPlans.get_pro').length).toBeGreaterThan(0);
 });
 
 it('offers Get Pro app to Pro accounts and opens the dashboard download page', async () => {
   await show({ available: true, accountEnabled: true, signedIn: true, plan: proPlan, links });
-  expect(screen.queryByText('supportPlans.get_pro')).toBeNull();
+  expect(screen.queryByLabelText('supportPlans.get_pro')).toBeNull();
   fireEvent.click(screen.getAllByRole('button', { name: 'supportPlans.get_pro_app' })[0]);
   await act(async () => {});
   expect(mock.open).toHaveBeenCalledWith('https://app.voicestudio.sh/pro/download');
@@ -68,11 +70,11 @@ it('offers Get Pro app to Pro accounts and opens the dashboard download page', a
     plan: plan({ proDesktop: true }),
     links,
   });
-  expect(screen.getAllByText('supportPlans.get_pro_app').length).toBeGreaterThan(0);
+  expect(screen.getAllByLabelText('supportPlans.get_pro_app').length).toBeGreaterThan(0);
 });
 
 it('falls back to Get Pro when the links lack a Pro download', async () => {
   await show({ available: true, accountEnabled: true, signedIn: true, plan: proPlan, links: null });
-  expect(screen.getAllByText('supportPlans.get_pro').length).toBeGreaterThan(0);
+  expect(screen.getAllByLabelText('supportPlans.get_pro').length).toBeGreaterThan(0);
   expect(screen.queryByRole('button')).toBeNull();
 });

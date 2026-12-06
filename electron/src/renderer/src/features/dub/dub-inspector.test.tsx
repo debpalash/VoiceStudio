@@ -1,7 +1,8 @@
 import { act, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, expect, it } from 'vitest';
+import { afterEach, expect, it, vi } from 'vitest';
 import {
   DubInspector,
+  DubInspectorSection,
   dubInspectorTab,
   openDubInspector,
   type DubInspectorPane,
@@ -104,4 +105,112 @@ it('does not follow a step a running job only borrows', async () => {
   rerender(<Follow step="source" running />);
   rerender(<Follow step="text" />);
   expect(dubInspectorTab.state).toBe('source');
+});
+
+// A tall window has room for every pane: they stack under their own headings,
+// and the guide is the one navigation, so no second rail repeats it.
+it('stacks every pane under its heading on a tall window', () => {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query === '(min-height: 60rem)',
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+  const scrolled: string[] = [];
+  vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(function (
+    this: HTMLElement,
+  ) {
+    scrolled.push(this.dataset.pane ?? '');
+  });
+  try {
+    render(<DubInspector label="Project setup" panes={panes} />);
+    expect(screen.queryByRole('tablist')).toBeNull();
+    for (const body of ['source body', 'text body', 'cast body'])
+      expect(screen.getByText(body)).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Cast' })).toBeTruthy();
+    expect(screen.queryByRole('navigation')).toBeNull();
+    expect(screen.getByRole('group', { name: 'Project setup' })).toBeTruthy();
+    // The guide asking for a pane scrolls to it.
+    act(() => openDubInspector('cast'));
+    expect(scrolled).toEqual(['cast']);
+    act(() => openDubInspector('source'));
+    expect(scrolled).toEqual(['cast', 'source']);
+  } finally {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  }
+});
+
+// A stacked pane already names itself, so a section with the same title must
+// not say it again; tabs show no pane heading, so there the section keeps it.
+it('never repeats a stacked pane title in its first section', () => {
+  const titled: DubInspectorPane[] = [
+    {
+      ...panes[0],
+      content: (
+        <>
+          <DubInspectorSection title="Prepare source">
+            <p>rows</p>
+          </DubInspectorSection>
+          <DubInspectorSection title="Advanced">
+            <p>more</p>
+          </DubInspectorSection>
+        </>
+      ),
+    },
+  ];
+  const tall = (matches: boolean) =>
+    vi.stubGlobal('matchMedia', () => ({
+      matches,
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+  try {
+    tall(true);
+    const { unmount } = render(<DubInspector label="Project setup" panes={titled} />);
+    expect(screen.getAllByText('Prepare source')).toHaveLength(1);
+    expect(screen.getByText('Advanced')).toBeVisible();
+    unmount();
+    tall(false);
+    render(<DubInspector label="Project setup" panes={titled} />);
+    expect(screen.getByRole('heading', { name: 'Prepare source' })).toBeTruthy();
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
+it('keeps every pane mounted, with its unsaved input, when the window crosses the stacked height', () => {
+  let tall = false;
+  const listeners = new Set<() => void>();
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    get matches() {
+      return tall && query === '(min-height: 60rem)';
+    },
+    addEventListener: (_: string, listener: () => void) => listeners.add(listener),
+    removeEventListener: (_: string, listener: () => void) => listeners.delete(listener),
+  }));
+  try {
+    const withDraft: DubInspectorPane[] = [
+      ...panes,
+      {
+        id: 'timing',
+        icon: FilmIcon,
+        label: 'Link',
+        title: 'Link',
+        content: <input aria-label="Video link" defaultValue="" />,
+      },
+    ];
+    render(<DubInspector label="Project setup" panes={withDraft} />);
+    const link = screen.getByLabelText('Video link') as HTMLInputElement;
+    fireEvent.change(link, { target: { value: 'https://example.com/clip' } });
+    act(() => {
+      tall = true;
+      listeners.forEach((listener) => listener());
+    });
+    // The same field, still holding the half-typed link, now in the stacked layout.
+    expect(screen.getByRole('group', { name: 'Project setup' })).toBeTruthy();
+    expect(screen.getByLabelText('Video link')).toBe(link);
+    expect(link.value).toBe('https://example.com/clip');
+  } finally {
+    vi.unstubAllGlobals();
+  }
 });
