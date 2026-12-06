@@ -1,6 +1,7 @@
 import { expect, it } from 'vitest';
 import { segmentAuditionRequest, speechPreviewKey } from './dub-speech-preview';
 import { dubGenerationKey } from './dub-generation-request';
+import { dubSession, editDubCueText } from './dub-session';
 import type { DubSession } from './dub-session';
 
 const segment = {
@@ -55,5 +56,16 @@ it('keeps audio ready when only edge whitespace changes (#4617)', () => {
   expect(speechPreviewKey(changed, session)).not.toBe(speechPreviewKey(segment, session));
   expect(dubGenerationKey({ ...session, segments: [changed] }, 'English', 'en')).not.toBe(
     dubGenerationKey(session, 'English', 'en'),
+  );
+});
+
+it('keeps an imported cue current after typing an edge space (#4617)', () => {
+  const source = { id: 'c1', text: 'Hello' };
+  const imported = { ...segment, cue_source_id: 'c1', srt_source: source };
+  const before = { ...dubSession.state, ...session, segments: [imported] } as unknown as DubSession;
+  dubSession.setState(() => before);
+  editDubCueText('a', 'Hello ');
+  expect(dubGenerationKey(dubSession.state, 'English', 'en')).toBe(
+    dubGenerationKey(before, 'English', 'en'),
   );
 });

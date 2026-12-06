@@ -429,7 +429,7 @@ def vouch_cue_source(row: dict, text: str, cue_source_id: str | None) -> str | N
     for key in CUE_SOURCE_FIELDS:
         source = row.get(key)
         if (isinstance(source, dict) and cue_source_id and source.get("id") == cue_source_id
-                and source.get("text") == text):
+                and str(source.get("text") or "").strip() == (text or "").strip()):
             vouched = cue_source_id
     if vouched:
         row[CUE_SOURCE_ID] = vouched

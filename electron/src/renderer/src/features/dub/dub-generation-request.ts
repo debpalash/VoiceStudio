@@ -67,8 +67,16 @@ export function dubGenerationKey(
   code: string,
   options: DubGenerationOptions = {},
 ) {
-  const request = dubGenerationRequest(session, language, code, options);
   // A space typed at the edge of a line is not new speech.
+  const request = dubGenerationRequest(
+    {
+      ...session,
+      segments: session.segments.map((segment) => ({ ...segment, text: segment.text.trim() })),
+    },
+    language,
+    code,
+    options,
+  );
   const text = JSON.stringify(
     session.narration?.enabled || session.subtitleOnly ? { timing_contract: 2, request } : request,
     (key, value) => (key === 'text' && typeof value === 'string' ? value.trim() : value),
