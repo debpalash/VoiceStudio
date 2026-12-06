@@ -15,6 +15,7 @@ import { DubSourcePanelSlot } from './dub-source-panel-slot';
 import { DubInspectorSlot } from './dub-inspector-slot';
 import { DubWorkflowSlot } from './dub-workflow-slot';
 import { DubActionsSlot } from './dub-actions-slot';
+import { resetForOpenedProject } from './dub-project-opened';
 
 /** The open dub; Dubbing is rebuilt if this changed while you were elsewhere. */
 const openDub = () => `${dubSession.state.jobId ?? ''}|${dubSession.state.project?.id ?? ''}`;
@@ -34,9 +35,6 @@ export function DubPage() {
     setNewProjectOpen,
     savingBeforeNew,
     setSavingBeforeNew,
-    sidebarView,
-    setSidebarView,
-    setPaneChoice,
     launchControlsCollapsed,
     setLaunchControlsCollapsed,
     languageGuide,
@@ -53,8 +51,6 @@ export function DubPage() {
     target,
     code,
     localSource,
-    setLocalSource,
-    setPreviewChoice,
     segmentPreview,
     setSegmentPreview,
     previewingSegmentId,
@@ -77,9 +73,7 @@ export function DubPage() {
     projectSetupToggle,
     switchProjectToggle,
     previewPlayer,
-    previewHandoff,
     pendingCueRange,
-    previewPosition,
     audioOnlyPreview,
     setAudioOnlyPreview,
     setDismissedCheckpoints,
@@ -148,8 +142,6 @@ export function DubPage() {
     stage,
     startUpload,
     clearAuditions,
-    cancelVerification,
-    clearCueSelection,
     issueSeverities,
     readySpeechIds,
     previewDubSegment,
@@ -167,7 +159,6 @@ export function DubPage() {
     landing,
     projectLocked,
     startNewProject,
-    projectListOpen,
     projectName,
     actionsInSetup,
   } = model;
@@ -191,7 +182,7 @@ export function DubPage() {
           navigate={navigate}
           newProjectOpen={newProjectOpen}
           profiles={profiles}
-          projectListOpen={projectListOpen}
+          onProjectOpened={() => resetForOpenedProject(model)}
           projectLocked={projectLocked}
           projectName={projectName}
           projectSetupToggle={projectSetupToggle}
@@ -201,10 +192,8 @@ export function DubPage() {
           setNewProjectOpen={setNewProjectOpen}
           setSavingBeforeNew={setSavingBeforeNew}
           setSidebarCollapsed={setSidebarCollapsed}
-          setSidebarView={setSidebarView}
           setStoryOpen={setStoryOpen}
           sidebarCollapsed={sidebarCollapsed}
-          sidebarView={sidebarView}
           startNewProject={startNewProject}
           storyFromDub={storyFromDub}
           storyOccupied={storyOccupied}
@@ -219,10 +208,7 @@ export function DubPage() {
           argosPacks={argosPacks}
           audioOnlyPreview={audioOnlyPreview}
           busy={busy}
-          cancelVerification={cancelVerification}
           capturePreviewPosition={capturePreviewPosition}
-          clearAuditions={clearAuditions}
-          clearCueSelection={clearCueSelection}
           code={code}
           completePublication={completePublication}
           completeRevision={completeRevision}
@@ -238,30 +224,15 @@ export function DubPage() {
           languageGuide={languageGuide}
           launchControlsCollapsed={launchControlsCollapsed}
           missingArgosPacks={missingArgosPacks}
-          pendingCueRange={pendingCueRange}
-          playbackSource={playbackSource}
-          previewHandoff={previewHandoff}
           previewMix={previewMix}
-          previewPosition={previewPosition}
           profiles={profiles}
           provider={provider}
           queryClient={queryClient}
-          sampleDownloadAbort={sampleDownloadAbort}
           session={session}
           setAudioOnlyPreview={setAudioOnlyPreview}
-          setGenerationReview={setGenerationReview}
-          setGlossaryCount={setGlossaryCount}
-          setGlossaryOpen={setGlossaryOpen}
-          setLocalSource={setLocalSource}
-          setPaneChoice={setPaneChoice}
-          setPasteTranslationOpen={setPasteTranslationOpen}
-          setPreviewChoice={setPreviewChoice}
-          setSidebarView={setSidebarView}
           sidebarCollapsed={sidebarCollapsed}
-          sidebarView={sidebarView}
           source={source}
           sourcePanel={<DubSourcePanelSlot model={model} />}
-          switchProjectToggle={switchProjectToggle}
           voiceGuide={voiceGuide}
           workflow={<DubWorkflowSlot model={model} />}
         />

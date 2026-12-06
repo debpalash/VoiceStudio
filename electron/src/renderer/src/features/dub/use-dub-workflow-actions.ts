@@ -50,7 +50,6 @@ export interface DubWorkflowActionsInput {
     } | null>
   >;
   effectiveTts: string;
-  setSidebarView: Dispatch<SetStateAction<'controls' | 'library'>>;
   setSidebarCollapsed: (collapsed: boolean) => void;
   setGuideDestination: Dispatch<SetStateAction<DubGuideStep | null>>;
   guideDestination: DubGuideStep | null;
@@ -72,7 +71,6 @@ export interface DubWorkflowActionsInput {
   /** With a preview monitor, export opens from its Export button; without one, from a sidebar pane. */
   hasMonitor: boolean;
   mainScroll: RefObject<HTMLDivElement | null>;
-  sidebarView: 'controls' | 'library';
   sidebarCollapsed: boolean;
 }
 
@@ -97,7 +95,6 @@ export function useDubWorkflowActions({
   busy,
   setGenerationReview,
   effectiveTts,
-  setSidebarView,
   setSidebarCollapsed,
   setGuideDestination,
   guideDestination,
@@ -108,7 +105,6 @@ export function useDubWorkflowActions({
   exportGuide,
   hasMonitor,
   mainScroll,
-  sidebarView,
   sidebarCollapsed,
 }: DubWorkflowActionsInput) {
   const translateTargets = async (forceAgent = false) => {
@@ -179,7 +175,6 @@ export function useDubWorkflowActions({
       return;
     }
     openDubInspector('export');
-    setSidebarView('controls');
     setSidebarCollapsed(false);
     setGuideDestination('export');
   };
@@ -192,7 +187,6 @@ export function useDubWorkflowActions({
       openExport();
       return;
     }
-    setSidebarView('controls');
     setSidebarCollapsed(false);
     // Open the step's inspector pane in the same render, so the scroll below finds it visible.
     const pane = GUIDE_PANES[step];
@@ -219,7 +213,7 @@ export function useDubWorkflowActions({
     if (destination === 'text') mainScroll.current?.scrollTo({ top: 0, behavior: 'smooth' });
     element?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     setGuideDestination(null);
-  }, [guideDestination, guide.voiceReady, guide.scriptReady, sidebarView, sidebarCollapsed]);
+  }, [guideDestination, guide.voiceReady, guide.scriptReady, sidebarCollapsed]);
   return {
     translateTargets,
     installArgosLanguagePacks,

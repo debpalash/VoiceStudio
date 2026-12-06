@@ -178,8 +178,8 @@ try {
   await page.getByRole('button', { name: 'Legacy project', exact: true }).click();
   await page.getByRole('button', { name: 'Confirm', exact: true }).click();
   await page.waitForURL('**/#/dub');
-  // The project bar opens the saved projects pane, including its save form.
-  const pane = page.locator('[data-slot=secondary-sidebar]');
+  // The project title drops down the saved projects, including the save form.
+  const pane = page.locator('[data-slot=dub-project-switcher]');
   const switchProject = page.getByRole('button', { name: 'Switch project', exact: true });
   const openSaveForm = async () => {
     if ((await switchProject.getAttribute('aria-expanded')) !== 'true') await switchProject.click();
@@ -193,6 +193,10 @@ try {
     .getByRole('button', { name: 'Save', exact: true })
     .click();
   await pane.getByRole('button', { name: /^Renamed project/ }).waitFor();
+  if (process.env.VOICESTUDIO_SWITCHER_SCREENSHOT) {
+    await page.waitForTimeout(300);
+    await page.screenshot({ path: process.env.VOICESTUDIO_SWITCHER_SCREENSHOT });
+  }
   assert.equal(writes, 1);
   assert.equal(row.state.preserveBg, false);
   await page.reload();

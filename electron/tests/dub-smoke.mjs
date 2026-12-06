@@ -473,22 +473,19 @@ try {
       );
     });
     // A full-screen 1440p/4K window: the picture column widens to use the
-    // height while the script keeps 38rem and its full height, and the project
-    // list fills the bottom of the setup sidebar.
+    // height while the script keeps 38rem and its full height.
     await page.setViewportSize({ width: 2560, height: 1440 });
     await page.waitForFunction(() => {
       const layout = document.querySelector('.dub-workspace-layout[data-split]');
       const monitor = layout?.querySelector(':scope > [data-slot="dub-monitor"]');
       const script = layout?.querySelector('.dub-script-pane');
-      const projects = document.querySelector('[data-slot="dub-projects-below"]');
-      if (!layout || !monitor || !script || !projects) return false;
+      if (!layout || !monitor || !script) return false;
       const box = (node) => node.getBoundingClientRect();
       const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
       return (
         box(monitor).width > box(layout).width * 0.6 &&
         box(script).width >= 38 * rem - 2 &&
-        box(script).height > box(layout).height * 0.75 &&
-        box(projects).height >= 280
+        box(script).height > box(layout).height * 0.75
       );
     });
     if (process.env.VOICESTUDIO_WIDE_SCREENSHOT)

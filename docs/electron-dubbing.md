@@ -7,8 +7,10 @@
 ## Start a dub
 
 Open **Dubbing**. The title bar shows the current project beside the page name.
-Select the project name (**Switch project**) to open the saved dubbing projects.
-Choose a project and confirm to return to its editor. **+** (**New project**)
+Select the project name (**Switch project**) to drop down the saved dubbing projects:
+save the current one, search, open or delete. Choose a project and confirm to return to
+its editor; the dropdown closes and focus returns to the project name. The setup sidebar
+holds only project setup. **+** (**New project**)
 opens a clean import workspace. On narrow windows, title bar actions show as icons.
 If a dub is open, choose **Save and start new** to keep it in the project list,
 or **Start without saving** to discard the current draft. If you leave Dubbing
@@ -946,7 +948,7 @@ transcript at least 38rem wide and full height. Dragging the divider picks a
 width instead; double-click it or press Home to return to the fitted width.
 When the window is at least 60rem tall, the Project setup inspector shows every
 pane stacked (Source, Text, Cast, Timing, Voice) beside an icon rail that
-jumps to a section and marks the one in view, and the project list follows them. Each
+jumps to a section and marks the one in view. Each
 stacked pane names itself once, so a first section with the same title drops its
 repeated heading;
 shorter windows keep the tab bar with one pane at a time. **Edit** below
@@ -1023,7 +1025,7 @@ cues. Requests whose source-linked windows differ from the original SRT or overl
 are rejected before synthesis. JSON script exports use version 2 with the fixed
 window timing contract.
 
-The Dub sidebar’s project list now has a visible delete action per saved project,
+The project dropdown’s list has a visible delete action per saved project,
 with confirmation, running-job protection, double-submit protection and retry on
 failure. This removes the saved project record only; media, voice profiles and
 rendered audio remain. Deleting an open saved record detaches its ID while leaving

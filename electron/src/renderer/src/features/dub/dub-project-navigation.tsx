@@ -6,6 +6,7 @@ import type { Profile } from '@/lib/api/types';
 import type { DubSession } from './dub-session';
 import { dubInputSelection } from './dub-input-selection';
 import { DubSaveProject } from './dub-save-project';
+import { DubProjectSwitcher } from './dub-project-switcher';
 import {
   Dialog,
   DialogContent,
@@ -16,13 +17,7 @@ import {
 } from '@/components/ui/dialog';
 import { ConfirmDialog } from '../clone/confirm-dialog';
 import { useTranslation } from 'react-i18next';
-import {
-  ChevronDownIcon,
-  AudioLinesIcon,
-  PlusIcon,
-  SlidersHorizontalIcon,
-  FolderOpenIcon,
-} from 'lucide-react';
+import { AudioLinesIcon, PlusIcon, SlidersHorizontalIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 export interface DubProjectNavigationProps {
@@ -33,7 +28,7 @@ export interface DubProjectNavigationProps {
   navigate: ReturnType<typeof useNavigate>;
   newProjectOpen: boolean;
   profiles: UseQueryResult<Profile[]>;
-  projectListOpen: boolean;
+  onProjectOpened: () => void;
   projectLocked: boolean;
   projectName: string;
   projectSetupToggle: RefObject<HTMLButtonElement | null>;
@@ -43,10 +38,8 @@ export interface DubProjectNavigationProps {
   setNewProjectOpen: Dispatch<SetStateAction<boolean>>;
   setSavingBeforeNew: Dispatch<SetStateAction<boolean>>;
   setSidebarCollapsed: (collapsed: boolean) => void;
-  setSidebarView: Dispatch<SetStateAction<'controls' | 'library'>>;
   setStoryOpen: Dispatch<SetStateAction<boolean>>;
   sidebarCollapsed: boolean;
-  sidebarView: 'controls' | 'library';
   startNewProject: () => void;
   storyFromDub: boolean;
   storyOccupied: boolean;
@@ -61,7 +54,7 @@ export function DubProjectNavigation({
   longform,
   newProjectOpen,
   profiles,
-  projectListOpen,
+  onProjectOpened,
   projectLocked,
   projectName,
   projectSetupToggle,
@@ -71,10 +64,8 @@ export function DubProjectNavigation({
   setNewProjectOpen,
   setSavingBeforeNew,
   setSidebarCollapsed,
-  setSidebarView,
   setStoryOpen,
   sidebarCollapsed,
-  sidebarView,
   startNewProject,
   storyFromDub,
   storyOccupied,
@@ -82,8 +73,7 @@ export function DubProjectNavigation({
   switchProjectToggle,
 }: DubProjectNavigationProps) {
   const { t } = useTranslation();
-  const setupOpen =
-    sidebarView === 'controls' && !(landing ? launchControlsCollapsed : sidebarCollapsed);
+  const setupOpen = !(landing ? launchControlsCollapsed : sidebarCollapsed);
   return (
     <>
       {/* Sits in the title bar beside the page title, so the editor gets the full height. */}
@@ -99,43 +89,17 @@ export function DubProjectNavigation({
           onClick={() => {
             if (landing) setLaunchControlsCollapsed(setupOpen);
             else setSidebarCollapsed(setupOpen);
-            setSidebarView('controls');
           }}
         >
           <SlidersHorizontalIcon />
           <span className="@max-5xl:sr-only">{t('dub.project_setup')}</span>
         </Button>
         <div className="flex min-w-0 items-center gap-1">
-          <Button
-            ref={switchProjectToggle}
-            size="sm"
-            variant="ghost"
-            className="min-w-0 shrink overflow-hidden"
-            aria-label={t('projectActions.switch')}
-            aria-description={projectName || undefined}
-            title={t('projectActions.switch')}
-            aria-expanded={projectListOpen}
-            onClick={() => {
-              if (projectListOpen) {
-                setSidebarView('controls');
-                if (landing) setLaunchControlsCollapsed(true);
-                return;
-              }
-              setSidebarView('library');
-              if (landing) setLaunchControlsCollapsed(false);
-              else setSidebarCollapsed(false);
-            }}
-          >
-            <FolderOpenIcon />
-            {projectName ? (
-              <span title={projectName} className="max-w-[18rem] min-w-0 truncate font-medium">
-                {projectName}
-              </span>
-            ) : (
-              <span className="truncate @max-3xl:sr-only">{t('projectActions.switch')}</span>
-            )}
-            <ChevronDownIcon />
-          </Button>
+          <DubProjectSwitcher
+            projectName={projectName}
+            triggerRef={switchProjectToggle}
+            onOpened={onProjectOpened}
+          />
           <Button
             size="icon-sm"
             variant="ghost"

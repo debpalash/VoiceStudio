@@ -1,7 +1,8 @@
 # Saved dubbing projects
 
-The Dubbing sidebar Projects tab lists saved projects with a visible trash
-button. Deletion asks for confirmation and initially focuses Cancel. It waits
+The project title in the Dubbing title bar drops down the saved projects (with
+the save form and, past eight projects, a search field), each with a visible
+trash button. Deletion asks for confirmation and initially focuses Cancel. It waits
 while a dubbing/rendering task or project load is active and prevents duplicate
 submissions. A failed request retains the dialog for retry.
 

@@ -2,11 +2,9 @@ import { type Dispatch, type ReactNode, type RefObject, type SetStateAction } fr
 import type { QueryClient, UseQueryResult } from '@tanstack/react-query';
 import type { Profile } from '@/lib/api/types';
 import type { TranslationEngine } from '@/features/settings/translation-settings';
-import type { DubSegment, DubSession } from './dub-session';
+import type { DubSession } from './dub-session';
 import type { ArgosPackStatus } from './argos-packs';
 import { type DubGuideStep } from './dub-project-guide';
-import type { DubGenerationOptions } from './dub-generation-request';
-import { DubProjects } from './dub-projects';
 import { SecondarySidebar } from '@/components/workspace-sidebar';
 import { DubExportContent } from './dub-export-popover';
 import { DubTranslationPanel } from './dub-translation-panel';
@@ -24,11 +22,7 @@ import {
 import { castSpeakers } from '@shared/utils/segments';
 import { DubInspector, useInspectorFollowsGuide } from './dub-inspector';
 import { DubVoiceControls } from './dub-voice-controls';
-import { resetPlaybackClock } from '@/lib/audio/playback-clock';
 import { assignDubSpeakerProfile } from './dub-session';
-import { useMediaQuery } from '@/hooks/use-media-query';
-
-const PROJECTS_BELOW_QUERY = '(min-height: 60rem)';
 
 export interface DubSetupSidebarProps {
   actions: ReactNode;
@@ -36,10 +30,7 @@ export interface DubSetupSidebarProps {
   argosPacks: UseQueryResult<ArgosPackStatus, Error>;
   audioOnlyPreview: boolean;
   busy: boolean;
-  cancelVerification: () => void;
   capturePreviewPosition: (stopAudition?: boolean) => void;
-  clearAuditions: () => void;
-  clearCueSelection: () => void;
   code: string | undefined;
   completePublication: string | undefined;
   completeRevision: string;
@@ -65,38 +56,15 @@ export interface DubSetupSidebarProps {
   languageGuide: RefObject<HTMLDivElement | null>;
   launchControlsCollapsed: boolean;
   missingArgosPacks: { source_lang: string; target_lang: string; installed: boolean }[];
-  pendingCueRange: RefObject<{ cueId: string; track: string; seekId: number } | null>;
-  playbackSource: string;
-  previewHandoff: RefObject<{ time: number; play: boolean; seekId: number } | null>;
   previewMix: string;
-  previewPosition: RefObject<{ source: string; url: string; time: number; play: boolean } | null>;
   profiles: UseQueryResult<Profile[]>;
   provider: TranslationEngine | undefined;
   queryClient: QueryClient;
-  sampleDownloadAbort: RefObject<AbortController | null>;
   session: DubSession;
   setAudioOnlyPreview: Dispatch<SetStateAction<boolean>>;
-  setGenerationReview: Dispatch<
-    SetStateAction<{
-      options: DubGenerationOptions;
-      segments?: DubSegment[] | undefined;
-      effectiveTts?: string | undefined;
-    } | null>
-  >;
-  setGlossaryCount: Dispatch<SetStateAction<number>>;
-  setGlossaryOpen: Dispatch<SetStateAction<boolean>>;
-  setLocalSource: Dispatch<
-    SetStateAction<{ name: string; size: number; url?: string | undefined } | null>
-  >;
-  setPaneChoice: Dispatch<SetStateAction<{ jobId: string | null; collapsed: boolean } | undefined>>;
-  setPasteTranslationOpen: Dispatch<SetStateAction<boolean>>;
-  setPreviewChoice: Dispatch<SetStateAction<{ job: string | null; track: string } | undefined>>;
-  setSidebarView: Dispatch<SetStateAction<'controls' | 'library'>>;
   sidebarCollapsed: boolean;
-  sidebarView: 'controls' | 'library';
   source: string;
   sourcePanel: ReactNode;
-  switchProjectToggle: RefObject<HTMLButtonElement | null>;
   voiceGuide: RefObject<HTMLDivElement | null>;
   workflow: ReactNode;
 }
@@ -107,10 +75,7 @@ export function DubSetupSidebar({
   argosPacks,
   audioOnlyPreview,
   busy,
-  cancelVerification,
   capturePreviewPosition,
-  clearAuditions,
-  clearCueSelection,
   code,
   completePublication,
   completeRevision,
@@ -125,29 +90,14 @@ export function DubSetupSidebar({
   languageGuide,
   launchControlsCollapsed,
   missingArgosPacks,
-  pendingCueRange,
-  playbackSource,
-  previewHandoff,
   previewMix,
-  previewPosition,
   profiles,
   provider,
   queryClient,
-  sampleDownloadAbort,
   session,
   setAudioOnlyPreview,
-  setGenerationReview,
-  setGlossaryCount,
-  setGlossaryOpen,
-  setLocalSource,
-  setPaneChoice,
-  setPasteTranslationOpen,
-  setPreviewChoice,
-  setSidebarView,
   sidebarCollapsed,
-  sidebarView,
   sourcePanel,
-  switchProjectToggle,
   voiceGuide,
   workflow,
 }: DubSetupSidebarProps) {
@@ -155,28 +105,6 @@ export function DubSetupSidebar({
   const locked = busy || Boolean(session.recovery);
   const speakers = castSpeakers(session.segments).length;
   useInspectorFollowsGuide(guide.nextStep, guide.running);
-  // A tall sidebar has room below the setup panes: the project list lives there.
-  const projectsBelow = useMediaQuery(PROJECTS_BELOW_QUERY) && !landing;
-  const projectOpened = () => {
-    sampleDownloadAbort.current?.abort();
-    cancelVerification();
-    clearCueSelection();
-    clearAuditions();
-    setPasteTranslationOpen(false);
-    setGlossaryOpen(false);
-    setGlossaryCount(0);
-    setGenerationReview(null);
-    previewHandoff.current = null;
-    pendingCueRange.current = null;
-    previewPosition.current = null;
-    resetPlaybackClock(playbackSource);
-    setLocalSource(null);
-    setPreviewChoice(undefined);
-    setAudioOnlyPreview(false);
-    setSidebarView('controls');
-    setPaneChoice(undefined);
-    requestAnimationFrame(() => switchProjectToggle.current?.focus());
-  };
   return (
     <SecondarySidebar
       title={t('dubWorkspace.title')}
@@ -184,10 +112,7 @@ export function DubSetupSidebar({
       size="wide"
       variant="controls"
       headless
-      view={sidebarView}
       collapsed={landing ? launchControlsCollapsed : sidebarCollapsed}
-      library={(active) => <DubProjects active={active} onOpened={projectOpened} />}
-      libraryLabel={t('projects.title')}
       // The guide's header runs to the pane's edges, level with the headers beside it.
       className="flex flex-col gap-2 [&>nav:first-child]:-mx-3.5 [&>nav:first-child]:-mt-3.5"
     >
@@ -309,18 +234,6 @@ export function DubSetupSidebar({
         >
           {actions}
         </div>
-      )}
-      {projectsBelow && (
-        <section
-          data-slot="dub-projects-below"
-          aria-label={t('projects.title')}
-          className="-mx-3.5 -mb-3.5 mt-2 flex min-h-[18rem] flex-1 flex-col border-t border-border/60"
-        >
-          <h3 className="px-3.5 pt-3 text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground">
-            {t('projects.title')}
-          </h3>
-          <DubProjects active={sidebarView === 'controls'} onOpened={projectOpened} />
-        </section>
       )}
     </SecondarySidebar>
   );

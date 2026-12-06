@@ -7,7 +7,6 @@ export function DubWorkflowSlot({ model }: { model: DubPageModel }) {
   const {
     session,
     playbackSource,
-    setSidebarView,
     target,
     code,
     readinessMessage,
@@ -38,7 +37,6 @@ export function DubWorkflowSlot({ model }: { model: DubPageModel }) {
         key={playbackSource}
         onLocate={openCueOptions}
         onUseCaptions={() => {
-          setSidebarView('controls');
           setSidebarCollapsed(false);
         }}
         session={session}
