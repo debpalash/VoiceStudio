@@ -1018,7 +1018,8 @@ a narrow editor keeps the picture at the full width of the frame, up to 40% of
 the editor.
 When the window is at least 60rem tall, the Project setup inspector shows every
 pane stacked (Source, Text, Cast, Timing, Voice) under its own heading; the
-guide's steps above them jump to a pane. Each
+guide's steps above them jump to a pane. The guide (the next step and the five
+steps) stays at the top of Project setup while the panes scroll underneath it. Each
 stacked pane names itself once, so a first section with the same title drops its
 repeated heading;
 shorter windows keep the tab bar with one pane at a time. **Edit** below

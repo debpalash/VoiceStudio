@@ -134,7 +134,9 @@ export function DubProjectGuide({
   return (
     <nav
       aria-label={t('dub.guide_title')}
-      className="@container/guide shrink-0 border-b border-border/50 bg-muted/10 pb-3"
+      data-slot="dub-guide"
+      // Opaque, so setup scrolling under it never shows through when it sticks.
+      className="@container/guide shrink-0 border-b border-border/50 bg-[color-mix(in_oklab,var(--muted)_10%,var(--background))] pb-3"
     >
       {/* The same height as the Preview and Transcript headers beside it. */}
       <div

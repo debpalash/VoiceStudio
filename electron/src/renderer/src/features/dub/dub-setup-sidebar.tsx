@@ -119,8 +119,9 @@ export function DubSetupSidebar({
       headless
       docked={docked}
       collapsed={landing ? launchControlsCollapsed : sidebarCollapsed}
-      // The guide's header runs to the pane's edges, level with the headers beside it.
-      className="flex flex-col gap-2 [&>nav:first-child]:-mx-3.5 [&>nav:first-child]:-mt-3.5"
+      // The guide's header runs to the pane's edges, level with the headers beside it,
+      // and stays at the top while the setup below it scrolls underneath.
+      className="flex flex-col gap-2 ![scroll-padding-top:9rem] [&>nav:first-child]:sticky [&>nav:first-child]:-top-3.5 [&>nav:first-child]:z-10 [&>nav:first-child]:-mx-3.5 [&>nav:first-child]:-mt-3.5"
     >
       {hasMonitor && workflow}
       <DubInspector

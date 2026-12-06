@@ -527,6 +527,20 @@ try {
     // The cast is a panel of its own, so setup no longer has a Cast tab.
     assert.equal(await page.locator('[data-dock-panel="setup"] [data-slot="dub-cast"]').count(), 0);
     await page.locator('[data-dock-panel="cast"] [data-slot="dub-cast"]').waitFor();
+    // The guide stays at the top of setup while the panes scroll underneath it.
+    const guideTop = await page.evaluate(() => {
+      const guide = document.querySelector('[data-dock-panel="setup"] [data-slot="dub-guide"]');
+      const scroller = guide.parentElement;
+      const spacer = scroller.appendChild(document.createElement('div'));
+      spacer.style.cssText = 'flex: none; height: 2000px';
+      scroller.scrollTop = 600;
+      const top = guide.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
+      const scrolled = scroller.scrollTop > 0;
+      spacer.remove();
+      scroller.scrollTop = 0;
+      return { top, scrolled };
+    });
+    assert.ok(guideTop.scrolled && Math.abs(guideTop.top) <= 1, `the guide stays on top (${guideTop.top})`);
     // A gutter resizes the panels on each side, from the keyboard too.
     const before = await box('review');
     const gutter = slot('review').locator('xpath=../preceding-sibling::*[@data-slot="dock-gutter"][1]');
