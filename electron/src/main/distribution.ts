@@ -34,10 +34,6 @@ export function updateConfigPresent(
   return !resourcesPath || existsSync(join(resourcesPath, 'app-update.yml'));
 }
 
-/**
- * Facts that decide whether electron-updater may install a downloaded `.deb`.
- * Its Debian installer elevates `apt-get install -f -y` through pkexec.
- */
 export interface LinuxDebHost {
   platform: NodeJS.Platform;
   appImage?: string;
@@ -62,7 +58,6 @@ function fileExists(path: string, exists: (path: string) => boolean): boolean {
   }
 }
 
-/** `ID` or `ID_LIKE` names debian or ubuntu, which covers Ubuntu derivatives. */
 function debianFamilyOsRelease(text: string): boolean {
   const ids = new Set<string>();
   for (const line of text.split('\n')) {

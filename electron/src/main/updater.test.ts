@@ -14,8 +14,6 @@ const mocks = vi.hoisted(() => {
     writeFileSync: vi.fn((_path: string, data: string) => {
       disk.file = data;
     }),
-    // Host files the updater consults (apt-get, /etc/debian_version). Default
-    // is a Debian-family machine where apt updates still apply.
     existsSync: vi.fn((_path: string) => true),
   };
   const autoUpdater = {
