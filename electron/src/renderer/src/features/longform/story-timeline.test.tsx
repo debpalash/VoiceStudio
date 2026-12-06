@@ -536,3 +536,12 @@ it('does not move a failed mark when a silent line and a heading are deleted', (
     ]),
   ]).toEqual(['beta']);
 });
+
+it('keeps measured timing for a render saved before silent lines were marked', () => {
+  const lines = [line('a', words(20)), line('p', '…')];
+  const render = {
+    script: storyTimingKey(lines, 1).replaceAll('~', ''),
+    chapters: [{ title: 'Story', status: 'done', duration_s: 100 }],
+  };
+  expect(storyTimeline(lines, 1, render).measured).toBe(true);
+});

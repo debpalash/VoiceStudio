@@ -257,7 +257,10 @@ export function storyTimeline(
   // one with no saved key (resumed, or from before keys existed) can't prove
   // it matches, so only a matching key lets real durations in.
   const sameScript =
-    !!render?.script && render.script === storyTimingKey(lines, globalSpeed, render.voices);
+    !!render?.script &&
+    // Renders saved before silent lines were marked have the same lines.
+    render.script.replaceAll(SILENT_MARK, '') ===
+      storyTimingKey(lines, globalSpeed, render.voices).replaceAll(SILENT_MARK, '');
   const chapters = sameScript ? (render?.chapters ?? []) : [];
   // A failed chapter is missing from the audio: its lines take no time.
   const failed = chapters.map((chapter) => chapter.status === 'failed');
