@@ -98,7 +98,12 @@ export function DubTranslateButton({
     [!session.segments.length, t('disabledReason.segments_required')],
     [!code, t('disabledReason.language_required')],
     [usingAgent && !agentReady && !agentLoading, t('dub.no_local_agents')],
-    [!usingAgent && !translationReady, t('disabledReason.translation_not_ready')],
+    // Without a local CLI the agent runs through the configured translation
+    // engine, so that engine must be ready too, as for every engine translation.
+    [
+      (!usingAgent || !selectedTranslationAgent) && !translationReady,
+      t('disabledReason.translation_not_ready'),
+    ],
   ]);
   const Icon = usingAgent ? WandSparklesIcon : LanguagesIcon;
   const verb = t(
@@ -233,7 +238,8 @@ export function DubTranslateButton({
           <Button
             data-slot="translate-with-agent"
             size={size}
-            disabled={Boolean(reason) || busy || (usingAgent && agentLoading)}
+            // A translator switch still in flight would translate with the old one.
+            disabled={Boolean(reason) || busy || selection.busy || (usingAgent && agentLoading)}
             aria-describedby={describedBy}
             aria-label={`${verb}, ${translator}`}
             className="rounded-l-none"
