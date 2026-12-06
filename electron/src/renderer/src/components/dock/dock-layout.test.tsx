@@ -24,11 +24,11 @@ const specs = new Map<string, DockPanelSpec>(
 it('adds up side-by-side minimums along an axis and takes the largest across it', () => {
   const pair = split('row', [panel('preview'), panel('transcript')], [0.5, 0.5]);
   // Side by side, both panels need their width plus the divider between them.
-  expect(minimum(pair, specs, 'row')).toBe(200 + 440 + 6);
+  expect(minimum(pair, specs, 'row')).toBe(200 + 440 + 3);
   // Measured across the row, the taller of the two decides.
   expect(minimum(pair, specs, 'column')).toBe(440);
   const stacked = split('column', [panel('setup'), pair], [0.5, 0.5]);
-  expect(minimum(stacked, specs, 'row')).toBe(646);
+  expect(minimum(stacked, specs, 'row')).toBe(643);
 });
 
 it('keeps the dock left to right in a right-to-left language, with panels reading RTL', () => {

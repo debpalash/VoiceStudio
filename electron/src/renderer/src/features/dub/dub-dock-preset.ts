@@ -46,7 +46,7 @@ export const presetForAspect = (aspect: number | undefined): DubDockPreset =>
     : 'landscape';
 
 /**
- * Setup with the cast under it on the left. A wide picture spans the middle
+ * The cast with setup under it on the left. A wide picture spans the middle
  * above the script, with Review down the right; a tall one stands beside the
  * script, with Review under it. Panels a workspace lacks are left out.
  */
@@ -64,8 +64,8 @@ export function dubPresetLayout(preset: DubDockPreset, ids: readonly string[]): 
         );
   };
   const side = stack('column', [
-    ['setup', 0.6],
     ['cast', 0.4],
+    ['setup', 0.6],
   ]);
   // The script gets the middle; the picture and Review share the right.
   if (preset === 'script')

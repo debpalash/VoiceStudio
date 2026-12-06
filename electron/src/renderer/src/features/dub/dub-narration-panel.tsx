@@ -117,7 +117,7 @@ export function DubNarrationPanel({
       </Button>
     </DubTip>
   );
-  // One always-visible row in the language pane: a single on/off choice does not need an accordion.
+  // One row in the language pane's Advanced group, which opens by itself while this is on.
   return (
     <section data-slot="dub-narration" className="@container/narration space-y-2">
       {/* A setting row like Dialect above it, not a heading of its own. */}

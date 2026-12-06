@@ -55,14 +55,18 @@ export function DubMonitorCue({
     <section data-slot="dub-monitor-cue" className="flex flex-1 items-center gap-3">
       <div role="status" aria-atomic="true" className="flex items-center gap-3">
         {playingDeleted ? null : (
-          <>
+          // Keyed by line, so each new line slides in as the picture reaches it.
+          <div
+            key={cue.id}
+            className="flex animate-in items-center gap-3 duration-200 fade-in slide-in-from-bottom-1"
+          >
             <h3 className="text-xs font-medium">
               {t('dub.issue_segment', { number: cue.index + 1 })}
             </h3>
             <span className="font-mono text-[11px] tabular-nums text-muted-foreground">
               {segmentTimeLabel(cue.start)} – {segmentTimeLabel(cue.end)}
             </span>
-          </>
+          </div>
         )}
       </div>
       <Button
