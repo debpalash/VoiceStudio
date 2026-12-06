@@ -300,7 +300,7 @@ The transcript toolbar stays above that scroll container, and both transcript
 views share it, so jumping to a line works the same in either. Expanded rows, resized inline notices and dismissed errors
 retain their correct virtualized positions.
 
-The project name in the title bar opens the saved dub projects in the Dubbing pane, newest first; on windows narrower than 64rem, **Project setup**, beside the page name, opens and closes the controls (wider windows always show them as a panel). Selecting a project and confirming opens it in place (it waits while a dub is running); the Projects workspace remains the place to save, rename and delete.
+The project name in the title bar opens the saved dub projects in the Dubbing pane, newest first; **Project setup**, beside the page name, opens and closes the controls. Selecting a project and confirming opens it in place (it waits while a dub is running); the Projects workspace remains the place to save, rename and delete.
 Video previews are written atomically with MP4 fast-start metadata and are
 immutable per generated-track revision. The renderer warms the current target in the
 background, reuses one Vidstack player while switching tracks, preserves the playhead
@@ -462,8 +462,8 @@ and draft reloads. Cancelling Dubbing also terminates the local agent process tr
 Export options open from the preview's **Export** button as a dropdown, with Play,
 the listened check and an Audio only switch for the preview above them; the guide's
 Export step opens it too. Without a preview they sit in the inspector's Export pane.
-Replacing a project's subtitles with **Import .srt** is explained under the Source
-pane's **Advanced** disclosure, which is closed until opened. Formats are icon tiles (file type plus a short name; the full name is
+Replacing a project's subtitles with **Import .srt** is explained in the Advanced
+section's info tip. Formats are icon tiles (file type plus a short name; the full name is
 the tile's label and tooltip). Users can select included video
 tracks and the default track, background mixing, burned subtitles, dual layout and
 karaoke (disabled with dual layout). Audio supports WAV or MP3 with bitrate choice;
@@ -963,8 +963,8 @@ stacks the picture on top at its 16:9 height, up to under half the editor, and
 a narrow editor keeps the picture at the full width of the frame, up to 40% of
 the editor.
 When the window is at least 60rem tall, the Project setup inspector shows every
-pane stacked (Source, Text, Cast, Timing, Voice) under its own heading; the
-guide's steps above them jump to a pane. Each
+pane stacked (Source, Text, Cast, Timing, Voice) beside an icon rail that
+jumps to a section and marks the one in view. Each
 stacked pane names itself once, so a first section with the same title drops its
 repeated heading;
 shorter windows keep the tab bar with one pane at a time. **Edit** below
@@ -972,9 +972,9 @@ the picture focuses the line at the playhead. It skips an interval whose cue
 was deleted from the draft and keeps an active narration script in its own
 language. The monitor and transcript jumps use the selected track's recorded speech timing when
 available. A line beneath the editable source intervals marks fitted playback
-times when they differ. Original playback uses the source cue timing. The Project
-setup panel keeps the source, languages, cast, generation and delivery controls
-in view after rendering (on a narrow window, **Project setup** reopens them). Running work shows progress and **Cancel**
+times when they differ. Original playback uses the source cue timing. **Project setup**
+reopens the source, languages, cast, generation
+and delivery controls after rendering. Running work shows progress and **Cancel**
 below the transcript. The setup pane's audio-only option plays the saved mix
 without building a video preview.
 
@@ -992,7 +992,7 @@ claim to know its local path.
 
 ### Optional natural narration script
 
-It is one always-visible row at the end of the Text pane: **Merge into sentences** with
+It is one always-visible row above the inspector: **Merge into sentences** with
 an info tip, a Compare icon (subtitles beside the script) and an on/off switch;
 there is no accordion. Until target text is ready the switch is unavailable and
 its tooltip says why. After target text is ready, turning the switch on consolidates subtitle
