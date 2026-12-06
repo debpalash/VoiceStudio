@@ -76,7 +76,7 @@ built on that system.
 **Updating from an earlier pin.** VoiceStudio now pins audio.cpp v0.9.7. An
 app-managed v0.9.4 or v0.7.4 runtime keeps working until you click **Install**
 again; installed models are reused as they are, with no re-download. Drama 3
-needs v0.9.4 or newer. If the new runtime fails its device self-check on your
+needs v0.9.3 or newer. If the new runtime fails its device self-check on your
 computer, the install stops with an error that says so and the earlier runtime
 stays in use.
 
@@ -156,7 +156,7 @@ under the app data `audiocpp-dots/` directory.
 ## Fish Audio Drama 3
 
 `audiocpp-drama3` runs Fish Audio Drama 3 on the same runtime. It needs the
-audio.cpp v0.9.4 or newer runtime (an older app-managed runtime reports that it must be
+audio.cpp v0.9.3 or newer runtime (an older app-managed runtime reports that it must be
 reinstalled) and a GPU with about 24 GB of memory; its VRAM floor is 20 GB.
 
 1. Install the runtime as above.
