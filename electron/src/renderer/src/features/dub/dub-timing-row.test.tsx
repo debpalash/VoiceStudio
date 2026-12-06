@@ -92,6 +92,18 @@ it('stops the start edge at the previous line', () => {
   expect(moveResizeDubSegment).toHaveBeenCalledWith('b', { start: 4, end: 9 }, 'start');
 });
 
+it('stops the last line at the end of the recording, dragged or moved', () => {
+  row({ mediaDuration: 10 });
+  fireEvent.pointerDown(edge('end'), { button: 0, clientY: 100, pointerId: 1 });
+  fireEvent.pointerMove(edge('end'), { clientY: 100 + 5 * TIMING_PX_PER_SECOND, pointerId: 1 });
+  fireEvent.pointerUp(edge('end'), { pointerId: 1 });
+  expect(moveResizeDubSegment).toHaveBeenLastCalledWith('b', { start: 6, end: 10 }, 'end');
+  fireEvent.pointerDown(edge('move'), { button: 0, clientY: 100, pointerId: 1 });
+  fireEvent.pointerMove(edge('move'), { clientY: 100 + 5 * TIMING_PX_PER_SECOND, pointerId: 1 });
+  fireEvent.pointerUp(edge('move'), { pointerId: 1 });
+  expect(moveResizeDubSegment).toHaveBeenLastCalledWith('b', { start: 7, end: 10 }, 'move');
+});
+
 it('offers no retiming while the project is busy', () => {
   row({ busy: true });
   expect(document.querySelector('[data-timing-edge]')).toBeNull();

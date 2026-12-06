@@ -136,10 +136,16 @@ export function DubTimingRow({
   const moveDrag = (event: PointerEvent<HTMLSpanElement>) => {
     if (!drag) return;
     const delta = (event.clientY - drag.pointerY) / TIMING_PX_PER_SECOND;
-    const next = clampSegmentEdit(session.segments, index, drag.edge, {
-      start: segment.start + (drag.edge === 'end' ? 0 : delta),
-      end: segment.end + (drag.edge === 'start' ? 0 : delta),
-    });
+    const next = clampSegmentEdit(
+      session.segments,
+      index,
+      drag.edge,
+      {
+        start: segment.start + (drag.edge === 'end' ? 0 : delta),
+        end: segment.end + (drag.edge === 'start' ? 0 : delta),
+      },
+      { duration: mediaDuration || undefined },
+    );
     setDrag({ ...drag, start: next.start, end: next.end });
   };
   const endDrag = (commit: boolean) => {
