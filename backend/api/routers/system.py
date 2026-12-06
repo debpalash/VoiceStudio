@@ -1684,7 +1684,7 @@ async def network_rotate_pin(request: Request):
 
 @router.get("/system/tailscale/status", dependencies=[Depends(reject_cross_site_get)])
 async def tailscale_status():
-    return _tailscale.status()
+    return {**_tailscale.status(), "serve_url": _tailscale.active_url()}
 
 
 @router.post("/system/tailscale/enable")

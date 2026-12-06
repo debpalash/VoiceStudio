@@ -41,6 +41,7 @@ interface NetworkCheck {
 interface TailscaleStatus {
   installed: boolean;
   running: boolean;
+  serve_url?: string;
 }
 
 interface TailscaleResult {
@@ -65,6 +66,8 @@ interface AutoShare {
 }
 
 // Opt-in, default off: the backend stays loopback-only unless a toggle is on.
+// Saves are optimistic and per field, so an out-of-order response for one
+// switch never restores a stale value for the other.
 function AutoShareRow({ field }: { field: keyof AutoShare }) {
   const { t } = useTranslation();
   const client = useQueryClient();
@@ -75,24 +78,45 @@ function AutoShareRow({ field }: { field: keyof AutoShare }) {
   const [busy, setBusy] = useState(false);
   const label = field === 'lan' ? t('sharing.auto_lan') : t('sharing.auto_tailscale');
   const help = field === 'lan' ? t('sharing.auto_lan_help') : t('sharing.auto_tailscale_help');
+  const setField = (value: boolean) =>
+    client.setQueryData<AutoShare>(['auto-share'], (current) =>
+      current ? { ...current, [field]: value } : current,
+    );
   return (
-    <SettingsRow id={`sharing-auto-${field}`} title={label} descriptionOnDemand description={help}>
-      <Switch
-        aria-label={label}
-        checked={query.data?.[field] === true}
-        disabled={busy || query.isPending}
-        onCheckedChange={(value) => {
-          setBusy(true);
-          apiJson<AutoShare>('/api/settings/sharing/auto', {
-            method: 'PUT',
-            body: JSON.stringify({ [field]: value }),
-          })
-            .then((saved) => client.setQueryData(['auto-share'], saved))
-            .catch((error) => toast.error(describeError(error)))
-            .finally(() => setBusy(false));
-        }}
-      />
-    </SettingsRow>
+    <>
+      <SettingsRow
+        id={`sharing-auto-${field}`}
+        title={label}
+        descriptionOnDemand
+        description={help}
+      >
+        <Switch
+          aria-label={label}
+          checked={query.data?.[field] === true}
+          disabled={busy || !query.data}
+          onCheckedChange={(value) => {
+            const previous = query.data?.[field] === true;
+            setBusy(true);
+            void client.cancelQueries({ queryKey: ['auto-share'] });
+            setField(value);
+            apiJson<AutoShare>('/api/settings/sharing/auto', {
+              method: 'PUT',
+              body: JSON.stringify({ [field]: value }),
+            })
+              .catch((error) => {
+                setField(previous);
+                toast.error(describeError(error));
+              })
+              .finally(() => setBusy(false));
+          }}
+        />
+      </SettingsRow>
+      {query.isError && (
+        <p role="alert" className="px-4 py-3 text-sm text-destructive">
+          {t('common.error')}
+        </p>
+      )}
+    </>
   );
 }
 
@@ -143,7 +167,9 @@ export function SharingSettings() {
   const [networkError, setNetworkError] = useState('');
   const [tailscaleBusy, setTailscaleBusy] = useState(false);
   const [tailscaleError, setTailscaleError] = useState('');
-  const [tailscaleUrl, setTailscaleUrl] = useState('');
+  const [enabledUrl, setTailscaleUrl] = useState('');
+  // An address already served (for example auto-enabled at startup) comes from the status.
+  const tailscaleUrl = enabledUrl || tailscale.data?.serve_url || '';
   const [tailscaleNote, setTailscaleNote] = useState('');
   const [qrCodes, setQrCodes] = useState<Record<string, string>>({});
 

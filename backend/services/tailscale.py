@@ -172,6 +172,28 @@ def _url(scheme: str, dns: str, port: int) -> str:
     return f"{scheme}://{dns}:{port}"
 
 
+def active_url(port: int | None = None) -> str:
+    """Address of the serve handler that targets this backend, or '' if none."""
+    if port is None:
+        port = network_share.backend_port()
+    cli = _cli()
+    if not cli:
+        return ""
+    st = status()
+    if not st.get("running") or not st.get("magic_dns_name"):
+        return ""
+    config = _serve_config(cli)
+    if not config:
+        return ""
+    tcp = config.get("TCP") or {}
+    for web_port, mount, handler in _web_handlers(config):
+        if mount == "/" and _is_our_proxy(handler.get("Proxy"), port):
+            entry = tcp.get(str(web_port))
+            scheme = "https" if isinstance(entry, dict) and entry.get("HTTPS") else "http"
+            return _url(scheme, st["magic_dns_name"], web_port)
+    return ""
+
+
 def serve_enable(port: int | None = None) -> dict:
     if port is None:
         port = network_share.backend_port()

@@ -60,6 +60,7 @@ GET /api/settings/perf/gguf-resident
 GET /api/settings/perf/offload-after-generation
 GET /api/settings/perf/torch-compile-disabled
 GET /api/settings/performance-profile
+GET /api/settings/sharing/auto
 GET /api/settings/storage
 GET /api/settings/storage/models-dir
 GET /api/settings/video-export
@@ -414,6 +415,7 @@ PUT /api/settings/perf/gguf-resident
 PUT /api/settings/perf/offload-after-generation
 PUT /api/settings/perf/torch-compile-disabled
 PUT /api/settings/performance-profile
+PUT /api/settings/sharing/auto
 PUT /api/settings/storage/models-dir
 PUT /api/settings/video-export
 PUT /archetypes/previews

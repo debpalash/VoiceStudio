@@ -304,6 +304,7 @@ export const DEFAULT_FIXTURES = {
   },
   '/system/network/state': {},
   '/system/tailscale/status': {},
+  '/api/settings/sharing/auto': { lan: false, tailscale: false },
   '/dictation/readiness': { ready: true },
   // HEAD probe for the bundled dictation demo clip shown on the last setup step.
   '/demo_audio/dictation/en_conversational.wav': {},

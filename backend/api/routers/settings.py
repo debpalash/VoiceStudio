@@ -298,7 +298,7 @@ class _AutoShareBody(BaseModel):
 
 
 @router.get("/sharing/auto")
-def get_auto_share():
+def get_auto_share() -> dict[str, bool]:
     """Both default off: loopback-only stays the default posture."""
     from services import auto_share
 
@@ -306,7 +306,7 @@ def get_auto_share():
 
 
 @router.put("/sharing/auto")
-def set_auto_share(body: _AutoShareBody):
+def set_auto_share(body: _AutoShareBody) -> dict[str, bool]:
     from core import prefs
     from services import auto_share
 

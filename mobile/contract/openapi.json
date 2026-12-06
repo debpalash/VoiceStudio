@@ -10083,7 +10083,13 @@
      "200": {
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "additionalProperties": {
+          "type": "boolean"
+         },
+         "title": "Response Get Auto Share Api Settings Sharing Auto Get",
+         "type": "object"
+        }
        }
       },
       "description": "Successful Response"
@@ -10110,7 +10116,13 @@
      "200": {
       "content": {
        "application/json": {
-        "schema": {}
+        "schema": {
+         "additionalProperties": {
+          "type": "boolean"
+         },
+         "title": "Response Set Auto Share Api Settings Sharing Auto Put",
+         "type": "object"
+        }
        }
       },
       "description": "Successful Response"

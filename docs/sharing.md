@@ -112,7 +112,7 @@ Tailscale proxies the loopback backend directly, so — like LAN sharing — it 
 
 ## Auto-enable on startup (opt-in)
 
-VoiceStudio always starts loopback-only. If you run it on a dedicated machine, turn on **Auto-enable Local network sharing on startup** and/or **Auto-enable Tailscale serve on startup** in **Settings → Sharing & Remote Access**. Both are **off by default** and saved in `prefs.json` (`sharing.auto_enable_lan`, `sharing.auto_enable_tailscale`). When on, VoiceStudio runs the same Enable action once startup finishes. This is best-effort: if it fails (no free port, Tailscale not signed in), the reason is written to the backend log and VoiceStudio stays loopback-only. Turning sharing on this way exposes the machine on every launch, so enable it only on networks you trust.
+The desktop app starts loopback-only by default (a source backend started with `OMNIVOICE_BIND_HOST` binds where you point it). If you run it on a dedicated machine, turn on **Auto-enable Local network sharing on startup** and/or **Auto-enable Tailscale serve on startup** in **Settings → Sharing & Remote Access**. Both are **off by default** and saved in `prefs.json` (`sharing.auto_enable_lan`, `sharing.auto_enable_tailscale`). When on, VoiceStudio runs the same Enable action once startup finishes. This is best-effort: if it fails (no free port, Tailscale not signed in), the reason is written to the backend log and that feature stays off. Turning sharing on this way exposes the machine on every launch, so enable it only on networks you trust.
 
 ## Notes
 - Both paths leave the running model and in-flight jobs **completely untouched**.

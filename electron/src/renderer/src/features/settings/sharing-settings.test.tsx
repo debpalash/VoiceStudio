@@ -167,6 +167,14 @@ it('shows the dev UI port and hides it for the packaged app', async () => {
   expect(screen.queryByText('sharing.ui_port')).not.toBeInTheDocument();
 });
 
+it('shows an already-served Tailscale address from the status', async () => {
+  renderSettings({
+    tailscale: { installed: true, running: true, serve_url: 'http://box.ts.net' },
+  });
+  expect(await screen.findByText('http://box.ts.net')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'sharing.tailscale_disable_btn' })).toBeInTheDocument();
+});
+
 it('keeps auto-enable on startup off by default and persists a toggle', async () => {
   renderSettings();
   const lan = await screen.findByRole('switch', { name: 'sharing.auto_lan' });

@@ -7,6 +7,7 @@ stays loopback-only (never fatal).
 """
 import asyncio
 import logging
+from typing import Any
 
 from core import prefs
 
@@ -16,14 +17,14 @@ LAN_PREF = "sharing.auto_enable_lan"
 TAILSCALE_PREF = "sharing.auto_enable_tailscale"
 
 
-def settings() -> dict:
+def settings() -> dict[str, bool]:
     return {
         "lan": prefs.get(LAN_PREF, False) is True,
         "tailscale": prefs.get(TAILSCALE_PREF, False) is True,
     }
 
 
-async def apply(app) -> None:
+async def apply(app: Any) -> None:
     """Enable whatever the user opted into; never raises."""
     wanted = settings()
     if wanted["lan"]:
@@ -33,7 +34,7 @@ async def apply(app) -> None:
             st = await network_share.enable(app)
             logger.info("Auto-enabled LAN sharing on port %s", st.share_port)
         except Exception as exc:  # noqa: BLE001 - best-effort, stay loopback-only
-            logger.warning("Auto-enable LAN sharing failed (%s); staying loopback-only", exc)
+            logger.warning("Auto-enable LAN sharing failed (%s); not enabled", exc)
     if wanted["tailscale"]:
         try:
             from services import tailscale
@@ -43,8 +44,8 @@ async def apply(app) -> None:
                 logger.info("Auto-enabled Tailscale serve")
             else:
                 logger.warning(
-                    "Auto-enable Tailscale serve failed (%s); staying loopback-only",
+                    "Auto-enable Tailscale serve failed (%s); not enabled",
                     result.get("error") or "unknown",
                 )
         except Exception as exc:  # noqa: BLE001
-            logger.warning("Auto-enable Tailscale serve failed (%s); staying loopback-only", exc)
+            logger.warning("Auto-enable Tailscale serve failed (%s); not enabled", exc)
