@@ -3248,7 +3248,14 @@
     "standard": "기본",
     "included": "포함"
   },
+  "connectMenu": {
+    "connect": "{{name}} 연결",
+    "choose": "연결할 통합 선택",
+    "more": "통합 더 보기"
+  },
   "integrationCatalog": {
+    "topHeading": "인기 통합",
+    "allHeading": "모든 통합",
     "setupHint": "이 설정을 {{file}}에 추가하세요. VoiceStudio를 실행한 상태로 유지하고 필요한 원격 인증 정보는 클라이언트에서 설정하세요.",
     "title": "연동",
     "featured": "추천",

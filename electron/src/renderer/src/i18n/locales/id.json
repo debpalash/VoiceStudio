@@ -3248,7 +3248,14 @@
     "standard": "Standar",
     "included": "Termasuk"
   },
+  "connectMenu": {
+    "connect": "Hubungkan {{name}}",
+    "choose": "Pilih integrasi untuk dihubungkan",
+    "more": "Integrasi lainnya"
+  },
   "integrationCatalog": {
+    "topHeading": "Integrasi teratas",
+    "allHeading": "Semua integrasi",
     "setupHint": "Gabungkan konfigurasi ini ke {{file}}. Biarkan VoiceStudio berjalan. Atur kredensial jarak jauh yang diperlukan di klien Anda.",
     "title": "Integrasi",
     "featured": "Unggulan",

@@ -3276,7 +3276,14 @@
     "standard": "Standardowe",
     "included": "W zestawie"
   },
+  "connectMenu": {
+    "connect": "Połącz z {{name}}",
+    "choose": "Wybierz integrację do połączenia",
+    "more": "Więcej integracji"
+  },
   "integrationCatalog": {
+    "topHeading": "Najpopularniejsze integracje",
+    "allHeading": "Wszystkie integracje",
     "setupHint": "Dodaj tę konfigurację do {{file}}. Pozostaw VoiceStudio uruchomione. Ustaw wymagane dane uwierzytelniające połączenia zdalnego w swoim kliencie.",
     "title": "Integracje",
     "featured": "Wyróżnione",

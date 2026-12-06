@@ -3248,7 +3248,14 @@
     "standard": "Standard",
     "included": "Included"
   },
+  "connectMenu": {
+    "connect": "Connect {{name}}",
+    "choose": "Choose an integration to connect",
+    "more": "More integrations"
+  },
   "integrationCatalog": {
+    "topHeading": "Top integrations",
+    "allHeading": "All integrations",
     "setupHint": "Merge this configuration into {{file}}. Keep VoiceStudio running. Set any required remote credentials in your client.",
     "title": "Integrations",
     "featured": "Featured",

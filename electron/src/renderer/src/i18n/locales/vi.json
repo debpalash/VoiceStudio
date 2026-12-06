@@ -3248,7 +3248,14 @@
     "standard": "Tiêu chuẩn",
     "included": "Bao gồm"
   },
+  "connectMenu": {
+    "connect": "Kết nối {{name}}",
+    "choose": "Chọn một tích hợp để kết nối",
+    "more": "Thêm tích hợp"
+  },
   "integrationCatalog": {
+    "topHeading": "Tích hợp hàng đầu",
+    "allHeading": "Tất cả tích hợp",
     "setupHint": "Thêm cấu hình này vào {{file}}. Giữ VoiceStudio chạy. Thiết lập thông tin xác thực từ xa cần thiết trong ứng dụng khách.",
     "title": "Tích hợp",
     "featured": "Nổi bật",

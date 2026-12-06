@@ -3250,7 +3250,14 @@
     "standard": "Standard",
     "included": "Inclus"
   },
+  "connectMenu": {
+    "connect": "Connecter {{name}}",
+    "choose": "Choisir une intégration à connecter",
+    "more": "Plus d'intégrations"
+  },
   "integrationCatalog": {
+    "topHeading": "Intégrations principales",
+    "allHeading": "Toutes les intégrations",
     "setupHint": "Intégrez cette configuration dans {{file}}. Gardez VoiceStudio ouvert. Configurez les identifiants distants nécessaires dans votre client.",
     "title": "Intégrations",
     "featured": "À la une",

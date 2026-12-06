@@ -3248,7 +3248,14 @@
     "standard": "Standard",
     "included": "Enthalten"
   },
+  "connectMenu": {
+    "connect": "{{name}} verbinden",
+    "choose": "Integration zum Verbinden wählen",
+    "more": "Weitere Integrationen"
+  },
   "integrationCatalog": {
+    "topHeading": "Top-Integrationen",
+    "allHeading": "Alle Integrationen",
     "setupHint": "Füge diese Konfiguration in {{file}} ein. Lass VoiceStudio laufen. Hinterlege erforderliche Zugangsdaten für Remote-Verbindungen in deinem Client.",
     "title": "Integrationen",
     "featured": "Hervorgehoben",
