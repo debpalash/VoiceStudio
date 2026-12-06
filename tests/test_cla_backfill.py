@@ -66,3 +66,17 @@ def test_the_scheduled_pass_checks_only_pull_requests_that_changed():
     backfill.backfill(Changed(), lambda gh, name, event, url: seen.append(event["pull_request"]["number"]),
                       "https://github.com", pause=0, changed_only=True)
     assert seen == [2, 3, 4]
+
+
+
+def test_one_unreadable_status_does_not_stop_the_scheduled_pass():
+    class Flaky(FakeGitHub):
+        def get(self, path):
+            if "/sha2/" in path:
+                raise RuntimeError("502")
+            return []
+
+    seen = []
+    failed = backfill.backfill(Flaky(), lambda gh, name, event, url: seen.append(event["pull_request"]["number"]),
+                               "https://github.com", pause=0, changed_only=True)
+    assert failed == [2] and seen == [1, 3]

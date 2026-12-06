@@ -210,3 +210,19 @@ def test_a_pull_request_into_an_integration_branch_is_checked_with_mains_policy(
     event['pull_request']['base']['sha'] = integration
     assert gate.run(gh, event, runner) is True
     assert gh.statuses[-1]['state'] == 'success'
+
+
+def test_an_edit_during_the_check_reopens_its_result(repository, monkeypatch):
+    """A description edit after the last read must not leave a success covering text it never read."""
+    gh, event, runner = repository()
+    original = gh.request
+
+    def edited_after_publishing(method, path, body):
+        result = original(method, path, body)
+        if body.get("state") == "success":
+            gh.pr['body'] = 'Generated with Claude'
+        return result
+
+    monkeypatch.setattr(gh, 'request', edited_after_publishing)
+    assert gate.run(gh, event, runner) is False
+    assert [status['state'] for status in gh.statuses] == ['pending', 'success', 'pending']

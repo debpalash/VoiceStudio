@@ -1128,3 +1128,20 @@ def test_an_owner_run_checks_the_pull_request_as_it_is_now(tmp_path, monkeypatch
     monkeypatch.setattr(cla, "run", lambda gh, name, evt, url: seen.append((name, evt)) or cla.Evaluation())
     assert cla.main() == 0
     assert seen == [("pull_request_target", {"action": "synchronize", "pull_request": live, "repository": {"id": 1}})]
+
+
+
+def test_an_edit_during_the_check_reopens_its_result(monkeypatch):
+    """`Supersedes #N` added after the last read changes who must sign: never keep that success."""
+    gh = FakeGitHub([], [actor("alice", 1001)], store=RECORDED)
+    original = gh.request
+
+    def edited_after_publishing(method, path, body=None):
+        result = original(method, path, body)
+        if "/statuses/" in path and body.get("state") == "success":
+            gh.pr["body"] = "Supersedes #5"
+        return result
+
+    monkeypatch.setattr(gh, "request", edited_after_publishing)
+    cla.run(gh, "pull_request_target", PR_EVENT)
+    assert [status["state"] for status in gh.statuses][-2:] == ["success", "pending"]

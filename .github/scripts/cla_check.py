@@ -906,6 +906,10 @@ def run(gh: GitHub, event_name: str, event: dict, server_url: str = "https://git
         newly_signed=holdable and opener.id in (new_ids | set(released)))
     set_status(gh, pr["head"]["sha"], "success" if evaluation.passed else "failure", description, doc_url)
     sync_signed_label(gh, pr, cleared)
+    # A change between the last read and the status write would otherwise keep
+    # a result the sweep thinks is newer than it; reopen it instead.
+    if _evaluation_snapshot(gh.get(f"/repos/{gh.repo}/pulls/{number}")) != _evaluation_snapshot(pr):
+        set_status(gh, pr["head"]["sha"], "pending", "Changed during the check; it runs again", doc_url)
     return evaluation
 
 

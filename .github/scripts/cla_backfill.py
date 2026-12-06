@@ -19,7 +19,12 @@ def backfill(gh, check, server_url, pause=PAUSE_SECONDS, changed_only=False):
     failed = []
     for pr in gh.paginate(f"/repos/{gh.repo}/pulls?state=open"):
         number = pr["number"]
-        if changed_only and not needs_check(gh.get, gh.repo, pr, STATUS_CONTEXT):
+        try:
+            if changed_only and not needs_check(gh.get, gh.repo, pr, STATUS_CONTEXT):
+                continue
+        except (RuntimeError, OSError) as err:
+            print(f"CLA backfill: #{number} status unreadable: {err}")
+            failed.append(number)
             continue
         try:
             check(gh, "pull_request_target", {"pull_request": {"number": number, "head": pr["head"]}}, server_url)

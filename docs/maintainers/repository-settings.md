@@ -54,7 +54,9 @@ any workflow uses `pull_request_target` again.
 | `cancel-closed-pr-runs.yml` | cancels the CI of merged or closed pull requests |
 
 "Changed" means the pull request's `updated_at` is newer than the status, so a
-push, a description edit, a label or a comment earns a fresh check. GitHub may
+push, a description edit, a label or a comment earns a fresh check. A `pending`
+or `error` result is also checked again, so an API outage clears by itself; a
+change that lands while a check runs sets its result back to `pending`. GitHub may
 start a scheduled run late when Actions is busy.
 
 To skip the wait, or right before merging, run both gates on the current head:
@@ -69,10 +71,12 @@ workflow**, with the pull request number. Each run reads the pull request as it
 is now. A change in the last 15 minutes may not be checked yet, so after the
 last commit or description edit (the identity policy also checks the
 description), wait for the next sweep or run both by hand, and merge only once
-both succeeded on the current head. A failed run, for example a status write
-GitHub refused, can leave an older result on the commit, so a green status
-alone is not enough. `pr-limit.yml` and **cancel-closed-pr-runs** (dry run by
-default) can be run by hand the same way.
+both succeeded in runs that started after that last edit. A failed run, for
+example a status write GitHub refused, can leave an older result on the commit,
+so a green status alone is not enough. `pr-limit.yml` takes a pull request
+number the same way. **cancel-closed-pr-runs** takes no number: run
+`gh workflow run cancel-closed-pr-runs.yml -f dry_run=false` to cancel for real
+(by hand it defaults to a dry run that only lists what it would cancel).
 
 A signing comment (the sign phrase, or `recheck` on a pull request) still runs
 the CLA check by itself, so contributors are recorded and released without

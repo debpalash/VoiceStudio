@@ -79,6 +79,11 @@ def run(gh: GitHub, event: dict, root: Path = ROOT) -> bool:
                ("Close duplicate PR heads and rerun the survivor's identity check" if duplicates else
                 "Commit identities are clean" if passed else "Blocked commit identities or agent attribution"),
                context=STATUS_CONTEXT)
+    # An edit that landed between the last read and the status write is newer
+    # than nothing the sweep can see, so it must not keep this result.
+    if _snapshot(gh.get(f"/repos/{gh.repo}/pulls/{number}")) != _snapshot(pr):
+        set_status(gh, sha, "pending", "Changed during the check; it runs again", context=STATUS_CONTEXT)
+        return False
     return passed
 
 
@@ -106,7 +111,12 @@ def sweep(gh: GitHub, check=run) -> list[int]:
     """Check every open pull request that changed since its last result. Returns those that failed."""
     failed = []
     for pr in gh.paginate(f"/repos/{gh.repo}/pulls?state=open"):
-        if not needs_check(gh.get, gh.repo, pr, STATUS_CONTEXT):
+        try:
+            if not needs_check(gh.get, gh.repo, pr, STATUS_CONTEXT):
+                continue
+        except Exception as error:  # noqa: BLE001 - its status stays as it is; the next sweep retries
+            print(f"#{pr['number']}: could not read its identity status: {error}", file=sys.stderr)
+            failed.append(pr["number"])
             continue
         event = {"pull_request": pr}
         try:

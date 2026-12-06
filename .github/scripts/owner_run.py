@@ -37,15 +37,16 @@ def pull_request_event(get: Callable[[str], dict], repo: str, event: dict) -> di
 def needs_check(get: Callable[[str], object], repo: str, pr: dict, context: str) -> bool:
     """Whether a sweep must (re)check `pr` for the status `context`.
 
-    True unless its head carries a finished result written after the pull
-    request last changed. Pushes, description edits, labels and comments all
-    move `updated_at`, so any of them earns a fresh check; a pending or missing
-    result (an interrupted run) is checked again.
+    True unless its head carries a final result written after the pull request
+    last changed. Pushes, description edits, labels and comments all move
+    `updated_at`, so any of them earns a fresh check. A missing, `pending` (an
+    interrupted run, or a change during the check) or `error` (the check itself
+    failed, for example an API outage) result is checked again.
     """
     sha = (pr.get("head") or {}).get("sha")
     statuses = get(f"/repos/{repo}/commits/{sha}/statuses?per_page=100") if sha else None
     latest = next((s for s in statuses or [] if isinstance(s, dict) and s.get("context") == context), None)
-    if not latest or latest.get("state") == "pending":
+    if not latest or latest.get("state") in ("pending", "error"):
         return True
     # ISO 8601 UTC timestamps in one format compare in time order as strings.
     return str(latest.get("created_at") or "") < str(pr.get("updated_at") or "~")
