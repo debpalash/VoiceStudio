@@ -4687,6 +4687,11 @@
   "dock": {
     "moved": "ย้าย {{panel}} แล้ว",
     "resize": "ปรับขนาดแผง",
-    "reset": "รีเซ็ตเค้าโครง"
+    "layout": "เลย์เอาต์",
+    "layout_auto": "ตามวิดีโอ",
+    "layout_landscape": "ภาพแนวนอน",
+    "layout_portrait": "ภาพแนวตั้ง",
+    "layout_script": "บทก่อน",
+    "layout_picture": "ภาพก่อน"
   }
 }

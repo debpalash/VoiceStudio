@@ -4687,6 +4687,11 @@
   "dock": {
     "moved": "已移動{{panel}}",
     "resize": "調整面板大小",
-    "reset": "重設版面配置"
+    "layout": "版面",
+    "layout_auto": "跟隨影片",
+    "layout_landscape": "橫向畫面",
+    "layout_portrait": "直向畫面",
+    "layout_script": "劇本優先",
+    "layout_picture": "畫面優先"
   }
 }

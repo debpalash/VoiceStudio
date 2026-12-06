@@ -2,7 +2,13 @@ import { afterEach, expect, it, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { panelIds, type DockNode } from '@/components/dock/dock-tree';
 import { createDockStore } from '@/components/dock/dock-store';
-import { dubPresetLayout, presetForAspect, useDubDockPreset } from './dub-dock-preset';
+import {
+  dubPresetLayout,
+  presetForAspect,
+  readLayoutChoice,
+  saveLayoutChoice,
+  useDubDockPreset,
+} from './dub-dock-preset';
 
 afterEach(() => {
   document.body.innerHTML = '';
@@ -82,4 +88,27 @@ it('reads a video that loaded before the dock mounted', () => {
   const onPreset = vi.fn();
   renderHook(() => useDubDockPreset(onPreset));
   expect(onPreset).toHaveBeenCalledWith('portrait');
+});
+
+it('draws every Layout menu arrangement with exactly the workspace panels', () => {
+  const ids = ['setup', 'cast', 'preview', 'transcript', 'review'];
+  expect(shape(dubPresetLayout('script', ids))).toEqual({
+    row: [{ column: ['setup', 'cast'] }, 'transcript', { column: ['preview', 'review'] }],
+  });
+  expect(shape(dubPresetLayout('picture', ids))).toEqual({
+    column: [
+      { row: [{ column: ['setup', 'cast'] }, 'preview'] },
+      { row: ['transcript', 'review'] },
+    ],
+  });
+});
+
+it('remembers a fixed Layout choice and forgets it for Match the video', () => {
+  expect(readLayoutChoice()).toBe('auto');
+  saveLayoutChoice('script');
+  expect(readLayoutChoice()).toBe('script');
+  saveLayoutChoice('auto');
+  expect(localStorage.getItem('voicestudio.dub-dock.preset')).toBeNull();
+  localStorage.setItem('voicestudio.dub-dock.preset', 'sideways');
+  expect(readLayoutChoice()).toBe('auto');
 });

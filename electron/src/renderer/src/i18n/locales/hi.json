@@ -4687,6 +4687,11 @@
   "dock": {
     "moved": "{{panel}} ले जाया गया",
     "resize": "पैनल का आकार बदलें",
-    "reset": "लेआउट रीसेट करें"
+    "layout": "लेआउट",
+    "layout_auto": "वीडियो के अनुसार",
+    "layout_landscape": "चौड़ी तस्वीर",
+    "layout_portrait": "लंबी तस्वीर",
+    "layout_script": "स्क्रिप्ट पहले",
+    "layout_picture": "तस्वीर पहले"
   }
 }

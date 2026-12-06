@@ -993,15 +993,21 @@ video's shape, with setup above the cast on the left: a wide video puts the
 picture across the top with the script below it and Review down the right, a
 tall or square one stands the picture in a column beside the script with Review
 under the script. Opening a
-video of the other shape switches it, until you arrange the panels yourself;
-**Reset layout** returns to it. Hovering a panel's header
+video of the other shape switches it, until you arrange the panels yourself.
+The **Layout** button in the title bar holds every arrangement, each drawn as a
+small thumbnail of its panels: **Match the video** (the automatic choice above),
+**Wide picture**, **Tall picture**, **Script first** (the script in the middle,
+the picture over Review on the right) and **Picture first** (the picture across
+most of the window, the script and Review along the bottom). A fixed choice
+stays whatever video opens, and is remembered on this device; picking any
+choice replaces an arrangement made by dragging, and none is marked while yours
+is in use. Hovering a panel's header
 tints it; drag the header onto another panel's left, right, top or bottom edge
 to split there, onto its centre to trade places, or onto the window's edge to
 span that side. Escape cancels a drag. Alt+Shift+Arrow moves the focused panel
 to that side of the window. Every divider between panels resizes with the
 pointer or the arrow keys (Shift for bigger steps). The arrangement is saved
-on this device; **Reset layout** in the title bar (shown once you have moved
-something) restores the default for the open video. A panel with nothing to show (setup closed,
+on this device until a Layout choice replaces it. A panel with nothing to show (setup closed,
 no preview yet) steps aside and returns to its place.
 
 Narrower windows keep the stacked editor: the picture and transcript share a

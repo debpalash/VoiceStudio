@@ -4687,6 +4687,11 @@
   "dock": {
     "moved": "{{panel}} dipindahkan",
     "resize": "Ubah ukuran panel",
-    "reset": "Atur ulang tata letak"
+    "layout": "Tata letak",
+    "layout_auto": "Ikuti video",
+    "layout_landscape": "Gambar lebar",
+    "layout_portrait": "Gambar tegak",
+    "layout_script": "Naskah dulu",
+    "layout_picture": "Gambar dulu"
   }
 }

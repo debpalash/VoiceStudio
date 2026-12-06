@@ -4687,6 +4687,11 @@
   "dock": {
     "moved": "{{panel}} taşındı",
     "resize": "Panelleri yeniden boyutlandır",
-    "reset": "Düzeni sıfırla"
+    "layout": "Yerleşim",
+    "layout_auto": "Videoya göre",
+    "layout_landscape": "Geniş görüntü",
+    "layout_portrait": "Dikey görüntü",
+    "layout_script": "Önce metin",
+    "layout_picture": "Önce görüntü"
   }
 }

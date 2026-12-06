@@ -4687,6 +4687,11 @@
   "dock": {
     "moved": "Đã di chuyển {{panel}}",
     "resize": "Đổi kích thước bảng",
-    "reset": "Đặt lại bố cục"
+    "layout": "Bố cục",
+    "layout_auto": "Theo video",
+    "layout_landscape": "Hình ngang",
+    "layout_portrait": "Hình dọc",
+    "layout_script": "Ưu tiên kịch bản",
+    "layout_picture": "Ưu tiên hình ảnh"
   }
 }

@@ -6,7 +6,36 @@ import { panel, split, type DockNode } from '@/components/dock/dock-tree';
  * picture spans the width above the script, a tall or square one stands in a
  * column beside it. A layout the user arranged is theirs and is never replaced.
  */
-export type DubDockPreset = 'landscape' | 'portrait';
+export type DubDockPreset = 'landscape' | 'portrait' | 'script' | 'picture';
+/** What the Layout menu offers: follow the video, or one arrangement always. */
+export type DubLayoutChoice = 'auto' | DubDockPreset;
+export const DUB_LAYOUT_CHOICES: readonly DubLayoutChoice[] = [
+  'auto',
+  'landscape',
+  'portrait',
+  'script',
+  'picture',
+];
+
+const CHOICE_KEY = 'voicestudio.dub-dock.preset';
+export function readLayoutChoice(): DubLayoutChoice {
+  try {
+    const stored = localStorage.getItem(CHOICE_KEY);
+    return DUB_LAYOUT_CHOICES.includes(stored as DubLayoutChoice)
+      ? (stored as DubLayoutChoice)
+      : 'auto';
+  } catch {
+    return 'auto';
+  }
+}
+export function saveLayoutChoice(choice: DubLayoutChoice) {
+  try {
+    if (choice === 'auto') localStorage.removeItem(CHOICE_KEY);
+    else localStorage.setItem(CHOICE_KEY, choice);
+  } catch {
+    // The choice still applies until the page closes.
+  }
+}
 
 /** Wider than this (width over height) reads as landscape; 4:3 is 1.33. */
 export const LANDSCAPE_FROM = 1.2;
@@ -38,6 +67,37 @@ export function dubPresetLayout(preset: DubDockPreset, ids: readonly string[]): 
     ['setup', 0.6],
     ['cast', 0.4],
   ]);
+  // The script gets the middle; the picture and Review share the right.
+  if (preset === 'script')
+    return stack('row', [
+      [side, 0.22],
+      ['transcript', 0.53],
+      [
+        stack('column', [
+          ['preview', 0.45],
+          ['review', 0.55],
+        ]),
+        0.25,
+      ],
+    ]);
+  // The picture gets most of the window; script and Review run along the bottom.
+  if (preset === 'picture')
+    return stack('column', [
+      [
+        stack('row', [
+          [side, 0.22],
+          ['preview', 0.78],
+        ]),
+        0.62,
+      ],
+      [
+        stack('row', [
+          ['transcript', 0.7],
+          ['review', 0.3],
+        ]),
+        0.38,
+      ],
+    ]);
   if (preset === 'portrait')
     return stack('row', [
       [side, 0.26],

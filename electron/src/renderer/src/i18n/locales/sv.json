@@ -4687,6 +4687,11 @@
   "dock": {
     "moved": "{{panel}} flyttad",
     "resize": "Ändra storlek på paneler",
-    "reset": "Återställ layout"
+    "layout": "Layout",
+    "layout_auto": "Som videon",
+    "layout_landscape": "Bred bild",
+    "layout_portrait": "Hög bild",
+    "layout_script": "Manus först",
+    "layout_picture": "Bild först"
   }
 }

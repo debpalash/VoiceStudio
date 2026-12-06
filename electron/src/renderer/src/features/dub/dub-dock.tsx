@@ -1,29 +1,50 @@
 import type { ReactNode } from 'react';
 import { useStore } from '@tanstack/react-store';
 import { useTranslation } from 'react-i18next';
-import { LayoutDashboardIcon } from 'lucide-react';
-import { Button } from '@/components/ui/button';
+import { Store } from '@tanstack/store';
 import { DockLayout } from '@/components/dock/dock-layout';
 import { createDockStore } from '@/components/dock/dock-store';
-import { dubPresetLayout, useDubDockPreset, type DubDockPreset } from './dub-dock-preset';
+import {
+  dubPresetLayout,
+  readLayoutChoice,
+  saveLayoutChoice,
+  useDubDockPreset,
+  type DubDockPreset,
+  type DubLayoutChoice,
+} from './dub-dock-preset';
 
 /** Wide enough for panels side by side; narrower windows keep the stacked editor. */
 export const DUB_DOCK_QUERY = '(min-width: 64rem)';
 
 const PANELS = ['setup', 'cast', 'preview', 'transcript', 'review'] as const;
 
+// The Layout menu's choice: follow the video's shape (auto) or one arrangement always.
+export const dubLayoutChoice = new Store<DubLayoutChoice>(readLayoutChoice());
 // Wide videos stack the picture over the script; tall ones stand beside it.
-let preset: DubDockPreset = 'landscape';
-const defaultLayout = () => dubPresetLayout(preset, PANELS);
+let videoPreset: DubDockPreset = 'landscape';
+const presetNow = (): DubDockPreset =>
+  dubLayoutChoice.state === 'auto' ? videoPreset : dubLayoutChoice.state;
+const defaultLayout = () => dubPresetLayout(presetNow(), PANELS);
 
 export const dubDock = createDockStore('voicestudio.dub-dock.v1', PANELS, defaultLayout);
 
-/** The open video's shape picks the default arrangement; one the user made stays. */
+/** The open video's shape picks the arrangement while the menu says Match the video. */
 export function applyDubDockPreset(next: DubDockPreset) {
-  if (next === preset) return;
-  preset = next;
-  dubDock.refresh();
+  if (next === videoPreset) return;
+  videoPreset = next;
+  if (dubLayoutChoice.state === 'auto') dubDock.refresh();
 }
+
+/** A Layout menu choice replaces any arrangement the user made, and is remembered. */
+export function chooseDubLayout(choice: DubLayoutChoice) {
+  dubLayoutChoice.setState(() => choice);
+  saveLayoutChoice(choice);
+  dubDock.reset();
+}
+
+/** The arrangement a choice gives now: auto resolves to the open video's shape. */
+export const dubLayoutFor = (choice: DubLayoutChoice) =>
+  dubPresetLayout(choice === 'auto' ? videoPreset : choice, PANELS);
 
 /**
  * The Dubbing workspace as panels the user arranges: drag Project setup,
@@ -65,23 +86,5 @@ export function DubDock({
         { id: 'review', title: t('dub.review_panel'), min: 200, ...review },
       ]}
     />
-  );
-}
-
-/** Back to the default arrangement; shown only once the user has moved something. */
-export function DubLayoutReset() {
-  const { t } = useTranslation();
-  const { custom } = useStore(dubDock.store);
-  if (!custom) return null;
-  return (
-    <Button
-      size="icon-sm"
-      variant="ghost"
-      aria-label={t('dock.reset')}
-      title={t('dock.reset')}
-      onClick={dubDock.reset}
-    >
-      <LayoutDashboardIcon />
-    </Button>
   );
 }

@@ -4689,6 +4689,11 @@
   "dock": {
     "moved": "{{panel}} spostato",
     "resize": "Ridimensiona i pannelli",
-    "reset": "Ripristina layout"
+    "layout": "Disposizione",
+    "layout_auto": "Come il video",
+    "layout_landscape": "Immagine larga",
+    "layout_portrait": "Immagine verticale",
+    "layout_script": "Prima il copione",
+    "layout_picture": "Prima l’immagine"
   }
 }

@@ -569,17 +569,32 @@ try {
       return Math.abs(at('transcript').bottom - root.bottom) <= 2 && Math.abs(at('transcript').width - root.width) <= 2;
     });
     assert.ok(await page.evaluate(() => localStorage.getItem('voicestudio.dub-dock.v1')));
-    if (process.env.VOICESTUDIO_DOCK_SCREENSHOT)
+    // The title bar's Layout menu holds every arrangement: Script first puts the
+    // script in the middle with the picture over Review on the right.
+    const layoutMenu = page.getByRole('button', { name: 'Layout', exact: true });
+    await layoutMenu.click();
+    await page.getByRole('menuitemradio', { name: 'Script first', exact: true }).click();
+    await page.waitForFunction(() => {
+      const at = (id) => document.querySelector(`[data-dock-slot="${id}"]`)?.getBoundingClientRect();
+      return at('setup').right <= at('transcript').left + 8 && at('transcript').right <= at('preview').left + 8 &&
+        at('preview').bottom <= at('review').top + 8;
+    });
+    assert.equal(await page.evaluate(() => localStorage.getItem('voicestudio.dub-dock.preset')), 'script');
+    await layoutMenu.click();
+    if (process.env.VOICESTUDIO_DOCK_SCREENSHOT) {
+      await page.locator('[data-slot="dub-layout-menu"]').waitFor();
+      await page.waitForTimeout(300);
       await page.screenshot({ path: process.env.VOICESTUDIO_DOCK_SCREENSHOT });
-    // Reset layout returns the default arrangement and then hides itself.
-    await page.getByRole('button', { name: 'Reset layout', exact: true }).click();
+    }
+    // Match the video returns the wide video's arrangement and forgets the choice.
+    await page.getByRole('menuitemradio', { name: 'Match the video', exact: true }).click();
     await page.waitForFunction(() => {
       const at = (id) => document.querySelector(`[data-dock-slot="${id}"]`)?.getBoundingClientRect();
       return at('setup').right <= at('preview').left + 8 && at('preview').bottom <= at('transcript').top + 8 &&
         at('review').left >= at('transcript').right - 8;
     });
-    assert.equal(await page.getByRole('button', { name: 'Reset layout', exact: true }).count(), 0);
     assert.equal(await page.evaluate(() => localStorage.getItem('voicestudio.dub-dock.v1')), null);
+    assert.equal(await page.evaluate(() => localStorage.getItem('voicestudio.dub-dock.preset')), null);
     // Full screen: Translate floats whole in the transcript's bottom-right corner.
     await page.setViewportSize({ width: 2560, height: 1440 });
     await page.waitForFunction(() => {

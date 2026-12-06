@@ -4687,6 +4687,11 @@
   "dock": {
     "moved": "{{panel}} verschoben",
     "resize": "Bereiche skalieren",
-    "reset": "Layout zurücksetzen"
+    "layout": "Anordnung",
+    "layout_auto": "Wie das Video",
+    "layout_landscape": "Breites Bild",
+    "layout_portrait": "Hohes Bild",
+    "layout_script": "Skript zuerst",
+    "layout_picture": "Bild zuerst"
   }
 }

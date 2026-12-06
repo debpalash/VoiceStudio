@@ -4751,6 +4751,11 @@
   "dock": {
     "moved": "تم نقل {{panel}}",
     "resize": "تغيير حجم اللوحات",
-    "reset": "إعادة ضبط التخطيط"
+    "layout": "التخطيط",
+    "layout_auto": "مطابقة الفيديو",
+    "layout_landscape": "صورة عريضة",
+    "layout_portrait": "صورة طولية",
+    "layout_script": "النص أولاً",
+    "layout_picture": "الصورة أولاً"
   }
 }

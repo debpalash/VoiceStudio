@@ -4687,6 +4687,11 @@
   "dock": {
     "moved": "{{panel}} 이동됨",
     "resize": "패널 크기 조정",
-    "reset": "레이아웃 초기화"
+    "layout": "레이아웃",
+    "layout_auto": "영상에 맞춤",
+    "layout_landscape": "가로 영상",
+    "layout_portrait": "세로 영상",
+    "layout_script": "대본 우선",
+    "layout_picture": "영상 우선"
   }
 }

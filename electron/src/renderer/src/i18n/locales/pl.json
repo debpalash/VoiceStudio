@@ -4721,6 +4721,11 @@
   "dock": {
     "moved": "Przeniesiono: {{panel}}",
     "resize": "Zmień rozmiar paneli",
-    "reset": "Resetuj układ"
+    "layout": "Układ",
+    "layout_auto": "Jak w wideo",
+    "layout_landscape": "Szeroki obraz",
+    "layout_portrait": "Wysoki obraz",
+    "layout_script": "Najpierw skrypt",
+    "layout_picture": "Najpierw obraz"
   }
 }

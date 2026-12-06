@@ -4687,6 +4687,11 @@
   "dock": {
     "moved": "{{panel}} を移動しました",
     "resize": "パネルのサイズを変更",
-    "reset": "レイアウトをリセット"
+    "layout": "レイアウト",
+    "layout_auto": "動画に合わせる",
+    "layout_landscape": "横長の映像",
+    "layout_portrait": "縦長の映像",
+    "layout_script": "台本を優先",
+    "layout_picture": "映像を優先"
   }
 }

@@ -4687,6 +4687,11 @@
   "dock": {
     "moved": "已移动{{panel}}",
     "resize": "调整面板大小",
-    "reset": "重置布局"
+    "layout": "布局",
+    "layout_auto": "跟随视频",
+    "layout_landscape": "横向画面",
+    "layout_portrait": "竖向画面",
+    "layout_script": "剧本优先",
+    "layout_picture": "画面优先"
   }
 }
