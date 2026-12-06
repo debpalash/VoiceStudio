@@ -1004,9 +1004,7 @@ choice replaces an arrangement made by dragging, and none is marked while yours
 is in use. Hovering a panel's header
 tints it; drag the header onto another panel's left, right, top or bottom edge
 to split there, onto its centre to trade places, or onto the window's edge to
-span that side. While you drag, the panel dims and the place it would land is
-outlined; on release the panels glide to their new places. Escape cancels a
-drag. Alt+Shift+Arrow moves the focused panel
+span that side. Escape cancels a drag. Alt+Shift+Arrow moves the focused panel
 to that side of the window. Every divider between panels resizes with the
 pointer or the arrow keys (Shift for bigger steps). The arrangement is saved
 on this device until a Layout choice replaces it. A panel with nothing to show (setup closed,
