@@ -96,10 +96,12 @@ function py(
   imports: string[],
   body: string[],
 ): string {
+  // Snippets carry no comment-only lines; the install hint trails the first import.
+  const [first, ...rest] = imports;
   return [
-    `# ${install}`,
     ...(ctx.auth === 'bearer' ? ['import os'] : []),
-    ...imports,
+    `${first}  # ${install}`,
+    ...rest,
     '',
     pyHeaders(ctx),
     '',
@@ -121,7 +123,8 @@ function tsHeaders(ctx: ConnectorContext): string {
 }
 
 function ts(ctx: ConnectorContext, install: string, imports: string[], body: string[]): string {
-  return [`// ${install}`, ...imports, '', tsHeaders(ctx), '', ...body, ''].join('\n');
+  const [first, ...rest] = imports;
+  return [`${first} // ${install}`, ...rest, '', tsHeaders(ctx), '', ...body, ''].join('\n');
 }
 
 /** Header map for JSON/YAML configs; the key is a placeholder to substitute. */

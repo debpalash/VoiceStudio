@@ -536,12 +536,18 @@ export const ASSISTANT_CONNECTORS: ConnectorEntry[] = [
       language: 'python',
       render: (ctx) =>
         [
+          ...(ctx.auth === 'bearer' ? ['import os'] : []),
           'from beeai_framework.tools.mcp import MCPTool',
           'from mcp.client.streamable_http import streamablehttp_client',
           '',
-          `client = streamablehttp_client("${ctx.mcpUrl}")`,
+          'headers = {',
+          `    "${ctx.clientIdHeader}": "${ctx.clientId}",`,
+          ...(ctx.auth === 'bearer'
+            ? [`    "Authorization": "Bearer " + os.environ["${ctx.apiKeyEnv}"],`]
+            : []),
+          '}',
+          `client = streamablehttp_client("${ctx.mcpUrl}", headers=headers)`,
           'tools = await MCPTool.from_client(client)',
-          `# Client id header to send with the MCP session: ${ctx.clientIdHeader}: ${ctx.clientId}`,
           '',
         ].join('\n'),
     },

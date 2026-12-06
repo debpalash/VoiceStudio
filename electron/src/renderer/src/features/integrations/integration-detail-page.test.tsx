@@ -101,7 +101,7 @@ it('shows the Codex TOML export and one heading per panel', () => {
 });
 
 it('does not expose detail pages for entries without completed wiring', () => {
-  route.slug = 'zapier';
+  route.slug = 'ifttt';
   render(<IntegrationDetailPage />);
   expect(screen.queryByRole('button', { name: 'Copy' })).toBeNull();
   expect(screen.queryByText('Works with VoiceStudio')).toBeNull();

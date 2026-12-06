@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { directoryEntries } from './directory';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { IntegrationsPage } from './integrations-page';
@@ -27,19 +28,11 @@ it('only lists integrations with completed wiring pages', () => {
   const names = [...container.querySelectorAll('.integration-card h3')].map(
     (heading) => heading.textContent,
   );
-  expect(names.sort()).toEqual([
-    'Claude Code',
-    'Codex CLI',
-    'Cursor',
-    'Docker',
-    'GitHub Container Registry',
-    'Model Context Protocol',
-    'OpenAI Agents',
-    'Twilio',
-    'VoiceStudio API',
-    'n8n',
-  ]);
-  expect(container.textContent).not.toContain('Zapier');
+  // Every card is a wired directory entry, and every wired entry has a card.
+  expect(names.sort()).toEqual(directoryEntries().map((entry) => entry.name).sort());
+  for (const handWritten of ['Claude Code', 'Cursor', 'Docker', 'OpenAI Agents', 'n8n'])
+    expect(names).toContain(handWritten);
+  expect(container.textContent).not.toContain('IFTTT');
   expect(container.textContent).not.toContain('integrationCatalog.externalLink');
   expect(container.querySelector('.integrations-featured')).toBeNull();
 });
