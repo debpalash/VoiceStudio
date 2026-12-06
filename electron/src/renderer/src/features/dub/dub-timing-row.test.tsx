@@ -124,3 +124,15 @@ it('moves a whole line by its grip, keeping its length and stopping at the next 
   fireEvent.pointerUp(edge('move'), { pointerId: 1 });
   expect(moveResizeDubSegment).toHaveBeenCalledWith('b', { start: 7, end: 10 }, 'move');
 });
+
+it('lets a subtitle-only timeline grow past its last cue', async () => {
+  const { dubCueEditDuration } = await import('./dub-cue-playback');
+  // No source recording: nothing caps the timeline, unlike a media-backed project.
+  expect(dubCueEditDuration({ duration: 9, subtitleOnly: true })).toBeUndefined();
+  expect(dubCueEditDuration({ duration: 10, subtitleOnly: false })).toBe(10);
+  row({ mediaDuration: dubCueEditDuration({ duration: 9, subtitleOnly: true }) });
+  fireEvent.pointerDown(edge('end'), { button: 0, clientY: 100, pointerId: 1 });
+  fireEvent.pointerMove(edge('end'), { clientY: 100 + 3 * TIMING_PX_PER_SECOND, pointerId: 1 });
+  fireEvent.pointerUp(edge('end'), { pointerId: 1 });
+  expect(moveResizeDubSegment).toHaveBeenLastCalledWith('b', { start: 6, end: 12 }, 'end');
+});

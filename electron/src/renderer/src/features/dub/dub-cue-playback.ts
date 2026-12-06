@@ -7,12 +7,14 @@ export type PublishedCuePlayback = Record<
   { revision: string; cues: Record<string, CueBounds> }
 >;
 
+/**
+ * How late a cue edit may reach: the end of the source recording. A
+ * subtitle-only project has no recording, so its timeline is free to grow.
+ */
 export function dubCueEditDuration(
-  session: Pick<DubSession, 'duration' | 'subtitleOnly' | 'segments'>,
+  session: Pick<DubSession, 'duration' | 'subtitleOnly'>,
 ): number | undefined {
-  return session.subtitleOnly
-    ? Math.max(0.3, session.duration || 0, ...session.segments.map((cue) => cue.end))
-    : session.duration;
+  return session.subtitleOnly ? undefined : session.duration || undefined;
 }
 
 function readBounds(value: unknown): CueBounds | null {
