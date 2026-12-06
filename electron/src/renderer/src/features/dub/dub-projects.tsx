@@ -10,7 +10,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { FilmIcon, FolderIcon, SearchIcon, Trash2Icon } from 'lucide-react';
+import { ArrowUpRightIcon, FilmIcon, SearchIcon, Trash2Icon } from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { VirtualList } from '@/components/virtual-list';
 import { Button } from '@/components/ui/button';
@@ -38,9 +38,12 @@ interface Row {
 export function DubProjects({
   active = true,
   onOpened,
+  showSave = true,
 }: {
   active?: boolean;
   onOpened?: () => void;
+  /** The save form on top; the title bar keeps it under the project's own dropdown. */
+  showSave?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const hasStagedInputs = useHasStagedDubInputs();
@@ -164,36 +167,44 @@ export function DubProjects({
 
   return (
     <div data-slot="dub-projects" className="flex min-h-0 flex-1 flex-col">
-      <DubSaveProject />
+      {showSave && <DubSaveProject />}
       {rows.length > SEARCH_ABOVE && (
-        <div className="relative shrink-0 px-2.5 pt-2.5">
-          <SearchIcon
-            aria-hidden="true"
-            className="pointer-events-none absolute start-5 top-1/2 mt-1 size-3.5 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
-            value={search}
-            onChange={(event) => setSearch(event.target.value)}
-            aria-label={t('preferences.search')}
-            placeholder={t('preferences.search')}
-            className="h-8 ps-8 text-xs"
-          />
+        <div className={cn('shrink-0 px-2 pb-1', !showSave && 'pt-2')}>
+          <div className="relative">
+            <SearchIcon
+              aria-hidden="true"
+              className="pointer-events-none absolute start-2.5 top-1/2 size-3.5 -translate-y-1/2 text-muted-foreground"
+            />
+            <Input
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              aria-label={t('preferences.search')}
+              placeholder={t('preferences.search')}
+              className="h-8 ps-8 text-xs"
+            />
+          </div>
         </div>
       )}
-      <div ref={listRef} className="studio-scrollbar min-h-0 flex-1 overflow-y-auto p-2">
+      <div
+        ref={listRef}
+        className={cn(
+          'studio-scrollbar min-h-0 flex-1 overflow-y-auto p-1.5',
+          showSave && 'border-t border-border/45',
+        )}
+      >
         <VirtualList
           items={shown}
           scrollRef={listRef}
           getKey={(row) => row.id}
           activeKey={activeId}
-          estimateSize={46}
+          estimateSize={44}
           rowClassName="pb-0.5"
           renderRow={(row) => {
             const active = row.id === activeId;
             const when = formatRelative(row.updatedAt, i18n.language);
             return (
               <>
-                <div className="flex items-center gap-1">
+                <div className="group/row relative flex items-center">
                   <button
                     type="button"
                     disabled={opening !== null || deletingBusy || locked}
@@ -201,29 +212,35 @@ export function DubProjects({
                     aria-current={active ? 'true' : undefined}
                     onClick={() => setConfirmation(row.id)}
                     className={cn(
-                      'flex w-full min-w-0 items-center gap-2.5 rounded-lg px-2 py-1.5 text-start outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50',
+                      'flex w-full min-w-0 items-center gap-2.5 rounded-md py-1.5 ps-1.5 pe-9 text-start outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50',
                       active
-                        ? 'bg-accent/80 text-foreground'
+                        ? 'bg-accent text-foreground'
                         : 'text-foreground/85 hover:bg-accent/50 hover:text-foreground',
                     )}
                   >
-                    <FilmIcon
+                    <span
                       aria-hidden="true"
                       className={cn(
-                        'size-4 shrink-0',
-                        active ? 'text-primary' : 'text-muted-foreground',
+                        'grid size-7 shrink-0 place-items-center rounded-md',
+                        active ? 'bg-primary/15 text-primary' : 'bg-muted/60 text-muted-foreground',
                       )}
-                    />
+                    >
+                      <FilmIcon className="size-3.5" />
+                    </span>
                     <span className="flex min-w-0 flex-1 flex-col leading-tight">
-                      <span className="truncate text-[13px] font-medium">{row.name}</span>
+                      <span className="truncate text-[13px] font-medium" title={row.name}>
+                        {row.name}
+                      </span>
                       {when && (
                         <span className="truncate text-[11px] text-muted-foreground">{when}</span>
                       )}
                     </span>
                   </button>
+                  {/* Shown on hover or focus, so names get the row's full width. */}
                   <Button
                     size="icon-xs"
                     variant="ghost"
+                    className="absolute end-1.5 text-muted-foreground opacity-0 group-focus-within/row:opacity-100 group-hover/row:opacity-100 hover:text-destructive focus-visible:opacity-100"
                     aria-label={t('common.delete') + ' ' + row.name}
                     disabled={locked || opening !== null || deletingBusy}
                     onClick={() => {
@@ -236,7 +253,7 @@ export function DubProjects({
                   </Button>
                 </div>
                 {confirmation === row.id && (
-                  <div className="space-y-2 rounded-md bg-muted/40 p-2 text-xs">
+                  <div className="mx-1 mt-1 space-y-2 rounded-md bg-muted/40 p-2 text-xs">
                     <p>
                       {t(hasStagedInputs ? 'projectActions.open_discard_inputs' : 'projectActions.open', {
                         name: row.name,
@@ -316,13 +333,15 @@ export function DubProjects({
           </DialogFooter>
         </DialogContent>
       </Dialog>
-      <Link
-        to="/projects"
-        className="flex h-9 shrink-0 items-center gap-2 border-t border-border/45 px-3 text-xs text-muted-foreground outline-none transition-colors hover:bg-accent/40 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <FolderIcon aria-hidden="true" className="size-3.5" />
-        {t('projects.title')}
-      </Link>
+      <div className="flex h-9 shrink-0 items-center gap-1 border-t border-border/45 px-1.5">
+        <Link
+          to="/projects"
+          className="flex h-7 items-center gap-1.5 rounded-md px-2 text-xs text-muted-foreground outline-none transition-colors hover:bg-accent/50 hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {t('projects.title')}
+          <ArrowUpRightIcon aria-hidden="true" className="size-3.5" />
+        </Link>
+      </div>
     </div>
   );
 }

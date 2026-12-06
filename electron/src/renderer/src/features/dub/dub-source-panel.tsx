@@ -2,7 +2,7 @@ import { useRef, useState, type DragEvent, type RefObject } from 'react';
 import { useStore } from '@tanstack/react-store';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { CheckIcon, FileTextIcon, LinkIcon, TriangleAlertIcon, UploadIcon } from 'lucide-react';
+import { CheckIcon, ChevronRightIcon, FileTextIcon, LinkIcon, UploadIcon } from 'lucide-react';
 import { describeError } from '@/lib/api/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,7 +10,7 @@ import { DubSourceOptions } from './dub-source-options';
 import { cn } from '@/lib/utils';
 import { LANG_CODES } from '@shared/utils/languages';
 import { DUB_CARD, DubFieldRow, DubStepHeading } from './dub-section';
-import { DubInspectorSection } from './dub-inspector';
+import { usePaneTitle } from './dub-inspector';
 import { setDubProduction, type DubSession } from './dub-session';
 import {
   clearDubInputFiles,
@@ -23,7 +23,7 @@ import {
 } from './dub-input-selection';
 import { DubSourceFacts } from './dub-source-facts';
 import { DubSourceRow } from './dub-source-row';
-import { DubUrlForm } from './dub-url-form';
+import { DubUrlForm, dubLinkMode, useDubLinkProject } from './dub-url-form';
 
 export interface DubSourcePanelProps {
   session: DubSession;
@@ -59,13 +59,16 @@ export function DubSourcePanel({
   onRemove,
 }: DubSourcePanelProps) {
   const { t } = useTranslation();
+  const paneTitle = usePaneTitle();
   const subtitles = useRef<HTMLInputElement>(null);
   const selected = useStore(dubInputSelection, (state) => state);
   const { media, captions, submitting, separateBackground, subtitlesInTarget, narrationWanted } =
     selected;
   const step = selected.step || 0;
   const [dragging, setDragging] = useState(false);
-  const [linkModeJob, setLinkModeJob] = useState<string | null>(null);
+  useDubLinkProject(session.jobId ?? '');
+  const linkModeJob = useStore(dubLinkMode);
+  const setLinkModeJob = (key: string | null) => dubLinkMode.setState(() => key);
   // A link form opened for one project closes once another project replaces it.
   const linkKey = session.jobId ? `${session.jobId}:${session.playbackDraftId ?? ''}` : null;
   const linkMode = linkKey !== null && linkModeJob === linkKey;
@@ -113,6 +116,7 @@ export function DubSourcePanel({
   };
   const linkForm = (replacement = false) => (
     <DubUrlForm
+      draftKey={replacement ? `replace:${linkKey}` : `new:${session.jobId ?? ''}`}
       disabled={locked || cancelling}
       autoFocus={replacement}
       onCancel={replacement ? () => setLinkModeJob(null) : undefined}
@@ -225,7 +229,7 @@ export function DubSourcePanel({
     <section
       data-slot="dub-source-panel"
       className={cn(
-        'space-y-3',
+        'space-y-2',
         // A card on the start screen; a flat sheet once it sits in the inspector.
         !session.jobId && [DUB_CARD, 'rounded-2xl p-4 sm:p-6'],
         dragging && 'border-primary/60 bg-primary/5',
@@ -246,9 +250,12 @@ export function DubSourcePanel({
     >
       {(!staging || !initialChoice) &&
         (session.jobId ? (
-          <h3 className="text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground">
-            {t(staging ? 'dub.prepare_project' : 'dub.flow_material_ready')}
-          </h3>
+          // A stacked pane already shows this title above.
+          !paneTitle && (
+            <h3 className="text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground">
+              {t(staging ? 'dub.prepare_project' : 'dub.flow_material_ready')}
+            </h3>
+          )
         ) : (
           <DubStepHeading step={1}>
             {t(staging ? 'dub.prepare_project' : 'dub.flow_material_ready')}
@@ -452,19 +459,24 @@ export function DubSourcePanel({
               )}
             </p>
           )}
-          <DubInspectorSection title={t('dub.flow_source_tools')}>
-            <div className="space-y-2">
-              <p
-                title={t('dub.flow_replace_srt')}
-                className="flex min-w-0 items-center gap-1.5 text-xs text-warning"
-              >
-                <TriangleAlertIcon aria-hidden="true" className="size-3.5 shrink-0" />
-                <span className="line-clamp-2">{t('dub.flow_replace_srt')}</span>
-              </p>
+          {/* Rarely needed once a source is prepared: closed until asked for. */}
+          <details data-slot="dub-source-tools" className="group/tools">
+            <summary className="flex min-h-7 cursor-pointer list-none items-center gap-1.5 rounded-md text-xs font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+              <ChevronRightIcon
+                aria-hidden="true"
+                className="size-3.5 transition-transform group-open/tools:rotate-90 rtl:-scale-x-100"
+              />
+              {/* The inner span carries the colour: global styles outrank utilities here. */}
+              <span className="text-xs font-medium text-muted-foreground">
+                {t('dub.flow_source_tools')}
+              </span>
+            </summary>
+            <div className="space-y-2 pt-2">
               {subtitleControl}
               {speakersRow}
+              <p className="text-xs text-muted-foreground">{t('dub.flow_replace_srt')}</p>
             </div>
-          </DubInspectorSection>
+          </details>
         </>
       )}
     </section>

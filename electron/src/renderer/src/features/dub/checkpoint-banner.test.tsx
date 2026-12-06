@@ -4,31 +4,29 @@ import { CheckpointBanner, dubCheckpoint } from './checkpoint-banner';
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 afterEach(cleanup);
 
-const transcribed = { phase: 'editing', jobId: 'job', segments: [{}] };
+const done = { phase: 'done', jobId: 'job', segments: [{}] };
 const none = new Set<string>();
 
-it('pauses at each stage only while Settings → Review mode is on', () => {
-  expect(dubCheckpoint(transcribed, 'on', none)).toEqual({ stage: 'asr', id: 'job:asr' });
-  expect(dubCheckpoint(transcribed, 'off', none)).toBeNull();
-  const translated = { ...transcribed, segments: [{ translations: { en: 'Hi' } }] };
-  expect(dubCheckpoint(translated, 'on', none)?.stage).toBe('translate');
-  expect(dubCheckpoint({ ...translated, phase: 'done' }, 'on', none)?.stage).toBe('done');
-  expect(dubCheckpoint({ ...translated, phase: 'done' }, 'off', none)).toBeNull();
+it('shows only the finished dub while Settings → Review mode is on', () => {
+  expect(dubCheckpoint(done, 'on', none)).toEqual({ stage: 'done', id: 'job:done' });
+  expect(dubCheckpoint(done, 'off', none)).toBeNull();
+  // Transcribed or translated: the footer's Translate or Generate is the next
+  // step, so no banner repeats it.
+  expect(dubCheckpoint({ ...done, phase: 'editing' }, 'on', none)).toBeNull();
+  expect(dubCheckpoint({ ...done, phase: 'generating' }, 'on', none)).toBeNull();
 });
 
-it('stays dismissed for that job and stage, and has nothing to show without segments', () => {
-  expect(dubCheckpoint(transcribed, 'on', new Set(['job:asr']))).toBeNull();
-  expect(dubCheckpoint({ ...transcribed, jobId: 'other' }, 'on', new Set(['job:asr']))).not.toBeNull();
-  expect(dubCheckpoint({ ...transcribed, segments: [] }, 'on', none)).toBeNull();
-  expect(dubCheckpoint({ ...transcribed, phase: 'generating' }, 'on', none)).toBeNull();
+it('stays dismissed for that job, and has nothing to show without segments', () => {
+  expect(dubCheckpoint(done, 'on', new Set(['job:done']))).toBeNull();
+  expect(dubCheckpoint({ ...done, jobId: 'other' }, 'on', new Set(['job:done']))).not.toBeNull();
+  expect(dubCheckpoint({ ...done, segments: [] }, 'on', none)).toBeNull();
 });
 
-it('continues to the next stage or dismisses from the banner', () => {
-  const next = vi.fn(),
-    dismiss = vi.fn();
-  render(<CheckpointBanner stage="asr" timingWarnings={0} onContinue={next} onDismiss={dismiss} />);
-  fireEvent.click(screen.getByRole('button', { name: /checkpoint.asr_cta/ }));
+it('names timing problems and dismisses, with no action that repeats the footer', () => {
+  const dismiss = vi.fn();
+  render(<CheckpointBanner timingWarnings={2} onDismiss={dismiss} />);
+  expect(screen.getByText('checkpoint.timing_review')).toBeTruthy();
+  expect(screen.getAllByRole('button')).toHaveLength(1);
   fireEvent.click(screen.getByRole('button', { name: 'checkpoint.dismiss_title' }));
-  expect(next).toHaveBeenCalledOnce();
   expect(dismiss).toHaveBeenCalledOnce();
 });

@@ -6,6 +6,8 @@ import type { Profile } from '@/lib/api/types';
 import type { DubSession } from './dub-session';
 import { dubInputSelection } from './dub-input-selection';
 import { DubSaveProject } from './dub-save-project';
+import { DubProjectSwitcher } from './dub-project-switcher';
+import { DubLayoutMenu } from './dub-layout-menu';
 import {
   Dialog,
   DialogContent,
@@ -16,13 +18,7 @@ import {
 } from '@/components/ui/dialog';
 import { ConfirmDialog } from '../clone/confirm-dialog';
 import { useTranslation } from 'react-i18next';
-import {
-  ChevronDownIcon,
-  AudioLinesIcon,
-  PlusIcon,
-  SlidersHorizontalIcon,
-  FolderOpenIcon,
-} from 'lucide-react';
+import { AudioLinesIcon, PlusIcon, SlidersHorizontalIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 
 export interface DubProjectNavigationProps {
@@ -33,7 +29,7 @@ export interface DubProjectNavigationProps {
   navigate: ReturnType<typeof useNavigate>;
   newProjectOpen: boolean;
   profiles: UseQueryResult<Profile[]>;
-  projectListOpen: boolean;
+  onProjectOpened: () => void;
   projectLocked: boolean;
   projectName: string;
   projectSetupToggle: RefObject<HTMLButtonElement | null>;
@@ -43,10 +39,10 @@ export interface DubProjectNavigationProps {
   setNewProjectOpen: Dispatch<SetStateAction<boolean>>;
   setSavingBeforeNew: Dispatch<SetStateAction<boolean>>;
   setSidebarCollapsed: (collapsed: boolean) => void;
-  setSidebarView: Dispatch<SetStateAction<'controls' | 'library'>>;
   setStoryOpen: Dispatch<SetStateAction<boolean>>;
+  /** Shown only where setup can be closed: the start screen and the stacked layout. */
+  setupToggle: boolean;
   sidebarCollapsed: boolean;
-  sidebarView: 'controls' | 'library';
   startNewProject: () => void;
   storyFromDub: boolean;
   storyOccupied: boolean;
@@ -61,7 +57,7 @@ export function DubProjectNavigation({
   longform,
   newProjectOpen,
   profiles,
-  projectListOpen,
+  onProjectOpened,
   projectLocked,
   projectName,
   projectSetupToggle,
@@ -71,10 +67,9 @@ export function DubProjectNavigation({
   setNewProjectOpen,
   setSavingBeforeNew,
   setSidebarCollapsed,
-  setSidebarView,
   setStoryOpen,
+  setupToggle,
   sidebarCollapsed,
-  sidebarView,
   startNewProject,
   storyFromDub,
   storyOccupied,
@@ -82,60 +77,63 @@ export function DubProjectNavigation({
   switchProjectToggle,
 }: DubProjectNavigationProps) {
   const { t } = useTranslation();
-  const setupOpen =
-    sidebarView === 'controls' && !(landing ? launchControlsCollapsed : sidebarCollapsed);
+  const setupOpen = !(landing ? launchControlsCollapsed : sidebarCollapsed);
   return (
     <>
       {/* Sits in the title bar beside the page title, so the editor gets the full height. */}
       <div data-slot="dub-project-navigation" className="flex min-w-0 flex-1 items-center gap-2">
         {/* Beside the page name: it opens and closes the pane underneath. */}
-        <Button
-          ref={projectSetupToggle}
-          size="sm"
-          title={t('dub.project_setup')}
-          variant={setupOpen ? 'secondary' : 'ghost'}
-          className="shrink-0"
-          aria-expanded={setupOpen}
-          onClick={() => {
-            if (landing) setLaunchControlsCollapsed(setupOpen);
-            else setSidebarCollapsed(setupOpen);
-            setSidebarView('controls');
-          }}
-        >
-          <SlidersHorizontalIcon />
-          <span className="@max-5xl:sr-only">{t('dub.project_setup')}</span>
-        </Button>
-        <div className="flex min-w-0 items-center gap-1">
+        {setupToggle && (
           <Button
-            ref={switchProjectToggle}
+            ref={projectSetupToggle}
             size="sm"
-            variant="ghost"
-            className="min-w-0 shrink overflow-hidden"
-            aria-label={t('projectActions.switch')}
-            aria-description={projectName || undefined}
-            title={t('projectActions.switch')}
-            aria-expanded={projectListOpen}
+            title={t('dub.project_setup')}
+            variant={setupOpen ? 'secondary' : 'ghost'}
+            className="shrink-0"
+            aria-expanded={setupOpen}
             onClick={() => {
-              if (projectListOpen) {
-                setSidebarView('controls');
-                if (landing) setLaunchControlsCollapsed(true);
-                return;
-              }
-              setSidebarView('library');
-              if (landing) setLaunchControlsCollapsed(false);
-              else setSidebarCollapsed(false);
+              if (landing) setLaunchControlsCollapsed(setupOpen);
+              else setSidebarCollapsed(setupOpen);
             }}
           >
-            <FolderOpenIcon />
-            {projectName ? (
-              <span title={projectName} className="max-w-[18rem] min-w-0 truncate font-medium">
-                {projectName}
-              </span>
-            ) : (
-              <span className="truncate @max-3xl:sr-only">{t('projectActions.switch')}</span>
-            )}
-            <ChevronDownIcon />
+            <SlidersHorizontalIcon />
+            <span className="@max-5xl:sr-only">{t('dub.project_setup')}</span>
           </Button>
+        )}
+        <div className="flex min-w-0 items-center gap-1">
+          <DubProjectSwitcher
+            projectName={projectName}
+            triggerRef={switchProjectToggle}
+            onOpened={onProjectOpened}
+            footerAction={
+              storyFromDub
+                ? (close) => (
+                    <Button
+                      variant="ghost"
+                      size="xs"
+                      // editLongform is a no-op while a longform render is running, so the
+                      // action would navigate to Stories having loaded nothing.
+                      disabled={Boolean(longform.active) || !profiles.isSuccess}
+                      title={
+                        longform.active
+                          ? t('dubWorkspace.storyBusy')
+                          : !profiles.isSuccess
+                            ? t(profiles.isError ? 'common.error' : 'common.loading')
+                            : t('dubWorkspace.createStory')
+                      }
+                      onClick={() => {
+                        close();
+                        if (storyOccupied) setStoryOpen(true);
+                        else createStoryFromDub();
+                      }}
+                    >
+                      <AudioLinesIcon />
+                      {t('dubWorkspace.createStory')}
+                    </Button>
+                  )
+                : undefined
+            }
+          />
           <Button
             size="icon-sm"
             variant="ghost"
@@ -154,26 +152,8 @@ export function DubProjectNavigation({
           </Button>
         </div>
         <div className="ms-auto flex shrink-0 items-center gap-1">
-          {storyFromDub && (
-            <Button
-              variant="ghost"
-              size="sm"
-              // editLongform is a no-op while a longform render is running, so the
-              // action would navigate to Stories having loaded nothing.
-              disabled={Boolean(longform.active) || !profiles.isSuccess}
-              title={
-                longform.active
-                  ? t('dubWorkspace.storyBusy')
-                  : !profiles.isSuccess
-                    ? t(profiles.isError ? 'common.error' : 'common.loading')
-                    : t('dubWorkspace.createStory')
-              }
-              onClick={() => (storyOccupied ? setStoryOpen(true) : createStoryFromDub())}
-            >
-              <AudioLinesIcon />
-              <span className="@max-5xl:sr-only">{t('dubWorkspace.createStory')}</span>
-            </Button>
-          )}
+          {/* The panel arrangements, only where the workspace is docked. */}
+          {!setupToggle && <DubLayoutMenu />}
         </div>
       </div>
       <Dialog

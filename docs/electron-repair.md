@@ -3,7 +3,10 @@
 The Electron launcher opens a resizable chat workspace inside the app. Select an installed
 Codex, Claude Code, OpenCode or Pi harness, then describe a task. Feature chips supply focused
 instructions for setup, repairs, voice cloning, voice design, dubbing, transcription, stories,
-audiobooks, workflows and audio tools. Starter cards prefill a request without executing it.
+audiobooks, workflows and audio tools. The panel's single toolbar row holds the harness logos
+(each named in its tooltip), **Plan** / **Autopilot**, the **Features** button (a dot marks an
+active choice) and an info button listing what a request sends. Starter chips prefill a request
+without executing it.
 Use **Send** (Enter) to run it; Shift+Enter adds a line.
 
 **Autopilot** performs the requested supported app actions and verifies their results.

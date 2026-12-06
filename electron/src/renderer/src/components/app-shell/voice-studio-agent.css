@@ -3,39 +3,44 @@
 }
 .agent-workspace-header {
   display: flex;
+  /* A narrow dock (or a long translated label) wraps the controls onto a
+     second row instead of pushing Close past the edge. */
+  flex-wrap: wrap;
   align-items: center;
-  gap: 9px;
-  padding: 9px 14px;
+  gap: 4px 6px;
+  padding: 6px 10px 6px 14px;
   border-bottom: 1px solid var(--border);
 }
 .agent-workspace-header strong {
   font-size: 13px;
   letter-spacing: -0.015em;
 }
-.agent-workspace-state {
-  flex: 1;
-  color: var(--muted-foreground);
-  font-size: 11px;
+.agent-workspace-header strong {
+  white-space: nowrap;
 }
-.agent-workspace-options {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 5px;
-  padding: 7px 12px;
-  border-bottom: 1px solid var(--border);
+/* Ready or working: a dot beside the title, named for assistive tech. */
+.agent-workspace-state {
+  flex: none;
+  width: 6px;
+  height: 6px;
+  margin-inline-end: auto;
+  border-radius: 999px;
+  background: var(--success, #22c55e);
+}
+.agent-workspace-state.is-running {
+  background: var(--primary);
+  animation: pulse 1.2s ease-in-out infinite;
 }
 .agent-workspace-harnesses,
 .agent-workspace-modes {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px;
+  gap: 1px;
 }
 .agent-workspace-modes {
-  margin-left: auto;
   border: 1px solid var(--border);
-  border-radius: 9px;
-  padding: 2px;
+  border-radius: 8px;
+  padding: 1px;
 }
 .agent-workspace-details {
   flex-shrink: 0;
@@ -58,11 +63,6 @@
   align-items: center;
   margin-bottom: 8px;
 }
-.agent-workspace-diagnostics {
-  max-height: 150px;
-  overflow: auto;
-  white-space: pre-wrap;
-}
 .agent-workspace-chat {
   flex: 1;
   min-height: 0;
@@ -76,19 +76,16 @@
   line-height: 1.6;
 }
 .agent-workspace-presets {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
-  margin: 14px 0;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 6px 0;
 }
 .agent-workspace-presets button {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 7px;
-  padding: 11px;
+  padding: 5px 12px;
   border: 1px solid var(--border);
-  border-radius: 12px;
+  border-radius: 999px;
   background: color-mix(in srgb, var(--primary) 4%, var(--card));
   text-align: left;
   font-size: 12px;
@@ -163,22 +160,12 @@
   line-height: 1.6;
   background: transparent;
 }
-.agent-workspace-hint {
-  margin-top: 5px;
-  font-size: 10px;
-  color: var(--muted-foreground);
-}
 @container (max-width: 600px) {
-  .agent-workspace-presets {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
   .agent-workspace-chat {
     padding: 12px;
   }
-  .agent-workspace-state {
-    display: none;
-  }
+  /* The harness logos and the dot say enough without the title. */
   .agent-workspace-header strong {
-    flex: 1;
+    display: none;
   }
 }

@@ -1,8 +1,10 @@
 import { DubMonitorCue } from './dub-monitor-cue';
+import { DubReviewTransport } from './dub-review-controls';
 import { languageTagName } from '@/lib/language-variants';
 import { DubMediaPreview } from './dub-media-preview';
 import { DisabledReason } from '@/components/disabled-reason';
-import { FilmIcon, DownloadIcon } from 'lucide-react';
+import { FilmIcon } from 'lucide-react';
+import { DubExportButton } from './dub-export-popover';
 import { Button } from '@/components/ui/button';
 import { apiPath } from '@/lib/api/client';
 import { cn } from '@/lib/utils';
@@ -43,8 +45,16 @@ export function DubMonitor({ model }: { model: DubPageModel }) {
     selectTranscriptSegment,
     switchPreview,
     restorePreviewPosition,
-    openExport,
     selectGuideStep,
+    code,
+    completedAudioUrl,
+    completePublication,
+    completeRevision,
+    previewMix,
+    audioOnlyPreview,
+    setAudioOnlyPreview,
+    capturePreviewPosition,
+    exportGuide,
   } = model;
   return (
     <section
@@ -53,7 +63,10 @@ export function DubMonitor({ model }: { model: DubPageModel }) {
       aria-label={t('dub.preview')}
       className="relative flex min-h-0 min-w-0 shrink-0 flex-col border-b border-border/60"
     >
-      <header className="flex min-h-10 items-center gap-2 border-b border-border/50 bg-card/50 px-3 py-1">
+      <header
+        data-dock-handle=""
+        className="flex min-h-10 items-center gap-2 border-b border-border/50 bg-card/50 px-3 py-1"
+      >
         <h2 className="me-auto flex items-center gap-2 text-sm font-semibold">
           <FilmIcon className="size-4 text-muted-foreground" />
           {t('dub.preview')}
@@ -78,13 +91,27 @@ export function DubMonitor({ model }: { model: DubPageModel }) {
             </Button>
           ))}
         </div>
-        <Button size="sm" disabled={busy || Boolean(session.recovery)} onClick={openExport}>
-          <DownloadIcon />
-          {t('dub.export')}
-        </Button>
+        <DubExportButton
+          disabled={busy || Boolean(session.recovery)}
+          session={session}
+          code={code}
+          audioReady={guide.audioReady}
+          hasMonitor
+          locked={busy || Boolean(session.recovery)}
+          completedAudioUrl={completedAudioUrl}
+          job={job}
+          completePublication={completePublication}
+          completeRevision={completeRevision}
+          previewMix={previewMix}
+          audioOnlyPreview={audioOnlyPreview}
+          setAudioOnlyPreview={setAudioOnlyPreview}
+          capturePreviewPosition={capturePreviewPosition}
+          exportGuide={exportGuide}
+        />
       </header>
       <div
         data-slot="dub-monitor-picture"
+        data-kind={previewAudio ? 'audio' : 'video'}
         className={cn('relative grid min-w-0 items-center bg-black', previewAudio && 'px-5 py-2')}
       >
         <DubMediaPreview
@@ -148,6 +175,7 @@ export function DubMonitor({ model }: { model: DubPageModel }) {
             }}
           />
         )}
+        {canSeekPreview && <DubReviewTransport />}
         {sidebarCollapsed && !guide.audioReady && !busy && (
           <DisabledReason reason={nextStepBlock}>
             {(describedBy) => (

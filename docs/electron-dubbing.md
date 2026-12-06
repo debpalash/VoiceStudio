@@ -1,14 +1,16 @@
 # Electron dubbing workspace
 
-![Dubbing workspace with the Spanish preview, editable transcript and shared timeline](screenshot-dub.png)
+![Dubbing workspace with the Spanish preview and editable transcript](screenshot-dub.png)
 
 [Compact laptop layout](dubbing/workspace-laptop.webp)
 
 ## Start a dub
 
 Open **Dubbing**. The title bar shows the current project beside the page name.
-Select the project name (**Switch project**) to open the saved dubbing projects.
-Choose a project and confirm to return to its editor. **+** (**New project**)
+Select the project name (**Switch project**) to drop down the saved dubbing projects:
+save the current one, search, open or delete. Choose a project and confirm to return to
+its editor; the dropdown closes and focus returns to the project name. The setup sidebar
+holds only project setup. **+** (**New project**)
 opens a clean import workspace. On narrow windows, title bar actions show as icons.
 If a dub is open, choose **Save and start new** to keep it in the project list,
 or **Start without saving** to discard the current draft. If you leave Dubbing
@@ -33,10 +35,14 @@ their divider to give either pane more room. The waveform spans both panes.
 On a smaller screen, **Project setup** opens the source, language and cast
 controls. **Next** below the picture opens the next incomplete step.
 
-Use **Go to segment** to jump by cue number. Press Enter or use the arrow
-beside the number. The transcript search stays above the scrolling cue list.
-Press Ctrl+F (Command+F on macOS) to focus it. Enter and Shift+Enter move
-between matches. A modal editor keeps its keyboard focus while it is open.
+The Transcript toolbar is one row. Type a cue number in the field beside the
+title and press Enter to jump to it. The search icon (or Ctrl+F, Command+F on
+macOS) opens the transcript search in a slim row above the cue list; Enter and
+Shift+Enter move between matches, and Escape or the icon closes and clears it.
+A modal editor keeps its keyboard focus while it is open. In a narrow pane the
+title and button labels give way to icons. The translator picker and
+**Translate** float in the transcript's bottom-right corner, above any action
+footer, so they stay in reach while you scroll; the picker opens upward.
 
 Select a cue to seek to its position. Open its options to change timing, speaker,
 voice, volume, speed or direction, or to audition the line. On a wide screen the
@@ -185,10 +191,13 @@ a shorter subtitle window uses FFmpeg from Settings → Audio tools.
 
 The five indicators now follow material → target text → voice/script → audio →
 listen/save. A chosen natural-script preference is saved but consolidation is an
-explicit operation after target text is ready. Translator/dialect/quality settings
-sit open in the inspector's Text pane, and the voice assignment board in its Cast pane.
-Settings → Review mode still adds the dismissible stage checkpoint above the
-transcript after transcription, translation and generation.
+explicit operation after target text is ready. The target language and dialect sit
+open in the inspector's Text pane; the translator, its quality and its refinement
+chips are at the top of the translator picker beside the Translate button; the voice
+assignment board is in the Cast pane.
+Settings → Review mode adds a dismissible note above the transcript when a dub
+finishes, naming lines that run over their time. Transcription and translation get
+no banner: their next step is already the Translate button or the Audio step's Generate.
 
 Before generation, an inline plan checks saved takes without synthesizing speech
 and displays new/reused counts. The primary action distinguishes Generate,
@@ -287,16 +296,12 @@ speech has been verified. Navigation is disabled while a job is running or await
 recovery.
 
 Long projects virtualize transcript rows, so only the visible editors are mounted.
-The transcript toolbar and waveform timeline stay above that scroll container.
-Selecting a timeline cue, with the mouse or keyboard, reveals its transcript row
-without moving the timeline out of view; timing controls remain available while
-editing long projects. Expanded rows, resized inline notices and dismissed errors
+The transcript toolbar stays above that scroll container, and both transcript
+views share it, so jumping to a line works the same in either. Expanded rows, resized inline notices and dismissed errors
 retain their correct virtualized positions.
 
-The project name in the title bar opens the saved dub projects in the Dubbing pane, newest first; **Project setup**, beside the page name, opens and closes the controls. Selecting a project and confirming opens it in place (it waits while a dub is running); the Projects workspace remains the place to save, rename and delete.
-Timeline waveform peaks and onsets are computed once by the backend and cached as a
-small JSON payload; Chromium never decodes the full separated-vocals WAV to draw the
-timeline. Video previews are written atomically with MP4 fast-start metadata and are
+The folder beside the project's name in the title bar (**Switch project**) opens the saved dub projects, newest first, and the name itself opens that project's save and Create Story actions; on windows narrower than 64rem, **Project setup**, beside the page name, opens and closes the controls (wider windows always show them as a panel). Selecting a project and confirming opens it in place (it waits while a dub is running); the Projects workspace remains the place to save, rename and delete.
+Video previews are written atomically with MP4 fast-start metadata and are
 immutable per generated-track revision. The renderer warms the current target in the
 background, reuses one Vidstack player while switching tracks, preserves the playhead
 and playing state across Original/Dub changes, and uses byte ranges on subsequent
@@ -353,8 +358,10 @@ finished shows the same Retry transcription in its empty editor instead. ASR res
 beginning because its backend stream is request-scoped, not a replayable task. Batch language runs and advanced QC controls remain in `electron/PARITY.md`.
 
 Verification: `node electron/tests/dub-smoke.mjs` against the development renderer.
-The test mocks backend jobs and never uploads or generates user media. Optionally
-set `VOICESTUDIO_TEST_VIDEO` to a local MP4 fixture to verify native video transport.
+The test mocks backend jobs and never uploads or generates user media. It
+generates a 4-second VP9/Opus MP4 with ffmpeg (CI has it) so the video transport and
+layout checks run; set `VOICESTUDIO_TEST_VIDEO` to use another local MP4. Without ffmpeg
+the video checks are skipped.
 These checks establish UI wiring, not a completed real model-backed dubbing run.
 `node electron/tests/native-translation-agent-smoke.mjs <agent>` separately launches the packaged
 app with isolated data and verifies that the detected CLI returns complete, ordered translations
@@ -368,13 +375,13 @@ parsed 165 usable cues.
 A disconnected preparation or generation stream retains its existing task for Resume or Cancel. Editing and new jobs remain disabled until that task finishes or cancellation is confirmed; reconnecting never creates a replacement generation. A task already absent from the backend counts as cancelled. A task the backend settled while the stream was down ends with that outcome on Resume and frees the workspace: when the backend process dies mid-task (an out-of-memory kill, a crash), the restarted backend marks the task failed, and its replayed stream ends with that failure instead of stopping without a terminal event. If the backend cannot confirm cancellation, Change file explicitly abandons the unreachable local recovery record so the workspace cannot become permanently blocked.
 
 The setup sidebar is an inspector: below the project guide and the merge-into-sentences
-row, an icon tab bar (Source, Text, Cast, Timing, Voice, Export) shows one pane at a
-time, with no accordions. Each pane is a flat sheet of small-caps sections and dense
+row, an icon tab bar (Source, Text, Cast, Timing, Voice) shows one pane at a
+time, with no accordions; an Export pane is added only while there is no preview. Each pane is a flat sheet of small-caps sections and dense
 control rows; arrow, Home and End keys move between tabs (reversed in right-to-left
 languages). It adapts to its own width: in a very narrow sidebar the tabs and timing
 modes show icons alone (their names stay in tooltips and for screen readers), format
 tiles fill as many columns as fit, and wrapping rows replace clipped ones. The inspector follows the
-guide: when the next step settles on a new one (source, text, voice or export), its
+guide: when the next step settles on a new one (source, text or voice), its
 pane opens, while a running job's temporary step moves nothing. Choosing a guide step
 opens its pane. The Cast tab appears once speakers are known and shows their count;
 Timing steps aside while a merged script is in use. Before media is loaded, the main workspace presents the
@@ -428,19 +435,35 @@ Brazilian request counts as applied and a European one shows the notice naming
 the variant the engine wrote (`dialect_used` in the response). See
 [Supported Languages](languages.md#regional-variants).
 
-**Translate with Agent** detects the installed Codex, Claude Code, OpenCode and Pi CLIs. Dubbing
-presents Agent and the active Google, Argos, NLLB or API engine as separate translator choices;
+Translating is one split control at the end of the Transcript toolbar (the footer below the
+transcript keeps only progress, multi-language generation and partial redos): the
+**translator picker** on the left names the chosen
+translator (with a dot in its accuracy tier's colour; a Transcript pane under 40rem shows just the
+icon and dot) and opens downward, and **Translate** on the right runs it. The picker lists every translator as a radio choice: the installed Codex, Claude
+Code, OpenCode and Pi CLIs, then the offline, online and LLM engines (Argos, NLLB, Google, DeepL
+and others), each with a typical-accuracy bar, tier (Best, Great, Good, Basic) and percentage.
+These are rough guides from `dub-translator-rating.ts`, not measurements of the user's text; a
+test fails when a backend engine has no rating. Ones not yet installed are shown disabled. The
+top of the picker is icon-first: for an engine, Fast, Autofit and Cinematic quality tiles and
+refinement chips (Suggest shorter lines, and Auto glossary and Reflect pass for the LLM
+provider), which stay open while toggled, beside a gear that opens translation settings. Its
+scrollbar shows only while the list scrolls. Choosing a
+translator selects it without starting a run; choosing an engine also makes it the app's
+translation engine. Dubbing presents Agent and the active Google, Argos, NLLB
+or API engine as separate translator choices;
 Fast, Autofit and Cinematic remain quality choices for engine translation. The selected agent receives the complete ordered
 dialogue, glossary, dialect and per-segment speech budget as untrusted data, returns a strict
 id-preserving translation, and never receives repository or filesystem write access. Google,
-Argos, NLLB and configured API translators remain available through the ordinary Translate All
-action. Every translate entry point honors the chosen translator. Agent translations use the same reviewable segment fields and, during generation, reuse the
+Argos, NLLB and configured API translators run from the same Translate button. Every translate entry point honors the chosen translator. Agent translations use the same reviewable segment fields and, during generation, reuse the
 bounded measured-speech loop to rewrite only timing misses before rerendering. Timing-fit provenance
 is stored per target language, so every translated track keeps that behavior after language switches
 and draft reloads. Cancelling Dubbing also terminates the local agent process tree.
 
-Export options sit in the inspector's Export pane, with Play, the listened check and
-an Audio only switch for the preview above them. Formats are icon tiles (file type plus a short name; the full name is
+Export options open from the preview's **Export** button as a dropdown, with Play,
+the listened check and an Audio only switch for the preview above them; the guide's
+Export step opens it too. Without a preview they sit in the inspector's Export pane.
+Replacing a project's subtitles with **Import .srt** is explained under the Source
+pane's **Advanced** disclosure, which is closed until opened. Formats are icon tiles (file type plus a short name; the full name is
 the tile's label and tooltip). Users can select included video
 tracks and the default track, background mixing, burned subtitles, dual layout and
 karaoke (disabled with dual layout). Audio supports WAV or MP3 with bitrate choice;
@@ -475,8 +498,7 @@ and native save dialogs remain unverified or incomplete.
 Timing options now match Tauri: Lip sync (the default), Concise, Smart Fit and Stretch Video.
 Voice matching offers per-line references or one consistent reference per speaker.
 Across the setup sidebar, explanations sit in info tips beside the control they
-describe (translator, translation quality, translation refinements, style
-instructions, export format, background, burned-in and karaoke subtitles, and the
+describe (style instructions, export format, background, burned-in and karaoke subtitles, and the
 save destination); warnings and status notes are one line with an icon. Voice
 controls are one row per slider, with Reset as an icon in the section header. The
 Timing pane is a toolbox: the modes and voice match are icon buttons explained by
@@ -576,15 +598,23 @@ Cmd/Ctrl shortcuts expose the same operations; Cmd/Ctrl+Z in any other field (gl
 translation notes, segment Start/End) stays that field's own undo. Unit and browser regressions cover
 the full insert/delete/merge/split/undo/redo sequence and merge-to-split attribution.
 
-The editor includes a proportional timing lane above the segment rows. Segment
-blocks select their matching row, drag to move, expose edge handles for resizing,
-and support keyboard nudging or deletion. Timing changes use Tauri's shared clamp
-and speed-recalculation helpers. Adjacent overlaps are highlighted in the lane with
-an explicit warning; the media duration reported by preparation defines its scale.
-Browser coverage verifies timeline rendering, keyboard timing edits and overlap QC.
+The transcript has two views, switched beside the cue-number jump: **List view**
+edits the lines, and **Timeline view** draws the same lines as a timeline that
+runs down the page. Each line is a block as tall as it is long, with its text
+inside, its start and end times beside it and its length at the end. A silence
+of 0.3 seconds or more shows to scale as a labelled pause, and a line that
+starts before the previous one ends carries an overlap warning. Click a block to
+select the line and seek the preview; double-click it or press Enter to edit its
+text in List view. Opening a line from anywhere else (the preview's **Edit**,
+an issue's fix, a Review line) also returns to List view on that line, since
+blocks have no editor. Drag a block's top or bottom edge to change when the line
+starts or ends, or its grip to move the whole line; edits stop at the
+neighbouring lines and at the end of the media, and each drag is one undo step.
+The playhead moves through the block being played. The chosen view is
+remembered on this device.
 
-Segment checkboxes now enable one bulk edit surface without changing the active
-timeline segment. A single operation applies a saved voice, per-segment target
+Segment checkboxes now enable one bulk edit surface without changing the selected
+line. A single operation applies a saved voice, per-segment target
 language reset/override, or deletion to the selection and records one undo step.
 Select all and Clear keep large transcripts manageable while generation is idle.
 
@@ -676,8 +706,8 @@ single mixed recording is not guaranteed. Correct dialogue boundaries matter.
 
 ### Custom translation style
 
-Select **Translate with agent**, then fill in **Translation style prompt** beside
-the translator controls. Describe tone, audience, formality, humor, idiom handling
+Choose an agent from the **Translate** button's menu, then fill in **Translation
+style prompt** in the inspector's Text pane. Describe tone, audience, formality, humor, idiom handling
 and how freely the dialogue should be adapted. For example: “Conversational Bengali
 for a young adult audience. Preserve jokes, adapt idioms naturally, keep names and
 numbers unchanged, and avoid stiff literal phrasing.”
@@ -714,13 +744,44 @@ While a dub job runs, the arrow beside its status opens the current segment and
 line, elapsed time, timing passes and each language of a multi-language run. The
 panel stays as you left it.
 
-### Long timelines and duplicate ASR context
+### Reviewing a dub
 
-The timeline draws segments at their actual duration. Use Zoom in/out and Fit all
-above it to inspect short lines in long recordings; the zoomed view scrolls
-horizontally. Tiny overview bars cannot be accidentally dragged or resized. Click
-an overlap warning to zoom to the first affected segment. Nested overlaps are
-included in detection; simultaneous speakers are not automatically shifted apart.
+Outside text fields, the keyboard drives a review by ear: **↑ / ↓** select the
+previous or next line and seek to it, **Space** plays the selected line, **L**
+loops it, **O** switches between the original and the dub, **,** and **.** step
+the preview speed (0.75×, 1×, 1.25×, 1.5×), and **R** marks the line checked and
+moves on. Loop and speed also sit beside **Edit** under the picture, and the
+shortcuts are listed in the keyboard cheatsheet (**?**).
+
+Every line has a check mark at the end of its header (and of its block in
+Timeline view). The count beside the cue-number jump shows how many lines are
+checked; clicking it goes to the next unchecked one. Marks are kept on this
+device per project and language, and editing a line's words clears its mark.
+
+While a line's text is being edited, a bar under the field estimates how long
+the words take to speak against the time the line has (grey fits, amber is
+tight, red runs over). The pace comes from the project's own planned lines when
+it has them, otherwise from the language's usual rate; it is an estimate, and
+the measured fit after generation is what counts.
+
+In the Cast pane, a speaker's **…** menu renames it (a display name kept on
+this device; casting still follows the detected speaker) or merges it into
+another speaker, for a voice the detection split in two. Merged lines take the
+other speaker's voice, and only lines whose voice changed need new takes.
+
+Timeline view draws the source audio's loudness down the left of each block
+once the source is prepared, so an edge can be placed against where the words
+start and stop. The Glossary panel links to the pronunciation dictionary
+(Settings → Pronunciation), which decides how a term is said rather than how it
+is translated and already applies to every dub. The background level is set in
+the Export options.
+
+### Line fit and duplicate ASR context
+
+In Timeline view a stripe on each line shows how its dubbed speech fits: green
+fits, amber is tight (or fits only by stretching the picture or slowing the
+audio), red overflows with the overrun in seconds, measured once a take exists
+and estimated before.
 
 After transcription, repeated chunk context is removed only when at least three
 matching words form a substantial prefix at matching timestamps for the same
@@ -752,7 +813,8 @@ Copy diagnostic.
 Uploads also check that the data drive has room for the source copy. If the drive fills during a copy, VoiceStudio removes the partial job
 file and asks you to free space in Settings → Storage before retrying.
 
-A dub that has segments offers **Create Story**, which carries its speakers and
+A dub that has segments offers **Create Story** in the project's own
+dropdown (the project name in the title bar), which carries its speakers and
 lines into the Stories editor: one character per speaker, one line per segment,
 each character keeping its saved Cast voice. Auto-clone voices are matched by
 speaker name against saved profiles; designed-voice presets, deleted profiles
@@ -812,7 +874,7 @@ cues can sound fast. Left off, an overlong line keeps its blocking timing error
 so it can be resolved manually. Existing Strict Slot and Stretch Video choices retain their timing
 semantics. Subtitle-only jobs retain their flexible audio timeline.
 
-Completed spoken rows and timeline cues turn green during rendering. **Play
+Completed spoken rows turn green during rendering. **Play
 generated audio** auditions that completed take immediately, without another
 TTS call or waiting for the final track. The audition is the complete take before
 final timing adjustments. These immutable per-render files survive a later error
@@ -908,29 +970,68 @@ warnings. Warnings include verified timing drift, measured acceleration above
 1.5× and remaining fit overflows; they do not prohibit playback or export.
 The expandable notice gives each cue's number, text, precise times, explanation
 and suggested remedies. Locate opens the editor; regeneration opens the plan
-for that cue only. Transcript and timeline cues share the severity colors.
+for that cue only. Both transcript views use the same severity colors.
 
-The preview above the timeline opens the rendered target language when one is
+The preview opens the rendered target language when one is
 available. Choose **Original** or a language beside **Export** to compare tracks
 at the same playhead. Cue edits keep the selected track playable while you
 prepare a new render. Each published mix refreshes the player even when it
 reuses all speech takes. Audio and subtitle-only projects use the audio player.
 Saved copies of the same source use the timing of the mix currently published
 for that source, including when another copy has rendered it again.
-On wide windows the picture and transcript share a resizable divider above
-the timeline. Drag the divider or focus it and use the arrow keys. Double-click
-to restore its proportional width. Narrow panes stack vertically, and so does a
-tall editor (taller than it is wide, as on a portrait or 4K monitor): the picture
-sits on top at its 16:9 height, up to under half the editor, with the transcript
-filling the rest above the timeline. **Edit** below
+Windows at least 64rem wide dock the workspace into five panels: Project
+setup, Cast, Preview, Transcript and Review. **Cast** holds the speaker-to-voice
+board that the stacked editor keeps as a setup tab: a card per speaker (a coloured
+number or initial, the editable name, lines and speaking time, a bar for their
+share of the talking, and a voice picker), then every voice as a draggable tile
+with its own icon: the source speaker's voice, the default, saved profiles (voices
+from the Gallery once **Use voice** saves them) and the design presets. **Review** shows how many
+spoken lines are checked as a bar beside its name, then three icon tiles with counts: lines that
+need attention (the transcript notice's problems), lines not translated into the
+target language, and lines not yet checked. Its list starts on the first tile
+with anything in it; choosing a line opens it in the transcript and moves the
+playhead there, and an empty list says so. The starting arrangement follows the
+video's shape, with setup above the cast on the left: a wide video puts the
+picture across the top with the script below it and Review down the right, a
+tall or square one stands the picture in a column beside the script with Review
+under the script. Opening a
+video of the other shape switches it, until you arrange the panels yourself.
+The **Layout** button in the title bar holds every arrangement, each drawn as a
+small thumbnail of its panels: **Match the video** (the automatic choice above),
+**Wide picture**, **Tall picture**, **Script first** (the script in the middle,
+the picture over Review on the right) and **Picture first** (the picture across
+most of the window, the script and Review along the bottom). A fixed choice
+stays whatever video opens, and is remembered on this device; picking any
+choice replaces an arrangement made by dragging, and none is marked while yours
+is in use. Hovering a panel's header
+tints it; drag the header onto another panel's left, right, top or bottom edge
+to split there, onto its centre to trade places, or onto the window's edge to
+span that side. Escape cancels a drag. Alt+Shift+Arrow moves the focused panel
+to that side of the window. Every divider between panels resizes with the
+pointer or the arrow keys (Shift for bigger steps). The arrangement is saved
+on this device until a Layout choice replaces it. A panel with nothing to show (setup closed,
+no preview yet) steps aside and returns to its place.
+
+Narrower windows keep the stacked editor: the picture and transcript share a
+resizable divider. Drag the divider or focus it and use the
+arrow keys; double-click or Home restores its fitted width. A tall editor
+stacks the picture on top at its 16:9 height, up to under half the editor, and
+a narrow editor keeps the picture at the full width of the frame, up to 40% of
+the editor.
+When the window is at least 60rem tall, the Project setup inspector shows every
+pane stacked (Source, Text, Cast, Timing, Voice) under its own heading; the
+guide's steps above them jump to a pane. The guide (the next step and the five
+steps) stays at the top of Project setup while the panes scroll underneath it. Each
+stacked pane names itself once, so a first section with the same title drops its
+repeated heading;
+shorter windows keep the tab bar with one pane at a time. **Edit** below
 the picture focuses the line at the playhead. It skips an interval whose cue
 was deleted from the draft and keeps an active narration script in its own
-language. The monitor, transcript jumps and
-timeline cue playback use the selected track's recorded speech timing when
+language. The monitor and transcript jumps use the selected track's recorded speech timing when
 available. A line beneath the editable source intervals marks fitted playback
-times when they differ. Original playback uses the source cue timing. **Project setup**
-reopens the source, languages, cast, generation
-and delivery controls after rendering. Running work shows progress and **Cancel**
+times when they differ. Original playback uses the source cue timing. The Project
+setup panel keeps the source, languages, cast, generation and delivery controls
+in view after rendering (on a narrow window, **Project setup** reopens them). Running work shows progress and **Cancel**
 below the transcript. The setup pane's audio-only option plays the saved mix
 without building a video preview.
 
@@ -948,7 +1049,7 @@ claim to know its local path.
 
 ### Optional natural narration script
 
-It is one always-visible row above the inspector: **Merge into sentences** with
+It is one always-visible row at the end of the Text pane: **Merge into sentences** with
 an info tip, a Compare icon (subtitles beside the script) and an on/off switch;
 there is no accordion. Until target text is ready the switch is unavailable and
 its tooltip says why. After target text is ready, turning the switch on consolidates subtitle
@@ -996,7 +1097,7 @@ cues. Requests whose source-linked windows differ from the original SRT or overl
 are rejected before synthesis. JSON script exports use version 2 with the fixed
 window timing contract.
 
-The Dub sidebar’s project list now has a visible delete action per saved project,
+The project dropdown’s list has a visible delete action per saved project,
 with confirmation, running-job protection, double-submit protection and retry on
 failure. This removes the saved project record only; media, voice profiles and
 rendered audio remain. Deleting an open saved record detaches its ID while leaving

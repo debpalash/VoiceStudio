@@ -20,7 +20,4 @@ export function detailLabel(t: TFunction, value: string): string {
   return t(detailOptionKey(value), { defaultValue: value });
 }
 
-/** Preset labels carry a leading emoji in older catalogs; chips show icons instead. */
-export function plainLabel(label: string): string {
-  return label.replace(/[\p{Extended_Pictographic}️]/gu, '').trim();
-}
+export { plainLabel } from '@/lib/voice-presets';

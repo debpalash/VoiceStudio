@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { CastingBoard } from './casting-board';
 import type { DubSegment } from './dub-session';
 
@@ -69,7 +69,7 @@ it('shows Default, not Auto, for a voice that is no longer available', () => {
   expect(screen.queryByText('dub.auto · Speaker 1')).toBeNull();
 });
 
-it('shows one icon per voice chip: an emoji-led preset name needs no sparkle', () => {
+it('draws every voice tile with an icon and never an emoji', () => {
   render(
     <CastingBoard
       segments={[segment('auto:speaker_1')]}
@@ -78,10 +78,63 @@ it('shows one icon per voice chip: an emoji-led preset name needs no sparkle', (
       onAssign={vi.fn()}
     />,
   );
-  const chip = (name: string) =>
-    screen.getAllByRole('listitem').find((item) => item.textContent?.includes(name))!;
-  expect(chip('Excited child').querySelector('.lucide-sparkles')).toBeNull();
-  expect(chip('clone.preset_narrator').querySelector('.lucide-sparkles')).not.toBeNull();
+  const tiles = within(screen.getByRole('list', { name: 'dub.casting_voices' })).getAllByRole(
+    'listitem',
+  );
+  // An older catalog's emoji-led name shows as plain words beside its icon.
+  const child = tiles.find((tile) => tile.textContent === 'Excited child')!;
+  expect(child.querySelector('.lucide-baby')).not.toBeNull();
+  for (const tile of tiles) {
+    expect(tile.querySelector('svg, img, [data-slot="avatar"]')).not.toBeNull();
+    expect(/\p{Extended_Pictographic}/u.test(tile.textContent ?? '')).toBe(false);
+  }
+});
+
+it('shows each speaker on a card with their lines, speaking time and share', () => {
+  render(
+    <CastingBoard
+      segments={[
+        segment('auto:speaker_1'),
+        { ...segment('auto:speaker_1'), id: '2', start: 1, end: 4 },
+        { ...segment(''), id: '3', start: 4, end: 5, speaker_id: 'Speaker 2' },
+      ]}
+      profiles={[]}
+      disabled={false}
+      onAssign={vi.fn()}
+    />,
+  );
+  const cards = within(screen.getByRole('list', { name: 'dub.cast' })).getAllByRole('listitem');
+  expect(cards.map((card) => card.getAttribute('data-speaker'))).toEqual([
+    'Speaker 1',
+    'Speaker 2',
+  ]);
+  const [first, second] = screen.getAllByRole('meter');
+  expect(first).toHaveAttribute('aria-valuenow', '80');
+  expect(second).toHaveAttribute('aria-valuenow', '20');
+});
+
+it('credits every speaker of a merged line, its time split by their text', () => {
+  render(
+    <CastingBoard
+      segments={[
+        {
+          ...segment('auto:speaker_1'),
+          end: 4,
+          text: 'Hi there you',
+          merge_parts: [
+            { speaker_id: 'Speaker 1', textStart: 0, textEnd: 3 },
+            { speaker_id: 'Speaker 2', textStart: 3, textEnd: 12 },
+          ],
+        } as DubSegment,
+      ]}
+      profiles={[]}
+      disabled={false}
+      onAssign={vi.fn()}
+    />,
+  );
+  const [first, second] = screen.getAllByRole('meter');
+  expect(first).toHaveAttribute('aria-valuenow', '25');
+  expect(second).toHaveAttribute('aria-valuenow', '75');
 });
 
 it('keeps the casting how-to behind the info button beside Voices', () => {

@@ -974,6 +974,56 @@ export function editDubSegments(ids: ReadonlySet<string>, value: Partial<DubSegm
   commitSegmentEdit(next);
 }
 
+/**
+ * Folds one detected speaker into another, for a voice the detection split in
+ * two. The moved lines take the other speaker's voice; only lines whose voice
+ * changed lose their takes.
+ */
+export function mergeDubSpeakers(from: string, into: string) {
+  if (!from || !into || from === into) return;
+  const current = dubSession.state.segments;
+  // The kept speaker's voice, Default ('') included: merged lines take it, so
+  // one speaker never speaks in two voices. Unknown only if it has no lines.
+  const voiceOf = (items: { speaker_id?: string; profile_id?: string }[] | undefined) =>
+    items?.find((item) => item.speaker_id === into);
+  const target =
+    voiceOf(current) ?? current.map((segment) => voiceOf(segment.merge_parts)).find(Boolean);
+  const voice = target ? target.profile_id || '' : undefined;
+  let changed = false;
+  // A merged line keeps who said which part, in its edited and original
+  // parts alike; both move to the kept speaker and take its voice, so a later
+  // split or edit never brings the removed speaker back.
+  const moveParts = (parts: SegmentPart[] | undefined) =>
+    parts?.some((part) => part.speaker_id === from)
+      ? parts.map((part) =>
+          part.speaker_id === from
+            ? { ...part, speaker_id: into, ...(voice !== undefined ? { profile_id: voice } : {}) }
+            : part,
+        )
+      : parts;
+  const next = current.map((segment) => {
+    const parts = moveParts(segment.merge_parts);
+    const originalParts = moveParts(segment.merge_parts_original);
+    const moves = segment.speaker_id === from;
+    if (!moves && parts === segment.merge_parts && originalParts === segment.merge_parts_original)
+      return segment;
+    changed = true;
+    const moved: DubSegment = {
+      ...segment,
+      merge_parts: parts,
+      merge_parts_original: originalParts,
+    };
+    if (!moves) return moved;
+    moved.speaker_id = into;
+    if (voice === undefined || voice === (segment.profile_id || '')) return moved;
+    const recast = invalidateQc({ ...moved, profile_id: voice });
+    delete recast.sync_ratio;
+    delete recast.fit_status;
+    return recast;
+  });
+  if (changed) commitSegmentEdit(next);
+}
+
 export function assignDubSpeakerProfile(speakerId: string, profileId: string) {
   const current = dubSession.state.segments;
   const assigned = assignSpeakerProfile(current, speakerId, profileId) as DubSegment[];

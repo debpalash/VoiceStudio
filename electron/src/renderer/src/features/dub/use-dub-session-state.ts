@@ -30,7 +30,6 @@ export function useDubSessionState({ t }: DubSessionStateInput) {
   const input = useRef<HTMLInputElement>(null);
   const [newProjectOpen, setNewProjectOpen] = useState(false);
   const [savingBeforeNew, setSavingBeforeNew] = useState(false);
-  const [sidebarView, setSidebarView] = useState<'controls' | 'library'>('controls');
   const [paneChoice, setPaneChoice] = useState<{ jobId: string | null; collapsed: boolean }>();
   const [launchControlsCollapsed, setLaunchControlsCollapsed] = useState(true);
   const [guideDestination, setGuideDestination] = useState<DubGuideStep | null>(null);
@@ -145,8 +144,6 @@ export function useDubSessionState({ t }: DubSessionStateInput) {
     setNewProjectOpen,
     savingBeforeNew,
     setSavingBeforeNew,
-    sidebarView,
-    setSidebarView,
     paneChoice,
     setPaneChoice,
     launchControlsCollapsed,

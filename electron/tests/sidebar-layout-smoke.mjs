@@ -73,7 +73,8 @@ try {
     [960, 600],
   ]) {
     await page.setViewportSize({ width, height });
-    assert.equal(await navigation.getByRole('link').count(), 10);
+    // Workflows, Integrations and API Activity wait inside the closed Automate group.
+    assert.equal(await navigation.getByRole('link').count(), 7);
     assert.equal(await page.getByRole('menu').count(), 0);
     const bounds = await navigation.boundingBox();
     assert.ok(bounds && bounds.width <= (await sidebar.boundingBox()).width);
@@ -221,10 +222,17 @@ try {
           (await macPage.evaluate(() => window.innerWidth)) - 20,
       'macOS account corner (account control and notifications) must sit in the top-right titlebar corner',
     );
-    const titlebarActions = await macPage.locator('main .workspace-titlebar button').all();
-    const titlebarActionBounds = (
-      await Promise.all(titlebarActions.map((action) => action.boundingBox()))
-    ).filter(Boolean);
+    // The page's title bar renders after the shell corner; measure once it is there.
+    await macPage.locator('main .workspace-titlebar button').first().waitFor();
+    // Every title bar control outside the corner itself (the page's own and the
+    // shell's shortcuts) must stop short of it.
+    const titlebarActionBounds = await macPage.evaluate(() =>
+      [...document.querySelectorAll('.workspace-titlebar button, .workspace-titlebar a')]
+        .filter((action) => !action.closest('[data-slot=account-corner]'))
+        .map((action) => action.getBoundingClientRect())
+        .filter((bounds) => bounds.width > 0 && bounds.height > 0)
+        .map(({ x, width }) => ({ x, width })),
+    );
     assert.ok(
       macNotificationBounds &&
         titlebarActionBounds.length > 0 &&
@@ -286,17 +294,17 @@ try {
     const compactDeviceBounds = await compactMacSidebar
       .getByRole('button', { name: /^Local:/ })
       .boundingBox();
-    // The rail footer is one centered column, like the navigation above it.
+    // The rail footer is one centered column: the status button, then Settings.
     assert.ok(
       compactSettingsBounds &&
         compactDeviceBounds &&
-        compactDeviceBounds.y >= compactSettingsBounds.y + compactSettingsBounds.height &&
+        compactDeviceBounds.y + compactDeviceBounds.height <= compactSettingsBounds.y &&
         Math.abs(
           compactDeviceBounds.x +
             compactDeviceBounds.width / 2 -
             (compactSettingsBounds.x + compactSettingsBounds.width / 2),
         ) <= 1,
-      `macOS Local device must sit centered below Settings: ${JSON.stringify({ compactSettingsBounds, compactDeviceBounds })}`,
+      `macOS status button must sit centered above Settings: ${JSON.stringify({ compactSettingsBounds, compactDeviceBounds })}`,
     );
     const workspaceTitleBounds = await macPage
       .getByRole('heading', { name: 'Voice cloning' })

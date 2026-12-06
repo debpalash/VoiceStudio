@@ -8,10 +8,11 @@ import {
   SparklesIcon,
   Trash2Icon,
   XIcon,
+  AudioLinesIcon,
 } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { Button } from '@/components/ui/button';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { apiJson, describeError } from '@/lib/api/client';
 import type { DubSegment } from './dub-session';
@@ -177,6 +178,15 @@ export function GlossaryPanel({
           {extracting ? <LoaderCircleIcon className="animate-spin" /> : <SparklesIcon />}
           {t('glossary.auto_btn')}
         </Button>
+        {/* How a term is said, not how it is translated, is the app-wide dictionary. */}
+        <a
+          href="#/settings/pronunciation"
+          title={t('segmentEditing.pronunciation_hint')}
+          className={buttonVariants({ variant: 'ghost', size: 'sm' })}
+        >
+          <AudioLinesIcon />
+          {t('pronunciation.title')}
+        </a>
         <Button size="icon-xs" variant="ghost" aria-label={t('glossary.close')} onClick={onClose}>
           <XIcon />
         </Button>

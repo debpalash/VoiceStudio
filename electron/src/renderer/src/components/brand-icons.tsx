@@ -1,6 +1,61 @@
-import type { SVGProps } from 'react';
+import { useId, type SVGProps } from 'react';
 
 // Brand marks lucide does not ship. Paths from Simple Icons (CC0).
+
+/** The VoiceStudio Pro mark: a gold waveform and spark on a dark tile (docs/assets/voicestudio-pro.svg). */
+export function VoiceStudioProIcon(props: SVGProps<SVGSVGElement>) {
+  // Gradient ids are per instance, so two marks on one page do not share defs.
+  const id = useId();
+  return (
+    <svg viewBox="0 0 64 64" {...props}>
+      <defs>
+        <linearGradient id={`${id}t`} x1="7" y1="4" x2="58" y2="62" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#241E14" />
+          <stop offset="1" stopColor="#14110B" />
+        </linearGradient>
+        <radialGradient
+          id={`${id}w`}
+          cx="0"
+          cy="0"
+          r="1"
+          gradientTransform="translate(49 13) rotate(132) scale(42)"
+          gradientUnits="userSpaceOnUse"
+        >
+          <stop stopColor="#6B4A16" stopOpacity="0.44" />
+          <stop offset="1" stopColor="#6B4A16" stopOpacity="0" />
+        </radialGradient>
+        <linearGradient id={`${id}v`} x1="7" y1="18" x2="59" y2="46" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#FFF1C9" />
+          <stop offset="0.5" stopColor="#F5C26B" />
+          <stop offset="1" stopColor="#E58F45" />
+        </linearGradient>
+      </defs>
+      <rect x="2" y="2" width="60" height="60" rx="15" fill={`url(#${id}t)`} />
+      <rect
+        x="2.5"
+        y="2.5"
+        width="59"
+        height="59"
+        rx="14.5"
+        fill={`url(#${id}w)`}
+        stroke="#F5C26B"
+        strokeOpacity="0.45"
+      />
+      <path
+        d="M6 34c4 0 5-7 9-7 5 0 4 14 9 14 5 0 4-23 9-23s4 28 9 28 4-21 9-21c4 0 5 9 8 9"
+        fill="none"
+        stroke={`url(#${id}v)`}
+        strokeWidth="5.5"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M50 9c.7 4.3 3.7 7.3 8 8-4.3.7-7.3 3.7-8 8-.7-4.3-3.7-7.3-8-8 4.3-.7 7.3-3.7 8-8Z"
+        fill="#FFE9B0"
+      />
+    </svg>
+  );
+}
 
 export function GitHubIcon(props: SVGProps<SVGSVGElement>) {
   return (

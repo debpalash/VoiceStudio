@@ -161,6 +161,11 @@ export const modelFamilyRoute = createRoute({
 export const catchAllRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '$',
+  // Dev builds only: #/dev/snag shows the page error card, to preview it.
+  beforeLoad: ({ location }) => {
+    if (import.meta.env.DEV && location.pathname === '/dev/snag')
+      throw new Error('Test snag from #/dev/snag (dev builds only)');
+  },
   component: NotFoundPage,
 });
 

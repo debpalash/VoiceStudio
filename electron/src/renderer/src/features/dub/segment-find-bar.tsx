@@ -19,7 +19,10 @@ export function SegmentFindBar({
   onNext,
   onReplace,
   onReplaceAll,
+  autoFocus = false,
 }: {
+  /** Focus the search field when the row opens. */
+  autoFocus?: boolean;
   query: string;
   replacement: string;
   matchIndex: number;
@@ -37,6 +40,9 @@ export function SegmentFindBar({
   const { t } = useTranslation();
   const hasQuery = Boolean(query.trim());
   const search = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (autoFocus) search.current?.focus();
+  }, [autoFocus]);
   useEffect(() => {
     const focusSearch = (event: KeyboardEvent) => {
       if (

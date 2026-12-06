@@ -21,7 +21,8 @@ import { argosPackInstall } from './argos-packs';
 import { type DubGuideStep } from './dub-project-guide';
 import { useLayoutEffect } from 'react';
 
-import { GUIDE_PANES, openDubInspector } from './dub-inspector';
+import { guidePane, openDubInspector } from './dub-inspector';
+import { setDubExportOpen } from './dub-export-popover';
 
 export interface DubWorkflowActionsInput {
   session: DubSession;
@@ -49,7 +50,6 @@ export interface DubWorkflowActionsInput {
     } | null>
   >;
   effectiveTts: string;
-  setSidebarView: Dispatch<SetStateAction<'controls' | 'library'>>;
   setSidebarCollapsed: (collapsed: boolean) => void;
   setGuideDestination: Dispatch<SetStateAction<DubGuideStep | null>>;
   guideDestination: DubGuideStep | null;
@@ -68,8 +68,9 @@ export interface DubWorkflowActionsInput {
   sourceGuide: RefObject<HTMLDivElement | null>;
   languageGuide: RefObject<HTMLDivElement | null>;
   exportGuide: RefObject<HTMLDivElement | null>;
+  /** With a preview monitor, export opens from its Export button; without one, from a sidebar pane. */
+  hasMonitor: boolean;
   mainScroll: RefObject<HTMLDivElement | null>;
-  sidebarView: 'controls' | 'library';
   sidebarCollapsed: boolean;
 }
 
@@ -94,7 +95,6 @@ export function useDubWorkflowActions({
   busy,
   setGenerationReview,
   effectiveTts,
-  setSidebarView,
   setSidebarCollapsed,
   setGuideDestination,
   guideDestination,
@@ -103,8 +103,8 @@ export function useDubWorkflowActions({
   sourceGuide,
   languageGuide,
   exportGuide,
+  hasMonitor,
   mainScroll,
-  sidebarView,
   sidebarCollapsed,
 }: DubWorkflowActionsInput) {
   const translateTargets = async (forceAgent = false) => {
@@ -170,8 +170,11 @@ export function useDubWorkflowActions({
     });
   };
   const openExport = () => {
-    openDubInspector(GUIDE_PANES.export!);
-    setSidebarView('controls');
+    if (hasMonitor) {
+      setDubExportOpen(true);
+      return;
+    }
+    openDubInspector('export');
     setSidebarCollapsed(false);
     setGuideDestination('export');
   };
@@ -184,10 +187,11 @@ export function useDubWorkflowActions({
       openExport();
       return;
     }
-    setSidebarView('controls');
     setSidebarCollapsed(false);
     // Open the step's inspector pane in the same render, so the scroll below finds it visible.
-    const pane = GUIDE_PANES[step];
+    // With voices ready but no script yet, Voice points at the narration switch,
+    // which lives in the Text pane.
+    const pane = guidePane(step, guide);
     if (pane) openDubInspector(pane);
     setGuideDestination(step);
   };
@@ -211,7 +215,7 @@ export function useDubWorkflowActions({
     if (destination === 'text') mainScroll.current?.scrollTo({ top: 0, behavior: 'smooth' });
     element?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     setGuideDestination(null);
-  }, [guideDestination, guide.voiceReady, guide.scriptReady, sidebarView, sidebarCollapsed]);
+  }, [guideDestination, guide.voiceReady, guide.scriptReady, sidebarCollapsed]);
   return {
     translateTargets,
     installArgosLanguagePacks,

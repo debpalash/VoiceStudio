@@ -67,7 +67,7 @@ try {
   if ((await setup.getAttribute('aria-expanded')) === 'false') await setup.click();
   await page.getByRole('button', { name: /^Dub into\b/ }).first().click();
   await page.getByRole('option', { name: 'Spanish', exact: true }).click();
-  await page.getByRole('button', { name: 'Translate every segment', exact: true }).click();
+  await page.getByRole('button', { name: /^Translate\b/ }).first().click();
   const importedIds = imported.segments.map((cue) => cue.id);
   await page.waitForFunction(
     (ids) => {

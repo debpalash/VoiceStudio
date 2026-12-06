@@ -8,19 +8,17 @@ vi.mock('react-i18next', () => ({
 
 afterEach(cleanup);
 
-it('lists the source settings without repeating the dub language', () => {
+const values = () => screen.getAllByRole('definition').map((value) => value.textContent);
+
+it('lists the source settings as label and value rows, without the dub language', () => {
   render(<DubSourceFacts spoken="Auto" subtitles="English" keepsBackground />);
   const terms = screen.getAllByRole('term').map((term) => term.textContent);
-  expect(terms).toEqual(['dub.source_language', 'dub.flow_srt_language']);
-  expect(screen.getAllByRole('definition').map((value) => value.textContent)).toEqual([
-    'Auto',
-    'English',
-  ]);
+  expect(terms).toEqual(['dub.source_language', 'dub.flow_srt_language', 'dub.keep_background']);
+  expect(values()).toEqual(['Auto', 'English', 'common.yes']);
   expect(screen.queryByText('dub.target_language')).toBeNull();
-  expect(screen.getByText('dub.flow_background_yes')).toBeTruthy();
 });
 
 it('says when the background is not kept', () => {
   render(<DubSourceFacts spoken="French" subtitles="French" keepsBackground={false} />);
-  expect(screen.getByText('dub.flow_background_no')).toBeTruthy();
+  expect(values()).toEqual(['French', 'French', 'common.no']);
 });

@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { expect, it, vi } from 'vitest';
 
 const route = vi.hoisted(() => ({ pathname: '/gallery' }));
@@ -24,9 +24,10 @@ it('opens the current workflow, lets users collapse it, and follows route change
   const voice = screen.getByRole('button', { name: 'nav.voice' });
   expect(voice).toHaveAttribute('aria-expanded', 'true');
   expect(screen.getByRole('link', { name: 'nav.gallery' })).toHaveAttribute('href', '/gallery');
-  expect(screen.getByRole('link', { name: 'workflows.title' })).toHaveAttribute(
-    'href',
-    '/workflows',
+  // Groups away from the current page start closed.
+  expect(screen.getByRole('button', { name: 'nav.automate' })).toHaveAttribute(
+    'aria-expanded',
+    'false',
   );
   fireEvent.click(voice);
   expect(voice).toHaveAttribute('aria-expanded', 'false');
@@ -98,18 +99,37 @@ it('closes the compact flyout when choosing the current route again', async () =
   await waitFor(() => expect(screen.queryByRole('link', { name: 'nav.gallery' })).toBeNull());
 });
 
-it('links to API activity from expanded navigation and the compact rail', async () => {
+it('links to API activity from expanded navigation and the compact Automate group', async () => {
   const { rerender } = render(<WorkspaceNavigation />);
+  fireEvent.click(screen.getByRole('button', { name: 'nav.automate' }));
   expect(screen.getByRole('link', { name: 'nav.api_activity' })).toHaveAttribute(
     'href',
     '/api-activity',
   );
   rerender(<WorkspaceNavigation compact />);
-  fireEvent.click(screen.getByRole('button', { name: 'nav.more_workspaces' }));
+  fireEvent.click(screen.getByRole('button', { name: 'nav.automate' }));
   expect(await screen.findByRole('link', { name: 'nav.api_activity' })).toHaveAttribute(
     'href',
     '/api-activity',
   );
+});
+
+it('orders the compact rail: make, then projects, then tools and automation', () => {
+  render(<WorkspaceNavigation compact />);
+  const nav = screen.getByRole('navigation');
+  const names = Array.from(nav.querySelectorAll('a, button')).map((node) =>
+    node.getAttribute('aria-label'),
+  );
+  expect(names).toEqual([
+    'nav.home',
+    'nav.voice',
+    'nav.stories',
+    'nav.dub',
+    'nav.transcribe',
+    'projects.title',
+    'tools.title',
+    'nav.automate',
+  ]);
 });
 
 it('moves focus between compact group links with arrow keys and returns to the trigger', async () => {
@@ -129,19 +149,11 @@ it('moves focus between compact group links with arrow keys and returns to the t
   expect(group).toHaveFocus();
 });
 
-it('lets a compact rail keep a workspace pinned and marks More when the current workspace is unpinned', async () => {
+it('marks Automate as current on any of its pages', () => {
   route.pathname = '/integrations';
   render(<WorkspaceNavigation compact />);
-  const more = screen.getByRole('button', { name: 'nav.more_workspaces' });
-  expect(more).toHaveAttribute('data-active', 'true');
-  fireEvent.click(more);
-  const integration = await screen.findByRole('link', { name: 'integrationCatalog.title' });
-  const pin = within(integration.parentElement!).getByRole('button', { name: 'nav.pin_workspace' });
-  fireEvent.click(pin);
-  expect(pin).toHaveAttribute('aria-pressed', 'true');
-  expect(more).toHaveAttribute('data-active', 'false');
-  expect(document.querySelector('nav a[href="/integrations"]')).not.toBeNull();
-  fireEvent.click(pin);
-  expect(document.querySelector('nav a[href="/integrations"]')).toBeNull();
-  expect(more).toHaveAttribute('data-active', 'true');
+  expect(screen.getByRole('button', { name: 'nav.automate' })).toHaveAttribute(
+    'data-active',
+    'true',
+  );
 });
