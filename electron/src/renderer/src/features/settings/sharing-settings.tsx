@@ -57,6 +57,19 @@ interface SharingAutoEnable {
   tailscale_serve: boolean;
 }
 
+/** A saved startup choice that could not be read: say so, never show it as off. */
+function AutoEnableRetry({ onRetry }: { onRetry: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <span className="flex items-center gap-2 text-xs text-destructive">
+      <span role="alert">{t('common.error')}</span>
+      <Button variant="outline" size="sm" onClick={onRetry}>
+        {t('common.retry')}
+      </Button>
+    </span>
+  );
+}
+
 const TAILSCALE_DOWNLOAD_URL = 'https://tailscale.com/download';
 
 function post<T>(path: string, body?: unknown): Promise<T> {
@@ -403,14 +416,21 @@ export function SharingSettings() {
         <SettingsRow
           id="sharing-lan-auto-enable"
           title={t('sharing.auto_enable_lan')}
-          description={t('sharing.auto_enable_lan_desc')}
+          description={
+            <span id="sharing-lan-auto-enable-desc">{t('sharing.auto_enable_lan_desc')}</span>
+          }
         >
-          <Switch
-            aria-label={t('sharing.auto_enable_lan')}
-            checked={Boolean(autoEnable.data?.lan_share)}
-            disabled={!autoEnable.data || autoEnableBusy}
-            onCheckedChange={(on) => void setAutoEnablePref({ lan_share: on })}
-          />
+          {autoEnable.isError ? (
+            <AutoEnableRetry onRetry={() => void autoEnable.refetch()} />
+          ) : (
+            <Switch
+              aria-label={t('sharing.auto_enable_lan')}
+              aria-describedby="sharing-lan-auto-enable-desc"
+              checked={Boolean(autoEnable.data?.lan_share)}
+              disabled={!autoEnable.data || autoEnableBusy}
+              onCheckedChange={(on) => void setAutoEnablePref({ lan_share: on })}
+            />
+          )}
         </SettingsRow>
       </SettingsSection>
 
@@ -495,14 +515,23 @@ export function SharingSettings() {
           <SettingsRow
             id="sharing-tailscale-auto-enable"
             title={t('sharing.auto_enable_tailscale')}
-            description={t('sharing.auto_enable_tailscale_desc')}
+            description={
+              <span id="sharing-tailscale-auto-enable-desc">
+                {t('sharing.auto_enable_tailscale_desc')}
+              </span>
+            }
           >
-            <Switch
-              aria-label={t('sharing.auto_enable_tailscale')}
-              checked={Boolean(autoEnable.data?.tailscale_serve)}
-              disabled={!autoEnable.data || autoEnableBusy}
-              onCheckedChange={(on) => void setAutoEnablePref({ tailscale_serve: on })}
-            />
+            {autoEnable.isError ? (
+              <AutoEnableRetry onRetry={() => void autoEnable.refetch()} />
+            ) : (
+              <Switch
+                aria-label={t('sharing.auto_enable_tailscale')}
+                aria-describedby="sharing-tailscale-auto-enable-desc"
+                checked={Boolean(autoEnable.data?.tailscale_serve)}
+                disabled={!autoEnable.data || autoEnableBusy}
+                onCheckedChange={(on) => void setAutoEnablePref({ tailscale_serve: on })}
+              />
+            )}
           </SettingsRow>
         )}
       </SettingsSection>

@@ -26,7 +26,12 @@ afterEach(() => {
 });
 
 function renderSettings(
-  overrides: { tailscale?: object; uiPort?: number | null; check?: object } = {},
+  overrides: {
+    tailscale?: object;
+    uiPort?: number | null;
+    check?: object;
+    autoEnableFailures?: number;
+  } = {},
 ) {
   let state: {
     enabled: boolean;
@@ -35,6 +40,7 @@ function renderSettings(
     lan_addresses: string[];
   } = { enabled: false, share_port: null, pin: null, lan_addresses: [] };
   let autoEnableState = { lan_share: false, tailscale_serve: false };
+  let autoEnableFailures = overrides.autoEnableFailures ?? 0;
   mock.api.mockImplementation((path: string, init?: RequestInit) => {
     if (path === '/system/network/state') return Promise.resolve(state);
     if (path === '/system/info') {
@@ -49,6 +55,10 @@ function renderSettings(
       return Promise.resolve(overrides.tailscale ?? { installed: false, running: false });
     }
     if (path === '/system/sharing/auto-enable') {
+      if (!init?.method && autoEnableFailures > 0) {
+        autoEnableFailures -= 1;
+        return Promise.reject(new Error('offline'));
+      }
       if (init?.method === 'PUT') {
         const patch = JSON.parse(String(init.body ?? '{}')) as Partial<{
           lan_share: boolean;
@@ -215,4 +225,17 @@ it('shows a Tailscale share started at launch with its link and Disable', async 
   expect(
     screen.queryByRole('button', { name: 'sharing.tailscale_enable_btn' }),
   ).not.toBeInTheDocument();
+});
+
+it('says when the startup choices cannot be read and offers a retry', async () => {
+  renderSettings({ tailscale: { installed: true, running: true }, autoEnableFailures: 1 });
+  // A failed read never shows the saved choice as off.
+  expect(await screen.findAllByRole('alert')).not.toHaveLength(0);
+  expect(screen.queryByRole('switch', { name: 'sharing.auto_enable_lan' })).not.toBeInTheDocument();
+  fireEvent.click(screen.getAllByRole('button', { name: 'common.retry' })[0]);
+  const lan = await screen.findByRole('switch', { name: 'sharing.auto_enable_lan' });
+  expect(lan).toHaveAccessibleDescription('sharing.auto_enable_lan_desc');
+  expect(
+    screen.getByRole('switch', { name: 'sharing.auto_enable_tailscale' }),
+  ).toHaveAccessibleDescription('sharing.auto_enable_tailscale_desc');
 });

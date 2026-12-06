@@ -283,14 +283,33 @@ def test_serve_enable_and_disable_are_serialized():
         order.append("disable")
         return {"ok": True}
 
-    with patch("services.tailscale._serve_enable_locked", side_effect=fake_enable_locked), \
+    class _WatchedLock:
+        """The real lock, plus a signal that disable has reached it."""
+
+        def __init__(self):
+            self._lock = threading.Lock()
+            self.waiting = threading.Event()
+
+        def __enter__(self):
+            if threading.current_thread().name == "disable":
+                self.waiting.set()
+            self._lock.acquire()
+
+        def __exit__(self, *exc):
+            self._lock.release()
+
+    lock = _WatchedLock()
+    with patch("services.tailscale._SERVE_LOCK", lock), \
+         patch("services.tailscale._serve_enable_locked", side_effect=fake_enable_locked), \
          patch("services.tailscale._serve_disable_locked", side_effect=fake_disable_locked):
         t_en = threading.Thread(target=ts.serve_enable)
-        t_dis = threading.Thread(target=ts.serve_disable)
+        t_dis = threading.Thread(target=ts.serve_disable, name="disable")
         t_en.start()
         assert enable_entered.wait(timeout=2.0)
         t_dis.start()
-        threading.Event().wait(0.05)
+        # Disable has reached the lock while enable still holds it.
+        assert lock.waiting.wait(timeout=2.0)
+        assert order == ["enable_start"]
         release_enable.set()
         t_en.join(timeout=2.0)
         t_dis.join(timeout=2.0)
