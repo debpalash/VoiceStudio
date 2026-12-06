@@ -103,6 +103,7 @@ function AutoShareRow({ field }: { field: keyof AutoShare }) {
               method: 'PUT',
               body: JSON.stringify({ [field]: value }),
             })
+              .then(() => client.invalidateQueries({ queryKey: ['auto-share'] }))
               .catch((error) => {
                 setField(previous);
                 toast.error(describeError(error));
@@ -272,6 +273,9 @@ export function SharingSettings() {
         throw new Error(result.error || t('sharing.tailscale_disable_failed'));
       setTailscaleUrl('');
       setTailscaleNote('');
+      client.setQueryData<TailscaleStatus>(['tailscale-status'], (current) =>
+        current ? { ...current, serve_url: undefined } : current,
+      );
       await tailscale.refetch();
     } catch (error) {
       setTailscaleError(describeError(error));

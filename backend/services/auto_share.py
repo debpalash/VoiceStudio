@@ -28,13 +28,14 @@ async def apply(app: Any) -> None:
     """Enable whatever the user opted into; never raises."""
     wanted = settings()
     if wanted["lan"]:
-        try:
-            from services import network_share
+        from services import network_share
 
+        try:
             st = await network_share.enable(app)
             logger.info("Auto-enabled LAN sharing on port %s", st.share_port)
         except Exception as exc:  # noqa: BLE001 - best-effort, stay loopback-only
-            logger.warning("Auto-enable LAN sharing failed (%s); not enabled", exc)
+            state = "still listening" if network_share.get_state().enabled else "not enabled"
+            logger.warning("Auto-enable LAN sharing failed (%s); %s", exc, state)
     if wanted["tailscale"]:
         try:
             from services import tailscale

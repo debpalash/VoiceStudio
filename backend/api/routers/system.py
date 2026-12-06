@@ -1684,7 +1684,11 @@ async def network_rotate_pin(request: Request):
 
 @router.get("/system/tailscale/status", dependencies=[Depends(reject_cross_site_get)])
 async def tailscale_status():
-    return {**_tailscale.status(), "serve_url": _tailscale.active_url()}
+    # Both calls shell out to the tailscale CLI; keep them off the event loop.
+    def _snapshot() -> dict:
+        return {**_tailscale.status(), "serve_url": _tailscale.active_url()}
+
+    return await asyncio.to_thread(_snapshot)
 
 
 @router.post("/system/tailscale/enable")
