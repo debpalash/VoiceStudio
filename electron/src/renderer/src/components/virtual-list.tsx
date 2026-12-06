@@ -1,4 +1,5 @@
 import { defaultRangeExtractor, useVirtualizer } from '@tanstack/react-virtual';
+import { cn } from '@/lib/utils';
 import {
   useEffect,
   useCallback,
@@ -96,7 +97,7 @@ export function VirtualList<T>({
     <ul
       ref={listRef}
       aria-label={ariaLabel}
-      className="relative w-full"
+      className={cn('relative w-full', className)}
       style={{ height: virtualizer.getTotalSize() }}
     >
       {virtualizer.getVirtualItems().map((row) => {
@@ -332,10 +333,7 @@ export function VirtualGrid<T>({
           aria-hidden="true"
           style={{
             gridColumn: '1 / -1',
-            height: Math.max(
-              0,
-              virtualizer.getTotalSize() - previousEnd - (rows.length ? gap : 0),
-            ),
+            height: Math.max(0, virtualizer.getTotalSize() - previousEnd - (rows.length ? gap : 0)),
           }}
         />,
       );

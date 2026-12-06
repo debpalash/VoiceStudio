@@ -212,6 +212,7 @@ export function useDubWorkflowActions({
       narration: document.querySelector<HTMLElement>('[data-slot="dub-narration"]'),
     };
     const element = locations[destination];
+    unfoldTo(element);
     if (destination === 'text') mainScroll.current?.scrollTo({ top: 0, behavior: 'smooth' });
     element?.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
     setGuideDestination(null);
@@ -224,4 +225,14 @@ export function useDubWorkflowActions({
     openExport,
     selectGuideStep,
   };
+}
+
+/** Opens every folded group (Advanced) around a guide target, so the scroll lands on it. */
+export function unfoldTo(element: Element | null | undefined) {
+  for (
+    let group = element?.closest('details');
+    group;
+    group = group.parentElement?.closest('details')
+  )
+    group.open = true;
 }

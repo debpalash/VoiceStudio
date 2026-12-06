@@ -1,7 +1,8 @@
 import { cleanup, render } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import { panel, split } from './dock-tree';
-import { DockLayout, drawnAt, minimum, type DockPanelSpec } from './dock-layout';
+import { DockLayout, minimum, type DockPanelSpec } from './dock-layout';
+import { drawnAt, glide } from './dock-motion';
 
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 
@@ -72,4 +73,27 @@ it('starts an interrupted move from where the panel is drawn, not where it was h
   node.getAnimations = () => [];
   expect(drawnAt(node, slot)).toBe(slot);
   vi.unstubAllGlobals();
+});
+
+it('lets only the latest move restore the slot when a move is interrupted', () => {
+  const slot = document.createElement('div');
+  const node = document.createElement('div');
+  const runs: { on: Record<string, () => void> }[] = [];
+  node.animate = (() => {
+    const run = { on: {} as Record<string, () => void>, cancel: vi.fn() };
+    runs.push(run);
+    return {
+      ...run,
+      addEventListener: (type: string, listener: () => void) => (run.on[type] = listener),
+    };
+  }) as unknown as HTMLElement['animate'];
+  node.getAnimations = () => [];
+  const at = (left: number) => new DOMRect(left, 0, 100, 100);
+  glide(slot, node, at(0), at(200));
+  glide(slot, node, at(200), at(400));
+  // The first move's cancel arrives after the second started: the slot stays open.
+  runs[0].on.cancel();
+  expect(slot.style.overflow).toBe('visible');
+  runs[1].on.finish();
+  expect(slot.style.overflow).toBe('');
 });

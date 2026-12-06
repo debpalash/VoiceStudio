@@ -18,7 +18,7 @@ vi.mock('./dub-session', () => ({
   generateDub: vi.fn(),
   generateDubBatch: vi.fn(),
 }));
-import { useDubWorkflowActions } from './use-dub-workflow-actions';
+import { unfoldTo, useDubWorkflowActions } from './use-dub-workflow-actions';
 
 const t = (key: string) => key;
 const setInstalling = vi.fn();
@@ -72,4 +72,14 @@ it('shows a localized message, not raw exception text, when a pack install fails
   await act(() => result.current.installArgosLanguagePacks());
   expect(mocks.error).toHaveBeenCalledWith('dub.argos_install_failed');
   expect(setInstalling).toHaveBeenLastCalledWith(false);
+});
+
+it('unfolds every Advanced group around a guide target', () => {
+  document.body.innerHTML =
+    '<details id="outer"><details id="inner"><button id="target"></button></details></details>';
+  unfoldTo(document.getElementById('target'));
+  expect((document.getElementById('outer') as HTMLDetailsElement).open).toBe(true);
+  expect((document.getElementById('inner') as HTMLDetailsElement).open).toBe(true);
+  unfoldTo(null);
+  document.body.innerHTML = '';
 });
