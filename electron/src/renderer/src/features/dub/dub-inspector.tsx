@@ -13,6 +13,7 @@ import { useStore } from '@tanstack/react-store';
 import { cn } from '@/lib/utils';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import type { DubGuideStep } from './dub-project-guide';
+import { useStickyBelow } from './use-sticky-below';
 
 export type DubInspectorTab = 'source' | 'text' | 'cast' | 'timing' | 'controls' | 'export';
 
@@ -97,6 +98,9 @@ function TabbedInspector({ label, panes }: { label: string; panes: DubInspectorP
   const active = panes.some((pane) => pane.id === chosen) ? chosen : panes[0]?.id;
   const base = useId();
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
+  // The step guide sticks above the tabs; they stick under it, never over it.
+  const tabBar = useRef<HTMLDivElement>(null);
+  useStickyBelow(tabBar, '[data-slot="dub-guide"]');
   const move = (event: KeyboardEvent<HTMLElement>, index: number) => {
     // Right-to-left layouts show the tabs reversed, so the arrows swap too.
     const forward = getComputedStyle(event.currentTarget).direction === 'rtl' ? -1 : 1;
@@ -116,6 +120,7 @@ function TabbedInspector({ label, panes }: { label: string; panes: DubInspectorP
   return (
     <div data-slot="dub-inspector" className="@container/inspector flex min-w-0 flex-col">
       <div
+        ref={tabBar}
         role="tablist"
         aria-label={label}
         className="sticky top-0 z-10 -mx-3.5 grid auto-cols-fr grid-flow-col border-b border-border/60 bg-card/95 px-2 backdrop-blur"

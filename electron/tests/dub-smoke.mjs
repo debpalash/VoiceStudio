@@ -564,16 +564,21 @@ try {
     const guideTop = await page.evaluate(() => {
       const guide = document.querySelector('[data-dock-panel="setup"] [data-slot="dub-guide"]');
       const scroller = guide.parentElement;
-      const spacer = scroller.appendChild(document.createElement('div'));
+      // Inside the inspector, so its own sticky tab bar stays in play too.
+      const spacer = (scroller.querySelector('[data-slot="dub-inspector"]') ?? scroller).appendChild(document.createElement('div'));
       spacer.style.cssText = 'flex: none; height: 2000px';
       scroller.scrollTop = 600;
       const top = guide.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
       const scrolled = scroller.scrollTop > 0;
+      // The setup tabs stick under the guide instead of covering it.
+      const tabs = scroller.querySelector('[role="tablist"]')?.getBoundingClientRect();
+      const tabsClear = !tabs || tabs.top >= guide.getBoundingClientRect().bottom - 1;
       spacer.remove();
       scroller.scrollTop = 0;
-      return { top, scrolled };
+      return { top, scrolled, tabsClear };
     });
     assert.ok(guideTop.scrolled && Math.abs(guideTop.top) <= 1, `the guide stays on top (${guideTop.top})`);
+    assert.ok(guideTop.tabsClear, 'the setup tabs stick below the guide, not over it');
     // A gutter resizes the panels on each side, from the keyboard too.
     const before = await box('review');
     const gutter = slot('review').locator('xpath=../preceding-sibling::*[@data-slot="dock-gutter"][1]');
