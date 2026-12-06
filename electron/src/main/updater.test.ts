@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 
 const mocks = vi.hoisted(() => {
@@ -6,8 +7,10 @@ const mocks = vi.hoisted(() => {
   const appHandlers = new Map<string, (...args: any[]) => void>();
   // updates.json holds the saved update channel ("preview" is a retired value).
   const disk = { file: undefined as string | undefined };
+  const resources = { path: '/opt/VoiceStudio/resources', packageType: 'deb' };
   const fs = {
     readFileSync: vi.fn((_path: string) => {
+      if (_path === join(resources.path, 'package-type')) return resources.packageType;
       if (disk.file === undefined) throw new Error('ENOENT');
       return disk.file;
     }),
@@ -56,6 +59,8 @@ const mocks = vi.hoisted(() => {
     appHandlers,
     disk,
     fs,
+    resources,
+    spawnSync: vi.fn(),
     handlers,
     ipcHandlers,
     ipcMain: {
@@ -77,6 +82,8 @@ vi.mock('electron', () => ({
 vi.mock('electron-updater', () => ({
   default: { autoUpdater: mocks.autoUpdater, CancellationToken: mocks.CancellationToken },
 }));
+
+vi.mock('node:child_process', () => ({ spawnSync: mocks.spawnSync }));
 
 vi.mock('node:fs', () => ({ ...mocks.fs, default: mocks.fs }));
 
@@ -109,6 +116,25 @@ import { GitHubAssetProvider } from './github-asset-provider';
 function emit(event: string, value?: unknown) {
   for (const listener of mocks.handlers.get(event) || []) listener(value);
 }
+
+const resourcesPathDescriptor = Object.getOwnPropertyDescriptor(process, 'resourcesPath');
+beforeEach(() => {
+  Object.defineProperty(process, 'resourcesPath', {
+    configurable: true,
+    value: mocks.resources.path,
+  });
+  mocks.resources.packageType = 'deb';
+  mocks.spawnSync.mockReset().mockImplementation((command: string) => ({
+    status: 0,
+    stdout: command === 'dpkg-query' ? `voicestudio-electron:amd64: ${process.execPath}\n` : '',
+  }));
+});
+
+afterEach(() => {
+  if (resourcesPathDescriptor)
+    Object.defineProperty(process, 'resourcesPath', resourcesPathDescriptor);
+  else Reflect.deleteProperty(process, 'resourcesPath');
+});
 
 describe('DesktopUpdater', () => {
   beforeEach(() => {
@@ -573,6 +599,78 @@ describe('DesktopUpdater', () => {
     }
   });
 
+  test.each([
+    ['deb repack without dpkg-query', 'deb', 'dpkg-query', null],
+    ['deb repack with dpkg installed', 'deb', 'dpkg-query', 1],
+    ['deb marker on a file owned by a different package', 'deb', 'dpkg-query', 0],
+    ['deb install without dpkg', 'deb', 'dpkg', null],
+    ['deb install without apt-get', 'deb', 'apt-get', null],
+    ['rpm repack', 'rpm', '', null],
+    ['pacman repack', 'pacman', '', null],
+    ['unmarked repack', '', '', null],
+  ] as const)('defers updates for %s', async (_label, marker, failedCommand, status) => {
+    const platform = Object.getOwnPropertyDescriptor(process, 'platform')!;
+    Object.defineProperty(process, 'platform', { value: 'linux' });
+    vi.stubEnv('APPIMAGE', undefined);
+    mocks.resources.packageType = marker;
+    const probe = mocks.spawnSync.getMockImplementation()!;
+    mocks.spawnSync.mockImplementation((command: string) =>
+      command === failedCommand
+        ? { status, stdout: `another-package: ${process.execPath}\n` }
+        : probe(command),
+    );
+    try {
+      const updater = new DesktopUpdater();
+      expect(updater.snapshot()).toMatchObject({
+        status: 'unsupported',
+        unsupportedReason: 'package-manager',
+      });
+      await updater.checkInBackground();
+      await updater.check();
+      await updater.download();
+      updater.install();
+      updater.prepareForQuit();
+      expect(mocks.autoUpdater.on).not.toHaveBeenCalled();
+      expect(mocks.autoUpdater.checkForUpdates).not.toHaveBeenCalled();
+      expect(mocks.autoUpdater.downloadUpdate).not.toHaveBeenCalled();
+      expect(mocks.autoUpdater.quitAndInstall).not.toHaveBeenCalled();
+    } finally {
+      Object.defineProperty(process, 'platform', platform);
+      vi.unstubAllEnvs();
+    }
+  });
+
+  test.each([
+    ['linux', undefined, false],
+    ['linux', '/opt/VoiceStudio.AppImage', true],
+    ['darwin', undefined, true],
+    ['win32', undefined, true],
+  ] as const)('keeps updates enabled on %s (AppImage: %s)', async (platform, appImage, onQuit) => {
+    const descriptor = Object.getOwnPropertyDescriptor(process, 'platform')!;
+    Object.defineProperty(process, 'platform', { value: platform });
+    vi.stubEnv('APPIMAGE', appImage);
+    const deb = platform === 'linux' && !appImage;
+    if (!deb) mocks.resources.packageType = '';
+    try {
+      const updater = new DesktopUpdater();
+      expect(updater.snapshot()).toMatchObject({ status: 'idle', installOnQuit: onQuit });
+      await updater.check();
+      expect(mocks.autoUpdater.checkForUpdates).toHaveBeenCalledOnce();
+      if (deb) {
+        expect(mocks.spawnSync.mock.calls.map(([command]) => command)).toEqual([
+          'dpkg-query',
+          'dpkg',
+          'apt-get',
+        ]);
+      } else {
+        expect(mocks.spawnSync).not.toHaveBeenCalled();
+      }
+    } finally {
+      Object.defineProperty(process, 'platform', descriptor);
+      vi.unstubAllEnvs();
+    }
+  });
+
   test('a packaged Linux install without apt-get never starts the deb updater', async () => {
     const platform = vi.spyOn(process, 'platform', 'get').mockReturnValue('linux');
     vi.stubEnv('APPIMAGE', '');
@@ -619,7 +717,7 @@ describe('DesktopUpdater', () => {
   test('an AppImage keeps the in-app updater when apt-get is absent', async () => {
     const platform = vi.spyOn(process, 'platform', 'get').mockReturnValue('linux');
     vi.stubEnv('APPIMAGE', '/opt/VoiceStudio.AppImage');
-    mocks.fs.existsSync.mockReturnValue(false);
+    mocks.fs.existsSync.mockImplementation((path: string) => String(path).endsWith('app-update.yml'));
     try {
       const updater = new DesktopUpdater();
       expect(updater.snapshot().unsupportedReason).toBeUndefined();
@@ -636,7 +734,8 @@ describe('DesktopUpdater', () => {
     const platform = vi.spyOn(process, 'platform', 'get').mockReturnValue('linux');
     vi.stubEnv('APPIMAGE', '');
     mocks.fs.existsSync.mockImplementation(
-      (path: string) => String(path).endsWith('debian_version') || String(path).endsWith('apt-get'),
+      (path: string) =>
+        ['debian_version', 'apt-get', 'app-update.yml'].some((name) => String(path).endsWith(name)),
     );
     try {
       const updater = new DesktopUpdater();

@@ -634,8 +634,10 @@ def speech_text_preparer(*, dictionary: Optional[bool] = None) -> Callable[..., 
     def prepare(text: str, language: Optional[str] = None, *, profile_id: Optional[str] = None) -> str:
         from services.text_normalization import normalize_for_tts
 
+        # Edge whitespace is never speech, yet some engines count it when they
+        # estimate duration; synthesis keys ignore it, so strip it here too.
         return apply_pronunciation(
-            normalize_for_tts(text, language), rows, language, profile_id=profile_id,
-        )
+            normalize_for_tts(text.strip(), language), rows, language, profile_id=profile_id,
+        ).strip()
 
     return prepare

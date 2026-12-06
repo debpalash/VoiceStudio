@@ -46,6 +46,8 @@ def _canon_value(field: str, value):
         return value
     if isinstance(value, (int, float)):
         return float(value)
+    if field == "text" and isinstance(value, str):
+        return value.strip()  # a space typed at the edge of a line is not new speech
     return value
 
 

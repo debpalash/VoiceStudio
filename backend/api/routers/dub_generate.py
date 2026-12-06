@@ -797,7 +797,9 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
         def _prepare_segments():
             prepare_text = speech_text_preparer()
             return [
-                prepare_text(segment.text, segment.target_lang or req.language,
+                # Edge space is outside the take's fingerprint, so keep it
+                # away from the engine's duration estimate too.
+                prepare_text(segment.text.strip(), segment.target_lang or req.language,
                              profile_id=segment.profile_id or None)
                 for segment in req.segments
             ]

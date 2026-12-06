@@ -1366,7 +1366,7 @@
     "shortcut_reset": "デフォルトにリセットする",
     "updater_desktop": "アップデーターはデスクトップ アプリでのみ実行されます。",
     "updater_development": "開発ビルドではアップデートを利用できません。",
-    "updater_package_manager": "アップデートはパッケージマネージャーから提供されます。",
+    "updater_package_manager": "システムのパッケージマネージャーを使って VoiceStudio を更新してください。",
     "updater_no_config": "このビルドは自動更新できません。更新を受け取るには、GitHub のリリース版をインストールしてください。",
     "updater_store": "アップデートはアプリストアから提供されます。",
     "mcp_title": "MCP 音声の割り当て",

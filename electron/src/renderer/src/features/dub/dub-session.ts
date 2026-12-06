@@ -827,7 +827,12 @@ const patchSegment = (
 ) => {
   const fields = Object.keys(value);
   // Any text write (edit, paste) replaces the import's words, even when equal.
-  const base = 'text' in value ? withoutCueSource(segment) : segment;
+  // One that only adds or removes edge space leaves the words, and their cue.
+  const edgeSpaceOnly =
+    typeof value.text === 'string' &&
+    value.text !== segment.text &&
+    value.text.trim() === segment.text.trim();
+  const base = 'text' in value && !edgeSpaceOnly ? withoutCueSource(segment) : segment;
   const qcFields = fields.filter((field) => QC_INVALIDATING_FIELDS.has(field));
   const qcLanguage = qcFields.every((field) => field === 'text') ? translationLanguage : undefined;
   const activeLanguage = qcLanguage ? translationTargetCode(dubSession.state.target) : undefined;
