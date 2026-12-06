@@ -34,6 +34,7 @@ import { useTtsReadiness } from '@/hooks/use-tts-readiness';
 import { apiJson, apiPath, describeError } from '@/lib/api/client';
 import { saveExport } from '@/lib/export-history';
 import { TRANSLATION_TARGET_LABELS, translationTargetCode } from '@/lib/translation-targets';
+import { presetLabel } from '@/lib/voice-presets';
 import { PRESETS } from '@shared/utils/constants';
 import { announceModelLicenceRequired } from '@/features/settings/model-license-contract';
 import type { BatchJob } from '@shared/api/batch-types';
@@ -355,7 +356,7 @@ export function BatchPage() {
                   label: t('batch.presets'),
                   options: PRESETS.map((preset) => ({
                     id: `preset:${preset.id}`,
-                    name: t(`clone.preset_${preset.id}`, { defaultValue: preset.name }),
+                    name: presetLabel(t, preset.id, preset.name),
                   })),
                 }}
                 onSelect={(id) => setVoice(id ?? '')}

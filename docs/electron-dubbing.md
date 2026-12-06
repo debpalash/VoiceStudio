@@ -979,7 +979,11 @@ Saved copies of the same source use the timing of the mix currently published
 for that source, including when another copy has rendered it again.
 Windows at least 64rem wide dock the workspace into five panels: Project
 setup, Cast, Preview, Transcript and Review. **Cast** holds the speaker-to-voice
-board that the stacked editor keeps as a setup tab. **Review** shows how many
+board that the stacked editor keeps as a setup tab: a card per speaker (a coloured
+number or initial, the editable name, lines and speaking time, a bar for their
+share of the talking, and a voice picker), then every voice as a draggable tile
+with its own icon: the source speaker's voice, the default, saved profiles (voices
+from the Gallery once **Use voice** saves them) and the design presets. **Review** shows how many
 spoken lines are checked as a bar, then three icon tiles with counts: lines that
 need attention (the transcript notice's problems), lines not translated into the
 target language, and lines not yet checked. Its list starts on the first tile

@@ -1,16 +1,10 @@
 import {
-  BabyIcon,
   BookOpenIcon,
   BriefcaseBusinessIcon,
-  HourglassIcon,
-  MapPinIcon,
-  MegaphoneIcon,
-  PartyPopperIcon,
   SmileIcon,
   SparklesIcon,
   TvIcon,
   WandSparklesIcon,
-  WindIcon,
   ZapIcon,
   type LucideIcon,
 } from 'lucide-react';
@@ -36,16 +30,8 @@ const PERSONALITY_ICONS: Record<string, LucideIcon> = {
   energetic: ZapIcon,
 };
 
-/** Every starting point carries an icon, so the chip grid reads as one set. */
-export const PRESET_ICONS: Record<string, LucideIcon> = {
-  narrator: MegaphoneIcon,
-  excited_child: BabyIcon,
-  anxious_whisper: WindIcon,
-  surprised_woman: PartyPopperIcon,
-  elderly_story: HourglassIcon,
-  sichuan: MapPinIcon,
-};
-export const presetIcon = (id: string) => PRESET_ICONS[id] ?? SparklesIcon;
+// Starting points share the app-wide preset icons (Design, Cast, Batch).
+export { PRESET_ICONS, presetIcon } from '@/lib/voice-presets';
 
 /** One chip style for personalities and presets: a calm, evenly sized grid cell. */
 export const STARTING_POINT_CHIP =

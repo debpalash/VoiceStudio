@@ -18,6 +18,7 @@ export function DubSpeakerName({
   others,
   disabled,
   onMerge,
+  plain = false,
 }: {
   jobId: string | null | undefined;
   speaker: string;
@@ -25,6 +26,8 @@ export function DubSpeakerName({
   others: string[];
   disabled: boolean;
   onMerge?: (from: string, into: string) => void;
+  /** On a speaker card: the full width and a stronger name, with no person icon (the card has an avatar). */
+  plain?: boolean;
 }) {
   const { t } = useTranslation();
   const names = useStore(dubSpeakerNames);
@@ -36,7 +39,7 @@ export function DubSpeakerName({
         autoFocus
         dir="auto"
         aria-label={t('segmentEditing.speaker_rename')}
-        className="h-8 min-w-0 max-w-[45%] shrink-0 text-xs"
+        className={plain ? 'h-7 min-w-0 text-sm' : 'h-8 min-w-0 max-w-[45%] shrink-0 text-xs'}
         maxLength={40}
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
@@ -55,8 +58,16 @@ export function DubSpeakerName({
       />
     );
   return (
-    <span className="flex min-w-0 max-w-[45%] shrink-0 items-center gap-1 text-xs font-medium">
-      <UserRoundIcon aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
+    <span
+      className={
+        plain
+          ? 'flex min-w-0 items-center gap-1 text-sm font-semibold'
+          : 'flex min-w-0 max-w-[45%] shrink-0 items-center gap-1 text-xs font-medium'
+      }
+    >
+      {!plain && (
+        <UserRoundIcon aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
+      )}
       <span className="truncate" title={label === speaker ? speaker : `${label} (${speaker})`}>
         {label}
       </span>
