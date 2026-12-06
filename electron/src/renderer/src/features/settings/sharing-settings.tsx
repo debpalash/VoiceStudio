@@ -41,6 +41,8 @@ interface NetworkCheck {
 interface TailscaleStatus {
   installed: boolean;
   running: boolean;
+  /** The link of a share already running, such as one started at launch. */
+  serving_url?: string;
 }
 
 interface TailscaleResult {
@@ -116,7 +118,9 @@ export function SharingSettings() {
   const [networkError, setNetworkError] = useState('');
   const [tailscaleBusy, setTailscaleBusy] = useState(false);
   const [tailscaleError, setTailscaleError] = useState('');
-  const [tailscaleUrl, setTailscaleUrl] = useState('');
+  // null until this page enables or disables; until then the live share decides.
+  const [tailscaleClicked, setTailscaleUrl] = useState<string | null>(null);
+  const tailscaleUrl = tailscaleClicked ?? tailscale.data?.serving_url ?? '';
   const [tailscaleNote, setTailscaleNote] = useState('');
   const [qrCodes, setQrCodes] = useState<Record<string, string>>({});
 

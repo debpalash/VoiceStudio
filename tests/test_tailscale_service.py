@@ -234,3 +234,22 @@ def test_serve_config_tolerates_version_skew_warning():
     out = 'Warning: client version "1" != tailscaled server version "2"\n' + json.dumps(_config(p80=("http", {"/": _ours()})))
     with patch("services.tailscale.subprocess.run", return_value=MagicMock(returncode=0, stdout=out)):
         assert "80" in ts._serve_config("/usr/bin/tailscale")["TCP"]
+
+
+def test_serving_url_reports_a_share_already_running():
+    """A share started at launch (or left by `serve --bg`) must show in Settings."""
+    config = _config(p443=("https", {"/": _other()}), p8443=("https", {"/": _ours()}))
+    run, calls = _recording_runner(config)
+    with patch("services.tailscale.shutil.which", return_value="/usr/bin/tailscale"), \
+         patch("services.tailscale.subprocess.run", side_effect=run):
+        assert ts.serving_url("box.ts.net", 3900) == "https://box.ts.net:8443"
+        # Another app's share, or none at all, is not ours to show.
+        assert ts.serving_url("box.ts.net", 4000) == ""
+    assert _serve_calls(calls) == []
+
+
+def test_serving_url_is_empty_when_the_config_is_unreadable():
+    run, _ = _recording_runner(None)
+    with patch("services.tailscale.shutil.which", return_value="/usr/bin/tailscale"), \
+         patch("services.tailscale.subprocess.run", side_effect=run):
+        assert ts.serving_url("box.ts.net", 3900) == ""

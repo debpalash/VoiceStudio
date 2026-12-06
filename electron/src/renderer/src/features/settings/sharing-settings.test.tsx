@@ -205,3 +205,14 @@ it('persists auto-enable switches for LAN sharing and Tailscale serve', async ()
   );
   await waitFor(() => expect(tsSwitch).toBeChecked());
 });
+
+it('shows a Tailscale share started at launch with its link and Disable', async () => {
+  renderSettings({
+    tailscale: { installed: true, running: true, serving_url: 'http://studio.tailnet.ts.net' },
+  });
+  expect(await screen.findByText('http://studio.tailnet.ts.net')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'sharing.tailscale_disable_btn' })).toBeInTheDocument();
+  expect(
+    screen.queryByRole('button', { name: 'sharing.tailscale_enable_btn' }),
+  ).not.toBeInTheDocument();
+});

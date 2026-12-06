@@ -172,6 +172,26 @@ def _url(scheme: str, dns: str, port: int) -> str:
     return f"{scheme}://{dns}:{port}"
 
 
+def serving_url(dns: str, port: int | None = None) -> str:
+    """The tailnet URL already proxying to this backend, or "" when none.
+
+    `serve --bg` outlives the app, and startup may enable it on its own, so
+    Settings reads the live config instead of remembering its last click.
+    """
+    if port is None:
+        port = network_share.backend_port()
+    cli = _cli()
+    config = _serve_config(cli) if cli else None
+    if not config:
+        return ""
+    tcp = config.get("TCP") or {}
+    for serve_port, _mount, handler in sorted(_web_handlers(config), key=lambda item: item[0]):
+        if _is_our_proxy(handler.get("Proxy"), port):
+            scheme = "https" if (tcp.get(str(serve_port)) or {}).get("HTTPS") else "http"
+            return _url(scheme, dns, serve_port)
+    return ""
+
+
 def serve_enable(port: int | None = None) -> dict:
     if port is None:
         port = network_share.backend_port()

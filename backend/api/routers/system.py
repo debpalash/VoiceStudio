@@ -1687,7 +1687,14 @@ async def network_rotate_pin(request: Request):
 
 @router.get("/system/tailscale/status", dependencies=[Depends(reject_cross_site_get)])
 async def tailscale_status():
-    return _tailscale.status()
+    st = await asyncio.to_thread(_tailscale.status)
+    # A share started earlier (or at startup) shows its link and Disable.
+    st["serving_url"] = (
+        await asyncio.to_thread(_tailscale.serving_url, st.get("magic_dns_name", ""))
+        if st.get("running")
+        else ""
+    )
+    return st
 
 
 @router.post("/system/tailscale/enable")
