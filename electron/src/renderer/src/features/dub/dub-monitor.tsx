@@ -2,7 +2,8 @@ import { DubMonitorCue } from './dub-monitor-cue';
 import { languageTagName } from '@/lib/language-variants';
 import { DubMediaPreview } from './dub-media-preview';
 import { DisabledReason } from '@/components/disabled-reason';
-import { FilmIcon, DownloadIcon } from 'lucide-react';
+import { FilmIcon } from 'lucide-react';
+import { DubExportButton } from './dub-export-popover';
 import { Button } from '@/components/ui/button';
 import { apiPath } from '@/lib/api/client';
 import { cn } from '@/lib/utils';
@@ -43,8 +44,16 @@ export function DubMonitor({ model }: { model: DubPageModel }) {
     selectTranscriptSegment,
     switchPreview,
     restorePreviewPosition,
-    openExport,
     selectGuideStep,
+    code,
+    completedAudioUrl,
+    completePublication,
+    completeRevision,
+    previewMix,
+    audioOnlyPreview,
+    setAudioOnlyPreview,
+    capturePreviewPosition,
+    exportGuide,
   } = model;
   return (
     <section
@@ -78,10 +87,23 @@ export function DubMonitor({ model }: { model: DubPageModel }) {
             </Button>
           ))}
         </div>
-        <Button size="sm" disabled={busy || Boolean(session.recovery)} onClick={openExport}>
-          <DownloadIcon />
-          {t('dub.export')}
-        </Button>
+        <DubExportButton
+          disabled={busy || Boolean(session.recovery)}
+          session={session}
+          code={code}
+          audioReady={guide.audioReady}
+          hasMonitor
+          locked={busy || Boolean(session.recovery)}
+          completedAudioUrl={completedAudioUrl}
+          job={job}
+          completePublication={completePublication}
+          completeRevision={completeRevision}
+          previewMix={previewMix}
+          audioOnlyPreview={audioOnlyPreview}
+          setAudioOnlyPreview={setAudioOnlyPreview}
+          capturePreviewPosition={capturePreviewPosition}
+          exportGuide={exportGuide}
+        />
       </header>
       <div
         data-slot="dub-monitor-picture"

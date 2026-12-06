@@ -71,7 +71,6 @@ export function DubPage() {
     installingArgosPacks,
     livePreviewEnabled,
     setLivePreviewEnabled,
-    lastEngineQuality,
     demoDismissed,
     setDemoDismissed,
     sampleDownloadAbort,
@@ -103,8 +102,6 @@ export function DubPage() {
     createStoryFromDub,
     ttsBlocker,
     readinessMessage,
-    llmAgentReady,
-    selectedTranslationAgent,
     busy,
     livePreview,
     timelineOnsets,
@@ -239,9 +236,7 @@ export function DubPage() {
           job={job}
           landing={landing}
           languageGuide={languageGuide}
-          lastEngineQuality={lastEngineQuality}
           launchControlsCollapsed={launchControlsCollapsed}
-          llmAgentReady={llmAgentReady}
           missingArgosPacks={missingArgosPacks}
           pendingCueRange={pendingCueRange}
           playbackSource={playbackSource}
@@ -252,7 +247,6 @@ export function DubPage() {
           provider={provider}
           queryClient={queryClient}
           sampleDownloadAbort={sampleDownloadAbort}
-          selectedTranslationAgent={selectedTranslationAgent}
           session={session}
           setAudioOnlyPreview={setAudioOnlyPreview}
           setGenerationReview={setGenerationReview}

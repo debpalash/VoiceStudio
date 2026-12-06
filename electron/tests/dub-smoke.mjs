@@ -423,13 +423,18 @@ try {
     await startMedia(player);
     await page.waitForFunction(() => document.querySelector('video')?.currentTime > 0.1);
     await player.evaluate((media) => media.pause());
-    // The preview mode is a switch in the inspector's Export pane.
-    await page.getByRole('tab', { name: 'Export options', exact: true }).click();
+    // The preview mode is a switch in the Export button's dropdown.
+    const exportButton = page
+      .locator('[data-slot="dub-monitor"]')
+      .getByRole('button', { name: 'Export', exact: true });
+    await exportButton.click();
     const audioOnly = page.getByRole('switch', { name: 'Audio only', exact: true });
     await audioOnly.click();
     await page.locator('audio[src*="/dub/audio/fixture"]').waitFor();
     await audioOnly.click();
     await player.waitFor({ state: 'visible' });
+    await page.keyboard.press('Escape');
+    await page.locator('[data-slot="dub-export-popover"]').waitFor({ state: 'hidden' });
     await page.setViewportSize({ width: 1400, height: 600 });
     await page.waitForFunction(() => {
       const layout = document.querySelector('.dub-workspace-layout[data-split]');
@@ -627,11 +632,15 @@ try {
     await sourcePanel.getByRole('button', { name: step, exact: true }).click();
   await waitForSegmentText(0, 'Imported subtitle');
   await page.getByText('2 skipped (malformed)', { exact: true }).waitFor();
-  const translatorPicker = page.getByRole('group', { name: 'Translator', exact: true });
+  // The Translate button's menu picks the translator; choosing one starts nothing.
+  const chooseTranslator = async (name) => {
+    await page.getByRole('button', { name: 'Translator', exact: true }).click();
+    await page.getByRole('menuitem', { name }).click();
+  };
   // The translator and quality choices sit open in the inspector's Text pane.
   await page.getByRole('tab', { name: 'Dub into', exact: true }).click();
-  await translatorPicker.getByRole('button', { name: 'Agent', exact: true }).click();
-  await page.getByRole('button', { name: 'Translate', exact: true }).click();
+  await chooseTranslator(/Codex/);
+  await page.getByRole('button', { name: 'Translate, Codex', exact: true }).click();
   await waitForSegmentText(0, 'Agent: Imported subtitle');
   const agentRequest = await page.evaluate(() => globalThis.__dubAgentRequests.at(-1));
   assert.equal(agentRequest.agent, 'codex');
@@ -650,7 +659,7 @@ try {
     },
   ]);
   assert.equal(generation, undefined, 'translation must remain reviewable before generation');
-  await translatorPicker.getByRole('button', { name: 'Argos', exact: true }).click();
+  await chooseTranslator(/Argos/);
   // Quality choices share that pane.
   await page.getByRole('button', { name: 'Cinematic', exact: true }).waitFor({ state: 'visible' });
   await page.getByRole('button', { name: 'Cinematic', exact: true }).click();
@@ -1041,6 +1050,12 @@ try {
 
   await monitor.getByRole('button', { name: 'Export', exact: true }).click();
   assert.equal(await page.getByRole('button', { name: 'Save…', exact: true }).isEnabled(), true);
+  if (process.env.VOICESTUDIO_EXPORT_SCREENSHOT) {
+    await page.waitForFunction(() =>
+      document.querySelector('[data-slot="dub-export-popover"]')?.getAnimations().every((a) => a.playState === 'finished'),
+    );
+    await page.screenshot({ path: process.env.VOICESTUDIO_EXPORT_SCREENSHOT });
+  }
   if (video) {
     assert.equal(
       await page.getByRole('switch', { name: 'Burn into video', exact: true }).isDisabled(),
@@ -1062,7 +1077,6 @@ try {
     );
   });
   await page.route('**/api/export/record', (route) => route.fulfill({ json: { ok: true } }));
-  await page.getByRole('tab', { name: 'Export options', exact: true }).click();
   await page.getByRole('button', { name: 'MP3 · compressed', exact: true }).click();
   await page.getByRole('button', { name: '320 kbps', exact: true }).click();
   // #2964: the background bed level reaches the export while the background is mixed in.

@@ -185,8 +185,9 @@ a shorter subtitle window uses FFmpeg from Settings → Audio tools.
 
 The five indicators now follow material → target text → voice/script → audio →
 listen/save. A chosen natural-script preference is saved but consolidation is an
-explicit operation after target text is ready. Translator/dialect/quality settings
-sit open in the inspector's Text pane, and the voice assignment board in its Cast pane.
+explicit operation after target text is ready. Dialect and quality settings sit open
+in the inspector's Text pane (the translator is chosen from the Translate button's
+menu), and the voice assignment board in its Cast pane.
 Settings → Review mode still adds the dismissible stage checkpoint above the
 transcript after transcription, translation and generation.
 
@@ -370,13 +371,13 @@ parsed 165 usable cues.
 A disconnected preparation or generation stream retains its existing task for Resume or Cancel. Editing and new jobs remain disabled until that task finishes or cancellation is confirmed; reconnecting never creates a replacement generation. A task already absent from the backend counts as cancelled. A task the backend settled while the stream was down ends with that outcome on Resume and frees the workspace: when the backend process dies mid-task (an out-of-memory kill, a crash), the restarted backend marks the task failed, and its replayed stream ends with that failure instead of stopping without a terminal event. If the backend cannot confirm cancellation, Change file explicitly abandons the unreachable local recovery record so the workspace cannot become permanently blocked.
 
 The setup sidebar is an inspector: below the project guide and the merge-into-sentences
-row, an icon tab bar (Source, Text, Cast, Timing, Voice, Export) shows one pane at a
-time, with no accordions. Each pane is a flat sheet of small-caps sections and dense
+row, an icon tab bar (Source, Text, Cast, Timing, Voice) shows one pane at a
+time, with no accordions; an Export pane is added only while there is no preview. Each pane is a flat sheet of small-caps sections and dense
 control rows; arrow, Home and End keys move between tabs (reversed in right-to-left
 languages). It adapts to its own width: in a very narrow sidebar the tabs and timing
 modes show icons alone (their names stay in tooltips and for screen readers), format
 tiles fill as many columns as fit, and wrapping rows replace clipped ones. The inspector follows the
-guide: when the next step settles on a new one (source, text, voice or export), its
+guide: when the next step settles on a new one (source, text or voice), its
 pane opens, while a running job's temporary step moves nothing. Choosing a guide step
 opens its pane. The Cast tab appears once speakers are known and shows their count;
 Timing steps aside while a merged script is in use. Before media is loaded, the main workspace presents the
@@ -444,8 +445,11 @@ bounded measured-speech loop to rewrite only timing misses before rerendering. T
 is stored per target language, so every translated track keeps that behavior after language switches
 and draft reloads. Cancelling Dubbing also terminates the local agent process tree.
 
-Export options sit in the inspector's Export pane, with Play, the listened check and
-an Audio only switch for the preview above them. Formats are icon tiles (file type plus a short name; the full name is
+Export options open from the preview's **Export** button as a dropdown, with Play,
+the listened check and an Audio only switch for the preview above them; the guide's
+Export step opens it too. Without a preview they sit in the inspector's Export pane.
+Replacing a project's subtitles with **Import .srt** is explained in the Advanced
+section's info tip. Formats are icon tiles (file type plus a short name; the full name is
 the tile's label and tooltip). Users can select included video
 tracks and the default track, background mixing, burned subtitles, dual layout and
 karaoke (disabled with dual layout). Audio supports WAV or MP3 with bitrate choice;
@@ -681,8 +685,8 @@ single mixed recording is not guaranteed. Correct dialogue boundaries matter.
 
 ### Custom translation style
 
-Select **Translate with agent**, then fill in **Translation style prompt** beside
-the translator controls. Describe tone, audience, formality, humor, idiom handling
+Choose an agent from the **Translate** button's menu, then fill in **Translation
+style prompt** in the inspector's Text pane. Describe tone, audience, formality, humor, idiom handling
 and how freely the dialogue should be adapted. For example: “Conversational Bengali
 for a young adult audience. Preserve jokes, adapt idioms naturally, keep names and
 numbers unchanged, and avoid stiff literal phrasing.”
@@ -934,8 +938,10 @@ the Project setup sidebar span its width. A tall, wide editor (a full-screen
 transcript at least 38rem wide and full height. Dragging the divider picks a
 width instead; double-click it or press Home to return to the fitted width.
 When the window is at least 60rem tall, the Project setup inspector shows every
-pane stacked (Source, Text, Cast, Timing, Voice, Export) beside an icon rail that
-jumps to a section and marks the one in view, and the project list follows them;
+pane stacked (Source, Text, Cast, Timing, Voice) beside an icon rail that
+jumps to a section and marks the one in view, and the project list follows them. Each
+stacked pane names itself once, so a first section with the same title drops its
+repeated heading;
 shorter windows keep the tab bar with one pane at a time. **Edit** below
 the picture focuses the line at the playhead. It skips an interval whose cue
 was deleted from the draft and keeps an active narration script in its own

@@ -292,6 +292,7 @@ export function useDubPageWorkflow({
     sourceGuide,
     languageGuide,
     exportGuide,
+    hasMonitor,
     mainScroll,
     sidebarView,
     sidebarCollapsed,

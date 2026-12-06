@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import {
   DubInspector,
+  DubInspectorSection,
   dubInspectorTab,
   openDubInspector,
   type DubInspectorPane,
@@ -115,7 +116,9 @@ it('stacks every pane beside a jump rail on a tall window', () => {
     removeEventListener() {},
   }));
   const scrolled: string[] = [];
-  vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(function (this: HTMLElement) {
+  vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(function (
+    this: HTMLElement,
+  ) {
     scrolled.push(this.dataset.pane ?? '');
   });
   try {
@@ -133,6 +136,44 @@ it('stacks every pane beside a jump rail on a tall window', () => {
     expect(scrolled).toEqual(['cast', 'source']);
   } finally {
     vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  }
+});
+
+// A stacked pane already names itself, so a section with the same title must
+// not say it again; tabs show no pane heading, so there the section keeps it.
+it('never repeats a stacked pane title in its first section', () => {
+  const titled: DubInspectorPane[] = [
+    {
+      ...panes[0],
+      content: (
+        <>
+          <DubInspectorSection title="Prepare source">
+            <p>rows</p>
+          </DubInspectorSection>
+          <DubInspectorSection title="Advanced">
+            <p>more</p>
+          </DubInspectorSection>
+        </>
+      ),
+    },
+  ];
+  const tall = (matches: boolean) =>
+    vi.stubGlobal('matchMedia', () => ({
+      matches,
+      addEventListener() {},
+      removeEventListener() {},
+    }));
+  try {
+    tall(true);
+    const { unmount } = render(<DubInspector label="Project setup" panes={titled} />);
+    expect(screen.getAllByText('Prepare source')).toHaveLength(1);
+    expect(screen.getByText('Advanced')).toBeVisible();
+    unmount();
+    tall(false);
+    render(<DubInspector label="Project setup" panes={titled} />);
+    expect(screen.getByRole('heading', { name: 'Prepare source' })).toBeTruthy();
+  } finally {
     vi.unstubAllGlobals();
   }
 });

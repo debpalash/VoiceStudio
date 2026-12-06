@@ -2,7 +2,7 @@ import { useRef, useState, type DragEvent, type RefObject } from 'react';
 import { useStore } from '@tanstack/react-store';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { CheckIcon, FileTextIcon, LinkIcon, TriangleAlertIcon, UploadIcon } from 'lucide-react';
+import { CheckIcon, FileTextIcon, LinkIcon, UploadIcon } from 'lucide-react';
 import { describeError } from '@/lib/api/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,7 +10,8 @@ import { DubSourceOptions } from './dub-source-options';
 import { cn } from '@/lib/utils';
 import { LANG_CODES } from '@shared/utils/languages';
 import { DUB_CARD, DubFieldRow, DubStepHeading } from './dub-section';
-import { DubInspectorSection } from './dub-inspector';
+import { DubInspectorSection, usePaneTitle } from './dub-inspector';
+import { DubInfoTip } from './dub-info-tip';
 import { setDubProduction, type DubSession } from './dub-session';
 import {
   clearDubInputFiles,
@@ -59,6 +60,7 @@ export function DubSourcePanel({
   onRemove,
 }: DubSourcePanelProps) {
   const { t } = useTranslation();
+  const paneTitle = usePaneTitle();
   const subtitles = useRef<HTMLInputElement>(null);
   const selected = useStore(dubInputSelection, (state) => state);
   const { media, captions, submitting, separateBackground, subtitlesInTarget, narrationWanted } =
@@ -246,9 +248,12 @@ export function DubSourcePanel({
     >
       {(!staging || !initialChoice) &&
         (session.jobId ? (
-          <h3 className="text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground">
-            {t(staging ? 'dub.prepare_project' : 'dub.flow_material_ready')}
-          </h3>
+          // A stacked pane already shows this title above.
+          t(staging ? 'dub.prepare_project' : 'dub.flow_material_ready') !== paneTitle && (
+            <h3 className="text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground">
+              {t(staging ? 'dub.prepare_project' : 'dub.flow_material_ready')}
+            </h3>
+          )
         ) : (
           <DubStepHeading step={1}>
             {t(staging ? 'dub.prepare_project' : 'dub.flow_material_ready')}
@@ -452,15 +457,12 @@ export function DubSourcePanel({
               )}
             </p>
           )}
-          <DubInspectorSection title={t('dub.flow_source_tools')}>
+          {/* The replace warning is one tap away, not a standing paragraph. */}
+          <DubInspectorSection
+            title={t('dub.flow_source_tools')}
+            end={<DubInfoTip text={t('dub.flow_replace_srt')} />}
+          >
             <div className="space-y-2">
-              <p
-                title={t('dub.flow_replace_srt')}
-                className="flex min-w-0 items-center gap-1.5 text-xs text-warning"
-              >
-                <TriangleAlertIcon aria-hidden="true" className="size-3.5 shrink-0" />
-                <span className="line-clamp-2">{t('dub.flow_replace_srt')}</span>
-              </p>
               {subtitleControl}
               {speakersRow}
             </div>

@@ -5,9 +5,7 @@ import {
   LanguagesIcon,
   LoaderCircleIcon,
   RotateCcwIcon,
-  Settings2Icon,
   TriangleAlertIcon,
-  WandSparklesIcon,
   XIcon,
 } from 'lucide-react';
 import { PipelineFailure } from '@/components/pipeline-failure';
@@ -63,9 +61,6 @@ export interface DubTranslationPanelProps {
   session: DubSession;
   locked: boolean;
   provider?: TranslationEngine;
-  agentLabel?: string;
-  agentAvailable: boolean;
-  engineQuality: Exclude<DubSession['quality'], 'agent'>;
   argos: {
     error: unknown;
     missing: Array<{ source_lang: string; target_lang: string }>;
@@ -79,9 +74,6 @@ export function DubTranslationPanel({
   session,
   locked,
   provider,
-  agentLabel,
-  agentAvailable,
-  engineQuality,
   argos,
 }: DubTranslationPanelProps) {
   const { t, i18n } = useTranslation();
@@ -93,11 +85,6 @@ export function DubTranslationPanel({
   );
   const dialects = code && !hasVariantChoices(code) ? dialectOptionsFor(code) : [];
   const agent = session.quality === 'agent';
-  const agentDescription = agentLabel
-    ? t('dub.agent_cli_desc', { agent: agentLabel })
-    : t('dub.agent_quality_desc');
-  const engineName = provider?.display_name || t('engineSidebar.translation');
-  const [engineShort, engineDetail] = splitEngineName(engineName);
   return (
     <DubInspectorSection title={t('dub.target_language')}>
       <div className="space-y-2">
@@ -200,52 +187,6 @@ export function DubTranslationPanel({
             </Select>
           </DubFieldRow>
         )}
-        <div className="space-y-2 border-t border-border/40 pt-2">
-          <p className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-            <LanguagesIcon className="size-3.5" aria-hidden="true" />
-            {t('about.translator')}
-            {agent && <DubInfoTip text={agentDescription} />}
-          </p>
-          <div
-            role="group"
-            aria-label={t('about.translator')}
-            className={cn(SEGMENTS, 'grid-cols-2')}
-          >
-            <Button
-              size="sm"
-              variant={agent ? 'secondary' : 'ghost'}
-              aria-pressed={agent}
-              disabled={locked || !agentAvailable}
-              className={SEGMENT}
-              title={`${t('dub.translate_with_agent')} · ${agentDescription}`}
-              onClick={() => setDubQuality('agent')}
-            >
-              <WandSparklesIcon className="shrink-0" />
-              {t('dub.translator_agent')}
-            </Button>
-            <Button
-              size="sm"
-              variant={!agent ? 'secondary' : 'ghost'}
-              aria-pressed={!agent}
-              disabled={locked || !provider}
-              className={SEGMENT}
-              title={engineName}
-              aria-label={engineName}
-              onClick={() => setDubQuality(engineQuality)}
-            >
-              <LanguagesIcon className="shrink-0" />
-              {/* "NLLB-200 (Local, Heavy)": the name, its details small beneath. */}
-              <span className="flex min-w-0 flex-col leading-tight">
-                <span className="truncate">{engineShort}</span>
-                {engineDetail && (
-                  <span className="truncate text-[10px] font-normal text-muted-foreground">
-                    {engineDetail}
-                  </span>
-                )}
-              </span>
-            </Button>
-          </div>
-        </div>
         {agent ? (
           <div className="space-y-2 border-t border-border/40 pt-2">
             <div className="flex items-center gap-1.5">
@@ -339,17 +280,6 @@ export function DubTranslationPanel({
             </Link>
           </div>
         )}
-        <Link
-          to="/settings/models/$family"
-          params={{ family: 'translation' }}
-          className="flex min-w-0 items-center gap-2 text-xs text-muted-foreground hover:text-foreground"
-        >
-          <Settings2Icon className="size-3.5 shrink-0" />
-          <span className="truncate" title={engineName}>
-            {engineName}
-            {provider ? ` · ${t('modelMaintenance.' + provider.category)}` : ''}
-          </span>
-        </Link>
         {provider?.id === 'argos' && Boolean(argos.error) && (
           <PipelineFailure
             className="text-xs"

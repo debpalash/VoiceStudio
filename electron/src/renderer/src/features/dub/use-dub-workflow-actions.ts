@@ -22,6 +22,7 @@ import { type DubGuideStep } from './dub-project-guide';
 import { useLayoutEffect } from 'react';
 
 import { GUIDE_PANES, openDubInspector } from './dub-inspector';
+import { setDubExportOpen } from './dub-export-popover';
 
 export interface DubWorkflowActionsInput {
   session: DubSession;
@@ -68,6 +69,8 @@ export interface DubWorkflowActionsInput {
   sourceGuide: RefObject<HTMLDivElement | null>;
   languageGuide: RefObject<HTMLDivElement | null>;
   exportGuide: RefObject<HTMLDivElement | null>;
+  /** With a preview monitor, export opens from its Export button; without one, from a sidebar pane. */
+  hasMonitor: boolean;
   mainScroll: RefObject<HTMLDivElement | null>;
   sidebarView: 'controls' | 'library';
   sidebarCollapsed: boolean;
@@ -103,6 +106,7 @@ export function useDubWorkflowActions({
   sourceGuide,
   languageGuide,
   exportGuide,
+  hasMonitor,
   mainScroll,
   sidebarView,
   sidebarCollapsed,
@@ -170,7 +174,11 @@ export function useDubWorkflowActions({
     });
   };
   const openExport = () => {
-    openDubInspector(GUIDE_PANES.export!);
+    if (hasMonitor) {
+      setDubExportOpen(true);
+      return;
+    }
+    openDubInspector('export');
     setSidebarView('controls');
     setSidebarCollapsed(false);
     setGuideDestination('export');

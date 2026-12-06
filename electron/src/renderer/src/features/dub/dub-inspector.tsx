@@ -1,4 +1,6 @@
 import {
+  createContext,
+  useContext,
   useEffect,
   useId,
   useRef,
@@ -22,12 +24,14 @@ export const openDubInspector = (tab: DubInspectorTab) => dubInspectorTab.setSta
 /** Tall windows show every pane at once beside an icon rail; shorter ones use tabs. */
 export const DUB_INSPECTOR_STACKED_QUERY = '(min-height: 60rem)';
 
-/** The pane each guide step works in; audio is planned above the panes. */
+/**
+ * The pane each guide step works in; audio is planned above the panes, and
+ * export opens from the preview's Export button (a sidebar pane only without one).
+ */
 export const GUIDE_PANES: Partial<Record<DubGuideStep, DubInspectorTab>> = {
   source: 'source',
   text: 'text',
   voice: 'cast',
-  export: 'export',
 };
 
 /**
@@ -234,9 +238,7 @@ function StackedInspector({ label, panes }: { label: string; panes: DubInspector
               aria-current={current ? 'true' : undefined}
               title={pane.title}
               // A new request scrolls through the effect above; a repeat scrolls here.
-              onClick={() =>
-                pane.id === requested ? reveal(pane.id) : openDubInspector(pane.id)
-              }
+              onClick={() => (pane.id === requested ? reveal(pane.id) : openDubInspector(pane.id))}
               className={cn(
                 'relative grid size-8 place-items-center rounded-md outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring',
                 current
@@ -271,7 +273,7 @@ function StackedInspector({ label, panes }: { label: string; panes: DubInspector
                 <Icon aria-hidden="true" className="size-4 text-muted-foreground" />
                 {pane.title}
               </h2>
-              {pane.content}
+              <PaneTitle.Provider value={pane.title}>{pane.content}</PaneTitle.Provider>
             </section>
           );
         })}
@@ -279,6 +281,12 @@ function StackedInspector({ label, panes }: { label: string; panes: DubInspector
     </div>
   );
 }
+
+/** The title a stacked pane already shows, so a section never repeats it. */
+const PaneTitle = createContext<string | undefined>(undefined);
+
+/** The stacked pane's own title, if any: a heading equal to it is a repeat. */
+export const usePaneTitle = () => useContext(PaneTitle);
 
 /** A pane section: a quiet small-caps header over dense property rows. */
 export function DubInspectorSection({
@@ -290,12 +298,16 @@ export function DubInspectorSection({
   end?: ReactNode;
   children: ReactNode;
 }) {
+  const paneTitle = usePaneTitle();
+  const repeated = title === paneTitle;
   return (
     <section className="space-y-2.5 border-t border-border/40 pt-3 first:border-t-0 first:pt-0">
-      <h3 className="flex min-h-5 items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground">
-        <span className="min-w-0 truncate">{title}</span>
-        {end && <span className="ml-auto flex items-center gap-1 normal-case">{end}</span>}
-      </h3>
+      {!(repeated && !end) && (
+        <h3 className="flex min-h-5 items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground">
+          <span className={cn('min-w-0 truncate', repeated && 'sr-only')}>{title}</span>
+          {end && <span className="ml-auto flex items-center gap-1 normal-case">{end}</span>}
+        </h3>
+      )}
       {children}
     </section>
   );

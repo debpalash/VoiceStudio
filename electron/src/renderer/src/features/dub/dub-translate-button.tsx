@@ -12,6 +12,7 @@ import {
 import { DisabledReason, firstReason } from '@/components/disabled-reason';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { apiJson } from '@/lib/api/client';
+import { runRendererTask } from '@/lib/global-error-recovery';
 import { cn } from '@/lib/utils';
 import type { EngineSelectionResult } from '@/lib/engine-selection-feedback';
 import {
@@ -93,7 +94,9 @@ export function DubTranslateButton({
   ]);
   const Icon = usingAgent ? WandSparklesIcon : LanguagesIcon;
   const verb = t(
-    code && hasCompleteTranslation(session.segments, code) ? 'dub.retranslate_all' : 'dub.translate',
+    code && hasCompleteTranslation(session.segments, code)
+      ? 'dub.retranslate_all'
+      : 'dub.translate',
   );
   const variant = 'default' as const;
 
@@ -238,10 +241,9 @@ export function DubTranslateButton({
               <Menu.Item
                 className={ITEM}
                 onClick={() =>
-                  void navigate({
-                    to: '/settings/models/$family',
-                    params: { family: 'translation' },
-                  })
+                  runRendererTask('Open translation settings', () =>
+                    navigate({ to: '/settings/models/$family', params: { family: 'translation' } }),
+                  )
                 }
               >
                 <Settings2Icon
