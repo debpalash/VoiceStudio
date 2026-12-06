@@ -1,6 +1,6 @@
 # Electron dubbing workspace
 
-![Dubbing workspace with the Spanish preview, editable transcript and shared timeline](screenshot-dub.png)
+![Dubbing workspace with the Spanish preview and editable transcript](screenshot-dub.png)
 
 [Compact laptop layout](dubbing/workspace-laptop.webp)
 
@@ -296,16 +296,12 @@ speech has been verified. Navigation is disabled while a job is running or await
 recovery.
 
 Long projects virtualize transcript rows, so only the visible editors are mounted.
-The transcript toolbar and waveform timeline stay above that scroll container.
-Selecting a timeline cue, with the mouse or keyboard, reveals its transcript row
-without moving the timeline out of view; timing controls remain available while
-editing long projects. Expanded rows, resized inline notices and dismissed errors
+The transcript toolbar stays above that scroll container, and both transcript
+views share it, so jumping to a line works the same in either. Expanded rows, resized inline notices and dismissed errors
 retain their correct virtualized positions.
 
 The project name in the title bar opens the saved dub projects in the Dubbing pane, newest first; **Project setup**, beside the page name, opens and closes the controls. Selecting a project and confirming opens it in place (it waits while a dub is running); the Projects workspace remains the place to save, rename and delete.
-Timeline waveform peaks and onsets are computed once by the backend and cached as a
-small JSON payload; Chromium never decodes the full separated-vocals WAV to draw the
-timeline. Video previews are written atomically with MP4 fast-start metadata and are
+Video previews are written atomically with MP4 fast-start metadata and are
 immutable per generated-track revision. The renderer warms the current target in the
 background, reuses one Vidstack player while switching tracks, preserves the playhead
 and playing state across Original/Dub changes, and uses byte ranges on subsequent
@@ -601,15 +597,21 @@ Cmd/Ctrl shortcuts expose the same operations; Cmd/Ctrl+Z in any other field (gl
 translation notes, segment Start/End) stays that field's own undo. Unit and browser regressions cover
 the full insert/delete/merge/split/undo/redo sequence and merge-to-split attribution.
 
-The editor includes a proportional timing lane above the segment rows. Segment
-blocks select their matching row, drag to move, expose edge handles for resizing,
-and support keyboard nudging or deletion. Timing changes use Tauri's shared clamp
-and speed-recalculation helpers. Adjacent overlaps are highlighted in the lane with
-an explicit warning; the media duration reported by preparation defines its scale.
-Browser coverage verifies timeline rendering, keyboard timing edits and overlap QC.
+The transcript has two views, switched beside the cue-number jump: **List view**
+edits the lines, and **Timeline view** draws the same lines as a timeline that
+runs down the page. Each line is a block as tall as it is long, with its text
+inside, its start and end times beside it and its length at the end. A silence
+of 0.3 seconds or more shows to scale as a labelled pause, and a line that
+starts before the previous one ends carries an overlap warning. Click a block to
+select the line and seek the preview; double-click it or press Enter to edit its
+text in List view. Drag a block's top or bottom edge to change when the line
+starts or ends, or its grip to move the whole line; edits stop at the
+neighbouring lines and at the end of the media, and each drag is one undo step.
+The playhead moves through the block being played. The chosen view is
+remembered on this device.
 
-Segment checkboxes now enable one bulk edit surface without changing the active
-timeline segment. A single operation applies a saved voice, per-segment target
+Segment checkboxes now enable one bulk edit surface without changing the selected
+line. A single operation applies a saved voice, per-segment target
 language reset/override, or deletion to the selection and records one undo step.
 Select all and Clear keep large transcripts manageable while generation is idle.
 
@@ -739,27 +741,12 @@ While a dub job runs, the arrow beside its status opens the current segment and
 line, elapsed time, timing passes and each language of a multi-language run. The
 panel stays as you left it.
 
-### Long timelines and duplicate ASR context
+### Line fit and duplicate ASR context
 
-The timeline draws segments at their actual duration. Use Zoom in/out and Fit all
-above it to inspect short lines in long recordings; the zoomed view scrolls
-horizontally. Tiny overview bars cannot be accidentally dragged or resized. Click
-an overlap warning to zoom to the first affected segment. Nested overlaps are
-included in detection; simultaneous speakers are not automatically shifted apart.
-
-The timeline gives each speaker its own fixed-height lane, named in a column
-beside it, so who talks when and where voices overlap read at a glance. A ruler
-of round times runs above the source waveform, which has its own strip over the
-lanes; a taller panel leaves room rather than stretching the cues. The playhead follows playback when zoomed
-in; click the track to seek. Drag a cue's body to move it or an edge to trim it
-(it snaps to speech starts, neighbouring cues and the playhead; hold Alt to place
-freely), and the cue's start, end and length show while you drag. A stripe on
-each cue shows how its dubbed speech fits: green fits, amber is tight (or fits
-only by stretching the picture or slowing the audio), red overflows, measured
-once a take exists and estimated before. An overflowing line also gets a
-hatched tail as long as the overrun; click it to open that line's fixes. The
-counts beside the zoom buttons summarise the fits, and the overflow count jumps
-to the next overflowing line.
+In Timeline view a stripe on each line shows how its dubbed speech fits: green
+fits, amber is tight (or fits only by stretching the picture or slowing the
+audio), red overflows with the overrun in seconds, measured once a take exists
+and estimated before.
 
 After transcription, repeated chunk context is removed only when at least three
 matching words form a substantial prefix at matching timestamps for the same
@@ -791,7 +778,8 @@ Copy diagnostic.
 Uploads also check that the data drive has room for the source copy. If the drive fills during a copy, VoiceStudio removes the partial job
 file and asks you to free space in Settings → Storage before retrying.
 
-A dub that has segments offers **Create Story**, which carries its speakers and
+A dub that has segments offers **Create Story** at the foot of the project
+dropdown (the project name in the title bar), which carries its speakers and
 lines into the Stories editor: one character per speaker, one line per segment,
 each character keeping its saved Cast voice. Auto-clone voices are matched by
 speaker name against saved profiles; designed-voice presets, deleted profiles
@@ -851,7 +839,7 @@ cues can sound fast. Left off, an overlong line keeps its blocking timing error
 so it can be resolved manually. Existing Strict Slot and Stretch Video choices retain their timing
 semantics. Subtitle-only jobs retain their flexible audio timeline.
 
-Completed spoken rows and timeline cues turn green during rendering. **Play
+Completed spoken rows turn green during rendering. **Play
 generated audio** auditions that completed take immediately, without another
 TTS call or waiting for the final track. The audition is the complete take before
 final timing adjustments. These immutable per-render files survive a later error
@@ -947,17 +935,17 @@ warnings. Warnings include verified timing drift, measured acceleration above
 1.5× and remaining fit overflows; they do not prohibit playback or export.
 The expandable notice gives each cue's number, text, precise times, explanation
 and suggested remedies. Locate opens the editor; regeneration opens the plan
-for that cue only. Transcript and timeline cues share the severity colors.
+for that cue only. Both transcript views use the same severity colors.
 
-The preview above the timeline opens the rendered target language when one is
+The preview opens the rendered target language when one is
 available. Choose **Original** or a language beside **Export** to compare tracks
 at the same playhead. Cue edits keep the selected track playable while you
 prepare a new render. Each published mix refreshes the player even when it
 reuses all speech takes. Audio and subtitle-only projects use the audio player.
 Saved copies of the same source use the timing of the mix currently published
 for that source, including when another copy has rendered it again.
-Windows at least 64rem wide dock the workspace into four panels: Project
-setup, Preview, Transcript and Segment timeline. Hovering a panel's header
+Windows at least 64rem wide dock the workspace into three panels: Project
+setup, Preview and Transcript. Hovering a panel's header
 tints it; drag the header onto another panel's left, right, top or bottom edge
 to split there, onto its centre to trade places, or onto the window's edge to
 span that side. Escape cancels a drag. Alt+Shift+Arrow moves the focused panel
@@ -968,7 +956,7 @@ something) restores the default. A panel with nothing to show (setup closed,
 no preview yet) steps aside and returns to its place.
 
 Narrower windows keep the stacked editor: the picture and transcript share a
-resizable divider above the timeline. Drag the divider or focus it and use the
+resizable divider. Drag the divider or focus it and use the
 arrow keys; double-click or Home restores its fitted width. A tall editor
 stacks the picture on top at its 16:9 height, up to under half the editor, and
 a narrow editor keeps the picture at the full width of the frame, up to 40% of
@@ -981,8 +969,7 @@ repeated heading;
 shorter windows keep the tab bar with one pane at a time. **Edit** below
 the picture focuses the line at the playhead. It skips an interval whose cue
 was deleted from the draft and keeps an active narration script in its own
-language. The monitor, transcript jumps and
-timeline cue playback use the selected track's recorded speech timing when
+language. The monitor and transcript jumps use the selected track's recorded speech timing when
 available. A line beneath the editable source intervals marks fitted playback
 times when they differ. Original playback uses the source cue timing. **Project setup**
 reopens the source, languages, cast, generation

@@ -1,4 +1,4 @@
-import { useState, type RefObject } from 'react';
+import { useState, type ReactNode, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
 import { ChevronDownIcon, FolderOpenIcon } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/popover';
@@ -15,11 +15,14 @@ export function DubProjectSwitcher({
   projectName,
   triggerRef,
   onOpened,
+  footerAction,
 }: {
   projectName: string;
   triggerRef: RefObject<HTMLButtonElement | null>;
   /** A project was opened: clear what belonged to the previous one. */
   onOpened: () => void;
+  /** An action in the dropdown's footer; given a way to close the dropdown. */
+  footerAction?: (close: () => void) => ReactNode;
 }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
@@ -37,7 +40,7 @@ export function DubProjectSwitcher({
       >
         <FolderOpenIcon />
         {projectName ? (
-          <span className="max-w-[18rem] min-w-0 truncate font-medium">{projectName}</span>
+          <span className="max-w-[min(32rem,40vw)] min-w-0 truncate font-medium">{projectName}</span>
         ) : (
           <span className="truncate @max-3xl:sr-only">{t('projectActions.switch')}</span>
         )}
@@ -48,10 +51,11 @@ export function DubProjectSwitcher({
         align="start"
         aria-label={t('projects.title')}
         data-slot="dub-project-switcher"
-        className="flex max-h-[min(32rem,var(--available-height))] w-[min(22rem,calc(100vw-2rem))] flex-col overflow-hidden p-0"
+        className="flex max-h-[min(32rem,var(--available-height))] w-[min(24rem,calc(100vw-2rem))] flex-col overflow-hidden p-0"
       >
         <DubProjects
           active={open}
+          footerAction={footerAction?.(() => setOpen(false))}
           onOpened={() => {
             setOpen(false);
             onOpened();

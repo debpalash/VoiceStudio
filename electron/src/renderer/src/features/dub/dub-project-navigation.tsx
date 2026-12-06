@@ -100,6 +100,34 @@ export function DubProjectNavigation({
             projectName={projectName}
             triggerRef={switchProjectToggle}
             onOpened={onProjectOpened}
+            footerAction={
+              storyFromDub
+                ? (close) => (
+                    <Button
+                      variant="ghost"
+                      size="xs"
+                      // editLongform is a no-op while a longform render is running, so the
+                      // action would navigate to Stories having loaded nothing.
+                      disabled={Boolean(longform.active) || !profiles.isSuccess}
+                      title={
+                        longform.active
+                          ? t('dubWorkspace.storyBusy')
+                          : !profiles.isSuccess
+                            ? t(profiles.isError ? 'common.error' : 'common.loading')
+                            : t('dubWorkspace.createStory')
+                      }
+                      onClick={() => {
+                        close();
+                        if (storyOccupied) setStoryOpen(true);
+                        else createStoryFromDub();
+                      }}
+                    >
+                      <AudioLinesIcon />
+                      {t('dubWorkspace.createStory')}
+                    </Button>
+                  )
+                : undefined
+            }
           />
           <Button
             size="icon-sm"
@@ -120,26 +148,6 @@ export function DubProjectNavigation({
         </div>
         <div className="ms-auto flex shrink-0 items-center gap-1">
           <DubLayoutReset />
-          {storyFromDub && (
-            <Button
-              variant="ghost"
-              size="sm"
-              // editLongform is a no-op while a longform render is running, so the
-              // action would navigate to Stories having loaded nothing.
-              disabled={Boolean(longform.active) || !profiles.isSuccess}
-              title={
-                longform.active
-                  ? t('dubWorkspace.storyBusy')
-                  : !profiles.isSuccess
-                    ? t(profiles.isError ? 'common.error' : 'common.loading')
-                    : t('dubWorkspace.createStory')
-              }
-              onClick={() => (storyOccupied ? setStoryOpen(true) : createStoryFromDub())}
-            >
-              <AudioLinesIcon />
-              <span className="@max-5xl:sr-only">{t('dubWorkspace.createStory')}</span>
-            </Button>
-          )}
         </div>
       </div>
       <Dialog
