@@ -370,12 +370,24 @@ def _commit_closed_before(call: ApiCall, repo: str, sha: str, *,
     raise IncompleteDiscovery("Associated pull-request page budget reached")
 
 
+def _pull_request_runs(call: ApiCall, repo: str) -> Iterator[Run]:
+    """Unfinished runs of the events this sweep can cancel, searched per event.
+
+    Searching every event would count runs it never cancels: a run created
+    moments ago (another scheduled sweep starting in the same minute) is in
+    GitHub's `total_count` before the list returns it, and that gap would fail
+    the sweep as incomplete on most scheduled runs.
+    """
+    for event in sorted(PR_EVENTS):
+        yield from unfinished_runs(call, repo, event=event)
+
+
 def stale_in_repo(call: ApiCall, repo: str, exclude_run: int = 0) -> Iterator[Run]:
     """Inspect candidates incrementally; one failed commit lookup is isolated."""
     closed: dict[str, str | None] = {}
     failures = 0
     try:
-        for run in unfinished_runs(call, repo):
+        for run in _pull_request_runs(call, repo):
             if run["event"] not in PR_EVENTS or run["id"] == exclude_run:
                 continue
             sha = run["head_sha"]

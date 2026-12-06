@@ -59,6 +59,7 @@ class FakeApi:
         self.first_post_at: float | None = None
         self.remove_cancelled = remove_cancelled
         self.requested_pr = _pr(closed="2999-01-01T00:00:00Z")
+        self.unlisted: list[dict[str, Any]] = []
 
     def __call__(self, method: str, path: str, data: dict | None = None) -> Any:
         self.requests.append((method, path))
@@ -99,12 +100,15 @@ class FakeApi:
         query = parse_qs(urlsplit(path).query)
         assert int(query["per_page"][0]) == 100
         selected = [run for run in self.runs if run["status"] == query["status"][0]]
+        if "event" in query:
+            selected = [run for run in selected if run["event"] == query["event"][0]]
         if "head_sha" in query:
             selected = [run for run in selected if run["head_sha"] == query["head_sha"][0]]
         if "created" in query:
             start, end = query["created"][0].split("..")
             selected = [run for run in selected if start <= run["created_at"][:10] <= end]
-        total = len(selected)
+        # Runs GitHub already counts but does not list yet (created moments ago).
+        total = len(selected) + sum(1 for run in self.unlisted if "event" not in query or run["event"] == query["event"][0])
         start = (int(query["page"][0]) - 1) * 100
         page = selected[:1000][start:start + 100]
         assert len(page) <= 100
@@ -798,3 +802,21 @@ def test_positive_open_association_preserves_incomplete_run_without_requiring_br
     api = FakeApi([row], open_pulls=[opened])
     assert _main(module, api, monkeypatch, mode) == 0
     assert api.cancelled == []
+
+
+def test_a_scheduled_run_github_counts_before_listing_does_not_fail_the_sweep(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """Every 15 minutes other sweeps start alongside this one; GitHub counts them
+    before it lists them. The sweep searches only the events it cancels."""
+    module = _module()
+    api = FakeApi([_run(1)])
+    api.unlisted = [_run(2, event="schedule"), _run(3, event="schedule")]
+    assert _main(module, api, monkeypatch) == 0
+
+
+def test_an_uncounted_pull_request_run_still_fails_the_sweep(monkeypatch: pytest.MonkeyPatch) -> None:
+    module = _module()
+    api = FakeApi([_run(1)])
+    api.unlisted = [_run(2)]
+    assert _main(module, api, monkeypatch) == 1
