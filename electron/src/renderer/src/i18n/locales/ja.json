@@ -3248,7 +3248,14 @@
     "standard": "標準",
     "included": "利用可能"
   },
+  "connectMenu": {
+    "connect": "{{name}} に接続",
+    "choose": "接続する連携を選択",
+    "more": "その他の連携"
+  },
   "integrationCatalog": {
+    "topHeading": "人気の連携",
+    "allHeading": "すべての連携",
     "setupHint": "この設定を {{file}} に追加してください。VoiceStudio を起動したままにし、必要なリモート認証情報はクライアントで設定してください。",
     "title": "連携",
     "featured": "注目",

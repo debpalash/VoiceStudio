@@ -3248,7 +3248,14 @@
     "standard": "標準",
     "included": "包含"
   },
+  "connectMenu": {
+    "connect": "連接 {{name}}",
+    "choose": "選擇要連接的整合",
+    "more": "更多整合"
+  },
   "integrationCatalog": {
+    "topHeading": "熱門整合",
+    "allHeading": "全部整合",
     "setupHint": "將此設定合併至 {{file}}，並保持 VoiceStudio 執行。如需遠端連線憑證，請在用戶端中設定。",
     "title": "整合",
     "featured": "精選",

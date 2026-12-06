@@ -3244,7 +3244,14 @@
     "standard": "标准",
     "included": "包含"
   },
+  "connectMenu": {
+    "connect": "连接 {{name}}",
+    "choose": "选择要连接的集成",
+    "more": "更多集成"
+  },
   "integrationCatalog": {
+    "topHeading": "热门集成",
+    "allHeading": "全部集成",
     "setupHint": "将此配置合并到 {{file}}，并保持 VoiceStudio 运行。如需远程连接凭据，请在客户端中设置。",
     "title": "集成",
     "featured": "精选",

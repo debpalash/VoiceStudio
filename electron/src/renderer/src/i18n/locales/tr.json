@@ -3248,7 +3248,14 @@
     "standard": "Standart",
     "included": "Dahil"
   },
+  "connectMenu": {
+    "connect": "{{name}} ile bağlan",
+    "choose": "Bağlanmak için bir entegrasyon seçin",
+    "more": "Daha fazla entegrasyon"
+  },
   "integrationCatalog": {
+    "topHeading": "Öne çıkan entegrasyonlar",
+    "allHeading": "Tüm entegrasyonlar",
     "setupHint": "Bu yapılandırmayı {{file}} dosyasına ekleyin. VoiceStudio açık kalsın. Gerekli uzak bağlantı kimlik bilgilerini istemcinizde ayarlayın.",
     "title": "Entegrasyonlar",
     "featured": "Öne çıkan",

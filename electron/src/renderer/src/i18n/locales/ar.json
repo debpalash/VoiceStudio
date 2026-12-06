@@ -3304,7 +3304,14 @@
     "standard": "قياسية",
     "included": "مضمّنة"
   },
+  "connectMenu": {
+    "connect": "اتصل بـ {{name}}",
+    "choose": "اختر تكاملاً للاتصال به",
+    "more": "المزيد من التكاملات"
+  },
   "integrationCatalog": {
+    "topHeading": "أفضل التكاملات",
+    "allHeading": "كل التكاملات",
     "setupHint": "ادمج هذا الإعداد في {{file}}. أبقِ VoiceStudio قيد التشغيل. اضبط بيانات اعتماد الاتصال البعيد المطلوبة في عميلك.",
     "title": "التكاملات",
     "featured": "مميّز",

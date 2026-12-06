@@ -3248,7 +3248,14 @@
     "standard": "Standaard",
     "included": "Inbegrepen"
   },
+  "connectMenu": {
+    "connect": "{{name}} verbinden",
+    "choose": "Kies een integratie om te verbinden",
+    "more": "Meer integraties"
+  },
   "integrationCatalog": {
+    "topHeading": "Topintegraties",
+    "allHeading": "Alle integraties",
     "setupHint": "Voeg deze configuratie toe aan {{file}}. Laat VoiceStudio draaien. Stel vereiste externe inloggegevens in je client in.",
     "title": "Integraties",
     "featured": "Uitgelicht",

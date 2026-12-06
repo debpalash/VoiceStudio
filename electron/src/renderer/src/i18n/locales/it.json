@@ -3250,7 +3250,14 @@
     "standard": "Standard",
     "included": "Inclusi"
   },
+  "connectMenu": {
+    "connect": "Collega {{name}}",
+    "choose": "Scegli un'integrazione da collegare",
+    "more": "Altre integrazioni"
+  },
   "integrationCatalog": {
+    "topHeading": "Integrazioni principali",
+    "allHeading": "Tutte le integrazioni",
     "setupHint": "Integra questa configurazione in {{file}}. Lascia VoiceStudio aperto. Imposta le credenziali remote richieste nel tuo client.",
     "title": "Integrazioni",
     "featured": "In evidenza",
