@@ -930,8 +930,10 @@ the Project setup sidebar span its width. A tall, wide editor (a full-screen
 1440p or 4K window) widens the picture column to use the height, keeping the
 transcript at least 38rem wide and full height. Dragging the divider picks a
 width instead; double-click it or press Home to return to the fitted width.
-When the window is at least 60rem tall, the project list fills the bottom of the
-Project setup sidebar. **Edit** below
+When the window is at least 60rem tall, the Project setup inspector shows every
+pane stacked (Source, Text, Cast, Timing, Voice, Export) beside an icon rail that
+jumps to a section and marks the one in view, and the project list follows them;
+shorter windows keep the tab bar with one pane at a time. **Edit** below
 the picture focuses the line at the playhead. It skips an interval whose cue
 was deleted from the draft and keeps an active narration script in its own
 language. The monitor, transcript jumps and

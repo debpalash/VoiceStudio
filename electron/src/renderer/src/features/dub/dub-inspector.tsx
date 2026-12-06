@@ -2,6 +2,7 @@ import {
   useEffect,
   useId,
   useRef,
+  useState,
   type ComponentType,
   type KeyboardEvent,
   type ReactNode,
@@ -9,6 +10,7 @@ import {
 import { Store } from '@tanstack/store';
 import { useStore } from '@tanstack/react-store';
 import { cn } from '@/lib/utils';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import type { DubGuideStep } from './dub-project-guide';
 
 export type DubInspectorTab = 'source' | 'text' | 'cast' | 'timing' | 'controls' | 'export';
@@ -16,6 +18,9 @@ export type DubInspectorTab = 'source' | 'text' | 'cast' | 'timing' | 'controls'
 /** The open inspector pane, shared so the project guide can open a step's pane. */
 export const dubInspectorTab = new Store<DubInspectorTab>('text');
 export const openDubInspector = (tab: DubInspectorTab) => dubInspectorTab.setState(() => tab);
+
+/** Tall windows show every pane at once beside an icon rail; shorter ones use tabs. */
+export const DUB_INSPECTOR_STACKED_QUERY = '(min-height: 60rem)';
 
 /** The pane each guide step works in; audio is planned above the panes. */
 export const GUIDE_PANES: Partial<Record<DubGuideStep, DubInspectorTab>> = {
@@ -51,12 +56,40 @@ export interface DubInspectorPane {
   content: ReactNode;
 }
 
+function PaneIcon({ pane }: { pane: DubInspectorPane }) {
+  const Icon = pane.icon;
+  return (
+    <span className="relative">
+      <Icon aria-hidden="true" className="size-4" />
+      {Boolean(pane.badge) && (
+        <span
+          aria-hidden="true"
+          className="absolute -right-2.5 -top-1.5 min-w-3.5 rounded-full bg-muted px-1 text-[9px] leading-3.5 tabular-nums text-muted-foreground"
+        >
+          {pane.badge}
+        </span>
+      )}
+    </span>
+  );
+}
+
 /**
- * A Final Cut Pro style inspector: an icon tab bar and one pane at a time,
- * instead of a column of accordions. Every pane stays mounted, so its state
- * and the guide's scroll targets survive switching.
+ * A Final Cut Pro style inspector, never a column of accordions. A short
+ * window shows an icon tab bar and one pane at a time; a tall one shows every
+ * pane stacked beside an icon rail that jumps to a section and marks the one
+ * in view. Every pane stays mounted, so its state and the guide's scroll
+ * targets survive switching.
  */
 export function DubInspector({ label, panes }: { label: string; panes: DubInspectorPane[] }) {
+  const stacked = useMediaQuery(DUB_INSPECTOR_STACKED_QUERY);
+  return stacked ? (
+    <StackedInspector label={label} panes={panes} />
+  ) : (
+    <TabbedInspector label={label} panes={panes} />
+  );
+}
+
+function TabbedInspector({ label, panes }: { label: string; panes: DubInspectorPane[] }) {
   const chosen = useStore(dubInspectorTab);
   const active = panes.some((pane) => pane.id === chosen) ? chosen : panes[0]?.id;
   const base = useId();
@@ -86,7 +119,6 @@ export function DubInspector({ label, panes }: { label: string; panes: DubInspec
       >
         {panes.map((pane, index) => {
           const selected = pane.id === active;
-          const Icon = pane.icon;
           return (
             <button
               key={pane.id}
@@ -108,17 +140,7 @@ export function DubInspector({ label, panes }: { label: string; panes: DubInspec
                 selected ? 'text-primary' : 'text-muted-foreground hover:text-foreground',
               )}
             >
-              <span className="relative">
-                <Icon aria-hidden="true" className="size-4" />
-                {Boolean(pane.badge) && (
-                  <span
-                    aria-hidden="true"
-                    className="absolute -right-2.5 -top-1.5 min-w-3.5 rounded-full bg-muted px-1 text-[9px] leading-3.5 tabular-nums text-muted-foreground"
-                  >
-                    {pane.badge}
-                  </span>
-                )}
-              </span>
+              <PaneIcon pane={pane} />
               {/* Narrow: icons only (the tab keeps its name); wide: icon beside the word. */}
               <span
                 aria-hidden="true"
@@ -149,6 +171,111 @@ export function DubInspector({ label, panes }: { label: string; panes: DubInspec
           {pane.content}
         </div>
       ))}
+    </div>
+  );
+}
+
+function StackedInspector({ label, panes }: { label: string; panes: DubInspectorPane[] }) {
+  const requested = useStore(dubInspectorTab);
+  const base = useId();
+  const sections = useRef(new Map<DubInspectorTab, HTMLElement>());
+  const [inView, setInView] = useState<DubInspectorTab | undefined>(panes[0]?.id);
+  const reveal = (id: DubInspectorTab) =>
+    sections.current.get(id)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+
+  // The guide (or a rail click) asks for a pane: scroll its section into view.
+  const shown = useRef(requested);
+  useEffect(() => {
+    if (requested === shown.current) return;
+    shown.current = requested;
+    reveal(requested);
+  }, [requested]);
+
+  // The rail marks the section nearest the top of the scrolling sidebar.
+  const ids = panes.map((pane) => pane.id).join(' ');
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return;
+    const visible = new Set<DubInspectorTab>();
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          const id = (entry.target as HTMLElement).dataset.pane as DubInspectorTab;
+          if (entry.isIntersecting) visible.add(id);
+          else visible.delete(id);
+        }
+        const first = panes.find((pane) => visible.has(pane.id));
+        if (first) setInView(first.id);
+      },
+      { rootMargin: '0px 0px -55% 0px' },
+    );
+    for (const element of sections.current.values()) observer.observe(element);
+    return () => observer.disconnect();
+    // `ids` names the panes; their elements are registered by ref before this runs.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ids]);
+
+  return (
+    <div
+      data-slot="dub-inspector"
+      data-stacked=""
+      className="@container/inspector flex min-w-0 gap-2.5"
+    >
+      <nav
+        aria-label={label}
+        className="sticky top-0 z-10 -ms-1.5 flex h-fit shrink-0 flex-col gap-0.5 self-start border-e border-border/50 pe-1"
+      >
+        {panes.map((pane) => {
+          const current = pane.id === inView;
+          return (
+            <button
+              key={pane.id}
+              type="button"
+              aria-label={pane.title}
+              aria-current={current ? 'true' : undefined}
+              title={pane.title}
+              // A new request scrolls through the effect above; a repeat scrolls here.
+              onClick={() =>
+                pane.id === requested ? reveal(pane.id) : openDubInspector(pane.id)
+              }
+              className={cn(
+                'relative grid size-8 place-items-center rounded-md outline-none transition-colors focus-visible:ring-2 focus-visible:ring-ring',
+                current
+                  ? 'bg-primary/10 text-primary'
+                  : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground',
+              )}
+            >
+              <PaneIcon pane={pane} />
+            </button>
+          );
+        })}
+      </nav>
+      <div className="min-w-0 flex-1 space-y-5">
+        {panes.map((pane) => {
+          const Icon = pane.icon;
+          return (
+            <section
+              key={pane.id}
+              ref={(node) => {
+                if (node) sections.current.set(pane.id, node);
+                else sections.current.delete(pane.id);
+              }}
+              id={`${base}-${pane.id}`}
+              aria-labelledby={`${base}-${pane.id}-title`}
+              data-pane={pane.id}
+              className="scroll-mt-2 space-y-4 border-t border-border/50 pt-3 first:border-t-0 first:pt-0"
+            >
+              <h2
+                id={`${base}-${pane.id}-title`}
+                className="flex items-center gap-2 text-[13px] font-semibold text-foreground"
+              >
+                <Icon aria-hidden="true" className="size-4 text-muted-foreground" />
+                {pane.title}
+              </h2>
+              {pane.content}
+            </section>
+          );
+        })}
+      </div>
     </div>
   );
 }

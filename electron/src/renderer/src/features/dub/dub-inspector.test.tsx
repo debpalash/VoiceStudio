@@ -1,5 +1,5 @@
-import { act, fireEvent, render, screen } from '@testing-library/react';
-import { afterEach, expect, it } from 'vitest';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
+import { afterEach, expect, it, vi } from 'vitest';
 import {
   DubInspector,
   dubInspectorTab,
@@ -104,4 +104,35 @@ it('does not follow a step a running job only borrows', async () => {
   rerender(<Follow step="source" running />);
   rerender(<Follow step="text" />);
   expect(dubInspectorTab.state).toBe('source');
+});
+
+// A tall window has room for every pane: they stack beside an icon rail that
+// jumps to a section, instead of hiding all but one behind tabs.
+it('stacks every pane beside a jump rail on a tall window', () => {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: query === '(min-height: 60rem)',
+    addEventListener() {},
+    removeEventListener() {},
+  }));
+  const scrolled: string[] = [];
+  vi.spyOn(HTMLElement.prototype, 'scrollIntoView').mockImplementation(function (this: HTMLElement) {
+    scrolled.push(this.dataset.pane ?? '');
+  });
+  try {
+    render(<DubInspector label="Project setup" panes={panes} />);
+    expect(screen.queryByRole('tablist')).toBeNull();
+    for (const body of ['source body', 'text body', 'cast body'])
+      expect(screen.getByText(body)).toBeVisible();
+    expect(screen.getByRole('heading', { name: 'Cast' })).toBeTruthy();
+    const rail = screen.getByRole('navigation', { name: 'Project setup' });
+    fireEvent.click(within(rail).getByRole('button', { name: 'Cast' }));
+    expect(scrolled).toEqual(['cast']);
+    expect(dubInspectorTab.state).toBe('cast');
+    // The guide asking for a pane scrolls to it too.
+    act(() => openDubInspector('source'));
+    expect(scrolled).toEqual(['cast', 'source']);
+  } finally {
+    vi.restoreAllMocks();
+    vi.unstubAllGlobals();
+  }
 });
