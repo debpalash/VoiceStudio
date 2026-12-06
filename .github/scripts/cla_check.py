@@ -901,27 +901,14 @@ def run(gh: GitHub, event_name: str, event: dict, server_url: str = "https://git
     return evaluation
 
 
-def needs_hold_check(gh: GitHub, event: dict) -> bool:
-    """On "Ready for review", only an unsigned human opener needs the full check (which
-    drafts the pull request again). Exempt and bot openers cost no API call, a signed
-    one costs the one signature read; neither rewrites the head's `CLA` status."""
-    user = (event.get("pull_request") or {}).get("user") or {}
-    if user.get("type") != "User" or not isinstance(user.get("id"), int) or exempt(Person(user.get("login", ""), user["id"])):
-        return False
-    try:
-        signed = {int(s["id"]) for s in load_store(gh)[0]["signatures"]}
-    except (RuntimeError, OSError, KeyError, TypeError, ValueError) as err:
-        print(f"CLA: could not read signatures: {err}")
-        return True  # let the full check decide (and fail visibly) rather than skip the hold
-    return user["id"] not in signed
-
-
 def main() -> int:
-    event_name = os.environ["GITHUB_EVENT_NAME"]
-    with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as handle:
-        event = json.load(handle)
+    from owner_run import DISPATCH, load_event, pull_request_event
+
+    event_name, event = load_event()
     gh = GitHub(os.environ["GITHUB_TOKEN"], os.environ["GITHUB_REPOSITORY"],
                 os.environ.get("GITHUB_API_URL", "https://api.github.com"))
+    if event_name == DISPATCH:
+        event_name, event = "pull_request_target", pull_request_event(gh.get, gh.repo, event)
     if event_name == "issue_comment":
         if not (event.get("issue") or {}).get("pull_request"):
             signers: set[int] = set()
@@ -930,9 +917,6 @@ def main() -> int:
             if checked:
                 print("CLA: rechecked", ", ".join(f"#{n}" for n in checked))
             return 0
-    if event.get("action") == "ready_for_review" and not needs_hold_check(gh, event):
-        print("CLA: ready for review; nothing to hold")
-        return 0
     evaluation = run(gh, event_name, event, os.environ.get("GITHUB_SERVER_URL", "https://github.com"))
     print("CLA:", "passed" if evaluation.passed else f"waiting on {evaluation.unsigned} {evaluation.unknown}")
     return 0
