@@ -9,24 +9,32 @@ started the next chunk.
 
 import pytest
 
-from omnivoice.utils.text import (
-    CLOSING_MARKS,
-    END_PUNCTUATION,
-    add_punctuation,
-    chunk_text_punctuation,
-)
+
+# Resolved at call time: another test may replace these modules in sys.modules.
+def _text():
+    import omnivoice.utils.text as text
+
+    return text
+
+
+def add_punctuation(*args, **kwargs):
+    return _text().add_punctuation(*args, **kwargs)
+
+
+def chunk_text_punctuation(*args, **kwargs):
+    return _text().chunk_text_punctuation(*args, **kwargs)
 
 
 def test_end_punctuation_holds_single_marks():
     # A swallowed run of the literal shows up as one long element.
-    assert all(len(mark) <= 2 for mark in END_PUNCTUATION)
+    assert all(len(mark) <= 2 for mark in _text().END_PUNCTUATION)
     for mark in "\uff1b\uff1a\uff0c\u3002\uff01\uff1f\u3001\uff09\u3011\u201c\u201d\u2018\u2019":
-        assert mark in END_PUNCTUATION
+        assert mark in _text().END_PUNCTUATION
 
 
 def test_closing_marks_include_curly_quotes():
     for mark in "\u201d\u2019\uff09]\u300b>\u300d\u3011":
-        assert mark in CLOSING_MARKS
+        assert mark in _text().CLOSING_MARKS
 
 
 @pytest.mark.parametrize(
