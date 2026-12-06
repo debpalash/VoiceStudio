@@ -2712,7 +2712,10 @@
   },
   "errors": {
     "title": "Cet onglet a rencontré un problème.",
-    "desc": "Ne vous inquiétez pas, le reste de l'application fonctionne toujours. Vous pouvez changer d'onglet ou réessayer ci-dessous.",
+    "desc": "Le reste de l'application fonctionne toujours. Réessayez ou demandez à VoiceStudio Agent d'en trouver la cause.",
+    "copy": "Copier les détails",
+    "copied": "Copié",
+    "reloading": "Rechargement de l'onglet…",
     "tryAgain": "Réessayez",
     "openDocs": "Ouvrir la documentation pour cette erreur",
     "crash_port_in_use": "Le backend n'a pas pu démarrer car le port 3900 est déjà utilisé — une autre copie d'VoiceStudio (ou une application ayant réclamé ce port) l'occupe. Quittez l'autre instance et relancez ; si rien ne tourne visiblement, un backend orphelin d'une session précédente occupe encore le port.",
@@ -4647,5 +4650,10 @@
     "loading": "Chargement de l’activité de l’API…",
     "no_matches": "Aucune requête ne correspond à ce filtre.",
     "updated": "Dernière mise à jour : {{time}}"
+  },
+  "dock": {
+    "moved": "{{panel}} déplacé",
+    "resize": "Redimensionner les panneaux",
+    "reset": "Réinitialiser la disposition"
   }
 }

@@ -105,6 +105,7 @@ export function DubTranscriptToolbar({
   return (
     <div
       data-slot="dub-transcript-toolbar"
+      data-dock-handle=""
       className="grid min-h-10 w-full min-w-0 shrink-0 grid-cols-[auto_minmax(0,1fr)] items-center border-b border-border/60 px-3 py-px"
       style={{ backgroundColor: 'var(--background)' }}
     >
@@ -189,7 +190,7 @@ export function DubTranscriptToolbar({
           onClick={undoDubEdit}
         >
           <Undo2Icon />
-          <span className="hidden @min-[55rem]/script:inline">{t('segmentEditing.undo')}</span>
+          <span className="hidden @min-[66rem]/script:inline">{t('segmentEditing.undo')}</span>
         </Button>
         <Button
           size="sm"
@@ -200,7 +201,7 @@ export function DubTranscriptToolbar({
           onClick={redoDubEdit}
         >
           <Redo2Icon />
-          <span className="hidden @min-[55rem]/script:inline">{t('segmentEditing.redo')}</span>
+          <span className="hidden @min-[66rem]/script:inline">{t('segmentEditing.redo')}</span>
         </Button>
         {failedTranslationCount > 0 && code && (
           <Button

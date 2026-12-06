@@ -446,14 +446,6 @@ try {
     await player.waitFor({ state: 'visible' });
     await page.keyboard.press('Escape');
     await page.locator('[data-slot="dub-export-popover"]').waitFor({ state: 'hidden' });
-    await page.setViewportSize({ width: 1400, height: 600 });
-    await page.waitForFunction(() => {
-      const layout = document.querySelector('.dub-workspace-layout[data-split]');
-      const picture = layout?.querySelector('[data-slot="dub-monitor-picture"]');
-      const preview = picture?.querySelector('video');
-      return layout && getComputedStyle(layout).display === 'grid' && picture && preview &&
-        picture.clientHeight > 102 && Math.abs(preview.getBoundingClientRect().height - picture.clientHeight) <= 1;
-    });
     // A narrow editor beside the open sidebar: the picture spans the frame's
     // width rather than a fixed height that pillarboxes it, and Translate stays
     // whole at the end of the transcript's toolbar.
@@ -472,37 +464,10 @@ try {
         agent.getBoundingClientRect().right <= toolbar.getBoundingClientRect().right + 1
       );
     });
-    // A full-screen 1440p/4K window: the picture column widens to use the
-    // height while the script keeps 38rem and its full height.
-    await page.setViewportSize({ width: 2560, height: 1440 });
-    await page.waitForFunction(() => {
-      const layout = document.querySelector('.dub-workspace-layout[data-split]');
-      const monitor = layout?.querySelector(':scope > [data-slot="dub-monitor"]');
-      const script = layout?.querySelector('.dub-script-pane');
-      if (!layout || !monitor || !script) return false;
-      const box = (node) => node.getBoundingClientRect();
-      const rem = parseFloat(getComputedStyle(document.documentElement).fontSize);
-      return (
-        box(monitor).width > box(layout).width * 0.6 &&
-        box(script).width >= 38 * rem - 2 &&
-        box(script).height > box(layout).height * 0.75
-      );
-    });
-    if (process.env.VOICESTUDIO_WIDE_SCREENSHOT)
-      await page.screenshot({ path: process.env.VOICESTUDIO_WIDE_SCREENSHOT });
-    // The fitted width stays adjustable: a step starts from the width on
-    // screen, and Home returns to the fit.
-    const fittedMonitor = page.locator('.dub-workspace-layout > [data-slot="dub-monitor"]');
-    const fittedWidth = (await fittedMonitor.boundingBox()).width;
-    const fittedDivider = page.locator('.dub-monitor-divider');
-    await fittedDivider.focus();
-    await fittedDivider.press('ArrowLeft');
-    assert(Math.abs((await fittedMonitor.boundingBox()).width - (fittedWidth - 20)) <= 2, 'the divider steps from the fitted width');
-    await fittedDivider.press('Home');
-    assert(Math.abs((await fittedMonitor.boundingBox()).width - fittedWidth) <= 2, 'Home returns to the fitted width');
-    // A tall editor stacks the picture over the script instead of leaving a
-    // tall column of black around a widescreen frame.
-    await page.setViewportSize({ width: 1400, height: 2000 });
+    // Below 64rem the editor keeps its own grid. With setup closed the picture
+    // sits beside the script behind a divider, and a tall editor stacks them.
+    await page.getByRole('button', { name: /project setup/i }).first().click();
+    await page.setViewportSize({ width: 1000, height: 2000 });
     await page.waitForFunction(() => {
       const layout = document.querySelector('.dub-workspace-layout[data-split]');
       const monitor = layout?.querySelector(':scope > [data-slot="dub-monitor"]');
@@ -521,15 +486,92 @@ try {
     });
     if (process.env.VOICESTUDIO_TALL_SCREENSHOT)
       await page.screenshot({ path: process.env.VOICESTUDIO_TALL_SCREENSHOT });
-    await page.setViewportSize({ width: 1400, height: 900 });
+    await page.setViewportSize({ width: 1000, height: 700 });
     const resizePreview = page.locator('.dub-monitor-divider');
     await resizePreview.waitFor({ state: 'visible' });
     const responsiveWidth = await resizePreview.getAttribute('aria-valuenow');
-    await resizePreview.press('ArrowLeft');
+    await resizePreview.press('ArrowRight');
     assert.notEqual(await resizePreview.getAttribute('aria-valuenow'), responsiveWidth);
     await resizePreview.press('Home');
     assert.equal(await resizePreview.getAttribute('aria-valuenow'), responsiveWidth);
     assert.equal(await page.evaluate(() => localStorage.getItem('voicestudio.dub.monitorWidth')), null);
+    // A wide window docks the workspace: setup, picture, script and timeline
+    // are panels, and the picture fills whatever height its panel has.
+    await page.getByRole('button', { name: /project setup/i }).first().click();
+    await page.setViewportSize({ width: 1400, height: 600 });
+    const slot = (id) => page.locator(`[data-dock-slot="${id}"]`);
+    await page.waitForFunction(() => {
+      const picture = document.querySelector('[data-dock-panel="preview"] [data-slot="dub-monitor-picture"]');
+      const video = picture?.querySelector('video');
+      return ['setup', 'preview', 'transcript', 'timeline'].every((id) =>
+        document.querySelector(`[data-dock-slot="${id}"]`)) &&
+        picture && video && picture.clientHeight > 102 &&
+        Math.abs(video.getBoundingClientRect().height - picture.clientHeight) <= 1;
+    });
+    await page.setViewportSize({ width: 1400, height: 900 });
+    const box = async (id) => slot(id).boundingBox();
+    // A gutter resizes the panels on each side, from the keyboard too.
+    const before = await box('preview');
+    const gutter = slot('preview').locator('xpath=../following-sibling::*[@data-slot="dock-gutter"][1]');
+    await gutter.focus();
+    await gutter.press('ArrowLeft');
+    assert(Math.abs((await box('preview')).width - (before.width - 16)) <= 3, 'the gutter steps the panels');
+    // Dragging a panel by its header onto another panel's left edge puts it there.
+    const grab = await page.locator('[data-slot="dub-transcript-toolbar"] h2').boundingBox();
+    const preview = await box('preview');
+    await page.mouse.move(grab.x + 4, grab.y + grab.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(grab.x + 40, grab.y + 40, { steps: 4 });
+    await page.mouse.move(preview.x + preview.width * 0.08, preview.y + preview.height / 2, { steps: 6 });
+    await page.locator('[data-slot="dock-drop-zone"][data-drop="left"]').waitFor();
+    await page.mouse.up();
+    await page.waitForFunction(() => {
+      const at = (id) => document.querySelector(`[data-dock-slot="${id}"]`)?.getBoundingClientRect();
+      return at('transcript') && at('preview') && at('transcript').right <= at('preview').left + 8;
+    });
+    // The video kept playing state and its element: panels move, never remount.
+    await page.locator('[data-dock-panel="preview"] video').waitFor();
+    // Its centre trades places; Alt+Shift+Arrow moves a panel from the keyboard.
+    const timelineBox = await box('timeline');
+    const setupGrab = await page.locator('[data-dock-panel="setup"] [data-dock-handle] [role="status"]').boundingBox();
+    await page.mouse.move(setupGrab.x + 4, setupGrab.y + setupGrab.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(timelineBox.x + timelineBox.width / 2, timelineBox.y + timelineBox.height / 2, { steps: 8 });
+    await page.locator('[data-slot="dock-drop-zone"][data-drop="center"]').waitFor();
+    await page.mouse.up();
+    await page.waitForFunction(() => {
+      const at = (id) => document.querySelector(`[data-dock-slot="${id}"]`)?.getBoundingClientRect();
+      return at('setup').top > at('preview').bottom - 8 && at('timeline').right <= at('transcript').left + 8;
+    });
+    await page.locator('[data-slot="dub-transcript-toolbar"]').getByRole('button', { name: 'Paste Translation', exact: true }).focus();
+    await page.keyboard.press('Alt+Shift+ArrowDown');
+    await page.waitForFunction(() => {
+      const at = (id) => document.querySelector(`[data-dock-slot="${id}"]`)?.getBoundingClientRect();
+      const root = document.querySelector('[data-slot="dock-layout"]').getBoundingClientRect();
+      return Math.abs(at('transcript').bottom - root.bottom) <= 2 && Math.abs(at('transcript').width - root.width) <= 2;
+    });
+    assert.ok(await page.evaluate(() => localStorage.getItem('voicestudio.dub-dock.v1')));
+    if (process.env.VOICESTUDIO_DOCK_SCREENSHOT)
+      await page.screenshot({ path: process.env.VOICESTUDIO_DOCK_SCREENSHOT });
+    // Reset layout returns the default arrangement and then hides itself.
+    await page.getByRole('button', { name: 'Reset layout', exact: true }).click();
+    await page.waitForFunction(() => {
+      const at = (id) => document.querySelector(`[data-dock-slot="${id}"]`)?.getBoundingClientRect();
+      return at('setup').right <= at('preview').left + 8 && at('preview').right <= at('transcript').left + 8 &&
+        at('timeline').top >= at('preview').bottom - 8;
+    });
+    assert.equal(await page.getByRole('button', { name: 'Reset layout', exact: true }).count(), 0);
+    assert.equal(await page.evaluate(() => localStorage.getItem('voicestudio.dub-dock.v1')), null);
+    // Full screen: Translate stays whole at the end of the docked toolbar.
+    await page.setViewportSize({ width: 2560, height: 1440 });
+    await page.waitForFunction(() => {
+      const toolbar = document.querySelector('[data-slot="dub-transcript-toolbar"]');
+      const agent = toolbar?.querySelector('[data-slot="translate-with-agent"]');
+      return agent && agent.getBoundingClientRect().right <= toolbar.getBoundingClientRect().right - 4;
+    });
+    if (process.env.VOICESTUDIO_WIDE_SCREENSHOT)
+      await page.screenshot({ path: process.env.VOICESTUDIO_WIDE_SCREENSHOT });
+    await page.setViewportSize({ width: 1400, height: 900 });
   }
   script = await editSegment(0);
   assert.equal(await script.inputValue(), 'Hello there');
@@ -1627,11 +1669,13 @@ try {
     }, id);
     const layout = await page.evaluate((id) => {
       const transcript = document.querySelector('[data-slot="dub-transcript"]');
-      const timeline = transcript.querySelector('section[aria-label="Segment timeline"]');
+      // Docked, the timeline is its own panel: it must stay within the dock.
+      const dock = document.querySelector('[data-slot="dock-layout"]');
+      const timeline = (dock ?? transcript).querySelector('section[aria-label="Segment timeline"]');
       const toolbar = transcript.querySelector('[data-slot="dub-transcript-toolbar"]');
       const scroll = transcript.querySelector('[data-slot="dub-transcript-scroll"]');
       const row = transcript.querySelector(`article[data-dub-row-id="${id}"]`);
-      const bounds = transcript.getBoundingClientRect();
+      const bounds = (dock ?? transcript).getBoundingClientRect();
       const controls = timeline.getBoundingClientRect();
       const cue = row.getBoundingClientRect();
       return {

@@ -75,23 +75,6 @@
     height: clamp(12rem, 56.25cqw, 45cqh);
   }
 }
-/*
- * A tall, wide editor (a full-screen 1440p or 4K window) has more height than a
- * 16:9 picture in the default column fills. The column widens until the
- * picture fills its height or the script reaches 38rem, whichever comes first,
- * so less of it is black and the script keeps its full height. Dragging the
- * divider picks a width instead; double-click or Home returns to the fit.
- */
-@container editor (min-width: 46rem) and (min-height: 60rem) and (orientation: landscape) {
-  .dub-workspace-layout[data-split]:not([data-monitor-custom]) {
-    grid-template-columns:
-      minmax(
-        0,
-        max(var(--dub-monitor-width), min(calc((100cqh - 13rem) * 16 / 9), calc(100cqw - 38rem)))
-      )
-      minmax(0, 1fr);
-  }
-}
 [data-slot='dub-monitor-picture'] [role='alert'] {
   position: absolute;
   inset-inline: 0;
@@ -144,4 +127,34 @@
       flex-wrap: wrap;
     }
   }
+}
+
+/*
+ * Docked (a wide window): each panel fills the space the user gave it. The
+ * picture takes what the Preview panel has left after its header and cue bar;
+ * the timeline scrolls inside a short panel.
+ */
+[data-dock-panel='preview'] > [data-slot='dub-monitor'] {
+  flex: 1;
+  min-height: 0;
+  border-bottom: 0;
+}
+[data-dock-panel='preview'] .dub-monitor-divider {
+  display: none;
+}
+[data-dock-panel='preview'] [data-slot='dub-monitor-picture'][data-kind='video'] {
+  flex: 1;
+  min-height: 0;
+}
+[data-dock-panel='preview'] [data-slot='dub-monitor-picture'][data-kind='video'] > div {
+  position: absolute;
+  inset: 0;
+}
+[data-dock-panel='preview'] [data-slot='dub-monitor-picture'][data-kind='video'] video {
+  height: 100%;
+}
+[data-dock-panel='timeline'] > .dub-workspace-timeline {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
 }

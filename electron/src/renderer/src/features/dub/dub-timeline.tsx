@@ -328,7 +328,7 @@ export function DubTimeline({
       aria-label={t('segmentEditing.timeline')}
       className="border-b border-border/50 bg-card/30 px-4 py-1.5"
     >
-      <div className="flex items-center justify-end gap-1">
+      <div data-dock-handle="" className="flex items-center justify-end gap-1">
         <h2 className="me-auto text-xs font-medium text-muted-foreground">
           {t('segmentEditing.timeline')}
         </h2>

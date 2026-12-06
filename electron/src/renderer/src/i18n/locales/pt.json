@@ -2712,7 +2712,10 @@
   },
   "errors": {
     "title": "Esta guia encontrou um obstáculo.",
-    "desc": "Não se preocupe – o resto do aplicativo ainda funciona. Você pode alternar as guias ou tentar novamente abaixo.",
+    "desc": "O resto do app continua funcionando. Tente novamente ou peça ao VoiceStudio Agent para encontrar a causa.",
+    "copy": "Copiar detalhes",
+    "copied": "Copiado",
+    "reloading": "Recarregando esta aba…",
     "tryAgain": "Tente novamente",
     "openDocs": "Abra documentos para este erro",
     "crash_port_in_use": "O backend não conseguiu iniciar porque a porta 3900 já está em uso — outra cópia do VoiceStudio (ou um app que reivindicou essa porta) está a ocupá-la. Feche a outra instância e reinicie; se nada estiver visivelmente em execução, um backend órfão de uma sessão anterior ainda ocupa a porta.",
@@ -4647,5 +4650,10 @@
     "loading": "Carregando atividade da API…",
     "no_matches": "Nenhuma solicitação corresponde a este filtro.",
     "updated": "Última atualização: {{time}}"
+  },
+  "dock": {
+    "moved": "{{panel}} movido",
+    "resize": "Redimensionar painéis",
+    "reset": "Redefinir layout"
   }
 }

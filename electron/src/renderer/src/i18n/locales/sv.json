@@ -2710,7 +2710,10 @@
   },
   "errors": {
     "title": "Den här fliken träffade en hake.",
-    "desc": "Oroa dig inte – resten av appen fungerar fortfarande. Du kan byta flik eller försöka igen nedan.",
+    "desc": "Resten av appen fungerar fortfarande. Försök igen eller be VoiceStudio Agent hitta orsaken.",
+    "copy": "Kopiera detaljer",
+    "copied": "Kopierat",
+    "reloading": "Laddar om fliken…",
     "tryAgain": "Försök igen",
     "openDocs": "Öppna dokument för detta fel",
     "crash_port_in_use": "Backend kunde inte starta eftersom port 3900 redan används — en annan kopia av VoiceStudio (eller en app som tagit porten) håller den. Avsluta den andra instansen och starta om; om inget syns köra håller en föräldralös backend från en tidigare session fortfarande porten.",
@@ -4645,5 +4648,10 @@
     "loading": "Läser in API-aktivitet…",
     "no_matches": "Inga anrop matchar detta filter.",
     "updated": "Senast uppdaterad {{time}}"
+  },
+  "dock": {
+    "moved": "{{panel}} flyttad",
+    "resize": "Ändra storlek på paneler",
+    "reset": "Återställ layout"
   }
 }

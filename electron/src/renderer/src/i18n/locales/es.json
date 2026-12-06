@@ -2712,7 +2712,10 @@
   },
   "errors": {
     "title": "Esta pestaña tuvo un problema.",
-    "desc": "No te preocupes, el resto de la aplicación sigue funcionando. Puedes cambiar de pestaña o volver a intentarlo a continuación.",
+    "desc": "El resto de la app sigue funcionando. Vuelve a intentarlo o pide a VoiceStudio Agent que encuentre la causa.",
+    "copy": "Copiar detalles",
+    "copied": "Copiado",
+    "reloading": "Recargando esta pestaña…",
     "tryAgain": "Inténtalo de nuevo",
     "openDocs": "Abrir documentos para este error",
     "crash_port_in_use": "El backend no pudo iniciarse porque el puerto 3900 ya está en uso: otra copia de VoiceStudio (o una aplicación que reclamó ese puerto) lo está ocupando. Cierre la otra instancia y vuelva a iniciar; si no hay nada visible en ejecución, un backend huérfano de una sesión anterior sigue ocupando el puerto.",
@@ -4647,5 +4650,10 @@
     "loading": "Cargando actividad de la API…",
     "no_matches": "Ninguna solicitud coincide con este filtro.",
     "updated": "Última actualización: {{time}}"
+  },
+  "dock": {
+    "moved": "{{panel}} movido",
+    "resize": "Cambiar tamaño de paneles",
+    "reset": "Restablecer diseño"
   }
 }

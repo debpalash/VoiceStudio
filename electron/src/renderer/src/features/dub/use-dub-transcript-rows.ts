@@ -3,7 +3,7 @@ import type { DubSession } from './dub-session';
 import { useDubLivePreview } from './use-dub-live-preview';
 import { useDubOnsets } from './use-dub-onsets';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { useLayoutEffect } from 'react';
+import { useLayoutEffect, useRef } from 'react';
 
 export interface DubTranscriptRowsInput {
   livePreviewEnabled: boolean;
@@ -53,10 +53,18 @@ export function useDubTranscriptRows({
     getItemKey: (index) => session.segments[index]?.id ?? index,
     scrollMargin: segmentScrollMargin,
   });
+  // Re-checked after every render: the transcript remounts when Dubbing moves
+  // between its docked and stacked layouts, and the margin must be measured
+  // on the elements now on screen, not the ones that left.
+  const watched = useRef<{ elements: unknown[]; stop: () => void } | null>(null);
   useLayoutEffect(() => {
     const list = segmentList.current;
     const scroll = mainScroll.current;
     const content = mainScrollContent.current;
+    const elements = [list, scroll, content, session.segments.length];
+    if (watched.current?.elements.every((item, index) => item === elements[index])) return;
+    watched.current?.stop();
+    watched.current = { elements, stop: () => {} };
     if (!list || !scroll || !content) return;
     // Measure in the virtualizer's scroll context, not an unrelated offset parent.
     const measure = () =>
@@ -68,7 +76,14 @@ export function useDubTranscriptRows({
     observer.observe(scroll);
     // Include recovery/error notices that can move the list without resizing the scrollport.
     observer.observe(content);
-    return () => observer.disconnect();
-  }, [session.segments.length]);
+    watched.current.stop = () => observer.disconnect();
+  });
+  useLayoutEffect(
+    () => () => {
+      watched.current?.stop();
+      watched.current = null;
+    },
+    [],
+  );
   return { livePreview, timelineOnsets, segmentVirtualizer };
 }

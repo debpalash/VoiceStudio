@@ -2710,7 +2710,10 @@
   },
   "errors": {
     "title": "Bu sekme bir engele çarptı.",
-    "desc": "Endişelenmeyin; uygulamanın geri kalanı hala çalışıyor. Sekmeleri değiştirebilir veya aşağıda tekrar deneyebilirsiniz.",
+    "desc": "Uygulamanın geri kalanı çalışmaya devam ediyor. Yeniden deneyin veya nedeni bulması için VoiceStudio Agent'a sorun.",
+    "copy": "Ayrıntıları kopyala",
+    "copied": "Kopyalandı",
+    "reloading": "Bu sekme yeniden yükleniyor…",
     "tryAgain": "Tekrar dene",
     "openDocs": "Bu hata için dokümanları açın",
     "crash_port_in_use": "3900 numaralı bağlantı noktası zaten kullanımda olduğu için arka uç başlatılamadı — VoiceStudio'ın başka bir kopyası (ya da o bağlantı noktasını alan bir uygulama) onu tutuyor. Diğer örneği kapatıp yeniden başlatın; görünürde çalışan bir şey yoksa, önceki oturumdan kalan bir arka uç bağlantı noktasını hâlâ tutuyordur.",
@@ -4645,5 +4648,10 @@
     "loading": "API etkinliği yükleniyor…",
     "no_matches": "Bu filtreyle eşleşen istek yok.",
     "updated": "Son güncelleme: {{time}}"
+  },
+  "dock": {
+    "moved": "{{panel}} taşındı",
+    "resize": "Panelleri yeniden boyutlandır",
+    "reset": "Düzeni sıfırla"
   }
 }

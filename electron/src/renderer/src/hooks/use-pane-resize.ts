@@ -36,7 +36,9 @@ export function usePaneResize({
 }) {
   const host = useRef<HTMLElement>(null);
   const drag = useRef<{ x: number; width: number } | null>(null);
-  const [available, setAvailable] = useState(() => lastAvailable.get(storageKey) ?? initial + reserve);
+  const [available, setAvailable] = useState(
+    () => lastAvailable.get(storageKey) ?? initial + reserve,
+  );
   const limit = Math.max(minimum, Math.min(maximum, available - reserve));
   const defaultWidth = initialFraction ? Math.round(available * initialFraction) : initial;
   const [preferred, setPreferred] = useState<number | undefined>(() => {
@@ -48,7 +50,14 @@ export function usePaneResize({
     }
   });
   const width = Math.max(minimum, Math.min(preferred ?? defaultWidth, limit));
+  // Re-checked after every render: a pane that remounts elsewhere (Dubbing's
+  // dock and grid) is measured in its new place, not the one it left.
+  const watched = useRef<{ host: HTMLElement | null; key: string; stop: () => void } | null>(null);
   useLayoutEffect(() => {
+    const key = [enabled, maximum, minimum, reserve, storageKey].join('|');
+    if (watched.current?.host === host.current && watched.current?.key === key) return;
+    watched.current?.stop();
+    watched.current = { host: host.current, key, stop: () => {} };
     let parent = host.current?.parentElement ?? null;
     while (
       parent &&
@@ -56,15 +65,23 @@ export function usePaneResize({
     )
       parent = parent.parentElement;
     if (!enabled || !parent) return;
+    const measured = parent;
     const measure = () => {
-      lastAvailable.set(storageKey, parent.clientWidth);
-      setAvailable(parent.clientWidth);
+      lastAvailable.set(storageKey, measured.clientWidth);
+      setAvailable(measured.clientWidth);
     };
     measure();
     const observer = new ResizeObserver(measure);
-    observer.observe(parent);
-    return () => observer.disconnect();
-  }, [enabled, maximum, minimum, reserve, storageKey]);
+    observer.observe(measured);
+    watched.current.stop = () => observer.disconnect();
+  });
+  useLayoutEffect(
+    () => () => {
+      watched.current?.stop();
+      watched.current = null;
+    },
+    [],
+  );
   const current = (separator: HTMLElement) =>
     (rendered && separator.parentElement?.getBoundingClientRect().width) || width;
   const resize = (value: number) => {

@@ -2798,7 +2798,10 @@
   },
   "errors": {
     "title": "This tab hit a snag.",
-    "desc": "Don't worry — the rest of the app still works. You can switch tabs, or try again below.",
+    "desc": "The rest of the app still works. Try again, or ask VoiceStudio Agent to find the cause.",
+    "copy": "Copy details",
+    "copied": "Copied",
+    "reloading": "Reloading this tab…",
     "tryAgain": "Try again",
     "openDocs": "Open docs for this error",
     "crash_port_in_use": "The backend could not start because port 3900 is already in use — another copy of VoiceStudio (or an app that claimed that port) is holding it. Quit the other instance and relaunch; if nothing is visibly running, an orphaned backend from a previous session is still holding the port.",
@@ -4645,5 +4648,10 @@
     "loading": "Loading API activity…",
     "no_matches": "No requests match this filter.",
     "updated": "Last updated {{time}}"
+  },
+  "dock": {
+    "moved": "{{panel}} moved",
+    "resize": "Resize panels",
+    "reset": "Reset layout"
   }
 }

@@ -62,7 +62,7 @@ export function DubMonitor({ model }: { model: DubPageModel }) {
       aria-label={t('dub.preview')}
       className="relative flex min-h-0 min-w-0 shrink-0 flex-col border-b border-border/60"
     >
-      <header className="flex min-h-10 items-center gap-2 border-b border-border/50 bg-card/50 px-3 py-1">
+      <header data-dock-handle="" className="flex min-h-10 items-center gap-2 border-b border-border/50 bg-card/50 px-3 py-1">
         <h2 className="me-auto flex items-center gap-2 text-sm font-semibold">
           <FilmIcon className="size-4 text-muted-foreground" />
           {t('dub.preview')}
@@ -107,6 +107,7 @@ export function DubMonitor({ model }: { model: DubPageModel }) {
       </header>
       <div
         data-slot="dub-monitor-picture"
+        data-kind={previewAudio ? 'audio' : 'video'}
         className={cn('relative grid min-w-0 items-center bg-black', previewAudio && 'px-5 py-2')}
       >
         <DubMediaPreview

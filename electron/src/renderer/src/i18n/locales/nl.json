@@ -2710,7 +2710,10 @@
   },
   "errors": {
     "title": "Dit tabblad stuitte op een probleem.",
-    "desc": "Maak je geen zorgen: de rest van de app werkt nog steeds. U kunt van tabblad wisselen of het hieronder opnieuw proberen.",
+    "desc": "De rest van de app werkt nog. Probeer het opnieuw of laat VoiceStudio Agent de oorzaak zoeken.",
+    "copy": "Details kopiëren",
+    "copied": "Gekopieerd",
+    "reloading": "Dit tabblad wordt opnieuw geladen…",
     "tryAgain": "Probeer het opnieuw",
     "openDocs": "Open documenten voor deze fout",
     "crash_port_in_use": "De backend kon niet starten omdat poort 3900 al in gebruik is — een andere kopie van VoiceStudio (of een app die die poort claimde) houdt hem bezet. Sluit de andere instantie en start opnieuw; als er niets zichtbaar draait, houdt een verweesde backend uit een eerdere sessie de poort nog vast.",
@@ -4645,5 +4648,10 @@
     "loading": "API-activiteit laden…",
     "no_matches": "Geen verzoeken komen overeen met dit filter.",
     "updated": "Laatst bijgewerkt: {{time}}"
+  },
+  "dock": {
+    "moved": "{{panel}} verplaatst",
+    "resize": "Panelen schalen",
+    "reset": "Indeling herstellen"
   }
 }

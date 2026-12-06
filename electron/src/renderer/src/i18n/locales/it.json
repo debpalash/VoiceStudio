@@ -2712,7 +2712,10 @@
   },
   "errors": {
     "title": "Questa scheda ha avuto un intoppo.",
-    "desc": "Non preoccuparti: il resto dell'app funziona ancora. Puoi cambiare scheda o riprovare di seguito.",
+    "desc": "Il resto dell'app funziona ancora. Riprova o chiedi a VoiceStudio Agent di trovare la causa.",
+    "copy": "Copia dettagli",
+    "copied": "Copiato",
+    "reloading": "Ricaricamento della scheda…",
     "tryAgain": "Riprova",
     "openDocs": "Apri i documenti per questo errore",
     "crash_port_in_use": "Il backend non è riuscito ad avviarsi perché la porta 3900 è già in uso: un'altra copia di VoiceStudio (o un'app che ha richiesto quella porta) la sta occupando. Chiuda l'altra istanza e riavvii; se non risulta nulla in esecuzione, un backend orfano di una sessione precedente occupa ancora la porta.",
@@ -4647,5 +4650,10 @@
     "loading": "Caricamento attività API…",
     "no_matches": "Nessuna richiesta corrisponde a questo filtro.",
     "updated": "Ultimo aggiornamento: {{time}}"
+  },
+  "dock": {
+    "moved": "{{panel}} spostato",
+    "resize": "Ridimensiona i pannelli",
+    "reset": "Ripristina layout"
   }
 }

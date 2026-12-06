@@ -2710,7 +2710,10 @@
   },
   "errors": {
     "title": "Tab ini menemui hambatan.",
-    "desc": "Jangan khawatir — aplikasi lainnya masih berfungsi. Anda dapat berpindah tab, atau coba lagi di bawah.",
+    "desc": "Bagian lain aplikasi tetap berfungsi. Coba lagi, atau minta VoiceStudio Agent mencari penyebabnya.",
+    "copy": "Salin detail",
+    "copied": "Disalin",
+    "reloading": "Memuat ulang tab ini…",
     "tryAgain": "Coba lagi",
     "openDocs": "Buka dokumen untuk kesalahan ini",
     "crash_port_in_use": "Backend tidak dapat dijalankan karena port 3900 sudah digunakan — salinan VoiceStudio lain (atau aplikasi yang mengklaim port itu) sedang menahannya. Tutup instance lain lalu jalankan ulang; jika tidak ada yang terlihat berjalan, backend yatim dari sesi sebelumnya masih menahan port tersebut.",
@@ -4645,5 +4648,10 @@
     "loading": "Memuat aktivitas API…",
     "no_matches": "Tidak ada permintaan yang cocok dengan filter ini.",
     "updated": "Terakhir diperbarui {{time}}"
+  },
+  "dock": {
+    "moved": "{{panel}} dipindahkan",
+    "resize": "Ubah ukuran panel",
+    "reset": "Atur ulang tata letak"
   }
 }

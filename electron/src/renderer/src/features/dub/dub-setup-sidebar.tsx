@@ -35,6 +35,8 @@ export interface DubSetupSidebarProps {
   completePublication: string | undefined;
   completeRevision: string;
   completedAudioUrl: string;
+  /** Inside the Dubbing dock: the panel sizes the sidebar. */
+  docked?: boolean;
   exportGuide: RefObject<HTMLDivElement | null>;
   guide: {
     completed: boolean[];
@@ -80,6 +82,7 @@ export function DubSetupSidebar({
   completePublication,
   completeRevision,
   completedAudioUrl,
+  docked = false,
   exportGuide,
   guide,
   hasMonitor,
@@ -112,6 +115,7 @@ export function DubSetupSidebar({
       size="wide"
       variant="controls"
       headless
+      docked={docked}
       collapsed={landing ? launchControlsCollapsed : sidebarCollapsed}
       // The guide's header runs to the pane's edges, level with the headers beside it.
       className="flex flex-col gap-2 [&>nav:first-child]:-mx-3.5 [&>nav:first-child]:-mt-3.5"

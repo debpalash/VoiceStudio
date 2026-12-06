@@ -2738,7 +2738,10 @@
   },
   "errors": {
     "title": "Ta zakładka napotkała przeszkodę.",
-    "desc": "Nie martw się — reszta aplikacji nadal działa. Możesz przełączyć karty lub spróbować ponownie poniżej.",
+    "desc": "Reszta aplikacji nadal działa. Spróbuj ponownie lub poproś VoiceStudio Agent o znalezienie przyczyny.",
+    "copy": "Kopiuj szczegóły",
+    "copied": "Skopiowano",
+    "reloading": "Ponowne ładowanie karty…",
     "tryAgain": "Spróbuj ponownie",
     "openDocs": "Otwórz dokumenty dotyczące tego błędu",
     "crash_port_in_use": "Nie udało się uruchomić backendu, ponieważ port 3900 jest już zajęty — trzyma go inna kopia VoiceStudio (lub aplikacja, która przejęła ten port). Zamknij drugą instancję i uruchom ponownie; jeśli nic widocznie nie działa, port nadal blokuje osierocony backend z poprzedniej sesji.",
@@ -4679,5 +4682,10 @@
     "loading": "Wczytywanie aktywności API…",
     "no_matches": "Żadne żądania nie pasują do tego filtra.",
     "updated": "Ostatnia aktualizacja: {{time}}"
+  },
+  "dock": {
+    "moved": "Przeniesiono: {{panel}}",
+    "resize": "Zmień rozmiar paneli",
+    "reset": "Resetuj układ"
   }
 }

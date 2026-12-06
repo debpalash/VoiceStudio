@@ -137,7 +137,10 @@ export function DubProjectGuide({
       className="@container/guide shrink-0 border-b border-border/50 bg-muted/10 pb-3"
     >
       {/* The same height as the Preview and Transcript headers beside it. */}
-      <div className="mb-2 flex min-h-10 items-center gap-1.5 border-b border-border/50 bg-card/50 px-3 py-1 text-xs">
+      <div
+        data-dock-handle=""
+        className="mb-2 flex min-h-10 items-center gap-1.5 border-b border-border/50 bg-card/50 px-3 py-1 text-xs"
+      >
         <span role="status" aria-atomic="true" className="min-w-0 truncate text-sm font-semibold">
           {state.allComplete ? (
             t('dub.guide_all_done')

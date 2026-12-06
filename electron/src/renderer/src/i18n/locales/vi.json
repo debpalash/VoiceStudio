@@ -2710,7 +2710,10 @@
   },
   "errors": {
     "title": "Tab này gặp trở ngại.",
-    "desc": "Đừng lo lắng — phần còn lại của ứng dụng vẫn hoạt động. Bạn có thể chuyển đổi tab hoặc thử lại bên dưới.",
+    "desc": "Phần còn lại của ứng dụng vẫn hoạt động. Hãy thử lại hoặc nhờ VoiceStudio Agent tìm nguyên nhân.",
+    "copy": "Sao chép chi tiết",
+    "copied": "Đã sao chép",
+    "reloading": "Đang tải lại thẻ này…",
     "tryAgain": "Thử lại",
     "openDocs": "Mở tài liệu cho lỗi này",
     "crash_port_in_use": "Không thể khởi động backend vì cổng 3900 đã được sử dụng — một bản VoiceStudio khác (hoặc ứng dụng đã chiếm cổng đó) đang giữ nó. Hãy thoát bản kia rồi khởi chạy lại; nếu không thấy gì đang chạy, một backend còn sót từ phiên trước vẫn đang giữ cổng.",
@@ -4645,5 +4648,10 @@
     "loading": "Đang tải hoạt động API…",
     "no_matches": "Không có yêu cầu nào khớp bộ lọc này.",
     "updated": "Cập nhật lần cuối {{time}}"
+  },
+  "dock": {
+    "moved": "Đã di chuyển {{panel}}",
+    "resize": "Đổi kích thước bảng",
+    "reset": "Đặt lại bố cục"
   }
 }

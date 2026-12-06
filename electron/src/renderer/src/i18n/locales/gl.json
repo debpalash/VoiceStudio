@@ -2798,7 +2798,10 @@
   },
   "errors": {
     "title": "Esta pestana atopou un problema.",
-    "desc": "Non te preocupes, o resto da aplicación segue funcionando. Podes cambiar de pestana ou tentalo de novo a continuación.",
+    "desc": "O resto da aplicación segue funcionando. Téntao de novo ou pídelle a VoiceStudio Agent que atope a causa.",
+    "copy": "Copiar detalles",
+    "copied": "Copiado",
+    "reloading": "Recargando esta lapela…",
     "tryAgain": "Téntao de novo",
     "openDocs": "Abre documentos para este erro",
     "crash_port_in_use": "O backend non puido iniciarse porque o porto 3900 xa está en uso; outra copia de VoiceStudio (ou unha aplicación que reclamou ese porto) está a manter. Saia da outra instancia e reinicia; se non hai nada visible, un back-end orfo dunha sesión anterior segue mantendo o porto.",
@@ -4645,5 +4648,10 @@
     "loading": "Cargando actividade da API…",
     "no_matches": "Ningunha solicitude coincide con este filtro.",
     "updated": "Última actualización: {{time}}"
+  },
+  "dock": {
+    "moved": "{{panel}} movido",
+    "resize": "Cambiar o tamaño dos paneis",
+    "reset": "Restablecer a disposición"
   }
 }

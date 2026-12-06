@@ -15,6 +15,8 @@ import { DubSourcePanelSlot } from './dub-source-panel-slot';
 import { DubInspectorSlot } from './dub-inspector-slot';
 import { DubWorkflowSlot } from './dub-workflow-slot';
 import { DubActionsSlot, DubTranslateSlot } from './dub-actions-slot';
+import { DubDock, DUB_DOCK_QUERY } from './dub-dock';
+import { useMediaQuery } from '@/hooks/use-media-query';
 import { resetForOpenedProject } from './dub-project-opened';
 
 /** The open dub; Dubbing is rebuilt if this changed while you were elsewhere. */
@@ -159,6 +161,170 @@ export function DubPage() {
     projectName,
     actionsInSetup,
   } = model;
+  const docked = useMediaQuery(DUB_DOCK_QUERY) && !landing;
+  const setupPanel = (
+    <DubSetupSidebar
+      docked={docked}
+      actions={<DubActionsSlot model={model} />}
+      actionsInSetup={actionsInSetup}
+      argosPacks={argosPacks}
+      audioOnlyPreview={audioOnlyPreview}
+      busy={busy}
+      capturePreviewPosition={capturePreviewPosition}
+      code={code}
+      completePublication={completePublication}
+      completeRevision={completeRevision}
+      completedAudioUrl={completedAudioUrl}
+      exportGuide={exportGuide}
+      guide={guide}
+      hasMonitor={hasMonitor}
+      input={input}
+      installArgosLanguagePacks={installArgosLanguagePacks}
+      installingArgosPacks={installingArgosPacks}
+      job={job}
+      landing={landing}
+      languageGuide={languageGuide}
+      launchControlsCollapsed={launchControlsCollapsed}
+      missingArgosPacks={missingArgosPacks}
+      previewMix={previewMix}
+      profiles={profiles}
+      provider={provider}
+      queryClient={queryClient}
+      session={session}
+      setAudioOnlyPreview={setAudioOnlyPreview}
+      sidebarCollapsed={sidebarCollapsed}
+      source={source}
+      sourcePanel={<DubSourcePanelSlot model={model} />}
+      voiceGuide={voiceGuide}
+      workflow={<DubWorkflowSlot model={model} />}
+    />
+  );
+  const timelinePanel = session.segments.length > 0 && (
+    <div className="dub-workspace-timeline shrink-0">
+      <DubTimeline
+        playbackSource={playbackSource}
+        playbackTrack={preview}
+        playbackMediaSource={source}
+        canPlay={hasMonitor && canSeekPreview}
+        canScrub={Boolean(hasMonitor && source)}
+        segments={session.segments}
+        disabled={busy || Boolean(session.recovery)}
+        mediaDuration={dubCueEditDuration(session)}
+        onsets={timelineOnsets.onsets}
+        peaks={timelineOnsets.peaks}
+        previewingId={previewingSegmentId}
+        selectedId={selectedSegmentId}
+        onSelect={selectTranscriptSegment}
+        playbackBounds={(segment) => cueRangeForTrack(preview, segment)}
+        readyIds={readySpeechIds}
+        auditionBlocked={regenerationBlock}
+        issueSeverities={issueSeverities}
+        onPreviewSegment={(segment) => void previewDubSegment(segment)}
+      />
+    </div>
+  );
+  const transcriptPanel = (
+    <DubTranscript
+      actions={<DubActionsSlot model={model} />}
+      translate={<DubTranslateSlot model={model} />}
+      actionsInSetup={actionsInSetup}
+      activeTranslationProgress={activeTranslationProgress}
+      batchTargets={batchTargets}
+      batchTranslationBlock={batchTranslationBlock}
+      busy={busy}
+      canRestoreOriginal={canRestoreOriginal}
+      canSeekTrack={canSeekTrack}
+      cancelling={cancelling}
+      capturePreviewPosition={capturePreviewPosition}
+      checkpoint={checkpoint}
+      clearAuditions={clearAuditions}
+      code={code}
+      compact={compact}
+      cueRangeForTrack={cueRangeForTrack}
+      cursors={cursors}
+      demoDismissed={demoDismissed}
+      editHistory={editHistory}
+      editingSegmentId={editingSegmentId}
+      errorMessage={errorMessage}
+      executeGeneration={executeGeneration}
+      expandedSegmentId={expandedSegmentId}
+      failedSpeechRow={failedSpeechRow}
+      failedSpeechSegmentId={failedSpeechSegmentId}
+      failedTranslationCount={failedTranslationCount}
+      find={find}
+      generateTargets={generateTargets}
+      generationReview={generationReview}
+      glossaryLabel={glossaryLabel}
+      glossaryOpen={glossaryOpen}
+      guide={guide}
+      hasMonitor={hasMonitor}
+      input={input}
+      inspector={<DubInspectorSlot model={model} />}
+      installedAsrModel={installedAsrModel}
+      issueSeverities={issueSeverities}
+      job={job}
+      landing={landing}
+      livePreview={livePreview}
+      livePreviewEnabled={livePreviewEnabled}
+      localSource={localSource}
+      mainScroll={mainScroll}
+      mainScrollContent={mainScrollContent}
+      narrationPending={narrationPending}
+      openCueOptions={openCueOptions}
+      pasteTranslationOpen={pasteTranslationOpen}
+      pendingCueRange={pendingCueRange}
+      playbackSource={playbackSource}
+      preview={preview}
+      previewDubSegment={previewDubSegment}
+      previewPlayer={previewPlayer}
+      previewTracks={previewTracks}
+      previewingSegmentId={previewingSegmentId}
+      profiles={profiles}
+      provider={provider}
+      qcRunning={qcRunning}
+      readinessMessage={readinessMessage}
+      readySpeechIds={readySpeechIds}
+      recoverWithInstalledAsr={recoverWithInstalledAsr}
+      recoveringAsr={recoveringAsr}
+      regenerationBlock={regenerationBlock}
+      retryTranslationReady={retryTranslationReady}
+      reviewOptions={reviewOptions}
+      sampleDownloadAbort={sampleDownloadAbort}
+      seekToSegment={seekToSegment}
+      segmentList={segmentList}
+      segmentPreview={segmentPreview}
+      segmentScrollMargin={segmentScrollMargin}
+      segmentVirtualizer={segmentVirtualizer}
+      selectTranscriptSegment={selectTranscriptSegment}
+      selectedSegmentId={selectedSegmentId}
+      selectedSegmentIds={selectedSegmentIds}
+      session={session}
+      setClipCue={setClipCue}
+      setDemoDismissed={setDemoDismissed}
+      setDismissedCheckpoints={setDismissedCheckpoints}
+      setEditingSegmentId={setEditingSegmentId}
+      setExpandedSegmentId={setExpandedSegmentId}
+      setGenerationReview={setGenerationReview}
+      setGlossaryCount={setGlossaryCount}
+      setGlossaryOpen={setGlossaryOpen}
+      setLivePreviewEnabled={setLivePreviewEnabled}
+      setPasteTranslationOpen={setPasteTranslationOpen}
+      setPreview={setPreview}
+      setSegmentPreview={setSegmentPreview}
+      setSelectedSegmentId={setSelectedSegmentId}
+      setSelectedSegmentIds={setSelectedSegmentIds}
+      source={source}
+      sourcePanel={<DubSourcePanelSlot model={model} />}
+      speakers={speakers}
+      splitAtCursor={splitAtCursor}
+      stage={stage}
+      startUpload={startUpload}
+      target={target}
+      verificationPublication={verificationPublication}
+      verifyDub={verifyDub}
+      workflow={<DubWorkflowSlot model={model} />}
+    />
+  );
   return (
     <div className="flex h-full min-h-0 flex-col">
       {clipCue && clipCue.job === session.jobId && clipCue.language === code && (
@@ -198,180 +364,43 @@ export function DubPage() {
           switchProjectToggle={switchProjectToggle}
         />
       </WorkspaceHeader>
-      <div className="flex min-h-0 flex-1 @max-[40rem]:flex-col">
-        <DubSetupSidebar
-          actions={<DubActionsSlot model={model} />}
-          actionsInSetup={actionsInSetup}
-          argosPacks={argosPacks}
-          audioOnlyPreview={audioOnlyPreview}
-          busy={busy}
-          capturePreviewPosition={capturePreviewPosition}
-          code={code}
-          completePublication={completePublication}
-          completeRevision={completeRevision}
-          completedAudioUrl={completedAudioUrl}
-          exportGuide={exportGuide}
-          guide={guide}
-          hasMonitor={hasMonitor}
-          input={input}
-          installArgosLanguagePacks={installArgosLanguagePacks}
-          installingArgosPacks={installingArgosPacks}
-          job={job}
-          landing={landing}
-          languageGuide={languageGuide}
-          launchControlsCollapsed={launchControlsCollapsed}
-          missingArgosPacks={missingArgosPacks}
-          previewMix={previewMix}
-          profiles={profiles}
-          provider={provider}
-          queryClient={queryClient}
-          session={session}
-          setAudioOnlyPreview={setAudioOnlyPreview}
-          sidebarCollapsed={sidebarCollapsed}
-          source={source}
-          sourcePanel={<DubSourcePanelSlot model={model} />}
-          voiceGuide={voiceGuide}
-          workflow={<DubWorkflowSlot model={model} />}
-        />
-        <section
-          data-slot="dub-transcript"
-          className="@container/editor flex min-h-0 min-w-0 flex-1 flex-col"
-        >
-          <div
-            className="dub-workspace-layout"
-            data-split={splitWorkspace || undefined}
-            data-audio={(hasMonitor && previewAudio) || undefined}
-            data-monitor-custom={monitorResize.custom || undefined}
-            style={{ '--dub-monitor-width': monitorResize.width + 'px' } as CSSProperties}
-          >
-            {hasMonitor && <DubMonitor model={model} />}
-            {session.segments.length > 0 && (
-              <div className="dub-workspace-timeline shrink-0">
-                <DubTimeline
-                  playbackSource={playbackSource}
-                  playbackTrack={preview}
-                  playbackMediaSource={source}
-                  canPlay={hasMonitor && canSeekPreview}
-                  canScrub={Boolean(hasMonitor && source)}
-                  segments={session.segments}
-                  disabled={busy || Boolean(session.recovery)}
-                  mediaDuration={dubCueEditDuration(session)}
-                  onsets={timelineOnsets.onsets}
-                  peaks={timelineOnsets.peaks}
-                  previewingId={previewingSegmentId}
-                  selectedId={selectedSegmentId}
-                  onSelect={selectTranscriptSegment}
-                  playbackBounds={(segment) => cueRangeForTrack(preview, segment)}
-                  readyIds={readySpeechIds}
-                  auditionBlocked={regenerationBlock}
-                  issueSeverities={issueSeverities}
-                  onPreviewSegment={(segment) => void previewDubSegment(segment)}
-                />
+      {docked ? (
+        <DubDock
+          setup={{ content: setupPanel, visible: !sidebarCollapsed }}
+          preview={{ content: hasMonitor && <DubMonitor model={model} />, visible: hasMonitor }}
+          timeline={{ content: timelinePanel, visible: session.segments.length > 0 }}
+          transcript={
+            <section
+              data-slot="dub-transcript"
+              className="@container/editor flex min-h-0 min-w-0 flex-1 flex-col"
+            >
+              <div className="dub-workspace-layout" data-docked="">
+                {transcriptPanel}
               </div>
-            )}
-            <DubTranscript
-              actions={<DubActionsSlot model={model} />}
-              translate={<DubTranslateSlot model={model} />}
-              actionsInSetup={actionsInSetup}
-              activeTranslationProgress={activeTranslationProgress}
-              batchTargets={batchTargets}
-              batchTranslationBlock={batchTranslationBlock}
-              busy={busy}
-              canRestoreOriginal={canRestoreOriginal}
-              canSeekTrack={canSeekTrack}
-              cancelling={cancelling}
-              capturePreviewPosition={capturePreviewPosition}
-              checkpoint={checkpoint}
-              clearAuditions={clearAuditions}
-              code={code}
-              compact={compact}
-              cueRangeForTrack={cueRangeForTrack}
-              cursors={cursors}
-              demoDismissed={demoDismissed}
-              editHistory={editHistory}
-              editingSegmentId={editingSegmentId}
-              errorMessage={errorMessage}
-              executeGeneration={executeGeneration}
-              expandedSegmentId={expandedSegmentId}
-              failedSpeechRow={failedSpeechRow}
-              failedSpeechSegmentId={failedSpeechSegmentId}
-              failedTranslationCount={failedTranslationCount}
-              find={find}
-              generateTargets={generateTargets}
-              generationReview={generationReview}
-              glossaryLabel={glossaryLabel}
-              glossaryOpen={glossaryOpen}
-              guide={guide}
-              hasMonitor={hasMonitor}
-              input={input}
-              inspector={<DubInspectorSlot model={model} />}
-              installedAsrModel={installedAsrModel}
-              issueSeverities={issueSeverities}
-              job={job}
-              landing={landing}
-              livePreview={livePreview}
-              livePreviewEnabled={livePreviewEnabled}
-              localSource={localSource}
-              mainScroll={mainScroll}
-              mainScrollContent={mainScrollContent}
-              narrationPending={narrationPending}
-              openCueOptions={openCueOptions}
-              pasteTranslationOpen={pasteTranslationOpen}
-              pendingCueRange={pendingCueRange}
-              playbackSource={playbackSource}
-              preview={preview}
-              previewDubSegment={previewDubSegment}
-              previewPlayer={previewPlayer}
-              previewTracks={previewTracks}
-              previewingSegmentId={previewingSegmentId}
-              profiles={profiles}
-              provider={provider}
-              qcRunning={qcRunning}
-              readinessMessage={readinessMessage}
-              readySpeechIds={readySpeechIds}
-              recoverWithInstalledAsr={recoverWithInstalledAsr}
-              recoveringAsr={recoveringAsr}
-              regenerationBlock={regenerationBlock}
-              retryTranslationReady={retryTranslationReady}
-              reviewOptions={reviewOptions}
-              sampleDownloadAbort={sampleDownloadAbort}
-              seekToSegment={seekToSegment}
-              segmentList={segmentList}
-              segmentPreview={segmentPreview}
-              segmentScrollMargin={segmentScrollMargin}
-              segmentVirtualizer={segmentVirtualizer}
-              selectTranscriptSegment={selectTranscriptSegment}
-              selectedSegmentId={selectedSegmentId}
-              selectedSegmentIds={selectedSegmentIds}
-              session={session}
-              setClipCue={setClipCue}
-              setDemoDismissed={setDemoDismissed}
-              setDismissedCheckpoints={setDismissedCheckpoints}
-              setEditingSegmentId={setEditingSegmentId}
-              setExpandedSegmentId={setExpandedSegmentId}
-              setGenerationReview={setGenerationReview}
-              setGlossaryCount={setGlossaryCount}
-              setGlossaryOpen={setGlossaryOpen}
-              setLivePreviewEnabled={setLivePreviewEnabled}
-              setPasteTranslationOpen={setPasteTranslationOpen}
-              setPreview={setPreview}
-              setSegmentPreview={setSegmentPreview}
-              setSelectedSegmentId={setSelectedSegmentId}
-              setSelectedSegmentIds={setSelectedSegmentIds}
-              source={source}
-              sourcePanel={<DubSourcePanelSlot model={model} />}
-              speakers={speakers}
-              splitAtCursor={splitAtCursor}
-              stage={stage}
-              startUpload={startUpload}
-              target={target}
-              verificationPublication={verificationPublication}
-              verifyDub={verifyDub}
-              workflow={<DubWorkflowSlot model={model} />}
-            />
-          </div>
-        </section>
-      </div>
+            </section>
+          }
+        />
+      ) : (
+        <div className="flex min-h-0 flex-1 @max-[40rem]:flex-col">
+          {setupPanel}
+          <section
+            data-slot="dub-transcript"
+            className="@container/editor flex min-h-0 min-w-0 flex-1 flex-col"
+          >
+            <div
+              className="dub-workspace-layout"
+              data-split={splitWorkspace || undefined}
+              data-audio={(hasMonitor && previewAudio) || undefined}
+              data-monitor-custom={monitorResize.custom || undefined}
+              style={{ '--dub-monitor-width': monitorResize.width + 'px' } as CSSProperties}
+            >
+              {hasMonitor && <DubMonitor model={model} />}
+              {timelinePanel}
+              {transcriptPanel}
+            </div>
+          </section>
+        </div>
+      )}
     </div>
   );
 }

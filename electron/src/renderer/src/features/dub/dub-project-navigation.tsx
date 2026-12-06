@@ -7,6 +7,7 @@ import type { DubSession } from './dub-session';
 import { dubInputSelection } from './dub-input-selection';
 import { DubSaveProject } from './dub-save-project';
 import { DubProjectSwitcher } from './dub-project-switcher';
+import { DubLayoutReset } from './dub-dock';
 import {
   Dialog,
   DialogContent,
@@ -118,6 +119,7 @@ export function DubProjectNavigation({
           </Button>
         </div>
         <div className="ms-auto flex shrink-0 items-center gap-1">
+          <DubLayoutReset />
           {storyFromDub && (
             <Button
               variant="ghost"

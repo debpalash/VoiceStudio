@@ -2710,7 +2710,10 @@
   },
   "errors": {
     "title": "Dieser Tab ist ins Stocken geraten.",
-    "desc": "Keine Sorge – der Rest der App funktioniert weiterhin. Sie können die Registerkarten wechseln oder es unten noch einmal versuchen.",
+    "desc": "Der Rest der App funktioniert weiterhin. Versuche es erneut oder lass VoiceStudio Agent die Ursache finden.",
+    "copy": "Details kopieren",
+    "copied": "Kopiert",
+    "reloading": "Tab wird neu geladen…",
     "tryAgain": "Versuchen Sie es erneut",
     "openDocs": "Öffnen Sie die Dokumentation zu diesem Fehler",
     "crash_port_in_use": "Der Backend-Dienst konnte nicht starten, weil Port 3900 bereits belegt ist — eine andere VoiceStudio-Instanz (oder eine App, die den Port beansprucht hat) hält ihn. Beenden Sie die andere Instanz und starten Sie neu; wenn nichts sichtbar läuft, hält ein verwaistes Backend aus einer früheren Sitzung den Port.",
@@ -4645,5 +4648,10 @@
     "loading": "API-Aktivität wird geladen…",
     "no_matches": "Keine Anfragen entsprechen diesem Filter.",
     "updated": "Zuletzt aktualisiert: {{time}}"
+  },
+  "dock": {
+    "moved": "{{panel}} verschoben",
+    "resize": "Bereiche skalieren",
+    "reset": "Layout zurücksetzen"
   }
 }

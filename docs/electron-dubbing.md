@@ -938,17 +938,23 @@ prepare a new render. Each published mix refreshes the player even when it
 reuses all speech takes. Audio and subtitle-only projects use the audio player.
 Saved copies of the same source use the timing of the mix currently published
 for that source, including when another copy has rendered it again.
-On wide windows the picture and transcript share a resizable divider above
-the timeline. Drag the divider or focus it and use the arrow keys. Double-click
-to restore its proportional width. Narrow panes stack vertically, and so does a
-tall editor (taller than it is wide, as on a portrait or 4K monitor): the picture
-sits on top at its 16:9 height, up to under half the editor, with the transcript
-filling the rest above the timeline. A narrow editor keeps the picture at the
-full width of the frame, up to 40% of the editor, and the translate buttons in
-the Project setup sidebar span its width. A tall, wide editor (a full-screen
-1440p or 4K window) widens the picture column to use the height, keeping the
-transcript at least 38rem wide and full height. Dragging the divider picks a
-width instead; double-click it or press Home to return to the fitted width.
+Windows at least 64rem wide dock the workspace into four panels: Project
+setup, Preview, Transcript and Segment timeline. Hovering a panel's header
+tints it; drag the header onto another panel's left, right, top or bottom edge
+to split there, onto its centre to trade places, or onto the window's edge to
+span that side. Escape cancels a drag. Alt+Shift+Arrow moves the focused panel
+to that side of the window. Every divider between panels resizes with the
+pointer or the arrow keys (Shift for bigger steps). The arrangement is saved
+on this device; **Reset layout** in the title bar (shown once you have moved
+something) restores the default. A panel with nothing to show (setup closed,
+no preview yet) steps aside and returns to its place.
+
+Narrower windows keep the stacked editor: the picture and transcript share a
+resizable divider above the timeline. Drag the divider or focus it and use the
+arrow keys; double-click or Home restores its fitted width. A tall editor
+stacks the picture on top at its 16:9 height, up to under half the editor, and
+a narrow editor keeps the picture at the full width of the frame, up to 40% of
+the editor.
 When the window is at least 60rem tall, the Project setup inspector shows every
 pane stacked (Source, Text, Cast, Timing, Voice) beside an icon rail that
 jumps to a section and marks the one in view. Each
