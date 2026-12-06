@@ -215,6 +215,8 @@ export function DockLayout({
     requestAnimationFrame(() => (event.target as HTMLElement).focus?.());
   };
 
+  const textDirection =
+    typeof document === 'undefined' ? undefined : document.documentElement.dir || undefined;
   const render = (node: DockNode): ReactNode => {
     if (node.kind === 'panel')
       return (
@@ -222,6 +224,8 @@ export function DockLayout({
           key={nodeKey(node)}
           ref={place(node.id)}
           data-dock-slot={node.id}
+          // Each panel reads in the language's own direction inside the left-to-right dock.
+          dir={textDirection}
           className="relative flex h-full min-h-0 w-full min-w-0 overflow-hidden"
         />
       );
@@ -242,7 +246,7 @@ export function DockLayout({
                 dir={node.dir}
                 index={index}
                 sizes={node.sizes}
-                mins={node.children.map((item) => minimum(item, byId))}
+                mins={node.children.map((item) => minimum(item, byId, node.dir))}
                 label={t('dock.resize')}
                 onResize={(sizes) => onLayout(resizeSplit(layout, visible, node.id, keys, sizes))}
               />
@@ -267,6 +271,9 @@ export function DockLayout({
   return (
     <div
       ref={root}
+      // The dock's geometry (drop edges, dividers, pointer maths) is left to right
+      // in every language, so a drag always goes where the pointer goes.
+      dir="ltr"
       data-slot="dock-layout"
       className={cn(
         'relative flex min-h-0 min-w-0 flex-1',
@@ -308,10 +315,20 @@ export function DockLayout({
   );
 }
 
-function minimum(node: DockNode, panels: Map<string, DockPanelSpec>): number {
+/**
+ * The least room a node needs along `dir`: children side by side on that axis
+ * add up, with the dividers between them; stacked across it, the largest decides.
+ */
+export function minimum(
+  node: DockNode,
+  panels: Map<string, DockPanelSpec>,
+  dir: 'row' | 'column',
+): number {
   if (node.kind === 'panel') return panels.get(node.id)?.min ?? 120;
-  const mins = node.children.map((child) => minimum(child, panels));
-  return Math.max(...mins);
+  const mins = node.children.map((child) => minimum(child, panels, dir));
+  return node.dir === dir
+    ? mins.reduce((sum, min) => sum + min, 0) + GUTTER * (mins.length - 1)
+    : Math.max(...mins);
 }
 
 function Gutter({
