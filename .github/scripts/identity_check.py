@@ -18,10 +18,19 @@ import tempfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from cla_check import GitHub, head_blockers, set_status
-from owner_run import DISPATCH, load_event, pull_request_event
+from owner_run import DISPATCH, SCHEDULE, load_event, needs_check, pull_request_event
 
 ROOT = Path(__file__).resolve().parents[2]
 STATUS_CONTEXT = "Commit identity policy"
+
+
+def run_url() -> str | None:
+    """The workflow run writing a status, so a maintainer can see when it started."""
+    run = os.environ.get("GITHUB_RUN_ID")
+    if not run:
+        return None
+    server = os.environ.get("GITHUB_SERVER_URL", "https://github.com")
+    return f"{server}/{os.environ.get('GITHUB_REPOSITORY', '')}/actions/runs/{run}"
 
 
 def _snapshot(pr: dict) -> tuple:
@@ -32,7 +41,7 @@ def run(gh: GitHub, event: dict, root: Path = ROOT) -> bool:
     event_pr = event["pull_request"]
     number = int(event_pr["number"])
     pending_sha = event_pr["head"]["sha"]
-    set_status(gh, pending_sha, "pending", "Checking commit identities", context=STATUS_CONTEXT)
+    set_status(gh, pending_sha, "pending", "Checking commit identities", doc_url=run_url(), context=STATUS_CONTEXT)
     pr = gh.get(f"/repos/{gh.repo}/pulls/{number}")
     if pr["state"] != "open":
         return True
@@ -44,7 +53,7 @@ def run(gh: GitHub, event: dict, root: Path = ROOT) -> bool:
 
     if head_blockers(gh, pr):
         set_status(gh, sha, "failure", "Close duplicate PR heads and rerun the survivor's identity check",
-                   context=STATUS_CONTEXT)
+                   doc_url=run_url(), context=STATUS_CONTEXT)
         return False
 
     # Fetch objects only: never checkout PR files, run its workflows, or fall
@@ -78,7 +87,18 @@ def run(gh: GitHub, event: dict, root: Path = ROOT) -> bool:
     set_status(gh, sha, "success" if passed else "failure",
                ("Close duplicate PR heads and rerun the survivor's identity check" if duplicates else
                 "Commit identities are clean" if passed else "Blocked commit identities or agent attribution"),
-               context=STATUS_CONTEXT)
+               doc_url=run_url(), context=STATUS_CONTEXT)
+    # An edit between the last read and the status write is older than the
+    # status, so a sweep would keep a result that never saw it: reopen it, also
+    # when the pull request cannot be read to prove nothing changed.
+    try:
+        changed = _snapshot(gh.get(f"/repos/{gh.repo}/pulls/{number}")) != _snapshot(pr)
+    except Exception:
+        set_status(gh, sha, "pending", "Could not confirm the result; it runs again", doc_url=run_url(), context=STATUS_CONTEXT)
+        raise
+    if changed:
+        set_status(gh, sha, "pending", "Changed during the check; it runs again", doc_url=run_url(), context=STATUS_CONTEXT)
+        return False
     return passed
 
 
@@ -97,17 +117,40 @@ def resolve_failed_evaluation(gh: GitHub, event: dict) -> None:
     sha = str(((event.get("pull_request") or {}).get("head") or {}).get("sha") or "")
     try:
         set_status(gh, sha, "error", "Run the commit identity workflow again to re-check",
-                   context=STATUS_CONTEXT)
+                   doc_url=run_url(), context=STATUS_CONTEXT)
     except Exception as status_error:  # noqa: BLE001 - the job is already failing
         print(f"identity check: could not resolve the pending status: {status_error}", file=sys.stderr)
 
 
+def sweep(gh: GitHub, check=run) -> list[int]:
+    """Check every open pull request that changed since its last result. Returns those that failed."""
+    failed = []
+    for pr in gh.paginate(f"/repos/{gh.repo}/pulls?state=open"):
+        try:
+            if not needs_check(gh.get, gh.repo, pr, STATUS_CONTEXT):
+                continue
+        except Exception as error:  # noqa: BLE001 - its status stays as it is; the next sweep retries
+            print(f"#{pr['number']}: could not read its identity status: {error}", file=sys.stderr)
+            failed.append(pr["number"])
+            continue
+        event = {"pull_request": pr}
+        try:
+            print(f"#{pr['number']}: commit identity policy", "passed" if check(gh, event) else "blocked")
+        except Exception as error:  # noqa: BLE001 - one pull request must not stop the rest
+            print(f"#{pr['number']}: could not check commit identities: {error}", file=sys.stderr)
+            resolve_failed_evaluation(gh, event)
+            failed.append(pr["number"])
+    return failed
+
+
 def main() -> int:
     event_name, event = load_event()
-    if event_name != DISPATCH:
-        raise RuntimeError("Identity enforcement runs only when an owner starts it for a pull request")
+    if event_name not in (DISPATCH, SCHEDULE):
+        raise RuntimeError("Identity enforcement runs only from main, on its schedule or an owner's request")
     gh = GitHub(os.environ["GITHUB_TOKEN"], os.environ["GITHUB_REPOSITORY"],
                 os.environ.get("GITHUB_API_URL", "https://api.github.com"))
+    if event_name == SCHEDULE:
+        return 1 if sweep(gh) else 0
     event = pull_request_event(gh.get, gh.repo, event)
     try:
         passed = run(gh, event)

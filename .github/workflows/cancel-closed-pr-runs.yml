@@ -4,12 +4,15 @@
 # other PRs are queued for (the repository is capped at 20 concurrent jobs). The
 # script cancels only pull_request / pull_request_target runs that started before
 # the close, so runs the close itself triggers (CLA recording) finish normally.
-# Owners run the sweep by hand (Actions → cancel-closed-pr-runs → Run workflow);
-# no pull request event starts it, so an outsider never triggers a job holding a
+# The sweep runs from main every 15 minutes, and owners can run it by hand
+# (Actions → cancel-closed-pr-runs → Run workflow); no pull request event starts it, so an outsider never triggers a job holding a
 # write token (tests/test_cla_workflow.py keeps it that way).
 name: cancel-closed-pr-runs
 
 on:
+  # Every 15 minutes, for real (a scheduled run has no dry_run input).
+  schedule:
+    - cron: "*/15 * * * *"
   workflow_dispatch:
     inputs:
       dry_run:

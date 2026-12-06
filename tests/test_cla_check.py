@@ -1128,3 +1128,56 @@ def test_an_owner_run_checks_the_pull_request_as_it_is_now(tmp_path, monkeypatch
     monkeypatch.setattr(cla, "run", lambda gh, name, evt, url: seen.append((name, evt)) or cla.Evaluation())
     assert cla.main() == 0
     assert seen == [("pull_request_target", {"action": "synchronize", "pull_request": live, "repository": {"id": 1}})]
+
+
+
+def test_an_edit_during_the_check_reopens_its_result(monkeypatch):
+    """`Supersedes #N` added after the last read changes who must sign: never keep that success."""
+    gh = FakeGitHub([], [actor("alice", 1001)], store=RECORDED)
+    original = gh.request
+
+    def edited_after_publishing(method, path, body=None):
+        result = original(method, path, body)
+        if "/statuses/" in path and body.get("state") == "success":
+            gh.pr["body"] = "Supersedes #5"
+        return result
+
+    monkeypatch.setattr(gh, "request", edited_after_publishing)
+    cla.run(gh, "pull_request_target", PR_EVENT)
+    assert [status["state"] for status in gh.statuses][-2:] == ["success", "pending"]
+
+
+
+def test_an_override_removed_during_the_check_reopens_its_result(monkeypatch):
+    gh = FakeGitHub([], [actor(email="you@example.com")], store=cla.empty_store(),
+                    pr={"labels": [{"name": cla.OVERRIDE_LABEL}]})
+    original = gh.request
+
+    def unlabelled_after_publishing(method, path, body=None):
+        result = original(method, path, body)
+        if "/statuses/" in path and body.get("state") == "success":
+            gh.pr["labels"] = []
+        return result
+
+    monkeypatch.setattr(gh, "request", unlabelled_after_publishing)
+    cla.run(gh, "pull_request_target", {"pull_request": {"number": 7}})
+    assert [status["state"] for status in gh.statuses][-2:] == ["success", "pending"]
+
+
+def test_a_result_that_cannot_be_confirmed_is_reopened(monkeypatch):
+    """If the final read fails, the success must not stay the newest result."""
+    gh = FakeGitHub([], [actor("alice", 1001)], store=RECORDED)
+    original_get, published = gh.get, []
+    monkeypatch.setattr(gh, "request", (lambda request: lambda method, path, body=None: (
+        published.append(body.get("state")) if "/statuses/" in path and body else None,
+        request(method, path, body))[1])(gh.request))
+
+    def get(path):
+        if "success" in published:
+            raise RuntimeError("502")
+        return original_get(path)
+
+    monkeypatch.setattr(gh, "get", get)
+    with pytest.raises(RuntimeError, match="502"):
+        cla.run(gh, "pull_request_target", PR_EVENT)
+    assert [status["state"] for status in gh.statuses][-2:] == ["success", "pending"]
