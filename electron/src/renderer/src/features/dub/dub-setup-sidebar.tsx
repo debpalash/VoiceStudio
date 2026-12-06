@@ -8,7 +8,7 @@ import { type DubGuideStep } from './dub-project-guide';
 import { SecondarySidebar } from '@/components/workspace-sidebar';
 import { DubExportContent } from './dub-export-popover';
 import { DubTranslationPanel } from './dub-translation-panel';
-import { CastingBoard } from './casting-board';
+import { DubCast } from './dub-cast-panel';
 import { DubTimingPanel } from './dub-timing-panel';
 import { useTranslation } from 'react-i18next';
 import {
@@ -22,7 +22,6 @@ import {
 import { castSpeakers } from '@shared/utils/segments';
 import { DubInspector, useInspectorFollowsGuide } from './dub-inspector';
 import { DubVoiceControls } from './dub-voice-controls';
-import { assignDubSpeakerProfile, mergeDubSpeakers } from './dub-session';
 
 export interface DubSetupSidebarProps {
   actions: ReactNode;
@@ -162,7 +161,8 @@ export function DubSetupSidebar({
               </div>
             ),
           },
-          ...(speakers
+          // Docked, the cast is a panel of its own beside setup.
+          ...(speakers && !docked
             ? [
                 {
                   id: 'cast' as const,
@@ -171,16 +171,12 @@ export function DubSetupSidebar({
                   title: t('dub.cast'),
                   badge: speakers,
                   content: (
-                    <div ref={voiceGuide}>
-                      <CastingBoard
-                        segments={session.segments}
-                        profiles={profiles.data || []}
-                        disabled={locked}
-                        onAssign={assignDubSpeakerProfile}
-                        jobId={session.jobId}
-                        onMerge={mergeDubSpeakers}
-                      />
-                    </div>
+                    <DubCast
+                      session={session}
+                      profiles={profiles.data || []}
+                      locked={locked}
+                      guideRef={voiceGuide}
+                    />
                   ),
                 },
               ]

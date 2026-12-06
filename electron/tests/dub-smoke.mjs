@@ -497,7 +497,7 @@ try {
     await resizePreview.press('Home');
     assert.equal(await resizePreview.getAttribute('aria-valuenow'), responsiveWidth);
     assert.equal(await page.evaluate(() => localStorage.getItem('voicestudio.dub.monitorWidth')), null);
-    // A wide window docks the workspace: setup, picture, script and timeline
+    // A wide window docks the workspace: setup, cast, picture, script and review
     // are panels, and the picture fills whatever height its panel has.
     await page.getByRole('button', { name: /project setup/i }).first().click();
     await page.setViewportSize({ width: 1400, height: 600 });
@@ -505,24 +505,34 @@ try {
     await page.waitForFunction(() => {
       const picture = document.querySelector('[data-dock-panel="preview"] [data-slot="dub-monitor-picture"]');
       const video = picture?.querySelector('video');
-      return ['setup', 'preview', 'transcript', 'timeline'].every((id) =>
+      return ['setup', 'cast', 'preview', 'transcript', 'review'].every((id) =>
         document.querySelector(`[data-dock-slot="${id}"]`)) &&
         picture && video && picture.clientHeight > 102 &&
         Math.abs(video.getBoundingClientRect().height - picture.clientHeight) <= 1;
     });
     await page.setViewportSize({ width: 1400, height: 900 });
     const box = async (id) => slot(id).boundingBox();
-    // A wide video starts with its picture across the top and the script below.
+    // A wide video starts with its picture across the top and the script below,
+    // the cast under setup and Review down the right.
     await page.waitForFunction(() => {
       const at = (id) => document.querySelector(`[data-dock-slot="${id}"]`)?.getBoundingClientRect();
-      return at('setup').right <= at('preview').left + 8 && at('preview').bottom <= at('transcript').top + 8;
+      return at('setup').right <= at('preview').left + 8 && at('preview').bottom <= at('transcript').top + 8 &&
+        at('cast').top >= at('setup').bottom - 8 && at('review').left >= at('transcript').right - 8;
     });
+    // Review lists what is left: a chosen line opens in the transcript.
+    const review = page.locator('[data-dock-panel="review"] [data-slot="dub-review"]');
+    await review.locator('[data-review-filter="unchecked"]').click();
+    await review.locator('[data-review-line]').nth(1).click();
+    await page.locator('[data-dock-panel="transcript"] [aria-current="true"]').first().waitFor();
+    // The cast is a panel of its own, so setup no longer has a Cast tab.
+    assert.equal(await page.locator('[data-dock-panel="setup"] [data-slot="dub-cast"]').count(), 0);
+    await page.locator('[data-dock-panel="cast"] [data-slot="dub-cast"]').waitFor();
     // A gutter resizes the panels on each side, from the keyboard too.
-    const before = await box('setup');
-    const gutter = slot('setup').locator('xpath=../following-sibling::*[@data-slot="dock-gutter"][1]');
+    const before = await box('review');
+    const gutter = slot('review').locator('xpath=../preceding-sibling::*[@data-slot="dock-gutter"][1]');
     await gutter.focus();
     await gutter.press('ArrowLeft');
-    assert(Math.abs((await box('setup')).width - (before.width - 16)) <= 3, 'the gutter steps the panels');
+    assert(Math.abs((await box('review')).width - (before.width + 16)) <= 3, 'the gutter steps the panels');
     // Dragging a panel by its header onto another panel's left edge puts it there.
     // The toolbar's own padding is header, not a control.
     const grab = await page.locator('[data-slot="dub-transcript-toolbar"]').boundingBox();
@@ -540,16 +550,16 @@ try {
     // The video kept playing state and its element: panels move, never remount.
     await page.locator('[data-dock-panel="preview"] video').waitFor();
     // Its centre trades places; Alt+Shift+Arrow moves a panel from the keyboard.
-    const timelineBox = await box('timeline');
+    const reviewBox = await box('review');
     const setupGrab = await page.locator('[data-dock-panel="setup"] [data-dock-handle] [role="status"]').boundingBox();
     await page.mouse.move(setupGrab.x + 4, setupGrab.y + setupGrab.height / 2);
     await page.mouse.down();
-    await page.mouse.move(timelineBox.x + timelineBox.width / 2, timelineBox.y + timelineBox.height / 2, { steps: 8 });
+    await page.mouse.move(reviewBox.x + reviewBox.width / 2, reviewBox.y + reviewBox.height / 2, { steps: 8 });
     await page.locator('[data-slot="dock-drop-zone"][data-drop="center"]').waitFor();
     await page.mouse.up();
     await page.waitForFunction(() => {
       const at = (id) => document.querySelector(`[data-dock-slot="${id}"]`)?.getBoundingClientRect();
-      return at('setup').top > at('preview').bottom - 8 && at('timeline').right <= at('transcript').left + 8;
+      return at('review').right <= at('transcript').left + 8 && at('setup').left >= at('preview').right - 8;
     });
     await page.locator('[data-slot="dub-transcript-toolbar"]').getByRole('button', { name: 'Paste Translation', exact: true }).focus();
     await page.keyboard.press('Alt+Shift+ArrowDown');
@@ -566,7 +576,7 @@ try {
     await page.waitForFunction(() => {
       const at = (id) => document.querySelector(`[data-dock-slot="${id}"]`)?.getBoundingClientRect();
       return at('setup').right <= at('preview').left + 8 && at('preview').bottom <= at('transcript').top + 8 &&
-        at('timeline').top >= at('transcript').bottom - 8;
+        at('review').left >= at('transcript').right - 8;
     });
     assert.equal(await page.getByRole('button', { name: 'Reset layout', exact: true }).count(), 0);
     assert.equal(await page.evaluate(() => localStorage.getItem('voicestudio.dub-dock.v1')), null);

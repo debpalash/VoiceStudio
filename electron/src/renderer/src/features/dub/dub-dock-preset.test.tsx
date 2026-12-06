@@ -23,22 +23,17 @@ it('reads wide videos as landscape and tall or square ones as portrait', () => {
 });
 
 it('stacks a wide picture over the script and stands a tall one beside it', () => {
-  const ids = ['setup', 'preview', 'transcript'];
+  const ids = ['setup', 'cast', 'preview', 'transcript', 'review'];
   expect(shape(dubPresetLayout('landscape', ids))).toEqual({
-    row: ['setup', { column: ['preview', 'transcript'] }],
+    row: [{ column: ['setup', 'cast'] }, { column: ['preview', 'transcript'] }, 'review'],
   });
   expect(shape(dubPresetLayout('portrait', ids))).toEqual({
-    row: ['setup', { row: ['preview', 'transcript'] }],
+    row: [{ column: ['setup', 'cast'] }, 'preview', { column: ['transcript', 'review'] }],
   });
-  // Every preset holds exactly the workspace's panels, a timeline included.
-  for (const preset of ['landscape', 'portrait'] as const) {
-    expect(panelIds(dubPresetLayout(preset, [...ids, 'timeline'])).sort()).toEqual([
-      'preview',
-      'setup',
-      'timeline',
-      'transcript',
-    ]);
-  }
+  // Every preset holds exactly the workspace's panels, whichever it has.
+  for (const panels of [ids, ['setup', 'preview', 'transcript']])
+    for (const preset of ['landscape', 'portrait'] as const)
+      expect(panelIds(dubPresetLayout(preset, panels)).sort()).toEqual([...panels].sort());
 });
 
 it('follows a new default until the user arranges their own layout', () => {
@@ -48,7 +43,7 @@ it('follows a new default until the user arranges their own layout', () => {
   preset = 'portrait';
   dock.refresh();
   expect(shape(dock.store.state.layout)).toEqual({
-    row: ['setup', { row: ['preview', 'transcript'] }],
+    row: ['setup', 'preview', 'transcript'],
   });
   const mine = dubPresetLayout('landscape', ids);
   dock.update(mine);

@@ -10,7 +10,7 @@ import { dubPresetLayout, useDubDockPreset, type DubDockPreset } from './dub-doc
 /** Wide enough for panels side by side; narrower windows keep the stacked editor. */
 export const DUB_DOCK_QUERY = '(min-width: 64rem)';
 
-const PANELS = ['setup', 'preview', 'transcript'] as const;
+const PANELS = ['setup', 'cast', 'preview', 'transcript', 'review'] as const;
 
 // Wide videos stack the picture over the script; tall ones stand beside it.
 let preset: DubDockPreset = 'landscape';
@@ -27,18 +27,22 @@ export function applyDubDockPreset(next: DubDockPreset) {
 
 /**
  * The Dubbing workspace as panels the user arranges: drag Project setup,
- * Preview or Transcript by its header to any side of
+ * Cast, Preview, Transcript or Review by its header to any side of
  * another panel or the window. A panel with nothing to show (no preview yet,
  * setup closed) steps aside and returns to its place.
  */
 export function DubDock({
   setup,
+  cast,
   preview,
   transcript,
+  review,
 }: {
   setup: { content: ReactNode; visible: boolean };
+  cast: { content: ReactNode; visible: boolean };
   preview: { content: ReactNode; visible: boolean };
   transcript: ReactNode;
+  review: { content: ReactNode; visible: boolean };
 }) {
   const { t } = useTranslation();
   const { layout } = useStore(dubDock.store);
@@ -49,6 +53,7 @@ export function DubDock({
       onLayout={dubDock.update}
       panels={[
         { id: 'setup', title: t('dub.project_setup'), min: 240, ...setup },
+        { id: 'cast', title: t('dub.cast'), min: 140, ...cast },
         { id: 'preview', title: t('dub.preview'), min: 200, ...preview },
         {
           id: 'transcript',
@@ -57,6 +62,7 @@ export function DubDock({
           content: transcript,
           visible: true,
         },
+        { id: 'review', title: t('dub.review_panel'), min: 200, ...review },
       ]}
     />
   );

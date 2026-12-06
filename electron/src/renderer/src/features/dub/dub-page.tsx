@@ -16,6 +16,11 @@ import { DubWorkflowSlot } from './dub-workflow-slot';
 import { DubScriptSlot } from './dub-script-slot';
 import { DubActionsSlot, DubTranslateSlot } from './dub-actions-slot';
 import { DubDock, DUB_DOCK_QUERY } from './dub-dock';
+import { DubCast } from './dub-cast-panel';
+import { DubReviewPanel } from './dub-review-panel';
+import { DubPanelHeader } from './dub-panel-header';
+import { ListChecksIcon, UsersIcon } from 'lucide-react';
+import { castSpeakers } from '@shared/utils/segments';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { resetForOpenedProject } from './dub-project-opened';
 
@@ -345,6 +350,22 @@ export function DubPage() {
       {docked ? (
         <DubDock
           setup={{ content: setupPanel, visible: true }}
+          cast={{
+            content: (
+              <section aria-label={t('dub.cast')} className="flex h-full min-h-0 flex-col">
+                <DubPanelHeader icon={UsersIcon} title={t('dub.cast')} />
+                <div className="studio-scrollbar min-h-0 flex-1 overflow-y-auto p-3">
+                  <DubCast
+                    session={session}
+                    profiles={profiles.data || []}
+                    locked={busy || Boolean(session.recovery)}
+                    guideRef={voiceGuide}
+                  />
+                </div>
+              </section>
+            ),
+            visible: castSpeakers(session.segments).length > 0,
+          }}
           preview={{ content: hasMonitor && <DubMonitor model={model} />, visible: hasMonitor }}
           transcript={
             <section
@@ -356,6 +377,20 @@ export function DubPage() {
               </div>
             </section>
           }
+          review={{
+            content: (
+              <section aria-label={t('dub.review_panel')} className="flex h-full min-h-0 flex-col">
+                <DubPanelHeader icon={ListChecksIcon} title={t('dub.review_panel')} />
+                <DubReviewPanel
+                  session={session}
+                  code={code}
+                  selectedId={selectedSegmentId}
+                  onOpen={openCueOptions}
+                />
+              </section>
+            ),
+            visible: session.segments.length > 0,
+          }}
         />
       ) : (
         <div className="flex min-h-0 flex-1 @max-[40rem]:flex-col">

@@ -16,26 +16,51 @@ export const presetForAspect = (aspect: number | undefined): DubDockPreset =>
     ? 'portrait'
     : 'landscape';
 
-/** Setup on the left; the picture and script arranged for the preset; the timeline, if any, along the bottom. */
+/**
+ * Setup with the cast under it on the left. A wide picture spans the middle
+ * above the script, with Review down the right; a tall one stands beside the
+ * script, with Review under it. Panels a workspace lacks are left out.
+ */
 export function dubPresetLayout(preset: DubDockPreset, ids: readonly string[]): DockNode {
-  const timeline = ids.includes('timeline');
-  const work =
-    preset === 'portrait'
-      ? timeline
-        ? split(
-            'column',
-            [split('row', [panel('preview'), panel('transcript')], [0.4, 0.6]), panel('timeline')],
-            [0.82, 0.18],
-          )
-        : split('row', [panel('preview'), panel('transcript')], [0.4, 0.6])
-      : timeline
-        ? split(
-            'column',
-            [panel('preview'), panel('transcript'), panel('timeline')],
-            [0.46, 0.38, 0.16],
-          )
-        : split('column', [panel('preview'), panel('transcript')], [0.5, 0.5]);
-  return split('row', [panel('setup'), work], [0.25, 0.75]);
+  const has = (id: string) => ids.includes(id);
+  const stack = (dir: 'row' | 'column', items: [string | DockNode, number][]): DockNode => {
+    const kept = items.filter(([item]) => typeof item !== 'string' || has(item));
+    const nodes = kept.map(([item]) => (typeof item === 'string' ? panel(item) : item));
+    return nodes.length === 1
+      ? nodes[0]
+      : split(
+          dir,
+          nodes,
+          kept.map(([, size]) => size),
+        );
+  };
+  const side = stack('column', [
+    ['setup', 0.6],
+    ['cast', 0.4],
+  ]);
+  if (preset === 'portrait')
+    return stack('row', [
+      [side, 0.26],
+      ['preview', 0.3],
+      [
+        stack('column', [
+          ['transcript', 0.66],
+          ['review', 0.34],
+        ]),
+        0.44,
+      ],
+    ]);
+  return stack('row', [
+    [side, 0.24],
+    [
+      stack('column', [
+        ['preview', 0.5],
+        ['transcript', 0.5],
+      ]),
+      0.54,
+    ],
+    ['review', 0.22],
+  ]);
 }
 
 /**

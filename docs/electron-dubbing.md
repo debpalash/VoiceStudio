@@ -977,10 +977,18 @@ prepare a new render. Each published mix refreshes the player even when it
 reuses all speech takes. Audio and subtitle-only projects use the audio player.
 Saved copies of the same source use the timing of the mix currently published
 for that source, including when another copy has rendered it again.
-Windows at least 64rem wide dock the workspace into three panels: Project
-setup, Preview and Transcript. The starting arrangement follows the video's
-shape: a wide video puts the picture across the top with the script below it, a
-tall or square one stands the picture in a column beside the script. Opening a
+Windows at least 64rem wide dock the workspace into five panels: Project
+setup, Cast, Preview, Transcript and Review. **Cast** holds the speaker-to-voice
+board that the stacked editor keeps as a setup tab. **Review** shows how many
+spoken lines are checked as a bar, then three icon tiles with counts: lines that
+need attention (the transcript notice's problems), lines not translated into the
+target language, and lines not yet checked. Its list starts on the first tile
+with anything in it; choosing a line opens it in the transcript and moves the
+playhead there, and an empty list says so. The starting arrangement follows the
+video's shape, with setup above the cast on the left: a wide video puts the
+picture across the top with the script below it and Review down the right, a
+tall or square one stands the picture in a column beside the script with Review
+under the script. Opening a
 video of the other shape switches it, until you arrange the panels yourself;
 **Reset layout** returns to it. Hovering a panel's header
 tints it; drag the header onto another panel's left, right, top or bottom edge
