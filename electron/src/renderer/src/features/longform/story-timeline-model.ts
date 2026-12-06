@@ -206,7 +206,7 @@ export function linesInFailedChapters(
   const current = new Map(lines.map((line) => [lineKey(line, voices), line]));
   // A line no longer in the script was rendered: count it as spoken text.
   const rendered = (keys ? keys.split(',') : []).map(
-    (key) => current.get(key) ?? { id: '', text: '.', profileId: null },
+    (key) => current.get(key) ?? { id: '', text: 'x', profileId: null },
   );
   const estimates = rendered.map((line) => estimateLineSeconds(line, globalSpeed));
   const groups = spokenChapters(rendered, estimates);
