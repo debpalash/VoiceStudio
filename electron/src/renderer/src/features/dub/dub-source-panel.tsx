@@ -23,7 +23,7 @@ import {
 } from './dub-input-selection';
 import { DubSourceFacts } from './dub-source-facts';
 import { DubSourceRow } from './dub-source-row';
-import { DubUrlForm, dubLinkMode } from './dub-url-form';
+import { DubUrlForm, dubLinkMode, useDubLinkProject } from './dub-url-form';
 
 export interface DubSourcePanelProps {
   session: DubSession;
@@ -66,6 +66,7 @@ export function DubSourcePanel({
     selected;
   const step = selected.step || 0;
   const [dragging, setDragging] = useState(false);
+  useDubLinkProject(session.jobId ?? '');
   const linkModeJob = useStore(dubLinkMode);
   const setLinkModeJob = (key: string | null) => dubLinkMode.setState(() => key);
   // A link form opened for one project closes once another project replaces it.

@@ -1,6 +1,6 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, renderHook, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { DubUrlForm, dubLinkDraft } from './dub-url-form';
+import { DubUrlForm, dubLinkDraft, dubLinkMode, useDubLinkProject } from './dub-url-form';
 
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 
@@ -33,4 +33,20 @@ it('starts empty for another project or source', () => {
   dubLinkDraft.setState((state) => ({ ...state, key: 'new:job', url: 'https://example.com/a' }));
   form('replace:other:');
   expect(screen.getByLabelText('dub.paste_url')).toHaveValue('');
+});
+
+it('drops a link abandoned in one project once another project opens', () => {
+  const project = renderHook(({ id }) => useDubLinkProject(id), { initialProps: { id: '' } });
+  dubLinkDraft.setState((state) => ({ ...state, key: 'new:', url: 'https://example.com/a' }));
+  dubLinkMode.setState(() => 'job:');
+  // A layout remount is the same project: the draft stays.
+  project.unmount();
+  const again = renderHook(({ id }) => useDubLinkProject(id), { initialProps: { id: '' } });
+  expect(dubLinkDraft.state.url).toBe('https://example.com/a');
+  // Importing a file instead opens a project; removing it goes back to blank.
+  again.rerender({ id: 'job' });
+  again.rerender({ id: '' });
+  form('new:');
+  expect(screen.getByLabelText('dub.paste_url')).toHaveValue('');
+  expect(dubLinkMode.state).toBeNull();
 });

@@ -1,4 +1,5 @@
 import { Store } from '@tanstack/store';
+import { useLayoutEffect } from 'react';
 import { useStore } from '@tanstack/react-store';
 import { useTranslation } from 'react-i18next';
 import { MAX_COOKIE_EXPORT_BYTES } from '@shared/utils/cookieExport';
@@ -24,6 +25,27 @@ const EMPTY: LinkDraft = { key: null, url: '', cookieError: false, fetchSubs: fa
  */
 export const dubLinkDraft = new Store<LinkDraft>(EMPTY);
 export const dubLinkMode = new Store<string | null>(null);
+
+// The project the stored link belongs to. Module-level, like the stores, so a
+// layout remount is not a project change but leaving the project is, even if
+// it happened while no source panel was mounted.
+let linkProject: string | undefined;
+
+/**
+ * Ends the stored link with its project: opening, importing or removing a
+ * project drops the earlier link, its cookie file and any open replacement
+ * form, so a later blank project never restores an abandoned attempt.
+ */
+export function useDubLinkProject(project: string) {
+  useLayoutEffect(() => {
+    if (linkProject === project) return;
+    if (linkProject !== undefined) {
+      dubLinkDraft.setState(() => EMPTY);
+      dubLinkMode.setState(() => null);
+    }
+    linkProject = project;
+  }, [project]);
+}
 
 /**
  * The link form. Its draft belongs to `draftKey` (the project and source it
