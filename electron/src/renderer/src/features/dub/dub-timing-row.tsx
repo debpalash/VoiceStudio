@@ -61,6 +61,7 @@ export function DubTimingRow({
   code,
   peaks,
   mediaDuration,
+  playbackRange,
   find,
   index,
   issueSeverities,
@@ -93,6 +94,8 @@ export function DubTimingRow({
   /** The source audio's loudness over `mediaDuration`, when it is known. */
   peaks?: readonly number[];
   mediaDuration?: number;
+  /** Where the previewed track plays this line, if it does. */
+  playbackRange?: { start: number; end: number };
   segment: DubSegment;
   /** Opens this line's text for editing in the list view. */
   onEdit: (id: string) => void;
@@ -234,7 +237,15 @@ export function DubTimingRow({
         {peaks && mediaDuration ? (
           <TimingWave peaks={peaks} start={start} end={end} duration={mediaDuration} />
         ) : null}
-        <TimingPlayhead source={playbackSource} start={segment.start} end={segment.end} />
+        {/* The playhead follows the line where the previewed track plays it (a
+            fitted dub moves lines); a line that track lacks shows none. */}
+        {playbackRange && (
+          <TimingPlayhead
+            source={playbackSource}
+            start={playbackRange.start}
+            end={playbackRange.end}
+          />
+        )}
         <button
           type="button"
           data-segment-id={segment.id}

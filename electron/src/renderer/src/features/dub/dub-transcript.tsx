@@ -516,6 +516,7 @@ export function DubTranscript({
                               index={index}
                               issueSeverities={issueSeverities}
                               playbackSource={playbackSource}
+                              playbackRange={cueRangeForTrack(preview, segment)}
                               previewDubSegment={previewDubSegment}
                               previewingSegmentId={previewingSegmentId}
                               readySpeechIds={readySpeechIds}

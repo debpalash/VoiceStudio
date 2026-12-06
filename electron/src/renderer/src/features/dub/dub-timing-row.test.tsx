@@ -136,3 +136,21 @@ it('lets a subtitle-only timeline grow past its last cue', async () => {
   fireEvent.pointerUp(edge('end'), { pointerId: 1 });
   expect(moveResizeDubSegment).toHaveBeenLastCalledWith('b', { start: 6, end: 12 }, 'end');
 });
+
+it('follows the line where the previewed track plays it, not its source times', async () => {
+  const { publishPlaybackClock, resetPlaybackClock } = await import('@/lib/audio/playback-clock');
+  const { act } = await import('@testing-library/react');
+  try {
+    // Source cue is 6–9s; the fitted dub plays it at 20–24s.
+    const { view, props } = row({ playbackRange: { start: 20, end: 24 } });
+    act(() => publishPlaybackClock('dub-preview', 7, 60));
+    expect(slot('timing-playhead')).toBeNull();
+    act(() => publishPlaybackClock('dub-preview', 22, 60));
+    expect(slot('timing-playhead')?.style.top).toBe('50%');
+    // A track that lacks the line shows no playhead at all.
+    view.rerender(<DubTimingRow {...props} playbackRange={undefined} />);
+    expect(slot('timing-playhead')).toBeNull();
+  } finally {
+    resetPlaybackClock('dub-preview');
+  }
+});
