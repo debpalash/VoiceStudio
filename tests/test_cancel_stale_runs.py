@@ -441,7 +441,9 @@ def test_unaccounted_short_search_remains_incomplete_after_bounded_rescan(monkey
     assert _main(module, api, monkeypatch) == 1
     assert set(api.cancelled) == set(range(1, 201))
     assert len(api.cancelled) == 200
-    assert len([path for _, path in api.requests if "/actions/runs?" in path and "status=queued" in path]) <= 10
+    for event in ("pull_request", "pull_request_target"):  # the rescan budget holds per searched event
+        assert len([path for _, path in api.requests
+                    if "/actions/runs?" in path and "status=queued" in path and f"event={event}&" in path]) <= 10
 
 
 @pytest.mark.parametrize("mode", [["--sweep"], ["--pr", "7"]])
@@ -820,3 +822,12 @@ def test_an_uncounted_pull_request_run_still_fails_the_sweep(monkeypatch: pytest
     api = FakeApi([_run(1)])
     api.unlisted = [_run(2)]
     assert _main(module, api, monkeypatch) == 1
+
+
+def test_an_incomplete_pull_request_search_still_cancels_target_runs(monkeypatch: pytest.MonkeyPatch) -> None:
+    """One event's discovery gap must not strand the other event's stale runs."""
+    module = _module()
+    api = FakeApi([_run(1, event="pull_request_target")])
+    api.unlisted = [_run(2)]  # pull_request: counted, never listed
+    assert _main(module, api, monkeypatch) == 1
+    assert api.cancelled == [1]

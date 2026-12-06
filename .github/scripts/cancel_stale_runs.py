@@ -376,10 +376,18 @@ def _pull_request_runs(call: ApiCall, repo: str) -> Iterator[Run]:
     Searching every event would count runs it never cancels: a run created
     moments ago (another scheduled sweep starting in the same minute) is in
     GitHub's `total_count` before the list returns it, and that gap would fail
-    the sweep as incomplete on most scheduled runs.
+    the sweep as incomplete on most scheduled runs. An incomplete search of one
+    event still lets the other's runs through, then fails the sweep; a deadline
+    stops it at once.
     """
+    incomplete: list[str] = []
     for event in sorted(PR_EVENTS):
-        yield from unfinished_runs(call, repo, event=event)
+        try:
+            yield from unfinished_runs(call, repo, event=event)
+        except IncompleteDiscovery as error:
+            incomplete.append(f"{event}: {error}")
+    if incomplete:
+        raise IncompleteDiscovery("; ".join(incomplete))
 
 
 def stale_in_repo(call: ApiCall, repo: str, exclude_run: int = 0) -> Iterator[Run]:
