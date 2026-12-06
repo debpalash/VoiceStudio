@@ -158,3 +158,20 @@
   min-height: 0;
   overflow-y: auto;
 }
+/* The track grows with the panel, so taller panels give speaker lanes room. */
+[data-dock-panel='timeline'] [data-slot='dub-timeline'] {
+  display: flex;
+  min-height: 100%;
+  flex-direction: column;
+  border-bottom: 0;
+}
+[data-dock-panel='timeline'] [data-slot='timeline-frame'],
+[data-dock-panel='timeline'] [data-slot='timeline-viewport'] {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+}
+[data-dock-panel='timeline'] [data-slot='timeline-viewport'] > [role='listbox'] {
+  flex: 1;
+  height: auto;
+}

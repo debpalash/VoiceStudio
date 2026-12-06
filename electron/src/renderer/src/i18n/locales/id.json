@@ -2737,7 +2737,15 @@
     "undo": "Membatalkan",
     "redo": "Ulangi",
     "timeline": "Lini masa segmen",
-    "overlap": "Tumpang tindih dengan segmen di sebelahnya — kedua dialog akan berbunyi bersamaan"
+    "overlap": "Tumpang tindih dengan segmen di sebelahnya — kedua dialog akan berbunyi bersamaan",
+    "fit_fits": "{{count}} pas",
+    "fit_tight": "{{count}} ketat",
+    "fit_over": "{{count}} kelebihan",
+    "fit_fits_cue": "pas",
+    "fit_tight_cue": "ketat",
+    "fit_over_cue": "kelebihan",
+    "fix_overflow": "Baris {{line}} kelebihan sekitar {{seconds}} dtk. Perbaiki",
+    "span": "{{seconds}} dtk"
   },
   "sharing": {
     "title": "Berbagi & Akses Jarak Jauh",

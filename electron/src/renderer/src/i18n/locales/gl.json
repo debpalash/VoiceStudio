@@ -2825,7 +2825,15 @@
     "undo": "Desfacer",
     "redo": "Refacer",
     "timeline": "Cronograma de segmentos",
-    "overlap": "Superpón un segmento adxacente; ambas liñas xogaranse xuntas"
+    "overlap": "Superpón un segmento adxacente; ambas liñas xogaranse xuntas",
+    "fit_fits": "{{count}} encaixan",
+    "fit_tight": "{{count}} xustas",
+    "fit_over": "{{count}} pásanse",
+    "fit_fits_cue": "encaixa",
+    "fit_tight_cue": "xusta",
+    "fit_over_cue": "pásase",
+    "fix_overflow": "A liña {{line}} pásase uns {{seconds}} s. Corrixir",
+    "span": "{{seconds}} s"
   },
   "sharing": {
     "title": "Uso compartido e acceso remoto",

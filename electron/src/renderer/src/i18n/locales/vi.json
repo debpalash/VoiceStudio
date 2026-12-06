@@ -2737,7 +2737,15 @@
     "undo": "Hoàn tác",
     "redo": "Làm lại",
     "timeline": "Dòng thời gian phân đoạn",
-    "overlap": "Chồng lấn phân đoạn liền kề — cả hai lời thoại sẽ phát cùng lúc"
+    "overlap": "Chồng lấn phân đoạn liền kề — cả hai lời thoại sẽ phát cùng lúc",
+    "fit_fits": "{{count}} vừa",
+    "fit_tight": "{{count}} sát",
+    "fit_over": "{{count}} tràn",
+    "fit_fits_cue": "vừa",
+    "fit_tight_cue": "sát",
+    "fit_over_cue": "tràn",
+    "fix_overflow": "Dòng {{line}} dài hơn khoảng {{seconds}} giây. Sửa",
+    "span": "{{seconds}} giây"
   },
   "sharing": {
     "title": "Chia sẻ & Truy cập từ xa",

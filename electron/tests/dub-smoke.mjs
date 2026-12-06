@@ -583,6 +583,14 @@ try {
   const timeline = page.getByRole('region', { name: 'Segment timeline', exact: true });
   await timeline.waitFor();
   assert.equal(await timeline.locator('[data-timeline-segment]').count(), 2);
+  // Each speaker has a lane with its name, under a ruler of round times.
+  assert.equal(await timeline.locator('[role="listbox"]').getAttribute('data-lanes'), '2');
+  const laneTops = await timeline.locator('[data-slot="timeline-lane-label"]').evaluateAll((labels) =>
+    labels.map((label) => label.getBoundingClientRect().top));
+  const cueTops = await timeline.locator('[data-timeline-segment]').evaluateAll((cues) =>
+    cues.map((cue) => cue.getBoundingClientRect().top));
+  assert(laneTops[1] - laneTops[0] > 12 && Math.abs(laneTops[1] - cueTops[1]) < 8, 'speakers sit in their own lanes');
+  assert((await timeline.locator('[data-slot="timeline-ruler"] span').count()) > 2);
   await timeline.locator('[data-timeline-segment]').first().press('Enter');
   await timeline.locator('[data-timeline-segment]').first().press('Control+ArrowRight');
   await segmentRows.first().locator('[data-segment-options-trigger]').click();

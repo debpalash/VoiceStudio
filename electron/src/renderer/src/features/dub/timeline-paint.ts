@@ -69,14 +69,28 @@ export function cueAtPoint(
     width,
     height,
     duration,
-  }: { x: number; y: number; width: number; height: number; duration: number },
+    lanes,
+  }: {
+    x: number;
+    y: number;
+    width: number;
+    height: number;
+    duration: number;
+    /** Speaker lanes: only cues in the lane under the point count. */
+    lanes?: { count: number; laneOf: ReadonlyMap<string, number> };
+  },
 ): number | null {
-  if (width <= 0 || y < CUE_INSET_PX || y > height - CUE_INSET_PX) return null;
+  const count = Math.max(1, lanes?.count ?? 1);
+  const laneHeight = height / count;
+  const lane = Math.min(count - 1, Math.max(0, Math.floor(y / laneHeight)));
+  const within = y - lane * laneHeight;
+  if (width <= 0 || within < CUE_INSET_PX || within > laneHeight - CUE_INSET_PX) return null;
   const time = (x / width) * duration;
   const tolerance = (HIT_PX / width) * duration;
   let best: number | null = null;
   let bestDistance = Infinity;
   for (let index = 0; index < segments.length; index += 1) {
+    if (count > 1 && (lanes?.laneOf.get(segments[index].id) ?? 0) !== lane) continue;
     const { start, end } = segments[index];
     const distance = time < start ? start - time : time > end ? time - end : 0;
     if (distance <= tolerance && distance < bestDistance) {
@@ -158,7 +172,7 @@ export function useTimelineWaveform({
         const middle = element.height / 2;
         const step = (element.width * (editDuration / duration)) / peaks.length;
         context.fillStyle = color;
-        context.globalAlpha = 0.28;
+        context.globalAlpha = 0.6;
         for (let index = 0; index < peaks.length; index += 1) {
           const amplitude = Math.min(1, Math.max(0.02, peaks[index])) * element.height * 0.42;
           context.fillRect(
@@ -197,7 +211,9 @@ export function usePaintedCues({
   overlaps,
   issues,
   ready,
+  lanes,
 }: {
+  lanes?: { count: number; laneOf: ReadonlyMap<string, number> };
   host: RefObject<HTMLElement | null>;
   viewport: RefObject<HTMLElement | null>;
   segments: readonly Span[];
@@ -271,6 +287,8 @@ export function usePaintedCues({
       for (const swatch of palette.current.children)
         colors[(swatch as HTMLElement).dataset.tone ?? ''] = getComputedStyle(swatch).color;
       const inset = CUE_INSET_PX * dpr;
+      const count = Math.max(1, lanes?.count ?? 1);
+      const laneHeight = element.height / count;
       for (const index of painted) {
         const segment = segments[index];
         // Same precedence as an element cue's classes: overlap, issue, ready, plain.
@@ -280,11 +298,12 @@ export function usePaintedCues({
         context.fillStyle = colors[tone] ?? colors.cue;
         const x = (segment.start / duration) * element.width;
         const w = ((segment.end - segment.start) / duration) * element.width;
-        context.fillRect(x, inset, Math.max(1, w), Math.max(1, element.height - inset * 2));
+        const top = (lanes?.laneOf.get(segment.id) ?? 0) * laneHeight;
+        context.fillRect(x, top + inset, Math.max(1, w), Math.max(1, laneHeight - inset * 2));
       }
     },
-    [duration, issues, overlaps, painted, ready, segments],
+    [duration, issues, lanes, overlaps, painted, ready, segments],
   );
 
-  return { canvas, palette, elementIndexes };
+  return { canvas, palette, elementIndexes, scrollLeft: scroll?.left ?? 0 };
 }

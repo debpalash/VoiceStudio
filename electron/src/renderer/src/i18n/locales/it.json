@@ -2739,7 +2739,15 @@
     "undo": "Annulla",
     "redo": "Rifare",
     "timeline": "Timeline dei segmenti",
-    "overlap": "Si sovrappone a un segmento adiacente — le due battute suoneranno insieme"
+    "overlap": "Si sovrappone a un segmento adiacente — le due battute suoneranno insieme",
+    "fit_fits": "{{count}} entrano",
+    "fit_tight": "{{count}} strette",
+    "fit_over": "{{count}} sforano",
+    "fit_fits_cue": "entra",
+    "fit_tight_cue": "stretta",
+    "fit_over_cue": "sfora",
+    "fix_overflow": "La riga {{line}} sfora di circa {{seconds}} s. Correggi",
+    "span": "{{seconds}} s"
   },
   "sharing": {
     "title": "Condivisione e accesso remoto",

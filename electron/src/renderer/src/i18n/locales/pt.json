@@ -2739,7 +2739,15 @@
     "undo": "Desfazer",
     "redo": "Refazer",
     "timeline": "Linha do tempo de segmentos",
-    "overlap": "Sobrepõe um segmento adjacente — as duas falas tocarão juntas"
+    "overlap": "Sobrepõe um segmento adjacente — as duas falas tocarão juntas",
+    "fit_fits": "{{count}} cabem",
+    "fit_tight": "{{count}} justas",
+    "fit_over": "{{count}} excedem",
+    "fit_fits_cue": "cabe",
+    "fit_tight_cue": "justa",
+    "fit_over_cue": "excede",
+    "fix_overflow": "A linha {{line}} excede cerca de {{seconds}} s. Corrigir",
+    "span": "{{seconds}} s"
   },
   "sharing": {
     "title": "Compartilhamento e acesso remoto",

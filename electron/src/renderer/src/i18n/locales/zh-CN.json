@@ -2733,7 +2733,15 @@
     "overlap": "与相邻片段重叠 — 两句台词将同时播放",
     "mergeNext": "与下一段合并",
     "more": "更多操作",
-    "split": "在光标处拆分"
+    "split": "在光标处拆分",
+    "fit_fits": "{{count}} 合适",
+    "fit_tight": "{{count}} 紧凑",
+    "fit_over": "{{count}} 超出",
+    "fit_fits_cue": "合适",
+    "fit_tight_cue": "紧凑",
+    "fit_over_cue": "超出",
+    "fix_overflow": "第 {{line}} 行约超出 {{seconds}} 秒。修复",
+    "span": "{{seconds}} 秒"
   },
   "sharing": {
     "title": "共享和远程访问",

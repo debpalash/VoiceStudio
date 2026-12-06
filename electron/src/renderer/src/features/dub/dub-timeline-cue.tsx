@@ -4,6 +4,8 @@ import type { FocusEvent, KeyboardEvent, PointerEvent, Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import type { DubSegment } from './dub-session';
+import { FIT_TONE } from './dub-timeline-overlays';
+import type { CueFit } from './timeline-lanes';
 
 const formatTime = (seconds: number) => formatTimestamp(seconds, { decimals: 1 });
 
@@ -35,7 +37,14 @@ export function DubTimelineCue({
   onPointerMove,
   onPointerUp,
   onPointerCancel,
+  lane = 0,
+  lanes = 1,
+  fit,
 }: {
+  /** The speaker row this cue sits in, of `lanes`. */
+  lane?: number;
+  lanes?: number;
+  fit?: CueFit | null;
   segment: DubSegment;
   index: number;
   total: number;
@@ -82,7 +91,7 @@ export function DubTimelineCue({
       role="option"
       tabIndex={tabbable ? 0 : -1}
       data-timeline-segment={segment.id}
-      aria-label={`${t('clone.text_label')} ${index + 1}, ${formatTime(segment.start)} - ${formatTime(segment.end)}`}
+      aria-label={`${t('clone.text_label')} ${index + 1}, ${formatTime(segment.start)} - ${formatTime(segment.end)}${fit ? `, ${t(`segmentEditing.fit_${fit.tone}_cue`)}` : ''}`}
       aria-selected={selected}
       aria-posinset={index + 1}
       aria-setsize={total}
@@ -96,7 +105,7 @@ export function DubTimelineCue({
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerCancel}
       className={cn(
-        'absolute inset-y-1 flex min-w-0 cursor-grab items-center overflow-hidden rounded-sm bg-primary/30 px-0 text-[10px] font-medium text-foreground outline-none transition-[box-shadow,background-color] active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-ring [@media(max-height:700px)]:top-1',
+        'absolute flex min-w-0 cursor-grab items-center overflow-hidden rounded-sm bg-primary/30 px-0 text-[10px] font-medium text-foreground outline-none transition-[box-shadow,background-color] active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-ring',
         selected && 'border-primary/70 bg-primary/35 shadow-sm',
         editing && 'ring-2 ring-primary ring-offset-1 ring-offset-background',
         ready && 'bg-primary/25',
@@ -107,8 +116,17 @@ export function DubTimelineCue({
       style={{
         left: `${(segment.start / duration) * 100}%`,
         width: `${((segment.end - segment.start) / duration) * 100}%`,
+        top: `calc(${(lane / lanes) * 100}% + 4px)`,
+        height: `calc(${100 / lanes}% - 8px)`,
       }}
     >
+      {fit && (
+        <span
+          aria-hidden="true"
+          data-fit={fit.tone}
+          className={cn('pointer-events-none absolute inset-x-0 top-0 h-0.5', FIT_TONE[fit.tone])}
+        />
+      )}
       {edge('start')}
       {pixels >= 18 && <span className="pointer-events-none truncate px-1">{index + 1}</span>}
       {selected && pixels > 60 && (

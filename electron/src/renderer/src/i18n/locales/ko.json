@@ -2737,7 +2737,15 @@
     "undo": "실행 취소",
     "redo": "다시 실행",
     "timeline": "세그먼트 타임라인",
-    "overlap": "인접 세그먼트와 겹칩니다 — 두 대사가 동시에 재생됩니다"
+    "overlap": "인접 세그먼트와 겹칩니다 — 두 대사가 동시에 재생됩니다",
+    "fit_fits": "맞음 {{count}}",
+    "fit_tight": "빠듯함 {{count}}",
+    "fit_over": "초과 {{count}}",
+    "fit_fits_cue": "맞음",
+    "fit_tight_cue": "빠듯함",
+    "fit_over_cue": "초과",
+    "fix_overflow": "{{line}}번째 줄이 약 {{seconds}}초 깁니다. 수정",
+    "span": "{{seconds}}초"
   },
   "sharing": {
     "title": "공유 및 원격 액세스",

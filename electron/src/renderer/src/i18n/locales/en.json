@@ -2825,7 +2825,15 @@
     "undo": "Undo",
     "redo": "Redo",
     "timeline": "Segment timeline",
-    "overlap": "Overlaps an adjacent segment — both lines will play together"
+    "overlap": "Overlaps an adjacent segment — both lines will play together",
+    "fit_fits": "{{count}} fit",
+    "fit_tight": "{{count}} tight",
+    "fit_over": "{{count}} overflow",
+    "fit_fits_cue": "fits",
+    "fit_tight_cue": "tight fit",
+    "fit_over_cue": "overflows",
+    "fix_overflow": "Line {{line}} runs about {{seconds}}s long. Fix it",
+    "span": "{{seconds}}s"
   },
   "sharing": {
     "title": "Sharing & Remote Access",

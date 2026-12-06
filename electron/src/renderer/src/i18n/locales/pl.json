@@ -2765,7 +2765,15 @@
     "undo": "Cofnij",
     "redo": "Powtórz",
     "timeline": "Oś czasu segmentów",
-    "overlap": "Nakłada się na sąsiedni segment — obie kwestie zagrają jednocześnie"
+    "overlap": "Nakłada się na sąsiedni segment — obie kwestie zagrają jednocześnie",
+    "fit_fits": "Mieszczą się: {{count}}",
+    "fit_tight": "Ciasne: {{count}}",
+    "fit_over": "Za długie: {{count}}",
+    "fit_fits_cue": "mieści się",
+    "fit_tight_cue": "ciasne",
+    "fit_over_cue": "za długie",
+    "fix_overflow": "Wiersz {{line}} jest o ok. {{seconds}} s za długi. Napraw",
+    "span": "{{seconds}} s"
   },
   "sharing": {
     "title": "Udostępnianie i dostęp zdalny",

@@ -1,4 +1,3 @@
-import { formatTimestamp } from '@shared/utils/timeFormat';
 import { TriangleAlertIcon, ZoomInIcon, ZoomOutIcon, MaximizeIcon } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -6,8 +5,6 @@ import {
   clampSegmentEdit,
   detectOverlaps,
   nearestOnset,
-  snapCandidates,
-  snapTime,
 } from '@shared/utils/timeline';
 import { Button } from '@/components/ui/button';
 import {
@@ -19,20 +16,17 @@ import type { DubSegment } from './dub-session';
 import { deleteDubSegment, moveResizeDubSegment } from './dub-session';
 import type { CueBounds } from './dub-cue-playback';
 import { DubTimelineCue } from './dub-timeline-cue';
+import { useTimelineDrag } from './use-timeline-drag';
 import { cueAtPoint, usePaintedCues, useTimelineWaveform } from './timeline-paint';
+import { cueFit, speakerLanes, type CueFit } from './timeline-lanes';
+import {
+  DragReadout,
+  FitSummary,
+  LaneLabels,
+  OverflowMarkers,
+  TimelineRuler,
+} from './dub-timeline-overlays';
 
-type Gesture = {
-  index: number;
-  id: string;
-  mode: 'start' | 'end' | 'move';
-  pointerId: number;
-  x: number;
-  secondsPerPixel: number;
-  start: number;
-  end: number;
-};
-
-const formatTime = (seconds: number) => formatTimestamp(seconds, { decimals: 1 });
 
 export function DubTimeline({
   segments,
@@ -53,7 +47,10 @@ export function DubTimeline({
   readyIds,
   auditionBlocked,
   issueSeverities,
+  onFixCue,
 }: {
+  /** Opens a line's fixes from its overflow marker. */
+  onFixCue?: (id: string) => void;
   readyIds?: ReadonlySet<string>;
   auditionBlocked?: string;
   issueSeverities?: ReadonlyMap<string, 'error' | 'warning'>;
@@ -86,13 +83,6 @@ export function DubTimeline({
   const [zoom, setZoom] = useState(1);
   const [timelineWidth, setTimelineWidth] = useState(1000);
   const segmentRefs = useRef(new Map<string, HTMLDivElement>());
-  const gesture = useRef<Gesture | null>(null);
-  const liveRef = useRef<{ id: string; start: number; end: number } | null>(null);
-  const [live, setLive] = useState<{
-    id: string;
-    start: number;
-    end: number;
-  } | null>(null);
   const [focusId, setFocusId] = useState<string | null>(selectedId || segments[0]?.id || null);
   const [editMode, setEditMode] = useState(false);
   const fitted = useMemo(() => {
@@ -114,16 +104,33 @@ export function DubTimeline({
   const editDuration = Number.isFinite(mediaDuration) && Number(mediaDuration) > 0
     ? Number(mediaDuration)
     : duration;
-  const effective = useMemo(
-    () =>
-      live
-        ? segments.map((segment) =>
-            segment.id === live.id ? { ...segment, start: live.start, end: live.end } : segment,
-          )
-        : segments,
-    [live, segments],
-  );
+  const { live, effective, begin, move, finish } = useTimelineDrag({
+    segments,
+    disabled,
+    duration,
+    editDuration,
+    timelineWidth,
+    host,
+    onsets,
+    playhead: playback.time,
+    onSelect,
+  });
   const overlaps = useMemo(() => detectOverlaps(effective), [effective]);
+  const speakers = useMemo(() => speakerLanes(segments), [segments]);
+  const lanes = useMemo(
+    () => ({ count: speakers.names.length, laneOf: speakers.laneOf }),
+    [speakers],
+  );
+  const fits = useMemo(() => {
+    const map = new Map<string, CueFit>();
+    for (const segment of segments) {
+      const fit = cueFit(segment);
+      if (fit) map.set(segment.id, fit);
+    }
+    return map;
+  }, [segments]);
+  const fitCounts = { fits: 0, tight: 0, over: 0 };
+  for (const fit of fits.values()) fitCounts[fit.tone] += 1;
   const painting = usePaintedCues({
     host,
     viewport,
@@ -134,6 +141,7 @@ export function DubTimeline({
     overlaps,
     issues: issueSeverities,
     ready: readyIds,
+    lanes,
   });
   const onsetCanvas = useTimelineWaveform({
     host,
@@ -154,6 +162,7 @@ export function DubTimeline({
       width: bounds.width,
       height: bounds.height,
       duration,
+      lanes,
     });
     return index == null ? null : effective[index];
   };
@@ -163,90 +172,29 @@ export function DubTimeline({
     setFocusId(selectedId || segments[0]?.id || null);
   }, [focusId, segments, selectedId]);
 
-  const begin = (event: React.PointerEvent<HTMLDivElement>, index: number) => {
-    const width = host.current?.clientWidth;
-    if (disabled || event.button !== 0 || !width) return;
-    if (((effective[index].end - effective[index].start) / duration) * timelineWidth < 16) return;
-    const segment = effective[index];
-    const mode =
-      (event.target as HTMLElement).dataset.edge === 'start'
-        ? 'start'
-        : (event.target as HTMLElement).dataset.edge === 'end'
-          ? 'end'
-          : 'move';
-    gesture.current = {
-      index,
-      id: segment.id,
-      mode,
-      pointerId: event.pointerId,
-      x: event.clientX,
-      secondsPerPixel: duration / width,
-      start: segment.start,
-      end: segment.end,
-    };
-    try {
-      event.currentTarget.setPointerCapture(event.pointerId);
-    } catch {
-      /* Pointer capture is absent in some embedded/test DOMs. */
-    }
-    onSelect(segment.id);
+  // While playing zoomed in, the view follows the playhead off either side.
+  useEffect(() => {
+    const element = viewport.current;
+    if (!element || zoom <= 1 || !(duration > 0)) return;
+    const x = (Math.min(playback.time, duration) / duration) * element.scrollWidth;
+    if (x < element.scrollLeft || x > element.scrollLeft + element.clientWidth)
+      element.scrollLeft = Math.max(0, x - element.clientWidth * 0.25);
+  }, [duration, playback.time, zoom]);
+
+  /** Zooms in on a cue, selects it and scrolls it to the middle of the view. */
+  const reveal = (id: string, level: number) => {
+    setZoom((current) => Math.max(current, level));
+    selectAndFocus(id);
+    requestAnimationFrame(() =>
+      segmentRefs.current.get(id)?.scrollIntoView({ block: 'nearest', inline: 'center' }),
+    );
   };
 
-  const move = (event: React.PointerEvent<HTMLDivElement>) => {
-    const active = gesture.current;
-    if (!active) return;
-    const delta = (event.clientX - active.x) * active.secondsPerPixel;
-    const proposed =
-      active.mode === 'move'
-        ? { start: active.start + delta, end: active.end + delta }
-        : active.mode === 'start'
-          ? { start: active.start + delta, end: active.end }
-          : { start: active.start, end: active.end + delta };
-    let snapped = proposed;
-    if (!event.altKey) {
-      const edge = active.mode === 'end' ? proposed.end : proposed.start;
-      const candidates = snapCandidates({
-        onsets,
-        prevEnd: segments[active.index - 1]?.end,
-        nextStart: segments[active.index + 1]?.start,
-        playhead: playback.time,
-        pxPerSec: 1 / active.secondsPerPixel,
-        t: edge,
-      });
-      const result = snapTime(edge, candidates, 8 * active.secondsPerPixel);
-      if (result.candidate != null) {
-        if (active.mode === 'move') {
-          const length = active.end - active.start;
-          snapped = { start: result.time, end: result.time + length };
-        } else if (active.mode === 'start') snapped = { ...proposed, start: result.time };
-        else snapped = { ...proposed, end: result.time };
-      }
-    }
-    const next = clampSegmentEdit(segments, active.index, active.mode, snapped, {
-      allowOverlap: event.altKey,
-      duration: editDuration,
-    });
-    liveRef.current = { id: active.id, ...next };
-    setLive(liveRef.current);
-  };
-
-  const finish = (event: React.PointerEvent<HTMLDivElement>, commit = true) => {
-    const active = gesture.current;
-    gesture.current = null;
-    const current = liveRef.current;
-    if (commit && active && current?.id === active.id)
-      moveResizeDubSegment(active.id, {
-        start: current.start,
-        end: current.end,
-      }, active.mode);
-    liveRef.current = null;
-    setLive(null);
-    try {
-      if (event.currentTarget.hasPointerCapture(event.pointerId))
-        event.currentTarget.releasePointerCapture(event.pointerId);
-    } catch {
-      /* Pointer capture is absent in some embedded/test DOMs. */
-    }
+  const nextOverflow = () => {
+    const over = segments.filter((segment) => fits.get(segment.id)?.tone === 'over');
+    const after = segments.findIndex((segment) => segment.id === selectedId);
+    const next = over.find((segment) => segments.indexOf(segment) > after) ?? over[0];
+    if (next) reveal(next.id, 4);
   };
 
   const selectAndFocus = (id: string) => {
@@ -326,12 +274,24 @@ export function DubTimeline({
   return (
     <section
       aria-label={t('segmentEditing.timeline')}
+      data-slot="dub-timeline"
       className="border-b border-border/50 bg-card/30 px-4 py-1.5"
     >
       <div data-dock-handle="" className="flex items-center justify-end gap-1">
         <h2 className="me-auto text-xs font-medium text-muted-foreground">
           {t('segmentEditing.timeline')}
         </h2>
+        {overlaps.size > 0 && (
+          <button
+            type="button"
+            className="me-2 flex items-center gap-1 text-[11px] text-destructive"
+            onClick={() => reveal([...overlaps][0], 16)}
+          >
+            <TriangleAlertIcon className="size-3" />
+            {t('segmentEditing.overlap')}
+          </button>
+        )}
+        <FitSummary counts={fitCounts} onNextOverflow={nextOverflow} />
         <Button
           size="icon-sm"
           variant="ghost"
@@ -359,10 +319,22 @@ export function DubTimeline({
           <MaximizeIcon />
         </Button>
       </div>
-      <div ref={viewport} className="overflow-x-auto rounded-lg [scrollbar-width:thin]">
+      <div data-slot="timeline-frame" className="relative">
+      <div
+        ref={viewport}
+        data-slot="timeline-viewport"
+        className="overflow-x-auto rounded-lg [scrollbar-width:thin]"
+      >
+        <div style={{ width: `${zoom * 100}%` }}>
+          <TimelineRuler duration={duration} width={timelineWidth} />
+        </div>
         <div
           ref={host}
-          style={{ width: `${zoom * 100}%` }}
+          style={{
+            width: `${zoom * 100}%`,
+            ...(lanes.count > 1 && { minHeight: `${lanes.count * 1.75}rem` }),
+          }}
+          data-lanes={lanes.count}
           role="listbox"
           aria-label={t('segmentEditing.timeline')}
           aria-orientation="horizontal"
@@ -387,6 +359,7 @@ export function DubTimeline({
           }}
           className="relative h-12 touch-none overflow-hidden rounded-lg border border-border/50 bg-muted/20 [background-image:repeating-linear-gradient(90deg,transparent_0,transparent_calc(10%_-_1px),color-mix(in_oklch,var(--border),transparent_55%)_10%)] [@media(max-height:700px)]:h-9"
         >
+          <LaneLabels names={speakers.names} scrollLeft={painting.scrollLeft} />
           <canvas
             ref={onsetCanvas}
             aria-hidden="true"
@@ -464,31 +437,26 @@ export function DubTimeline({
                 onPointerMove={move}
                 onPointerUp={finish}
                 onPointerCancel={(event) => finish(event, false)}
+                lane={lanes.laneOf.get(segment.id) ?? 0}
+                lanes={lanes.count}
+                fit={fits.get(segment.id)}
               />
             );
           })}
+          <OverflowMarkers
+            segments={effective}
+            fits={fits}
+            duration={duration}
+            laneOf={lanes.laneOf}
+            lanes={lanes.count}
+            onFix={(segment) => {
+              selectAndFocus(segment.id);
+              onFixCue?.(segment.id);
+            }}
+          />
+          <DragReadout live={live} duration={duration} />
         </div>
       </div>
-      <div className="mt-1 flex items-center justify-between font-mono text-[10px] text-muted-foreground tabular-nums">
-        <span>0:00.0</span>
-        {overlaps.size > 0 && (
-          <button
-            type="button"
-            className="flex items-center gap-1 text-destructive text-left"
-            onClick={() => {
-              const id = [...overlaps][0];
-              setZoom(16);
-              selectAndFocus(id);
-              requestAnimationFrame(() =>
-                segmentRefs.current.get(id)?.scrollIntoView({ block: 'nearest', inline: 'center' }),
-              );
-            }}
-          >
-            <TriangleAlertIcon className="size-3" />
-            {t('segmentEditing.overlap')}
-          </button>
-        )}
-        <span>{formatTime(duration)}</span>
       </div>
     </section>
   );

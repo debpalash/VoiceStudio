@@ -2737,7 +2737,15 @@
     "undo": "Ångra",
     "redo": "Gör om",
     "timeline": "Segmenttidslinje",
-    "overlap": "Överlappar ett intilliggande segment — båda replikerna spelas samtidigt"
+    "overlap": "Överlappar ett intilliggande segment — båda replikerna spelas samtidigt",
+    "fit_fits": "{{count}} passar",
+    "fit_tight": "{{count}} snäva",
+    "fit_over": "{{count}} för långa",
+    "fit_fits_cue": "passar",
+    "fit_tight_cue": "snäv",
+    "fit_over_cue": "för lång",
+    "fix_overflow": "Rad {{line}} är cirka {{seconds}} s för lång. Åtgärda",
+    "span": "{{seconds}} s"
   },
   "sharing": {
     "title": "Delning och fjärråtkomst",

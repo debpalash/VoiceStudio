@@ -2739,7 +2739,15 @@
     "undo": "Annuler",
     "redo": "Refaire",
     "timeline": "Chronologie des segments",
-    "overlap": "Chevauche un segment adjacent — les deux répliques joueront ensemble"
+    "overlap": "Chevauche un segment adjacent — les deux répliques joueront ensemble",
+    "fit_fits": "{{count}} tiennent",
+    "fit_tight": "{{count}} serrées",
+    "fit_over": "{{count}} débordent",
+    "fit_fits_cue": "tient",
+    "fit_tight_cue": "serrée",
+    "fit_over_cue": "déborde",
+    "fix_overflow": "La ligne {{line}} déborde d’environ {{seconds}} s. Corriger",
+    "span": "{{seconds}} s"
   },
   "sharing": {
     "title": "Partage et accès à distance",

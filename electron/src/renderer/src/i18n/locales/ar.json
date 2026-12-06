@@ -2793,7 +2793,15 @@
     "undo": "تراجع",
     "redo": "إعادة",
     "timeline": "الخط الزمني للمقاطع",
-    "overlap": "يتداخل مع مقطع مجاور — سيُشغَّل السطران معًا"
+    "overlap": "يتداخل مع مقطع مجاور — سيُشغَّل السطران معًا",
+    "fit_fits": "{{count}} مناسب",
+    "fit_tight": "{{count}} ضيق",
+    "fit_over": "{{count}} يتجاوز",
+    "fit_fits_cue": "مناسب",
+    "fit_tight_cue": "ضيق",
+    "fit_over_cue": "يتجاوز",
+    "fix_overflow": "السطر {{line}} أطول بنحو {{seconds}} ث. أصلحه",
+    "span": "{{seconds}} ث"
   },
   "sharing": {
     "title": "المشاركة والوصول عن بعد",

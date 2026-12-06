@@ -2737,7 +2737,15 @@
     "undo": "Rückgängig machen",
     "redo": "Wiederholen",
     "timeline": "Segment-Zeitleiste",
-    "overlap": "Überlappt ein benachbartes Segment — beide Zeilen werden zusammen abgespielt"
+    "overlap": "Überlappt ein benachbartes Segment — beide Zeilen werden zusammen abgespielt",
+    "fit_fits": "{{count}} passen",
+    "fit_tight": "{{count}} knapp",
+    "fit_over": "{{count}} zu lang",
+    "fit_fits_cue": "passt",
+    "fit_tight_cue": "knapp",
+    "fit_over_cue": "zu lang",
+    "fix_overflow": "Zeile {{line}} ist etwa {{seconds}} s zu lang. Beheben",
+    "span": "{{seconds}} s"
   },
   "sharing": {
     "title": "Teilen und Fernzugriff",

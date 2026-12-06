@@ -220,6 +220,7 @@ export function DubPage() {
         auditionBlocked={regenerationBlock}
         issueSeverities={issueSeverities}
         onPreviewSegment={(segment) => void previewDubSegment(segment)}
+        onFixCue={openCueOptions}
       />
     </div>
   );

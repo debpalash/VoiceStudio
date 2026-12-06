@@ -743,6 +743,19 @@ horizontally. Tiny overview bars cannot be accidentally dragged or resized. Clic
 an overlap warning to zoom to the first affected segment. Nested overlaps are
 included in detection; simultaneous speakers are not automatically shifted apart.
 
+The timeline gives each speaker its own lane, named at its left edge, so
+who talks when and where voices overlap read at a glance. A ruler of round times
+runs above the source waveform, and the playhead follows playback when zoomed
+in; click the track to seek. Drag a cue's body to move it or an edge to trim it
+(it snaps to speech starts, neighbouring cues and the playhead; hold Alt to place
+freely), and the cue's start, end and length show while you drag. A stripe on
+each cue shows how its dubbed speech fits: green fits, amber is tight (or fits
+only by stretching the picture or slowing the audio), red overflows, measured
+once a take exists and estimated before. An overflowing line also gets a
+hatched tail as long as the overrun; click it to open that line's fixes. The
+counts beside the zoom buttons summarise the fits, and the overflow count jumps
+to the next overflowing line.
+
 After transcription, repeated chunk context is removed only when at least three
 matching words form a substantial prefix at matching timestamps for the same
 speaker. New words beyond that context remain. Stale segment boundaries are aligned

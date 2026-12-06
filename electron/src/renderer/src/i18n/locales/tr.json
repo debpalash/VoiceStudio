@@ -2737,7 +2737,15 @@
     "undo": "Geri al",
     "redo": "Yinele",
     "timeline": "Segment zaman çizelgesi",
-    "overlap": "Bitişik bir segmentle çakışıyor — iki replik birlikte çalınacak"
+    "overlap": "Bitişik bir segmentle çakışıyor — iki replik birlikte çalınacak",
+    "fit_fits": "{{count}} sığıyor",
+    "fit_tight": "{{count}} sıkışık",
+    "fit_over": "{{count}} taşıyor",
+    "fit_fits_cue": "sığıyor",
+    "fit_tight_cue": "sıkışık",
+    "fit_over_cue": "taşıyor",
+    "fix_overflow": "{{line}}. satır yaklaşık {{seconds}} sn uzun. Düzelt",
+    "span": "{{seconds}} sn"
   },
   "sharing": {
     "title": "Paylaşım ve Uzaktan Erişim",

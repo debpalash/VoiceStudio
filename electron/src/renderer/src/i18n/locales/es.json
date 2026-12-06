@@ -2739,7 +2739,15 @@
     "undo": "Deshacer",
     "redo": "Rehacer",
     "timeline": "Línea de tiempo de segmentos",
-    "overlap": "Se solapa con un segmento adyacente — ambas líneas sonarán a la vez"
+    "overlap": "Se solapa con un segmento adyacente — ambas líneas sonarán a la vez",
+    "fit_fits": "{{count}} encajan",
+    "fit_tight": "{{count}} justas",
+    "fit_over": "{{count}} se pasan",
+    "fit_fits_cue": "encaja",
+    "fit_tight_cue": "justa",
+    "fit_over_cue": "se pasa",
+    "fix_overflow": "La línea {{line}} se pasa unos {{seconds}} s. Corregir",
+    "span": "{{seconds}} s"
   },
   "sharing": {
     "title": "Compartir y acceso remoto",

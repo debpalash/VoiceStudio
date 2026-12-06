@@ -2737,7 +2737,15 @@
     "undo": "Ongedaan maken",
     "redo": "Opnieuw uitvoeren",
     "timeline": "Segmenttijdlijn",
-    "overlap": "Overlapt een aangrenzend segment — beide regels klinken tegelijk"
+    "overlap": "Overlapt een aangrenzend segment — beide regels klinken tegelijk",
+    "fit_fits": "{{count}} passen",
+    "fit_tight": "{{count}} krap",
+    "fit_over": "{{count}} te lang",
+    "fit_fits_cue": "past",
+    "fit_tight_cue": "krap",
+    "fit_over_cue": "te lang",
+    "fix_overflow": "Regel {{line}} is ongeveer {{seconds}} s te lang. Oplossen",
+    "span": "{{seconds}} s"
   },
   "sharing": {
     "title": "Delen en externe toegang",

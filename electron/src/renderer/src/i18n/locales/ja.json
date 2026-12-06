@@ -2737,7 +2737,15 @@
     "undo": "元に戻す",
     "redo": "やり直し",
     "timeline": "セグメントタイムライン",
-    "overlap": "隣のセグメントと重なっています — 両方のセリフが同時に再生されます"
+    "overlap": "隣のセグメントと重なっています — 両方のセリフが同時に再生されます",
+    "fit_fits": "収まる {{count}}",
+    "fit_tight": "ぎりぎり {{count}}",
+    "fit_over": "はみ出す {{count}}",
+    "fit_fits_cue": "収まる",
+    "fit_tight_cue": "ぎりぎり",
+    "fit_over_cue": "はみ出す",
+    "fix_overflow": "{{line}} 行目が約 {{seconds}} 秒はみ出しています。修正",
+    "span": "{{seconds}} 秒"
   },
   "sharing": {
     "title": "共有とリモートアクセス",
