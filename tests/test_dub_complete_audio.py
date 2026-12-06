@@ -922,7 +922,9 @@ def test_cold_engine_probe_runs_off_the_dubbing_event_loop(monkeypatch):
 
     monkeypatch.setattr(tts_backend, 'active_backend_id', lambda: 'omnivoice')
     monkeypatch.setattr(tts_backend, 'ensure_engine_licence', lambda cls: None)
-    monkeypatch.setattr(tts_backend.OmniVoiceBackend, 'is_available', staticmethod(unavailable))
+    # 'omnivoice' resolves to a host-specific subclass (e.g. the MPS subprocess
+    # backend on Apple Silicon), so patch whichever class the resolver returns.
+    monkeypatch.setattr(tts_backend.get_backend_class('omnivoice'), 'is_available', staticmethod(unavailable))
     with pytest.raises(ValueError, match='test engine unavailable'):
         asyncio.run(tts_backend.resolve_generation_backend(require_cloning=True))
     assert len(probe_threads) == 1
