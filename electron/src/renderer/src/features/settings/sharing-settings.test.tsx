@@ -166,3 +166,20 @@ it('shows the dev UI port and hides it for the packaged app', async () => {
   expect(await screen.findByText('sharing.backend_port')).toBeInTheDocument();
   expect(screen.queryByText('sharing.ui_port')).not.toBeInTheDocument();
 });
+
+it('keeps auto-enable on startup off by default and persists a toggle', async () => {
+  renderSettings();
+  const lan = await screen.findByRole('switch', { name: 'sharing.auto_lan' });
+  const ts = await screen.findByRole('switch', { name: 'sharing.auto_tailscale' });
+  await waitFor(() => expect(lan).toBeEnabled());
+  expect(lan).not.toBeChecked();
+  expect(ts).not.toBeChecked();
+
+  fireEvent.click(lan);
+  await waitFor(() =>
+    expect(mock.api).toHaveBeenCalledWith('/api/settings/sharing/auto', {
+      method: 'PUT',
+      body: JSON.stringify({ lan: true }),
+    }),
+  );
+});

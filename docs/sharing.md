@@ -110,6 +110,10 @@ If you have [Tailscale](https://tailscale.com/download) installed and signed in,
 
 Tailscale proxies the loopback backend directly, so — like LAN sharing — it never restarts the backend or drops the loaded model.
 
+## Auto-enable on startup (opt-in)
+
+VoiceStudio always starts loopback-only. If you run it on a dedicated machine, turn on **Auto-enable Local network sharing on startup** and/or **Auto-enable Tailscale serve on startup** in **Settings → Sharing & Remote Access**. Both are **off by default** and saved in `prefs.json` (`sharing.auto_enable_lan`, `sharing.auto_enable_tailscale`). When on, VoiceStudio runs the same Enable action once startup finishes. This is best-effort: if it fails (no free port, Tailscale not signed in), the reason is written to the backend log and VoiceStudio stays loopback-only. Turning sharing on this way exposes the machine on every launch, so enable it only on networks you trust.
+
 ## Notes
 - Both paths leave the running model and in-flight jobs **completely untouched**.
 - Open shared or remote VoiceStudio by IP address, `localhost`, this machine's host name, its Tailscale name or a container host alias such as `host.docker.internal`. Any other host name (for example a reverse proxy domain) needs a valid API key or admin session, or an `OMNIVOICE_ALLOWED_HOSTS` entry; see [API authentication](api-auth.md#requests-from-other-websites-and-host-names).

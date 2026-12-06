@@ -1020,6 +1020,10 @@ async def _deferred_startup(app: FastAPI) -> None:
         _disarm_startup_watchdog()
         _startup_progress.mark_ready()
         logger.info("Deferred startup complete — all routes live.")
+        # Opt-in sharing (default off); best-effort, never blocks or fails startup.
+        from services import auto_share
+
+        app.state.auto_share_task = asyncio.create_task(auto_share.apply(app))
     except asyncio.CancelledError:
         raise
     except BaseException as exc:  # noqa: BLE001 — must convert to process death

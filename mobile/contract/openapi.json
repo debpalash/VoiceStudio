@@ -6268,6 +6268,36 @@
     "title": "_AnalyticsBody",
     "type": "object"
    },
+   "_AutoShareBody": {
+    "properties": {
+     "lan": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Auto-enable Local network sharing on startup",
+      "title": "Lan"
+     },
+     "tailscale": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Auto-enable Tailscale serve on startup",
+      "title": "Tailscale"
+     }
+    },
+    "title": "_AutoShareBody",
+    "type": "object"
+   },
    "_BindingBody": {
     "properties": {
      "client_id": {
@@ -10040,6 +10070,63 @@
      }
     },
     "summary": "Set Performance Profile",
+    "tags": [
+     "settings"
+    ]
+   }
+  },
+  "/api/settings/sharing/auto": {
+   "get": {
+    "description": "Both default off: loopback-only stays the default posture.",
+    "operationId": "get_auto_share_api_settings_sharing_auto_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Auto Share",
+    "tags": [
+     "settings"
+    ]
+   },
+   "put": {
+    "operationId": "set_auto_share_api_settings_sharing_auto_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/_AutoShareBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Set Auto Share",
     "tags": [
      "settings"
     ]

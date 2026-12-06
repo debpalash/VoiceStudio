@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
 import { getBridge } from '@/components/bridge';
 import { apiJson, describeError } from '@/lib/api/client';
 import { SettingsRow, SettingsSection } from './settings-layout';
@@ -56,6 +57,43 @@ function post<T>(path: string, body?: unknown): Promise<T> {
     method: 'POST',
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
+}
+
+interface AutoShare {
+  lan: boolean;
+  tailscale: boolean;
+}
+
+// Opt-in, default off: the backend stays loopback-only unless a toggle is on.
+function AutoShareRow({ field }: { field: keyof AutoShare }) {
+  const { t } = useTranslation();
+  const client = useQueryClient();
+  const query = useQuery({
+    queryKey: ['auto-share'],
+    queryFn: ({ signal }) => apiJson<AutoShare>('/api/settings/sharing/auto', { signal }),
+  });
+  const [busy, setBusy] = useState(false);
+  const label = field === 'lan' ? t('sharing.auto_lan') : t('sharing.auto_tailscale');
+  const help = field === 'lan' ? t('sharing.auto_lan_help') : t('sharing.auto_tailscale_help');
+  return (
+    <SettingsRow id={`sharing-auto-${field}`} title={label} descriptionOnDemand description={help}>
+      <Switch
+        aria-label={label}
+        checked={query.data?.[field] === true}
+        disabled={busy || query.isPending}
+        onCheckedChange={(value) => {
+          setBusy(true);
+          apiJson<AutoShare>('/api/settings/sharing/auto', {
+            method: 'PUT',
+            body: JSON.stringify({ [field]: value }),
+          })
+            .then((saved) => client.setQueryData(['auto-share'], saved))
+            .catch((error) => toast.error(describeError(error)))
+            .finally(() => setBusy(false));
+        }}
+      />
+    </SettingsRow>
+  );
 }
 
 function ExternalAction({ url, label }: { url: string; label: string }) {
@@ -265,6 +303,7 @@ export function SharingSettings() {
             </Button>
           )}
         </SettingsRow>
+        <AutoShareRow field="lan" />
         {state?.enabled && (
           <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,14rem),1fr))] gap-2 p-3.5">
             {state.lan_addresses.length === 0 && (
@@ -423,6 +462,7 @@ export function SharingSettings() {
             </Button>
           )}
         </SettingsRow>
+        <AutoShareRow field="tailscale" />
         {tailscaleUrl && (
           <div className="flex flex-wrap items-center gap-2 px-4 py-3">
             <code className="min-w-0 flex-1 break-all rounded-md bg-muted px-2 py-1 text-xs">

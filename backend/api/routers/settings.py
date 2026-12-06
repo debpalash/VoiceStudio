@@ -289,6 +289,38 @@ def set_gguf_resident(body: _GgufResidentBody):
     return _gguf_resident_state()
 
 
+# ── Sharing: opt-in auto-enable on startup ────────────────────────────────
+
+
+class _AutoShareBody(BaseModel):
+    lan: bool | None = Field(None, description="Auto-enable Local network sharing on startup")
+    tailscale: bool | None = Field(None, description="Auto-enable Tailscale serve on startup")
+
+
+@router.get("/sharing/auto")
+def get_auto_share():
+    """Both default off: loopback-only stays the default posture."""
+    from services import auto_share
+
+    return auto_share.settings()
+
+
+@router.put("/sharing/auto")
+def set_auto_share(body: _AutoShareBody):
+    from core import prefs
+    from services import auto_share
+
+    try:
+        if body.lan is not None:
+            prefs.set_(auto_share.LAN_PREF, body.lan)
+        if body.tailscale is not None:
+            prefs.set_(auto_share.TAILSCALE_PREF, body.tailscale)
+    except Exception:
+        logger.exception("set_auto_share failed")
+        raise HTTPException(status_code=500, detail="Failed to persist setting")
+    return auto_share.settings()
+
+
 # ── Pause fill: digital silence or room tone (#3611) ──────────────────────
 
 
