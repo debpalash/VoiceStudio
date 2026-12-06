@@ -103,11 +103,40 @@ function lineKey(line: Line, voices?: VoiceContext) {
   return (hash >>> 0).toString(36);
 }
 
-const KEY_PREFIX = 'story-timing:v3:';
+const KEY_PREFIX = 'story-timing:v4:';
+/** Keys saved before v4 do not record which lines were headings or silent. */
+const LEGACY_PREFIX = 'story-timing:v3:';
 
-/** Ends the key of a line with nothing to say, so a render remembers that after
- *  the line is edited or deleted. */
+/** Ends the key of a line with nothing to say, and of a chapter heading, so a
+ *  render remembers what each line was after it is edited or deleted. */
 const SILENT_MARK = '~';
+const HEADING_MARK = '#';
+
+/** A line key without its kind mark. */
+const bareKey = (key: string) =>
+  key.endsWith(SILENT_MARK) || key.endsWith(HEADING_MARK) ? key.slice(0, -1) : key;
+
+/** A saved key's parts, or null when it is from before keys existed. */
+function parseKey(renderKey: string) {
+  const legacy = renderKey.startsWith(LEGACY_PREFIX);
+  if (!legacy && !renderKey.startsWith(KEY_PREFIX)) return null;
+  const [speed = '', language = '', keys = ''] = renderKey
+    .slice((legacy ? LEGACY_PREFIX : KEY_PREFIX).length)
+    .split(':');
+  return { legacy, speed, language, keys: keys ? keys.split(',') : [] };
+}
+
+/** Whether two saved keys describe the same script, whatever version saved them. */
+function sameTimingKey(a: string, b: string) {
+  const [x, y] = [parseKey(a), parseKey(b)];
+  return (
+    !!x &&
+    !!y &&
+    x.speed === y.speed &&
+    x.language === y.language &&
+    x.keys.map(bareKey).join(',') === y.keys.map(bareKey).join(',')
+  );
+}
 
 /**
  * A fingerprint of everything that sets the timing: book speed, then each
@@ -124,7 +153,8 @@ export function storyTimingKey(lines: Line[], globalSpeed: number, voices?: Voic
     ':' +
     lines
       .map((line) => {
-        const silent = !isChapterLine(line.text) && estimateLineSeconds(line, 1) === 0;
+        if (isChapterLine(line.text)) return lineKey(line, voices) + HEADING_MARK;
+        const silent = estimateLineSeconds(line, 1) === 0;
         return lineKey(line, voices) + (silent ? SILENT_MARK : '');
       })
       .join(',')
@@ -144,11 +174,12 @@ export function linesChangedSinceRender(
   voices?: VoiceContext,
 ) {
   const changed = new Set<string>();
-  if (!renderKey.startsWith(KEY_PREFIX)) return changed;
-  const [speed, language, keys = ''] = renderKey.slice(KEY_PREFIX.length).split(':');
-  const rendered = new Set(keys ? keys.split(',').map((key) => key.replace(SILENT_MARK, '')) : []);
+  const parsed = parseKey(renderKey);
+  if (!parsed) return changed;
+  const rendered = new Set(parsed.keys.map(bareKey));
   const sameWhole =
-    speed === String(globalSpeed) && language === encodeURIComponent(voices?.language ?? '');
+    parsed.speed === String(globalSpeed) &&
+    parsed.language === encodeURIComponent(voices?.language ?? '');
   for (const line of lines) {
     if (isChapterLine(line.text)) continue;
     if (!sameWhole || !rendered.has(lineKey(line, voices))) changed.add(line.id);
@@ -198,8 +229,9 @@ function spokenChapters(lines: Line[], estimates: number[]) {
  * audio. Chapters are rebuilt from the render's own key, which lists every line
  * it was made from in order, so a line keeps the chapter it was rendered in
  * when it moves. Lines edited or added since are not in the key (they show as
- * changed instead). When the rebuilt chapters do not match the render's, as
- * after a heading was edited or removed, it is unknown, and none are marked.
+ * changed instead). When the chapters cannot be rebuilt (a key saved before
+ * line kinds were recorded, missing a line) or do not match the render's, it
+ * is unknown, and none are marked.
  */
 export function linesInFailedChapters(
   lines: Line[],
@@ -210,20 +242,24 @@ export function linesInFailedChapters(
 ) {
   const failed = new Set<string>();
   if (!chapters?.some((chapter) => chapter.status === 'failed')) return failed;
-  if (!renderKey.startsWith(KEY_PREFIX)) return failed;
-  const keys = renderKey.slice(KEY_PREFIX.length).split(':')[2] ?? '';
+  const parsed = parseKey(renderKey);
+  if (!parsed) return failed;
   const current = new Map(lines.map((line) => [lineKey(line, voices), line]));
-  // A line no longer in the script still counts as it did in the render.
-  const rendered = (keys ? keys.split(',') : []).map((key) => {
-    const silent = key.endsWith(SILENT_MARK);
-    return (
-      current.get(silent ? key.slice(0, -1) : key) ?? {
+  const rendered: Line[] = [];
+  for (const key of parsed.keys) {
+    const line = current.get(bareKey(key));
+    if (line) rendered.push(line);
+    // An older key does not say whether a line no longer in the script was a
+    // heading, so the chapters cannot be rebuilt.
+    else if (parsed.legacy) return failed;
+    // Otherwise the line still counts as it did in the render.
+    else
+      rendered.push({
         id: '',
-        text: silent ? '' : 'x',
+        text: key.endsWith(HEADING_MARK) ? '# x' : key.endsWith(SILENT_MARK) ? '' : 'x',
         profileId: null,
-      }
-    );
-  });
+      });
+  }
   const estimates = rendered.map((line) => estimateLineSeconds(line, globalSpeed));
   const groups = spokenChapters(rendered, estimates);
   if (groups.length !== chapters.length) return failed;
@@ -258,9 +294,7 @@ export function storyTimeline(
   // it matches, so only a matching key lets real durations in.
   const sameScript =
     !!render?.script &&
-    // Renders saved before silent lines were marked have the same lines.
-    render.script.replaceAll(SILENT_MARK, '') ===
-      storyTimingKey(lines, globalSpeed, render.voices).replaceAll(SILENT_MARK, '');
+    sameTimingKey(render.script, storyTimingKey(lines, globalSpeed, render.voices));
   const chapters = sameScript ? (render?.chapters ?? []) : [];
   // A failed chapter is missing from the audio: its lines take no time.
   const failed = chapters.map((chapter) => chapter.status === 'failed');
