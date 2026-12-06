@@ -336,3 +336,9 @@ def test_longform_never_sends_bare_punctuation_to_the_engine_4630(text):
 
     spans = parse_script_to_spans(text)[0]["spans"]
     assert [s["text"] for s in spans if s["text"]] == ["Hello."]
+
+
+def test_a_script_of_pauses_and_punctuation_synthesizes_nothing_4630():
+    spans = plan_spans("[pause 500ms]\u2026[pause 500ms]")
+    assert not any(s.text.strip() for s in spans)
+    assert sum(s.pause_ms for s in spans) == 1000
