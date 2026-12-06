@@ -6,6 +6,8 @@
 export const AGENT_BATCH = 20;
 /** Earlier lines sent along with a batch so names, terms and tone carry over. */
 export const AGENT_CONTEXT = 4;
+/** The longest context line the main process accepts; a longer one is cut for context only. */
+export const AGENT_CONTEXT_CHARS = 10_000;
 
 export function agentBatches<T>(items: readonly T[], size = AGENT_BATCH): T[][] {
   const batches: T[][] = [];

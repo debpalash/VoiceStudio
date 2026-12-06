@@ -942,7 +942,8 @@ it('translates a long script in batches, reporting the lines done after each', a
         agent: 'codex',
         translations: request.segments.map((segment) => ({
           id: segment.id,
-          text: `es ${segment.id}`,
+          // One answer longer than the context limit must not break the next batch.
+          text: segment.id === 's16' ? 'x'.repeat(10_001) : `es ${segment.id}`,
         })),
       };
     },
@@ -981,13 +982,13 @@ it('translates a long script in batches, reporting the lines done after each', a
   // The second batch reads on from the first batch's last lines.
   expect(translate.mock.calls[0][0].context).toBeUndefined();
   expect(translate.mock.calls[1][0].context).toEqual([
-    { sourceText: 'line 16', text: 'es s16' },
+    { sourceText: 'line 16', text: 'x'.repeat(10_000) },
     { sourceText: 'line 17', text: 'es s17' },
     { sourceText: 'line 18', text: 'es s18' },
     { sourceText: 'line 19', text: 'es s19' },
   ]);
   expect(dubSession.state.segments.map((segment) => segment.text)).toEqual(
-    Array.from({ length: 44 }, (_, index) => `es s${index}`),
+    Array.from({ length: 44 }, (_, index) => (index === 16 ? 'x'.repeat(10_001) : `es s${index}`)),
   );
   expect(translationActivity.state.runs.at(-1)).toMatchObject({ status: 'complete' });
   dubSession.setState((current) => ({ ...current, quality: 'fast', agentCli: undefined }));

@@ -22,7 +22,7 @@ import {
   updateTranslationRun,
   finishTranslationRun,
 } from './translation-activity';
-import { AGENT_CONTEXT, agentBatches } from './agent-batches';
+import { AGENT_CONTEXT, AGENT_CONTEXT_CHARS, agentBatches } from './agent-batches';
 import type { DubExportPreferences } from './dub-export';
 import { MAX_COOKIE_EXPORT_BYTES, _cookieTransportAllowed } from '@shared/utils/cookieExport';
 import { projectSession, type DubProject } from '../projects/project-format';
@@ -2141,8 +2141,8 @@ async function runLocalTranslationAgent(
       const context =
         request.purpose === 'translate'
           ? request.segments.slice(Math.max(0, from - AGENT_CONTEXT), from).map((segment) => ({
-              sourceText: segment.sourceText,
-              text: texts.get(segment.id) || '',
+              sourceText: segment.sourceText.slice(0, AGENT_CONTEXT_CHARS),
+              text: (texts.get(segment.id) || '').slice(0, AGENT_CONTEXT_CHARS),
             }))
           : [];
       const result = await bridge.translate({
