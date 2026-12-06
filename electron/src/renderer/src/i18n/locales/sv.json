@@ -3284,7 +3284,9 @@
       "dockerRun": "Kör containern",
       "dockerCompose": "Docker Compose",
       "workflow": "n8n-arbetsflöde",
-      "dockerRunPowerShell": "Kör containern (Windows PowerShell)"
+      "dockerRunPowerShell": "Kör containern (Windows PowerShell)",
+      "mcpRemote": "Klientkonfiguration (mcp-remote-brygga)",
+      "connectorUrl": "Anslutnings-URL"
     },
     "apiBearerHint": "Den här backenden är fjärransluten: sätt OMNIVOICE_API_KEY i ditt skal till dess API-nyckel. Exemplen läser den därifrån och innehåller den aldrig.",
     "apiInsecureHint": "API-nycklar kräver https:// för en fjärrbackend. Placera backenden bakom https (till exempel Tailscale Serve) innan du använder en nyckel.",
@@ -3299,7 +3301,11 @@
       "developer": "Utvecklarverktyg",
       "data": "AI och data",
       "productivity": "Produktivitet",
-      "other": "Integration"
+      "other": "Integration",
+      "assistants": "AI-assistenter",
+      "coding": "Kodagenter och IDE:er",
+      "frameworks": "Agentramverk",
+      "llm": "Modellplattformar"
     },
     "categoryFilter": "Filtrera efter kategori",
     "tagline": {
@@ -3312,7 +3318,10 @@
       "n8n": "Generera tal från n8n-arbetsflöden med ett färdigt arbetsflöde."
     },
     "railLabel": "Status och detaljer",
-    "voiceBindings": "Ge varje klient en egen röst i Inställningar"
+    "voiceBindings": "Ge varje klient en egen röst i Inställningar",
+    "mcpRemoteHint": "Slå ihop detta med {{file}}. Klienten startar bara lokala MCP-servrar, så mcp-remote (via npx, kräver Node.js) kopplar den till VoiceStudio. Låt VoiceStudio vara igång.",
+    "mcpUiHint": "Lägg till en egen MCP-anslutning i appens inställningar med den här URL:en. Appen ansluter från sina egna servrar, så VoiceStudio måste nås via offentlig HTTPS (till exempel via en tunnel) med en API-nyckel.",
+    "httpApiHint": "Anropa VoiceStudios OpenAI-kompatibla tal-API från ett HTTP-anropssteg. Låt VoiceStudio vara igång; en fjärrbackend kräver sin API-nyckel."
   },
   "calls": {
     "title": "Samtal",

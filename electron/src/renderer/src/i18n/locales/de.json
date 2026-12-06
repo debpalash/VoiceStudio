@@ -3284,7 +3284,9 @@
       "dockerRun": "Container starten",
       "dockerCompose": "Docker Compose",
       "workflow": "n8n-Workflow",
-      "dockerRunPowerShell": "Container starten (Windows PowerShell)"
+      "dockerRunPowerShell": "Container starten (Windows PowerShell)",
+      "mcpRemote": "Client-Konfiguration (mcp-remote-Brücke)",
+      "connectorUrl": "Connector-URL"
     },
     "apiBearerHint": "Dieses Backend ist entfernt: Setze OMNIVOICE_API_KEY in deiner Shell auf seinen API-Schlüssel. Die Beispiele lesen ihn von dort und enthalten ihn nie.",
     "apiInsecureHint": "API-Schlüssel brauchen bei einem entfernten Backend https://. Stelle dieses Backend hinter https (zum Beispiel Tailscale Serve), bevor du einen Schlüssel verwendest.",
@@ -3299,7 +3301,11 @@
       "developer": "Entwicklertools",
       "data": "KI und Daten",
       "productivity": "Produktivität",
-      "other": "Integration"
+      "other": "Integration",
+      "assistants": "KI-Assistenten",
+      "coding": "Coding-Agenten & IDEs",
+      "frameworks": "Agenten-Frameworks",
+      "llm": "Modellplattformen"
     },
     "categoryFilter": "Nach Kategorie filtern",
     "tagline": {
@@ -3312,7 +3318,10 @@
       "n8n": "Erzeuge Sprache aus n8n-Workflows mit einem fertigen Workflow."
     },
     "railLabel": "Status und Details",
-    "voiceBindings": "Gib jedem Client in den Einstellungen eine eigene Stimme"
+    "voiceBindings": "Gib jedem Client in den Einstellungen eine eigene Stimme",
+    "mcpRemoteHint": "Fügen Sie dies in {{file}} ein. Dieser Client startet nur lokale MCP-Server, daher verbindet mcp-remote (per npx, benötigt Node.js) ihn mit VoiceStudio. Lassen Sie VoiceStudio laufen.",
+    "mcpUiHint": "Fügen Sie in den Einstellungen der App einen eigenen MCP-Connector mit dieser URL hinzu. Die App verbindet sich von ihren eigenen Servern, daher muss VoiceStudio über öffentliches HTTPS (etwa per Tunnel) mit API-Schlüssel erreichbar sein.",
+    "httpApiHint": "Rufen Sie die OpenAI-kompatible Sprach-API von VoiceStudio aus einem HTTP-Request-Schritt auf. Lassen Sie VoiceStudio laufen; ein entferntes Backend braucht seinen API-Schlüssel."
   },
   "calls": {
     "title": "Anrufe",

@@ -3284,7 +3284,9 @@
       "dockerRun": "कंटेनर चलाएँ",
       "dockerCompose": "Docker Compose",
       "workflow": "n8n वर्कफ़्लो",
-      "dockerRunPowerShell": "कंटेनर चलाएँ (Windows PowerShell)"
+      "dockerRunPowerShell": "कंटेनर चलाएँ (Windows PowerShell)",
+      "mcpRemote": "क्लाइंट कॉन्फ़िग (mcp-remote ब्रिज)",
+      "connectorUrl": "कनेक्टर URL"
     },
     "apiBearerHint": "यह बैकएंड दूरस्थ है: अपने शेल में OMNIVOICE_API_KEY को उसकी API कुंजी पर सेट करें। उदाहरण कुंजी वहीं से पढ़ते हैं और उसे कभी शामिल नहीं करते।",
     "apiInsecureHint": "दूरस्थ बैकएंड पर API कुंजियों के लिए https:// ज़रूरी है। कुंजी उपयोग करने से पहले इस बैकएंड को https (जैसे Tailscale Serve) के पीछे रखें।",
@@ -3299,7 +3301,11 @@
       "developer": "डेवलपर टूल",
       "data": "AI और डेटा",
       "productivity": "उत्पादकता",
-      "other": "इंटीग्रेशन"
+      "other": "इंटीग्रेशन",
+      "assistants": "AI सहायक",
+      "coding": "कोडिंग एजेंट और IDE",
+      "frameworks": "एजेंट फ़्रेमवर्क",
+      "llm": "मॉडल प्लेटफ़ॉर्म"
     },
     "categoryFilter": "श्रेणी के अनुसार फ़िल्टर करें",
     "tagline": {
@@ -3312,7 +3318,10 @@
       "n8n": "तैयार वर्कफ़्लो के साथ n8n वर्कफ़्लो से स्पीच बनाएं।"
     },
     "railLabel": "स्थिति और विवरण",
-    "voiceBindings": "सेटिंग्स में हर क्लाइंट को उसकी अपनी आवाज़ दें"
+    "voiceBindings": "सेटिंग्स में हर क्लाइंट को उसकी अपनी आवाज़ दें",
+    "mcpRemoteHint": "इसे {{file}} में मिलाएँ। यह क्लाइंट केवल लोकल MCP सर्वर चलाता है, इसलिए mcp-remote (npx से, Node.js ज़रूरी) इसे VoiceStudio से जोड़ता है। VoiceStudio चालू रखें।",
+    "mcpUiHint": "ऐप की सेटिंग्स में इस URL के साथ एक कस्टम MCP कनेक्टर जोड़ें। ऐप अपने सर्वरों से जुड़ता है, इसलिए VoiceStudio सार्वजनिक HTTPS (जैसे टनल) और API कुंजी के साथ पहुँच में होना चाहिए।",
+    "httpApiHint": "HTTP अनुरोध चरण से VoiceStudio का OpenAI-संगत स्पीच API कॉल करें। VoiceStudio चालू रखें; रिमोट बैकएंड को उसकी API कुंजी चाहिए।"
   },
   "calls": {
     "title": "कॉल",

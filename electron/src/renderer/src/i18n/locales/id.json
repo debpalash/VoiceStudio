@@ -3284,7 +3284,9 @@
       "dockerRun": "Jalankan kontainer",
       "dockerCompose": "Docker Compose",
       "workflow": "Alur kerja n8n",
-      "dockerRunPowerShell": "Jalankan kontainer (Windows PowerShell)"
+      "dockerRunPowerShell": "Jalankan kontainer (Windows PowerShell)",
+      "mcpRemote": "Konfigurasi klien (jembatan mcp-remote)",
+      "connectorUrl": "URL konektor"
     },
     "apiBearerHint": "Backend ini jarak jauh: atur OMNIVOICE_API_KEY di shell Anda ke kunci API-nya. Contoh membacanya dari sana dan tidak pernah memuatnya.",
     "apiInsecureHint": "Kunci API memerlukan https:// pada backend jarak jauh. Tempatkan backend ini di balik https (misalnya Tailscale Serve) sebelum memakai kunci.",
@@ -3299,7 +3301,11 @@
       "developer": "Alat pengembang",
       "data": "AI dan data",
       "productivity": "Produktivitas",
-      "other": "Integrasi"
+      "other": "Integrasi",
+      "assistants": "Asisten AI",
+      "coding": "Agen coding & IDE",
+      "frameworks": "Framework agen",
+      "llm": "Platform model"
     },
     "categoryFilter": "Filter menurut kategori",
     "tagline": {
@@ -3312,7 +3318,10 @@
       "n8n": "Hasilkan ucapan dari workflow n8n dengan workflow siap pakai."
     },
     "railLabel": "Status dan detail",
-    "voiceBindings": "Beri setiap klien suaranya sendiri di Pengaturan"
+    "voiceBindings": "Beri setiap klien suaranya sendiri di Pengaturan",
+    "mcpRemoteHint": "Gabungkan ini ke {{file}}. Klien ini hanya menjalankan server MCP lokal, jadi mcp-remote (lewat npx, perlu Node.js) menghubungkannya ke VoiceStudio. Biarkan VoiceStudio tetap berjalan.",
+    "mcpUiHint": "Tambahkan konektor MCP kustom di pengaturan aplikasi dengan URL ini. Aplikasi terhubung dari servernya sendiri, jadi VoiceStudio harus bisa dijangkau lewat HTTPS publik (misalnya melalui tunnel) dengan kunci API.",
+    "httpApiHint": "Panggil API suara VoiceStudio yang kompatibel dengan OpenAI dari langkah permintaan HTTP. Biarkan VoiceStudio berjalan; backend jarak jauh memerlukan kunci API-nya."
   },
   "calls": {
     "title": "Panggilan",

@@ -3284,7 +3284,9 @@
       "dockerRun": "Chạy container",
       "dockerCompose": "Docker Compose",
       "workflow": "Quy trình n8n",
-      "dockerRunPowerShell": "Chạy container (Windows PowerShell)"
+      "dockerRunPowerShell": "Chạy container (Windows PowerShell)",
+      "mcpRemote": "Cấu hình máy khách (cầu nối mcp-remote)",
+      "connectorUrl": "URL trình kết nối"
     },
     "apiBearerHint": "Backend này ở xa: đặt OMNIVOICE_API_KEY trong shell thành khóa API của nó. Các ví dụ đọc khóa từ đó và không bao giờ chứa khóa.",
     "apiInsecureHint": "Khóa API cần https:// với backend ở xa. Hãy đặt backend này sau https (ví dụ Tailscale Serve) trước khi dùng khóa.",
@@ -3299,7 +3301,11 @@
       "developer": "Công cụ nhà phát triển",
       "data": "AI và dữ liệu",
       "productivity": "Năng suất",
-      "other": "Tích hợp"
+      "other": "Tích hợp",
+      "assistants": "Trợ lý AI",
+      "coding": "Tác tử lập trình & IDE",
+      "frameworks": "Framework tác tử",
+      "llm": "Nền tảng mô hình"
     },
     "categoryFilter": "Lọc theo danh mục",
     "tagline": {
@@ -3312,7 +3318,10 @@
       "n8n": "Tạo giọng nói từ workflow n8n với một workflow dựng sẵn."
     },
     "railLabel": "Trạng thái và chi tiết",
-    "voiceBindings": "Gán cho mỗi client một giọng riêng trong Cài đặt"
+    "voiceBindings": "Gán cho mỗi client một giọng riêng trong Cài đặt",
+    "mcpRemoteHint": "Gộp nội dung này vào {{file}}. Máy khách này chỉ khởi chạy máy chủ MCP cục bộ, nên mcp-remote (chạy bằng npx, cần Node.js) nối nó với VoiceStudio. Hãy giữ VoiceStudio đang chạy.",
+    "mcpUiHint": "Thêm trình kết nối MCP tùy chỉnh trong cài đặt của ứng dụng bằng URL này. Ứng dụng kết nối từ máy chủ của nó, nên VoiceStudio phải truy cập được qua HTTPS công khai (ví dụ qua tunnel) với khóa API.",
+    "httpApiHint": "Gọi API giọng nói tương thích OpenAI của VoiceStudio từ một bước yêu cầu HTTP. Hãy giữ VoiceStudio đang chạy; backend từ xa cần khóa API của nó."
   },
   "calls": {
     "title": "Cuộc gọi",

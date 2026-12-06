@@ -3284,7 +3284,9 @@
       "dockerRun": "Run the container",
       "dockerCompose": "Docker Compose",
       "workflow": "n8n workflow",
-      "dockerRunPowerShell": "Run the container (Windows PowerShell)"
+      "dockerRunPowerShell": "Run the container (Windows PowerShell)",
+      "mcpRemote": "Client config (mcp-remote bridge)",
+      "connectorUrl": "Connector URL"
     },
     "apiBearerHint": "This backend is remote: set OMNIVOICE_API_KEY in your shell to its API key. The snippets read it from there and never contain it.",
     "apiInsecureHint": "API keys need https:// on a remote backend. Put this backend behind https (for example Tailscale Serve) before using a key.",
@@ -3299,7 +3301,11 @@
       "developer": "Developer tools",
       "data": "AI and data",
       "productivity": "Productivity",
-      "other": "Integration"
+      "other": "Integration",
+      "assistants": "AI assistants",
+      "coding": "Coding agents & IDEs",
+      "frameworks": "Agent frameworks",
+      "llm": "Model platforms"
     },
     "categoryFilter": "Filter by category",
     "tagline": {
@@ -3312,7 +3318,10 @@
       "n8n": "Generate speech from n8n workflows with a ready-made workflow."
     },
     "railLabel": "Status and details",
-    "voiceBindings": "Give each client its own voice in Settings"
+    "voiceBindings": "Give each client its own voice in Settings",
+    "mcpRemoteHint": "Merge this into {{file}}. This client only starts local MCP servers, so mcp-remote (run with npx, needs Node.js) bridges it to VoiceStudio. Keep VoiceStudio running.",
+    "mcpUiHint": "Add a custom MCP connector in the app's settings with this URL. The app connects from its own servers, so VoiceStudio must be reachable over public HTTPS (for example through a tunnel) with an API key.",
+    "httpApiHint": "Call VoiceStudio's OpenAI-compatible speech API from an HTTP request step. Keep VoiceStudio running; a remote backend needs its API key."
   },
   "calls": {
     "title": "Calls",

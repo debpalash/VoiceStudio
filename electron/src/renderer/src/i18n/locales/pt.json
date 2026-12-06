@@ -3286,7 +3286,9 @@
       "dockerRun": "Executar o contentor",
       "dockerCompose": "Docker Compose",
       "workflow": "Fluxo do n8n",
-      "dockerRunPowerShell": "Executar o contentor (Windows PowerShell)"
+      "dockerRunPowerShell": "Executar o contentor (Windows PowerShell)",
+      "mcpRemote": "Configuração do cliente (ponte mcp-remote)",
+      "connectorUrl": "URL do conector"
     },
     "apiBearerHint": "Este backend é remoto: defina OMNIVOICE_API_KEY na shell com a respetiva chave de API. Os exemplos leem-na daí e nunca a contêm.",
     "apiInsecureHint": "As chaves de API exigem https:// num backend remoto. Coloque este backend atrás de https (por exemplo, Tailscale Serve) antes de usar uma chave.",
@@ -3301,7 +3303,11 @@
       "developer": "Ferramentas de desenvolvedor",
       "data": "IA e dados",
       "productivity": "Produtividade",
-      "other": "Integração"
+      "other": "Integração",
+      "assistants": "Assistentes de IA",
+      "coding": "Agentes de código e IDEs",
+      "frameworks": "Frameworks de agentes",
+      "llm": "Plataformas de modelos"
     },
     "categoryFilter": "Filtrar por categoria",
     "tagline": {
@@ -3314,7 +3320,10 @@
       "n8n": "Gere fala a partir de workflows do n8n com um workflow pronto."
     },
     "railLabel": "Status e detalhes",
-    "voiceBindings": "Dê a cada cliente sua própria voz em Configurações"
+    "voiceBindings": "Dê a cada cliente sua própria voz em Configurações",
+    "mcpRemoteHint": "Junte isto a {{file}}. Este cliente só inicia servidores MCP locais, por isso o mcp-remote (via npx, requer Node.js) liga-o ao VoiceStudio. Mantenha o VoiceStudio em execução.",
+    "mcpUiHint": "Adicione um conector MCP personalizado nas definições da app com este URL. A app liga-se a partir dos seus próprios servidores, por isso o VoiceStudio tem de estar acessível por HTTPS público (por exemplo, através de um túnel) com uma chave de API.",
+    "httpApiHint": "Chame a API de voz compatível com OpenAI do VoiceStudio a partir de um passo de pedido HTTP. Mantenha o VoiceStudio em execução; um backend remoto precisa da sua chave de API."
   },
   "calls": {
     "title": "Chamadas",
