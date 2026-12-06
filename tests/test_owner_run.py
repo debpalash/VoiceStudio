@@ -57,3 +57,10 @@ def test_a_failed_check_is_retried_rather_than_kept():
     statuses = [{"context": "CLA", "state": "error", "created_at": "2026-12-06T12:00:00Z"}]
     pr = {"head": {"sha": "a" * 40}, "updated_at": "2026-12-06T11:00:00Z"}
     assert owner_run.needs_check(lambda path: statuses, "o/r", pr, "CLA") is True
+
+
+
+def test_a_change_in_the_same_second_as_the_result_is_checked_again():
+    statuses = [{"context": "CLA", "state": "success", "created_at": "2026-12-06T12:00:00Z"}]
+    pr = {"head": {"sha": "a" * 40}, "updated_at": "2026-12-06T12:00:00Z"}
+    assert owner_run.needs_check(lambda path: statuses, "o/r", pr, "CLA") is True

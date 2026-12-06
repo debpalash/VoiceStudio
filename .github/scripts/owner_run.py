@@ -38,7 +38,7 @@ def needs_check(get: Callable[[str], object], repo: str, pr: dict, context: str)
     """Whether a sweep must (re)check `pr` for the status `context`.
 
     True unless its head carries a final result written after the pull request
-    last changed. Pushes, description edits, labels and comments all move
+    last changed (a change in the same second counts as after). Pushes, description edits, labels and comments all move
     `updated_at`, so any of them earns a fresh check. A missing, `pending` (an
     interrupted run, or a change during the check) or `error` (the check itself
     failed, for example an API outage) result is checked again.
@@ -49,7 +49,7 @@ def needs_check(get: Callable[[str], object], repo: str, pr: dict, context: str)
     if not latest or latest.get("state") in ("pending", "error"):
         return True
     # ISO 8601 UTC timestamps in one format compare in time order as strings.
-    return str(latest.get("created_at") or "") < str(pr.get("updated_at") or "~")
+    return str(latest.get("created_at") or "") <= str(pr.get("updated_at") or "~")
 
 
 def load_event() -> tuple[str, dict]:

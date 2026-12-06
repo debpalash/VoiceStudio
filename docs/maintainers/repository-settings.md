@@ -70,8 +70,10 @@ The UI equivalent is **Actions → CLA** (or **commit-identity**) **→ Run
 workflow**, with the pull request number. Each run reads the pull request as it
 is now. A change in the last 15 minutes may not be checked yet, so after the
 last commit or description edit (the identity policy also checks the
-description), wait for the next sweep or run both by hand, and merge only once
-both succeeded in runs that started after that last edit. A failed run, for
+description), wait for the next sweep or run both by hand. Merge only when the `CLA` and
+`Commit identity policy` statuses both pass on the current head and both were
+written by runs that started after that last edit; a successful run is not
+enough, since it also succeeds when it records a failing status. A failed run, for
 example a status write GitHub refused, can leave an older result on the commit,
 so a green status alone is not enough. `pr-limit.yml` takes a pull request
 number the same way. **cancel-closed-pr-runs** takes no number: run
