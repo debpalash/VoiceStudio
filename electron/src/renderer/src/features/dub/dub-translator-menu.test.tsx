@@ -113,3 +113,15 @@ it('rates every translation engine the backend offers', () => {
     'basic',
   ]);
 });
+
+it('lets a long engine name wrap, with its detail on a line of its own', () => {
+  renderMenu('fast');
+  const argos = screen.getByRole('menuitemradio', { name: /^dub\.translator_option\(argos\|/ });
+  const name = argos.querySelector('[data-slot="translator-name"]')!;
+  expect(name.textContent).toBe('argos');
+  expect(name.className).not.toMatch(/\btruncate\b/);
+  const detail = argos.querySelector('[data-slot="translator-detail"]')!;
+  expect(detail.textContent).toBe('Local, Fast');
+  // Not squeezed beside the name in the same line.
+  expect(name.parentElement!.contains(detail)).toBe(false);
+});

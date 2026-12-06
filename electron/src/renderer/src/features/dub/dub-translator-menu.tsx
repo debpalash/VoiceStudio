@@ -119,15 +119,21 @@ function TranslatorItem({
         <Indicator />
       </span>
       <span className="grid min-w-0 flex-1 gap-1">
-        <span className="flex min-w-0 items-center gap-1.5">
-          <Icon aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
-          <span className="min-w-0 truncate font-medium">{name}</span>
-          {detail && (
-            <span className="ms-auto max-w-[55%] shrink-0 truncate text-xs text-muted-foreground">
-              {detail}
-            </span>
-          )}
+        {/* A long name (Google Cloud Translation) wraps; its detail gets its own line. */}
+        <span className="flex min-w-0 items-start gap-1.5">
+          <Icon aria-hidden="true" className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
+          <span data-slot="translator-name" className="min-w-0 break-words font-medium">
+            {name}
+          </span>
         </span>
+        {detail && (
+          <span
+            data-slot="translator-detail"
+            className="min-w-0 truncate text-xs text-muted-foreground"
+          >
+            {detail}
+          </span>
+        )}
         {accuracy !== undefined && <AccuracyMeter value={accuracy} />}
       </span>
     </Menu.RadioItem>
