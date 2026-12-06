@@ -249,9 +249,9 @@ def test_sweep_requires_every_related_pr_closed_and_preserves_current_run() -> N
     assert [r["id"] for r in module.stale_in_repo(api, "o/r", exclude_run=6)] == [1]
 
 
-def test_the_workflow_is_a_safe_pull_request_target_job() -> None:
+def test_the_workflow_is_an_owner_run_sweep() -> None:
     workflow = yaml.safe_load((ROOT / ".github/workflows/cancel-closed-pr-runs.yml").read_text(encoding="utf-8"))
-    assert workflow[True]["pull_request_target"]["types"] == ["closed"]
+    assert set(workflow[True]) == {"workflow_dispatch"}
     assert workflow[True]["workflow_dispatch"]["inputs"]["dry_run"]["default"] is True
     assert workflow["permissions"] == {"actions": "write", "contents": "read", "pull-requests": "read"}
     steps = workflow["jobs"]["cancel"]["steps"]

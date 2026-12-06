@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Keep each outside contributor to at most two open pull requests.
 
-Run from the base branch on ``pull_request_target`` (opened / reopened). The
+An owner runs it by hand for one pull request (.github/scripts/owner_run.py). The
 repository owner, organisation members, collaborators and bots are exempt. For
 anyone else, their oldest ``LIMIT`` other open pull requests stay open; the
 opened or reopened one, and any other beyond the limit, is closed with a comment explaining the limit, so review and CI capacity go to
@@ -16,6 +16,10 @@ import json
 import os
 import sys
 import urllib.request
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from owner_run import load_event, pull_request_event  # noqa: E402
 
 API = "https://api.github.com"
 LIMIT = 2
@@ -83,9 +87,11 @@ def open_pulls(repo: str, token: str) -> list[dict]:
 def main() -> int:
     token = os.environ["GITHUB_TOKEN"]
     repo = os.environ["GITHUB_REPOSITORY"]
-    number = int(os.environ["PR"])
-    author = os.environ["AUTHOR"]
-    if is_exempt(os.environ.get("ASSOCIATION", ""), os.environ.get("AUTHOR_TYPE", "")):
+    _, event = load_event()
+    pr = pull_request_event(lambda path: _api("GET", path, token), repo, event)["pull_request"]
+    number, user = int(pr["number"]), pr.get("user") or {}
+    author = user.get("login", "")
+    if is_exempt(pr.get("author_association", ""), user.get("type", "")):
         print(f"#{number}: {author} is exempt")
         return 0
     kept, to_close = plan(number, author, open_pulls(repo, token))
