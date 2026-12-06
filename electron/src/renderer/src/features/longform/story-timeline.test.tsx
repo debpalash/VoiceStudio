@@ -508,3 +508,12 @@ it('finds the lines of chapters the last render failed, through later edits', ()
     ]),
   ).toEqual([]);
 });
+
+it('keeps failed marks after a punctuation-only chapter is deleted', () => {
+  const lines = [line('h1', '# One'), line('p', '…'), line('h2', '# Two'), line('b', words(20))];
+  const key = storyTimingKey(lines, 1);
+  const edited = lines.filter((item) => item.id !== 'p');
+  expect([...linesInFailedChapters(edited, 1, key, [{ title: 'Two', status: 'failed' }])]).toEqual([
+    'b',
+  ]);
+});

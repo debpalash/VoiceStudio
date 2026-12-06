@@ -204,12 +204,18 @@ export function linesInFailedChapters(
   if (!renderKey.startsWith(KEY_PREFIX)) return failed;
   const keys = renderKey.slice(KEY_PREFIX.length).split(':')[2] ?? '';
   const current = new Map(lines.map((line) => [lineKey(line, voices), line]));
-  // A line no longer in the script was rendered: count it as spoken text.
-  const rendered = (keys ? keys.split(',') : []).map(
-    (key) => current.get(key) ?? { id: '', text: 'x', profileId: null },
-  );
-  const estimates = rendered.map((line) => estimateLineSeconds(line, globalSpeed));
-  const groups = spokenChapters(rendered, estimates);
+  // A line no longer in the script was rendered, but not whether it was spoken:
+  // assume it was, and if the chapters then do not add up, that it was silent.
+  const match = (removedText: string) => {
+    const rendered = (keys ? keys.split(',') : []).map(
+      (key) => current.get(key) ?? { id: '', text: removedText, profileId: null },
+    );
+    const estimates = rendered.map((line) => estimateLineSeconds(line, globalSpeed));
+    return { rendered, estimates, groups: spokenChapters(rendered, estimates) };
+  };
+  let found = match('x');
+  if (found.groups.length !== chapters.length) found = match('.');
+  const { rendered, estimates, groups } = found;
   if (groups.length !== chapters.length) return failed;
   groups.forEach((group, g) => {
     if (chapters[g].status !== 'failed') return;
