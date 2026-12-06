@@ -3254,7 +3254,6 @@
     "state_done": "Gotowe",
     "state_active": "W toku",
     "state_pending": "Oczekuje",
-    "sent": "Wysłane segmenty: {{count}}",
     "last_output": "Ostatnie dane {{time}} temu"
   },
   "supportPlans": {

@@ -3226,7 +3226,6 @@
     "state_done": "Selesai",
     "state_active": "Sedang diproses",
     "state_pending": "Menunggu",
-    "sent": "Segmen terkirim: {{count}}",
     "last_output": "Keluaran terakhir {{time}} lalu"
   },
   "supportPlans": {

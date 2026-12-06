@@ -3226,7 +3226,6 @@
     "state_done": "Tamamlandı",
     "state_active": "Sürüyor",
     "state_pending": "Bekliyor",
-    "sent": "Gönderilen bölüm: {{count}}",
     "last_output": "Son çıktı {{time}} önce"
   },
   "supportPlans": {

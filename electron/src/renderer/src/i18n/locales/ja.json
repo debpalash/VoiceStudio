@@ -3226,7 +3226,6 @@
     "state_done": "完了",
     "state_active": "処理中",
     "state_pending": "待機中",
-    "sent": "送信したセグメント数: {{count}}",
     "last_output": "最後の出力: {{time}} 前"
   },
   "supportPlans": {

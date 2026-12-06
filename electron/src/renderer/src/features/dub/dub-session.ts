@@ -2056,9 +2056,12 @@ export async function ingestDubUrl(value: string, cookieFile?: File, fetchSubs =
   });
 }
 
-/** Lines a failed agent translation had finished, kept so Retry does not redo them. */
-let agentResume: { key: string; texts: Map<string, { source: string; text: string }> } | null =
-  null;
+/** Lines a failed agent translation had finished, kept so Retry does not redo them.
+ * Keyed by request, so a later language of the same run leaves a failed one's lines alone. */
+const agentResume = new Map<
+  string,
+  { jobId: string; texts: Map<string, { source: string; seconds: number; text: string }> }
+>();
 
 async function runLocalTranslationAgent(
   request: DubAgentTranslationRequest,
@@ -2088,14 +2091,16 @@ async function runLocalTranslationAgent(
           request.glossary,
         ])
       : null;
-  const kept = agentResume?.key === resumeKey ? agentResume.texts : null;
-  agentResume = null;
+  const kept = resumeKey ? agentResume.get(resumeKey)?.texts : null;
+  if (resumeKey) agentResume.delete(resumeKey);
   // Batches finish in order, so what was kept is the start of the script.
   let from = 0;
   while (kept && from < total) {
     const segment = request.segments[from];
     const row = kept.get(segment.id);
-    if (!row || row.source !== segment.sourceText) break;
+    // The agent wrote each line for its slot, so a resized line is asked again.
+    if (!row || row.source !== segment.sourceText || row.seconds !== segment.end - segment.start)
+      break;
     texts.set(segment.id, row.text);
     from += 1;
   }
@@ -2172,18 +2177,26 @@ async function runLocalTranslationAgent(
     };
   } catch (error) {
     // A cancel is the user asking for a fresh attempt; a failure is not.
-    if (resumeKey && texts.size && !signal.aborted)
-      agentResume = {
-        key: resumeKey,
+    if (resumeKey && texts.size && !signal.aborted) {
+      // Only the open project can be retried, so another job's lines are dead weight.
+      for (const [key, entry] of agentResume) if (entry.jobId !== jobId) agentResume.delete(key);
+      agentResume.set(resumeKey, {
+        jobId,
         texts: new Map(
           request.segments.flatMap((segment) => {
             const text = texts.get(segment.id);
             return text === undefined
               ? []
-              : [[segment.id, { source: segment.sourceText, text }] as const];
+              : [
+                  [
+                    segment.id,
+                    { source: segment.sourceText, seconds: segment.end - segment.start, text },
+                  ] as const,
+                ];
           }),
         ),
-      };
+      });
+    }
     finishTranslationRun(
       id,
       signal.aborted ? 'cancelled' : 'failed',

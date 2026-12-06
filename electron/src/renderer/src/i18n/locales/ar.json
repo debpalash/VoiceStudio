@@ -3282,7 +3282,6 @@
     "state_done": "تم",
     "state_active": "قيد التنفيذ",
     "state_pending": "في الانتظار",
-    "sent": "المقاطع المرسلة: {{count}}",
     "last_output": "آخر مخرجات قبل {{time}}"
   },
   "supportPlans": {

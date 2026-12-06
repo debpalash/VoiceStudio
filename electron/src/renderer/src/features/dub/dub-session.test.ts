@@ -889,18 +889,28 @@ it('retries a failed agent translation from the first unfinished line', async ()
   expect(translationActivity.state.runs.at(-1)).toMatchObject({ status: 'failed' });
   expect(dubSession.state.segments[0].text).toBe('line 0');
 
+  // Another language failing in between leaves these lines alone.
+  await translateDubWithAgent('fr', 'codex').catch(() => false);
+  // A line resized since the failure is asked again, with everything after it.
+  dubSession.setState((current) => ({
+    ...current,
+    phase: 'editing',
+    segments: current.segments.map((segment) =>
+      segment.id === 's18' ? { ...segment, end: segment.end - 0.5 } : segment,
+    ),
+  }));
   fail = false;
   translate.mockClear();
-  await translationActivity.state.runs.at(-1)!.retry!();
+  await translationActivity.state.runs.find((run) => run.target === 'es')!.retry!();
 
-  // Only the 24 lines the first attempt never returned are sent, reading on from line 19.
-  expect(translate.mock.calls.map(([request]) => request.segments.map((s) => s.id))).toEqual([
-    Array.from({ length: 24 }, (_, index) => `s${index + 20}`),
-  ]);
+  // Lines 0-17 are reused; the rest are sent, reading on from line 17.
+  expect(translate.mock.calls.flatMap(([request]) => request.segments.map((s) => s.id))).toEqual(
+    Array.from({ length: 26 }, (_, index) => `s${index + 18}`),
+  );
   expect(
     (translate.mock.calls[0][0] as { context?: Array<{ text: string }> }).context?.at(-1)?.text,
-  ).toBe('es s19');
-  expect(translationActivity.state.runs.at(-1)).toMatchObject({ status: 'complete', resumed: 20 });
+  ).toBe('es s17');
+  expect(translationActivity.state.runs.at(-1)).toMatchObject({ status: 'complete', resumed: 18 });
   expect(dubSession.state.segments.map((segment) => segment.text)).toEqual(
     Array.from({ length: 44 }, (_, index) => `es s${index}`),
   );

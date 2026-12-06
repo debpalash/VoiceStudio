@@ -3254,7 +3254,6 @@
     "state_done": "Готово",
     "state_active": "Выполняется",
     "state_pending": "Ожидает",
-    "sent": "Отправлено сегментов: {{count}}",
     "last_output": "Последний вывод {{time}} назад"
   },
   "supportPlans": {

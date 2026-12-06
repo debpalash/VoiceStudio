@@ -3222,7 +3222,6 @@
     "state_done": "已完成",
     "state_active": "进行中",
     "state_pending": "等待中",
-    "sent": "已发送片段数：{{count}}",
     "last_output": "上次输出于 {{time}} 前"
   },
   "supportPlans": {

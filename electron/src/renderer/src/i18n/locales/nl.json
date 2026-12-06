@@ -3226,7 +3226,6 @@
     "state_done": "Klaar",
     "state_active": "Bezig",
     "state_pending": "Wacht",
-    "sent": "Verzonden segmenten: {{count}}",
     "last_output": "Laatste uitvoer {{time}} geleden"
   },
   "supportPlans": {

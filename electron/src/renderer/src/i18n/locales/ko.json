@@ -3226,7 +3226,6 @@
     "state_done": "완료",
     "state_active": "진행 중",
     "state_pending": "대기 중",
-    "sent": "보낸 세그먼트: {{count}}",
     "last_output": "마지막 출력 {{time}} 전"
   },
   "supportPlans": {

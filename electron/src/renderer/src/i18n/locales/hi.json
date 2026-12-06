@@ -3226,7 +3226,6 @@
     "state_done": "पूरा",
     "state_active": "जारी",
     "state_pending": "प्रतीक्षा में",
-    "sent": "भेजे गए खंड: {{count}}",
     "last_output": "आखिरी आउटपुट {{time}} पहले"
   },
   "supportPlans": {

@@ -3226,7 +3226,6 @@
     "state_done": "Klart",
     "state_active": "Pågår",
     "state_pending": "Väntar",
-    "sent": "Skickade segment: {{count}}",
     "last_output": "Senaste utdata för {{time}} sedan"
   },
   "supportPlans": {

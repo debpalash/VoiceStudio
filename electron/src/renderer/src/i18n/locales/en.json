@@ -3226,7 +3226,6 @@
     "state_done": "Done",
     "state_active": "In progress",
     "state_pending": "Waiting",
-    "sent": "Segments sent: {{count}}",
     "last_output": "Last output {{time}} ago"
   },
   "supportPlans": {
