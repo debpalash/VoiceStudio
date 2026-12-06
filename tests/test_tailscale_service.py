@@ -253,3 +253,46 @@ def test_serving_url_is_empty_when_the_config_is_unreadable():
     with patch("services.tailscale.shutil.which", return_value="/usr/bin/tailscale"), \
          patch("services.tailscale.subprocess.run", side_effect=run):
         assert ts.serving_url("box.ts.net", 3900) == ""
+
+
+def test_serving_url_preserves_subpath_mount():
+    """When another app owns `/`, a `/voice` share must include `/voice` in its URL."""
+    config = _config(p443=("https", {"/": _other(), "/voice": _ours()}))
+    run, _ = _recording_runner(config)
+    with patch("services.tailscale.shutil.which", return_value="/usr/bin/tailscale"), \
+         patch("services.tailscale.subprocess.run", side_effect=run):
+        assert ts.serving_url("box.ts.net", 3900) == "https://box.ts.net/voice"
+
+
+def test_serve_enable_and_disable_are_serialized():
+    """Disable must wait for an in-flight enable rather than racing ahead of it."""
+    import threading
+
+    order = []
+    enable_entered = threading.Event()
+    release_enable = threading.Event()
+
+    def fake_enable_locked(port=None):
+        order.append("enable_start")
+        enable_entered.set()
+        release_enable.wait(timeout=2.0)
+        order.append("enable_end")
+        return {"ok": True}
+
+    def fake_disable_locked(port=None):
+        order.append("disable")
+        return {"ok": True}
+
+    with patch("services.tailscale._serve_enable_locked", side_effect=fake_enable_locked), \
+         patch("services.tailscale._serve_disable_locked", side_effect=fake_disable_locked):
+        t_en = threading.Thread(target=ts.serve_enable)
+        t_dis = threading.Thread(target=ts.serve_disable)
+        t_en.start()
+        assert enable_entered.wait(timeout=2.0)
+        t_dis.start()
+        threading.Event().wait(0.05)
+        release_enable.set()
+        t_en.join(timeout=2.0)
+        t_dis.join(timeout=2.0)
+
+    assert order == ["enable_start", "enable_end", "disable"]

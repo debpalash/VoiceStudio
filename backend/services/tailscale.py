@@ -15,11 +15,13 @@ import json
 import logging
 import shutil
 import subprocess
+import threading
 from urllib.parse import urlsplit
 
 from services import network_share
 
 _ADMIN_DNS = "https://login.tailscale.com/admin/dns"
+_SERVE_LOCK = threading.Lock()
 logger = logging.getLogger("omnivoice.tailscale")
 
 
@@ -185,14 +187,24 @@ def serving_url(dns: str, port: int | None = None) -> str:
     if not config:
         return ""
     tcp = config.get("TCP") or {}
-    for serve_port, _mount, handler in sorted(_web_handlers(config), key=lambda item: item[0]):
+    for serve_port, mount, handler in sorted(_web_handlers(config), key=lambda item: item[0]):
         if _is_our_proxy(handler.get("Proxy"), port):
             scheme = "https" if (tcp.get(str(serve_port)) or {}).get("HTTPS") else "http"
-            return _url(scheme, dns, serve_port)
+            base = _url(scheme, dns, serve_port)
+            if not base:
+                return ""
+            if mount and mount != "/":
+                return f"{base}/{mount.lstrip('/')}"
+            return base
     return ""
 
 
 def serve_enable(port: int | None = None) -> dict:
+    with _SERVE_LOCK:
+        return _serve_enable_locked(port)
+
+
+def _serve_enable_locked(port: int | None = None) -> dict:
     if port is None:
         port = network_share.backend_port()
     cli = _cli()
@@ -251,6 +263,11 @@ def serve_enable(port: int | None = None) -> dict:
 
 def serve_disable(port: int | None = None) -> dict:
     """Remove only the serve handlers that proxy to this backend."""
+    with _SERVE_LOCK:
+        return _serve_disable_locked(port)
+
+
+def _serve_disable_locked(port: int | None = None) -> dict:
     if port is None:
         port = network_share.backend_port()
     cli = _cli()

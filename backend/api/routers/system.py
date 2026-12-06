@@ -1699,7 +1699,7 @@ async def tailscale_status():
 
 @router.post("/system/tailscale/enable")
 async def tailscale_enable():
-    result = _tailscale.serve_enable()
+    result = await asyncio.to_thread(_tailscale.serve_enable)
     if result.get("ok"):
         return result
     error = public_failure(
@@ -1713,7 +1713,7 @@ async def tailscale_enable():
 
 @router.post("/system/tailscale/disable")
 async def tailscale_disable():
-    return _tailscale.serve_disable()
+    return await asyncio.to_thread(_tailscale.serve_disable)
 
 
 AUTO_ENABLE_LAN_PREF = "auto_enable_lan_share"
