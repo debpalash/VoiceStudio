@@ -585,11 +585,11 @@ def test_the_census_floors_never_drift_far_below_the_surface(live_auth_routes):
     """
     routes = live_auth_routes["routes"]
     mutating = [route for route in routes if _is_mutating(route)]
-    assert _ROUTE_FLOOR >= int(0.9 * len(routes)), (
+    assert 10 * _ROUTE_FLOOR >= 9 * len(routes), (
         f"The route floor ({_ROUTE_FLOOR}) has drifted more than 10% below the "
         f"live surface ({len(routes)} routes): raise _ROUTE_FLOOR."
     )
-    assert _MUTATING_FLOOR >= int(0.9 * len(mutating)), (
+    assert 10 * _MUTATING_FLOOR >= 9 * len(mutating), (
         f"The mutating floor ({_MUTATING_FLOOR}) has drifted more than 10% below "
         f"the live surface ({len(mutating)} routes): raise _MUTATING_FLOOR."
     )

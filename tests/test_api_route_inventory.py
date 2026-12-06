@@ -132,7 +132,7 @@ def test_the_route_floor_never_drifts_far_below_the_surface(live_routes):
     is the guard for that case. Raising it whenever the surface grows is the
     whole maintenance story, and this assertion enforces it.
     """
-    assert _ROUTE_FLOOR >= int(0.9 * len(live_routes)), (
+    assert 10 * _ROUTE_FLOOR >= 9 * len(live_routes), (
         f"The route floor ({_ROUTE_FLOOR}) has drifted more than 10% below the "
         f"live surface ({len(live_routes)} routes): raise _ROUTE_FLOOR."
     )
