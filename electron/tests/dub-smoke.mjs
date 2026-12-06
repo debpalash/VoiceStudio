@@ -404,14 +404,16 @@ try {
       : { name: 'sample.wav', mimeType: 'audio/wav', buffer: wave },
   );
   await segmentRows.first().waitFor();
-  const translateWithAgent = page.locator('[data-slot="translate-with-agent"]');
-  await translateWithAgent.waitFor();
-  assert.equal((await translateWithAgent.innerText()).trim(), 'Translate with Agent');
-  await page.waitForFunction(() =>
-    document.querySelector('[data-slot="translate-with-agent"]')?.hasAttribute('title'),
-  );
-  assert.equal(await translateWithAgent.isEnabled(), true);
-  assert.match(await translateWithAgent.getAttribute('title'), /Codex/);
+  // One translate button names the chosen translator; its menu lists every
+  // translator, the local agents and each engine alike.
+  const translate = page.locator('[data-slot="translate-with-agent"]');
+  await translate.waitFor();
+  assert.equal((await translate.innerText()).replace(/\s+/g, ' ').trim(), 'Translate Argos');
+  assert.equal(await translate.isEnabled(), true);
+  await page.getByRole('button', { name: 'Translator', exact: true }).click();
+  await page.getByRole('menuitem', { name: /Codex/ }).waitFor();
+  await page.getByRole('menuitem', { name: /Argos/ }).waitFor();
+  await page.keyboard.press('Escape');
   let script = await editSegment(0);
   if (video) {
     const player = page.locator('video[poster*="/dub/thumb/fixture"]');
@@ -653,7 +655,7 @@ try {
   await page.getByRole('button', { name: 'Cinematic', exact: true }).waitFor({ state: 'visible' });
   await page.getByRole('button', { name: 'Cinematic', exact: true }).click();
   // Every line already has a translation, so the same button now retranslates.
-  await page.getByRole('button', { name: 'Translate all again', exact: true }).click();
+  await page.getByRole('button', { name: /^Translate all again\b/ }).click();
   await waitForSegmentText(0, 'Hola');
   assert.equal(translations[0].quality, 'cinematic');
   await page.getByRole('tab', { name: 'Timing', exact: true }).click();
@@ -702,7 +704,7 @@ try {
   fallback = true;
   await page.getByRole('tab', { name: 'Dub into', exact: true }).click();
   await page.getByRole('button', { name: 'Autofit', exact: true }).click();
-  await page.getByRole('button', { name: 'Translate all again', exact: true }).click();
+  await page.getByRole('button', { name: /^Translate all again\b/ }).click();
   await page
     .getByRole('button', { name: 'Fast', exact: true })
     .and(page.locator('[aria-pressed="true"]'))

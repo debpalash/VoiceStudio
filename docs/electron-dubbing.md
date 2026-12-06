@@ -430,13 +430,16 @@ Brazilian request counts as applied and a European one shows the notice naming
 the variant the engine wrote (`dialect_used` in the response). See
 [Supported Languages](languages.md#regional-variants).
 
-**Translate with Agent** detects the installed Codex, Claude Code, OpenCode and Pi CLIs. Dubbing
-presents Agent and the active Google, Argos, NLLB or API engine as separate translator choices;
+The **Translate** button names the chosen translator, and its menu lists every one: the
+installed Codex, Claude Code, OpenCode and Pi CLIs, then the offline, online and LLM engines
+(Argos, NLLB, Google, DeepL and others), with ones not yet installed shown disabled and a link
+to translation settings. Choosing one selects it without starting a run; choosing an engine also
+makes it the app's translation engine. Dubbing presents Agent and the active Google, Argos, NLLB
+or API engine as separate translator choices;
 Fast, Autofit and Cinematic remain quality choices for engine translation. The selected agent receives the complete ordered
 dialogue, glossary, dialect and per-segment speech budget as untrusted data, returns a strict
 id-preserving translation, and never receives repository or filesystem write access. Google,
-Argos, NLLB and configured API translators remain available through the ordinary Translate All
-action. Every translate entry point honors the chosen translator. Agent translations use the same reviewable segment fields and, during generation, reuse the
+Argos, NLLB and configured API translators run from the same Translate button. Every translate entry point honors the chosen translator. Agent translations use the same reviewable segment fields and, during generation, reuse the
 bounded measured-speech loop to rewrite only timing misses before rerendering. Timing-fit provenance
 is stored per target language, so every translated track keeps that behavior after language switches
 and draft reloads. Cancelling Dubbing also terminates the local agent process tree.

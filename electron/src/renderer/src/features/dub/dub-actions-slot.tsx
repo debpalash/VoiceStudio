@@ -19,12 +19,12 @@ export function DubActionsSlot({ model }: { model: DubPageModel }) {
     batchTargets,
     batchTranslationsReady,
     translationReady,
-    translationBlock,
     batchTranslationBlock,
     stage,
     progressPercent,
     translateTargets,
     generateTargets,
+    lastEngineQuality,
   } = model;
   return (
     ((busy || session.segments.length > 0) && (
@@ -36,7 +36,6 @@ export function DubActionsSlot({ model }: { model: DubPageModel }) {
         progressPercent={progressPercent}
         incrementalPlan={incrementalPlan}
         translationReady={translationReady}
-        translationBlock={translationBlock}
         selectedTranslationAgent={selectedTranslationAgent}
         availableTranslationAgents={availableTranslationAgents}
         translationAgent={translationAgent}
@@ -51,6 +50,7 @@ export function DubActionsSlot({ model }: { model: DubPageModel }) {
         batchTranslationBlock={batchTranslationBlock}
         batchTranslationsReady={batchTranslationsReady}
         textReady={guide.textReady}
+        engineQuality={lastEngineQuality.current}
       />
     )) ||
     null
