@@ -73,3 +73,18 @@ Logos bundled in `electron/src/shared/assets/integrations/`. "Simple Icons" is S
 | MCPJungle | https://docs.mcpjungle.com/guides/register-http-servers.md | GitHub org avatar (mcpjungle) |
 | IBM ContextForge | https://ibm.github.io/mcp-context-forge/using/multi-auth-headers/ | GitHub org avatar (IBM) |
 | Portkey | https://portkey.ai/docs/product/mcp-gateway/authentication/custom-auth | Vendor favicon (https://portkey.ai) |
+| Claude Agent SDK | https://code.claude.com/docs/en/agent-sdk/mcp | Existing `claude.svg` (Simple Icons 15.0.0) |
+| OpenAI Agents JS | https://openai.github.io/openai-agents-js/guides/mcp/ | Existing `openai.svg` |
+| MCP Python SDK | https://py.sdk.modelcontextprotocol.io/client/transports/ | Simple Icons 15.0.0 (Python mark) |
+| Agent Zero | https://github.com/agent0ai/agent-zero/blob/main/docs/developer/mcp-configuration.md | GitHub org avatar (agent0ai) |
+| Nanobot | https://github.com/nanobot-ai/nanobot#readme | GitHub org avatar (nanobot-ai) |
+| Apache Camel | https://camel.apache.org/components/next/http-component.html | Vendor favicon (https://camel.apache.org) |
+| Apache NiFi | https://nifi.apache.org/components/org.apache.nifi.processors.standard.InvokeHTTP/ | Simple Icons 15.0.0 |
+| Camunda | https://docs.camunda.io/docs/components/connectors/protocol/rest/ | Simple Icons 15.0.0 |
+| Conductor OSS | https://conductor-oss.github.io/conductor/documentation/configuration/workflowdef/systemtasks/http-task.html | GitHub org avatar (conductor-oss) |
+| Redpanda Connect | https://docs.redpanda.com/redpanda-connect/components/outputs/http_client/ | GitHub org avatar (redpanda-data) |
+| Argo Workflows | https://argo-workflows.readthedocs.io/en/latest/http-template/ | Simple Icons 15.0.0 (Argo) |
+| Ansible | https://docs.ansible.com/ansible/latest/collections/ansible/builtin/uri_module.html | Simple Icons 15.0.0 |
+| Jenkins | https://plugins.jenkins.io/http_request/ | Simple Icons 15.0.0 |
+| Google Cloud Workflows | https://cloud.google.com/workflows/docs/http-requests | Simple Icons 15.0.0 (Google Cloud mark) |
+| Typebot | https://docs.typebot.io/editor/blocks/integrations/http-request | Vendor favicon (https://typebot.io) |

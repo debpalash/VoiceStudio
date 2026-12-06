@@ -1,4 +1,19 @@
 import type { ConnectorContext, ConnectorEntry } from './types';
+import logoClaudeAgentSdk from '@shared/assets/integrations/claude-agent-sdk.svg';
+import logoOpenaiAgentsJs from '@shared/assets/integrations/openai-agents-js.svg';
+import logoMcpPythonSdk from '@shared/assets/integrations/mcp-python-sdk.svg';
+import logoAgentZero from '@shared/assets/integrations/agent-zero.png';
+import logoNanobot from '@shared/assets/integrations/nanobot.png';
+import logoApacheCamel from '@shared/assets/integrations/apache-camel.png';
+import logoApacheNifi from '@shared/assets/integrations/apache-nifi.svg';
+import logoCamunda from '@shared/assets/integrations/camunda.svg';
+import logoConductorOss from '@shared/assets/integrations/conductor-oss.png';
+import logoRedpandaConnect from '@shared/assets/integrations/redpanda-connect.png';
+import logoArgoWorkflows from '@shared/assets/integrations/argo-workflows.svg';
+import logoAnsible from '@shared/assets/integrations/ansible.svg';
+import logoJenkins from '@shared/assets/integrations/jenkins.svg';
+import logoGoogleCloudWorkflows from '@shared/assets/integrations/google-cloud-workflows.svg';
+import logoTypebot from '@shared/assets/integrations/typebot.svg';
 import logoActivepieces from '@shared/assets/integrations/activepieces.svg';
 import logoAgno from '@shared/assets/integrations/agno.png';
 import logoApacheAirflow from '@shared/assets/integrations/apache-airflow.svg';
@@ -1562,5 +1577,228 @@ export const PLATFORM_CONNECTORS: ConnectorEntry[] = [
           },
         }),
     },
+  },
+  {
+    name: 'Claude Agent SDK',
+    url: 'https://code.claude.com/docs/en/agent-sdk/overview',
+    category: 'frameworks',
+    logo: logoClaudeAgentSdk,
+    docs: 'https://code.claude.com/docs/en/agent-sdk/mcp',
+    capabilities: mcp,
+    shape: {
+      kind: 'custom',
+      language: 'text',
+      render: (ctx) =>
+        ts(ctx, 'npm install @anthropic-ai/claude-agent-sdk', [
+          "import { query } from '@anthropic-ai/claude-agent-sdk';",
+        ], [
+          'for await (const message of query({',
+          "  prompt: 'Use the voicestudio tools to say hello.',",
+          '  options: {',
+          '    mcpServers: {',
+          '      voicestudio: {',
+          "        type: 'http',  // Streamable HTTP",
+          `        url: ${q(ctx.mcpUrl)},`,
+          '        headers: HEADERS,',
+          '      },',
+          '    },',
+          "    allowedTools: ['mcp__voicestudio__*'],",
+          '  },',
+          '})) {',
+          "  if (message.type === 'result' && message.subtype === 'success') console.log(message.result);",
+          '}',
+        ]),
+    },
+  },
+  {
+    name: 'OpenAI Agents JS',
+    url: 'https://openai.github.io/openai-agents-js/',
+    category: 'frameworks',
+    logo: logoOpenaiAgentsJs,
+    docs: 'https://openai.github.io/openai-agents-js/guides/mcp/',
+    capabilities: mcp,
+    shape: {
+      kind: 'custom',
+      language: 'text',
+      render: (ctx) =>
+        ts(ctx, 'npm install @openai/agents', [
+          "import { Agent, run, MCPServerStreamableHttp } from '@openai/agents';",
+        ], [
+          'const mcpServer = new MCPServerStreamableHttp({',
+          `  url: ${q(ctx.mcpUrl)},`,
+          "  name: 'voicestudio',",
+          '  requestInit: { headers: HEADERS },',
+          '});',
+          '',
+          'await mcpServer.connect();',
+          'try {',
+          "  const agent = new Agent({ name: 'Assistant', mcpServers: [mcpServer] });",
+          "  const result = await run(agent, 'Use the voicestudio tools to say hello.');",
+          '  console.log(result.finalOutput);',
+          '} finally {',
+          '  await mcpServer.close();',
+          '}',
+        ]),
+    },
+  },
+  {
+    name: 'MCP Python SDK',
+    url: 'https://py.sdk.modelcontextprotocol.io',
+    category: 'mcp',
+    logo: logoMcpPythonSdk,
+    docs: 'https://py.sdk.modelcontextprotocol.io/client/transports/',
+    capabilities: mcp,
+    shape: {
+      kind: 'custom',
+      language: 'python',
+      render: (ctx) =>
+        py(ctx, 'pip install "mcp>=2"', [
+          'import httpx2',
+          'from mcp import Client',
+          'from mcp.client.streamable_http import streamable_http_client',
+          'import asyncio',
+        ], [
+          'async def main() -> None:',
+          '    async with httpx2.AsyncClient(',
+          '        headers=HEADERS,',
+          '        timeout=httpx2.Timeout(30.0, read=300.0),',
+          '    ) as http_client:',
+          `        transport = streamable_http_client(${q(ctx.mcpUrl)}, http_client=http_client)`,
+          '        async with Client(transport) as client:',
+          '            result = await client.list_tools()',
+          '            print([tool.name for tool in result.tools])',
+          '',
+          'asyncio.run(main())',
+        ]),
+    },
+  },
+  {
+    name: 'Agent Zero',
+    url: 'https://github.com/agent0ai/agent-zero',
+    category: 'agents',
+    logo: logoAgentZero,
+    docs: 'https://github.com/agent0ai/agent-zero/blob/main/docs/developer/mcp-configuration.md',
+    capabilities: mcp,
+    shape: {
+      kind: 'custom',
+      language: 'json',
+      file: 'Agent Zero Settings > MCP/A2A > External MCP Servers',
+      render: (ctx) => json({ mcpServers: { voicestudio: { url: ctx.mcpUrl, headers: headerMap(ctx) } } }),
+    },
+  },
+  {
+    name: 'Nanobot',
+    url: 'https://github.com/nanobot-ai/nanobot',
+    category: 'agents',
+    logo: logoNanobot,
+    docs: 'https://github.com/nanobot-ai/nanobot#readme',
+    capabilities: mcp,
+    shape: {
+      kind: 'custom',
+      language: 'yaml',
+      file: 'nanobot.yaml',
+      render: (ctx) =>
+        [
+          'mcpServers:',
+          '  voicestudio:',
+          `    url: ${q(ctx.mcpUrl)}`,
+          '    headers:',
+          `      ${ctx.clientIdHeader}: ${q(ctx.clientId)}`,
+          ...(ctx.auth === 'bearer'
+            ? [`      Authorization: "Bearer \${${ctx.apiKeyEnv}}"`]
+            : []),
+          '',
+        ].join('\n'),
+    },
+  },
+  {
+    name: 'Apache Camel',
+    url: 'https://camel.apache.org',
+    category: 'automation',
+    logo: logoApacheCamel,
+    docs: 'https://camel.apache.org/components/next/http-component.html',
+    capabilities: speech,
+    shape: { kind: 'httpApi' },
+  },
+  {
+    name: 'Apache NiFi',
+    url: 'https://nifi.apache.org',
+    category: 'automation',
+    logo: logoApacheNifi,
+    docs: 'https://nifi.apache.org/components/org.apache.nifi.processors.standard.InvokeHTTP/',
+    capabilities: speech,
+    shape: { kind: 'httpApi' },
+  },
+  {
+    name: 'Camunda',
+    url: 'https://camunda.com',
+    category: 'automation',
+    logo: logoCamunda,
+    docs: 'https://docs.camunda.io/docs/components/connectors/protocol/rest/',
+    capabilities: speech,
+    shape: { kind: 'httpApi' },
+  },
+  {
+    name: 'Conductor OSS',
+    url: 'https://conductor-oss.org',
+    category: 'automation',
+    logo: logoConductorOss,
+    docs: 'https://conductor-oss.github.io/conductor/documentation/configuration/workflowdef/systemtasks/http-task.html',
+    capabilities: speech,
+    shape: { kind: 'httpApi' },
+  },
+  {
+    name: 'Redpanda Connect',
+    url: 'https://www.redpanda.com/connect',
+    category: 'automation',
+    logo: logoRedpandaConnect,
+    docs: 'https://docs.redpanda.com/redpanda-connect/components/outputs/http_client/',
+    capabilities: speech,
+    shape: { kind: 'httpApi' },
+  },
+  {
+    name: 'Argo Workflows',
+    url: 'https://argoproj.github.io/workflows/',
+    category: 'automation',
+    logo: logoArgoWorkflows,
+    docs: 'https://argo-workflows.readthedocs.io/en/latest/http-template/',
+    capabilities: speech,
+    shape: { kind: 'httpApi' },
+  },
+  {
+    name: 'Ansible',
+    url: 'https://www.ansible.com',
+    category: 'automation',
+    logo: logoAnsible,
+    docs: 'https://docs.ansible.com/ansible/latest/collections/ansible/builtin/uri_module.html',
+    capabilities: speech,
+    shape: { kind: 'httpApi' },
+  },
+  {
+    name: 'Jenkins',
+    url: 'https://www.jenkins.io',
+    category: 'automation',
+    logo: logoJenkins,
+    docs: 'https://plugins.jenkins.io/http_request/',
+    capabilities: speech,
+    shape: { kind: 'httpApi' },
+  },
+  {
+    name: 'Google Cloud Workflows',
+    url: 'https://cloud.google.com/workflows',
+    category: 'automation',
+    logo: logoGoogleCloudWorkflows,
+    docs: 'https://cloud.google.com/workflows/docs/http-requests',
+    capabilities: speech,
+    shape: { kind: 'httpApi' },
+  },
+  {
+    name: 'Typebot',
+    url: 'https://typebot.io',
+    category: 'agents',
+    logo: logoTypebot,
+    docs: 'https://docs.typebot.io/editor/blocks/integrations/http-request',
+    capabilities: speech,
+    shape: { kind: 'httpApi' },
   },
 ];

@@ -44,3 +44,5 @@ Connectors in `electron/src/renderer/src/features/integrations/connectors/assist
 | Fireworks AI | [Responses API](https://docs.fireworks.ai/guides/response-api) | fireworks.ai favicon |
 
 Hosted apps and model APIs (Claude.ai, ChatGPT, Le Chat, Gemini, Perplexity, Manus, MindPal, Amazon Quick Suite, and the API entries) call the MCP URL from the vendor's servers, so VoiceStudio must be on public HTTPS. Not listed because no genuine path was verified: DeepSeek, T3 Chat.
+| mcphost | [docs](https://github.com/mark3labs/mcphost#remote-servers) | GitHub org avatar (mark3labs) |
+| Onyx | [docs](https://docs.onyx.app/admins/actions/mcp) | Vendor favicon (https://onyx.app) |

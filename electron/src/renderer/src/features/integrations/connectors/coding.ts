@@ -1,6 +1,7 @@
 import aiderCeLogo from "@shared/assets/integrations/aider-ce.svg";
 import amazonQDeveloperLogo from "@shared/assets/integrations/amazon-q-developer.ico";
 import ampLogo from "@shared/assets/integrations/amp.svg";
+import gptmeLogo from "@shared/assets/integrations/gptme.png";
 import androidStudioLogo from "@shared/assets/integrations/android-studio.svg";
 import auggieCliLogo from "@shared/assets/integrations/auggie-cli.svg";
 import augmentCodeLogo from "@shared/assets/integrations/augment-code.svg";
@@ -1178,5 +1179,30 @@ export const CODING_CONNECTORS: ConnectorEntry[] = [
     docs: "https://github.com/lizqwerscott/mcp.el",
     capabilities: ["mcp"],
     shape: emacsShape,
+  },
+  {
+    name: "gptme",
+    url: "https://gptme.org",
+    category: "coding",
+    logo: gptmeLogo,
+    docs: "https://gptme.org/docs/mcp.html",
+    capabilities: ["mcp"],
+    shape: {
+      kind: "custom",
+      language: "toml",
+      file: "~/.config/gptme/config.toml",
+      render: (ctx) =>
+        [
+          "[mcp]",
+          "enabled = true",
+          "",
+          "[[mcp.servers]]",
+          'name = "voicestudio"',
+          "enabled = true",
+          `url = ${q(ctx.mcpUrl)}`,
+          `headers = ${tomlHeaders(headersFor(ctx, placeholder(ctx)))}`,
+          "",
+        ].join("\n"),
+    },
   },
 ];

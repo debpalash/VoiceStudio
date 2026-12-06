@@ -25,6 +25,8 @@ import mstyLogo from '@shared/assets/integrations/msty.png';
 import ollamaLogo from '@shared/assets/integrations/ollama.svg';
 import openaiLogo from '@shared/assets/integrations/openai.svg';
 import openWebuiLogo from '@shared/assets/integrations/open-webui.png';
+import mcphostLogo from '@shared/assets/integrations/mcphost.png';
+import onyxLogo from '@shared/assets/integrations/onyx.ico';
 import perplexityLogo from '@shared/assets/integrations/perplexity.svg';
 import raycastLogo from '@shared/assets/integrations/raycast.svg';
 import typingMindLogo from '@shared/assets/integrations/typing-mind.ico';
@@ -718,6 +720,52 @@ export const ASSISTANT_CONNECTORS: ConnectorEntry[] = [
       language: 'json',
       file: 'the tools array of a Responses API request',
       render: (ctx) => json({ tools: [{ type: 'mcp', server_url: ctx.mcpUrl }] }),
+    },
+  },
+  {
+    name: 'mcphost',
+    url: 'https://github.com/mark3labs/mcphost',
+    category: 'llm',
+    logo: mcphostLogo,
+    docs: 'https://github.com/mark3labs/mcphost#remote-servers',
+    capabilities: ['mcp'],
+    shape: {
+      kind: 'custom',
+      language: 'json',
+      file: '~/.mcphost.json',
+      render: (ctx) =>
+        json({
+          mcpServers: {
+            voicestudio: {
+              type: 'remote',
+              url: ctx.mcpUrl,
+              headers: [
+                `${ctx.clientIdHeader}: ${ctx.clientId}`,
+                ...(ctx.auth === 'bearer'
+                  ? [`Authorization: Bearer \${env://${ctx.apiKeyEnv}}`]
+                  : []),
+              ],
+            },
+          },
+        }),
+    },
+  },
+  {
+    name: 'Onyx',
+    url: 'https://www.onyx.app',
+    category: 'assistants',
+    logo: onyxLogo,
+    docs: 'https://docs.onyx.app/admins/actions/mcp',
+    capabilities: ['mcp'],
+    shape: {
+      kind: 'custom',
+      language: 'text',
+      render: (ctx) =>
+        uiSteps(ctx, [
+          'Open Admin Panel > Plugins, click Add and select MCP',
+          'Choose a custom server, paste the URL below and pick API key authentication',
+          'Under Advanced settings add the custom headers below',
+        ]),
     },
   },
 ];

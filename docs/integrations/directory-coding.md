@@ -69,3 +69,4 @@ Entries in `electron/src/renderer/src/features/integrations/connectors/coding.ts
 | CodeGPT | [Docs](https://docs.codegpt.co/docs/tutorial-features/mcp) | Official: https://www.codegpt.co/codegpt.png |
 | Amazon Q Developer | [Docs](https://docs.aws.amazon.com/amazonq/latest/qdeveloper-ug/mcp-ide.html) | Official: generic AWS favicon (a0.awsstatic.com) |
 | Emacs (mcp.el) | [Docs](https://github.com/lizqwerscott/mcp.el) | Simple Icons 15.0.0 gnuemacs |
+| gptme | [docs](https://gptme.org/docs/mcp.html) | GitHub org avatar (gptme) |
