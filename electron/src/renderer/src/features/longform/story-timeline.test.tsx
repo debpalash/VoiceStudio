@@ -517,3 +517,22 @@ it('keeps failed marks after a punctuation-only chapter is deleted', () => {
     'b',
   ]);
 });
+
+it('does not move a failed mark when a silent line and a heading are deleted', () => {
+  const lines = [
+    line('h2', '# Two'),
+    line('alpha', words(20)),
+    line('h3', '# Three'),
+    line('beta', words(20)),
+    line('p', '…'),
+    line('h4', '# Four'),
+  ];
+  const key = storyTimingKey(lines, 1);
+  const edited = lines.filter((item) => !['p', 'h4'].includes(item.id));
+  expect([
+    ...linesInFailedChapters(edited, 1, key, [
+      { title: 'Two', status: 'done' },
+      { title: 'Three', status: 'failed' },
+    ]),
+  ]).toEqual(['beta']);
+});
