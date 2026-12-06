@@ -41,8 +41,13 @@ def test_spawn_calls_eviction_first(monkeypatch):
     b._proc = None
     b._sidecar_revision = None
     monkeypatch.setattr(B, "_retry_timeout_cleanup", lambda self: True)
+    import services.engine_removal as er
+    import services.sidecar_revisions as sr
+
+    monkeypatch.setattr(er, "is_removing", lambda eid: False)
+    monkeypatch.setattr(sr, "current", lambda eid: None)
     try:
         b._spawn()
-    except Exception:
+    except Stop:
         pass
-    assert order and order[0] == ("evict", "fake-evict")
+    assert order == [("evict", "fake-evict"), "venv"]
