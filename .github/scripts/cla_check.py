@@ -775,6 +775,22 @@ def _evaluation_snapshot(pr: dict) -> tuple:
                    if label.get("name") != SIGNED_LABEL))
 
 
+def reopen_if_changed(gh: GitHub, pr: dict, doc_url: str | None = None) -> bool:
+    """After a result is written, set it back to `pending` if the pull request
+    changed since it was read (or cannot be read to prove it did not). A change
+    between that read and the write is older than the status, so a sweep would
+    otherwise keep a result that never saw it. Returns whether it reopened."""
+    try:
+        latest = gh.get(f"/repos/{gh.repo}/pulls/{pr['number']}")
+        changed = _evaluation_snapshot(latest) != _evaluation_snapshot(pr)
+    except Exception:
+        set_status(gh, pr["head"]["sha"], "pending", "Could not confirm the result; it runs again", doc_url)
+        raise
+    if changed:
+        set_status(gh, pr["head"]["sha"], "pending", "Changed during the check; it runs again", doc_url)
+    return changed
+
+
 def confirm_current_pr(gh: GitHub, pr: dict) -> None:
     """Do not approve a PR whose eligibility inputs changed during API reads."""
     latest = gh.get(f"/repos/{gh.repo}/pulls/{pr['number']}")
@@ -846,6 +862,7 @@ def run(gh: GitHub, event_name: str, event: dict, server_url: str = "https://git
             if existing else True)
         set_status(gh, pr["head"]["sha"], "success", "CLA reviewed by a maintainer", doc_url)
         sync_signed_label(gh, pr, False)  # a maintainer's review is not a signature
+        reopen_if_changed(gh, pr, doc_url)  # e.g. the override label removed meanwhile
         return Evaluation()
 
     actors, count = pr_actors(gh, number)
@@ -906,6 +923,7 @@ def run(gh: GitHub, event_name: str, event: dict, server_url: str = "https://git
         newly_signed=holdable and opener.id in (new_ids | set(released)))
     set_status(gh, pr["head"]["sha"], "success" if evaluation.passed else "failure", description, doc_url)
     sync_signed_label(gh, pr, cleared)
+    reopen_if_changed(gh, pr, doc_url)
     return evaluation
 
 

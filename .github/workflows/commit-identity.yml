@@ -9,14 +9,17 @@
 # execution failures; the separate required Commit identity policy status
 # carries eligibility, which an unprivileged fork workflow cannot overwrite.
 #
-# Owners run it by hand for one pull request: Actions → commit-identity → Run workflow,
-# or `gh workflow run commit-identity.yml -f pr=<number>`. No pull request event starts it,
-# so an outsider never triggers a job holding a write token
-# (.github/scripts/owner_run.py; tests/test_cla_workflow.py keeps it that way).
+# It runs from main every 15 minutes, and owners can run it for one pull request:
+# Actions → commit-identity → Run workflow, or `gh workflow run commit-identity.yml -f pr=<number>`.
+# No pull request event starts it, so an outsider never triggers a job holding a
+# write token (.github/scripts/owner_run.py; tests/test_cla_workflow.py keeps it that way).
 
 name: commit-identity
 
 on:
+  # Every 15 minutes: each open pull request that changed since its last result.
+  schedule:
+    - cron: "7-59/15 * * * *"
   workflow_dispatch:
     inputs:
       pr:
@@ -30,14 +33,14 @@ permissions:
   statuses: write
 
 concurrency:
-  group: commit-identity-${{ inputs.pr }}
+  group: commit-identity-${{ inputs.pr || 'sweep' }}
   cancel-in-progress: true
 
 jobs:
   identities:
     name: Commit identities
     runs-on: ubuntu-24.04
-    timeout-minutes: 5
+    timeout-minutes: 30
     # The checking code always comes from main, never from a branch.
     if: github.ref == 'refs/heads/main'
     steps:

@@ -37,15 +37,29 @@ the description: the check then asks their authors to sign too.
 ## Running the pull request checks
 
 The CLA, commit identity, open pull request limit and closed pull request
-cleanup checks run only when an owner starts them. GitHub blocks
-`pull_request_target`, the event that used to start them, on public
-repositories by default since 2026-12-02 ([changelog](https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2/)):
+cleanup checks run from `main` every 15 minutes, and when an owner starts them.
+GitHub blocks `pull_request_target`, the event that used to start them, on
+public repositories by default since 2026-12-02 ([changelog](https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2/)):
 such runs fail before they start. That event also hands a job holding a write
-token to anyone who opens a pull request, so the checks stay owner-run rather
-than allowed back through an Actions policy. `tests/test_cla_workflow.py` fails
-if any workflow uses it again.
+token to anyone who opens a pull request, so it is not allowed back through an
+Actions policy. A timer starts the checks instead: nobody outside can trigger a
+scheduled run or change the code it runs. `tests/test_cla_workflow.py` fails if
+any workflow uses `pull_request_target` again.
 
-Before merging a pull request, run both gates on its current head, from `main`:
+| Workflow | Every 15 minutes |
+| --- | --- |
+| `cla-backfill.yml` | CLA on each open pull request that changed since its last `CLA` result |
+| `commit-identity.yml` | identities on each open pull request that changed since its last result |
+| `pr-limit.yml` | every outside contributor keeps their two oldest open pull requests; newer ones close |
+| `cancel-closed-pr-runs.yml` | cancels the CI of merged or closed pull requests |
+
+"Changed" means the pull request's `updated_at` is newer than the status, so a
+push, a description edit, a label or a comment earns a fresh check. A `pending`
+or `error` result is also checked again, so an API outage clears by itself; a
+change that lands while a check runs sets its result back to `pending`. GitHub may
+start a scheduled run late when Actions is busy.
+
+To skip the wait, or right before merging, run both gates on the current head:
 
 ```bash
 gh workflow run cla.yml -f pr=<number>
@@ -54,14 +68,21 @@ gh workflow run commit-identity.yml -f pr=<number>
 
 The UI equivalent is **Actions → CLA** (or **commit-identity**) **→ Run
 workflow**, with the pull request number. Each run reads the pull request as it
-is now, and nothing re-runs it afterwards: run both right before merging, after
-the last commit and description edit (the identity policy also checks the
-description), and merge only once both runs succeeded on the current head. A
-failed run, for example a status write GitHub refused, can leave an older
-result on the commit, so a green status alone is not enough. Run `pr-limit.yml` the same way
-when an outside contributor opens or reopens a pull request (a third open one,
-including a reopened one, is closed when it runs), and **cancel-closed-pr-runs**
-(dry run by default) to free runner slots held by closed pull requests.
+is now. A change in the last 15 minutes may not be checked yet, so after the
+last commit or description edit (the identity policy also checks the
+description), wait for the next sweep or run both by hand. Merge only when the `CLA` and
+`Commit identity policy` statuses both pass on the current head, both were
+written after that last edit, and no CLA, CLA backfill or commit-identity run
+is still in progress (a run can still reset its result to `pending`). Each
+`Commit identity policy` status links to the run that wrote it; the `CLA`
+status links to the agreement, so use its time (`gh api
+repos/debpalash/VoiceStudio/commits/<sha>/statuses`). A successful run is not
+enough on its own, since it also succeeds when it records a failing status. A failed run, for
+example a status write GitHub refused, can leave an older result on the commit,
+so a green status alone is not enough. `pr-limit.yml` takes a pull request
+number the same way. **cancel-closed-pr-runs** takes no number: run
+`gh workflow run cancel-closed-pr-runs.yml -f dry_run=false` to cancel for real
+(by hand it defaults to a dry run that only lists what it would cancel).
 
 A signing comment (the sign phrase, or `recheck` on a pull request) still runs
 the CLA check by itself, so contributors are recorded and released without

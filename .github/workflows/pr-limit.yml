@@ -5,13 +5,16 @@
 # are exempt; for anyone else each run keeps their oldest two other open pull
 # requests and closes the rest, newest-opened first, with a comment (.github/scripts/enforce_pr_limit.py).
 #
-# Owners run it by hand for one pull request: Actions → pr-limit → Run workflow,
-# or `gh workflow run pr-limit.yml -f pr=<number>`. No pull request event starts it,
-# so an outsider never triggers a job holding a write token
-# (.github/scripts/owner_run.py; tests/test_cla_workflow.py keeps it that way).
+# It runs from main every 15 minutes, and owners can run it for one pull request:
+# Actions → pr-limit → Run workflow, or `gh workflow run pr-limit.yml -f pr=<number>`.
+# No pull request event starts it, so an outsider never triggers a job holding a
+# write token (.github/scripts/owner_run.py; tests/test_cla_workflow.py keeps it that way).
 name: pr-limit
 
 on:
+  # Every 15 minutes: every outside contributor's open pull requests.
+  schedule:
+    - cron: "12-59/15 * * * *"
   workflow_dispatch:
     inputs:
       pr:
