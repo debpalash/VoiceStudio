@@ -1,6 +1,17 @@
 import { Menu } from '@base-ui/react/menu';
 import { useTranslation } from 'react-i18next';
-import { LanguagesIcon, Settings2Icon, WandSparklesIcon } from 'lucide-react';
+import {
+  BookAIcon,
+  ClapperboardIcon,
+  LanguagesIcon,
+  ScalingIcon,
+  ScanEyeIcon,
+  ScissorsIcon,
+  Settings2Icon,
+  WandSparklesIcon,
+  ZapIcon,
+  type LucideIcon,
+} from 'lucide-react';
 import { cn } from '@/lib/utils';
 import type { TranslationEngine } from '@/features/settings/translation-settings';
 import type { RepairAgentInfo } from '../../../../preload/index.d';
@@ -17,6 +28,18 @@ import {
 
 const CATEGORIES: TranslationEngine['category'][] = ['offline', 'online', 'llm'];
 const QUALITIES = ['fast', 'autofit', 'cinematic'] as const;
+const QUALITY_ICON: Record<(typeof QUALITIES)[number], LucideIcon> = {
+  fast: ZapIcon,
+  autofit: ScalingIcon,
+  cinematic: ClapperboardIcon,
+};
+const TOGGLE_ICON: Record<'autoGlossary' | 'reflectPass' | 'condenseSuggest', LucideIcon> = {
+  autoGlossary: BookAIcon,
+  reflectPass: ScanEyeIcon,
+  condenseSuggest: ScissorsIcon,
+};
+const TILE =
+  'flex cursor-default items-center justify-center rounded-lg text-muted-foreground outline-none ring-1 ring-border/60 transition-colors data-checked:bg-primary/12 data-checked:text-primary data-checked:ring-primary/50 data-highlighted:bg-accent data-highlighted:text-foreground data-disabled:opacity-50';
 const ROW =
   'flex cursor-default items-center gap-2.5 rounded-md px-2 py-1.5 text-sm outline-none data-highlighted:bg-accent data-disabled:opacity-50';
 const LABEL =
@@ -27,16 +50,7 @@ const SEPARATOR = 'my-1 h-px bg-border/70';
 export const agentChoice = (id = '') => `agent:${id}`;
 export const engineChoice = (id: string) => `engine:${id}`;
 
-function Indicator({ shape }: { shape: 'radio' | 'switch' }) {
-  if (shape === 'switch')
-    return (
-      <span
-        aria-hidden="true"
-        className="relative h-4 w-7 shrink-0 rounded-full bg-muted ring-1 ring-border transition-colors in-data-checked:bg-primary in-data-checked:ring-primary"
-      >
-        <span className="absolute start-0.5 top-0.5 size-3 rounded-full bg-background shadow-sm transition-transform in-data-checked:translate-x-3 rtl:in-data-checked:-translate-x-3" />
-      </span>
-    );
+function Indicator() {
   return (
     <span
       aria-hidden="true"
@@ -102,7 +116,7 @@ function TranslatorItem({
       className={cn(ROW, 'items-start')}
     >
       <span className="mt-0.5">
-        <Indicator shape="radio" />
+        <Indicator />
       </span>
       <span className="grid min-w-0 flex-1 gap-1">
         <span className="flex min-w-0 items-center gap-1.5">
@@ -134,9 +148,9 @@ export interface DubTranslatorMenuProps {
 }
 
 /**
- * The translator drop-up: every translator with its typical accuracy, then
- * how the chosen engine translates (style and refinements). Picking a
- * translator closes it; the switches stay open so several can be set at once.
+ * The translator drop-up: how the chosen engine translates (style tiles and
+ * refinement chips) on top, then every translator with its typical accuracy. Picking a
+ * translator closes it; the tiles and chips stay open so several can be set.
  */
 export function DubTranslatorMenu({
   session,
@@ -154,6 +168,68 @@ export function DubTranslatorMenu({
   const toggles = translationToggleRows(activeEngine);
   return (
     <>
+      {/* How it translates, up top: style tiles, refinements and settings as icons. */}
+      <div data-slot="translator-style" className="space-y-1.5 p-1 pb-1.5">
+        <div className="flex gap-1">
+          {!usingAgent && (
+            <Menu.RadioGroup
+              value={session.quality}
+              disabled={locked}
+              onValueChange={(value) => setDubQuality(value as (typeof QUALITIES)[number])}
+              aria-label={t('settings.translate_quality')}
+              className="grid flex-1 grid-cols-3 gap-1"
+            >
+              {QUALITIES.map((quality) => {
+                const Icon = QUALITY_ICON[quality];
+                return (
+                  <Menu.RadioItem
+                    key={quality}
+                    value={quality}
+                    closeOnClick={false}
+                    title={t('settings.translate_quality_desc')}
+                    className={cn(TILE, 'h-12 flex-col gap-1')}
+                  >
+                    <Icon aria-hidden="true" className="size-4" />
+                    <span className="text-[11px] leading-none font-medium">
+                      {t('settings.translate_' + quality)}
+                    </span>
+                  </Menu.RadioItem>
+                );
+              })}
+            </Menu.RadioGroup>
+          )}
+          <Menu.Item
+            aria-label={t('nav.settings')}
+            title={t('nav.settings')}
+            onClick={openSettings}
+            className={cn(TILE, usingAgent ? 'ms-auto size-8' : 'h-12 w-9')}
+          >
+            <Settings2Icon aria-hidden="true" className="size-4" />
+          </Menu.Item>
+        </div>
+        {!usingAgent && (
+          <div className="flex flex-wrap gap-1">
+            {toggles.map((row) => {
+              const Icon = TOGGLE_ICON[row.key];
+              return (
+                <Menu.CheckboxItem
+                  key={row.key}
+                  checked={session[row.key] ?? row.fallback}
+                  disabled={locked}
+                  closeOnClick={false}
+                  title={t(row.help)}
+                  onCheckedChange={(checked) => setDubTranslationOptions({ [row.key]: checked })}
+                  className={cn(TILE, 'h-7 min-w-0 gap-1.5 rounded-full px-2.5')}
+                >
+                  <Icon aria-hidden="true" className="size-3.5 shrink-0" />
+                  <span className="truncate text-xs font-medium">{t(row.label)}</span>
+                </Menu.CheckboxItem>
+              );
+            })}
+          </div>
+        )}
+      </div>
+      <Menu.Separator className={SEPARATOR} />
       <Menu.RadioGroup value={choice} onValueChange={(value) => onChoose(String(value))}>
         <Menu.Group>
           <Menu.GroupLabel className={LABEL}>{t('dub.translator_agent')}</Menu.GroupLabel>
@@ -208,53 +284,6 @@ export function DubTranslatorMenu({
       <p className="px-2 pb-1 pt-1.5 text-[11px] leading-snug text-muted-foreground">
         {t('dub.accuracy_hint')}
       </p>
-      {!usingAgent && (
-        <>
-          <Menu.Separator className={SEPARATOR} />
-          <Menu.RadioGroup
-            value={session.quality}
-            disabled={locked}
-            onValueChange={(value) => setDubQuality(value as (typeof QUALITIES)[number])}
-          >
-            <Menu.Group>
-              <Menu.GroupLabel className={LABEL} title={t('settings.translate_quality_desc')}>
-                {t('settings.translate_quality')}
-              </Menu.GroupLabel>
-              <div className="grid grid-cols-3 gap-1 px-1 pb-1">
-                {QUALITIES.map((quality) => (
-                  <Menu.RadioItem
-                    key={quality}
-                    value={quality}
-                    className="flex h-7 cursor-default items-center justify-center rounded-md px-2 text-xs font-medium text-muted-foreground outline-none ring-1 ring-border/60 data-checked:bg-primary/12 data-checked:text-primary data-checked:ring-primary/50 data-highlighted:bg-accent data-disabled:opacity-50"
-                  >
-                    {t('settings.translate_' + quality)}
-                  </Menu.RadioItem>
-                ))}
-              </div>
-            </Menu.Group>
-          </Menu.RadioGroup>
-          <Menu.Group>
-            {toggles.map((row) => (
-              <Menu.CheckboxItem
-                key={row.key}
-                checked={session[row.key] ?? row.fallback}
-                disabled={locked}
-                title={t(row.help)}
-                onCheckedChange={(checked) => setDubTranslationOptions({ [row.key]: checked })}
-                className={ROW}
-              >
-                <span className="min-w-0 flex-1 truncate">{t(row.label)}</span>
-                <Indicator shape="switch" />
-              </Menu.CheckboxItem>
-            ))}
-          </Menu.Group>
-        </>
-      )}
-      <Menu.Separator className={SEPARATOR} />
-      <Menu.Item className={ROW} onClick={openSettings}>
-        <Settings2Icon aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
-        {t('nav.settings')}
-      </Menu.Item>
     </>
   );
 }
