@@ -5,9 +5,27 @@ import { useTranslation } from 'react-i18next';
 /**
  * A section's rarely changed options, folded under one "Advanced" row so the
  * choices made on every project stay in view. It starts open when one of its
- * options is already in use, so a setting in effect is never hidden.
+ * options is already in use, so a setting in effect is never hidden. Each
+ * opened project (`dubProjectKey`) decides that again: a pane stays mounted
+ * across project switches, so the group must not keep the last one's state.
  */
-export function DubMore({ open, children }: { open?: boolean; children: ReactNode }) {
+export function DubMore({
+  project,
+  open,
+  children,
+}: {
+  project: string;
+  open?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <DubMoreGroup key={project} open={open}>
+      {children}
+    </DubMoreGroup>
+  );
+}
+
+function DubMoreGroup({ open, children }: { open?: boolean; children: ReactNode }) {
   const { t } = useTranslation();
   // Decided once: changing an option inside must not fold or unfold the group.
   const [initial] = useState(Boolean(open));

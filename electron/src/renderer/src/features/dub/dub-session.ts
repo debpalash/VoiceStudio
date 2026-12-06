@@ -165,6 +165,10 @@ export interface AsrModelMissing {
   missing_repo_id?: string;
   recommended?: { repo_id: string; label?: string; size_gb?: number };
 }
+/** The opened project: its job, and which open of it (`openDubProject` bumps the draft id). */
+export const dubProjectKey = (session: Pick<DubSession, 'jobId' | 'playbackDraftId'>) =>
+  `${session.jobId || ''}:${session.playbackDraftId ?? ''}`;
+
 export interface DubSession {
   narrationWanted?: boolean;
   playbackDraftId?: number;

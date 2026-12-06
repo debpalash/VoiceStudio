@@ -4,7 +4,8 @@ import { DubTimingPanel } from './dub-timing-panel';
 import type { DubSession } from './dub-session';
 
 const store = vi.hoisted(() => ({ production: vi.fn(), fit: vi.fn() }));
-vi.mock('./dub-session', () => ({
+vi.mock('./dub-session', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./dub-session')>()),
   setDubProduction: store.production,
   setDubFitOptions: store.fit,
 }));
@@ -37,6 +38,21 @@ it('opens Advanced when one of its options is already in use', () => {
     <DubTimingPanel session={session({ voiceMatch: 'consistent' })} locked={false} />,
   );
   expect(again.container.querySelector('details')?.open).toBe(true);
+});
+
+it('decides Advanced again when another project opens in the same mounted pane', () => {
+  const { container, rerender } = render(
+    <DubTimingPanel session={session({ jobId: 'a', playbackDraftId: 1 })} locked={false} />,
+  );
+  expect(container.querySelector('details')?.open).toBe(false);
+  // The same job reopened (a new draft id) with auto-fit on shows the option.
+  rerender(
+    <DubTimingPanel
+      session={session({ jobId: 'a', playbackDraftId: 2, autoFitOverflow: true })}
+      locked={false}
+    />,
+  );
+  expect(container.querySelector('details')?.open).toBe(true);
 });
 
 it('is a toolbox: every mode and option is a control, explained by its tooltip', () => {

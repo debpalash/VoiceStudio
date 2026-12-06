@@ -131,8 +131,9 @@
  * it once, and the picture marks the jump. Scripts set data-activated for the
  * length of the highlight; reduced motion shortens every animation app-wide.
  */
-/* Docked, the Review panel beside the transcript already shows the checked count. */
-.dub-workspace-layout[data-docked] [data-slot='dub-review-progress'] {
+/* Docked, the Review panel beside the transcript already shows the checked
+   count; the button stays, as the jump to the next unchecked line. */
+.dub-workspace-layout[data-docked] [data-slot='dub-review-count'] {
   display: none;
 }
 

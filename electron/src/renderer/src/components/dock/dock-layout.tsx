@@ -40,10 +40,26 @@ const GLIDE = { duration: 260, easing: 'cubic-bezier(0.22, 1, 0.36, 1)' } as con
 const shapeOf = (node: DockNode): string =>
   node.kind === 'panel' ? node.id : `${node.dir}(${node.children.map(shapeOf).join(',')})`;
 
+/**
+ * Where a panel is drawn: its slot's place `rect`, offset by a move still in
+ * flight (which runs from top left), so an interrupted move starts from there
+ * and never jumps back to the destination it had not reached.
+ */
+export function drawnAt(node: HTMLElement, rect: DOMRect | undefined): DOMRect | undefined {
+  const running = typeof node.getAnimations === 'function' ? node.getAnimations() : [];
+  if (!rect || !running.length) return rect;
+  const transform = getComputedStyle(node).transform;
+  for (const animation of running) animation.cancel();
+  if (!transform || transform === 'none' || typeof DOMMatrix === 'undefined') return rect;
+  const { a, d, e, f } = new DOMMatrix(transform);
+  return new DOMRect(rect.left + e, rect.top + f, rect.width * a, rect.height * d);
+}
+
 /** Moves a panel from where it sat to where it now is; one that just joined fades in. */
-function glide(slot: HTMLElement, node: HTMLElement, was: DOMRect | undefined, now: DOMRect) {
+function glide(slot: HTMLElement, node: HTMLElement, from: DOMRect | undefined, now: DOMRect) {
   if (typeof node.animate !== 'function' || prefersReducedMotion()) return;
   if (!now.width || !now.height) return;
+  const was = drawnAt(node, from);
   if (!was?.width || !was.height) {
     node.animate(
       [

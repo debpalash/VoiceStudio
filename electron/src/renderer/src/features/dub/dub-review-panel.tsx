@@ -225,7 +225,7 @@ function ReviewRow({
       type="button"
       data-review-line={item.segment.id}
       aria-current={active ? 'true' : undefined}
-      aria-label={`${t('dub.issue_segment', { number: item.index + 1 })} · ${problem ?? item.segment.text}`}
+      aria-label={`${t('dub.issue_segment', { number: item.index + 1 })} · ${problem ?? item.segment.text} · ${formatTimestamp(item.segment.start, { decimals: 1 })}`}
       title={problem ?? item.segment.text}
       onClick={() => onOpen(item.segment.id)}
       className={cn(

@@ -15,7 +15,7 @@ import { cn } from '@/lib/utils';
 import { DubInfoTip, DubTip } from './dub-info-tip';
 import { DubInspectorSection } from './dub-inspector';
 import { DubMore } from './dub-more';
-import { setDubFitOptions, setDubProduction, type DubSession } from './dub-session';
+import { dubProjectKey, setDubFitOptions, setDubProduction, type DubSession } from './dub-session';
 
 type Icon = ComponentType<{ className?: string }>;
 type Strategy = 'strict_slot' | 'concise' | 'smart_fit' | 'stretch_video';
@@ -152,7 +152,10 @@ export function DubTimingPanel({ session, locked }: { session: DubSession; locke
               </label>
             );
           })}
-        <DubMore open={session.autoFitOverflow === true || match !== 'per_line'}>
+        <DubMore
+          project={dubProjectKey(session)}
+          open={session.autoFitOverflow === true || match !== 'per_line'}
+        >
           <div className="flex items-center gap-2 text-xs">
             <GaugeIcon aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
             <span id={autoFitId} className="min-w-0 truncate">

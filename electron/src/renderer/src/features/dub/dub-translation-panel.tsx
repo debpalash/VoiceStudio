@@ -34,6 +34,7 @@ import { DubInspectorSection } from './dub-inspector';
 import { DubInfoTip } from './dub-info-tip';
 import { DubMore } from './dub-more';
 import {
+  dubProjectKey,
   setDubMultiTargets,
   setDubTarget,
   setDubTranslationOptions,
@@ -152,8 +153,7 @@ export function DubTranslationPanel({
       <div className="space-y-3">
         {(dialects.length > 0 || agent || script) && (
           <DubMore
-            // A project opened later decides again whether its options are in use.
-            key={session.jobId}
+            project={dubProjectKey(session)}
             open={Boolean(
               session.dialect ||
               session.translationInstructions?.trim() ||
