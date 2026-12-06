@@ -605,7 +605,9 @@ inside, its start and end times beside it and its length at the end. A silence
 of 0.3 seconds or more shows to scale as a labelled pause, and a line that
 starts before the previous one ends carries an overlap warning. Click a block to
 select the line and seek the preview; double-click it or press Enter to edit its
-text in List view. Drag a block's top or bottom edge to change when the line
+text in List view. Opening a line from anywhere else (the preview's **Edit**,
+an issue's fix, a Review line) also returns to List view on that line, since
+blocks have no editor. Drag a block's top or bottom edge to change when the line
 starts or ends, or its grip to move the whole line; edits stop at the
 neighbouring lines and at the end of the media, and each drag is one undo step.
 The playhead moves through the block being played. The chosen view is

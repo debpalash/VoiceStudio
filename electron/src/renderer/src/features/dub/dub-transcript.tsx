@@ -27,7 +27,12 @@ import { DubReviewProgress } from './dub-review-controls';
 import { reviewScope } from './dub-review';
 import { useDubOnsets } from './use-dub-onsets';
 import { dubCueEditDuration } from './dub-cue-playback';
-import { readTranscriptView, storeTranscriptView, type TranscriptView } from './transcript-view';
+import {
+  readTranscriptView,
+  storeTranscriptView,
+  useListForOpenLine,
+  type TranscriptView,
+} from './transcript-view';
 import { useAfterPaint } from '@/hooks/use-after-paint';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -143,6 +148,11 @@ export function DubTranscript({
   const showView = (next: TranscriptView, revealId = selectedSegmentId) => {
     if (next === view) return;
     storeTranscriptView(next);
+    // Nothing stays open behind the timeline, so opening any line later shows it.
+    if (next === 'timeline') {
+      setEditingSegmentId(null);
+      setExpandedSegmentId(null);
+    }
     // Rows change height between views; drop the sizes measured for the other one.
     segmentVirtualizer.measure();
     setView(next);
@@ -152,6 +162,7 @@ export function DubTranscript({
         segmentVirtualizer.scrollToIndex(index, { align: 'center', behavior: 'instant' }),
       );
   };
+  useListForOpenLine(view, editingSegmentId ?? expandedSegmentId, (id) => showView('list', id));
   // The Timeline view draws the source audio along each line; nothing is fetched for the list.
   const wave = useDubOnsets(
     session.jobId,
