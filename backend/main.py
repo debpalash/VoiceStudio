@@ -399,6 +399,7 @@ if not os.environ.get("OMNIVOICE_DISABLE_FILE_LOG"):
 logger = logging.getLogger("omnivoice.api")
 
 import asyncio
+import functools
 import time
 import threading
 from contextlib import asynccontextmanager
@@ -997,6 +998,10 @@ def _disarm_startup_watchdog() -> None:
 
 async def _auto_enable_sharing(app: FastAPI) -> None:
     """Best-effort auto-enable LAN sharing / Tailscale serve from prefs.json."""
+    from services import tailscale as _tailscale
+
+    # Taken before any await: a Stop pressed from here on keeps Tailscale off.
+    tailscale_stops = _tailscale.stop_count()
     try:
         from core.prefs import _load as _load_all_prefs
         prefs = _load_all_prefs()
@@ -1017,8 +1022,9 @@ async def _auto_enable_sharing(app: FastAPI) -> None:
 
     if prefs.get("auto_enable_tailscale_serve") is True:
         try:
-            from services import tailscale as _tailscale
-            result = await asyncio.to_thread(_tailscale.serve_enable)
+            result = await asyncio.to_thread(
+                functools.partial(_tailscale.serve_enable, unless_stopped_after=tailscale_stops)
+            )
             if result.get("ok"):
                 logger.info("Auto-enabled Tailscale serve: %s", result.get("url"))
             else:
@@ -1509,6 +1515,8 @@ async def _application_lifespan(app: FastAPI):
         if _watchdog_armed:
             _disarm_startup_watchdog()
         _startup_progress.mark_ready()
+        # Eager boots honour the saved startup sharing choices too.
+        await _auto_enable_sharing(app)
     else:
         # Server runs: the socket binds the moment this yields — /health and
         # /startup/progress answer while the heavy phases run behind the

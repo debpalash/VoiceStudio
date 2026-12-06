@@ -22,6 +22,9 @@ from services import network_share
 
 _ADMIN_DNS = "https://login.tailscale.com/admin/dns"
 _SERVE_LOCK = threading.Lock()
+# How many times sharing was stopped. Startup reads it before it begins, so a
+# Stop pressed while startup is still busy is never undone by startup's enable.
+_stops = 0
 logger = logging.getLogger("omnivoice.tailscale")
 
 
@@ -199,8 +202,15 @@ def serving_url(dns: str, port: int | None = None) -> str:
     return ""
 
 
-def serve_enable(port: int | None = None) -> dict:
+def stop_count() -> int:
+    return _stops
+
+
+def serve_enable(port: int | None = None, *, unless_stopped_after: int | None = None) -> dict:
+    """Serve this backend; with `unless_stopped_after`, do nothing if Stop ran since."""
     with _SERVE_LOCK:
+        if unless_stopped_after is not None and _stops != unless_stopped_after:
+            return {"ok": False, "error": "Tailscale sharing was stopped during startup; left off."}
         return _serve_enable_locked(port)
 
 
@@ -263,7 +273,9 @@ def _serve_enable_locked(port: int | None = None) -> dict:
 
 def serve_disable(port: int | None = None) -> dict:
     """Remove only the serve handlers that proxy to this backend."""
+    global _stops
     with _SERVE_LOCK:
+        _stops += 1
         return _serve_disable_locked(port)
 
 

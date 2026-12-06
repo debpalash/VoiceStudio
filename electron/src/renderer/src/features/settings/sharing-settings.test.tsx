@@ -31,6 +31,8 @@ function renderSettings(
     uiPort?: number | null;
     check?: object;
     autoEnableFailures?: number;
+    /** Holds the second read of the startup choices until the test releases it. */
+    slowRead?: Promise<void>;
   } = {},
 ) {
   let state: {
@@ -41,6 +43,7 @@ function renderSettings(
   } = { enabled: false, share_port: null, pin: null, lan_addresses: [] };
   let autoEnableState = { lan_share: false, tailscale_serve: false };
   let autoEnableFailures = overrides.autoEnableFailures ?? 0;
+  let reads = 0;
   mock.api.mockImplementation((path: string, init?: RequestInit) => {
     if (path === '/system/network/state') return Promise.resolve(state);
     if (path === '/system/info') {
@@ -55,6 +58,10 @@ function renderSettings(
       return Promise.resolve(overrides.tailscale ?? { installed: false, running: false });
     }
     if (path === '/system/sharing/auto-enable') {
+      if (!init?.method && ++reads === 2 && overrides.slowRead) {
+        const before = { ...autoEnableState };
+        return overrides.slowRead.then(() => before);
+      }
       if (!init?.method && autoEnableFailures > 0) {
         autoEnableFailures -= 1;
         return Promise.reject(new Error('offline'));
@@ -228,7 +235,8 @@ it('shows a Tailscale share started at launch with its link and Disable', async 
 });
 
 it('says when the startup choices cannot be read and offers a retry', async () => {
-  renderSettings({ tailscale: { installed: true, running: true }, autoEnableFailures: 1 });
+  // Both rows' reads fail (the Tailscale row mounts later and reads again).
+  renderSettings({ tailscale: { installed: true, running: true }, autoEnableFailures: 2 });
   // A failed read never shows the saved choice as off.
   expect(await screen.findAllByRole('alert')).not.toHaveLength(0);
   expect(screen.queryByRole('switch', { name: 'sharing.auto_enable_lan' })).not.toBeInTheDocument();
@@ -238,4 +246,28 @@ it('says when the startup choices cannot be read and offers a retry', async () =
   expect(
     screen.getByRole('switch', { name: 'sharing.auto_enable_tailscale' }),
   ).toHaveAccessibleDescription('sharing.auto_enable_tailscale_desc');
+});
+
+it('keeps a saved startup choice when an older read lands after it', async () => {
+  let release = () => {};
+  const slowRead = new Promise<void>((resolve) => (release = resolve));
+  renderSettings({ slowRead });
+  const lan = await screen.findByRole('switch', { name: 'sharing.auto_enable_lan' });
+  await waitFor(() => expect(lan).toBeEnabled());
+  // A refresh starts (the window regains focus) and is still reading when the user saves.
+  window.dispatchEvent(new Event('visibilitychange'));
+  await waitFor(() =>
+    expect(
+      mock.api.mock.calls.filter(
+        ([path, init]) => path === '/system/sharing/auto-enable' && !init?.method,
+      ),
+    ).toHaveLength(2),
+  );
+  fireEvent.click(lan);
+  await waitFor(() => expect(lan).toHaveAttribute('aria-checked', 'true'));
+  release();
+  await slowRead;
+  // Let the stale read land and render.
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(lan).toHaveAttribute('aria-checked', 'true');
 });

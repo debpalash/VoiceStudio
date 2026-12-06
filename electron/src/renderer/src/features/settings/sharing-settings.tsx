@@ -16,10 +16,10 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import { Switch } from '@/components/ui/switch';
 import { getBridge } from '@/components/bridge';
 import { apiJson, describeError } from '@/lib/api/client';
 import { SettingsRow, SettingsSection } from './settings-layout';
+import { SharingAutoEnableRow } from './sharing-auto-enable';
 import { McpBindingsSettings } from './mcp-bindings-settings';
 import { RemoteBackendSettings } from './remote-backend-settings';
 import { SharingPorts } from './sharing-ports';
@@ -50,24 +50,6 @@ interface TailscaleResult {
   url?: string;
   note?: string;
   error?: string;
-}
-
-interface SharingAutoEnable {
-  lan_share: boolean;
-  tailscale_serve: boolean;
-}
-
-/** A saved startup choice that could not be read: say so, never show it as off. */
-function AutoEnableRetry({ onRetry }: { onRetry: () => void }) {
-  const { t } = useTranslation();
-  return (
-    <span className="flex items-center gap-2 text-xs text-destructive">
-      <span role="alert">{t('common.error')}</span>
-      <Button variant="outline" size="sm" onClick={onRetry}>
-        {t('common.retry')}
-      </Button>
-    </span>
-  );
 }
 
 const TAILSCALE_DOWNLOAD_URL = 'https://tailscale.com/download';
@@ -121,11 +103,6 @@ export function SharingSettings() {
     queryKey: ['tailscale-status'],
     queryFn: ({ signal }) => apiJson<TailscaleStatus>('/system/tailscale/status', { signal }),
   });
-  const autoEnable = useQuery({
-    queryKey: ['sharing-auto-enable'],
-    queryFn: ({ signal }) => apiJson<SharingAutoEnable>('/system/sharing/auto-enable', { signal }),
-  });
-  const [autoEnableBusy, setAutoEnableBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [networkBusy, setNetworkBusy] = useState(false);
   const [networkError, setNetworkError] = useState('');
@@ -250,22 +227,6 @@ export function SharingSettings() {
       toast.success(t('network.copied'));
     } catch (error) {
       setNetworkError(describeError(error));
-    }
-  };
-
-  const setAutoEnablePref = async (patch: Partial<SharingAutoEnable>) => {
-    if (autoEnableBusy) return;
-    setAutoEnableBusy(true);
-    try {
-      const updated = await apiJson<SharingAutoEnable>('/system/sharing/auto-enable', {
-        method: 'PUT',
-        body: JSON.stringify(patch),
-      });
-      client.setQueryData(['sharing-auto-enable'], updated);
-    } catch (error) {
-      toast.error(describeError(error));
-    } finally {
-      setAutoEnableBusy(false);
     }
   };
 
@@ -413,25 +374,7 @@ export function SharingSettings() {
             {networkError || t('common.error')}
           </p>
         )}
-        <SettingsRow
-          id="sharing-lan-auto-enable"
-          title={t('sharing.auto_enable_lan')}
-          description={
-            <span id="sharing-lan-auto-enable-desc">{t('sharing.auto_enable_lan_desc')}</span>
-          }
-        >
-          {autoEnable.isError ? (
-            <AutoEnableRetry onRetry={() => void autoEnable.refetch()} />
-          ) : (
-            <Switch
-              aria-label={t('sharing.auto_enable_lan')}
-              aria-describedby="sharing-lan-auto-enable-desc"
-              checked={Boolean(autoEnable.data?.lan_share)}
-              disabled={!autoEnable.data || autoEnableBusy}
-              onCheckedChange={(on) => void setAutoEnablePref({ lan_share: on })}
-            />
-          )}
-        </SettingsRow>
+        <SharingAutoEnableRow kind="lan" />
       </SettingsSection>
 
       <SharingPorts sharing={Boolean(state?.enabled)} />
@@ -511,29 +454,7 @@ export function SharingSettings() {
             {tailscaleError || t('common.error')}
           </p>
         )}
-        {tailscale.data?.installed && (
-          <SettingsRow
-            id="sharing-tailscale-auto-enable"
-            title={t('sharing.auto_enable_tailscale')}
-            description={
-              <span id="sharing-tailscale-auto-enable-desc">
-                {t('sharing.auto_enable_tailscale_desc')}
-              </span>
-            }
-          >
-            {autoEnable.isError ? (
-              <AutoEnableRetry onRetry={() => void autoEnable.refetch()} />
-            ) : (
-              <Switch
-                aria-label={t('sharing.auto_enable_tailscale')}
-                aria-describedby="sharing-tailscale-auto-enable-desc"
-                checked={Boolean(autoEnable.data?.tailscale_serve)}
-                disabled={!autoEnable.data || autoEnableBusy}
-                onCheckedChange={(on) => void setAutoEnablePref({ tailscale_serve: on })}
-              />
-            )}
-          </SettingsRow>
-        )}
+        {tailscale.data?.installed && <SharingAutoEnableRow kind="tailscale" />}
       </SettingsSection>
       <RemoteBackendSettings />
       <McpBindingsSettings />

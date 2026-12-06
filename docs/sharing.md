@@ -108,7 +108,7 @@ If you have [Tailscale](https://tailscale.com/download) installed and signed in,
    - Tailscale serve settings are shared by every app on the machine, so VoiceStudio does not replace another app's share. If another service occupies the default port (80 for HTTP or 443 for HTTPS), VoiceStudio tries port **10000** and includes it in the address, such as `http://<machine>.<tailnet>:10000`. If that port is also occupied, VoiceStudio leaves the configuration unchanged and reports an error.
 4. Open the displayed URL on any device signed in to the same tailnet. **Disable** removes only serve handlers that target this VoiceStudio backend, using `tailscale serve --http=<port> off`; it preserves every other app's share and never runs `tailscale serve reset`.
 
-**Start Tailscale serve on launch** (off by default, shown when Tailscale is installed) runs the same Enable when VoiceStudio starts, if Tailscale is running. A share already running, whether started at launch or left on from before, shows its URL and **Stop Tailscale serve** when you open Settings; stopping waits for a launch-time Enable still in progress, so it cannot come back.
+**Start Tailscale serve on launch** (off by default, shown when Tailscale is installed) runs the same Enable when VoiceStudio starts, if Tailscale is running. A share already running, whether started at launch or left on from before, shows its URL and **Stop Tailscale serve** when you open Settings; a Stop pressed while VoiceStudio is still starting keeps it off, even if the launch-time Enable has not run yet.
 
 Tailscale proxies the loopback backend directly, so — like LAN sharing — it never restarts the backend or drops the loaded model.
 
