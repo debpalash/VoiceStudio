@@ -50,12 +50,12 @@ def run(gh: GitHub, event: dict, root: Path = ROOT) -> bool:
     # Fetch objects only: never checkout PR files, run its workflows, or fall
     # back to its checker. The base checkout holds every executable policy file.
     environment = {key: value for key, value in os.environ.items() if key != "GITHUB_TOKEN"}
-    # The policy is main as the owner ran it: trusted, and at least as new as the
-    # base the pull request's commits are measured from.
-    contains_base = subprocess.run(["git", "merge-base", "--is-ancestor", base, "HEAD"],
-                                   cwd=root, env=environment)
-    if contains_base.returncode != 0:
-        raise RuntimeError("The policy checkout does not contain the PR base; run the workflow from main")
+    # The policy is main as the owner ran it, whatever branch the pull request
+    # targets (main or an integration branch). The base is only the start of the
+    # commit range, so it must be present, as a full clone of every branch has it.
+    has_base = subprocess.run(["git", "cat-file", "-e", f"{base}^{{commit}}"], cwd=root, env=environment)
+    if has_base.returncode != 0:
+        raise RuntimeError("The PR base commit is not in this checkout; run the workflow from main")
     subprocess.run(["git", "fetch", "--no-tags", "origin", f"refs/pull/{number}/head"],
                    cwd=root, env=environment, check=True)
     fetched = subprocess.check_output(["git", "rev-parse", "FETCH_HEAD"], cwd=root, env=environment, text=True).strip()

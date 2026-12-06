@@ -1089,10 +1089,22 @@ def test_signing_on_the_signing_issue_rechecks_the_signers_open_pull_requests(mo
     signers = set()
     assert cla.sign_on_issue(gh, _issue_event(["cla"]), signers) == 1 and signers == {1001}
     checked = []
-    monkeypatch.setattr(cla, "run", lambda gh, name, event, url: checked.append(event["pull_request"]["number"]))
+    monkeypatch.setattr(cla, "run", lambda gh, name, event, url, released: checked.append(
+        (event["pull_request"]["number"], released)))
     gh.open_prs = [gh.get("/pulls/7"), {**gh.get("/pulls/7"), "number": 8, "user": {"id": 2002, "type": "User"}},
                    {**gh.get("/pulls/7"), "number": 9, "labels": [{"name": "cla-signed"}]}]
-    assert cla.recheck_open_prs_of(gh, signers, "https://github.com") == [7] and checked == [7]
+    assert cla.recheck_open_prs_of(gh, signers, "https://github.com") == [7] and checked == [(7, {1001})]
+
+
+def test_signing_on_the_issue_restarts_ci_skipped_before_any_hold_was_recorded():
+    """No check runs when a pull request opens, so CI can skip for an unsigned
+    opener with no hold marker. Signing on the signing issue stores the signature
+    before the recheck, so the recheck must still restart that CI; otherwise the
+    pull request passes CLA with its tests never run."""
+    gh = FakeGitHub([], [actor("alice", 1001)], store=RECORDED)
+    gh.runs = [_run(30, "ci.yml")]
+    cla.run(gh, "pull_request_target", PR_EVENT, released={1001})
+    assert gh.reruns == [30]
 
 
 def test_rerunning_the_signing_issue_still_releases_earlier_signers():

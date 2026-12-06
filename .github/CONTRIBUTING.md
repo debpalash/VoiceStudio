@@ -831,7 +831,8 @@ AI coding agent. CI skips its heavy jobs, and the required
 scan still runs. Once you sign, on the
 pull request or the signing issue, the check marks the pull request ready for
 review (unless you made it a draft yourself) and re-runs the CI it skipped.
-Marking it ready before you sign puts it back to draft. If CI cannot be
+Marking it ready before you sign does not lift the hold: the next CLA check
+drafts it again. If CI cannot be
 restarted yet (a run still in progress), the comment says so; comment
 `recheck` later to retry. Maintainers, bots, and signed openers are never held.
 

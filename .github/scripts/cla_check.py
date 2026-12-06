@@ -602,7 +602,8 @@ def recheck_open_prs_of(gh: GitHub, signer_ids: set[int], server_url: str) -> li
         labels = {label.get("name") for label in pr.get("labels") or []}
         if int((pr.get("user") or {}).get("id") or 0) in signer_ids and not labels & {SIGNED_LABEL, OVERRIDE_LABEL}:
             try:
-                run(gh, "pull_request_target", {"pull_request": {"number": pr["number"], "head": pr["head"]}}, server_url)
+                run(gh, "pull_request_target", {"pull_request": {"number": pr["number"], "head": pr["head"]}}, server_url,
+                    released=signer_ids)
                 checked.append(pr["number"])
             except (RuntimeError, OSError) as err:
                 print(f"CLA: could not recheck #{pr['number']}: {err}; comment recheck there")
@@ -793,8 +794,15 @@ def head_blockers(gh: GitHub, pr: dict) -> list[str]:
     return []
 
 
-def run(gh: GitHub, event_name: str, event: dict, server_url: str = "https://github.com") -> Evaluation:
-    """Check one pull request, record new signatures, and set its status, comment and label."""
+def run(gh: GitHub, event_name: str, event: dict, server_url: str = "https://github.com",
+        released: frozenset[int] | set[int] = frozenset()) -> Evaluation:
+    """Check one pull request, record new signatures, and set its status, comment and label.
+
+    `released` holds the account IDs that just signed elsewhere (the signing
+    issue). Their signature is already stored, so it is not new here, yet CI may
+    have skipped for them with no hold recorded (no check ran when the pull
+    request opened): their skipped CI is restarted like a signature found here.
+    """
     event_pr = event.get("pull_request") or {}
     number = (event_pr or event.get("issue") or {}).get("number")
     # On PR events the payload supplies the head even if the first API read
@@ -895,7 +903,7 @@ def run(gh: GitHub, event_name: str, event: dict, server_url: str = "https://git
     # Exempt-only pull requests pass with no signature to report.
     apply_gate(gh, pr, held, previous, lambda state: upsert_comment(
         gh, number, with_gate(body, state, guide_url), create=cleared or not evaluation.passed, existing=existing),
-        newly_signed=holdable and opener.id in new_ids)
+        newly_signed=holdable and opener.id in (new_ids | set(released)))
     set_status(gh, pr["head"]["sha"], "success" if evaluation.passed else "failure", description, doc_url)
     sync_signed_label(gh, pr, cleared)
     return evaluation

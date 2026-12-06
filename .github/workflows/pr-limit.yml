@@ -23,8 +23,9 @@ permissions:
   contents: read
   pull-requests: write
 
+# One group per pull request: a shared group would drop another author's pending run.
 concurrency:
-  group: pr-limit
+  group: pr-limit-${{ inputs.pr }}
   cancel-in-progress: false
 
 jobs:
