@@ -582,6 +582,22 @@ def has_recognition_timestamps(result: dict, *, segments=None) -> bool:
     return valid(result.get("segments")) and (segments is None or valid(segments))
 
 
+def _sever_ct2_pipeline(obj) -> None:
+    """Detach the CTranslate2 model/VAD/tokenizer a whisper pipeline holds.
+
+    The pipeline objects can sit in reference cycles (or be pinned by a late
+    caller), so clearing their attributes lets the CT2 model free even then (#4672).
+    """
+    if obj is None:
+        return
+    for attr in ("model", "vad_model", "tokenizer", "feature_extractor"):
+        try:
+            if getattr(obj, attr, None) is not None:
+                setattr(obj, attr, None)
+        except Exception:  # noqa: BLE001 — slots/read-only: best effort
+            pass
+
+
 class ASRBackend(ABC):
     id: str = "base"
     display_name: str = "Base ASR"
@@ -1336,7 +1352,9 @@ class WhisperXBackend(ASRBackend):
         }
 
     def unload(self) -> None:
-        self._asr = None
+        asr, self._asr = self._asr, None
+        _sever_ct2_pipeline(asr)
+        del asr
         release_align_models()
         import gc
         gc.collect()
@@ -1622,9 +1640,12 @@ class FasterWhisperBackend(ASRBackend):
 
         if unload_isolated(self):
             return
-        self._model = None
+        model, self._model = getattr(self, "_model", None), None
         # The batched wrapper and its cache key both reference the model; drop
         # them too or the CUDA weights outlive the unload.
+        _sever_ct2_pipeline(getattr(self, "_batched_pipe", None))
+        _sever_ct2_pipeline(model)
+        del model
         self._batched_pipe = None
         self._batched_for = None
         self._asr = None  # harmless if a subclass ever used it; keeps idempotence
@@ -3875,6 +3896,11 @@ def _release_shared_transcription_state(released: ASRBackend) -> None:
                 capture = _capture_backend
             if not isinstance(capture, MLXWhisperBackend):
                 released.unload()
+        else:
+            # CTranslate2 (WhisperX / faster-whisper) keeps its weights outside
+            # torch's allocator and only returns them when the model object is
+            # freed. Merely dropping the instance left them resident (#4672).
+            released.unload()
     except Exception:  # noqa: BLE001 — a failed release must not fail the caller
         logger.warning("releasing transcription state failed", exc_info=True)
 
