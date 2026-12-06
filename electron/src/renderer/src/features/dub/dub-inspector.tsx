@@ -102,21 +102,14 @@ function PaneIcon({ pane }: { pane: DubInspectorPane }) {
  */
 export function DubInspector({ label, panes }: { label: string; panes: DubInspectorPane[] }) {
   const stacked = useMediaQuery(DUB_INSPECTOR_STACKED_QUERY);
-  return stacked ? (
-    <StackedInspector label={label} panes={panes} />
-  ) : (
-    <TabbedInspector label={label} panes={panes} />
-  );
-}
-
-function TabbedInspector({ label, panes }: { label: string; panes: DubInspectorPane[] }) {
   const chosen = useStore(dubInspectorTab);
   const active = panes.some((pane) => pane.id === chosen) ? chosen : panes[0]?.id;
   const base = useId();
   const tabs = useRef<(HTMLButtonElement | null)[]>([]);
+  const sections = useRef(new Map<DubInspectorTab, HTMLElement>());
   // The step guide sticks above the tabs; they stick under it, never over it.
   const tabBar = useRef<HTMLDivElement>(null);
-  useStickyBelow(tabBar, '[data-slot="dub-guide"]');
+  useStickyBelow(tabBar, '[data-slot="dub-guide"]', !stacked);
   const move = (event: KeyboardEvent<HTMLElement>, index: number) => {
     // Right-to-left layouts show the tabs reversed, so the arrows swap too.
     const forward = getComputedStyle(event.currentTarget).direction === 'rtl' ? -1 : 1;
@@ -132,98 +125,78 @@ function TabbedInspector({ label, panes }: { label: string; panes: DubInspectorP
     openDubInspector(panes[next].id);
     tabs.current[next]?.focus();
   };
-  // Sized by its own width (container queries), so it fits any sidebar width.
-  return (
-    <div data-slot="dub-inspector" className="@container/inspector flex min-w-0 flex-col">
-      <div
-        ref={tabBar}
-        role="tablist"
-        aria-label={label}
-        className="sticky top-0 z-10 -mx-3.5 grid auto-cols-fr grid-flow-col border-b border-border/60 bg-card/95 px-2 backdrop-blur"
-      >
-        {panes.map((pane, index) => {
-          const selected = pane.id === active;
-          return (
-            <button
-              key={pane.id}
-              ref={(node) => {
-                tabs.current[index] = node;
-              }}
-              type="button"
-              role="tab"
-              id={`${base}-${pane.id}-tab`}
-              aria-controls={`${base}-${pane.id}`}
-              aria-selected={selected}
-              aria-label={pane.title}
-              title={pane.title}
-              tabIndex={selected ? 0 : -1}
-              onClick={() => openDubInspector(pane.id)}
-              onKeyDown={(event) => move(event, index)}
-              className={cn(
-                'relative flex min-w-0 flex-col items-center gap-0.5 px-0.5 pb-1.5 pt-2 text-[10px] @2xl/inspector:flex-row @2xl/inspector:justify-center @2xl/inspector:gap-1.5 @2xl/inspector:text-xs outline-none transition-colors focus-visible:bg-muted/60',
-                selected ? 'text-primary' : 'text-muted-foreground hover:text-foreground',
-              )}
-            >
-              <PaneIcon pane={pane} />
-              {/* Narrow: icons only (the tab keeps its name); wide: icon beside the word. */}
-              <span
-                aria-hidden="true"
-                className="w-full truncate text-center leading-tight @max-[17rem]/inspector:hidden"
-              >
-                {pane.label}
-              </span>
-              {selected && (
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-primary"
-                />
-              )}
-            </button>
-          );
-        })}
-      </div>
-      {panes.map((pane) => (
-        <div
-          key={pane.id}
-          role="tabpanel"
-          id={`${base}-${pane.id}`}
-          aria-labelledby={`${base}-${pane.id}-tab`}
-          hidden={pane.id !== active}
-          data-pane={pane.id}
-          className="space-y-4 pt-3"
-        >
-          {pane.content}
-        </div>
-      ))}
-    </div>
-  );
-}
-
-function StackedInspector({ label, panes }: { label: string; panes: DubInspectorPane[] }) {
-  const requested = useStore(dubInspectorTab);
-  const base = useId();
-  const sections = useRef(new Map<DubInspectorTab, HTMLElement>());
-  const reveal = (id: DubInspectorTab) =>
-    sections.current.get(id)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
-
-  // The guide asks for a pane: scroll its section into view.
-  const shown = useRef(requested);
+  // Stacked, the guide asks for a pane by scrolling its section into view.
+  const shown = useRef(chosen);
   useEffect(() => {
-    if (requested === shown.current) return;
-    shown.current = requested;
-    reveal(requested);
-  }, [requested]);
+    if (chosen === shown.current) return;
+    shown.current = chosen;
+    if (stacked)
+      sections.current.get(chosen)?.scrollIntoView({ block: 'start', behavior: 'smooth' });
+  }, [chosen, stacked]);
 
+  // One tree for both layouts: crossing the height breakpoint changes how the
+  // panes are shown, never remounts them, so a half-typed link or a running
+  // export survives a resize. Sized by its own width (container queries).
   return (
     <div
       data-slot="dub-inspector"
-      data-stacked=""
-      role="group"
-      aria-label={label}
-      className="@container/inspector min-w-0 space-y-5"
+      data-stacked={stacked ? '' : undefined}
+      role={stacked ? 'group' : undefined}
+      aria-label={stacked ? label : undefined}
+      className={cn('@container/inspector flex min-w-0 flex-col', stacked && 'gap-5')}
     >
+      {!stacked && (
+        <div
+          ref={tabBar}
+          role="tablist"
+          aria-label={label}
+          className="sticky top-0 z-10 -mx-3.5 grid auto-cols-fr grid-flow-col border-b border-border/60 bg-card/95 px-2 backdrop-blur"
+        >
+          {panes.map((pane, index) => {
+            const selected = pane.id === active;
+            return (
+              <button
+                key={pane.id}
+                ref={(node) => {
+                  tabs.current[index] = node;
+                }}
+                type="button"
+                role="tab"
+                id={`${base}-${pane.id}-tab`}
+                aria-controls={`${base}-${pane.id}`}
+                aria-selected={selected}
+                aria-label={pane.title}
+                title={pane.title}
+                tabIndex={selected ? 0 : -1}
+                onClick={() => openDubInspector(pane.id)}
+                onKeyDown={(event) => move(event, index)}
+                className={cn(
+                  'relative flex min-w-0 flex-col items-center gap-0.5 px-0.5 pb-1.5 pt-2 text-[10px] @2xl/inspector:flex-row @2xl/inspector:justify-center @2xl/inspector:gap-1.5 @2xl/inspector:text-xs outline-none transition-colors focus-visible:bg-muted/60',
+                  selected ? 'text-primary' : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                <PaneIcon pane={pane} />
+                {/* Narrow: icons only (the tab keeps its name); wide: icon beside the word. */}
+                <span
+                  aria-hidden="true"
+                  className="w-full truncate text-center leading-tight @max-[17rem]/inspector:hidden"
+                >
+                  {pane.label}
+                </span>
+                {selected && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-primary"
+                  />
+                )}
+              </button>
+            );
+          })}
+        </div>
+      )}
       {panes.map((pane) => {
         const Icon = pane.icon;
+        const hidden = !stacked && pane.id !== active;
         return (
           <section
             key={pane.id}
@@ -232,18 +205,28 @@ function StackedInspector({ label, panes }: { label: string; panes: DubInspector
               else sections.current.delete(pane.id);
             }}
             id={`${base}-${pane.id}`}
-            aria-labelledby={`${base}-${pane.id}-title`}
+            role={stacked ? undefined : 'tabpanel'}
+            aria-labelledby={`${base}-${pane.id}-${stacked ? 'title' : 'tab'}`}
+            hidden={hidden}
             data-pane={pane.id}
-            className="scroll-mt-2 space-y-4 border-t border-border/50 pt-3 first:border-t-0 first:pt-0"
+            className={
+              stacked
+                ? 'scroll-mt-2 space-y-4 border-t border-border/50 pt-3 first:border-t-0 first:pt-0'
+                : 'space-y-4 pt-3'
+            }
           >
-            <h2
-              id={`${base}-${pane.id}-title`}
-              className="flex items-center gap-2 text-[13px] font-semibold text-foreground"
-            >
-              <Icon aria-hidden="true" className="size-4 text-muted-foreground" />
-              {pane.title}
-            </h2>
-            <PaneTitle.Provider value={pane.title}>{pane.content}</PaneTitle.Provider>
+            {stacked && (
+              <h2
+                id={`${base}-${pane.id}-title`}
+                className="flex items-center gap-2 text-[13px] font-semibold text-foreground"
+              >
+                <Icon aria-hidden="true" className="size-4 text-muted-foreground" />
+                {pane.title}
+              </h2>
+            )}
+            <PaneTitle.Provider value={stacked ? pane.title : undefined}>
+              {pane.content}
+            </PaneTitle.Provider>
           </section>
         );
       })}

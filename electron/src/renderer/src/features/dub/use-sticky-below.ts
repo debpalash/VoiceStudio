@@ -5,9 +5,13 @@ import { useLayoutEffect, type RefObject } from 'react';
  * scroller (Project setup's step guide), so the two never stack on top of
  * each other. Without that element the bar keeps its own `top`.
  */
-export function useStickyBelow(bar: RefObject<HTMLElement | null>, above: string): void {
+export function useStickyBelow(
+  bar: RefObject<HTMLElement | null>,
+  above: string,
+  enabled = true,
+): void {
   useLayoutEffect(() => {
-    const element = bar.current;
+    const element = enabled ? bar.current : null;
     const scroller = element?.parentElement?.closest<HTMLElement>(
       '[data-slot="secondary-sidebar-content"]',
     );
@@ -24,5 +28,5 @@ export function useStickyBelow(bar: RefObject<HTMLElement | null>, above: string
       observer.disconnect();
       element.style.top = '';
     };
-  }, [bar, above]);
+  }, [bar, above, enabled]);
 }

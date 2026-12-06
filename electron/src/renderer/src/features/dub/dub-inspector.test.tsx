@@ -177,3 +177,40 @@ it('never repeats a stacked pane title in its first section', () => {
     vi.unstubAllGlobals();
   }
 });
+
+it('keeps every pane mounted, with its unsaved input, when the window crosses the stacked height', () => {
+  let tall = false;
+  const listeners = new Set<() => void>();
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    get matches() {
+      return tall && query === '(min-height: 60rem)';
+    },
+    addEventListener: (_: string, listener: () => void) => listeners.add(listener),
+    removeEventListener: (_: string, listener: () => void) => listeners.delete(listener),
+  }));
+  try {
+    const withDraft: DubInspectorPane[] = [
+      ...panes,
+      {
+        id: 'timing',
+        icon: FilmIcon,
+        label: 'Link',
+        title: 'Link',
+        content: <input aria-label="Video link" defaultValue="" />,
+      },
+    ];
+    render(<DubInspector label="Project setup" panes={withDraft} />);
+    const link = screen.getByLabelText('Video link') as HTMLInputElement;
+    fireEvent.change(link, { target: { value: 'https://example.com/clip' } });
+    act(() => {
+      tall = true;
+      listeners.forEach((listener) => listener());
+    });
+    // The same field, still holding the half-typed link, now in the stacked layout.
+    expect(screen.getByRole('group', { name: 'Project setup' })).toBeTruthy();
+    expect(screen.getByLabelText('Video link')).toBe(link);
+    expect(link.value).toBe('https://example.com/clip');
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
