@@ -37,13 +37,13 @@ export function DubTimelineCue({
   onPointerMove,
   onPointerUp,
   onPointerCancel,
-  lane = 0,
-  lanes = 1,
+  top,
+  height,
   fit,
 }: {
-  /** The speaker row this cue sits in, of `lanes`. */
-  lane?: number;
-  lanes?: number;
+  /** Where the cue's speaker lane puts it, in pixels. */
+  top: number;
+  height: number;
   fit?: CueFit | null;
   segment: DubSegment;
   index: number;
@@ -105,7 +105,7 @@ export function DubTimelineCue({
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerCancel}
       className={cn(
-        'absolute flex min-w-0 cursor-grab items-center overflow-hidden rounded-sm bg-primary/30 px-0 text-[10px] font-medium text-foreground outline-none transition-[box-shadow,background-color] active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-ring',
+        'absolute flex min-w-0.5 cursor-grab items-center overflow-hidden rounded-sm bg-primary/30 px-0 text-[10px] font-medium text-foreground outline-none transition-[box-shadow,background-color] active:cursor-grabbing focus-visible:ring-2 focus-visible:ring-ring',
         selected && 'border-primary/70 bg-primary/35 shadow-sm',
         editing && 'ring-2 ring-primary ring-offset-1 ring-offset-background',
         ready && 'bg-primary/25',
@@ -115,9 +115,10 @@ export function DubTimelineCue({
       )}
       style={{
         left: `${(segment.start / duration) * 100}%`,
-        width: `${((segment.end - segment.start) / duration) * 100}%`,
-        top: `calc(${(lane / lanes) * 100}% + 4px)`,
-        height: `calc(${100 / lanes}% - 8px)`,
+        // A hairline gap keeps back-to-back cues apart.
+        width: `calc(${((segment.end - segment.start) / duration) * 100}% - 1px)`,
+        top,
+        height,
       }}
     >
       {fit && (

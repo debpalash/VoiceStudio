@@ -89,6 +89,13 @@ it('gives each speaker a lane in order of first appearance and hit-tests within 
   expect(at(14)).toBe(0);
   expect(at(42)).toBe(1);
   expect(speakerLanes([]).names).toEqual(['']);
+  // Fixed lanes under the waveform strip: the strip and below the last lane scrub.
+  const fixed = (y: number) =>
+    cueAtPoint(cues, { x: 150, y, width: 1000, height: 400, duration: 10, lanes: { count: 2, laneOf: lanes.laneOf, top: 40, laneHeight: 30 } });
+  expect(fixed(20)).toBeNull();
+  expect(fixed(55)).toBe(0);
+  expect(fixed(85)).toBe(1);
+  expect(fixed(200)).toBeNull();
 });
 
 it('marks the ruler at round steps that keep labels apart', () => {

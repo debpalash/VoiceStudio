@@ -18,7 +18,7 @@ import type { CueBounds } from './dub-cue-playback';
 import { DubTimelineCue } from './dub-timeline-cue';
 import { useTimelineDrag } from './use-timeline-drag';
 import { cueAtPoint, usePaintedCues, useTimelineWaveform } from './timeline-paint';
-import { cueFit, speakerLanes, type CueFit } from './timeline-lanes';
+import { cueFit, LANE_PX, laneTop, speakerLanes, trackHeight, WAVE_PX, type CueFit } from './timeline-lanes';
 import {
   DragReadout,
   FitSummary,
@@ -118,7 +118,12 @@ export function DubTimeline({
   const overlaps = useMemo(() => detectOverlaps(effective), [effective]);
   const speakers = useMemo(() => speakerLanes(segments), [segments]);
   const lanes = useMemo(
-    () => ({ count: speakers.names.length, laneOf: speakers.laneOf }),
+    () => ({
+      count: speakers.names.length,
+      laneOf: speakers.laneOf,
+      top: WAVE_PX,
+      laneHeight: LANE_PX,
+    }),
     [speakers],
   );
   const fits = useMemo(() => {
@@ -150,6 +155,7 @@ export function DubTimeline({
     duration,
     editDuration,
     onWidth: setTimelineWidth,
+    band: WAVE_PX,
   });
 
   /** The cue under a click on the track itself; element cues handle their own events. */
@@ -319,11 +325,12 @@ export function DubTimeline({
           <MaximizeIcon />
         </Button>
       </div>
-      <div data-slot="timeline-frame" className="relative">
+      <div data-slot="timeline-frame" className="relative flex">
+      <LaneLabels names={speakers.names} />
       <div
         ref={viewport}
         data-slot="timeline-viewport"
-        className="overflow-x-auto rounded-lg [scrollbar-width:thin]"
+        className="min-w-0 flex-1 overflow-x-auto rounded-lg [scrollbar-width:thin]"
       >
         <div style={{ width: `${zoom * 100}%` }}>
           <TimelineRuler duration={duration} width={timelineWidth} />
@@ -332,7 +339,7 @@ export function DubTimeline({
           ref={host}
           style={{
             width: `${zoom * 100}%`,
-            ...(lanes.count > 1 && { minHeight: `${lanes.count * 1.75}rem` }),
+            height: trackHeight(lanes.count),
           }}
           data-lanes={lanes.count}
           role="listbox"
@@ -357,9 +364,24 @@ export function DubTimeline({
             const hit = cueAt(event);
             if (hit) playCue(hit);
           }}
-          className="relative h-12 touch-none overflow-hidden rounded-lg border border-border/50 bg-muted/20 [background-image:repeating-linear-gradient(90deg,transparent_0,transparent_calc(10%_-_1px),color-mix(in_oklch,var(--border),transparent_55%)_10%)] [@media(max-height:700px)]:h-9"
+          className="relative touch-none overflow-hidden rounded-lg border border-border/50 bg-muted/10"
         >
-          <LaneLabels names={speakers.names} scrollLeft={painting.scrollLeft} />
+          {/* The waveform strip, then a band per speaker lane. */}
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-x-0 top-0 border-b border-border/50 bg-muted/25"
+            style={{ height: WAVE_PX }}
+          />
+          {speakers.names.map((name, lane) =>
+            lane % 2 ? (
+              <span
+                key={`${lane}-${name}`}
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-x-0 bg-muted/15"
+                style={{ top: laneTop(lane), height: LANE_PX }}
+              />
+            ) : null,
+          )}
           <canvas
             ref={onsetCanvas}
             aria-hidden="true"
@@ -437,8 +459,8 @@ export function DubTimeline({
                 onPointerMove={move}
                 onPointerUp={finish}
                 onPointerCancel={(event) => finish(event, false)}
-                lane={lanes.laneOf.get(segment.id) ?? 0}
-                lanes={lanes.count}
+                top={laneTop(lanes.laneOf.get(segment.id) ?? 0) + 3}
+                height={LANE_PX - 6}
                 fit={fits.get(segment.id)}
               />
             );
@@ -448,7 +470,6 @@ export function DubTimeline({
             fits={fits}
             duration={duration}
             laneOf={lanes.laneOf}
-            lanes={lanes.count}
             onFix={(segment) => {
               selectAndFocus(segment.id);
               onFixCue?.(segment.id);

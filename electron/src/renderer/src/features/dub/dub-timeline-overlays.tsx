@@ -2,7 +2,7 @@ import { formatTimestamp } from '@shared/utils/timeFormat';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
 import type { DubSegment } from './dub-session';
-import { rulerTicks, type CueFit } from './timeline-lanes';
+import { LANE_PX, laneTop, rulerTicks, WAVE_PX, type CueFit } from './timeline-lanes';
 
 const formatTime = (seconds: number) => formatTimestamp(seconds, { decimals: 1 });
 const percent = (value: number, duration: number) => `${(value / duration) * 100}%`;
@@ -39,21 +39,30 @@ export function TimelineRuler({ duration, width }: { duration: number; width: nu
   );
 }
 
-/** Speaker names pinned to the left of each lane while the track scrolls under them. */
-export function LaneLabels({ names, scrollLeft }: { names: string[]; scrollLeft: number }) {
+/** Track headers: each speaker's name beside its lane, outside the scrolling track. */
+export function LaneLabels({ names }: { names: string[] }) {
   const { t } = useTranslation();
   if (names.length < 2) return null;
-  return names.map((name, lane) => (
-    <span
-      key={`${lane}-${name}`}
+  return (
+    <div
       aria-hidden="true"
-      data-slot="timeline-lane-label"
-      className="pointer-events-none absolute z-[3] max-w-28 truncate rounded-sm bg-background/80 px-1 text-[9px] font-medium leading-3.5 text-muted-foreground"
-      style={{ left: scrollLeft + 2, top: `calc(${(lane / names.length) * 100}% + 2px)` }}
+      className="w-20 shrink-0 pe-1.5"
+      // The ruler and the track's top border, then the waveform strip.
+      style={{ paddingTop: 16 + 1 + WAVE_PX }}
     >
-      {name || t('clone.voice_source')}
-    </span>
-  ));
+      {names.map((name, lane) => (
+        <span
+          key={`${lane}-${name}`}
+          data-slot="timeline-lane-label"
+          className="block truncate text-[10px] font-medium text-muted-foreground"
+          style={{ height: LANE_PX, lineHeight: `${LANE_PX}px` }}
+          title={name || t('clone.voice_source')}
+        >
+          {name || t('clone.voice_source')}
+        </span>
+      ))}
+    </div>
+  );
 }
 
 /**
@@ -65,14 +74,12 @@ export function OverflowMarkers({
   fits,
   duration,
   laneOf,
-  lanes,
   onFix,
 }: {
   segments: readonly DubSegment[];
   fits: ReadonlyMap<string, CueFit>;
   duration: number;
   laneOf: ReadonlyMap<string, number>;
-  lanes: number;
   onFix: (segment: DubSegment, index: number) => void;
 }) {
   const { t } = useTranslation();
@@ -98,8 +105,8 @@ export function OverflowMarkers({
         style={{
           left: percent(segment.end, duration),
           width: percent(overrun, duration),
-          top: `calc(${(lane / lanes) * 100}% + 4px)`,
-          height: `calc(${100 / lanes}% - 8px)`,
+          top: laneTop(lane) + 4,
+          height: LANE_PX - 8,
         }}
         onPointerDown={(event) => event.stopPropagation()}
         onClick={(event) => {

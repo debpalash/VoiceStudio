@@ -745,9 +745,10 @@ horizontally. Tiny overview bars cannot be accidentally dragged or resized. Clic
 an overlap warning to zoom to the first affected segment. Nested overlaps are
 included in detection; simultaneous speakers are not automatically shifted apart.
 
-The timeline gives each speaker its own lane, named at its left edge, so
-who talks when and where voices overlap read at a glance. A ruler of round times
-runs above the source waveform, and the playhead follows playback when zoomed
+The timeline gives each speaker its own fixed-height lane, named in a column
+beside it, so who talks when and where voices overlap read at a glance. A ruler
+of round times runs above the source waveform, which has its own strip over the
+lanes; a taller panel leaves room rather than stretching the cues. The playhead follows playback when zoomed
 in; click the track to seek. Drag a cue's body to move it or an edge to trim it
 (it snaps to speech starts, neighbouring cues and the playhead; hold Alt to place
 freely), and the cue's start, end and length show while you drag. A stripe on

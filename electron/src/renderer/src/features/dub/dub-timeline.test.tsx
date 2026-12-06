@@ -62,8 +62,9 @@ it('keeps short segments proportional on long recordings and offers zoom', () =>
   render(<DubTimeline segments={[{id:'a',start:0,end:1,text:'a',text_original:'a'},{id:'b',start:2,end:3,text:'b',text_original:'b'}]}
     disabled={false} mediaDuration={1980} selectedId={null} onSelect={vi.fn()} />);
   const options = screen.getAllByRole('option');
-  expect(parseFloat(options[0].style.width)).toBeCloseTo(100 / 1980, 4);
-  expect(parseFloat(options[0].style.width)).toBeLessThan(parseFloat(options[1].style.left));
+  const percent = (value: string) => parseFloat(value.replace('calc(', ''));
+  expect(percent(options[0].style.width)).toBeCloseTo(100 / 1980, 4);
+  expect(percent(options[0].style.width)).toBeLessThan(parseFloat(options[1].style.left));
   fireEvent.click(screen.getByRole('button', { name: 'trimmer.zoom_in' }));
   expect(screen.getByRole('listbox', { name: 'segmentEditing.timeline' }).style.width).toBe('200%');
   fireEvent.click(screen.getByRole('button', { name: 'trimmer.fit_all' }));
@@ -108,8 +109,8 @@ it('bounds cue elements on long dubs and keeps painted cues selectable', () => {
   expect(options[0].getAttribute('aria-posinset')).toBe('701');
   expect(options[0].getAttribute('aria-setsize')).toBe('2000');
   const timeline = screen.getByRole('listbox');
-  vi.spyOn(timeline, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 1000, 48));
-  fireEvent.click(timeline, { clientX: 308.6, clientY: 24 });
+  vi.spyOn(timeline, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 1000, 74));
+  fireEvent.click(timeline, { clientX: 308.6, clientY: 55 });
   expect(onSelect).toHaveBeenCalledWith('cue-617');
   expect(requestPlaybackSeek).not.toHaveBeenCalled();
 });
@@ -135,12 +136,12 @@ it('double-clicking a tiny painted cue selects and plays it', () => {
     <DubTimeline segments={segments} disabled={false} mediaDuration={2000} selectedId={null} onSelect={onSelect} />,
   );
   const timeline = screen.getByRole('listbox');
-  vi.spyOn(timeline, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 1000, 48));
-  fireEvent.click(timeline, { clientX: 308.6, clientY: 24 });
+  vi.spyOn(timeline, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 1000, 74));
+  fireEvent.click(timeline, { clientX: 308.6, clientY: 55 });
   expect(onSelect).toHaveBeenLastCalledWith('cue-617');
   rerender(<DubTimeline segments={segments} disabled={false} mediaDuration={2000} selectedId="cue-617" onSelect={onSelect} />);
-  fireEvent.click(timeline, { clientX: 308.925, clientY: 24 });
-  fireEvent.doubleClick(timeline, { clientX: 308.925, clientY: 24 });
+  fireEvent.click(timeline, { clientX: 308.925, clientY: 55 });
+  fireEvent.doubleClick(timeline, { clientX: 308.925, clientY: 55 });
   expect(onSelect).toHaveBeenLastCalledWith('cue-617');
   expect(requestPlaybackRange).toHaveBeenCalledWith('dub-preview', 617, 617.8, undefined, undefined);
   expect(requestPlaybackSeek).not.toHaveBeenCalled();

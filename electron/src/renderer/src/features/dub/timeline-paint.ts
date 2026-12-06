@@ -10,6 +10,13 @@ const HIT_PX = 3;
 const CUE_INSET_PX = 4;
 
 type Span = { id: string; start: number; end: number };
+/** Speaker lanes and, in pixels, where the first starts and how tall each is. */
+export type TrackLanes = {
+  count: number;
+  laneOf: ReadonlyMap<string, number>;
+  top?: number;
+  laneHeight?: number;
+};
 
 /**
  * Indexes of the cues that render as elements. Every cue used to be an element,
@@ -77,13 +84,15 @@ export function cueAtPoint(
     height: number;
     duration: number;
     /** Speaker lanes: only cues in the lane under the point count. */
-    lanes?: { count: number; laneOf: ReadonlyMap<string, number> };
+    lanes?: TrackLanes;
   },
 ): number | null {
   const count = Math.max(1, lanes?.count ?? 1);
-  const laneHeight = height / count;
-  const lane = Math.min(count - 1, Math.max(0, Math.floor(y / laneHeight)));
-  const within = y - lane * laneHeight;
+  const top = lanes?.top ?? 0;
+  const laneHeight = lanes?.laneHeight ?? height / count;
+  const lane = Math.floor((y - top) / laneHeight);
+  if (y < top || lane >= count) return null;
+  const within = y - top - lane * laneHeight;
   if (width <= 0 || within < CUE_INSET_PX || within > laneHeight - CUE_INSET_PX) return null;
   const time = (x / width) * duration;
   const tolerance = (HIT_PX / width) * duration;
@@ -152,7 +161,10 @@ export function useTimelineWaveform({
   duration,
   editDuration,
   onWidth,
+  band,
 }: {
+  /** Height of the waveform strip in CSS pixels; the whole canvas when absent. */
+  band?: number;
   host: RefObject<HTMLElement | null>;
   onsets: number[];
   peaks: number[];
@@ -168,13 +180,14 @@ export function useTimelineWaveform({
       onWidth(width);
       if (!context) return;
       const color = getComputedStyle(element).color;
+      const strip = band ? band * dpr : element.height;
       if (peaks.length) {
-        const middle = element.height / 2;
+        const middle = strip / 2;
         const step = (element.width * (editDuration / duration)) / peaks.length;
         context.fillStyle = color;
-        context.globalAlpha = 0.6;
+        context.globalAlpha = 0.7;
         for (let index = 0; index < peaks.length; index += 1) {
-          const amplitude = Math.min(1, Math.max(0.02, peaks[index])) * element.height * 0.42;
+          const amplitude = Math.min(1, Math.max(0.02, peaks[index])) * strip * 0.44;
           context.fillRect(
             index * step,
             middle - amplitude,
@@ -190,12 +203,13 @@ export function useTimelineWaveform({
       for (const onset of onsets) {
         if (onset < 0 || onset > duration) continue;
         const x = Math.round((onset / duration) * element.width) + 0.5;
-        context.moveTo(x, element.height * 0.62);
-        context.lineTo(x, element.height);
+        // Short ticks along the strip's foot: speech starts that edits snap to.
+        context.moveTo(x, strip - 5 * dpr);
+        context.lineTo(x, strip);
       }
       context.stroke();
     },
-    [duration, editDuration, onsets, peaks],
+    [band, duration, editDuration, onsets, peaks],
   );
   return canvas;
 }
@@ -213,7 +227,7 @@ export function usePaintedCues({
   ready,
   lanes,
 }: {
-  lanes?: { count: number; laneOf: ReadonlyMap<string, number> };
+  lanes?: TrackLanes;
   host: RefObject<HTMLElement | null>;
   viewport: RefObject<HTMLElement | null>;
   segments: readonly Span[];
@@ -288,7 +302,8 @@ export function usePaintedCues({
         colors[(swatch as HTMLElement).dataset.tone ?? ''] = getComputedStyle(swatch).color;
       const inset = CUE_INSET_PX * dpr;
       const count = Math.max(1, lanes?.count ?? 1);
-      const laneHeight = element.height / count;
+      const laneHeight = (lanes?.laneHeight ?? element.height / dpr / count) * dpr;
+      const laneStart = (lanes?.top ?? 0) * dpr;
       for (const index of painted) {
         const segment = segments[index];
         // Same precedence as an element cue's classes: overlap, issue, ready, plain.
@@ -298,12 +313,12 @@ export function usePaintedCues({
         context.fillStyle = colors[tone] ?? colors.cue;
         const x = (segment.start / duration) * element.width;
         const w = ((segment.end - segment.start) / duration) * element.width;
-        const top = (lanes?.laneOf.get(segment.id) ?? 0) * laneHeight;
-        context.fillRect(x, top + inset, Math.max(1, w), Math.max(1, laneHeight - inset * 2));
+        const top = laneStart + (lanes?.laneOf.get(segment.id) ?? 0) * laneHeight;
+        context.fillRect(x, top + inset, Math.max(1, w - dpr), Math.max(1, laneHeight - inset * 2));
       }
     },
     [duration, issues, lanes, overlaps, painted, ready, segments],
   );
 
-  return { canvas, palette, elementIndexes, scrollLeft: scroll?.left ?? 0 };
+  return { canvas, palette, elementIndexes };
 }

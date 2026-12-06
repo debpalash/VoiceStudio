@@ -55,3 +55,13 @@ export function rulerTicks(duration: number, width: number, spacing = 72): numbe
   for (let time = 0; time <= duration + 1e-6; time += step) ticks.push(Number(time.toFixed(3)));
   return ticks;
 }
+
+/**
+ * Track geometry, in pixels: the source waveform in a strip of its own, then
+ * one fixed-height lane per speaker. A taller panel never stretches cues into a
+ * wall; it just has room for more lanes.
+ */
+export const WAVE_PX = 40;
+export const LANE_PX = 30;
+export const laneTop = (lane: number) => WAVE_PX + lane * LANE_PX;
+export const trackHeight = (lanes: number) => laneTop(Math.max(1, lanes)) + 4;
