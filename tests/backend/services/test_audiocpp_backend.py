@@ -484,7 +484,7 @@ def test_release_assets_have_complete_sha256_pins(app_modules):
         assert len(digest) == 64
         assert set(digest) <= set(string.hexdigits)
     assert "windows-x64-vulkan" in bootstrap._ASSETS["windows-x64"][0]
-    assert "ubuntu-x64-vulkan" in bootstrap._ASSETS["linux-x64"][0]
+    assert "ubuntu-x64-vulkan-portable" in bootstrap._ASSETS["linux-x64"][0]
 
 
 def test_model_catalog_and_backend_share_immutable_revision(app_modules):

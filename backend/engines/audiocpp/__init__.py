@@ -657,7 +657,7 @@ DRAMA3_ENGINE_ID = "audiocpp-drama3"
 class AudioCPPDrama3Backend(AudioCPPBackend):
     """Fish Audio Drama 3 (35B-A3B MoE) through the managed ``audiocpp_server``.
 
-    Requires audio.cpp v0.9.4 (``fish_drama3`` family) and a 24 GB+ GPU for the
+    Requires audio.cpp v0.9.3 or newer (``fish_drama3`` family) and a 24 GB+ GPU for the
     pinned Q3_K_S GGUF (~18.93 GiB, self-contained with tokenizer and 44.1 kHz
     Fish DAC codec). Direction and emotion control rides inline/scoped tags in
     ``text`` (e.g. ``[laughs]``, ``<whisper>...</whisper>``), not a separate
@@ -685,7 +685,7 @@ class AudioCPPDrama3Backend(AudioCPPBackend):
 
         binary = bootstrap.resolve_server_binary()
         legacy = bootstrap.legacy_runtime_version(binary)
-        if legacy is not None:
+        if legacy in bootstrap.PRE_DRAMA3_VERSIONS:
             return False, (
                 f"{cls._package().label} requires audio.cpp {bootstrap.VERSION} "
                 f"(found legacy {legacy}) — install {bootstrap.VERSION} in Settings."
@@ -697,7 +697,7 @@ class AudioCPPDrama3Backend(AudioCPPBackend):
 
         binary = bootstrap.resolve_server_binary()
         legacy = bootstrap.legacy_runtime_version(binary)
-        if legacy is not None:
+        if legacy in bootstrap.PRE_DRAMA3_VERSIONS:
             raise RuntimeError(
                 f"{self._package().label} requires audio.cpp {bootstrap.VERSION} "
                 f"(found legacy {legacy}) — install {bootstrap.VERSION} in Settings."

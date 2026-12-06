@@ -102,7 +102,7 @@ models:
       - "drama-3-backbone-8bit-experts-Q3_K_S.gguf"
     allow_patterns:
       - "drama-3-backbone-8bit-experts-Q3_K_S.gguf"
-    note: "Built with Fish Audio. Fish Audio Drama 3 (35B-A3B MoE) Q3_K_S GGUF on the native audio.cpp v0.9.4 runtime; 24 GB+ GPU recommended. Fish Audio Community License v1.0 — review terms before commercial use."
+    note: "Built with Fish Audio. Fish Audio Drama 3 (35B-A3B MoE) Q3_K_S GGUF on the native audio.cpp v0.9.7 runtime; 24 GB+ GPU recommended. Fish Audio Community License v1.0 — review terms before commercial use."
 
   # ── ASR (optional — curated per platform) ─────────────────────────────
   # No ASR model is required to boot: TTS-only installs work. Dubbing,
