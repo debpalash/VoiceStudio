@@ -871,6 +871,7 @@ __all__ = [
     "HF_MODEL_REPO",
     "HF_MODEL_REVISION",
     "LEGACY_VERSIONS",
+    "PRE_DRAMA3_VERSIONS",
     "MODEL_ID",
     "PACKAGE_DIR",
     "PACKAGE_ENV",
