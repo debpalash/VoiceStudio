@@ -39,7 +39,7 @@ it('keeps every header control on the 28px title bar row', () => {
       <h1>Design</h1>
     </WorkspaceHeader>,
   );
-  expect(screen.getByRole('button', { name: 'preferences.search ⌘K' })).toHaveClass('h-7');
+  expect(screen.getByRole('button', { name: 'preferences.search' })).toHaveClass('size-7');
 });
 
 it('lets a page item pushed right sit beside search instead of mid-bar', () => {
@@ -54,7 +54,7 @@ it('lets a page item pushed right sit beside search instead of mid-bar', () => {
   // Page items share one growing row, so only one auto margin competes for the free space.
   expect(screen.getByRole('link', { name: 'Projects' }).parentElement).toHaveClass('flex-1');
   expect(
-    screen.getByRole('button', { name: 'preferences.search ⌘K' }).parentElement,
+    screen.getByRole('button', { name: 'preferences.search' }).parentElement,
   ).not.toHaveClass('ml-auto');
 });
 
