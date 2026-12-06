@@ -85,7 +85,6 @@
     "features": "Recursos",
     "source": "Permitir reparos no código-fonte",
     "conversation": "Conversa",
-    "welcome": "Seu estúdio local, com um agente ao seu lado. Comece com uma tarefa ou escolha uma configuração.",
     "starter": "Ajude-me com {{feature}}. Analise o aplicativo, escolha uma configuração prática e peça apenas os dados essenciais que faltam.",
     "you": "Você",
     "placeholder": "Peça para criar, configurar ou reparar algo…",

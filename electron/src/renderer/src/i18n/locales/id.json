@@ -85,7 +85,6 @@
     "features": "Fitur",
     "source": "Izinkan perbaikan kode sumber",
     "conversation": "Percakapan",
-    "welcome": "Studio lokal Anda, dengan agen yang mendampingi. Mulai dengan tugas atau pilih preset.",
     "starter": "Bantu saya dengan {{feature}}. Periksa aplikasi, pilih pengaturan praktis, dan tanyakan hanya masukan penting yang belum tersedia.",
     "you": "Anda",
     "placeholder": "Minta saya membuat, menyiapkan, atau memperbaiki sesuatu…",

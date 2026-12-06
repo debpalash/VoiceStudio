@@ -85,7 +85,6 @@
     "features": "Functies",
     "source": "Reparatie van broncode toestaan",
     "conversation": "Gesprek",
-    "welcome": "Je lokale studio, met een agent naast je. Begin met een taak of kies een voorinstelling.",
     "starter": "Help me met {{feature}}. Bekijk de app, kies een praktische configuratie en vraag alleen om ontbrekende essentiële gegevens.",
     "you": "Jij",
     "placeholder": "Vraag me iets te maken, in te stellen of te repareren…",

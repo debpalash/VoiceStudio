@@ -85,7 +85,6 @@
     "features": "Características",
     "source": "Permitir a reparación do código fonte",
     "conversation": "Conversa",
-    "welcome": "O teu estudo local, cun axente ao teu lado. Comeza cunha tarefa ou escolle un predefinido.",
     "starter": "Axúdame con {{feature}}. Inspecciona a aplicación actual, escolle unha configuración práctica e pide só a entrada esencial que falta.",
     "you": "Ti",
     "placeholder": "Pídeme que cree, configure ou corrixa algo…",

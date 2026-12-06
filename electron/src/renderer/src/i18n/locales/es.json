@@ -85,7 +85,6 @@
     "features": "Funciones",
     "source": "Permitir reparar código fuente",
     "conversation": "Conversación",
-    "welcome": "Tu estudio local, con un agente a tu lado. Empieza con una tarea o elige un ajuste predefinido.",
     "starter": "Ayúdame con {{feature}}. Revisa la aplicación, elige una configuración práctica y pide solo los datos imprescindibles que falten.",
     "you": "Tú",
     "placeholder": "Pídeme crear, configurar o reparar algo…",

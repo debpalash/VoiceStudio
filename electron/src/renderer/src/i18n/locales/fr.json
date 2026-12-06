@@ -85,7 +85,6 @@
     "features": "Fonctions",
     "source": "Autoriser la réparation du code source",
     "conversation": "Conversation",
-    "welcome": "Votre studio local, avec un agent à vos côtés. Commencez par une tâche ou choisissez un préréglage.",
     "starter": "Aide-moi avec {{feature}}. Examine l’application, choisis une configuration adaptée et demande uniquement les informations indispensables manquantes.",
     "you": "Vous",
     "placeholder": "Demandez-moi de créer, configurer ou réparer…",

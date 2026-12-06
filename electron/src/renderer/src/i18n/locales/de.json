@@ -85,7 +85,6 @@
     "features": "Funktionen",
     "source": "Quellcode-Reparatur erlauben",
     "conversation": "Unterhaltung",
-    "welcome": "Dein lokales Studio mit einem Agenten an deiner Seite. Starte mit einer Aufgabe oder einer Vorlage.",
     "starter": "Hilf mir mit {{feature}}. Prüfe die App, wähle eine passende Einrichtung und frage nur nach notwendigen fehlenden Angaben.",
     "you": "Du",
     "placeholder": "Bitte mich, etwas zu erstellen, einzurichten oder zu reparieren…",

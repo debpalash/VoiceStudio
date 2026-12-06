@@ -85,7 +85,6 @@
     "features": "Features",
     "source": "Allow source-code repair",
     "conversation": "Conversation",
-    "welcome": "Your local studio, with an agent at your side. Start with a task or choose a preset.",
     "starter": "Help me with {{feature}}. Inspect the current app, choose a practical setup, and ask only for essential missing input.",
     "you": "You",
     "placeholder": "Ask me to create, set up, or fix something…",

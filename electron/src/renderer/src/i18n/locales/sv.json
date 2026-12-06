@@ -85,7 +85,6 @@
     "features": "Funktioner",
     "source": "Tillåt reparation av källkod",
     "conversation": "Konversation",
-    "welcome": "Din lokala studio, med en agent vid din sida. Börja med en uppgift eller välj en förinställning.",
     "starter": "Hjälp mig med {{feature}}. Granska appen, välj en praktisk konfiguration och fråga bara efter nödvändiga uppgifter som saknas.",
     "you": "Du",
     "placeholder": "Be mig skapa, konfigurera eller reparera något…",

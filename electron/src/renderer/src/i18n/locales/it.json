@@ -85,7 +85,6 @@
     "features": "Funzioni",
     "source": "Consenti riparazioni al codice sorgente",
     "conversation": "Conversazione",
-    "welcome": "Il tuo studio locale, con un agente al tuo fianco. Inizia con un’attività o scegli una configurazione.",
     "starter": "Aiutami con {{feature}}. Esamina l’app, scegli una configurazione pratica e chiedi solo le informazioni essenziali mancanti.",
     "you": "Tu",
     "placeholder": "Chiedimi di creare, configurare o riparare qualcosa…",

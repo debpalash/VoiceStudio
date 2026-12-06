@@ -85,7 +85,6 @@
     "features": "Funkcje",
     "source": "Zezwól na naprawę kodu źródłowego",
     "conversation": "Rozmowa",
-    "welcome": "Twoje lokalne studio z agentem u boku. Zacznij od zadania lub wybierz gotowe ustawienie.",
     "starter": "Pomóż mi z {{feature}}. Sprawdź aplikację, wybierz praktyczną konfigurację i zapytaj tylko o niezbędne brakujące dane.",
     "you": "Ty",
     "placeholder": "Poproś o stworzenie, konfigurację lub naprawę…",

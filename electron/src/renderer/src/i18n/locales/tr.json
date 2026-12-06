@@ -85,7 +85,6 @@
     "features": "Özellikler",
     "source": "Kaynak kodu onarımına izin ver",
     "conversation": "Sohbet",
-    "welcome": "Yanınızda bir ajanla yerel stüdyonuz. Bir görevle başlayın veya hazır ayar seçin.",
     "starter": "{{feature}} konusunda yardım et. Uygulamayı incele, uygun bir kurulum seç ve yalnızca gerekli eksik bilgileri sor.",
     "you": "Siz",
     "placeholder": "Bir şey oluşturmamı, kurmamı veya düzeltmemi isteyin…",

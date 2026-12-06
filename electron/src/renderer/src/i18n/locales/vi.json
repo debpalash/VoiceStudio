@@ -85,7 +85,6 @@
     "features": "Tính năng",
     "source": "Cho phép sửa mã nguồn",
     "conversation": "Cuộc trò chuyện",
-    "welcome": "Studio cục bộ của bạn, với tác nhân đồng hành. Bắt đầu bằng một nhiệm vụ hoặc chọn thiết lập sẵn.",
     "starter": "Giúp tôi với {{feature}}. Kiểm tra ứng dụng, chọn thiết lập phù hợp và chỉ hỏi thông tin thiết yếu còn thiếu.",
     "you": "Bạn",
     "placeholder": "Yêu cầu tôi tạo, thiết lập hoặc sửa điều gì đó…",
