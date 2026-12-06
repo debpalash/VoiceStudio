@@ -40,6 +40,8 @@ export interface DubProjectNavigationProps {
   setSavingBeforeNew: Dispatch<SetStateAction<boolean>>;
   setSidebarCollapsed: (collapsed: boolean) => void;
   setStoryOpen: Dispatch<SetStateAction<boolean>>;
+  /** Shown only where setup can be closed: the start screen and the stacked layout. */
+  setupToggle: boolean;
   sidebarCollapsed: boolean;
   startNewProject: () => void;
   storyFromDub: boolean;
@@ -66,6 +68,7 @@ export function DubProjectNavigation({
   setSavingBeforeNew,
   setSidebarCollapsed,
   setStoryOpen,
+  setupToggle,
   sidebarCollapsed,
   startNewProject,
   storyFromDub,
@@ -80,21 +83,23 @@ export function DubProjectNavigation({
       {/* Sits in the title bar beside the page title, so the editor gets the full height. */}
       <div data-slot="dub-project-navigation" className="flex min-w-0 flex-1 items-center gap-2">
         {/* Beside the page name: it opens and closes the pane underneath. */}
-        <Button
-          ref={projectSetupToggle}
-          size="sm"
-          title={t('dub.project_setup')}
-          variant={setupOpen ? 'secondary' : 'ghost'}
-          className="shrink-0"
-          aria-expanded={setupOpen}
-          onClick={() => {
-            if (landing) setLaunchControlsCollapsed(setupOpen);
-            else setSidebarCollapsed(setupOpen);
-          }}
-        >
-          <SlidersHorizontalIcon />
-          <span className="@max-5xl:sr-only">{t('dub.project_setup')}</span>
-        </Button>
+        {setupToggle && (
+          <Button
+            ref={projectSetupToggle}
+            size="sm"
+            title={t('dub.project_setup')}
+            variant={setupOpen ? 'secondary' : 'ghost'}
+            className="shrink-0"
+            aria-expanded={setupOpen}
+            onClick={() => {
+              if (landing) setLaunchControlsCollapsed(setupOpen);
+              else setSidebarCollapsed(setupOpen);
+            }}
+          >
+            <SlidersHorizontalIcon />
+            <span className="@max-5xl:sr-only">{t('dub.project_setup')}</span>
+          </Button>
+        )}
         <div className="flex min-w-0 items-center gap-1">
           <DubProjectSwitcher
             projectName={projectName}

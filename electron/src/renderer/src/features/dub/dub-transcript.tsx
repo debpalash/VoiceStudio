@@ -10,7 +10,7 @@ import { SegmentFindBar } from './segment-find-bar';
 import { DubFindToggle } from './dub-find-toggle';
 import { CheckpointBanner } from './checkpoint-banner';
 import { useTranslation } from 'react-i18next';
-import { HeadphonesIcon, XIcon } from 'lucide-react';
+import { HeadphonesIcon, ListIcon, RowsIcon, XIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { WaveformPlayer } from '@/components/waveform-player';
 import { getPlaybackSeekId, requestPlaybackRange } from '@/lib/audio/playback-clock';
@@ -22,6 +22,12 @@ import { DubRecoveryBanner } from './dub-recovery-banner';
 import { DubTranscriptStatus } from './dub-transcript-status';
 import { DubBulkEditBar } from './dub-bulk-edit-bar';
 import { DubTranscriptRow } from './dub-transcript-row';
+import { DubTimingRow } from './dub-timing-row';
+import { DubReviewProgress } from './dub-review-controls';
+import { reviewScope } from './dub-review';
+import { useDubOnsets } from './use-dub-onsets';
+import { dubCueEditDuration } from './dub-cue-playback';
+import { readTranscriptView, storeTranscriptView, type TranscriptView } from './transcript-view';
 import { useAfterPaint } from '@/hooks/use-after-paint';
 import { Skeleton } from '@/components/ui/skeleton';
 
@@ -132,6 +138,29 @@ export function DubTranscript({
     find.bar.onQuery('');
     find.bar.onReplacement('');
   };
+  // The same lines as a list to edit, or as a timeline: time runs down the page.
+  const [view, setView] = useState<TranscriptView>(readTranscriptView);
+  const showView = (next: TranscriptView, revealId = selectedSegmentId) => {
+    if (next === view) return;
+    storeTranscriptView(next);
+    // Rows change height between views; drop the sizes measured for the other one.
+    segmentVirtualizer.measure();
+    setView(next);
+    const index = session.segments.findIndex((segment) => segment.id === revealId);
+    if (index >= 0)
+      requestAnimationFrame(() =>
+        segmentVirtualizer.scrollToIndex(index, { align: 'center', behavior: 'instant' }),
+      );
+  };
+  // The Timeline view draws the source audio along each line; nothing is fetched for the list.
+  const wave = useDubOnsets(
+    session.jobId,
+    view === 'timeline' &&
+      !session.subtitleOnly &&
+      session.segments.length > 0 &&
+      ['editing', 'done'].includes(session.phase),
+  );
+  const mediaDuration = dubCueEditDuration(session);
   // Rows are the heaviest part of Dubbing; the page frame paints first.
   const rowsReady = useAfterPaint();
   const { t } = useTranslation();
@@ -141,7 +170,7 @@ export function DubTranscript({
       aria-label={t('dub.transcript')}
     >
       {/* The guide and its next-step panels scroll inside one band
-      that shrinks first, so a short window keeps the timeline and transcript. */}
+      that shrinks first, so a short window keeps the transcript. */}
       <div data-slot="dub-flow-panels" className="max-h-[45%] min-h-0 shrink overflow-y-auto">
         {segmentPreview && segmentPreview.jobId === session.jobId && (
           <section className="space-y-2 studio-panel p-3">
@@ -225,14 +254,42 @@ export function DubTranscript({
           verificationPublication={verificationPublication}
           verifyDub={verifyDub}
           navigation={
-            <DubCueJump
-              key={session.jobId}
-              count={session.segments.length}
-              selectedIndex={session.segments.findIndex(
-                (segment) => segment.id === selectedSegmentId,
-              )}
-              onJump={(index) => selectTranscriptSegment(session.segments[index].id)}
-            />
+            <>
+              <DubCueJump
+                key={session.jobId}
+                count={session.segments.length}
+                selectedIndex={session.segments.findIndex(
+                  (segment) => segment.id === selectedSegmentId,
+                )}
+                onJump={(index) => selectTranscriptSegment(session.segments[index].id)}
+              />
+              <DubReviewProgress
+                segments={session.segments}
+                scope={reviewScope(session.jobId, code)}
+                selectedId={selectedSegmentId}
+                onSelect={selectTranscriptSegment}
+              />
+              <div
+                role="group"
+                aria-label={t('dub.transcript')}
+                data-slot="dub-transcript-view"
+                className="flex shrink-0 items-center rounded-md bg-muted/40 p-0.5"
+              >
+                {(['list', 'timeline'] as const).map((mode) => (
+                  <Button
+                    key={mode}
+                    size="icon-xs"
+                    variant={view === mode ? 'secondary' : 'ghost'}
+                    aria-pressed={view === mode}
+                    aria-label={t(`segmentEditing.view_${mode}`)}
+                    title={t(`segmentEditing.view_${mode}`)}
+                    onClick={() => showView(mode)}
+                  >
+                    {mode === 'list' ? <ListIcon /> : <RowsIcon />}
+                  </Button>
+                ))}
+              </div>
+            </>
           }
           findToggle={
             <DubFindToggle
@@ -264,7 +321,7 @@ export function DubTranscript({
           ref={mainScroll}
           data-slot="dub-transcript-scroll"
           className={cn(
-            // A floor for the segment list: toolbar, timeline and footer never squeeze it away.
+            // A floor for the segment list: toolbar and footer never squeeze it away.
             'studio-scrollbar min-h-24 flex-1 overflow-y-auto overscroll-contain pb-20 ps-2 pe-4 @min-[48rem]/script:ps-4 @min-[48rem]/script:pe-8',
             session.segments.length > 0 ? 'pt-3' : 'pt-5',
           )}
@@ -304,9 +361,16 @@ export function DubTranscript({
                         };
                         return;
                       }
-                      if (Number.isFinite(player.duration) && bounds.start >= player.duration) return;
+                      if (Number.isFinite(player.duration) && bounds.start >= player.duration)
+                        return;
                       pendingCueRange.current = null;
-                      requestPlaybackRange(playbackSource, bounds.start, bounds.end, preview, source);
+                      requestPlaybackRange(
+                        playbackSource,
+                        bounds.start,
+                        bounds.end,
+                        preview,
+                        source,
+                      );
                     }
                   : undefined
               }
@@ -383,7 +447,9 @@ export function DubTranscript({
                 <GlossaryPanel
                   key={code}
                   projectId={session.jobId}
-                  sourceLang={dubSourceLanguage(session.sourceLanguage, session.sourceLang) || 'auto'}
+                  sourceLang={
+                    dubSourceLanguage(session.sourceLanguage, session.sourceLang) || 'auto'
+                  }
                   targetLang={code}
                   segments={session.segments}
                   disabled={busy || Boolean(session.recovery)}
@@ -421,7 +487,7 @@ export function DubTranscript({
                       if (!segment) return null;
                       return (
                         <div
-                          key={row.key}
+                          key={`${view}:${row.key}`}
                           ref={segmentVirtualizer.measureElement}
                           data-index={row.index}
                           className="absolute top-0 left-0 w-full [contain:layout_style] [will-change:transform]"
@@ -429,40 +495,66 @@ export function DubTranscript({
                             transform: `translate3d(0, ${row.start - segmentScrollMargin}px, 0)`,
                           }}
                         >
-                          <DubTranscriptRow
-                            busy={busy}
-                            code={code}
-                            compact={compact}
-                            cursors={cursors}
-                            editingSegmentId={editingSegmentId}
-                            expandedSegmentId={expandedSegmentId}
-                            find={find}
+                          {view === 'timeline' ? (
+                            <DubTimingRow
+                              busy={busy}
+                              code={code}
+                              peaks={wave.peaks}
+                              mediaDuration={mediaDuration}
+                              find={find}
+                              index={index}
+                              issueSeverities={issueSeverities}
+                              playbackSource={playbackSource}
+                              previewDubSegment={previewDubSegment}
+                              previewingSegmentId={previewingSegmentId}
+                              readySpeechIds={readySpeechIds}
+                              seekToSegment={seekToSegment}
+                              segment={segment}
+                              selectedSegmentId={selectedSegmentId}
+                              session={session}
+                              setSelectedSegmentId={setSelectedSegmentId}
+                              onEdit={(id) => {
+                                setSelectedSegmentId(id);
+                                setEditingSegmentId(id);
+                                showView('list', id);
+                              }}
+                            />
+                          ) : (
+                            <DubTranscriptRow
+                              busy={busy}
+                              code={code}
+                              compact={compact}
+                              cursors={cursors}
+                              editingSegmentId={editingSegmentId}
+                              expandedSegmentId={expandedSegmentId}
+                              find={find}
 
-                            inspector={inspector}
-                            issueSeverities={issueSeverities}
-                            livePreview={livePreview}
-                            livePreviewEnabled={livePreviewEnabled}
-                            previewDubSegment={previewDubSegment}
-                            previewingSegmentId={previewingSegmentId}
-                            profiles={profiles}
-                            readySpeechIds={readySpeechIds}
-                            regenerationBlock={regenerationBlock}
-                            seekToSegment={seekToSegment}
-                            segmentVirtualizer={segmentVirtualizer}
-                            selectTranscriptSegment={selectTranscriptSegment}
-                            selectedSegmentId={selectedSegmentId}
-                            selectedSegmentIds={selectedSegmentIds}
-                            session={session}
-                            setClipCue={setClipCue}
-                            setEditingSegmentId={setEditingSegmentId}
-                            setExpandedSegmentId={setExpandedSegmentId}
-                            setSelectedSegmentId={setSelectedSegmentId}
-                            setSelectedSegmentIds={setSelectedSegmentIds}
-                            splitAtCursor={splitAtCursor}
-                            generateTargets={generateTargets}
-                            index={index}
-                            segment={segment}
-                          />
+                              inspector={inspector}
+                              issueSeverities={issueSeverities}
+                              livePreview={livePreview}
+                              livePreviewEnabled={livePreviewEnabled}
+                              previewDubSegment={previewDubSegment}
+                              previewingSegmentId={previewingSegmentId}
+                              profiles={profiles}
+                              readySpeechIds={readySpeechIds}
+                              regenerationBlock={regenerationBlock}
+                              seekToSegment={seekToSegment}
+                              segmentVirtualizer={segmentVirtualizer}
+                              selectTranscriptSegment={selectTranscriptSegment}
+                              selectedSegmentId={selectedSegmentId}
+                              selectedSegmentIds={selectedSegmentIds}
+                              session={session}
+                              setClipCue={setClipCue}
+                              setEditingSegmentId={setEditingSegmentId}
+                              setExpandedSegmentId={setExpandedSegmentId}
+                              setSelectedSegmentId={setSelectedSegmentId}
+                              setSelectedSegmentIds={setSelectedSegmentIds}
+                              splitAtCursor={splitAtCursor}
+                              generateTargets={generateTargets}
+                              index={index}
+                              segment={segment}
+                            />
+                          )}
                         </div>
                       );
                     })}

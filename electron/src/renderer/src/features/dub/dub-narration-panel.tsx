@@ -1,7 +1,7 @@
 import { DubScriptComparison } from './dub-script-comparison';
 import { useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { DownloadIcon, FolderOpenIcon, LayersIcon, Undo2Icon } from 'lucide-react';
+import { DownloadIcon, FolderOpenIcon, Undo2Icon } from 'lucide-react';
 import { Switch } from '@/components/ui/switch';
 import { DubInfoTip, DubTip } from './dub-info-tip';
 import { Button } from '@/components/ui/button';
@@ -117,18 +117,15 @@ export function DubNarrationPanel({
       </Button>
     </DubTip>
   );
-  // One always-visible row: a single on/off choice does not need an accordion.
+  // One always-visible row in the language pane: a single on/off choice does not need an accordion.
   return (
-    <section
-      data-slot="dub-narration"
-      className="@container/narration shrink-0 space-y-2 border-b bg-muted/15 px-4 py-2"
-    >
-      <div className="flex min-h-8 items-center gap-2">
-        <LayersIcon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+    <section data-slot="dub-narration" className="@container/narration space-y-2">
+      {/* A setting row like Dialect above it, not a heading of its own. */}
+      <div className="flex min-h-9 items-center gap-2">
         {/* The title wraps to two lines rather than cutting off in a narrow sidebar. */}
         <span
           id={labelId}
-          className="line-clamp-2 min-w-0 text-sm font-medium leading-tight @max-[16rem]/narration:text-xs"
+          className="line-clamp-2 min-w-0 text-xs font-medium leading-tight text-muted-foreground"
         >
           {t(
             session.narrationWanted || active

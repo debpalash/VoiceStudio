@@ -20,6 +20,7 @@ import { autoProfileId, castParts, castSpeakers } from '@shared/utils/segments';
 import { DubInfoTip } from './dub-info-tip';
 import { DubInspectorSection } from './dub-inspector';
 import type { DubSegment } from './dub-session';
+import { DubSpeakerName } from './dub-speaker-name';
 
 const DEFAULT_VOICE = '__default__';
 
@@ -52,7 +53,12 @@ export function CastingBoard({
   profiles,
   disabled,
   onAssign,
+  jobId,
+  onMerge,
 }: {
+  /** The project the speakers belong to; names are remembered per project. */
+  jobId?: string | null;
+  onMerge?: (from: string, into: string) => void;
   segments: DubSegment[];
   profiles: Profile[];
   disabled: boolean;
@@ -109,11 +115,8 @@ export function CastingBoard({
 
   return (
     <div data-slot="dub-cast" className="space-y-4">
-      {/* How to cast stays one hover, focus or tap away, not a paragraph. */}
-      <DubInspectorSection
-        title={t('dub.casting_voices')}
-        end={<DubInfoTip text={t('dub.casting_drag_hint')} />}
-      >
+      {/* The voices to drag need no heading of their own under "Cast". */}
+      <>
         {chipChoices.length > 0 && (
           <div
             role="list"
@@ -139,8 +142,12 @@ export function CastingBoard({
             ))}
           </div>
         )}
-      </DubInspectorSection>
-      <DubInspectorSection title={t('dub.cast')}>
+      </>
+      {/* How to cast stays one hover, focus or tap away, not a paragraph. */}
+      <DubInspectorSection
+        title={t('dub.cast')}
+        end={<DubInfoTip text={t('dub.casting_drag_hint')} />}
+      >
         <div className="space-y-2">
           {speakers.map((speaker) => {
             const choices = choicesFor(speaker);
@@ -177,15 +184,13 @@ export function CastingBoard({
                   if (!disabled) assign(speaker, event.dataTransfer.getData('text/plain'));
                 }}
               >
-                <span className="flex min-w-0 max-w-[40%] shrink-0 items-center gap-1.5 text-xs font-medium">
-                  <UserRoundIcon
-                    aria-hidden="true"
-                    className="size-3.5 shrink-0 text-muted-foreground"
-                  />
-                  <span className="truncate" title={speaker}>
-                    {speaker}
-                  </span>
-                </span>
+                <DubSpeakerName
+                  jobId={jobId}
+                  speaker={speaker}
+                  others={speakers.filter((other) => other !== speaker)}
+                  disabled={disabled}
+                  onMerge={onMerge}
+                />
                 <Select
                   items={choices}
                   value={value}

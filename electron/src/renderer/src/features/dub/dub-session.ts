@@ -969,6 +969,37 @@ export function editDubSegments(ids: ReadonlySet<string>, value: Partial<DubSegm
   commitSegmentEdit(next);
 }
 
+/**
+ * Folds one detected speaker into another, for a voice the detection split in
+ * two. The moved lines take the other speaker's voice; only lines whose voice
+ * changed lose their takes.
+ */
+export function mergeDubSpeakers(from: string, into: string) {
+  if (!from || !into || from === into) return;
+  const current = dubSession.state.segments;
+  const voice = current.find((item) => item.speaker_id === into && item.profile_id)?.profile_id;
+  let changed = false;
+  const next = current.map((segment) => {
+    const parts = segment.merge_parts?.some((part) => part.speaker_id === from)
+      ? segment.merge_parts.map((part) =>
+          part.speaker_id === from ? { ...part, speaker_id: into } : part,
+        )
+      : segment.merge_parts;
+    const moves = segment.speaker_id === from;
+    if (!moves && parts === segment.merge_parts) return segment;
+    changed = true;
+    const moved: DubSegment = { ...segment, merge_parts: parts };
+    if (!moves) return moved;
+    moved.speaker_id = into;
+    if (!voice || voice === segment.profile_id) return moved;
+    const recast = invalidateQc({ ...moved, profile_id: voice });
+    delete recast.sync_ratio;
+    delete recast.fit_status;
+    return recast;
+  });
+  if (changed) commitSegmentEdit(next);
+}
+
 export function assignDubSpeakerProfile(speakerId: string, profileId: string) {
   const current = dubSession.state.segments;
   const assigned = assignSpeakerProfile(current, speakerId, profileId) as DubSegment[];

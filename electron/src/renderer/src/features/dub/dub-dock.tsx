@@ -10,7 +10,7 @@ import { dubPresetLayout, useDubDockPreset, type DubDockPreset } from './dub-doc
 /** Wide enough for panels side by side; narrower windows keep the stacked editor. */
 export const DUB_DOCK_QUERY = '(min-width: 64rem)';
 
-const PANELS = ['setup', 'preview', 'transcript', 'timeline'] as const;
+const PANELS = ['setup', 'preview', 'transcript'] as const;
 
 // Wide videos stack the picture over the script; tall ones stand beside it.
 let preset: DubDockPreset = 'landscape';
@@ -27,7 +27,7 @@ export function applyDubDockPreset(next: DubDockPreset) {
 
 /**
  * The Dubbing workspace as panels the user arranges: drag Project setup,
- * Preview, Transcript or Segment timeline by its header to any side of
+ * Preview or Transcript by its header to any side of
  * another panel or the window. A panel with nothing to show (no preview yet,
  * setup closed) steps aside and returns to its place.
  */
@@ -35,12 +35,10 @@ export function DubDock({
   setup,
   preview,
   transcript,
-  timeline,
 }: {
   setup: { content: ReactNode; visible: boolean };
   preview: { content: ReactNode; visible: boolean };
   transcript: ReactNode;
-  timeline: { content: ReactNode; visible: boolean };
 }) {
   const { t } = useTranslation();
   const { layout } = useStore(dubDock.store);
@@ -59,7 +57,6 @@ export function DubDock({
           content: transcript,
           visible: true,
         },
-        { id: 'timeline', title: t('segmentEditing.timeline'), min: 90, ...timeline },
       ]}
     />
   );

@@ -17,8 +17,8 @@
   .dub-workspace-layout[data-split] {
     display: grid;
     grid-template-columns: minmax(0, var(--dub-monitor-width)) minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) auto;
-    grid-template-areas: 'monitor script' 'timeline timeline';
+    grid-template-rows: minmax(0, 1fr);
+    grid-template-areas: 'monitor script';
   }
   [data-split] > [data-slot='dub-monitor'] {
     grid-area: monitor;
@@ -29,9 +29,6 @@
   }
   [data-split] .dub-script-pane {
     grid-area: script;
-  }
-  [data-split] .dub-workspace-timeline {
-    grid-area: timeline;
   }
   [data-split] [data-slot='dub-monitor-picture'] {
     flex: 1;
@@ -61,8 +58,8 @@
 @container editor (min-width: 46rem) and (orientation: portrait) {
   .dub-workspace-layout[data-split] {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr) auto;
-    grid-template-areas: 'monitor' 'script' 'timeline';
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas: 'monitor' 'script';
   }
   [data-split] > [data-slot='dub-monitor'] {
     border-inline-end: 0;
@@ -131,8 +128,7 @@
 
 /*
  * Docked (a wide window): each panel fills the space the user gave it. The
- * picture takes what the Preview panel has left after its header and cue bar;
- * the timeline scrolls inside a short panel.
+ * picture takes what the Preview panel has left after its header and cue bar.
  */
 [data-dock-panel='preview'] > [data-slot='dub-monitor'] {
   flex: 1;
@@ -152,9 +148,4 @@
 }
 [data-dock-panel='preview'] [data-slot='dub-monitor-picture'][data-kind='video'] video {
   height: 100%;
-}
-[data-dock-panel='timeline'] > .dub-workspace-timeline {
-  flex: 1;
-  min-height: 0;
-  overflow-y: auto;
 }

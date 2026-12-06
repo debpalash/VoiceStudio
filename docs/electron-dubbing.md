@@ -300,7 +300,7 @@ The transcript toolbar stays above that scroll container, and both transcript
 views share it, so jumping to a line works the same in either. Expanded rows, resized inline notices and dismissed errors
 retain their correct virtualized positions.
 
-The folder beside the project's name in the title bar (**Switch project**) opens the saved dub projects, newest first, and the name itself opens that project's save and Create Story actions; **Project setup**, beside the page name, opens and closes the controls. Selecting a project and confirming opens it in place (it waits while a dub is running); the Projects workspace remains the place to save, rename and delete.
+The folder beside the project's name in the title bar (**Switch project**) opens the saved dub projects, newest first, and the name itself opens that project's save and Create Story actions; on windows narrower than 64rem, **Project setup**, beside the page name, opens and closes the controls (wider windows always show them as a panel). Selecting a project and confirming opens it in place (it waits while a dub is running); the Projects workspace remains the place to save, rename and delete.
 Video previews are written atomically with MP4 fast-start metadata and are
 immutable per generated-track revision. The renderer warms the current target in the
 background, reuses one Vidstack player while switching tracks, preserves the playhead
@@ -462,8 +462,8 @@ and draft reloads. Cancelling Dubbing also terminates the local agent process tr
 Export options open from the preview's **Export** button as a dropdown, with Play,
 the listened check and an Audio only switch for the preview above them; the guide's
 Export step opens it too. Without a preview they sit in the inspector's Export pane.
-Replacing a project's subtitles with **Import .srt** is explained in the Advanced
-section's info tip. Formats are icon tiles (file type plus a short name; the full name is
+Replacing a project's subtitles with **Import .srt** is explained under the Source
+pane's **Advanced** disclosure, which is closed until opened. Formats are icon tiles (file type plus a short name; the full name is
 the tile's label and tooltip). Users can select included video
 tracks and the default track, background mixing, burned subtitles, dual layout and
 karaoke (disabled with dual layout). Audio supports WAV or MP3 with bitrate choice;
@@ -742,6 +742,38 @@ While a dub job runs, the arrow beside its status opens the current segment and
 line, elapsed time, timing passes and each language of a multi-language run. The
 panel stays as you left it.
 
+### Reviewing a dub
+
+Outside text fields, the keyboard drives a review by ear: **↑ / ↓** select the
+previous or next line and seek to it, **Space** plays the selected line, **L**
+loops it, **O** switches between the original and the dub, **,** and **.** step
+the preview speed (0.75×, 1×, 1.25×, 1.5×), and **R** marks the line checked and
+moves on. Loop and speed also sit beside **Edit** under the picture, and the
+shortcuts are listed in the keyboard cheatsheet (**?**).
+
+Every line has a check mark at the end of its header (and of its block in
+Timeline view). The count beside the cue-number jump shows how many lines are
+checked; clicking it goes to the next unchecked one. Marks are kept on this
+device per project and language, and editing a line's words clears its mark.
+
+While a line's text is being edited, a bar under the field estimates how long
+the words take to speak against the time the line has (grey fits, amber is
+tight, red runs over). The pace comes from the project's own planned lines when
+it has them, otherwise from the language's usual rate; it is an estimate, and
+the measured fit after generation is what counts.
+
+In the Cast pane, a speaker's **…** menu renames it (a display name kept on
+this device; casting still follows the detected speaker) or merges it into
+another speaker, for a voice the detection split in two. Merged lines take the
+other speaker's voice, and only lines whose voice changed need new takes.
+
+Timeline view draws the source audio's loudness down the left of each block
+once the source is prepared, so an edge can be placed against where the words
+start and stop. The Glossary panel links to the pronunciation dictionary
+(Settings → Pronunciation), which decides how a term is said rather than how it
+is translated and already applies to every dub. The background level is set in
+the Export options.
+
 ### Line fit and duplicate ASR context
 
 In Timeline view a stripe on each line shows how its dubbed speech fits: green
@@ -967,8 +999,8 @@ stacks the picture on top at its 16:9 height, up to under half the editor, and
 a narrow editor keeps the picture at the full width of the frame, up to 40% of
 the editor.
 When the window is at least 60rem tall, the Project setup inspector shows every
-pane stacked (Source, Text, Cast, Timing, Voice) beside an icon rail that
-jumps to a section and marks the one in view. Each
+pane stacked (Source, Text, Cast, Timing, Voice) under its own heading; the
+guide's steps above them jump to a pane. Each
 stacked pane names itself once, so a first section with the same title drops its
 repeated heading;
 shorter windows keep the tab bar with one pane at a time. **Edit** below
@@ -976,9 +1008,9 @@ the picture focuses the line at the playhead. It skips an interval whose cue
 was deleted from the draft and keeps an active narration script in its own
 language. The monitor and transcript jumps use the selected track's recorded speech timing when
 available. A line beneath the editable source intervals marks fitted playback
-times when they differ. Original playback uses the source cue timing. **Project setup**
-reopens the source, languages, cast, generation
-and delivery controls after rendering. Running work shows progress and **Cancel**
+times when they differ. Original playback uses the source cue timing. The Project
+setup panel keeps the source, languages, cast, generation and delivery controls
+in view after rendering (on a narrow window, **Project setup** reopens them). Running work shows progress and **Cancel**
 below the transcript. The setup pane's audio-only option plays the saved mix
 without building a video preview.
 
@@ -996,7 +1028,7 @@ claim to know its local path.
 
 ### Optional natural narration script
 
-It is one always-visible row above the inspector: **Merge into sentences** with
+It is one always-visible row at the end of the Text pane: **Merge into sentences** with
 an info tip, a Compare icon (subtitles beside the script) and an on/off switch;
 there is no accordion. Until target text is ready the switch is unavailable and
 its tooltip says why. After target text is ready, turning the switch on consolidates subtitle

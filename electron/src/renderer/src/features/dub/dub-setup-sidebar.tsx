@@ -22,7 +22,7 @@ import {
 import { castSpeakers } from '@shared/utils/segments';
 import { DubInspector, useInspectorFollowsGuide } from './dub-inspector';
 import { DubVoiceControls } from './dub-voice-controls';
-import { assignDubSpeakerProfile } from './dub-session';
+import { assignDubSpeakerProfile, mergeDubSpeakers } from './dub-session';
 
 export interface DubSetupSidebarProps {
   actions: ReactNode;
@@ -62,6 +62,8 @@ export interface DubSetupSidebarProps {
   profiles: UseQueryResult<Profile[]>;
   provider: TranslationEngine | undefined;
   queryClient: QueryClient;
+  /** The merge-into-sentences switch, shown under the language. */
+  script: ReactNode;
   session: DubSession;
   setAudioOnlyPreview: Dispatch<SetStateAction<boolean>>;
   sidebarCollapsed: boolean;
@@ -97,6 +99,7 @@ export function DubSetupSidebar({
   profiles,
   provider,
   queryClient,
+  script,
   session,
   setAudioOnlyPreview,
   sidebarCollapsed,
@@ -131,7 +134,7 @@ export function DubSetupSidebar({
                   id: 'source' as const,
                   icon: FilmIcon,
                   label: t('dub.guide_short_source'),
-                  title: t('dub.flow_material_ready'),
+                  title: t('dub.guide_short_source'),
                   content: sourcePanel,
                 },
               ]),
@@ -155,6 +158,7 @@ export function DubSetupSidebar({
                     install: () => void installArgosLanguagePacks(),
                   }}
                 />
+                {script}
               </div>
             ),
           },
@@ -173,6 +177,8 @@ export function DubSetupSidebar({
                         profiles={profiles.data || []}
                         disabled={locked}
                         onAssign={assignDubSpeakerProfile}
+                        jobId={session.jobId}
+                        onMerge={mergeDubSpeakers}
                       />
                     </div>
                   ),

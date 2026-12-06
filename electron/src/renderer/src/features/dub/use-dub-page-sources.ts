@@ -126,7 +126,7 @@ export function useDubPageSources() {
     selectedTranslationAgent,
     busy,
   } = useDubPageData({ session, t, translationAgents, translationAgent });
-  const { livePreview, timelineOnsets, segmentVirtualizer } = useDubTranscriptRows({
+  const { livePreview, segmentVirtualizer } = useDubTranscriptRows({
     livePreviewEnabled,
     code,
     ttsBlocker,
@@ -378,7 +378,6 @@ export function useDubPageSources() {
     selectedTranslationAgent,
     busy,
     livePreview,
-    timelineOnsets,
     segmentVirtualizer,
     incrementalPlan,
     guide,

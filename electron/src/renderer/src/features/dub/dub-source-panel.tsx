@@ -2,7 +2,7 @@ import { useRef, useState, type DragEvent, type RefObject } from 'react';
 import { useStore } from '@tanstack/react-store';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { CheckIcon, FileTextIcon, LinkIcon, UploadIcon } from 'lucide-react';
+import { CheckIcon, ChevronRightIcon, FileTextIcon, LinkIcon, UploadIcon } from 'lucide-react';
 import { describeError } from '@/lib/api/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -10,8 +10,7 @@ import { DubSourceOptions } from './dub-source-options';
 import { cn } from '@/lib/utils';
 import { LANG_CODES } from '@shared/utils/languages';
 import { DUB_CARD, DubFieldRow, DubStepHeading } from './dub-section';
-import { DubInspectorSection, usePaneTitle } from './dub-inspector';
-import { DubInfoTip } from './dub-info-tip';
+import { usePaneTitle } from './dub-inspector';
 import { setDubProduction, type DubSession } from './dub-session';
 import {
   clearDubInputFiles,
@@ -227,7 +226,7 @@ export function DubSourcePanel({
     <section
       data-slot="dub-source-panel"
       className={cn(
-        'space-y-3',
+        'space-y-2',
         // A card on the start screen; a flat sheet once it sits in the inspector.
         !session.jobId && [DUB_CARD, 'rounded-2xl p-4 sm:p-6'],
         dragging && 'border-primary/60 bg-primary/5',
@@ -249,7 +248,7 @@ export function DubSourcePanel({
       {(!staging || !initialChoice) &&
         (session.jobId ? (
           // A stacked pane already shows this title above.
-          t(staging ? 'dub.prepare_project' : 'dub.flow_material_ready') !== paneTitle && (
+          !paneTitle && (
             <h3 className="text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground">
               {t(staging ? 'dub.prepare_project' : 'dub.flow_material_ready')}
             </h3>
@@ -457,16 +456,24 @@ export function DubSourcePanel({
               )}
             </p>
           )}
-          {/* The replace warning is one tap away, not a standing paragraph. */}
-          <DubInspectorSection
-            title={t('dub.flow_source_tools')}
-            end={<DubInfoTip text={t('dub.flow_replace_srt')} />}
-          >
-            <div className="space-y-2">
+          {/* Rarely needed once a source is prepared: closed until asked for. */}
+          <details data-slot="dub-source-tools" className="group/tools">
+            <summary className="flex min-h-7 cursor-pointer list-none items-center gap-1.5 rounded-md text-xs font-medium text-muted-foreground outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
+              <ChevronRightIcon
+                aria-hidden="true"
+                className="size-3.5 transition-transform group-open/tools:rotate-90 rtl:-scale-x-100"
+              />
+              {/* The inner span carries the colour: global styles outrank utilities here. */}
+              <span className="text-xs font-medium text-muted-foreground">
+                {t('dub.flow_source_tools')}
+              </span>
+            </summary>
+            <div className="space-y-2 pt-2">
               {subtitleControl}
               {speakersRow}
+              <p className="text-xs text-muted-foreground">{t('dub.flow_replace_srt')}</p>
             </div>
-          </DubInspectorSection>
+          </details>
         </>
       )}
     </section>

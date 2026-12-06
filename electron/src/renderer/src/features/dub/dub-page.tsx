@@ -2,18 +2,18 @@ import { DubProjectNavigation } from './dub-project-navigation';
 import { DubSetupSidebar } from './dub-setup-sidebar';
 import { DubTranscript } from './dub-transcript';
 import './dub-workspace.css';
-import { dubCueEditDuration } from './dub-cue-playback';
 import { DubClipTakes } from './dub-clip-takes';
 import { WorkspaceHeader } from '@/components/app-shell/workspace-header';
-import { DubTimeline } from './dub-timeline';
 import { type CSSProperties } from 'react';
 import { useDubPageModel } from './use-dub-page-model';
+import { useDubReviewKeys } from './use-dub-review-keys';
 import { useKeptPageIdentity } from '@/components/app-shell/kept-page';
 import { dubSession } from './dub-session';
 import { DubMonitor } from './dub-monitor';
 import { DubSourcePanelSlot } from './dub-source-panel-slot';
 import { DubInspectorSlot } from './dub-inspector-slot';
 import { DubWorkflowSlot } from './dub-workflow-slot';
+import { DubScriptSlot } from './dub-script-slot';
 import { DubActionsSlot, DubTranslateSlot } from './dub-actions-slot';
 import { DubDock, DUB_DOCK_QUERY } from './dub-dock';
 import { useMediaQuery } from '@/hooks/use-media-query';
@@ -25,6 +25,7 @@ const openDub = () => `${dubSession.state.jobId ?? ''}|${dubSession.state.projec
 export function DubPage() {
   useKeptPageIdentity(openDub);
   const model = useDubPageModel();
+  useDubReviewKeys(model);
   const {
     t,
     session,
@@ -99,7 +100,6 @@ export function DubPage() {
     readinessMessage,
     busy,
     livePreview,
-    timelineOnsets,
     segmentVirtualizer,
     guide,
     narrationPending,
@@ -108,7 +108,6 @@ export function DubPage() {
     setSidebarCollapsed,
     preview,
     canSeekTrack,
-    canSeekPreview,
     cueRangeForTrack,
     setPreview,
     hasMonitor,
@@ -192,37 +191,14 @@ export function DubPage() {
       queryClient={queryClient}
       session={session}
       setAudioOnlyPreview={setAudioOnlyPreview}
-      sidebarCollapsed={sidebarCollapsed}
+      script={<DubScriptSlot model={model} />}
+      // Docked, setup is a panel of its own and never steps aside.
+      sidebarCollapsed={docked ? false : sidebarCollapsed}
       source={source}
       sourcePanel={<DubSourcePanelSlot model={model} />}
       voiceGuide={voiceGuide}
       workflow={<DubWorkflowSlot model={model} />}
     />
-  );
-  const timelinePanel = session.segments.length > 0 && (
-    <div className="dub-workspace-timeline shrink-0">
-      <DubTimeline
-        playbackSource={playbackSource}
-        playbackTrack={preview}
-        playbackMediaSource={source}
-        canPlay={hasMonitor && canSeekPreview}
-        canScrub={Boolean(hasMonitor && source)}
-        segments={session.segments}
-        disabled={busy || Boolean(session.recovery)}
-        mediaDuration={dubCueEditDuration(session)}
-        onsets={timelineOnsets.onsets}
-        peaks={timelineOnsets.peaks}
-        previewingId={previewingSegmentId}
-        selectedId={selectedSegmentId}
-        onSelect={selectTranscriptSegment}
-        playbackBounds={(segment) => cueRangeForTrack(preview, segment)}
-        readyIds={readySpeechIds}
-        auditionBlocked={regenerationBlock}
-        issueSeverities={issueSeverities}
-        onPreviewSegment={(segment) => void previewDubSegment(segment)}
-        onFixCue={openCueOptions}
-      />
-    </div>
   );
   const transcriptPanel = (
     <DubTranscript
@@ -358,6 +334,7 @@ export function DubPage() {
           setSidebarCollapsed={setSidebarCollapsed}
           setStoryOpen={setStoryOpen}
           sidebarCollapsed={sidebarCollapsed}
+          setupToggle={!docked}
           startNewProject={startNewProject}
           storyFromDub={storyFromDub}
           storyOccupied={storyOccupied}
@@ -367,9 +344,8 @@ export function DubPage() {
       </WorkspaceHeader>
       {docked ? (
         <DubDock
-          setup={{ content: setupPanel, visible: !sidebarCollapsed }}
+          setup={{ content: setupPanel, visible: true }}
           preview={{ content: hasMonitor && <DubMonitor model={model} />, visible: hasMonitor }}
-          timeline={{ content: timelinePanel, visible: session.segments.length > 0 }}
           transcript={
             <section
               data-slot="dub-transcript"
@@ -396,7 +372,6 @@ export function DubPage() {
               style={{ '--dub-monitor-width': monitorResize.width + 'px' } as CSSProperties}
             >
               {hasMonitor && <DubMonitor model={model} />}
-              {timelinePanel}
               {transcriptPanel}
             </div>
           </section>

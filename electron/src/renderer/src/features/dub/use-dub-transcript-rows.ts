@@ -1,7 +1,6 @@
 import type { Dispatch, SetStateAction, RefObject } from 'react';
 import type { DubSession } from './dub-session';
 import { useDubLivePreview } from './use-dub-live-preview';
-import { useDubOnsets } from './use-dub-onsets';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useLayoutEffect, useRef } from 'react';
 
@@ -19,7 +18,7 @@ export interface DubTranscriptRowsInput {
   setSegmentScrollMargin: Dispatch<SetStateAction<number>>;
 }
 
-/** Live preview, onsets and the transcript row virtualizer. */
+/** Live preview and the transcript row virtualizer. */
 export function useDubTranscriptRows({
   livePreviewEnabled,
   code,
@@ -38,12 +37,6 @@ export function useDubTranscriptRows({
       livePreviewEnabled && Boolean(code) && ttsBlocker === null && !busy && !session.recovery,
     language: target,
   });
-  const timelineOnsets = useDubOnsets(
-    session.jobId,
-    !session.subtitleOnly &&
-      session.segments.length > 0 &&
-      ['editing', 'done'].includes(session.phase),
-  );
   const segmentVirtualizer = useVirtualizer({
     count: session.segments.length,
     getScrollElement: () => mainScroll.current,
@@ -85,5 +78,5 @@ export function useDubTranscriptRows({
     },
     [],
   );
-  return { livePreview, timelineOnsets, segmentVirtualizer };
+  return { livePreview, segmentVirtualizer };
 }

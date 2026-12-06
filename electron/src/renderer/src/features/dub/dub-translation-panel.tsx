@@ -111,7 +111,7 @@ export function DubTranslationPanel({
               options={addable}
               recentsScope="dub"
               disabled={locked}
-              className="shrink-0 text-xs text-muted-foreground @max-[24rem]/inspector:self-start"
+              className="shrink-0 border border-border/50 bg-background/40 text-xs @max-[24rem]/inspector:self-start"
               onValueChange={(language) => {
                 const itemCode = translationTargetCode(language);
                 if (itemCode) setDubMultiTargets([...extra, { lang: language, code: itemCode }]);
@@ -167,7 +167,11 @@ export function DubTranslationPanel({
                 })
               }
             >
-              <SelectTrigger aria-label={t('dub.dialect_label')} className="max-w-[60%]">
+              <SelectTrigger
+                aria-label={t('dub.dialect_label')}
+                // The same quiet outline as the language picker above it.
+                className="max-w-[60%] border-border/50 bg-background/40 dark:bg-background/40"
+              >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
