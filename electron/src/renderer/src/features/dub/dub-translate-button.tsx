@@ -14,6 +14,7 @@ import { Button, buttonVariants } from '@/components/ui/button';
 import { apiJson } from '@/lib/api/client';
 import { runRendererTask } from '@/lib/global-error-recovery';
 import { cn } from '@/lib/utils';
+import { revealScrollbar } from '@/lib/scroll-reveal';
 import type { EngineSelectionResult } from '@/lib/engine-selection-feedback';
 import {
   useTranslationEngines,
@@ -204,7 +205,8 @@ export function DubTranslateButton({
           >
             <Menu.Popup
               data-slot="translator-menu"
-              className="cn-menu-target cn-menu-translucent max-h-[min(36rem,var(--available-height))] w-[clamp(min(20rem,var(--available-width)),var(--anchor-width),min(28rem,var(--available-width)))] overflow-y-auto rounded-xl p-1 surface-glass text-popover-foreground shadow-lg ring-1 ring-border outline-none"
+              onScroll={revealScrollbar}
+              className="scroll-reveal cn-menu-target cn-menu-translucent max-h-[min(36rem,var(--available-height))] w-[clamp(min(20rem,var(--available-width)),var(--anchor-width),min(28rem,var(--available-width)))] overflow-y-auto rounded-xl p-1 surface-glass text-popover-foreground shadow-lg ring-1 ring-border outline-none"
             >
               <DubTranslatorMenu
                 session={session}
