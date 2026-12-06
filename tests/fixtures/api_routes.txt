@@ -211,6 +211,7 @@ GET /system/network/check
 GET /system/network/state
 GET /system/notifications
 GET /system/quarantine-status
+GET /system/sharing/auto-enable
 GET /system/tailscale/status
 GET /tasks/stream/{task_id}
 GET /tools/effects
@@ -426,6 +427,7 @@ PUT /profiles/{profile_id}/audio
 PUT /profiles/{profile_id}/image
 PUT /projects/{project_id}
 PUT /pronunciation/{entry_id}
+PUT /system/sharing/auto-enable
 WS /elevenlabs/v1/text-to-speech/{voice_id}/stream-input
 WS /v1/audio/transcriptions/stream
 WS /ws/events

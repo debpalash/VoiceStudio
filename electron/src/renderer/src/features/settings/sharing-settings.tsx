@@ -16,6 +16,7 @@ import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
 import { getBridge } from '@/components/bridge';
 import { apiJson, describeError } from '@/lib/api/client';
 import { SettingsRow, SettingsSection } from './settings-layout';
@@ -47,6 +48,11 @@ interface TailscaleResult {
   url?: string;
   note?: string;
   error?: string;
+}
+
+interface SharingAutoEnable {
+  lan_share: boolean;
+  tailscale_serve: boolean;
 }
 
 const TAILSCALE_DOWNLOAD_URL = 'https://tailscale.com/download';
@@ -100,6 +106,11 @@ export function SharingSettings() {
     queryKey: ['tailscale-status'],
     queryFn: ({ signal }) => apiJson<TailscaleStatus>('/system/tailscale/status', { signal }),
   });
+  const autoEnable = useQuery({
+    queryKey: ['sharing-auto-enable'],
+    queryFn: ({ signal }) => apiJson<SharingAutoEnable>('/system/sharing/auto-enable', { signal }),
+  });
+  const [autoEnableBusy, setAutoEnableBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [networkBusy, setNetworkBusy] = useState(false);
   const [networkError, setNetworkError] = useState('');
@@ -222,6 +233,22 @@ export function SharingSettings() {
       toast.success(t('network.copied'));
     } catch (error) {
       setNetworkError(describeError(error));
+    }
+  };
+
+  const setAutoEnablePref = async (patch: Partial<SharingAutoEnable>) => {
+    if (autoEnableBusy) return;
+    setAutoEnableBusy(true);
+    try {
+      const updated = await apiJson<SharingAutoEnable>('/system/sharing/auto-enable', {
+        method: 'PUT',
+        body: JSON.stringify(patch),
+      });
+      client.setQueryData(['sharing-auto-enable'], updated);
+    } catch (error) {
+      toast.error(describeError(error));
+    } finally {
+      setAutoEnableBusy(false);
     }
   };
 
@@ -369,6 +396,18 @@ export function SharingSettings() {
             {networkError || t('common.error')}
           </p>
         )}
+        <SettingsRow
+          id="sharing-lan-auto-enable"
+          title={t('sharing.auto_enable_lan')}
+          description={t('sharing.auto_enable_lan_desc')}
+        >
+          <Switch
+            aria-label={t('sharing.auto_enable_lan')}
+            checked={Boolean(autoEnable.data?.lan_share)}
+            disabled={!autoEnable.data || autoEnableBusy}
+            onCheckedChange={(on) => void setAutoEnablePref({ lan_share: on })}
+          />
+        </SettingsRow>
       </SettingsSection>
 
       <SharingPorts sharing={Boolean(state?.enabled)} />
@@ -447,6 +486,20 @@ export function SharingSettings() {
           <p role="alert" className="px-4 py-3 text-sm text-destructive">
             {tailscaleError || t('common.error')}
           </p>
+        )}
+        {tailscale.data?.installed && (
+          <SettingsRow
+            id="sharing-tailscale-auto-enable"
+            title={t('sharing.auto_enable_tailscale')}
+            description={t('sharing.auto_enable_tailscale_desc')}
+          >
+            <Switch
+              aria-label={t('sharing.auto_enable_tailscale')}
+              checked={Boolean(autoEnable.data?.tailscale_serve)}
+              disabled={!autoEnable.data || autoEnableBusy}
+              onCheckedChange={(on) => void setAutoEnablePref({ tailscale_serve: on })}
+            />
+          </SettingsRow>
         )}
       </SettingsSection>
       <RemoteBackendSettings />

@@ -995,6 +995,41 @@ def _disarm_startup_watchdog() -> None:
         pass  # diagnostics-only: a failed disarm must never affect startup
 
 
+async def _auto_enable_sharing(app: FastAPI) -> None:
+    """Best-effort auto-enable LAN sharing / Tailscale serve from prefs.json."""
+    try:
+        from core.prefs import _load as _load_all_prefs
+        prefs = _load_all_prefs()
+    except Exception:
+        logger.exception("Auto-enable sharing: failed to load prefs.json.")
+        return
+
+    if prefs.get("auto_enable_lan_share") is True:
+        try:
+            st = await network_share.enable(app)
+            logger.info(
+                "Auto-enabled LAN sharing on port %s (%s).",
+                st.share_port,
+                ", ".join(st.lan_addresses) or "no LAN addresses",
+            )
+        except Exception:
+            logger.exception("Auto-enable LAN sharing failed (non-fatal).")
+
+    if prefs.get("auto_enable_tailscale_serve") is True:
+        try:
+            from services import tailscale as _tailscale
+            result = await asyncio.to_thread(_tailscale.serve_enable)
+            if result.get("ok"):
+                logger.info("Auto-enabled Tailscale serve: %s", result.get("url"))
+            else:
+                logger.warning(
+                    "Auto-enable Tailscale serve skipped/failed: %s",
+                    result.get("error", "unknown error"),
+                )
+        except Exception:
+            logger.exception("Auto-enable Tailscale serve failed (non-fatal).")
+
+
 async def _deferred_startup(app: FastAPI) -> None:
     """Run the heavy phases behind the already-bound socket. A failure here
     has import-crash semantics: full traceback to stderr (→ backend_err.log,
@@ -1020,6 +1055,7 @@ async def _deferred_startup(app: FastAPI) -> None:
         _disarm_startup_watchdog()
         _startup_progress.mark_ready()
         logger.info("Deferred startup complete — all routes live.")
+        await _auto_enable_sharing(app)
     except asyncio.CancelledError:
         raise
     except BaseException as exc:  # noqa: BLE001 — must convert to process death

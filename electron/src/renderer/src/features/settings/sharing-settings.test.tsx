@@ -34,6 +34,7 @@ function renderSettings(
     pin: string | null;
     lan_addresses: string[];
   } = { enabled: false, share_port: null, pin: null, lan_addresses: [] };
+  let autoEnableState = { lan_share: false, tailscale_serve: false };
   mock.api.mockImplementation((path: string, init?: RequestInit) => {
     if (path === '/system/network/state') return Promise.resolve(state);
     if (path === '/system/info') {
@@ -46,6 +47,16 @@ function renderSettings(
     if (path === '/system/network/check') return Promise.resolve(overrides.check ?? {});
     if (path === '/system/tailscale/status') {
       return Promise.resolve(overrides.tailscale ?? { installed: false, running: false });
+    }
+    if (path === '/system/sharing/auto-enable') {
+      if (init?.method === 'PUT') {
+        const patch = JSON.parse(String(init.body ?? '{}')) as Partial<{
+          lan_share: boolean;
+          tailscale_serve: boolean;
+        }>;
+        autoEnableState = { ...autoEnableState, ...patch };
+      }
+      return Promise.resolve(autoEnableState);
     }
     if (path === '/system/network/enable' && init?.method === 'POST') {
       state = {
@@ -165,4 +176,32 @@ it('shows the dev UI port and hides it for the packaged app', async () => {
   renderSettings({ uiPort: null });
   expect(await screen.findByText('sharing.backend_port')).toBeInTheDocument();
   expect(screen.queryByText('sharing.ui_port')).not.toBeInTheDocument();
+});
+
+it('persists auto-enable switches for LAN sharing and Tailscale serve', async () => {
+  renderSettings({ tailscale: { installed: true, running: true } });
+
+  const lanSwitch = await screen.findByRole('switch', { name: 'sharing.auto_enable_lan' });
+  const tsSwitch = await screen.findByRole('switch', { name: 'sharing.auto_enable_tailscale' });
+  await waitFor(() => expect(lanSwitch).toBeEnabled());
+  expect(lanSwitch).not.toBeChecked();
+  expect(tsSwitch).not.toBeChecked();
+
+  fireEvent.click(lanSwitch);
+  await waitFor(() =>
+    expect(mock.api).toHaveBeenCalledWith('/system/sharing/auto-enable', {
+      method: 'PUT',
+      body: JSON.stringify({ lan_share: true }),
+    }),
+  );
+  await waitFor(() => expect(lanSwitch).toBeChecked());
+
+  fireEvent.click(tsSwitch);
+  await waitFor(() =>
+    expect(mock.api).toHaveBeenCalledWith('/system/sharing/auto-enable', {
+      method: 'PUT',
+      body: JSON.stringify({ tailscale_serve: true }),
+    }),
+  );
+  await waitFor(() => expect(tsSwitch).toBeChecked());
 });
