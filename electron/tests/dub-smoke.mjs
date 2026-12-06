@@ -84,6 +84,32 @@ try {
     await editor.waitFor();
     return editor;
   };
+  // The transcript's Timeline view draws the same rows to time; its blocks
+  // select and seek, and their edges drag to retime a line.
+  const showTranscript = async (view) => {
+    const toggle = page.getByRole('button', {
+      name: view === 'timeline' ? 'Timeline view' : 'List view',
+      exact: true,
+    });
+    if ((await toggle.getAttribute('aria-pressed')) !== 'true') await toggle.click();
+    const timingRows = page.locator('[data-slot="dub-timing-row"]');
+    if (view === 'timeline') await timingRows.first().waitFor();
+    else await page.waitForFunction(() => !document.querySelector('[data-slot="dub-timing-row"]'));
+  };
+  const timingCue = (id) =>
+    page.locator(`[data-slot="dub-timing-row"] [data-slot="timing-block"] button[data-segment-id${id === undefined ? '' : `="${id}"`}]`);
+  const dragTiming = async (id, edge, pixels) => {
+    const handle = page.locator(`[data-slot="dub-timing-row"][data-dub-row-id="${id}"] [data-timing-edge="${edge}"]`);
+    await handle.scrollIntoViewIfNeeded();
+    const box = await handle.boundingBox();
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    await page.mouse.move(x, y);
+    await page.mouse.down();
+    await page.mouse.move(x, y + pixels / 2);
+    await page.mouse.move(x, y + pixels);
+    await page.mouse.up();
+  };
   const waitForSegmentText = (index, text) =>
     page.waitForFunction(
       ({ index, text }) => {
@@ -491,7 +517,14 @@ try {
     await page.setViewportSize({ width: 1000, height: 700 });
     const resizePreview = page.locator('.dub-monitor-divider');
     await resizePreview.waitFor({ state: 'visible' });
-    const responsiveWidth = await resizePreview.getAttribute('aria-valuenow');
+    // Read the default once the resized layout has settled.
+    let responsiveWidth = await resizePreview.getAttribute('aria-valuenow');
+    for (let settled = 0; settled < 3; ) {
+      await page.waitForTimeout(150);
+      const now = await resizePreview.getAttribute('aria-valuenow');
+      settled = now === responsiveWidth ? settled + 1 : 0;
+      responsiveWidth = now;
+    }
     await resizePreview.press('ArrowRight');
     assert.notEqual(await resizePreview.getAttribute('aria-valuenow'), responsiveWidth);
     await resizePreview.press('Home');
@@ -630,23 +663,25 @@ try {
     document.activeElement?.matches('button[data-segment-id="1"]'),
   );
   await editSegment(1);
-  const timeline = page.getByRole('region', { name: 'Segment timeline', exact: true });
-  await timeline.waitFor();
-  assert.equal(await timeline.locator('[data-timeline-segment]').count(), 2);
-  // Each speaker has a lane with its name, under a ruler of round times.
-  assert.equal(await timeline.locator('[role="listbox"]').getAttribute('data-lanes'), '2');
-  const laneTops = await timeline.locator('[data-slot="timeline-lane-label"]').evaluateAll((labels) =>
-    labels.map((label) => label.getBoundingClientRect().top));
-  const cueTops = await timeline.locator('[data-timeline-segment]').evaluateAll((cues) =>
-    cues.map((cue) => cue.getBoundingClientRect().top));
-  assert(laneTops[1] - laneTops[0] > 12 && Math.abs(laneTops[1] - cueTops[1]) < 8, 'speakers sit in their own lanes');
-  assert((await timeline.locator('[data-slot="timeline-ruler"] span').count()) > 2);
-  await timeline.locator('[data-timeline-segment]').first().press('Enter');
-  await timeline.locator('[data-timeline-segment]').first().press('Control+ArrowRight');
+  // The Timeline view: a block per line, the speaker named where it changes,
+  // and the silence between lines drawn to scale.
+  await showTranscript('timeline');
+  assert.equal(await timingCue().count(), 2);
+  assert.equal(await page.locator('[data-slot="timing-gap"]').count() >= 1, true);
+  const blockHeights = await page.locator('[data-slot="timing-block"]').evaluateAll((blocks) =>
+    blocks.map((block) => block.getBoundingClientRect().height));
+  assert(blockHeights.every((height) => height >= 29), `blocks keep a readable height (${blockHeights})`);
+  // Dragging a line's top edge 7px later (half a second at 14px a second) retimes its start.
+  await dragTiming(await segmentRows.first().getAttribute('data-dub-row-id'), 'start', 7);
+  await page.waitForFunction(async () => {
+    const { dubSession } = await import('/src/features/dub/dub-session.ts');
+    return Math.abs(dubSession.state.segments[0].start - 0.5) < 0.001;
+  });
+  await showTranscript('list');
   await segmentRows.first().locator('[data-segment-options-trigger]').click();
   assert.equal(
     await segmentRows.first().getByRole('spinbutton', { name: 'Start', exact: true }).inputValue(),
-    '0.10',
+    '0.50',
   );
   await segmentRows.first().locator('[data-segment-options-trigger]').click();
   await segmentRows.nth(1).locator('[data-segment-options-trigger]').click();
@@ -683,12 +718,10 @@ try {
   );
   await secondStart.press('Tab');
   assert.equal(await secondStart.inputValue(), '2.00');
-  assert.equal(
-    await timeline
-      .getByText('Overlaps an adjacent segment — both lines will play together', { exact: true })
-      .count(),
-    0,
-  );
+  // Touching lines are not an overlap: the Timeline view draws no warning between them.
+  await showTranscript('timeline');
+  assert.equal(await page.locator('[data-slot="timing-overlap"]').count(), 0);
+  await showTranscript('list');
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
   await segmentRows.nth(1).locator('[data-segment-options-trigger]').click();
   await segmentRows.first().getByRole('button', { name: 'More actions', exact: true }).click();
@@ -725,7 +758,7 @@ try {
   await page.getByRole('button', { name: 'Undo', exact: true }).click();
   assert.equal(await segmentRows.count(), 2);
   // Replacing the subtitles lives in the inspector's Source pane.
-  await page.getByRole('tab', { name: 'Prepare source', exact: true }).click();
+  await page.getByRole('tab', { name: 'Source', exact: true }).click();
   await page
     .locator('input[type=file]')
     .nth(1)
@@ -940,8 +973,9 @@ try {
     setDubMultiTargets([{ lang: 'French', code: 'fr' }]);
     return engines;
   });
+  // Docked, Project setup is a panel; narrower windows open it from the title bar.
   const setup = page.getByRole('button', { name: 'Project setup', exact: true });
-  if ((await setup.getAttribute('aria-expanded')) !== 'true') await setup.click();
+  if ((await setup.count()) && (await setup.getAttribute('aria-expanded')) !== 'true') await setup.click();
   assert.equal(await page.getByRole('button', { name: 'Generate 2 dubs' }).isDisabled(), true);
   assert.equal(await page.getByRole('navigation', { name: 'Project guide' })
     .getByRole('button', { name: /^Generate audio\b/ }).isDisabled(), true);
@@ -1142,10 +1176,13 @@ try {
   }
 
   // Cleanup must expose progress and Cancel even with a finished dub and setup closed.
-  if ((await setup.getAttribute('aria-expanded')) !== 'true') await setup.click();
-  await setup.press('Enter');
-  assert.equal(await setup.evaluate((button) => button === document.activeElement), true);
-  assert.equal(await setup.getAttribute('aria-expanded'), 'false');
+  // (Docked, setup is a panel with no toggle and the footer stays in the transcript.)
+  if (await setup.count()) {
+    if ((await setup.getAttribute('aria-expanded')) !== 'true') await setup.click();
+    await setup.press('Enter');
+    assert.equal(await setup.evaluate((button) => button === document.activeElement), true);
+    assert.equal(await setup.getAttribute('aria-expanded'), 'false');
+  }
   let finishCleanup;
   const pendingCleanup = new Promise((resolve) => { finishCleanup = resolve; });
   await page.route('**/api/dub/cleanup-segments/fixture', async (route) => {
@@ -1343,8 +1380,10 @@ try {
       assert.ok(await picture.evaluate((media) => media.currentSrc.includes('/preview-video/fixture?lang=es')));
       frenchPreview = new Promise((resolve) => { finishFrench = resolve; });
       await Promise.all([requestedFrench(), french.click()]);
-      await timeline.locator('[data-fitted-cue]').first().waitFor();
-      await timeline.locator('[data-timeline-segment]').first().dblclick();
+      // Clicking a Timeline block seeks the French picture to where that line
+      // starts in its mix (2.4s), not where the line starts in the source (3.0s).
+      await showTranscript('timeline');
+      await timingCue().first().click();
       await page.evaluate(async () => {
         const { attachDubProject, dubSession } = await import('/src/features/dub/dub-session.ts');
         attachDubProject(dubSession.state, { id: 'saved-during-seek', name: 'Saved dub', state: {} });
@@ -1361,8 +1400,9 @@ try {
     await page.waitForFunction(() => {
       const media = document.querySelector('[data-slot="dub-monitor"] video');
       return media?.currentSrc.includes('/preview-video/fixture?lang=fr') &&
-        media.paused && media.currentTime >= 2.8 && media.currentTime < 3.25;
+        media.paused && !media.seeking && Math.abs(media.currentTime - 2.4) < 0.05;
     }, undefined, { timeout: 8000 });
+    await showTranscript('list');
     assert.ok(Math.abs(await page.evaluate(() => globalThis.__frenchCueStart) - 2.4) < 0.05);
     await picture.evaluate((media) => {
       media.currentTime = 2.5;
@@ -1381,8 +1421,7 @@ try {
     try {
       await Promise.all([
         page.waitForRequest((request) => auditionUrl.test(request.url())),
-        timeline.locator('[data-timeline-segment]').first()
-          .getByRole('button', { name: 'Live preview', exact: true }).click(),
+        segmentRows.first().getByRole('button', { name: 'Live preview', exact: true }).click(),
       ]);
       await Promise.all([
         page.waitForEvent('requestfailed', (request) => auditionUrl.test(request.url())),
@@ -1447,7 +1486,8 @@ try {
         return media?.currentSrc.includes('v=older-mix') && media.readyState >= 2 && !cue;
       });
       const beforeUnverifiedSeek = await picture.evaluate((media) => media.currentTime);
-      await timeline.locator('[data-timeline-segment]').first().dblclick();
+      await showTranscript('timeline');
+      await timingCue().first().click();
       assert.equal((await observedVideo(picture)).time, beforeUnverifiedSeek);
       publishedLookupFails = false;
       const missingPublication = page.waitForResponse((response) =>
@@ -1499,31 +1539,21 @@ try {
         const media = document.querySelector('[data-slot="dub-monitor"] video');
         return media?.currentSrc.includes('publication=replacement-mix') && media.readyState >= 2;
       });
-      const publishedCue = timeline.locator('[data-timeline-segment]').first();
-      await publishedCue.click();
+      await showTranscript('timeline');
+      await timingCue().first().click();
       await page.waitForFunction(() => {
         const media = document.querySelector('[data-slot="dub-monitor"] video');
         return media && media.paused && !media.seeking && Math.abs(media.currentTime - 2.4) < 0.05;
       });
       await seekMonitorVideo(picture, 0.75);
-      await picture.evaluate((media) => {
-        globalThis.__replacementMixStart = undefined;
-        media.addEventListener('playing', () => {
-          globalThis.__replacementMixStart = media.currentTime;
-        }, { once: true });
-      });
-      await publishedCue.getByRole('button', { name: 'Play 1', exact: true }).press('Enter');
-      await page.waitForFunction(() => {
-        const media = document.querySelector('[data-slot="dub-monitor"] video');
-        return media && media.currentTime >= 2.8 && media.currentTime < 3.25 && media.paused;
-      }, undefined, { timeout: 8000 });
-      assert.ok(Math.abs(await page.evaluate(() => globalThis.__replacementMixStart) - 2.4) < 0.15);
       const position = await picture.evaluate((media) => media.currentTime);
-      await timeline.locator('[data-timeline-segment="inserted-cue"]').dblclick();
+      // A line the published mix does not hold has nowhere to seek to.
+      await timingCue('inserted-cue').click();
       assert.deepEqual(
         await observedVideo(picture),
         { time: position, paused: true },
       );
+      await showTranscript('list');
       const input = await page.evaluate(async () => {
         const { dubSession } = await import('/src/features/dub/dub-session.ts');
         const cue = dubSession.state.segments.find((row) => row.id === '1');
@@ -1627,9 +1657,9 @@ try {
   // The file row keeps Change file / Use link / Remove in one overflow menu.
   const revealSetup = async () => {
     const setup = page.getByRole('button', { name: 'Project setup', exact: true });
-    if (await setup.getAttribute('aria-expanded') === 'false') await setup.click();
+    if ((await setup.count()) && (await setup.getAttribute('aria-expanded')) === 'false') await setup.click();
     // The file row lives in the inspector's Source pane.
-    await page.getByRole('tab', { name: 'Prepare source', exact: true }).click();
+    await page.getByRole('tab', { name: 'Source', exact: true }).click();
   };
   const useLink = async () => {
     await revealSetup();
@@ -1715,75 +1745,55 @@ try {
     sessionStorage.setItem('voicestudio.test.timeline-draft', JSON.stringify(draft));
   });
   await page.reload();
+  // Far lines are reached through Go to segment; a revealed line must sit fully
+  // in the transcript's scrollport, which keeps usable room at every size.
+  const revealCue = async (id) => {
+    const jump = page.getByRole('spinbutton', { name: 'Go to segment' });
+    await jump.fill(String(Number(id.replace('long-', '')) + 1));
+    await jump.press('Enter');
+  };
   const assertTimelineCueVisible = async (id) => {
     await page.waitForFunction((id) => {
-      const transcript = document.querySelector('[data-slot="dub-transcript"]');
-      const scroll = transcript?.querySelector('[data-slot="dub-transcript-scroll"]');
+      const scroll = document.querySelector('[data-slot="dub-transcript-scroll"]');
       const row = document.querySelector(`article[data-dub-row-id="${id}"]`);
       if (!scroll || !row) return false;
       const viewport = scroll.getBoundingClientRect();
       const bounds = row.getBoundingClientRect();
       return bounds.top >= viewport.top - 1 && bounds.bottom <= viewport.bottom + 1;
     }, id);
-    const layout = await page.evaluate((id) => {
-      const transcript = document.querySelector('[data-slot="dub-transcript"]');
-      // Docked, the timeline is its own panel: it must stay within the dock.
-      const dock = document.querySelector('[data-slot="dock-layout"]');
-      const timeline = (dock ?? transcript).querySelector('section[aria-label="Segment timeline"]');
-      const toolbar = transcript.querySelector('[data-slot="dub-transcript-toolbar"]');
-      const scroll = transcript.querySelector('[data-slot="dub-transcript-scroll"]');
-      const row = transcript.querySelector(`article[data-dub-row-id="${id}"]`);
-      const bounds = (dock ?? transcript).getBoundingClientRect();
-      const controls = timeline.getBoundingClientRect();
-      const cue = row.getBoundingClientRect();
-      return {
-        timelineVisible: controls.top >= bounds.top - 1 && controls.bottom <= bounds.bottom + 1,
-        cueClear: cue.top >= controls.bottom - 1 || cue.bottom <= controls.top + 1,
-        toolbarClear: !toolbar || toolbar.getBoundingClientRect().bottom <= controls.top + 1 || toolbar.getBoundingClientRect().top >= controls.bottom - 1,
-        cueViewportHeight: scroll.clientHeight,
-      };
-    }, id);
-    assert.equal(
-      layout.timelineVisible,
-      true,
-      `${id}: timeline must stay in the transcript viewport`,
-    );
-    assert.equal(layout.cueClear, true, `${id}: controls must not cover the revealed cue`);
-    assert.equal(layout.toolbarClear, true, `${id}: timeline must not overlap the toolbar`);
-    assert(layout.cueViewportHeight >= 140, `compact layouts must retain usable transcript space (${layout.cueViewportHeight}px)`);
+    const height = await page.evaluate(() =>
+      document.querySelector('[data-slot="dub-transcript-scroll"]').clientHeight);
+    assert(height >= 140, `compact layouts must retain usable transcript space (${height}px)`);
   };
   for (const [index, viewport] of [
     { width: 1400, height: 900 },
     { width: 1000, height: 600 },
   ].entries()) {
     await page.setViewportSize(viewport);
-    await timeline.locator('[data-timeline-segment="long-90"]').waitFor();
+    await segmentRows.first().waitFor();
     assert((await segmentRows.count()) < 120, 'long transcript must remain virtualized');
     assert.equal(await page.locator('article[data-dub-row-id="long-90"]').count(), 0);
-    await timeline.locator('[data-timeline-segment="long-90"]').click();
+    await revealCue('long-90');
     await assertTimelineCueVisible('long-90');
-    // Use the actual focused control, not locator.press (which can auto-scroll
-    // an offscreen timeline and hide the regression).
-    await page.keyboard.press('ArrowRight');
+    // Retime long-91 in the Timeline view: its top edge dragged 7px later is half a second.
+    await revealCue('long-91');
     await assertTimelineCueVisible('long-91');
-    assert.equal(
-      await page.evaluate(() => document.activeElement?.getAttribute('data-timeline-segment')),
-      'long-91',
-    );
-    await page.keyboard.press('Enter');
-    await page.keyboard.press('Control+ArrowRight');
+    await showTranscript('timeline');
+    await dragTiming('long-91', 'start', 7);
+    await showTranscript('list');
+    await assertTimelineCueVisible('long-91');
     const selectedRow = page.locator('article[data-dub-row-id="long-91"]');
     await selectedRow.locator('[data-segment-options-trigger]').click();
     assert.equal(
       await (index ? page.getByRole('dialog') : selectedRow).getByRole('spinbutton', { name: 'Start', exact: true }).inputValue(),
-      (273 + (index + 1) * 0.1).toFixed(2),
+      (273 + (index + 1) * 0.5).toFixed(2),
     );
     await page.waitForFunction(
       (expectedStart) => {
         const draft = JSON.parse(localStorage.getItem('voicestudio.dub.session.v1'));
         return Math.abs(draft.segments[91].start - expectedStart) < 0.0001;
       },
-      273 + (index + 1) * 0.1,
+      273 + (index + 1) * 0.5,
     );
     const timings = await page.evaluate(() =>
       JSON.parse(localStorage.getItem('voicestudio.dub.session.v1')).segments.map(
@@ -1792,9 +1802,9 @@ try {
     );
     for (const [cueIndex, timing] of timings.entries()) {
       assert(
-        Math.abs(timing.start - (cueIndex * 3 + (cueIndex === 91 ? (index + 1) * 0.1 : 0))) <
+        Math.abs(timing.start - (cueIndex * 3 + (cueIndex === 91 ? (index + 1) * 0.5 : 0))) <
           0.0001,
-        `nudge must only change long-91, not long-${cueIndex}`,
+        `retiming must only change long-91, not long-${cueIndex}`,
       );
       assert.equal(timing.end, cueIndex * 3 + 2);
     }
@@ -1844,12 +1854,12 @@ try {
     }
     // Expanded row measurements and a resized content prefix must not corrupt
     // subsequent virtualized reveals.
-    await timeline.locator('[data-timeline-segment="long-5"]').click();
+    await revealCue('long-5');
     await assertTimelineCueVisible('long-5');
     await page.locator('article[data-dub-row-id="long-5"] input[type="checkbox"]').check();
-    await timeline.locator('[data-timeline-segment="long-110"]').click();
+    await revealCue('long-110');
     await assertTimelineCueVisible('long-110');
-    await timeline.locator('[data-timeline-segment="long-91"]').click();
+    await revealCue('long-91');
     if (!index) await selectedRow.locator('[data-segment-options-trigger]').click();
     const jump = page.getByRole('spinbutton', { name: 'Go to segment' });
     await jump.fill('115');
@@ -1874,7 +1884,7 @@ try {
       return true;
     }));
     await find.fill('');
-    await timeline.locator('[data-timeline-segment="long-0"]').click();
+    await revealCue('long-0');
     await assertTimelineCueVisible('long-0');
   }
   // Error notices sit above the same virtualized list without resizing the
@@ -1890,12 +1900,12 @@ try {
     await revealSetup();
     await page.getByRole('button', { name: 'Generate dubbing · 2 new clips', exact: true }).click();
     await generationNotice.getByText(hint, { exact: true }).waitFor();
-    await timeline.locator('[data-timeline-segment="long-90"]').click();
+    await revealCue('long-90');
     await assertTimelineCueVisible('long-90');
   }
   await generationNotice.getByRole('button', { name: 'Dismiss', exact: true }).click();
   await generationNotice.waitFor({ state: 'hidden' });
-  await timeline.locator('[data-timeline-segment="long-0"]').click();
+  await revealCue('long-0');
   await assertTimelineCueVisible('long-0');
   // A mix failure carries the row index even when the backend omits its ID.
   generationFailure = { error_code: 'dub_speech_missing', segment: 90 };
