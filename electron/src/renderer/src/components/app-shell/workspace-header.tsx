@@ -1,5 +1,4 @@
 import { SupportShortcut } from './support-shortcut';
-import { SidebarToggle } from './sidebar-toggle';
 import type { ReactNode } from 'react';
 import { SearchIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
@@ -30,7 +29,7 @@ export function WorkspaceHeader({ children }: { children: ReactNode }) {
         !isMac() && 'native-controls-right',
       )}
     >
-      {!isMac() && <SidebarToggle />}
+      {/* The sidebar opens and closes from its own logo and Close button, never from here. */}
       {/* The page's own items fill the bar, so one pushed right with ms-auto sits beside
           search instead of splitting the free space with it. */}
       <div

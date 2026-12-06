@@ -109,7 +109,7 @@ Branding remains in a fixed native title row while onboarding status loads, inst
 
 Home has a Saved voices button for opening the voice library on demand. The navigation runs in three sections: what you make (Voice, Stories, Dubbing and Transcribe), Projects, then Tools and Automate (Workflows, Integrations and API Activity). The collapsed rail also links directly to Home, and the status button and Settings sit at its foot. The collapsed workspace sidebar marks the current workspace and groups related pages behind a chevron. Hover or activate a group to see its pages. Press the right arrow to enter the group, use the up and down arrows to move between links, and press the left arrow to return to the rail. The VoiceStudio icon at the top expands the sidebar.
 
-Every main workspace header exposes the same sidebar toggle, including pages that automatically collapse the voice library at narrow widths. The control reflects the visible sidebar state and explicitly expands it for the current workspace.
+The sidebar opens and closes from itself, on every page: the logo at the top of the collapsed rail expands it (it shows a panel icon on hover or focus), and **Close** in the expanded sidebar's header collapses it, including on pages that automatically collapse the voice library at narrow widths. Page title bars carry no separate sidebar button, so the page title leads.
 
 The shared video player renders Vidstack's poster before playback, including the Dub source thumbnail, and hides it once playback starts. Play requests made while the video is loading wait for the provider to become ready, including timeline preview requests.
 

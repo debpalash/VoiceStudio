@@ -2,9 +2,9 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-vi.mock('@/components/bridge', () => ({ isMac: () => true, getBridge: () => undefined }));
+const platform = vi.hoisted(() => ({ mac: true }));
+vi.mock('@/components/bridge', () => ({ isMac: () => platform.mac, getBridge: () => undefined }));
 vi.mock('./support-shortcut', () => ({ SupportShortcut: () => null }));
-vi.mock('./sidebar-toggle', () => ({ SidebarToggle: () => null }));
 
 import { WorkspaceHeader } from './workspace-header';
 
@@ -16,7 +16,10 @@ vi.stubGlobal(
   },
 );
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  platform.mac = true;
+});
 
 const header = () => document.querySelector('[data-slot="workspace-header"]')!;
 
@@ -50,7 +53,22 @@ it('lets a page item pushed right sit beside search instead of mid-bar', () => {
   );
   // Page items share one growing row, so only one auto margin competes for the free space.
   expect(screen.getByRole('link', { name: 'Projects' }).parentElement).toHaveClass('flex-1');
-  expect(screen.getByRole('button', { name: 'preferences.search ⌘K' }).parentElement).not.toHaveClass(
-    'ml-auto',
-  );
+  expect(
+    screen.getByRole('button', { name: 'preferences.search ⌘K' }).parentElement,
+  ).not.toHaveClass('ml-auto');
+});
+
+it('leaves opening and closing the sidebar to the sidebar itself, on every platform', () => {
+  for (const mac of [false, true]) {
+    platform.mac = mac;
+    render(
+      <WorkspaceHeader>
+        <h1>Dubbing</h1>
+      </WorkspaceHeader>,
+    );
+    expect(screen.queryByRole('button', { name: 'clone.toggle_sidebar' })).toBeNull();
+    // The page title leads the bar.
+    expect(header().querySelector('button, h1')?.tagName).toBe('H1');
+    cleanup();
+  }
 });
