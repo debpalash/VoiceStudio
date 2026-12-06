@@ -19,7 +19,7 @@ import { DubDock, DUB_DOCK_QUERY } from './dub-dock';
 import { DubCast } from './dub-cast-panel';
 import { DubReviewPanel } from './dub-review-panel';
 import { DubPanelHeader } from './dub-panel-header';
-import { ListChecksIcon, UsersIcon } from 'lucide-react';
+import { UsersIcon } from 'lucide-react';
 import { castSpeakers } from '@shared/utils/segments';
 import { useMediaQuery } from '@/hooks/use-media-query';
 import { resetForOpenedProject } from './dub-project-opened';
@@ -380,7 +380,6 @@ export function DubPage() {
           review={{
             content: (
               <section aria-label={t('dub.review_panel')} className="flex h-full min-h-0 flex-col">
-                <DubPanelHeader icon={ListChecksIcon} title={t('dub.review_panel')} />
                 <DubReviewPanel
                   session={session}
                   code={code}

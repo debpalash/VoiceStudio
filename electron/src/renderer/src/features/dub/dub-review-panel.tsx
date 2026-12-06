@@ -6,6 +6,7 @@ import {
   CircleCheckBigIcon,
   CircleDashedIcon,
   LanguagesIcon,
+  ListChecksIcon,
   type LucideIcon,
 } from 'lucide-react';
 import { formatTimestamp } from '@shared/utils/timeFormat';
@@ -15,6 +16,7 @@ import { cn } from '@/lib/utils';
 import type { DubSegment, DubSession } from './dub-session';
 import { dubSegmentIssues } from './dub-issue-state';
 import { dubReview, isReviewed, reviewScope } from './dub-review';
+import { DubPanelHeader } from './dub-panel-header';
 
 export type ReviewFilter = 'issues' | 'untranslated' | 'unchecked';
 const FILTERS: ReviewFilter[] = ['issues', 'untranslated', 'unchecked'];
@@ -102,8 +104,9 @@ export function DubReviewPanel({
   const progress = t('segmentEditing.review_progress', { done, total: spoken });
   return (
     <div data-slot="dub-review" className="flex min-h-0 flex-1 flex-col">
-      <div className="shrink-0 space-y-2 border-b border-border/45 p-2">
-        <div className="flex items-center gap-2 px-0.5" title={progress}>
+      {/* The name and the checked progress share the header row. */}
+      <DubPanelHeader icon={ListChecksIcon} title={t('dub.review_panel')}>
+        <div className="flex min-w-0 flex-1 items-center gap-2 ps-2" title={progress}>
           <span
             role="progressbar"
             aria-label={progress}
@@ -121,6 +124,8 @@ export function DubReviewPanel({
             {done}/{spoken}
           </span>
         </div>
+      </DubPanelHeader>
+      <div className="shrink-0 border-b border-border/45 p-2">
         <div
           role="radiogroup"
           aria-label={t('dub.review_panel')}

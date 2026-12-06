@@ -984,7 +984,7 @@ number or initial, the editable name, lines and speaking time, a bar for their
 share of the talking, and a voice picker), then every voice as a draggable tile
 with its own icon: the source speaker's voice, the default, saved profiles (voices
 from the Gallery once **Use voice** saves them) and the design presets. **Review** shows how many
-spoken lines are checked as a bar, then three icon tiles with counts: lines that
+spoken lines are checked as a bar beside its name, then three icon tiles with counts: lines that
 need attention (the transcript notice's problems), lines not translated into the
 target language, and lines not yet checked. Its list starts on the first tile
 with anything in it; choosing a line opens it in the transcript and moves the
@@ -1004,7 +1004,9 @@ choice replaces an arrangement made by dragging, and none is marked while yours
 is in use. Hovering a panel's header
 tints it; drag the header onto another panel's left, right, top or bottom edge
 to split there, onto its centre to trade places, or onto the window's edge to
-span that side. Escape cancels a drag. Alt+Shift+Arrow moves the focused panel
+span that side. While you drag, the panel dims and the place it would land is
+outlined; on release the panels glide to their new places. Escape cancels a
+drag. Alt+Shift+Arrow moves the focused panel
 to that side of the window. Every divider between panels resizes with the
 pointer or the arrow keys (Shift for bigger steps). The arrangement is saved
 on this device until a Layout choice replaces it. A panel with nothing to show (setup closed,
