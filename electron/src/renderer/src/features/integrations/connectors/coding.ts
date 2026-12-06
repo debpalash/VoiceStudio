@@ -84,8 +84,6 @@ const placeholder = (ctx: ConnectorContext) => `<${ctx.apiKeyEnv}>`;
 const dollarBrace = (ctx: ConnectorContext) => `\${${ctx.apiKeyEnv}}`;
 const json = (value: unknown) => JSON.stringify(value, null, 2);
 const q = (value: string) => JSON.stringify(value);
-const NO_KEY_NOTE =
-  "# Replace <OMNIVOICE_API_KEY> with your VoiceStudio API key; never commit it.";
 
 function tomlHeaders(headers: Headers): string {
   return `{ ${Object.entries(headers)
@@ -149,7 +147,6 @@ const continueShape: ConnectorShape = {
       ...Object.entries(headersFor(ctx, placeholder(ctx))).map(
         ([k, v]) => `        ${k}: ${q(v)}`,
       ),
-      ...(ctx.auth === "bearer" ? ["", NO_KEY_NOTE] : []),
       "",
     ].join("\n"),
 };
@@ -171,7 +168,6 @@ const gooseShape: ConnectorShape = {
         ([k, v]) => `      ${k}: ${q(v)}`,
       ),
       "    timeout: 300",
-      ...(ctx.auth === "bearer" ? ["", NO_KEY_NOTE] : []),
       "",
     ].join("\n"),
 };
@@ -300,7 +296,6 @@ const vibeShape: ConnectorShape = {
       'transport = "streamable-http"',
       `url = ${q(ctx.mcpUrl)}`,
       `headers = ${tomlHeaders(headersFor(ctx, placeholder(ctx)))}`,
-      ...(ctx.auth === "bearer" ? ["", NO_KEY_NOTE] : []),
       "",
     ].join("\n"),
 };
