@@ -598,6 +598,14 @@ class SubprocessBackend(TTSBackend):
         # this process to be replaced on the next request, not lost in a race.
         self._sidecar_revision = revision
 
+        # Make room on the GPU before the weights load (#4672).
+        try:
+            from services.model_manager import free_idle_gpu_models_for
+
+            free_idle_gpu_models_for(self.id)
+        except Exception as exc:  # noqa: BLE001 -- never blocks the cold start
+            logger.warning("[%s] idle-model eviction skipped: %s", self.id, exc)
+
         # Env forwarding contract (Locked Decision D5):
         #   - Inherit the parent's full env via os.environ.copy().
         #   - The parent's env already carries HF_TOKEN (injected by the

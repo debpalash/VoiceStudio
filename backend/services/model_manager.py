@@ -3458,6 +3458,26 @@ def _release_idle_tts_memory(stage):
         logger.debug("pre-%s memory reclaim skipped", stage, exc_info=True)
 
 
+def free_idle_gpu_models_for(engine_id: str) -> bool:
+    """Evict idle in-process models before a sidecar engine cold-starts (#4672).
+
+    A sidecar loads its weights in a separate process but on the same GPU, so a
+    warm WhisperX/aligner left by a transcription can leave an 8 GB card too
+    full for the load. Releases the warm transcription ASR, aligners, the idle
+    dictation ASR and TTS side caches via the shared recipe. Anything with an
+    active lease/request is kept (those releases defer or decline). Never
+    raises; on any error the cold start proceeds exactly as before, with the
+    reason logged. Returns True when the eviction ran.
+    """
+    try:
+        logger.info("Freeing idle in-process models before %s cold start.", engine_id)
+        _release_idle_tts_memory("generate")
+        return True
+    except Exception as exc:  # noqa: BLE001 -- eviction is best-effort
+        logger.warning("idle-model eviction before %s skipped: %s", engine_id, exc)
+        return False
+
+
 def _should_make_room_for_generate():
     """Decide whether to free idle GPU memory before a generate (#730/#1190).
 
