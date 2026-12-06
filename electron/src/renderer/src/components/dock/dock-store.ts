@@ -37,5 +37,9 @@ export function createDockStore(
       // Nothing saved to remove.
     }
   };
-  return { store, update, reset };
+  /** The default changed (it can depend on the content): follow it unless the user arranged their own. */
+  const refresh = () => {
+    if (!store.state.custom) store.setState(() => ({ layout: fallback(), custom: false }));
+  };
+  return { store, update, reset, refresh };
 }

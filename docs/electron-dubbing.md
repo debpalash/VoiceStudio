@@ -946,14 +946,18 @@ reuses all speech takes. Audio and subtitle-only projects use the audio player.
 Saved copies of the same source use the timing of the mix currently published
 for that source, including when another copy has rendered it again.
 Windows at least 64rem wide dock the workspace into three panels: Project
-setup, Preview and Transcript. Hovering a panel's header
+setup, Preview and Transcript. The starting arrangement follows the video's
+shape: a wide video puts the picture across the top with the script below it, a
+tall or square one stands the picture in a column beside the script. Opening a
+video of the other shape switches it, until you arrange the panels yourself;
+**Reset layout** returns to it. Hovering a panel's header
 tints it; drag the header onto another panel's left, right, top or bottom edge
 to split there, onto its centre to trade places, or onto the window's edge to
 span that side. Escape cancels a drag. Alt+Shift+Arrow moves the focused panel
 to that side of the window. Every divider between panels resizes with the
 pointer or the arrow keys (Shift for bigger steps). The arrangement is saved
 on this device; **Reset layout** in the title bar (shown once you have moved
-something) restores the default. A panel with nothing to show (setup closed,
+something) restores the default for the open video. A panel with nothing to show (setup closed,
 no preview yet) steps aside and returns to its place.
 
 Narrower windows keep the stacked editor: the picture and transcript share a

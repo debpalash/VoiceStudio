@@ -512,12 +512,17 @@ try {
     });
     await page.setViewportSize({ width: 1400, height: 900 });
     const box = async (id) => slot(id).boundingBox();
+    // A wide video starts with its picture across the top and the script below.
+    await page.waitForFunction(() => {
+      const at = (id) => document.querySelector(`[data-dock-slot="${id}"]`)?.getBoundingClientRect();
+      return at('setup').right <= at('preview').left + 8 && at('preview').bottom <= at('transcript').top + 8;
+    });
     // A gutter resizes the panels on each side, from the keyboard too.
-    const before = await box('preview');
-    const gutter = slot('preview').locator('xpath=../following-sibling::*[@data-slot="dock-gutter"][1]');
+    const before = await box('setup');
+    const gutter = slot('setup').locator('xpath=../following-sibling::*[@data-slot="dock-gutter"][1]');
     await gutter.focus();
     await gutter.press('ArrowLeft');
-    assert(Math.abs((await box('preview')).width - (before.width - 16)) <= 3, 'the gutter steps the panels');
+    assert(Math.abs((await box('setup')).width - (before.width - 16)) <= 3, 'the gutter steps the panels');
     // Dragging a panel by its header onto another panel's left edge puts it there.
     // The toolbar's own padding is header, not a control.
     const grab = await page.locator('[data-slot="dub-transcript-toolbar"]').boundingBox();
@@ -560,8 +565,8 @@ try {
     await page.getByRole('button', { name: 'Reset layout', exact: true }).click();
     await page.waitForFunction(() => {
       const at = (id) => document.querySelector(`[data-dock-slot="${id}"]`)?.getBoundingClientRect();
-      return at('setup').right <= at('preview').left + 8 && at('preview').right <= at('transcript').left + 8 &&
-        at('timeline').top >= at('preview').bottom - 8;
+      return at('setup').right <= at('preview').left + 8 && at('preview').bottom <= at('transcript').top + 8 &&
+        at('timeline').top >= at('transcript').bottom - 8;
     });
     assert.equal(await page.getByRole('button', { name: 'Reset layout', exact: true }).count(), 0);
     assert.equal(await page.evaluate(() => localStorage.getItem('voicestudio.dub-dock.v1')), null);

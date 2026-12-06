@@ -5,29 +5,25 @@ import { LayoutDashboardIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { DockLayout } from '@/components/dock/dock-layout';
 import { createDockStore } from '@/components/dock/dock-store';
-import { panel, split } from '@/components/dock/dock-tree';
+import { dubPresetLayout, useDubDockPreset, type DubDockPreset } from './dub-dock-preset';
 
 /** Wide enough for panels side by side; narrower windows keep the stacked editor. */
 export const DUB_DOCK_QUERY = '(min-width: 64rem)';
 
 const PANELS = ['setup', 'preview', 'transcript', 'timeline'] as const;
 
-/** Setup on the left; the picture beside the script; the timeline along the bottom. */
-const defaultLayout = () =>
-  split(
-    'row',
-    [
-      panel('setup'),
-      split(
-        'column',
-        [split('row', [panel('preview'), panel('transcript')], [0.5, 0.5]), panel('timeline')],
-        [0.82, 0.18],
-      ),
-    ],
-    [0.25, 0.75],
-  );
+// Wide videos stack the picture over the script; tall ones stand beside it.
+let preset: DubDockPreset = 'landscape';
+const defaultLayout = () => dubPresetLayout(preset, PANELS);
 
 export const dubDock = createDockStore('voicestudio.dub-dock.v1', PANELS, defaultLayout);
+
+/** The open video's shape picks the default arrangement; one the user made stays. */
+export function applyDubDockPreset(next: DubDockPreset) {
+  if (next === preset) return;
+  preset = next;
+  dubDock.refresh();
+}
 
 /**
  * The Dubbing workspace as panels the user arranges: drag Project setup,
@@ -48,6 +44,7 @@ export function DubDock({
 }) {
   const { t } = useTranslation();
   const { layout } = useStore(dubDock.store);
+  useDubDockPreset(applyDubDockPreset);
   return (
     <DockLayout
       layout={layout}
