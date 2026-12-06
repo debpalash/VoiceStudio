@@ -24,6 +24,15 @@ ROOT = Path(__file__).resolve().parents[2]
 STATUS_CONTEXT = "Commit identity policy"
 
 
+def run_url() -> str | None:
+    """The workflow run writing a status, so a maintainer can see when it started."""
+    run = os.environ.get("GITHUB_RUN_ID")
+    if not run:
+        return None
+    server = os.environ.get("GITHUB_SERVER_URL", "https://github.com")
+    return f"{server}/{os.environ.get('GITHUB_REPOSITORY', '')}/actions/runs/{run}"
+
+
 def _snapshot(pr: dict) -> tuple:
     return (pr.get("state"), pr["head"]["sha"], pr["base"]["sha"], pr.get("body") or "")
 
@@ -32,7 +41,7 @@ def run(gh: GitHub, event: dict, root: Path = ROOT) -> bool:
     event_pr = event["pull_request"]
     number = int(event_pr["number"])
     pending_sha = event_pr["head"]["sha"]
-    set_status(gh, pending_sha, "pending", "Checking commit identities", context=STATUS_CONTEXT)
+    set_status(gh, pending_sha, "pending", "Checking commit identities", doc_url=run_url(), context=STATUS_CONTEXT)
     pr = gh.get(f"/repos/{gh.repo}/pulls/{number}")
     if pr["state"] != "open":
         return True
@@ -44,7 +53,7 @@ def run(gh: GitHub, event: dict, root: Path = ROOT) -> bool:
 
     if head_blockers(gh, pr):
         set_status(gh, sha, "failure", "Close duplicate PR heads and rerun the survivor's identity check",
-                   context=STATUS_CONTEXT)
+                   doc_url=run_url(), context=STATUS_CONTEXT)
         return False
 
     # Fetch objects only: never checkout PR files, run its workflows, or fall
@@ -78,17 +87,17 @@ def run(gh: GitHub, event: dict, root: Path = ROOT) -> bool:
     set_status(gh, sha, "success" if passed else "failure",
                ("Close duplicate PR heads and rerun the survivor's identity check" if duplicates else
                 "Commit identities are clean" if passed else "Blocked commit identities or agent attribution"),
-               context=STATUS_CONTEXT)
+               doc_url=run_url(), context=STATUS_CONTEXT)
     # An edit between the last read and the status write is older than the
     # status, so a sweep would keep a result that never saw it: reopen it, also
     # when the pull request cannot be read to prove nothing changed.
     try:
         changed = _snapshot(gh.get(f"/repos/{gh.repo}/pulls/{number}")) != _snapshot(pr)
     except Exception:
-        set_status(gh, sha, "pending", "Could not confirm the result; it runs again", context=STATUS_CONTEXT)
+        set_status(gh, sha, "pending", "Could not confirm the result; it runs again", doc_url=run_url(), context=STATUS_CONTEXT)
         raise
     if changed:
-        set_status(gh, sha, "pending", "Changed during the check; it runs again", context=STATUS_CONTEXT)
+        set_status(gh, sha, "pending", "Changed during the check; it runs again", doc_url=run_url(), context=STATUS_CONTEXT)
         return False
     return passed
 
@@ -108,7 +117,7 @@ def resolve_failed_evaluation(gh: GitHub, event: dict) -> None:
     sha = str(((event.get("pull_request") or {}).get("head") or {}).get("sha") or "")
     try:
         set_status(gh, sha, "error", "Run the commit identity workflow again to re-check",
-                   context=STATUS_CONTEXT)
+                   doc_url=run_url(), context=STATUS_CONTEXT)
     except Exception as status_error:  # noqa: BLE001 - the job is already failing
         print(f"identity check: could not resolve the pending status: {status_error}", file=sys.stderr)
 

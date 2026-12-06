@@ -226,3 +226,13 @@ def test_an_edit_during_the_check_reopens_its_result(repository, monkeypatch):
     monkeypatch.setattr(gh, 'request', edited_after_publishing)
     assert gate.run(gh, event, runner) is False
     assert [status['state'] for status in gh.statuses] == ['pending', 'success', 'pending']
+
+
+def test_each_identity_status_links_to_the_run_that_wrote_it(repository, monkeypatch):
+    """A maintainer can open the run to see when it started relative to the last edit."""
+    monkeypatch.setenv('GITHUB_RUN_ID', '123')
+    monkeypatch.setenv('GITHUB_REPOSITORY', 'owner/repo')
+    monkeypatch.setenv('GITHUB_SERVER_URL', 'https://github.com')
+    gh, event, runner = repository()
+    assert gate.run(gh, event, runner) is True
+    assert {status['target_url'] for status in gh.statuses} == {'https://github.com/owner/repo/actions/runs/123'}

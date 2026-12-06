@@ -71,9 +71,13 @@ workflow**, with the pull request number. Each run reads the pull request as it
 is now. A change in the last 15 minutes may not be checked yet, so after the
 last commit or description edit (the identity policy also checks the
 description), wait for the next sweep or run both by hand. Merge only when the `CLA` and
-`Commit identity policy` statuses both pass on the current head and both were
-written by runs that started after that last edit; a successful run is not
-enough, since it also succeeds when it records a failing status. A failed run, for
+`Commit identity policy` statuses both pass on the current head, both were
+written after that last edit, and no CLA, CLA backfill or commit-identity run
+is still in progress (a run can still reset its result to `pending`). Each
+`Commit identity policy` status links to the run that wrote it; the `CLA`
+status links to the agreement, so use its time (`gh api
+repos/debpalash/VoiceStudio/commits/<sha>/statuses`). A successful run is not
+enough on its own, since it also succeeds when it records a failing status. A failed run, for
 example a status write GitHub refused, can leave an older result on the commit,
 so a green status alone is not enough. `pr-limit.yml` takes a pull request
 number the same way. **cancel-closed-pr-runs** takes no number: run
