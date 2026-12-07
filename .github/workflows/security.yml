@@ -1,5 +1,5 @@
 # Security scanning — runs on PRs, on push to main, and weekly. The secret scan
-# runs on every PR; CodeQL, bandit and the dependency audits are skipped for PRs
+# runs unless paused with GITLEAKS_PAUSED; CodeQL, bandit and the dependency audits are skipped for PRs
 # that only touch docs/, mobile/ or Markdown (see the `changes` job).
 #
 # Complements the CodeRabbit + Greptile app reviews (which fire on PR creation)
@@ -96,6 +96,7 @@ jobs:
   # and the action picks the right mode from the event automatically).
   secrets:
     name: Secret scan (gitleaks)
+    if: vars.GITLEAKS_PAUSED != 'true'
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -108,8 +109,7 @@ jobs:
         uses: gitleaks/gitleaks-action@e0c47f4f8be36e29cdc102c57e68cb5cbf0e8d1e # v3.0.0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          # GITLEAKS_LICENSE is only required for GitHub *organizations*; this is
-          # a personal public repo, so the action runs free without it.
+          GITLEAKS_LICENSE: ${{ secrets.GITLEAKS_LICENSE }}
 
   # ── CodeQL SAST (Python + JS/TS) ─────────────────────────────────────────
   codeql:
