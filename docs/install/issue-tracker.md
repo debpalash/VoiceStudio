@@ -2,9 +2,9 @@
 
 Every known install problem, merged into unique issues and ranked by severity. For help with a failure, start with the [troubleshooting guide](troubleshooting.md). Live discussion is in [#3836](https://github.com/VoiceStudio-Labs/VoiceStudio/issues/3836).
 
-This list covers 523 GitHub reports, merged into 59 unique issues. The base inventory was reviewed on 2026-11-06; follow-up reports and linked fixes were reviewed on 2026-11-14. The latest stable release is v0.5.9.
+This list covers 523 GitHub reports, merged into 59 unique issues. The base inventory was reviewed on 2026-11-06; follow-up reports and linked fixes were reviewed on 2026-11-14. The latest stable release is v0.5.10.
 
-Fixes included in v0.5.9 are marked `Fixed in release`. Unresolved reports retain their existing status.
+Fixes included through v0.5.10 are marked `Fixed in release`. Unresolved reports retain their existing status.
 
 ## How to read this list
 
@@ -20,8 +20,8 @@ Fixes included in v0.5.9 are marked `Fixed in release`. Unresolved reports retai
 |---|---|
 | Open | No fix yet |
 | Partly fixed | Some failure paths were fixed, but other reports or confirmed paths remain unresolved |
-| Fixed on main | The latest fix merged after v0.5.9 and ships in the next release |
-| Fixed in release | Every linked fix shipped in v0.5.9 or earlier |
+| Fixed on main | The latest fix merged after v0.5.10 and ships in the next release |
+| Fixed in release | Every linked fix shipped in v0.5.10 or earlier |
 | Declined | We chose not to fix it; the Next step column gives the reason |
 | Closed, answered | The owner answered the question; this does not claim a runtime repair or commercial-use certification |
 | Closed, cause unknown | Closed without a confirmed cause, usually because the report had no log |
