@@ -82,5 +82,17 @@ jobs:
           }
           $files = @(Get-ChildItem store-upload/*.msixupload)
           if ($files.Count -ne 1) { throw "Expected one Store upload" }
+          # The CLI replaces existing drafts. Leave work started in Partner Center alone.
+          $token = Invoke-RestMethod -Method Post -Uri "https://login.microsoftonline.com/$env:TENANT/oauth2/token" -Body @{
+            grant_type='client_credentials'; client_id=$env:CLIENT; client_secret=$env:KEY
+            resource='https://manage.devcenter.microsoft.com'
+          }
+          $headers = @{Authorization="Bearer $($token.access_token)"}
+          $url = 'https://manage.devcenter.microsoft.com/v1.0/my/applications/9PDMFM4FG106'
+          if ($options.Count) { $url += '/flights/' + [uri]::EscapeDataString($env:BETA_FLIGHT) }
+          $target = Invoke-RestMethod -Uri $url -Headers $headers
+          if ($target.pendingApplicationSubmission -or $target.pendingFlightSubmission) {
+            throw "A Partner Center submission is already pending. Resolve it before retrying."
+          }
           msstore reconfigure --tenantId $env:TENANT --clientId $env:CLIENT --clientSecret $env:KEY --sellerId $env:SELLER
           msstore publish $files[0].FullName --appId 9PDMFM4FG106 @options
