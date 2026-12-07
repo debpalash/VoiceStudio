@@ -47,6 +47,23 @@ def managed_dir() -> Path:
     return Path(DATA_DIR) / "engines" / ENGINE_ID / "runtime"
 
 
+def install_started() -> bool:
+    """True once the user has configured or begun installing this engine.
+
+    Until then its missing parts are expected, not a problem worth a warning.
+    """
+    if any(os.environ.get(name, "").strip() for name in (DIR_ENV, BIN_ENV, CLI_ENV, MODEL_ENV)):
+        return True
+    try:
+        if managed_dir().exists():
+            return True
+        _installed_snapshot()
+    except (OSError, RuntimeError):
+        # An unreadable folder or missing cache never turns a probe into a crash.
+        return False
+    return True
+
+
 def _binary(kind: str) -> Path:
     env = BIN_ENV if kind == "server" else CLI_ENV
     name = f"cosyvoice-{kind}.exe" if os.name == "nt" else f"cosyvoice-{kind}"

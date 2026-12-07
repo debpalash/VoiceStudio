@@ -393,3 +393,55 @@ def test_metal_whisper_advertises_no_decoding_effort_it_cannot_apply(monkeypatch
         "engine": "mlx-whisper",
         "model": "mlx-community/whisper-large-v3-mlx",
     }
+
+
+def _licence_state(monkeypatch, accepted: set[str]):
+    from services import model_acceptance
+
+    monkeypatch.setattr(
+        model_acceptance, "status", lambda repo_id: {"accepted": repo_id in accepted}
+    )
+
+
+def _installed_dictation(monkeypatch, *specs):
+    from services import asr_backend, sherpa_dictation
+
+    monkeypatch.setattr(asr_backend, "_locale_language", lambda: "en")
+    monkeypatch.setattr(sherpa_dictation, "list_specs", lambda: list(specs))
+    monkeypatch.setattr(sherpa_dictation, "is_installed", lambda spec: True)
+    monkeypatch.setattr(sherpa_dictation, "is_demoted", lambda model_id: False)
+
+
+def test_dictation_never_auto_picks_a_model_awaiting_licence_acceptance(monkeypatch):
+    """A Mac log showed dictation blocked on Whisper-tiny's licence prompt after
+    setup picked it on its own; an installed usable model must win instead."""
+    tiny = SimpleNamespace(id="sherpa-whisper-tiny", repo_id="csukuangfj/sherpa-onnx-whisper-tiny",
+                           kind="offline-whisper", size_gb=0.1)
+    v2 = SimpleNamespace(id="sherpa-parakeet-tdt-v2",
+                         repo_id="csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v2-int8",
+                         kind="offline-transducer", size_gb=0.6)
+    _installed_dictation(monkeypatch, tiny, v2)
+    _licence_state(monkeypatch, {v2.repo_id})
+
+    assert profiles._installed_dictation_models() == [v2]
+
+
+def test_dictation_keeps_gated_models_when_none_is_usable(monkeypatch):
+    """With nothing usable, the choice stays so the prompt names what to accept."""
+    tiny = SimpleNamespace(id="sherpa-whisper-tiny", repo_id="csukuangfj/sherpa-onnx-whisper-tiny",
+                           kind="offline-whisper", size_gb=0.1)
+    _installed_dictation(monkeypatch, tiny)
+    _licence_state(monkeypatch, set())
+
+    assert profiles._installed_dictation_models() == [tiny]
+
+
+def test_asr_prefers_models_whose_licence_needs_no_prompt(monkeypatch):
+    gated = {"repo_id": "mlx-community/whisper-tiny-mlx", "size_gb": 0.07}
+    open_ = {"repo_id": "Systran/faster-whisper-small", "size_gb": 0.5}
+    monkeypatch.setattr(profiles, "_faster_whisper_backend", lambda: "faster-whisper")
+    monkeypatch.setattr(profiles, "_installed_ct2_models", lambda: [open_])
+    monkeypatch.setattr(profiles, "_installed_mlx_whisper_model", lambda: gated)
+    _licence_state(monkeypatch, {open_["repo_id"]})
+
+    assert profiles._installed_asr_models() == [("faster-whisper", open_)]
