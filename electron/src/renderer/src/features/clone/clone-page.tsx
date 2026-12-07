@@ -1,3 +1,4 @@
+import { ConnectMenu } from '@/components/app-shell/connect-menu';
 import { SupportShortcut } from '@/components/app-shell/support-shortcut';
 import { EditProfile } from './edit-profile';
 import { ProfileAvatar } from '@/components/profile-avatar';
@@ -169,6 +170,7 @@ export function ClonePage() {
               <h1 className="truncate text-sm font-medium">{t('clone.title')}</h1>
             </div>
             <div className="flex shrink-0 items-center gap-1">
+              <ConnectMenu labelClassName="@max-lg/clone-header:sr-only" />
               <SupportShortcut labelClassName="@max-lg/clone-header:sr-only" />
               <Button
                 variant="ghost"

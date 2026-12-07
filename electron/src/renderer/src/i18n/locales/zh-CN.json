@@ -3243,7 +3243,14 @@
     "standard": "标准",
     "included": "包含"
   },
+  "connectMenu": {
+    "connect": "连接 {{name}}",
+    "choose": "选择要连接的集成",
+    "more": "更多集成"
+  },
   "integrationCatalog": {
+    "topHeading": "热门集成",
+    "allHeading": "全部集成",
     "setupHint": "将此配置合并到 {{file}}，并保持 VoiceStudio 运行。如需远程连接凭据，请在客户端中设置。",
     "title": "集成",
     "featured": "精选",
@@ -3279,7 +3286,9 @@
       "dockerRun": "运行容器",
       "dockerCompose": "Docker Compose",
       "workflow": "n8n 工作流",
-      "dockerRunPowerShell": "运行容器（Windows PowerShell）"
+      "dockerRunPowerShell": "运行容器（Windows PowerShell）",
+      "mcpRemote": "客户端配置（mcp-remote 桥接）",
+      "connectorUrl": "连接器 URL"
     },
     "apiBearerHint": "此后端为远程后端：请在 shell 中将 OMNIVOICE_API_KEY 设为其 API 密钥。示例会从那里读取密钥，且从不包含密钥。",
     "apiInsecureHint": "远程后端的 API 密钥需要 https://。使用密钥前，请将此后端置于 https 之后（例如 Tailscale Serve）。",
@@ -3294,7 +3303,11 @@
       "developer": "开发者工具",
       "data": "AI 与数据",
       "productivity": "效率",
-      "other": "集成"
+      "other": "集成",
+      "assistants": "AI 助手",
+      "coding": "编程智能体与 IDE",
+      "frameworks": "智能体框架",
+      "llm": "模型平台"
     },
     "categoryFilter": "按类别筛选",
     "tagline": {
@@ -3307,7 +3320,10 @@
       "n8n": "通过现成的工作流，从 n8n 工作流生成语音。"
     },
     "railLabel": "状态与详情",
-    "voiceBindings": "在设置中为每个客户端分配专属音色"
+    "voiceBindings": "在设置中为每个客户端分配专属音色",
+    "mcpRemoteHint": "将此内容合并到 {{file}}。该客户端只能启动本地 MCP 服务器，因此由 mcp-remote（通过 npx 运行，需要 Node.js）将其连接到 VoiceStudio。请保持 VoiceStudio 运行。",
+    "mcpUiHint": "在应用设置中使用此 URL 添加自定义 MCP 连接器。应用从其自身服务器发起连接，因此 VoiceStudio 必须可通过公网 HTTPS（例如借助隧道）并使用 API 密钥访问。",
+    "httpApiHint": "在 HTTP 请求步骤中调用 VoiceStudio 的 OpenAI 兼容语音 API。请保持 VoiceStudio 运行；远程后端需要其 API 密钥。"
   },
   "calls": {
     "title": "通话",

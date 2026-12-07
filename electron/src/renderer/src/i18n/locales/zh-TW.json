@@ -3247,7 +3247,14 @@
     "standard": "標準",
     "included": "包含"
   },
+  "connectMenu": {
+    "connect": "連接 {{name}}",
+    "choose": "選擇要連接的整合",
+    "more": "更多整合"
+  },
   "integrationCatalog": {
+    "topHeading": "熱門整合",
+    "allHeading": "全部整合",
     "setupHint": "將此設定合併至 {{file}}，並保持 VoiceStudio 執行。如需遠端連線憑證，請在用戶端中設定。",
     "title": "整合",
     "featured": "精選",
@@ -3283,7 +3290,9 @@
       "dockerRun": "執行容器",
       "dockerCompose": "Docker Compose",
       "workflow": "n8n 工作流程",
-      "dockerRunPowerShell": "執行容器（Windows PowerShell）"
+      "dockerRunPowerShell": "執行容器（Windows PowerShell）",
+      "mcpRemote": "用戶端設定（mcp-remote 橋接）",
+      "connectorUrl": "連接器 URL"
     },
     "apiBearerHint": "此後端為遠端後端：請在 shell 中將 OMNIVOICE_API_KEY 設為其 API 金鑰。範例會從那裡讀取金鑰，且從不包含金鑰。",
     "apiInsecureHint": "遠端後端的 API 金鑰需要 https://。使用金鑰前，請將此後端置於 https 之後（例如 Tailscale Serve）。",
@@ -3298,7 +3307,11 @@
       "developer": "開發者工具",
       "data": "AI 與資料",
       "productivity": "生產力",
-      "other": "整合"
+      "other": "整合",
+      "assistants": "AI 助理",
+      "coding": "程式設計代理與 IDE",
+      "frameworks": "代理框架",
+      "llm": "模型平台"
     },
     "categoryFilter": "依類別篩選",
     "tagline": {
@@ -3311,7 +3324,10 @@
       "n8n": "透過現成的工作流程，從 n8n 工作流程產生語音。"
     },
     "railLabel": "狀態與詳細資料",
-    "voiceBindings": "在設定中為每個用戶端指定專屬語音"
+    "voiceBindings": "在設定中為每個用戶端指定專屬語音",
+    "mcpRemoteHint": "將此內容合併到 {{file}}。此用戶端只能啟動本機 MCP 伺服器，因此由 mcp-remote（透過 npx 執行，需要 Node.js）將其連接到 VoiceStudio。請保持 VoiceStudio 執行。",
+    "mcpUiHint": "在應用程式設定中使用此 URL 新增自訂 MCP 連接器。應用程式從自身伺服器連線，因此 VoiceStudio 必須能透過公開 HTTPS（例如透過通道）並搭配 API 金鑰存取。",
+    "httpApiHint": "在 HTTP 請求步驟中呼叫 VoiceStudio 的 OpenAI 相容語音 API。請保持 VoiceStudio 執行；遠端後端需要其 API 金鑰。"
   },
   "calls": {
     "title": "通話",

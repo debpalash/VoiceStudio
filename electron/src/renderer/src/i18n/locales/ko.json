@@ -3247,7 +3247,14 @@
     "standard": "기본",
     "included": "포함"
   },
+  "connectMenu": {
+    "connect": "{{name}} 연결",
+    "choose": "연결할 통합 선택",
+    "more": "통합 더 보기"
+  },
   "integrationCatalog": {
+    "topHeading": "인기 통합",
+    "allHeading": "모든 통합",
     "setupHint": "이 설정을 {{file}}에 추가하세요. VoiceStudio를 실행한 상태로 유지하고 필요한 원격 인증 정보는 클라이언트에서 설정하세요.",
     "title": "연동",
     "featured": "추천",
@@ -3283,7 +3290,9 @@
       "dockerRun": "컨테이너 실행",
       "dockerCompose": "Docker Compose",
       "workflow": "n8n 워크플로",
-      "dockerRunPowerShell": "컨테이너 실행 (Windows PowerShell)"
+      "dockerRunPowerShell": "컨테이너 실행 (Windows PowerShell)",
+      "mcpRemote": "클라이언트 설정(mcp-remote 브리지)",
+      "connectorUrl": "커넥터 URL"
     },
     "apiBearerHint": "이 백엔드는 원격입니다. 셸에서 OMNIVOICE_API_KEY를 해당 API 키로 설정하세요. 예제는 거기서 키를 읽으며 키를 포함하지 않습니다.",
     "apiInsecureHint": "원격 백엔드에서 API 키를 쓰려면 https://가 필요합니다. 키를 사용하기 전에 이 백엔드를 https(예: Tailscale Serve) 뒤에 두세요.",
@@ -3298,7 +3307,11 @@
       "developer": "개발자 도구",
       "data": "AI 및 데이터",
       "productivity": "생산성",
-      "other": "통합"
+      "other": "통합",
+      "assistants": "AI 어시스턴트",
+      "coding": "코딩 에이전트 및 IDE",
+      "frameworks": "에이전트 프레임워크",
+      "llm": "모델 플랫폼"
     },
     "categoryFilter": "카테고리별 필터",
     "tagline": {
@@ -3311,7 +3324,10 @@
       "n8n": "바로 쓸 수 있는 워크플로로 n8n 워크플로에서 음성을 생성하세요."
     },
     "railLabel": "상태 및 세부 정보",
-    "voiceBindings": "설정에서 클라이언트마다 고유한 음성 지정"
+    "voiceBindings": "설정에서 클라이언트마다 고유한 음성 지정",
+    "mcpRemoteHint": "이 내용을 {{file}}에 병합하세요. 이 클라이언트는 로컬 MCP 서버만 실행하므로 mcp-remote(npx로 실행, Node.js 필요)가 VoiceStudio와 연결합니다. VoiceStudio를 계속 실행해 두세요.",
+    "mcpUiHint": "앱 설정에서 이 URL로 사용자 지정 MCP 커넥터를 추가하세요. 앱은 자체 서버에서 연결하므로 VoiceStudio는 API 키와 함께 공개 HTTPS(예: 터널)로 접근할 수 있어야 합니다.",
+    "httpApiHint": "HTTP 요청 단계에서 VoiceStudio의 OpenAI 호환 음성 API를 호출하세요. VoiceStudio를 계속 실행해 두세요. 원격 백엔드에는 API 키가 필요합니다."
   },
   "calls": {
     "title": "통화",

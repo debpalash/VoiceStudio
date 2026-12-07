@@ -3247,7 +3247,14 @@
     "standard": "Standart",
     "included": "Dahil"
   },
+  "connectMenu": {
+    "connect": "{{name}} ile bağlan",
+    "choose": "Bağlanmak için bir entegrasyon seçin",
+    "more": "Daha fazla entegrasyon"
+  },
   "integrationCatalog": {
+    "topHeading": "Öne çıkan entegrasyonlar",
+    "allHeading": "Tüm entegrasyonlar",
     "setupHint": "Bu yapılandırmayı {{file}} dosyasına ekleyin. VoiceStudio açık kalsın. Gerekli uzak bağlantı kimlik bilgilerini istemcinizde ayarlayın.",
     "title": "Entegrasyonlar",
     "featured": "Öne çıkan",
@@ -3283,7 +3290,9 @@
       "dockerRun": "Konteyneri çalıştır",
       "dockerCompose": "Docker Compose",
       "workflow": "n8n iş akışı",
-      "dockerRunPowerShell": "Konteyneri çalıştır (Windows PowerShell)"
+      "dockerRunPowerShell": "Konteyneri çalıştır (Windows PowerShell)",
+      "mcpRemote": "İstemci yapılandırması (mcp-remote köprüsü)",
+      "connectorUrl": "Bağlayıcı URL'si"
     },
     "apiBearerHint": "Bu arka uç uzakta: kabuğunuzda OMNIVOICE_API_KEY değerini API anahtarına ayarlayın. Örnekler anahtarı oradan okur ve asla içermez.",
     "apiInsecureHint": "Uzak bir arka uçta API anahtarları https:// gerektirir. Anahtar kullanmadan önce bu arka ucu https arkasına alın (örneğin Tailscale Serve).",
@@ -3298,7 +3307,11 @@
       "developer": "Geliştirici araçları",
       "data": "Yapay zekâ ve veri",
       "productivity": "Verimlilik",
-      "other": "Entegrasyon"
+      "other": "Entegrasyon",
+      "assistants": "Yapay zekâ asistanları",
+      "coding": "Kodlama ajanları ve IDE'ler",
+      "frameworks": "Ajan çerçeveleri",
+      "llm": "Model platformları"
     },
     "categoryFilter": "Kategoriye göre filtrele",
     "tagline": {
@@ -3311,7 +3324,10 @@
       "n8n": "Hazır bir iş akışıyla n8n iş akışlarından konuşma üretin."
     },
     "railLabel": "Durum ve ayrıntılar",
-    "voiceBindings": "Ayarlar'da her istemciye kendi sesini verin"
+    "voiceBindings": "Ayarlar'da her istemciye kendi sesini verin",
+    "mcpRemoteHint": "Bunu {{file}} dosyasına ekleyin. Bu istemci yalnızca yerel MCP sunucularını başlatır, bu yüzden mcp-remote (npx ile, Node.js gerekir) onu VoiceStudio'ya bağlar. VoiceStudio'yu açık tutun.",
+    "mcpUiHint": "Uygulamanın ayarlarında bu URL ile özel bir MCP bağlayıcısı ekleyin. Uygulama kendi sunucularından bağlanır, bu yüzden VoiceStudio'ya API anahtarıyla genel HTTPS üzerinden (örneğin bir tünelle) erişilebilmelidir.",
+    "httpApiHint": "VoiceStudio'nun OpenAI uyumlu konuşma API'sini bir HTTP istek adımından çağırın. VoiceStudio'yu açık tutun; uzak bir arka uç kendi API anahtarını ister."
   },
   "calls": {
     "title": "Aramalar",

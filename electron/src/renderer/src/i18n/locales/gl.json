@@ -3247,7 +3247,14 @@
     "standard": "Estándar",
     "included": "Incluído"
   },
+  "connectMenu": {
+    "connect": "Conectar {{name}}",
+    "choose": "Escolle unha integración para conectar",
+    "more": "Máis integracións"
+  },
   "integrationCatalog": {
+    "topHeading": "Integracións principais",
+    "allHeading": "Todas as integracións",
     "setupHint": "Combina esta configuración en {{file}}. Mantén VoiceStudio funcionando. Establece as credenciais remotas necesarias no teu cliente.",
     "title": "Integracións",
     "featured": "Destacado",
@@ -3283,7 +3290,9 @@
       "dockerRun": "Executar o recipiente",
       "dockerCompose": "Docker Compose",
       "workflow": "fluxo de traballo n8n",
-      "dockerRunPowerShell": "Executar o contedor (Windows PowerShell)"
+      "dockerRunPowerShell": "Executar o contedor (Windows PowerShell)",
+      "mcpRemote": "Configuración do cliente (ponte mcp-remote)",
+      "connectorUrl": "URL do conector"
     },
     "apiBearerHint": "Este backend é remoto: establece OmniVoice_API_KEY no teu shell na súa clave API. Os fragmentos leno desde alí e nunca o conteñen.",
     "apiInsecureHint": "As claves da API necesitan https:// nun backend remoto. Pon este backend detrás de https (por exemplo Tailscale Serve) antes de usar unha clave.",
@@ -3298,7 +3307,11 @@
       "developer": "Ferramentas para desenvolvedores",
       "data": "IA e datos",
       "productivity": "Produtividade",
-      "other": "Integración"
+      "other": "Integración",
+      "assistants": "Asistentes de IA",
+      "coding": "Axentes de código e IDE",
+      "frameworks": "Frameworks de axentes",
+      "llm": "Plataformas de modelos"
     },
     "categoryFilter": "Filtrar por categoría",
     "tagline": {
@@ -3311,7 +3324,10 @@
       "n8n": "Xera voz a partir de fluxos de traballo n8n cun fluxo de traballo preparado."
     },
     "railLabel": "Estado e detalles",
-    "voiceBindings": "Dálle a cada cliente a súa propia voz en Configuración"
+    "voiceBindings": "Dálle a cada cliente a súa propia voz en Configuración",
+    "mcpRemoteHint": "Combínao en {{file}}. Este cliente só inicia servidores MCP locais, así que mcp-remote (con npx, precisa Node.js) conéctao con VoiceStudio. Mantén VoiceStudio en execución.",
+    "mcpUiHint": "Engade un conector MCP personalizado na configuración da app con este URL. A app conéctase desde os seus propios servidores, así que VoiceStudio debe ser accesible por HTTPS público (por exemplo, cun túnel) cunha chave API.",
+    "httpApiHint": "Chama á API de voz compatible con OpenAI de VoiceStudio desde un paso de petición HTTP. Mantén VoiceStudio en execución; un backend remoto precisa a súa chave API."
   },
   "calls": {
     "title": "Chamadas",

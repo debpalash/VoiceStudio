@@ -21,10 +21,8 @@ import { Link, useParams } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { WorkspaceHeader } from '@/components/app-shell/workspace-header';
 import { getBridge } from '@/components/bridge';
-import {
-  getIntegrationBySlug,
-  type IntegrationCatalogEntry,
-} from '@shared/config/integration-catalog';
+import type { IntegrationCatalogEntry } from '@shared/config/integration-catalog';
+import { directoryEntry } from './directory';
 import './integrations-page.css';
 
 function openExternal(url: string) {
@@ -178,7 +176,7 @@ export function IntegrationDetailPage() {
   const backend = useBackendStatus();
   const setup = integrationSetup(slug ?? '');
   const blocks = useMemo(() => setup?.blocks(backend.baseUrl) ?? null, [setup, backend.baseUrl]);
-  const entry = getIntegrationBySlug(slug ?? '');
+  const entry = directoryEntry(slug ?? '');
   if (!entry || !setup) {
     return (
       <div className="integrations-page">

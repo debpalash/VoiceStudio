@@ -3303,7 +3303,14 @@
     "standard": "قياسية",
     "included": "مضمّنة"
   },
+  "connectMenu": {
+    "connect": "اتصل بـ {{name}}",
+    "choose": "اختر تكاملاً للاتصال به",
+    "more": "المزيد من التكاملات"
+  },
   "integrationCatalog": {
+    "topHeading": "أفضل التكاملات",
+    "allHeading": "كل التكاملات",
     "setupHint": "ادمج هذا الإعداد في {{file}}. أبقِ VoiceStudio قيد التشغيل. اضبط بيانات اعتماد الاتصال البعيد المطلوبة في عميلك.",
     "title": "التكاملات",
     "featured": "مميّز",
@@ -3339,7 +3346,9 @@
       "dockerRun": "تشغيل الحاوية",
       "dockerCompose": "Docker Compose",
       "workflow": "سير عمل n8n",
-      "dockerRunPowerShell": "تشغيل الحاوية (Windows PowerShell)"
+      "dockerRunPowerShell": "تشغيل الحاوية (Windows PowerShell)",
+      "mcpRemote": "إعداد العميل (جسر mcp-remote)",
+      "connectorUrl": "عنوان الموصل"
     },
     "apiBearerHint": "هذه الواجهة الخلفية بعيدة: اضبط OMNIVOICE_API_KEY في الصدفة على مفتاح API الخاص بها. تقرأ الأمثلة المفتاح من هناك ولا تتضمنه أبدًا.",
     "apiInsecureHint": "تتطلب مفاتيح API استخدام https:// مع واجهة خلفية بعيدة. ضع هذه الواجهة خلف https (مثل Tailscale Serve) قبل استخدام مفتاح.",
@@ -3354,7 +3363,11 @@
       "developer": "أدوات المطورين",
       "data": "الذكاء الاصطناعي والبيانات",
       "productivity": "الإنتاجية",
-      "other": "تكامل"
+      "other": "تكامل",
+      "assistants": "مساعدات الذكاء الاصطناعي",
+      "coding": "وكلاء البرمجة وبيئات التطوير",
+      "frameworks": "أُطر الوكلاء",
+      "llm": "منصات النماذج"
     },
     "categoryFilter": "التصفية حسب الفئة",
     "tagline": {
@@ -3367,7 +3380,10 @@
       "n8n": "أنشئ كلامًا من سير عمل n8n باستخدام سير عمل جاهز."
     },
     "railLabel": "الحالة والتفاصيل",
-    "voiceBindings": "امنح كل عميل صوته الخاص في الإعدادات"
+    "voiceBindings": "امنح كل عميل صوته الخاص في الإعدادات",
+    "mcpRemoteHint": "ادمج هذا في {{file}}. هذا العميل يشغّل خوادم MCP المحلية فقط، لذا يربطه mcp-remote (يعمل عبر npx ويتطلب Node.js) بـ VoiceStudio. أبقِ VoiceStudio قيد التشغيل.",
+    "mcpUiHint": "أضف موصل MCP مخصصًا في إعدادات التطبيق بهذا العنوان. يتصل التطبيق من خوادمه، لذا يجب أن يكون VoiceStudio متاحًا عبر HTTPS عام (مثلًا عبر نفق) مع مفتاح API.",
+    "httpApiHint": "استدعِ واجهة الكلام المتوافقة مع OpenAI في VoiceStudio من خطوة طلب HTTP. أبقِ VoiceStudio قيد التشغيل؛ الخادم البعيد يحتاج مفتاح API الخاص به."
   },
   "calls": {
     "title": "المكالمات",

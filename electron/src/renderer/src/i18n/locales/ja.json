@@ -3247,7 +3247,14 @@
     "standard": "標準",
     "included": "利用可能"
   },
+  "connectMenu": {
+    "connect": "{{name}} に接続",
+    "choose": "接続する連携を選択",
+    "more": "その他の連携"
+  },
   "integrationCatalog": {
+    "topHeading": "人気の連携",
+    "allHeading": "すべての連携",
     "setupHint": "この設定を {{file}} に追加してください。VoiceStudio を起動したままにし、必要なリモート認証情報はクライアントで設定してください。",
     "title": "連携",
     "featured": "注目",
@@ -3283,7 +3290,9 @@
       "dockerRun": "コンテナを実行",
       "dockerCompose": "Docker Compose",
       "workflow": "n8n ワークフロー",
-      "dockerRunPowerShell": "コンテナを実行 (Windows PowerShell)"
+      "dockerRunPowerShell": "コンテナを実行 (Windows PowerShell)",
+      "mcpRemote": "クライアント設定（mcp-remote ブリッジ）",
+      "connectorUrl": "コネクター URL"
     },
     "apiBearerHint": "このバックエンドはリモートです。シェルで OMNIVOICE_API_KEY にその API キーを設定してください。サンプルはそこから読み取り、キー自体は含みません。",
     "apiInsecureHint": "リモートのバックエンドで API キーを使うには https:// が必要です。キーを使う前に、このバックエンドを https（例: Tailscale Serve）の背後に置いてください。",
@@ -3298,7 +3307,11 @@
       "developer": "開発者ツール",
       "data": "AI とデータ",
       "productivity": "生産性",
-      "other": "連携"
+      "other": "連携",
+      "assistants": "AI アシスタント",
+      "coding": "コーディングエージェントと IDE",
+      "frameworks": "エージェントフレームワーク",
+      "llm": "モデルプラットフォーム"
     },
     "categoryFilter": "カテゴリで絞り込む",
     "tagline": {
@@ -3311,7 +3324,10 @@
       "n8n": "すぐに使えるワークフローで、n8n ワークフローから音声を生成します。"
     },
     "railLabel": "ステータスと詳細",
-    "voiceBindings": "設定でクライアントごとに専用の音声を割り当てる"
+    "voiceBindings": "設定でクライアントごとに専用の音声を割り当てる",
+    "mcpRemoteHint": "これを {{file}} に追加してください。このクライアントはローカル MCP サーバーしか起動しないため、mcp-remote（npx で実行、Node.js が必要）が VoiceStudio と橋渡しします。VoiceStudio は起動したままにしてください。",
+    "mcpUiHint": "アプリの設定で、この URL を使ってカスタム MCP コネクターを追加してください。アプリは自社サーバーから接続するため、VoiceStudio は API キー付きの公開 HTTPS（トンネル経由など）で到達できる必要があります。",
+    "httpApiHint": "HTTP リクエストのステップから VoiceStudio の OpenAI 互換音声 API を呼び出します。VoiceStudio は起動したままにしてください。リモートのバックエンドには API キーが必要です。"
   },
   "calls": {
     "title": "通話",

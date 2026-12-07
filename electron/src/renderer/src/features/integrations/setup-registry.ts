@@ -11,6 +11,7 @@ import { openaiAgentsSetup } from './openai-agents-setup';
 import type { ComponentType, ReactNode } from 'react';
 import { TwilioSetup, TWILIO_DOCS } from './twilio-setup';
 import { DEFAULT_BACKEND_PORT } from '@shared/app-config';
+import { connectorSetups } from './connectors';
 
 /**
  * Directory entries VoiceStudio actually works with, keyed by catalog slug.
@@ -182,7 +183,9 @@ function container(image: string, docs: string): IntegrationSetup {
   };
 }
 
+/** Hand-written setups below; connectors (./connectors) add the rest. A connector may not reuse a hand-written slug. */
 export const INTEGRATION_SETUPS: Record<string, IntegrationSetup> = {
+  ...connectorSetups(),
   'claude-code': mcpClient('claude-code'),
   cursor: mcpClient('cursor'),
   'codex-cli': mcpClient('codex-cli'),

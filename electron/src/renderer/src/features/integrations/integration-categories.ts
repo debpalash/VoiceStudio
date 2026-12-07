@@ -5,6 +5,10 @@
  * calling integration labelled "Dubbing").
  */
 export const INTEGRATION_CATEGORIES = [
+  'assistants',
+  'coding',
+  'frameworks',
+  'llm',
   'comms',
   'automation',
   'agents',

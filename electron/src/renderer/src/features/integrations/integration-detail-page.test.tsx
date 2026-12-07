@@ -101,7 +101,7 @@ it('shows the Codex TOML export and one heading per panel', () => {
 });
 
 it('does not expose detail pages for entries without completed wiring', () => {
-  route.slug = 'zapier';
+  route.slug = 'ifttt';
   render(<IntegrationDetailPage />);
   expect(screen.queryByRole('button', { name: 'Copy' })).toBeNull();
   expect(screen.queryByText('Works with VoiceStudio')).toBeNull();
@@ -171,7 +171,8 @@ it('gives every working integration its own tagline and exactly one docs link', 
   expect(taglines.size).toBeGreaterThanOrEqual(7);
   const catalog = en.integrationCatalog.tagline as Record<string, string>;
   for (const key of taglines) expect(catalog[key.split('.').at(-1)!], key).toBeTruthy();
-});
+  // Renders every directory entry (200+), so it needs more than the local 5 s default.
+}, 30_000);
 
 it('lays out setup beside a rail inside a full-width scroller', () => {
   route.slug = 'twilio';

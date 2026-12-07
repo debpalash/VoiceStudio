@@ -3247,7 +3247,14 @@
     "standard": "Standaard",
     "included": "Inbegrepen"
   },
+  "connectMenu": {
+    "connect": "{{name}} verbinden",
+    "choose": "Kies een integratie om te verbinden",
+    "more": "Meer integraties"
+  },
   "integrationCatalog": {
+    "topHeading": "Topintegraties",
+    "allHeading": "Alle integraties",
     "setupHint": "Voeg deze configuratie toe aan {{file}}. Laat VoiceStudio draaien. Stel vereiste externe inloggegevens in je client in.",
     "title": "Integraties",
     "featured": "Uitgelicht",
@@ -3283,7 +3290,9 @@
       "dockerRun": "Container starten",
       "dockerCompose": "Docker Compose",
       "workflow": "n8n-workflow",
-      "dockerRunPowerShell": "Container starten (Windows PowerShell)"
+      "dockerRunPowerShell": "Container starten (Windows PowerShell)",
+      "mcpRemote": "Clientconfiguratie (mcp-remote-brug)",
+      "connectorUrl": "Connector-URL"
     },
     "apiBearerHint": "Deze backend is extern: stel OMNIVOICE_API_KEY in je shell in op de API-sleutel. De voorbeelden lezen hem daaruit en bevatten hem nooit.",
     "apiInsecureHint": "API-sleutels vereisen https:// bij een externe backend. Zet deze backend achter https (bijvoorbeeld Tailscale Serve) voordat je een sleutel gebruikt.",
@@ -3298,7 +3307,11 @@
       "developer": "Ontwikkelaarstools",
       "data": "AI en data",
       "productivity": "Productiviteit",
-      "other": "Integratie"
+      "other": "Integratie",
+      "assistants": "AI-assistenten",
+      "coding": "Codeeragents & IDE's",
+      "frameworks": "Agentframeworks",
+      "llm": "Modelplatforms"
     },
     "categoryFilter": "Filteren op categorie",
     "tagline": {
@@ -3311,7 +3324,10 @@
       "n8n": "Genereer spraak vanuit n8n-workflows met een kant-en-klare workflow."
     },
     "railLabel": "Status en details",
-    "voiceBindings": "Geef elke client een eigen stem in Instellingen"
+    "voiceBindings": "Geef elke client een eigen stem in Instellingen",
+    "mcpRemoteHint": "Voeg dit samen in {{file}}. Deze client start alleen lokale MCP-servers, dus mcp-remote (via npx, vereist Node.js) verbindt hem met VoiceStudio. Laat VoiceStudio draaien.",
+    "mcpUiHint": "Voeg in de instellingen van de app een aangepaste MCP-connector toe met deze URL. De app maakt verbinding vanaf zijn eigen servers, dus VoiceStudio moet bereikbaar zijn via openbare HTTPS (bijvoorbeeld via een tunnel) met een API-sleutel.",
+    "httpApiHint": "Roep de OpenAI-compatibele spraak-API van VoiceStudio aan vanuit een HTTP-verzoekstap. Laat VoiceStudio draaien; een externe backend heeft zijn API-sleutel nodig."
   },
   "calls": {
     "title": "Oproepen",
