@@ -127,7 +127,7 @@ edited. A ZIP download from GitHub is not a checkout either, because it has no g
 against. Make one with:
 
 ```sh
-git clone https://github.com/Solaricks/VoiceStudio.git
+git clone https://github.com/VoiceStudio-Labs/VoiceStudio.git
 ```
 
 Then turn on **Allow source-code repair**, click **Choose folder…** and pick the new `VoiceStudio` folder.

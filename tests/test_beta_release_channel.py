@@ -183,7 +183,7 @@ def test_publish_proves_where_latest_points(tmp_path, channel, latest, ok):
     (fake / "gh").chmod(0o755)
     tag = "v0.5.8-beta.2" if channel == "beta" else "v0.5.8"
     env = dict(os.environ, PATH=f"{fake}{os.pathsep}{os.environ['PATH']}", CHANNEL=channel, TAG=tag,
-               GITHUB_REPOSITORY="Solaricks/VoiceStudio", REHEARSAL="false")
+               GITHUB_REPOSITORY="VoiceStudio-Labs/VoiceStudio", REHEARSAL="false")
     script = tmp_path / "publish.sh"
     script.write_text(step["run"], encoding="utf-8", newline="\n")
     result = subprocess.run([bash, "-e", script.as_posix()], env=env, capture_output=True, text=True)

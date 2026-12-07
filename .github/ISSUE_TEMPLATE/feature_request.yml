@@ -8,7 +8,7 @@ body:
     attributes:
       label: Before filing
       options:
-        - label: I searched [existing issues](https://github.com/Solaricks/VoiceStudio/issues?q=is%3Aissue) and [discussions](https://github.com/Solaricks/VoiceStudio/discussions) for this idea.
+        - label: I searched [existing issues](https://github.com/VoiceStudio-Labs/VoiceStudio/issues?q=is%3Aissue) and [discussions](https://github.com/VoiceStudio-Labs/VoiceStudio/discussions) for this idea.
           required: true
   - type: textarea
     id: problem

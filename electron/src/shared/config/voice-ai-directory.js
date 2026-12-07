@@ -82,7 +82,7 @@ export const VOICE_AI_DIRECTORY = [
   },
   {
     name: 'VoiceStudio API',
-    url: 'https://github.com/Solaricks/VoiceStudio',
+    url: 'https://github.com/VoiceStudio-Labs/VoiceStudio',
     logoUrl: voiceStudioLogo,
   },
 ];

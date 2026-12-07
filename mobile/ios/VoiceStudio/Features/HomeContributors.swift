@@ -7,7 +7,7 @@ import VoiceStudioKit
 enum HomeContributors {
     static let logins = ["debpalash", "velixio", "kevin9327", "jaketame", "psiberfunk", "rudycelekli", "paoloantinori", "Chang-Jin-Lee", "swadhinbiswas", "BichengWang", "nirmalchatur", "Shivendra-Coherent", "marreiradigital", "nvtoan0201-swe"]
     static let coreMaintainers: Set<String> = ["debpalash", "velixio"]
-    static let repository = URL(string: "https://github.com/Solaricks/VoiceStudio")!
+    static let repository = URL(string: "https://github.com/VoiceStudio-Labs/VoiceStudio")!
     static func profile(_ login: String) -> URL { URL(string: "https://github.com/" + login)! }
     static let cards: [String: MaintainerCard] = {
         guard let url = Bundle.main.url(forResource: "maintainer-cards", withExtension: "json", subdirectory: "Catalogs"),

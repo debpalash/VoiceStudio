@@ -65,7 +65,7 @@ docker run -d --name omnivoice-migrated \
   -e OMNIVOICE_DATA_DIR=/root/.omnivoice \
   --mount "type=bind,src=$backup_dir/restored-data,dst=/root/.omnivoice" \
   --mount "type=bind,src=$backup_dir/restored-volume,dst=/app/omnivoice_data" \
-  ghcr.io/solaricks/voicestudio:stable
+  ghcr.io/voicestudio-labs/voicestudio:stable
 ```
 
 Use the same GPU flags, image architecture/flavor and custom environment

@@ -58,7 +58,7 @@ def test_image_and_cache_coordinates_follow_repository_owner(tmp_path, owner, na
         if key in build["with"]:
             assert "${{ env.BUILDCACHE_IMAGE }}" in build["with"][key]
     for step in steps:
-        assert "ghcr.io/solaricks/" not in str(step), "Forks must never publish/cache upstream"
+        assert "ghcr.io/voicestudio-labs/" not in str(step), "Forks must never publish/cache upstream"
 
 
 def test_owner_resolution_supports_macos_system_bash():

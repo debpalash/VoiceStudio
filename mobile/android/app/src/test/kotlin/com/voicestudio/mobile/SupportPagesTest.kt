@@ -75,7 +75,7 @@ class SupportPagesTest {
         capture("android-donate-large-text")
         assertTrue(opened.isEmpty())
         val expected=listOf("github" to "https://github.com/sponsors/debpalash","kofi" to "https://ko-fi.com/debpalash","paypal" to "https://paypal.me/palashCoder",
-            "star" to "https://github.com/Solaricks/VoiceStudio","discord" to "https://discord.gg/bzQavDfVV9")
+            "star" to "https://github.com/VoiceStudio-Labs/VoiceStudio","discord" to "https://discord.gg/bzQavDfVV9")
         for((id,url) in expected) {
             compose.onNodeWithTag("support.donate.$id").performScrollTo().assertIsDisplayed().assertHeightIsAtLeast(48.dp).performClick()
             assertEquals(url,opened.last())

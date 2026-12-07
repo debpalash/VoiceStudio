@@ -15,8 +15,8 @@ description: |
   network features run when you start them.
 license: AGPL-3.0-only
 website: https://voicestudio.sh
-source-code: https://github.com/Solaricks/VoiceStudio
-issues: https://github.com/Solaricks/VoiceStudio/issues
+source-code: https://github.com/VoiceStudio-Labs/VoiceStudio
+issues: https://github.com/VoiceStudio-Labs/VoiceStudio/issues
 icon: snap/gui/voicestudio.png
 base: core22
 grade: stable
@@ -63,13 +63,13 @@ parts:
     plugin: nil
     build-packages: [curl, jq, dpkg]
     override-pull: |
-      tag=$(curl -fsSL https://api.github.com/repos/Solaricks/VoiceStudio/releases/latest | jq -r .tag_name)
+      tag=$(curl -fsSL https://api.github.com/repos/VoiceStudio-Labs/VoiceStudio/releases/latest | jq -r .tag_name)
       version="${tag#v}"
       craftctl set version="$version"
       curl -fsSL -o voicestudio.deb \
-        "https://github.com/Solaricks/VoiceStudio/releases/download/${tag}/VoiceStudio-${version}-linux-x64.deb"
+        "https://github.com/VoiceStudio-Labs/VoiceStudio/releases/download/${tag}/VoiceStudio-${version}-linux-x64.deb"
       curl -fsSL -o SHA256SUMS.txt \
-        "https://github.com/Solaricks/VoiceStudio/releases/download/${tag}/SHA256SUMS.txt"
+        "https://github.com/VoiceStudio-Labs/VoiceStudio/releases/download/${tag}/SHA256SUMS.txt"
       expected=$(grep " VoiceStudio-${version}-linux-x64.deb\$" SHA256SUMS.txt | cut -d' ' -f1)
       echo "${expected}  voicestudio.deb" | sha256sum -c -
     override-build: |

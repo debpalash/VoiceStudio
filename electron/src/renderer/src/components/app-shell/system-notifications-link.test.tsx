@@ -91,9 +91,9 @@ async function clickAction() {
 }
 
 test('opens an https link target in the browser', async () => {
-  renderWithTarget('https://github.com/Solaricks/VoiceStudio/releases');
+  renderWithTarget('https://github.com/VoiceStudio-Labs/VoiceStudio/releases');
   await clickAction();
-  expect(mocks.openExternal).toHaveBeenCalledWith('https://github.com/Solaricks/VoiceStudio/releases');
+  expect(mocks.openExternal).toHaveBeenCalledWith('https://github.com/VoiceStudio-Labs/VoiceStudio/releases');
 });
 
 test.each([

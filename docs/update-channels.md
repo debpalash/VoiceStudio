@@ -40,7 +40,7 @@ There is no separate preview desktop feed. To try changes between betas:
   [Windows](install/windows.md#building-from-source) ·
   [Linux](install/linux.md#building-from-source)), or build and install a
   package from `main` with the [install script's `--main` mode](install/script.md#building-main).
-- **Docker** — `ghcr.io/solaricks/voicestudio:latest` follows `main`; see
+- **Docker** — `ghcr.io/voicestudio-labs/voicestudio:latest` follows `main`; see
   [image tags](install/docker.md#image-tags).
 
 When a check finds an update, the installer downloads and is verified in the
@@ -85,7 +85,7 @@ platform; a patch download finishes early.
 
 There are **no accounts or updater telemetry**. A check fetches one small
 platform/architecture-specific manifest from
-`github.com/Solaricks/VoiceStudio/releases/latest/download/` (Stable), or, on
+`github.com/VoiceStudio-Labs/VoiceStudio/releases/latest/download/` (Stable), or, on
 Beta, from the newest beta or stable release found through the public GitHub
 releases list; it carries the
 package's SHA-512 checksum, and the app rejects a package that fails it.
@@ -93,7 +93,7 @@ When GitHub's release-download host keeps failing (5xx errors, rate limiting
 or timeouts) the app retries that check or download through GitHub's public
 API instead: one request to `api.github.com` finds the release (Beta reuses
 the lookup it already made), and the manifest and installer come from the
-same release assets through `api.github.com/repos/Solaricks/VoiceStudio/releases/assets/<id>`.
+same release assets through `api.github.com/repos/VoiceStudio-Labs/VoiceStudio/releases/assets/<id>`.
 Those downloads skip patch updates, because GitHub allows only 60 anonymous
 API requests an hour, and pass the same checksum verification. The next
 check goes back to the normal host. Source checkouts do not self-update.

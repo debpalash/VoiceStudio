@@ -4,14 +4,14 @@
     <a href="https://trendshift.io/repositories/28176?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-28176" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/28176" alt="Trendshift의 VoiceStudio 인기 순위 배지" width="220" height="48" /></a>
   </p>
   <p>
-    <strong>🎉 <a href="https://github.com/Solaricks/VoiceStudio/stargazers">GitHub 스타 10만 개 달성 — 감사합니다!</a></strong>
+    <strong>🎉 <a href="https://github.com/VoiceStudio-Labs/VoiceStudio/stargazers">GitHub 스타 10만 개 달성 — 감사합니다!</a></strong>
   </p>
   <h2>AI 보이스 스튜디오를, 내 기기에서.</h2>
   <h3>646개 언어로 음성 복제, 보이스 디자인, 더빙, 받아쓰기, 전사, 내레이션을 만드세요.</h3>
   <p>노트북, 데스크톱, 서버, 휴대폰, 태블릿 등에서 실행됩니다</p>
   <p>
     <a href="https://voicestudio.sh/?utm_source=github&utm_medium=readme&utm_campaign=project">웹사이트</a> ·
-    <a href="https://github.com/Solaricks/VoiceStudio/releases/latest">내려받기</a> ·
+    <a href="https://github.com/VoiceStudio-Labs/VoiceStudio/releases/latest">내려받기</a> ·
     <a href="#시작하기">시작 안내</a> ·
     <a href="#문서">문서</a> ·
     <a href="https://voicestudio.sh/pro?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=project">VoiceStudio Pro</a> ·
@@ -27,8 +27,8 @@
 
 
   <p>
-    <a href="https://github.com/Solaricks/VoiceStudio/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Solaricks/VoiceStudio/ci.yml?branch=main&amp;style=flat-square&amp;label=build&amp;labelColor=27272a" alt="CI 상태" /></a>
-    <a href="https://github.com/Solaricks/VoiceStudio/releases/latest"><img src="https://img.shields.io/github/v/release/Solaricks/VoiceStudio?style=flat-square&amp;labelColor=27272a&amp;color=52525b" alt="최신 릴리스" /></a>
+    <a href="https://github.com/VoiceStudio-Labs/VoiceStudio/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/VoiceStudio-Labs/VoiceStudio/ci.yml?branch=main&amp;style=flat-square&amp;label=build&amp;labelColor=27272a" alt="CI 상태" /></a>
+    <a href="https://github.com/VoiceStudio-Labs/VoiceStudio/releases/latest"><img src="https://img.shields.io/github/v/release/VoiceStudio-Labs/VoiceStudio?style=flat-square&amp;labelColor=27272a&amp;color=52525b" alt="최신 릴리스" /></a>
     <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-52525b?style=flat-square&amp;labelColor=27272a" alt="AGPL-3.0 라이선스" /></a>
     <a href="https://supermetry.com"><img src="https://app.supermetry.com/px/zfjiv7psp4ed.svg?c=VoiceStudio" alt="조회수" /></a>
     <a href="https://discord.gg/bzQavDfVV9"><img src="https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?style=flat-square&amp;logo=discord&amp;logoColor=white" alt="Join Discord" /></a>
@@ -54,7 +54,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Solaricks/VoiceStudio/releases/latest"><img src="https://img.shields.io/badge/%EB%82%B4%EB%A0%A4%EB%B0%9B%EA%B8%B0-993f61?style=for-the-badge&amp;logo=github&amp;logoColor=ffffff" alt="내려받기" height="24" /></a>
+  <a href="https://github.com/VoiceStudio-Labs/VoiceStudio/releases/latest"><img src="https://img.shields.io/badge/%EB%82%B4%EB%A0%A4%EB%B0%9B%EA%B8%B0-993f61?style=for-the-badge&amp;logo=github&amp;logoColor=ffffff" alt="내려받기" height="24" /></a>
   <a href="#시작하기"><img src="https://img.shields.io/badge/%EC%8B%9C%EC%9E%91%20%EC%95%88%EB%82%B4-27272a?style=for-the-badge" alt="시작 안내" height="24" /></a>
   <a href="https://voicestudio.sh/pro?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=project&amp;utm_content=hero-badge"><img src="https://img.shields.io/badge/VoiceStudio%20Pro-27272a?style=for-the-badge" alt="VoiceStudio Pro" height="24" /></a>
   <a href="https://app.voicestudio.sh/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=project&amp;utm_content=hero-badge"><img src="https://img.shields.io/badge/VoiceStudio%20Cloud-27272a?style=for-the-badge" alt="VoiceStudio Cloud" height="24" /></a>
@@ -174,7 +174,7 @@ brew install --cask debpalash/tap/voicestudio
 
 Mac에 맞는 DMG를 내려받아 열고 VoiceStudio를 Applications로 드래그하세요.
 
-[다운로드](https://github.com/Solaricks/VoiceStudio/releases/latest) · [가이드](../../docs/install/macos.md)
+[다운로드](https://github.com/VoiceStudio-Labs/VoiceStudio/releases/latest) · [가이드](../../docs/install/macos.md)
 
 </details>
 
@@ -218,14 +218,14 @@ Intel Mac에서는 앱 UI를 사용할 수 있습니다. 다른 컴퓨터의 Voi
 irm https://voicestudio.sh/install.ps1 | iex
 ```
 
-[Windows 설치 프로그램 다운로드](https://github.com/Solaricks/VoiceStudio/releases/latest) · [가이드](../../docs/install/windows.md) · [AMD ROCm](../../docs/install/windows-rocm.md)
+[Windows 설치 프로그램 다운로드](https://github.com/VoiceStudio-Labs/VoiceStudio/releases/latest) · [가이드](../../docs/install/windows.md) · [AMD ROCm](../../docs/install/windows-rocm.md)
 
 <details>
 <summary>Windows on ARM · 실험적</summary>
 
 앱 UI는 네이티브로 실행되며 x64 Python 백엔드는 CPU 에뮬레이션으로 실행됩니다.
 
-[다운로드](https://github.com/Solaricks/VoiceStudio/releases/latest) · [가이드](../../docs/install/windows.md)
+[다운로드](https://github.com/VoiceStudio-Labs/VoiceStudio/releases/latest) · [가이드](../../docs/install/windows.md)
 
 </details>
 
@@ -284,7 +284,7 @@ sudo pacman -U ./voicestudio-bin-*.pkg.tar.zst
 
 `.deb`를 현재 폴더에 내려받은 뒤 설치하세요:
 
-[다운로드](https://github.com/Solaricks/VoiceStudio/releases/latest)
+[다운로드](https://github.com/VoiceStudio-Labs/VoiceStudio/releases/latest)
 
 ```sh
 sudo apt install ./VoiceStudio-*-linux-x64.deb
@@ -316,7 +316,7 @@ sudo snap connect voicestudio:audio-record
 
 AppImage를 현재 폴더에 내려받은 뒤 실행하세요:
 
-[다운로드](https://github.com/Solaricks/VoiceStudio/releases/latest)
+[다운로드](https://github.com/VoiceStudio-Labs/VoiceStudio/releases/latest)
 
 ```sh
 chmod +x VoiceStudio-*-linux-x64.AppImage
@@ -331,7 +331,7 @@ chmod +x VoiceStudio-*-linux-x64.AppImage
 저장소의 FHS 개발 환경에 들어간 뒤 소스에서 실행하세요:
 
 ```sh
-git clone https://github.com/Solaricks/VoiceStudio.git
+git clone https://github.com/VoiceStudio-Labs/VoiceStudio.git
 cd VoiceStudio
 nix develop .#fhs
 bun run dev
@@ -356,7 +356,7 @@ bun run dev
 
 안정 버전 이미지 · CPU · NVIDIA CUDA · AMD ROCm.
 
-<a href="https://github.com/Solaricks/VoiceStudio/pkgs/container/voicestudio"><img src="https://img.shields.io/badge/GHCR-27272a?style=flat-square&amp;logo=github&amp;logoColor=ffffff" alt="GHCR" height="20" /></a>
+<a href="https://github.com/VoiceStudio-Labs/VoiceStudio/pkgs/container/voicestudio"><img src="https://img.shields.io/badge/GHCR-27272a?style=flat-square&amp;logo=github&amp;logoColor=ffffff" alt="GHCR" height="20" /></a>
 
 **로컬 CPU로 실행(Bash)**
 
@@ -367,7 +367,7 @@ docker run -d --name omnivoice \
   -e OMNIVOICE_API_KEY \
   -e OMNIVOICE_DATA_DIR=/app/omnivoice_data \
   -v omnivoice-data:/app/omnivoice_data \
-  ghcr.io/solaricks/voicestudio:stable
+  ghcr.io/voicestudio-labs/voicestudio:stable
 printf 'API key: %s\n' "$OMNIVOICE_API_KEY"
 ```
 
@@ -390,7 +390,7 @@ http://localhost:3900을 열고 아래에 출력된 API 키를 사용하세요.
 
 Android 10+ · 미리보기 · 모델 다운로드 후 기기에서 오프라인 실행.
 
-[APK 다운로드](https://github.com/Solaricks/VoiceStudio/releases/latest) · [가이드](../../docs/mobile.md#install)
+[APK 다운로드](https://github.com/VoiceStudio-Labs/VoiceStudio/releases/latest) · [가이드](../../docs/mobile.md#install)
 
 <details>
 <summary>F-Droid · VoiceStudio 저장소</summary>
@@ -398,7 +398,7 @@ Android 10+ · 미리보기 · 모델 다운로드 후 기기에서 오프라인
 F-Droid 호환 클라이언트에 이 저장소를 추가하고 가이드에서 지문을 확인하세요.
 
 ```text
-https://solaricks.github.io/VoiceStudio/fdroid/repo
+https://voicestudio-labs.github.io/VoiceStudio/fdroid/repo
 ```
 
 [가이드](../../store/fdroid/README.md)
@@ -411,10 +411,10 @@ https://solaricks.github.io/VoiceStudio/fdroid/repo
 Obtainium에 이 소스를 추가하거나 제공된 설정을 가져오세요.
 
 ```text
-https://github.com/Solaricks/VoiceStudio
+https://github.com/VoiceStudio-Labs/VoiceStudio
 ```
 
-[설정 가져오기](https://solaricks.github.io/VoiceStudio/obtainium.json)
+[설정 가져오기](https://voicestudio-labs.github.io/VoiceStudio/obtainium.json)
 
 </details>
 
@@ -442,13 +442,13 @@ iOS / iPadOS 17+ · 미리보기 · 모델 다운로드 후 기기에서 오프�
 
 IPA를 내려받고 서명 및 사이드로드 안내를 따르세요.
 
-[다운로드](https://github.com/Solaricks/VoiceStudio/releases/latest) · [가이드](../../docs/mobile.md#install)
+[다운로드](https://github.com/VoiceStudio-Labs/VoiceStudio/releases/latest) · [가이드](../../docs/mobile.md#install)
 
 </blockquote>
 
 </details>
 
-데스크톱과 휴대폰 설치 파일은 [최신 릴리스](https://github.com/Solaricks/VoiceStudio/releases/latest)에 있고, Docker 이미지는 GHCR에서 받을 수 있습니다. GPU가 없나요? CPU만으로도 모든 기능을 쓸 수 있으며, 속도만 느립니다. 선택 기능인 네이티브 GGUF 엔진은 AMD GPU를 포함해 Vulkan도 사용할 수 있습니다([OmniVoice](../../docs/engines/omnivoice-gguf.md#vulkan-acceleration), [CosyVoice](../../docs/engines/cosyvoice-gguf.md)). 엔진과 하드웨어별 속도는 [성능](../../docs/performance.md) 문서를 참고하세요.
+데스크톱과 휴대폰 설치 파일은 [최신 릴리스](https://github.com/VoiceStudio-Labs/VoiceStudio/releases/latest)에 있고, Docker 이미지는 GHCR에서 받을 수 있습니다. GPU가 없나요? CPU만으로도 모든 기능을 쓸 수 있으며, 속도만 느립니다. 선택 기능인 네이티브 GGUF 엔진은 AMD GPU를 포함해 Vulkan도 사용할 수 있습니다([OmniVoice](../../docs/engines/omnivoice-gguf.md#vulkan-acceleration), [CosyVoice](../../docs/engines/cosyvoice-gguf.md)). 엔진과 하드웨어별 속도는 [성능](../../docs/performance.md) 문서를 참고하세요.
 
 
 <a id="get-started"></a>
@@ -467,13 +467,13 @@ curl -fsSL https://voicestudio.sh/install | sh -s -- --uninstall       # 데이�
 ```
 
 `voicestudio.sh`에 접속할 수 없다면 저장소에서 스크립트를 바로 실행하세요:
-`curl -fsSL https://raw.githubusercontent.com/Solaricks/VoiceStudio/main/scripts/install.sh | sh`.
+`curl -fsSL https://raw.githubusercontent.com/VoiceStudio-Labs/VoiceStudio/main/scripts/install.sh | sh`.
 요구 사항과 동작: [설치 스크립트 가이드](../../docs/install/script.md).
 
 **소스에서 설치**
 
 ```bash
-git clone https://github.com/Solaricks/VoiceStudio.git
+git clone https://github.com/VoiceStudio-Labs/VoiceStudio.git
 cd VoiceStudio
 bun run dev
 ```
@@ -486,7 +486,7 @@ bun run dev
 
 ```text
 Install the VoiceStudio app on this device and verify it works, following
-https://github.com/Solaricks/VoiceStudio/blob/main/docs/install/agent.md
+https://github.com/VoiceStudio-Labs/VoiceStudio/blob/main/docs/install/agent.md
 ```
 
 0.5.3 이하 버전(Tauri 앱)에서 업그레이드하나요? [새 앱을 별도로 설치](../../docs/electron-migration.md)하세요.
@@ -508,7 +508,7 @@ https://github.com/Solaricks/VoiceStudio/blob/main/docs/install/agent.md
 | 휴대폰 앱 | [iOS 및 Android](../../docs/mobile.md) |
 | 개발 | [기여하기](../../.github/CONTRIBUTING.md) (첫 PR 전에 [CLA 서명](../../.github/CONTRIBUTING.md#contribution-licensing) 필요) · [변경 기록](../../CHANGELOG.md) · [코드 서명 정책](../code-signing-policy.md) |
 
-에이전트 스킬: `npx skills add Solaricks/VoiceStudio` (오디오 작업에는 **voicestudio**, 저장소 관리에는 **voicestudio-maintainer**).
+에이전트 스킬: `npx skills add VoiceStudio-Labs/VoiceStudio` (오디오 작업에는 **voicestudio**, 저장소 관리에는 **voicestudio-maintainer**).
 
 <a id="sponsors"></a>
 
@@ -525,7 +525,7 @@ VoiceStudio 앱은 무료이며 유료 클라우드가 필요하지 않습니다
 후원에 관심이 있으시면 [sponsor@voicestudio.sh](mailto:sponsor@voicestudio.sh)로 문의해 주세요.
 
 <a href="https://github.com/sponsors/debpalash"><img src="https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-ea4aaa?logo=githubsponsors&logoColor=white" alt="GitHub Sponsors로 후원하기" /></a>
-[Ko-fi](https://ko-fi.com/debpalash) · [PayPal](https://paypal.me/palashCoder) · [등급과 혜택](../../SPONSORS.md) · [로고 게재 신청](https://github.com/Solaricks/VoiceStudio/issues/new?template=sponsor.yml)
+[Ko-fi](https://ko-fi.com/debpalash) · [PayPal](https://paypal.me/palashCoder) · [등급과 혜택](../../SPONSORS.md) · [로고 게재 신청](https://github.com/VoiceStudio-Labs/VoiceStudio/issues/new?template=sponsor.yml)
 
 <a id="other-projects"></a>
 
@@ -560,7 +560,7 @@ VoiceStudio 개발자들이 만드는 다른 오픈 소스 도구도 살펴보�
 
 <a href="https://github.com/kevin9327"><img src="https://github.com/kevin9327.png?size=96" width="44" height="44" alt="@kevin9327" title="@kevin9327"></a> <a href="https://github.com/jaketame"><img src="https://github.com/jaketame.png?size=96" width="44" height="44" alt="@jaketame" title="@jaketame"></a> <a href="https://github.com/psiberfunk"><img src="https://github.com/psiberfunk.png?size=96" width="44" height="44" alt="@psiberfunk" title="@psiberfunk"></a> <a href="https://github.com/rudycelekli"><img src="https://github.com/rudycelekli.png?size=96" width="44" height="44" alt="@rudycelekli" title="@rudycelekli"></a> <a href="https://github.com/paoloantinori"><img src="https://github.com/paoloantinori.png?size=96" width="44" height="44" alt="@paoloantinori" title="@paoloantinori"></a> <a href="https://github.com/Chang-Jin-Lee"><img src="https://github.com/Chang-Jin-Lee.png?size=96" width="44" height="44" alt="@Chang-Jin-Lee" title="@Chang-Jin-Lee"></a> <a href="https://github.com/swadhinbiswas"><img src="https://github.com/swadhinbiswas.png?size=96" width="44" height="44" alt="@swadhinbiswas" title="@swadhinbiswas"></a> <a href="https://github.com/BichengWang"><img src="https://github.com/BichengWang.png?size=96" width="44" height="44" alt="@BichengWang" title="@BichengWang"></a> <a href="https://github.com/nirmalchatur"><img src="https://github.com/nirmalchatur.png?size=96" width="44" height="44" alt="@nirmalchatur" title="@nirmalchatur"></a> <a href="https://github.com/Shivendra-Coherent"><img src="https://github.com/Shivendra-Coherent.png?size=96" width="44" height="44" alt="@Shivendra-Coherent" title="@Shivendra-Coherent"></a> <a href="https://github.com/marreiradigital"><img src="https://github.com/marreiradigital.png?size=96" width="44" height="44" alt="@marreiradigital" title="@marreiradigital"></a> <a href="https://github.com/nvtoan0201-swe"><img src="https://github.com/nvtoan0201-swe.png?size=96" width="44" height="44" alt="@nvtoan0201-swe" title="@nvtoan0201-swe"></a>
 
-코드, 버그 제보, 번역, 아이디어를 보내 주신 모든 분께 감사드립니다. [전체 기여자](https://github.com/Solaricks/VoiceStudio/graphs/contributors) · [기여하기](../../.github/CONTRIBUTING.md)
+코드, 버그 제보, 번역, 아이디어를 보내 주신 모든 분께 감사드립니다. [전체 기여자](https://github.com/VoiceStudio-Labs/VoiceStudio/graphs/contributors) · [기여하기](../../.github/CONTRIBUTING.md)
 
 <a id="license--responsible-use"></a>
 

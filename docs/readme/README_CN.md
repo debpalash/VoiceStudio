@@ -4,14 +4,14 @@
     <a href="https://trendshift.io/repositories/28176?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-28176" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/28176" alt="VoiceStudio 在 Trendshift 上的热度排名徽章" width="220" height="48" /></a>
   </p>
   <p>
-    <strong>🎉 <a href="https://github.com/Solaricks/VoiceStudio/stargazers">GitHub Star 突破 10 万，感谢大家！</a></strong>
+    <strong>🎉 <a href="https://github.com/VoiceStudio-Labs/VoiceStudio/stargazers">GitHub Star 突破 10 万，感谢大家！</a></strong>
   </p>
   <h2>AI 语音工作室，就在你的设备上。</h2>
   <h3>支持 646 种语言的声音克隆、声音设计、配音、听写、转录与有声朗读。</h3>
   <p>可在你的笔记本电脑、台式机、服务器、手机、平板电脑等设备上运行</p>
   <p>
     <a href="https://voicestudio.sh/?utm_source=github&utm_medium=readme&utm_campaign=project">官网</a> ·
-    <a href="https://github.com/Solaricks/VoiceStudio/releases/latest">下载</a> ·
+    <a href="https://github.com/VoiceStudio-Labs/VoiceStudio/releases/latest">下载</a> ·
     <a href="#开始使用">快速上手</a> ·
     <a href="#文档">文档</a> ·
     <a href="https://voicestudio.sh/pro?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=project">VoiceStudio Pro</a> ·
@@ -27,8 +27,8 @@
 
 
   <p>
-    <a href="https://github.com/Solaricks/VoiceStudio/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Solaricks/VoiceStudio/ci.yml?branch=main&amp;style=flat-square&amp;label=build&amp;labelColor=27272a" alt="CI 构建状态" /></a>
-    <a href="https://github.com/Solaricks/VoiceStudio/releases/latest"><img src="https://img.shields.io/github/v/release/Solaricks/VoiceStudio?style=flat-square&amp;labelColor=27272a&amp;color=52525b" alt="最新版本" /></a>
+    <a href="https://github.com/VoiceStudio-Labs/VoiceStudio/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/VoiceStudio-Labs/VoiceStudio/ci.yml?branch=main&amp;style=flat-square&amp;label=build&amp;labelColor=27272a" alt="CI 构建状态" /></a>
+    <a href="https://github.com/VoiceStudio-Labs/VoiceStudio/releases/latest"><img src="https://img.shields.io/github/v/release/VoiceStudio-Labs/VoiceStudio?style=flat-square&amp;labelColor=27272a&amp;color=52525b" alt="最新版本" /></a>
     <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-52525b?style=flat-square&amp;labelColor=27272a" alt="AGPL-3.0 许可证" /></a>
     <a href="https://supermetry.com"><img src="https://app.supermetry.com/px/zfjiv7psp4ed.svg?c=VoiceStudio" alt="访问量" /></a>
     <a href="https://discord.gg/bzQavDfVV9"><img src="https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?style=flat-square&amp;logo=discord&amp;logoColor=white" alt="Join Discord" /></a>
@@ -54,7 +54,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Solaricks/VoiceStudio/releases/latest"><img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-993f61?style=for-the-badge&amp;logo=github&amp;logoColor=ffffff" alt="下载" height="24" /></a>
+  <a href="https://github.com/VoiceStudio-Labs/VoiceStudio/releases/latest"><img src="https://img.shields.io/badge/%E4%B8%8B%E8%BD%BD-993f61?style=for-the-badge&amp;logo=github&amp;logoColor=ffffff" alt="下载" height="24" /></a>
   <a href="#开始使用"><img src="https://img.shields.io/badge/%E5%BF%AB%E9%80%9F%E4%B8%8A%E6%89%8B-27272a?style=for-the-badge" alt="快速上手" height="24" /></a>
   <a href="https://voicestudio.sh/pro?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=project&amp;utm_content=hero-badge"><img src="https://img.shields.io/badge/VoiceStudio%20Pro-27272a?style=for-the-badge" alt="VoiceStudio Pro" height="24" /></a>
   <a href="https://app.voicestudio.sh/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=project&amp;utm_content=hero-badge"><img src="https://img.shields.io/badge/VoiceStudio%20Cloud-27272a?style=for-the-badge" alt="VoiceStudio Cloud" height="24" /></a>
@@ -174,7 +174,7 @@ brew install --cask debpalash/tap/voicestudio
 
 下载适合你的 Mac 的 DMG，打开后将 VoiceStudio 拖入 Applications。
 
-[下载](https://github.com/Solaricks/VoiceStudio/releases/latest) · [指南](../../docs/install/macos.md)
+[下载](https://github.com/VoiceStudio-Labs/VoiceStudio/releases/latest) · [指南](../../docs/install/macos.md)
 
 </details>
 
@@ -218,14 +218,14 @@ Intel Mac 可运行应用界面；请连接另一台电脑上的 VoiceStudio 后
 irm https://voicestudio.sh/install.ps1 | iex
 ```
 
-[下载 Windows 安装程序](https://github.com/Solaricks/VoiceStudio/releases/latest) · [指南](../../docs/install/windows.md) · [AMD ROCm](../../docs/install/windows-rocm.md)
+[下载 Windows 安装程序](https://github.com/VoiceStudio-Labs/VoiceStudio/releases/latest) · [指南](../../docs/install/windows.md) · [AMD ROCm](../../docs/install/windows-rocm.md)
 
 <details>
 <summary>Windows on ARM · 实验性</summary>
 
 应用界面原生运行；x64 Python 后端通过模拟在 CPU 上运行。
 
-[下载](https://github.com/Solaricks/VoiceStudio/releases/latest) · [指南](../../docs/install/windows.md)
+[下载](https://github.com/VoiceStudio-Labs/VoiceStudio/releases/latest) · [指南](../../docs/install/windows.md)
 
 </details>
 
@@ -284,7 +284,7 @@ sudo pacman -U ./voicestudio-bin-*.pkg.tar.zst
 
 将 `.deb` 下载到当前目录，再安装：
 
-[下载](https://github.com/Solaricks/VoiceStudio/releases/latest)
+[下载](https://github.com/VoiceStudio-Labs/VoiceStudio/releases/latest)
 
 ```sh
 sudo apt install ./VoiceStudio-*-linux-x64.deb
@@ -316,7 +316,7 @@ sudo snap connect voicestudio:audio-record
 
 将 AppImage 下载到当前目录，再启动：
 
-[下载](https://github.com/Solaricks/VoiceStudio/releases/latest)
+[下载](https://github.com/VoiceStudio-Labs/VoiceStudio/releases/latest)
 
 ```sh
 chmod +x VoiceStudio-*-linux-x64.AppImage
@@ -331,7 +331,7 @@ chmod +x VoiceStudio-*-linux-x64.AppImage
 进入仓库提供的 FHS 开发环境，再从源码启动：
 
 ```sh
-git clone https://github.com/Solaricks/VoiceStudio.git
+git clone https://github.com/VoiceStudio-Labs/VoiceStudio.git
 cd VoiceStudio
 nix develop .#fhs
 bun run dev
@@ -356,7 +356,7 @@ bun run dev
 
 稳定版镜像 · CPU · NVIDIA CUDA · AMD ROCm。
 
-<a href="https://github.com/Solaricks/VoiceStudio/pkgs/container/voicestudio"><img src="https://img.shields.io/badge/GHCR-27272a?style=flat-square&amp;logo=github&amp;logoColor=ffffff" alt="GHCR" height="20" /></a>
+<a href="https://github.com/VoiceStudio-Labs/VoiceStudio/pkgs/container/voicestudio"><img src="https://img.shields.io/badge/GHCR-27272a?style=flat-square&amp;logo=github&amp;logoColor=ffffff" alt="GHCR" height="20" /></a>
 
 **在本机使用 CPU 运行（Bash）**
 
@@ -367,7 +367,7 @@ docker run -d --name omnivoice \
   -e OMNIVOICE_API_KEY \
   -e OMNIVOICE_DATA_DIR=/app/omnivoice_data \
   -v omnivoice-data:/app/omnivoice_data \
-  ghcr.io/solaricks/voicestudio:stable
+  ghcr.io/voicestudio-labs/voicestudio:stable
 printf 'API key: %s\n' "$OMNIVOICE_API_KEY"
 ```
 
@@ -390,7 +390,7 @@ printf 'API key: %s\n' "$OMNIVOICE_API_KEY"
 
 Android 10+ · 预览版 · 下载模型后可在设备上离线运行。
 
-[下载 APK](https://github.com/Solaricks/VoiceStudio/releases/latest) · [指南](../../docs/mobile.md#install)
+[下载 APK](https://github.com/VoiceStudio-Labs/VoiceStudio/releases/latest) · [指南](../../docs/mobile.md#install)
 
 <details>
 <summary>F-Droid · VoiceStudio 软件仓库</summary>
@@ -398,7 +398,7 @@ Android 10+ · 预览版 · 下载模型后可在设备上离线运行。
 在兼容 F-Droid 的客户端中添加此仓库，并按照指南核对指纹。
 
 ```text
-https://solaricks.github.io/VoiceStudio/fdroid/repo
+https://voicestudio-labs.github.io/VoiceStudio/fdroid/repo
 ```
 
 [指南](../../store/fdroid/README.md)
@@ -411,10 +411,10 @@ https://solaricks.github.io/VoiceStudio/fdroid/repo
 在 Obtainium 中添加此来源，或导入提供的配置。
 
 ```text
-https://github.com/Solaricks/VoiceStudio
+https://github.com/VoiceStudio-Labs/VoiceStudio
 ```
 
-[导入配置](https://solaricks.github.io/VoiceStudio/obtainium.json)
+[导入配置](https://voicestudio-labs.github.io/VoiceStudio/obtainium.json)
 
 </details>
 
@@ -442,13 +442,13 @@ iOS / iPadOS 17+ · 预览版 · 下载模型后可在设备上离线运行。
 
 下载 IPA，并按照指南完成签名和侧载。
 
-[下载](https://github.com/Solaricks/VoiceStudio/releases/latest) · [指南](../../docs/mobile.md#install)
+[下载](https://github.com/VoiceStudio-Labs/VoiceStudio/releases/latest) · [指南](../../docs/mobile.md#install)
 
 </blockquote>
 
 </details>
 
-桌面端和手机安装包都在[最新发行版](https://github.com/Solaricks/VoiceStudio/releases/latest)中，Docker 镜像则发布在 GHCR。没有 GPU？应用在 CPU 上也能完整使用，只是速度较慢。原生 GGUF 引擎还能通过 Vulkan 使用 AMD、Intel 和 NVIDIA GPU；在 Windows 和 Linux 上，OmniVoice GGUF 会自动选择 GPU 和模型量化（[OmniVoice](../../docs/engines/omnivoice-gguf.md#vulkan-acceleration)、[CosyVoice](../../docs/engines/cosyvoice-gguf.md)）。各引擎在不同硬件上的速度：[性能说明](../../docs/performance.md)。
+桌面端和手机安装包都在[最新发行版](https://github.com/VoiceStudio-Labs/VoiceStudio/releases/latest)中，Docker 镜像则发布在 GHCR。没有 GPU？应用在 CPU 上也能完整使用，只是速度较慢。原生 GGUF 引擎还能通过 Vulkan 使用 AMD、Intel 和 NVIDIA GPU；在 Windows 和 Linux 上，OmniVoice GGUF 会自动选择 GPU 和模型量化（[OmniVoice](../../docs/engines/omnivoice-gguf.md#vulkan-acceleration)、[CosyVoice](../../docs/engines/cosyvoice-gguf.md)）。各引擎在不同硬件上的速度：[性能说明](../../docs/performance.md)。
 
 
 <a id="get-started"></a>
@@ -467,13 +467,13 @@ curl -fsSL https://voicestudio.sh/install | sh -s -- --uninstall       # 卸载�
 ```
 
 如果无法访问 `voicestudio.sh`，可直接从仓库运行脚本：
-`curl -fsSL https://raw.githubusercontent.com/Solaricks/VoiceStudio/main/scripts/install.sh | sh`。
+`curl -fsSL https://raw.githubusercontent.com/VoiceStudio-Labs/VoiceStudio/main/scripts/install.sh | sh`。
 前置要求与脚本行为：[安装脚本说明](../../docs/install/script.md)。
 
 **从源码安装**
 
 ```bash
-git clone https://github.com/Solaricks/VoiceStudio.git
+git clone https://github.com/VoiceStudio-Labs/VoiceStudio.git
 cd VoiceStudio
 bun run dev
 ```
@@ -486,7 +486,7 @@ bun run dev
 
 ```text
 Install the VoiceStudio app on this device and verify it works, following
-https://github.com/Solaricks/VoiceStudio/blob/main/docs/install/agent.md
+https://github.com/VoiceStudio-Labs/VoiceStudio/blob/main/docs/install/agent.md
 ```
 
 从 0.5.3 或更早版本（Tauri 应用）升级？请[单独安装新应用](../../docs/electron-migration.md)。
@@ -508,7 +508,7 @@ https://github.com/Solaricks/VoiceStudio/blob/main/docs/install/agent.md
 | 手机应用 | [iOS 与 Android](../../docs/mobile.md) |
 | 开发 | [参与贡献](../../.github/CONTRIBUTING.md)（首次提交 PR 前请[签署 CLA](../../.github/CONTRIBUTING.md#contribution-licensing)）· [更新日志](../../CHANGELOG.md) · [代码签名政策](../code-signing-policy.md) |
 
-智能体技能：`npx skills add Solaricks/VoiceStudio`（音频工作用 **voicestudio**，仓库维护用 **voicestudio-maintainer**）。
+智能体技能：`npx skills add VoiceStudio-Labs/VoiceStudio`（音频工作用 **voicestudio**，仓库维护用 **voicestudio-maintainer**）。
 
 <a id="sponsors"></a>
 
@@ -525,7 +525,7 @@ VoiceStudio 应用免费使用，不需要付费云服务。赞助者让它持�
 如有赞助意向，请联系 [sponsor@voicestudio.sh](mailto:sponsor@voicestudio.sh)。
 
 <a href="https://github.com/sponsors/debpalash"><img src="https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-ea4aaa?logo=githubsponsors&logoColor=white" alt="通过 GitHub Sponsors 赞助" /></a>
-[Ko-fi](https://ko-fi.com/debpalash) · [PayPal](https://paypal.me/palashCoder) · [赞助等级与权益](../../SPONSORS.md) · [申请展示标志](https://github.com/Solaricks/VoiceStudio/issues/new?template=sponsor.yml)
+[Ko-fi](https://ko-fi.com/debpalash) · [PayPal](https://paypal.me/palashCoder) · [赞助等级与权益](../../SPONSORS.md) · [申请展示标志](https://github.com/VoiceStudio-Labs/VoiceStudio/issues/new?template=sponsor.yml)
 
 <a id="other-projects"></a>
 
@@ -560,7 +560,7 @@ VoiceStudio 应用免费使用，不需要付费云服务。赞助者让它持�
 
 <a href="https://github.com/kevin9327"><img src="https://github.com/kevin9327.png?size=96" width="44" height="44" alt="@kevin9327" title="@kevin9327"></a> <a href="https://github.com/jaketame"><img src="https://github.com/jaketame.png?size=96" width="44" height="44" alt="@jaketame" title="@jaketame"></a> <a href="https://github.com/psiberfunk"><img src="https://github.com/psiberfunk.png?size=96" width="44" height="44" alt="@psiberfunk" title="@psiberfunk"></a> <a href="https://github.com/rudycelekli"><img src="https://github.com/rudycelekli.png?size=96" width="44" height="44" alt="@rudycelekli" title="@rudycelekli"></a> <a href="https://github.com/paoloantinori"><img src="https://github.com/paoloantinori.png?size=96" width="44" height="44" alt="@paoloantinori" title="@paoloantinori"></a> <a href="https://github.com/Chang-Jin-Lee"><img src="https://github.com/Chang-Jin-Lee.png?size=96" width="44" height="44" alt="@Chang-Jin-Lee" title="@Chang-Jin-Lee"></a> <a href="https://github.com/swadhinbiswas"><img src="https://github.com/swadhinbiswas.png?size=96" width="44" height="44" alt="@swadhinbiswas" title="@swadhinbiswas"></a> <a href="https://github.com/BichengWang"><img src="https://github.com/BichengWang.png?size=96" width="44" height="44" alt="@BichengWang" title="@BichengWang"></a> <a href="https://github.com/nirmalchatur"><img src="https://github.com/nirmalchatur.png?size=96" width="44" height="44" alt="@nirmalchatur" title="@nirmalchatur"></a> <a href="https://github.com/Shivendra-Coherent"><img src="https://github.com/Shivendra-Coherent.png?size=96" width="44" height="44" alt="@Shivendra-Coherent" title="@Shivendra-Coherent"></a> <a href="https://github.com/marreiradigital"><img src="https://github.com/marreiradigital.png?size=96" width="44" height="44" alt="@marreiradigital" title="@marreiradigital"></a> <a href="https://github.com/nvtoan0201-swe"><img src="https://github.com/nvtoan0201-swe.png?size=96" width="44" height="44" alt="@nvtoan0201-swe" title="@nvtoan0201-swe"></a>
 
-感谢所有贡献代码、报告、翻译和想法的人。[查看全部贡献者](https://github.com/Solaricks/VoiceStudio/graphs/contributors) · [参与贡献](../../.github/CONTRIBUTING.md)
+感谢所有贡献代码、报告、翻译和想法的人。[查看全部贡献者](https://github.com/VoiceStudio-Labs/VoiceStudio/graphs/contributors) · [参与贡献](../../.github/CONTRIBUTING.md)
 
 <a id="license--responsible-use"></a>
 

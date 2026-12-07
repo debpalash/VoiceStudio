@@ -137,7 +137,7 @@ downloads anything, generates one sentence and prints where the WAV was written.
 
 `audiocpp-dots` runs dots.tts SOAR on the same runtime, so it works on Windows
 as well as macOS and Linux — unlike the Python [dots.tts engine](dots-tts.md),
-which has no Windows install path ([#2665](https://github.com/Solaricks/VoiceStudio/issues/2665)).
+which has no Windows install path ([#2665](https://github.com/VoiceStudio-Labs/VoiceStudio/issues/2665)).
 
 1. Install the runtime as above.
 2. In **Model Catalogue (TTS tab → audio.cpp · dots.tts → Weights)**, install

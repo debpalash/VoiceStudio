@@ -1,4 +1,4 @@
-export const REPO_URL = 'https://github.com/Solaricks/VoiceStudio';
+export const REPO_URL = 'https://github.com/VoiceStudio-Labs/VoiceStudio';
 export const ISSUES_URL = `${REPO_URL}/issues`;
 export const DISCORD_URL = 'https://discord.gg/bzQavDfVV9';
 // GitHub Security Advisories = the private "report a vulnerability" flow that

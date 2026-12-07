@@ -5,7 +5,7 @@ from pathlib import PurePosixPath
 _SOURCES = frozenset({
     "https://github.com/OpenNMT/CTranslate2/releases/download/v4.8.2/rocm-python-wheels-Windows.zip",
     # Built by .github/workflows/ct2-rocm-windows.yml from pinned upstream source.
-    "https://github.com/Solaricks/VoiceStudio/releases/download/ct2-rocm-4.8.4-78b1e17/rocm-python-wheels-Windows.zip",
+    "https://github.com/VoiceStudio-Labs/VoiceStudio/releases/download/ct2-rocm-4.8.4-78b1e17/rocm-python-wheels-Windows.zip",
 })
 _PINS = ("archive_size", "archive_sha256", "wheel_sha256", "binary_sha256")
 

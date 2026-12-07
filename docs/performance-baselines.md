@@ -1,7 +1,7 @@
 # Performance baselines
 
 Startup, idle and bundle-size numbers that the performance work in
-[#3924](https://github.com/Solaricks/VoiceStudio/issues/3924) is judged against.
+[#3924](https://github.com/VoiceStudio-Labs/VoiceStudio/issues/3924) is judged against.
 Each change that claims a speed-up quotes a before/after from the same harness
 on the same machine. Earlier one-off measurements (first-launch slowness,
 per-import memory, model warm-up memory) are in [perf/baseline.md](perf/baseline.md).

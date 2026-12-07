@@ -27,8 +27,8 @@
   "urls": {
     "website": "https://voicestudio.sh",
     "privacyPolicy": "https://voicestudio.sh/privacy",
-    "support": "https://github.com/Solaricks/VoiceStudio/issues",
-    "source": "https://github.com/Solaricks/VoiceStudio"
+    "support": "https://github.com/VoiceStudio-Labs/VoiceStudio/issues",
+    "source": "https://github.com/VoiceStudio-Labs/VoiceStudio"
   },
   "requirements": {
     "diskGib": 10,

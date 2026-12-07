@@ -71,11 +71,11 @@ def test_triage_builds_github_url(monkeypatch):
     # Pin detect_repo so the URL is deterministic on every fork: this test
     # exercises URL construction, not the git origin (which is the fork owner on
     # a contributor's checkout, not the upstream "debpalash").
-    monkeypatch.setattr(T, "detect_repo", lambda cwd=None: ("Solaricks", "VoiceStudio"))
+    monkeypatch.setattr(T, "detect_repo", lambda cwd=None: (("VoiceStudio-Labs", "VoiceStudio")))
     res = T.triage(_failing_report())
-    assert res.owner == "Solaricks" and res.repo == "VoiceStudio"
+    assert res.owner == "VoiceStudio-Labs" and res.repo == "VoiceStudio"
     assert res.url and res.url.startswith(
-        "https://github.com/Solaricks/VoiceStudio/issues/new?"
+        "https://github.com/VoiceStudio-Labs/VoiceStudio/issues/new?"
     )
     q = urllib.parse.parse_qs(urllib.parse.urlparse(res.url).query)
     assert q["title"][0] == res.title
@@ -93,7 +93,7 @@ def test_report_renders_issue_button_on_failure():
     from . import report as R
 
     rep = _failing_report()
-    rep.issue_url = "https://github.com/Solaricks/VoiceStudio/issues/new?title=x"
+    rep.issue_url = "https://github.com/VoiceStudio-Labs/VoiceStudio/issues/new?title=x"
     html = R.render_html(rep)
     assert "Draft GitHub issue" in html
     assert rep.issue_url in html

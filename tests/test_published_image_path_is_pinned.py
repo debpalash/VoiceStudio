@@ -75,7 +75,7 @@ def test_docker_hub_keeps_its_existing_coordinate():
 
 
 def test_active_templates_use_the_canonical_public_path():
-    canonical = "ghcr.io/solaricks/voicestudio"
+    canonical = "ghcr.io/voicestudio-labs/voicestudio"
     for rel in (
         "deploy/docker-compose.yml",
         "docs/integration-directory.md",
@@ -88,7 +88,7 @@ def test_active_templates_use_the_canonical_public_path():
 
 def test_the_docs_name_the_path_that_is_actually_published(tmp_path):
     """Docs drift here is invisible: a wrong pull command fails only for users."""
-    env = resolved_env(tmp_path, "Solaricks")
+    env = resolved_env(tmp_path, "VoiceStudio-Labs")
     published = f"ghcr.io/{env['IMAGE_NAME']}"
     legacy = f"ghcr.io/{env['LEGACY_IMAGE_NAME']}"
     for rel in ("docs/install/docker.md", "deploy/dockerhub-overview.md"):

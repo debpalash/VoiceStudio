@@ -52,7 +52,7 @@ beforeEach(() => {
 });
 
 it.each([
-  ['https://github.com/Solaricks/VoiceStudio', 'https://github.com/Solaricks/VoiceStudio'],
+  ['https://github.com/VoiceStudio-Labs/VoiceStudio', 'https://github.com/VoiceStudio-Labs/VoiceStudio'],
   ['http://127.0.0.1:3900/docs', 'http://127.0.0.1:3900/docs'],
   ['mailto:support@voicestudio.sh', 'mailto:support@voicestudio.sh'],
 ])('opens %s in the default browser', async (target, expected) => {

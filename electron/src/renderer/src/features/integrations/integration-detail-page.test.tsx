@@ -36,7 +36,7 @@ vi.mock('@/hooks/use-backend-status', () => ({
 const toast = vi.hoisted(() => ({ success: vi.fn(), error: vi.fn() }));
 vi.mock('sonner', () => ({ toast }));
 vi.mock('./twilio-setup', () => ({
-  TWILIO_DOCS: 'https://github.com/Solaricks/VoiceStudio/blob/main/docs/integrations/twilio.md',
+  TWILIO_DOCS: 'https://github.com/VoiceStudio-Labs/VoiceStudio/blob/main/docs/integrations/twilio.md',
   TwilioSetup: ({
     hero,
     rail,

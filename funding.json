@@ -15,7 +15,7 @@
       "name": "VoiceStudio",
       "description": "A free, fully local alternative to ElevenLabs: voice cloning, voice design, video dubbing and real-time dictation across 646 languages on desktop and phone, with no accounts, API keys or cloud.",
       "webpageUrl": { "url": "https://voicestudio.sh" },
-      "repositoryUrl": { "url": "https://github.com/Solaricks/VoiceStudio" },
+      "repositoryUrl": { "url": "https://github.com/VoiceStudio-Labs/VoiceStudio" },
       "licenses": ["spdx:AGPL-3.0-only"],
       "tags": ["text-to-speech", "voice-cloning", "speech-recognition", "dubbing", "desktop-app", "privacy", "open-source"]
     }

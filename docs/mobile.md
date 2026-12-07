@@ -7,7 +7,7 @@ computer (desktop app, Docker or a server), you can pair the phone with it and
 choose, per task, to run on **This phone** or **My computer**.
 
 > **Preview.** The apps aren't in the App Store or Google Play yet. Download them
-> from [Releases](https://github.com/Solaricks/VoiceStudio/releases/latest)
+> from [Releases](https://github.com/VoiceStudio-Labs/VoiceStudio/releases/latest)
 > ([Install](#install)) or build them from source (below).
 
 | | iOS | Android |
@@ -18,11 +18,11 @@ choose, per task, to run on **This phone** or **My computer**.
 ## Install
 
 Each release attaches the phone apps next to the desktop installers on the
-[Releases page](https://github.com/Solaricks/VoiceStudio/releases/latest).
+[Releases page](https://github.com/VoiceStudio-Labs/VoiceStudio/releases/latest).
 
 - **Android:** download `VoiceStudio-<version>-android.apk` on the phone, open
   it and allow installs from that source when Android asks.
-  For release updates, add `https://github.com/Solaricks/VoiceStudio` in
+  For release updates, add `https://github.com/VoiceStudio-Labs/VoiceStudio` in
   [Obtainium](https://obtainium.imranr.dev/), or add the
   [publisher-operated F-Droid repository](../store/fdroid/README.md). It carries
   the same release-signed APK; it is separate from F-Droid.org's main catalogue.

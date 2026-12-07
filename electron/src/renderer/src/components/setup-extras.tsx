@@ -8,7 +8,7 @@ import { appVersion, platformFamily } from './bridge';
 import { ExternalLink } from './external-link';
 import { ReleaseNotesDialog } from './release-notes-dialog';
 
-const REPO = 'https://github.com/Solaricks/VoiceStudio';
+const REPO = 'https://github.com/VoiceStudio-Labs/VoiceStudio';
 const INSTALL_GUIDES = {
   mac: `${REPO}/blob/main/docs/install/macos.md`,
   windows: `${REPO}/blob/main/docs/install/windows.md`,

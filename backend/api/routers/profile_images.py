@@ -76,7 +76,7 @@ async def openverse_thumbnails(client: httpx.AsyncClient, name: str) -> list[tup
     response = await client.get(
         "https://api.openverse.org/v1/images/",
         headers={
-            "User-Agent": "VoiceStudio/0.5 (+https://github.com/Solaricks/VoiceStudio)",
+            "User-Agent": "VoiceStudio/0.5 (+https://github.com/VoiceStudio-Labs/VoiceStudio)",
             "Accept": "application/json",
         },
         params={

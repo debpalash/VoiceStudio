@@ -67,7 +67,7 @@ interface BackendGateProps {
   repairDock?: ReactNode;
 }
 
-const RELEASES_URL = 'https://github.com/Solaricks/VoiceStudio/releases/latest';
+const RELEASES_URL = 'https://github.com/VoiceStudio-Labs/VoiceStudio/releases/latest';
 const RETRYABLE = new Set(['crashed', 'failed', 'port_in_use']);
 
 // Size the columns to the space in the setup pane, including at larger UI scales.

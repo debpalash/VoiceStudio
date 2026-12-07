@@ -96,7 +96,7 @@ def prepare():
         'including its build scripts, is listed below. The pinned sherpa-onnx\n'
         'source and VoiceStudio mobile/native/ios/build.py and build.sh contain\n'
         'the build configuration used to combine these dependencies.\n'
-        'VoiceStudio source: https://github.com/Solaricks/VoiceStudio\n'
+        'VoiceStudio source: https://github.com/VoiceStudio-Labs/VoiceStudio\n'
         'Runtime pins: mobile/native/pins.json\n\n' +
         '\n'.join(m['name'] + ': ' + m['source'] for m in manifest) + '\n')
     print('Prepared', len(manifest), 'native dependency notices in', OUTPUT)

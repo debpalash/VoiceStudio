@@ -19,7 +19,7 @@ Usage:
     uv run python scripts/crash_class_report.py --since 2026-08-13
     uv run python scripts/crash_class_report.py --version 0.5.0
 
-Needs the `gh` CLI authenticated for Solaricks/VoiceStudio.
+Needs the `gh` CLI authenticated for VoiceStudio-Labs/VoiceStudio.
 """
 
 from __future__ import annotations
@@ -30,7 +30,7 @@ import re
 import subprocess
 import sys
 
-REPO = "Solaricks/VoiceStudio"
+REPO = "VoiceStudio-Labs/VoiceStudio"
 
 # One pattern per sub-class, matched against issue TITLES (the auto-reporter
 # seeds titles from the error message, so titles are machine-stable).

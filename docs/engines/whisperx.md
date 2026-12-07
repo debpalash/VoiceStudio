@@ -25,8 +25,8 @@ prefers it wherever CTranslate2 can use the GPU.
 | --- | --- |
 | NVIDIA CUDA | GPU, float16 (degrades automatically, see below) |
 | CPU (any OS) | int8 — works, but slow for large-v3 |
-| Apple Silicon | CPU only — CTranslate2 has no Metal build, so auto-detect prefers [mlx-whisper](mlx-whisper.md) there ([#1127](https://github.com/Solaricks/VoiceStudio/issues/1127)) |
-| AMD ROCm | CPU only — CTranslate2 has no HIP build, so auto-detect prefers [pytorch-whisper](pytorch-whisper.md) there ([#1529](https://github.com/Solaricks/VoiceStudio/issues/1529)) |
+| Apple Silicon | CPU only — CTranslate2 has no Metal build, so auto-detect prefers [mlx-whisper](mlx-whisper.md) there ([#1127](https://github.com/VoiceStudio-Labs/VoiceStudio/issues/1127)) |
+| AMD ROCm | CPU only — CTranslate2 has no HIP build, so auto-detect prefers [pytorch-whisper](pytorch-whisper.md) there ([#1529](https://github.com/VoiceStudio-Labs/VoiceStudio/issues/1529)) |
 
 ## Model selection
 
@@ -41,7 +41,7 @@ prefers it wherever CTranslate2 can use the GPU.
 
 Loading fp16 large-v3 onto a nearly-full 8 GB card dies as a *native* CUDA
 abort — no Python exception, the whole backend goes down
-([#723](https://github.com/Solaricks/VoiceStudio/issues/723)). So before every
+([#723](https://github.com/VoiceStudio-Labs/VoiceStudio/issues/723)). So before every
 load the engine checks free VRAM against per-compute-type budgets
 (float16 5.0 GB, int8_float16 3.5 GB, int8 3.0 GB, scaled down for smaller
 models) and degrades the compute type — or falls to CPU int8 — instead of
@@ -52,7 +52,7 @@ Two more fallback chains run at load time:
 
 - GPUs without efficient fp16 (older Maxwell/Pascal, GTX 16xx) raise a
   compute-type error — the engine retries int8_float16, then int8
-  ([#551](https://github.com/Solaricks/VoiceStudio/issues/551)).
+  ([#551](https://github.com/VoiceStudio-Labs/VoiceStudio/issues/551)).
 - A genuine CUDA OOM retries on CPU int8, so dubbing still completes
   (slower, same model and accuracy).
 
@@ -61,21 +61,21 @@ Two more fallback chains run at load time:
 - **cuDNN 8 required on CUDA.** CTranslate2 links cuDNN 8; if it's missing the
   process fast-fails with no traceback, so the engine is reported unavailable
   up front and selection falls through to pytorch-whisper, which uses torch's
-  own cuDNN 9 ([#1371](https://github.com/Solaricks/VoiceStudio/issues/1371)).
+  own cuDNN 9 ([#1371](https://github.com/VoiceStudio-Labs/VoiceStudio/issues/1371)).
 - **Kernel refuses executable stacks.** CTranslate2 4.4.0 and older ship
   libraries that request an executable stack, which some Linux kernels reject
   at load time (whisperx pins one of these versions on Python 3.11). VoiceStudio
   clears that flag in the library file automatically the first time it probes
   the engine. If the file is read-only, the engine is reported unavailable
   along with the `patchelf --clear-execstack <library>` command to run once
-  ([#692](https://github.com/Solaricks/VoiceStudio/issues/692)).
+  ([#692](https://github.com/VoiceStudio-Labs/VoiceStudio/issues/692)).
 - A partially-installed environment (interrupted sync, antivirus quarantine)
   can break WhisperX's deep import chain (whisperx → pyannote →
   lightning_fabric). The engine is then reported unavailable with a repair
   hint — reinstall, or `uv sync --reinstall` on a source checkout
-  ([#1185](https://github.com/Solaricks/VoiceStudio/issues/1185)).
+  ([#1185](https://github.com/VoiceStudio-Labs/VoiceStudio/issues/1185)).
 - Audio is decoded through VoiceStudio's validated ffmpeg, not a bare `ffmpeg`
-  PATH lookup ([#479](https://github.com/Solaricks/VoiceStudio/issues/479)).
+  PATH lookup ([#479](https://github.com/VoiceStudio-Labs/VoiceStudio/issues/479)).
 - Transcribes are time-bounded: each dub chunk by
   `OMNIVOICE_TRANSCRIBE_CHUNK_TIMEOUT_S` (default 120 s), whole files by
   the larger of `OMNIVOICE_ASR_TRANSCRIBE_TIMEOUT_S` (default 300 s) and twice

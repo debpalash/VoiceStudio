@@ -33,7 +33,7 @@ for this model.
    is not offered on Intel Macs (see Platform notes).
 
 2. **Accept the license in-app**
-   ([#1306](https://github.com/Solaricks/VoiceStudio/issues/1306)). The code
+   ([#1306](https://github.com/VoiceStudio-Labs/VoiceStudio/issues/1306)). The code
    is MIT and the weights are CC-BY-4.0, but the weights are **gated on
    HuggingFace** behind an access agreement with an acceptable-use clause.
    VoiceStudio surfaces this before first use: the engine stays unavailable

@@ -430,7 +430,7 @@ describe('UpdateSettings', () => {
     fireEvent.click(screen.getByRole('button', { name: 'update.download_manually' }));
     await waitFor(() =>
       expect(mocks.openExternal).toHaveBeenCalledWith(
-        'https://github.com/Solaricks/VoiceStudio/releases/tag/v0.5.3',
+        'https://github.com/VoiceStudio-Labs/VoiceStudio/releases/tag/v0.5.3',
       ),
     );
   });
@@ -561,7 +561,7 @@ describe('UpdateSettings', () => {
       fireEvent.click(screen.getByText('updates.open_releases'));
       await waitFor(() =>
         expect(mocks.openExternal).toHaveBeenCalledWith(
-          'https://github.com/Solaricks/VoiceStudio/releases',
+          'https://github.com/VoiceStudio-Labs/VoiceStudio/releases',
         ),
       );
     } finally {

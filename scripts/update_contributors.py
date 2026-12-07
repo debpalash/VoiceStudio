@@ -35,8 +35,8 @@ from collections.abc import Callable, Iterable
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-REPO = "Solaricks/VoiceStudio"
-OWNER = "debpalash"  # the creator stays first; the repository moved to Solaricks
+REPO = "VoiceStudio-Labs/VoiceStudio"
+OWNER = "debpalash"  # the creator stays first; the repository moved to VoiceStudio-Labs
 MIN_COMMITS = 10
 AVATAR_SIZE = 128  # 2x the largest Electron render (56px), 3x the iOS 34pt cluster
 HOME = ROOT / "electron/src/renderer/src/features/home"

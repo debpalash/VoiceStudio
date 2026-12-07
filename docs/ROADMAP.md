@@ -1,8 +1,8 @@
 # VoiceStudio roadmap
 
-The live roadmap is [issue #3425](https://github.com/Solaricks/VoiceStudio/issues/3425).
-Use the [open issues](https://github.com/Solaricks/VoiceStudio/issues) and
-[open pull requests](https://github.com/Solaricks/VoiceStudio/pulls) for current
+The live roadmap is [issue #3425](https://github.com/VoiceStudio-Labs/VoiceStudio/issues/3425).
+Use the [open issues](https://github.com/VoiceStudio-Labs/VoiceStudio/issues) and
+[open pull requests](https://github.com/VoiceStudio-Labs/VoiceStudio/pulls) for current
 scope, decisions, dependencies and implementation status.
 
 For what the app supports today, see the [feature catalog](feature-catalog.md),

@@ -142,7 +142,7 @@ def test_comment_renders_untrusted_identities_as_inert_code():
 
 
 class FakeGitHub:
-    repo = "Solaricks/VoiceStudio"
+    repo = "VoiceStudio-Labs/VoiceStudio"
 
     def __init__(self, comments, actors, store=None, pr=None, others=None, other_commits=None):
         """Hold the comments, commit authors, store and writes one test uses."""
@@ -724,7 +724,7 @@ def test_label_changing_mid_run_does_not_invalidate_the_evaluation():
 # ── The passing comment ─────────────────────────────────────────────────
 
 RECORDED = {"signatures": [{"id": 1001, "login": "alice", "comment_id": 55, "issue": 2586}]}
-DOC_PERMALINK = f"https://github.com/Solaricks/VoiceStudio/blob/d0c/{cla.DOCUMENT_PATH}"
+DOC_PERMALINK = f"https://github.com/VoiceStudio-Labs/VoiceStudio/blob/d0c/{cla.DOCUMENT_PATH}"
 
 
 def test_signed_pr_gets_a_comment_with_permalinks_and_no_ping():
@@ -734,7 +734,7 @@ def test_signed_pr_gets_a_comment_with_permalinks_and_no_ping():
     assert len(gh.posted) == 1 and writes(gh) == [ADD]
     body = gh.posted[0]
     assert DOC_PERMALINK in body
-    assert "https://github.com/Solaricks/VoiceStudio/blob/rec1/signatures/v1.0/cla.json#L" in body
+    assert "https://github.com/VoiceStudio-Labs/VoiceStudio/blob/rec1/signatures/v1.0/cla.json#L" in body
     assert "issuecomment" not in body and "/issues/2586" not in body
     assert "`alice`" in body and "@alice" not in body
 
@@ -843,7 +843,7 @@ def test_commit_list_is_read_once_across_a_backfill(monkeypatch):
 
 # ── The hold on an unsigned opener's pull request ───────────────────────
 
-GUIDE = f"https://github.com/Solaricks/VoiceStudio/blob/main/{cla.AGENT_GUIDE_PATH}"
+GUIDE = f"https://github.com/VoiceStudio-Labs/VoiceStudio/blob/main/{cla.AGENT_GUIDE_PATH}"
 PR_EVENT = {"pull_request": {"number": 7}}
 
 
@@ -1120,7 +1120,7 @@ def test_an_owner_run_checks_the_pull_request_as_it_is_now(tmp_path, monkeypatch
     event = tmp_path / "event.json"
     event.write_text(json.dumps({"inputs": {"pr": "7"}, "repository": {"id": 1}}))
     for key, value in {"GITHUB_EVENT_NAME": "workflow_dispatch", "GITHUB_EVENT_PATH": str(event),
-                       "GITHUB_TOKEN": "t", "GITHUB_REPOSITORY": "Solaricks/VoiceStudio"}.items():
+                       "GITHUB_TOKEN": "t", "GITHUB_REPOSITORY": "VoiceStudio-Labs/VoiceStudio"}.items():
         monkeypatch.setenv(key, value)
     live = {"number": 7, "head": {"sha": "f" * 40}}
     monkeypatch.setattr(cla.GitHub, "get", lambda self, path: live if path.endswith("/pulls/7") else pytest.fail(path))

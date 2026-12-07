@@ -26,7 +26,7 @@ concurrency:
 
 jobs:
   refresh:
-    if: github.repository == 'Solaricks/VoiceStudio'
+    if: github.repository == 'VoiceStudio-Labs/VoiceStudio'
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:

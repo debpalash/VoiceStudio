@@ -46,7 +46,7 @@ import { relaxWhenBackendBusy } from '@/lib/status-polling';
 import { revokeObjectUrl } from '@/lib/audio/object-url';
 
 export const TWILIO_DOCS =
-  'https://github.com/Solaricks/VoiceStudio/blob/main/docs/integrations/twilio.md';
+  'https://github.com/VoiceStudio-Labs/VoiceStudio/blob/main/docs/integrations/twilio.md';
 const STATE_PATH = '/api/integrations/twilio/state';
 const QUERY_KEY = ['integrations', 'twilio'] as const;
 /**

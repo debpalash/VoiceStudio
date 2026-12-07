@@ -25,7 +25,7 @@ assert(
 const isBeta = channel === 'electron-beta-linux-x64';
 const releaseTag = `v${version}`;
 const manifestPath = resolve(releaseDir, `${channel}-linux.yml`);
-const updateInfo = `gh-releases-zsync|Solaricks|VoiceStudio|${
+const updateInfo = `gh-releases-zsync|VoiceStudio-Labs|VoiceStudio|${
   isBeta ? releaseTag : 'latest'
 }|VoiceStudio-*-linux-x64.AppImage.zsync`;
 
@@ -93,7 +93,7 @@ const { appendBlockmap } = require(
 const { size, sha512, blockMapSize } = await appendBlockmap(image);
 assert.equal((await stat(image)).size, size);
 
-const url = `https://github.com/Solaricks/VoiceStudio/releases/download/${releaseTag}/${filename}`;
+const url = `https://github.com/VoiceStudio-Labs/VoiceStudio/releases/download/${releaseTag}/${filename}`;
 execFileSync('zsyncmake', ['-u', url, '-o', zsync, image], { stdio: 'inherit' });
 
 const manifest = readFileSync(manifestPath, 'utf8');

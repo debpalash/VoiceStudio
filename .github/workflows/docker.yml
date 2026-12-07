@@ -42,7 +42,7 @@
 # The un-suffixed and `-rocm` tags stay linux/amd64 only.
 #
 # GHCR images and layer caches use the lowercase repository owner namespace.
-# Upstream: ghcr.io/solaricks/voicestudio and its omnivoice-studio alias.
+# Upstream: ghcr.io/voicestudio-labs/voicestudio and its omnivoice-studio alias.
 # Docker Hub remains docker.io/palashdeb/omnivoice-studio
 # (Docker Hub push gated on the DOCKERHUB_USERNAME/DOCKERHUB_TOKEN secrets;
 # if unset the build still pushes to GHCR.)

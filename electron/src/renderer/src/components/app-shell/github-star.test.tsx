@@ -52,7 +52,7 @@ it('shows an exact live count and refreshes it every 20 minutes', async () => {
   expect(screen.getByText('43.8K')).toBeVisible();
   expect(fetchCount).toHaveBeenCalledOnce();
   expect(fetchCount.mock.calls[0][0]).toBe(
-    'https://api.github.com/repos/Solaricks/VoiceStudio',
+    'https://api.github.com/repos/VoiceStudio-Labs/VoiceStudio',
   );
   expect(fetchCount.mock.calls[0][1]).toMatchObject({
     credentials: 'omit',
@@ -70,7 +70,7 @@ it('shows an exact live count and refreshes it every 20 minutes', async () => {
   await waitFor(() => expect(screen.getByText('43.9K')).toBeVisible());
   expect(screen.getByRole('link', { name: /support.star_short.*43.9K/ })).toHaveAttribute(
     'href',
-    'https://github.com/Solaricks/VoiceStudio',
+    'https://github.com/VoiceStudio-Labs/VoiceStudio',
   );
   client.clear();
 });

@@ -15,7 +15,7 @@ The sidebar's Integrations entry opens the directory. Each visible detail page o
 | Claude Code | [Guide](https://docs.anthropic.com/en/docs/claude-code) | Simple Icons 15.0.0 Claude mark (CC0), Claude orange |
 | Cursor | [Website](https://cursor.com) | Official site icon (`cursor.com/marketing-static/favicon.svg`) |
 | Codex CLI | [Repository](https://github.com/openai/codex) | Simple Icons 15.0.0 OpenAI mark (CC0) on a black tile |
-| VoiceStudio API | [Repository](https://github.com/Solaricks/VoiceStudio) | VoiceStudio app icon (`voicestudio.svg`, a copy of `electron/public/favicon.svg`) |
+| VoiceStudio API | [Repository](https://github.com/VoiceStudio-Labs/VoiceStudio) | VoiceStudio app icon (`voicestudio.svg`, a copy of `electron/public/favicon.svg`) |
 
 ## Connector registry, ranking and the Connect menu
 
@@ -100,7 +100,7 @@ at `<backend>/elevenlabs` instead.
 
 The **Docker** and **GitHub Container Registry** pages give a `docker run` (POSIX shell and Windows PowerShell) and a
 Compose snippet for `palashdeb/omnivoice-studio:stable` and
-`ghcr.io/solaricks/voicestudio:stable`. `:stable` is the latest tagged
+`ghcr.io/voicestudio-labs/voicestudio:stable`. `:stable` is the latest tagged
 release; `:latest` is the rolling preview built from `main`. See the
 [Docker install guide](install/docker.md) for GPU flags and the ROCm tags.
 

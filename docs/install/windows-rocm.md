@@ -80,7 +80,7 @@ CTranslate2 4.8.4 that this repository builds from pinned upstream
 OpenNMT/CTranslate2 source (`.github/workflows/ct2-rocm-windows.yml`: commit
 `78b1e17` plus upstream #2142, which adds the `gfx1031`/`gfx1032` targets) and
 publishes as the prerelease
-[`ct2-rocm-4.8.4-78b1e17`](https://github.com/Solaricks/VoiceStudio/releases/tag/ct2-rocm-4.8.4-78b1e17);
+[`ct2-rocm-4.8.4-78b1e17`](https://github.com/VoiceStudio-Labs/VoiceStudio/releases/tag/ct2-rocm-4.8.4-78b1e17);
 the recipe pins that archive's size and SHA-256, the wheel's and the native
 DLL's, and setup on RDNA 2 downloads only that archive for CTranslate2. RDNA 1
 (`gfx1010`) downloads no CTranslate2 archive: setup installs the project's
@@ -141,7 +141,7 @@ alone does not require working installations to repeat setup.
 
 This feature must be present in the installed build; older releases do not gain
 it from an environment variable. See the
-[Releases page](https://github.com/Solaricks/VoiceStudio/releases) for available builds.
+[Releases page](https://github.com/VoiceStudio-Labs/VoiceStudio/releases) for available builds.
 
 ## Verify locally
 
@@ -271,10 +271,10 @@ OpenNMT/CTranslate2 GitHub release (7.2.1 recipe) or, once pinned, this
 repository's expanded-target CTranslate2 release (RDNA 2), with normal dependency
 resolution through package indexes. Verification and local smoke are offline. This installation
 work incorporates focused contributions from
-[#2600](https://github.com/Solaricks/VoiceStudio/pull/2600) and
-[#2607](https://github.com/Solaricks/VoiceStudio/pull/2607); it does not absorb
+[#2600](https://github.com/VoiceStudio-Labs/VoiceStudio/pull/2600) and
+[#2607](https://github.com/VoiceStudio-Labs/VoiceStudio/pull/2607); it does not absorb
 their whole draft or mix the separate recipe proposed in
-[#2908](https://github.com/Solaricks/VoiceStudio/pull/2908).
+[#2908](https://github.com/VoiceStudio-Labs/VoiceStudio/pull/2908).
 
 Packaged Windows execution and speech inference remain separate validation gates;
 a passing model-free check does not certify an engine.
@@ -297,7 +297,7 @@ The status alone does not identify the faulting DLL, GPU, driver or underlying
 cause. Crashes remain non-repairable verification failures; they do not trigger
 an automatic package reinstall.
 
-The [hybrid-GPU report #4200](https://github.com/Solaricks/VoiceStudio/issues/4200)
+The [hybrid-GPU report #4200](https://github.com/VoiceStudio-Labs/VoiceStudio/issues/4200)
 describes a ROCm 7.2.1 probe crash on an RX 7900 XTX plus Ryzen integrated GPU.
 That reporter identified `amdhip64_7.dll` 10.0.3581 in Windows Error Reporting and
 reported success after preloading the driver-provided System32 version 10.0.3679

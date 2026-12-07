@@ -55,7 +55,7 @@ if (
 ) {
   throw new Error(`Unsupported Electron update channel: ${updateChannel}`);
 }
-const updateUrl = 'https://github.com/Solaricks/VoiceStudio/releases/latest/download';
+const updateUrl = 'https://github.com/VoiceStudio-Labs/VoiceStudio/releases/latest/download';
 
 export function distributionPackaging(target = DISTRIBUTION_TARGET) {
   if (target === 'snap-store') {

@@ -3,7 +3,7 @@
   "version": "0.0.0-electron",
   "private": true,
   "description": "VoiceStudio desktop shell (Electron) - local voice cloning, no cloud.",
-  "homepage": "https://github.com/Solaricks/VoiceStudio",
+  "homepage": "https://github.com/VoiceStudio-Labs/VoiceStudio",
   "license": "AGPL-3.0-only",
   "author": {
     "name": "VoiceStudio contributors",

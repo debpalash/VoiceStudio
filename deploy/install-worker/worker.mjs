@@ -21,13 +21,13 @@ $env:VOICESTUDIO_INSTALL_MODE='uninstall'; irm https://voicestudio.sh/install.ps
 Release installation verifies published checksums. Only Electron releases are supported.</p>
 <p>Quit VoiceStudio before installing. Existing models, projects and settings are preserved.
 Open the installed app to configure its backend and choose models.</p>
-<p><a href="https://github.com/Solaricks/VoiceStudio">GitHub and build prerequisites</a></p></html>`;
+<p><a href="https://github.com/VoiceStudio-Labs/VoiceStudio">GitHub and build prerequisites</a></p></html>`;
 
 export default {
   fetch(request) {
     const { pathname } = new URL(request.url);
     if (!['/install', '/install.sh', '/install.ps1'].includes(pathname)) {
-      return Response.redirect(`https://github.com/Solaricks/VoiceStudio${pathname}`, 302);
+      return Response.redirect(`https://github.com/VoiceStudio-Labs/VoiceStudio${pathname}`, 302);
     }
     if (!['GET', 'HEAD'].includes(request.method)) {
       return new Response('Method not allowed', { status: 405, headers: { Allow: 'GET, HEAD' } });

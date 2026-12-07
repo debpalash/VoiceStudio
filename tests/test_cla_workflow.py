@@ -64,7 +64,7 @@ def test_new_contributors_are_told_to_sign_before_their_first_pull_request():
     """GitHub cannot block opening a pull request, so the docs must say that the
     merge is gated and where to sign first: the maintainer-labelled signing issue
     that ``sign_on_issue`` records for anyone."""
-    signing_issue = "https://github.com/Solaricks/VoiceStudio/issues/2586"
+    signing_issue = "https://github.com/VoiceStudio-Labs/VoiceStudio/issues/2586"
     contributing = (_REPO / ".github" / "CONTRIBUTING.md").read_text(encoding="utf-8")
     template = (_REPO / ".github" / "pull_request_template.md").read_text(encoding="utf-8")
     readme = (_REPO / "README.md").read_text(encoding="utf-8")
@@ -280,7 +280,7 @@ def test_agent_guide_is_short_and_surfaced_with_the_same_prompt_everywhere():
     text = guide.read_text(encoding="utf-8")
     assert len(text.splitlines()) <= 60
     assert cla.SIGN_PHRASE in text and "issues/2586" in text
-    prompt = cla.agent_prompt(f"https://github.com/Solaricks/VoiceStudio/blob/main/{cla.AGENT_GUIDE_PATH}")
+    prompt = cla.agent_prompt(f"https://github.com/VoiceStudio-Labs/VoiceStudio/blob/main/{cla.AGENT_GUIDE_PATH}")
     assert prompt in (_REPO / ".github" / "pull_request_template.md").read_text(encoding="utf-8")
     contributing = (_REPO / ".github" / "CONTRIBUTING.md").read_text(encoding="utf-8")
     top = contributing.split("## Adding a TTS or ASR engine")[0]

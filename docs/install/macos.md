@@ -9,7 +9,7 @@ is no longer maintained; if you still run it, follow the
 > PyTorch stopped shipping Intel-Mac (macOS
 > x86_64) wheels after 2.2.x and VoiceStudio's dependencies need a newer torch,
 > so a local Python backend cannot install on an Intel Mac — from the DMG *or*
-> from source ([#889](https://github.com/Solaricks/VoiceStudio/issues/889)).
+> from source ([#889](https://github.com/VoiceStudio-Labs/VoiceStudio/issues/889)).
 > On Intel, packaged setup stops before creating a Python environment or
 > downloading dependencies and shows remote-backend guidance instead: use the
 > remote connection controls on the setup screen to point the app at a backend
@@ -17,7 +17,7 @@ is no longer maintained; if you still run it, follow the
 > Linux. A source checkout behaves the same way: `bun run setup:api` stops
 > before syncing anything, and the app opens the same remote-backend screen
 > instead of reporting an incomplete Python environment
-> ([#3584](https://github.com/Solaricks/VoiceStudio/issues/3584)).
+> ([#3584](https://github.com/VoiceStudio-Labs/VoiceStudio/issues/3584)).
 
 ## Requirements
 
@@ -58,7 +58,7 @@ launch, follow the [Gatekeeper instructions](#gatekeeper-quarantine).
 
 Download the DMG that matches your Mac (check **Apple menu → About This Mac →
 Chip/Processor**) from the
-[Releases page](https://github.com/Solaricks/VoiceStudio/releases/latest),
+[Releases page](https://github.com/VoiceStudio-Labs/VoiceStudio/releases/latest),
 double-click to mount it, and drag **VoiceStudio.app** into `/Applications`.
 
 Current builds link the bundled `voicestudio` command into `~/.local/bin` on
@@ -72,7 +72,7 @@ are preserved; see the [CLI migration instructions](script.md#terminal-command).
 | Mac | DMG to download |
 |-----|-----------------|
 | Apple Silicon (any M-series chip) | `VoiceStudio-<version>-mac-arm64.dmg` |
-| Intel | `VoiceStudio-<version>-mac-x64.dmg` — **UI only**: the local backend cannot run on Intel ([#889](https://github.com/Solaricks/VoiceStudio/issues/889)) |
+| Intel | `VoiceStudio-<version>-mac-x64.dmg` — **UI only**: the local backend cannot run on Intel ([#889](https://github.com/VoiceStudio-Labs/VoiceStudio/issues/889)) |
 
 Every Apple Silicon Mac takes the `arm64` DMG, including chips newer than this
 page: VoiceStudio checks the CPU architecture, never the chip's name. If macOS
@@ -186,7 +186,7 @@ Prerequisites (use a native arm64 terminal on Apple Silicon):
   Electron native helper.
 
 ```bash
-git clone https://github.com/Solaricks/VoiceStudio.git
+git clone https://github.com/VoiceStudio-Labs/VoiceStudio.git
 cd VoiceStudio
 node electron/scripts/node-version.mjs
 ```
@@ -220,7 +220,7 @@ publishing. Local packages are unsigned. See
   never regresses; pin `ASR_MODEL_PARAKEET_MLX` to force it).
 - **Intel Macs:** the local backend is **unsupported** — PyTorch no longer
   ships Intel-Mac wheels, so the Python environment can never install
-  ([#889](https://github.com/Solaricks/VoiceStudio/issues/889)). The UI
+  ([#889](https://github.com/VoiceStudio-Labs/VoiceStudio/issues/889)). The UI
   works only when connected to a remote backend.
 
 The picker in **Model Catalogue** shows which backend is active.

@@ -4,5 +4,5 @@ You can also pair with your own VoiceStudio computer and choose where each task 
 
 Model weights are separate downloads with their own licences, including non-commercial and unassessed terms. Review the model terms before downloading or using its output commercially. Only clone voices you have permission to use.
 
-Source code: https://github.com/Solaricks/VoiceStudio
+Source code: https://github.com/VoiceStudio-Labs/VoiceStudio
 Privacy: https://voicestudio.sh/privacy
