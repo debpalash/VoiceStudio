@@ -441,7 +441,13 @@ test('runtime install status bursts keep the renderer and lifecycle usable', asy
     }, installing);
     await page.context().addInitScript(() => localStorage.setItem('voicestudio.locale', 'en'));
     await page.reload();
-    await page.getByText('80s elapsed', { exact: true }).waitFor();
+    // The install clock keeps ticking while reload waits for the page to load.
+    const installClock = page
+      .locator('section')
+      .filter({ has: page.getByRole('button', { name: 'Cancel', exact: true }) })
+      .getByText(/^\d+s elapsed$/);
+    await installClock.waitFor();
+    assert.ok(parseInt(await installClock.innerText(), 10) >= installing.elapsedMs / 1000);
     await app.evaluate(async ({ BrowserWindow }, initial) => {
       const contents = BrowserWindow.getAllWindows()[0].webContents;
       for (let i = 0; i < 4000; i += 1) {
