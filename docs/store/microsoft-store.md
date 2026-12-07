@@ -1,16 +1,14 @@
 # Microsoft Store publishing
 
 Partner Center product `9PDMFM4FG106` is the packaged VoiceStudio listing.
-After a GitHub release is published, `windows-store-msix.yml` downloads the
+After a stable GitHub release is published, `windows-store-msix.yml` downloads the
 versioned Electron installers, checks their SHA-256 hashes and wraps their
 payloads in a Store-managed MSIX bundle. The Store receives x64 and, when
 released, ARM64. Microsoft signs the package during certification. The package
 omits the direct updater configuration so its installations receive updates
 from Microsoft Store. Submission does not change the listing's availability.
 
-Stable releases go to the existing public submission. Betas require the
-repository variable `MICROSOFT_STORE_BETA_FLIGHT_ID` for a Partner Center
-package flight. A missing flight stops submission. Set the Actions secrets
+Betas stay on GitHub. Set the Actions secrets
 `PARTNER_CENTER_TENANT_ID`, `PARTNER_CENTER_CLIENT_ID`,
 `PARTNER_CENTER_CLIENT_SECRET` and `PARTNER_CENTER_SELLER_ID` for the
 publishing identity. Rotate the Entra key before expiry. For an older public

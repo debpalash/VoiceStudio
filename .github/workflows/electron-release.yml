@@ -711,7 +711,7 @@ jobs:
             gh workflow run android-repository.yml --ref main
           fi
       - name: Submit the published Windows release to Microsoft Store
-        if: ${{ !cancelled() && steps.publish_release.outcome == 'success' && github.event_name == 'workflow_dispatch' && inputs.publish == true && inputs.rehearsal != true }}
+        if: ${{ env.CHANNEL == 'stable' && !cancelled() && steps.publish_release.outcome == 'success' && github.event_name == 'workflow_dispatch' && inputs.publish == true && inputs.rehearsal != true }}
         run: |
           if [ "$REHEARSAL" != false ]; then echo "::error::A rehearsal run reached a publishing step"; exit 1; fi
           gh workflow run windows-store-msix.yml --ref main -f release_tag="$TAG" -f submit=true

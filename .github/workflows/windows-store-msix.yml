@@ -23,7 +23,7 @@ jobs:
   package:
     runs-on: windows-2022
     outputs:
-      tag: ${{ steps.source.outputs.tag }}
+      stable: ${{ steps.source.outputs.stable }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -41,6 +41,7 @@ jobs:
           if ($release.isDraft -or $release.tagName -cne $env:RELEASE_TAG -or $release.isPrerelease -ne $env:RELEASE_TAG.Contains('-beta.')) { throw "Release channel mismatch" }
           gh release download $env:RELEASE_TAG -p '*-win-*.exe' -p SHA256SUMS.txt --dir downloads
           "tag=$env:RELEASE_TAG" >> $env:GITHUB_OUTPUT
+          "stable=$((!$release.isPrerelease).ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
       - name: Build and validate MSIX bundle
         shell: pwsh
         run: ./scripts/package_store_msix.ps1 -Tag "${{ steps.source.outputs.tag }}" -Downloads downloads -Output store-upload
@@ -51,7 +52,7 @@ jobs:
           if-no-files-found: error
   submit:
     needs: package
-    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.submit
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.submit && needs.package.outputs.stable == 'true'
     runs-on: windows-2022
     concurrency:
       group: voicestudio-partner-center-submission
@@ -71,15 +72,8 @@ jobs:
           CLIENT: ${{ secrets.PARTNER_CENTER_CLIENT_ID }}
           KEY: ${{ secrets.PARTNER_CENTER_CLIENT_SECRET }}
           SELLER: ${{ secrets.PARTNER_CENTER_SELLER_ID }}
-          TAG: ${{ needs.package.outputs.tag }}
-          BETA_FLIGHT: ${{ vars.MICROSOFT_STORE_BETA_FLIGHT_ID }}
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
-          $options = @()
-          if ($env:TAG.Contains('-beta.')) {
-            if (!$env:BETA_FLIGHT) { throw "Set MICROSOFT_STORE_BETA_FLIGHT_ID before submitting a beta" }
-            $options = @('--flightId', $env:BETA_FLIGHT)
-          }
           $files = @(Get-ChildItem store-upload/*.msixupload)
           if ($files.Count -ne 1) { throw "Expected one Store upload" }
           # The CLI replaces existing drafts. Leave work started in Partner Center alone.
@@ -89,10 +83,9 @@ jobs:
           }
           $headers = @{Authorization="Bearer $($token.access_token)"}
           $url = 'https://manage.devcenter.microsoft.com/v1.0/my/applications/9PDMFM4FG106'
-          if ($options.Count) { $url += '/flights/' + [uri]::EscapeDataString($env:BETA_FLIGHT) }
           $target = Invoke-RestMethod -Uri $url -Headers $headers
-          if ($target.pendingApplicationSubmission -or $target.pendingFlightSubmission) {
+          if ($target.pendingApplicationSubmission) {
             throw "A Partner Center submission is already pending. Resolve it before retrying."
           }
           msstore reconfigure --tenantId $env:TENANT --clientId $env:CLIENT --clientSecret $env:KEY --sellerId $env:SELLER
-          msstore publish $files[0].FullName --appId 9PDMFM4FG106 @options
+          msstore publish $files[0].FullName --appId 9PDMFM4FG106
