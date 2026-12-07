@@ -16,6 +16,11 @@ metadata and the backend fallback mirror it.
 
 - Stories can find the characters in ordinary prose with an installed agent and give each their own voice, with the narrator reading the rest (#10)
 
+### Fixed
+
+- Integration cards expose their names to screen readers, and the Connect menu has a wider click target (#13)
+- The MCP dubbing tool returns a file-selection error when given a directory (#13)
+
 ## [0.5.10-beta.1] — 2026-12-07
 
 **Highlights**
@@ -31,6 +36,11 @@ metadata and the backend fallback mirror it.
 ### Added
 
 - Stories can find the characters in ordinary prose with an installed agent and give each their own voice, with the narrator reading the rest (#10)
+
+### Fixed
+
+- Integration cards expose their names to screen readers, and the Connect menu has a wider click target (#13)
+- The MCP dubbing tool returns a file-selection error when given a directory (#13)
 
 ## [0.5.9] — 2026-12-06
 
