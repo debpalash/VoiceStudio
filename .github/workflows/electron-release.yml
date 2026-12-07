@@ -37,6 +37,10 @@ on:
         type: choice
         options: [none, test-signing]
         default: none
+      phones_later:
+        description: "Publish desktop without phone builds; attach them later from a mobile-release run (owner decision only)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -496,6 +500,9 @@ jobs:
   # remain separate; GitHub users sideload the unsigned IPA with their Apple ID.
   mobile:
     needs: validate
+    # The owner may stage phones after desktop and Docker; they are attached
+    # to the same release afterwards, so no channel is dropped.
+    if: ${{ inputs.phones_later != true }}
     # A called job may not ask for more than this grant, even one its `if`
     # skips: mobile-release.yml's mobile-v* release job needs contents: write,
     # and without it GitHub rejects the whole run at startup. Its other jobs
@@ -516,7 +523,7 @@ jobs:
   # ones that did not. A release still needs every leg.
   release:
     needs: [validate, package, mobile]
-    if: ${{ success() || (inputs.rehearsal == true && !cancelled() && needs.validate.result == 'success') }}
+    if: ${{ success() || (inputs.rehearsal == true && !cancelled() && needs.validate.result == 'success') || (inputs.phones_later == true && !cancelled() && needs.validate.result == 'success' && needs.package.result == 'success' && needs.mobile.result == 'skipped') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -552,6 +559,7 @@ jobs:
           pattern: VoiceStudio-ios-unsigned
           path: phone-assets/VoiceStudio-ios-unsigned
       - name: Collect phone binaries
+        if: inputs.phones_later != true
         run: |
           VERSION="${TAG#v}"
           mkdir -p release-assets
@@ -695,7 +703,7 @@ jobs:
           fi
       # GITHUB_TOKEN publication does not emit another workflow's release event.
       - name: Update the Android repository after stable publication
-        if: github.event_name == 'workflow_dispatch' && inputs.publish == true && inputs.rehearsal != true
+        if: github.event_name == 'workflow_dispatch' && inputs.publish == true && inputs.rehearsal != true && inputs.phones_later != true
         run: |
           # Rehearsals never publish (tests/test_release_rehearsal.py).
           if [ "$REHEARSAL" != false ]; then echo "::error::A rehearsal run reached a publishing step"; exit 1; fi
