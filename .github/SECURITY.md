@@ -22,7 +22,7 @@ download, and never run executables bundled with model archives.
 
 Instead, report them privately via one of these channels:
 
-1. **GitHub Security Advisories** (preferred) — [Report a vulnerability](https://github.com/debpalash/VoiceStudio/security/advisories/new)
+1. **GitHub Security Advisories** (preferred) — [Report a vulnerability](https://github.com/Solaricks/VoiceStudio/security/advisories/new)
 2. **Email** — Send details to **security@voicestudio.sh**
 
 ### What to include
@@ -94,7 +94,7 @@ For a remote scan, set the repository Actions secret `VIRUSTOTAL_API_KEY` and
 manually dispatch [the VirusTotal workflow](workflows/virustotal.yml):
 
 ```bash
-gh workflow run virustotal.yml --repo debpalash/VoiceStudio --ref main
+gh workflow run virustotal.yml --repo Solaricks/VoiceStudio --ref main
 ```
 
 The workflow must first be merged into the default branch. It scans the

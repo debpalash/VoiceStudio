@@ -73,7 +73,7 @@ it('opens the running version’s notes from the home banner', async () => {
   fireEvent.click(trigger);
   expect(await screen.findByRole('dialog', { name: 'updates.notes_for' })).toBeInTheDocument();
   const releases = await screen.findByRole('link', { name: 'updates.open_releases' });
-  expect(releases).toHaveAttribute('href', 'https://github.com/debpalash/VoiceStudio/releases');
+  expect(releases).toHaveAttribute('href', 'https://github.com/Solaricks/VoiceStudio/releases');
   expect(files.openExternal).not.toHaveBeenCalled();
 });
 
@@ -191,11 +191,11 @@ it('credits qualifying contributors and opens their GitHub profiles externally',
   const all = screen.getByRole('link', { name: 'homeUi.allContributors' });
   expect(all).toHaveAttribute(
     'href',
-    'https://github.com/debpalash/VoiceStudio/graphs/contributors',
+    'https://github.com/Solaricks/VoiceStudio/graphs/contributors',
   );
   fireEvent.click(all);
   expect(files.openExternal).toHaveBeenCalledWith(
-    'https://github.com/debpalash/VoiceStudio/graphs/contributors',
+    'https://github.com/Solaricks/VoiceStudio/graphs/contributors',
   );
   for (const { login } of shown) {
     if (login === 'debpalash' || login === 'velixio') continue;

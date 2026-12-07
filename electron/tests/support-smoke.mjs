@@ -48,7 +48,7 @@ try {
   await page.getByRole('button', { name: 'Custom', exact: true }).click();
   assert.equal(
     await page.getByRole('link', { name: 'Report privately', exact: true }).getAttribute('href'),
-    'https://github.com/debpalash/VoiceStudio/security/advisories/new',
+    'https://github.com/Solaricks/VoiceStudio/security/advisories/new',
   );
   console.log(
     'Support navigation, amount selection and private security destination passed; no external page opened.',

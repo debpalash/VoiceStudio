@@ -97,7 +97,7 @@ def test_beta_copies_unreleased_so_it_stays_for_the_final_release(release):
 
 def test_beta_section_links_to_the_beta_release_and_unreleased_keeps_stable_links(release):
     """v0.5.8-beta.1 shipped notes linking to the not-yet-built v0.5.8 files."""
-    url = "https://github.com/debpalash/VoiceStudio/releases"
+    url = "https://github.com/Solaricks/VoiceStudio/releases"
     table = (
         f"| macOS | [VoiceStudio-0.5.8-mac-arm64.dmg]({url}/download/v0.5.8/VoiceStudio-0.5.8-mac-arm64.dmg) |\n"
         f"Notes: [v0.5.8]({url}/tag/v0.5.8) · keep v0.5.80 and 10.5.8 alone\n"

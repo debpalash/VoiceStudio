@@ -58,7 +58,7 @@ _PINS = dict(archive_size=1, archive_sha256="a" * 64, wheel_sha256="b" * 64, bin
 _UNPINNED = dict.fromkeys(_PINS)
 # The build published by .github/workflows/ct2-rocm-windows.yml and pinned in the recipe.
 _PUBLISHED = dict(
-    archive_url="https://github.com/debpalash/VoiceStudio/releases/download/ct2-rocm-4.8.4-78b1e17/rocm-python-wheels-Windows.zip",
+    archive_url="https://github.com/Solaricks/VoiceStudio/releases/download/ct2-rocm-4.8.4-78b1e17/rocm-python-wheels-Windows.zip",
     archive_size=21865556,
     archive_sha256="ef69c6d68628996faa2eec16007cdba1ec2f670ef914ddee883663e18bf7d8be",
     wheel_member="ctranslate2-4.8.4-cp312-cp312-win_amd64.whl",

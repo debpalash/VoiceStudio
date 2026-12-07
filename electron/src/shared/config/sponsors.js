@@ -12,7 +12,7 @@ import supermetryMark from '../assets/sponsors/supermetry-mark.svg';
 import opengtmMark from '../assets/sponsors/opengtm-mark.svg';
 import opalMark from '../assets/sponsors/opal-mark.svg';
 
-const REPO = 'https://github.com/debpalash/VoiceStudio';
+const REPO = 'https://github.com/Solaricks/VoiceStudio';
 
 /**
  * Active sponsors. The Support page renders a "be the first" placeholder while

@@ -176,7 +176,7 @@ def test_an_answer_without_a_previous_release_skips_credits_instead_of_crashing(
                 return answer
             return super().__call__(*args)
 
-    assert release.contributors_section("debpalash/VoiceStudio", "v0.5.9", Gh()) == ""
+    assert release.contributors_section("Solaricks/VoiceStudio", "v0.5.9", Gh()) == ""
     assert "Contributors section skipped" in capsys.readouterr().err
 
 

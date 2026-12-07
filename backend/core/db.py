@@ -836,7 +836,7 @@ def _run_alembic_upgrade() -> None:
             f"exactly as the failed migration left it). "
             f"{backup_note}. "
             "What to do: relaunch to retry; if it keeps failing, report it at "
-            "https://github.com/debpalash/VoiceStudio/issues (keep the backup file). "
+            "https://github.com/Solaricks/VoiceStudio/issues (keep the backup file). "
             "To roll back manually: quit the app, replace omnivoice.db with the backup "
             "file, and reinstall the previous version."
         )

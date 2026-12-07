@@ -16,7 +16,7 @@ class FakeGitHub:
     def paginate(self, path, limit=None):
         assert path.endswith("/pulls?state=open")
         return [{"number": n, "head": {"sha": f"sha{n}"}} for n in (1, 2, 3)]
-    repo = "debpalash/VoiceStudio"
+    repo = "Solaricks/VoiceStudio"
 
 
 def test_checks_every_open_pr_with_its_head():
@@ -52,13 +52,13 @@ def test_the_scheduled_pass_checks_only_pull_requests_that_changed():
 
         def get(self, path):
             return {
-                "/repos/debpalash/VoiceStudio/commits/sha1/statuses?per_page=100":
+                "/repos/Solaricks/VoiceStudio/commits/sha1/statuses?per_page=100":
                     [{"context": "CLA", "state": "success", "created_at": "2026-12-06T12:00:00Z"}],
-                "/repos/debpalash/VoiceStudio/commits/sha2/statuses?per_page=100":
+                "/repos/Solaricks/VoiceStudio/commits/sha2/statuses?per_page=100":
                     [{"context": "CLA", "state": "success", "created_at": "2026-12-06T10:00:00Z"}],
-                "/repos/debpalash/VoiceStudio/commits/sha3/statuses?per_page=100":
+                "/repos/Solaricks/VoiceStudio/commits/sha3/statuses?per_page=100":
                     [{"context": "CLA", "state": "pending", "created_at": "2026-12-06T12:00:00Z"}],
-                "/repos/debpalash/VoiceStudio/commits/sha4/statuses?per_page=100":
+                "/repos/Solaricks/VoiceStudio/commits/sha4/statuses?per_page=100":
                     [{"context": "Commit identity policy", "state": "success", "created_at": "2026-12-06T12:00:00Z"}],
             }[path]
 

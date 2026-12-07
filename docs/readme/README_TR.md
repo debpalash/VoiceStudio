@@ -4,14 +4,14 @@
     <a href="https://trendshift.io/repositories/28176?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-28176" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/28176" alt="VoiceStudio&#x27;nun trend veri havuzları arasında nerede sıralandığını gösteren Trendshift rozeti" width="220" height="48" /></a>
   </p>
   <p>
-    <strong>🎉 <a href="https://github.com/debpalash/VoiceStudio/stargazers">GitHub'da 100.000 yıldız — teşekkürler!</a></strong>
+    <strong>🎉 <a href="https://github.com/Solaricks/VoiceStudio/stargazers">GitHub'da 100.000 yıldız — teşekkürler!</a></strong>
   </p>
   <h2>Yapay zekâ ses stüdyosu. Kendi cihazınızda.</h2>
   <h3>646 dilde ses klonlayın ve tasarlayın, dublaj yapın, dikte edin, yazıya dökün ve seslendirin.</h3>
   <p>Dizüstü bilgisayarınızda, masaüstü bilgisayarınızda, sunucularınızda, telefonunuzda, tabletlerinizde ve daha fazlasında çalışır</p>
   <p>
     <a href="https://voicestudio.sh/?utm_source=github&utm_medium=readme&utm_campaign=project">Web sitesi</a> ·
-    <a href="https://github.com/debpalash/VoiceStudio/releases/latest">İndir</a> ·
+    <a href="https://github.com/Solaricks/VoiceStudio/releases/latest">İndir</a> ·
     <a href="#get-started">Başlarken</a> ·
     <a href="#documentation">Belgeler</a> ·
     <a href="https://voicestudio.sh/pro?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=project">VoiceStudio Pro</a> ·
@@ -26,8 +26,8 @@
   <!-- README_LANGUAGES_END -->
 
   <p>
-    <a href="https://github.com/debpalash/VoiceStudio/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/debpalash/VoiceStudio/ci.yml?branch=main&amp;style=flat-square&amp;label=build&amp;labelColor=27272a" alt="CI" /></a>
-    <a href="https://github.com/debpalash/VoiceStudio/releases/latest"><img src="https://img.shields.io/github/v/release/debpalash/VoiceStudio?style=flat-square&amp;labelColor=27272a&amp;color=52525b" alt="Son sürüm" /></a>
+    <a href="https://github.com/Solaricks/VoiceStudio/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Solaricks/VoiceStudio/ci.yml?branch=main&amp;style=flat-square&amp;label=build&amp;labelColor=27272a" alt="CI" /></a>
+    <a href="https://github.com/Solaricks/VoiceStudio/releases/latest"><img src="https://img.shields.io/github/v/release/Solaricks/VoiceStudio?style=flat-square&amp;labelColor=27272a&amp;color=52525b" alt="Son sürüm" /></a>
     <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-52525b?style=flat-square&amp;labelColor=27272a" alt="AGPL-3.0" /></a>
     <a href="https://supermetry.com"><img src="https://app.supermetry.com/px/zfjiv7psp4ed.svg?c=VoiceStudio" alt="görüntüleme" /></a>
     <a href="https://discord.gg/bzQavDfVV9"><img src="https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?style=flat-square&amp;logo=discord&amp;logoColor=white" alt="Join Discord" /></a>
@@ -53,7 +53,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/debpalash/VoiceStudio/releases/latest"><img src="https://img.shields.io/badge/%C4%B0ndir-993f61?style=for-the-badge&amp;logo=github&amp;logoColor=ffffff" alt="İndir" height="24" /></a>
+  <a href="https://github.com/Solaricks/VoiceStudio/releases/latest"><img src="https://img.shields.io/badge/%C4%B0ndir-993f61?style=for-the-badge&amp;logo=github&amp;logoColor=ffffff" alt="İndir" height="24" /></a>
   <a href="#get-started"><img src="https://img.shields.io/badge/Ba%C5%9Flarken-27272a?style=for-the-badge" alt="Başlarken" height="24" /></a>
   <a href="https://voicestudio.sh/pro?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=project&amp;utm_content=hero-badge"><img src="https://img.shields.io/badge/VoiceStudio%20Pro-27272a?style=for-the-badge" alt="VoiceStudio Pro" height="24" /></a>
   <a href="https://app.voicestudio.sh/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=project&amp;utm_content=hero-badge"><img src="https://img.shields.io/badge/VoiceStudio%20Cloud-27272a?style=for-the-badge" alt="VoiceStudio Cloud" height="24" /></a>
@@ -173,7 +173,7 @@ brew install --cask debpalash/tap/voicestudio
 
 Mac'iniz için DMG'yi indirin, açın ve VoiceStudio'yu Uygulamalar'a sürükleyin.
 
-[İndir](https://github.com/debpalash/VoiceStudio/releases/latest) · [Kılavuz](../../docs/install/macos.md)
+[İndir](https://github.com/Solaricks/VoiceStudio/releases/latest) · [Kılavuz](../../docs/install/macos.md)
 
 </details>
 
@@ -217,14 +217,14 @@ Deneysel [Windows ROCm kurulumu](../../docs/install/windows-rocm.md), `gfx1030`,
 irm https://voicestudio.sh/install.ps1 | iex
 ```
 
-[Windows yükleyicisini indirin](https://github.com/debpalash/VoiceStudio/releases/latest) · [Kılavuz](../../docs/install/windows.md) · [AMD ROCm](../../docs/install/windows-rocm.md)
+[Windows yükleyicisini indirin](https://github.com/Solaricks/VoiceStudio/releases/latest) · [Kılavuz](../../docs/install/windows.md) · [AMD ROCm](../../docs/install/windows-rocm.md)
 
 <details>
 <summary>ARM'de Windows · deneysel</summary>
 
 Yerel uygulama kullanıcı arayüzü; x64 Python arka ucu CPU'da emülasyon altında çalışır.
 
-[İndir](https://github.com/debpalash/VoiceStudio/releases/latest) · [Kılavuz](../../docs/install/windows.md)
+[İndir](https://github.com/Solaricks/VoiceStudio/releases/latest) · [Kılavuz](../../docs/install/windows.md)
 
 </details>
 
@@ -283,7 +283,7 @@ sudo pacman -U ./voicestudio-bin-*.pkg.tar.zst
 
 `.deb`'yu geçerli klasöre indirin ve yükleyin:
 
-[İndir](https://github.com/debpalash/VoiceStudio/releases/latest)
+[İndir](https://github.com/Solaricks/VoiceStudio/releases/latest)
 
 ```sh
 sudo apt install ./VoiceStudio-*-linux-x64.deb
@@ -315,7 +315,7 @@ sudo snap connect voicestudio:audio-record
 
 AppImage'ı mevcut klasöre indirin ve başlatın:
 
-[İndir](https://github.com/debpalash/VoiceStudio/releases/latest)
+[İndir](https://github.com/Solaricks/VoiceStudio/releases/latest)
 
 ```sh
 chmod +x VoiceStudio-*-linux-x64.AppImage
@@ -330,7 +330,7 @@ chmod +x VoiceStudio-*-linux-x64.AppImage
 Havuzun FHS geliştirme ortamına girin ve ardından kaynaktan çalıştırın:
 
 ```sh
-git clone https://github.com/debpalash/VoiceStudio.git
+git clone https://github.com/Solaricks/VoiceStudio.git
 cd VoiceStudio
 nix develop .#fhs
 bun run dev
@@ -355,7 +355,7 @@ bun run dev
 
 Kararlı konteyner imajları · CPU · NVIDIA CUDA · AMD ROCm.
 
-<a href="https://github.com/debpalash/VoiceStudio/pkgs/container/voicestudio"><img src="https://img.shields.io/badge/GHCR-27272a?style=flat-square&amp;logo=github&amp;logoColor=ffffff" alt="GHCR" height="20" /></a>
+<a href="https://github.com/Solaricks/VoiceStudio/pkgs/container/voicestudio"><img src="https://img.shields.io/badge/GHCR-27272a?style=flat-square&amp;logo=github&amp;logoColor=ffffff" alt="GHCR" height="20" /></a>
 
 **CPU üzerinde yerel olarak çalıştır (Bash)**
 
@@ -366,7 +366,7 @@ docker run -d --name omnivoice \
   -e OMNIVOICE_API_KEY \
   -e OMNIVOICE_DATA_DIR=/app/omnivoice_data \
   -v omnivoice-data:/app/omnivoice_data \
-  ghcr.io/debpalash/voicestudio:stable
+  ghcr.io/solaricks/voicestudio:stable
 printf 'API key: %s\n' "$OMNIVOICE_API_KEY"
 ```
 
@@ -389,7 +389,7 @@ http://localhost:3900'yu açın ve aşağıda yazılı olan API anahtarını kul
 
 Android 10+ · Önizleme · Cihazda, model indirildikten sonra çevrimdışı.
 
-[APK'yı İndir](https://github.com/debpalash/VoiceStudio/releases/latest) · [Kılavuz](../../docs/mobile.md#install)
+[APK'yı İndir](https://github.com/Solaricks/VoiceStudio/releases/latest) · [Kılavuz](../../docs/mobile.md#install)
 
 <details>
 <summary>F-Droid · VoiceStudio deposu</summary>
@@ -397,7 +397,7 @@ Android 10+ · Önizleme · Cihazda, model indirildikten sonra çevrimdışı.
 Bu depoyu F-Droid uyumlu bir istemciye ekleyin; Kılavuzdaki parmak izini doğrulayın.
 
 ```text
-https://debpalash.github.io/VoiceStudio/fdroid/repo
+https://solaricks.github.io/VoiceStudio/fdroid/repo
 ```
 
 [Kılavuz](../../store/fdroid/README.md)
@@ -410,10 +410,10 @@ https://debpalash.github.io/VoiceStudio/fdroid/repo
 Bu kaynağı Obtainium'a ekleyin veya sağlanan yapılandırmayı içe aktarın.
 
 ```text
-https://github.com/debpalash/VoiceStudio
+https://github.com/Solaricks/VoiceStudio
 ```
 
-[Yapılandırmayı içe aktar](https://debpalash.github.io/VoiceStudio/obtainium.json)
+[Yapılandırmayı içe aktar](https://solaricks.github.io/VoiceStudio/obtainium.json)
 
 </details>
 
@@ -441,13 +441,13 @@ iOS / iPadOS 17+ · Önizleme · Cihazda, model indirildikten sonra çevrimdış
 
 IPA'yı indirin ve imzalama ve yan yükleme talimatlarını izleyin.
 
-[İndir](https://github.com/debpalash/VoiceStudio/releases/latest) · [Kılavuz](../../docs/mobile.md#install)
+[İndir](https://github.com/Solaricks/VoiceStudio/releases/latest) · [Kılavuz](../../docs/mobile.md#install)
 
 </blockquote>
 
 </details>
 
-Masaüstü ve telefon kurulum programları [en son sürümde](https://github.com/debpalash/VoiceStudio/releases/latest); Docker görüntüleri GHCR'den gelir. GPU'nuz yok mu? Uygulama CPU'da tamamen kullanılabilir, ancak daha yavaştır. Yerel GGUF motorları ayrıca Vulkan'ı AMD, Intel ve NVIDIA GPU'larda da kullanabilir; OmniVoice GGUF, Windows ve Linux'ta GPU'sunu ve model boyutunu otomatik olarak seçer ([OmniVoice](../../docs/engines/omnivoice-gguf.md#vulkan-acceleration), [CosyVoice](../../docs/engines/cosyvoice-gguf.md)). Motor ve donanıma göre hız: [performans](../../docs/performance.md).
+Masaüstü ve telefon kurulum programları [en son sürümde](https://github.com/Solaricks/VoiceStudio/releases/latest); Docker görüntüleri GHCR'den gelir. GPU'nuz yok mu? Uygulama CPU'da tamamen kullanılabilir, ancak daha yavaştır. Yerel GGUF motorları ayrıca Vulkan'ı AMD, Intel ve NVIDIA GPU'larda da kullanabilir; OmniVoice GGUF, Windows ve Linux'ta GPU'sunu ve model boyutunu otomatik olarak seçer ([OmniVoice](../../docs/engines/omnivoice-gguf.md#vulkan-acceleration), [CosyVoice](../../docs/engines/cosyvoice-gguf.md)). Motor ve donanıma göre hız: [performans](../../docs/performance.md).
 
 
 <a id="get-started"></a>
@@ -465,12 +465,12 @@ curl -fsSL https://voicestudio.sh/install | sh -s -- --main            # build c
 curl -fsSL https://voicestudio.sh/install | sh -s -- --uninstall       # remove the app, keep your data
 ```
 
-`voicestudio.sh`'ya erişilemiyorsa betiği doğrudan depodan çalıştırın: `curl -fsSL https://raw.githubusercontent.com/debpalash/VoiceStudio/main/scripts/install.sh | sh`. Önkoşullar ve davranış: [kurulum kılavuzu](../../docs/install/script.md).
+`voicestudio.sh`'ya erişilemiyorsa betiği doğrudan depodan çalıştırın: `curl -fsSL https://raw.githubusercontent.com/Solaricks/VoiceStudio/main/scripts/install.sh | sh`. Önkoşullar ve davranış: [kurulum kılavuzu](../../docs/install/script.md).
 
 **Kaynaktan**
 
 ```bash
-git clone https://github.com/debpalash/VoiceStudio.git
+git clone https://github.com/Solaricks/VoiceStudio.git
 cd VoiceStudio
 bun run dev
 ```
@@ -483,7 +483,7 @@ Bkz. [Electron kurulumu](../../electron/README.md).
 
 ```text
 Install the VoiceStudio app on this device and verify it works, following
-https://github.com/debpalash/VoiceStudio/blob/main/docs/install/agent.md
+https://github.com/Solaricks/VoiceStudio/blob/main/docs/install/agent.md
 ```
 
 0.5.3 veya daha eski bir sürümden (Tauri uygulaması) yükseltme mi yapıyorsunuz? [Yeni uygulamayı ayrı olarak yükleyin](../../docs/electron-migration.md).
@@ -505,7 +505,7 @@ https://github.com/debpalash/VoiceStudio/blob/main/docs/install/agent.md
 | Telefon uygulamaları | [iOS ve Android](../../docs/mobile.md) |
 | Geliştirme | [Katkıda bulunuyor](../../.github/CONTRIBUTING.md) ([CLA'yı imzalayın](../../.github/CONTRIBUTING.md#contribution-licensing) ilk PR'ınızdan önce) · [Değişiklik günlüğü](../../CHANGELOG.md) · [Kod imzalama politikası](../code-signing-policy.md) |
 
-Ajan becerileri: `npx skills add debpalash/VoiceStudio` (ses çalışmaları için **voicestudio**, depo bakımı için **voicestudio-maintainer**).
+Ajan becerileri: `npx skills add Solaricks/VoiceStudio` (ses çalışmaları için **voicestudio**, depo bakımı için **voicestudio-maintainer**).
 
 <a id="sponsors"></a>
 
@@ -522,7 +522,7 @@ VoiceStudio ücretsizdir ve ücretli bir bulut hizmetine dayanmaz. Sponsorlar; b
 Sponsorluk soruları için [sponsor@voicestudio.sh](mailto:sponsor@voicestudio.sh) ile iletişime geçin.
 
 <a href="https://github.com/sponsors/debpalash"><img src="https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-ea4aaa?logo=githubsponsors&logoColor=white" alt="GitHub Sponsors üzerinden sponsor olun" /></a>
-[Ko-fi](https://ko-fi.com/debpalash) · [PayPal](https://paypal.me/palashCoder) · [Kademeler ve avantajlar](../../SPONSORS.md) · [Logonuzu listeleyin](https://github.com/debpalash/VoiceStudio/issues/new?template=sponsor.yml)
+[Ko-fi](https://ko-fi.com/debpalash) · [PayPal](https://paypal.me/palashCoder) · [Kademeler ve avantajlar](../../SPONSORS.md) · [Logonuzu listeleyin](https://github.com/Solaricks/VoiceStudio/issues/new?template=sponsor.yml)
 
 <a id="other-projects"></a>
 
@@ -557,7 +557,7 @@ Daha fazla proje: [debpalash](https://github.com/debpalash?tab=repositories) · 
 
 <a href="https://github.com/kevin9327"><img src="https://github.com/kevin9327.png?size=96" width="44" height="44" alt="@kevin9327" title="@kevin9327"></a> <a href="https://github.com/jaketame"><img src="https://github.com/jaketame.png?size=96" width="44" height="44" alt="@jaketame" title="@jaketame"></a> <a href="https://github.com/psiberfunk"><img src="https://github.com/psiberfunk.png?size=96" width="44" height="44" alt="@psiberfunk" title="@psiberfunk"></a> <a href="https://github.com/rudycelekli"><img src="https://github.com/rudycelekli.png?size=96" width="44" height="44" alt="@rudycelekli" title="@rudycelekli"></a> <a href="https://github.com/paoloantinori"><img src="https://github.com/paoloantinori.png?size=96" width="44" height="44" alt="@paoloantinori" title="@paoloantinori"></a> <a href="https://github.com/Chang-Jin-Lee"><img src="https://github.com/Chang-Jin-Lee.png?size=96" width="44" height="44" alt="@Chang-Jin-Lee" title="@Chang-Jin-Lee"></a> <a href="https://github.com/swadhinbiswas"><img src="https://github.com/swadhinbiswas.png?size=96" width="44" height="44" alt="@swadhinbiswas" title="@swadhinbiswas"></a> <a href="https://github.com/BichengWang"><img src="https://github.com/BichengWang.png?size=96" width="44" height="44" alt="@BichengWang" title="@BichengWang"></a> <a href="https://github.com/nirmalchatur"><img src="https://github.com/nirmalchatur.png?size=96" width="44" height="44" alt="@nirmalchatur" title="@nirmalchatur"></a> <a href="https://github.com/Shivendra-Coherent"><img src="https://github.com/Shivendra-Coherent.png?size=96" width="44" height="44" alt="@Shivendra-Coherent" title="@Shivendra-Coherent"></a> <a href="https://github.com/marreiradigital"><img src="https://github.com/marreiradigital.png?size=96" width="44" height="44" alt="@marreiradigital" title="@marreiradigital"></a> <a href="https://github.com/nvtoan0201-swe"><img src="https://github.com/nvtoan0201-swe.png?size=96" width="44" height="44" alt="@nvtoan0201-swe" title="@nvtoan0201-swe"></a>
 
-Kod, rapor, çeviri ve fikir gönderen herkese teşekkür ederiz. [Katkıda bulunanların tümü](https://github.com/debpalash/VoiceStudio/graphs/contributors) · [Katkıda bulunun](../../.github/CONTRIBUTING.md)
+Kod, rapor, çeviri ve fikir gönderen herkese teşekkür ederiz. [Katkıda bulunanların tümü](https://github.com/Solaricks/VoiceStudio/graphs/contributors) · [Katkıda bulunun](../../.github/CONTRIBUTING.md)
 
 <a id="license--responsible-use"></a>
 

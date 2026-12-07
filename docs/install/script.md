@@ -3,7 +3,7 @@
 The shell installer supports macOS (Apple Silicon and Intel) and Linux x64.
 On Windows, download the `VoiceStudio-…-win-x64.exe` installer (or
 `…-win-arm64.exe` on a Snapdragon/ARM PC) from
-[Releases](https://github.com/debpalash/VoiceStudio/releases).
+[Releases](https://github.com/Solaricks/VoiceStudio/releases).
 
 Or use PowerShell. Use the `.ps1` URL: the bare `/install` URL is not guaranteed to detect PowerShell and can return the shell script (#2973):
 
@@ -43,7 +43,7 @@ If `voicestudio.sh/install` is unreachable or returns 404, run the same script
 straight from the repository, or clone it and run `scripts/install.sh`:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/debpalash/VoiceStudio/main/scripts/install.sh | sh
+curl -fsSL https://raw.githubusercontent.com/Solaricks/VoiceStudio/main/scripts/install.sh | sh
 ```
 
 Requires curl and `shasum` (included on macOS) or `sha256sum`. The installer

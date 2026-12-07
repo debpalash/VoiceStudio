@@ -1,7 +1,7 @@
 # VoiceStudio Android distribution
 
 The publisher-operated repository for F-Droid clients is
-`https://debpalash.github.io/VoiceStudio/fdroid/repo`. It distributes the unchanged,
+`https://solaricks.github.io/VoiceStudio/fdroid/repo`. It distributes the unchanged,
 release-signed APK from the latest stable GitHub Release. This is separate from
 inclusion in F-Droid.org's main catalogue.
 
@@ -19,8 +19,8 @@ in-place update between differently signed installations.
 
 ## Obtainium
 
-Add `https://github.com/debpalash/VoiceStudio` in Obtainium, or import
-[the generated import file](https://debpalash.github.io/VoiceStudio/obtainium.json).
+Add `https://github.com/Solaricks/VoiceStudio` in Obtainium, or import
+[the generated import file](https://solaricks.github.io/VoiceStudio/obtainium.json).
 The repository's landing page also has
 an import link. Obtainium follows published APK releases, not CI artifacts or
 unreleased commits on `main`. Prereleases are an explicit client choice.

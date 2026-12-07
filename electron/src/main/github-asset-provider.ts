@@ -18,7 +18,7 @@ const { GenericProvider } = genericProviderModule;
  * it kept working while `github.com/.../releases/download/...` returned 502/504.
  */
 export const RELEASE_ASSET_API =
-  'https://api.github.com/repos/debpalash/VoiceStudio/releases/assets';
+  'https://api.github.com/repos/Solaricks/VoiceStudio/releases/assets';
 
 /** Release asset name -> GitHub asset id. */
 export type ReleaseAssets = Record<string, number>;

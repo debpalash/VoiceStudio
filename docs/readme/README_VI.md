@@ -4,14 +4,14 @@
     <a href="https://trendshift.io/repositories/28176?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-28176" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/28176" alt="Huy hiệu Trendshift cho biết thứ hạng của VoiceStudio trong các dự án đang thịnh hành." width="220" height="48" /></a>
   </p>
   <p>
-    <strong>🎉 <a href="https://github.com/debpalash/VoiceStudio/stargazers">100.000 sao trên GitHub — cảm ơn bạn!</a></strong>
+    <strong>🎉 <a href="https://github.com/Solaricks/VoiceStudio/stargazers">100.000 sao trên GitHub — cảm ơn bạn!</a></strong>
   </p>
   <h2>Phòng thu giọng nói AI. Ngay trên thiết bị của bạn.</h2>
   <h3>Nhân bản và thiết kế giọng nói, lồng tiếng, đọc chính tả, chuyển giọng nói thành văn bản và tạo lời thuyết minh bằng 646 ngôn ngữ.</h3>
   <p>Chạy trên máy tính xách tay, máy tính để bàn, máy chủ, điện thoại, máy tính bảng và nhiều thiết bị khác</p>
   <p>
     <a href="https://voicestudio.sh/?utm_source=github&utm_medium=readme&utm_campaign=project">Trang web</a> ·
-    <a href="https://github.com/debpalash/VoiceStudio/releases/latest">Tải xuống</a> ·
+    <a href="https://github.com/Solaricks/VoiceStudio/releases/latest">Tải xuống</a> ·
     <a href="#get-started">Bắt đầu</a> ·
     <a href="#documentation">Tài liệu</a> ·
     <a href="https://voicestudio.sh/pro?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=project">VoiceStudio Pro</a> ·
@@ -26,8 +26,8 @@
   <!-- README_LANGUAGES_END -->
 
   <p>
-    <a href="https://github.com/debpalash/VoiceStudio/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/debpalash/VoiceStudio/ci.yml?branch=main&amp;style=flat-square&amp;label=build&amp;labelColor=27272a" alt="CI" /></a>
-    <a href="https://github.com/debpalash/VoiceStudio/releases/latest"><img src="https://img.shields.io/github/v/release/debpalash/VoiceStudio?style=flat-square&amp;labelColor=27272a&amp;color=52525b" alt="Phiên bản mới nhất" /></a>
+    <a href="https://github.com/Solaricks/VoiceStudio/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Solaricks/VoiceStudio/ci.yml?branch=main&amp;style=flat-square&amp;label=build&amp;labelColor=27272a" alt="CI" /></a>
+    <a href="https://github.com/Solaricks/VoiceStudio/releases/latest"><img src="https://img.shields.io/github/v/release/Solaricks/VoiceStudio?style=flat-square&amp;labelColor=27272a&amp;color=52525b" alt="Phiên bản mới nhất" /></a>
     <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-52525b?style=flat-square&amp;labelColor=27272a" alt="AGPL-3.0" /></a>
     <a href="https://supermetry.com"><img src="https://app.supermetry.com/px/zfjiv7psp4ed.svg?c=VoiceStudio" alt="lượt xem" /></a>
     <a href="https://discord.gg/bzQavDfVV9"><img src="https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?style=flat-square&amp;logo=discord&amp;logoColor=white" alt="Join Discord" /></a>
@@ -53,7 +53,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/debpalash/VoiceStudio/releases/latest"><img src="https://img.shields.io/badge/T%E1%BA%A3i%20xu%E1%BB%91ng-993f61?style=for-the-badge&amp;logo=github&amp;logoColor=ffffff" alt="Tải xuống" height="24" /></a>
+  <a href="https://github.com/Solaricks/VoiceStudio/releases/latest"><img src="https://img.shields.io/badge/T%E1%BA%A3i%20xu%E1%BB%91ng-993f61?style=for-the-badge&amp;logo=github&amp;logoColor=ffffff" alt="Tải xuống" height="24" /></a>
   <a href="#get-started"><img src="https://img.shields.io/badge/B%E1%BA%AFt%20%C4%91%E1%BA%A7u-27272a?style=for-the-badge" alt="Bắt đầu" height="24" /></a>
   <a href="https://voicestudio.sh/pro?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=project&amp;utm_content=hero-badge"><img src="https://img.shields.io/badge/VoiceStudio%20Pro-27272a?style=for-the-badge" alt="VoiceStudio Pro" height="24" /></a>
   <a href="https://app.voicestudio.sh/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=project&amp;utm_content=hero-badge"><img src="https://img.shields.io/badge/VoiceStudio%20Cloud-27272a?style=for-the-badge" alt="VoiceStudio Cloud" height="24" /></a>
@@ -173,7 +173,7 @@ brew install --cask debpalash/tap/voicestudio
 
 Tải tệp DMG cho máy Mac, mở tệp và kéo VoiceStudio vào thư mục Ứng dụng (Applications).
 
-[Tải xuống](https://github.com/debpalash/VoiceStudio/releases/latest) · [Hướng dẫn](../../docs/install/macos.md)
+[Tải xuống](https://github.com/Solaricks/VoiceStudio/releases/latest) · [Hướng dẫn](../../docs/install/macos.md)
 
 </details>
 
@@ -217,14 +217,14 @@ Giao diện ứng dụng chạy được trên máy Mac Intel; hãy kết nối 
 irm https://voicestudio.sh/install.ps1 | iex
 ```
 
-[Tải xuống trình cài đặt Windows](https://github.com/debpalash/VoiceStudio/releases/latest) · [Hướng dẫn](../../docs/install/windows.md) · [AMD ROCm](../../docs/install/windows-rocm.md)
+[Tải xuống trình cài đặt Windows](https://github.com/Solaricks/VoiceStudio/releases/latest) · [Hướng dẫn](../../docs/install/windows.md) · [AMD ROCm](../../docs/install/windows-rocm.md)
 
 <details>
 <summary>Windows trên ARM · thử nghiệm</summary>
 
 Giao diện ứng dụng chạy gốc; backend Python x64 được giả lập trên CPU.
 
-[Tải xuống](https://github.com/debpalash/VoiceStudio/releases/latest) · [Hướng dẫn](../../docs/install/windows.md)
+[Tải xuống](https://github.com/Solaricks/VoiceStudio/releases/latest) · [Hướng dẫn](../../docs/install/windows.md)
 
 </details>
 
@@ -283,7 +283,7 @@ sudo pacman -U ./voicestudio-bin-*.pkg.tar.zst
 
 Tải `.deb` vào thư mục hiện tại, sau đó cài đặt nó:
 
-[Tải xuống](https://github.com/debpalash/VoiceStudio/releases/latest)
+[Tải xuống](https://github.com/Solaricks/VoiceStudio/releases/latest)
 
 ```sh
 sudo apt install ./VoiceStudio-*-linux-x64.deb
@@ -315,7 +315,7 @@ sudo snap connect voicestudio:audio-record
 
 Tải AppImage vào thư mục hiện tại, sau đó khởi chạy nó:
 
-[Tải xuống](https://github.com/debpalash/VoiceStudio/releases/latest)
+[Tải xuống](https://github.com/Solaricks/VoiceStudio/releases/latest)
 
 ```sh
 chmod +x VoiceStudio-*-linux-x64.AppImage
@@ -330,7 +330,7 @@ chmod +x VoiceStudio-*-linux-x64.AppImage
 Nhập môi trường phát triển FHS của kho lưu trữ, sau đó chạy từ nguồn:
 
 ```sh
-git clone https://github.com/debpalash/VoiceStudio.git
+git clone https://github.com/Solaricks/VoiceStudio.git
 cd VoiceStudio
 nix develop .#fhs
 bun run dev
@@ -355,7 +355,7 @@ bun run dev
 
 Image container ổn định · CPU · NVIDIA CUDA · AMD ROCm.
 
-<a href="https://github.com/debpalash/VoiceStudio/pkgs/container/voicestudio"><img src="https://img.shields.io/badge/GHCR-27272a?style=flat-square&amp;logo=github&amp;logoColor=ffffff" alt="GHCR" height="20" /></a>
+<a href="https://github.com/Solaricks/VoiceStudio/pkgs/container/voicestudio"><img src="https://img.shields.io/badge/GHCR-27272a?style=flat-square&amp;logo=github&amp;logoColor=ffffff" alt="GHCR" height="20" /></a>
 
 **Chạy cục bộ trên CPU (Bash)**
 
@@ -366,7 +366,7 @@ docker run -d --name omnivoice \
   -e OMNIVOICE_API_KEY \
   -e OMNIVOICE_DATA_DIR=/app/omnivoice_data \
   -v omnivoice-data:/app/omnivoice_data \
-  ghcr.io/debpalash/voicestudio:stable
+  ghcr.io/solaricks/voicestudio:stable
 printf 'API key: %s\n' "$OMNIVOICE_API_KEY"
 ```
 
@@ -389,7 +389,7 @@ Mở http://localhost:3900 và sử dụng khóa API được in bên dưới.
 
 Android 10+ · Xem trước · Trên thiết bị, ngoại tuyến sau khi tải xuống mô hình.
 
-[Tải xuống APK](https://github.com/debpalash/VoiceStudio/releases/latest) · [Hướng dẫn](../../docs/mobile.md#install)
+[Tải xuống APK](https://github.com/Solaricks/VoiceStudio/releases/latest) · [Hướng dẫn](../../docs/mobile.md#install)
 
 <details>
 <summary>F-Droid · Kho lưu trữ VoiceStudio</summary>
@@ -397,7 +397,7 @@ Android 10+ · Xem trước · Trên thiết bị, ngoại tuyến sau khi tải
 Thêm kho này vào ứng dụng tương thích với F-Droid; kiểm tra dấu vân tay của khóa ký theo hướng dẫn.
 
 ```text
-https://debpalash.github.io/VoiceStudio/fdroid/repo
+https://solaricks.github.io/VoiceStudio/fdroid/repo
 ```
 
 [Hướng dẫn](../../store/fdroid/README.md)
@@ -410,10 +410,10 @@ https://debpalash.github.io/VoiceStudio/fdroid/repo
 Thêm nguồn này vào Obtainium hoặc nhập cấu hình được cung cấp.
 
 ```text
-https://github.com/debpalash/VoiceStudio
+https://github.com/Solaricks/VoiceStudio
 ```
 
-[Nhập cấu hình](https://debpalash.github.io/VoiceStudio/obtainium.json)
+[Nhập cấu hình](https://solaricks.github.io/VoiceStudio/obtainium.json)
 
 </details>
 
@@ -441,13 +441,13 @@ iOS / iPadOS 17+ · Xem trước · Trên thiết bị, ngoại tuyến sau khi 
 
 Tải tệp IPA rồi làm theo hướng dẫn ký và cài đặt ngoài App Store.
 
-[Tải xuống](https://github.com/debpalash/VoiceStudio/releases/latest) · [Hướng dẫn](../../docs/mobile.md#install)
+[Tải xuống](https://github.com/Solaricks/VoiceStudio/releases/latest) · [Hướng dẫn](../../docs/mobile.md#install)
 
 </blockquote>
 
 </details>
 
-Trình cài đặt cho máy tính và điện thoại có trong [bản phát hành mới nhất](https://github.com/debpalash/VoiceStudio/releases/latest); image Docker được cung cấp qua GHCR. Không có GPU? Bạn vẫn dùng đầy đủ tính năng bằng CPU, chỉ chậm hơn. Các công cụ GGUF gốc cũng hỗ trợ Vulkan trên GPU của AMD, Intel và NVIDIA; OmniVoice GGUF tự chọn GPU và kích thước mô hình trên Windows và Linux ([OmniVoice](../../docs/engines/omnivoice-gguf.md#vulkan-acceleration), [CosyVoice](../../docs/engines/cosyvoice-gguf.md)). Xem tốc độ theo công cụ và phần cứng tại [hiệu năng](../../docs/performance.md).
+Trình cài đặt cho máy tính và điện thoại có trong [bản phát hành mới nhất](https://github.com/Solaricks/VoiceStudio/releases/latest); image Docker được cung cấp qua GHCR. Không có GPU? Bạn vẫn dùng đầy đủ tính năng bằng CPU, chỉ chậm hơn. Các công cụ GGUF gốc cũng hỗ trợ Vulkan trên GPU của AMD, Intel và NVIDIA; OmniVoice GGUF tự chọn GPU và kích thước mô hình trên Windows và Linux ([OmniVoice](../../docs/engines/omnivoice-gguf.md#vulkan-acceleration), [CosyVoice](../../docs/engines/cosyvoice-gguf.md)). Xem tốc độ theo công cụ và phần cứng tại [hiệu năng](../../docs/performance.md).
 
 
 <a id="get-started"></a>
@@ -465,12 +465,12 @@ curl -fsSL https://voicestudio.sh/install | sh -s -- --main            # build c
 curl -fsSL https://voicestudio.sh/install | sh -s -- --uninstall       # remove the app, keep your data
 ```
 
-Nếu không thể truy cập `voicestudio.sh`, hãy chạy tập lệnh trực tiếp từ kho lưu trữ: `curl -fsSL https://raw.githubusercontent.com/debpalash/VoiceStudio/main/scripts/install.sh | sh`. Điều kiện tiên quyết và hành vi: [hướng dẫn cài đặt](../../docs/install/script.md).
+Nếu không thể truy cập `voicestudio.sh`, hãy chạy tập lệnh trực tiếp từ kho lưu trữ: `curl -fsSL https://raw.githubusercontent.com/Solaricks/VoiceStudio/main/scripts/install.sh | sh`. Điều kiện tiên quyết và hành vi: [hướng dẫn cài đặt](../../docs/install/script.md).
 
 **Từ mã nguồn**
 
 ```bash
-git clone https://github.com/debpalash/VoiceStudio.git
+git clone https://github.com/Solaricks/VoiceStudio.git
 cd VoiceStudio
 bun run dev
 ```
@@ -483,7 +483,7 @@ Xem [Thiết lập Electron](../../electron/README.md).
 
 ```text
 Install the VoiceStudio app on this device and verify it works, following
-https://github.com/debpalash/VoiceStudio/blob/main/docs/install/agent.md
+https://github.com/Solaricks/VoiceStudio/blob/main/docs/install/agent.md
 ```
 
 Nâng cấp từ phiên bản 0.5.3 trở xuống (ứng dụng Tauri)? [Cài riêng ứng dụng mới](../../docs/electron-migration.md).
@@ -505,7 +505,7 @@ Nâng cấp từ phiên bản 0.5.3 trở xuống (ứng dụng Tauri)? [Cài ri
 | Ứng dụng điện thoại | [iOS và Android](../../docs/mobile.md) |
 | Phát triển | [Đóng góp](../../.github/CONTRIBUTING.md) ([ký CLA](../../.github/CONTRIBUTING.md#contribution-licensing) trước PR đầu tiên) · [Nhật ký thay đổi](../../CHANGELOG.md) · [Chính sách ký mã](../code-signing-policy.md) |
 
-Kỹ năng cho trợ lý lập trình: `npx skills add debpalash/VoiceStudio` (**voicestudio** cho công việc âm thanh, **voicestudio-maintainer** cho kho mã).
+Kỹ năng cho trợ lý lập trình: `npx skills add Solaricks/VoiceStudio` (**voicestudio** cho công việc âm thanh, **voicestudio-maintainer** cho kho mã).
 
 <a id="sponsors"></a>
 
@@ -522,7 +522,7 @@ VoiceStudio miễn phí và không phụ thuộc vào dịch vụ đám mây tr�
 Nếu có thắc mắc về tài trợ, hãy liên hệ [sponsor@voicestudio.sh](mailto:sponsor@voicestudio.sh).
 
 <a href="https://github.com/sponsors/debpalash"><img src="https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-ea4aaa?logo=githubsponsors&logoColor=white" alt="Tài trợ qua GitHub Sponsors" /></a>
-[Ko-fi](https://ko-fi.com/debpalash) · [PayPal](https://paypal.me/palashCoder) · [Cấp bậc và lợi ích](../../SPONSORS.md) · [Đưa logo của bạn vào danh sách](https://github.com/debpalash/VoiceStudio/issues/new?template=sponsor.yml)
+[Ko-fi](https://ko-fi.com/debpalash) · [PayPal](https://paypal.me/palashCoder) · [Cấp bậc và lợi ích](../../SPONSORS.md) · [Đưa logo của bạn vào danh sách](https://github.com/Solaricks/VoiceStudio/issues/new?template=sponsor.yml)
 
 <a id="other-projects"></a>
 
@@ -557,7 +557,7 @@ Dự án khác: [debpalash](https://github.com/debpalash?tab=repositories) · [v
 
 <a href="https://github.com/kevin9327"><img src="https://github.com/kevin9327.png?size=96" width="44" height="44" alt="@kevin9327" title="@kevin9327"></a> <a href="https://github.com/jaketame"><img src="https://github.com/jaketame.png?size=96" width="44" height="44" alt="@jaketame" title="@jaketame"></a> <a href="https://github.com/psiberfunk"><img src="https://github.com/psiberfunk.png?size=96" width="44" height="44" alt="@psiberfunk" title="@psiberfunk"></a> <a href="https://github.com/rudycelekli"><img src="https://github.com/rudycelekli.png?size=96" width="44" height="44" alt="@rudycelekli" title="@rudycelekli"></a> <a href="https://github.com/paoloantinori"><img src="https://github.com/paoloantinori.png?size=96" width="44" height="44" alt="@paoloantinori" title="@paoloantinori"></a> <a href="https://github.com/Chang-Jin-Lee"><img src="https://github.com/Chang-Jin-Lee.png?size=96" width="44" height="44" alt="@Chang-Jin-Lee" title="@Chang-Jin-Lee"></a> <a href="https://github.com/swadhinbiswas"><img src="https://github.com/swadhinbiswas.png?size=96" width="44" height="44" alt="@swadhinbiswas" title="@swadhinbiswas"></a> <a href="https://github.com/BichengWang"><img src="https://github.com/BichengWang.png?size=96" width="44" height="44" alt="@BichengWang" title="@BichengWang"></a> <a href="https://github.com/nirmalchatur"><img src="https://github.com/nirmalchatur.png?size=96" width="44" height="44" alt="@nirmalchatur" title="@nirmalchatur"></a> <a href="https://github.com/Shivendra-Coherent"><img src="https://github.com/Shivendra-Coherent.png?size=96" width="44" height="44" alt="@Shivendra-Coherent" title="@Shivendra-Coherent"></a> <a href="https://github.com/marreiradigital"><img src="https://github.com/marreiradigital.png?size=96" width="44" height="44" alt="@marreiradigital" title="@marreiradigital"></a> <a href="https://github.com/nvtoan0201-swe"><img src="https://github.com/nvtoan0201-swe.png?size=96" width="44" height="44" alt="@nvtoan0201-swe" title="@nvtoan0201-swe"></a>
 
-Cảm ơn tất cả những người đã gửi mã, báo cáo, bản dịch và ý tưởng. [Tất cả những người đóng góp](https://github.com/debpalash/VoiceStudio/graphs/contributors) · [Đóng góp](../../.github/CONTRIBUTING.md)
+Cảm ơn tất cả những người đã gửi mã, báo cáo, bản dịch và ý tưởng. [Tất cả những người đóng góp](https://github.com/Solaricks/VoiceStudio/graphs/contributors) · [Đóng góp](../../.github/CONTRIBUTING.md)
 
 <a id="license--responsible-use"></a>
 

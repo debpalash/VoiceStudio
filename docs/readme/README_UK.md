@@ -4,14 +4,14 @@
     <a href="https://trendshift.io/repositories/28176?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-28176" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/28176" alt="Значок Trendshift показує місце VoiceStudio серед популярних репозиторіїв." width="220" height="48" /></a>
   </p>
   <p>
-    <strong>🎉 <a href="https://github.com/debpalash/VoiceStudio/stargazers">100 000 зірок на GitHub — дякуємо!</a></strong>
+    <strong>🎉 <a href="https://github.com/Solaricks/VoiceStudio/stargazers">100 000 зірок на GitHub — дякуємо!</a></strong>
   </p>
   <h2>Студія голосу зі ШІ. На вашому пристрої.</h2>
   <h3>Клонуйте й створюйте голоси, дублюйте, диктуйте, транскрибуйте та озвучуйте 646 мовами.</h3>
   <p>Працює на вашому ноутбуці, настільному комп’ютері, серверах, телефоні, планшетах тощо</p>
   <p>
     <a href="https://voicestudio.sh/?utm_source=github&utm_medium=readme&utm_campaign=project">Вебсайт</a> ·
-    <a href="https://github.com/debpalash/VoiceStudio/releases/latest">Завантажити</a> ·
+    <a href="https://github.com/Solaricks/VoiceStudio/releases/latest">Завантажити</a> ·
     <a href="#get-started">Початок роботи</a> ·
     <a href="#documentation">Документація</a> ·
     <a href="https://voicestudio.sh/pro?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=project">VoiceStudio Pro</a> ·
@@ -26,8 +26,8 @@
   <!-- README_LANGUAGES_END -->
 
   <p>
-    <a href="https://github.com/debpalash/VoiceStudio/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/debpalash/VoiceStudio/ci.yml?branch=main&amp;style=flat-square&amp;label=build&amp;labelColor=27272a" alt="CI" /></a>
-    <a href="https://github.com/debpalash/VoiceStudio/releases/latest"><img src="https://img.shields.io/github/v/release/debpalash/VoiceStudio?style=flat-square&amp;labelColor=27272a&amp;color=52525b" alt="Останній випуск" /></a>
+    <a href="https://github.com/Solaricks/VoiceStudio/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Solaricks/VoiceStudio/ci.yml?branch=main&amp;style=flat-square&amp;label=build&amp;labelColor=27272a" alt="CI" /></a>
+    <a href="https://github.com/Solaricks/VoiceStudio/releases/latest"><img src="https://img.shields.io/github/v/release/Solaricks/VoiceStudio?style=flat-square&amp;labelColor=27272a&amp;color=52525b" alt="Останній випуск" /></a>
     <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-52525b?style=flat-square&amp;labelColor=27272a" alt="AGPL-3.0" /></a>
     <a href="https://supermetry.com"><img src="https://app.supermetry.com/px/zfjiv7psp4ed.svg?c=VoiceStudio" alt="перегляди" /></a>
     <a href="https://discord.gg/bzQavDfVV9"><img src="https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?style=flat-square&amp;logo=discord&amp;logoColor=white" alt="Join Discord" /></a>
@@ -53,7 +53,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/debpalash/VoiceStudio/releases/latest"><img src="https://img.shields.io/badge/%D0%97%D0%B0%D0%B2%D0%B0%D0%BD%D1%82%D0%B0%D0%B6%D0%B8%D1%82%D0%B8-993f61?style=for-the-badge&amp;logo=github&amp;logoColor=ffffff" alt="Завантажити" height="24" /></a>
+  <a href="https://github.com/Solaricks/VoiceStudio/releases/latest"><img src="https://img.shields.io/badge/%D0%97%D0%B0%D0%B2%D0%B0%D0%BD%D1%82%D0%B0%D0%B6%D0%B8%D1%82%D0%B8-993f61?style=for-the-badge&amp;logo=github&amp;logoColor=ffffff" alt="Завантажити" height="24" /></a>
   <a href="#get-started"><img src="https://img.shields.io/badge/%D0%9F%D0%BE%D1%87%D0%B0%D1%82%D0%BE%D0%BA%20%D1%80%D0%BE%D0%B1%D0%BE%D1%82%D0%B8-27272a?style=for-the-badge" alt="Початок роботи" height="24" /></a>
   <a href="https://voicestudio.sh/pro?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=project&amp;utm_content=hero-badge"><img src="https://img.shields.io/badge/VoiceStudio%20Pro-27272a?style=for-the-badge" alt="VoiceStudio Pro" height="24" /></a>
   <a href="https://app.voicestudio.sh/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=project&amp;utm_content=hero-badge"><img src="https://img.shields.io/badge/VoiceStudio%20Cloud-27272a?style=for-the-badge" alt="VoiceStudio Cloud" height="24" /></a>
@@ -173,7 +173,7 @@ brew install --cask debpalash/tap/voicestudio
 
 Завантажте DMG для свого Mac, відкрийте його й перетягніть VoiceStudio до папки «Програми» (Applications).
 
-[Завантажити](https://github.com/debpalash/VoiceStudio/releases/latest) · [Посібник](../../docs/install/macos.md)
+[Завантажити](https://github.com/Solaricks/VoiceStudio/releases/latest) · [Посібник](../../docs/install/macos.md)
 
 </details>
 
@@ -217,14 +217,14 @@ curl -fsSL https://voicestudio.sh/install | sh
 irm https://voicestudio.sh/install.ps1 | iex
 ```
 
-[Завантажити програму встановлення Windows](https://github.com/debpalash/VoiceStudio/releases/latest) · [Посібник](../../docs/install/windows.md) · [AMD ROCm](../../docs/install/windows-rocm.md)
+[Завантажити програму встановлення Windows](https://github.com/Solaricks/VoiceStudio/releases/latest) · [Посібник](../../docs/install/windows.md) · [AMD ROCm](../../docs/install/windows-rocm.md)
 
 <details>
 <summary>Windows на ARM · експериментальна</summary>
 
 Власний інтерфейс програми; серверна частина x64 Python працює в режимі емуляції на ЦП.
 
-[Завантажити](https://github.com/debpalash/VoiceStudio/releases/latest) · [Посібник](../../docs/install/windows.md)
+[Завантажити](https://github.com/Solaricks/VoiceStudio/releases/latest) · [Посібник](../../docs/install/windows.md)
 
 </details>
 
@@ -283,7 +283,7 @@ sudo pacman -U ./voicestudio-bin-*.pkg.tar.zst
 
 Завантажте `.deb` у поточну папку, а потім інсталюйте його:
 
-[Завантажити](https://github.com/debpalash/VoiceStudio/releases/latest)
+[Завантажити](https://github.com/Solaricks/VoiceStudio/releases/latest)
 
 ```sh
 sudo apt install ./VoiceStudio-*-linux-x64.deb
@@ -315,7 +315,7 @@ sudo snap connect voicestudio:audio-record
 
 Завантажте AppImage у поточну папку, а потім запустіть його:
 
-[Завантажити](https://github.com/debpalash/VoiceStudio/releases/latest)
+[Завантажити](https://github.com/Solaricks/VoiceStudio/releases/latest)
 
 ```sh
 chmod +x VoiceStudio-*-linux-x64.AppImage
@@ -330,7 +330,7 @@ chmod +x VoiceStudio-*-linux-x64.AppImage
 Увійдіть у середовище розробки FHS сховища, а потім запустіть із джерела:
 
 ```sh
-git clone https://github.com/debpalash/VoiceStudio.git
+git clone https://github.com/Solaricks/VoiceStudio.git
 cd VoiceStudio
 nix develop .#fhs
 bun run dev
@@ -355,7 +355,7 @@ bun run dev
 
 Стабільні образи контейнерів · CPU · NVIDIA CUDA · AMD ROCm.
 
-<a href="https://github.com/debpalash/VoiceStudio/pkgs/container/voicestudio"><img src="https://img.shields.io/badge/GHCR-27272a?style=flat-square&amp;logo=github&amp;logoColor=ffffff" alt="GHCR" height="20" /></a>
+<a href="https://github.com/Solaricks/VoiceStudio/pkgs/container/voicestudio"><img src="https://img.shields.io/badge/GHCR-27272a?style=flat-square&amp;logo=github&amp;logoColor=ffffff" alt="GHCR" height="20" /></a>
 
 **Запуск локально на ЦП (Bash)**
 
@@ -366,7 +366,7 @@ docker run -d --name omnivoice \
   -e OMNIVOICE_API_KEY \
   -e OMNIVOICE_DATA_DIR=/app/omnivoice_data \
   -v omnivoice-data:/app/omnivoice_data \
-  ghcr.io/debpalash/voicestudio:stable
+  ghcr.io/solaricks/voicestudio:stable
 printf 'API key: %s\n' "$OMNIVOICE_API_KEY"
 ```
 
@@ -389,7 +389,7 @@ printf 'API key: %s\n' "$OMNIVOICE_API_KEY"
 
 Android 10+ · Попередній перегляд · На пристрої, офлайн після завантаження моделі.
 
-[Завантажити APK](https://github.com/debpalash/VoiceStudio/releases/latest) · [Посібник](../../docs/mobile.md#install)
+[Завантажити APK](https://github.com/Solaricks/VoiceStudio/releases/latest) · [Посібник](../../docs/mobile.md#install)
 
 <details>
 <summary>F-Droid · Репозиторій VoiceStudio</summary>
@@ -397,7 +397,7 @@ Android 10+ · Попередній перегляд · На пристрої, �
 Додайте цей репозиторій у клієнті, сумісному з F-Droid, і звірте відбиток ключа підпису з наведеним у посібнику.
 
 ```text
-https://debpalash.github.io/VoiceStudio/fdroid/repo
+https://solaricks.github.io/VoiceStudio/fdroid/repo
 ```
 
 [Посібник](../../store/fdroid/README.md)
@@ -410,10 +410,10 @@ https://debpalash.github.io/VoiceStudio/fdroid/repo
 Додайте це джерело в Obtainium або імпортуйте надану конфігурацію.
 
 ```text
-https://github.com/debpalash/VoiceStudio
+https://github.com/Solaricks/VoiceStudio
 ```
 
-[Імпорт конфігурації](https://debpalash.github.io/VoiceStudio/obtainium.json)
+[Імпорт конфігурації](https://solaricks.github.io/VoiceStudio/obtainium.json)
 
 </details>
 
@@ -441,13 +441,13 @@ iOS / iPadOS 17+ · Попередній перегляд · На пристро
 
 Завантажте IPA та дотримуйтесь інструкцій щодо підписання та стороннього завантаження.
 
-[Завантажити](https://github.com/debpalash/VoiceStudio/releases/latest) · [Посібник](../../docs/mobile.md#install)
+[Завантажити](https://github.com/Solaricks/VoiceStudio/releases/latest) · [Посібник](../../docs/mobile.md#install)
 
 </blockquote>
 
 </details>
 
-Інсталятори для комп’ютерів і телефонів доступні в [останньому випуску](https://github.com/debpalash/VoiceStudio/releases/latest); образи Docker надходять із GHCR. Немає GPU? Застосунок повністю працює й на CPU, лише повільніше. Нативні рушії GGUF також підтримують Vulkan на GPU AMD, Intel і NVIDIA; OmniVoice GGUF автоматично вибирає GPU та розмір моделі у Windows і Linux ([OmniVoice](../../docs/engines/omnivoice-gguf.md#vulkan-acceleration), [CosyVoice](../../docs/engines/cosyvoice-gguf.md)). Швидкість для різних рушіїв та обладнання: [продуктивність](../../docs/performance.md).
+Інсталятори для комп’ютерів і телефонів доступні в [останньому випуску](https://github.com/Solaricks/VoiceStudio/releases/latest); образи Docker надходять із GHCR. Немає GPU? Застосунок повністю працює й на CPU, лише повільніше. Нативні рушії GGUF також підтримують Vulkan на GPU AMD, Intel і NVIDIA; OmniVoice GGUF автоматично вибирає GPU та розмір моделі у Windows і Linux ([OmniVoice](../../docs/engines/omnivoice-gguf.md#vulkan-acceleration), [CosyVoice](../../docs/engines/cosyvoice-gguf.md)). Швидкість для різних рушіїв та обладнання: [продуктивність](../../docs/performance.md).
 
 
 <a id="get-started"></a>
@@ -465,12 +465,12 @@ curl -fsSL https://voicestudio.sh/install | sh -s -- --main            # build c
 curl -fsSL https://voicestudio.sh/install | sh -s -- --uninstall       # remove the app, keep your data
 ```
 
-Якщо `voicestudio.sh` недоступний, запустіть сценарій прямо зі сховища: `curl -fsSL https://raw.githubusercontent.com/debpalash/VoiceStudio/main/scripts/install.sh | sh`. Передумови та поведінка: [посібник інсталятора](../../docs/install/script.md).
+Якщо `voicestudio.sh` недоступний, запустіть сценарій прямо зі сховища: `curl -fsSL https://raw.githubusercontent.com/Solaricks/VoiceStudio/main/scripts/install.sh | sh`. Передумови та поведінка: [посібник інсталятора](../../docs/install/script.md).
 
 **З джерела**
 
 ```bash
-git clone https://github.com/debpalash/VoiceStudio.git
+git clone https://github.com/Solaricks/VoiceStudio.git
 cd VoiceStudio
 bun run dev
 ```
@@ -483,7 +483,7 @@ bun run dev
 
 ```text
 Install the VoiceStudio app on this device and verify it works, following
-https://github.com/debpalash/VoiceStudio/blob/main/docs/install/agent.md
+https://github.com/Solaricks/VoiceStudio/blob/main/docs/install/agent.md
 ```
 
 Оновлення з 0.5.3 або старішої версії (програма Tauri)? [Установіть нову програму окремо](../../docs/electron-migration.md).
@@ -505,7 +505,7 @@ https://github.com/debpalash/VoiceStudio/blob/main/docs/install/agent.md
 | Програми для телефону | [iOS та Android](../../docs/mobile.md) |
 | Розробка | [Участь у розробці](../../.github/CONTRIBUTING.md) ([підпишіть CLA](../../.github/CONTRIBUTING.md#contribution-licensing) перед першим PR) · [Журнал змін](../../CHANGELOG.md) · [Політика підпису коду](../code-signing-policy.md) |
 
-Навички агентів: `npx skills add debpalash/VoiceStudio` (**voicestudio** для роботи зі звуком, **voicestudio-maintainer** для репозиторію).
+Навички агентів: `npx skills add Solaricks/VoiceStudio` (**voicestudio** для роботи зі звуком, **voicestudio-maintainer** для репозиторію).
 
 <a id="sponsors"></a>
 
@@ -522,7 +522,7 @@ VoiceStudio безкоштовний і не залежить від платн�
 З питань спонсорства звертайтеся до [sponsor@voicestudio.sh](mailto:sponsor@voicestudio.sh).
 
 <a href="https://github.com/sponsors/debpalash"><img src="https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-ea4aaa?logo=githubsponsors&logoColor=white" alt="Підтримати через GitHub Sponsors" /></a>
-[Ko-fi](https://ko-fi.com/debpalash) · [PayPal](https://paypal.me/palashCoder) · [Рівні та переваги](../../SPONSORS.md) · [Опублікуйте свій логотип](https://github.com/debpalash/VoiceStudio/issues/new?template=sponsor.yml)
+[Ko-fi](https://ko-fi.com/debpalash) · [PayPal](https://paypal.me/palashCoder) · [Рівні та переваги](../../SPONSORS.md) · [Опублікуйте свій логотип](https://github.com/Solaricks/VoiceStudio/issues/new?template=sponsor.yml)
 
 <a id="other-projects"></a>
 
@@ -557,7 +557,7 @@ VoiceStudio безкоштовний і не залежить від платн�
 
 <a href="https://github.com/kevin9327"><img src="https://github.com/kevin9327.png?size=96" width="44" height="44" alt="@kevin9327" title="@kevin9327"></a> <a href="https://github.com/jaketame"><img src="https://github.com/jaketame.png?size=96" width="44" height="44" alt="@jaketame" title="@jaketame"></a> <a href="https://github.com/psiberfunk"><img src="https://github.com/psiberfunk.png?size=96" width="44" height="44" alt="@psiberfunk" title="@psiberfunk"></a> <a href="https://github.com/rudycelekli"><img src="https://github.com/rudycelekli.png?size=96" width="44" height="44" alt="@rudycelekli" title="@rudycelekli"></a> <a href="https://github.com/paoloantinori"><img src="https://github.com/paoloantinori.png?size=96" width="44" height="44" alt="@paoloantinori" title="@paoloantinori"></a> <a href="https://github.com/Chang-Jin-Lee"><img src="https://github.com/Chang-Jin-Lee.png?size=96" width="44" height="44" alt="@Chang-Jin-Lee" title="@Chang-Jin-Lee"></a> <a href="https://github.com/swadhinbiswas"><img src="https://github.com/swadhinbiswas.png?size=96" width="44" height="44" alt="@swadhinbiswas" title="@swadhinbiswas"></a> <a href="https://github.com/BichengWang"><img src="https://github.com/BichengWang.png?size=96" width="44" height="44" alt="@BichengWang" title="@BichengWang"></a> <a href="https://github.com/nirmalchatur"><img src="https://github.com/nirmalchatur.png?size=96" width="44" height="44" alt="@nirmalchatur" title="@nirmalchatur"></a> <a href="https://github.com/Shivendra-Coherent"><img src="https://github.com/Shivendra-Coherent.png?size=96" width="44" height="44" alt="@Shivendra-Coherent" title="@Shivendra-Coherent"></a> <a href="https://github.com/marreiradigital"><img src="https://github.com/marreiradigital.png?size=96" width="44" height="44" alt="@marreiradigital" title="@marreiradigital"></a> <a href="https://github.com/nvtoan0201-swe"><img src="https://github.com/nvtoan0201-swe.png?size=96" width="44" height="44" alt="@nvtoan0201-swe" title="@nvtoan0201-swe"></a>
 
-Дякуємо всім, хто надсилає код, звіти, переклади та ідеї. [Усі учасники](https://github.com/debpalash/VoiceStudio/graphs/contributors) · [Внести внесок](../../.github/CONTRIBUTING.md)
+Дякуємо всім, хто надсилає код, звіти, переклади та ідеї. [Усі учасники](https://github.com/Solaricks/VoiceStudio/graphs/contributors) · [Внести внесок](../../.github/CONTRIBUTING.md)
 
 <a id="license--responsible-use"></a>
 

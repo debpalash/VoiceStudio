@@ -4,14 +4,14 @@
     <a href="https://trendshift.io/repositories/28176?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-28176" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/28176" alt="ट्रेंडशिफ्ट बैज दिखाता है कि वॉयसस्टूडियो ट्रेंडिंग रिपॉजिटरी में कहां रैंक करता है" width="220" height="48" /></a>
   </p>
   <p>
-    <strong>🎉 <a href="https://github.com/debpalash/VoiceStudio/stargazers">GitHub पर 100,000 स्टार — आपका धन्यवाद!</a></strong>
+    <strong>🎉 <a href="https://github.com/Solaricks/VoiceStudio/stargazers">GitHub पर 100,000 स्टार — आपका धन्यवाद!</a></strong>
   </p>
   <h2>एआई वॉइस स्टूडियो। आपके डिवाइस पर।</h2>
   <h3>646 भाषाओं में आवाज़ क्लोन और डिज़ाइन करें, डबिंग करें, बोलकर लिखें, ऑडियो को टेक्स्ट में बदलें और कथावाचन करें।</h3>
   <p>आपके लैपटॉप, डेस्कटॉप, सर्वर, फोन, टैबलेट और अन्य पर चलता है</p>
   <p>
     <a href="https://voicestudio.sh/?utm_source=github&utm_medium=readme&utm_campaign=project">वेबसाइट</a> ·
-    <a href="https://github.com/debpalash/VoiceStudio/releases/latest">डाउनलोड</a> ·
+    <a href="https://github.com/Solaricks/VoiceStudio/releases/latest">डाउनलोड</a> ·
     <a href="#get-started">शुरू करें</a> ·
     <a href="#documentation">दस्तावेज़</a> ·
     <a href="https://voicestudio.sh/pro?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=project">VoiceStudio Pro</a> ·
@@ -26,8 +26,8 @@
   <!-- README_LANGUAGES_END -->
 
   <p>
-    <a href="https://github.com/debpalash/VoiceStudio/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/debpalash/VoiceStudio/ci.yml?branch=main&amp;style=flat-square&amp;label=build&amp;labelColor=27272a" alt="CI" /></a>
-    <a href="https://github.com/debpalash/VoiceStudio/releases/latest"><img src="https://img.shields.io/github/v/release/debpalash/VoiceStudio?style=flat-square&amp;labelColor=27272a&amp;color=52525b" alt="नवीनतम रिलीज" /></a>
+    <a href="https://github.com/Solaricks/VoiceStudio/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Solaricks/VoiceStudio/ci.yml?branch=main&amp;style=flat-square&amp;label=build&amp;labelColor=27272a" alt="CI" /></a>
+    <a href="https://github.com/Solaricks/VoiceStudio/releases/latest"><img src="https://img.shields.io/github/v/release/Solaricks/VoiceStudio?style=flat-square&amp;labelColor=27272a&amp;color=52525b" alt="नवीनतम रिलीज" /></a>
     <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-52525b?style=flat-square&amp;labelColor=27272a" alt="AGPL-3.0" /></a>
     <a href="https://supermetry.com"><img src="https://app.supermetry.com/px/zfjiv7psp4ed.svg?c=VoiceStudio" alt="व्यू" /></a>
     <a href="https://discord.gg/bzQavDfVV9"><img src="https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?style=flat-square&amp;logo=discord&amp;logoColor=white" alt="Join Discord" /></a>
@@ -53,7 +53,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/debpalash/VoiceStudio/releases/latest"><img src="https://img.shields.io/badge/%E0%A4%A1%E0%A4%BE%E0%A4%89%E0%A4%A8%E0%A4%B2%E0%A5%8B%E0%A4%A1-993f61?style=for-the-badge&amp;logo=github&amp;logoColor=ffffff" alt="डाउनलोड" height="24" /></a>
+  <a href="https://github.com/Solaricks/VoiceStudio/releases/latest"><img src="https://img.shields.io/badge/%E0%A4%A1%E0%A4%BE%E0%A4%89%E0%A4%A8%E0%A4%B2%E0%A5%8B%E0%A4%A1-993f61?style=for-the-badge&amp;logo=github&amp;logoColor=ffffff" alt="डाउनलोड" height="24" /></a>
   <a href="#get-started"><img src="https://img.shields.io/badge/%E0%A4%B6%E0%A5%81%E0%A4%B0%E0%A5%82%20%E0%A4%95%E0%A4%B0%E0%A5%87%E0%A4%82-27272a?style=for-the-badge" alt="शुरू करें" height="24" /></a>
   <a href="https://voicestudio.sh/pro?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=project&amp;utm_content=hero-badge"><img src="https://img.shields.io/badge/VoiceStudio%20Pro-27272a?style=for-the-badge" alt="VoiceStudio Pro" height="24" /></a>
   <a href="https://app.voicestudio.sh/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=project&amp;utm_content=hero-badge"><img src="https://img.shields.io/badge/VoiceStudio%20Cloud-27272a?style=for-the-badge" alt="VoiceStudio Cloud" height="24" /></a>
@@ -173,7 +173,7 @@ brew install --cask debpalash/tap/voicestudio
 
 अपने Mac के लिए DMG डाउनलोड करें, इसे खोलें और VoiceStudio को एप्लिकेशन में खींचें।
 
-[डाउनलोड करें](https://github.com/debpalash/VoiceStudio/releases/latest) · [गाइड](../../docs/install/macos.md)
+[डाउनलोड करें](https://github.com/Solaricks/VoiceStudio/releases/latest) · [गाइड](../../docs/install/macos.md)
 
 </details>
 
@@ -217,14 +217,14 @@ curl -fsSL https://voicestudio.sh/install | sh
 irm https://voicestudio.sh/install.ps1 | iex
 ```
 
-[विंडोज इंस्टॉलर डाउनलोड करें](https://github.com/debpalash/VoiceStudio/releases/latest) · [गाइड](../../docs/install/windows.md) · [AMD ROCm](../../docs/install/windows-rocm.md)
+[विंडोज इंस्टॉलर डाउनलोड करें](https://github.com/Solaricks/VoiceStudio/releases/latest) · [गाइड](../../docs/install/windows.md) · [AMD ROCm](../../docs/install/windows-rocm.md)
 
 <details>
 <summary>एआरएम पर विंडोज़ · प्रयोगात्मक</summary>
 
 मूल ऐप यूआई; x64 पायथन बैकएंड सीपीयू पर इम्यूलेशन के तहत चलता है।
 
-[डाउनलोड करें](https://github.com/debpalash/VoiceStudio/releases/latest) · [गाइड](../../docs/install/windows.md)
+[डाउनलोड करें](https://github.com/Solaricks/VoiceStudio/releases/latest) · [गाइड](../../docs/install/windows.md)
 
 </details>
 
@@ -283,7 +283,7 @@ sudo pacman -U ./voicestudio-bin-*.pkg.tar.zst
 
 `.deb` को वर्तमान फ़ोल्डर में डाउनलोड करें, फिर इसे इंस्टॉल करें:
 
-[डाउनलोड करें](https://github.com/debpalash/VoiceStudio/releases/latest)
+[डाउनलोड करें](https://github.com/Solaricks/VoiceStudio/releases/latest)
 
 ```sh
 sudo apt install ./VoiceStudio-*-linux-x64.deb
@@ -315,7 +315,7 @@ sudo snap connect voicestudio:audio-record
 
 AppImage को वर्तमान फ़ोल्डर में डाउनलोड करें, फिर इसे लॉन्च करें:
 
-[डाउनलोड करें](https://github.com/debpalash/VoiceStudio/releases/latest)
+[डाउनलोड करें](https://github.com/Solaricks/VoiceStudio/releases/latest)
 
 ```sh
 chmod +x VoiceStudio-*-linux-x64.AppImage
@@ -330,7 +330,7 @@ chmod +x VoiceStudio-*-linux-x64.AppImage
 रिपॉजिटरी का FHS विकास वातावरण दर्ज करें, फिर स्रोत से चलाएँ:
 
 ```sh
-git clone https://github.com/debpalash/VoiceStudio.git
+git clone https://github.com/Solaricks/VoiceStudio.git
 cd VoiceStudio
 nix develop .#fhs
 bun run dev
@@ -355,7 +355,7 @@ bun run dev
 
 स्थिर कंटेनर इमेज · CPU · NVIDIA CUDA · AMD ROCm.
 
-<a href="https://github.com/debpalash/VoiceStudio/pkgs/container/voicestudio"><img src="https://img.shields.io/badge/GHCR-27272a?style=flat-square&amp;logo=github&amp;logoColor=ffffff" alt="GHCR" height="20" /></a>
+<a href="https://github.com/Solaricks/VoiceStudio/pkgs/container/voicestudio"><img src="https://img.shields.io/badge/GHCR-27272a?style=flat-square&amp;logo=github&amp;logoColor=ffffff" alt="GHCR" height="20" /></a>
 
 **सीपीयू पर स्थानीय रूप से चलाएं (बैश)**
 
@@ -366,7 +366,7 @@ docker run -d --name omnivoice \
   -e OMNIVOICE_API_KEY \
   -e OMNIVOICE_DATA_DIR=/app/omnivoice_data \
   -v omnivoice-data:/app/omnivoice_data \
-  ghcr.io/debpalash/voicestudio:stable
+  ghcr.io/solaricks/voicestudio:stable
 printf 'API key: %s\n' "$OMNIVOICE_API_KEY"
 ```
 
@@ -389,7 +389,7 @@ http://localhost:3900 खोलें और नीचे मुद्रित 
 
 Android 10+ · पूर्वावलोकन · ऑन-डिवाइस, मॉडल डाउनलोड के बाद ऑफ़लाइन।
 
-[एपीके डाउनलोड करें](https://github.com/debpalash/VoiceStudio/releases/latest) · [गाइड](../../docs/mobile.md#install)
+[एपीके डाउनलोड करें](https://github.com/Solaricks/VoiceStudio/releases/latest) · [गाइड](../../docs/mobile.md#install)
 
 <details>
 <summary>F-Droid · वॉयसस्टूडियो रिपॉजिटरी</summary>
@@ -397,7 +397,7 @@ Android 10+ · पूर्वावलोकन · ऑन-डिवाइस, �
 इस रिपॉजिटरी को F-Droid-संगत क्लाइंट में जोड़ें; गाइड में फ़िंगरप्रिंट सत्यापित करें.
 
 ```text
-https://debpalash.github.io/VoiceStudio/fdroid/repo
+https://solaricks.github.io/VoiceStudio/fdroid/repo
 ```
 
 [गाइड](../../store/fdroid/README.md)
@@ -410,10 +410,10 @@ https://debpalash.github.io/VoiceStudio/fdroid/repo
 इस स्रोत को ओब्टेनियम में जोड़ें, या दिए गए कॉन्फ़िगरेशन को आयात करें।
 
 ```text
-https://github.com/debpalash/VoiceStudio
+https://github.com/Solaricks/VoiceStudio
 ```
 
-[आयात कॉन्फ़िगरेशन](https://debpalash.github.io/VoiceStudio/obtainium.json)
+[आयात कॉन्फ़िगरेशन](https://solaricks.github.io/VoiceStudio/obtainium.json)
 
 </details>
 
@@ -441,13 +441,13 @@ iOS/iPadOS 17+ · पूर्वावलोकन · ऑन-डिवाइस
 
 आईपीए डाउनलोड करें और हस्ताक्षर करने और साइडलोड करने के निर्देशों का पालन करें।
 
-[डाउनलोड करें](https://github.com/debpalash/VoiceStudio/releases/latest) · [गाइड](../../docs/mobile.md#install)
+[डाउनलोड करें](https://github.com/Solaricks/VoiceStudio/releases/latest) · [गाइड](../../docs/mobile.md#install)
 
 </blockquote>
 
 </details>
 
-डेस्कटॉप और फ़ोन इंस्टॉलर [नवीनतम रिलीज़](https://github.com/debpalash/VoiceStudio/releases/latest) पर हैं; डॉकर छवियां जीएचसीआर से आती हैं। कोई जीपीयू नहीं? ऐप सीपीयू पर पूरी तरह प्रयोग करने योग्य है, बस धीमा है। मूल GGUF इंजन AMD, Intel और NVIDIA GPU पर भी वल्कन का उपयोग कर सकते हैं; OmniVoice GGUF विंडोज़ और लिनक्स पर स्वचालित रूप से अपना GPU और मॉडल आकार चुनता है ([OmniVoice](../../docs/engines/omnivoice-gguf.md#vulkan-acceleration), [CosyVoice](../../docs/engines/cosyvoice-gguf.md))। इंजन और हार्डवेयर द्वारा गति: [प्रदर्शन](../../docs/performance.md)।
+डेस्कटॉप और फ़ोन इंस्टॉलर [नवीनतम रिलीज़](https://github.com/Solaricks/VoiceStudio/releases/latest) पर हैं; डॉकर छवियां जीएचसीआर से आती हैं। कोई जीपीयू नहीं? ऐप सीपीयू पर पूरी तरह प्रयोग करने योग्य है, बस धीमा है। मूल GGUF इंजन AMD, Intel और NVIDIA GPU पर भी वल्कन का उपयोग कर सकते हैं; OmniVoice GGUF विंडोज़ और लिनक्स पर स्वचालित रूप से अपना GPU और मॉडल आकार चुनता है ([OmniVoice](../../docs/engines/omnivoice-gguf.md#vulkan-acceleration), [CosyVoice](../../docs/engines/cosyvoice-gguf.md))। इंजन और हार्डवेयर द्वारा गति: [प्रदर्शन](../../docs/performance.md)।
 
 
 <a id="get-started"></a>
@@ -465,12 +465,12 @@ curl -fsSL https://voicestudio.sh/install | sh -s -- --main            # build c
 curl -fsSL https://voicestudio.sh/install | sh -s -- --uninstall       # remove the app, keep your data
 ```
 
-यदि `voicestudio.sh` पहुंच योग्य नहीं है, तो स्क्रिप्ट को सीधे रिपॉजिटरी से चलाएँ: `curl -fsSL https://raw.githubusercontent.com/debpalash/VoiceStudio/main/scripts/install.sh | sh`। पूर्वापेक्षाएँ और व्यवहार: [इंस्टॉलर गाइड](../../docs/install/script.md)।
+यदि `voicestudio.sh` पहुंच योग्य नहीं है, तो स्क्रिप्ट को सीधे रिपॉजिटरी से चलाएँ: `curl -fsSL https://raw.githubusercontent.com/Solaricks/VoiceStudio/main/scripts/install.sh | sh`। पूर्वापेक्षाएँ और व्यवहार: [इंस्टॉलर गाइड](../../docs/install/script.md)।
 
 **स्रोत से**
 
 ```bash
-git clone https://github.com/debpalash/VoiceStudio.git
+git clone https://github.com/Solaricks/VoiceStudio.git
 cd VoiceStudio
 bun run dev
 ```
@@ -483,7 +483,7 @@ bun run dev
 
 ```text
 Install the VoiceStudio app on this device and verify it works, following
-https://github.com/debpalash/VoiceStudio/blob/main/docs/install/agent.md
+https://github.com/Solaricks/VoiceStudio/blob/main/docs/install/agent.md
 ```
 
 0.5.3 या पुराने (टौरी ऐप) से अपग्रेड करना? [नया ऐप अलग से इंस्टॉल करें](../../docs/electron-migration.md)।
@@ -505,7 +505,7 @@ https://github.com/debpalash/VoiceStudio/blob/main/docs/install/agent.md
 | फ़ोन ऐप्स | [आईओएस और एंड्रॉइड](../../docs/mobile.md) |
 | विकास | [योगदान](../../.github/CONTRIBUTING.md) ([अपने पहले पीआर से पहले CLA पर हस्ताक्षर करें](../../.github/CONTRIBUTING.md#contribution-licensing)) · [Changelog](../../CHANGELOG.md) · [कोड साइनिंग नीति](../code-signing-policy.md) |
 
-एजेंट स्किल: `npx skills add debpalash/VoiceStudio` (ऑडियो कार्य के लिए **voicestudio** और रिपॉजिटरी के लिए **voicestudio-maintainer**)।
+एजेंट स्किल: `npx skills add Solaricks/VoiceStudio` (ऑडियो कार्य के लिए **voicestudio** और रिपॉजिटरी के लिए **voicestudio-maintainer**)।
 
 <a id="sponsors"></a>
 
@@ -522,7 +522,7 @@ VoiceStudio मुफ़्त है और किसी भुगतान व
 प्रायोजन संबंधी पूछताछ के लिए, [sponsor@voicestudio.sh](mailto:sponsor@voicestudio.sh) से संपर्क करें।
 
 <a href="https://github.com/sponsors/debpalash"><img src="https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-ea4aaa?logo=githubsponsors&logoColor=white" alt="GitHub प्रायोजकों पर प्रायोजक" /></a>
-[को-फाई](https://ko-fi.com/debpalash) · [पेपैल](https://paypal.me/palashCoder) · [स्तर और लाभ](../../SPONSORS.md) · [अपना लोगो सूचीबद्ध कराएं](https://github.com/debpalash/VoiceStudio/issues/new?template=sponsor.yml)
+[को-फाई](https://ko-fi.com/debpalash) · [पेपैल](https://paypal.me/palashCoder) · [स्तर और लाभ](../../SPONSORS.md) · [अपना लोगो सूचीबद्ध कराएं](https://github.com/Solaricks/VoiceStudio/issues/new?template=sponsor.yml)
 
 <a id="other-projects"></a>
 
@@ -557,7 +557,7 @@ VoiceStudio बनाने वाले लोगों की ओर से �
 
 <a href="https://github.com/kevin9327"><img src="https://github.com/kevin9327.png?size=96" width="44" height="44" alt="@kevin9327" title="@kevin9327"></a> <a href="https://github.com/jaketame"><img src="https://github.com/jaketame.png?size=96" width="44" height="44" alt="@jaketame" title="@jaketame"></a> <a href="https://github.com/psiberfunk"><img src="https://github.com/psiberfunk.png?size=96" width="44" height="44" alt="@psiberfunk" title="@psiberfunk"></a> <a href="https://github.com/rudycelekli"><img src="https://github.com/rudycelekli.png?size=96" width="44" height="44" alt="@rudycelekli" title="@rudycelekli"></a> <a href="https://github.com/paoloantinori"><img src="https://github.com/paoloantinori.png?size=96" width="44" height="44" alt="@paoloantinori" title="@paoloantinori"></a> <a href="https://github.com/Chang-Jin-Lee"><img src="https://github.com/Chang-Jin-Lee.png?size=96" width="44" height="44" alt="@Chang-Jin-Lee" title="@Chang-Jin-Lee"></a> <a href="https://github.com/swadhinbiswas"><img src="https://github.com/swadhinbiswas.png?size=96" width="44" height="44" alt="@swadhinbiswas" title="@swadhinbiswas"></a> <a href="https://github.com/BichengWang"><img src="https://github.com/BichengWang.png?size=96" width="44" height="44" alt="@BichengWang" title="@BichengWang"></a> <a href="https://github.com/nirmalchatur"><img src="https://github.com/nirmalchatur.png?size=96" width="44" height="44" alt="@nirmalchatur" title="@nirmalchatur"></a> <a href="https://github.com/Shivendra-Coherent"><img src="https://github.com/Shivendra-Coherent.png?size=96" width="44" height="44" alt="@Shivendra-Coherent" title="@Shivendra-Coherent"></a> <a href="https://github.com/marreiradigital"><img src="https://github.com/marreiradigital.png?size=96" width="44" height="44" alt="@marreiradigital" title="@marreiradigital"></a> <a href="https://github.com/nvtoan0201-swe"><img src="https://github.com/nvtoan0201-swe.png?size=96" width="44" height="44" alt="@nvtoan0201-swe" title="@nvtoan0201-swe"></a>
 
-कोड, रिपोर्ट, अनुवाद और विचार भेजने वाले सभी लोगों को धन्यवाद। [सभी योगदानकर्ता](https://github.com/debpalash/VoiceStudio/graphs/contributors) · [योगदान करें](../../.github/CONTRIBUTING.md)
+कोड, रिपोर्ट, अनुवाद और विचार भेजने वाले सभी लोगों को धन्यवाद। [सभी योगदानकर्ता](https://github.com/Solaricks/VoiceStudio/graphs/contributors) · [योगदान करें](../../.github/CONTRIBUTING.md)
 
 <a id="license--responsible-use"></a>
 

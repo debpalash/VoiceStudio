@@ -5,7 +5,7 @@ import { TAGS } from '@/lib/languages';
 export const KNOWN_TAGS: readonly string[] = [...TAGS, '[breath]'];
 
 export const EXPRESSIVE_DOCS_URL =
-  'https://github.com/debpalash/VoiceStudio/blob/main/docs/expressive-speech.md';
+  'https://github.com/Solaricks/VoiceStudio/blob/main/docs/expressive-speech.md';
 
 /**
  * What the engine does with emotion and reaction tags (#3422). A backend that

@@ -59,7 +59,7 @@ Existing sponsors keep the benefits they originally purchased.
 - **Ko-fi (recurring or one-time):** [ko-fi.com/debpalash](https://ko-fi.com/debpalash)
 - **PayPal (one-time):** [paypal.me/palashCoder](https://paypal.me/palashCoder)
 
-**2. Ask for recognition (optional).** If you want a listing or logo, open the [sponsorship inquiry](https://github.com/debpalash/VoiceStudio/issues/new?template=sponsor.yml) with the public name, link and logo you want shown. Issues are public, so never post payment receipts or private contact details there.
+**2. Ask for recognition (optional).** If you want a listing or logo, open the [sponsorship inquiry](https://github.com/Solaricks/VoiceStudio/issues/new?template=sponsor.yml) with the public name, link and logo you want shown. Issues are public, so never post payment receipts or private contact details there.
 
 **3. Private matters.** Receipts, invoices, annual or custom arrangements, and anything you don't want public go to [partner@voicestudio.sh](mailto:partner@voicestudio.sh). You can also ask in `#dev` on [Discord](https://discord.gg/bzQavDfVV9).
 
@@ -80,7 +80,7 @@ To make your logo look sharp everywhere (README on GitHub and the website), plea
 
 **How your logo gets added:**
 
-- **Easiest:** attach the asset and link in your [sponsorship inquiry](https://github.com/debpalash/VoiceStudio/issues/new?template=sponsor.yml) — the maintainer places it.
+- **Easiest:** attach the asset and link in your [sponsorship inquiry](https://github.com/Solaricks/VoiceStudio/issues/new?template=sponsor.yml) — the maintainer places it.
 - **Or open a PR:** add your asset under `docs/sponsors/` and an entry to the matching section of this file.
 
 By sponsoring you confirm you have the right to use the submitted logo and grant VoiceStudio permission to display it in the contexts above. We won't alter your logo beyond scaling, and we'll remove it promptly on request.
@@ -130,5 +130,5 @@ Every feature of VoiceStudio is and will remain **free** and **open-source under
 
 <div align="center">
 <sub>Thank you for keeping local-first voice AI alive and free. ❤️</sub><br/>
-<sub>Questions? <a href="https://github.com/debpalash/VoiceStudio/issues/new?template=sponsor.yml">Open an inquiry</a> · <a href="mailto:partner@voicestudio.sh">partner@voicestudio.sh</a> · <a href="https://discord.gg/bzQavDfVV9">Discord</a></sub>
+<sub>Questions? <a href="https://github.com/Solaricks/VoiceStudio/issues/new?template=sponsor.yml">Open an inquiry</a> · <a href="mailto:partner@voicestudio.sh">partner@voicestudio.sh</a> · <a href="https://discord.gg/bzQavDfVV9">Discord</a></sub>
 </div>

@@ -50,7 +50,7 @@ export function updateErrorTitleKey(
   }
 }
 
-const RELEASES_PAGE = "https://github.com/debpalash/VoiceStudio/releases";
+const RELEASES_PAGE = "https://github.com/Solaricks/VoiceStudio/releases";
 
 /** The GitHub release page for a version, or the releases list when unknown. */
 export function updateReleaseUrl(version?: string): string {

@@ -142,13 +142,13 @@ location instead.
 ## Setup
 
 The desktop installers ship this native binary under `resources/bin/`
-([#2780](https://github.com/debpalash/VoiceStudio/issues/2780)): Windows x64,
+([#2780](https://github.com/Solaricks/VoiceStudio/issues/2780)): Windows x64,
 Windows on ARM (the x64 binary, run under emulation like the rest of the local
 backend), macOS Apple Silicon and the Linux AppImage/deb. The Windows binary
 carries its own Visual C++ runtime, so no redistributable install is needed.
 The app passes that folder to the backend as `OMNIVOICE_GGUF_BIN_DIR`, so the
 engine finds it wherever the app environment lives
-([#4051](https://github.com/debpalash/VoiceStudio/issues/4051)).
+([#4051](https://github.com/Solaricks/VoiceStudio/issues/4051)).
 The Intel Mac download has no binary because Intel Macs cannot run the local
 backend at all ([macOS install](../install/macos.md)). Store builds (Microsoft
 Store, Mac App Store, Snap Store) and the Docker image do not include it yet;
@@ -184,7 +184,7 @@ weights if they are not installed yet (see [Weights](#weights)).
 **Source checkouts:** the repo ships zero-byte placeholders in `bin/` — real
 binaries come from CI (`build-omnivoice-tts`) or a local build. The engine detects a placeholder and
 reports unavailable with instructions
-([#1172](https://github.com/debpalash/VoiceStudio/issues/1172)) instead of
+([#1172](https://github.com/Solaricks/VoiceStudio/issues/1172)) instead of
 failing at spawn time; build one with
 `scripts/build-omnivoice-tts.sh --platform <slug>` or use the default
 in-process engine.
@@ -192,7 +192,7 @@ in-process engine.
 **x86-64 CPUs:** Windows, Linux and Intel Mac builds compile every ggml CPU
 variant (`GGML_CPU_ALL_VARIANTS`) and pick the best one this processor supports
 at startup, so a binary built on a newer machine (for example one with AVX-512)
-also runs on older or AVX2-only CPUs ([#2780](https://github.com/debpalash/VoiceStudio/issues/2780)).
+also runs on older or AVX2-only CPUs ([#2780](https://github.com/Solaricks/VoiceStudio/issues/2780)).
 A binary built some other way that stops with an *illegal instruction* is
 reported as such, and the engine shows *Unavailable* until that binary is
 rebuilt with `scripts/build-omnivoice-tts.sh` or replaced.
@@ -261,7 +261,7 @@ automatic native backend selection retains its CPU path.
 Dynamic Vulkan builds disable host-native CPU flags and include runtime-selected
 CPU variants, so the optional GPU module can configure against the pinned GGML
 runtime while preserving optimized CPU fallback. This shares CPU dispatch flags
-with [#3075](https://github.com/debpalash/VoiceStudio/pull/3075); that PR separately
+with [#3075](https://github.com/Solaricks/VoiceStudio/pull/3075); that PR separately
 addresses CPU-only builds and packaging.
 
 The pinned runtime selects its own GPU independently of PyTorch. When no
@@ -350,7 +350,7 @@ Before reporting ready, the engine:
   `xattr -cr '/Applications/VoiceStudio.app'` fix;
 - restores a missing execute bit (a git clone or zip extract on POSIX can
   drop `+x`, which used to surface as a permission error mislabeled as
-  out-of-memory — [#437](https://github.com/debpalash/VoiceStudio/issues/437)).
+  out-of-memory — [#437](https://github.com/Solaricks/VoiceStudio/issues/437)).
   The chmod runs only after the SHA check confirms it's the right file.
 
 ## Resident server
@@ -361,7 +361,7 @@ desktop installers bundle omnivoice.cpp's `tts-server` as
 `bin/tts-server-<platform>` (next to `omnivoice-tts-<platform>`, same
 integrity rules), and you can opt in to keeping one server per loaded quant
 running instead, so later requests skip the reload
-([#3654](https://github.com/debpalash/VoiceStudio/issues/3654)). It is off
+([#3654](https://github.com/Solaricks/VoiceStudio/issues/3654)). It is off
 by default.
 
 - Started on the first request; listens on `127.0.0.1` on a random port.

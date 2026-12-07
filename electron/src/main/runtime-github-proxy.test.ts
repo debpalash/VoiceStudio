@@ -28,7 +28,7 @@ const lock = [
   '[[package]]',
   'name = "numpy"',
   `wheels = [{ url = "${PYPI_FILES_ORIGIN}aa/numpy.whl", hash = "sha256:n" }]`,
-  'repo = { url = "https://github.com/debpalash/VoiceStudio" }',
+  'repo = { url = "https://github.com/Solaricks/VoiceStudio" }',
   '',
 ].join('\n');
 
@@ -37,7 +37,7 @@ it('routes only GitHub release assets through the proxy and keeps hashes', () =>
   expect(mirrored).toContain(`source = { url = "${GITHUB_RELEASE_PROXY}${wheel}" }`);
   expect(mirrored).toContain(`{ url = "${GITHUB_RELEASE_PROXY}${wheel}", hash = "sha256:482a" }`);
   expect(mirrored).toContain(`${PYPI_FILES_ORIGIN}aa/numpy.whl`);
-  expect(mirrored).toContain('url = "https://github.com/debpalash/VoiceStudio"');
+  expect(mirrored).toContain('url = "https://github.com/Solaricks/VoiceStudio"');
   expect(mirrorGithubReleaseUrls(mirrored, GITHUB_RELEASE_PROXY)).toBe(mirrored);
 });
 

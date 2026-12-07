@@ -4,7 +4,7 @@ export function captureAccess(requestUrl, method, appOrigin) {
   if (
     method === "GET" &&
     url.origin === "https://api.github.com" &&
-    url.pathname === "/repos/debpalash/VoiceStudio" &&
+    url.pathname === "/repos/Solaricks/VoiceStudio" &&
     !url.search
   )
     return "read";

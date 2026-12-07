@@ -310,7 +310,7 @@ it.each([
 
 it.each([
   { setup_snippet: 'uv sync --extra whisperx' },
-  { docs_url: 'https://github.com/debpalash/VoiceStudio/blob/main/docs/engines/whisperx.md' },
+  { docs_url: 'https://github.com/Solaricks/VoiceStudio/blob/main/docs/engines/whisperx.md' },
   { local_install_required: true },
 ])(
   'preserves existing setup guidance instead of replacing it with an install hint: %o',

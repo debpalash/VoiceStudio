@@ -86,7 +86,7 @@ while [ "$#" -gt 0 ]; do
  shift
 done
 case "$url" in
- */latest) printf 'https://github.com/debpalash/VoiceStudio/releases/tag/v1.2.3';;
+ */latest) printf 'https://github.com/Solaricks/VoiceStudio/releases/tag/v1.2.3';;
  */SHA256SUMS.txt)
    version=$(printf '%s' "$url" | sed 's|.*/download/v||; s|/.*||')
    : > "$out"

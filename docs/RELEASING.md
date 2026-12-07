@@ -76,7 +76,10 @@ Tauri release can be audited. The Tauri release workflow has been removed; every
 new version ships through `electron-release.yml`. `TAURI_SUNSET_TAG` must continue to identify v0.5.3 so Electron releases
 can copy the final signed `latest.json` and `latest-user.json` feeds unchanged.
 Those feeds must always point to immutable v0.5.3 Tauri assets; old Tauri clients
-must never receive an Electron installer.
+must never receive an Electron installer. A repository that has no v0.5.3
+release (such as `Solaricks/VoiceStudio`, which took over from
+`Solaricks/VoiceStudio` in December 2026) has no Tauri clients reading its
+feeds, so the copy step logs a notice and skips.
 
 ## Versioning
 

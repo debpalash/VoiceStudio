@@ -4,14 +4,14 @@
     <a href="https://trendshift.io/repositories/28176?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-28176" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/28176" alt="Trendshift-Abzeichen, das zeigt, wo VoiceStudio zu den Trend-Repositories zählt" width="220" height="48" /></a>
   </p>
   <p>
-    <strong>🎉 <a href="https://github.com/debpalash/VoiceStudio/stargazers">100.000 GitHub-Sterne — vielen Dank!</a></strong>
+    <strong>🎉 <a href="https://github.com/Solaricks/VoiceStudio/stargazers">100.000 GitHub-Sterne — vielen Dank!</a></strong>
   </p>
   <h2>KI-Stimmenstudio. Auf Ihrem Gerät.</h2>
   <h3>Stimmen klonen und gestalten, synchronisieren, diktieren, transkribieren und vorlesen – in 646 Sprachen.</h3>
   <p>Läuft auf Ihrem Laptop, Desktop, Servern, Telefon, Tablets und mehr</p>
   <p>
     <a href="https://voicestudio.sh/?utm_source=github&utm_medium=readme&utm_campaign=project">Website</a> ·
-    <a href="https://github.com/debpalash/VoiceStudio/releases/latest">Herunterladen</a> ·
+    <a href="https://github.com/Solaricks/VoiceStudio/releases/latest">Herunterladen</a> ·
     <a href="#get-started">Erste Schritte</a> ·
     <a href="#documentation">Dokumentation</a> ·
     <a href="https://voicestudio.sh/pro?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=project">VoiceStudio Pro</a> ·
@@ -26,8 +26,8 @@
   <!-- README_LANGUAGES_END -->
 
   <p>
-    <a href="https://github.com/debpalash/VoiceStudio/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/debpalash/VoiceStudio/ci.yml?branch=main&amp;style=flat-square&amp;label=build&amp;labelColor=27272a" alt="CI" /></a>
-    <a href="https://github.com/debpalash/VoiceStudio/releases/latest"><img src="https://img.shields.io/github/v/release/debpalash/VoiceStudio?style=flat-square&amp;labelColor=27272a&amp;color=52525b" alt="Neueste Veröffentlichung" /></a>
+    <a href="https://github.com/Solaricks/VoiceStudio/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Solaricks/VoiceStudio/ci.yml?branch=main&amp;style=flat-square&amp;label=build&amp;labelColor=27272a" alt="CI" /></a>
+    <a href="https://github.com/Solaricks/VoiceStudio/releases/latest"><img src="https://img.shields.io/github/v/release/Solaricks/VoiceStudio?style=flat-square&amp;labelColor=27272a&amp;color=52525b" alt="Neueste Veröffentlichung" /></a>
     <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-52525b?style=flat-square&amp;labelColor=27272a" alt="AGPL-3.0" /></a>
     <a href="https://supermetry.com"><img src="https://app.supermetry.com/px/zfjiv7psp4ed.svg?c=VoiceStudio" alt="Aufrufe" /></a>
     <a href="https://discord.gg/bzQavDfVV9"><img src="https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?style=flat-square&amp;logo=discord&amp;logoColor=white" alt="Join Discord" /></a>
@@ -53,7 +53,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/debpalash/VoiceStudio/releases/latest"><img src="https://img.shields.io/badge/Herunterladen-993f61?style=for-the-badge&amp;logo=github&amp;logoColor=ffffff" alt="Herunterladen" height="24" /></a>
+  <a href="https://github.com/Solaricks/VoiceStudio/releases/latest"><img src="https://img.shields.io/badge/Herunterladen-993f61?style=for-the-badge&amp;logo=github&amp;logoColor=ffffff" alt="Herunterladen" height="24" /></a>
   <a href="#get-started"><img src="https://img.shields.io/badge/Erste%20Schritte-27272a?style=for-the-badge" alt="Erste Schritte" height="24" /></a>
   <a href="https://voicestudio.sh/pro?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=project&amp;utm_content=hero-badge"><img src="https://img.shields.io/badge/VoiceStudio%20Pro-27272a?style=for-the-badge" alt="VoiceStudio Pro" height="24" /></a>
   <a href="https://app.voicestudio.sh/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=project&amp;utm_content=hero-badge"><img src="https://img.shields.io/badge/VoiceStudio%20Cloud-27272a?style=for-the-badge" alt="VoiceStudio Cloud" height="24" /></a>
@@ -173,7 +173,7 @@ brew install --cask debpalash/tap/voicestudio
 
 Laden Sie die DMG-Datei für Ihren Mac herunter, öffnen Sie sie und ziehen Sie VoiceStudio in den Ordner „Programme“ (Applications).
 
-[Herunterladen](https://github.com/debpalash/VoiceStudio/releases/latest) · [Anleitung](../../docs/install/macos.md)
+[Herunterladen](https://github.com/Solaricks/VoiceStudio/releases/latest) · [Anleitung](../../docs/install/macos.md)
 
 </details>
 
@@ -217,14 +217,14 @@ Die experimentelle [Windows-ROCm-Einrichtung](../../docs/install/windows-rocm.md
 irm https://voicestudio.sh/install.ps1 | iex
 ```
 
-[Windows-Installationsprogramm herunterladen](https://github.com/debpalash/VoiceStudio/releases/latest) · [Anleitung](../../docs/install/windows.md) · [AMD ROCm](../../docs/install/windows-rocm.md)
+[Windows-Installationsprogramm herunterladen](https://github.com/Solaricks/VoiceStudio/releases/latest) · [Anleitung](../../docs/install/windows.md) · [AMD ROCm](../../docs/install/windows-rocm.md)
 
 <details>
 <summary>Windows auf ARM · experimentell</summary>
 
 Native App-Benutzeroberfläche; Das x64-Python-Backend läuft unter Emulation auf der CPU.
 
-[Herunterladen](https://github.com/debpalash/VoiceStudio/releases/latest) · [Anleitung](../../docs/install/windows.md)
+[Herunterladen](https://github.com/Solaricks/VoiceStudio/releases/latest) · [Anleitung](../../docs/install/windows.md)
 
 </details>
 
@@ -283,7 +283,7 @@ sudo pacman -U ./voicestudio-bin-*.pkg.tar.zst
 
 Laden Sie `.deb` in den aktuellen Ordner herunter und installieren Sie es dann:
 
-[Herunterladen](https://github.com/debpalash/VoiceStudio/releases/latest)
+[Herunterladen](https://github.com/Solaricks/VoiceStudio/releases/latest)
 
 ```sh
 sudo apt install ./VoiceStudio-*-linux-x64.deb
@@ -315,7 +315,7 @@ sudo snap connect voicestudio:audio-record
 
 Laden Sie das AppImage in den aktuellen Ordner herunter und starten Sie es dann:
 
-[Herunterladen](https://github.com/debpalash/VoiceStudio/releases/latest)
+[Herunterladen](https://github.com/Solaricks/VoiceStudio/releases/latest)
 
 ```sh
 chmod +x VoiceStudio-*-linux-x64.AppImage
@@ -330,7 +330,7 @@ chmod +x VoiceStudio-*-linux-x64.AppImage
 Rufen Sie die FHS-Entwicklungsumgebung des Repositorys auf und führen Sie sie dann von der Quelle aus aus:
 
 ```sh
-git clone https://github.com/debpalash/VoiceStudio.git
+git clone https://github.com/Solaricks/VoiceStudio.git
 cd VoiceStudio
 nix develop .#fhs
 bun run dev
@@ -355,7 +355,7 @@ bun run dev
 
 Stabile Container-Images · CPU · NVIDIA CUDA · AMD ROCm.
 
-<a href="https://github.com/debpalash/VoiceStudio/pkgs/container/voicestudio"><img src="https://img.shields.io/badge/GHCR-27272a?style=flat-square&amp;logo=github&amp;logoColor=ffffff" alt="GHCR" height="20" /></a>
+<a href="https://github.com/Solaricks/VoiceStudio/pkgs/container/voicestudio"><img src="https://img.shields.io/badge/GHCR-27272a?style=flat-square&amp;logo=github&amp;logoColor=ffffff" alt="GHCR" height="20" /></a>
 
 **Lokal auf der CPU ausführen (Bash)**
 
@@ -366,7 +366,7 @@ docker run -d --name omnivoice \
   -e OMNIVOICE_API_KEY \
   -e OMNIVOICE_DATA_DIR=/app/omnivoice_data \
   -v omnivoice-data:/app/omnivoice_data \
-  ghcr.io/debpalash/voicestudio:stable
+  ghcr.io/solaricks/voicestudio:stable
 printf 'API key: %s\n' "$OMNIVOICE_API_KEY"
 ```
 
@@ -389,7 +389,7 @@ printf 'API key: %s\n' "$OMNIVOICE_API_KEY"
 
 Android 10+ · Vorschau · Auf dem Gerät, offline nach Modell-Download.
 
-[APK herunterladen](https://github.com/debpalash/VoiceStudio/releases/latest) · [Anleitung](../../docs/mobile.md#install)
+[APK herunterladen](https://github.com/Solaricks/VoiceStudio/releases/latest) · [Anleitung](../../docs/mobile.md#install)
 
 <details>
 <summary>F-Droid · VoiceStudio-Repository</summary>
@@ -397,7 +397,7 @@ Android 10+ · Vorschau · Auf dem Gerät, offline nach Modell-Download.
 Fügen Sie dieses Repository in einem F-Droid-kompatiblen Client hinzu; Überprüfen Sie den Fingerabdruck in der Anleitung.
 
 ```text
-https://debpalash.github.io/VoiceStudio/fdroid/repo
+https://solaricks.github.io/VoiceStudio/fdroid/repo
 ```
 
 [Anleitung](../../store/fdroid/README.md)
@@ -410,10 +410,10 @@ https://debpalash.github.io/VoiceStudio/fdroid/repo
 Fügen Sie diese Quelle in Obtainium hinzu oder importieren Sie die bereitgestellte Konfiguration.
 
 ```text
-https://github.com/debpalash/VoiceStudio
+https://github.com/Solaricks/VoiceStudio
 ```
 
-[Konfiguration importieren](https://debpalash.github.io/VoiceStudio/obtainium.json)
+[Konfiguration importieren](https://solaricks.github.io/VoiceStudio/obtainium.json)
 
 </details>
 
@@ -441,13 +441,13 @@ iOS / iPadOS 17+ · Vorschau · Auf dem Gerät, offline nach Modell-Download.
 
 Laden Sie das IPA herunter und befolgen Sie die Anweisungen zum Signieren und Querladen.
 
-[Herunterladen](https://github.com/debpalash/VoiceStudio/releases/latest) · [Anleitung](../../docs/mobile.md#install)
+[Herunterladen](https://github.com/Solaricks/VoiceStudio/releases/latest) · [Anleitung](../../docs/mobile.md#install)
 
 </blockquote>
 
 </details>
 
-Desktop- und Telefoninstallationsprogramme sind auf der [neuesten Version](https://github.com/debpalash/VoiceStudio/releases/latest); Docker-Images stammen von GHCR. Keine GPU? Die App ist auf der CPU voll nutzbar, nur langsamer. Native GGUF-Engines können Vulkan auch auf AMD-, Intel- und NVIDIA-GPUs nutzen; OmniVoice GGUF wählt seine GPU- und Modellgröße automatisch unter Windows und Linux aus ([OmniVoice](../../docs/engines/omnivoice-gguf.md#vulkan-acceleration), [CosyVoice](../../docs/engines/cosyvoice-gguf.md)). Geschwindigkeit nach Engine und Hardware: [Leistung](../../docs/performance.md).
+Desktop- und Telefoninstallationsprogramme sind auf der [neuesten Version](https://github.com/Solaricks/VoiceStudio/releases/latest); Docker-Images stammen von GHCR. Keine GPU? Die App ist auf der CPU voll nutzbar, nur langsamer. Native GGUF-Engines können Vulkan auch auf AMD-, Intel- und NVIDIA-GPUs nutzen; OmniVoice GGUF wählt seine GPU- und Modellgröße automatisch unter Windows und Linux aus ([OmniVoice](../../docs/engines/omnivoice-gguf.md#vulkan-acceleration), [CosyVoice](../../docs/engines/cosyvoice-gguf.md)). Geschwindigkeit nach Engine und Hardware: [Leistung](../../docs/performance.md).
 
 
 <a id="get-started"></a>
@@ -465,12 +465,12 @@ curl -fsSL https://voicestudio.sh/install | sh -s -- --main            # build c
 curl -fsSL https://voicestudio.sh/install | sh -s -- --uninstall       # remove the app, keep your data
 ```
 
-Wenn `voicestudio.sh` nicht erreichbar ist, führen Sie das Skript direkt aus dem Repository aus: `curl -fsSL https://raw.githubusercontent.com/debpalash/VoiceStudio/main/scripts/install.sh | sh`. Voraussetzungen und Verhalten: [Installationsanleitung](../../docs/install/script.md).
+Wenn `voicestudio.sh` nicht erreichbar ist, führen Sie das Skript direkt aus dem Repository aus: `curl -fsSL https://raw.githubusercontent.com/Solaricks/VoiceStudio/main/scripts/install.sh | sh`. Voraussetzungen und Verhalten: [Installationsanleitung](../../docs/install/script.md).
 
 **Aus Quelle**
 
 ```bash
-git clone https://github.com/debpalash/VoiceStudio.git
+git clone https://github.com/Solaricks/VoiceStudio.git
 cd VoiceStudio
 bun run dev
 ```
@@ -483,7 +483,7 @@ Siehe [Electron-Einrichtung](../../electron/README.md).
 
 ```text
 Install the VoiceStudio app on this device and verify it works, following
-https://github.com/debpalash/VoiceStudio/blob/main/docs/install/agent.md
+https://github.com/Solaricks/VoiceStudio/blob/main/docs/install/agent.md
 ```
 
 Upgrade von 0.5.3 oder älter (der Tauri-App)? [Neue App separat installieren](../../docs/electron-migration.md).
@@ -505,7 +505,7 @@ Upgrade von 0.5.3 oder älter (der Tauri-App)? [Neue App separat installieren](.
 | Telefon-Apps | [iOS und Android](../../docs/mobile.md) |
 | Entwicklung | [Mitwirken](../../.github/CONTRIBUTING.md) ([unterzeichnen Sie die CLA](../../.github/CONTRIBUTING.md#contribution-licensing) vor Ihrer ersten PR) · [Änderungsprotokoll](../../CHANGELOG.md) · [Richtlinie zur Codesignatur](../code-signing-policy.md) |
 
-Agenten-Skills: `npx skills add debpalash/VoiceStudio` (**voicestudio** für Audioarbeiten, **voicestudio-maintainer** für das Repository).
+Agenten-Skills: `npx skills add Solaricks/VoiceStudio` (**voicestudio** für Audioarbeiten, **voicestudio-maintainer** für das Repository).
 
 <a id="sponsors"></a>
 
@@ -522,7 +522,7 @@ VoiceStudio ist kostenlos und setzt keine kostenpflichtige Cloud voraus. Sponsor
 Für Sponsoring-Anfragen wenden Sie sich bitte an [sponsor@voicestudio.sh](mailto:sponsor@voicestudio.sh).
 
 <a href="https://github.com/sponsors/debpalash"><img src="https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-ea4aaa?logo=githubsponsors&logoColor=white" alt="Sponsor auf GitHub-Sponsoren" /></a>
-[Ko-fi](https://ko-fi.com/debpalash) · [PayPal](https://paypal.me/palashCoder) · [Stufen und Vorteile](../../SPONSORS.md) · [Lassen Sie Ihr Logo auflisten](https://github.com/debpalash/VoiceStudio/issues/new?template=sponsor.yml)
+[Ko-fi](https://ko-fi.com/debpalash) · [PayPal](https://paypal.me/palashCoder) · [Stufen und Vorteile](../../SPONSORS.md) · [Lassen Sie Ihr Logo auflisten](https://github.com/Solaricks/VoiceStudio/issues/new?template=sponsor.yml)
 
 <a id="other-projects"></a>
 
@@ -557,7 +557,7 @@ Weitere Projekte: [debpalash](https://github.com/debpalash?tab=repositories) · 
 
 <a href="https://github.com/kevin9327"><img src="https://github.com/kevin9327.png?size=96" width="44" height="44" alt="@kevin9327" title="@kevin9327"></a> <a href="https://github.com/jaketame"><img src="https://github.com/jaketame.png?size=96" width="44" height="44" alt="@jaketame" title="@jaketame"></a> <a href="https://github.com/psiberfunk"><img src="https://github.com/psiberfunk.png?size=96" width="44" height="44" alt="@psiberfunk" title="@psiberfunk"></a> <a href="https://github.com/rudycelekli"><img src="https://github.com/rudycelekli.png?size=96" width="44" height="44" alt="@rudycelekli" title="@rudycelekli"></a> <a href="https://github.com/paoloantinori"><img src="https://github.com/paoloantinori.png?size=96" width="44" height="44" alt="@paoloantinori" title="@paoloantinori"></a> <a href="https://github.com/Chang-Jin-Lee"><img src="https://github.com/Chang-Jin-Lee.png?size=96" width="44" height="44" alt="@Chang-Jin-Lee" title="@Chang-Jin-Lee"></a> <a href="https://github.com/swadhinbiswas"><img src="https://github.com/swadhinbiswas.png?size=96" width="44" height="44" alt="@swadhinbiswas" title="@swadhinbiswas"></a> <a href="https://github.com/BichengWang"><img src="https://github.com/BichengWang.png?size=96" width="44" height="44" alt="@BichengWang" title="@BichengWang"></a> <a href="https://github.com/nirmalchatur"><img src="https://github.com/nirmalchatur.png?size=96" width="44" height="44" alt="@nirmalchatur" title="@nirmalchatur"></a> <a href="https://github.com/Shivendra-Coherent"><img src="https://github.com/Shivendra-Coherent.png?size=96" width="44" height="44" alt="@Shivendra-Coherent" title="@Shivendra-Coherent"></a> <a href="https://github.com/marreiradigital"><img src="https://github.com/marreiradigital.png?size=96" width="44" height="44" alt="@marreiradigital" title="@marreiradigital"></a> <a href="https://github.com/nvtoan0201-swe"><img src="https://github.com/nvtoan0201-swe.png?size=96" width="44" height="44" alt="@nvtoan0201-swe" title="@nvtoan0201-swe"></a>
 
-Vielen Dank an alle, die Code, Berichte, Übersetzungen und Ideen senden. [Alle Mitwirkenden](https://github.com/debpalash/VoiceStudio/graphs/contributors) · [Beitragen](../../.github/CONTRIBUTING.md)
+Vielen Dank an alle, die Code, Berichte, Übersetzungen und Ideen senden. [Alle Mitwirkenden](https://github.com/Solaricks/VoiceStudio/graphs/contributors) · [Beitragen](../../.github/CONTRIBUTING.md)
 
 <a id="license--responsible-use"></a>
 

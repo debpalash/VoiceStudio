@@ -4,14 +4,14 @@
     <a href="https://trendshift.io/repositories/28176?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-28176" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/28176" alt="Lencana pergeseran tren menunjukkan peringkat VoiceStudio di antara repositori yang sedang tren" width="220" height="48" /></a>
   </p>
   <p>
-    <strong>🎉 <a href="https://github.com/debpalash/VoiceStudio/stargazers">100.000 bintang GitHub — terima kasih!</a></strong>
+    <strong>🎉 <a href="https://github.com/Solaricks/VoiceStudio/stargazers">100.000 bintang GitHub — terima kasih!</a></strong>
   </p>
   <h2>Studio suara AI. Di perangkat Anda.</h2>
   <h3>Kloning, desain suara, sulih suara, dikte, transkripsi, dan narasi dalam 646 bahasa.</h3>
   <p>Berjalan di laptop, desktop, server, ponsel, tablet, dan lainnya</p>
   <p>
     <a href="https://voicestudio.sh/?utm_source=github&utm_medium=readme&utm_campaign=project">Situs web</a> ·
-    <a href="https://github.com/debpalash/VoiceStudio/releases/latest">Unduh</a> ·
+    <a href="https://github.com/Solaricks/VoiceStudio/releases/latest">Unduh</a> ·
     <a href="#get-started">Mulai</a> ·
     <a href="#documentation">Dokumentasi</a> ·
     <a href="https://voicestudio.sh/pro?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=project">VoiceStudio Pro</a> ·
@@ -26,8 +26,8 @@
   <!-- README_LANGUAGES_END -->
 
   <p>
-    <a href="https://github.com/debpalash/VoiceStudio/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/debpalash/VoiceStudio/ci.yml?branch=main&amp;style=flat-square&amp;label=build&amp;labelColor=27272a" alt="CI" /></a>
-    <a href="https://github.com/debpalash/VoiceStudio/releases/latest"><img src="https://img.shields.io/github/v/release/debpalash/VoiceStudio?style=flat-square&amp;labelColor=27272a&amp;color=52525b" alt="Rilis terbaru" /></a>
+    <a href="https://github.com/Solaricks/VoiceStudio/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Solaricks/VoiceStudio/ci.yml?branch=main&amp;style=flat-square&amp;label=build&amp;labelColor=27272a" alt="CI" /></a>
+    <a href="https://github.com/Solaricks/VoiceStudio/releases/latest"><img src="https://img.shields.io/github/v/release/Solaricks/VoiceStudio?style=flat-square&amp;labelColor=27272a&amp;color=52525b" alt="Rilis terbaru" /></a>
     <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-52525b?style=flat-square&amp;labelColor=27272a" alt="AGPL-3.0" /></a>
     <a href="https://supermetry.com"><img src="https://app.supermetry.com/px/zfjiv7psp4ed.svg?c=VoiceStudio" alt="tayangan" /></a>
     <a href="https://discord.gg/bzQavDfVV9"><img src="https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?style=flat-square&amp;logo=discord&amp;logoColor=white" alt="Join Discord" /></a>
@@ -53,7 +53,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/debpalash/VoiceStudio/releases/latest"><img src="https://img.shields.io/badge/Unduh-993f61?style=for-the-badge&amp;logo=github&amp;logoColor=ffffff" alt="Unduh" height="24" /></a>
+  <a href="https://github.com/Solaricks/VoiceStudio/releases/latest"><img src="https://img.shields.io/badge/Unduh-993f61?style=for-the-badge&amp;logo=github&amp;logoColor=ffffff" alt="Unduh" height="24" /></a>
   <a href="#get-started"><img src="https://img.shields.io/badge/Mulai-27272a?style=for-the-badge" alt="Mulai" height="24" /></a>
   <a href="https://voicestudio.sh/pro?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=project&amp;utm_content=hero-badge"><img src="https://img.shields.io/badge/VoiceStudio%20Pro-27272a?style=for-the-badge" alt="VoiceStudio Pro" height="24" /></a>
   <a href="https://app.voicestudio.sh/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=project&amp;utm_content=hero-badge"><img src="https://img.shields.io/badge/VoiceStudio%20Cloud-27272a?style=for-the-badge" alt="VoiceStudio Cloud" height="24" /></a>
@@ -173,7 +173,7 @@ brew install --cask debpalash/tap/voicestudio
 
 Unduh DMG untuk Mac Anda, buka dan seret VoiceStudio ke dalam Aplikasi.
 
-[Unduh](https://github.com/debpalash/VoiceStudio/releases/latest) · [Panduan](../../docs/install/macos.md)
+[Unduh](https://github.com/Solaricks/VoiceStudio/releases/latest) · [Panduan](../../docs/install/macos.md)
 
 </details>
 
@@ -217,14 +217,14 @@ UI aplikasi berjalan pada Intel; sambungkan ke backend VoiceStudio di komputer l
 irm https://voicestudio.sh/install.ps1 | iex
 ```
 
-[Unduh penginstal Windows](https://github.com/debpalash/VoiceStudio/releases/latest) · [Panduan](../../docs/install/windows.md) · [AMD ROCm](../../docs/install/windows-rocm.md)
+[Unduh penginstal Windows](https://github.com/Solaricks/VoiceStudio/releases/latest) · [Panduan](../../docs/install/windows.md) · [AMD ROCm](../../docs/install/windows-rocm.md)
 
 <details>
 <summary>Windows di ARM · eksperimental</summary>
 
 UI aplikasi asli; backend Python x64 berjalan di bawah emulasi pada CPU.
 
-[Unduh](https://github.com/debpalash/VoiceStudio/releases/latest) · [Panduan](../../docs/install/windows.md)
+[Unduh](https://github.com/Solaricks/VoiceStudio/releases/latest) · [Panduan](../../docs/install/windows.md)
 
 </details>
 
@@ -283,7 +283,7 @@ sudo pacman -U ./voicestudio-bin-*.pkg.tar.zst
 
 Unduh `.deb` ke dalam folder saat ini, lalu instal:
 
-[Unduh](https://github.com/debpalash/VoiceStudio/releases/latest)
+[Unduh](https://github.com/Solaricks/VoiceStudio/releases/latest)
 
 ```sh
 sudo apt install ./VoiceStudio-*-linux-x64.deb
@@ -315,7 +315,7 @@ sudo snap connect voicestudio:audio-record
 
 Unduh AppImage ke folder saat ini, lalu luncurkan:
 
-[Unduh](https://github.com/debpalash/VoiceStudio/releases/latest)
+[Unduh](https://github.com/Solaricks/VoiceStudio/releases/latest)
 
 ```sh
 chmod +x VoiceStudio-*-linux-x64.AppImage
@@ -330,7 +330,7 @@ chmod +x VoiceStudio-*-linux-x64.AppImage
 Masuk ke lingkungan pengembangan FHS repositori, lalu jalankan dari sumber:
 
 ```sh
-git clone https://github.com/debpalash/VoiceStudio.git
+git clone https://github.com/Solaricks/VoiceStudio.git
 cd VoiceStudio
 nix develop .#fhs
 bun run dev
@@ -355,7 +355,7 @@ bun run dev
 
 Image kontainer stabil · CPU · NVIDIA CUDA · AMD ROCm.
 
-<a href="https://github.com/debpalash/VoiceStudio/pkgs/container/voicestudio"><img src="https://img.shields.io/badge/GHCR-27272a?style=flat-square&amp;logo=github&amp;logoColor=ffffff" alt="GHCR" height="20" /></a>
+<a href="https://github.com/Solaricks/VoiceStudio/pkgs/container/voicestudio"><img src="https://img.shields.io/badge/GHCR-27272a?style=flat-square&amp;logo=github&amp;logoColor=ffffff" alt="GHCR" height="20" /></a>
 
 **Jalankan secara lokal di CPU (Bash)**
 
@@ -366,7 +366,7 @@ docker run -d --name omnivoice \
   -e OMNIVOICE_API_KEY \
   -e OMNIVOICE_DATA_DIR=/app/omnivoice_data \
   -v omnivoice-data:/app/omnivoice_data \
-  ghcr.io/debpalash/voicestudio:stable
+  ghcr.io/solaricks/voicestudio:stable
 printf 'API key: %s\n' "$OMNIVOICE_API_KEY"
 ```
 
@@ -389,7 +389,7 @@ Buka http://localhost:3900 dan gunakan kunci API yang dicetak di bawah.
 
 Android 10+ · Pratinjau · Di perangkat, offline setelah pengunduhan model.
 
-[Unduh APK](https://github.com/debpalash/VoiceStudio/releases/latest) · [Panduan](../../docs/mobile.md#install)
+[Unduh APK](https://github.com/Solaricks/VoiceStudio/releases/latest) · [Panduan](../../docs/mobile.md#install)
 
 <details>
 <summary>F-Droid · Repositori VoiceStudio</summary>
@@ -397,7 +397,7 @@ Android 10+ · Pratinjau · Di perangkat, offline setelah pengunduhan model.
 Tambahkan repositori ini di klien yang kompatibel dengan F-Droid; verifikasi sidik jari di panduan.
 
 ```text
-https://debpalash.github.io/VoiceStudio/fdroid/repo
+https://solaricks.github.io/VoiceStudio/fdroid/repo
 ```
 
 [Panduan](../../store/fdroid/README.md)
@@ -410,10 +410,10 @@ https://debpalash.github.io/VoiceStudio/fdroid/repo
 Tambahkan sumber ini di Obtainium, atau impor konfigurasi yang disediakan.
 
 ```text
-https://github.com/debpalash/VoiceStudio
+https://github.com/Solaricks/VoiceStudio
 ```
 
-[Impor konfigurasi](https://debpalash.github.io/VoiceStudio/obtainium.json)
+[Impor konfigurasi](https://solaricks.github.io/VoiceStudio/obtainium.json)
 
 </details>
 
@@ -441,13 +441,13 @@ iOS / iPadOS 17+ · Pratinjau · Di perangkat, offline setelah pengunduhan model
 
 Unduh IPA dan ikuti instruksi penandatanganan dan sideload.
 
-[Unduh](https://github.com/debpalash/VoiceStudio/releases/latest) · [Panduan](../../docs/mobile.md#install)
+[Unduh](https://github.com/Solaricks/VoiceStudio/releases/latest) · [Panduan](../../docs/mobile.md#install)
 
 </blockquote>
 
 </details>
 
-Pemasang desktop dan ponsel ada di [rilis terbaru](https://github.com/debpalash/VoiceStudio/releases/latest); Gambar Docker berasal dari GHCR. Tidak ada GPU? Aplikasi ini dapat digunakan sepenuhnya pada CPU, hanya saja lebih lambat. Mesin GGUF asli juga dapat menggunakan Vulkan pada GPU AMD, Intel dan NVIDIA; OmniVoice GGUF memilih GPU dan ukuran modelnya secara otomatis di Windows dan Linux ([OmniVoice](../../docs/engines/omnivoice-gguf.md#vulkan-acceleration), [CosyVoice](../../docs/engines/cosyvoice-gguf.md)). Kecepatan berdasarkan mesin dan perangkat keras: [kinerja](../../docs/performance.md).
+Pemasang desktop dan ponsel ada di [rilis terbaru](https://github.com/Solaricks/VoiceStudio/releases/latest); Gambar Docker berasal dari GHCR. Tidak ada GPU? Aplikasi ini dapat digunakan sepenuhnya pada CPU, hanya saja lebih lambat. Mesin GGUF asli juga dapat menggunakan Vulkan pada GPU AMD, Intel dan NVIDIA; OmniVoice GGUF memilih GPU dan ukuran modelnya secara otomatis di Windows dan Linux ([OmniVoice](../../docs/engines/omnivoice-gguf.md#vulkan-acceleration), [CosyVoice](../../docs/engines/cosyvoice-gguf.md)). Kecepatan berdasarkan mesin dan perangkat keras: [kinerja](../../docs/performance.md).
 
 
 <a id="get-started"></a>
@@ -465,12 +465,12 @@ curl -fsSL https://voicestudio.sh/install | sh -s -- --main            # build c
 curl -fsSL https://voicestudio.sh/install | sh -s -- --uninstall       # remove the app, keep your data
 ```
 
-Jika `voicestudio.sh` tidak dapat dijangkau, jalankan skrip langsung dari repositori: `curl -fsSL https://raw.githubusercontent.com/debpalash/VoiceStudio/main/scripts/install.sh | sh`. Prasyarat dan perilaku: [panduan penginstal](../../docs/install/script.md).
+Jika `voicestudio.sh` tidak dapat dijangkau, jalankan skrip langsung dari repositori: `curl -fsSL https://raw.githubusercontent.com/Solaricks/VoiceStudio/main/scripts/install.sh | sh`. Prasyarat dan perilaku: [panduan penginstal](../../docs/install/script.md).
 
 **Dari sumber**
 
 ```bash
-git clone https://github.com/debpalash/VoiceStudio.git
+git clone https://github.com/Solaricks/VoiceStudio.git
 cd VoiceStudio
 bun run dev
 ```
@@ -483,7 +483,7 @@ Lihat [Pengaturan elektron](../../electron/README.md).
 
 ```text
 Install the VoiceStudio app on this device and verify it works, following
-https://github.com/debpalash/VoiceStudio/blob/main/docs/install/agent.md
+https://github.com/Solaricks/VoiceStudio/blob/main/docs/install/agent.md
 ```
 
 Mengupgrade dari 0.5.3 atau lebih lama (aplikasi Tauri)? [Instal aplikasi baru secara terpisah](../../docs/electron-migration.md).
@@ -505,7 +505,7 @@ Mengupgrade dari 0.5.3 atau lebih lama (aplikasi Tauri)? [Instal aplikasi baru s
 | Aplikasi telepon | [iOS dan Android](../../docs/mobile.md) |
 | Perkembangan | [Berkontribusi](../../.github/CONTRIBUTING.md) ([menandatangani CLA](../../.github/CONTRIBUTING.md#contribution-licensing) sebelum PR pertama Anda) · [Changelog](../../CHANGELOG.md) · [Kebijakan penandatanganan kode](../code-signing-policy.md) |
 
-Skill agen: `npx skills add debpalash/VoiceStudio` (**voicestudio** untuk pekerjaan audio, **voicestudio-maintainer** untuk repositori).
+Skill agen: `npx skills add Solaricks/VoiceStudio` (**voicestudio** untuk pekerjaan audio, **voicestudio-maintainer** untuk repositori).
 
 <a id="sponsors"></a>
 
@@ -522,7 +522,7 @@ VoiceStudio gratis dan tidak bergantung pada layanan cloud berbayar. Sponsor mem
 Untuk pertanyaan sponsorship, hubungi [sponsor@voicestudio.sh](mailto:sponsor@voicestudio.sh).
 
 <a href="https://github.com/sponsors/debpalash"><img src="https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-ea4aaa?logo=githubsponsors&logoColor=white" alt="Sponsor di GitHub Sponsor" /></a>
-[Ko-fi](https://ko-fi.com/debpalash) · [PayPal](https://paypal.me/palashCoder) · [Tingkatan dan manfaat](../../SPONSORS.md) · [Cantumkan logo Anda](https://github.com/debpalash/VoiceStudio/issues/new?template=sponsor.yml)
+[Ko-fi](https://ko-fi.com/debpalash) · [PayPal](https://paypal.me/palashCoder) · [Tingkatan dan manfaat](../../SPONSORS.md) · [Cantumkan logo Anda](https://github.com/Solaricks/VoiceStudio/issues/new?template=sponsor.yml)
 
 <a id="other-projects"></a>
 
@@ -557,7 +557,7 @@ Proyek lainnya: [debpalash](https://github.com/debpalash?tab=repositories) · [v
 
 <a href="https://github.com/kevin9327"><img src="https://github.com/kevin9327.png?size=96" width="44" height="44" alt="@kevin9327" title="@kevin9327"></a> <a href="https://github.com/jaketame"><img src="https://github.com/jaketame.png?size=96" width="44" height="44" alt="@jaketame" title="@jaketame"></a> <a href="https://github.com/psiberfunk"><img src="https://github.com/psiberfunk.png?size=96" width="44" height="44" alt="@psiberfunk" title="@psiberfunk"></a> <a href="https://github.com/rudycelekli"><img src="https://github.com/rudycelekli.png?size=96" width="44" height="44" alt="@rudycelekli" title="@rudycelekli"></a> <a href="https://github.com/paoloantinori"><img src="https://github.com/paoloantinori.png?size=96" width="44" height="44" alt="@paoloantinori" title="@paoloantinori"></a> <a href="https://github.com/Chang-Jin-Lee"><img src="https://github.com/Chang-Jin-Lee.png?size=96" width="44" height="44" alt="@Chang-Jin-Lee" title="@Chang-Jin-Lee"></a> <a href="https://github.com/swadhinbiswas"><img src="https://github.com/swadhinbiswas.png?size=96" width="44" height="44" alt="@swadhinbiswas" title="@swadhinbiswas"></a> <a href="https://github.com/BichengWang"><img src="https://github.com/BichengWang.png?size=96" width="44" height="44" alt="@BichengWang" title="@BichengWang"></a> <a href="https://github.com/nirmalchatur"><img src="https://github.com/nirmalchatur.png?size=96" width="44" height="44" alt="@nirmalchatur" title="@nirmalchatur"></a> <a href="https://github.com/Shivendra-Coherent"><img src="https://github.com/Shivendra-Coherent.png?size=96" width="44" height="44" alt="@Shivendra-Coherent" title="@Shivendra-Coherent"></a> <a href="https://github.com/marreiradigital"><img src="https://github.com/marreiradigital.png?size=96" width="44" height="44" alt="@marreiradigital" title="@marreiradigital"></a> <a href="https://github.com/nvtoan0201-swe"><img src="https://github.com/nvtoan0201-swe.png?size=96" width="44" height="44" alt="@nvtoan0201-swe" title="@nvtoan0201-swe"></a>
 
-Terima kasih kepada semua orang yang mengirimkan kode, laporan, terjemahan, dan ide. [Semua kontributor](https://github.com/debpalash/VoiceStudio/graphs/contributors) · [Kontribusi](../../.github/CONTRIBUTING.md)
+Terima kasih kepada semua orang yang mengirimkan kode, laporan, terjemahan, dan ide. [Semua kontributor](https://github.com/Solaricks/VoiceStudio/graphs/contributors) · [Kontribusi](../../.github/CONTRIBUTING.md)
 
 <a id="license--responsible-use"></a>
 

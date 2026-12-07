@@ -4,14 +4,14 @@
     <a href="https://trendshift.io/repositories/28176?utm_source=repository-badge&amp;utm_medium=badge&amp;utm_campaign=badge-repository-28176" target="_blank" rel="noopener noreferrer"><img src="https://trendshift.io/api/badge/repositories/28176" alt="ป้าย Trendshift แสดงว่า VoiceStudio อยู่ในอันดับที่ได้รับความนิยม" width="220" height="48" /></a>
   </p>
   <p>
-    <strong>🎉 <a href="https://github.com/debpalash/VoiceStudio/stargazers">100,000 ดาวบน GitHub — ขอบคุณทุกการสนับสนุน!</a></strong>
+    <strong>🎉 <a href="https://github.com/Solaricks/VoiceStudio/stargazers">100,000 ดาวบน GitHub — ขอบคุณทุกการสนับสนุน!</a></strong>
   </p>
   <h2>สตูดิโอเสียง AI บนอุปกรณ์ของคุณ</h2>
   <h3>โคลนและออกแบบเสียง พากย์เสียง เขียนตามคำบอก ถอดเสียง และสร้างเสียงบรรยายได้ใน 646 ภาษา</h3>
   <p>ทำงานบนแล็ปท็อป เดสก์ท็อป เซิร์ฟเวอร์ โทรศัพท์ แท็บเล็ต และอื่นๆ อีกมากมาย</p>
   <p>
     <a href="https://voicestudio.sh/?utm_source=github&utm_medium=readme&utm_campaign=project">เว็บไซต์</a> ·
-    <a href="https://github.com/debpalash/VoiceStudio/releases/latest">ดาวน์โหลด</a> ·
+    <a href="https://github.com/Solaricks/VoiceStudio/releases/latest">ดาวน์โหลด</a> ·
     <a href="#get-started">เริ่มต้นใช้งาน</a> ·
     <a href="#documentation">เอกสาร</a> ·
     <a href="https://voicestudio.sh/pro?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=project">VoiceStudio Pro</a> ·
@@ -26,8 +26,8 @@
   <!-- README_LANGUAGES_END -->
 
   <p>
-    <a href="https://github.com/debpalash/VoiceStudio/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/debpalash/VoiceStudio/ci.yml?branch=main&amp;style=flat-square&amp;label=build&amp;labelColor=27272a" alt="CI" /></a>
-    <a href="https://github.com/debpalash/VoiceStudio/releases/latest"><img src="https://img.shields.io/github/v/release/debpalash/VoiceStudio?style=flat-square&amp;labelColor=27272a&amp;color=52525b" alt="รุ่นล่าสุด" /></a>
+    <a href="https://github.com/Solaricks/VoiceStudio/actions/workflows/ci.yml"><img src="https://img.shields.io/github/actions/workflow/status/Solaricks/VoiceStudio/ci.yml?branch=main&amp;style=flat-square&amp;label=build&amp;labelColor=27272a" alt="CI" /></a>
+    <a href="https://github.com/Solaricks/VoiceStudio/releases/latest"><img src="https://img.shields.io/github/v/release/Solaricks/VoiceStudio?style=flat-square&amp;labelColor=27272a&amp;color=52525b" alt="รุ่นล่าสุด" /></a>
     <a href="../../LICENSE"><img src="https://img.shields.io/badge/license-AGPL--3.0-52525b?style=flat-square&amp;labelColor=27272a" alt="AGPL-3.0" /></a>
     <a href="https://supermetry.com"><img src="https://app.supermetry.com/px/zfjiv7psp4ed.svg?c=VoiceStudio" alt="ยอดเข้าชม" /></a>
     <a href="https://discord.gg/bzQavDfVV9"><img src="https://img.shields.io/badge/Discord-Join%20the%20community-5865F2?style=flat-square&amp;logo=discord&amp;logoColor=white" alt="Join Discord" /></a>
@@ -53,7 +53,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/debpalash/VoiceStudio/releases/latest"><img src="https://img.shields.io/badge/%E0%B8%94%E0%B8%B2%E0%B8%A7%E0%B8%99%E0%B9%8C%E0%B9%82%E0%B8%AB%E0%B8%A5%E0%B8%94-993f61?style=for-the-badge&amp;logo=github&amp;logoColor=ffffff" alt="ดาวน์โหลด" height="24" /></a>
+  <a href="https://github.com/Solaricks/VoiceStudio/releases/latest"><img src="https://img.shields.io/badge/%E0%B8%94%E0%B8%B2%E0%B8%A7%E0%B8%99%E0%B9%8C%E0%B9%82%E0%B8%AB%E0%B8%A5%E0%B8%94-993f61?style=for-the-badge&amp;logo=github&amp;logoColor=ffffff" alt="ดาวน์โหลด" height="24" /></a>
   <a href="#get-started"><img src="https://img.shields.io/badge/%E0%B9%80%E0%B8%A3%E0%B8%B4%E0%B9%88%E0%B8%A1%E0%B8%95%E0%B9%89%E0%B8%99%E0%B9%83%E0%B8%8A%E0%B9%89%E0%B8%87%E0%B8%B2%E0%B8%99-27272a?style=for-the-badge" alt="เริ่มต้นใช้งาน" height="24" /></a>
   <a href="https://voicestudio.sh/pro?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=project&amp;utm_content=hero-badge"><img src="https://img.shields.io/badge/VoiceStudio%20Pro-27272a?style=for-the-badge" alt="VoiceStudio Pro" height="24" /></a>
   <a href="https://app.voicestudio.sh/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=project&amp;utm_content=hero-badge"><img src="https://img.shields.io/badge/VoiceStudio%20Cloud-27272a?style=for-the-badge" alt="VoiceStudio Cloud" height="24" /></a>
@@ -173,7 +173,7 @@ brew install --cask debpalash/tap/voicestudio
 
 ดาวน์โหลด DMG สำหรับ Mac ของคุณ เปิดแล้วลาก VoiceStudio ไปที่ Applications
 
-[ดาวน์โหลด](https://github.com/debpalash/VoiceStudio/releases/latest) · [คำแนะนำ](../../docs/install/macos.md)
+[ดาวน์โหลด](https://github.com/Solaricks/VoiceStudio/releases/latest) · [คำแนะนำ](../../docs/install/macos.md)
 
 </details>
 
@@ -217,14 +217,14 @@ UI ของแอปทำงานบน Intel เชื่อมต่อก�
 irm https://voicestudio.sh/install.ps1 | iex
 ```
 
-[ดาวน์โหลดตัวติดตั้ง Windows](https://github.com/debpalash/VoiceStudio/releases/latest) · [คำแนะนำ](../../docs/install/windows.md) · [AMD ROCm](../../docs/install/windows-rocm.md)
+[ดาวน์โหลดตัวติดตั้ง Windows](https://github.com/Solaricks/VoiceStudio/releases/latest) · [คำแนะนำ](../../docs/install/windows.md) · [AMD ROCm](../../docs/install/windows-rocm.md)
 
 <details>
 <summary>Windows บน ARM · ทดลอง</summary>
 
 UI ของแอปเนทีฟ; แบ็กเอนด์ x64 Python ทำงานภายใต้การจำลองบน CPU
 
-[ดาวน์โหลด](https://github.com/debpalash/VoiceStudio/releases/latest) · [คำแนะนำ](../../docs/install/windows.md)
+[ดาวน์โหลด](https://github.com/Solaricks/VoiceStudio/releases/latest) · [คำแนะนำ](../../docs/install/windows.md)
 
 </details>
 
@@ -283,7 +283,7 @@ sudo pacman -U ./voicestudio-bin-*.pkg.tar.zst
 
 ดาวน์โหลด `.deb` ลงในโฟลเดอร์ปัจจุบัน จากนั้นทำการติดตั้ง:
 
-[ดาวน์โหลด](https://github.com/debpalash/VoiceStudio/releases/latest)
+[ดาวน์โหลด](https://github.com/Solaricks/VoiceStudio/releases/latest)
 
 ```sh
 sudo apt install ./VoiceStudio-*-linux-x64.deb
@@ -315,7 +315,7 @@ sudo snap connect voicestudio:audio-record
 
 ดาวน์โหลด AppImage ลงในโฟลเดอร์ปัจจุบัน จากนั้นเปิดใช้งาน:
 
-[ดาวน์โหลด](https://github.com/debpalash/VoiceStudio/releases/latest)
+[ดาวน์โหลด](https://github.com/Solaricks/VoiceStudio/releases/latest)
 
 ```sh
 chmod +x VoiceStudio-*-linux-x64.AppImage
@@ -330,7 +330,7 @@ chmod +x VoiceStudio-*-linux-x64.AppImage
 เข้าสู่สภาพแวดล้อมการพัฒนา FHS ของพื้นที่เก็บข้อมูล จากนั้นเรียกใช้จากแหล่งที่มา:
 
 ```sh
-git clone https://github.com/debpalash/VoiceStudio.git
+git clone https://github.com/Solaricks/VoiceStudio.git
 cd VoiceStudio
 nix develop .#fhs
 bun run dev
@@ -355,7 +355,7 @@ bun run dev
 
 อิมเมจคอนเทนเนอร์รุ่นเสถียร · CPU · NVIDIA CUDA · AMD ROCm.
 
-<a href="https://github.com/debpalash/VoiceStudio/pkgs/container/voicestudio"><img src="https://img.shields.io/badge/GHCR-27272a?style=flat-square&amp;logo=github&amp;logoColor=ffffff" alt="GHCR" height="20" /></a>
+<a href="https://github.com/Solaricks/VoiceStudio/pkgs/container/voicestudio"><img src="https://img.shields.io/badge/GHCR-27272a?style=flat-square&amp;logo=github&amp;logoColor=ffffff" alt="GHCR" height="20" /></a>
 
 **ทำงานบน CPU ในเครื่อง (Bash)**
 
@@ -366,7 +366,7 @@ docker run -d --name omnivoice \
   -e OMNIVOICE_API_KEY \
   -e OMNIVOICE_DATA_DIR=/app/omnivoice_data \
   -v omnivoice-data:/app/omnivoice_data \
-  ghcr.io/debpalash/voicestudio:stable
+  ghcr.io/solaricks/voicestudio:stable
 printf 'API key: %s\n' "$OMNIVOICE_API_KEY"
 ```
 
@@ -389,7 +389,7 @@ printf 'API key: %s\n' "$OMNIVOICE_API_KEY"
 
 Android 10+ · ดูตัวอย่าง · บนอุปกรณ์ ออฟไลน์หลังจากดาวน์โหลดโมเดล
 
-[ดาวน์โหลด APK](https://github.com/debpalash/VoiceStudio/releases/latest) · [คำแนะนำ](../../docs/mobile.md#install)
+[ดาวน์โหลด APK](https://github.com/Solaricks/VoiceStudio/releases/latest) · [คำแนะนำ](../../docs/mobile.md#install)
 
 <details>
 <summary>F-Droid · พื้นที่เก็บข้อมูล VoiceStudio</summary>
@@ -397,7 +397,7 @@ Android 10+ · ดูตัวอย่าง · บนอุปกรณ์ อ
 เพิ่มพื้นที่เก็บข้อมูลนี้ในไคลเอนต์ที่เข้ากันได้กับ F-Droid ตรวจสอบลายนิ้วมือในคำแนะนำ
 
 ```text
-https://debpalash.github.io/VoiceStudio/fdroid/repo
+https://solaricks.github.io/VoiceStudio/fdroid/repo
 ```
 
 [คำแนะนำ](../../store/fdroid/README.md)
@@ -410,10 +410,10 @@ https://debpalash.github.io/VoiceStudio/fdroid/repo
 เพิ่มแหล่งข้อมูลนี้ใน Obtainium หรือนำเข้าการกำหนดค่าที่ให้มา
 
 ```text
-https://github.com/debpalash/VoiceStudio
+https://github.com/Solaricks/VoiceStudio
 ```
 
-[นำเข้าการกำหนดค่า](https://debpalash.github.io/VoiceStudio/obtainium.json)
+[นำเข้าการกำหนดค่า](https://solaricks.github.io/VoiceStudio/obtainium.json)
 
 </details>
 
@@ -441,13 +441,13 @@ iOS / iPadOS 17+ · ดูตัวอย่าง · บนอุปกรณ�
 
 ดาวน์โหลด IPA และปฏิบัติตามคำแนะนำในการลงนามและไซด์โหลด
 
-[ดาวน์โหลด](https://github.com/debpalash/VoiceStudio/releases/latest) · [คำแนะนำ](../../docs/mobile.md#install)
+[ดาวน์โหลด](https://github.com/Solaricks/VoiceStudio/releases/latest) · [คำแนะนำ](../../docs/mobile.md#install)
 
 </blockquote>
 
 </details>
 
-ตัวติดตั้งสำหรับคอมพิวเตอร์และโทรศัพท์อยู่ใน[รุ่นล่าสุด](https://github.com/debpalash/VoiceStudio/releases/latest) ส่วนอิมเมจ Docker มาจาก GHCR หากไม่มี GPU ก็ยังใช้งานแอปด้วย CPU ได้ครบ เพียงแต่ทำงานช้ากว่า เอนจิน GGUF แบบเนทีฟยังใช้ Vulkan กับ GPU ของ AMD, Intel และ NVIDIA ได้ โดย OmniVoice GGUF จะเลือก GPU และขนาดโมเดลโดยอัตโนมัติบน Windows และ Linux ([OmniVoice](../../docs/engines/omnivoice-gguf.md#vulkan-acceleration), [CosyVoice](../../docs/engines/cosyvoice-gguf.md)) ดูความเร็วตามเอนจินและฮาร์ดแวร์ได้ที่[ประสิทธิภาพ](../../docs/performance.md)
+ตัวติดตั้งสำหรับคอมพิวเตอร์และโทรศัพท์อยู่ใน[รุ่นล่าสุด](https://github.com/Solaricks/VoiceStudio/releases/latest) ส่วนอิมเมจ Docker มาจาก GHCR หากไม่มี GPU ก็ยังใช้งานแอปด้วย CPU ได้ครบ เพียงแต่ทำงานช้ากว่า เอนจิน GGUF แบบเนทีฟยังใช้ Vulkan กับ GPU ของ AMD, Intel และ NVIDIA ได้ โดย OmniVoice GGUF จะเลือก GPU และขนาดโมเดลโดยอัตโนมัติบน Windows และ Linux ([OmniVoice](../../docs/engines/omnivoice-gguf.md#vulkan-acceleration), [CosyVoice](../../docs/engines/cosyvoice-gguf.md)) ดูความเร็วตามเอนจินและฮาร์ดแวร์ได้ที่[ประสิทธิภาพ](../../docs/performance.md)
 
 
 <a id="get-started"></a>
@@ -465,12 +465,12 @@ curl -fsSL https://voicestudio.sh/install | sh -s -- --main            # build c
 curl -fsSL https://voicestudio.sh/install | sh -s -- --uninstall       # remove the app, keep your data
 ```
 
-หากไม่สามารถเข้าถึง `voicestudio.sh` ให้รันสคริปต์จากที่เก็บโดยตรง: `curl -fsSL https://raw.githubusercontent.com/debpalash/VoiceStudio/main/scripts/install.sh | sh` ข้อกำหนดเบื้องต้นและลักษณะการทำงาน: [คู่มือการติดตั้ง](../../docs/install/script.md)
+หากไม่สามารถเข้าถึง `voicestudio.sh` ให้รันสคริปต์จากที่เก็บโดยตรง: `curl -fsSL https://raw.githubusercontent.com/Solaricks/VoiceStudio/main/scripts/install.sh | sh` ข้อกำหนดเบื้องต้นและลักษณะการทำงาน: [คู่มือการติดตั้ง](../../docs/install/script.md)
 
 **จากซอร์สโค้ด**
 
 ```bash
-git clone https://github.com/debpalash/VoiceStudio.git
+git clone https://github.com/Solaricks/VoiceStudio.git
 cd VoiceStudio
 bun run dev
 ```
@@ -483,7 +483,7 @@ bun run dev
 
 ```text
 Install the VoiceStudio app on this device and verify it works, following
-https://github.com/debpalash/VoiceStudio/blob/main/docs/install/agent.md
+https://github.com/Solaricks/VoiceStudio/blob/main/docs/install/agent.md
 ```
 
 กำลังอัปเกรดจาก 0.5.3 หรือเก่ากว่า (แอป Tauri) [ติดตั้งแอปใหม่แยกต่างหาก](../../docs/electron-migration.md)
@@ -505,7 +505,7 @@ https://github.com/debpalash/VoiceStudio/blob/main/docs/install/agent.md
 | แอปบนโทรศัพท์ | [iOS และ Android](../../docs/mobile.md) |
 | การพัฒนา | [การสนับสนุน](../../.github/CONTRIBUTING.md) ([ลงนาม CLA](../../.github/CONTRIBUTING.md#contribution-licensing) ก่อน PR ครั้งแรกของคุณ) · [บันทึกการเปลี่ยนแปลง](../../CHANGELOG.md) · [นโยบายการลงนามโค้ด](../code-signing-policy.md) |
 
-ทักษะสำหรับเอเจนต์: `npx skills add debpalash/VoiceStudio` (**voicestudio** สำหรับงานเสียง และ **voicestudio-maintainer** สำหรับดูแลคลังโค้ด)
+ทักษะสำหรับเอเจนต์: `npx skills add Solaricks/VoiceStudio` (**voicestudio** สำหรับงานเสียง และ **voicestudio-maintainer** สำหรับดูแลคลังโค้ด)
 
 <a id="sponsors"></a>
 
@@ -522,7 +522,7 @@ VoiceStudio ใช้งานได้ฟรีและไม่ต้อง�
 หากมีข้อสงสัยเกี่ยวกับการสนับสนุน โปรดติดต่อ [sponsor@voicestudio.sh](mailto:sponsor@voicestudio.sh)
 
 <a href="https://github.com/sponsors/debpalash"><img src="https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-ea4aaa?logo=githubsponsors&logoColor=white" alt="สนับสนุนผ่าน GitHub Sponsors" /></a>
-[Ko-fi](https://ko-fi.com/debpalash) · [PayPal](https://paypal.me/palashCoder) · [ระดับและสิทธิประโยชน์](../../SPONSORS.md) · [แสดงรายการโลโก้ของคุณ](https://github.com/debpalash/VoiceStudio/issues/new?template=sponsor.yml)
+[Ko-fi](https://ko-fi.com/debpalash) · [PayPal](https://paypal.me/palashCoder) · [ระดับและสิทธิประโยชน์](../../SPONSORS.md) · [แสดงรายการโลโก้ของคุณ](https://github.com/Solaricks/VoiceStudio/issues/new?template=sponsor.yml)
 
 <a id="other-projects"></a>
 
@@ -557,7 +557,7 @@ VoiceStudio ใช้งานได้ฟรีและไม่ต้อง�
 
 <a href="https://github.com/kevin9327"><img src="https://github.com/kevin9327.png?size=96" width="44" height="44" alt="@kevin9327" title="@kevin9327"></a> <a href="https://github.com/jaketame"><img src="https://github.com/jaketame.png?size=96" width="44" height="44" alt="@jaketame" title="@jaketame"></a> <a href="https://github.com/psiberfunk"><img src="https://github.com/psiberfunk.png?size=96" width="44" height="44" alt="@psiberfunk" title="@psiberfunk"></a> <a href="https://github.com/rudycelekli"><img src="https://github.com/rudycelekli.png?size=96" width="44" height="44" alt="@rudycelekli" title="@rudycelekli"></a> <a href="https://github.com/paoloantinori"><img src="https://github.com/paoloantinori.png?size=96" width="44" height="44" alt="@paoloantinori" title="@paoloantinori"></a> <a href="https://github.com/Chang-Jin-Lee"><img src="https://github.com/Chang-Jin-Lee.png?size=96" width="44" height="44" alt="@Chang-Jin-Lee" title="@Chang-Jin-Lee"></a> <a href="https://github.com/swadhinbiswas"><img src="https://github.com/swadhinbiswas.png?size=96" width="44" height="44" alt="@swadhinbiswas" title="@swadhinbiswas"></a> <a href="https://github.com/BichengWang"><img src="https://github.com/BichengWang.png?size=96" width="44" height="44" alt="@BichengWang" title="@BichengWang"></a> <a href="https://github.com/nirmalchatur"><img src="https://github.com/nirmalchatur.png?size=96" width="44" height="44" alt="@nirmalchatur" title="@nirmalchatur"></a> <a href="https://github.com/Shivendra-Coherent"><img src="https://github.com/Shivendra-Coherent.png?size=96" width="44" height="44" alt="@Shivendra-Coherent" title="@Shivendra-Coherent"></a> <a href="https://github.com/marreiradigital"><img src="https://github.com/marreiradigital.png?size=96" width="44" height="44" alt="@marreiradigital" title="@marreiradigital"></a> <a href="https://github.com/nvtoan0201-swe"><img src="https://github.com/nvtoan0201-swe.png?size=96" width="44" height="44" alt="@nvtoan0201-swe" title="@nvtoan0201-swe"></a>
 
-ขอบคุณทุกท่านที่ส่งโค้ด รายงาน คำแปล และไอเดียต่างๆ [ผู้มีส่วนร่วมทั้งหมด](https://github.com/debpalash/VoiceStudio/graphs/contributors) · [มีส่วนร่วม](../../.github/CONTRIBUTING.md)
+ขอบคุณทุกท่านที่ส่งโค้ด รายงาน คำแปล และไอเดียต่างๆ [ผู้มีส่วนร่วมทั้งหมด](https://github.com/Solaricks/VoiceStudio/graphs/contributors) · [มีส่วนร่วม](../../.github/CONTRIBUTING.md)
 
 <a id="license--responsible-use"></a>
 

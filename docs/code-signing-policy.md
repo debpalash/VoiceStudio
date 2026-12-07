@@ -17,10 +17,10 @@ and Windows SmartScreen shows a warning.
 | | |
 |---|---|
 | Project | VoiceStudio |
-| Repository | <https://github.com/debpalash/VoiceStudio> |
+| Repository | <https://github.com/Solaricks/VoiceStudio> |
 | Licence | AGPL-3.0 (see [LICENSE](../LICENSE)) |
 | Product name in signed files | VoiceStudio |
-| Downloads | <https://github.com/debpalash/VoiceStudio/releases/latest> |
+| Downloads | <https://github.com/Solaricks/VoiceStudio/releases/latest> |
 | Description | Local voice cloning, voice design, video dubbing and dictation. Runs on the user's own machine. |
 
 ## What is signed
@@ -96,7 +96,7 @@ them). More detail: [Electron privacy](electron-privacy.md).
 Report suspected misuse of the certificate, or any vulnerability in a signed
 release, through the private channel in [SECURITY.md](../.github/SECURITY.md),
 not a public issue. Other problems with a signed file can go to
-[GitHub Issues](https://github.com/debpalash/VoiceStudio/issues). We will
+[GitHub Issues](https://github.com/Solaricks/VoiceStudio/issues). We will
 cooperate with SignPath Foundation on any investigation.
 
 ## Owner checklist: enabling SignPath signing

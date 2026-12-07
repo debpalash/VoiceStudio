@@ -32,7 +32,7 @@ function ReleaseNotes({ version }: { version: string }) {
   if (notes === null) return <p role="status">{t('common.loading')}</p>;
   if (notes) return <MarkdownLite text={notes} />;
   const releaseTag = /^\d+\.\d+\.\d+(-beta\.\d+)?$/.test(version);
-  const releases = 'https://github.com/debpalash/VoiceStudio/releases';
+  const releases = 'https://github.com/Solaricks/VoiceStudio/releases';
   return (
     <div className="space-y-3">
       <p>{t('updates.none')}</p>

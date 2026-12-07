@@ -578,6 +578,12 @@ jobs:
         if: env.CHANNEL == 'stable'
         run: |
           test "$SUNSET_TAG" = "v0.5.3" || { echo "TAURI_SUNSET_TAG must be v0.5.3 before releasing"; exit 1; }
+          # A repository without the v0.5.3 release has no Tauri clients reading
+          # its feeds (they read the repository that published v0.5.3).
+          if ! gh release view "$SUNSET_TAG" --json tagName > /dev/null; then
+            echo "::notice::No $SUNSET_TAG release in this repository; no Tauri feeds to preserve"
+            exit 0
+          fi
           # Every release carries copies pointing to immutable v0.5.3 payloads
           # so archived Tauri clients never receive Electron installers.
           gh release download "$SUNSET_TAG" --pattern latest.json --dir release-assets

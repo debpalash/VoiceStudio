@@ -18,7 +18,7 @@ points here. Complete the setup, not just a plan.
    [Windows](windows.md) · [Linux](linux.md); [Docker](docker.md) is a headless backend, not the desktop app),
    [performance](../performance.md) and
    [`skills/voicestudio/SKILL.md`](../../skills/voicestudio/SKILL.md). If your agent
-   supports skills, install it with `npx skills add debpalash/VoiceStudio`.
+   supports skills, install it with `npx skills add Solaricks/VoiceStudio`.
 2. **Inspect the device.** OS, CPU architecture, GPU, RAM/VRAM, free disk, and any
    existing VoiceStudio install, backend or downloaded models.
 3. **Install.**

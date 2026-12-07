@@ -38,7 +38,7 @@ def _from_pyproject() -> Optional[str]:
 
 
 def _resolve() -> str:
-    return _from_pyproject() or "https://github.com/debpalash/VoiceStudio"
+    return _from_pyproject() or "https://github.com/Solaricks/VoiceStudio"
 
 
 PROJECT_REPO_URL: str = _resolve()

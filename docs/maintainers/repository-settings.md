@@ -3,7 +3,7 @@
 GitHub stores these settings outside the repository, so no file or CI check can
 enforce them. Apply them once as a repository admin, then re-check them after
 changing workflow or job names. The `gh api` commands below assume an
-authenticated `gh` with admin access to `debpalash/VoiceStudio`.
+authenticated `gh` with admin access to `Solaricks/VoiceStudio`.
 
 ## Rolling out the CLA check
 
@@ -76,7 +76,7 @@ written after that last edit, and no CLA, CLA backfill or commit-identity run
 is still in progress (a run can still reset its result to `pending`). Each
 `Commit identity policy` status links to the run that wrote it; the `CLA`
 status links to the agreement, so use its time (`gh api
-repos/debpalash/VoiceStudio/commits/<sha>/statuses`). A successful run is not
+repos/Solaricks/VoiceStudio/commits/<sha>/statuses`). A successful run is not
 enough on its own, since it also succeeds when it records a failing status. A failed run, for
 example a status write GitHub refused, can leave an older result on the commit,
 so a green status alone is not enough. `pr-limit.yml` takes a pull request
@@ -150,7 +150,7 @@ statuses count whichever token the trusted workflows use. `strict_required_statu
 to date with `main` before merging.
 
 ```bash
-gh api --method POST repos/debpalash/VoiceStudio/rulesets --input - <<'JSON'
+gh api --method POST repos/Solaricks/VoiceStudio/rulesets --input - <<'JSON'
 {
   "name": "main",
   "target": "branch",
@@ -211,7 +211,7 @@ does not restrict updates or require checks, so the workflow can keep committing
 You can create the ruleset before the branch exists.
 
 ```bash
-gh api --method POST repos/debpalash/VoiceStudio/rulesets --input - <<'JSON'
+gh api --method POST repos/Solaricks/VoiceStudio/rulesets --input - <<'JSON'
 {
   "name": "cla-signatures",
   "target": "branch",
@@ -226,7 +226,7 @@ gh api --method POST repos/debpalash/VoiceStudio/rulesets --input - <<'JSON'
 JSON
 ```
 
-Check both rulesets with `gh api repos/debpalash/VoiceStudio/rulesets`.
+Check both rulesets with `gh api repos/Solaricks/VoiceStudio/rulesets`.
 
 ## Secret scanning and push protection
 
@@ -234,7 +234,7 @@ UI: **Settings → Code security → Secret Protection**. Enable **Secret scanni
 and **Push protection**.
 
 ```bash
-gh api --method PATCH repos/debpalash/VoiceStudio --input - <<'JSON'
+gh api --method PATCH repos/Solaricks/VoiceStudio --input - <<'JSON'
 { "security_and_analysis": {
     "secret_scanning": { "status": "enabled" },
     "secret_scanning_push_protection": { "status": "enabled" } } }
@@ -253,7 +253,7 @@ and that link only works while this setting is on.
 UI: **Settings → Code security → Private vulnerability reporting → Enable**.
 
 ```bash
-gh api --method PUT repos/debpalash/VoiceStudio/private-vulnerability-reporting
+gh api --method PUT repos/Solaricks/VoiceStudio/private-vulnerability-reporting
 ```
 
 ## Dependabot alerts
@@ -263,7 +263,7 @@ turns on security alerts. Version updates for GitHub Actions are configured
 separately in `.github/dependabot.yml`.
 
 ```bash
-gh api --method PUT repos/debpalash/VoiceStudio/vulnerability-alerts
+gh api --method PUT repos/Solaricks/VoiceStudio/vulnerability-alerts
 ```
 
 ## Maintainer commit email

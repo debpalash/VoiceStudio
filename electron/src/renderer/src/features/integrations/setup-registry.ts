@@ -69,9 +69,9 @@ export interface IntegrationSetup {
   panel?: ComponentType<IntegrationPanelProps>;
 }
 
-const REPO_DOCS = 'https://github.com/debpalash/VoiceStudio/blob/main/docs';
+const REPO_DOCS = 'https://github.com/Solaricks/VoiceStudio/blob/main/docs';
 const DOCKER_HUB_IMAGE = 'palashdeb/omnivoice-studio';
-const GHCR_IMAGE = 'ghcr.io/debpalash/voicestudio';
+const GHCR_IMAGE = 'ghcr.io/solaricks/voicestudio';
 // Published images keep this stable even when a desktop build chooses another local default.
 const PUBLISHED_CONTAINER_PORT = 3900;
 

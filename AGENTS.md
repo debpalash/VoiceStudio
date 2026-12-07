@@ -100,7 +100,7 @@ Repository rules and tracker mappings override generic skill guidance.
 
 ### Issue tracker
 
-GitHub Issues on `debpalash/VoiceStudio`, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
+GitHub Issues on `Solaricks/VoiceStudio`, via the `gh` CLI. See `docs/agents/issue-tracker.md`.
 
 ### Triage labels
 

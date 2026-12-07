@@ -46,7 +46,7 @@ def test_fetch_contributors_paginates():
         return json.dumps(pages[int(re.search(r"&page=(\d+)", url).group(1))]).encode()
 
     assert len(uc.fetch_contributors(fetch)) == 101
-    assert all("per_page=100" in url and url.startswith("https://api.github.com/repos/debpalash/VoiceStudio/") for url in seen)
+    assert all("per_page=100" in url and url.startswith("https://api.github.com/repos/Solaricks/VoiceStudio/") for url in seen)
 
 
 def test_avatar_url_requests_fixed_size():
