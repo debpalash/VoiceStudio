@@ -8,12 +8,21 @@ metadata and the backend fallback mirror it.
 
 ## [Unreleased]
 
+## [0.5.10] — 2026-12-07
+
+**Highlights**
+
+- Turn ordinary prose into a story cast with an installed agent, then give each character a voice.
+- Compare translator accuracy beside each name in the Dubbing menu.
+- Send failure reports to the VoiceStudio diagnostics endpoint when you opt in.
+
 ### Changed
 
 - The Dubbing translator menu shows each translator's accuracy beside its name, so the list is shorter (#11)
 
 ### Added
 
+- Stable Windows releases can be submitted to the existing Microsoft Store listing (#27)
 - Stories can find the characters in ordinary prose with an installed agent and give each their own voice, with the narrator reading the rest (#10)
 
 ### Fixed
