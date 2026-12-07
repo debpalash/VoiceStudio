@@ -28,7 +28,7 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
           # The canonical gallery, not whatever .gitmodules says: a PR that
           # repoints the submodule at a fork could otherwise vouch for itself.
-          GALLERY: https://github.com/debpalash/omnivoice-gallery.git
+          GALLERY: https://github.com/VoiceStudio-Labs/voicestudio-gallery.git
         run: |
           url=$(git config -f .gitmodules submodule.omnivoice-gallery.url)
           if [ "$url" != "$GALLERY" ]; then

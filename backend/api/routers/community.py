@@ -1,7 +1,7 @@
 """Community gallery (marketplace) API.
 
 Loads designed *presets* and recorded *voices* from configured content repos
-(default: ``debpalash/omnivoice-gallery``) over the jsDelivr CDN, caches them
+(default: ``VoiceStudio-Labs/voicestudio-gallery``) over the jsDelivr CDN, caches them
 locally, validates strictly, and exposes them to the gallery.
 
 Design / safety
@@ -48,7 +48,7 @@ logger = logging.getLogger("omnivoice.community")
 router = APIRouter()
 
 _CACHE_DIR = Path(DATA_DIR) / "gallery_cache"
-_DEFAULT_SOURCES = ["debpalash/omnivoice-gallery"]
+_DEFAULT_SOURCES = ["VoiceStudio-Labs/voicestudio-gallery"]
 _ALLOWED_AUDIO_HOSTS = {
     "cdn.jsdelivr.net", "github.com", "raw.githubusercontent.com",
     "objects.githubusercontent.com", "release-assets.githubusercontent.com",

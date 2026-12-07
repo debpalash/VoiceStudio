@@ -728,7 +728,7 @@ test-only PR. Docker Hub overview edits still publish through the small
   - **Dubbing demo videos, only when the user clicks Download** in the Dub
     demo card (owner-approved 2026-11-21): five ~10 MB clips, sha256- and
     size-pinned in `backend/assets/samples/demo/dubbing/demo_assets.json`, from
-    the `dub-demo-v1` pre-release of `debpalash/omnivoice-gallery`
+    the `dub-demo-v1` pre-release of `VoiceStudio-Labs/voicestudio-gallery`
     (`backend/services/demo_assets.py`). Nothing is fetched at install or
     startup; offline, the card shows bundled poster stills.
   - **Packaged-app update checks** against GitHub Releases, and the background

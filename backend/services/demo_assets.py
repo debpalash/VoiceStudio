@@ -42,7 +42,7 @@ _TABLE_PATH = (
     / "assets" / "samples" / "demo" / "dubbing" / "demo_assets.json"
 )
 
-_BASE_URL_TEMPLATE = "https://github.com/debpalash/omnivoice-gallery/releases/download/{tag}"
+_BASE_URL_TEMPLATE = "https://github.com/VoiceStudio-Labs/voicestudio-gallery/releases/download/{tag}"
 _HTTP_TIMEOUT_S = 30.0
 
 #: Hard ceiling on any single response regardless of the table.
