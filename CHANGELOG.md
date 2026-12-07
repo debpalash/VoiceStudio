@@ -8,6 +8,30 @@ metadata and the backend fallback mirror it.
 
 ## [Unreleased]
 
+### Changed
+
+- The Dubbing translator menu shows each translator's accuracy beside its name, so the list is shorter (#11)
+
+### Added
+
+- Stories can find the characters in ordinary prose with an installed agent and give each their own voice, with the narrator reading the rest (#10)
+
+## [0.5.10-beta.1] — 2026-12-07
+
+**Highlights**
+
+- Turn prose into a story cast with an installed agent.
+- Give each character a voice and let the narrator read the remaining text.
+- Compare translator accuracy beside each name in the Dubbing menu.
+
+### Changed
+
+- The Dubbing translator menu shows each translator's accuracy beside its name, so the list is shorter (#11)
+
+### Added
+
+- Stories can find the characters in ordinary prose with an installed agent and give each their own voice, with the narrator reading the rest (#10)
+
 ## [0.5.9] — 2026-12-06
 
 VoiceStudio now lives in the VoiceStudio-Labs organization at [github.com/VoiceStudio-Labs/VoiceStudio](https://github.com/VoiceStudio-Labs/VoiceStudio). Apps on 0.5.9-beta.12 or older check the previous repository for updates, so download this release by hand once; 0.5.9 and later update from here automatically.
