@@ -644,7 +644,16 @@ _ORDINAL_RE = re.compile(r"(?<![\w.,:/$%+-])(\d{1,4})(st|nd|rd|th)(?![\w:/%+-])(
 # EN-only dollars: $N or $N.CC. "$1,000" and "$5.5" are blocked by the
 # lookahead; a period or comma that ends the sentence or clause is not, the
 # same guard the integer and decimal rules use ("It costs $5." is spoken).
-_CURRENCY_RE = re.compile(r"(?<![\w.,:/$%+-])\$(\d{1,6})(?:\.(\d{2}))?(?![\w:/%+-])(?![.,]\d)")
+# A following scale word is captured so it is read before the unit
+# ("$5 million" is "five million dollars", not "five dollars million"), with
+# a redundant unit after it ("$5 million dollars") so it is not said twice.
+# A wrapped line may split the amount from the scale word; a hyphenated
+# compound ("$5 million-dollar") is left alone.
+_CURRENCY_RE = re.compile(
+    r"(?<![\w.,:/$%+-])\$(\d{1,6})(?:\.(\d{2}))?(?![\w:/%+-])(?![.,]\d)"
+    r"(?:[ \u00a0\u202f\n]((?i:thousand|million|billion|trillion))(?![\w-])"
+    r"(?:[ \u00a0\u202f](?i:dollars)(?!\w))?)?"
+)
 
 # Portuguese clock times: 14h30, 14h, 14:30. Rejects durations (14:30:00).
 _PT_TIME_RE = re.compile(
@@ -652,8 +661,11 @@ _PT_TIME_RE = re.compile(
 )
 
 # Brazilian Real: R$ 1.250,00, R$ 50,00, R$ 5. '.' (or space/NBSP) thousands grouping and ',' cents.
+# A following scale word (mil, milhões, ...) is captured like the dollar rule's.
 _BRL_CURRENCY_RE = re.compile(
     r"(?<![\w.,:/$%+-])R\$\s*(\d{1,3}(?:[.\u00a0\u202f ]\d{3})+|\d{1,6})(?:,(\d{2}))?(?![\w:/%+-])(?![.,]\d)"
+    r"(?:[ \u00a0\u202f\n]((?i:mil|milh(?:ão|ões)|bilh(?:ão|ões)|trilh(?:ão|ões)))(?![\w-])"
+    r"(?:[ \u00a0\u202f](?i:de[ \u00a0\u202f])?(?i:reais)(?!\w))?)?"
 )
 
 _PERCENT_RE = re.compile(r"(?<![\w.,:/$%+-])(\d{1,6}(?:\.\d{1,4})?)\s?%(?![\w:/%+-])(?![.,]\d)")
@@ -796,6 +808,11 @@ def _numbers_to_words(text: str, lang: str, locale: Optional[str] = None) -> str
 
         def _currency(m: re.Match) -> str:
             dollars = int(m.group(1))
+            if m.group(3):
+                # "$2.50 million" is "two point five million dollars".
+                cents = int(m.group(2) or 0)
+                amount = float(f"{dollars}.{m.group(2)}") if cents else dollars
+                return f"{num2words(amount, lang='en')} {m.group(3)} dollars"
             unit = "dollar" if dollars == 1 else "dollars"
             spoken = f"{num2words(dollars, lang='en')} {unit}"
             if m.group(2) is None:
@@ -836,6 +853,14 @@ def _numbers_to_words(text: str, lang: str, locale: Optional[str] = None) -> str
             if _leading_zero(raw_whole):
                 return m.group(0)
             reais = int(raw_whole)
+            if m.group(3):
+                cents = int(m.group(2) or 0)
+                amount = float(f"{reais}.{m.group(2)}") if cents else reais
+                if m.group(3).lower() == "mil":
+                    # "R$ 1 mil" is "mil reais", not "um mil reais".
+                    lead = "" if amount == 1 else f"{num2words(amount, lang='pt')} "
+                    return f"{lead}{m.group(3)} reais"
+                return f"{num2words(amount, lang='pt')} {m.group(3)} de reais"
             if reais == 1:
                 unit = "real"
             elif reais >= 1_000_000 and reais % 1_000_000 == 0:
