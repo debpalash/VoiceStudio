@@ -18,8 +18,41 @@ metadata and the backend fallback mirror it.
 
 ### Fixed
 
+- Docker images build the web interface from a clean Electron checkout (#15)
 - Integration cards expose their names to screen readers, and the Connect menu has a wider click target (#13)
 - The MCP dubbing tool returns a file-selection error when given a directory (#13)
+
+### CI
+
+- Maintainers can temporarily pause the Gitleaks job across CI runs (#17)
+- The desktop install test allows the elapsed timer to advance while the window reloads (#16)
+
+## [0.5.10-beta.2] — 2026-12-07
+
+**Highlights**
+
+- Opted-in failure reports use the VoiceStudio diagnostics endpoint.
+- Turn prose into a voiced cast with an installed agent.
+- Compare translator accuracy directly in the Dubbing menu.
+
+### Changed
+
+- The Dubbing translator menu shows each translator's accuracy beside its name, so the list is shorter (#11)
+
+### Added
+
+- Stories can find the characters in ordinary prose with an installed agent and give each their own voice, with the narrator reading the rest (#10)
+
+### Fixed
+
+- Docker images build the web interface from a clean Electron checkout (#15)
+- Integration cards expose their names to screen readers, and the Connect menu has a wider click target (#13)
+- The MCP dubbing tool returns a file-selection error when given a directory (#13)
+
+### CI
+
+- Maintainers can temporarily pause the Gitleaks job across CI runs (#17)
+- The desktop install test allows the elapsed timer to advance while the window reloads (#16)
 
 ## [0.5.10-beta.1] — 2026-12-07
 
