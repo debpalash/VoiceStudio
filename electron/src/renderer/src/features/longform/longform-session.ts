@@ -31,6 +31,10 @@ export interface Character {
   id: string;
   name: string;
   profileId: string | null;
+  /** How the voice sounds, in a few words, when the character was found in the text. */
+  about?: string;
+  gender?: 'female' | 'male';
+  age?: 'child' | 'teen' | 'young' | 'adult' | 'elderly';
 }
 export interface Line {
   /** Flagged for review (M), as editing suites mark clips; not sent to the render. */

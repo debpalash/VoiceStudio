@@ -285,6 +285,29 @@ export interface DubAgentTranslationResult {
   agent: RepairAgentId;
   translations: Array<{ id: string; text: string }>;
 }
+export interface StoryCastCharacter {
+  name: string;
+  gender?: 'female' | 'male';
+  age?: 'child' | 'teen' | 'young' | 'adult' | 'elderly';
+  /** A few words on how the voice sounds, from the story's own evidence. */
+  about?: string;
+}
+export interface StoryCastAgentRequest {
+  requestId?: string;
+  agent: RepairAgentId;
+  /** BCP 47 tag of the language the voice notes are written in. */
+  describeIn?: string;
+  /** Characters found so far, so one person keeps one name across batches. */
+  knownCharacters?: Array<{ name: string; about?: string }>;
+  /** Consecutive story text; only quotes are cast, narration is context. */
+  passages: Array<{ id: string; kind: 'quote' | 'narration'; text: string }>;
+}
+export interface StoryCastAgentResult {
+  agent: RepairAgentId;
+  /** One entry per quote, in order; "Narrator" where no character speaks. */
+  speakers: Array<{ id: string; name: string }>;
+  characters: StoryCastCharacter[];
+}
 export interface RepairAgentState {
   sessionId?: string;
   agent?: RepairAgentId;
@@ -470,6 +493,8 @@ export interface VoiceStudioBridge {
     start(request: RepairAgentRunRequest): Promise<{ sessionId: string }>;
     stop(): Promise<RepairAgentState>;
     translate(request: DubAgentTranslationRequest): Promise<DubAgentTranslationResult>;
+    /** Who speaks each quote of a story passage. Stopped by `stopTranslation`. */
+    cast(request: StoryCastAgentRequest): Promise<StoryCastAgentResult>;
     stopTranslation(): Promise<void>;
     onTranslationEvent(callback: (event: { requestId: string; text: string }) => void): () => void;
     onEvent(callback: (event: RepairAgentEvent) => void): () => void;

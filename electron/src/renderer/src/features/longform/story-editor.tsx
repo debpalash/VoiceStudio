@@ -325,6 +325,20 @@ export function StoryEditor({
           setInputOpen(false);
           setNotice(t('stories.lines', { count: parts.length }));
         }}
+        onDetected={(result) => {
+          onChange({
+            cast: result.cast,
+            lines: [...draft.lines, ...result.lines],
+            importText: '',
+          });
+          setInputOpen(false);
+          setNotice(
+            t('stories.detectAdded', {
+              lines: result.lines.length.toLocaleString(),
+              count: result.characters.toLocaleString(),
+            }),
+          );
+        }}
         onImportFile={onImportFile}
       />
       {notice && (
