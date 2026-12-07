@@ -1,0 +1,91 @@
+name: Microsoft Store MSIX
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/windows-store-msix.yml'
+      - 'scripts/package_store_msix.ps1'
+      - 'store/windows/**'
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        required: true
+        description: Published VoiceStudio release tag
+        type: string
+      submit:
+        description: Submit this release to Partner Center
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: windows-2022
+    outputs:
+      stable: ${{ steps.source.outputs.stable }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Download published Electron installers and checksums
+        id: source
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ inputs.release_tag || 'v0.5.10-beta.1' }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          if ($env:RELEASE_TAG -cnotmatch '^v\d+\.\d+\.\d+(-beta\.[1-9]\d*)?$') { throw "Invalid tag" }
+          $release = gh release view $env:RELEASE_TAG --json tagName,isDraft,isPrerelease | ConvertFrom-Json
+          if ($release.isDraft -or $release.tagName -cne $env:RELEASE_TAG -or $release.isPrerelease -ne $env:RELEASE_TAG.Contains('-beta.')) { throw "Release channel mismatch" }
+          gh release download $env:RELEASE_TAG -p '*-win-*.exe' -p SHA256SUMS.txt --dir downloads
+          "tag=$env:RELEASE_TAG" >> $env:GITHUB_OUTPUT
+          "stable=$((!$release.isPrerelease).ToString().ToLowerInvariant())" >> $env:GITHUB_OUTPUT
+      - name: Build and validate MSIX bundle
+        shell: pwsh
+        run: ./scripts/package_store_msix.ps1 -Tag "${{ steps.source.outputs.tag }}" -Downloads downloads -Output store-upload
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: windows-store-upload
+          path: store-upload/*.msixupload
+          if-no-files-found: error
+  submit:
+    needs: package
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.submit && needs.package.outputs.stable == 'true'
+    runs-on: windows-2022
+    concurrency:
+      group: voicestudio-partner-center-submission
+      cancel-in-progress: false
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: windows-store-upload
+          path: store-upload
+      - uses: microsoft/microsoft-store-apppublisher@15abd1c50fcc164b19cb240fb04ef3c49bf715a2 # v1.1
+        with:
+          version: v0.4.4
+      - name: Submit the package for certification
+        shell: pwsh
+        env:
+          TENANT: ${{ secrets.PARTNER_CENTER_TENANT_ID }}
+          CLIENT: ${{ secrets.PARTNER_CENTER_CLIENT_ID }}
+          KEY: ${{ secrets.PARTNER_CENTER_CLIENT_SECRET }}
+          SELLER: ${{ secrets.PARTNER_CENTER_SELLER_ID }}
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $files = @(Get-ChildItem store-upload/*.msixupload)
+          if ($files.Count -ne 1) { throw "Expected one Store upload" }
+          # The CLI replaces existing drafts. Leave work started in Partner Center alone.
+          $token = Invoke-RestMethod -Method Post -Uri "https://login.microsoftonline.com/$env:TENANT/oauth2/token" -Body @{
+            grant_type='client_credentials'; client_id=$env:CLIENT; client_secret=$env:KEY
+            resource='https://manage.devcenter.microsoft.com'
+          }
+          $headers = @{Authorization="Bearer $($token.access_token)"}
+          $url = 'https://manage.devcenter.microsoft.com/v1.0/my/applications/9PDMFM4FG106'
+          $target = Invoke-RestMethod -Uri $url -Headers $headers
+          if ($target.pendingApplicationSubmission) {
+            throw "A Partner Center submission is already pending. Resolve it before retrying."
+          }
+          msstore reconfigure --tenantId $env:TENANT --clientId $env:CLIENT --clientSecret $env:KEY --sellerId $env:SELLER
+          msstore publish $files[0].FullName --appId 9PDMFM4FG106
