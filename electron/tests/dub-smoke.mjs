@@ -2177,7 +2177,7 @@ await page.locator('[data-slot="dub-transcript-toolbar"]').getByRole('button', {
       assert.ok(box.width >= 24, `title bar action "${box.name}" is ${box.width}px wide at ${width}px`);
       assert.ok(
         !index || box.left >= boxes[index - 1].right - 1,
-        `title bar actions overlap at ${width}px`,
+        `title bar actions overlap at ${width}px: ${JSON.stringify(boxes)}`,
       );
     });
   }
