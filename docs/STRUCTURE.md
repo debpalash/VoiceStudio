@@ -123,9 +123,8 @@ VoiceStudio/
 │   ├── preview.png / logo.*     repository preview and logo assets
 │   └── languages.md training.md data_preparation.md evaluation.md voice-design.md
 │
-├── examples/                    ⟵ executable samples and inputs, including agentic/ and config/
-├── notebooks/                   ⟵ contains OmniVoice_Studio_Colab.ipynb
-├── voicestudio-gallery/           ⟵ submodule that publishes the voice gallery
+├── examples/                    ⟵ executable samples and inputs, including agentic/, config/ and notebooks/ (the Colab notebook)
+├── voicestudio-gallery/         ⟵ submodule that publishes the voice gallery
 │
 ├── omnivoice_data/              ⟵ Docker bind-mount target (gitignored)
 │                                   DB + HF cache live here when running via compose
