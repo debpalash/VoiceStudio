@@ -252,7 +252,8 @@ def test_every_held_workflow_is_restarted_after_signing():
         for job in _load(_WORKFLOWS / name)["jobs"].values():
             assert "ci_scope" not in str(job.get("steps")) and "draft" not in str(job.get("if", ""))
     secrets = _load(_WORKFLOWS / "security.yml")["jobs"]["secrets"]
-    assert "needs" not in secrets and "if" not in secrets  # the secret scan always runs
+    assert "needs" not in secrets
+    assert secrets["if"] == "vars.GITLEAKS_PAUSED != 'true'"
 
 
 def test_nix_build_steps_wait_for_a_signed_cla():
