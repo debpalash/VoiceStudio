@@ -14,7 +14,7 @@
 #   manifest.json      single source of truth the frontend reads
 #
 # The mp4 files are NOT committed: the app downloads them on demand from the
-# omnivoice-gallery `dub-demo-v1` release (backend/services/demo_assets.py).
+# voicestudio-gallery `dub-demo-v1` release (backend/services/demo_assets.py).
 # After rebuilding, run scripts/package_dub_demo.py --out <dir> --table
 # backend/assets/samples/demo/dubbing/demo_assets.json --posters
 # backend/assets/samples/demo/dubbing, upload <dir>, and commit the table and

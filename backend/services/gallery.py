@@ -4,7 +4,7 @@ A fresh install can hear nothing until the 2.4 GB TTS checkpoint lands
 (``config/models.yaml``), because every archetype preview is synthesized on
 demand on the GPU. This module fetches previews that were rendered once, ahead
 of time, by ``scripts/render_gallery.py`` and published as a release of the
-``omnivoice-gallery`` repo, so the voice picker works on first run and stops
+``voicestudio-gallery`` repo, so the voice picker works on first run and stops
 burning a cold model load per voice afterwards.
 
 Trust

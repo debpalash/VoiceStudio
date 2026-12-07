@@ -385,7 +385,7 @@ dev = [
 # backlog of the other rules is fixed, never by adding blanket ignores.
 [tool.ruff]
 target-version = "py311"
-extend-exclude = ["research", "vendor", "notebooks", "omnivoice-gallery", "native", "electron", "mobile"]
+extend-exclude = ["research", "vendor", "notebooks", "voicestudio-gallery", "native", "electron", "mobile"]
 
 [tool.ruff.lint]
 # Errors that are bugs at runtime: syntax, undefined names and exports,

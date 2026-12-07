@@ -424,7 +424,7 @@ def _load(refresh: bool) -> tuple[list[str], list, list, bool]:
 # ── Endpoints ─────────────────────────────────────────────────────────────────
 @router.get("/community/sources")
 def community_sources():
-    """The content repos the gallery loads from (default: omnivoice-gallery)."""
+    """The content repos the gallery loads from (default: voicestudio-gallery)."""
     return {"sources": configured_sources()}
 
 

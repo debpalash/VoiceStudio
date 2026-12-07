@@ -1,12 +1,12 @@
 name: Gallery pin
 
-# Fails a PR that moves the omnivoice-gallery submodule backwards or onto a
+# Fails a PR that moves the voicestudio-gallery submodule backwards or onto a
 # commit that is not on the gallery's main — the stale-submodule accident that
 # reverted the pin in #3447 (.github/scripts/gallery_pin.py).
 on:
   pull_request:
     paths:
-      - "omnivoice-gallery"
+      - "voicestudio-gallery"
       - ".gitmodules"
       - ".github/scripts/gallery_pin.py"
       - ".github/workflows/gallery-pin.yml"
@@ -30,12 +30,12 @@ jobs:
           # repoints the submodule at a fork could otherwise vouch for itself.
           GALLERY: https://github.com/VoiceStudio-Labs/voicestudio-gallery.git
         run: |
-          url=$(git config -f .gitmodules submodule.omnivoice-gallery.url)
+          url=$(git config -f .gitmodules submodule.voicestudio-gallery.url)
           if [ "$url" != "$GALLERY" ]; then
-            echo "::error file=.gitmodules::omnivoice-gallery must point at $GALLERY, not $url"; exit 1
+            echo "::error file=.gitmodules::voicestudio-gallery must point at $GALLERY, not $url"; exit 1
           fi
-          old=$(git rev-parse "$BASE:omnivoice-gallery")
-          new=$(git rev-parse "HEAD:omnivoice-gallery")
+          old=$(git rev-parse "$BASE:voicestudio-gallery")
+          new=$(git rev-parse "HEAD:voicestudio-gallery")
           git clone -q --bare --filter=blob:none "$GALLERY" gallery.git
           git -C gallery.git fetch -q origin '+refs/heads/main:refs/remotes/origin/main' 2>/dev/null \
             || git -C gallery.git update-ref refs/remotes/origin/main refs/heads/main
