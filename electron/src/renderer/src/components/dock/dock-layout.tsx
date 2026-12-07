@@ -1,6 +1,7 @@
 import {
   Fragment,
   useEffect,
+  useLayoutEffect,
   useRef,
   useState,
   type CSSProperties,
@@ -20,6 +21,7 @@ import {
   type DockEdge,
   type DockNode,
 } from './dock-tree';
+import { glide } from './dock-motion';
 
 export interface DockPanelSpec {
   id: string;
@@ -31,7 +33,11 @@ export interface DockPanelSpec {
   min?: number;
 }
 
-const GUTTER = 6;
+const GUTTER = 3;
+/** The arrangement without its sizes: it changes on a move, not on a resize. */
+const shapeOf = (node: DockNode): string =>
+  node.kind === 'panel' ? node.id : `${node.dir}(${node.children.map(shapeOf).join(',')})`;
+
 const EDGE_ZONE = 0.28;
 const ROOT_ZONE = 18;
 const INTERACTIVE =
@@ -70,6 +76,9 @@ export function DockLayout({
   const root = useRef<HTMLDivElement>(null);
   const hosts = useRef(new Map<string, HTMLDivElement>());
   const slots = useRef(new Map<string, HTMLDivElement>());
+  // Where each panel sat at the last paint, and in which arrangement.
+  const rects = useRef(new Map<string, DOMRect>());
+  const shape = useRef('');
   const [drag, setDrag] = useState<Drag | null>(null);
   const [announcement, setAnnouncement] = useState('');
   const visible = new Set(panels.filter((item) => item.visible).map((item) => item.id));
@@ -226,7 +235,8 @@ export function DockLayout({
           data-dock-slot={node.id}
           // Each panel reads in the language's own direction inside the left-to-right dock.
           dir={textDirection}
-          className="relative flex h-full min-h-0 w-full min-w-0 overflow-hidden"
+          data-dock-dragging={drag?.id === node.id ? '' : undefined}
+          className="relative flex h-full min-h-0 w-full min-w-0 overflow-hidden transition-opacity duration-150 data-[dock-dragging]:opacity-50"
         />
       );
     const keys = node.children.map(nodeKey);
@@ -268,6 +278,32 @@ export function DockLayout({
     for (const [id, node] of hosts.current) if (!visible.has(id)) node.remove();
   });
 
+  // A new arrangement glides into place: each panel travels from where it sat,
+  // and one that joins fades in. Resizing a split moves nothing by itself.
+  useLayoutEffect(() => {
+    const next = drawn ? shapeOf(drawn) : '';
+    const rearranged = shape.current !== '' && next !== shape.current;
+    shape.current = next;
+    const before = rects.current;
+    const after = new Map<string, DOMRect>();
+    for (const [id, slot] of slots.current) {
+      const now = slot.getBoundingClientRect();
+      after.set(id, now);
+      if (rearranged) glide(slot, host(id), before.get(id), now);
+    }
+    rects.current = after;
+  });
+  // The window can resize without a render; keep the remembered places current.
+  useEffect(() => {
+    const node = root.current;
+    if (!node || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(() => {
+      for (const [id, slot] of slots.current) rects.current.set(id, slot.getBoundingClientRect());
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <div
       ref={root}
@@ -293,7 +329,7 @@ export function DockLayout({
           data-slot="dock-drop-zone"
           data-drop={drag.drop ?? undefined}
           className={cn(
-            'pointer-events-none absolute z-40 rounded-lg border-2 border-primary/70 bg-primary/15 transition-[left,top,width,height] duration-100',
+            'pointer-events-none absolute z-40 animate-in rounded-lg border-2 border-primary/70 bg-primary/15 shadow-[0_0_0_4px_color-mix(in_oklab,var(--primary)_12%,transparent)] transition-[left,top,width,height] duration-200 ease-out fade-in zoom-in-95',
             drag.drop === 'center' && 'border-dashed bg-primary/10',
           )}
           style={drag.zone}
@@ -302,7 +338,7 @@ export function DockLayout({
       {drag && (
         <div
           aria-hidden="true"
-          className="pointer-events-none fixed z-50 rounded-md bg-popover px-2 py-1 text-xs font-medium text-popover-foreground shadow-lg ring-1 ring-border"
+          className="pointer-events-none fixed z-50 animate-in rounded-md bg-popover px-2 py-1 text-xs font-medium text-popover-foreground shadow-lg ring-1 ring-primary/40 duration-150 fade-in zoom-in-90"
           style={{ left: drag.x + 12, top: drag.y + 12 }}
         >
           {byId.get(drag.id)?.title}
@@ -377,8 +413,14 @@ function Gutter({
       aria-valuenow={Math.round(before * 100)}
       data-slot="dock-gutter"
       className={cn(
-        'group relative z-10 flex shrink-0 touch-none items-center justify-center outline-none',
-        dir === 'row' ? 'w-1.5 cursor-col-resize' : 'h-1.5 cursor-row-resize',
+        // A band, not a hairline: section dividers inside a panel are hairlines,
+        // so the edge between two panels has to read as something heavier.
+        'group relative z-10 flex shrink-0 touch-none items-center justify-center bg-border/70 outline-none',
+        // The band is 3px; the pointer still gets a 9px strip to grab.
+        'before:absolute',
+        dir === 'row'
+          ? 'w-[3px] cursor-col-resize before:inset-y-0 before:-inset-x-[3px]'
+          : 'h-[3px] cursor-row-resize before:inset-x-0 before:-inset-y-[3px]',
       )}
       onPointerDown={(event) => {
         if (event.button !== 0) return;
@@ -410,8 +452,8 @@ function Gutter({
       <span
         aria-hidden="true"
         className={cn(
-          'bg-border/70 transition-colors group-hover:bg-primary/60 group-focus-visible:bg-primary',
-          dir === 'row' ? 'h-full w-px' : 'h-px w-full',
+          'rounded-full transition-colors duration-150 group-hover:bg-primary/60 group-focus-visible:bg-primary group-active:bg-primary',
+          'size-full',
         )}
       />
     </div>

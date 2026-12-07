@@ -3228,7 +3228,6 @@
     "state_done": "Concluído",
     "state_active": "Em andamento",
     "state_pending": "Aguardando",
-    "sent": "Segmentos enviados: {{count}}",
     "last_output": "Última saída há {{time}}"
   },
   "supportPlans": {

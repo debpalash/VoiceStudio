@@ -3254,7 +3254,6 @@
     "state_done": "Готово",
     "state_active": "Виконується",
     "state_pending": "Очікує",
-    "sent": "Надіслано сегментів: {{count}}",
     "last_output": "Останнє виведення {{time}} тому"
   },
   "supportPlans": {

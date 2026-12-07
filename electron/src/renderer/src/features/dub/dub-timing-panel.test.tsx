@@ -4,7 +4,8 @@ import { DubTimingPanel } from './dub-timing-panel';
 import type { DubSession } from './dub-session';
 
 const store = vi.hoisted(() => ({ production: vi.fn(), fit: vi.fn() }));
-vi.mock('./dub-session', () => ({
+vi.mock('./dub-session', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./dub-session')>()),
   setDubProduction: store.production,
   setDubFitOptions: store.fit,
 }));
@@ -17,12 +18,41 @@ afterEach(() => {
 
 const session = (extra: Partial<DubSession> = {}) => ({ ...extra }) as DubSession;
 
-it('is an open inspector sheet, not an accordion, and defaults to Lip sync', () => {
+it('keeps the modes in view, defaults to Lip sync and folds the rest under Advanced', () => {
   const { container } = render(<DubTimingPanel session={session()} locked={false} />);
-  expect(container.querySelector('details')).toBeNull();
-  expect(
-    screen.getByRole('button', { name: 'dub.timing_lip_sync' }).getAttribute('aria-pressed'),
-  ).toBe('true');
+  const more = container.querySelector('details');
+  expect(more?.open).toBe(false);
+  const mode = screen.getByRole('button', { name: 'dub.timing_lip_sync' });
+  expect(mode.getAttribute('aria-pressed')).toBe('true');
+  expect(more?.contains(mode)).toBe(false);
+  expect(more?.contains(screen.getByRole('switch'))).toBe(true);
+});
+
+it('opens Advanced when one of its options is already in use', () => {
+  const { container } = render(
+    <DubTimingPanel session={session({ autoFitOverflow: true })} locked={false} />,
+  );
+  expect(container.querySelector('details')?.open).toBe(true);
+  cleanup();
+  const again = render(
+    <DubTimingPanel session={session({ voiceMatch: 'consistent' })} locked={false} />,
+  );
+  expect(again.container.querySelector('details')?.open).toBe(true);
+});
+
+it('decides Advanced again when another project opens in the same mounted pane', () => {
+  const { container, rerender } = render(
+    <DubTimingPanel session={session({ jobId: 'a', playbackDraftId: 1 })} locked={false} />,
+  );
+  expect(container.querySelector('details')?.open).toBe(false);
+  // The same job reopened (a new draft id) with auto-fit on shows the option.
+  rerender(
+    <DubTimingPanel
+      session={session({ jobId: 'a', playbackDraftId: 2, autoFitOverflow: true })}
+      locked={false}
+    />,
+  );
+  expect(container.querySelector('details')?.open).toBe(true);
 });
 
 it('is a toolbox: every mode and option is a control, explained by its tooltip', () => {

@@ -117,7 +117,9 @@ export function DubReviewProgress({
       }}
     >
       <CheckIcon className={cn(done > 0 && 'text-emerald-600 dark:text-emerald-400')} />
-      {done}/{segments.length}
+      <span data-slot="dub-review-count">
+        {done}/{segments.length}
+      </span>
     </Button>
   );
 }

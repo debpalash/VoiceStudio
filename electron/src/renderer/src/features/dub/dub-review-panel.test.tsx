@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { DubSegment, DubSession } from './dub-session';
 import { dubReview, reviewScope, reviewToken } from './dub-review';
 import { DubReviewPanel, reviewItems } from './dub-review-panel';
+import { formatTimestamp } from '@shared/utils/timeFormat';
 
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
@@ -66,7 +67,12 @@ it('opens the first list with something in it and jumps to a chosen line', () =>
   render(<DubReviewPanel session={dub} code="es" selectedId={null} onOpen={onOpen} />);
   const issues = screen.getByRole('radio', { name: 'dub.review_issues · 1' });
   expect(issues).toHaveAttribute('aria-checked', 'true');
-  fireEvent.click(screen.getByRole('button', { name: /dub\.issue_timing/ }));
+  const entry = screen.getByRole('button', { name: /dub\.issue_timing/ });
+  // Its name keeps the start time the row shows, so a listener can place it.
+  expect(
+    entry.getAttribute('aria-label')?.endsWith(` · ${formatTimestamp(3, { decimals: 1 })}`),
+  ).toBe(true);
+  fireEvent.click(entry);
   expect(onOpen).toHaveBeenCalledWith('b');
   fireEvent.click(screen.getByRole('radio', { name: 'dub.review_untranslated · 2' }));
   expect(document.querySelectorAll('[data-review-line]')).toHaveLength(2);

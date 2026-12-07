@@ -31,10 +31,10 @@ it('reads wide videos as landscape and tall or square ones as portrait', () => {
 it('stacks a wide picture over the script and stands a tall one beside it', () => {
   const ids = ['setup', 'cast', 'preview', 'transcript', 'review'];
   expect(shape(dubPresetLayout('landscape', ids))).toEqual({
-    row: [{ column: ['setup', 'cast'] }, { column: ['preview', 'transcript'] }, 'review'],
+    row: [{ column: ['cast', 'setup'] }, { column: ['preview', 'transcript'] }, 'review'],
   });
   expect(shape(dubPresetLayout('portrait', ids))).toEqual({
-    row: [{ column: ['setup', 'cast'] }, 'preview', { column: ['transcript', 'review'] }],
+    row: [{ column: ['cast', 'setup'] }, 'preview', { column: ['transcript', 'review'] }],
   });
   // Every preset holds exactly the workspace's panels, whichever it has.
   for (const panels of [ids, ['setup', 'preview', 'transcript']])
@@ -93,11 +93,11 @@ it('reads a video that loaded before the dock mounted', () => {
 it('draws every Layout menu arrangement with exactly the workspace panels', () => {
   const ids = ['setup', 'cast', 'preview', 'transcript', 'review'];
   expect(shape(dubPresetLayout('script', ids))).toEqual({
-    row: [{ column: ['setup', 'cast'] }, 'transcript', { column: ['preview', 'review'] }],
+    row: [{ column: ['cast', 'setup'] }, 'transcript', { column: ['preview', 'review'] }],
   });
   expect(shape(dubPresetLayout('picture', ids))).toEqual({
     column: [
-      { row: [{ column: ['setup', 'cast'] }, 'preview'] },
+      { row: [{ column: ['cast', 'setup'] }, 'preview'] },
       { row: ['transcript', 'review'] },
     ],
   });

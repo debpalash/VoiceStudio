@@ -3226,7 +3226,6 @@
     "state_done": "Xong",
     "state_active": "Đang xử lý",
     "state_pending": "Đang chờ",
-    "sent": "Số đoạn đã gửi: {{count}}",
     "last_output": "Đầu ra gần nhất {{time}} trước"
   },
   "supportPlans": {

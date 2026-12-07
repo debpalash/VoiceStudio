@@ -14,8 +14,15 @@ export interface TranslationRun {
   lastOutputAt?: number;
   error?: string;
   rows: Array<{ id: string; source: string; text?: string; error?: string }>;
+  /** The rows the agent is working on now, as indexes into `rows` (`to` excluded). */
+  active?: { from: number; to: number };
+  /** Rows carried over from a failed attempt, so pace is measured on this run's own work. */
+  resumed?: number;
   retry?: () => Promise<unknown>;
 }
+
+/** Whether the translation dock is on screen, so the Dubbing footer does not repeat it. */
+export const translationDock = new Store({ visible: false });
 
 export const translationActivity = new Store<{
   runs: TranslationRun[];
@@ -28,7 +35,8 @@ export function startTranslationRun(
   const id = crypto.randomUUID();
   translationActivity.setState((state) => ({
     ...state,
-    tab: state.runs.length ? state.tab : 'logs',
+    // Lines fill in as they are translated; the raw log is one click away.
+    tab: state.runs.length ? state.tab : 'output',
     runs: [
       ...state.runs.filter((r) => r.jobId === run.jobId),
       { ...run, id, status: 'running', startedAt: Date.now(), logs: '' },
@@ -56,5 +64,5 @@ export function appendTranslationLog(id: string, text: string) {
 }
 
 export function finishTranslationRun(id: string, status: TranslationRun['status'], error?: string) {
-  updateTranslationRun(id, { status, error, endedAt: Date.now() });
+  updateTranslationRun(id, { status, error, endedAt: Date.now(), active: undefined });
 }

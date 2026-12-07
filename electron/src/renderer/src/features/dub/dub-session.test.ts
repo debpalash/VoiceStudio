@@ -849,6 +849,153 @@ it('translates the current dubbing segments with an installed local CLI agent', 
   delete (window as Partial<Window>).voicestudio;
 });
 
+it('retries a failed agent translation from the first unfinished line', async () => {
+  let fail = true;
+  const translate = vi.fn(async (request: { segments: Array<{ id: string }> }) => {
+    if (fail && request.segments[0].id === 's20') throw new Error('agent stopped');
+    return {
+      agent: 'codex',
+      translations: request.segments.map((segment) => ({
+        id: segment.id,
+        text: `es ${segment.id}`,
+      })),
+    };
+  });
+  Object.defineProperty(window, 'voicestudio', {
+    configurable: true,
+    value: {
+      repair: { translate, stopTranslation: vi.fn().mockResolvedValue(undefined) },
+    } as unknown as Window['voicestudio'],
+  });
+  vi.mocked(apiJson).mockReset();
+  vi.mocked(apiJson).mockResolvedValue([]);
+  dubSession.setState((current) => ({
+    ...current,
+    jobId: 'resume-job',
+    phase: 'editing',
+    target: 'Spanish',
+    recovery: null,
+    sourceLang: 'en',
+    segments: Array.from({ length: 44 }, (_, index) => ({
+      id: `s${index}`,
+      start: index,
+      end: index + 1,
+      text: `line ${index}`,
+      text_original: `line ${index}`,
+    })),
+  }));
+
+  await translateDubWithAgent('es', 'codex').catch(() => false);
+  expect(translationActivity.state.runs.at(-1)).toMatchObject({ status: 'failed' });
+  expect(dubSession.state.segments[0].text).toBe('line 0');
+
+  // Another language failing in between leaves these lines alone.
+  await translateDubWithAgent('fr', 'codex').catch(() => false);
+  // A line resized since the failure is asked again, with everything after it.
+  dubSession.setState((current) => ({
+    ...current,
+    phase: 'editing',
+    segments: current.segments.map((segment) =>
+      segment.id === 's18' ? { ...segment, end: segment.end - 0.5 } : segment,
+    ),
+  }));
+  fail = false;
+  translate.mockClear();
+  await translationActivity.state.runs.find((run) => run.target === 'es')!.retry!();
+
+  // Lines 0-17 are reused; the rest are sent, reading on from line 17.
+  expect(translate.mock.calls.flatMap(([request]) => request.segments.map((s) => s.id))).toEqual(
+    Array.from({ length: 26 }, (_, index) => `s${index + 18}`),
+  );
+  expect(
+    (translate.mock.calls[0][0] as { context?: Array<{ text: string }> }).context?.at(-1)?.text,
+  ).toBe('es s17');
+  expect(translationActivity.state.runs.at(-1)).toMatchObject({ status: 'complete', resumed: 18 });
+  expect(dubSession.state.segments.map((segment) => segment.text)).toEqual(
+    Array.from({ length: 44 }, (_, index) => `es s${index}`),
+  );
+
+  // A finished run leaves nothing behind: the next one starts from line one.
+  dubSession.setState((current) => ({
+    ...current,
+    phase: 'editing',
+    segments: current.segments.map((segment) => ({ ...segment, text: segment.text_original! })),
+  }));
+  translate.mockClear();
+  await translateDubWithAgent('es', 'codex');
+  expect(translate.mock.calls.map(([request]) => request.segments.length)).toEqual([20, 24]);
+  dubSession.setState((current) => ({ ...current, quality: 'fast', agentCli: undefined }));
+  vi.clearAllMocks();
+  delete (window as Partial<Window>).voicestudio;
+});
+
+it('translates a long script in batches, reporting the lines done after each', async () => {
+  const seen: Array<{ done: number; active?: { from: number; to: number } }> = [];
+  const translate = vi.fn(
+    async (request: {
+      segments: Array<{ id: string }>;
+      context?: Array<{ sourceText: string; text: string }>;
+    }) => {
+      const run = translationActivity.state.runs.at(-1)!;
+      seen.push({ done: run.rows.filter((row) => row.text).length, active: run.active });
+      return {
+        agent: 'codex',
+        translations: request.segments.map((segment) => ({
+          id: segment.id,
+          // One answer longer than the context limit must not break the next batch.
+          text: segment.id === 's16' ? 'x'.repeat(10_001) : `es ${segment.id}`,
+        })),
+      };
+    },
+  );
+  Object.defineProperty(window, 'voicestudio', {
+    configurable: true,
+    value: {
+      repair: { translate, stopTranslation: vi.fn().mockResolvedValue(undefined) },
+    } as unknown as Window['voicestudio'],
+  });
+  vi.mocked(apiJson).mockReset();
+  vi.mocked(apiJson).mockResolvedValueOnce([]);
+  dubSession.setState((current) => ({
+    ...current,
+    jobId: 'long-job',
+    phase: 'editing',
+    target: 'Spanish',
+    recovery: null,
+    sourceLang: 'en',
+    segments: Array.from({ length: 44 }, (_, index) => ({
+      id: `s${index}`,
+      start: index,
+      end: index + 1,
+      text: `line ${index}`,
+      text_original: `line ${index}`,
+    })),
+  }));
+
+  await expect(translateDubWithAgent('es', 'codex')).resolves.toBe(true);
+
+  expect(translate.mock.calls.map(([request]) => request.segments.length)).toEqual([20, 24]);
+  expect(seen).toEqual([
+    { done: 0, active: { from: 0, to: 20 } },
+    { done: 20, active: { from: 20, to: 44 } },
+  ]);
+  // The second batch reads on from the first batch's last lines.
+  expect(translate.mock.calls[0][0].context).toBeUndefined();
+  expect(translate.mock.calls[1][0].context).toEqual([
+    { sourceText: 'line 16', text: 'x'.repeat(10_000) },
+    { sourceText: 'line 17', text: 'es s17' },
+    { sourceText: 'line 18', text: 'es s18' },
+    { sourceText: 'line 19', text: 'es s19' },
+  ]);
+  expect(dubSession.state.segments.map((segment) => segment.text)).toEqual(
+    Array.from({ length: 44 }, (_, index) => (index === 16 ? 'x'.repeat(10_001) : `es s${index}`)),
+  );
+  expect(translationActivity.state.runs.at(-1)).toMatchObject({ status: 'complete' });
+  dubSession.setState((current) => ({ ...current, quality: 'fast', agentCli: undefined }));
+  vi.clearAllMocks();
+  delete (window as Partial<Window>).voicestudio;
+});
+
 it('keeps timing-fit provenance for every agent-translated target language', async () => {
   const translate = vi.fn(
     async (request: { targetLanguage: string; segments: Array<{ id: string }> }) => ({
