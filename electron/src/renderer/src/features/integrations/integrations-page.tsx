@@ -35,7 +35,12 @@ const IntegrationCard = memo(function IntegrationCard({
 }) {
   const { t } = useTranslation();
   return (
-    <button type="button" onClick={() => onOpen(entry.slug)} className="integration-card">
+    <button
+      type="button"
+      aria-label={entry.name}
+      onClick={() => onOpen(entry.slug)}
+      className="integration-card"
+    >
       <div className="integration-card-top">
         <img src={entry.logoUrl} alt="" loading="lazy" decoding="async" />
         <ChevronRightIcon aria-hidden="true" />

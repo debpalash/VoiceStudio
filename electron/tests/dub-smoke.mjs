@@ -2168,16 +2168,16 @@ await page.locator('[data-slot="dub-transcript-toolbar"]').getByRole('button', {
     const boxes = await titlebar.locator('button:visible, a:visible').evaluateAll((items) =>
       items.map((item) => {
         const { left, right, width } = item.getBoundingClientRect();
-        return { left, right, width };
+        return { left, right, width, name: item.getAttribute('aria-label') || item.textContent };
       }),
     );
     boxes.sort((a, b) => a.left - b.left);
     assert.ok(boxes.length >= 4, `title bar actions missing at ${width}px`);
     boxes.forEach((box, index) => {
-      assert.ok(box.width >= 24, `title bar action squeezed at ${width}px`);
+      assert.ok(box.width >= 24, `title bar action "${box.name}" is ${box.width}px wide at ${width}px`);
       assert.ok(
         !index || box.left >= boxes[index - 1].right - 1,
-        `title bar actions overlap at ${width}px`,
+        `title bar actions overlap at ${width}px: ${JSON.stringify(boxes)}`,
       );
     });
   }

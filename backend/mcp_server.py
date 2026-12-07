@@ -405,6 +405,9 @@ def _open_under_base(path: str, flags: int, *, mode: int = 0o600) -> tuple[int, 
     if not _opened_file_is_confined(fd, resolved, base):
         os.close(fd)
         raise ValueError(f"{path!r} resolves outside OMNIVOICE_MCP_BASE_PATH")
+    if not stat.S_ISREG(os.fstat(fd).st_mode):
+        os.close(fd)
+        raise ValueError(f"{path!r} is not a regular file")
     return fd, resolved
 
 
@@ -433,8 +436,6 @@ def _read_input_audio(
             return None, f"could not safely read {audio_path!r}: {e}"
         with os.fdopen(fd, "rb") as handle:
             info = os.fstat(handle.fileno())
-            if not stat.S_ISREG(info.st_mode):
-                return None, f"{audio_path!r} is not a regular file"
             if info.st_size > _MAX_INPUT_BYTES:
                 return None, too_big
             raw = handle.read(_MAX_INPUT_BYTES + 1)
@@ -1515,8 +1516,6 @@ def create_mcp_server(app=None):
         # never buffered whole in this process (videos are far past 200 MB).
         with os.fdopen(fd, "rb") as handle:
             info = os.fstat(handle.fileno())
-            if not stat.S_ISREG(info.st_mode):
-                return json.dumps({"error": f"{media_path!r} is not a regular file"})
             if info.st_size == 0:
                 return json.dumps({"error": f"{media_path!r} is empty"})
             form = {
