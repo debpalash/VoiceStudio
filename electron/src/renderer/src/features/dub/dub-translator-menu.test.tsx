@@ -125,3 +125,13 @@ it('lets a long engine name wrap, with its detail on a line of its own', () => {
   // Not squeezed beside the name in the same line.
   expect(name.parentElement!.contains(detail)).toBe(false);
 });
+
+it('puts the accuracy beside the name, using the menu width instead of a line of its own', () => {
+  renderMenu('fast');
+  const argos = screen.getByRole('menuitemradio', { name: /^dub\.translator_option\(argos\|/ });
+  const accuracy = argos.querySelector('[data-slot="translator-accuracy"]')!;
+  const text = argos.querySelector('[data-slot="translator-name"]')!.closest('.grid')!;
+  // A sibling of the name/detail column inside the row, not stacked under it.
+  expect(accuracy.parentElement).toBe(argos);
+  expect(text.contains(accuracy)).toBe(false);
+});
