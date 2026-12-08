@@ -338,7 +338,13 @@
     "scope_voice": "यह आवाज़",
     "voice_pick": "आवाज़ चुनें",
     "voices_error": "आपकी आवाज़ें लोड नहीं हो सकीं।",
-    "voice_note": "जब कोई आवाज़ बोलती है, तो उसकी अपनी प्रविष्टियाँ भाषा शब्दकोश पर प्राथमिकता पाती हैं।"
+    "voice_note": "जब कोई आवाज़ बोलती है, तो उसकी अपनी प्रविष्टियाँ भाषा शब्दकोश पर प्राथमिकता पाती हैं।",
+    "preceded_by": "पहले का शब्द (वैकल्पिक)",
+    "preceded_by_placeholder": "पिछला शब्द, जैसे have, had",
+    "followed_by": "बाद का शब्द (वैकल्पिक)",
+    "followed_by_placeholder": "अगला शब्द, जैसे pipe, yesterday",
+    "context_after": "{{words}} के बाद",
+    "context_before": "{{words}} से पहले"
   },
   "preferences": {
     "title": "सेटिंग्स",

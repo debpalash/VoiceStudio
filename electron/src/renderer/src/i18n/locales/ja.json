@@ -338,7 +338,13 @@
     "scope_voice": "この音声",
     "voice_pick": "音声を選択",
     "voices_error": "音声を読み込めませんでした。",
-    "voice_note": "その音声が話すときは、音声ごとの項目が言語辞書より優先されます。"
+    "voice_note": "その音声が話すときは、音声ごとの項目が言語辞書より優先されます。",
+    "preceded_by": "直前の語 (任意)",
+    "preceded_by_placeholder": "前の語句、例: have, had",
+    "followed_by": "直後の語 (任意)",
+    "followed_by_placeholder": "次の語句、例: pipe, yesterday",
+    "context_after": "{{words}} の後",
+    "context_before": "{{words}} の前"
   },
   "preferences": {
     "title": "設定",

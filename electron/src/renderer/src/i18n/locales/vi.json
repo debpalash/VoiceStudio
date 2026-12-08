@@ -338,7 +338,13 @@
     "scope_voice": "Giọng này",
     "voice_pick": "Chọn giọng",
     "voices_error": "Không thể tải giọng của bạn.",
-    "voice_note": "Mục riêng của một giọng được ưu tiên hơn từ điển ngôn ngữ mỗi khi giọng đó nói."
+    "voice_note": "Mục riêng của một giọng được ưu tiên hơn từ điển ngôn ngữ mỗi khi giọng đó nói.",
+    "preceded_by": "Từ đứng trước (tùy chọn)",
+    "preceded_by_placeholder": "Từ trước đó, vd. have, had",
+    "followed_by": "Từ đứng sau (tùy chọn)",
+    "followed_by_placeholder": "Từ tiếp theo, vd. pipe, yesterday",
+    "context_after": "sau {{words}}",
+    "context_before": "trước {{words}}"
   },
   "preferences": {
     "title": "Cài đặt",

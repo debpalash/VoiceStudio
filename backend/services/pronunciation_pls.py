@@ -24,7 +24,10 @@ from typing import Iterable, Optional
 from xml.sax.saxutils import escape, quoteattr
 
 PLS_NS = "http://www.w3.org/2005/01/pronunciation-lexicon"
+VS_PLS_NS = "https://voicestudio.app/ns/pls"
 XML_LANG = "{http://www.w3.org/XML/1998/namespace}lang"
+VS_PRECEDED_BY = f"{{{VS_PLS_NS}}}preceded-by"
+VS_FOLLOWED_BY = f"{{{VS_PLS_NS}}}followed-by"
 _CMU_ALPHABETS = {"x-cmu", "cmu", "cmu-arpabet", "arpabet", "x-arpabet"}
 MAX_PLS_BYTES = 5 * 1024 * 1024
 # Phoneme rules shared with the dictionary's save validation: IPA is a charset
@@ -96,10 +99,27 @@ def _preferred_reading(lexeme, default_alphabet: str):
     return readings[0] if readings else None
 
 
+def _lexeme_context(lexeme) -> dict[str, str]:
+    """Extract optional VoiceStudio neighbor context attributes from ``<lexeme>``."""
+    from services.pronunciation import format_context_phrases
+
+    out: dict[str, str] = {}
+    pre = lexeme.get(VS_PRECEDED_BY) or lexeme.get("preceded-by") or ""
+    fol = lexeme.get(VS_FOLLOWED_BY) or lexeme.get("followed-by") or ""
+    pre_norm = format_context_phrases(pre)
+    fol_norm = format_context_phrases(fol)
+    if pre_norm:
+        out["preceded_by"] = pre_norm
+    if fol_norm:
+        out["followed_by"] = fol_norm
+    return out
+
+
 def parse_pls(text: str) -> dict:
     """``{"entries": [...], "language": str | None, "skipped": int}``.
 
-    Each entry is ``{"term", "replacement", "type"}``; one per grapheme.
+    Each entry is ``{"term", "replacement", "type"}`` (plus optional
+    ``"preceded_by"`` / ``"followed_by"`` when present); one per grapheme.
     """
     if len(text.encode("utf-8")) > MAX_PLS_BYTES:
         raise PlsError("The lexicon is larger than 5 MB.")
@@ -122,7 +142,8 @@ def parse_pls(text: str) -> dict:
             skipped += len(graphemes) or 1
             continue
         kind, replacement = reading
-        entries.extend({"term": g, "replacement": replacement, "type": kind} for g in graphemes)
+        ctx = _lexeme_context(lexeme)
+        entries.extend({"term": g, "replacement": replacement, "type": kind, **ctx} for g in graphemes)
     return {"entries": entries, "language": root.get(XML_LANG), "skipped": skipped}
 
 
@@ -136,14 +157,28 @@ def _xml_char(char: str) -> bool:
 def to_pls(entries: Iterable[dict], language: str) -> str:
     """A PLS document for dictionary entries (``term``/``replacement``/``type``).
 
-    Raises :class:`PlsError` when an entry holds a character XML cannot carry.
+    Preserves optional VoiceStudio context attributes (``vs:preceded-by`` and
+    ``vs:followed-by``) when present; dictionaries without contextual entries
+    emit standard PLS without the extra ``xmlns:vs`` declaration. Raises
+    :class:`PlsError` when an entry holds a character XML cannot carry.
     """
+    from services.pronunciation import format_context_phrases
+
+    materialized = list(entries)
+    has_context = any(
+        format_context_phrases(entry.get("preceded_by"))
+        or format_context_phrases(entry.get("followed_by"))
+        for entry in materialized
+    )
+    ns_attr = f' xmlns:vs="{VS_PLS_NS}"' if has_context else ""
     lines = [
         '<?xml version="1.0" encoding="UTF-8"?>',
-        f'<lexicon version="1.0" xmlns="{PLS_NS}" alphabet="ipa" xml:lang={quoteattr(language)}>',
+        f'<lexicon version="1.0" xmlns="{PLS_NS}"{ns_attr} alphabet="ipa" xml:lang={quoteattr(language)}>',
     ]
-    for entry in entries:
-        for value in (entry["term"], entry["replacement"]):
+    for entry in materialized:
+        pre = format_context_phrases(entry.get("preceded_by"))
+        fol = format_context_phrases(entry.get("followed_by"))
+        for value in (entry["term"], entry["replacement"], pre, fol):
             if not all(map(_xml_char, value)):
                 raise PlsError(
                     f"The entry {entry['term']!r} contains a control character a PLS lexicon "
@@ -156,6 +191,11 @@ def to_pls(entries: Iterable[dict], language: str) -> str:
             body = f'<phoneme alphabet="x-cmu">{replacement}</phoneme>'
         else:
             body = f"<phoneme>{replacement}</phoneme>"
-        lines.append(f"  <lexeme><grapheme>{term}</grapheme>{body}</lexeme>")
+        attrs = ""
+        if pre:
+            attrs += f" vs:preceded-by={quoteattr(pre)}"
+        if fol:
+            attrs += f" vs:followed-by={quoteattr(fol)}"
+        lines.append(f"  <lexeme{attrs}><grapheme>{term}</grapheme>{body}</lexeme>")
     lines.append("</lexicon>")
     return "\n".join(lines) + "\n"

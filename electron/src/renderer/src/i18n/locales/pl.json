@@ -350,7 +350,13 @@
     "scope_voice": "Ten głos",
     "voice_pick": "Wybierz głos",
     "voices_error": "Nie udało się wczytać Twoich głosów.",
-    "voice_note": "Własne wpisy głosu mają pierwszeństwo przed słownikiem języka, gdy ten głos mówi."
+    "voice_note": "Własne wpisy głosu mają pierwszeństwo przed słownikiem języka, gdy ten głos mówi.",
+    "preceded_by": "Poprzedzone przez (opcjonalne)",
+    "preceded_by_placeholder": "Poprzednie słowa, np. have, had",
+    "followed_by": "Następuje po nim (opcjonalne)",
+    "followed_by_placeholder": "Następne słowa, np. pipe, yesterday",
+    "context_after": "po {{words}}",
+    "context_before": "przed {{words}}"
   },
   "preferences": {
     "title": "Ustawienia",

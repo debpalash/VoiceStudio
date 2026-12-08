@@ -1,0 +1,396 @@
+"""Contextual homograph disambiguation — core matcher, schema convergence, API, and PLS."""
+from __future__ import annotations
+
+import logging
+import os
+import sqlite3
+import sys
+import time
+
+import pytest
+
+
+def _repo_root() -> str:
+    root = os.path.abspath(os.path.dirname(__file__))
+    while root and root != "/" and not os.path.isfile(os.path.join(root, "alembic.ini")):
+        root = os.path.dirname(root)
+    assert os.path.isfile(os.path.join(root, "alembic.ini")), "alembic.ini not found"
+    return root
+
+
+def _ensure_backend_on_path() -> None:
+    backend = os.path.join(_repo_root(), "backend")
+    if backend not in sys.path:
+        sys.path.insert(0, backend)
+
+
+def _row(
+    term: str,
+    replacement: str,
+    *,
+    language: str = "*",
+    profile_id: str = "",
+    preceded_by: str = "",
+    followed_by: str = "",
+    enabled: int = 1,
+    etype: str = "respelling",
+) -> dict:
+    return {
+        "term": term,
+        "replacement": replacement,
+        "type": etype,
+        "language": language,
+        "enabled": enabled,
+        "profile_id": profile_id,
+        "preceded_by": preceded_by,
+        "followed_by": followed_by,
+    }
+
+
+# ── Core contextual matcher ──────────────────────────────────────────────────
+
+
+def test_english_homographs_read_lead_saint_live():
+    _ensure_backend_on_path()
+    from services.pronunciation import apply_pronunciation
+
+    rows = [
+        _row("read", "red", preceded_by="have, has, had"),
+        _row("read", "reed", preceded_by="will, to, can"),
+        _row("lead", "led", followed_by="pipe, pipes, paint, weight"),
+        _row("lead", "leed"),
+        _row("St.", "Saint", followed_by="Louis, Paul, Patrick"),
+        _row("St.", "Street", preceded_by="Main, Elm, Oak"),
+        _row("live", "lyve", followed_by="concert, show, broadcast"),
+        _row("live", "liv"),
+    ]
+    assert apply_pronunciation("I have read it", rows, "en") == "I have red it"
+    assert apply_pronunciation("I will read it", rows, "en") == "I will reed it"
+    assert apply_pronunciation("a lead pipe vs team lead", rows, "en") == "a led pipe vs team leed"
+    assert apply_pronunciation("Meet at Main St. or St. Louis", rows, "en") == "Meet at Main Street or Saint Louis"
+    assert apply_pronunciation("Watch the live concert where we live", rows, "en") == "Watch the lyve concert where we liv"
+
+
+def test_contextual_rule_beats_unconditional_default_regardless_of_entry_order():
+    _ensure_backend_on_path()
+    from services.pronunciation import apply_pronunciation
+
+    rows = [
+        _row("read", "reed"),
+        _row("read", "red", preceded_by="have, had"),
+    ]
+    assert apply_pronunciation("I had read it, now read more", rows, "en") == "I had red it, now reed more"
+
+    reversed_rows = list(reversed(rows))
+    assert apply_pronunciation("I had read it, now read more", reversed_rows, "en") == "I had red it, now reed more"
+
+
+def test_two_sided_and_longer_phrases_win_over_shorter_context():
+    _ensure_backend_on_path()
+    from services.pronunciation import apply_pronunciation
+
+    rows = [
+        _row("read", "reed"),
+        _row("read", "red-past", preceded_by="have"),
+        _row("read", "red-future-perfect", preceded_by="will have"),
+        _row("read", "red-book", preceded_by="have", followed_by="books"),
+    ]
+    assert apply_pronunciation("I will have read it", rows, "en") == "I will have red-future-perfect it"
+    assert apply_pronunciation("I have read books", rows, "en") == "I have red-book books"
+
+
+def test_word_boundaries_prevent_partial_neighbor_matches():
+    _ensure_backend_on_path()
+    from services.pronunciation import apply_pronunciation
+
+    rows = [
+        _row("read", "reed", preceded_by="to"),
+        _row("lead", "led", followed_by="pipe"),
+    ]
+    assert apply_pronunciation("into read", rows, "en") == "into read"
+    assert apply_pronunciation("photo read", rows, "en") == "photo read"
+    assert apply_pronunciation("to read", rows, "en") == "to reed"
+    assert apply_pronunciation("a lead piper", rows, "en") == "a lead piper"
+    assert apply_pronunciation("a lead pipe", rows, "en") == "a led pipe"
+
+
+def test_sentence_and_clause_punctuation_blocks_context_bleed_while_quotes_pass():
+    _ensure_backend_on_path()
+    from services.pronunciation import apply_pronunciation
+
+    rows = [
+        _row("read", "red", preceded_by="had"),
+        _row("read", "reed"),
+    ]
+    assert apply_pronunciation("That was all I had. Read page two.", rows, "en") == "That was all I had. reed page two."
+    assert apply_pronunciation("What I had, read slowly.", rows, "en") == "What I had, reed slowly."
+    assert apply_pronunciation('I had "read" page two.', rows, "en") == 'I had "red" page two.'
+    assert apply_pronunciation("What I had (read carefully).", rows, "en") == "What I had (red carefully)."
+
+
+def test_adjacent_contextual_terms_see_original_neighbors_and_no_rescan():
+    _ensure_backend_on_path()
+    from services.pronunciation import apply_pronunciation
+
+    rows = [
+        _row("lead", "led", followed_by="pipe"),
+        _row("pipe", "pype", preceded_by="lead"),
+        _row("NY", "New York", followed_by="times"),
+        _row("York", "Yorkshire"),
+    ]
+    assert apply_pronunciation("a lead pipe", rows, "en") == "a led pype"
+    assert apply_pronunciation("NY times", rows, "en") == "New York times"
+
+
+def test_rtl_arabic_urdu_homographs_and_nospace_cjk_neighbors():
+    _ensure_backend_on_path()
+    from services.pronunciation import apply_pronunciation
+
+    rtl_rows = [
+        _row("ملک", "مَلِک", language="ur", followed_by="صاحب, برادران"),
+        _row("ملک", "مُلک", language="ur"),
+        _row("行", "こう", language="ja", preceded_by="銀"),
+        _row("行", "い", language="ja", followed_by="く"),
+    ]
+    assert apply_pronunciation("ملک صاحب اپنے ملک آئے", rtl_rows, "ur") == "مَلِک صاحب اپنے مُلک آئے"
+    assert apply_pronunciation("銀行へ行く", rtl_rows, "ja") == "銀こうへいく"
+
+
+def test_longer_unmatched_contextual_phrase_falls_back_to_shorter_term():
+    _ensure_backend_on_path()
+    from services.pronunciation import apply_pronunciation
+
+    rows = [
+        _row("read aloud", "red uh-lowd", preceded_by="please"),
+        _row("read", "reed"),
+    ]
+    assert apply_pronunciation("they read aloud", rows, "en") == "they reed aloud"
+    assert apply_pronunciation("please read aloud", rows, "en") == "please red uh-lowd"
+
+
+def test_scope_precedence_inline_override_and_project_lexicon_overlay():
+    _ensure_backend_on_path()
+    from services.pronunciation import apply_pronunciation
+
+    rows = [
+        _row("read", "global-red", language="*", preceded_by="have"),
+        _row("read", "lang-red", language="en", preceded_by="have"),
+        _row("read", "voice-red", language="en", profile_id="v1", preceded_by="have"),
+    ]
+    assert apply_pronunciation("I have read [[read|literal-read]]", rows, "en", profile_id="v1") == "I have voice-red literal-read"
+    assert apply_pronunciation("I have read it", rows, "en", lexicon={"read": "book-override"}) == "I have book-override it"
+
+
+def test_case_variant_equivalence_preserves_strasse_vs_strasse():
+    _ensure_backend_on_path()
+    from services.pronunciation import apply_pronunciation
+
+    rows = [
+        _row("STRASSE", "shtrah-seh-upper", preceded_by="die"),
+        _row("Straße", "shtrah-seh-eszett"),
+    ]
+    assert apply_pronunciation("die STRASSE and Straße", rows, "de") == "die shtrah-seh-upper and shtrah-seh-eszett"
+
+
+def test_linear_time_performance_on_large_document():
+    _ensure_backend_on_path()
+    from services.pronunciation import apply_pronunciation
+
+    rows = [_row(f"word{i}", f"spoken{i}", preceded_by="prev", followed_by="next") for i in range(100)]
+    text = ("prev word0 next filler text " * 2000).strip()
+    t0 = time.perf_counter()
+    out = apply_pronunciation(text, rows, "en")
+    elapsed = time.perf_counter() - t0
+    assert "prev spoken0 next" in out
+    assert elapsed < 0.5, f"Contextual substitution too slow: {elapsed:.3f}s"
+
+
+def test_malformed_context_logs_warning_and_degrades_safely(caplog):
+    _ensure_backend_on_path()
+    from services.pronunciation import apply_pronunciation, normalize_context_phrases
+
+    with caplog.at_level(logging.WARNING, logger="omnivoice.pronunciation"):
+        assert normalize_context_phrases(12345) == ()  # type: ignore[arg-type]
+    assert any("non-string" in rec.message for rec in caplog.records)
+
+    bad_rows = [{"term": "read", "replacement": "red", "type": "respelling", "language": "*", "enabled": 1, "preceded_by": 99}]
+    assert apply_pronunciation("read", bad_rows, "en") == "red"
+
+
+# ── Migration 0020 & schema reconcile ────────────────────────────────────────
+
+
+def test_migration_0020_and_base_schema_converge_and_reconcile(tmp_path):
+    _ensure_backend_on_path()
+    from alembic import command
+    from alembic.config import Config
+    from core import db as core_db
+
+    cfg = Config(os.path.join(_repo_root(), "alembic.ini"))
+    mig = tmp_path / "mig.db"
+    with sqlite3.connect(str(mig)) as conn:
+        conn.executescript("""
+            CREATE TABLE pronunciation_entries (
+                id TEXT PRIMARY KEY, term TEXT NOT NULL, replacement TEXT NOT NULL DEFAULT '',
+                type TEXT NOT NULL DEFAULT 'respelling', language TEXT NOT NULL DEFAULT '*',
+                enabled INTEGER NOT NULL DEFAULT 1, created_at REAL, profile_id TEXT NOT NULL DEFAULT ''
+            );
+            INSERT INTO pronunciation_entries (id, term, replacement, type, language, enabled, created_at, profile_id)
+            VALUES ('old1', 'GIF', 'jiff', 'respelling', '*', 1, 1.0, '');
+        """)
+    cfg.set_main_option("sqlalchemy.url", f"sqlite:///{mig}")
+    command.stamp(cfg, "0018_pronunciation_profile_scope")
+    command.upgrade(cfg, "head")
+    command.upgrade(cfg, "head")  # idempotent
+    with sqlite3.connect(str(mig)) as conn:
+        cols_after = {r[1] for r in conn.execute("PRAGMA table_info(pronunciation_entries)")}
+        assert {"preceded_by", "followed_by"} <= cols_after
+        assert conn.execute(
+            "SELECT term, preceded_by, followed_by FROM pronunciation_entries WHERE id='old1'"
+        ).fetchone() == ("GIF", "", "")
+
+    # Dual-path convergence against _BASE_SCHEMA
+    fresh = tmp_path / "fresh.db"
+    with sqlite3.connect(str(fresh)) as conn:
+        conn.executescript(core_db._BASE_SCHEMA)
+        fresh_cols = {r[1] for r in conn.execute("PRAGMA table_info(pronunciation_entries)")}
+    assert cols_after == fresh_cols
+
+    # Reconcile additive path when alembic cannot run
+    rec = tmp_path / "rec.db"
+    with sqlite3.connect(str(rec)) as conn:
+        conn.executescript("""
+            CREATE TABLE pronunciation_entries (
+                id TEXT PRIMARY KEY, term TEXT NOT NULL, replacement TEXT NOT NULL DEFAULT '',
+                type TEXT NOT NULL DEFAULT 'respelling', language TEXT NOT NULL DEFAULT '*',
+                enabled INTEGER NOT NULL DEFAULT 1, created_at REAL, profile_id TEXT NOT NULL DEFAULT ''
+            );
+        """)
+        core_db._reconcile_additive_columns(conn)
+        rec_cols = {r[1] for r in conn.execute("PRAGMA table_info(pronunciation_entries)")}
+    assert rec_cols == fresh_cols
+
+
+def test_load_entries_from_db_logs_warning_and_falls_back_on_unmigrated_table(tmp_path, monkeypatch, caplog):
+    _ensure_backend_on_path()
+    legacy_db = tmp_path / "legacy.db"
+    with sqlite3.connect(str(legacy_db)) as conn:
+        conn.executescript("""
+            CREATE TABLE pronunciation_entries (
+                id TEXT PRIMARY KEY, term TEXT NOT NULL, replacement TEXT NOT NULL DEFAULT '',
+                type TEXT NOT NULL DEFAULT 'respelling', language TEXT NOT NULL DEFAULT '*',
+                enabled INTEGER NOT NULL DEFAULT 1, created_at REAL, profile_id TEXT NOT NULL DEFAULT ''
+            );
+            INSERT INTO pronunciation_entries VALUES ('r1', 'GIF', 'jiff', 'respelling', '*', 1, 1.0, '');
+        """)
+    monkeypatch.setenv("OMNIVOICE_DATA_DIR", str(tmp_path))
+    import importlib
+    import core.config as cfg_mod
+    import core.db as db_mod
+    from contextlib import contextmanager
+
+    @contextmanager
+    def _legacy_conn():
+        conn = sqlite3.connect(str(legacy_db))
+        conn.row_factory = sqlite3.Row
+        try:
+            yield conn
+        finally:
+            conn.close()
+
+    monkeypatch.setattr(db_mod, "db_conn", _legacy_conn)
+    from services.pronunciation import load_entries_from_db
+
+    with caplog.at_level(logging.WARNING, logger="omnivoice.pronunciation"):
+        rows = load_entries_from_db()
+    assert rows == [{
+        "id": "r1",
+        "term": "GIF",
+        "replacement": "jiff",
+        "type": "respelling",
+        "language": "*",
+        "enabled": 1,
+        "created_at": 1.0,
+        "profile_id": "",
+        "preceded_by": "",
+        "followed_by": "",
+    }]
+    assert any("falling back to flat query" in rec.message for rec in caplog.records)
+    _ = (cfg_mod, importlib)
+
+
+# ── REST API & W3C PLS round-trip ────────────────────────────────────────────
+
+
+@pytest.fixture
+def client(tmp_path, monkeypatch):
+    monkeypatch.setenv("OMNIVOICE_DATA_DIR", str(tmp_path))
+    import importlib
+    for m in ("core.config", "core.db"):
+        if m in sys.modules:
+            importlib.reload(importlib.import_module(m))
+    import core.db as _db
+    _db.init_db()
+    import main as _main
+    importlib.reload(_main)
+    from fastapi.testclient import TestClient
+    try:
+        yield TestClient(_main.app, client=("127.0.0.1", 50000))
+    finally:
+        monkeypatch.undo()
+        importlib.reload(importlib.import_module("core.config"))
+        restored_db = importlib.reload(importlib.import_module("core.db"))
+        importlib.reload(_main)
+        restored_db.init_db()
+
+
+def test_api_crud_test_json_and_pls_roundtrip_with_context(client):
+    r1 = client.post("/pronunciation", json={
+        "term": "read",
+        "replacement": "red",
+        "language": "en",
+        "preceded_by": "  have ,  had | have ",
+    })
+    assert r1.status_code == 200, r1.text
+    assert r1.json()["preceded_by"] == "have, had"
+    eid = r1.json()["id"]
+
+    r2 = client.post("/pronunciation", json={
+        "term": "read",
+        "replacement": "reed",
+        "language": "en",
+    })
+    assert r2.status_code == 200
+
+    res = client.post("/pronunciation/test", json={"text": "I had read it; I will read it.", "language": "en"})
+    assert res.status_code == 200
+    assert res.json()["substituted"] == "I had red it; I will reed it."
+    assert "read" in res.json()["applied_terms"]
+
+    upd = client.put(f"/pronunciation/{eid}", json={"followed_by": "yesterday"})
+    assert upd.status_code == 200
+    assert upd.json()["followed_by"] == "yesterday"
+    assert client.post("/pronunciation/test", json={"text": "I had read yesterday vs I had read today", "language": "en"}).json()["substituted"] == "I had red yesterday vs I had reed today"
+
+    # JSON backup round-trip
+    backup = client.get("/pronunciation/export").json()["entries"]
+    assert any(e.get("preceded_by") == "have, had" and e.get("followed_by") == "yesterday" for e in backup)
+    assert client.post("/pronunciation/import", json={"entries": backup, "replace": True}).status_code == 200
+    assert client.post("/pronunciation/test", json={"text": "I had read yesterday", "language": "en"}).json()["substituted"] == "I had red yesterday"
+
+    # W3C PLS export + parse-pls + import round-trip
+    pls_xml = client.get("/pronunciation/export", params={"format": "pls"})
+    assert pls_xml.status_code == 200
+    assert 'vs:preceded-by="have, had"' in pls_xml.text
+    assert 'vs:followed-by="yesterday"' in pls_xml.text
+    parsed = client.post("/pronunciation/parse-pls", json={"text": pls_xml.text}).json()
+    assert any(e.get("preceded_by") == "have, had" and e.get("followed_by") == "yesterday" for e in parsed["entries"])
+
+    # Flat PLS remains free of xmlns:vs
+    from services.pronunciation_pls import to_pls
+    flat_xml = to_pls([{"term": "GIF", "replacement": "jiff", "type": "respelling"}], "en")
+    assert "xmlns:vs=" not in flat_xml
+
+    # Validation rejects control characters and >512 chars
+    assert client.post("/pronunciation", json={"term": "x", "replacement": "y", "preceded_by": "bad\x01word"}).status_code == 400
+    assert client.post("/pronunciation", json={"term": "x", "replacement": "y", "followed_by": "a" * 513}).status_code == 400

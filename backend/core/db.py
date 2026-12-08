@@ -194,7 +194,11 @@ _BASE_SCHEMA = """
         -- entry belongs to. Existing DBs get it via alembic 0018 / the
         -- additive reconcile. No index here: init_db runs this script before
         -- any column is added, so an index on it would break old DBs.
-        profile_id TEXT NOT NULL DEFAULT ''
+        profile_id TEXT NOT NULL DEFAULT '',
+        -- Optional neighbor-context filters (comma/pipe-separated phrases):
+        -- blank means apply unconditionally whenever scope matches.
+        preceded_by TEXT NOT NULL DEFAULT '',
+        followed_by TEXT NOT NULL DEFAULT ''
     );
     CREATE INDEX IF NOT EXISTS idx_pron_lang ON pronunciation_entries(language);
 

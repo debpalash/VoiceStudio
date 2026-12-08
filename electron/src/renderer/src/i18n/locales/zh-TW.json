@@ -338,7 +338,13 @@
     "scope_voice": "此聲音",
     "voice_pick": "選擇聲音",
     "voices_error": "無法載入你的聲音。",
-    "voice_note": "該聲音說話時,其專屬條目優先於語言詞典。"
+    "voice_note": "該聲音說話時,其專屬條目優先於語言詞典。",
+    "preceded_by": "前接詞（選填）",
+    "preceded_by_placeholder": "前面的詞，例如 have, had",
+    "followed_by": "後接詞（選填）",
+    "followed_by_placeholder": "後面的詞，例如 pipe, yesterday",
+    "context_after": "在 {{words}} 之後",
+    "context_before": "在 {{words}} 之前"
   },
   "preferences": {
     "title": "設定",

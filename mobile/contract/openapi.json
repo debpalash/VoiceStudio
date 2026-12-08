@@ -4263,9 +4263,19 @@
       "title": "Enabled",
       "type": "boolean"
      },
+     "followed_by": {
+      "default": "",
+      "title": "Followed By",
+      "type": "string"
+     },
      "language": {
       "default": "*",
       "title": "Language",
+      "type": "string"
+     },
+     "preceded_by": {
+      "default": "",
+      "title": "Preceded By",
       "type": "string"
      },
      "profile_id": {
@@ -4307,6 +4317,17 @@
       ],
       "title": "Enabled"
      },
+     "followed_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Followed By"
+     },
      "language": {
       "anyOf": [
        {
@@ -4317,6 +4338,17 @@
        }
       ],
       "title": "Language"
+     },
+     "preceded_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Preceded By"
      },
      "replacement": {
       "anyOf": [

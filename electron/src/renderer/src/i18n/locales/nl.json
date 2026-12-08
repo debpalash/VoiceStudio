@@ -338,7 +338,13 @@
     "scope_voice": "Deze stem",
     "voice_pick": "Kies een stem",
     "voices_error": "Je stemmen konden niet worden geladen.",
-    "voice_note": "De eigen items van een stem gaan voor op het taalwoordenboek wanneer die stem spreekt."
+    "voice_note": "De eigen items van een stem gaan voor op het taalwoordenboek wanneer die stem spreekt.",
+    "preceded_by": "Voorafgegaan door (optioneel)",
+    "preceded_by_placeholder": "Vorige woorden, bijv. have, had",
+    "followed_by": "Gevolgd door (optioneel)",
+    "followed_by_placeholder": "Volgende woorden, bijv. pipe, yesterday",
+    "context_after": "na {{words}}",
+    "context_before": "vóór {{words}}"
   },
   "preferences": {
     "title": "Instellingen",

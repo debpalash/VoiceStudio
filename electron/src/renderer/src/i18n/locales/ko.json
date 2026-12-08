@@ -338,7 +338,13 @@
     "scope_voice": "이 음성",
     "voice_pick": "음성 선택",
     "voices_error": "음성을 불러오지 못했습니다.",
-    "voice_note": "해당 음성이 말할 때는 음성 전용 항목이 언어 사전보다 우선합니다."
+    "voice_note": "해당 음성이 말할 때는 음성 전용 항목이 언어 사전보다 우선합니다.",
+    "preceded_by": "앞에 오는 단어 (선택)",
+    "preceded_by_placeholder": "앞 단어(들), 예: have, had",
+    "followed_by": "뒤에 오는 단어 (선택)",
+    "followed_by_placeholder": "뒤 단어(들), 예: pipe, yesterday",
+    "context_after": "{{words}} 뒤",
+    "context_before": "{{words}} 앞"
   },
   "preferences": {
     "title": "설정",

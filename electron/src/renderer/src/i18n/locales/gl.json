@@ -329,7 +329,13 @@
     "scope_voice": "Esta voz",
     "voice_pick": "Escolle unha voz",
     "voices_error": "Non se puideron cargar as túas voces.",
-    "voice_note": "As entradas propias dunha voz teñen prioridade sobre o dicionario do idioma cando esa voz fala."
+    "voice_note": "As entradas propias dunha voz teñen prioridade sobre o dicionario do idioma cando esa voz fala.",
+    "preceded_by": "Precedido por (opcional)",
+    "preceded_by_placeholder": "Palabras anteriores, p. ex. have, had",
+    "followed_by": "Seguido de (opcional)",
+    "followed_by_placeholder": "Palabras seguintes, p. ex. pipe, yesterday",
+    "context_after": "despois de {{words}}",
+    "context_before": "antes de {{words}}"
   },
   "app": {
     "name": "VoiceStudio",
