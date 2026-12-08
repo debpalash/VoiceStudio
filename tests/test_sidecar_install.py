@@ -105,7 +105,7 @@ def _mock_subprocess_run(monkeypatch, run):
 def _fake_run_logged(created: list):
     """A _run_logged stand-in that fabricates git/uv side effects on disk."""
 
-    def run(job, argv, *, timeout, env=None):
+    def run(job, argv, *, timeout, env=None, **_kw):
         created.append(argv)
         prog = os.path.basename(argv[0])
         if prog.startswith("git") and argv[1] == "clone":
@@ -1150,7 +1150,7 @@ def test_managed_indextts2_source_is_preserved_during_25_install(monkeypatch):
     checkout = si.managed_checkout(spec)
     argvs = []
 
-    def fake_run(job, argv, *, timeout, env=None):
+    def fake_run(job, argv, *, timeout, env=None, **_kw):
         argvs.append(argv)
         if argv[1] == "clone":
             checkout.mkdir(parents=True, exist_ok=True)
@@ -1581,7 +1581,7 @@ def test_a_real_upstream_layout_passes_source_validation(monkeypatch, engine_id)
     checkout, so its install could never get past fetching the source."""
     spec = si.get_spec(engine_id)
 
-    def fake_git(job, argv, *, timeout, env=None):
+    def fake_git(job, argv, *, timeout, env=None, **_kw):
         if argv[1] == "clone":
             checkout = Path(argv[-1])
             for rel in _UPSTREAM_ROOT_FILES[engine_id]:
@@ -1618,7 +1618,7 @@ def test_a_failed_dependency_install_is_repaired_not_reported_installed(monkeypa
     argvs = []
     ok_run = _fake_run_logged(argvs)
 
-    def pip_fails(job, argv, *, timeout, env=None):
+    def pip_fails(job, argv, *, timeout, env=None, **_kw):
         rc = ok_run(job, argv, timeout=timeout, env=env)
         return 1 if argv[1:3] == ["pip", "install"] else rc
 
@@ -2084,7 +2084,7 @@ def test_a_failed_dependency_install_names_the_windows_path_limit(monkeypatch, p
     bare "No such file or directory"."""
     spec = _mk_spec()
     monkeypatch.setattr(si, "_locate_uv", lambda: "/fake/uv")
-    monkeypatch.setattr(si, "_run_logged", lambda job, argv, *, timeout, env=None: 1)
+    monkeypatch.setattr(si, "_run_logged", lambda job, argv, *, timeout, env=None, **_kw: 1)
     monkeypatch.setattr(si.sys, "platform", platform)
     with pytest.raises(si._StepError) as err:
         si._step_install_deps(spec, si._new_job(spec.engine_id))
@@ -2343,7 +2343,7 @@ def test_missing_compiler_names_the_build_tools(monkeypatch, line):
     monkeypatch.setattr(si, "_locate_uv", lambda: "/fake/uv")
     monkeypatch.setattr(si, "_host_family", lambda: "cpu")
 
-    def failing_run(job, argv, timeout=None, env=None):
+    def failing_run(job, argv, timeout=None, env=None, **_kw):
         job["_last_run_output"] = deque(["Building pyworld", line])
         return 1
 

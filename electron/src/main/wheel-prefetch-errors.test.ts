@@ -8,7 +8,12 @@ import { join } from 'node:path';
 import { PassThrough } from 'node:stream';
 import type { get as httpsGet } from 'node:https';
 import { expect, it } from 'vitest';
-import { downloadSegmented, httpsRangeTransport, prefetchWheels } from './wheel-prefetch';
+import {
+  RangeUnsupportedError,
+  downloadSegmented,
+  httpsRangeTransport,
+  prefetchWheels,
+} from './wheel-prefetch';
 
 it('handles a runtime size-probe response reset after valid range headers', async () => {
   const response = Object.assign(new PassThrough(), {
@@ -152,4 +157,103 @@ it('aborts a size probe that stalls past the deadline (#4476)', async () => {
   );
   expect(local.size).toBe(0);
   expect(probeSignal?.aborted).toBe(true);
+});
+
+/** Serves `data[start..end]` in `piece`-byte steps every `everyMs`, honouring the abort signal. */
+function pacedTransport(data: Buffer, piece: number, everyMs: number) {
+  return async (_url: string, start: number, end: number, signal: AbortSignal) =>
+    (async function* () {
+      for (let at = start; at <= end; at += piece) {
+        await new Promise((resolve) => setTimeout(resolve, everyMs));
+        signal.throwIfAborted();
+        yield data.subarray(at, Math.min(at + piece, end + 1));
+      }
+    })();
+}
+
+it('moves a trickling download to the next source instead of crawling for an hour (#4712)', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'voice-wheel-slow-'));
+  try {
+    const data = Buffer.alloc(64 * 1024, 7);
+    const slow = pacedTransport(data, 1, 10);
+    const fast = pacedTransport(data, 16 * 1024, 1);
+    const hosts: string[] = [];
+    const switches: Array<[string, string]> = [];
+    await downloadSegmented(join(root, 'torch.whl'), {
+      urls: ['https://files.pythonhosted.org/torch.whl', 'https://mirrors.aliyun.com/torch.whl'],
+      sha256: createHash('sha256').update(data).digest('hex'),
+      size: data.length,
+      connections: 2,
+      chunkBytes: 16 * 1024,
+      transport: (url, start, end, signal) => {
+        hosts.push(new URL(url).host);
+        return (url.includes('aliyun') ? fast : slow)(url, start, end, signal);
+      },
+      signal: new AbortController().signal,
+      retryDelayMs: 0,
+      stallMs: 10_000,
+      slowWindowMs: 150,
+      minBytesPerSecond: 50 * 1024,
+      onSourceSwitch: (from, to) => switches.push([from, to]),
+    });
+    expect(switches).toEqual([['files.pythonhosted.org', 'mirrors.aliyun.com']]);
+    expect(hosts).toContain('mirrors.aliyun.com');
+    expect(existsSync(join(root, 'torch.whl'))).toBe(true);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+it('keeps a source that stays above the throughput floor (#4712)', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'voice-wheel-steady-'));
+  try {
+    const data = Buffer.alloc(4 * 1024, 3);
+    const switches: string[] = [];
+    await downloadSegmented(join(root, 'torch.whl'), {
+      urls: ['https://files.pythonhosted.org/torch.whl', 'https://mirrors.aliyun.com/torch.whl'],
+      sha256: createHash('sha256').update(data).digest('hex'),
+      size: data.length,
+      connections: 1,
+      chunkBytes: data.length,
+      // ~25 KB/s against a 1 KB/s floor, spread over several windows.
+      transport: pacedTransport(data, 256, 10),
+      signal: new AbortController().signal,
+      retryDelayMs: 0,
+      stallMs: 10_000,
+      slowWindowMs: 50,
+      minBytesPerSecond: 1024,
+      onSourceSwitch: (from) => switches.push(from),
+    });
+    expect(switches).toEqual([]);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+});
+
+it('tries files.pythonhosted.org before the Auto fallback mirror (#4712)', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'voice-wheel-fallback-'));
+  try {
+    const hosts: string[] = [];
+    await prefetchWheels(
+      [{
+        name: 'torch', version: '1',
+        url: 'https://files.pythonhosted.org/packages/ab/torch.whl', filename: 'torch.whl',
+        sha256: 'a'.repeat(64), size: 100 * 1024 ** 2,
+      }],
+      {
+        dir: root,
+        connections: 2,
+        transport: async (url) => {
+          hosts.push(new URL(url).host);
+          throw new RangeUnsupportedError(url);
+        },
+        signal: new AbortController().signal,
+        fallbackMirror: 'https://mirrors.aliyun.com/pypi/packages/',
+        freeBytes: async () => Infinity,
+      },
+    );
+    expect([...new Set(hosts)]).toEqual(['files.pythonhosted.org', 'mirrors.aliyun.com']);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
 });

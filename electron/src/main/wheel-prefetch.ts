@@ -48,6 +48,16 @@ const IDLE_TIMEOUT_MS = 30_000;
  */
 export const PREFETCH_STALL_MS = 60_000;
 
+/**
+ * A source that delivers less than this, sustained over
+ * {@link PREFETCH_SLOW_WINDOW_MS}, is abandoned for the next candidate URL
+ * (mirror <-> origin). The zero-byte stall guard cannot see a link that
+ * trickles a few bytes at a time, which left a ~3 GB wheel crawling for an
+ * hour (#4712).
+ */
+export const PREFETCH_MIN_BYTES_PER_SECOND = 50 * 1024;
+export const PREFETCH_SLOW_WINDOW_MS = 60_000;
+
 /** Raised when a download receives no bytes for the stall window. */
 export class DownloadStalledError extends Error {
   constructor(host: string, seconds: number) {
@@ -357,6 +367,14 @@ export interface SegmentedDownloadOptions {
   retryDelayMs?: number;
   /** Fail when no byte arrives for this long (default {@link PREFETCH_STALL_MS}). */
   stallMs?: number;
+  /** Throughput floor before switching to the next URL (default {@link PREFETCH_MIN_BYTES_PER_SECOND}). */
+  minBytesPerSecond?: number;
+  /** How long throughput must stay below the floor (default {@link PREFETCH_SLOW_WINDOW_MS}). */
+  slowWindowMs?: number;
+  /** Called when a too-slow source is abandoned for the next URL. */
+  onSourceSwitch?: (from: string, to: string) => void;
+  /** Identity of the file for resuming across attempts (default: the last URL). */
+  resumeKey?: string;
 }
 
 /**
@@ -374,7 +392,7 @@ export async function downloadSegmented(
   const part = `${dest}.part`;
   const statePath = `${part}.json`;
   const chunkCount = Math.max(1, Math.ceil(size / chunkBytes));
-  const key = options.urls.at(-1) ?? '';
+  const key = options.resumeKey ?? options.urls.at(-1) ?? '';
   let state: PartState | null = null;
   try {
     const saved = JSON.parse(await readFile(statePath, 'utf8')) as PartState;
@@ -424,6 +442,9 @@ export async function downloadSegmented(
     (index) => !done.has(index),
   );
   let urlIndex = 0;
+  // Aborted to move every in-flight request to the next URL at once.
+  let source = new AbortController();
+  let receivedBytes = 0;
   let saving = Promise.resolve();
   const saveState = () => {
     const snapshot = JSON.stringify({ ...state, done: [...done].sort((a, b) => a - b) });
@@ -439,15 +460,22 @@ export async function downloadSegmented(
       for (let attempt = 1; ; attempt += 1) {
         combined.throwIfAborted();
         const url = options.urls[urlIndex]!;
+        const current = source;
         let position = start;
         inFlight.set(index, 0);
         try {
-          const body = await options.transport(url, start, end, combined);
+          const body = await options.transport(
+            url,
+            start,
+            end,
+            AbortSignal.any([combined, current.signal]),
+          );
           for await (const piece of body) {
             const buffer = Buffer.isBuffer(piece) ? piece : Buffer.from(piece);
             if (position + buffer.length > end + 1) throw new Error('Server sent too many bytes');
             await handle.write(buffer, 0, buffer.length, position);
             position += buffer.length;
+            receivedBytes += buffer.length;
             inFlight.set(index, position - start);
             lastByteAt = Date.now();
             report();
@@ -461,6 +489,12 @@ export async function downloadSegmented(
         } catch (error) {
           inFlight.delete(index);
           if (signal.aborted || internal.signal.aborted) throw error;
+          // Moved to a faster source: the next round uses the new URL and
+          // does not count against this chunk's attempts.
+          if (current.signal.aborted) {
+            attempt -= 1;
+            continue;
+          }
           // A mirror that cannot serve this file: move every worker to the next URL.
           // Workers that were already on their way to the old URL retry on the new one.
           const status = error instanceof HttpStatusError ? error.status : 0;
@@ -495,10 +529,31 @@ export async function downloadSegmented(
     // A transport that never answers may ignore the abort signal, so the
     // watchdog also settles the wait itself instead of only aborting.
     const stallMs = options.stallMs ?? PREFETCH_STALL_MS;
+    const slowWindowMs = options.slowWindowMs ?? PREFETCH_SLOW_WINDOW_MS;
+    const minBytesPerSecond = options.minBytesPerSecond ?? PREFETCH_MIN_BYTES_PER_SECOND;
+    let windowStart = Date.now();
+    let windowBytes = receivedBytes;
+    const checkThroughput = () => {
+      const now = Date.now();
+      if (now - windowStart < slowWindowMs) return;
+      const rate = ((receivedBytes - windowBytes) * 1000) / (now - windowStart);
+      windowStart = now;
+      windowBytes = receivedBytes;
+      if (rate >= minBytesPerSecond || urlIndex >= options.urls.length - 1) return;
+      const from = new URL(options.urls[urlIndex]!).host;
+      urlIndex += 1;
+      options.onSourceSwitch?.(from, new URL(options.urls[urlIndex]!).host);
+      // The new source gets a full stall window of its own.
+      lastByteAt = now;
+      const previous = source;
+      source = new AbortController();
+      previous.abort(new Error(`${from} was below ${minBytesPerSecond} B/s`));
+    };
     let watchdog: ReturnType<typeof setInterval> | undefined;
     const stalled = new Promise<never>((_resolve, reject) => {
       watchdog = setInterval(
         () => {
+          checkThroughput();
           const idle = Date.now() - lastByteAt;
           if (idle < stallMs) return;
           const error = new DownloadStalledError(
@@ -508,7 +563,7 @@ export async function downloadSegmented(
           internal.abort(error);
           reject(error);
         },
-        Math.min(5_000, Math.max(10, stallMs / 4)),
+        Math.min(5_000, Math.max(10, Math.min(stallMs, slowWindowMs) / 4)),
       );
     });
     stalled.catch(() => undefined);
@@ -551,6 +606,11 @@ export interface PrefetchOptions {
   signal: AbortSignal;
   /** Regional PyPI file mirror prefix, tried before files.pythonhosted.org. */
   mirror?: string | null;
+  /**
+   * Mirror prefix tried after files.pythonhosted.org when no `mirror` was
+   * chosen (Auto region only, the same fallback the locked sync makes).
+   */
+  fallbackMirror?: string | null;
   /** Free space the rest of the install still needs after the prefetch. */
   reserveBytes?: number;
   log?: (line: string) => void;
@@ -558,6 +618,8 @@ export interface PrefetchOptions {
   chunkBytes?: number;
   retryDelayMs?: number;
   stallMs?: number;
+  minBytesPerSecond?: number;
+  slowWindowMs?: number;
   freeBytes?: (dir: string) => Promise<number>;
 }
 
@@ -666,10 +728,14 @@ export async function prefetchWheels(
     const target = join(options.dir, folder(wheel));
     await mkdir(target, { recursive: true });
     const dest = join(target, wheel.filename);
+    const onPypi = wheel.url.startsWith(PYPI_FILES_ORIGIN);
+    const mirrored = (prefix: string) => prefix + wheel.url.slice(PYPI_FILES_ORIGIN.length);
     const urls =
-      options.mirror && wheel.url.startsWith(PYPI_FILES_ORIGIN)
-        ? [options.mirror + wheel.url.slice(PYPI_FILES_ORIGIN.length), wheel.url]
-        : [wheel.url];
+      options.mirror && onPypi
+        ? [mirrored(options.mirror), wheel.url]
+        : options.fallbackMirror && onPypi
+          ? [wheel.url, mirrored(options.fallbackMirror)]
+          : [wheel.url];
     const fileUrl = `${pathToFileURL(target).href}/${encodeURIComponent(wheel.filename)}`;
     const host = new URL(urls[0]!).host;
     // Never start a line with uv's `Downloading`/`Downloaded`: the progress tracker parses those.
@@ -688,6 +754,11 @@ export async function prefetchWheels(
         chunkBytes: options.chunkBytes,
         retryDelayMs: options.retryDelayMs,
         stallMs: options.stallMs,
+        minBytesPerSecond: options.minBytesPerSecond,
+        slowWindowMs: options.slowWindowMs,
+        resumeKey: wheel.url,
+        onSourceSwitch: (from, to) =>
+          log(`${wheel.name} was arriving too slowly from ${from}; switching to ${to}.`),
         onProgress: (received) => options.transfer?.(wheel.name, received, wheel.size),
       });
       const seconds = Math.max(1, (Date.now() - started) / 1000);
