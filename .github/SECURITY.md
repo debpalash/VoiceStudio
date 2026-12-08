@@ -4,7 +4,7 @@
 
 | Version | Supported |
 |---------|-----------|
-| Latest 0.5.x release (and `main`) | ✅ All fixes, including security fixes, land here |
+| Latest 0.6.x release (and `main`) | ✅ All fixes, including security fixes, land here |
 | Older releases, including final Tauri builds (≤ 0.5.3) | ❌ No backports — upgrade ([Tauri migration guide](../docs/electron-migration.md)) |
 
 ## Model supply chain
