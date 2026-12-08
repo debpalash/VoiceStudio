@@ -14,7 +14,7 @@ import java.util.concurrent.TimeUnit
 
 @Serializable data class GalleryRecording(val url:String,val sha256:String,val ref_text:String)
 @Serializable data class GalleryEntry(val id:String,val type:String,val name:String,val language:String,val author:String?=null,val license:String?=null,val instruct:String?=null,val sample_script:String?=null,val audio:GalleryRecording?=null) {
-    val attribution get()=mapOf("source" to "community","id" to id,"name" to name,"language" to language,"url" to "https://github.com/debpalash/omnivoice-gallery")+listOfNotNull(author?.let {"author" to it},license?.let {"license" to it}).toMap()
+    val attribution get()=mapOf("source" to "community","id" to id,"name" to name,"language" to language,"url" to "https://github.com/debpalash/voicestudio-gallery")+listOfNotNull(author?.let {"author" to it},license?.let {"license" to it}).toMap()
 }
 @Serializable data class GalleryPack(val id:String,val name:String,val item_ids:List<String>)
 @Serializable data class CommunityCatalogue(val schema_version:Int,val packs:List<GalleryPack>,val items:List<GalleryEntry>) {
@@ -71,7 +71,7 @@ class CommunityGallery(private val root:File,private val client:OkHttpClient=OkH
         throw ClientFailure("mobile.errors.invalid_response")
     }
     companion object {
-        const val MANIFEST="https://cdn.jsdelivr.net/gh/debpalash/omnivoice-gallery@main/manifest.json"
+        const val MANIFEST="https://cdn.jsdelivr.net/gh/debpalash/voicestudio-gallery@main/manifest.json"
         fun allowed(value:String):Boolean=runCatching {val url=URI(value);url.scheme=="https"&&url.rawUserInfo==null&&(url.port==-1||url.port==443)&&url.host in setOf("cdn.jsdelivr.net","github.com","raw.githubusercontent.com","objects.githubusercontent.com","release-assets.githubusercontent.com")}.getOrDefault(false)
         private fun hash(bytes:ByteArray)=MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") {"%02x".format(it)}
     }

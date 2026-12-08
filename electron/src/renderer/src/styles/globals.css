@@ -285,9 +285,7 @@ body:has(.setup-community-footer) {
   padding-right: calc(148px + var(--corner-space, 0px));
 }
 /* A side pane's header is on the left, never under the account corner. */
-.macos-notification-safe-area
-  main
-  .workspace-titlebar:not([data-slot='secondary-sidebar-header']),
+.macos-notification-safe-area main .workspace-titlebar:not([data-slot='secondary-sidebar-header']),
 .account-corner-safe {
   padding-right: calc(0.875rem + var(--corner-space, 0px));
 }
@@ -618,7 +616,9 @@ body:has(.setup-community-footer) {
 .brand-sidebar .text-muted-foreground {
   color: var(--sidebar-muted-foreground);
 }
-.brand-sidebar:not([data-slot='compact-main-sidebar']):has(#sidebar-engine-details:not([data-detail-level='simple']))
+.brand-sidebar:not([data-slot='compact-main-sidebar']):has(
+    #sidebar-engine-details:not([data-detail-level='simple'])
+  )
   [data-slot='workspace-navigation'] {
   max-height: 32vh;
 }
@@ -683,7 +683,17 @@ body:has(.setup-community-footer) {
     html[data-glass='true'] .app-surface .bg-background {
       background: transparent;
     }
-    html[data-glass='true'] .app-surface aside:where(:not(.brand-sidebar, .secondary-sidebar, .workspace-pane, .settings-sidebar, .workflow-inspector)) {
+    html[data-glass='true']
+      .app-surface
+      aside:where(
+        :not(
+          .brand-sidebar,
+          .secondary-sidebar,
+          .workspace-pane,
+          .settings-sidebar,
+          .workflow-inspector
+        )
+      ) {
       background:
         linear-gradient(155deg, var(--material-sheen), transparent 44%),
         color-mix(in srgb, var(--sidebar) var(--material-fill), transparent);
@@ -757,10 +767,9 @@ html[data-theme-id='heritage'] {
 }
 
 /* The chooser already lists saved voices. Recent takes can still open alongside it. */
-[data-slot="secondary-sidebar"][data-variant="library"]:has(~ main [data-choosing-saved-voice]) {
+[data-slot='secondary-sidebar'][data-variant='library']:has(~ main [data-choosing-saved-voice]) {
   display: none;
 }
-
 
 /* Match the embedded API reference's secondary text and method labels to the studio palette. */
 [data-slot='scalar-reference'] .references-rendered {
@@ -788,4 +797,25 @@ html[data-theme-id='heritage'] {
 
 .setup-help-links button:disabled {
   opacity: 0.45;
+}
+
+/* A progress bar with no known value sweeps instead of sitting empty. */
+[data-slot='progress-indicator'][data-indeterminate] {
+  width: 35%;
+  animation: progress-sweep 1.4s ease-in-out infinite;
+}
+@keyframes progress-sweep {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(290%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-slot='progress-indicator'][data-indeterminate] {
+    width: 100%;
+    opacity: 0.4;
+    animation: none;
+  }
 }

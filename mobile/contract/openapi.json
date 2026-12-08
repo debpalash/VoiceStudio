@@ -12339,7 +12339,7 @@
   },
   "/community/sources": {
    "get": {
-    "description": "The content repos the gallery loads from (default: omnivoice-gallery).",
+    "description": "The content repos the gallery loads from (default: voicestudio-gallery).",
     "operationId": "community_sources_community_sources_get",
     "responses": {
      "200": {

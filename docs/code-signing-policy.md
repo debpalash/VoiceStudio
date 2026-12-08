@@ -72,7 +72,7 @@ program makes, all started or consented to by the user, are listed in the
   and Hugging Face model downloads.
 - The dubbing demo videos (~10 MB), only when the user clicks Download in
   the Dub demo card: sha256-pinned GitHub Release assets of
-  `debpalash/omnivoice-gallery`.
+  `debpalash/voicestudio-gallery`.
 - Update checks of packaged builds against GitHub Releases, and the background
   download of a found update from that same release. Both are on by default
   (an owner-approved exception to the local-first rule). Settings, Updates,

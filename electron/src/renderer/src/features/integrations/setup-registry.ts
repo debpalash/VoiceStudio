@@ -11,6 +11,7 @@ import { openaiAgentsSetup } from './openai-agents-setup';
 import type { ComponentType, ReactNode } from 'react';
 import { TwilioSetup, TWILIO_DOCS } from './twilio-setup';
 import { DEFAULT_BACKEND_PORT } from '@shared/app-config';
+import { connectorSetups } from './connectors';
 
 /**
  * Directory entries VoiceStudio actually works with, keyed by catalog slug.
@@ -29,6 +30,12 @@ export type IntegrationCapability =
   | 'localLlm'
   | 'phoneCalls';
 
+/** A translated line of setup prose: an i18n key and its interpolation values. */
+export interface SetupText {
+  key: string;
+  values?: Record<string, string>;
+}
+
 export interface SetupBlock {
   id: string;
   /** i18n key for the block heading. */
@@ -38,6 +45,11 @@ export interface SetupBlock {
   hintValues?: Record<string, string>;
   /** Code-block language, shown to screen readers and used as a CSS hook. */
   language: 'json' | 'toml' | 'shell' | 'powershell' | 'python' | 'yaml' | 'text';
+  /** Translated walkthrough steps, shown as a numbered list before the code. */
+  steps?: readonly SetupText[];
+  /** Translated notes, shown after the code. */
+  notes?: readonly SetupText[];
+  /** Copyable values. Empty when the block is explanation only. */
   text: string;
   /** Offer "Save as…" with this file name (and MIME type). */
   download?: { file: string; type: string };
@@ -182,7 +194,9 @@ function container(image: string, docs: string): IntegrationSetup {
   };
 }
 
+/** Hand-written setups below; connectors (./connectors) add the rest. A connector may not reuse a hand-written slug. */
 export const INTEGRATION_SETUPS: Record<string, IntegrationSetup> = {
+  ...connectorSetups(),
   'claude-code': mcpClient('claude-code'),
   cursor: mcpClient('cursor'),
   'codex-cli': mcpClient('codex-cli'),

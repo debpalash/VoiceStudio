@@ -3,7 +3,7 @@
 The Dub workspace's demo card plays five short clips (an original and four
 dubs). They are ~10 MB, so they are not in the app bundle: the bundle carries
 only the manifest, the subtitles and one small poster still per clip, and the
-videos are fetched from a pinned pre-release of the ``omnivoice-gallery`` repo
+videos are fetched from a pinned pre-release of the ``voicestudio-gallery`` repo
 (tag ``dub-demo-v1``, one release asset per file, owner-approved 2026-11-21).
 ``scripts/package_dub_demo.py`` produces those assets and the pinned table
 (``backend/assets/samples/demo/dubbing/demo_assets.json``) this module verifies
@@ -42,7 +42,7 @@ _TABLE_PATH = (
     / "assets" / "samples" / "demo" / "dubbing" / "demo_assets.json"
 )
 
-_BASE_URL_TEMPLATE = "https://github.com/debpalash/omnivoice-gallery/releases/download/{tag}"
+_BASE_URL_TEMPLATE = "https://github.com/debpalash/voicestudio-gallery/releases/download/{tag}"
 _HTTP_TIMEOUT_S = 30.0
 
 #: Hard ceiling on any single response regardless of the table.

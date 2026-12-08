@@ -17,6 +17,42 @@ start once VoiceStudio is open.
 | `transcribe` | audio (base64, or an `audio_path` under the base path) → text (646 languages). |
 | `list_voices` / `list_personalities` / `list_languages` | enumerate what's available. |
 | `check_health` | backend status + active GPU device. |
+| `list_engines` | Installed TTS / ASR / LLM engines and which is active. |
+| `search_gallery_voices` | Search the local voice gallery by `query` / `category` (`limit` 1–100). Gallery entries are not profiles; save one as a profile in the app to speak with it. |
+| `list_projects` / `get_project` | Saved studio projects (`limit` 1–200) and one project's detail. A `state` over about 20 KB is replaced by `state_omitted`. |
+| `list_history` / `get_generation` | Recent generations (no audio bytes; text clipped to 500 characters, `limit` 1–50) and one take with its full text. |
+| `list_dub_history` | The 30 newest saved dubbing jobs, without segment data. |
+| `start_dub_prep` | Starts a dub without blocking: ingests a video or audio file from `media_path` (confined to the base path, streamed rather than buffered) and returns `job_id` and `task_id` at once. It only prepares the job (audio extraction, optional speech/background separation); transcription, translation and rendering continue in the app. |
+| `list_jobs` / `get_job_status` | Poll background jobs: `status` is `pending`, `running`, `done`, `failed` or `cancelled`, and `error` explains a failure. Pass `start_dub_prep`'s `task_id`. Cheap and never waits. |
+
+Every tool carries MCP annotations (`readOnlyHint`, `destructiveHint`,
+`idempotentHint`, `openWorldHint`) and a title, so clients can auto-approve the
+read-only ones. No tool is destructive, and all stay on the local backend
+(`openWorldHint: false`). `generate_speech`, `clone_voice`, `design_voice` and
+`start_dub_prep` create data and are not read-only.
+
+There is no MCP translate tool: the backend's translate route defaults to an
+online provider, which would break local-first, so translation stays in the app.
+
+## Resources and prompts
+
+| Resource | Content |
+|---|---|
+| `voice://{profile_id}` | One voice profile. |
+| `voices://all` | All saved voice profiles (as `list_voices`). |
+| `languages://popular` | Popular language codes and how to address the rest. |
+| `engines://installed` | Engine inventory (as `list_engines`). |
+| `projects://recent` | The 30 most recently updated projects. |
+| `history://recent` | The last 20 generations. |
+
+| Prompt | Arguments | What it asks the agent to do |
+|---|---|---|
+| `narrate_script` | `script`, `voice`, `style` | Pick a voice, narrate with paragraph gaps, report ids and paths, not audio. |
+| `dub_video` | `media_path`, `target_language`, `source_language` | `check_health`, `start_dub_prep`, poll `get_job_status`, then hand the job to the app. |
+| `clone_voice_from_sample` | `sample_path`, `name` | Transcribe the sample, `clone_voice`, then verify with a short render. |
+
+Tool results that come from the library (projects, history, gallery, jobs) pass
+through the same secret and home-path scrubber as backend errors.
 
 `list_voices`, `list_personalities`, `transcribe`, and `check_health` return
 JSON-encoded text in their MCP tool responses. The `voice://{profile_id}`
@@ -36,7 +72,7 @@ tool by path:
 |---|---|---|
 | `OMNIVOICE_MCP_OUTPUT_MODE` | `resources` (default) · `files` · `both` | `resources` returns `wav_base64` inline (the original contract). `files` returns `audio_url` (the render served at `/audio/<audio_id>.<format>`) and, when a base path is set, `output_path` — the requested format written into that directory. `both` returns everything (the inline data is always WAV). |
 | `OMNIVOICE_MCP_TIMEOUT_S` | seconds (default: follows the backend) | How long a tool waits on the backend. Unset, each tool waits as long as the backend itself would, plus 30 s, and never less than 120 s. `transcribe` follows the larger of `OMNIVOICE_ASR_TRANSCRIBE_TIMEOUT_S` (300 s by default) and the uploaded audio duration times `OMNIVOICE_ASR_TIMEOUT_REALTIME_FACTOR` (default 2, 0 disables scaling), with queue time included. Both file and base64 uploads are probed locally; unknown duration uses the floor. Remote MCP hosts should have ffprobe installed and matching ASR settings; an explicit MCP timeout remains authoritative. `generate_speech` follows the backend's queue wait (`OMNIVOICE_GPU_QUEUE_TIMEOUT_S`, 1,800 s by default) plus the larger of `OMNIVOICE_GENERATE_TIMEOUT_S` and `OMNIVOICE_CPU_GENERATE_TIMEOUT_S`, plus 1 s per 40 characters past 1,200. The agent then gets the backend's own timeout error instead of an empty one. Set this to use one fixed wait for every tool. On a machine that hasn't downloaded the OmniVoice model yet, the first `generate_speech` also downloads it (about 2.3 GB) inside the backend's budget: install the model first (first-run setup, or Model Catalogue) or raise `OMNIVOICE_GENERATE_TIMEOUT_S` before the first call. |
-| `OMNIVOICE_MCP_BASE_PATH` | a directory | The **security boundary** for file-shaped traffic. `transcribe(audio_path=…)` and `clone_voice(ref_audio_path=…)` read only from inside it (relative paths resolve against it, absolute paths must already lie within it, symlinks are resolved before the check), and files mode writes only into it. With no base path configured, path arguments are refused with a reason. |
+| `OMNIVOICE_MCP_BASE_PATH` | a directory | The **security boundary** for file-shaped traffic. `transcribe(audio_path=…)`, `clone_voice(ref_audio_path=…)` and `start_dub_prep(media_path=…)` read only from inside it (relative paths resolve against it, absolute paths must already lie within it, symlinks are resolved before the check), and files mode writes only into it. With no base path configured, path arguments are refused with a reason. |
 
 `generate_speech(format="wav")` remains the default; `format="ogg"` and
 `format="opus"` both encode **Opus inside Ogg**, with `.ogg` and `.opus`

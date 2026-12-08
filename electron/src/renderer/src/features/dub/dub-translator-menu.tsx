@@ -113,12 +113,10 @@ function TranslatorItem({
           ? t('dub.translator_option', { name, tier: t('dub.accuracy_' + tier), value: accuracy })
           : name
       }
-      className={cn(ROW, 'items-start')}
+      className={ROW}
     >
-      <span className="mt-0.5">
-        <Indicator />
-      </span>
-      <span className="grid min-w-0 flex-1 gap-1">
+      <Indicator />
+      <span className="grid min-w-0 flex-1 gap-0.5">
         {/* A long name (Google Cloud Translation) wraps; its detail gets its own line. */}
         <span className="flex min-w-0 items-start gap-1.5">
           <Icon aria-hidden="true" className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" />
@@ -134,8 +132,13 @@ function TranslatorItem({
             {detail}
           </span>
         )}
-        {accuracy !== undefined && <AccuracyMeter value={accuracy} />}
       </span>
+      {/* The accuracy takes the free width on the right instead of a line of its own. */}
+      {accuracy !== undefined && (
+        <span data-slot="translator-accuracy" className="shrink-0">
+          <AccuracyMeter value={accuracy} />
+        </span>
+      )}
     </Menu.RadioItem>
   );
 }

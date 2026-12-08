@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Refuse a pull request that moves the ``omnivoice-gallery`` pin backwards.
+"""Refuse a pull request that moves the ``voicestudio-gallery`` pin backwards.
 
 A commit made in a checkout whose submodule was never updated records the
 stale commit as the new pin: #3447, a docs-only change, silently reverted the
@@ -35,7 +35,7 @@ def check(old: str, new: str, repo: str, main_ref: str = "origin/main") -> str |
     if _git(repo, "merge-base", "--is-ancestor", old, new) != 0:
         return (
             f"the pin moves backwards ({old[:9]} -> {new[:9]}). This is usually a stale "
-            "submodule committed by accident: run `git submodule update omnivoice-gallery` "
+            "submodule committed by accident: run `git submodule update voicestudio-gallery` "
             "and drop the pointer change, or bump it to the gallery's current main."
         )
     return None
@@ -45,9 +45,9 @@ def main(argv: list[str]) -> int:
     old, new, repo = argv[1:4]
     problem = check(old, new, repo)
     if problem:
-        print(f"::error file=omnivoice-gallery::{problem}")
+        print(f"::error file=voicestudio-gallery::{problem}")
         return 1
-    print(f"omnivoice-gallery pin {old[:9]} -> {new[:9]}: ok")
+    print(f"voicestudio-gallery pin {old[:9]} -> {new[:9]}: ok")
     return 0
 
 

@@ -22,6 +22,7 @@ import {
   updateTranslationRun,
   finishTranslationRun,
 } from './translation-activity';
+import { AGENT_CONTEXT, AGENT_CONTEXT_CHARS, agentBatches } from './agent-batches';
 import type { DubExportPreferences } from './dub-export';
 import { MAX_COOKIE_EXPORT_BYTES, _cookieTransportAllowed } from '@shared/utils/cookieExport';
 import { projectSession, type DubProject } from '../projects/project-format';
@@ -165,6 +166,10 @@ export interface AsrModelMissing {
   missing_repo_id?: string;
   recommended?: { repo_id: string; label?: string; size_gb?: number };
 }
+/** The opened project: its job, and which open of it (`openDubProject` bumps the draft id). */
+export const dubProjectKey = (session: Pick<DubSession, 'jobId' | 'playbackDraftId'>) =>
+  `${session.jobId || ''}:${session.playbackDraftId ?? ''}`;
+
 export interface DubSession {
   narrationWanted?: boolean;
   playbackDraftId?: number;
@@ -2051,6 +2056,13 @@ export async function ingestDubUrl(value: string, cookieFile?: File, fetchSubs =
   });
 }
 
+/** Lines a failed agent translation had finished, kept so Retry does not redo them.
+ * Keyed by request, so a later language of the same run leaves a failed one's lines alone. */
+const agentResume = new Map<
+  string,
+  { jobId: string; texts: Map<string, { source: string; seconds: number; text: string }> }
+>();
+
 async function runLocalTranslationAgent(
   request: DubAgentTranslationRequest,
   signal: AbortSignal,
@@ -2063,32 +2075,128 @@ async function runLocalTranslationAgent(
     stop();
     throw new DOMException('Cancelled', 'AbortError');
   }
+  const jobId = dubSession.state.jobId || '';
+  const total = request.segments.length;
+  const texts = new Map<string, string>();
+  // Anything that changes what the agent is asked makes the earlier lines stale.
+  const resumeKey =
+    request.purpose === 'translate'
+      ? JSON.stringify([
+          jobId,
+          request.agent,
+          request.sourceLanguage,
+          request.targetLanguage,
+          request.dialect,
+          request.translationInstructions,
+          request.glossary,
+        ])
+      : null;
+  const kept = resumeKey ? agentResume.get(resumeKey)?.texts : null;
+  if (resumeKey) agentResume.delete(resumeKey);
+  // Batches finish in order, so what was kept is the start of the script.
+  let from = 0;
+  while (kept && from < total) {
+    const segment = request.segments[from];
+    const row = kept.get(segment.id);
+    // The agent wrote each line for its slot, so a resized line is asked again.
+    if (!row || row.source !== segment.sourceText || row.seconds !== segment.end - segment.start)
+      break;
+    texts.set(segment.id, row.text);
+    from += 1;
+  }
+  // A full set means the failure came after the agent: ask again from the start.
+  if (from === total) {
+    texts.clear();
+    from = 0;
+  }
+  const rows = () =>
+    request.segments.map((segment) => ({
+      id: segment.id,
+      source: segment.sourceText,
+      text: texts.get(segment.id),
+    }));
   const id = startTranslationRun({
-    jobId: dubSession.state.jobId || '',
+    jobId,
     agent: request.agent,
     target: request.targetLanguage,
     purpose: request.purpose,
     retry,
-    rows: request.segments.map((segment) => ({ id: segment.id, source: segment.sourceText })),
+    rows: rows(),
+    ...(from ? { resumed: from } : {}),
   });
   const unsubscribe = bridge.onTranslationEvent?.((event) => {
     if (event.requestId === id) appendTranslationLog(id, event.text);
   });
   signal.addEventListener('abort', stop, { once: true });
   try {
-    const result = await bridge.translate({ ...request, requestId: id });
-    if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
-    const texts = new Map(result.translations.map((row) => [row.id, row.text]));
-    updateTranslationRun(id, {
-      rows: request.segments.map((segment) => ({
-        id: segment.id,
-        source: segment.sourceText,
-        text: texts.get(segment.id),
-      })),
-    });
+    // One call per batch: each answer is lines really done, which is the only
+    // honest progress an agent CLI can give.
+    const batches = agentBatches(request.segments.slice(from));
+    for (const batch of batches) {
+      if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
+      const to = from + batch.length;
+      updateTranslationRun(id, { active: { from, to } });
+      if (batches.length > 1) appendTranslationLog(id, `[${from + 1}–${to} / ${total}]` + '\n');
+      // A rewrite for timing stands on its own line; a translation reads on from the last.
+      const context =
+        request.purpose === 'translate'
+          ? request.segments.slice(Math.max(0, from - AGENT_CONTEXT), from).map((segment) => ({
+              sourceText: segment.sourceText.slice(0, AGENT_CONTEXT_CHARS),
+              text: (texts.get(segment.id) || '').slice(0, AGENT_CONTEXT_CHARS),
+            }))
+          : [];
+      const result = await bridge.translate({
+        ...request,
+        segments: batch,
+        ...(context.length ? { context } : {}),
+        requestId: id,
+      });
+      if (signal.aborted) throw new DOMException('Cancelled', 'AbortError');
+      for (const row of result.translations) texts.set(row.id, row.text);
+      from = to;
+      updateTranslationRun(id, { active: undefined, rows: rows() });
+      // The Dubbing footer reads the same count when the dock is not on screen.
+      if (request.purpose === 'translate')
+        patch({
+          event: {
+            type: 'progress',
+            current: Math.min(from, total - 1),
+            total,
+            percent: (from / total) * 100,
+            text: result.translations.at(-1)?.text,
+          },
+        });
+    }
     finishTranslationRun(id, 'complete');
-    return result;
+    return {
+      agent: request.agent,
+      translations: request.segments.map((segment) => ({
+        id: segment.id,
+        text: texts.get(segment.id)!,
+      })),
+    };
   } catch (error) {
+    // A cancel is the user asking for a fresh attempt; a failure is not.
+    if (resumeKey && texts.size && !signal.aborted) {
+      // Only the open project can be retried, so another job's lines are dead weight.
+      for (const [key, entry] of agentResume) if (entry.jobId !== jobId) agentResume.delete(key);
+      agentResume.set(resumeKey, {
+        jobId,
+        texts: new Map(
+          request.segments.flatMap((segment) => {
+            const text = texts.get(segment.id);
+            return text === undefined
+              ? []
+              : [
+                  [
+                    segment.id,
+                    { source: segment.sourceText, seconds: segment.end - segment.start, text },
+                  ] as const,
+                ];
+          }),
+        ),
+      });
+    }
     finishTranslationRun(
       id,
       signal.aborted ? 'cancelled' : 'failed',

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from '@tanstack/react-router';
 import {
@@ -31,7 +32,9 @@ import { dialectLabel, dialectMatchesLang, dialectOptionsFor } from '@shared/api
 import { DubFieldRow } from './dub-section';
 import { DubInspectorSection } from './dub-inspector';
 import { DubInfoTip } from './dub-info-tip';
+import { DubMore } from './dub-more';
 import {
+  dubProjectKey,
   setDubMultiTargets,
   setDubTarget,
   setDubTranslationOptions,
@@ -55,6 +58,8 @@ export interface DubTranslationPanelProps {
   session: DubSession;
   locked: boolean;
   provider?: TranslationEngine;
+  /** The merge-into-sentences row, folded with the other translation options. */
+  script?: ReactNode;
   argos: {
     error: unknown;
     missing: Array<{ source_lang: string; target_lang: string }>;
@@ -68,6 +73,7 @@ export function DubTranslationPanel({
   session,
   locked,
   provider,
+  script,
   argos,
 }: DubTranslationPanelProps) {
   const { t, i18n } = useTranslation();
@@ -143,73 +149,87 @@ export function DubTranslationPanel({
           </ul>
         )}
       </div>
-      {/* Every option stays in view: an inspector sheet, not an accordion. */}
+      {/* The language is the choice; how it is translated folds under Advanced. */}
       <div className="space-y-3">
-        {dialects.length > 0 && (
-          <DubFieldRow label={t('dub.dialect_label')} hint={t('dub.dialect_title')}>
-            <Select
-              items={[
-                { value: DEFAULT_DIALECT, label: t('dub.dialect_default') },
-                ...dialects.map((dialect) => ({
-                  value: dialect,
-                  label: dialectLabel(dialect, i18n.language),
-                })),
-              ]}
-              value={
-                session.dialect && dialects.includes(session.dialect)
-                  ? session.dialect
-                  : DEFAULT_DIALECT
-              }
-              disabled={locked}
-              onValueChange={(value) =>
-                setDubTranslationOptions({
-                  dialect: !value || value === DEFAULT_DIALECT ? undefined : String(value),
-                })
-              }
-            >
-              <SelectTrigger
-                aria-label={t('dub.dialect_label')}
-                // The same quiet outline as the language picker above it.
-                className="max-w-[60%] border-border/50 bg-background/40 dark:bg-background/40"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value={DEFAULT_DIALECT}>{t('dub.dialect_default')}</SelectItem>
-                {dialects.map((dialect) => (
-                  <SelectItem key={dialect} value={dialect}>
-                    {dialectLabel(dialect, i18n.language)}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          </DubFieldRow>
-        )}
-        {agent && (
-          <div className="space-y-2 border-t border-border/40 pt-2">
-            <div className="flex items-center gap-1.5">
-              <label htmlFor="dub-translation-instructions" className="text-xs font-medium">
-                {t('dubStyle.label')}
-              </label>
-              <DubInfoTip text={t('dubStyle.help')} />
-            </div>
-            <textarea
-              dir="auto"
-              id="dub-translation-instructions"
-              aria-describedby="dub-translation-instructions-help"
-              rows={3}
-              maxLength={5000}
-              value={session.translationInstructions || ''}
-              disabled={locked}
-              onChange={(event) =>
-                setDubTranslationOptions({ translationInstructions: event.target.value })
-              }
-              className="w-full resize-y rounded-lg border border-input bg-background/40 px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
-            />
-            <span id="dub-translation-instructions-help" className="sr-only">
-              {t('dubStyle.help')}
-            </span>
-          </div>
+        {(dialects.length > 0 || agent || script) && (
+          <DubMore
+            project={dubProjectKey(session)}
+            open={Boolean(
+              session.dialect ||
+              session.translationInstructions?.trim() ||
+              session.narration?.enabled ||
+              session.narrationWanted,
+            )}
+          >
+            {dialects.length > 0 && (
+              <DubFieldRow label={t('dub.dialect_label')} hint={t('dub.dialect_title')}>
+                <Select
+                  items={[
+                    { value: DEFAULT_DIALECT, label: t('dub.dialect_default') },
+                    ...dialects.map((dialect) => ({
+                      value: dialect,
+                      label: dialectLabel(dialect, i18n.language),
+                    })),
+                  ]}
+                  value={
+                    session.dialect && dialects.includes(session.dialect)
+                      ? session.dialect
+                      : DEFAULT_DIALECT
+                  }
+                  disabled={locked}
+                  onValueChange={(value) =>
+                    setDubTranslationOptions({
+                      dialect: !value || value === DEFAULT_DIALECT ? undefined : String(value),
+                    })
+                  }
+                >
+                  <SelectTrigger
+                    aria-label={t('dub.dialect_label')}
+                    // The same quiet outline as the language picker above it.
+                    className="max-w-[60%] border-border/50 bg-background/40 dark:bg-background/40"
+                  >
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value={DEFAULT_DIALECT}>{t('dub.dialect_default')}</SelectItem>
+                    {dialects.map((dialect) => (
+                      <SelectItem key={dialect} value={dialect}>
+                        {dialectLabel(dialect, i18n.language)}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </DubFieldRow>
+            )}
+            {agent && (
+              <div className="space-y-1.5">
+                <div className="flex items-center gap-1.5">
+                  <label htmlFor="dub-translation-instructions" className="text-xs font-medium">
+                    {t('dubStyle.label')}
+                  </label>
+                  <DubInfoTip text={t('dubStyle.help')} />
+                </div>
+                <textarea
+                  dir="auto"
+                  id="dub-translation-instructions"
+                  aria-describedby="dub-translation-instructions-help"
+                  // One line until there is something in it; it grows with the text.
+                  rows={1}
+                  maxLength={5000}
+                  value={session.translationInstructions || ''}
+                  disabled={locked}
+                  onChange={(event) =>
+                    setDubTranslationOptions({ translationInstructions: event.target.value })
+                  }
+                  className="max-h-40 min-h-9 w-full resize-y rounded-lg border border-input bg-background/40 px-3 py-2 text-sm outline-none [field-sizing:content] focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+                />
+                <span id="dub-translation-instructions-help" className="sr-only">
+                  {t('dubStyle.help')}
+                </span>
+              </div>
+            )}
+            {script}
+          </DubMore>
         )}
         {session.translationFallback && (
           <div role="status" className="flex min-w-0 items-start gap-1.5 text-xs text-warning">

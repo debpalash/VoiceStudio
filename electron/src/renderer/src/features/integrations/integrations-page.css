@@ -80,14 +80,14 @@
   margin-bottom: 11px;
   color: var(--muted-foreground);
 }
-.integrations-section-heading h3 {
+.integrations-section-heading h2 {
   display: flex;
   align-items: center;
   gap: 7px;
   font-size: 13px;
   font-weight: 600;
 }
-.integrations-section-heading h3 svg {
+.integrations-section-heading h2 svg {
   width: 15px;
   height: 15px;
   color: var(--accent-text);
@@ -203,13 +203,23 @@
   background: var(--accent);
   color: var(--foreground);
 }
+.integrations-section {
+  padding-top: 18px;
+}
+.integrations-section .integrations-section-heading {
+  margin-bottom: 0;
+}
 .integrations-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 245px), 1fr));
   gap: 10px;
-  padding-top: 18px;
+  padding-top: 12px;
 }
 .integration-card {
+  /* 200+ cards: skip layout and paint for off-screen ones; the reserved size
+     matches min-height so the scrollbar stays steady. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 172px;
   display: flex;
   min-height: 172px;
   flex-direction: column;
@@ -227,6 +237,10 @@
 .integrations-filters button:focus-visible {
   outline: 2px solid var(--primary);
   outline-offset: 2px;
+}
+/* content-visibility clips paint to the card, so its focus ring sits inside. */
+.integration-card:focus-visible {
+  outline-offset: -2px;
 }
 .integration-card-top {
   display: flex;
@@ -246,7 +260,7 @@
   flex-wrap: wrap;
   gap: 7px;
 }
-.integration-card-title h2 {
+.integration-card-title h3 {
   font-size: 15px;
   font-weight: 600;
   letter-spacing: -0.02em;

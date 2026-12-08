@@ -1,4 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { directoryEntries } from './directory';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import { IntegrationsPage } from './integrations-page';
@@ -24,22 +25,14 @@ afterEach(() => {
 });
 it('only lists integrations with completed wiring pages', () => {
   const { container } = render(<IntegrationsPage />);
-  const names = [...container.querySelectorAll('.integration-card h2')].map(
+  const names = [...container.querySelectorAll('.integration-card h3')].map(
     (heading) => heading.textContent,
   );
-  expect(names.sort()).toEqual([
-    'Claude Code',
-    'Codex CLI',
-    'Cursor',
-    'Docker',
-    'GitHub Container Registry',
-    'Model Context Protocol',
-    'OpenAI Agents',
-    'Twilio',
-    'VoiceStudio API',
-    'n8n',
-  ]);
-  expect(container.textContent).not.toContain('Zapier');
+  // Every card is a wired directory entry, and every wired entry has a card.
+  expect(names.sort()).toEqual(directoryEntries().map((entry) => entry.name).sort());
+  for (const handWritten of ['Claude Code', 'Cursor', 'Docker', 'OpenAI Agents', 'n8n'])
+    expect(names).toContain(handWritten);
+  expect(container.textContent).not.toContain('IFTTT');
   expect(container.textContent).not.toContain('integrationCatalog.externalLink');
   expect(container.querySelector('.integrations-featured')).toBeNull();
 });
@@ -70,7 +63,7 @@ it('badges every listed integration as working with VoiceStudio', () => {
   const { container } = render(<IntegrationsPage />);
   const card = (name: string) =>
     [...container.querySelectorAll('.integration-card')].find(
-      (element) => element.querySelector('h2')?.textContent === name,
+      (element) => element.querySelector('h3')?.textContent === name,
     )!;
   expect(card('Codex CLI')).toHaveTextContent('integrationCatalog.worksWith');
   expect(card('Codex CLI')).toHaveTextContent('integrationCatalog.capability.mcp');
@@ -83,8 +76,19 @@ it('badges only featured (sponsored) integrations', () => {
   const { container } = render(<IntegrationsPage />);
   const card = (name: string) =>
     [...container.querySelectorAll('.integration-card')].find(
-      (element) => element.querySelector('h2')?.textContent === name,
+      (element) => element.querySelector('h3')?.textContent === name,
     )!;
   expect(card('Twilio').querySelector('.integration-badge--featured')).not.toBeNull();
   expect(card('Codex CLI').querySelector('.integration-badge--featured')).toBeNull();
+});
+
+it('names every card button itself, so off-screen cards keep a name', () => {
+  // content-visibility: auto lets Chromium skip off-screen card contents, which
+  // leaves a name computed from the <h3> empty (accessibility-smoke failure).
+  const { container } = render(<IntegrationsPage />);
+  const cards = [...container.querySelectorAll<HTMLButtonElement>('.integration-card')];
+  expect(cards.length).toBeGreaterThan(0);
+  for (const card of cards) {
+    expect(card.getAttribute('aria-label')).toBe(card.querySelector('h3')?.textContent);
+  }
 });

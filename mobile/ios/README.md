@@ -230,7 +230,7 @@ before generation, and Dictate explains the required download. The same first-us
 flows are implemented on Android. Licence acceptance remains explicit and closing
 a review preserves the speech draft without starting a download.
 
-Gallery opens the public [community catalogue](https://github.com/debpalash/omnivoice-gallery)
+Gallery opens the public [community catalogue](https://github.com/debpalash/voicestudio-gallery)
 directly on the phone: named design recipes, recorded voices, packs and language
 filters, with author and licence credits. A bundled snapshot and validated cache
 keep browsing useful offline; opening Gallery refreshes its public manifest.

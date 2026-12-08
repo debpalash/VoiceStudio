@@ -2,7 +2,7 @@
   "schema_version": 1,
   "name": "VoiceStudio Gallery",
   "updated_at": "2026-10-26",
-  "homepage": "https://github.com/debpalash/omnivoice-gallery",
+  "homepage": "https://github.com/debpalash/voicestudio-gallery",
   "packs": [
     {
       "id": "omnivoice-starter",
@@ -623,7 +623,7 @@
       },
       "language": "Portuguese",
       "audio": {
-        "url": "https://github.com/debpalash/omnivoice-gallery/releases/download/voices-v1/community_pt_br_thalia.wav",
+        "url": "https://github.com/debpalash/voicestudio-gallery/releases/download/voices-v1/community_pt_br_thalia.wav",
         "ref_text": "Olá! Hoje acordei animada, abri a janela e vi a chuva chegando. Que surpresa! Preparei um café quentinho, respirei fundo e pensei: vai ser um ótimo dia!",
         "duration": 13.32,
         "sha256": "7b0ed14bb7ffe3807bff8394482f7f9cfe77979e4a9f316a01a9616b889f6cfb"
@@ -649,7 +649,7 @@
       },
       "language": "Portuguese",
       "audio": {
-        "url": "https://github.com/debpalash/omnivoice-gallery/releases/download/voices-v1/community_pt_br_lucas.wav",
+        "url": "https://github.com/debpalash/voicestudio-gallery/releases/download/voices-v1/community_pt_br_lucas.wav",
         "ref_text": "Voz masculina brasileira, grave e encorpada, com timbre de barítono profundo, quente e levemente rouco.",
         "duration": 7.81,
         "sha256": "73e2bda7e78e12e272fcca135d3f0e3c326d77963121c699083f331b0a7e89c0"

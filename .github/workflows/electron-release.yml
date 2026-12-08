@@ -37,6 +37,10 @@ on:
         type: choice
         options: [none, test-signing]
         default: none
+      phones_later:
+        description: "Publish desktop without phone builds; attach them later from a mobile-release run (owner decision only)"
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -496,6 +500,9 @@ jobs:
   # remain separate; GitHub users sideload the unsigned IPA with their Apple ID.
   mobile:
     needs: validate
+    # The owner may stage phones after desktop and Docker; they are attached
+    # to the same release afterwards, so no channel is dropped.
+    if: ${{ inputs.phones_later != true }}
     # A called job may not ask for more than this grant, even one its `if`
     # skips: mobile-release.yml's mobile-v* release job needs contents: write,
     # and without it GitHub rejects the whole run at startup. Its other jobs
@@ -516,7 +523,7 @@ jobs:
   # ones that did not. A release still needs every leg.
   release:
     needs: [validate, package, mobile]
-    if: ${{ success() || (inputs.rehearsal == true && !cancelled() && needs.validate.result == 'success') }}
+    if: ${{ success() || (inputs.rehearsal == true && !cancelled() && needs.validate.result == 'success') || (inputs.phones_later == true && !cancelled() && needs.validate.result == 'success' && needs.package.result == 'success' && needs.mobile.result == 'skipped') }}
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -552,6 +559,7 @@ jobs:
           pattern: VoiceStudio-ios-unsigned
           path: phone-assets/VoiceStudio-ios-unsigned
       - name: Collect phone binaries
+        if: inputs.phones_later != true
         run: |
           VERSION="${TAG#v}"
           mkdir -p release-assets
@@ -578,6 +586,18 @@ jobs:
         if: env.CHANNEL == 'stable'
         run: |
           test "$SUNSET_TAG" = "v0.5.3" || { echo "TAURI_SUNSET_TAG must be v0.5.3 before releasing"; exit 1; }
+          # A repository without the v0.5.3 release has no Tauri clients reading
+          # its feeds (they read the repository that published v0.5.3). Only a
+          # confirmed "release not found" skips; an auth, rate-limit or network
+          # failure must not publish a release without the sunset feeds.
+          if ! lookup_error=$(gh release view "$SUNSET_TAG" --json tagName 2>&1 > /dev/null); then
+            if printf '%s\n' "$lookup_error" | grep -qi 'release not found'; then
+              echo "::notice::No $SUNSET_TAG release in this repository; no Tauri feeds to preserve"
+              exit 0
+            fi
+            echo "::error::Could not look up the $SUNSET_TAG release: $lookup_error"
+            exit 1
+          fi
           # Every release carries copies pointing to immutable v0.5.3 payloads
           # so archived Tauri clients never receive Electron installers.
           gh release download "$SUNSET_TAG" --pattern latest.json --dir release-assets
@@ -689,7 +709,7 @@ jobs:
           fi
       # GITHUB_TOKEN publication does not emit another workflow's release event.
       - name: Update the Android repository after stable publication
-        if: github.event_name == 'workflow_dispatch' && inputs.publish == true && inputs.rehearsal != true
+        if: github.event_name == 'workflow_dispatch' && inputs.publish == true && inputs.rehearsal != true && inputs.phones_later != true
         run: |
           # Rehearsals never publish (tests/test_release_rehearsal.py).
           if [ "$REHEARSAL" != false ]; then echo "::error::A rehearsal run reached a publishing step"; exit 1; fi

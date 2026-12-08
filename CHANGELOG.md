@@ -8,16 +8,80 @@ metadata and the backend fallback mirror it.
 
 ## [Unreleased]
 
+## [0.5.10] — 2026-12-08
+
+VoiceStudio is back home at [github.com/debpalash/VoiceStudio](https://github.com/debpalash/VoiceStudio). Apps on 0.5.8 or older update to this release as usual. If you installed 0.5.9, download this release by hand once; after that, updates arrive automatically again.
+
 **Highlights**
 
-- Optional automatic error reports stay off until separately allowed in Privacy
-- Android Stories and Audiobook keep long manuscripts scrollable and recover drafts through activity recreation
-- Stories can merge adjacent lines with compatible speaker and voice settings
-- Linux ROCm setup preserves its installed PyTorch stack, and GPU readiness reflects failed self-tests
-- Phone dub exports check available space and avoid false low-space errors on iOS
+- Updates, downloads, install scripts, bug reports and Docker images come from debpalash/VoiceStudio again
+- Stories can find the characters in ordinary prose and give each their own voice
+- The Dubbing translator menu is shorter, with each accuracy beside its translator
 
 ### Changed
 
+- Updates, downloads, install scripts, bug reports and Docker images come from debpalash/VoiceStudio again, and the community gallery from debpalash/voicestudio-gallery (#4689)
+- The Dubbing translator menu shows each translator's accuracy beside its name, so the list is shorter (#4689)
+- The example Colab notebook moved to `examples/notebooks/` (#4689)
+
+### Added
+
+- Stories can find the characters in ordinary prose with an installed agent and give each their own voice, with the narrator reading the rest (#4689)
+- Settings → Sharing & Remote Access can start Local network sharing and Tailscale serve when VoiceStudio launches (off by default), and shows a Tailscale share already running (#4678) — thanks @dutch2005!
+
+### Fixed
+
+- Connect setups for a remote VoiceStudio include its API key, or explain when the app cannot send one, and local setups no longer ask for a key (#4689)
+- Connect setup steps are translated, and the remote-access advice warns that a tunnel on the same computer skips the API key (#4689)
+- Stories keeps short quoted lines and dash replies with their own speakers, and character finding no longer stalls on long texts (#4689)
+- MCP clients get a clear error for a folder or pipe given as a file, instead of a failure or a stalled server (#4689)
+- The title bar's Connect button no longer crowds Dubbing's project controls in narrow windows (#4689)
+
+### CI
+
+- The owner can publish the desktop release before the phone builds finish (#4689)
+- The gallery pin check follows a renamed gallery submodule (#4689)
+
+## [0.5.9] — 2026-12-06
+
+VoiceStudio now lives in the VoiceStudio-Labs organization at [github.com/VoiceStudio-Labs/VoiceStudio](https://github.com/VoiceStudio-Labs/VoiceStudio). Apps on 0.5.9-beta.12 or older check the previous repository for updates, so download this release by hand once; 0.5.9 and later update from here automatically.
+
+**Highlights**
+
+- A redesigned interface: a reordered sidebar, a tabbed Dubbing inspector and a quieter, less crowded Dubbing page
+- Agent translation shows real progress and resumes where it stopped after a failure
+- A Connect button opens Claude and the top integrations, and MCP clients get 11 more tools
+- Automatic model choices skip models that still need licence acceptance
+- Optional automatic error reports stay off until separately allowed in Privacy
+
+### Changed
+
+- Updates, downloads, install scripts, bug reports and Docker images now come from VoiceStudio-Labs/VoiceStudio, and the community gallery from VoiceStudio-Labs/voicestudio-gallery (#4689)
+- Retrying a failed agent translation resumes at the first unfinished line instead of starting over (#4674)
+- Translating with an agent now shows real progress: long scripts are sent in batches, so the dock counts the lines done, estimates the time left and marks each line as done, in progress or waiting (#4674)
+- Dubbing panels are divided by a clear band, the cast sits above setup in every layout, and each speaker is a plain row with readable line and speaking totals (#4674)
+- Dubbing is less crowded: rarely changed options fold under Advanced, Paste Translation and Glossary move into the transcript's More actions menu, Review items are one line each, and a one-speaker project no longer names the speaker on every line (#4674)
+- Dubbing moves more smoothly: rearranged panels glide into place, choosing a line scrolls to it and lights it up while the picture marks the jump, and the Review lists fade between filters (#4674)
+- Dubbing's Review panel shows its checked progress beside its name, on one row (#4663)
+- Dubbing's step guide stays at the top of Project setup while the settings scroll under it (#4663)
+- Lines between sections are a little stronger in every theme, and the title bar shows the Pro mark with the word Pro and search as an icon (#4663)
+- Dubbing's translator menu puts quality, refinements and settings on top as icon tiles, lines up with the Translate control and hides its scrollbar until you scroll (#4663)
+- Dubbing's title bar shows the project as a split control: the capped project name opens its own actions (save, copy, Create Story) and the folder switches projects (#4663)
+- Dubbing's translator picker and Translate button float in the transcript's bottom-right corner instead of the footer (#4663)
+- Dubbing no longer shows the Transcripts ready and Translations ready bars, which repeated the footer's Translate and Generate buttons (#4663)
+- The main sidebar is reordered into what you make, Projects, then Tools and an Automate group, and its rail has one status button instead of two and no pin menu (#4663)
+- Dubbing's saved projects open from a dropdown on the project title, so the setup sidebar holds only setup (#4663)
+- Dubbing export options open from the preview's Export button instead of a sidebar pane, and the setup sidebar drops its duplicate translator switch, repeated headings and standing SRT warning (#4663)
+- The VoiceStudio Agent panel is one toolbar row: agent logos, Plan or Autopilot, features, and what it receives in a tooltip, with the welcome text, log dump and hint line removed (#4663)
+- Dubbing stacks the picture over the transcript on tall screens, so a widescreen video no longer sits in a tall black column (#4662).
+- The Dubbing setup sidebar is a tabbed inspector: icon tabs for Source, Text, Cast, Timing, Voice and Export, one flat pane at a time with no accordions, merging into sentences as a single switch row, and export formats as icon tiles (#4661)
+- The Dubbing setup sidebar is mostly visual: one-word step labels, icon buttons and switches, explanations in info tips instead of paragraphs, every timing mode described, and the script step titled "merge subtitles into sentences" (#4658)
+- The Dubbing setup sidebar is more compact: the project guide is one row of step icons, source settings are one line each, and each speaker is one row with its voice picker (#4657)
+- Dubbing is more compact: project actions share the title bar, the language picker joins the transcript title, side pane tabs and doubled banners are gone, and titles clear the macOS traffic lights; shortcuts read Get Pro and show just the star count (#4652)
+- Stories looks like an editing suite: the line inspector stays visible on scaled laptop screens, the timeline docks flush to the bottom with a clearer timecode, and the setup pane uses compact, aligned rows (#4642)
+- Setup and Privacy settings are calmer (no repeated step heading, history retention explained once, dictation shortcut controls on one row), and Home shows Source code, Join Discord and Email as icon buttons (#4629)
+- The Stories paste box is now "Add lines from text": it previews the speakers it finds and how many lines each choice adds, opens or takes dropped text files, and casts with Ctrl+Enter; the Stories, Audiobook and Batch dubbing sidebars show each setting on one line, with a searchable voice picker that includes the Voice Gallery (#4606)
+- Stories reads like a screenplay: speakers in a coloured gutter with estimated start times, override chips only where a line differs, icon controls, and auto-cast no longer invents speakers from notes or pronouns (#4605)
 - Dubbing brings video playback, cue editing and the timeline together, with project switching and export in reach (#4551)
 - Desktop libraries offer a next action when empty, searchable pickers keep keyboard focus in place, and creation controls fit smaller windows (#4531)
 - Desktop setup and settings use more compact layouts, and the studio cat welcomes users to Home and Support with links to sponsors and the open-source project (#4527)
@@ -53,6 +117,28 @@ metadata and the backend fallback mirror it.
 
 ### Added
 
+- A Connect button in the title bar opens Claude or any of the top 10 integrations, and the Integrations page now lists 200 apps with copy-ready setup (#4688)
+- AI clients connected over MCP get 11 more tools (engines, gallery search, projects, history, dub prep, jobs), 4 resources, 3 prompts and read-only hints on every tool (#4687)
+- Dubbing has review tools: keyboard shortcuts to step, play, loop and compare lines at 0.75× to 1.5×, a checked mark per line with a count that jumps to the next unchecked one, a speaking-time estimate while you edit, speaker rename and merge, and the source waveform in Timeline view (#4663)
+- The Dubbing transcript has a Timeline view: lines drawn to scale down the page with their text, pauses, overlaps and speech fit, and edges you drag to retime them; it replaces the separate Segment timeline panel (#4663)
+- Dubbing panels dock anywhere on wide windows: drag Project setup, Preview or Transcript by its header to any side, resize every divider, and reset the layout from the title bar (#4663)
+- Dubbing's title bar Layout button offers every panel arrangement as a thumbnail: match the video, wide or tall picture, script first or picture first (#4663)
+- Dubbing's Cast shows a card per speaker with talk share and a large voice picker, and voice presets use proper icons instead of emoji everywhere (#4663)
+- Docked Dubbing adds a Cast panel for voices and a Review panel listing lines that need attention, translation or a check (#4663)
+- Dubbing's docked panels start in a layout that fits the video: a wide picture above the script, a tall one beside it (#4663)
+- Dubbing's Translate control is a translator picker that opens upward, with typical accuracy for every translator plus the quality and refinement switches, beside a single Translate button (#4663)
+- Dubbing has one Translate button that names the chosen translator, with a menu of every agent and engine (offline, online and LLM), replacing the separate engine and agent buttons (#4663)
+- Dubbing lines have their own regenerate button once the language has a track (#4660)
+- A dubbing timing overflow reports how long the speech is and how much time it had, so an API client can see how far over a line is (#4654) — thanks @swax!
+- Generation and translation progress can be expanded to show the current line, elapsed time and each language, and stays the way you left it (#4652)
+- Stories marks lines whose chapter failed in the last render, lists its timeline keys in the ? cheatsheet, and remembers whether the timeline is open (#4647)
+- Stories can mark lines for review (M), split a line at the cursor or playhead (Ctrl+B), and set in and out points to replay part of a render (I, O) (#4644)
+- Stories steps between lines with Previous/Next line buttons or the arrow keys, and undoes or redoes script edits with buttons or Ctrl+Z (#4643)
+- The Transcriptions workspace accepts video files for transcription, matching the Dub picker (#4635) — thanks @paoloantinori!
+- Stories timeline edits like Final Cut: skim with sound under the pointer (S), fit with Shift+Z, and drag clips to reorder lines (#4624)
+- A crashed local engine restarts on its own, quitting asks first while work is running, and unfinished batch jobs continue after a restart (#4623)
+- Stories and Audiobook offer Save diagnostic bundle when a render stalls or fails (#4618)
+- Stories has a timeline: one track per speaker with the render's waveform in each clip, a playhead that highlights the spoken line, click-to-jump clips, J/K/L and Space playback keys, and markers on lines changed since the last render; every voice picker in Stories searches your voices and the whole Voice Gallery (#4606)
 - Network sharing can rotate its PIN on the running listener without dropping connected guests or moving the port (#4583)
 - The backend reports the calling credential's tier at GET /api/auth/whoami, so a client can ask what it may do instead of provoking a 403 (#4582)
 - Video dubbing can now translate into Central Kurdish (Sorani); "Kurdish" stays Northern Kurdish (#4565, #4571) — thanks @Awat-J-Taha!
@@ -83,6 +169,8 @@ metadata and the backend fallback mirror it.
 
 ### Docs
 
+- Removed the expired Black Friday offer from the project README (#4650)
+- Linux build guides list the openSUSE packages for building VoiceStudio and the CosyVoice-GGUF engine (#4633) — thanks @Avinesh!
 - The CosyVoice 3 GGUF guide covers building the native runtime on Linux and for Docker, including when the ONNX Runtime download fails (#4485, #4488)
 - The README says the Pro Commercial License covers VoiceStudio's code, not model weights, and that the default OmniVoice weights are non-commercial (#4282, #4267)
 - The localization contract no longer exempts the removed legacy shared i18n catalog, which pointed reviewers at a path that does not exist (#4186) — thanks @DeryFerd!
@@ -94,6 +182,48 @@ metadata and the backend fallback mirror it.
 
 ### Fixed
 
+- OmniVoice no longer adds a second full stop to a Chinese or Japanese reference text that already ends in one, and a curly closing quote stays with its sentence when long text is split (#4685) — thanks @thejesh23!
+- Automatic model choices no longer pick a transcription or dictation model that still needs licence acceptance when an installed usable one exists, and the CosyVoice GGUF startup warning appears only once that engine is installed (#4684)
+- Text normalization reads "$5 million" as "five million dollars" and "R$ 5 milhões" as "cinco milhões de reais" instead of putting the scale word after the currency (#4683) — thanks @thejesh23!
+- Unloading or flushing the transcription model now returns its GPU memory, so TTS engines no longer run out of VRAM afterwards (#4679)
+- Progress bars with no known value sweep instead of sitting empty (#4674)
+- Reopening the app after an interrupted setup now offers Resume instead of a failed automatic repair, and a timed-out wheel download is retried (#4645, #4668)
+- Punctuation cut off by a pause, such as a lone ellipsis, is no longer spoken as babble (#4630, #4667)
+- The audio.cpp runtime now installs on Linux with GLIBC 2.38 or newer, including the Docker image, and no longer stops with an illegal instruction on CPUs without the newest vector instructions (#4607, #4666)
+- Typing a space at the start or end of a dubbing line no longer drops its Audio ready mark (#4617, #4665)
+- Linux repackaged installs such as the AUR package now defer to the system package manager for updates, preventing stray administrator prompts (#4659, #4665)
+- Packaged Linux installs that are not AppImages no longer prompt to run apt-get as root on Arch and other non-Debian systems. (#4664) — thanks @felixpy!
+- Opening a line from the preview, an issue or Review while the transcript shows Timeline view now returns to the list on that line instead of doing nothing (#4663)
+- Page title bars drop the extra sidebar button; the sidebar's own logo and Close button open and close it (#4663)
+- The Dubbing transcript header is one row: the cue-number jump sits beside the title and search opens from an icon or Ctrl+F (#4663)
+- Dubbing fills the screen: tall windows stack every setup pane beside an icon rail with the project list below, a narrow editor shows the picture edge to edge, a full-screen window widens the picture to use its height, and the Text pane and sidebar buttons no longer crowd (#4663)
+- Generated speech no longer loses its first sound to a long fade-in (#4660)
+- Voice Clone no longer shows an empty-script hint that looked like a second text box (#4656)
+- Cancelling a dub during transcription keeps the prepared media and offers Retry, and a reopened project with no transcript can be transcribed from its prepared source (#4653)
+- Stories keeps the review flag when a marked line is merged into the preceding line (#4649) — thanks @isnaenihidayat!
+- Dropdowns no longer cut off long choices such as microphone names, and Windows microphones are no longer listed three times when recording a voice (#4643)
+- Uploads for transcribing, cloning, cleaning, watermark checking and story export are now copied to disk in pieces instead of being loaded whole, which lowers memory use with very large files; later processing can still need a lot (#4640) — thanks @paoloantinori and @leninworld!
+- Deleting a model no longer removes cached repositories the app does not manage (#4639)
+- Dubbed audio, transcript exports and the shared job list now require a credential, including on a server started without an API key or PIN (#4638) — thanks @DeryFerd!
+- Transcribing a very large file no longer loads the whole upload into memory, so it can no longer get the backend killed (#4636) — thanks @leninworld, and @paoloantinori for the report!
+- Batch queue records can no longer be redirected out of the batch folder by a planted link (#4629)
+- When the audio.cpp runtime cannot start on an older Linux, the error now names the missing system library version (#4622)
+- The Voice Clone title no longer disappears in a narrow window (#4621)
+- Setup now explains a Windows application-control or antivirus block when Windows reports it in another language (#4620)
+- Update the bundled semver library past a denial-of-service advisory (#4619)
+- Pages open faster: each page shows at once and long lists, the transcript and the API reference fill in right after, and long dubs no longer slow down Dubbing (#4612)
+- Audio keeps playing in the bottom player when you move to another page, picking up where it was (#4609)
+- Stories stay fast to type in and scroll with long scripts; a right-hand inspector edits the selected line, and the editor uses the full window width (#4606)
+- Windows `bun dev` frees leftover development ports again, and running the web UI beside the app no longer empties its window (#4604)
+- Windows development and renderer scripts work with Bun installed through npm, and a missing Bun now says how to install it (#4603, supersedes #4525) — thanks @oseunabel62-tech!
+- Sortformer reports whether its model, runtime or CLI is missing, and the macOS docs cover its two-step setup (#4599)
+- An interrupted engine weights download no longer counts as installed: every file Hugging Face lists for that version must be on disk at full size, and only when that list can't be fetched does a basic size check decide (#4598) — thanks @DeryFerd!
+- Keep the tray and update preferences readable when a settings save is interrupted (#4597) — thanks @DeryFerd!
+- Stories and Audiobook identify the last completed render when a later attempt times out. (#4595)
+- Model downloads no longer stop when a VPN or proxy app uses fake-IP DNS, a lookup stalls, or one download connection fails: the fast downloader retries or hands over to the standard one (#4592)
+- Cancelling setup no longer restarts it by itself or reports a broken Python environment: the setup screen offers Resume, and a damaged environment logs why it could not be used before VoiceStudio rebuilds it (#4591)
+- Failure reports no longer count a Windows shut down, restart or sign-out, or an installer closing the app (with close to tray off), as a crash on the next launch (#4590)
+- iPhone model downloads no longer stall at 0 B/s (Kitten stopped at 80%); a transfer that receives nothing for two minutes restarts from the other source, keeping completed parts (#4588) — thanks @dh336699 for the report!
 - Releasing speech-to-text now also frees MLX Whisper weights, the MLX buffer cache and the word aligner, so the backend no longer holds gigabytes of GPU memory after transcription (#4585) — thanks @ngominhtrungcmag!
 - Electron, Vite and the setup download proxy are updated, clearing the npm security advisories in the dependency lockfile (#4580) — thanks @ujjwalD16!
 - Pronunciation dictionary imports read UTF-16 lexicons saved with a byte-order mark (#4575) — thanks @Sampsonyu!
@@ -297,6 +427,10 @@ metadata and the backend fallback mirror it.
 
 ### CI
 
+- The scheduled closed pull request cleanup no longer fails when other scheduled checks start at the same time (#4675)
+- The CLA, commit identity, pull request limit and closed-PR cleanup checks run by themselves again, every 15 minutes, without giving pull request authors a way to trigger privileged jobs (#4673)
+- Owners now run the CLA, commit identity, pull request limit and closed-PR cleanup checks by hand, after GitHub began blocking the trigger they used, so pull requests are checked again (#4671)
+- Python code is now checked with Ruff and ty in CI and with `bun run lint:py`, catching undefined names, dropped background tasks and new type errors before they ship (#4614)
 - Desktop tests check that closing the dictation shortcut recorder releases Tab across platforms (#4535)
 - Desktop picker checks now recognize equivalent macOS paths for media tools and model folders (#4532)
 - Android CI and release builds read Maven Central through Google's mirror and retry rate-limited downloads, and a dictation protocol test no longer flakes on a busy runner (#4495)

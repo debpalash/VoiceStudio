@@ -289,7 +289,11 @@ def test_prepare_rehearsal_verifies_as_the_package_version_and_credits_up_to_hea
 def test_a_rehearsal_with_failed_legs_still_verifies_the_rest_and_then_fails():
     job = RELEASE["jobs"]["release"]
     # A release keeps needing every leg; only a rehearsal goes on after a failure.
-    assert job["if"] == "${{ success() || (inputs.rehearsal == true && !cancelled() && needs.validate.result == 'success') }}"
+    assert job["if"] == (
+        "${{ success() || (inputs.rehearsal == true && !cancelled() && needs.validate.result == 'success')"
+        " || (inputs.phones_later == true && !cancelled() && needs.validate.result == 'success'"
+        " && needs.package.result == 'success' && needs.mobile.result == 'skipped') }}"
+    )
     for name in ("Validate all platforms before creating a release", "Preserve the final Tauri updater feeds"):
         assert '--rehearsal --missing-report "$RUNNER_TEMP/rehearsal-missing-desktop.txt"' in step("release", name)["run"]
     fail = step("release", "Rehearsal - fail when a build leg produced nothing")
@@ -440,3 +444,24 @@ def test_releasing_docs_explain_the_rehearsal():
     text = (ROOT / "docs/RELEASING.md").read_text(encoding="utf-8")
     assert "## Rehearse a release" in text
     assert "gh workflow run electron-release.yml --ref <branch> -f rehearsal=true" in text
+
+
+def test_phones_later_publishes_desktop_and_skips_only_the_phone_steps():
+    """An owner-staged release skips the phone build and its collection, nothing else."""
+    import yaml
+
+    workflow = yaml.load(
+        (Path(__file__).resolve().parent.parent / ".github/workflows/electron-release.yml").read_text(encoding="utf-8"),
+        Loader=yaml.BaseLoader,
+    )
+    on = workflow["on"]
+    assert on["workflow_dispatch"]["inputs"]["phones_later"]["default"] == "false"
+    jobs = workflow["jobs"]
+    assert "inputs.phones_later != true" in jobs["mobile"]["if"]
+    release_if = jobs["release"]["if"]
+    assert "needs.package.result == 'success'" in release_if
+    assert "needs.mobile.result == 'skipped'" in release_if
+    steps = {s.get("name"): s for s in jobs["release"]["steps"]}
+    assert "phones_later != true" in steps["Collect phone binaries"]["if"]
+    assert "phones_later != true" in steps["Update the Android repository after stable publication"]["if"]
+    assert "phones_later" not in steps["Publish release container images"].get("if", "")

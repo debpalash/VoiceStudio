@@ -47,7 +47,8 @@ export function DubProjectSwitcher({
           <PopoverTrigger
             data-slot="button"
             title={projectName}
-            className={cn(SEGMENT, 'shrink gap-1.5 ps-2.5 pe-2')}
+            // The name truncates first; the icons and padding (64px) never squeeze away.
+            className={cn(SEGMENT, 'min-w-16 shrink gap-1.5 ps-2.5 pe-2')}
           >
             <FilmIcon className="text-muted-foreground" />
             <span className="max-w-[min(16rem,22vw)] min-w-0 truncate font-medium">

@@ -548,11 +548,11 @@ try {
     await page.setViewportSize({ width: 1400, height: 900 });
     const box = async (id) => slot(id).boundingBox();
     // A wide video starts with its picture across the top and the script below,
-    // the cast under setup and Review down the right.
+    // the cast above setup and Review down the right.
     await page.waitForFunction(() => {
       const at = (id) => document.querySelector(`[data-dock-slot="${id}"]`)?.getBoundingClientRect();
       return at('setup').right <= at('preview').left + 8 && at('preview').bottom <= at('transcript').top + 8 &&
-        at('cast').top >= at('setup').bottom - 8 && at('review').left >= at('transcript').right - 8;
+        at('setup').top >= at('cast').bottom - 8 && at('review').left >= at('transcript').right - 8;
     });
     // Review lists what is left: a chosen line opens in the transcript.
     const review = page.locator('[data-dock-panel="review"] [data-slot="dub-review"]');
@@ -615,7 +615,7 @@ try {
       const at = (id) => document.querySelector(`[data-dock-slot="${id}"]`)?.getBoundingClientRect();
       return at('review').right <= at('transcript').left + 8 && at('setup').left >= at('preview').right - 8;
     });
-    await page.locator('[data-slot="dub-transcript-toolbar"]').getByRole('button', { name: 'Paste Translation', exact: true }).focus();
+    await page.locator('[data-slot="dub-live-preview-toggle"]').focus();
     await page.keyboard.press('Alt+Shift+ArrowDown');
     await page.waitForFunction(() => {
       const at = (id) => document.querySelector(`[data-dock-slot="${id}"]`)?.getBoundingClientRect();
@@ -822,7 +822,10 @@ try {
   assert.equal(translations[0].quality, 'cinematic');
   await page.getByRole('tab', { name: 'Timing', exact: true }).click();
   await page.getByRole('button', { name: 'Stretch Video', exact: true }).click();
-  await page.getByRole('button', { name: 'Consistent', exact: true }).click();
+  // Voice match is one of Timing's folded options.
+  const consistent = page.getByRole('button', { name: 'Consistent', exact: true });
+  await page.locator('[data-slot="dub-more"]:has(button[aria-label="Consistent"]) > summary').click();
+  await consistent.click();
   await page.getByRole('tab', { name: 'Voice controls', exact: true }).click();
   await page.getByRole('slider', { name: 'Steps', exact: true }).press('End');
   await page.getByRole('slider', { name: 'CFG', exact: true }).press('Home');
@@ -2121,7 +2124,8 @@ try {
   await currentSelection.check();
   const transcriptScroll = page.locator('[data-slot="dub-transcript-scroll"]');
   const selectedRowScroll = await transcriptScroll.evaluate((node) => node.scrollTop);
-  await page.getByRole('button', { name: 'Paste Translation', exact: true }).click();
+await page.locator('[data-slot="dub-transcript-toolbar"]').getByRole('button', { name: 'More actions', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Paste Translation', exact: true }).click();
   const pasteDraft = page.getByRole('textbox', { name: 'Paste a translation', exact: true });
   await pasteDraft.fill('Translation for the previous project only');
   const savedCopy = await page.evaluate(async () => {
@@ -2143,7 +2147,8 @@ try {
   await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === 'Switch project');
   assert.equal(await pasteDraft.count(), 0);
   // The saved copy must not inherit the previous project's draft text.
-  await page.getByRole('button', { name: 'Paste Translation', exact: true }).click();
+await page.locator('[data-slot="dub-transcript-toolbar"]').getByRole('button', { name: 'More actions', exact: true }).click();
+  await page.getByRole('menuitem', { name: 'Paste Translation', exact: true }).click();
   assert.equal(await pasteDraft.inputValue(), '');
   await transcriptScroll.evaluate((node, top) => { node.scrollTop = top; }, selectedRowScroll);
   assert.equal(await currentSelection.isChecked(), false);
@@ -2163,16 +2168,17 @@ try {
     const boxes = await titlebar.locator('button:visible, a:visible').evaluateAll((items) =>
       items.map((item) => {
         const { left, right, width } = item.getBoundingClientRect();
-        return { left, right, width };
+        const label = item.getAttribute('aria-label') || item.getAttribute('title') || item.textContent?.trim();
+        return { left, right, width, label };
       }),
     );
     boxes.sort((a, b) => a.left - b.left);
     assert.ok(boxes.length >= 4, `title bar actions missing at ${width}px`);
     boxes.forEach((box, index) => {
-      assert.ok(box.width >= 24, `title bar action squeezed at ${width}px`);
+      assert.ok(box.width >= 24, `title bar action ${JSON.stringify(box.label)} squeezed to ${box.width}px at ${width}px`);
       assert.ok(
         !index || box.left >= boxes[index - 1].right - 1,
-        `title bar actions overlap at ${width}px`,
+        `title bar actions overlap at ${width}px: ${JSON.stringify(boxes)}`,
       );
     });
   }

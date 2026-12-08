@@ -186,8 +186,8 @@ export function CastingBoard({
   };
 
   return (
-    <div data-slot="dub-cast" className="space-y-4">
-      <div role="list" aria-label={t('dub.cast')} className="space-y-2">
+    <div data-slot="dub-cast" className="space-y-3">
+      <div role="list" aria-label={t('dub.cast')} className="space-y-1">
         {speakers.map((speaker, order) => {
           const choices = choicesFor(speaker);
           const value = currentVoice(speaker) || DEFAULT_VOICE;
@@ -209,7 +209,9 @@ export function CastingBoard({
               role="listitem"
               data-speaker={speaker}
               className={cn(
-                'space-y-2 rounded-xl border border-border/50 bg-card/40 p-2.5 transition-[background-color,border-color,box-shadow] duration-150',
+                // No card around a speaker: the avatar starts each one, and the only
+                // outlined thing in the row is the voice it can be changed to.
+                '-mx-2 space-y-2 rounded-lg border border-transparent p-2 transition-[background-color,border-color,box-shadow] duration-150',
                 dropTarget === speaker && 'border-primary/60 bg-primary/8 ring-2 ring-primary/25',
               )}
               onDragOver={(event) => {
@@ -234,7 +236,7 @@ export function CastingBoard({
                 <span
                   aria-hidden="true"
                   className={cn(
-                    'grid size-9 shrink-0 place-items-center rounded-full text-sm font-semibold',
+                    'grid size-8 shrink-0 place-items-center rounded-full text-sm font-semibold',
                     SPEAKER_TONES[tone],
                   )}
                 >
@@ -243,7 +245,7 @@ export function CastingBoard({
                     ? order + 1
                     : (label.trim()[0] || '?').toLocaleUpperCase()}
                 </span>
-                <div className="grid min-w-0 flex-1 gap-1">
+                <div className="grid min-w-0 flex-1">
                   <DubSpeakerName
                     jobId={jobId}
                     speaker={speaker}
@@ -252,26 +254,27 @@ export function CastingBoard({
                     onMerge={onMerge}
                     plain
                   />
-                  <div className="flex min-w-0 items-center gap-2" title={summary}>
-                    <span
-                      role="meter"
-                      aria-label={summary}
-                      aria-valuemin={0}
-                      aria-valuemax={100}
-                      aria-valuenow={Math.round(share * 100)}
-                      className="h-1 min-w-0 flex-1 overflow-hidden rounded-full bg-muted"
-                    >
-                      <span
-                        className={cn('block h-full rounded-full', SHARE_TONES[tone])}
-                        style={{ width: `${Math.max(share * 100, lines ? 4 : 0)}%` }}
-                      />
-                    </span>
-                    <span className="shrink-0 font-mono text-[10.5px] text-muted-foreground tabular-nums">
-                      {lines} · {formatTimestamp(seconds, { decimals: 0 })}
-                    </span>
-                  </div>
+                  <p className="truncate text-[11px] text-muted-foreground tabular-nums">
+                    {summary}
+                  </p>
                 </div>
               </div>
+              {/* A share of the talking only means something beside another speaker's. */}
+              {speakers.length > 1 && (
+                <span
+                  role="meter"
+                  aria-label={summary}
+                  aria-valuemin={0}
+                  aria-valuemax={100}
+                  aria-valuenow={Math.round(share * 100)}
+                  className="block h-1 overflow-hidden rounded-full bg-muted"
+                >
+                  <span
+                    className={cn('block h-full rounded-full', SHARE_TONES[tone])}
+                    style={{ width: `${Math.max(share * 100, lines ? 4 : 0)}%` }}
+                  />
+                </span>
+              )}
               <Select
                 items={choices}
                 value={value}
@@ -279,11 +282,11 @@ export function CastingBoard({
                 onValueChange={(next) => typeof next === 'string' && assign(speaker, next)}
               >
                 <SelectTrigger
-                  className="h-10 w-full min-w-0 gap-2 rounded-lg bg-background/50 ps-1.5"
+                  className="h-9 w-full min-w-0 gap-2 rounded-lg border-border/60 bg-muted/30 ps-1.5 hover:bg-muted/50"
                   aria-label={t('dub.casting_assign_to', { speaker })}
                 >
                   <SelectValue>
-                    <VoiceIcon choice={selected} size="md" />
+                    <VoiceIcon choice={selected} />
                     <span className="truncate font-medium">{selected.label}</span>
                   </SelectValue>
                 </SelectTrigger>
@@ -335,7 +338,7 @@ export function CastingBoard({
         <div
           role="list"
           aria-label={t('dub.casting_voices')}
-          className="grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-1.5"
+          className="grid grid-cols-[repeat(auto-fill,minmax(7.5rem,1fr))] gap-1"
         >
           {baseChoices.map((choice) => (
             <span
@@ -347,14 +350,13 @@ export function CastingBoard({
                 event.dataTransfer.effectAllowed = 'copy';
               }}
               className={cn(
-                'flex h-10 min-w-0 items-center gap-2 rounded-lg border border-border/50 bg-background/45 ps-1.5 pe-2 text-xs font-medium shadow-xs transition-colors',
-                disabled
-                  ? 'opacity-60'
-                  : 'cursor-grab hover:border-primary/40 hover:bg-accent/50 active:cursor-grabbing',
+                // Quiet chips: eight outlined boxes read as eight buttons to press.
+                'flex h-8 min-w-0 items-center gap-2 rounded-md bg-muted/30 ps-1.5 pe-2 text-xs font-medium transition-colors',
+                disabled ? 'opacity-60' : 'cursor-grab hover:bg-accent active:cursor-grabbing',
               )}
               title={choice.label}
             >
-              <VoiceIcon choice={choice} size="md" />
+              <VoiceIcon choice={choice} />
               <span className="truncate">{choice.label}</span>
             </span>
           ))}
