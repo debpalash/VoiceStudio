@@ -455,3 +455,51 @@ def test_pls_import_rejects_context_over_the_limit_instead_of_truncating():
     with pytest.raises(PlsError):
         parse_pls(xml)
     assert VS_PLS_NS.startswith("https://voicestudio.sh/")
+
+
+def test_oversized_context_is_rejected_without_a_quadratic_duplicate_scan(monkeypatch):
+    _ensure_backend_on_path()
+    import services.pronunciation as pron
+
+    compiled = 0
+    real_compile = pron.re.compile
+
+    def counting_compile(*args, **kwargs):
+        nonlocal compiled
+        compiled += 1
+        return real_compile(*args, **kwargs)
+
+    monkeypatch.setattr(pron.re, "compile", counting_compile)
+    huge = ",".join(f"w{i}" for i in range(20000))
+    with pytest.raises(ValueError):
+        pron.canonical_context(huge)
+    # One compile per phrase the duplicate scan sees: the limit, not the import, bounds it.
+    assert compiled <= pron.MAX_CONTEXT_CHARS // 3
+    monkeypatch.undo()
+    assert pron.canonical_context("a, A, b") == "a, b"
+
+
+def test_unicode_whitespace_separates_neighbor_phrases():
+    _ensure_backend_on_path()
+    from services.pronunciation import apply_pronunciation
+
+    rows = [_row("read", "red", preceded_by="have"), _row("lead", "led", followed_by="pipe")]
+    assert apply_pronunciation("I have read it", rows, "en") == "I have red it"
+    assert apply_pronunciation("a lead　pipe", rows, "en") == "a led　pipe"
+    assert apply_pronunciation("I have “read” it", rows, "en") == "I have “red” it"
+
+
+def test_combining_marks_belong_to_the_neighboring_word():
+    _ensure_backend_on_path()
+    from services.pronunciation import apply_pronunciation
+
+    # A phrase ending in a vowel sign must not end inside a longer word…
+    rows = [_row("एक", "EK", followed_by="की")]
+    assert apply_pronunciation("एक की", rows, "hi") == "EK की"
+    assert apply_pronunciation("एक कीमत", rows, "hi") == "एक कीमत"
+    # …nor start inside one, nor stop before a following mark.
+    rows = [_row("read", "red", preceded_by="मत"), _row("lead", "led", followed_by="pip")]
+    assert apply_pronunciation("मत read", rows, "en") == "मत red"
+    assert apply_pronunciation("कीमत read", rows, "en") == "कीमत read"
+    assert apply_pronunciation("a lead piṕe", rows, "en") == "a lead piṕe"
+    assert apply_pronunciation("a lead pip", rows, "en") == "a led pip"

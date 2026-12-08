@@ -33,6 +33,7 @@ import json
 import logging
 import os
 import re
+import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Optional
@@ -47,7 +48,9 @@ _CONTEXT_SPLIT_RE = re.compile(r"[,|\n]+")
 # Transparent inline wrappers between a neighbor phrase and the target term.
 # Clause/sentence punctuation (.,!?;:—–…) is intentionally excluded so a neighbor
 # in the previous sentence never bleeds across punctuation into the next term.
-_CONTEXT_WRAPPERS = frozenset(" \t\r\n\"'“”‘’()«»")
+# Every Unicode space (``str.isspace``: NBSP, ideographic space, …) is one too,
+# the same set the ``\s+`` between a phrase's own words accepts.
+_CONTEXT_QUOTES = frozenset("\"'“”‘’()«»")
 
 # A "word" character for boundary purposes. We treat the standard regex word
 # class (``\w`` = ``[A-Za-z0-9_]`` plus Unicode letters under ``re.UNICODE``,
@@ -65,6 +68,22 @@ _NO_SPACE_CHAR = re.compile(f"[{_NO_SPACE_SCRIPT}]")
 
 def _needs_boundary(ch: str) -> bool:
     return (ch.isalnum() or ch == "_") and not _NO_SPACE_CHAR.match(ch)
+
+
+def _is_context_wrapper(ch: str) -> bool:
+    return ch.isspace() or ch in _CONTEXT_QUOTES
+
+
+def _in_word(ch: str) -> bool:
+    """``_needs_boundary`` for the neighbor checks, counting a combining mark
+    (a Devanagari vowel sign, a decomposed accent) as part of its word.
+
+    Python's ``\\w`` excludes marks, so without this ``की`` would end inside
+    ``कीमत`` and ``मत`` would start inside it.
+    """
+    if not ch or _NO_SPACE_CHAR.match(ch):
+        return False
+    return ch.isalnum() or ch == "_" or unicodedata.category(ch).startswith("M")
 
 
 def normalize_lexicon(lexicon: Optional[dict]) -> dict[str, str]:
@@ -362,13 +381,17 @@ def _overlay(base: dict[str, str], layer: dict[str, str]) -> None:
         base[term] = value
 
 
-def normalize_context_phrases(value: Optional[str]) -> tuple[str, ...]:
+def normalize_context_phrases(value: Optional[str], *, max_chars: Optional[int] = None) -> tuple[str, ...]:
     """Split raw ``preceded_by`` / ``followed_by`` text into canonical phrases.
 
     Phrases are separated by commas, pipes, or newlines. Empty items go away,
     internal whitespace collapses to a single ASCII space, and duplicates are
     removed while preserving order. Malformed non-string values log a warning
     and degrade to ``()`` so pronunciation never crashes synthesis.
+
+    With ``max_chars``, stop at the first phrase that takes the ``", "``-joined
+    form past it. The result is then over the limit, as the full one would be,
+    and the duplicate scan stays bounded by the limit on an oversized import.
     """
     if value is None:
         return ()
@@ -379,6 +402,7 @@ def normalize_context_phrases(value: Optional[str]) -> tuple[str, ...]:
     if not raw:
         return ()
     out: list[str] = []
+    joined_len = -2  # the first phrase gets no ", " before it
     for part in _CONTEXT_SPLIT_RE.split(raw):
         cleaned = " ".join(part.split())
         if not cleaned:
@@ -389,6 +413,9 @@ def normalize_context_phrases(value: Optional[str]) -> tuple[str, ...]:
         if any(same.fullmatch(prev) for prev in out):
             continue
         out.append(cleaned)
+        joined_len += len(cleaned) + 2
+        if max_chars is not None and joined_len > max_chars:
+            break
     return tuple(out)
 
 
@@ -403,7 +430,7 @@ def canonical_context(value: Optional[str]) -> str:
     The limit applies to the canonical form that is saved (normalizing can add
     a space after each separator), so an accepted value is never truncated.
     """
-    canonical = format_context_phrases(value)
+    canonical = ", ".join(normalize_context_phrases(value, max_chars=MAX_CONTEXT_CHARS))
     if len(canonical) > MAX_CONTEXT_CHARS:
         raise ValueError(f"must be at most {MAX_CONTEXT_CHARS} characters")
     return canonical
@@ -426,8 +453,8 @@ def _compile_phrase_matcher(phrase: str) -> _PhraseMatcher:
         phrase=phrase,
         preceded_re=re.compile(body + r"\Z", re.IGNORECASE),
         followed_re=re.compile(r"\A" + body, re.IGNORECASE),
-        need_start_boundary=_needs_boundary(phrase[:1]),
-        need_end_boundary=_needs_boundary(phrase[-1:]),
+        need_start_boundary=_in_word(phrase[:1]),
+        need_end_boundary=_in_word(phrase[-1:]),
         window=max(len(phrase) * 4 + 64, 256),
     )
 
@@ -484,11 +511,11 @@ def _match_preceded(text: str, term_start: int, matched_term: str, matchers: tup
     if not matchers:
         return 0
     end_idx = term_start
-    while end_idx > 0 and text[end_idx - 1] in _CONTEXT_WRAPPERS:
+    while end_idx > 0 and _is_context_wrapper(text[end_idx - 1]):
         end_idx -= 1
     if end_idx == 0:
         return 0
-    need_term_left = _needs_boundary(matched_term[:1])
+    need_term_left = _in_word(matched_term[:1])
     for pm in matchers:
         if pm.need_end_boundary and need_term_left and end_idx == term_start:
             continue
@@ -497,7 +524,7 @@ def _match_preceded(text: str, term_start: int, matched_term: str, matchers: tup
         if m is None:
             continue
         abs_start = win_start + m.start()
-        if abs_start > 0 and pm.need_start_boundary and _needs_boundary(text[abs_start - 1]):
+        if abs_start > 0 and pm.need_start_boundary and _in_word(text[abs_start - 1]):
             continue
         return len(pm.phrase)
     return 0
@@ -508,11 +535,11 @@ def _match_followed(text: str, term_end: int, matched_term: str, matchers: tuple
         return 0
     n = len(text)
     start_idx = term_end
-    while start_idx < n and text[start_idx] in _CONTEXT_WRAPPERS:
+    while start_idx < n and _is_context_wrapper(text[start_idx]):
         start_idx += 1
     if start_idx >= n:
         return 0
-    need_term_right = _needs_boundary(matched_term[-1:])
+    need_term_right = _in_word(matched_term[-1:])
     for pm in matchers:
         if need_term_right and pm.need_start_boundary and start_idx == term_end:
             continue
@@ -521,7 +548,7 @@ def _match_followed(text: str, term_end: int, matched_term: str, matchers: tuple
         if m is None:
             continue
         abs_end = start_idx + m.end()
-        if abs_end < n and pm.need_end_boundary and _needs_boundary(text[abs_end]):
+        if abs_end < n and pm.need_end_boundary and _in_word(text[abs_end]):
             continue
         return len(pm.phrase)
     return 0
