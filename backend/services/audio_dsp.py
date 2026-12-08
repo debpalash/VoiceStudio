@@ -214,16 +214,23 @@ def _voiced_span(audio_tensor: torch.Tensor) -> tuple[int, int] | None:
 
     Speech is any sample above a floor relative to the clip's own peak
     (see ``_SPEECH_BELOW_PEAK_DB``), so a quiet word ending counts as speech.
+    Non-finite samples (a NaN/inf model glitch) are ignored when locating
+    speech, so they neither crash the trim nor set the level; a clip with no
+    finite speech is reported as ``None`` and left whole for the
+    generation integrity guard.
     """
     envelope = audio_tensor.abs()
+    envelope = torch.where(torch.isfinite(envelope), envelope, torch.zeros_like(envelope))
     if envelope.ndim > 1:
         envelope = envelope.amax(dim=tuple(range(envelope.ndim - 1)))
     peak = float(envelope.max())
-    if peak <= 10 ** (_DEAD_RENDER_DB / 20):
+    if not math.isfinite(peak) or peak <= 10 ** (_DEAD_RENDER_DB / 20):
         return None
     peak_db = 20 * math.log10(peak)
     floor_db = min(max(peak_db - _SPEECH_BELOW_PEAK_DB, _SPEECH_FLOOR_MIN_DB), _SPEECH_FLOOR_MAX_DB)
     voiced = torch.nonzero(envelope > 10 ** (floor_db / 20))
+    if voiced.numel() == 0:
+        return None
     return int(voiced[0].item()), int(voiced[-1].item())
 
 
@@ -242,8 +249,9 @@ def trim_trailing_silence(
 
     Guaranteed no-op cases (input returned as-is, same object):
       • the trailing quiet span is already ≤ ``keep_tail_s`` (clean output);
-      • the entire clip sits below -50 dBFS (dead render — downstream
-        dead-render guards own that case, we must not shrink their evidence);
+      • the entire clip sits below -50 dBFS, or has no finite speech at all
+        (dead/invalid render — downstream guards own that case, we must not
+        shrink their evidence);
       • empty input.
 
     Accepts ``(n,)`` or ``(channels, n)`` tensors; the returned tensor keeps
