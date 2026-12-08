@@ -82,7 +82,7 @@ export function ConnectMenu({ labelClassName }: { labelClassName?: string }) {
         <Menu.Trigger
           aria-label={t('connectMenu.choose')}
           title={t('connectMenu.choose')}
-          className="connect-menu-chevron flex items-center px-0.5 focus-visible:outline-2 focus-visible:outline-ring"
+          className="connect-menu-chevron flex min-w-6 items-center justify-center px-0.5 focus-visible:outline-2 focus-visible:outline-ring"
         >
           <ChevronDownIcon aria-hidden="true" className="size-3.5" />
         </Menu.Trigger>

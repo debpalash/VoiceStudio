@@ -8,9 +8,9 @@ metadata and the backend fallback mirror it.
 
 ## [Unreleased]
 
-## [0.5.10] — 2026-12-08
+## [0.5.11] — 2026-12-08
 
-VoiceStudio is back home at [github.com/debpalash/VoiceStudio](https://github.com/debpalash/VoiceStudio). Apps on 0.5.8 or older update to this release as usual. If you installed 0.5.9, download this release by hand once; after that, updates arrive automatically again.
+VoiceStudio is back home at [github.com/debpalash/VoiceStudio](https://github.com/debpalash/VoiceStudio). This release switches future update checks to the restored repository.
 
 **Highlights**
 
@@ -41,6 +41,82 @@ VoiceStudio is back home at [github.com/debpalash/VoiceStudio](https://github.co
 
 - The owner can publish the desktop release before the phone builds finish (#4689)
 - The gallery pin check follows a renamed gallery submodule (#4689)
+
+## [0.5.10] — 2026-12-07
+
+**Highlights**
+
+- Turn ordinary prose into a story cast with an installed agent, then give each character a voice.
+- Compare translator accuracy beside each name in the Dubbing menu.
+- Send failure reports to the VoiceStudio diagnostics endpoint when you opt in.
+
+### Changed
+
+- The Dubbing translator menu shows each translator's accuracy beside its name, so the list is shorter (#11)
+
+### Added
+
+- Stable Windows releases can be submitted to the existing Microsoft Store listing (#27)
+- Stories can find the characters in ordinary prose with an installed agent and give each their own voice, with the narrator reading the rest (#10)
+
+### Fixed
+
+- Docker images build the web interface from a clean Electron checkout (#15)
+- Integration cards expose their names to screen readers, and the Connect menu has a wider click target (#13)
+- The MCP dubbing tool returns a file-selection error when given a directory (#13)
+
+### CI
+
+- Maintainers can temporarily pause the Gitleaks job across CI runs (#17)
+- The desktop install test allows the elapsed timer to advance while the window reloads (#16)
+
+## [0.5.10-beta.2] — 2026-12-07
+
+**Highlights**
+
+- Opted-in failure reports use the VoiceStudio diagnostics endpoint.
+- Turn prose into a voiced cast with an installed agent.
+- Compare translator accuracy directly in the Dubbing menu.
+
+### Changed
+
+- The Dubbing translator menu shows each translator's accuracy beside its name, so the list is shorter (#11)
+
+### Added
+
+- Stories can find the characters in ordinary prose with an installed agent and give each their own voice, with the narrator reading the rest (#10)
+
+### Fixed
+
+- Docker images build the web interface from a clean Electron checkout (#15)
+- Integration cards expose their names to screen readers, and the Connect menu has a wider click target (#13)
+- The MCP dubbing tool returns a file-selection error when given a directory (#13)
+
+### CI
+
+- Maintainers can temporarily pause the Gitleaks job across CI runs (#17)
+- The desktop install test allows the elapsed timer to advance while the window reloads (#16)
+
+## [0.5.10-beta.1] — 2026-12-07
+
+**Highlights**
+
+- Turn prose into a story cast with an installed agent.
+- Give each character a voice and let the narrator read the remaining text.
+- Compare translator accuracy beside each name in the Dubbing menu.
+
+### Changed
+
+- The Dubbing translator menu shows each translator's accuracy beside its name, so the list is shorter (#11)
+
+### Added
+
+- Stories can find the characters in ordinary prose with an installed agent and give each their own voice, with the narrator reading the rest (#10)
+
+### Fixed
+
+- Integration cards expose their names to screen readers, and the Connect menu has a wider click target (#13)
+- The MCP dubbing tool returns a file-selection error when given a directory (#13)
 
 ## [0.5.9] — 2026-12-06
 

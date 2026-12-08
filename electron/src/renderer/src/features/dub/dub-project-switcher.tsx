@@ -54,7 +54,7 @@ export function DubProjectSwitcher({
             <span className="max-w-[min(16rem,22vw)] min-w-0 truncate font-medium">
               {projectName}
             </span>
-            <ChevronDownIcon className="text-muted-foreground transition-transform in-data-popup-open:rotate-180" />
+            <ChevronDownIcon className="text-muted-foreground transition-transform in-data-popup-open:rotate-180 @max-3xl:hidden" />
           </PopoverTrigger>
           <PopoverContent
             side="bottom"
@@ -82,13 +82,13 @@ export function DubProjectSwitcher({
           aria-label={t('projectActions.switch')}
           aria-description={projectName || undefined}
           title={t('projectActions.switch')}
-          className={cn(SEGMENT, 'shrink-0 gap-1 px-2')}
+          className={cn(SEGMENT, 'min-w-6 shrink-0 gap-1 px-2 @max-3xl:px-1')}
         >
           <FolderOpenIcon />
           {!projectName && (
             <span className="truncate @max-3xl:sr-only">{t('projectActions.switch')}</span>
           )}
-          <ChevronDownIcon className="text-muted-foreground transition-transform in-data-popup-open:rotate-180" />
+          <ChevronDownIcon className="text-muted-foreground transition-transform in-data-popup-open:rotate-180 @max-3xl:hidden" />
         </PopoverTrigger>
         <PopoverContent
           side="bottom"
