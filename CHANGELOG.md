@@ -37,6 +37,10 @@ VoiceStudio is back home at [github.com/debpalash/VoiceStudio](https://github.co
 - MCP clients get a clear error for a folder or pipe given as a file, instead of a failure or a stalled server (#4689)
 - The title bar's Connect button no longer crowds Dubbing's project controls in narrow windows (#4689)
 
+### Docs
+
+- The README and the Windows install guide link VoiceStudio's [Microsoft Store listing](https://apps.microsoft.com/detail/9PDMFM4FG106) (#4710)
+
 ### CI
 
 - The owner can publish the desktop release before the phone builds finish (#4689)
