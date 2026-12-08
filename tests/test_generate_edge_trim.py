@@ -13,7 +13,7 @@ from api.routers import generation as gen
 from api.routers import openai_compat as oc
 
 SR = 1000  # 1 sample per ms keeps the arithmetic readable
-MARGIN = 50  # trim_speech_padding keeps 50 ms of context
+HEAD, TAIL = 50, 150  # trim_speech_padding keeps 50 ms of lead-in, 150 ms of tail (#4711)
 
 
 def _padded(lead=400, speech=1000, tail=600):
@@ -31,7 +31,7 @@ def no_dsp(monkeypatch):
 
 def test_whole_take_trim_strips_engine_padding(no_dsp):
     out = gen._apply_effect_chain(_padded(), SR, "broadcast", trim_edges=True)
-    assert out.shape[-1] == 1000 + 2 * MARGIN
+    assert out.shape[-1] == 1000 + HEAD + TAIL
 
 
 def test_preview_chunks_and_raw_keep_their_edges(no_dsp):
@@ -55,7 +55,7 @@ def test_wants_edge_trim(preset, duration, expected):
 def test_pause_spans_trimmed_so_requested_pause_is_exact():
     segs = [("", 300), ("hello", 500), ("world", 200)]
     out = gen._render_with_pauses(lambda t: _padded(), segs, SR, trim_spans=True)
-    span = 1000 + 2 * MARGIN
+    span = 1000 + HEAD + TAIL
     # Deliberate leading and trailing pauses survive; engine padding does not.
     assert out.shape[-1] == 300 + span + 500 + span + 200
     assert torch.all(out[:, :300] == 0)
@@ -83,7 +83,7 @@ def openai_tts(monkeypatch):
 
 
 def test_openai_speech_trims_edges(openai_tts):
-    assert openai_tts({}).shape[-1] == 1000 + 2 * MARGIN
+    assert openai_tts({}).shape[-1] == 1000 + HEAD + TAIL
 
 
 def test_openai_speech_keeps_explicit_duration(openai_tts):
@@ -102,7 +102,7 @@ def test_trimmed_tail_fades_out_instead_of_cutting():  # #4229
 def test_fade_leaves_quiet_tail_and_length_alone():
     audio = torch.cat([torch.zeros(1, 100), torch.full((1, 500), 0.5), torch.zeros(1, 400)], dim=-1)
     out = dsp.trim_speech_padding(audio, SR)
-    assert out.shape[-1] == 500 + 2 * MARGIN
+    assert out.shape[-1] == 500 + HEAD + TAIL
     assert float(out[0, -1]) == 0.0
 
 

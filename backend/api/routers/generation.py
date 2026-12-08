@@ -666,8 +666,8 @@ def _trim_output_edges(audio_out, sample_rate):
 
     Engines pad every render with near-silence at both ends, so a plain
     Generate used to start and end with an audible blank. Same helper and
-    floor as the dub path (50 ms of context kept; internal pauses and dead
-    renders untouched). Non-tensor output passes through unchanged.
+    floor as the dub path (50 ms lead-in and 150 ms tail kept; internal pauses
+    and dead renders untouched). Non-tensor output passes through unchanged.
     """
     import torch
     from services.audio_dsp import trim_speech_padding
