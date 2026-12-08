@@ -394,3 +394,54 @@ def test_api_crud_test_json_and_pls_roundtrip_with_context(client):
     # Validation rejects control characters and >512 chars
     assert client.post("/pronunciation", json={"term": "x", "replacement": "y", "preceded_by": "bad\x01word"}).status_code == 400
     assert client.post("/pronunciation", json={"term": "x", "replacement": "y", "followed_by": "a" * 513}).status_code == 400
+
+
+# ── Review fixes ─────────────────────────────────────────────────────────────
+
+
+def test_failed_context_does_not_hide_an_overlapping_term():
+    _ensure_backend_on_path()
+    from services.pronunciation import apply_pronunciation
+
+    rows = [
+        _row("New York", "New Yawk", followed_by="City"),
+        _row("York Times", "newspaper"),
+    ]
+    assert apply_pronunciation("the New York Times", rows, "en") == "the New newspaper"
+    assert apply_pronunciation("New York City", rows, "en") == "New Yawk City"
+
+
+def test_context_dedupe_keeps_alternatives_the_matcher_tells_apart():
+    _ensure_backend_on_path()
+    from services.pronunciation import apply_pronunciation, normalize_context_phrases
+
+    assert normalize_context_phrases("Straße, STRASSE, straße") == ("Straße", "STRASSE")
+    rows = [_row("nummer", "NUM", preceded_by="Straße, STRASSE")]
+    assert apply_pronunciation("STRASSE nummer", rows, "de") == "STRASSE NUM"
+
+
+def test_context_limit_applies_to_the_saved_canonical_form(client):
+    compact = ",".join(f"{i:03d}" for i in range(128))  # 511 chars, 638 once canonical
+    assert len(compact) <= 512
+    r = client.post("/pronunciation", json={"term": "x", "replacement": "y", "preceded_by": compact})
+    assert r.status_code == 400
+    fits = ",".join(f"{i:03d}" for i in range(100))  # 498 chars canonical
+    r = client.post("/pronunciation", json={"term": "x", "replacement": "y", "preceded_by": fits})
+    assert r.status_code == 200
+    assert r.json()["preceded_by"] == ", ".join(f"{i:03d}" for i in range(100))
+
+
+def test_pls_import_rejects_context_over_the_limit_instead_of_truncating():
+    _ensure_backend_on_path()
+    from services.pronunciation_pls import PlsError, VS_PLS_NS, parse_pls
+
+    too_long = ",".join(f"{i:03d}" for i in range(128))
+    xml = (
+        '<?xml version="1.0" encoding="UTF-8"?>'
+        f'<lexicon version="1.0" xmlns="http://www.w3.org/2005/01/pronunciation-lexicon" xmlns:vs="{VS_PLS_NS}" '
+        'alphabet="ipa" xml:lang="en">'
+        f'<lexeme vs:preceded-by="{too_long}"><grapheme>x</grapheme><alias>y</alias></lexeme></lexicon>'
+    )
+    with pytest.raises(PlsError):
+        parse_pls(xml)
+    assert VS_PLS_NS.startswith("https://voicestudio.sh/")

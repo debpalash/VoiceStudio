@@ -45,7 +45,7 @@ from services.pronunciation import (
     MAX_CONTEXT_CHARS,
     active_terms_for_language,
     apply_pronunciation,
-    format_context_phrases,
+    canonical_context,
     inert_entries_for_language,
     language_scope_key,
     load_entries_from_db,
@@ -69,12 +69,13 @@ def _validate_context(field_name: str, value: Optional[str]) -> str:
             status_code=400,
             detail=f"'{field_name}' contains invalid control characters.",
         )
-    if len(raw) > MAX_CONTEXT_CHARS:
+    try:
+        return canonical_context(raw)
+    except ValueError:
         raise HTTPException(
             status_code=400,
             detail=f"'{field_name}' must be at most {MAX_CONTEXT_CHARS} characters.",
-        )
-    return format_context_phrases(raw)
+        ) from None
 
 # IPA: the input is validated as a non-empty string of Unicode letters / IPA
 # extension codepoints + the usual suprasegmental marks; we reject ASCII control

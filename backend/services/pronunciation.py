@@ -379,15 +379,15 @@ def normalize_context_phrases(value: Optional[str]) -> tuple[str, ...]:
     if not raw:
         return ()
     out: list[str] = []
-    seen: set[str] = set()
     for part in _CONTEXT_SPLIT_RE.split(raw):
         cleaned = " ".join(part.split())
         if not cleaned:
             continue
-        key = cleaned.casefold()
-        if key in seen:
+        # Same equivalence the matcher uses (re.IGNORECASE), not casefold:
+        # ``Straße`` and ``STRASSE`` match different text and must both stay.
+        same = re.compile(re.escape(cleaned), re.IGNORECASE)
+        if any(same.fullmatch(prev) for prev in out):
             continue
-        seen.add(key)
         out.append(cleaned)
     return tuple(out)
 
@@ -395,6 +395,18 @@ def normalize_context_phrases(value: Optional[str]) -> tuple[str, ...]:
 def format_context_phrases(value: Optional[str]) -> str:
     """Canonical string representation of comma-separated context phrases."""
     return ", ".join(normalize_context_phrases(value))
+
+
+def canonical_context(value: Optional[str]) -> str:
+    """Canonical context text, or ``ValueError`` when it exceeds the stored limit.
+
+    The limit applies to the canonical form that is saved (normalizing can add
+    a space after each separator), so an accepted value is never truncated.
+    """
+    canonical = format_context_phrases(value)
+    if len(canonical) > MAX_CONTEXT_CHARS:
+        raise ValueError(f"must be at most {MAX_CONTEXT_CHARS} characters")
+    return canonical
 
 
 @dataclass(frozen=True)
@@ -611,33 +623,49 @@ def _contextual_matcher(rules: list[ContextualRule]):
             matchers_by_max_len[max_len] = cached
         return cached
 
-    def _subst_slice(text: str, full_text: str, base_offset: int, max_len: int) -> str:
-        pat, lookup = _for_max_len(max_len)
-        if pat is None:
-            return text
-
-        def _replace(m: re.Match[str]) -> str:
-            matched = m.group(0)
-            gname = m.lastgroup
-            if not gname or gname not in lookup:
-                return matched
-            bucket_len, bucket_rules = lookup[gname]
-            abs_start = base_offset + m.start()
-            abs_end = base_offset + m.end()
+    def _resolve_at(text: str, start: int) -> Optional[tuple[int, str]]:
+        """Longest term at ``start`` whose context holds: ``(end, replacement)``."""
+        for max_len in lengths:
+            pat, lookup = _for_max_len(max_len)
+            if pat is None:
+                continue
+            m = pat.match(text, start)
+            if m is None or m.lastgroup not in lookup:
+                continue
+            _bucket_len, bucket_rules = lookup[m.lastgroup]
             try:
-                chosen = _pick_contextual_rule(bucket_rules, matched, full_text, abs_start, abs_end)
+                chosen = _pick_contextual_rule(bucket_rules, m.group(0), text, m.start(), m.end())
             except Exception as exc:  # noqa: BLE001 — degrade gracefully to untouched span
                 logger.warning("Contextual pronunciation match failed; keeping literal span (%s)", exc)
-                return matched
+                chosen = None
             if chosen is not None:
-                return chosen.replacement
-            if bucket_len > lengths[-1]:
-                return _subst_slice(matched, full_text, abs_start, bucket_len - 1)
-            return matched
+                return m.end(), chosen.replacement
+        return None
 
-        return pat.sub(_replace, text)
+    def _substitute(text: str) -> str:
+        # A span whose context fails is not consumed: shorter terms at the same
+        # start are tried, then the scan moves one character on, so an
+        # overlapping term (``York Times`` after a ``New York`` that wanted
+        # ``City``) still gets its turn. Replacements are never rescanned.
+        out: list[str] = []
+        emitted = 0
+        pos = 0
+        while pos < len(text):
+            m = full_pat.search(text, pos)
+            if m is None:
+                break
+            hit = _resolve_at(text, m.start())
+            if hit is None:
+                pos = m.start() + 1
+                continue
+            end, replacement = hit
+            out.append(text[emitted:m.start()])
+            out.append(replacement)
+            emitted = pos = max(end, m.start() + 1)
+        out.append(text[emitted:])
+        return "".join(out)
 
-    return lambda text: _subst_slice(text, text, 0, lengths[0])
+    return _substitute
 
 
 def rules_for_language(

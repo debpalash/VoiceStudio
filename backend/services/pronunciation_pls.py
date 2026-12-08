@@ -24,7 +24,7 @@ from typing import Iterable, Optional
 from xml.sax.saxutils import escape, quoteattr
 
 PLS_NS = "http://www.w3.org/2005/01/pronunciation-lexicon"
-VS_PLS_NS = "https://voicestudio.app/ns/pls"
+VS_PLS_NS = "https://voicestudio.sh/ns/pls"
 XML_LANG = "{http://www.w3.org/XML/1998/namespace}lang"
 VS_PRECEDED_BY = f"{{{VS_PLS_NS}}}preceded-by"
 VS_FOLLOWED_BY = f"{{{VS_PLS_NS}}}followed-by"
@@ -101,13 +101,16 @@ def _preferred_reading(lexeme, default_alphabet: str):
 
 def _lexeme_context(lexeme) -> dict[str, str]:
     """Extract optional VoiceStudio neighbor context attributes from ``<lexeme>``."""
-    from services.pronunciation import format_context_phrases
+    from services.pronunciation import canonical_context
 
     out: dict[str, str] = {}
     pre = lexeme.get(VS_PRECEDED_BY) or lexeme.get("preceded-by") or ""
     fol = lexeme.get(VS_FOLLOWED_BY) or lexeme.get("followed-by") or ""
-    pre_norm = format_context_phrases(pre)
-    fol_norm = format_context_phrases(fol)
+    try:
+        pre_norm = canonical_context(pre)
+        fol_norm = canonical_context(fol)
+    except ValueError as exc:
+        raise PlsError(f"A lexeme's preceded-by or followed-by context {exc}.") from None
     if pre_norm:
         out["preceded_by"] = pre_norm
     if fol_norm:
