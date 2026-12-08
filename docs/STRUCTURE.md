@@ -22,7 +22,7 @@ VoiceStudio/
 ├── .coderabbit.yaml / greptile.json   ⟵ bot-review setup; CLAUDE.md supplies both rule sets
 ├── skills-lock.json             ⟵ records the origin and digest of each .agents/skills/ copy
 ├── .gitleaks.toml               ⟵ repository secret-detection policy
-├── .gitmodules                  ⟵ registers omnivoice-gallery
+├── .gitmodules                  ⟵ registers voicestudio-gallery
 ├── .python-version              ⟵ interpreter selection for Python tooling
 ├── .dockerignore                ⟵ Docker build context filter
 ├── alembic.ini                  ⟵ DB migration config (stays at root by alembic convention)
@@ -123,9 +123,8 @@ VoiceStudio/
 │   ├── preview.png / logo.*     repository preview and logo assets
 │   └── languages.md training.md data_preparation.md evaluation.md voice-design.md
 │
-├── examples/                    ⟵ executable samples and inputs, including agentic/ and config/
-├── notebooks/                   ⟵ contains OmniVoice_Studio_Colab.ipynb
-├── omnivoice-gallery/           ⟵ submodule that publishes the voice gallery
+├── examples/                    ⟵ executable samples and inputs, including agentic/, config/ and notebooks/ (the Colab notebook)
+├── voicestudio-gallery/         ⟵ submodule that publishes the voice gallery
 │
 ├── omnivoice_data/              ⟵ Docker bind-mount target (gitignored)
 │                                   DB + HF cache live here when running via compose

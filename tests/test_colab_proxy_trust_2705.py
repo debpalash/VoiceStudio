@@ -19,7 +19,7 @@ from starlette.testclient import TestClient
 
 from core.browser_guard import BrowserGuardMiddleware
 
-NOTEBOOK = Path(__file__).resolve().parents[1] / "notebooks/OmniVoice_Studio_Colab.ipynb"
+NOTEBOOK = Path(__file__).resolve().parents[1] / "examples/notebooks/OmniVoice_Studio_Colab.ipynb"
 PROXY = "https://8ryeuvc2w3-496ff2e9c6d22116-3900-colab.googleusercontent.com"
 PROXY_HOST = PROXY.removeprefix("https://")
 

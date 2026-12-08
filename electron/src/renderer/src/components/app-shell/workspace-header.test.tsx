@@ -4,6 +4,7 @@ import { afterEach, expect, it, vi } from 'vitest';
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 const platform = vi.hoisted(() => ({ mac: true }));
 vi.mock('@/components/bridge', () => ({ isMac: () => platform.mac, getBridge: () => undefined }));
+vi.mock('./connect-menu', () => ({ ConnectMenu: () => null }));
 vi.mock('./support-shortcut', () => ({ SupportShortcut: () => null }));
 
 import { WorkspaceHeader } from './workspace-header';

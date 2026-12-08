@@ -53,7 +53,7 @@ struct CommunityGalleryView: View {
             }
         }
         if let imported { NavigationLink(imported.name) { SpeakView(initialPhoneVoiceID: imported.id.uuidString) } }
-        Link("debpalash/omnivoice-gallery",destination: URL(string: "https://github.com/debpalash/omnivoice-gallery")!).font(.caption)
+        Link("debpalash/voicestudio-gallery",destination: URL(string: "https://github.com/debpalash/voicestudio-gallery")!).font(.caption)
         Button(model.t("common.refresh"),systemImage: "arrow.clockwise") { Task { await refresh() } }.studioButton(.tertiary).disabled(loading)
         }
         // Own work on the stable gallery container, not a footer that can leave the viewport.

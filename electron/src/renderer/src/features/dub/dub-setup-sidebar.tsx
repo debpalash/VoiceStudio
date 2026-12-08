@@ -61,7 +61,7 @@ export interface DubSetupSidebarProps {
   profiles: UseQueryResult<Profile[]>;
   provider: TranslationEngine | undefined;
   queryClient: QueryClient;
-  /** The merge-into-sentences switch, shown under the language. */
+  /** The merge-into-sentences switch, folded under the language's Advanced row. */
   script: ReactNode;
   session: DubSession;
   setAudioOnlyPreview: Dispatch<SetStateAction<boolean>>;
@@ -149,6 +149,12 @@ export function DubSetupSidebar({
                   session={session}
                   locked={locked}
                   provider={provider}
+                  // The merge row draws nothing before there are lines to merge.
+                  script={
+                    session.jobId && (session.segments.length > 0 || session.narration?.enabled)
+                      ? script
+                      : undefined
+                  }
                   argos={{
                     error: argosPacks.isError ? argosPacks.error : null,
                     missing: missingArgosPacks,
@@ -158,7 +164,6 @@ export function DubSetupSidebar({
                     install: () => void installArgosLanguagePacks(),
                   }}
                 />
-                {script}
               </div>
             ),
           },

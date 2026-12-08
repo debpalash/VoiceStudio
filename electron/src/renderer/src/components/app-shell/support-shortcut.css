@@ -1,7 +1,9 @@
 /* Title bar shortcuts (Get Pro, GitHub Star): quiet ghost controls that share
    the search button's height and hover, so the work area keeps the attention. */
 .support-shortcut,
-.github-star-shortcut {
+.github-star-shortcut,
+.connect-menu-main,
+.connect-menu-chevron {
   height: 1.75rem;
   border: 1px solid transparent;
   border-radius: calc(var(--radius) - 2px);
@@ -13,6 +15,11 @@
 }
 .support-shortcut:hover,
 .support-shortcut:focus-visible,
+.connect-menu-main:hover,
+.connect-menu-main:focus-visible,
+.connect-menu-chevron:hover,
+.connect-menu-chevron:focus-visible,
+.connect-menu-chevron[data-popup-open],
 .github-star-shortcut:hover,
 .github-star-shortcut:focus-visible {
   color: var(--foreground);
@@ -53,6 +60,8 @@
 @media (prefers-reduced-motion: reduce) {
   .support-shortcut,
   .github-star-shortcut,
+  .connect-menu-main,
+  .connect-menu-chevron,
   .github-star-label svg {
     transition: none;
   }
@@ -66,4 +75,17 @@
   .workspace-titlebar .github-star-count {
     display: none;
   }
+}
+
+/* Connect: one split control, the logo-and-name half and the chevron half. */
+.connect-menu-main {
+  border-end-end-radius: 0;
+  border-start-end-radius: 0;
+}
+.connect-menu-chevron {
+  /* Its own 24px target (WCAG 2.5.8), not just the icon's width. */
+  min-width: 1.5rem;
+  justify-content: center;
+  border-end-start-radius: 0;
+  border-start-start-radius: 0;
 }

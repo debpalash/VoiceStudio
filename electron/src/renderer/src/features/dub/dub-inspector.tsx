@@ -150,7 +150,7 @@ export function DubInspector({ label, panes }: { label: string; panes: DubInspec
           ref={tabBar}
           role="tablist"
           aria-label={label}
-          className="sticky top-0 z-10 -mx-3.5 grid auto-cols-fr grid-flow-col border-b border-border/60 bg-card/95 px-2 backdrop-blur"
+          className="sticky top-0 z-10 -mx-3.5 grid auto-cols-fr grid-flow-col border-b border-border bg-card/95 px-2 backdrop-blur"
         >
           {panes.map((pane, index) => {
             const selected = pane.id === active;
@@ -211,7 +211,7 @@ export function DubInspector({ label, panes }: { label: string; panes: DubInspec
             data-pane={pane.id}
             className={
               stacked
-                ? 'scroll-mt-2 space-y-4 border-t border-border/50 pt-3 first:border-t-0 first:pt-0'
+                ? 'scroll-mt-2 space-y-4 border-t border-border pt-3 first:border-t-0 first:pt-0'
                 : 'space-y-4 pt-3'
             }
           >
@@ -253,7 +253,8 @@ export function DubInspectorSection({
   const paneTitle = usePaneTitle();
   const repeated = title === paneTitle;
   return (
-    <section className="space-y-2.5 border-t border-border/40 pt-3 first:border-t-0 first:pt-0">
+    // Lines separate the panel's sections only; groups inside one are set apart by space.
+    <section className="space-y-2.5 pt-2 first:pt-0">
       {!(repeated && !end) && (
         <h3 className="flex min-h-5 items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-wider text-muted-foreground">
           <span className={cn('min-w-0 truncate', repeated && 'sr-only')}>{title}</span>

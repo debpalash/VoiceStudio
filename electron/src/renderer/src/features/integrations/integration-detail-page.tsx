@@ -21,10 +21,8 @@ import { Link, useParams } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { WorkspaceHeader } from '@/components/app-shell/workspace-header';
 import { getBridge } from '@/components/bridge';
-import {
-  getIntegrationBySlug,
-  type IntegrationCatalogEntry,
-} from '@shared/config/integration-catalog';
+import type { IntegrationCatalogEntry } from '@shared/config/integration-catalog';
+import { directoryEntry } from './directory';
 import './integrations-page.css';
 
 function openExternal(url: string) {
@@ -39,79 +37,99 @@ function SetupBlockView({ block }: { block: SetupBlock }) {
   const headingId = `setup-${block.id}`;
   const codeId = `code-${block.id}`;
   const [expanded, setExpanded] = useState(() => block.text.trimEnd().split('\n').length <= 8);
+  // A block may be explanation only (steps or a hint, nothing to copy).
+  const hasCode = block.text.trim().length > 0;
   return (
     <section className="integration-setup-block space-y-2" aria-labelledby={headingId}>
       <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
         <h4 id={headingId}>
-          <button
-            type="button"
-            aria-expanded={expanded}
-            aria-controls={codeId}
-            className="inline-flex min-h-8 items-center gap-2 rounded-sm text-start focus-visible:outline-ring"
-            onClick={() => setExpanded(!expanded)}
-          >
-            <ChevronRightIcon
-              aria-hidden="true"
-              className={expanded ? 'size-4 rotate-90' : 'size-4'}
-            />
-            {t(block.titleKey)}
-          </button>
+          {hasCode ? (
+            <button
+              type="button"
+              aria-expanded={expanded}
+              aria-controls={codeId}
+              className="inline-flex min-h-8 items-center gap-2 rounded-sm text-start focus-visible:outline-ring"
+              onClick={() => setExpanded(!expanded)}
+            >
+              <ChevronRightIcon
+                aria-hidden="true"
+                className={expanded ? 'size-4 rotate-90' : 'size-4'}
+              />
+              {t(block.titleKey)}
+            </button>
+          ) : (
+            t(block.titleKey)
+          )}
         </h4>
-        <div className="flex flex-wrap items-center gap-1">
-          <Button
-            size="xs"
-            variant="ghost"
-            onClick={async () => {
-              try {
-                await navigator.clipboard.writeText(block.text);
-                toast.success(t('transcriptions.copied'));
-              } catch {
-                toast.error(t('transcriptions.copy_failed'));
-              }
-            }}
-          >
-            <CopyIcon aria-hidden="true" />
-            {t('transcriptions.copy')}
-          </Button>
-          {block.download && (
+        {hasCode && (
+          <div className="flex flex-wrap items-center gap-1">
             <Button
               size="xs"
-              variant="outline"
-              disabled={saving}
-              aria-busy={saving}
+              variant="ghost"
               onClick={async () => {
-                setSaving(true);
                 try {
-                  const result = await saveLocalFile(
-                    new Blob([block.text], { type: block.download!.type }),
-                    block.download!.file,
-                  );
-                  if (!result.canceled) toast.success(t('nav.saved'));
-                } catch (error) {
-                  toast.error(t('clone.download_failed', { message: describeError(error) }));
-                } finally {
-                  setSaving(false);
+                  await navigator.clipboard.writeText(block.text);
+                  toast.success(t('transcriptions.copied'));
+                } catch {
+                  toast.error(t('transcriptions.copy_failed'));
                 }
               }}
             >
-              <DownloadIcon aria-hidden="true" />
-              {t('clone.download')}
+              <CopyIcon aria-hidden="true" />
+              {t('transcriptions.copy')}
             </Button>
-          )}
-        </div>
+            {block.download && (
+              <Button
+                size="xs"
+                variant="outline"
+                disabled={saving}
+                aria-busy={saving}
+                onClick={async () => {
+                  setSaving(true);
+                  try {
+                    const result = await saveLocalFile(
+                      new Blob([block.text], { type: block.download!.type }),
+                      block.download!.file,
+                    );
+                    if (!result.canceled) toast.success(t('nav.saved'));
+                  } catch (error) {
+                    toast.error(t('clone.download_failed', { message: describeError(error) }));
+                  } finally {
+                    setSaving(false);
+                  }
+                }}
+              >
+                <DownloadIcon aria-hidden="true" />
+                {t('clone.download')}
+              </Button>
+            )}
+          </div>
+        )}
       </div>
       {block.hintKey && <p>{t(block.hintKey, block.hintValues)}</p>}
-      <pre
-        id={codeId}
-        hidden={!expanded}
-        tabIndex={0}
-        aria-labelledby={headingId}
-        role="group"
-        className="max-h-80 overflow-auto rounded-lg bg-muted/40 p-4 text-xs"
-        data-language={block.language}
-      >
-        <code>{block.text}</code>
-      </pre>
+      {block.steps && block.steps.length > 0 && (
+        <ol className="list-decimal space-y-1 ps-5">
+          {block.steps.map((step) => (
+            <li key={step.key}>{t(step.key, step.values)}</li>
+          ))}
+        </ol>
+      )}
+      {hasCode && (
+        <pre
+          id={codeId}
+          hidden={!expanded}
+          tabIndex={0}
+          aria-labelledby={headingId}
+          role="group"
+          className="max-h-80 overflow-auto rounded-lg bg-muted/40 p-4 text-xs"
+          data-language={block.language}
+        >
+          <code>{block.text}</code>
+        </pre>
+      )}
+      {block.notes?.map((note) => (
+        <p key={note.key}>{t(note.key, note.values)}</p>
+      ))}
     </section>
   );
 }
@@ -178,7 +196,7 @@ export function IntegrationDetailPage() {
   const backend = useBackendStatus();
   const setup = integrationSetup(slug ?? '');
   const blocks = useMemo(() => setup?.blocks(backend.baseUrl) ?? null, [setup, backend.baseUrl]);
-  const entry = getIntegrationBySlug(slug ?? '');
+  const entry = directoryEntry(slug ?? '');
   if (!entry || !setup) {
     return (
       <div className="integrations-page">

@@ -58,6 +58,17 @@ _CHANGE_CASES = [
     ("English", "It costs $5.99.", "It costs five dollars, ninety-nine cents."),
     ("English", "$12.34, $56.78, and $9.",
      "twelve dollars, thirty-four cents, fifty-six dollars, seventy-eight cents, and nine dollars."),
+    # A scale word after the amount is read before the unit, not after it
+    # ("five dollars million").
+    ("English", "The deal was worth $5 million.", "The deal was worth five million dollars."),
+    ("English", "They raised $20 billion", "They raised twenty billion dollars"),
+    ("English", "a $1 million prize", "a one million dollars prize"),
+    ("English", "a $3 Trillion economy", "a three Trillion dollars economy"),
+    ("English", "about $250 thousand", "about two hundred and fifty thousand dollars"),
+    ("English", "up to $2.50 million", "up to two point five million dollars"),
+    ("English", "a $5 millionaire", "a five dollars millionaire"),
+    ("English", "worth $5 million dollars", "worth five million dollars"),
+    ("English", "worth $5\nmillion today", "worth five million dollars today"),
     ("English", "rated 3.5 stars", "rated three point five stars"),
     # The written trailing zeros are spoken, not dropped by the float.
     ("English", "version 3.0 ships", "version three point zero ships"),
@@ -130,6 +141,16 @@ _CHANGE_CASES = [
     ("Portuguese", "sai às 22h15", "sai às vinte e duas e quinze"),
     ("Portuguese", "ganhou R$ 1.000.000,00", "ganhou um milhão de reais"),
     ("Portuguese", "ganhou R$ 2.000.000,00", "ganhou dois milhões de reais"),
+    ("Portuguese", "ganhou R$ 5 milhões", "ganhou cinco milhões de reais"),
+    ("Portuguese", "ganhou R$ 1 milhão", "ganhou um milhão de reais"),
+    ("Portuguese", "ganhou R$ 3 bilhões", "ganhou três bilhões de reais"),
+    ("Portuguese", "ganhou R$ 1.500 milhões", "ganhou mil e quinhentos milhões de reais"),
+    ("Portuguese", "custa R$ 2 mil", "custa dois mil reais"),
+    ("Portuguese", "custa R$ 1 mil", "custa mil reais"),
+    ("Portuguese", "custa R$ 2 Mil", "custa dois Mil reais"),
+    ("Portuguese", "ganhou R$ 5 milhões de reais", "ganhou cinco milhões de reais"),
+    ("Portuguese", "custa R$ 10 mil reais", "custa dez mil reais"),
+    ("Portuguese", "ganhou R$ 5\nmilhões", "ganhou cinco milhões de reais"),
     ("pt-BR", "reunião às 14h30", "reunião às catorze e trinta"),
     ("pt-PT", "O orçamento ficou em R$ 1.250,00", "O orçamento ficou em mil duzentos e cinquenta reais"),
     ("French", "il a 42 chats", "il a quarante-deux chats"),
@@ -223,6 +244,16 @@ _CHANGE_CASES = [
 @pytest.mark.parametrize("language,raw,expected", _CHANGE_CASES)
 def test_normalizes(language, raw, expected):
     assert normalize_text(raw, language) == expected
+
+
+@pytest.mark.parametrize(
+    "language,raw",
+    [("English", "a $5 million-year-old fossil"), ("Portuguese", "um R$ 5 milhões-recorde")],
+)
+def test_currency_scale_word_in_a_hyphenated_compound_stays_put(language, raw):
+    # The scale word belongs to the compound, so it is not moved before the unit.
+    out = normalize_text(raw, language)
+    assert "million-year-old" in out or "milhões-recorde" in out
 
 
 def test_unsafe_control_filter_has_exact_boundaries():

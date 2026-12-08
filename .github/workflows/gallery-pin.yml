@@ -1,12 +1,12 @@
 name: Gallery pin
 
-# Fails a PR that moves the omnivoice-gallery submodule backwards or onto a
+# Fails a PR that moves the voicestudio-gallery submodule backwards or onto a
 # commit that is not on the gallery's main — the stale-submodule accident that
 # reverted the pin in #3447 (.github/scripts/gallery_pin.py).
 on:
   pull_request:
     paths:
-      - "omnivoice-gallery"
+      - "voicestudio-gallery"
       - ".gitmodules"
       - ".github/scripts/gallery_pin.py"
       - ".github/workflows/gallery-pin.yml"
@@ -28,14 +28,18 @@ jobs:
           BASE: ${{ github.event.pull_request.base.sha }}
           # The canonical gallery, not whatever .gitmodules says: a PR that
           # repoints the submodule at a fork could otherwise vouch for itself.
-          GALLERY: https://github.com/debpalash/omnivoice-gallery.git
+          GALLERY: https://github.com/debpalash/voicestudio-gallery.git
         run: |
-          url=$(git config -f .gitmodules submodule.omnivoice-gallery.url)
+          url=$(git config -f .gitmodules submodule.voicestudio-gallery.url)
           if [ "$url" != "$GALLERY" ]; then
-            echo "::error file=.gitmodules::omnivoice-gallery must point at $GALLERY, not $url"; exit 1
+            echo "::error file=.gitmodules::voicestudio-gallery must point at $GALLERY, not $url"; exit 1
           fi
-          old=$(git rev-parse "$BASE:omnivoice-gallery")
-          new=$(git rev-parse "HEAD:omnivoice-gallery")
+          # The base may keep the gallery under an older path (it was
+          # omnivoice-gallery), so read the path from the base's .gitmodules.
+          base_path=$(git config --blob "$BASE:.gitmodules" --get-regexp '^submodule\..*\.path$' \
+            | awk '$2 ~ /gallery$/ { print $2; exit }')
+          old=$(git rev-parse "$BASE:${base_path:?the base commit declares no gallery submodule}")
+          new=$(git rev-parse "HEAD:voicestudio-gallery")
           git clone -q --bare --filter=blob:none "$GALLERY" gallery.git
           git -C gallery.git fetch -q origin '+refs/heads/main:refs/remotes/origin/main' 2>/dev/null \
             || git -C gallery.git update-ref refs/remotes/origin/main refs/heads/main

@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "omnivoice"
-version = "0.5.9-beta.12"
+version = "0.5.10"
 description = "VoiceStudio — a private, local-first studio for voice cloning, speech generation, dubbing, transcription, and audiobooks"
 readme = "README.md"
 # Free and open-source under the GNU Affero General Public License v3 (see
@@ -385,7 +385,7 @@ dev = [
 # backlog of the other rules is fixed, never by adding blanket ignores.
 [tool.ruff]
 target-version = "py311"
-extend-exclude = ["research", "vendor", "notebooks", "omnivoice-gallery", "native", "electron", "mobile"]
+extend-exclude = ["research", "vendor", "examples/notebooks", "voicestudio-gallery", "native", "electron", "mobile"]
 
 [tool.ruff.lint]
 # Errors that are bugs at runtime: syntax, undefined names and exports,

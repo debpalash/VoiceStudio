@@ -127,6 +127,53 @@
 }
 
 /*
+ * Choosing a line (in the transcript, the Review panel or by keyboard) lights
+ * it once, and the picture marks the jump. Scripts set data-activated for the
+ * length of the highlight; reduced motion shortens every animation app-wide.
+ */
+/* Docked, the Review panel beside the transcript already shows the checked
+   count; the button stays, as the jump to the next unchecked line. */
+.dub-workspace-layout[data-docked] [data-slot='dub-review-count'] {
+  display: none;
+}
+
+@keyframes dub-line-activate {
+  from {
+    background-color: color-mix(in oklab, var(--primary) 22%, transparent);
+  }
+}
+@keyframes dub-block-activate {
+  from {
+    background-color: color-mix(in oklab, var(--primary) 34%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in oklab, var(--primary) 40%, transparent);
+  }
+}
+@keyframes dub-picture-seek {
+  from {
+    background-color: color-mix(in oklab, var(--primary) 12%, transparent);
+    box-shadow: inset 0 0 0 2px color-mix(in oklab, var(--primary) 85%, transparent);
+  }
+  to {
+    background-color: transparent;
+    box-shadow: inset 0 0 0 2px transparent;
+  }
+}
+[data-dub-row-id][data-activated]:not([data-slot='dub-timing-row']) {
+  animation: dub-line-activate 700ms ease-out;
+}
+[data-slot='dub-timing-row'][data-activated] [data-slot='timing-block'] {
+  animation: dub-block-activate 700ms ease-out;
+}
+[data-slot='dub-monitor-picture'][data-activated]::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  animation: dub-picture-seek 450ms ease-out;
+}
+
+/*
  * Docked (a wide window): each panel fills the space the user gave it. The
  * picture takes what the Preview panel has left after its header and cue bar.
  */

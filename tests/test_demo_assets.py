@@ -140,7 +140,7 @@ def test_status_offline_reads_local_state_only(env, demo_assets):
 
 def test_base_url_env_override(env, monkeypatch, demo_assets):
     assert demo_assets.base_url() == (
-        "https://github.com/debpalash/omnivoice-gallery/releases/download/dub-demo-v1"
+        "https://github.com/debpalash/voicestudio-gallery/releases/download/dub-demo-v1"
     )
     monkeypatch.setenv("OMNIVOICE_DEMO_ASSETS_URL", "http://127.0.0.1:9/demo/")
     assert demo_assets.base_url() == "http://127.0.0.1:9/demo"

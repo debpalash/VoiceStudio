@@ -40,7 +40,10 @@ title and press Enter to jump to it. The search icon (or Ctrl+F, Command+F on
 macOS) opens the transcript search in a slim row above the cue list; Enter and
 Shift+Enter move between matches, and Escape or the icon closes and clears it.
 A modal editor keeps its keyboard focus while it is open. In a narrow pane the
-title and button labels give way to icons. The translator picker and
+title and button labels give way to icons. Undo and redo are icon buttons;
+**Paste Translation** and **Glossary** open from the **More actions** menu, which
+stays lit while either panel is open. While the panels are docked the checked-lines
+count shows in the Review panel only. The translator picker and
 **Translate** float in the transcript's bottom-right corner, above any action
 footer, so they stay in reach while you scroll; the picker opens upward.
 
@@ -451,9 +454,17 @@ scrollbar shows only while the list scrolls. Choosing a
 translator selects it without starting a run; choosing an engine also makes it the app's
 translation engine. Dubbing presents Agent and the active Google, Argos, NLLB
 or API engine as separate translator choices;
-Fast, Autofit and Cinematic remain quality choices for engine translation. The selected agent receives the complete ordered
+Fast, Autofit and Cinematic remain quality choices for engine translation. The selected agent receives the ordered
 dialogue, glossary, dialect and per-segment speech budget as untrusted data, returns a strict
-id-preserving translation, and never receives repository or filesystem write access. Google,
+id-preserving translation, and never receives repository or filesystem write access. A script
+longer than 20 lines goes to the agent in batches of about 20, each with the four lines before it
+(already translated) for continuity, so progress is the lines that are really back: the
+translation dock counts them, shows a percentage and the time left at the pace so far, and lists
+every line as done, in progress or waiting. Before the first batch returns the bar sweeps rather
+than sitting empty, and a note appears only once the agent has printed nothing for 30 seconds.
+If a batch fails, Retry with the same agent, language, instructions and glossary sends only the
+lines that had not come back; a cancelled run starts again from the first line.
+While the dock is on screen the Dubbing footer does not repeat its status and Cancel. Google,
 Argos, NLLB and configured API translators run from the same Translate button. Every translate entry point honors the chosen translator. Agent translations use the same reviewable segment fields and, during generation, reuse the
 bounded measured-speech loop to rewrite only timing misses before rerendering. Timing-fit provenance
 is stored per target language, so every translated track keeps that behavior after language switches
@@ -605,9 +616,7 @@ inside, its start and end times beside it and its length at the end. A silence
 of 0.3 seconds or more shows to scale as a labelled pause, and a line that
 starts before the previous one ends carries an overlap warning. Click a block to
 select the line and seek the preview; double-click it or press Enter to edit its
-text in List view. Opening a line from anywhere else (the preview's **Edit**,
-an issue's fix, a Review line) also returns to List view on that line, since
-blocks have no editor. Drag a block's top or bottom edge to change when the line
+text in List view. Drag a block's top or bottom edge to change when the line
 starts or ends, or its grip to move the whole line; edits stop at the
 neighbouring lines and at the end of the media, and each drag is one undo step.
 The playhead moves through the block being played. The chosen view is
@@ -618,7 +627,7 @@ line. A single operation applies a saved voice, per-segment target
 language reset/override, or deletion to the selection and records one undo step.
 Select all and Clear keep large transcripts manageable while generation is idle.
 
-The resizable Project setup pane groups source, target and casting. A prepared file appears as a compact source row. Automatic cast matching is the default, so its overrides start folded. The source row's settings are one line each with an icon (spoken language, SRT language, background); the dub language is shown only in the Dub into step. Voice chips sit in an even two-column grid instead of requiring horizontal scrolling; preset names that open with an emoji show no second icon. How to cast (drag a chip or press Enter on a speaker) is behind the info button beside Voices, and each speaker is one row with its voice picker. Segment rows show the original text only when it differs from the editable text, retaining source comparison after translation without duplicating every unmodified transcript.
+The resizable Project setup pane groups source, target and casting. A prepared file appears as a compact source row. Automatic cast matching is the default, so its overrides start folded. Each section keeps its main choice in view and folds the rest under Advanced: the dialect, translation style prompt and Merge into sentences under Dub into, and automatic fitting and Voice match under Timing. An Advanced group starts open when one of its options is already in use. The source row's settings are one line each with an icon (spoken language, SRT language, background); the dub language is shown only in the Dub into step. Voice chips sit in an even two-column grid instead of requiring horizontal scrolling; preset names that open with an emoji show no second icon. How to cast (drag a chip or press Enter on a speaker) is behind the info button beside Voices, and each speaker is one row with its voice picker. Segment rows show the original text only when it differs from the editable text, retaining source comparison after translation without duplicating every unmodified transcript.
 
 Below 40rem of workspace width, Dubbing stacks its controls above the editor with controls limited to 40% of the available height. Both regions retain independent scrolling.
 
@@ -991,7 +1000,7 @@ need attention (the transcript notice's problems), lines not translated into the
 target language, and lines not yet checked. Its list starts on the first tile
 with anything in it; choosing a line opens it in the transcript and moves the
 playhead there, and an empty list says so. The starting arrangement follows the
-video's shape, with setup above the cast on the left: a wide video puts the
+video's shape, with the cast above setup on the left: a wide video puts the
 picture across the top with the script below it and Review down the right, a
 tall or square one stands the picture in a column beside the script with Review
 under the script. Opening a
@@ -1006,7 +1015,9 @@ choice replaces an arrangement made by dragging, and none is marked while yours
 is in use. Hovering a panel's header
 tints it; drag the header onto another panel's left, right, top or bottom edge
 to split there, onto its centre to trade places, or onto the window's edge to
-span that side. Escape cancels a drag. Alt+Shift+Arrow moves the focused panel
+span that side. While you drag, the panel dims and the place it would land is
+outlined; on release the panels glide to their new places. Escape cancels a
+drag. Alt+Shift+Arrow moves the focused panel
 to that side of the window. Every divider between panels resizes with the
 pointer or the arrow keys (Shift for bigger steps). The arrangement is saved
 on this device until a Layout choice replaces it. A panel with nothing to show (setup closed,
@@ -1049,9 +1060,9 @@ claim to know its local path.
 
 ### Optional natural narration script
 
-It is one always-visible row at the end of the Text pane: **Merge into sentences** with
-an info tip, a Compare icon (subtitles beside the script) and an on/off switch;
-there is no accordion. Until target text is ready the switch is unavailable and
+It is one row under **Advanced** in the Text pane's Dub into section: **Merge into
+sentences** with an info tip, a Compare icon (subtitles beside the script) and an
+on/off switch. Advanced starts open when the script is on. Until target text is ready the switch is unavailable and
 its tooltip says why. After target text is ready, turning the switch on consolidates subtitle
 fragments into speech blocks without a model call or rewriting words. Blocks
 stop at voice/speaker/delivery changes, pauses of at least 1.2 s, and phrase

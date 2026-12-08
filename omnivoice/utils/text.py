@@ -28,7 +28,10 @@ from typing import List, Optional, Tuple
 
 
 SPLIT_PUNCTUATION = set(".,;:!?。，；：！？")
-CLOSING_MARKS = set("\"'""'）]》》>」】")
+# Curly quotes are written as escapes so an editor cannot flatten them to
+# ASCII quotes again (that once turned part of END_PUNCTUATION into one string).
+# Only the closing ones: an opening quote belongs to the sentence after it.
+CLOSING_MARKS = set("\"'\u201d\u2019）]》>」】")
 
 END_PUNCTUATION = {
     ";",
@@ -43,8 +46,10 @@ END_PUNCTUATION = {
     "}",
     '"',
     "'",
-    """,
-    "'",
+    "\u201c",
+    "\u201d",
+    "\u2018",
+    "\u2019",
     "；",
     "：",
     "，",
@@ -55,8 +60,6 @@ END_PUNCTUATION = {
     "……",
     "）",
     "】",
-    """,
-    "'",
 }
 
 

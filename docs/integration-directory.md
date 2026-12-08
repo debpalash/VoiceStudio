@@ -17,6 +17,40 @@ The sidebar's Integrations entry opens the directory. Each visible detail page o
 | Codex CLI | [Repository](https://github.com/openai/codex) | Simple Icons 15.0.0 OpenAI mark (CC0) on a black tile |
 | VoiceStudio API | [Repository](https://github.com/debpalash/VoiceStudio) | VoiceStudio app icon (`voicestudio.svg`, a copy of `electron/public/favicon.svg`) |
 
+## Connector registry, ranking and the Connect menu
+
+Beyond the hand-written setup panels above, most directory entries are
+**connectors**: declarative rows in
+`electron/src/renderer/src/features/integrations/connectors/` (`coding.ts`,
+`assistants.ts`, `platforms.ts`). Each row names the product, its vendor
+documentation, a bundled logo and a setup shape (an MCP JSON file, an MCP
+remote bridge, a settings-UI walkthrough, an HTTP API or custom code); the
+shared builders in `build.ts` turn it into copyable setup that never contains a
+credential. A connector's name, URL, logo and category win over a catalog row
+with the same slug, and a card appears only when the setup registry can connect
+it. The rules for adding one (verified claim, honest setup shape, real logo,
+slug ownership, no credentials) are in `connectors/README.md`.
+
+Per-batch icon source tables live in
+[`integrations/directory-coding.md`](integrations/directory-coding.md),
+[`integrations/directory-assistants.md`](integrations/directory-assistants.md) and
+[`integrations/directory-platforms.md`](integrations/directory-platforms.md).
+
+**Ranking.** `connectors/priority.ts` lists the top 50 integrations in order.
+The directory shows them first under **Top integrations**, then everything else
+A to Z under **All integrations**. While a search or category filter is active
+the page shows one list that keeps the same order (ranked entries first). Cards
+use `content-visibility: auto`, so a 200-plus entry directory stays smooth.
+
+**Connect menu.** The title bar has a **Connect** split button beside Get Pro.
+Its main part shows the default integration's logo and **Connect {name}** and
+opens that integration's page; the default is Claude until you choose another
+from the chevron's dropdown, and the choice is remembered on this device
+(browser storage; nothing is sent anywhere). The dropdown lists the top ten
+integrations (an entry missing from the directory is skipped) and ends with
+**More integrations**, which opens the full directory. It is keyboard
+accessible, and in narrow windows only the logo shows.
+
 ## Connect coding agents
 
 The Claude Code, Cursor and Codex CLI detail pages include a copyable MCP
@@ -39,7 +73,15 @@ configurations never contain a key: for a remote **https** backend they referenc
 `${env:OMNIVOICE_API_KEY}` in Cursor, `bearer_token_env_var` in Codex, and
 `$OMNIVOICE_API_KEY` in the `curl`/Python snippets). A remote plain-http backend
 gets no key at all, because it would cross the network in clear text; put it
-behind https first (see [API authentication](api-auth.md)). Copying configuration does not prove the client
+behind https first (see [API authentication](api-auth.md)). A client that
+cannot send the key at all (for example Slack, Home Assistant or Rivet) shows
+an explanation instead of a configuration for a backend that needs one; use it
+with VoiceStudio on the same computer. Settings-form walkthroughs follow the
+app language and ask for the API key only when the backend needs it. Hosted
+services that call VoiceStudio from their own cloud need a public HTTPS address
+behind an access point that enforces its own authentication: a plain tunnel or
+proxy on the same computer forwards requests that look local and skip the API
+key. Copying configuration does not prove the client
 is connected; use its MCP tools/status view to confirm the connection.
 
 The schemas follow the official [Claude Code MCP guide](https://code.claude.com/docs/en/mcp),

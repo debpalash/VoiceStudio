@@ -14,7 +14,8 @@ import { Switch } from '@/components/ui/switch';
 import { cn } from '@/lib/utils';
 import { DubInfoTip, DubTip } from './dub-info-tip';
 import { DubInspectorSection } from './dub-inspector';
-import { setDubFitOptions, setDubProduction, type DubSession } from './dub-session';
+import { DubMore } from './dub-more';
+import { dubProjectKey, setDubFitOptions, setDubProduction, type DubSession } from './dub-session';
 
 type Icon = ComponentType<{ className?: string }>;
 type Strategy = 'strict_slot' | 'concise' | 'smart_fit' | 'stretch_video';
@@ -151,35 +152,40 @@ export function DubTimingPanel({ session, locked }: { session: DubSession; locke
               </label>
             );
           })}
-        <div className="flex items-center gap-2 text-xs">
-          <GaugeIcon aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
-          <span id={autoFitId} className="min-w-0 truncate">
-            {t('dub.auto_fit_overflow')}
-          </span>
-          <DubInfoTip text={t('dub.auto_fit_overflow_hint')} />
-          <Switch
-            size="sm"
-            className="ml-auto"
-            aria-labelledby={autoFitId}
-            checked={session.autoFitOverflow === true}
-            disabled={locked}
-            onCheckedChange={(checked) => setDubProduction({ autoFitOverflow: checked })}
-          />
-        </div>
-      </DubInspectorSection>
-      <DubInspectorSection
-        title={t('dub.voice_match')}
-        end={<DubInfoTip text={t('dub.voice_match_title')} />}
-      >
-        <Segmented
-          label={t('dub.voice_match')}
-          items={MATCHES}
-          value={match}
-          name={(value) => t('dub.voice_match_' + value)}
-          hint={(value) => t('dub.voice_match_' + value + '_title')}
-          disabled={locked}
-          onChange={(value) => setDubProduction({ voiceMatch: value })}
-        />
+        <DubMore
+          project={dubProjectKey(session)}
+          open={session.autoFitOverflow === true || match !== 'per_line'}
+        >
+          <div className="flex items-center gap-2 text-xs">
+            <GaugeIcon aria-hidden="true" className="size-3.5 shrink-0 text-muted-foreground" />
+            <span id={autoFitId} className="min-w-0 truncate">
+              {t('dub.auto_fit_overflow')}
+            </span>
+            <DubInfoTip text={t('dub.auto_fit_overflow_hint')} />
+            <Switch
+              size="sm"
+              className="ml-auto"
+              aria-labelledby={autoFitId}
+              checked={session.autoFitOverflow === true}
+              disabled={locked}
+              onCheckedChange={(checked) => setDubProduction({ autoFitOverflow: checked })}
+            />
+          </div>
+          <DubInspectorSection
+            title={t('dub.voice_match')}
+            end={<DubInfoTip text={t('dub.voice_match_title')} />}
+          >
+            <Segmented
+              label={t('dub.voice_match')}
+              items={MATCHES}
+              value={match}
+              name={(value) => t('dub.voice_match_' + value)}
+              hint={(value) => t('dub.voice_match_' + value + '_title')}
+              disabled={locked}
+              onChange={(value) => setDubProduction({ voiceMatch: value })}
+            />
+          </DubInspectorSection>
+        </DubMore>
       </DubInspectorSection>
     </div>
   );

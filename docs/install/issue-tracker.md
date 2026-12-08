@@ -2,9 +2,9 @@
 
 Every known install problem, merged into unique issues and ranked by severity. For help with a failure, start with the [troubleshooting guide](troubleshooting.md). Live discussion is in [#3836](https://github.com/debpalash/VoiceStudio/issues/3836).
 
-This list covers 523 GitHub reports, merged into 59 unique issues. The base inventory was reviewed on 2026-11-06; follow-up reports and linked fixes were reviewed on 2026-11-14. The latest stable release is v0.5.8.
+This list covers 523 GitHub reports, merged into 59 unique issues. The base inventory was reviewed on 2026-11-06; follow-up reports and linked fixes were reviewed on 2026-11-14. The latest stable release is v0.5.9.
 
-Release preparation targets v0.5.9-beta.5. The included fixes below remain `Fixed on main` until the packaged release is validated and published; v0.5.9-beta.2 remains the latest published beta. Unresolved reports retain their existing status.
+Fixes included in v0.5.9 are marked `Fixed in release`. Unresolved reports retain their existing status.
 
 ## How to read this list
 
@@ -20,8 +20,8 @@ Release preparation targets v0.5.9-beta.5. The included fixes below remain `Fixe
 |---|---|
 | Open | No fix yet |
 | Partly fixed | Some failure paths were fixed, but other reports or confirmed paths remain unresolved |
-| Fixed on main | The latest fix merged after v0.5.8 and ships in the next release |
-| Fixed in release | Every linked fix shipped in v0.5.8 or earlier |
+| Fixed on main | The latest fix merged after v0.5.9 and ships in the next release |
+| Fixed in release | Every linked fix shipped in v0.5.9 or earlier |
 | Declined | We chose not to fix it; the Next step column gives the reason |
 | Closed, answered | The owner answered the question; this does not claim a runtime repair or commercial-use certification |
 | Closed, cause unknown | Closed without a confirmed cause, usually because the report had no log |
@@ -55,8 +55,8 @@ Each category has a GitHub label, and every report below carries it.
 |---|---|
 | Open | 5 |
 | Partly fixed | 12 |
-| Fixed on main | 2 |
-| Fixed in release | 36 |
+| Fixed on main | 0 |
+| Fixed in release | 38 |
 | Declined | 1 |
 | Closed, answered | 1 |
 | Closed, cause unknown | 2 |
@@ -96,8 +96,8 @@ Each category has a GitHub label, and every report below carries it.
 | 29 | `INST-UPD-001` | P1 | App will not start after an update | Fixed in release | [#1754](https://github.com/debpalash/VoiceStudio/pull/1754) |  |  | 1 |
 | 30 | `INST-MAC-002` | P1 | Intel Macs cannot install torch for the local backend | Declined |  | Intel Macs run the app with a remote backend, as [macos.md](macos.md) explains. | [`UNSUPPORTED_PLATFORM`](troubleshooting.md#unsupported_platform) | 5 |
 | 31 | `INST-UPD-003` | P1 | macOS Restart to update reports a missing updater IPC handler and an unreachable backend | Partly fixed | [#4098](https://github.com/debpalash/VoiceStudio/pull/4098) | Available in v0.5.9-beta.2: updater IPC remains registered while live windows await shutdown ([#4098](https://github.com/debpalash/VoiceStudio/pull/4098)). The original [#4092](https://github.com/debpalash/VoiceStudio/issues/4092) backend failure remains unresolved; obtain source/target versions and main/backend logs before assigning its cause. |  | 1 |
-| 32 | `INST-MODEL-004` | P1 | Malformed model-install status crashes the whole interface | Fixed on main | [#4106](https://github.com/debpalash/VoiceStudio/pull/4106) | Included in v0.5.9-beta.3 preparation: invalid responses show a query error and preserve the last valid download state; no completed install is inferred. | [Downloading models](../downloading-models.md) | 1 |
-| 33 | `INST-NET-003` | P1 | Android model downloads wait indefinitely behind an active VPN | Fixed on main | [#4140](https://github.com/debpalash/VoiceStudio/pull/4140) | Included in v0.5.9-beta.3 preparation: default-route Wi-Fi policy, VPN-compatible scheduler constraints and stale queued-policy migration preserve partials and paused intents for [#4139](https://github.com/debpalash/VoiceStudio/issues/4139). SDK regressions cover the software paths; the original Android 16 handset still needs release validation. | [Mobile models](../mobile.md) | 1 |
+| 32 | `INST-MODEL-004` | P1 | Malformed model-install status crashes the whole interface | Fixed in release | [#4106](https://github.com/debpalash/VoiceStudio/pull/4106) | Included in v0.5.9-beta.3 preparation: invalid responses show a query error and preserve the last valid download state; no completed install is inferred. | [Downloading models](../downloading-models.md) | 1 |
+| 33 | `INST-NET-003` | P1 | Android model downloads wait indefinitely behind an active VPN | Fixed in release | [#4140](https://github.com/debpalash/VoiceStudio/pull/4140) | Included in v0.5.9-beta.3 preparation: default-route Wi-Fi policy, VPN-compatible scheduler constraints and stale queued-policy migration preserve partials and paused intents for [#4139](https://github.com/debpalash/VoiceStudio/issues/4139). SDK regressions cover the software paths; the original Android 16 handset still needs release validation. | [Mobile models](../mobile.md) | 1 |
 | 34 | `INST-ENG-005` | P1 | VoxCPM2 installation fails without a recorded error or failing step | Open |  | Obtain the original install step/error log, exact build, host and device for [#4150](https://github.com/debpalash/VoiceStudio/issues/4150). [#3792](https://github.com/debpalash/VoiceStudio/pull/3792) changes model-load GPU fallback, not a proven fix for this installation report. | [VoxCPM2 guide](../engines/voxcpm2.md) | 1 |
 | 35 | `INST-SRC-001` | P2 | Running from source: Python environment missing or incomplete | Partly fixed | [#2602](https://github.com/debpalash/VoiceStudio/pull/2602) | [#4118](https://github.com/debpalash/VoiceStudio/issues/4118) currently shows a missing own-package import in an unmanaged v0.5.7 Windows source environment. Await successful `bun run setup:api` output and a fresh Retry result. The saved November 5 native crash is separate evidence, not a reproduced current crash. | [`SOURCE_ENV_INCOMPLETE`](troubleshooting.md#source_env_incomplete) | 13 |
 | 36 | `INST-AMD-004` | P2 | Windows ROCm: remaining engine parity gaps | Partly fixed | [#3045](https://github.com/debpalash/VoiceStudio/pull/3045), [#3712](https://github.com/debpalash/VoiceStudio/pull/3712), [#3734](https://github.com/debpalash/VoiceStudio/pull/3734) | Preserve the remaining engine scope in [#2468](https://github.com/debpalash/VoiceStudio/issues/2468). Qualified opt-in RDNA 2 paths and experimental gfx1010 support shipped in v0.5.8; gfx1011/gfx1012 and untested engines are not qualified. [#3486](https://github.com/debpalash/VoiceStudio/pull/3486) closed unmerged and is not a pending CLA gate. | [windows-rocm.md](windows-rocm.md) | 2 |

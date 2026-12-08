@@ -125,6 +125,7 @@ it('does not leak credentials or turn unrelated directory cards into connectors'
 
 import en from '../../i18n/locales/en.json';
 import { INTEGRATION_SETUPS, integrationSetup } from './setup-registry';
+import { directoryEntry } from './directory';
 it('exports Codex CLI as a config.toml Streamable HTTP server table', () => {
   const codex = mcpSetup('codex-cli', 'http://127.0.0.1:3912');
   expect(codex?.file).toBe('~/.codex/config.toml');
@@ -148,7 +149,7 @@ function lookup(key: string) {
 it('backs every "Works with VoiceStudio" entry with a real catalog route, blocks and strings', () => {
   const base = 'http://127.0.0.1:3912';
   for (const [slug, setup] of Object.entries(INTEGRATION_SETUPS)) {
-    expect(getIntegrationBySlug(slug), slug).toBeDefined();
+    expect(directoryEntry(slug), slug).toBeDefined();
     const blocks = setup.blocks(base);
     // A connector offers copyable blocks, an interactive panel, or both.
     expect((blocks?.length ?? 0) > 0 || Boolean(setup.panel), slug).toBe(true);
@@ -168,7 +169,7 @@ it('backs every "Works with VoiceStudio" entry with a real catalog route, blocks
       if (slug !== 'openai-agents')
         for (const block of setup.blocks(url) ?? [])
           expect(block.text, block.id).not.toMatch(/^\s*(#|\/\/)/m);
-  expect(integrationSetup('zapier')).toBeUndefined();
+  expect(integrationSetup('ifttt')).toBeUndefined();
   expect(integrationSetup('constructor')).toBeUndefined();
 });
 it('gives the API and container cards runnable snippets for the right endpoints and images', () => {
@@ -338,7 +339,7 @@ it('reads the Agents SDK key only for a remote https backend', () => {
 
 it('shows an official bundled logo, never the generic placeholder, on every visible integration', () => {
   for (const slug of Object.keys(INTEGRATION_SETUPS)) {
-    const entry = getIntegrationBySlug(slug);
+    const entry = directoryEntry(slug);
     expect(entry, slug).toBeTruthy();
     expect(entry!.logoUrl, slug).not.toBe(genericLogo);
   }

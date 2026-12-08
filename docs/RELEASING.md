@@ -76,7 +76,9 @@ Tauri release can be audited. The Tauri release workflow has been removed; every
 new version ships through `electron-release.yml`. `TAURI_SUNSET_TAG` must continue to identify v0.5.3 so Electron releases
 can copy the final signed `latest.json` and `latest-user.json` feeds unchanged.
 Those feeds must always point to immutable v0.5.3 Tauri assets; old Tauri clients
-must never receive an Electron installer.
+must never receive an Electron installer. A repository that has no v0.5.3
+release (a fork, for example) has no Tauri clients reading its feeds, so the
+copy step logs a notice and skips.
 
 ## Versioning
 
@@ -215,6 +217,13 @@ from `main` with `release_tag=vX.Y.Z`. Every build still checks out the exact ta
 only the workflow definition comes from `main`.
 
 ## Publish
+
+Only on the owner's decision, `phones_later=true` stages a release: desktop
+publishes first and dispatches Docker, and the phone build is skipped. Then
+dispatch `mobile-release.yml` with `release_ref=vX.Y.Z` and upload its APK, AAB
+and unsigned IPA to the same release as `VoiceStudio-X.Y.Z-android.apk`,
+`-android.aab` and `-ios-unsigned.ipa`. Then run the Android repository
+update. The release is not complete until the phone files are attached.
 
 Dispatch `electron-release.yml` for the exact tag with `publish=true`. Signing
 and notarization are required by default. The owner may explicitly set

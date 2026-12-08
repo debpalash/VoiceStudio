@@ -37,7 +37,7 @@ private func gallerySeed() throws -> Data { try Data(contentsOf: repository.appe
     let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
     defer { try? FileManager.default.removeItem(at: root) }
     let seed = try gallerySeed()
-    let unsafe = Data(String(decoding: seed,as: UTF8.self).replacingOccurrences(of: "https://github.com/debpalash/omnivoice-gallery/releases",with: "http://127.0.0.1/releases").utf8)
+    let unsafe = Data(String(decoding: seed,as: UTF8.self).replacingOccurrences(of: "https://github.com/debpalash/voicestudio-gallery/releases",with: "http://127.0.0.1/releases").utf8)
     #expect(throws: (any Error).self) { try CommunityCatalogue.decode(unsafe) }
     let transport = GalleryTransport([HTTPReply(data: Data(),status: 302,headers: ["Location":"https://untrusted.example/voice"] )])
     let client = try CommunityGallery(root: root,transport: transport)
@@ -49,7 +49,7 @@ private func gallerySeed() throws -> Data { try Data(contentsOf: repository.appe
     defer { try? FileManager.default.removeItem(at: root) }
     let wave = try LocalAudio(samples: Array(repeating: Float(0.2),count: 4800),sampleRate: 24000).markSynthetic()
     let hash = SHA256.hash(data: wave).map { String(format: "%02x",$0) }.joined()
-    let item = GalleryEntry(id: "test",type: "voice",name: "Test",language: "English",author: "creator",license: "CC-BY-4.0",instruct: nil,sample_script: nil,audio: GalleryRecording(url: "https://github.com/debpalash/omnivoice-gallery/releases/download/voices-v1/test.wav",sha256: hash,ref_text: "Actual reference words"))
+    let item = GalleryEntry(id: "test",type: "voice",name: "Test",language: "English",author: "creator",license: "CC-BY-4.0",instruct: nil,sample_script: nil,audio: GalleryRecording(url: "https://github.com/debpalash/voicestudio-gallery/releases/download/voices-v1/test.wav",sha256: hash,ref_text: "Actual reference words"))
     let transport = GalleryTransport([HTTPReply(data: Data("bad".utf8)),HTTPReply(data: wave),HTTPReply(data: wave)])
     let client = try CommunityGallery(root: root,transport: transport)
     await #expect(throws: (any Error).self) { try await client.recording(item) }
