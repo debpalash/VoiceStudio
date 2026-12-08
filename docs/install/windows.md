@@ -14,6 +14,15 @@ app (MSI installers) is no longer maintained; if you still run it, follow the
 Python, FFmpeg, and model weights are bootstrapped by the app itself on first
 launch; no toolchain is needed for the installer.
 
+## Microsoft Store
+
+VoiceStudio is on the [Microsoft Store](https://apps.microsoft.com/detail/9PDMFM4FG106)
+(Store ID `9PDMFM4FG106`; on Windows, open it directly with
+`ms-windows-store://pdp/?productid=9PDMFM4FG106`). Microsoft signs the Store
+package, and Store installations update through the Store. Stable releases reach
+the Store after Microsoft's certification, so they can arrive later than the
+GitHub installer; betas are GitHub-only.
+
 Windows installers are being moved to free SignPath Foundation code signing; the
 release notes' **Download** table says whether your download is signed.
 See the [code signing policy](../code-signing-policy.md). It signs the installer,
