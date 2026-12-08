@@ -2200,17 +2200,19 @@ def _compile_thread_abandoned() -> bool:
 
 
 def _compile_thread_abandoned_error() -> CompiledInferenceAbandoned:
-    return CompiledInferenceAbandoned(
-        "An earlier generation ran past its time limit and could not be "
-        "stopped, so it is still running on the model and nothing else can "
-        "use the model until it finishes. Wait for it to finish, or restart "
-        "the backend (Settings → Logs → Restart backend), then try again."
-    )
+    from core.failure import COMPILED_INFERENCE_ABANDONED_MESSAGE
+
+    return CompiledInferenceAbandoned(COMPILED_INFERENCE_ABANDONED_MESSAGE)
 
 
 def _mark_compile_thread_abandoned(cf: Future) -> None:
     global _compiled_abandoned_future
     with _compiled_abandoned_lock:
+        # A render that already ended holds nothing. Publishing it anyway could
+        # replace a NEWER abandoned render's marker, and its own done-callback
+        # would then clear that marker while the newer render still runs.
+        if cf.done():
+            return
         _compiled_abandoned_future = cf
 
     def _clear(done: Future) -> None:

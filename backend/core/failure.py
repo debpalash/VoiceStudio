@@ -111,6 +111,32 @@ REFERENCE_TRANSCRIPT_REQUIRED_MESSAGE = (
     "Catalogue so the clip can be transcribed automatically."
 )
 
+# The compile thread is still running a generate whose caller gave up on it
+# (#4705). VoiceStudio-owned text, shared by the exception, the streamed error
+# frame and the classic 503, so no surface has to copy an exception message.
+COMPILED_INFERENCE_ABANDONED_MESSAGE = (
+    "An earlier generation ran past its time limit and could not be "
+    "stopped, so it is still running on the model and nothing else can "
+    "use the model until it finishes. Wait for it to finish, or restart "
+    "the backend (Settings → Logs → Restart backend), then try again."
+)
+
+
+def is_compiled_inference_abandoned(error: object) -> bool:
+    """True when ``error`` (or its cause chain) is ``CompiledInferenceAbandoned``.
+
+    Matched by class name: ``services.model_manager`` can be imported under two
+    module names, which makes two distinct class objects (see main.py's
+    shutdown handler). Never raises.
+    """
+    seen: set[int] = set()
+    while isinstance(error, BaseException) and id(error) not in seen:
+        seen.add(id(error))
+        if type(error).__name__ == "CompiledInferenceAbandoned":
+            return True
+        error = error.__cause__ or error.__context__
+    return False
+
 
 class ReferenceTranscriptRequiredError(ValueError):
     """The selected engine cannot clone from a reference clip without its transcript.

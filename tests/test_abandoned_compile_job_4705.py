@@ -38,13 +38,45 @@ class _BlockingModel:
 
     def __init__(self):
         self.release = threading.Event()
+        self.started = threading.Event()
         self.calls = 0
 
     def generate(self, *args, **kwargs):
         self.calls += 1
         if self.calls == 1:
+            self.started.set()
             self.release.wait(30)
         return ["audio"]
+
+
+class _SubmitProbe:
+    """The compile executor, plus an Event per ``submit`` that has returned:
+    once ``queued[n]`` is set, job ``n`` is really in the compile queue."""
+
+    def __init__(self, inner):
+        self._inner = inner
+        self._lock = threading.Lock()
+        self._count = 0
+        self.queued = [threading.Event() for _ in range(4)]
+
+    def submit(self, fn, *args, **kwargs):
+        fut = self._inner.submit(fn, *args, **kwargs)
+        with self._lock:
+            n, self._count = self._count, self._count + 1
+        if n < len(self.queued):
+            self.queued[n].set()
+        return fut
+
+
+def _install_probed(mm, monkeypatch, model) -> _SubmitProbe:
+    probe = _SubmitProbe(mm._get_compiled_inference_executor())
+    monkeypatch.setattr(mm, "_get_compiled_inference_executor", lambda: probe)
+    mm._install_compile_thread_affinity(model)
+    return probe
+
+
+async def _until(event: threading.Event, what: str) -> None:
+    assert await asyncio.to_thread(event.wait, 10), what
 
 
 def _abandoned_error(mm):
@@ -90,17 +122,19 @@ def test_abandoned_render_fails_the_next_one_fast_then_clears(mm):
         pool.shutdown(wait=True)
 
 
-def test_a_render_queued_behind_the_abandoned_one_leaves_promptly(mm):
+def test_a_render_queued_behind_the_abandoned_one_leaves_promptly(mm, monkeypatch):
     model = _BlockingModel()
-    mm._install_compile_thread_affinity(model)
+    probe = _install_probed(mm, monkeypatch, model)
     pool = ThreadPoolExecutor(max_workers=4)
 
     async def scenario():
-        first = asyncio.ensure_future(_guarded(mm, pool, model, timeout=1.0))
-        await asyncio.sleep(0.2)
+        first = asyncio.ensure_future(_guarded(mm, pool, model, timeout=2.0))
+        await _until(model.started, "the first render never started")
         # Queued behind job 1 before it was abandoned; its budget would
         # otherwise run out while it never started.
         second = asyncio.ensure_future(_guarded(mm, pool, model, timeout=5.0))
+        await _until(probe.queued[1], "the second render never queued")
+        assert not first.done(), "precondition: queued before job 1 was abandoned"
         with pytest.raises(mm.GpuJobTimeoutError):
             await first
         t0 = time.monotonic()
@@ -115,9 +149,10 @@ def test_a_render_queued_behind_the_abandoned_one_leaves_promptly(mm):
         pool.shutdown(wait=True)
 
 
-def test_queue_wait_behind_a_healthy_render_is_not_charged_to_the_budget(mm):
+def test_queue_wait_behind_a_healthy_render_is_not_charged_to_the_budget(mm, monkeypatch):
     """A queued job's clock starts when its render starts, not when queued."""
     gate = threading.Event()
+    started = threading.Event()
 
     class _Model:
         def __init__(self):
@@ -126,21 +161,26 @@ def test_queue_wait_behind_a_healthy_render_is_not_charged_to_the_budget(mm):
         def generate(self, *a, **k):
             self.calls += 1
             if self.calls == 1:
+                started.set()
                 gate.wait(30)
                 return ["first"]
             return ["second"]
 
     model = _Model()
-    mm._install_compile_thread_affinity(model)
+    probe = _install_probed(mm, monkeypatch, model)
     pool = ThreadPoolExecutor(max_workers=4)
 
     async def scenario():
         # Job 1 is healthy and well inside its budget; job 2 waits behind it
         # for longer than job 2's own budget.
         first = asyncio.ensure_future(_guarded(mm, pool, model, timeout=10.0))
-        await asyncio.sleep(0.2)
+        await _until(started, "the first render never started")
         second = asyncio.ensure_future(_guarded(mm, pool, model, timeout=1.0))
+        await _until(probe.queued[1], "the second render never queued")
+        # The measured quantity, not an ordering device: job 2 now sits in the
+        # compile queue for longer than its whole 1s budget.
         await asyncio.sleep(1.8)
+        assert not second.done(), "a healthy queue wait was charged as a timeout"
         gate.set()
         assert await first == ["first"]
         assert await second == ["second"]
@@ -150,6 +190,27 @@ def test_queue_wait_behind_a_healthy_render_is_not_charged_to_the_budget(mm):
     finally:
         gate.set()
         pool.shutdown(wait=True)
+
+
+def test_a_finished_render_cannot_replace_a_newer_abandonment_marker(mm):
+    """A caller preempted after its render ended must not overwrite (and then,
+    through its own done-callback, clear) the marker of a newer abandoned
+    render that still holds the compile thread."""
+    from concurrent.futures import Future
+
+    newer = Future()
+    assert newer.set_running_or_notify_cancel()
+    mm._mark_compile_thread_abandoned(newer)
+
+    stale = Future()
+    stale.set_running_or_notify_cancel()
+    stale.set_result(["audio"])
+    mm._mark_compile_thread_abandoned(stale)
+
+    assert mm._compiled_abandoned_future is newer
+    assert mm._compile_thread_abandoned()
+    newer.set_result(["audio"])
+    assert mm._compiled_abandoned_future is None
 
 
 def test_an_abandoned_sidecar_render_frees_the_sidecar_at_once(monkeypatch):

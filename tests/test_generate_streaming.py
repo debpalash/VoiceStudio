@@ -452,6 +452,65 @@ def test_stream_execution_timeout_is_not_reported_as_capacity_busy(
     assert events[-1][0]["code"] != "generation_busy"
 
 
+def _engine_held_by_abandoned_render():
+    from services.model_manager import CompiledInferenceAbandoned
+
+    return _make_deterministic_engine(
+        fail_on_call=1, fail_exception=CompiledInferenceAbandoned,
+        fail_message="private text the response must not copy",
+    )
+
+
+def test_stream_held_by_abandoned_render_says_wait_or_restart(
+    client, monkeypatch, no_omnivoice_model,
+):
+    """#4705: the streamed frame keeps the owned wait/restart remedy instead of
+    "check the selected engine", which retrying cannot fix."""
+    from core.failure import COMPILED_INFERENCE_ABANDONED_MESSAGE
+
+    monkeypatch.setitem(_tts_mod()._REGISTRY, "stream-fake", _engine_held_by_abandoned_render())
+    events = _stream_events(client, {"text": "Hello there.", "engine": "stream-fake"})
+
+    err = events[-1][0]
+    assert err["type"] == "error"
+    assert err["code"] == "generation_occupied"
+    assert err["detail"] == COMPILED_INFERENCE_ABANDONED_MESSAGE
+    assert err["retryable"] is True
+    assert "private text" not in repr(err)
+
+
+def test_classic_generate_held_by_abandoned_render_is_a_retryable_503(
+    client, monkeypatch, no_omnivoice_model,
+):
+    from core.failure import COMPILED_INFERENCE_ABANDONED_MESSAGE
+
+    monkeypatch.setitem(_tts_mod()._REGISTRY, "stream-fake", _engine_held_by_abandoned_render())
+    res = client.post("/generate", data={"text": "Hello.", "engine": "stream-fake"})
+
+    assert res.status_code == 503, res.text
+    assert res.json()["detail"] == COMPILED_INFERENCE_ABANDONED_MESSAGE
+    assert "private text" not in res.text
+    assert res.headers.get("retry-after") == "30"
+    assert res.headers.get("x-omnivoice-retryable") == "true"
+
+
+def test_wrapped_abandoned_render_still_maps_to_the_owned_remedy():
+    """Any stream that reports through stream_generation_failure (dub too)."""
+    from core.failure import COMPILED_INFERENCE_ABANDONED_MESSAGE
+    from core.public_errors import stream_generation_failure
+    from services.model_manager import CompiledInferenceAbandoned
+
+    try:
+        try:
+            raise CompiledInferenceAbandoned("x")
+        except CompiledInferenceAbandoned as inner:
+            raise RuntimeError("wrapper") from inner
+    except RuntimeError as outer:
+        payload = stream_generation_failure(outer)
+    assert payload["code"] == "generation_occupied"
+    assert payload["detail"] == COMPILED_INFERENCE_ABANDONED_MESSAGE
+
+
 @pytest.mark.parametrize("device,expect_cpu_copy", [("cpu", True), ("cuda", False)])
 def test_stream_timeout_names_the_cpu_remedy_only_on_cpu(
     client, monkeypatch, no_omnivoice_model, device, expect_cpu_copy,
