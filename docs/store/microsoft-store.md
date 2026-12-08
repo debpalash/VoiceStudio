@@ -1,6 +1,8 @@
 # Microsoft Store publishing
 
-Partner Center product `9PDMFM4FG106` is the packaged VoiceStudio listing.
+Partner Center product `9PDMFM4FG106` is the packaged VoiceStudio listing:
+[apps.microsoft.com/detail/9PDMFM4FG106](https://apps.microsoft.com/detail/9PDMFM4FG106)
+(Store deep link `ms-windows-store://pdp/?productid=9PDMFM4FG106`).
 After a stable GitHub release is published, `windows-store-msix.yml` downloads the
 versioned Electron installers, checks their SHA-256 hashes and wraps their
 payloads in a Store-managed MSIX bundle. The Store receives x64 and, when

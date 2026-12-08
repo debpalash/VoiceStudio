@@ -8,7 +8,7 @@ metadata and the backend fallback mirror it.
 
 ## [Unreleased]
 
-## [0.5.11] — 2026-12-08
+## [0.5.11] — 2026-12-09
 
 VoiceStudio is back home at [github.com/debpalash/VoiceStudio](https://github.com/debpalash/VoiceStudio). This release switches future update checks to the restored repository.
 

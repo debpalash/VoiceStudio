@@ -213,6 +213,8 @@ Giao diện ứng dụng chạy được trên máy Mac Intel; hãy kết nối 
 
 **Ổn định · x64**<br />Windows 10/11 x64 · NVIDIA CUDA · AMD ROCm (tùy chọn) · CPU.
 
+<a href="https://apps.microsoft.com/detail/9PDMFM4FG106"><img src="https://img.shields.io/badge/Microsoft%20Store-27272a?style=flat-square&amp;logo=microsoft&amp;logoColor=ffffff" alt="Microsoft Store" height="20" /></a>
+
 ```powershell
 irm https://voicestudio.sh/install.ps1 | iex
 ```
