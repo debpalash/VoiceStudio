@@ -197,12 +197,22 @@ def test_linear_time_performance_on_large_document():
     from services.pronunciation import apply_pronunciation
 
     rows = [_row(f"word{i}", f"spoken{i}", preceded_by="prev", followed_by="next") for i in range(100)]
-    text = ("prev word0 next filler text " * 2000).strip()
-    t0 = time.perf_counter()
-    out = apply_pronunciation(text, rows, "en")
-    elapsed = time.perf_counter() - t0
-    assert "prev spoken0 next" in out
-    assert elapsed < 0.5, f"Contextual substitution too slow: {elapsed:.3f}s"
+
+    def best_time(repeats: int) -> float:
+        text = ("prev word0 next filler text " * repeats).strip()
+        best = float("inf")
+        for _ in range(3):
+            t0 = time.perf_counter()
+            out = apply_pronunciation(text, rows, "en")
+            best = min(best, time.perf_counter() - t0)
+        assert "prev spoken0 next" in out
+        return best
+
+    best_time(50)  # warm the lazy imports and pattern caches
+    small, large = best_time(1000), best_time(4000)
+    # Linear work grows about 4x for 4x the text; a quadratic matcher grows
+    # about 16x. Absolute limits are flaky on shared CI runners, the ratio is not.
+    assert large / small < 8, f"Contextual substitution scales super-linearly: {small:.3f}s -> {large:.3f}s"
 
 
 def test_malformed_context_logs_warning_and_degrades_safely(caplog):
