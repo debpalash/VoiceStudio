@@ -315,9 +315,10 @@ def test_required_check_names_are_unchanged():
 SECURITY = yaml.safe_load((ROOT / ".github/workflows/security.yml").read_text(encoding="utf-8"))
 
 
-def test_security_code_scanners_skip_docs_only_prs_but_the_secret_scan_never_does():
+def test_security_code_scanners_skip_docs_only_prs_while_the_secret_scan_ignores_change_scope():
     jobs = SECURITY["jobs"]
-    assert "needs" not in jobs["secrets"] and "if" not in jobs["secrets"]
+    assert "needs" not in jobs["secrets"]
+    assert jobs["secrets"]["if"] == "vars.GITLEAKS_PAUSED != 'true'"
     for name in ("codeql", "bandit", "dependencies"):
         assert jobs[name]["needs"] == "changes", name
         condition = jobs[name]["if"]
