@@ -8,28 +8,55 @@ These tests drive the real runner with a fake uv script.
 
 from __future__ import annotations
 
+import importlib
 import json
 import os
 import sys
+import threading
 import time
-from pathlib import Path
 
 import pytest
 
-from services import sidecar_install as si
+si = None  # resolved per test by `_live_module`
+
+
+@pytest.fixture(autouse=True)
+def _live_module():
+    """Bind ``si`` to the LIVE ``services.sidecar_install`` at run time.
+
+    Other suites purge ``sys.modules["services"]`` for DB isolation, so a
+    module imported at collection time can be a stale copy; patching it
+    would not reach the code under test (see tests/test_sidecar_install.py).
+    """
+    global si
+    si = importlib.import_module("services.sidecar_install")
 
 FAKE_UV = r'''
 import json, os, sys, time
 runs = os.environ["FAKE_UV_RUNS"]
 with open(runs, "a", encoding="utf-8") as f:
-    f.write(json.dumps({"index": os.environ.get("UV_INDEX_URL")}) + "\n")
+    f.write(json.dumps({"index": os.environ.get("UV_INDEX_URL"),
+                        "uv_index": os.environ.get("UV_INDEX"),
+                        "extra": os.environ.get("UV_EXTRA_INDEX_URL")}) + "\n")
 attempt = sum(1 for _ in open(runs, encoding="utf-8"))
 mode = os.environ["FAKE_UV_MODE"]
 if mode == "stall-then-ok" and attempt > 1:
     mode = "ok"
 if mode in ("stall", "stall-then-ok"):
+    # uv streams the wheel into a `.tmp*` folder at the cache root and keeps
+    # the member it is unpacking open; a stalled link leaves it not growing.
     print("Downloading nvidia-cudnn-cu12 (634.0MiB)", flush=True)
-    time.sleep(60)
+    tmp = os.path.join(os.environ["UV_CACHE_DIR"], ".tmpSTALL")
+    os.makedirs(tmp, exist_ok=True)
+    with open(os.path.join(tmp, "libcudnn.so"), "ab") as f:
+        f.write(b"x")
+        f.flush()
+        time.sleep(60)
+elif mode == "unnamed":
+    # uv's buffered fallback downloads into an unnamed temporary file:
+    # nothing in the cache shows its progress.
+    print("Downloading torch (2.3GiB)", flush=True)
+    time.sleep(1.5)
 elif mode == "chatty":
     for i in range(15):
         print(f"Resolved {i} packages", flush=True)
@@ -62,7 +89,9 @@ def fake_uv(tmp_path, monkeypatch):
     runs = tmp_path / "runs.jsonl"
 
     def run(mode: str, **extra_env: str):
-        env = {k: v for k, v in os.environ.items() if k not in ("UV_INDEX_URL", "UV_DEFAULT_INDEX")}
+        env = {k: v for k, v in os.environ.items()
+               if k not in ("UV_INDEX_URL", "UV_DEFAULT_INDEX", "UV_INDEX", "UV_EXTRA_INDEX_URL",
+                            "UV_FIND_LINKS")}
         env.update(FAKE_UV_MODE=mode, FAKE_UV_RUNS=str(runs), UV_CACHE_DIR=str(cache), **extra_env)
         argv = [sys.executable, str(script), "pip", "install",
                 "--extra-index-url", "https://download.pytorch.org/whl/cu128"]
@@ -80,6 +109,7 @@ def fake_uv(tmp_path, monkeypatch):
         return [json.loads(line) for line in runs.read_text(encoding="utf-8").splitlines()]
 
     run.attempts = attempts
+    run.cache = cache
     return run
 
 
@@ -120,6 +150,57 @@ def test_a_progressing_install_is_never_killed(fake_uv, mode):
     assert len(fake_uv.attempts()) == 1
     assert elapsed > si._UV_STALL_WINDOW_S
     assert not any("stalled" in line for line in job["log"])
+
+
+def test_another_installs_download_does_not_hide_a_stall(fake_uv):
+    """A concurrent engine install grows its own entry in the shared cache (#4714)."""
+    stop = threading.Event()
+
+    def other_install() -> None:
+        other = fake_uv.cache / ".tmpOTHER"
+        other.mkdir(exist_ok=True)
+        with open(other / "torch.whl", "ab") as f:
+            while not stop.is_set():
+                f.write(b"y" * 256 * 1024)
+                f.flush()
+                time.sleep(0.05)
+
+    writer = threading.Thread(target=other_install, daemon=True)
+    writer.start()
+    try:
+        with pytest.raises(si._StepError, match="stalled twice"):
+            fake_uv("stall")
+    finally:
+        stop.set()
+        writer.join(5)
+    assert len(fake_uv.attempts()) == 2
+
+
+def test_an_unobservable_download_is_never_killed(fake_uv):
+    """uv's buffered fallback leaves no in-flight entry to measure: leave it to the timeout."""
+    rc, job, elapsed = fake_uv("unnamed")
+    assert rc == 0
+    assert len(fake_uv.attempts()) == 1
+    assert elapsed > si._UV_STALL_WINDOW_S
+    assert not any("stalled" in line for line in job["log"])
+
+
+def test_stall_retry_drops_every_index_variable_naming_the_mirror(fake_uv):
+    mirror = "https://mirror.example/simple"
+    with pytest.raises(si._StepError):
+        fake_uv("stall", UV_INDEX_URL=mirror, UV_INDEX=f"mirror={mirror} https://download.pytorch.org/whl/cu128",
+                UV_EXTRA_INDEX_URL=mirror)
+    retried = fake_uv.attempts()[1]
+    assert retried == {"index": None, "uv_index": "https://download.pytorch.org/whl/cu128", "extra": None}
+    retry = si._env_without_host(
+        {"UV_INDEX_URL": mirror, "UV_INDEX": f"mirror={mirror} https://download.pytorch.org/whl/cu128",
+         "UV_EXTRA_INDEX_URL": mirror, "UV_FIND_LINKS": f"{mirror}/links,/local/wheels", "PATH": "p"},
+        "mirror.example",
+    )
+    assert retry == {"UV_INDEX": "https://download.pytorch.org/whl/cu128",
+                     "UV_FIND_LINKS": "/local/wheels", "PATH": "p"}
+    # The retry no longer reports (or uses) the stalled mirror.
+    assert "mirror.example" not in " ".join(si._index_hosts([], retry))
 
 
 def test_index_hosts_follow_uv_priority_and_drop_credentials():

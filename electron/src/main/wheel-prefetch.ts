@@ -60,8 +60,23 @@ export const PREFETCH_SLOW_WINDOW_MS = 60_000;
 
 /** Raised when a download receives no bytes for the stall window. */
 export class DownloadStalledError extends Error {
-  constructor(host: string, seconds: number) {
-    super(`No data from ${host} for ${seconds} s`);
+  constructor(host: string, seconds: number, message = `No data from ${host} for ${seconds} s`) {
+    super(message);
+  }
+}
+
+/**
+ * Raised when the last candidate source stays below the throughput floor: a
+ * trickle resets the idle timer, so without it a crawling link would hold
+ * setup for hours instead of handing the wheel to uv (#4712).
+ */
+export class DownloadTooSlowError extends DownloadStalledError {
+  constructor(host: string, seconds: number, minBytesPerSecond: number) {
+    super(
+      host,
+      seconds,
+      `${host} delivered under ${Math.round(minBytesPerSecond / 1024)} KB/s for ${seconds} s`,
+    );
   }
 }
 const PROGRESS_INTERVAL_MS = 500;
@@ -226,7 +241,7 @@ export class RangeUnsupportedError extends Error {
   }
 }
 
-class HttpStatusError extends Error {
+export class HttpStatusError extends Error {
   constructor(
     readonly status: number,
     host: string,
@@ -445,6 +460,24 @@ export async function downloadSegmented(
   // Aborted to move every in-flight request to the next URL at once.
   let source = new AbortController();
   let receivedBytes = 0;
+  // Throughput window; restarted whenever the source changes.
+  let windowStart = Date.now();
+  let windowBytes = 0;
+  /** Move every worker to `options.urls[next]`, aborting requests still on the old source. */
+  const switchSource = (next: number, why: string) => {
+    if (next <= urlIndex || next >= options.urls.length) return;
+    const from = new URL(options.urls[urlIndex]!).host;
+    urlIndex = next;
+    const now = Date.now();
+    // The new source gets a full stall and throughput window of its own.
+    lastByteAt = now;
+    windowStart = now;
+    windowBytes = receivedBytes;
+    const previous = source;
+    source = new AbortController();
+    previous.abort(new Error(`${from}: ${why}`));
+    return from;
+  };
   let saving = Promise.resolve();
   const saveState = () => {
     const snapshot = JSON.stringify({ ...state, done: [...done].sort((a, b) => a - b) });
@@ -503,7 +536,9 @@ export async function downloadSegmented(
             (error instanceof RangeUnsupportedError || (status >= 400 && status < 500)) &&
             failedAt < options.urls.length - 1
           ) {
-            urlIndex = Math.max(urlIndex, failedAt + 1);
+            // Abort peers still trickling from the failed source, or they keep
+            // the idle timer alive on it (#4712).
+            switchSource(failedAt + 1, reason(error));
             continue;
           }
           if (error instanceof RangeUnsupportedError) throw error;
@@ -531,29 +566,38 @@ export async function downloadSegmented(
     const stallMs = options.stallMs ?? PREFETCH_STALL_MS;
     const slowWindowMs = options.slowWindowMs ?? PREFETCH_SLOW_WINDOW_MS;
     const minBytesPerSecond = options.minBytesPerSecond ?? PREFETCH_MIN_BYTES_PER_SECOND;
-    let windowStart = Date.now();
-    let windowBytes = receivedBytes;
-    const checkThroughput = () => {
+    windowStart = Date.now();
+    windowBytes = receivedBytes;
+    /** A too-slow last source, or null; a too-slow earlier source moves to the next. */
+    const checkThroughput = (): DownloadTooSlowError | null => {
       const now = Date.now();
-      if (now - windowStart < slowWindowMs) return;
-      const rate = ((receivedBytes - windowBytes) * 1000) / (now - windowStart);
+      const elapsed = now - windowStart;
+      if (elapsed < slowWindowMs) return null;
+      const rate = ((receivedBytes - windowBytes) * 1000) / elapsed;
       windowStart = now;
       windowBytes = receivedBytes;
-      if (rate >= minBytesPerSecond || urlIndex >= options.urls.length - 1) return;
-      const from = new URL(options.urls[urlIndex]!).host;
-      urlIndex += 1;
-      options.onSourceSwitch?.(from, new URL(options.urls[urlIndex]!).host);
-      // The new source gets a full stall window of its own.
-      lastByteAt = now;
-      const previous = source;
-      source = new AbortController();
-      previous.abort(new Error(`${from} was below ${minBytesPerSecond} B/s`));
+      if (rate >= minBytesPerSecond) return null;
+      if (urlIndex >= options.urls.length - 1) {
+        return new DownloadTooSlowError(
+          new URL(options.urls[urlIndex]!).host,
+          Math.floor(elapsed / 1000),
+          minBytesPerSecond,
+        );
+      }
+      const from = switchSource(urlIndex + 1, `below ${minBytesPerSecond} B/s`);
+      if (from) options.onSourceSwitch?.(from, new URL(options.urls[urlIndex]!).host);
+      return null;
     };
     let watchdog: ReturnType<typeof setInterval> | undefined;
     const stalled = new Promise<never>((_resolve, reject) => {
       watchdog = setInterval(
         () => {
-          checkThroughput();
+          const tooSlow = checkThroughput();
+          if (tooSlow) {
+            internal.abort(tooSlow);
+            reject(tooSlow);
+            return;
+          }
           const idle = Date.now() - lastByteAt;
           if (idle < stallMs) return;
           const error = new DownloadStalledError(

@@ -9,6 +9,8 @@ import { PassThrough } from 'node:stream';
 import type { get as httpsGet } from 'node:https';
 import { expect, it } from 'vitest';
 import {
+  DownloadTooSlowError,
+  HttpStatusError,
   RangeUnsupportedError,
   downloadSegmented,
   httpsRangeTransport,
@@ -257,3 +259,64 @@ it('tries files.pythonhosted.org before the Auto fallback mirror (#4712)', async
     await rm(root, { recursive: true, force: true });
   }
 });
+
+it('fails the last source when it also trickles below the floor (#4712)', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'voice-wheel-both-slow-'));
+  try {
+    const data = Buffer.alloc(64 * 1024, 5);
+    const download = downloadSegmented(join(root, 'torch.whl'), {
+      urls: ['https://files.pythonhosted.org/torch.whl', 'https://mirrors.aliyun.com/torch.whl'],
+      sha256: createHash('sha256').update(data).digest('hex'),
+      size: data.length,
+      connections: 2,
+      chunkBytes: 16 * 1024,
+      // Both sources trickle a byte every 10 ms: the idle timer never trips.
+      transport: pacedTransport(data, 1, 10),
+      signal: new AbortController().signal,
+      retryDelayMs: 0,
+      stallMs: 10_000,
+      slowWindowMs: 150,
+      minBytesPerSecond: 50 * 1024,
+    });
+    const error = await download.catch((caught: unknown) => caught);
+    expect(error).toBeInstanceOf(DownloadTooSlowError);
+    expect((error as Error).message).toContain('mirrors.aliyun.com');
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+}, 5_000);
+
+it('aborts peers still trickling from a source an HTTP error abandoned (#4712)', async () => {
+  const root = await mkdtemp(join(tmpdir(), 'voice-wheel-429-'));
+  try {
+    const data = Buffer.alloc(32 * 1024, 9);
+    const slow = pacedTransport(data, 1, 10);
+    const fast = pacedTransport(data, 16 * 1024, 1);
+    const trickling: AbortSignal[] = [];
+    await downloadSegmented(join(root, 'torch.whl'), {
+      urls: ['https://files.pythonhosted.org/torch.whl', 'https://mirrors.aliyun.com/torch.whl'],
+      sha256: createHash('sha256').update(data).digest('hex'),
+      size: data.length,
+      connections: 2,
+      chunkBytes: 16 * 1024,
+      transport: async (url, start, end, signal) => {
+        if (url.includes('aliyun')) return fast(url, start, end, signal);
+        if (start > 0) {
+          await new Promise((resolve) => setTimeout(resolve, 30));
+          throw new HttpStatusError(429, 'files.pythonhosted.org');
+        }
+        trickling.push(signal);
+        return slow(url, start, end, signal);
+      },
+      signal: new AbortController().signal,
+      retryDelayMs: 0,
+      // Neither guard may rescue it: only the source switch can end the trickle.
+      stallMs: 60_000,
+      slowWindowMs: 60_000,
+    });
+    expect(trickling[0]?.aborted).toBe(true);
+    expect(existsSync(join(root, 'torch.whl'))).toBe(true);
+  } finally {
+    await rm(root, { recursive: true, force: true });
+  }
+}, 5_000);

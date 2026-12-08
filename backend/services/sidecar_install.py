@@ -2117,8 +2117,8 @@ def _index_hosts(argv: list[str], env: "dict[str, str]") -> list[str]:
             extra.append(value)
         elif flag in ("--index-url", "--default-index", "-i"):
             default = value
-    for url in env.get("UV_INDEX", "").split():
-        extra.append(url)
+    for key in ("UV_INDEX", "UV_EXTRA_INDEX_URL"):
+        extra.extend(env.get(key, "").split())
     if default is None:
         configured = (env.get("UV_DEFAULT_INDEX") or env.get("UV_INDEX_URL") or "").split()
         default = configured[0] if configured else None
@@ -2138,6 +2138,28 @@ def _user_index_mirror(env: "dict[str, str]") -> Optional[str]:
     return None
 
 
+# Every environment variable that adds or selects a package source for uv.
+_UV_INDEX_ENV_VARS = ("UV_DEFAULT_INDEX", "UV_INDEX_URL", "UV_INDEX", "UV_EXTRA_INDEX_URL",
+                      "UV_FIND_LINKS")
+
+
+def _env_without_host(env: "dict[str, str]", host: str) -> "dict[str, str]":
+    """*env* with every index entry served from *host* removed (empty variables dropped)."""
+    out = dict(env)
+    for key in _UV_INDEX_ENV_VARS:
+        value = env.get(key, "")
+        if not value.strip():
+            continue
+        sep = "," if "," in value else " "
+        kept = [u for u in re.split(r"[\s,]+", value.strip())
+                if u and _index_hosts([], {"UV_INDEX": u})[0] != host]
+        if kept:
+            out[key] = sep.join(kept)
+        else:
+            out.pop(key, None)
+    return out
+
+
 def _run_uv_install_with_stall_retry(job: dict, argv: list[str], env: "dict[str, str]") -> int:
     """Run ``uv pip install``; retry a stalled download once, then fail naming the host.
 
@@ -2155,7 +2177,9 @@ def _run_uv_install_with_stall_retry(job: dict, argv: list[str], env: "dict[str,
     mirror = _user_index_mirror(env)
     retry_env = env
     if mirror:
-        retry_env = {k: v for k, v in env.items() if k not in ("UV_DEFAULT_INDEX", "UV_INDEX_URL")}
+        # Also drop the mirror where UV_INDEX / UV_EXTRA_INDEX_URL / UV_FIND_LINKS
+        # name it: uv tries those before the default index.
+        retry_env = _env_without_host(env, mirror)
         _log(job, f"Download from {hosts} stalled; retrying once from PyPI instead of {mirror} …")
     else:
         _log(job, f"Download from {hosts} stalled; retrying once over fresh connections …")
@@ -2448,6 +2472,41 @@ def _uv_temp_sizes(cache_dir: Path) -> dict[str, int]:
     return sizes
 
 
+def _uv_temp_entries_open_by(pid: int, cache_dir: Path) -> set[str]:
+    """Cache-root ``.tmp*`` entries (normcased names) a file of *pid*'s tree has open.
+
+    The uv cache is shared by every install, so this is how a run tells its
+    own in-flight downloads from another engine's. A file that is open but
+    has no name (uv's buffered fallback on Linux/macOS) is not listed, so such
+    a download is never attributed — and therefore never judged stalled.
+    """
+    try:
+        import psutil
+    except ImportError:
+        return set()
+    root = os.path.normcase(os.path.realpath(cache_dir)) + os.sep
+    owned: set[str] = set()
+    try:
+        parent = psutil.Process(pid)
+        procs = [parent, *parent.children(recursive=True)]
+    except (psutil.Error, OSError):
+        return owned
+    for p in procs:
+        try:
+            files = p.open_files()
+        except (psutil.Error, OSError):
+            continue
+        for f in files:
+            path = os.path.normcase(f.path)
+            if not path.startswith(root):
+                path = os.path.normcase(os.path.realpath(f.path))
+            if path.startswith(root):
+                name = path[len(root):].split(os.sep, 1)[0]
+                if name.startswith(".tmp"):
+                    owned.add(name)
+    return owned
+
+
 _UV_DOWNLOADING_RE = re.compile(r"^\s*Downloading\s+(\S+)(?:\s+\(([^)]*)\))?\s*$")
 _UV_DOWNLOADED_RE = re.compile(r"^\s*Downloaded\s+(\S+)\s*$")
 _ANSI_RE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
@@ -2457,11 +2516,16 @@ _ANSI_RE = re.compile(r"\x1b\[[0-9;]*[A-Za-z]")
 class _UvStallWatch:
     """Detects a uv download that stopped making progress.
 
-    Progress is any new output line, or growth of uv's in-flight files of at
-    least ``_UV_STALL_MIN_BYTES_PER_S`` over ``_UV_STALL_WINDOW_S``. Only
-    judged while uv has announced a download it has not finished, and only
-    when the cache directory exists — without it a slow but healthy download
-    cannot be told from a stall, so it is never killed."""
+    Progress is any new output line, or growth of this run's own in-flight
+    files of at least ``_UV_STALL_MIN_BYTES_PER_S`` over
+    ``_UV_STALL_WINDOW_S``. Only judged while uv has announced a download it
+    has not finished, and only while one of the cache's in-flight entries is
+    observably this run's (a file in it is open by the uv process tree).
+    Without such an entry — no cache directory, uv's unnamed buffered-fallback
+    file, a platform that cannot list open files — a slow but healthy
+    download cannot be told from a stall, so it is never killed; the step
+    timeout still bounds it. Another engine's download in the shared cache
+    never counts as this run's progress."""
 
     cache_dir: Optional[Path]
     downloading: dict = field(default_factory=dict)
@@ -2537,7 +2601,10 @@ def _run_logged(job: dict, argv: list[str], *, timeout: float,
     drain.start()
     deadline = time.monotonic() + timeout
     window_start = time.monotonic()
-    window_bytes = 0
+    # Growth per in-flight entry this window; summed over `owned` only when
+    # judging, so an entry attributed late still counts its earlier growth.
+    window_growth: dict[str, int] = {}
+    owned: set[str] = set()
     sizes = _uv_temp_sizes(stall_watch.cache_dir) if stall_watch and stall_watch.cache_dir else {}
     while True:
         remaining = deadline - time.monotonic()
@@ -2555,19 +2622,27 @@ def _run_logged(job: dict, argv: list[str], *, timeout: float,
         if cache is None or not cache.is_dir():
             continue
         now = time.monotonic()
-        current = _uv_temp_sizes(cache)
+        current = {os.path.normcase(name): n for name, n in _uv_temp_sizes(cache).items()}
         # Growth per entry, so a finished download moving out of the cache
         # root never reads as negative progress for the others.
-        window_bytes += sum(max(0, n - sizes.get(name, 0)) for name, n in current.items())
+        for name, n in current.items():
+            window_growth[name] = window_growth.get(name, 0) + max(0, n - sizes.get(name, 0))
         sizes = current
         if stall_watch.last_line > window_start or not stall_watch.downloading:
-            window_start, window_bytes = now, 0
+            window_start, window_growth = now, {}
             continue
+        owned = (owned & current.keys()) | (
+            _uv_temp_entries_open_by(proc.pid, cache) & current.keys()
+        )
         elapsed = now - window_start
         if elapsed < _UV_STALL_WINDOW_S:
             continue
-        if window_bytes >= _UV_STALL_MIN_BYTES_PER_S * elapsed:
-            window_start, window_bytes = now, 0
+        if not owned:
+            # Nothing in flight is observably this run's: never kill blind.
+            window_start, window_growth = now, {}
+            continue
+        if sum(window_growth.get(name, 0) for name in owned) >= _UV_STALL_MIN_BYTES_PER_S * elapsed:
+            window_start, window_growth = now, {}
             continue
         _kill_tree(proc)
         packages = stall_watch.stalled_packages()
