@@ -19,7 +19,8 @@ shares voices and profiles with the PyTorch `omnivoice` engine.
 - Queue and batch settings (environment variables):
   - `OMNIVOICE_MLX_MAX_QUEUE` (default 32): the most requests that may wait. Only a full
     queue is refused. A waiting request that is cancelled (timeout, client gone) frees its
-    slot at once, before the worker reaches it.
+    slot at once, before the worker reaches it: it leaves the queue and its temporary
+    reference file is deleted then, so cancelled items cannot pile up behind a slow render.
   - `OMNIVOICE_MLX_MAX_BATCH` (default 8): the most clips run in one batch.
 - Unload: queued items reload the model lazily if the engine was unloaded while they waited.
 - Request timeout: the per-request generation timeout counts the time spent in the queue.

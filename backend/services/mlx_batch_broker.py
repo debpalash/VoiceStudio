@@ -94,7 +94,7 @@ def _env_queue() -> int:
 
 
 class _Item:
-    __slots__ = ("payload", "key", "future", "fn", "counted")
+    __slots__ = ("payload", "key", "future", "fn", "counted", "discarded")
 
     def __init__(self, payload, key, future, fn=None):
         self.payload, self.key, self.future, self.fn = payload, key, future, fn
@@ -102,6 +102,8 @@ class _Item:
         # exactly once, by whichever comes first: the worker taking it, or its
         # future finishing (a caller cancelling a still-queued item).
         self.counted = False
+        # True once the discard hook ran for this item (it runs at most once).
+        self.discarded = False
 
 
 class MLXBatchBroker:
@@ -180,11 +182,8 @@ class MLXBatchBroker:
         for it in items:
             if it.future.set_running_or_notify_cancel():
                 it.future.set_exception(err)
-            if it.fn is None and self._on_discard:
-                try:
-                    self._on_discard(it.payload)
-                except Exception:  # noqa: BLE001
-                    logger.debug("discard hook failed", exc_info=True)
+            if it.fn is None:
+                self._discard(it)
         with self._lock:
             self._waiting = 0
 
@@ -223,8 +222,46 @@ class MLXBatchBroker:
             # small OMNIVOICE_MLX_MAX_QUEUE a dead item must not cause a 429.
             for it in items:
                 it.future.add_done_callback(
-                    lambda _f, it=it: self._release_slot(it))
+                    lambda _f, it=it: self._on_done(it))
         return [i.future for i in items]
+
+    def _on_done(self, item: _Item) -> None:
+        """Future finished: free the slot; a cancelled item also leaves the queue.
+
+        Only freeing the slot would let cancelled items pile up in ``_q`` (with
+        their payloads and prepared reference files) while one slow render
+        holds the worker, bypassing ``max_queue``. So a cancelled item is
+        unlinked from the queue and its discard cleanup runs now, once.
+        """
+        self._release_slot(item)
+        if not item.future.cancelled():
+            return
+        self._unlink(item)
+        self._discard(item)
+
+    def _unlink(self, item: _Item) -> None:
+        """Remove ``item`` from the pending bundles (not from the worker's carry)."""
+        q = self._q
+        with q.mutex:
+            for bundle in list(q.queue):
+                for i, other in enumerate(bundle):
+                    if other is item:
+                        del bundle[i]
+                        if not bundle:
+                            q.queue.remove(bundle)
+                        return
+
+    def _discard(self, item: _Item) -> None:
+        """Run the discard hook for ``item`` at most once. Never raises."""
+        with self._lock:
+            if item.discarded:
+                return
+            item.discarded = True
+        if self._on_discard:
+            try:
+                self._on_discard(item.payload)
+            except Exception:  # noqa: BLE001
+                logger.debug("discard hook failed", exc_info=True)
 
     def _release_slot(self, item: _Item) -> None:
         """Drop ``item`` from the queue count once; later calls are no-ops."""
@@ -292,11 +329,8 @@ class MLXBatchBroker:
         for it in items:
             if it.future.set_running_or_notify_cancel():
                 live.append(it)
-            elif self._on_discard:
-                try:
-                    self._on_discard(it.payload)
-                except Exception:  # noqa: BLE001
-                    logger.debug("discard hook failed", exc_info=True)
+            else:
+                self._discard(it)
         return live
 
     def _run(self, batch: list) -> None:
