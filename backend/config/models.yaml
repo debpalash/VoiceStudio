@@ -540,10 +540,16 @@ models:
     size_gb: 1.53
     note: "Apple Silicon only. Install this for the OmniVoice MLX runner; the engine only loads it from the local cache and never downloads it while generating."
     platforms: [darwin-arm64]
+    # Every file mlx-audio's OmniVoice loader opens: the text tokenizer
+    # (AutoTokenizer) and the audio tokenizer's config next to its weights.
     required_files:
       - config.json
       - model.safetensors
+      - tokenizer.json
+      - tokenizer_config.json
+      - audio_tokenizer/config.json
       - audio_tokenizer/model.safetensors
+      - audio_tokenizer/preprocessor_config.json
 
   # ── Sound effects (not speech) ────────────────────────────────────────
 

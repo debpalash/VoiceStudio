@@ -2188,11 +2188,11 @@
       "engines": [
         "omnivoice-mlx"
       ],
-      "configured_at": "backend/engines/omnivoice_mlx/backend.py:55",
+      "configured_at": "backend/config/models.yaml",
       "notes": "Conversion card names no licence; the upstream k2-fsa/OmniVoice weight terms and the separate tokenizer terms apply. See docs/model-credits.md.",
-      "runtime_revision": null,
-      "runtime_pin_scope": "external",
-      "runtime_pin_source": null,
+      "runtime_revision": "8fb0b754cad788aaefec690cd55c207e8a628f85",
+      "runtime_pin_scope": "central",
+      "runtime_pin_source": "backend/services/hf_revisions.py",
       "component_closure": "incomplete",
       "commercial_inference": "restricted",
       "commercial_outputs": "unknown",
