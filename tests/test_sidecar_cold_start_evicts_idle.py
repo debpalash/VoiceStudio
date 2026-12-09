@@ -64,3 +64,25 @@ def test_spawn_calls_eviction_first(monkeypatch, mm):
     except Stop:
         pass
     assert order == [("evict", "fake-evict"), "venv"]
+
+
+def test_first_request_on_each_process_evicts_once(monkeypatch, mm):
+    """Lazy sidecars load on their first request: evict again right before it."""
+    sb = importlib.import_module("services.subprocess_backend")
+    calls = []
+    monkeypatch.setattr(mm, "free_idle_gpu_models_for", lambda eid: calls.append(eid))
+
+    class B(sb.SubprocessBackend):
+        __abstractmethods__ = frozenset()
+        id = "fake-lazy"
+        is_available = sample_rate = supported_languages = None
+
+    b = B.__new__(B)
+    first, second = object(), object()
+    b._make_room_before_first_request(first)
+    b._make_room_before_first_request(first)
+    assert calls == ["fake-lazy"]  # once per process, not per request
+    b._make_room_before_first_request(second)
+    assert calls == ["fake-lazy", "fake-lazy"]  # a respawned process evicts again
+    b._make_room_before_first_request(None)
+    assert len(calls) == 2

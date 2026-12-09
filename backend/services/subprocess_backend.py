@@ -598,13 +598,10 @@ class SubprocessBackend(TTSBackend):
         # this process to be replaced on the next request, not lost in a race.
         self._sidecar_revision = revision
 
-        # Make room on the GPU before the weights load (#4672).
-        try:
-            from services.model_manager import free_idle_gpu_models_for
-
-            free_idle_gpu_models_for(self.id)
-        except Exception as exc:  # noqa: BLE001 -- never blocks the cold start
-            logger.warning("[%s] idle-model eviction skipped: %s", self.id, exc)
+        # Make room on the GPU before the weights load (#4672). Sidecars that
+        # load at startup do it before the ready frame; lazy ones load on their
+        # first request, which _make_room_before_first_request covers.
+        self._free_idle_gpu_models()
 
         # Env forwarding contract (Locked Decision D5):
         #   - Inherit the parent's full env via os.environ.copy().
@@ -958,6 +955,27 @@ class SubprocessBackend(TTSBackend):
         self._reap_unusable_process(proc)
         return True
 
+    def _free_idle_gpu_models(self) -> None:
+        try:
+            from services.model_manager import free_idle_gpu_models_for
+
+            free_idle_gpu_models_for(self.id)
+        except Exception as exc:  # noqa: BLE001 -- never blocks the cold start
+            logger.warning("[%s] idle-model eviction skipped: %s", self.id, exc)
+
+    def _make_room_before_first_request(self, proc) -> None:
+        """Evict idle in-process models before a process's first request.
+
+        Most sidecars load their weights lazily on the first request, so a
+        model loaded in this process between the spawn (a health check, say)
+        and that request would otherwise still hold the GPU. Caller holds
+        self._lock.
+        """
+        if proc is None or getattr(self, "_room_made_for", None) is proc:
+            return
+        self._room_made_for = proc
+        self._free_idle_gpu_models()
+
     def _exchange(self, msg: dict, *, deadline_text: str) -> torch.Tensor:
         """One request/audio-reply round trip with the sidecar.
 
@@ -1005,6 +1023,7 @@ class SubprocessBackend(TTSBackend):
                     # getattr keeps lightweight protocol-loop test doubles valid;
                     # real instances always initialise _proc in __init__.
                     proc = getattr(self, "_proc", None)
+                    self._make_room_before_first_request(proc)
                     if getattr(self, "supports_float_transport", False):
                         msg["audio_format"] = "f32le"
                     deadline_s = self._effective_recv_timeout_s(deadline_text)

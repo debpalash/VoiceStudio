@@ -705,7 +705,7 @@ class ASRBackend(ABC):
     _lease_active = 0
     _lease_unload_pending = False
 
-    def __init_subclass__(cls, **kwargs):
+    def __init_subclass__(cls, **kwargs: object) -> None:
         super().__init_subclass__(**kwargs)
         fn = cls.__dict__.get("transcribe")
         if fn is not None and not getattr(fn, "__isabstractmethod__", False):
