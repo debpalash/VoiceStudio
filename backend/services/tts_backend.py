@@ -4229,6 +4229,8 @@ _LAZY_REGISTRY: dict[str, tuple[str, str]] = {
     # huggingface_hub + soundfile transitively when callers only need
     # the in-process OmniVoice. Resolves on first attribute / item access.
     "omnivoice-gguf": ("engines.omnivoice_gguf", "OmniVoiceGGUFBackend"),
+    # Apple-Silicon MLX OmniVoice runner (native batched generate_batch).
+    "omnivoice-mlx": ("engines.omnivoice_mlx", "OmniVoiceMLXBackend"),
     # Phase 3 Plan 03-01 (TTS-01): Supertonic-3 lives in its own engine
     # package for the same import-cycle reason as IndexTTS2 (its backend
     # module imports services.subprocess_backend which in turn imports
@@ -4375,6 +4377,7 @@ _INSTALL_HINTS: dict[str, str] = {
     "indextts2":     "git clone --branch indextts-2.5 https://github.com/index-tts/index-tts.git && cd index-tts && uv venv .venv && uv pip install --python .venv/bin/python -e .  (Windows: .venv\\Scripts\\python.exe; NOT uv sync --all-extras)",
     "gpt-sovits":    "External API server — start api_v2.py on port 9880",
     "sherpa-onnx":   "pip install sherpa-onnx  (universal ONNX runtime, WASM-ready)",
+    "omnivoice-mlx": "pip install mlx-audio  (Apple Silicon only; model mlx-community/OmniVoice-bf16, override with OMNIVOICE_MLX_OMNIVOICE_MODEL)",
     "omnivoice-gguf":"Bundled — runs the C++ omnivoice-tts binary in bin/. An installed quant pair is reused; a missing one downloads from Serveurperso/OmniVoice-GGUF (pinned revision) on first generate. Offline hosts: see docs/engines/omnivoice-gguf.md.",
     "supertonic3":   "uv sync --extra supertonic  (CPU-only ONNX, 31 langs, ~400 MB model on first use; OpenRAIL-M model license)",
     "pockettts":     "uv sync --extra pockettts  (Kyutai, CPU-only, ~100 MB model on first use; MIT code + CC-BY-4.0 weights; HF-gated, review terms and set HF_TOKEN)",
@@ -4420,6 +4423,7 @@ _ENGINE_DOCS: dict[str, str] = {
     "omnivoice":            "docs/engines/omnivoice.md",
     "omnivoice-subprocess": "docs/engines/omnivoice-subprocess.md",
     "omnivoice-gguf":       "docs/engines/omnivoice-gguf.md",
+    "omnivoice-mlx":        "docs/engines/omnivoice-mlx.md",
     "cosyvoice":            "docs/engines/cosyvoice.md",
     "kittentts":            "docs/engines/kittentts.md",
     "mlx-audio":            "docs/engines/mlx-audio.md",
@@ -4794,7 +4798,7 @@ def language_options(backend_id: str) -> Optional[list[str]]:
     try:
         # The native OmniVoice adapters use this exact vocabulary at inference,
         # plus the app picker names it resolves ("Arabic" for dub, #3651).
-        if backend_id in {"omnivoice", "omnivoice-subprocess", "omnivoice-gguf"}:
+        if backend_id in {"omnivoice", "omnivoice-subprocess", "omnivoice-gguf", "omnivoice-mlx"}:
             return with_variant_names(sorted(set(LANG_NAME_TO_ID) | set(APP_LANGUAGE_NAMES)))
         backend = get_backend_class(backend_id)()
         if backend_id == "mlx-audio" and backend.model_identity() == backend.CURATED_MODELS.get("kokoro"):
@@ -4968,6 +4972,7 @@ def active_routing() -> dict | None:
     verdict for the active engine (no silent CPU fallback). Never raises.
     """
     try:
+        # runner-agnostic on purpose: routing verdict display; generation routes map it with effective_engine_id().
         active = active_backend_id()
         for b in list_backends(include_hidden=True):
             if b.get("id") == active:
@@ -5075,6 +5080,7 @@ def ensure_active_engine_licence() -> None:
     instance cache. An unknown engine id is left to the caller's own error.
     """
     try:
+        # runner-agnostic on purpose: licence check, loads nothing; generation routes map it with effective_engine_id().
         cls = get_backend_class(active_backend_id())
     except ValueError:
         return
@@ -5097,7 +5103,8 @@ def get_active_tts_backend(*, model=None) -> TTSBackend:
     unload-and-reconstruct path as an id switch.
     """
     global _active_instance, _active_instance_id, _active_mlx_model_key
-    bid = active_backend_id()
+    from services.omnivoice_runner import effective_engine_id
+    bid = effective_engine_id(active_backend_id())
     cls = get_backend_class(bid)
     # Before the switch below: a refused engine must not unload the working one.
     ensure_engine_licence(cls)
@@ -5135,7 +5142,14 @@ def get_active_tts_backend(*, model=None) -> TTSBackend:
         return OmniVoiceBackend(model=model)
 
     if _active_instance is None or _active_instance_id != bid:
-        _active_instance = OmniVoiceBackend(model=model) if cls is OmniVoiceBackend else cls()
+        if cls is OmniVoiceBackend:
+            _active_instance = OmniVoiceBackend(model=model)
+        elif bid == "omnivoice-mlx":
+            # One MLX engine per process: share the API path's cached instance
+            # so there is a single model, broker and lock (not two copies).
+            _active_instance = get_engine_instance(cls)
+        else:
+            _active_instance = cls()
         _active_instance_id = bid
         _active_mlx_model_key = mlx_model_key
     return _active_instance
@@ -5257,6 +5271,8 @@ def engine_in_use(instance, *, now: Optional[float] = None,
         for old in retired:
             try:
                 old.unload()
+                if hasattr(old, "shutdown_broker"):
+                    old.shutdown_broker()
             except Exception:
                 logger.warning("retired engine unload failed", exc_info=True)
 
@@ -5289,6 +5305,32 @@ def get_engine_instance(cls, *, now: Optional[float] = None):
         except Exception as exc:  # noqa: BLE001
             logger.warning("model switch: %s.unload() raised: %s", type(stale).__name__, exc)
     return inst
+
+
+def drop_engine_instance(engine_id: str) -> bool:
+    """Forget the cached instance of ``engine_id`` and free what it holds.
+
+    Used when a runner switch makes an engine unreachable (omnivoice-mlx after
+    switching back to PyTorch), so its model and batching thread do not stay
+    resident. A request still using the engine finishes first; only an idle
+    engine also has its broker stopped (it is recreated lazily if reused).
+    Returns True when an instance was dropped.
+    """
+    with _ENGINE_CACHE_LOCK:
+        found = [c for c, i in _ENGINE_INSTANCES.items() if getattr(i, "id", None) == engine_id]
+        if not found:
+            return False
+        cls = found[0]
+        inst = _ENGINE_INSTANCES.pop(cls)
+        _ENGINE_LAST_USED.pop(cls, None)
+        busy = bool(_ENGINE_IN_USE.get(cls))
+    try:
+        _retire_engine(inst)
+        if not busy and hasattr(inst, "shutdown_broker"):
+            inst.shutdown_broker()
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("drop %s: %s", engine_id, exc)
+    return True
 
 
 def _built_for_other_model(cls, inst) -> bool:
@@ -5406,7 +5448,8 @@ async def resolve_generation_backend(
         live *instance*, not the class, so a model-dependent adapter like
         MLX-Audio (Kokoro vs. CSM) is judged by what's actually loaded.
     """
-    engine_id = active_backend_id()
+    from services.omnivoice_runner import effective_engine_id
+    engine_id = effective_engine_id(active_backend_id())
     try:
         backend_cls = get_backend_class(engine_id)
     except ValueError as e:

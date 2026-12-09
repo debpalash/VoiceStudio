@@ -1,0 +1,293 @@
+"""Drain-then-batch broker for the ``omnivoice-mlx`` engine.
+
+One worker thread owns every call into the MLX model. ``submit()`` returns a
+``concurrent.futures.Future``. The worker blocks on the queue, then drains
+whatever is *already waiting* (up to ``max_batch``) and runs it as one batch.
+There is no sleep, no timer and no collection window: a request that arrives
+while the worker is idle starts at once; batching only groups requests that
+piled up while a batch was running.
+
+Queue policy: bounded (``OMNIVOICE_MLX_MAX_QUEUE``, default 32). Only a full
+queue is refused, with :class:`BrokerQueueFull` (HTTP 429 + Retry-After).
+
+The broker is engine-agnostic: ``run_batch(payloads)`` must return one result
+per payload (a value, or an ``Exception`` instance for a per-item failure).
+If ``run_batch`` itself raises, each payload is retried singly once.
+
+Queue-full on long jobs: HTTP routes turn :class:`BrokerQueueFull` into a 429
+(app-wide handler in ``main.py``; ``/v1/audio/speech`` maps it locally). A
+background job (dub, batch, audiobook) has no HTTP caller to retry, so a full
+queue fails that job item with the same message instead of waiting; rerun the
+item once the queue drains. Long jobs submit one segment at a time, so they
+only hit this when other traffic already fills the queue.
+"""
+from __future__ import annotations
+
+import logging
+import math
+import os
+import queue
+import threading
+import time
+from collections import deque
+from concurrent.futures import Future
+from typing import Any, Callable, Hashable, Optional
+
+logger = logging.getLogger("omnivoice.mlx.broker")
+
+#: The only engine id that uses the broker.
+BROKER_ENGINE_ID = "omnivoice-mlx"
+QUEUE_ENV = "OMNIVOICE_MLX_MAX_QUEUE"
+DEFAULT_MAX_QUEUE = 32
+
+
+def uses_broker(backend) -> bool:
+    """True only for the exact MLX engine id; every other engine is untouched."""
+    return getattr(backend, "id", None) == BROKER_ENGINE_ID and hasattr(
+        backend, "submit_speech"
+    )
+
+
+class BrokerQueueFull(Exception):
+    """The bounded queue is full: honest overload, safe to retry."""
+
+    def __init__(self, message: str, retry_after: float = 5.0):
+        super().__init__(message)
+        self.retry_after = retry_after
+
+
+def _env_queue() -> int:
+    try:
+        return max(1, int(os.environ.get(QUEUE_ENV, "") or DEFAULT_MAX_QUEUE))
+    except ValueError:
+        return DEFAULT_MAX_QUEUE
+
+
+class _Item:
+    __slots__ = ("payload", "key", "future", "fn")
+
+    def __init__(self, payload, key, future, fn=None):
+        self.payload, self.key, self.future, self.fn = payload, key, future, fn
+
+
+class MLXBatchBroker:
+    """Single-owner worker thread with immediate dispatch and drain batching."""
+
+    def __init__(
+        self,
+        run_batch: Callable[[list], list],
+        *,
+        max_batch: int,
+        max_queue: Optional[int] = None,
+        name: str = "omnivoice-mlx-broker",
+        on_discard: Optional[Callable[[Any], None]] = None,
+    ):
+        self._run_batch = run_batch
+        self.max_batch = max(1, int(max_batch))
+        self.max_queue = int(max_queue) if max_queue else _env_queue()
+        self._q: "queue.Queue" = queue.Queue()
+        self._lock = threading.Lock()
+        self._waiting = 0  # items queued and not yet taken by the worker
+        self._carry: "deque[_Item]" = deque()
+        self._name = name
+        self._on_discard = on_discard
+        self._thread: Optional[threading.Thread] = None
+        self._start_lock = threading.Lock()
+        self._stop = False
+        self._closed = False
+        self._last_batch_s = 2.0
+        self.batch_sizes: list[int] = []  # recent batch sizes (observability)
+
+    # ── public API ───────────────────────────────────────────────────────
+
+    def submit(self, payload, group_key: Optional[Hashable] = None) -> Future:
+        """Queue one item. ``group_key=None`` means "run alone"."""
+        return self._put([_Item(payload, group_key, Future())])[0]
+
+    def submit_many(self, payloads: list, group_keys: list) -> list:
+        """Queue several items atomically so the worker sees them together
+        (an explicit batch caller must not have its first item run alone).
+        Refused only when something is already waiting AND the new items
+        would overflow the queue; an empty queue always accepts a bundle."""
+        items = [_Item(p, k, Future()) for p, k in zip(payloads, group_keys)]
+        return self._put(items)
+
+    def call(self, fn: Callable[[], Any]) -> Future:
+        """Run ``fn()`` on the broker thread (load/unload), serialized."""
+        return self._put([_Item(None, None, Future(), fn)])[0]
+
+    def shutdown(self, wait: bool = True, timeout: float = 5.0) -> None:
+        """Stop the worker. Every still-queued or carried future fails with
+        ``RuntimeError("broker shut down")`` (a batch already running
+        finishes). Later submits raise the same error. Join is bounded."""
+        with self._lock:
+            self._closed = True
+            self._stop = True
+            self._q.put([_Item(None, None, Future(), lambda: None)])  # wake
+        t = self._thread
+        if t is not None and t.is_alive():
+            if wait and t is not threading.current_thread():
+                t.join(timeout)
+        else:
+            self._fail_pending()
+
+    def _fail_pending(self) -> None:
+        items = list(self._carry)
+        self._carry.clear()
+        while True:
+            try:
+                items.extend(self._q.get_nowait())
+            except queue.Empty:
+                break
+        err = RuntimeError("broker shut down")
+        for it in items:
+            if it.future.set_running_or_notify_cancel():
+                it.future.set_exception(err)
+            if it.fn is None and self._on_discard:
+                try:
+                    self._on_discard(it.payload)
+                except Exception:  # noqa: BLE001
+                    logger.debug("discard hook failed", exc_info=True)
+        with self._lock:
+            self._waiting = 0
+
+    def stats(self) -> dict:
+        return {"queued": self._waiting, "max_queue": self.max_queue,
+                "max_batch": self.max_batch, "last_batch_s": self._last_batch_s}
+
+    # ── internals ────────────────────────────────────────────────────────
+
+    def _retry_after(self) -> float:
+        waves = math.ceil((self._waiting + 1) / self.max_batch)
+        return float(min(120, max(1, round(waves * self._last_batch_s))))
+
+    def _put(self, items: list) -> list:
+        if self._closed:
+            raise RuntimeError("broker shut down")
+        self._ensure_thread()
+        control = len(items) == 1 and items[0].fn is not None
+        with self._lock:
+            if self._closed:
+                raise RuntimeError("broker shut down")
+            if not control and self._waiting and (
+                    self._waiting + len(items) > self.max_queue):
+                raise BrokerQueueFull(
+                    f"MLX TTS queue is full ({self._waiting} waiting, limit "
+                    f"{self.max_queue}); nothing was started, safe to retry "
+                    "as-is.", retry_after=self._retry_after())
+            if not control:
+                self._waiting += len(items)
+            self._q.put(items)
+        return [i.future for i in items]
+
+    def _ensure_thread(self) -> None:
+        if self._thread is not None and self._thread.is_alive():
+            return
+        with self._start_lock:
+            if self._thread is None or not self._thread.is_alive():
+                self._stop = False
+                self._thread = threading.Thread(
+                    target=self._loop, name=self._name, daemon=True)
+                self._thread.start()
+
+    def _pull(self, block: bool) -> _Item:
+        """Next item (expands bundles into the carry deque). Raises Empty."""
+        if not self._carry:
+            for it in (self._q.get() if block else self._q.get_nowait()):
+                self._carry.append(it)
+        it = self._carry.popleft()
+        if it.fn is None:
+            with self._lock:
+                self._waiting -= 1
+        return it
+
+    def _loop(self) -> None:
+        try:
+            self._loop_inner()
+        finally:
+            self._fail_pending()
+
+    def _loop_inner(self) -> None:
+        while not self._stop:
+            first = self._pull(True)
+            if first.fn is not None:
+                self._run_call(first)
+                continue
+            batch = [first]
+            # Drain only what is ALREADY waiting: no sleep, no window.
+            while len(batch) < self.max_batch:
+                try:
+                    nxt = self._pull(False)
+                except queue.Empty:
+                    break
+                if nxt.fn is not None:
+                    # control call never joins a speech batch: runs after it
+                    self._carry.appendleft(nxt)
+                    break
+                batch.append(nxt)
+            self._run(batch)
+
+    def _run_call(self, item: _Item) -> None:
+        if not item.future.set_running_or_notify_cancel():
+            return
+        try:
+            item.future.set_result(item.fn())
+        except BaseException as e:  # noqa: BLE001 - delivered to the caller
+            item.future.set_exception(e)
+
+    def _live(self, items: list) -> list:
+        live = []
+        for it in items:
+            if it.future.set_running_or_notify_cancel():
+                live.append(it)
+            elif self._on_discard:
+                try:
+                    self._on_discard(it.payload)
+                except Exception:  # noqa: BLE001
+                    logger.debug("discard hook failed", exc_info=True)
+        return live
+
+    def _run(self, batch: list) -> None:
+        live = self._live(batch)
+        # Group by compatibility key; keyless (seeded) items run alone.
+        groups: list[list] = []
+        by_key: dict = {}
+        for it in live:
+            if it.key is None:
+                groups.append([it])
+            elif it.key in by_key:
+                by_key[it.key].append(it)
+            else:
+                by_key[it.key] = [it]
+                groups.append(by_key[it.key])
+        for g in groups:
+            self._run_group(g)
+
+    def _run_group(self, group: list) -> None:
+        t0 = time.monotonic()
+        self.batch_sizes.append(len(group))
+        del self.batch_sizes[:-64]
+        try:
+            self._resolve(group, self._run_batch([i.payload for i in group]))
+        except Exception as e:  # noqa: BLE001
+            if len(group) == 1:
+                group[0].future.set_exception(e)
+            else:
+                logger.warning("batch of %d failed (%s); retrying singly", len(group), e)
+                for it in group:
+                    try:
+                        self._resolve([it], self._run_batch([it.payload]))
+                    except Exception as e2:  # noqa: BLE001
+                        it.future.set_exception(e2)
+        self._last_batch_s = max(0.2, time.monotonic() - t0)
+
+    @staticmethod
+    def _resolve(items: list, results: list) -> None:
+        if len(results) != len(items):
+            raise RuntimeError(
+                f"batch returned {len(results)} results for {len(items)} items")
+        for it, res in zip(items, results):
+            if isinstance(res, BaseException):
+                it.future.set_exception(res)
+            else:
+                it.future.set_result(res)

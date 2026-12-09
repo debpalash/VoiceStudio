@@ -53,6 +53,8 @@ tts_engines:
     readme: "**IndexTTS 2.5** ⚡"
     doc: docs/engines/indextts.md
   - id: omnivoice-gguf
+  - id: omnivoice-mlx
+    doc: docs/engines/omnivoice-mlx.md
   - id: supertonic3
   - id: moss-tts-v15
     readme: "**MOSS-TTS-v1.5**"
