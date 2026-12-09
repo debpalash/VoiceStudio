@@ -611,7 +611,6 @@
     "synthesizing": "Synthesizing… ({{seconds}}s)",
     "drop_audio": "قم بإسقاط الصوت هنا - أو انقر. WAV، MP3، M4A… 🎤",
     "record": "سجل",
-    "cleaning": "تنظيف…",
     "clear": "واضح",
     "production_overrides": "عناصر التحكم بالصوت",
     "denoise": "دينواز",
@@ -3224,9 +3223,8 @@
     "mic_not_found": "لم يتم العثور على ميكروفون.",
     "mic_busy": "الميكروفون مستخدم من تطبيق آخر.",
     "mic_error": "تعذر بدء التسجيل: {{message}}",
-    "loaded_raw": "تم تحميل التسجيل (خام — إزالة الضوضاء غير متاحة)",
     "too_short": "التسجيل قصير جدًا",
-    "cleaned_loaded": "تمت تنقية التسجيل وتحميله.",
+    "loaded": "تم تحميل التسجيل.",
     "recorder_unsupported": "لا يستطيع هذا النظام ترميز صوت الميكروفون."
   },
   "tts_errors": {

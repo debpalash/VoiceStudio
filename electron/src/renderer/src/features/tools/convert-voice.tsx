@@ -89,7 +89,7 @@ export function ConvertVoice() {
     setFile(next);
   };
   const recording = useRecording(ingest, false);
-  const recordingBusy = recording.isStarting || recording.isRecording || recording.isCleaning;
+  const recordingBusy = recording.isStarting || recording.isRecording;
   useEffect(() => {
     const url = file ? URL.createObjectURL(file) : '';
     setSourceUrl(url);
@@ -197,7 +197,7 @@ export function ConvertVoice() {
         <div className="flex items-center gap-2">
           <Button
             variant="ghost"
-            disabled={recording.isStarting || recording.isCleaning}
+            disabled={recording.isStarting}
             onClick={() => {
               if (recording.isRecording) recording.stop();
               else {

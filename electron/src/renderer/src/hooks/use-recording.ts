@@ -2,7 +2,6 @@ import { setRecordingBusy } from '@/lib/store/reference';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { throttle } from '@tanstack/react-pacer';
 import { toast } from 'sonner';
-import { cleanAudio } from '@/lib/api/audio';
 import {
   buildAudioInputConstraints,
   describeMicError,
@@ -25,7 +24,6 @@ const LEVEL_THROTTLE_MS = 50;
 export interface UseRecording {
   isRecording: boolean;
   isStarting: boolean;
-  isCleaning: boolean;
   seconds: number;
   inputs: MediaDeviceInfo[];
   selectedInputId: string;
@@ -39,9 +37,10 @@ export interface UseRecording {
 }
 
 /**
- * Microphone recording → backend denoise → `onRecorded(file)`. Falls back to
- * the raw recording when `/clean-audio` is unavailable so a missing denoiser
- * never blocks cloning.
+ * Microphone recording → `onRecorded(file)`, delivered as captured. A recording
+ * is a reference like an imported file: generation's "Clean reference noise"
+ * setting treats both alike, so recordings are not separately denoised or
+ * resampled here (#4728).
  */
 export function useRecording(
   onRecorded: (file: File) => void,
@@ -54,16 +53,15 @@ export function useRecording(
 
   const [isRecording, setIsRecording] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
-  const [isCleaning, setIsCleaning] = useState(false);
   const finishActivity = useRef<(() => void) | null>(null);
   useEffect(() => {
-    const busy = isRecording || isStarting || isCleaning;
+    const busy = isRecording || isStarting;
     if (busy && !finishActivity.current) finishActivity.current = beginAppActivity('recording');
     if (!busy && finishActivity.current) {
       finishActivity.current();
       finishActivity.current = null;
     }
-  }, [isRecording, isStarting, isCleaning]);
+  }, [isRecording, isStarting]);
   useEffect(
     () => () => {
       finishActivity.current?.();
@@ -73,9 +71,9 @@ export function useRecording(
   );
   useEffect(() => {
     if (!trackReference) return;
-    setRecordingBusy(isRecording || isStarting || isCleaning);
+    setRecordingBusy(isRecording || isStarting);
     return () => setRecordingBusy(false);
-  }, [isRecording, isStarting, isCleaning, trackReference]);
+  }, [isRecording, isStarting, trackReference]);
   const [seconds, setSeconds] = useState(0);
   const [inputs, setInputs] = useState<MediaDeviceInfo[]>([]);
   const [selectedInputId, setSelectedInputId] = useState('');
@@ -88,7 +86,6 @@ export function useRecording(
   const stopLevelRef = useRef<(() => void) | null>(null);
   const startingRef = useRef(false);
   const lifecycle = useRef(0);
-  const cleaningRequest = useRef<AbortController | null>(null);
 
   // 60 fps analyser samples would re-render the whole form; ~20 fps is plenty for a meter.
   const publishLevel = useMemo(
@@ -131,7 +128,6 @@ export function useRecording(
     mediaDevices?.addEventListener?.('devicechange', onChange);
     return () => {
       lifecycle.current++;
-      cleaningRequest.current?.abort();
       const recorder = recorderRef.current;
       recorderRef.current = null;
       if (recorder && recorder.state !== 'inactive') recorder.stop();
@@ -143,7 +139,7 @@ export function useRecording(
   }, [refreshInputs, clearTimer, releaseStream]);
 
   const finishRecording = useCallback(
-    async (blob: Blob, extension: string) => {
+    (blob: Blob, extension: string) => {
       clearTimer();
       stopLevelMonitor();
       releaseStream();
@@ -153,24 +149,8 @@ export function useRecording(
         toast.error(tr('recording.too_short'));
         return;
       }
-      const generation = lifecycle.current;
-      const request = new AbortController();
-      cleaningRequest.current = request;
-      const filename = `recording.${extension}`;
-      setIsCleaning(true);
-      try {
-        const clean = await cleanAudio(blob, filename, request.signal);
-        if (generation !== lifecycle.current || request.signal.aborted) return;
-        onRecordedRef.current(clean);
-        toast.success(tr('recording.cleaned_loaded'));
-      } catch {
-        if (generation !== lifecycle.current || request.signal.aborted) return;
-        onRecordedRef.current(new File([blob], filename, { type: blob.type }));
-        toast.success(tr('recording.loaded_raw'));
-      } finally {
-        if (cleaningRequest.current === request) cleaningRequest.current = null;
-        if (generation === lifecycle.current) setIsCleaning(false);
-      }
+      onRecordedRef.current(new File([blob], `recording.${extension}`, { type: blob.type }));
+      toast.success(tr('recording.loaded'));
     },
     [clearTimer, stopLevelMonitor, releaseStream],
   );
@@ -209,7 +189,7 @@ export function useRecording(
         },
         onStop: () => {
           if (generation !== lifecycle.current) return;
-          void finishRecording(new Blob(chunks, { type: format.mimeType }), format.extension);
+          finishRecording(new Blob(chunks, { type: format.mimeType }), format.extension);
         },
       });
       if (!started) {
@@ -262,7 +242,6 @@ export function useRecording(
   return {
     isRecording,
     isStarting,
-    isCleaning,
     seconds,
     inputs,
     selectedInputId,

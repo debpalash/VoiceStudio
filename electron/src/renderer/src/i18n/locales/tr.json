@@ -587,7 +587,6 @@
     "synthesizing": "Sentezleniyor… ({{seconds}}s)",
     "drop_audio": "Sesi buraya bırakın veya tıklayın. WAV, MP3, M4A… 🎤",
     "record": "Kayıt",
-    "cleaning": "Temizlik…",
     "clear": "açık",
     "production_overrides": "Ses kontrolleri",
     "denoise": "gürültüyü giderme",
@@ -3166,9 +3165,8 @@
     "mic_not_found": "Mikrofon bulunamadı.",
     "mic_busy": "Mikrofon başka bir uygulama tarafından kullanılıyor.",
     "mic_error": "Kayıt başlatılamadı: {{message}}",
-    "loaded_raw": "Kayıt yüklendi (ham — gürültü giderme kullanılamıyor)",
     "too_short": "Kayıt çok kısa",
-    "cleaned_loaded": "Kayıt temizlendi ve yüklendi.",
+    "loaded": "Kayıt yüklendi.",
     "recorder_unsupported": "Bu sistem mikrofon sesini kodlayamıyor.",
     "channels_mono": "Mono",
     "channels_stereo": "Stereo"

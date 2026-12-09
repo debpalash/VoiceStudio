@@ -728,7 +728,6 @@
     "recentsTab": "최근",
     "characters_other": "{{count}}자",
     "class_temp": "클래스 온도",
-    "cleaning": "정리 중…",
     "optional_details": "선택 정보",
     "preset_elderly_story": "노년 남성",
     "preset_surprised_woman": "놀람",
@@ -3168,9 +3167,8 @@
     "mic_not_found": "마이크를 찾을 수 없습니다.",
     "mic_busy": "다른 앱이 마이크를 사용 중입니다.",
     "mic_error": "녹음을 시작할 수 없습니다: {{message}}",
-    "loaded_raw": "녹음이 로드되었습니다 (원본 — 노이즈 제거 사용 불가)",
     "too_short": "녹음이 너무 짧습니다",
-    "cleaned_loaded": "녹음의 잡음을 제거하고 불러왔습니다.",
+    "loaded": "녹음을 불러왔습니다.",
     "recorder_unsupported": "이 시스템에서는 마이크 오디오를 인코딩할 수 없습니다."
   },
   "tts_errors": {

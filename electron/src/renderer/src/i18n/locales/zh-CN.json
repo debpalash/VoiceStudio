@@ -725,7 +725,6 @@
     "cat_ChineseDialect": "中文方言",
     "cat_EnglishAccent": "英语口音",
     "class_temp": "类别温度",
-    "cleaning": "正在清理…",
     "delete_profile": "删除声音",
     "opt_Auto": "✨ 自动",
     "optional": "（可选）",
@@ -3164,9 +3163,8 @@
     "mic_not_found": "未找到麦克风。",
     "mic_busy": "其他应用正在使用麦克风。",
     "mic_error": "无法开始录音：{{message}}",
-    "loaded_raw": "录音已加载（原始音频——降噪不可用）",
     "too_short": "录音太短",
-    "cleaned_loaded": "录音已降噪并加载。",
+    "loaded": "录音已载入。",
     "recorder_unsupported": "此系统无法编码麦克风音频。"
   },
   "tts_errors": {

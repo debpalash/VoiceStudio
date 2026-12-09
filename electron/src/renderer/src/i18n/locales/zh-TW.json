@@ -587,7 +587,6 @@
     "synthesizing": "正在綜合... ({{seconds}}s)",
     "drop_audio": "將音訊拖放到此處 - 或單擊。 WAV、MP3、M4A…🎤",
     "record": "記錄",
-    "cleaning": "清潔…",
     "clear": "清晰",
     "production_overrides": "語音控制",
     "denoise": "去噪",
@@ -3168,9 +3167,8 @@
     "mic_not_found": "找不到麥克風。",
     "mic_busy": "其他應用程式正在使用麥克風。",
     "mic_error": "無法開始錄音：{{message}}",
-    "loaded_raw": "錄音已載入（原始 — 無法降噪）",
     "too_short": "錄音太短",
-    "cleaned_loaded": "錄音已降噪並載入。",
+    "loaded": "錄音已載入。",
     "recorder_unsupported": "此系統無法編碼麥克風音訊。"
   },
   "tts_errors": {

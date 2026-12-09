@@ -587,7 +587,6 @@
     "synthesizing": "Syntetiserar... ({{seconds}}s)",
     "drop_audio": "Släpp ljud här - eller klicka. WAV, MP3, M4A... 🎤",
     "record": "Spela in",
-    "cleaning": "Rengör...",
     "clear": "klart",
     "production_overrides": "Röstinställningar",
     "denoise": "Denoise",
@@ -3166,9 +3165,8 @@
     "mic_not_found": "Ingen mikrofon hittades.",
     "mic_busy": "Mikrofonen används av en annan app.",
     "mic_error": "Kunde inte starta inspelningen: {{message}}",
-    "loaded_raw": "Inspelningen laddad (rå — brusreducering otillgänglig)",
     "too_short": "Inspelningen är för kort",
-    "cleaned_loaded": "Inspelningen har rensats och lästs in.",
+    "loaded": "Inspelningen har lästs in.",
     "recorder_unsupported": "Det här systemet kan inte koda mikrofonljud.",
     "channels_mono": "Mono",
     "channels_stereo": "Stereo"

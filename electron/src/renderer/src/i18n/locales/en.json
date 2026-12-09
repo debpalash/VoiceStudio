@@ -512,7 +512,6 @@
     "drop_audio": "Drop audio here — or click. WAV, MP3, M4A…",
     "unsupported_audio": "Choose a supported audio file: WAV, MP3, M4A, FLAC, OGG, AAC, or WebM.",
     "starting_recording": "Starting…",
-    "cleaning": "Cleaning…",
     "clear": "Clear",
     "optional_details": "Optional details",
     "transcript": "Transcript",
@@ -667,8 +666,7 @@
     "recentsTab": "Recents"
   },
   "recording": {
-    "cleaned_loaded": "Recording cleaned and loaded.",
-    "loaded_raw": "Recording loaded (raw — denoising unavailable).",
+    "loaded": "Recording loaded.",
     "too_short": "Recording too short.",
     "input_device": "Input device",
     "default_input": "System default",

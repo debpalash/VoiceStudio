@@ -587,7 +587,6 @@
     "synthesizing": "Mensintesis… ({{seconds}}s)",
     "drop_audio": "Letakkan audio di sini — atau klik. WAV, MP3, M4A… 🎤",
     "record": "Rekam",
-    "cleaning": "Membersihkan…",
     "clear": "jelas",
     "production_overrides": "Kontrol suara",
     "denoise": "Tolak kebisingan",
@@ -3166,9 +3165,8 @@
     "mic_not_found": "Tidak ada mikrofon yang ditemukan.",
     "mic_busy": "Mikrofon sedang digunakan aplikasi lain.",
     "mic_error": "Tidak dapat memulai perekaman: {{message}}",
-    "loaded_raw": "Rekaman dimuat (mentah — penghilang derau tidak tersedia)",
     "too_short": "Rekaman terlalu pendek",
-    "cleaned_loaded": "Rekaman dibersihkan dan dimuat.",
+    "loaded": "Rekaman dimuat.",
     "recorder_unsupported": "Sistem ini tidak dapat mengodekan audio mikrofon.",
     "channels_mono": "Mono",
     "channels_stereo": "Stereo"

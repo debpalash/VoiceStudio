@@ -587,7 +587,6 @@
     "synthesizing": "Synthetiseren… ({{seconds}}s)",
     "drop_audio": "Zet hier audio neer - of klik. WAV, MP3, M4A... 🎤",
     "record": "Opnemen",
-    "cleaning": "Schoonmaken…",
     "clear": "duidelijk",
     "production_overrides": "Steminstellingen",
     "denoise": "Denoise",
@@ -3166,9 +3165,8 @@
     "mic_not_found": "Geen microfoon gevonden.",
     "mic_busy": "De microfoon wordt door een andere toepassing gebruikt.",
     "mic_error": "Kan de opname niet starten: {{message}}",
-    "loaded_raw": "Opname geladen (ruw — ruisonderdrukking niet beschikbaar)",
     "too_short": "Opname te kort",
-    "cleaned_loaded": "Opname opgeschoond en geladen.",
+    "loaded": "Opname geladen.",
     "recorder_unsupported": "Dit systeem kan microfoonaudio niet coderen.",
     "channels_mono": "Mono",
     "channels_stereo": "Stereo"

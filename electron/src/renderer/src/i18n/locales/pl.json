@@ -599,7 +599,6 @@
     "synthesizing": "Syntetyzowanie… ({{seconds}}s)",
     "drop_audio": "Upuść dźwięk tutaj — lub kliknij. WAV, MP3, M4A… 🎤",
     "record": "Nagraj",
-    "cleaning": "Czyszczenie…",
     "clear": "jasne",
     "production_overrides": "Ustawienia głosu",
     "denoise": "Odszumić",
@@ -3194,9 +3193,8 @@
     "mic_not_found": "Nie znaleziono mikrofonu.",
     "mic_busy": "Mikrofon jest używany przez inną aplikację.",
     "mic_error": "Nie udało się rozpocząć nagrywania: {{message}}",
-    "loaded_raw": "Nagranie załadowane (surowe — odszumianie niedostępne)",
     "too_short": "Nagranie zbyt krótkie",
-    "cleaned_loaded": "Nagranie oczyszczone i wczytane.",
+    "loaded": "Nagranie wczytane.",
     "recorder_unsupported": "Ten system nie może kodować dźwięku z mikrofonu.",
     "channels_mono": "Mono",
     "channels_stereo": "Stereo"

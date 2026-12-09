@@ -587,7 +587,6 @@
     "synthesizing": "合成中… ({{seconds}}s)",
     "drop_audio": "ここに音声をドロップするか、クリックします。 WAV、MP3、M4A… 🎤",
     "record": "記録",
-    "cleaning": "ノイズ除去中…",
     "clear": "クリア",
     "production_overrides": "音声コントロール",
     "denoise": "ノイズ除去",
@@ -3168,9 +3167,8 @@
     "mic_not_found": "マイクが見つかりませんでした。",
     "mic_busy": "マイクは別のアプリで使用中です。",
     "mic_error": "録音を開始できませんでした：{{message}}",
-    "loaded_raw": "録音を読み込みました（未処理 — ノイズ除去は利用できません）",
     "too_short": "録音が短すぎます",
-    "cleaned_loaded": "録音のノイズを除去して読み込みました。",
+    "loaded": "録音を読み込みました。",
     "recorder_unsupported": "このシステムではマイク音声をエンコードできません。"
   },
   "tts_errors": {

@@ -589,7 +589,6 @@
     "synthesizing": "Synthèse… ({{seconds}}s)",
     "drop_audio": "Déposez l’audio ici – ou cliquez. WAV, MP3, M4A… 🎤",
     "record": "Enregistrer",
-    "cleaning": "Nettoyage…",
     "clear": "clair",
     "production_overrides": "Réglages de la voix",
     "denoise": "Débruit",
@@ -3168,9 +3167,8 @@
     "mic_not_found": "Aucun microphone détecté.",
     "mic_busy": "Le microphone est utilisé par une autre application.",
     "mic_error": "Impossible de démarrer l’enregistrement : {{message}}",
-    "loaded_raw": "Enregistrement chargé (brut — débruitage indisponible)",
     "too_short": "Enregistrement trop court",
-    "cleaned_loaded": "Enregistrement nettoyé et chargé.",
+    "loaded": "Enregistrement chargé.",
     "recorder_unsupported": "Ce système ne peut pas encoder le son du microphone.",
     "channels_mono": "Mono",
     "microphone_number": "Microphone {{number}}"

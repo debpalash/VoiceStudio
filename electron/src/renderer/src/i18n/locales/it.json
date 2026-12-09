@@ -589,7 +589,6 @@
     "synthesizing": "Sintetizzando… ({{seconds}}s)",
     "drop_audio": "Rilascia l'audio qui oppure fai clic su. WAV, MP3, M4A… 🎤",
     "record": "Registra",
-    "cleaning": "Pulizia…",
     "clear": "chiaro",
     "production_overrides": "Controlli vocali",
     "denoise": "Eliminazione del rumore",
@@ -3168,9 +3167,8 @@
     "mic_not_found": "Nessun microfono trovato.",
     "mic_busy": "Il microfono è utilizzato da un’altra applicazione.",
     "mic_error": "Impossibile avviare la registrazione: {{message}}",
-    "loaded_raw": "Registrazione caricata (grezza — eliminazione del rumore non disponibile)",
     "too_short": "Registrazione troppo breve",
-    "cleaned_loaded": "Registrazione ripulita e caricata.",
+    "loaded": "Registrazione caricata.",
     "recorder_unsupported": "Questo sistema non può codificare l’audio del microfono.",
     "channels_mono": "Mono",
     "channels_stereo": "Stereo"

@@ -587,7 +587,6 @@
     "synthesizing": "Synthetisieren… ({{seconds}}s)",
     "drop_audio": "Fügen Sie Audio hier ein – oder klicken Sie. WAV, MP3, M4A… 🎤",
     "record": "Aufnahme",
-    "cleaning": "Reinigung…",
     "clear": "klar",
     "production_overrides": "Stimmeinstellungen",
     "denoise": "Denoise",
@@ -3166,9 +3165,8 @@
     "mic_not_found": "Kein Mikrofon gefunden.",
     "mic_busy": "Das Mikrofon wird von einer anderen Anwendung verwendet.",
     "mic_error": "Aufnahme konnte nicht gestartet werden: {{message}}",
-    "loaded_raw": "Aufnahme geladen (roh — Entrauschen nicht verfügbar)",
     "too_short": "Aufnahme zu kurz",
-    "cleaned_loaded": "Aufnahme bereinigt und geladen.",
+    "loaded": "Aufnahme geladen.",
     "recorder_unsupported": "Dieses System kann Mikrofon-Audio nicht kodieren.",
     "channels_mono": "Mono",
     "channels_stereo": "Stereo"
