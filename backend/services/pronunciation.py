@@ -33,7 +33,9 @@ import json
 import logging
 import os
 import re
+import threading
 import unicodedata
+from collections import OrderedDict
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Optional
@@ -587,19 +589,55 @@ def _pick_contextual_rule(
     return best_rule
 
 
+# ``re.IGNORECASE`` on a ``str`` pattern matches two characters when their
+# simple lowercase forms are equal or are listed together in the regex engine's
+# own extra-case table (``i``/``ı``, ``s``/``ſ``, ``σ``/``ς``, …). That is not
+# ``str.casefold``: ``Straße`` and ``STRASSE`` never match each other.
+try:
+    from _sre import unicode_tolower as _sre_tolower
+    from re._casefix import _EXTRA_CASES as _SRE_EXTRA_CASES
+except ImportError:  # pragma: no cover — non-CPython: compare by regex only
+    _sre_tolower = None
+    _SRE_EXTRA_CASES = {}
+
+
+_IGNORECASE_CHAR_KEYS: dict[str, str] = {}
+
+
+def _ignorecase_key(term: str) -> object:
+    """A key that terms equal under ``re.IGNORECASE`` fullmatch share.
+
+    Each character maps to the smallest member of its regex case class, so
+    grouping a dictionary is one dict lookup per term rather than a regex
+    comparison against every earlier term. Without the engine's tables the key
+    is the length alone and the regex comparison decides.
+    """
+    if _sre_tolower is None:
+        return len(term)
+    keys = _IGNORECASE_CHAR_KEYS
+    out = []
+    for ch in term:
+        k = keys.get(ch)
+        if k is None:
+            lo = _sre_tolower(ord(ch))
+            k = keys[ch] = chr(min((lo, *_SRE_EXTRA_CASES.get(lo, ()))))
+        out.append(k)
+    return "".join(out)
+
+
 def _group_rules_by_equivalence(rules: list[ContextualRule]) -> list[tuple[list[str], list[ContextualRule]]]:
     """Group rules longest-first by exact length and ``re.IGNORECASE`` equivalence (#2450)."""
     if not rules:
         return []
-    by_len: dict[int, list[ContextualRule]] = {}
+    by_len: dict[int, dict[object, list[ContextualRule]]] = {}
     for rule in rules:
-        by_len.setdefault(len(rule.term), []).append(rule)
+        by_len.setdefault(len(rule.term), {}).setdefault(_ignorecase_key(rule.term), []).append(rule)
     buckets: list[tuple[list[str], list[ContextualRule]]] = []
-    for length in sorted(by_len, reverse=True):
-        len_rules = by_len[length]
-        # Track canonical equivalence groups at this character length.
+    # Rules sharing a key are equivalent; the regex check within a key keeps
+    # grouping exact should the key ever be coarser than the engine.
+    for key_rules in (rs for length in sorted(by_len, reverse=True) for rs in by_len[length].values()):
         groups: list[tuple[re.Pattern[str], list[str], list[ContextualRule]]] = []
-        for rule in len_rules:
+        for rule in key_rules:
             placed = False
             for leader_re, terms, bucket_rules in groups:
                 if leader_re.fullmatch(rule.term) is not None:
@@ -967,20 +1005,89 @@ def apply_pronunciation(
     """
     if not text:
         return text or ""
-    rules = rules_for_language(entries or [], language, profile_id)
+    return _apply_matcher_and_overrides(
+        text, _cached_matcher(entries or [], _rows_key(entries or []), language, profile_id, lexicon),
+    )
+
+
+def _build_matcher(entries, language: Optional[str], profile_id: Optional[str], lexicon: Optional[dict]):
+    rules = rules_for_language(entries, language, profile_id)
     has_context = any(r.preceded or r.followed for r in rules)
     if not has_context:
-        merged = entries_for_language(entries or [], language, profile_id)
+        merged = entries_for_language(entries, language, profile_id)
         if lexicon:
             # Project-local JSON overlays the DB defaults; project wins on conflict.
             merged.update(normalize_lexicon(lexicon))
-        return apply_lexicon_and_overrides(text, merged)
+        return _lexicon_matcher(merged)
     base_order = len(rules)
     for idx, (term, replacement) in enumerate(normalize_lexicon(lexicon).items()):
         rules.append(_make_contextual_rule(
             term, replacement, scope_rank=4, order_index=base_order + idx,
         ))
-    return _apply_matcher_and_overrides(text, _contextual_matcher(rules))
+    return _contextual_matcher(rules)
+
+
+# Building a matcher compiles one alternation over every term, so a batch that
+# prepares many segments from one entry snapshot reuses it. Keys hold the row
+# values themselves, so an edited dictionary is a new key, never a stale hit.
+_ROW_FIELDS = ("enabled", "term", "replacement", "type", "language", "profile_id", "preceded_by", "followed_by")
+_MISSING = object()
+_MATCHER_CACHE: OrderedDict = OrderedDict()
+_MATCHER_CACHE_SIZE = 8
+_MATCHER_CACHE_LOCK = threading.Lock()
+
+
+class _RowsKey:
+    """Row values with the hash computed once, so a cache lookup is O(1)."""
+
+    __slots__ = ("values", "_hash")
+
+    def __init__(self, values: tuple) -> None:
+        self.values = values
+        self._hash = hash(values)
+
+    def __hash__(self) -> int:
+        return self._hash
+
+    def __eq__(self, other: object) -> bool:
+        return self is other or (
+            isinstance(other, _RowsKey) and self._hash == other._hash and self.values == other.values
+        )
+
+
+def _row_value(e, field: str):
+    try:
+        v = e[field]
+    except (KeyError, IndexError, TypeError):
+        return _MISSING
+    # 1, 1.0 and True compare equal but stringify differently.
+    return v if type(v) is str else (type(v).__name__, v)
+
+
+def _rows_key(entries) -> Optional[_RowsKey]:
+    """Cache identity of an entry snapshot, or ``None`` when it cannot be hashed."""
+    try:
+        return _RowsKey(tuple(tuple(_row_value(e, f) for f in _ROW_FIELDS) for e in entries))
+    except TypeError:
+        return None
+
+
+def _cached_matcher(entries, rows_key: Optional[_RowsKey], language, profile_id, lexicon):
+    lex_key = tuple(normalize_lexicon(lexicon).items())
+    if rows_key is None:
+        return _build_matcher(entries, language, profile_id, lexicon)
+    key = (rows_key, language, profile_id, lex_key)
+    with _MATCHER_CACHE_LOCK:
+        if key in _MATCHER_CACHE:
+            _MATCHER_CACHE.move_to_end(key)
+            return _MATCHER_CACHE[key]
+    matcher = _build_matcher(entries, language, profile_id, lexicon)
+    with _MATCHER_CACHE_LOCK:
+        _MATCHER_CACHE[key] = matcher
+        _MATCHER_CACHE.move_to_end(key)
+        while len(_MATCHER_CACHE) > _MATCHER_CACHE_SIZE:
+            _MATCHER_CACHE.popitem(last=False)
+    return matcher
 
 
 # ── DB load/save ──────────────────────────────────────────────────────────────
@@ -1079,14 +1186,18 @@ def speech_text_preparer(*, dictionary: Optional[bool] = None) -> Callable[..., 
         rows = load_entries_from_db() if enabled else []
     except Exception:  # noqa: BLE001 — same missing/locked-DB fallback as Generate
         rows = []
+    # Key the snapshot once; every segment of the batch then reuses one matcher.
+    rows_key = _rows_key(rows)
 
     def prepare(text: str, language: Optional[str] = None, *, profile_id: Optional[str] = None) -> str:
         from services.text_normalization import normalize_for_tts
 
         # Edge whitespace is never speech, yet some engines count it when they
         # estimate duration; synthesis keys ignore it, so strip it here too.
-        return apply_pronunciation(
-            normalize_for_tts(text.strip(), language), rows, language, profile_id=profile_id,
-        ).strip()
+        normalized = normalize_for_tts(text.strip(), language)
+        if not normalized:
+            return ""
+        matcher = _cached_matcher(rows, rows_key, language, profile_id, None)
+        return _apply_matcher_and_overrides(normalized, matcher).strip()
 
     return prepare

@@ -526,3 +526,82 @@ def test_combining_marks_belong_to_the_neighboring_word():
     assert apply_pronunciation("कीमत read", rows, "en") == "कीमत read"
     assert apply_pronunciation("a lead piṕe", rows, "en") == "a lead piṕe"
     assert apply_pronunciation("a lead pip", rows, "en") == "a led pip"
+
+
+def test_many_same_length_terms_group_without_an_all_pairs_scan():
+    _ensure_backend_on_path()
+    import services.pronunciation as pron
+
+    # One contextual entry switches every rule onto the contextual matcher,
+    # which groups equal-length terms by IGNORECASE equivalence. Comparing each
+    # term with every earlier group is quadratic in the dictionary size, so
+    # compare against the flat matcher over the same terms: both compile one
+    # alternation, and only an all-pairs grouping scan sets them far apart.
+    def best_time(contextual: bool) -> float:
+        rows = [_row(f"term{i:05d}", f"spoken{i}") for i in range(8000)]
+        rows.append(_row("read", "red", preceded_by="have" if contextual else ""))
+        best = float("inf")
+        for _ in range(3):
+            pron._MATCHER_CACHE.clear()
+            t0 = time.perf_counter()
+            out = pron.apply_pronunciation("I have read term00001", rows, "en")
+            best = min(best, time.perf_counter() - t0)
+        assert out == "I have red spoken1"
+        return best
+
+    best_time(True)
+    flat, contextual = best_time(False), best_time(True)
+    assert contextual / flat < 3, f"Contextual grouping is super-linear: flat {flat:.3f}s, contextual {contextual:.3f}s"
+
+
+def test_equivalence_key_agrees_with_regex_ignorecase_on_tricky_characters():
+    _ensure_backend_on_path()
+    import re
+
+    from services.pronunciation import _ignorecase_key
+
+    # Simple case folding per character, as the regex engine does: dotted and
+    # dotless i, Kelvin sign, long s, final sigma, sharp s (never "ss").
+    chars = "ßẞsSſkKKσςΣıiIİµμΜιͅΙθϑΘϐβΒǅǆǄ"
+    for a in chars:
+        for b in chars:
+            same = re.fullmatch(re.escape(a), b, re.IGNORECASE) is not None
+            assert (_ignorecase_key(a) == _ignorecase_key(b)) == same, (a, b)
+    for a, b in [("Straße", "STRAẞE"), ("Straße", "STRASSE"), ("ſtraße", "STRASSE"), ("Kelvin", "kelvin")]:
+        same = re.fullmatch(re.escape(a), b, re.IGNORECASE) is not None
+        assert (_ignorecase_key(a) == _ignorecase_key(b)) == same, (a, b)
+
+
+def test_prepared_matcher_is_reused_across_segments_and_rebuilt_on_change(monkeypatch):
+    _ensure_backend_on_path()
+    import services.pronunciation as pron
+
+    pron._MATCHER_CACHE.clear()
+    builds = 0
+    real_build = pron._build_matcher
+
+    def counting_build(*args, **kwargs):
+        nonlocal builds
+        builds += 1
+        return real_build(*args, **kwargs)
+
+    monkeypatch.setattr(pron, "_build_matcher", counting_build)
+    rows = [_row("read", "red", preceded_by="have"), _row("lead", "led")]
+    monkeypatch.setattr(pron, "load_entries_from_db", lambda: [dict(r) for r in rows])
+    prepare = pron.speech_text_preparer(dictionary=True)
+    for _ in range(20):
+        assert prepare("I have read the lead", "en") == "I have red the led"
+    assert builds == 1
+
+    # An equal snapshot reuses the matcher; any changed field is a new one.
+    assert pron.apply_pronunciation("I have read", [dict(r) for r in rows], "en") == "I have red"
+    assert builds == 1
+    changed = [_row("read", "rehd", preceded_by="have"), _row("lead", "led")]
+    assert pron.apply_pronunciation("I have read", changed, "en") == "I have rehd"
+    disabled = [_row("read", "red", preceded_by="have", enabled=0), _row("lead", "led")]
+    assert pron.apply_pronunciation("I have read", disabled, "en") == "I have read"
+    assert pron.apply_pronunciation("I have read", rows, "en", profile_id="v1") == "I have red"
+    assert builds == 4
+    # 1 and 1.0 are equal keys but different replacements once stringified.
+    assert pron.apply_pronunciation("x", [_row("x", 1)], "en") == "1"
+    assert pron.apply_pronunciation("x", [_row("x", 1.0)], "en") == "1.0"
