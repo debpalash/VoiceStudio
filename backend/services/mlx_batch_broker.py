@@ -396,21 +396,24 @@ class MLXBatchBroker:
             self._run_group(g)
 
     def _run_group(self, group: list) -> None:
-        group = self._live(group)  # claim now; cancelled items are discarded
-        if not group:
-            return
-        if self._closed:
-            # Shut down by an earlier group of this drained batch (e.g. the
-            # engine was retired when its lease ended): never run, and so never
-            # reload, a discarded engine; fail this group instead.
-            err = RuntimeError("broker shut down")
-            for it in group:
-                it.future.set_exception(err)
-            return
-        t0 = time.monotonic()
-        self.batch_sizes.append(len(group))
-        del self.batch_sizes[:-64]
+        # Enter the hold (e.g. the engine lease) BEFORE claiming the items: a
+        # caller that gives up after its item is claimed may drop the last
+        # other lease, and the engine must not be retired in that window.
         with (self._hold() if self._hold is not None else nullcontext()):
+            group = self._live(group)  # claim now; cancelled items are discarded
+            if not group:
+                return
+            if self._closed:
+                # Shut down before this group started (an earlier group of the
+                # drained batch, or the engine retired when its last lease
+                # ended): never run, and so never reload, a discarded engine.
+                err = RuntimeError("broker shut down")
+                for it in group:
+                    it.future.set_exception(err)
+                return
+            t0 = time.monotonic()
+            self.batch_sizes.append(len(group))
+            del self.batch_sizes[:-64]
             self._run_group_once(group)
         self._last_batch_s = max(0.2, time.monotonic() - t0)
 

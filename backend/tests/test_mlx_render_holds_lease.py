@@ -179,3 +179,54 @@ def test_later_groups_of_a_drained_batch_do_not_run_after_shutdown():
     with pytest.raises(RuntimeError, match="shut down"):
         second.result(5)
     assert calls == [["a"]]
+
+
+def test_hold_is_entered_before_items_are_claimed():
+    from services.mlx_batch_broker import MLXBatchBroker
+
+    seen: list = []
+    holder: dict = {}
+
+    class Hold:
+        def __enter__(self):
+            seen.append([f.running() for f in holder.get("futs", [])])
+
+        def __exit__(self, *exc):
+            return False
+
+    gate = threading.Event()
+    broker = MLXBatchBroker(lambda p: (gate.wait(5), list(p))[1], max_batch=1,
+                            max_queue=8, hold=Hold)
+    try:
+        first = broker.submit("first")  # occupies the worker
+        holder["futs"] = [broker.submit("second")]
+        gate.set()
+        assert holder["futs"][0].result(5) == "second" and first.result(5) == "first"
+        assert seen[-1] == [False]  # not claimed (running) when the hold began
+    finally:
+        gate.set()
+        broker.shutdown()
+
+
+def test_group_does_not_run_when_the_broker_shut_down_before_it_started():
+    from services.mlx_batch_broker import MLXBatchBroker
+
+    ran: list = []
+    holder: dict = {}
+
+    class Hold:
+        def __enter__(self):
+            # The last caller lease dropped just now: the engine is retired
+            # and its broker shut down before this group starts.
+            holder["b"].shutdown(wait=False)
+
+        def __exit__(self, *exc):
+            return False
+
+    broker = MLXBatchBroker(lambda p: ran.extend(p) or list(p), max_batch=4,
+                            max_queue=8, hold=Hold)
+    holder["b"] = broker
+    fut = broker.submit("late")
+    with pytest.raises(RuntimeError, match="shut down"):
+        fut.result(5)
+    assert ran == []  # never reran (reloaded) the discarded engine
