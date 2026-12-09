@@ -3,7 +3,6 @@ in their shared group container (store/mac-app-store.md)."""
 import json
 import os
 from pathlib import Path
-import pwd
 import sys
 import tempfile
 import unittest
@@ -39,7 +38,9 @@ class SandboxPaths(unittest.TestCase):
             self.addCleanup(item.stop)
         return fn()
 
+    @unittest.skipIf(sys.platform == 'win32', 'the Mac App Store command reads the POSIX user database')
     def test_mac_app_store_command_uses_the_group_container_from_the_real_home(self):
+        import pwd
         # $HOME may name a sandbox container; the user database has the real home.
         os.environ['HOME'] = '/sandbox/container/home'
         group = Path(pwd.getpwuid(os.getuid()).pw_dir) / 'Library/Group Containers' / GROUP
