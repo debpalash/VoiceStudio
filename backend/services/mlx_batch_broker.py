@@ -48,6 +48,36 @@ def uses_broker(backend) -> bool:
     )
 
 
+_WAITER_POOL = None
+_WAITER_POOL_LOCK = threading.Lock()
+
+
+def waiter_pool():
+    """Thread pool that only WAITS on broker futures (never runs the model).
+
+    An MLX request must not occupy a shared GPU worker while it waits for the
+    broker: with one worker (the Apple Silicon default) a second request would
+    queue outside the broker and could time out with 503 although the broker
+    queue has room. These threads are cheap blocked waiters, one per queue slot
+    plus the clip being rendered; the broker's own bounded queue stays the only
+    admission limit (BrokerQueueFull -> 429 + Retry-After).
+    """
+    global _WAITER_POOL
+    with _WAITER_POOL_LOCK:
+        if _WAITER_POOL is None:
+            from concurrent.futures import ThreadPoolExecutor
+
+            _WAITER_POOL = ThreadPoolExecutor(
+                max_workers=_env_queue() + 8, thread_name_prefix="mlx-wait")
+        return _WAITER_POOL
+
+
+def executor_for(backend):
+    """Executor to hand ``run_on_gpu_pool_guarded``: the waiter pool for the
+    MLX engine, None (the shared GPU pool, unchanged) for every other engine."""
+    return waiter_pool() if uses_broker(backend) else None
+
+
 class BrokerQueueFull(Exception):
     """The bounded queue is full: honest overload, safe to retry."""
 
@@ -248,11 +278,13 @@ class MLXBatchBroker:
         return live
 
     def _run(self, batch: list) -> None:
-        live = self._live(batch)
-        # Group by compatibility key; keyless (seeded) items run alone.
+        # Group by compatibility key; keyless (seeded) items run alone. Items
+        # are NOT marked running here: each group claims its own items when it
+        # starts (_run_group), so a caller that gives up while an earlier group
+        # runs can still cancel an item in a later one.
         groups: list[list] = []
         by_key: dict = {}
-        for it in live:
+        for it in batch:
             if it.key is None:
                 groups.append([it])
             elif it.key in by_key:
@@ -264,6 +296,9 @@ class MLXBatchBroker:
             self._run_group(g)
 
     def _run_group(self, group: list) -> None:
+        group = self._live(group)  # claim now; cancelled items are discarded
+        if not group:
+            return
         t0 = time.monotonic()
         self.batch_sizes.append(len(group))
         del self.batch_sizes[:-64]

@@ -28,6 +28,13 @@ class FakeMLX:
         FakeMLX.calls.append((text, kw))
         return torch.ones(1, 2400) * 0.1
 
+    def submit_speech(self, text, **kw):
+        from concurrent.futures import Future
+
+        fut = Future()
+        fut.set_result(self.generate(text, **kw))
+        return fut
+
     def ensure_ready(self):
         FakeMLX.ready.append(1)
 

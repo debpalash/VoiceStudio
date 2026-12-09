@@ -305,7 +305,54 @@ def _is_unusable_audio(audio_tensor) -> bool:
     return flatness is not None and flatness < _DEGENERATE_FLATNESS
 
 
+def _wait_broker_future(fut):
+    """Wait for an MLX broker future, cancelling it when this job is abandoned.
+
+    The waiting thread cannot be interrupted, but the pool marks the job's
+    cancellation scope when its timeout fires or the client leaves. Polling that
+    scope lets the preview cancel its broker future, so a still-queued item
+    never renders afterwards or holds a queue slot.
+    """
+    from concurrent.futures import TimeoutError as FutureTimeout
+
+    from services.inference_cancellation import current_cancellation
+
+    scope = current_cancellation()
+    try:
+        while True:
+            try:
+                return fut.result(timeout=0.25)
+            except FutureTimeout:
+                if scope is not None and scope.cancelled.is_set():
+                    raise TimeoutError(
+                        "Archetype preview abandoned; its queued MLX item was cancelled"
+                    ) from None
+    finally:
+        fut.cancel()  # no-op once finished or running; drops a queued item
+
+
 async def _render_archetype_wav(a: dict, out_path: Path, *, allow_model_load: bool = True) -> None:
+    """Render a preview; on the MLX runner the engine is looked up and leased
+    in one step BEFORE the render is queued.
+
+    A render waiting for a worker would otherwise reach ``generate()`` after a
+    runner switch retired the engine and reload weights and restart a broker on
+    the discarded instance. Holding the lease from lookup defers that retirement
+    until the render has finished.
+    """
+    from services.omnivoice_runner import MLX_ENGINE_ID, effective_engine_id
+
+    if effective_engine_id("omnivoice") != MLX_ENGINE_ID:
+        return await _render_archetype_wav_on(a, out_path, allow_model_load=allow_model_load)
+    from services.tts_backend import engine_leased_for
+
+    with engine_leased_for(MLX_ENGINE_ID) as leased:
+        return await _render_archetype_wav_on(
+            a, out_path, allow_model_load=allow_model_load, leased_mlx=leased)
+
+
+async def _render_archetype_wav_on(a: dict, out_path: Path, *, allow_model_load: bool = True,
+                                   leased_mlx=None) -> None:
     """Render an archetype's sample script to ``out_path`` using the live engine.
 
     Reuses generation.py's inference primitives so there is exactly one TTS code
@@ -322,15 +369,11 @@ async def _render_archetype_wav(a: dict, out_path: Path, *, allow_model_load: bo
 
     # Save-time samples are optional: an unload after the residency probe must
     # not turn persistence into a cold load. Explicit previews retain loading.
-    from services.omnivoice_runner import MLX_ENGINE_ID, effective_engine_id
-
-    mlx = effective_engine_id("omnivoice") == MLX_ENGINE_ID
+    mlx = leased_mlx is not None
     if mlx:
-        # The MLX runner is selected: render on the shared MLX engine and never
-        # load the PyTorch model next to it.
-        from services.tts_backend import get_engine_instance_for
-
-        model = get_engine_instance_for(MLX_ENGINE_ID)
+        # The MLX runner is selected: render on the shared MLX engine (already
+        # leased by the caller) and never load the PyTorch model next to it.
+        model = leased_mlx
         if not allow_model_load and not model.is_loaded:
             raise RuntimeError("the MLX voice engine is not loaded")
     else:
@@ -343,10 +386,20 @@ async def _render_archetype_wav(a: dict, out_path: Path, *, allow_model_load: bo
 
     def _infer(seed: int):
         if mlx:
-            return model.generate(
+            from api.routers.generation import _apply_effect_chain, _wants_edge_trim
+
+            raw = _wait_broker_future(model.submit_speech(
                 text, language=language, instruct=a["instruct"], seed=seed,
                 num_step=_PREVIEW_NUM_STEP, guidance_scale=2.0,
-            )
+            ))
+            # Same finishing as the PyTorch branch (_run_inference with the
+            # "broadcast" preset): trim, master, normalise. Without it the raw
+            # clip reaches the quiet-audio check below un-normalised and a
+            # valid quiet preview could be rejected.
+            return _apply_effect_chain(
+                raw, sampling_rate, "broadcast",
+                skip_mastering=getattr(model, "applies_own_mastering", False),
+                trim_edges=_wants_edge_trim("broadcast"))
         return _run_inference(
             model,          # _model
             text,           # text
@@ -377,14 +430,16 @@ async def _render_archetype_wav(a: dict, out_path: Path, *, allow_model_load: bo
     # archetype previews keep the fixed preview seed.
     seed = a.get("seed")
     seed = _PREVIEW_SEED if seed is None else int(seed)
-    # The MLX runner also goes through the GPU pool and this timeout. That is
-    # deliberate: the pool slot and the length-scaled budget are what keep a
-    # hung preview from starving other GPU work. The MLX engine's own broker
-    # thread still runs the model, so a timeout abandons this waiter only and
-    # never starts a second model call.
+    # The MLX runner waits on its own broker (waiter pool, not a shared GPU
+    # worker) so previews join the broker backlog like every other MLX request.
+    # The pool wait is still bounded by the length-scaled budget; on a timeout
+    # the cancelled wait drops a still-queued item from the broker, and a clip
+    # already rendering finishes on the broker thread (never a second model call).
+    from services.mlx_batch_broker import executor_for
+    _executor = executor_for(model)
     audio_tensor = await run_on_gpu_pool_guarded(
         lambda: _infer(seed), what="Archetype preview generate",
-        timeout=_budget)
+        timeout=_budget, executor=_executor)
     if _is_unusable_audio(audio_tensor):
         # Blank OR a degenerate tonal buzz — retry once on a different seed to
         # step off the bad diffusion trajectory. Static message only: the
@@ -393,7 +448,7 @@ async def _render_archetype_wav(a: dict, out_path: Path, *, allow_model_load: bo
         logger.warning("Archetype rendered unusable at seed %d — retrying once", seed)
         audio_tensor = await run_on_gpu_pool_guarded(
             lambda: _infer(seed + 1), what="Archetype preview generate",
-            timeout=_budget)
+            timeout=_budget, executor=_executor)
     if _is_unusable_audio(audio_tensor):
         raise RuntimeError("the voice engine returned no audible audio for this archetype")
 

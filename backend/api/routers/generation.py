@@ -41,7 +41,7 @@ from services.reference_transcript import (
 )
 from services.binary_preflight import InvalidBinaryError
 from services.model_acceptance import ModelLicenceNotAccepted
-from services.mlx_batch_broker import BrokerQueueFull
+from services.mlx_batch_broker import BrokerQueueFull, executor_for as _broker_executor_for
 from core import event_bus
 from core.failure import ReferenceTranscriptRequiredError
 from core.render_trace import call as trace_call
@@ -2318,7 +2318,9 @@ async def generate_speech(
     if _backend is not None:
         from services import gpu_gateway
         try:
-            await gpu_gateway.prewarm(backend=_backend, engine=engine_id)
+            await gpu_gateway.prewarm(
+                backend=_backend, engine=engine_id,
+                executor=_broker_executor_for(_backend))
         # Builtin TimeoutError base, not GpuJobTimeoutError — reload-proof
         # class identity (see the twin catch in openai_compat.py).
         except (TimeoutError, gpu_gateway.ModelLoadTimeout) as exc:
@@ -2708,6 +2710,7 @@ async def generate_speech(
                                     vram_gb=_routing_vram_gb,
                                 ),
                                 on_abandon=release,
+                                executor=_broker_executor_for(_backend),
                             )
                         )
                         sample_rate = _backend.sample_rate
@@ -2783,6 +2786,7 @@ async def generate_speech(
                                     vram_gb=_routing_vram_gb,
                                 ),
                                 on_abandon=release,
+                                executor=_broker_executor_for(_backend),
                             )
                         )
                         parts.append(raw)
@@ -2970,6 +2974,8 @@ async def generate_speech(
                     min_vram_gb=_engine_min_vram_gb,
                     on_abandon=release,
                     ),
+                # MLX waits on its broker, not on a shared GPU worker.
+                executor=_broker_executor_for(_backend),
             )
         )
         # Read after generation: engines with lazy model loading report
