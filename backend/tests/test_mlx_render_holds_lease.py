@@ -97,3 +97,63 @@ def test_retirement_during_a_render_unloads_after_it(be):
     assert names.index("unload") > names.index("render-done")
     assert ("unload", True) in be.events  # model lock was free at unload
     assert _wait(lambda: be._broker is None)  # broker shut itself down, no hang
+
+
+def test_lease_covers_the_single_item_retries_of_a_failed_batch(monkeypatch):
+    """A batch fails after a runner switch retired the engine: the broker's
+    single-item retries must still run under the lease, and the retired
+    engine unloads only after them (never reloaded after its unload)."""
+    monkeypatch.setattr(tts_backend, "_ENGINE_IN_USE", {})
+    monkeypatch.setattr(tts_backend, "_RETIRED_ENGINES", {})
+    monkeypatch.setattr(tts_backend, "_ENGINE_LAST_USED", {})
+    b = OmniVoiceMLXBackend()
+    events: list = []
+    b._ensure_loaded = lambda: events.append(("load", None)) or object()
+    b._tokens_for = lambda ref: (None, "words")
+
+    def run_group(model, group):
+        leased = bool(tts_backend._ENGINE_IN_USE.get(OmniVoiceMLXBackend))
+        if len(group) > 1:
+            events.append(("batch", leased))
+            with tts_backend._ENGINE_CACHE_LOCK:  # the runner switches meanwhile
+                tts_backend._RETIRED_ENGINES.setdefault(OmniVoiceMLXBackend, []).append(b)
+            raise RuntimeError("batch failed")
+        events.append(("retry", leased))
+        return [f"wav:{group[0].text}"]
+
+    b._run_group = run_group
+    b.unload = lambda: events.append(("unload", None))
+    try:
+        futs = b._get_broker().submit_many(
+            [SimpleNamespace(text="a", ref=None), SimpleNamespace(text="b", ref=None)],
+            ["k", "k"])
+        assert [f.result(5) for f in futs] == ["wav:a", "wav:b"]
+        assert _wait(lambda: ("unload", None) in events)
+        names = [e[0] for e in events]
+        assert names.count("retry") == 2
+        assert all(leased for kind, leased in events if kind in ("batch", "retry"))
+        assert names.index("unload") > max(i for i, n in enumerate(names) if n in ("retry", "load"))
+    finally:
+        b.shutdown_broker()
+
+
+def test_broker_stops_retrying_once_shut_down():
+    from services.mlx_batch_broker import MLXBatchBroker
+
+    calls: list = []
+    holder: dict = {}
+
+    def run(payloads):
+        calls.append(list(payloads))
+        if len(payloads) > 1:
+            holder["b"].shutdown(wait=False)  # the engine was discarded
+            raise RuntimeError("batch failed")
+        return list(payloads)
+
+    broker = MLXBatchBroker(run, max_batch=4, max_queue=8)
+    holder["b"] = broker
+    futs = broker.submit_many(["a", "b"], ["k", "k"])
+    for f in futs:
+        with pytest.raises(RuntimeError, match="shut down"):
+            f.result(5)
+    assert calls == [["a", "b"]]  # no single-item reruns after shutdown

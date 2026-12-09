@@ -31,7 +31,8 @@ import threading
 import time
 from collections import deque
 from concurrent.futures import Future
-from typing import Any, Callable, Hashable, Optional
+from contextlib import nullcontext
+from typing import Any, Callable, ContextManager, Hashable, Optional
 
 logger = logging.getLogger("omnivoice.mlx.broker")
 
@@ -153,6 +154,7 @@ class MLXBatchBroker:
         max_queue: Optional[int] = None,
         name: str = "omnivoice-mlx-broker",
         on_discard: Optional[Callable[[Any], None]] = None,
+        hold: Optional[Callable[[], ContextManager]] = None,
     ):
         self._run_batch = run_batch
         self.max_batch = max(1, int(max_batch))
@@ -163,6 +165,10 @@ class MLXBatchBroker:
         self._carry: "deque[_Item]" = deque()
         self._name = name
         self._on_discard = on_discard
+        # Context entered around each group's whole transaction (first run AND
+        # its single-item retries), e.g. an engine lease, so the engine cannot
+        # be retired and unloaded between a failed batch and its retries.
+        self._hold = hold
         self._thread: Optional[threading.Thread] = None
         self._start_lock = threading.Lock()
         self._stop = False
@@ -396,19 +402,28 @@ class MLXBatchBroker:
         t0 = time.monotonic()
         self.batch_sizes.append(len(group))
         del self.batch_sizes[:-64]
+        with (self._hold() if self._hold is not None else nullcontext()):
+            self._run_group_once(group)
+        self._last_batch_s = max(0.2, time.monotonic() - t0)
+
+    def _run_group_once(self, group: list) -> None:
         try:
             self._resolve(group, self._run_batch([i.payload for i in group]))
         except Exception as e:  # noqa: BLE001
             if len(group) == 1:
                 group[0].future.set_exception(e)
-            else:
-                logger.warning("batch of %d failed (%s); retrying singly", len(group), e)
-                for it in group:
-                    try:
-                        self._resolve([it], self._run_batch([it.payload]))
-                    except Exception as e2:  # noqa: BLE001
-                        it.future.set_exception(e2)
-        self._last_batch_s = max(0.2, time.monotonic() - t0)
+                return
+            logger.warning("batch of %d failed (%s); retrying singly", len(group), e)
+            for it in group:
+                if self._closed:
+                    # Shut down mid-transaction: never rerun (and so reload)
+                    # a discarded engine; fail what is left instead.
+                    it.future.set_exception(RuntimeError("broker shut down"))
+                    continue
+                try:
+                    self._resolve([it], self._run_batch([it.payload]))
+                except Exception as e2:  # noqa: BLE001
+                    it.future.set_exception(e2)
 
     @staticmethod
     def _resolve(items: list, results: list) -> None:

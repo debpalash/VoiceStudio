@@ -388,6 +388,7 @@ class OmniVoiceMLXBackend(TTSBackend):
                     self.run_items,
                     max_batch=_MAX_BATCH_SIZE,  # one constant for engine + broker
                     on_discard=lambda item: self._drop_ref(item.ref),
+                    hold=self._render_lease,
                 )
             return self._broker
 
@@ -500,25 +501,30 @@ class OmniVoiceMLXBackend(TTSBackend):
 
     # ── Broker-thread side (the ONLY code that calls the MLX model) ──────
 
+    def _render_lease(self):
+        """Engine lease the broker thread holds for one group (and its retries).
+
+        Taken outside ``_model_lock``, as ``ensure_ready`` does for a cold
+        load. A caller whose guarded job was abandoned stops waiting and drops
+        its own lease while the render goes on; without this lease an eviction
+        or runner switch could call ``unload()`` under the engine-cache lock,
+        and that ``unload()`` would wait on ``_model_lock`` for the whole
+        render. Held across the broker's single-item retries too, so a retired
+        engine is never reloaded between a failed batch and its retries.
+        """
+        from services.tts_backend import engine_in_use
+
+        return engine_in_use(self)
+
     def run_items(self, items: list) -> list:
         """Run one compatible group; a result per item (tensor or Exception).
 
         A bad reference fails only its own item; a model-level error raises
         and the broker retries the items singly once.
 
-        The broker thread leases the engine for the whole render, outside
-        ``_model_lock`` (as ``ensure_ready`` does for a cold load). A caller
-        whose guarded job was abandoned stops waiting and drops its own lease
-        while the render goes on; without this lease an eviction or runner
-        switch could call ``unload()`` under the engine-cache lock, and that
-        ``unload()`` would wait on ``_model_lock`` for the whole render.
+        The broker holds :meth:`_render_lease` around the whole group,
+        retries included.
         """
-        from services.tts_backend import engine_in_use
-
-        with engine_in_use(self):
-            return self._run_items_unleased(items)
-
-    def _run_items_unleased(self, items: list) -> list:
         out: list = [None] * len(items)
         ready = []
         with self._model_lock:
