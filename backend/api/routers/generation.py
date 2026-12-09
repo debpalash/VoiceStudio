@@ -41,6 +41,7 @@ from services.reference_transcript import (
 )
 from services.binary_preflight import InvalidBinaryError
 from services.model_acceptance import ModelLicenceNotAccepted
+from services.mlx_batch_broker import BrokerQueueFull
 from core import event_bus
 from core.failure import ReferenceTranscriptRequiredError
 from core.render_trace import call as trace_call
@@ -1164,9 +1165,10 @@ def _legacy_nvidia_note() -> str:
 def _oom_friendly_reraise(e):
     """Best-effort cache flush + the user-facing OOM hint shared by both
     inference paths."""
-    # Neither is an engine fault: the pool is full, or an abandoned render
-    # still holds the compile thread (#4705). Each has its own owned reply.
-    if isinstance(e, (GpuPoolBusyError, CompiledInferenceAbandoned)):
+    # Not an engine fault: the pool is full, the MLX runner's queue is full, or
+    # an abandoned render still holds the compile thread (#4705). Each has its
+    # own owned reply.
+    if isinstance(e, (GpuPoolBusyError, BrokerQueueFull, CompiledInferenceAbandoned)):
         raise e
 
     import gc
@@ -2835,7 +2837,7 @@ async def generate_speech(
                 # Client went away mid-stream — same semantics as aborting a
                 # classic /generate mid-render: nothing is saved.
                 raise
-            except GpuPoolBusyError as e:
+            except (GpuPoolBusyError, BrokerQueueFull) as e:
                 # In-band error frame carries the machine-readable retryable
                 # marker (#1190) — an NDJSON consumer can back off instead of
                 # guessing from the prose.
@@ -3022,7 +3024,8 @@ async def generate_speech(
             media_type="audio/wav",
             headers=_resp_headers,
         )
-    except (HTTPException, ModelLicenceNotAccepted):
+    except (HTTPException, ModelLicenceNotAccepted, BrokerQueueFull):
+        # BrokerQueueFull: the app-wide handler answers 429 + Retry-After.
         raise
     except GpuPoolBusyError as e:
         # Saturation, not failure (#1190): the job never started, so the caller

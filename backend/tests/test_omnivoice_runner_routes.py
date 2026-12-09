@@ -253,3 +253,61 @@ def test_active_mlx_follows_cache_after_idle_sweep():
     new = tts_backend.get_engine_instance_for("omnivoice-mlx")
     assert new is not old
     assert tts_backend.get_active_tts_backend() is new
+
+
+def test_generate_route_full_mlx_queue_is_429_with_retry_after(monkeypatch):
+    """A full MLX queue through /generate is the documented 429 + Retry-After,
+    not the route's generic 500 (nor the OOM rewrite of the inference wrapper)."""
+    import main
+    from api.routers import generation
+    from services.mlx_batch_broker import BrokerQueueFull
+
+    class FullMLX(FakeMLX):
+        @classmethod
+        def is_available(cls):
+            return True, ""
+
+        is_loaded = True
+
+        def ensure_ready(self):
+            pass
+
+        def generate(self, text, **kw):
+            raise BrokerQueueFull("MLX TTS queue is full", retry_after=9)
+
+    real = tts_backend.get_backend_class
+    monkeypatch.setattr(
+        tts_backend, "get_backend_class",
+        lambda bid: FullMLX if bid == "omnivoice-mlx" else (
+            tts_backend.OmniVoiceBackend if bid == "omnivoice" else real(bid)),
+    )
+
+    async def prof(cls, caps):
+        return {"routing_status": "ok", "routing_reason": "",
+                "min_vram_gb": None, "effective_device": "mps"}
+
+    monkeypatch.setattr("services.engine_routing.runtime_compute_profile_async", prof)
+    monkeypatch.setattr(model_manager, "get_model", _boom)
+    app = FastAPI()
+    app.include_router(generation.router)
+    app.add_exception_handler(BrokerQueueFull, main.broker_queue_full_handler)
+    app.dependency_overrides[generation.require_consumer] = lambda: None
+    c = TestClient(app, raise_server_exceptions=False)
+    _runner("mlx")
+    try:
+        r = c.post("/generate", data={"text": "hi"})
+    finally:
+        tts_backend._ENGINE_INSTANCES.pop(FullMLX, None)
+    assert r.status_code == 429, r.text
+    assert r.headers["retry-after"] == "9"
+    assert r.headers["x-omnivoice-retryable"] == "true"
+
+
+def test_oom_rewrite_passes_broker_queue_full_through():
+    from api.routers import generation
+    from services.mlx_batch_broker import BrokerQueueFull
+
+    err = BrokerQueueFull("full", retry_after=3)
+    with pytest.raises(BrokerQueueFull) as caught:
+        generation._oom_friendly_reraise(err)
+    assert caught.value is err

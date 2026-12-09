@@ -44,6 +44,7 @@ from core.audio_validation import is_playable_wav, resolve_regular_file
 from core.config import OUTPUTS_DIR, VOICES_DIR
 from services import gallery
 from services.model_acceptance import ModelLicenceNotAccepted
+from services.mlx_batch_broker import BrokerQueueFull
 from core.browser_guard import reject_cross_site_get
 
 logger = logging.getLogger("omnivoice.archetypes")
@@ -593,6 +594,8 @@ async def preview_archetype(
             await _render_once(str(cache_path), _render_preview)
         except ModelLicenceNotAccepted:
             raise  # the structured 403 that opens the acceptance dialog
+        except BrokerQueueFull:
+            raise  # MLX queue full: the app-wide 429 + Retry-After
         except Exception as e:  # model missing / OOM / inference failure
             logger.error("Archetype preview render failed", exc_info=True)
             # Two different failures, two different answers. Without a model

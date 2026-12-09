@@ -27,8 +27,11 @@ shares voices and profiles with the PyTorch `omnivoice` engine.
 
 `omnivoice-mlx` requests are not subject to the GPU admission 429 that the PyTorch
 `omnivoice` engine keeps. The only refusal is a full broker queue
-(`OMNIVOICE_MLX_MAX_QUEUE`): the route answers `429` with a `Retry-After` header
-(seconds, estimated from the current backlog). Retry the identical request after that delay.
+(`OMNIVOICE_MLX_MAX_QUEUE`): every HTTP route (`/v1/audio/speech`, `/generate`, voice
+previews) answers `429` with a `Retry-After` header (seconds, estimated from the current
+backlog) and `X-OmniVoice-Retryable: true`. Retry the identical request after that delay.
+Streaming `/generate` has already sent its headers, so it ends with an in-band error frame
+carrying `retry_after` instead.
 Background jobs (dub, batch, audiobook) have no HTTP caller to retry; a full queue fails
 that item with the same message, so rerun it once the queue drains.
 
