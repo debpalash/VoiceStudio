@@ -3171,7 +3171,14 @@
     "loaded_raw": "録音を読み込みました（未処理 — ノイズ除去は利用できません）",
     "too_short": "録音が短すぎます",
     "cleaned_loaded": "録音のノイズを除去して読み込みました。",
-    "recorder_unsupported": "このシステムではマイク音声をエンコードできません。"
+    "recorder_unsupported": "このシステムではマイク音声をエンコードできません。",
+    "source": "音声ソース",
+    "source_microphone": "マイク",
+    "source_system": "システム音声",
+    "system_audio_hint": "このデバイスで再生中のメディアやシステム音声を録音します。",
+    "system_audio_denied": "システム音声の録音が拒否されたか、キャンセルされました。",
+    "system_audio_unavailable": "システム音声トラックを取得できませんでした。音声共有が有効でメディアが再生中か確認してください。",
+    "system_audio_unsupported": "この環境ではシステム音声の録音に対応していません。"
   },
   "tts_errors": {
     "profile_language_rejected": "自動では音声プロファイルの言語（{{language}}）が使われますが、このエンジンは対応していません。プロファイルの言語を変更するか、対応言語または別のエンジンを選択してください。",

@@ -684,7 +684,14 @@
     "mic_not_found": "Non se atopou ningún micrófono.",
     "mic_busy": "O micrófono está a usar outra aplicación.",
     "mic_error": "Non se puido iniciar a gravación: {{message}}",
-    "recorder_unsupported": "Este sistema non pode codificar o audio do micrófono."
+    "recorder_unsupported": "Este sistema non pode codificar o audio do micrófono.",
+    "source": "Fonte de audio",
+    "source_microphone": "Micrófono",
+    "source_system": "Audio do sistema",
+    "system_audio_hint": "Grava o audio que se está a reproducir actualmente neste dispositivo.",
+    "system_audio_denied": "Denegouse ou cancelouse a captura de audio do sistema.",
+    "system_audio_unavailable": "Non se capturou ningunha pista de audio do sistema. Asegúrate de que compartir audio está activado e que hai contido en reprodución.",
+    "system_audio_unsupported": "A captura de audio do sistema non é compatible con este contorno."
   },
   "tts_errors": {
     "profile_language_rejected": "Auto usa o idioma do perfil de voz ({{language}}), que este motor non admite. Cambia o idioma do perfil, escolle un idioma compatible ou cambia de motor.",

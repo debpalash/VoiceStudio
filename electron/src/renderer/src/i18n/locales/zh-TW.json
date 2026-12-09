@@ -3171,7 +3171,14 @@
     "loaded_raw": "錄音已載入（原始 — 無法降噪）",
     "too_short": "錄音太短",
     "cleaned_loaded": "錄音已降噪並載入。",
-    "recorder_unsupported": "此系統無法編碼麥克風音訊。"
+    "recorder_unsupported": "此系統無法編碼麥克風音訊。",
+    "source": "音訊來源",
+    "source_microphone": "麥克風",
+    "source_system": "系統音訊",
+    "system_audio_hint": "錄製目前裝置正在播放的媒體或系統聲音。",
+    "system_audio_denied": "系統音訊錄製遭到拒絕或已取消。",
+    "system_audio_unavailable": "未擷取到系統音軌。請確認已啟用音訊共用且有媒體正在播放。",
+    "system_audio_unsupported": "目前環境不支援系統音訊錄製。"
   },
   "tts_errors": {
     "profile_language_rejected": "自動模式使用聲音設定檔的語言（{{language}}），但此引擎不支援該語言。請修改設定檔語言、選擇支援的語言或更換引擎。",

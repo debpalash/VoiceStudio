@@ -5,6 +5,41 @@
  */
 
 export type ChannelMode = 'auto' | 'mono' | 'stereo';
+export type CaptureSource = 'microphone' | 'system';
+
+export function supportsSystemAudioCapture(): boolean {
+  const mediaDevices = typeof navigator === 'undefined' ? undefined : navigator.mediaDevices;
+  return Boolean(mediaDevices && typeof mediaDevices.getDisplayMedia === 'function');
+}
+
+/**
+ * Acquire a pure-audio MediaStream of currently playing system/media audio via
+ * `getDisplayMedia({ video: true, audio: true })`. Chromium and Electron
+ * require requesting video alongside display audio, so any returned video
+ * tracks are stopped and removed immediately before returning.
+ */
+export async function acquireSystemAudioStream(): Promise<MediaStream> {
+  if (!supportsSystemAudioCapture()) {
+    const err = new Error('System audio capture is not supported.');
+    err.name = 'NotSupportedError';
+    throw err;
+  }
+  const stream = await navigator.mediaDevices.getDisplayMedia({
+    video: true,
+    audio: true,
+  });
+  for (const track of stream.getVideoTracks()) {
+    track.stop();
+    stream.removeTrack(track);
+  }
+  if (stream.getAudioTracks().length === 0) {
+    for (const track of stream.getTracks()) track.stop();
+    const err = new Error('No system audio track was returned.');
+    err.name = 'NoAudioTrackError';
+    throw err;
+  }
+  return stream;
+}
 
 const CHANNEL_COUNTS: Record<ChannelMode, number | undefined> = {
   auto: undefined,
@@ -216,6 +251,27 @@ export function startInputLevelMonitor(
 export interface MicErrorDescription {
   key: string;
   params?: Record<string, string>;
+}
+
+/** Map a getDisplayMedia / system-audio rejection to the `recording.*` i18n key. */
+export function describeSystemAudioError(err: unknown): MicErrorDescription {
+  const name = typeof err === 'object' && err !== null ? (err as { name?: unknown }).name : '';
+  switch (name) {
+    case 'NotAllowedError':
+    case 'PermissionDeniedError':
+    case 'SecurityError':
+      return { key: 'recording.system_audio_denied' };
+    case 'NoAudioTrackError':
+    case 'NotFoundError':
+    case 'DevicesNotFoundError':
+      return { key: 'recording.system_audio_unavailable' };
+    case 'NotSupportedError':
+      return { key: 'recording.system_audio_unsupported' };
+    default: {
+      const message = err instanceof Error ? err.message : err == null ? 'unknown' : String(err);
+      return { key: 'recording.mic_error', params: { message } };
+    }
+  }
 }
 
 /** Map a getUserMedia rejection to the `recording.*` i18n key that tells the user what to do. */

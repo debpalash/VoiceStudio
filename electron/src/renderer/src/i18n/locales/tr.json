@@ -3171,7 +3171,14 @@
     "cleaned_loaded": "Kayıt temizlendi ve yüklendi.",
     "recorder_unsupported": "Bu sistem mikrofon sesini kodlayamıyor.",
     "channels_mono": "Mono",
-    "channels_stereo": "Stereo"
+    "channels_stereo": "Stereo",
+    "source": "Ses kaynağı",
+    "source_microphone": "Mikrofon",
+    "source_system": "Sistem sesi",
+    "system_audio_hint": "Bu cihazda şu anda çalan medya veya sistem sesini kaydeder.",
+    "system_audio_denied": "Sistem sesi yakalama reddedildi veya iptal edildi.",
+    "system_audio_unavailable": "Sistem ses parçası yakalanamadı. Ses paylaşımının etkin olduğundan ve medyanın çaldığından emin olun.",
+    "system_audio_unsupported": "Sistem sesi yakalama bu ortamda desteklenmiyor."
   },
   "tts_errors": {
     "profile_language_rejected": "Otomatik, bu motorun desteklemediği ses profili dilini ({{language}}) kullanır. Profil dilini değiştirin, desteklenen bir dil seçin veya motoru değiştirin.",

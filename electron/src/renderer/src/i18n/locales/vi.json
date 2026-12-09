@@ -3171,7 +3171,14 @@
     "loaded_raw": "Đã tải bản ghi âm (thô — không có khử nhiễu)",
     "too_short": "Bản ghi âm quá ngắn",
     "cleaned_loaded": "Đã làm sạch và tải bản ghi âm.",
-    "recorder_unsupported": "Hệ thống này không thể mã hóa âm thanh từ micrô."
+    "recorder_unsupported": "Hệ thống này không thể mã hóa âm thanh từ micrô.",
+    "source": "Nguồn âm thanh",
+    "source_microphone": "Micrô",
+    "source_system": "Âm thanh hệ thống",
+    "system_audio_hint": "Ghi lại âm thanh đang phát trên thiết bị này.",
+    "system_audio_denied": "Việc ghi âm thanh hệ thống đã bị từ chối hoặc hủy bỏ.",
+    "system_audio_unavailable": "Không thu được rãnh âm thanh hệ thống nào. Hãy đảm bảo đã bật chia sẻ âm thanh và phương tiện đang phát.",
+    "system_audio_unsupported": "Môi trường này không hỗ trợ ghi âm thanh hệ thống."
   },
   "tts_errors": {
     "profile_language_rejected": "Tự động sử dụng ngôn ngữ của hồ sơ giọng nói ({{language}}), nhưng bộ máy này không hỗ trợ. Đổi ngôn ngữ hồ sơ, chọn ngôn ngữ được hỗ trợ hoặc đổi bộ máy.",

@@ -3173,7 +3173,14 @@
     "cleaned_loaded": "Enregistrement nettoyé et chargé.",
     "recorder_unsupported": "Ce système ne peut pas encoder le son du microphone.",
     "channels_mono": "Mono",
-    "microphone_number": "Microphone {{number}}"
+    "microphone_number": "Microphone {{number}}",
+    "source": "Source audio",
+    "source_microphone": "Microphone",
+    "source_system": "Audio système",
+    "system_audio_hint": "Capture le son en cours de lecture sur cet appareil.",
+    "system_audio_denied": "La capture de l’audio système a été refusée ou annulée.",
+    "system_audio_unavailable": "Aucune piste audio système n’a été capturée. Vérifiez que le partage audio est activé et qu’un média est en lecture.",
+    "system_audio_unsupported": "La capture de l’audio système n’est pas prise en charge dans cet environnement."
   },
   "tts_errors": {
     "profile_language_rejected": "Auto utilise la langue du profil vocal ({{language}}), non prise en charge par ce moteur. Modifiez la langue du profil, choisissez une langue compatible ou changez de moteur.",

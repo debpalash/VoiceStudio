@@ -3173,7 +3173,14 @@
     "too_short": "Gravação muito curta",
     "cleaned_loaded": "Gravação limpa e carregada.",
     "recorder_unsupported": "Este sistema não pode codificar o áudio do microfone.",
-    "channels_mono": "Mono"
+    "channels_mono": "Mono",
+    "source": "Fonte de áudio",
+    "source_microphone": "Microfone",
+    "source_system": "Áudio do sistema",
+    "system_audio_hint": "Captura o áudio que está sendo reproduzido neste dispositivo.",
+    "system_audio_denied": "A captura de áudio do sistema foi negada ou cancelada.",
+    "system_audio_unavailable": "Nenhuma faixa de áudio do sistema foi capturada. Verifique se o compartilhamento de áudio está ativado e se há mídia em reprodução.",
+    "system_audio_unsupported": "A captura de áudio do sistema não é suportada neste ambiente."
   },
   "tts_errors": {
     "profile_language_rejected": "Automático usa o idioma do perfil de voz ({{language}}), não suportado por este motor. Altere o idioma do perfil, escolha um idioma compatível ou mude de motor.",
