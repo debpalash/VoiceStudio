@@ -101,17 +101,21 @@ def test_abandoned_preview_cancels_its_broker_future():
     from services.inference_cancellation import InferenceCancellation
 
     fut, scope, err = Future(), InferenceCancellation(), []
+    active = threading.Event()
 
     def job():
         with scope.activate():
+            active.set()  # cancel only once the scope is really active
             try:
                 _wait_broker_future(fut)
             except TimeoutError as e:
                 err.append(e)
 
     t = threading.Thread(target=job); t.start()
+    assert active.wait(5)
     scope.cancel()
     t.join(5)
+    assert not t.is_alive()
     assert err and fut.cancelled()
 
 
@@ -137,28 +141,42 @@ def test_community_preview_propagates_queue_full(monkeypatch):
 
 
 def test_cancelled_item_in_a_later_group_is_not_synthesised():
-    gate, ran, discarded = threading.Event(), [], []
+    """``b`` and ``c`` are drained into ONE batch with two groups. ``c`` is
+    cancelled while the earlier group (``b``) is already running: claiming items
+    per group lets that cancel succeed and ``c`` is discarded, never rendered.
+    (Claiming the whole batch up front made ``c`` uncancellable here.)"""
+    started = {p: threading.Event() for p in "abc"}
+    gates = {p: threading.Event() for p in "abc"}
+    ran, discarded, discard_seen = [], [], threading.Event()
 
     def run(payloads):
         ran.extend(payloads)
-        gate.wait(5)
-        return [p for p in payloads]
+        for p in payloads:
+            started[p].set()
+        for p in payloads:
+            gates[p].wait(5)
+        return list(payloads)
 
-    b = MLXBatchBroker(run, max_batch=8, on_discard=discarded.append)
+    def on_discard(payload):
+        discarded.append(payload)
+        discard_seen.set()
+
+    b = MLXBatchBroker(run, max_batch=8, on_discard=on_discard)
     try:
-        first = b.submit("a", ("k1",))
-        for _ in range(100):
-            if ran:
-                break
-            threading.Event().wait(0.02)
+        first = b.submit("a", ("k0",))
+        assert started["a"].wait(5)  # worker busy: b and c pile up behind a
         late1, late2 = b.submit("b", ("k1",)), b.submit("c", ("k2",))
-        # both wait in one drained batch: k1 group (with a? no: a already running)
-        assert late2.cancel()  # still pending: later group, not marked running
-        gate.set()
-        assert first.result(5) == "a" and late1.result(5) == "b"
+        gates["a"].set()
+        assert first.result(5) == "a"
+        assert started["b"].wait(5)  # earlier group of the b+c batch is running
+        assert late2.cancel()  # later group not claimed yet: cancel still wins
+        gates["b"].set()
+        assert late1.result(5) == "b"
+        assert discard_seen.wait(5)  # the worker reached c and dropped it
         assert "c" not in ran and discarded == ["c"]
     finally:
-        gate.set()
+        for g in gates.values():
+            g.set()
         b.shutdown()
 
 
