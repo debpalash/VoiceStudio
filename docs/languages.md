@@ -34,6 +34,14 @@ and batch-dub translation target: NLLB-200 (`uig_Arab`), Google and LLM
 translation support it; Argos needs an installed Uyghur package. Whisper cannot
 transcribe Uyghur, so it is not offered as a dub source language.
 
+## Tagalog (Filipino)
+
+Tagalog (`tl`) is a dub source and translation target (#4733). Whisper
+transcribes it; NLLB-200 (`tgl_Latn`), Google and LLM translation write it; and
+OmniVoice speaks it as Filipino (`fil`, listed below), so `tl`, `tgl`, `fil`,
+"Tagalog" and "Filipino" all resolve to the same voice language. Engines that do
+not declare it reject it before a dub starts.
+
 ## Right-to-left text
 
 Script editors, dub segment text and transcripts set their direction from
