@@ -2143,6 +2143,24 @@ _UV_INDEX_ENV_VARS = ("UV_DEFAULT_INDEX", "UV_INDEX_URL", "UV_INDEX", "UV_EXTRA_
                       "UV_FIND_LINKS")
 
 
+def _entry_host(entry: str) -> Optional[str]:
+    """Hostname of one index/find-links *entry*; None for a local path.
+
+    PyPI's index (pypi.org) serves its files from files.pythonhosted.org, so
+    both count as that host. ``name=url`` UV_INDEX entries are unwrapped.
+    """
+    from urllib.parse import urlsplit
+
+    url = re.sub(r"^[A-Za-z0-9_-]+=(?=[a-z][a-z0-9+.-]*://)", "", entry.strip(), flags=re.I)
+    if not re.match(r"^[a-z][a-z0-9+.-]*://", url, flags=re.I):
+        return None
+    try:
+        name = urlsplit(url).hostname
+    except ValueError:
+        return None
+    return "files.pythonhosted.org" if name == "pypi.org" else name
+
+
 def _env_without_host(env: "dict[str, str]", host: str) -> "dict[str, str]":
     """*env* with every index entry served from *host* removed (empty variables dropped)."""
     out = dict(env)
@@ -2150,9 +2168,11 @@ def _env_without_host(env: "dict[str, str]", host: str) -> "dict[str, str]":
         value = env.get(key, "")
         if not value.strip():
             continue
-        sep = "," if "," in value else " "
-        kept = [u for u in re.split(r"[\s,]+", value.strip())
-                if u and _index_hosts([], {"UV_INDEX": u})[0] != host]
+        # uv separates UV_FIND_LINKS entries with commas (a local folder may
+        # contain spaces); the index lists are space-separated.
+        sep = "," if key == "UV_FIND_LINKS" else " "
+        entries = value.split(",") if sep == "," else value.split()
+        kept = [u.strip() for u in entries if u.strip() and _entry_host(u) != host]
         if kept:
             out[key] = sep.join(kept)
         else:

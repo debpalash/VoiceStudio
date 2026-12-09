@@ -203,6 +203,18 @@ def test_stall_retry_drops_every_index_variable_naming_the_mirror(fake_uv):
     assert "mirror.example" not in " ".join(si._index_hosts([], retry))
 
 
+def test_stall_retry_keeps_local_find_links_folders():
+    mirror = "https://mirror.example/links"
+    # uv separates UV_FIND_LINKS with commas, so a folder may contain spaces.
+    assert si._env_without_host(
+        {"UV_FIND_LINKS": f"C:\Wheel Cache,{mirror},/opt/local wheels"}, "mirror.example",
+    ) == {"UV_FIND_LINKS": "C:\Wheel Cache,/opt/local wheels"}
+    # A stalled PyPI never takes local folders with it.
+    assert si._env_without_host(
+        {"UV_FIND_LINKS": "/opt/local wheels,https://pypi.org/simple"}, "files.pythonhosted.org",
+    ) == {"UV_FIND_LINKS": "/opt/local wheels"}
+
+
 def test_index_hosts_follow_uv_priority_and_drop_credentials():
     argv = ["uv", "pip", "install", "--extra-index-url", "https://download.pytorch.org/whl/cu128"]
     assert si._index_hosts(argv, {}) == ["download.pytorch.org", "files.pythonhosted.org"]
