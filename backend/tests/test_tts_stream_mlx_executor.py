@@ -9,12 +9,21 @@ starve every other engine (and time out with 503 while the broker has room).
 from __future__ import annotations
 
 import asyncio
+import importlib
+from types import SimpleNamespace
 
 import pytest
 
-from api.routers import tts_stream
-from services import mlx_batch_broker
-from services import model_manager
+
+def _mods():
+    """Resolve the modules at test time, never at collection: other tests
+    purge and re-import ``services.*``, and a module object captured at import
+    would then be a stale copy the code under test no longer uses."""
+    return SimpleNamespace(
+        tts_stream=importlib.import_module("api.routers.tts_stream"),
+        broker=importlib.import_module("services.mlx_batch_broker"),
+        model_manager=importlib.import_module("services.model_manager"),
+    )
 
 
 class FakeMLX:
@@ -31,8 +40,14 @@ class FakeTorch:
 
 
 @pytest.fixture
-def captured(monkeypatch):
+def mods():
+    return _mods()
+
+
+@pytest.fixture
+def captured(monkeypatch, mods):
     calls: list = []
+    model_manager, tts_stream = mods.model_manager, mods.tts_stream
 
     async def fake_guarded(fn, *, what, timeout, executor=None, **kw):
         calls.append(executor)
@@ -51,8 +66,8 @@ def _drain(agen):
 
 
 @pytest.mark.parametrize("backend_cls, want_pool", [(FakeMLX, True), (FakeTorch, False)])
-def test_ws_sentence_loop_passes_the_engine_executor(captured, monkeypatch, backend_cls, want_pool):
-    import services.audio_io as audio_io
+def test_ws_sentence_loop_passes_the_engine_executor(captured, mods, monkeypatch, backend_cls, want_pool):
+    audio_io = importlib.import_module("services.audio_io")
 
     class _Pcm:
         def numpy(self):
@@ -62,15 +77,16 @@ def test_ws_sentence_loop_passes_the_engine_executor(captured, monkeypatch, back
             return b"\x00\x00"
 
     monkeypatch.setattr(audio_io, "pcm16_mono", lambda wav: _Pcm())
-    out = _drain(tts_stream._ws_pcm_chunks(backend_cls(), {}, "One. Two.", "en", native=False))
+    out = _drain(mods.tts_stream._ws_pcm_chunks(backend_cls(), {}, "One. Two.", "en", native=False))
     assert len(out) == 2
-    want = mlx_batch_broker.waiter_pool() if want_pool else None
+    want = mods.broker.waiter_pool() if want_pool else None
     assert captured == [want, want]
 
 
 @pytest.mark.parametrize("backend_cls, want_pool", [(FakeMLX, True), (FakeTorch, False)])
-def test_synthesize_stream_passes_the_engine_executor(captured, monkeypatch, backend_cls, want_pool):
+def test_synthesize_stream_passes_the_engine_executor(captured, mods, monkeypatch, backend_cls, want_pool):
     backend = backend_cls()
+    tts_stream = mods.tts_stream
 
     async def resolve(engine):
         return backend
@@ -81,9 +97,9 @@ def test_synthesize_stream_passes_the_engine_executor(captured, monkeypatch, bac
     async def no_evict(engine_id):
         return None
 
-    import core.device_caps as device_caps
-    import services.engine_memory as engine_memory
-    import services.engine_routing as engine_routing
+    device_caps = importlib.import_module("core.device_caps")
+    engine_memory = importlib.import_module("services.engine_memory")
+    engine_routing = importlib.import_module("services.engine_routing")
 
     monkeypatch.setattr(tts_stream, "_resolve_stream_backend", resolve)
     monkeypatch.setattr(tts_stream, "build_stream_kwargs", lambda data: {})
@@ -93,5 +109,5 @@ def test_synthesize_stream_passes_the_engine_executor(captured, monkeypatch, bac
 
     out = _drain(tts_stream.synthesize_stream("One. Two.", engine=backend.id, language="en"))
     assert len(out) == 2
-    want = mlx_batch_broker.waiter_pool() if want_pool else None
+    want = mods.broker.waiter_pool() if want_pool else None
     assert captured == [want, want]
