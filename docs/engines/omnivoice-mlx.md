@@ -60,7 +60,8 @@ The engine id `omnivoice` is served by PyTorch unless you opt in to MLX.
   again builds one new MLX engine, shared by every route.
 - Switching while an MLX request is still running: the engine stays loaded and its queue keeps
   running until that request finishes (the request holds a lease on it). Switching back to `mlx`
-  in that window takes the same engine back instead of building a second engine and queue; once
+  in that window takes the same engine back instead of building a second engine and queue (the
+  engine is moved from the cache to the retired list in one step, so no lookup can miss it); once
   the request ends and the runner is still `pytorch`, the engine is unloaded and its queue stopped.
 - A preview queued behind a runner switch is bound to the engine it leased when it started, so it
   can never reload weights or start a queue on an engine that was already retired.

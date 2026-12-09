@@ -5213,10 +5213,7 @@ def _retire_engine(instance) -> bool:
     deadlock the two in opposite order (every engine lookup would then block).
     """
     with _ENGINE_CACHE_LOCK:
-        if _ENGINE_IN_USE.get(type(instance)):
-            retired = _RETIRED_ENGINES.setdefault(type(instance), [])
-            if not any(old is instance for old in retired):
-                retired.append(instance)
+        if _defer_retirement_locked(instance):
             return False
     instance.unload()
     return True
@@ -5378,6 +5375,7 @@ def drop_engine_instance(engine_id: str) -> bool:
     """
     global _active_instance, _active_instance_id, _active_mlx_model_key
     dropped: list = []
+    idle: list = []
     with _ENGINE_CACHE_LOCK:
         for cls in [c for c, i in _ENGINE_INSTANCES.items() if getattr(i, "id", None) == engine_id]:
             dropped.append(_ENGINE_INSTANCES.pop(cls))
@@ -5390,9 +5388,43 @@ def drop_engine_instance(engine_id: str) -> bool:
             _active_mlx_model_key = None
             if not any(i is active for i in dropped):
                 dropped.append(active)
-    for inst in dropped:
-        _retire_and_stop(inst)
+        # Decide each instance's fate in the SAME lock hold that removed it: a
+        # leased engine goes straight into the retired set, so a concurrent
+        # get_engine_instance() finds it there and takes it back instead of
+        # building a second engine and broker next to it while it still renders.
+        for inst in dropped:
+            if not _defer_retirement_locked(inst):
+                idle.append(inst)
+    # The unload and broker stop never run under the cache lock (see
+    # _retire_engine): unload() may wait for the model lock.
+    for inst in idle:
+        _stop_idle(inst)
     return bool(dropped)
+
+
+def _defer_retirement_locked(inst) -> bool:
+    """Park ``inst`` in the retired set when a job still holds its class.
+
+    Caller holds ``_ENGINE_CACHE_LOCK``. Returns True when deferred (the last
+    lease holder unloads it and stops its broker), False when it is idle and
+    the caller must stop it after releasing the lock.
+    """
+    if not _ENGINE_IN_USE.get(type(inst)):
+        return False
+    retired = _RETIRED_ENGINES.setdefault(type(inst), [])
+    if not any(old is inst for old in retired):
+        retired.append(inst)
+    return True
+
+
+def _stop_idle(inst) -> None:
+    """Unload an idle dropped engine and stop its batching thread. Never raises."""
+    try:
+        inst.unload()
+        if hasattr(inst, "shutdown_broker"):
+            inst.shutdown_broker()
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("drop %s: %s", getattr(inst, "id", type(inst).__name__), exc)
 
 
 def _retire_and_stop(inst) -> None:
