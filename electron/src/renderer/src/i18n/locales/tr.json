@@ -3168,6 +3168,7 @@
     "mic_error": "Kayıt başlatılamadı: {{message}}",
     "too_short": "Kayıt çok kısa",
     "loaded": "Kayıt yüklendi.",
+    "limit_reached": "Kayıt, ses referansı için {{seconds}} saniyelik sınırda durduruldu.",
     "recorder_unsupported": "Bu sistem mikrofon sesini kodlayamıyor.",
     "channels_mono": "Mono",
     "channels_stereo": "Stereo"

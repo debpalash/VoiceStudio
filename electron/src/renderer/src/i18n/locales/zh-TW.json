@@ -3170,6 +3170,7 @@
     "mic_error": "無法開始錄音：{{message}}",
     "too_short": "錄音太短",
     "loaded": "錄音已載入。",
+    "limit_reached": "錄音已在語音參考的 {{seconds}} 秒上限處停止。",
     "recorder_unsupported": "此系統無法編碼麥克風音訊。"
   },
   "tts_errors": {

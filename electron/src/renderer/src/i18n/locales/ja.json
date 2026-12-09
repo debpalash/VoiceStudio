@@ -3170,6 +3170,7 @@
     "mic_error": "録音を開始できませんでした：{{message}}",
     "too_short": "録音が短すぎます",
     "loaded": "録音を読み込みました。",
+    "limit_reached": "音声リファレンスの上限 {{seconds}} 秒で録音を停止しました。",
     "recorder_unsupported": "このシステムではマイク音声をエンコードできません。"
   },
   "tts_errors": {

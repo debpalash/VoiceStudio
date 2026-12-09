@@ -2,7 +2,7 @@ import { act, renderHook } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
 import { useRecording } from './use-recording';
 import { startSupportedMediaRecorder } from '@/lib/audio/recorder';
-vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }));
+vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock('@/lib/audio/recorder', () => ({
   buildAudioInputConstraints: () => ({ audio: true }),
   describeMicError: () => ({ key: 'error' }),
@@ -66,4 +66,41 @@ it('delivers the recording as captured, without a backend clean-up pass (#4728)'
   expect(file.size).toBe(2000);
   expect(fetchSpy).not.toHaveBeenCalled();
   fetchSpy.mockRestore();
+});
+
+it('stops a reference recording before the length cap and keeps the take (#4732)', async () => {
+  vi.useFakeTimers();
+  try {
+    getUserMedia.mockResolvedValue({ getTracks: () => [{ stop: vi.fn() }] });
+    const recorder = {
+      state: 'recording',
+      stop: vi.fn(),
+    };
+    vi.mocked(startSupportedMediaRecorder).mockImplementation((_stream, callbacks) => {
+      recorder.stop.mockImplementation(() => {
+        recorder.state = 'inactive';
+        callbacks.onData(new Blob(['x'.repeat(2000)], { type: 'audio/webm' }));
+        callbacks.onStop();
+      });
+      return {
+        mimeType: 'audio/webm',
+        extension: 'webm',
+        recorder: recorder as unknown as MediaRecorder,
+      };
+    });
+    const onRecorded = vi.fn();
+    const { result } = renderHook(() => useRecording(onRecorded, true, 75));
+    await act(async () => {
+      await result.current.start();
+    });
+    act(() => vi.advanceTimersByTime(73_000));
+    expect(recorder.stop).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(1_100));
+    expect(recorder.stop).toHaveBeenCalledOnce();
+    expect(onRecorded).toHaveBeenCalledOnce();
+    act(() => vi.advanceTimersByTime(5_000));
+    expect(recorder.stop).toHaveBeenCalledOnce();
+  } finally {
+    vi.useRealTimers();
+  }
 });

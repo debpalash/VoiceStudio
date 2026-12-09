@@ -74,7 +74,8 @@ download button shows its name and published size when the catalogue provides
 them.
 
 Voice Clone accepts clips up to 75 seconds and recommends 5–15 seconds of clean
-speech. How much of a longer clip reaches the model depends on the engine; the
+speech. A reference recorded in the app stops by itself just before that limit, so the
+take is kept rather than rejected. How much of a longer clip reaches the model depends on the engine; the
 Voice Clone screen says which applies, and `GET /engines` reports it per engine
 as `max_ref_seconds` and `ref_strategy`.
 

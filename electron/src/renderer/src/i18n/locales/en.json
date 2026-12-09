@@ -667,6 +667,7 @@
   },
   "recording": {
     "loaded": "Recording loaded.",
+    "limit_reached": "Recording stopped at the {{seconds}}-second limit for a voice reference.",
     "too_short": "Recording too short.",
     "input_device": "Input device",
     "default_input": "System default",

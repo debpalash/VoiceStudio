@@ -3170,6 +3170,7 @@
     "mic_error": "Không thể bắt đầu ghi âm: {{message}}",
     "too_short": "Bản ghi âm quá ngắn",
     "loaded": "Đã tải bản ghi.",
+    "limit_reached": "Đã dừng ghi ở giới hạn {{seconds}} giây cho giọng tham chiếu.",
     "recorder_unsupported": "Hệ thống này không thể mã hóa âm thanh từ micrô."
   },
   "tts_errors": {

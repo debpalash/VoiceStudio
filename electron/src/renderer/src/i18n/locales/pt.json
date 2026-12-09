@@ -3171,6 +3171,7 @@
     "mic_error": "Não foi possível iniciar a gravação: {{message}}",
     "too_short": "Gravação muito curta",
     "loaded": "Gravação carregada.",
+    "limit_reached": "A gravação parou no limite de {{seconds}} segundos para uma referência de voz.",
     "recorder_unsupported": "Este sistema não pode codificar o áudio do microfone.",
     "channels_mono": "Mono"
   },

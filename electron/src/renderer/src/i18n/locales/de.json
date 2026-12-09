@@ -3168,6 +3168,7 @@
     "mic_error": "Aufnahme konnte nicht gestartet werden: {{message}}",
     "too_short": "Aufnahme zu kurz",
     "loaded": "Aufnahme geladen.",
+    "limit_reached": "Aufnahme beim Limit von {{seconds}} Sekunden für eine Stimmreferenz beendet.",
     "recorder_unsupported": "Dieses System kann Mikrofon-Audio nicht kodieren.",
     "channels_mono": "Mono",
     "channels_stereo": "Stereo"

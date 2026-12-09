@@ -20,6 +20,7 @@ export type { ChannelMode } from '@/lib/audio/recorder';
 const MIN_RECORDING_BYTES = 1000;
 const TIMER_TICK_MS = 100;
 const LEVEL_THROTTLE_MS = 50;
+const LIMIT_MARGIN_S = 1;
 
 export interface UseRecording {
   isRecording: boolean;
@@ -45,6 +46,12 @@ export interface UseRecording {
 export function useRecording(
   onRecorded: (file: File) => void,
   trackReference = true,
+  /**
+   * Stop by itself at this length. A clone reference over the hard cap was
+   * rejected after recording and the take was lost (#4732); stopping at the cap
+   * keeps every take usable.
+   */
+  maxSeconds?: number,
 ): UseRecording {
   const onRecordedRef = useRef(onRecorded);
   useEffect(() => {
@@ -204,7 +211,17 @@ export function useRecording(
       setIsRecording(true);
       const startedAt = Date.now();
       timerRef.current = setInterval(() => {
-        setSeconds(Math.round((Date.now() - startedAt) / TIMER_TICK_MS) / 10);
+        const elapsed = Math.round((Date.now() - startedAt) / TIMER_TICK_MS) / 10;
+        setSeconds(elapsed);
+        const recorder = recorderRef.current;
+        // A second early: the encoded clip runs slightly past the timer, and a
+        // clip over the cap is still rejected when it is loaded.
+        const stopAt = maxSeconds ? maxSeconds - LIMIT_MARGIN_S : 0;
+        if (stopAt > 0 && elapsed >= stopAt && recorder && recorder.state !== 'inactive') {
+          clearTimer();
+          recorder.stop(); // onstop → finishRecording
+          toast.info(tr('recording.limit_reached', { seconds: maxSeconds }));
+        }
       }, TIMER_TICK_MS);
     } catch (err) {
       if (generation !== lifecycle.current) return;
@@ -224,6 +241,8 @@ export function useRecording(
     releaseStream,
     publishLevel,
     finishRecording,
+    clearTimer,
+    maxSeconds,
   ]);
 
   const stop = useCallback(() => {

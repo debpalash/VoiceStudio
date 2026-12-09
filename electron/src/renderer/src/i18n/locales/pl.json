@@ -3196,6 +3196,7 @@
     "mic_error": "Nie udało się rozpocząć nagrywania: {{message}}",
     "too_short": "Nagranie zbyt krótkie",
     "loaded": "Nagranie wczytane.",
+    "limit_reached": "Nagrywanie zatrzymano na limicie {{seconds}} s dla próbki głosu.",
     "recorder_unsupported": "Ten system nie może kodować dźwięku z mikrofonu.",
     "channels_mono": "Mono",
     "channels_stereo": "Stereo"

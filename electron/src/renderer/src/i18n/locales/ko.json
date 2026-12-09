@@ -3170,6 +3170,7 @@
     "mic_error": "녹음을 시작할 수 없습니다: {{message}}",
     "too_short": "녹음이 너무 짧습니다",
     "loaded": "녹음을 불러왔습니다.",
+    "limit_reached": "음성 레퍼런스 한도인 {{seconds}}초에서 녹음을 멈췄습니다.",
     "recorder_unsupported": "이 시스템에서는 마이크 오디오를 인코딩할 수 없습니다."
   },
   "tts_errors": {

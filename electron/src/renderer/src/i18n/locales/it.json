@@ -3170,6 +3170,7 @@
     "mic_error": "Impossibile avviare la registrazione: {{message}}",
     "too_short": "Registrazione troppo breve",
     "loaded": "Registrazione caricata.",
+    "limit_reached": "Registrazione interrotta al limite di {{seconds}} secondi per un riferimento vocale.",
     "recorder_unsupported": "Questo sistema non può codificare l’audio del microfono.",
     "channels_mono": "Mono",
     "channels_stereo": "Stereo"

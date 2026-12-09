@@ -3170,6 +3170,7 @@
     "mic_error": "Impossible de démarrer l’enregistrement : {{message}}",
     "too_short": "Enregistrement trop court",
     "loaded": "Enregistrement chargé.",
+    "limit_reached": "Enregistrement arrêté à la limite de {{seconds}} secondes pour une référence vocale.",
     "recorder_unsupported": "Ce système ne peut pas encoder le son du microphone.",
     "channels_mono": "Mono",
     "microphone_number": "Microphone {{number}}"

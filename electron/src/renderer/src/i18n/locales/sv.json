@@ -3168,6 +3168,7 @@
     "mic_error": "Kunde inte starta inspelningen: {{message}}",
     "too_short": "Inspelningen är för kort",
     "loaded": "Inspelningen har lästs in.",
+    "limit_reached": "Inspelningen stoppades vid gränsen på {{seconds}} sekunder för en röstreferens.",
     "recorder_unsupported": "Det här systemet kan inte koda mikrofonljud.",
     "channels_mono": "Mono",
     "channels_stereo": "Stereo"

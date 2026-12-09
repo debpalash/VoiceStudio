@@ -3168,6 +3168,7 @@
     "mic_error": "Tidak dapat memulai perekaman: {{message}}",
     "too_short": "Rekaman terlalu pendek",
     "loaded": "Rekaman dimuat.",
+    "limit_reached": "Perekaman berhenti di batas {{seconds}} detik untuk referensi suara.",
     "recorder_unsupported": "Sistem ini tidak dapat mengodekan audio mikrofon.",
     "channels_mono": "Mono",
     "channels_stereo": "Stereo"

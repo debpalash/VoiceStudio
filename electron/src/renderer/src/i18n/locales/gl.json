@@ -667,6 +667,7 @@
   },
   "recording": {
     "loaded": "Gravación cargada.",
+    "limit_reached": "A gravación detívose no límite de {{seconds}} segundos para unha referencia de voz.",
     "too_short": "A gravación é moi curta.",
     "input_device": "Dispositivo de entrada",
     "default_input": "Sistema predeterminado",

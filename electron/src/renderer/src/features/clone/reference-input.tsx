@@ -166,7 +166,7 @@ export function RecordZone({
 }: { onAccept?: AcceptReference; pickToken?: PickToken; compact?: boolean } = {}) {
   const { t } = useTranslation();
   const ingestFile = useIngest(onAccept, pickToken);
-  const rec = useRecording((file) => void ingestFile(file));
+  const rec = useRecording((file) => void ingestFile(file), true, REF_HARD_MAX_SECONDS);
   const hasSignal = rec.level >= LEVEL_THRESHOLD;
   const compactControl =
     'inline-flex min-h-9 items-center gap-3 rounded-xl pe-3 text-base font-semibold';
