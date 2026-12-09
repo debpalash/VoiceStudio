@@ -207,8 +207,8 @@ def test_stall_retry_keeps_local_find_links_folders():
     mirror = "https://mirror.example/links"
     # uv separates UV_FIND_LINKS with commas, so a folder may contain spaces.
     assert si._env_without_host(
-        {"UV_FIND_LINKS": f"C:\Wheel Cache,{mirror},/opt/local wheels"}, "mirror.example",
-    ) == {"UV_FIND_LINKS": "C:\Wheel Cache,/opt/local wheels"}
+        {"UV_FIND_LINKS": f"C:\\Wheel Cache,{mirror},/opt/local wheels"}, "mirror.example",
+    ) == {"UV_FIND_LINKS": "C:\\Wheel Cache,/opt/local wheels"}
     # A stalled PyPI never takes local folders with it.
     assert si._env_without_host(
         {"UV_FIND_LINKS": "/opt/local wheels,https://pypi.org/simple"}, "files.pythonhosted.org",
