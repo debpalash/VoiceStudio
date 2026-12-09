@@ -215,6 +215,29 @@ def test_linear_time_performance_on_large_document():
     assert large / small < 8, f"Contextual substitution scales super-linearly: {small:.3f}s -> {large:.3f}s"
 
 
+def test_repeated_wrapper_terms_scan_in_linear_time():
+    _ensure_backend_on_path()
+    from services.pronunciation import apply_pronunciation
+
+    # A rule whose term is itself a wrapper character re-scans the same run
+    # of wrappers for every candidate unless the scan is bounded.
+    rows = [_row("'", "apostrophe", preceded_by="x")]
+    assert apply_pronunciation("x '", rows, "en") == "x apostrophe"
+
+    def best_time(count: int) -> float:
+        text = "'" * count
+        best = float("inf")
+        for _ in range(3):
+            t0 = time.perf_counter()
+            apply_pronunciation(text, rows, "en")
+            best = min(best, time.perf_counter() - t0)
+        return best
+
+    best_time(100)
+    small, large = best_time(2000), best_time(8000)
+    assert large / small < 8, f"Wrapper runs scale super-linearly: {small:.3f}s -> {large:.3f}s"
+
+
 def test_malformed_context_logs_warning_and_degrades_safely(caplog):
     _ensure_backend_on_path()
     from services.pronunciation import apply_pronunciation, normalize_context_phrases

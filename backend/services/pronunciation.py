@@ -485,6 +485,11 @@ def _row_context(e, field: str) -> str:
     return val[:MAX_CONTEXT_CHARS]
 
 
+# Spaces, quotes and brackets skipped between a term and its neighbor. A
+# longer run means no neighbor; the cap keeps repeated scans of one run linear.
+_MAX_WRAPPER_RUN = 64
+
+
 def _make_contextual_rule(
     term: str,
     replacement: str,
@@ -511,9 +516,10 @@ def _match_preceded(text: str, term_start: int, matched_term: str, matchers: tup
     if not matchers:
         return 0
     end_idx = term_start
-    while end_idx > 0 and _is_context_wrapper(text[end_idx - 1]):
+    stop = max(0, term_start - _MAX_WRAPPER_RUN)
+    while end_idx > stop and _is_context_wrapper(text[end_idx - 1]):
         end_idx -= 1
-    if end_idx == 0:
+    if end_idx == 0 or (end_idx == stop and _is_context_wrapper(text[end_idx - 1])):
         return 0
     need_term_left = _in_word(matched_term[:1])
     for pm in matchers:
@@ -535,9 +541,10 @@ def _match_followed(text: str, term_end: int, matched_term: str, matchers: tuple
         return 0
     n = len(text)
     start_idx = term_end
-    while start_idx < n and _is_context_wrapper(text[start_idx]):
+    stop = min(n, term_end + _MAX_WRAPPER_RUN)
+    while start_idx < stop and _is_context_wrapper(text[start_idx]):
         start_idx += 1
-    if start_idx >= n:
+    if start_idx >= n or (start_idx == stop and _is_context_wrapper(text[start_idx])):
         return 0
     need_term_right = _in_word(matched_term[-1:])
     for pm in matchers:
