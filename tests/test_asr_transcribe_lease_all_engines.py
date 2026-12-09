@@ -99,3 +99,37 @@ def test_idle_engine_unloads_at_once(ab):
     engine, _, _ = _blocking_engine(ab)
     engine.unload_when_idle()
     assert engine._rec is None
+
+
+def test_a_request_cannot_start_while_the_model_is_being_cleared(ab):
+    unloading, finish_unload, entered = threading.Event(), threading.Event(), threading.Event()
+
+    class Engine(ab.ASRBackend):
+        def __init__(self):
+            self._rec = object()
+
+        @classmethod
+        def is_available(cls):
+            return True, ""
+
+        def transcribe(self, audio_path, *, word_timestamps=True):
+            entered.set()
+            return {"alive": self._rec is not None}
+
+        def unload(self):
+            unloading.set()
+            finish_unload.wait(5)
+            self._rec = None
+
+    engine = Engine()
+    releaser = threading.Thread(target=engine.unload_when_idle)
+    releaser.start()
+    assert unloading.wait(5)
+    out = {}
+    request = threading.Thread(target=lambda: out.update(engine.transcribe("x.wav")))
+    request.start()
+    assert not entered.wait(0.3)  # admitted only after the unload completes
+    finish_unload.set()
+    releaser.join(5)
+    request.join(5)
+    assert entered.is_set() and out == {"alive": False}

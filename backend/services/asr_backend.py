@@ -610,21 +610,21 @@ def _leased(fn):
 
     @functools.wraps(fn)
     def wrapper(self, *args, **kwargs):
-        with ASRBackend._lease_lock:
+        with self._lease_guard():
             self._lease_active += 1
         try:
             return fn(self, *args, **kwargs)
         finally:
-            with ASRBackend._lease_lock:
+            with self._lease_guard():
                 self._lease_active -= 1
-                run = self._lease_active == 0 and self._lease_unload_pending
-                if run:
+                if self._lease_active == 0 and self._lease_unload_pending:
                     self._lease_unload_pending = False
-            if run:
-                try:
-                    self.unload()
-                except Exception:  # noqa: BLE001 — cleanup must not fail the request
-                    logger.warning("deferred ASR unload failed", exc_info=True)
+                    # Under the guard, so a request cannot start on the model
+                    # while it is being cleared; it waits, then reloads.
+                    try:
+                        self.unload()
+                    except Exception:  # noqa: BLE001 — cleanup must not fail the request
+                        logger.warning("deferred ASR unload failed", exc_info=True)
 
     wrapper._asr_leased = True
     return wrapper
@@ -711,13 +711,25 @@ class ASRBackend(ABC):
         if fn is not None and not getattr(fn, "__isabstractmethod__", False):
             cls.transcribe = _leased(fn)
 
+    def _lease_guard(self) -> threading.RLock:
+        """This instance's lock over lease admission and unloading."""
+        lock = self.__dict__.get("_asr_lease_guard")
+        if lock is None:
+            with ASRBackend._lease_lock:
+                lock = self.__dict__.setdefault("_asr_lease_guard", threading.RLock())
+        return lock
+
     def unload_when_idle(self) -> None:
-        """Unload now, or once the requests running on this instance finish."""
-        with ASRBackend._lease_lock:
+        """Unload now, or once the requests running on this instance finish.
+
+        The unload runs under the lease guard, so no request can be admitted
+        between the idle check and the model being cleared.
+        """
+        with self._lease_guard():
             if self._lease_active:
                 self._lease_unload_pending = True
                 return
-        self.unload()
+            self.unload()
 
 
 # ── WhisperX (cross-platform default — forced-alignment word timing) ────────
