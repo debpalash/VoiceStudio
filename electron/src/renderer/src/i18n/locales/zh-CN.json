@@ -3818,7 +3818,7 @@
     "label": "许可",
     "requiredTitle": "需要接受许可",
     "acceptedTitle": "已接受许可",
-    "requiredError": "接受许可之前无法使用此模型。",
+    "requiredError": "接受许可之前无法使用此模型。 ({{models}})",
     "acceptNotice": "VoiceStudio 不是此模型的所有者或许可方，无法授予你访问权或任何权利。你可以如何使用该模型及其生成的音频，由权利人的许可决定。使用前请确认你已获得许可，例如仅限非商业用途，或已从权利人处获得用于商业用途的单独许可。",
     "accept": "接受许可",
     "acceptChanged": "许可条款已更改。请查看更新后的条款并重新接受。",

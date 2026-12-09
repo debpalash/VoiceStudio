@@ -3824,7 +3824,7 @@
     "label": "Licenza",
     "requiredTitle": "Accettazione della licenza necessaria",
     "acceptedTitle": "Licenze accettate",
-    "requiredError": "Questo modello non può essere usato finché non ne accetti la licenza.",
+    "requiredError": "Questo modello non può essere usato finché non ne accetti la licenza. ({{models}})",
     "acceptNotice": "VoiceStudio non è il proprietario né il licenziante di questo modello e non può concederti accesso o diritti su di esso. La licenza del titolare dei diritti stabilisce come puoi usare il modello e l'audio che produce. Prima di usarlo, assicurati di avere il permesso, ad esempio solo uso non commerciale, oppure una licenza separata dal titolare dei diritti per l'uso commerciale.",
     "accept": "Accetta licenza",
     "acceptChanged": "I termini della licenza sono cambiati. Rivedi i termini aggiornati e accettali di nuovo.",

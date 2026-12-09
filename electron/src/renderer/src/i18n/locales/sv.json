@@ -3822,7 +3822,7 @@
     "label": "Licens",
     "requiredTitle": "Licensgodkännande krävs",
     "acceptedTitle": "Licenserna har godkänts",
-    "requiredError": "Den här modellen kan inte användas förrän du godkänner dess licens.",
+    "requiredError": "Den här modellen kan inte användas förrän du godkänner dess licens. ({{models}})",
     "acceptNotice": "VoiceStudio är inte ägare eller licensgivare för den här modellen och kan inte ge dig åtkomst eller rättigheter till den. Rättighetsinnehavarens licens avgör hur du får använda modellen och ljudet den skapar. Se till att du har tillstånd innan du använder den, till exempel endast icke-kommersiell användning, eller en separat licens från rättighetsinnehavaren för kommersiell användning.",
     "accept": "Godkänn licens",
     "acceptChanged": "Licensvillkoren har ändrats. Granska de nya villkoren och godkänn igen.",

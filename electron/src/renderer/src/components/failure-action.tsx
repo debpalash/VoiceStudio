@@ -9,7 +9,10 @@ import {
   type FailureTarget,
 } from '@shared/utils/failureCatalog';
 import { apiJson, describeError } from '@/lib/api/client';
-import { reopenModelLicenceDialog } from '@/features/settings/model-license-contract';
+import {
+  openModelLicenceDialog,
+  type ModelLicenceRequirement,
+} from '@/features/settings/model-license-contract';
 import { Button } from './ui/button';
 import { InstallSttButton } from './install-stt-button';
 
@@ -42,20 +45,11 @@ async function openTarget(target: FailureTarget) {
   }
 }
 
-/**
- * Offers the licence dialog again after a licence-required failure (#4729);
- * without a failure on record (a reload), the model catalogue lists the licences.
- */
-export function AcceptLicenceButton() {
+/** Offers the licence dialog again for the models a failure named (#4729). */
+export function AcceptLicenceButton({ models }: { models: ModelLicenceRequirement[] }) {
   const { t } = useTranslation();
   return (
-    <Button
-      type="button"
-      size="sm"
-      onClick={() => {
-        if (!reopenModelLicenceDialog()) void openTarget('models');
-      }}
-    >
+    <Button type="button" size="sm" onClick={() => openModelLicenceDialog(models)}>
       <FileCheckIcon />
       {t('modelLicense.accept')}
     </Button>

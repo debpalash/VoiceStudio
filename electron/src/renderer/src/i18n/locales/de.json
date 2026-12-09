@@ -3822,7 +3822,7 @@
     "label": "Lizenz",
     "requiredTitle": "Lizenzannahme erforderlich",
     "acceptedTitle": "Lizenzen akzeptiert",
-    "requiredError": "Dieses Modell kann erst verwendet werden, wenn du seine Lizenz akzeptierst.",
+    "requiredError": "Dieses Modell kann erst verwendet werden, wenn du seine Lizenz akzeptierst. ({{models}})",
     "acceptNotice": "VoiceStudio ist weder Eigentümer noch Lizenzgeber dieses Modells und kann dir keinen Zugang und keine Rechte daran gewähren. Die Lizenz des Rechteinhabers bestimmt, wie du das Modell und das damit erzeugte Audio nutzen darfst. Stelle vor der Nutzung sicher, dass du die Erlaubnis hast, zum Beispiel nur nichtkommerzielle Nutzung oder eine separate Lizenz des Rechteinhabers für kommerzielle Nutzung.",
     "accept": "Lizenz akzeptieren",
     "acceptChanged": "Die Lizenzbedingungen haben sich geändert. Prüfe die neuen Bedingungen und akzeptiere sie erneut.",

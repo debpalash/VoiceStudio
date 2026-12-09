@@ -3822,7 +3822,7 @@
     "label": "Licentie",
     "requiredTitle": "Licentie-acceptatie vereist",
     "acceptedTitle": "Licenties geaccepteerd",
-    "requiredError": "Dit model kan pas worden gebruikt als je de licentie accepteert.",
+    "requiredError": "Dit model kan pas worden gebruikt als je de licentie accepteert. ({{models}})",
     "acceptNotice": "VoiceStudio is niet de eigenaar of licentiegever van dit model en kan je geen toegang of rechten verlenen. De licentie van de rechthebbende bepaalt hoe je het model en de audio die het maakt mag gebruiken. Zorg voor gebruik dat je toestemming hebt, bijvoorbeeld alleen niet-commercieel gebruik, of een aparte licentie van de rechthebbende voor commercieel gebruik.",
     "accept": "Licentie accepteren",
     "acceptChanged": "De licentievoorwaarden zijn gewijzigd. Bekijk de nieuwe voorwaarden en accepteer opnieuw.",

@@ -217,64 +217,57 @@ describe('diagnosed failure classes', () => {
 });
 
 describe('licence-required failure (#4729)', () => {
-  const required = {
-    detail: {
-      code: 'model_licence_required',
-      models: [
-        {
-          repo_id: 'org/gated',
-          license: 'cc-by-nc-4.0',
-          category: 'noncommercial',
-          fingerprint: 'f1',
-        },
-      ],
-    },
-  };
+  const model = (repo_id: string) => ({
+    repo_id,
+    license: 'cc-by-nc-4.0',
+    category: 'noncommercial',
+    fingerprint: `${repo_id}-f`,
+  });
+  const t = (key: string, options?: Record<string, unknown>) =>
+    `${key}:${String(options?.models ?? '')}`;
 
-  it('reopens the licence dialog the user closed', async () => {
-    const { announceModelLicenceRequired, MODEL_LICENCE_REQUIRED_EVENT } =
-      await import('@/features/settings/model-license-contract');
-    announceModelLicenceRequired(required);
+  async function clickAccept() {
+    const { MODEL_LICENCE_REQUIRED_EVENT } = await import(
+      '@/features/settings/model-license-contract'
+    );
     const opened = vi.fn();
     window.addEventListener(MODEL_LICENCE_REQUIRED_EVENT, opened);
-    render(<PipelineFailure fallback="modelLicense.requiredError" onDismiss={vi.fn()} />);
     fireEvent.click(screen.getByRole('button', { name: /modelLicense.accept/ }));
     window.removeEventListener(MODEL_LICENCE_REQUIRED_EVENT, opened);
     expect(opened).toHaveBeenCalledOnce();
-    expect((opened.mock.calls[0][0] as CustomEvent).detail[0].repo_id).toBe('org/gated');
+    return (opened.mock.calls[0][0] as CustomEvent).detail.map(
+      (m: { repo_id: string }) => m.repo_id,
+    );
+  }
+
+  it('reopens only the models its own failure named', async () => {
+    const { licenceFailureMessage } = await import('@/features/settings/model-license-contract');
+    const first = licenceFailureMessage([model('org/a')], t);
+    licenceFailureMessage([model('org/b')], t);
+    render(<PipelineFailure fallback={first} onDismiss={vi.fn()} />);
+    expect(await clickAccept()).toEqual(['org/a']);
   });
 
-  it('offers it for a streamed licence failure carrying English text', () => {
+  it('still recognises a failure shown before a language change', async () => {
+    const { licenceFailureMessage } = await import('@/features/settings/model-license-contract');
+    const german = licenceFailureMessage([model('org/de')], (_k, o) => `Lizenz zuerst akzeptieren (${String(o?.models)})`);
+    render(<PipelineFailure fallback={german} />);
+    expect(await clickAccept()).toEqual(['org/de']);
+  });
+
+  it('offers it for a streamed licence failure carrying English text', async () => {
     const failure = publicFailureFromEvent(
-      { type: 'error', code: 'model_licence_required', detail: 'Accept the licence first.', models: required.detail.models },
+      {
+        type: 'error',
+        code: 'model_licence_required',
+        detail: 'Accept the licence first.',
+        models: [model('org/stream')],
+      },
       'Fallback',
     );
-    expect(failure.licenceRequired).toBe(true);
+    expect(failure.licenceModels?.map((m) => m.repo_id)).toEqual(['org/stream']);
     render(<PipelineFailure failure={failure} fallback="Fallback" />);
-    expect(screen.getByRole('button', { name: /modelLicense.accept/ })).toBeTruthy();
-  });
-
-  it('reopens an earlier failure\'s model after another page failed for a different one', async () => {
-    const { announceModelLicenceRequired, MODEL_LICENCE_REQUIRED_EVENT } = await import(
-      '@/features/settings/model-license-contract'
-    );
-    const other = { detail: { code: 'model_licence_required', models: [{ repo_id: 'org/other', fingerprint: 'f2' }] } };
-    announceModelLicenceRequired(required);
-    announceModelLicenceRequired(other);
-    const opened = vi.fn();
-    window.addEventListener(MODEL_LICENCE_REQUIRED_EVENT, opened);
-    render(<PipelineFailure fallback="modelLicense.requiredError" />);
-    fireEvent.click(screen.getByRole('button', { name: /modelLicense.accept/ }));
-    window.removeEventListener(MODEL_LICENCE_REQUIRED_EVENT, opened);
-    const ids = (opened.mock.calls[0][0] as CustomEvent).detail.map((m: { repo_id: string }) => m.repo_id);
-    expect(ids).toEqual(expect.arrayContaining(['org/gated', 'org/other']));
-  });
-
-  it('still recognises a licence failure shown before a language change', async () => {
-    const { rememberLicenceMessage } = await import('@/features/settings/model-license-contract');
-    rememberLicenceMessage('Diese Lizenz muss zuerst akzeptiert werden.');
-    render(<PipelineFailure fallback="Diese Lizenz muss zuerst akzeptiert werden." />);
-    expect(screen.getByRole('button', { name: /modelLicense.accept/ })).toBeTruthy();
+    expect(await clickAccept()).toEqual(['org/stream']);
   });
 
   it('offers no licence action for other failures', () => {

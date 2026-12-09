@@ -3822,7 +3822,7 @@
     "label": "Giấy phép",
     "requiredTitle": "Cần chấp nhận giấy phép",
     "acceptedTitle": "Đã chấp nhận giấy phép",
-    "requiredError": "Không thể dùng mô hình này cho đến khi bạn chấp nhận giấy phép của nó.",
+    "requiredError": "Không thể dùng mô hình này cho đến khi bạn chấp nhận giấy phép của nó. ({{models}})",
     "acceptNotice": "VoiceStudio không phải chủ sở hữu hay bên cấp phép của mô hình này và không thể cấp cho bạn quyền truy cập hoặc quyền đối với mô hình. Giấy phép của chủ sở hữu quyền quyết định cách bạn được dùng mô hình và âm thanh nó tạo ra. Trước khi dùng, hãy đảm bảo bạn được phép, ví dụ chỉ dùng phi thương mại, hoặc có giấy phép riêng từ chủ sở hữu quyền cho mục đích thương mại.",
     "accept": "Chấp nhận giấy phép",
     "acceptChanged": "Điều khoản giấy phép đã thay đổi. Hãy xem điều khoản mới và chấp nhận lại.",

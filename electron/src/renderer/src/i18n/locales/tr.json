@@ -3822,7 +3822,7 @@
     "label": "Lisans",
     "requiredTitle": "Lisans onayı gerekli",
     "acceptedTitle": "Lisanslar kabul edildi",
-    "requiredError": "Bu model, lisansını kabul edene kadar kullanılamaz.",
+    "requiredError": "Bu model, lisansını kabul edene kadar kullanılamaz. ({{models}})",
     "acceptNotice": "VoiceStudio bu modelin sahibi veya lisans vereni değildir ve size modele erişim ya da hak veremez. Modeli ve ürettiği sesi nasıl kullanabileceğinizi hak sahibinin lisansı belirler. Kullanmadan önce izniniz olduğundan emin olun; örneğin yalnızca ticari olmayan kullanım ya da ticari kullanım için hak sahibinden ayrı bir lisans.",
     "accept": "Lisansı kabul et",
     "acceptChanged": "Lisans koşulları değişti. Güncellenen koşulları inceleyip yeniden kabul edin.",

@@ -3850,7 +3850,7 @@
     "label": "Licencja",
     "requiredTitle": "Wymagana akceptacja licencji",
     "acceptedTitle": "Licencje zaakceptowane",
-    "requiredError": "Tego modelu nie można używać, dopóki nie zaakceptujesz jego licencji.",
+    "requiredError": "Tego modelu nie można używać, dopóki nie zaakceptujesz jego licencji. ({{models}})",
     "acceptNotice": "VoiceStudio nie jest właścicielem ani licencjodawcą tego modelu i nie może przyznać Ci dostępu ani praw do niego. To licencja właściciela praw określa, jak możesz używać modelu i tworzonego przez niego dźwięku. Przed użyciem upewnij się, że masz pozwolenie, na przykład tylko na użytek niekomercyjny lub osobną licencję od właściciela praw na użytek komercyjny.",
     "accept": "Zaakceptuj licencję",
     "acceptChanged": "Warunki licencji uległy zmianie. Przejrzyj nowe warunki i zaakceptuj je ponownie.",
