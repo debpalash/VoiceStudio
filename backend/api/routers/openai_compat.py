@@ -966,16 +966,79 @@ def _audio_chunks(audio: bytes):
         yield audio[i:i + _STREAM_CHUNK]
 
 
-@router.post("/audio/speech")
-async def create_speech(req: SpeechRequest):
-    """Generate audio from text. Compatible with OpenAI's POST /v1/audio/speech."""
+def _resolve_speech_engine(model_id: str):
     from services.model_acceptance import ModelLicenceNotAccepted
     try:
-        backend = _resolve_engine(req.model)
+        return _resolve_engine(model_id)
     except ModelLicenceNotAccepted as exc:
         # OpenAI's error shape; `detail` keeps the models for VoiceStudio clients.
         raise OpenAIError(403, exc.detail(), param="model", code=exc.detail()["code"]) from exc
 
+
+def _lease_broker_engine(model_id: str, backend):
+    """Look up and lease the MLX engine before the request's first await.
+
+    A runner switch or idle sweep may drop the instance between the lookup and
+    the lease; a dropped instance is never loaded again next to its
+    replacement, so the request leases a fresh lookup instead. Returns
+    ``(backend, lease)``; the caller exits the lease when the request is done.
+    """
+    from services.tts_backend import engine_dropped, engine_in_use
+
+    for _ in range(3):
+        lease = engine_in_use(backend, yield_to_native=True)
+        lease.__enter__()
+        if not engine_dropped(backend):
+            return backend, lease
+        lease.__exit__(None, None, None)
+        backend = _resolve_speech_engine(model_id)
+    raise HTTPException(
+        status_code=503, detail="The TTS engine is switching; retry shortly.",
+        headers={"Retry-After": "2", "X-OmniVoice-Retryable": "true"})
+
+
+async def _exit_lease(lease) -> None:
+    # The last lease of a retired engine unloads it: never on the event loop.
+    # Shielded: a cancelled request still releases (else the engine stays
+    # leased, and so loaded, forever).
+    await asyncio.shield(asyncio.ensure_future(
+        asyncio.to_thread(lease.__exit__, None, None, None)))
+
+
+async def _release_after(gen, lease):
+    """Pass ``gen`` through, then release the request's engine lease."""
+    try:
+        async for chunk in gen:
+            yield chunk
+    finally:
+        await _exit_lease(lease)
+
+
+@router.post("/audio/speech")
+async def create_speech(req: SpeechRequest):
+    """Generate audio from text. Compatible with OpenAI's POST /v1/audio/speech."""
+    backend = _resolve_speech_engine(req.model)
+    from services.mlx_batch_broker import uses_broker
+    if not uses_broker(backend):
+        return await _create_speech(req, backend, None)
+    # omnivoice-mlx: lease atomically with the lookup and hold it through the
+    # load and every render, so a runner switch in between defers its unload
+    # instead of this request reloading a dropped engine next to its twin.
+    backend, lease = _lease_broker_engine(req.model, backend)
+    owned = [lease]
+    try:
+        return await _create_speech(req, backend, owned)
+    finally:
+        if owned:
+            await _exit_lease(owned.pop())
+
+
+async def _create_speech(req: SpeechRequest, backend, lease_box):
+    """``create_speech`` once the engine is resolved (and, for MLX, leased).
+
+    ``lease_box`` holds the request's engine lease; a streamed response takes
+    it over (popping it) and releases it when the stream ends.
+    """
     from core.api_activity import bind as bind_activity, update_current
     update_current(engine=backend.id)
 
@@ -1299,8 +1362,13 @@ async def create_speech(req: SpeechRequest):
         if sse:
             _headers.pop("Content-Disposition")
             _headers["Cache-Control"] = "no-cache"
+        body = _stream_speech_pcm(audio_bytes, sentences[1:], render_pcm, sse=sse)
+        if lease_box:
+            # Later sentences render after this returns: the stream keeps the
+            # engine leased until it ends (or the client goes away).
+            body = _release_after(body, lease_box.pop())
         return StreamingResponse(
-            _stream_speech_pcm(audio_bytes, sentences[1:], render_pcm, sse=sse),
+            body,
             media_type="text/event-stream" if sse else mime_type,
             headers=_headers,
         )

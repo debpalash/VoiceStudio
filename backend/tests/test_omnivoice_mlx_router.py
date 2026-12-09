@@ -278,3 +278,45 @@ def test_stalled_reference_preparation_is_bounded_and_keeps_the_lease(env, monke
     assert leases() == 0
     assert be._get_broker().stats()["queued"] == 0
     assert be.m.batches == [1]  # the abandoned item was dropped, never rendered
+
+
+def test_engine_dropped_after_lookup_is_never_loaded_again(env, monkeypatch):
+    """Greptile P1: a runner switch between the lookup and the render used to
+    let the request reload the dropped engine next to its replacement. The
+    request now leases at lookup, so the drop is deferred to its end."""
+    from services import tts_backend
+
+    for name in ("_ENGINE_INSTANCES", "_ENGINE_IN_USE", "_RETIRED_ENGINES",
+                 "_ENGINE_LAST_USED"):
+        monkeypatch.setattr(tts_backend, name, {})
+    monkeypatch.setattr(tts_backend, "_active_instance", None)
+    be = _mlx(monkeypatch); env["backends"]["omnivoice-mlx"] = be
+    monkeypatch.setattr(be, "_ensure_loaded",
+                        lambda: setattr(be, "_model", be.m) or be.m)
+    tts_backend._ENGINE_INSTANCES[OmniVoiceMLXBackend] = be
+
+    async def switch_to_pytorch(_id):
+        # Settings drops the MLX engine while the request is in flight.
+        assert tts_backend.drop_engine_instance("omnivoice-mlx")
+
+    monkeypatch.setattr("services.engine_memory.evict_other_tts_engines", switch_to_pytorch)
+    resp = asyncio.run(oc.create_speech(_req("omnivoice-mlx")))
+    assert resp.status_code == 200
+    assert be.m.batches == [1]  # rendered on the leased engine...
+    assert be._model is None and be._broker is None  # ...then unloaded and stopped
+    assert not tts_backend._ENGINE_IN_USE  # every lease released
+
+
+def test_engine_dropped_before_the_lease_is_re_resolved(env, monkeypatch):
+    from services import tts_backend
+
+    dropped, fresh = _mlx(monkeypatch), _mlx(monkeypatch)
+    monkeypatch.setattr(tts_backend, "_DROPPED_ENGINES", tts_backend.weakref.WeakSet())
+    tts_backend._mark_dropped(dropped)
+    seq = iter([dropped, fresh])
+    monkeypatch.setattr(oc, "_resolve_engine", lambda mid: next(seq))
+    env["backends"]["x"] = fresh
+    resp = asyncio.run(oc.create_speech(_req("omnivoice-mlx")))
+    assert resp.status_code == 200
+    assert dropped.m.batches == [] and fresh.m.batches == [1]
+    assert dropped._broker is None  # never even started a broker
