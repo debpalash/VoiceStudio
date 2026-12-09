@@ -959,7 +959,7 @@ class SubprocessBackend(TTSBackend):
         try:
             from services.model_manager import free_idle_gpu_models_for
 
-            free_idle_gpu_models_for(self.id)
+            free_idle_gpu_models_for(self.id, keep=self)
         except Exception as exc:  # noqa: BLE001 -- never blocks the cold start
             logger.warning("[%s] idle-model eviction skipped: %s", self.id, exc)
 

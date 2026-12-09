@@ -36,7 +36,7 @@ def test_spawn_calls_eviction_first(monkeypatch, mm):
     sb = importlib.import_module("services.subprocess_backend")
 
     order = []
-    monkeypatch.setattr(mm, "free_idle_gpu_models_for", lambda eid: order.append(("evict", eid)))
+    monkeypatch.setattr(mm, "free_idle_gpu_models_for", lambda eid, keep=None: order.append(("evict", eid)))
 
     class Stop(Exception):
         pass
@@ -70,7 +70,7 @@ def test_first_request_on_each_process_evicts_once(monkeypatch, mm):
     """Lazy sidecars load on their first request: evict again right before it."""
     sb = importlib.import_module("services.subprocess_backend")
     calls = []
-    monkeypatch.setattr(mm, "free_idle_gpu_models_for", lambda eid: calls.append(eid))
+    monkeypatch.setattr(mm, "free_idle_gpu_models_for", lambda eid, keep=None: calls.append(eid))
 
     class B(sb.SubprocessBackend):
         __abstractmethods__ = frozenset()
@@ -86,3 +86,26 @@ def test_first_request_on_each_process_evicts_once(monkeypatch, mm):
     assert calls == ["fake-lazy", "fake-lazy"]  # a respawned process evicts again
     b._make_room_before_first_request(None)
     assert len(calls) == 2
+
+
+def test_a_sidecar_never_evicts_itself_as_the_warm_transcription(monkeypatch, ab, mm):
+    """An isolated ASR sidecar can be the warm transcription backend."""
+    me, other = object(), object()
+    monkeypatch.setattr(ab, "release_align_models", lambda: None)
+    monkeypatch.setattr(ab, "_transcribe_backend", me)
+    monkeypatch.setattr(ab, "_transcribe_backend_key", "k")
+    assert ab.release_transcription_backend(0.0, keep=me) is False
+    assert ab._transcribe_backend is me
+    released = []
+    monkeypatch.setattr(ab, "_release_shared_transcription_state", released.append)
+    assert ab.release_transcription_backend(0.0, keep=other) is True
+    assert released == [me]
+
+
+def test_isolated_asr_makes_room_before_its_first_transcription():
+    from pathlib import Path
+    src = Path(importlib.import_module("services.subprocess_asr_base").__file__).read_text(encoding="utf-8")
+    spawn = src.index("self._spawn()\n                # The sidecar loads")
+    room = src.index("self._make_room_before_first_request(self._proc)", spawn)
+    send = src.index('"op": "transcribe"', spawn)
+    assert spawn < room < send

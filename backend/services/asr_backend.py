@@ -3936,7 +3936,9 @@ def warm_transcription_backend() -> ASRBackend | None:
     return _transcribe_backend
 
 
-def release_transcription_backend(idle_s: float = 0.0, *, now: float | None = None) -> bool:
+def release_transcription_backend(
+    idle_s: float = 0.0, *, now: float | None = None, keep: object | None = None,
+) -> bool:
     """Drop the warm transcription instance once unused for ``idle_s`` seconds.
     Returns True when one was released. Never raises."""
     global _transcribe_backend, _transcribe_backend_key
@@ -3944,6 +3946,8 @@ def release_transcription_backend(idle_s: float = 0.0, *, now: float | None = No
     with _transcribe_backend_lock:
         if _transcribe_backend is None or now - _transcribe_last_used < idle_s:
             return False
+        if keep is not None and _transcribe_backend is keep:
+            return False  # the caller is making room for itself
         backend = _transcribe_backend
         _transcribe_backend, _transcribe_backend_key = None, None
     logger.info("Releasing the warm transcription ASR (%s).", type(backend).__name__)

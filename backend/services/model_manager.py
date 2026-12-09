@@ -3585,7 +3585,7 @@ def _make_room_before_tts_load() -> None:
         logger.debug("pre-load memory reclaim skipped", exc_info=True)
 
 
-def _release_idle_tts_memory(stage):
+def _release_idle_tts_memory(stage, keep=None):
     """Drop capture-ASR, TTS side caches, and allocator caches. Best-effort;
     never raises (a cleanup failure must not break the load/generate that called
     it). Shared by the cold-load and warm-generate make-room paths so the
@@ -3597,7 +3597,7 @@ def _release_idle_tts_memory(stage):
                 release_transcription_backend,
             )
             release_idle_capture_backend(0.0)  # 0s idle = release if unleased
-            release_transcription_backend(0.0)
+            release_transcription_backend(0.0, keep=keep)
         except Exception:  # noqa: BLE001 -- best-effort, never blocks the caller
             logger.debug("capture-ASR pre-%s release failed", stage, exc_info=True)
         release_tts_side_caches(keep_passage_choices=stage == "generate")
@@ -3614,7 +3614,7 @@ def _release_idle_tts_memory(stage):
         logger.debug("pre-%s memory reclaim skipped", stage, exc_info=True)
 
 
-def free_idle_gpu_models_for(engine_id: str) -> bool:
+def free_idle_gpu_models_for(engine_id: str, keep: object | None = None) -> bool:
     """Evict idle in-process models before a sidecar engine cold-starts (#4672).
 
     A sidecar loads its weights in a separate process but on the same GPU, so a
@@ -3623,11 +3623,13 @@ def free_idle_gpu_models_for(engine_id: str) -> bool:
     dictation ASR and TTS side caches via the shared recipe. Anything with an
     active lease/request is kept (those releases defer or decline). Never
     raises; on any error the cold start proceeds exactly as before, with the
-    reason logged. Returns True when the eviction ran.
+    reason logged. Returns True when the eviction ran. ``keep`` is the
+    backend making the room: an isolated ASR sidecar can itself be the warm
+    transcription backend, and must not release itself.
     """
     try:
         logger.info("Freeing idle in-process models before %s cold start.", engine_id)
-        _release_idle_tts_memory("generate")
+        _release_idle_tts_memory("generate", keep=keep)
         return True
     except Exception as exc:  # noqa: BLE001 -- eviction is best-effort
         logger.warning("idle-model eviction before %s skipped: %s", engine_id, exc)
