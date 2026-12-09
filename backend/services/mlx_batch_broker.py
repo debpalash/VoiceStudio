@@ -345,6 +345,9 @@ class MLXBatchBroker:
             first = self._pull(True)
             if first.fn is not None:
                 self._run_call(first)
+                # Drop the finished item before blocking on the next one: its
+                # future holds the call's result (it must not pin anything).
+                first = None
                 continue
             batch = [first]
             # Drain only what is ALREADY waiting: no sleep, no window.
@@ -359,6 +362,7 @@ class MLXBatchBroker:
                     break
                 batch.append(nxt)
             self._run(batch)
+            first = nxt = batch = None  # nothing finished stays referenced while idle
 
     def _run_call(self, item: _Item) -> None:
         if not item.future.set_running_or_notify_cancel():

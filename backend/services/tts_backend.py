@@ -28,6 +28,7 @@ import contextlib
 import threading
 import uuid
 import time
+import weakref
 from abc import ABC, abstractmethod
 from collections import OrderedDict
 from contextlib import contextmanager
@@ -5205,6 +5206,26 @@ _ENGINE_LAST_USED: dict[type, float] = {}
 # under the thread rendering it.
 _ENGINE_IN_USE: dict[type, int] = {}
 _RETIRED_ENGINES: dict[type, list[object]] = {}
+#: Instances dropped from the cache for good (runner switch, idle sweep). A
+#: request that looked one up before the drop must not load it again next to
+#: its replacement; it re-resolves instead (see :func:`engine_dropped`).
+_DROPPED_ENGINES: "weakref.WeakSet" = weakref.WeakSet()
+
+
+def _mark_dropped(inst) -> None:
+    try:
+        _DROPPED_ENGINES.add(inst)
+    except TypeError:  # not weak-referenceable (test doubles)
+        pass
+
+
+def engine_dropped(instance) -> bool:
+    """True when ``instance`` left the engine cache for good."""
+    with _ENGINE_CACHE_LOCK:
+        try:
+            return instance in _DROPPED_ENGINES
+        except TypeError:
+            return False
 
 
 def _retire_engine(instance) -> bool:
@@ -5338,6 +5359,7 @@ def get_engine_instance(cls, *, now: Optional[float] = None):
             # curated models) must take effect; otherwise the old model keeps
             # speaking under the new name. A job still holding it keeps its copy.
             stale = inst
+            _mark_dropped(stale)
             inst = None
         if inst is None:
             # A runner switch away and back while a request still holds the
@@ -5350,6 +5372,7 @@ def get_engine_instance(cls, *, now: Optional[float] = None):
                 if hasattr(cand, "shutdown_broker") and not _built_for_other_model(cls, cand):
                     retired.remove(cand)
                     inst = cand
+                    _DROPPED_ENGINES.discard(cand)
                     break
             if not retired:
                 _RETIRED_ENGINES.pop(cls, None)
@@ -5397,6 +5420,7 @@ def drop_engine_instance(engine_id: str) -> bool:
         # get_engine_instance() finds it there and takes it back instead of
         # building a second engine and broker next to it while it still renders.
         for inst in dropped:
+            _mark_dropped(inst)
             if not _defer_retirement_locked(inst):
                 idle.append(inst)
     # The unload and broker stop never run under the cache lock (see
@@ -5492,12 +5516,17 @@ def release_idle_engines(
             inst = _ENGINE_INSTANCES.pop(cls, None)
             _ENGINE_LAST_USED.pop(cls, None)
             if inst is not None:
+                _mark_dropped(inst)
                 pending.append((getattr(cls, "id", cls.__name__), inst))
 
     released: list[str] = []
     for engine_id, inst in pending:
         try:
             inst.unload()
+            # The instance left the cache: stop its batching thread too, so
+            # neither the thread nor anything it still references outlives it.
+            if hasattr(inst, "shutdown_broker"):
+                inst.shutdown_broker()
         except Exception as exc:  # noqa: BLE001
             logger.warning("idle unload: %s.unload() raised: %s", engine_id, exc)
         released.append(engine_id)

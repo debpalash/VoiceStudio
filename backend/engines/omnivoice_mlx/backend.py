@@ -413,9 +413,11 @@ class OmniVoiceMLXBackend(TTSBackend):
             with engine_in_use(self):
                 self._get_broker().call(self._load_locked).result()
 
-    def _load_locked(self):
+    def _load_locked(self) -> None:
+        # Returns nothing: the broker's control future must not keep a second
+        # reference to the weights after unload().
         with self._model_lock:
-            return self._ensure_loaded()
+            self._ensure_loaded()
 
     def _make_item(self, text: str, kw: dict) -> "_SpeechItem":
         """Everything that needs no model: language, instruct, reference."""
