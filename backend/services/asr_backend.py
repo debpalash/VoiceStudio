@@ -4210,9 +4210,11 @@ def _discover_reference_candidates(*, use_active_asr: bool = False) -> list[ASRB
     """The installed recognizers a reference transcription may use, in order.
 
     ``use_active_asr`` keeps the selected offline engine even when it is the
-    PyTorch Whisper pipeline, loaded warm exactly as the clone screen's
-    ``/transcribe?mode=reference`` loads it. Profile saves use it so creating a
+    PyTorch Whisper pipeline, as the clone screen's
+    ``/transcribe?mode=reference`` does. Profile saves use it so creating a
     profile and replacing its clip transcribe with the same model (#4703).
+    The instance is private and released after the attempt, so it never holds
+    memory while the caller moves the TTS model back.
     """
     # Prefer the selected offline ASR engine. When its selected weights are not
     # installed, reuse the selected dictation engine if that model is already
@@ -4231,9 +4233,9 @@ def _discover_reference_candidates(*, use_active_asr: bool = False) -> list[ASRB
             # `load_*`, not `get_*`: a backend whose shallow probe passes but
             # whose deep import chain is broken must fall through cleanly.
             if use_active_asr:
-                candidates.append(load_active_asr_backend(
-                    require_installed=not selected_remote, warm=True,
-                ))
+                backend = load_active_asr_backend(require_installed=not selected_remote)
+                setattr(backend, "_reference_ephemeral", True)
+                candidates.append(backend)
             else:
                 backend = load_active_asr_backend(
                     require_installed=not selected_remote, defer_pytorch=True,
@@ -4275,10 +4277,11 @@ def transcribe_reference(
     ``release_after`` is for serialized sidecar use only: unload all selected
     ASR weights before TTS loads, without evicting the API's shared live ASR.
     ``use_active_asr`` is for profile saves: see
-    :func:`_discover_reference_candidates`.
+    :func:`_discover_reference_candidates`. It skips the cached text, which may
+    come from another engine, and stores its own result for generation.
     """
     fingerprint = _ref_audio_fingerprint(audio_path)
-    if fingerprint is not None:
+    if fingerprint is not None and not use_active_asr:
         with _ref_transcript_lock:
             cached = _ref_transcript_cache.get(fingerprint)
             if cached is not None:
