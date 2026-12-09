@@ -140,6 +140,10 @@ code is created or copied at runtime. A changed upstream SDK fails staging
 until the adapter is reviewed again. Direct downloads retain their upstream
 phonemizer behavior.
 
+A local `electron-builder --mac mas` run needs a raised open-file limit
+(`ulimit -n 65536`) because of the runtime's file count; the default macOS
+limit fails with `EMFILE`.
+
 Local checks that do not require Apple credentials:
 
 ```bash
