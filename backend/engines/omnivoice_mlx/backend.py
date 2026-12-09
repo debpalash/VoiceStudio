@@ -175,6 +175,9 @@ class OmniVoiceMLXBackend(TTSBackend):
         from mlx_audio.tts.utils import load_model
 
         target = self._model_id
+        # Log a label, never the resolved path: the cache or a local snapshot
+        # lives under the user's home directory.
+        label = os.path.basename(str(target).rstrip("/\\")) or "model"
         load_kwargs = {}
         # A repo id resolves to the installed local snapshot, never a fresh
         # download (same discipline as the mlx-audio adapter #3776).
@@ -184,7 +187,7 @@ class OmniVoiceMLXBackend(TTSBackend):
 
             load_kwargs["model_name_parts"] = get_model_name_parts(target)
             target = Path(_mlx_audio_installed_snapshot(target))
-        logger.info("Loading OmniVoice MLX model %s", target)
+        logger.info("Loading OmniVoice MLX model %s", label)
         self._model = load_model(target, **load_kwargs)
         return self._model
 
