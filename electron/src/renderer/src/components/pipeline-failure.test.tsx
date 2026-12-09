@@ -244,6 +244,16 @@ describe('licence-required failure (#4729)', () => {
     expect((opened.mock.calls[0][0] as CustomEvent).detail[0].repo_id).toBe('org/gated');
   });
 
+  it('offers it for a streamed licence failure carrying English text', () => {
+    const failure = publicFailureFromEvent(
+      { type: 'error', code: 'model_licence_required', detail: 'Accept the licence first.', models: required.detail.models },
+      'Fallback',
+    );
+    expect(failure.licenceRequired).toBe(true);
+    render(<PipelineFailure failure={failure} fallback="Fallback" />);
+    expect(screen.getByRole('button', { name: /modelLicense.accept/ })).toBeTruthy();
+  });
+
   it('offers no licence action for other failures', () => {
     render(<PipelineFailure fallback="Something else broke" />);
     expect(screen.queryByRole('button', { name: /modelLicense.accept/ })).toBeNull();

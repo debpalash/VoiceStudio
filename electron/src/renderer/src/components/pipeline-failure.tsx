@@ -91,9 +91,10 @@ export function PipelineFailure({
   const fixes = cause ? [1, 2].map((n) => t(`failureCause.${cause}.fix${n}`)) : [];
   const rawDetail = (topic || cause) && rawText !== title ? rawText : '';
   const hint = topic ? undefined : visibleFailure?.hint;
-  // Every surface shows the licence-required failure as this exact catalogue
-  // text (lib/api/client.ts), so it is recognised the same way everywhere.
-  const licence = rawText === t('modelLicense.requiredError');
+  // HTTP errors arrive as this catalogue text (lib/api/client.ts); stream
+  // failures carry the flag from publicFailureFromEvent.
+  const licence =
+    failure?.licenceRequired === true || rawText === t('modelLicense.requiredError');
   return (
     <div
       role="alert"

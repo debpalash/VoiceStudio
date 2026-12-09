@@ -1,6 +1,7 @@
 import i18next from 'i18next';
 import { generationFailureMessage } from '@shared/utils/generationFailureMessage.ts';
 import { ApiError } from './client';
+import { modelLicenceRequirements } from '@/features/settings/model-license-contract';
 export interface PublicFailure {
   reason: string;
   errorClass?: string;
@@ -9,6 +10,8 @@ export interface PublicFailure {
   docsTopic?: string;
   docsUrl?: string;
   diagnostic?: string;
+  /** A `model_licence_required` failure: the banner offers the licence dialog (#4729). */
+  licenceRequired?: boolean;
 }
 
 const text = (value: unknown) => (typeof value === 'string' && value.trim() ? value : undefined);
@@ -18,8 +21,13 @@ export function publicFailureFromEvent(
   fallback: string,
 ): PublicFailure {
   const localized = generationFailureMessage(event, i18next.t);
+  // A stream frame keeps the backend's English text; show the app's own
+  // licence message and mark it, like an HTTP licence error (#4729).
+  const licenceRequired = modelLicenceRequirements(event) !== null;
   return {
+    ...(licenceRequired ? { licenceRequired } : {}),
     reason:
+      (licenceRequired ? i18next.t('modelLicense.requiredError') : undefined) ||
       (event.error_code === 'dub_speech_missing'
         ? i18next.t('dubIntegrity.missingSpeech')
         : event.error_code === 'dub_timing_overflow'
