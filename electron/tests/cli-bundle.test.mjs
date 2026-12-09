@@ -17,6 +17,7 @@ import { cliBuildArguments, wirePackagedCli } from '../cli-bundle.mjs';
 import { bundleSymlinkProblems } from '../packaging/bundle-symlinks.mjs';
 import { packagePlatform } from '../packaging/platform.mjs';
 import { nativeTarget } from '../native-helper-build.mjs';
+import { MAS_APP_GROUP } from '../../config/mac-app-store.mjs';
 
 test('builds the CLI package with an embedded interpreter and package data', () => {
   const args = cliBuildArguments('/fixture');
@@ -128,4 +129,32 @@ test('packaging hooks treat the Mac App Store platform as macOS', () => {
     nativeTarget(packagePlatform({ electronPlatformName: 'mas' }), 'arm64'),
     'aarch64-apple-darwin',
   );
+});
+
+test('the Mac App Store command records the shared group container in its manifest', (t) => {
+  for (const [distribution, expected] of [
+    ['mac-app-store', MAS_APP_GROUP],
+    ['direct', undefined],
+  ]) {
+    const root = mkdtempSync(join(tmpdir(), 'vs-cli-group-'));
+    t.after(() => rmSync(root, { recursive: true, force: true }));
+    const appOutDir = join(root, 'out');
+    const resources = join(appOutDir, 'VoiceStudio.app/Contents/Resources');
+    const bundle = join(root, 'bundle');
+    mkdirSync(resources, { recursive: true });
+    mkdirSync(bundle, { recursive: true });
+    writeFileSync(join(bundle, 'voicestudio'), '');
+    const context = {
+      appOutDir,
+      electronPlatformName: 'mas',
+      packager: {
+        appInfo: { productFilename: 'VoiceStudio', version: '9.8.7' },
+        config: { extraMetadata: { voicestudioDistribution: distribution } },
+        getResourcesDir: () => resources,
+      },
+    };
+    wirePackagedCli(context, bundle);
+    const manifest = JSON.parse(readFileSync(join(resources, 'cli/desktop.json'), 'utf8'));
+    assert.equal(manifest.appGroup, expected, distribution);
+  }
 });

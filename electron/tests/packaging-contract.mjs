@@ -8,6 +8,8 @@ import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
 import { verifyLinuxLibraries } from '../native-linux-libraries.mjs';
 import {
+  MAS_CLI_ENTITLEMENTS,
+  MAS_CLI_IDENTIFIER,
   OMNIVOICE_TTS_MANIFEST,
   OMNIVOICE_TTS_RESOURCE_DIR,
   manifestMismatches,
@@ -19,6 +21,7 @@ import {
 import { APP_ID, PRODUCT_NAME } from '../../config/app-config.mjs';
 import { verifyMediaInventory, verifyRuntimeInventory } from '../mas-runtime-bundle.mjs';
 import { DISTRIBUTION_PROFILE, DISTRIBUTION_TARGET } from '../../config/distributions.mjs';
+import { MAS_APP_GROUP } from '../../config/mac-app-store.mjs';
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const installerProcessesTest = spawnSync(
   process.execPath,
@@ -219,6 +222,19 @@ if (DISTRIBUTION_TARGET === 'mac-app-store') {
       new RegExp(`<key>${key.replaceAll('.', '\\.')}</key>\\s*<true\\s*/>`),
     );
   }
+  // The terminal command runs from Terminal, outside the app's sandbox: its own
+  // sandbox, never `inherit` (an inheriting tool with no sandboxed parent is killed).
+  const cliEntitlements = readFileSync(MAS_CLI_ENTITLEMENTS, 'utf8');
+  assert.match(cliEntitlements, /<key>com\.apple\.security\.app-sandbox<\/key>\s*<true\s*\/>/);
+  assert.match(cliEntitlements, /<key>com\.apple\.security\.network\.client<\/key>\s*<true\s*\/>/);
+  assert.doesNotMatch(cliEntitlements, /com\.apple\.security\.inherit/);
+  assert.match(
+    cliEntitlements,
+    new RegExp(`<key>com\\.apple\\.security\\.application-groups</key>\\s*<array>\\s*<string>${escaped(MAS_APP_GROUP)}</string>`),
+    'The command shares the app group container',
+  );
+  assert.equal(MAS_APP_GROUP, appIdentifier);
+  assert(MAS_CLI_IDENTIFIER.startsWith(`${masIdentity.applicationId}.`));
 } else {
   assert.deepEqual(config.mac.target, ['dmg', 'zip'], 'Direct macOS artifacts stay unchanged');
 }
@@ -384,6 +400,17 @@ if (artifactRequested) {
   const cliCommand = resolve(artifactResources, 'cli',
     'voicestudio' + (process.platform === 'win32' ? '.exe' : ''));
   assert(existsSync(cliCommand), 'Packaged unified command with its own interpreter');
+  if (DISTRIBUTION_TARGET === 'mac-app-store') {
+    const signed = spawnSync('codesign', ['--display', '--entitlements', '-', '--xml', cliCommand], {
+      encoding: 'utf8',
+    });
+    assert.equal(signed.status, 0, signed.stderr);
+    assert.match(signed.stdout, /com\.apple\.security\.app-sandbox/);
+    assert.doesNotMatch(signed.stdout, /com\.apple\.security\.inherit/, 'Command runs in its own sandbox');
+    assert.match(signed.stdout, new RegExp(MAS_APP_GROUP.replaceAll('.', '\\.')));
+    const manifest = JSON.parse(readFileSync(resolve(dirname(cliCommand), 'desktop.json'), 'utf8'));
+    assert.equal(manifest.appGroup, MAS_APP_GROUP);
+  }
   const cliVersion = spawnSync(cliCommand, ['version', '--json'], { encoding: 'utf8' });
   assert.equal(cliVersion.status, 0, cliVersion.stderr);
   assert.equal(JSON.parse(cliVersion.stdout).version, config.extraMetadata.version);

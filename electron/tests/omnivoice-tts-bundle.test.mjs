@@ -7,6 +7,7 @@ import test from 'node:test';
 import {
   OMNIVOICE_TTS_MANIFEST,
   codesignArgs,
+  masCliSignOptions,
   finalizeOmnivoiceTts,
   isTimestampServiceError,
   manifestMismatches,
@@ -140,6 +141,32 @@ test('default signing skips the pre-signed runtime and keeps other ignores', asy
   assert(forwarded.opts.ignore(join(bin, 'omnivoice-tts-darwin-arm64')));
   assert(forwarded.opts.ignore('/x/driver.kext'));
   assert(!forwarded.opts.ignore(join(app, 'Contents', 'MacOS', 'VoiceStudio')));
+});
+
+test('Mac App Store: the terminal command gets its own sandbox and is not re-signed as a helper', async () => {
+  const args = codesignArgs(
+    { identity: 'ABC123', optionsForFile: () => ({ entitlements: 'inherit.plist' }) },
+    '/App.app/Contents/Resources/cli/voicestudio',
+    masCliSignOptions(),
+  );
+  assert.equal(args[args.indexOf('--entitlements') + 1], masCliSignOptions().entitlements);
+  assert(!args.includes('inherit.plist'));
+  assert.equal(args[args.indexOf('--identifier') + 1], 'sh.voicestudio.pro.cli');
+  assert(!args.includes('--options'), 'no hardened runtime in the store sandbox');
+
+  for (const [platform, skipped] of [['mas', true], ['darwin', false]]) {
+    const app = mkdtempSync(join(tmpdir(), 'VoiceStudio-')) + `${sep}VoiceStudio.app`;
+    const cli = join(app, 'Contents', 'Resources', 'cli');
+    mkdirSync(cli, { recursive: true });
+    writeFileSync(join(cli, 'voicestudio'), 'not Mach-O, so no codesign call here');
+    let forwarded;
+    await signMac(
+      { app, identity: '-', platform },
+      { doSign: async (opts) => (forwarded = opts) },
+    );
+    assert.equal(Boolean(forwarded.ignore?.(join(cli, 'voicestudio'))), skipped, platform);
+    assert(!forwarded.ignore?.(join(app, 'Contents', 'MacOS', 'VoiceStudio')));
+  }
 });
 
 test('ignores empty CLI placeholders for other platforms (Mac App Store copy of bin/)', () => {

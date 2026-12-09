@@ -42,6 +42,30 @@ submission:
 - resolve any user-visible scope difference consistently across platforms with
   owner approval before changing the shared metadata.
 
+## Terminal command
+
+The bundled `voicestudio` command ships in the App Store build too, signed as
+its own sandboxed tool (`electron/build/entitlements.mas.cli.plist`, identifier
+`sh.voicestudio.pro.cli`). It cannot inherit the app's sandbox: macOS kills an
+inheriting tool started from Terminal. It may only reach loopback HTTP and the
+team-prefixed group container `CR8M2NTH2K.sh.voicestudio.pro`, where it keeps
+its configuration and cache and reads the app's `backend.json` record. The
+sandboxed app publishes the record there instead of in its own container.
+
+Differences from the direct download, all caused by the sandbox:
+
+- the app cannot link the command into `~/.local/bin` or edit shell profiles,
+  so Settings hides that panel; users run
+  `/Applications/VoiceStudio.app/Contents/Resources/cli/voicestudio` or add
+  that folder to `PATH` themselves;
+- the command can only open files inside its sandbox. Pass `-` and let the
+  shell redirect instead, for example
+  `voicestudio speak --voice Narrator --text-file - --output - < script.txt > speech.wav`;
+- `--user-data-dir` profiles outside the group container are not reachable.
+
+`packaging-contract.mjs` checks the command's entitlements and manifest in the
+signed artifact, and runs `version` and `--help` from it.
+
 ## Licensing
 
 Owner decision (2026-12-10): the Mac App Store build ships the locked runtime
