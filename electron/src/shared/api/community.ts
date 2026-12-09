@@ -1,6 +1,6 @@
 /**
  * Community gallery (marketplace) API — designed presets + recorded voices
- * loaded from the omnivoice-gallery content repo via the backend
+ * loaded from the voicestudio-gallery content repo via the backend
  * (CDN-fetched, cached, validated). See backend/api/routers/community.py.
  */
 import { apiJson } from './client';

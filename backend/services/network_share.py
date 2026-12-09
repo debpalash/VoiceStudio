@@ -402,10 +402,20 @@ async def _enable(app) -> ShareState:
     server = uvicorn.Server(config)
     server.install_signal_handlers = lambda: None  # never hijack signals in-process
     _runtime.task = asyncio.create_task(_serve_share(server))
-    for _ in range(100):  # ~5s for the socket to bind
-        if getattr(server, "started", False) or _runtime.task.done():
-            break
-        await asyncio.sleep(0.05)
+    try:
+        for _ in range(100):  # ~5s for the socket to bind
+            if getattr(server, "started", False) or _runtime.task.done():
+                break
+            await asyncio.sleep(0.05)
+    except asyncio.CancelledError:
+        # Cancelled (shutdown, or a startup task torn down) before the listener
+        # and its PIN were published: stop it, so 0.0.0.0 is never left serving
+        # with no PIN and no handle for disable() to stop.
+        server.should_exit = True
+        _runtime.task.cancel()
+        _runtime.server = _runtime.task = None
+        _runtime.state = ShareState()
+        raise
     if not getattr(server, "started", False):
         # Bind failed (e.g. the port was taken in the race after the
         # free-port probe). Tear down and stay Local — never report enabled

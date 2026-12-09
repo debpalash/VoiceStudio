@@ -71,7 +71,7 @@ def test_triage_builds_github_url(monkeypatch):
     # Pin detect_repo so the URL is deterministic on every fork: this test
     # exercises URL construction, not the git origin (which is the fork owner on
     # a contributor's checkout, not the upstream "debpalash").
-    monkeypatch.setattr(T, "detect_repo", lambda cwd=None: ("debpalash", "VoiceStudio"))
+    monkeypatch.setattr(T, "detect_repo", lambda cwd=None: (("debpalash", "VoiceStudio")))
     res = T.triage(_failing_report())
     assert res.owner == "debpalash" and res.repo == "VoiceStudio"
     assert res.url and res.url.startswith(

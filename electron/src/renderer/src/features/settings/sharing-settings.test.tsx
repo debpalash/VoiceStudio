@@ -26,7 +26,16 @@ afterEach(() => {
 });
 
 function renderSettings(
-  overrides: { tailscale?: object; uiPort?: number | null; check?: object } = {},
+  overrides: {
+    tailscale?: object;
+    uiPort?: number | null;
+    check?: object;
+    autoEnableFailures?: number;
+    /** Holds the second read of the startup choices until the test releases it. */
+    slowRead?: Promise<void>;
+    /** Holds the reply to the first startup-choice save until the test releases it. */
+    slowFirstSave?: Promise<void>;
+  } = {},
 ) {
   let state: {
     enabled: boolean;
@@ -34,6 +43,10 @@ function renderSettings(
     pin: string | null;
     lan_addresses: string[];
   } = { enabled: false, share_port: null, pin: null, lan_addresses: [] };
+  let autoEnableState = { lan_share: false, tailscale_serve: false };
+  let autoEnableFailures = overrides.autoEnableFailures ?? 0;
+  let reads = 0;
+  let saves = 0;
   mock.api.mockImplementation((path: string, init?: RequestInit) => {
     if (path === '/system/network/state') return Promise.resolve(state);
     if (path === '/system/info') {
@@ -46,6 +59,29 @@ function renderSettings(
     if (path === '/system/network/check') return Promise.resolve(overrides.check ?? {});
     if (path === '/system/tailscale/status') {
       return Promise.resolve(overrides.tailscale ?? { installed: false, running: false });
+    }
+    if (path === '/system/sharing/auto-enable') {
+      if (!init?.method && ++reads === 2 && overrides.slowRead) {
+        const before = { ...autoEnableState };
+        return overrides.slowRead.then(() => before);
+      }
+      if (!init?.method && autoEnableFailures > 0) {
+        autoEnableFailures -= 1;
+        return Promise.reject(new Error('offline'));
+      }
+      if (init?.method === 'PUT') {
+        const patch = JSON.parse(String(init.body ?? '{}')) as Partial<{
+          lan_share: boolean;
+          tailscale_serve: boolean;
+        }>;
+        autoEnableState = { ...autoEnableState, ...patch };
+        const reply = { ...autoEnableState };
+        if (++saves === 1 && overrides.slowFirstSave) {
+          return overrides.slowFirstSave.then(() => reply);
+        }
+        return Promise.resolve(reply);
+      }
+      return Promise.resolve(autoEnableState);
     }
     if (path === '/system/network/enable' && init?.method === 'POST') {
       state = {
@@ -165,4 +201,99 @@ it('shows the dev UI port and hides it for the packaged app', async () => {
   renderSettings({ uiPort: null });
   expect(await screen.findByText('sharing.backend_port')).toBeInTheDocument();
   expect(screen.queryByText('sharing.ui_port')).not.toBeInTheDocument();
+});
+
+it('persists auto-enable switches for LAN sharing and Tailscale serve', async () => {
+  renderSettings({ tailscale: { installed: true, running: true } });
+
+  const lanSwitch = await screen.findByRole('switch', { name: 'sharing.auto_enable_lan' });
+  const tsSwitch = await screen.findByRole('switch', { name: 'sharing.auto_enable_tailscale' });
+  await waitFor(() => expect(lanSwitch).toBeEnabled());
+  expect(lanSwitch).not.toBeChecked();
+  expect(tsSwitch).not.toBeChecked();
+
+  fireEvent.click(lanSwitch);
+  await waitFor(() =>
+    expect(mock.api).toHaveBeenCalledWith('/system/sharing/auto-enable', {
+      method: 'PUT',
+      body: JSON.stringify({ lan_share: true }),
+    }),
+  );
+  await waitFor(() => expect(lanSwitch).toBeChecked());
+
+  fireEvent.click(tsSwitch);
+  await waitFor(() =>
+    expect(mock.api).toHaveBeenCalledWith('/system/sharing/auto-enable', {
+      method: 'PUT',
+      body: JSON.stringify({ tailscale_serve: true }),
+    }),
+  );
+  await waitFor(() => expect(tsSwitch).toBeChecked());
+});
+
+it('shows a Tailscale share started at launch with its link and Disable', async () => {
+  renderSettings({
+    tailscale: { installed: true, running: true, serving_url: 'http://studio.tailnet.ts.net' },
+  });
+  expect(await screen.findByText('http://studio.tailnet.ts.net')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: 'sharing.tailscale_disable_btn' })).toBeInTheDocument();
+  expect(
+    screen.queryByRole('button', { name: 'sharing.tailscale_enable_btn' }),
+  ).not.toBeInTheDocument();
+});
+
+it('says when the startup choices cannot be read and offers a retry', async () => {
+  // Both rows' reads fail (the Tailscale row mounts later and reads again).
+  renderSettings({ tailscale: { installed: true, running: true }, autoEnableFailures: 2 });
+  // A failed read never shows the saved choice as off.
+  expect(await screen.findAllByRole('alert')).not.toHaveLength(0);
+  expect(screen.queryByRole('switch', { name: 'sharing.auto_enable_lan' })).not.toBeInTheDocument();
+  fireEvent.click(screen.getAllByRole('button', { name: 'common.retry' })[0]);
+  const lan = await screen.findByRole('switch', { name: 'sharing.auto_enable_lan' });
+  expect(lan).toHaveAccessibleDescription('sharing.auto_enable_lan_desc');
+  expect(
+    screen.getByRole('switch', { name: 'sharing.auto_enable_tailscale' }),
+  ).toHaveAccessibleDescription('sharing.auto_enable_tailscale_desc');
+});
+
+it('keeps a saved startup choice when an older read lands after it', async () => {
+  let release = () => {};
+  const slowRead = new Promise<void>((resolve) => (release = resolve));
+  renderSettings({ slowRead });
+  const lan = await screen.findByRole('switch', { name: 'sharing.auto_enable_lan' });
+  await waitFor(() => expect(lan).toBeEnabled());
+  // A refresh starts (the window regains focus) and is still reading when the user saves.
+  window.dispatchEvent(new Event('visibilitychange'));
+  await waitFor(() =>
+    expect(
+      mock.api.mock.calls.filter(
+        ([path, init]) => path === '/system/sharing/auto-enable' && !init?.method,
+      ),
+    ).toHaveLength(2),
+  );
+  fireEvent.click(lan);
+  await waitFor(() => expect(lan).toHaveAttribute('aria-checked', 'true'));
+  release();
+  await slowRead;
+  // Let the stale read land and render.
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(lan).toHaveAttribute('aria-checked', 'true');
+});
+
+it('keeps both startup choices when their saves reply out of order', async () => {
+  let release = () => {};
+  const slowFirstSave = new Promise<void>((resolve) => (release = resolve));
+  renderSettings({ tailscale: { installed: true, running: true }, slowFirstSave });
+  const lan = await screen.findByRole('switch', { name: 'sharing.auto_enable_lan' });
+  const ts = await screen.findByRole('switch', { name: 'sharing.auto_enable_tailscale' });
+  await waitFor(() => expect(ts).toBeEnabled());
+  fireEvent.click(lan); // its reply, made before Tailscale's save, arrives last
+  fireEvent.click(ts);
+  await waitFor(() => expect(ts).toHaveAttribute('aria-checked', 'true'));
+  release();
+  await slowFirstSave;
+  // Let the late LAN reply land and render.
+  await new Promise((resolve) => setTimeout(resolve, 50));
+  expect(lan).toHaveAttribute('aria-checked', 'true');
+  expect(ts).toHaveAttribute('aria-checked', 'true');
 });

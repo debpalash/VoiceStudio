@@ -24,7 +24,7 @@ class CommunityGalleryTest {
         assertEquals(50,service.cached(byteArrayOf()).items.size)
     }
     @Test fun refusesUnsafeCatalogueAndRedirectBeforeSecondRequest()=runTest {
-        val unsafe=seed().toString(Charsets.UTF_8).replace("https://github.com/debpalash/omnivoice-gallery/releases","http://127.0.0.1/releases")
+        val unsafe=seed().toString(Charsets.UTF_8).replace("https://github.com/debpalash/voicestudio-gallery/releases","http://127.0.0.1/releases")
         try {CommunityCatalogue.decode(unsafe.toByteArray());fail()} catch(_:IllegalArgumentException) {}
         val calls=mutableListOf<String>();val service=CommunityGallery(temporary.root,client(mutableListOf(302 to byteArrayOf()),calls,"https://untrusted.example/voice"))
         try {service.refresh();fail()} catch(_:IllegalArgumentException) {}
@@ -33,7 +33,7 @@ class CommunityGalleryTest {
     @Test fun hashCacheAndImportRequireIntegrityAndConsent()=runTest {
         val source=File(temporary.root,"source.wav");markSynthetic(LocalAudio(FloatArray(4800) {.2f},24000),source)
         val wave=source.readBytes();val hash=MessageDigest.getInstance("SHA-256").digest(wave).joinToString("") {"%02x".format(it)}
-        val entry=GalleryEntry("test","voice","Test","English","creator","CC-BY-4.0",audio=GalleryRecording("https://github.com/debpalash/omnivoice-gallery/releases/download/voices-v1/test.wav",hash,"Actual reference words"))
+        val entry=GalleryEntry("test","voice","Test","English","creator","CC-BY-4.0",audio=GalleryRecording("https://github.com/debpalash/voicestudio-gallery/releases/download/voices-v1/test.wav",hash,"Actual reference words"))
         val calls=mutableListOf<String>();val service=CommunityGallery(File(temporary.root,"cache"),client(mutableListOf(200 to "bad".toByteArray(),200 to wave,200 to wave),calls))
         try {service.recording(entry);fail()} catch(_:com.voicestudio.mobile.network.ClientFailure) {}
         assertFalse(File(temporary.root,"cache/$hash.wav").exists())

@@ -80,7 +80,9 @@ describe("errorFromResponse", () => {
         new Response(JSON.stringify({ detail }), { status: 403 }),
       );
       expect(err.detail).toBe("Accept the licence first");
-      expect(translate).toHaveBeenCalledWith("modelLicense.requiredError");
+      expect(translate).toHaveBeenCalledWith("modelLicense.requiredError", {
+        models: models.map((model) => model.repo_id).join(", "),
+      });
       expect(seen).toEqual([models]);
     } finally {
       window.removeEventListener("ov:model-licence-required", listener);

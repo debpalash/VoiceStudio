@@ -36,6 +36,8 @@ export function PronunciationSettings() {
   const [term, setTerm] = useState('');
   const [replacement, setReplacement] = useState('');
   const [language, setLanguage] = useState('');
+  const [precededBy, setPrecededBy] = useState('');
+  const [followedBy, setFollowedBy] = useState('');
   const [type, setType] = useState<PronunciationType>('respelling');
   const [testText, setTestText] = useState('');
   const [testLanguage, setTestLanguage] = useState('*');
@@ -131,11 +133,15 @@ export function PronunciationSettings() {
           language: language.trim() || '*',
           enabled: true,
           ...(profileId ? { profile_id: profileId } : {}),
+          ...(precededBy.trim() ? { preceded_by: precededBy.trim() } : {}),
+          ...(followedBy.trim() ? { followed_by: followedBy.trim() } : {}),
         }),
       });
       setTerm('');
       setReplacement('');
       setLanguage('');
+      setPrecededBy('');
+      setFollowedBy('');
       setType('respelling');
       await refresh();
     });
@@ -354,6 +360,29 @@ export function PronunciationSettings() {
             aria-label={t('pronunciation.lang_label')}
             className="w-full min-w-0"
             onChange={(event) => setLanguage(event.target.value)}
+            onKeyDown={(event) => {
+              if (isImeComposing(event)) return;
+              if (event.key === 'Enter' && term.trim() && !voiceScopeNeedsVoice) {
+                event.preventDefault();
+                void add();
+              }
+            }}
+          />
+          <Input
+            value={precededBy}
+            disabled={busy}
+            placeholder={t('pronunciation.preceded_by_placeholder')}
+            aria-label={t('pronunciation.preceded_by')}
+            className="w-full min-w-0"
+            onChange={(event) => setPrecededBy(event.target.value)}
+          />
+          <Input
+            value={followedBy}
+            disabled={busy}
+            placeholder={t('pronunciation.followed_by_placeholder')}
+            aria-label={t('pronunciation.followed_by')}
+            className="w-full min-w-0"
+            onChange={(event) => setFollowedBy(event.target.value)}
             onKeyDown={(event) => {
               if (isImeComposing(event)) return;
               if (event.key === 'Enter' && term.trim() && !voiceScopeNeedsVoice) {

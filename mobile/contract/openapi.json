@@ -4263,9 +4263,19 @@
       "title": "Enabled",
       "type": "boolean"
      },
+     "followed_by": {
+      "default": "",
+      "title": "Followed By",
+      "type": "string"
+     },
      "language": {
       "default": "*",
       "title": "Language",
+      "type": "string"
+     },
+     "preceded_by": {
+      "default": "",
+      "title": "Preceded By",
       "type": "string"
      },
      "profile_id": {
@@ -4307,6 +4317,17 @@
       ],
       "title": "Enabled"
      },
+     "followed_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Followed By"
+     },
      "language": {
       "anyOf": [
        {
@@ -4317,6 +4338,17 @@
        }
       ],
       "title": "Language"
+     },
+     "preceded_by": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Preceded By"
      },
      "replacement": {
       "anyOf": [
@@ -7172,6 +7204,34 @@
      }
     },
     "title": "_SettingsBody",
+    "type": "object"
+   },
+   "_SharingAutoEnableBody": {
+    "properties": {
+     "lan_share": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lan Share"
+     },
+     "tailscale_serve": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tailscale Serve"
+     }
+    },
+    "title": "_SharingAutoEnableBody",
     "type": "object"
    },
    "_StarBody": {
@@ -12311,7 +12371,7 @@
   },
   "/community/sources": {
    "get": {
-    "description": "The content repos the gallery loads from (default: omnivoice-gallery).",
+    "description": "The content repos the gallery loads from (default: voicestudio-gallery).",
     "operationId": "community_sources_community_sources_get",
     "responses": {
      "200": {
@@ -23369,6 +23429,58 @@
      }
     },
     "summary": "Set Env Var"
+   }
+  },
+  "/system/sharing/auto-enable": {
+   "get": {
+    "description": "Whether LAN sharing and/or Tailscale serve auto-enable on startup.",
+    "operationId": "get_sharing_auto_enable_system_sharing_auto_enable_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Sharing Auto Enable"
+   },
+   "put": {
+    "description": "Persist startup auto-enable preferences for LAN sharing and Tailscale serve.",
+    "operationId": "set_sharing_auto_enable_system_sharing_auto_enable_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/_SharingAutoEnableBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Set Sharing Auto Enable"
    }
   },
   "/system/tailscale/disable": {

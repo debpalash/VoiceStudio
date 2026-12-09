@@ -1115,7 +1115,7 @@ shell-out (M) → A7 book→Stories timeline round-trip (L) — the differentiat
 surveyed tool has.
 
 > **Status (2026-06-13):** the browse-preview-install surface already exists —
-> `VoiceGallery.jsx`'s Community zone over the `omnivoice-gallery` git manifest
+> `VoiceGallery.jsx`'s Community zone over the `voicestudio-gallery` git manifest
 > (`backend/api/routers/community.py`), plus `.omnivoice` bundle export/import
 > (`marketplace.py`). The missing piece for the synthetic-only gate was data
 > integrity: imported community presets and bundle round-trips silently dropped

@@ -215,3 +215,63 @@ describe('diagnosed failure classes', () => {
     expect(screen.queryByRole('button', { name: /failureAction/ })).not.toBeInTheDocument();
   });
 });
+
+describe('licence-required failure (#4729)', () => {
+  const model = (repo_id: string) => ({
+    repo_id,
+    license: 'cc-by-nc-4.0',
+    category: 'noncommercial',
+    fingerprint: `${repo_id}-f`,
+  });
+  const t = (key: string, options?: Record<string, unknown>) =>
+    `${key}:${String(options?.models ?? '')}`;
+
+  async function clickAccept() {
+    const { MODEL_LICENCE_REQUIRED_EVENT } = await import(
+      '@/features/settings/model-license-contract'
+    );
+    const opened = vi.fn();
+    window.addEventListener(MODEL_LICENCE_REQUIRED_EVENT, opened);
+    fireEvent.click(screen.getByRole('button', { name: /modelLicense.accept/ }));
+    window.removeEventListener(MODEL_LICENCE_REQUIRED_EVENT, opened);
+    expect(opened).toHaveBeenCalledOnce();
+    return (opened.mock.calls[0][0] as CustomEvent).detail.map(
+      (m: { repo_id: string }) => m.repo_id,
+    );
+  }
+
+  it('reopens only the models its own failure named', async () => {
+    const { licenceFailureMessage } = await import('@/features/settings/model-license-contract');
+    const first = licenceFailureMessage([model('org/a')], t);
+    licenceFailureMessage([model('org/b')], t);
+    render(<PipelineFailure fallback={first} onDismiss={vi.fn()} />);
+    expect(await clickAccept()).toEqual(['org/a']);
+  });
+
+  it('still recognises a failure shown before a language change', async () => {
+    const { licenceFailureMessage } = await import('@/features/settings/model-license-contract');
+    const german = licenceFailureMessage([model('org/de')], (_k, o) => `Lizenz zuerst akzeptieren (${String(o?.models)})`);
+    render(<PipelineFailure fallback={german} />);
+    expect(await clickAccept()).toEqual(['org/de']);
+  });
+
+  it('offers it for a streamed licence failure carrying English text', async () => {
+    const failure = publicFailureFromEvent(
+      {
+        type: 'error',
+        code: 'model_licence_required',
+        detail: 'Accept the licence first.',
+        models: [model('org/stream')],
+      },
+      'Fallback',
+    );
+    expect(failure.licenceModels?.map((m) => m.repo_id)).toEqual(['org/stream']);
+    render(<PipelineFailure failure={failure} fallback="Fallback" />);
+    expect(await clickAccept()).toEqual(['org/stream']);
+  });
+
+  it('offers no licence action for other failures', () => {
+    render(<PipelineFailure fallback="Something else broke" />);
+    expect(screen.queryByRole('button', { name: /modelLicense.accept/ })).toBeNull();
+  });
+});

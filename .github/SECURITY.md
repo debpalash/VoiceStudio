@@ -4,7 +4,7 @@
 
 | Version | Supported |
 |---------|-----------|
-| Latest 0.5.x release (and `main`) | ✅ All fixes, including security fixes, land here |
+| Latest 0.6.x release (and `main`) | ✅ All fixes, including security fixes, land here |
 | Older releases, including final Tauri builds (≤ 0.5.3) | ❌ No backports — upgrade ([Tauri migration guide](../docs/electron-migration.md)) |
 
 ## Model supply chain
@@ -60,7 +60,7 @@ VoiceStudio runs **100% locally** by default. The primary attack surface is:
 
 Every pull request and push to `main` runs [`.github/workflows/security.yml`](workflows/security.yml):
 
-- **gitleaks** — secret scanning (fails CI on a leaked credential)
+- **Gitleaks** scans for leaked credentials. Setting the repository Actions variable `GITLEAKS_PAUSED=true` skips this job on all triggers. To resume scanning, configure the organization's `GITLEAKS_LICENSE` secret and remove the pause variable.
 - **CodeQL** — Python + JavaScript/TypeScript static analysis → Security tab
 - **bandit** — Python static analysis → Security tab
 - **pip-audit** / **bun audit** — dependency advisory checks (reporting)

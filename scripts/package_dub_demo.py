@@ -3,7 +3,7 @@
 
 The demo videos and source audio are not bundled with the app; they are
 fetched on demand (``backend/services/demo_assets.py``) from a pre-release of
-``debpalash/omnivoice-gallery`` tagged ``dub-demo-v1``. This script turns a
+``debpalash/voicestudio-gallery`` tagged ``dub-demo-v1``. This script turns a
 directory of rendered demo files (the output of ``build_dub_demo.sh``) into:
 
 * one release asset per mp4 / ``.src.wav`` plus a ``SHA256SUMS`` file in --out;
@@ -13,7 +13,7 @@ directory of rendered demo files (the output of ``build_dub_demo.sh``) into:
 
 Nothing is uploaded; the maintainer uploads the files in --out:
 
-    gh release create dub-demo-v1 --repo debpalash/omnivoice-gallery \
+    gh release create dub-demo-v1 --repo debpalash/voicestudio-gallery \
         --prerelease --title "Dubbing demo v1" /tmp/dub-demo-v1/*
 """
 from __future__ import annotations

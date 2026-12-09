@@ -14,10 +14,12 @@ function Harness({
   count,
   onPick,
   activeKey,
+  className,
 }: {
   count: number;
   onPick: (id: number) => void;
   activeKey?: number;
+  className?: string;
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const items = Array.from({ length: count }, (_, id) => id);
@@ -25,6 +27,7 @@ function Harness({
     <div ref={ref} style={{ height: 300, overflow: 'auto' }}>
       <VirtualList
         aria-label="rows"
+        className={className}
         items={items}
         scrollRef={ref}
         getKey={(id) => id}
@@ -150,4 +153,13 @@ it('grid: keeps the full height spacer when the virtualizer has no rows yet', ()
   expect(spacer).not.toBeNull();
   // 500 rows of 100px + 499 gaps of 12px.
   expect(parseFloat(spacer!.style.height)).toBeGreaterThan(50000);
+});
+
+it('keeps the list classes whether or not it virtualizes', () => {
+  mockSizes();
+  for (const count of [20, 1000]) {
+    const { unmount } = render(<Harness count={count} onPick={vi.fn()} className="fade-in" />);
+    expect(screen.getByRole('list', { name: 'rows' })).toHaveClass('fade-in');
+    unmount();
+  }
 });

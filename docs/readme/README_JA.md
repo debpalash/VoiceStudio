@@ -214,6 +214,8 @@ Intel Mac ではアプリの UI を利用できます。別のコンピュータ
 
 **安定版 · x64**<br />Windows 10/11 x64 · NVIDIA CUDA · AMD ROCm（任意で有効化）· CPU。
 
+<a href="https://apps.microsoft.com/detail/9PDMFM4FG106"><img src="https://img.shields.io/badge/Microsoft%20Store-27272a?style=flat-square&amp;logo=microsoft&amp;logoColor=ffffff" alt="Microsoft Store" height="20" /></a>
+
 ```powershell
 irm https://voicestudio.sh/install.ps1 | iex
 ```

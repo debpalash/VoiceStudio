@@ -6,8 +6,10 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   applySavedTorchVariant,
   cpuSetupOffered,
+  forgetSavedCpuChoice,
   rememberTorchVariant,
   saveTorchVariant,
+  savedCpuChoiceActive,
   userEnvPath,
 } from './torch-choice';
 
@@ -198,5 +200,34 @@ describe('cpuSetupOffered', () => {
     // macOS and Linux arm64 have no separate CPU build.
     expect(cpuSetupOffered({ ...base, failureCode, cpuApplies: false })).toBe(false);
     expect(cpuSetupOffered({ ...base, failureCode, stage: 'ready' })).toBe(false);
+  });
+});
+
+describe('a saved CPU choice can be dropped (#4730)', () => {
+  it('forgets the CPU build an earlier setup saved, keeping other keys', async () => {
+    await writeFile(join(dir, 'env'), `HF_TOKEN=abc\n${line}=cpu\n`);
+    const env: NodeJS.ProcessEnv = {};
+    applySavedTorchVariant(env, join(dir, 'env'));
+    expect(savedCpuChoiceActive(env)).toBe(true);
+    expect(forgetSavedCpuChoice(env, join(dir, 'env'))).toBe(true);
+    expect(env[line]).toBeUndefined();
+    expect(savedCpuChoiceActive(env)).toBe(false);
+    expect(await readFile(join(dir, 'env'), 'utf8')).toBe('HF_TOKEN=abc\n');
+  });
+
+  it('never overrides a CPU build set for this launch', async () => {
+    await writeFile(join(dir, 'env'), `${line}=cpu\n`);
+    const env: NodeJS.ProcessEnv = { [line]: 'cpu' };
+    applySavedTorchVariant(env, join(dir, 'env'));
+    expect(savedCpuChoiceActive(env)).toBe(false);
+    expect(forgetSavedCpuChoice(env, join(dir, 'env'))).toBe(false);
+    expect(env[line]).toBe('cpu');
+  });
+
+  it('does not offer to drop a saved ROCm choice', async () => {
+    await writeFile(join(dir, 'env'), `${line}=rocm\n`);
+    const env: NodeJS.ProcessEnv = {};
+    applySavedTorchVariant(env, join(dir, 'env'));
+    expect(savedCpuChoiceActive(env)).toBe(false);
   });
 });

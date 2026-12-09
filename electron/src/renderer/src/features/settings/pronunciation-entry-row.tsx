@@ -18,15 +18,21 @@ export function PronunciationEntryRow({
 }) {
   const { t } = useTranslation();
   const scope = entry.scope || entry.language;
+  const parts = [
+    t('pronunciation.type_' + entry.type),
+    scope === '*' ? t('pronunciation.global') : scope,
+  ];
+  if (entry.preceded_by) {
+    parts.push(t('pronunciation.context_after', { words: entry.preceded_by }));
+  }
+  if (entry.followed_by) {
+    parts.push(t('pronunciation.context_before', { words: entry.followed_by }));
+  }
   return (
     <SettingsRow
       id={'pronunciation-' + entry.id}
       title={entry.term + ' → ' + (entry.replacement || '—')}
-      description={
-        t('pronunciation.type_' + entry.type) +
-        ' · ' +
-        (scope === '*' ? t('pronunciation.global') : scope)
-      }
+      description={parts.join(' · ')}
     >
       <Switch
         checked={entry.enabled}

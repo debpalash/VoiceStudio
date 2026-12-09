@@ -15,10 +15,10 @@ const request = {
   purpose: 'translate' as const,
   rows: [{ id: 'a', source: 'Hello' }],
 };
-it('opens logs without inventing completed segments, then retains validated output', () => {
+it('opens on the lines without inventing completed segments, then retains validated output', () => {
   const id = startTranslationRun(request);
   appendTranslationLog(id, 'Working…');
-  expect(translationActivity.state.tab).toBe('logs');
+  expect(translationActivity.state.tab).toBe('output');
   expect(translationActivity.state.runs[0].rows[0].text).toBeUndefined();
   updateTranslationRun(id, { rows: [{ id: 'a', source: 'Hello', text: 'হ্যালো' }] });
   finishTranslationRun(id, 'complete');

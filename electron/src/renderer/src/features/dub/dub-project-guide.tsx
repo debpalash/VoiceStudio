@@ -136,12 +136,12 @@ export function DubProjectGuide({
       aria-label={t('dub.guide_title')}
       data-slot="dub-guide"
       // Opaque, so setup scrolling under it never shows through when it sticks.
-      className="@container/guide shrink-0 border-b border-border/50 bg-[color-mix(in_oklab,var(--muted)_10%,var(--background))] pb-3"
+      className="@container/guide shrink-0 border-b border-border bg-[color-mix(in_oklab,var(--muted)_10%,var(--background))] pb-3"
     >
       {/* The same height as the Preview and Transcript headers beside it. */}
       <div
         data-dock-handle=""
-        className="mb-2 flex min-h-10 items-center gap-1.5 border-b border-border/50 bg-card/50 px-3 py-1 text-xs"
+        className="mb-2 flex min-h-10 items-center gap-1.5 border-b border-border bg-card/50 px-3 py-1 text-xs"
       >
         <span role="status" aria-atomic="true" className="min-w-0 truncate text-sm font-semibold">
           {state.allComplete ? (

@@ -245,7 +245,7 @@ async def _main(args: argparse.Namespace) -> int:
         "\nNext (manual, owner):\n"
         f"  minisign -Sm {manifest_path} -s <tauri-release.key> "
         f"-x {manifest_path}.minisig\n"
-        "  gh release create gallery-v1 --repo debpalash/omnivoice-gallery "
+        "  gh release create gallery-v1 --repo debpalash/voicestudio-gallery "
         f"{manifest_path} {manifest_path}.minisig {out / 'featured.tar.gz'} "
         f"{out_previews}/*.mp3"
     )

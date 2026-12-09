@@ -1342,6 +1342,7 @@ async function prefetchLockedWheels(
   mirror: string | null,
   reserveBytes: number,
   { log = () => {}, transfer }: MirrorReporter,
+  fallbackMirror: string | null = null,
 ): Promise<Map<string, string>> {
   const connections = prefetchConnections();
   if (connections < 2) return new Map();
@@ -1376,6 +1377,7 @@ async function prefetchLockedWheels(
       probeSize,
       signal,
       mirror,
+      fallbackMirror,
       reserveBytes,
       log,
       transfer,
@@ -1908,6 +1910,8 @@ export async function installRuntime(
     mirror,
     requiredBytes,
     downloads,
+    // Auto may leave a crawling PyPI link for the mirror, as the sync does.
+    region === 'auto' && !mirror ? AUTO_PYPI_MIRROR : null,
   );
   // A mirror failure falls back to the origin first; only when that also hits a
   // temporary server or network fault does the whole sync repeat.

@@ -1,11 +1,26 @@
-# Microsoft Store publishing runbook
+# Microsoft Store publishing
 
-Status: implementation complete; Partner Center identity, signed CI validation
-and certification remain pending.
+Partner Center product `9PDMFM4FG106` is the packaged VoiceStudio listing:
+[apps.microsoft.com/detail/9PDMFM4FG106](https://apps.microsoft.com/detail/9PDMFM4FG106)
+(Store deep link `ms-windows-store://pdp/?productid=9PDMFM4FG106`).
+After a stable GitHub release is published, `windows-store-msix.yml` downloads the
+versioned Electron installers, checks their SHA-256 hashes and wraps their
+payloads in a Store-managed MSIX bundle. The Store receives x64 and, when
+released, ARM64. Microsoft signs the package during certification. The package
+omits the direct updater configuration so its installations receive updates
+from Microsoft Store. Submission does not change the listing's availability.
 
-- Branch: `feat/microsoft-store`
-- Base: `feat/store-publishing-foundation` at `e8224990`
-- Final commit: branch head recorded in the merged pull request
+Betas stay on GitHub. Set the Actions secrets
+`PARTNER_CENTER_TENANT_ID`, `PARTNER_CENTER_CLIENT_ID`,
+`PARTNER_CENTER_CLIENT_SECRET` and `PARTNER_CENTER_SELLER_ID` for the
+publishing identity. Rotate the Entra key before expiry. For an older public
+GitHub release, dispatch the MSIX workflow on main with its exact tag. Set
+`submit=false` to build and retain the upload for inspection.
+
+## Separate EXE/MSI distribution
+
+The older `microsoft-store.yml` workflow below builds an unpackaged EXE. It
+requires a separate EXE/MSI listing.
 
 ## Package contract
 

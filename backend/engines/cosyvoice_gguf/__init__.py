@@ -30,7 +30,7 @@ class CosyVoiceGGUFBackend(TTSBackend):
     supports_guidance_scale = False
     supports_generation_seed = True
     runs_out_of_process = True
-    _last_unavailable: str | None = None
+    _last_unavailable: tuple[str, int] | None = None
     _is_subprocess_isolated = True
 
     def __init__(self):
@@ -49,13 +49,17 @@ class CosyVoiceGGUFBackend(TTSBackend):
             return True, "ready"
         except (OSError, RuntimeError) as exc:
             reason = str(exc)
-            if reason != cls._last_unavailable:
-                cls._last_unavailable = reason
+            # An engine the user never installed is expected to be missing.
+            level = logging.WARNING if bootstrap.install_started() else logging.DEBUG
+            # Logged once per change of reason or level, so starting an
+            # install surfaces the same reason again as a warning.
+            if (reason, level) != cls._last_unavailable:
+                cls._last_unavailable = (reason, level)
                 from core.scrub import scrub_text
 
                 # The API shows only an owned category; the specific reason
-                # (what was tried, why) goes to the local log, once per change.
-                logger.warning("CosyVoice GGUF unavailable: %s", scrub_text(reason))
+                # (what was tried, why) goes to the local log.
+                logger.log(level, "CosyVoice GGUF unavailable: %s", scrub_text(reason))
             return False, reason
 
     @classmethod

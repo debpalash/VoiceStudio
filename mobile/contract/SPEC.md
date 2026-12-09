@@ -574,7 +574,7 @@ Workflows on both platforms. These are native screens; no embedded desktop UI.
   gain, actual peak normalization with a −50 dBFS silence guard, and a noise gate.
   It preserves source media and synthetic provenance, supports WAV/M4A/MP3,
   and never loads a model or marks natural-only DSP as synthetic.
-- **Gallery** opens the public `debpalash/omnivoice-gallery` community catalogue
+- **Gallery** opens the public `debpalash/voicestudio-gallery` community catalogue
   directly on either phone, without pairing or installed models. Both builds bundle
   the same `community-gallery.json` snapshot (upstream manifest, 2026-10-26, retaining
   per-item author/licence); refresh it from the repository when updating the seed.

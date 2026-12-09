@@ -9,6 +9,8 @@ import psutil
 import asyncio
 import logging
 from fastapi import APIRouter, Depends, File, UploadFile, HTTPException, Query, Request
+from pydantic import BaseModel
+from typing import Optional
 from core.upload_copy import copy_upload
 from core.prefs import delete as prefs_delete, set_ as prefs_set
 from services import network_share
@@ -19,6 +21,7 @@ from api.dependencies import (
     require_admin,
     require_admin_action,
     require_admin_diagnostics,
+    require_loopback,
 )
 from fastapi.responses import FileResponse, StreamingResponse
 import torch
@@ -1684,12 +1687,19 @@ async def network_rotate_pin(request: Request):
 
 @router.get("/system/tailscale/status", dependencies=[Depends(reject_cross_site_get)])
 async def tailscale_status():
-    return _tailscale.status()
+    st = await asyncio.to_thread(_tailscale.status)
+    # A share started earlier (or at startup) shows its link and Disable.
+    st["serving_url"] = (
+        await asyncio.to_thread(_tailscale.serving_url, st.get("magic_dns_name", ""))
+        if st.get("running")
+        else ""
+    )
+    return st
 
 
 @router.post("/system/tailscale/enable")
 async def tailscale_enable():
-    result = _tailscale.serve_enable()
+    result = await asyncio.to_thread(_tailscale.serve_enable)
     if result.get("ok"):
         return result
     error = public_failure(
@@ -1703,7 +1713,53 @@ async def tailscale_enable():
 
 @router.post("/system/tailscale/disable")
 async def tailscale_disable():
-    return _tailscale.serve_disable()
+    return await asyncio.to_thread(_tailscale.serve_disable)
+
+
+AUTO_ENABLE_LAN_PREF = "auto_enable_lan_share"
+AUTO_ENABLE_TAILSCALE_PREF = "auto_enable_tailscale_serve"
+
+
+class _SharingAutoEnableBody(BaseModel):
+    lan_share: Optional[bool] = None
+    tailscale_serve: Optional[bool] = None
+
+
+def _sharing_auto_enable_state() -> dict:
+    from core import prefs
+
+    return {
+        "lan_share": bool(prefs.get(AUTO_ENABLE_LAN_PREF, False)),
+        "tailscale_serve": bool(prefs.get(AUTO_ENABLE_TAILSCALE_PREF, False)),
+    }
+
+
+@router.get(
+    "/system/sharing/auto-enable",
+    dependencies=[Depends(require_loopback), Depends(reject_cross_site_get)],
+)
+def get_sharing_auto_enable():
+    """Whether LAN sharing and/or Tailscale serve auto-enable on startup."""
+    return _sharing_auto_enable_state()
+
+
+@router.put(
+    "/system/sharing/auto-enable",
+    dependencies=[Depends(require_loopback)],
+)
+def set_sharing_auto_enable(body: _SharingAutoEnableBody):
+    """Persist startup auto-enable preferences for LAN sharing and Tailscale serve."""
+    from core import prefs
+
+    try:
+        if body.lan_share is not None:
+            prefs.set_(AUTO_ENABLE_LAN_PREF, bool(body.lan_share))
+        if body.tailscale_serve is not None:
+            prefs.set_(AUTO_ENABLE_TAILSCALE_PREF, bool(body.tailscale_serve))
+    except Exception:
+        logger.exception("set_sharing_auto_enable failed")
+        raise HTTPException(status_code=500, detail="Failed to persist setting")
+    return _sharing_auto_enable_state()
 
 
 # ── Local-only usage insights (the user's own numbers, never transmitted) ───

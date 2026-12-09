@@ -6,9 +6,12 @@ import { Button } from '@/components/ui/button';
 import { Kbd } from '@/components/ui/kbd';
 import { cn } from '@/lib/utils';
 import { castColor } from './cast-color';
+import { quoteCount } from './character-detect';
+import { DetectOffer, DetectStage, useDetection } from './character-detect-ui';
+import type { VoiceProfile } from './character-voices';
 import { SplitPresetPicker } from './split-preset-picker';
 import { splitStoryText, type SplitMode } from '@shared/utils/splitStoryText';
-import type { Draft } from './longform-session';
+import type { Character, Draft, Line } from './longform-session';
 
 /** Speaker chips shown before the rest collapse into "+N". */
 const SHOWN_SPEAKERS = 6;
@@ -66,10 +69,11 @@ export function StoryImport({
   onScript,
   onCast,
   onSplit,
+  onDetected,
   onImportFile,
 }: {
   draft: Draft;
-  profiles: readonly { id: string }[];
+  profiles: readonly VoiceProfile[];
   disabled: boolean;
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -80,6 +84,8 @@ export function StoryImport({
   onScript: (text: string) => void;
   onCast: () => void;
   onSplit: () => void;
+  /** A finished character detection, ready to join the story. */
+  onDetected?: (result: { cast: Character[]; lines: Line[]; characters: number }) => void;
   onImportFile?: (file: File) => void;
 }) {
   const { t, i18n } = useTranslation();
@@ -92,6 +98,8 @@ export function StoryImport({
     [settled, draft.cast, profiles, preset, charLimit],
   );
   const [dragging, setDragging] = useState(false);
+  const run = useDetection(script);
+  const quotes = useMemo(() => (onDetected ? quoteCount(settled) : 0), [settled, onDetected]);
   const empty = !script.trim();
   const blocked = disabled || empty;
 
@@ -109,7 +117,7 @@ export function StoryImport({
     <details
       data-slot="story-import"
       className="group studio-panel p-0"
-      open={open}
+      open={open || Boolean(run)}
       onToggle={(event) => onOpenChange(event.currentTarget.open)}
     >
       <summary className="flex cursor-pointer list-none items-center gap-3 rounded-[inherit] px-3 py-2.5 outline-none focus-visible:ring-2 focus-visible:ring-ring">
@@ -133,170 +141,186 @@ export function StoryImport({
         )}
       </summary>
 
-      <div className="space-y-3 border-t border-border/50 p-3">
-        <div
-          className="relative"
-          onDragOver={(event) => {
-            if (!onImportFile || disabled || !event.dataTransfer.types.includes('Files')) return;
-            event.preventDefault();
-            setDragging(true);
-          }}
-          onDragLeave={() => setDragging(false)}
-          onDrop={onDrop}
-        >
-          <textarea
-            dir="auto"
-            aria-label={t('stories.importTitle')}
-            placeholder={t('stories.importPlaceholder')}
-            className="min-h-36 w-full resize-y rounded-lg border border-border/60 bg-background/40 p-3 pb-7 text-sm leading-relaxed outline-none transition-colors placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring"
-            value={script}
+      {run && onDetected ? (
+        <div className="@container border-t border-border/50 p-3">
+          <DetectStage
+            run={run}
+            draft={draft}
+            profiles={profiles}
             disabled={disabled}
-            onChange={(event) => onScript(event.target.value)}
-            onKeyDown={(event) => {
-              if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !blocked) {
-                event.preventDefault();
-                onCast();
-              }
-            }}
+            onAdd={onDetected}
           />
-          {!empty && (
-            <div className="pointer-events-none absolute inset-x-3 bottom-2 flex items-center justify-end gap-2 text-[11px] text-muted-foreground tabular-nums">
-              {preview && t('stories.importWords', { words: preview.words.toLocaleString() })}
-              <button
-                type="button"
-                className="pointer-events-auto inline-flex items-center gap-1 rounded px-1 hover:text-foreground disabled:opacity-50"
-                disabled={disabled}
-                onClick={() => onScript('')}
-              >
-                <XIcon className="size-3" aria-hidden="true" />
-                {t('common.clear')}
-              </button>
-            </div>
-          )}
-          {dragging && (
-            <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-lg border-2 border-dashed border-primary bg-primary/10 text-sm font-medium text-primary">
-              {t('stories.importDrop')}
-            </div>
-          )}
         </div>
-
-        {empty ? (
-          <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
-            <span>{t('stories.importFormats')}</span>
-            {formatExamples(t('stories.importExampleLine'), i18n.language).map((example) => (
-              <code
-                key={example}
-                dir="ltr"
-                className="rounded-md border border-border/50 bg-background/40 px-1.5 py-0.5 font-mono text-[11px] text-foreground/80"
-              >
-                {example}
-              </code>
-            ))}
-            {onImportFile && (
-              <label
-                className={cn(
-                  'ms-auto inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-foreground/90 hover:bg-accent has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring',
-                  disabled && 'pointer-events-none opacity-50',
-                )}
-              >
-                <FileUpIcon className="size-3.5" aria-hidden="true" />
-                {t('stories.importOpenFile')}
-                <input
-                  type="file"
-                  className="sr-only"
-                  accept=".txt,.md,.srt,.vtt,.epub,.pdf"
+      ) : (
+        <div className="space-y-3 border-t border-border/50 p-3">
+          <div
+            className="relative"
+            onDragOver={(event) => {
+              if (!onImportFile || disabled || !event.dataTransfer.types.includes('Files')) return;
+              event.preventDefault();
+              setDragging(true);
+            }}
+            onDragLeave={() => setDragging(false)}
+            onDrop={onDrop}
+          >
+            <textarea
+              dir="auto"
+              aria-label={t('stories.importTitle')}
+              placeholder={t('stories.importPlaceholder')}
+              className="min-h-36 w-full resize-y rounded-lg border border-border/60 bg-background/40 p-3 pb-7 text-sm leading-relaxed outline-none transition-colors placeholder:text-muted-foreground/70 focus-visible:border-ring focus-visible:ring-1 focus-visible:ring-ring"
+              value={script}
+              disabled={disabled}
+              onChange={(event) => onScript(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter' && (event.ctrlKey || event.metaKey) && !blocked) {
+                  event.preventDefault();
+                  onCast();
+                }
+              }}
+            />
+            {!empty && (
+              <div className="pointer-events-none absolute inset-x-3 bottom-2 flex items-center justify-end gap-2 text-[11px] text-muted-foreground tabular-nums">
+                {preview && t('stories.importWords', { words: preview.words.toLocaleString() })}
+                <button
+                  type="button"
+                  className="pointer-events-auto inline-flex items-center gap-1 rounded px-1 hover:text-foreground disabled:opacity-50"
                   disabled={disabled}
-                  onChange={(event) => {
-                    const file = event.target.files?.[0];
-                    event.target.value = '';
-                    if (file) onImportFile(file);
-                  }}
-                />
-              </label>
+                  onClick={() => onScript('')}
+                >
+                  <XIcon className="size-3" aria-hidden="true" />
+                  {t('common.clear')}
+                </button>
+              </div>
+            )}
+            {dragging && (
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center rounded-lg border-2 border-dashed border-primary bg-primary/10 text-sm font-medium text-primary">
+                {t('stories.importDrop')}
+              </div>
             )}
           </div>
-        ) : (
-          preview && (
-            <div
-              data-slot="import-preview"
-              aria-live="polite"
-              className="flex flex-wrap items-center gap-1.5 text-xs"
-            >
-              <span className="text-muted-foreground">
-                {preview.narrated
-                  ? t('stories.importNarrated')
-                  : t('stories.importSpeakers', { count: preview.speakers.length })}
-              </span>
-              {!preview.narrated &&
-                preview.speakers.slice(0, SHOWN_SPEAKERS).map((speaker) => (
-                  <span
-                    key={speaker.name}
-                    dir="auto"
-                    className="inline-flex items-center gap-1 rounded-full border border-border/50 px-2 py-0.5"
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="size-1.5 rounded-full bg-muted-foreground/50"
-                      style={speaker.color ? { backgroundColor: speaker.color } : undefined}
-                    />
-                    {speaker.name}
-                  </span>
-                ))}
-              {!preview.narrated && preview.speakers.length > SHOWN_SPEAKERS && (
-                <span className="text-muted-foreground">
-                  +{preview.speakers.length - SHOWN_SPEAKERS}
-                </span>
+
+          {empty ? (
+            <div className="flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+              <span>{t('stories.importFormats')}</span>
+              {formatExamples(t('stories.importExampleLine'), i18n.language).map((example) => (
+                <code
+                  key={example}
+                  dir="ltr"
+                  className="rounded-md border border-border/50 bg-background/40 px-1.5 py-0.5 font-mono text-[11px] text-foreground/80"
+                >
+                  {example}
+                </code>
+              ))}
+              {onImportFile && (
+                <label
+                  className={cn(
+                    'ms-auto inline-flex cursor-pointer items-center gap-1.5 rounded-md px-2 py-1 text-foreground/90 hover:bg-accent has-[:focus-visible]:ring-2 has-[:focus-visible]:ring-ring',
+                    disabled && 'pointer-events-none opacity-50',
+                  )}
+                >
+                  <FileUpIcon className="size-3.5" aria-hidden="true" />
+                  {t('stories.importOpenFile')}
+                  <input
+                    type="file"
+                    className="sr-only"
+                    accept=".txt,.md,.srt,.vtt,.epub,.pdf"
+                    disabled={disabled}
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = '';
+                      if (file) onImportFile(file);
+                    }}
+                  />
+                </label>
               )}
             </div>
-          )
-        )}
+          ) : (
+            preview && (
+              <div
+                data-slot="import-preview"
+                aria-live="polite"
+                className="flex flex-wrap items-center gap-1.5 text-xs"
+              >
+                <span className="text-muted-foreground">
+                  {preview.narrated
+                    ? t('stories.importNarrated')
+                    : t('stories.importSpeakers', { count: preview.speakers.length })}
+                </span>
+                {!preview.narrated &&
+                  preview.speakers.slice(0, SHOWN_SPEAKERS).map((speaker) => (
+                    <span
+                      key={speaker.name}
+                      dir="auto"
+                      className="inline-flex items-center gap-1 rounded-full border border-border/50 px-2 py-0.5"
+                    >
+                      <span
+                        aria-hidden="true"
+                        className="size-1.5 rounded-full bg-muted-foreground/50"
+                        style={speaker.color ? { backgroundColor: speaker.color } : undefined}
+                      />
+                      {speaker.name}
+                    </span>
+                  ))}
+                {!preview.narrated && preview.speakers.length > SHOWN_SPEAKERS && (
+                  <span className="text-muted-foreground">
+                    +{preview.speakers.length - SHOWN_SPEAKERS}
+                  </span>
+                )}
+              </div>
+            )
+          )}
 
-        <div className="flex flex-wrap items-center gap-2 border-t border-border/40 pt-3">
-          <Button
-            size="sm"
-            disabled={blocked}
-            onClick={onCast}
-            aria-keyshortcuts={MAC ? 'Meta+Enter' : 'Control+Enter'}
-          >
-            <WandSparklesIcon />
-            {t('stories.autocast')}
-            {preview && (
-              <span
-                aria-hidden="true"
-                className="rounded bg-primary-foreground/15 px-1 text-[11px] tabular-nums"
-              >
-                {preview.cast.tracks.length.toLocaleString()}
-              </span>
-            )}
-          </Button>
-          <Kbd className="hidden sm:inline-flex" aria-hidden="true">
-            {MAC ? '⌘ ↵' : 'Ctrl ↵'}
-          </Kbd>
-          <span className="mx-1 hidden h-5 w-px bg-border/60 sm:block" aria-hidden="true" />
-          <Button size="sm" variant="outline" disabled={blocked} onClick={onSplit}>
-            <ListIcon />
-            {t('stories.splitIntoTracks')}
-            {preview && (
-              <span
-                aria-hidden="true"
-                className="rounded bg-secondary px-1 text-[11px] tabular-nums text-muted-foreground"
-              >
-                {preview.plainLines.toLocaleString()}
-              </span>
-            )}
-          </Button>
-          <SplitPresetPicker
-            preset={preset}
-            onPreset={onPreset}
-            charLimit={charLimit}
-            onCharLimit={onCharLimit}
-            disabled={disabled}
-          />
+          {!empty && onDetected && (
+            <DetectOffer script={script} quotes={quotes} disabled={disabled} />
+          )}
+
+          <div className="flex flex-wrap items-center gap-2 border-t border-border/40 pt-3">
+            <Button
+              size="sm"
+              disabled={blocked}
+              onClick={onCast}
+              aria-keyshortcuts={MAC ? 'Meta+Enter' : 'Control+Enter'}
+            >
+              <WandSparklesIcon />
+              {t('stories.autocast')}
+              {preview && (
+                <span
+                  aria-hidden="true"
+                  className="rounded bg-primary-foreground/15 px-1 text-[11px] tabular-nums"
+                >
+                  {preview.cast.tracks.length.toLocaleString()}
+                </span>
+              )}
+            </Button>
+            <Kbd className="hidden sm:inline-flex" aria-hidden="true">
+              {MAC ? '⌘ ↵' : 'Ctrl ↵'}
+            </Kbd>
+            <span className="mx-1 hidden h-5 w-px bg-border/60 sm:block" aria-hidden="true" />
+            <Button size="sm" variant="outline" disabled={blocked} onClick={onSplit}>
+              <ListIcon />
+              {t('stories.splitIntoTracks')}
+              {preview && (
+                <span
+                  aria-hidden="true"
+                  className="rounded bg-secondary px-1 text-[11px] tabular-nums text-muted-foreground"
+                >
+                  {preview.plainLines.toLocaleString()}
+                </span>
+              )}
+            </Button>
+            <SplitPresetPicker
+              preset={preset}
+              onPreset={onPreset}
+              charLimit={charLimit}
+              onCharLimit={onCharLimit}
+              disabled={disabled}
+            />
+          </div>
+          <p className="text-[11px] leading-relaxed text-muted-foreground">
+            {t('stories.importActionsHint')}
+          </p>
         </div>
-        <p className="text-[11px] leading-relaxed text-muted-foreground">
-          {t('stories.importActionsHint')}
-        </p>
-      </div>
+      )}
     </details>
   );
 }

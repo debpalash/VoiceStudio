@@ -82,7 +82,9 @@ The runtime folder is on a drive mounted with `noexec`. Choose a folder on anoth
 
 ### `RUNTIME_DOWNLOAD_STALLED`
 
-A runtime download received no data for a long time. The multi-connection pre-download of large wheels gives up after 60 seconds without a byte and leaves the rest to uv, which then downloads them (and shows the stall below if it also gets no data). Setup stops a download that gets no data for 2 minutes, and repeats the install up to twice by itself after a stall or a temporary server error (such as 504 Gateway Timeout) before it shows this. Retry keeps finished packages and resumes large multi-connection downloads, but other partial downloads start again. Try another network, turn off your VPN or choose another download region.
+A runtime download received no data for a long time. The multi-connection pre-download of large wheels moves to the other PyPI source (the regional mirror or files.pythonhosted.org, when the download region allows one) if a wheel arrives at under 50 KB/s for 60 seconds, and gives up and leaves the rest to uv when the last source is that slow too or sends nothing for 60 seconds; which then downloads them (and shows the stall below if it also gets no data). Setup stops a download that gets no data for 2 minutes, and repeats the install up to twice by itself after a stall or a temporary server error (such as 504 Gateway Timeout) before it shows this. Retry keeps finished packages and resumes large multi-connection downloads, but other partial downloads start again. Try another network, turn off your VPN or choose another download region.
+
+Engine installs from Model Catalogue have the same guard: when a package download makes no progress (under 50 KB/s and no new output) for 2 minutes, the install stops it and tries once more — from PyPI if you set a mirror with `UV_INDEX_URL` or `UV_DEFAULT_INDEX` (the retry also drops that mirror from `UV_INDEX`, `UV_EXTRA_INDEX_URL` and `UV_FIND_LINKS`), otherwise from the same source over new connections. If that stalls too, the install fails with an error naming the package and the hosts it was downloading from. Packages that finished downloading are kept for the next attempt. Only the install's own downloads count as progress, so another engine installing at the same time cannot hide a stall; a download whose progress the install cannot see is left to the step's one-hour limit instead of being stopped.
 
 Cancel and Restart on CPU interrupt the automatic retry countdown immediately;
 finished downloads remain cached. Runtime probes also drain verbose diagnostic
@@ -774,8 +776,14 @@ nor the **China** download region redirects it: PyTorch's index has no mirror.
 If it keeps failing, or a download stays stuck for five minutes, click **Install the
 CPU version instead** on the setup screen. It's a much smaller download, and everything
 works, but voices generate more slowly. The choice is saved in
-`~/.config/omnivoice/env` (`%USERPROFILE%\.config\omnivoice\env` on Windows). To try
-the GPU build again, launch once with `OMNIVOICE_TORCH_VARIANT=cuda`.
+`~/.config/omnivoice/env` (`%USERPROFILE%\.config\omnivoice\env` on Windows), which
+uninstalling the app does not remove. While setup shows **CPU build (set by you)** on an
+NVIDIA computer, click **Use the GPU build instead** under it to forget the saved choice
+before installing (#4730). Launching with `OMNIVOICE_TORCH_VARIANT=cuda` only
+overrides that one launch: the saved CPU entry stays until a GPU install finishes, and
+`cuda` always installs the standard CUDA build, even on a GTX 900/1000 card that needs
+the cu126 build the button would pick. To clear it by hand, delete the
+`OMNIVOICE_TORCH_VARIANT=cpu` line from that file.
 
 If you don't have an NVIDIA GPU, you don't need the CUDA build at all — a CPU /
 Apple-Silicon install skips this index entirely. Electron source and packaged
@@ -1045,6 +1053,15 @@ writes. When the loop does stall, the backend log names the blocking call
   segments in. **Give the abandoned job time to drain (or restart the backend)
   before retrying.** The message now says so.
 
+On a compiled model (`torch.compile` with CUDA graphs, or FlashInfer) every
+generation runs on one dedicated model thread, so the abandoned job keeps that
+thread until it ends. Generations that start meanwhile now stop at once with
+"An earlier generation ran past its time limit…" instead of each waiting out
+its own budget and being reported as "waiting on an internal lock"; the model
+is usable again as soon as the abandoned job finishes. Time a generation spends
+waiting for that thread behind a healthy render is not counted against its
+budget ([#4705](https://github.com/debpalash/VoiceStudio/issues/4705)).
+
 The generation budget also **scales with the length of the text** (the floor is
 `OMNIVOICE_GENERATE_TIMEOUT_S`, plus 1 second per 40 characters past the first
 1200), and every path uses it — the streaming preview the UI tries first, batch
@@ -1174,7 +1191,7 @@ mounts it as the `omnivoice_data` volume).
 
 ### Google Colab: the UI loads but every action fails with 403
 
-The [Colab notebook](../../notebooks/OmniVoice_Studio_Colab.ipynb) opens the UI
+The [Colab notebook](../../examples/notebooks/OmniVoice_Studio_Colab.ipynb) opens the UI
 through Colab's port proxy, on a per-session
 `https://<id>-3900-colab.googleusercontent.com` address. The backend refuses
 browser API calls from host names and origins it does not know (DNS-rebinding

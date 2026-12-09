@@ -527,10 +527,10 @@ opener has not signed the CLA (see [Contribution licensing](#contribution-licens
 test-only PR. Docker Hub overview edits still publish through the small
 `dockerhub-description.yml` workflow without rebuilding images.
 
-- **Gallery pin:** a PR that changes the `omnivoice-gallery` submodule must
+- **Gallery pin:** a PR that changes the `voicestudio-gallery` submodule must
   move it forward along the gallery's `main` (`.github/workflows/gallery-pin.yml`).
   If it fails on a PR that never meant to touch the gallery, the checkout had a
-  stale submodule: run `git submodule update omnivoice-gallery` and drop that
+  stale submodule: run `git submodule update voicestudio-gallery` and drop that
   change from the commit.
 - **First CI run from a fork:** a pull request from a fork waits for a
   maintainer to approve it (the `external-pr` environment) before CI starts.
@@ -723,12 +723,12 @@ test-only PR. Docker Hub overview edits still publish through the small
   - **Galleries the user opens or enables:** the community gallery manifest
     from jsDelivr plus its GitHub-hosted previews
     (`backend/api/routers/community.py`); the voice-preview gallery's signed
-    downloads from `omnivoice-gallery` GitHub Releases, only after it is turned
+    downloads from `voicestudio-gallery` GitHub Releases, only after it is turned
     on in Settings (`backend/services/gallery.py`).
   - **Dubbing demo videos, only when the user clicks Download** in the Dub
     demo card (owner-approved 2026-11-21): five ~10 MB clips, sha256- and
     size-pinned in `backend/assets/samples/demo/dubbing/demo_assets.json`, from
-    the `dub-demo-v1` pre-release of `debpalash/omnivoice-gallery`
+    the `dub-demo-v1` pre-release of `debpalash/voicestudio-gallery`
     (`backend/services/demo_assets.py`). Nothing is fetched at install or
     startup; offline, the card shows bundled poster stills.
   - **Packaged-app update checks** against GitHub Releases, and the background

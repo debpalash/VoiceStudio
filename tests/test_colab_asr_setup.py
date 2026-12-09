@@ -6,7 +6,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 
-NOTEBOOK = Path(__file__).resolve().parents[1] / "notebooks" / "OmniVoice_Studio_Colab.ipynb"
+NOTEBOOK = Path(__file__).resolve().parents[1] / "examples" / "notebooks" / "OmniVoice_Studio_Colab.ipynb"
 
 
 class ColabWebBuildTests(unittest.TestCase):

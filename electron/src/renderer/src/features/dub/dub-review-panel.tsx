@@ -116,7 +116,7 @@ export function DubReviewPanel({
             className="h-1.5 min-w-0 flex-1 overflow-hidden rounded-full bg-muted"
           >
             <span
-              className="block h-full rounded-full bg-success transition-[width]"
+              className="block h-full rounded-full bg-success transition-[width] duration-500 ease-out"
               style={{ width: spoken ? `${(done / spoken) * 100}%` : 0 }}
             />
           </span>
@@ -146,7 +146,7 @@ export function DubReviewPanel({
                 data-review-filter={name}
                 onClick={() => setChosen(name)}
                 className={cn(
-                  'flex h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg ring-1 ring-border/60 outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring',
+                  'flex h-11 min-w-0 flex-col items-center justify-center gap-0.5 rounded-lg ring-1 ring-border/60 outline-none transition-[background-color,box-shadow,scale] duration-150 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.97]',
                   filter === name && 'bg-primary/12 ring-primary/50',
                 )}
               >
@@ -171,11 +171,14 @@ export function DubReviewPanel({
       <div ref={scroller} className="scroll-reveal min-h-0 flex-1 overflow-y-auto p-1">
         {items.length ? (
           <VirtualList
+            // A new list fades in instead of swapping in place.
+            key={filter}
+            className="animate-in duration-200 fade-in"
             items={items}
             scrollRef={scroller}
             getKey={(item) => item.segment.id}
             activeKey={selectedId ?? undefined}
-            estimateSize={44}
+            estimateSize={28}
             aria-label={t(`dub.review_${filter}`)}
             renderRow={(item) => (
               <ReviewRow
@@ -222,22 +225,23 @@ function ReviewRow({
       type="button"
       data-review-line={item.segment.id}
       aria-current={active ? 'true' : undefined}
-      title={problem}
+      aria-label={`${t('dub.issue_segment', { number: item.index + 1 })} · ${problem ?? item.segment.text} · ${formatTimestamp(item.segment.start, { decimals: 1 })}`}
+      title={problem ?? item.segment.text}
       onClick={() => onOpen(item.segment.id)}
       className={cn(
-        'flex w-full min-w-0 items-start gap-2 rounded-md px-2 py-1.5 text-start outline-none transition-colors hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring',
-        active && 'bg-accent',
+        'flex w-full min-w-0 items-center gap-2 rounded-md px-2 py-1 text-start shadow-[inset_2px_0_0_transparent] outline-none transition-[background-color,box-shadow,scale] duration-200 hover:bg-accent/60 focus-visible:ring-2 focus-visible:ring-ring active:scale-[0.985]',
+        active && 'bg-accent shadow-[inset_2px_0_0_var(--primary)]',
       )}
     >
-      <Icon aria-hidden="true" className={cn('mt-0.5 size-3.5 shrink-0', tone)} />
-      <span className="grid min-w-0 flex-1 gap-0.5">
-        <span className="flex items-center gap-1.5 font-mono text-[10.5px] text-muted-foreground tabular-nums">
-          <span className="font-semibold text-foreground/80">
-            {t('dub.issue_segment', { number: item.index + 1 })}
-          </span>
-          {formatTimestamp(item.segment.start, { decimals: 1 })}
-        </span>
-        <span className="truncate text-xs">{problem ?? item.segment.text}</span>
+      {/* One line per item: its number, what it says, when. The chosen list already
+          names the kind, so only problems, which differ in severity, carry an icon. */}
+      {filter === 'issues' && <Icon aria-hidden="true" className={cn('size-3.5 shrink-0', tone)} />}
+      <span className="w-6 shrink-0 text-end font-mono text-[10.5px] text-muted-foreground tabular-nums">
+        {item.index + 1}
+      </span>
+      <span className="min-w-0 flex-1 truncate text-xs">{problem ?? item.segment.text}</span>
+      <span className="shrink-0 font-mono text-[10.5px] text-muted-foreground/70 tabular-nums">
+        {formatTimestamp(item.segment.start, { decimals: 1 })}
       </span>
     </button>
   );

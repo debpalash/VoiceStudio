@@ -1,3 +1,4 @@
+import { ConnectMenu } from './connect-menu';
 import { SupportShortcut } from './support-shortcut';
 import type { ReactNode } from 'react';
 import { SearchIcon } from 'lucide-react';
@@ -42,6 +43,7 @@ export function WorkspaceHeader({ children }: { children: ReactNode }) {
         {children}
       </div>
       <div className="flex shrink-0 items-center gap-0.5">
+        <ConnectMenu />
         <SupportShortcut />
         <Button
           variant="ghost"

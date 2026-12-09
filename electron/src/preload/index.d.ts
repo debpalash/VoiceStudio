@@ -50,6 +50,8 @@ export interface BackendStatus {
   lastCrash?: NativeCrashRecord;
   /** The CUDA download failed or stuck, and the smaller CPU build could get past it. */
   cpuSetupAvailable?: boolean;
+  /** Setup can drop a CPU build saved by an earlier install for the detected one. */
+  detectedBuildAvailable?: boolean;
   /** Set on the setup screen when Windows Smart App Control may block the engine. */
   smartAppControlWarning?: boolean;
   /** OMNIVOICE_ANALYTICS_DISABLED is set: nothing may be sent, whatever was chosen. */
@@ -160,7 +162,10 @@ export interface PythonDiscoveryResult {
   partial: boolean;
   scannedRoots: string[];
 }
-export interface PythonRepairPlan { interpreter: string; packages: string[]; }
+export interface PythonRepairPlan {
+  interpreter: string;
+  packages: string[];
+}
 
 export interface BackendConnection {
   remote: boolean;
@@ -274,11 +279,36 @@ export interface DubAgentTranslationRequest {
   dialect?: string;
   translationInstructions?: string;
   glossary?: Array<{ source: string; target: string; note?: string }>;
+  /** Lines just before these, already translated: for continuity only, never returned. */
+  context?: Array<{ sourceText: string; text: string }>;
   segments: DubAgentTranslationSegment[];
 }
 export interface DubAgentTranslationResult {
   agent: RepairAgentId;
   translations: Array<{ id: string; text: string }>;
+}
+export interface StoryCastCharacter {
+  name: string;
+  gender?: 'female' | 'male';
+  age?: 'child' | 'teen' | 'young' | 'adult' | 'elderly';
+  /** A few words on how the voice sounds, from the story's own evidence. */
+  about?: string;
+}
+export interface StoryCastAgentRequest {
+  requestId?: string;
+  agent: RepairAgentId;
+  /** BCP 47 tag of the language the voice notes are written in. */
+  describeIn?: string;
+  /** Characters found so far, so one person keeps one name across batches. */
+  knownCharacters?: Array<{ name: string; about?: string }>;
+  /** Consecutive story text; only quotes are cast, narration is context. */
+  passages: Array<{ id: string; kind: 'quote' | 'narration'; text: string }>;
+}
+export interface StoryCastAgentResult {
+  agent: RepairAgentId;
+  /** One entry per quote, in order; "Narrator" where no character speaks. */
+  speakers: Array<{ id: string; name: string }>;
+  characters: StoryCastCharacter[];
 }
 export interface RepairAgentState {
   sessionId?: string;
@@ -465,6 +495,8 @@ export interface VoiceStudioBridge {
     start(request: RepairAgentRunRequest): Promise<{ sessionId: string }>;
     stop(): Promise<RepairAgentState>;
     translate(request: DubAgentTranslationRequest): Promise<DubAgentTranslationResult>;
+    /** Who speaks each quote of a story passage. Stopped by `stopTranslation`. */
+    cast(request: StoryCastAgentRequest): Promise<StoryCastAgentResult>;
     stopTranslation(): Promise<void>;
     onTranslationEvent(callback: (event: { requestId: string; text: string }) => void): () => void;
     onEvent(callback: (event: RepairAgentEvent) => void): () => void;
@@ -540,6 +572,8 @@ export interface VoiceStudioBridge {
     setupRuntime(): Promise<void>;
     cleanSetupRuntime(): Promise<void>;
     setupRuntimeOnCpu(): Promise<void>;
+    /** Forget a CPU build saved by an earlier setup and detect the build again (#4730). */
+    useDetectedBuild?(): Promise<void>;
     setRuntimeRegion(region: RuntimeRegion): Promise<RuntimeRegion>;
     chooseRuntimeLocation(title: string): Promise<RuntimeLocation | null>;
     useDefaultRuntimeLocation(): Promise<RuntimeLocation>;
@@ -593,7 +627,9 @@ export interface VoiceStudioBridge {
       repairPlan?: PythonRepairPlan;
       outputTail?: string;
     }>;
-    onPythonRepairProgress(callback: (event: { text: string; stream: 'stdout' | 'stderr' }) => void): () => void;
+    onPythonRepairProgress(
+      callback: (event: { text: string; stream: 'stdout' | 'stderr' }) => void,
+    ): () => void;
     useManagedPython(): Promise<{ ok: boolean }>;
     discoverPythonRuntimes(): Promise<PythonDiscoveryResult>;
     useDiscoveredPythonRuntime(pythonPath: string): Promise<{
@@ -662,7 +698,9 @@ export interface VoiceStudioBridge {
     authorizeMediaTool(kind: 'ffmpeg' | 'ffprobe'): Promise<AuthorizedPathSelection | null>;
     /** Authorize a chosen model cache directory, or the platform default when reset is true. */
     authorizeModelsDirectory(reset?: boolean): Promise<AuthorizedPathSelection | null>;
-    chooseEngineModelDirectory(engineId: 'omnivoice' | 'mlx-audio'): Promise<AuthorizedPathSelection | null>;
+    chooseEngineModelDirectory(
+      engineId: 'omnivoice' | 'mlx-audio',
+    ): Promise<AuthorizedPathSelection | null>;
     extractScript(input: { name: string; data: Uint8Array }): Promise<string>;
     /** Native "Save as…" for a generated take: main fetches the URL and writes the file. */
     saveAudio(req: SaveAudioRequest): Promise<SaveAudioResult>;
