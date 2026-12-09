@@ -317,6 +317,7 @@ def _speech_key(text: str, voice: str, engine: str, language: str) -> tuple:
     renders fresh instead of replaying the old voice.
     """
     from api.routers.tts_stream import build_stream_kwargs
+    from services.omnivoice_runner import effective_engine_id
     from services.pronunciation import prepare_speech_text
     from services.tts_backend import active_backend_id
 
@@ -330,8 +331,9 @@ def _speech_key(text: str, voice: str, engine: str, language: str) -> tuple:
         clip = None
     return (
         spoken_text,
-        # runner-agnostic on purpose: phrase-cache key only; generation routes map it with effective_engine_id().
-        engine or f"active:{active_backend_id()}",
+        # Keyed by the engine that renders (runner applied), so switching the
+        # OmniVoice runner re-renders instead of replaying the other runner's audio.
+        effective_engine_id(engine) if engine else f"active:{effective_engine_id(active_backend_id())}",
         language or "",
         repr(sorted(kw.items())),
         clip,

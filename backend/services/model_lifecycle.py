@@ -73,9 +73,11 @@ def _active_tts_id() -> Optional[str]:
     """Configured TTS engine id, or None if it can't be resolved. Attribution
     is advisory — a prefs/import hiccup must never break /model/loaded."""
     try:
+        from services.omnivoice_runner import effective_engine_id
         from services.tts_backend import active_backend_id
-        # runner-agnostic on purpose: attribution label; generation routes map it with effective_engine_id().
-        return active_backend_id()
+        # The engine synthesis routes to: with the MLX runner on, that is
+        # omnivoice-mlx, so its resident entry is the active one.
+        return effective_engine_id(active_backend_id())
     except Exception:
         return None
 
