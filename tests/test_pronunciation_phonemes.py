@@ -680,6 +680,139 @@ def test_phoneme_formats_for_engine_set_order_is_deterministic():
     assert phoneme_formats_for_engine(SetAdapter) == ("cmu", "ipa")
 
 
+def test_pronunciation_modules_have_acyclic_imports_and_preserve_reexports():
+    import ast
+    from pathlib import Path
+    from services import pronunciation, pronunciation_pls
+
+    assert pronunciation_pls.CMU_TOKEN is pronunciation.CMU_TOKEN
+    assert pronunciation_pls.IPA_BAD is pronunciation.IPA_BAD
+    assert pronunciation_pls.phonemes_ok is pronunciation.phonemes_ok
+
+    src = Path(pronunciation.__file__).read_text(encoding="utf-8")
+    tree = ast.parse(src)
+    imported = [
+        node.module
+        for node in ast.walk(tree)
+        if isinstance(node, ast.ImportFrom) and node.module and "pronunciation_pls" in node.module
+    ] + [
+        alias.name
+        for node in ast.walk(tree)
+        if isinstance(node, ast.Import)
+        for alias in node.names
+        if "pronunciation_pls" in alias.name
+    ]
+    assert imported == []
+
+
+def test_chunked_tts_protects_long_cmu_bracket_tags_past_256_chars():
+    from services.chunked_tts import split_text_into_chunks
+
+    long_tag = "[" + " ".join(["B EY1 S"] * 55) + "]"  # 331 chars (> 160 and > 256)
+    assert len(long_tag) > 300
+
+    # Straddling a hard cut (no whitespace): tag must stay intact in its own chunk.
+    hard_cut_text = ("a" * 760) + long_tag + " tail"
+    chunks = split_text_into_chunks(hard_cut_text, max_chars=800)
+    assert chunks == ["a" * 760, f"{long_tag} tail"]
+    assert all(len(c) <= 800 for c in chunks)
+    assert all(c.count("[") == c.count("]") for c in chunks)
+
+    # Straddling with spaces inside the tag: must split before the tag, not at an internal space.
+    spaced_text = ("word " * 150) + long_tag + " end."
+    spaced_chunks = split_text_into_chunks(spaced_text, max_chars=800)
+    assert sum(c.count(long_tag) for c in spaced_chunks) == 1
+    assert all(len(c) <= 800 for c in spaced_chunks)
+    assert all(c.count("[") == c.count("]") for c in spaced_chunks)
+
+    # A stray unclosed '[' does not swallow a subsequent real CMU tag.
+    stray = ("a" * 30) + " [unclosed " + ("b" * 30) + " [B EY1 S] tail."
+    stray_chunks = split_text_into_chunks(stray, max_chars=50)
+    assert any("[B EY1 S]" in c for c in stray_chunks)
+
+    # A valid lowered CMU tag longer than max_chars still stays whole (never split mid-tag).
+    oversize_cmu = "[" + " ".join(["B EY1 S"] * 14) + "]"  # 85 chars > max_chars=50
+    assert len(oversize_cmu) > 50
+    for text in (f"Hello {oversize_cmu}. world", f"{oversize_cmu} world"):
+        over_chunks = split_text_into_chunks(text, max_chars=50)
+        assert any(oversize_cmu in c for c in over_chunks)
+        assert all(c.count("[") == c.count("]") for c in over_chunks)
+
+
+def test_entries_for_language_duplicate_case_variant_latest_wins():
+    from services.pronunciation import apply_pronunciation, entries_for_language
+
+    # 1) Layer 0 respelling (no _overlay): latest entry must still sit last in insertion order.
+    global_respelling = [
+        _row("Base", "Bayss", etype="respelling", language="*"),
+        _row("base", "Bass", etype="respelling", language="*"),
+        _row("Base", "Beece", etype="respelling", language="*"),
+    ]
+    merged_resp = entries_for_language(global_respelling, "en", engine="omnivoice")
+    assert list(merged_resp.keys()) == ["base", "Base"]
+    assert apply_pronunciation("Base", global_respelling, "en", engine="omnivoice") == "Beece"
+
+    # 2) Phoneme layer (merged via _overlay): latest entry survives and beats earlier case variant.
+    for lang in ("*", "en"):
+        rows = [
+            _row("Base", "B EY1 S", etype="cmu", language=lang),
+            _row("base", "B AE1 S", etype="cmu", language=lang),
+            _row("Base", "B IH1 S", etype="cmu", language=lang),
+        ]
+        merged = entries_for_language(rows, "en", engine="omnivoice")
+        assert merged == {"Base": "[B IH1 S]"}
+        assert apply_pronunciation("Base", rows, "en", engine="omnivoice") == "[B IH1 S]"
+
+        with_ctx = [*rows, _row("read", "red", etype="respelling", language="en", preceded_by="yesterday")]
+        assert apply_pronunciation("Base", with_ctx, "en", engine="omnivoice") == "[B IH1 S]"
+
+
+def test_spell_tag_skips_phoneme_lowering_but_preserves_outside_and_respelling():
+    from services.generate_markup import plan_spans
+    from services.pronunciation import apply_pronunciation, prepare_speech_text
+
+    db = importlib.import_module("core.db")
+    db.ensure_schema()
+
+    rows = [
+        _row("read", "R EH1 D", etype="cmu", language="en"),
+        _row("USA", "U.S.A.", etype="respelling", language="en"),
+    ]
+    out = apply_pronunciation(
+        "Please read [spell]read[/spell], then [slow][spell]read[/spell][/slow] and [spell]USA[/spell].",
+        rows, "en", engine="omnivoice",
+    )
+    assert out == (
+        "Please [R EH1 D] [spell]read[/spell], then [slow][spell]read[/spell][/slow] and [spell]U.S.A.[/spell]."
+    )
+    spans = plan_spans(out)
+    assert [s.text for s in spans] == [
+        "Please [R EH1 D] ",
+        "r e a d",
+        ", then ",
+        "r e a d",
+        " and ",
+        "U . S . A ..",
+    ]
+
+    # prepare_speech_text path (used by /generate and telephony) also respects [spell] even with CMU-only DB.
+    cmu_only_rows = [_row("read", "R EH1 D", etype="cmu", language="en")]
+    with db.db_conn() as conn:
+        conn.execute("DELETE FROM pronunciation_entries")
+        for idx, r in enumerate(cmu_only_rows):
+            conn.execute(
+                "INSERT INTO pronunciation_entries "
+                "(id, term, replacement, type, language, enabled, created_at, profile_id) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (f"id-{idx}", r["term"], r["replacement"], r["type"], r["language"], r["enabled"], idx + 1, ""),
+            )
+    prepared = prepare_speech_text("read [spell]read [[read|red]][/spell] and read", "en", engine="omnivoice")
+    assert prepared == "[R EH1 D] [spell]read red[/spell] and [R EH1 D]"
+    unclosed = prepare_speech_text("[spell]read", "en", engine="omnivoice")
+    assert unclosed == "[spell]read"
+
+
+
 
 
 

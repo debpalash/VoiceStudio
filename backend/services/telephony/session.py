@@ -333,11 +333,20 @@ def _speech_key(text: str, voice: str, engine: str, language: str) -> tuple:
         clip = None
     return (
         spoken_text,
-        engine or f"active:{active_backend_id()}",
+        engine or f"active:{resolved_engine}",
         language or "",
         repr(sorted(kw.items())),
         clip,
     )
+
+
+def _resolved_engine_from_key(key: tuple, engine: str) -> str | None:
+    if engine:
+        return engine
+    key_engine = key[1] if len(key) > 1 and isinstance(key[1], str) else ""
+    if key_engine.startswith("active:"):
+        return key_engine[len("active:"):] or None
+    return key_engine or None
 
 
 class _Render:
@@ -372,7 +381,8 @@ async def _produce(key: tuple, render: _Render, text: str, voice: str, engine: s
 
     try:
         async for wav, sr in synthesize_stream(
-            text, voice=voice or None, engine=engine or None, language=language or None,
+            text, voice=voice or None, engine=_resolved_engine_from_key(key, engine),
+            language=language or None,
             _prepared_text=key[0],
         ):
             await render.publish(await asyncio.to_thread(to_phone_ulaw, wav, sr))

@@ -51,9 +51,16 @@ _SCRIPT_SENTENCE_ENDERS = "\u06d4\u061f\u0964\u0965"
 _SCRIPT_CLAUSE_MARKS = "\u060c\u061b"
 
 # Inline bracket tags (paralinguistic tags like [laugh], lowered phoneme
-# sequences like [B EY1 S], or [pause 300ms]). Forbid nested '[' or newlines
-# and cap length so an unclosed stray '[' cannot swallow the rest of the text.
-_BRACKET_TAG_RE = re.compile(r"\[[^\[\]\n]{0,160}\]")
+# sequences like [B EY1 S], or [pause 300ms]). Excluding '[' and '\n' keeps
+# matching strictly linear (ReDoS-safe) and prevents a stray unclosed '[' from
+# spanning across later tags, while ``max_tag_len`` bounds atomic spans to ``max_chars``.
+_BRACKET_TAG_RE = re.compile(r"\[[^\[\]\n]*\]")
+_CMU_PHONEME_ALT = (
+    r"(?:(?:AA|AE|AH|AO|AW|AY|EH|ER|EY|IH|IY|OW|OY|UH|UW)[0-2]?|"
+    r"B|CH|D|DH|F|G|HH|JH|K|L|M|N|NG|P|R|S|SH|T|TH|V|W|Y|Z|ZH)"
+)
+_CMU_TAG_RE = re.compile(rf"\[{_CMU_PHONEME_ALT}(?: {_CMU_PHONEME_ALT})*\]")
+_MAX_CMU_TAG_PROBE = 4096
 
 # Dense scripts (CJK ideographs, kana, Hangul) where ~1 character = 1 syllable,
 # so an N-char chunk is far more *speech* than N Latin chars. Counted by code
@@ -137,6 +144,26 @@ def split_paragraphs(text) -> List[str]:
     return [p for p in parts if p]
 
 
+def _tag_probe_window(remaining: str, max_chars: int) -> str:
+    """Slice ``remaining`` past ``max_chars`` so punctuation and any closing
+    ``]`` of a bracket tag (or valid CMU tag up to ``_MAX_CMU_TAG_PROBE``)
+    straddling the cut are visible."""
+    probe_end = max_chars + 1
+    open_idx = remaining.rfind("[", 0, max_chars)
+    if open_idx != -1:
+        between = remaining[open_idx + 1: max_chars]
+        if "]" not in between and "\n" not in between:
+            close_limit = min(len(remaining), open_idx + max(max_chars, _MAX_CMU_TAG_PROBE))
+            close_idx = remaining.find("]", max_chars, close_limit)
+            if close_idx != -1:
+                after = remaining[max_chars: close_idx]
+                if "[" not in after and "\n" not in after:
+                    tag_len = close_idx + 1 - open_idx
+                    if tag_len <= max_chars or _CMU_TAG_RE.fullmatch(remaining, open_idx, close_idx + 1) is not None:
+                        probe_end = max(probe_end, close_idx + 1)
+    return remaining[:probe_end]
+
+
 def split_text_into_chunks(text: str, max_chars: int = DEFAULT_MAX_CHUNK_CHARS) -> List[str]:
     """Split *text* at natural boundaries into chunks of at most *max_chars*.
 
@@ -165,11 +192,26 @@ def split_text_into_chunks(text: str, max_chars: int = DEFAULT_MAX_CHUNK_CHARS) 
         if len(remaining) <= max_chars:
             chunks.append(remaining)
             break
+        if remaining.startswith("["):
+            m0 = _CMU_TAG_RE.match(remaining)
+            if m0 is not None and m0.end() > max_chars:
+                end = m0.end()
+                while (
+                    end < len(remaining)
+                    and not remaining[end].isspace()
+                    and not _SPEAKABLE_RE.match(remaining[end])
+                ):
+                    end += 1
+                chunk = remaining[:end].strip()
+                if chunk:
+                    chunks.append(chunk)
+                remaining = remaining[end:]
+                continue
 
         # #3062: boundary detection must see past ``max_chars`` so punctuation
         # inside "3,5", "e.g.", "site.com" or closing ``]`` on bracket tags
         # like ``[B EY1 S]`` / ``[pause 300ms]`` is visible before choosing a cut.
-        tag_probe = remaining[: max_chars + 256]
+        tag_probe = _tag_probe_window(remaining, max_chars)
 
         split_pos = _find_last_sentence_end(tag_probe, limit=max_chars)
         if split_pos == -1:
@@ -275,7 +317,11 @@ def _bracket_tag_spans(text: str, max_tag_len: int | None = None) -> list[tuple[
     return [
         (m.start(), m.end())
         for m in _BRACKET_TAG_RE.finditer(text)
-        if max_tag_len is None or (m.end() - m.start()) <= max_tag_len
+        if (
+            max_tag_len is None
+            or (m.end() - m.start()) <= max_tag_len
+            or _CMU_TAG_RE.fullmatch(text, m.start(), m.end()) is not None
+        )
     ]
 
 
@@ -372,7 +418,10 @@ def _safe_hard_cut(segment: str, max_chars: int) -> int:
     while cut > 0 and cut + 1 < len(segment) and unicodedata.category(segment[cut + 1]).startswith("M"):
         cut -= 1
     for m in _BRACKET_TAG_RE.finditer(segment):
-        if (m.end() - m.start()) > max_chars:
+        if (
+            (m.end() - m.start()) > max_chars
+            and _CMU_TAG_RE.fullmatch(segment, m.start(), m.end()) is None
+        ):
             continue
         if m.start() <= cut < m.end() - 1:
             return m.start() - 1 if m.start() > 0 else cut

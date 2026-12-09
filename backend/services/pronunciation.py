@@ -43,7 +43,6 @@ from typing import Callable, Optional
 
 from core.language_variants import VARIANT_CODES as _VARIANT_CODES
 from services.dub_qc import _NO_SPACE_SCRIPT
-from services.pronunciation_pls import phonemes_ok
 
 logger = logging.getLogger("omnivoice.pronunciation")
 
@@ -93,6 +92,28 @@ def phoneme_formats_for_engine(engine=None) -> tuple[str, ...]:
     if isinstance(engine_id, str):
         return _ENGINE_PHONEME_FORMATS.get(engine_id.strip().lower(), ())
     return ()
+
+
+# Phoneme rules shared with the dictionary's save validation and PLS importer:
+# IPA is a charset gate; CMU/ARPABET accepts the 39 standard phonemes
+# (15 vowels with optional stress digit 0-2, plus 24 consonants without
+# stress digits).
+IPA_BAD = re.compile(r"[\[\]\|\x00-\x1f]")
+CMU_TOKEN = re.compile(
+    r"^(?:(?:AA|AE|AH|AO|AW|AY|EH|ER|EY|IH|IY|OW|OY|UH|UW)[0-2]?|"
+    r"B|CH|D|DH|F|G|HH|JH|K|L|M|N|NG|P|R|S|SH|T|TH|V|W|Y|Z|ZH)$",
+    re.IGNORECASE,
+)
+
+
+def phonemes_ok(kind: str, text: str) -> bool:
+    """Whether ``text`` is a phoneme string the dictionary accepts for ``kind``."""
+    text = (text or "").strip()
+    if not text:
+        return False
+    if kind == "cmu":
+        return all(CMU_TOKEN.match(token) for token in text.split())
+    return not IPA_BAD.search(text)
 
 
 def format_phoneme_markup(kind: str, replacement: str) -> Optional[str]:
@@ -935,6 +956,12 @@ def active_terms_for_language(
     return seen
 
 
+def _set_layer_entry(layer: dict[str, str], term: str, replacement: str) -> None:
+    """Insert ``term`` at the end of ``layer`` so newer rows beat earlier variants."""
+    layer.pop(term, None)
+    layer[term] = replacement
+
+
 def entries_for_language(
     entries,
     language: Optional[str],
@@ -991,9 +1018,9 @@ def entries_for_language(
             continue
         scope = (e["language"] or _ALL_LANG).strip() or _ALL_LANG
         if scope == _ALL_LANG:
-            target_layers[2 if row_voice else 0][term] = replacement
+            _set_layer_entry(target_layers[2 if row_voice else 0], term, replacement)
         elif scope_matches is not None and scope_matches(scope):
-            target_layers[3 if row_voice else 1][term] = replacement
+            _set_layer_entry(target_layers[3 if row_voice else 1], term, replacement)
     merged = dict(respelling_layers[0])
     if phoneme_layers[0]:
         _overlay(merged, phoneme_layers[0])
@@ -1118,6 +1145,7 @@ def inert_entries_for_language(
 # bound caps per-position work; an inline override is a short respelling, so 256
 # chars is far more than any real ``[[term|replacement]]`` needs.
 _INLINE_RE = re.compile(r"\[\[([^\]]{0,256})\]\]")
+_SPELL_TAG_RE = re.compile(r"\[(/?)spell\]", re.IGNORECASE)
 
 
 def _inline_replacement(m: re.Match) -> str:
@@ -1144,9 +1172,60 @@ def apply_inline_overrides(text: str) -> str:
     return _INLINE_RE.sub(_inline_replacement, text)
 
 
-def _apply_matcher_and_overrides(text: str, matcher) -> str:
+def _apply_matcher_with_spell(
+    text: str,
+    matcher,
+    spell_matcher,
+) -> str:
+    """Apply ``matcher`` outside ``[spell]...[/spell]`` and ``spell_matcher`` inside."""
+    out: list[str] = []
+    spell_depth = 0
+
+    def apply_plain(seg: str) -> None:
+        nonlocal spell_depth
+        if not seg:
+            return
+        last = 0
+        for tm in _SPELL_TAG_RE.finditer(seg):
+            piece = seg[last:tm.start()]
+            if piece:
+                active = spell_matcher if spell_depth > 0 else matcher
+                out.append(active(piece) if active is not None else piece)
+            out.append(tm.group(0))
+            if tm.group(1) == "/":
+                if spell_depth > 0:
+                    spell_depth -= 1
+            else:
+                spell_depth += 1
+            last = tm.end()
+        tail = seg[last:]
+        if tail:
+            active = spell_matcher if spell_depth > 0 else matcher
+            out.append(active(tail) if active is not None else tail)
+
+    if "[[" not in text:
+        apply_plain(text)
+        return "".join(out)
+    pos = 0
+    for om in _INLINE_RE.finditer(text):
+        apply_plain(text[pos:om.start()])
+        out.append(_inline_replacement(om))
+        pos = om.end()
+    apply_plain(text[pos:])
+    return "".join(out)
+
+
+def _apply_matcher_and_overrides(
+    text: str,
+    matcher,
+    *,
+    spell_matcher=None,
+    protect_spell: bool = False,
+) -> str:
     if not text:
         return text or ""
+    if protect_spell and "[spell" in text.lower():
+        return _apply_matcher_with_spell(text, matcher, spell_matcher)
     if matcher is None:
         return apply_inline_overrides(text)
     if "[[" not in text:
@@ -1206,8 +1285,17 @@ def apply_pronunciation(
     """
     if not text:
         return text or ""
+    rows = entries or []
+    rows_key = _rows_key(rows)
+    matcher = _cached_matcher(rows, rows_key, language, profile_id, lexicon, engine)
+    protect_spell = bool(phoneme_formats_for_engine(engine)) and "[spell" in text.lower()
+    spell_matcher = (
+        _cached_matcher(rows, rows_key, language, profile_id, lexicon, None)
+        if protect_spell
+        else None
+    )
     return _apply_matcher_and_overrides(
-        text, _cached_matcher(entries or [], _rows_key(entries or []), language, profile_id, lexicon, engine),
+        text, matcher, spell_matcher=spell_matcher, protect_spell=protect_spell,
     )
 
 
@@ -1397,6 +1485,7 @@ def speech_text_preparer(*, dictionary: Optional[bool] = None, engine=None) -> C
         rows = []
     # Key the snapshot once; every segment of the batch then reuses one matcher.
     rows_key = _rows_key(rows)
+    has_phoneme_lowering = bool(phoneme_formats_for_engine(engine))
 
     def prepare(text: str, language: Optional[str] = None, *, profile_id: Optional[str] = None) -> str:
         from services.text_normalization import normalize_for_tts
@@ -1407,6 +1496,14 @@ def speech_text_preparer(*, dictionary: Optional[bool] = None, engine=None) -> C
         if not normalized:
             return ""
         matcher = _cached_matcher(rows, rows_key, language, profile_id, None, engine)
-        return _apply_matcher_and_overrides(normalized, matcher).strip()
+        protect_spell = has_phoneme_lowering and "[spell" in normalized.lower()
+        spell_matcher = (
+            _cached_matcher(rows, rows_key, language, profile_id, None, None)
+            if protect_spell
+            else None
+        )
+        return _apply_matcher_and_overrides(
+            normalized, matcher, spell_matcher=spell_matcher, protect_spell=protect_spell,
+        ).strip()
 
     return prepare

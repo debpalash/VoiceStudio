@@ -15,13 +15,20 @@ needs neither, and refusing them rules out entity-expansion attacks.
 """
 from __future__ import annotations
 
-import re
 import xml.etree.ElementTree as ET
 
 import defusedxml.ElementTree as SafeET
 from defusedxml import DefusedXmlException
 from typing import Iterable, Optional
 from xml.sax.saxutils import escape, quoteattr
+
+from services.pronunciation import (
+    CMU_TOKEN as CMU_TOKEN,
+    IPA_BAD as IPA_BAD,
+    canonical_context,
+    format_context_phrases,
+    phonemes_ok as phonemes_ok,
+)
 
 PLS_NS = "http://www.w3.org/2005/01/pronunciation-lexicon"
 VS_PLS_NS = "https://voicestudio.sh/ns/pls"
@@ -30,25 +37,6 @@ VS_PRECEDED_BY = f"{{{VS_PLS_NS}}}preceded-by"
 VS_FOLLOWED_BY = f"{{{VS_PLS_NS}}}followed-by"
 _CMU_ALPHABETS = {"x-cmu", "cmu", "cmu-arpabet", "arpabet", "x-arpabet"}
 MAX_PLS_BYTES = 5 * 1024 * 1024
-# Phoneme rules shared with the dictionary's save validation: IPA is a charset
-# gate; CMU/ARPABET accepts the 39 standard phonemes (15 vowels with optional
-# stress digit 0-2, plus 24 consonants without stress digits).
-IPA_BAD = re.compile(r"[\[\]\|\x00-\x1f]")
-CMU_TOKEN = re.compile(
-    r"^(?:(?:AA|AE|AH|AO|AW|AY|EH|ER|EY|IH|IY|OW|OY|UH|UW)[0-2]?|"
-    r"B|CH|D|DH|F|G|HH|JH|K|L|M|N|NG|P|R|S|SH|T|TH|V|W|Y|Z|ZH)$",
-    re.IGNORECASE,
-)
-
-
-def phonemes_ok(kind: str, text: str) -> bool:
-    """Whether ``text`` is a phoneme string the dictionary accepts for ``kind``."""
-    text = (text or "").strip()
-    if not text:
-        return False
-    if kind == "cmu":
-        return all(CMU_TOKEN.match(token) for token in text.split())
-    return not IPA_BAD.search(text)
 
 
 class PlsError(ValueError):
@@ -106,8 +94,6 @@ def _preferred_reading(lexeme, default_alphabet: str):
 
 def _lexeme_context(lexeme) -> dict[str, str]:
     """Extract optional VoiceStudio neighbor context attributes from ``<lexeme>``."""
-    from services.pronunciation import canonical_context
-
     out: dict[str, str] = {}
     pre = lexeme.get(VS_PRECEDED_BY) or lexeme.get("preceded-by") or ""
     fol = lexeme.get(VS_FOLLOWED_BY) or lexeme.get("followed-by") or ""
@@ -170,8 +156,6 @@ def to_pls(entries: Iterable[dict], language: str) -> str:
     emit standard PLS without the extra ``xmlns:vs`` declaration. Raises
     :class:`PlsError` when an entry holds a character XML cannot carry.
     """
-    from services.pronunciation import format_context_phrases
-
     materialized = list(entries)
     has_context = any(
         format_context_phrases(entry.get("preceded_by"))
