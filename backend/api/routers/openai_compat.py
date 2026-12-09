@@ -1273,6 +1273,7 @@ def _result_segments(result: dict) -> list[dict]:
     if segments:
         return segments
     # Engines that only return `chunks` (transformers pipeline shape).
+    word_chunks = result.get("timestamp_granularity") == "word"
     out = []
     for c in result.get("chunks") or []:
         ts = c.get("timestamp") or (None, None)
@@ -1282,9 +1283,10 @@ def _result_segments(result: dict) -> list[dict]:
         # one chunk per word. ``_openai_words`` only reads ``seg["words"]``, so
         # without this the top-level ``words`` stayed empty and
         # /with-timestamps silently fell back to estimated alignment (#18).
+        # Phrase-level chunks (segment timestamps) are never words.
         token = str(text).strip()
         words = []
-        if token and start is not None and end is not None:
+        if word_chunks and token and start is not None and end is not None:
             words.append({"word": token, "start": start, "end": end})
         out.append({"text": text, "start": start, "end": end, "words": words})
     return out
