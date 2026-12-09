@@ -29,7 +29,7 @@ from core.path_security import contained_join
 import functools
 from services.model_manager import (
     get_model, run_on_gpu_pool_guarded, GpuJobTimeoutError,
-    GpuPoolBusyError,
+    GpuPoolBusyError, CompiledInferenceAbandoned,
 )
 from services.generation_audio import save_generation_wav
 # Compatibility export used by archetype previews and the gallery renderer.
@@ -1142,7 +1142,9 @@ def _legacy_nvidia_note() -> str:
 def _oom_friendly_reraise(e):
     """Best-effort cache flush + the user-facing OOM hint shared by both
     inference paths."""
-    if isinstance(e, GpuPoolBusyError):
+    # Neither is an engine fault: the pool is full, or an abandoned render
+    # still holds the compile thread (#4705). Each has its own owned reply.
+    if isinstance(e, (GpuPoolBusyError, CompiledInferenceAbandoned)):
         raise e
 
     import gc
@@ -3013,6 +3015,17 @@ async def generate_speech(
         logger.error("Generate timed out: %s", e)
         raise HTTPException(
             status_code=503, detail=str(e),
+            headers={"Retry-After": "30", "X-OmniVoice-Retryable": "true"},
+        ) from e
+    except CompiledInferenceAbandoned as e:
+        # Not this request's failure: an abandoned render still holds the
+        # compile thread (#4705). Owned wait/restart remedy, retryable, not a
+        # 500 "couldn't synthesize" bug report.
+        from core.failure import COMPILED_INFERENCE_ABANDONED_MESSAGE
+
+        logger.warning("Generate refused: an abandoned render still holds the model")
+        raise HTTPException(
+            status_code=503, detail=COMPILED_INFERENCE_ABANDONED_MESSAGE,
             headers={"Retry-After": "30", "X-OmniVoice-Retryable": "true"},
         ) from e
     except InvalidBinaryError as e:

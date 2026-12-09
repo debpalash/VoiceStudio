@@ -1047,6 +1047,15 @@ writes. When the loop does stall, the backend log names the blocking call
   segments in. **Give the abandoned job time to drain (or restart the backend)
   before retrying.** The message now says so.
 
+On a compiled model (`torch.compile` with CUDA graphs, or FlashInfer) every
+generation runs on one dedicated model thread, so the abandoned job keeps that
+thread until it ends. Generations that start meanwhile now stop at once with
+"An earlier generation ran past its time limit…" instead of each waiting out
+its own budget and being reported as "waiting on an internal lock"; the model
+is usable again as soon as the abandoned job finishes. Time a generation spends
+waiting for that thread behind a healthy render is not counted against its
+budget ([#4705](https://github.com/debpalash/VoiceStudio/issues/4705)).
+
 The generation budget also **scales with the length of the text** (the floor is
 `OMNIVOICE_GENERATE_TIMEOUT_S`, plus 1 second per 40 characters past the first
 1200), and every path uses it — the streaming preview the UI tries first, batch
