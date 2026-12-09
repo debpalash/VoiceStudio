@@ -25,7 +25,8 @@ shares voices and profiles with the PyTorch `omnivoice` engine.
   model under it.
   An archetype or community preview waits on the same broker (not on a shared GPU worker); when
   its timeout fires, the preview cancels its broker item too, so a still-queued preview does not
-  render afterwards or hold a queue slot (a clip already rendering finishes first).
+  render afterwards or hold a queue slot. A clip already rendering finishes first, and the
+  preview keeps its lease on the engine until it does; the lease is released off the event loop.
 - Ignored options: `postprocess_output` and `denoise` are accepted but ignored (mlx-audio has
   no equivalent). The PyTorch engine applies both, so clip edges and leading/trailing
   silence can differ between the two runners.

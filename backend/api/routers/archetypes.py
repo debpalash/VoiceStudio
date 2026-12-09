@@ -346,13 +346,144 @@ async def _render_archetype_wav(a: dict, out_path: Path, *, allow_model_load: bo
         return await _render_archetype_wav_on(a, out_path, allow_model_load=allow_model_load)
     from services.tts_backend import engine_leased_for
 
-    with engine_leased_for(MLX_ENGINE_ID) as leased:
-        return await _render_archetype_wav_on(
-            a, out_path, allow_model_load=allow_model_load, leased_mlx=leased)
+    hold = engine_leased_for(MLX_ENGINE_ID)
+    leased = hold.__enter__()
+    lease = _PreviewLease(hold)
+    try:
+        await _render_archetype_wav_on(
+            a, out_path, allow_model_load=allow_model_load, leased_mlx=leased,
+            mlx_lease=lease)
+    except BaseException:
+        # Timeout, client gone or a failed render: a clip may still be
+        # rendering on the broker thread. Never wait for it here, and never
+        # leave the lease on the event loop (it may unload a retired engine).
+        lease.close(on_loop=False)
+        raise
+    await lease.close(on_loop=True)
+
+
+class _PreviewLease:
+    """The MLX engine lease of one preview, held until its work is really done.
+
+    A pool timeout or a client disconnect stops the wait, not the work: a pool
+    job may still be about to submit, and the broker may still be rendering a
+    clip under its model lock. Releasing the lease then would let a runner
+    switch unload the engine under that batch, and the unload (it waits for the
+    model lock) would run on the event loop and freeze the API. So every pool
+    job and broker future counts as busy, and the lease is left in a worker
+    thread once the preview is over and nothing is busy any more.
+    """
+
+    def __init__(self, hold):
+        import threading
+
+        self._hold = hold
+        self._lock = threading.Lock()
+        self._busy = 0
+        self._closing = False
+        self._released = False
+
+    def _hold_one(self) -> None:
+        with self._lock:
+            self._busy += 1
+
+    def _drop_one(self) -> None:
+        with self._lock:
+            self._busy -= 1
+            fire = self._closing and self._busy == 0 and not self._released
+            if fire:
+                self._released = True
+        if fire:
+            self._release_in_thread()
+
+    def job(self, fn):
+        """Wrap ``fn`` for the pool; returns ``(job_fn, on_abandon, settle)``.
+
+        The job counts as busy from now until it has run, was cancelled out of
+        the queue (``on_abandon``) or was never started (``settle``, called by
+        the waiter once the pool call is over). A job that loses the race to
+        ``settle`` refuses to run, so it never touches a released engine.
+        """
+        import threading
+
+        self._hold_one()
+        state = {"s": "pending"}
+        lock = threading.Lock()
+
+        def _close(only_pending: bool) -> None:
+            with lock:
+                if state["s"] == "closed" or (only_pending and state["s"] != "pending"):
+                    return
+                state["s"] = "closed"
+            self._drop_one()
+
+        def run():
+            with lock:
+                if state["s"] != "pending":
+                    raise TimeoutError("Archetype preview abandoned before it started")
+                state["s"] = "running"
+            try:
+                return fn()
+            finally:
+                _close(False)
+
+        return run, (lambda: _close(True)), (lambda: _close(True))
+
+    def track(self, fut):
+        """Count a broker future as busy until it finishes; returns its closer."""
+        import threading
+
+        self._hold_one()
+        once = threading.Lock()
+        done = [False]
+
+        def untrack(_f=None) -> None:
+            with once:
+                if done[0]:
+                    return
+                done[0] = True
+            self._drop_one()
+
+        fut.add_done_callback(untrack)
+        return untrack
+
+    def close(self, *, on_loop: bool):
+        """End the preview's claim on the lease.
+
+        ``on_loop=True`` (normal end, nothing left running) returns an awaitable
+        that leaves the lease in a worker thread. Otherwise the lease is left by
+        the last job or broker future to finish, in its own thread.
+        """
+        import asyncio
+
+        with self._lock:
+            self._closing = True
+            now = self._busy == 0 and not self._released
+            if now:
+                self._released = True
+        if now and on_loop:
+            return asyncio.to_thread(self._exit_hold)
+        if now:
+            self._release_in_thread()
+        if on_loop:
+            return asyncio.sleep(0)
+        return None
+
+    def _release_in_thread(self) -> None:
+        import threading
+
+        threading.Thread(target=self._exit_hold, name="archetype-mlx-release",
+                         daemon=True).start()
+
+    def _exit_hold(self) -> None:
+        try:
+            self._hold.__exit__(None, None, None)
+        except Exception:  # noqa: BLE001 - a failed unload must not hide the preview result
+            logger.exception("Archetype preview: releasing the MLX engine failed")
 
 
 async def _render_archetype_wav_on(a: dict, out_path: Path, *, allow_model_load: bool = True,
-                                   leased_mlx=None) -> None:
+                                   leased_mlx=None, mlx_lease=None) -> None:
     """Render an archetype's sample script to ``out_path`` using the live engine.
 
     Reuses generation.py's inference primitives so there is exactly one TTS code
@@ -388,10 +519,16 @@ async def _render_archetype_wav_on(a: dict, out_path: Path, *, allow_model_load:
         if mlx:
             from api.routers.generation import _apply_effect_chain, _wants_edge_trim
 
-            raw = _wait_broker_future(model.submit_speech(
+            fut = model.submit_speech(
                 text, language=language, instruct=a["instruct"], seed=seed,
                 num_step=_PREVIEW_NUM_STEP, guidance_scale=2.0,
-            ))
+            )
+            untrack = mlx_lease.track(fut) if mlx_lease is not None else None
+            try:
+                raw = _wait_broker_future(fut)
+            finally:
+                if untrack is not None and fut.done():
+                    untrack()  # don't wait for the broker's done-callback
             # Same finishing as the PyTorch branch (_run_inference with the
             # "broadcast" preset): trim, master, normalise. Without it the raw
             # clip reaches the quiet-audio check below un-normalised and a
@@ -434,21 +571,34 @@ async def _render_archetype_wav_on(a: dict, out_path: Path, *, allow_model_load:
     # worker) so previews join the broker backlog like every other MLX request.
     # The pool wait is still bounded by the length-scaled budget; on a timeout
     # the cancelled wait drops a still-queued item from the broker, and a clip
-    # already rendering finishes on the broker thread (never a second model call).
+    # already rendering finishes on the broker thread (never a second model call)
+    # while the preview keeps its engine lease; the lease is left off the loop.
     from services.mlx_batch_broker import executor_for
     _executor = executor_for(model)
-    audio_tensor = await run_on_gpu_pool_guarded(
-        lambda: _infer(seed), what="Archetype preview generate",
-        timeout=_budget, executor=_executor)
+
+    async def _guarded(job_seed: int):
+        if mlx_lease is None:
+            return await run_on_gpu_pool_guarded(
+                lambda: _infer(job_seed), what="Archetype preview generate",
+                timeout=_budget, executor=_executor)
+        # The engine lease outlives this wait until the job (and its broker
+        # future) is really done; see _PreviewLease.
+        run, on_abandon, settle = mlx_lease.job(lambda: _infer(job_seed))
+        try:
+            return await run_on_gpu_pool_guarded(
+                run, what="Archetype preview generate",
+                timeout=_budget, executor=_executor, on_abandon=on_abandon)
+        finally:
+            settle()
+
+    audio_tensor = await _guarded(seed)
     if _is_unusable_audio(audio_tensor):
         # Blank OR a degenerate tonal buzz — retry once on a different seed to
         # step off the bad diffusion trajectory. Static message only: the
         # archetype id is request-derived (CodeQL log-injection); the seed is an
         # int, safe to log.
         logger.warning("Archetype rendered unusable at seed %d — retrying once", seed)
-        audio_tensor = await run_on_gpu_pool_guarded(
-            lambda: _infer(seed + 1), what="Archetype preview generate",
-            timeout=_budget, executor=_executor)
+        audio_tensor = await _guarded(seed + 1)
     if _is_unusable_audio(audio_tensor):
         raise RuntimeError("the voice engine returned no audible audio for this archetype")
 

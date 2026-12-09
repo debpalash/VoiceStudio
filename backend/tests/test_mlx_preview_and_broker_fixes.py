@@ -51,7 +51,7 @@ def test_preview_holds_a_lease_from_lookup_until_render_ends(monkeypatch):
     monkeypatch.setattr(runner, "effective_engine_id", lambda e: "omnivoice-mlx")
     seen = {}
 
-    async def fake_impl(a, out, *, allow_model_load=True, leased_mlx=None):
+    async def fake_impl(a, out, *, allow_model_load=True, leased_mlx=None, mlx_lease=None):
         seen["inst"] = leased_mlx
         seen["in_use"] = tb._ENGINE_IN_USE.get(Eng)
         tb.drop_engine_instance("omnivoice-mlx")  # runner switch while queued
