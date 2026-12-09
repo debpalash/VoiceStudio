@@ -5079,9 +5079,13 @@ def ensure_active_engine_licence() -> None:
     For job entry points that may render remotely and so never reach the local
     instance cache. An unknown engine id is left to the caller's own error.
     """
+    from services.omnivoice_runner import effective_engine_id
+
     try:
-        # runner-agnostic on purpose: licence check, loads nothing; generation routes map it with effective_engine_id().
-        cls = get_backend_class(active_backend_id())
+        # Check the engine that will actually render: with the MLX runner on,
+        # ``omnivoice`` is served by ``omnivoice-mlx`` (another model and
+        # licence record), exactly as get_active_tts_backend() maps it.
+        cls = get_backend_class(effective_engine_id(active_backend_id()))
     except ValueError:
         return
     ensure_engine_licence(cls)
