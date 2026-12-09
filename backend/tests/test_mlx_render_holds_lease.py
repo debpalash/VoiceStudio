@@ -157,3 +157,25 @@ def test_broker_stops_retrying_once_shut_down():
         with pytest.raises(RuntimeError, match="shut down"):
             f.result(5)
     assert calls == [["a", "b"]]  # no single-item reruns after shutdown
+
+
+def test_later_groups_of_a_drained_batch_do_not_run_after_shutdown():
+    """The first group's lease ends and retires the engine (broker shut down):
+    a second group pulled in the same batch must fail, not reload the engine."""
+    from services.mlx_batch_broker import MLXBatchBroker
+
+    calls: list = []
+    holder: dict = {}
+
+    def run(payloads):
+        calls.append(list(payloads))
+        holder["b"].shutdown(wait=False)  # the engine was discarded
+        return list(payloads)
+
+    broker = MLXBatchBroker(run, max_batch=4, max_queue=8)
+    holder["b"] = broker
+    first, second = broker.submit_many(["a", "b"], ["k1", "k2"])
+    assert first.result(5) == "a"
+    with pytest.raises(RuntimeError, match="shut down"):
+        second.result(5)
+    assert calls == [["a"]]

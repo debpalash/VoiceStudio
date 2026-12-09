@@ -399,6 +399,14 @@ class MLXBatchBroker:
         group = self._live(group)  # claim now; cancelled items are discarded
         if not group:
             return
+        if self._closed:
+            # Shut down by an earlier group of this drained batch (e.g. the
+            # engine was retired when its lease ended): never run, and so never
+            # reload, a discarded engine; fail this group instead.
+            err = RuntimeError("broker shut down")
+            for it in group:
+                it.future.set_exception(err)
+            return
         t0 = time.monotonic()
         self.batch_sizes.append(len(group))
         del self.batch_sizes[:-64]
