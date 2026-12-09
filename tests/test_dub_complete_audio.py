@@ -12,7 +12,7 @@ import soundfile as sf
 
 from schemas.requests import DubRequest
 
-# Trimming eases the last 25 ms to zero (#4229); probe the take's real tail
+# Trimming eases the take's end to zero (#4229); probe the take's real tail
 # 50 ms (at 24 kHz) before the end to prove no words were cut.
 _BEFORE_TAIL_FADE = -1200
 
@@ -149,7 +149,7 @@ def test_strict_slot_keeps_full_cache_and_fits_the_tail(render_dub, monkeypatch,
     monkeypatch.setattr(dg, "apply_rvc", lambda _: None)
     calls=[]
     async def stretch(wav, target, sr):
-        # Probe just before the 25 ms tail fade (#4229): the loud tail must arrive uncut.
+        # Probe just before the tail fade (#4229): the loud tail must arrive uncut.
         calls.append((wav.shape[-1], target, float(wav[0,-2000])))
         return torch.nn.functional.interpolate(wav.unsqueeze(0),size=target,mode='linear').squeeze(0)
     monkeypatch.setattr(dg, '_pitch_preserving_stretch', stretch)
@@ -216,7 +216,7 @@ def test_timing_trims_edge_silence_but_keeps_internal_pauses():
     wav = torch.cat((torch.zeros(1, 1000), torch.ones(1, 200)*.1,
                      torch.zeros(1, 200), torch.ones(1, 200)*.1, torch.zeros(1,1000)), dim=-1)
     result = trim_speech_padding(wav, 1000)
-    assert result.shape[-1] == 700
+    assert result.shape[-1] == 50 + 600 + 150  # 50 ms lead-in, 150 ms tail (#4711)
     assert torch.equal(result[..., 250:450], torch.zeros(1,200))
 
 

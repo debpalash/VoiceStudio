@@ -192,6 +192,62 @@ def normalize_audio(audio_tensor, target_dBFS=-2.0):
     return audio_tensor
 
 
+#: A clip whose peak never rises above -50 dBFS is a dead render (the same
+#: floor as :func:`normalize_audio`); edge trims leave it whole as evidence.
+_DEAD_RENDER_DB = -50.0
+#: The end of speech is judged against the clip's own level: anything within
+#: 45 dB of its peak is still speech. Word-final fricatives, plosive releases
+#: and breaths sit 35-50 dB under a vowel, i.e. below an absolute -50 dBFS
+#: floor, which cut them off (#4711). The floor never rises above -55 dBFS
+#: (loud takes) nor sinks under -70 dBFS (quiet takes must still shed hiss).
+_SPEECH_BELOW_PEAK_DB = 45.0
+_SPEECH_FLOOR_MAX_DB = -55.0
+_SPEECH_FLOOR_MIN_DB = -70.0
+#: Context kept around trimmed speech: a short lead-in, a longer tail so a
+#: decaying word ends naturally.
+_HEAD_MARGIN_S = 0.05
+_TAIL_MARGIN_S = 0.15
+
+
+def _voiced_span(audio_tensor: torch.Tensor) -> tuple[int, int] | None:
+    """First and last sample index of speech, or ``None`` for a dead render.
+
+    Speech is any sample above a floor relative to the clip's own peak
+    (see ``_SPEECH_BELOW_PEAK_DB``), so a quiet word ending counts as speech.
+    Non-finite samples (a NaN/inf model glitch) are ignored when locating
+    speech, so they neither crash the trim nor set the level; a clip with no
+    finite speech is reported as ``None`` and left whole for the
+    generation integrity guard.
+    """
+    envelope = audio_tensor.abs()
+    envelope = torch.where(torch.isfinite(envelope), envelope, torch.zeros_like(envelope))
+    if envelope.ndim > 1:
+        envelope = envelope.amax(dim=tuple(range(envelope.ndim - 1)))
+    peak = float(envelope.max())
+    if not math.isfinite(peak) or peak <= 10 ** (_DEAD_RENDER_DB / 20):
+        return None
+    peak_db = 20 * math.log10(peak)
+    floor_db = min(max(peak_db - _SPEECH_BELOW_PEAK_DB, _SPEECH_FLOOR_MIN_DB), _SPEECH_FLOOR_MAX_DB)
+    voiced = torch.nonzero(envelope > 10 ** (floor_db / 20))
+    if voiced.numel() == 0:
+        return None
+    return int(voiced[0].item()), int(voiced[-1].item())
+
+
+def edge_silence_samples(audio_tensor: torch.Tensor) -> tuple[int, int]:
+    """Samples of silence before the first and after the last speech sample.
+
+    Uses the same speech floor as the trims, so after ``trim_speech_padding``
+    this is the lead-in and tail it kept. ``(0, 0)`` for a dead render.
+    """
+    if audio_tensor.numel() == 0:
+        return 0, 0
+    span = _voiced_span(audio_tensor)
+    if span is None:
+        return 0, 0
+    return span[0], audio_tensor.shape[-1] - 1 - span[1]
+
+
 def trim_trailing_silence(
     audio_tensor: torch.Tensor,
     sample_rate: int,
@@ -201,14 +257,15 @@ def trim_trailing_silence(
     natural tail of ``keep_tail_s`` seconds after the last voiced sample.
 
     Amplitude-based SILENCE trim only — no content analysis of any kind.
-    Uses the same -50 dBFS silence floor as :func:`normalize_audio`: the last
-    sample above that floor marks the end of speech, and everything more than
-    ``keep_tail_s`` past it is dropped.
+    The end of speech is the last sample above the clip-relative speech floor
+    (see :func:`_voiced_span`), so quiet word endings count as speech (#4711);
+    everything more than ``keep_tail_s`` past it is dropped.
 
     Guaranteed no-op cases (input returned as-is, same object):
       • the trailing quiet span is already ≤ ``keep_tail_s`` (clean output);
-      • the entire clip sits below the floor (dead render — downstream
-        dead-render guards own that case, we must not shrink their evidence);
+      • the entire clip sits below -50 dBFS, or has no finite speech at all
+        (dead/invalid render — downstream guards own that case, we must not
+        shrink their evidence);
       • empty input.
 
     Accepts ``(n,)`` or ``(channels, n)`` tensors; the returned tensor keeps
@@ -216,51 +273,54 @@ def trim_trailing_silence(
     """
     if audio_tensor.numel() == 0:
         return audio_tensor
-    # -50 dBFS ≈ 0.00316 linear — matches normalize_audio's silence floor.
-    floor = 10 ** (-50.0 / 20.0)
-    envelope = torch.abs(audio_tensor)
-    if envelope.ndim > 1:
-        envelope = envelope.amax(dim=tuple(range(envelope.ndim - 1)))
-    voiced = torch.nonzero(envelope > floor)
-    if voiced.numel() == 0:
+    span = _voiced_span(audio_tensor)
+    if span is None:
         return audio_tensor
-    last_voiced = int(voiced[-1].item())
-    end = last_voiced + 1 + int(keep_tail_s * sample_rate)
+    end = span[1] + 1 + int(keep_tail_s * sample_rate)
     if end >= audio_tensor.shape[-1]:
         return audio_tensor
     return audio_tensor[..., :end]
 
 
-
 def trim_speech_padding(audio_tensor: torch.Tensor, sample_rate: int) -> torch.Tensor:
-    """Remove generated edge silence before timing, retaining 50 ms of context.
+    """Remove generated edge silence before timing, keeping 50 ms of lead-in
+    and 150 ms of tail so the last word decays naturally (#4711).
 
     Never compress silence into the spoken slot or delete internal pauses.
     Silent/invalid outputs remain intact for the generation integrity guard.
     """
     if audio_tensor.numel() == 0 or sample_rate <= 0:
         return audio_tensor
-    envelope = audio_tensor.abs()
-    if envelope.ndim > 1:
-        envelope = envelope.amax(dim=tuple(range(envelope.ndim - 1)))
-    voiced = torch.nonzero(envelope > 10 ** (-50 / 20))
-    if voiced.numel() == 0:
+    span = _voiced_span(audio_tensor)
+    if span is None:
         return audio_tensor
-    margin = int(sample_rate * 0.05)
-    start = max(0, int(voiced[0].item()) - margin)
-    end = min(audio_tensor.shape[-1], int(voiced[-1].item()) + 1 + margin)
-    return _fade_out_tail(audio_tensor[..., start:end], sample_rate)
+    start = max(0, span[0] - int(sample_rate * _HEAD_MARGIN_S))
+    end = min(audio_tensor.shape[-1], span[1] + 1 + int(sample_rate * _TAIL_MARGIN_S))
+    return _fade_out_tail(audio_tensor[..., start:end], sample_rate, quiet_tail=end - span[1] - 1)
 
 
-def _fade_out_tail(audio_tensor: torch.Tensor, sample_rate: int, fade_ms: float = 25.0) -> torch.Tensor:
-    """Ease the last ``fade_ms`` to zero so a trimmed take never ends on a click (#4229).
+def _fade_out_tail(
+    audio_tensor: torch.Tensor,
+    sample_rate: int,
+    fade_ms: float = 25.0,
+    quiet_tail: int | None = None,
+    declick_ms: float = 5.0,
+) -> torch.Tensor:
+    """Ease the end to zero so a trimmed take never ends on a click (#4229).
 
     Edge trimming leaves the final sample wherever the decay happened to be,
     and some engines stop mid-tail; the step to silence reads as a sharp
-    cut-off. The length is unchanged. A tail already below -60 dBFS is left
-    as is. Never touches the head.
+    cut-off. The fade covers at most ``fade_ms`` of the ``quiet_tail``
+    samples already below the speech floor, so it never lands on a word
+    (#4711). A take that ends on speech (engine stopped mid-word) only gets a
+    ``declick_ms`` ramp. The length is unchanged. A tail already below
+    -60 dBFS is left as is. Never touches the head.
     """
-    n = min(int(sample_rate * fade_ms / 1000), audio_tensor.shape[-1])
+    n = int(sample_rate * fade_ms / 1000)
+    if quiet_tail is not None:
+        n = min(n, quiet_tail)
+        n = max(n, int(sample_rate * declick_ms / 1000))
+    n = min(n, audio_tensor.shape[-1])
     if n < 2:
         return audio_tensor
     if float(audio_tensor[..., -1].abs().max()) <= 10 ** (-60 / 20):
