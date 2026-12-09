@@ -71,6 +71,12 @@ def _reference_transcript_required_detail() -> str:
     return REFERENCE_TRANSCRIPT_REQUIRED_MESSAGE
 
 
+def _compiled_inference_abandoned_detail() -> str:
+    from core.failure import COMPILED_INFERENCE_ABANDONED_MESSAGE
+
+    return COMPILED_INFERENCE_ABANDONED_MESSAGE
+
+
 def stream_failure(code: str, *, device: str | None = None) -> dict[str, object]:
     """Return stable stream metadata selected only from an internal code.
 
@@ -105,6 +111,13 @@ def stream_failure(code: str, *, device: str | None = None) -> dict[str, object]
             # ReferenceTranscriptRequiredError default) — #4223.
             "detail": _reference_transcript_required_detail(),
             "retryable": False,
+        },
+        "generation_occupied": {
+            "code": "generation_occupied",
+            # An abandoned render still holds the compile thread (#4705);
+            # retrying succeeds once it ends, or after a backend restart.
+            "detail": _compiled_inference_abandoned_detail(),
+            "retryable": True,
         },
         "generation_failed": {
             "code": "generation_failed",
@@ -247,6 +260,20 @@ def stream_generation_failure(error: BaseException | object) -> dict[str, object
     ``error`` (Constitution I). Never raises: a diagnosis failure must not
     replace the failure being diagnosed.
     """
+    try:
+        from core.failure import is_compiled_inference_abandoned
+
+        occupied = is_compiled_inference_abandoned(error)
+    except Exception:  # noqa: BLE001 — classification must never raise
+        occupied = False
+    if occupied:
+        # Not a failure of this request: an earlier, abandoned render still
+        # holds the model, so the owned wait/restart remedy replaces the
+        # "check the selected engine" floor (#4705).
+        payload = stream_failure("generation_occupied")
+        payload["error_class"] = type(error).__name__
+        payload["retry_after"] = 30
+        return payload
     payload = stream_failure("generation_failed")
     if isinstance(error, BaseException):
         # The exception's TYPE NAME, never its message. Two failures that both

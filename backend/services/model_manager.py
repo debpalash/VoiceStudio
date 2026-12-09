@@ -547,6 +547,45 @@ def report_generate_progress() -> None:
     )
 
 
+#: thread ident -> [seconds already spent queued inside the job, monotonic
+#: start of the current queued stretch or None]. Registered by a guarded pool
+#: job for its own thread and read by its waiter, which moves the execution
+#: deadline back by that much (#4705). A pool worker that hands its generate to
+#: the single compile thread and waits behind another render has not started
+#: computing; charging that wait to its budget reported healthy-but-queued jobs
+#: as wedged ("waiting on an internal lock").
+_EXECUTION_CLOCK_PAUSES: dict = {}
+
+
+def _execution_clock_paused_s(ident, now: float) -> float:
+    entry = _EXECUTION_CLOCK_PAUSES.get(ident)
+    if not entry:
+        return 0.0
+    total, since = entry
+    return total + (now - since if since is not None else 0.0)
+
+
+class _ExecutionClockPause:
+    """Stop the current pool job's execution clock while it is only queued.
+
+    A no-op off the guarded pool. ``resume()`` is idempotent, so a caller can
+    resume as soon as its work starts and again in ``finally``.
+    """
+
+    def __init__(self) -> None:
+        self._entry = _EXECUTION_CLOCK_PAUSES.get(threading.get_ident())
+        if self._entry is not None and self._entry[1] is None:
+            self._entry[1] = time.monotonic()
+        else:
+            self._entry = None  # not a guarded job, or already paused by a caller
+
+    def resume(self) -> None:
+        entry, self._entry = self._entry, None
+        if entry is not None and entry[1] is not None:
+            entry[0] += time.monotonic() - entry[1]
+            entry[1] = None
+
+
 class GpuJobTimeoutError(TimeoutError):
     """A GPU-pool job **that actually started executing** overran its bound.
 
@@ -886,6 +925,7 @@ async def run_on_gpu_pool_guarded(fn, *, what: str = "GPU job",
         # execution clock may start. call_soon_threadsafe is the only
         # loop-safe way to touch an asyncio primitive from a pool thread.
         _ident_box["ident"] = threading.get_ident()
+        _EXECUTION_CLOCK_PAUSES[threading.get_ident()] = [0.0, None]
         try:
             loop.call_soon_threadsafe(started.set)
         except RuntimeError:
@@ -897,6 +937,7 @@ async def run_on_gpu_pool_guarded(fn, *, what: str = "GPU job",
             # Idents are reused by the OS; a stale heartbeat under this ident
             # must not vouch for some future job on the same thread.
             _MODEL_LOAD_ACTIVITY.pop(threading.get_ident(), None)
+            _EXECUTION_CLOCK_PAUSES.pop(threading.get_ident(), None)
             with _abandon_lock:
                 _abandon_state["finished"] = True
                 abandoned = _abandon_state["requested"]
@@ -983,8 +1024,18 @@ async def run_on_gpu_pool_guarded(fn, *, what: str = "GPU job",
     try:
         while True:
             _now = time.monotonic()
-            if _now < _soft_deadline:
-                _slice = min(_soft_deadline - _now, 5.0)
+            # Time the job spent queued INSIDE its worker (behind the single
+            # compile thread, #4705) is not execution: move both deadlines
+            # back by it. Capped at the queue budget so a queue that never
+            # drains still ends.
+            _queued = min(
+                _execution_clock_paused_s(_ident_box.get("ident"), _now),
+                queue_timeout,
+            )
+            _soft = _soft_deadline + _queued
+            _hard = _hard_deadline + _queued
+            if _now < _soft:
+                _slice = min(_soft - _now, 5.0)
             else:
                 # Soft budget exhausted. Keep waiting ONLY on the strength of a
                 # fresh heartbeat from this job's worker thread — a model-load
@@ -995,7 +1046,7 @@ async def run_on_gpu_pool_guarded(fn, *, what: str = "GPU job",
                 _last, _grace = _beat if _beat else (None, 0.0)
                 if (_last is None
                         or _now - _last > _grace
-                        or _now >= _hard_deadline):
+                        or _now >= _hard):
                     # A worker clears its heartbeat before the asyncio wrapper
                     # receives its result. Prefer completed work over a timeout
                     # snapshot taken just before that completion.
@@ -1015,7 +1066,7 @@ async def run_on_gpu_pool_guarded(fn, *, what: str = "GPU job",
                 # cap), not a fixed 5s — a fixed slice overshoots both.
                 _slice = max(0.05, min(
                     (_last + _grace) - _now,
-                    _hard_deadline - _now,
+                    _hard - _now,
                     5.0,
                 ))
             _done, _ = await asyncio.wait({fut}, timeout=_slice)
@@ -1053,7 +1104,11 @@ async def run_on_gpu_pool_guarded(fn, *, what: str = "GPU job",
                                  _log_safe(what))
         raise GpuJobTimeoutError(
             _timeout_guidance(
-                what, timeout, min_vram_gb, wedged=_stack_shows_a_wedge(stacks),
+                what, timeout, min_vram_gb,
+                # A worker waiting on its OWN running render on the compile
+                # thread was computing, not wedged (#4705).
+                wedged=(_stack_shows_a_wedge(stacks)
+                        and _ident_box.get("ident") not in _COMPILE_THREAD_DELEGATES),
             )
         ) from timeout_exc
 
@@ -2110,9 +2165,110 @@ def _install_compile_thread_affinity(_model) -> None:
     def _generate_on_compile_thread(*args, **kwargs):
         if threading.get_ident() == _compiled_inference_thread_ident:
             return inner_generate(*args, **kwargs)
-        return executor.submit(inner_generate, *args, **kwargs).result()
+        return _run_on_compile_thread(executor, inner_generate, args, kwargs)
 
     _model.generate = _generate_on_compile_thread
+
+
+class CompiledInferenceAbandoned(RuntimeError):
+    """A generate given up on at its budget still occupies the compile thread
+    (#4705).
+
+    Every generate on a compiled (or FlashInfer) model runs on ONE dedicated
+    thread. Abandoning a job stops the wait, not the native call, so the
+    thread stays busy until that render ends on its own. Before this, each
+    later generate queued behind it, used up its own budget without
+    starting, and was reported as a lock wedge ("abandoned after 300s
+    without doing any work") until the backend was restarted.
+    """
+
+
+#: The compile-thread future of a generate whose caller abandoned it while it
+#: was running; cleared by its own done-callback when the render finally ends.
+_compiled_abandoned_future: "Future | None" = None
+_compiled_abandoned_lock = threading.Lock()
+_COMPILE_WAIT_SLICE_S = 0.05
+#: pool-thread ident -> the compile-thread future it is waiting on WHILE that
+#: future runs. Its own stack is parked in a wait, but the work is running on
+#: the compile thread, so a timeout must not be reported as a lock wedge.
+_COMPILE_THREAD_DELEGATES: dict = {}
+
+
+def _compile_thread_abandoned() -> bool:
+    fut = _compiled_abandoned_future
+    return fut is not None and not fut.done()
+
+
+def _compile_thread_abandoned_error() -> CompiledInferenceAbandoned:
+    from core.failure import COMPILED_INFERENCE_ABANDONED_MESSAGE
+
+    return CompiledInferenceAbandoned(COMPILED_INFERENCE_ABANDONED_MESSAGE)
+
+
+def _mark_compile_thread_abandoned(cf: Future) -> None:
+    global _compiled_abandoned_future
+    with _compiled_abandoned_lock:
+        # A render that already ended holds nothing. Publishing it anyway could
+        # replace a NEWER abandoned render's marker, and its own done-callback
+        # would then clear that marker while the newer render still runs.
+        if cf.done():
+            return
+        _compiled_abandoned_future = cf
+
+    def _clear(done: Future) -> None:
+        global _compiled_abandoned_future
+        with _compiled_abandoned_lock:
+            if _compiled_abandoned_future is done:
+                _compiled_abandoned_future = None
+        logger.info("The abandoned generation on the compile thread has "
+                    "finished; generation is available again (#4705).")
+
+    cf.add_done_callback(_clear)  # runs at once if it already finished
+
+
+def _run_on_compile_thread(executor, fn, args, kwargs):
+    """Hop ``fn`` to the compile thread, without inheriting an abandoned job.
+
+    * Refuses at once while an abandoned generate still holds the thread.
+    * While queued behind another render, the calling pool job's execution
+      clock is paused, so a healthy queue is not charged as a wedge.
+    * A job whose caller gives up while it is queued leaves the queue; one
+      that is already running marks the thread as held by an abandoned job,
+      then keeps waiting exactly as before so its inputs stay alive.
+    """
+    if _compile_thread_abandoned():
+        raise _compile_thread_abandoned_error()
+    from concurrent.futures import wait as _wait_futures
+    from services.inference_cancellation import current_cancellation
+
+    cancellation = current_cancellation()
+    me = threading.get_ident()
+    cf = executor.submit(fn, *args, **kwargs)
+    pause = _ExecutionClockPause()
+    try:
+        while True:
+            done, _ = _wait_futures([cf], timeout=_COMPILE_WAIT_SLICE_S)
+            if done:
+                break
+            if cf.running():
+                pause.resume()
+                _COMPILE_THREAD_DELEGATES[me] = cf
+                if cancellation is not None and cancellation.cancelled.is_set():
+                    _mark_compile_thread_abandoned(cf)
+                    break
+                continue
+            # Still queued behind another render.
+            if _compile_thread_abandoned() and cf.cancel():
+                raise _compile_thread_abandoned_error()
+            if (cancellation is not None and cancellation.cancelled.is_set()
+                    and cf.cancel()):
+                raise RuntimeError("Inference request was cancelled before execution")
+    finally:
+        pause.resume()
+    try:
+        return cf.result()
+    finally:
+        _COMPILE_THREAD_DELEGATES.pop(me, None)
 
 
 def _set_loading(sub_stage: str, detail: str = "", error: str | None = None, progress: float | None = None):
