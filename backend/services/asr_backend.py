@@ -599,6 +599,37 @@ def _sever_ct2_pipeline(obj) -> None:
             pass
 
 
+def _leased(fn):
+    """Run a transcribe method under the instance's lease, keeping its signature.
+
+    Applied to every ``ASRBackend`` subclass's ``transcribe`` automatically, so
+    an engine cannot opt out by forgetting a decorator (#4672).
+    """
+    if getattr(fn, "_asr_leased", False):
+        return fn
+
+    @functools.wraps(fn)
+    def wrapper(self, *args, **kwargs):
+        with ASRBackend._lease_lock:
+            self._lease_active += 1
+        try:
+            return fn(self, *args, **kwargs)
+        finally:
+            with ASRBackend._lease_lock:
+                self._lease_active -= 1
+                run = self._lease_active == 0 and self._lease_unload_pending
+                if run:
+                    self._lease_unload_pending = False
+            if run:
+                try:
+                    self.unload()
+                except Exception:  # noqa: BLE001 — cleanup must not fail the request
+                    logger.warning("deferred ASR unload failed", exc_info=True)
+
+    wrapper._asr_leased = True
+    return wrapper
+
+
 class ASRBackend(ABC):
     id: str = "base"
     display_name: str = "Base ASR"
@@ -665,6 +696,28 @@ class ASRBackend(ABC):
     def unload(self) -> None:
         """Release the model from memory."""
         pass
+
+    # Defer a destructive unload until the last running request is done
+    # (#4672). A shared instance (warm transcription, dictation) can be
+    # released by the idle worker or a make-room pass while another thread is
+    # mid-decode; clearing the model then would fail that request.
+    _lease_lock = threading.Lock()
+    _lease_active = 0
+    _lease_unload_pending = False
+
+    def __init_subclass__(cls, **kwargs):
+        super().__init_subclass__(**kwargs)
+        fn = cls.__dict__.get("transcribe")
+        if fn is not None and not getattr(fn, "__isabstractmethod__", False):
+            cls.transcribe = _leased(fn)
+
+    def unload_when_idle(self) -> None:
+        """Unload now, or once the requests running on this instance finish."""
+        with ASRBackend._lease_lock:
+            if self._lease_active:
+                self._lease_unload_pending = True
+                return
+        self.unload()
 
 
 # ── WhisperX (cross-platform default — forced-alignment word timing) ────────
@@ -893,51 +946,9 @@ def forced_align(segments: list, audio, language_code: str, device: str | None =
     return segments
 
 
-class _TranscribeLease:
-    """Defer a destructive unload until the last running request is done (#4672).
-
-    The idle release can fire while a request is mid-decode; clearing the model
-    then would fail it. ``unload()`` on a leased instance only marks it, and the
-    last request to finish performs it.
-    """
-
-    _lease_lock = threading.Lock()
-    _lease_active = 0
-    _lease_unload_pending = False
-
-    def unload_when_idle(self) -> None:
-        with _TranscribeLease._lease_lock:
-            if self._lease_active:
-                self._lease_unload_pending = True
-                return
-        self.unload()
 
 
-def _leased(fn):
-    """Run a transcribe method under the instance's lease, keeping its signature."""
-
-    @functools.wraps(fn)
-    def wrapper(self, *args, **kwargs):
-        with _TranscribeLease._lease_lock:
-            self._lease_active += 1
-        try:
-            return fn(self, *args, **kwargs)
-        finally:
-            with _TranscribeLease._lease_lock:
-                self._lease_active -= 1
-                run = self._lease_active == 0 and self._lease_unload_pending
-                if run:
-                    self._lease_unload_pending = False
-            if run:
-                try:
-                    self.unload()
-                except Exception:  # noqa: BLE001 — cleanup must not fail the request
-                    logger.warning("deferred ASR unload failed", exc_info=True)
-
-    return wrapper
-
-
-class WhisperXBackend(_TranscribeLease, ASRBackend):
+class WhisperXBackend(ASRBackend):
     id = "whisperx"
     display_name = "WhisperX (faster-whisper + wav2vec2 forced alignment)"
     # Windows HIP heavy pipelines remain gated pending MIOpen validation.
@@ -1339,7 +1350,6 @@ class WhisperXBackend(_TranscribeLease, ASRBackend):
     def supports_translation(self) -> bool:
         return whisper_checkpoint_translates(self._model_name)
 
-    @_leased
     def transcribe(self, audio_path: str, *, word_timestamps: bool = True,
                    language: str | None = None, task: str = "transcribe") -> dict:
         self._ensure_asr()
@@ -1414,7 +1424,7 @@ class WhisperXBackend(_TranscribeLease, ASRBackend):
 # ── Faster-Whisper (cross-platform fallback) ────────────────────────────────
 
 
-class FasterWhisperBackend(_TranscribeLease, ASRBackend):
+class FasterWhisperBackend(ASRBackend):
     id = "faster-whisper"
     display_name = "Faster-Whisper (CTranslate2 — Linux/Windows/macOS)"
     # ROCm is admitted dynamically only for the checked Windows HIP binary.
@@ -1583,7 +1593,6 @@ class FasterWhisperBackend(_TranscribeLease, ASRBackend):
     def supports_translation(self) -> bool:
         return whisper_checkpoint_translates(self._model_name)
 
-    @_leased
     def transcribe(self, audio_path: str, *, word_timestamps: bool = True,
                    language: str | None = None, initial_prompt: str | None = None,
                    temperature: float | None = None,
@@ -3924,6 +3933,11 @@ def release_transcription_backend(idle_s: float = 0.0, *, now: float | None = No
     return True
 
 
+def _unload_when_idle(backend) -> None:
+    """Deferred unload for any backend; one without the lease unloads now."""
+    (getattr(backend, "unload_when_idle", None) or backend.unload)()
+
+
 def _release_shared_transcription_state(released: ASRBackend) -> None:
     """Free what dropping a warm instance cannot reach (#4573).
 
@@ -3942,12 +3956,12 @@ def _release_shared_transcription_state(released: ASRBackend) -> None:
             with _capture_backend_lock:
                 capture = _capture_backend
             if not isinstance(capture, MLXWhisperBackend):
-                released.unload()
+                _unload_when_idle(released)
         else:
             # CTranslate2 (WhisperX / faster-whisper) keeps its weights outside
             # torch's allocator and only returns them when the model object is
             # freed. Merely dropping the instance left them resident (#4672).
-            (getattr(released, "unload_when_idle", None) or released.unload)()
+            _unload_when_idle(released)
     except Exception:  # noqa: BLE001 — a failed release must not fail the caller
         logger.warning("releasing transcription state failed", exc_info=True)
 
@@ -4417,7 +4431,9 @@ def release_idle_capture_backend(idle_s: float, *, now: float | None = None) -> 
             return False
         backend, _capture_backend, _capture_backend_key = _capture_backend, None, None
     try:
-        backend.unload()
+        # A file transcription on the dictation model holds no session lease,
+        # so the unload waits for any decode still running on it.
+        _unload_when_idle(backend)
     except Exception:  # noqa: BLE001 — a stuck unload must not kill idle_worker
         logger.warning("capture ASR unload failed", exc_info=True)
     logger.info(
