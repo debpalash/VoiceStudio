@@ -190,6 +190,28 @@ if (DISTRIBUTION_TARGET === 'mac-app-store') {
       new RegExp(`<key>${key.replaceAll('.', '\\.')}</key>\\s*<true\\s*/>`),
     );
   }
+  // The signed identity must match the store record and provisioning profile.
+  const masIdentity = JSON.parse(readFileSync(resolve(root, '../store/metadata.json'), 'utf8'))
+    .identity.macAppStore;
+  assert.match(masIdentity.teamId, /^[A-Z0-9]{10}$/, 'MAS team ID is recorded');
+  const appIdentifier = `${masIdentity.teamId}.${masIdentity.applicationId}`;
+  const escaped = (value) => value.replaceAll('.', '\\.');
+  const plistString = (key) =>
+    appEntitlements.match(
+      new RegExp(`<key>${escaped(key)}</key>\\s*<string>([^<]+)</string>`),
+    )?.[1];
+  assert.equal(plistString('com.apple.application-identifier'), appIdentifier);
+  assert.equal(plistString('com.apple.developer.team-identifier'), masIdentity.teamId);
+  assert.match(
+    appEntitlements,
+    new RegExp(
+      `<key>com\\.apple\\.security\\.application-groups</key>\\s*<array>\\s*<string>${escaped(appIdentifier)}</string>`,
+    ),
+    'Electron MAS IPC needs the team-prefixed application group',
+  );
+  assert.equal(config.appId, masIdentity.applicationId);
+  assert.equal(config.mac.extendInfo.ElectronTeamID, masIdentity.teamId);
+  assert.equal(config.mac.extendInfo.ITSAppUsesNonExemptEncryption, false);
   const inheritedEntitlements = readFileSync(resolve(root, config.mas.entitlementsInherit), 'utf8');
   for (const key of ['com.apple.security.app-sandbox', 'com.apple.security.inherit']) {
     assert.match(

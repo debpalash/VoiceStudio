@@ -5,10 +5,18 @@ progress. App Store distribution remains blocked; no package has been submitted.
 
 App Store Connect: [VoiceStudio Pro for Mac](https://appstoreconnect.apple.com/apps/6829361961/distribution/macos/version/inflight).
 
-Bundle identifier: `sh.voicestudio.pro`, recorded in
+Bundle identifier: `sh.voicestudio.pro` (team `CR8M2NTH2K`), recorded in
 `store/metadata.json` → `identity.macAppStore`. Only MAS packages use this
 identifier; other distribution targets retain `com.voicestudio.desktop`.
 Provisioning profiles must authorize the MAS identifier.
+
+The MAS signature carries `com.apple.application-identifier`
+(`CR8M2NTH2K.sh.voicestudio.pro`), `com.apple.developer.team-identifier` and
+the team-prefixed `com.apple.security.application-groups` entry Electron's
+sandboxed IPC needs; the MAS Info.plist adds `ElectronTeamID` and
+`ITSAppUsesNonExemptEncryption = false` (HTTPS and OS cryptography only).
+`electron/tests/packaging-contract.mjs` keeps all of them equal to the store
+metadata, so a team or bundle change fails before signing.
 
 The manual `mac-app-store.yml` workflow prepares private, signed MAS packages
 for arm64 and x64. It has read-only repository permissions, never uploads to App
@@ -136,7 +144,11 @@ Native signing refreshes only the affected hashes before sealing the app.
 ## Owner actions
 
 Before a private build, the owner provides repository secrets for the App Store
-application certificate, installer certificate and provisioning profile:
+application certificate, installer certificate and provisioning profile. They
+were provisioned on 2026-12-10 (Mac App Distribution and Mac Installer
+Distribution certificates, App Store profile "VoiceStudio Pro Mac App Store
+2026-12"); all three expire on 2027-12-09/10 and must be renewed, and the
+secrets replaced, before then:
 
 - `ELECTRON_MAC_APP_STORE_CSC_LINK`
 - `ELECTRON_MAC_APP_STORE_CSC_KEY_PASSWORD`
