@@ -1838,7 +1838,7 @@ class MLXWhisperBackend(ASRBackend):
 # ── PyTorch Whisper fallback (CUDA / CPU via pipeline) ─────────────────────
 
 
-class PyTorchWhisperBackend(ASRBackend):
+class PyTorchWhisperBackend(_TranscribeLease, ASRBackend):
     gpu_self_test_policy = "forceable"  # _pick_device uses get_best_device()
     id = "pytorch-whisper"
     display_name = "PyTorch Whisper (CUDA / CPU via transformers pipeline)"
@@ -1996,7 +1996,9 @@ class PyTorchWhisperBackend(ASRBackend):
         The inherited no-op kept the weights resident, so releasing an
         ephemeral reference recognizer freed nothing before the next one or the
         TTS model loaded (#4740 review). A pipeline borrowed from the TTS model
-        is left alone. The next transcription rebuilds lazily.
+        is left alone. The next transcription rebuilds lazily. The idle release
+        goes through ``unload_when_idle`` (the transcribe lease), so a running
+        request keeps its pipeline until it finishes.
         """
         if not getattr(self, "_owns_pipe", True):
             return
@@ -2233,6 +2235,7 @@ class PyTorchWhisperBackend(ASRBackend):
         loaded = getattr(getattr(self._pipe, "model", None), "name_or_path", None)
         return whisper_checkpoint_translates(loaded or self._resolved_model_name())
 
+    @_leased
     def transcribe(self, audio_path: str, *, word_timestamps: bool = True,
                    language: str | None = None, task: str = "transcribe") -> dict:
         """Decode audio and normalize PyTorch Whisper output with safe generation options."""

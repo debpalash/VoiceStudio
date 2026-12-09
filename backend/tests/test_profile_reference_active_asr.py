@@ -141,3 +141,40 @@ def test_failed_reference_recognizer_is_released_before_the_next(monkeypatch, tm
 
     assert text == "hello"
     assert order[:3] == [("transcribe", "selected"), ("unload", "selected"), ("transcribe", "dictation")]
+
+
+def test_idle_release_waits_for_a_running_pytorch_whisper_request(monkeypatch, tmp_path):
+    import threading
+
+    monkeypatch.setattr(
+        __import__("services.model_manager", fromlist=["x"]), "release_device_cache",
+        lambda **_kwargs: None,
+    )
+    started, finish = threading.Event(), threading.Event()
+    seen = {}
+
+    class _Pipe:
+        device = "cpu"
+
+    backend = ab.PyTorchWhisperBackend()
+    backend._pipe = _Pipe()
+    monkeypatch.setattr(backend, "_ensure_pipe", lambda: None)
+
+    def fake_body(self, *_args, **_kwargs):
+        started.set()
+        finish.wait(5)
+        seen["pipe"] = self._pipe
+        return {"text": "ok"}
+
+    leased = ab._leased(fake_body)
+    worker = threading.Thread(target=lambda: leased(backend, str(tmp_path / "r.wav")))
+    worker.start()
+    assert started.wait(5)
+    backend.unload_when_idle()  # the idle timer fires mid-request
+    assert backend._pipe is not None
+    finish.set()
+    worker.join(5)
+
+    assert isinstance(seen["pipe"], _Pipe)
+    assert backend._pipe is None  # the deferred unload ran once the request ended
+    assert isinstance(ab.PyTorchWhisperBackend.transcribe.__wrapped__, type(fake_body))
