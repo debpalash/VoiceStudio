@@ -231,3 +231,49 @@ def test_uv_cache_dir_matches_uv_defaults(monkeypatch, tmp_path):
         assert si._uv_cache_dir({"LOCALAPPDATA": str(tmp_path)}) == tmp_path / "uv" / "cache"
     else:
         assert si._uv_cache_dir({"XDG_CACHE_HOME": str(tmp_path)}) == tmp_path / "uv"
+
+
+def test_output_that_resumes_as_the_stall_check_fires_is_not_killed(fake_uv, monkeypatch, tmp_path):
+    """Output landing between the freshness check and the kill cancels the kill (#4714 review).
+
+    The line is injected from inside the poll, after the freshness check has
+    passed and once the window has elapsed, exactly where the drain thread
+    could record it. The kill must wait for a fresh silent window."""
+    real_open_by = si._uv_temp_entries_open_by
+    watch = si._UvStallWatch(fake_uv.cache)
+    resumed = threading.Event()
+    first_poll: list[float] = []
+    polls_after_resume = 0
+    killed_after_polls: list[int] = []
+
+    def open_by(pid, cache_dir):
+        nonlocal polls_after_resume
+        owned = real_open_by(pid, cache_dir)
+        if resumed.is_set():
+            polls_after_resume += 1
+        elif owned:
+            if not first_poll:
+                first_poll.append(time.monotonic())
+            if time.monotonic() - first_poll[0] >= si._UV_STALL_WINDOW_S:
+                watch.observe("Resolved 12 packages")
+                resumed.set()
+        return owned
+
+    real_kill = si._kill_tree
+
+    def kill(proc):
+        killed_after_polls.append(polls_after_resume)
+        real_kill(proc)
+
+    monkeypatch.setattr(si, "_uv_temp_entries_open_by", open_by)
+    monkeypatch.setattr(si, "_kill_tree", kill)
+    script = tmp_path / "fake_uv.py"
+    script.write_text(FAKE_UV, encoding="utf-8")
+    env = dict(os.environ, FAKE_UV_MODE="stall", FAKE_UV_RUNS=str(tmp_path / "runs.jsonl"),
+               UV_CACHE_DIR=str(fake_uv.cache))
+    job = si._new_job("voxcpm2")
+    rc = si._run_logged(job, [sys.executable, str(script)], timeout=30, env=env, stall_watch=watch)
+    assert resumed.is_set()
+    # Still stalled afterwards, so it is killed — but only after a new window.
+    assert rc == si._RC_STALLED
+    assert killed_after_polls and killed_after_polls[0] >= 1
