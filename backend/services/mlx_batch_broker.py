@@ -279,12 +279,14 @@ class MLXBatchBroker:
         """Remove ``item`` from the pending bundles (not from the worker's carry)."""
         q = self._q
         with q.mutex:
-            for bundle in list(q.queue):
+            for j, bundle in enumerate(q.queue):
                 for i, other in enumerate(bundle):
                     if other is item:
                         del bundle[i]
                         if not bundle:
-                            q.queue.remove(bundle)
+                            # By position: list equality would match any
+                            # other empty bundle, not this one.
+                            del q.queue[j]
                         return
 
     def _discard(self, item: _Item) -> None:

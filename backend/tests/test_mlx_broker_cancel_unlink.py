@@ -66,6 +66,26 @@ def test_cancel_inside_a_shared_bundle_keeps_the_others():
         broker.shutdown()
 
 
+def test_emptied_bundle_is_removed_by_identity_not_equality():
+    broker, gate, ran, discarded, running = _busy_broker(max_queue=8)
+    try:
+        broker._q.put([])  # an unrelated empty bundle ahead in the queue
+        keep = broker.submit_many(["keep"], [None])[0]
+        dead = broker.submit("dead")
+        assert dead.cancel()
+        with broker._q.mutex:
+            remaining = [list(b) for b in broker._q.queue]
+        assert remaining[0] == [] and [i.payload for i in remaining[1]] == ["keep"]
+        assert len(remaining) == 2  # only the emptied bundle left the queue
+        with broker._q.mutex:
+            broker._q.queue.popleft()  # drop the synthetic empty bundle
+        gate.set()
+        assert keep.result(5) == "keep"
+    finally:
+        gate.set()
+        broker.shutdown()
+
+
 def test_discard_runs_exactly_once_when_cancel_races_the_drain():
     broker, gate, ran, discarded, running = _busy_broker(max_queue=128)
     try:
