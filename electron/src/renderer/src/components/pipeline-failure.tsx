@@ -8,7 +8,7 @@ import type { PublicFailure } from '@/lib/api/failure';
 import { classifyFailure, looksLikeHtml } from '@/lib/api/failure-cause';
 import { cn } from '@/lib/utils';
 import { ExternalLink } from './external-link';
-import { FailureAction } from './failure-action';
+import { AcceptLicenceButton, FailureAction } from './failure-action';
 import { Button } from './ui/button';
 
 const GATEWAY_STATUSES = [502, 503, 504, 520, 521, 522, 523, 524, 525, 526, 527, 530];
@@ -91,6 +91,9 @@ export function PipelineFailure({
   const fixes = cause ? [1, 2].map((n) => t(`failureCause.${cause}.fix${n}`)) : [];
   const rawDetail = (topic || cause) && rawText !== title ? rawText : '';
   const hint = topic ? undefined : visibleFailure?.hint;
+  // Every surface shows the licence-required failure as this exact catalogue
+  // text (lib/api/client.ts), so it is recognised the same way everywhere.
+  const licence = rawText === t('modelLicense.requiredError');
   return (
     <div
       role="alert"
@@ -118,6 +121,7 @@ export function PipelineFailure({
           {hint && <p className="mt-1 text-xs leading-5 text-muted-foreground">{hint}</p>}
         </div>
         {action}
+        {licence && <AcceptLicenceButton />}
         <FailureAction topic={topic} />
         {onDismiss && (
           <Button

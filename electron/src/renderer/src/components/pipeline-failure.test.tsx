@@ -215,3 +215,37 @@ describe('diagnosed failure classes', () => {
     expect(screen.queryByRole('button', { name: /failureAction/ })).not.toBeInTheDocument();
   });
 });
+
+describe('licence-required failure (#4729)', () => {
+  const required = {
+    detail: {
+      code: 'model_licence_required',
+      models: [
+        {
+          repo_id: 'org/gated',
+          license: 'cc-by-nc-4.0',
+          category: 'noncommercial',
+          fingerprint: 'f1',
+        },
+      ],
+    },
+  };
+
+  it('reopens the licence dialog the user closed', async () => {
+    const { announceModelLicenceRequired, MODEL_LICENCE_REQUIRED_EVENT } =
+      await import('@/features/settings/model-license-contract');
+    announceModelLicenceRequired(required);
+    const opened = vi.fn();
+    window.addEventListener(MODEL_LICENCE_REQUIRED_EVENT, opened);
+    render(<PipelineFailure fallback="modelLicense.requiredError" onDismiss={vi.fn()} />);
+    fireEvent.click(screen.getByRole('button', { name: /modelLicense.accept/ }));
+    window.removeEventListener(MODEL_LICENCE_REQUIRED_EVENT, opened);
+    expect(opened).toHaveBeenCalledOnce();
+    expect((opened.mock.calls[0][0] as CustomEvent).detail[0].repo_id).toBe('org/gated');
+  });
+
+  it('offers no licence action for other failures', () => {
+    render(<PipelineFailure fallback="Something else broke" />);
+    expect(screen.queryByRole('button', { name: /modelLicense.accept/ })).toBeNull();
+  });
+});

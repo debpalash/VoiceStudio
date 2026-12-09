@@ -111,9 +111,25 @@ export function modelLicenceRequirements(payload: unknown): ModelLicenceRequirem
 export function announceModelLicenceRequired(payload: unknown): boolean {
   const licence = modelLicenceRequirements(payload);
   if (!licence) return false;
+  lastRequired = licence;
+  openLicenceDialog(licence);
+  return true;
+}
+
+// The dialog opens once per failure. A user who closed it still sees the
+// licence error on the page, so that error offers the dialog again (#4729).
+let lastRequired: ModelLicenceRequirement[] | null = null;
+
+function openLicenceDialog(licence: ModelLicenceRequirement[]): void {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent(MODEL_LICENCE_REQUIRED_EVENT, { detail: licence }));
   }
+}
+
+/** Reopen the dialog for the last licence-required failure; false when none is known. */
+export function reopenModelLicenceDialog(): boolean {
+  if (!lastRequired) return false;
+  openLicenceDialog(lastRequired);
   return true;
 }
 
