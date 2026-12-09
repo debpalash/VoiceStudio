@@ -653,7 +653,8 @@ _ORDINAL_RE = re.compile(r"(?<![\w.,:/$%+-])(\d{1,4})(st|nd|rd|th)(?![\w:/%+-])(
 # left alone, while a hyphen before another currency amount is a range
 # ("$5 million-$10 million"), whose second amount is read too. A range that
 # shares one scale ("$5-10 million") is left as written.
-_SOFT_GAP = r"(?:[ \u00a0\u202f]|\n(?=[a-z]))"
+# The safety filter turns a CR into a space, so a CRLF wrap arrives as " \n".
+_SOFT_GAP = r"(?:[ \u00a0\u202f]?\n[ \u00a0\u202f]?(?=[a-z])|[ \u00a0\u202f])"
 # Not after a word, digit or sign; a hyphen counts only after a word or digit
 # (a range), never as a leading minus ("-$5").
 _AMOUNT_START = r"(?<![\w.,:/$%+])(?<!(?<!\w)-)"
