@@ -230,3 +230,55 @@ def test_group_does_not_run_when_the_broker_shut_down_before_it_started():
     with pytest.raises(RuntimeError, match="shut down"):
         fut.result(5)
     assert ran == []  # never reran (reloaded) the discarded engine
+
+
+def test_shutdown_before_a_group_starts_discards_its_items():
+    """Claimed items the closed broker never runs still get their discard hook
+    (their temp reference files would otherwise stay on disk)."""
+    from services.mlx_batch_broker import MLXBatchBroker
+
+    discarded: list = []
+    holder: dict = {}
+
+    class Hold:
+        def __enter__(self):
+            holder["b"].shutdown(wait=False)
+
+        def __exit__(self, *exc):
+            return False
+
+    broker = MLXBatchBroker(lambda p: list(p), max_batch=4, max_queue=8,
+                            hold=Hold, on_discard=discarded.append)
+    holder["b"] = broker
+    fut = broker.submit("late")
+    with pytest.raises(RuntimeError, match="shut down"):
+        fut.result(5)
+    assert _wait(lambda: discarded == ["late"])
+
+
+def test_shutdown_during_single_retries_discards_the_items_left():
+    from services.mlx_batch_broker import MLXBatchBroker
+
+    discarded: list = []
+    ran: list = []
+    holder: dict = {}
+    gate = threading.Event()
+
+    def run(payloads):
+        if len(payloads) > 1:
+            gate.wait(5)
+            holder["b"].shutdown(wait=False)  # engine retired mid-transaction
+            raise RuntimeError("model error")
+        ran.extend(payloads)
+        return list(payloads)
+
+    broker = MLXBatchBroker(run, max_batch=4, max_queue=8,
+                            on_discard=discarded.append)
+    holder["b"] = broker
+    futs = broker.submit_many(["a", "b"], [("k",), ("k",)])
+    gate.set()
+    for f in futs:
+        with pytest.raises(RuntimeError, match="shut down"):
+            f.result(5)
+    assert ran == []
+    assert _wait(lambda: sorted(discarded) == ["a", "b"])

@@ -409,13 +409,23 @@ class MLXBatchBroker:
                 # ended): never run, and so never reload, a discarded engine.
                 err = RuntimeError("broker shut down")
                 for it in group:
-                    it.future.set_exception(err)
+                    self._reject_closed(it, err)
                 return
             t0 = time.monotonic()
             self.batch_sizes.append(len(group))
             del self.batch_sizes[:-64]
             self._run_group_once(group)
         self._last_batch_s = max(0.2, time.monotonic() - t0)
+
+    def _reject_closed(self, it: _Item, err: BaseException) -> None:
+        """Fail a claimed item the closed broker will never run.
+
+        It has left ``_q`` and ``_carry``, so ``_fail_pending`` cannot see it:
+        run its discard hook here (e.g. delete its temp reference file).
+        """
+        it.future.set_exception(err)
+        if it.fn is None:
+            self._discard(it)
 
     def _run_group_once(self, group: list) -> None:
         try:
@@ -429,7 +439,7 @@ class MLXBatchBroker:
                 if self._closed:
                     # Shut down mid-transaction: never rerun (and so reload)
                     # a discarded engine; fail what is left instead.
-                    it.future.set_exception(RuntimeError("broker shut down"))
+                    self._reject_closed(it, RuntimeError("broker shut down"))
                     continue
                 try:
                     self._resolve([it], self._run_batch([it.payload]))
