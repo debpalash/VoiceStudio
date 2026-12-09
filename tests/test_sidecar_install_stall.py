@@ -236,13 +236,16 @@ def test_uv_cache_dir_matches_uv_defaults(monkeypatch, tmp_path):
 def test_output_that_resumes_as_the_stall_check_fires_is_not_killed(fake_uv, monkeypatch, tmp_path):
     """Output landing between the freshness check and the kill cancels the kill (#4714 review).
 
-    The line is injected from inside the poll, after the freshness check has
-    passed and once the window has elapsed, exactly where the drain thread
-    could record it. The kill must wait for a fresh silent window."""
+    With a zero-length window, every poll that finds the run quiet and owning
+    an in-flight entry goes on to kill, so the ordering is the runner's own
+    decision, not a timer's. The line is injected from inside that poll's
+    ownership check: after the freshness check passed, before the kill,
+    exactly where the drain thread could record it. The kill must wait for a
+    fresh silent window."""
+    monkeypatch.setattr(si, "_UV_STALL_WINDOW_S", 0.0)
     real_open_by = si._uv_temp_entries_open_by
     watch = si._UvStallWatch(fake_uv.cache)
     resumed = threading.Event()
-    first_poll: list[float] = []
     polls_after_resume = 0
     killed_after_polls: list[int] = []
 
@@ -252,11 +255,10 @@ def test_output_that_resumes_as_the_stall_check_fires_is_not_killed(fake_uv, mon
         if resumed.is_set():
             polls_after_resume += 1
         elif owned:
-            if not first_poll:
-                first_poll.append(time.monotonic())
-            if time.monotonic() - first_poll[0] >= si._UV_STALL_WINDOW_S:
-                watch.observe("Resolved 12 packages")
-                resumed.set()
+            # This poll already judged the run quiet; with ownership and no
+            # window left, the next step is the kill.
+            watch.observe("Resolved 12 packages")
+            resumed.set()
         return owned
 
     real_kill = si._kill_tree
