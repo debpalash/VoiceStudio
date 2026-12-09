@@ -801,8 +801,10 @@ async def _run_batch_pipeline_leased(job_id: str, job: dict, lease: voice_leases
                 ]
 
                 def _render_native_batch():
-                    if voice["seed"] is not None:
-                        torch.manual_seed(voice["seed"])
+                    # Same seeding as the per-segment path: re-seeds torch and
+                    # forwards the seed to engines that take one (MLX), so a
+                    # designed speaker stays fixed across batches (#3730).
+                    seed_kw = seed_engine_call(voice["seed"], backend)
                     generated = backend.generate_batch(
                         batch_texts,
                         language=target_lang,
@@ -815,6 +817,7 @@ async def _run_batch_pipeline_leased(job_id: str, job: dict, lease: voice_leases
                         speed=1.0,
                         denoise=True,
                         postprocess_output=_batch_postprocess,
+                        **seed_kw,
                     )
                     if len(generated) != len(batch_indices):
                         raise RuntimeError(
