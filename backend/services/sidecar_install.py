@@ -2562,6 +2562,14 @@ class _UvStallWatch:
             elif m := _UV_DOWNLOADED_RE.match(text):
                 self.downloading.pop(m.group(1), None)
 
+    def quiet_since(self, since: float) -> bool:
+        """True when a download is pending and no line arrived after *since*.
+
+        Read under the lock ``observe`` takes, so the decision to kill and the
+        drain thread's newest line are judged against the same state."""
+        with self.lock:
+            return self.last_line <= since and bool(self.downloading)
+
     def stalled_packages(self) -> list[str]:
         with self.lock:
             return [f"{name} ({size})" if size else name for name, size in self.downloading.items()]
@@ -2648,7 +2656,7 @@ def _run_logged(job: dict, argv: list[str], *, timeout: float,
         for name, n in current.items():
             window_growth[name] = window_growth.get(name, 0) + max(0, n - sizes.get(name, 0))
         sizes = current
-        if stall_watch.last_line > window_start or not stall_watch.downloading:
+        if not stall_watch.quiet_since(window_start):
             window_start, window_growth = now, {}
             continue
         owned = (owned & current.keys()) | (
@@ -2663,6 +2671,12 @@ def _run_logged(job: dict, argv: list[str], *, timeout: float,
             continue
         if sum(window_growth.get(name, 0) for name in owned) >= _UV_STALL_MIN_BYTES_PER_S * elapsed:
             window_start, window_growth = now, {}
+            continue
+        # Output may have resumed while this poll measured the cache (#4714
+        # review): re-judge under the watch's lock right before killing. The
+        # lock is not held across the kill, so the drain thread never waits on it.
+        if not stall_watch.quiet_since(window_start):
+            window_start, window_growth = time.monotonic(), {}
             continue
         _kill_tree(proc)
         packages = stall_watch.stalled_packages()
