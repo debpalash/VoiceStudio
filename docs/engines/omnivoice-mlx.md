@@ -5,6 +5,9 @@ shares voices and profiles with the PyTorch `omnivoice` engine.
 
 - Availability: Apple Silicon only, `mlx_audio` importable (`pip install mlx-audio`).
 - Model: `OMNIVOICE_MLX_OMNIVOICE_MODEL` (default `mlx-community/OmniVoice-bf16`; a local snapshot path also works).
+  The Model Catalogue installs the default at its reviewed revision `8fb0b75` and counts it as
+  installed only when every file the loader opens is present (weights, text tokenizer, audio
+  tokenizer config).
   Distinct from `OMNIVOICE_MLX_AUDIO_MODEL`, which selects the Qwen3-TTS `mlx-audio` engine.
 - Batching: `generate_batch` uses mlx-audio native `Model.generate_batch`; mixed voices in one call.
 - One lock owns every model call. Reference tokens are cached in a 64-entry LRU keyed by (path, mtime, ref text).
