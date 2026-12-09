@@ -19,7 +19,6 @@ vi.mock('@/hooks/use-recording', () => ({
     return {
       isRecording: false,
       isStarting: false,
-      isCleaning: false,
       start: vi.fn(),
       stop: vi.fn(),
     };

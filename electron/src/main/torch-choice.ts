@@ -57,15 +57,48 @@ function writeLines(path: string, lines: string[]): void {
   }
 }
 
+/** The saved value this launch took from the env file, not from the environment. */
+let appliedFromSave: string | undefined;
+
+/**
+ * Whether this launch builds for CPU only because an earlier setup saved that choice.
+ * The file outlives an uninstall, so the setup screen must be able to undo it (#4730).
+ */
+export function savedCpuChoiceActive(env: NodeJS.ProcessEnv = process.env): boolean {
+  return appliedFromSave === 'cpu' && env[KEY]?.trim().toLowerCase() === 'cpu';
+}
+
+/** Forget a saved CPU choice so setup detects the build again. Never throws. */
+export function forgetSavedCpuChoice(
+  env: NodeJS.ProcessEnv = process.env,
+  path: string = userEnvPath(env),
+): boolean {
+  if (!savedCpuChoiceActive(env)) return false;
+  try {
+    const lines = readLines(path);
+    if (savedValue(lines) === 'cpu') writeLines(path, lines.filter((line) => !ASSIGNMENT.test(line)));
+  } catch (error) {
+    console.warn(`[setup] could not forget the torch choice: ${(error as Error).name}`);
+    return false;
+  }
+  delete env[KEY];
+  appliedFromSave = undefined;
+  return true;
+}
+
 /** Call before anything resolves the torch variant. A value set for this launch wins. */
 export function applySavedTorchVariant(
   env: NodeJS.ProcessEnv = process.env,
   path: string = userEnvPath(env),
 ): void {
+  appliedFromSave = undefined;
   if (env[KEY]?.trim()) return;
   try {
     const saved = savedValue(readLines(path));
-    if (saved) env[KEY] = saved;
+    if (saved) {
+      env[KEY] = saved;
+      appliedFromSave = saved;
+    }
   } catch (error) {
     console.warn(`[setup] could not read the saved torch choice: ${(error as Error).name}`);
   }
