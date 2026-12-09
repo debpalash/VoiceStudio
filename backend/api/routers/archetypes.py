@@ -433,9 +433,11 @@ class _PreviewLease:
     def close(self, *, on_loop: bool):
         """End the preview's claim on the lease.
 
-        ``on_loop=True`` (normal end, nothing left running) returns an awaitable
-        that leaves the lease in a worker thread. Otherwise the lease is left by
-        the last job or broker future to finish, in its own thread.
+        ``on_loop=True`` (normal end, nothing left running) starts the release
+        thread now and returns an awaitable that waits for it; cancelling that
+        wait (client gone during cleanup) cannot skip the release, because the
+        thread is already running. Otherwise the lease is left by the last job
+        or broker future to finish, in its own thread.
         """
         import asyncio
 
@@ -444,19 +446,21 @@ class _PreviewLease:
             now = self._busy == 0 and not self._released
             if now:
                 self._released = True
-        if now and on_loop:
-            return asyncio.to_thread(self._exit_hold)
         if now:
-            self._release_in_thread()
+            t = self._release_in_thread()
+            if on_loop:
+                return asyncio.to_thread(t.join)
         if on_loop:
             return asyncio.sleep(0)
         return None
 
-    def _release_in_thread(self) -> None:
+    def _release_in_thread(self):
         import threading
 
-        threading.Thread(target=self._exit_hold, name="archetype-mlx-release",
-                         daemon=True).start()
+        t = threading.Thread(target=self._exit_hold, name="archetype-mlx-release",
+                             daemon=True)
+        t.start()
+        return t
 
     def _exit_hold(self) -> None:
         try:

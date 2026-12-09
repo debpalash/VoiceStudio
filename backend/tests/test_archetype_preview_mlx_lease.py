@@ -193,3 +193,45 @@ def test_cancelled_preview_releases_off_the_loop_after_the_broker(tmp_path):
     assert _wait(lambda: not tts_backend._ENGINE_IN_USE.get(SlowMLX))
     assert _wait(lambda: SlowMLX.unload_threads and SlowMLX.stops == 1)
     assert SlowMLX.unload_threads[0] != loop_thread[0]
+
+
+def test_normal_end_release_survives_cancellation_during_cleanup():
+    """Cancelling the preview while its normal-end release waits for a worker
+    thread must not skip the release (the lease would then be held forever)."""
+    from concurrent.futures import ThreadPoolExecutor
+
+    from api.routers.archetypes import _PreviewLease
+
+    hold = _Hold()
+    busy = threading.Event()
+    gate = threading.Event()
+    pool = ThreadPoolExecutor(max_workers=1)
+
+    async def go():
+        loop = asyncio.get_running_loop()
+        loop.set_default_executor(pool)
+        # Saturate the default executor so a to_thread call stays queued.
+        blocker = loop.run_in_executor(None, lambda: (busy.set(), gate.wait(5)))
+        assert busy.wait(5)
+        lease = _PreviewLease(hold)
+
+        async def end():
+            await lease.close(on_loop=True)
+
+        task = asyncio.ensure_future(end())
+        await asyncio.sleep(0.05)  # close() ran; its wait is pending
+        task.cancel()  # client gone during cleanup
+        with pytest.raises(asyncio.CancelledError):
+            await task
+        gate.set()
+        await blocker
+        return threading.get_ident()
+
+    try:
+        loop_ident = asyncio.run(go())
+    finally:
+        gate.set()
+        pool.shutdown(wait=True)
+    assert _wait(lambda: len(hold.exits) == 1), "lease never released after a cancelled cleanup"
+    time.sleep(0.1)
+    assert len(hold.exits) == 1 and hold.exits[0] != loop_ident
