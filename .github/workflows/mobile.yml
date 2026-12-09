@@ -36,6 +36,11 @@ on:
       - "package.json"
       - ".github/workflows/mobile.yml"
   workflow_dispatch:
+    inputs:
+      play_fgs_videos:
+        description: Only record the Google Play foreground-service declaration videos (android-fgs-videos); skip the other mobile jobs
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -71,7 +76,7 @@ jobs:
 
   android:
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.runtime != 'false' }}
+    if: ${{ !cancelled() && !inputs.play_fgs_videos && needs.changes.outputs.runtime != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     defaults:
@@ -198,7 +203,7 @@ jobs:
 
   ios:
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.runtime != 'false' }}
+    if: ${{ !cancelled() && !inputs.play_fgs_videos && needs.changes.outputs.runtime != 'false' }}
     # Same SDK as the TestFlight upload, so App Store toolchain breaks show up here first.
     runs-on: macos-26
     # Cold simulator/device compilation can exhaust an hour after tests pass, and a
@@ -392,7 +397,7 @@ jobs:
   # here they are fetched for the test with its explicit test-licence flag.
   ios-inference:
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.runtime != 'false' }}
+    if: ${{ !cancelled() && !inputs.play_fgs_videos && needs.changes.outputs.runtime != 'false' }}
     # Standard Intel runners have 14 GB RAM; standard ARM runners have 7 GB.
     # The verified OmniVoice pack requires 8 GB, including inference headroom.
     runs-on: macos-15-intel
@@ -478,7 +483,7 @@ jobs:
 
   android-inference:
     needs: changes
-    if: ${{ !cancelled() && needs.changes.outputs.runtime != 'false' }}
+    if: ${{ !cancelled() && !inputs.play_fgs_videos && needs.changes.outputs.runtime != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     defaults:
@@ -558,7 +563,7 @@ jobs:
   # Play's 2:1 limit. Pulled from the emulator as the android-play-screenshots artifact.
   android-screenshots:
     needs: changes
-    if: ${{ !cancelled() && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.changes.outputs.runtime != 'false' }}
+    if: ${{ !cancelled() && !inputs.play_fgs_videos && (github.event_name == 'push' || github.event_name == 'workflow_dispatch') && needs.changes.outputs.runtime != 'false' }}
     runs-on: ubuntu-24.04
     timeout-minutes: 75
     defaults:
@@ -634,3 +639,90 @@ jobs:
           path: ${{ runner.temp }}/play-screenshots/*.png
           if-no-files-found: error
           retention-days: 30
+
+  # Google Play's foreground-service declaration videos (PlayForegroundServiceVideos),
+  # recorded only on request: Actions -> Mobile -> Run workflow with
+  # play_fgs_videos. Android 15 is where a phone dub runs as mediaProcessing; the
+  # emulator has the RAM the phone dub's OmniVoice and Qwen3 packs declare.
+  # Uploaded as the android-play-fgs-videos artifact: one MP4 per service type,
+  # plus the raw clips, the foreground-service dumps and logcat.
+  android-fgs-videos:
+    needs: changes
+    if: ${{ !cancelled() && github.event_name == 'workflow_dispatch' && inputs.play_fgs_videos && needs.changes.outputs.runtime != 'false' }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    defaults:
+      run:
+        working-directory: mobile/android
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6.4.1
+
+      - name: SDK, NDK and CMake
+        run: |
+          printf 'sdk.dir=%s\n' "$ANDROID_HOME" > local.properties
+          bash "$GITHUB_WORKSPACE/mobile/android/install-sdk-packages.sh"
+
+      - name: Cache native runtimes
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: mobile/native/android/build
+          key: android-native-${{ hashFiles('mobile/native/pins.json', 'mobile/native/android/**', '!mobile/native/android/build/**', 'mobile/native/mp3/**', 'mobile/ios/VoiceStudioKit/Sources/VSNative/Lame/**', 'mobile/ios/VoiceStudioKit/Sources/VSNative/Mp3Encoder.c', 'mobile/ios/VoiceStudioKit/Sources/VSNative/include/Mp3Encoder.h') }}
+
+      - name: Resolve dependencies (retry on rate limits)
+        run: bash scripts/resolve-dependencies.sh
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      # Window animations stay on so the recordings look like real use.
+      - name: Record the foreground-service flows on an Android 15 emulator
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: Nexus 5X
+          ram-size: 9216M
+          disk-size: 12G
+          disable-animations: false
+          working-directory: mobile/android
+          script: bash scripts/play-fgs-videos.sh record "$RUNNER_TEMP/fgs-videos"
+
+      - name: Join each flow's clips into one video
+        if: always()
+        run: |
+          ffmpeg -version >/dev/null 2>&1 || bash "$GITHUB_WORKSPACE/.github/scripts/apt-retry.sh" install ffmpeg
+          bash scripts/play-fgs-videos.sh assemble "$RUNNER_TEMP/fgs-videos"
+
+      - id: android_fgs_videos_upload
+        continue-on-error: true
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always()
+        with:
+          name: android-play-fgs-videos
+          path: ${{ runner.temp }}/fgs-videos/
+          if-no-files-found: error
+          retention-days: 7
+      - name: Wait before retrying android-play-fgs-videos upload
+        if: ${{ !cancelled() && steps.android_fgs_videos_upload.outcome == 'failure' }}
+        run: sleep 10
+      - name: Retry android-play-fgs-videos upload
+        if: ${{ !cancelled() && steps.android_fgs_videos_upload.outcome == 'failure' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: android-play-fgs-videos
+          path: ${{ runner.temp }}/fgs-videos/
+          if-no-files-found: error
+          retention-days: 7
