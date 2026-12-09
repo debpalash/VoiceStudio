@@ -91,11 +91,13 @@ def test_first_request_on_each_process_evicts_once(monkeypatch, mm):
 def test_a_sidecar_never_evicts_itself_as_the_warm_transcription(monkeypatch, ab, mm):
     """An isolated ASR sidecar can be the warm transcription backend."""
     me, other = object(), object()
-    monkeypatch.setattr(ab, "release_align_models", lambda: None)
+    aligners = []
+    monkeypatch.setattr(ab, "release_align_models", lambda: aligners.append(1))
     monkeypatch.setattr(ab, "_transcribe_backend", me)
     monkeypatch.setattr(ab, "_transcribe_backend_key", "k")
     assert ab.release_transcription_backend(0.0, keep=me) is False
     assert ab._transcribe_backend is me
+    assert aligners == [1]  # shared aligners are freed even when it keeps itself
     released = []
     monkeypatch.setattr(ab, "_release_shared_transcription_state", released.append)
     assert ab.release_transcription_backend(0.0, keep=other) is True

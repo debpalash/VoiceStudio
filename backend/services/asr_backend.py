@@ -3943,13 +3943,22 @@ def release_transcription_backend(
     Returns True when one was released. Never raises."""
     global _transcribe_backend, _transcribe_backend_key
     now = time.monotonic() if now is None else now
+    keeping = False
     with _transcribe_backend_lock:
         if _transcribe_backend is None or now - _transcribe_last_used < idle_s:
             return False
-        if keep is not None and _transcribe_backend is keep:
-            return False  # the caller is making room for itself
-        backend = _transcribe_backend
-        _transcribe_backend, _transcribe_backend_key = None, None
+        keeping = keep is not None and _transcribe_backend is keep
+        if not keeping:
+            backend = _transcribe_backend
+            _transcribe_backend, _transcribe_backend_key = None, None
+    if keeping:
+        # The caller is making room for itself: keep it, but the shared
+        # aligners belong to no instance and still free their memory.
+        try:
+            release_align_models()
+        except Exception:  # noqa: BLE001 — a failed release must not fail the caller
+            logger.warning("releasing aligners failed", exc_info=True)
+        return False
     logger.info("Releasing the warm transcription ASR (%s).", type(backend).__name__)
     _release_shared_transcription_state(backend)
     return True
