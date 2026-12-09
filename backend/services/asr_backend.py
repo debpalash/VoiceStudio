@@ -2144,7 +2144,13 @@ class PyTorchWhisperBackend(ASRBackend):
         }
         if generate_kwargs:
             options["generate_kwargs"] = generate_kwargs
-        return self._pipe({"array": audio, "sampling_rate": rate}, **options)
+        result = self._pipe({"array": audio, "sampling_rate": rate}, **options)
+        if isinstance(result, dict):
+            # Record what was decoded, not what was asked: the CPU low-RAM rule
+            # downgrades a word request to phrase-level chunks, which must not
+            # be reported as words.
+            result["timestamp_granularity"] = "word" if word_timestamps else "segment"
+        return result
 
     def _run_with_oom_fallback(self, audio, rate, word_timestamps, generate_kwargs):
         """Run the pipeline; on a dedicated GPU shrink the batch after each OOM,
