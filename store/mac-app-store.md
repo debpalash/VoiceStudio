@@ -63,8 +63,10 @@ Differences from the direct download, all caused by the sandbox:
   `voicestudio speak --voice Narrator --text-file - --output - < script.txt > speech.wav`;
 - `--user-data-dir` profiles outside the group container are not reachable.
 
-`packaging-contract.mjs` checks the command's entitlements and manifest in the
-signed artifact, and runs `version` and `--help` from it.
+`packaging-contract.mjs` checks the command's signature, entitlements and
+manifest in the signed artifact. macOS will not run code signed for App Store
+distribution outside the store, so running the command (and the app) is part
+of testing a development-signed build.
 
 ## Licensing
 

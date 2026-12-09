@@ -410,12 +410,20 @@ if (artifactRequested) {
     assert.match(signed.stdout, new RegExp(MAS_APP_GROUP.replaceAll('.', '\\.')));
     const manifest = JSON.parse(readFileSync(resolve(dirname(cliCommand), 'desktop.json'), 'utf8'));
     assert.equal(manifest.appGroup, MAS_APP_GROUP);
+    // macOS refuses to run code signed for Mac App Store distribution outside
+    // the store (the process is killed), so the store artifact's command is
+    // verified by signature here; a development-signed build runs it
+    // (store/mac-app-store.md).
+    const verified = spawnSync('codesign', ['--verify', '--strict', cliCommand], { encoding: 'utf8' });
+    assert.equal(verified.status, 0, verified.stderr);
+  } else {
+    const failure = (run) => `${run.signal ? `killed by ${run.signal}\n` : ''}${run.stderr}`;
+    const cliVersion = spawnSync(cliCommand, ['version', '--json'], { encoding: 'utf8' });
+    assert.equal(cliVersion.status, 0, failure(cliVersion));
+    assert.equal(JSON.parse(cliVersion.stdout).version, config.extraMetadata.version);
+    const cliHelp = spawnSync(cliCommand, ['--help'], { encoding: 'utf8' });
+    assert.equal(cliHelp.status, 0, failure(cliHelp));
   }
-  const cliVersion = spawnSync(cliCommand, ['version', '--json'], { encoding: 'utf8' });
-  assert.equal(cliVersion.status, 0, cliVersion.stderr);
-  assert.equal(JSON.parse(cliVersion.stdout).version, config.extraMetadata.version);
-  const cliHelp = spawnSync(cliCommand, ['--help'], { encoding: 'utf8' });
-  assert.equal(cliHelp.status, 0, cliHelp.stderr);
   if (process.platform === 'linux') {
     await verifyLinuxLibraries(resolve(artifactResources, 'native/voicestudio-desktop-bridge'));
   }
