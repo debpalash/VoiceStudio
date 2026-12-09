@@ -21,6 +21,9 @@ shares voices and profiles with the PyTorch `omnivoice` engine.
 - Request timeout: the per-request generation timeout counts the time spent in the queue.
   A timed-out request drops its item if it has not started; a running item finishes, and
   the engine stays in use until it does, so a runner switch never unloads the model under it.
+  An archetype or community preview waits on the same broker (not on a shared GPU worker); when
+  its timeout fires, the preview cancels its broker item too, so a still-queued preview does not
+  render afterwards or hold a queue slot (a clip already rendering finishes first).
 - Ignored options: `postprocess_output` and `denoise` are accepted but ignored (mlx-audio has
   no equivalent). The PyTorch engine applies both, so clip edges and leading/trailing
   silence can differ between the two runners.
@@ -32,6 +35,8 @@ shares voices and profiles with the PyTorch `omnivoice` engine.
 (`OMNIVOICE_MLX_MAX_QUEUE`): every HTTP route (`/v1/audio/speech`, `/generate`, voice
 previews) answers `429` with a `Retry-After` header (seconds, estimated from the current
 backlog) and `X-OmniVoice-Retryable: true`. Retry the identical request after that delay.
+A community preset preview that has to be rendered (not cached, not a canonical archetype) answers
+the same `429` with `Retry-After`; it is no longer turned into a bare `503`.
 Streaming `/generate` has already sent its headers, so it ends with an in-band error frame
 carrying `retry_after` instead.
 Background jobs (dub, batch, audiobook) have no HTTP caller to retry; a full queue fails
@@ -51,3 +56,9 @@ The engine id `omnivoice` is served by PyTorch unless you opt in to MLX.
   Requesting `omnivoice-mlx` explicitly always uses the broker, whatever the setting.
 - Switching back to `pytorch` frees the MLX engine and stops its queue. Switching to `mlx`
   again builds one new MLX engine, shared by every route.
+- Switching while an MLX request is still running: the engine stays loaded and its queue keeps
+  running until that request finishes (the request holds a lease on it). Switching back to `mlx`
+  in that window takes the same engine back instead of building a second engine and queue; once
+  the request ends and the runner is still `pytorch`, the engine is unloaded and its queue stopped.
+- A preview queued behind a runner switch is bound to the engine it leased when it started, so it
+  can never reload weights or start a queue on an engine that was already retired.
