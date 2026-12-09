@@ -94,10 +94,14 @@ def _env_queue() -> int:
 
 
 class _Item:
-    __slots__ = ("payload", "key", "future", "fn")
+    __slots__ = ("payload", "key", "future", "fn", "counted")
 
     def __init__(self, payload, key, future, fn=None):
         self.payload, self.key, self.future, self.fn = payload, key, future, fn
+        # True while this item occupies a queue slot (``_waiting``). Cleared
+        # exactly once, by whichever comes first: the worker taking it, or its
+        # future finishing (a caller cancelling a still-queued item).
+        self.counted = False
 
 
 class MLXBatchBroker:
@@ -170,6 +174,9 @@ class MLXBatchBroker:
             except queue.Empty:
                 break
         err = RuntimeError("broker shut down")
+        with self._lock:
+            for it in items:
+                it.counted = False
         for it in items:
             if it.future.set_running_or_notify_cancel():
                 it.future.set_exception(err)
@@ -207,8 +214,24 @@ class MLXBatchBroker:
                     "as-is.", retry_after=self._retry_after())
             if not control:
                 self._waiting += len(items)
+                for it in items:
+                    it.counted = True
             self._q.put(items)
+        if not control:
+            # A caller that gives up on a still-queued item (timeout, client
+            # gone) frees its slot now, not when the worker reaches it: with a
+            # small OMNIVOICE_MLX_MAX_QUEUE a dead item must not cause a 429.
+            for it in items:
+                it.future.add_done_callback(
+                    lambda _f, it=it: self._release_slot(it))
         return [i.future for i in items]
+
+    def _release_slot(self, item: _Item) -> None:
+        """Drop ``item`` from the queue count once; later calls are no-ops."""
+        with self._lock:
+            if item.counted:
+                item.counted = False
+                self._waiting = max(0, self._waiting - 1)
 
     def _ensure_thread(self) -> None:
         if self._thread is not None and self._thread.is_alive():
@@ -227,8 +250,7 @@ class MLXBatchBroker:
                 self._carry.append(it)
         it = self._carry.popleft()
         if it.fn is None:
-            with self._lock:
-                self._waiting -= 1
+            self._release_slot(it)
         return it
 
     def _loop(self) -> None:

@@ -15,12 +15,14 @@ shares voices and profiles with the PyTorch `omnivoice` engine.
   window, so a request that arrives while the worker is idle starts at once.
 - Queue and batch settings (environment variables):
   - `OMNIVOICE_MLX_MAX_QUEUE` (default 32): the most requests that may wait. Only a full
-    queue is refused.
+    queue is refused. A waiting request that is cancelled (timeout, client gone) frees its
+    slot at once, before the worker reaches it.
   - `OMNIVOICE_MLX_MAX_BATCH` (default 8): the most clips run in one batch.
 - Unload: queued items reload the model lazily if the engine was unloaded while they waited.
 - Request timeout: the per-request generation timeout counts the time spent in the queue.
-  A timed-out request drops its item if it has not started; a running item finishes, and
-  the engine stays in use until it does, so a runner switch never unloads the model under it.
+  A timed-out request drops its item and frees its queue slot if it has not started; a running
+  item finishes, and the engine stays in use until it does, so a runner switch never unloads the
+  model under it.
   An archetype or community preview waits on the same broker (not on a shared GPU worker); when
   its timeout fires, the preview cancels its broker item too, so a still-queued preview does not
   render afterwards or hold a queue slot (a clip already rendering finishes first).
