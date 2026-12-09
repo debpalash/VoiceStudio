@@ -221,3 +221,60 @@ def test_full_queue_returns_429_over_real_http(env, monkeypatch):
     assert int(r.headers["Retry-After"]) >= 1
     assert r.headers["X-OmniVoice-Retryable"] == "true"
     assert sorted(x.status_code for x in results) == [200, 200]
+
+
+def test_stalled_reference_preparation_is_bounded_and_keeps_the_lease(env, monkeypatch):
+    """A stalled recognizer times the request out; the worker keeps the lease
+    until it returns, then its late item is cancelled and the lease released."""
+    from services import tts_backend
+
+    be = _mlx(monkeypatch); env["backends"]["omnivoice-mlx"] = be
+    monkeypatch.setattr("services.model_manager.generate_timeout_s",
+                        lambda *a, **k: 0.3)
+    be.m.gate.clear()
+    first = be.submit_speech("first")  # keeps the broker busy
+    assert be.m.entered.wait(3)
+    stalled, release = threading.Event(), threading.Event()
+
+    def slow_prepare(ref_audio, ref_text):
+        stalled.set()
+        release.wait(10)  # the recognizer hangs until the test releases it
+        return None
+
+    monkeypatch.setattr(be, "_prepare_ref", slow_prepare)
+    leases = lambda: tts_backend._ENGINE_IN_USE.get(type(be), 0)  # noqa: E731
+    base = leases()  # the busy render's own lease
+
+    def wait_leases(n):
+        for _ in range(300):
+            if leases() == n:
+                return
+            threading.Event().wait(0.01)
+    loop = asyncio.new_event_loop()  # stays alive, like the server's loop
+    try:
+        async def go():
+            with pytest.raises(TimeoutError, match="reference preparation"):
+                await asyncio.wait_for(oc._render_via_broker(be, "late", {}), 5)
+
+        loop.run_until_complete(go())
+        assert stalled.is_set()
+        assert leases() == base + 1  # the preparation worker still holds the engine
+        release.set()
+
+        async def settle():
+            for _ in range(300):
+                if leases() == base:
+                    return
+                await asyncio.sleep(0.01)
+
+        loop.run_until_complete(settle())
+        assert leases() == base  # released once the worker returned
+    finally:
+        release.set()
+        be.m.gate.set()
+        first.result(5)
+        loop.close()
+    wait_leases(0)
+    assert leases() == 0
+    assert be._get_broker().stats()["queued"] == 0
+    assert be.m.batches == [1]  # the abandoned item was dropped, never rendered

@@ -633,6 +633,8 @@ async def _render_via_broker(backend, segment: str, kw: dict):
     from core.api_activity import update_current
     from services.mlx_batch_broker import BrokerQueueFull
     from services.model_manager import generate_timeout_s
+    import threading
+
     from services.tts_backend import engine_in_use
 
     hold = engine_in_use(backend, yield_to_native=True)
@@ -640,26 +642,40 @@ async def _render_via_broker(backend, segment: str, kw: dict):
     fut = None
     handed_off = False
     try:
+        timeout = generate_timeout_s(segment, engine=backend)
         # Reference ASR (cache miss only) runs in a worker thread, off the
-        # event loop and off the broker thread. Shielded: a cancelled request
-        # must still learn which item it queued, to release it correctly.
-        submit = asyncio.ensure_future(
-            asyncio.to_thread(backend.submit_speech, segment, **kw))
+        # event loop and off the broker thread. Shielded: a cancelled or
+        # timed-out request must still learn which item it queued, to release
+        # it correctly. Bounded: a stalled recognizer must not hold the
+        # request forever (the worker keeps the lease until it returns).
+        abandoned = threading.Event()
+
+        def _submit():
+            queued = backend.submit_speech(segment, **kw)
+            if abandoned.is_set():
+                queued.cancel()  # nobody waits for it: drop it while still queued
+            return queued
+
+        submit = asyncio.ensure_future(asyncio.to_thread(_submit))
         try:
-            fut = await asyncio.shield(submit)
+            fut = await asyncio.wait_for(asyncio.shield(submit), timeout=timeout)
         except BrokerQueueFull as e:
             raise HTTPException(
                 status_code=429, detail=str(e),
                 headers={"Retry-After": str(int(e.retry_after)),
                          "X-OmniVoice-Retryable": "true"},
             ) from e
-        except asyncio.CancelledError:
+        except (asyncio.CancelledError, asyncio.TimeoutError) as e:
+            abandoned.set()
             submit.add_done_callback(
                 lambda t, h=hold: _release_when_done(h, _submitted(t)))
             handed_off = True
-            raise
+            if isinstance(e, asyncio.CancelledError):
+                raise
+            raise TimeoutError(
+                f"OpenAI TTS reference preparation exceeded {int(timeout)}s "
+                "on the MLX runner") from None
         update_current(stage="generating")
-        timeout = generate_timeout_s(segment, engine=backend)
         try:
             # wait_for cancels the wrapped future on timeout/cancel, which
             # cancels the queued item if it has not started.
