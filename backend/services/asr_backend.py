@@ -4206,8 +4206,14 @@ def _try_reference_candidates(
     return ""
 
 
-def _discover_reference_candidates() -> list[ASRBackend]:
-    """The installed recognizers a reference transcription may use, in order."""
+def _discover_reference_candidates(*, use_active_asr: bool = False) -> list[ASRBackend]:
+    """The installed recognizers a reference transcription may use, in order.
+
+    ``use_active_asr`` keeps the selected offline engine even when it is the
+    PyTorch Whisper pipeline, loaded warm exactly as the clone screen's
+    ``/transcribe?mode=reference`` loads it. Profile saves use it so creating a
+    profile and replacing its clip transcribe with the same model (#4703).
+    """
     # Prefer the selected offline ASR engine. When its selected weights are not
     # installed, reuse the selected dictation engine if that model is already
     # local. Short clone references need plain transcription, which dictation
@@ -4224,11 +4230,16 @@ def _discover_reference_candidates() -> list[ASRBackend]:
         try:
             # `load_*`, not `get_*`: a backend whose shallow probe passes but
             # whose deep import chain is broken must fall through cleanly.
-            backend = load_active_asr_backend(
-                require_installed=not selected_remote, defer_pytorch=True,
-            )
-            if not isinstance(backend, PyTorchWhisperBackend):
-                candidates.append(backend)
+            if use_active_asr:
+                candidates.append(load_active_asr_backend(
+                    require_installed=not selected_remote, warm=True,
+                ))
+            else:
+                backend = load_active_asr_backend(
+                    require_installed=not selected_remote, defer_pytorch=True,
+                )
+                if not isinstance(backend, PyTorchWhisperBackend):
+                    candidates.append(backend)
         except Exception:  # noqa: BLE001 — reference ASR is best-effort
             logger.warning("transcribe_reference: offline ASR unavailable")
 
@@ -4246,7 +4257,9 @@ def _discover_reference_candidates() -> list[ASRBackend]:
     return candidates
 
 
-def transcribe_reference(audio_path: str, *, release_after: bool = False) -> str | None:
+def transcribe_reference(
+    audio_path: str, *, release_after: bool = False, use_active_asr: bool = False,
+) -> str | None:
     """Transcribe a voice-clone reference clip with the active ASR backend.
 
     Voice cloning without a user-supplied transcript used to fall through to
@@ -4261,6 +4274,8 @@ def transcribe_reference(audio_path: str, *, release_after: bool = False) -> str
     Results are cached by audio content (#1032) — see the cache notes above.
     ``release_after`` is for serialized sidecar use only: unload all selected
     ASR weights before TTS loads, without evicting the API's shared live ASR.
+    ``use_active_asr`` is for profile saves: see
+    :func:`_discover_reference_candidates`.
     """
     fingerprint = _ref_audio_fingerprint(audio_path)
     if fingerprint is not None:
@@ -4285,7 +4300,7 @@ def transcribe_reference(audio_path: str, *, release_after: bool = False) -> str
     elif text:
         candidates = []  # not needed: the resident recognizer already answered
     else:
-        candidates = _discover_reference_candidates()
+        candidates = _discover_reference_candidates(use_active_asr=use_active_asr)
         if deferred is not None:
             deferred.candidates = candidates
     if not text:
