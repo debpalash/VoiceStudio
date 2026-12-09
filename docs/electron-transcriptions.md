@@ -43,7 +43,9 @@ The empty workspace now leads with Start dictation and Upload audio or video.
 History-only search/export/clear controls stay hidden until a transcription exists,
 and backend failures appear once with direct Retry and Dismiss actions.
 
-Recordings use the existing capture/cleanup helpers. Playback uses Vidstack.
+Recordings capture the microphone without browser voice processing (echo
+cancellation, noise suppression, automatic gain) and are used as recorded,
+like an imported file. Playback uses Vidstack.
 A file transcription keeps running when you leave the workspace: only Cancel
 aborts it, the result is always saved to History, and a toast links back when it
 finishes or fails while you are on another page. A renderer reload still ends it.

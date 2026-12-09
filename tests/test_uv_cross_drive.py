@@ -190,7 +190,7 @@ def test_sidecar_create_venv_passes_colocation_env(monkeypatch, tmp_path):
     monkeypatch.setattr(si, "_locate_uv", lambda: "uv")
     monkeypatch.setattr(si, "uv_subprocess_env", lambda parent: dict(sentinel, parent=str(parent)))
 
-    def fake_run_logged(job, argv, *, timeout, env=None):
+    def fake_run_logged(job, argv, *, timeout, env=None, **_kw):
         seen["argv"] = argv
         seen["env"] = env
         # satisfy the post-condition: create the venv python
@@ -300,7 +300,7 @@ def test_every_engine_bootstrap_ignores_the_apps_uv_config(module):
 def test_one_click_install_steps_ignore_the_apps_uv_config(tmp_path, monkeypatch):
     envs = []
 
-    def capture(job, argv, *, timeout, env=None):
+    def capture(job, argv, *, timeout, env=None, **_kw):
         envs.append((argv[1], env))
         if argv[1] == "venv":
             py = si._venv_python(Path(argv[2]))

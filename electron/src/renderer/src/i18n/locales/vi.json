@@ -338,7 +338,13 @@
     "scope_voice": "Giọng này",
     "voice_pick": "Chọn giọng",
     "voices_error": "Không thể tải giọng của bạn.",
-    "voice_note": "Mục riêng của một giọng được ưu tiên hơn từ điển ngôn ngữ mỗi khi giọng đó nói."
+    "voice_note": "Mục riêng của một giọng được ưu tiên hơn từ điển ngôn ngữ mỗi khi giọng đó nói.",
+    "preceded_by": "Từ đứng trước (tùy chọn)",
+    "preceded_by_placeholder": "Từ trước đó, vd. have, had",
+    "followed_by": "Từ đứng sau (tùy chọn)",
+    "followed_by_placeholder": "Từ tiếp theo, vd. pipe, yesterday",
+    "context_after": "sau {{words}}",
+    "context_before": "trước {{words}}"
   },
   "preferences": {
     "title": "Cài đặt",
@@ -581,7 +587,6 @@
     "synthesizing": "Đang tổng hợp… ({{seconds}}s)",
     "drop_audio": "Thả âm thanh vào đây — hoặc nhấp vào. WAV, MP3, M4A… 🎤",
     "record": "Ghi lại",
-    "cleaning": "Dọn dẹp…",
     "clear": "rõ ràng",
     "production_overrides": "Điều chỉnh giọng nói",
     "denoise": "Khử nhiễu",
@@ -2540,6 +2545,7 @@
     "hardware_cpu_no_nvidia": "Không tìm thấy GPU NVIDIA · bản CPU (tải nhẹ hơn)",
     "hardware_cpu_windows_arm": "Windows trên Arm · bản CPU",
     "hardware_cpu_explicit": "Bản CPU (do bạn chọn)",
+    "use_detected_build": "Dùng bản GPU thay thế",
     "configure_remote": "Thiết lập máy chủ từ xa",
     "use_other_computer": "Dùng VoiceStudio trên một máy tính khác",
     "help_label": "Trợ giúp thiết lập",
@@ -3162,9 +3168,9 @@
     "mic_not_found": "Không tìm thấy micrô.",
     "mic_busy": "Micrô đang được ứng dụng khác sử dụng.",
     "mic_error": "Không thể bắt đầu ghi âm: {{message}}",
-    "loaded_raw": "Đã tải bản ghi âm (thô — không có khử nhiễu)",
     "too_short": "Bản ghi âm quá ngắn",
-    "cleaned_loaded": "Đã làm sạch và tải bản ghi âm.",
+    "loaded": "Đã tải bản ghi.",
+    "limit_reached": "Đã dừng ghi ở giới hạn {{seconds}} giây cho giọng tham chiếu.",
     "recorder_unsupported": "Hệ thống này không thể mã hóa âm thanh từ micrô."
   },
   "tts_errors": {
@@ -3816,7 +3822,7 @@
     "label": "Giấy phép",
     "requiredTitle": "Cần chấp nhận giấy phép",
     "acceptedTitle": "Đã chấp nhận giấy phép",
-    "requiredError": "Không thể dùng mô hình này cho đến khi bạn chấp nhận giấy phép của nó.",
+    "requiredError": "Không thể dùng mô hình này cho đến khi bạn chấp nhận giấy phép của nó. ({{models}})",
     "acceptNotice": "VoiceStudio không phải chủ sở hữu hay bên cấp phép của mô hình này và không thể cấp cho bạn quyền truy cập hoặc quyền đối với mô hình. Giấy phép của chủ sở hữu quyền quyết định cách bạn được dùng mô hình và âm thanh nó tạo ra. Trước khi dùng, hãy đảm bảo bạn được phép, ví dụ chỉ dùng phi thương mại, hoặc có giấy phép riêng từ chủ sở hữu quyền cho mục đích thương mại.",
     "accept": "Chấp nhận giấy phép",
     "acceptChanged": "Điều khoản giấy phép đã thay đổi. Hãy xem điều khoản mới và chấp nhận lại.",

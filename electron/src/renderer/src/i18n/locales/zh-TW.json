@@ -338,7 +338,13 @@
     "scope_voice": "此聲音",
     "voice_pick": "選擇聲音",
     "voices_error": "無法載入你的聲音。",
-    "voice_note": "該聲音說話時,其專屬條目優先於語言詞典。"
+    "voice_note": "該聲音說話時,其專屬條目優先於語言詞典。",
+    "preceded_by": "前接詞（選填）",
+    "preceded_by_placeholder": "前面的詞，例如 have, had",
+    "followed_by": "後接詞（選填）",
+    "followed_by_placeholder": "後面的詞，例如 pipe, yesterday",
+    "context_after": "在 {{words}} 之後",
+    "context_before": "在 {{words}} 之前"
   },
   "preferences": {
     "title": "設定",
@@ -581,7 +587,6 @@
     "synthesizing": "正在綜合... ({{seconds}}s)",
     "drop_audio": "將音訊拖放到此處 - 或單擊。 WAV、MP3、M4A…🎤",
     "record": "記錄",
-    "cleaning": "清潔…",
     "clear": "清晰",
     "production_overrides": "語音控制",
     "denoise": "去噪",
@@ -2540,6 +2545,7 @@
     "hardware_cpu_no_nvidia": "找不到 NVIDIA GPU · CPU 版（下載較小）",
     "hardware_cpu_windows_arm": "Windows on Arm · CPU 版",
     "hardware_cpu_explicit": "CPU 版（由你設定）",
+    "use_detected_build": "改用 GPU 版本",
     "configure_remote": "設定遠端後端",
     "use_other_computer": "改為在另一台電腦上使用 VoiceStudio",
     "help_label": "安裝說明",
@@ -3162,9 +3168,9 @@
     "mic_not_found": "找不到麥克風。",
     "mic_busy": "其他應用程式正在使用麥克風。",
     "mic_error": "無法開始錄音：{{message}}",
-    "loaded_raw": "錄音已載入（原始 — 無法降噪）",
     "too_short": "錄音太短",
-    "cleaned_loaded": "錄音已降噪並載入。",
+    "loaded": "錄音已載入。",
+    "limit_reached": "錄音已在語音參考的 {{seconds}} 秒上限處停止。",
     "recorder_unsupported": "此系統無法編碼麥克風音訊。"
   },
   "tts_errors": {
@@ -3816,7 +3822,7 @@
     "label": "授權",
     "requiredTitle": "需要接受授權",
     "acceptedTitle": "已接受授權",
-    "requiredError": "接受授權之前無法使用此模型。",
+    "requiredError": "接受授權之前無法使用此模型。 ({{models}})",
     "acceptNotice": "VoiceStudio 不是此模型的擁有者或授權方，無法授予你存取權或任何權利。你可以如何使用此模型及其產生的音訊，由權利人的授權決定。使用前請確認你已取得許可，例如僅限非商業用途，或已從權利人取得用於商業用途的個別授權。",
     "accept": "接受授權",
     "acceptChanged": "授權條款已變更。請檢視更新後的條款並重新接受。",

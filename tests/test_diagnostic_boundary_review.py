@@ -185,3 +185,6 @@ def test_actual_dub_stream_licence_refusal_is_local_not_generic_failure(reporter
     assert len(records(reporter)) == int(failure_kind == "engine")
     if failure_kind != "engine":
         assert error["error_code"] == "model_licence_required"
+        # The app opens the licence dialog from `code` + `models` (#4729).
+        assert error["code"] == "model_licence_required"
+        assert [m["repo_id"] for m in error["models"]] == ["fixture/model"]

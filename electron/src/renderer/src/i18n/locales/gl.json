@@ -329,7 +329,13 @@
     "scope_voice": "Esta voz",
     "voice_pick": "Escolle unha voz",
     "voices_error": "Non se puideron cargar as túas voces.",
-    "voice_note": "As entradas propias dunha voz teñen prioridade sobre o dicionario do idioma cando esa voz fala."
+    "voice_note": "As entradas propias dunha voz teñen prioridade sobre o dicionario do idioma cando esa voz fala.",
+    "preceded_by": "Precedido por (opcional)",
+    "preceded_by_placeholder": "Palabras anteriores, p. ex. have, had",
+    "followed_by": "Seguido de (opcional)",
+    "followed_by_placeholder": "Palabras seguintes, p. ex. pipe, yesterday",
+    "context_after": "despois de {{words}}",
+    "context_before": "antes de {{words}}"
   },
   "app": {
     "name": "VoiceStudio",
@@ -506,7 +512,6 @@
     "drop_audio": "Deixa o audio aquí ou fai clic. WAV, MP3, M4A…",
     "unsupported_audio": "Escolla un ficheiro de audio compatible: WAV, MP3, M4A, FLAC, OGG, AAC ou WebM.",
     "starting_recording": "Comezando…",
-    "cleaning": "Limpeza…",
     "clear": "Limpar",
     "optional_details": "Detalles opcionais",
     "transcript": "Transcrición",
@@ -661,8 +666,8 @@
     "recentsTab": "Recentes"
   },
   "recording": {
-    "cleaned_loaded": "Gravación limpa e cargada.",
-    "loaded_raw": "Gravación cargada (en bruto: a eliminación de ruído non está dispoñible).",
+    "loaded": "Gravación cargada.",
+    "limit_reached": "A gravación detívose no límite de {{seconds}} segundos para unha referencia de voz.",
     "too_short": "A gravación é moi curta.",
     "input_device": "Dispositivo de entrada",
     "default_input": "Sistema predeterminado",
@@ -2628,6 +2633,7 @@
     "hardware_cpu_no_nvidia": "Non se atopou GPU NVIDIA · versión CPU (descarga máis pequena)",
     "hardware_cpu_windows_arm": "Windows en Arm · versión CPU",
     "hardware_cpu_explicit": "Versión CPU (escollida por ti)",
+    "use_detected_build": "Usar a versión para GPU",
     "configure_remote": "Configurar o servidor remoto",
     "use_other_computer": "Usar VoiceStudio noutro ordenador",
     "help_label": "Axuda coa configuración",
@@ -3816,7 +3822,7 @@
     "label": "Licenza",
     "requiredTitle": "Necesítase aceptación da licenza",
     "acceptedTitle": "Licenzas aceptadas",
-    "requiredError": "Este modelo non se pode utilizar ata que aceptes a súa licenza.",
+    "requiredError": "Este modelo non se pode utilizar ata que aceptes a súa licenza. ({{models}})",
     "acceptNotice": "VoiceStudio non é o propietario nin o licenciante deste modelo e non pode concederche acceso nin dereitos sobre el. A licenza do titular dos dereitos decide como pode usar o modelo e o audio que produce. Antes de usalo, asegúrate de ter permiso, por exemplo, só para uso non comercial, ou unha licenza separada do titular dos dereitos para uso comercial.",
     "accept": "Aceptar licenza",
     "acceptChanged": "Os termos da licenza cambiaron. Revisa os termos actualizados e acepta de novo.",

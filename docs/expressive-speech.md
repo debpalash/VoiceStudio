@@ -119,6 +119,17 @@ fields are `paragraph_gap_ms` (0–5000 ms) and `trim_engine_silence` on
 
 **PLS lexicons.** **Export PLS** saves the dictionary's enabled entries as a W3C Pronunciation Lexicon (`.pls`); a lexicon holds one language, so a dictionary with entries for several languages must be exported as JSON. A deletion override (empty replacement) exports as an empty `<alias/>`. **Import** also takes `.pls` and `.xml` lexicons, so pronunciation dictionaries made for ElevenLabs, Azure or Google speech carry over. `<alias>` becomes a respelling, an IPA `<phoneme>` an IPA entry, and a CMU ARPABET `<phoneme>` (`x-cmu`, `cmu-arpabet`) a CMU entry; when a word has several readings, the one marked `prefer="true"` wins across aliases and phonemes, otherwise the first usable one. Entries take the lexicon's `xml:lang` as their language. Phonemes in other alphabets, such as X-SAMPA, or that the dictionary would reject give way to the word's next reading or are left out, and the import says how many. A lexicon with a DOCTYPE or entity declarations is refused. Over the API, `GET /pronunciation/export?format=pls` returns the lexicon, and `POST /pronunciation/parse-pls` with `{"text": ...}` returns entries for `/pronunciation/import` without saving anything.
 
+**Contextual homograph rules.** Words spelled identically can still be pronounced differently depending on neighboring words — for example:
+
+| Word | Before (flat dictionary) | After (`preceded_by` / `followed_by`) |
+|---|---|---|
+| `read` | One rule forces `"red"` or `"reed"` everywhere | `"I have **read** it"` (`preceded_by`: `have, has, had` → `red`) vs `"I will **read** it"` (`preceded_by`: `will, to, can` → `reed`) |
+| `lead` | Forces either `"leed"` or `"led"` in both senses | `"a **lead** pipe"` (`followed_by`: `pipe, paint, weight` → `led`) vs `"the team **lead**"` (keeps `leed`) |
+| `St.` | Ambiguous between street suffixes and saints | `"Main **St.**"` (`preceded_by`: `Main, Elm, Oak` → `Street`) vs `"**St.** Louis"` (`followed_by`: `Louis, Paul, Patrick` → `Saint`) |
+| `live` | Misreads adjective vs verb | `"**live** concert"` (`followed_by`: `concert, show, broadcast` → `lyve`) vs `"**live** here"` (`liv`) |
+
+Both fields are optional, accept comma-, pipe-, or newline-separated phrases, apply across all languages (LTR, RTL, and no-space CJK/Thai scripts), check strict word and clause boundaries so neighbors never match inside unrelated words (`"into read"` never matches `to`, `"lead piper"` never matches `pipe`) or bleed across sentence punctuation (`"all I had. Read page two."`), and beat unconditional entries in the same scope regardless of entry order (two-sided and longer phrases win ties). Dictionaries without context constraints keep the flat matcher with zero overhead, inline `[[…]]` overrides still take precedence per occurrence, and contextual rules round-trip cleanly in JSON exports and as `vs:preceded-by` / `vs:followed-by` attributes (`xmlns:vs="https://voicestudio.sh/ns/pls"`) in W3C PLS exports.
+
 The dictionary file picker supports UTF-8 and UTF-16 with a byte-order mark.
 
 Spoken text is normalized first, then saved respellings and explicit inline

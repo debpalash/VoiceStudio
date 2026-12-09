@@ -31,7 +31,7 @@ vi.mock('@tanstack/react-router', () => ({
 }));
 vi.mock('@/lib/api/convert', () => ({ convertSpeech: mock.convert }));
 vi.mock('@/hooks/use-recording', () => ({
-  useRecording: () => ({ isRecording: false, isStarting: false, isCleaning: false }),
+  useRecording: () => ({ isRecording: false, isStarting: false }),
 }));
 vi.mock('@/hooks/use-profiles', () => ({
   useProfiles: () => ({

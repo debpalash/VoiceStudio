@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { pickableInputs, startInputLevelMonitor } from './recorder';
+import { buildAudioInputConstraints, pickableInputs, startInputLevelMonitor } from './recorder';
 
 function stubAudioContext(overrides: Record<string, unknown> = {}) {
   const node = () => ({ connect: vi.fn(), disconnect: vi.fn() });
@@ -65,5 +65,22 @@ describe('pickableInputs', () => {
       'communications',
       'abc',
     ]);
+  });
+});
+
+describe('buildAudioInputConstraints', () => {
+  // Chromium enables call-style processing unless a request opts out; it muffled
+  // clone references next to the same microphone in Audacity (#4728).
+  it.each([
+    ['', 'auto'],
+    ['mic-1', 'mono'],
+    ['mic-2', 'stereo'],
+  ] as const)('captures %s (%s) without voice processing', (deviceId, mode) => {
+    const { audio } = buildAudioInputConstraints(deviceId, mode);
+    expect(audio).toMatchObject({
+      echoCancellation: false,
+      noiseSuppression: false,
+      autoGainControl: false,
+    });
   });
 });

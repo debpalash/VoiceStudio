@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { ArrowRightIcon, LoaderCircleIcon, MemoryStickIcon } from 'lucide-react';
+import { ArrowRightIcon, FileCheckIcon, LoaderCircleIcon, MemoryStickIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import {
@@ -9,6 +9,10 @@ import {
   type FailureTarget,
 } from '@shared/utils/failureCatalog';
 import { apiJson, describeError } from '@/lib/api/client';
+import {
+  openModelLicenceDialog,
+  type ModelLicenceRequirement,
+} from '@/features/settings/model-license-contract';
 import { Button } from './ui/button';
 import { InstallSttButton } from './install-stt-button';
 
@@ -39,6 +43,17 @@ async function openTarget(target: FailureTarget) {
     case 'logs':
       return router.navigate({ to: '/settings/logs' });
   }
+}
+
+/** Offers the licence dialog again for the models a failure named (#4729). */
+export function AcceptLicenceButton({ models }: { models: ModelLicenceRequirement[] }) {
+  const { t } = useTranslation();
+  return (
+    <Button type="button" size="sm" onClick={() => openModelLicenceDialog(models)}>
+      <FileCheckIcon />
+      {t('modelLicense.accept')}
+    </Button>
+  );
 }
 
 /** Unloads every model and clears caches, the same as Settings → Performance. */
