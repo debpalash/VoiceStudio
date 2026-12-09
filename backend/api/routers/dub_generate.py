@@ -2219,6 +2219,10 @@ async def _run_dub(requested_job_id: str, req: DubRequest, *, planning: bool = F
                     # Keep the expected refusal distinguishable after its
                     # exception has become a persisted task-stream frame.
                     error_frame['error_code'] = licence['code']
+                    # The app's licence dialog and the banner's Accept licence
+                    # action read these, as from an HTTP licence refusal (#4729).
+                    error_frame['code'] = licence['code']
+                    error_frame['models'] = licence.get('models', [])
                 yield diagnostic_reports.preserve_failure_identity(
                     f"data: {json.dumps(error_frame)}\n\n",
                     e, reported=reported,

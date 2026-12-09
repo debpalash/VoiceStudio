@@ -1,4 +1,4 @@
-import { LoaderCircleIcon, MicIcon, SparklesIcon, SquareIcon, UploadCloudIcon } from 'lucide-react';
+import { LoaderCircleIcon, MicIcon, SquareIcon, UploadCloudIcon } from 'lucide-react';
 import { useEffect, useId, useRef, useState, type DragEvent } from 'react';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
@@ -166,12 +166,12 @@ export function RecordZone({
 }: { onAccept?: AcceptReference; pickToken?: PickToken; compact?: boolean } = {}) {
   const { t } = useTranslation();
   const ingestFile = useIngest(onAccept, pickToken);
-  const rec = useRecording((file) => void ingestFile(file));
+  const rec = useRecording((file) => void ingestFile(file), true, REF_HARD_MAX_SECONDS);
   const hasSignal = rec.level >= LEVEL_THRESHOLD;
   const compactControl =
     'inline-flex min-h-9 items-center gap-3 rounded-xl pe-3 text-base font-semibold';
   let micButton;
-  if (rec.isStarting || rec.isCleaning) {
+  if (rec.isStarting) {
     micButton = (
       <div
         className={cn(
@@ -183,12 +183,8 @@ export function RecordZone({
         role="status"
         aria-live="polite"
       >
-        {rec.isStarting ? (
-          <LoaderCircleIcon className="size-5 animate-spin motion-reduce:animate-none" />
-        ) : (
-          <SparklesIcon className="size-5 animate-pulse motion-reduce:animate-none" />
-        )}
-        {rec.isStarting ? t('clone.starting_recording') : t('clone.cleaning')}
+        <LoaderCircleIcon className="size-5 animate-spin motion-reduce:animate-none" />
+        {t('clone.starting_recording')}
       </div>
     );
   } else if (rec.isRecording) {
