@@ -69,6 +69,13 @@ _CHANGE_CASES = [
     ("English", "a $5 millionaire", "a five dollars millionaire"),
     ("English", "worth $5 million dollars", "worth five million dollars"),
     ("English", "worth $5\nmillion today", "worth five million dollars today"),
+    # A range reads both amounts; a capitalised new line is not a wrap; a
+    # unit repeated after a wrap is not said twice; a leading minus stays.
+    ("English", "$5 million-$10 million", "five million dollars-ten million dollars"),
+    ("English", "$5-$10", "five dollars-ten dollars"),
+    ("English", "Ticket: $5\nMillion Dollar Baby", "Ticket: five dollars\nMillion Dollar Baby"),
+    ("English", "worth $5 million\ndollars today", "worth five million dollars today"),
+    ("English", "a $5-dollar bill", "a $5-dollar bill"),
     ("English", "rated 3.5 stars", "rated three point five stars"),
     # The written trailing zeros are spoken, not dropped by the float.
     ("English", "version 3.0 ships", "version three point zero ships"),
@@ -151,6 +158,9 @@ _CHANGE_CASES = [
     ("Portuguese", "ganhou R$ 5 milhões de reais", "ganhou cinco milhões de reais"),
     ("Portuguese", "custa R$ 10 mil reais", "custa dez mil reais"),
     ("Portuguese", "ganhou R$ 5\nmilhões", "ganhou cinco milhões de reais"),
+    ("Portuguese", "R$ 5 milhões-R$ 10 milhões", "cinco milhões de reais-dez milhões de reais"),
+    ("Portuguese", "ganhou R$ 5 milhões\nreais", "ganhou cinco milhões de reais"),
+    ("Portuguese", "R$ 5\nMil coisas", "cinco reais\nMil coisas"),
     ("pt-BR", "reunião às 14h30", "reunião às catorze e trinta"),
     ("pt-PT", "O orçamento ficou em R$ 1.250,00", "O orçamento ficou em mil duzentos e cinquenta reais"),
     ("French", "il a 42 chats", "il a quarante-deux chats"),

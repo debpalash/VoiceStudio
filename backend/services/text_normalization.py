@@ -647,12 +647,20 @@ _ORDINAL_RE = re.compile(r"(?<![\w.,:/$%+-])(\d{1,4})(st|nd|rd|th)(?![\w:/%+-])(
 # A following scale word is captured so it is read before the unit
 # ("$5 million" is "five million dollars", not "five dollars million"), with
 # a redundant unit after it ("$5 million dollars") so it is not said twice.
-# A wrapped line may split the amount from the scale word; a hyphenated
-# compound ("$5 million-dollar") is left alone.
+# A wrapped line may split the amount from the scale word or the repeated
+# unit; a new line that starts with a capital is a separate line ("$5\nMillion
+# Dollar Baby"), not a wrap. A hyphenated compound ("$5 million-dollar") is
+# left alone, while a hyphen before another amount is a range
+# ("$5 million-$10 million"), whose second amount is read too.
+_SOFT_GAP = r"(?:[ \u00a0\u202f]|\n(?=[a-z]))"
+# Not after a word, digit or sign; a hyphen counts only after a word or digit
+# (a range), never as a leading minus ("-$5").
+_AMOUNT_START = r"(?<![\w.,:/$%+])(?<!(?<!\w)-)"
+_SCALE_END = r"(?!\w|-(?!R?\$|\d))"
 _CURRENCY_RE = re.compile(
-    r"(?<![\w.,:/$%+-])\$(\d{1,6})(?:\.(\d{2}))?(?![\w:/%+-])(?![.,]\d)"
-    r"(?:[ \u00a0\u202f\n]((?i:thousand|million|billion|trillion))(?![\w-])"
-    r"(?:[ \u00a0\u202f](?i:dollars)(?!\w))?)?"
+    _AMOUNT_START + r"\$(\d{1,6})(?:\.(\d{2}))?(?![\w:/%+])(?!-(?!R?\$|\d))(?![.,]\d)"
+    r"(?:" + _SOFT_GAP + r"((?i:thousand|million|billion|trillion))" + _SCALE_END
+    + r"(?:" + _SOFT_GAP + r"(?i:dollars)(?!\w))?)?"
 )
 
 # Portuguese clock times: 14h30, 14h, 14:30. Rejects durations (14:30:00).
@@ -663,9 +671,9 @@ _PT_TIME_RE = re.compile(
 # Brazilian Real: R$ 1.250,00, R$ 50,00, R$ 5. '.' (or space/NBSP) thousands grouping and ',' cents.
 # A following scale word (mil, milhões, ...) is captured like the dollar rule's.
 _BRL_CURRENCY_RE = re.compile(
-    r"(?<![\w.,:/$%+-])R\$\s*(\d{1,3}(?:[.\u00a0\u202f ]\d{3})+|\d{1,6})(?:,(\d{2}))?(?![\w:/%+-])(?![.,]\d)"
-    r"(?:[ \u00a0\u202f\n]((?i:mil|milh(?:ão|ões)|bilh(?:ão|ões)|trilh(?:ão|ões)))(?![\w-])"
-    r"(?:[ \u00a0\u202f](?i:de[ \u00a0\u202f])?(?i:reais)(?!\w))?)?"
+    _AMOUNT_START + r"R\$\s*(\d{1,3}(?:[.\u00a0\u202f ]\d{3})+|\d{1,6})(?:,(\d{2}))?(?![\w:/%+])(?!-(?!R?\$|\d))(?![.,]\d)"
+    r"(?:" + _SOFT_GAP + r"((?i:mil|milh(?:ão|ões)|bilh(?:ão|ões)|trilh(?:ão|ões)))" + _SCALE_END
+    + r"(?:" + _SOFT_GAP + r"(?i:de[ \u00a0\u202f])?(?i:reais)(?!\w))?)?"
 )
 
 _PERCENT_RE = re.compile(r"(?<![\w.,:/$%+-])(\d{1,6}(?:\.\d{1,4})?)\s?%(?![\w:/%+-])(?![.,]\d)")
