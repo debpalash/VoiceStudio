@@ -37,6 +37,7 @@ import torch
 
 from services.instruct_safety import tag_safe_instruct
 from services.expression import COSYVOICE_INLINE_TAGS, OMNIVOICE_INLINE_TAGS, expression_caps
+from services.pronunciation import OMNIVOICE_PHONEME_FORMATS
 
 logger = logging.getLogger("omnivoice.tts")
 
@@ -316,6 +317,10 @@ class TTSBackend(ABC):
     #: engine verbatim, so an engine that doesn't list a tag speaks it as
     #: words; Insert menus offer only these. Declare only verified tags.
     inline_tags: tuple[str, ...] = ()
+
+    #: Phoneme notations (e.g. ``("cmu",)``) that pronunciation lowering can
+    #: emit as inline markup for this engine. Empty tuple = respellings only.
+    phoneme_formats: tuple[str, ...] = ()
 
     #: Whether ``instruct`` steers the *delivery* of a cloned voice ("sound
     #: scared") rather than only designing a new one (#3422). True for
@@ -1889,6 +1894,7 @@ class OmniVoiceBackend(TTSBackend):
     display_name = "VoiceStudio (k2-fsa/OmniVoice, 600+ languages)"
     instruct_vocabulary = "tags"
     inline_tags = OMNIVOICE_INLINE_TAGS
+    phoneme_formats = OMNIVOICE_PHONEME_FORMATS
     supports_voice_design = True
     # The model draws from a per-request generator, so a seed reproduces a take.
     supports_generation_seed = True
@@ -4539,6 +4545,7 @@ def list_backends(*, include_hidden: bool = False) -> list[dict]:
                                                     #   attribute list vs text used as written
           "expression_caps": {"emotion": "graded" | "direction" | "none",
                               "tags": list[str]},   # inline reaction tags it renders (#3422)
+          "phoneme_formats": list[str],             # lowered phoneme notations (e.g. ["cmu"])
           "supports_voice_design": Optional[bool],  # False = needs a reference clip;
                                                     #   None = undeclared (design allowed)
           "preset_voices":  list[str],              # built-in voice ids a request may pick (``voice``); [] = none
@@ -4672,6 +4679,7 @@ def list_backends(*, include_hidden: bool = False) -> list[dict]:
             "instruct_vocabulary": getattr(cls, "instruct_vocabulary", "freeform"),
             # Emotion mechanism + inline reaction tags the engine renders (#3422).
             "expression_caps": expression_caps(cls),
+            "phoneme_formats": list(getattr(cls, "phoneme_formats", ())),
             # Voice Design gate: False hides Design for reference-only engines.
             "supports_voice_design": voice_design_support(cls),
             # Reference-length truth (#2281): how much of a clone clip the

@@ -320,7 +320,10 @@ def _speech_key(text: str, voice: str, engine: str, language: str) -> tuple:
     from services.pronunciation import prepare_speech_text
     from services.tts_backend import active_backend_id
 
-    spoken_text = prepare_speech_text(text, language or None, profile_id=voice or None)
+    resolved_engine = engine or active_backend_id()
+    spoken_text = prepare_speech_text(
+        text, language or None, profile_id=voice or None, engine=resolved_engine,
+    )
     kw = build_stream_kwargs({"voice": voice or None, "language": language or None})
     ref = kw.get("ref_audio")
     try:

@@ -344,7 +344,9 @@
     "followed_by": "Diikuti oleh (opsional)",
     "followed_by_placeholder": "Kata berikutnya, mis. pipe, yesterday",
     "context_after": "setelah {{words}}",
-    "context_before": "sebelum {{words}}"
+    "context_before": "sebelum {{words}}",
+    "test_inert": "Tidak diterapkan pada mesin aktif: {{entries}}",
+    "test_engine": "Mesin: {{engine}}"
   },
   "preferences": {
     "title": "Pengaturan",

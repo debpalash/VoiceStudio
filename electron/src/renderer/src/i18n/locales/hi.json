@@ -344,7 +344,9 @@
     "followed_by": "बाद का शब्द (वैकल्पिक)",
     "followed_by_placeholder": "अगला शब्द, जैसे pipe, yesterday",
     "context_after": "{{words}} के बाद",
-    "context_before": "{{words}} से पहले"
+    "context_before": "{{words}} से पहले",
+    "test_inert": "सक्रिय इंजन पर लागू नहीं हुआ: {{entries}}",
+    "test_engine": "इंजन: {{engine}}"
   },
   "preferences": {
     "title": "सेटिंग्स",

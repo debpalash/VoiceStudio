@@ -4415,6 +4415,17 @@
    },
    "PronTestRequest": {
     "properties": {
+     "engine": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Engine"
+     },
      "language": {
       "anyOf": [
        {
@@ -22526,7 +22537,7 @@
   },
   "/pronunciation/test": {
    "post": {
-    "description": "Show the post-substitution text for ``req.text`` \u2014 no model call.\n\nApplies the same dictionary + inline ``[[\u2026]]`` resolution the synth path\nruns, so the user sees exactly what the engine will be handed.",
+    "description": "Show the post-substitution text for ``req.text`` \u2014 no model call.\n\nApplies the same dictionary + inline ``[[\u2026]]`` resolution the synth path\nruns for ``req.engine`` (or the active TTS engine when omitted), so the user\nsees the exact text or lowered phoneme markup the engine will be handed.",
     "operationId": "test_substitution_pronunciation_test_post",
     "requestBody": {
      "content": {

@@ -31,9 +31,14 @@ VS_FOLLOWED_BY = f"{{{VS_PLS_NS}}}followed-by"
 _CMU_ALPHABETS = {"x-cmu", "cmu", "cmu-arpabet", "arpabet", "x-arpabet"}
 MAX_PLS_BYTES = 5 * 1024 * 1024
 # Phoneme rules shared with the dictionary's save validation: IPA is a charset
-# gate, CMU/ARPABET is space-separated letters with an optional stress digit.
+# gate; CMU/ARPABET accepts the 39 standard phonemes (15 vowels with optional
+# stress digit 0-2, plus 24 consonants without stress digits).
 IPA_BAD = re.compile(r"[\[\]\|\x00-\x1f]")
-CMU_TOKEN = re.compile(r"^[A-Za-z]{1,3}[0-2]?$")
+CMU_TOKEN = re.compile(
+    r"^(?:(?:AA|AE|AH|AO|AW|AY|EH|ER|EY|IH|IY|OW|OY|UH|UW)[0-2]?|"
+    r"B|CH|D|DH|F|G|HH|JH|K|L|M|N|NG|P|R|S|SH|T|TH|V|W|Y|Z|ZH)$",
+    re.IGNORECASE,
+)
 
 
 def phonemes_ok(kind: str, text: str) -> bool:

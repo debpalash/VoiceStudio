@@ -49,6 +49,7 @@ from services.pronunciation import (
     inert_entries_for_language,
     language_scope_key,
     load_entries_from_db,
+    phoneme_formats_for_engine,
 )
 
 logger = logging.getLogger("omnivoice.pronunciation")
@@ -111,11 +112,16 @@ def _validate_type_replacement(etype: str, replacement: str) -> None:
             )
     elif etype == "cmu":
         tokens = rep.split()
-        if not tokens or any(not _CMU_TOKEN.match(tok) for tok in tokens):
+        bad = [tok for tok in tokens if not _CMU_TOKEN.match(tok)]
+        if not tokens or bad:
+            bad_preview = ", ".join(bad[:5])
             raise HTTPException(
                 status_code=400,
-                detail="That doesn't look like CMU/ARPABET. Use space-separated tokens with "
-                       "optional stress digits, e.g. N AH0 V AE1 D AH0.",
+                detail=(
+                    f"Invalid CMU/ARPABET token(s): {bad_preview}. "
+                    "Use standard space-separated ARPABET phonemes with optional 0-2 stress on vowels only, "
+                    "e.g. N AH0 V AE1 D AH0."
+                ),
             )
 
 
@@ -179,6 +185,7 @@ class PronTestRequest(BaseModel):
     text: str
     language: Optional[str] = None
     profile_id: Optional[str] = None  # include this voice's entries, as synthesis does
+    engine: Optional[str] = None  # defaults to active TTS engine when omitted
 
 
 class PronImportRequest(BaseModel):
@@ -303,25 +310,32 @@ def test_substitution(req: PronTestRequest):
     """Show the post-substitution text for ``req.text`` — no model call.
 
     Applies the same dictionary + inline ``[[…]]`` resolution the synth path
-    runs, so the user sees exactly what the engine will be handed.
+    runs for ``req.engine`` (or the active TTS engine when omitted), so the user
+    sees the exact text or lowered phoneme markup the engine will be handed.
     """
+    from services.tts_backend import active_backend_id
+
     # Same rows in the same order as synthesis, so duplicate terms resolve alike.
     rows = load_entries_from_db()
     pid = _check_profile(req.profile_id)
-    substituted = apply_pronunciation(req.text, rows, req.language, profile_id=pid)
-    applied_terms = active_terms_for_language(rows, req.language, pid)
-    # IPA/CMU rows are validated and stored but not applied yet, so a term that
-    # DOES match can still change nothing. Reporting them separately keeps the
-    # dry run honest — otherwise it says "no entries match", which is wrong and
-    # sends the user to re-type an entry that was already correct (#1949).
-    inert = inert_entries_for_language(rows, req.language, pid)
+    target_engine = (req.engine or "").strip() or active_backend_id()
+    substituted = apply_pronunciation(
+        req.text, rows, req.language, profile_id=pid, engine=target_engine,
+    )
+    applied_terms = active_terms_for_language(rows, req.language, pid, engine=target_engine)
+    # Unsupported phoneme rows that match req.text (e.g. IPA on OmniVoice, or
+    # CMU on non-OmniVoice engines) stay inert and are surfaced separately so
+    # the UI can explain why (#1949) without noisy hits for absent terms.
+    inert = inert_entries_for_language(rows, req.language, pid, engine=target_engine, text=req.text)
     return {
         "input": req.text,
         "substituted": substituted,
         "changed": substituted != req.text,
         "applied_terms": applied_terms,
-        # Present but not honoured: [{term, type}, …]. Empty on the happy path.
+        # Present but not honoured on this engine: [{term, type}, …]. Empty when honoured.
         "inert_entries": inert,
+        "engine": target_engine,
+        "phoneme_formats": list(phoneme_formats_for_engine(target_engine)),
     }
 
 

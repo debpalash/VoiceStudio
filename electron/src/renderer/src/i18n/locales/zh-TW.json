@@ -344,7 +344,9 @@
     "followed_by": "後接詞（選填）",
     "followed_by_placeholder": "後面的詞，例如 pipe, yesterday",
     "context_after": "在 {{words}} 之後",
-    "context_before": "在 {{words}} 之前"
+    "context_before": "在 {{words}} 之前",
+    "test_inert": "未套用於目前引擎：{{entries}}",
+    "test_engine": "引擎：{{engine}}"
   },
   "preferences": {
     "title": "設定",

@@ -68,6 +68,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Optional
 
 from services.expression import OMNIVOICE_INLINE_TAGS
+from services.pronunciation import OMNIVOICE_PHONEME_FORMATS
 
 from .compute import BACKEND_ENV as BACKEND_ENV, DEVICE_ENV as DEVICE_ENV
 from .quant_cache import resolve_installed_pair
@@ -917,6 +918,7 @@ def _make_backend_class():
         # as the PyTorch engine (#4080).
         supports_voice_design = True
         inline_tags = OMNIVOICE_INLINE_TAGS
+        phoneme_formats = OMNIVOICE_PHONEME_FORMATS
         # The CLI takes ``--steps`` (MaskGIT decode steps, default 32). The
         # resident tts-server gets ``steps`` too; the pinned commit ignores it
         # and decodes 32 (logged once, #4081). guidance_scale

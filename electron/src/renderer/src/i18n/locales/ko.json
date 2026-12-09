@@ -344,7 +344,9 @@
     "followed_by": "뒤에 오는 단어 (선택)",
     "followed_by_placeholder": "뒤 단어(들), 예: pipe, yesterday",
     "context_after": "{{words}} 뒤",
-    "context_before": "{{words}} 앞"
+    "context_before": "{{words}} 앞",
+    "test_inert": "활성 엔진에 적용되지 않음: {{entries}}",
+    "test_engine": "엔진: {{engine}}"
   },
   "preferences": {
     "title": "설정",

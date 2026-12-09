@@ -346,7 +346,9 @@
     "followed_by": "Seguido de (opcional)",
     "followed_by_placeholder": "Palabras siguientes, p. ej. pipe, yesterday",
     "context_after": "después de {{words}}",
-    "context_before": "antes de {{words}}"
+    "context_before": "antes de {{words}}",
+    "test_inert": "No se aplica en el motor activo: {{entries}}",
+    "test_engine": "Motor: {{engine}}"
   },
   "preferences": {
     "title": "Configuración",

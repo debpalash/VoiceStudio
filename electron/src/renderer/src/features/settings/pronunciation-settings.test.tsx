@@ -206,3 +206,41 @@ it('sends optional neighbor context fields and shows context cues on rows', asyn
   });
   expect(payload).not.toHaveProperty('preceded_by');
 });
+
+it('shows lowered phoneme preview, engine capability, and inert phoneme entries on test', async () => {
+  setup({
+    '/pronunciation/test': {
+      substituted: '[B EY1 S] gif',
+      changed: true,
+      engine: 'omnivoice',
+      phoneme_formats: ['cmu'],
+      inert_entries: [{ term: 'gif', type: 'ipa' }],
+    },
+  });
+  await screen.findByText('x → y');
+  fireEvent.change(screen.getByPlaceholderText('pronunciation.test_placeholder'), {
+    target: { value: 'base gif' },
+  });
+  await screen.findByText('[B EY1 S] gif');
+  await screen.findByText('pronunciation.test_inert');
+  await screen.findByText('pronunciation.test_engine');
+});
+
+it('omits contradictory no-change text when an entry is inert on the active engine', async () => {
+  setup({
+    '/pronunciation/test': {
+      substituted: 'base',
+      changed: false,
+      engine: 'kittentts',
+      phoneme_formats: [],
+      inert_entries: [{ term: 'base', type: 'cmu' }],
+    },
+  });
+  await screen.findByText('x → y');
+  fireEvent.change(screen.getByPlaceholderText('pronunciation.test_placeholder'), {
+    target: { value: 'base' },
+  });
+  await screen.findByText('pronunciation.test_inert');
+  await screen.findByText('pronunciation.test_engine');
+  expect(screen.queryByText('pronunciation.test_nochange')).toBeNull();
+});

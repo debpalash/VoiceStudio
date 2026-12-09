@@ -19,10 +19,11 @@ callers keep their unchanged single-shot fast path.
 from __future__ import annotations
 
 import logging
+import re
+import unicodedata
+from typing import List
 
 from core.render_trace import timed as _render_timed
-import re
-from typing import List
 
 logger = logging.getLogger("omnivoice.chunked_tts")
 
@@ -49,9 +50,10 @@ _SCRIPT_SENTENCE_ENDERS = "\u06d4\u061f\u0964\u0965"
 # Arabic comma and semicolon — the clause-boundary fallback for those scripts.
 _SCRIPT_CLAUSE_MARKS = "\u060c\u061b"
 
-# Inline bracket tags (paralinguistic tags like [laugh]; our own
-# [pause 300ms] markers). The splitter must never cut inside one.
-_BRACKET_TAG_RE = re.compile(r"\[[^\]]*\]")
+# Inline bracket tags (paralinguistic tags like [laugh], lowered phoneme
+# sequences like [B EY1 S], or [pause 300ms]). Forbid nested '[' or newlines
+# and cap length so an unclosed stray '[' cannot swallow the rest of the text.
+_BRACKET_TAG_RE = re.compile(r"\[[^\[\]\n]{0,160}\]")
 
 # Dense scripts (CJK ideographs, kana, Hangul) where ~1 character = 1 syllable,
 # so an N-char chunk is far more *speech* than N Latin chars. Counted by code
@@ -164,24 +166,18 @@ def split_text_into_chunks(text: str, max_chars: int = DEFAULT_MAX_CHUNK_CHARS) 
             chunks.append(remaining)
             break
 
-        segment = remaining[:max_chars]
-        # #3062: boundary detection must see one character PAST the window.
-        # The punctuation regexes accept end-of-string as "followed by
-        # whitespace", so judged on the window alone, a window that happened to
-        # end inside "3,5" (decimal comma), "e.g.", "site.com" or "..." looked
-        # like a clause/sentence end and the token was cut in two — each half
-        # then spoken on its own at the chunk boundary ("tres" + "cinco"
-        # instead of "tres virgula cinco"). With the lookahead, the end of the
-        # window is never a boundary unless the original text agrees.
-        window = remaining[: max_chars + 1]
+        # #3062: boundary detection must see past ``max_chars`` so punctuation
+        # inside "3,5", "e.g.", "site.com" or closing ``]`` on bracket tags
+        # like ``[B EY1 S]`` / ``[pause 300ms]`` is visible before choosing a cut.
+        tag_probe = remaining[: max_chars + 256]
 
-        split_pos = _find_last_sentence_end(window, limit=max_chars)
+        split_pos = _find_last_sentence_end(tag_probe, limit=max_chars)
         if split_pos == -1:
-            split_pos = _find_last_clause_boundary(window, limit=max_chars)
+            split_pos = _find_last_clause_boundary(tag_probe, limit=max_chars)
         if split_pos == -1:
-            split_pos = segment.rfind(" ")
+            split_pos = _find_last_space_outside_brackets(tag_probe, max_chars)
         if split_pos == -1:
-            split_pos = _safe_hard_cut(segment, max_chars)
+            split_pos = _safe_hard_cut(tag_probe, max_chars)
 
         chunk = remaining[: split_pos + 1].strip()
         if chunk:
@@ -275,6 +271,18 @@ def _merge_unspeakable(chunks: List[str], max_chars: int = 0) -> List[str]:
     return out
 
 
+def _bracket_tag_spans(text: str, max_tag_len: int | None = None) -> list[tuple[int, int]]:
+    return [
+        (m.start(), m.end())
+        for m in _BRACKET_TAG_RE.finditer(text)
+        if max_tag_len is None or (m.end() - m.start()) <= max_tag_len
+    ]
+
+
+def _pos_in_spans(pos: int, spans: list[tuple[int, int]]) -> bool:
+    return any(start < pos < end for start, end in spans)
+
+
 def _find_last_sentence_end(text: str, limit: int | None = None) -> int:
     """Index of the last sentence-ending punctuation, or -1.
 
@@ -290,6 +298,7 @@ def _find_last_sentence_end(text: str, limit: int | None = None) -> int:
     """
     if limit is None:
         limit = len(text)
+    spans = _bracket_tag_spans(text, max_tag_len=limit)
     best = -1
     for m in re.finditer(r"[.!?](?:\s|$)", text):
         pos = m.start()
@@ -304,14 +313,14 @@ def _find_last_sentence_end(text: str, limit: int | None = None) -> int:
                 continue
             if word_start >= 0 and text[word_start].isdigit():
                 continue
-        if _inside_bracket_tag(text, pos):
+        if _pos_in_spans(pos, spans):
             continue
         best = pos
     # Script-specific sentence enders that need no following space (writers
     # often omit it): fullwidth CJK (written as escapes to keep the repo's
     # no-literal-CJK gate clean), plus _SCRIPT_SENTENCE_ENDERS.
     for m in re.finditer("[\u3002\uff01\uff1f" + _SCRIPT_SENTENCE_ENDERS + "]", text):
-        if best < m.start() < limit and not _inside_bracket_tag(text, m.start()):
+        if best < m.start() < limit and not _pos_in_spans(m.start(), spans):
             best = m.start()
     return best
 
@@ -324,27 +333,48 @@ def _find_last_clause_boundary(text: str, limit: int | None = None) -> int:
     """
     if limit is None:
         limit = len(text)
+    spans = _bracket_tag_spans(text, max_tag_len=limit)
     best = -1
     for m in re.finditer(r"[;:,—](?:\s|$)|[" + _SCRIPT_CLAUSE_MARKS + "]", text):
         if m.start() >= limit:
             continue
-        if _inside_bracket_tag(text, m.start()):
+        if _pos_in_spans(m.start(), spans):
             continue
         best = m.start()
     return best
 
 
-def _inside_bracket_tag(text: str, pos: int) -> bool:
-    for m in _BRACKET_TAG_RE.finditer(text):
-        if m.start() < pos < m.end():
-            return True
-    return False
+def _find_last_space_outside_brackets(text: str, limit: int) -> int:
+    """Index of the last Unicode whitespace ``< limit`` outside ``[...]`` tags, or -1."""
+    spans = _bracket_tag_spans(text, max_tag_len=limit)
+    pos = min(limit, len(text)) - 1
+    span_idx = len(spans) - 1
+    while pos >= 0:
+        while span_idx >= 0 and spans[span_idx][0] >= pos:
+            span_idx -= 1
+        if span_idx >= 0 and spans[span_idx][0] < pos < spans[span_idx][1]:
+            pos = spans[span_idx][0] - 1
+            continue
+        if text[pos].isspace():
+            return pos
+        pos -= 1
+    return -1
+
+
+def _inside_bracket_tag(text: str, pos: int, max_tag_len: int | None = None) -> bool:
+    return _pos_in_spans(pos, _bracket_tag_spans(text, max_tag_len=max_tag_len))
 
 
 def _safe_hard_cut(segment: str, max_chars: int) -> int:
-    cut = max_chars - 1
+    cut = min(max_chars, len(segment)) - 1
+    # Never sever a Unicode base letter from a following combining mark
+    # (Urdu/Arabic harakat, Indic matras, Thai tone marks, NFD accents).
+    while cut > 0 and cut + 1 < len(segment) and unicodedata.category(segment[cut + 1]).startswith("M"):
+        cut -= 1
     for m in _BRACKET_TAG_RE.finditer(segment):
-        if m.start() < cut < m.end():
+        if (m.end() - m.start()) > max_chars:
+            continue
+        if m.start() <= cut < m.end() - 1:
             return m.start() - 1 if m.start() > 0 else cut
     return cut
 

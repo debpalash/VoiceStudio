@@ -638,11 +638,11 @@ async def _run_batch_pipeline_leased(job_id: str, job: dict, lease: voice_leases
     # propagates to _worker()'s existing except-Exception handling, which
     # already records a structured job failure via core.failure.build_failure.
     voice = _batch_voice(job.get("voice_id"))
-    from services.pronunciation import speech_text_preparer
-
-    prepare_text = await asyncio.to_thread(speech_text_preparer)
     lease.hold(voice.get("ref_audio"))
     engine_id, backend = await _resolve_batch_execution(voice)
+    from services.pronunciation import speech_text_preparer
+
+    prepare_text = await asyncio.to_thread(speech_text_preparer, engine=backend or engine_id)
     sr = backend.sample_rate if backend is not None else 0
     from services.performance_profiles import tts_defaults
     _profile_defaults = tts_defaults(engine_id)

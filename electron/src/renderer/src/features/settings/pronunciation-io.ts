@@ -16,9 +16,17 @@ export interface PronunciationEntry {
   followed_by?: string;
 }
 
+export interface InertEntry {
+  term: string;
+  type: PronunciationType | string;
+}
+
 export interface TestResult {
   substituted: string;
   changed: boolean;
+  inert_entries?: InertEntry[];
+  engine?: string;
+  phoneme_formats?: string[];
 }
 
 export interface ImportPayload {

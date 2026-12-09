@@ -33,6 +33,7 @@ import json
 import logging
 import os
 import re
+import sys
 import threading
 import unicodedata
 from collections import OrderedDict
@@ -42,8 +43,72 @@ from typing import Callable, Optional
 
 from core.language_variants import VARIANT_CODES as _VARIANT_CODES
 from services.dub_qc import _NO_SPACE_SCRIPT
+from services.pronunciation_pls import phonemes_ok
 
 logger = logging.getLogger("omnivoice.pronunciation")
+
+#: Phoneme notations natively supported by OmniVoice models (bracketed CMU
+#: ARPABET tokens such as ``[B EY1 S]``, per ``docs/engines/omnivoice.md``).
+OMNIVOICE_PHONEME_FORMATS: tuple[str, ...] = ("cmu",)
+
+_ENGINE_PHONEME_FORMATS: dict[str, tuple[str, ...]] = {
+    "omnivoice": OMNIVOICE_PHONEME_FORMATS,
+    "omnivoice-subprocess": OMNIVOICE_PHONEME_FORMATS,
+    "omnivoice-mps-subprocess": OMNIVOICE_PHONEME_FORMATS,
+    "omnivoice-gguf": OMNIVOICE_PHONEME_FORMATS,
+}
+
+
+def phoneme_formats_for_engine(engine=None) -> tuple[str, ...]:
+    """Phoneme notations (e.g. ``('cmu',)``) honored by ``engine``; ``()`` when unknown/none."""
+    if engine is None or engine == "":
+        return ()
+    if isinstance(engine, str):
+        bid = engine.strip().lower()
+        found = _ENGINE_PHONEME_FORMATS.get(bid)
+        if found is not None:
+            return found
+        tts_mod = sys.modules.get("services.tts_backend")
+        registry = getattr(tts_mod, "_REGISTRY", None) if tts_mod is not None else None
+        if isinstance(registry, dict):
+            cls = registry.get(bid) or registry.get(engine.strip())
+            if cls is not None:
+                return phoneme_formats_for_engine(cls)
+        return ()
+    declared = getattr(engine, "phoneme_formats", None)
+    if isinstance(declared, (tuple, list, set, frozenset)):
+        items = sorted(declared, key=str) if isinstance(declared, (set, frozenset)) else declared
+        cleaned = tuple(
+            dict.fromkeys(
+                fmt.strip().lower()
+                for fmt in items
+                if isinstance(fmt, str) and fmt.strip()
+            )
+        )
+        if cleaned:
+            return cleaned
+        # An adapter explicitly declaring ``phoneme_formats = ()`` opts out.
+        return ()
+    engine_id = getattr(engine, "id", None)
+    if isinstance(engine_id, str):
+        return _ENGINE_PHONEME_FORMATS.get(engine_id.strip().lower(), ())
+    return ()
+
+
+def format_phoneme_markup(kind: str, replacement: str) -> Optional[str]:
+    """Lower a validated phoneme ``replacement`` to inline engine markup, or ``None``.
+
+    Returns ``None`` on malformed data so synthesis degrades cleanly to literal
+    graphemes rather than handing broken bracket markup to a model (Spec 01 §R3).
+    """
+    etype = (kind or "").strip().lower()
+    raw = (replacement or "").strip()
+    if etype == "cmu":
+        if not phonemes_ok("cmu", raw):
+            logger.warning("Ignoring invalid stored CMU phoneme %r during synthesis prep", raw)
+            return None
+        return "[" + " ".join(raw.split()).upper() + "]"
+    return None
 
 MAX_CONTEXT_CHARS = 512
 _CONTEXT_SPLIT_RE = re.compile(r"[,|\n]+")
@@ -463,7 +528,7 @@ def _compile_phrase_matcher(phrase: str) -> _PhraseMatcher:
 
 @dataclass(frozen=True)
 class ContextualRule:
-    """One enabled respelling rule with optional neighbor context constraints."""
+    """One enabled pronunciation rule with optional neighbor context constraints."""
 
     term: str
     replacement: str
@@ -472,6 +537,7 @@ class ContextualRule:
     scope_rank: int
     order_index: int
     term_re: re.Pattern[str]
+    notation_rank: int = 0
 
 
 def _row_context(e, field: str) -> str:
@@ -500,6 +566,7 @@ def _make_contextual_rule(
     followed_by: str = "",
     scope_rank: int = 0,
     order_index: int = 0,
+    notation_rank: int = 0,
 ) -> ContextualRule:
     pre_phrases = sorted(normalize_context_phrases(preceded_by), key=len, reverse=True)
     fol_phrases = sorted(normalize_context_phrases(followed_by), key=len, reverse=True)
@@ -511,6 +578,7 @@ def _make_contextual_rule(
         scope_rank=scope_rank,
         order_index=order_index,
         term_re=re.compile(re.escape(term), re.IGNORECASE),
+        notation_rank=notation_rank,
     )
 
 
@@ -603,7 +671,7 @@ def _pick_contextual_rule(
     term_start: int,
     term_end: int,
 ) -> Optional[ContextualRule]:
-    best_key: Optional[tuple[int, int, int, int]] = None
+    best_key: Optional[tuple[int, int, int, int, int]] = None
     best_rule: Optional[ContextualRule] = None
     for rule in rules:
         if rule.term_re.fullmatch(matched_term) is None:
@@ -615,7 +683,7 @@ def _pick_contextual_rule(
         if rule.followed and fol_len == 0:
             continue
         sides = (1 if rule.preceded else 0) + (1 if rule.followed else 0)
-        key = (rule.scope_rank, sides, pre_len + fol_len, rule.order_index)
+        key = (rule.scope_rank, sides, pre_len + fol_len, rule.notation_rank, rule.order_index)
         if best_key is None or key > best_key:
             best_key = key
             best_rule = rule
@@ -789,11 +857,21 @@ def _contextual_matcher(rules: list[ContextualRule]):
 
 
 def rules_for_language(
-    entries, language: Optional[str], profile_id: Optional[str] = None,
+    entries,
+    language: Optional[str],
+    profile_id: Optional[str] = None,
+    *,
+    engine=None,
 ) -> list[ContextualRule]:
-    """Return active ``respelling`` rules in scope as ``ContextualRule`` objects."""
+    """Return active pronunciation rules in scope as ``ContextualRule`` objects.
+
+    Includes ``respelling`` rules plus phoneme entries whose type ``engine``
+    natively honors (lowered to inline engine markup). Unsupported phoneme
+    notations stay inert, so a respelling fallback still takes over.
+    """
     scope_matches = _scope_matcher(language)
     voice = (profile_id or "").strip()
+    supported = frozenset(phoneme_formats_for_engine(engine))
     out: list[ContextualRule] = []
     for order_index, e in enumerate(entries or []):
         try:
@@ -805,9 +883,18 @@ def rules_for_language(
         if not term:
             continue
         etype = (e["type"] or "respelling").strip().lower()
-        if etype != "respelling":
+        raw_rep = e["replacement"] if e["replacement"] is not None else ""
+        if etype == "respelling":
+            replacement = str(raw_rep)
+            notation_rank = 0
+        elif etype in supported:
+            lowered = format_phoneme_markup(etype, str(raw_rep))
+            if lowered is None:
+                continue
+            replacement = lowered
+            notation_rank = 1
+        else:
             continue
-        replacement = e["replacement"] if e["replacement"] is not None else ""
         row_voice = _row_profile(e)
         if row_voice and row_voice != voice:
             continue
@@ -820,22 +907,27 @@ def rules_for_language(
             continue
         out.append(_make_contextual_rule(
             term,
-            str(replacement),
+            replacement,
             preceded_by=_row_context(e, "preceded_by"),
             followed_by=_row_context(e, "followed_by"),
             scope_rank=rank,
             order_index=order_index,
+            notation_rank=notation_rank,
         ))
     return out
 
 
 def active_terms_for_language(
-    entries, language: Optional[str], profile_id: Optional[str] = None,
+    entries,
+    language: Optional[str],
+    profile_id: Optional[str] = None,
+    *,
+    engine=None,
 ) -> list[str]:
-    """Unique active ``respelling`` terms in scope, longest-first (for dry-run UI)."""
+    """Unique active pronunciation terms in scope, longest-first (for dry-run UI)."""
     seen: list[str] = []
     seen_set: set[str] = set()
-    for rule in rules_for_language(entries, language, profile_id):
+    for rule in rules_for_language(entries, language, profile_id, engine=engine):
         if rule.term not in seen_set:
             seen_set.add(rule.term)
             seen.append(rule.term)
@@ -844,33 +936,32 @@ def active_terms_for_language(
 
 
 def entries_for_language(
-    entries, language: Optional[str], profile_id: Optional[str] = None,
+    entries,
+    language: Optional[str],
+    profile_id: Optional[str] = None,
+    *,
+    engine=None,
 ) -> dict[str, str]:
     """Collapse unconditional DB rows into a ``{term: replacement}`` map for ``apply_lexicon``.
 
     Filters to ``enabled`` rows whose scope is global (``*``) OR whose language
-    resolves to the request language (see ``language_scope_key``). Only the **respelling** path produces a
-    plain substitution here (Phase 1); IPA/CMU rows that carry no respelling are
-    skipped at this layer (they're handled — or honestly degraded — by the
-    engine-markup path, never silently mangling text). Contextual entries (with
-    ``preceded_by`` or ``followed_by``) are excluded here and handled by
-    ``apply_pronunciation`` so a context-restricted entry never overwrites the
-    flat map unconditionally. A language-specific row
-    overrides a global row with the same (case-folded) term, so a per-language
-    pronunciation can refine the global default.
-
-    Rows with a ``profile_id`` belong to one voice (#3873) and apply only when
-    ``profile_id`` is that voice, so voices never see each other's entries and
-    a request without a voice sees none of them. Precedence, most specific
-    last (it wins): global → language → voice → voice + language.
-
-    ``entries`` is any iterable of mappings/rows with ``term``, ``replacement``,
-    ``type``, ``language``, ``enabled`` keys (a ``sqlite3.Row`` works directly).
+    resolves to the request language (see ``language_scope_key``). When ``engine``
+    declares phoneme support (e.g. ``cmu`` on OmniVoice), honored phoneme rows
+    lower to inline markup and win over same-scope ``respelling`` fallbacks;
+    unsupported phoneme rows stay skipped so ``respelling`` fallbacks still apply
+    and unsupported phonemes never mangle the grapheme stream. Contextual entries
+    (with ``preceded_by`` or ``followed_by``) are excluded here and handled by
+    ``apply_pronunciation``.
     """
     scope_matches = _scope_matcher(language)
     voice = (profile_id or "").strip()
+    supported = frozenset(phoneme_formats_for_engine(engine))
     # Layers, least to most specific: global, language, voice, voice+language.
-    layers: list[dict[str, str]] = [{}, {}, {}, {}]
+    # Each layer stores respellings separately from lowered phonemes so an
+    # honored phoneme wins over a respelling fallback in the same scope while a
+    # higher-specificity scope (voice / language) still wins overall.
+    respelling_layers: list[dict[str, str]] = [{}, {}, {}, {}]
+    phoneme_layers: list[dict[str, str]] = [{}, {}, {}, {}]
     for e in entries:
         try:
             if not int(e["enabled"]):
@@ -881,11 +972,17 @@ def entries_for_language(
         if not term:
             continue
         etype = (e["type"] or "respelling").strip().lower()
-        replacement = e["replacement"] if e["replacement"] is not None else ""
-        # Phase 1: only respelling rows substitute text. IPA/CMU rows without a
-        # respelling fall through (Phase 2 lowers them to engine markup); we do
-        # NOT feed a raw IPA string into the grapheme stream.
-        if etype != "respelling":
+        raw_rep = e["replacement"] if e["replacement"] is not None else ""
+        if etype == "respelling":
+            replacement = str(raw_rep)
+            target_layers = respelling_layers
+        elif etype in supported:
+            lowered = format_phoneme_markup(etype, str(raw_rep))
+            if lowered is None:
+                continue
+            replacement = lowered
+            target_layers = phoneme_layers
+        else:
             continue
         if normalize_context_phrases(_row_context(e, "preceded_by")) or normalize_context_phrases(_row_context(e, "followed_by")):
             continue
@@ -894,39 +991,78 @@ def entries_for_language(
             continue
         scope = (e["language"] or _ALL_LANG).strip() or _ALL_LANG
         if scope == _ALL_LANG:
-            layers[2 if row_voice else 0][term] = str(replacement)
+            target_layers[2 if row_voice else 0][term] = replacement
         elif scope_matches is not None and scope_matches(scope):
-            layers[3 if row_voice else 1][term] = str(replacement)
-    merged = dict(layers[0])
-    merged.update(layers[1])  # language rows override global on the same term
-    if layers[2] or layers[3]:
-        _overlay(merged, layers[2])
-        _overlay(merged, layers[3])
+            target_layers[3 if row_voice else 1][term] = replacement
+    merged = dict(respelling_layers[0])
+    if phoneme_layers[0]:
+        _overlay(merged, phoneme_layers[0])
+    for layer_idx in (1, 2, 3):
+        if respelling_layers[layer_idx]:
+            _overlay(merged, respelling_layers[layer_idx])
+        if phoneme_layers[layer_idx]:
+            _overlay(merged, phoneme_layers[layer_idx])
     return merged
 
 
+def _inert_entry_matches_segments(entry, term: str, segments: list[str]) -> bool:
+    """True when ``term`` (and any stored context) matches a non-override segment."""
+    pat = re.compile(
+        f"{_boundary_prefix(term)}{re.escape(term)}{_boundary_suffix(term)}",
+        re.IGNORECASE,
+    )
+    pre = _row_context(entry, "preceded_by")
+    fol = _row_context(entry, "followed_by")
+    rule = _make_contextual_rule(term, "", preceded_by=pre, followed_by=fol) if (pre or fol) else None
+    for seg in segments:
+        if not seg:
+            continue
+        for m in pat.finditer(seg):
+            # Guard combining-mark word boundaries (Indic matras, Arabic/Urdu harakat, NFD accents).
+            if _in_word(term[:1]) and m.start() > 0 and _in_word(seg[m.start() - 1]):
+                continue
+            if _in_word(term[-1:]) and m.end() < len(seg) and _in_word(seg[m.end()]):
+                continue
+            if rule is not None:
+                if rule.preceded and _match_preceded(seg, m.start(), m.group(0), rule.preceded) == 0:
+                    continue
+                if rule.followed and _match_followed(seg, m.end(), m.group(0), rule.followed) == 0:
+                    continue
+            return True
+    return False
+
+
 def inert_entries_for_language(
-    entries, language: str | None, profile_id: Optional[str] = None,
+    entries,
+    language: str | None,
+    profile_id: Optional[str] = None,
+    *,
+    engine=None,
+    text: Optional[str] = None,
 ) -> list[dict]:
-    """Enabled entries that MATCH the language but cannot be applied yet.
+    """Enabled entries that MATCH the language/voice but cannot be applied on ``engine``.
 
-    Settings offers three notations — Respelling, IPA, CMU — and only
-    respelling substitutes text today. IPA and CMU rows save cleanly, are
-    validated, get a badge and can be toggled on, and are then dropped before
-    term matching. Nothing downstream reads them.
+    Settings offers three notations — Respelling, IPA, CMU. Respelling applies
+    everywhere, and phoneme rows apply where ``engine`` supports their format
+    (e.g. CMU on OmniVoice). Phoneme rows whose format is not supported by
+    ``engine`` (or when ``engine`` is unspecified) are dropped before matching
+    and reported here (#1949) so dry-runs never silently claim nothing matched.
 
-    That is Phase 1 behaving as designed; the gap is that it is INVISIBLE.
-    "Test a sentence" reported "No entries match; spoken as written" for a
-    term that does match, which is not a degraded answer but a wrong one, and
-    it sent the user off to re-type an entry that was already correct (#1949).
-
-    docs/specs/01-expressive-tts.md asked for exactly the opposite — such
-    entries "passed through and flagged 'phoneme not honored on this
-    engine' (parity-rule: visible degradation)". This is that flag: the
-    caller can now say WHY nothing happened instead of implying nothing
-    matched.
+    When ``text`` is provided (such as from ``/pronunciation/test``), filter
+    results to terms whose word boundaries and optional context actually match
+    ``text`` outside ``[[...]]`` overrides so unrelated rows never add noise.
     """
+    if text is not None and not text:
+        return []
+    plain_segments = (_INLINE_RE.split(text)[::2] if "[[" in text else [text]) if text is not None else None
+    folded_segments = (
+        [_ignorecase_key(seg) for seg in plain_segments if seg]
+        if plain_segments is not None and _sre_tolower is not None
+        else None
+    )
     scope_matches = _scope_matcher(language)
+    supported = frozenset(phoneme_formats_for_engine(engine))
+    seen: set[tuple[object, str]] = set()
     out: list[dict] = []
     for e in entries or []:
         try:
@@ -938,7 +1074,8 @@ def inert_entries_for_language(
         if not term:
             continue
         etype = (e["type"] or "respelling").strip().lower()
-        if etype == "respelling":
+        raw_rep = e["replacement"] if e["replacement"] is not None else ""
+        if etype == "respelling" or (etype in supported and phonemes_ok(etype, str(raw_rep))):
             continue
         row_voice = _row_profile(e)
         if row_voice and row_voice != (profile_id or "").strip():
@@ -946,6 +1083,19 @@ def inert_entries_for_language(
         scope = (e["language"] or _ALL_LANG).strip() or _ALL_LANG
         if scope != _ALL_LANG and (scope_matches is None or not scope_matches(scope)):
             continue
+        term_key = _ignorecase_key(term)
+        key = (term_key, etype)
+        if key in seen:
+            continue
+        if (
+            folded_segments is not None
+            and isinstance(term_key, str)
+            and not any(isinstance(fseg, str) and term_key in fseg for fseg in folded_segments)
+        ):
+            continue
+        if plain_segments is not None and not _inert_entry_matches_segments(e, term, plain_segments):
+            continue
+        seen.add(key)
         out.append({"term": term, "type": etype})
     return out
 
@@ -1031,13 +1181,16 @@ def apply_pronunciation(
     *,
     lexicon: Optional[dict] = None,
     profile_id: Optional[str] = None,
+    engine=None,
 ) -> str:
     """Apply the pronunciation dictionary + inline overrides to ``text``.
 
     Order (load-bearing):
       1. DB dictionary rows (``entries``) filtered to ``language`` (and, when
          ``profile_id`` names a voice, that voice's rows, which win over the
-         language/global ones, #3873) + an optional
+         language/global ones, #3873), honoring phoneme entries supported by
+         ``engine`` (lowered to engine inline markup, beating same-scope
+         respellings while falling back to respelling elsewhere), + an optional
          per-project ``lexicon`` JSON overlay (project wins on term conflict,
          matching the audiobook layering). When no active rule carries
          ``preceded_by`` / ``followed_by`` context, the flat ``apply_lexicon``
@@ -1054,15 +1207,15 @@ def apply_pronunciation(
     if not text:
         return text or ""
     return _apply_matcher_and_overrides(
-        text, _cached_matcher(entries or [], _rows_key(entries or []), language, profile_id, lexicon),
+        text, _cached_matcher(entries or [], _rows_key(entries or []), language, profile_id, lexicon, engine),
     )
 
 
-def _build_matcher(entries, language: Optional[str], profile_id: Optional[str], lexicon: Optional[dict]):
-    rules = rules_for_language(entries, language, profile_id)
+def _build_matcher(entries, language: Optional[str], profile_id: Optional[str], lexicon: Optional[dict], engine=None):
+    rules = rules_for_language(entries, language, profile_id, engine=engine)
     has_context = any(r.preceded or r.followed for r in rules)
     if not has_context:
-        merged = entries_for_language(entries, language, profile_id)
+        merged = entries_for_language(entries, language, profile_id, engine=engine)
         if lexicon:
             # Project-local JSON overlays the DB defaults; project wins on conflict.
             merged.update(normalize_lexicon(lexicon))
@@ -1120,16 +1273,17 @@ def _rows_key(entries) -> Optional[_RowsKey]:
         return None
 
 
-def _cached_matcher(entries, rows_key: Optional[_RowsKey], language, profile_id, lexicon):
+def _cached_matcher(entries, rows_key: Optional[_RowsKey], language, profile_id, lexicon, engine=None):
     lex_key = tuple(normalize_lexicon(lexicon).items())
+    phonemes = phoneme_formats_for_engine(engine)
     if rows_key is None:
-        return _build_matcher(entries, language, profile_id, lexicon)
-    key = (rows_key, language, profile_id, lex_key)
+        return _build_matcher(entries, language, profile_id, lexicon, engine)
+    key = (rows_key, language, profile_id, lex_key, phonemes)
     with _MATCHER_CACHE_LOCK:
         if key in _MATCHER_CACHE:
             _MATCHER_CACHE.move_to_end(key)
             return _MATCHER_CACHE[key]
-    matcher = _build_matcher(entries, language, profile_id, lexicon)
+    matcher = _build_matcher(entries, language, profile_id, lexicon, engine)
     with _MATCHER_CACHE_LOCK:
         _MATCHER_CACHE[key] = matcher
         _MATCHER_CACHE.move_to_end(key)
@@ -1187,7 +1341,10 @@ def load_entries_from_db() -> list[dict]:
 
 
 def load_dict_for_request(
-    language: Optional[str] = None, profile_id: Optional[str] = None,
+    language: Optional[str] = None,
+    profile_id: Optional[str] = None,
+    *,
+    engine=None,
 ) -> dict[str, str]:
     """Convenience: DB rows → ``{term: replacement}`` for a request language.
 
@@ -1195,7 +1352,7 @@ def load_dict_for_request(
     or the DB can't be opened — pronunciation is never allowed to break synth.
     """
     try:
-        return entries_for_language(load_entries_from_db(), language, profile_id)
+        return entries_for_language(load_entries_from_db(), language, profile_id, engine=engine)
     except Exception:  # noqa: BLE001 — table missing / DB locked → no-op
         return {}
 
@@ -1212,20 +1369,24 @@ def prepare_speech_text(
     *,
     profile_id: Optional[str] = None,
     dictionary: Optional[bool] = None,
+    engine=None,
 ) -> str:
     """Resolve spoken text once, before chunking or building synthesis keys.
 
-    Normalization precedes saved respellings, so a respelling is never expanded
-    again. Voice/language scope and inline precedence use the same dictionary
-    machinery as the editor. Audiobooks retain their project-lexicon path.
+    Normalization precedes saved entries, so a replacement or lowered phoneme
+    markup is never expanded again. Voice/language scope and inline precedence
+    use the same dictionary machinery as the editor. Audiobooks retain their
+    project-lexicon path.
     """
-    return speech_text_preparer(dictionary=dictionary)(text, language, profile_id=profile_id)
+    return speech_text_preparer(dictionary=dictionary, engine=engine)(
+        text, language, profile_id=profile_id,
+    )
 
 
-def speech_text_preparer(*, dictionary: Optional[bool] = None) -> Callable[..., str]:
+def speech_text_preparer(*, dictionary: Optional[bool] = None, engine=None) -> Callable[..., str]:
     """Snapshot saved entries for one render, including batch/retry attempts.
 
-    Prepared cache inputs and actual inference must use the same respellings
+    Prepared cache inputs and actual inference must use the same substitutions
     even when another request edits the dictionary while a render is running.
     Each new render reads fresh entries; no process-wide cache can go stale.
     """
@@ -1245,7 +1406,7 @@ def speech_text_preparer(*, dictionary: Optional[bool] = None) -> Callable[..., 
         normalized = normalize_for_tts(text.strip(), language)
         if not normalized:
             return ""
-        matcher = _cached_matcher(rows, rows_key, language, profile_id, None)
+        matcher = _cached_matcher(rows, rows_key, language, profile_id, None, engine)
         return _apply_matcher_and_overrides(normalized, matcher).strip()
 
     return prepare

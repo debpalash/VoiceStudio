@@ -132,16 +132,18 @@ Both fields are optional, accept comma-, pipe-, or newline-separated phrases, ap
 
 The dictionary file picker supports UTF-8 and UTF-16 with a byte-order mark.
 
-Spoken text is normalized first, then saved respellings and explicit inline
-overrides are resolved before sentence splitting or synthesis. Respellings are
+**CMU phoneme lowering and fallback.** Enabled CMU ARPABET entries (such as `B EY1 S`) are validated on save against the 39 standard ARPABET phonemes (15 vowels with optional `0-2` stress, 24 unstressed consonants), returning the offending token(s) on invalid input, and lower automatically to inline bracketed markup (`[B EY1 S]`) on OmniVoice engines (`omnivoice`, `omnivoice-subprocess`, and `omnivoice-gguf`), including contextual `preceded_by` / `followed_by` matches. When a term carries both a CMU entry and a respelling fallback in the same scope, OmniVoice uses the phoneme markup while other engines fall back cleanly to the respelling (`list_backends()` exposes each adapter's `phoneme_formats`). Unsupported notations (such as IPA on all engines or CMU on non-OmniVoice engines) are never injected into the grapheme stream; `/pronunciation/test` accepts an optional `engine`, returns `engine` and `phoneme_formats`, filters `inert_entries` to terms actually matching the tested sentence (honoring context, ignoring inline `[[…]]` overrides, and deduplicating across scopes under Unicode regex equivalence), and Settings surfaces the active engine capability while suppressing contradictory "No entries match" text when an entry is inert. Long-text chunking (`chunked_tts`) preserves `[…]` tags across Unicode whitespace and hard cuts without splitting Unicode combining marks (diacritics, harakat, Indic matras, or NFD accents). Note: CMU ARPABET targets English phonology; non-English native words and English loanwords whose local pronunciation requires non-English consonants (such as retroflex stops in Urdu, Hindi, or Bengali vs soft dental reads of English `D`/`T`) should use language-scoped (`ur`/`hi`/`bn`) or per-voice (`This voice` / `profile_id`) native-script respellings/diacritics—which automatically override a global `*` CMU rule—while contextual respelling remains available for short English homographs where a model favors respelling.
+
+Spoken text is normalized first, then saved respellings, supported phonemes, and explicit inline
+overrides are resolved before sentence splitting or synthesis. Replacements are
 not processed a second time. Async speech requests read the current saved
 entries off the event loop, so a slow dictionary read does not stall other
 requests. Dub and batch dubbing keep one snapshot throughout a render, including native-batch
 fallbacks and retries, so editing the dictionary affects the next render.
 Dub's **Regen changed** compares the effective spoken text: an edited saved
-respelling regenerates only lines whose speech changes, while unrelated
+entry regenerates only lines whose speech changes, while unrelated
 voices, terms and explicit inline overrides retain their cached audio.
-Phone greeting caches use that same prepared speech, so a changed respelling
+Phone greeting caches use that same prepared speech, so a changed entry
 refreshes the affected greeting without reapplying substitutions during synthesis.
 Removing a whole line with an inline or saved respelling keeps its Dub slot
 silent and replaces its older cached speech without invoking TTS. Long
