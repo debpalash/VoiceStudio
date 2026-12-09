@@ -62,10 +62,10 @@ def test_phrase_chunks_are_not_reported_as_words():
 
 
 class _Pipe:
-    def __init__(self):
-        self.options = None
+    def __init__(self) -> None:
+        self.options: dict | None = None
 
-    def __call__(self, _inputs, **options):
+    def __call__(self, _inputs: dict, **options: object) -> dict:
         self.options = options
         return {"text": "x", "chunks": []}
 
