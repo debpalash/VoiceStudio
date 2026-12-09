@@ -15,6 +15,8 @@ import { join } from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { cliBuildArguments, wirePackagedCli } from '../cli-bundle.mjs';
 import { bundleSymlinkProblems } from '../packaging/bundle-symlinks.mjs';
+import { packagePlatform } from '../packaging/platform.mjs';
+import { nativeTarget } from '../native-helper-build.mjs';
 
 test('builds the CLI package with an embedded interpreter and package data', () => {
   const args = cliBuildArguments('/fixture');
@@ -26,15 +28,16 @@ test('builds the CLI package with an embedded interpreter and package data', () 
   assert(cliBuildArguments('/fixture', 'win32').includes('cpython-3.11-windows-x86_64-none'));
 });
 
-for (const platform of ['linux', 'darwin', 'win32']) {
+// `mas` is electron-builder's name for the Mac App Store build of macOS.
+for (const platform of ['linux', 'darwin', 'mas', 'win32']) {
+  const macos = platform === 'darwin' || platform === 'mas';
   test(`packages a private desktop target and a public CLI (${platform})`, (t) => {
     const root = mkdtempSync(join(tmpdir(), 'vs-cli-layout-'));
     t.after(() => rmSync(root, { recursive: true, force: true }));
     const appOutDir = join(root, 'installed app');
-    const resources =
-      platform === 'darwin'
-        ? join(appOutDir, 'VoiceStudio.app/Contents/Resources')
-        : join(appOutDir, 'resources');
+    const resources = macos
+      ? join(appOutDir, 'VoiceStudio.app/Contents/Resources')
+      : join(appOutDir, 'resources');
     mkdirSync(resources, { recursive: true });
     const bundle = join(root, 'bundle');
     mkdirSync(join(bundle, '_internal'), { recursive: true });
@@ -44,13 +47,13 @@ for (const platform of ['linux', 'darwin', 'win32']) {
     mkdirSync(framework, { recursive: true });
     writeFileSync(join(framework, 'Python'), 'interpreter');
     const linked = process.platform !== 'win32';
-    if (linked) symlinkSync('Python.framework/Versions/3.11/Python', join(bundle, '_internal/Python'));
+    if (linked)
+      symlinkSync('Python.framework/Versions/3.11/Python', join(bundle, '_internal/Python'));
     const cliName = platform === 'win32' ? 'voicestudio.exe' : 'voicestudio';
     writeFileSync(join(bundle, cliName), '#!/bin/sh\nprintf "CLI:%s\\n" "$*"\n', { mode: 0o755 });
-    const desktop =
-      platform === 'darwin'
-        ? join(appOutDir, 'VoiceStudio.app/Contents/MacOS/VoiceStudio')
-        : join(appOutDir, platform === 'win32' ? 'VoiceStudio.exe' : 'voicestudio');
+    const desktop = macos
+      ? join(appOutDir, 'VoiceStudio.app/Contents/MacOS/VoiceStudio')
+      : join(appOutDir, platform === 'win32' ? 'VoiceStudio.exe' : 'voicestudio');
     mkdirSync(join(desktop, '..'), { recursive: true });
     writeFileSync(desktop, 'original desktop');
     const context = {
@@ -89,7 +92,7 @@ for (const platform of ['linux', 'darwin', 'win32']) {
       assert.equal(readFileSync(desktop, 'utf8'), 'original desktop');
       assert.equal(
         manifest.executable.replaceAll('\\', '/'),
-        platform === 'darwin' ? '../../MacOS/VoiceStudio' : '../../VoiceStudio.exe',
+        macos ? '../../MacOS/VoiceStudio' : '../../VoiceStudio.exe',
       );
     }
   });
@@ -114,4 +117,15 @@ test('reports broken, absolute and escaping symlinks in a bundle', (t) => {
     `${join('lib', 'broken')} -> missing (broken)`,
     `${join('lib', 'escape')} -> ../../outside (outside the bundle)`,
   ]);
+});
+
+test('packaging hooks treat the Mac App Store platform as macOS', () => {
+  assert.equal(packagePlatform({ electronPlatformName: 'mas' }), 'darwin');
+  for (const platform of ['darwin', 'linux', 'win32']) {
+    assert.equal(packagePlatform({ electronPlatformName: platform }), platform);
+  }
+  assert.equal(
+    nativeTarget(packagePlatform({ electronPlatformName: 'mas' }), 'arm64'),
+    'aarch64-apple-darwin',
+  );
 });

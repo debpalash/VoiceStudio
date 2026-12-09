@@ -15,6 +15,7 @@ import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Arch } from 'builder-util';
 import { assertBundleSymlinks } from './packaging/bundle-symlinks.mjs';
+import { packagePlatform } from './packaging/platform.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 export const CLI_BUILD_REQUIREMENT = 'pyinstaller==6.22.3';
@@ -54,7 +55,7 @@ export function cliBuildArguments(work, platform = process.platform) {
 }
 
 export function wirePackagedCli(context, bundle) {
-  const platform = context.electronPlatformName;
+  const platform = packagePlatform(context);
   const resources = context.packager.getResourcesDir(context.appOutDir);
   const destination = join(resources, 'cli');
   // Keep PyInstaller's relative links (macOS _internal/Python -> Python.framework/...):
@@ -106,7 +107,7 @@ export function wirePackagedCli(context, bundle) {
 
 export async function packageCli(context) {
   if (
-    context.electronPlatformName !== process.platform ||
+    packagePlatform(context) !== process.platform ||
     (Arch[context.arch] !== process.arch && process.platform !== 'win32')
   ) {
     throw new Error('Build the CLI on a runner matching the desktop target OS and architecture.');
@@ -120,7 +121,7 @@ export async function packageCli(context) {
       windowsHide: true,
     });
     command = wirePackagedCli(context, join(work, 'dist/voicestudio'));
-    if (context.electronPlatformName === 'win32') {
+    if (packagePlatform(context) === 'win32') {
       const signFiles = async (directory) => {
         for (const item of readdirSync(directory, { withFileTypes: true })) {
           const file = join(directory, item.name);

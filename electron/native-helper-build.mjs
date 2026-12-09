@@ -4,6 +4,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Arch } from 'builder-util';
 import { packageLinuxLibraries, packageLinuxLibraryNotices } from './native-linux-libraries.mjs';
+import { packagePlatform } from './packaging/platform.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '../native/desktop-bridge');
 const targets = {
@@ -20,7 +21,7 @@ export function nativeTarget(platform, arch) {
 
 /** Build for the actual installer architecture, then copy before signing. */
 export async function packageNativeHelper(context) {
-  const platform = context.electronPlatformName;
+  const platform = packagePlatform(context);
   const target = nativeTarget(platform, Arch[context.arch]);
   const targetDir = join(root, 'target');
   await new Promise((resolve, reject) => {
