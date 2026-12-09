@@ -1,7 +1,8 @@
 # Mac App Store runbook
 
-Status: private Apple silicon development-signed sandbox validation is in
-progress. App Store distribution remains blocked; no package has been submitted.
+Status: signing credentials are provisioned and the compliance gate passes;
+signed sandbox validation of the Apple silicon build is next. No package has
+been submitted.
 
 App Store Connect: [VoiceStudio Pro for Mac](https://appstoreconnect.apple.com/apps/6829361961/distribution/macos/version/inflight).
 
@@ -25,12 +26,12 @@ DMG/ZIP builds retain their existing configuration, updater and notarization.
 
 ## Current blockers
 
-The workflow must remain blocked at
-`validate_store_foundation.mjs --distribution=mac-app-store` until all of these
-are resolved in the shared compliance ledger and packaging contract:
+`validate_store_foundation.mjs --distribution=mac-app-store` passes since the
+2026-12-10 licensing decision below. It fails again if any component that ships
+in this build is a runtime download or is not `approved` in
+`store/compliance.json`; CI runs it for every distribution. Remaining before
+submission:
 
-- approve every locked Python runtime and wheel for redistribution, including
-  the PyAV/FFmpeg chain;
 - complete signed sandbox validation of the relocatable Apple silicon Python
   runtime, including model generation and offline restart. Intel Macs retain
   their existing remote-backend UI and do not bundle an arm64 interpreter;
@@ -40,6 +41,32 @@ are resolved in the shared compliance ledger and packaging contract:
   backend listener and child processes in a signed sandbox build;
 - resolve any user-visible scope difference consistently across platforms with
   owner approval before changing the shared metadata.
+
+## Licensing
+
+Owner decision (2026-12-10): the Mac App Store build ships the locked runtime
+as-is, including third-party copyleft components: GPL-3.0 `pedalboard`,
+`phonemizer-fork` and espeak-ng, AGPL-3.0 `minisbd`, and FFmpeg builds linked
+with GPL x264/x265 (PyAV, `imageio-ffmpeg` and the staged media tools). They
+are distributed under the custom licence agreement in
+[`mac-app-store-eula.md`](mac-app-store-eula.md), set in App Store Connect →
+App Information → License Agreement. It lets the component licences prevail over
+App Store terms and offers corresponding source for three years.
+
+Residual risk, accepted by the owner: Apple's standard terms restrict use in ways
+the GPL forbids, and a custom agreement does not bind Apple. A copyright holder
+of a bundled component could request removal, as happened to VLC in 2011. If
+that happens, stop sale, then remove or replace that component in the MAS
+profile.
+
+Obligations that follow from the decision:
+
+- submit only builds of a published release tag, so the source promise in
+  section 3 of the agreement points at real source;
+- keep the licence notices the staging scripts collect inside the runtime;
+- answer source requests from the issue tracker within the agreement's terms;
+- record any new copyleft runtime component in `store/compliance.json` before
+  it ships.
 
 Do not change the `bundled-only` runtime policy or mark a downloaded executable
 as approved merely to make the gate pass.
@@ -100,8 +127,9 @@ uv sync --frozen --no-dev --no-editable --no-install-project --python 3.11
 ```
 
 Both staging commands refuse to overwrite existing outputs. They inventory
-bytes and preserve licence notices; their manifests explicitly retain pending
-redistribution clearance. No staging result overrides the compliance gate.
+bytes and preserve licence notices; their manifests record inventory, not
+clearance (`redistributionApproved: false`). Clearance lives only in
+`store/compliance.json`; no staging result overrides the compliance gate.
 
 Phonemizer's pinned espeak adapter normally copies a native library into a
 temporary directory, which the Mac sandbox refuses to load. The MAS stager
@@ -124,8 +152,7 @@ uv run pytest tests/test_mas_python_runtime.py tests/test_mas_media_runtime.py \
   tests/test_sandbox_bookmarks.py tests/test_path_authorization.py -q
 ```
 
-The first command is expected to fail while the bundled-runtime ledger remains
-unresolved. A successful signed workflow must retain:
+A successful signed workflow must retain:
 
 - `VoiceStudio-MacAppStore-<version>-mac-<arch>.pkg`;
 - `apple-signing-darwin-<arch>.json`;
