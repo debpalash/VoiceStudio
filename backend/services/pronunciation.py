@@ -514,53 +514,86 @@ def _make_contextual_rule(
     )
 
 
+# The literal neighbor (only whitespace skipped) is tried first, so a saved
+# phrase that itself holds an apostrophe or quote (``James’``, ``'em``) can
+# match; then quotes and brackets are skipped too.
+_NEIGHBOR_SKIPS = (str.isspace, _is_context_wrapper)
+
+
+def _left_edges(text: str, term_start: int) -> list[int]:
+    """Candidate ends of the left neighbor, literal first."""
+    stop = max(0, term_start - _MAX_WRAPPER_RUN)
+    out: list[int] = []
+    for skip in _NEIGHBOR_SKIPS:
+        i = term_start
+        while i > stop and skip(text[i - 1]):
+            i -= 1
+        if i > 0 and not (i == stop and skip(text[i - 1])) and i not in out:
+            out.append(i)
+    return out
+
+
+def _right_edges(text: str, term_end: int) -> list[int]:
+    """Candidate starts of the right neighbor, literal first."""
+    n = len(text)
+    stop = min(n, term_end + _MAX_WRAPPER_RUN)
+    out: list[int] = []
+    for skip in _NEIGHBOR_SKIPS:
+        j = term_end
+        while j < stop and skip(text[j]):
+            j += 1
+        if j < n and not (j == stop and skip(text[j])) and j not in out:
+            out.append(j)
+    return out
+
+
 def _match_preceded(text: str, term_start: int, matched_term: str, matchers: tuple[_PhraseMatcher, ...]) -> int:
     if not matchers:
         return 0
-    end_idx = term_start
-    stop = max(0, term_start - _MAX_WRAPPER_RUN)
-    while end_idx > stop and _is_context_wrapper(text[end_idx - 1]):
-        end_idx -= 1
-    if end_idx == 0 or (end_idx == stop and _is_context_wrapper(text[end_idx - 1])):
-        return 0
+    lefts = _left_edges(text, term_start)
     need_term_left = _in_word(matched_term[:1])
-    for pm in matchers:
-        if pm.need_end_boundary and need_term_left and end_idx == term_start:
-            continue
-        win_start = max(0, end_idx - pm.window)
-        m = pm.preceded_re.search(text[win_start:end_idx])
-        if m is None:
-            continue
-        abs_start = win_start + m.start()
-        if abs_start > 0 and pm.need_start_boundary and _in_word(text[abs_start - 1]):
-            continue
-        return len(pm.phrase)
-    return 0
+    best = 0
+    for end_idx in lefts:
+        for pm in matchers:
+            if len(pm.phrase) <= best:
+                break
+            if pm.need_end_boundary and need_term_left and end_idx == term_start:
+                continue
+            win_start = max(0, end_idx - pm.window)
+            m = pm.preceded_re.search(text[win_start:end_idx])
+            if m is None:
+                continue
+            abs_start = win_start + m.start()
+            if abs_start > 0 and pm.need_start_boundary and _in_word(text[abs_start - 1]):
+                continue
+            best = len(pm.phrase)
+            break
+    return best
 
 
 def _match_followed(text: str, term_end: int, matched_term: str, matchers: tuple[_PhraseMatcher, ...]) -> int:
     if not matchers:
         return 0
     n = len(text)
-    start_idx = term_end
-    stop = min(n, term_end + _MAX_WRAPPER_RUN)
-    while start_idx < stop and _is_context_wrapper(text[start_idx]):
-        start_idx += 1
-    if start_idx >= n or (start_idx == stop and _is_context_wrapper(text[start_idx])):
-        return 0
+    rights = _right_edges(text, term_end)
     need_term_right = _in_word(matched_term[-1:])
-    for pm in matchers:
-        if need_term_right and pm.need_start_boundary and start_idx == term_end:
-            continue
-        win_end = min(n, start_idx + pm.window)
-        m = pm.followed_re.match(text[start_idx:win_end])
-        if m is None:
-            continue
-        abs_end = start_idx + m.end()
-        if abs_end < n and pm.need_end_boundary and _in_word(text[abs_end]):
-            continue
-        return len(pm.phrase)
-    return 0
+    best = 0
+    for start_idx in rights:
+        for pm in matchers:
+            if len(pm.phrase) <= best:
+                break
+            if need_term_right and pm.need_start_boundary and start_idx == term_end:
+                continue
+            win_end = min(n, start_idx + pm.window)
+            m = pm.followed_re.match(text[start_idx:win_end])
+            if m is None:
+                continue
+            abs_end = start_idx + m.end()
+            if abs_end < n and pm.need_end_boundary and _in_word(text[abs_end]):
+                continue
+            best = len(pm.phrase)
+            break
+    return best
 
 
 def _pick_contextual_rule(
@@ -678,40 +711,55 @@ def _contextual_matcher(rules: list[ContextualRule]):
     """Build a linear-time context-aware ``text -> text`` substitutor (or ``None``)."""
     if not rules:
         return None
-    lengths = sorted({len(r.term) for r in rules}, reverse=True)
-    matchers_by_max_len: dict[int, tuple[re.Pattern[str], dict[str, tuple[int, list[ContextualRule]]]]] = {}
     full_pat, full_lookup = _compile_contextual_buckets(rules)
     if full_pat is None:
         return None
-    matchers_by_max_len[lengths[0]] = (full_pat, full_lookup)
+    rules_by_len: dict[int, list[ContextualRule]] = {}
+    for r in rules:
+        rules_by_len.setdefault(len(r.term), []).append(r)
+    lengths = sorted(rules_by_len, reverse=True)
+    # One pattern per term length, built on first need: retrying shorter terms
+    # after a failed context costs at most one small pattern per length, so
+    # memory stays bounded by the dictionary size (not lengths x dictionary).
+    by_len: dict[int, tuple[Optional[re.Pattern[str]], dict[str, tuple[int, list[ContextualRule]]]]] = {}
 
-    def _for_max_len(max_len: int):
-        cached = matchers_by_max_len.get(max_len)
+    def _for_len(length: int):
+        cached = by_len.get(length)
         if cached is None:
-            sub_rules = [r for r in rules if len(r.term) <= max_len]
-            if not sub_rules:
-                return None, {}
-            cached = _compile_contextual_buckets(sub_rules)
-            matchers_by_max_len[max_len] = cached
+            cached = by_len[length] = _compile_contextual_buckets(rules_by_len[length])
         return cached
+
+    def _try(m: Optional[re.Match[str]], lookup, text: str) -> Optional[tuple[int, str]]:
+        if m is None or m.lastgroup not in lookup:
+            return None
+        _bucket_len, bucket_rules = lookup[m.lastgroup]
+        try:
+            chosen = _pick_contextual_rule(bucket_rules, m.group(0), text, m.start(), m.end())
+        except Exception as exc:  # noqa: BLE001 — degrade gracefully to untouched span
+            logger.warning("Contextual pronunciation match failed; keeping literal span (%s)", exc)
+            chosen = None
+        return (m.end(), chosen.replacement) if chosen is not None else None
 
     def _resolve_at(text: str, start: int) -> Optional[tuple[int, str]]:
         """Longest term at ``start`` whose context holds: ``(end, replacement)``."""
-        for max_len in lengths:
-            pat, lookup = _for_max_len(max_len)
+        # Alternatives are ordered longest-first, so the full pattern yields the
+        # longest term at ``start``; only strictly shorter lengths are retried.
+        m = full_pat.match(text, start)
+        if m is None:
+            return None
+        hit = _try(m, full_lookup, text)
+        if hit is not None:
+            return hit
+        first_len = full_lookup[m.lastgroup][0] if m.lastgroup in full_lookup else lengths[0] + 1
+        for length in lengths:
+            if length >= first_len:
+                continue
+            pat, lookup = _for_len(length)
             if pat is None:
                 continue
-            m = pat.match(text, start)
-            if m is None or m.lastgroup not in lookup:
-                continue
-            _bucket_len, bucket_rules = lookup[m.lastgroup]
-            try:
-                chosen = _pick_contextual_rule(bucket_rules, m.group(0), text, m.start(), m.end())
-            except Exception as exc:  # noqa: BLE001 — degrade gracefully to untouched span
-                logger.warning("Contextual pronunciation match failed; keeping literal span (%s)", exc)
-                chosen = None
-            if chosen is not None:
-                return m.end(), chosen.replacement
+            hit = _try(pat.match(text, start), lookup, text)
+            if hit is not None:
+                return hit
         return None
 
     def _substitute(text: str) -> str:

@@ -605,3 +605,60 @@ def test_prepared_matcher_is_reused_across_segments_and_rebuilt_on_change(monkey
     # 1 and 1.0 are equal keys but different replacements once stringified.
     assert pron.apply_pronunciation("x", [_row("x", 1)], "en") == "1"
     assert pron.apply_pronunciation("x", [_row("x", 1.0)], "en") == "1.0"
+
+
+def test_failed_context_retries_shorter_terms_without_rebuilding_the_dictionary(monkeypatch):
+    _ensure_backend_on_path()
+    import re
+
+    from services.pronunciation import apply_pronunciation
+
+    # Many distinct term lengths whose contexts all fail: each shorter retry
+    # must not compile another pattern holding every shorter rule.
+    rows = [_row("t" + "x" * k, f"r{k}", preceded_by="never") for k in range(1, 61)]
+    text = "say " + "t" + "x" * 60 + " now"
+
+    compiled: list[str] = []
+    real_compile = re.compile
+
+    def counting_compile(pattern, flags=0):
+        if isinstance(pattern, str) and pattern.startswith("(?:(?P<term_"):
+            compiled.append(pattern)
+        return real_compile(pattern, flags)
+
+    monkeypatch.setattr(re, "compile", counting_compile)
+    assert apply_pronunciation(text, rows, "en") == text
+    assert compiled, "the contextual dictionary pattern was not built"
+    full = max(len(p) for p in compiled)
+    total = sum(len(p) for p in compiled)
+    # Per-length patterns add up to about one dictionary; rebuilding all
+    # shorter rules per length adds up to about half a dictionary per length.
+    assert total < 3 * full, f"compiled {total} pattern chars for a {full}-char dictionary"
+
+
+@pytest.mark.parametrize(
+    ("rows", "text", "expected"),
+    [
+        ([_row("lead", "leed", preceded_by="James’")], "James’ lead", "James’ leed"),
+        ([_row("lead", "leed", preceded_by="James'")], "James' lead", "James' leed"),
+        ([_row("read", "reed", followed_by="’em")], "read ’em", "reed ’em"),
+        ([_row("read", "reed", followed_by="'em")], "read 'em", "reed 'em"),
+        ([_row("read", "reed", followed_by='"quoted')], 'read "quoted', 'reed "quoted'),
+        ([_row("read", "reed", preceded_by="said“")], "said“ read", "said“ reed"),
+    ],
+)
+def test_context_phrase_with_apostrophe_or_quote_matches_literally(rows, text, expected):
+    _ensure_backend_on_path()
+    from services.pronunciation import apply_pronunciation
+
+    assert apply_pronunciation(text, rows, "en") == expected
+
+
+def test_quoted_neighbor_still_matches_after_the_literal_attempt():
+    _ensure_backend_on_path()
+    from services.pronunciation import apply_pronunciation
+
+    rows = [_row("read", "red", preceded_by="had"), _row("read", "reed", followed_by="em")]
+    assert apply_pronunciation('I had "read" it', rows, "en") == 'I had "red" it'
+    assert apply_pronunciation("read 'em", rows, "en") == "reed 'em"
+    assert apply_pronunciation("had" + " " * 70 + "read", rows, "en") == "had" + " " * 70 + "read"
