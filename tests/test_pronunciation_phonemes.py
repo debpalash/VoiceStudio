@@ -738,6 +738,22 @@ def test_chunked_tts_protects_long_cmu_bracket_tags_past_256_chars():
         assert any(oversize_cmu in c for c in over_chunks)
         assert all(c.count("[") == c.count("]") for c in over_chunks)
 
+    # Adjacent tags after an oversize CMU tag never have their '[' absorbed.
+    adj_tag = "[" + " ".join(["B EY1 S"] * 101) + "]"  # > 800 chars
+    assert len(adj_tag) > 800
+    for suffix in ("[laugh] tail", "-[B EY1 S] tail"):
+        adj_chunks = split_text_into_chunks(f"{adj_tag}{suffix}", max_chars=800)
+        assert adj_chunks[0].startswith(adj_tag) and not adj_chunks[0].endswith("[")
+        assert all(c.count("[") == c.count("]") for c in adj_chunks)
+
+    # Ultra-long CMU tags (> 4096 chars) stay whole both at offset 0 and after a prefix.
+    tag_4097 = "[" + " ".join(["AH0"] * 1024) + "]"
+    assert len(tag_4097) > 4096
+    for text in (f"{tag_4097} tail", f"Hello {tag_4097} tail"):
+        huge_chunks = split_text_into_chunks(text, max_chars=800)
+        assert any(tag_4097 in c for c in huge_chunks)
+        assert all(c.count("[") == c.count("]") for c in huge_chunks)
+
 
 def test_entries_for_language_duplicate_case_variant_latest_wins():
     from services.pronunciation import apply_pronunciation, entries_for_language
@@ -767,11 +783,12 @@ def test_entries_for_language_duplicate_case_variant_latest_wins():
         assert apply_pronunciation("Base", with_ctx, "en", engine="omnivoice") == "[B IH1 S]"
 
 
-def test_spell_tag_skips_phoneme_lowering_but_preserves_outside_and_respelling():
+def test_spell_tag_skips_phoneme_lowering_but_preserves_outside_and_respelling(tmp_path, monkeypatch):
     from services.generate_markup import plan_spans
     from services.pronunciation import apply_pronunciation, prepare_speech_text
 
     db = importlib.import_module("core.db")
+    monkeypatch.setattr(db, "DB_PATH", str(tmp_path / "pronunciation_spell.db"))
     db.ensure_schema()
 
     rows = [

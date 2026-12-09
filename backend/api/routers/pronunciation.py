@@ -40,8 +40,9 @@ from pydantic import BaseModel
 
 from api.dependencies import require_admin
 from core.db import db_conn
-from services.pronunciation_pls import CMU_TOKEN as _CMU_TOKEN, IPA_BAD as _IPA_BAD
 from services.pronunciation import (
+    CMU_TOKEN as _CMU_TOKEN,
+    IPA_BAD as _IPA_BAD,
     MAX_CONTEXT_CHARS,
     active_terms_for_language,
     apply_pronunciation,

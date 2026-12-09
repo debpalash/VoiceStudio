@@ -60,7 +60,6 @@ _CMU_PHONEME_ALT = (
     r"B|CH|D|DH|F|G|HH|JH|K|L|M|N|NG|P|R|S|SH|T|TH|V|W|Y|Z|ZH)"
 )
 _CMU_TAG_RE = re.compile(rf"\[{_CMU_PHONEME_ALT}(?: {_CMU_PHONEME_ALT})*\]")
-_MAX_CMU_TAG_PROBE = 4096
 
 # Dense scripts (CJK ideographs, kana, Hangul) where ~1 character = 1 syllable,
 # so an N-char chunk is far more *speech* than N Latin chars. Counted by code
@@ -146,21 +145,25 @@ def split_paragraphs(text) -> List[str]:
 
 def _tag_probe_window(remaining: str, max_chars: int) -> str:
     """Slice ``remaining`` past ``max_chars`` so punctuation and any closing
-    ``]`` of a bracket tag (or valid CMU tag up to ``_MAX_CMU_TAG_PROBE``)
-    straddling the cut are visible."""
+    ``]`` of a bracket tag (or valid CMU tag of any length) straddling the
+    cut are visible."""
     probe_end = max_chars + 1
     open_idx = remaining.rfind("[", 0, max_chars)
     if open_idx != -1:
         between = remaining[open_idx + 1: max_chars]
         if "]" not in between and "\n" not in between:
-            close_limit = min(len(remaining), open_idx + max(max_chars, _MAX_CMU_TAG_PROBE))
+            close_limit = min(len(remaining), open_idx + max_chars)
             close_idx = remaining.find("]", max_chars, close_limit)
             if close_idx != -1:
-                after = remaining[max_chars: close_idx]
-                if "[" not in after and "\n" not in after:
-                    tag_len = close_idx + 1 - open_idx
-                    if tag_len <= max_chars or _CMU_TAG_RE.fullmatch(remaining, open_idx, close_idx + 1) is not None:
-                        probe_end = max(probe_end, close_idx + 1)
+                if (
+                    remaining.find("[", max_chars, close_idx) == -1
+                    and remaining.find("\n", max_chars, close_idx) == -1
+                ):
+                    probe_end = max(probe_end, close_idx + 1)
+            else:
+                m = _CMU_TAG_RE.match(remaining, open_idx)
+                if m is not None:
+                    probe_end = max(probe_end, m.end())
     return remaining[:probe_end]
 
 
@@ -198,6 +201,7 @@ def split_text_into_chunks(text: str, max_chars: int = DEFAULT_MAX_CHUNK_CHARS) 
                 end = m0.end()
                 while (
                     end < len(remaining)
+                    and remaining[end] != "["
                     and not remaining[end].isspace()
                     and not _SPEAKABLE_RE.match(remaining[end])
                 ):

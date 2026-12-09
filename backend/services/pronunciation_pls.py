@@ -30,6 +30,21 @@ from services.pronunciation import (
     phonemes_ok as phonemes_ok,
 )
 
+__all__ = [
+    "CMU_TOKEN",
+    "IPA_BAD",
+    "MAX_PLS_BYTES",
+    "PLS_NS",
+    "VS_FOLLOWED_BY",
+    "VS_PLS_NS",
+    "VS_PRECEDED_BY",
+    "XML_LANG",
+    "PlsError",
+    "parse_pls",
+    "phonemes_ok",
+    "to_pls",
+]
+
 PLS_NS = "http://www.w3.org/2005/01/pronunciation-lexicon"
 VS_PLS_NS = "https://voicestudio.sh/ns/pls"
 XML_LANG = "{http://www.w3.org/XML/1998/namespace}lang"
