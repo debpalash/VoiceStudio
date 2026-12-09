@@ -1,0 +1,97 @@
+"""PR 4725 review: streaming sentences on the MLX engine wait in the waiter pool.
+
+``synthesize_stream`` and the ``/ws/tts`` sentence loop dispatch every sentence
+through ``run_on_gpu_pool_guarded``. For the MLX engine the job only waits on
+its broker future, so it must run in the broker's waiter pool; without
+``executor=`` it would sit in a shared GPU slot while it waits and could
+starve every other engine (and time out with 503 while the broker has room).
+"""
+from __future__ import annotations
+
+import asyncio
+
+import pytest
+
+from api.routers import tts_stream
+from services import mlx_batch_broker
+from services import model_manager
+
+
+class FakeMLX:
+    id = "omnivoice-mlx"
+    sample_rate = 24000
+
+    def submit_speech(self, *a, **kw):  # marks it as a broker engine
+        raise AssertionError("not called: dispatch is captured")
+
+
+class FakeTorch:
+    id = "omnivoice"
+    sample_rate = 24000
+
+
+@pytest.fixture
+def captured(monkeypatch):
+    calls: list = []
+
+    async def fake_guarded(fn, *, what, timeout, executor=None, **kw):
+        calls.append(executor)
+        return "wav", 24000, 0.01
+
+    monkeypatch.setattr(model_manager, "run_on_gpu_pool_guarded", fake_guarded)
+    monkeypatch.setattr(model_manager, "generate_timeout_s", lambda s, engine=None: 5.0)
+    monkeypatch.setattr(tts_stream, "split_stream_sentences", lambda t, l, p=None: ["One.", "Two."])
+    return calls
+
+
+def _drain(agen):
+    async def run():
+        return [x async for x in agen]
+    return asyncio.run(run())
+
+
+@pytest.mark.parametrize("backend_cls, want_pool", [(FakeMLX, True), (FakeTorch, False)])
+def test_ws_sentence_loop_passes_the_engine_executor(captured, monkeypatch, backend_cls, want_pool):
+    import services.audio_io as audio_io
+
+    class _Pcm:
+        def numpy(self):
+            return self
+
+        def tobytes(self):
+            return b"\x00\x00"
+
+    monkeypatch.setattr(audio_io, "pcm16_mono", lambda wav: _Pcm())
+    out = _drain(tts_stream._ws_pcm_chunks(backend_cls(), {}, "One. Two.", "en", native=False))
+    assert len(out) == 2
+    want = mlx_batch_broker.waiter_pool() if want_pool else None
+    assert captured == [want, want]
+
+
+@pytest.mark.parametrize("backend_cls, want_pool", [(FakeMLX, True), (FakeTorch, False)])
+def test_synthesize_stream_passes_the_engine_executor(captured, monkeypatch, backend_cls, want_pool):
+    backend = backend_cls()
+
+    async def resolve(engine):
+        return backend
+
+    async def routing(be, caps):
+        return {"routing_status": "ok", "routing_reason": ""}
+
+    async def no_evict(engine_id):
+        return None
+
+    import core.device_caps as device_caps
+    import services.engine_memory as engine_memory
+    import services.engine_routing as engine_routing
+
+    monkeypatch.setattr(tts_stream, "_resolve_stream_backend", resolve)
+    monkeypatch.setattr(tts_stream, "build_stream_kwargs", lambda data: {})
+    monkeypatch.setattr(engine_routing, "runtime_compute_profile_async", routing)
+    monkeypatch.setattr(device_caps, "detect_host_caps", lambda: {})
+    monkeypatch.setattr(engine_memory, "evict_other_tts_engines", no_evict)
+
+    out = _drain(tts_stream.synthesize_stream("One. Two.", engine=backend.id, language="en"))
+    assert len(out) == 2
+    want = mlx_batch_broker.waiter_pool() if want_pool else None
+    assert captured == [want, want]

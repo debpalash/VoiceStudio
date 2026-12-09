@@ -31,6 +31,9 @@ from pydantic import BaseModel
 
 from api.dependencies import require_ws_access
 from services.reference_transcript import stored_reference_transcript
+# The MLX engine waits on its batching broker; that wait must sit in the waiter
+# pool, never in a shared GPU slot (same as generation.py and openai_compat.py).
+from services.mlx_batch_broker import executor_for
 
 router = APIRouter()
 logger = logging.getLogger("omnivoice.tts_stream")
@@ -314,6 +317,7 @@ async def synthesize_stream(
                 functools.partial(render_stream_sentence, backend, kw, sentence),
                 what="TTS generate",
                 timeout=generate_timeout_s(sentence, engine=backend),
+                executor=executor_for(backend),
             )
             yield wav, sr
 
@@ -342,6 +346,7 @@ async def _ws_pcm_chunks(backend, kw, text, language, *, native, profile_id=None
             partial(render_stream_sentence, backend, kw, sentence),
             what="TTS generate",
             timeout=generate_timeout_s(sentence, engine=backend),
+            executor=executor_for(backend),
         )
         yield pcm16_mono(wav).numpy().tobytes(), rate, synth_seconds
 
