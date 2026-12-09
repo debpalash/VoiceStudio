@@ -2597,6 +2597,7 @@
     "hardware_cpu_no_nvidia": "لم يُعثر على NVIDIA GPU · إصدار CPU (تنزيل أصغر)",
     "hardware_cpu_windows_arm": "Windows على Arm · إصدار CPU",
     "hardware_cpu_explicit": "إصدار CPU (حسب اختيارك)",
+    "use_detected_build": "استخدم إصدار GPU بدلاً من ذلك",
     "configure_remote": "إعداد الخادم البعيد",
     "use_other_computer": "استخدم VoiceStudio على جهاز كمبيوتر آخر بدلاً من ذلك",
     "help_label": "مساعدة الإعداد",

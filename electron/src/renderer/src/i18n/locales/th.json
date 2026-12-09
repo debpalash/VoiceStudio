@@ -2545,6 +2545,7 @@
     "hardware_cpu_no_nvidia": "ไม่พบ NVIDIA GPU · รุ่น CPU (ดาวน์โหลดเล็กกว่า)",
     "hardware_cpu_windows_arm": "Windows บน Arm · รุ่น CPU",
     "hardware_cpu_explicit": "รุ่น CPU (ตามที่คุณตั้งไว้)",
+    "use_detected_build": "ใช้เวอร์ชัน GPU แทน",
     "configure_remote": "ตั้งค่าแบ็กเอนด์ระยะไกล",
     "use_other_computer": "ใช้ VoiceStudio บนคอมพิวเตอร์เครื่องอื่นแทน",
     "help_label": "ความช่วยเหลือในการตั้งค่า",

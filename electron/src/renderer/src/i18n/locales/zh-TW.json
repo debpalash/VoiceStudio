@@ -2545,6 +2545,7 @@
     "hardware_cpu_no_nvidia": "找不到 NVIDIA GPU · CPU 版（下載較小）",
     "hardware_cpu_windows_arm": "Windows on Arm · CPU 版",
     "hardware_cpu_explicit": "CPU 版（由你設定）",
+    "use_detected_build": "改用 GPU 版本",
     "configure_remote": "設定遠端後端",
     "use_other_computer": "改為在另一台電腦上使用 VoiceStudio",
     "help_label": "安裝說明",

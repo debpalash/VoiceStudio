@@ -2545,6 +2545,7 @@
     "hardware_cpu_no_nvidia": "Không tìm thấy GPU NVIDIA · bản CPU (tải nhẹ hơn)",
     "hardware_cpu_windows_arm": "Windows trên Arm · bản CPU",
     "hardware_cpu_explicit": "Bản CPU (do bạn chọn)",
+    "use_detected_build": "Dùng bản GPU thay thế",
     "configure_remote": "Thiết lập máy chủ từ xa",
     "use_other_computer": "Dùng VoiceStudio trên một máy tính khác",
     "help_label": "Trợ giúp thiết lập",

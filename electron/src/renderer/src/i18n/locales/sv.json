@@ -2545,6 +2545,7 @@
     "hardware_cpu_no_nvidia": "Inget NVIDIA-GPU hittades · CPU-version (mindre nedladdning)",
     "hardware_cpu_windows_arm": "Windows på Arm · CPU-version",
     "hardware_cpu_explicit": "CPU-version (vald av dig)",
+    "use_detected_build": "Använd GPU-versionen i stället",
     "configure_remote": "Konfigurera fjärrserver",
     "use_other_computer": "Använd VoiceStudio på en annan dator i stället",
     "help_label": "Hjälp med installationen",

@@ -2545,6 +2545,7 @@
     "hardware_cpu_no_nvidia": "Geen NVIDIA-GPU gevonden · CPU-versie (kleinere download)",
     "hardware_cpu_windows_arm": "Windows op Arm · CPU-versie",
     "hardware_cpu_explicit": "CPU-versie (door jou ingesteld)",
+    "use_detected_build": "In plaats daarvan de GPU-versie gebruiken",
     "configure_remote": "Externe backend instellen",
     "use_other_computer": "VoiceStudio in plaats daarvan op een andere computer gebruiken",
     "help_label": "Hulp bij installatie",

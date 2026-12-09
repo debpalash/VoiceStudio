@@ -2547,6 +2547,7 @@
     "hardware_cpu_no_nvidia": "Nenhuma GPU NVIDIA encontrada · versão CPU (download menor)",
     "hardware_cpu_windows_arm": "Windows em Arm · versão CPU",
     "hardware_cpu_explicit": "Versão CPU (definida por você)",
+    "use_detected_build": "Usar a versão para GPU",
     "configure_remote": "Configurar servidor remoto",
     "use_other_computer": "Usar o VoiceStudio em outro computador",
     "help_label": "Ajuda com a configuração",

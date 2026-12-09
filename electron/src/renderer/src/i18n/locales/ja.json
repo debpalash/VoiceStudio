@@ -2545,6 +2545,7 @@
     "hardware_cpu_no_nvidia": "NVIDIA GPU が見つかりません · CPU 版（ダウンロードが小さめ）",
     "hardware_cpu_windows_arm": "Windows on Arm · CPU 版",
     "hardware_cpu_explicit": "CPU 版（設定による）",
+    "use_detected_build": "代わりに GPU 版を使う",
     "configure_remote": "リモートバックエンドを設定",
     "use_other_computer": "代わりに別のコンピューターで VoiceStudio を使う",
     "help_label": "セットアップのヘルプ",

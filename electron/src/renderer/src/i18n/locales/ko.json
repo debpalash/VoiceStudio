@@ -2545,6 +2545,7 @@
     "hardware_cpu_no_nvidia": "NVIDIA GPU를 찾을 수 없음 · CPU 빌드 (다운로드 용량 작음)",
     "hardware_cpu_windows_arm": "Windows on Arm · CPU 빌드",
     "hardware_cpu_explicit": "CPU 빌드 (직접 설정)",
+    "use_detected_build": "대신 GPU 버전 사용",
     "configure_remote": "원격 백엔드 설정",
     "use_other_computer": "대신 다른 컴퓨터에서 VoiceStudio 사용",
     "help_label": "설정 도움말",

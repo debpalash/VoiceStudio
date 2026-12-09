@@ -3,7 +3,13 @@ import { localDataIdentity } from './local-data-identity';
 import { decideMissingRuntime, runtimeWasInstalled } from './runtime-repair';
 import { windowsRocmInstalled, windowsRocmRequested } from './runtime-windows-rocm';
 import { runtimeProjectReady } from './runtime-readiness';
-import { cpuSetupOffered, rememberTorchVariant, saveTorchVariant } from './torch-choice';
+import {
+  cpuSetupOffered,
+  forgetSavedCpuChoice,
+  rememberTorchVariant,
+  saveTorchVariant,
+  savedCpuChoiceActive,
+} from './torch-choice';
 import { runRuntimeProbe } from './runtime-probe';
 import {
   needsManagedRuntime,
@@ -1549,6 +1555,7 @@ export class BackendSupervisor extends EventEmitter<{
         status.smartAppControlWarning = true;
     }
     if (this.cpuSetupAvailable()) status.cpuSetupAvailable = true;
+    if (this.detectedBuildAvailable()) status.detectedBuildAvailable = true;
     if (this.cpuRestartAvailable()) status.cpuRestartAvailable = true;
     if (this.stage === 'crashed' && this.autoRestartAt !== undefined)
       status.autoRestartAt = this.autoRestartAt;
@@ -2097,6 +2104,28 @@ export class BackendSupervisor extends EventEmitter<{
       choice: resolveTorchVariant(),
       cpuApplies: cpuTorchApplies(process.platform, process.arch),
     });
+  }
+
+  /**
+   * A CPU choice saved by an earlier setup outlives an uninstall, and the setup
+   * screen then showed "CPU build (set by you)" with no way back (#4730). Offer the
+   * build this host would get without it, before an install starts.
+   */
+  private detectedBuildAvailable(): boolean {
+    if (this.stage !== 'setup_required' || this.setupIssue) return false;
+    if (!app.isPackaged || !runtimeSetupSupported() || !savedCpuChoiceActive()) return false;
+    const { OMNIVOICE_TORCH_VARIANT: _saved, ...unpinned } = process.env;
+    return resolveTorchVariant(unpinned).variant !== 'cpu';
+  }
+
+  /** Forget the saved CPU choice; setup then names and installs the detected build. */
+  useDetectedBuild(): void {
+    if (!this.detectedBuildAvailable()) return;
+    if (!forgetSavedCpuChoice()) return;
+    this.setupHardware = undefined;
+    this.setupHardwareProbed = false;
+    this.setupHardwareGeneration += 1;
+    this.emitStatus();
   }
 
   /** Give up on the CUDA download, even a stuck one, and install the smaller CPU build. */

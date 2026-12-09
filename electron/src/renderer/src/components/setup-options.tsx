@@ -27,6 +27,33 @@ import type { BackendStatus, RuntimeRegion } from '../../../preload/index.d';
 import { getBridge } from './bridge';
 import { MODEL_HEADROOM_GIB, SetupHardware } from './setup-extras';
 
+/** A CPU choice saved by an earlier install stays until the user drops it here (#4730). */
+function UseDetectedBuild() {
+  const { t } = useTranslation();
+  const [busy, setBusy] = useState(false);
+  const bridge = getBridge();
+  if (!bridge?.backend.useDetectedBuild) return null;
+  return (
+    <Button
+      type="button"
+      variant="link"
+      size="sm"
+      className="h-auto p-0 text-xs"
+      disabled={busy}
+      onClick={async () => {
+        setBusy(true);
+        try {
+          await bridge.backend.useDetectedBuild?.();
+        } finally {
+          setBusy(false);
+        }
+      }}
+    >
+      {t('setup.use_detected_build')}
+    </Button>
+  );
+}
+
 const selectRow =
   'grid min-w-0 grid-cols-[auto_minmax(0,1fr)_minmax(0,min(50%,13rem))] items-center gap-x-2.5 px-3.5 py-2 text-sm text-muted-foreground';
 
@@ -149,6 +176,7 @@ export function SetupLocation({
         {status.setupHardware && (
           <div className={compact ? 'col-span-full' : undefined}>
             <SetupHardware hardware={status.setupHardware} />
+            {status.detectedBuildAvailable && <UseDetectedBuild />}
           </div>
         )}
         {status.runtimeStorage && (

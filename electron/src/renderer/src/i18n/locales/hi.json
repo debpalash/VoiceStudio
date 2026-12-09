@@ -2545,6 +2545,7 @@
     "hardware_cpu_no_nvidia": "NVIDIA GPU नहीं मिला · CPU संस्करण (छोटा डाउनलोड)",
     "hardware_cpu_windows_arm": "Arm पर Windows · CPU संस्करण",
     "hardware_cpu_explicit": "CPU संस्करण (आपके चुनाव से)",
+    "use_detected_build": "इसके बजाय GPU बिल्ड इस्तेमाल करें",
     "configure_remote": "रिमोट बैकएंड सेट अप करें",
     "use_other_computer": "इसके बजाय VoiceStudio को किसी दूसरे कंप्यूटर पर इस्तेमाल करें",
     "help_label": "सेटअप सहायता",

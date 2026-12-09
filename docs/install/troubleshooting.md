@@ -776,8 +776,11 @@ nor the **China** download region redirects it: PyTorch's index has no mirror.
 If it keeps failing, or a download stays stuck for five minutes, click **Install the
 CPU version instead** on the setup screen. It's a much smaller download, and everything
 works, but voices generate more slowly. The choice is saved in
-`~/.config/omnivoice/env` (`%USERPROFILE%\.config\omnivoice\env` on Windows). To try
-the GPU build again, launch once with `OMNIVOICE_TORCH_VARIANT=cuda`.
+`~/.config/omnivoice/env` (`%USERPROFILE%\.config\omnivoice\env` on Windows), which
+uninstalling the app does not remove. While setup shows **CPU build (set by you)** on an
+NVIDIA computer, click **Use the GPU build instead** under it to forget the saved choice
+before installing (#4730); from a terminal, launching once with
+`OMNIVOICE_TORCH_VARIANT=cuda` does the same.
 
 If you don't have an NVIDIA GPU, you don't need the CUDA build at all — a CPU /
 Apple-Silicon install skips this index entirely. Electron source and packaged

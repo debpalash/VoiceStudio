@@ -2632,6 +2632,7 @@
     "hardware_cpu_no_nvidia": "No NVIDIA GPU found · CPU build (smaller download)",
     "hardware_cpu_windows_arm": "Windows on Arm · CPU build",
     "hardware_cpu_explicit": "CPU build (set by you)",
+    "use_detected_build": "Use the GPU build instead",
     "configure_remote": "Set up remote backend",
     "use_other_computer": "Use VoiceStudio on another computer instead",
     "help_label": "Setup help",

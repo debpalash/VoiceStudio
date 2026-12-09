@@ -2545,6 +2545,7 @@
     "hardware_cpu_no_nvidia": "GPU NVIDIA tidak ditemukan · versi CPU (unduhan lebih kecil)",
     "hardware_cpu_windows_arm": "Windows di Arm · versi CPU",
     "hardware_cpu_explicit": "Versi CPU (pilihan Anda)",
+    "use_detected_build": "Gunakan versi GPU",
     "configure_remote": "Siapkan backend jarak jauh",
     "use_other_computer": "Gunakan VoiceStudio di komputer lain",
     "help_label": "Bantuan penyiapan",

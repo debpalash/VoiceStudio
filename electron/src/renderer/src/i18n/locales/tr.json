@@ -2545,6 +2545,7 @@
     "hardware_cpu_no_nvidia": "NVIDIA GPU bulunamadı · CPU sürümü (daha küçük indirme)",
     "hardware_cpu_windows_arm": "Arm üzerinde Windows · CPU sürümü",
     "hardware_cpu_explicit": "CPU sürümü (sizin ayarınız)",
+    "use_detected_build": "Bunun yerine GPU sürümünü kullan",
     "configure_remote": "Uzak sunucuyu ayarla",
     "use_other_computer": "Bunun yerine VoiceStudio'yu başka bir bilgisayarda kullan",
     "help_label": "Kurulum yardımı",
