@@ -2,7 +2,6 @@ import { setRecordingBusy } from '@/lib/store/reference';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { throttle } from '@tanstack/react-pacer';
 import { toast } from 'sonner';
-import { cleanAudio } from '@/lib/api/audio';
 import {
   acquireSystemAudioStream,
   buildAudioInputConstraints,
@@ -25,11 +24,11 @@ export type { CaptureSource, ChannelMode } from '@/lib/audio/recorder';
 const MIN_RECORDING_BYTES = 1000;
 const TIMER_TICK_MS = 100;
 const LEVEL_THROTTLE_MS = 50;
+const LIMIT_MARGIN_S = 1;
 
 export interface UseRecording {
   isRecording: boolean;
   isStarting: boolean;
-  isCleaning: boolean;
   seconds: number;
   captureSource: CaptureSource;
   setCaptureSource: (source: CaptureSource) => void;
@@ -46,13 +45,20 @@ export interface UseRecording {
 }
 
 /**
- * Microphone recording → backend denoise → `onRecorded(file)`. Falls back to
- * the raw recording when `/clean-audio` is unavailable so a missing denoiser
- * never blocks cloning.
+ * Microphone recording → `onRecorded(file)`, delivered as captured. A recording
+ * is a reference like an imported file: generation's "Clean reference noise"
+ * setting treats both alike, so recordings are not separately denoised or
+ * resampled here (#4728).
  */
 export function useRecording(
   onRecorded: (file: File) => void,
   trackReference = true,
+  /**
+   * Stop by itself at this length. A clone reference over the hard cap was
+   * rejected after recording and the take was lost (#4732); stopping at the cap
+   * keeps every take usable.
+   */
+  maxSeconds?: number,
 ): UseRecording {
   const onRecordedRef = useRef(onRecorded);
   useEffect(() => {
@@ -61,16 +67,15 @@ export function useRecording(
 
   const [isRecording, setIsRecording] = useState(false);
   const [isStarting, setIsStarting] = useState(false);
-  const [isCleaning, setIsCleaning] = useState(false);
   const finishActivity = useRef<(() => void) | null>(null);
   useEffect(() => {
-    const busy = isRecording || isStarting || isCleaning;
+    const busy = isRecording || isStarting;
     if (busy && !finishActivity.current) finishActivity.current = beginAppActivity('recording');
     if (!busy && finishActivity.current) {
       finishActivity.current();
       finishActivity.current = null;
     }
-  }, [isRecording, isStarting, isCleaning]);
+  }, [isRecording, isStarting]);
   useEffect(
     () => () => {
       finishActivity.current?.();
@@ -80,9 +85,9 @@ export function useRecording(
   );
   useEffect(() => {
     if (!trackReference) return;
-    setRecordingBusy(isRecording || isStarting || isCleaning);
+    setRecordingBusy(isRecording || isStarting);
     return () => setRecordingBusy(false);
-  }, [isRecording, isStarting, isCleaning, trackReference]);
+  }, [isRecording, isStarting, trackReference]);
   const [seconds, setSeconds] = useState(0);
   const [captureSource, setCaptureSource] = useState<CaptureSource>('microphone');
   const systemAudioSupported = useMemo(() => supportsSystemAudioCapture(), []);
@@ -97,7 +102,6 @@ export function useRecording(
   const stopLevelRef = useRef<(() => void) | null>(null);
   const startingRef = useRef(false);
   const lifecycle = useRef(0);
-  const cleaningRequest = useRef<AbortController | null>(null);
 
   // 60 fps analyser samples would re-render the whole form; ~20 fps is plenty for a meter.
   const publishLevel = useMemo(
@@ -140,7 +144,6 @@ export function useRecording(
     mediaDevices?.addEventListener?.('devicechange', onChange);
     return () => {
       lifecycle.current++;
-      cleaningRequest.current?.abort();
       const recorder = recorderRef.current;
       recorderRef.current = null;
       if (recorder && recorder.state !== 'inactive') recorder.stop();
@@ -152,7 +155,7 @@ export function useRecording(
   }, [refreshInputs, clearTimer, releaseStream]);
 
   const finishRecording = useCallback(
-    async (blob: Blob, extension: string) => {
+    (blob: Blob, extension: string) => {
       clearTimer();
       stopLevelMonitor();
       releaseStream();
@@ -162,24 +165,8 @@ export function useRecording(
         toast.error(tr('recording.too_short'));
         return;
       }
-      const generation = lifecycle.current;
-      const request = new AbortController();
-      cleaningRequest.current = request;
-      const filename = `recording.${extension}`;
-      setIsCleaning(true);
-      try {
-        const clean = await cleanAudio(blob, filename, request.signal);
-        if (generation !== lifecycle.current || request.signal.aborted) return;
-        onRecordedRef.current(clean);
-        toast.success(tr('recording.cleaned_loaded'));
-      } catch {
-        if (generation !== lifecycle.current || request.signal.aborted) return;
-        onRecordedRef.current(new File([blob], filename, { type: blob.type }));
-        toast.success(tr('recording.loaded_raw'));
-      } finally {
-        if (cleaningRequest.current === request) cleaningRequest.current = null;
-        if (generation === lifecycle.current) setIsCleaning(false);
-      }
+      onRecordedRef.current(new File([blob], `recording.${extension}`, { type: blob.type }));
+      toast.success(tr('recording.loaded'));
     },
     [clearTimer, stopLevelMonitor, releaseStream],
   );
@@ -223,7 +210,7 @@ export function useRecording(
         },
         onStop: () => {
           if (generation !== lifecycle.current) return;
-          void finishRecording(new Blob(chunks, { type: format.mimeType }), format.extension);
+          finishRecording(new Blob(chunks, { type: format.mimeType }), format.extension);
         },
       });
       if (!started) {
@@ -247,7 +234,17 @@ export function useRecording(
       setIsRecording(true);
       const startedAt = Date.now();
       timerRef.current = setInterval(() => {
-        setSeconds(Math.round((Date.now() - startedAt) / TIMER_TICK_MS) / 10);
+        const elapsed = Math.round((Date.now() - startedAt) / TIMER_TICK_MS) / 10;
+        setSeconds(elapsed);
+        const recorder = recorderRef.current;
+        // A second early: the encoded clip runs slightly past the timer, and a
+        // clip over the cap is still rejected when it is loaded.
+        const stopAt = maxSeconds ? maxSeconds - LIMIT_MARGIN_S : 0;
+        if (stopAt > 0 && elapsed >= stopAt && recorder && recorder.state !== 'inactive') {
+          clearTimer();
+          recorder.stop(); // onstop → finishRecording
+          toast.info(tr('recording.limit_reached', { seconds: maxSeconds }));
+        }
       }, TIMER_TICK_MS);
     } catch (err) {
       if (generation !== lifecycle.current) return;
@@ -269,6 +266,8 @@ export function useRecording(
     releaseStream,
     publishLevel,
     finishRecording,
+    clearTimer,
+    maxSeconds,
   ]);
 
   const stop = useCallback(() => {
@@ -287,7 +286,6 @@ export function useRecording(
   return {
     isRecording,
     isStarting,
-    isCleaning,
     seconds,
     captureSource,
     setCaptureSource,

@@ -47,15 +47,27 @@ const CHANNEL_COUNTS: Record<ChannelMode, number | undefined> = {
   stereo: 2,
 };
 
+/**
+ * Chromium turns on call-style voice processing unless a request opts out.
+ * Noise suppression and echo cancellation strip the high end and breaths a
+ * voice reference needs, so a recording sounded muffled next to the same
+ * microphone in Audacity (#4728). Recordings capture the microphone as it is.
+ */
+export const RAW_CAPTURE: Readonly<MediaTrackConstraints> = {
+  echoCancellation: false,
+  noiseSuppression: false,
+  autoGainControl: false,
+};
+
 export function buildAudioInputConstraints(
   deviceId: string,
   channelMode: ChannelMode,
 ): MediaStreamConstraints {
-  const audio: MediaTrackConstraints = {};
+  const audio: MediaTrackConstraints = { ...RAW_CAPTURE };
   if (deviceId) audio.deviceId = { exact: deviceId };
   const channels = CHANNEL_COUNTS[channelMode];
   if (channels) audio.channelCount = { ideal: channels };
-  return { audio: Object.keys(audio).length ? audio : true };
+  return { audio };
 }
 
 export async function listAudioInputs(): Promise<MediaDeviceInfo[]> {

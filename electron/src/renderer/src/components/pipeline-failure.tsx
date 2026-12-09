@@ -8,7 +8,8 @@ import type { PublicFailure } from '@/lib/api/failure';
 import { classifyFailure, looksLikeHtml } from '@/lib/api/failure-cause';
 import { cn } from '@/lib/utils';
 import { ExternalLink } from './external-link';
-import { FailureAction } from './failure-action';
+import { licenceFailureModels } from '@/features/settings/model-license-contract';
+import { AcceptLicenceButton, FailureAction } from './failure-action';
 import { Button } from './ui/button';
 
 const GATEWAY_STATUSES = [502, 503, 504, 520, 521, 522, 523, 524, 525, 526, 527, 530];
@@ -91,6 +92,7 @@ export function PipelineFailure({
   const fixes = cause ? [1, 2].map((n) => t(`failureCause.${cause}.fix${n}`)) : [];
   const rawDetail = (topic || cause) && rawText !== title ? rawText : '';
   const hint = topic ? undefined : visibleFailure?.hint;
+  const licenceModels = failure?.licenceModels ?? licenceFailureModels(rawText);
   return (
     <div
       role="alert"
@@ -118,6 +120,7 @@ export function PipelineFailure({
           {hint && <p className="mt-1 text-xs leading-5 text-muted-foreground">{hint}</p>}
         </div>
         {action}
+        {licenceModels && <AcceptLicenceButton models={licenceModels} />}
         <FailureAction topic={topic} />
         {onDismiss && (
           <Button

@@ -692,6 +692,8 @@ APP_LANGUAGE_NAMES = {
     "kyrgyz": "ky",
     "pashto": "ps",
     "punjabi": "pa",
+    # The pickers say Tagalog (Whisper's ``tl``); the model's TSV calls it Filipino (#4733).
+    "tagalog": "fil",
     "uyghur": "ug",
 }
 APP_LANGUAGE_IDS = {
@@ -701,6 +703,8 @@ APP_LANGUAGE_IDS = {
     "jw": "jv",
     "ku": "kmr",
     "ne": "npi",
+    "tgl": "fil",
+    "tl": "fil",
 }
 
 # Exceptions where .title() doesn't match the canonical casing from the TSV.

@@ -111,10 +111,38 @@ export function modelLicenceRequirements(payload: unknown): ModelLicenceRequirem
 export function announceModelLicenceRequired(payload: unknown): boolean {
   const licence = modelLicenceRequirements(payload);
   if (!licence) return false;
+  openModelLicenceDialog(licence);
+  return true;
+}
+
+// The dialog opens once per failure. A user who closed it still sees the error
+// on the page, so that error offers the dialog again (#4729), for its own
+// models only: accepting one model's terms must never require another's. The
+// message names its models, so each failure's text maps to its requirements,
+// in whichever language it was shown.
+const licenceFailures = new Map<string, ModelLicenceRequirement[]>();
+
+/** The message for a licence failure, remembered with the models it names. */
+export function licenceFailureMessage(
+  licence: ModelLicenceRequirement[],
+  translate: (key: string, options?: Record<string, unknown>) => string,
+): string {
+  const message = translate('modelLicense.requiredError', {
+    models: licence.map((model) => model.repo_id).join(', '),
+  });
+  licenceFailures.set(message, licence);
+  return message;
+}
+
+/** The models a shown licence-failure message names, or undefined for any other text. */
+export function licenceFailureModels(text: string): ModelLicenceRequirement[] | undefined {
+  return licenceFailures.get(text);
+}
+
+export function openModelLicenceDialog(licence: ModelLicenceRequirement[]): void {
   if (typeof window !== 'undefined') {
     window.dispatchEvent(new CustomEvent(MODEL_LICENCE_REQUIRED_EVENT, { detail: licence }));
   }
-  return true;
 }
 
 export interface ModelReviewDocument {

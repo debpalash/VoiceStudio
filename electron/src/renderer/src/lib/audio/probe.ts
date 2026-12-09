@@ -5,8 +5,11 @@ const PROBE_TIMEOUT_MS = 10_000;
 
 /**
  * Duration of an audio file in seconds via `<audio>` metadata, or null when
- * the browser cannot decode it (or reports a non-finite duration, as Chromium
- * does for MediaRecorder WebM without a duration header).
+ * the browser cannot decode it. MediaRecorder WebM has no duration header, so
+ * Chromium first reports Infinity; seeking past the end makes it scan the file
+ * and report the real length. In-app recordings are delivered as that WebM, and
+ * without a length the 75 s cap and the long-reference transcript rules were
+ * skipped (#4728).
  */
 function metadataDuration(file: Blob): Promise<number | null> {
   return new Promise((resolve) => {
@@ -22,14 +25,29 @@ function metadataDuration(file: Blob): Promise<number | null> {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
+      audio.removeEventListener('durationchange', onDurationChange);
       audio.removeAttribute('src');
       revokeObjectUrl(url);
       resolve(value);
     };
     timer = setTimeout(() => finish(null), PROBE_TIMEOUT_MS);
+    const onDurationChange = (): void => {
+      if (Number.isFinite(audio.duration)) finish(audio.duration);
+    };
     audio.addEventListener(
       'loadedmetadata',
-      () => finish(Number.isFinite(audio.duration) ? audio.duration : null),
+      () => {
+        if (Number.isFinite(audio.duration)) {
+          finish(audio.duration);
+          return;
+        }
+        if (audio.duration !== Infinity) {
+          finish(null);
+          return;
+        }
+        audio.addEventListener('durationchange', onDurationChange);
+        audio.currentTime = Number.MAX_SAFE_INTEGER;
+      },
       { once: true },
     );
     audio.addEventListener('error', () => finish(null), { once: true });

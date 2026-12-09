@@ -98,6 +98,7 @@ export const CHANNELS = {
   backendSetupRuntime: 'backend:setupRuntime',
   backendCleanSetupRuntime: 'backend:cleanSetupRuntime',
   backendSetupRuntimeOnCpu: 'backend:setupRuntimeOnCpu',
+  backendUseDetectedBuild: 'backend:useDetectedBuild',
   backendSetRuntimeRegion: 'backend:setRuntimeRegion',
   backendChooseRuntimeLocation: 'backend:chooseRuntimeLocation',
   backendUseDefaultRuntimeLocation: 'backend:useDefaultRuntimeLocation',
@@ -706,6 +707,10 @@ export function registerIpc(
     const owner = getMainWindow();
     assertTrustedMainFrame(event, owner);
     return supervisor.setupRuntimeOnCpu();
+  });
+  handle(CHANNELS.backendUseDetectedBuild, (event) => {
+    assertTrustedMainFrame(event, getMainWindow());
+    supervisor.useDetectedBuild();
   });
   handle(CHANNELS.backendSetRuntimeRegion, (event, raw: unknown) => {
     const owner = getMainWindow();
