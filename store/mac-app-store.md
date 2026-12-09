@@ -140,9 +140,10 @@ code is created or copied at runtime. A changed upstream SDK fails staging
 until the adapter is reviewed again. Direct downloads retain their upstream
 phonemizer behavior.
 
-A local `electron-builder --mac mas` run needs a raised open-file limit
-(`ulimit -n 65536`) because of the runtime's file count; the default macOS
-limit fails with `EMFILE`.
+A local `electron-builder --mac mas` run needs raised open-file limits
+(`sudo sysctl -w kern.maxfiles=524288 kern.maxfilesperproc=524288` then
+`ulimit -n 524288`): signing opens every runtime file at once, and lower
+limits fail with `EMFILE`.
 
 Local checks that do not require Apple credentials:
 

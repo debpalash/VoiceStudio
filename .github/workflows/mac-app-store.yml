@@ -114,9 +114,12 @@ jobs:
           CSC_INSTALLER_LINK: ${{ secrets.ELECTRON_MAC_APP_STORE_INSTALLER_LINK }}
           CSC_INSTALLER_KEY_PASSWORD: ${{ secrets.ELECTRON_MAC_APP_STORE_INSTALLER_KEY_PASSWORD }}
         run: |
-          # electron-builder copies the ~tens of thousands of runtime files with
-          # many concurrent handles; macOS runners default to 256 (EMFILE).
-          ulimit -n 65536
+          # electron-builder and @electron/osx-sign open every file of the
+          # bundled runtime concurrently (osx-sign probes each one for Mach-O
+          # with no concurrency bound), which exceeds 65536 handles. Raise the
+          # kernel limits first; ulimit fails the step if they are too low.
+          sudo sysctl -w kern.maxfiles=524288 kern.maxfilesperproc=524288 >/dev/null
+          ulimit -n 524288
           bun x electron-builder --config electron-builder.config.mjs --mac mas ${{ matrix.flag }} --publish never
           node tests/packaging-contract.mjs --artifact
       - name: Verify Apple Distribution signatures and sandbox
