@@ -321,13 +321,31 @@ async def _render_archetype_wav(a: dict, out_path: Path, *, allow_model_load: bo
 
     # Save-time samples are optional: an unload after the residency probe must
     # not turn persistence into a cold load. Explicit previews retain loading.
-    model = await get_model() if allow_model_load else await get_model(allow_load=False)
+    from services.omnivoice_runner import MLX_ENGINE_ID, effective_engine_id
+
+    mlx = effective_engine_id("omnivoice") == MLX_ENGINE_ID
+    if mlx:
+        # The MLX runner is selected: render on the shared MLX engine and never
+        # load the PyTorch model next to it.
+        from services.tts_backend import get_engine_instance_for
+
+        model = get_engine_instance_for(MLX_ENGINE_ID)
+        if not allow_model_load and not model.is_loaded:
+            raise RuntimeError("the MLX voice engine is not loaded")
+    else:
+        model = await get_model() if allow_model_load else await get_model(allow_load=False)
+    sampling_rate = getattr(model, "sampling_rate", None) or model.sample_rate
     language = a["language"]
     if language in (None, "", "Auto"):
         language = None
     text = (a.get("sample_script") or "").strip() or _FALLBACK_SCRIPT
 
     def _infer(seed: int):
+        if mlx:
+            return model.generate(
+                text, language=language, instruct=a["instruct"], seed=seed,
+                num_step=_PREVIEW_NUM_STEP, guidance_scale=2.0,
+            )
         return _run_inference(
             model,          # _model
             text,           # text
@@ -358,6 +376,11 @@ async def _render_archetype_wav(a: dict, out_path: Path, *, allow_model_load: bo
     # archetype previews keep the fixed preview seed.
     seed = a.get("seed")
     seed = _PREVIEW_SEED if seed is None else int(seed)
+    # The MLX runner also goes through the GPU pool and this timeout. That is
+    # deliberate: the pool slot and the length-scaled budget are what keep a
+    # hung preview from starving other GPU work. The MLX engine's own broker
+    # thread still runs the model, so a timeout abandons this waiter only and
+    # never starts a second model call.
     audio_tensor = await run_on_gpu_pool_guarded(
         lambda: _infer(seed), what="Archetype preview generate",
         timeout=_budget)
@@ -386,13 +409,13 @@ async def _render_archetype_wav(a: dict, out_path: Path, *, allow_model_load: bo
     # next generate on 1-worker hosts.
     from services.watermark import mark_synthetic_async
     audio_tensor = await mark_synthetic_async(
-        audio_tensor, model.sampling_rate,
+        audio_tensor, sampling_rate,
         context="archetypes.render",
         timeout=generate_timeout_s(""),
     )
 
     out_path.parent.mkdir(parents=True, exist_ok=True)
-    _safe_torchaudio_save(str(out_path), audio_tensor, model.sampling_rate)
+    _safe_torchaudio_save(str(out_path), audio_tensor, sampling_rate)
 
 
 def _no_voice_model_downloaded() -> bool:

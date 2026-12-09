@@ -396,6 +396,9 @@ def _resolve_engine(model_id: str):
         get_backend_class, get_active_tts_backend, get_engine_instance_for,
     )
 
+    from services.omnivoice_runner import effective_engine_id
+    model_id = effective_engine_id(model_id)
+
     # Direct engine ID match first, so a real engine id always means that
     # engine; then OpenAI model ids as pass-through to the active engine.
     try:
@@ -588,10 +591,19 @@ def _typed_speech_http_error(e: Exception) -> Optional[HTTPException]:
 
 def _run_tts(backend, text: str, kw: dict):
     """Run TTS inference in the GPU thread pool."""
+    wav = backend.generate(text, **kw)
+    return _finish_tts(backend, wav, kw)
+
+
+def _finish_tts(backend, wav, kw: dict):
+    """Trim, master, normalise and watermark one generated clip.
+
+    Shared by ``_run_tts`` and the omnivoice-mlx broker path, which gets its
+    waveform from the broker instead of calling ``backend.generate``.
+    """
     import torch
     from services.audio_dsp import apply_mastering, normalize_audio, trim_speech_padding
     from services.watermark import mark_synthetic
-    wav = backend.generate(text, **kw)
     sr = backend.sample_rate
     # Strip the engine's lead-in/tail silence, as /generate does — unless the
     # caller asked for an exact `duration`, which a trim would shorten.
@@ -611,6 +623,40 @@ def _run_tts(backend, text: str, kw: dict):
     # unchanged on any failure — never blocks the response.
     wav = mark_synthetic(wav, sr, context="openai_compat.speech")
     return wav, sr
+
+
+async def _render_via_broker(backend, segment: str, kw: dict):
+    """omnivoice-mlx: queue on the batching broker, await without blocking.
+
+    Immediate dispatch, no admission 429; only a full queue is refused.
+    """
+    from core.api_activity import update_current
+    from services.mlx_batch_broker import BrokerQueueFull
+    from services.model_manager import generate_timeout_s
+    from services.tts_backend import engine_in_use
+
+    with engine_in_use(backend, yield_to_native=True):
+        try:
+            # Reference ASR (cache miss only) runs here, off the event loop
+            # and off the broker thread.
+            fut = await asyncio.to_thread(backend.submit_speech, segment, **kw)
+        except BrokerQueueFull as e:
+            raise HTTPException(
+                status_code=429, detail=str(e),
+                headers={"Retry-After": str(int(e.retry_after)),
+                         "X-OmniVoice-Retryable": "true"},
+            ) from e
+        update_current(stage="generating")
+        timeout = generate_timeout_s(segment, engine=backend)
+        try:
+            # wait_for cancels the wrapped future on timeout/cancel, which
+            # cancels the queued item if it has not started.
+            wav = await asyncio.wait_for(asyncio.wrap_future(fut), timeout=timeout)
+        except asyncio.TimeoutError:
+            raise TimeoutError(
+                f"OpenAI TTS generate exceeded {int(timeout)}s on the MLX broker"
+            ) from None
+    return await asyncio.to_thread(_finish_tts, backend, wav, kw)
 
 
 def _engine_instructions(backend, instructions: Optional[str]) -> Optional[str]:
@@ -1025,12 +1071,18 @@ async def create_speech(req: SpeechRequest):
         update_current(stage="loading_model")
         return backend.ensure_ready()
 
+    # omnivoice-mlx ONLY: generation goes through the
+    # no-429 batching broker instead of the GPU pool + admission control. Every
+    # other engine id, including PyTorch ``omnivoice``, keeps its path.
+    from services.mlx_batch_broker import uses_broker
+    use_broker = uses_broker(backend)
     try:
-        await diagnostic_reports.await_owned(run_on_gpu_pool_guarded(
-            bind_activity(load_for_request),
-            what=f"TTS engine '{backend.id}' model load",
-            timeout=_model_load_timeout(),
-        ), diagnostic_epoch)
+        if not (use_broker and getattr(backend, "is_loaded", False)):
+            await diagnostic_reports.await_owned(run_on_gpu_pool_guarded(
+                bind_activity(load_for_request),
+                what=f"TTS engine '{backend.id}' model load",
+                timeout=_model_load_timeout(),
+            ), diagnostic_epoch)
     # Catch the BUILTIN TimeoutError base, not GpuJobTimeoutError by name:
     # several tests reload services.model_manager mid-suite, so a class
     # imported at call time can differ in identity from the one the guard
@@ -1083,7 +1135,8 @@ async def create_speech(req: SpeechRequest):
     # wave of jobs is ALREADY queued — see check_gpu_admission).
     from services.model_manager import check_gpu_admission
     try:
-        check_gpu_admission(what="OpenAI TTS generate")
+        if not use_broker:
+            check_gpu_admission(what="OpenAI TTS generate")
     except TimeoutError as e:
         logger.warning("OpenAI TTS refused — GPU pool saturated: %s", e)
         raise HTTPException(
@@ -1111,9 +1164,12 @@ async def create_speech(req: SpeechRequest):
 
         try:
             update_current(stage="queued")
-            wav, sr = await run_on_gpu_pool_guarded(
-                bind_activity(generate), what="OpenAI TTS generate",
-                timeout=generate_timeout_s(segment, engine=backend))
+            if use_broker:
+                wav, sr = await _render_via_broker(backend, segment, kw)
+            else:
+                wav, sr = await run_on_gpu_pool_guarded(
+                    bind_activity(generate), what="OpenAI TTS generate",
+                    timeout=generate_timeout_s(segment, engine=backend))
         except EngineBusyError:
             # A native stream owns this engine until it closes.
             raise _native_pcm_busy() from None

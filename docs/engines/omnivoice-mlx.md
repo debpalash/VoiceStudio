@@ -22,3 +22,12 @@ shares voices and profiles with the PyTorch `omnivoice` engine.
 - Ignored options: `postprocess_output` and `denoise` are accepted but ignored (mlx-audio has
   no equivalent). The PyTorch engine applies both, so clip edges and leading/trailing
   silence can differ between the two runners.
+
+## Queue full: HTTP 429
+
+`omnivoice-mlx` requests are not subject to the GPU admission 429 that the PyTorch
+`omnivoice` engine keeps. The only refusal is a full broker queue
+(`OMNIVOICE_MLX_MAX_QUEUE`): the route answers `429` with a `Retry-After` header
+(seconds, estimated from the current backlog). Retry the identical request after that delay.
+Background jobs (dub, batch, audiobook) have no HTTP caller to retry; a full queue fails
+that item with the same message, so rerun it once the queue drains.
