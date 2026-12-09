@@ -188,3 +188,68 @@ def test_broker_queue_full_maps_to_429_app_wide():
     resp = aio.run(handler(req, BrokerQueueFull("queue full", retry_after=7)))
     assert resp.status_code == 429
     assert resp.headers["retry-after"] == "7"
+
+
+class _CountingMLX(FakeMLX):
+    """FakeMLX that records its unloads and broker shutdowns."""
+
+    def __init__(self):
+        self.unloads = 0
+        self.stopped = 0
+
+    def unload(self):
+        self.unloads += 1
+
+    def shutdown_broker(self):
+        self.stopped += 1
+
+
+@pytest.mark.parametrize("first", ["active", "explicit"])
+def test_runner_switch_back_and_forth_keeps_one_mlx_instance(monkeypatch, first):
+    """mlx -> pytorch -> mlx before the next render must not leave the dropped
+    instance in the active slot next to a new cached one (two models)."""
+    from api.routers import engines
+
+    real = tts_backend.get_backend_class
+    monkeypatch.setattr(
+        tts_backend, "get_backend_class",
+        lambda bid: _CountingMLX if bid == "omnivoice-mlx" else (
+            tts_backend.OmniVoiceBackend if bid == "omnivoice" else real(bid)),
+    )
+    tts_backend._ENGINE_INSTANCES.pop(_CountingMLX, None)
+    try:
+        _runner("mlx")
+        old = tts_backend.get_active_tts_backend()
+        assert tts_backend.get_engine_instance_for("omnivoice-mlx") is old
+
+        engines.set_omnivoice_runner(engines.OmniVoiceRunnerBody(runner="pytorch"))
+        assert old.unloads == 1 and old.stopped == 1
+        engines.set_omnivoice_runner(engines.OmniVoiceRunnerBody(runner="mlx"))
+
+        def active():
+            return tts_backend.get_active_tts_backend()
+
+        def explicit():
+            return tts_backend.get_engine_instance_for("omnivoice-mlx")
+
+        a, b = (active, explicit) if first == "active" else (explicit, active)
+        new = a()
+        assert new is not old
+        assert b() is new
+        assert a() is new
+        assert [i for i in tts_backend._ENGINE_INSTANCES.values()
+                if isinstance(i, _CountingMLX)] == [new]
+    finally:
+        tts_backend.reset_active_backend()
+        tts_backend._ENGINE_INSTANCES.pop(_CountingMLX, None)
+
+
+def test_active_mlx_follows_cache_after_idle_sweep():
+    """The idle sweep drops the cached MLX engine: the active path must pick up
+    the instance the explicit path rebuilds, not reload its own old copy."""
+    _runner("mlx")
+    old = tts_backend.get_active_tts_backend()
+    assert tts_backend.release_idle_engines(idle_seconds=0.0, now=1e12) == ["omnivoice-mlx"]
+    new = tts_backend.get_engine_instance_for("omnivoice-mlx")
+    assert new is not old
+    assert tts_backend.get_active_tts_backend() is new

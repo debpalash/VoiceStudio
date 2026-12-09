@@ -5141,6 +5141,15 @@ def get_active_tts_backend(*, model=None) -> TTSBackend:
         # already released any *different* previous engine.
         return OmniVoiceBackend(model=model)
 
+    if bid == "omnivoice-mlx" and _active_instance_id == bid:
+        # The shared cache entry may have been dropped (runner switch) or swept
+        # since this slot was filled: follow it, never keep a second copy.
+        shared = get_engine_instance(cls)
+        if shared is not _active_instance:
+            stale, _active_instance = _active_instance, shared
+            _retire_and_stop(stale)
+        return _active_instance
+
     if _active_instance is None or _active_instance_id != bid:
         if cls is OmniVoiceBackend:
             _active_instance = OmniVoiceBackend(model=model)
@@ -5312,25 +5321,42 @@ def drop_engine_instance(engine_id: str) -> bool:
 
     Used when a runner switch makes an engine unreachable (omnivoice-mlx after
     switching back to PyTorch), so its model and batching thread do not stay
-    resident. A request still using the engine finishes first; only an idle
-    engine also has its broker stopped (it is recreated lazily if reused).
-    Returns True when an instance was dropped.
+    resident. Clears the active-engine slot too when it holds that engine, so
+    the next request of either path builds one new instance instead of one
+    path reloading the dropped copy next to it. A request still using the
+    engine finishes first; only an idle engine also has its broker stopped
+    (it is recreated lazily if reused). Returns True when an instance was
+    dropped.
     """
+    global _active_instance, _active_instance_id, _active_mlx_model_key
+    dropped: list = []
     with _ENGINE_CACHE_LOCK:
-        found = [c for c, i in _ENGINE_INSTANCES.items() if getattr(i, "id", None) == engine_id]
-        if not found:
-            return False
-        cls = found[0]
-        inst = _ENGINE_INSTANCES.pop(cls)
-        _ENGINE_LAST_USED.pop(cls, None)
-        busy = bool(_ENGINE_IN_USE.get(cls))
+        for cls in [c for c, i in _ENGINE_INSTANCES.items() if getattr(i, "id", None) == engine_id]:
+            dropped.append(_ENGINE_INSTANCES.pop(cls))
+            _ENGINE_LAST_USED.pop(cls, None)
+        active = _active_instance
+        if active is not None and (
+                _active_instance_id == engine_id or getattr(active, "id", None) == engine_id):
+            _active_instance = None
+            _active_instance_id = None
+            _active_mlx_model_key = None
+            if not any(i is active for i in dropped):
+                dropped.append(active)
+    for inst in dropped:
+        _retire_and_stop(inst)
+    return bool(dropped)
+
+
+def _retire_and_stop(inst) -> None:
+    """Retire ``inst`` and, when no job holds it, stop its batching thread too."""
     try:
-        _retire_engine(inst)
+        with _ENGINE_CACHE_LOCK:
+            busy = bool(_ENGINE_IN_USE.get(type(inst)))
+            _retire_engine(inst)
         if not busy and hasattr(inst, "shutdown_broker"):
             inst.shutdown_broker()
     except Exception as exc:  # noqa: BLE001
-        logger.warning("drop %s: %s", engine_id, exc)
-    return True
+        logger.warning("drop %s: %s", getattr(inst, "id", type(inst).__name__), exc)
 
 
 def _built_for_other_model(cls, inst) -> bool:

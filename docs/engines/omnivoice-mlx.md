@@ -44,4 +44,5 @@ The engine id `omnivoice` is served by PyTorch unless you opt in to MLX.
   it falls back to PyTorch with one warning.
 - With `pytorch`, `omnivoice` never reaches the broker and keeps its admission 429.
   Requesting `omnivoice-mlx` explicitly always uses the broker, whatever the setting.
-- Switching back to `pytorch` frees the MLX engine and stops its queue.
+- Switching back to `pytorch` frees the MLX engine and stops its queue. Switching to `mlx`
+  again builds one new MLX engine, shared by every route.
