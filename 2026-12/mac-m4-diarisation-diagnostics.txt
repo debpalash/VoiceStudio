@@ -1,0 +1,376 @@
+2026-11-13 16:32:30,408 INFO [omnivoice.api] Startup watchdog armed: thread dump if startup exceeds 300s (#632).
+2026-11-13 16:32:31,282 INFO [omnivoice.api] Published 2 media-tool directories on PATH so dependencies can find ffmpeg/ffprobe (#1256)
+2026-11-13 16:32:31,817 INFO [omnivoice.hf_progress] hf_progress: installed tqdm patch on huggingface_hub.utils.tqdm
+2026-11-13 16:32:32,126 INFO [omnivoice.setup.models] Loaded 45 models from /Users/<user>/Library/Application Support/VoiceStudio/runtime/project/backend/config/models.yaml
+2026-11-13 16:32:32,449 INFO [omnivoice.model] downloads: Xet disabled → legacy LFS (hf_xet 1.6.0 installed=True), high_perf=False
+2026-11-13 16:32:32,830 INFO [omnivoice.mcp] MCP app mounted at /mcp
+2026-11-13 16:32:33,365 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.schemas
+2026-11-13 16:32:33,365 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.tables
+2026-11-13 16:32:33,365 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.types
+2026-11-13 16:32:33,366 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.constraints
+2026-11-13 16:32:33,366 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.defaults
+2026-11-13 16:32:33,366 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.comments
+2026-11-13 16:32:33,366 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.checkconstraint_byname
+2026-11-13 16:32:33,385 INFO [core.onboarding] 🎉 Seeded demo voice profile 'Demo Voice'
+2026-11-13 16:32:33,386 INFO [mcp.server.streamable_http_manager] StreamableHTTP session manager started
+2026-11-13 16:32:33,387 INFO [omnivoice.api] MCP server mounted at /mcp
+2026-11-13 16:32:33,392 INFO [omnivoice.api] Deferred startup complete — all routes live.
+2026-11-13 16:32:33,904 INFO [omnivoice.events] WS client connected (1 total)
+2026-11-13 16:32:40,342 WARNING [omnivoice.cosyvoice_gguf] CosyVoice GGUF unavailable: CosyVoice GGUF native runtime: server binary not found; OMNIVOICE_COSYVOICE_GGUF_DIR is not set and cosyvoice-server is not in ~/Library/Application Support/OmniVoice/engines/cosyvoice-gguf/runtime. Build pinned source 67d45feb2f654bbc66cca25bff78464b3ec08fa1 and point OMNIVOICE_COSYVOICE_GGUF_DIR at the folder containing it.
+2026-11-13 16:32:40,554 INFO [omnivoice.endpoint_race] HF endpoint race: picked https://huggingface.co (reachable=True, latency=147.4ms) from [('https://huggingface.co', True, 147.4), ('https://hf-mirror.com', False, None)]
+2026-11-13 16:32:43,121 INFO [omnivoice.api] Startup performance selections reconciled: {'translation': {'engine': 'argos', 'model': 'argos', 'label': None}}
+2026-11-13 16:32:43,121 INFO [omnivoice.model] Native TTS preload skipped: OmniVoice uses crash isolation on this host.
+2026-11-13 16:33:03,387 INFO [omnivoice.model] GPU pool: MPS detected, using 1 worker (shared system memory)
+2026-11-13 16:33:03,390 INFO [omnivoice.api] Capture ASR preload skipped: no ASR model installed; dictation will offer a download on first use.
+2026-11-13 16:33:08,517 INFO [omnivoice.watermark] Watermark prefetch skipped: AudioSeal checkpoint is not cached
+2026-11-13 16:48:55,988 INFO [omnivoice.setup.download] model install starting: k2-fsa/OmniVoice
+2026-11-13 16:48:55,991 INFO [omnivoice.setup.download] model install starting: deepdml/faster-whisper-large-v3-turbo-ct2
+2026-11-13 16:48:55,991 INFO [omnivoice.setup.download] model install starting: csukuangfj/sherpa-onnx-whisper-tiny
+2026-11-13 16:48:55,991 INFO [omnivoice.setup.download] model install starting: csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8
+2026-11-13 16:50:06,259 INFO [omnivoice.setup.download] model install done: csukuangfj/sherpa-onnx-whisper-tiny
+2026-11-13 16:50:08,245 INFO [omnivoice.setup.download] model install activated performance profile: {'translation': {'engine': 'argos', 'model': 'argos', 'label': None}, 'dictation': {'engine': 'offline-whisper', 'model': 'sherpa-whisper-tiny', 'label': 'Whisper Tiny'}}
+2026-11-13 16:50:37,123 INFO [omnivoice.setup.download] model install done: csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8
+2026-11-13 16:50:39,248 INFO [omnivoice.setup.download] model install activated performance profile: {'translation': {'engine': 'argos', 'model': 'argos', 'label': None}, 'dictation': {'engine': 'offline-whisper', 'model': 'sherpa-whisper-tiny', 'label': 'Whisper Tiny'}}
+2026-11-13 16:50:53,794 INFO [omnivoice.setup.download] model install done: deepdml/faster-whisper-large-v3-turbo-ct2
+2026-11-13 16:50:55,542 INFO [omnivoice.setup.download] model install activated performance profile: {'translation': {'engine': 'argos', 'model': 'argos', 'label': None}, 'dictation': {'engine': 'offline-whisper', 'model': 'sherpa-whisper-tiny', 'label': 'Whisper Tiny'}}
+2026-11-13 16:52:19,880 INFO [omnivoice.setup.download] model install done: k2-fsa/OmniVoice
+2026-11-13 16:52:22,202 INFO [omnivoice.setup.download] model install activated performance profile: {'tts': {'engine': 'omnivoice', 'model': 'k2-fsa/OmniVoice', 'label': 'OmniVoice'}, 'translation': {'engine': 'argos', 'model': 'argos', 'label': None}, 'dictation': {'engine': 'offline-whisper', 'model': 'sherpa-whisper-tiny', 'label': 'Whisper Tiny'}}
+2026-11-13 16:58:31,153 INFO [omnivoice.endpoint_race] HF endpoint race: picked https://huggingface.co (reachable=True, latency=179.1ms) from [('https://huggingface.co', True, 179.1), ('https://hf-mirror.com', False, None)]
+2026-11-13 17:00:12,933 INFO [omnivoice.render] render trace {'id': '2d20d8f7170b4351', 'surface': 'generate', 'total_seconds': 0.011327, 'stages': {}, 'outcome': 'failed'}
+2026-11-13 17:05:04,002 INFO [omnivoice.events] WS client disconnected (0 remaining)
+2026-11-13 17:05:27,134 INFO [omnivoice.events] WS client connected (1 total)
+2026-11-13 17:41:17,261 INFO [omnivoice.events] WS client disconnected (0 remaining)
+2026-11-13 17:41:17,449 INFO [omnivoice.events] WS client connected (1 total)
+2026-11-13 19:15:19,643 INFO [omnivoice.events] WS client connected (2 total)
+2026-11-13 19:16:30,124 INFO [omnivoice.events] WS client disconnected (1 remaining)
+2026-11-13 19:34:02,082 INFO [omnivoice.events] WS client connected (2 total)
+2026-11-13 19:44:05,967 INFO [omnivoice.events] WS client disconnected (1 remaining)
+2026-11-13 22:57:56,110 INFO [omnivoice.events] WS client connected (2 total)
+2026-11-13 22:58:01,061 INFO [omnivoice.events] WS client disconnected (1 remaining)
+2026-11-14 08:09:44,865 INFO [omnivoice.events] WS client connected (2 total)
+2026-11-14 08:09:45,411 INFO [omnivoice.events] WS client disconnected (1 remaining)
+2026-11-14 08:44:53,550 INFO [omnivoice.setup.download] model install starting: pyannote/speaker-diarization-3.1
+2026-11-14 08:44:53,981 INFO [omnivoice.setup.download] model install pyannote/speaker-diarization-3.1: preflight unavailable (401 Client Error. (Request ID: Root=1-6af89005-42ff75220200b66435e7f987;0c3513dd-0bdd-4585-8fc6-6b94d9b2114b)
+
+Cannot access gated repo for url https://huggingface.co/pyannote/speaker-diarization-3.1/resolve/84fd25912480287da0247647c3d2b4853cb3ee5d/config.yaml.
+Access to model pyannote/speaker-diarization-3.1 is restricted. You must have access to it and be authenticated to access it. Please log in.)
+2026-11-14 08:44:54,177 INFO [omnivoice.setup.download] segmented download for pyannote/speaker-diarization-3.1 failed (401 Client Error. (Request ID: Root=1-6af89006-50e6fb573ee706b369aba7cb;a2d98614-3087-4c15-b57b-5b677336a492)
+
+Cannot access gated repo for url https://huggingface.co/pyannote/speaker-diarization-3.1/resolve/84fd25912480287da0247647c3d2b4853cb3ee5d/.gitattributes.
+Access to model pyannote/speaker-diarization-3.1 is restricted. You must have access to it and be authenticated to access it. Please log in.); accelerator disabled; falling back to the plain downloader now
+2026-11-14 08:44:54,466 INFO [omnivoice.setup.download] model install failed for pyannote/speaker-diarization-3.1: 401 Client Error. (Request ID: Root=1-6af89006-69c693f10c2322ba535ea214;0a691deb-932f-4a2e-9f6d-1bed0f0bf53b)
+
+Cannot access gated repo for url https://huggingface.co/pyannote/speaker-diarization-3.1/resolve/84fd25912480287da0247647c3d2b4853cb3ee5d/.gitattributes.
+Access to model pyannote/speaker-diarization-3.1 is restricted. You must have access to it and be authenticated to access it. Please log in.
+2026-11-14 08:46:02,191 INFO [omnivoice.setup.download] model install starting: pyannote/speaker-diarization-3.1
+2026-11-14 08:46:02,505 INFO [omnivoice.setup.download] model install pyannote/speaker-diarization-3.1: preflight unavailable (401 Client Error. (Request ID: Root=1-6af8904a-3f5deaa21d5b103f5ab4852c;69da8577-d9df-470f-9dbf-e8ce8609dfbc)
+
+Cannot access gated repo for url https://huggingface.co/pyannote/speaker-diarization-3.1/resolve/84fd25912480287da0247647c3d2b4853cb3ee5d/.github/workflows/sync_to_hub.yaml.
+Access to model pyannote/speaker-diarization-3.1 is restricted. You must have access to it and be authenticated to access it. Please log in.)
+2026-11-14 08:46:02,701 INFO [omnivoice.setup.download] segmented download for pyannote/speaker-diarization-3.1 failed (401 Client Error. (Request ID: Root=1-6af8904a-3496866324f7cfd258f7597e;87a2a5ac-a804-498a-b7d2-9e6598655da9)
+
+Cannot access gated repo for url https://huggingface.co/pyannote/speaker-diarization-3.1/resolve/84fd25912480287da0247647c3d2b4853cb3ee5d/.gitattributes.
+Access to model pyannote/speaker-diarization-3.1 is restricted. You must have access to it and be authenticated to access it. Please log in.); accelerator disabled; falling back to the plain downloader now
+2026-11-14 08:46:02,886 INFO [omnivoice.setup.download] model install failed for pyannote/speaker-diarization-3.1: 401 Client Error. (Request ID: Root=1-6af8904a-7bcd94e150e99a1d1776ab26;ce111074-877d-4879-9da1-7ccd17507531)
+
+Cannot access gated repo for url https://huggingface.co/pyannote/speaker-diarization-3.1/resolve/84fd25912480287da0247647c3d2b4853cb3ee5d/.gitattributes.
+Access to model pyannote/speaker-diarization-3.1 is restricted. You must have access to it and be authenticated to access it. Please log in.
+2026-11-14 08:46:40,843 INFO [omnivoice.setup.download] model install starting: pyannote/speaker-diarization-3.1
+2026-11-14 08:46:41,226 INFO [omnivoice.setup.download] model install pyannote/speaker-diarization-3.1: preflight unavailable (401 Client Error. (Request ID: Root=1-6af89071-7a8e63a54839bc1f20855d1d;b22f49b0-cf52-4df1-b739-6189a87d82ed)
+
+Cannot access gated repo for url https://huggingface.co/pyannote/speaker-diarization-3.1/resolve/84fd25912480287da0247647c3d2b4853cb3ee5d/reproducible_research/AMI-SDM.SpeakerDiarization.Benchmark.test.eval.
+Access to model pyannote/speaker-diarization-3.1 is restricted. You must have access to it and be authenticated to access it. Please log in.)
+2026-11-14 08:46:41,420 INFO [omnivoice.setup.download] segmented download for pyannote/speaker-diarization-3.1 failed (401 Client Error. (Request ID: Root=1-6af89071-0012e48961ac95fa2b335a3d;317b32bc-b48c-46ef-a1c3-d37a2cfab9d1)
+
+Cannot access gated repo for url https://huggingface.co/pyannote/speaker-diarization-3.1/resolve/84fd25912480287da0247647c3d2b4853cb3ee5d/.gitattributes.
+Access to model pyannote/speaker-diarization-3.1 is restricted. You must have access to it and be authenticated to access it. Please log in.); accelerator disabled; falling back to the plain downloader now
+2026-11-14 08:46:41,617 INFO [omnivoice.setup.download] model install failed for pyannote/speaker-diarization-3.1: 401 Client Error. (Request ID: Root=1-6af89071-4ac87d05373a7e043a493f97;6366a275-d143-4961-88e7-7f505030391b)
+
+Cannot access gated repo for url https://huggingface.co/pyannote/speaker-diarization-3.1/resolve/84fd25912480287da0247647c3d2b4853cb3ee5d/.gitattributes.
+Access to model pyannote/speaker-diarization-3.1 is restricted. You must have access to it and be authenticated to access it. Please log in.
+2026-11-14 08:51:21,522 INFO [omnivoice.setup.download] model install starting: pyannote/speaker-diarization-3.1
+2026-11-14 08:51:22,246 INFO [omnivoice.setup.download] model install pyannote/speaker-diarization-3.1: preflight unavailable (403 Client Error. (Request ID: Root=1-6af8918a-5e4d23fe70f89dd4186fd24c;cf99cad0-b811-4c48-8034-e0ebbd9675ff)
+
+Cannot access gated repo for url https://huggingface.co/pyannote/segmentation-3.0/resolve/e66f3d3b9eb0873085418a7b813d3b369bf160bb/pytorch_model.bin.
+Access to model pyannote/segmentation-3.0 is restricted and you are not in the authorized list. Visit https://huggingface.co/pyannote/segmentation-3.0 to ask for access.)
+2026-11-14 08:51:32,261 INFO [omnivoice.setup.download] model install failed for pyannote/speaker-diarization-3.1: 403 Client Error. (Request ID: Root=1-6af89194-4e1788426778bc841dd9f138;0b9ab6c7-a3dc-4534-af7f-1b9773f06684)
+
+Cannot access gated repo for url https://huggingface.co/pyannote/segmentation-3.0/resolve/e66f3d3b9eb0873085418a7b813d3b369bf160bb/config.yaml.
+Access to model pyannote/segmentation-3.0 is restricted and you are not in the authorized list. Visit https://huggingface.co/pyannote/segmentation-3.0 to ask for access.
+2026-11-14 08:52:11,425 INFO [omnivoice.setup.download] model install starting: pyannote/speaker-diarization-3.1
+2026-11-14 08:52:11,770 INFO [omnivoice.setup.download] model install pyannote/speaker-diarization-3.1: preflight unavailable (403 Client Error. (Request ID: Root=1-6af891bb-53510d243bb4edb941e56370;6cb7b932-8974-444e-8e48-63b26e8432aa)
+
+Cannot access gated repo for url https://huggingface.co/pyannote/segmentation-3.0/resolve/e66f3d3b9eb0873085418a7b813d3b369bf160bb/config.yaml.
+Access to model pyannote/segmentation-3.0 is restricted and you are not in the authorized list. Visit https://huggingface.co/pyannote/segmentation-3.0 to ask for access.)
+2026-11-14 08:52:14,482 INFO [omnivoice.setup.download] model install failed for pyannote/speaker-diarization-3.1: 403 Client Error. (Request ID: Root=1-6af891be-01d4ffd62bc0924b4b28bbff;ef5ff73b-27c7-4be7-81ac-71d788d94579)
+
+Cannot access gated repo for url https://huggingface.co/pyannote/segmentation-3.0/resolve/e66f3d3b9eb0873085418a7b813d3b369bf160bb/config.yaml.
+Access to model pyannote/segmentation-3.0 is restricted and you are not in the authorized list. Visit https://huggingface.co/pyannote/segmentation-3.0 to ask for access.
+2026-11-14 08:52:55,914 INFO [omnivoice.setup.download] model install starting: pyannote/speaker-diarization-3.1
+2026-11-14 08:52:56,647 INFO [omnivoice.setup.download] model install pyannote/speaker-diarization-3.1: preflight unavailable (403 Client Error. (Request ID: Root=1-6af891e8-798323b317d669d6176fe098;08c7c6fa-c22b-440e-9334-8e5117ab7ff4)
+
+Cannot access gated repo for url https://huggingface.co/pyannote/segmentation-3.0/resolve/e66f3d3b9eb0873085418a7b813d3b369bf160bb/config.yaml.
+Access to model pyannote/segmentation-3.0 is restricted and you are not in the authorized list. Visit https://huggingface.co/pyannote/segmentation-3.0 to ask for access.)
+2026-11-14 08:53:06,766 INFO [omnivoice.setup.download] model install failed for pyannote/speaker-diarization-3.1: 403 Client Error. (Request ID: Root=1-6af891f2-0fe6b1bb0bbae0a2412eff1b;d9c40cca-7581-433c-ac4a-30e0c73cf4d7)
+
+Cannot access gated repo for url https://huggingface.co/pyannote/segmentation-3.0/resolve/e66f3d3b9eb0873085418a7b813d3b369bf160bb/pytorch_model.bin.
+Access to model pyannote/segmentation-3.0 is restricted and you are not in the authorized list. Visit https://huggingface.co/pyannote/segmentation-3.0 to ask for access.
+2026-11-14 08:53:47,944 INFO [omnivoice.setup.download] model install starting: audio-cpp/audio.cpp-gguf
+2026-11-14 08:56:58,312 INFO [omnivoice.setup.download] model install done: audio-cpp/audio.cpp-gguf
+2026-11-14 08:57:01,402 INFO [omnivoice.setup.download] model install activated performance profile: {'tts': {'engine': 'omnivoice', 'model': 'k2-fsa/OmniVoice', 'label': 'OmniVoice'}, 'translation': {'engine': 'argos', 'model': 'argos', 'label': None}, 'dictation': {'engine': 'offline-whisper', 'model': 'sherpa-whisper-tiny', 'label': 'Whisper Tiny'}}
+2026-11-14 09:05:51,415 INFO [omnivoice.setup.download] model install starting: audio-cpp/audio.cpp-gguf
+2026-11-14 09:08:38,939 INFO [omnivoice.setup.download] model install cancelled: audio-cpp/audio.cpp-gguf
+2026-11-14 09:09:43,102 INFO [omnivoice.setup.download] model install starting: audio-cpp/audio.cpp-gguf
+2026-11-14 09:12:48,990 INFO [omnivoice.setup.download] model install done: audio-cpp/audio.cpp-gguf
+2026-11-14 09:12:52,327 INFO [omnivoice.setup.download] model install activated performance profile: {'tts': {'engine': 'omnivoice', 'model': 'k2-fsa/OmniVoice', 'label': 'OmniVoice'}, 'translation': {'engine': 'argos', 'model': 'argos', 'label': None}, 'dictation': {'engine': 'offline-whisper', 'model': 'sherpa-whisper-tiny', 'label': 'Whisper Tiny'}}
+2026-11-14 09:17:54,148 INFO [omnivoice.api] Startup watchdog armed: thread dump if startup exceeds 300s (#632).
+2026-11-14 09:17:54,270 INFO [omnivoice.api] Published 2 media-tool directories on PATH so dependencies can find ffmpeg/ffprobe (#1256)
+2026-11-14 09:17:54,817 INFO [omnivoice.hf_progress] hf_progress: installed tqdm patch on huggingface_hub.utils.tqdm
+2026-11-14 09:17:55,154 INFO [omnivoice.setup.models] Loaded 45 models from /Users/<user>/Library/Application Support/VoiceStudio/runtime/project/backend/config/models.yaml
+2026-11-14 09:17:55,413 INFO [omnivoice.model] downloads: Xet disabled → legacy LFS (hf_xet 1.6.0 installed=True), high_perf=False
+2026-11-14 09:17:55,655 INFO [omnivoice.mcp] MCP app mounted at /mcp
+2026-11-14 09:17:55,858 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.schemas
+2026-11-14 09:17:55,858 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.tables
+2026-11-14 09:17:55,858 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.types
+2026-11-14 09:17:55,858 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.constraints
+2026-11-14 09:17:55,858 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.defaults
+2026-11-14 09:17:55,858 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.comments
+2026-11-14 09:17:55,858 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.checkconstraint_byname
+2026-11-14 09:17:55,874 INFO [mcp.server.streamable_http_manager] StreamableHTTP session manager started
+2026-11-14 09:17:55,875 INFO [omnivoice.api] MCP server mounted at /mcp
+2026-11-14 09:17:55,885 INFO [omnivoice.api] Deferred startup complete — all routes live.
+2026-11-14 09:17:56,406 INFO [omnivoice.events] WS client connected (1 total)
+2026-11-14 09:17:58,181 WARNING [omnivoice.cosyvoice_gguf] CosyVoice GGUF unavailable: CosyVoice GGUF native runtime: server binary not found; OMNIVOICE_COSYVOICE_GGUF_DIR is not set and cosyvoice-server is not in ~/Library/Application Support/OmniVoice/engines/cosyvoice-gguf/runtime. Build pinned source 67d45feb2f654bbc66cca25bff78464b3ec08fa1 and point OMNIVOICE_COSYVOICE_GGUF_DIR at the folder containing it.
+2026-11-14 09:18:00,647 INFO [omnivoice.api] Startup performance selections reconciled: {'tts': {'engine': 'omnivoice', 'model': 'k2-fsa/OmniVoice', 'label': 'OmniVoice'}, 'translation': {'engine': 'argos', 'model': 'argos', 'label': None}, 'dictation': {'engine': 'offline-whisper', 'model': 'sherpa-whisper-tiny', 'label': 'Whisper Tiny'}}
+2026-11-14 09:18:00,648 INFO [omnivoice.model] Native TTS preload skipped: OmniVoice uses crash isolation on this host.
+2026-11-14 09:18:25,875 INFO [omnivoice.model] GPU pool: MPS detected, using 1 worker (shared system memory)
+2026-11-14 09:18:25,880 WARNING [omnivoice.api] Capture ASR preload skipped: Licence not accepted for csukuangfj/sherpa-onnx-whisper-tiny. Review and accept it in Model Catalogue.
+2026-11-14 09:18:30,940 INFO [omnivoice.watermark] Watermark prefetch skipped: AudioSeal checkpoint is not cached
+2026-11-14 09:20:26,155 INFO [omnivoice.api] Startup watchdog armed: thread dump if startup exceeds 300s (#632).
+2026-11-14 09:20:26,239 INFO [omnivoice.api] Published 2 media-tool directories on PATH so dependencies can find ffmpeg/ffprobe (#1256)
+2026-11-14 09:20:26,854 INFO [omnivoice.hf_progress] hf_progress: installed tqdm patch on huggingface_hub.utils.tqdm
+2026-11-14 09:20:27,242 INFO [omnivoice.setup.models] Loaded 45 models from /Users/<user>/Library/Application Support/VoiceStudio/runtime/project/backend/config/models.yaml
+2026-11-14 09:20:27,540 INFO [omnivoice.model] downloads: Xet disabled → legacy LFS (hf_xet 1.6.0 installed=True), high_perf=False
+2026-11-14 09:20:27,746 INFO [omnivoice.mcp] MCP app mounted at /mcp
+2026-11-14 09:20:27,886 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.schemas
+2026-11-14 09:20:27,886 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.tables
+2026-11-14 09:20:27,887 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.types
+2026-11-14 09:20:27,887 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.constraints
+2026-11-14 09:20:27,887 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.defaults
+2026-11-14 09:20:27,887 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.comments
+2026-11-14 09:20:27,887 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.checkconstraint_byname
+2026-11-14 09:20:27,899 INFO [mcp.server.streamable_http_manager] StreamableHTTP session manager started
+2026-11-14 09:20:27,899 INFO [omnivoice.api] MCP server mounted at /mcp
+2026-11-14 09:20:27,906 INFO [omnivoice.api] Deferred startup complete — all routes live.
+2026-11-14 09:20:28,037 INFO [omnivoice.events] WS client connected (1 total)
+2026-11-14 09:20:29,439 WARNING [omnivoice.cosyvoice_gguf] CosyVoice GGUF unavailable: CosyVoice GGUF native runtime: server binary not found; OMNIVOICE_COSYVOICE_GGUF_DIR is not set and cosyvoice-server is not in ~/Library/Application Support/OmniVoice/engines/cosyvoice-gguf/runtime. Build pinned source 67d45feb2f654bbc66cca25bff78464b3ec08fa1 and point OMNIVOICE_COSYVOICE_GGUF_DIR at the folder containing it.
+2026-11-14 09:20:32,985 INFO [omnivoice.api] Startup performance selections reconciled: {'tts': {'engine': 'omnivoice', 'model': 'k2-fsa/OmniVoice', 'label': 'OmniVoice'}, 'translation': {'engine': 'argos', 'model': 'argos', 'label': None}, 'dictation': {'engine': 'offline-whisper', 'model': 'sherpa-whisper-tiny', 'label': 'Whisper Tiny'}}
+2026-11-14 09:20:32,986 INFO [omnivoice.model] Native TTS preload skipped: OmniVoice uses crash isolation on this host.
+2026-11-14 09:20:57,900 INFO [omnivoice.model] GPU pool: MPS detected, using 1 worker (shared system memory)
+2026-11-14 09:20:57,905 WARNING [omnivoice.api] Capture ASR preload skipped: Licence not accepted for csukuangfj/sherpa-onnx-whisper-tiny. Review and accept it in Model Catalogue.
+2026-11-14 09:21:02,945 INFO [omnivoice.watermark] Watermark prefetch skipped: AudioSeal checkpoint is not cached
+2026-11-14 09:22:21,487 INFO [omnivoice.api] Startup watchdog armed: thread dump if startup exceeds 300s (#632).
+2026-11-14 09:22:21,583 INFO [omnivoice.api] Published 2 media-tool directories on PATH so dependencies can find ffmpeg/ffprobe (#1256)
+2026-11-14 09:22:22,180 INFO [omnivoice.hf_progress] hf_progress: installed tqdm patch on huggingface_hub.utils.tqdm
+2026-11-14 09:22:22,553 INFO [omnivoice.setup.models] Loaded 45 models from /Users/<user>/Library/Application Support/VoiceStudio/runtime/project/backend/config/models.yaml
+2026-11-14 09:22:22,823 INFO [omnivoice.model] downloads: Xet disabled → legacy LFS (hf_xet 1.6.0 installed=True), high_perf=False
+2026-11-14 09:22:23,011 INFO [omnivoice.mcp] MCP app mounted at /mcp
+2026-11-14 09:22:23,145 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.schemas
+2026-11-14 09:22:23,145 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.tables
+2026-11-14 09:22:23,145 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.types
+2026-11-14 09:22:23,145 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.constraints
+2026-11-14 09:22:23,145 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.defaults
+2026-11-14 09:22:23,145 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.comments
+2026-11-14 09:22:23,146 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.checkconstraint_byname
+2026-11-14 09:22:23,155 INFO [mcp.server.streamable_http_manager] StreamableHTTP session manager started
+2026-11-14 09:22:23,155 INFO [omnivoice.api] MCP server mounted at /mcp
+2026-11-14 09:22:23,160 INFO [omnivoice.api] Deferred startup complete — all routes live.
+2026-11-14 09:22:23,325 INFO [omnivoice.events] WS client connected (1 total)
+2026-11-14 09:22:24,716 WARNING [omnivoice.cosyvoice_gguf] CosyVoice GGUF unavailable: CosyVoice GGUF native runtime: server binary not found; OMNIVOICE_COSYVOICE_GGUF_DIR is not set and cosyvoice-server is not in ~/Library/Application Support/OmniVoice/engines/cosyvoice-gguf/runtime. Build pinned source 67d45feb2f654bbc66cca25bff78464b3ec08fa1 and point OMNIVOICE_COSYVOICE_GGUF_DIR at the folder containing it.
+2026-11-14 09:22:28,172 INFO [omnivoice.api] Startup performance selections reconciled: {'tts': {'engine': 'omnivoice', 'model': 'k2-fsa/OmniVoice', 'label': 'OmniVoice'}, 'translation': {'engine': 'argos', 'model': 'argos', 'label': None}, 'dictation': {'engine': 'offline-whisper', 'model': 'sherpa-whisper-tiny', 'label': 'Whisper Tiny'}}
+2026-11-14 09:22:28,172 INFO [omnivoice.model] Native TTS preload skipped: OmniVoice uses crash isolation on this host.
+2026-11-14 09:22:53,157 INFO [omnivoice.model] GPU pool: MPS detected, using 1 worker (shared system memory)
+2026-11-14 09:22:53,162 WARNING [omnivoice.api] Capture ASR preload skipped: Licence not accepted for csukuangfj/sherpa-onnx-whisper-tiny. Review and accept it in Model Catalogue.
+2026-11-14 09:22:58,206 INFO [omnivoice.watermark] Watermark prefetch skipped: AudioSeal checkpoint is not cached
+2026-11-14 09:34:01,034 INFO [omnivoice.api] Startup watchdog armed: thread dump if startup exceeds 300s (#632).
+2026-11-14 09:34:01,109 INFO [omnivoice.api] Published 2 media-tool directories on PATH so dependencies can find ffmpeg/ffprobe (#1256)
+2026-11-14 09:34:01,558 INFO [omnivoice.hf_progress] hf_progress: installed tqdm patch on huggingface_hub.utils.tqdm
+2026-11-14 09:34:01,847 INFO [omnivoice.setup.models] Loaded 45 models from /Users/<user>/Library/Application Support/VoiceStudio/runtime/project/backend/config/models.yaml
+2026-11-14 09:34:02,077 INFO [omnivoice.model] downloads: Xet disabled → legacy LFS (hf_xet 1.6.0 installed=True), high_perf=False
+2026-11-14 09:34:02,250 INFO [omnivoice.mcp] MCP app mounted at /mcp
+2026-11-14 09:34:02,387 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.schemas
+2026-11-14 09:34:02,387 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.tables
+2026-11-14 09:34:02,387 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.types
+2026-11-14 09:34:02,387 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.constraints
+2026-11-14 09:34:02,387 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.defaults
+2026-11-14 09:34:02,387 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.comments
+2026-11-14 09:34:02,388 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.checkconstraint_byname
+2026-11-14 09:34:02,396 INFO [mcp.server.streamable_http_manager] StreamableHTTP session manager started
+2026-11-14 09:34:02,397 INFO [omnivoice.api] MCP server mounted at /mcp
+2026-11-14 09:34:02,400 INFO [omnivoice.api] Deferred startup complete — all routes live.
+2026-11-14 09:34:02,914 INFO [omnivoice.events] WS client connected (1 total)
+2026-11-14 09:34:03,950 WARNING [omnivoice.cosyvoice_gguf] CosyVoice GGUF unavailable: CosyVoice GGUF native runtime: server binary not found; OMNIVOICE_COSYVOICE_GGUF_DIR is not set and cosyvoice-server is not in ~/Library/Application Support/OmniVoice/engines/cosyvoice-gguf/runtime. Build pinned source 67d45feb2f654bbc66cca25bff78464b3ec08fa1 and point OMNIVOICE_COSYVOICE_GGUF_DIR at the folder containing it.
+2026-11-14 09:34:06,251 INFO [omnivoice.api] Startup performance selections reconciled: {'tts': {'engine': 'omnivoice', 'model': 'k2-fsa/OmniVoice', 'label': 'OmniVoice'}, 'translation': {'engine': 'argos', 'model': 'argos', 'label': None}, 'dictation': {'engine': 'offline-whisper', 'model': 'sherpa-whisper-tiny', 'label': 'Whisper Tiny'}}
+2026-11-14 09:34:06,251 INFO [omnivoice.model] Native TTS preload skipped: OmniVoice uses crash isolation on this host.
+2026-11-14 09:34:32,399 INFO [omnivoice.model] GPU pool: MPS detected, using 1 worker (shared system memory)
+2026-11-14 09:34:32,407 WARNING [omnivoice.api] Capture ASR preload skipped: Licence not accepted for csukuangfj/sherpa-onnx-whisper-tiny. Review and accept it in Model Catalogue.
+2026-11-14 09:34:37,464 INFO [omnivoice.watermark] Watermark prefetch skipped: AudioSeal checkpoint is not cached
+2026-11-14 09:49:32,565 INFO [omnivoice.asr] Idle timeout reached. Unloading capture ASR (SherpaDictationBackend) to free memory.
+2026-11-14 11:19:58,528 INFO [omnivoice.events] WS client connected (2 total)
+2026-11-14 11:20:14,417 INFO [omnivoice.events] WS client connected (3 total)
+2026-11-14 11:20:18,285 INFO [omnivoice.events] WS client disconnected (2 remaining)
+2026-11-14 11:30:00,694 INFO [omnivoice.events] WS client disconnected (1 remaining)
+2026-11-14 23:31:10,823 INFO [omnivoice.events] WS client connected (2 total)
+2026-11-14 23:41:12,231 INFO [omnivoice.events] WS client disconnected (1 remaining)
+2026-11-15 20:57:37,321 INFO [omnivoice.events] WS client connected (2 total)
+2026-11-15 20:57:42,572 INFO [omnivoice.events] WS client disconnected (1 remaining)
+2026-11-15 21:04:06,960 INFO [omnivoice.events] WS client connected (2 total)
+2026-11-15 21:06:25,942 INFO [omnivoice.events] WS client disconnected (1 remaining)
+2026-11-15 21:41:27,439 INFO [omnivoice.events] WS client connected (2 total)
+2026-11-15 21:41:35,594 INFO [omnivoice.events] WS client disconnected (1 remaining)
+2026-11-15 21:41:42,293 INFO [omnivoice.events] WS client connected (2 total)
+2026-11-15 21:51:31,748 INFO [omnivoice.events] WS client disconnected (1 remaining)
+2026-11-16 16:21:56,452 INFO [omnivoice.events] WS client connected (2 total)
+2026-11-16 16:22:18,005 INFO [omnivoice.events] WS client disconnected (1 remaining)
+2026-11-16 16:32:42,987 INFO [omnivoice.events] WS client connected (2 total)
+2026-11-16 16:32:46,491 INFO [omnivoice.events] WS client disconnected (1 remaining)
+2026-11-16 21:08:39,387 INFO [omnivoice.events] WS client connected (2 total)
+2026-11-16 21:08:50,834 INFO [omnivoice.events] WS client disconnected (1 remaining)
+2026-11-16 21:37:23,184 INFO [omnivoice.events] WS client connected (2 total)
+2026-11-16 21:37:23,435 INFO [omnivoice.events] WS client disconnected (1 remaining)
+2026-11-16 21:37:37,068 INFO [omnivoice.events] WS client connected (2 total)
+2026-11-16 21:45:57,996 INFO [omnivoice.events] WS client disconnected (1 remaining)
+2026-11-16 21:46:04,913 INFO [omnivoice.events] WS client connected (2 total)
+2026-11-16 21:47:24,093 INFO [omnivoice.events] WS client disconnected (1 remaining)
+2026-11-17 11:23:14,860 INFO [omnivoice.events] WS client connected (2 total)
+2026-11-17 11:56:09,737 INFO [omnivoice.events] WS client disconnected (1 remaining)
+2026-11-17 14:26:03,373 INFO [omnivoice.events] WS client connected (2 total)
+2026-11-17 14:26:07,618 INFO [omnivoice.events] WS client disconnected (1 remaining)
+2026-11-17 21:23:26,550 INFO [omnivoice.events] WS client connected (2 total)
+2026-11-17 21:23:29,007 INFO [omnivoice.events] WS client disconnected (1 remaining)
+2026-11-17 22:12:19,740 INFO [omnivoice.events] WS client disconnected (0 remaining)
+2026-11-19 15:45:55,743 INFO [omnivoice.events] WS client connected (1 total)
+2026-11-19 16:00:08,437 INFO [omnivoice.api] Startup watchdog armed: thread dump if startup exceeds 300s (#632).
+2026-11-19 16:00:08,647 INFO [omnivoice.api] Published 2 media-tool directories on PATH so dependencies can find ffmpeg/ffprobe (#1256)
+2026-11-19 16:00:09,084 INFO [omnivoice.hf_progress] hf_progress: installed tqdm patch on huggingface_hub.utils.tqdm
+2026-11-19 16:00:09,364 INFO [omnivoice.setup.models] Loaded 45 models from /Users/<user>/Library/Application Support/VoiceStudio/runtime/project/backend/config/models.yaml
+2026-11-19 16:00:09,568 INFO [omnivoice.model] downloads: Xet disabled → legacy LFS (hf_xet 1.6.0 installed=True), high_perf=False
+2026-11-19 16:00:09,756 INFO [omnivoice.mcp] MCP app mounted at /mcp
+2026-11-19 16:00:09,913 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.schemas
+2026-11-19 16:00:09,913 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.tables
+2026-11-19 16:00:09,913 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.types
+2026-11-19 16:00:09,913 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.constraints
+2026-11-19 16:00:09,913 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.defaults
+2026-11-19 16:00:09,913 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.comments
+2026-11-19 16:00:09,913 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.checkconstraint_byname
+2026-11-19 16:00:09,923 INFO [mcp.server.streamable_http_manager] StreamableHTTP session manager started
+2026-11-19 16:00:09,923 INFO [omnivoice.api] MCP server mounted at /mcp
+2026-11-19 16:00:09,927 INFO [omnivoice.api] Deferred startup complete — all routes live.
+2026-11-19 16:00:10,439 INFO [omnivoice.events] WS client connected (1 total)
+2026-11-19 16:00:11,494 WARNING [omnivoice.cosyvoice_gguf] CosyVoice GGUF unavailable: CosyVoice GGUF native runtime: server binary not found; OMNIVOICE_COSYVOICE_GGUF_DIR is not set and cosyvoice-server is not in ~/Library/Application Support/OmniVoice/engines/cosyvoice-gguf/runtime. Build pinned source 67d45feb2f654bbc66cca25bff78464b3ec08fa1 and point OMNIVOICE_COSYVOICE_GGUF_DIR at the folder containing it.
+2026-11-19 16:00:14,229 INFO [omnivoice.api] Startup performance selections reconciled: {'tts': {'engine': 'omnivoice', 'model': 'k2-fsa/OmniVoice', 'label': 'OmniVoice'}, 'translation': {'engine': 'argos', 'model': 'argos', 'label': None}, 'dictation': {'engine': 'offline-whisper', 'model': 'sherpa-whisper-tiny', 'label': 'Whisper Tiny'}}
+2026-11-19 16:00:14,229 INFO [omnivoice.model] Native TTS preload skipped: OmniVoice uses crash isolation on this host.
+2026-11-19 16:00:39,924 INFO [omnivoice.model] GPU pool: MPS detected, using 1 worker (shared system memory)
+2026-11-19 16:00:39,930 WARNING [omnivoice.api] Capture ASR preload skipped: Licence not accepted for csukuangfj/sherpa-onnx-whisper-tiny. Review and accept it in Model Catalogue.
+2026-11-19 16:00:44,991 INFO [omnivoice.watermark] Watermark prefetch skipped: AudioSeal checkpoint is not cached
+2026-11-19 16:06:58,255 INFO [omnivoice.api] Startup watchdog armed: thread dump if startup exceeds 300s (#632).
+2026-11-19 16:06:58,440 INFO [omnivoice.api] Published 2 media-tool directories on PATH so dependencies can find ffmpeg/ffprobe (#1256)
+2026-11-19 16:06:58,887 INFO [omnivoice.hf_progress] hf_progress: installed tqdm patch on huggingface_hub.utils.tqdm
+2026-11-19 16:06:59,173 INFO [omnivoice.setup.models] Loaded 45 models from /Users/<user>/Library/Application Support/VoiceStudio/runtime/project/backend/config/models.yaml
+2026-11-19 16:06:59,384 INFO [omnivoice.model] downloads: Xet disabled → legacy LFS (hf_xet 1.6.0 installed=True), high_perf=False
+2026-11-19 16:06:59,579 INFO [omnivoice.mcp] MCP app mounted at /mcp
+2026-11-19 16:06:59,753 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.schemas
+2026-11-19 16:06:59,753 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.tables
+2026-11-19 16:06:59,753 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.types
+2026-11-19 16:06:59,753 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.constraints
+2026-11-19 16:06:59,753 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.defaults
+2026-11-19 16:06:59,753 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.comments
+2026-11-19 16:06:59,753 INFO [alembic.runtime.plugins] setup plugin alembic.autogenerate.checkconstraint_byname
+2026-11-19 16:06:59,763 INFO [mcp.server.streamable_http_manager] StreamableHTTP session manager started
+2026-11-19 16:06:59,764 INFO [omnivoice.api] MCP server mounted at /mcp
+2026-11-19 16:06:59,766 INFO [omnivoice.api] Deferred startup complete — all routes live.
+2026-11-19 16:07:00,280 INFO [omnivoice.events] WS client connected (1 total)
+2026-11-19 16:07:01,525 WARNING [omnivoice.cosyvoice_gguf] CosyVoice GGUF unavailable: CosyVoice GGUF native runtime: server binary not found; OMNIVOICE_COSYVOICE_GGUF_DIR is not set and cosyvoice-server is not in ~/Library/Application Support/OmniVoice/engines/cosyvoice-gguf/runtime. Build pinned source 67d45feb2f654bbc66cca25bff78464b3ec08fa1 and point OMNIVOICE_COSYVOICE_GGUF_DIR at the folder containing it.
+2026-11-19 16:07:04,078 INFO [omnivoice.api] Startup performance selections reconciled: {'tts': {'engine': 'omnivoice', 'model': 'k2-fsa/OmniVoice', 'label': 'OmniVoice'}, 'translation': {'engine': 'argos', 'model': 'argos', 'label': None}, 'dictation': {'engine': 'offline-whisper', 'model': 'sherpa-whisper-tiny', 'label': 'Whisper Tiny'}}
+2026-11-19 16:07:04,078 INFO [omnivoice.model] Native TTS preload skipped: OmniVoice uses crash isolation on this host.
+2026-11-19 16:07:29,764 INFO [omnivoice.model] GPU pool: MPS detected, using 1 worker (shared system memory)
+2026-11-19 16:07:29,769 WARNING [omnivoice.api] Capture ASR preload skipped: Licence not accepted for csukuangfj/sherpa-onnx-whisper-tiny. Review and accept it in Model Catalogue.
+2026-11-19 16:07:34,844 INFO [omnivoice.watermark] Watermark prefetch skipped: AudioSeal checkpoint is not cached
+2026-11-19 16:10:20,292 INFO [omnivoice.events] WS client disconnected (0 remaining)
+2026-11-19 16:34:56,909 INFO [omnivoice.asr] Idle timeout reached. Unloading capture ASR (SherpaDictationBackend) to free memory.
+2026-11-19 17:16:46,160 INFO [omnivoice.api] Shutdown: cleaning up…
+2026-11-19 17:16:46,161 INFO [mcp.server.streamable_http_manager] StreamableHTTP session manager shutting down
+2026-11-19 17:16:46,336 INFO [omnivoice.api] Shutdown: done.
+2026-11-28 08:38:36,478 INFO [omnivoice.api] Startup watchdog armed: thread dump if startup exceeds 300s (#632).
+2026-11-28 08:38:36,952 INFO [omnivoice.api] Published 2 media-tool directories on PATH so dependencies can find ffmpeg/ffprobe (#1256)
+2026-11-28 08:38:37,473 INFO [omnivoice.hf_progress] hf_progress: installed tqdm patch on huggingface_hub.utils.tqdm
+2026-11-28 08:38:37,770 INFO [omnivoice.setup.models] Loaded 47 models from /Users/<user>/Library/Application Support/VoiceStudio/runtime/project/backend/config/models.yaml
+2026-11-28 08:38:38,101 INFO [omnivoice.model] downloads: Xet disabled → legacy LFS (hf_xet 1.6.0 installed=True), high_perf=False
+2026-11-28 08:38:38,386 INFO [omnivoice.mcp] MCP app mounted at /mcp
+2026-11-28 08:38:38,393 INFO [mcp.server.streamable_http_manager] StreamableHTTP session manager started
+2026-11-28 08:38:38,394 INFO [omnivoice.api] MCP server mounted at /mcp
+2026-11-28 08:38:38,398 INFO [omnivoice.api] Deferred startup complete — all routes live.
+2026-11-28 08:38:38,914 INFO [omnivoice.events] WS client connected (1 total)
+2026-11-28 08:38:40,710 WARNING [omnivoice.cosyvoice_gguf] CosyVoice GGUF unavailable: CosyVoice GGUF native runtime: server binary not found; OMNIVOICE_COSYVOICE_GGUF_DIR is not set and cosyvoice-server is not in ~/Library/Application Support/OmniVoice/engines/cosyvoice-gguf/runtime. Build pinned source 67d45feb2f654bbc66cca25bff78464b3ec08fa1 and point OMNIVOICE_COSYVOICE_GGUF_DIR at the folder containing it.
+2026-11-28 08:38:43,888 INFO [omnivoice.api] Startup performance selections reconciled: {'tts': {'engine': 'omnivoice', 'model': 'k2-fsa/OmniVoice', 'label': 'OmniVoice'}, 'translation': {'engine': 'argos', 'model': 'argos', 'label': None}, 'dictation': {'engine': 'offline-whisper', 'model': 'sherpa-whisper-tiny', 'label': 'Whisper Tiny'}}
+2026-11-28 08:38:43,889 INFO [omnivoice.model] Native TTS preload skipped: OmniVoice uses crash isolation on this host.
+2026-11-28 08:39:08,396 INFO [omnivoice.model] GPU pool: MPS detected, using 1 worker (shared system memory)
+2026-11-28 08:39:08,404 WARNING [omnivoice.api] Capture ASR preload skipped: Licence not accepted for csukuangfj/sherpa-onnx-whisper-tiny. Review and accept it in Model Catalogue.
+2026-11-28 08:39:13,490 INFO [omnivoice.watermark] Watermark prefetch skipped: AudioSeal checkpoint is not cached
+2026-11-28 08:42:15,823 INFO [omnivoice.setup.download] model install starting: pyannote/speaker-diarization-3.1
+2026-11-28 08:42:16,626 INFO [omnivoice.setup.download] model install pyannote/speaker-diarization-3.1: preflight unavailable (403 Client Error. (Request ID: Root=1-6b0b0468-104d231858826c5258d5a13f;adbe2310-6ce9-49aa-9ed0-1de6db211856)
+
+Cannot access gated repo for url https://huggingface.co/pyannote/segmentation-3.0/resolve/e66f3d3b9eb0873085418a7b813d3b369bf160bb/pytorch_model.bin.
+Access to model pyannote/segmentation-3.0 is restricted and you are not in the authorized list. Visit https://huggingface.co/pyannote/segmentation-3.0 to ask for access.)
+2026-11-28 08:42:27,039 INFO [omnivoice.setup.download] model install failed for pyannote/speaker-diarization-3.1: 403 Client Error. (Request ID: Root=1-6b0b0472-1fa4c32875ac46774b61155c;e23a3c9a-58aa-49a3-a704-d05a7e86adb9)
+
+Cannot access gated repo for url https://huggingface.co/pyannote/segmentation-3.0/resolve/e66f3d3b9eb0873085418a7b813d3b369bf160bb/config.yaml.
+Access to model pyannote/segmentation-3.0 is restricted and you are not in the authorized list. Visit https://huggingface.co/pyannote/segmentation-3.0 to ask for access.
+2026-11-28 08:43:00,478 INFO [omnivoice.setup.download] model install starting: pyannote/speaker-diarization-3.1
+2026-11-28 08:43:00,914 INFO [omnivoice.setup.download] model install pyannote/speaker-diarization-3.1: preflight unavailable (403 Client Error. (Request ID: Root=1-6b0b0494-40aeb1ba7cde492f29cffcad;6d0ca523-9d2d-4141-8476-1fcd1359adf5)
+
+Cannot access gated repo for url https://huggingface.co/pyannote/segmentation-3.0/resolve/e66f3d3b9eb0873085418a7b813d3b369bf160bb/pytorch_model.bin.
+Access to model pyannote/segmentation-3.0 is restricted and you are not in the authorized list. Visit https://huggingface.co/pyannote/segmentation-3.0 to ask for access.)
+2026-11-28 08:43:03,724 INFO [omnivoice.setup.download] model install failed for pyannote/speaker-diarization-3.1: 403 Client Error. (Request ID: Root=1-6b0b0497-0fb4e65a66aea4c009ca83ec;c844ab09-ce2e-40f9-bca9-36de1ec54542)
+
+Cannot access gated repo for url https://huggingface.co/pyannote/segmentation-3.0/resolve/e66f3d3b9eb0873085418a7b813d3b369bf160bb/pytorch_model.bin.
+Access to model pyannote/segmentation-3.0 is restricted and you are not in the authorized list. Visit https://huggingface.co/pyannote/segmentation-3.0 to ask for access.
+2026-11-28 08:43:51,352 INFO [omnivoice.setup.download] model install starting: pyannote/speaker-diarization-3.1
+2026-11-28 08:43:52,110 INFO [omnivoice.setup.download] model install pyannote/speaker-diarization-3.1: preflight unavailable (403 Client Error. (Request ID: Root=1-6b0b04c8-163ea8246179dc955ab92a94;e07b5b2b-d29e-455d-b6ce-1d24eb3a410f)
+
+Cannot access gated repo for url https://huggingface.co/pyannote/segmentation-3.0/resolve/e66f3d3b9eb0873085418a7b813d3b369bf160bb/pytorch_model.bin.
+Access to model pyannote/segmentation-3.0 is restricted and you are not in the authorized list. Visit https://huggingface.co/pyannote/segmentation-3.0 to ask for access.)
+2026-11-28 08:44:02,575 INFO [omnivoice.setup.download] model install failed for pyannote/speaker-diarization-3.1: 403 Client Error. (Request ID: Root=1-6b0b04d2-7312e9f256676a99168563b8;01c99165-d898-421d-b0f8-e135c8036307)
+
+Cannot access gated repo for url https://huggingface.co/pyannote/segmentation-3.0/resolve/e66f3d3b9eb0873085418a7b813d3b369bf160bb/config.yaml.
+Access to model pyannote/segmentation-3.0 is restricted and you are not in the authorized list. Visit https://huggingface.co/pyannote/segmentation-3.0 to ask for access.
+2026-11-28 08:44:42,424 INFO [omnivoice.setup.download] model install starting: pyannote/speaker-diarization-3.1
+2026-11-28 08:44:43,174 INFO [omnivoice.setup.download] model install pyannote/speaker-diarization-3.1: preflight unavailable (403 Client Error. (Request ID: Root=1-6b0b04fb-1e209949705d7cb53ffa91f3;1e32132b-67e2-4f39-bdac-ab7f02e68038)
+
+Cannot access gated repo for url https://huggingface.co/pyannote/segmentation-3.0/resolve/e66f3d3b9eb0873085418a7b813d3b369bf160bb/pytorch_model.bin.
+Access to model pyannote/segmentation-3.0 is restricted and you are not in the authorized list. Visit https://huggingface.co/pyannote/segmentation-3.0 to ask for access.)
+2026-11-28 08:44:53,507 INFO [omnivoice.setup.download] model install failed for pyannote/speaker-diarization-3.1: 403 Client Error. (Request ID: Root=1-6b0b0505-691825a102ac8a2e6a1c3ed6;b611a06d-966c-4d73-ad51-3ac89875ed76)
+
+Cannot access gated repo for url https://huggingface.co/pyannote/segmentation-3.0/resolve/e66f3d3b9eb0873085418a7b813d3b369bf160bb/config.yaml.
+Access to model pyannote/segmentation-3.0 is restricted and you are not in the authorized list. Visit https://huggingface.co/pyannote/segmentation-3.0 to ask for access.
+2026-11-28 09:03:56,286 INFO [omnivoice.events] WS client disconnected (0 remaining)
+2026-11-28 09:04:00,902 INFO [omnivoice.asr] Idle timeout reached. Unloading capture ASR (SherpaDictationBackend) to free memory.
+2026-12-01 19:35:54,624 INFO [omnivoice.api] Shutdown: cleaning up…
+2026-12-01 19:35:54,627 INFO [mcp.server.streamable_http_manager] StreamableHTTP session manager shutting down
+2026-12-01 19:35:54,841 INFO [omnivoice.api] Shutdown: done.
+2026-12-03 15:35:15,869 INFO [omnivoice.api] Startup watchdog armed: thread dump if startup exceeds 300s (#632).
+2026-12-03 15:35:16,044 INFO [omnivoice.api] Published 2 media-tool directories on PATH so dependencies can find ffmpeg/ffprobe (#1256)
+2026-12-03 15:35:16,520 INFO [omnivoice.hf_progress] hf_progress: installed tqdm patch on huggingface_hub.utils.tqdm
+2026-12-03 15:35:16,827 INFO [omnivoice.setup.models] Loaded 47 models from /Users/<user>/Library/Application Support/VoiceStudio/runtime/project/backend/config/models.yaml
+2026-12-03 15:35:17,105 INFO [omnivoice.model] downloads: Xet disabled → legacy LFS (hf_xet 1.6.0 installed=True), high_perf=False
+2026-12-03 15:35:17,371 INFO [omnivoice.mcp] MCP app mounted at /mcp
+2026-12-03 15:35:17,378 INFO [mcp.server.streamable_http_manager] StreamableHTTP session manager started
+2026-12-03 15:35:17,378 INFO [omnivoice.api] MCP server mounted at /mcp
+2026-12-03 15:35:17,382 INFO [omnivoice.api] Deferred startup complete — all routes live.
+2026-12-03 15:35:17,503 INFO [omnivoice.events] WS client connected (1 total)
+2026-12-03 15:35:18,884 WARNING [omnivoice.cosyvoice_gguf] CosyVoice GGUF unavailable: CosyVoice GGUF native runtime: server binary not found; OMNIVOICE_COSYVOICE_GGUF_DIR is not set and cosyvoice-server is not in ~/Library/Application Support/OmniVoice/engines/cosyvoice-gguf/runtime. Build pinned source 67d45feb2f654bbc66cca25bff78464b3ec08fa1 and point OMNIVOICE_COSYVOICE_GGUF_DIR at the folder containing it.
+2026-12-03 15:35:21,836 INFO [omnivoice.api] Startup performance selections reconciled: {'tts': {'engine': 'omnivoice', 'model': 'k2-fsa/OmniVoice', 'label': 'OmniVoice'}, 'translation': {'engine': 'argos', 'model': 'argos', 'label': None}, 'dictation': {'engine': 'offline-whisper', 'model': 'sherpa-whisper-tiny', 'label': 'Whisper Tiny'}}
+2026-12-03 15:35:21,837 INFO [omnivoice.model] Native TTS preload skipped: OmniVoice uses crash isolation on this host.
+2026-12-03 15:35:47,380 INFO [omnivoice.model] GPU pool: MPS detected, using 1 worker (shared system memory)
+2026-12-03 15:35:47,387 WARNING [omnivoice.api] Capture ASR preload skipped: Licence not accepted for csukuangfj/sherpa-onnx-whisper-tiny. Review and accept it in Model Catalogue.
+2026-12-03 15:35:52,468 INFO [omnivoice.watermark] Watermark prefetch skipped: AudioSeal checkpoint is not cached
