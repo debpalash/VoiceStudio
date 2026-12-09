@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import importlib
 from pathlib import Path
 
 import pytest
@@ -10,6 +11,19 @@ import torch
 from services import omnivoice_runner as runner
 from services import tts_backend
 from services import model_manager
+
+
+def _bind_current_modules():
+    """Rebind the module aliases above at test time, never at collection.
+
+    Other suites purge and re-import ``services.*`` (for example
+    ``fresh_model_manager(force=True)``); an alias captured at import would
+    then patch a stale copy that the code under test no longer uses.
+    """
+    global runner, tts_backend, model_manager
+    runner = importlib.import_module("services.omnivoice_runner")
+    tts_backend = importlib.import_module("services.tts_backend")
+    model_manager = importlib.import_module("services.model_manager")
 
 
 class FakeMLX:
@@ -44,6 +58,7 @@ class FakeMLX:
 
 @pytest.fixture(autouse=True)
 def _env(monkeypatch, tmp_path):
+    _bind_current_modules()
     monkeypatch.delenv("OMNIVOICE_RUNNER", raising=False)
     monkeypatch.delenv("OMNIVOICE_PRELOAD_TTS_ASR", raising=False)
     monkeypatch.setattr("core.prefs._PREFS_PATH", str(tmp_path / "prefs.json"))

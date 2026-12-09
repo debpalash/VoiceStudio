@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import asyncio
+import importlib
 import threading
 
 import pytest
@@ -11,6 +12,19 @@ from fastapi.testclient import TestClient
 from services import omnivoice_runner as runner
 from services import tts_backend
 from services import model_manager
+
+
+def _bind_current_modules():
+    """Rebind the module aliases above at test time, never at collection.
+
+    Other suites purge and re-import ``services.*`` (for example
+    ``fresh_model_manager(force=True)``); an alias captured at import would
+    then patch a stale copy that the code under test no longer uses.
+    """
+    global runner, tts_backend, model_manager
+    runner = importlib.import_module("services.omnivoice_runner")
+    tts_backend = importlib.import_module("services.tts_backend")
+    model_manager = importlib.import_module("services.model_manager")
 
 
 class FakeMLX:
@@ -35,6 +49,7 @@ class PyTorchLoaded(AssertionError):
 
 @pytest.fixture(autouse=True)
 def _env(monkeypatch, tmp_path):
+    _bind_current_modules()
     monkeypatch.delenv("OMNIVOICE_RUNNER", raising=False)
     monkeypatch.setattr("core.prefs._PREFS_PATH", str(tmp_path / "prefs.json"))
     monkeypatch.setattr(runner, "_warned", False)
@@ -161,7 +176,16 @@ def test_generate_route_mlx_skips_pytorch(monkeypatch):
     from fastapi.testclient import TestClient
     from api.routers import generation
 
-    monkeypatch.setattr(model_manager, "get_model", _boom)
+    calls: list = []
+
+    async def loader(*a, **kw):
+        calls.append(1)
+        raise PyTorchLoaded("PyTorch get_model() was called")
+
+    # generation binds get_model at import: patch that binding, not only the
+    # model_manager attribute, so a PyTorch load is always caught here.
+    monkeypatch.setattr(model_manager, "get_model", loader)
+    monkeypatch.setattr(generation, "get_model", loader)
     app = FastAPI()
     app.include_router(generation.router)
     app.dependency_overrides[generation.require_consumer] = lambda: None
@@ -171,9 +195,11 @@ def test_generate_route_mlx_skips_pytorch(monkeypatch):
     # FakeMLX reports unavailable: reaching this message proves the route
     # resolved to omnivoice-mlx, and get_model() (PyTorch) was never called.
     assert r.status_code == 400 and "omnivoice-mlx" in r.text
+    assert calls == []
     _runner("pytorch")
     r = c.post("/generate", data={"text": "hi"})
     assert "omnivoice-mlx" not in r.text
+    assert calls == [1]  # the PyTorch path reached the (stubbed) loader once
 
 
 def test_broker_queue_full_maps_to_429_app_wide():
