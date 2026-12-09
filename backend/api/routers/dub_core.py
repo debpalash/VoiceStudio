@@ -84,6 +84,13 @@ _TRANSCRIBE_RUNS: dict[str, object] = {}
 _ABORT_TIMES: dict[str, float] = {}
 
 
+def _preload_pytorch_tts_asr() -> bool:
+    """Opt-in PyTorch TTS preload for the ASR harvest; never under the MLX runner."""
+    from services.omnivoice_runner import MLX_ENGINE_ID, effective_engine_id
+
+    return should_preload_tts_asr() and effective_engine_id("omnivoice") != MLX_ENGINE_ID
+
+
 def _clear_stale_abort(job_id: str, job: dict, started: float) -> None:
     """Drop the `aborted` a cancelled earlier pass left, not a newer Stop.
 
@@ -2016,7 +2023,7 @@ async def dub_transcribe_stream(
             # Every dub paid load → unload → reload for an attribute that was always
             # None. Load it only when there is actually something to harvest.
             _model = None
-            if should_preload_tts_asr() and preflight_error is None:
+            if _preload_pytorch_tts_asr() and preflight_error is None:
                 # Guard the model load: if it raises, the SSE stream would otherwise die
                 # before emitting any event, and the UI shows a misleading generic
                 # "stream dropped" message instead of the real cause (issue #255).
@@ -3147,7 +3154,7 @@ async def dub_transcribe(job_id: str, num_speakers: Optional[int] = None):
         # is not preloaded" anyway. Loading ~3 GB to reach a None attribute (and then
         # having offload_tts_for_asr free it) was pure cost.
         _model = None
-        if should_preload_tts_asr():
+        if _preload_pytorch_tts_asr():
             try:
                 _model = await get_model()
             except ModelLicenceNotAccepted:

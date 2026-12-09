@@ -31,3 +31,17 @@ shares voices and profiles with the PyTorch `omnivoice` engine.
 (seconds, estimated from the current backlog). Retry the identical request after that delay.
 Background jobs (dub, batch, audiobook) have no HTTP caller to retry; a full queue fails
 that item with the same message, so rerun it once the queue drains.
+
+## Runner setting (PyTorch by default)
+
+The engine id `omnivoice` is served by PyTorch unless you opt in to MLX.
+
+- Setting: `omnivoice_runner` = `pytorch` (default) or `mlx`; the environment variable
+  `OMNIVOICE_RUNNER` overrides it. Unknown values mean `pytorch`.
+- API: `GET /engines/omnivoice/runner` reports the choice and whether MLX is usable;
+  `POST /engines/omnivoice/runner` (admin) changes it.
+- With `mlx`, `omnivoice` is served by `omnivoice-mlx` when that engine is available; if not,
+  it falls back to PyTorch with one warning.
+- With `pytorch`, `omnivoice` never reaches the broker and keeps its admission 429.
+  Requesting `omnivoice-mlx` explicitly always uses the broker, whatever the setting.
+- Switching back to `pytorch` frees the MLX engine and stops its queue.

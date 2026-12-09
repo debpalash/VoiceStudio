@@ -74,6 +74,7 @@ def _active_tts_id() -> Optional[str]:
     is advisory — a prefs/import hiccup must never break /model/loaded."""
     try:
         from services.tts_backend import active_backend_id
+        # runner-agnostic on purpose: attribution label; generation routes map it with effective_engine_id().
         return active_backend_id()
     except Exception:
         return None

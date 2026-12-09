@@ -421,7 +421,9 @@ _UPLOAD_CHUNK_BYTES = 1024 * 1024
 async def _resolve_batch_execution(voice: dict):
     """Resolve the local TTS backend for a batch job."""
     ensure_active_engine_licence()
-    engine_id = active_backend_id()
+    from services.omnivoice_runner import effective_engine_id
+
+    engine_id = effective_engine_id(active_backend_id())
     backend = await resolve_generation_backend(
         require_cloning=voice["requires_cloning"],
         cloning_purpose="this batch job's pinned voice",

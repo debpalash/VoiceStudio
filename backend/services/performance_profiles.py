@@ -554,6 +554,7 @@ def _activate_budgeted_profile(tier: str) -> dict:
             if not unchanged:
                 continue
             if family == "tts":
+                # runner-agnostic on purpose: compares the stored preference, not the runner; generation routes map it with effective_engine_id().
                 if tts_backend.active_backend_id() != engine:
                     # Normal next-use switching releases the outgoing engine.
                     prefs.set_("tts_backend", engine)

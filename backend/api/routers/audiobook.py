@@ -393,7 +393,9 @@ def _render_summary(chapters, default_voice, voice_map, language, fmt, opts) -> 
     from services.longform_render import render_summary
     from services.tts_backend import active_backend_id, get_backend_class
 
-    engine = active_backend_id()
+    from services.omnivoice_runner import effective_engine_id
+
+    engine = effective_engine_id(active_backend_id())
     return render_summary(
         chapters,
         voices=_summary_voice_rows(chapters, default_voice, voice_map),
@@ -654,7 +656,9 @@ def _build_synth(
 
     from services.tts_backend import ensure_engine_licence, get_engine_instance
 
-    engine_id = active_backend_id()
+    from services.omnivoice_runner import effective_engine_id
+
+    engine_id = effective_engine_id(active_backend_id())
     cls = get_backend_class(engine_id)
     ensure_engine_licence(cls)
     if cls is OmniVoiceBackend:

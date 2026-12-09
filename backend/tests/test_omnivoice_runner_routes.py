@@ -1,0 +1,190 @@
+"""Runner=mlx must reach every generation route and never load the PyTorch model."""
+from __future__ import annotations
+
+import asyncio
+import threading
+
+import pytest
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+
+from services import omnivoice_runner as runner
+from services import tts_backend
+from services import model_manager
+
+
+class FakeMLX:
+    id = "omnivoice-mlx"
+    supports_native_omnivoice_controls = False
+    sample_rate = 24000
+
+    def __init__(self):
+        pass
+
+    @classmethod
+    def is_available(cls):
+        return False, "fake: not installed"
+
+    def unload(self):
+        pass
+
+
+class PyTorchLoaded(AssertionError):
+    pass
+
+
+@pytest.fixture(autouse=True)
+def _env(monkeypatch, tmp_path):
+    monkeypatch.delenv("OMNIVOICE_RUNNER", raising=False)
+    monkeypatch.setattr("core.prefs._PREFS_PATH", str(tmp_path / "prefs.json"))
+    monkeypatch.setattr(runner, "_warned", False)
+    monkeypatch.setattr(runner, "mlx_available", lambda: (True, "ready"))
+    monkeypatch.setattr(tts_backend, "active_backend_id", lambda: "omnivoice")
+    monkeypatch.setattr(tts_backend, "ensure_engine_licence", lambda cls: None)
+    real = tts_backend.get_backend_class
+    monkeypatch.setattr(
+        tts_backend, "get_backend_class",
+        # On Apple Silicon "omnivoice" resolves to a subprocess class; pin the
+        # native PyTorch class so the default-path branch is the one under test.
+        lambda bid: FakeMLX if bid == "omnivoice-mlx" else (
+            tts_backend.OmniVoiceBackend if bid == "omnivoice" else real(bid)),
+    )
+    tts_backend.reset_active_backend()
+    tts_backend._ENGINE_INSTANCES.pop(FakeMLX, None)
+    yield
+    tts_backend.reset_active_backend()
+    tts_backend._ENGINE_INSTANCES.pop(FakeMLX, None)
+
+
+def _runner(value):
+    from core import prefs
+
+    prefs.set_("omnivoice_runner", value)
+
+
+async def _boom():
+    raise PyTorchLoaded("PyTorch get_model() was called")
+
+
+def test_stream_mlx_never_loads_pytorch(monkeypatch):
+    from api.routers import tts_stream
+
+    monkeypatch.setattr(model_manager, "get_model", _boom)
+    _runner("mlx")
+    inst = asyncio.run(tts_stream._resolve_stream_backend(None))
+    assert isinstance(inst, FakeMLX)
+    explicit = asyncio.run(tts_stream._resolve_stream_backend("omnivoice"))
+    assert explicit is inst
+
+
+def test_stream_pytorch_default_still_loads_model(monkeypatch):
+    from api.routers import tts_stream
+
+    monkeypatch.setattr(model_manager, "get_model", _boom)
+    with pytest.raises(PyTorchLoaded):
+        asyncio.run(tts_stream._resolve_stream_backend(None))
+
+
+def test_resolve_generation_backend_mlx_never_loads_pytorch(monkeypatch):
+    monkeypatch.setattr(model_manager, "get_model", _boom)
+    monkeypatch.setattr(FakeMLX, "is_available", classmethod(lambda c: (True, "")))
+
+    async def prof(cls, caps):
+        return {"routing_status": "ok", "routing_reason": ""}
+
+    monkeypatch.setattr("services.engine_routing.runtime_compute_profile_async", prof)
+    _runner("mlx")
+    be = asyncio.run(tts_backend.resolve_generation_backend())
+    assert isinstance(be, FakeMLX)
+
+
+def test_resolve_generation_backend_pytorch_default_loads_model(monkeypatch):
+    monkeypatch.setattr(model_manager, "get_model", _boom)
+
+    async def prof(cls, caps):
+        return {"routing_status": "ok", "routing_reason": ""}
+
+    monkeypatch.setattr("services.engine_routing.runtime_compute_profile_async", prof)
+    with pytest.raises(PyTorchLoaded):
+        asyncio.run(tts_backend.resolve_generation_backend())
+
+
+def test_active_and_api_paths_share_one_instance():
+    _runner("mlx")
+    active = tts_backend.get_active_tts_backend()
+    assert isinstance(active, FakeMLX)
+    assert tts_backend.get_engine_instance_for("omnivoice-mlx") is active
+    assert tts_backend.get_active_tts_backend() is active
+
+
+def test_asr_lock_is_module_level_and_shared():
+    pytest.importorskip("mlx_audio")
+    from engines.omnivoice_mlx import backend as mod
+
+    a, b = mod.OmniVoiceMLXBackend(), mod.OmniVoiceMLXBackend()
+    assert isinstance(mod._ref_asr_lock, type(threading.Lock()))
+    assert not hasattr(a, "_ref_asr_lock") and not hasattr(b, "_ref_asr_lock")
+
+
+def test_tokens_for_fallback_runs_under_asr_lock(monkeypatch):
+    pytest.importorskip("mlx_audio")
+    from engines.omnivoice_mlx import backend as mod
+
+    seen = {}
+
+    def inline(path, text):
+        seen["locked"] = mod._ref_asr_lock.locked()
+        raise RuntimeError("stop after the lock check")
+
+    monkeypatch.setattr(tts_backend, "omnivoice_inline_reference", inline)
+    prep = mod._PreparedRef(("/x.wav", 1.0, None))  # cache hit at prepare time
+    be = mod.OmniVoiceMLXBackend()
+    with pytest.raises(RuntimeError):
+        be._tokens_for(prep)
+    assert seen["locked"] is True
+
+
+def test_audiobook_synth_follows_runner(monkeypatch):
+    from api.routers import audiobook
+
+    monkeypatch.setattr(model_manager, "get_model", _boom)
+    _runner("mlx")
+    spec = audiobook._build_synth(None)
+    assert spec["engine_id"] == "omnivoice-mlx" and spec["mode"] != "omnivoice"
+    _runner("pytorch")
+    spec = audiobook._build_synth(None)
+    assert spec["engine_id"] == "omnivoice" and spec["mode"] == "omnivoice"
+
+
+def test_generate_route_mlx_skips_pytorch(monkeypatch):
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from api.routers import generation
+
+    monkeypatch.setattr(model_manager, "get_model", _boom)
+    app = FastAPI()
+    app.include_router(generation.router)
+    app.dependency_overrides[generation.require_consumer] = lambda: None
+    c = TestClient(app, raise_server_exceptions=False)
+    _runner("mlx")
+    r = c.post("/generate", data={"text": "hi"})
+    # FakeMLX reports unavailable: reaching this message proves the route
+    # resolved to omnivoice-mlx, and get_model() (PyTorch) was never called.
+    assert r.status_code == 400 and "omnivoice-mlx" in r.text
+    _runner("pytorch")
+    r = c.post("/generate", data={"text": "hi"})
+    assert "omnivoice-mlx" not in r.text
+
+
+def test_broker_queue_full_maps_to_429_app_wide():
+    import asyncio as aio
+    from types import SimpleNamespace
+
+    import main
+    from services.mlx_batch_broker import BrokerQueueFull
+
+    handler = main.app.exception_handlers[BrokerQueueFull]
+    req = SimpleNamespace(headers={}, url=SimpleNamespace(path="/generate"), method="POST")
+    resp = aio.run(handler(req, BrokerQueueFull("queue full", retry_after=7)))
+    assert resp.status_code == 429
+    assert resp.headers["retry-after"] == "7"

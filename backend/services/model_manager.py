@@ -3704,7 +3704,9 @@ async def preload_model():
     try:
         from services.tts_backend import active_backend_id
 
-        if active_backend_id() != "omnivoice":
+        from services.omnivoice_runner import effective_engine_id
+
+        if effective_engine_id(active_backend_id()) != "omnivoice":
             logger.info("Native TTS preload skipped: another TTS engine is selected.")
             return
     except Exception:  # noqa: BLE001 -- optional warm-up must not guess an engine
@@ -5200,6 +5202,7 @@ def _local_route_is_cpu(engine_id: "str | None" = None) -> bool:
         from services.engine_routing import runtime_compute_profile
         from services.tts_backend import active_backend_id, get_backend_class
 
+        # runner-agnostic on purpose: advisory device lookup; generation routes map it with effective_engine_id().
         cls = get_backend_class(engine_id or active_backend_id())
         return runtime_compute_profile(cls, caps)["effective_device"] in ("cpu", "unknown")
     except Exception:  # noqa: BLE001 — routing lookup is advisory

@@ -58,6 +58,7 @@ async def resolve_voice_conversion_backend():
     from services import tts_backend as tb
     from services.engine_routing import runtime_compute_profile_async
 
+    # runner-agnostic on purpose: drops the preferred engine from the candidate list; omnivoice is never one; generation routes map it with effective_engine_id().
     active = tb.active_backend_id()
     candidates = tb.voice_conversion_engine_ids()
     if active in candidates:

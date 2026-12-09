@@ -257,6 +257,7 @@ def _engine_and_device() -> dict:
     try:
         tts = sys.modules.get("services.tts_backend")
         if tts is not None:
+            # runner-agnostic on purpose: log label; generation routes map it with effective_engine_id().
             facts["engine"] = str(tts.active_backend_id())[:80]
     except Exception:
         logger.debug("engine lookup failed (non-fatal)", exc_info=True)

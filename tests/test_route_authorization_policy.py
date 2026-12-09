@@ -297,6 +297,10 @@ _DEPENDENCY_FREE_GETS: frozenset[str] = frozenset(
         "GET /engines/llm",
         "GET /engines/omnivoice-gguf/gpu-offer",
         "GET /engines/omnivoice-gguf/quants",
+        # Reads the saved OmniVoice runner choice and whether MLX is usable on
+        # this host, like the other engine-status reads; changing it is the
+        # admin-only POST.
+        "GET /engines/omnivoice/runner",
         "GET /engines/sonitranslate/status",
         "GET /engines/translation",
         "GET /engines/tts",

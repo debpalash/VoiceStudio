@@ -2138,7 +2138,11 @@ async def generate_speech(
         OmniVoiceBackend, _mask_hf_tokens, active_backend_id, get_backend_class,
     )
 
-    engine_id = engine or active_backend_id()
+    from services.omnivoice_runner import effective_engine_id
+
+    # With the MLX runner chosen, `omnivoice` is served by `omnivoice-mlx`
+    # (no-op for any other id and for the default PyTorch runner).
+    engine_id = effective_engine_id(engine or active_backend_id())
     from services.performance_profiles import tts_defaults
 
     sampling_defaults = tts_defaults(engine_id)

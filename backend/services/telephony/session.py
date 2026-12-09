@@ -330,6 +330,7 @@ def _speech_key(text: str, voice: str, engine: str, language: str) -> tuple:
         clip = None
     return (
         spoken_text,
+        # runner-agnostic on purpose: phrase-cache key only; generation routes map it with effective_engine_id().
         engine or f"active:{active_backend_id()}",
         language or "",
         repr(sorted(kw.items())),

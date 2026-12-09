@@ -54,7 +54,9 @@ async def _resolve_stream_backend(engine_id: str | None):
     """
     from services import tts_backend
 
-    selected_id = engine_id or tts_backend.active_backend_id()
+    from services.omnivoice_runner import effective_engine_id
+
+    selected_id = effective_engine_id(engine_id or tts_backend.active_backend_id())
     cls = tts_backend.get_backend_class(selected_id)
     # Check the licence before choosing a branch: each one may hand back an
     # instance that was already built.
@@ -77,6 +79,7 @@ async def _resolve_stream_backend(engine_id: str | None):
             return active
         # The model preference changed: pick up the new build without
         # unloading the instance a running job may still hold.
+        # runner-agnostic on purpose: compares preferences after the runner mapping above; generation routes map it with effective_engine_id().
         if tts_backend.active_backend_id() == selected_id:
             return tts_backend.get_active_tts_backend()
     return tts_backend.get_engine_instance_for(selected_id)
