@@ -650,15 +650,16 @@ _ORDINAL_RE = re.compile(r"(?<![\w.,:/$%+-])(\d{1,4})(st|nd|rd|th)(?![\w:/%+-])(
 # A wrapped line may split the amount from the scale word or the repeated
 # unit; a new line that starts with a capital is a separate line ("$5\nMillion
 # Dollar Baby"), not a wrap. A hyphenated compound ("$5 million-dollar") is
-# left alone, while a hyphen before another amount is a range
-# ("$5 million-$10 million"), whose second amount is read too.
+# left alone, while a hyphen before another currency amount is a range
+# ("$5 million-$10 million"), whose second amount is read too. A range that
+# shares one scale ("$5-10 million") is left as written.
 _SOFT_GAP = r"(?:[ \u00a0\u202f]|\n(?=[a-z]))"
 # Not after a word, digit or sign; a hyphen counts only after a word or digit
 # (a range), never as a leading minus ("-$5").
 _AMOUNT_START = r"(?<![\w.,:/$%+])(?<!(?<!\w)-)"
-_SCALE_END = r"(?!\w|-(?!R?\$|\d))"
+_SCALE_END = r"(?!\w|-(?!R?\$))"
 _CURRENCY_RE = re.compile(
-    _AMOUNT_START + r"\$(\d{1,6})(?:\.(\d{2}))?(?![\w:/%+])(?!-(?!R?\$|\d))(?![.,]\d)"
+    _AMOUNT_START + r"\$(\d{1,6})(?:\.(\d{2}))?(?![\w:/%+])(?!-(?!R?\$))(?![.,]\d)"
     r"(?:" + _SOFT_GAP + r"((?i:thousand|million|billion|trillion))" + _SCALE_END
     + r"(?:" + _SOFT_GAP + r"(?i:dollars)(?!\w))?)?"
 )
@@ -671,9 +672,9 @@ _PT_TIME_RE = re.compile(
 # Brazilian Real: R$ 1.250,00, R$ 50,00, R$ 5. '.' (or space/NBSP) thousands grouping and ',' cents.
 # A following scale word (mil, milhões, ...) is captured like the dollar rule's.
 _BRL_CURRENCY_RE = re.compile(
-    _AMOUNT_START + r"R\$\s*(\d{1,3}(?:[.\u00a0\u202f ]\d{3})+|\d{1,6})(?:,(\d{2}))?(?![\w:/%+])(?!-(?!R?\$|\d))(?![.,]\d)"
+    _AMOUNT_START + r"R\$\s*(\d{1,3}(?:[.\u00a0\u202f ]\d{3})+|\d{1,6})(?:,(\d{2}))?(?![\w:/%+])(?!-(?!R?\$))(?![.,]\d)"
     r"(?:" + _SOFT_GAP + r"((?i:mil|milh(?:ão|ões)|bilh(?:ão|ões)|trilh(?:ão|ões)))" + _SCALE_END
-    + r"(?:" + _SOFT_GAP + r"(?i:de[ \u00a0\u202f])?(?i:reais)(?!\w))?)?"
+    + r"(?:" + _SOFT_GAP + r"(?:(?i:de)" + _SOFT_GAP + r")?(?i:reais)(?!\w))?)?"
 )
 
 _PERCENT_RE = re.compile(r"(?<![\w.,:/$%+-])(\d{1,6}(?:\.\d{1,4})?)\s?%(?![\w:/%+-])(?![.,]\d)")

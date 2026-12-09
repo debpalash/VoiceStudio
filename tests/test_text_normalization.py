@@ -76,6 +76,7 @@ _CHANGE_CASES = [
     ("English", "Ticket: $5\nMillion Dollar Baby", "Ticket: five dollars\nMillion Dollar Baby"),
     ("English", "worth $5 million\ndollars today", "worth five million dollars today"),
     ("English", "a $5-dollar bill", "a $5-dollar bill"),
+    ("English", "$5-10 million", "$5-10 million"),
     ("English", "rated 3.5 stars", "rated three point five stars"),
     # The written trailing zeros are spoken, not dropped by the float.
     ("English", "version 3.0 ships", "version three point zero ships"),
@@ -161,6 +162,8 @@ _CHANGE_CASES = [
     ("Portuguese", "R$ 5 milhões-R$ 10 milhões", "cinco milhões de reais-dez milhões de reais"),
     ("Portuguese", "ganhou R$ 5 milhões\nreais", "ganhou cinco milhões de reais"),
     ("Portuguese", "R$ 5\nMil coisas", "cinco reais\nMil coisas"),
+    ("Portuguese", "ganhou R$ 5 milhões de\nreais", "ganhou cinco milhões de reais"),
+    ("Portuguese", "R$ 5-10 milhões", "R$ 5-10 milhões"),
     ("pt-BR", "reunião às 14h30", "reunião às catorze e trinta"),
     ("pt-PT", "O orçamento ficou em R$ 1.250,00", "O orçamento ficou em mil duzentos e cinquenta reais"),
     ("French", "il a 42 chats", "il a quarante-deux chats"),
