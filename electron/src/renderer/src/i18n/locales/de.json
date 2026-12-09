@@ -338,7 +338,13 @@
     "scope_voice": "Diese Stimme",
     "voice_pick": "Stimme wählen",
     "voices_error": "Deine Stimmen konnten nicht geladen werden.",
-    "voice_note": "Die eigenen Einträge einer Stimme haben Vorrang vor dem Sprachwörterbuch, wenn diese Stimme spricht."
+    "voice_note": "Die eigenen Einträge einer Stimme haben Vorrang vor dem Sprachwörterbuch, wenn diese Stimme spricht.",
+    "preceded_by": "Vorangehendes Wort (optional)",
+    "preceded_by_placeholder": "Vorherige Wörter, z. B. have, had",
+    "followed_by": "Nachfolgendes Wort (optional)",
+    "followed_by_placeholder": "Nächste Wörter, z. B. pipe, yesterday",
+    "context_after": "nach {{words}}",
+    "context_before": "vor {{words}}"
   },
   "preferences": {
     "title": "Einstellungen",

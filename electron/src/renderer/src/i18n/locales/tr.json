@@ -338,7 +338,13 @@
     "scope_voice": "Bu ses",
     "voice_pick": "Ses seç",
     "voices_error": "Sesleriniz yüklenemedi.",
-    "voice_note": "Bir sesin kendi girdileri, o ses konuştuğunda dil sözlüğünün önüne geçer."
+    "voice_note": "Bir sesin kendi girdileri, o ses konuştuğunda dil sözlüğünün önüne geçer.",
+    "preceded_by": "Öncesindeki kelime (isteğe bağlı)",
+    "preceded_by_placeholder": "Önceki kelimeler, örn. have, had",
+    "followed_by": "Sonrasındaki kelime (isteğe bağlı)",
+    "followed_by_placeholder": "Sonraki kelimeler, örn. pipe, yesterday",
+    "context_after": "{{words}} sonrasında",
+    "context_before": "{{words}} öncesinde"
   },
   "preferences": {
     "title": "Ayarlar",

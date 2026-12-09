@@ -30,6 +30,7 @@ applies only when the request language resolves to the same id.
 from __future__ import annotations
 
 import logging
+import re
 import time
 import uuid
 from typing import List, Optional
@@ -41,8 +42,10 @@ from api.dependencies import require_admin
 from core.db import db_conn
 from services.pronunciation_pls import CMU_TOKEN as _CMU_TOKEN, IPA_BAD as _IPA_BAD
 from services.pronunciation import (
+    MAX_CONTEXT_CHARS,
+    active_terms_for_language,
     apply_pronunciation,
-    entries_for_language,
+    canonical_context,
     inert_entries_for_language,
     language_scope_key,
     load_entries_from_db,
@@ -53,6 +56,26 @@ router = APIRouter(dependencies=[Depends(require_admin)])
 
 _VALID_TYPES = ("respelling", "ipa", "cmu")
 _ALL_LANG = "*"
+_CONTEXT_CTRL_RE = re.compile(r"[\x00-\x08\x0b\x0c\x0e-\x1f\x7f]")
+
+
+def _validate_context(field_name: str, value: Optional[str]) -> str:
+    """Validate and canonicalize optional ``preceded_by`` / ``followed_by`` text."""
+    raw = (value or "").strip()
+    if not raw:
+        return ""
+    if _CONTEXT_CTRL_RE.search(raw):
+        raise HTTPException(
+            status_code=400,
+            detail=f"'{field_name}' contains invalid control characters.",
+        )
+    try:
+        return canonical_context(raw)
+    except ValueError:
+        raise HTTPException(
+            status_code=400,
+            detail=f"'{field_name}' must be at most {MAX_CONTEXT_CHARS} characters.",
+        ) from None
 
 # IPA: the input is validated as a non-empty string of Unicode letters / IPA
 # extension codepoints + the usual suprasegmental marks; we reject ASCII control
@@ -102,7 +125,7 @@ def _norm_language(language: Optional[str]) -> str:
     return language_scope_key(language) or _ALL_LANG
 
 
-_COLS = "id, term, replacement, type, language, enabled, created_at, profile_id"
+_COLS = "id, term, replacement, type, language, enabled, created_at, profile_id, preceded_by, followed_by"
 
 
 def _check_profile(profile_id: Optional[str]) -> str:
@@ -122,6 +145,8 @@ def _row_to_dict(r) -> dict:
     d["enabled"] = bool(d.get("enabled"))
     # ``scope`` is the UI-facing alias for ``language`` ('*' shows as Global).
     d["scope"] = d.get("language") or _ALL_LANG
+    d["preceded_by"] = d.get("preceded_by") or ""
+    d["followed_by"] = d.get("followed_by") or ""
     return d
 
 
@@ -136,6 +161,8 @@ class PronEntry(BaseModel):
     enabled: bool = True
     # "" = every voice (the language dictionary); else a saved voice's id.
     profile_id: str = ""
+    preceded_by: str = ""
+    followed_by: str = ""
 
 
 class PronEntryUpdate(BaseModel):
@@ -144,6 +171,8 @@ class PronEntryUpdate(BaseModel):
     type: Optional[str] = None
     language: Optional[str] = None
     enabled: Optional[bool] = None
+    preceded_by: Optional[str] = None
+    followed_by: Optional[str] = None
 
 
 class PronTestRequest(BaseModel):
@@ -183,15 +212,18 @@ def create_entry(entry: PronEntry):
             detail=f"Unknown entry type {entry.type!r}. Use one of: {', '.join(_VALID_TYPES)}.",
         )
     _validate_type_replacement(etype, entry.replacement)
+    preceded_by = _validate_context("preceded_by", entry.preceded_by)
+    followed_by = _validate_context("followed_by", entry.followed_by)
     pid = _check_profile(entry.profile_id)
     eid = str(uuid.uuid4())[:12]
     now = time.time()
     lang = _norm_language(entry.language)
     with db_conn() as conn:
         conn.execute(
-            "INSERT INTO pronunciation_entries (id, term, replacement, type, language, enabled, created_at, profile_id) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
-            (eid, term, entry.replacement, etype, lang, 1 if entry.enabled else 0, now, pid),
+            "INSERT INTO pronunciation_entries "
+            "(id, term, replacement, type, language, enabled, created_at, profile_id, preceded_by, followed_by) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (eid, term, entry.replacement, etype, lang, 1 if entry.enabled else 0, now, pid, preceded_by, followed_by),
         )
         row = conn.execute(
             f"SELECT {_COLS} FROM pronunciation_entries WHERE id = ?", (eid,)  # nosec B608 - constant
@@ -233,6 +265,10 @@ def update_entry(entry_id: str, patch: PronEntryUpdate):
             fields.append("language = ?"); params.append(_norm_language(patch.language))
         if patch.enabled is not None:
             fields.append("enabled = ?"); params.append(1 if patch.enabled else 0)
+        if patch.preceded_by is not None:
+            fields.append("preceded_by = ?"); params.append(_validate_context("preceded_by", patch.preceded_by))
+        if patch.followed_by is not None:
+            fields.append("followed_by = ?"); params.append(_validate_context("followed_by", patch.followed_by))
         if not fields:
             raise HTTPException(
                 status_code=400,
@@ -273,7 +309,7 @@ def test_substitution(req: PronTestRequest):
     rows = load_entries_from_db()
     pid = _check_profile(req.profile_id)
     substituted = apply_pronunciation(req.text, rows, req.language, profile_id=pid)
-    applied = entries_for_language(rows, req.language, pid)
+    applied_terms = active_terms_for_language(rows, req.language, pid)
     # IPA/CMU rows are validated and stored but not applied yet, so a term that
     # DOES match can still change nothing. Reporting them separately keeps the
     # dry run honest — otherwise it says "no entries match", which is wrong and
@@ -283,7 +319,7 @@ def test_substitution(req: PronTestRequest):
         "input": req.text,
         "substituted": substituted,
         "changed": substituted != req.text,
-        "applied_terms": sorted(applied.keys(), key=len, reverse=True),
+        "applied_terms": applied_terms,
         # Present but not honoured: [{term, type}, …]. Empty on the happy path.
         "inert_entries": inert,
     }
@@ -328,11 +364,18 @@ def export_entries(
             media_type="application/pls+xml",
             headers={"Content-Disposition": 'attachment; filename="pronunciation.pls"'},
         )
-    return {"entries": [
-        {"term": r["term"], "replacement": r["replacement"], "type": r["type"],
-         "language": r["language"], "enabled": bool(r["enabled"])}
-        for r in rows
-    ]}
+    def _export_item(r: dict) -> dict:
+        item = {
+            "term": r["term"], "replacement": r["replacement"], "type": r["type"],
+            "language": r["language"], "enabled": bool(r["enabled"]),
+        }
+        if r.get("preceded_by"):
+            item["preceded_by"] = r["preceded_by"]
+        if r.get("followed_by"):
+            item["followed_by"] = r["followed_by"]
+        return item
+
+    return {"entries": [_export_item(r) for r in rows]}
 
 
 class PlsParseRequest(BaseModel):
@@ -388,16 +431,20 @@ def import_entries(req: PronImportRequest):
                 detail=f"Entry {term!r}: unknown type {e.type!r}.",
             )
         _validate_type_replacement(etype, e.replacement)
+        preceded_by = _validate_context("preceded_by", e.preceded_by)
+        followed_by = _validate_context("followed_by", e.followed_by)
         cleaned.append((str(uuid.uuid4())[:12], term, e.replacement, etype,
-                        _norm_language(e.language), 1 if e.enabled else 0, now, pid))
+                        _norm_language(e.language), 1 if e.enabled else 0, now, pid,
+                        preceded_by, followed_by))
     with db_conn() as conn:
         if req.replace:
             # Only this scope: replacing the language dictionary must not wipe
             # the voices' own dictionaries, and vice versa.
             conn.execute("DELETE FROM pronunciation_entries WHERE profile_id = ?", (pid,))
         conn.executemany(
-            "INSERT INTO pronunciation_entries (id, term, replacement, type, language, enabled, created_at, profile_id) "
-            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            "INSERT INTO pronunciation_entries "
+            "(id, term, replacement, type, language, enabled, created_at, profile_id, preceded_by, followed_by) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
             cleaned,
         )
     return {"imported": len(cleaned), "replaced": req.replace}

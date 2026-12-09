@@ -30,13 +30,29 @@ the first pass's respellings.
 from __future__ import annotations
 
 import json
+import logging
 import os
 import re
+import threading
+import unicodedata
+from collections import OrderedDict
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Callable, Optional
 
 from core.language_variants import VARIANT_CODES as _VARIANT_CODES
 from services.dub_qc import _NO_SPACE_SCRIPT
+
+logger = logging.getLogger("omnivoice.pronunciation")
+
+MAX_CONTEXT_CHARS = 512
+_CONTEXT_SPLIT_RE = re.compile(r"[,|\n]+")
+# Transparent inline wrappers between a neighbor phrase and the target term.
+# Clause/sentence punctuation (.,!?;:—–…) is intentionally excluded so a neighbor
+# in the previous sentence never bleeds across punctuation into the next term.
+# Every Unicode space (``str.isspace``: NBSP, ideographic space, …) is one too,
+# the same set the ``\s+`` between a phrase's own words accepts.
+_CONTEXT_QUOTES = frozenset("\"'“”‘’()«»")
 
 # A "word" character for boundary purposes. We treat the standard regex word
 # class (``\w`` = ``[A-Za-z0-9_]`` plus Unicode letters under ``re.UNICODE``,
@@ -54,6 +70,22 @@ _NO_SPACE_CHAR = re.compile(f"[{_NO_SPACE_SCRIPT}]")
 
 def _needs_boundary(ch: str) -> bool:
     return (ch.isalnum() or ch == "_") and not _NO_SPACE_CHAR.match(ch)
+
+
+def _is_context_wrapper(ch: str) -> bool:
+    return ch.isspace() or ch in _CONTEXT_QUOTES
+
+
+def _in_word(ch: str) -> bool:
+    """``_needs_boundary`` for the neighbor checks, counting a combining mark
+    (a Devanagari vowel sign, a decomposed accent) as part of its word.
+
+    Python's ``\\w`` excludes marks, so without this ``की`` would end inside
+    ``कीमत`` and ``मत`` would start inside it.
+    """
+    if not ch or _NO_SPACE_CHAR.match(ch):
+        return False
+    return ch.isalnum() or ch == "_" or unicodedata.category(ch).startswith("M")
 
 
 def normalize_lexicon(lexicon: Optional[dict]) -> dict[str, str]:
@@ -351,16 +383,479 @@ def _overlay(base: dict[str, str], layer: dict[str, str]) -> None:
         base[term] = value
 
 
+def normalize_context_phrases(value: Optional[str], *, max_chars: Optional[int] = None) -> tuple[str, ...]:
+    """Split raw ``preceded_by`` / ``followed_by`` text into canonical phrases.
+
+    Phrases are separated by commas, pipes, or newlines. Empty items go away,
+    internal whitespace collapses to a single ASCII space, and duplicates are
+    removed while preserving order. Malformed non-string values log a warning
+    and degrade to ``()`` so pronunciation never crashes synthesis.
+
+    With ``max_chars``, stop at the first phrase that takes the ``", "``-joined
+    form past it. The result is then over the limit, as the full one would be,
+    and the duplicate scan stays bounded by the limit on an oversized import.
+    """
+    if value is None:
+        return ()
+    if not isinstance(value, str):
+        logger.warning("Ignoring non-string pronunciation context value (%s)", type(value).__name__)
+        return ()
+    raw = value.strip()
+    if not raw:
+        return ()
+    out: list[str] = []
+    joined_len = -2  # the first phrase gets no ", " before it
+    for part in _CONTEXT_SPLIT_RE.split(raw):
+        cleaned = " ".join(part.split())
+        if not cleaned:
+            continue
+        # Same equivalence the matcher uses (re.IGNORECASE), not casefold:
+        # ``Straße`` and ``STRASSE`` match different text and must both stay.
+        same = re.compile(re.escape(cleaned), re.IGNORECASE)
+        if any(same.fullmatch(prev) for prev in out):
+            continue
+        out.append(cleaned)
+        joined_len += len(cleaned) + 2
+        if max_chars is not None and joined_len > max_chars:
+            break
+    return tuple(out)
+
+
+def format_context_phrases(value: Optional[str]) -> str:
+    """Canonical string representation of comma-separated context phrases."""
+    return ", ".join(normalize_context_phrases(value))
+
+
+def canonical_context(value: Optional[str]) -> str:
+    """Canonical context text, or ``ValueError`` when it exceeds the stored limit.
+
+    The limit applies to the canonical form that is saved (normalizing can add
+    a space after each separator), so an accepted value is never truncated.
+    """
+    canonical = ", ".join(normalize_context_phrases(value, max_chars=MAX_CONTEXT_CHARS))
+    if len(canonical) > MAX_CONTEXT_CHARS:
+        raise ValueError(f"must be at most {MAX_CONTEXT_CHARS} characters")
+    return canonical
+
+
+@dataclass(frozen=True)
+class _PhraseMatcher:
+    phrase: str
+    preceded_re: re.Pattern[str]
+    followed_re: re.Pattern[str]
+    need_start_boundary: bool
+    need_end_boundary: bool
+    window: int
+
+
+def _compile_phrase_matcher(phrase: str) -> _PhraseMatcher:
+    words = phrase.split()
+    body = r"\s+".join(re.escape(w) for w in words)
+    return _PhraseMatcher(
+        phrase=phrase,
+        preceded_re=re.compile(body + r"\Z", re.IGNORECASE),
+        followed_re=re.compile(r"\A" + body, re.IGNORECASE),
+        need_start_boundary=_in_word(phrase[:1]),
+        need_end_boundary=_in_word(phrase[-1:]),
+        window=max(len(phrase) * 4 + 64, 256),
+    )
+
+
+@dataclass(frozen=True)
+class ContextualRule:
+    """One enabled respelling rule with optional neighbor context constraints."""
+
+    term: str
+    replacement: str
+    preceded: tuple[_PhraseMatcher, ...]
+    followed: tuple[_PhraseMatcher, ...]
+    scope_rank: int
+    order_index: int
+    term_re: re.Pattern[str]
+
+
+def _row_context(e, field: str) -> str:
+    try:
+        val = e[field]
+    except (KeyError, IndexError, TypeError):
+        return ""
+    if val is None:
+        return ""
+    if not isinstance(val, str):
+        logger.warning("Ignoring non-string %s on pronunciation row (%s)", field, type(val).__name__)
+        return ""
+    return val[:MAX_CONTEXT_CHARS]
+
+
+# Spaces, quotes and brackets skipped between a term and its neighbor. A
+# longer run means no neighbor; the cap keeps repeated scans of one run linear.
+_MAX_WRAPPER_RUN = 64
+
+
+def _make_contextual_rule(
+    term: str,
+    replacement: str,
+    *,
+    preceded_by: str = "",
+    followed_by: str = "",
+    scope_rank: int = 0,
+    order_index: int = 0,
+) -> ContextualRule:
+    pre_phrases = sorted(normalize_context_phrases(preceded_by), key=len, reverse=True)
+    fol_phrases = sorted(normalize_context_phrases(followed_by), key=len, reverse=True)
+    return ContextualRule(
+        term=term,
+        replacement=replacement,
+        preceded=tuple(_compile_phrase_matcher(p) for p in pre_phrases),
+        followed=tuple(_compile_phrase_matcher(p) for p in fol_phrases),
+        scope_rank=scope_rank,
+        order_index=order_index,
+        term_re=re.compile(re.escape(term), re.IGNORECASE),
+    )
+
+
+# The literal neighbor (only whitespace skipped) is tried first, so a saved
+# phrase that itself holds an apostrophe or quote (``James’``, ``'em``) can
+# match; then quotes and brackets are skipped too.
+_NEIGHBOR_SKIPS = (str.isspace, _is_context_wrapper)
+
+
+def _left_edges(text: str, term_start: int) -> list[int]:
+    """Candidate ends of the left neighbor, literal first."""
+    stop = max(0, term_start - _MAX_WRAPPER_RUN)
+    out: list[int] = []
+    for skip in _NEIGHBOR_SKIPS:
+        i = term_start
+        while i > stop and skip(text[i - 1]):
+            i -= 1
+        if i > 0 and not (i == stop and skip(text[i - 1])) and i not in out:
+            out.append(i)
+    return out
+
+
+def _right_edges(text: str, term_end: int) -> list[int]:
+    """Candidate starts of the right neighbor, literal first."""
+    n = len(text)
+    stop = min(n, term_end + _MAX_WRAPPER_RUN)
+    out: list[int] = []
+    for skip in _NEIGHBOR_SKIPS:
+        j = term_end
+        while j < stop and skip(text[j]):
+            j += 1
+        if j < n and not (j == stop and skip(text[j])) and j not in out:
+            out.append(j)
+    return out
+
+
+def _match_preceded(text: str, term_start: int, matched_term: str, matchers: tuple[_PhraseMatcher, ...]) -> int:
+    if not matchers:
+        return 0
+    lefts = _left_edges(text, term_start)
+    need_term_left = _in_word(matched_term[:1])
+    best = 0
+    for end_idx in lefts:
+        for pm in matchers:
+            if len(pm.phrase) <= best:
+                break
+            if pm.need_end_boundary and need_term_left and end_idx == term_start:
+                continue
+            win_start = max(0, end_idx - pm.window)
+            m = pm.preceded_re.search(text[win_start:end_idx])
+            if m is None:
+                continue
+            abs_start = win_start + m.start()
+            if abs_start > 0 and pm.need_start_boundary and _in_word(text[abs_start - 1]):
+                continue
+            best = len(pm.phrase)
+            break
+    return best
+
+
+def _match_followed(text: str, term_end: int, matched_term: str, matchers: tuple[_PhraseMatcher, ...]) -> int:
+    if not matchers:
+        return 0
+    n = len(text)
+    rights = _right_edges(text, term_end)
+    need_term_right = _in_word(matched_term[-1:])
+    best = 0
+    for start_idx in rights:
+        for pm in matchers:
+            if len(pm.phrase) <= best:
+                break
+            if need_term_right and pm.need_start_boundary and start_idx == term_end:
+                continue
+            win_end = min(n, start_idx + pm.window)
+            m = pm.followed_re.match(text[start_idx:win_end])
+            if m is None:
+                continue
+            abs_end = start_idx + m.end()
+            if abs_end < n and pm.need_end_boundary and _in_word(text[abs_end]):
+                continue
+            best = len(pm.phrase)
+            break
+    return best
+
+
+def _pick_contextual_rule(
+    rules: list[ContextualRule],
+    matched_term: str,
+    full_text: str,
+    term_start: int,
+    term_end: int,
+) -> Optional[ContextualRule]:
+    best_key: Optional[tuple[int, int, int, int]] = None
+    best_rule: Optional[ContextualRule] = None
+    for rule in rules:
+        if rule.term_re.fullmatch(matched_term) is None:
+            continue
+        pre_len = _match_preceded(full_text, term_start, matched_term, rule.preceded) if rule.preceded else 0
+        if rule.preceded and pre_len == 0:
+            continue
+        fol_len = _match_followed(full_text, term_end, matched_term, rule.followed) if rule.followed else 0
+        if rule.followed and fol_len == 0:
+            continue
+        sides = (1 if rule.preceded else 0) + (1 if rule.followed else 0)
+        key = (rule.scope_rank, sides, pre_len + fol_len, rule.order_index)
+        if best_key is None or key > best_key:
+            best_key = key
+            best_rule = rule
+    return best_rule
+
+
+# ``re.IGNORECASE`` on a ``str`` pattern matches two characters when their
+# simple lowercase forms are equal or are listed together in the regex engine's
+# own extra-case table (``i``/``ı``, ``s``/``ſ``, ``σ``/``ς``, …). That is not
+# ``str.casefold``: ``Straße`` and ``STRASSE`` never match each other.
+try:
+    from _sre import unicode_tolower as _sre_tolower
+    from re._casefix import _EXTRA_CASES as _SRE_EXTRA_CASES
+except ImportError:  # pragma: no cover — non-CPython: compare by regex only
+    _sre_tolower = None
+    _SRE_EXTRA_CASES = {}
+
+
+_IGNORECASE_CHAR_KEYS: dict[str, str] = {}
+
+
+def _ignorecase_key(term: str) -> object:
+    """A key that terms equal under ``re.IGNORECASE`` fullmatch share.
+
+    Each character maps to the smallest member of its regex case class, so
+    grouping a dictionary is one dict lookup per term rather than a regex
+    comparison against every earlier term. Without the engine's tables the key
+    is the length alone and the regex comparison decides.
+    """
+    if _sre_tolower is None:
+        return len(term)
+    keys = _IGNORECASE_CHAR_KEYS
+    out = []
+    for ch in term:
+        k = keys.get(ch)
+        if k is None:
+            lo = _sre_tolower(ord(ch))
+            k = keys[ch] = chr(min((lo, *_SRE_EXTRA_CASES.get(lo, ()))))
+        out.append(k)
+    return "".join(out)
+
+
+def _group_rules_by_equivalence(rules: list[ContextualRule]) -> list[tuple[list[str], list[ContextualRule]]]:
+    """Group rules longest-first by exact length and ``re.IGNORECASE`` equivalence (#2450)."""
+    if not rules:
+        return []
+    by_len: dict[int, dict[object, list[ContextualRule]]] = {}
+    for rule in rules:
+        by_len.setdefault(len(rule.term), {}).setdefault(_ignorecase_key(rule.term), []).append(rule)
+    buckets: list[tuple[list[str], list[ContextualRule]]] = []
+    # Rules sharing a key are equivalent; the regex check within a key keeps
+    # grouping exact should the key ever be coarser than the engine.
+    for key_rules in (rs for length in sorted(by_len, reverse=True) for rs in by_len[length].values()):
+        groups: list[tuple[re.Pattern[str], list[str], list[ContextualRule]]] = []
+        for rule in key_rules:
+            placed = False
+            for leader_re, terms, bucket_rules in groups:
+                if leader_re.fullmatch(rule.term) is not None:
+                    if rule.term not in terms:
+                        terms.append(rule.term)
+                    bucket_rules.append(rule)
+                    placed = True
+                    break
+            if not placed:
+                groups.append((rule.term_re, [rule.term], [rule]))
+        for _leader_re, terms, bucket_rules in groups:
+            buckets.append((terms, bucket_rules))
+    return buckets
+
+
+def _compile_contextual_buckets(
+    rules: list[ContextualRule],
+) -> tuple[Optional[re.Pattern[str]], dict[str, tuple[int, list[ContextualRule]]]]:
+    buckets = _group_rules_by_equivalence(rules)
+    if not buckets:
+        return None, {}
+    lookup: dict[str, tuple[int, list[ContextualRule]]] = {}
+    alts: list[str] = []
+    for idx, (terms, bucket_rules) in enumerate(buckets):
+        gname = f"term_{idx}"
+        lookup[gname] = (len(terms[0]), bucket_rules)
+        if len(terms) == 1:
+            t = terms[0]
+            alts.append(f"(?P<{gname}>{_boundary_prefix(t)}{re.escape(t)}{_boundary_suffix(t)})")
+        else:
+            inner = "|".join(f"{_boundary_prefix(t)}{re.escape(t)}{_boundary_suffix(t)}" for t in reversed(terms))
+            alts.append(f"(?P<{gname}>(?:{inner}))")
+    pattern = re.compile("(?:" + "|".join(alts) + ")", re.IGNORECASE)
+    return pattern, lookup
+
+
+def _contextual_matcher(rules: list[ContextualRule]):
+    """Build a linear-time context-aware ``text -> text`` substitutor (or ``None``)."""
+    if not rules:
+        return None
+    full_pat, full_lookup = _compile_contextual_buckets(rules)
+    if full_pat is None:
+        return None
+    rules_by_len: dict[int, list[ContextualRule]] = {}
+    for r in rules:
+        rules_by_len.setdefault(len(r.term), []).append(r)
+    lengths = sorted(rules_by_len, reverse=True)
+    # One pattern per term length, built on first need: retrying shorter terms
+    # after a failed context costs at most one small pattern per length, so
+    # memory stays bounded by the dictionary size (not lengths x dictionary).
+    by_len: dict[int, tuple[Optional[re.Pattern[str]], dict[str, tuple[int, list[ContextualRule]]]]] = {}
+
+    def _for_len(length: int):
+        cached = by_len.get(length)
+        if cached is None:
+            cached = by_len[length] = _compile_contextual_buckets(rules_by_len[length])
+        return cached
+
+    def _try(m: Optional[re.Match[str]], lookup, text: str) -> Optional[tuple[int, str]]:
+        if m is None or m.lastgroup not in lookup:
+            return None
+        _bucket_len, bucket_rules = lookup[m.lastgroup]
+        try:
+            chosen = _pick_contextual_rule(bucket_rules, m.group(0), text, m.start(), m.end())
+        except Exception as exc:  # noqa: BLE001 — degrade gracefully to untouched span
+            logger.warning("Contextual pronunciation match failed; keeping literal span (%s)", exc)
+            chosen = None
+        return (m.end(), chosen.replacement) if chosen is not None else None
+
+    def _resolve_at(text: str, start: int) -> Optional[tuple[int, str]]:
+        """Longest term at ``start`` whose context holds: ``(end, replacement)``."""
+        # Alternatives are ordered longest-first, so the full pattern yields the
+        # longest term at ``start``; only strictly shorter lengths are retried.
+        m = full_pat.match(text, start)
+        if m is None:
+            return None
+        hit = _try(m, full_lookup, text)
+        if hit is not None:
+            return hit
+        first_len = full_lookup[m.lastgroup][0] if m.lastgroup in full_lookup else lengths[0] + 1
+        for length in lengths:
+            if length >= first_len:
+                continue
+            pat, lookup = _for_len(length)
+            if pat is None:
+                continue
+            hit = _try(pat.match(text, start), lookup, text)
+            if hit is not None:
+                return hit
+        return None
+
+    def _substitute(text: str) -> str:
+        # A span whose context fails is not consumed: shorter terms at the same
+        # start are tried, then the scan moves one character on, so an
+        # overlapping term (``York Times`` after a ``New York`` that wanted
+        # ``City``) still gets its turn. Replacements are never rescanned.
+        out: list[str] = []
+        emitted = 0
+        pos = 0
+        while pos < len(text):
+            m = full_pat.search(text, pos)
+            if m is None:
+                break
+            hit = _resolve_at(text, m.start())
+            if hit is None:
+                pos = m.start() + 1
+                continue
+            end, replacement = hit
+            out.append(text[emitted:m.start()])
+            out.append(replacement)
+            emitted = pos = max(end, m.start() + 1)
+        out.append(text[emitted:])
+        return "".join(out)
+
+    return _substitute
+
+
+def rules_for_language(
+    entries, language: Optional[str], profile_id: Optional[str] = None,
+) -> list[ContextualRule]:
+    """Return active ``respelling`` rules in scope as ``ContextualRule`` objects."""
+    scope_matches = _scope_matcher(language)
+    voice = (profile_id or "").strip()
+    out: list[ContextualRule] = []
+    for order_index, e in enumerate(entries or []):
+        try:
+            if not int(e["enabled"]):
+                continue
+        except (KeyError, IndexError, TypeError, ValueError):
+            continue
+        term = (e["term"] or "").strip()
+        if not term:
+            continue
+        etype = (e["type"] or "respelling").strip().lower()
+        if etype != "respelling":
+            continue
+        replacement = e["replacement"] if e["replacement"] is not None else ""
+        row_voice = _row_profile(e)
+        if row_voice and row_voice != voice:
+            continue
+        scope = (e["language"] or _ALL_LANG).strip() or _ALL_LANG
+        if scope == _ALL_LANG:
+            rank = 2 if row_voice else 0
+        elif scope_matches is not None and scope_matches(scope):
+            rank = 3 if row_voice else 1
+        else:
+            continue
+        out.append(_make_contextual_rule(
+            term,
+            str(replacement),
+            preceded_by=_row_context(e, "preceded_by"),
+            followed_by=_row_context(e, "followed_by"),
+            scope_rank=rank,
+            order_index=order_index,
+        ))
+    return out
+
+
+def active_terms_for_language(
+    entries, language: Optional[str], profile_id: Optional[str] = None,
+) -> list[str]:
+    """Unique active ``respelling`` terms in scope, longest-first (for dry-run UI)."""
+    seen: list[str] = []
+    seen_set: set[str] = set()
+    for rule in rules_for_language(entries, language, profile_id):
+        if rule.term not in seen_set:
+            seen_set.add(rule.term)
+            seen.append(rule.term)
+    seen.sort(key=len, reverse=True)
+    return seen
+
+
 def entries_for_language(
     entries, language: Optional[str], profile_id: Optional[str] = None,
 ) -> dict[str, str]:
-    """Collapse DB rows into a ``{term: replacement}`` map for ``apply_lexicon``.
+    """Collapse unconditional DB rows into a ``{term: replacement}`` map for ``apply_lexicon``.
 
     Filters to ``enabled`` rows whose scope is global (``*``) OR whose language
     resolves to the request language (see ``language_scope_key``). Only the **respelling** path produces a
     plain substitution here (Phase 1); IPA/CMU rows that carry no respelling are
     skipped at this layer (they're handled — or honestly degraded — by the
-    engine-markup path, never silently mangling text). A language-specific row
+    engine-markup path, never silently mangling text). Contextual entries (with
+    ``preceded_by`` or ``followed_by``) are excluded here and handled by
+    ``apply_pronunciation`` so a context-restricted entry never overwrites the
+    flat map unconditionally. A language-specific row
     overrides a global row with the same (case-folded) term, so a per-language
     pronunciation can refine the global default.
 
@@ -391,6 +886,8 @@ def entries_for_language(
         # respelling fall through (Phase 2 lowers them to engine markup); we do
         # NOT feed a raw IPA string into the grapheme stream.
         if etype != "respelling":
+            continue
+        if normalize_context_phrases(_row_context(e, "preceded_by")) or normalize_context_phrases(_row_context(e, "followed_by")):
             continue
         row_voice = _row_profile(e)
         if row_voice and row_voice != voice:
@@ -497,18 +994,9 @@ def apply_inline_overrides(text: str) -> str:
     return _INLINE_RE.sub(_inline_replacement, text)
 
 
-def apply_lexicon_and_overrides(text: str, lexicon: Optional[dict]) -> str:
-    """Apply ``lexicon`` around inline ``[[…]]`` overrides, then resolve them.
-
-    The dictionary only rewrites text outside the brackets, so an explicit
-    ``[[route|route]]`` or ``[[route]]`` is spoken exactly as written even
-    when a saved entry respells ``route`` (#3561). Text without an override
-    is the plain ``apply_lexicon`` result. Every synthesis path — /generate
-    and each longform chapter span — goes through this one function.
-    """
+def _apply_matcher_and_overrides(text: str, matcher) -> str:
     if not text:
         return text or ""
-    matcher = _lexicon_matcher(lexicon)
     if matcher is None:
         return apply_inline_overrides(text)
     if "[[" not in text:
@@ -520,6 +1008,20 @@ def apply_lexicon_and_overrides(text: str, lexicon: Optional[dict]) -> str:
         last = m.end()
     out.append(matcher(text[last:]))
     return "".join(out)
+
+
+def apply_lexicon_and_overrides(text: str, lexicon: Optional[dict]) -> str:
+    """Apply ``lexicon`` around inline ``[[…]]`` overrides, then resolve them.
+
+    The dictionary only rewrites text outside the brackets, so an explicit
+    ``[[route|route]]`` or ``[[route]]`` is spoken exactly as written even
+    when a saved entry respells ``route`` (#3561). Text without an override
+    is the plain ``apply_lexicon`` result. Every synthesis path — /generate
+    and each longform chapter span — goes through this one function.
+    """
+    if not text:
+        return text or ""
+    return _apply_matcher_and_overrides(text, _lexicon_matcher(lexicon))
 
 
 def apply_pronunciation(
@@ -537,9 +1039,11 @@ def apply_pronunciation(
          ``profile_id`` names a voice, that voice's rows, which win over the
          language/global ones, #3873) + an optional
          per-project ``lexicon`` JSON overlay (project wins on term conflict,
-         matching the audiobook layering). Both go through one ``apply_lexicon``
-         pass (longest-term-first and word-boundary aware, without rescanning
-         replacements within that pass).
+         matching the audiobook layering). When no active rule carries
+         ``preceded_by`` / ``followed_by`` context, the flat ``apply_lexicon``
+         matcher runs directly. Otherwise the context-aware matcher evaluates
+         neighbor phrases in one ReDoS-safe ``O(N)`` pass without rescanning
+         replacements.
       2. Inline ``[[…]]`` one-off overrides resolved last, so an inline override
          always wins over any dictionary entry for that occurrence — the
          dictionary never rewrites inside the brackets (#3561).
@@ -549,11 +1053,89 @@ def apply_pronunciation(
     """
     if not text:
         return text or ""
-    merged = entries_for_language(entries or [], language, profile_id)
-    if lexicon:
-        # Project-local JSON overlays the DB defaults; project wins on conflict.
-        merged.update(normalize_lexicon(lexicon))
-    return apply_lexicon_and_overrides(text, merged)
+    return _apply_matcher_and_overrides(
+        text, _cached_matcher(entries or [], _rows_key(entries or []), language, profile_id, lexicon),
+    )
+
+
+def _build_matcher(entries, language: Optional[str], profile_id: Optional[str], lexicon: Optional[dict]):
+    rules = rules_for_language(entries, language, profile_id)
+    has_context = any(r.preceded or r.followed for r in rules)
+    if not has_context:
+        merged = entries_for_language(entries, language, profile_id)
+        if lexicon:
+            # Project-local JSON overlays the DB defaults; project wins on conflict.
+            merged.update(normalize_lexicon(lexicon))
+        return _lexicon_matcher(merged)
+    base_order = len(rules)
+    for idx, (term, replacement) in enumerate(normalize_lexicon(lexicon).items()):
+        rules.append(_make_contextual_rule(
+            term, replacement, scope_rank=4, order_index=base_order + idx,
+        ))
+    return _contextual_matcher(rules)
+
+
+# Building a matcher compiles one alternation over every term, so a batch that
+# prepares many segments from one entry snapshot reuses it. Keys hold the row
+# values themselves, so an edited dictionary is a new key, never a stale hit.
+_ROW_FIELDS = ("enabled", "term", "replacement", "type", "language", "profile_id", "preceded_by", "followed_by")
+_MISSING = object()
+_MATCHER_CACHE: OrderedDict = OrderedDict()
+_MATCHER_CACHE_SIZE = 8
+_MATCHER_CACHE_LOCK = threading.Lock()
+
+
+class _RowsKey:
+    """Row values with the hash computed once, so a cache lookup is O(1)."""
+
+    __slots__ = ("values", "_hash")
+
+    def __init__(self, values: tuple) -> None:
+        self.values = values
+        self._hash = hash(values)
+
+    def __hash__(self) -> int:
+        return self._hash
+
+    def __eq__(self, other: object) -> bool:
+        return self is other or (
+            isinstance(other, _RowsKey) and self._hash == other._hash and self.values == other.values
+        )
+
+
+def _row_value(e, field: str):
+    try:
+        v = e[field]
+    except (KeyError, IndexError, TypeError):
+        return _MISSING
+    # 1, 1.0 and True compare equal but stringify differently.
+    return v if type(v) is str else (type(v).__name__, v)
+
+
+def _rows_key(entries) -> Optional[_RowsKey]:
+    """Cache identity of an entry snapshot, or ``None`` when it cannot be hashed."""
+    try:
+        return _RowsKey(tuple(tuple(_row_value(e, f) for f in _ROW_FIELDS) for e in entries))
+    except TypeError:
+        return None
+
+
+def _cached_matcher(entries, rows_key: Optional[_RowsKey], language, profile_id, lexicon):
+    lex_key = tuple(normalize_lexicon(lexicon).items())
+    if rows_key is None:
+        return _build_matcher(entries, language, profile_id, lexicon)
+    key = (rows_key, language, profile_id, lex_key)
+    with _MATCHER_CACHE_LOCK:
+        if key in _MATCHER_CACHE:
+            _MATCHER_CACHE.move_to_end(key)
+            return _MATCHER_CACHE[key]
+    matcher = _build_matcher(entries, language, profile_id, lexicon)
+    with _MATCHER_CACHE_LOCK:
+        _MATCHER_CACHE[key] = matcher
+        _MATCHER_CACHE.move_to_end(key)
+        while len(_MATCHER_CACHE) > _MATCHER_CACHE_SIZE:
+            _MATCHER_CACHE.popitem(last=False)
+    return matcher
 
 
 # ── DB load/save ──────────────────────────────────────────────────────────────
@@ -570,16 +1152,38 @@ def load_entries_from_db() -> list[dict]:
     """Return every pronunciation_entries row as plain dicts, in entry order.
 
     Import-light: the DB module is imported lazily so the pure-parser path (and
-    the audiobook JSON path) never pull in sqlite/config.
+    the audiobook JSON path) never pull in sqlite/config. Falls back to the
+    pre-context 8-column query with a logged warning if an unmigrated database
+    lacks ``preceded_by`` / ``followed_by``.
     """
+    import sqlite3
+
     from core.db import db_conn
 
     with db_conn() as conn:
-        rows = conn.execute(
-            "SELECT id, term, replacement, type, language, enabled, created_at, profile_id "
-            f"FROM pronunciation_entries {ENTRY_ORDER_SQL}"  # nosec B608 - constant
-        ).fetchall()
-    return [dict(r) for r in rows]
+        try:
+            rows = conn.execute(
+                "SELECT id, term, replacement, type, language, enabled, created_at, "
+                "profile_id, preceded_by, followed_by "
+                f"FROM pronunciation_entries {ENTRY_ORDER_SQL}"  # nosec B608 - constant
+            ).fetchall()
+            return [dict(r) for r in rows]
+        except sqlite3.OperationalError as exc:
+            logger.warning(
+                "pronunciation_entries context columns unavailable (%s); falling back to flat query",
+                exc,
+            )
+            rows = conn.execute(
+                "SELECT id, term, replacement, type, language, enabled, created_at, profile_id "
+                f"FROM pronunciation_entries {ENTRY_ORDER_SQL}"  # nosec B608 - constant
+            ).fetchall()
+            out: list[dict] = []
+            for r in rows:
+                d = dict(r)
+                d.setdefault("preceded_by", "")
+                d.setdefault("followed_by", "")
+                out.append(d)
+            return out
 
 
 def load_dict_for_request(
@@ -630,14 +1234,18 @@ def speech_text_preparer(*, dictionary: Optional[bool] = None) -> Callable[..., 
         rows = load_entries_from_db() if enabled else []
     except Exception:  # noqa: BLE001 — same missing/locked-DB fallback as Generate
         rows = []
+    # Key the snapshot once; every segment of the batch then reuses one matcher.
+    rows_key = _rows_key(rows)
 
     def prepare(text: str, language: Optional[str] = None, *, profile_id: Optional[str] = None) -> str:
         from services.text_normalization import normalize_for_tts
 
         # Edge whitespace is never speech, yet some engines count it when they
         # estimate duration; synthesis keys ignore it, so strip it here too.
-        return apply_pronunciation(
-            normalize_for_tts(text.strip(), language), rows, language, profile_id=profile_id,
-        ).strip()
+        normalized = normalize_for_tts(text.strip(), language)
+        if not normalized:
+            return ""
+        matcher = _cached_matcher(rows, rows_key, language, profile_id, None)
+        return _apply_matcher_and_overrides(normalized, matcher).strip()
 
     return prepare

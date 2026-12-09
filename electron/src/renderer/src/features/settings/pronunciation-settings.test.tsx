@@ -176,3 +176,33 @@ it('exports the dictionary as a PLS lexicon', async () => {
   expect(mock.fetch).toHaveBeenCalledWith('/pronunciation/export?format=pls');
   expect(vi.mocked(saveLocalFile).mock.calls[0][1]).toBe('pronunciation-dictionary.pls');
 });
+
+it('sends optional neighbor context fields and shows context cues on rows', async () => {
+  const contextualRow = {
+    id: 'ctx1',
+    term: 'read',
+    replacement: 'red',
+    type: 'respelling',
+    language: 'en',
+    enabled: true,
+    preceded_by: 'have, had',
+    followed_by: 'yesterday',
+  };
+  setup({ '/pronunciation': [contextualRow] });
+  await screen.findByText('read → red');
+  await screen.findByText(/pronunciation\.context_after/);
+
+  fireEvent.change(screen.getByLabelText('pronunciation.term'), { target: { value: 'lead' } });
+  fireEvent.change(screen.getByLabelText('pronunciation.replacement'), { target: { value: 'led' } });
+  fireEvent.change(screen.getByLabelText('pronunciation.followed_by'), { target: { value: 'pipe' } });
+  fireEvent.click(screen.getByRole('button', { name: 'pronunciation.add' }));
+
+  await waitFor(() => expect(posts('/pronunciation')).toHaveLength(1));
+  const payload = JSON.parse(String(posts('/pronunciation')[0][1]!.body));
+  expect(payload).toMatchObject({
+    term: 'lead',
+    replacement: 'led',
+    followed_by: 'pipe',
+  });
+  expect(payload).not.toHaveProperty('preceded_by');
+});

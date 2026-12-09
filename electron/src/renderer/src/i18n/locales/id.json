@@ -338,7 +338,13 @@
     "scope_voice": "Suara ini",
     "voice_pick": "Pilih suara",
     "voices_error": "Suara Anda tidak dapat dimuat.",
-    "voice_note": "Entri milik sebuah suara mengalahkan kamus bahasa setiap kali suara itu berbicara."
+    "voice_note": "Entri milik sebuah suara mengalahkan kamus bahasa setiap kali suara itu berbicara.",
+    "preceded_by": "Didahului oleh (opsional)",
+    "preceded_by_placeholder": "Kata sebelumnya, mis. have, had",
+    "followed_by": "Diikuti oleh (opsional)",
+    "followed_by_placeholder": "Kata berikutnya, mis. pipe, yesterday",
+    "context_after": "setelah {{words}}",
+    "context_before": "sebelum {{words}}"
   },
   "preferences": {
     "title": "Pengaturan",

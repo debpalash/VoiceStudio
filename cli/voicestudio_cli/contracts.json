@@ -1332,7 +1332,9 @@
     "encoding": "application/json",
     "fields": [
       "enabled",
+      "followed_by",
       "language",
+      "preceded_by",
       "profile_id",
       "replacement",
       "term",
@@ -1406,7 +1408,9 @@
     "encoding": "application/json",
     "fields": [
       "enabled",
+      "followed_by",
       "language",
+      "preceded_by",
       "replacement",
       "term",
       "type"

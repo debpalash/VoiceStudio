@@ -329,7 +329,13 @@
     "scope_voice": "This voice",
     "voice_pick": "Choose a voice",
     "voices_error": "Could not load your voices.",
-    "voice_note": "A voice's own entries win over the language dictionary whenever that voice speaks."
+    "voice_note": "A voice's own entries win over the language dictionary whenever that voice speaks.",
+    "preceded_by": "Preceded by (optional)",
+    "preceded_by_placeholder": "Previous word(s), e.g. have, had",
+    "followed_by": "Followed by (optional)",
+    "followed_by_placeholder": "Next word(s), e.g. pipe, yesterday",
+    "context_after": "after {{words}}",
+    "context_before": "before {{words}}"
   },
   "app": {
     "name": "VoiceStudio",

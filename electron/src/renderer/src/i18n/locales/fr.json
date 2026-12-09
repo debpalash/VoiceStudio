@@ -340,7 +340,13 @@
     "scope_voice": "Cette voix",
     "voice_pick": "Choisir une voix",
     "voices_error": "Impossible de charger vos voix.",
-    "voice_note": "Les entrées propres à une voix l'emportent sur le dictionnaire de la langue quand cette voix parle."
+    "voice_note": "Les entrées propres à une voix l'emportent sur le dictionnaire de la langue quand cette voix parle.",
+    "preceded_by": "Précédé de (facultatif)",
+    "preceded_by_placeholder": "Mot(s) précédent(s), ex. have, had",
+    "followed_by": "Suivi de (facultatif)",
+    "followed_by_placeholder": "Mot(s) suivant(s), ex. pipe, yesterday",
+    "context_after": "après {{words}}",
+    "context_before": "avant {{words}}"
   },
   "preferences": {
     "title": "Paramètres",

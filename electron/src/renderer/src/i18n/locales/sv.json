@@ -338,7 +338,13 @@
     "scope_voice": "Den här rösten",
     "voice_pick": "Välj en röst",
     "voices_error": "Det gick inte att läsa in dina röster.",
-    "voice_note": "En rösts egna poster går före språkordlistan när den rösten talar."
+    "voice_note": "En rösts egna poster går före språkordlistan när den rösten talar.",
+    "preceded_by": "Föregås av (valfritt)",
+    "preceded_by_placeholder": "Föregående ord, t.ex. have, had",
+    "followed_by": "Följs av (valfritt)",
+    "followed_by_placeholder": "Efterföljande ord, t.ex. pipe, yesterday",
+    "context_after": "efter {{words}}",
+    "context_before": "före {{words}}"
   },
   "preferences": {
     "title": "Inställningar",

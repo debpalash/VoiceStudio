@@ -340,7 +340,13 @@
     "scope_voice": "Esta voz",
     "voice_pick": "Escolha uma voz",
     "voices_error": "Não foi possível carregar suas vozes.",
-    "voice_note": "As entradas próprias de uma voz têm prioridade sobre o dicionário do idioma quando essa voz fala."
+    "voice_note": "As entradas próprias de uma voz têm prioridade sobre o dicionário do idioma quando essa voz fala.",
+    "preceded_by": "Precedido por (opcional)",
+    "preceded_by_placeholder": "Palavras anteriores, ex.: have, had",
+    "followed_by": "Seguido por (opcional)",
+    "followed_by_placeholder": "Próximas palavras, ex.: pipe, yesterday",
+    "context_after": "após {{words}}",
+    "context_before": "antes de {{words}}"
   },
   "preferences": {
     "title": "Configurações",

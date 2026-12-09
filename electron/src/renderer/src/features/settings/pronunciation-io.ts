@@ -12,6 +12,8 @@ export interface PronunciationEntry {
   language: string;
   scope?: string;
   enabled: boolean;
+  preceded_by?: string;
+  followed_by?: string;
 }
 
 export interface TestResult {

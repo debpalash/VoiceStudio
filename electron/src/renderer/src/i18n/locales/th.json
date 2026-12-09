@@ -338,7 +338,13 @@
     "scope_voice": "เสียงนี้",
     "voice_pick": "เลือกเสียง",
     "voices_error": "โหลดเสียงของคุณไม่ได้",
-    "voice_note": "รายการเฉพาะของเสียงจะมีผลเหนือพจนานุกรมภาษาเมื่อเสียงนั้นพูด"
+    "voice_note": "รายการเฉพาะของเสียงจะมีผลเหนือพจนานุกรมภาษาเมื่อเสียงนั้นพูด",
+    "preceded_by": "คำที่นำหน้า (ไม่บังคับ)",
+    "preceded_by_placeholder": "คำก่อนหน้า เช่น have, had",
+    "followed_by": "คำที่ตามหลัง (ไม่บังคับ)",
+    "followed_by_placeholder": "คำถัดไป เช่น pipe, yesterday",
+    "context_after": "หลัง {{words}}",
+    "context_before": "ก่อน {{words}}"
   },
   "preferences": {
     "title": "การตั้งค่า",
