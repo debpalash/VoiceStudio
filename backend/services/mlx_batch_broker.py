@@ -78,6 +78,42 @@ def executor_for(backend):
     return waiter_pool() if uses_broker(backend) else None
 
 
+def wait_results(futures, what: str = "MLX request", poll: float = 0.25) -> list:
+    """Results of broker futures, in order; gives up when the job is abandoned.
+
+    The waiting pool thread cannot be interrupted, but
+    ``run_on_gpu_pool_guarded`` marks the job's cancellation scope when its
+    timeout fires or the client leaves. Polling that scope lets the caller
+    cancel its broker futures, so a still-queued item never renders afterwards
+    or keeps its queue slot (an item already rendering finishes on the broker).
+    Outside a guarded job (no scope) this is a plain blocking wait.
+    """
+    from concurrent.futures import TimeoutError as FutureTimeout
+
+    from services.inference_cancellation import current_cancellation
+
+    futures = list(futures)
+    scope = current_cancellation()
+    try:
+        if scope is None:
+            return [f.result() for f in futures]
+        out = []
+        for f in futures:
+            while True:
+                try:
+                    out.append(f.result(timeout=poll))
+                    break
+                except FutureTimeout:
+                    if scope.cancelled.is_set():
+                        raise TimeoutError(
+                            f"{what} abandoned; its queued MLX item was cancelled"
+                        ) from None
+        return out
+    finally:
+        for f in futures:
+            f.cancel()  # no-op once finished or running; drops a queued item
+
+
 class BrokerQueueFull(Exception):
     """The bounded queue is full: honest overload, safe to retry."""
 

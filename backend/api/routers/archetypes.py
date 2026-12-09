@@ -306,29 +306,12 @@ def _is_unusable_audio(audio_tensor) -> bool:
 
 
 def _wait_broker_future(fut):
-    """Wait for an MLX broker future, cancelling it when this job is abandoned.
+    """Wait for an MLX broker future, cancelling it when this job is abandoned
+    (see ``services.mlx_batch_broker.wait_results``), so a still-queued preview
+    never renders afterwards or holds a queue slot."""
+    from services.mlx_batch_broker import wait_results
 
-    The waiting thread cannot be interrupted, but the pool marks the job's
-    cancellation scope when its timeout fires or the client leaves. Polling that
-    scope lets the preview cancel its broker future, so a still-queued item
-    never renders afterwards or holds a queue slot.
-    """
-    from concurrent.futures import TimeoutError as FutureTimeout
-
-    from services.inference_cancellation import current_cancellation
-
-    scope = current_cancellation()
-    try:
-        while True:
-            try:
-                return fut.result(timeout=0.25)
-            except FutureTimeout:
-                if scope is not None and scope.cancelled.is_set():
-                    raise TimeoutError(
-                        "Archetype preview abandoned; its queued MLX item was cancelled"
-                    ) from None
-    finally:
-        fut.cancel()  # no-op once finished or running; drops a queued item
+    return wait_results([fut], "Archetype preview")[0]
 
 
 async def _render_archetype_wav(a: dict, out_path: Path, *, allow_model_load: bool = True) -> None:

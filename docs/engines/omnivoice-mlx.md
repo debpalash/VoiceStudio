@@ -24,7 +24,8 @@ shares voices and profiles with the PyTorch `omnivoice` engine.
   - `OMNIVOICE_MLX_MAX_BATCH` (default 8): the most clips run in one batch.
 - Unload: queued items reload the model lazily if the engine was unloaded while they waited.
 - Request timeout: the per-request generation timeout counts the time spent in the queue.
-  A timed-out request drops its item and frees its queue slot if it has not started; a running
+  A timed-out request (including a streamed sentence on `/v1/tts/stream` or `/ws/tts`) drops
+  its item and frees its queue slot if it has not started; a running
   item finishes, and the engine stays in use until it does, so a runner switch never unloads the
   model under it.
   An archetype or community preview waits on the same broker (not on a shared GPU worker); when

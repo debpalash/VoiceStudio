@@ -450,8 +450,15 @@ class OmniVoiceMLXBackend(TTSBackend):
             raise
 
     def generate(self, text: str, **kw) -> torch.Tensor:
-        """Synthesize one clip. Returns a (1, n_samples) float tensor."""
-        return self.submit_speech(text, **kw).result()
+        """Synthesize one clip. Returns a (1, n_samples) float tensor.
+
+        In a guarded pool job the wait stops when the job is abandoned
+        (timeout, client gone) and the queued item is cancelled, so it neither
+        renders later nor keeps a broker slot.
+        """
+        from services.mlx_batch_broker import wait_results
+
+        return wait_results([self.submit_speech(text, **kw)], "MLX TTS request")[0]
 
     def generate_batch(self, texts: list[str], **kw) -> list[torch.Tensor]:
         """Batched generation for explicit batch callers (dub, batch jobs).
@@ -487,7 +494,9 @@ class OmniVoiceMLXBackend(TTSBackend):
             for it in items:
                 self._drop_ref(it.ref)
             raise
-        return [f.result() for f in futs]
+        from services.mlx_batch_broker import wait_results
+
+        return wait_results(futs, "MLX TTS batch")
 
     # ── Broker-thread side (the ONLY code that calls the MLX model) ──────
 
