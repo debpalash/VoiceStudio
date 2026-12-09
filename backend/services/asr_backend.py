@@ -1857,6 +1857,9 @@ class PyTorchWhisperBackend(ASRBackend):
     def __init__(self, asr_pipe=None, model_name: str | None = None):
         # Reuses the `_asr_pipe` attached to the TTS model when available.
         self._pipe = asr_pipe
+        # A pipeline handed in belongs to the TTS model; only one this instance
+        # built is released by unload().
+        self._owns_pipe = asr_pipe is None
         # Explicit checkpoint override. The capture picker passes the model it
         # verified is installed (the catalogue's ROCm entry), so the gate, the
         # loader and the dictation preflight all name the same repo. Callers
@@ -1986,6 +1989,30 @@ class PyTorchWhisperBackend(ASRBackend):
             if self._pipe is not None:
                 return
             self._build_pipe()
+
+    def unload(self) -> None:
+        """Drop a pipeline this instance built and return its device memory.
+
+        The inherited no-op kept the weights resident, so releasing an
+        ephemeral reference recognizer freed nothing before the next one or the
+        TTS model loaded (#4740 review). A pipeline borrowed from the TTS model
+        is left alone. The next transcription rebuilds lazily.
+        """
+        if not getattr(self, "_owns_pipe", True):
+            return
+        with self._pipe_lock:
+            pipe, self._pipe = self._pipe, None
+        if pipe is None:
+            return
+        device = str(getattr(pipe, "device", "") or "")
+        del pipe
+        import gc
+
+        gc.collect()
+        if device and not device.startswith("cpu"):
+            from services.model_manager import release_device_cache
+
+            release_device_cache(device=device)
 
     def _build_pipe(self):
         """Build the standalone pipeline. Caller holds ``_pipe_lock``."""

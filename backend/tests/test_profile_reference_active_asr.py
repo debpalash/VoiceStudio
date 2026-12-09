@@ -90,3 +90,54 @@ def test_profile_reference_ignores_a_transcript_cached_by_another_engine(
     assert ab._ref_transcript_cache[fingerprint] == "text from the selected engine"
     # Generation keeps using the cache.
     assert ab.transcribe_reference(str(audio)) == "text from the selected engine"
+
+
+def test_pytorch_whisper_unload_releases_only_its_own_pipeline(monkeypatch):
+    released = []
+    import services.model_manager as model_manager
+
+    monkeypatch.setattr(
+        model_manager, "release_device_cache", lambda **kwargs: released.append(kwargs),
+    )
+
+    class _Pipe:
+        device = "cuda:0"
+
+    owned = ab.PyTorchWhisperBackend()
+    owned._pipe = _Pipe()
+    owned.unload()
+    assert owned._pipe is None
+    assert released == [{"device": "cuda:0"}]
+
+    # The TTS model's own ASR head is borrowed, never released here.
+    borrowed_pipe = _Pipe()
+    borrowed = ab.PyTorchWhisperBackend(asr_pipe=borrowed_pipe)
+    borrowed.unload()
+    assert borrowed._pipe is borrowed_pipe
+    assert released == [{"device": "cuda:0"}]
+
+
+def test_failed_reference_recognizer_is_released_before_the_next(monkeypatch, tmp_path):
+    order = []
+
+    class _Recognizer:
+        _reference_ephemeral = True
+
+        def __init__(self, name, text):
+            self.id, self._text = name, text
+
+        def transcribe(self, _path, **_kwargs):
+            order.append(("transcribe", self.id))
+            return {"text": self._text}
+
+        def unload(self):
+            order.append(("unload", self.id))
+
+    monkeypatch.setattr(ab, "ensure_backend_licence", lambda _backend: None)
+    text = ab._try_reference_candidates(
+        [_Recognizer("selected", ""), _Recognizer("dictation", "hello")],
+        str(tmp_path / "r.wav"), release_after=False,
+    )
+
+    assert text == "hello"
+    assert order[:3] == [("transcribe", "selected"), ("unload", "selected"), ("transcribe", "dictation")]
