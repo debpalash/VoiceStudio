@@ -342,16 +342,30 @@ def test_broker_timeout_keeps_engine_until_item_finishes_and_unloads_off_loop(mo
 
     async def scenario():
         loop_thread["loop"] = threading.current_thread()
+        loop = asyncio.get_running_loop()
         task = asyncio.ensure_future(oc._render_via_broker(be, "hi", {}))
-        while not item.running():
-            await asyncio.sleep(0.01)
-        # Runner switch while the item renders: retirement is deferred.
-        tts_backend._retire_engine(be)
-        with pytest.raises(TimeoutError):
-            await task
-        # The waiter gave up, the broker did not: ownership is kept.
-        assert tts_backend._ENGINE_IN_USE.get(SlowMLX) == 1
-        assert not unloaded.is_set()
+        try:
+            # Bounded wait for the broker to take the item; a render task that
+            # fails (or never submits) must fail the test, not hang it.
+            deadline = loop.time() + 5
+            while not item.running():
+                if task.done():
+                    task.result()  # raises the render's own error
+                    pytest.fail("render finished before the broker took the item")
+                if loop.time() > deadline:
+                    pytest.fail("the render never reached submit_speech")
+                await asyncio.sleep(0.01)
+            # Runner switch while the item renders: retirement is deferred.
+            tts_backend._retire_engine(be)
+            with pytest.raises(TimeoutError):
+                await task
+            # The waiter gave up, the broker did not: ownership is kept.
+            assert tts_backend._ENGINE_IN_USE.get(SlowMLX) == 1
+            assert not unloaded.is_set()
+        finally:
+            if not task.done():
+                task.cancel()
+            await asyncio.gather(task, return_exceptions=True)
 
     try:
         asyncio.run(scenario())

@@ -4377,7 +4377,7 @@ _INSTALL_HINTS: dict[str, str] = {
     "indextts2":     "git clone --branch indextts-2.5 https://github.com/index-tts/index-tts.git && cd index-tts && uv venv .venv && uv pip install --python .venv/bin/python -e .  (Windows: .venv\\Scripts\\python.exe; NOT uv sync --all-extras)",
     "gpt-sovits":    "External API server — start api_v2.py on port 9880",
     "sherpa-onnx":   "pip install sherpa-onnx  (universal ONNX runtime, WASM-ready)",
-    "omnivoice-mlx": "pip install mlx-audio  (Apple Silicon only; model mlx-community/OmniVoice-bf16, override with OMNIVOICE_MLX_OMNIVOICE_MODEL)",
+    "omnivoice-mlx": "pip install mlx-audio  (Apple Silicon only), then install the mlx-community/OmniVoice-bf16 checkpoint from the Model Catalogue (the engine never downloads it while generating); override the model with OMNIVOICE_MLX_OMNIVOICE_MODEL)",
     "omnivoice-gguf":"Bundled — runs the C++ omnivoice-tts binary in bin/. An installed quant pair is reused; a missing one downloads from Serveurperso/OmniVoice-GGUF (pinned revision) on first generate. Offline hosts: see docs/engines/omnivoice-gguf.md.",
     "supertonic3":   "uv sync --extra supertonic  (CPU-only ONNX, 31 langs, ~400 MB model on first use; OpenRAIL-M model license)",
     "pockettts":     "uv sync --extra pockettts  (Kyutai, CPU-only, ~100 MB model on first use; MIT code + CC-BY-4.0 weights; HF-gated, review terms and set HF_TOKEN)",
@@ -5144,11 +5144,21 @@ def get_active_tts_backend(*, model=None) -> TTSBackend:
     if bid == "omnivoice-mlx" and _active_instance_id == bid:
         # The shared cache entry may have been dropped (runner switch) or swept
         # since this slot was filled: follow it, never keep a second copy.
-        shared = get_engine_instance(cls)
-        if shared is not _active_instance:
-            stale, _active_instance = _active_instance, shared
+        # Resolve, publish and return under one hold of the cache lock: a
+        # Settings thread clearing the slot (drop_engine_instance) cannot land
+        # between the identity check and the return, and what is returned is the
+        # locally resolved instance, never a re-read of the global.
+        stale = None
+        with _ENGINE_CACHE_LOCK:
+            shared = get_engine_instance(cls)
+            if shared is not _active_instance:
+                stale = _active_instance
+            _active_instance = shared
+            _active_instance_id = bid
+            _active_mlx_model_key = mlx_model_key
+        if stale is not None:
             _retire_and_stop(stale)
-        return _active_instance
+        return shared
 
     if _active_instance is None or _active_instance_id != bid:
         if cls is OmniVoiceBackend:
@@ -5193,15 +5203,23 @@ _ENGINE_IN_USE: dict[type, int] = {}
 _RETIRED_ENGINES: dict[type, list[object]] = {}
 
 
-def _retire_engine(instance) -> None:
-    """Unload a replaced model once every request holding its class has finished."""
+def _retire_engine(instance) -> bool:
+    """Unload a replaced model once every request holding its class has finished.
+
+    Returns True when the model was unloaded now, False when it was deferred to
+    the last lease holder. The unload runs OUTSIDE ``_ENGINE_CACHE_LOCK``: an
+    engine's ``unload()`` may wait for its own model lock, which a loader holds
+    while it needs the cache lock, so unloading under the cache lock could
+    deadlock the two in opposite order (every engine lookup would then block).
+    """
     with _ENGINE_CACHE_LOCK:
         if _ENGINE_IN_USE.get(type(instance)):
             retired = _RETIRED_ENGINES.setdefault(type(instance), [])
             if not any(old is instance for old in retired):
                 retired.append(instance)
-            return
-        instance.unload()
+            return False
+    instance.unload()
+    return True
 
 def _idle_seconds_from_env(name: str, default: float, *, floor: float) -> float:
     """Read a tunable idle duration, ignoring anything unusable.
@@ -5238,6 +5256,22 @@ class EngineBusyError(RuntimeError):
 
 
 _ENGINE_NATIVE_STREAM: set[type] = set()
+
+
+@contextmanager
+def engine_leased_for(engine_id: str, **kw):
+    """Look up the cached engine for ``engine_id`` AND lease it in one step.
+
+    Lookup and lease happen under one hold of the cache lock, so a runner
+    switch cannot retire the instance between the two: once this yields, a
+    retirement defers the unload (and the broker stop) until the lease ends, and
+    a queued job cannot revive an engine that was retired before it started.
+    """
+    with contextlib.ExitStack() as stack:
+        with _ENGINE_CACHE_LOCK:
+            inst = get_engine_instance_for(engine_id)
+            stack.enter_context(engine_in_use(inst, **kw))
+        yield inst
 
 
 @contextmanager
@@ -5305,8 +5339,22 @@ def get_engine_instance(cls, *, now: Optional[float] = None):
             stale = inst
             inst = None
         if inst is None:
+            # A runner switch away and back while a request still holds the
+            # engine leaves the first instance retired but alive (loaded model,
+            # running broker). Take it back instead of building a second engine
+            # and broker next to it; it is only reused when still built for the
+            # wanted model.
+            retired = _RETIRED_ENGINES.get(cls) or []
+            for cand in list(retired):
+                if hasattr(cand, "shutdown_broker") and not _built_for_other_model(cls, cand):
+                    retired.remove(cand)
+                    inst = cand
+                    break
+            if not retired:
+                _RETIRED_ENGINES.pop(cls, None)
+        if inst is None:
             inst = cls()
-            _ENGINE_INSTANCES[cls] = inst
+        _ENGINE_INSTANCES[cls] = inst
         _ENGINE_LAST_USED[cls] = time.monotonic() if now is None else float(now)
     if stale is not None:
         try:
@@ -5350,10 +5398,9 @@ def drop_engine_instance(engine_id: str) -> bool:
 def _retire_and_stop(inst) -> None:
     """Retire ``inst`` and, when no job holds it, stop its batching thread too."""
     try:
-        with _ENGINE_CACHE_LOCK:
-            busy = bool(_ENGINE_IN_USE.get(type(inst)))
-            _retire_engine(inst)
-        if not busy and hasattr(inst, "shutdown_broker"):
+        # Never unload under the cache lock (see _retire_engine); the return
+        # value says whether the unload ran now or waits for a lease holder.
+        if _retire_engine(inst) and hasattr(inst, "shutdown_broker"):
             inst.shutdown_broker()
     except Exception as exc:  # noqa: BLE001
         logger.warning("drop %s: %s", getattr(inst, "id", type(inst).__name__), exc)

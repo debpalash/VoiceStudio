@@ -400,7 +400,14 @@ class OmniVoiceMLXBackend(TTSBackend):
     def ensure_ready(self) -> None:
         """Load on the broker thread, the only thread that touches the model."""
         if self._model is None:
-            self._get_broker().call(self._load_locked).result()
+            # Hold an engine lease across the cold load: a runner switch that
+            # retires this engine meanwhile defers unload() until the load
+            # finishes, so unload (waiting for _model_lock, held by the load)
+            # and the load never wait on each other.
+            from services.tts_backend import engine_in_use
+
+            with engine_in_use(self):
+                self._get_broker().call(self._load_locked).result()
 
     def _load_locked(self):
         with self._model_lock:
