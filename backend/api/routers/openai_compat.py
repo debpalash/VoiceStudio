@@ -1276,7 +1276,17 @@ def _result_segments(result: dict) -> list[dict]:
     out = []
     for c in result.get("chunks") or []:
         ts = c.get("timestamp") or (None, None)
-        out.append({"text": c.get("text", ""), "start": ts[0], "end": ts[1]})
+        start, end = ts[0], ts[1]
+        text = c.get("text") or ""
+        # The transformers pipeline with ``return_timestamps="word"`` emits
+        # one chunk per word. ``_openai_words`` only reads ``seg["words"]``, so
+        # without this the top-level ``words`` stayed empty and
+        # /with-timestamps silently fell back to estimated alignment (#18).
+        token = str(text).strip()
+        words = []
+        if token and start is not None and end is not None:
+            words.append({"word": token, "start": start, "end": end})
+        out.append({"text": text, "start": start, "end": end, "words": words})
     return out
 
 
