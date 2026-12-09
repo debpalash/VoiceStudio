@@ -779,8 +779,11 @@ works, but voices generate more slowly. The choice is saved in
 `~/.config/omnivoice/env` (`%USERPROFILE%\.config\omnivoice\env` on Windows), which
 uninstalling the app does not remove. While setup shows **CPU build (set by you)** on an
 NVIDIA computer, click **Use the GPU build instead** under it to forget the saved choice
-before installing (#4730); from a terminal, launching once with
-`OMNIVOICE_TORCH_VARIANT=cuda` does the same.
+before installing (#4730). Launching with `OMNIVOICE_TORCH_VARIANT=cuda` only
+overrides that one launch: the saved CPU entry stays until a GPU install finishes, and
+`cuda` always installs the standard CUDA build, even on a GTX 900/1000 card that needs
+the cu126 build the button would pick. To clear it by hand, delete the
+`OMNIVOICE_TORCH_VARIANT=cpu` line from that file.
 
 If you don't have an NVIDIA GPU, you don't need the CUDA build at all — a CPU /
 Apple-Silicon install skips this index entirely. Electron source and packaged

@@ -16,6 +16,7 @@ import {
 import { joinApiPath } from "../../../../shared/web-api-routing";
 import {
   announceModelLicenceRequired,
+  rememberLicenceMessage,
   modelLicenceRequirements,
 } from "@/features/settings/model-license-contract";
 export { joinApiPath } from "../../../../shared/web-api-routing";
@@ -211,7 +212,7 @@ export async function errorFromResponse(res: Response): Promise<ApiError> {
     ? modelLicenceRequirements(payload)
     : null;
   const detail =
-    (licence && tr("modelLicense.requiredError")) ||
+    (licence && rememberLicenceMessage(tr("modelLicense.requiredError"))) ||
     generationFailureMessage(payload, tr) ||
     (payload && "detail" in payload
       ? detailToString(payload.detail)

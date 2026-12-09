@@ -1,7 +1,10 @@
 import i18next from 'i18next';
 import { generationFailureMessage } from '@shared/utils/generationFailureMessage.ts';
 import { ApiError } from './client';
-import { modelLicenceRequirements } from '@/features/settings/model-license-contract';
+import {
+  modelLicenceRequirements,
+  rememberLicenceMessage,
+} from '@/features/settings/model-license-contract';
 export interface PublicFailure {
   reason: string;
   errorClass?: string;
@@ -27,7 +30,7 @@ export function publicFailureFromEvent(
   return {
     ...(licenceRequired ? { licenceRequired } : {}),
     reason:
-      (licenceRequired ? i18next.t('modelLicense.requiredError') : undefined) ||
+      (licenceRequired ? rememberLicenceMessage(i18next.t('modelLicense.requiredError')) : undefined) ||
       (event.error_code === 'dub_speech_missing'
         ? i18next.t('dubIntegrity.missingSpeech')
         : event.error_code === 'dub_timing_overflow'

@@ -63,3 +63,24 @@ it('keeps the metadata check when the decoder cannot read a near-limit MP3', asy
   expect(await probeAudioDuration(file, 75)).toBe(75.024);
   expect(decodeToMonoLowRate).toHaveBeenCalledOnce();
 });
+
+it('measures a MediaRecorder WebM that has no duration header (#4728)', async () => {
+  vi.stubGlobal(
+    'Audio',
+    class extends EventTarget {
+      duration = Infinity;
+      set src(_url: string) {
+        queueMicrotask(() => this.dispatchEvent(new Event('loadedmetadata')));
+      }
+      set currentTime(_seconds: number) {
+        queueMicrotask(() => {
+          this.duration = 30.5;
+          this.dispatchEvent(new Event('durationchange'));
+        });
+      }
+      removeAttribute() {}
+    },
+  );
+  const recording = new File(['webm'], 'recording.webm', { type: 'audio/webm' });
+  expect(await probeAudioDuration(recording, 75)).toBe(30.5);
+});

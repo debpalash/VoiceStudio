@@ -8,6 +8,7 @@ import type { PublicFailure } from '@/lib/api/failure';
 import { classifyFailure, looksLikeHtml } from '@/lib/api/failure-cause';
 import { cn } from '@/lib/utils';
 import { ExternalLink } from './external-link';
+import { isLicenceMessage } from '@/features/settings/model-license-contract';
 import { AcceptLicenceButton, FailureAction } from './failure-action';
 import { Button } from './ui/button';
 
@@ -91,10 +92,12 @@ export function PipelineFailure({
   const fixes = cause ? [1, 2].map((n) => t(`failureCause.${cause}.fix${n}`)) : [];
   const rawDetail = (topic || cause) && rawText !== title ? rawText : '';
   const hint = topic ? undefined : visibleFailure?.hint;
-  // HTTP errors arrive as this catalogue text (lib/api/client.ts); stream
-  // failures carry the flag from publicFailureFromEvent.
+  // HTTP errors arrive as the catalogue text (lib/api/client.ts), remembered in
+  // the language it was shown in; stream failures carry the flag.
   const licence =
-    failure?.licenceRequired === true || rawText === t('modelLicense.requiredError');
+    failure?.licenceRequired === true ||
+    isLicenceMessage(rawText) ||
+    rawText === t('modelLicense.requiredError');
   return (
     <div
       role="alert"

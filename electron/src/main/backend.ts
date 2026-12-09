@@ -2115,7 +2115,17 @@ export class BackendSupervisor extends EventEmitter<{
     if (this.stage !== 'setup_required' || this.setupIssue) return false;
     if (!app.isPackaged || !runtimeSetupSupported() || !savedCpuChoiceActive()) return false;
     const { OMNIVOICE_TORCH_VARIANT: _saved, ...unpinned } = process.env;
-    return resolveTorchVariant(unpinned).variant !== 'cpu';
+    // Only CPU versus GPU matters here. The legacy-card check behind cu126 runs
+    // nvidia-smi synchronously, which must not block the status getter; the
+    // setup hardware probe primes it once the saved choice is gone.
+    const choice = resolveTorchVariant(
+      unpinned,
+      process.platform,
+      process.arch,
+      undefined,
+      () => false,
+    );
+    return choice.variant !== 'cpu';
   }
 
   /** Forget the saved CPU choice; setup then names and installs the detected build. */

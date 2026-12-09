@@ -111,14 +111,32 @@ export function modelLicenceRequirements(payload: unknown): ModelLicenceRequirem
 export function announceModelLicenceRequired(payload: unknown): boolean {
   const licence = modelLicenceRequirements(payload);
   if (!licence) return false;
-  lastRequired = licence;
+  for (const model of licence) requiredThisSession.set(model.repo_id, model);
   openLicenceDialog(licence);
   return true;
 }
 
-// The dialog opens once per failure. A user who closed it still sees the
-// licence error on the page, so that error offers the dialog again (#4729).
-let lastRequired: ModelLicenceRequirement[] | null = null;
+// The dialog opens once per failure. A user who closed it still sees the error
+// on the page, so that error offers the dialog again (#4729). Every model a
+// failure named this session is kept, not only the latest: another page's
+// failure must not replace the one a banner is still showing. The dialog reads
+// live acceptance, so models accepted since then show as done.
+const requiredThisSession = new Map<string, ModelLicenceRequirement>();
+
+// Licence-failure messages as shown, in whichever language was active then,
+// so a banner kept across a language change is still recognised.
+const licenceMessages = new Set<string>();
+
+/** Record the text a licence failure was shown with. */
+export function rememberLicenceMessage(message: string): string {
+  licenceMessages.add(message);
+  return message;
+}
+
+/** Whether `text` is a licence-required failure message this session showed. */
+export function isLicenceMessage(text: string): boolean {
+  return licenceMessages.has(text);
+}
 
 function openLicenceDialog(licence: ModelLicenceRequirement[]): void {
   if (typeof window !== 'undefined') {
@@ -126,10 +144,10 @@ function openLicenceDialog(licence: ModelLicenceRequirement[]): void {
   }
 }
 
-/** Reopen the dialog for the last licence-required failure; false when none is known. */
+/** Reopen the dialog for every licence failure this session; false when none is known. */
 export function reopenModelLicenceDialog(): boolean {
-  if (!lastRequired) return false;
-  openLicenceDialog(lastRequired);
+  if (!requiredThisSession.size) return false;
+  openLicenceDialog([...requiredThisSession.values()]);
   return true;
 }
 

@@ -39,8 +39,9 @@ transcribe Uyghur, so it is not offered as a dub source language.
 Tagalog (`tl`) is a dub source and translation target (#4733). Whisper
 transcribes it; NLLB-200 (`tgl_Latn`), Google and LLM translation write it; and
 OmniVoice speaks it as Filipino (`fil`, listed below), so `tl`, `tgl`, `fil`,
-"Tagalog" and "Filipino" all resolve to the same voice language. Engines that do
-not declare it reject it before a dub starts.
+"Tagalog" and "Filipino" all resolve to the same voice language. A dub with an
+engine that does not declare it is rejected before it starts; a batch dub is not
+checked up front, so its lines with such an engine become silence with a warning.
 
 ## Right-to-left text
 
