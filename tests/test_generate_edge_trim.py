@@ -55,11 +55,16 @@ def test_wants_edge_trim(preset, duration, expected):
 def test_pause_spans_trimmed_so_requested_pause_is_exact():
     segs = [("", 300), ("hello", 500), ("world", 200)]
     out = gen._render_with_pauses(lambda t: _padded(), segs, SR, trim_spans=True)
-    span = 1000 + HEAD + TAIL
-    # Deliberate leading and trailing pauses survive; engine padding does not.
-    assert out.shape[-1] == 300 + span + 500 + span + 200
-    assert torch.all(out[:, :300] == 0)
-    assert torch.all(out[:, -200:] == 0)
+    # The silence between speech is exactly the requested pause: the trim's
+    # kept lead-in and tail count toward it (#4711).
+    speech = torch.nonzero(out[0] != 0).flatten()
+    gaps = torch.nonzero(speech.diff() > 1).flatten()
+    assert len(gaps) == 1
+    assert int(speech.diff()[gaps[0]]) - 1 == 500
+    # Deliberate leading and trailing pauses survive at their requested length.
+    assert int(speech[0]) == 300
+    assert out.shape[-1] - 1 - int(speech[-1]) == 200
+    assert out.shape[-1] == 300 + 1000 + 500 + 1000 + 200
 
 
 def test_pause_spans_untrimmed_by_default():

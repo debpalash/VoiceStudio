@@ -683,14 +683,30 @@ def _wants_edge_trim(effect_preset, duration=None):
     return (effect_preset or "broadcast") != "raw" and not duration
 
 
+def _absorb_span_margins(items, edge_silence_samples):
+    """Shorten each ('s', n) pause by the silence its neighbouring spans keep."""
+    out = []
+    for i, (kind, value) in enumerate(items):
+        if kind == "s":
+            if i > 0 and items[i - 1][0] == "a":
+                value -= edge_silence_samples(items[i - 1][1])[1]
+            if i + 1 < len(items) and items[i + 1][0] == "a":
+                value -= edge_silence_samples(items[i + 1][1])[0]
+            if value <= 0:
+                continue
+        out.append((kind, value))
+    return out
+
+
 def _render_with_pauses(gen_span, segments, sample_rate, *, trim_spans=False,
                         max_chunk_chars=0, crossfade_ms=0, dropped_sink=None,
                         pause_fill=None, trim_chunks=False):
     """Synthesize ``[(text, pause_ms), ...]`` spans and stitch silence between
     them (issue #276).
 
-    ``trim_spans`` strips each span's engine padding first, so a requested
-    pause is the pause the user hears, not pause + the engine's own silence.
+    ``trim_spans`` strips each span's engine padding first and counts the
+    short lead-in and tail a trim keeps toward the pause, so a requested
+    pause is the silence the user hears between speech.
 
     ``gen_span(text) -> torch.Tensor`` synthesizes one text span (raw model
     output). A silence buffer of ``pause_ms`` is inserted after a span when
@@ -764,7 +780,13 @@ def _render_with_pauses(gen_span, segments, sample_rate, *, trim_spans=False,
         total = sum(n for kind, n in items if kind == "s") or 1
         return torch.zeros(total, dtype=torch.float32)
 
-    from services.audio_dsp import fill_gaps
+    from services.audio_dsp import edge_silence_samples, fill_gaps
+
+    if trim_spans:
+        # A trimmed span keeps a short lead-in and its word's decay (#4711);
+        # count that silence toward the pause so the gap the user hears
+        # between speech is the pause they asked for.
+        items = _absorb_span_margins(items, edge_silence_samples)
 
     # Digital silence or room tone, per Settings (#3611).
     return torch.cat(fill_gaps(items, sample_rate, pause_fill), dim=-1)

@@ -234,6 +234,20 @@ def _voiced_span(audio_tensor: torch.Tensor) -> tuple[int, int] | None:
     return int(voiced[0].item()), int(voiced[-1].item())
 
 
+def edge_silence_samples(audio_tensor: torch.Tensor) -> tuple[int, int]:
+    """Samples of silence before the first and after the last speech sample.
+
+    Uses the same speech floor as the trims, so after ``trim_speech_padding``
+    this is the lead-in and tail it kept. ``(0, 0)`` for a dead render.
+    """
+    if audio_tensor.numel() == 0:
+        return 0, 0
+    span = _voiced_span(audio_tensor)
+    if span is None:
+        return 0, 0
+    return span[0], audio_tensor.shape[-1] - 1 - span[1]
+
+
 def trim_trailing_silence(
     audio_tensor: torch.Tensor,
     sample_rate: int,
