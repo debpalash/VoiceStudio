@@ -505,7 +505,20 @@ class OmniVoiceMLXBackend(TTSBackend):
 
         A bad reference fails only its own item; a model-level error raises
         and the broker retries the items singly once.
+
+        The broker thread leases the engine for the whole render, outside
+        ``_model_lock`` (as ``ensure_ready`` does for a cold load). A caller
+        whose guarded job was abandoned stops waiting and drops its own lease
+        while the render goes on; without this lease an eviction or runner
+        switch could call ``unload()`` under the engine-cache lock, and that
+        ``unload()`` would wait on ``_model_lock`` for the whole render.
         """
+        from services.tts_backend import engine_in_use
+
+        with engine_in_use(self):
+            return self._run_items_unleased(items)
+
+    def _run_items_unleased(self, items: list) -> list:
         out: list = [None] * len(items)
         ready = []
         with self._model_lock:
