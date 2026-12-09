@@ -910,7 +910,7 @@ class _TranscribeLease:
             if self._lease_active:
                 self._lease_unload_pending = True
                 return
-        self.unload()
+            self.unload()
 
 
 def _leased(fn):
@@ -925,14 +925,12 @@ def _leased(fn):
         finally:
             with _TranscribeLease._lease_lock:
                 self._lease_active -= 1
-                run = self._lease_active == 0 and self._lease_unload_pending
-                if run:
+                if self._lease_active == 0 and self._lease_unload_pending:
                     self._lease_unload_pending = False
-            if run:
-                try:
-                    self.unload()
-                except Exception:  # noqa: BLE001 — cleanup must not fail the request
-                    logger.warning("deferred ASR unload failed", exc_info=True)
+                    try:
+                        self.unload()
+                    except Exception:  # noqa: BLE001 — cleanup must not fail the request
+                        logger.warning("deferred ASR unload failed", exc_info=True)
 
     return wrapper
 
@@ -4465,7 +4463,7 @@ def release_idle_capture_backend(idle_s: float, *, now: float | None = None) -> 
             return False
         backend, _capture_backend, _capture_backend_key = _capture_backend, None, None
     try:
-        backend.unload()
+        (getattr(backend, "unload_when_idle", None) or backend.unload)()
     except Exception:  # noqa: BLE001 — a stuck unload must not kill idle_worker
         logger.warning("capture ASR unload failed", exc_info=True)
     logger.info(
