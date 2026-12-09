@@ -1636,7 +1636,7 @@
       "engines": [
         "omnivoice-mlx"
       ],
-      "catalogued": false,
+      "catalogued": true,
       "registry_version": "2026-10-09.draft1",
       "registry_digest": "f7e5e0a7886a8232033e9ad6ca53c9d90f86bb08dd22e77f9dd17b9dabfe1f55",
       "license": "CC-BY-NC (version unspecified); Higgs Audio 2; Meta Llama 3",
