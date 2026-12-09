@@ -365,7 +365,7 @@ class PlayForegroundServiceVideos {
         val work=WorkManager.getInstance(context)
         val deadline=SystemClock.elapsedRealtime()+60_000
         while(SystemClock.elapsedRealtime()<deadline) {
-            work.getWorkInfosByTag(tag).get().firstOrNull {it.state==WorkInfo.State.RUNNING}?.let {return it.id}
+            runBlocking {work.getWorkInfosByTagFlow(tag).first()}.firstOrNull {it.state==WorkInfo.State.RUNNING}?.let {return it.id}
             SystemClock.sleep(250)
         }
         fail("No running $tag work")
@@ -376,7 +376,7 @@ class PlayForegroundServiceVideos {
         val work=WorkManager.getInstance(context)
         val deadline=SystemClock.elapsedRealtime()+timeout
         while(SystemClock.elapsedRealtime()<deadline) {
-            val info=checkNotNull(work.getWorkInfoById(id).get())
+            val info=checkNotNull(runBlocking {work.getWorkInfoByIdFlow(id).first()})
             if(info.state.isFinished) return info
             each(info)
             SystemClock.sleep(1000)
