@@ -71,3 +71,32 @@ it('disables the buttons when the env var pins the runner', async () => {
   const button = await screen.findByRole('button', { name: 'OmniVoice MLX' });
   expect((button as HTMLButtonElement).disabled).toBe(true);
 });
+
+it('shows a retry when the runner status cannot be read', async () => {
+  mock.api.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce(state());
+  show();
+  fireEvent.click(await screen.findByRole('button', { name: 'Retry' }));
+  expect(screen.getByText('Could not read the OmniVoice runner setting.')).toBeTruthy();
+  expect(await screen.findByRole('button', { name: 'OmniVoice MLX' })).toBeTruthy();
+});
+
+it('shows the save error and retries the same choice', async () => {
+  mock.api
+    .mockResolvedValueOnce(state())
+    .mockRejectedValueOnce(new Error('boom'))
+    .mockResolvedValueOnce(state({ runner: 'mlx' }))
+    .mockResolvedValue(state({ runner: 'mlx' }));
+  show();
+  fireEvent.click(await screen.findByRole('button', { name: 'OmniVoice MLX' }));
+  expect(await screen.findByText('Could not save the OmniVoice runner.')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
+  await waitFor(() =>
+    expect(
+      mock.api.mock.calls.filter(([path]) => path === '/engines/omnivoice/runner' ).length,
+    ).toBeGreaterThanOrEqual(3),
+  );
+  await waitFor(() => expect(screen.queryByText('Could not save the OmniVoice runner.')).toBeNull());
+  const posts = mock.api.mock.calls.filter(([, init]) => (init as { method?: string })?.method === 'POST');
+  expect(posts).toHaveLength(2);
+  expect(posts.every(([, init]) => (init as { body: string }).body === JSON.stringify({ runner: 'mlx' }))).toBe(true);
+});

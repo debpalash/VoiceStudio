@@ -1325,6 +1325,8 @@
     "omnivoice_runner_pytorch": "OmniVoice (PyTorch)",
     "omnivoice_runner_mlx": "OmniVoice MLX",
     "omnivoice_runner_help": "MLX : plus rapide sur Apple Silicon, traite plusieurs requêtes à la fois.",
+    "omnivoice_runner_load_failed": "Impossible de lire le réglage du moteur OmniVoice.",
+    "omnivoice_runner_save_failed": "Impossible d’enregistrer le moteur OmniVoice.",
     "generate_timeout_cpu_note": "Utilisé lorsque la génération s'exécute sur le processeur. Une fois enregistrée ici, cette valeur régit toujours la génération sur processeur — indépendamment du budget accéléré ci-dessus.",
     "device_family_rocm": "AMD GPU (ROCm)",
     "perf_torch_compile": "Utiliser le mode eager",

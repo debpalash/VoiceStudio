@@ -1601,6 +1601,8 @@
     "omnivoice_runner_pytorch": "OmniVoice (PyTorch)",
     "omnivoice_runner_mlx": "OmniVoice MLX",
     "omnivoice_runner_help": "MLX: faster on Apple Silicon, handles several requests at once.",
+    "omnivoice_runner_load_failed": "Could not read the OmniVoice runner setting.",
+    "omnivoice_runner_save_failed": "Could not save the OmniVoice runner.",
     "generate_timeout_cpu_note": "Used when generation runs on the CPU. Once saved here, this always governs CPU-family generation — independent of the accelerated budget above.",
     "device_family_rocm": "AMD GPU (ROCm)",
     "perf_torch_compile": "Disable torch.compile",
