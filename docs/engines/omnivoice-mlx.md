@@ -19,6 +19,8 @@ shares voices and profiles with the PyTorch `omnivoice` engine.
   - `OMNIVOICE_MLX_MAX_BATCH` (default 8): the most clips run in one batch.
 - Unload: queued items reload the model lazily if the engine was unloaded while they waited.
 - Request timeout: the per-request generation timeout counts the time spent in the queue.
+  A timed-out request drops its item if it has not started; a running item finishes, and
+  the engine stays in use until it does, so a runner switch never unloads the model under it.
 - Ignored options: `postprocess_output` and `denoise` are accepted but ignored (mlx-audio has
   no equivalent). The PyTorch engine applies both, so clip edges and leading/trailing
   silence can differ between the two runners.

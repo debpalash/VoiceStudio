@@ -635,17 +635,29 @@ async def _render_via_broker(backend, segment: str, kw: dict):
     from services.model_manager import generate_timeout_s
     from services.tts_backend import engine_in_use
 
-    with engine_in_use(backend, yield_to_native=True):
+    hold = engine_in_use(backend, yield_to_native=True)
+    hold.__enter__()
+    fut = None
+    handed_off = False
+    try:
+        # Reference ASR (cache miss only) runs in a worker thread, off the
+        # event loop and off the broker thread. Shielded: a cancelled request
+        # must still learn which item it queued, to release it correctly.
+        submit = asyncio.ensure_future(
+            asyncio.to_thread(backend.submit_speech, segment, **kw))
         try:
-            # Reference ASR (cache miss only) runs here, off the event loop
-            # and off the broker thread.
-            fut = await asyncio.to_thread(backend.submit_speech, segment, **kw)
+            fut = await asyncio.shield(submit)
         except BrokerQueueFull as e:
             raise HTTPException(
                 status_code=429, detail=str(e),
                 headers={"Retry-After": str(int(e.retry_after)),
                          "X-OmniVoice-Retryable": "true"},
             ) from e
+        except asyncio.CancelledError:
+            submit.add_done_callback(
+                lambda t, h=hold: _release_when_done(h, _submitted(t)))
+            handed_off = True
+            raise
         update_current(stage="generating")
         timeout = generate_timeout_s(segment, engine=backend)
         try:
@@ -656,7 +668,45 @@ async def _render_via_broker(backend, segment: str, kw: dict):
             raise TimeoutError(
                 f"OpenAI TTS generate exceeded {int(timeout)}s on the MLX broker"
             ) from None
+    except BaseException:
+        if not handed_off:
+            _release_when_done(hold, fut)
+        raise
+    # Done: leave the hold in a worker thread (it may unload a retired engine).
+    await asyncio.to_thread(hold.__exit__, None, None, None)
     return await asyncio.to_thread(_finish_tts, backend, wav, kw)
+
+
+def _submitted(task):
+    """The broker future a finished submit task produced, or None."""
+    if task.cancelled() or task.exception() is not None:
+        return None
+    return task.result()
+
+
+def _release_when_done(hold, fut) -> None:
+    """Leave ``engine_in_use`` once the broker is done with ``fut``, off the loop.
+
+    A timed-out or cancelled waiter must not release the engine while the
+    broker still renders its item: a runner switch would then unload the model
+    under that batch, and the unload (it waits for the model lock) would run on
+    the event loop and stall every request. So the hold ends only when the
+    broker future finishes, and the exit (which may unload a retired engine)
+    runs in its own thread.
+    """
+    import threading
+
+    def release(_done=None) -> None:
+        threading.Thread(
+            target=hold.__exit__, args=(None, None, None),
+            name="omnivoice-mlx-release", daemon=True,
+        ).start()
+
+    if fut is None:
+        release()
+        return
+    fut.cancel()  # drops a still-queued item; a running or finished one is unaffected
+    fut.add_done_callback(release)
 
 
 def _engine_instructions(backend, instructions: Optional[str]) -> Optional[str]:

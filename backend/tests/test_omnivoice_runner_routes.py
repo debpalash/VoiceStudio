@@ -311,3 +311,94 @@ def test_oom_rewrite_passes_broker_queue_full_through():
     with pytest.raises(BrokerQueueFull) as caught:
         generation._oom_friendly_reraise(err)
     assert caught.value is err
+
+
+def test_broker_timeout_keeps_engine_until_item_finishes_and_unloads_off_loop(monkeypatch):
+    """After a broker timeout the retired engine's unload must wait for the
+    running item and must never run on the event loop (it blocks on the model
+    lock while the broker still renders)."""
+    from concurrent.futures import Future
+
+    from api.routers import openai_compat as oc
+
+    loop_thread = {}
+    unloaded = threading.Event()
+    item = Future()
+
+    class SlowMLX(FakeMLX):
+        def submit_speech(self, segment, **kw):
+            item.set_running_or_notify_cancel()  # the broker took it: cannot cancel
+            return item
+
+        def unload(self):
+            loop_thread["unload"] = threading.current_thread()
+            unloaded.set()
+
+        def shutdown_broker(self):
+            pass
+
+    monkeypatch.setattr(model_manager, "generate_timeout_s", lambda *a, **k: 0.2)
+    be = SlowMLX()
+
+    async def scenario():
+        loop_thread["loop"] = threading.current_thread()
+        task = asyncio.ensure_future(oc._render_via_broker(be, "hi", {}))
+        while not item.running():
+            await asyncio.sleep(0.01)
+        # Runner switch while the item renders: retirement is deferred.
+        tts_backend._retire_engine(be)
+        with pytest.raises(TimeoutError):
+            await task
+        # The waiter gave up, the broker did not: ownership is kept.
+        assert tts_backend._ENGINE_IN_USE.get(SlowMLX) == 1
+        assert not unloaded.is_set()
+
+    try:
+        asyncio.run(scenario())
+        item.set_result(None)  # the broker finishes the item
+        assert unloaded.wait(5)
+        assert loop_thread["unload"] is not loop_thread["loop"]
+        deadline = __import__("time").monotonic() + 5
+        while tts_backend._ENGINE_IN_USE.get(SlowMLX) and __import__("time").monotonic() < deadline:
+            __import__("time").sleep(0.01)
+        assert not tts_backend._ENGINE_IN_USE.get(SlowMLX)
+    finally:
+        tts_backend._ENGINE_IN_USE.pop(SlowMLX, None)
+        tts_backend._RETIRED_ENGINES.pop(SlowMLX, None)
+
+
+def test_broker_success_unloads_retired_engine_off_loop(monkeypatch):
+    """A switch during a successful render: the deferred unload runs when the
+    request leaves the engine, in a worker thread, not on the event loop."""
+    from concurrent.futures import Future
+
+    import torch
+    from api.routers import openai_compat as oc
+
+    seen = {}
+
+    class DoneMLX(FakeMLX):
+        def submit_speech(self, segment, **kw):
+            tts_backend._retire_engine(self)  # runner switch while it is held
+            f = Future()
+            f.set_result(torch.zeros(1, 2400))
+            return f
+
+        def unload(self):
+            seen["unload"] = threading.current_thread()
+
+    monkeypatch.setattr(oc, "_finish_tts", lambda backend, wav, kw: (wav, 24000))
+    be = DoneMLX()
+
+    async def scenario():
+        seen["loop"] = threading.current_thread()
+        return await oc._render_via_broker(be, "hi", {})
+
+    try:
+        wav, sr = asyncio.run(scenario())
+        assert sr == 24000
+        assert seen["unload"] is not seen["loop"]
+        assert not tts_backend._ENGINE_IN_USE.get(DoneMLX)
+    finally:
+        tts_backend._ENGINE_IN_USE.pop(DoneMLX, None)
+        tts_backend._RETIRED_ENGINES.pop(DoneMLX, None)
