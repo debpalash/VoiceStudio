@@ -9,6 +9,25 @@ shares voices and profiles with the PyTorch `omnivoice` engine.
   installed only when every file the loader opens is present (weights, text tokenizer, audio
   tokenizer config).
   Distinct from `OMNIVOICE_MLX_AUDIO_MODEL`, which selects the Qwen3-TTS `mlx-audio` engine.
+
+## Install the MLX weights
+
+The MLX runner needs its own weights: the PyTorch OmniVoice weights are not enough, and the
+engine never downloads while generating. Install them before selecting the MLX runner, in one
+of three ways:
+
+1. Settings → Model Catalogue → "OmniVoice MLX bf16" → Install (recommended; pins the reviewed
+   revision).
+2. From a shell, into the same Hugging Face cache VoiceStudio reads (`HF_HUB_CACHE`, else
+   `HF_HOME/hub`, else the Hugging Face default):
+   `huggingface-cli download mlx-community/OmniVoice-bf16 --revision 8fb0b754cad788aaefec690cd55c207e8a628f85`
+3. A local snapshot folder anywhere on disk: set `OMNIVOICE_MLX_OMNIVOICE_MODEL` to its path.
+   The folder must hold the weights, the text tokenizer files and `audio_tokenizer/`.
+
+Then choose Settings → OmniVoice runner → MLX. If the weights are missing, generation fails
+with a message pointing to the Model Catalogue and the PyTorch runner keeps working.
+
+## Behaviour
 - Batching: `generate_batch` uses mlx-audio native `Model.generate_batch`; mixed voices in one call.
 - One lock owns every model call. Reference tokens are cached in a 64-entry LRU keyed by (path, mtime, ref text).
 - `speed != 1.0` is folded into the estimated `duration_s` (same rule as the PyTorch engine); an explicit `duration` wins.
