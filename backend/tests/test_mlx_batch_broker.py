@@ -196,11 +196,11 @@ def test_shutdown_fails_queued_and_carried_futures(make):
     running = b.submit("a", ("k",)); eng.started.wait(2)
     queued = [b.submit(x, ("k",)) for x in "bcd"]
     bundle = b.submit_many(["e", "f"], [("k",), ("k",)])
-    t = threading.Thread(target=b.shutdown, daemon=True); t.start()
-    time.sleep(0.1)
+    b.shutdown(wait=False)  # closed before the running batch is released
     eng.gate.set()  # the running batch may finish
-    t.join(5)
-    assert not t.is_alive()
+    worker = b._thread
+    worker.join(5)
+    assert not worker.is_alive()
     assert running.result(2) == "ra"
     for f in queued + bundle:
         with pytest.raises(RuntimeError, match="broker shut down"):
