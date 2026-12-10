@@ -138,11 +138,26 @@ def test_archive_check_matches_automatic_signing():
 
 
 IOS = ROOT / "mobile" / "ios" / "VoiceStudio"
+IOS_RUNNER = "xcode-27"
+
+
+def test_every_ios_job_builds_with_the_app_store_sdk():
+    workflows = ROOT / ".github" / "workflows"
+    seen = []
+    for path in sorted(workflows.glob("*.yml")):
+        for name, job in (yaml.safe_load(path.read_text(encoding="utf-8")).get("jobs") or {}).items():
+            steps = "\n".join(str(step.get("run", "")) for step in job.get("steps", []))
+            if "xcodebuild" in steps and ("-sdk iphone" in steps or "generic/platform=iOS" in steps):
+                seen.append(f"{path.name}:{name}")
+                assert job["runs-on"] == IOS_RUNNER, f"{path.name}:{name} runs on {job['runs-on']}"
+    assert {"ios-testflight.yml:testflight", "mobile-release.yml:ios", "mobile.yml:ios"} <= set(seen), seen
 
 
 def test_app_store_validation_requirements():
     # Each check mirrors an App Store Connect upload rejection (run 39956020986).
-    assert load_workflow()["jobs"]["testflight"]["runs-on"] == "macos-26"
+    # ITMS-90725: from April 2027 uploads need the iOS 27 SDK. Every iOS job builds on the
+    # same image, so the CI build catches what the TestFlight upload would.
+    assert load_workflow()["jobs"]["testflight"]["runs-on"] == IOS_RUNNER
     info = plistlib.loads((IOS / "Info.plist").read_bytes())
     assert info["CFBundleIconName"] == "AppIcon"
     # Only OS-provided HTTPS and hashing: exempt, so TestFlight skips the per-build question.

@@ -10,14 +10,40 @@ import ipaddress
 from .errors import CLIError
 
 
+def sandbox_group_dir() -> Path | None:
+    """The Mac App Store command's shared group container, or None elsewhere.
+
+    That build's command runs in its own sandbox, apart from the app's container;
+    the group container named in its bundle manifest is the one folder both can
+    read (configuration, cache and the app's backend record). The account's real
+    home comes from the user database: inside the sandbox ``$HOME`` may name a
+    container instead.
+    """
+    if sys.platform != 'darwin' or not getattr(sys, 'frozen', False):
+        return None
+    try:
+        manifest = Path(sys.executable).resolve().with_name('desktop.json')
+        group = json.loads(manifest.read_text(encoding='utf-8')).get('appGroup')
+    except (OSError, ValueError, AttributeError):
+        return None
+    if not isinstance(group, str) or not group:
+        return None
+    import pwd
+    return Path(pwd.getpwuid(os.getuid()).pw_dir) / 'Library' / 'Group Containers' / group
+
+
 def config_path() -> Path:
     override = os.environ.get('VOICESTUDIO_CONFIG')
+    if override:
+        return Path(override).expanduser()
+    if group := sandbox_group_dir():
+        return group / 'voicestudio-cli' / 'config.json'
     base = Path(os.environ.get('XDG_CONFIG_HOME', str(Path.home() / '.config')))
-    return Path(override).expanduser() if override else base / 'voicestudio-cli' / 'config.json'
+    return base / 'voicestudio-cli' / 'config.json'
 
 
 def cache_dir() -> Path:
-    if os.environ.get('VOICESTUDIO_CONFIG'):
+    if os.environ.get('VOICESTUDIO_CONFIG') or sandbox_group_dir():
         return config_path().parent / 'cache'
     if sys.platform == 'darwin':
         return Path.home() / 'Library/Caches/voicestudio-cli'

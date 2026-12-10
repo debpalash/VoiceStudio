@@ -24,8 +24,10 @@ node scripts/validate_store_foundation.mjs
 ```
 
 Platform workers must also run the validator with their target, for example
-`--distribution=mac-app-store`. A failure is a submission blocker, not a reason
-to weaken the shared policy.
+`--distribution=mac-app-store`; CI runs it for every target. A failure is a
+submission blocker, not a reason to weaken the shared policy. Ledger entries may
+list the `distributions` they apply to (all targets when omitted); a bundled-only
+target rejects any runtime download and any bundled component not `approved`.
 
 ## Platform handoffs
 
@@ -53,8 +55,9 @@ are in [`store/microsoft-store.md`](store/microsoft-store.md).
 
 The Mac App Store sandbox target and private packaging workflow are scaffolded
 in `electron/electron-builder.config.mjs` and `.github/workflows/mac-app-store.yml`.
-The workflow remains blocked by the bundled-runtime compliance gate and never
-submits to App Store Connect. Current blockers and owner actions are in the
+Its compliance gate passes since the owner's 2026-12-10 licensing decision
+(copyleft components ship under a custom licence agreement); it never submits to
+App Store Connect. Current blockers and owner actions are in the
 [`Mac App Store runbook`](../store/mac-app-store.md).
 
 ## Artifact and release contract
@@ -81,5 +84,5 @@ after their first verified production publication.
 - Resolve the locked Python/runtime redistribution ledger before bundling it.
 - Keep default model weights outside store packages unless every model license
   is separately approved.
-- The Mac App Store target remains blocked until every executable component is
-  bundled and approved; runtime code downloads cannot be enabled there.
+- The Mac App Store target ships only bundled, approved executable components;
+  runtime code downloads cannot be enabled there.

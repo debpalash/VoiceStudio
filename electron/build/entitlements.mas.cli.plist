@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+  <!--
+    The bundled `voicestudio` terminal command in Mac App Store builds. It is
+    started from Terminal, not by the app, so it cannot inherit the app's
+    sandbox (macOS kills an inheriting tool with no sandboxed parent). It runs
+    in its own sandbox: loopback HTTP to the app's backend, and the app's
+    team-prefixed group container for its configuration and the backend
+    discovery record. Keep the group equal to entitlements.mas.plist.
+  -->
+  <dict>
+    <key>com.apple.security.app-sandbox</key>
+    <true/>
+    <key>com.apple.security.network.client</key>
+    <true/>
+    <key>com.apple.security.application-groups</key>
+    <array>
+      <string>CR8M2NTH2K.sh.voicestudio.pro</string>
+    </array>
+  </dict>
+</plist>

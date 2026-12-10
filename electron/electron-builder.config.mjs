@@ -265,6 +265,15 @@ export default {
       NSMicrophoneUsageDescription: readFileSync(resolve(here, 'build/Info.plist'), 'utf8')
         .match(/<key>NSMicrophoneUsageDescription<\/key>\s*<string>([^<]+)<\/string>/)[1]
         .replaceAll('__APP_PRODUCT_NAME__', PRODUCT_NAME),
+      // Electron's MAS build reads ElectronTeamID for its sandboxed IPC group;
+      // the app only uses exempt (HTTPS/OS) encryption, which answers App
+      // Store Connect's export-compliance question for every upload.
+      ...(isMacAppStore
+        ? {
+            ElectronTeamID: storeIdentity.macAppStore.teamId,
+            ITSAppUsesNonExemptEncryption: false,
+          }
+        : {}),
     },
     // The CLI matrix selects one architecture per runner and updater feed.
     target: isMacAppStore ? ['mas'] : ['dmg', 'zip'],

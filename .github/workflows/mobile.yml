@@ -205,7 +205,7 @@ jobs:
     needs: changes
     if: ${{ !cancelled() && !inputs.play_fgs_videos && needs.changes.outputs.runtime != 'false' }}
     # Same SDK as the TestFlight upload, so App Store toolchain breaks show up here first.
-    runs-on: macos-26
+    runs-on: xcode-27
     # Cold simulator/device compilation can exhaust an hour after tests pass, and a
     # native-runtime cache miss adds about 21 minutes (main, 2026-11-12: 92 minutes).
     # Keep the full validation run bounded without relaxing UI-test deadlines.

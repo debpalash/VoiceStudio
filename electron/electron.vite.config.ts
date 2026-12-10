@@ -10,6 +10,7 @@ import {
   PRODUCT_NAME,
 } from '../config/app-config.mjs';
 import { DISTRIBUTION_TARGET } from '../config/distributions.mjs';
+import { MAS_APP_GROUP } from '../config/mac-app-store.mjs';
 import { buildCommit } from '../config/build-commit.mjs';
 import { writeSupermetryConfig } from '../config/supermetry-app.mjs';
 
@@ -24,6 +25,7 @@ const define = {
   __APP_VERSION__: JSON.stringify(frontendPkg.version),
   __BUILD_COMMIT__: JSON.stringify(buildCommit()),
   __DISTRIBUTION_TARGET__: JSON.stringify(DISTRIBUTION_TARGET),
+  __MAS_APP_GROUP__: JSON.stringify(DISTRIBUTION_TARGET === 'mac-app-store' ? MAS_APP_GROUP : ''),
   __WEB_DEPLOYMENT__: false,
 };
 
