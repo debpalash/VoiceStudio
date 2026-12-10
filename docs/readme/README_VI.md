@@ -443,7 +443,7 @@ iOS / iPadOS 17+ · Xem trước · Trên thiết bị, ngoại tuyến sau khi 
 
 Tải tệp IPA rồi làm theo hướng dẫn ký và cài đặt ngoài App Store.
 
-[Tải xuống](https://github.com/debpalash/VoiceStudio/releases/latest) · [Hướng dẫn](../../docs/mobile.md#install)
+[App Store](https://apps.apple.com/app/id6825961700) · [Tải xuống](https://github.com/debpalash/VoiceStudio/releases/latest) · [Hướng dẫn](../../docs/mobile.md#install)
 
 </blockquote>
 

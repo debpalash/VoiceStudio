@@ -6,9 +6,10 @@ with no computer, account or cloud service. If you also run VoiceStudio on a
 computer (desktop app, Docker or a server), you can pair the phone with it and
 choose, per task, to run on **This phone** or **My computer**.
 
-> **Preview.** The apps aren't in the App Store or Google Play yet. Download them
-> from [Releases](https://github.com/debpalash/VoiceStudio/releases/latest)
-> ([Install](#install)) or build them from source (below).
+> **Preview.** The iPhone app is on the [App Store](https://apps.apple.com/app/id6825961700); Android isn't on
+> Google Play yet. Both are also on
+> [Releases](https://github.com/debpalash/VoiceStudio/releases/latest)
+> ([Install](#install)), or build them from source (below).
 
 | | iOS | Android |
 |---|---|---|
@@ -26,7 +27,8 @@ Each release attaches the phone apps next to the desktop installers on the
   [Obtainium](https://obtainium.imranr.dev/), or add the
   [publisher-operated F-Droid repository](../store/fdroid/README.md). It carries
   the same release-signed APK; it is separate from F-Droid.org's main catalogue.
-- **iPhone:** download `VoiceStudio-<version>-ios-unsigned.ipa` and install it
+- **iPhone:** install [VoiceStudio from the App Store](https://apps.apple.com/app/id6825961700). To sideload
+  instead, download `VoiceStudio-<version>-ios-unsigned.ipa` and install it
   with a sideloading tool that signs it with your own Apple ID (for example
   Sideloadly). With a free Apple ID the install expires after 7 days; turn on
   Developer Mode (Settings → Privacy & Security) when iOS asks.

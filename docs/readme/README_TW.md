@@ -443,7 +443,7 @@ iOS / iPadOS 17+ · 預覽版 · 下載模型後可在裝置上離線執行。
 
 下載 IPA，並按照指南完成簽名和側載。
 
-[下載](https://github.com/debpalash/VoiceStudio/releases/latest) · [指南](../../docs/mobile.md#install)
+[App Store](https://apps.apple.com/app/id6825961700) · [下載](https://github.com/debpalash/VoiceStudio/releases/latest) · [指南](../../docs/mobile.md#install)
 
 </blockquote>
 
