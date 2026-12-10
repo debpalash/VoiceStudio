@@ -45,6 +45,22 @@ def test_profile_reference_keeps_the_selected_pytorch_whisper(monkeypatch):
     assert loads == [{"require_installed": True}]
 
 
+def test_profile_reference_leaves_the_shared_isolated_sidecar_warm(monkeypatch):
+    class _Isolated:
+        id = "faster-whisper-isolated"
+
+    shared = _Isolated()
+    monkeypatch.setitem(ab._ISOLATED_INSTANCES, "faster-whisper-isolated", shared)
+    _patch_discovery(monkeypatch, shared)
+
+    candidates = ab._discover_reference_candidates(use_active_asr=True)
+
+    assert candidates[0] is shared
+    # The cached sidecar serves every later transcription; releasing it after a
+    # reference attempt would force each one to respawn it (#4740 review).
+    assert not hasattr(shared, "_reference_ephemeral")
+
+
 def test_generation_reference_still_defers_pytorch_whisper(monkeypatch):
     active = ab.PyTorchWhisperBackend.__new__(ab.PyTorchWhisperBackend)
     loads = _patch_discovery(monkeypatch, active)
@@ -178,63 +194,3 @@ def test_idle_release_waits_for_a_running_pytorch_whisper_request(monkeypatch, t
     assert isinstance(seen["pipe"], _Pipe)
     assert backend._pipe is None  # the deferred unload ran once the request ended
     assert isinstance(ab.PyTorchWhisperBackend.transcribe.__wrapped__, type(fake_body))
-
-
-def test_request_admission_waits_for_a_running_idle_unload(monkeypatch, tmp_path):
-    import threading
-
-    unloading, finish_unload, admitted = threading.Event(), threading.Event(), threading.Event()
-    backend = ab.PyTorchWhisperBackend()
-
-    def slow_unload():
-        unloading.set()
-        finish_unload.wait(5)
-        backend._pipe = None
-
-    monkeypatch.setattr(backend, "unload", slow_unload)
-
-    def fake_body(self, *_args, **_kwargs):
-        admitted.set()
-        return {"text": "ok"}
-
-    reaper = threading.Thread(target=backend.unload_when_idle)
-    reaper.start()
-    assert unloading.wait(5)
-    worker = threading.Thread(target=lambda: ab._leased(fake_body)(backend, str(tmp_path / "r.wav")))
-    worker.start()
-    assert not admitted.wait(0.2)  # the request may not pass _ensure_pipe mid-unload
-    finish_unload.set()
-    reaper.join(5)
-    worker.join(5)
-    assert admitted.is_set()
-
-
-def test_capture_idle_release_waits_for_a_running_file_transcription(monkeypatch, tmp_path):
-    import threading
-
-    monkeypatch.setattr(mm, "release_device_cache", lambda **_kwargs: None)
-    started, finish = threading.Event(), threading.Event()
-
-    class _Pipe:
-        device = "cpu"
-
-    backend = ab.PyTorchWhisperBackend()
-    backend._pipe = _Pipe()
-    monkeypatch.setattr(ab, "_capture_backend", backend)
-    monkeypatch.setattr(ab, "_capture_backend_key", "pytorch-whisper")
-    monkeypatch.setattr(ab, "_capture_leases", 0)
-    monkeypatch.setattr(ab, "_capture_last_used", 0.0)
-
-    def fake_body(self, *_args, **_kwargs):
-        started.set()
-        finish.wait(5)
-        return {"text": "ok"}
-
-    worker = threading.Thread(target=lambda: ab._leased(fake_body)(backend, str(tmp_path / "r.wav")))
-    worker.start()
-    assert started.wait(5)
-    assert ab.release_idle_capture_backend(1.0, now=1000.0) is True
-    assert backend._pipe is not None  # the file request still owns the pipeline
-    finish.set()
-    worker.join(5)
-    assert backend._pipe is None

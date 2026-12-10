@@ -24,8 +24,9 @@ concurrency:
 jobs:
   testflight:
     if: github.ref == 'refs/heads/main'
-    # App Store Connect only accepts builds from the current iOS SDK (Xcode 26+).
-    runs-on: macos-26
+    # App Store Connect requires the iOS 27 SDK (Xcode 27) from April 2027 (ITMS-90725).
+    # Keep in step with the mobile and mobile-release iOS jobs (tests/test_ios_testflight.py).
+    runs-on: xcode-27
     timeout-minutes: 60
     # Holds the App Store Connect secrets; restrict it to `main` in repository settings.
     environment: app-store-connect

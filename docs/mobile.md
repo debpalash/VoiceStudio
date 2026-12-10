@@ -407,8 +407,9 @@ Regular dispatches retain the `internal` default. Neither audience submits an
 App Store version for public sale. See Apple's
 [external testing and public-link instructions](https://developer.apple.com/help/app-store-connect/test-a-beta-version/invite-external-testers).
 
-The workflow builds on the `macos-26` runner because App Store Connect accepts
-only the current iOS SDK; the `mobile` and `mobile-release` iOS jobs use the same runner.
+The workflow builds on GitHub's `xcode-27` runner (Xcode 27, iOS 27 SDK) because
+App Store Connect requires the iOS 27 SDK for uploads from April 2027 (ITMS-90725);
+the `mobile` and `mobile-release` iOS jobs use the same runner.
 The app icon is `Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png`, a
 1024×1024 opaque PNG rendered from `mobile/ios/VoiceStudio/AppIcon.svg`.
 Generated `Brand.xcassets` supplies launch and Home artwork; it removes the former
