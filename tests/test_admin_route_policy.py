@@ -333,11 +333,27 @@ def test_sidecar_install_status_uses_method_aware_admin_guard():
     assert "require_admin" in dependencies
 
 
-def test_managed_sidecar_install_stays_desktop_only():
-    dependencies = _dependency_names(
-        _route_decorators(_tree("engines.py"), "install_sidecar_engine")
-    )
-    assert {"require_admin", "require_desktop"} <= dependencies
+# Every route that installs an engine from mutable upstream source, writes an
+# editable environment, or deletes one. The gate is a family property: the
+# sidecar install route had it while its four siblings did not, so the writing
+# of a new install/remove route must not be able to ship under-guarded.
+_DESKTOP_ONLY_ENGINE_MUTATIONS = [
+    ("engines.py", "install_sidecar_engine"),
+    ("engines.py", "uninstall_sidecar_engine"),
+    ("engines.py", "install_translation_engine"),
+    ("engines.py", "uninstall_translation_engine"),
+    ("engines.py", "install_argos_packs"),
+]
+
+
+@pytest.mark.parametrize("filename,function_name", _DESKTOP_ONLY_ENGINE_MUTATIONS)
+def test_engine_install_and_remove_stay_desktop_only(filename, function_name):
+    """An API key does not make a mutable-source supply chain safe to trigger
+    remotely, so each route that installs from, or deletes, an engine's own
+    environment keeps the loopback-only ``require_desktop`` gate."""
+    dependencies = _dependency_names(_route_decorators(_tree(filename), function_name))
+    assert {"require_admin", "require_desktop"} <= dependencies, function_name
+    assert "require_loopback" not in dependencies, function_name
 
 
 @pytest.mark.parametrize(
