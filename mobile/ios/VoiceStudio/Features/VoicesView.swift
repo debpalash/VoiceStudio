@@ -86,8 +86,8 @@ struct VoicesView: View {
         .task { await model.phone.refresh() }
         .refreshable { await model.phone.refresh(); if model.connection.client != nil { await model.perform { model.profiles = try await model.api().profiles() } } }
         .contentReportSheet($reporting)
-        .fullScreenCover(isPresented: $creating) { NavigationStack { CloneView() }.environment(model) }
-        .sheet(item: $renamed) { entry in
+        .vsFullScreenCover(isPresented: $creating) { NavigationStack { CloneView() }.environment(model) }
+        .vsSheet(item: $renamed) { entry in
             NavigationStack {
                 Page(backgroundRole: "surfaceOverlay") {
                     TextField(model.t("mobile.voices.name_label"),text: $name).accessibilityIdentifier("voices.rename.name")
@@ -100,7 +100,7 @@ struct VoicesView: View {
                     .toolbar { ToolbarItem(placement: .cancellationAction) { Button(model.t("common.cancel")) { renamed = nil } } }
             }.presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
         }
-        .sheet(item: $deleting) { entry in
+        .vsSheet(item: $deleting) { entry in
             DeleteConfirmation(title: model.t("mobile.voices.delete_confirm",["name": entry.name])) {
                 Task { await model.perform(onPhone: entry.phone != nil) {
                     player.clear()
