@@ -77,3 +77,14 @@ def test_mas_stages_frozen_executable_code_at_build_time_on_supported_macs():
     assert gguf["if"] == runtime["if"]
     assert "runtime_commit_sha" in gguf["run"]
     assert "scripts/build-omnivoice-tts.sh" in gguf["run"]
+
+
+def test_installed_files_stay_readable_by_every_user():
+    # Build 0.6.0 (8) failed App Store processing with ITMS-90255: the provisioning
+    # profile was written 0600 and embedded in the app with that mode.
+    steps = load_workflow()["jobs"]["package"]["steps"]
+    prepare = next(step for step in steps if step.get("name") == "Prepare App Store signing inputs")
+    assert 'chmod 644 "$PROFILE_PATH"' in prepare["run"]
+    assert "chmod 600" not in prepare["run"]
+    verify = next(step for step in steps if step.get("name") == "Verify Apple Distribution signatures and sandbox")
+    assert '! -perm -o+r' in verify["run"]
