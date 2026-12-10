@@ -443,7 +443,7 @@ iOS / iPadOS 17+ · Попередній перегляд · На пристро
 
 Завантажте IPA та дотримуйтесь інструкцій щодо підписання та стороннього завантаження.
 
-[Завантажити](https://github.com/debpalash/VoiceStudio/releases/latest) · [Посібник](../../docs/mobile.md#install)
+[App Store](https://apps.apple.com/app/id6825961700) · [Завантажити](https://github.com/debpalash/VoiceStudio/releases/latest) · [Посібник](../../docs/mobile.md#install)
 
 </blockquote>
 
