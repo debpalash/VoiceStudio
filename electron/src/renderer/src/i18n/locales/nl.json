@@ -2842,6 +2842,10 @@
     "auto_enable_lan": "Delen via lokaal netwerk starten bij opstarten",
     "auto_enable_lan_desc": "Start delen via het lokale netwerk automatisch wanneer VoiceStudio opent (elke keer wordt een nieuwe pincode gemaakt).",
     "auto_enable_tailscale": "Tailscale serve starten bij opstarten",
+    "offer_mcp_lan": "MCP aanbieden via lokaal delen",
+    "offer_mcp_lan_desc": "Geef MCP-clients toegang via de met een pincode beveiligde LAN-share.",
+    "offer_mcp_tailscale": "MCP aanbieden via Tailscale",
+    "offer_mcp_tailscale_desc": "Geef MCP-clients toegang via privé-Tailscale Serve. MCP heeft geen eigen authenticatie.",
     "auto_enable_tailscale_desc": "Start Tailscale serve automatisch wanneer VoiceStudio opent als Tailscale actief is."
   },
   "convert": {

@@ -2842,6 +2842,10 @@
     "auto_enable_lan": "Açılışta yerel ağ paylaşımını başlat",
     "auto_enable_lan_desc": "VoiceStudio açıldığında yerel ağ paylaşımını otomatik başlatır (her açılışta yeni bir PIN oluşturulur).",
     "auto_enable_tailscale": "Açılışta Tailscale serve'ü başlat",
+    "offer_mcp_lan": "Yerel ağ paylaşımı üzerinden MCP sun",
+    "offer_mcp_lan_desc": "MCP istemcilerinin PIN korumalı paylaşıma bağlanmasına izin ver.",
+    "offer_mcp_tailscale": "Tailscale üzerinden MCP sun",
+    "offer_mcp_tailscale_desc": "MCP istemcilerinin özel Tailscale Serve üzerinden bağlanmasına izin ver. MCP'nin kendi kimlik doğrulaması yoktur.",
     "auto_enable_tailscale_desc": "Tailscale çalışıyorsa VoiceStudio açıldığında Tailscale serve'ü otomatik başlatır."
   },
   "convert": {

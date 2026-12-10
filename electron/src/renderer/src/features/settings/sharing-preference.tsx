@@ -7,13 +7,10 @@ import { Switch } from '@/components/ui/switch';
 import { apiJson } from '@/lib/api/client';
 import { SettingsRow } from './settings-layout';
 
-interface SharingAutoEnable {
+interface SharingOptions {
   lan_share: boolean;
   tailscale_serve: boolean;
 }
-
-const KEY = ['sharing-auto-enable'];
-const PATH = '/system/sharing/auto-enable';
 
 const ROWS = {
   lan: {
@@ -21,26 +18,40 @@ const ROWS = {
     id: 'sharing-lan-auto-enable',
     title: 'sharing.auto_enable_lan',
     description: 'sharing.auto_enable_lan_desc',
+    mcpTitle: 'sharing.offer_mcp_lan',
+    mcpDescription: 'sharing.offer_mcp_lan_desc',
   },
   tailscale: {
     field: 'tailscale_serve',
     id: 'sharing-tailscale-auto-enable',
     title: 'sharing.auto_enable_tailscale',
     description: 'sharing.auto_enable_tailscale_desc',
+    mcpTitle: 'sharing.offer_mcp_tailscale',
+    mcpDescription: 'sharing.offer_mcp_tailscale_desc',
   },
 } as const;
 
-/**
- * A saved choice to start a share when VoiceStudio launches. A choice that
- * could not be read says so with a retry, never showing itself as off.
- */
-export function SharingAutoEnableRow({ kind }: { kind: keyof typeof ROWS }) {
+export function SharingPreferences({ kind }: { kind: keyof typeof ROWS }) {
+  return (
+    <>
+      <SharingPreferenceRow kind={kind} mcp={false} />
+      <SharingPreferenceRow kind={kind} mcp />
+    </>
+  );
+}
+
+function SharingPreferenceRow({ kind, mcp }: { kind: keyof typeof ROWS; mcp: boolean }) {
   const { t } = useTranslation();
   const client = useQueryClient();
   const row = ROWS[kind];
+  const path = mcp ? '/system/sharing/mcp' : '/system/sharing/auto-enable';
+  const key = [path];
+  const id = mcp ? `sharing-${kind}-mcp` : row.id;
+  const title = t(mcp ? row.mcpTitle : row.title);
+  const description = t(mcp ? row.mcpDescription : row.description);
   const saved = useQuery({
-    queryKey: KEY,
-    queryFn: ({ signal }) => apiJson<SharingAutoEnable>(PATH, { signal }),
+    queryKey: key,
+    queryFn: ({ signal }) => apiJson<SharingOptions>(path, { signal }),
   });
   const [busy, setBusy] = useState(false);
 
@@ -48,14 +59,14 @@ export function SharingAutoEnableRow({ kind }: { kind: keyof typeof ROWS }) {
     if (busy) return;
     setBusy(true);
     try {
-      const updated = await apiJson<SharingAutoEnable>(PATH, {
+      const updated = await apiJson<SharingOptions>(path, {
         method: 'PUT',
         body: JSON.stringify({ [row.field]: on }),
       });
       // A read still in flight predates this save; it must not overwrite it.
-      await client.cancelQueries({ queryKey: KEY });
+      await client.cancelQueries({ queryKey: key });
       // Only this row's field: the other row may have saved since this reply was made.
-      client.setQueryData<SharingAutoEnable>(KEY, (current) => ({
+      client.setQueryData<SharingOptions>(key, (current) => ({
         ...(current ?? updated),
         [row.field]: updated[row.field],
       }));
@@ -66,12 +77,12 @@ export function SharingAutoEnableRow({ kind }: { kind: keyof typeof ROWS }) {
     }
   };
 
-  const descriptionId = `${row.id}-desc`;
+  const descriptionId = `${id}-desc`;
   return (
     <SettingsRow
-      id={row.id}
-      title={t(row.title)}
-      description={<span id={descriptionId}>{t(row.description)}</span>}
+      id={id}
+      title={title}
+      description={<span id={descriptionId}>{description}</span>}
     >
       {saved.isError ? (
         <span className="flex items-center gap-2 text-xs text-destructive">
@@ -82,7 +93,7 @@ export function SharingAutoEnableRow({ kind }: { kind: keyof typeof ROWS }) {
         </span>
       ) : (
         <Switch
-          aria-label={t(row.title)}
+          aria-label={title}
           aria-describedby={descriptionId}
           checked={Boolean(saved.data?.[row.field])}
           disabled={!saved.data || busy}

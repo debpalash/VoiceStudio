@@ -2842,6 +2842,10 @@
     "auto_enable_lan": "Lokale Netzwerkfreigabe beim Start aktivieren",
     "auto_enable_lan_desc": "Lokale Netzwerkfreigabe beim Start von VoiceStudio automatisch starten (bei jedem Start wird eine neue PIN erzeugt).",
     "auto_enable_tailscale": "Tailscale serve beim Start aktivieren",
+    "offer_mcp_lan": "MCP über die LAN-Freigabe anbieten",
+    "offer_mcp_lan_desc": "MCP-Clients können die Freigabe mit der Zugangs-PIN nutzen.",
+    "offer_mcp_tailscale": "MCP über Tailscale anbieten",
+    "offer_mcp_tailscale_desc": "MCP-Clients können sich über den privaten Tailscale Serve verbinden. MCP hat keine eigene Anmeldung.",
     "auto_enable_tailscale_desc": "Tailscale serve beim Start von VoiceStudio automatisch starten, wenn Tailscale läuft."
   },
   "convert": {

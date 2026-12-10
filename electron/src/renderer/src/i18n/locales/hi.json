@@ -2842,6 +2842,10 @@
     "auto_enable_lan": "शुरू होने पर लोकल नेटवर्क शेयरिंग चालू करें",
     "auto_enable_lan_desc": "VoiceStudio खुलने पर लोकल नेटवर्क शेयरिंग अपने-आप शुरू करें (हर बार नया PIN बनता है)।",
     "auto_enable_tailscale": "शुरू होने पर Tailscale serve चालू करें",
+    "offer_mcp_lan": "स्थानीय नेटवर्क साझाकरण पर MCP उपलब्ध कराएँ",
+    "offer_mcp_lan_desc": "MCP क्लाइंट को पिन-सुरक्षित स्थानीय नेटवर्क साझाकरण से जुड़ने दें।",
+    "offer_mcp_tailscale": "Tailscale पर MCP उपलब्ध कराएँ",
+    "offer_mcp_tailscale_desc": "MCP क्लाइंट को निजी Tailscale Serve से जुड़ने दें। MCP का अपना प्रमाणीकरण नहीं है।",
     "auto_enable_tailscale_desc": "Tailscale चल रहा हो तो VoiceStudio खुलने पर Tailscale serve अपने-आप शुरू करें।"
   },
   "convert": {

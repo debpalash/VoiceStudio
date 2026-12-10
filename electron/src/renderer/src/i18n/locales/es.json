@@ -2844,6 +2844,10 @@
     "auto_enable_lan": "Compartir en la red local al iniciar",
     "auto_enable_lan_desc": "Inicia el uso compartido en la red local automáticamente al abrir VoiceStudio (se genera un PIN nuevo en cada inicio).",
     "auto_enable_tailscale": "Iniciar Tailscale serve al iniciar",
+    "offer_mcp_lan": "Ofrecer MCP en la red local",
+    "offer_mcp_lan_desc": "Permite que los clientes MCP usen el acceso compartido con PIN.",
+    "offer_mcp_tailscale": "Ofrecer MCP mediante Tailscale",
+    "offer_mcp_tailscale_desc": "Permite la conexión mediante Tailscale Serve privado. MCP no tiene autenticación propia.",
     "auto_enable_tailscale_desc": "Inicia Tailscale serve automáticamente al abrir VoiceStudio si Tailscale está en ejecución."
   },
   "convert": {

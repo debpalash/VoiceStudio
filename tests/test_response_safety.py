@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import logging
+import subprocess
 
 _PRIVATE = (
     "Traceback (most recent call last):\n"
@@ -176,17 +177,19 @@ def test_engine_health_log_distinguishes_not_available_from_a_raised_probe(
 def test_tailscale_enable_failure_keeps_service_output_private(monkeypatch, caplog):
     import asyncio
 
+    from fastapi import Request
+
     from api.routers import system
 
     private = f"{_PRIVATE}\nTOKEN=private-value"
     monkeypatch.setattr(
         system._tailscale,
         "serve_enable",
-        lambda: {"ok": False, "error": private},
+        lambda *, app: {"ok": False, "error": private},
     )
 
     with caplog.at_level(logging.ERROR):
-        result = asyncio.run(system.tailscale_enable())
+        result = asyncio.run(system.tailscale_enable(Request({"type": "http", "app": None})))
 
     assert result == {
         "ok": False,
@@ -205,7 +208,7 @@ def test_tailscale_command_exception_stays_in_local_log(monkeypatch, caplog):
     def fail_run(*_args, **_kwargs):
         raise RuntimeError(private)
 
-    monkeypatch.setattr(tailscale.subprocess, "run", fail_run)
+    monkeypatch.setattr(subprocess, "run", fail_run)
     with caplog.at_level(logging.ERROR, logger="omnivoice.tailscale"):
         result = tailscale._run(["tailscale", "serve"])
 
@@ -225,7 +228,7 @@ def test_tailscale_nonzero_output_stays_in_local_log(monkeypatch, caplog):
 
     private = f"{_PRIVATE}\nTOKEN=private-value"
     monkeypatch.setattr(
-        tailscale.subprocess,
+        subprocess,
         "run",
         lambda *_args, **_kwargs: SimpleNamespace(
             returncode=1,

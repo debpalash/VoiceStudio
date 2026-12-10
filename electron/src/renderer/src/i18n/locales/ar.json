@@ -2898,6 +2898,10 @@
     "auto_enable_lan": "بدء مشاركة الشبكة المحلية عند التشغيل",
     "auto_enable_lan_desc": "بدء مشاركة الشبكة المحلية تلقائيًا عند فتح VoiceStudio (يُنشأ رمز PIN جديد في كل تشغيل).",
     "auto_enable_tailscale": "بدء Tailscale serve عند التشغيل",
+    "offer_mcp_lan": "إتاحة MCP عبر مشاركة الشبكة المحلية",
+    "offer_mcp_lan_desc": "يسمح لعملاء MCP بالاتصال عبر المشاركة باستخدام رمز PIN.",
+    "offer_mcp_tailscale": "إتاحة MCP عبر Tailscale",
+    "offer_mcp_tailscale_desc": "يسمح لعملاء MCP بالاتصال عبر Tailscale Serve الخاص. لا يتطلب MCP مصادقة خاصة به.",
     "auto_enable_tailscale_desc": "بدء Tailscale serve تلقائيًا عند فتح VoiceStudio إذا كان Tailscale يعمل."
   },
   "convert": {

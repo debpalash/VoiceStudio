@@ -4889,6 +4889,34 @@
     "title": "SfxRequest",
     "type": "object"
    },
+   "SharingMcpBody": {
+    "properties": {
+     "lan_share": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Lan Share"
+     },
+     "tailscale_serve": {
+      "anyOf": [
+       {
+        "type": "boolean"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Tailscale Serve"
+     }
+    },
+    "title": "SharingMcpBody",
+    "type": "object"
+   },
    "SoundGenerationRequest": {
     "additionalProperties": true,
     "description": "``prompt_influence``, ``loop`` and ``model_id`` have no equivalent in\nthe app's sound-effect engine and are accepted without effect.",
@@ -23481,6 +23509,58 @@
      }
     },
     "summary": "Set Sharing Auto Enable"
+   }
+  },
+  "/system/sharing/mcp": {
+   "get": {
+    "description": "Return whether MCP is offered through each share.",
+    "operationId": "get_sharing_mcp_system_sharing_mcp_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Sharing Mcp"
+   },
+   "put": {
+    "description": "Save MCP sharing preferences and apply them to active shares.",
+    "operationId": "set_sharing_mcp_system_sharing_mcp_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/SharingMcpBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Set Sharing Mcp"
    }
   },
   "/system/tailscale/disable": {

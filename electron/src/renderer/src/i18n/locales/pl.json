@@ -2870,6 +2870,10 @@
     "auto_enable_lan": "Uruchamiaj udostępnianie w sieci lokalnej przy starcie",
     "auto_enable_lan_desc": "Automatycznie uruchamiaj udostępnianie w sieci lokalnej po otwarciu VoiceStudio (przy każdym uruchomieniu tworzony jest nowy PIN).",
     "auto_enable_tailscale": "Uruchamiaj Tailscale serve przy starcie",
+    "offer_mcp_lan": "Udostępniaj MCP w sieci lokalnej",
+    "offer_mcp_lan_desc": "Zezwól klientom MCP na połączenie przez udział chroniony kodem PIN.",
+    "offer_mcp_tailscale": "Udostępniaj MCP przez Tailscale",
+    "offer_mcp_tailscale_desc": "Zezwól klientom MCP na połączenie przez prywatny Tailscale Serve. MCP nie ma własnego uwierzytelniania.",
     "auto_enable_tailscale_desc": "Automatycznie uruchamiaj Tailscale serve po otwarciu VoiceStudio, jeśli Tailscale działa."
   },
   "convert": {

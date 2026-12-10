@@ -2842,6 +2842,10 @@
     "auto_enable_lan": "เริ่มแชร์ผ่านเครือข่ายท้องถิ่นเมื่อเปิดแอป",
     "auto_enable_lan_desc": "เริ่มแชร์ผ่านเครือข่ายท้องถิ่นโดยอัตโนมัติเมื่อเปิด VoiceStudio (สร้าง PIN ใหม่ทุกครั้งที่เปิด)",
     "auto_enable_tailscale": "เริ่ม Tailscale serve เมื่อเปิดแอป",
+    "offer_mcp_lan": "เปิดให้ใช้ MCP ผ่านการแชร์เครือข่ายภายใน",
+    "offer_mcp_lan_desc": "อนุญาตให้ไคลเอนต์ MCP เชื่อมต่อผ่านการแชร์ที่ป้องกันด้วย PIN",
+    "offer_mcp_tailscale": "เปิดให้ใช้ MCP ผ่าน Tailscale",
+    "offer_mcp_tailscale_desc": "อนุญาตให้ไคลเอนต์ MCP เชื่อมต่อผ่าน Tailscale Serve แบบส่วนตัว โดย MCP ไม่มีระบบยืนยันตัวตนในตัว",
     "auto_enable_tailscale_desc": "เริ่ม Tailscale serve โดยอัตโนมัติเมื่อเปิด VoiceStudio หาก Tailscale กำลังทำงาน"
   },
   "convert": {

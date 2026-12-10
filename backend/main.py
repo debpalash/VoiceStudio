@@ -998,7 +998,7 @@ def _disarm_startup_watchdog() -> None:
 
 async def _auto_enable_sharing(app: FastAPI) -> None:
     """Best-effort auto-enable LAN sharing / Tailscale serve from prefs.json."""
-    from services import tailscale as _tailscale
+    from services import mcp_sharing, tailscale as _tailscale
 
     # Taken before any await: a Stop pressed from here on keeps Tailscale off.
     tailscale_stops = _tailscale.stop_count()
@@ -1023,7 +1023,7 @@ async def _auto_enable_sharing(app: FastAPI) -> None:
     if prefs.get("auto_enable_tailscale_serve") is True:
         try:
             result = await asyncio.to_thread(
-                functools.partial(_tailscale.serve_enable, unless_stopped_after=tailscale_stops)
+                _tailscale.serve_enable, app=app, unless_stopped_after=tailscale_stops,
             )
             if result.get("ok"):
                 logger.info("Auto-enabled Tailscale serve: %s", result.get("url"))
@@ -1034,6 +1034,13 @@ async def _auto_enable_sharing(app: FastAPI) -> None:
                 )
         except Exception:
             logger.exception("Auto-enable Tailscale serve failed (non-fatal).")
+    elif prefs.get(mcp_sharing.TAILSCALE_PREF) is True:
+        try:
+            await asyncio.to_thread(
+                _tailscale.restore_mcp_offer, app, unless_stopped_after=tailscale_stops,
+            )
+        except Exception:
+            logger.exception("Could not restore MCP over Tailscale")
 
 
 async def _deferred_startup(app: FastAPI) -> None:

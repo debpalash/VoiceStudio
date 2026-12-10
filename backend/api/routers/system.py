@@ -15,6 +15,7 @@ from core.upload_copy import copy_upload
 from core.prefs import delete as prefs_delete, set_ as prefs_set
 from services import network_share
 from services import tailscale as _tailscale
+from api.routers import sharing_mcp
 from api.schemas import SysinfoResponse, SystemInfoResponse, ModelStatusResponse
 from api.dependencies import (
     is_loopback,
@@ -49,6 +50,7 @@ from services.ffmpeg_utils import find_ffmpeg, run_ffmpeg
 # /system/info, /system/logs, /system/logs/tauri, /system/logs/stream.
 # Native Tauri/dev callers remain loopback and need no credential.
 router = APIRouter(dependencies=[Depends(require_admin)])
+router.include_router(sharing_mcp.router)
 logger = logging.getLogger("omnivoice.api")
 
 def _probe_accelerators(torch_module, cpu_pinned: bool) -> tuple[bool, bool, bool, bool]:
@@ -1698,8 +1700,8 @@ async def tailscale_status():
 
 
 @router.post("/system/tailscale/enable")
-async def tailscale_enable():
-    result = await asyncio.to_thread(_tailscale.serve_enable)
+async def tailscale_enable(request: Request):
+    result = await asyncio.to_thread(_tailscale.serve_enable, app=request.app)
     if result.get("ok"):
         return result
     error = public_failure(
@@ -1712,8 +1714,8 @@ async def tailscale_enable():
 
 
 @router.post("/system/tailscale/disable")
-async def tailscale_disable():
-    return await asyncio.to_thread(_tailscale.serve_disable)
+async def tailscale_disable(request: Request):
+    return await asyncio.to_thread(_tailscale.serve_disable, app=request.app)
 
 
 AUTO_ENABLE_LAN_PREF = "auto_enable_lan_share"

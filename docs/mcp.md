@@ -162,13 +162,23 @@ To bind this agent to a specific voice, send an
 `X-OmniVoice-Client-Id` header (e.g. `claude-code`). See
 [per-agent voices](#per-agent-voices).
 
-**Agents on another machine:** turn on **Settings → Sharing → Local network**.
-Use the displayed LAN address and share port with `/mcp/`, and send the shown
-access PIN as `X-OmniVoice-Pin`. Use the following HTTP example **only on a
-trusted LAN**: HTTP sends the PIN and MCP traffic without encryption, so a
-network observer could capture and reuse the PIN. On an untrusted or shared
-network, use an encrypted tunnel or HTTPS (for example, Tailscale Serve or a
-TLS reverse proxy) instead.
+**Agents on another machine:** use **Settings → Sharing → Tailscale** and
+turn on **Offer MCP over Tailscale** (off by default). Enable Tailscale Serve,
+then append `/mcp/` to the displayed URL, for example
+`https://example.ts.net/mcp/`. VoiceStudio admits the node's MagicDNS name
+while Serve is running and removes its automatic entries when you stop
+Serve or turn off the MCP switch. Enable HTTPS Certificates in Tailscale
+for an HTTPS URL.
+
+The MCP transport has no authentication of its own. Use tailnet-only
+**Tailscale Serve over HTTPS** and restrict tailnet access to trusted clients.
+Never publish `/mcp/` through **Tailscale Funnel** or on the public internet.
+
+**On a trusted LAN:** turn on **Settings → Sharing → Local network** and
+leave **Offer MCP over LAN share** on (the default, preserving existing
+LAN MCP access). Use the displayed LAN address and share port with `/mcp/`,
+and send the shown access PIN as `X-OmniVoice-Pin`. LAN share uses HTTP, so a
+network observer could capture and reuse the PIN.
 
 A reverse proxy must enforce its own authentication: loopback requests with an
 accepted Host bypass the sharing PIN gate, so forwarding `/mcp/` through a
@@ -177,15 +187,15 @@ encrypts the connection but does not replace that proxy-side authentication.
 
 ```toml
 [mcp_servers.voicestudio]
-url = "http://192.168.1.50:3901/mcp/"
+url = "http://192.0.2.42:3901/mcp/"
 http_headers = { "X-OmniVoice-Pin" = "123456", "X-OmniVoice-Client-Id" = "codex-cli" }
 ```
 
-VoiceStudio admits its current LAN addresses to the MCP DNS-rebinding guard
-only while PIN-gated sharing is enabled, and removes them when sharing stops.
-Overlapping enable/disable requests are serialized so a listener or temporary
-MCP allowlist cannot be left behind by competing lifecycle changes.
-The same PIN protects both ordinary API requests and MCP sessions.
+Turn off **Offer MCP over LAN share** to remove the automatic LAN MCP
+entries while keeping the PIN-gated web UI available. Stopping LAN sharing
+also removes its automatic entries. The same PIN protects ordinary LAN API
+requests and LAN MCP sessions. Both switches leave entries you configured
+with `OMNIVOICE_MCP_ALLOWED_HOSTS` in place.
 
 The PIN grants consumption access, including clone and design profile creation,
 as ordinary API clients can do. Editing, deleting or importing saved content

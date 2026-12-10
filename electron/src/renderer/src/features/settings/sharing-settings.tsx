@@ -19,7 +19,7 @@ import { Button } from '@/components/ui/button';
 import { getBridge } from '@/components/bridge';
 import { apiJson, describeError } from '@/lib/api/client';
 import { SettingsRow, SettingsSection } from './settings-layout';
-import { SharingAutoEnableRow } from './sharing-auto-enable';
+import { SharingPreferences } from './sharing-preference';
 import { McpBindingsSettings } from './mcp-bindings-settings';
 import { RemoteBackendSettings } from './remote-backend-settings';
 import { SharingPorts } from './sharing-ports';
@@ -374,7 +374,7 @@ export function SharingSettings() {
             {networkError || t('common.error')}
           </p>
         )}
-        <SharingAutoEnableRow kind="lan" />
+        <SharingPreferences kind="lan" />
       </SettingsSection>
 
       <SharingPorts sharing={Boolean(state?.enabled)} />
@@ -454,7 +454,7 @@ export function SharingSettings() {
             {tailscaleError || t('common.error')}
           </p>
         )}
-        {tailscale.data?.installed && <SharingAutoEnableRow kind="tailscale" />}
+        {tailscale.data?.installed && <SharingPreferences kind="tailscale" />}
       </SettingsSection>
       <RemoteBackendSettings />
       <McpBindingsSettings />

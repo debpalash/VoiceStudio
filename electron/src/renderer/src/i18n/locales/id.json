@@ -2842,6 +2842,10 @@
     "auto_enable_lan": "Mulai berbagi jaringan lokal saat dibuka",
     "auto_enable_lan_desc": "Mulai berbagi jaringan lokal secara otomatis saat VoiceStudio dibuka (PIN baru dibuat setiap kali dibuka).",
     "auto_enable_tailscale": "Mulai Tailscale serve saat dibuka",
+    "offer_mcp_lan": "Sediakan MCP melalui berbagi jaringan lokal",
+    "offer_mcp_lan_desc": "Izinkan klien MCP terhubung melalui berbagi jaringan yang dilindungi PIN.",
+    "offer_mcp_tailscale": "Sediakan MCP melalui Tailscale",
+    "offer_mcp_tailscale_desc": "Izinkan klien MCP terhubung melalui Tailscale Serve privat. MCP tidak memiliki autentikasi sendiri.",
     "auto_enable_tailscale_desc": "Mulai Tailscale serve secara otomatis saat VoiceStudio dibuka jika Tailscale sedang berjalan."
   },
   "convert": {

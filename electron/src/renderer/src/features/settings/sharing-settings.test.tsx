@@ -44,6 +44,7 @@ function renderSettings(
     lan_addresses: string[];
   } = { enabled: false, share_port: null, pin: null, lan_addresses: [] };
   let autoEnableState = { lan_share: false, tailscale_serve: false };
+  let mcpState = { lan_share: true, tailscale_serve: false };
   let autoEnableFailures = overrides.autoEnableFailures ?? 0;
   let reads = 0;
   let saves = 0;
@@ -59,6 +60,12 @@ function renderSettings(
     if (path === '/system/network/check') return Promise.resolve(overrides.check ?? {});
     if (path === '/system/tailscale/status') {
       return Promise.resolve(overrides.tailscale ?? { installed: false, running: false });
+    }
+    if (path === '/system/sharing/mcp') {
+      if (init?.method === 'PUT') {
+        mcpState = { ...mcpState, ...JSON.parse(String(init.body)) };
+      }
+      return Promise.resolve(mcpState);
     }
     if (path === '/system/sharing/auto-enable') {
       if (!init?.method && ++reads === 2 && overrides.slowRead) {
@@ -109,6 +116,28 @@ function renderSettings(
     </QueryClientProvider>,
   );
 }
+
+it('saves MCP access for each share independently of the startup choices', async () => {
+  renderSettings({ tailscale: { installed: true, running: true } });
+  const lan = screen.getByRole('switch', { name: 'sharing.offer_mcp_lan' });
+  const tailscale = await screen.findByRole('switch', { name: 'sharing.offer_mcp_tailscale' });
+  await waitFor(() => expect(lan).toBeChecked());
+  expect(tailscale).not.toBeChecked();
+  fireEvent.click(lan);
+  fireEvent.click(tailscale);
+  await waitFor(() => expect(lan).not.toBeChecked());
+  await waitFor(() => expect(tailscale).toBeChecked());
+  expect(mock.api).toHaveBeenCalledWith('/system/sharing/mcp', {
+    method: 'PUT',
+    body: JSON.stringify({ lan_share: false }),
+  });
+  expect(mock.api).toHaveBeenCalledWith('/system/sharing/mcp', {
+    method: 'PUT',
+    body: JSON.stringify({ tailscale_serve: true }),
+  });
+  expect(screen.getByRole('switch', { name: 'sharing.auto_enable_lan' })).not.toBeChecked();
+  expect(screen.getByRole('switch', { name: 'sharing.auto_enable_tailscale' })).not.toBeChecked();
+});
 
 it('confirms LAN exposure, shows its PIN/QR, and stops the listener', async () => {
   renderSettings();

@@ -2842,6 +2842,10 @@
     "auto_enable_lan": "Bật chia sẻ mạng cục bộ khi khởi động",
     "auto_enable_lan_desc": "Tự động bật chia sẻ mạng cục bộ khi mở VoiceStudio (mỗi lần mở sẽ tạo mã PIN mới).",
     "auto_enable_tailscale": "Bật Tailscale serve khi khởi động",
+    "offer_mcp_lan": "Cung cấp MCP qua chia sẻ mạng nội bộ",
+    "offer_mcp_lan_desc": "Cho phép ứng dụng khách MCP kết nối qua chia sẻ có mã PIN bảo vệ.",
+    "offer_mcp_tailscale": "Cung cấp MCP qua Tailscale",
+    "offer_mcp_tailscale_desc": "Cho phép ứng dụng khách MCP kết nối qua Tailscale Serve riêng tư. MCP không có cơ chế xác thực riêng.",
     "auto_enable_tailscale_desc": "Tự động bật Tailscale serve khi mở VoiceStudio nếu Tailscale đang chạy."
   },
   "convert": {

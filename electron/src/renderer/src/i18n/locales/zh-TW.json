@@ -2842,6 +2842,10 @@
     "auto_enable_lan": "啟動時開啟區域網路分享",
     "auto_enable_lan_desc": "VoiceStudio 啟動時自動開啟區域網路分享（每次啟動都會產生新的 PIN）。",
     "auto_enable_tailscale": "啟動時開啟 Tailscale serve",
+    "offer_mcp_lan": "透過區域網路分享提供 MCP",
+    "offer_mcp_lan_desc": "允許 MCP 用戶端透過受 PIN 保護的區域網路分享連線。",
+    "offer_mcp_tailscale": "透過 Tailscale 提供 MCP",
+    "offer_mcp_tailscale_desc": "允許 MCP 用戶端透過私有的 Tailscale Serve 連線。MCP 本身沒有身分驗證。",
     "auto_enable_tailscale_desc": "如果 Tailscale 正在執行，VoiceStudio 啟動時自動開啟 Tailscale serve。"
   },
   "convert": {

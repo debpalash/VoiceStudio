@@ -2842,6 +2842,10 @@
     "auto_enable_lan": "Starta delning i lokalt nätverk vid start",
     "auto_enable_lan_desc": "Starta delning i lokalt nätverk automatiskt när VoiceStudio öppnas (en ny PIN-kod skapas vid varje start).",
     "auto_enable_tailscale": "Starta Tailscale serve vid start",
+    "offer_mcp_lan": "Erbjud MCP via lokal nätverksdelning",
+    "offer_mcp_lan_desc": "Låt MCP-klienter ansluta via den PIN-skyddade delningen.",
+    "offer_mcp_tailscale": "Erbjud MCP via Tailscale",
+    "offer_mcp_tailscale_desc": "Låt MCP-klienter ansluta via privat Tailscale Serve. MCP har ingen egen autentisering.",
     "auto_enable_tailscale_desc": "Starta Tailscale serve automatiskt när VoiceStudio öppnas om Tailscale körs."
   },
   "convert": {

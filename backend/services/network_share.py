@@ -18,6 +18,8 @@ import psutil
 import uvicorn
 
 from core.app_config import DEFAULT_BACKEND_PORT, DEFAULT_WEB_PORT
+from core import prefs
+from services import mcp_sharing
 
 logger = logging.getLogger("omnivoice.network_share")
 
@@ -126,8 +128,6 @@ class _ShareRuntime:
     state: ShareState = field(default_factory=ShareState)
     server: Optional["uvicorn.Server"] = None
     task: Optional["asyncio.Task"] = None
-    mcp_allowed_hosts: list[str] = field(default_factory=list)
-    mcp_allowed_origins: list[str] = field(default_factory=list)
     lifecycle_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 
 
@@ -136,36 +136,16 @@ _runtime = _ShareRuntime()
 
 def _set_mcp_lan_hosts(app, addresses: list[str], *, enabled: bool) -> None:
     """Open MCP's DNS-rebinding allowlist only while PIN-gated sharing runs."""
-    security = getattr(app.state, "mcp_transport_security", None)
-    if security is None:
-        if not enabled:
-            _runtime.mcp_allowed_hosts = []
-            _runtime.mcp_allowed_origins = []
-        return
-    if enabled:
-        hosts = [f"{address}:*" for address in addresses]
-        added_hosts = []
-        added_origins = []
-        for host in hosts:
-            if host not in security.allowed_hosts:
-                security.allowed_hosts.append(host)
-                added_hosts.append(host)
-            for scheme in ("http", "https"):
-                origin = f"{scheme}://{host}"
-                if origin not in security.allowed_origins:
-                    security.allowed_origins.append(origin)
-                    added_origins.append(origin)
-        _runtime.mcp_allowed_hosts = added_hosts
-        _runtime.mcp_allowed_origins = added_origins
-        return
-    for host in _runtime.mcp_allowed_hosts:
-        while host in security.allowed_hosts:
-            security.allowed_hosts.remove(host)
-    for origin in _runtime.mcp_allowed_origins:
-        while origin in security.allowed_origins:
-            security.allowed_origins.remove(origin)
-    _runtime.mcp_allowed_hosts = []
-    _runtime.mcp_allowed_origins = []
+    hosts = [f"{address}:*" for address in addresses] if enabled and mcp_sharing.lan_enabled() else []
+    origins = [f"{scheme}://{host}" for host in hosts for scheme in ("http", "https")]
+    mcp_sharing.update_allowlist(app, "lan", hosts, origins)
+
+
+async def set_mcp_offer(app, enabled: bool) -> None:
+    async with _runtime.lifecycle_lock:
+        prefs.set_(mcp_sharing.LAN_PREF, enabled)
+        state = _runtime.state
+        _set_mcp_lan_hosts(app, state.lan_addresses, enabled=state.enabled)
 
 
 # Adapters that exist only on this machine (container bridges, VM host-only
@@ -325,7 +305,6 @@ async def self_check(app) -> dict:
     if current != state.lan_addresses:
         async with _runtime.lifecycle_lock:
             if _runtime.state.enabled and _runtime.state is state:
-                _set_mcp_lan_hosts(app, [], enabled=False)
                 state.lan_addresses = current
                 _set_mcp_lan_hosts(app, current, enabled=True)
     port = state.share_port

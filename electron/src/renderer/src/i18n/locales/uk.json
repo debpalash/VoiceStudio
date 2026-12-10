@@ -2870,6 +2870,10 @@
     "auto_enable_lan": "Вмикати доступ через локальну мережу під час запуску",
     "auto_enable_lan_desc": "Автоматично вмикати доступ через локальну мережу під час запуску VoiceStudio (щоразу створюється новий PIN-код).",
     "auto_enable_tailscale": "Запускати Tailscale serve під час запуску",
+    "offer_mcp_lan": "Дозволити MCP у локальній мережі",
+    "offer_mcp_lan_desc": "Клієнти MCP можуть підключатися через спільний доступ, захищений PIN-кодом.",
+    "offer_mcp_tailscale": "Дозволити MCP через Tailscale",
+    "offer_mcp_tailscale_desc": "Клієнти MCP можуть підключатися через приватний Tailscale Serve. MCP не має власної автентифікації.",
     "auto_enable_tailscale_desc": "Автоматично запускати Tailscale serve під час запуску VoiceStudio, якщо Tailscale працює."
   },
   "convert": {

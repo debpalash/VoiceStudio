@@ -2930,6 +2930,10 @@
     "auto_enable_lan": "Start Local network sharing on launch",
     "auto_enable_lan_desc": "Start Local network sharing automatically when VoiceStudio launches (generates a new PIN each launch).",
     "auto_enable_tailscale": "Start Tailscale serve on launch",
+    "offer_mcp_lan": "Offer MCP over LAN share",
+    "offer_mcp_lan_desc": "Allow MCP clients to connect through the PIN-protected LAN share.",
+    "offer_mcp_tailscale": "Offer MCP over Tailscale",
+    "offer_mcp_tailscale_desc": "Allow MCP clients to connect through private Tailscale Serve. MCP has no authentication of its own.",
     "auto_enable_tailscale_desc": "Start Tailscale serve automatically when VoiceStudio launches if Tailscale is running."
   },
   "convert": {

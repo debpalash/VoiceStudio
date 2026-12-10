@@ -2842,6 +2842,10 @@
     "auto_enable_lan": "起動時にローカルネットワーク共有を開始",
     "auto_enable_lan_desc": "VoiceStudio の起動時にローカルネットワーク共有を自動で開始します（起動ごとに新しい PIN が発行されます）。",
     "auto_enable_tailscale": "起動時に Tailscale serve を開始",
+    "offer_mcp_lan": "LAN 共有で MCP を提供",
+    "offer_mcp_lan_desc": "MCP クライアントが PIN で保護された LAN 共有に接続できるようにします。",
+    "offer_mcp_tailscale": "Tailscale で MCP を提供",
+    "offer_mcp_tailscale_desc": "MCP クライアントが非公開の Tailscale Serve 経由で接続できるようにします。MCP 自体に認証機能はありません。",
     "auto_enable_tailscale_desc": "Tailscale が実行中なら、VoiceStudio の起動時に Tailscale serve を自動で開始します。"
   },
   "convert": {
