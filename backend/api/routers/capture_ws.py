@@ -53,7 +53,7 @@ from typing import Any
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
 from api.dependencies import has_direct_desktop_authority, require_ws_access
-from services.asr_vocabulary import Vocabulary, saved_vocabulary
+from services.asr_vocabulary import Vocabulary
 from services.dictation_cleanup import join_dictation_pieces, polish_dictation
 from services.text_polish import polish_text
 
@@ -121,6 +121,7 @@ def _final_polisher(websocket, language: str | None):
     English hint must not then strip Portuguese "um" or German "er"."""
     if isinstance(websocket, _PlatformWebSocket):
         return lambda text, lang=_SESSION_LANGUAGE: polish_text(text)
+    from services.asr_backend import saved_vocabulary
     from services.dictation_cleanup import _spoken_punctuation_enabled
 
     spoken = _spoken_punctuation_enabled()
@@ -320,6 +321,8 @@ async def ws_transcribe(websocket: WebSocket):
         return
 
     await websocket.accept()
+    from services.asr_backend import saved_vocabulary
+
     vocabulary = (await asyncio.to_thread(saved_vocabulary)
                   if not is_platform_stream and has_direct_desktop_authority(websocket)
                   else Vocabulary())

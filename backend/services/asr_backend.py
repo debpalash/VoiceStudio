@@ -4301,6 +4301,20 @@ def _discover_reference_candidates() -> list[ASRBackend]:
     return candidates
 
 
+def saved_vocabulary() -> Vocabulary:
+    """Load desktop-local preferences without making the parser depend on the app."""
+    from core import prefs
+    from services.asr_vocabulary import PREF_KEY, Vocabulary, parse_vocabulary
+
+    raw = prefs.get(PREF_KEY, "")
+    if isinstance(raw, str):
+        try:
+            return parse_vocabulary(raw)
+        except ValueError:
+            return Vocabulary()  # A manually edited invalid preference must not block ASR.
+    return Vocabulary()
+
+
 def transcribe_reference(
     audio_path: str, *, release_after: bool = False, vocabulary: Vocabulary | None = None,
 ) -> str | None:
@@ -4320,7 +4334,6 @@ def transcribe_reference(
     ASR weights before TTS loads, without evicting the API's shared live ASR.
     """
     import hashlib
-    from services.asr_vocabulary import saved_vocabulary
 
     if vocabulary is None:
         vocabulary = saved_vocabulary()

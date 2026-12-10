@@ -5,8 +5,6 @@ import re
 from dataclasses import dataclass
 from functools import lru_cache
 
-from core import prefs
-
 PREF_KEY = "asr.vocabulary"
 MAX_CHARS = 4096
 MAX_LINES = 64
@@ -69,16 +67,6 @@ def parse_vocabulary(text: str) -> Vocabulary:
         seen_rules.add(src.casefold())
         rules.append((src, dst))
     return Vocabulary(tuple(terms), tuple(rules))
-
-
-def saved_vocabulary() -> Vocabulary:
-    raw = prefs.get(PREF_KEY, "")
-    if isinstance(raw, str):
-        try:
-            return parse_vocabulary(raw)
-        except ValueError:
-            pass  # A manually edited invalid preference must not block ASR.
-    return Vocabulary()
 
 
 def local_prompt(backend, vocabulary: Vocabulary) -> str:

@@ -177,7 +177,8 @@ async def transcribe_audio(
                 detail={**missing, "message": asr_model_missing_detail(missing)},
             )
 
-        from services.asr_vocabulary import Vocabulary, local_prompt, saved_vocabulary
+        from services.asr_backend import saved_vocabulary
+        from services.asr_vocabulary import Vocabulary, local_prompt
         vocabulary = (await asyncio.to_thread(saved_vocabulary)
                       if has_direct_desktop_authority(request) else Vocabulary())
         apply_hint = _truthy(dictation) and requested_mode != "reference"

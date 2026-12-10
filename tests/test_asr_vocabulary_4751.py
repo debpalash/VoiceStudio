@@ -5,18 +5,34 @@ from types import SimpleNamespace
 import pytest
 
 
+def test_vocabulary_module_does_not_depend_on_application_services():
+    import ast
+    import inspect
+
+    from services import asr_vocabulary
+
+    imports = ast.walk(ast.parse(inspect.getsource(asr_vocabulary)))
+    for node in imports:
+        if isinstance(node, ast.ImportFrom):
+            assert not node.level and node.module.split(".")[0] not in {"api", "core", "services"}
+        elif isinstance(node, ast.Import):
+            assert all(alias.name.split(".")[0] not in {"api", "core", "services"} for alias in node.names)
+
+
 @pytest.fixture
 def vocabulary(monkeypatch):
+    from core import prefs
     from services import asr_vocabulary as av
+    from services.asr_backend import saved_vocabulary
 
     store = {av.PREF_KEY: "Nakamura\nOlaf Haas -> Olaf Hars\nHaas -> Hars\nHars -> Other"}
-    monkeypatch.setattr(av.prefs, "get", lambda key, default=None: store.get(key, default))
-    return av, store
+    monkeypatch.setattr(prefs, "get", lambda key, default=None: store.get(key, default))
+    return av, store, saved_vocabulary
 
 
 def test_literal_longest_boundary_and_non_cascading(vocabulary):
-    av, _ = vocabulary
-    cfg = av.saved_vocabulary()
+    av, _, saved_vocabulary = vocabulary
+    cfg = saved_vocabulary()
     assert cfg.correct("OLAF HAAS (Haas), Haasler.") == "Olaf Hars (Hars), Haasler."
     assert av.parse_vocabulary(r"foo.bar -> \1").correct("fooXbar foo.bar") == r"fooXbar \1"
     assert av.parse_vocabulary("").correct("Keep it.") == "Keep it."
@@ -25,17 +41,17 @@ def test_literal_longest_boundary_and_non_cascading(vocabulary):
 
 @pytest.mark.parametrize("value", ["a ->", "-> b", "a -> b -> c", "a -> b\nA -> c", "x" * 4097, "x\n" * 65])
 def test_bad_preference_leaves_transcript_unchanged(vocabulary, value):
-    av, store = vocabulary
+    av, store, saved_vocabulary = vocabulary
     with pytest.raises(ValueError):
         av.parse_vocabulary(value)
     store[av.PREF_KEY] = value
-    assert av.saved_vocabulary().correct("a") == "a"
+    assert saved_vocabulary().correct("a") == "a"
 
 
 def test_hint_is_not_forwarded_to_remote_or_unsupported_backends(vocabulary):
-    av, _ = vocabulary
+    av, _, saved_vocabulary = vocabulary
     for engine in ("whisperx", "faster-whisper", "mlx-whisper", "openai-compat-asr", "nemo-parakeet", "sherpa-onnx-asr"):
-        assert av.local_prompt(SimpleNamespace(id=engine), av.saved_vocabulary()) == (
+        assert av.local_prompt(SimpleNamespace(id=engine), saved_vocabulary()) == (
             "Nakamura" if engine in ("faster-whisper", "mlx-whisper") else ""
         )
 
@@ -43,10 +59,10 @@ def test_hint_is_not_forwarded_to_remote_or_unsupported_backends(vocabulary):
 def test_dictation_final_applies_saved_corrections_without_llm(vocabulary):
     from services.dictation_cleanup import polish_dictation
 
-    av, _ = vocabulary
+    av, _, saved_vocabulary = vocabulary
     assert polish_dictation("Olaf Haas", "de", spoken_punctuation=False) == "Olaf Haas."
     assert polish_dictation(
-        "Olaf Haas", "de", spoken_punctuation=False, vocabulary=av.saved_vocabulary(),
+        "Olaf Haas", "de", spoken_punctuation=False, vocabulary=saved_vocabulary(),
     ) == "Olaf Hars."
 
 
@@ -54,7 +70,7 @@ def test_new_reference_transcripts_reuse_raw_cache_but_refresh_rules_and_hint(vo
     from collections import OrderedDict
     from services import asr_backend as ab
 
-    av, store = vocabulary
+    av, store, _ = vocabulary
     seen = []
 
     class Backend:
@@ -93,7 +109,7 @@ async def test_file_transcribe_scopes_vocabulary_and_keeps_cue_boundaries(
     from api.routers import capture
     from services import asr_backend as ab
 
-    av, store = vocabulary
+    av, store, _ = vocabulary
     store[av.PREF_KEY] = "Nakamura\nOlaf Haas -> Olaf Hars"
     seen = []
 
@@ -141,7 +157,7 @@ def test_preferences_route_round_trip(monkeypatch, vocabulary):
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
 
-    _, store = vocabulary
+    _, store, _ = vocabulary
     monkeypatch.setattr(dictation.prefs, "set_", store.__setitem__)
     app = FastAPI()
     app.include_router(dictation.router)
