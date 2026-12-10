@@ -18,6 +18,8 @@ export type TerminalCommandOptions = {
   resources: string;
   appImage?: string;
   snap?: string;
+  /** Mac App Store sandbox: the app cannot write `~/.local/bin` or shell profiles. */
+  sandboxed?: boolean;
   path?: string;
   /** The user's login shell (`$SHELL`), so a zsh user without `.zshrc` still gets one. */
   shell?: string;
@@ -44,11 +46,14 @@ const FISH_LINE = 'fish_add_path --path "$HOME/.local/bin"\n';
 const PROFILES = ['.profile', '.bash_profile', '.bash_login', '.bashrc', '.zshrc'];
 
 function commandTarget(options: TerminalCommandOptions): string | null {
-  // Windows installers own PATH; Snap exposes its own command; a translocated
-  // or mounted app disappears, so a link to it would dangle.
+  // Windows installers own PATH; Snap exposes its own command; the Mac App Store
+  // sandbox cannot write outside its container (users run the bundled command by
+  // path, store/mac-app-store.md); a translocated or mounted app disappears, so a
+  // link to it would dangle.
   if (
     options.platform === 'win32' ||
     options.snap ||
+    options.sandboxed ||
     options.resources.includes('/AppTranslocation/') ||
     options.resources.startsWith('/Volumes/')
   )

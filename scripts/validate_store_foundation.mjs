@@ -21,9 +21,21 @@ const distribution = resolveDistributionTarget(
 );
 const profile = distributionProfile(distribution);
 
-export function bundledOnlyRuntimeBlockers(components) {
+/** A component without `distributions` ships in every distribution target. */
+export function componentShipsIn(component, distribution) {
+  return !component.distributions || component.distributions.includes(distribution);
+}
+
+/**
+ * Components a bundled-only distribution cannot ship: any runtime download,
+ * whatever its approval, and any bundled component not yet approved.
+ */
+export function bundledOnlyRuntimeBlockers(components, distribution) {
   return components.filter(
-    (component) => component.delivery === "runtime-download" && component.status !== "not-bundled",
+    (component) =>
+      componentShipsIn(component, distribution) &&
+      component.status !== "not-bundled" &&
+      (component.delivery === "runtime-download" || component.status !== "approved"),
   );
 }
 
@@ -55,9 +67,12 @@ const allowedStatuses = new Set(compliance.statuses);
 for (const component of compliance.components) {
   assert(component.id && component.delivery && component.license && component.evidence);
   assert(allowedStatuses.has(component.status), `Invalid status for ${component.id}`);
+  for (const target of component.distributions ?? []) {
+    assert(DISTRIBUTION_TARGETS.includes(target), `Unknown distribution for ${component.id}: ${target}`);
+  }
 }
 if (profile.runtimeCode === "bundled-only") {
-  const unresolvedRuntime = bundledOnlyRuntimeBlockers(compliance.components);
+  const unresolvedRuntime = bundledOnlyRuntimeBlockers(compliance.components, distribution);
   assert.equal(
     unresolvedRuntime.length,
     0,

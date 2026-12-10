@@ -18,6 +18,7 @@ export default defineConfig({
     __APP_VERSION__: JSON.stringify('0.0.0-test'),
     __BUILD_COMMIT__: JSON.stringify('000000000'),
     __DISTRIBUTION_TARGET__: JSON.stringify('direct'),
+    __MAS_APP_GROUP__: JSON.stringify(''),
     __WEB_DEPLOYMENT__: false,
   },
   resolve: {

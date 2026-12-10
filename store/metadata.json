@@ -5,7 +5,8 @@
     "applicationId": "com.voicestudio.desktop",
     "macAppStore": {
       "applicationId": "sh.voicestudio.pro",
-      "appStoreConnectId": "6829361961"
+      "appStoreConnectId": "6829361961",
+      "teamId": "CR8M2NTH2K"
     },
     "publisherLegalName": "Yupcha Softwares Private Limited",
     "license": "AGPL-3.0-only",

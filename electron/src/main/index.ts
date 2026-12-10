@@ -53,7 +53,9 @@ import { startAccount } from './account';
 import { installAppIdentity, installMacApplicationMenu } from './app-identity';
 import { APP_ID, PRODUCT_NAME } from '../../../config/app-config.mjs';
 import { restoreSecurityScopedDirectories } from './security-scoped-files';
-import { homedir } from 'node:os';
+import { mkdirSync } from 'node:fs';
+import { homedir, userInfo } from 'node:os';
+import { terminalMeetingDirectory } from './distribution';
 import {
   addTerminalCommandToPath,
   setUpTerminalCommand,
@@ -131,7 +133,9 @@ let idleShutdown: IdleShutdown | null = null;
 let relaunchIntent: LaunchIntent | null = null;
 let checkForUpdates: (() => void) | null = null;
 let publishedDiscovery = '';
-const DISCOVERY_DIR = app.getPath('userData');
+// The Mac App Store build publishes into the group container its sandboxed
+// terminal command can read; other builds use userData.
+const DISCOVERY_DIR = terminalMeetingDirectory(app.getPath('userData'), userInfo().homedir);
 // Records that first-launch terminal setup ran (see setUpTerminalCommand).
 const TERMINAL_COMMAND_STATE = 'terminal-command.json';
 
@@ -181,6 +185,7 @@ function publishDiscovery(): void {
   const serialized = JSON.stringify(record);
   if (serialized === publishedDiscovery) return;
   try {
+    mkdirSync(DISCOVERY_DIR, { recursive: true });
     writeDiscovery(DISCOVERY_DIR, record);
     publishedDiscovery = serialized;
   } catch (error) {
@@ -217,6 +222,7 @@ function terminalCommandOptions(): TerminalCommandOptions {
     resources: process.resourcesPath,
     appImage: process.env.APPIMAGE,
     snap: process.env.SNAP,
+    sandboxed: Boolean(process.mas),
     path: process.env.PATH,
     shell: process.env.SHELL,
   };

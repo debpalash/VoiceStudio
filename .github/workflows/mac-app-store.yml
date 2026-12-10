@@ -114,17 +114,29 @@ jobs:
           CSC_INSTALLER_LINK: ${{ secrets.ELECTRON_MAC_APP_STORE_INSTALLER_LINK }}
           CSC_INSTALLER_KEY_PASSWORD: ${{ secrets.ELECTRON_MAC_APP_STORE_INSTALLER_KEY_PASSWORD }}
         run: |
+          # electron-builder and @electron/osx-sign open every file of the
+          # bundled runtime concurrently (osx-sign probes each one for Mach-O
+          # with no concurrency bound), which exceeds 65536 handles. Raise the
+          # kernel limits first; ulimit fails the step if they are too low.
+          sudo sysctl -w kern.maxfiles=524288 kern.maxfilesperproc=524288 >/dev/null
+          ulimit -n 524288
           bun x electron-builder --config electron-builder.config.mjs --mac mas ${{ matrix.flag }} --publish never
+          # electron-builder writes the MAS installer next to the app
+          # (release/mas*/); the handoff and provenance steps read release/.
+          find release -mindepth 2 -maxdepth 2 -type f -name 'VoiceStudio-MacAppStore-*.pkg' -exec mv {} release/ \;
           node tests/packaging-contract.mjs --artifact
       - name: Verify Apple Distribution signatures and sandbox
         working-directory: electron
         run: |
           APP=$(find release -type d -path '*mas*' -name VoiceStudio.app -print -quit)
           PKG=$(find release -maxdepth 1 -type f -name 'VoiceStudio-MacAppStore-*-mac-${{ matrix.arch }}.pkg' -print -quit)
-          test -n "$APP" && test -n "$PKG"
+          test -n "$APP" || { echo "::error::No signed MAS app under release/"; exit 1; }
+          test -n "$PKG" || { echo "::error::No MAS installer package in release/"; ls -R release | head -40; exit 1; }
           codesign --verify --deep --strict "$APP"
           codesign --display --entitlements :- "$APP" > "$RUNNER_TEMP/mas-entitlements.plist"
-          test "$(plutil -extract com.apple.security.app-sandbox raw "$RUNNER_TEMP/mas-entitlements.plist")" = true
+          # PlistBuddy, not plutil -extract: plutil reads the dots in the key as a key path.
+          SANDBOX=$(/usr/libexec/PlistBuddy -c 'Print :com.apple.security.app-sandbox' "$RUNNER_TEMP/mas-entitlements.plist" 2>&1 || true)
+          test "$SANDBOX" = true || { echo "::error::App Sandbox entitlement missing from $APP: $SANDBOX"; exit 1; }
           pkgutil --check-signature "$PKG"
           APP="$APP" PKG="$PKG" ARCH='${{ matrix.arch }}' node --input-type=module <<'NODE'
           import { basename } from 'node:path';
