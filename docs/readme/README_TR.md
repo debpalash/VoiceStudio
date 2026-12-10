@@ -443,7 +443,7 @@ iOS / iPadOS 17+ · Önizleme · Cihazda, model indirildikten sonra çevrimdış
 
 IPA'yı indirin ve imzalama ve yan yükleme talimatlarını izleyin.
 
-[İndir](https://github.com/debpalash/VoiceStudio/releases/latest) · [Kılavuz](../../docs/mobile.md#install)
+[App Store](https://apps.apple.com/app/id6825961700) · [İndir](https://github.com/debpalash/VoiceStudio/releases/latest) · [Kılavuz](../../docs/mobile.md#install)
 
 </blockquote>
 

@@ -443,7 +443,7 @@ iOS/iPadOS 17+ · पूर्वावलोकन · ऑन-डिवाइस
 
 आईपीए डाउनलोड करें और हस्ताक्षर करने और साइडलोड करने के निर्देशों का पालन करें।
 
-[डाउनलोड करें](https://github.com/debpalash/VoiceStudio/releases/latest) · [गाइड](../../docs/mobile.md#install)
+[App Store](https://apps.apple.com/app/id6825961700) · [डाउनलोड करें](https://github.com/debpalash/VoiceStudio/releases/latest) · [गाइड](../../docs/mobile.md#install)
 
 </blockquote>
 

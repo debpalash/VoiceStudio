@@ -443,7 +443,7 @@ iOS / iPadOS 17+ · Preview · Op apparaat, offline na modeldownload.
 
 Download de IPA en volg de instructies voor ondertekenen en sideloaden.
 
-[Downloaden](https://github.com/debpalash/VoiceStudio/releases/latest) · [Handleiding](../../docs/mobile.md#install)
+[App Store](https://apps.apple.com/app/id6825961700) · [Downloaden](https://github.com/debpalash/VoiceStudio/releases/latest) · [Handleiding](../../docs/mobile.md#install)
 
 </blockquote>
 

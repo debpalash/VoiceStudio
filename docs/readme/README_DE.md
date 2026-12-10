@@ -443,7 +443,7 @@ iOS / iPadOS 17+ · Vorschau · Auf dem Gerät, offline nach Modell-Download.
 
 Laden Sie das IPA herunter und befolgen Sie die Anweisungen zum Signieren und Querladen.
 
-[Herunterladen](https://github.com/debpalash/VoiceStudio/releases/latest) · [Anleitung](../../docs/mobile.md#install)
+[App Store](https://apps.apple.com/app/id6825961700) · [Herunterladen](https://github.com/debpalash/VoiceStudio/releases/latest) · [Anleitung](../../docs/mobile.md#install)
 
 </blockquote>
 
