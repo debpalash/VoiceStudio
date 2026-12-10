@@ -534,7 +534,8 @@ def _own_source_slice(job: dict, segment_id: str | None) -> dict | None:
                 and _cached_payload_intact(path, meta)):
             return info
     except (OSError, RuntimeError, ValueError):
-        pass
+        # An unreadable cached slice is a cache miss, not a render failure.
+        return None
     return None
 
 
