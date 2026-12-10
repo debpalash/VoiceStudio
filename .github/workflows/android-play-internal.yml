@@ -1,6 +1,7 @@
 # Android Play internal testing — signs the native phone app with the Play upload
 # key and uploads it to the Play Console internal testing track, the Android
-# counterpart of ios-testflight.yml. Owner-dispatched from `main` only; nothing
+# counterpart of ios-testflight.yml. Dispatched from `main` only: by the owner, or
+# by electron-release.yml with the published tag after every release; nothing
 # is sent for production review (see docs/mobile.md → Play internal testing).
 
 name: Android Play internal testing
@@ -13,6 +14,10 @@ on:
         type: choice
         options: [completed, draft]
         default: completed
+      release_tag:
+        description: Published release tag to build (empty builds the selected ref)
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -38,6 +43,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Check out the published release tag
+        if: inputs.release_tag != ''
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-beta\.[1-9][0-9]*)?$ ]] || { echo "::error::Invalid release tag $RELEASE_TAG"; exit 1; }
+          git fetch --no-tags --depth=1 origin "refs/tags/$RELEASE_TAG:refs/tags/$RELEASE_TAG"
+          git checkout --detach "refs/tags/$RELEASE_TAG"
 
       - name: Require signing and upload credentials
         env:
@@ -130,7 +143,7 @@ jobs:
           packageName: sh.voicestudio.mobile
           releaseFiles: mobile/android/app/build/outputs/bundle/release/app-release.aab
           track: internal
-          status: ${{ inputs.status }}
+          status: ${{ inputs.status || 'completed' }}
 
       - name: Remove upload keystore
         if: always()

@@ -88,3 +88,23 @@ def test_installed_files_stay_readable_by_every_user():
     assert "chmod 600" not in prepare["run"]
     verify = next(step for step in steps if step.get("name") == "Verify Apple Distribution signatures and sandbox")
     assert '! -perm -o+r' in verify["run"]
+
+
+def test_published_releases_upload_to_every_store_test_track() -> None:
+    # Owner decision 2026-12-11: each published release reaches TestFlight (Mac and
+    # iPhone) and Play internal testing without a manual dispatch.
+    release = (ROOT / ".github/workflows/electron-release.yml").read_text(encoding="utf-8")
+    step = release[release.index("- name: Upload the published release to App Store and Play test tracks"):]
+    step = step[: step.index("\n      - name:", 1)]
+    assert "inputs.rehearsal != true" in step and "steps.publish_release.outcome == 'success'" in step
+    for command in (
+        'gh workflow run mac-app-store.yml --ref main -f release_tag="$TAG" -f testflight=true',
+        'gh workflow run ios-testflight.yml --ref main -f release_tag="$TAG" -f audience=internal',
+        'gh workflow run android-play-internal.yml --ref main -f release_tag="$TAG"',
+    ):
+        assert command in step
+    # Each upload workflow builds the tag it is given, not main's tip.
+    for name in ("mac-app-store.yml", "ios-testflight.yml", "android-play-internal.yml"):
+        workflow = (ROOT / ".github/workflows" / name).read_text(encoding="utf-8")
+        assert "release_tag:" in workflow, name
+        assert 'git checkout --detach "refs/tags/$RELEASE_TAG"' in workflow, name

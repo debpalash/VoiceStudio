@@ -1,5 +1,6 @@
 # iOS TestFlight — signs the native iPhone/iPad app with the team's App Store Connect API
-# key and uploads it to TestFlight. Owner-dispatched from `main` only; nothing is
+# key and uploads it to TestFlight. Dispatched from `main` only: by the owner, or by
+# electron-release.yml with the published tag after every release; nothing is
 # submitted for App Store review (see docs/mobile.md → TestFlight).
 
 name: iOS TestFlight
@@ -13,6 +14,10 @@ on:
         required: true
         default: internal
         options: [internal, external]
+      release_tag:
+        description: Published release tag to build (empty builds the selected ref)
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -37,6 +42,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Check out the published release tag
+        if: inputs.release_tag != ''
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-beta\.[1-9][0-9]*)?$ ]] || { echo "::error::Invalid release tag $RELEASE_TAG"; exit 1; }
+          git fetch --no-tags --depth=1 origin "refs/tags/$RELEASE_TAG:refs/tags/$RELEASE_TAG"
+          git checkout --detach "refs/tags/$RELEASE_TAG"
 
       - name: Require signing credentials
         env:
