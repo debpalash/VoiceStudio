@@ -61,7 +61,7 @@ struct DubEditorView: View {
             Button(model.t("mobile.editing.replace"),role: .destructive) { if let draft = pendingImport { rememberEdit(); segments = draft.segments; voices = draft.voices; pendingImport = nil } }
             Button(model.t("common.cancel"),role: .cancel) { pendingImport = nil }
         } message: { Text(model.t("mobile.editing.replace_subtitles_detail")) }
-        .sheet(item: $exported) { ShareSheet(items: [$0.url]) }
+        .vsSheet(item: $exported) { ShareSheet(items: [$0.url]) }
     }
     private func segmentCard(_ index: Int,_ segment: PhoneDubSegment) -> some View {
         let id = segment.id ?? "legacy-\(index)"

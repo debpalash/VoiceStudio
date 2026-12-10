@@ -101,7 +101,7 @@ struct HomeView: View {
         }
         .studioNavigationTitle(model.t("nav.home"))
         .toolbar { NavigationLink { PhoneDubView(libraryOnly: true) } label: { Label(model.t("projects.title"), systemImage: "folder") } }
-        .fullScreenCover(isPresented: $creatingClone) { NavigationStack { CloneView() }.environment(model) }
+        .vsFullScreenCover(isPresented: $creatingClone) { NavigationStack { CloneView() }.environment(model) }
         .task { await model.phone.refresh() }
         .refreshable { await model.phone.refresh(); if model.connection.client != nil { await model.perform { try await model.refresh() } } }
         .onDisappear { player.pause() }
