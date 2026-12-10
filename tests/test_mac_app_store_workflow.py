@@ -35,7 +35,7 @@ def test_testflight_upload_is_opt_in_main_only_and_arm64():
     assert job["environment"] == "app-store-connect"
     assert job["steps"][0]["with"]["name"] == "mac-app-store-darwin-arm64"
     upload = next(step for step in job["steps"] if step.get("name") == "Upload to TestFlight")
-    assert "xcrun altool --upload-package" in upload["run"]
+    assert 'xcrun altool --upload-app --file "$PKG"' in upload["run"]
     assert "--type macos" in upload["run"]
     cleanup = job["steps"][-1]
     assert cleanup["if"] == "always()"

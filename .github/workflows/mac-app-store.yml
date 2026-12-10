@@ -197,7 +197,9 @@ jobs:
           umask 077
           mkdir -p "$HOME/.appstoreconnect/private_keys"
           printf '%s\n' "$ASC_KEY" > "$HOME/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8"
-          xcrun altool --upload-package "$PKG" --type macos --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+          # --upload-app takes the signed installer package as is; --upload-package
+          # would also need the Apple ID, bundle ID and both version strings.
+          xcrun altool --upload-app --file "$PKG" --type macos --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
       - name: Remove API key
         if: always()
         run: rm -rf "$HOME/.appstoreconnect"
