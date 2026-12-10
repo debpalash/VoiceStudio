@@ -1431,7 +1431,7 @@ async def set_env_var(body: dict):
     # the persistent set is stored after the process environment is updated.
     if key != "HF_TOKEN" and key in PERSISTENT_KEYS:
         prefs_key = "env." + key
-        from services.translation_apis import SECRET_ENV_KEYS
+        from core.prefs import SECRET_ENV_KEYS
         if key in SECRET_ENV_KEYS:
             from services import settings_store
             settings_store.set_secret("translation_env." + key, value or None)

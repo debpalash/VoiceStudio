@@ -672,7 +672,17 @@ def _phase_a_build_inner() -> None:
     # Preference damage must not prevent the backend from starting.
     try:
         from core.prefs import _load as _load_all_prefs, restore_env
-        restore_env(_load_all_prefs())
+        # Load the encrypted store when the first key is read, after the
+        # external-env snapshot and ordinary preferences have been restored.
+        def read_secret(key: str) -> str | None:
+            from services.settings_store import get_secret
+            return get_secret(key)
+
+        def write_secret(key: str, value: str) -> None:
+            from services.settings_store import set_secret
+            set_secret(key, value)
+
+        restore_env(_load_all_prefs(), read_secret=read_secret, write_secret=write_secret)
     except Exception:
         pass
     # MIOpen's default find mode runs an exhaustive algorithm search the first
