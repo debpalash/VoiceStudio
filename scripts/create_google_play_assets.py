@@ -29,15 +29,10 @@ def font(size, weight):
 
 
 def icon():
-    # Play masks a full-bleed square, so draw what the adaptive launcher icon shows
-    # (mobile/android/scripts/generate_brand_resources.py): the logo scaled to 0.9
-    # of 64 units, 25.2 units in from each edge of 108, on the theme canvas.
-    size, scale = 512, 512 / 108
-    image = Image.new("RGB", (size, size), dark_colors()["canvas"])
-    side = round(64 * 0.9 * scale)
-    logo = Image.open(ROOT / "docs/logo.png").convert("RGBA").resize((side, side), Image.LANCZOS)
-    image.paste(logo, (round(25.2 * scale),) * 2, logo)
-    return image
+    # Play applies its own rounded mask to a full-bleed square, the same contract as
+    # the App Store, so both stores show the one opaque icon iOS ships.
+    source = Image.open(ROOT / "mobile/ios/VoiceStudio/Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png")
+    return source.convert("RGB").resize((512, 512), Image.LANCZOS)
 
 
 def feature_graphic():
