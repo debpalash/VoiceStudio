@@ -101,6 +101,12 @@ class PlayForegroundServiceVideos {
             "mkdir -p $CLIPS").forEach {device.executeShellCommand(it)}
         statusBarDemo(true)
         device.wakeUp()
+        // Start from an empty shade: the emulator posts its own keyboard and serial-console notices.
+        device.openNotification()
+        device.wait(Until.findObject(By.text("Clear all")),5_000)?.click()
+        beat(800)
+        device.pressBack()
+        beat(800)
     }
 
     // ---- FOREGROUND_SERVICE_DATA_SYNC: a dub that runs on the paired computer ----
@@ -114,8 +120,8 @@ class PlayForegroundServiceVideos {
         val computer=FakeComputer(name)
         computer.server.dispatcher=computer
         computer.server.start()
-        // Upload in about twelve seconds, whatever size the encoder produced.
-        computer.bytesPerSecond=(video.length()/12).coerceAtLeast(64*1024)
+        // Upload in about eighteen seconds, whatever size the encoder produced.
+        computer.bytesPerSecond=(video.length()/18).coerceAtLeast(64*1024)
         val host=computer.server.url("/").toString()
         val store=SessionStore(context)
         val clips=Clips("data-sync")
@@ -137,8 +143,12 @@ class PlayForegroundServiceVideos {
             chooseVoice("Narrator")
             tap(hasText(l.t("mobile.simple.dub")) and hasClickAction() and SemanticsMatcher.expectValue(SemanticsProperties.Role,Role.Button))
             val work=awaitRunning(DubWorker.TAG)
+            val running=SystemClock.elapsedRealtime()
             compose.waitUntil(15_000) {exists(hasText(l.t("mobile.dub.abort")))}
-            beat(3000)
+            showJobCard(l.t("mobile.dub.abort"))
+            // Android shows a foreground-service notification without actions after
+            // up to ten seconds; watch the upload in the app meanwhile.
+            beat((11_000-(SystemClock.elapsedRealtime()-running)).coerceAtLeast(2_000))
             device.pressHome()
             beat(1200)
             openShade(l.t("mobile.tabs.dub"))
@@ -204,6 +214,7 @@ class PlayForegroundServiceVideos {
             tap(hasText(l.t("mobile.simple.dub")) and hasClickAction() and SemanticsMatcher.expectValue(SemanticsProperties.Role,Role.Button))
             val work=awaitRunning(PhoneDubWorker.TAG)
             compose.waitUntil(15_000) {exists(hasText(l.t("common.cancel")) and hasClickAction())}
+            showJobCard(l.t("common.cancel"))
             beat(3500)
             device.pressHome()
             beat(1200)
@@ -232,10 +243,14 @@ class PlayForegroundServiceVideos {
             compose.waitUntil(30_000) {exists(play)}
             compose.onAllNodes(play).onFirst().performScrollTo()
             beat(1500)
-            tap(play,nth=0)
+            val before=compose.onAllNodes(play).fetchSemanticsNodes().size
+            tapVisible(play)
             beat(1500)
             // The row opens the player; start it from the player's own Play button.
-            if(compose.onAllNodes(play).fetchSemanticsNodes().size>1) tap(play,scroll=false,nth=-1)
+            if(compose.onAllNodes(play).fetchSemanticsNodes().size>before) {
+                compose.onAllNodes(play).onLast().let {runCatching {it.performScrollTo()}}
+                tapVisible(play,last=true)
+            }
             beat(6000)
             clips.stop()
         } finally {
@@ -323,6 +338,24 @@ class PlayForegroundServiceVideos {
         val x=(position.x+semantics.size.width/2f).toInt()
         val y=(position.y+semantics.size.height/2f).toInt()
         assertTrue("Tap at $x,$y failed",device.click(x,y))
+        compose.waitForIdle()
+    }
+
+    /** A real touch on the first (or last) matching node whose centre is on screen. */
+    private fun tapVisible(matcher: SemanticsMatcher, last: Boolean = false) {
+        compose.waitForIdle()
+        val width=device.displayWidth;val height=device.displayHeight
+        val centres=compose.onAllNodes(matcher).fetchSemanticsNodes().map {
+            (it.positionOnScreen.x+it.size.width/2f).toInt() to (it.positionOnScreen.y+it.size.height/2f).toInt()
+        }.filter {(x,y) -> x in 1 until width&&y in 1 until height}
+        val (x,y)=checkNotNull(if(last) centres.lastOrNull() else centres.firstOrNull()) {"No visible node to tap"}
+        assertTrue("Tap at $x,$y failed",device.click(x,y))
+        compose.waitForIdle()
+    }
+
+    /** Scroll the running job's card (its cancel button) into view. */
+    private fun showJobCard(cancel: String) {
+        runCatching {compose.onAllNodes(hasText(cancel) and hasClickAction()).onFirst().performScrollTo()}
         compose.waitForIdle()
     }
 
