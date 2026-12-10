@@ -286,7 +286,10 @@ def test_files_format_is_encoded_opus_and_url_serves_same_codec(monkeypatch, tmp
     assert result["format"] == fmt
     assert saved[:4] == b"OggS" and b"OpusHead" in saved[:64]
     assert len(saved) < len(raw) / 2
-    response = TestClient(app).get(f"/audio/ab12cd34.{fmt}")
+    # Loopback, like the desktop app and the operator's own browser: these are
+    # generated render ids, which the encoded routes' path-aware
+    # require_generated_render_tier gate refuses for a non-loopback client.
+    response = TestClient(app, client=("127.0.0.1", 50000)).get(f"/audio/ab12cd34.{fmt}")
     assert response.status_code == 200, response.text
     assert response.headers["content-type"] == "audio/ogg"
     assert response.content[:4] == b"OggS" and b"OpusHead" in response.content[:64]
@@ -348,8 +351,12 @@ def test_opus_url_missing_render_is_a_404(monkeypatch, tmp_path):
     monkeypatch.setattr(generation, "OUTPUTS_DIR", str(tmp_path))
     app = FastAPI()
     app.include_router(generation.router)
-    assert TestClient(app).get("/audio/ab12cd34.opus").status_code == 404
-    assert TestClient(app).get("/audio/not-a-render.ogg").status_code == 404
+    assert TestClient(app, client=("127.0.0.1", 50000)).get(
+        "/audio/ab12cd34.opus"
+    ).status_code == 404
+    assert TestClient(app, client=("127.0.0.1", 50000)).get(
+        "/audio/not-a-render.ogg"
+    ).status_code == 404
 
 
 def test_opus_url_encoder_timeout_is_service_unavailable(monkeypatch, tmp_path):
@@ -367,7 +374,7 @@ def test_opus_url_encoder_timeout_is_service_unavailable(monkeypatch, tmp_path):
     monkeypatch.setattr(audio_io, "encode_ogg_opus", timeout)
     app = FastAPI()
     app.include_router(generation.router)
-    response = TestClient(app).get("/audio/ab12cd34.opus")
+    response = TestClient(app, client=("127.0.0.1", 50000)).get("/audio/ab12cd34.opus")
     assert response.status_code == 503
     assert "timed out" in response.json()["detail"]
 
@@ -388,7 +395,9 @@ def test_opus_url_does_not_follow_render_symlink_outside_outputs(monkeypatch, tm
     monkeypatch.setattr(generation, "OUTPUTS_DIR", str(outputs))
     app = FastAPI()
     app.include_router(generation.router)
-    assert TestClient(app).get("/audio/ab12cd34.opus").status_code == 404
+    assert TestClient(app, client=("127.0.0.1", 50000)).get(
+        "/audio/ab12cd34.opus"
+    ).status_code == 404
 
 
 def test_opus_url_reuses_encoded_audio_until_wav_changes(monkeypatch, tmp_path):
@@ -414,7 +423,7 @@ def test_opus_url_reuses_encoded_audio_until_wav_changes(monkeypatch, tmp_path):
     monkeypatch.setattr(audio_io, "encode_ogg_opus", counted_encode)
     app = FastAPI()
     app.include_router(generation.router)
-    with TestClient(app) as client:
+    with TestClient(app, client=("127.0.0.1", 50000)) as client:
         first = client.get("/audio/ab12cd34.opus")
         assert first.status_code == 200 and first.content.startswith(b"OggS")
         assert client.get("/audio/ab12cd34.opus").content == first.content
