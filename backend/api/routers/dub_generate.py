@@ -34,7 +34,9 @@ from services.tts_backend import (
 )
 from services.dub_batching import batch_timeout_s, native_batch_width
 from services.audio_dsp import MASTERING_CHAIN, apply_mastering, normalize_audio, apply_effects_chain, get_effect_chain, trim_speech_padding
-from services.audio_io import atomic_save_wav, audio_info, _safe_torchaudio_save
+from services.audio_io import (
+    atomic_save_wav, audio_info, _safe_soundfile_write, _safe_torchaudio_save,
+)
 from services.ffmpeg_utils import (
     find_ffmpeg,
     spawn_subprocess,
@@ -581,7 +583,7 @@ def _source_slice_for_window(job, sid, start, end, stage_dir):
         # Without timed words, leave the reference transcript to the engine.
         transcript = _text_within(row, (start, end))
         path = os.path.join(stage_dir, f"source_slice_{uuid.uuid4().hex}.wav")
-        sf.write(path, samples.mean(axis=1), rate)
+        _safe_soundfile_write(path, samples.mean(axis=1), rate)
         return {"ref_audio": path, "ref_text": transcript or None}
     except (OSError, OverflowError, RuntimeError, ValueError):
         return None
@@ -711,7 +713,7 @@ class _SourceSliceInputs:
             task.add_done_callback(_discard_abandoned_source_cut)
             raise
 
-    async def run_guarded(self, fn, **kwargs):
+    async def run_guarded(self, fn, *, what: str, timeout: float):
         release = self._retain()
 
         def run():
@@ -723,7 +725,9 @@ class _SourceSliceInputs:
         try:
             # A queued job may never call run; the guard then releases it.
             # Running jobs and guard callbacks can both release once safely.
-            return await run_on_gpu_pool_guarded(run, on_abandon=release, **kwargs)
+            return await run_on_gpu_pool_guarded(
+                run, what=what, timeout=timeout, on_abandon=release,
+            )
         except (asyncio.CancelledError, GpuJobTimeoutError, GpuPoolBusyError):
             raise
         except BaseException:
