@@ -498,7 +498,7 @@ def test_reads_before_the_store_exists_are_unset_not_errors(monkeypatch, tmp_pat
     assert settings_store.list_secret_names() == []
     assert settings_store.get_text("perf.example", default="d") == "d"
     assert settings_store.get_license_accepted("supertonic3") is False
-    prefs.restore_env({})
+    prefs.restore_env({}, read_secret=settings_store.get_secret, write_secret=settings_store.set_secret)
     assert [r for r in caplog.records if r.levelno >= logging.WARNING] == []
 
 
