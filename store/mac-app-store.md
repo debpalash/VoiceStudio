@@ -20,8 +20,13 @@ sandboxed IPC needs; the MAS Info.plist adds `ElectronTeamID` and
 metadata, so a team or bundle change fails before signing.
 
 The manual `mac-app-store.yml` workflow prepares private, signed MAS packages
-for arm64 and x64. It has read-only repository permissions, never uploads to App
-Store Connect and never starts TestFlight or publication. Direct Developer ID
+for arm64 and x64. It has read-only repository permissions. Run from `main` with
+`testflight` ticked, a separate `testflight` job uploads the Apple silicon package
+to App Store Connect for TestFlight with the `app-store-connect` environment's API
+key (`APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID`,
+`APP_STORE_CONNECT_API_KEY`), using the workflow run number as the build number.
+Intel Macs keep the remote-backend direct download. It never creates the listing,
+submits for review or publishes. Direct Developer ID
 DMG/ZIP builds retain their existing configuration, updater and notarization.
 
 ## Current blockers
@@ -218,9 +223,9 @@ The owner must also reserve the App Store Connect record, approve seller/legal
 details, privacy answers, age rating, territories and any scope reduction. Never
 place credentials or provisioning files in the repository.
 
-After both architecture artifacts pass signed sandbox testing, request separate
-owner approval before uploading to App Store Connect, enabling TestFlight,
-submitting for review, scheduling or publishing.
+TestFlight uploads (`testflight` input) are owner-approved since 2026-12-10, so
+the signed sandbox build can be tested on real Macs. Request separate owner
+approval before submitting for review, scheduling or publishing.
 
 ## Rollback and delisting
 

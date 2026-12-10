@@ -149,11 +149,18 @@ const notarizeMac =
 // signature is invalid, and quarantined downloads then fail as "damaged"
 // (#2763, #2829, #2681). Sign ad hoc explicitly when no Developer ID is supplied.
 const adhocSignMac = !isMacAppStore && !process.env.CSC_LINK;
+// App Store Connect needs a new CFBundleVersion for every upload of one version;
+// mac-app-store.yml passes the workflow run number. Other builds keep the version.
+const macBuildNumber = process.env.VOICESTUDIO_MAC_BUILD_NUMBER?.trim();
+if (macBuildNumber && !/^\d+$/.test(macBuildNumber)) {
+  throw new Error(`VOICESTUDIO_MAC_BUILD_NUMBER must be a whole number, got ${macBuildNumber}`);
+}
 
 /** @type {import('electron-builder').Configuration} */
 export default {
   appId: isMacAppStore ? storeIdentity.macAppStore.applicationId : APP_ID,
   productName: PRODUCT_NAME,
+  ...(isMacAppStore && macBuildNumber ? { buildVersion: macBuildNumber } : {}),
   extraMetadata: {
     version,
     productName: PRODUCT_NAME,

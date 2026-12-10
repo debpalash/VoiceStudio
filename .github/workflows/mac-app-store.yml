@@ -1,9 +1,15 @@
 name: Mac App Store package
 
-# Builds signed MAS packages for private validation. It never uploads to App
-# Store Connect, creates a listing, starts TestFlight, or publishes a version.
+# Builds signed MAS packages. Only when `testflight` is ticked on main does the
+# separate testflight job upload the Apple silicon package to App Store Connect
+# for TestFlight; it never creates a listing, submits for review or publishes.
 on:
   workflow_dispatch:
+    inputs:
+      testflight:
+        description: Upload the Apple silicon package to TestFlight (main only)
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -113,6 +119,8 @@ jobs:
           CSC_KEY_PASSWORD: ${{ secrets.ELECTRON_MAC_APP_STORE_CSC_KEY_PASSWORD }}
           CSC_INSTALLER_LINK: ${{ secrets.ELECTRON_MAC_APP_STORE_INSTALLER_LINK }}
           CSC_INSTALLER_KEY_PASSWORD: ${{ secrets.ELECTRON_MAC_APP_STORE_INSTALLER_KEY_PASSWORD }}
+          # CFBundleVersion: App Store Connect rejects a repeated build number per version.
+          VOICESTUDIO_MAC_BUILD_NUMBER: ${{ github.run_number }}
         run: |
           # electron-builder and @electron/osx-sign open every file of the
           # bundled runtime concurrently (osx-sign probes each one for Mach-O
@@ -162,3 +170,34 @@ jobs:
             electron/release/VoiceStudio-MacAppStore-*-mac-${{ matrix.arch }}.pkg
             electron/release/store-artifact-manifest-darwin-${{ matrix.arch }}.json
             electron/release/apple-signing-darwin-${{ matrix.arch }}.json
+
+  testflight:
+    # Opt-in upload of the signed Apple silicon package. Intel Macs use the remote
+    # backend UI and are not offered the store build.
+    needs: package
+    if: inputs.testflight && github.ref == 'refs/heads/main'
+    runs-on: macos-15
+    environment: app-store-connect
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: mac-app-store-darwin-arm64
+          path: ${{ runner.temp }}/mas
+      - name: Upload to TestFlight
+        env:
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          ASC_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
+        run: |
+          for name in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY; do
+            test -n "${!name}" || { echo "::error::Missing $name; see store/mac-app-store.md"; exit 1; }
+          done
+          PKG=$(find "$RUNNER_TEMP/mas" -maxdepth 1 -type f -name 'VoiceStudio-MacAppStore-*-mac-arm64.pkg' -print -quit)
+          test -n "$PKG" || { echo "::error::No Apple silicon MAS package in the artifact"; exit 1; }
+          umask 077
+          mkdir -p "$HOME/.appstoreconnect/private_keys"
+          printf '%s\n' "$ASC_KEY" > "$HOME/.appstoreconnect/private_keys/AuthKey_$ASC_KEY_ID.p8"
+          xcrun altool --upload-package "$PKG" --type macos --apiKey "$ASC_KEY_ID" --apiIssuer "$ASC_ISSUER_ID"
+      - name: Remove API key
+        if: always()
+        run: rm -rf "$HOME/.appstoreconnect"
