@@ -16,7 +16,7 @@
     <true/>
     <key>com.apple.security.application-groups</key>
     <array>
-      <string>CR8M2NTH2K.sh.voicestudio.pro</string>
+      <string>CR8M2NTH2K.sh.voicestudio.mac</string>
     </array>
   </dict>
 </plist>
