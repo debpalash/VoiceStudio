@@ -49,9 +49,17 @@ def generate(repository, output):
         attr = ET.Element(f'{{{AAPT}}}attr', {'name': f'android:{target}'})
         if source.tag == f'{{{SVG}}}radialGradient':
             # Android radial gradients are circles: accept only a uniform scale.
-            move = re.search(r'translate\(([-\d.]+)[ ,]+([-\d.]+)\)', source.attrib['gradientTransform'])
-            scale = re.search(r'scale\(([-\d.]+)\)', source.attrib['gradientTransform'])
-            geometry = android(type='radial', centerX=move[1], centerY=move[2], gradientRadius=scale[1])
+            transform = source.attrib.get('gradientTransform')
+            if transform is None:
+                center = (source.attrib.get('cx', '0'), source.attrib.get('cy', '0'))
+                radius = source.attrib.get('r', '0')
+            else:
+                move = re.search(r'translate\(([-\d.]+)[ ,]+([-\d.]+)\)', transform)
+                scale = re.search(r'scale\(([-\d.]+)\)', transform)
+                if not (move and scale):
+                    raise ValueError(f"radial gradient {source.attrib.get('id')!r} needs translate(x y) and a uniform scale(r)")
+                center, radius = (move[1], move[2]), scale[1]
+            geometry = android(type='radial', centerX=center[0], centerY=center[1], gradientRadius=radius)
         else:
             geometry = android(type='linear', startX=source.attrib['x1'], startY=source.attrib['y1'],
                                endX=source.attrib['x2'], endY=source.attrib['y2'])
