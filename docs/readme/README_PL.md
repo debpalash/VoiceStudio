@@ -443,7 +443,7 @@ iOS / iPadOS 17+ · Podgląd · Na urządzeniu, offline po pobraniu modelu.
 
 Pobierz IPA i postępuj zgodnie z instrukcjami podpisywania i ładowania bocznego.
 
-[Pobierz](https://github.com/debpalash/VoiceStudio/releases/latest) · [Przewodnik](../../docs/mobile.md#install)
+[App Store](https://apps.apple.com/app/id6825961700) · [Pobierz](https://github.com/debpalash/VoiceStudio/releases/latest) · [Przewodnik](../../docs/mobile.md#install)
 
 </blockquote>
 

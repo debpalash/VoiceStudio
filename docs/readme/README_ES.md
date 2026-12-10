@@ -443,7 +443,7 @@ iOS/iPadOS 17+ · Vista previa · En el dispositivo, sin conexión después de l
 
 Descargue la IPA y siga las instrucciones de firma y descarga.
 
-[Descargar](https://github.com/debpalash/VoiceStudio/releases/latest) · [Guía](../../docs/mobile.md#install)
+[App Store](https://apps.apple.com/app/id6825961700) · [Descargar](https://github.com/debpalash/VoiceStudio/releases/latest) · [Guía](../../docs/mobile.md#install)
 
 </blockquote>
 

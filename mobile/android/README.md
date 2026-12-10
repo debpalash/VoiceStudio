@@ -40,9 +40,9 @@ AGP 8.12.0, Kotlin 2.2.21 and direct dependencies are pinned in the wrapper and
 sandbox writable directories; parallel workers are capped for this shared host.
 The version name/code are derived at configuration time from root `package.json`.
 
-The adaptive launcher icon (including its themed monochrome layer) and launch
-screen are generated during Gradle preBuild from `docs/logo.svg` and the default
-canvas token by `scripts/generate_brand_resources.py`. Generated resources stay
+The adaptive launcher icon (the logo's plum tile as background, the mark as
+foreground, and a themed monochrome layer) and launch screen are generated
+during Gradle preBuild from `docs/logo.svg` and the default canvas token by `scripts/generate_brand_resources.py`. Generated resources stay
 in `app/build/`; no copied logo binaries are checked in.
 
 ## Layout

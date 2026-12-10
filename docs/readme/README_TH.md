@@ -443,7 +443,7 @@ iOS / iPadOS 17+ · ดูตัวอย่าง · บนอุปกรณ�
 
 ดาวน์โหลด IPA และปฏิบัติตามคำแนะนำในการลงนามและไซด์โหลด
 
-[ดาวน์โหลด](https://github.com/debpalash/VoiceStudio/releases/latest) · [คำแนะนำ](../../docs/mobile.md#install)
+[App Store](https://apps.apple.com/app/id6825961700) · [ดาวน์โหลด](https://github.com/debpalash/VoiceStudio/releases/latest) · [คำแนะนำ](../../docs/mobile.md#install)
 
 </blockquote>
 
