@@ -194,3 +194,27 @@ def test_play_icon_is_the_full_bleed_ios_icon() -> None:
     expected = ios.convert("RGB").resize(play.size, Image.LANCZOS)
     # Both stores mask a full-bleed square; a framed tile would show as an icon inside an icon.
     assert max(channel for band in ImageChops.difference(play, expected).getextrema() for channel in band) <= 8
+
+
+def test_android_radial_gradients_without_translate_and_scale(tmp_path: Path) -> None:
+    import runpy
+    import shutil
+
+    import pytest as _pytest
+
+    generator = runpy.run_path(str(ROOT / "mobile/android/scripts/generate_brand_resources.py"))
+    for rel in ("docs/logo.svg", "mobile/contract/tokens.json", "scripts/prepare_mobile_contributors.py",
+                "electron/src/renderer/src/components/brand-icons.tsx"):
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(ROOT / rel, tmp_path / rel)
+    logo = tmp_path / "docs/logo.svg"
+    source = logo.read_text(encoding="utf-8")
+    # Plain cx/cy/r radial gradients (no gradientTransform) are valid SVG and must convert.
+    logo.write_text(source.replace('cx="0" cy="0" r="1" gradientTransform="translate(49 13) rotate(132) scale(42)"',
+                                   'cx="49" cy="13" r="42"'), encoding="utf-8")
+    generator["generate"](tmp_path, tmp_path / "out")
+    assert 'android:gradientRadius="42"' in (tmp_path / "out/drawable/vs_launcher_background.xml").read_text()
+    # A transform the converter cannot represent fails with a clear message, not a TypeError.
+    logo.write_text(source.replace("scale(42)", "skewX(4)"), encoding="utf-8")
+    with _pytest.raises(ValueError, match="warmth"):
+        generator["generate"](tmp_path, tmp_path / "out2")
