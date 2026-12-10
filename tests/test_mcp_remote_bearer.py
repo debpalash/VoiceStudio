@@ -70,8 +70,8 @@ def test_network_call_requires_the_bearer_header(keyed):
     assert _request(_LOOPBACK, _NETWORK, headers={"X-Forwarded-Host": "localhost"}).status_code == 401
 
 
-@pytest.mark.parametrize("path", ["/mcp", "/mcp/"])
-def test_production_mount_wraps_the_transport(keyed, monkeypatch, path):
+@pytest.fixture
+def mounted_transport(monkeypatch):
     from types import SimpleNamespace
     import mcp_server
 
@@ -87,7 +87,66 @@ def test_production_mount_wraps_the_transport(keyed, monkeypatch, path):
     monkeypatch.setattr(mcp_server, "create_mcp_server", lambda _app: server)
     app = Starlette()
     assert mcp_server.mount_mcp(app)
-    with TestClient(app, base_url=_NETWORK, client=_LOOPBACK, follow_redirects=False) as client:
+    return app
+
+
+@pytest.mark.parametrize("path", ["/mcp", "/mcp/"])
+def test_production_mount_wraps_the_transport(keyed, mounted_transport, path):
+    with TestClient(
+        mounted_transport, base_url=_NETWORK, client=_LOOPBACK, follow_redirects=False,
+    ) as client:
         assert client.post(path).status_code == 401
         result = client.post(path, headers={"Authorization": f"Bearer {_KEY}"})
         assert result.json() == {"fixture": "mounted transport reached"}
+
+
+def _production_auth_stack(app, monkeypatch):
+    from core.browser_guard import BrowserGuardMiddleware
+    from main import BearerKeyMiddleware, NetworkAccessMiddleware, _is_public_path
+
+    monkeypatch.setenv("OMNIVOICE_ALLOWED_HOSTS", "studio.example.test")
+    monkeypatch.delenv("OMNIVOICE_TRUSTED_NETWORKS", raising=False)
+    app.add_middleware(NetworkAccessMiddleware)
+    app.add_middleware(BearerKeyMiddleware)
+    app.add_middleware(BrowserGuardMiddleware, is_public_path=_is_public_path)
+    return app
+
+
+@pytest.mark.parametrize(
+    ("path", "root_path", "challenge"),
+    [
+        ("/mcp", "", "Bearer"),
+        ("/mcp/", "", "Bearer"),
+        ("/voicestudio/mcp", "/voicestudio", "Bearer"),
+        ("/mcp-extra", "", None),
+        ("/v1/audio/voices", "", None),
+    ],
+)
+def test_outer_bearer_gate_challenges_only_mounted_mcp(
+    keyed, monkeypatch, mounted_transport, path, root_path, challenge,
+):
+    app = _production_auth_stack(mounted_transport, monkeypatch)
+    with TestClient(
+        app, base_url=_NETWORK, client=_REMOTE, root_path=root_path, follow_redirects=False,
+    ) as client:
+        response = client.post(path)
+        # Rejection is still owned by the outer API-key gate.
+        assert response.status_code == 401
+        assert response.json() == {"detail": "API key required"}
+        assert response.headers.get("www-authenticate") == challenge
+        if challenge:
+            accepted = client.post(path, headers={"Authorization": f"Bearer {_KEY}"})
+            assert accepted.json() == {"fixture": "mounted transport reached"}
+
+
+@pytest.mark.parametrize("mounted", [False, True])
+def test_no_challenge_when_mcp_is_unmounted_or_opted_out(
+    keyed, monkeypatch, mounted_transport, mounted,
+):
+    if mounted:
+        monkeypatch.delenv("OMNIVOICE_MCP_REQUIRE_API_KEY")
+    app = _production_auth_stack(mounted_transport if mounted else Starlette(), monkeypatch)
+    with TestClient(app, base_url=_NETWORK, client=_REMOTE) as client:
+        response = client.post("/mcp/")
+        assert response.status_code == 401
+        assert "www-authenticate" not in response.headers

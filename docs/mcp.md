@@ -310,10 +310,14 @@ Set `OMNIVOICE_MCP_REQUIRE_API_KEY=1` on the VoiceStudio backend along with
 an existing [`OMNIVOICE_API_KEY`](api-auth.md#api-key). The additional gate is
 off by default. When on, it checks the Bearer header on every HTTP request to
 the mounted MCP transport, including the bare `/mcp` path. A remote request
-gets 503 if no key is configured, or 401 if the Bearer header is absent or not
-accepted. PIN, trusted network, cookie and query credentials do not satisfy
-this additional gate; the other existing HTTP gates still apply independently.
-This is the existing operator API key, not an MCP-only credential.
+that reaches the mount gets 503 if no key is configured, or 401 with
+`WWW-Authenticate: Bearer` if the Bearer header is absent or not accepted.
+The outer API-key gate can reject first, also returning a Bearer challenge
+on these opt-in MCP routes. Existing Host, origin and PIN checks can still
+reject a request before the mount. PIN, trusted network, cookie and query
+credentials do not satisfy the additional MCP gate. A short-lived admin
+session is not accepted by it either: this is the existing operator API
+key, not an MCP-only credential.
 
 A direct loopback caller using a loopback Host, and the standalone stdio
 transport, are unchanged. A remote Host through a loopback proxy still

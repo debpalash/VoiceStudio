@@ -1726,6 +1726,7 @@ def mount_mcp(app) -> bool:
         app.router.routes.append(
             Route("/mcp", endpoint=_BareMcpPath(app.router), include_in_schema=False)
         )
+        app.state.mcp_bearer_gate_mounted = True
         logger.info("MCP app mounted at /mcp")
         return True
     except (Exception, SystemExit) as err:  # noqa: BLE001

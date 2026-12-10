@@ -2257,7 +2257,13 @@ class BearerKeyMiddleware:
                 await receive()  # consume websocket.connect
                 await send({"type": "websocket.close", "code": 1008})
                 return
-            resp = JSONResponse({"detail": "API key required"}, status_code=401)
+            from core.mcp_remote_auth import mounted_mcp_challenge_headers
+
+            resp = JSONResponse(
+                {"detail": "API key required"},
+                status_code=401,
+                headers=mounted_mcp_challenge_headers(scope),
+            )
             return await resp(scope, receive, send)
         if (
             scope["type"] == "http"
