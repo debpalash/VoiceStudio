@@ -145,7 +145,7 @@ def test_every_ios_job_builds_with_the_app_store_sdk():
     workflows = ROOT / ".github" / "workflows"
     seen = []
     for path in sorted(workflows.glob("*.yml")):
-        for name, job in (yaml.safe_load(path.read_text()).get("jobs") or {}).items():
+        for name, job in (yaml.safe_load(path.read_text(encoding="utf-8")).get("jobs") or {}).items():
             steps = "\n".join(str(step.get("run", "")) for step in job.get("steps", []))
             if "xcodebuild" in steps and ("-sdk iphone" in steps or "generic/platform=iOS" in steps):
                 seen.append(f"{path.name}:{name}")
