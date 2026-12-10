@@ -113,7 +113,7 @@ assert.match(electronPackage.author?.email ?? '', /@/, 'Linux package declares a
 assert.equal(config.productName, PRODUCT_NAME, 'Builder uses the central product name');
 assert.equal(
   config.appId,
-  DISTRIBUTION_TARGET === 'mac-app-store' ? 'sh.voicestudio.pro' : APP_ID,
+  DISTRIBUTION_TARGET === 'mac-app-store' ? 'sh.voicestudio.mac' : APP_ID,
   'Builder uses the registered identity for the selected distribution',
 );
 const storeLabel = {

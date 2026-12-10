@@ -235,7 +235,7 @@ export function codesignArgs(opts, file, overrides = {}) {
 }
 
 export const MAS_CLI_ENTITLEMENTS = resolve(here, 'build/entitlements.mas.cli.plist');
-export const MAS_CLI_IDENTIFIER = 'sh.voicestudio.pro.cli';
+export const MAS_CLI_IDENTIFIER = 'sh.voicestudio.mac.cli';
 
 /** The MAS terminal command's own sandbox: no inherited entitlements, a stable identifier. */
 export function masCliSignOptions() {
