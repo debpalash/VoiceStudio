@@ -14,13 +14,32 @@ def load_workflow():
 def test_workflow_is_manual_private_and_distribution_scoped():
     workflow = load_workflow()
     assert set(workflow["on"]) == {"workflow_dispatch"}
+    assert workflow["on"]["workflow_dispatch"]["inputs"]["testflight"]["default"] == "false"
     assert workflow["permissions"] == {"contents": "read"}
     assert workflow["env"]["VOICESTUDIO_DISTRIBUTION"] == "mac-app-store"
     source = WORKFLOW.read_text(encoding="utf-8")
     assert "--publish never" in source
-    assert "altool" not in source
     assert "notarytool" not in source
     assert "Transporter" not in source
+    # Only the opt-in testflight job talks to App Store Connect.
+    for name, job in workflow["jobs"].items():
+        if name != "testflight":
+            assert "altool" not in yaml.dump(job), name
+            assert "APP_STORE_CONNECT" not in yaml.dump(job), name
+
+
+def test_testflight_upload_is_opt_in_main_only_and_arm64():
+    job = load_workflow()["jobs"]["testflight"]
+    assert job["needs"] == "package"
+    assert job["if"] == "inputs.testflight && github.ref == 'refs/heads/main'"
+    assert job["environment"] == "app-store-connect"
+    assert job["steps"][0]["with"]["name"] == "mac-app-store-darwin-arm64"
+    upload = next(step for step in job["steps"] if step.get("name") == "Upload to TestFlight")
+    assert 'xcrun altool --upload-app --file "$PKG"' in upload["run"]
+    assert "--type macos" in upload["run"]
+    cleanup = job["steps"][-1]
+    assert cleanup["if"] == "always()"
+    assert ".appstoreconnect" in cleanup["run"]
 
 
 def test_workflow_enforces_compliance_signing_and_provenance():
@@ -42,7 +61,9 @@ def test_workflow_enforces_compliance_signing_and_provenance():
         "CSC_KEY_PASSWORD",
         "CSC_INSTALLER_LINK",
         "CSC_INSTALLER_KEY_PASSWORD",
+        "VOICESTUDIO_MAC_BUILD_NUMBER",
     }
+    assert build["env"]["VOICESTUDIO_MAC_BUILD_NUMBER"] == "${{ github.run_number }}"
 
 
 def test_mas_stages_frozen_executable_code_at_build_time_on_supported_macs():
