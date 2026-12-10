@@ -379,11 +379,7 @@ class PlayForegroundServiceVideos {
 
     /** Back to the app the way a user would: tap its notification. */
     private fun openApp(notice: UiObject2?) {
-        if(notice!=null) notice.click()
-        else {
-            device.pressBack()
-            context.startActivity(checkNotNull(context.packageManager.getLaunchIntentForPackage(context.packageName)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        }
+        checkNotNull(notice) {"No completion notification in the shade"}.click()
         assertTrue("The app did not come back",device.wait(Until.hasObject(By.pkg(context.packageName).depth(0)),15_000))
         beat(1500)
     }
@@ -433,6 +429,11 @@ class PlayForegroundServiceVideos {
         private var process: ParcelFileDescriptor?=null
         private var path=""
         private var started=0L
+        init {
+            // A rerun on the same emulator must not join an earlier recording of this flow.
+            device.executeShellCommand("ls $CLIPS").lines().map {it.trim()}.filter {it.startsWith("$flow-")}
+                .forEach {device.executeShellCommand("rm -f $CLIPS/$it")}
+        }
         fun start(label: String) {
             check(process==null)
             index++

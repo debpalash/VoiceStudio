@@ -12,7 +12,8 @@ mkdir -p "$out"
 
 if [ "$mode" = record ]; then
   runner=-Pandroid.testInstrumentationRunnerArguments
-  ./gradlew --no-daemon connectedDebugAndroidTest \
+  # Keep the app installed: its service dumps live in its external files dir.
+  ./gradlew --no-daemon connectedDebugAndroidTest -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true \
     "$runner.class=com.voicestudio.mobile.PlayForegroundServiceVideos" \
     "$runner.playFgsVideos=true" "$runner.downloadSmokeModels=true" "$runner.acceptModelLicencesForSmoke=true"
   status=$?
