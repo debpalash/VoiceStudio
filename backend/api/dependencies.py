@@ -26,6 +26,7 @@ from fastapi import HTTPException, Request
 from core.auth import (
     CredentialTransport,
     PrincipalKind,
+    is_delegated_consumer,
     is_local_host,
     is_loopback,
     presents_valid_credential,
@@ -58,6 +59,22 @@ def _is_delegated_caller(request) -> bool:
         return False
     value = getter(DELEGATED_CALLER_HEADER, "")
     return str(value or "").strip().lower() in _TRUTHY
+
+
+def has_direct_desktop_authority(connection) -> bool:
+    """Scope access to saved desktop personalization; never grants route access.
+
+    Require a genuine loopback principal and a loopback destination, excluding
+    delegated MCP requests and ordinary LAN/tunnel Host names on a proxy.
+    Remote admin, PIN, and configured trusted networks do not confer this.
+    """
+    if connection is None or _is_delegated_caller(connection) or is_delegated_consumer(connection):
+        return False
+    try:
+        return (is_loopback(connection.url.hostname)
+                and principal_for(connection).kind == PrincipalKind.LOOPBACK)
+    except (AttributeError, ValueError):
+        return False
 
 
 def _delegated_presents_admin_credential(request, *, side_effectful_get: bool = False) -> bool:

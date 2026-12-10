@@ -24,6 +24,10 @@ class CosyVoiceGGUFBackend(TTSBackend):
     gpu_compat = ("cpu", "vulkan")
     supports_cloning = True
     supports_voice_design = False
+    # Native server receives instructions independently of span-emotion
+    # routing. Do not mark instruct_directs_delivery just for discovery.
+    supports_instruct = True
+    catalogue_language_codes = ("zh", "en", "ja", "ko", "yue", "de", "es", "fr", "it")
     # The speak payload carries model/voice/text/instruct/seed/speed only —
     # no quality knobs (#3654).
     supports_num_step = False
@@ -105,7 +109,7 @@ class CosyVoiceGGUFBackend(TTSBackend):
 
     @property
     def supported_languages(self) -> list[str]:
-        return ["zh", "en", "ja", "ko", "yue", "de", "es", "fr", "it"]
+        return list(self.catalogue_language_codes)
 
     def model_identity(self) -> str:
         return f"{bootstrap.HF_MODEL_REPO}@{bootstrap.HF_MODEL_REVISION}"

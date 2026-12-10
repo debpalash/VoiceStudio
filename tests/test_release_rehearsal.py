@@ -465,3 +465,13 @@ def test_phones_later_publishes_desktop_and_skips_only_the_phone_steps():
     assert "phones_later != true" in steps["Collect phone binaries"]["if"]
     assert "phones_later != true" in steps["Update the Android repository after stable publication"]["if"]
     assert "phones_later" not in steps["Publish release container images"].get("if", "")
+
+
+def test_update_feed_guard_runs_in_canonical_rehearsals_and_publish_dispatches():
+    guard = step("package", "Require packaged update URLs to match the release repository")
+    assert guard["if"] == (
+        "inputs.publish == true || "
+        "(inputs.rehearsal == true && github.repository == 'debpalash/VoiceStudio')"
+    )
+    assert '"$GITHUB_REPOSITORY"' in guard["run"]
+    assert '$GITHUB_SHA' in guard["run"]

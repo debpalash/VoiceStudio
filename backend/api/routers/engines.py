@@ -34,7 +34,9 @@ from services import tts_backend, asr_backend, llm_backend, translation_engines
 from services.audio_dsp import list_effect_presets
 from services.performance_readiness import inventory_only
 from api.schemas import EffectPresetsResponse
-from api.public_engine_metadata import public_backends, public_unavailability
+from api.public_engine_metadata import (
+    public_backends, public_unavailability, tts_engine_capabilities,
+)
 
 router = APIRouter()
 logger = logging.getLogger("omnivoice.engines_api")
@@ -116,6 +118,9 @@ def _family_payload(family: str, module):
                         exc_info=True,
                     )
                     backend["license_accepted"] = False
+            backend["capabilities"] = tts_engine_capabilities(backend)
+            backend.pop("catalogue_language_codes", None)
+            backend.pop("supports_instruct", None)
     return {
         "active": active,
         "active_model": model,

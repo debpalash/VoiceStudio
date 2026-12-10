@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
-type Prefs = { enabled: boolean; mode: string; prompt?: string };
+type Prefs = { enabled: boolean; mode: string; prompt?: string; asr_vocabulary?: string };
 const server = vi.hoisted(() => ({ prefs: undefined as Prefs | undefined }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 vi.mock('@/components/dictation-demo', () => ({ DictationDemo: () => null }));
@@ -94,4 +94,31 @@ describe('vocabulary hint row', () => {
     expect(alert).toHaveTextContent('common.error');
     expect(hintBox()).toHaveValue('lost?');
   });
+});
+
+
+it('saves ASR vocabulary separately from the dictation-only hint', async () => {
+  server.prefs = {
+    enabled: true, mode: 'toggle', prompt: 'Existing hint', asr_vocabulary: '',
+  };
+  const draft = 'Nakamura\nOlaf Haas -> Olaf Hars';
+  vi.mocked(apiJson).mockResolvedValueOnce({ asr_vocabulary: draft });
+  mount();
+  fireEvent.change(screen.getByRole('textbox', { name: 'voicePanel.vocabulary_label' }), {
+    target: { value: draft },
+  });
+  const button = screen.getAllByRole('button', { name: 'common.save' }).find((b) => !(b as HTMLButtonElement).disabled)!;
+  fireEvent.click(button);
+  await waitFor(() => {
+    expect(apiJson).toHaveBeenCalledWith(
+      '/dictation/prefs',
+      expect.objectContaining({ body: JSON.stringify({ asr_vocabulary: draft }) }),
+    );
+  });
+  expect(hintBox()).toHaveValue('Existing hint');
+});
+
+it('does not expose the desktop vocabulary editor to a shared client', () => {
+  mount();
+  expect(screen.queryByRole('textbox', { name: 'voicePanel.vocabulary_label' })).toBeNull();
 });

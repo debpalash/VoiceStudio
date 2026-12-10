@@ -38,16 +38,18 @@ function setup(busy = false) {
   return { ...render(<DubSourcePanel {...props} />), props, onFile, onSubtitles };
 }
 const next = () => fireEvent.click(screen.getByRole('button', { name: 'dub.guide_continue' }));
-function pick(container: HTMLElement, kind: 'media' | 'srt') {
+function pick(container: HTMLElement, kind: 'media' | 'srt' | 'translated') {
   const file = new File(
     [kind === 'media' ? 'video' : '1\n00:00:00,000 --> 00:00:01,000\nHello'],
-    kind === 'media' ? 'video.mp4' : 'captions.srt',
+    kind === 'media' ? 'video.mp4' : kind === 'srt' ? 'captions.srt' : 'translated.srt',
     { type: kind === 'media' ? 'video/mp4' : 'application/x-subrip' },
   );
-  fireEvent.change(
-    container.querySelector(kind === 'media' ? 'input[accept^="audio"]' : 'input[accept^=".srt"]')!,
-    { target: { files: [file] } },
-  );
+  if (kind !== 'media' && dubInputSelection.state.step === 1 && !dubInputSelection.state.srtChoice)
+    fireEvent.click(screen.getByRole('radio', { name: /dub.import_srt/ }));
+  const input = kind === 'media'
+    ? container.querySelector('input[accept^="audio"]')!
+    : screen.getByLabelText(kind === 'srt' ? 'dub.srt_original_file' : 'dub.srt_translated_file');
+  fireEvent.change(input, { target: { files: [file] } });
   return file;
 }
 function toSummary() {
@@ -58,10 +60,9 @@ function toSummary() {
 it('stages video and target SRT, explains skipped work, then imports without requiring a voice', async () => {
   const { container, onFile, onSubtitles } = setup();
   const media = pick(container, 'media');
-  const srt = pick(container, 'srt');
+  const srt = pick(container, 'translated');
   expect(onFile).not.toHaveBeenCalled();
   expect(onSubtitles).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole('radio', { name: /dub.flow_srt_target/ }));
   toSummary();
   expect(screen.getByText('dub.skip_asr_hint')).toBeTruthy();
   expect(screen.getByText('dub.srt_target_hint')).toBeTruthy();
@@ -82,7 +83,6 @@ it('skips background separation only after an explicit voice-only choice', async
   const { container, onFile } = setup();
   const media = pick(container, 'media');
   const srt = pick(container, 'srt');
-  fireEvent.click(screen.getByRole('radio', { name: /dub.flow_srt_original/ }));
   next();
   expect(
     (screen.getByRole('radio', { name: /dub.flow_background_yes/ }) as HTMLInputElement).checked,
@@ -132,7 +132,6 @@ it('without SRT, skips its language question and confirms transcription plus opt
 it('imports subtitle-only material without media, separation or an initial voice', async () => {
   const { container, onSubtitles } = setup();
   const srt = pick(container, 'srt');
-  fireEvent.click(screen.getByRole('radio', { name: /dub.flow_srt_original/ }));
   next();
   expect(screen.queryByRole('radio', { name: /dub.flow_background_yes/ })).toBeNull();
   fireEvent.click(screen.getByRole('button', { name: 'dub.flow_summary' }));
@@ -151,7 +150,7 @@ it('keeps files and the current question across a panel remount', () => {
   first.unmount();
   setup();
   expect(dubInputSelection.state).toMatchObject({ media, captions: srt, step: 2 });
-  expect(screen.getByRole('radio', { name: /dub.flow_srt_target/ })).toBeTruthy();
+  expect(screen.getByLabelText('dub.srt_translated_file')).toBeTruthy();
 });
 it('locks preparation decisions while a job is running', () => {
   const first = setup();
@@ -205,11 +204,7 @@ it('submits both subtitle files with media and shows both names before preparati
   const { container, onFile } = setup();
   const media = pick(container, 'media');
   const original = pick(container, 'srt');
-  fireEvent.click(screen.getByRole('radio', { name: /dub.flow_srt_original/ }));
-  const translated = new File(['translation'], 'translated.srt');
-  fireEvent.change(screen.getByLabelText('dub.flow_srt_target', { selector: 'input[type=file]' }), {
-    target: { files: [translated] },
-  });
+  const translated = pick(container, 'translated');
   toSummary();
   expect(screen.getByText('translated.srt')).toBeVisible();
   expect(screen.getByText('captions.srt')).toBeVisible();
@@ -226,11 +221,7 @@ it('reselects both SRTs for prepared media after a reload', async () => {
     skipTranscription: true, segments: [],
   }} />);
   const original = pick(container, 'srt');
-  fireEvent.click(screen.getByRole('radio', { name: /dub.flow_srt_original/ }));
-  const translated = new File(['translation'], 'translated.srt');
-  fireEvent.change(screen.getByLabelText('dub.flow_srt_target', { selector: 'input[type=file]' }), {
-    target: { files: [translated] },
-  });
+  const translated = pick(container, 'translated');
   next();
   fireEvent.click(screen.getByRole('button', { name: 'dub.flow_summary' }));
   fireEvent.click(screen.getByRole('button', { name: 'dub.flow_import' }));
@@ -245,4 +236,61 @@ it('starts with actionable import choices and reveals progression after a file i
   expect(screen.queryByRole('button', { name: 'common.clear' })).toBeNull();
   pick(container, 'media');
   expect(screen.getByRole('button', { name: 'dub.guide_continue' })).toBeTruthy();
+});
+
+it('accepts a translation first and preserves it when the original is added or replaced', async () => {
+  const { container, onFile } = setup();
+  const media = pick(container, 'media');
+  const translated = pick(container, 'translated');
+  expect(screen.getByLabelText('dub.srt_original_file')).not.toBe(
+    screen.getByLabelText('dub.srt_translated_file'),
+  );
+  pick(container, 'srt');
+  const replacement = new File(['replacement original'], 'new-original.srt');
+  fireEvent.change(screen.getByLabelText('dub.srt_original_file'), {
+    target: { files: [replacement] },
+  });
+  expect(screen.getByText('translated.srt')).toBeVisible();
+  expect(screen.getByText('new-original.srt')).toBeVisible();
+  expect(screen.queryByText('captions.srt')).toBeNull();
+  toSummary();
+  fireEvent.click(screen.getByRole('button', { name: 'dub.prepare_project' }));
+  await waitFor(() => expect(onFile).toHaveBeenCalledWith(
+    media, replacement, '', expect.objectContaining({
+      translatedCaptions: translated, subtitlesInTarget: false,
+    }),
+  ));
+});
+
+it('keeps an unlabelled dropped subtitle pending until the user assigns a role', () => {
+  const { container } = setup();
+  const file = new File(['a cue'], 'dropped.srt');
+  fireEvent.drop(container.querySelector('[data-slot="dub-source-panel"]')!, {
+    dataTransfer: { files: [file] },
+  });
+  expect(screen.getByRole('button', { name: 'dub.guide_continue' })).toBeDisabled();
+  fireEvent.click(screen.getByRole('radio', { name: /dub.flow_srt_original/ }));
+  expect(screen.getByRole('button', { name: 'dub.guide_continue' })).not.toBeDisabled();
+  expect(dubInputSelection.state.captions).toBe(file);
+});
+
+it('does not silently replace the other role while staging subtitle-only material', () => {
+  const { container } = setup();
+  pick(container, 'translated');
+  expect(screen.getByLabelText('dub.srt_original_file')).toBeDisabled();
+  expect(screen.getByLabelText('dub.srt_translated_file')).not.toBeDisabled();
+});
+
+it('can clear a subtitle-only candidate and reselect the correct role without importing', () => {
+  const { container, onSubtitles } = setup();
+  pick(container, 'translated');
+  expect(screen.getByLabelText('dub.srt_original_file')).toBeDisabled();
+  fireEvent.click(screen.getByRole('button', { name: 'common.clear: translated.srt' }));
+  expect(screen.getByLabelText('dub.srt_original_file')).not.toBeDisabled();
+  expect(screen.getByLabelText('dub.srt_translated_file')).not.toBeDisabled();
+  const original = pick(container, 'srt');
+  expect(dubInputSelection.state).toMatchObject({
+    captions: original, subtitlesInTarget: false, srtLanguageChosen: true,
+  });
+  expect(onSubtitles).not.toHaveBeenCalled();
 });

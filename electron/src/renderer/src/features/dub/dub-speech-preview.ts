@@ -12,6 +12,7 @@ export function speechPreviewKey(segment: DubSegment, session: DubSession): stri
     session.speed,
     session.instruct,
     session.voiceMatch,
+    ...(session.voiceMatch === 'source_slice' ? [segment.start, segment.end] : []),
   ]);
 }
 
@@ -63,6 +64,9 @@ export function segmentAuditionRequest({
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         segment_id: segment.id,
+        ...(!session.narration?.enabled && session.voiceMatch === 'source_slice'
+          ? { voice_match: 'source_slice', start: segment.start, end: segment.end }
+          : {}),
         text: inputs.text,
         language: inputs.target_lang || code || session.target,
         instruct: inputs.instruct || session.instruct || undefined,

@@ -198,7 +198,7 @@ export interface DubSession {
   /** Immutable generated takes, independent of final-track publication. */
   speechPreviews?: Record<string, Record<string, { url: string; key: string }>>;
   timingStrategy?: DubTiming;
-  voiceMatch?: 'per_line' | 'consistent';
+  voiceMatch?: 'per_line' | 'consistent' | 'source_slice';
   generatedTiming?: DubTiming;
   pendingTiming?: DubTiming;
   lastGenerationError?: {
@@ -2873,6 +2873,9 @@ export async function planDubIncremental(
         return {
           id: String(segment.id),
           ...inputs,
+          ...(snapshot.voiceMatch === 'source_slice'
+            ? { start: segment.start, end: segment.end }
+            : {}),
           speed: inputs.speed ?? snapshot.speed ?? 1,
           instruct: inputs.instruct || snapshot.instruct,
           num_step: snapshot.steps ?? null,

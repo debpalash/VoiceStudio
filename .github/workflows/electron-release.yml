@@ -324,6 +324,18 @@ jobs:
           node tests/packaging-contract.mjs --artifact
           node tests/update-package-contract.mjs --platform ${{ matrix.platform }} --arch ${{ matrix.arch }}
           node ../scripts/create_store_artifact_manifest.mjs --platform=${{ matrix.platform }} --arch=${{ matrix.arch }}
+      # Nonpublishing fork rehearsals may intentionally package the canonical
+      # feed. The canonical rehearsal still exercises the same package guard.
+      - name: Require packaged update URLs to match the release repository
+        if: inputs.publish == true || (inputs.rehearsal == true && github.repository == 'debpalash/VoiceStudio')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # Use the workflow commit even when rebuilding an older release tag.
+          gh api -H 'Accept: application/vnd.github.raw+json' \
+            "repos/$GITHUB_REPOSITORY/contents/electron/scripts/check-baked-update-feed.mjs?ref=$GITHUB_SHA" \
+            > "$RUNNER_TEMP/check-baked-update-feed.mjs"
+          node "$RUNNER_TEMP/check-baked-update-feed.mjs" electron/release "$GITHUB_REPOSITORY" "${{ matrix.platform }}"
       # SignPath signing. Order matters: electron-builder already wrote the
       # updater feed (sha512, size) and the .blockmap from the UNSIGNED installer.
       # Signing changes the bytes, so after the signed installer is put back,

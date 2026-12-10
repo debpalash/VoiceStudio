@@ -7,6 +7,8 @@ Electron release retries replace same-named assets with `gh release upload
 --clobber`. The workflow checks the resulting draft with
 `scripts/check_electron_release_assets.py --foreign-feeds` to reject stale feeds;
 keep the retired Tauri cleanup path removed.
+For clients installed from the previous release repository, see the
+[one-time desktop feed migration runbook](electron-feed-migration.md).
 
 Shared store inputs and platform handoffs are defined in
 [`STORE-PUBLISHING.md`](STORE-PUBLISHING.md). Microsoft Store, Snap Store and
