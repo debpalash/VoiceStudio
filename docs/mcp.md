@@ -202,8 +202,8 @@ non-localhost Host headers by default (DNS-rebinding guard). Set
 `OMNIVOICE_MCP_ALLOWED_HOSTS` to a comma-separated list of host patterns the
 agent connects from (e.g. `host.containers.internal:*,192.168.1.50:*`).
 Keep this on a trusted LAN or behind TLS (Tailscale Serve, a reverse proxy
-with HTTPS) — the MCP transport is not authenticated, so don't expose it on
-the open internet.
+with HTTPS) — the MCP transport has no additional authentication by default,
+so don't expose it on the open internet.
 
 ### stdio (clients that only speak stdio)
 
@@ -303,6 +303,25 @@ appear in proxy/access logs, so prefer the header. Browser cookie calls must
 carry their existing allowed `Origin` and `X-VoiceStudio-CSRF: 1` proof. The
 bridge forwards that proof for the destination to verify; it does not invent
 proof or turn an ambient cookie into local administrator access.
+
+## Require a Bearer key for remote mounted MCP
+
+Set `OMNIVOICE_MCP_REQUIRE_API_KEY=1` on the VoiceStudio backend along with
+an existing [`OMNIVOICE_API_KEY`](api-auth.md#api-key). The additional gate is
+off by default. When on, it checks the Bearer header on every HTTP request to
+the mounted MCP transport, including the bare `/mcp` path. A remote request
+gets 503 if no key is configured, or 401 if the Bearer header is absent or not
+accepted. PIN, trusted network, cookie and query credentials do not satisfy
+this additional gate; the other existing HTTP gates still apply independently.
+This is the existing operator API key, not an MCP-only credential.
+
+A direct loopback caller using a loopback Host, and the standalone stdio
+transport, are unchanged. A remote Host through a loopback proxy still
+requires the key. Use authenticated, private HTTPS (for example Tailscale
+Serve) and a proxy that preserves and validates the expected Host; do not
+rewrite network requests to a loopback Host or expose MCP on the public
+internet. The MCP SDK Host checks still apply. The setting does not enable
+sharing, alter LAN PIN handling, or grant any tool additional privileges.
 
 ## Disabling
 

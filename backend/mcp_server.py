@@ -1715,7 +1715,9 @@ def mount_mcp(app) -> bool:
         # Network Sharing can safely admit this machine's LAN Host headers
         # while its PIN gate is active, then remove them again on disable.
         app.state.mcp_transport_security = mcp.settings.transport_security
-        app.mount("/mcp", mcp_app)
+        from core.mcp_remote_auth import McpRemoteBearerGate
+
+        app.mount("/mcp", McpRemoteBearerGate(mcp_app))
         # The mount only matches "/mcp/..."; a bare "/mcp" would fall through
         # to the SPA StaticFiles mount at "/" (405 on POST) or, without a
         # built SPA, to a 307 that many MCP clients won't re-POST. Serve the
