@@ -1712,7 +1712,7 @@
     "spoken_punctuation": "語音標點",
     "spoken_punctuation_desc": "說 “comma”, “period”, “question mark”, “new line” 即可輸入。僅支援英語。",
     "replacements_title": "詞語替換",
-    "replacements_desc": "修正語音辨識寫錯的人名和術語。適用於聽寫、轉寫和語音參考轉寫，支援所有引擎，離線可用。按整詞比對，不區分大小寫；替換內容按你輸入的原樣寫入。",
+    "replacements_desc": "修正語音辨識寫錯的人名和術語。適用於聽寫、轉寫和語音參考轉寫，支援所有引擎，離線可用。按整詞比對，不區分大小寫；替換內容按你輸入的原樣寫入。 對於詞語之間沒有空格的文字，也會比對詞語的一部分。",
     "replacements_from": "辨識為",
     "replacements_to": "替換為",
     "replacements_add": "新增替換",

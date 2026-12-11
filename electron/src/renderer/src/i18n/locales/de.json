@@ -1712,7 +1712,7 @@
     "spoken_punctuation": "Gesprochene Satzzeichen",
     "spoken_punctuation_desc": "Sag “comma”, “period”, “question mark”, “new line”, um es zu tippen. Nur Englisch.",
     "replacements_title": "Wortersetzungen",
-    "replacements_desc": "Korrigiere Namen und Begriffe, die die Spracherkennung falsch schreibt. Gilt für Diktat, Transkription und Referenztranskripte von Stimmen, mit jeder Engine und offline. Erkennt ganze Wörter ohne Beachtung der Groß-/Kleinschreibung; der Ersatz wird genau so geschrieben, wie du ihn eingibst.",
+    "replacements_desc": "Korrigiere Namen und Begriffe, die die Spracherkennung falsch schreibt. Gilt für Diktat, Transkription und Referenztranskripte von Stimmen, mit jeder Engine und offline. Erkennt ganze Wörter ohne Beachtung der Groß-/Kleinschreibung; der Ersatz wird genau so geschrieben, wie du ihn eingibst. In Schriften ohne Wortabstände werden auch Wortteile erkannt.",
     "replacements_from": "Erkannt als",
     "replacements_to": "Ersetzen durch",
     "replacements_add": "Ersetzung hinzufügen",

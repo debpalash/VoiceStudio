@@ -1712,7 +1712,7 @@
     "spoken_punctuation": "Sesli noktalama",
     "spoken_punctuation_desc": "Yazmak için “comma”, “period”, “question mark”, “new line” deyin. Yalnızca İngilizce.",
     "replacements_title": "Kelime değiştirmeleri",
-    "replacements_desc": "Konuşma tanımanın yanlış yazdığı adları ve terimleri düzeltin. Dikte, Yazıya dökme ve ses referansı dökümlerinde, her motorla ve çevrimdışı uygulanır. Büyük/küçük harf ayırt etmeden tam kelimeleri eşleştirir; yerine gelen metin tam olarak girdiğiniz gibi yazılır.",
+    "replacements_desc": "Konuşma tanımanın yanlış yazdığı adları ve terimleri düzeltin. Dikte, Yazıya dökme ve ses referansı dökümlerinde, her motorla ve çevrimdışı uygulanır. Büyük/küçük harf ayırt etmeden tam kelimeleri eşleştirir; yerine gelen metin tam olarak girdiğiniz gibi yazılır. Sözcükler arasında boşluk kullanılmayan yazı sistemlerinde sözcük parçaları da eşleşebilir.",
     "replacements_from": "Duyulan",
     "replacements_to": "Şununla değiştir",
     "replacements_add": "Değiştirme ekle",

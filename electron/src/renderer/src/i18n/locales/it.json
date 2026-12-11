@@ -1714,7 +1714,7 @@
     "spoken_punctuation": "Punteggiatura dettata",
     "spoken_punctuation_desc": "Di’ “comma”, “period”, “question mark”, “new line” per scriverla. Solo in inglese.",
     "replacements_title": "Sostituzioni di parole",
-    "replacements_desc": "Correggi nomi e termini che il riconoscimento vocale scrive in modo errato. Si applica a dettatura, Trascrizione e trascrizioni di riferimento delle voci, con ogni motore e offline. Riconosce parole intere senza distinguere maiuscole e minuscole; la sostituzione viene scritta esattamente come la inserisci.",
+    "replacements_desc": "Correggi nomi e termini che il riconoscimento vocale scrive in modo errato. Si applica a dettatura, Trascrizione e trascrizioni di riferimento delle voci, con ogni motore e offline. Riconosce parole intere senza distinguere maiuscole e minuscole; la sostituzione viene scritta esattamente come la inserisci. Nelle scritture senza spazi tra le parole, la ricerca include anche parti di parole.",
     "replacements_from": "Sentito come",
     "replacements_to": "Sostituisci con",
     "replacements_add": "Aggiungi sostituzione",

@@ -121,6 +121,7 @@ def replace_segments(texts: list[str], entries: list[dict[str, str]]) -> list[st
     offsets = starts[:-1]
     pos = 0
     deleted = set()
+    inserted = set()
     for match in pattern.finditer(text):
         replacement = _sub(match)
         start, end = match.span()
@@ -130,12 +131,14 @@ def replace_segments(texts: list[str], entries: list[dict[str, str]]) -> list[st
                 while end < len(text) and text[end] in " \t":
                     end += 1
             if end == len(text) or text[end] in ",.;:!?\n":
-                while start > pos and text[start - 1] in " \t\n":
+                while start > pos and text[start - 1] in " \t":
                     start -= 1
         first = bisect_right(starts, start) - 1
         last = bisect_right(starts, end - 1) - 1
         for i in range(first, last + 1):
-            if not replacement:
+            if replacement:
+                inserted.add(i)
+            else:
                 deleted.add(i)
             left = max(start, starts[i])
             right = min(end, starts[i] + len(texts[i]))
@@ -153,7 +156,7 @@ def replace_segments(texts: list[str], entries: list[dict[str, str]]) -> list[st
         "".join(parts) + text[offsets[i]:starts[i] + len(texts[i])]
         for i, parts in enumerate(chunks)
     ]
-    for i in deleted:
+    for i in deleted - inserted:
         if not result[i].strip(" \t.,;:!?…"):
             result[i] = ""
     return result

@@ -1728,7 +1728,7 @@
     "spoken_punctuation": "Dyktowana interpunkcja",
     "spoken_punctuation_desc": "Powiedz “comma”, “period”, “question mark”, “new line”, aby to wpisać. Tylko po angielsku.",
     "replacements_title": "Zamiany słów",
-    "replacements_desc": "Poprawiaj nazwy i terminy, które rozpoznawanie mowy zapisuje błędnie. Dotyczy dyktowania, transkrypcji i transkryptów referencyjnych głosów, z każdym silnikiem i offline. Dopasowuje całe słowa bez względu na wielkość liter; zamiennik jest wpisywany dokładnie tak, jak go podasz.",
+    "replacements_desc": "Poprawiaj nazwy i terminy, które rozpoznawanie mowy zapisuje błędnie. Dotyczy dyktowania, transkrypcji i transkryptów referencyjnych głosów, z każdym silnikiem i offline. Dopasowuje całe słowa bez względu na wielkość liter; zamiennik jest wpisywany dokładnie tak, jak go podasz. W pismach bez spacji między słowami dopasowywane są też części słów.",
     "replacements_from": "Rozpoznane jako",
     "replacements_to": "Zamień na",
     "replacements_add": "Dodaj zamianę",

@@ -1712,7 +1712,7 @@
     "spoken_punctuation": "Dấu câu bằng giọng nói",
     "spoken_punctuation_desc": "Nói “comma”, “period”, “question mark”, “new line” để gõ. Chỉ tiếng Anh.",
     "replacements_title": "Thay thế từ",
-    "replacements_desc": "Sửa tên và thuật ngữ mà nhận dạng giọng nói viết sai. Áp dụng cho đọc chính tả, Phiên âm và bản phiên âm giọng tham chiếu, với mọi công cụ và khi ngoại tuyến. Khớp nguyên từ, không phân biệt chữ hoa chữ thường; nội dung thay thế được ghi đúng như bạn nhập.",
+    "replacements_desc": "Sửa tên và thuật ngữ mà nhận dạng giọng nói viết sai. Áp dụng cho đọc chính tả, Phiên âm và bản phiên âm giọng tham chiếu, với mọi công cụ và khi ngoại tuyến. Khớp nguyên từ, không phân biệt chữ hoa chữ thường; nội dung thay thế được ghi đúng như bạn nhập. Với hệ chữ không dùng dấu cách giữa các từ, một phần của từ cũng có thể khớp.",
     "replacements_from": "Nghe thành",
     "replacements_to": "Thay bằng",
     "replacements_add": "Thêm thay thế",
