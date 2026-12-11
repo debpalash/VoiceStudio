@@ -11,6 +11,9 @@ from PIL import Image, ImageDraw, ImageFont, ImageOps
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "store/google-play"
+# F-Droid (fastlane metadata) shows the same icon; tests/test_android_repository.py
+# requires the two files to stay byte-identical.
+FDROID_ICON = ROOT / "fastlane/metadata/android/en-US/images/icon.png"
 FONT = ROOT / "mobile/android/core/designsystem/src/main/res/font/inter_variable.ttf"
 FEATURE_SIZE = (1024, 500)
 
@@ -55,6 +58,7 @@ def feature_graphic():
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     icon().save(OUT / "icon-512.png", optimize=True)
+    FDROID_ICON.write_bytes((OUT / "icon-512.png").read_bytes())
     feature_graphic().save(OUT / "feature-graphic-1024x500.png", optimize=True)
 
 
