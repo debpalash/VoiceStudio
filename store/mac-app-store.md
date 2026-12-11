@@ -27,8 +27,11 @@ for arm64 and x64. It has read-only repository permissions. Run from `main` with
 to App Store Connect for TestFlight with the `app-store-connect` environment's API
 key (`APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID`,
 `APP_STORE_CONNECT_API_KEY`), using the workflow run number as the build number.
-Intel Macs keep the remote-backend direct download. It never creates the listing,
-submits for review or publishes. Direct Developer ID
+Intel Macs keep the remote-backend direct download. With `submit_for_review`
+also ticked (every Stable release), the `submit-for-review` job then submits that
+build for App Store review once Apple has processed it; see
+[`RELEASING.md`](../docs/RELEASING.md#store-uploads). It never creates the listing
+or edits its screenshots, privacy answers or review details. Direct Developer ID
 DMG/ZIP builds retain their existing configuration, updater and notarization.
 
 ## Current blockers
