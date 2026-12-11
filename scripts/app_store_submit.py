@@ -154,9 +154,9 @@ def submit(api: AppStoreConnect, *, bundle_id: str, platform: str, version: str,
     released_before = any(v["attributes"]["appStoreState"] in {"READY_FOR_SALE", "REPLACED_WITH_NEW_VERSION"} for v in versions)
     if editable:
         version_id = editable["id"]
-        if editable["attributes"]["versionString"] != version:
-            api.request("PATCH", f"/appStoreVersions/{version_id}", {"data": {"type": "appStoreVersions",
-                        "id": version_id, "attributes": {"versionString": version}}})
+        # A reused draft may be set to manual release; releases always go out once approved.
+        api.request("PATCH", f"/appStoreVersions/{version_id}", {"data": {"type": "appStoreVersions",
+                    "id": version_id, "attributes": {"versionString": version, "releaseType": "AFTER_APPROVAL"}}})
     else:
         version_id = api.request("POST", "/appStoreVersions", {"data": {"type": "appStoreVersions",
             "attributes": {"platform": platform, "versionString": version, "releaseType": "AFTER_APPROVAL"},
@@ -179,8 +179,10 @@ def submit(api: AppStoreConnect, *, bundle_id: str, platform: str, version: str,
         submission_id = api.request("POST", "/reviewSubmissions", {"data": {"type": "reviewSubmissions",
             "attributes": {"platform": platform},
             "relationships": {"app": {"data": {"type": "apps", "id": app_id}}}}})["data"]["id"]
-    items = api.request("GET", f"/reviewSubmissions/{submission_id}/items")["data"]
-    if not items:
+    # A reused submission may already hold other items (an in-app event, a product page).
+    items = api.request("GET", f"/reviewSubmissions/{submission_id}/items?include=appStoreVersion")["data"]
+    if not any((item.get("relationships", {}).get("appStoreVersion", {}).get("data") or {}).get("id") == version_id
+               for item in items):
         api.request("POST", "/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems", "relationships": {
             "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": submission_id}},
             "appStoreVersion": {"data": {"type": "appStoreVersions", "id": version_id}}}}})

@@ -47,8 +47,9 @@ def test_whats_new_uses_the_versions_highlights_as_plain_text(tmp_path):
 class FakeConnect:
     """Minimal App Store Connect: one app, one build that finishes processing on the second poll."""
 
-    def __init__(self, versions, build_states=("PROCESSING", "VALID")):
+    def __init__(self, versions, build_states=("PROCESSING", "VALID"), items=()):
         self.versions = versions
+        self.items = list(items)
         self.build_states = list(build_states)
         self.calls = []
 
@@ -69,8 +70,8 @@ class FakeConnect:
             return {"data": {"id": "SUB"}}
         if path == "/appStoreVersions" and method == "POST":
             return {"data": {"id": "NEWVER"}}
-        if path.endswith("/items"):
-            return {"data": []}
+        if "/items" in path:
+            return {"data": self.items}
         return {}
 
 
@@ -89,7 +90,7 @@ def test_first_submission_reuses_the_draft_version_attaches_the_build_and_submit
     sent = [(m, p) for m, p, _ in api.calls if m != "GET"]
     assert sent == [
         ("PATCH", "/builds/BUILD"),                          # export compliance
-        ("PATCH", "/appStoreVersions/V1"),                   # 0.6.0 draft becomes 0.6.1
+        ("PATCH", "/appStoreVersions/V1"),                   # 0.6.0 draft becomes 0.6.1, auto-release
         ("PATCH", "/appStoreVersions/V1/relationships/build"),
         ("POST", "/reviewSubmissions"),
         ("POST", "/reviewSubmissionItems"),
@@ -98,6 +99,19 @@ def test_first_submission_reuses_the_draft_version_attaches_the_build_and_submit
     # Never released before: no What's New, which App Store Connect refuses on a first version.
     assert not any("appStoreVersionLocalizations/" in p for _, p, _ in api.calls)
     assert api.calls[-1][2]["data"]["attributes"] == {"submitted": True}
+    draft = next(b for m, p, b in api.calls if m == "PATCH" and p == "/appStoreVersions/V1")
+    assert draft["data"]["attributes"] == {"versionString": "0.6.1", "releaseType": "AFTER_APPROVAL"}
+
+
+def test_adds_the_version_to_a_submission_holding_only_other_items():
+    other = {"id": "I1", "relationships": {"appEvent": {"data": {"type": "appEvents", "id": "E"}}}}
+    api = FakeConnect([version("V1", "0.6.0", "PREPARE_FOR_SUBMISSION")], items=[other])
+    run(api)
+    assert any(m == "POST" and p == "/reviewSubmissionItems" for m, p, _ in api.calls)
+    mine = {"id": "I2", "relationships": {"appStoreVersion": {"data": {"type": "appStoreVersions", "id": "V1"}}}}
+    api = FakeConnect([version("V1", "0.6.0", "PREPARE_FOR_SUBMISSION")], items=[mine])
+    run(api)
+    assert not any(p == "/reviewSubmissionItems" for _, p, _ in api.calls)
 
 
 def test_updates_create_a_version_with_whats_new_and_release_after_approval():

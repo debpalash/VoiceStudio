@@ -724,7 +724,8 @@ jobs:
       # Owner decisions 2026-12-11: every published release uploads to the stores
       # from main on the release tag. A Stable release is also published: the Mac and
       # iPhone builds are submitted for App Store review (released when approved) and
-      # Android goes to the Play production track. Betas stay on TestFlight and Play
+      # Android goes to the Play production track. Internal-only TestFlight builds
+      # cannot be submitted to the App Store, so Stable iPhone uploads use `external`. Betas stay on TestFlight and Play
       # internal testing (docs/RELEASING.md → Store uploads).
       - name: Publish the release to the App Store and Google Play
         if: ${{ !cancelled() && steps.publish_release.outcome == 'success' && github.event_name == 'workflow_dispatch' && inputs.publish == true && inputs.rehearsal != true }}
@@ -732,10 +733,10 @@ jobs:
           if [ "$REHEARSAL" != false ]; then echo "::error::A rehearsal run reached a publishing step"; exit 1; fi
           # Dispatch every store even if one dispatch fails; a published release
           # cannot rerun this job, so report all failures at the end instead.
-          if [[ "$TAG" == *-beta.* ]]; then submit=false; track=internal; else submit=true; track=production; fi
+          if [[ "$TAG" == *-beta.* ]]; then submit=false; track=internal; audience=internal; else submit=true; track=production; audience=external; fi
           failed=()
           gh workflow run mac-app-store.yml --ref main -f release_tag="$TAG" -f testflight=true -f submit_for_review="$submit" || failed+=(mac-app-store)
-          gh workflow run ios-testflight.yml --ref main -f release_tag="$TAG" -f audience=internal -f submit_for_review="$submit" || failed+=(ios-testflight)
+          gh workflow run ios-testflight.yml --ref main -f release_tag="$TAG" -f audience="$audience" -f submit_for_review="$submit" || failed+=(ios-testflight)
           gh workflow run android-play-internal.yml --ref main -f release_tag="$TAG" -f status=completed -f track="$track" || failed+=(android-play-internal)
           if [ "${#failed[@]}" -gt 0 ]; then
             echo "::error::Could not dispatch ${failed[*]}; dispatch them by hand from main with release_tag=$TAG"

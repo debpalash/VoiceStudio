@@ -446,7 +446,9 @@ Console **internal testing** track. It runs from `main`, dispatched by hand or
 automatically for every published release (`electron-release.yml` passes the
 release tag, so it builds that tag). Stable releases use the **production** track
 (Google reviews it before it goes live); betas and manual runs use internal
-testing. `iOS TestFlight` uploads every release too and submits Stable releases
+testing; when re-running a Stable release by hand, choose `production`.
+`iOS TestFlight` uploads every release too (Stable with audience `external`,
+since internal-only builds cannot go to the App Store) and submits Stable releases
 for App Store review ([`RELEASING.md`](RELEASING.md#store-uploads)). The store listing, graphics and Play Console
 answers are in [`store/google-play.md`](../store/google-play.md). One-time setup:
 

@@ -99,12 +99,12 @@ def test_published_releases_upload_to_every_store_test_track() -> None:
     assert "inputs.rehearsal != true" in step and "steps.publish_release.outcome == 'success'" in step
     for command in (
         'gh workflow run mac-app-store.yml --ref main -f release_tag="$TAG" -f testflight=true',
-        'gh workflow run ios-testflight.yml --ref main -f release_tag="$TAG" -f audience=internal',
+        'gh workflow run ios-testflight.yml --ref main -f release_tag="$TAG" -f audience="$audience"',
         'gh workflow run android-play-internal.yml --ref main -f release_tag="$TAG"',
     ):
         assert command in step
     # Stable submits for App Store review and uses Play production; betas stay on test tracks.
-    assert 'if [[ "$TAG" == *-beta.* ]]; then submit=false; track=internal; else submit=true; track=production; fi' in step
+    assert 'if [[ "$TAG" == *-beta.* ]]; then submit=false; track=internal; audience=internal; else submit=true; track=production; audience=external; fi' in step
     assert step.count('-f submit_for_review="$submit"') == 2 and '-f track="$track"' in step
     # Each upload workflow builds the tag it is given, not main's tip.
     for name in ("mac-app-store.yml", "ios-testflight.yml", "android-play-internal.yml"):
