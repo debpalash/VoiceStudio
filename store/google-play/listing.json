@@ -3,7 +3,7 @@
   "packageName": "sh.voicestudio.mobile",
   "defaultLanguage": "en-US",
   "listing": {
-    "title": "VoiceStudio: Offline Voice AI",
+    "title": "VoiceStudio: Voice & Dub",
     "shortDescription": "Clone voices, dictate and dub videos on your phone. Offline, with no account.",
     "fullDescription": [
       "VoiceStudio runs speech models on your phone. Once a model is downloaded, it works offline: no account, no API key, and nothing you record or type leaves the device.",

@@ -95,13 +95,15 @@ def test_the_engine_alone_is_enough_to_derive_the_floor(on_host, engine):
     ) == 600.0
 
 
-def test_length_scaling_still_applies_on_top_of_the_raised_floor(on_host, floor):
-    """The reporter's longer take (4080 chars ⇒ 372 s before) keeps its bonus;
-    the floor moved, the slope did not."""
+def test_length_scaling_follows_the_cpu_class_it_performs_like(on_host, floor):
+    """The reporter's longer take (4080 chars ⇒ 372 s before) scales like a CPU
+    render (#4734), bounded by the automatic CPU ceiling."""
+    from core.generate_budget import cpu_auto_budget_s
+
     mm = on_host(_gpu(4.0))
     assert mm.generate_timeout_s(
         "x" * 4080, execution_device="cuda", min_vram_gb=floor,
-    ) == 600.0 + (4080 - 1200) / 40.0
+    ) == cpu_auto_budget_s(600.0, 4080) > 600.0 + (4080 - 1200) / 40.0
 
 
 def test_the_whole_class_not_just_cuda(on_host, floor):
@@ -166,10 +168,11 @@ def test_an_engine_with_no_declared_floor_is_never_judged(on_host):
     assert mm.generate_timeout_s("A short render", execution_device="cuda") == 300.0
 
 
-def test_mps_is_not_judged_by_a_cuda_measured_floor(on_host, floor):
-    """`HostCaps.vram_gb` on MPS is system RAM / 2 for a UNIFIED pool — an 8 GB
-    Mac reports 4.0 and runs this engine fine."""
-    mm = on_host(_gpu(4.0, family="mps", name="Apple Silicon (MPS)"))
+def test_a_large_mps_host_keeps_the_accelerated_budget(on_host, floor):
+    """`HostCaps.vram_gb` on MPS is system RAM / 2 for a UNIFIED pool. A 16 GB
+    Mac reports 8.0, above the floor; the 8 GB case is pinned in
+    test_mac_low_memory_budget_4734.py."""
+    mm = on_host(_gpu(8.0, family="mps", name="Apple Silicon (MPS)"))
     assert mm.generate_timeout_s(
         "A short render", execution_device="mps", min_vram_gb=floor,
     ) == 300.0

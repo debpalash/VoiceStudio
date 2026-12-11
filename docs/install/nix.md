@@ -33,7 +33,7 @@ On Linux the shell provides:
 - **Toolchains**: `bun`, `nodejs_22`, `uv`, `python311`, `rustc`, `cargo`, `clang`, `cmake`, `pkg-config`.
 - **Libraries**: `alsa-lib`, `libxdo` (built from xdotool's sources, because nixpkgs' `xdotool` ships no shared `libxdo`), `libXtst`, `libx11`, `libxkbcommon`, `wayland`, `openssl`, `ffmpeg`, plus the Electron runtime libraries.
 - nixpkgs' patched Electron 44 for `bun run dev` (`ELECTRON_OVERRIDE_DIST_PATH`), since the binary the npm package downloads cannot start on NixOS.
-- `UV_PYTHON_PREFERENCE=only-system`, so the repository's `.venv` uses the shell's Python 3.11, and the GCC runtime on `LD_LIBRARY_PATH` for the PyTorch wheels.
+- `UV_PYTHON_PREFERENCE=only-system`, so the repository's `.venv` uses the shell's Python 3.11, and the GCC runtime plus NixOS's driver libraries (`/run/opengl-driver/lib`, for CUDA) on `LD_LIBRARY_PATH` for the PyTorch wheels.
 
 If a wheel still fails to load a library on NixOS, use the FHS environment above. On Apple Silicon, `nix develop` gives a plain toolchain shell (`bun`, Node 22, `uv`, Rust, `ffmpeg`) and setup works as described in the [macOS guide](macos.md).
 
@@ -47,6 +47,8 @@ nix run .   # launch it straight from this checkout
 ```
 
 - **First run installs Python like the AppImage does.** The app downloads uv's managed CPython into its data folder. That interpreter needs a standard ELF loader, so on NixOS enable [nix-ld](https://github.com/nix-community/nix-ld) (`programs.nix-ld.enable = true;`) or run from source in the FHS environment instead.
+- **NVIDIA GPUs work on NixOS.** The launcher adds the GCC runtime and `/run/opengl-driver/lib` (where NixOS keeps the driver's `libcuda.so.1`) to `LD_LIBRARY_PATH`, so the CUDA build of PyTorch can reach the card.
+- **The read-only store is handled.** The bundled sources are copied into the app's data folder and made writable there, so setup can rewrite its lock and replace them on update.
 - **OmniVoice GGUF runtime included.** The package builds the pinned `omnivoice.cpp` runtime (Vulkan and CPU) and its `bin/checksums.sha256` manifest, as the installers ship them.
 - **Updates come from Nix.** The package is a read-only store path, so its launcher sets `VOICESTUDIO_DISABLE_UPDATER=1`; update it with Nix.
 - **No installer artifacts.** `bun run dist` cannot run under Nix: electron-builder downloads its own tool binaries (the AppImage runtime and `fpm`) from GitHub at build time, which the Nix sandbox blocks. Release AppImage and `.deb` artifacts come from CI.

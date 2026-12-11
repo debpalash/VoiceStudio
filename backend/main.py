@@ -150,6 +150,18 @@ except ImportError:
 if sys.platform == "win32":
     os.environ.setdefault("HF_DEACTIVATE_ASYNC_LOAD", "1")
 
+# ── Hub kernels off (#4686) ─────────────────────────────────────────────────
+# When the optional `kernels` package is present, Transformers swaps layers
+# such as GELU for kernels downloaded from the Hub at load time, built for the
+# load device only (the activation kernel is CUDA-only). The shared TTS model
+# legitimately moves to CPU (offload after generation, a failed restore under
+# low VRAM, the ASR offload) and every generate on CPU then failed with
+# NotImplementedError until a restart. Eager layers run on every device, and
+# this also stops the load from fetching and running kernel binaries from the
+# Hub. Applied after .env and saved settings load so a user value such as
+# "1" wins; must precede any Transformers import.
+os.environ.setdefault("USE_HUB_KERNELS", "0")
+
 # The other half of that crash class is the read itself: transformers
 # memory-maps CPU checkpoint reads, and the first read through that mapping can
 # fault on Windows (#4142). Serve them with safetensors' pread backend instead.
@@ -1027,6 +1039,7 @@ async def _auto_enable_sharing(app: FastAPI) -> None:
             )
             if result.get("ok"):
                 logger.info("Auto-enabled Tailscale serve: %s", result.get("url"))
+                _tailscale.sync_mcp_tailnet_host(app, result.get("url", ""))
             else:
                 logger.warning(
                     "Auto-enable Tailscale serve skipped/failed: %s",
@@ -1034,6 +1047,12 @@ async def _auto_enable_sharing(app: FastAPI) -> None:
                 )
         except Exception:
             logger.exception("Auto-enable Tailscale serve failed (non-fatal).")
+    elif _tailscale.mcp_over_tailscale_enabled():
+        # Serve persists across restarts (`--bg`): re-admit a share left on.
+        try:
+            await asyncio.to_thread(_tailscale.sync_mcp_tailnet_host, app)
+        except Exception:
+            logger.exception("MCP over Tailscale host sync failed (non-fatal).")
 
 
 async def _deferred_startup(app: FastAPI) -> None:
@@ -2257,7 +2276,13 @@ class BearerKeyMiddleware:
                 await receive()  # consume websocket.connect
                 await send({"type": "websocket.close", "code": 1008})
                 return
-            resp = JSONResponse({"detail": "API key required"}, status_code=401)
+            from core.mcp_remote_auth import mounted_mcp_challenge_headers
+
+            resp = JSONResponse(
+                {"detail": "API key required"},
+                status_code=401,
+                headers=mounted_mcp_challenge_headers(scope),
+            )
             return await resp(scope, receive, send)
         if (
             scope["type"] == "http"
