@@ -98,10 +98,12 @@ def _family_payload(family: str, module):
             if engine_id == active:
                 backend["supported_language_names"] = tts_backend.language_options(active)
                 backend["rendered_dialects"] = tts_backend.rendered_dialects(active)
-            if engine_id == active == "mlx-audio":
-                # Constructor resolves model preferences only; never loads weights.
+            if engine_id == "mlx-audio":
+                # Constructor resolves model preferences only; never loads weights,
+                # so an inactive row reports its configured model's cloning too.
                 _mlx = tts_backend.MLXAudioBackend()
                 backend["supports_cloning"] = _mlx.supports_cloning
+            if engine_id == active == "mlx-audio":
                 # Only the selected model's own voices (#4344): Kokoro's
                 # roster is meaningless under VoxCPM2, CSM, Qwen3 and the rest.
                 backend["preset_voices"] = _mlx.active_preset_voices()
