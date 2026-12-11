@@ -73,7 +73,10 @@ installation keeps working as it is. The button is not offered on Intel
 Macs, where PyTorch 2.7.0 has no build.
 
 CosyVoice 3 has no built-in voices. With no reference clip, it speaks in the
-voice of upstream's own sample prompt.
+voice of upstream's own sample prompt. An instruct only steers the delivery
+of a reference voice, never its timbre, so Voice Design (a voice from a text
+description such as "adult male") is not offered for CosyVoice; use OmniVoice
+or VoxCPM2 for that, or clone a reference clip.
 
 ## Source builds and existing installations
 
