@@ -1065,6 +1065,8 @@ export async function runtimeReady(bundle: string, project: string): Promise<boo
 export async function runtimeCompatible(bundle: string, project: string): Promise<boolean> {
   await primeTorchVariantProbe();
   if (await runtimeIncomplete(project)) return false;
+  // Both readiness paths must drop a CPU fallback that can now reach CUDA (#4765).
+  if (await libcudaFallbackResolved(project)) return false;
   try {
     const [python, config, bundledProject, installedProject, bundledLock, installedLock, marker] =
       await Promise.all([

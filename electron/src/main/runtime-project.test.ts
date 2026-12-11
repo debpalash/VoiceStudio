@@ -1,5 +1,6 @@
 // @vitest-environment node
 import { RuntimeLaunchRefusedError } from './runtime-launch-refusal';
+import { runtimeProjectReady } from './runtime-readiness';
 import { existsSync } from 'node:fs';
 import {
   chmod,
@@ -58,6 +59,8 @@ import {
   runtimeInstallInterrupted,
   stageRuntimeSources,
   makeOwnerWritable,
+  LEGACY_CUDA_FALLBACK_MARKER,
+  LIBCUDA_NOT_FOUND,
   UV_VERSION,
 } from './runtime-project';
 
@@ -605,6 +608,31 @@ describe('packaged runtime setup', () => {
     expect(await runtimeReady(bundle, project)).toBe(true);
     expect(await runtimeCompatible(bundle, project)).toBe(true);
     expect(await runtimeInstallInterrupted(project)).toBe(false);
+  });
+  it('reinstalls after a libcuda fallback once the library is on LD_LIBRARY_PATH (#4765)', async () => {
+    const { bundle, project } = await fixture();
+    forcePlatform('linux');
+    await interpreter(project);
+    await installRuntime(bundle, project, 'uv', async () => {}, new AbortController().signal, undefined, 'global');
+    expect(await runtimeReady(bundle, project)).toBe(true);
+    const driver = await mkdtemp(join(tmpdir(), 'vs-driver-'));
+    roots.push(driver);
+    await writeFile(join(driver, 'libcuda.so.1'), '');
+    vi.stubEnv('LD_LIBRARY_PATH', driver);
+    const marker = join(project, LEGACY_CUDA_FALLBACK_MARKER);
+    // An unrelated fallback reason keeps reusing the CPU runtime.
+    await writeFile(marker, 'no kernels for sm_61');
+    expect((await runtimeReady(bundle, project)) || (await runtimeCompatible(bundle, project))).toBe(true);
+    // A libcuda fallback that is now resolved fails the shared decision.
+    await writeFile(marker, LIBCUDA_NOT_FOUND);
+    expect(await runtimeReady(bundle, project)).toBe(false);
+    expect(await runtimeCompatible(bundle, project)).toBe(false);
+    let why = '';
+    expect(await runtimeProjectReady(bundle, project, (text) => (why = text))).toBe(false);
+    expect(why).not.toBe('');
+    // Still unresolved: keep the CPU runtime.
+    vi.stubEnv('LD_LIBRARY_PATH', '');
+    expect((await runtimeReady(bundle, project)) || (await runtimeCompatible(bundle, project))).toBe(true);
   });
   it('requires successful installation, a complete venv and the current dependency graph', async () => {
     const { bundle, project } = await fixture();
