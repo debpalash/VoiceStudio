@@ -284,12 +284,12 @@ def _load_device():
         if getattr(getattr(torch, "version", None), "hip", None):
             props = torch.cuda.get_device_properties(0)
             gpu = _rocm_arch(getattr(props, "gcnArchName", "") or "")
-            covered = (
-                not gpu
-                or gpu in {_rocm_arch(a) for a in archs}
-                # The app remapped this GPU onto a target the build ships.
-                or bool(os.environ.get("HSA_OVERRIDE_GFX_VERSION", "").strip())
-            )
+            build = {_rocm_arch(a) for a in archs}
+            # An HSA_OVERRIDE_GFX_VERSION remap runs the GPU as that target,
+            # so it is the target this build must ship.
+            target = _gfx_from_hsa_override(
+                os.environ.get("HSA_OVERRIDE_GFX_VERSION", "")) or gpu
+            covered = not gpu or target in build
         else:
             major, minor = torch.cuda.get_device_capability(0)
             gpu = f"sm_{major}{minor}"
@@ -305,6 +305,18 @@ def _load_device():
         file=sys.stderr,
     )
     return "cpu"
+
+
+def _gfx_from_hsa_override(value: str) -> str:
+    """``"11.0.0"`` → ``"gfx1100"``, the inverse of
+    ``core.device_caps.hsa_override_for``; ``""`` for anything else."""
+    parts = value.strip().split(".")
+    if len(parts) != 3 or not all(p.isdigit() for p in parts):
+        return ""
+    major, minor, step = parts
+    if len(minor) != 1 or len(step) != 1:
+        return ""
+    return f"gfx{int(major)}{minor}{step}"
 
 
 def _rocm_arch(tag: str) -> str:

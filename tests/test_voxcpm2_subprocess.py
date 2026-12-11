@@ -227,6 +227,25 @@ def test_a_remapped_rocm_gpu_keeps_voxcpms_choice(monkeypatch):
     assert sidecar._load_device() is None
 
 
+def test_a_remap_onto_a_target_this_build_lacks_still_falls_back(monkeypatch):
+    """The sidecar's torch is not the app's: a remap the app chose for its own
+    build is only a fix if this build ships the target too."""
+    monkeypatch.delenv("OMNIVOICE_VOXCPM_DEVICE", raising=False)
+    monkeypatch.setenv("HSA_OVERRIDE_GFX_VERSION", "11.0.0")
+    sidecar = _load_sidecar(monkeypatch, [])
+    _fake_rocm_torch(monkeypatch, "gfx1103", archs=["gfx1030", "gfx1200"])
+    assert sidecar._load_device() == "cpu"
+
+
+def test_hsa_override_maps_back_to_its_gfx_target(monkeypatch):
+    from core.device_caps import hsa_override_for
+
+    sidecar = _load_sidecar(monkeypatch, [])
+    for gfx in ("gfx1100", "gfx1030", "gfx906", "gfx1201"):
+        assert sidecar._gfx_from_hsa_override(hsa_override_for(gfx)) == gfx
+    assert sidecar._gfx_from_hsa_override("garbage") == ""
+
+
 def test_no_cuda_or_unknown_arch_list_keeps_voxcpms_choice(monkeypatch):
     monkeypatch.delenv("OMNIVOICE_VOXCPM_DEVICE", raising=False)
     sidecar = _load_sidecar(monkeypatch, [])
