@@ -215,6 +215,33 @@ def test_side_effectful_get_accepts_all_three_browser_proofs():
 
     assert cookie_csrf_allowed(connection, side_effectful_get=True) is True
 
+def test_side_effectful_get_accepts_same_origin_fetch_without_origin_header():
+    """#4699: a same-origin browser GET carries no Origin header."""
+    connection = _connection(method="GET", origin=None, fetch_site="same-origin")
+
+    assert cookie_csrf_allowed(connection, side_effectful_get=True) is True
+
+
+@pytest.mark.parametrize("origin", ["https://evil.test", "null", "http://voice.test"])
+def test_side_effectful_get_still_rejects_a_mismatched_origin(origin):
+    connection = _connection(method="GET", origin=origin, fetch_site="same-origin")
+
+    assert cookie_csrf_allowed(connection, side_effectful_get=True) is False
+
+
+@pytest.mark.parametrize("fetch_site", [None, "cross-site", "same-site"])
+def test_side_effectful_get_without_origin_still_needs_same_origin_signal(fetch_site):
+    connection = _connection(method="GET", origin=None, fetch_site=fetch_site)
+
+    assert cookie_csrf_allowed(connection, side_effectful_get=True) is False
+
+
+def test_side_effectful_get_without_origin_still_needs_the_marker():
+    connection = _connection(method="GET", origin=None, marker=None, fetch_site="same-origin")
+
+    assert cookie_csrf_allowed(connection, side_effectful_get=True) is False
+
+
 def test_electron_origin_is_exact_and_respects_explicit_allowlists(monkeypatch):
     assert origin_allowed(_connection(origin="app://voicestudio")) is True
     for origin in ("app://evil", "app://voicestudio.evil", "app://voicestudio:3900", "app://user@voicestudio", "app://voicestudio/path"):

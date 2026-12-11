@@ -581,6 +581,7 @@
     "style": "スタイル",
     "save_as_profile": "音声プロファイルとして保存",
     "profile_name": "プロフィール名",
+    "profile_description": "説明",
     "save": "保存",
     "cancel": "キャンセル",
     "synthesize": "音声を合成する",

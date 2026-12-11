@@ -583,6 +583,7 @@
     "style": "Estilo",
     "save_as_profile": "Salvar como perfil de voz",
     "profile_name": "Nome do perfil",
+    "profile_description": "Descrição",
     "save": "Salvar",
     "cancel": "Cancelar",
     "synthesize": "Sintetizar áudio",

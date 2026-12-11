@@ -95,7 +95,7 @@ the voice's locked take and own-voice verification, because the new clip may be
 a different speaker. Designed voices are edited through their recipe instead.
 
 `PUT /profiles/{id}/audio` (multipart `ref_audio`, optional `ref_text`, `name`,
-`instruct`, `language` and `personality`) stores the clip under a new
+`instruct`, `language`, `personality` and `description`) stores the clip under a new
 `<id>-<token>.<ext>` filename and saves the other fields in the same database
 update, so an editor save commits every change or none. The old files are
 deleted only after the database update succeeds. The new filename also

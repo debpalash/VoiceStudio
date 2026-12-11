@@ -593,6 +593,7 @@
     "style": "Стиль",
     "save_as_profile": "Сохранить как голосовой профиль",
     "profile_name": "Имя профиля",
+    "profile_description": "Описание",
     "save": "Сохранять",
     "cancel": "Отмена",
     "synthesize": "Синтезировать аудио",
