@@ -3,7 +3,8 @@
 ## Current status
 
 - Branch: `feat/snap-store`, based on `feat/store-publishing-foundation`.
-- Lifecycle: every `v*` tag uploads to `candidate`; stable is a manual promote.
+- Lifecycle: every `v*` tag uploads to `candidate`; each Stable release also
+  releases that revision to `stable` (owner decision 2026-12-11).
 - Package: Electron x64 Snap alongside the existing AppImage and Debian packages.
 - Confinement: `strict`, using the `core22` base supported by the pinned
   electron-builder. Recheck the supported bases before the first submission.
@@ -13,12 +14,13 @@
 - Update owner: Snap Store. The in-app updater is unavailable in this build.
 - Snap name: `voicestudio` (`SNAP_NAME` in the workflow).
 
-The workflow never changes listing copy, visibility or the `stable` channel on
-its own. The package carries the listing title, summary and description from
-`store/metadata.json`; the Store copies them to the public listing when a
-revision is released to `stable`, unless the listing was edited on snapcraft.io
-or "Update metadata on release" is off in the dashboard. In either case, set the
-same text in the dashboard's Listing page.
+The workflow never changes listing copy or visibility. It releases to `stable`
+only when dispatched with `stable` (the release workflow does this for every
+Stable release) or with `promote_revision`. The package carries the listing
+title, summary and description from `store/metadata.json`; the Store copies them
+to the public listing when a revision is released to `stable`, unless the
+listing was edited on snapcraft.io or "Update metadata on release" is off in the
+dashboard. In either case, set the same text in the dashboard's Listing page.
 
 ## Package and interface contract
 
@@ -174,13 +176,17 @@ Pushing a final `vX.Y.Z` tag then builds the Snap, checks the tag matches `packa
 uploads it and releases it to `candidate`. The workflow uploads first and checks
 the newest `v*` tag just before releasing, so an older tag's revision is
 uploaded without moving `candidate`. The run
-summary records the Store revision and channel. A tag build can be retried by dispatching the workflow from the tag
-with `upload` enabled.
+summary records the Store revision and channel. A tag build can be retried by dispatching the workflow from `main`
+with `release_tag` set to the tag and `upload` enabled.
 
-Stable promotion requires a separate owner approval after independent install,
-refresh and rollback verification: the repository owner dispatches the
-workflow with `promote_revision` set to the verified candidate revision. The
-job refuses any other triggering account.
+`electron-release.yml` dispatches the workflow from `main` for every Stable
+release with `release_tag`, `upload` and `stable`, so the same revision goes to
+`candidate` and `stable`. Dispatching from `main` keeps the current workflow, so
+tags cut before a workflow change still publish; the job checks out the tag and
+verifies it matches `package.json` before building.
+To release a different revision to `stable` (for example a rollback), the
+repository owner dispatches the workflow with `promote_revision`; that job
+refuses any other triggering account.
 
 Before promoting to stable, obtain Store auto-connect approval for
 `audio-record` and verify recording on a fresh Store installation. The
