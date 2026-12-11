@@ -8,6 +8,7 @@ import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import {
   Clock3Icon,
+  CopyIcon,
   FileAudioIcon,
   ReplaceIcon,
   ShieldCheckIcon,
@@ -53,6 +54,7 @@ export function EditProfile({ profile, onDone }: { profile: Profile; onDone: () 
     instruct: profile.instruct ?? '',
   });
   const [busy, setBusy] = useState(false);
+  const [copyResult, setCopyResult] = useState<'copied' | 'failed' | null>(null);
   const [failed, setFailed] = useState<string | null>(null);
   // Replacing the reference (#2282): `choosing` shows the upload/record zones,
   // `replacement` holds the accepted clip until Save writes it to this profile.
@@ -162,6 +164,28 @@ export function EditProfile({ profile, onDone }: { profile: Profile; onDone: () 
             <Clock3Icon className="size-3" />
             {formatRelative(profile.created_at, i18n.language)}
           </span>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={async () => {
+              try {
+                await navigator.clipboard.writeText(profile.id);
+                setCopyResult('copied');
+              } catch {
+                setCopyResult('failed');
+              }
+            }}
+          >
+            <CopyIcon className="size-3" />
+            {t('voice_profile.copy_id')}
+          </Button>
+          {copyResult === 'copied' && <span role="status">{t('transcriptions.copied')}</span>}
+          {copyResult === 'failed' && (
+            <span role="alert" className="select-text">
+              {t('transcriptions.copy_failed')} · {profile.id}
+            </span>
+          )}
         </div>
       </div>
 

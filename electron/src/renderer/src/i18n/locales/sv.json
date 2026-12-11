@@ -2400,6 +2400,7 @@
     "unit_seconds": "s"
   },
   "voice_profile": {
+    "copy_id": "Kopiera röst-ID",
     "persona_export": "Exportera persona",
     "persona_exporting": "Bygger persona...",
     "persona_exported": "Persona exporteras",

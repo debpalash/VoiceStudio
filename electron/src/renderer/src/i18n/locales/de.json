@@ -2400,6 +2400,7 @@
     "unit_seconds": "s"
   },
   "voice_profile": {
+    "copy_id": "Stimm-ID kopieren",
     "persona_export": "Persona exportieren",
     "persona_exporting": "Persönlichkeit aufbauen…",
     "persona_exported": "Persona exportiert",

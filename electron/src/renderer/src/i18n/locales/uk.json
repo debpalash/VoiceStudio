@@ -2426,6 +2426,7 @@
     "unit_seconds": "с"
   },
   "voice_profile": {
+    "copy_id": "Копіювати ID голосу",
     "persona_export": "Експорт персони",
     "persona_exporting": "Формування особистості…",
     "persona_exported": "Персона експортована",

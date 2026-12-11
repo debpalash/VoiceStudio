@@ -250,6 +250,93 @@ confirmed stdio sessions retain local operator access and may use the configured
 backend key. The `backend.mcp_shim` configuration above forwards to HTTP and
 retains HTTP authentication requirements.
 
+## Hermes: speak every reply
+
+Hermes can read replies aloud through VoiceStudio's [speech API](agentic-voice.md).
+This works independently of MCP and its per-agent voice settings.
+
+1. Keep VoiceStudio running with OmniVoice installed and a saved voice.
+2. In **Edit voice profile**, click **Copy voice ID**. Alternatively, open
+   [the local voice list](http://localhost:3900/v1/audio/voices), find your
+   profile by name and copy its `voice_id`. Skip entries marked `openai_alias`.
+3. Merge this block into `~/.hermes/config.yaml`, replacing the voice ID.
+
+```yaml
+tts:
+  provider: "openai"
+  openai:
+    model: "omnivoice"
+    voice: "<your VoiceStudio voice id>"
+    base_url: "http://localhost:3900/v1"
+    api_key: "not-needed-locally"
+```
+
+[Hermes](https://hermesagent.com/docs/user-guide/features/tts) checks for
+credentials even with a local URL. The placeholder works with VoiceStudio's
+default local settings. If you set `OMNIVOICE_API_KEY`, use that key instead.
+
+Restart Hermes. In the [CLI](https://hermesagent.com/docs/user-guide/features/voice-mode),
+run `/voice tts` to toggle playback. In Hermes Desktop, turn on **Read replies
+aloud** in the composer. Send a short message to check the voice.
+
+## Claude Code: speak the final reply
+
+A [Stop hook](https://code.claude.com/docs/en/hooks#stop) can read the final
+assistant message after each turn, including any code and sensitive text in
+that message. It sends the message to your local VoiceStudio instance. Use
+headphones if others are nearby. No MCP connection is required.
+
+Keep VoiceStudio running with OmniVoice installed. Install Node.js 20 or newer
+and make sure `ffplay` is on your PATH. Save this as `speak.mjs` in your
+personal Claude configuration directory (`~/.claude`). Replace the voice ID
+as described [above](#hermes-speak-every-reply).
+
+```js
+import { spawnSync } from 'node:child_process';
+
+let data = '';
+process.stdin.setEncoding('utf8');
+for await (const chunk of process.stdin) data += chunk;
+const text = JSON.parse(data).last_assistant_message?.trim();
+if (!text) process.exit(0);
+
+const headers = { 'Content-Type': 'application/json' };
+if (process.env.OMNIVOICE_API_KEY) {
+  headers.Authorization = 'Bearer ' + process.env.OMNIVOICE_API_KEY;
+}
+const response = await fetch('http://127.0.0.1:3900/v1/audio/speech', {
+  method: 'POST', headers, redirect: 'error', signal: AbortSignal.timeout(90000),
+  body: JSON.stringify({
+    model: 'omnivoice', voice: '<your VoiceStudio voice id>',
+    input: text, response_format: 'wav'
+  })
+});
+if (!response.ok) throw new Error('VoiceStudio HTTP ' + response.status);
+const player = spawnSync('ffplay', ['-nodisp', '-autoexit', '-loglevel', 'error', '-i', 'pipe:0'],
+  { input: Buffer.from(await response.arrayBuffer()), timeout: 180000 });
+if (player.error || player.status !== 0) throw new Error('Check ffplay and audio output');
+```
+
+Merge this entry into `~/.claude/settings.json`. Use the absolute path to your
+script, with forward slashes even on Windows (for example,
+`C:/Users/you/.claude/speak.mjs`). Restart Claude Code and check `/hooks`.
+Ask for a one-sentence reply. Remove this hook to turn playback off.
+
+```json
+{
+  "hooks": {
+    "Stop": [{
+      "hooks": [{
+        "type": "command",
+        "command": "node \"/absolute/path/to/.claude/speak.mjs\"",
+        "async": true,
+        "timeout": 300
+      }]
+    }]
+  }
+}
+```
+
 ## Per-agent voices
 
 Each agent identifies itself with a **client id**. Bind a client id to a voice

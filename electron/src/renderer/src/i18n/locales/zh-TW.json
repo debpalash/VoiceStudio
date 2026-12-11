@@ -2400,6 +2400,7 @@
     "unit_seconds": "s"
   },
   "voice_profile": {
+    "copy_id": "複製聲音 ID",
     "persona_export": "匯出角色",
     "persona_exporting": "塑造人物形象…",
     "persona_exported": "角色導出",

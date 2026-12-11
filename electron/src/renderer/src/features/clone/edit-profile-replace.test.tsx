@@ -82,6 +82,23 @@ afterEach(() => {
   mock.players.length = 0;
 });
 
+it('copies the stable voice ID without submitting profile changes', async () => {
+  const writeText = vi.fn().mockResolvedValue(undefined);
+  vi.stubGlobal('navigator', { clipboard: { writeText } });
+  try {
+    const done = renderEditor();
+    fireEvent.click(screen.getByRole('button', { name: 'voice_profile.copy_id' }));
+    expect(writeText).toHaveBeenCalledWith(base.id);
+    expect(await screen.findByRole('status')).toHaveTextContent('transcriptions.copied');
+    expect(done).not.toHaveBeenCalled();
+    writeText.mockRejectedValueOnce(new Error('denied'));
+    fireEvent.click(screen.getByRole('button', { name: 'voice_profile.copy_id' }));
+    expect(await screen.findByRole('alert')).toHaveTextContent('transcriptions.copy_failed');
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 it('plays the stored reference through its versioned URL', () => {
   renderEditor();
   expect(screen.getByTestId('player')).toHaveTextContent('/profiles/v1/audio?v=1');

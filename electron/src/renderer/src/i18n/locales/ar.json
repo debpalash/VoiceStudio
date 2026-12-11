@@ -2452,6 +2452,7 @@
     "unit_seconds": "ق"
   },
   "voice_profile": {
+    "copy_id": "نسخ معرّف الصوت",
     "persona_export": "تصدير الشخصية",
     "persona_exporting": "بناء الشخصية…",
     "persona_exported": "تم تصدير الشخصية",

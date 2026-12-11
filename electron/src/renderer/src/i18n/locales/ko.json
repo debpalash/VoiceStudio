@@ -2400,6 +2400,7 @@
     "fit_selection": "선택 영역 맞춤(End)"
   },
   "voice_profile": {
+    "copy_id": "음성 ID 복사",
     "persona_export": "페르소나 내보내기",
     "persona_exporting": "페르소나 구축…",
     "persona_exported": "페르소나를 내보냈습니다.",

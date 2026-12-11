@@ -2400,6 +2400,7 @@
     "use_trimmed": "使用裁剪结果"
   },
   "voice_profile": {
+    "copy_id": "复制声音 ID",
     "persona_export": "导出角色",
     "persona_export_no_audio": "该声音没有可读的音频来构建预览。",
     "persona_export_failed": "导出失败。",
