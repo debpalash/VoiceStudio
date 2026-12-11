@@ -37,7 +37,7 @@ def test_workflow_is_manual_main_only_and_read_only():
     assert workflow["permissions"] == {"contents": "read"}
     job = workflow["jobs"]["play-internal"]
     assert job["if"] == "github.ref == 'refs/heads/main'"
-    assert job["environment"] == "google-play"
+    assert job["environment"] == "mobile-release"
     assert "env" not in job
 
 

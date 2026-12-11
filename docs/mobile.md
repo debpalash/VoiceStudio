@@ -459,12 +459,15 @@ answers are in [`store/google-play.md`](../store/google-play.md). One-time setup
    their signing identity. Keep a backup in the team password manager. Only if
    no key exists yet, create it once:
    `keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000`.
-3. Create a Google Cloud service account with a JSON key, then invite its email
-   in the Play Console (Users and permissions) with release access to this app.
-4. Create the `google-play` environment (Settings → Environments), limit it to
-   the `main` branch, and add `ANDROID_UPLOAD_KEYSTORE` (the `.jks` as base64),
-   `ANDROID_UPLOAD_KEYSTORE_PASSWORD`, `ANDROID_UPLOAD_KEY_ALIAS`,
-   `ANDROID_UPLOAD_KEY_PASSWORD` and `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`.
+3. Create a Google Cloud service account with a JSON key (Google Play Android
+   Developer API enabled; today `voicestudio-play-ci` in the `voicestudio-play-ci`
+   project), then invite its email in the Play Console (Users and permissions)
+   with release access to this app only: view app information, release to
+   testing tracks and release to production.
+4. Add the key as `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` to the `mobile-release`
+   environment, which already holds `ANDROID_UPLOAD_KEYSTORE` (the `.jks` as
+   base64), `ANDROID_UPLOAD_KEYSTORE_PASSWORD`, `ANDROID_UPLOAD_KEY_ALIAS` and
+   `ANDROID_UPLOAD_KEY_PASSWORD`, so Play uploads use the same upload key.
 5. Google Play takes the first bundle only through the Play Console. Prepare
    it without attempting an upload: run **mobile-release** from `main`, leave
    `release_ref` empty, enable `android`, and disable `ios` and `signed_ios`.

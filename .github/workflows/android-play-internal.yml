@@ -37,8 +37,11 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
-    # Holds the Play secrets; restrict it to `main` in repository settings.
-    environment: google-play
+    # Shared with mobile-release.yml's tag builds, so the environment allows
+    # `main` and release tags; this job's `if` keeps Play uploads on `main`.
+    # Same upload key as those Android builds, plus the Play service account
+    # key (docs/mobile.md → Play internal testing).
+    environment: mobile-release
     concurrency:
       group: signed-android-builds
       cancel-in-progress: false
