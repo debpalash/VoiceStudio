@@ -38,7 +38,7 @@ from typing import Any, Awaitable, Callable, Optional
 from fastapi import APIRouter, Body, HTTPException, Query, Depends
 from fastapi.responses import FileResponse
 
-from api.dependencies import require_admin
+from api.dependencies import require_admin, require_consumer
 from core import archetypes
 from core.audio_validation import is_playable_wav, resolve_regular_file
 from core.config import OUTPUTS_DIR, VOICES_DIR
@@ -532,7 +532,10 @@ def preview_archetype_state(archetype_id: str):
     return {"source": source, "message": message}
 
 
-@router.get("/archetypes/{archetype_id}/preview", dependencies=[Depends(reject_cross_site_get)])
+@router.get(
+    "/archetypes/{archetype_id}/preview",
+    dependencies=[Depends(reject_cross_site_get), Depends(require_consumer)],
+)
 async def preview_archetype(
     archetype_id: str,
     local: bool = Query(False, description="Bypass gallery audio after a client decode failure"),

@@ -262,6 +262,9 @@ ALLOWLIST: dict[str, str] = {
 # could ship from any router without one. Every key below is a read the loopback
 # or paired tier may call; a new dependency-free GET states its decision here, and
 # a GET that starts doing real work carries a dependency instead of a line here.
+# The archetype and community preview GETs are NOT here: they synthesize, cache
+# and fetch a clip on demand, so they carry the same `require_consumer` gate as
+# the gallery router they serve from.
 _DEPENDENCY_FREE_GETS: frozenset[str] = frozenset(
     {
         "GET /.well-known/voicestudio-speech",
@@ -271,12 +274,10 @@ _DEPENDENCY_FREE_GETS: frozenset[str] = frozenset(
         "GET /api/auth/whoami",
         "GET /archetypes",
         "GET /archetypes/{archetype_id}",
-        "GET /archetypes/{archetype_id}/preview",
         "GET /archetypes/{archetype_id}/preview/state",
         "GET /archetypes/categories",
         "GET /archetypes/previews/status",
         "GET /community/items",
-        "GET /community/items/{item_id}/preview",
         "GET /community/manifest",
         "GET /community/sources",
         "GET /community/submit-url",

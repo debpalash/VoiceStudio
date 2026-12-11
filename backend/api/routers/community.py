@@ -38,7 +38,7 @@ from urllib.parse import urljoin, urlparse
 from fastapi import APIRouter, HTTPException, Query, Depends
 from fastapi.responses import FileResponse
 
-from api.dependencies import require_admin
+from api.dependencies import require_admin, require_consumer
 from core import archetypes
 from core.audio_validation import is_playable_wav, resolve_regular_file
 from core.config import DATA_DIR, VOICES_DIR
@@ -685,7 +685,10 @@ def _copy_atomic(source: Path, destination: Path) -> None:
         raise
 
 
-@router.get("/community/items/{item_id}/preview", dependencies=[Depends(reject_cross_site_get)])
+@router.get(
+    "/community/items/{item_id}/preview",
+    dependencies=[Depends(reject_cross_site_get), Depends(require_consumer)],
+)
 async def community_preview(
     item_id: str,
     local: bool = Query(False, description="Bypass canonical gallery audio after decode failure"),
