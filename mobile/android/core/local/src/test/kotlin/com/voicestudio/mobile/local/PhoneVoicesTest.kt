@@ -58,6 +58,22 @@ class PhoneVoicesTest {
         File(root,"bad-metadata/voice.json").apply {parentFile!!.mkdirs();writeText(LocalJson.encodeToString(PhoneVoice.serializer(),voice.copy(name="")))}
         assertEquals(listOf(voice),store.list())
     }
+    @Test fun clonePreviewSpeaksABoundedStartOfTheSample()=runTest {
+        val long="First sentence of a long sample. "+"word ".repeat(80)
+        val engine=object: FakeLocalEngine() {
+            var spoken=""
+            override suspend fun transcribe(model: PhoneModel,audio: LocalAudio,progress: (Float)->Unit)=long
+            override suspend fun clone(model: PhoneModel,text: String,reference: LocalAudio,referenceText: String,progress: (Float)->Unit): LocalAudio {
+                spoken=text;assertEquals(long.trim(),referenceText);return super.clone(model,text,reference,referenceText,progress)
+            }
+        }
+        val voice=PhoneVoiceStore(File(temporary.root,"voices")).create("Long",File("unused"),true,fixtureModel(),fixtureModel("clone"),engine,decoder)
+        assertEquals("First sentence of a long sample.",engine.spoken);assertEquals(long.trim(),voice.transcript)
+        assertEquals("Short sample.",clonePreviewText("  Short sample. "))
+        assertTrue(clonePreviewText("x".repeat(500)).length<=CLONE_PREVIEW_CHARS)
+        assertEquals("a".repeat(40)+" "+"b".repeat(30),clonePreviewText("a".repeat(40)+" "+"b".repeat(30)+" "+"c".repeat(60)))
+        val emoji="\uD83D\uDE00".repeat(60);assertFalse(clonePreviewText(emoji).last().isHighSurrogate())
+    }
     @Test fun pathsCannotEscapePrivateVoiceDirectory()=runTest {
         val store=PhoneVoiceStore(File(temporary.root,"voices"))
         try {store.reference(PhoneVoice("../escape","N","T",1,1));fail()} catch(_:IllegalArgumentException) {}

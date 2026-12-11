@@ -96,7 +96,9 @@ export function DiarisationSettings() {
   const busy = selection.busy || runtimeRunning;
 
   const optionItem = (option: DiarisationOption): FamilyItem => {
-    const active = query.data?.active === option.id;
+    // pyannote is the default choice before anything is installed; an
+    // option that cannot run is never shown as selected (#4735).
+    const active = query.data?.active === option.id && option.installed;
     const linked = modelsForEngine(option.id, models);
     const model = linked[0];
     const info = model ? describeJob(model, ops) : undefined;

@@ -73,7 +73,7 @@ public actor PhoneVoiceStore {
             guard !transcript.isEmpty else { throw ClientError("mobile.simple.no_speech") }
             // This is the user's reference, not synthesized output.
             try ReferenceWave.write(reference, to: actualDir.appendingPathComponent("reference.wav"))
-            let preview = try await engine.clone(model: cloneModel,text: transcript,reference: reference,referenceText: transcript,progress: { value in await progress(EngineProgress(stage: value.stage,fraction: 0.5+value.fraction*0.5)) })
+            let preview = try await engine.clone(model: cloneModel,text: clonePreviewText(transcript),reference: reference,referenceText: transcript,progress: { value in await progress(EngineProgress(stage: value.stage,fraction: 0.5+value.fraction*0.5)) })
             guard preview.sampleRate > 0, !preview.samples.isEmpty, preview.samples.allSatisfy(\.isFinite) else { throw ClientError("mobile.simple.clone_failed") }
             try preview.markSynthetic().write(to: actualDir.appendingPathComponent("preview.wav"),options: .atomic)
             try Task.checkCancellation()
@@ -129,4 +129,25 @@ private enum ReferenceWave {
         for sample in audio.samples { u16(UInt16(bitPattern: Int16((min(1,max(-1,sample))*32767).rounded()))) }
         try data.write(to: url, options: .atomic)
     }
+}
+
+/// Longest preview a new phone clone speaks, in characters (about five seconds of speech).
+public let clonePreviewCharacters = 100
+/// The words a new clone's preview speaks: the start of the sample's transcript,
+/// cut at a sentence or word end. Synthesis time on the phone grows with the
+/// spoken length, so reading back a whole 30-second sample kept slow phones on
+/// the preview step for many minutes (#4747). Mirrors Android `clonePreviewText`.
+public func clonePreviewText(_ transcript: String, limit: Int = clonePreviewCharacters) -> String {
+    let text = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
+    guard text.count > limit else { return text }
+    let window = String(text.prefix(limit))
+    let floor = limit / 5
+    let terminators: Set<Character> = [".", "!", "?", "\u{3002}", "\u{FF01}", "\u{FF1F}"]
+    if let end = window.lastIndex(where: { terminators.contains($0) }), window.distance(from: window.startIndex, to: end) >= floor {
+        return String(window[...end]).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    if let space = window.lastIndex(where: \.isWhitespace), window.distance(from: window.startIndex, to: space) >= floor {
+        return String(window[..<space]).trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+    return window.trimmingCharacters(in: .whitespacesAndNewlines)
 }

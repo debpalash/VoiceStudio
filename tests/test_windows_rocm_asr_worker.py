@@ -40,7 +40,7 @@ def test_worker_never_imports_torch_and_requires_its_own_gpu_gate(
 
 
 @pytest.mark.parametrize("platform,version", [
-    ("win32", "2.9.1+rocm7.2.1"), ("win32", "2.8.0+cu128"),
+    ("win32", "2.8.0+cu128"),
     ("win32", "2.8.0+cpu"), ("linux", "2.13.0+rocm10.0.0"),
     ("darwin", "2.8.0"),
 ])
@@ -54,3 +54,16 @@ def test_other_runtimes_retain_in_process_execution(monkeypatch, platform, versi
     assert isolation.worker_device() is None
     assert isolation.availability_status() is None
     assert not ab.FasterWhisperBackend.runtime_runs_out_of_process()
+
+
+@pytest.mark.parametrize("version", ["2.9.1+rocm7.2.1", "2.13.0+rocm10.0.0"])
+def test_every_windows_rocm_torch_runs_asr_out_of_process(monkeypatch, version):
+    """#4706: ROCm 7.2.1 froze the backend with the GIL held when faster-whisper
+    ran beside Torch, the same OpenMP clash the ROCm 10 recipe isolates."""
+    isolation = importlib.import_module("core.windows_rocm.asr_isolation")
+    policy = importlib.import_module("core.windows_rocm.isolation_policy")
+    ab = importlib.import_module("services.asr_backend")
+    monkeypatch.setattr(sys, "platform", "win32")
+    monkeypatch.setattr(policy.metadata, "version", lambda name: version)
+    assert isolation.isolation_required()
+    assert ab.FasterWhisperBackend.runtime_runs_out_of_process()

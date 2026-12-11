@@ -1444,7 +1444,7 @@ class FasterWhisperBackend(ASRBackend):
 
     @classmethod
     def runtime_runs_out_of_process(cls):
-        """Report automatic Windows ROCm 10 inference containment."""
+        """Report automatic Windows ROCm inference containment."""
         from core.windows_rocm.asr_isolation import isolation_required
 
         return isolation_required()
@@ -1878,6 +1878,9 @@ class PyTorchWhisperBackend(ASRBackend):
     def __init__(self, asr_pipe=None, model_name: str | None = None):
         # Reuses the `_asr_pipe` attached to the TTS model when available.
         self._pipe = asr_pipe
+        # A pipeline handed in belongs to the TTS model; only one this instance
+        # built is released by unload().
+        self._owns_pipe = asr_pipe is None
         # Explicit checkpoint override. The capture picker passes the model it
         # verified is installed (the catalogue's ROCm entry), so the gate, the
         # loader and the dictation preflight all name the same repo. Callers
@@ -2007,6 +2010,32 @@ class PyTorchWhisperBackend(ASRBackend):
             if self._pipe is not None:
                 return
             self._build_pipe()
+
+    def unload(self) -> None:
+        """Drop a pipeline this instance built and return its device memory.
+
+        The inherited no-op kept the weights resident, so releasing an
+        ephemeral reference recognizer freed nothing before the next one or the
+        TTS model loaded (#4740 review). A pipeline borrowed from the TTS model
+        is left alone. The next transcription rebuilds lazily. The idle release
+        goes through ``unload_when_idle`` (the transcribe lease), so a running
+        request keeps its pipeline until it finishes.
+        """
+        if not getattr(self, "_owns_pipe", True):
+            return
+        with self._pipe_lock:
+            pipe, self._pipe = self._pipe, None
+        if pipe is None:
+            return
+        device = str(getattr(pipe, "device", "") or "")
+        del pipe
+        import gc
+
+        gc.collect()
+        if device and not device.startswith("cpu"):
+            from services.model_manager import release_device_cache
+
+            release_device_cache(device=device)
 
     def _build_pipe(self):
         """Build the standalone pipeline. Caller holds ``_pipe_lock``."""
@@ -4251,8 +4280,16 @@ def _try_reference_candidates(
     return ""
 
 
-def _discover_reference_candidates() -> list[ASRBackend]:
-    """The installed recognizers a reference transcription may use, in order."""
+def _discover_reference_candidates(*, use_active_asr: bool = False) -> list[ASRBackend]:
+    """The installed recognizers a reference transcription may use, in order.
+
+    ``use_active_asr`` keeps the selected offline engine even when it is the
+    PyTorch Whisper pipeline, as the clone screen's
+    ``/transcribe?mode=reference`` does. Profile saves use it so creating a
+    profile and replacing its clip transcribe with the same model (#4703).
+    A private instance is released after the attempt, so it never holds
+    memory while the caller moves the TTS model back.
+    """
     # Prefer the selected offline ASR engine. When its selected weights are not
     # installed, reuse the selected dictation engine if that model is already
     # local. Short clone references need plain transcription, which dictation
@@ -4269,11 +4306,18 @@ def _discover_reference_candidates() -> list[ASRBackend]:
         try:
             # `load_*`, not `get_*`: a backend whose shallow probe passes but
             # whose deep import chain is broken must fall through cleanly.
-            backend = load_active_asr_backend(
-                require_installed=not selected_remote, defer_pytorch=True,
-            )
-            if not isinstance(backend, PyTorchWhisperBackend):
+            if use_active_asr:
+                backend = load_active_asr_backend(require_installed=not selected_remote)
+                # A cached isolated sidecar is shared: keep its warm lifecycle.
+                if not any(backend is shared for shared in _ISOLATED_INSTANCES.values()):
+                    setattr(backend, "_reference_ephemeral", True)
                 candidates.append(backend)
+            else:
+                backend = load_active_asr_backend(
+                    require_installed=not selected_remote, defer_pytorch=True,
+                )
+                if not isinstance(backend, PyTorchWhisperBackend):
+                    candidates.append(backend)
         except Exception:  # noqa: BLE001 — reference ASR is best-effort
             logger.warning("transcribe_reference: offline ASR unavailable")
 
@@ -4291,7 +4335,9 @@ def _discover_reference_candidates() -> list[ASRBackend]:
     return candidates
 
 
-def transcribe_reference(audio_path: str, *, release_after: bool = False) -> str | None:
+def transcribe_reference(
+    audio_path: str, *, release_after: bool = False, use_active_asr: bool = False,
+) -> str | None:
     """Transcribe a voice-clone reference clip with the active ASR backend.
 
     Voice cloning without a user-supplied transcript used to fall through to
@@ -4306,9 +4352,12 @@ def transcribe_reference(audio_path: str, *, release_after: bool = False) -> str
     Results are cached by audio content (#1032) — see the cache notes above.
     ``release_after`` is for serialized sidecar use only: unload all selected
     ASR weights before TTS loads, without evicting the API's shared live ASR.
+    ``use_active_asr`` is for profile saves: see
+    :func:`_discover_reference_candidates`. It skips the cached text, which may
+    come from another engine, and stores its own result for generation.
     """
     fingerprint = _ref_audio_fingerprint(audio_path)
-    if fingerprint is not None:
+    if fingerprint is not None and not use_active_asr:
         with _ref_transcript_lock:
             cached = _ref_transcript_cache.get(fingerprint)
             if cached is not None:
@@ -4330,7 +4379,7 @@ def transcribe_reference(audio_path: str, *, release_after: bool = False) -> str
     elif text:
         candidates = []  # not needed: the resident recognizer already answered
     else:
-        candidates = _discover_reference_candidates()
+        candidates = _discover_reference_candidates(use_active_asr=use_active_asr)
         if deferred is not None:
             deferred.candidates = candidates
     if not text:

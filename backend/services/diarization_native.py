@@ -98,7 +98,11 @@ class NativeSortformer:
     """Stateless native invocation; the GGUF is never downloaded implicitly."""
 
     def __init__(self):
-        from services.diarization_runtime import SORTFORMER_REPO, sortformer_model_path
+        from services.diarization_runtime import (
+            SORTFORMER_REPO,
+            is_gguf_path,
+            sortformer_model_path,
+        )
         from services.model_acceptance import ensure_accepted
 
         # Built per use, so this also applies a revoked acceptance (#2689).
@@ -113,11 +117,21 @@ class NativeSortformer:
             raise FileNotFoundError(
                 "Install the audio.cpp Sortformer model in Settings > Models > Diarisation"
             ) from exc
-        if not self.model.is_file() or self.model.suffix.lower() != ".gguf":
+        if not is_gguf_path(self.model):
             raise FileNotFoundError("The configured Sortformer GGUF is missing")
         with self.model.open("rb") as model_file:
             if model_file.read(4) != b"GGUF":
                 raise ValueError("The configured Sortformer model is not a GGUF file")
+        # audio.cpp canonicalises the path before checking its suffix, so a
+        # symlinked cache entry needs the suffix-preserving hard link (#4746).
+        # The alias is named after the link target, so a configured link that
+        # is later pointed at another file gets its own alias.
+        import hashlib
+
+        from engines.audiocpp.bootstrap import _materialize_gguf_cache_path
+
+        target = hashlib.sha256(str(self.model.resolve()).encode()).hexdigest()
+        self.model = _materialize_gguf_cache_path(self.model, revision=target)
         server = resolve_server_binary()
         self.binary = server.with_name("audiocpp_cli.exe" if os.name == "nt" else "audiocpp_cli")
         if not self.binary.is_file():
