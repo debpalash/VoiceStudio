@@ -38,7 +38,7 @@ def _import_srt(monkeypatch, data: bytes) -> dict:
 
     job_id = "srt-encoding"
     dub_core._dub_jobs[job_id] = {"duration": 10.0, "segments": []}
-    monkeypatch.setattr(dub_core, "_save_job", lambda *_args: None)
+    monkeypatch.setattr(dub_core, "_save_job", lambda *_args, **kwargs: None)
     upload = UploadFile(filename="subs.srt", file=io.BytesIO(data))
     try:
         return asyncio.run(dub_core.dub_import_srt(job_id, upload))

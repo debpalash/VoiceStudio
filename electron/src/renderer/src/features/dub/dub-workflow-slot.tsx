@@ -1,3 +1,4 @@
+import { engineFamilyState, useEngines } from '@/hooks/use-engines';
 import { DubProjectGuide } from './dub-project-guide';
 import { DubGenerationReview } from './dub-generation-review';
 import type { DubPageModel } from './use-dub-page-model';
@@ -18,6 +19,10 @@ export function DubWorkflowSlot({ model }: { model: DubPageModel }) {
     generateTargets,
     landing,
   } = model;
+  const tts = engineFamilyState(useEngines().data, 'tts');
+  const requiresVoice =
+    tts?.active === 'qwen3-tts' ||
+    (tts?.active === 'mlx-audio' && /qwen3-tts.*base/i.test(tts.active_model ?? ''));
   return (
     <>
       {!landing && (
@@ -29,7 +34,7 @@ export function DubWorkflowSlot({ model }: { model: DubPageModel }) {
           audioActionBlocked={batchTargets.length > 1 && Boolean(readinessMessage)}
           staleIds={session.phase === 'done' ? incrementalPlan?.stale : undefined}
           onSelect={selectGuideStep}
-          onSkipToAudio={() => generateTargets()}
+          onSkipToAudio={requiresVoice ? undefined : () => generateTargets()}
         />
       )}
       {guide.nextStep === 'audio' &&

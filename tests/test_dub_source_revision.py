@@ -137,7 +137,7 @@ def transcription(tmp_path, monkeypatch, asr_model_installed):
     monkeypatch.setattr("services.asr_backend.get_active_asr_backend", lambda *a, **k: _FakeASR())
     monkeypatch.setattr(dc, "offload_tts_for_asr", lambda *a, **k: None)
     monkeypatch.setattr(dc, "_safe_job_dir", lambda _jid: str(job_dir))
-    monkeypatch.setattr(dc, "_save_job", lambda *_: None)
+    monkeypatch.setattr(dc, "_save_job", lambda *_, **kwargs: None)
 
     def _extract(_vocals, segments, out_dir, seg_ids=None):
         # Same file name every pass, as the real extractor writes.

@@ -182,7 +182,8 @@ preparation, reselect both SRTs to continue with the existing recording.
 VoiceStudio uses the original timestamps and transcript to cut a voice
 reference for each eligible line (3–15 seconds). Every line starts with its
 speaker's voice from the original audio: a shorter or longer line borrows the
-speaker's best clip instead of the default voice. Choose a saved voice in the
+speaker's best clip when one is available. If no suitable source clip exists,
+choose a saved voice. Target-only subtitles cannot supply a source transcript. Choose a saved voice in the
 editor to replace it. You can edit a line, audition it and regenerate it
 individually. Once the language has a dubbed track, each line’s **Regenerate
 this segment…** button renders that line and keeps the take; the headphones

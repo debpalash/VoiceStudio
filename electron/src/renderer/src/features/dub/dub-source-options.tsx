@@ -1,5 +1,6 @@
 import { useRef, type ReactNode } from 'react';
 import { FileTextIcon } from 'lucide-react';
+import { languageOptions } from '@/lib/language-options';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { LanguagePicker } from '@/features/clone/language-picker';
@@ -67,7 +68,8 @@ export function DubSourceOptions({
   subtitleControl,
   onChooseCaptions,
 }: Props) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const targetName = languageOptions([session.target], i18n.language, t('languagePicker.auto'))[0]?.label ?? session.target;
   const translatedInput = useRef<HTMLInputElement>(null);
   const { media, captions, step, separateBackground, subtitlesInTarget, narrationWanted } =
     selected;
@@ -194,8 +196,8 @@ export function DubSourceOptions({
             'srtLanguage',
             true,
             selected.srtLanguageChosen === true && subtitlesInTarget === true,
-            t('dub.flow_srt_target', { language: session.target }),
-            t('dub.srt_target_hint', { language: session.target }),
+            t('dub.flow_srt_target', { language: targetName }),
+            t('dub.srt_target_hint', { language: targetName }),
             () =>
               setDubInputSelection({
                 translatedCaptions: undefined,
@@ -205,8 +207,8 @@ export function DubSourceOptions({
           )}
           {(media || (session.jobId && !session.subtitleOnly)) && !subtitlesInTarget && (
             <SrtFileBox
-              title={t('dub.srt_translated_box', { language: session.target })}
-              hint={t('dub.srt_translated_hint', { language: session.target })}
+              title={t('dub.srt_translated_box', { language: targetName })}
+              hint={t('dub.srt_translated_hint', { language: targetName })}
               name={selected.translatedCaptions?.name}
               clear={
                 <Button
@@ -224,7 +226,7 @@ export function DubSourceOptions({
                     ref={translatedInput}
                     type="file"
                     accept=".srt,application/x-subrip"
-                    aria-label={t('dub.srt_translated_box', { language: session.target })}
+                    aria-label={t('dub.srt_translated_box', { language: targetName })}
                     disabled={locked}
                     className="hidden"
                     onChange={(event) => {

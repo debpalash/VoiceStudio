@@ -90,7 +90,7 @@ export function dubGuideState(
     (!session.narrationWanted || Boolean(session.narration?.enabled)) &&
     (!session.narration?.enabled ||
       compareNarration(session.narration.captions, session.segments).every((row) => row.matches));
-  const completed = [source, text, voice && script, audio, exported];
+  const completed = [source, text, (voice || audio) && script, audio, exported];
   const allComplete = completed.every(Boolean);
   let next = allComplete ? 4 : completed.findIndex((value) => !value);
   if (session.phase === 'generating') next = 3;

@@ -196,3 +196,11 @@ it('does not offer the skip before the text is ready or while audio cannot start
   );
   expect(screen.queryByRole('button', { name: 'dub.guide_skip_to_audio' })).toBeNull();
 });
+
+it('advances after rendering with default voices', () => {
+  const s = session();
+  s.segments[0].profile_id = undefined;
+  s.tracks = ['en'];
+  s.generatedRequestKeys = { en: dubGenerationKey(s, 'English', 'en') };
+  expect(dubGuideState(s, 'en').nextStep).toBe('export');
+});

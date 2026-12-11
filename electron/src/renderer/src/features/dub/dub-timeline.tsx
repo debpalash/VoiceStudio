@@ -170,9 +170,18 @@ export function DubTimeline({
     setFocusId(selectedId || segments[0]?.id || null);
   }, [focusId, segments, selectedId]);
 
+  useEffect(() => {
+    const active = gesture.current;
+    if (active && (disabled || segments[active.index]?.id !== active.id)) {
+      gesture.current = null;
+      liveRef.current = null;
+      setLive(null);
+    }
+  }, [disabled, segments]);
+
   const begin = (event: React.PointerEvent<HTMLDivElement>, index: number) => {
     const width = host.current?.clientWidth;
-    if (disabled || event.button !== 0 || !width) return;
+    if (gesture.current || disabled || event.button !== 0 || !width) return;
     if (((effective[index].end - effective[index].start) / duration) * timelineWidth < 16) return;
     const segment = effective[index];
     const mode =
@@ -201,7 +210,8 @@ export function DubTimeline({
 
   const move = (event: React.PointerEvent<HTMLDivElement>) => {
     const active = gesture.current;
-    if (!active) return;
+    if (!active || active.pointerId !== event.pointerId) return;
+    if (segments[active.index]?.id !== active.id) return;
     const delta = (event.clientX - active.x) * active.secondsPerPixel;
     const proposed =
       active.mode === 'move'
@@ -239,9 +249,10 @@ export function DubTimeline({
 
   const finish = (event: React.PointerEvent<HTMLDivElement>, commit = true) => {
     const active = gesture.current;
+    if (!active || active.pointerId !== event.pointerId) return;
     gesture.current = null;
     const current = liveRef.current;
-    if (commit && active && current?.id === active.id)
+    if (commit && !disabled && segments[active.index]?.id === active.id && current?.id === active.id)
       moveResizeDubSegment(
         active.id,
         {
@@ -263,7 +274,11 @@ export function DubTimeline({
   const selectAndFocus = (id: string) => {
     setFocusId(id);
     onSelect(id);
-    requestAnimationFrame(() => segmentRefs.current.get(id)?.focus({ preventScroll: true }));
+    requestAnimationFrame(() => {
+      const cue = segmentRefs.current.get(id);
+      cue?.focus({ preventScroll: true });
+      cue?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
+    });
   };
 
   const moveFocus = (index: number, direction: -1 | 1) => {

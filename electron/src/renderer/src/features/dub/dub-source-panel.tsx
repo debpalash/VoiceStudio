@@ -1,5 +1,6 @@
 import { useRef, useState, type DragEvent, type RefObject } from 'react';
 import { useStore } from '@tanstack/react-store';
+import { languageOptions } from '@/lib/language-options';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
 import { CheckIcon, ChevronRightIcon, FileTextIcon, LinkIcon, UploadIcon } from 'lucide-react';
@@ -58,7 +59,8 @@ export function DubSourcePanel({
   onSubtitles,
   onRemove,
 }: DubSourcePanelProps) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const targetName = languageOptions([session.target], i18n.language, t('languagePicker.auto'))[0]?.label ?? session.target;
   const paneTitle = usePaneTitle();
   const subtitles = useRef<HTMLInputElement>(null);
   const selected = useStore(dubInputSelection, (state) => state);
@@ -174,7 +176,7 @@ export function DubSourcePanel({
       </div>
       <div>
         <dt className="text-muted-foreground">{t('dub.target_language')}</dt>
-        <dd>{session.target}</dd>
+        <dd>{targetName}</dd>
       </div>
       <div>
         <dt className="text-muted-foreground">{t('nav.transcribe')}</dt>
