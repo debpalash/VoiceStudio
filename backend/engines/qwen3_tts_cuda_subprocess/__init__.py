@@ -153,6 +153,14 @@ class QwenCUDASubprocessBackend(SubprocessBackend):
         # Same 400 as the in-process engine, before the child loads 4 GB.
         if not os.path.isfile(os.fspath(ref_audio)) or not os.access(os.fspath(ref_audio), os.R_OK):
             raise TTSInputError("The reference audio file is missing or unreadable.")
+        import soundfile as sf
+
+        try:
+            with sf.SoundFile(ref_audio) as clip:
+                if not len(clip.read(1, dtype="float32")):
+                    raise ValueError("empty reference")
+        except (OSError, RuntimeError, ValueError) as exc:
+            raise TTSInputError("The reference audio file could not be decoded.") from exc
         model_dir = local_model_dir()
         if model_dir is None:
             raise RuntimeError(self.is_available()[1])

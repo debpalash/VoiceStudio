@@ -1439,6 +1439,7 @@ def test_installable_engine_ids_follow_the_host(monkeypatch, family, platform, m
     from core import device_caps
 
     monkeypatch.setattr(si, "_host_family", lambda: family)
+    monkeypatch.setattr(si, "_nvidia_compute_major", lambda: 8)
     monkeypatch.setattr(device_caps, "detect_host_caps", lambda: SimpleNamespace(family=family))
     monkeypatch.setattr(si.sys, "platform", platform)
     monkeypatch.setattr(platform_mod, "machine", lambda: machine)

@@ -61,6 +61,7 @@ def test_install_is_offered_only_on_nvidia_linux_and_windows(monkeypatch, family
     from services import sidecar_install as si
 
     monkeypatch.setattr(si, "_host_family", lambda: family)
+    monkeypatch.setattr(si, "_nvidia_compute_major", lambda: 8)
     monkeypatch.setattr(si.sys, "platform", platform)
     assert si.get_spec("qwen3-tts").host_supported()[0] is ok
 
@@ -237,3 +238,15 @@ def test_cached_in_process_engine_is_replaced_once_its_venv_exists(monkeypatch, 
     monkeypatch.setattr(engine, "own_venv_python", lambda: tmp_path / "python")
     fresh = tts_backend.get_active_tts_backend()
     assert type(fresh) is engine.QwenCUDASubprocessBackend
+
+
+def test_corrupt_reference_rejected_before_model_lookup(tmp_path, monkeypatch):
+    from engines import qwen3_tts_cuda_subprocess as engine
+    from services.tts_backend import TTSInputError
+
+    monkeypatch.setattr(engine, "local_model_dir", lambda: pytest.fail("looked up the model"))
+    clip = tmp_path / "broken.wav"
+    clip.write_bytes(b"not audio")
+    backend = engine.QwenCUDASubprocessBackend.__new__(engine.QwenCUDASubprocessBackend)
+    with pytest.raises(TTSInputError, match="decoded"):
+        backend.generate("hi", ref_audio=clip, ref_text="t")
