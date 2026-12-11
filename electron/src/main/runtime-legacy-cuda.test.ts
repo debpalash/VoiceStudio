@@ -18,6 +18,7 @@ import {
   LEGACY_CUDA_PINS,
   LEGACY_CUDA_PROBE,
   LEGACY_CUDA_PROBE_PREFIX,
+  LIBCUDA_NOT_FOUND,
   installRuntime,
   parseLegacyCudaProbe,
   resolveTorchVariant,
@@ -343,6 +344,20 @@ describe.skipIf(!python)('LEGACY_CUDA_PROBE', () => {
     expect(missing.reason).toContain('sm_61');
     expect(runProbe(fakeTorch(null, false, [], []))).toMatchObject({ ok: false });
     expect(runProbe(fakeTorch('12.6', false, cu126, []))).toMatchObject({ ok: false });
+  });
+  it('names an unloadable libcuda instead of blaming the driver (#4765)', () => {
+    const ctypes = (loads: boolean) => `
+sys.platform = 'linux'
+c = types.ModuleType('ctypes')
+def CDLL(name):
+    if not ${loads ? 'True' : 'False'}:
+        raise OSError(name + ': cannot open shared object file')
+c.CDLL = CDLL
+sys.modules['ctypes'] = c
+`;
+    const unavailable = fakeTorch('12.6', false, cu126, []);
+    expect(runProbe(unavailable + ctypes(false))).toEqual({ ok: false, reason: LIBCUDA_NOT_FOUND });
+    expect(runProbe(unavailable + ctypes(true)).reason).toContain('driver too old');
   });
   it('reports a missing torch instead of throwing', () => {
     expect(runProbe('sys.modules["torch"] = None').ok).toBe(false);

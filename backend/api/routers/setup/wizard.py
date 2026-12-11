@@ -751,6 +751,18 @@ def preflight():
                 "again) to install the CUDA build of PyTorch, or continue on CPU "
                 "(slower)."
             )
+            from core.gpu_report import legacy_cuda_fallback_reason
+
+            fallback = legacy_cuda_fallback_reason() if build == "cpu" else None
+            if fallback:
+                # Setup already installed the CUDA 12.6 build for this card and
+                # had to drop it; OMNIVOICE_TORCH_VARIANT=cuda would pick a build
+                # without its kernels. Say why it fell back instead (#4765).
+                gpu_fix = (
+                    "Setup installed the CUDA 12.6 build of PyTorch for this GPU "
+                    f"but fell back to CPU because {fallback}. Fix that, then "
+                    "run setup again; or continue on CPU (slower)."
+                )
         else:
             gpu_fix = (
                 "The driver meets the minimum, but PyTorch's CUDA build still "

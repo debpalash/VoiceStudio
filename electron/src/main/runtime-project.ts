@@ -58,6 +58,7 @@ import {
 import { execFile } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import {
+  chmod,
   cp,
   lstat,
   mkdir,
@@ -180,6 +181,9 @@ export const LEGACY_CUDA_ARGS = [
 /** Why the last legacy-CUDA install fell back to CPU; read by the backend's GPU report. */
 export const LEGACY_CUDA_FALLBACK_MARKER = '.runtime-torch-fallback';
 export const LEGACY_CUDA_PROBE_PREFIX = 'VOICESTUDIO_LEGACY_CUDA_PROBE=';
+/** Probe verdict when the NVIDIA driver library is installed but not on the loader path (#4765). */
+export const LIBCUDA_NOT_FOUND =
+  'the NVIDIA driver library libcuda.so.1 is not on the library search path (on NixOS it is in /run/opengl-driver/lib)';
 /**
  * Confirms the freshly installed cu126 torch can drive the card. Mirrors
  * backend/core/device_caps.py::cuda_build_covers (tests keep them equal) and never
@@ -212,6 +216,13 @@ export const LEGACY_CUDA_PROBE = [
   "        r = {'ok': False, 'reason': 'the installed PyTorch has no CUDA support'}",
   '    elif not torch.cuda.is_available():',
   "        r = {'ok': False, 'reason': 'torch.cuda.is_available() is False (driver too old or no usable device)'}",
+  // A driver the loader cannot find is not an old driver (#4765): NixOS keeps
+  // libcuda.so.1 in /run/opengl-driver/lib, off the default search path.
+  "        if __import__('sys').platform.startswith('linux'):",
+  '            try:',
+  "                __import__('ctypes').CDLL('libcuda.so.1')",
+  '            except OSError:',
+  "                r = {'ok': False, 'reason': " + JSON.stringify(LIBCUDA_NOT_FOUND) + '}',
   '    else:',
   '        arch = list(torch.cuda.get_arch_list())',
   '        bad = []',
@@ -1093,6 +1104,21 @@ export interface StageOptions {
   retry?: RenameRetryOptions;
 }
 
+/**
+ * Give the owner write access to everything under `path` (#4764). A read-only
+ * bundle (the Nix store is 0444/0555) copies across with its modes, leaving a
+ * staged project nothing can rewrite (the mirror's uv.lock) or delete (later
+ * swaps). Symlinks are left alone; a missing path is a no-op.
+ */
+export async function makeOwnerWritable(path: string): Promise<void> {
+  const info = await lstat(path).catch(() => null);
+  if (!info || info.isSymbolicLink()) return;
+  const wanted = info.mode | (info.isDirectory() ? 0o700 : 0o200);
+  if (wanted !== info.mode) await chmod(path, wanted & 0o7777);
+  if (!info.isDirectory()) return;
+  for (const entry of await readdir(path)) await makeOwnerWritable(join(path, entry));
+}
+
 /** Mirror `source` onto `target` file by file, for a folder Windows will not rename
  *  (a scanner, OneDrive or a lingering backend holds a handle inside it, #3010, #2669).
  *  Files can be overwritten where a folder rename cannot; files the new bundle no
@@ -1139,8 +1165,14 @@ export async function stageRuntimeSources(
   { fs = { cp, rm }, retry = DIRECTORY_RENAME }: StageOptions = {},
 ): Promise<void> {
   const persist = <T>(action: () => Promise<T>) => retryTransient(action, retry);
+  // Leftovers staged from a read-only bundle by an older version cannot be
+  // unlinked until their folders are writable again (#4764).
+  const remove = async (path: string) => {
+    await makeOwnerWritable(path).catch(() => {});
+    await fs.rm(path, { recursive: true, force: true });
+  };
   const discard = (path: string) =>
-    persist(() => fs.rm(path, { recursive: true, force: true })).then(
+    persist(() => remove(path)).then(
       () => true,
       (error: unknown) => {
         if (!isLocked(error)) throw error;
@@ -1164,6 +1196,10 @@ export async function stageRuntimeSources(
           filter: (source) => !source.split(/[\\/]/).includes('__pycache__'),
         }),
       );
+      await makeOwnerWritable(pending);
+      // An older stage may have left the live copy read-only; the in-place
+      // fallback has to overwrite it, and the next swap has to remove it.
+      await makeOwnerWritable(target).catch(() => {});
       let swapped = false;
       // A locked `.previous-*` cannot receive the old folder: update in place instead.
       if (await discard(previous)) {
@@ -1195,8 +1231,8 @@ export async function stageRuntimeSources(
       }
       throw error;
     } finally {
-      await fs.rm(pending, { recursive: true, force: true }).catch(() => {});
-      await fs.rm(previous, { recursive: true, force: true }).catch(() => {});
+      await remove(pending).catch(() => {});
+      await remove(previous).catch(() => {});
     }
   }
 }

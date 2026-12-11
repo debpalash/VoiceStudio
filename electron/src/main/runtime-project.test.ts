@@ -2,6 +2,7 @@
 import { RuntimeLaunchRefusedError } from './runtime-launch-refusal';
 import { existsSync } from 'node:fs';
 import {
+  chmod,
   cp,
   mkdtemp,
   mkdir,
@@ -56,6 +57,7 @@ import {
   runtimeCompatible,
   runtimeInstallInterrupted,
   stageRuntimeSources,
+  makeOwnerWritable,
   UV_VERSION,
 } from './runtime-project';
 
@@ -1211,6 +1213,50 @@ describe('packaged runtime setup', () => {
     await expect(readFile(join(project, 'backend', 'obsolete.py'))).rejects.toThrow();
     expect(await readFile(runtimePython(project), 'utf8')).toBe('interpreter');
     expect(await readFile(join(project, 'personal.txt'), 'utf8')).toBe('preserve');
+  });
+  // A Nix-store bundle is 0444 files in 0555 folders (#4764).
+  async function makeReadOnly(path: string): Promise<void> {
+    const { lstat, readdir } = await import('node:fs/promises');
+    const info = await lstat(path);
+    if (info.isDirectory()) {
+      for (const entry of await readdir(path)) await makeReadOnly(join(path, entry));
+      await chmod(path, 0o555);
+    } else await chmod(path, 0o444);
+  }
+  const restoreWritable = (path: string) => makeOwnerWritable(path);
+  it('stages a read-only bundle as a writable project and restages over it (#4764)', async () => {
+    const { bundle, project } = await fixture();
+    await makeReadOnly(bundle);
+    try {
+      await stageRuntimeSources(bundle, project);
+      // The mirror rewrites the staged lock; a read-only copy fails with EACCES.
+      await writeFile(join(project, 'uv.lock'), 'mirrored');
+      await writeFile(join(project, 'backend', 'extra.py'), 'x');
+      await stageRuntimeSources(bundle, project);
+      expect(await readFile(join(project, 'uv.lock'), 'utf8')).toBe('uv.lock');
+      expect(existsSync(join(project, 'backend', 'extra.py'))).toBe(false);
+      expect(existsSync(join(project, '.previous-backend'))).toBe(false);
+    } finally {
+      await restoreWritable(bundle);
+      await restoreWritable(project);
+    }
+  });
+  it('repairs a read-only project and leftovers an older stage left behind (#4764)', async () => {
+    const { bundle, project } = await fixture();
+    await stageRuntimeSources(bundle, project);
+    await cp(join(project, 'vendor'), join(project, '.previous-vendor-wheels'), { recursive: true });
+    await makeReadOnly(join(project, '.previous-vendor-wheels'));
+    await makeReadOnly(join(project, 'backend'));
+    await makeReadOnly(join(project, 'uv.lock'));
+    await writeFile(join(bundle, 'backend', 'main.py'), 'new');
+    try {
+      await stageRuntimeSources(bundle, project);
+      expect(await readFile(join(project, 'backend', 'main.py'), 'utf8')).toBe('new');
+      expect(existsSync(join(project, '.previous-vendor-wheels'))).toBe(false);
+      await writeFile(join(project, 'uv.lock'), 'mirrored');
+    } finally {
+      await restoreWritable(project);
+    }
   });
   it('falls back to an in-place copy when Windows keeps a folder locked (#3010, #2669)', async () => {
     const { bundle, project } = await fixture();

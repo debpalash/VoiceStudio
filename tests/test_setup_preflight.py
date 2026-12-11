@@ -393,6 +393,20 @@ def test_preflight_nvidia_advice_matches_the_cause(monkeypatch, tmp_path, info, 
     assert never not in check["fix"]
 
 
+def test_preflight_cpu_fallback_names_why_the_cuda_build_was_dropped(monkeypatch, tmp_path):
+    """A cu126 install that fell back to CPU must not be told to pick the cu128 build (#4765)."""
+    from core import gpu_report
+
+    reason = "the NVIDIA driver library libcuda.so.1 is not on the library search path"
+    monkeypatch.setattr(gpu_report, "legacy_cuda_fallback_reason", lambda prefix=None: reason)
+    check = _gpu_check(
+        monkeypatch, tmp_path, _nvidia_info(torch_build="cpu", driver_meets_floor=True)
+    )
+    assert reason in check["fix"]
+    assert "OMNIVOICE_TORCH_VARIANT" not in check["fix"]
+    assert "Update NVIDIA drivers" not in check["fix"]
+
+
 def test_preflight_names_the_rocm_build_on_an_nvidia_host(monkeypatch, tmp_path):
     check = _gpu_check(
         monkeypatch, tmp_path, _nvidia_info(torch_build="rocm", driver_meets_floor=True)
