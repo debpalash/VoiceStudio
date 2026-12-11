@@ -1089,6 +1089,12 @@ async def run_on_gpu_pool_guarded(fn, *, what: str = "GPU job",
         # once the wedged thread is no longer a pool worker we can no longer
         # tell it apart from any other thread in the process.
         stacks = log_gpu_pool_worker_stacks(what, timeout, executor=ex)
+        _job_ident = _ident_box.get("ident")
+        # Judge THIS job's own thread. The text above covers every pool worker
+        # (stale abandoned ones included), so its last frame is whichever
+        # worker sorts last, not the job that just failed (#4768).
+        _own_stack = _thread_stack_text(_job_ident)
+        _stuck_in_load = _mark_load_abandoned_if_owner(_job_ident)
         _reset = getattr(ex, "reset", None)
         if callable(_reset):
             try:
@@ -1102,15 +1108,42 @@ async def run_on_gpu_pool_guarded(fn, *, what: str = "GPU job",
             except Exception:
                 logger.exception("GPU pool reset after %s timeout failed",
                                  _log_safe(what))
+        if _stuck_in_load:
+            logger.error(
+                "%s was abandoned inside a cold model load; the load lock stays "
+                "held until it finishes, so later loads fail fast (#4768).",
+                _log_safe(what),
+            )
+            raise GpuJobTimeoutError(
+                f"{what} was abandoned after {timeout:.0f}s while it was still "
+                "loading the model, and that load cannot be interrupted. Restart "
+                "the backend (Settings → Logs → Restart backend), then try again."
+            ) from timeout_exc
         raise GpuJobTimeoutError(
             _timeout_guidance(
                 what, timeout, min_vram_gb,
                 # A worker waiting on its OWN running render on the compile
                 # thread was computing, not wedged (#4705).
-                wedged=(_stack_shows_a_wedge(stacks)
-                        and _ident_box.get("ident") not in _COMPILE_THREAD_DELEGATES),
+                wedged=(_stack_shows_a_wedge(_own_stack if _job_ident is not None else stacks)
+                        and _job_ident not in _COMPILE_THREAD_DELEGATES),
             )
         ) from timeout_exc
+
+
+def _thread_stack_text(ident: "int | None") -> str:
+    """Formatted stack of one live thread, or "" when it is unknown/gone."""
+    if ident is None:
+        return ""
+    try:
+        import sys as _sys
+        import traceback as _traceback
+
+        frame = _sys._current_frames().get(ident)
+        if frame is None:
+            return ""
+        return "".join(_traceback.format_stack(frame, limit=_WEDGE_STACK_DEPTH))
+    except Exception:  # noqa: BLE001 — diagnostics must never mask the timeout
+        return ""
 
 
 #: Frames to keep per wedged worker. Deep enough to cross the engine adapter
@@ -1579,6 +1612,16 @@ _model_lock = asyncio.Lock()
 #: must degrade to today's behaviour rather than wedge every later load on a
 #: lock this thread already holds.
 _model_load_thread_lock = threading.RLock()
+#: Thread ident of the cold load currently inside ``_model_load_thread_lock``
+#: (#4768). A guarded pool job abandoned at its budget while it owns the load
+#: (a generate that reached the inline cold-load route) keeps the lock until
+#: the native call ends; marking that load abandoned lets every later caller
+#: fail at once with "restart the backend" instead of queueing behind it for a
+#: whole load budget and then being told to check its network.
+_load_lock_owner: "int | None" = None
+#: Makes "owner leaves" and "owner abandoned" one ordering, so a verdict
+#: published as the owner exits can never outlive it.
+_load_owner_lock = threading.Lock()
 _last_used = time.time()
 # Idle timeout is resolved per-tick in _resolve_idle_timeout() (MM2-05) from
 # prefs/env/core.config — no module-level duplicate of IDLE_TIMEOUT_SECONDS.
@@ -3274,6 +3317,23 @@ def _raise_if_load_abandoned() -> None:
         )
 
 
+def _mark_load_abandoned_if_owner(ident: "int | None") -> bool:
+    """Brand the in-flight cold load abandoned when ``ident`` owns it (#4768).
+
+    Called when a guarded pool job is given up on. If that job's thread is
+    inside the load (the inline route), nothing will release the lock until
+    the native call ends, so later loads must refuse at once rather than wait
+    out their own budget behind it. Returns True when the load was marked.
+    """
+    if ident is None:
+        return False
+    with _load_owner_lock:
+        if _load_lock_owner != ident:
+            return False
+        _load_abandoned.set()
+        return True
+
+
 def _acquire_load_lock(deadline: float) -> bool:
     """Take the load lock, re-checking abandonment while queued.
 
@@ -3353,9 +3413,12 @@ def _load_model_exclusive(
             "Logs → Restart backend) if it does not finish on its own, then try "
             "again."
         )
+    global _load_lock_owner
     # Reaching the lock means whoever held it has finished, so any "stuck"
     # verdict is stale and the backend needs no restart.
-    _load_abandoned.clear()
+    with _load_owner_lock:
+        _load_abandoned.clear()
+        _load_lock_owner = threading.get_ident()
     try:
         if ticket is not None:
             ticket.loading.set()
@@ -3388,7 +3451,9 @@ def _load_model_exclusive(
         # backend restarts, despite a free lock.
         if ticket is not None:
             ticket.done.set()
-        _load_abandoned.clear()
+        with _load_owner_lock:
+            _load_lock_owner = None
+            _load_abandoned.clear()
         _model_load_thread_lock.release()
 
 
@@ -3458,6 +3523,22 @@ async def _load_model_with_timeout():
                 "stuck — it cannot be interrupted, so retrying would only "
                 "stall behind it. Restart the backend (Settings → Logs → "
                 "Restart backend), then try again."
+            ) from exc
+        if _load_lock_owner is not None:
+            # This load never started: it waited the whole budget for another
+            # load that still owns the lock. Blaming the network here sent
+            # #4768's reporter to check a connection that was fine. That load
+            # is not branded abandoned: it may be healthy and merely slow, and
+            # only the job that gave up on it knows otherwise.
+            logger.error(
+                "Model load waited %ss behind another load that still holds the "
+                "load lock.", timeout,
+            )
+            raise ModelLoadAbandoned(
+                f"Model loading waited {int(timeout)}s behind another model "
+                "load that is still running. Wait for it to finish, or restart "
+                "the backend (Settings → Logs → Restart backend) if it does not, "
+                "then try again."
             ) from exc
         logger.error("Model load exceeded %ss; resetting GPU pool.", timeout)
         raise RuntimeError(
@@ -3702,7 +3783,16 @@ def _checkpoint_in_local_cache(checkpoint: str) -> bool:
         return True
     try:
         from huggingface_hub import snapshot_download
-        snapshot_download(checkpoint, local_files_only=True)
+        from services.hf_cache_repair import hf_cache_home
+        from services.omnivoice_checkpoint import omnivoice_pin_kwargs
+
+        # Probe what the loader will open (#4768): the pinned revision, in the
+        # cache root in effect now. Without them a cache installed at a pinned
+        # commit (no ``refs/main``), or under a cache root set after
+        # huggingface_hub froze its default, read as "not installed", so the
+        # preload was skipped and the first generate paid the cold load.
+        revision = omnivoice_pin_kwargs(checkpoint).get("revision")
+        snapshot_download(checkpoint, local_files_only=True, cache_dir=hf_cache_home(), revision=revision)
         return True
     except Exception:
         return False
