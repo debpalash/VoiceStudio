@@ -98,7 +98,7 @@ def test_ssml_lite_tags_become_speed_factors_not_text():
 
 def test_spell_tag_is_spelled_out():
     spans = plan_spans("Code [spell]AB[/spell]")
-    assert spans[-1].text == "A B"
+    assert [span.text for span in spans] == ["Code A B"]
 
 
 def test_silence_budget_is_enforced():
@@ -342,3 +342,12 @@ def test_a_script_of_pauses_and_punctuation_synthesizes_nothing_4630():
     spans = plan_spans("[pause 500ms]\u2026[pause 500ms]")
     assert not any(s.text.strip() for s in spans)
     assert sum(s.pause_ms for s in spans) == 1000
+
+
+def test_spelled_initials_keep_the_surrounding_voice_context():
+    assert plan_spans("[spell]X\u0301[/spell]funciona")[0].text == "X\u0301 funciona"
+    spans = plan_spans("La [spell]API[/spell] funciona.")
+    assert [(s.text, s.speed_factor) for s in spans] == [("La A P I funciona.", None)]
+    assert [s.text for s in plan_spans("La[spell] API [/spell]funciona.")] == ["La A P I funciona."]
+    assert [s.text for s in plan_spans("[spell]API[/spell][pause]fin")] == ["A P I", "fin"]
+    assert [s.text for s in plan_spans("[slow]La [spell]API[/spell][/slow] fin")] == ["La A P I", " fin"]
