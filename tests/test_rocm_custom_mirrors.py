@@ -18,13 +18,14 @@ def test_custom_index_is_not_rewritten_and_requires_hip_wheel(monkeypatch, url, 
     assert f"torchaudio==2.11.0+{expected_tag}" in args
 
 
-def test_shared_stack_mirror_without_named_tail_requires_hip_wheel(monkeypatch):
+def test_mirror_without_named_tail_keeps_indextts_upstream_torch(monkeypatch):
     monkeypatch.setattr(si.sys, "platform", "linux")
     monkeypatch.setattr(si, "_host_family", lambda: "rocm")
     monkeypatch.setenv("OMNIVOICE_TORCH_INDEX", "https://mirror.example/simple")
     args = si._spec_rocm_torch_args(si.get_spec("indextts2"))
-    assert "torch==2.10.0+rocm7.1" in args
-    assert "torchaudio==2.10.0+rocm7.1" in args
+    assert "torch==2.8.0+rocm6.4" in args
+    assert "torchaudio==2.8.0+rocm6.4" in args
+    assert args[args.index("--extra-index-url") + 1] == "https://mirror.example/simple"
 
 
 @pytest.mark.parametrize("engine", ["cosyvoice", "moss-tts-nano", "confucius4-tts"])
