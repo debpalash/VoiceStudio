@@ -63,6 +63,9 @@ jobs:
           # The same checks docs/RELEASING.md requires before a tap update.
           brew tap debpalash/tap "$RUNNER_TEMP/tap"
           cp "$RUNNER_TEMP/tap/Casks/voicestudio.rb" "$(brew --repository debpalash/tap)/Casks/voicestudio.rb"
+          # Homebrew 7 loads a third-party cask only once trusted (README.md
+          # shows users the same step); older Homebrew has no trust command.
+          if brew trust --help >/dev/null 2>&1; then brew trust --cask debpalash/tap/voicestudio; fi
           brew style --cask debpalash/tap/voicestudio
           brew audit --cask --online debpalash/tap/voicestudio
           brew fetch --cask --all-platforms debpalash/tap/voicestudio

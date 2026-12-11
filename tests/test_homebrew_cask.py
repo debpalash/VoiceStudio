@@ -75,7 +75,7 @@ def test_stable_publication_dispatches_the_tap_update() -> None:
     # A draft's DMGs are not downloadable and the tap is Stable only.
     assert "isDraft,isPrerelease" in tap and '"false false"' in tap
     # docs/RELEASING.md's tap gate runs before the push, never after it.
-    gate = ["brew style --cask", "brew audit --cask --online", "brew fetch --cask --all-platforms"]
+    gate = ["brew trust --cask debpalash/tap/voicestudio", "brew style --cask", "brew audit --cask --online", "brew fetch --cask --all-platforms"]
     push = tap.index("git push")
     assert all(-1 < tap.find(cmd) < push for cmd in gate)
 
