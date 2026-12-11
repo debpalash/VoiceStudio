@@ -33,6 +33,13 @@ const macRuntimeArch = process.env.VOICESTUDIO_RUST_TARGET?.startsWith('x86_64')
     ? 'arm64'
     : process.arch;
 const bundlesMasRuntime = isMacAppStore && macRuntimeArch === 'arm64';
+// The NSIS installer unpacks its payload with the Nsis7z plugin, which decodes
+// only plain LZMA2 and the BCJ filter. electron-builder 26.15.3's 7za applies
+// the ARM64 branch filter to arm64 executables (and BCJ2 to x64 ones); Nsis7z
+// skips those files and still reports success, so the Windows ARM64 installer
+// shipped without VoiceStudio.exe (#4700). Pin BCJ, as electron-builder
+// 26.15.6 does upstream; an explicitly set filter is kept.
+if (process.platform === 'win32') process.env.ELECTRON_BUILDER_7Z_FILTER ??= 'BCJ';
 // Direct downloads are `VoiceStudio-<version>-<os>-<arch>.<ext>`; store builds
 // keep a label so they never collide with them. Releases up to v0.5.7-beta.3
 // used `VoiceStudio-Electron-*`; the installers still resolve those names.
