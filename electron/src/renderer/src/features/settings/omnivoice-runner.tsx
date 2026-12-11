@@ -99,7 +99,6 @@ export function OmniVoiceRunner() {
           />
         </div>
       )}
-      <p className="p-4 text-xs text-muted-foreground">{t('settings.omnivoice_runner_help')}</p>
     </SettingsSection>
   );
 }
