@@ -44,6 +44,7 @@ from core.audio_validation import is_playable_wav, resolve_regular_file
 from core.config import DATA_DIR, VOICES_DIR
 from core.browser_guard import reject_cross_site_get
 
+from services.mlx_batch_broker import BrokerQueueFull
 logger = logging.getLogger("omnivoice.community")
 router = APIRouter()
 
@@ -708,7 +709,8 @@ async def community_preview(
             path = await _render_preset_atomic(item, _preset_preview_path(item))
         else:
             path = await asyncio.to_thread(_cached_voice_audio, item)
-    except HTTPException:
+    except (HTTPException, BrokerQueueFull):
+        # BrokerQueueFull: the app-wide handler answers 429 + Retry-After.
         raise
     except Exception as exc:
         logger.warning("Community preview unavailable (%s)", type(exc).__name__)

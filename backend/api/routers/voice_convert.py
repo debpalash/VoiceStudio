@@ -625,6 +625,7 @@ async def convert_speech(
 
         start_time = time.time()
         from services.performance_profiles import tts_defaults
+        # runner-agnostic on purpose: default step count only; no engine is loaded; generation routes map it with effective_engine_id().
         _profile_defaults = tts_defaults(active_backend_id())
         _render = functools.partial(
             _run_backend_inference,

@@ -533,6 +533,24 @@ models:
     note: "Apple Silicon only — via mlx-audio backend."
     platforms: [darwin-arm64]
 
+  - repo_id: "mlx-community/OmniVoice-bf16"
+    label: "OmniVoice MLX bf16 (600+ languages, voice cloning, mlx-audio)"
+    role: TTS
+    engines: [omnivoice-mlx]
+    size_gb: 1.53
+    note: "Apple Silicon only. Install this for the OmniVoice MLX runner; the engine only loads it from the local cache and never downloads it while generating."
+    platforms: [darwin-arm64]
+    # Every file mlx-audio's OmniVoice loader opens: the text tokenizer
+    # (AutoTokenizer) and the audio tokenizer's config next to its weights.
+    required_files:
+      - config.json
+      - model.safetensors
+      - tokenizer.json
+      - tokenizer_config.json
+      - audio_tokenizer/config.json
+      - audio_tokenizer/model.safetensors
+      - audio_tokenizer/preprocessor_config.json
+
   # ── Sound effects (not speech) ────────────────────────────────────────
 
   # Role SFX is non-speech: no TTS/ASR picker lists it, and /models hides it.

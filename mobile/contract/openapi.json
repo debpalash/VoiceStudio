@@ -3925,6 +3925,19 @@
     "title": "ModelStatusResponse",
     "type": "object"
    },
+   "OmniVoiceRunnerBody": {
+    "properties": {
+     "runner": {
+      "title": "Runner",
+      "type": "string"
+     }
+    },
+    "required": [
+     "runner"
+    ],
+    "title": "OmniVoiceRunnerBody",
+    "type": "object"
+   },
    "ParseSubtitleTextRequest": {
     "description": "Raw pasted subtitle text (SRT/VTT-ish) to be parsed into timed cues.\n\nUsed by the \"paste translation from an external source\" flow: the user\npastes what ChatGPT/DeepL/a human gave them and the client needs the\nSAME lenient cue parsing the .srt import path uses \u2014 parsing it here\nkeeps `services.srt_parser` the single source of truth instead of\ngrowing a second, subtly-different implementation in JavaScript.",
     "properties": {
@@ -17738,6 +17751,58 @@
      }
     },
     "summary": "Select Omnivoice Gguf Quant"
+   }
+  },
+  "/engines/omnivoice/runner": {
+   "get": {
+    "description": "Which runner serves `omnivoice`: the choice, whether MLX is usable, env pin.",
+    "operationId": "omnivoice_runner_status_engines_omnivoice_runner_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Omnivoice Runner Status"
+   },
+   "post": {
+    "description": "Persist the runner choice; `mlx` needs the MLX engine to be available.",
+    "operationId": "set_omnivoice_runner_engines_omnivoice_runner_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/OmniVoiceRunnerBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Set Omnivoice Runner"
    }
   },
   "/engines/select": {

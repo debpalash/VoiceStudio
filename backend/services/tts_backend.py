@@ -28,6 +28,7 @@ import contextlib
 import threading
 import uuid
 import time
+import weakref
 from abc import ABC, abstractmethod
 from collections import OrderedDict
 from contextlib import contextmanager
@@ -4229,6 +4230,8 @@ _LAZY_REGISTRY: dict[str, tuple[str, str]] = {
     # huggingface_hub + soundfile transitively when callers only need
     # the in-process OmniVoice. Resolves on first attribute / item access.
     "omnivoice-gguf": ("engines.omnivoice_gguf", "OmniVoiceGGUFBackend"),
+    # Apple-Silicon MLX OmniVoice runner (native batched generate_batch).
+    "omnivoice-mlx": ("engines.omnivoice_mlx", "OmniVoiceMLXBackend"),
     # Phase 3 Plan 03-01 (TTS-01): Supertonic-3 lives in its own engine
     # package for the same import-cycle reason as IndexTTS2 (its backend
     # module imports services.subprocess_backend which in turn imports
@@ -4375,6 +4378,7 @@ _INSTALL_HINTS: dict[str, str] = {
     "indextts2":     "git clone --branch indextts-2.5 https://github.com/index-tts/index-tts.git && cd index-tts && uv venv .venv && uv pip install --python .venv/bin/python -e .  (Windows: .venv\\Scripts\\python.exe; NOT uv sync --all-extras)",
     "gpt-sovits":    "External API server — start api_v2.py on port 9880",
     "sherpa-onnx":   "pip install sherpa-onnx  (universal ONNX runtime, WASM-ready)",
+    "omnivoice-mlx": "pip install mlx-audio  (Apple Silicon only), then install the mlx-community/OmniVoice-bf16 checkpoint from the Model Catalogue (the engine never downloads it while generating); override the model with OMNIVOICE_MLX_OMNIVOICE_MODEL)",
     "omnivoice-gguf":"Bundled — runs the C++ omnivoice-tts binary in bin/. An installed quant pair is reused; a missing one downloads from Serveurperso/OmniVoice-GGUF (pinned revision) on first generate. Offline hosts: see docs/engines/omnivoice-gguf.md.",
     "supertonic3":   "uv sync --extra supertonic  (CPU-only ONNX, 31 langs, ~400 MB model on first use; OpenRAIL-M model license)",
     "pockettts":     "uv sync --extra pockettts  (Kyutai, CPU-only, ~100 MB model on first use; MIT code + CC-BY-4.0 weights; HF-gated, review terms and set HF_TOKEN)",
@@ -4420,6 +4424,7 @@ _ENGINE_DOCS: dict[str, str] = {
     "omnivoice":            "docs/engines/omnivoice.md",
     "omnivoice-subprocess": "docs/engines/omnivoice-subprocess.md",
     "omnivoice-gguf":       "docs/engines/omnivoice-gguf.md",
+    "omnivoice-mlx":        "docs/engines/omnivoice-mlx.md",
     "cosyvoice":            "docs/engines/cosyvoice.md",
     "kittentts":            "docs/engines/kittentts.md",
     "mlx-audio":            "docs/engines/mlx-audio.md",
@@ -4794,7 +4799,7 @@ def language_options(backend_id: str) -> Optional[list[str]]:
     try:
         # The native OmniVoice adapters use this exact vocabulary at inference,
         # plus the app picker names it resolves ("Arabic" for dub, #3651).
-        if backend_id in {"omnivoice", "omnivoice-subprocess", "omnivoice-gguf"}:
+        if backend_id in {"omnivoice", "omnivoice-subprocess", "omnivoice-gguf", "omnivoice-mlx"}:
             return with_variant_names(sorted(set(LANG_NAME_TO_ID) | set(APP_LANGUAGE_NAMES)))
         backend = get_backend_class(backend_id)()
         if backend_id == "mlx-audio" and backend.model_identity() == backend.CURATED_MODELS.get("kokoro"):
@@ -4968,6 +4973,7 @@ def active_routing() -> dict | None:
     verdict for the active engine (no silent CPU fallback). Never raises.
     """
     try:
+        # runner-agnostic on purpose: routing verdict display; generation routes map it with effective_engine_id().
         active = active_backend_id()
         for b in list_backends(include_hidden=True):
             if b.get("id") == active:
@@ -5074,8 +5080,13 @@ def ensure_active_engine_licence() -> None:
     For job entry points that may render remotely and so never reach the local
     instance cache. An unknown engine id is left to the caller's own error.
     """
+    from services.omnivoice_runner import effective_engine_id
+
     try:
-        cls = get_backend_class(active_backend_id())
+        # Check the engine that will actually render: with the MLX runner on,
+        # ``omnivoice`` is served by ``omnivoice-mlx`` (another model and
+        # licence record), exactly as get_active_tts_backend() maps it.
+        cls = get_backend_class(effective_engine_id(active_backend_id()))
     except ValueError:
         return
     ensure_engine_licence(cls)
@@ -5097,7 +5108,8 @@ def get_active_tts_backend(*, model=None) -> TTSBackend:
     unload-and-reconstruct path as an id switch.
     """
     global _active_instance, _active_instance_id, _active_mlx_model_key
-    bid = active_backend_id()
+    from services.omnivoice_runner import effective_engine_id
+    bid = effective_engine_id(active_backend_id())
     cls = get_backend_class(bid)
     # Before the switch below: a refused engine must not unload the working one.
     ensure_engine_licence(cls)
@@ -5134,8 +5146,34 @@ def get_active_tts_backend(*, model=None) -> TTSBackend:
         # already released any *different* previous engine.
         return OmniVoiceBackend(model=model)
 
+    if bid == "omnivoice-mlx" and _active_instance_id == bid:
+        # The shared cache entry may have been dropped (runner switch) or swept
+        # since this slot was filled: follow it, never keep a second copy.
+        # Resolve, publish and return under one hold of the cache lock: a
+        # Settings thread clearing the slot (drop_engine_instance) cannot land
+        # between the identity check and the return, and what is returned is the
+        # locally resolved instance, never a re-read of the global.
+        stale = None
+        with _ENGINE_CACHE_LOCK:
+            shared = get_engine_instance(cls)
+            if shared is not _active_instance:
+                stale = _active_instance
+            _active_instance = shared
+            _active_instance_id = bid
+            _active_mlx_model_key = mlx_model_key
+        if stale is not None:
+            _retire_and_stop(stale)
+        return shared
+
     if _active_instance is None or _active_instance_id != bid:
-        _active_instance = OmniVoiceBackend(model=model) if cls is OmniVoiceBackend else cls()
+        if cls is OmniVoiceBackend:
+            _active_instance = OmniVoiceBackend(model=model)
+        elif bid == "omnivoice-mlx":
+            # One MLX engine per process: share the API path's cached instance
+            # so there is a single model, broker and lock (not two copies).
+            _active_instance = get_engine_instance(cls)
+        else:
+            _active_instance = cls()
         _active_instance_id = bid
         _active_mlx_model_key = mlx_model_key
     return _active_instance
@@ -5168,17 +5206,42 @@ _ENGINE_LAST_USED: dict[type, float] = {}
 # under the thread rendering it.
 _ENGINE_IN_USE: dict[type, int] = {}
 _RETIRED_ENGINES: dict[type, list[object]] = {}
+#: Instances dropped from the cache for good (runner switch, idle sweep). A
+#: request that looked one up before the drop must not load it again next to
+#: its replacement; it re-resolves instead (see :func:`engine_dropped`).
+_DROPPED_ENGINES: "weakref.WeakSet" = weakref.WeakSet()
 
 
-def _retire_engine(instance) -> None:
-    """Unload a replaced model once every request holding its class has finished."""
+def _mark_dropped(inst) -> None:
+    try:
+        _DROPPED_ENGINES.add(inst)
+    except TypeError:  # not weak-referenceable (test doubles)
+        pass
+
+
+def engine_dropped(instance) -> bool:
+    """True when ``instance`` left the engine cache for good."""
     with _ENGINE_CACHE_LOCK:
-        if _ENGINE_IN_USE.get(type(instance)):
-            retired = _RETIRED_ENGINES.setdefault(type(instance), [])
-            if not any(old is instance for old in retired):
-                retired.append(instance)
-            return
-        instance.unload()
+        try:
+            return instance in _DROPPED_ENGINES
+        except TypeError:
+            return False
+
+
+def _retire_engine(instance) -> bool:
+    """Unload a replaced model once every request holding its class has finished.
+
+    Returns True when the model was unloaded now, False when it was deferred to
+    the last lease holder. The unload runs OUTSIDE ``_ENGINE_CACHE_LOCK``: an
+    engine's ``unload()`` may wait for its own model lock, which a loader holds
+    while it needs the cache lock, so unloading under the cache lock could
+    deadlock the two in opposite order (every engine lookup would then block).
+    """
+    with _ENGINE_CACHE_LOCK:
+        if _defer_retirement_locked(instance):
+            return False
+    instance.unload()
+    return True
 
 def _idle_seconds_from_env(name: str, default: float, *, floor: float) -> float:
     """Read a tunable idle duration, ignoring anything unusable.
@@ -5215,6 +5278,22 @@ class EngineBusyError(RuntimeError):
 
 
 _ENGINE_NATIVE_STREAM: set[type] = set()
+
+
+@contextmanager
+def engine_leased_for(engine_id: str, **kw):
+    """Look up the cached engine for ``engine_id`` AND lease it in one step.
+
+    Lookup and lease happen under one hold of the cache lock, so a runner
+    switch cannot retire the instance between the two: once this yields, a
+    retirement defers the unload (and the broker stop) until the lease ends, and
+    a queued job cannot revive an engine that was retired before it started.
+    """
+    with contextlib.ExitStack() as stack:
+        with _ENGINE_CACHE_LOCK:
+            inst = get_engine_instance_for(engine_id)
+            stack.enter_context(engine_in_use(inst, **kw))
+        yield inst
 
 
 @contextmanager
@@ -5257,6 +5336,8 @@ def engine_in_use(instance, *, now: Optional[float] = None,
         for old in retired:
             try:
                 old.unload()
+                if hasattr(old, "shutdown_broker"):
+                    old.shutdown_broker()
             except Exception:
                 logger.warning("retired engine unload failed", exc_info=True)
 
@@ -5278,10 +5359,26 @@ def get_engine_instance(cls, *, now: Optional[float] = None):
             # curated models) must take effect; otherwise the old model keeps
             # speaking under the new name. A job still holding it keeps its copy.
             stale = inst
+            _mark_dropped(stale)
             inst = None
         if inst is None:
+            # A runner switch away and back while a request still holds the
+            # engine leaves the first instance retired but alive (loaded model,
+            # running broker). Take it back instead of building a second engine
+            # and broker next to it; it is only reused when still built for the
+            # wanted model.
+            retired = _RETIRED_ENGINES.get(cls) or []
+            for cand in list(retired):
+                if hasattr(cand, "shutdown_broker") and not _built_for_other_model(cls, cand):
+                    retired.remove(cand)
+                    inst = cand
+                    _DROPPED_ENGINES.discard(cand)
+                    break
+            if not retired:
+                _RETIRED_ENGINES.pop(cls, None)
+        if inst is None:
             inst = cls()
-            _ENGINE_INSTANCES[cls] = inst
+        _ENGINE_INSTANCES[cls] = inst
         _ENGINE_LAST_USED[cls] = time.monotonic() if now is None else float(now)
     if stale is not None:
         try:
@@ -5289,6 +5386,84 @@ def get_engine_instance(cls, *, now: Optional[float] = None):
         except Exception as exc:  # noqa: BLE001
             logger.warning("model switch: %s.unload() raised: %s", type(stale).__name__, exc)
     return inst
+
+
+def drop_engine_instance(engine_id: str) -> bool:
+    """Forget the cached instance of ``engine_id`` and free what it holds.
+
+    Used when a runner switch makes an engine unreachable (omnivoice-mlx after
+    switching back to PyTorch), so its model and batching thread do not stay
+    resident. Clears the active-engine slot too when it holds that engine, so
+    the next request of either path builds one new instance instead of one
+    path reloading the dropped copy next to it. A request still using the
+    engine finishes first; only an idle engine also has its broker stopped
+    (it is recreated lazily if reused). Returns True when an instance was
+    dropped.
+    """
+    global _active_instance, _active_instance_id, _active_mlx_model_key
+    dropped: list = []
+    idle: list = []
+    with _ENGINE_CACHE_LOCK:
+        for cls in [c for c, i in _ENGINE_INSTANCES.items() if getattr(i, "id", None) == engine_id]:
+            dropped.append(_ENGINE_INSTANCES.pop(cls))
+            _ENGINE_LAST_USED.pop(cls, None)
+        active = _active_instance
+        if active is not None and (
+                _active_instance_id == engine_id or getattr(active, "id", None) == engine_id):
+            _active_instance = None
+            _active_instance_id = None
+            _active_mlx_model_key = None
+            if not any(i is active for i in dropped):
+                dropped.append(active)
+        # Decide each instance's fate in the SAME lock hold that removed it: a
+        # leased engine goes straight into the retired set, so a concurrent
+        # get_engine_instance() finds it there and takes it back instead of
+        # building a second engine and broker next to it while it still renders.
+        for inst in dropped:
+            _mark_dropped(inst)
+            if not _defer_retirement_locked(inst):
+                idle.append(inst)
+    # The unload and broker stop never run under the cache lock (see
+    # _retire_engine): unload() may wait for the model lock.
+    for inst in idle:
+        _stop_idle(inst)
+    return bool(dropped)
+
+
+def _defer_retirement_locked(inst) -> bool:
+    """Park ``inst`` in the retired set when a job still holds its class.
+
+    Caller holds ``_ENGINE_CACHE_LOCK``. Returns True when deferred (the last
+    lease holder unloads it and stops its broker), False when it is idle and
+    the caller must stop it after releasing the lock.
+    """
+    if not _ENGINE_IN_USE.get(type(inst)):
+        return False
+    retired = _RETIRED_ENGINES.setdefault(type(inst), [])
+    if not any(old is inst for old in retired):
+        retired.append(inst)
+    return True
+
+
+def _stop_idle(inst) -> None:
+    """Unload an idle dropped engine and stop its batching thread. Never raises."""
+    try:
+        inst.unload()
+        if hasattr(inst, "shutdown_broker"):
+            inst.shutdown_broker()
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("drop %s: %s", getattr(inst, "id", type(inst).__name__), exc)
+
+
+def _retire_and_stop(inst) -> None:
+    """Retire ``inst`` and, when no job holds it, stop its batching thread too."""
+    try:
+        # Never unload under the cache lock (see _retire_engine); the return
+        # value says whether the unload ran now or waits for a lease holder.
+        if _retire_engine(inst) and hasattr(inst, "shutdown_broker"):
+            inst.shutdown_broker()
+    except Exception as exc:  # noqa: BLE001
+        logger.warning("drop %s: %s", getattr(inst, "id", type(inst).__name__), exc)
 
 
 def _built_for_other_model(cls, inst) -> bool:
@@ -5341,12 +5516,17 @@ def release_idle_engines(
             inst = _ENGINE_INSTANCES.pop(cls, None)
             _ENGINE_LAST_USED.pop(cls, None)
             if inst is not None:
+                _mark_dropped(inst)
                 pending.append((getattr(cls, "id", cls.__name__), inst))
 
     released: list[str] = []
     for engine_id, inst in pending:
         try:
             inst.unload()
+            # The instance left the cache: stop its batching thread too, so
+            # neither the thread nor anything it still references outlives it.
+            if hasattr(inst, "shutdown_broker"):
+                inst.shutdown_broker()
         except Exception as exc:  # noqa: BLE001
             logger.warning("idle unload: %s.unload() raised: %s", engine_id, exc)
         released.append(engine_id)
@@ -5406,7 +5586,8 @@ async def resolve_generation_backend(
         live *instance*, not the class, so a model-dependent adapter like
         MLX-Audio (Kokoro vs. CSM) is judged by what's actually loaded.
     """
-    engine_id = active_backend_id()
+    from services.omnivoice_runner import effective_engine_id
+    engine_id = effective_engine_id(active_backend_id())
     try:
         backend_cls = get_backend_class(engine_id)
     except ValueError as e:

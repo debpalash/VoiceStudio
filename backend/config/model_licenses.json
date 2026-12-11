@@ -2177,6 +2177,48 @@
       }
     },
     {
+      "id": "mlx-community/OmniVoice-bf16",
+      "license": "CC-BY-NC (version unspecified); Higgs Audio 2; Meta Llama 3",
+      "commercial_use": false,
+      "review_status": "noncommercial",
+      "credit": "OmniVoice \u2014 Han Zhu and coauthors; MLX conversion by mlx-community; tokenizer by Boson AI / Meta",
+      "source_url": "https://huggingface.co/mlx-community/OmniVoice-bf16",
+      "evidence_url": "https://huggingface.co/mlx-community/OmniVoice-bf16/blob/8fb0b754cad788aaefec690cd55c207e8a628f85/README.md",
+      "revision": "8fb0b754cad788aaefec690cd55c207e8a628f85",
+      "engines": [
+        "omnivoice-mlx"
+      ],
+      "configured_at": "backend/config/models.yaml",
+      "notes": "Conversion card names no licence; the upstream k2-fsa/OmniVoice weight terms and the separate tokenizer terms apply. See docs/model-credits.md.",
+      "runtime_revision": "8fb0b754cad788aaefec690cd55c207e8a628f85",
+      "runtime_pin_scope": "central",
+      "runtime_pin_source": "backend/services/hf_revisions.py",
+      "component_closure": "incomplete",
+      "commercial_inference": "restricted",
+      "commercial_outputs": "unknown",
+      "documents": [],
+      "artifacts": [],
+      "required_components": [],
+      "upstream_access": "unknown",
+      "audit_observations": {
+        "commercial_inference": {
+          "status": "noncommercial_reported",
+          "scope": "Selected weight/component only; not complete workflow clearance."
+        },
+        "output_terms": {
+          "status": "not_assessed",
+          "ownership_or_all_rights_cleared": false
+        },
+        "sources": [],
+        "open_questions": [
+          "Governing terms at installed revision and relevant required components",
+          "Attribution/NOTICE/redistribution duties",
+          "Reference voice and input rights, consent, training-provenance scope"
+        ],
+        "identified_components": []
+      }
+    },
+    {
       "id": "Supertone/supertonic-3",
       "license": "openrail",
       "commercial_use": false,

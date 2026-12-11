@@ -8,6 +8,7 @@ import {
   ZapIcon,
 } from 'lucide-react';
 import { GpuAcceleration } from './gpu-acceleration';
+import { OmniVoiceRunner } from './omnivoice-runner';
 import { SystemPreflight } from './system-preflight';
 import { PerformanceProfile } from '@/components/performance-profile';
 import { familyIcons, modelFamilies } from './model-family';
@@ -145,6 +146,7 @@ export function PerformanceSettings() {
       </SettingsSection>
       <ComputeDevice />
       <GpuAcceleration />
+      <OmniVoiceRunner />
       <CompileSetting />
       <MemoryManagement />
       <SettingsSection collapsible icon={CpuIcon} title={t('settings.generate_budget_title')}>

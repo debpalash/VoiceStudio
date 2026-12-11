@@ -98,7 +98,9 @@ def _validate_render_languages(backend, req, seg_ids, regen_only, spoken_texts, 
 async def _resolve_dub_execution():
     """Resolve the local cloning-capable backend for a dub."""
     ensure_active_engine_licence()
-    engine_id = active_backend_id()
+    from services.omnivoice_runner import effective_engine_id
+
+    engine_id = effective_engine_id(active_backend_id())
     return engine_id, await resolve_generation_backend(require_cloning=True)
 
 

@@ -41,6 +41,7 @@ from services.reference_transcript import (
 )
 from services.binary_preflight import InvalidBinaryError
 from services.model_acceptance import ModelLicenceNotAccepted
+from services.mlx_batch_broker import BrokerQueueFull, executor_for as _broker_executor_for
 from core import event_bus
 from core.failure import ReferenceTranscriptRequiredError
 from core.render_trace import call as trace_call
@@ -1164,9 +1165,10 @@ def _legacy_nvidia_note() -> str:
 def _oom_friendly_reraise(e):
     """Best-effort cache flush + the user-facing OOM hint shared by both
     inference paths."""
-    # Neither is an engine fault: the pool is full, or an abandoned render
-    # still holds the compile thread (#4705). Each has its own owned reply.
-    if isinstance(e, (GpuPoolBusyError, CompiledInferenceAbandoned)):
+    # Not an engine fault: the pool is full, the MLX runner's queue is full, or
+    # an abandoned render still holds the compile thread (#4705). Each has its
+    # own owned reply.
+    if isinstance(e, (GpuPoolBusyError, BrokerQueueFull, CompiledInferenceAbandoned)):
         raise e
 
     import gc
@@ -2138,7 +2140,11 @@ async def generate_speech(
         OmniVoiceBackend, _mask_hf_tokens, active_backend_id, get_backend_class,
     )
 
-    engine_id = engine or active_backend_id()
+    from services.omnivoice_runner import effective_engine_id
+
+    # With the MLX runner chosen, `omnivoice` is served by `omnivoice-mlx`
+    # (no-op for any other id and for the default PyTorch runner).
+    engine_id = effective_engine_id(engine or active_backend_id())
     from services.performance_profiles import tts_defaults
 
     sampling_defaults = tts_defaults(engine_id)
@@ -2312,7 +2318,9 @@ async def generate_speech(
     if _backend is not None:
         from services import gpu_gateway
         try:
-            await gpu_gateway.prewarm(backend=_backend, engine=engine_id)
+            await gpu_gateway.prewarm(
+                backend=_backend, engine=engine_id,
+                executor=_broker_executor_for(_backend))
         # Builtin TimeoutError base, not GpuJobTimeoutError — reload-proof
         # class identity (see the twin catch in openai_compat.py).
         except (TimeoutError, gpu_gateway.ModelLoadTimeout) as exc:
@@ -2702,6 +2710,7 @@ async def generate_speech(
                                     vram_gb=_routing_vram_gb,
                                 ),
                                 on_abandon=release,
+                                executor=_broker_executor_for(_backend),
                             )
                         )
                         sample_rate = _backend.sample_rate
@@ -2777,6 +2786,7 @@ async def generate_speech(
                                     vram_gb=_routing_vram_gb,
                                 ),
                                 on_abandon=release,
+                                executor=_broker_executor_for(_backend),
                             )
                         )
                         parts.append(raw)
@@ -2831,7 +2841,7 @@ async def generate_speech(
                 # Client went away mid-stream — same semantics as aborting a
                 # classic /generate mid-render: nothing is saved.
                 raise
-            except GpuPoolBusyError as e:
+            except (GpuPoolBusyError, BrokerQueueFull) as e:
                 # In-band error frame carries the machine-readable retryable
                 # marker (#1190) — an NDJSON consumer can back off instead of
                 # guessing from the prose.
@@ -2964,6 +2974,8 @@ async def generate_speech(
                     min_vram_gb=_engine_min_vram_gb,
                     on_abandon=release,
                     ),
+                # MLX waits on its broker, not on a shared GPU worker.
+                executor=_broker_executor_for(_backend),
             )
         )
         # Read after generation: engines with lazy model loading report
@@ -3018,7 +3030,8 @@ async def generate_speech(
             media_type="audio/wav",
             headers=_resp_headers,
         )
-    except (HTTPException, ModelLicenceNotAccepted):
+    except (HTTPException, ModelLicenceNotAccepted, BrokerQueueFull):
+        # BrokerQueueFull: the app-wide handler answers 429 + Retry-After.
         raise
     except GpuPoolBusyError as e:
         # Saturation, not failure (#1190): the job never started, so the caller

@@ -110,6 +110,7 @@ def plan_incremental(req: IncrementalReq):
         from services.performance_profiles import tts_defaults
         from services.tts_backend import active_backend_id
 
+        # runner-agnostic on purpose: default step count only; no engine is loaded; generation routes map it with effective_engine_id().
         profile_steps = tts_defaults(active_backend_id()).get("num_step", 16)
     prepare_text = speech_text_preparer()
     segments = []

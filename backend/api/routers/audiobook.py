@@ -393,7 +393,9 @@ def _render_summary(chapters, default_voice, voice_map, language, fmt, opts) -> 
     from services.longform_render import render_summary
     from services.tts_backend import active_backend_id, get_backend_class
 
-    engine = active_backend_id()
+    from services.omnivoice_runner import effective_engine_id
+
+    engine = effective_engine_id(active_backend_id())
     return render_summary(
         chapters,
         voices=_summary_voice_rows(chapters, default_voice, voice_map),
@@ -654,7 +656,9 @@ def _build_synth(
 
     from services.tts_backend import ensure_engine_licence, get_engine_instance
 
-    engine_id = active_backend_id()
+    from services.omnivoice_runner import MLX_ENGINE_ID, effective_engine_id
+
+    engine_id = effective_engine_id(active_backend_id())
     cls = get_backend_class(engine_id)
     ensure_engine_licence(cls)
     if cls is OmniVoiceBackend:
@@ -672,13 +676,21 @@ def _build_synth(
     native_proxy = bool(getattr(cls, "supports_native_omnivoice_controls", False))
     extra = (_omnivoice_sampling_kwargs(opts) if native_proxy
              else _generic_extra_kwargs(opts))
+    # The MLX runner stands in for PyTorch OmniVoice: keep its longform step
+    # and guidance defaults (the engine's own default is 16 steps) and its
+    # seed, without the native-only sampling controls.
+    mlx_runner = engine_id == MLX_ENGINE_ID
+    if mlx_runner:
+        longform = _omnivoice_sampling_kwargs(opts)
+        extra.setdefault("num_step", longform["num_step"])
+        extra.setdefault("guidance_scale", longform["guidance_scale"])
     next_nonce = _make_occ_counter(opts)
 
     def synth(text, voice_id, speed=None, emotion=None):
         v = resolve(voice_id)
         seed = _seed_segment_rng(_base_seed(opts, v), text, next_nonce())
         call_extra = dict(extra)
-        if native_proxy and seed is not None:
+        if (native_proxy or mlx_runner) and seed is not None:
             call_extra["seed"] = seed
         instruct = apply_span_emotion(cls, call_extra, v["instruct"], emotion, opts.emo_alpha)
         return backend.generate(

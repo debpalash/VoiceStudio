@@ -396,6 +396,9 @@ def _resolve_engine(model_id: str):
         get_backend_class, get_active_tts_backend, get_engine_instance_for,
     )
 
+    from services.omnivoice_runner import effective_engine_id
+    model_id = effective_engine_id(model_id)
+
     # Direct engine ID match first, so a real engine id always means that
     # engine; then OpenAI model ids as pass-through to the active engine.
     try:
@@ -588,10 +591,19 @@ def _typed_speech_http_error(e: Exception) -> Optional[HTTPException]:
 
 def _run_tts(backend, text: str, kw: dict):
     """Run TTS inference in the GPU thread pool."""
+    wav = backend.generate(text, **kw)
+    return _finish_tts(backend, wav, kw)
+
+
+def _finish_tts(backend, wav, kw: dict):
+    """Trim, master, normalise and watermark one generated clip.
+
+    Shared by ``_run_tts`` and the omnivoice-mlx broker path, which gets its
+    waveform from the broker instead of calling ``backend.generate``.
+    """
     import torch
     from services.audio_dsp import apply_mastering, normalize_audio, trim_speech_padding
     from services.watermark import mark_synthetic
-    wav = backend.generate(text, **kw)
     sr = backend.sample_rate
     # Strip the engine's lead-in/tail silence, as /generate does — unless the
     # caller asked for an exact `duration`, which a trim would shorten.
@@ -611,6 +623,106 @@ def _run_tts(backend, text: str, kw: dict):
     # unchanged on any failure — never blocks the response.
     wav = mark_synthetic(wav, sr, context="openai_compat.speech")
     return wav, sr
+
+
+async def _render_via_broker(backend, segment: str, kw: dict):
+    """omnivoice-mlx: queue on the batching broker, await without blocking.
+
+    Immediate dispatch, no admission 429; only a full queue is refused.
+    """
+    from core.api_activity import update_current
+    from services.mlx_batch_broker import BrokerQueueFull
+    from services.model_manager import generate_timeout_s
+    import threading
+
+    from services.tts_backend import engine_in_use
+
+    hold = engine_in_use(backend, yield_to_native=True)
+    hold.__enter__()
+    fut = None
+    handed_off = False
+    try:
+        timeout = generate_timeout_s(segment, engine=backend)
+        # Reference ASR (cache miss only) runs in a worker thread, off the
+        # event loop and off the broker thread. Shielded: a cancelled or
+        # timed-out request must still learn which item it queued, to release
+        # it correctly. Bounded: a stalled recognizer must not hold the
+        # request forever (the worker keeps the lease until it returns).
+        abandoned = threading.Event()
+
+        def _submit():
+            queued = backend.submit_speech(segment, **kw)
+            if abandoned.is_set():
+                queued.cancel()  # nobody waits for it: drop it while still queued
+            return queued
+
+        submit = asyncio.ensure_future(asyncio.to_thread(_submit))
+        try:
+            fut = await asyncio.wait_for(asyncio.shield(submit), timeout=timeout)
+        except BrokerQueueFull as e:
+            raise HTTPException(
+                status_code=429, detail=str(e),
+                headers={"Retry-After": str(int(e.retry_after)),
+                         "X-OmniVoice-Retryable": "true"},
+            ) from e
+        except (asyncio.CancelledError, asyncio.TimeoutError) as e:
+            abandoned.set()
+            submit.add_done_callback(
+                lambda t, h=hold: _release_when_done(h, _submitted(t)))
+            handed_off = True
+            if isinstance(e, asyncio.CancelledError):
+                raise
+            raise TimeoutError(
+                f"OpenAI TTS reference preparation exceeded {int(timeout)}s "
+                "on the MLX runner") from None
+        update_current(stage="generating")
+        try:
+            # wait_for cancels the wrapped future on timeout/cancel, which
+            # cancels the queued item if it has not started.
+            wav = await asyncio.wait_for(asyncio.wrap_future(fut), timeout=timeout)
+        except asyncio.TimeoutError:
+            raise TimeoutError(
+                f"OpenAI TTS generate exceeded {int(timeout)}s on the MLX broker"
+            ) from None
+    except BaseException:
+        if not handed_off:
+            _release_when_done(hold, fut)
+        raise
+    # Done: leave the hold in a worker thread (it may unload a retired engine).
+    await asyncio.to_thread(hold.__exit__, None, None, None)
+    return await asyncio.to_thread(_finish_tts, backend, wav, kw)
+
+
+def _submitted(task):
+    """The broker future a finished submit task produced, or None."""
+    if task.cancelled() or task.exception() is not None:
+        return None
+    return task.result()
+
+
+def _release_when_done(hold, fut) -> None:
+    """Leave ``engine_in_use`` once the broker is done with ``fut``, off the loop.
+
+    A timed-out or cancelled waiter must not release the engine while the
+    broker still renders its item: a runner switch would then unload the model
+    under that batch, and the unload (it waits for the model lock) would run on
+    the event loop and stall every request. So the hold ends only when the
+    broker future finishes, and the exit (which may unload a retired engine)
+    runs in its own thread.
+    """
+    import threading
+
+    def release(_done=None) -> None:
+        threading.Thread(
+            target=hold.__exit__, args=(None, None, None),
+            name="omnivoice-mlx-release", daemon=True,
+        ).start()
+
+    if fut is None:
+        release()
+        return
+    fut.cancel()  # drops a still-queued item; a running or finished one is unaffected
+    fut.add_done_callback(release)
 
 
 def _engine_instructions(backend, instructions: Optional[str]) -> Optional[str]:
@@ -854,16 +966,79 @@ def _audio_chunks(audio: bytes):
         yield audio[i:i + _STREAM_CHUNK]
 
 
-@router.post("/audio/speech")
-async def create_speech(req: SpeechRequest):
-    """Generate audio from text. Compatible with OpenAI's POST /v1/audio/speech."""
+def _resolve_speech_engine(model_id: str):
     from services.model_acceptance import ModelLicenceNotAccepted
     try:
-        backend = _resolve_engine(req.model)
+        return _resolve_engine(model_id)
     except ModelLicenceNotAccepted as exc:
         # OpenAI's error shape; `detail` keeps the models for VoiceStudio clients.
         raise OpenAIError(403, exc.detail(), param="model", code=exc.detail()["code"]) from exc
 
+
+def _lease_broker_engine(model_id: str, backend):
+    """Look up and lease the MLX engine before the request's first await.
+
+    A runner switch or idle sweep may drop the instance between the lookup and
+    the lease; a dropped instance is never loaded again next to its
+    replacement, so the request leases a fresh lookup instead. Returns
+    ``(backend, lease)``; the caller exits the lease when the request is done.
+    """
+    from services.tts_backend import engine_dropped, engine_in_use
+
+    for _ in range(3):
+        lease = engine_in_use(backend, yield_to_native=True)
+        lease.__enter__()
+        if not engine_dropped(backend):
+            return backend, lease
+        lease.__exit__(None, None, None)
+        backend = _resolve_speech_engine(model_id)
+    raise HTTPException(
+        status_code=503, detail="The TTS engine is switching; retry shortly.",
+        headers={"Retry-After": "2", "X-OmniVoice-Retryable": "true"})
+
+
+async def _exit_lease(lease) -> None:
+    # The last lease of a retired engine unloads it: never on the event loop.
+    # Shielded: a cancelled request still releases (else the engine stays
+    # leased, and so loaded, forever).
+    await asyncio.shield(asyncio.ensure_future(
+        asyncio.to_thread(lease.__exit__, None, None, None)))
+
+
+async def _release_after(gen, lease):
+    """Pass ``gen`` through, then release the request's engine lease."""
+    try:
+        async for chunk in gen:
+            yield chunk
+    finally:
+        await _exit_lease(lease)
+
+
+@router.post("/audio/speech")
+async def create_speech(req: SpeechRequest):
+    """Generate audio from text. Compatible with OpenAI's POST /v1/audio/speech."""
+    backend = _resolve_speech_engine(req.model)
+    from services.mlx_batch_broker import uses_broker
+    if not uses_broker(backend):
+        return await _create_speech(req, backend, None)
+    # omnivoice-mlx: lease atomically with the lookup and hold it through the
+    # load and every render, so a runner switch in between defers its unload
+    # instead of this request reloading a dropped engine next to its twin.
+    backend, lease = _lease_broker_engine(req.model, backend)
+    owned = [lease]
+    try:
+        return await _create_speech(req, backend, owned)
+    finally:
+        if owned:
+            await _exit_lease(owned.pop())
+
+
+async def _create_speech(req: SpeechRequest, backend, lease_box):
+    """``create_speech`` once the engine is resolved (and, for MLX, leased).
+
+    ``lease_box`` holds the request's engine lease; a streamed response takes
+    it over (popping it) and releases it when the stream ends.
+    """
     from core.api_activity import bind as bind_activity, update_current
     update_current(engine=backend.id)
 
@@ -1025,12 +1200,18 @@ async def create_speech(req: SpeechRequest):
         update_current(stage="loading_model")
         return backend.ensure_ready()
 
+    # omnivoice-mlx ONLY: generation goes through the
+    # no-429 batching broker instead of the GPU pool + admission control. Every
+    # other engine id, including PyTorch ``omnivoice``, keeps its path.
+    from services.mlx_batch_broker import uses_broker
+    use_broker = uses_broker(backend)
     try:
-        await diagnostic_reports.await_owned(run_on_gpu_pool_guarded(
-            bind_activity(load_for_request),
-            what=f"TTS engine '{backend.id}' model load",
-            timeout=_model_load_timeout(),
-        ), diagnostic_epoch)
+        if not (use_broker and getattr(backend, "is_loaded", False)):
+            await diagnostic_reports.await_owned(run_on_gpu_pool_guarded(
+                bind_activity(load_for_request),
+                what=f"TTS engine '{backend.id}' model load",
+                timeout=_model_load_timeout(),
+            ), diagnostic_epoch)
     # Catch the BUILTIN TimeoutError base, not GpuJobTimeoutError by name:
     # several tests reload services.model_manager mid-suite, so a class
     # imported at call time can differ in identity from the one the guard
@@ -1083,7 +1264,8 @@ async def create_speech(req: SpeechRequest):
     # wave of jobs is ALREADY queued — see check_gpu_admission).
     from services.model_manager import check_gpu_admission
     try:
-        check_gpu_admission(what="OpenAI TTS generate")
+        if not use_broker:
+            check_gpu_admission(what="OpenAI TTS generate")
     except TimeoutError as e:
         logger.warning("OpenAI TTS refused — GPU pool saturated: %s", e)
         raise HTTPException(
@@ -1111,9 +1293,12 @@ async def create_speech(req: SpeechRequest):
 
         try:
             update_current(stage="queued")
-            wav, sr = await run_on_gpu_pool_guarded(
-                bind_activity(generate), what="OpenAI TTS generate",
-                timeout=generate_timeout_s(segment, engine=backend))
+            if use_broker:
+                wav, sr = await _render_via_broker(backend, segment, kw)
+            else:
+                wav, sr = await run_on_gpu_pool_guarded(
+                    bind_activity(generate), what="OpenAI TTS generate",
+                    timeout=generate_timeout_s(segment, engine=backend))
         except EngineBusyError:
             # A native stream owns this engine until it closes.
             raise _native_pcm_busy() from None
@@ -1177,8 +1362,13 @@ async def create_speech(req: SpeechRequest):
         if sse:
             _headers.pop("Content-Disposition")
             _headers["Cache-Control"] = "no-cache"
+        body = _stream_speech_pcm(audio_bytes, sentences[1:], render_pcm, sse=sse)
+        if lease_box:
+            # Later sentences render after this returns: the stream keeps the
+            # engine leased until it ends (or the client goes away).
+            body = _release_after(body, lease_box.pop())
         return StreamingResponse(
-            _stream_speech_pcm(audio_bytes, sentences[1:], render_pcm, sse=sse),
+            body,
             media_type="text/event-stream" if sse else mime_type,
             headers=_headers,
         )

@@ -54,6 +54,7 @@ def _ready_other_engine(engines: list[str]) -> bool:
     try:
         from services import tts_backend
 
+        # runner-agnostic on purpose: setup availability display; generation routes map it with effective_engine_id().
         active = tts_backend.active_backend_id()
         if active in engines:
             return False
@@ -945,6 +946,15 @@ async def setup_warmup():
 
     async def _do_warmup():
         try:
+            from services.omnivoice_runner import MLX_ENGINE_ID, effective_engine_id
+
+            if effective_engine_id("omnivoice") == MLX_ENGINE_ID:
+                # The MLX runner is selected: warm it, never the PyTorch model.
+                from services.tts_backend import get_engine_instance_for
+
+                engine = get_engine_instance_for(MLX_ENGINE_ID)
+                await asyncio.to_thread(engine.ensure_ready)
+                return
             from services.model_manager import get_model
             await get_model()
         except Exception as e:

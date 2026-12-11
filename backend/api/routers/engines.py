@@ -60,6 +60,7 @@ def _visible_active_backend(family: str, selected_id: str) -> str:
 
 def _family_payload(family: str, module):
     """Public inventory plus whether an environment pin owns this family."""
+    # runner-agnostic on purpose: engine list display; generation routes map it with effective_engine_id().
     configured_id = module.active_backend_id()
     # Older MPS preferences point at a valid but deliberately unlisted alias.
     active = _visible_active_backend(family, configured_id)
@@ -561,6 +562,46 @@ def answer_omnivoice_gguf_gpu_offer(req: GGUFGpuOfferAnswer):
         ) from exc
 
 
+class OmniVoiceRunnerBody(BaseModel):
+    runner: str
+
+
+@router.get("/engines/omnivoice/runner")
+def omnivoice_runner_status():
+    """Which runner serves `omnivoice`: the choice, whether MLX is usable, env pin."""
+    import os
+    from services import omnivoice_runner as runner
+
+    ok, why = runner.mlx_available()
+    return {
+        "runner": runner.configured_runner(),
+        "runners": list(runner.RUNNERS),
+        "mlx_available": ok,
+        "mlx_reason": None if ok else why,
+        "env_override": bool(os.environ.get("OMNIVOICE_RUNNER", "").strip()),
+    }
+
+
+@router.post("/engines/omnivoice/runner", dependencies=[Depends(require_admin)])
+def set_omnivoice_runner(req: OmniVoiceRunnerBody):
+    """Persist the runner choice; `mlx` needs the MLX engine to be available."""
+    from services import omnivoice_runner as runner
+
+    choice = req.runner.strip().lower()
+    if choice not in runner.RUNNERS:
+        raise HTTPException(status_code=400, detail="runner must be pytorch or mlx")
+    if choice == "mlx" and not runner.mlx_available()[0]:
+        raise HTTPException(status_code=409, detail="OmniVoice MLX is not available on this machine")
+    prefs.set_("omnivoice_runner", choice)
+    if choice == "pytorch":
+        # Switching back to PyTorch: free the MLX model and its broker thread
+        # now instead of leaving them resident next to the PyTorch model.
+        from services import tts_backend
+
+        tts_backend.drop_engine_instance(runner.MLX_ENGINE_ID)
+    return omnivoice_runner_status()
+
+
 # ── One-click sidecar-engine install (IndexTTS-2 & friends) ────────────────
 #
 # Sidecar engines (dedicated venv + source checkout + weights, isolated from
@@ -711,6 +752,9 @@ def _resolve_engine_class(engine_id: str):
     early. No collision risk today — all current ids are family-unique.
     """
     if engine_id in tts_backend._REGISTRY:
+        from services.omnivoice_runner import effective_engine_id
+
+        engine_id = effective_engine_id(engine_id)
         # Managed installs keep the public id but run from a private venv.
         # Probe the same effective class that generation and the catalogue use,
         # not the unavailable in-process adapter stored in the raw registry.
@@ -1011,7 +1055,15 @@ def engine_selftest(engine_id: str):
             status_code=404,
             detail=f"unknown TTS engine id: {engine_id!r}",
         )
-    cls = tts_backend._REGISTRY[engine_id]
+    # Runner=mlx: self-test the shared MLX engine, never the PyTorch model.
+    from services.omnivoice_runner import effective_engine_id
+
+    eff_id = effective_engine_id(engine_id)
+    cls = (
+        tts_backend._REGISTRY[engine_id]
+        if eff_id == engine_id
+        else tts_backend.get_backend_class(eff_id)
+    )
     if getattr(cls, "_is_subprocess_isolated", False):
         raise HTTPException(
             status_code=400,
@@ -1188,6 +1240,7 @@ def select_engine(req: SelectEngineRequest):
     prefs.set_(pref_key, req.backend_id)
     return {
         "family": req.family,
+        # runner-agnostic on purpose: engine list display; generation routes map it with effective_engine_id().
         "active": module.active_backend_id(),
         "env_override": bool(__import__("os").environ.get(f"OMNIVOICE_{req.family.upper()}_BACKEND")),
         # Echo the routing verdict so the UI can warn on a cpu_fallback pick.
