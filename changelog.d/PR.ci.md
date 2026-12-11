@@ -1,0 +1,1 @@
+Stable releases now publish to the stores automatically: the Mac and iPhone builds are submitted for App Store review and Android goes to the Play production track; betas stay on TestFlight and Play internal testing (#PR)

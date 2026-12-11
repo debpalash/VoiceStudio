@@ -356,8 +356,10 @@ The `iOS TestFlight` workflow signs the iPhone app and uploads it to TestFlight
 for the team's internal testers by default. Its manual `audience` choice also
 supports `external` for a public TestFlight beta. It prepares the pinned native
 inference runtimes before generating and archiving the Xcode project, including on a clean runner.
-It is dispatched by hand from `main` and never
-submits the app for App Store review. One-time setup in the Apple Developer team:
+It runs from `main`, by hand or for every published release. With
+`submit_for_review` (every Stable release) its `submit-for-review` job submits the
+processed build for App Store review
+([`RELEASING.md`](RELEASING.md#store-uploads)). One-time setup in the Apple Developer team:
 
 1. Register the App ID `sh.voicestudio.mobile` (Certificates, Identifiers &
    Profiles → Identifiers) and create the app in App Store Connect with it.
@@ -442,8 +444,10 @@ The `Android Play internal testing` workflow is the Android counterpart: it
 signs a release bundle with the Play upload key and uploads it to the Play
 Console **internal testing** track. It runs from `main`, dispatched by hand or
 automatically for every published release (`electron-release.yml` passes the
-release tag, so it builds that tag), and never sends a release to production.
-`iOS TestFlight` gets the same automatic internal upload for each release. The store listing, graphics and Play Console
+release tag, so it builds that tag). Stable releases use the **production** track
+(Google reviews it before it goes live); betas and manual runs use internal
+testing. `iOS TestFlight` uploads every release too and submits Stable releases
+for App Store review ([`RELEASING.md`](RELEASING.md#store-uploads)). The store listing, graphics and Play Console
 answers are in [`store/google-play.md`](../store/google-play.md). One-time setup:
 
 1. Create the app in the Play Console with the package name
@@ -494,8 +498,9 @@ Every desktop release calls `mobile-release` at the same tag and includes the
 signed Android APK/AAB and unsigned iOS sideload IPA in the same GitHub Release.
 Both phone builds must pass before publication. Store uploads are separate: use
 [TestFlight](#testflight-maintainers) and
-[Play internal testing](#play-internal-testing-maintainers). Nothing is published
-to production automatically.
+[Play internal testing](#play-internal-testing-maintainers). Stable releases are
+published from there: App Store review submission and the Play production track
+([`RELEASING.md`](RELEASING.md#store-uploads)).
 
 - **Run it:** the desktop release runs both phone builds automatically. For recovery,
   Actions → `mobile-release` → Run workflow, set `release_ref` to the release tag

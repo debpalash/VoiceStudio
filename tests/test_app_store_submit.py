@@ -1,0 +1,123 @@
+"""scripts/app_store_submit.py: token, release notes and the review-submission flow."""
+import importlib.util
+import subprocess
+import sys
+from pathlib import Path
+
+import jwt
+import pytest
+
+ROOT = Path(__file__).resolve().parents[1]
+spec = importlib.util.spec_from_file_location("app_store_submit", ROOT / "scripts/app_store_submit.py")
+submit_mod = importlib.util.module_from_spec(spec)
+sys.modules["app_store_submit"] = submit_mod
+spec.loader.exec_module(submit_mod)
+
+
+def test_token_is_a_valid_es256_app_store_connect_jwt(tmp_path):
+    key = tmp_path / "AuthKey.p8"
+    subprocess.run(["openssl", "ecparam", "-name", "prime256v1", "-genkey", "-noout", "-out", str(tmp_path / "ec.pem")], check=True)
+    subprocess.run(["openssl", "pkcs8", "-topk8", "-nocrypt", "-in", str(tmp_path / "ec.pem"), "-out", str(key)], check=True)
+    public = subprocess.run(["openssl", "ec", "-in", str(key), "-pubout"], capture_output=True, check=True).stdout
+    for _ in range(20):  # DER signatures vary in length; every one must convert
+        token = submit_mod.make_token("KEY123", "issuer-uuid", str(key))
+        claims = jwt.decode(token, public, algorithms=["ES256"], audience="appstoreconnect-v1")
+        assert claims["iss"] == "issuer-uuid" and claims["exp"] - claims["iat"] == 1200
+        assert jwt.get_unverified_header(token)["kid"] == "KEY123"
+
+
+def test_marketing_version_accepts_tags_and_strips_betas():
+    assert submit_mod.marketing_version("v0.6.1") == "0.6.1"
+    assert submit_mod.marketing_version("0.6.1-beta.2") == "0.6.1"
+    with pytest.raises(ValueError):
+        submit_mod.marketing_version("v0.6.1-rc.1")
+
+
+def test_whats_new_uses_the_versions_highlights_as_plain_text(tmp_path):
+    changelog = tmp_path / "CHANGELOG.md"
+    changelog.write_text(
+        "# Changelog\n\n## [Unreleased]\n\n## [1.2.0] — 2026-12-11\n\nIntro prose.\n\n**Highlights**\n\n"
+        "- Faster **dubbing** with [Argos](https://example.com) (#12) — thanks @someone!\n"
+        "- `Settings` remembers the palette\n\n### Fixed\n\n- A crash (#13)\n\n## [1.1.0] — 2026-11-01\n\n- Old\n",
+        encoding="utf-8")
+    assert submit_mod.whats_new("1.2.0", changelog) == "• Faster dubbing with Argos\n• Settings remembers the palette"
+    assert submit_mod.whats_new("9.9.9", changelog) == "Improvements and fixes."
+
+
+class FakeConnect:
+    """Minimal App Store Connect: one app, one build that finishes processing on the second poll."""
+
+    def __init__(self, versions, build_states=("PROCESSING", "VALID")):
+        self.versions = versions
+        self.build_states = list(build_states)
+        self.calls = []
+
+    def request(self, method, path, body=None):
+        self.calls.append((method, path, body))
+        if path.startswith("/apps?filter[bundleId]="):
+            return {"data": [{"id": "APP"}]}
+        if path.startswith("/builds?"):
+            state = self.build_states.pop(0) if len(self.build_states) > 1 else self.build_states[0]
+            return {"data": [{"id": "BUILD", "attributes": {"processingState": state, "usesNonExemptEncryption": None}}]}
+        if path.startswith("/apps/APP/appStoreVersions"):
+            return {"data": self.versions}
+        if path.endswith("/appStoreVersionLocalizations"):
+            return {"data": [{"id": "LOC"}]}
+        if path.startswith("/reviewSubmissions?"):
+            return {"data": []}
+        if path == "/reviewSubmissions" and method == "POST":
+            return {"data": {"id": "SUB"}}
+        if path == "/appStoreVersions" and method == "POST":
+            return {"data": {"id": "NEWVER"}}
+        if path.endswith("/items"):
+            return {"data": []}
+        return {}
+
+
+def version(id_, string, state):
+    return {"id": id_, "attributes": {"versionString": string, "appStoreState": state}}
+
+
+def run(api, **kw):
+    return submit_mod.submit(api, bundle_id="sh.voicestudio.mac", platform="MAC_OS", version="0.6.1",
+                             build_number="12", notes="• Notes", sleep=lambda _: None, log=lambda _: None, **kw)
+
+
+def test_first_submission_reuses_the_draft_version_attaches_the_build_and_submits():
+    api = FakeConnect([version("V1", "0.6.0", "PREPARE_FOR_SUBMISSION")])
+    assert run(api) == "SUB"
+    sent = [(m, p) for m, p, _ in api.calls if m != "GET"]
+    assert sent == [
+        ("PATCH", "/builds/BUILD"),                          # export compliance
+        ("PATCH", "/appStoreVersions/V1"),                   # 0.6.0 draft becomes 0.6.1
+        ("PATCH", "/appStoreVersions/V1/relationships/build"),
+        ("POST", "/reviewSubmissions"),
+        ("POST", "/reviewSubmissionItems"),
+        ("PATCH", "/reviewSubmissions/SUB"),
+    ]
+    # Never released before: no What's New, which App Store Connect refuses on a first version.
+    assert not any("appStoreVersionLocalizations/" in p for _, p, _ in api.calls)
+    assert api.calls[-1][2]["data"]["attributes"] == {"submitted": True}
+
+
+def test_updates_create_a_version_with_whats_new_and_release_after_approval():
+    api = FakeConnect([version("V1", "0.6.0", "READY_FOR_SALE")])
+    run(api)
+    create = next(b for m, p, b in api.calls if m == "POST" and p == "/appStoreVersions")
+    assert create["data"]["attributes"] == {"platform": "MAC_OS", "versionString": "0.6.1", "releaseType": "AFTER_APPROVAL"}
+    notes = next(b for m, p, b in api.calls if p == "/appStoreVersionLocalizations/LOC")
+    assert notes["data"]["attributes"] == {"whatsNew": "• Notes"}
+
+
+@pytest.mark.parametrize("versions, message", [
+    ([version("V1", "0.6.0", "WAITING_FOR_REVIEW")], "WAITING_FOR_REVIEW"),
+    ([version("V1", "0.6.1", "READY_FOR_SALE")], "already READY_FOR_SALE"),
+])
+def test_refuses_to_submit_over_a_version_in_review_or_already_released(versions, message):
+    with pytest.raises(RuntimeError, match=message):
+        run(FakeConnect(versions))
+
+
+def test_stops_when_apple_rejects_the_build_during_processing():
+    with pytest.raises(RuntimeError, match="rejected build 12"):
+        run(FakeConnect([], build_states=("PROCESSING", "INVALID")))
