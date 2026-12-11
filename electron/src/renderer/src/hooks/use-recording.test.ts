@@ -4,6 +4,7 @@ import { useRecording } from './use-recording';
 import { startSupportedMediaRecorder } from '@/lib/audio/recorder';
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: vi.fn() } }));
 vi.mock('@/lib/audio/recorder', () => ({
+  RAW_CAPTURE: {},
   buildAudioInputConstraints: () => ({ audio: true }),
   describeMicError: () => ({ key: 'error' }),
   extensionForMime: () => 'webm',
@@ -12,11 +13,17 @@ vi.mock('@/lib/audio/recorder', () => ({
   startSupportedMediaRecorder: vi.fn(),
 }));
 const getUserMedia = vi.fn();
+const getDisplayMedia = vi.fn();
 beforeEach(() => {
   vi.clearAllMocks();
   Object.defineProperty(navigator, 'mediaDevices', {
     configurable: true,
-    value: { getUserMedia, addEventListener: vi.fn(), removeEventListener: vi.fn() },
+    value: {
+      getUserMedia,
+      getDisplayMedia,
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+    },
   });
 });
 it('releases a microphone granted after navigation without starting a recorder', async () => {
@@ -103,4 +110,48 @@ it('stops a reference recording before the length cap and keeps the take (#4732)
   } finally {
     vi.useRealTimers();
   }
+});
+
+function fakeRecorder() {
+  vi.mocked(startSupportedMediaRecorder).mockReturnValue({
+    mimeType: 'audio/webm',
+    extension: 'webm',
+    recorder: { state: 'recording', stop: vi.fn() } as unknown as MediaRecorder,
+  });
+}
+
+it('records the microphone by default (#4707)', async () => {
+  getUserMedia.mockResolvedValue({ getTracks: () => [] });
+  fakeRecorder();
+  const { result } = renderHook(() => useRecording(vi.fn()));
+  expect(result.current.source).toBe('microphone');
+  await act(async () => {
+    await result.current.start();
+  });
+  expect(getUserMedia).toHaveBeenCalledOnce();
+  expect(getDisplayMedia).not.toHaveBeenCalled();
+});
+
+it('records system audio when chosen, keeping only its audio track (#4707)', async () => {
+  const video = { kind: 'video', stop: vi.fn() };
+  const audio = { kind: 'audio', stop: vi.fn() };
+  const tracks = [video, audio];
+  getDisplayMedia.mockResolvedValue({
+    getTracks: () => [...tracks],
+    getAudioTracks: () => tracks.filter((t) => t.kind === 'audio'),
+    getVideoTracks: () => tracks.filter((t) => t.kind === 'video'),
+    removeTrack: (t: typeof video) => tracks.splice(tracks.indexOf(t), 1),
+  });
+  fakeRecorder();
+  const { result } = renderHook(() => useRecording(vi.fn()));
+  await act(async () => {}); // browser fallback reports getDisplayMedia support
+  expect(result.current.systemAudio).toBe('supported');
+  act(() => result.current.setSource('system'));
+  await act(async () => {
+    await result.current.start();
+  });
+  expect(getDisplayMedia).toHaveBeenCalledOnce();
+  expect(getUserMedia).not.toHaveBeenCalled();
+  expect(video.stop).toHaveBeenCalledOnce();
+  expect(vi.mocked(startSupportedMediaRecorder).mock.calls[0][0].getTracks()).toEqual([audio]);
 });

@@ -64,6 +64,23 @@ the main window or recorder loads. Only the trusted VoiceStudio top-level origin
 receives audio capture; camera, embedded-frame and foreign-origin requests are
 denied. The operating system's microphone permission remains authoritative.
 
+Voice-clone reference recording also offers **Source → System audio** (#4707):
+it records what the computer is playing, for example a video or podcast, instead
+of the microphone. Microphone stays the default, and the choice exists only in
+the voice-clone recorder. Electron answers the renderer's `getDisplayMedia` with
+loopback audio and the renderer drops the screen video before recording, so only
+sound is kept, on this machine. Main allows that display capture only for one
+request right after the trusted main frame arms it; every other display-capture
+request is refused. Support follows Electron's loopback capture:
+
+- **Windows:** supported.
+- **macOS 14.2 or later:** supported through Apple's CoreAudio Tap
+  (`NSAudioCaptureUsageDescription` in the app's `Info.plist`). macOS may ask
+  for screen and system audio recording permission the first time.
+- **Older macOS and Linux:** the option is shown but disabled, with the reason.
+  On Linux, choose the PulseAudio/PipeWire **Monitor of …** device as the input
+  device to record system sound with the microphone source.
+
 Dictation model settings now expose optional LLM cleanup, filler removal, self-corrections and technical-term preservation. Without any LLM, every dictated result is cleaned locally and deterministically before it is typed: hesitations ("uh", "umm", and in English "um"/"er") and English stutters on short words ("the the") are removed, all-caps output from the streaming models is sentence-cased, English "i" becomes "I", stray spaces before punctuation are dropped (French keeps its space before ? ! ; :), and pieces of Chinese or Japanese dictation join without spaces. **Text cleanup → Spoken punctuation** (off by default, English) turns "comma", "period", "full stop", "question mark", "exclamation mark", "colon", "semicolon", "new line" and "new paragraph" into the symbols; with a streaming model a command spoken on its own after a pause is dropped rather than typed. File transcription, MCP/CLI calls and voice-clone reference transcripts keep the words as spoken; only hotkey dictation is cleaned. Upload/record transcription reads the saved master setting; if settings are unavailable, it safely keeps raw transcription. Raw text remains in history, with any refined text stored separately and available in an expandable section with Copy. Reference-audio ASR continues to use raw transcription. Cleanup failure notes reuse the shared Tauri status mapping.
 
 Transcriptions now exposes microphone and mono/stereo selection using the exact

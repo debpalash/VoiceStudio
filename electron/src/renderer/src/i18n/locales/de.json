@@ -3171,7 +3171,16 @@
     "limit_reached": "Aufnahme beim Limit von {{seconds}} Sekunden für eine Stimmreferenz beendet.",
     "recorder_unsupported": "Dieses System kann Mikrofon-Audio nicht kodieren.",
     "channels_mono": "Mono",
-    "channels_stereo": "Stereo"
+    "channels_stereo": "Stereo",
+    "source": "Quelle",
+    "source_microphone": "Mikrofon",
+    "source_system": "Systemaudio",
+    "system_audio_hint": "Nimmt auf, was dieser Computer abspielt. Starte die Wiedergabe und drücke dann Aufnehmen.",
+    "system_audio_linux": "Systemaudio ist unter Linux nicht verfügbar. Wähle zum Aufnehmen das Gerät „Monitor of …“ als Eingabegerät.",
+    "system_audio_macos_version": "Systemaudio erfordert macOS 14.2 oder neuer.",
+    "system_audio_unavailable": "Systemaudio-Aufnahme ist hier nicht verfügbar.",
+    "system_audio_denied": "Die Systemaudio-Aufnahme wurde abgelehnt. Erlaube Bildschirm- und Systemaudioaufnahme in den Datenschutzeinstellungen und versuche es erneut.",
+    "system_audio_no_track": "Es wurde kein Systemaudio geteilt. Versuche es erneut und gib Audio frei."
   },
   "tts_errors": {
     "profile_language_rejected": "Automatisch verwendet die Sprache des Stimmprofils ({{language}}), die diese Engine nicht unterstützt. Ändere die Profilsprache, wähle eine unterstützte Sprache oder wechsle die Engine.",

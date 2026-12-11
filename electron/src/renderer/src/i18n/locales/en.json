@@ -683,7 +683,16 @@
     "mic_not_found": "No microphone was found.",
     "mic_busy": "The microphone is in use by another application.",
     "mic_error": "Could not start recording: {{message}}",
-    "recorder_unsupported": "This system cannot encode microphone audio."
+    "recorder_unsupported": "This system cannot encode microphone audio.",
+    "source": "Source",
+    "source_microphone": "Microphone",
+    "source_system": "System audio",
+    "system_audio_hint": "Records what this computer is playing. Start the audio, then press Record.",
+    "system_audio_linux": "System audio is not available on Linux. To record it, choose the \"Monitor of …\" device as the input device.",
+    "system_audio_macos_version": "System audio needs macOS 14.2 or later.",
+    "system_audio_unavailable": "System audio recording is not available here.",
+    "system_audio_denied": "System audio capture was declined. Allow screen and system audio recording in your system privacy settings and try again.",
+    "system_audio_no_track": "No system audio was shared. Try again and include audio."
   },
   "tts_errors": {
     "profile_language_rejected": "Auto uses the voice profile’s language ({{language}}), which this engine does not support. Change the profile language, choose a supported language, or switch engines.",

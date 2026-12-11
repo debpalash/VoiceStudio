@@ -3171,7 +3171,16 @@
     "limit_reached": "Inspelningen stoppades vid gränsen på {{seconds}} sekunder för en röstreferens.",
     "recorder_unsupported": "Det här systemet kan inte koda mikrofonljud.",
     "channels_mono": "Mono",
-    "channels_stereo": "Stereo"
+    "channels_stereo": "Stereo",
+    "source": "Källa",
+    "source_microphone": "Mikrofon",
+    "source_system": "Systemljud",
+    "system_audio_hint": "Spelar in det som datorn spelar upp. Starta ljudet och tryck sedan på Spela in.",
+    "system_audio_linux": "Systemljud är inte tillgängligt på Linux. Välj enheten ”Monitor of …” som inmatningsenhet för att spela in det.",
+    "system_audio_macos_version": "Systemljud kräver macOS 14.2 eller senare.",
+    "system_audio_unavailable": "Inspelning av systemljud är inte tillgänglig här.",
+    "system_audio_denied": "Inspelning av systemljud nekades. Tillåt skärm- och systemljudsinspelning i integritetsinställningarna och försök igen.",
+    "system_audio_no_track": "Inget systemljud delades. Försök igen och inkludera ljud."
   },
   "tts_errors": {
     "profile_language_rejected": "Auto använder röstprofilens språk ({{language}}), som denna motor inte stöder. Ändra profilens språk, välj ett språk som stöds eller byt motor.",

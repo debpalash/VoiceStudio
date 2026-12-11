@@ -3173,7 +3173,16 @@
     "limit_reached": "Enregistrement arrêté à la limite de {{seconds}} secondes pour une référence vocale.",
     "recorder_unsupported": "Ce système ne peut pas encoder le son du microphone.",
     "channels_mono": "Mono",
-    "microphone_number": "Microphone {{number}}"
+    "microphone_number": "Microphone {{number}}",
+    "source": "Source",
+    "source_microphone": "Microphone",
+    "source_system": "Audio système",
+    "system_audio_hint": "Enregistre ce que cet ordinateur lit. Lancez l’audio, puis appuyez sur Enregistrer.",
+    "system_audio_linux": "L’audio système n’est pas disponible sous Linux. Pour l’enregistrer, choisissez le périphérique « Monitor of … » comme périphérique d’entrée.",
+    "system_audio_macos_version": "L’audio système nécessite macOS 14.2 ou une version ultérieure.",
+    "system_audio_unavailable": "L’enregistrement de l’audio système n’est pas disponible ici.",
+    "system_audio_denied": "La capture de l’audio système a été refusée. Autorisez l’enregistrement de l’écran et de l’audio système dans les réglages de confidentialité, puis réessayez.",
+    "system_audio_no_track": "Aucun audio système n’a été partagé. Réessayez en incluant l’audio."
   },
   "tts_errors": {
     "profile_language_rejected": "Auto utilise la langue du profil vocal ({{language}}), non prise en charge par ce moteur. Modifiez la langue du profil, choisissez une langue compatible ou changez de moteur.",

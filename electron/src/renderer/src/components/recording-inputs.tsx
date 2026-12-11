@@ -10,18 +10,24 @@ import {
 } from '@/components/ui/select';
 import type { UseRecording } from '@/hooks/use-recording';
 import { pickableInputs } from '@/lib/audio/recorder';
+import { systemAudioUnavailableKey, type RecordingSource } from '@/lib/audio/system-audio';
 const DEFAULT_INPUT = '__default__';
 export function RecordingInputs({
   rec,
   disabled = false,
+  showSource = false,
 }: {
   rec: UseRecording;
   disabled?: boolean;
+  /** Offer system audio as a source (voice-clone references, #4707). */
+  showSource?: boolean;
 }) {
   const { t } = useTranslation();
   const busy = disabled || rec.isStarting || rec.isRecording;
   const deviceId = useId();
   const channelsId = useId();
+  const sourceId = useId();
+  const sourceHintId = useId();
 
   const inputItems = [
     { value: DEFAULT_INPUT, label: t('recording.default_input') },
@@ -35,7 +41,61 @@ export function RecordingInputs({
     label: t(`recording.channels_${value}`),
   }));
 
-  return (
+  const unavailableKey = systemAudioUnavailableKey(rec.systemAudio);
+  const sourceItems = [
+    { value: 'microphone', label: t('recording.source_microphone') },
+    { value: 'system', label: t('recording.source_system'), disabled: !!unavailableKey },
+  ];
+  const sourceHint = !showSource
+    ? null
+    : rec.source === 'system'
+      ? t('recording.system_audio_hint')
+      : unavailableKey
+        ? t(unavailableKey)
+        : null;
+  const sourcePicker = showSource ? (
+    <div className="flex min-w-0 flex-col gap-1.5">
+      <Label htmlFor={sourceId} className="text-[length:var(--text-label)] text-muted-foreground">
+        {t('recording.source')}
+      </Label>
+      <Select
+        items={sourceItems}
+        value={rec.source}
+        onValueChange={(value) => {
+          if (busy || (value !== 'microphone' && value !== 'system')) return;
+          if (value === 'system' && unavailableKey) return;
+          rec.setSource(value as RecordingSource);
+        }}
+        disabled={busy}
+      >
+        <SelectTrigger
+          id={sourceId}
+          className="w-full"
+          size="sm"
+          aria-describedby={sourceHint ? sourceHintId : undefined}
+        >
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {sourceItems.map((item) => (
+            <SelectItem key={item.value} value={item.value} disabled={item.disabled}>
+              {item.label}
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      {sourceHint ? (
+        <p id={sourceHintId} className="text-[length:var(--text-label)] text-muted-foreground">
+          {sourceHint}
+        </p>
+      ) : null}
+    </div>
+  ) : null;
+
+  // System audio has no device or channel choice: it is what the computer plays.
+  if (showSource && rec.source === 'system') return sourcePicker;
+
+  const deviceInputs = (
     <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-3 max-sm:grid-cols-1">
       <div className="flex min-w-0 flex-col gap-1.5">
         <Label htmlFor={deviceId} className="text-[length:var(--text-label)] text-muted-foreground">
@@ -92,6 +152,14 @@ export function RecordingInputs({
           </SelectContent>
         </Select>
       </div>
+    </div>
+  );
+
+  if (!sourcePicker) return deviceInputs;
+  return (
+    <div className="flex flex-col gap-3">
+      {sourcePicker}
+      {deviceInputs}
     </div>
   );
 }

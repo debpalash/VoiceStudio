@@ -3171,7 +3171,16 @@
     "limit_reached": "Opname gestopt bij de limiet van {{seconds}} seconden voor een stemreferentie.",
     "recorder_unsupported": "Dit systeem kan microfoonaudio niet coderen.",
     "channels_mono": "Mono",
-    "channels_stereo": "Stereo"
+    "channels_stereo": "Stereo",
+    "source": "Bron",
+    "source_microphone": "Microfoon",
+    "source_system": "Systeemaudio",
+    "system_audio_hint": "Neemt op wat deze computer afspeelt. Start de audio en druk dan op Opnemen.",
+    "system_audio_linux": "Systeemaudio is niet beschikbaar op Linux. Kies om het op te nemen het apparaat ‘Monitor of …’ als invoerapparaat.",
+    "system_audio_macos_version": "Systeemaudio vereist macOS 14.2 of nieuwer.",
+    "system_audio_unavailable": "Systeemaudio opnemen is hier niet beschikbaar.",
+    "system_audio_denied": "Opnemen van systeemaudio is geweigerd. Sta scherm- en systeemaudio-opname toe in je privacyinstellingen en probeer het opnieuw.",
+    "system_audio_no_track": "Er is geen systeemaudio gedeeld. Probeer het opnieuw en deel ook de audio."
   },
   "tts_errors": {
     "profile_language_rejected": "Automatisch gebruikt de taal van het stemprofiel ({{language}}), die deze engine niet ondersteunt. Wijzig de profieltaal, kies een ondersteunde taal of wissel van engine.",

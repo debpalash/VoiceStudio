@@ -3173,7 +3173,16 @@
     "loaded": "Gravação carregada.",
     "limit_reached": "A gravação parou no limite de {{seconds}} segundos para uma referência de voz.",
     "recorder_unsupported": "Este sistema não pode codificar o áudio do microfone.",
-    "channels_mono": "Mono"
+    "channels_mono": "Mono",
+    "source": "Fonte",
+    "source_microphone": "Microfone",
+    "source_system": "Áudio do sistema",
+    "system_audio_hint": "Grava o que este computador está reproduzindo. Inicie o áudio e pressione Gravar.",
+    "system_audio_linux": "O áudio do sistema não está disponível no Linux. Para gravá-lo, escolha o dispositivo \"Monitor of …\" como dispositivo de entrada.",
+    "system_audio_macos_version": "O áudio do sistema requer macOS 14.2 ou posterior.",
+    "system_audio_unavailable": "A gravação do áudio do sistema não está disponível aqui.",
+    "system_audio_denied": "A captura do áudio do sistema foi recusada. Permita a gravação de tela e de áudio do sistema nas configurações de privacidade e tente novamente.",
+    "system_audio_no_track": "Nenhum áudio do sistema foi compartilhado. Tente novamente e inclua o áudio."
   },
   "tts_errors": {
     "profile_language_rejected": "Automático usa o idioma do perfil de voz ({{language}}), não suportado por este motor. Altere o idioma do perfil, escolha um idioma compatível ou mude de motor.",

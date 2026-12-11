@@ -3171,7 +3171,16 @@
     "limit_reached": "Perekaman berhenti di batas {{seconds}} detik untuk referensi suara.",
     "recorder_unsupported": "Sistem ini tidak dapat mengodekan audio mikrofon.",
     "channels_mono": "Mono",
-    "channels_stereo": "Stereo"
+    "channels_stereo": "Stereo",
+    "source": "Sumber",
+    "source_microphone": "Mikrofon",
+    "source_system": "Audio sistem",
+    "system_audio_hint": "Merekam apa yang sedang diputar komputer ini. Mulai audionya, lalu tekan Rekam.",
+    "system_audio_linux": "Audio sistem tidak tersedia di Linux. Untuk merekamnya, pilih perangkat \"Monitor of …\" sebagai perangkat input.",
+    "system_audio_macos_version": "Audio sistem memerlukan macOS 14.2 atau yang lebih baru.",
+    "system_audio_unavailable": "Perekaman audio sistem tidak tersedia di sini.",
+    "system_audio_denied": "Perekaman audio sistem ditolak. Izinkan perekaman layar dan audio sistem di pengaturan privasi, lalu coba lagi.",
+    "system_audio_no_track": "Tidak ada audio sistem yang dibagikan. Coba lagi dan sertakan audio."
   },
   "tts_errors": {
     "profile_language_rejected": "Otomatis menggunakan bahasa profil suara ({{language}}), yang tidak didukung mesin ini. Ubah bahasa profil, pilih bahasa yang didukung, atau ganti mesin.",

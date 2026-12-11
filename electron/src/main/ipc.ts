@@ -64,6 +64,7 @@ import { backendRoot } from './backend';
 import { discoverPythonRuntimes, type PythonDiscoveryResult } from './python-runtime-discovery';
 import { createOpaqueToken, type PythonRepairPlan } from './runtime-python-selection';
 import { runRuntimeProbe } from './runtime-probe';
+import { armSystemAudio, currentSystemAudioSupport } from './system-audio';
 
 const PYTHON_REPAIR_DIALOG_FALLBACK = {
   title: 'Install Python dependencies',
@@ -87,6 +88,8 @@ export function pythonRepairDialogLabels(raw: unknown): Record<keyof typeof PYTH
 export const CHANNELS = {
   permissionsGetState: 'permissions:getState',
   permissionsOpenSettings: 'permissions:openSettings',
+  recordingSystemAudioSupport: 'recording:systemAudioSupport',
+  recordingArmSystemAudio: 'recording:armSystemAudio',
   filesAuthorizeMediaTool: 'files:authorizeMediaTool',
   filesAuthorizeModelsDirectory: 'files:authorizeModelsDirectory',
   filesChooseEngineModelDirectory: 'files:chooseEngineModelDirectory',
@@ -425,6 +428,14 @@ export function registerIpc(
     const owner = getMainWindow();
     assertTrustedMainFrame(event, owner);
     return openPermissionSettings(kind);
+  });
+  handle(CHANNELS.recordingSystemAudioSupport, (event) => {
+    assertTrustedMainFrame(event, getMainWindow());
+    return currentSystemAudioSupport();
+  });
+  handle(CHANNELS.recordingArmSystemAudio, (event) => {
+    assertTrustedMainFrame(event, getMainWindow());
+    return armSystemAudio();
   });
 
   handle(CHANNELS.backendGetStatus, (): BackendStatus => supervisor.status);

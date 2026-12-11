@@ -3171,7 +3171,16 @@
     "limit_reached": "Kayıt, ses referansı için {{seconds}} saniyelik sınırda durduruldu.",
     "recorder_unsupported": "Bu sistem mikrofon sesini kodlayamıyor.",
     "channels_mono": "Mono",
-    "channels_stereo": "Stereo"
+    "channels_stereo": "Stereo",
+    "source": "Kaynak",
+    "source_microphone": "Mikrofon",
+    "source_system": "Sistem sesi",
+    "system_audio_hint": "Bu bilgisayarın çaldığı sesi kaydeder. Sesi başlatın, ardından Kaydet'e basın.",
+    "system_audio_linux": "Sistem sesi Linux'ta kullanılamaz. Kaydetmek için giriş aygıtı olarak \"Monitor of …\" aygıtını seçin.",
+    "system_audio_macos_version": "Sistem sesi için macOS 14.2 veya üstü gerekir.",
+    "system_audio_unavailable": "Sistem sesi kaydı burada kullanılamıyor.",
+    "system_audio_denied": "Sistem sesi yakalama reddedildi. Gizlilik ayarlarında ekran ve sistem sesi kaydına izin verip yeniden deneyin.",
+    "system_audio_no_track": "Sistem sesi paylaşılmadı. Sesi de dahil ederek yeniden deneyin."
   },
   "tts_errors": {
     "profile_language_rejected": "Otomatik, bu motorun desteklemediği ses profili dilini ({{language}}) kullanır. Profil dilini değiştirin, desteklenen bir dil seçin veya motoru değiştirin.",

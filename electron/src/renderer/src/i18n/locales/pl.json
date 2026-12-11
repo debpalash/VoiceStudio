@@ -3199,7 +3199,16 @@
     "limit_reached": "Nagrywanie zatrzymano na limicie {{seconds}} s dla próbki głosu.",
     "recorder_unsupported": "Ten system nie może kodować dźwięku z mikrofonu.",
     "channels_mono": "Mono",
-    "channels_stereo": "Stereo"
+    "channels_stereo": "Stereo",
+    "source": "Źródło",
+    "source_microphone": "Mikrofon",
+    "source_system": "Dźwięk systemowy",
+    "system_audio_hint": "Nagrywa to, co odtwarza ten komputer. Uruchom dźwięk, a potem naciśnij Nagraj.",
+    "system_audio_linux": "Dźwięk systemowy jest niedostępny w systemie Linux. Aby go nagrać, wybierz urządzenie „Monitor of …” jako urządzenie wejściowe.",
+    "system_audio_macos_version": "Dźwięk systemowy wymaga systemu macOS 14.2 lub nowszego.",
+    "system_audio_unavailable": "Nagrywanie dźwięku systemowego jest tu niedostępne.",
+    "system_audio_denied": "Odmówiono przechwytywania dźwięku systemowego. Zezwól na nagrywanie ekranu i dźwięku systemowego w ustawieniach prywatności i spróbuj ponownie.",
+    "system_audio_no_track": "Nie udostępniono dźwięku systemowego. Spróbuj ponownie i dołącz dźwięk."
   },
   "tts_errors": {
     "profile_language_rejected": "Tryb automatyczny używa języka profilu głosu ({{language}}), którego ten silnik nie obsługuje. Zmień język profilu, wybierz obsługiwany język lub zmień silnik.",

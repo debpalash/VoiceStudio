@@ -11,6 +11,7 @@ const TRUSTED_RENDERER_PERMISSIONS = new Set([
 //: getUserMedia with audio constraints only, so a request that names anything
 //: else (or names nothing at all) is not one of ours.
 const TRUSTED_MEDIA_TYPES = new Set(['audio']);
+const DISPLAY_CAPTURE_TYPES = new Set(['audio', 'video']);
 
 export function allowsRendererPermission(
   permission: string,
@@ -18,8 +19,15 @@ export function allowsRendererPermission(
   mediaTypes: readonly string[] | undefined,
   devOrigin?: string,
   isMainFrame = true,
+  systemAudioArmed = false,
 ): boolean {
   if (!isMainFrame || !isTrustedRenderer(requestingUrl, devOrigin)) return false;
+  // A system-audio recording the user just started (#4707): Chromium asks for
+  // display capture, which it may name as video or not at all. Only an armed
+  // request passes, and the display-media handler hands back loopback audio.
+  if (systemAudioArmed && (permission === 'media' || permission === 'display-capture')) {
+    return (mediaTypes ?? []).every((type) => DISPLAY_CAPTURE_TYPES.has(type));
+  }
   if (permission !== 'media') return TRUSTED_RENDERER_PERMISSIONS.has(permission);
   // Allow only a non-empty set of known-audio types. Chromium reports
   // `undefined` or `unknown` when it cannot name the request, and treating
@@ -35,9 +43,13 @@ export function allowsRendererPermission(
  * VoiceStudio grants its trusted renderer audio capture and the small set of
  * browser permissions its existing controls use; every foreign origin, camera
  * request, and media request whose type Chromium does not name as audio
- * remains denied.
+ * remains denied, except the one display capture a system-audio recording arms.
  */
-export function installRendererPermissions(session: Session, devOrigin?: string): void {
+export function installRendererPermissions(
+  session: Session,
+  devOrigin?: string,
+  systemAudioArmed: () => boolean = () => false,
+): void {
   session.setPermissionCheckHandler(
     (webContents, permission, requestingOrigin, details) =>
       allowsRendererPermission(
@@ -46,6 +58,7 @@ export function installRendererPermissions(session: Session, devOrigin?: string)
         details.mediaType ? [details.mediaType] : undefined,
         devOrigin,
         details.isMainFrame,
+        systemAudioArmed(),
       ),
   );
   session.setPermissionRequestHandler((webContents, permission, callback, details) => {
@@ -57,6 +70,7 @@ export function installRendererPermissions(session: Session, devOrigin?: string)
         request.mediaTypes,
         devOrigin,
         details.isMainFrame,
+        systemAudioArmed(),
       ),
     );
   });

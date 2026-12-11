@@ -15,7 +15,18 @@ import { isTrustedRenderer } from './trusted-renderer';
 import { dirname, join } from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
-import { app, BrowserWindow, dialog, ipcMain, Menu, nativeImage, session, shell, Tray } from 'electron';
+import {
+  app,
+  BrowserWindow,
+  desktopCapturer,
+  dialog,
+  ipcMain,
+  Menu,
+  nativeImage,
+  session,
+  shell,
+  Tray,
+} from 'electron';
 import { electronApp, is, optimizer } from '@electron-toolkit/utils';
 import { BackendSupervisor, backendRoot, setBackendOnlyEnv } from './backend';
 import { DiagnosticReports } from './diagnostics';
@@ -41,6 +52,11 @@ import {
 import { scheduleUpdateChecks } from './update-schedule';
 import { registerRepairAgents } from './repair-agents';
 import { installRendererPermissions } from './media-permissions';
+import {
+  installSystemAudioCapture,
+  isSystemAudioArmed,
+  systemAudioSupport,
+} from './system-audio';
 import { installBlankWindowGuard } from './blank-window-guard';
 import { shouldOpenDevTools } from './devtools-policy';
 import {
@@ -648,7 +664,17 @@ if (singleInstance && !app.requestSingleInstanceLock()) {
       }
       if (headlessOwner && process.platform === 'darwin') app.dock?.hide();
       if (process.platform === 'darwin') installMacApplicationMenu(app, Menu, __APP_VERSION__);
-      installRendererPermissions(session.defaultSession, process.env.ELECTRON_RENDERER_URL);
+      installRendererPermissions(
+        session.defaultSession,
+        process.env.ELECTRON_RENDERER_URL,
+        isSystemAudioArmed,
+      );
+      installSystemAudioCapture(
+        session.defaultSession,
+        (options) => desktopCapturer.getSources(options),
+        systemAudioSupport(process.platform, process.getSystemVersion()),
+        process.env.ELECTRON_RENDERER_URL,
+      );
       app.on('browser-window-created', (_event, window) => optimizer.watchWindowShortcuts(window));
       closeDirectoryScopes = restoreSecurityScopedDirectories();
 

@@ -3171,7 +3171,16 @@
     "too_short": "녹음이 너무 짧습니다",
     "loaded": "녹음을 불러왔습니다.",
     "limit_reached": "음성 레퍼런스 한도인 {{seconds}}초에서 녹음을 멈췄습니다.",
-    "recorder_unsupported": "이 시스템에서는 마이크 오디오를 인코딩할 수 없습니다."
+    "recorder_unsupported": "이 시스템에서는 마이크 오디오를 인코딩할 수 없습니다.",
+    "source": "소스",
+    "source_microphone": "마이크",
+    "source_system": "시스템 오디오",
+    "system_audio_hint": "이 컴퓨터에서 재생 중인 소리를 녹음합니다. 오디오를 재생한 다음 녹음을 누르세요.",
+    "system_audio_linux": "Linux에서는 시스템 오디오를 사용할 수 없습니다. 녹음하려면 입력 장치로 \"Monitor of …\" 장치를 선택하세요.",
+    "system_audio_macos_version": "시스템 오디오에는 macOS 14.2 이상이 필요합니다.",
+    "system_audio_unavailable": "여기에서는 시스템 오디오를 녹음할 수 없습니다.",
+    "system_audio_denied": "시스템 오디오 캡처가 거부되었습니다. 개인정보 보호 설정에서 화면 및 시스템 오디오 녹음을 허용한 후 다시 시도하세요.",
+    "system_audio_no_track": "공유된 시스템 오디오가 없습니다. 오디오를 포함하여 다시 시도하세요."
   },
   "tts_errors": {
     "profile_language_rejected": "자동은 이 엔진이 지원하지 않는 음성 프로필의 언어({{language}})를 사용합니다. 프로필 언어를 변경하거나 지원되는 언어 또는 다른 엔진을 선택하세요.",
