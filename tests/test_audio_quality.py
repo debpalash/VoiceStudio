@@ -86,7 +86,9 @@ def test_api_confines_paths_and_returns_analysis(tmp_path, monkeypatch):
     sf.write(outputs / '12345678.wav', np.zeros(16000), 8000)
     app = FastAPI()
     app.include_router(generation.router)
-    client = TestClient(app)
+    # Loopback, like the desktop app and the operator's own browser: /audio/{id}/quality
+    # carries require_consumer_credential, so a non-loopback test client is refused.
+    client = TestClient(app, client=('127.0.0.1', 50000))
     response = client.get('/audio/12345678/quality')
     assert response.status_code == 200
     assert response.json()['warnings'][0]['kind'] == 'silence'
