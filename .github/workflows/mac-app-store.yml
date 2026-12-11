@@ -3,12 +3,17 @@ name: Mac App Store package
 # Builds signed MAS packages. electron-release.yml dispatches it from main with
 # the published tag and `testflight` after every release. Only when `testflight`
 # is ticked on main does the separate testflight job upload the Apple silicon package to App Store Connect
-# for TestFlight; it never creates a listing, submits for review or publishes.
+# for TestFlight. With submit_for_review (Stable releases), the submit-for-review
+# job then submits that build for App Store review once Apple has processed it.
 on:
   workflow_dispatch:
     inputs:
       testflight:
         description: Upload the Apple silicon package to TestFlight (main only)
+        type: boolean
+        default: false
+      submit_for_review:
+        description: After the upload, wait for processing and submit the version for App Store review (Stable releases)
         type: boolean
         default: false
       release_tag:
@@ -229,3 +234,33 @@ jobs:
       - name: Remove API key
         if: always()
         run: rm -rf "$HOME/.appstoreconnect"
+
+  submit-for-review:
+    # Waits for Apple's processing (often over an hour), so it runs on Linux.
+    needs: testflight
+    if: inputs.testflight && inputs.submit_for_review && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 330
+    environment: app-store-connect
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Submit for App Store review
+        env:
+          ASC_KEY_ID: ${{ secrets.APP_STORE_CONNECT_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.APP_STORE_CONNECT_ISSUER_ID }}
+          ASC_KEY: ${{ secrets.APP_STORE_CONNECT_API_KEY }}
+          RELEASE_TAG: ${{ inputs.release_tag }}
+          BUILD_NUMBER: ${{ github.run_number }}
+        run: |
+          for name in ASC_KEY_ID ASC_ISSUER_ID ASC_KEY; do
+            test -n "${!name}" || { echo "::error::Missing $name"; exit 1; }
+          done
+          VERSION="${RELEASE_TAG:-$(python3 -c 'import json; print(json.load(open("package.json"))["version"])')}"
+          umask 077
+          export ASC_KEY_PATH="$RUNNER_TEMP/asc_api_key.p8"
+          printf '%s\n' "$ASC_KEY" > "$ASC_KEY_PATH"
+          trap 'rm -f "$ASC_KEY_PATH"' EXIT
+          python3 scripts/app_store_submit.py --bundle-id sh.voicestudio.mac --platform MAC_OS \
+            --version "$VERSION" --build-number "$BUILD_NUMBER"
