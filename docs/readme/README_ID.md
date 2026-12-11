@@ -443,7 +443,7 @@ iOS / iPadOS 17+ · Pratinjau · Di perangkat, offline setelah pengunduhan model
 
 Unduh IPA dan ikuti instruksi penandatanganan dan sideload.
 
-[Unduh](https://github.com/debpalash/VoiceStudio/releases/latest) · [Panduan](../../docs/mobile.md#install)
+[App Store](https://apps.apple.com/app/id6825961700) · [Unduh](https://github.com/debpalash/VoiceStudio/releases/latest) · [Panduan](../../docs/mobile.md#install)
 
 </blockquote>
 

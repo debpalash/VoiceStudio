@@ -22,10 +22,31 @@ for (const distribution of ['direct', 'microsoft-store', 'snap-store', 'mac-app-
     ).trim();
     assert.equal(
       applicationId,
-      distribution === 'mac-app-store' ? 'sh.voicestudio.pro' : 'com.voicestudio.desktop',
+      distribution === 'mac-app-store' ? 'sh.voicestudio.mac' : 'com.voicestudio.desktop',
     );
   });
 }
+
+test('the open-source Mac App Store build never targets the VoiceStudio Pro listing', async () => {
+  const { readFile } = await import('node:fs/promises');
+  const store = JSON.parse(await readFile(new URL('../../store/metadata.json', import.meta.url), 'utf8'));
+  const mas = store.identity.macAppStore;
+  // VoiceStudio Pro for Mac (sh.voicestudio.pro, App Store Connect 6829361961) is a separate product.
+  assert.equal(mas.applicationId, 'sh.voicestudio.mac');
+  assert.equal(mas.appStoreConnectId, '6845800088');
+  for (const file of ['entitlements.mas.plist', 'entitlements.mas.cli.plist']) {
+    const plist = await readFile(new URL(`../build/${file}`, import.meta.url), 'utf8');
+    assert.doesNotMatch(plist, /sh\.voicestudio\.pro/, file);
+  }
+});
+
+test('Mac App Store builds send App Store Connect an X.Y.Z marketing version', async () => {
+  const { macAppStoreShortVersion } = await import('../electron-builder.config.mjs');
+  assert.equal(macAppStoreShortVersion('0.6.1'), '0.6.1');
+  assert.equal(macAppStoreShortVersion('0.6.1-beta.0'), '0.6.1');
+  assert.equal(macAppStoreShortVersion('0.6.1-beta.12'), '0.6.1');
+  assert.throws(() => macAppStoreShortVersion('0.6.1-rc.1'));
+});
 
 for (const [arch, target] of [
   ['arm64', 'aarch64-apple-darwin'],

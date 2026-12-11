@@ -28,7 +28,8 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 
-@Serializable private data class SupportCatalog(val donations:List<Donation>,val projects:List<SupportProject>)
+@Serializable private data class SupportCatalog(val donations:List<Donation>,val projects:List<SupportProject>,val rate:StoreLinks?=null)
+@Serializable private data class StoreLinks(val ios:String,val android:String)
 @Serializable private data class Donation(val id:String,val name:String,val url:String,val detailKey:String)
 @Serializable private data class SupportProject(val id:String,val name:String,val url:String,val detailKey:String,val tierKey:String,val artwork:String)
 
@@ -51,6 +52,20 @@ import kotlinx.serialization.json.Json
                 Row(Modifier.padding(VSTheme.inset),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(VSTheme.gap)) {
                     Icon(when(route) {"donate"->Icons.Default.Favorite;"pro"->Icons.Default.Star;else->VSIcons.Globe},null,Modifier.size(20.dp),tint=role("messageAction"))
                     Text(tr(key),Modifier.weight(1f))
+                    Icon(Icons.AutoMirrored.Filled.ArrowForward,null,Modifier.size(20.dp),tint=role("textMuted"))
+                }
+            }
+        }
+        // Opens this app's Google Play page only when tapped.
+        val rate=supportCatalog()?.rate?.android
+        val uri=LocalUriHandler.current
+        if(rate!=null) {
+            HorizontalDivider(color=role("border"))
+            Surface(onClick={uri.openUri(rate)},color=role("surface"),shape=MaterialTheme.shapes.small,
+                modifier=Modifier.fillMaxWidth().heightIn(min=48.dp).testTag("settings.rate")) {
+                Row(Modifier.padding(VSTheme.inset),verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(VSTheme.gap)) {
+                    Icon(Icons.Default.ThumbUp,null,Modifier.size(20.dp),tint=role("messageAction"))
+                    Text(tr("mobile.support.rate"),Modifier.weight(1f))
                     Icon(Icons.AutoMirrored.Filled.ArrowForward,null,Modifier.size(20.dp),tint=role("textMuted"))
                 }
             }

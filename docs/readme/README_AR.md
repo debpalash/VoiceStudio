@@ -443,7 +443,7 @@ iOS / iPadOS 17+ · معاينة · على الجهاز، دون اتصال با
 
 قم بتنزيل IPA واتبع تعليمات التوقيع والتحميل الجانبي.
 
-[تنزيل](https://github.com/debpalash/VoiceStudio/releases/latest) · [الدليل](../../docs/mobile.md#install)
+[App Store](https://apps.apple.com/app/id6825961700) · [تنزيل](https://github.com/debpalash/VoiceStudio/releases/latest) · [الدليل](../../docs/mobile.md#install)
 
 </blockquote>
 

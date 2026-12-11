@@ -3902,7 +3902,7 @@
   },
   "mobile": {
     "home": {
-      "subtitle": "你的開源、完全本機執行的 ElevenLabs 替代方案——複製與設計聲音、影片配音、語音輸入、轉錄和有聲書製作，支援 646 種語言。",
+      "subtitle": "你的開源、完全本機執行的語音工作室——複製與設計聲音、影片配音、語音輸入、轉錄和有聲書製作，支援 646 種語言。",
       "brought_by": "由以下開發者為你呈現"
     },
     "tabs": {
@@ -4490,6 +4490,7 @@
     "support": {
       "donate": "捐贈",
       "other_apps": "其他應用程式",
+      "rate": "為 VoiceStudio 評分",
       "other_apps_intro": "來自我們團隊以及支持 VoiceStudio 的贊助商的專案。",
       "gift_note": "捐贈完全自願，用於支持開發，不會解鎖任何功能、內容或服務。",
       "pro_scope": "Pro 為電腦版 VoiceStudio 增添製作工具。手機應用程式的創作工具仍然免費。",
