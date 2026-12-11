@@ -53,6 +53,7 @@ as desktop, opened only by a tap; gifts do not unlock features. Pro explains the
 computer production tools while the phone's creative tools stay free. It does
 not sell or activate mobile features. Other Apps introduces OpenGTM, Opal,
 Supermetry and Spicrawl with explicit sponsor credits and individual links.
+**Rate VoiceStudio** opens the app's App Store or Google Play page when tapped.
 
 ## What you can do
 
