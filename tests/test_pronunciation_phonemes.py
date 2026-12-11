@@ -16,11 +16,19 @@ Covers:
 import asyncio
 import importlib
 import random
+import time
 import unicodedata
 import pytest
 import torch
 
 from test_text_normalization_routes import client, fake_engine  # noqa: F401
+
+
+def _use_isolated_db(monkeypatch, tmp_path, filename: str):
+    db = importlib.import_module("core.db")
+    monkeypatch.setattr(db, "DB_PATH", str(tmp_path / filename))
+    db.ensure_schema()
+    return db
 
 
 def _row(
@@ -224,8 +232,10 @@ def test_lowered_cmu_brackets_survive_markup_and_chunkers():
     assert sents == ["Play two [B EY1 S] guitars cleanly."]
 
 
-def test_pronunciation_test_endpoint_honors_engine_and_defaults_to_active(client, monkeypatch):
-    importlib.import_module("core.db").ensure_schema()
+def test_pronunciation_test_endpoint_honors_engine_and_defaults_to_active(
+    client, monkeypatch, tmp_path,
+):
+    _use_isolated_db(monkeypatch, tmp_path, "pronunciation_endpoint.db")
     monkeypatch.setenv("OMNIVOICE_TTS_BACKEND", "omnivoice")
     assert client.post(
         "/pronunciation",
@@ -265,7 +275,7 @@ def test_pronunciation_test_endpoint_honors_engine_and_defaults_to_active(client
 def test_synthesis_routes_lower_cmu_only_for_phoneme_capable_engines(
     client, fake_engine, monkeypatch, tmp_path,
 ):
-    importlib.import_module("core.db").ensure_schema()
+    _use_isolated_db(monkeypatch, tmp_path, "pronunciation_synthesis.db")
     tts_backend = importlib.import_module("services.tts_backend")
     tools_router = importlib.import_module("api.routers.tools")
 
@@ -361,8 +371,10 @@ def test_chunked_tts_never_splits_inside_phoneme_or_tag_brackets():
     assert hard_chunks == ["aaaaaaaaaa", "[B EY1 S]"]
 
 
-def test_pronunciation_test_filters_inert_entries_to_matching_text_and_context(client, monkeypatch):
-    importlib.import_module("core.db").ensure_schema()
+def test_pronunciation_test_filters_inert_entries_to_matching_text_and_context(
+    client, monkeypatch, tmp_path,
+):
+    _use_isolated_db(monkeypatch, tmp_path, "pronunciation_inert_filter.db")
     monkeypatch.setenv("OMNIVOICE_TTS_BACKEND", "omnivoice")
 
     assert client.post(
@@ -399,7 +411,8 @@ def test_pronunciation_test_filters_inert_entries_to_matching_text_and_context(c
     assert res_ctx["inert_entries"] == [{"term": "read", "type": "ipa"}]
 
 
-def test_strict_cmu_arpabet_validation_rejects_bogus_tokens(client):
+def test_strict_cmu_arpabet_validation_rejects_bogus_tokens(client, monkeypatch, tmp_path):
+    _use_isolated_db(monkeypatch, tmp_path, "pronunciation_cmu_validation.db")
     from services.pronunciation import format_phoneme_markup
     from services.pronunciation_pls import phonemes_ok
 
@@ -430,11 +443,11 @@ def test_inert_entries_deduplicates_overlapping_scopes():
     assert inert_entries_for_language(rows, "en", text="Send a GIF.") == [{"term": "gif", "type": "ipa"}]
 
 
-def test_telephony_speech_key_and_load_dict_honor_engine(client, monkeypatch):
+def test_telephony_speech_key_and_load_dict_honor_engine(client, monkeypatch, tmp_path):
     from services.pronunciation import load_dict_for_request
     from services.telephony.session import _speech_key
 
-    importlib.import_module("core.db").ensure_schema()
+    _use_isolated_db(monkeypatch, tmp_path, "pronunciation_telephony.db")
 
     entry = client.post(
         "/pronunciation",
@@ -787,9 +800,7 @@ def test_spell_tag_skips_phoneme_lowering_but_preserves_outside_and_respelling(t
     from services.generate_markup import plan_spans
     from services.pronunciation import apply_pronunciation, prepare_speech_text
 
-    db = importlib.import_module("core.db")
-    monkeypatch.setattr(db, "DB_PATH", str(tmp_path / "pronunciation_spell.db"))
-    db.ensure_schema()
+    db = _use_isolated_db(monkeypatch, tmp_path, "pronunciation_spell.db")
 
     rows = [
         _row("read", "R EH1 D", etype="cmu", language="en"),
@@ -857,13 +868,6 @@ def test_merge_unspeakable_preserves_phoneme_bracket_tags():
     assert _merge_unspeakable(["...", "[B EY1 S]"], max_chars=10) == ["... [B EY1 S]"]
 
 
-
-
-
-
-
-
-
 def test_merge_unspeakable_never_leaves_a_silent_remainder_when_borrowing():
     """Borrowing a word to fold punctuation must not leave a punctuation-only chunk behind."""
     from services.chunked_tts import _SPEAKABLE_RE, _merge_unspeakable, split_text_into_chunks
@@ -880,3 +884,70 @@ def test_merge_unspeakable_never_leaves_a_silent_remainder_when_borrowing():
     assert _merge_unspeakable(["," * 790 + " [B EY1 S]", "..."], max_chars=800) == [
         "," * 790 + " [B EY1 S] ..."
     ]
+
+
+def test_pronunciation_preserves_speech_control_and_bracket_tags():
+    """Dictionary matching must skip bracketed controls while translating spoken text between them."""
+    from services.generate_markup import Span, plan_spans
+    from services.pronunciation import (
+        apply_lexicon_and_overrides,
+        apply_pronunciation,
+        inert_entries_for_language,
+    )
+
+    rows = [
+        _row("slow", "S L OW1", etype="cmu", language="en"),
+        _row("go", "G OW1", etype="cmu", language="en"),
+        _row("pause", "pawz", etype="respelling", language="en"),
+        _row("Sam", "SAAM", etype="respelling", language="en"),
+        _row("quiet", "kwy-et", etype="respelling", language="en"),
+        _row("tense", "tenss", etype="respelling", language="en"),
+        _row("laughter", "LAF-ter", etype="respelling", language="en"),
+    ]
+
+    # Exact Greptile P1 scenario: [slow]go[/slow] must keep [slow]/[/slow] intact for plan_spans.
+    out = apply_pronunciation("[slow]go[/slow]", rows, "en", engine="omnivoice")
+    assert out == "[slow][G OW1][/slow]"
+    assert plan_spans(out) == [Span(text="[G OW1]", pause_ms=0, speed_factor=0.85)]
+
+    # Same term both as a speech-control tag name and as spoken text between tags.
+    mixed = apply_pronunciation("[slow]go slow[/slow]", rows, "en", engine="omnivoice")
+    assert mixed == "[slow][G OW1] [S L OW1][/slow]"
+    assert plan_spans(mixed) == [Span(text="[G OW1] [S L OW1]", pause_ms=0, speed_factor=0.85)]
+
+    # Context-aware rules must also skip bracketed control tags (pause, voice, emotion, laughter, phonemes).
+    ctx_rows = rows + [_row("go", "G OW1", etype="cmu", language="en", preceded_by="now")]
+    scene = "[voice:Sam] [pause 500ms] [emotion:quiet\nand tense] now go [laughter] pause [B EY1 S]"
+    ctx_out = apply_pronunciation(scene, ctx_rows, "en", engine="omnivoice")
+    assert ctx_out == "[voice:Sam] [pause 500ms] [emotion:quiet\nand tense] now [G OW1] [laughter] pawz [B EY1 S]"
+
+    # Nested [slow][spell]...[/spell] slow[/slow] preserves all tags, skips CMU inside [spell],
+    # and applies CMU outside [spell].
+    nested = apply_pronunciation("[slow][spell]slow[/spell] slow[/slow]", rows, "en", engine="omnivoice")
+    assert nested == "[slow][spell]slow[/spell] [S L OW1][/slow]"
+    assert plan_spans(nested) == [Span(text="s l o w", pause_ms=0, speed_factor=0.85), Span(text=" [S L OW1]", pause_ms=0, speed_factor=0.85)]
+
+    # Inline overrides (including empty [[]]) inside tagged text resolve without touching tags.
+    inline_out = apply_pronunciation("a [[]] [slow][[slow|sloh]] slow[/slow]", rows, "en", engine="omnivoice")
+    assert inline_out == "a  [slow]sloh [S L OW1][/slow]"
+
+    # Lexicon-only path (audiobook chapters) also preserves bracketed speech controls.
+    assert apply_lexicon_and_overrides("[slow]go slow[/slow]", {"slow": "sloh", "go": "goh"}) == "[slow]goh sloh[/slow]"
+
+    # Inert entry detection ignores tag names and still matches spoken occurrences between tags.
+    ipa_rows = [_row("slow", "sloʊ", etype="ipa", language="en")]
+    assert inert_entries_for_language(ipa_rows, "en", engine="omnivoice", text="[slow]go[/slow]") == []
+    assert inert_entries_for_language(ipa_rows, "en", engine="omnivoice", text="[slow]go slow[/slow]") == [
+        {"term": "slow", "type": "ipa"}
+    ]
+
+    # ReDoS guard: long runs of unclosed brackets stay strictly linear.
+    t0 = time.monotonic()
+    for malicious in (
+        "[[oops " * 2000 + "[slow]go[/slow]",
+        "[emotion:" * 2000 + "[slow]go[/slow]",
+        "[unclosed " * 2000 + "[slow]go[/slow]",
+    ):
+        res = apply_pronunciation(malicious, rows, "en", engine="omnivoice")
+        assert res.endswith("[slow][G OW1][/slow]")
+    assert time.monotonic() - t0 < 2.0

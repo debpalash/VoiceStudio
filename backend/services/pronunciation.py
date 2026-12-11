@@ -1077,11 +1077,12 @@ def inert_entries_for_language(
 
     When ``text`` is provided (such as from ``/pronunciation/test``), filter
     results to terms whose word boundaries and optional context actually match
-    ``text`` outside ``[[...]]`` overrides so unrelated rows never add noise.
+    ``text`` outside ``[[...]]`` overrides and ``[...]`` tags so unrelated rows
+    never add noise.
     """
     if text is not None and not text:
         return []
-    plain_segments = (_INLINE_RE.split(text)[::2] if "[[" in text else [text]) if text is not None else None
+    plain_segments = _plain_text_segments(text) if text is not None else None
     folded_segments = (
         [_ignorecase_key(seg) for seg in plain_segments if seg]
         if plain_segments is not None and _sre_tolower is not None
@@ -1146,6 +1147,34 @@ def inert_entries_for_language(
 # chars is far more than any real ``[[term|replacement]]`` needs.
 _INLINE_RE = re.compile(r"\[\[([^\]]{0,256})\]\]")
 _SPELL_TAG_RE = re.compile(r"\[(/?)spell\]", re.IGNORECASE)
+# Protected spans skipped by dictionary matching and inert-entry scanning:
+#   1. Inline ``[[term|replacement]]`` / ``[[replacement]]`` overrides (resolved)
+#   2. Multiline ``[emotion:...]`` directions (preserved verbatim)
+#   3. Single-line ``[...]`` speech controls (``[slow]``, ``[pause ...]``,
+#      ``[voice:...]``, ``[laughter]``, lowered ``[B EY1 S]``, etc.)
+# Each alternative forbids inner ``[`` / ``]`` (or caps ``[[...]]`` at 256 chars),
+# keeping matching strictly linear (ReDoS-safe).
+_PROTECTED_SPAN_RE = re.compile(
+    r"\[\[([^\]]{0,256})\]\]"
+    r"|\[emotion:[^\[\]]*\]"
+    r"|\[[^\[\]\n]*\]",
+    re.IGNORECASE,
+)
+
+
+def _plain_text_segments(text: str) -> list[str]:
+    """Return spoken segments of ``text`` outside inline overrides and bracket tags."""
+    if "[" not in text:
+        return [text]
+    segs: list[str] = []
+    last = 0
+    for m in _PROTECTED_SPAN_RE.finditer(text):
+        if m.start() > last:
+            segs.append(text[last:m.start()])
+        last = m.end()
+    if last < len(text):
+        segs.append(text[last:])
+    return segs
 
 
 def _inline_replacement(m: re.Match) -> str:
@@ -1172,49 +1201,6 @@ def apply_inline_overrides(text: str) -> str:
     return _INLINE_RE.sub(_inline_replacement, text)
 
 
-def _apply_matcher_with_spell(
-    text: str,
-    matcher,
-    spell_matcher,
-) -> str:
-    """Apply ``matcher`` outside ``[spell]...[/spell]`` and ``spell_matcher`` inside."""
-    out: list[str] = []
-    spell_depth = 0
-
-    def apply_plain(seg: str) -> None:
-        nonlocal spell_depth
-        if not seg:
-            return
-        last = 0
-        for tm in _SPELL_TAG_RE.finditer(seg):
-            piece = seg[last:tm.start()]
-            if piece:
-                active = spell_matcher if spell_depth > 0 else matcher
-                out.append(active(piece) if active is not None else piece)
-            out.append(tm.group(0))
-            if tm.group(1) == "/":
-                if spell_depth > 0:
-                    spell_depth -= 1
-            else:
-                spell_depth += 1
-            last = tm.end()
-        tail = seg[last:]
-        if tail:
-            active = spell_matcher if spell_depth > 0 else matcher
-            out.append(active(tail) if active is not None else tail)
-
-    if "[[" not in text:
-        apply_plain(text)
-        return "".join(out)
-    pos = 0
-    for om in _INLINE_RE.finditer(text):
-        apply_plain(text[pos:om.start()])
-        out.append(_inline_replacement(om))
-        pos = om.end()
-    apply_plain(text[pos:])
-    return "".join(out)
-
-
 def _apply_matcher_and_overrides(
     text: str,
     matcher,
@@ -1224,18 +1210,36 @@ def _apply_matcher_and_overrides(
 ) -> str:
     if not text:
         return text or ""
-    if protect_spell and "[spell" in text.lower():
-        return _apply_matcher_with_spell(text, matcher, spell_matcher)
-    if matcher is None:
+    if matcher is None and (not protect_spell or spell_matcher is None):
         return apply_inline_overrides(text)
-    if "[[" not in text:
-        return matcher(text)
-    out, last = [], 0
-    for m in _INLINE_RE.finditer(text):
-        out.append(matcher(text[last:m.start()]))
-        out.append(_inline_replacement(m))
+    if "[" not in text:
+        return matcher(text) if matcher is not None else text
+    out: list[str] = []
+    spell_depth = 0
+    last = 0
+    for m in _PROTECTED_SPAN_RE.finditer(text):
+        piece = text[last:m.start()]
+        if piece:
+            active = spell_matcher if (protect_spell and spell_depth > 0) else matcher
+            out.append(active(piece) if active is not None else piece)
+        if m.group(1) is not None:
+            out.append(_inline_replacement(m))
+        else:
+            tag = m.group(0)
+            out.append(tag)
+            if protect_spell:
+                sm = _SPELL_TAG_RE.fullmatch(tag)
+                if sm is not None:
+                    if sm.group(1) == "/":
+                        if spell_depth > 0:
+                            spell_depth -= 1
+                    else:
+                        spell_depth += 1
         last = m.end()
-    out.append(matcher(text[last:]))
+    tail = text[last:]
+    if tail:
+        active = spell_matcher if (protect_spell and spell_depth > 0) else matcher
+        out.append(active(tail) if active is not None else tail)
     return "".join(out)
 
 
