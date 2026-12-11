@@ -29,7 +29,7 @@ def test_clone_reference_offloads_before_transcribing_and_restores_after(
     def fake_offload(**kwargs):
         calls.append("offload")
 
-    def fake_transcribe(path, *, release_after=False):
+    def fake_transcribe(path, **_kwargs):
         calls.append(("transcribe", path))
         return "hello world"
 
@@ -55,7 +55,7 @@ def test_clone_reference_restores_even_when_transcription_fails(
     def fake_offload(**kwargs):
         calls.append("offload")
 
-    def failing_transcribe(path, *, release_after=False):
+    def failing_transcribe(path, **_kwargs):
         calls.append(("transcribe", path))
         raise RuntimeError("ASR failed")
 
@@ -81,7 +81,7 @@ def test_clone_reference_restores_when_transcription_times_out(
     def fake_offload(**kwargs):
         calls.append("offload")
 
-    def slow_transcribe(path, *, release_after=False):
+    def slow_transcribe(path, **_kwargs):
         calls.append(("transcribe", path))
         raise asyncio.TimeoutError("pretend wait_for timeout")
 
@@ -107,7 +107,7 @@ def test_clone_reference_forces_a_unified_memory_release(monkeypatch, tmp_path):
         seen_kwargs.append(kwargs)
         calls.append("offload")
 
-    def fake_transcribe(path, *, release_after=False):
+    def fake_transcribe(path, **_kwargs):
         calls.append(("transcribe", path))
         return "forced"
 
@@ -138,7 +138,7 @@ def test_clone_reference_timeout_does_not_restore_while_asr_still_runs(
     def fake_offload(**kwargs):
         calls.append("offload")
 
-    def slow_transcribe(path, *, release_after=False):
+    def slow_transcribe(path, **_kwargs):
         calls.append("transcribe-start")
         asr_started.set()
         release_asr.wait(5)

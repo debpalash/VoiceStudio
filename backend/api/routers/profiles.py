@@ -105,7 +105,7 @@ async def _auto_transcribe_reference(audio_path: str) -> str:
                 )
                 return ""
             try:
-                return transcribe_reference(audio_path)
+                return transcribe_reference(audio_path, use_active_asr=True)
             finally:
                 restore_tts_after_asr()
 
