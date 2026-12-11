@@ -37,16 +37,17 @@ def test_workflow_is_manual_main_only_and_read_only():
     assert workflow["permissions"] == {"contents": "read"}
     job = workflow["jobs"]["play-internal"]
     assert job["if"] == "github.ref == 'refs/heads/main'"
-    assert job["environment"] == "google-play"
+    assert job["environment"] == "mobile-release"
     assert "env" not in job
 
 
-def test_workflow_uploads_only_a_verified_release_bundle_to_internal():
+def test_workflow_uploads_only_a_verified_release_bundle_to_its_track():
     steps = load(WORKFLOW)["jobs"]["play-internal"]["steps"]
     names = [step.get("name") for step in steps]
-    assert names.index("Verify bundle signature") < names.index("Upload to Play internal testing")
-    upload = steps[names.index("Upload to Play internal testing")]
-    assert upload["with"]["track"] == "internal"
+    assert names.index("Verify bundle signature") < names.index("Upload to Google Play")
+    upload = steps[names.index("Upload to Google Play")]
+    # Internal testing unless a Stable release asks for production.
+    assert upload["with"]["track"] == "${{ inputs.track || 'internal' }}"
     assert upload["with"]["packageName"] == "sh.voicestudio.mobile"
     cleanup = steps[-1]
     assert cleanup["name"] == "Remove upload keystore" and cleanup["if"] == "always()"
@@ -198,5 +199,5 @@ def test_store_app_id_matches_on_both_platforms_and_the_upload():
     assert bundle_id == "sh.voicestudio.mobile"
     assert f'applicationId = "{bundle_id}"' in GRADLE.read_text(encoding="utf-8")
     steps = load(WORKFLOW)["jobs"]["play-internal"]["steps"]
-    upload = next(step for step in steps if step.get("name") == "Upload to Play internal testing")
+    upload = next(step for step in steps if step.get("name") == "Upload to Google Play")
     assert upload["with"]["packageName"] == bundle_id
