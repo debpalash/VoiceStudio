@@ -333,7 +333,9 @@ def _merge_unspeakable(chunks: List[str], max_chars: int = 0) -> List[str]:
         head, sep, last_word = _rpartition_outside_brackets(out[-1], max_chars)
         # The borrowed word must itself carry speech, or the "fixed" chunk is
         # just as silent as the one being folded ("longer." + "." -> ". .").
-        if sep and head and _SPEAKABLE_RE.search(last_word):
+        # The chunk left behind must still carry speech too, or borrowing just
+        # moves the silent chunk one slot back.
+        if sep and _SPEAKABLE_RE.search(head) and _SPEAKABLE_RE.search(last_word):
             out[-1] = head
             out.append(f"{last_word} {chunk}")
         else:
@@ -351,7 +353,9 @@ def _merge_unspeakable(chunks: List[str], max_chars: int = 0) -> List[str]:
         else:
             # Same trade as above, mirrored: borrow the next chunk's first word.
             first_word, sep, tail = _partition_outside_brackets(out[1], max_chars)
-            if sep and tail and _SPEAKABLE_RE.search(first_word):
+            # The tail left behind must still carry speech, or borrowing just
+            # moves the silent chunk one slot forward.
+            if sep and _SPEAKABLE_RE.search(tail) and _SPEAKABLE_RE.search(first_word):
                 out[0] = f"{out[0]} {first_word}"
                 out[1] = tail
             else:

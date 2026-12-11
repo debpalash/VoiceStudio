@@ -862,3 +862,21 @@ def test_merge_unspeakable_preserves_phoneme_bracket_tags():
 
 
 
+
+
+def test_merge_unspeakable_never_leaves_a_silent_remainder_when_borrowing():
+    """Borrowing a word to fold punctuation must not leave a punctuation-only chunk behind."""
+    from services.chunked_tts import _SPEAKABLE_RE, _merge_unspeakable, split_text_into_chunks
+
+    # Leading fold: borrowing "[B EY1 S]" would leave 790 commas as their own chunk.
+    chunks = split_text_into_chunks("... [B EY1 S] " + "," * 790, max_chars=800)
+    assert all(_SPEAKABLE_RE.search(c) for c in chunks)
+    assert all(c.count("[") == c.count("]") for c in chunks)
+    assert _merge_unspeakable(["...", "[B EY1 S] " + "," * 790], max_chars=800) == [
+        "... [B EY1 S] " + "," * 790
+    ]
+
+    # Trailing fold, mirrored: borrowing "[B EY1 S]" would leave the commas behind.
+    assert _merge_unspeakable(["," * 790 + " [B EY1 S]", "..."], max_chars=800) == [
+        "," * 790 + " [B EY1 S] ..."
+    ]
