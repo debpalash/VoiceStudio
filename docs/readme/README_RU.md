@@ -444,7 +444,7 @@ iOS / iPadOS 17+ · Предварительная версия · После з
 
 Скачайте IPA и следуйте инструкциям по подписи и установке.
 
-[Скачать](https://github.com/debpalash/VoiceStudio/releases/latest) · [Руководство](../../docs/mobile.md#install)
+[App Store](https://apps.apple.com/app/id6825961700) · [Скачать](https://github.com/debpalash/VoiceStudio/releases/latest) · [Руководство](../../docs/mobile.md#install)
 
 </blockquote>
 

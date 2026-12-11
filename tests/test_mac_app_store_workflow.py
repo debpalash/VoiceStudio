@@ -14,13 +14,32 @@ def load_workflow():
 def test_workflow_is_manual_private_and_distribution_scoped():
     workflow = load_workflow()
     assert set(workflow["on"]) == {"workflow_dispatch"}
+    assert workflow["on"]["workflow_dispatch"]["inputs"]["testflight"]["default"] == "false"
     assert workflow["permissions"] == {"contents": "read"}
     assert workflow["env"]["VOICESTUDIO_DISTRIBUTION"] == "mac-app-store"
     source = WORKFLOW.read_text(encoding="utf-8")
     assert "--publish never" in source
-    assert "altool" not in source
     assert "notarytool" not in source
     assert "Transporter" not in source
+    # Only the opt-in testflight job talks to App Store Connect.
+    for name, job in workflow["jobs"].items():
+        if name != "testflight":
+            assert "altool" not in yaml.dump(job), name
+            assert "APP_STORE_CONNECT" not in yaml.dump(job), name
+
+
+def test_testflight_upload_is_opt_in_main_only_and_arm64():
+    job = load_workflow()["jobs"]["testflight"]
+    assert job["needs"] == "package"
+    assert job["if"] == "inputs.testflight && github.ref == 'refs/heads/main'"
+    assert job["environment"] == "app-store-connect"
+    assert job["steps"][0]["with"]["name"] == "mac-app-store-darwin-arm64"
+    upload = next(step for step in job["steps"] if step.get("name") == "Upload to TestFlight")
+    assert 'xcrun altool --upload-app --file "$PKG"' in upload["run"]
+    assert "--type macos" in upload["run"]
+    cleanup = job["steps"][-1]
+    assert cleanup["if"] == "always()"
+    assert ".appstoreconnect" in cleanup["run"]
 
 
 def test_workflow_enforces_compliance_signing_and_provenance():
@@ -42,7 +61,9 @@ def test_workflow_enforces_compliance_signing_and_provenance():
         "CSC_KEY_PASSWORD",
         "CSC_INSTALLER_LINK",
         "CSC_INSTALLER_KEY_PASSWORD",
+        "VOICESTUDIO_MAC_BUILD_NUMBER",
     }
+    assert build["env"]["VOICESTUDIO_MAC_BUILD_NUMBER"] == "${{ github.run_number }}"
 
 
 def test_mas_stages_frozen_executable_code_at_build_time_on_supported_macs():
@@ -56,3 +77,36 @@ def test_mas_stages_frozen_executable_code_at_build_time_on_supported_macs():
     assert gguf["if"] == runtime["if"]
     assert "runtime_commit_sha" in gguf["run"]
     assert "scripts/build-omnivoice-tts.sh" in gguf["run"]
+
+
+def test_installed_files_stay_readable_by_every_user():
+    # Build 0.6.0 (8) failed App Store processing with ITMS-90255: the provisioning
+    # profile was written 0600 and embedded in the app with that mode.
+    steps = load_workflow()["jobs"]["package"]["steps"]
+    prepare = next(step for step in steps if step.get("name") == "Prepare App Store signing inputs")
+    assert 'chmod 644 "$PROFILE_PATH"' in prepare["run"]
+    assert "chmod 600" not in prepare["run"]
+    verify = next(step for step in steps if step.get("name") == "Verify Apple Distribution signatures and sandbox")
+    assert '! -perm -o+r' in verify["run"]
+
+
+def test_published_releases_upload_to_every_store_test_track() -> None:
+    # Owner decision 2026-12-11: each published release reaches TestFlight (Mac and
+    # iPhone) and Play internal testing without a manual dispatch.
+    release = (ROOT / ".github/workflows/electron-release.yml").read_text(encoding="utf-8")
+    step = release[release.index("- name: Upload the published release to App Store and Play test tracks"):]
+    step = step[: step.index("\n      - name:", 1)]
+    assert "inputs.rehearsal != true" in step and "steps.publish_release.outcome == 'success'" in step
+    for command in (
+        'gh workflow run mac-app-store.yml --ref main -f release_tag="$TAG" -f testflight=true',
+        'gh workflow run ios-testflight.yml --ref main -f release_tag="$TAG" -f audience=internal',
+        'gh workflow run android-play-internal.yml --ref main -f release_tag="$TAG"',
+    ):
+        assert command in step
+    # Each upload workflow builds the tag it is given, not main's tip.
+    for name in ("mac-app-store.yml", "ios-testflight.yml", "android-play-internal.yml"):
+        workflow = (ROOT / ".github/workflows" / name).read_text(encoding="utf-8")
+        assert "release_tag:" in workflow, name
+        assert 'git checkout --detach "refs/tags/$RELEASE_TAG"' in workflow, name
+        # Same shapes scripts/prepare_electron_release.py publishes (beta.0 included).
+        assert r'^v[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$' in workflow, name

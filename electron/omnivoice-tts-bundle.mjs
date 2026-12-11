@@ -215,8 +215,8 @@ export async function runCodesign(args, {
 }
 
 /** The codesign arguments @electron/osx-sign uses for one file. */
-export function codesignArgs(opts, file) {
-  const options = (opts.optionsForFile && opts.optionsForFile(file)) || {};
+export function codesignArgs(opts, file, overrides = {}) {
+  const options = { ...opts.optionsForFile?.(file), ...overrides };
   const args = ['--sign', opts.identity, '--force'];
   if (opts.keychain) args.push('--keychain', opts.keychain);
   if (options.requirements) args.push('--requirements', options.requirements);
@@ -234,6 +234,18 @@ export function codesignArgs(opts, file) {
   return args;
 }
 
+export const MAS_CLI_ENTITLEMENTS = resolve(here, 'build/entitlements.mas.cli.plist');
+export const MAS_CLI_IDENTIFIER = 'sh.voicestudio.mac.cli';
+
+/** The MAS terminal command's own sandbox: no inherited entitlements, a stable identifier. */
+export function masCliSignOptions() {
+  return {
+    entitlements: MAS_CLI_ENTITLEMENTS,
+    hardenedRuntime: false,
+    additionalArguments: ['--identifier', MAS_CLI_IDENTIFIER],
+  };
+}
+
 /**
  * mac.sign: sign the bundled runtime first with the app's identity and
  * options, refresh its manifest, then run electron-builder's default signing
@@ -247,18 +259,32 @@ export async function signMac(opts, packager) {
     return entry.isDirectory() ? cliFiles(path) : entry.isFile() && isMachO(path) ? [path] : [];
   });
   // PyInstaller's interpreter and extension modules need the app's signing identity too.
+  // In a Mac App Store build the command runs from Terminal, outside the app's
+  // sandbox, so its executable gets its own sandbox (an inheriting tool with no
+  // sandboxed parent is killed) and electron-builder must not re-sign it below.
+  const masCli = opts.platform === 'mas' && existsSync(cliDir);
   if (opts.identity) {
-    for (const file of cliFiles(cliDir)) await runCodesign(codesignArgs(opts, file), opts.codesignRetry);
+    for (const file of cliFiles(cliDir)) {
+      const standalone = masCli && file === join(cliDir, 'voicestudio');
+      const overrides = standalone ? masCliSignOptions() : {};
+      await runCodesign(codesignArgs(opts, file, overrides), opts.codesignRetry);
+    }
   }
   const binDir = join(opts.app, 'Contents', 'Resources', OMNIVOICE_TTS_RESOURCE_DIR);
   let ignore = opts.ignore;
+  if (opts.identity && masCli) {
+    const previous = [ignore ?? []].flat();
+    ignore = (file) =>
+      file.startsWith(cliDir + sep) ||
+      previous.some((rule) => (typeof rule === 'function' ? rule(file) : file.match(rule)));
+  }
   if (opts.identity && existsSync(join(binDir, OMNIVOICE_TTS_MANIFEST))) {
     for (const name of stagedFiles(binDir)) {
       const file = join(binDir, name);
       if (isMachO(file)) await runCodesign(codesignArgs(opts, file), opts.codesignRetry);
     }
     rewriteManifest(binDir);
-    const previous = [opts.ignore ?? []].flat();
+    const previous = [ignore ?? []].flat();
     ignore = (file) =>
       file.startsWith(binDir + sep) ||
       previous.some((rule) => (typeof rule === 'function' ? rule(file) : file.match(rule)));

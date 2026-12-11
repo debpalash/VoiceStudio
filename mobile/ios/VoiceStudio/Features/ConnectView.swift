@@ -36,7 +36,7 @@ struct ConnectView: View {
                 }
             }
         }.navigationTitle(model.t("mobile.connect.title")).navigationBarTitleDisplayMode(.large)
-        .fullScreenCover(isPresented: $scanning) {
+        .vsFullScreenCover(isPresented: $scanning) {
             QRScanner(onCode: { code in
                 scanning = false
                 do { let address = try PairingAddress(code, qr: true); url = address.baseURL.absoluteString; pin = address.pin ?? ""; Task { await connect() } }
