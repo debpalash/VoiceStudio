@@ -10,12 +10,12 @@
       needs the team-prefixed application group.
     -->
     <key>com.apple.application-identifier</key>
-    <string>CR8M2NTH2K.sh.voicestudio.pro</string>
+    <string>CR8M2NTH2K.sh.voicestudio.mac</string>
     <key>com.apple.developer.team-identifier</key>
     <string>CR8M2NTH2K</string>
     <key>com.apple.security.application-groups</key>
     <array>
-      <string>CR8M2NTH2K.sh.voicestudio.pro</string>
+      <string>CR8M2NTH2K.sh.voicestudio.mac</string>
     </array>
     <key>com.apple.security.app-sandbox</key>
     <true/>

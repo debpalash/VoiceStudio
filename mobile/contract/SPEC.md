@@ -166,6 +166,9 @@ All tabs work without pairing once on-device models are installed (see M2); the 
      Other Apps credits OpenGTM, Opal, Supermetry and Spicrawl with descriptive
      copy and explicit strategic/special sponsor labels. External destinations
      open only when tapped. Screens support accessibility text and tablets.
+   - **Rate VoiceStudio** opens this app's own store page (App Store review
+     page on iOS, Google Play listing on Android) from the bundled `support.json`
+     `rate` links, only when tapped; no in-app prompt or automatic request.
 
 ## Platform rules
 

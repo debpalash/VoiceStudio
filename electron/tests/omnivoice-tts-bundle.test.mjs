@@ -151,7 +151,7 @@ test('Mac App Store: the terminal command gets its own sandbox and is not re-sig
   );
   assert.equal(args[args.indexOf('--entitlements') + 1], masCliSignOptions().entitlements);
   assert(!args.includes('inherit.plist'));
-  assert.equal(args[args.indexOf('--identifier') + 1], 'sh.voicestudio.pro.cli');
+  assert.equal(args[args.indexOf('--identifier') + 1], 'sh.voicestudio.mac.cli');
   assert(!args.includes('--options'), 'no hardened runtime in the store sandbox');
 
   for (const [platform, skipped] of [['mas', true], ['darwin', false]]) {

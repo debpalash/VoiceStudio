@@ -149,11 +149,27 @@ const notarizeMac =
 // signature is invalid, and quarantined downloads then fail as "damaged"
 // (#2763, #2829, #2681). Sign ad hoc explicitly when no Developer ID is supplied.
 const adhocSignMac = !isMacAppStore && !process.env.CSC_LINK;
+// App Store Connect needs a new CFBundleVersion for every upload of one version;
+// mac-app-store.yml passes the workflow run number. Other builds keep the version.
+const macBuildNumber = process.env.VOICESTUDIO_MAC_BUILD_NUMBER?.trim();
+if (macBuildNumber && !/^\d+$/.test(macBuildNumber)) {
+  throw new Error(`VOICESTUDIO_MAC_BUILD_NUMBER must be a whole number, got ${macBuildNumber}`);
+}
+
+/** App Store Connect takes only X.Y.Z as CFBundleShortVersionString, so a beta
+ * (X.Y.Z-beta.N) uploads as X.Y.Z under its own increasing build number, as iOS
+ * does (mobile/ios/scripts/prepare_resources.py marketing_version). */
+export function macAppStoreShortVersion(appVersion) {
+  const match = /^(\d+\.\d+\.\d+)(?:-beta\.\d+)?$/.exec(appVersion);
+  if (!match) throw new Error(`Unsupported Mac App Store version: ${appVersion}`);
+  return match[1];
+}
 
 /** @type {import('electron-builder').Configuration} */
 export default {
   appId: isMacAppStore ? storeIdentity.macAppStore.applicationId : APP_ID,
   productName: PRODUCT_NAME,
+  ...(isMacAppStore && macBuildNumber ? { buildVersion: macBuildNumber } : {}),
   extraMetadata: {
     version,
     productName: PRODUCT_NAME,
@@ -298,6 +314,7 @@ export default {
     ],
   },
   mas: {
+    ...(isMacAppStore ? { bundleShortVersion: macAppStoreShortVersion(version) } : {}),
     entitlements: 'build/entitlements.mas.plist',
     entitlementsInherit: 'build/entitlements.mas.inherit.plist',
     ...(process.env.VOICESTUDIO_MAS_PROVISIONING_PROFILE

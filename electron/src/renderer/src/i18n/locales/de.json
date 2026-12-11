@@ -3902,7 +3902,7 @@
   },
   "mobile": {
     "home": {
-      "subtitle": "Deine quelloffene, vollständig lokale Alternative zu ElevenLabs — Stimmen klonen und gestalten, Videos synchronisieren, diktieren, transkribieren und Hörbücher in 646 Sprachen erstellen.",
+      "subtitle": "Dein quelloffenes, vollständig lokales Sprachstudio — Stimmen klonen und gestalten, Videos synchronisieren, diktieren, transkribieren und Hörbücher in 646 Sprachen erstellen.",
       "brought_by": "Bereitgestellt von"
     },
     "tabs": {
@@ -4490,6 +4490,7 @@
     "support": {
       "donate": "Spenden",
       "other_apps": "Weitere Apps",
+      "rate": "VoiceStudio bewerten",
       "other_apps_intro": "Projekte unseres Teams und der Sponsoren von VoiceStudio.",
       "gift_note": "Spenden sind freiwillig. Sie unterstützen die Entwicklung und schalten keine Funktionen, Inhalte oder Dienste frei.",
       "pro_scope": "Pro ergänzt VoiceStudio auf deinem Computer um Produktionswerkzeuge. Die kreativen Werkzeuge der Handy-App bleiben kostenlos.",

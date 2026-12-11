@@ -443,7 +443,7 @@ iOS / iPadOS 17+ · Aperçu · Sur l'appareil, hors ligne après le télécharge
 
 Téléchargez l'IPA et suivez les instructions de signature et de chargement latéral.
 
-[Télécharger](https://github.com/debpalash/VoiceStudio/releases/latest) · [Guide](../../docs/mobile.md#install)
+[App Store](https://apps.apple.com/app/id6825961700) · [Télécharger](https://github.com/debpalash/VoiceStudio/releases/latest) · [Guide](../../docs/mobile.md#install)
 
 </blockquote>
 
