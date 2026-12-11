@@ -49,6 +49,9 @@ class CosyVoiceSubprocessBackend(SubprocessBackend):
     ref_strategy = "head"
     # instruct + reference → inference_instruct2 (emotion, dialect, pace).
     instruct_directs_delivery = True
+    # Without a reference the sidecar clones the bundled (female) prompt
+    # clip; an instruct cannot change that timbre, so design is refused (#4723).
+    supports_voice_design = False
     inline_tags = COSYVOICE_INLINE_TAGS
     _DEFAULT_SAMPLE_RATE = 24_000
     # The sidecar seeds its own torch RNG from the request (#3413): the
