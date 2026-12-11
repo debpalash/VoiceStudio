@@ -14,16 +14,19 @@ const DEFAULT_INPUT = '__default__';
 export function RecordingInputs({
   rec,
   disabled = false,
+  allowSystemAudio = true,
 }: {
   rec: UseRecording;
   disabled?: boolean;
+  allowSystemAudio?: boolean;
 }) {
   const { t } = useTranslation();
   const busy = disabled || rec.isStarting || rec.isRecording;
   const sourceId = useId();
   const deviceId = useId();
   const channelsId = useId();
-  const captureSource = rec.captureSource ?? 'microphone';
+  const showSourceSelector = allowSystemAudio && rec.systemAudioSupported;
+  const captureSource = allowSystemAudio ? (rec.captureSource ?? 'microphone') : 'microphone';
   const isSystemAudio = captureSource === 'system';
 
   const sourceItems = [
@@ -44,7 +47,7 @@ export function RecordingInputs({
 
   return (
     <div className="flex flex-col gap-3">
-      {rec.systemAudioSupported ? (
+      {showSourceSelector ? (
         <div className="flex min-w-0 flex-col gap-1.5">
           <Label
             htmlFor={sourceId}

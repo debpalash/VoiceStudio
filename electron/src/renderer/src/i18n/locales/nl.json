@@ -3176,9 +3176,10 @@
     "source_microphone": "Microfoon",
     "source_system": "Systeemaudio",
     "system_audio_hint": "Neemt audio op die momenteel op dit apparaat wordt afgespeeld.",
-    "system_audio_denied": "Opname van systeemaudio is geweigerd of geannuleerd.",
+    "system_audio_denied": "Opname van systeemaudio is geweigerd of geannuleerd. Controleer de machtigingen voor scherm- of audio-opname en probeer het opnieuw.",
     "system_audio_unavailable": "Er is geen systeemaudiotrack vastgelegd. Controleer of audio delen is ingeschakeld en media wordt afgespeeld.",
-    "system_audio_unsupported": "Opname van systeemaudio wordt in deze omgeving niet ondersteund."
+    "system_audio_unsupported": "Opname van systeemaudio wordt in deze omgeving niet ondersteund.",
+    "system_audio_error": "Kan systeemaudio niet opnemen. Controleer je opnamemachtigingen en probeer het opnieuw, of schakel over naar een microfoon."
   },
   "tts_errors": {
     "profile_language_rejected": "Automatisch gebruikt de taal van het stemprofiel ({{language}}), die deze engine niet ondersteunt. Wijzig de profieltaal, kies een ondersteunde taal of wissel van engine.",

@@ -688,9 +688,10 @@
     "source_microphone": "Microphone",
     "source_system": "System audio",
     "system_audio_hint": "Captures audio currently playing on this device.",
-    "system_audio_denied": "System audio capture was denied or canceled.",
+    "system_audio_denied": "System audio capture was denied or canceled. Check screen or audio capture permissions and try again.",
     "system_audio_unavailable": "No system audio track was captured. Make sure audio sharing is enabled and media is playing.",
-    "system_audio_unsupported": "System audio capture is not supported in this environment."
+    "system_audio_unsupported": "System audio capture is not supported in this environment.",
+    "system_audio_error": "Could not capture system audio. Check your capture permissions and try again, or switch to a microphone."
   },
   "tts_errors": {
     "profile_language_rejected": "Auto uses the voice profile’s language ({{language}}), which this engine does not support. Change the profile language, choose a supported language, or switch engines.",

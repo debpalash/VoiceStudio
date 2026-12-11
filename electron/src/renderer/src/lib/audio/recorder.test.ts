@@ -1,5 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { buildAudioInputConstraints, pickableInputs, startInputLevelMonitor } from './recorder';
+import {
+  buildAudioInputConstraints,
+  describeSystemAudioError,
+  pickableInputs,
+  startInputLevelMonitor,
+} from './recorder';
 
 function stubAudioContext(overrides: Record<string, unknown> = {}) {
   const node = () => ({ connect: vi.fn(), disconnect: vi.fn() });
@@ -81,6 +86,25 @@ describe('buildAudioInputConstraints', () => {
       echoCancellation: false,
       noiseSuppression: false,
       autoGainControl: false,
+    });
+  });
+});
+
+describe('describeSystemAudioError', () => {
+  it('maps known errors and uses an actionable fallback for unmapped errors', () => {
+    expect(describeSystemAudioError({ name: 'NotAllowedError' })).toEqual({
+      key: 'recording.system_audio_denied',
+    });
+    expect(describeSystemAudioError({ name: 'NoAudioTrackError' })).toEqual({
+      key: 'recording.system_audio_unavailable',
+    });
+    expect(describeSystemAudioError({ name: 'NotSupportedError' })).toEqual({
+      key: 'recording.system_audio_unsupported',
+    });
+    expect(
+      describeSystemAudioError(Object.assign(new Error('raw driver failure'), { name: 'NotReadableError' })),
+    ).toEqual({
+      key: 'recording.system_audio_error',
     });
   });
 });

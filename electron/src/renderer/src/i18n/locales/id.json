@@ -3176,9 +3176,10 @@
     "source_microphone": "Mikrofon",
     "source_system": "Audio sistem",
     "system_audio_hint": "Merekam audio yang sedang diputar di perangkat ini.",
-    "system_audio_denied": "Perekaman audio sistem ditolak atau dibatalkan.",
+    "system_audio_denied": "Perekaman audio sistem ditolak atau dibatalkan. Periksa izin perekaman layar atau audio lalu coba lagi.",
     "system_audio_unavailable": "Tidak ada trek audio sistem yang terekam. Pastikan berbagi audio aktif dan media sedang diputar.",
-    "system_audio_unsupported": "Perekaman audio sistem tidak didukung di lingkungan ini."
+    "system_audio_unsupported": "Perekaman audio sistem tidak didukung di lingkungan ini.",
+    "system_audio_error": "Tidak dapat merekam audio sistem. Periksa izin perekaman lalu coba lagi, atau beralih ke mikrofon."
   },
   "tts_errors": {
     "profile_language_rejected": "Otomatis menggunakan bahasa profil suara ({{language}}), yang tidak didukung mesin ini. Ubah bahasa profil, pilih bahasa yang didukung, atau ganti mesin.",

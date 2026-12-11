@@ -3178,9 +3178,10 @@
     "source_microphone": "Microphone",
     "source_system": "Audio système",
     "system_audio_hint": "Capture le son en cours de lecture sur cet appareil.",
-    "system_audio_denied": "La capture de l’audio système a été refusée ou annulée.",
+    "system_audio_denied": "La capture de l’audio système a été refusée ou annulée. Vérifiez les autorisations de capture d’écran ou audio puis réessayez.",
     "system_audio_unavailable": "Aucune piste audio système n’a été capturée. Vérifiez que le partage audio est activé et qu’un média est en lecture.",
-    "system_audio_unsupported": "La capture de l’audio système n’est pas prise en charge dans cet environnement."
+    "system_audio_unsupported": "La capture de l’audio système n’est pas prise en charge dans cet environnement.",
+    "system_audio_error": "Impossible de capturer l’audio système. Vérifiez vos autorisations de capture puis réessayez, ou passez au microphone."
   },
   "tts_errors": {
     "profile_language_rejected": "Auto utilise la langue du profil vocal ({{language}}), non prise en charge par ce moteur. Modifiez la langue du profil, choisissez une langue compatible ou changez de moteur.",

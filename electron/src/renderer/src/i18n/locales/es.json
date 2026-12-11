@@ -3178,9 +3178,10 @@
     "source_microphone": "Micrófono",
     "source_system": "Audio del sistema",
     "system_audio_hint": "Graba el audio que se está reproduciendo actualmente en este dispositivo.",
-    "system_audio_denied": "La captura de audio del sistema fue denegada o cancelada.",
+    "system_audio_denied": "La captura de audio del sistema fue denegada o cancelada. Revisa los permisos de captura de pantalla o audio e inténtalo de nuevo.",
     "system_audio_unavailable": "No se capturó ninguna pista de audio del sistema. Asegúrate de que el uso compartido de audio esté activado y haya contenido reproduciéndose.",
-    "system_audio_unsupported": "La captura de audio del sistema no es compatible con este entorno."
+    "system_audio_unsupported": "La captura de audio del sistema no es compatible con este entorno.",
+    "system_audio_error": "No se pudo capturar el audio del sistema. Revisa los permisos de captura e inténtalo de nuevo, o cambia al micrófono."
   },
   "tts_errors": {
     "profile_language_rejected": "Automático usa el idioma del perfil de voz ({{language}}), que este motor no admite. Cambia el idioma del perfil, elige uno compatible o cambia de motor.",

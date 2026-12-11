@@ -3176,9 +3176,10 @@
     "source_microphone": "Micrô",
     "source_system": "Âm thanh hệ thống",
     "system_audio_hint": "Ghi lại âm thanh đang phát trên thiết bị này.",
-    "system_audio_denied": "Việc ghi âm thanh hệ thống đã bị từ chối hoặc hủy bỏ.",
+    "system_audio_denied": "Việc ghi âm thanh hệ thống đã bị từ chối hoặc hủy bỏ. Hãy kiểm tra quyền ghi màn hình hoặc âm thanh rồi thử lại.",
     "system_audio_unavailable": "Không thu được rãnh âm thanh hệ thống nào. Hãy đảm bảo đã bật chia sẻ âm thanh và phương tiện đang phát.",
-    "system_audio_unsupported": "Môi trường này không hỗ trợ ghi âm thanh hệ thống."
+    "system_audio_unsupported": "Môi trường này không hỗ trợ ghi âm thanh hệ thống.",
+    "system_audio_error": "Không thể ghi âm thanh hệ thống. Hãy kiểm tra quyền ghi và thử lại, hoặc chuyển sang micrô."
   },
   "tts_errors": {
     "profile_language_rejected": "Tự động sử dụng ngôn ngữ của hồ sơ giọng nói ({{language}}), nhưng bộ máy này không hỗ trợ. Đổi ngôn ngữ hồ sơ, chọn ngôn ngữ được hỗ trợ hoặc đổi bộ máy.",

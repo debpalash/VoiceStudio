@@ -3204,9 +3204,10 @@
     "source_microphone": "Mikrofon",
     "source_system": "Dźwięk systemowy",
     "system_audio_hint": "Nagrywa dźwięk aktualnie odtwarzany na tym urządzeniu.",
-    "system_audio_denied": "Przechwytywanie dźwięku systemowego zostało odrzucone lub anulowane.",
+    "system_audio_denied": "Przechwytywanie dźwięku systemowego zostało odrzucone lub anulowane. Sprawdź uprawnienia przechwytywania ekranu lub dźwięku i spróbuj ponownie.",
     "system_audio_unavailable": "Nie przechwycono ścieżki dźwięku systemowego. Upewnij się, że udostępnianie dźwięku jest włączone i odtwarzane są multimedia.",
-    "system_audio_unsupported": "Przechwytywanie dźwięku systemowego nie jest obsługiwane w tym środowisku."
+    "system_audio_unsupported": "Przechwytywanie dźwięku systemowego nie jest obsługiwane w tym środowisku.",
+    "system_audio_error": "Nie udało się przechwycić dźwięku systemowego. Sprawdź uprawnienia przechwytywania i spróbuj ponownie lub przełącz się na mikrofon."
   },
   "tts_errors": {
     "profile_language_rejected": "Tryb automatyczny używa języka profilu głosu ({{language}}), którego ten silnik nie obsługuje. Zmień język profilu, wybierz obsługiwany język lub zmień silnik.",

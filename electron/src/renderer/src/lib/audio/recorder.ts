@@ -279,10 +279,8 @@ export function describeSystemAudioError(err: unknown): MicErrorDescription {
       return { key: 'recording.system_audio_unavailable' };
     case 'NotSupportedError':
       return { key: 'recording.system_audio_unsupported' };
-    default: {
-      const message = err instanceof Error ? err.message : err == null ? 'unknown' : String(err);
-      return { key: 'recording.mic_error', params: { message } };
-    }
+    default:
+      return { key: 'recording.system_audio_error' };
   }
 }
 

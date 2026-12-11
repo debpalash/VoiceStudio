@@ -3176,9 +3176,10 @@
     "source_microphone": "Mikrofon",
     "source_system": "Systemljud",
     "system_audio_hint": "Spelar in ljud som just nu spelas upp på den här enheten.",
-    "system_audio_denied": "Inspelning av systemljud nekades eller avbröts.",
+    "system_audio_denied": "Inspelning av systemljud nekades eller avbröts. Kontrollera behörigheter för skärm- eller ljudinspelning och försök igen.",
     "system_audio_unavailable": "Inget systemljudspår fångades. Kontrollera att ljuddelning är aktiverat och att media spelas upp.",
-    "system_audio_unsupported": "Inspelning av systemljud stöds inte i den här miljön."
+    "system_audio_unsupported": "Inspelning av systemljud stöds inte i den här miljön.",
+    "system_audio_error": "Det gick inte att spela in systemljud. Kontrollera dina inspelningsbehörigheter och försök igen, eller byt till mikrofon."
   },
   "tts_errors": {
     "profile_language_rejected": "Auto använder röstprofilens språk ({{language}}), som denna motor inte stöder. Ändra profilens språk, välj ett språk som stöds eller byt motor.",

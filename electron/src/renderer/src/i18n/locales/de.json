@@ -3176,9 +3176,10 @@
     "source_microphone": "Mikrofon",
     "source_system": "Systemaudio",
     "system_audio_hint": "Nimmt aktuell auf diesem Gerät wiedergegebenes Audio auf.",
-    "system_audio_denied": "Die Aufnahme von Systemaudio wurde verweigert oder abgebrochen.",
+    "system_audio_denied": "Die Aufnahme von Systemaudio wurde verweigert oder abgebrochen. Prüfe die Bildschirm- oder Audioaufnahme-Berechtigungen und versuche es erneut.",
     "system_audio_unavailable": "Es wurde keine Systemaudiospur erfasst. Stelle sicher, dass die Audiofreigabe aktiviert ist und Medien wiedergegeben werden.",
-    "system_audio_unsupported": "Die Aufnahme von Systemaudio wird in dieser Umgebung nicht unterstützt."
+    "system_audio_unsupported": "Die Aufnahme von Systemaudio wird in dieser Umgebung nicht unterstützt.",
+    "system_audio_error": "Systemaudio konnte nicht aufgenommen werden. Prüfe deine Aufnahmeberechtigungen und versuche es erneut oder wechsle zu einem Mikrofon."
   },
   "tts_errors": {
     "profile_language_rejected": "Automatisch verwendet die Sprache des Stimmprofils ({{language}}), die diese Engine nicht unterstützt. Ändere die Profilsprache, wähle eine unterstützte Sprache oder wechsle die Engine.",
