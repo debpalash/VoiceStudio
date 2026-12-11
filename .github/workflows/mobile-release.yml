@@ -223,7 +223,7 @@ jobs:
 
   ios:
     if: github.event_name == 'push' || inputs.release_ref != '' || inputs.ios
-    runs-on: macos-26
+    runs-on: xcode-27
     timeout-minutes: 80
     environment: ${{ !inputs.rehearsal && 'mobile-release' || '' }}
     steps:

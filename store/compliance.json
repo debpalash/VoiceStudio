@@ -24,7 +24,8 @@
       "paths": ["electron/build/uv"],
       "license": "MIT OR Apache-2.0",
       "status": "needs-review",
-      "evidence": "The platform worker must bundle the upstream notice and record the exact binary digest."
+      "evidence": "The platform worker must bundle the upstream notice and record the exact binary digest. The Mac App Store build does not ship uv (electron/electron-builder.config.mjs).",
+      "distributions": ["direct", "microsoft-store", "snap-store"]
     },
     {
       "id": "python-runtime-and-wheels",
@@ -32,7 +33,34 @@
       "paths": ["uv.lock"],
       "license": "multiple",
       "status": "needs-review",
-      "evidence": "Resolve per locked package before bundling; PyAV/FFmpeg redistribution remains documented as unresolved."
+      "evidence": "Resolve per locked package before bundling; PyAV/FFmpeg redistribution remains documented as unresolved.",
+      "distributions": ["direct", "microsoft-store", "snap-store"]
+    },
+    {
+      "id": "mas-python-runtime",
+      "delivery": "bundled",
+      "distributions": ["mac-app-store"],
+      "paths": ["electron/build/python-runtime", "uv.lock"],
+      "license": "multiple, including GPL-3.0, AGPL-3.0 and LGPL",
+      "status": "approved",
+      "evidence": "Owner decision 2026-12-10: ship the third-party copyleft components (including GPL-3.0 pedalboard, phonemizer-fork and espeak-ng, AGPL-3.0 minisbd, and GPL FFmpeg/x264/x265 builds) under the custom licence agreement store/mac-app-store-eula.md, which lets the component licences prevail and offers corresponding source. Per-file inventory and notices: the staging manifest; risk recorded in store/mac-app-store.md → Licensing. PyAV/FFmpeg binary audit: docs/licensing/pyav-15.1.0-audit.md."
+    },
+    {
+      "id": "mas-media-tools",
+      "delivery": "bundled",
+      "distributions": ["mac-app-store"],
+      "paths": ["electron/build/media-tools"],
+      "license": "GPL (FFmpeg build with x264/x265)",
+      "status": "approved",
+      "evidence": "Owner decision 2026-12-10: ship the third-party copyleft components (including GPL-3.0 pedalboard, phonemizer-fork and espeak-ng, AGPL-3.0 minisbd, and GPL FFmpeg/x264/x265 builds) under the custom licence agreement store/mac-app-store-eula.md, which lets the component licences prevail and offers corresponding source. Per-file inventory and notices: the staging manifest; risk recorded in store/mac-app-store.md → Licensing. Acquisition record: scripts/stage_mas_media.py provenance.json."
+    },
+    {
+      "id": "omnivoice-gguf-runtime",
+      "delivery": "bundled",
+      "paths": ["electron/build/omnivoice-tts"],
+      "license": "MIT",
+      "status": "approved",
+      "evidence": "Upstream ServeurpersoCom/omnivoice.cpp is MIT (built at the pinned runtime_commit_sha by scripts/build-omnivoice-tts.sh)."
     },
     {
       "id": "default-model-weights",

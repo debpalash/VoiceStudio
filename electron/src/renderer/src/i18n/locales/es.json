@@ -129,7 +129,7 @@
   "homeUi": {
     "continueWorking": "Continuar trabajando",
     "startCreating": "Empezar a crear",
-    "subtitle": "Tu alternativa a ElevenLabs de código abierto y totalmente local: clona y diseña voces, dobla vídeos, dicta, transcribe y crea audiolibros en 646 idiomas.",
+    "subtitle": "Tu estudio de voz de código abierto y totalmente local: clona y diseña voces, dobla vídeos, dicta, transcribe y crea audiolibros en 646 idiomas.",
     "all": "Todos",
     "allContributors": "Todos los colaboradores",
     "coreMaintainer": "Mantenedor principal",
@@ -3914,7 +3914,7 @@
   },
   "mobile": {
     "home": {
-      "subtitle": "Tu alternativa a ElevenLabs de código abierto y totalmente local: clona y diseña voces, dobla vídeos, dicta, transcribe y crea audiolibros en 646 idiomas.",
+      "subtitle": "Tu estudio de voz de código abierto y totalmente local: clona y diseña voces, dobla vídeos, dicta, transcribe y crea audiolibros en 646 idiomas.",
       "brought_by": "De la mano de"
     },
     "tabs": {
@@ -4502,6 +4502,7 @@
     "support": {
       "donate": "Donar",
       "other_apps": "Otras aplicaciones",
+      "rate": "Valorar VoiceStudio",
       "other_apps_intro": "Proyectos de nuestro equipo y de los patrocinadores de VoiceStudio.",
       "gift_note": "Donar es opcional. Las donaciones apoyan el desarrollo sin desbloquear funciones, contenido ni servicios.",
       "pro_scope": "Pro añade herramientas de producción a VoiceStudio en tu ordenador. Las herramientas creativas de la aplicación móvil siguen siendo gratuitas.",

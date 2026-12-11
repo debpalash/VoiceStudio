@@ -599,6 +599,37 @@ def _sever_ct2_pipeline(obj) -> None:
             pass
 
 
+def _leased(fn):
+    """Run a transcribe method under the instance's lease, keeping its signature.
+
+    Applied to every ``ASRBackend`` subclass's ``transcribe`` automatically, so
+    an engine cannot opt out by forgetting a decorator (#4672).
+    """
+    if getattr(fn, "_asr_leased", False):
+        return fn
+
+    @functools.wraps(fn)
+    def wrapper(self, *args, **kwargs):
+        with self._lease_guard():
+            self._lease_active += 1
+        try:
+            return fn(self, *args, **kwargs)
+        finally:
+            with self._lease_guard():
+                self._lease_active -= 1
+                if self._lease_active == 0 and self._lease_unload_pending:
+                    self._lease_unload_pending = False
+                    # Under the guard, so a request cannot start on the model
+                    # while it is being cleared; it waits, then reloads.
+                    try:
+                        self.unload()
+                    except Exception:  # noqa: BLE001 — cleanup must not fail the request
+                        logger.warning("deferred ASR unload failed", exc_info=True)
+
+    wrapper._asr_leased = True
+    return wrapper
+
+
 class ASRBackend(ABC):
     id: str = "base"
     display_name: str = "Base ASR"
@@ -665,6 +696,40 @@ class ASRBackend(ABC):
     def unload(self) -> None:
         """Release the model from memory."""
         pass
+
+    # Defer a destructive unload until the last running request is done
+    # (#4672). A shared instance (warm transcription, dictation) can be
+    # released by the idle worker or a make-room pass while another thread is
+    # mid-decode; clearing the model then would fail that request.
+    _lease_lock = threading.Lock()
+    _lease_active = 0
+    _lease_unload_pending = False
+
+    def __init_subclass__(cls, **kwargs: object) -> None:
+        super().__init_subclass__(**kwargs)
+        fn = cls.__dict__.get("transcribe")
+        if fn is not None and not getattr(fn, "__isabstractmethod__", False):
+            cls.transcribe = _leased(fn)
+
+    def _lease_guard(self) -> threading.RLock:
+        """This instance's lock over lease admission and unloading."""
+        lock = self.__dict__.get("_asr_lease_guard")
+        if lock is None:
+            with ASRBackend._lease_lock:
+                lock = self.__dict__.setdefault("_asr_lease_guard", threading.RLock())
+        return lock
+
+    def unload_when_idle(self) -> None:
+        """Unload now, or once the requests running on this instance finish.
+
+        The unload runs under the lease guard, so no request can be admitted
+        between the idle check and the model being cleared.
+        """
+        with self._lease_guard():
+            if self._lease_active:
+                self._lease_unload_pending = True
+                return
+            self.unload()
 
 
 # ── WhisperX (cross-platform default — forced-alignment word timing) ────────
@@ -893,51 +958,9 @@ def forced_align(segments: list, audio, language_code: str, device: str | None =
     return segments
 
 
-class _TranscribeLease:
-    """Defer a destructive unload until the last running request is done (#4672).
-
-    The idle release can fire while a request is mid-decode; clearing the model
-    then would fail it. ``unload()`` on a leased instance only marks it, and the
-    last request to finish performs it.
-    """
-
-    _lease_lock = threading.Lock()
-    _lease_active = 0
-    _lease_unload_pending = False
-
-    def unload_when_idle(self) -> None:
-        with _TranscribeLease._lease_lock:
-            if self._lease_active:
-                self._lease_unload_pending = True
-                return
-        self.unload()
 
 
-def _leased(fn):
-    """Run a transcribe method under the instance's lease, keeping its signature."""
-
-    @functools.wraps(fn)
-    def wrapper(self, *args, **kwargs):
-        with _TranscribeLease._lease_lock:
-            self._lease_active += 1
-        try:
-            return fn(self, *args, **kwargs)
-        finally:
-            with _TranscribeLease._lease_lock:
-                self._lease_active -= 1
-                run = self._lease_active == 0 and self._lease_unload_pending
-                if run:
-                    self._lease_unload_pending = False
-            if run:
-                try:
-                    self.unload()
-                except Exception:  # noqa: BLE001 — cleanup must not fail the request
-                    logger.warning("deferred ASR unload failed", exc_info=True)
-
-    return wrapper
-
-
-class WhisperXBackend(_TranscribeLease, ASRBackend):
+class WhisperXBackend(ASRBackend):
     id = "whisperx"
     display_name = "WhisperX (faster-whisper + wav2vec2 forced alignment)"
     # Windows HIP heavy pipelines remain gated pending MIOpen validation.
@@ -1339,7 +1362,6 @@ class WhisperXBackend(_TranscribeLease, ASRBackend):
     def supports_translation(self) -> bool:
         return whisper_checkpoint_translates(self._model_name)
 
-    @_leased
     def transcribe(self, audio_path: str, *, word_timestamps: bool = True,
                    language: str | None = None, task: str = "transcribe") -> dict:
         self._ensure_asr()
@@ -1414,7 +1436,7 @@ class WhisperXBackend(_TranscribeLease, ASRBackend):
 # ── Faster-Whisper (cross-platform fallback) ────────────────────────────────
 
 
-class FasterWhisperBackend(_TranscribeLease, ASRBackend):
+class FasterWhisperBackend(ASRBackend):
     id = "faster-whisper"
     display_name = "Faster-Whisper (CTranslate2 — Linux/Windows/macOS)"
     # ROCm is admitted dynamically only for the checked Windows HIP binary.
@@ -1583,7 +1605,6 @@ class FasterWhisperBackend(_TranscribeLease, ASRBackend):
     def supports_translation(self) -> bool:
         return whisper_checkpoint_translates(self._model_name)
 
-    @_leased
     def transcribe(self, audio_path: str, *, word_timestamps: bool = True,
                    language: str | None = None, initial_prompt: str | None = None,
                    temperature: float | None = None,
@@ -1857,6 +1878,9 @@ class PyTorchWhisperBackend(ASRBackend):
     def __init__(self, asr_pipe=None, model_name: str | None = None):
         # Reuses the `_asr_pipe` attached to the TTS model when available.
         self._pipe = asr_pipe
+        # A pipeline handed in belongs to the TTS model; only one this instance
+        # built is released by unload().
+        self._owns_pipe = asr_pipe is None
         # Explicit checkpoint override. The capture picker passes the model it
         # verified is installed (the catalogue's ROCm entry), so the gate, the
         # loader and the dictation preflight all name the same repo. Callers
@@ -1986,6 +2010,32 @@ class PyTorchWhisperBackend(ASRBackend):
             if self._pipe is not None:
                 return
             self._build_pipe()
+
+    def unload(self) -> None:
+        """Drop a pipeline this instance built and return its device memory.
+
+        The inherited no-op kept the weights resident, so releasing an
+        ephemeral reference recognizer freed nothing before the next one or the
+        TTS model loaded (#4740 review). A pipeline borrowed from the TTS model
+        is left alone. The next transcription rebuilds lazily. The idle release
+        goes through ``unload_when_idle`` (the transcribe lease), so a running
+        request keeps its pipeline until it finishes.
+        """
+        if not getattr(self, "_owns_pipe", True):
+            return
+        with self._pipe_lock:
+            pipe, self._pipe = self._pipe, None
+        if pipe is None:
+            return
+        device = str(getattr(pipe, "device", "") or "")
+        del pipe
+        import gc
+
+        gc.collect()
+        if device and not device.startswith("cpu"):
+            from services.model_manager import release_device_cache
+
+            release_device_cache(device=device)
 
     def _build_pipe(self):
         """Build the standalone pipeline. Caller holds ``_pipe_lock``."""
@@ -3915,19 +3965,37 @@ def warm_transcription_backend() -> ASRBackend | None:
     return _transcribe_backend
 
 
-def release_transcription_backend(idle_s: float = 0.0, *, now: float | None = None) -> bool:
+def release_transcription_backend(
+    idle_s: float = 0.0, *, now: float | None = None, keep: object | None = None,
+) -> bool:
     """Drop the warm transcription instance once unused for ``idle_s`` seconds.
     Returns True when one was released. Never raises."""
     global _transcribe_backend, _transcribe_backend_key
     now = time.monotonic() if now is None else now
+    keeping = False
     with _transcribe_backend_lock:
         if _transcribe_backend is None or now - _transcribe_last_used < idle_s:
             return False
-        backend = _transcribe_backend
-        _transcribe_backend, _transcribe_backend_key = None, None
+        keeping = keep is not None and _transcribe_backend is keep
+        if not keeping:
+            backend = _transcribe_backend
+            _transcribe_backend, _transcribe_backend_key = None, None
+    if keeping:
+        # The caller is making room for itself: keep it, but the shared
+        # aligners belong to no instance and still free their memory.
+        try:
+            release_align_models()
+        except Exception:  # noqa: BLE001 — a failed release must not fail the caller
+            logger.warning("releasing aligners failed", exc_info=True)
+        return False
     logger.info("Releasing the warm transcription ASR (%s).", type(backend).__name__)
     _release_shared_transcription_state(backend)
     return True
+
+
+def _unload_when_idle(backend) -> None:
+    """Deferred unload for any backend; one without the lease unloads now."""
+    (getattr(backend, "unload_when_idle", None) or backend.unload)()
 
 
 def _release_shared_transcription_state(released: ASRBackend) -> None:
@@ -3948,12 +4016,12 @@ def _release_shared_transcription_state(released: ASRBackend) -> None:
             with _capture_backend_lock:
                 capture = _capture_backend
             if not isinstance(capture, MLXWhisperBackend):
-                released.unload()
+                _unload_when_idle(released)
         else:
             # CTranslate2 (WhisperX / faster-whisper) keeps its weights outside
             # torch's allocator and only returns them when the model object is
             # freed. Merely dropping the instance left them resident (#4672).
-            (getattr(released, "unload_when_idle", None) or released.unload)()
+            _unload_when_idle(released)
     except Exception:  # noqa: BLE001 — a failed release must not fail the caller
         logger.warning("releasing transcription state failed", exc_info=True)
 
@@ -4212,8 +4280,16 @@ def _try_reference_candidates(
     return ""
 
 
-def _discover_reference_candidates() -> list[ASRBackend]:
-    """The installed recognizers a reference transcription may use, in order."""
+def _discover_reference_candidates(*, use_active_asr: bool = False) -> list[ASRBackend]:
+    """The installed recognizers a reference transcription may use, in order.
+
+    ``use_active_asr`` keeps the selected offline engine even when it is the
+    PyTorch Whisper pipeline, as the clone screen's
+    ``/transcribe?mode=reference`` does. Profile saves use it so creating a
+    profile and replacing its clip transcribe with the same model (#4703).
+    A private instance is released after the attempt, so it never holds
+    memory while the caller moves the TTS model back.
+    """
     # Prefer the selected offline ASR engine. When its selected weights are not
     # installed, reuse the selected dictation engine if that model is already
     # local. Short clone references need plain transcription, which dictation
@@ -4230,11 +4306,18 @@ def _discover_reference_candidates() -> list[ASRBackend]:
         try:
             # `load_*`, not `get_*`: a backend whose shallow probe passes but
             # whose deep import chain is broken must fall through cleanly.
-            backend = load_active_asr_backend(
-                require_installed=not selected_remote, defer_pytorch=True,
-            )
-            if not isinstance(backend, PyTorchWhisperBackend):
+            if use_active_asr:
+                backend = load_active_asr_backend(require_installed=not selected_remote)
+                # A cached isolated sidecar is shared: keep its warm lifecycle.
+                if not any(backend is shared for shared in _ISOLATED_INSTANCES.values()):
+                    setattr(backend, "_reference_ephemeral", True)
                 candidates.append(backend)
+            else:
+                backend = load_active_asr_backend(
+                    require_installed=not selected_remote, defer_pytorch=True,
+                )
+                if not isinstance(backend, PyTorchWhisperBackend):
+                    candidates.append(backend)
         except Exception:  # noqa: BLE001 — reference ASR is best-effort
             logger.warning("transcribe_reference: offline ASR unavailable")
 
@@ -4252,7 +4335,9 @@ def _discover_reference_candidates() -> list[ASRBackend]:
     return candidates
 
 
-def transcribe_reference(audio_path: str, *, release_after: bool = False) -> str | None:
+def transcribe_reference(
+    audio_path: str, *, release_after: bool = False, use_active_asr: bool = False,
+) -> str | None:
     """Transcribe a voice-clone reference clip with the active ASR backend.
 
     Voice cloning without a user-supplied transcript used to fall through to
@@ -4267,9 +4352,12 @@ def transcribe_reference(audio_path: str, *, release_after: bool = False) -> str
     Results are cached by audio content (#1032) — see the cache notes above.
     ``release_after`` is for serialized sidecar use only: unload all selected
     ASR weights before TTS loads, without evicting the API's shared live ASR.
+    ``use_active_asr`` is for profile saves: see
+    :func:`_discover_reference_candidates`. It skips the cached text, which may
+    come from another engine, and stores its own result for generation.
     """
     fingerprint = _ref_audio_fingerprint(audio_path)
-    if fingerprint is not None:
+    if fingerprint is not None and not use_active_asr:
         with _ref_transcript_lock:
             cached = _ref_transcript_cache.get(fingerprint)
             if cached is not None:
@@ -4291,7 +4379,7 @@ def transcribe_reference(audio_path: str, *, release_after: bool = False) -> str
     elif text:
         candidates = []  # not needed: the resident recognizer already answered
     else:
-        candidates = _discover_reference_candidates()
+        candidates = _discover_reference_candidates(use_active_asr=use_active_asr)
         if deferred is not None:
             deferred.candidates = candidates
     if not text:
@@ -4423,7 +4511,9 @@ def release_idle_capture_backend(idle_s: float, *, now: float | None = None) -> 
             return False
         backend, _capture_backend, _capture_backend_key = _capture_backend, None, None
     try:
-        backend.unload()
+        # A file transcription on the dictation model holds no session lease,
+        # so the unload waits for any decode still running on it.
+        _unload_when_idle(backend)
     except Exception:  # noqa: BLE001 — a stuck unload must not kill idle_worker
         logger.warning("capture ASR unload failed", exc_info=True)
     logger.info(

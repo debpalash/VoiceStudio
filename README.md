@@ -436,15 +436,15 @@ adb install -r VoiceStudio-*-android.apk
 <a id="install-ios"></a>
 
 <details>
-<summary><img src="docs/assets/platforms/apple.svg" alt="" width="20" height="20" /> <strong>iPhone / iPad</strong> · IPA · sideloading</summary>
+<summary><img src="docs/assets/platforms/apple.svg" alt="" width="20" height="20" /> <strong>iPhone / iPad</strong> · App Store · IPA</summary>
 
 <blockquote>
 
 iOS / iPadOS 17+ · Preview · On-device, offline after model download.
 
-Download the IPA and follow the signing and sideloading instructions.
+Install from the App Store, or download the IPA and follow the signing and sideloading instructions.
 
-[Download](https://github.com/debpalash/VoiceStudio/releases/latest) · [Guide](docs/mobile.md#install)
+[App Store](https://apps.apple.com/app/id6825961700) · [Download IPA](https://github.com/debpalash/VoiceStudio/releases/latest) · [Guide](docs/mobile.md#install)
 
 </blockquote>
 

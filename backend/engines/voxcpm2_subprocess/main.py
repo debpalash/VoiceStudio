@@ -260,13 +260,17 @@ def _cuda_build_covers(arch_list, major: int, minor: int) -> bool:
 
 
 def _load_device():
-    """``None`` (VoxCPM picks) unless that pick would be a CUDA GPU this
-    venv's torch has no kernels for: then ``"cpu"``.
+    """``None`` (VoxCPM picks) unless that pick would be a GPU this venv's
+    torch has no kernels for: then ``"cpu"``.
 
     The engine venv carries its own torch, newer than the app's, and current
     CUDA wheels dropped Pascal (GTX 10xx, sm_61). VoxCPM still chose ``cuda``
     there and every render failed with "no kernel image is available". CPU is
     slow but works. ``OMNIVOICE_VOXCPM_DEVICE`` overrides either way.
+
+    A ROCm build lists gfx targets, and its device capability is not an NVIDIA
+    ``sm`` number (gfx1101 reports 11.0): it is matched by the GPU's gfx name,
+    as ``core.device_caps`` does (#4761).
     """
     forced = os.environ.get("OMNIVOICE_VOXCPM_DEVICE", "").strip()
     if forced:
@@ -277,18 +281,47 @@ def _load_device():
         if not torch.cuda.is_available():
             return None
         archs = [str(a) for a in (torch.cuda.get_arch_list() or [])]
-        major, minor = torch.cuda.get_device_capability(0)
+        if getattr(getattr(torch, "version", None), "hip", None):
+            props = torch.cuda.get_device_properties(0)
+            gpu = _rocm_arch(getattr(props, "gcnArchName", "") or "")
+            build = {_rocm_arch(a) for a in archs}
+            # An HSA_OVERRIDE_GFX_VERSION remap runs the GPU as that target,
+            # so it is the target this build must ship.
+            target = _gfx_from_hsa_override(
+                os.environ.get("HSA_OVERRIDE_GFX_VERSION", "")) or gpu
+            covered = not gpu or target in build
+        else:
+            major, minor = torch.cuda.get_device_capability(0)
+            gpu = f"sm_{major}{minor}"
+            covered = _cuda_build_covers(archs, major, minor)
     except Exception:  # noqa: BLE001 -- the probe must never block loading
         return None
-    if not archs or _cuda_build_covers(archs, major, minor):
+    if not archs or covered:
         return None
     print(
         f"voxcpm2: this torch build ({', '.join(archs)}) has no kernels for "
-        f"the GPU (sm_{major}{minor}); running on CPU. Set "
+        f"the GPU ({gpu}); running on CPU. Set "
         "OMNIVOICE_VOXCPM_DEVICE to override.",
         file=sys.stderr,
     )
     return "cpu"
+
+
+def _gfx_from_hsa_override(value: str) -> str:
+    """``"11.0.0"`` → ``"gfx1100"``, the inverse of
+    ``core.device_caps.hsa_override_for``; ``""`` for anything else."""
+    parts = value.strip().split(".")
+    if len(parts) != 3 or not all(p.isdigit() for p in parts):
+        return ""
+    major, minor, step = parts
+    if len(minor) != 1 or len(step) != 1:
+        return ""
+    return f"gfx{int(major)}{minor}{step}"
+
+
+def _rocm_arch(tag: str) -> str:
+    """``"gfx90a:sramecc+:xnack-"`` → ``"gfx90a"`` (core.device_caps._normalize_arch)."""
+    return str(tag).split(":")[0].strip().lower()
 
 
 def _sample_rate(model) -> int:

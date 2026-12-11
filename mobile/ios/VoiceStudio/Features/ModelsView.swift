@@ -51,7 +51,7 @@ struct ModelsView: View {
         }.scrollContentBackground(.hidden).background(theme.color("canvas").ignoresSafeArea())
         .navigationTitle(model.t("mobile.local.models")).navigationBarTitleDisplayMode(.large)
         .task { await phone.refresh() }
-        .sheet(item: $reviewing) { item in
+        .vsSheet(item: $reviewing) { item in
             ModelLicenceSheet(item: item)
         }
     }
@@ -182,7 +182,7 @@ struct ModelDownloadButton: View {
         }.disabled(items.isEmpty)
             .studioButton(prominent ? .primary : .tertiary)
             .accessibilityIdentifier("models.get")
-            .sheet(item: $reviewing, onDismiss: {
+            .vsSheet(item: $reviewing, onDismiss: {
                 if continueDownloads { continueDownloads = false; advance() }
                 else { queue = ModelDownloadQueue([]) }
             }) { item in
