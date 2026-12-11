@@ -553,8 +553,9 @@ async def ws_transcribe(websocket: WebSocket):
             if is_platform_stream:
                 result["text"] = polish_text(result.get("text", ""))
             else:
+                from services.dictation_cleanup import clean_dictation
                 result["text"] = await asyncio.to_thread(
-                    polish_dictation, result.get("text", ""), result.get("language"),
+                    clean_dictation, result.get("text", ""), result.get("language"),
                 )
             # Wave 2.1: optional local-LLM refinement of the final text.
             # HARD-BOUNDED (maybe_refine_async, ~4s OMNIVOICE_REFINE_TIMEOUT_S):
@@ -570,6 +571,12 @@ async def ws_transcribe(websocket: WebSocket):
                         result["refined_text"] = refined
                 except Exception as e:  # noqa: BLE001
                     logger.debug("Dictation refinement skipped: %s", e)
+            if not is_platform_stream:
+                from services.word_replacements import apply_saved
+
+                result["text"] = apply_saved(result["text"])
+                if result.get("refined_text"):
+                    result["refined_text"] = apply_saved(result["refined_text"])
             if not await _safe_send({"type": "final", **result}):
                 logger.debug("Skipped final send — client already disconnected")
         except Exception as e:

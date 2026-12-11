@@ -64,7 +64,8 @@ def normalize_entries(raw: object) -> list[dict[str, str]]:
         dst = dst.strip()[:MAX_CHARS]
         if not src:
             continue
-        key = src.casefold()
+        # Match Python's IGNORECASE equivalence for dotted and dotless I.
+        key = src.translate(str.maketrans({"İ": "i", "ı": "i"})).casefold()
         by_key.pop(key, None)  # re-insert so the last one keeps its place
         by_key[key] = {"from": src, "to": dst}
     return list(by_key.values())[:MAX_ENTRIES]
@@ -119,6 +120,7 @@ def replace_segments(texts: list[str], entries: list[dict[str, str]]) -> list[st
     chunks = [[] for _ in texts]
     offsets = starts[:-1]
     pos = 0
+    deleted = set()
     for match in pattern.finditer(text):
         replacement = _sub(match)
         start, end = match.span()
@@ -133,6 +135,8 @@ def replace_segments(texts: list[str], entries: list[dict[str, str]]) -> list[st
         first = bisect_right(starts, start) - 1
         last = bisect_right(starts, end - 1) - 1
         for i in range(first, last + 1):
+            if not replacement:
+                deleted.add(i)
             left = max(start, starts[i])
             right = min(end, starts[i] + len(texts[i]))
             chunks[i].append(text[offsets[i]:left])
@@ -145,10 +149,14 @@ def replace_segments(texts: list[str], entries: list[dict[str, str]]) -> list[st
                 replacement = words[count] if len(words) > count else ""
             offsets[i] = right
         pos = end
-    return [
+    result = [
         "".join(parts) + text[offsets[i]:starts[i] + len(texts[i])]
         for i, parts in enumerate(chunks)
     ]
+    for i in deleted:
+        if not result[i].strip(" \t.,;:!?…"):
+            result[i] = ""
+    return result
 
 
 def get_entries() -> list[dict[str, str]]:

@@ -142,6 +142,8 @@ def test_transcribe_endpoint_replaces_text_and_segments(saved, monkeypatch):
 def test_unicode_marks_rule_identity_and_spacing():
     assert _apply("का काम", ("क", "K")) == "का काम"
     assert _apply("İ  here  !", ("i", "I")) == "I  here  !"
+    assert _apply("Basically.", ("basically", "")) == ""
+    assert _apply("I", ("i", "first"), ("ı", "last")) == "last"
     assert _apply("a  b um c  d", ("um", "")) == "a  b c  d"
 
 

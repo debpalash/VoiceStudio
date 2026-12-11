@@ -88,6 +88,7 @@ export const DEFAULT_FIXTURES = {
   },
   '/profiles': [],
   '/models': { models: [] },
+  '/api/settings/word-replacements': { entries: [] },
   '/dictation/prefs': { enabled: false, mode: 'toggle', model_id: null },
   '/dictation/models': { engine_available: false, models: [] },
   '/batch/jobs': [],
