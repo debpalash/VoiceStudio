@@ -226,7 +226,9 @@ details, privacy answers, age rating, territories and any scope reduction. Never
 place credentials or provisioning files in the repository.
 
 TestFlight uploads (`testflight` input) are owner-approved since 2026-12-10, so
-the signed sandbox build can be tested on real Macs. Request separate owner
+the signed sandbox build can be tested on real Macs. Since 2026-12-11 every
+published release uploads automatically: `electron-release.yml` dispatches this
+workflow from `main` with `release_tag` and `testflight`, and it builds that tag. Request separate owner
 approval before submitting for review, scheduling or publishing.
 
 ## Rollback and delisting
