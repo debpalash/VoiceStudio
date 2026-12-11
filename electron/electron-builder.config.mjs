@@ -69,7 +69,8 @@ export function distributionPackaging(target = DISTRIBUTION_TARGET) {
         core22: {
           confinement: 'strict',
           grade: 'stable',
-          title: PRODUCT_NAME,
+          // Store listing name; the installed app and launcher stay PRODUCT_NAME.
+          title: storeMetadata.listing.title,
           summary: storeMetadata.listing.shortDescription,
           description: storeMetadata.listing.description,
           allowNativeWayland: true,
