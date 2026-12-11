@@ -602,3 +602,28 @@ def test_endpoint_rules_fast_defaults_and_env_override(monkeypatch):
     monkeypatch.setenv("OMNIVOICE_DICTATION_ENDPOINT_R1", "fast")
     monkeypatch.setenv("OMNIVOICE_DICTATION_ENDPOINT_R2", "")
     assert sd._endpoint_rules() == (1.0, 0.6)
+
+
+def test_deleted_utterance_is_not_a_silent_recognizer(client, monkeypatch):
+    from api.routers import capture_ws as cw
+    from services import word_replacements as wr
+
+    monkeypatch.setattr(wr, "get_entries", lambda: [{"from": "a b c", "to": ""}, {"from": "tail", "to": ""}])
+    calls = []
+
+    async def recover(*args, **kwargs):
+        calls.append(True)
+        return "", []
+
+    monkeypatch.setattr(cw, "_recover_silent_sherpa", recover)
+    with client.websocket_connect("/ws/transcribe?model=sherpa-zipformer-en-20m&sr=16000") as ws:
+        for _ in range(3):
+            ws.send_bytes(b"\xb8\x0b" * 4000)
+        ws.send_text("EOF")
+        for _ in range(12):
+            message = ws.receive_json()
+            if message.get("final_kind") == "summary":
+                break
+        assert message.get("final_kind") == "summary"
+        assert not message["text"]
+    assert not calls
