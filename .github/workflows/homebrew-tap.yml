@@ -25,8 +25,10 @@ concurrency:
 jobs:
   cask:
     name: Update the cask
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
+    # macOS: the brew style/audit/fetch gate below (docs/RELEASING.md) needs a
+    # real Homebrew with cask support.
+    runs-on: macos-latest
+    timeout-minutes: 30
     env:
       TAG: ${{ inputs.release_tag }}
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
@@ -53,6 +55,17 @@ jobs:
           name: voicestudio-cask
           path: ${{ runner.temp }}/tap/Casks/voicestudio.rb
           retention-days: 14
+      - name: Validate the cask before publishing it
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_FROM_API: "1"
+        run: |
+          # The same checks docs/RELEASING.md requires before a tap update.
+          brew tap debpalash/tap "$RUNNER_TEMP/tap"
+          cp "$RUNNER_TEMP/tap/Casks/voicestudio.rb" "$(brew --repository debpalash/tap)/Casks/voicestudio.rb"
+          brew style --cask debpalash/tap/voicestudio
+          brew audit --cask --online debpalash/tap/voicestudio
+          brew fetch --cask --all-platforms debpalash/tap/voicestudio
       - name: Push to the tap
         run: |
           cd "$RUNNER_TEMP/tap"
