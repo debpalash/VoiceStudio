@@ -58,6 +58,17 @@ def sortformer_model_path() -> Path:
     ).absolute()
 
 
+def is_gguf_path(model: Path) -> bool:
+    """Whether ``model`` names a GGUF file, by its own name or its link target.
+
+    A Hugging Face snapshot keeps the suffix on the link name, while a
+    user-configured link may keep it only on its target (#4746).
+    """
+    if not model.is_file():
+        return False
+    return ".gguf" in {model.suffix.lower(), model.resolve().suffix.lower()}
+
+
 PYANNOTE_REPOS = (
     "pyannote/speaker-diarization-3.1",
     "pyannote/segmentation-3.0",
@@ -111,7 +122,7 @@ def sortformer_status() -> dict:
         _logger.info("Sortformer model not found at its pinned revision (%s)", type(exc).__name__)
         return status
     try:
-        if not model.is_file() or model.suffix.lower() != ".gguf":
+        if not is_gguf_path(model):
             return status
         with model.open("rb") as model_file:
             if model_file.read(4) != b"GGUF":

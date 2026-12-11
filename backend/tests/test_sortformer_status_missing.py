@@ -112,3 +112,20 @@ def test_native_sortformer_passes_a_gguf_suffixed_model(monkeypatch, tmp_path):
     native = diarization_native.NativeSortformer()
     assert native.model.resolve().suffix == ".gguf"
     assert native.model.read_bytes()[:4] == b"GGUF"
+
+
+def test_configured_suffixless_link_to_a_gguf_still_counts(monkeypatch, tmp_path):
+    """OMNIVOICE_DIARIZATION_MODEL may be a link whose target holds the suffix."""
+    import os
+
+    target = tmp_path / "model.gguf"
+    target.write_bytes(b"GGUF" + b"\0" * 8)
+    link = tmp_path / "current"
+    try:
+        os.symlink(target, link)
+    except (OSError, NotImplementedError):
+        pytest.skip("symlinks are unavailable on this host")
+    monkeypatch.setenv("OMNIVOICE_DIARIZATION_MODEL", str(link))
+    _runtime(monkeypatch, tmp_path / "missing" / "audiocpp_server")
+    status = dr.sortformer_status()
+    assert status["model_installed"], status

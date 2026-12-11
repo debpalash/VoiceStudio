@@ -98,7 +98,11 @@ class NativeSortformer:
     """Stateless native invocation; the GGUF is never downloaded implicitly."""
 
     def __init__(self):
-        from services.diarization_runtime import SORTFORMER_REPO, sortformer_model_path
+        from services.diarization_runtime import (
+            SORTFORMER_REPO,
+            is_gguf_path,
+            sortformer_model_path,
+        )
         from services.model_acceptance import ensure_accepted
 
         # Built per use, so this also applies a revoked acceptance (#2689).
@@ -113,7 +117,7 @@ class NativeSortformer:
             raise FileNotFoundError(
                 "Install the audio.cpp Sortformer model in Settings > Models > Diarisation"
             ) from exc
-        if not self.model.is_file() or self.model.suffix.lower() != ".gguf":
+        if not is_gguf_path(self.model):
             raise FileNotFoundError("The configured Sortformer GGUF is missing")
         with self.model.open("rb") as model_file:
             if model_file.read(4) != b"GGUF":
