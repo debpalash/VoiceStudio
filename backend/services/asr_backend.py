@@ -3976,7 +3976,10 @@ def release_transcription_backend(
     with _transcribe_backend_lock:
         if _transcribe_backend is None or now - _transcribe_last_used < idle_s:
             return False
-        keeping = keep is not None and _transcribe_backend is keep
+        # On Windows ROCm the worker requests eviction on behalf of its cached owner.
+        keeping = keep is not None and (
+            _transcribe_backend is keep or getattr(_transcribe_backend, "_rocm_asr_proxy", None) is keep
+        )
         if not keeping:
             backend = _transcribe_backend
             _transcribe_backend, _transcribe_backend_key = None, None

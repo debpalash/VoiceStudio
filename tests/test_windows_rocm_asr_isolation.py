@@ -191,3 +191,20 @@ def test_error_reports_actual_cpu_device_without_torch_discovery(isolated, monke
     monkeypatch.setattr(transport.SubprocessASRBackend, "_device", staticmethod(forbidden))
     with pytest.raises(RuntimeError, match=r"crashed.*device=cpu"):
         engine.transcribe("crash.wav")
+
+
+def test_proxy_keeps_warm_owner_across_requests(isolated, monkeypatch):
+    ab = importlib.import_module("services.asr_backend")
+    owner = isolated()
+    monkeypatch.setattr(ab, "_transcribe_backend", owner)
+    monkeypatch.setattr(ab, "_transcribe_backend_key", ("faster-whisper", "snapshot"))
+    monkeypatch.setattr(ab, "_transcribe_last_used", 0)
+    monkeypatch.setattr(ab, "release_align_models", lambda: None)
+    owner.transcribe("one.wav")
+    worker = owner._rocm_asr_proxy._proc
+    for clip in ("two.wav", "three.wav"):
+        assert not ab.release_transcription_backend(keep=owner._rocm_asr_proxy)
+        assert ab.warm_transcription_backend() is owner
+        owner.transcribe(clip)
+        assert owner._rocm_asr_proxy._proc is worker
+        assert worker.poll() is None
