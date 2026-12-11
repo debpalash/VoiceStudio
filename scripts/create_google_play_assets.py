@@ -55,11 +55,12 @@ def feature_graphic():
     return image
 
 
-def main():
-    OUT.mkdir(parents=True, exist_ok=True)
-    icon().save(OUT / "icon-512.png", optimize=True)
-    FDROID_ICON.write_bytes((OUT / "icon-512.png").read_bytes())
-    feature_graphic().save(OUT / "feature-graphic-1024x500.png", optimize=True)
+def main(out=OUT, fdroid_icon=FDROID_ICON):
+    out.mkdir(parents=True, exist_ok=True)
+    icon().save(out / "icon-512.png", optimize=True)
+    fdroid_icon.parent.mkdir(parents=True, exist_ok=True)
+    fdroid_icon.write_bytes((out / "icon-512.png").read_bytes())
+    feature_graphic().save(out / "feature-graphic-1024x500.png", optimize=True)
 
 
 if __name__ == "__main__":

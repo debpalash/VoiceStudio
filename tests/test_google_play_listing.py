@@ -77,3 +77,15 @@ def test_in_app_privacy_line_names_every_network_use():
     assert LISTING["dataSafety"]["collectsData"]
     for use in ("model downloads", "reports", "paired computer"):
         assert use in line, (use, line)
+
+
+def test_asset_script_writes_the_same_icon_for_play_and_fdroid(tmp_path) -> None:
+    import runpy
+
+    script = runpy.run_path(str(ROOT / "scripts/create_google_play_assets.py"))
+    fdroid = tmp_path / "fastlane/icon.png"
+    fdroid.parent.mkdir(parents=True)
+    fdroid.write_bytes(b"stale icon")
+    script["main"](tmp_path / "play", fdroid)
+    # F-Droid's listing must show exactly the Play icon (tests/test_android_repository.py).
+    assert fdroid.read_bytes() == (tmp_path / "play/icon-512.png").read_bytes()
