@@ -129,6 +129,13 @@ class _SsmlState:
         # language context in one engine call instead of synthesizing a bare
         # acronym with a fresh voice sample. Pauses and gaps split feed calls.
         from itertools import groupby
+        from unicodedata import category
+
+        def ends_word(chunk: str) -> bool:
+            for char in reversed(chunk):
+                if not category(char).startswith("M"):
+                    return char.isalnum()
+            return False
 
         result = []
         for speed, group in groupby(segs, key=lambda seg: seg["speed"]):
@@ -140,7 +147,7 @@ class _SsmlState:
                     spoken = raw[:len(raw) - len(raw.lstrip())] + spoken + raw[len(raw.rstrip()):]
                 elif not spoken:
                     spoken = raw
-                if parts and parts[-1][-1:].isalnum() and spoken[:1].isalnum():
+                if parts and ends_word(parts[-1]) and spoken[:1].isalnum():
                     parts.append(" ")
                 parts.append(spoken)
             result.append(("".join(parts), speed))

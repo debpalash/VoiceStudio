@@ -345,6 +345,7 @@ def test_a_script_of_pauses_and_punctuation_synthesizes_nothing_4630():
 
 
 def test_spelled_initials_keep_the_surrounding_voice_context():
+    assert plan_spans("[spell]X\u0301[/spell]funciona")[0].text == "X\u0301 funciona"
     spans = plan_spans("La [spell]API[/spell] funciona.")
     assert [(s.text, s.speed_factor) for s in spans] == [("La A P I funciona.", None)]
     assert [s.text for s in plan_spans("La[spell] API [/spell]funciona.")] == ["La A P I funciona."]
