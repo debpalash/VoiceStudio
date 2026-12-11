@@ -40,9 +40,9 @@ AGP 8.12.0, Kotlin 2.2.21 and direct dependencies are pinned in the wrapper and
 sandbox writable directories; parallel workers are capped for this shared host.
 The version name/code are derived at configuration time from root `package.json`.
 
-The adaptive launcher icon (including its themed monochrome layer) and launch
-screen are generated during Gradle preBuild from `docs/logo.svg` and the default
-canvas token by `scripts/generate_brand_resources.py`. Generated resources stay
+The adaptive launcher icon (the logo's plum tile as background, the mark as
+foreground, and a themed monochrome layer) and launch screen are generated
+during Gradle preBuild from `docs/logo.svg` and the default canvas token by `scripts/generate_brand_resources.py`. Generated resources stay
 in `app/build/`; no copied logo binaries are checked in.
 
 ## Layout
@@ -476,6 +476,21 @@ directory (`play-screenshots/`). It checks the fixed Generate action directly an
 than the fixed workspace headers. It asserts Play's size rules, so use a 16:9
 device; the `android-screenshots` job uses the Nexus 5X profile and uploads the
 `android-play-screenshots` artifact.
+
+`PlayForegroundServiceVideos` records the videos for Play's foreground-service
+declaration from the real app on an Android 15 emulator; it runs only with
+`playFgsVideos=true` and the same explicit model flags. The data-sync video pairs
+with a local stand-in for the computer (MockWebServer answering the dub API,
+upload throttled so its progress shows), picks a video in the system document
+picker, starts a computer dub and follows `DubWorker`'s notification in the shade
+until the result appears. The media-processing video dubs a spoken video on the
+phone (Whisper, Qwen3, OmniVoice) and follows `PhoneDubWorker`'s notification
+through each stage. `screenrecord` clips land in `/data/local/tmp/fgs-videos`;
+`dumpsys activity services` output proving the service type goes to the app's
+external files directory (`fgs-videos/`).
+`scripts/play-fgs-videos.sh` runs the test and joins each flow into one MP4. Run
+the Mobile workflow manually with `play_fgs_videos` to get the
+`android-play-fgs-videos` artifact; that input skips the other mobile jobs.
 
 `cloneInferenceSmoke=true` adds real WAV decoding, Whisper reference creation
 and OmniVoice cloning, including persisted rename/delete. `dubInferenceSmoke=true`

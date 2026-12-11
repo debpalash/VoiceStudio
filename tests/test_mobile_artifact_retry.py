@@ -10,6 +10,7 @@ UPLOADS = (
     ("ios", "ios-screenshots", "always() && steps.pass.outputs.hit != 'true'"),
     ("ios", "VoiceStudio-ios-unsigned", "steps.pass.outputs.hit != 'true'"),
     ("android-screenshots", "android-play-screenshots", "always()"),
+    ("android-fgs-videos", "android-play-fgs-videos", "always()"),
 )
 
 

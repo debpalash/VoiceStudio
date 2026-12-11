@@ -75,7 +75,7 @@ struct AudioEditorView: View {
         .fileImporter(isPresented: $importing,allowedContentTypes: [.audio]) { reply in
             if case .success(let url) = reply { open(url) } else { model.error = ClientError("mobile.errors.file") }
         }
-        .sheet(item: $shared) { ShareSheet(items: [$0.url]) }
+        .vsSheet(item: $shared) { ShareSheet(items: [$0.url]) }
         .onChange(of: options) { _,_ in player.clear() }
         .onAppear { leaving = false }
         .onDisappear { leaving = true; player.clear(); if let work { work.cancel() } else { try? FileManager.default.removeItem(at: workspace) } }

@@ -138,7 +138,7 @@ struct RootView: View {
         }
         .id(model.hostState.scopeID)
         .modifier(StudioTabBehavior())
-        .sheet(isPresented: Binding(get: { !model.consentAnswered || model.diagnostics.needsChoice }, set: { presented in
+        .vsSheet(isPresented: Binding(get: { !model.consentAnswered || model.diagnostics.needsChoice }, set: { presented in
             if !presented {
                 if !model.consentAnswered { model.chooseConsent(false) }
                 else if model.diagnostics.needsChoice { Task { await model.diagnostics.setConsent(false) } }
@@ -156,10 +156,10 @@ struct RootView: View {
         .task { await model.phone.refresh(); inbox.collect() }
         .onOpenURL { url in do { try inbox.receive(url) } catch { model.error = error as? ClientError ?? ClientError("mobile.errors.file") } }
         .onChange(of: inbox.route,initial: true) { _,value in if let value { shortcut = value; inbox.route = nil } }
-        .sheet(item: Binding(get: { model.privacyChoicesAnswered ? inbox.incoming : nil },set: { inbox.incoming = $0 })) { incoming in
+        .vsSheet(item: Binding(get: { model.privacyChoicesAnswered ? inbox.incoming : nil },set: { inbox.incoming = $0 })) { incoming in
             NavigationStack { IncomingView(incoming: incoming).toolbar { Button(model.t("common.close")) { inbox.incoming = nil } } }.environment(model).environment(\.vsTheme,theme)
         }
-        .sheet(isPresented: Binding(get: { shortcut != nil && model.privacyChoicesAnswered },set: { if !$0 { shortcut = nil } })) {
+        .vsSheet(isPresented: Binding(get: { shortcut != nil && model.privacyChoicesAnswered },set: { if !$0 { shortcut = nil } })) {
             NavigationStack {
                 Group {
                     if shortcut == "dictate" { DictateView() }
@@ -177,7 +177,7 @@ struct RootView: View {
         .foregroundStyle(theme.color("text")).tint(theme.color("messageAction"))
         .textFieldStyle(VSFieldStyle())
         .background(theme.color("canvas"))
-        .sheet(isPresented: Binding(get: { recovery != nil },set: { if !$0 { recovery = nil } })) {
+        .vsSheet(isPresented: Binding(get: { recovery != nil },set: { if !$0 { recovery = nil } })) {
             NavigationStack {
                 Group { if recovery == "models" { ModelsView() } else { ConnectView() } }
                     .toolbar { Button(model.t("common.close")) { recovery = nil } }

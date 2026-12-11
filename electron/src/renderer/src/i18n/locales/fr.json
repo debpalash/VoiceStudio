@@ -3904,7 +3904,7 @@
   },
   "mobile": {
     "home": {
-      "subtitle": "Votre alternative à ElevenLabs, open source et entièrement locale — clonez et créez des voix, doublez des vidéos, dictez, transcrivez et créez des livres audio dans 646 langues.",
+      "subtitle": "Votre studio vocal open source et entièrement local — clonez et créez des voix, doublez des vidéos, dictez, transcrivez et créez des livres audio dans 646 langues.",
       "brought_by": "Proposé par"
     },
     "tabs": {
@@ -4492,6 +4492,7 @@
     "support": {
       "donate": "Faire un don",
       "other_apps": "Autres applications",
+      "rate": "Noter VoiceStudio",
       "other_apps_intro": "Les projets de notre équipe et des sponsors de VoiceStudio.",
       "gift_note": "Les dons sont facultatifs. Ils soutiennent le développement sans débloquer de fonctionnalités, de contenu ou de services.",
       "pro_scope": "Pro ajoute des outils de production à VoiceStudio sur votre ordinateur. Les outils créatifs de l’application mobile restent gratuits.",
