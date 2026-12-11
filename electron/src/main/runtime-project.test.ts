@@ -615,7 +615,8 @@ describe('packaged runtime setup', () => {
     await interpreter(project);
     await installRuntime(bundle, project, 'uv', async () => {}, new AbortController().signal, undefined, 'global');
     expect(await runtimeReady(bundle, project)).toBe(true);
-    const driver = await mkdtemp(join(tmpdir(), 'vs-driver-'));
+    // LD_LIBRARY_PATH splits on ':', so use a relative folder: no Windows drive letter.
+    const driver = await mkdtemp('vs-driver-');
     roots.push(driver);
     await writeFile(join(driver, 'libcuda.so.1'), '');
     vi.stubEnv('LD_LIBRARY_PATH', driver);
