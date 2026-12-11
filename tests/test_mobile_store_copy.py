@@ -35,3 +35,11 @@ def test_store_listing_copy_names_no_competitor():
     for source in sources:
         text = source.read_text(encoding="utf-8").lower()
         assert not any(c in text for c in COMPETITORS), source
+
+
+def test_desktop_home_names_no_competitor():
+    # The Mac App Store screenshots show the desktop Home screen.
+    for catalog in sorted((ROOT / "electron/src/renderer/src/i18n/locales").glob("*.json")):
+        home = json.loads(catalog.read_text(encoding="utf-8"))["homeUi"]
+        named = [key for key, text in strings(home, "homeUi") if any(c in text.lower() for c in COMPETITORS)]
+        assert not named, (catalog.name, named)
