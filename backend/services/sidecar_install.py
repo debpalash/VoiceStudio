@@ -177,18 +177,13 @@ class SidecarSpec:
     # Add PyTorch's CPU index on every host, for an engine that only ever
     # runs torch on the CPU (see core.torch_indexes).
     cpu_torch_index: bool = False
-    # Install torch from PyTorch's ROCm index on a ROCm host (or with
-    # ``OMNIVOICE_TORCH_VARIANT=rocm``). Only for an engine whose own torch
-    # constraints accept the shared ROCm stack in core.torch_indexes — an
-    # engine pinning another torch version must not set this, or resolution
-    # fails loudly at install time. False keeps the engine's existing host
-    # behaviour (see _rocm_pin_args, #2371).
-    uses_rocm_index: bool = False
     # The exact torch (and torchaudio) version an upstream pins itself, for an
-    # engine without ``torch_pins``. On a ROCm host it selects the matching
-    # build from PyTorch's ROCm index (core.torch_indexes
-    # ROCM_INDEX_TAIL_FOR_TORCH), so the sidecar can drive an AMD GPU while
-    # keeping the version upstream tested.
+    # engine without ``torch_pins``. On a ROCm host (or with
+    # ``OMNIVOICE_TORCH_VARIANT=rocm``) it selects the matching build from
+    # PyTorch's ROCm index (core.torch_indexes ROCM_INDEX_TAIL_FOR_TORCH), so
+    # the sidecar can drive an AMD GPU while keeping the version upstream
+    # tested. It must match upstream's own pin: a sidecar never takes the main
+    # app's ROCm stack, whose torch an upstream pin may reject (#4760).
     upstream_torch: str = ""
     # torch/torchaudio pins for an upstream that leaves torch unpinned. Left
     # to the resolver, PyPI's newest torch (CPU-only on Windows) pairs with a
@@ -291,7 +286,7 @@ def _local_build_pins(spec: "SidecarSpec", suffix: str) -> list[str]:
     comes from is not guaranteed: on a version tie uv may take PyPI's build.
 
     This covers the cu128 and CPU branches only. The ROCm path forces its own
-    local tags in ``_rocm_pin_args`` and is not handled here.
+    local tags in ``_spec_rocm_torch_args`` and is not handled here.
     """
     arm_linux = sys.platform == "linux" and _host_machine() in ("aarch64", "arm64")
     # Matches exact ``torch==`` pins only, the format every spec uses today; a
@@ -333,16 +328,6 @@ def _rocm_index_url() -> Optional[str]:
     return None
 
 
-def _rocm_pin_args() -> list[str]:
-    """ROCm Torch for the shared sidecar stack, honoring custom indexes."""
-    from core.torch_indexes import ROCM_TORCH_PINS
-    from services.rocm_sidecar_index import rocm_torch_args
-
-    versions = [pin.split("==", 1)[1] for pin in ROCM_TORCH_PINS]
-    return rocm_torch_args(_rocm_index_url(), *versions,
-                           custom=bool(os.environ.get("OMNIVOICE_TORCH_INDEX")))
-
-
 def _spec_torch_versions(spec: "SidecarSpec") -> tuple[str, str] | None:
     """The exact (torch, torchaudio) versions this engine installs, if known.
 
@@ -376,8 +361,6 @@ def _spec_rocm_torch_args(spec: "SidecarSpec") -> Optional[list[str]]:
     index = _rocm_index_url()
     if index is None:
         return None
-    if spec.uses_rocm_index:
-        return _rocm_pin_args()
     versions = _spec_torch_versions(spec)
     if versions is None:
         return None
@@ -530,9 +513,11 @@ SPECS: dict[str, SidecarSpec] = {
         # Installed before the completion marker existed; its weights
         # marker already proves a finished install.
         requires_install_marker=False,
-        # Upstream routes torch/torchaudio to the cu128 index on Linux and
-        # Windows, which sees no AMD GPU — take the ROCm build on ROCm hosts.
-        uses_rocm_index=True,
+        # Upstream pins torch/torchaudio 2.8.* and routes them to the cu128
+        # index on Linux and Windows, which sees no AMD GPU. A ROCm host takes
+        # 2.8.0+rocm6.4 instead (#2371); the app's own 2.10 ROCm stack fails
+        # to resolve against that pin (#4760).
+        upstream_torch="2.8.0",
     ),
     # Pinned to the upstream commits current on 2026-09-10. Weights are not
     # fetched here: each engine downloads them into the shared HF cache on its
