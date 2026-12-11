@@ -743,6 +743,7 @@ async def replace_profile_audio(
     language: Optional[str] = Form(None),
     personality: Optional[str] = Form(None),
     description: Optional[str] = Form(None),
+    request: Request = None,
 ):
     """Replace a saved clone's reference clip in place (#2282).
 
@@ -769,6 +770,16 @@ async def replace_profile_audio(
             status_code=415,
             detail="Choose a supported audio file: WAV, MP3, M4A, FLAC, OGG, Opus, AAC, or WebM.",
         )
+    # FastAPI turns an empty multipart value into the Form(None) default, which
+    # COALESCE would read as "keep". A field the client sent empty is a clear.
+    sent = (await request.form()) if request is not None else {}
+
+    def _sent_empty(field: str, value: Optional[str]) -> Optional[str]:
+        return "" if value is None and field in sent else value
+
+    instruct = _sent_empty("instruct", instruct)
+    personality = _sent_empty("personality", personality)
+    description = _sent_empty("description", description)
     edits = _replacement_fields(name, instruct, language, personality, description)
     lock = _replace_locks.get(profile_id)
     if lock is None:

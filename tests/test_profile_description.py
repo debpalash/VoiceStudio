@@ -160,3 +160,17 @@ def test_demo_backfill_fills_an_empty_description(tmp_path, monkeypatch):
         ).fetchone()
     assert row["description"] == onboarding._DEMO_DESCRIPTION
     assert row["is_demo"] == 1
+
+
+def test_replacing_the_clip_with_an_empty_description_clears_it(client):
+    created = _create(client, description="old note", instruct="female")
+
+    replaced = client.put(
+        f"/profiles/{created['id']}/audio",
+        data={"description": "", "instruct": ""},
+        files={"ref_audio": ("new.wav", wav_bytes(8000), "audio/wav")},
+    )
+
+    assert replaced.status_code == 200, replaced.text
+    assert replaced.json()["description"] == ""
+    assert replaced.json()["instruct"] == ""
