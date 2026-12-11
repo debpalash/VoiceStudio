@@ -35,11 +35,11 @@ SUMS = f"""{ARM}  VoiceStudio-0.6.0-mac-arm64.dmg
 
 def test_cask_points_at_the_release_dmgs(tmp_path: Path) -> None:
     sums = tmp_path / "SHA256SUMS.txt"
-    sums.write_text(SUMS)
+    sums.write_text(SUMS, encoding="utf-8")
     target = tmp_path / "voicestudio.rb"
-    target.write_text(OLD)
+    target.write_text(OLD, encoding="utf-8")
     assert cask.main(["--tag", "v0.6.0", "--sums", str(sums), "--cask", str(target)]) == 0
-    text = target.read_text()
+    text = target.read_text(encoding="utf-8")
     assert 'version "0.6.0"' in text
     assert f'sha256 arm:   "{ARM}",\n         intel: "{X64}"' in text
     # Everything else is the tap's own wording.

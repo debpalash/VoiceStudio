@@ -21,9 +21,9 @@ def test_workflow_is_manual_private_and_distribution_scoped():
     assert "--publish never" in source
     assert "notarytool" not in source
     assert "Transporter" not in source
-    # Only the opt-in testflight job talks to App Store Connect.
+    # Only the opt-in upload and review-submission jobs talk to App Store Connect.
     for name, job in workflow["jobs"].items():
-        if name != "testflight":
+        if name not in {"testflight", "submit-for-review"}:
             assert "altool" not in yaml.dump(job), name
             assert "APP_STORE_CONNECT" not in yaml.dump(job), name
 
@@ -91,18 +91,21 @@ def test_installed_files_stay_readable_by_every_user():
 
 
 def test_published_releases_upload_to_every_store_test_track() -> None:
-    # Owner decision 2026-12-11: each published release reaches TestFlight (Mac and
-    # iPhone) and Play internal testing without a manual dispatch.
+    # Owner decisions 2026-12-11: each published release reaches the Mac and iPhone
+    # App Store and Google Play without a manual dispatch; Stable releases publish.
     release = (ROOT / ".github/workflows/electron-release.yml").read_text(encoding="utf-8")
-    step = release[release.index("- name: Upload the published release to App Store and Play test tracks"):]
+    step = release[release.index("- name: Publish the release to the App Store and Google Play"):]
     step = step[: step.index("\n      - name:", 1)]
     assert "inputs.rehearsal != true" in step and "steps.publish_release.outcome == 'success'" in step
     for command in (
         'gh workflow run mac-app-store.yml --ref main -f release_tag="$TAG" -f testflight=true',
-        'gh workflow run ios-testflight.yml --ref main -f release_tag="$TAG" -f audience=internal',
+        'gh workflow run ios-testflight.yml --ref main -f release_tag="$TAG" -f audience="$audience"',
         'gh workflow run android-play-internal.yml --ref main -f release_tag="$TAG"',
     ):
         assert command in step
+    # Stable submits for App Store review and uses Play production; betas stay on test tracks.
+    assert 'if [[ "$TAG" == *-beta.* ]]; then submit=false; track=internal; audience=internal; else submit=true; track=production; audience=external; fi' in step
+    assert step.count('-f submit_for_review="$submit"') == 2 and '-f track="$track"' in step
     # Each upload workflow builds the tag it is given, not main's tip.
     for name in ("mac-app-store.yml", "ios-testflight.yml", "android-play-internal.yml"):
         workflow = (ROOT / ".github/workflows" / name).read_text(encoding="utf-8")
@@ -110,3 +113,18 @@ def test_published_releases_upload_to_every_store_test_track() -> None:
         assert 'git checkout --detach "refs/tags/$RELEASE_TAG"' in workflow, name
         # Same shapes scripts/prepare_electron_release.py publishes (beta.0 included).
         assert r'^v[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$' in workflow, name
+
+
+def test_stable_releases_are_submitted_for_review_after_processing() -> None:
+    for name, bundle, platform in (("mac-app-store.yml", "sh.voicestudio.mac", "MAC_OS"),
+                                   ("ios-testflight.yml", "sh.voicestudio.mobile", "IOS")):
+        workflow = (ROOT / ".github/workflows" / name).read_text(encoding="utf-8")
+        assert "submit_for_review:" in workflow and "default: false" in workflow, name
+        job = workflow[workflow.index("  submit-for-review:"):]
+        assert "inputs.submit_for_review" in job and "github.ref == 'refs/heads/main'" in job, name
+        assert "environment: app-store-connect" in job and "runs-on: ubuntu-24.04" in job, name
+        assert f"--bundle-id {bundle} --platform {platform}" in job, name
+        assert 'trap \'rm -f "$ASC_KEY_PATH"\' EXIT' in job, name
+    android = (ROOT / ".github/workflows/android-play-internal.yml").read_text(encoding="utf-8")
+    assert "options: [internal, production]" in android and "default: internal" in android
+    assert "track: ${{ inputs.track || 'internal' }}" in android
