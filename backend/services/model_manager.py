@@ -901,6 +901,7 @@ async def run_on_gpu_pool_guarded(fn, *, what: str = "GPU job",
     # job's model-load heartbeats (#1367). A dict, not a nonlocal: the closure
     # runs on a pool thread while the waiter reads from the event loop.
     _ident_box: dict = {}
+    _job_token = object()
     _abandon_lock = threading.Lock()
     _abandon_state = {
         "requested": False,
@@ -926,6 +927,9 @@ async def run_on_gpu_pool_guarded(fn, *, what: str = "GPU job",
         # loop-safe way to touch an asyncio primitive from a pool thread.
         _ident_box["ident"] = threading.get_ident()
         _EXECUTION_CLOCK_PAUSES[threading.get_ident()] = [0.0, None]
+        # Job-scoped, not thread-scoped: a later job reusing this worker must
+        # never be blamed for this one's abandoned load (#4768).
+        _guarded_job_tls.token = _job_token
         try:
             loop.call_soon_threadsafe(started.set)
         except RuntimeError:
@@ -938,6 +942,7 @@ async def run_on_gpu_pool_guarded(fn, *, what: str = "GPU job",
             # must not vouch for some future job on the same thread.
             _MODEL_LOAD_ACTIVITY.pop(threading.get_ident(), None)
             _EXECUTION_CLOCK_PAUSES.pop(threading.get_ident(), None)
+            _guarded_job_tls.token = None
             with _abandon_lock:
                 _abandon_state["finished"] = True
                 abandoned = _abandon_state["requested"]
@@ -1094,7 +1099,7 @@ async def run_on_gpu_pool_guarded(fn, *, what: str = "GPU job",
         # (stale abandoned ones included), so its last frame is whichever
         # worker sorts last, not the job that just failed (#4768).
         _own_stack = _thread_stack_text(_job_ident)
-        _stuck_in_load = _mark_load_abandoned_if_owner(_job_ident)
+        _stuck_in_load = _mark_load_abandoned_if_owner(_job_token)
         _reset = getattr(ex, "reset", None)
         if callable(_reset):
             try:
@@ -1618,7 +1623,9 @@ _model_load_thread_lock = threading.RLock()
 #: the native call ends; marking that load abandoned lets every later caller
 #: fail at once with "restart the backend" instead of queueing behind it for a
 #: whole load budget and then being told to check its network.
-_load_lock_owner: "int | None" = None
+_load_lock_owner: "object | None" = None
+#: The guarded pool job running on this thread, if any; owner token for a load.
+_guarded_job_tls = threading.local()
 #: Makes "owner leaves" and "owner abandoned" one ordering, so a verdict
 #: published as the owner exits can never outlive it.
 _load_owner_lock = threading.Lock()
@@ -3317,18 +3324,18 @@ def _raise_if_load_abandoned() -> None:
         )
 
 
-def _mark_load_abandoned_if_owner(ident: "int | None") -> bool:
-    """Brand the in-flight cold load abandoned when ``ident`` owns it (#4768).
+def _mark_load_abandoned_if_owner(token: "object | None") -> bool:
+    """Brand the in-flight cold load abandoned when job ``token`` owns it (#4768).
 
     Called when a guarded pool job is given up on. If that job's thread is
     inside the load (the inline route), nothing will release the lock until
     the native call ends, so later loads must refuse at once rather than wait
     out their own budget behind it. Returns True when the load was marked.
     """
-    if ident is None:
+    if token is None:
         return False
     with _load_owner_lock:
-        if _load_lock_owner != ident:
+        if _load_lock_owner is not token:
             return False
         _load_abandoned.set()
         return True
@@ -3418,7 +3425,9 @@ def _load_model_exclusive(
     # verdict is stale and the backend needs no restart.
     with _load_owner_lock:
         _load_abandoned.clear()
-        _load_lock_owner = threading.get_ident()
+        # The guarded job's token when one runs here, else a fresh one no
+        # abandonment can match (a load nobody gave up on).
+        _load_lock_owner = getattr(_guarded_job_tls, "token", None) or object()
     try:
         if ticket is not None:
             ticket.loading.set()

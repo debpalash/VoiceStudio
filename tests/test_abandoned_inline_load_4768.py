@@ -107,6 +107,7 @@ def test_a_generate_abandoned_mid_load_makes_later_loads_fail_fast(mm, monkeypat
 
 def test_a_load_queued_behind_a_stuck_one_does_not_blame_the_network(mm, monkeypatch):
     loader, entered, release = _parked_loader()
+    gate = threading.Event()
     _isolate(mm, monkeypatch, loader, load_timeout=0.5)
     pool = ThreadPoolExecutor(max_workers=2, thread_name_prefix="test-load")
     monkeypatch.setattr(mm, "_get_gpu_pool", lambda: pool, raising=False)
@@ -119,6 +120,9 @@ def test_a_load_queued_behind_a_stuck_one_does_not_blame_the_network(mm, monkeyp
         holder.start()
         assert entered.wait(10)
         monkeypatch.setattr(mm, "_model_load_timeout", lambda: 0.5, raising=False)
+        # Keep the queued worker waiting past the outer timeout, so the verdict
+        # comes from that branch, not from the leaf's own lock deadline.
+        monkeypatch.setattr(mm, "_acquire_load_lock", lambda _d: gate.wait(30) and False, raising=False)
 
         err = _run(mm.get_model)
         assert isinstance(err, mm.ModelLoadAbandoned), err
@@ -126,6 +130,7 @@ def test_a_load_queued_behind_a_stuck_one_does_not_blame_the_network(mm, monkeyp
         assert "network" not in text and "connection" not in text, err
         assert "restart" in text, err
     finally:
+        gate.set()
         release.set()
         holder.join(timeout=30)
         pool.shutdown(wait=True, cancel_futures=True)
@@ -182,3 +187,20 @@ def test_the_preload_probe_checks_the_revision_and_cache_the_loader_uses(mm, mon
     assert seen["local_files_only"] is True
     assert seen["revision"] == "abc123"
     assert seen["cache_dir"] == str(tmp_path / "hub")
+
+
+def test_a_later_job_on_the_same_worker_is_not_blamed(mm, monkeypatch):
+    """Ownership is per job: a token that is not the owner's marks nothing."""
+    loader, entered, release = _parked_loader()
+    _isolate(mm, monkeypatch, loader, load_timeout=30.0)
+    holder = threading.Thread(
+        target=lambda: _run(mm.get_model), name=f"{mm._GPU_POOL_THREAD_PREFIX}8",
+    )
+    try:
+        holder.start()
+        assert entered.wait(10)
+        assert mm._mark_load_abandoned_if_owner(object()) is False
+        assert not mm._load_abandoned.is_set()
+    finally:
+        release.set()
+        holder.join(timeout=30)
