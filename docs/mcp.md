@@ -304,17 +304,32 @@ const headers = { 'Content-Type': 'application/json' };
 if (process.env.OMNIVOICE_API_KEY) {
   headers.Authorization = 'Bearer ' + process.env.OMNIVOICE_API_KEY;
 }
-const response = await fetch('http://127.0.0.1:3900/v1/audio/speech', {
-  method: 'POST', headers, redirect: 'error', signal: AbortSignal.timeout(90000),
-  body: JSON.stringify({
-    model: 'omnivoice', voice: '<your VoiceStudio voice id>',
-    input: text, response_format: 'wav'
-  })
-});
-if (!response.ok) throw new Error('VoiceStudio HTTP ' + response.status);
-const player = spawnSync('ffplay', ['-nodisp', '-autoexit', '-loglevel', 'error', '-i', 'pipe:0'],
-  { input: Buffer.from(await response.arrayBuffer()), timeout: 180000 });
-if (player.error || player.status !== 0) throw new Error('Check ffplay and audio output');
+// The speech API accepts at most 4096 characters per request.
+async function speak(chunk) {
+  const response = await fetch('http://127.0.0.1:3900/v1/audio/speech', {
+    method: 'POST', headers, redirect: 'error', signal: AbortSignal.timeout(90000),
+    body: JSON.stringify({
+      model: 'omnivoice', voice: '<your VoiceStudio voice id>',
+      input: chunk, response_format: 'wav'
+    })
+  });
+  if (!response.ok) throw new Error('VoiceStudio HTTP ' + response.status);
+  const player = spawnSync('ffplay', ['-nodisp', '-autoexit', '-loglevel', 'error', '-i', 'pipe:0'],
+    { input: Buffer.from(await response.arrayBuffer()), timeout: 180000 });
+  if (player.error || player.status !== 0) throw new Error('Check ffplay and audio output');
+}
+
+let remaining = text;
+while (remaining) {
+  let end = Math.min(remaining.length, 4096);
+  if (end < remaining.length) {
+    const space = remaining.lastIndexOf(' ', end);
+    if (space > 2048) end = space;
+    if (/[\uD800-\uDBFF]/.test(remaining[end - 1])) end--;
+  }
+  await speak(remaining.slice(0, end));
+  remaining = remaining.slice(end).trimStart();
+}
 ```
 
 Merge this entry into `~/.claude/settings.json`. Use the absolute path to your
