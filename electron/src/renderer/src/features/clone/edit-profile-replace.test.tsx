@@ -183,6 +183,7 @@ it('edits the description and saves it with the profile (#4701)', async () => {
 
   const field = screen.getByLabelText('clone.profile_description');
   expect(field).toHaveValue('old note');
+  expect(field).toHaveAttribute('maxlength', '2000');
   fireEvent.change(field, { target: { value: 'warm narrator, French' } });
   fireEvent.submit(screen.getByRole('button', { name: 'clone.save' }).closest('form')!);
 

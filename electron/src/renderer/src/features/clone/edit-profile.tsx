@@ -282,6 +282,7 @@ export function EditProfile({ profile, onDone }: { profile: Profile; onDone: () 
           <Textarea
             id={`${prefix}-${field}`}
             rows={3}
+            maxLength={field === 'description' ? 2000 : undefined}
             value={draft[field]}
             disabled={unavailable}
             className="resize-y"
