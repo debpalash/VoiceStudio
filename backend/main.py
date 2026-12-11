@@ -10,6 +10,17 @@ _backend_dir = os.path.dirname(os.path.abspath(__file__))
 if _backend_dir not in sys.path:
     sys.path.insert(0, _backend_dir)
 
+# ── Hub kernels off (#4686) ─────────────────────────────────────────────────
+# When the optional `kernels` package is present, Transformers swaps layers
+# such as GELU for kernels downloaded from the Hub at load time, built for the
+# load device only (the activation kernel is CUDA-only). The shared TTS model
+# legitimately moves to CPU (offload after generation, a failed restore under
+# low VRAM, the ASR offload) and every generate on CPU then failed with
+# NotImplementedError until a restart. Eager layers run on every device, and
+# this also stops the load from fetching and running kernel binaries from the
+# Hub. Set before Transformers is imported; user-overridable.
+os.environ.setdefault("USE_HUB_KERNELS", "0")
+
 from core.crash_diagnostics import enable_fault_handler, install_exit_forensics  # noqa: E402
 from core.app_config import PRODUCT_NAME  # noqa: E402
 # Arm native-crash tracebacks before model or GPU libraries can be imported.
