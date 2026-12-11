@@ -829,6 +829,35 @@ def test_spell_tag_skips_phoneme_lowering_but_preserves_outside_and_respelling(t
     assert unclosed == "[spell]read"
 
 
+def test_merge_unspeakable_preserves_phoneme_bracket_tags():
+    from services.chunked_tts import _SPEAKABLE_RE, _merge_unspeakable, split_text_into_chunks
+
+    # 1) Trailing unspeakable punctuation overflowing max_chars must borrow [B EY1 S] whole, not "S]".
+    trailing_text = ("word " * 158) + "[B EY1 S] ..."
+    chunks = split_text_into_chunks(trailing_text, max_chars=800)
+    assert any("[B EY1 S]" in c for c in chunks)
+    assert all(len(c) <= 800 for c in chunks)
+    assert all(c.count("[") == c.count("]") for c in chunks)
+    assert all(_SPEAKABLE_RE.search(c) for c in chunks)
+
+    # 2) Leading unspeakable punctuation overflowing max_chars keeps leading [B EY1 S] intact.
+    leading_text = "... [B EY1 S] " + ("word " * 158).strip()
+    lead_chunks = split_text_into_chunks(leading_text, max_chars=800)
+    assert "[B EY1 S]" in lead_chunks[0]
+    assert all(len(c) <= 800 for c in lead_chunks)
+    assert all(c.count("[") == c.count("]") for c in lead_chunks)
+    assert all(_SPEAKABLE_RE.search(c) for c in lead_chunks)
+
+    merged_lead = _merge_unspeakable(["...", "[B EY1 S] " + ("word " * 158).strip()], max_chars=800)
+    assert merged_lead[0] == "... [B EY1 S]"
+    assert all(c.count("[") == c.count("]") for c in merged_lead)
+
+    # 3) Single-tag chunk with no outer space folds cleanly without splitting inside [B EY1 S].
+    assert _merge_unspeakable(["[B EY1 S]", "..."], max_chars=10) == ["[B EY1 S] ..."]
+    assert _merge_unspeakable(["...", "[B EY1 S]"], max_chars=10) == ["... [B EY1 S]"]
+
+
+
 
 
 

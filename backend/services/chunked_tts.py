@@ -238,6 +238,49 @@ def split_text_into_chunks(text: str, max_chars: int = DEFAULT_MAX_CHUNK_CHARS) 
 _SPEAKABLE_RE = re.compile(r"[^\W_]", re.UNICODE)
 
 
+def _rpartition_outside_brackets(text: str, max_chars: int = 0) -> tuple[str, str, str]:
+    """Split ``text`` on the last whitespace outside any ``[...]`` tag."""
+    if "[" not in text:
+        return text.rpartition(" ")
+    spans = _bracket_tag_spans(text, max_tag_len=max_chars if max_chars > 0 else None)
+    if not spans:
+        return text.rpartition(" ")
+    pos = len(text) - 1
+    span_idx = len(spans) - 1
+    while pos >= 0:
+        while span_idx >= 0 and spans[span_idx][0] >= pos:
+            span_idx -= 1
+        if span_idx >= 0 and spans[span_idx][0] < pos < spans[span_idx][1]:
+            pos = spans[span_idx][0] - 1
+            continue
+        if text[pos].isspace():
+            return text[:pos].rstrip(), text[pos], text[pos + 1:].lstrip()
+        pos -= 1
+    return "", "", text
+
+
+def _partition_outside_brackets(text: str, max_chars: int = 0) -> tuple[str, str, str]:
+    """Split ``text`` on the first whitespace outside any ``[...]`` tag."""
+    if "[" not in text:
+        return text.partition(" ")
+    spans = _bracket_tag_spans(text, max_tag_len=max_chars if max_chars > 0 else None)
+    if not spans:
+        return text.partition(" ")
+    pos = 0
+    span_idx = 0
+    n = len(text)
+    while pos < n:
+        while span_idx < len(spans) and spans[span_idx][1] <= pos:
+            span_idx += 1
+        if span_idx < len(spans) and spans[span_idx][0] <= pos < spans[span_idx][1]:
+            pos = spans[span_idx][1]
+            continue
+        if text[pos].isspace():
+            return text[:pos].rstrip(), text[pos], text[pos + 1:].lstrip()
+        pos += 1
+    return text, "", ""
+
+
 def _merge_unspeakable(chunks: List[str], max_chars: int = 0) -> List[str]:
     """Fold chunks with nothing to say into their neighbour (#1330).
 
@@ -285,9 +328,9 @@ def _merge_unspeakable(chunks: List[str], max_chars: int = 0) -> List[str]:
         if max_chars <= 0 or len(merged) <= max_chars:
             out[-1] = merged
             continue
-        # Overflow: hand the previous chunk's last word to the fragment. The
-        # fragment then carries speech and stands on its own.
-        head, sep, last_word = out[-1].rpartition(" ")
+        # Overflow: hand the previous chunk's last word (outside any [...] tag)
+        # to the fragment so the fragment carries speech without splitting a tag.
+        head, sep, last_word = _rpartition_outside_brackets(out[-1], max_chars)
         # The borrowed word must itself carry speech, or the "fixed" chunk is
         # just as silent as the one being folded ("longer." + "." -> ". .").
         if sep and head and _SPEAKABLE_RE.search(last_word):
@@ -307,7 +350,7 @@ def _merge_unspeakable(chunks: List[str], max_chars: int = 0) -> List[str]:
             out.pop(0)
         else:
             # Same trade as above, mirrored: borrow the next chunk's first word.
-            first_word, sep, tail = out[1].partition(" ")
+            first_word, sep, tail = _partition_outside_brackets(out[1], max_chars)
             if sep and tail and _SPEAKABLE_RE.search(first_word):
                 out[0] = f"{out[0]} {first_word}"
                 out[1] = tail
