@@ -16,8 +16,10 @@ first verified production publication.
 Snap Store packaging runs through `.github/workflows/snap-store.yml`. Each
 `v*` tag builds the strict Snap and uploads it to the Store's `candidate`
 channel using `SNAPCRAFT_STORE_CREDENTIALS` from the `snap-store` environment.
-Stable is never automatic: after the runbook checks, the repository owner
-dispatches the workflow with `promote_revision`. Follow the
+Every Stable release also dispatches it from `main` with `release_tag` and
+`stable`, which builds that tag and releases its revision to `candidate` and
+`stable` (owner decision 2026-12-11; see Store uploads). The repository owner can still release any revision to
+`stable` with `promote_revision`. Follow the
 [`Snap Store runbook`](store-publishing/snap-store.md) for confinement checks,
 candidate verification, evidence and rollback. Do not add a Snap to the
 maintained-channel table below until its stable listing is independently
@@ -34,14 +36,31 @@ Mac App Store preparation uses the manual, private `mac-app-store.yml` workflow
 and the [`Mac App Store runbook`](../store/mac-app-store.md). The workflow cannot
 build while the bundled-runtime compliance gate is unresolved. It uploads the
 Apple silicon package to TestFlight only when run from `main` with `testflight`
-ticked; listing, review submission and publication stay manual owner actions.
-After every published release (Stable or Beta) the release job dispatches
-`mac-app-store.yml`, `ios-testflight.yml` and `android-play-internal.yml` from
-`main` with the release tag (owner decision 2026-12-11). It does not wait for
-them: a build reaches TestFlight or Play internal testing only when its run
-succeeds, so check all three runs when verifying a release. Nothing is submitted
-for review or released to customers. Play uploads also need the `google-play`
-environment credentials. MAS packages use App Store updates; direct macOS packages
+ticked.
+
+### Store uploads
+
+After every published release the release job dispatches `mac-app-store.yml`,
+`ios-testflight.yml` and `android-play-internal.yml` from `main` with the release
+tag (owner decisions 2026-12-11):
+
+- **Stable** (`vX.Y.Z`): the Mac and iPhone builds go to TestFlight, then each
+  workflow's `submit-for-review` job waits for Apple's processing (up to five
+  hours), reuses the editable App Store version or creates `X.Y.Z`, writes What's
+  New from this version's `CHANGELOG.md` Highlights, attaches the build and
+  submits it for App Store review (`scripts/app_store_submit.py`). Apple releases
+  it automatically once approved. Android uploads to the Play **production** track,
+  which Google reviews before it goes live.
+- **Snap Store**: a Stable release builds the Snap from its tag and releases it
+  to `candidate` and `stable`; a tag that is no longer the newest moves neither.
+- **Beta** (`vX.Y.Z-beta.N`): TestFlight and Play internal testing only; no Snap.
+
+The release job does not wait for these runs, so check each of them when verifying a
+release. A submission stops, with the reason in the log, when Apple rejects the
+build during processing or another version of that app is already waiting for or
+in review. The App Store listings (screenshots, privacy, age rating, review
+contact) must already be complete; the job changes only the version, What's New
+and build. Play uploads use the `mobile-release` environment credentials. MAS packages use App Store updates; direct macOS packages
 keep the existing application updater and Developer ID notarization path.
 
 ## Credentials
@@ -66,13 +85,13 @@ Electron publication uses these GitHub Actions secrets:
   Windows Authenticode signing. The macOS certificate cannot sign Windows apps.
 - `APP_STORE_CONNECT_KEY_ID`, `APP_STORE_CONNECT_ISSUER_ID` and
   `APP_STORE_CONNECT_API_KEY` in the `app-store-connect` environment for the
-  iOS TestFlight upload ([`mobile.md`](mobile.md#testflight-maintainers)).
-  TestFlight is not a release channel.
+  iOS TestFlight upload and App Store review submission
+  ([`mobile.md`](mobile.md#testflight-maintainers)).
 - `ANDROID_UPLOAD_KEYSTORE`, `ANDROID_UPLOAD_KEYSTORE_PASSWORD`,
   `ANDROID_UPLOAD_KEY_ALIAS`, `ANDROID_UPLOAD_KEY_PASSWORD` and
-  `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` in the `google-play` environment for the
-  Play internal testing upload ([`mobile.md`](mobile.md#play-internal-testing-maintainers)).
-  Play internal testing is not a release channel either.
+  `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` in the `mobile-release` environment for the
+  Play upload ([`mobile.md`](mobile.md#play-internal-testing-maintainers)), which
+  publishes Stable releases to production (see Store uploads above).
 - The repository `GITHUB_TOKEN` for draft creation and asset uploads.
 - `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` for the Docker Hub mirror.
 - No analytics secret is needed: the destination is the public Supermetry site

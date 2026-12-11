@@ -58,11 +58,13 @@ import {
 import { execFile } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import {
+  chmod,
   cp,
   lstat,
   mkdir,
   readFile,
   readdir,
+  realpath,
   rm,
   rmdir,
   stat,
@@ -180,6 +182,61 @@ export const LEGACY_CUDA_ARGS = [
 /** Why the last legacy-CUDA install fell back to CPU; read by the backend's GPU report. */
 export const LEGACY_CUDA_FALLBACK_MARKER = '.runtime-torch-fallback';
 export const LEGACY_CUDA_PROBE_PREFIX = 'VOICESTUDIO_LEGACY_CUDA_PROBE=';
+/** Probe verdict when the NVIDIA driver library is installed but not on the loader path (#4765). */
+const LIBCUDA_NOT_FOUND_LEAD = 'the NVIDIA driver library libcuda.so.1 is not on the library search path';
+export const LIBCUDA_NOT_FOUND = `${LIBCUDA_NOT_FOUND_LEAD} (on NixOS it is in /run/opengl-driver/lib)`;
+
+/**
+ * Beside the fallback marker: opaque fingerprints of each libcuda.so.1 on
+ * LD_LIBRARY_PATH when it failed to load. Hashes, never paths, so no home
+ * folder is written to disk.
+ */
+export const LIBCUDA_FALLBACK_SEEN = '.runtime-torch-fallback-libcuda';
+
+/**
+ * One fingerprint per libcuda.so.1 on LD_LIBRARY_PATH: its resolved file, size
+ * and modification time. A driver update or a replaced library changes it (on
+ * NixOS /run/opengl-driver points at a new store path), so it reads as new.
+ */
+async function libcudaFingerprints(env: NodeJS.ProcessEnv): Promise<string[]> {
+  const found: string[] = [];
+  for (const dir of (env.LD_LIBRARY_PATH ?? '').split(':').filter(Boolean)) {
+    const file = join(dir, 'libcuda.so.1');
+    const info = await stat(file).catch(() => null);
+    if (!info?.isFile()) continue;
+    const target = await realpath(file).catch(() => file);
+    found.push(
+      createHash('sha256')
+        .update(`${target}\0${info.size}\0${info.mtimeMs}`)
+        .digest('hex')
+        .slice(0, 16),
+    );
+  }
+  return found;
+}
+
+/**
+ * True when the last setup fell back to CPU only because libcuda.so.1 could not
+ * be loaded, and LD_LIBRARY_PATH now offers a copy setup did not already try
+ * (#4765): a new folder, or a replaced or updated library. The runtime is then not ready, so setup reinstalls the
+ * CUDA 12.6 build in the existing environment. A copy that was present and still
+ * failed to load is remembered, so the same failure never forces another repair
+ * and the CPU runtime stays usable.
+ */
+export async function libcudaFallbackResolved(
+  project: string,
+  env: NodeJS.ProcessEnv = process.env,
+  platform: NodeJS.Platform = process.platform,
+): Promise<boolean> {
+  if (platform !== 'linux') return false;
+  const reason = await readFile(join(project, LEGACY_CUDA_FALLBACK_MARKER), 'utf8').catch(() => '');
+  if (!reason.startsWith(LIBCUDA_NOT_FOUND_LEAD)) return false;
+  const seen = await readFile(join(project, LIBCUDA_FALLBACK_SEEN), 'utf8').then(
+    (text) => new Set(text.split('\n').filter(Boolean)),
+    () => new Set<string>(),
+  );
+  return (await libcudaFingerprints(env)).some((print) => !seen.has(print));
+}
 /**
  * Confirms the freshly installed cu126 torch can drive the card. Mirrors
  * backend/core/device_caps.py::cuda_build_covers (tests keep them equal) and never
@@ -212,6 +269,13 @@ export const LEGACY_CUDA_PROBE = [
   "        r = {'ok': False, 'reason': 'the installed PyTorch has no CUDA support'}",
   '    elif not torch.cuda.is_available():',
   "        r = {'ok': False, 'reason': 'torch.cuda.is_available() is False (driver too old or no usable device)'}",
+  // A driver the loader cannot find is not an old driver (#4765): NixOS keeps
+  // libcuda.so.1 in /run/opengl-driver/lib, off the default search path.
+  "        if __import__('sys').platform.startswith('linux'):",
+  '            try:',
+  "                __import__('ctypes').CDLL('libcuda.so.1')",
+  '            except OSError:',
+  "                r = {'ok': False, 'reason': " + JSON.stringify(LIBCUDA_NOT_FOUND) + '}',
   '    else:',
   '        arch = list(torch.cuda.get_arch_list())',
   '        bad = []',
@@ -1008,6 +1072,7 @@ export function outdatedSystemLibraryError(
 export async function runtimeReady(bundle: string, project: string): Promise<boolean> {
   await primeTorchVariantProbe();
   if (await runtimeIncomplete(project)) return false;
+  if (await libcudaFallbackResolved(project)) return false;
   try {
     return (
       (await stat(runtimePython(project))).isFile() &&
@@ -1033,6 +1098,8 @@ export async function runtimeReady(bundle: string, project: string): Promise<boo
 export async function runtimeCompatible(bundle: string, project: string): Promise<boolean> {
   await primeTorchVariantProbe();
   if (await runtimeIncomplete(project)) return false;
+  // Both readiness paths must drop a CPU fallback that can now reach CUDA (#4765).
+  if (await libcudaFallbackResolved(project)) return false;
   try {
     const [python, config, bundledProject, installedProject, bundledLock, installedLock, marker] =
       await Promise.all([
@@ -1093,6 +1160,21 @@ export interface StageOptions {
   retry?: RenameRetryOptions;
 }
 
+/**
+ * Give the owner write access to everything under `path` (#4764). A read-only
+ * bundle (the Nix store is 0444/0555) copies across with its modes, leaving a
+ * staged project nothing can rewrite (the mirror's uv.lock) or delete (later
+ * swaps). Symlinks are left alone; a missing path is a no-op.
+ */
+export async function makeOwnerWritable(path: string): Promise<void> {
+  const info = await lstat(path).catch(() => null);
+  if (!info || info.isSymbolicLink()) return;
+  const wanted = info.mode | (info.isDirectory() ? 0o700 : 0o200);
+  if (wanted !== info.mode) await chmod(path, wanted & 0o7777);
+  if (!info.isDirectory()) return;
+  for (const entry of await readdir(path)) await makeOwnerWritable(join(path, entry));
+}
+
 /** Mirror `source` onto `target` file by file, for a folder Windows will not rename
  *  (a scanner, OneDrive or a lingering backend holds a handle inside it, #3010, #2669).
  *  Files can be overwritten where a folder rename cannot; files the new bundle no
@@ -1139,8 +1221,14 @@ export async function stageRuntimeSources(
   { fs = { cp, rm }, retry = DIRECTORY_RENAME }: StageOptions = {},
 ): Promise<void> {
   const persist = <T>(action: () => Promise<T>) => retryTransient(action, retry);
+  // Leftovers staged from a read-only bundle by an older version cannot be
+  // unlinked until their folders are writable again (#4764).
+  const remove = async (path: string) => {
+    await makeOwnerWritable(path).catch(() => {});
+    await fs.rm(path, { recursive: true, force: true });
+  };
   const discard = (path: string) =>
-    persist(() => fs.rm(path, { recursive: true, force: true })).then(
+    persist(() => remove(path)).then(
       () => true,
       (error: unknown) => {
         if (!isLocked(error)) throw error;
@@ -1164,6 +1252,10 @@ export async function stageRuntimeSources(
           filter: (source) => !source.split(/[\\/]/).includes('__pycache__'),
         }),
       );
+      await makeOwnerWritable(pending);
+      // An older stage may have left the live copy read-only; the in-place
+      // fallback has to overwrite it, and the next swap has to remove it.
+      await makeOwnerWritable(target).catch(() => {});
       let swapped = false;
       // A locked `.previous-*` cannot receive the old folder: update in place instead.
       if (await discard(previous)) {
@@ -1195,8 +1287,8 @@ export async function stageRuntimeSources(
       }
       throw error;
     } finally {
-      await fs.rm(pending, { recursive: true, force: true }).catch(() => {});
-      await fs.rm(previous, { recursive: true, force: true }).catch(() => {});
+      await remove(pending).catch(() => {});
+      await remove(previous).catch(() => {});
     }
   }
 }
@@ -1970,6 +2062,7 @@ export async function installRuntime(
   let legacyFallback = '';
   // A stale reason from an earlier cu126 attempt must not outlive a switch to any other variant.
   await rm(join(project, LEGACY_CUDA_FALLBACK_MARKER), { force: true });
+  await rm(join(project, LIBCUDA_FALLBACK_SEEN), { force: true });
   if (legacyCuda) {
     try {
       await retryDownload(() =>
@@ -2032,6 +2125,10 @@ export async function installRuntime(
       );
       signal.throwIfAborted();
       await writeFile(join(project, LEGACY_CUDA_FALLBACK_MARKER), legacyFallback);
+      await writeFile(
+        join(project, LIBCUDA_FALLBACK_SEEN),
+        (await libcudaFingerprints({ ...process.env, ...env })).join('\n'),
+      );
     }
   }
   if (windowsRocm) {
