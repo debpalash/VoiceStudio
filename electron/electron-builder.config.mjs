@@ -265,6 +265,9 @@ export default {
       NSMicrophoneUsageDescription: readFileSync(resolve(here, 'build/Info.plist'), 'utf8')
         .match(/<key>NSMicrophoneUsageDescription<\/key>\s*<string>([^<]+)<\/string>/)[1]
         .replaceAll('__APP_PRODUCT_NAME__', PRODUCT_NAME),
+      NSAudioCaptureUsageDescription: readFileSync(resolve(here, 'build/Info.plist'), 'utf8')
+        .match(/<key>NSAudioCaptureUsageDescription<\/key>\s*<string>([^<]+)<\/string>/)[1]
+        .replaceAll('__APP_PRODUCT_NAME__', PRODUCT_NAME),
     },
     // The CLI matrix selects one architecture per runner and updater feed.
     target: isMacAppStore ? ['mas'] : ['dmg', 'zip'],

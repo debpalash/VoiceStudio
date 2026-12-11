@@ -1,32 +1,81 @@
 /**
  * Microphone capture helpers behind `useRecording`: device enumeration, the
  * getUserMedia constraint builder, a MediaRecorder container fallback list,
- * an RMS input-level monitor, and the getUserMedia error → i18n key mapping.
+ * an RMS input-level monitor, and the getUserMedia error → i18n key mapping,
+ * plus system-audio (loopback) capture for voice-clone references (#4707).
  */
+import { getBridge } from '@/components/bridge';
 
 export type ChannelMode = 'auto' | 'mono' | 'stereo';
 export type CaptureSource = 'microphone' | 'system';
 
-export function supportsSystemAudioCapture(): boolean {
+/**
+ * `supported`, or why system audio is not (#4707): `linux` (no loopback;
+ * route the default input to a monitor source), `macos_version` (needs macOS
+ * 14.2+), or `unavailable` (no display-audio capture here).
+ */
+export type SystemAudioSupport = 'supported' | 'linux' | 'macos_version' | 'unavailable';
+
+/** Asks the desktop shell; a plain browser tab can still share audio through its own picker. */
+export async function loadSystemAudioSupport(): Promise<SystemAudioSupport> {
+  const bridge = getBridge();
+  if (bridge) {
+    try {
+      return (await bridge.recording?.systemAudioSupport()) ?? 'unavailable';
+    } catch {
+      return 'unavailable';
+    }
+  }
   const mediaDevices = typeof navigator === 'undefined' ? undefined : navigator.mediaDevices;
-  return Boolean(mediaDevices && typeof mediaDevices.getDisplayMedia === 'function');
+  return typeof mediaDevices?.getDisplayMedia === 'function' ? 'supported' : 'unavailable';
+}
+
+/** The i18n key that explains an unavailable system-audio choice. */
+export function systemAudioUnavailableKey(support: SystemAudioSupport): string | null {
+  switch (support) {
+    case 'supported':
+      return null;
+    case 'linux':
+      return 'recording.system_audio_linux';
+    case 'macos_version':
+      return 'recording.system_audio_macos_version';
+    default:
+      return 'recording.system_audio_unsupported';
+  }
 }
 
 /**
  * Acquire a pure-audio MediaStream of currently playing system/media audio via
- * `getDisplayMedia({ video: true, audio: true })`. Chromium and Electron
- * require requesting video alongside display audio, so any returned video
- * tracks are stopped and removed immediately before returning.
+ * `getDisplayMedia`. The desktop shell keeps display capture closed until this
+ * arms it for one request. Chromium and Electron require requesting video
+ * alongside display audio, so any returned video tracks are stopped and
+ * removed immediately before returning. `isCurrent` lets a caller that went
+ * away while arming skip the capture request entirely.
  */
-export async function acquireSystemAudioStream(): Promise<MediaStream> {
-  if (!supportsSystemAudioCapture()) {
+export async function acquireSystemAudioStream(
+  isCurrent: () => boolean = () => true,
+): Promise<MediaStream> {
+  const mediaDevices = typeof navigator === 'undefined' ? undefined : navigator.mediaDevices;
+  if (!mediaDevices || typeof mediaDevices.getDisplayMedia !== 'function') {
     const err = new Error('System audio capture is not supported.');
     err.name = 'NotSupportedError';
     throw err;
   }
-  const stream = await navigator.mediaDevices.getDisplayMedia({
+  const recording = getBridge()?.recording;
+  if (recording && !(await recording.armSystemAudio())) {
+    const err = new Error('System audio capture is not supported.');
+    err.name = 'NotSupportedError';
+    throw err;
+  }
+  if (!isCurrent()) {
+    const err = new Error('The recording was cancelled.');
+    err.name = 'AbortError';
+    throw err;
+  }
+  const stream = await mediaDevices.getDisplayMedia({
     video: true,
-    audio: true,
+    // Raw like the microphone (#4728): call-style processing muffles a reference.
+    audio: { ...RAW_CAPTURE },
   });
   for (const track of stream.getVideoTracks()) {
     track.stop();

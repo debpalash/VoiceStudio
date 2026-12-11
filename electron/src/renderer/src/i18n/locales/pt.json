@@ -3181,7 +3181,9 @@
     "system_audio_denied": "A captura de áudio do sistema foi negada ou cancelada. Verifique as permissões de captura de tela ou áudio e tente novamente.",
     "system_audio_unavailable": "Nenhuma faixa de áudio do sistema foi capturada. Verifique se o compartilhamento de áudio está ativado e se há mídia em reprodução.",
     "system_audio_unsupported": "A captura de áudio do sistema não é suportada neste ambiente.",
-    "system_audio_error": "Não foi possível capturar o áudio do sistema. Verifique as permissões de captura e tente novamente, ou mude para o microfone."
+    "system_audio_error": "Não foi possível capturar o áudio do sistema. Verifique as permissões de captura e tente novamente, ou mude para o microfone.",
+    "system_audio_linux": "O áudio do sistema não está disponível no Linux. Para gravá-lo, defina a fonte \"Monitor of …\" como entrada padrão do sistema (por exemplo, no PulseAudio Volume Control) e escolha Padrão do sistema como dispositivo de entrada.",
+    "system_audio_macos_version": "O áudio do sistema requer macOS 14.2 ou posterior."
   },
   "tts_errors": {
     "profile_language_rejected": "Automático usa o idioma do perfil de voz ({{language}}), não suportado por este motor. Altere o idioma do perfil, escolha um idioma compatível ou mude de motor.",

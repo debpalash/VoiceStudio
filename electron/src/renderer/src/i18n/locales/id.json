@@ -3179,7 +3179,9 @@
     "system_audio_denied": "Perekaman audio sistem ditolak atau dibatalkan. Periksa izin perekaman layar atau audio lalu coba lagi.",
     "system_audio_unavailable": "Tidak ada trek audio sistem yang terekam. Pastikan berbagi audio aktif dan media sedang diputar.",
     "system_audio_unsupported": "Perekaman audio sistem tidak didukung di lingkungan ini.",
-    "system_audio_error": "Tidak dapat merekam audio sistem. Periksa izin perekaman lalu coba lagi, atau beralih ke mikrofon."
+    "system_audio_error": "Tidak dapat merekam audio sistem. Periksa izin perekaman lalu coba lagi, atau beralih ke mikrofon.",
+    "system_audio_linux": "Audio sistem tidak tersedia di Linux. Untuk merekamnya, jadikan sumber \"Monitor of …\" sebagai input bawaan sistem (misalnya di PulseAudio Volume Control), lalu pilih Bawaan sistem sebagai perangkat input.",
+    "system_audio_macos_version": "Audio sistem memerlukan macOS 14.2 atau yang lebih baru."
   },
   "tts_errors": {
     "profile_language_rejected": "Otomatis menggunakan bahasa profil suara ({{language}}), yang tidak didukung mesin ini. Ubah bahasa profil, pilih bahasa yang didukung, atau ganti mesin.",

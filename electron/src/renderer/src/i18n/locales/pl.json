@@ -3207,7 +3207,9 @@
     "system_audio_denied": "Przechwytywanie dźwięku systemowego zostało odrzucone lub anulowane. Sprawdź uprawnienia przechwytywania ekranu lub dźwięku i spróbuj ponownie.",
     "system_audio_unavailable": "Nie przechwycono ścieżki dźwięku systemowego. Upewnij się, że udostępnianie dźwięku jest włączone i odtwarzane są multimedia.",
     "system_audio_unsupported": "Przechwytywanie dźwięku systemowego nie jest obsługiwane w tym środowisku.",
-    "system_audio_error": "Nie udało się przechwycić dźwięku systemowego. Sprawdź uprawnienia przechwytywania i spróbuj ponownie lub przełącz się na mikrofon."
+    "system_audio_error": "Nie udało się przechwycić dźwięku systemowego. Sprawdź uprawnienia przechwytywania i spróbuj ponownie lub przełącz się na mikrofon.",
+    "system_audio_linux": "Dźwięk systemowy nie jest dostępny w systemie Linux. Aby go nagrać, ustaw źródło „Monitor of …” jako domyślne wejście systemu (na przykład w PulseAudio Volume Control), a następnie wybierz Domyślne systemowe jako urządzenie wejściowe.",
+    "system_audio_macos_version": "Dźwięk systemowy wymaga systemu macOS 14.2 lub nowszego."
   },
   "tts_errors": {
     "profile_language_rejected": "Tryb automatyczny używa języka profilu głosu ({{language}}), którego ten silnik nie obsługuje. Zmień język profilu, wybierz obsługiwany język lub zmień silnik.",

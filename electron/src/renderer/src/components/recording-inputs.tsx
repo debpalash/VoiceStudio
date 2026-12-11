@@ -9,29 +9,37 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import type { UseRecording } from '@/hooks/use-recording';
-import { pickableInputs } from '@/lib/audio/recorder';
+import { pickableInputs, systemAudioUnavailableKey } from '@/lib/audio/recorder';
 const DEFAULT_INPUT = '__default__';
 export function RecordingInputs({
   rec,
   disabled = false,
-  allowSystemAudio = true,
+  allowSystemAudio = false,
 }: {
   rec: UseRecording;
   disabled?: boolean;
+  /** Offer system audio as a source (voice-clone references only, #4707). */
   allowSystemAudio?: boolean;
 }) {
   const { t } = useTranslation();
   const busy = disabled || rec.isStarting || rec.isRecording;
   const sourceId = useId();
+  const sourceHintId = useId();
   const deviceId = useId();
   const channelsId = useId();
-  const showSourceSelector = allowSystemAudio && rec.systemAudioSupported;
-  const captureSource = allowSystemAudio ? (rec.captureSource ?? 'microphone') : 'microphone';
+  const captureSource = allowSystemAudio ? rec.captureSource : 'microphone';
   const isSystemAudio = captureSource === 'system';
+  // Shown everywhere it is offered; disabled with the reason where unsupported.
+  const unavailableKey = systemAudioUnavailableKey(rec.systemAudio);
+  const sourceHint = isSystemAudio
+    ? t('recording.system_audio_hint')
+    : unavailableKey
+      ? t(unavailableKey)
+      : null;
 
   const sourceItems = [
     { value: 'microphone', label: t('recording.source_microphone') },
-    { value: 'system', label: t('recording.source_system') },
+    { value: 'system', label: t('recording.source_system'), disabled: !!unavailableKey },
   ];
   const inputItems = [
     { value: DEFAULT_INPUT, label: t('recording.default_input') },
@@ -47,7 +55,7 @@ export function RecordingInputs({
 
   return (
     <div className="flex flex-col gap-3">
-      {showSourceSelector ? (
+      {allowSystemAudio ? (
         <div className="flex min-w-0 flex-col gap-1.5">
           <Label
             htmlFor={sourceId}
@@ -59,30 +67,39 @@ export function RecordingInputs({
             items={sourceItems}
             value={captureSource}
             onValueChange={(value) => {
-              if (!busy && (value === 'microphone' || value === 'system')) {
-                rec.setCaptureSource(value);
-              }
+              if (busy || (value !== 'microphone' && value !== 'system')) return;
+              if (value === 'system' && unavailableKey) return;
+              rec.setCaptureSource(value);
             }}
             disabled={busy}
           >
-            <SelectTrigger id={sourceId} className="w-full" size="sm">
+            <SelectTrigger
+              id={sourceId}
+              className="w-full"
+              size="sm"
+              aria-describedby={sourceHint ? sourceHintId : undefined}
+            >
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
               {sourceItems.map((item) => (
-                <SelectItem key={item.value} value={item.value}>
+                <SelectItem key={item.value} value={item.value} disabled={item.disabled}>
                   {item.label}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
+          {sourceHint ? (
+            <p
+              id={sourceHintId}
+              className="text-[length:var(--text-caption)] text-muted-foreground"
+            >
+              {sourceHint}
+            </p>
+          ) : null}
         </div>
       ) : null}
-      {isSystemAudio ? (
-        <p className="text-[length:var(--text-caption)] text-muted-foreground">
-          {t('recording.system_audio_hint')}
-        </p>
-      ) : (
+      {isSystemAudio ? null : (
         <div className="grid grid-cols-[minmax(0,2fr)_minmax(0,1fr)] gap-3 max-sm:grid-cols-1">
           <div className="flex min-w-0 flex-col gap-1.5">
             <Label

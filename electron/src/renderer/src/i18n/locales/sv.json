@@ -3179,7 +3179,9 @@
     "system_audio_denied": "Inspelning av systemljud nekades eller avbröts. Kontrollera behörigheter för skärm- eller ljudinspelning och försök igen.",
     "system_audio_unavailable": "Inget systemljudspår fångades. Kontrollera att ljuddelning är aktiverat och att media spelas upp.",
     "system_audio_unsupported": "Inspelning av systemljud stöds inte i den här miljön.",
-    "system_audio_error": "Det gick inte att spela in systemljud. Kontrollera dina inspelningsbehörigheter och försök igen, eller byt till mikrofon."
+    "system_audio_error": "Det gick inte att spela in systemljud. Kontrollera dina inspelningsbehörigheter och försök igen, eller byt till mikrofon.",
+    "system_audio_linux": "Systemljud är inte tillgängligt på Linux. För att spela in det gör du källan \"Monitor of …\" till systemets standardingång (till exempel i PulseAudio Volume Control) och väljer sedan Systemstandard som indataenhet.",
+    "system_audio_macos_version": "Systemljud kräver macOS 14.2 eller senare."
   },
   "tts_errors": {
     "profile_language_rejected": "Auto använder röstprofilens språk ({{language}}), som denna motor inte stöder. Ändra profilens språk, välj ett språk som stöds eller byt motor.",

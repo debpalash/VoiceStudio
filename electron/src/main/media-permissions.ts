@@ -1,4 +1,5 @@
 import type { DesktopCapturerSource, Session } from 'electron';
+import { systemAudioGate, type SystemAudioGate } from './system-audio';
 import { isTrustedRenderer } from './trusted-renderer';
 
 const TRUSTED_RENDERER_PERMISSIONS = new Set([
@@ -18,8 +19,15 @@ export function allowsRendererPermission(
   mediaTypes: readonly string[] | undefined,
   devOrigin?: string,
   isMainFrame = true,
+  systemAudioArmed = false,
 ): boolean {
   if (!isMainFrame || !isTrustedRenderer(requestingUrl, devOrigin)) return false;
+  // A system-audio recording the user just started (#4707): Chromium asks for
+  // display capture, which names no device type. Only an armed request passes;
+  // a camera (`video`) request stays denied even then.
+  if (systemAudioArmed && (permission === 'media' || permission === 'display-capture')) {
+    return !(mediaTypes ?? []).includes('video');
+  }
   if (permission !== 'media') return TRUSTED_RENDERER_PERMISSIONS.has(permission);
   // Allow only a non-empty set of known-audio types. Chromium reports
   // `undefined` or `unknown` when it cannot name the request, and treating
@@ -31,9 +39,9 @@ export function allowsRendererPermission(
 }
 
 /**
- * System-audio capture uses `getDisplayMedia({ video: true, audio: true })`
+ * System-audio capture uses `getDisplayMedia({ video: true, audio: ... })`
  * with loopback audio; the renderer immediately drops the video track. Only
- * the trusted main frame asking for audio may use it.
+ * the trusted main frame asking for audio may use it, and only once per arm.
  */
 export function allowsDisplayAudioCapture(
   requestingUrl: string,
@@ -48,7 +56,8 @@ type GetScreenSources = () => Promise<DesktopCapturerSource[]>;
 
 const defaultGetScreenSources: GetScreenSources = async () => {
   const { desktopCapturer } = await import('electron');
-  return desktopCapturer.getSources({ types: ['screen'] });
+  // No thumbnails: the screen source only carries the loopback audio.
+  return desktopCapturer.getSources({ types: ['screen'], thumbnailSize: { width: 0, height: 0 } });
 };
 
 /**
@@ -56,12 +65,13 @@ const defaultGetScreenSources: GetScreenSources = async () => {
  * VoiceStudio grants its trusted renderer audio capture and the small set of
  * browser permissions its existing controls use; every foreign origin, camera
  * request, and media request whose type Chromium does not name as audio
- * remains denied.
+ * remains denied, except the one display capture a system-audio recording arms.
  */
 export function installRendererPermissions(
   session: Session,
   devOrigin?: string,
   getScreenSources: GetScreenSources = defaultGetScreenSources,
+  gate: SystemAudioGate = systemAudioGate,
 ): void {
   session.setPermissionCheckHandler(
     (webContents, permission, requestingOrigin, details) =>
@@ -71,6 +81,7 @@ export function installRendererPermissions(
         details.mediaType ? [details.mediaType] : undefined,
         devOrigin,
         details.isMainFrame,
+        gate.isArmed(),
       ),
   );
   session.setPermissionRequestHandler((webContents, permission, callback, details) => {
@@ -82,14 +93,18 @@ export function installRendererPermissions(
         request.mediaTypes,
         devOrigin,
         details.isMainFrame,
+        gate.isArmed(),
       ),
     );
   });
   if (typeof session.setDisplayMediaRequestHandler === 'function') {
     session.setDisplayMediaRequestHandler((request, callback) => {
       const requestingUrl = request.frame?.url || request.securityOrigin || '';
-      const isMainFrame = request.frame ? request.frame.parent === null : true;
-      if (!allowsDisplayAudioCapture(requestingUrl, request.audioRequested, devOrigin, isMainFrame)) {
+      const isMainFrame = !!request.frame && !request.frame.parent;
+      if (
+        !allowsDisplayAudioCapture(requestingUrl, request.audioRequested, devOrigin, isMainFrame) ||
+        !gate.consume()
+      ) {
         callback({});
         return;
       }
@@ -103,7 +118,10 @@ export function installRendererPermissions(
           callback({ video: source, audio: 'loopback' });
         })
         .catch((err) => {
-          console.warn('[media-permissions] failed to resolve screen source for loopback audio', err);
+          console.warn(
+            '[media-permissions] failed to resolve screen source for loopback audio',
+            err instanceof Error ? err.name : 'unknown error',
+          );
           callback({});
         });
     });

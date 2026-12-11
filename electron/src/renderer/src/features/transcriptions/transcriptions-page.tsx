@@ -520,7 +520,7 @@ export function TranscriptionsPage() {
                 {t('recording.input_device')}
               </summary>
               <div className="mt-3 max-w-xl">
-                <RecordingInputs rec={recording} disabled={busy || liveBusy} allowSystemAudio={false} />
+                <RecordingInputs rec={recording} disabled={busy || liveBusy} />
               </div>
             </details>
           </div>

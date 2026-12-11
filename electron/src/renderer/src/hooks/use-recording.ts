@@ -10,15 +10,16 @@ import {
   extensionForMime,
   listAudioInputs,
   startInputLevelMonitor,
+  loadSystemAudioSupport,
   startSupportedMediaRecorder,
-  supportsSystemAudioCapture,
   type CaptureSource,
   type ChannelMode,
+  type SystemAudioSupport,
 } from '@/lib/audio/recorder';
 import { tr } from '@/lib/i18n-text';
 import { beginAppActivity } from '@/lib/app-activity';
 
-export type { CaptureSource, ChannelMode } from '@/lib/audio/recorder';
+export type { CaptureSource, ChannelMode, SystemAudioSupport } from '@/lib/audio/recorder';
 
 /** Below this the blob is a click, not speech — MediaRecorder headers alone are a few hundred bytes. */
 const MIN_RECORDING_BYTES = 1000;
@@ -30,9 +31,11 @@ export interface UseRecording {
   isRecording: boolean;
   isStarting: boolean;
   seconds: number;
+  /** Microphone by default; system audio only when chosen and supported (#4707). */
   captureSource: CaptureSource;
   setCaptureSource: (source: CaptureSource) => void;
-  systemAudioSupported: boolean;
+  /** `supported`, or why system audio is unavailable on this computer. */
+  systemAudio: SystemAudioSupport;
   inputs: MediaDeviceInfo[];
   selectedInputId: string;
   setSelectedInputId: (id: string) => void;
@@ -89,8 +92,11 @@ export function useRecording(
     return () => setRecordingBusy(false);
   }, [isRecording, isStarting, trackReference]);
   const [seconds, setSeconds] = useState(0);
-  const [captureSource, setCaptureSource] = useState<CaptureSource>('microphone');
-  const systemAudioSupported = useMemo(() => supportsSystemAudioCapture(), []);
+  const [requestedSource, setCaptureSource] = useState<CaptureSource>('microphone');
+  const [systemAudio, setSystemAudio] = useState<SystemAudioSupport>('unavailable');
+  // A choice that is not available here records the microphone.
+  const captureSource: CaptureSource =
+    requestedSource === 'system' && systemAudio === 'supported' ? 'system' : 'microphone';
   const [inputs, setInputs] = useState<MediaDeviceInfo[]>([]);
   const [selectedInputId, setSelectedInputId] = useState('');
   const [channelMode, setChannelMode] = useState<ChannelMode>('auto');
@@ -154,6 +160,16 @@ export function useRecording(
     };
   }, [refreshInputs, clearTimer, releaseStream]);
 
+  useEffect(() => {
+    let live = true;
+    void loadSystemAudioSupport().then((support) => {
+      if (live) setSystemAudio(support);
+    });
+    return () => {
+      live = false;
+    };
+  }, []);
+
   const finishRecording = useCallback(
     (blob: Blob, extension: string) => {
       clearTimer();
@@ -179,7 +195,7 @@ export function useRecording(
     try {
       const stream =
         captureSource === 'system'
-          ? await acquireSystemAudioStream()
+          ? await acquireSystemAudioStream(() => generation === lifecycle.current)
           : await navigator.mediaDevices.getUserMedia(
               buildAudioInputConstraints(selectedInputId, channelMode),
             );
@@ -289,7 +305,7 @@ export function useRecording(
     seconds,
     captureSource,
     setCaptureSource,
-    systemAudioSupported,
+    systemAudio,
     inputs,
     selectedInputId,
     setSelectedInputId,

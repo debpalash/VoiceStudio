@@ -3179,7 +3179,9 @@
     "system_audio_denied": "系統音訊錄製遭到拒絕或已取消。請檢查螢幕或音訊擷取權限後再試一次。",
     "system_audio_unavailable": "未擷取到系統音軌。請確認已啟用音訊共用且有媒體正在播放。",
     "system_audio_unsupported": "目前環境不支援系統音訊錄製。",
-    "system_audio_error": "無法擷取系統音訊。請檢查擷取權限後再試一次，或切換為麥克風。"
+    "system_audio_error": "無法擷取系統音訊。請檢查擷取權限後再試一次，或切換為麥克風。",
+    "system_audio_linux": "Linux 上無法使用系統音訊。如需錄製，請將「Monitor of …」音源設為系統預設輸入（例如在 PulseAudio Volume Control 中），然後在輸入裝置中選擇「系統預設」。",
+    "system_audio_macos_version": "系統音訊需要 macOS 14.2 或更新版本。"
   },
   "tts_errors": {
     "profile_language_rejected": "自動模式使用聲音設定檔的語言（{{language}}），但此引擎不支援該語言。請修改設定檔語言、選擇支援的語言或更換引擎。",

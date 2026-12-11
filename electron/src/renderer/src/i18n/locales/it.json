@@ -3181,7 +3181,9 @@
     "system_audio_denied": "L’acquisizione dell’audio di sistema è stata negata o annullata. Controlla i permessi di acquisizione schermo o audio e riprova.",
     "system_audio_unavailable": "Nessuna traccia audio di sistema acquisita. Assicurati che la condivisione audio sia abilitata e che un contenuto sia in riproduzione.",
     "system_audio_unsupported": "L’acquisizione dell’audio di sistema non è supportata in questo ambiente.",
-    "system_audio_error": "Impossibile acquisire l’audio di sistema. Controlla i permessi di acquisizione e riprova, oppure passa al microfono."
+    "system_audio_error": "Impossibile acquisire l’audio di sistema. Controlla i permessi di acquisizione e riprova, oppure passa al microfono.",
+    "system_audio_linux": "L’audio di sistema non è disponibile su Linux. Per registrarlo, imposta la sorgente \"Monitor of …\" come ingresso predefinito del sistema (ad esempio in PulseAudio Volume Control), quindi scegli Predefinito di sistema come dispositivo di ingresso.",
+    "system_audio_macos_version": "L’audio di sistema richiede macOS 14.2 o successivo."
   },
   "tts_errors": {
     "profile_language_rejected": "Auto usa la lingua del profilo vocale ({{language}}), non supportata da questo motore. Modifica la lingua del profilo, scegli una lingua supportata o cambia motore.",
