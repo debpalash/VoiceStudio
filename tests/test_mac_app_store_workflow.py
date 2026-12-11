@@ -94,7 +94,7 @@ def test_published_releases_upload_to_every_store_test_track() -> None:
     # Owner decisions 2026-12-11: each published release reaches the Mac and iPhone
     # App Store and Google Play without a manual dispatch; Stable releases publish.
     release = (ROOT / ".github/workflows/electron-release.yml").read_text(encoding="utf-8")
-    step = release[release.index("- name: Publish the release to the App Store and Google Play"):]
+    step = release[release.index("- name: Publish the release to the App Store, Google Play and Snap Store"):]
     step = step[: step.index("\n      - name:", 1)]
     assert "inputs.rehearsal != true" in step and "steps.publish_release.outcome == 'success'" in step
     for command in (
@@ -106,6 +106,9 @@ def test_published_releases_upload_to_every_store_test_track() -> None:
     # Stable submits for App Store review and uses Play production; betas stay on test tracks.
     assert 'if [[ "$TAG" == *-beta.* ]]; then submit=false; track=internal; audience=internal; else submit=true; track=production; audience=external; fi' in step
     assert step.count('-f submit_for_review="$submit"') == 2 and '-f track="$track"' in step
+    # Stable releases build the Snap from the tag and publish it to stable.
+    snap = 'gh workflow run snap-store.yml --ref "$TAG" -f upload=true -f stable=true'
+    assert snap in step and step.index('if [ "$submit" = true ]') < step.index(snap)
     # Each upload workflow builds the tag it is given, not main's tip.
     for name in ("mac-app-store.yml", "ios-testflight.yml", "android-play-internal.yml"):
         workflow = (ROOT / ".github/workflows" / name).read_text(encoding="utf-8")

@@ -1,9 +1,11 @@
 name: Snap Store package
 
-# Every v* tag uploads its verified Snap and releases it to `candidate`. Stable
-# is never automatic: an owner dispatches `promote_revision` after the
-# runbook's install, refresh and rollback checks. Store credentials exist only
-# in the `snap-store` environment used by the upload and promote jobs.
+# Every v* tag uploads its verified Snap and releases it to `candidate`.
+# electron-release.yml dispatches it from each Stable release tag with `stable`,
+# which releases the same revision to `stable` too (owner decision 2026-12-11).
+# An owner can still release any revision with `promote_revision`. Store
+# credentials exist only in the `snap-store` environment used by the upload and
+# promote jobs.
 on:
   push:
     tags: ['v*']
@@ -11,6 +13,10 @@ on:
     inputs:
       upload:
         description: "Upload this build to candidate (run from a v* tag)"
+        type: boolean
+        default: false
+      stable:
+        description: "With upload: release the revision to stable as well as candidate"
         type: boolean
         default: false
       promote_revision:
@@ -165,6 +171,7 @@ jobs:
       - name: Upload to candidate
         env:
           SNAPCRAFT_STORE_CREDENTIALS: ${{ secrets.SNAPCRAFT_STORE_CREDENTIALS }}
+          RELEASE_STABLE: ${{ inputs.stable && 'true' || 'false' }}
         run: |
           set -o pipefail
           if [ -z "$SNAPCRAFT_STORE_CREDENTIALS" ]; then
@@ -195,8 +202,10 @@ jobs:
             exit 1
           fi
           if [ "$GITHUB_REF_NAME" = "$newest" ]; then
-            snapcraft release "$SNAP_NAME" "$revision" candidate
             channel=candidate
+            # A Stable release publishes the same revision to stable.
+            [ "$RELEASE_STABLE" != true ] || channel=candidate,stable
+            snapcraft release "$SNAP_NAME" "$revision" "$channel"
           else
             echo "::warning::$GITHUB_REF_NAME is older than $newest; revision $revision was not released"
             channel="none (older than $newest)"
@@ -207,7 +216,7 @@ jobs:
             echo "- Source: \`$GITHUB_REF_NAME\` (\`$GITHUB_SHA\`)"
             echo "- Package: \`$(basename "$snap")\`"
             echo "- Store revision: $revision"
-            echo "- Channel: $channel; promote with \`promote_revision\` after the runbook checks"
+            echo "- Channel: $channel"
           } >> "$GITHUB_STEP_SUMMARY"
 
   promote:

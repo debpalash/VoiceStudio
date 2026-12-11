@@ -99,17 +99,25 @@ def test_snap_store_workflow_builds_strict_snap_and_uploads_only_tags_to_candida
     promote_run = "\n".join(s.get("run", "") for s in promote["steps"])
     assert 'snapcraft release "$SNAP_NAME" "$REVISION" stable' in promote_run
     assert '"$GITHUB_TRIGGERING_ACTOR" != "$GITHUB_REPOSITORY_OWNER"' in promote["steps"][0]["run"]
-    # Stable is reachable only through the explicit promote dispatch.
-    assert "--release=stable" not in serialized and "candidate,stable" not in serialized
-    assert "stable" not in upload_run
+    # Stable comes only from the promote dispatch or an explicit `stable` upload
+    # (Stable releases, owner decision 2026-12-11), never from a plain tag push.
+    assert "--release=stable" not in serialized
+    assert workflow["on"]["workflow_dispatch"]["inputs"]["stable"]["default"] == "false"
+    upload_step = next(s for s in upload["steps"] if s.get("name") == "Upload to candidate")
+    assert upload_step["env"]["RELEASE_STABLE"] == "${{ inputs.stable && 'true' || 'false' }}"
     # Credentials appear only in the environment-protected store jobs.
     assert serialized.count("secrets.SNAPCRAFT_STORE_CREDENTIALS") == 2
 
 @pytest.mark.parametrize(
-    "tag,newest,released",
-    [("v0.5.8", "v0.5.8", True), ("v0.5.8", "v0.5.10", False), ("v0.5.8", "", None)],
+    "tag,newest,released,stable",
+    [
+        ("v0.5.8", "v0.5.8", "candidate", "false"),
+        ("v0.5.8", "v0.5.8", "candidate,stable", "true"),
+        ("v0.5.8", "v0.5.10", None, "true"),
+        ("v0.5.8", "", "error", "false"),
+    ],
 )
-def test_snap_upload_releases_candidate_only_for_the_newest_tag(tmp_path, tag, newest, released):
+def test_snap_upload_releases_candidate_only_for_the_newest_tag(tmp_path, tag, newest, released, stable):
     """An older tag's build must never move candidate back (checked after upload)."""
     import os
     import subprocess
@@ -139,6 +147,7 @@ def test_snap_upload_releases_candidate_only_for_the_newest_tag(tmp_path, tag, n
         LOG=str(log),
         SNAP_NAME="voicestudio",
         SNAPCRAFT_STORE_CREDENTIALS="x",
+        RELEASE_STABLE=stable,
         GITHUB_REF_NAME=tag,
         GITHUB_REPOSITORY="o/r",
         GITHUB_SHA="0" * 40,
@@ -150,11 +159,12 @@ def test_snap_upload_releases_candidate_only_for_the_newest_tag(tmp_path, tag, n
     calls = log.read_text(encoding="utf-8").splitlines()
     assert calls[0].startswith("snapcraft upload artifact/")
     assert "--release" not in calls[0]
-    if released is None:
+    if released == "error":
         assert result.returncode != 0 and len(calls) == 1
         return
     assert result.returncode == 0, result.stderr
-    assert calls[1:] == (["snapcraft release voicestudio 42 candidate"] if released else [])
+    # An older tag never moves a channel, even when asked to publish stable.
+    assert calls[1:] == ([f"snapcraft release voicestudio 42 {released}"] if released else [])
     assert "Store revision: 42" in (tmp_path / "summary").read_text(encoding="utf-8")
 
 
