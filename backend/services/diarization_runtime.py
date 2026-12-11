@@ -38,13 +38,16 @@ def selected_backend() -> str:
 def sortformer_model_path() -> Path:
     configured = os.environ.get("OMNIVOICE_DIARIZATION_MODEL", "").strip()
     if configured:
-        return Path(configured).expanduser().resolve()
+        return Path(configured).expanduser().absolute()
 
     # An installed-only lookup never reaches the network. Installation remains
     # an explicit Model Library action through the reviewed audio.cpp bundle.
     from huggingface_hub import hf_hub_download
     from services.hf_revisions import revision_for
 
+    # Keep the snapshot name. Where the Hugging Face cache uses symlinks
+    # (macOS, Linux, Windows with Developer Mode) it points at an extensionless
+    # blob, so resolving it loses the ``.gguf`` suffix the checks need (#4746).
     return Path(
         hf_hub_download(
             repo_id=SORTFORMER_REPO,
@@ -52,7 +55,18 @@ def sortformer_model_path() -> Path:
             revision=revision_for(SORTFORMER_REPO),
             local_files_only=True,
         )
-    ).resolve()
+    ).absolute()
+
+
+def is_gguf_path(model: Path) -> bool:
+    """Whether ``model`` names a GGUF file, by its own name or its link target.
+
+    A Hugging Face snapshot keeps the suffix on the link name, while a
+    user-configured link may keep it only on its target (#4746).
+    """
+    if not model.is_file():
+        return False
+    return ".gguf" in {model.suffix.lower(), model.resolve().suffix.lower()}
 
 
 PYANNOTE_REPOS = (
@@ -108,7 +122,7 @@ def sortformer_status() -> dict:
         _logger.info("Sortformer model not found at its pinned revision (%s)", type(exc).__name__)
         return status
     try:
-        if not model.is_file() or model.suffix.lower() != ".gguf":
+        if not is_gguf_path(model):
             return status
         with model.open("rb") as model_file:
             if model_file.read(4) != b"GGUF":
