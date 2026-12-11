@@ -141,7 +141,7 @@ public func clonePreviewText(_ transcript: String, limit: Int = clonePreviewChar
     let text = transcript.trimmingCharacters(in: .whitespacesAndNewlines)
     guard text.count > limit else { return text }
     let window = String(text.prefix(limit))
-    let floor = limit / 3
+    let floor = limit / 5
     let terminators: Set<Character> = [".", "!", "?", "\u{3002}", "\u{FF01}", "\u{FF1F}"]
     if let end = window.lastIndex(where: { terminators.contains($0) }), window.distance(from: window.startIndex, to: end) >= floor {
         return String(window[...end]).trimmingCharacters(in: .whitespacesAndNewlines)
