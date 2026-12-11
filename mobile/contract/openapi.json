@@ -3425,7 +3425,7 @@
     "type": "object"
    },
    "InlineTagDialect": {
-    "description": "What an engine does with tags typed into the text (#4693).\n\nText reaches the engine verbatim after VoiceStudio's own markup is\nplanned, so a tag that is in neither list is read aloud as words.",
+    "description": "What an engine does with tags typed into the text (#4693).\n\nSpan tags and pauses apply to /generate and MCP generate_speech.\nThe OpenAI speech route does not plan these spans. Unknown tags differ\nfrom recognized tags whose controls the selected engine refuses.",
     "properties": {
      "markup": {
       "description": "VoiceStudio span tags this engine accepts, e.g. \"slow\" for [slow]\u2026[/slow].",
