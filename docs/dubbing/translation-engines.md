@@ -203,8 +203,9 @@ endpoint `https://api.nodecode.ai/v1` and defaults to `nodecode-cyber-v1`.
 Choose **Nodecode** in the provider settings and enter your API key, or set
 `NODECODE_API_KEY`. Override the endpoint and model with `NODECODE_BASE_URL`
 and `NODECODE_MODEL`. To pin the active provider, set
-`LLM_DEFAULT_PROVIDER=nodecode`. Cloud requests require explicit selection and
-a configured key, just like the other hosted providers.
+`LLM_DEFAULT_PROVIDER=nodecode`. Nothing is sent until you add a key. With no
+saved selection or pin, the first hosted provider that has a key becomes active,
+so a lone `NODECODE_API_KEY` selects Nodecode.
 
 iFLYTEK Astron MaaS uses `IFLYTEK_API_KEY`, `IFLYTEK_BASE_URL` and
 `IFLYTEK_MODEL`. It has no default model: copy the model ID (for example Spark
