@@ -42,7 +42,7 @@ def test_replacement_keeps_its_casing():
 
 
 def test_empty_replacement_deletes_and_tidies():
-    assert _apply("So basically it works .", ("basically", "")) == "So it works."
+    assert _apply("So basically it works .", ("basically", "")) == "So it works ."
 
 
 def test_unspaced_scripts_match_inside_text():
@@ -106,6 +106,10 @@ def test_settings_endpoint_round_trip(saved):
 def test_transcribe_endpoint_replaces_text_and_segments(saved, monkeypatch):
     import os
 
+    from services import refinement
+
+    monkeypatch.setattr(refinement, "maybe_refine", lambda text: text)
+
     os.environ.setdefault("OMNIVOICE_MODEL", "test")
     from fastapi.testclient import TestClient
 
@@ -122,13 +126,37 @@ def test_transcribe_endpoint_replaces_text_and_segments(saved, monkeypatch):
     engine = type("Engine", (), {"id": "fake-asr", "transcribe": transcribe})()
     monkeypatch.setattr(asr_backend, "get_capture_asr_backend", lambda **_o: engine)
     monkeypatch.setattr(asr_backend, "load_active_asr_backend", lambda **_o: engine)
-    wr.set_entries([{"from": "Olaf Haas", "to": "Olaf Hars"}])
+    wr.set_entries([{"from": "Olaf Haas", "to": "Olaf Hars"}, {"from": "Olaf Hars", "to": "wrong"}])
 
     reply = TestClient(app, client=("127.0.0.1", 50000)).post(
-        "/transcribe", data={"mode": "accurate"},
+        "/transcribe", data={"mode": "accurate", "refine": "true"},
         files={"audio": ("clip.wav", b"RIFF0000WAVE", "audio/wav")},
     )
     assert reply.status_code == 200, reply.text
     body = reply.json()
+    assert not body.get("refined_text")
     assert body["text"] == "Ich heiße Olaf Hars."
     assert body["segments"][0]["text"] == "ich heiße Olaf Hars"
+
+
+def test_unicode_marks_rule_identity_and_spacing():
+    assert _apply("का काम", ("क", "K")) == "का काम"
+    assert _apply("İ  here  !", ("i", "I")) == "I  here  !"
+    assert _apply("a  b um c  d", ("um", "")) == "a  b c  d"
+
+
+def test_replacements_across_cues():
+    entries = [{"from": "Olaf Haas", "to": "Olaf Hars"}]
+    assert wr.replace_segments(["Hi Olaf", "Haas here"], entries) == ["Hi Olaf", "Hars here"]
+
+
+def test_unreadable_preferences_do_not_look_empty(monkeypatch):
+    from core import prefs
+
+    def broken(*args):
+        raise OSError("unavailable")
+
+    monkeypatch.setattr(prefs, "get", broken)
+    with pytest.raises(OSError):
+        wr.get_entries()
+    assert wr.apply_saved("original") == "original"

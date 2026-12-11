@@ -47,7 +47,8 @@ in a phrase matches any whitespace; scripts written without spaces (Chinese,
 Japanese, Thai) match anywhere. The replacement is typed exactly as entered, so
 "iphone" → "iPhone" keeps its casing at the start of a sentence. An empty
 replacement deletes the phrase. Longer phrases win and a replacement is never
-replaced again, so list order does not matter.
+replaced again, so list order does not matter. A phrase can span adjacent
+subtitle cues. The replacement keeps the original cue timings.
 
 The list applies to dictation finals, the Transcribe page (text and segments,
 so subtitle exports match) and voice-clone reference transcripts saved on a
