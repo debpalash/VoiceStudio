@@ -628,8 +628,10 @@ text in List view. Drag a block's top or bottom edge to change when the line
 starts or ends, or its grip to move the whole line; edits stop at the
 neighbouring lines and at the end of the media, and each drag is one undo step.
 The source waveform (when available) and the playhead help place each edge.
-Cue edits change playback and dubbing timing; they do not recut previously
-extracted voice-cloning reference clips. The chosen view is remembered on
+Cue edits change playback and dubbing timing. With the other Voice match
+modes they do not recut previously extracted voice-cloning reference clips;
+with **Voice match → Source slice** the next generation cuts the edited range
+afresh as that line's reference (see `docs/dub-audio-generation.md`). The chosen view is remembered on
 this device.
 
 Segment checkboxes now enable one bulk edit surface without changing the selected
