@@ -175,6 +175,7 @@ def test_engine_health_log_distinguishes_not_available_from_a_raised_probe(
 
 def test_tailscale_enable_failure_keeps_service_output_private(monkeypatch, caplog):
     import asyncio
+    from types import SimpleNamespace
 
     from api.routers import system
 
@@ -186,7 +187,8 @@ def test_tailscale_enable_failure_keeps_service_output_private(monkeypatch, capl
     )
 
     with caplog.at_level(logging.ERROR):
-        result = asyncio.run(system.tailscale_enable())
+        request = SimpleNamespace(app=SimpleNamespace(state=SimpleNamespace()))
+        result = asyncio.run(system.tailscale_enable(request))
 
     assert result == {
         "ok": False,
