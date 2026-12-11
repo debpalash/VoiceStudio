@@ -255,7 +255,9 @@ def test_corrupt_reference_rejected_before_model_lookup(tmp_path, monkeypatch):
 def test_reference_with_fallback_decoder_can_reach_sidecar(tmp_path, monkeypatch):
     from engines import qwen3_tts_cuda_subprocess as engine
     import torch
-    from services import audio_io
+    from services import audio_io, reference_wav
+
+    monkeypatch.setattr(reference_wav, "_cache_dir", lambda: str(tmp_path))
 
     clip = tmp_path / "phone.m4a"
     clip.write_bytes(b"requires fallback")
@@ -263,4 +265,7 @@ def test_reference_with_fallback_decoder_can_reach_sidecar(tmp_path, monkeypatch
     monkeypatch.setattr(engine, "local_model_dir", lambda: str(tmp_path))
     monkeypatch.setattr(engine.SubprocessBackend, "generate", lambda self, text, **kw: kw["ref_audio"])
     backend = engine.QwenCUDASubprocessBackend.__new__(engine.QwenCUDASubprocessBackend)
-    assert backend.generate("hi", ref_audio=clip, ref_text="t") == str(clip)
+    converted = backend.generate("hi", ref_audio=clip, ref_text="t")
+    assert converted.endswith(".wav")
+    monkeypatch.setattr(audio_io, "load_audio", lambda _: pytest.fail("decoded twice"))
+    assert backend.generate("hi", ref_audio=clip, ref_text="t") == converted

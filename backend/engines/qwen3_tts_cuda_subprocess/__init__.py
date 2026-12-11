@@ -84,6 +84,7 @@ class QwenCUDASubprocessBackend(SubprocessBackend):
     id = "qwen3-tts"
     display_name = "Qwen3-TTS Base"
     supports_voice_design = False
+    honours_speed = False
     supports_num_step = False
     supports_guidance_scale = False
     gpu_compat = ("cuda",)
@@ -153,32 +154,38 @@ class QwenCUDASubprocessBackend(SubprocessBackend):
         # Same 400 as the in-process engine, before the child loads 4 GB.
         if not os.path.isfile(os.fspath(ref_audio)) or not os.access(os.fspath(ref_audio), os.R_OK):
             raise TTSInputError("The reference audio file is missing or unreadable.")
-        # Use the same fallback decoders as sidecar_reference_wav for phone audio.
-        from services.audio_io import load_audio
+        # Check the converted reference once, using the shared phone-audio
+        # cache. Keep its lease until the worker has finished reading it.
+        import soundfile as sf
 
-        try:
-            samples, _ = load_audio(os.fspath(ref_audio))
-            if not samples.numel():
-                raise ValueError("empty reference")
-        except (OSError, RuntimeError, ValueError) as exc:
-            raise TTSInputError("The reference audio file could not be decoded.") from exc
-        model_dir = local_model_dir()
-        if model_dir is None:
-            raise RuntimeError(self.is_available()[1])
-        forwarded = {
-            "ref_audio": os.path.abspath(os.fspath(ref_audio)),
-            "ref_text": str(ref_text),
-            "model_dir": model_dir,
-            # The base class validates this against supported_languages and
-            # sends the declared code; the sidecar maps it to Qwen's name.
-            "language": kw.get("language"),
-        }
-        if kw.get("seed") is not None:
-            forwarded["seed"] = int(kw["seed"])
-        return super().generate(text, **forwarded)
+        from core.voice_leases import VoiceFileLease
+        from services.reference_wav import sidecar_reference_wav
+
+        with VoiceFileLease() as lease:
+            ref_audio = sidecar_reference_wav(os.path.abspath(os.fspath(ref_audio)), lease=lease)
+            try:
+                with sf.SoundFile(ref_audio) as clip:
+                    if not len(clip.read(1, dtype="float32")):
+                        raise ValueError("empty reference")
+            except (OSError, RuntimeError, ValueError) as exc:
+                raise TTSInputError("The reference audio file could not be decoded.") from exc
+            model_dir = local_model_dir()
+            if model_dir is None:
+                raise RuntimeError(self.is_available()[1])
+            forwarded = {
+                "ref_audio": os.path.abspath(os.fspath(ref_audio)),
+                "ref_text": str(ref_text),
+                "model_dir": model_dir,
+                # The base class validates this against supported_languages and
+                # sends the declared code; the sidecar maps it to Qwen's name.
+                "language": kw.get("language"),
+            }
+            if kw.get("seed") is not None:
+                forwarded["seed"] = int(kw["seed"])
+            return super().generate(text, **forwarded)
 
 
-__all__ = [
-    "DEFAULT_REPO", "MODEL_ENV_VAR", "QwenCUDASubprocessBackend", "VENV_ENV_VAR",
-    "local_model_dir", "own_venv_python",
-]
+    __all__ = [
+        "DEFAULT_REPO", "MODEL_ENV_VAR", "QwenCUDASubprocessBackend", "VENV_ENV_VAR",
+        "local_model_dir", "own_venv_python",
+    ]
