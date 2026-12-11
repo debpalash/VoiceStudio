@@ -263,8 +263,8 @@ ALLOWLIST: dict[str, str] = {
 # or paired tier may call; a new dependency-free GET states its decision here, and
 # a GET that starts doing real work carries a dependency instead of a line here.
 # The archetype and community preview GETs are NOT here: they synthesize, cache
-# and fetch a clip on demand, so they carry the same `require_consumer` gate as
-# the gallery router they serve from.
+# and fetch a clip on demand, so they require a consumer credential even on a
+# bare server that permits anonymous metadata discovery.
 _DEPENDENCY_FREE_GETS: frozenset[str] = frozenset(
     {
         "GET /.well-known/voicestudio-speech",
@@ -405,6 +405,8 @@ _STORED_AUDIO_READS: dict[str, str] = {
     "GET /audio/{audio_id}.ogg": "require_generated_render_tier",
     "GET /audio/{audio_id}.opus": "require_generated_render_tier",
     "GET /audio/{audio_id}/quality": "require_consumer_credential",
+    "GET /archetypes/{archetype_id}/preview": "require_consumer_credential",
+    "GET /community/items/{item_id}/preview": "require_consumer_credential",
     "GET /history": "require_consumer_credential",
     "GET /history/{history_id}": "require_consumer_credential",
 }

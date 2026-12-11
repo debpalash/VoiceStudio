@@ -38,7 +38,7 @@ from typing import Any, Awaitable, Callable, Optional
 from fastapi import APIRouter, Body, HTTPException, Query, Depends
 from fastapi.responses import FileResponse
 
-from api.dependencies import require_admin, require_consumer
+from api.dependencies import require_admin, require_consumer_credential
 from core import archetypes
 from core.audio_validation import is_playable_wav, resolve_regular_file
 from core.config import OUTPUTS_DIR, VOICES_DIR
@@ -534,7 +534,7 @@ def preview_archetype_state(archetype_id: str):
 
 @router.get(
     "/archetypes/{archetype_id}/preview",
-    dependencies=[Depends(reject_cross_site_get), Depends(require_consumer)],
+    dependencies=[Depends(reject_cross_site_get), Depends(require_consumer_credential)],
 )
 async def preview_archetype(
     archetype_id: str,

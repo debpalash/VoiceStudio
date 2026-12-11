@@ -535,3 +535,9 @@ Gallery browsing and preview requests use the consumption gate. Importing,
 uploading, editing, deleting or copying a gallery voice into a profile requires
 administrator authorization. A share PIN alone does not authorize those
 mutations; server deployments must configure an API key for remote management.
+
+### Gallery audio previews
+
+Archetype and community preview requests can render and cache audio. On a
+remote server, use a consumer credential such as the configured API key
+or share PIN. Anonymous server-mode metadata discovery excludes these requests.
