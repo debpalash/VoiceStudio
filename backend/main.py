@@ -150,6 +150,18 @@ except ImportError:
 if sys.platform == "win32":
     os.environ.setdefault("HF_DEACTIVATE_ASYNC_LOAD", "1")
 
+# ── Hub kernels off (#4686) ─────────────────────────────────────────────────
+# When the optional `kernels` package is present, Transformers swaps layers
+# such as GELU for kernels downloaded from the Hub at load time, built for the
+# load device only (the activation kernel is CUDA-only). The shared TTS model
+# legitimately moves to CPU (offload after generation, a failed restore under
+# low VRAM, the ASR offload) and every generate on CPU then failed with
+# NotImplementedError until a restart. Eager layers run on every device, and
+# this also stops the load from fetching and running kernel binaries from the
+# Hub. Applied after .env and saved settings load so a user value such as
+# "1" wins; must precede any Transformers import.
+os.environ.setdefault("USE_HUB_KERNELS", "0")
+
 # The other half of that crash class is the read itself: transformers
 # memory-maps CPU checkpoint reads, and the first read through that mapping can
 # fault on Windows (#4142). Serve them with safetensors' pread backend instead.

@@ -1444,7 +1444,7 @@ class FasterWhisperBackend(ASRBackend):
 
     @classmethod
     def runtime_runs_out_of_process(cls):
-        """Report automatic Windows ROCm 10 inference containment."""
+        """Report automatic Windows ROCm inference containment."""
         from core.windows_rocm.asr_isolation import isolation_required
 
         return isolation_required()
