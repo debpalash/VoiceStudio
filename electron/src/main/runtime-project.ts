@@ -64,6 +64,7 @@ import {
   mkdir,
   readFile,
   readdir,
+  realpath,
   rm,
   rmdir,
   stat,
@@ -185,21 +186,39 @@ export const LEGACY_CUDA_PROBE_PREFIX = 'VOICESTUDIO_LEGACY_CUDA_PROBE=';
 const LIBCUDA_NOT_FOUND_LEAD = 'the NVIDIA driver library libcuda.so.1 is not on the library search path';
 export const LIBCUDA_NOT_FOUND = `${LIBCUDA_NOT_FOUND_LEAD} (on NixOS it is in /run/opengl-driver/lib)`;
 
-/** Beside the fallback marker: the LD_LIBRARY_PATH folders that held libcuda.so.1 when it failed to load. */
+/**
+ * Beside the fallback marker: opaque fingerprints of each libcuda.so.1 on
+ * LD_LIBRARY_PATH when it failed to load. Hashes, never paths, so no home
+ * folder is written to disk.
+ */
 export const LIBCUDA_FALLBACK_SEEN = '.runtime-torch-fallback-libcuda';
 
-async function libcudaDirs(env: NodeJS.ProcessEnv): Promise<string[]> {
+/**
+ * One fingerprint per libcuda.so.1 on LD_LIBRARY_PATH: its resolved file, size
+ * and modification time. A driver update or a replaced library changes it (on
+ * NixOS /run/opengl-driver points at a new store path), so it reads as new.
+ */
+async function libcudaFingerprints(env: NodeJS.ProcessEnv): Promise<string[]> {
   const found: string[] = [];
   for (const dir of (env.LD_LIBRARY_PATH ?? '').split(':').filter(Boolean)) {
-    if (await stat(join(dir, 'libcuda.so.1')).then(() => true, () => false)) found.push(dir);
+    const file = join(dir, 'libcuda.so.1');
+    const info = await stat(file).catch(() => null);
+    if (!info?.isFile()) continue;
+    const target = await realpath(file).catch(() => file);
+    found.push(
+      createHash('sha256')
+        .update(`${target}\0${info.size}\0${info.mtimeMs}`)
+        .digest('hex')
+        .slice(0, 16),
+    );
   }
   return found;
 }
 
 /**
  * True when the last setup fell back to CPU only because libcuda.so.1 could not
- * be loaded, and LD_LIBRARY_PATH now offers a copy from a folder that setup did
- * not already try (#4765). The runtime is then not ready, so setup reinstalls the
+ * be loaded, and LD_LIBRARY_PATH now offers a copy setup did not already try
+ * (#4765): a new folder, or a replaced or updated library. The runtime is then not ready, so setup reinstalls the
  * CUDA 12.6 build in the existing environment. A copy that was present and still
  * failed to load is remembered, so the same failure never forces another repair
  * and the CPU runtime stays usable.
@@ -216,7 +235,7 @@ export async function libcudaFallbackResolved(
     (text) => new Set(text.split('\n').filter(Boolean)),
     () => new Set<string>(),
   );
-  return (await libcudaDirs(env)).some((dir) => !seen.has(dir));
+  return (await libcudaFingerprints(env)).some((print) => !seen.has(print));
 }
 /**
  * Confirms the freshly installed cu126 torch can drive the card. Mirrors
@@ -2108,7 +2127,7 @@ export async function installRuntime(
       await writeFile(join(project, LEGACY_CUDA_FALLBACK_MARKER), legacyFallback);
       await writeFile(
         join(project, LIBCUDA_FALLBACK_SEEN),
-        (await libcudaDirs({ ...process.env, ...env })).join('\n'),
+        (await libcudaFingerprints({ ...process.env, ...env })).join('\n'),
       );
     }
   }

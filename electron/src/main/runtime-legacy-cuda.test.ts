@@ -243,6 +243,11 @@ describe('legacy CUDA runtime install', () => {
     expect(await readFile(join(project, LEGACY_CUDA_FALLBACK_MARKER), 'utf8')).toBe(LIBCUDA_NOT_FOUND);
     // The same copy failed during setup: the CPU runtime must start, not repair again.
     expect(await runtimeReady(bundle, project)).toBe(true);
+    // Paths never reach the disk: only opaque fingerprints.
+    expect(await readFile(join(project, LIBCUDA_FALLBACK_SEEN), 'utf8')).not.toContain('vs-driver-');
+    // A replaced (updated) library is a new copy: retry the CUDA build.
+    await write(join(driver, 'libcuda.so.1'), 'updated driver');
+    expect(await runtimeReady(bundle, project)).toBe(false);
   });
 
   it('falls back to the CPU build, logs why, and does not loop on the next launch', async () => {
@@ -400,10 +405,6 @@ sys.modules['ctypes'] = c
     expect(await libcudaFallbackResolved(project, env, 'linux')).toBe(true);
     expect(await libcudaFallbackResolved(project, {}, 'linux')).toBe(false);
     expect(await libcudaFallbackResolved(project, env, 'win32')).toBe(false);
-    // A copy that was already there and still failed to load is no fix: keep the CPU runtime.
-    await write(join(project, LIBCUDA_FALLBACK_SEEN), driver);
-    expect(await libcudaFallbackResolved(project, env, 'linux')).toBe(false);
-    await write(join(project, LIBCUDA_FALLBACK_SEEN), '');
     await write(join(project, LEGACY_CUDA_FALLBACK_MARKER), 'no kernels for sm_61');
     expect(await libcudaFallbackResolved(project, env, 'linux')).toBe(false);
   });
