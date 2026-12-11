@@ -294,3 +294,16 @@ it('can clear a subtitle-only candidate and reselect the correct role without im
   });
   expect(onSubtitles).not.toHaveBeenCalled();
 });
+it('keeps a dropped SRT as the original when its translation is picked next', () => {
+  const { container } = setup();
+  pick(container, 'media');
+  const dropped = new File(['a cue'], 'dropped.srt');
+  fireEvent.drop(container.querySelector('[data-slot="dub-source-panel"]')!, {
+    dataTransfer: { files: [dropped] },
+  });
+  // The drop stages the file before the user confirms its role.
+  expect(dubInputSelection.state).toMatchObject({ captions: dropped, srtLanguageChosen: false });
+  const translated = pick(container, 'translated');
+  expect(dubInputSelection.state.captions).toBe(dropped);
+  expect(dubInputSelection.state.translatedCaptions).toBe(translated);
+});
