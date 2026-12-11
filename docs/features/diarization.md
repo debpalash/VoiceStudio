@@ -77,8 +77,8 @@ inference works offline without retaining the token. See
   `OMNIVOICE_DIARIZATION_MODEL` is set, fix that file or clear the variable), `runtime`
   (install the runtime) or `cli` (the installed runtime lacks diarisation, so
   reinstall it). Attach that value and Settings > Logs > Backend to a bug report.
-- Pyannote is the default selection, so it shows **Selected** even before its
-  model is installed; install it or select an installed engine.
+- Pyannote is the default selection, but no row shows **Selected** until its
+  engine can run: install pyannote or select an installed engine.
 
 ## Local installation and repair
 

@@ -118,6 +118,14 @@ class NativeSortformer:
         with self.model.open("rb") as model_file:
             if model_file.read(4) != b"GGUF":
                 raise ValueError("The configured Sortformer model is not a GGUF file")
+        # audio.cpp canonicalises the path before checking its suffix, so a
+        # symlinked cache entry needs the suffix-preserving hard link (#4746).
+        from engines.audiocpp.bootstrap import _materialize_gguf_cache_path
+        from services.hf_revisions import revision_for
+
+        self.model = _materialize_gguf_cache_path(
+            self.model, revision=revision_for(SORTFORMER_REPO)
+        )
         server = resolve_server_binary()
         self.binary = server.with_name("audiocpp_cli.exe" if os.name == "nt" else "audiocpp_cli")
         if not self.binary.is_file():

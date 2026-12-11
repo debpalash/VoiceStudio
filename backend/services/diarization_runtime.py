@@ -38,13 +38,16 @@ def selected_backend() -> str:
 def sortformer_model_path() -> Path:
     configured = os.environ.get("OMNIVOICE_DIARIZATION_MODEL", "").strip()
     if configured:
-        return Path(configured).expanduser().resolve()
+        return Path(configured).expanduser().absolute()
 
     # An installed-only lookup never reaches the network. Installation remains
     # an explicit Model Library action through the reviewed audio.cpp bundle.
     from huggingface_hub import hf_hub_download
     from services.hf_revisions import revision_for
 
+    # Keep the snapshot name. Where the Hugging Face cache uses symlinks
+    # (macOS, Linux, Windows with Developer Mode) it points at an extensionless
+    # blob, so resolving it loses the ``.gguf`` suffix the checks need (#4746).
     return Path(
         hf_hub_download(
             repo_id=SORTFORMER_REPO,
@@ -52,7 +55,7 @@ def sortformer_model_path() -> Path:
             revision=revision_for(SORTFORMER_REPO),
             local_files_only=True,
         )
-    ).resolve()
+    ).absolute()
 
 
 PYANNOTE_REPOS = (
