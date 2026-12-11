@@ -30,7 +30,7 @@ every permission in the Android manifest has a declaration here.
    and `signed_ios`. Its `mobile-release` environment needs the four Android
    upload-key secrets. Download `VoiceStudio-android-release` and upload
    `VoiceStudio.aab` to internal testing by hand, then use **Android Play internal
-   testing** with the same upload key in the `google-play` environment
+   testing** with the same upload key in the `mobile-release` environment
    ([`docs/mobile.md`](../docs/mobile.md#play-internal-testing-maintainers)).
 
 ## Before production
