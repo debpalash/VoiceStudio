@@ -474,16 +474,41 @@ def _no_intel_mac(message: str) -> Callable[[], tuple[bool, str]]:
     return gate
 
 
+def _nvidia_compute_major() -> Optional[int]:
+    """Device 0's CUDA compute-capability major, or None when it can't be read."""
+    try:
+        import torch
+        if torch.cuda.is_available():
+            return int(torch.cuda.get_device_capability(0)[0])
+    except Exception:  # noqa: BLE001 — a probe failure must not break installs
+        pass
+    return None
+
+
 def _qwen3_tts_host() -> tuple[bool, str]:
     # The engine and its venv's torch run on NVIDIA CUDA only (services.qwen_cuda
     # gpu_compat); the cu128 index carries the pinned torch for Linux and Windows.
+    # That build has no kernels for pre-Volta cards (Maxwell/Pascal, compute
+    # capability below 7.0), and this engine has no CPU path, so an install there
+    # would report ready while every generation fails.
     if _host_family() == "cuda" and sys.platform in ("linux", "win32"):
+        major = _nvidia_compute_major()
+        if major is not None and major < 7:
+            return False, (
+                "Qwen3-TTS Base needs an NVIDIA GPU of the Volta generation or "
+                "newer (RTX 20-series and later); its CUDA 12.8 PyTorch has no "
+                "kernels for this card. Pick another engine on this machine."
+            )
         return True, ""
     return False, (
         "Qwen3-TTS Base's one-click install needs an NVIDIA GPU on Linux or "
         "Windows. On other machines pick another engine (Apple Silicon has the "
         "MLX Qwen3-TTS models)."
     )
+
+
+def _own_venv_installed(env_var: str) -> bool:
+    return engine_venv_python(env_var) is not None
 
 
 def _in_app_env(module: str) -> Callable[[], bool]:
@@ -801,7 +826,10 @@ SPECS: dict[str, SidecarSpec] = {
         required_bytes=10 * _GIB,
         dependency_bytes=8 * _GIB,
         disk_confidence="estimated",
-        installed_probe=_in_app_env("faster_qwen3_tts"),
+        # Only the engine's own venv counts: a manual install in the app's
+        # environment is what this installer replaces, so it must not hide the
+        # Install button (the in-process engine still serves it meanwhile).
+        installed_probe=lambda: _own_venv_installed("OMNIVOICE_QWEN3_TTS_DIR"),
     ),
     # Upstream is unpinned and its entry point has moved before (#1287), so the
     # install pins a reviewed commit (2026-09-06) and the sidecar drives the

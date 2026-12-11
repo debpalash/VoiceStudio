@@ -150,6 +150,9 @@ class QwenCUDASubprocessBackend(SubprocessBackend):
         ref_audio, ref_text = kw.get("ref_audio"), kw.get("ref_text")
         if not ref_audio or not ref_text:
             raise TTSInputError("Qwen3-TTS Base requires a voice reference and transcript.")
+        # Same 400 as the in-process engine, before the child loads 4 GB.
+        if not os.path.isfile(os.fspath(ref_audio)) or not os.access(os.fspath(ref_audio), os.R_OK):
+            raise TTSInputError("The reference audio file is missing or unreadable.")
         model_dir = local_model_dir()
         if model_dir is None:
             raise RuntimeError(self.is_available()[1])

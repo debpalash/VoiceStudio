@@ -188,3 +188,52 @@ def test_sidecar_refuses_a_url_reference(tmp_path):
     with pytest.raises(ValueError, match="local file path"):
         module._handle_synthesize({"text": "hi", "ref_audio": "https://x/y.wav", "ref_text": "t",
                                    "model_dir": str(tmp_path)}, io.BytesIO())
+
+
+def test_missing_reference_is_an_input_error_not_a_sidecar_failure(tmp_path):
+    from engines import qwen3_tts_cuda_subprocess as engine
+    from services.tts_backend import TTSInputError
+
+    backend = engine.QwenCUDASubprocessBackend.__new__(engine.QwenCUDASubprocessBackend)
+    with pytest.raises(TTSInputError, match="missing or unreadable"):
+        backend.generate("hi", ref_audio=str(tmp_path / "gone.wav"), ref_text="t")
+
+
+def test_pre_volta_nvidia_cards_get_no_install_button(monkeypatch):
+    from services import sidecar_install as si
+
+    monkeypatch.setattr(si, "_host_family", lambda: "cuda")
+    monkeypatch.setattr(si.sys, "platform", "linux")
+    monkeypatch.setattr(si, "_nvidia_compute_major", lambda: 6)
+    ok, reason = si.get_spec("qwen3-tts").host_supported()
+    assert not ok and "Volta" in reason
+    monkeypatch.setattr(si, "_nvidia_compute_major", lambda: 8)
+    assert si.get_spec("qwen3-tts").host_supported() == (True, "")
+
+
+def test_a_manual_app_env_install_does_not_hide_the_isolated_installer(monkeypatch):
+    import importlib.util as util
+
+    from services import sidecar_install as si
+
+    real = util.find_spec
+    monkeypatch.setattr(util, "find_spec", lambda name, *a: object() if name == "faster_qwen3_tts" else real(name, *a))
+    monkeypatch.delenv("OMNIVOICE_QWEN3_TTS_DIR", raising=False)
+    assert si.get_spec("qwen3-tts").installed_probe() is False
+
+
+def test_cached_in_process_engine_is_replaced_once_its_venv_exists(monkeypatch, tmp_path):
+    from engines import qwen3_tts_cuda_subprocess as engine
+    from services import tts_backend
+
+    from services.qwen_cuda import QwenCUDABackend
+
+    stale = QwenCUDABackend()
+    monkeypatch.setattr(tts_backend, "active_backend_id", lambda: "qwen3-tts")
+    monkeypatch.setattr(tts_backend, "ensure_engine_licence", lambda cls: None)
+    monkeypatch.setattr(tts_backend, "_retire_engine", lambda inst: None)
+    monkeypatch.setattr(tts_backend, "_active_instance", stale)
+    monkeypatch.setattr(tts_backend, "_active_instance_id", "qwen3-tts")
+    monkeypatch.setattr(engine, "own_venv_python", lambda: tmp_path / "python")
+    fresh = tts_backend.get_active_tts_backend()
+    assert type(fresh) is engine.QwenCUDASubprocessBackend

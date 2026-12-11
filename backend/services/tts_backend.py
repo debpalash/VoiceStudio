@@ -5115,9 +5115,13 @@ def get_active_tts_backend(*, model=None) -> TTSBackend:
     # Switching engines (or, for mlx-audio, switching curated models): release
     # the outgoing one first. Best-effort so a bad unload() can never block
     # the switch.
+    # The same id can also change class: an own-venv install that appears
+    # after the in-process instance was cached (_OWN_VENV_SIDECARS) must take
+    # over, not leave the stale in-process engine serving it (#4694).
     switching = _active_instance is not None and (
         _active_instance_id != bid
         or (bid == "mlx-audio" and mlx_model_key != _active_mlx_model_key)
+        or (cls is not OmniVoiceBackend and type(_active_instance) is not cls)
     )
     if switching:
         try:
