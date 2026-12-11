@@ -1698,9 +1698,10 @@ async def tailscale_status():
 
 
 @router.post("/system/tailscale/enable")
-async def tailscale_enable():
+async def tailscale_enable(request: Request):
     result = await asyncio.to_thread(_tailscale.serve_enable)
     if result.get("ok"):
+        _tailscale.sync_mcp_tailnet_host(request.app, result.get("url", ""))
         return result
     error = public_failure(
         logger,
@@ -1712,8 +1713,11 @@ async def tailscale_enable():
 
 
 @router.post("/system/tailscale/disable")
-async def tailscale_disable():
-    return await asyncio.to_thread(_tailscale.serve_disable)
+async def tailscale_disable(request: Request):
+    result = await asyncio.to_thread(_tailscale.serve_disable)
+    if result.get("ok"):
+        _tailscale.set_mcp_tailnet_host(request.app, "", enabled=False)
+    return result
 
 
 AUTO_ENABLE_LAN_PREF = "auto_enable_lan_share"

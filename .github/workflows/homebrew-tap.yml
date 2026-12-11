@@ -1,0 +1,83 @@
+name: Homebrew tap
+
+# Points debpalash/homebrew-tap's cask at a published stable release (#4743).
+# electron-release.yml dispatches this after a stable publish; a GITHUB_TOKEN
+# publish emits no release event. Pushing to the tap needs the
+# HOMEBREW_TAP_TOKEN secret (a fine-grained token with contents: write on
+# debpalash/homebrew-tap only). Without it the updated cask is uploaded as an
+# artifact for a manual commit, and the run says so.
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: Stable release tag (vX.Y.Z)
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: homebrew-tap
+  cancel-in-progress: false
+
+jobs:
+  cask:
+    name: Update the cask
+    # macOS: the brew style/audit/fetch gate below (docs/RELEASING.md) needs a
+    # real Homebrew with cask support.
+    runs-on: macos-latest
+    timeout-minutes: 30
+    env:
+      TAG: ${{ inputs.release_tag }}
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TAP_TOKEN: ${{ secrets.HOMEBREW_TAP_TOKEN }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Render the cask from the release checksums
+        run: |
+          # Users cannot download a draft's DMGs, and the tap is Stable only.
+          state=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease --jq '"\(.isDraft) \(.isPrerelease)"')
+          if [ "$state" != "false false" ]; then
+            echo "::error::$TAG is a draft or prerelease (isDraft isPrerelease: $state); the tap follows published Stable releases only."
+            exit 1
+          fi
+          gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS.txt --dir "$RUNNER_TEMP"
+          git clone --depth 1 https://github.com/debpalash/homebrew-tap.git "$RUNNER_TEMP/tap"
+          python3 scripts/update_homebrew_cask.py --tag "$TAG" \
+            --sums "$RUNNER_TEMP/SHA256SUMS.txt" --cask "$RUNNER_TEMP/tap/Casks/voicestudio.rb"
+          git -C "$RUNNER_TEMP/tap" diff
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: voicestudio-cask
+          path: ${{ runner.temp }}/tap/Casks/voicestudio.rb
+          retention-days: 14
+      - name: Validate the cask before publishing it
+        env:
+          HOMEBREW_NO_AUTO_UPDATE: "1"
+          HOMEBREW_NO_INSTALL_FROM_API: "1"
+        run: |
+          # The same checks docs/RELEASING.md requires before a tap update.
+          brew tap debpalash/tap "$RUNNER_TEMP/tap"
+          cp "$RUNNER_TEMP/tap/Casks/voicestudio.rb" "$(brew --repository debpalash/tap)/Casks/voicestudio.rb"
+          # Homebrew 7 loads a third-party cask only once trusted (README.md
+          # shows users the same step); older Homebrew has no trust command.
+          if brew trust --help >/dev/null 2>&1; then brew trust --cask debpalash/tap/voicestudio; fi
+          brew style --cask debpalash/tap/voicestudio
+          brew audit --cask --online debpalash/tap/voicestudio
+          brew fetch --cask --all-platforms debpalash/tap/voicestudio
+      - name: Push to the tap
+        run: |
+          cd "$RUNNER_TEMP/tap"
+          if git diff --quiet; then echo "The cask already points at $TAG."; exit 0; fi
+          if [ -z "$TAP_TOKEN" ]; then
+            echo "::warning::HOMEBREW_TAP_TOKEN is not set; commit the voicestudio-cask artifact to debpalash/homebrew-tap by hand."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git commit -am "voicestudio ${TAG#v}"
+          git push "https://x-access-token:${TAP_TOKEN}@github.com/debpalash/homebrew-tap.git" HEAD:main
