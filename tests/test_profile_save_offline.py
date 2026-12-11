@@ -41,7 +41,7 @@ def stalled_transcription(monkeypatch):
     from services import asr_backend
 
     release = threading.Event()
-    monkeypatch.setattr(asr_backend, "transcribe_reference", lambda _path: release.wait(30) and "late")
+    monkeypatch.setattr(asr_backend, "transcribe_reference", lambda _path, **_kwargs: release.wait(30) and "late")
     monkeypatch.setenv("OMNIVOICE_PROFILE_TRANSCRIBE_TIMEOUT_S", "0.3")
     yield release
     release.set()
