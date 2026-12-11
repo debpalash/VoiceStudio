@@ -71,7 +71,7 @@ def test_snap_store_workflow_builds_strict_snap_and_uploads_only_tags_to_candida
         result = subprocess.run(
             ["bash", "-e", "-c", tag_guard["run"]],
             cwd=ROOT, capture_output=True, text=True,
-            env=dict(os.environ, GITHUB_REF_NAME=tag),
+            env=dict(os.environ, SOURCE_TAG=tag),
         )
         assert (result.returncode == 0) == (error is None), (tag, result.stdout)
         if error:
@@ -86,9 +86,31 @@ def test_snap_store_workflow_builds_strict_snap_and_uploads_only_tags_to_candida
     assert "--distribution=snap-store --platform=linux --arch=x64" in command
     assert "applicationUpdates !== 'store'" in command
 
+    # The release dispatches from main with `release_tag`, so main's workflow
+    # (not the tag's older copy) runs and the job checks out and verifies the tag.
+    assert workflow["env"]["SOURCE_TAG"] == (
+        "${{ inputs.release_tag || (github.ref_type == 'tag' && github.ref_name) || '' }}"
+    )
+    assert workflow["on"]["workflow_dispatch"]["inputs"]["release_tag"]["default"] == ""
+    assert "inputs.release_tag" in workflow["concurrency"]["group"]
+    assert "contains(inputs.release_tag, '-beta.')" in package["if"]
+    names = [s.get("name") for s in package["steps"]]
+    assert names.index("Check out the release tag") < names.index("Match the tag to the app version")
+    checkout_tag = package["steps"][names.index("Check out the release tag")]
+    assert checkout_tag["if"] == "inputs.release_tag != ''"
+    assert 'git checkout --detach "refs/tags/$SOURCE_TAG"' in checkout_tag["run"]
+    assert tag_guard["if"] == "env.SOURCE_TAG != ''"
+    # Anything but a final vX.Y.Z tag is refused before git touches it.
+    for tag in ["v0.5.8-beta.1", "main", "v0.5.8;id", ""]:
+        result = subprocess.run(
+            ["bash", "-e", "-c", checkout_tag["run"]],
+            cwd=ROOT, capture_output=True, text=True, env=dict(os.environ, SOURCE_TAG=tag),
+        )
+        assert result.returncode != 0 and "is not a final" in result.stdout, tag
+
     upload, promote = jobs["upload"], jobs["promote"]
     assert upload["needs"] == "package"
-    assert upload["if"].startswith("github.ref_type == 'tag' &&")
+    assert upload["if"].startswith("(github.ref_type == 'tag' || inputs.release_tag != '') &&")
     assert upload["environment"] == promote["environment"] == "snap-store"
     upload_run = "\n".join(s.get("run", "") for s in upload["steps"])
     assert "set -o pipefail" in upload_run
@@ -99,17 +121,25 @@ def test_snap_store_workflow_builds_strict_snap_and_uploads_only_tags_to_candida
     promote_run = "\n".join(s.get("run", "") for s in promote["steps"])
     assert 'snapcraft release "$SNAP_NAME" "$REVISION" stable' in promote_run
     assert '"$GITHUB_TRIGGERING_ACTOR" != "$GITHUB_REPOSITORY_OWNER"' in promote["steps"][0]["run"]
-    # Stable is reachable only through the explicit promote dispatch.
-    assert "--release=stable" not in serialized and "candidate,stable" not in serialized
-    assert "stable" not in upload_run
+    # Stable comes only from the promote dispatch or an explicit `stable` upload
+    # (Stable releases, owner decision 2026-12-11), never from a plain tag push.
+    assert "--release=stable" not in serialized
+    assert workflow["on"]["workflow_dispatch"]["inputs"]["stable"]["default"] == "false"
+    upload_step = next(s for s in upload["steps"] if s.get("name") == "Upload to candidate")
+    assert upload_step["env"]["RELEASE_STABLE"] == "${{ inputs.stable && 'true' || 'false' }}"
     # Credentials appear only in the environment-protected store jobs.
     assert serialized.count("secrets.SNAPCRAFT_STORE_CREDENTIALS") == 2
 
 @pytest.mark.parametrize(
-    "tag,newest,released",
-    [("v0.5.8", "v0.5.8", True), ("v0.5.8", "v0.5.10", False), ("v0.5.8", "", None)],
+    "tag,newest,released,stable",
+    [
+        ("v0.5.8", "v0.5.8", "candidate", "false"),
+        ("v0.5.8", "v0.5.8", "candidate,stable", "true"),
+        ("v0.5.8", "v0.5.10", None, "true"),
+        ("v0.5.8", "", "error", "false"),
+    ],
 )
-def test_snap_upload_releases_candidate_only_for_the_newest_tag(tmp_path, tag, newest, released):
+def test_snap_upload_releases_candidate_only_for_the_newest_tag(tmp_path, tag, newest, released, stable):
     """An older tag's build must never move candidate back (checked after upload)."""
     import os
     import subprocess
@@ -139,9 +169,10 @@ def test_snap_upload_releases_candidate_only_for_the_newest_tag(tmp_path, tag, n
         LOG=str(log),
         SNAP_NAME="voicestudio",
         SNAPCRAFT_STORE_CREDENTIALS="x",
-        GITHUB_REF_NAME=tag,
+        RELEASE_STABLE=stable,
+        SOURCE_TAG=tag,
+        SOURCE_SHA="0" * 40,
         GITHUB_REPOSITORY="o/r",
-        GITHUB_SHA="0" * 40,
         GITHUB_STEP_SUMMARY=str(tmp_path / "summary"),
     )
     result = subprocess.run(
@@ -150,11 +181,12 @@ def test_snap_upload_releases_candidate_only_for_the_newest_tag(tmp_path, tag, n
     calls = log.read_text(encoding="utf-8").splitlines()
     assert calls[0].startswith("snapcraft upload artifact/")
     assert "--release" not in calls[0]
-    if released is None:
+    if released == "error":
         assert result.returncode != 0 and len(calls) == 1
         return
     assert result.returncode == 0, result.stderr
-    assert calls[1:] == (["snapcraft release voicestudio 42 candidate"] if released else [])
+    # An older tag never moves a channel, even when asked to publish stable.
+    assert calls[1:] == ([f"snapcraft release voicestudio 42 {released}"] if released else [])
     assert "Store revision: 42" in (tmp_path / "summary").read_text(encoding="utf-8")
 
 
