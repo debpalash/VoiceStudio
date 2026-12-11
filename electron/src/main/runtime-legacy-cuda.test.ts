@@ -233,7 +233,6 @@ describe('legacy CUDA runtime install', () => {
     const { mkdtemp, writeFile: write } = await vi.importActual<typeof import('node:fs/promises')>(
       'node:fs/promises',
     );
-    const { tmpdir } = await import('node:os');
     // LD_LIBRARY_PATH splits on ':', so use a relative folder: no Windows drive letter.
     const driver = await mkdtemp('vs-driver-');
     drivers.push(driver);
