@@ -108,14 +108,14 @@ struct WorkflowsView: View {
                 .padding(.horizontal,Theme.compactInset).padding(.vertical,VSTokens.spacingGap/2)
         }
         .task { await model.phone.refresh(); if workflow.name.isEmpty { workflow = initialWorkflow ?? fresh(); input = workflow.inputText ?? ""; voice = workflow.voiceSelection ?? "preset:0" }; await reload() }
-        .sheet(item: $deleting) { item in DeleteConfirmation(title: model.t("stories.deleteProjectConfirm")) {
+        .vsSheet(item: $deleting) { item in DeleteConfirmation(title: model.t("stories.deleteProjectConfirm")) {
             Task { await model.performPhone {
                 try await model.phone.workflowStore?.delete(item)
                 if workflow.id == item.id { workflow = fresh(); result = nil; player.clear() }
                 await reload()
             } }
         } }
-        .sheet(item: $shared) { ShareSheet(items: [$0.url]) }
+        .vsSheet(item: $shared) { ShareSheet(items: [$0.url]) }
         .contentReportSheet($reporting)
         .fileImporter(isPresented: $importingWorkflow,allowedContentTypes: [.json]) { response in Task { await model.performPhone {
             let url = try response.get(),access = url.startAccessingSecurityScopedResource(); defer { if access { url.stopAccessingSecurityScopedResource() } }

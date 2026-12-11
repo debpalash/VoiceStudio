@@ -53,6 +53,7 @@ struct SettingsView: View {
                     .accessibilityIdentifier("settings.pro")
                 NavigationLink { OtherAppsView() } label: { Label(model.t("mobile.support.other_apps"), systemImage: "square.grid.2x2") }
                     .accessibilityIdentifier("settings.other-apps")
+                RateAppLink()
             }
             Section {
                 HStack { Label(model.t("mobile.ios.app_name"),systemImage: "info.circle"); Spacer(); Text(AppVersion.full(info: Bundle.main.infoDictionary) ?? model.t("common.unknown")) }

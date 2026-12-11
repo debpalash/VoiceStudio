@@ -1,3 +1,4 @@
+import { join } from 'node:path';
 import { describe, expect, test, vi } from 'vitest';
 
 import {
@@ -11,6 +12,7 @@ import {
   linuxDebUpdateApplies,
   readLinuxDebHost,
   runtimeSetupSupported,
+  terminalMeetingDirectory,
   updateConfigPresent,
 } from './distribution';
 
@@ -192,5 +194,20 @@ describe('linux deb update host', () => {
     expect(linuxDebUpdateApplies(host({}, 'linux', '/opt/VoiceStudio.AppImage'))).toBe(true);
     expect(linuxDebUpdateApplies(host({}, 'win32'))).toBe(true);
     expect(linuxDebUpdateApplies(host({}, 'darwin'))).toBe(true);
+  });
+});
+
+describe('terminal meeting directory', () => {
+  test('Mac App Store builds meet their sandboxed command in the group container', () => {
+    const userData = '/container/Data/Library/Application Support/VoiceStudio';
+    expect(terminalMeetingDirectory(userData, '/Users/a', 'T.sh.app')).toBe(
+      join('/Users/a', 'Library', 'Group Containers', 'T.sh.app'),
+    );
+  });
+
+  test('other builds keep userData', () => {
+    const userData = '/Users/a/Library/Application Support/VoiceStudio';
+    expect(terminalMeetingDirectory(userData, '/Users/a', '')).toBe(userData);
+    expect(terminalMeetingDirectory('/data', '/Users/a')).toBe('/data');
   });
 });

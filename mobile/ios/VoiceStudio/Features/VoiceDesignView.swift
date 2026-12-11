@@ -109,7 +109,7 @@ struct VoiceDesignView: View {
                 }
             } catch { model.error = ClientError("mobile.local.catalogue_failed") }
         }
-        .sheet(item: $shared) { ShareSheet(items: [$0.url]) }
+        .vsSheet(item: $shared) { ShareSheet(items: [$0.url]) }
         .contentReportSheet($reporting)
         .onDisappear { work?.cancel(); player.clear() }
     }

@@ -101,7 +101,7 @@ struct ChoicePicker: View {
                 }
             }
         }.studioButton(compact ? .secondary : .tertiary)
-        .sheet(isPresented: $presenting) {
+        .vsSheet(isPresented: $presenting) {
             NavigationStack {
                 choices
                     .navigationTitle(label).navigationBarTitleDisplayMode(.inline)
@@ -298,7 +298,7 @@ struct InfoButton: View {
             else { Image(systemName: icon).accessibilityLabel(title) }
         }.labelStyle(.titleAndIcon)
             .studioButton(.tertiary)
-            .sheet(isPresented: $showing) {
+            .vsSheet(isPresented: $showing) {
                 NavigationStack {
                     Page(backgroundRole: "surfaceOverlay") { Text(detail).textSelection(.enabled) }
                         .navigationTitle(title).navigationBarTitleDisplayMode(.inline)

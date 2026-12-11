@@ -1,7 +1,9 @@
 # Android Play internal testing — signs the native phone app with the Play upload
 # key and uploads it to the Play Console internal testing track, the Android
-# counterpart of ios-testflight.yml. Owner-dispatched from `main` only; nothing
-# is sent for production review (see docs/mobile.md → Play internal testing).
+# counterpart of ios-testflight.yml. Dispatched from `main` only: by the owner, or
+# by electron-release.yml with the published tag after every release. Stable
+# releases use the production track, which Google reviews before it goes live;
+# betas stay on internal testing (docs/RELEASING.md → Store uploads).
 
 name: Android Play internal testing
 
@@ -13,6 +15,15 @@ on:
         type: choice
         options: [completed, draft]
         default: completed
+      track:
+        description: Play track; Stable releases go to production, everything else to internal testing
+        type: choice
+        options: [internal, production]
+        default: internal
+      release_tag:
+        description: Published release tag to build (empty builds the selected ref)
+        type: string
+        default: ''
 
 permissions:
   contents: read
@@ -26,8 +37,11 @@ jobs:
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
-    # Holds the Play secrets; restrict it to `main` in repository settings.
-    environment: google-play
+    # Shared with mobile-release.yml's tag builds, so the environment allows
+    # `main` and release tags; this job's `if` keeps Play uploads on `main`.
+    # Same upload key as those Android builds, plus the Play service account
+    # key (docs/mobile.md → Play internal testing).
+    environment: mobile-release
     concurrency:
       group: signed-android-builds
       cancel-in-progress: false
@@ -38,6 +52,14 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+      - name: Check out the published release tag
+        if: inputs.release_tag != ''
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$ ]] || { echo "::error::Invalid release tag $RELEASE_TAG"; exit 1; }
+          git fetch --no-tags --depth=1 origin "refs/tags/$RELEASE_TAG:refs/tags/$RELEASE_TAG"
+          git checkout --detach "refs/tags/$RELEASE_TAG"
 
       - name: Require signing and upload credentials
         env:
@@ -123,14 +145,14 @@ jobs:
           path: mobile/android/app/build/outputs/bundle/release/app-release.aab
           retention-days: 7
 
-      - name: Upload to Play internal testing
+      - name: Upload to Google Play
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
         with:
           serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: sh.voicestudio.mobile
           releaseFiles: mobile/android/app/build/outputs/bundle/release/app-release.aab
-          track: internal
-          status: ${{ inputs.status }}
+          track: ${{ inputs.track || 'internal' }}
+          status: ${{ inputs.status || 'completed' }}
 
       - name: Remove upload keystore
         if: always()

@@ -444,7 +444,7 @@ iOS / iPadOS 17+ · プレビュー · モデルのダウンロード後は端�
 
 IPA をダウンロードし、署名とサイドロードの手順に従ってください。
 
-[ダウンロード](https://github.com/debpalash/VoiceStudio/releases/latest) · [ガイド](../../docs/mobile.md#install)
+[App Store](https://apps.apple.com/app/id6825961700) · [ダウンロード](https://github.com/debpalash/VoiceStudio/releases/latest) · [ガイド](../../docs/mobile.md#install)
 
 </blockquote>
 

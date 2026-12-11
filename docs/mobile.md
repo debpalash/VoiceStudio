@@ -6,9 +6,10 @@ with no computer, account or cloud service. If you also run VoiceStudio on a
 computer (desktop app, Docker or a server), you can pair the phone with it and
 choose, per task, to run on **This phone** or **My computer**.
 
-> **Preview.** The apps aren't in the App Store or Google Play yet. Download them
-> from [Releases](https://github.com/debpalash/VoiceStudio/releases/latest)
-> ([Install](#install)) or build them from source (below).
+> **Preview.** The iPhone app is on the [App Store](https://apps.apple.com/app/id6825961700); Android isn't on
+> Google Play yet. Both are also on
+> [Releases](https://github.com/debpalash/VoiceStudio/releases/latest)
+> ([Install](#install)), or build them from source (below).
 
 | | iOS | Android |
 |---|---|---|
@@ -26,7 +27,8 @@ Each release attaches the phone apps next to the desktop installers on the
   [Obtainium](https://obtainium.imranr.dev/), or add the
   [publisher-operated F-Droid repository](../store/fdroid/README.md). It carries
   the same release-signed APK; it is separate from F-Droid.org's main catalogue.
-- **iPhone:** download `VoiceStudio-<version>-ios-unsigned.ipa` and install it
+- **iPhone:** install [VoiceStudio from the App Store](https://apps.apple.com/app/id6825961700). To sideload
+  instead, download `VoiceStudio-<version>-ios-unsigned.ipa` and install it
   with a sideloading tool that signs it with your own Apple ID (for example
   Sideloadly). With a free Apple ID the install expires after 7 days; turn on
   Developer Mode (Settings → Privacy & Security) when iOS asks.
@@ -51,6 +53,7 @@ as desktop, opened only by a tap; gifts do not unlock features. Pro explains the
 computer production tools while the phone's creative tools stay free. It does
 not sell or activate mobile features. Other Apps introduces OpenGTM, Opal,
 Supermetry and Spicrawl with explicit sponsor credits and individual links.
+**Rate VoiceStudio** opens the app's App Store or Google Play page when tapped.
 
 ## What you can do
 
@@ -353,8 +356,10 @@ The `iOS TestFlight` workflow signs the iPhone app and uploads it to TestFlight
 for the team's internal testers by default. Its manual `audience` choice also
 supports `external` for a public TestFlight beta. It prepares the pinned native
 inference runtimes before generating and archiving the Xcode project, including on a clean runner.
-It is dispatched by hand from `main` and never
-submits the app for App Store review. One-time setup in the Apple Developer team:
+It runs from `main`, by hand or for every published release. With
+`submit_for_review` (every Stable release) its `submit-for-review` job submits the
+processed build for App Store review
+([`RELEASING.md`](RELEASING.md#store-uploads)). One-time setup in the Apple Developer team:
 
 1. Register the App ID `sh.voicestudio.mobile` (Certificates, Identifiers &
    Profiles → Identifiers) and create the app in App Store Connect with it.
@@ -407,8 +412,9 @@ Regular dispatches retain the `internal` default. Neither audience submits an
 App Store version for public sale. See Apple's
 [external testing and public-link instructions](https://developer.apple.com/help/app-store-connect/test-a-beta-version/invite-external-testers).
 
-The workflow builds on the `macos-26` runner because App Store Connect accepts
-only the current iOS SDK; the `mobile` and `mobile-release` iOS jobs use the same runner.
+The workflow builds on GitHub's `xcode-27` runner (Xcode 27, iOS 27 SDK) because
+App Store Connect requires the iOS 27 SDK for uploads from April 2027 (ITMS-90725);
+the `mobile` and `mobile-release` iOS jobs use the same runner.
 The app icon is `Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png`, a
 1024×1024 opaque PNG rendered from `mobile/ios/VoiceStudio/AppIcon.svg`.
 Generated `Brand.xcassets` supplies launch and Home artwork; it removes the former
@@ -436,8 +442,14 @@ number and attempt, so every upload is new.
 
 The `Android Play internal testing` workflow is the Android counterpart: it
 signs a release bundle with the Play upload key and uploads it to the Play
-Console **internal testing** track. It is dispatched by hand from `main` and
-never sends a release to production. The store listing, graphics and Play Console
+Console **internal testing** track. It runs from `main`, dispatched by hand or
+automatically for every published release (`electron-release.yml` passes the
+release tag, so it builds that tag). Stable releases use the **production** track
+(Google reviews it before it goes live); betas and manual runs use internal
+testing; when re-running a Stable release by hand, choose `production`.
+`iOS TestFlight` uploads every release too (Stable with audience `external`,
+since internal-only builds cannot go to the App Store) and submits Stable releases
+for App Store review ([`RELEASING.md`](RELEASING.md#store-uploads)). The store listing, graphics and Play Console
 answers are in [`store/google-play.md`](../store/google-play.md). One-time setup:
 
 1. Create the app in the Play Console with the package name
@@ -447,12 +459,15 @@ answers are in [`store/google-play.md`](../store/google-play.md). One-time setup
    their signing identity. Keep a backup in the team password manager. Only if
    no key exists yet, create it once:
    `keytool -genkeypair -v -keystore upload.jks -alias upload -keyalg RSA -keysize 4096 -validity 10000`.
-3. Create a Google Cloud service account with a JSON key, then invite its email
-   in the Play Console (Users and permissions) with release access to this app.
-4. Create the `google-play` environment (Settings → Environments), limit it to
-   the `main` branch, and add `ANDROID_UPLOAD_KEYSTORE` (the `.jks` as base64),
-   `ANDROID_UPLOAD_KEYSTORE_PASSWORD`, `ANDROID_UPLOAD_KEY_ALIAS`,
-   `ANDROID_UPLOAD_KEY_PASSWORD` and `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON`.
+3. Create a Google Cloud service account with a JSON key (Google Play Android
+   Developer API enabled; today `voicestudio-play-ci` in the `voicestudio-play-ci`
+   project), then invite its email in the Play Console (Users and permissions)
+   with release access to this app only: view app information, release to
+   testing tracks and release to production.
+4. Add the key as `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` to the `mobile-release`
+   environment, which already holds `ANDROID_UPLOAD_KEYSTORE` (the `.jks` as
+   base64), `ANDROID_UPLOAD_KEYSTORE_PASSWORD`, `ANDROID_UPLOAD_KEY_ALIAS` and
+   `ANDROID_UPLOAD_KEY_PASSWORD`, so Play uploads use the same upload key.
 5. Google Play takes the first bundle only through the Play Console. Prepare
    it without attempting an upload: run **mobile-release** from `main`, leave
    `release_ref` empty, enable `android`, and disable `ios` and `signed_ios`.
@@ -488,8 +503,9 @@ Every desktop release calls `mobile-release` at the same tag and includes the
 signed Android APK/AAB and unsigned iOS sideload IPA in the same GitHub Release.
 Both phone builds must pass before publication. Store uploads are separate: use
 [TestFlight](#testflight-maintainers) and
-[Play internal testing](#play-internal-testing-maintainers). Nothing is published
-to production automatically.
+[Play internal testing](#play-internal-testing-maintainers). Stable releases are
+published from there: App Store review submission and the Play production track
+([`RELEASING.md`](RELEASING.md#store-uploads)).
 
 - **Run it:** the desktop release runs both phone builds automatically. For recovery,
   Actions → `mobile-release` → Run workflow, set `release_ref` to the release tag

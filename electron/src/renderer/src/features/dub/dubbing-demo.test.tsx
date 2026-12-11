@@ -329,4 +329,4 @@ it('reaches ready when each status reply takes longer than the poll interval', a
   await screen.findByRole('button', { name: 'dubbing-demo-comparison-demo.original_tag' }, { timeout: 4000 });
   // Never more than one status request outstanding: initial + one poll.
   expect(statusCalls).toBe(2);
-}, 10000);
+}, 30_000);

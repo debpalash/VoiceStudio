@@ -352,7 +352,7 @@ def argos_pack_status(request: ArgosPackRequest):
 
 @router.post(
     "/engines/translation/argos/packs/install",
-    dependencies=[Depends(require_admin)],
+    dependencies=[Depends(require_admin), Depends(require_desktop)],
 )
 async def install_argos_packs(request: ArgosPackRequest):
     source, targets = _argos_pack_request(request)
@@ -387,7 +387,7 @@ def select_translation_engine(request: TranslationSelection):
 
 @router.post(
     "/engines/translation/{engine_id}/install",
-    dependencies=[Depends(require_admin)],
+    dependencies=[Depends(require_admin), Depends(require_desktop)],
 )
 async def install_translation_engine(engine_id: str):
     entry = translation_engines.get_engine(engine_id)
@@ -426,7 +426,7 @@ async def install_translation_engine(engine_id: str):
 
 @router.delete(
     "/engines/translation/{engine_id}",
-    dependencies=[Depends(require_admin)],
+    dependencies=[Depends(require_admin), Depends(require_desktop)],
 )
 async def uninstall_translation_engine(engine_id: str):
     entry = translation_engines.get_engine(engine_id)
@@ -682,7 +682,7 @@ def sidecar_install_status(engine_id: str, request: Request = None):
 
 @router.delete(
     "/engines/sidecar/{engine_id}/install",
-    dependencies=[Depends(require_admin)],
+    dependencies=[Depends(require_admin), Depends(require_desktop)],
 )
 def uninstall_sidecar_engine(engine_id: str):
     """Remove an app-managed sidecar install (checkout + venv + weights) and

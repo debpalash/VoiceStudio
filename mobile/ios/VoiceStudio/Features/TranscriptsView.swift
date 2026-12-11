@@ -61,8 +61,8 @@ struct TranscriptsView: View {
         .task(id: jobChanges) { await refresh() }
         .refreshable { await refresh() }
         .fileImporter(isPresented: $importing,allowedContentTypes: [.audio,.movie]) { result in if case .success(let url) = result { prepare(url) } else if case .failure = result { model.error = ClientError("mobile.errors.file") } }
-        .sheet(item: $selected) { record in TranscriptEditor(record: record) { await refresh() } }
-        .sheet(item: $shared) { ShareSheet(items: [$0.url]) }
+        .vsSheet(item: $selected) { record in TranscriptEditor(record: record) { await refresh() } }
+        .vsSheet(item: $shared) { ShareSheet(items: [$0.url]) }
         .alert(model.t("transcriptions.delete"),isPresented: Binding(get: { deleting != nil },set: { if !$0 { deleting = nil } })) {
             Button(model.t("common.cancel"),role: .cancel) { deleting = nil }
             Button(model.t("common.delete"),role: .destructive) { if let record = deleting { Task { await model.performPhone { try await model.phone.transcriptStore?.delete(record.id); await refresh() } } }; deleting = nil }

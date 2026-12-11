@@ -13,7 +13,7 @@ import subprocess
 import sys
 import time
 
-from .config import loopback, normalize_credential
+from .config import loopback, normalize_credential, sandbox_group_dir
 from .desktop import BACKGROUND_FLAG, STOP_FLAG, desktop_process
 from .errors import CLIError
 from .transport import Client
@@ -32,6 +32,9 @@ DISCOVERY_FILE = 'backend.json'
 def user_data():
     if override := os.environ.get('VOICESTUDIO_USER_DATA'):
         return Path(override).expanduser()
+    # The Mac App Store app publishes its record where its sandboxed command can read it.
+    if group := sandbox_group_dir():
+        return group
     if sys.platform == 'darwin':
         return Path.home() / 'Library/Application Support/VoiceStudio'
     if sys.platform == 'win32':

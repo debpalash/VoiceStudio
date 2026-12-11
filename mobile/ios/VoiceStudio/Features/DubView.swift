@@ -108,10 +108,10 @@ struct ComputerDubView: View {
             switch result { case .success(let url): selectedFile = SelectedMedia(url: url); sourceURL = ""; case .failure: model.error = ClientError("mobile.errors.file") }
         }
         .contentReportSheet($reporting)
-        .sheet(item: $shared) { file in ShareSheet(items: [file.url]) }
-        .sheet(item: $advanced) { job in NavigationStack { ComputerDubAdvancedView(jobID: job.id,title: job.title) } }
-        .sheet(item: $saved) { file in SaveFileSheet(url: file.url) }
-        .sheet(isPresented: $selectingLanguages) {
+        .vsSheet(item: $shared) { file in ShareSheet(items: [file.url]) }
+        .vsSheet(item: $advanced) { job in NavigationStack { ComputerDubAdvancedView(jobID: job.id,title: job.title) } }
+        .vsSheet(item: $saved) { file in SaveFileSheet(url: file.url) }
+        .vsSheet(isPresented: $selectingLanguages) {
             LanguageSelectionSheet(selection: selected, includesUnavailable: true) { selected = $0 }
         }
         .onChange(of: sourceURL) { _, value in if !value.isEmpty { selectedFile = nil } }
