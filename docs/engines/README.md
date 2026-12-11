@@ -54,7 +54,39 @@ approval), [Windows](../install/windows.md), [Linux](../install/linux.md),
 | audio.cpp (Breeze-TTS-2) | [audio-cpp](audio-cpp.md) | CPU + Vulkan/Metal/CUDA/HIP/ROCm where compiled | ✅ + voice design | prebuilt binary + env var (weights research/non-commercial) |
 | audio.cpp (dots.tts SOAR) | [audio-cpp](audio-cpp.md#dotstts) | CPU + Vulkan/Metal/CUDA/HIP/ROCm where compiled, incl. Windows | ✅ | runtime + weights from Model Catalogue (Apache-2.0) |
 | CosyVoice 3 GGUF | [cosyvoice-gguf](cosyvoice-gguf.md) | CPU + Vulkan (native runtime build) | ✅ reference cloning + instruct | user-built native runtime + model catalogue |
-| Qwen3-TTS Base (CUDA adapter) | [mlx-audio](mlx-audio.md) | NVIDIA CUDA only | ✅ (reference + transcript) | local checkpoint + `VOICESTUDIO_QWEN_CUDA_MODEL` + `faster-qwen3-tts` |
+| Qwen3-TTS (CUDA adapter) | [mlx-audio](mlx-audio.md) | NVIDIA CUDA only | ✅ Base; voice design (VoiceDesign); 9 preset voices (CustomVoice) | local checkpoint + `VOICESTUDIO_QWEN_CUDA_MODEL` + `faster-qwen3-tts` |
+
+Programs can read this table, per engine, from `GET /v1/audio/capabilities`
+(`tts_engines`: languages, modes, tag dialect, platforms, VRAM guide); see
+[speech platform](../speech-platform.md#discover-capabilities).
+
+### Choosing by job and hardware
+
+| Job | Engines |
+|---|---|
+| Voice cloning | OmniVoice (default), OmniVoice GGUF, VoxCPM2, CosyVoice 3, IndexTTS 2.5, Qwen3-TTS Base, dots.tts, Confucius4-TTS, MOSS-TTS, PocketTTS |
+| Voice design from a description | OmniVoice, VoxCPM2, Qwen3-TTS VoiceDesign, audio.cpp Breeze-TTS-2, MLX Qwen3-TTS |
+| Emotion or delivery direction | IndexTTS 2.5 (graded), CosyVoice 3 and VoxCPM2 (written direction), Qwen3-TTS CustomVoice |
+| Inline reactions (`[laughter]`, `[sigh]`) | OmniVoice family, CosyVoice 3 (`[breath]`, `[laughter]`) |
+| CPU or low-power | OmniVoice GGUF (Q4_K_M), Supertonic-3, KittenTTS, PocketTTS, Sherpa-ONNX |
+
+**Low VRAM (4–8 GB).** A card below an engine's VRAM guide still runs it: the
+driver pages to system RAM, so the first take is slow and later ones are slower
+than on a bigger card, not refused. For interactive use, pick a smaller build of
+the same model instead:
+
+- **OmniVoice GGUF** runs the default model at Q8_0 (~945 MB) or Q4_K_M
+  (~659 MB), on CUDA, Vulkan (AMD and Intel, including integrated GPUs), Metal or
+  CPU. It picks the quantization for your card by itself; see
+  [omnivoice-gguf](omnivoice-gguf.md).
+- **audio.cpp dots.tts** runs dots.tts from a ~3 GB Q8 model; see
+  [audio-cpp](audio-cpp.md#dotstts).
+- **Offload to RAM after generation** frees the default engine's VRAM between
+  takes so dictation and dubbing fit beside it; see
+  [performance](../performance.md#offload-to-ram-after-generation).
+
+Larger engines such as VoxCPM2 (~8 GB model) work on a 6 GB card for batch
+narration, with a first take of several minutes while the model pages in.
 
 ## Sound effects (not speech)
 

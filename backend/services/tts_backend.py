@@ -322,6 +322,12 @@ class TTSBackend(ABC):
     #: CosyVoice's instruct2 and VoxCPM2's controllable cloning.
     instruct_directs_delivery: bool = False
 
+    #: Whether the engine accepts a non-default ``speed``, which the
+    #: ``[slow]``/``[fast]``/``[emphasis]`` markup passes per span. False for
+    #: an engine that refuses those spans (Qwen3-TTS on CUDA). Reported in
+    #: ``/v1/audio/capabilities`` so a client can warn before sending (#4693).
+    honours_speed: bool = True
+
     def ensure_ready(self) -> None:
         """Load model weights now (blocking), so callers can separate the
         LOAD budget from the GENERATE budget (#1033/#1037 class).

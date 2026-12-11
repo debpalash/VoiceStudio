@@ -60,7 +60,10 @@ jobs:
     name: Build omnivoice-tts (${{ matrix.platform }})
     # Runner per platform. A lookup (not `include` entries) so `exclude` can
     # drop a platform: an `include` that matches no combination re-adds one.
-    runs-on: ${{ fromJSON('{"linux-x86_64":"ubuntu-latest","linux-aarch64":"ubuntu-24.04-arm","windows-x86_64":"windows-latest","darwin-arm64":"macos-15"}')[matrix.platform] }}
+    # linux-x86_64 is pinned to Jammy (glibc 2.35, the Snap base and the
+    # Linux package runner). `ubuntu-latest` moved to 26.04, whose glibc 2.43
+    # left the bundled binary unable to start on Ubuntu 24.04 (#4780).
+    runs-on: ${{ fromJSON('{"linux-x86_64":"ubuntu-22.04","linux-aarch64":"ubuntu-24.04-arm","windows-x86_64":"windows-latest","darwin-arm64":"macos-15"}')[matrix.platform] }}
     # linux-aarch64 (Apple Silicon under Asahi Linux) is experimental: the
     # Vulkan (Honeykrisp GPU) build path is new and the hosted arm64 runner has
     # no GPU — it validates that the binary builds; on-host Vulkan acceleration
@@ -114,12 +117,13 @@ jobs:
           fi
           bash "$helper" install glslc libvulkan-dev spirv-headers
 
-      # Windows: the LunarG SDK provides glslc and the headers; the build script
-      # detects it through VULKAN_SDK. Desktop releases require the Vulkan
+      # Windows and Linux x64: the LunarG SDK provides glslc and the headers;
+      # the build script detects it through VULKAN_SDK. Jammy's own Vulkan
+      # packages predate the pinned ggml, so x64 Linux uses the SDK too. Desktop releases require the Vulkan
       # module so AMD/Intel users do not silently receive a CPU-only runtime.
       - name: Vulkan SDK (Windows GPU backend)
         id: vulkan_sdk_1
-        if: matrix.platform == 'windows-x86_64'
+        if: matrix.platform == 'windows-x86_64' || matrix.platform == 'linux-x86_64'
         # Transient download failures retry below; only the final attempt fails the build.
         continue-on-error: true
         uses: jakoch/install-vulkan-sdk-action@7fe84289ddbf750f7eff9f8e4588e600e1dd06c8 # v1.8.1
@@ -129,7 +133,7 @@ jobs:
 
       - name: Retry Vulkan SDK download
         id: vulkan_sdk_2
-        if: matrix.platform == 'windows-x86_64' && steps.vulkan_sdk_1.outcome == 'failure'
+        if: (matrix.platform == 'windows-x86_64' || matrix.platform == 'linux-x86_64') && steps.vulkan_sdk_1.outcome == 'failure'
         continue-on-error: true
         uses: jakoch/install-vulkan-sdk-action@7fe84289ddbf750f7eff9f8e4588e600e1dd06c8 # v1.8.1
         with:
@@ -138,7 +142,7 @@ jobs:
 
       - name: Final Vulkan SDK download attempt
         id: vulkan_sdk_3
-        if: matrix.platform == 'windows-x86_64' && steps.vulkan_sdk_2.outcome == 'failure'
+        if: (matrix.platform == 'windows-x86_64' || matrix.platform == 'linux-x86_64') && steps.vulkan_sdk_2.outcome == 'failure'
         uses: jakoch/install-vulkan-sdk-action@7fe84289ddbf750f7eff9f8e4588e600e1dd06c8 # v1.8.1
         with:
           vulkan_version: 1.4.309.0
@@ -169,6 +173,11 @@ jobs:
           else
             echo "::error::$PLATFORM built without the ggml-vulkan module"; exit 1
           fi
+      # The installers ship this binary under resources/bin on every Linux
+      # base we support; it must not need a newer glibc than Jammy's (#4780).
+      - name: Check the Linux binary runs on glibc 2.35
+        if: matrix.platform == 'linux-x86_64'
+        run: python3 scripts/check_glibc_floor.py --max 2.35 bin
       # The resident server (#3654) is built by the same cmake run; without it
       # the opt-in resident mode silently never engages in the installers.
       - name: Check the resident server was built and checksummed

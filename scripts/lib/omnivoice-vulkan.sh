@@ -32,7 +32,9 @@ ensure_spirv_headers_config() {
 
 # Optional GPU module: the executable can still start without a Vulkan driver.
 try_vulkan_build() {
-    if [[ "$PLATFORM" == windows-* ]]; then
+    # The LunarG SDK (Windows, and Linux x64 on Jammy) ships headers but no
+    # SPIRV-Headers CMake config, so both take the pinned config below.
+    if [[ "$PLATFORM" == windows-* || -n "${VULKAN_SDK:-}" ]]; then
         if [[ -z "${VULKAN_SDK:-}" ]] && ! command -v glslc >/dev/null 2>&1; then
             return 1
         fi

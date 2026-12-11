@@ -34,6 +34,24 @@ The document returns `voicestudio.speech.v1` with relative URLs, so it also
 works behind Tailscale or a reverse proxy. `features.native_dictation_control`
 remains in the schema and is always `false`.
 
+`tts_engines` describes every text-to-speech engine VoiceStudio knows, keyed by
+engine id, from declared metadata only (nothing is probed or loaded):
+
+| Field | Meaning |
+|---|---|
+| `display_name` | The engine's name |
+| `languages` | ISO codes; `["multi"]` for a many-language model; `null` when it depends on the model loaded |
+| `modes` | Any of `clone`, `design`, `instruct`, `emotion`, `preset_voices`, `voice_conversion` |
+| `emotion` | `graded`, `direction` or `none` |
+| `inline_tags` | The tag dialect: `pause`, accepted span tags (`markup`), `reactions`, `semantics`, and `unknown: "spoken"` |
+| `platforms` | Compute families it can use (`cuda`, `rocm`, `mps`, `vulkan`, `cpu`, …) |
+| `min_vram_gb` | Comfortable dedicated VRAM; a guide, never enforced (`null`: no meaningful floor) |
+| `isolation` | `in-process` or `subprocess` (its own environment) |
+| `docs_url` | The engine's guide |
+
+Whether an engine is installed and usable on this computer is live state:
+read it from `endpoints.tts_engines` (`GET /engines/tts`).
+
 The dependency-free Python bridge is convenient for hooks and TUIs:
 
 ```bash

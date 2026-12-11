@@ -474,7 +474,7 @@ jobs:
           path: electron/release-signing/signing-*.json
       - name: Bundled native code must run on the Snap base (glibc <= 2.35)
         if: matrix.platform == 'linux'
-        run: python3 scripts/check_glibc_floor.py electron/release/linux-unpacked/resources/native
+        run: python3 scripts/check_glibc_floor.py electron/release/linux-unpacked/resources/native electron/release/linux-unpacked/resources/bin
       - name: Packaged startup smoke test
         working-directory: electron
         run: |

@@ -117,3 +117,66 @@ def test_versioned_stream_rejects_untrusted_browser_origin_before_accept():
             pass
 
     assert exc_info.value.code == 1008
+
+
+def test_capabilities_describe_each_tts_engine_dialect_and_matrix():
+    """#4693/#4696: a client reads each engine's tags, modes and hardware
+    from the discovery document instead of hard-coding a table."""
+    from api.routers.speech_platform import speech_capabilities
+
+    body = speech_capabilities().model_dump(by_alias=True)
+    engines = body["tts_engines"]
+    assert body["endpoints"]["tts_engines"]["path"] == "/engines/tts"
+
+    omnivoice = engines["omnivoice"]
+    tags = omnivoice["inline_tags"]
+    assert tags["pause"] is True and tags["unknown"] == "spoken"
+    assert tags["markup"] == ["slow", "fast", "emphasis", "spell"]
+    assert "[laughter]" in tags["reactions"] and "[sigh]" in tags["reactions"]
+    assert tags["semantics"]["slow"] == "0.85x speed for the span"
+    assert "clone" in omnivoice["modes"]
+    assert omnivoice["languages"] == ["multi"]
+    assert omnivoice["min_vram_gb"] == 6.0
+    assert "cuda" in omnivoice["platforms"]
+
+    cosy = engines["cosyvoice"]
+    assert cosy["inline_tags"]["reactions"] == ["[breath]", "[laughter]"]
+    assert cosy["emotion"] == "direction"
+
+    # Qwen3-TTS on CUDA refuses speed spans: the dialect must not offer them.
+    qwen = engines["qwen3-tts"]
+    assert qwen["inline_tags"]["markup"] == ["spell"]
+    assert "slow" not in qwen["inline_tags"]["semantics"]
+    assert qwen["platforms"] == ["cuda"]
+    assert "pt" in qwen["languages"]
+
+
+def test_capability_matrix_never_constructs_an_engine(monkeypatch):
+    """Discovery must not run an engine's constructor (sidecars register exit
+    handlers and some probe hardware there)."""
+    from api.routers import speech_platform
+    from services import tts_backend
+
+    class Exploding(tts_backend.TTSBackend):
+        id = "exploding-test"
+        display_name = "Exploding"
+        sample_rate = 24000
+
+        def __init__(self):  # pragma: no cover - the assertion is that it never runs
+            raise AssertionError("constructed during discovery")
+
+        @property
+        def supported_languages(self):
+            return ["en", "pt"]
+
+        @classmethod
+        def is_available(cls):
+            raise AssertionError("probed during discovery")
+
+        def generate(self, text, **kw):  # pragma: no cover
+            raise AssertionError
+
+    monkeypatch.setitem(tts_backend._REGISTRY, "exploding-test", Exploding)
+    entry = speech_platform.tts_engine_capabilities()["exploding-test"]
+    assert entry.languages == ["en", "pt"]
+    assert entry.modes == ["clone"]
