@@ -224,10 +224,12 @@
           # "libstdc++.so.6: cannot open shared object file" without it, and
           # NixOS has no /usr/lib to fall back on. libgomp comes from the same
           # GCC runtime and is needed by the same extensions.
+          # /run/opengl-driver/lib holds NixOS's NVIDIA libcuda.so.1 (#4765);
+          # elsewhere it does not exist and the loader skips it.
           LD_LIBRARY_PATH = lib.makeLibraryPath [
             pkgs.stdenv.cc.cc.lib
             pkgs.gnumake
-          ];
+          ] + ":/run/opengl-driver/lib";
 
           # enigo's #[link(name = "xdo")] is resolved by the linker, which does
           # not consult pkg-config, so the search path has to be set explicitly
@@ -940,7 +942,10 @@
             # NixOS has no /usr/lib to provide. Only add the GCC runtime on
             # NixOS: on other distributions the host's own libstdc++ serves the
             # uv-managed Python, and a newer Nix one could demand glibc symbols
-            # the host lacks.
+            # the host lacks. NixOS also keeps the NVIDIA driver's libcuda.so.1
+            # in /run/opengl-driver/lib, off the loader's path: without it the
+            # CUDA build of PyTorch reports no GPU and setup falls back to CPU
+            # (#4765).
             #
             # The store path is read-only, so Nix, not the in-app updater,
             # updates this package (same as the AUR launcher).
@@ -999,7 +1004,7 @@
               --set-default VOICESTUDIO_DISABLE_UPDATER 1 \
               --run 'if [ -e /etc/NIXOS ]; then export LD_LIBRARY_PATH="${
                 lib.makeLibraryPath [ pkgs.stdenv.cc.cc.lib ]
-              }''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"; fi'
+              }:/run/opengl-driver/lib''${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"; fi'
 
             runHook postInstall
           '';
@@ -1051,8 +1056,9 @@
               '';
             }
             // lib.optionalAttrs isLinux {
-              # See the default shell: the PyTorch wheels need the GCC runtime.
-              LD_LIBRARY_PATH = lib.makeLibraryPath [ pkgs.stdenv.cc.cc.lib ];
+              # See the default shell: the PyTorch wheels need the GCC runtime,
+              # and CUDA needs NixOS's driver libraries.
+              LD_LIBRARY_PATH = lib.makeLibraryPath [ pkgs.stdenv.cc.cc.lib ] + ":/run/opengl-driver/lib";
             }
           );
         }

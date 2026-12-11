@@ -3688,6 +3688,10 @@ class CosyVoiceBackend(TTSBackend):
     ref_strategy = "head"
     # instruct + reference → inference_instruct2 (emotion, dialect, pace).
     instruct_directs_delivery = True
+    # The timbre always comes from a reference clip (or a built-in speaker):
+    # an instruct only steers delivery, so a text-only design would speak
+    # with the bundled female prompt whatever gender it asked for (#4723).
+    supports_voice_design = False
     # generate() calls explicit inference_* entry points with no quality
     # knobs in their signatures (#3654).
     supports_num_step = False

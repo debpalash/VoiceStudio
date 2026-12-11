@@ -22,7 +22,12 @@ from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel
 
 import sqlite3
-from api.dependencies import require_admin, require_consumer
+from api.dependencies import (
+    require_admin,
+    require_consumer,
+    require_consumer_credential,
+    require_generated_render_tier,
+)
 from core.db import db_conn, ensure_schema
 from core.config import OUTPUTS_DIR, VOICES_DIR
 from core.path_security import contained_join
@@ -61,7 +66,10 @@ _ogg_state_lock = threading.Lock()
 _ogg_encode_locks = weakref.WeakValueDictionary()
 
 
-@router.get('/audio/{audio_id}/quality')
+@router.get(
+    '/audio/{audio_id}/quality',
+    dependencies=[Depends(reject_cross_site_get), Depends(require_consumer_credential)],
+)
 def generated_audio_quality(audio_id: str):
     """Analyze a generated WAV locally, off the async event loop."""
     from services.audio_quality import analyze_audio
@@ -116,12 +124,12 @@ async def _static_output_fallback(request: Request, name: str):
 
 @router.get(
     "/audio/{audio_id}.ogg",
-    dependencies=[Depends(reject_cross_site_get)],
+    dependencies=[Depends(reject_cross_site_get), Depends(require_generated_render_tier)],
     **_binary_audio("audio/ogg"),
 )
 @router.get(
     "/audio/{audio_id}.opus",
-    dependencies=[Depends(reject_cross_site_get)],
+    dependencies=[Depends(reject_cross_site_get), Depends(require_generated_render_tier)],
     **_binary_audio("audio/ogg"),
 )
 async def generated_ogg_opus(audio_id: str, request: Request):
@@ -218,7 +226,7 @@ async def audio_peaks(name: str, buckets: int = Query(2000, ge=1, le=20000)):
 
 @router.get(
     "/audio/{audio_id}.mp3",
-    dependencies=[Depends(reject_cross_site_get)],
+    dependencies=[Depends(reject_cross_site_get), Depends(require_generated_render_tier)],
     **_binary_audio("audio/mpeg"),
 )
 async def generated_mp3(audio_id: str, request: Request):
@@ -1171,12 +1179,27 @@ def _legacy_nvidia_note() -> str:
     return ""
 
 
+def _abandoned_render_refusal() -> HTTPException:
+    """Not this request's failure: an abandoned render still holds the compile
+    thread (#4705). Owned wait/restart remedy, retryable, not a 500 report."""
+    from core.failure import COMPILED_INFERENCE_ABANDONED_MESSAGE
+
+    logger.warning("Generate refused: an abandoned render still holds the model")
+    return HTTPException(
+        status_code=503, detail=COMPILED_INFERENCE_ABANDONED_MESSAGE,
+        headers={"Retry-After": "30", "X-OmniVoice-Retryable": "true"},
+    )
+
+
 def _oom_friendly_reraise(e):
     """Best-effort cache flush + the user-facing OOM hint shared by both
     inference paths."""
     # Neither is an engine fault: the pool is full, or an abandoned render
     # still holds the compile thread (#4705). Each has its own owned reply.
-    if isinstance(e, (GpuPoolBusyError, CompiledInferenceAbandoned)):
+    # By name too: model_manager can load under two module names (two classes).
+    from core.failure import is_compiled_inference_abandoned
+
+    if isinstance(e, GpuPoolBusyError) or is_compiled_inference_abandoned(e):
         raise e
 
     import gc
@@ -3050,16 +3073,7 @@ async def generate_speech(
             headers={"Retry-After": "30", "X-OmniVoice-Retryable": "true"},
         ) from e
     except CompiledInferenceAbandoned as e:
-        # Not this request's failure: an abandoned render still holds the
-        # compile thread (#4705). Owned wait/restart remedy, retryable, not a
-        # 500 "couldn't synthesize" bug report.
-        from core.failure import COMPILED_INFERENCE_ABANDONED_MESSAGE
-
-        logger.warning("Generate refused: an abandoned render still holds the model")
-        raise HTTPException(
-            status_code=503, detail=COMPILED_INFERENCE_ABANDONED_MESSAGE,
-            headers={"Retry-After": "30", "X-OmniVoice-Retryable": "true"},
-        ) from e
+        raise _abandoned_render_refusal() from e
     except InvalidBinaryError as e:
         # #1172 class: a managed engine binary is a placeholder / corrupt /
         # refused by the OS. The message carries the repair hint — surface it
@@ -3095,6 +3109,12 @@ async def generate_speech(
             raise HTTPException(status_code=400, detail=_classified) from e
         raise HTTPException(status_code=400, detail=str(e)) from e
     except Exception as e:
+        from core.failure import is_compiled_inference_abandoned
+
+        # The class check above misses a CompiledInferenceAbandoned raised from
+        # model_manager loaded under its other module name; match by name.
+        if is_compiled_inference_abandoned(e):
+            raise _abandoned_render_refusal() from e
         tb = traceback.format_exc()
         logger.error("Inference failed: %s\n%s", e, tb)
         raise HTTPException(
@@ -3244,7 +3264,10 @@ def _history_item(row, text_limit: Optional[int] = None) -> dict:
     return item
 
 
-@router.get("/history", dependencies=[Depends(reject_cross_site_get)])
+@router.get(
+    "/history",
+    dependencies=[Depends(reject_cross_site_get), Depends(require_consumer_credential)],
+)
 def list_history(
     text_limit: Annotated[Optional[int], Query(ge=1, le=100_000)] = None,
 ):
@@ -3284,7 +3307,10 @@ def list_history(
     return alive
 
 
-@router.get("/history/{history_id}", dependencies=[Depends(reject_cross_site_get)])
+@router.get(
+    "/history/{history_id}",
+    dependencies=[Depends(reject_cross_site_get), Depends(require_consumer_credential)],
+)
 def get_history_item(history_id: str):
     """One take with its full text (the list may clip it, see ``text_limit``)."""
     with db_conn() as conn:

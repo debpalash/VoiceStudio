@@ -50,3 +50,14 @@ export function sendToLiveWindow(
     throw error;
   }
 }
+
+/**
+ * Show a new window once its first page has painted, and only then. Electron
+ * emits `ready-to-show` for every new document painted while the window is
+ * not visible, so a reload of a window hidden to the tray (renderer recovery,
+ * a chunk-load retry, a settings reload) would otherwise pop it back open on
+ * its own (#4731).
+ */
+export function showOnFirstPaint(window: BrowserWindow): void {
+  window.once('ready-to-show', () => activateLiveWindow(window));
+}
