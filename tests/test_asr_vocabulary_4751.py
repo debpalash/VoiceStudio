@@ -83,7 +83,7 @@ def test_new_reference_transcripts_reuse_raw_cache_but_refresh_rules_and_hint(vo
     audio = tmp_path / "source.wav"
     audio.write_bytes(b"fixture")
     monkeypatch.setattr(ab, "_ref_transcript_cache", OrderedDict())
-    monkeypatch.setattr(ab, "_discover_reference_candidates", lambda: [Backend()])
+    monkeypatch.setattr(ab, "_discover_reference_candidates", lambda **_kw: [Backend()])
     monkeypatch.setattr(ab, "ensure_backend_licence", lambda backend: None)
     saved = ab.saved_vocabulary
     assert ab.transcribe_reference(str(audio), vocabulary=saved()) == "Olaf Hars"
