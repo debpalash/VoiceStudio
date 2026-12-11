@@ -85,13 +85,38 @@ def test_new_reference_transcripts_reuse_raw_cache_but_refresh_rules_and_hint(vo
     monkeypatch.setattr(ab, "_ref_transcript_cache", OrderedDict())
     monkeypatch.setattr(ab, "_discover_reference_candidates", lambda: [Backend()])
     monkeypatch.setattr(ab, "ensure_backend_licence", lambda backend: None)
-    assert ab.transcribe_reference(str(audio)) == "Olaf Hars"
+    saved = ab.saved_vocabulary
+    assert ab.transcribe_reference(str(audio), vocabulary=saved()) == "Olaf Hars"
     store[av.PREF_KEY] = "Nakamura\nOlaf Haas -> Olaf Hansen"
-    assert ab.transcribe_reference(str(audio)) == "Olaf Hansen"
+    assert ab.transcribe_reference(str(audio), vocabulary=saved()) == "Olaf Hansen"
     assert seen == ["Nakamura"]
     store[av.PREF_KEY] = "Hansen\nOlaf Haas -> Olaf Hansen"
-    assert ab.transcribe_reference(str(audio)) == "Olaf Hansen"
+    assert ab.transcribe_reference(str(audio), vocabulary=saved()) == "Olaf Hansen"
     assert seen == ["Nakamura", "Hansen"]
+    # Without an explicit vocabulary (remote profile saves, TTS fallbacks) the
+    # desktop's private rules are never applied.
+    assert ab.transcribe_reference(str(audio)) == "Olaf Haas"
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(("peer", "host", "headers", "local"), [
+    ("127.0.0.1", "localhost", {}, True),
+    ("192.0.2.5", "studio.example", {"x-omnivoice-pin": "123456"}, False),
+    ("127.0.0.1", "localhost", {"x-omnivoice-delegated": "1"}, False),
+])
+async def test_profile_reference_vocabulary_is_desktop_only(vocabulary, peer, host, headers, local):
+    from starlette.requests import Request
+
+    from api.routers import profiles
+
+    raw = [(b"host", host.encode())] + [(k.encode(), v.encode()) for k, v in headers.items()]
+    request = Request({
+        "type": "http", "method": "POST", "path": "/profiles", "headers": raw,
+        "client": (peer, 1234), "server": (host, 80), "scheme": "http", "query_string": b"",
+    })
+    got = await profiles._desktop_vocabulary(request)
+    assert (got is not None and got.correct("Olaf Haas") == "Olaf Hars") is local
+    assert await profiles._desktop_vocabulary(None) is None
 
 
 @pytest.mark.asyncio

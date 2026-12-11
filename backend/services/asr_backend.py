@@ -4336,7 +4336,11 @@ def transcribe_reference(
     import hashlib
 
     if vocabulary is None:
-        vocabulary = saved_vocabulary()
+        # Saved vocabulary is desktop-private: only callers that checked direct
+        # desktop authority pass it, so remote profile saves never apply it.
+        from services.asr_vocabulary import Vocabulary as _Vocabulary
+
+        vocabulary = _Vocabulary()
     fingerprint = _ref_audio_fingerprint(audio_path)
     if fingerprint is not None and vocabulary.hint:
         fingerprint += ":" + hashlib.sha256(vocabulary.hint.encode("utf-8")).hexdigest()
