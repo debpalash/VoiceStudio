@@ -365,6 +365,9 @@ requirement is dropped (issue #261, else the operator is 403'd out of their own
 Managed sidecar installation remains true-loopback-only even with an API key.
 Its installer fetches mutable source and creates an editable environment, so it
 must be run directly on that machine until the source supply chain is pinned.
+The same gate covers the rest of that family: removing a managed sidecar
+install, and installing or uninstalling a translation engine or its Argos model
+packs, each of which writes to — or deletes — an engine environment on the host.
 
 Runtime logs, the log stream, recent errors and the last-run crash report do
 not use the bare-server discovery exemption. They can contain host paths and
