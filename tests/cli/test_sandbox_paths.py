@@ -11,7 +11,7 @@ from unittest.mock import patch
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / 'cli'))
 from voicestudio_cli import config, runtime  # noqa: E402
 
-GROUP = 'TEAMID1234.sh.voicestudio.pro'
+GROUP = 'TEAMID1234.sh.voicestudio.mac'
 
 
 class SandboxPaths(unittest.TestCase):

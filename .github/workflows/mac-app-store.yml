@@ -1,7 +1,8 @@
 name: Mac App Store package
 
-# Builds signed MAS packages. Only when `testflight` is ticked on main does the
-# separate testflight job upload the Apple silicon package to App Store Connect
+# Builds signed MAS packages. electron-release.yml dispatches it from main with
+# the published tag and `testflight` after every release. Only when `testflight`
+# is ticked on main does the separate testflight job upload the Apple silicon package to App Store Connect
 # for TestFlight; it never creates a listing, submits for review or publishes.
 on:
   workflow_dispatch:
@@ -10,12 +11,16 @@ on:
         description: Upload the Apple silicon package to TestFlight (main only)
         type: boolean
         default: false
+      release_tag:
+        description: Published release tag to build (empty builds the selected ref)
+        type: string
+        default: ''
 
 permissions:
   contents: read
 
 concurrency:
-  group: mac-app-store-${{ github.sha }}
+  group: mac-app-store-${{ inputs.release_tag || github.sha }}
   cancel-in-progress: false
 
 env:
@@ -26,6 +31,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check out the published release tag
+        if: inputs.release_tag != ''
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$ ]] || { echo "::error::Invalid release tag $RELEASE_TAG"; exit 1; }
+          git fetch --no-tags --depth=1 origin "refs/tags/$RELEASE_TAG:refs/tags/$RELEASE_TAG"
+          git checkout --detach "refs/tags/$RELEASE_TAG"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'
@@ -53,6 +66,14 @@ jobs:
       VOICESTUDIO_UPDATE_CHANNEL: electron-stable-darwin-${{ matrix.arch }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Check out the published release tag
+        if: inputs.release_tag != ''
+        env:
+          RELEASE_TAG: ${{ inputs.release_tag }}
+        run: |
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$ ]] || { echo "::error::Invalid release tag $RELEASE_TAG"; exit 1; }
+          git fetch --no-tags --depth=1 origin "refs/tags/$RELEASE_TAG:refs/tags/$RELEASE_TAG"
+          git checkout --detach "refs/tags/$RELEASE_TAG"
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'

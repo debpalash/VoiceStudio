@@ -3910,7 +3910,7 @@
   },
   "mobile": {
     "home": {
-      "subtitle": "Giải pháp thay thế ElevenLabs mã nguồn mở, chạy hoàn toàn trên máy — nhân bản và thiết kế giọng nói, lồng tiếng video, nhập liệu bằng giọng nói, phiên âm và tạo sách nói bằng 646 ngôn ngữ.",
+      "subtitle": "Phòng thu giọng nói mã nguồn mở, chạy hoàn toàn trên máy — nhân bản và thiết kế giọng nói, lồng tiếng video, nhập liệu bằng giọng nói, phiên âm và tạo sách nói bằng 646 ngôn ngữ.",
       "brought_by": "Được mang đến bởi"
     },
     "tabs": {
@@ -4498,6 +4498,7 @@
     "support": {
       "donate": "Đóng góp",
       "other_apps": "Ứng dụng khác",
+      "rate": "Đánh giá VoiceStudio",
       "other_apps_intro": "Các dự án của nhóm chúng tôi và nhà tài trợ VoiceStudio.",
       "gift_note": "Đóng góp là tự nguyện. Khoản đóng góp hỗ trợ phát triển và không mở khóa tính năng, nội dung hay dịch vụ.",
       "pro_scope": "Pro bổ sung công cụ sản xuất cho VoiceStudio trên máy tính. Các công cụ sáng tạo trên điện thoại vẫn miễn phí.",

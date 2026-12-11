@@ -78,7 +78,7 @@ final class MaintainerCardScreens: XCTestCase {
         XCTAssertTrue(wordmark.isHittable)
         XCTAssertTrue(subtitle.isHittable)
         XCTAssertEqual(wordmark.label, "VoiceStudio")
-        XCTAssertEqual(subtitle.label, "Open Source fully-local ElevenLabs alternative — voice cloning, voice design, video dubbing, dictation, transcription & audiobook creation in 646 languages.")
+        XCTAssertEqual(subtitle.label, "Open Source fully-local voice studio — voice cloning, voice design, video dubbing, dictation, transcription & audiobook creation in 646 languages.")
         XCTAssertLessThanOrEqual(wordmark.frame.maxX, palash.frame.minX)
         XCTAssertLessThanOrEqual(subtitle.frame.maxX, palash.frame.minX)
         XCTAssertLessThan(wordmark.frame.minY, other.frame.maxY)

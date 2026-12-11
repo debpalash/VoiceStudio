@@ -3906,7 +3906,7 @@
   },
   "mobile": {
     "home": {
-      "subtitle": "你的开源、完全本地运行的 ElevenLabs 替代方案——克隆与设计声音、视频配音、语音输入、转录和有声书制作，支持 646 种语言。",
+      "subtitle": "你的开源、完全本地运行的语音工作室——克隆与设计声音、视频配音、语音输入、转录和有声书制作，支持 646 种语言。",
       "brought_by": "由以下开发者为你呈现"
     },
     "tabs": {
@@ -4494,6 +4494,7 @@
     "support": {
       "donate": "捐赠",
       "other_apps": "其他应用",
+      "rate": "为 VoiceStudio 评分",
       "other_apps_intro": "来自我们团队以及支持 VoiceStudio 的赞助商的项目。",
       "gift_note": "捐赠完全自愿，用于支持开发，不会解锁任何功能、内容或服务。",
       "pro_scope": "Pro 为电脑版 VoiceStudio 增添生产工具。手机应用的创作工具仍然免费。",
