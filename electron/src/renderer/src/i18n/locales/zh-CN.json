@@ -2387,6 +2387,7 @@
     "mode_hold": "按住不放",
     "vocabulary_label": "语音识别词汇",
     "vocabulary_sub": "每行输入一个词，或用“原词 -> 新词”进行纠正。",
+    "vocabulary_invalid": "请检查列表：最多 64 行，每行不超过 160 个字符（总计 4096），更正请写成 旧 -> 新。",
     "prompt_label": "自定义词语与写法",
     "prompt_sub": "把你打算说到的人名、专业术语或写法列出来。Faster Whisper、MLX Whisper 和兼容 OpenAI 的引擎会用到它；兼容 OpenAI 的服务器会连同音频一起收到这段文字。其余引擎都不会使用。"
   },

@@ -2387,6 +2387,7 @@
     "mode_hold": "Gedrückt halten",
     "vocabulary_label": "Vokabular für Spracherkennung",
     "vocabulary_sub": "Ein Begriff pro Zeile. Für eine Korrektur: falsch -> richtig.",
+    "vocabulary_invalid": "Prüfen Sie die Liste: bis zu 64 Zeilen mit höchstens 160 Zeichen (insgesamt 4096), Korrekturen als falsch -> richtig.",
     "prompt_label": "Eigene Wörter und Schreibweisen",
     "prompt_sub": "Trag Namen, Fachbegriffe oder Schreibweisen ein, die du voraussichtlich sagen wirst. Faster Whisper, MLX Whisper und OpenAI-kompatible Engines nutzen das; ein OpenAI-kompatibler Server bekommt den Text zusammen mit deinem Audio. Alle übrigen Engines übergehen es."
   },

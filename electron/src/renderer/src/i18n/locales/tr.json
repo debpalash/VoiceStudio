@@ -2387,6 +2387,7 @@
     "mode_hold": "Basıp tut",
     "vocabulary_label": "Konuşma tanıma sözlüğü",
     "vocabulary_sub": "Her satıra bir terim girin veya düzeltmek için eski -> yeni yazın.",
+    "vocabulary_invalid": "Listeyi kontrol edin: en fazla 64 satır, satır başına en çok 160 karakter (toplam 4096) ve düzeltmeler eski -> yeni biçiminde.",
     "prompt_label": "Özel sözcükler ve yazımlar",
     "prompt_sub": "Söylemeyi düşündüğün adları, teknik terimleri veya yazımları yaz. Faster Whisper, MLX Whisper ve OpenAI uyumlu motorlar bundan yararlanır; OpenAI uyumlu bir sunucu bu metni sesinle birlikte alır. Diğer tüm motorlar bunu dikkate almaz."
   },

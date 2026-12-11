@@ -2387,6 +2387,7 @@
     "mode_hold": "Ingedrukt houden",
     "vocabulary_label": "Woordenlijst voor spraakherkenning",
     "vocabulary_sub": "Voer één term per regel in, of gebruik oud -> nieuw voor een correctie.",
+    "vocabulary_invalid": "Controleer de lijst: maximaal 64 regels van hoogstens 160 tekens (4096 in totaal), met correcties als oud -> nieuw.",
     "prompt_label": "Eigen woorden en spellingen",
     "prompt_sub": "Noteer namen, technische termen of spellingen die je denkt uit te spreken. Faster Whisper, MLX Whisper en OpenAI-compatibele engines maken er gebruik van; een OpenAI-compatibele server krijgt deze tekst samen met je audio. Alle andere engines laten het links liggen."
   },

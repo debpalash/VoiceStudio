@@ -2494,6 +2494,7 @@
     "mode_hold": "Manteña premido",
     "vocabulary_label": "Vocabulario de recoñecemento de voz",
     "vocabulary_sub": "Introduce un termo por liña ou usa anterior -> novo para corrixilo.",
+    "vocabulary_invalid": "Revisa a lista: ata 64 liñas de 160 caracteres como máximo (4096 en total), coas correccións escritas como antigo -> novo.",
     "prompt_label": "Palabras e ortografías personalizadas",
     "prompt_sub": "Enumera os nomes, termos técnicos ou grafías que esperas dicir. Faster Whisper, MLX Whisper e os motores compatibles con OpenAI fan uso del; un servidor compatible con OpenAI recibe este texto xunto co teu audio. Calquera outro motor non o ten en conta."
   },

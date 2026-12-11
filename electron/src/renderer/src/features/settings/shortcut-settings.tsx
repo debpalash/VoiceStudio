@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { KeyboardIcon, ArrowRightIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { apiJson } from '@/lib/api/client';
+import { ApiError, apiJson } from '@/lib/api/client';
 import {
   dictationPreferencesKey,
   nativeShortcutKey,
@@ -38,7 +38,7 @@ export function ShortcutSettings() {
   const storedHint = prefs.data?.prompt ?? '';
   const hint = hintDraft ?? storedHint;
   const [vocabDraft, setVocabDraft] = useState<string | null>(null);
-  const [vocabError, setVocabError] = useState(false);
+  const [vocabError, setVocabError] = useState<false | 'invalid' | 'failed'>(false);
   const storedVocab = prefs.data?.asr_vocabulary ?? '';
   const vocab = vocabDraft ?? storedVocab;
   useEffect(() => api?.onShortcutPressed?.(setVerifiedShortcut), [api]);
@@ -136,10 +136,14 @@ export function ShortcutSettings() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ asr_vocabulary: vocab }),
       });
-      await client.invalidateQueries({ queryKey: dictationPreferencesKey });
+      // Show the saved list even if the follow-up refetch fails.
+      client.setQueryData(dictationPreferencesKey, (old: object | undefined) =>
+        old ? { ...old, asr_vocabulary: vocab.trim() } : old,
+      );
       setVocabDraft(null);
-    } catch {
-      setVocabError(true);
+      void client.invalidateQueries({ queryKey: dictationPreferencesKey });
+    } catch (error) {
+      setVocabError(error instanceof ApiError && error.status === 400 ? 'invalid' : 'failed');
     } finally {
       setBusy(false);
     }
@@ -219,13 +223,17 @@ export function ShortcutSettings() {
               }
             />
             {vocab.trim() !== storedVocab && (
-              <Button size="sm" disabled={busy || !prefs.data} onClick={() => void storeVocabulary()}>
+              <Button
+                size="sm"
+                disabled={busy || !prefs.data}
+                onClick={() => void storeVocabulary()}
+              >
                 {t('common.save')}
               </Button>
             )}
             {vocabError && (
               <span role="alert" className="text-xs text-destructive">
-                {t('common.error')}
+                {t(vocabError === 'invalid' ? 'voicePanel.vocabulary_invalid' : 'common.error')}
               </span>
             )}
           </SettingsRow>

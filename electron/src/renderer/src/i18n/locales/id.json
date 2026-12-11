@@ -2387,6 +2387,7 @@
     "mode_hold": "Tekan dan tahan",
     "vocabulary_label": "Kosakata pengenalan ucapan",
     "vocabulary_sub": "Masukkan satu istilah per baris, atau gunakan lama -> baru untuk koreksi.",
+    "vocabulary_invalid": "Periksa daftar: maksimal 64 baris dengan paling banyak 160 karakter (total 4096), dan tulis koreksi sebagai lama -> baru.",
     "prompt_label": "Kata dan ejaan khusus",
     "prompt_sub": "Tuliskan nama, istilah teknis, atau ejaan yang kemungkinan Anda ucapkan. Faster Whisper, MLX Whisper, dan mesin yang kompatibel dengan OpenAI memanfaatkannya; server yang kompatibel dengan OpenAI menerima teks ini bersama audio Anda. Semua mesin lain tidak memedulikannya."
   },

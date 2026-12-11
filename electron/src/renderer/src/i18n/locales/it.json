@@ -2389,6 +2389,7 @@
     "mode_hold": "Pressione prolungata",
     "vocabulary_label": "Vocabolario del riconoscimento vocale",
     "vocabulary_sub": "Inserisci un termine per riga o usa vecchio -> nuovo per una correzione.",
+    "vocabulary_invalid": "Controlla l'elenco: fino a 64 righe di massimo 160 caratteri (4096 in totale), con le correzioni scritte come vecchio -> nuovo.",
     "prompt_label": "Parole e grafie personalizzate",
     "prompt_sub": "Elenca nomi, termini tecnici o grafie che prevedi di pronunciare. Ne fanno uso Faster Whisper, MLX Whisper e i motori compatibili con OpenAI; un server compatibile con OpenAI riceve questo testo insieme al tuo audio. Tutti gli altri motori lo trascurano."
   },
