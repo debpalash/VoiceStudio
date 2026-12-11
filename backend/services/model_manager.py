@@ -3792,16 +3792,15 @@ def _checkpoint_in_local_cache(checkpoint: str) -> bool:
         return True
     try:
         from huggingface_hub import snapshot_download
-        from services.hf_cache_repair import hf_cache_home
         from services.omnivoice_checkpoint import omnivoice_pin_kwargs
 
-        # Probe what the loader will open (#4768): the pinned revision, in the
-        # cache root in effect now. Without them a cache installed at a pinned
-        # commit (no ``refs/main``), or under a cache root set after
-        # huggingface_hub froze its default, read as "not installed", so the
-        # preload was skipped and the first generate paid the cold load.
+        # Probe the revision the loader will open (#4768): a cache installed at
+        # a pinned commit has no ``refs/main``, so an unpinned probe read it as
+        # "not installed", skipped the preload, and left the cold load to the
+        # first generate. The cache root is left to huggingface_hub, exactly as
+        # the loader resolves it, so the two can never disagree.
         revision = omnivoice_pin_kwargs(checkpoint).get("revision")
-        snapshot_download(checkpoint, local_files_only=True, cache_dir=hf_cache_home(), revision=revision)
+        snapshot_download(checkpoint, local_files_only=True, revision=revision)
         return True
     except Exception:
         return False

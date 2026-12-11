@@ -168,7 +168,7 @@ def test_the_wedge_verdict_reads_the_abandoned_jobs_own_stack(mm):
         job_pool.shutdown(wait=True)
 
 
-def test_the_preload_probe_checks_the_revision_and_cache_the_loader_uses(mm, monkeypatch, tmp_path):
+def test_the_preload_probe_checks_the_revision_the_loader_uses(mm, monkeypatch, tmp_path):
     seen = {}
 
     def _snapshot_download(repo_id, **kwargs):
@@ -176,17 +176,16 @@ def test_the_preload_probe_checks_the_revision_and_cache_the_loader_uses(mm, mon
         return str(tmp_path)
 
     import huggingface_hub
-    import services.hf_cache_repair as cache_repair
     import services.omnivoice_checkpoint as checkpoint_mod
 
     monkeypatch.setattr(huggingface_hub, "snapshot_download", _snapshot_download)
-    monkeypatch.setattr(cache_repair, "hf_cache_home", lambda: str(tmp_path / "hub"))
     monkeypatch.setattr(checkpoint_mod, "omnivoice_pin_kwargs", lambda c: {"revision": "abc123"})
 
     assert mm._checkpoint_in_local_cache("k2-fsa/OmniVoice") is True
     assert seen["local_files_only"] is True
     assert seen["revision"] == "abc123"
-    assert seen["cache_dir"] == str(tmp_path / "hub")
+    # Same cache root as the loader: left to huggingface_hub's own resolution.
+    assert "cache_dir" not in seen
 
 
 def test_a_later_job_on_the_same_worker_is_not_blamed(mm, monkeypatch):
@@ -209,8 +208,11 @@ def test_a_later_job_on_the_same_worker_is_not_blamed(mm, monkeypatch):
         b = asyncio.ensure_future(
             mm.run_on_gpu_pool_guarded(_job_b, what="B", timeout=30, executor=pool)
         )
-        while not entered.is_set():
-            await asyncio.sleep(0.01)
+        entered_wait = asyncio.ensure_future(asyncio.to_thread(entered.wait, 10))
+        done, _ = await asyncio.wait({entered_wait, b}, return_when=asyncio.FIRST_COMPLETED)
+        if b in done:
+            b.result()  # B ended before reaching the load: surface why
+        assert entered_wait.result(), "job B never reached the native load"
         assert seen["a"][0] == seen["b"][0], "both jobs must share the worker"
         # A's delayed verdict arrives while B owns the load.
         assert mm._mark_load_abandoned_if_owner(seen["a"][1]) is False
