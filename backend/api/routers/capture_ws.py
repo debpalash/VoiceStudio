@@ -61,6 +61,15 @@ router = APIRouter()
 logger = logging.getLogger("omnivoice.capture_ws")
 
 
+def _correct_segments(result: dict, vocabulary) -> None:
+    """Apply desktop corrections within each returned segment, keeping timings (#4751)."""
+    if vocabulary is None:
+        return
+    for seg in result.get("segments") or []:
+        if isinstance(seg, dict) and isinstance(seg.get("text"), str) and seg["text"]:
+            seg["text"] = vocabulary.correct(seg["text"])
+
+
 def _timing(value):
     """A segment timing, or ``None`` when the engine could not determine one.
 
@@ -567,6 +576,7 @@ async def ws_transcribe(websocket: WebSocket):
                     polish_dictation, result.get("text", ""), result.get("language"),
                     vocabulary=vocabulary,
                 )
+                _correct_segments(result, vocabulary)
             # Wave 2.1: optional local-LLM refinement of the final text.
             # HARD-BOUNDED (maybe_refine_async, ~4s OMNIVOICE_REFINE_TIMEOUT_S):
             # a slow/dead LLM can never delay this `final` beyond the budget —

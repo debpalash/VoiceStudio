@@ -256,3 +256,15 @@ async def test_reference_fallback_does_not_bypass_desktop_vocabulary_scope(vocab
     assert response.status_code == 200
     assert response.json()["text"] == ("Olaf Hars." if local else "Olaf Haas.")
     assert seen == ["Nakamura" if local else ""]
+
+
+def test_legacy_websocket_final_corrects_each_segment_and_keeps_timings(vocabulary):
+    from api.routers.capture_ws import _correct_segments
+
+    _, _, saved_vocabulary = vocabulary
+    result = {"text": "Olaf Hars.", "segments": [{"start": 0.0, "end": 1.2, "text": "Olaf Haas"}]}
+    _correct_segments(result, saved_vocabulary())
+    assert result["segments"] == [{"start": 0.0, "end": 1.2, "text": "Olaf Hars"}]
+    untouched = {"segments": [{"start": 0.0, "end": 1.2, "text": "Olaf Haas"}]}
+    _correct_segments(untouched, None)
+    assert untouched["segments"][0]["text"] == "Olaf Haas"
