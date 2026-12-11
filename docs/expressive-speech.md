@@ -65,6 +65,11 @@ Clients read the same answer from `GET /engines/tts`: each engine carries
 `instruct` steers a cloned voice: CosyVoice 3, VoxCPM2) or `none`, and `tags`
 lists the reaction tags its tokenizer renders.
 
+For initials in a sentence, try `La [spell]API[/spell] funciona.` on the
+Voice page. Generate sends `La A P I funciona.` to the engine in one request
+so the letters keep the surrounding language context. A pause or speed
+change still splits the audio. The engine determines how each letter sounds.
+
 ### Every engine
 
 - **`[pause Nms]` markers** — `[pause]` (350 ms default), `[pause 500ms]`,
