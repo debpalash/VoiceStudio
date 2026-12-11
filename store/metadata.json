@@ -13,7 +13,7 @@
     "defaultLocale": "en-US"
   },
   "listing": {
-    "title": "VoiceStudio",
+    "title": "VoiceStudio: Voice & Dub",
     "shortDescription": "Local voice cloning, voice design, dubbing and dictation on your computer.",
     "description": "VoiceStudio is a local-first desktop studio for voice cloning, voice design, video dubbing, transcription and real-time dictation. Audio and projects remain on the user's computer by default, with no account or API key required. Models and the managed runtime are installed only through explicit setup or model-install actions.",
     "keywords": [
