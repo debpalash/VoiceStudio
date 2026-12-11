@@ -52,7 +52,7 @@ struct HandoffView: View {
                 pending = HandoffImport(file: file,preview: try PhoneProjectHandoff.preview(file),owned: false)
             }
         }
-        .sheet(item: $pending) { item in
+        .vsSheet(item: $pending) { item in
             VStack(alignment: .leading,spacing: 20) {
                 Text(item.preview.title).font(.title2)
                 Text(model.t("mobile.handoff.compatibility"))
@@ -61,7 +61,7 @@ struct HandoffView: View {
                 Button(model.t("common.cancel")) { pending = nil; if item.owned { try? FileManager.default.removeItem(at: item.file) } }.studioButton(.tertiary)
             }.padding(24).presentationDetents([.medium,.large])
         }
-        .sheet(item: $shared) { ShareSheet(items: [$0.url]) }
+        .vsSheet(item: $shared) { ShareSheet(items: [$0.url]) }
         .alert(model.t("mobile.handoff.imported"),isPresented: Binding(get: { notice != nil },set: { if !$0 { notice = nil } })) { Button(model.t("common.confirm")) { notice = nil } } message: { Text(notice ?? "") }
         .onDisappear { work?.cancel() }
     }

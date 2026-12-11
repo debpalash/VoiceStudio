@@ -155,7 +155,7 @@ export function TranscriptionsPage() {
   };
   const recording = useRecording((audio) => void transcribe(audio));
   const capturing =
-    liveBusy || recording.isStarting || recording.isRecording || recording.isCleaning;
+    liveBusy || recording.isStarting || recording.isRecording;
   useEffect(() => {
     setTranscriptionsViewing(true);
     const unsubscribe = subscribeTranscriptions(setEntries);
@@ -426,7 +426,6 @@ export function TranscriptionsPage() {
                       busy ||
                       liveBusy ||
                       recording.isStarting ||
-                      recording.isCleaning ||
                       !fileReadiness.data?.ready
                     }
                     onClick={() =>

@@ -2,6 +2,21 @@
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0">
   <dict>
+    <!--
+      Apple Distribution identity, matching store/metadata.json →
+      identity.macAppStore (teamId + applicationId) and the App Store
+      provisioning profile. App Store Connect rejects uploads whose signature
+      lacks the application identifier, and Electron's sandboxed Chromium IPC
+      needs the team-prefixed application group.
+    -->
+    <key>com.apple.application-identifier</key>
+    <string>CR8M2NTH2K.sh.voicestudio.mac</string>
+    <key>com.apple.developer.team-identifier</key>
+    <string>CR8M2NTH2K</string>
+    <key>com.apple.security.application-groups</key>
+    <array>
+      <string>CR8M2NTH2K.sh.voicestudio.mac</string>
+    </array>
     <key>com.apple.security.app-sandbox</key>
     <true/>
     <key>com.apple.security.cs.allow-jit</key>

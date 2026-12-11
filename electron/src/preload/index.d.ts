@@ -50,6 +50,8 @@ export interface BackendStatus {
   lastCrash?: NativeCrashRecord;
   /** The CUDA download failed or stuck, and the smaller CPU build could get past it. */
   cpuSetupAvailable?: boolean;
+  /** Setup can drop a CPU build saved by an earlier install for the detected one. */
+  detectedBuildAvailable?: boolean;
   /** Set on the setup screen when Windows Smart App Control may block the engine. */
   smartAppControlWarning?: boolean;
   /** OMNIVOICE_ANALYTICS_DISABLED is set: nothing may be sent, whatever was chosen. */
@@ -570,6 +572,8 @@ export interface VoiceStudioBridge {
     setupRuntime(): Promise<void>;
     cleanSetupRuntime(): Promise<void>;
     setupRuntimeOnCpu(): Promise<void>;
+    /** Forget a CPU build saved by an earlier setup and detect the build again (#4730). */
+    useDetectedBuild?(): Promise<void>;
     setRuntimeRegion(region: RuntimeRegion): Promise<RuntimeRegion>;
     chooseRuntimeLocation(title: string): Promise<RuntimeLocation | null>;
     useDefaultRuntimeLocation(): Promise<RuntimeLocation>;

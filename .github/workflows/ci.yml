@@ -401,6 +401,16 @@ jobs:
         if: steps.pass.outputs.hit != 'true'
         run: node --test electron/tests/snap-artifact-verification.test.mjs electron/tests/snap-launcher.test.mjs electron/tests/snap-store-packaging.test.mjs electron/tests/omnivoice-tts-bundle.test.mjs electron/tests/cli-bundle.test.mjs electron/tests/deb-scripts.test.mjs
 
+      # The store workflows are manual, so a ledger or gate change would
+      # otherwise surface only when someone starts a store build.
+      - name: Store compliance gate
+        if: steps.pass.outputs.hit != 'true'
+        run: |
+          node --test scripts/validate_store_foundation.test.mjs scripts/create_store_artifact_manifest.test.mjs
+          for target in direct microsoft-store snap-store mac-app-store; do
+            node scripts/validate_store_foundation.mjs --distribution="$target"
+          done
+
       # Last: record that these inputs passed, for later runs to skip.
       - if: steps.pass.outputs.hit != 'true' && steps.pass.outputs.record == 'true'
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

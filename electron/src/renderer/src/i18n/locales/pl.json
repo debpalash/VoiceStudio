@@ -601,7 +601,6 @@
     "synthesizing": "Syntetyzowanie… ({{seconds}}s)",
     "drop_audio": "Upuść dźwięk tutaj — lub kliknij. WAV, MP3, M4A… 🎤",
     "record": "Nagraj",
-    "cleaning": "Czyszczenie…",
     "clear": "jasne",
     "production_overrides": "Ustawienia głosu",
     "denoise": "Odszumić",
@@ -2574,6 +2573,7 @@
     "hardware_cpu_no_nvidia": "Nie znaleziono GPU NVIDIA · wersja CPU (mniejsze pobieranie)",
     "hardware_cpu_windows_arm": "Windows na Arm · wersja CPU",
     "hardware_cpu_explicit": "Wersja CPU (ustawiona przez Ciebie)",
+    "use_detected_build": "Użyj zamiast tego wersji GPU",
     "configure_remote": "Skonfiguruj zdalny serwer",
     "use_other_computer": "Użyj VoiceStudio na innym komputerze",
     "help_label": "Pomoc w konfiguracji",
@@ -3196,9 +3196,9 @@
     "mic_not_found": "Nie znaleziono mikrofonu.",
     "mic_busy": "Mikrofon jest używany przez inną aplikację.",
     "mic_error": "Nie udało się rozpocząć nagrywania: {{message}}",
-    "loaded_raw": "Nagranie załadowane (surowe — odszumianie niedostępne)",
     "too_short": "Nagranie zbyt krótkie",
-    "cleaned_loaded": "Nagranie oczyszczone i wczytane.",
+    "loaded": "Nagranie wczytane.",
+    "limit_reached": "Nagrywanie zatrzymano na limicie {{seconds}} s dla próbki głosu.",
     "recorder_unsupported": "Ten system nie może kodować dźwięku z mikrofonu.",
     "channels_mono": "Mono",
     "channels_stereo": "Stereo"
@@ -3852,7 +3852,7 @@
     "label": "Licencja",
     "requiredTitle": "Wymagana akceptacja licencji",
     "acceptedTitle": "Licencje zaakceptowane",
-    "requiredError": "Tego modelu nie można używać, dopóki nie zaakceptujesz jego licencji.",
+    "requiredError": "Tego modelu nie można używać, dopóki nie zaakceptujesz jego licencji. ({{models}})",
     "acceptNotice": "VoiceStudio nie jest właścicielem ani licencjodawcą tego modelu i nie może przyznać Ci dostępu ani praw do niego. To licencja właściciela praw określa, jak możesz używać modelu i tworzonego przez niego dźwięku. Przed użyciem upewnij się, że masz pozwolenie, na przykład tylko na użytek niekomercyjny lub osobną licencję od właściciela praw na użytek komercyjny.",
     "accept": "Zaakceptuj licencję",
     "acceptChanged": "Warunki licencji uległy zmianie. Przejrzyj nowe warunki i zaakceptuj je ponownie.",
@@ -3932,7 +3932,7 @@
   },
   "mobile": {
     "home": {
-      "subtitle": "Twoja otwartoźródłowa, w pełni lokalna alternatywa dla ElevenLabs — klonuj i projektuj głosy, dubbinguj filmy, dyktuj, transkrybuj i twórz audiobooki w 646 językach.",
+      "subtitle": "Twoje otwartoźródłowe, w pełni lokalne studio głosu — klonuj i projektuj głosy, dubbinguj filmy, dyktuj, transkrybuj i twórz audiobooki w 646 językach.",
       "brought_by": "Przygotowane dla Ciebie przez"
     },
     "tabs": {
@@ -4522,6 +4522,7 @@
     "support": {
       "donate": "Wesprzyj",
       "other_apps": "Inne aplikacje",
+      "rate": "Oceń VoiceStudio",
       "other_apps_intro": "Projekty naszego zespołu i sponsorów VoiceStudio.",
       "gift_note": "Wsparcie jest dobrowolne. Wpłaty wspierają rozwój i nie odblokowują funkcji, treści ani usług.",
       "pro_scope": "Pro dodaje narzędzia produkcyjne do VoiceStudio na komputerze. Narzędzia kreatywne aplikacji mobilnej pozostają bezpłatne.",

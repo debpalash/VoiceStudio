@@ -514,7 +514,6 @@
     "drop_audio": "Deixa o audio aquí ou fai clic. WAV, MP3, M4A…",
     "unsupported_audio": "Escolla un ficheiro de audio compatible: WAV, MP3, M4A, FLAC, OGG, AAC ou WebM.",
     "starting_recording": "Comezando…",
-    "cleaning": "Limpeza…",
     "clear": "Limpar",
     "optional_details": "Detalles opcionais",
     "transcript": "Transcrición",
@@ -669,8 +668,8 @@
     "recentsTab": "Recentes"
   },
   "recording": {
-    "cleaned_loaded": "Gravación limpa e cargada.",
-    "loaded_raw": "Gravación cargada (en bruto: a eliminación de ruído non está dispoñible).",
+    "loaded": "Gravación cargada.",
+    "limit_reached": "A gravación detívose no límite de {{seconds}} segundos para unha referencia de voz.",
     "too_short": "A gravación é moi curta.",
     "input_device": "Dispositivo de entrada",
     "default_input": "Sistema predeterminado",
@@ -2636,6 +2635,7 @@
     "hardware_cpu_no_nvidia": "Non se atopou GPU NVIDIA · versión CPU (descarga máis pequena)",
     "hardware_cpu_windows_arm": "Windows en Arm · versión CPU",
     "hardware_cpu_explicit": "Versión CPU (escollida por ti)",
+    "use_detected_build": "Usar a versión para GPU",
     "configure_remote": "Configurar o servidor remoto",
     "use_other_computer": "Usar VoiceStudio noutro ordenador",
     "help_label": "Axuda coa configuración",
@@ -3824,7 +3824,7 @@
     "label": "Licenza",
     "requiredTitle": "Necesítase aceptación da licenza",
     "acceptedTitle": "Licenzas aceptadas",
-    "requiredError": "Este modelo non se pode utilizar ata que aceptes a súa licenza.",
+    "requiredError": "Este modelo non se pode utilizar ata que aceptes a súa licenza. ({{models}})",
     "acceptNotice": "VoiceStudio non é o propietario nin o licenciante deste modelo e non pode concederche acceso nin dereitos sobre el. A licenza do titular dos dereitos decide como pode usar o modelo e o audio que produce. Antes de usalo, asegúrate de ter permiso, por exemplo, só para uso non comercial, ou unha licenza separada do titular dos dereitos para uso comercial.",
     "accept": "Aceptar licenza",
     "acceptChanged": "Os termos da licenza cambiaron. Revisa os termos actualizados e acepta de novo.",
@@ -3904,7 +3904,7 @@
   },
   "mobile": {
     "home": {
-      "subtitle": "Alternativa de ElevenLabs totalmente local de código aberto: clonación de voz, deseño de voz, dobraxe de vídeos, ditado, transcrición e creación de audiolibros en 646 idiomas.",
+      "subtitle": "Estudio de voz totalmente local de código aberto: clonación de voz, deseño de voz, dobraxe de vídeos, ditado, transcrición e creación de audiolibros en 646 idiomas.",
       "brought_by": "Traído a ti por"
     },
     "tabs": {
@@ -4492,6 +4492,7 @@
     "support": {
       "donate": "Doar",
       "other_apps": "Outras aplicacións",
+      "rate": "Valorar VoiceStudio",
       "other_apps_intro": "Proxectos do noso equipo e dos patrocinadores de VoiceStudio.",
       "gift_note": "Doar é opcional. As doazóns apoian o desenvolvemento e non desbloquean funcións, contido nin servizos.",
       "pro_scope": "Pro engade ferramentas de produción a VoiceStudio no ordenador. As ferramentas creativas da aplicación móbil seguen sendo gratuítas.",

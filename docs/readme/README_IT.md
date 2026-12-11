@@ -443,7 +443,7 @@ iOS/iPadOS 17+ · Anteprima · Sul dispositivo, offline dopo il download del mod
 
 Scarica l'IPA e segui le istruzioni per la firma e il sideload.
 
-[Scarica](https://github.com/debpalash/VoiceStudio/releases/latest) · [Guida](../../docs/mobile.md#install)
+[App Store](https://apps.apple.com/app/id6825961700) · [Scarica](https://github.com/debpalash/VoiceStudio/releases/latest) · [Guida](../../docs/mobile.md#install)
 
 </blockquote>
 

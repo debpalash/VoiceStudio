@@ -6,9 +6,10 @@ with no computer, account or cloud service. If you also run VoiceStudio on a
 computer (desktop app, Docker or a server), you can pair the phone with it and
 choose, per task, to run on **This phone** or **My computer**.
 
-> **Preview.** The apps aren't in the App Store or Google Play yet. Download them
-> from [Releases](https://github.com/debpalash/VoiceStudio/releases/latest)
-> ([Install](#install)) or build them from source (below).
+> **Preview.** The iPhone app is on the [App Store](https://apps.apple.com/app/id6825961700); Android isn't on
+> Google Play yet. Both are also on
+> [Releases](https://github.com/debpalash/VoiceStudio/releases/latest)
+> ([Install](#install)), or build them from source (below).
 
 | | iOS | Android |
 |---|---|---|
@@ -26,7 +27,8 @@ Each release attaches the phone apps next to the desktop installers on the
   [Obtainium](https://obtainium.imranr.dev/), or add the
   [publisher-operated F-Droid repository](../store/fdroid/README.md). It carries
   the same release-signed APK; it is separate from F-Droid.org's main catalogue.
-- **iPhone:** download `VoiceStudio-<version>-ios-unsigned.ipa` and install it
+- **iPhone:** install [VoiceStudio from the App Store](https://apps.apple.com/app/id6825961700). To sideload
+  instead, download `VoiceStudio-<version>-ios-unsigned.ipa` and install it
   with a sideloading tool that signs it with your own Apple ID (for example
   Sideloadly). With a free Apple ID the install expires after 7 days; turn on
   Developer Mode (Settings → Privacy & Security) when iOS asks.
@@ -51,6 +53,7 @@ as desktop, opened only by a tap; gifts do not unlock features. Pro explains the
 computer production tools while the phone's creative tools stay free. It does
 not sell or activate mobile features. Other Apps introduces OpenGTM, Opal,
 Supermetry and Spicrawl with explicit sponsor credits and individual links.
+**Rate VoiceStudio** opens the app's App Store or Google Play page when tapped.
 
 ## What you can do
 
@@ -407,8 +410,9 @@ Regular dispatches retain the `internal` default. Neither audience submits an
 App Store version for public sale. See Apple's
 [external testing and public-link instructions](https://developer.apple.com/help/app-store-connect/test-a-beta-version/invite-external-testers).
 
-The workflow builds on the `macos-26` runner because App Store Connect accepts
-only the current iOS SDK; the `mobile` and `mobile-release` iOS jobs use the same runner.
+The workflow builds on GitHub's `xcode-27` runner (Xcode 27, iOS 27 SDK) because
+App Store Connect requires the iOS 27 SDK for uploads from April 2027 (ITMS-90725);
+the `mobile` and `mobile-release` iOS jobs use the same runner.
 The app icon is `Resources/Assets.xcassets/AppIcon.appiconset/AppIcon.png`, a
 1024×1024 opaque PNG rendered from `mobile/ios/VoiceStudio/AppIcon.svg`.
 Generated `Brand.xcassets` supplies launch and Home artwork; it removes the former
@@ -436,8 +440,10 @@ number and attempt, so every upload is new.
 
 The `Android Play internal testing` workflow is the Android counterpart: it
 signs a release bundle with the Play upload key and uploads it to the Play
-Console **internal testing** track. It is dispatched by hand from `main` and
-never sends a release to production. The store listing, graphics and Play Console
+Console **internal testing** track. It runs from `main`, dispatched by hand or
+automatically for every published release (`electron-release.yml` passes the
+release tag, so it builds that tag), and never sends a release to production.
+`iOS TestFlight` gets the same automatic internal upload for each release. The store listing, graphics and Play Console
 answers are in [`store/google-play.md`](../store/google-play.md). One-time setup:
 
 1. Create the app in the Play Console with the package name

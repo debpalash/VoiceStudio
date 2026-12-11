@@ -77,6 +77,7 @@ export const LANG_CODES = [
   { code: 'su', label: 'Sundanese' },
   { code: 'sw', label: 'Swahili' },
   { code: 'sv', label: 'Swedish' },
+  { code: 'tl', label: 'Tagalog' },
   { code: 'tg', label: 'Tajik' },
   { code: 'ta', label: 'Tamil' },
   { code: 'te', label: 'Telugu' },

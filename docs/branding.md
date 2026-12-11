@@ -43,7 +43,11 @@ to every app, Safari included; with the default style the ICNS shows in colour.
 Android generates its vectors from the same SVG with
 `mobile/android/scripts/generate_brand_resources.py`. SVG paint `none` becomes
 transparent Android color before applying the monochrome treatment, so the
-waveform stays unfilled in both standard and themed icons.
+waveform stays unfilled in both standard and themed icons. The launcher's
+background layer is the plum tile and warm glow from the same SVG, full bleed,
+so Android shows the iOS icon under its own mask. The Google Play icon
+(`store/google-play/icon-512.png`) is that iOS icon scaled to 512 px by
+`scripts/create_google_play_assets.py`.
 
 macOS artwork (`icon.icns` and `icon-macos.png`) keeps Apple's icon grid: the tile
 spans the centred 824 px of a 1024 px canvas, so it matches other apps in the Dock,

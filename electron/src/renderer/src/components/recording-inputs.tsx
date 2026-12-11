@@ -19,7 +19,7 @@ export function RecordingInputs({
   disabled?: boolean;
 }) {
   const { t } = useTranslation();
-  const busy = disabled || rec.isStarting || rec.isRecording || rec.isCleaning;
+  const busy = disabled || rec.isStarting || rec.isRecording;
   const deviceId = useId();
   const channelsId = useId();
 

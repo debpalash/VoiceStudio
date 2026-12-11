@@ -32,8 +32,16 @@ publication remain manual owner actions.
 
 Mac App Store preparation uses the manual, private `mac-app-store.yml` workflow
 and the [`Mac App Store runbook`](../store/mac-app-store.md). The workflow cannot
-build while the bundled-runtime compliance gate is unresolved and never uploads
-to App Store Connect. MAS packages use App Store updates; direct macOS packages
+build while the bundled-runtime compliance gate is unresolved. It uploads the
+Apple silicon package to TestFlight only when run from `main` with `testflight`
+ticked; listing, review submission and publication stay manual owner actions.
+After every published release (Stable or Beta) the release job dispatches
+`mac-app-store.yml`, `ios-testflight.yml` and `android-play-internal.yml` from
+`main` with the release tag (owner decision 2026-12-11). It does not wait for
+them: a build reaches TestFlight or Play internal testing only when its run
+succeeds, so check all three runs when verifying a release. Nothing is submitted
+for review or released to customers. Play uploads also need the `google-play`
+environment credentials. MAS packages use App Store updates; direct macOS packages
 keep the existing application updater and Developer ID notarization path.
 
 ## Credentials

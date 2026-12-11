@@ -514,7 +514,6 @@
     "drop_audio": "Drop audio here — or click. WAV, MP3, M4A…",
     "unsupported_audio": "Choose a supported audio file: WAV, MP3, M4A, FLAC, OGG, AAC, or WebM.",
     "starting_recording": "Starting…",
-    "cleaning": "Cleaning…",
     "clear": "Clear",
     "optional_details": "Optional details",
     "transcript": "Transcript",
@@ -669,8 +668,8 @@
     "recentsTab": "Recents"
   },
   "recording": {
-    "cleaned_loaded": "Recording cleaned and loaded.",
-    "loaded_raw": "Recording loaded (raw — denoising unavailable).",
+    "loaded": "Recording loaded.",
+    "limit_reached": "Recording stopped at the {{seconds}}-second limit for a voice reference.",
     "too_short": "Recording too short.",
     "input_device": "Input device",
     "default_input": "System default",
@@ -2636,6 +2635,7 @@
     "hardware_cpu_no_nvidia": "No NVIDIA GPU found · CPU build (smaller download)",
     "hardware_cpu_windows_arm": "Windows on Arm · CPU build",
     "hardware_cpu_explicit": "CPU build (set by you)",
+    "use_detected_build": "Use the GPU build instead",
     "configure_remote": "Set up remote backend",
     "use_other_computer": "Use VoiceStudio on another computer instead",
     "help_label": "Setup help",
@@ -3824,7 +3824,7 @@
     "label": "Licence",
     "requiredTitle": "Licence acceptance needed",
     "acceptedTitle": "Licences accepted",
-    "requiredError": "This model can't be used until you accept its licence.",
+    "requiredError": "This model can't be used until you accept its licence. ({{models}})",
     "acceptNotice": "VoiceStudio is not the owner or licensor of this model and cannot grant you access or rights to it. The rights holder's licence decides how you may use the model and the audio it produces. Before using it, make sure you have permission, for example non-commercial use only, or a separate licence from the rights holder for commercial use.",
     "accept": "Accept licence",
     "acceptChanged": "The licence terms changed. Review the updated terms and accept again.",
@@ -3904,7 +3904,7 @@
   },
   "mobile": {
     "home": {
-      "subtitle": "Open Source fully-local ElevenLabs alternative — voice cloning, voice design, video dubbing, dictation, transcription & audiobook creation in 646 languages.",
+      "subtitle": "Open Source fully-local voice studio — voice cloning, voice design, video dubbing, dictation, transcription & audiobook creation in 646 languages.",
       "brought_by": "Brought to you by"
     },
     "tabs": {
@@ -4492,6 +4492,7 @@
     "support": {
       "donate": "Donate",
       "other_apps": "Other Apps",
+      "rate": "Rate VoiceStudio",
       "other_apps_intro": "Projects from our team and the sponsors supporting VoiceStudio.",
       "gift_note": "Giving is optional. Donations support development and do not unlock features, content or services.",
       "pro_scope": "Pro adds production tools to VoiceStudio on your computer. The phone app’s creative tools remain free.",

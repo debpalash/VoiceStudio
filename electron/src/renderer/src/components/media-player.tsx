@@ -13,7 +13,7 @@ import {
   type AudioSrc,
   type VideoSrc,
 } from '@vidstack/react';
-import { useEffect, useRef, type RefObject } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { claimPlayback } from '@/lib/audio/playback';
 import { useAecEnabled } from '@/lib/store/dictation-settings';
 import { attachPlaybackTap } from '@shared/utils/aec/playbackTap';
@@ -81,6 +81,22 @@ export function videoSource(
   return type || fallbackType ? { src, type: (type || fallbackType) as VideoSrc['type'] } : src;
 }
 
+/**
+ * False while the player sits in a hidden <Activity> (a kept page you left).
+ * Hiding runs effect cleanups, and Vidstack answers by destroying its player
+ * and provider a tick later; a hidden page still renders, and rendering a
+ * destroyed Vidstack component throws (#4724). So the player leaves the tree
+ * when hidden and is built afresh when shown again.
+ */
+function useLiveWhileShown() {
+  const [live, setLive] = useState(true);
+  useLayoutEffect(() => {
+    setLive(true);
+    return () => setLive(false);
+  }, []);
+  return live;
+}
+
 /** Shared provider, lifecycle and single-playback policy for every workspace. */
 export function StudioMediaPlayer({
   sourceKey,
@@ -94,6 +110,7 @@ export function StudioMediaPlayer({
   playbackGroup?: string;
   playerRef: RefObject<MediaPlayerInstance | null>;
 }) {
+  const live = useLiveWhileShown();
   const release = useRef<(() => void) | null>(null);
   const aecEnabled = useAecEnabled();
   const mediaElement = useRef<HTMLMediaElement | null>(null);
@@ -135,6 +152,7 @@ export function StudioMediaPlayer({
     },
     [sourceKey, playerRef],
   );
+  if (!live) return null;
   return (
     <MediaPlayer
       // Vidstack falls back to the poster for lock-screen artwork, and an absent

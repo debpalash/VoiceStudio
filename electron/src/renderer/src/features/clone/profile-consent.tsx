@@ -139,7 +139,7 @@ export function ProfileConsent({ profile }: { profile: Profile }) {
     }
   };
   const rec = useRecording((file) => void change('record', file), false);
-  const recordingBusy = rec.isRecording || rec.isStarting || rec.isCleaning;
+  const recordingBusy = rec.isRecording || rec.isStarting;
   const disabled = busy || recordingBusy;
   const recordedAt = Number(profile.consent_recorded_at);
   return (
@@ -179,7 +179,7 @@ export function ProfileConsent({ profile }: { profile: Profile }) {
           <Button
             type="button"
             size="sm"
-            disabled={busy || rec.isStarting || rec.isCleaning}
+            disabled={busy || rec.isStarting}
             onClick={() => (rec.isRecording ? rec.stop() : void rec.start())}
           >
             {rec.isRecording ? <SquareIcon /> : <MicIcon />}
@@ -233,7 +233,7 @@ export function ProfileConsent({ profile }: { profile: Profile }) {
           </div>
         </div>
       )}
-      {(busy || rec.isCleaning) && (
+      {busy && (
         <p role="status" className="text-xs text-muted-foreground">
           {t('preferences.loading')}
         </p>

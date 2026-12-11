@@ -144,6 +144,15 @@ test('AppImage links the persistent image, rather than its temporary mount', () 
   expect(terminalCommandStatus({ ...f, platform: 'win32' }).supported).toBe(false);
 });
 
+test('the Mac App Store sandbox neither links nor edits profiles', () => {
+  // Users run the bundled command by path (store/mac-app-store.md).
+  const f = fixture();
+  const options = { ...f, sandboxed: true };
+  expect(linkTerminalCommand(options)).toBe('unavailable');
+  expect(terminalCommandStatus(options).supported).toBe(false);
+  expect(existsSync(join(f.home, '.local/bin/voicestudio'))).toBe(false);
+});
+
 posixTest('a live relative link is kept, whatever the working directory', () => {
   const f = fixture();
   const appImage = join(f.home, 'Apps/VoiceStudio-new.AppImage');

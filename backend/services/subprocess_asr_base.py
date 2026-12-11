@@ -152,6 +152,8 @@ class SubprocessASRBackend(SubprocessBackend):
                 if remaining_s(deadline) <= 0 or (cancellation and cancellation.cancelled.is_set()):
                     raise ASRTimeoutError("ASR deadline expired before transcription")
                 self._spawn()
+                # The sidecar loads its model on the first transcription.
+                self._make_room_before_first_request(self._proc)
                 from services.performance_profiles import asr_decode_defaults
                 from services.asr_backend import whisper_request_options
                 request = whisper_request_options(
