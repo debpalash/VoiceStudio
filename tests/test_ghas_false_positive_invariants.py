@@ -40,7 +40,7 @@ def test_dynamic_updates_only_interpolate_allowlisted_columns_and_placeholders()
         (
             "backend/api/routers/profiles.py",
             "update_profile",
-            '("name", "ref_text", "instruct", "language", "personality")',
+            '("name", "ref_text", "instruct", "language", "personality", "description")',
             "UPDATE voice_profiles",
         ),
     )
