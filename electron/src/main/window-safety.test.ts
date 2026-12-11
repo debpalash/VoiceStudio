@@ -59,3 +59,26 @@ it('consumes a teardown race but preserves unrelated send failures', () => {
   });
   expect(() => sendToLiveWindow(broken.window, 'status')).toThrow('serialize');
 });
+
+it('shows a new window on its first paint only, never on a later reload (#4731)', async () => {
+  const { EventEmitter } = await import('node:events');
+  const { showOnFirstPaint } = await import('./window-safety');
+  const live = fixture();
+  const events = new EventEmitter();
+  const window = Object.assign(events, live.window as object) as never;
+  showOnFirstPaint(window);
+  events.emit('ready-to-show');
+  expect(live.show).toHaveBeenCalledOnce();
+  // Hidden to the tray, then the renderer reloads: Electron emits again.
+  events.emit('ready-to-show');
+  events.emit('ready-to-show');
+  expect(live.show).toHaveBeenCalledOnce();
+});
+
+it('main windows use the first-paint show, not a repeating ready-to-show listener', async () => {
+  const { readFileSync } = await import('node:fs');
+  const { join } = await import('node:path');
+  const source = readFileSync(join(__dirname, 'index.ts'), 'utf8');
+  expect(source).not.toMatch(/\.on\(\s*'ready-to-show'/);
+  expect(source).toContain('showOnFirstPaint(win)');
+});
