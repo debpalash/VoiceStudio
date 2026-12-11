@@ -363,7 +363,11 @@ async def transcribe_audio(
                 polish_dictation, full_text, result.get("language") or language,
             )
         else:
-            full_text = polish_text(full_text)
+            from services.word_replacements import apply_saved
+
+            # The user's word replacements (#4751); dictation applies them
+            # inside polish_dictation.
+            full_text = apply_saved(polish_text(full_text))
 
         # Calculate audio duration from segments if available. A segment whose
         # timing the engine could not determine carries end=None (sherpa's
@@ -388,7 +392,9 @@ async def transcribe_audio(
             if refined:
                 # Polish the refined text too, so both surfaced strings read as
                 # typed text (mirrors the raw-vs-refined contract of the WS).
-                refined = polish_text(refined)
+                from services.word_replacements import apply_saved
+
+                refined = apply_saved(polish_text(refined))
                 if refined != full_text:
                     refined_text = refined
 
@@ -398,11 +404,17 @@ async def transcribe_audio(
             refined_text is not None,
         )
 
+        # Segments get the same word replacements as the text (#4751), so an
+        # exported subtitle spells a name the way the transcript does. Timings
+        # are untouched.
+        from services.word_replacements import apply_replacements, get_entries
+
+        _replacements = get_entries()
         out_segments = [
             {
                 "start": _timing(s.get("start", 0)),
                 "end": _timing(s.get("end", 0)),
-                "text": s.get("text", "").strip(),
+                "text": apply_replacements(s.get("text", "").strip(), _replacements),
             }
             for s in segments
         ]

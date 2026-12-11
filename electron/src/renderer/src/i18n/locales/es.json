@@ -1712,7 +1712,13 @@
     "compact_save_failed": "No se pudo guardar este ajuste. Inténtalo de nuevo.",
     "cleanup_title": "Limpieza del texto",
     "spoken_punctuation": "Puntuación dictada",
-    "spoken_punctuation_desc": "Di “comma”, “period”, “question mark”, “new line” para escribirlo. Solo en inglés."
+    "spoken_punctuation_desc": "Di “comma”, “period”, “question mark”, “new line” para escribirlo. Solo en inglés.",
+    "replacements_title": "Reemplazos de palabras",
+    "replacements_desc": "Corrige nombres y términos que el reconocimiento de voz escribe mal. Se aplica al dictado, a Transcribir y a las transcripciones de referencia de voz, con cualquier motor y sin conexión. Coincide con palabras completas sin distinguir mayúsculas; el reemplazo se escribe tal como lo introduces.",
+    "replacements_from": "Se oye como",
+    "replacements_to": "Reemplazar por",
+    "replacements_add": "Añadir reemplazo",
+    "replacements_remove": "Quitar reemplazo"
   },
   "tools": {
     "title": "Herramientas",

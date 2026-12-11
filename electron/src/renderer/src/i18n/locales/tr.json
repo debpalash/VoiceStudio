@@ -1710,7 +1710,13 @@
     "compact_save_failed": "Bu ayar kaydedilemedi. Lütfen tekrar deneyin.",
     "cleanup_title": "Metin temizliği",
     "spoken_punctuation": "Sesli noktalama",
-    "spoken_punctuation_desc": "Yazmak için “comma”, “period”, “question mark”, “new line” deyin. Yalnızca İngilizce."
+    "spoken_punctuation_desc": "Yazmak için “comma”, “period”, “question mark”, “new line” deyin. Yalnızca İngilizce.",
+    "replacements_title": "Kelime değiştirmeleri",
+    "replacements_desc": "Konuşma tanımanın yanlış yazdığı adları ve terimleri düzeltin. Dikte, Yazıya dökme ve ses referansı dökümlerinde, her motorla ve çevrimdışı uygulanır. Büyük/küçük harf ayırt etmeden tam kelimeleri eşleştirir; yerine gelen metin tam olarak girdiğiniz gibi yazılır.",
+    "replacements_from": "Duyulan",
+    "replacements_to": "Şununla değiştir",
+    "replacements_add": "Değiştirme ekle",
+    "replacements_remove": "Değiştirmeyi kaldır"
   },
   "tools": {
     "title": "Araçlar",

@@ -1710,7 +1710,13 @@
     "compact_save_failed": "Pengaturan ini tidak dapat disimpan. Silakan coba lagi.",
     "cleanup_title": "Pembersihan teks",
     "spoken_punctuation": "Tanda baca lisan",
-    "spoken_punctuation_desc": "Ucapkan “comma”, “period”, “question mark”, “new line” untuk mengetiknya. Hanya bahasa Inggris."
+    "spoken_punctuation_desc": "Ucapkan “comma”, “period”, “question mark”, “new line” untuk mengetiknya. Hanya bahasa Inggris.",
+    "replacements_title": "Penggantian kata",
+    "replacements_desc": "Perbaiki nama dan istilah yang salah ditulis oleh pengenalan suara. Berlaku untuk dikte, Transkripsi, dan transkrip referensi suara, dengan semua mesin dan secara offline. Mencocokkan kata utuh tanpa membedakan huruf besar-kecil; pengganti ditulis persis seperti yang Anda masukkan.",
+    "replacements_from": "Terdengar sebagai",
+    "replacements_to": "Ganti dengan",
+    "replacements_add": "Tambah penggantian",
+    "replacements_remove": "Hapus penggantian"
   },
   "tools": {
     "title": "Alat",

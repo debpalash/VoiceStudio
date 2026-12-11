@@ -63,6 +63,7 @@ GET /api/settings/performance-profile
 GET /api/settings/storage
 GET /api/settings/storage/models-dir
 GET /api/settings/video-export
+GET /api/settings/word-replacements
 GET /api/sfx/status
 GET /archetypes
 GET /archetypes/categories
@@ -417,6 +418,7 @@ PUT /api/settings/perf/torch-compile-disabled
 PUT /api/settings/performance-profile
 PUT /api/settings/storage/models-dir
 PUT /api/settings/video-export
+PUT /api/settings/word-replacements
 PUT /archetypes/previews
 PUT /calls/settings
 PUT /dub/clip-takes/{job_id}/{lang}/{cue}

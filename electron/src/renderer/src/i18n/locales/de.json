@@ -1710,7 +1710,13 @@
     "compact_save_failed": "Diese Einstellung konnte nicht gespeichert werden. Bitte versuche es erneut.",
     "cleanup_title": "Textbereinigung",
     "spoken_punctuation": "Gesprochene Satzzeichen",
-    "spoken_punctuation_desc": "Sag “comma”, “period”, “question mark”, “new line”, um es zu tippen. Nur Englisch."
+    "spoken_punctuation_desc": "Sag “comma”, “period”, “question mark”, “new line”, um es zu tippen. Nur Englisch.",
+    "replacements_title": "Wortersetzungen",
+    "replacements_desc": "Korrigiere Namen und Begriffe, die die Spracherkennung falsch schreibt. Gilt für Diktat, Transkription und Referenztranskripte von Stimmen, mit jeder Engine und offline. Erkennt ganze Wörter ohne Beachtung der Groß-/Kleinschreibung; der Ersatz wird genau so geschrieben, wie du ihn eingibst.",
+    "replacements_from": "Erkannt als",
+    "replacements_to": "Ersetzen durch",
+    "replacements_add": "Ersetzung hinzufügen",
+    "replacements_remove": "Ersetzung entfernen"
   },
   "tools": {
     "title": "Werkzeuge",

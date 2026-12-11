@@ -1712,7 +1712,13 @@
     "compact_save_failed": "Impossible d'enregistrer ce réglage. Veuillez réessayer.",
     "cleanup_title": "Nettoyage du texte",
     "spoken_punctuation": "Ponctuation dictée",
-    "spoken_punctuation_desc": "Dites “comma”, “period”, “question mark”, “new line” pour la saisir. Anglais uniquement."
+    "spoken_punctuation_desc": "Dites “comma”, “period”, “question mark”, “new line” pour la saisir. Anglais uniquement.",
+    "replacements_title": "Remplacements de mots",
+    "replacements_desc": "Corrigez les noms et les termes que la reconnaissance vocale écrit mal. S’applique à la dictée, à la transcription et aux transcriptions de référence des voix, avec tous les moteurs et hors ligne. Reconnaît les mots entiers sans tenir compte de la casse ; le remplacement est écrit exactement comme vous le saisissez.",
+    "replacements_from": "Entendu comme",
+    "replacements_to": "Remplacer par",
+    "replacements_add": "Ajouter un remplacement",
+    "replacements_remove": "Supprimer le remplacement"
   },
   "tools": {
     "title": "Outils",

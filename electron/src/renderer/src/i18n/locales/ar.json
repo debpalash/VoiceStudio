@@ -1742,7 +1742,13 @@
     "compact_save_failed": "تعذّر حفظ هذا الإعداد. يُرجى المحاولة مرة أخرى.",
     "cleanup_title": "تنظيف النص",
     "spoken_punctuation": "علامات الترقيم المنطوقة",
-    "spoken_punctuation_desc": "قل “comma”, “period”, “question mark”, “new line” لكتابتها. بالإنجليزية فقط."
+    "spoken_punctuation_desc": "قل “comma”, “period”, “question mark”, “new line” لكتابتها. بالإنجليزية فقط.",
+    "replacements_title": "استبدال الكلمات",
+    "replacements_desc": "صحّح الأسماء والمصطلحات التي يخطئ فيها التعرّف على الكلام. يُطبَّق على الإملاء والتفريغ النصي ونصوص مراجع الصوت، مع كل المحركات ودون اتصال. يطابق الكلمات الكاملة دون مراعاة حالة الأحرف، ويُكتب البديل كما أدخلته تمامًا.",
+    "replacements_from": "المسموع",
+    "replacements_to": "استبدل بـ",
+    "replacements_add": "إضافة استبدال",
+    "replacements_remove": "إزالة الاستبدال"
   },
   "tools": {
     "title": "أدوات",
