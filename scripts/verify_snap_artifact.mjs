@@ -12,7 +12,6 @@ import {
 import { basename, dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { PRODUCT_NAME } from "../config/app-config.mjs";
 import { verifySnapRuntimePayload } from "../electron/snap-template-payload.mjs";
 import { verifySnapLauncher } from "../electron/snap-launcher.mjs";
 
@@ -35,7 +34,11 @@ const REQUIRED_PLUGS = [
 ];
 
 function field(source, name) {
-  return source.match(new RegExp(`^${name}: (.+)$`, "m"))?.[1];
+  const value = source.match(new RegExp(`^${name}: (.+)$`, "m"))?.[1];
+  // YAML quotes values that contain ": " (the listing title does).
+  if (value?.length > 1 && value.startsWith("'") && value.endsWith("'")) return value.slice(1, -1).replaceAll("''", "'");
+  if (value?.length > 1 && value.startsWith('"') && value.endsWith('"')) return JSON.parse(value);
+  return value;
 }
 
 export function verifySnapMetadata(source, metadata) {
@@ -44,7 +47,7 @@ export function verifySnapMetadata(source, metadata) {
   const confinement = field(source, "confinement");
   if (name !== "voicestudio") throw new Error(`Unexpected Snap name: ${name}`);
   if (version !== metadata.version) throw new Error(`Unexpected Snap version: ${version}`);
-  if (field(source, "title") !== PRODUCT_NAME) throw new Error("Unexpected Snap title");
+  if (field(source, "title") !== metadata.listing.title) throw new Error("Snap title drifted from store/metadata.json");
   if (field(source, "summary") !== metadata.listing.shortDescription) {
     throw new Error("Snap summary drifted from store/metadata.json");
   }
