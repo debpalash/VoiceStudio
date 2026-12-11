@@ -25,9 +25,9 @@ The installer:
 - downloads the reviewed `IndexTeam/IndexTTS-2.5` model revision;
 - resumes partial model downloads;
 - on an AMD ROCm host (`OMNIVOICE_TORCH_VARIANT=rocm`, or a host already
-  running ROCm torch), installs PyTorch's ROCm build so the engine uses the
-  GPU — upstream's own configuration pulls the CUDA wheel, which cannot see
-  an AMD GPU;
+  running ROCm torch), installs PyTorch's ROCm build of the torch 2.8 that
+  upstream pins (`2.8.0+rocm6.4`) so the engine uses the GPU — upstream's own
+  configuration pulls the CUDA wheel, which cannot see an AMD GPU;
 - saves `OMNIVOICE_INDEXTTS_DIR` and activates the engine without a restart.
 
 An app-managed IndexTTS-2 checkout remains intact while 2.5 installs into a
@@ -72,10 +72,12 @@ export OMNIVOICE_INDEXTTS_DIR=/path/to/index-tts
 Restart VoiceStudio after setting a persistent environment variable outside
 the app.
 
-On an AMD ROCm host, swap the venv's torch for a ROCm build after the install
-(the index and pins `scripts/setup.py` uses for `OMNIVOICE_TORCH_VARIANT=rocm`
-are the working ones). Left alone, the upstream `pyproject.toml` resolves the
-CUDA build, which cannot see an AMD GPU and runs entirely on the CPU.
+On an AMD ROCm host, swap the venv's torch for the ROCm build of the version
+upstream pins after the install: `torch==2.8.0+rocm6.4` and
+`torchaudio==2.8.0+rocm6.4` from `https://download.pytorch.org/whl/rocm6.4`.
+The app's own ROCm stack (torch 2.10) does not satisfy upstream's `2.8.*` pin.
+Left alone, the upstream `pyproject.toml` resolves the CUDA build, which cannot
+see an AMD GPU and runs entirely on the CPU.
 
 ## Voice Cloning emotion controls
 
