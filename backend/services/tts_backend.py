@@ -3351,8 +3351,11 @@ class MLXAudioBackend(TTSBackend):
             return "kokoro"
         if isinstance(config, dict) and config.get("model_type") == "voxcpm2":
             return "voxcpm2"
-        if isinstance(config, dict) and config.get("model_type") == "qwen3_tts" and config.get("tts_model_type") == "base":
-            return "qwen3-tts-base"
+        if isinstance(config, dict) and config.get("model_type") == "qwen3_tts":
+            if config.get("tts_model_type") == "base":
+                return "qwen3-tts-base"
+            if config.get("tts_model_type") == "voice_design":
+                return "qwen3-tts"
         return None
 
     def active_preset_voices(self) -> list[str]:

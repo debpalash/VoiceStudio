@@ -182,12 +182,15 @@ def test_capability_matrix_never_constructs_an_engine(monkeypatch):
     assert entry.modes == ["clone"]
 
 
-def test_discovery_tracks_configured_models_and_external_workers(monkeypatch):
+def test_discovery_tracks_configured_models_and_external_workers(monkeypatch, tmp_path):
     from api.routers.speech_platform import tts_engine_capabilities
 
     for model, mode in (("kokoro", "preset_voices"), ("qwen3-tts-base", "clone"), ("qwen3-tts", "design")):
         monkeypatch.setenv("OMNIVOICE_MLX_AUDIO_MODEL", model)
         engines = tts_engine_capabilities()
         assert set(engines["mlx-audio"].modes) & {"preset_voices", "clone", "design"} == {mode}
+    (tmp_path / "config.json").write_text('{"model_type":"qwen3_tts","tts_model_type":"voice_design"}')
+    monkeypatch.setenv("OMNIVOICE_MLX_AUDIO_MODEL", str(tmp_path))
+    assert "design" in tts_engine_capabilities()["mlx-audio"].modes
     assert engines["omnivoice-gguf"].isolation == "subprocess"
     assert engines["moss-tts-nano"].inline_tags.markup == ["spell"]

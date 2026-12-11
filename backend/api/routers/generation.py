@@ -524,9 +524,11 @@ def _conditioning_refusal(backend_cls, *, profile_id=None, has_ref_audio=False,
     if (
         described and not recipe and not design_profile
         and preset_voices_of(backend_cls)
-        and getattr(backend_cls, "instruct_directs_delivery", False) is True
     ):
-        return None
+        if getattr(backend_cls, "instruct_directs_delivery", False) is True:
+            return None
+        if getattr(backend_cls, "id", None) == "qwen3-tts":
+            return "This CustomVoice checkpoint cannot apply a delivery direction. Clear the direction or use the 1.7B checkpoint."
     return (
         f"{name} can't design a voice from a description: it needs a reference "
         "clip for the timbre. Choose an engine that supports Voice Design "

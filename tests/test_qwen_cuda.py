@@ -284,5 +284,10 @@ def test_small_custom_voice_has_no_direction_even_after_equal_size_rewrite(tmp_p
     _checkpoint(tmp_path, monkeypatch, tts_model_type="custom_voice", tts_model_size="0b6")
     os.utime(config, ns=(stamp, stamp))
     assert not QwenCUDABackend.instruct_directs_delivery
+    from api.routers import generation
+
+    _checkpoint(tmp_path, monkeypatch, tts_model_type="custom_voice", tts_model_size="0b6",
+                talker_config={"spk_id": {"serena": 0}})
+    assert "delivery direction" in generation._conditioning_refusal(QwenCUDABackend, instruct="warm")
     with pytest.raises(TTSInputError, match="direction"):
         next(QwenCUDABackend().stream_audio("hi", instruct="warm"))
