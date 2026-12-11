@@ -1,8 +1,9 @@
 # Android Play internal testing — signs the native phone app with the Play upload
 # key and uploads it to the Play Console internal testing track, the Android
 # counterpart of ios-testflight.yml. Dispatched from `main` only: by the owner, or
-# by electron-release.yml with the published tag after every release; nothing
-# is sent for production review (see docs/mobile.md → Play internal testing).
+# by electron-release.yml with the published tag after every release. Stable
+# releases use the production track, which Google reviews before it goes live;
+# betas stay on internal testing (docs/RELEASING.md → Store uploads).
 
 name: Android Play internal testing
 
@@ -14,6 +15,11 @@ on:
         type: choice
         options: [completed, draft]
         default: completed
+      track:
+        description: Play track; Stable releases go to production, everything else to internal testing
+        type: choice
+        options: [internal, production]
+        default: internal
       release_tag:
         description: Published release tag to build (empty builds the selected ref)
         type: string
@@ -136,13 +142,13 @@ jobs:
           path: mobile/android/app/build/outputs/bundle/release/app-release.aab
           retention-days: 7
 
-      - name: Upload to Play internal testing
+      - name: Upload to Google Play
         uses: r0adkll/upload-google-play@e738b9dd8f2476ea806d921b64aacd24f34515a5 # v1.1.5
         with:
           serviceAccountJsonPlainText: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
           packageName: sh.voicestudio.mobile
           releaseFiles: mobile/android/app/build/outputs/bundle/release/app-release.aab
-          track: internal
+          track: ${{ inputs.track || 'internal' }}
           status: ${{ inputs.status || 'completed' }}
 
       - name: Remove upload keystore
