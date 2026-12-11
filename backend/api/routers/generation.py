@@ -458,12 +458,12 @@ def _conditioning_refusal(backend_cls, *, profile_id=None, has_ref_audio=False,
     model later, not here. Refusing before any model load turns both into an
     actionable 422.
     """
-    from services.tts_backend import voice_design_support
+    from services.tts_backend import preset_voices_of, voice_design_support
 
-    designing = bool(
-        (instruct and str(instruct).strip())
-        or (design_recipe and str(design_recipe).strip())
-    )
+    described = bool(instruct and str(instruct).strip())
+    recipe = bool(design_recipe and str(design_recipe).strip())
+    designing = described or recipe
+    design_profile = False
     # /generate ignores an upload when a profile is named.
     reference = has_ref_audio and not profile_id
     if profile_id:
@@ -477,7 +477,8 @@ def _conditioning_refusal(backend_cls, *, profile_id=None, has_ref_audio=False,
                 engine_id=getattr(backend_cls, "id", None),
             )
             reference = bool(cond["ref_audio_path"])
-            designing = designing or cond["kind"] == "design"
+            design_profile = cond["kind"] == "design"
+            designing = designing or design_profile
     name = getattr(backend_cls, "display_name", None) or getattr(backend_cls, "id", "This engine")
     if reference:
         if getattr(backend_cls, "supports_cloning", True) is False:
@@ -508,6 +509,15 @@ def _conditioning_refusal(backend_cls, *, profile_id=None, has_ref_audio=False,
                 )
         return None
     if not designing or voice_design_support(backend_cls) is not False:
+        return None
+    # A written direction to one of the engine's own preset voices is
+    # delivery, not design (Qwen3-TTS CustomVoice, #4695): nothing is asked
+    # to invent a timbre, so it runs.
+    if (
+        described and not recipe and not design_profile
+        and preset_voices_of(backend_cls)
+        and getattr(backend_cls, "instruct_directs_delivery", False) is True
+    ):
         return None
     return (
         f"{name} can't design a voice from a description: it needs a reference "

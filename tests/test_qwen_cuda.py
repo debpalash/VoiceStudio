@@ -231,3 +231,20 @@ def test_qwen_cuda_custom_voice_uses_a_checkpoint_speaker(tmp_path, monkeypatch)
     with pytest.raises(TTSInputError, match="serena, ryan"):
         engine.generate("Hi.", voice="nobody")
     assert [(c[1]["speaker"], c[1]["instruct"]) for c in calls] == [("ryan", "Cheerful."), ("serena", None)]
+
+
+def test_custom_voice_direction_is_not_refused_as_voice_design(tmp_path, monkeypatch):
+    """Greptile on #4788: /generate's conditioning guard treated a CustomVoice
+    delivery direction as unsupported voice design and returned 422."""
+    from api.routers import generation
+    from services.qwen_cuda import QwenCUDABackend
+
+    _checkpoint(tmp_path, monkeypatch, tts_model_type="custom_voice",
+                talker_config={"spk_id": {"serena": 0}})
+    assert generation._conditioning_refusal(QwenCUDABackend, instruct="Cheerful.") is None
+    # Inventing a timbre still needs a design-capable engine.
+    assert "can't design" in generation._conditioning_refusal(
+        QwenCUDABackend, instruct="Cheerful.", design_recipe="female, low pitch")
+
+    _checkpoint(tmp_path, monkeypatch, tts_model_type="base")
+    assert "can't design" in generation._conditioning_refusal(QwenCUDABackend, instruct="Cheerful.")
