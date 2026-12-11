@@ -111,6 +111,36 @@ it('confirms a diarisation engine selection after the backend accepts it', async
   await waitFor(() => expect(mock.toast.success).toHaveBeenCalledWith('settings.engine_switched'));
 });
 
+it('never marks an incomplete default diarisation option as selected (#4735)', async () => {
+  mock.api.mockImplementation((path: string) =>
+    Promise.resolve(
+      path === '/engines/diarisation'
+        ? {
+            active: 'pyannote',
+            options: [
+              { id: 'pyannote', label: 'pyannote 3.1', installed: false },
+              {
+                id: 'audiocpp-sortformer',
+                label: 'Sortformer',
+                installed: true,
+                model_installed: true,
+                runtime_installed: true,
+              },
+            ],
+          }
+        : { installed: true, supported: true, job: { state: 'idle', progress: 1 } },
+    ),
+  );
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <DiarisationSettings />
+    </QueryClientProvider>,
+  );
+  await screen.findByText('pyannote 3.1');
+  expect(screen.queryByText('modelSettings.selected')).toBeNull();
+  expect(screen.getByRole('button', { name: 'modelSettings.select' })).toBeEnabled();
+});
+
 it('explains remote native installation restrictions before a POST', async () => {
   mock.api.mockImplementation((path: string) =>
     Promise.resolve(
