@@ -613,6 +613,29 @@ def test_source_slice_recuts_edited_window_and_rejects_another_speaker(tmp_path)
     assert _source_slice_for_window(job, "0", 3.0, 7.0, str(tmp_path)) is None
 
 
+
+def test_source_slice_merged_cue_keeps_every_covered_word(tmp_path):
+    import numpy as np
+    import soundfile as sf
+
+    from api.routers.dub_generate import _source_slice_for_window
+
+    audio = tmp_path / "source.wav"
+    rate = 8000
+    sf.write(audio, np.full(6 * rate, .2), rate)
+    job = {
+        "audio_path": str(audio),
+        "segments": [{"id": "0", "speaker_id": "A", "start": 0.0, "end": 3.0,
+                      "words": [{"text": "first", "start": 0.5, "end": 1.0}]},
+                     {"id": "1", "speaker_id": "A", "start": 3.0, "end": 6.0,
+                      "words": [{"text": "second", "start": 3.5, "end": 4.0}]}],
+    }
+    # Merging keeps the first id and widens its window over the neighbour.
+    assert _source_slice_for_window(job, "0", 0.0, 6.0, str(tmp_path))["ref_text"] == "first second"
+    job["segments"][1].pop("words")
+    # A covered cue without timed words makes the transcript uncertain.
+    assert _source_slice_for_window(job, "0", 0.0, 6.0, str(tmp_path))["ref_text"] is None
+
 def test_source_slice_fingerprint_changes_with_edit_not_numeric_representation():
     from services.incremental import segment_fingerprint
 

@@ -582,12 +582,33 @@ def _source_slice_for_window(job, sid, start, end, stage_dir):
         # Single-file subtitle imports can put target text in either text
         # field, even when their timings exactly match the requested crop.
         # Without timed words, leave the reference transcript to the engine.
-        transcript = _text_within(row, (start, end))
+        transcript = _words_across(rows, (start, end), _text_within)
         path = os.path.join(stage_dir, f"source_slice_{uuid.uuid4().hex}.wav")
         _safe_soundfile_write(path, samples.mean(axis=1), rate)
         return {"ref_audio": path, "ref_text": transcript or None}
     except (OSError, OverflowError, RuntimeError, ValueError):
         return None
+
+
+def _words_across(rows: list, span: tuple[float, float], text_within) -> str | None:
+    """Timed words of every cue the crop covers, in order; None when unsure.
+
+    A merged cue keeps the first row's id but spans its neighbours' audio, so
+    the first row's words alone would understate the clip (#4720 review).
+    """
+    parts = []
+    for item in sorted(rows, key=lambda r: r.get("start") if isinstance(r.get("start"), (int, float)) else 0):
+        first, last = item.get("start"), item.get("end")
+        if not isinstance(first, (int, float)) or not isinstance(last, (int, float)):
+            return None
+        if last <= span[0] or first >= span[1]:
+            continue
+        words = text_within(item, span)
+        if words is None:
+            return None
+        if words:
+            parts.append(words)
+    return " ".join(parts) or None
 
 
 def resolve_consistent_ref(job: dict, speaker_key: str, memo: dict | None = None):
