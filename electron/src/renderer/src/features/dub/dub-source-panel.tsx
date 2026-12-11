@@ -156,11 +156,16 @@ export function DubSourcePanel({
       </div>
       {captions && (
         <div>
-          <dt className="text-muted-foreground">{t('dub.flow_subtitles')}</dt>
+          <dt className="text-muted-foreground">{t('dub.srt_original_box')}</dt>
           <dd className="break-all">{captions.name}</dd>
-          {selected.translatedCaptions && (
-            <dd className="break-all">{selected.translatedCaptions.name}</dd>
-          )}
+        </div>
+      )}
+      {captions && selected.translatedCaptions && (
+        <div>
+          <dt className="text-muted-foreground">
+            {t('dub.srt_translated_box', { language: session.target })}
+          </dt>
+          <dd className="break-all">{selected.translatedCaptions.name}</dd>
         </div>
       )}
       <div>
@@ -351,6 +356,7 @@ export function DubSourcePanel({
             sourceName={sourceName}
             speakersRow={speakersRow}
             subtitleControl={subtitleControl}
+            onChooseCaptions={() => subtitles.current?.click()}
           />
           {step === 5 && (
             <div className="space-y-3">

@@ -1043,7 +1043,16 @@
     "accuracy_good": "Tốt",
     "accuracy_basic": "Cơ bản",
     "translator_option": "{{name}}: {{tier}}, chính xác khoảng {{value}}%",
-    "accuracy_hint": "Độ chính xác thông thường; kết quả khác nhau theo ngôn ngữ."
+    "accuracy_hint": "Độ chính xác thông thường; kết quả khác nhau theo ngôn ngữ.",
+    "guide_skip_to_audio": "Chuyển đến âm thanh",
+    "guide_skip_to_audio_hint": "Tạo ngay với giọng hiện tại của từng dòng. Bạn vẫn có thể đổi giọng và tạo lại dòng sau.",
+    "srt_original_box": "SRT gốc",
+    "srt_original_hint": "Phụ đề như được nói trong bản ghi, hoặc đã ở ngôn ngữ lồng tiếng.",
+    "srt_translated_box": "SRT đã dịch · {{language}} (tùy chọn)",
+    "srt_translated_hint": "Cùng phụ đề đã dịch sang {{language}}. Các dòng của nó thành văn bản lồng tiếng, không cần dịch.",
+    "srt_choose_translated": "Chọn SRT đã dịch…",
+    "srt_change_file": "Đổi tệp…",
+    "segment_timeline": "Dòng thời gian phân đoạn"
   },
   "dub_workflow": {
     "transcribing_audio": "Phiên âm âm thanh…",
@@ -2802,7 +2811,8 @@
     "fit_fits_cue": "vừa",
     "fit_tight_cue": "sát",
     "fit_over_cue": "tràn",
-    "span": "{{seconds}} giây"
+    "span": "{{seconds}} giây",
+    "timeline": "Dòng thời gian phân đoạn"
   },
   "sharing": {
     "title": "Chia sẻ & Truy cập từ xa",

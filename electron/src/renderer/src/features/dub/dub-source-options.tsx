@@ -1,4 +1,5 @@
-import type { ReactNode } from 'react';
+import { useRef, type ReactNode } from 'react';
+import { FileTextIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { LanguagePicker } from '@/features/clone/language-picker';
@@ -16,11 +17,60 @@ interface Props {
   sourceName: string;
   speakersRow: ReactNode;
   subtitleControl: ReactNode;
+  /** Opens the file picker that replaces the original SRT. */
+  onChooseCaptions?: () => void;
 }
 
-export function DubSourceOptions({ session, selected, locked, sourceName, speakersRow, subtitleControl }: Props) {
+/** One labelled place per subtitle file, so it is clear which file goes where (#4718). */
+function SrtFileBox({
+  title,
+  hint,
+  name,
+  action,
+  clear,
+}: {
+  title: string;
+  hint?: string;
+  name?: string;
+  action: ReactNode;
+  clear?: ReactNode;
+}) {
+  return (
+    <section
+      aria-label={title}
+      data-slot="dub-srt-file"
+      className="space-y-1.5 rounded-lg border border-border/60 bg-background/30 p-3 text-xs"
+    >
+      <h4 className="font-medium">{title}</h4>
+      {hint && <p className="text-muted-foreground">{hint}</p>}
+      {name && (
+        <div className="flex items-center gap-2">
+          <FileTextIcon
+            aria-hidden="true"
+            className="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400"
+          />
+          <span className="min-w-0 flex-1 break-all">{name}</span>
+          {clear}
+        </div>
+      )}
+      {action}
+    </section>
+  );
+}
+
+export function DubSourceOptions({
+  session,
+  selected,
+  locked,
+  sourceName,
+  speakersRow,
+  subtitleControl,
+  onChooseCaptions,
+}: Props) {
   const { t } = useTranslation();
-  const { media, captions, step, separateBackground, subtitlesInTarget, narrationWanted } = selected;
+  const translatedInput = useRef<HTMLInputElement>(null);
+  const { media, captions, step, separateBackground, subtitlesInTarget, narrationWanted } =
+    selected;
   const option = (
     name: string,
     value: boolean,
@@ -119,9 +169,18 @@ export function DubSourceOptions({ session, selected, locked, sourceName, speake
       )}
       {step === 2 && (
         <div className="space-y-2">
-          <p className="break-all text-xs text-emerald-600 dark:text-emerald-400">
-            ✓ {captions?.name}
-          </p>
+          <SrtFileBox
+            title={t('dub.srt_original_box')}
+            hint={t('dub.srt_original_hint')}
+            name={captions?.name}
+            action={
+              onChooseCaptions && (
+                <Button size="xs" variant="outline" disabled={locked} onClick={onChooseCaptions}>
+                  {t('dub.srt_change_file')}
+                </Button>
+              )
+            }
+          />
           <h3 className="text-sm font-medium">{t('dub.flow_srt_language')}</h3>
           {option(
             'srtLanguage',
@@ -144,36 +203,57 @@ export function DubSourceOptions({ session, selected, locked, sourceName, speake
                 srtLanguageChosen: true,
               }),
           )}
-          {(media || (session.jobId && !session.subtitleOnly)) && selected.srtLanguageChosen && !subtitlesInTarget && (
-            <div className="space-y-1">
-              <label className="block text-xs font-medium">
-                {t('dub.flow_srt_target', { language: session.target })}
-                <input
-                  type="file"
-                  accept=".srt,application/x-subrip"
+          {(media || (session.jobId && !session.subtitleOnly)) && !subtitlesInTarget && (
+            <SrtFileBox
+              title={t('dub.srt_translated_box', { language: session.target })}
+              hint={t('dub.srt_translated_hint', { language: session.target })}
+              name={selected.translatedCaptions?.name}
+              clear={
+                <Button
+                  size="xs"
+                  variant="ghost"
                   disabled={locked}
-                  className="mt-1 block w-full text-xs"
-                  onChange={(event) => {
-                    const file = event.target.files?.[0];
-                    if (file) setDubInputSelection({ translatedCaptions: file });
-                    event.target.value = '';
-                  }}
-                />
-              </label>
-              {selected.translatedCaptions && (
-                <div className="flex items-center gap-2 text-xs">
-                  <span className="break-all">{selected.translatedCaptions.name}</span>
+                  onClick={() => setDubInputSelection({ translatedCaptions: undefined })}
+                >
+                  {t('common.clear')}
+                </Button>
+              }
+              action={
+                <>
+                  <input
+                    ref={translatedInput}
+                    type="file"
+                    accept=".srt,application/x-subrip"
+                    aria-label={t('dub.srt_translated_box', { language: session.target })}
+                    disabled={locked}
+                    className="hidden"
+                    onChange={(event) => {
+                      const file = event.target.files?.[0];
+                      event.target.value = '';
+                      // A translated file means the original holds the spoken language.
+                      if (file)
+                        setDubInputSelection({
+                          translatedCaptions: file,
+                          subtitlesInTarget: false,
+                          srtLanguageChosen: true,
+                        });
+                    }}
+                  />
                   <Button
                     size="xs"
-                    variant="ghost"
+                    variant="outline"
                     disabled={locked}
-                    onClick={() => setDubInputSelection({ translatedCaptions: undefined })}
+                    onClick={() => translatedInput.current?.click()}
                   >
-                    {t('common.clear')}
+                    {t(
+                      selected.translatedCaptions
+                        ? 'dub.srt_change_file'
+                        : 'dub.srt_choose_translated',
+                    )}
                   </Button>
-                </div>
-              )}
-            </div>
+                </>
+              }
+            />
           )}
         </div>
       )}

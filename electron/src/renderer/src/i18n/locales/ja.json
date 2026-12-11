@@ -1043,7 +1043,16 @@
     "accuracy_good": "良好",
     "accuracy_basic": "基本",
     "translator_option": "{{name}}: {{tier}}、精度 約{{value}}%",
-    "accuracy_hint": "一般的な精度です。結果は言語によって異なります。"
+    "accuracy_hint": "一般的な精度です。結果は言語によって異なります。",
+    "guide_skip_to_audio": "音声へスキップ",
+    "guide_skip_to_audio_hint": "各行の現在の声で今すぐ生成します。声は後から変更して行を再生成できます。",
+    "srt_original_box": "元の SRT",
+    "srt_original_hint": "録音で話されているとおりの字幕、または吹き替え言語の字幕。",
+    "srt_translated_box": "翻訳済み SRT · {{language}}（任意）",
+    "srt_translated_hint": "同じ字幕を{{language}}に翻訳したもの。その行が吹き替えテキストになるため、翻訳は不要です。",
+    "srt_choose_translated": "翻訳済み SRT を選択…",
+    "srt_change_file": "ファイルを変更…",
+    "segment_timeline": "セグメントタイムライン"
   },
   "dub_workflow": {
     "transcribing_audio": "音声を文字に起こしています…",
@@ -2802,7 +2811,8 @@
     "fit_fits_cue": "収まる",
     "fit_tight_cue": "ぎりぎり",
     "fit_over_cue": "はみ出す",
-    "span": "{{seconds}} 秒"
+    "span": "{{seconds}} 秒",
+    "timeline": "セグメントタイムライン"
   },
   "sharing": {
     "title": "共有とリモートアクセス",

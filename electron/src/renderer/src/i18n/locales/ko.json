@@ -1043,7 +1043,16 @@
     "accuracy_good": "양호",
     "accuracy_basic": "기본",
     "translator_option": "{{name}}: {{tier}}, 정확도 약 {{value}}%",
-    "accuracy_hint": "일반적인 정확도이며 언어에 따라 결과가 다릅니다."
+    "accuracy_hint": "일반적인 정확도이며 언어에 따라 결과가 다릅니다.",
+    "guide_skip_to_audio": "오디오로 건너뛰기",
+    "guide_skip_to_audio_hint": "각 줄의 현재 음성으로 지금 생성합니다. 나중에 음성을 바꾸고 줄을 다시 생성할 수 있습니다.",
+    "srt_original_box": "원본 SRT",
+    "srt_original_hint": "녹음에서 말하는 그대로의 자막 또는 이미 더빙 언어로 된 자막.",
+    "srt_translated_box": "번역된 SRT · {{language}}(선택)",
+    "srt_translated_hint": "같은 자막을 {{language}}(으)로 번역한 파일. 그 줄이 더빙 텍스트가 되므로 번역이 필요 없습니다.",
+    "srt_choose_translated": "번역된 SRT 선택…",
+    "srt_change_file": "파일 변경…",
+    "segment_timeline": "세그먼트 타임라인"
   },
   "dub_workflow": {
     "imported_cues": "{{file}}에서 {{count}} 큐를 가져왔습니다.",
@@ -2802,7 +2811,8 @@
     "fit_fits_cue": "맞음",
     "fit_tight_cue": "빠듯함",
     "fit_over_cue": "초과",
-    "span": "{{seconds}}초"
+    "span": "{{seconds}}초",
+    "timeline": "세그먼트 타임라인"
   },
   "sharing": {
     "title": "공유 및 원격 액세스",

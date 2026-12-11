@@ -1045,7 +1045,16 @@
     "accuracy_good": "Buena",
     "accuracy_basic": "Básica",
     "translator_option": "{{name}}: {{tier}}, precisión aprox. del {{value}} %",
-    "accuracy_hint": "Precisión típica; los resultados varían según el idioma."
+    "accuracy_hint": "Precisión típica; los resultados varían según el idioma.",
+    "guide_skip_to_audio": "Saltar al audio",
+    "guide_skip_to_audio_hint": "Genera ahora con la voz actual de cada línea. Puedes cambiar las voces y regenerar líneas después.",
+    "srt_original_box": "SRT original",
+    "srt_original_hint": "Los subtítulos tal como se hablan en la grabación, o ya en el idioma del doblaje.",
+    "srt_translated_box": "SRT traducido · {{language}} (opcional)",
+    "srt_translated_hint": "Los mismos subtítulos traducidos al {{language}}. Sus líneas se convierten en el texto del doblaje, así que no hace falta traducir.",
+    "srt_choose_translated": "Elegir SRT traducido…",
+    "srt_change_file": "Cambiar archivo…",
+    "segment_timeline": "Línea de tiempo de segmentos"
   },
   "dub_workflow": {
     "transcribing_audio": "Transcribiendo audio…",
@@ -2804,7 +2813,8 @@
     "fit_fits_cue": "encaja",
     "fit_tight_cue": "justa",
     "fit_over_cue": "se pasa",
-    "span": "{{seconds}} s"
+    "span": "{{seconds}} s",
+    "timeline": "Línea de tiempo de segmentos"
   },
   "sharing": {
     "title": "Compartir y acceso remoto",

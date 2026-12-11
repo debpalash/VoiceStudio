@@ -103,7 +103,7 @@ it('prepares target text before voice and waits for an explicitly requested scri
   s.segments[0].profile_id = undefined;
   s.segments[0].translations = undefined;
   expect(dubGuideState(s, 'en').nextStep).toBe('text');
-  s.segments[0].translations = {en: 'Hello'};
+  s.segments[0].translations = { en: 'Hello' };
   s.segments[0].profile_id = 'voice';
   s.narrationWanted = true;
   expect(dubGuideState(s, 'en').nextStep).toBe('voice');
@@ -148,4 +148,51 @@ it('counts a project whose only cue is silent as having a source', () => {
   const s = session();
   s.segments = [{ ...s.segments[0], text: '', translations: { en: '' } }];
   expect(dubGuideState(s, 'en').completed[0]).toBe(true);
+});
+it('offers to skip casting once the text is ready, keeping the current voices (#4719)', () => {
+  const s = session();
+  s.segments[0].profile_id = undefined;
+  const onSkip = vi.fn();
+  const onSelect = vi.fn();
+  render(
+    <DubProjectGuide
+      session={s}
+      code="en"
+      disabled={false}
+      onSelect={onSelect}
+      onSkipToAudio={onSkip}
+    />,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'dub.guide_skip_to_audio' }));
+  expect(onSkip).toHaveBeenCalledOnce();
+  expect(onSelect).not.toHaveBeenCalled();
+  // Continue still opens the Voice step for those who want it.
+  expect(screen.getByRole('button', { name: /dub.guide_continue/ })).toBeTruthy();
+});
+it('does not offer the skip before the text is ready or while audio cannot start', () => {
+  const s = session();
+  s.segments[0].profile_id = undefined;
+  s.segments[0].translations = undefined;
+  const { rerender } = render(
+    <DubProjectGuide
+      session={s}
+      code="en"
+      disabled={false}
+      onSelect={vi.fn()}
+      onSkipToAudio={vi.fn()}
+    />,
+  );
+  expect(screen.queryByRole('button', { name: 'dub.guide_skip_to_audio' })).toBeNull();
+  s.segments[0].translations = { en: 'Hello' };
+  rerender(
+    <DubProjectGuide
+      session={s}
+      code="en"
+      disabled={false}
+      audioBlocked="No engine"
+      onSelect={vi.fn()}
+      onSkipToAudio={vi.fn()}
+    />,
+  );
+  expect(screen.queryByRole('button', { name: 'dub.guide_skip_to_audio' })).toBeNull();
 });

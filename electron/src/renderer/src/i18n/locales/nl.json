@@ -1043,7 +1043,16 @@
     "accuracy_good": "Goed",
     "accuracy_basic": "Basis",
     "translator_option": "{{name}}: {{tier}}, ongeveer {{value}}% nauwkeurig",
-    "accuracy_hint": "Gangbare nauwkeurigheid; resultaten verschillen per taal."
+    "accuracy_hint": "Gangbare nauwkeurigheid; resultaten verschillen per taal.",
+    "guide_skip_to_audio": "Naar audio",
+    "guide_skip_to_audio_hint": "Nu genereren met de huidige stem van elke regel. Je kunt stemmen later nog wijzigen en regels opnieuw genereren.",
+    "srt_original_box": "Originele SRT",
+    "srt_original_hint": "De ondertitels zoals ze in de opname worden gesproken, of al in de nasynchronisatietaal.",
+    "srt_translated_box": "Vertaalde SRT · {{language}} (optioneel)",
+    "srt_translated_hint": "Dezelfde ondertitels vertaald naar het {{language}}. De regels worden de nasynchronisatietekst, dus vertalen is niet nodig.",
+    "srt_choose_translated": "Vertaalde SRT kiezen…",
+    "srt_change_file": "Bestand wijzigen…",
+    "segment_timeline": "Segmenttijdlijn"
   },
   "dub_workflow": {
     "transcribing_audio": "Audio transcriberen…",
@@ -2802,7 +2811,8 @@
     "fit_fits_cue": "past",
     "fit_tight_cue": "krap",
     "fit_over_cue": "te lang",
-    "span": "{{seconds}} s"
+    "span": "{{seconds}} s",
+    "timeline": "Segmenttijdlijn"
   },
   "sharing": {
     "title": "Delen en externe toegang",

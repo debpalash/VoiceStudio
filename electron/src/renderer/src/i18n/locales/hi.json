@@ -1043,7 +1043,16 @@
     "accuracy_good": "अच्छा",
     "accuracy_basic": "सामान्य",
     "translator_option": "{{name}}: {{tier}}, लगभग {{value}}% सटीक",
-    "accuracy_hint": "सामान्य सटीकता; परिणाम भाषा के अनुसार बदलते हैं।"
+    "accuracy_hint": "सामान्य सटीकता; परिणाम भाषा के अनुसार बदलते हैं।",
+    "guide_skip_to_audio": "ऑडियो पर जाएँ",
+    "guide_skip_to_audio_hint": "हर पंक्ति की मौजूदा आवाज़ से अभी बनाएँ। आवाज़ें बाद में भी बदली जा सकती हैं और पंक्तियाँ फिर से बनाई जा सकती हैं।",
+    "srt_original_box": "मूल SRT",
+    "srt_original_hint": "रिकॉर्डिंग में बोले गए उपशीर्षक, या पहले से डब भाषा में।",
+    "srt_translated_box": "अनुवादित SRT · {{language}} (वैकल्पिक)",
+    "srt_translated_hint": "वही उपशीर्षक {{language}} में अनूदित। इसकी पंक्तियाँ डब का पाठ बनती हैं, इसलिए अनुवाद की ज़रूरत नहीं।",
+    "srt_choose_translated": "अनुवादित SRT चुनें…",
+    "srt_change_file": "फ़ाइल बदलें…",
+    "segment_timeline": "खंड टाइमलाइन"
   },
   "dub_workflow": {
     "transcribing_audio": "ऑडियो ट्रांसक्राइब किया जा रहा है...",
@@ -2802,7 +2811,8 @@
     "fit_fits_cue": "फ़िट",
     "fit_tight_cue": "तंग",
     "fit_over_cue": "लंबी",
-    "span": "{{seconds}} से."
+    "span": "{{seconds}} से.",
+    "timeline": "सेगमेंट टाइमलाइन"
   },
   "sharing": {
     "title": "साझाकरण और रिमोट एक्सेस",

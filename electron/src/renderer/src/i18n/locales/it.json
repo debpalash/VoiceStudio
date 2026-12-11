@@ -1045,7 +1045,16 @@
     "accuracy_good": "Buona",
     "accuracy_basic": "Base",
     "translator_option": "{{name}}: {{tier}}, precisione circa {{value}}%",
-    "accuracy_hint": "Precisione tipica; i risultati variano in base alla lingua."
+    "accuracy_hint": "Precisione tipica; i risultati variano in base alla lingua.",
+    "guide_skip_to_audio": "Vai all’audio",
+    "guide_skip_to_audio_hint": "Genera ora con la voce attuale di ogni riga. Potrai ancora cambiare le voci e rigenerare le righe.",
+    "srt_original_box": "SRT originale",
+    "srt_original_hint": "I sottotitoli come vengono pronunciati nella registrazione, o già nella lingua del doppiaggio.",
+    "srt_translated_box": "SRT tradotto · {{language}} (facoltativo)",
+    "srt_translated_hint": "Gli stessi sottotitoli tradotti in {{language}}. Le sue righe diventano il testo del doppiaggio, senza bisogno di tradurre.",
+    "srt_choose_translated": "Scegli SRT tradotto…",
+    "srt_change_file": "Cambia file…",
+    "segment_timeline": "Timeline dei segmenti"
   },
   "dub_workflow": {
     "transcribing_audio": "Trascrizione dell'audio…",
@@ -2804,7 +2813,8 @@
     "fit_fits_cue": "entra",
     "fit_tight_cue": "stretta",
     "fit_over_cue": "sfora",
-    "span": "{{seconds}} s"
+    "span": "{{seconds}} s",
+    "timeline": "Timeline dei segmenti"
   },
   "sharing": {
     "title": "Condivisione e accesso remoto",

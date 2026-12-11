@@ -15,6 +15,7 @@ export function DubWorkflowSlot({ model }: { model: DubPageModel }) {
     openCueOptions,
     executeGeneration,
     selectGuideStep,
+    generateTargets,
     landing,
   } = model;
   return (
@@ -28,6 +29,7 @@ export function DubWorkflowSlot({ model }: { model: DubPageModel }) {
           audioActionBlocked={batchTargets.length > 1 && Boolean(readinessMessage)}
           staleIds={session.phase === 'done' ? incrementalPlan?.stale : undefined}
           onSelect={selectGuideStep}
+          onSkipToAudio={() => generateTargets()}
         />
       )}
       {guide.nextStep === 'audio' &&

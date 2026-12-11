@@ -1059,7 +1059,16 @@
     "accuracy_good": "Dobra",
     "accuracy_basic": "Podstawowa",
     "translator_option": "{{name}}: {{tier}}, dokładność ok. {{value}}%",
-    "accuracy_hint": "Typowa dokładność; wyniki zależą od języka."
+    "accuracy_hint": "Typowa dokładność; wyniki zależą od języka.",
+    "guide_skip_to_audio": "Przejdź do audio",
+    "guide_skip_to_audio_hint": "Wygeneruj teraz z bieżącym głosem każdej linii. Głosy nadal można zmienić i ponownie wygenerować linie.",
+    "srt_original_box": "Oryginalny SRT",
+    "srt_original_hint": "Napisy w takiej postaci, w jakiej padają w nagraniu, albo już w języku dubbingu.",
+    "srt_translated_box": "Przetłumaczony SRT · {{language}} (opcjonalnie)",
+    "srt_translated_hint": "Te same napisy przetłumaczone na {{language}}. Jego linie stają się tekstem dubbingu, więc tłumaczenie nie jest potrzebne.",
+    "srt_choose_translated": "Wybierz przetłumaczony SRT…",
+    "srt_change_file": "Zmień plik…",
+    "segment_timeline": "Oś czasu segmentów"
   },
   "dub_workflow": {
     "transcribing_audio": "Transkrypcja dźwięku…",
@@ -2830,7 +2839,8 @@
     "fit_fits_cue": "mieści się",
     "fit_tight_cue": "ciasne",
     "fit_over_cue": "za długie",
-    "span": "{{seconds}} s"
+    "span": "{{seconds}} s",
+    "timeline": "Oś czasu segmentów"
   },
   "sharing": {
     "title": "Udostępnianie i dostęp zdalny",

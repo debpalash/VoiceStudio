@@ -10,6 +10,11 @@ import { apiPath } from '@/lib/api/client';
 import { cn } from '@/lib/utils';
 import { switchDubEditingLanguage } from './dub-session';
 import type { DubPageModel } from './use-dub-page-model';
+import {
+  DubSegmentTimeline,
+  SegmentTimelineToggle,
+  useSegmentTimelineShown,
+} from './dub-segment-timeline';
 
 export function DubMonitor({ model }: { model: DubPageModel }) {
   const {
@@ -56,6 +61,8 @@ export function DubMonitor({ model }: { model: DubPageModel }) {
     capturePreviewPosition,
     exportGuide,
   } = model;
+  const [timelineShown, toggleTimeline] = useSegmentTimelineShown();
+  const timelineAvailable = !session.subtitleOnly && session.segments.length > 0;
   return (
     <section
       ref={monitorResize.host}
@@ -176,6 +183,13 @@ export function DubMonitor({ model }: { model: DubPageModel }) {
           />
         )}
         {canSeekPreview && <DubReviewTransport />}
+        {timelineAvailable && (
+          <SegmentTimelineToggle
+            shown={timelineShown}
+            onToggle={toggleTimeline}
+            label={t('dub.segment_timeline')}
+          />
+        )}
         {sidebarCollapsed && !guide.audioReady && !busy && (
           <DisabledReason reason={nextStepBlock}>
             {(describedBy) => (
@@ -192,6 +206,7 @@ export function DubMonitor({ model }: { model: DubPageModel }) {
           </DisabledReason>
         )}
       </div>
+      {timelineAvailable && timelineShown && <DubSegmentTimeline model={model} />}
       {splitWorkspace && (
         <div
           {...monitorResize.separatorProps}

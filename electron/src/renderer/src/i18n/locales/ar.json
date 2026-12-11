@@ -1075,7 +1075,16 @@
     "accuracy_good": "جيد",
     "accuracy_basic": "أساسي",
     "translator_option": "{{name}}: {{tier}}، دقة نحو {{value}}%",
-    "accuracy_hint": "الدقة المعتادة؛ تختلف النتائج حسب اللغة."
+    "accuracy_hint": "الدقة المعتادة؛ تختلف النتائج حسب اللغة.",
+    "guide_skip_to_audio": "تخطَّ إلى الصوت",
+    "guide_skip_to_audio_hint": "أنشئ الآن بالصوت الحالي لكل سطر. يمكنك تغيير الأصوات وإعادة إنشاء الأسطر لاحقًا.",
+    "srt_original_box": "ملف SRT الأصلي",
+    "srt_original_hint": "الترجمة كما تُنطق في التسجيل، أو بلغة الدبلجة مسبقًا.",
+    "srt_translated_box": "ملف SRT المترجَم · {{language}} (اختياري)",
+    "srt_translated_hint": "الترجمة نفسها مترجمة إلى {{language}}. تصبح أسطره نص الدبلجة، فلا حاجة إلى الترجمة.",
+    "srt_choose_translated": "اختر ملف SRT المترجَم…",
+    "srt_change_file": "غيّر الملف…",
+    "segment_timeline": "المخطط الزمني للمقاطع"
   },
   "dub_workflow": {
     "transcribing_audio": "جارٍ تحويل الصوت إلى نص…",
@@ -2858,7 +2867,8 @@
     "fit_fits_cue": "مناسب",
     "fit_tight_cue": "ضيق",
     "fit_over_cue": "يتجاوز",
-    "span": "{{seconds}} ث"
+    "span": "{{seconds}} ث",
+    "timeline": "الخط الزمني للمقاطع"
   },
   "sharing": {
     "title": "المشاركة والوصول عن بعد",

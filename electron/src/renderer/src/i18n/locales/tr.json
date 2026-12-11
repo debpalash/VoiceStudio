@@ -1043,7 +1043,16 @@
     "accuracy_good": "İyi",
     "accuracy_basic": "Temel",
     "translator_option": "{{name}}: {{tier}}, yaklaşık %{{value}} doğru",
-    "accuracy_hint": "Tipik doğruluk; sonuçlar dile göre değişir."
+    "accuracy_hint": "Tipik doğruluk; sonuçlar dile göre değişir.",
+    "guide_skip_to_audio": "Sese geç",
+    "guide_skip_to_audio_hint": "Her satırın mevcut sesiyle şimdi üret. Sesleri daha sonra değiştirip satırları yeniden üretebilirsin.",
+    "srt_original_box": "Orijinal SRT",
+    "srt_original_hint": "Kayıtta konuşulduğu hâliyle ya da zaten dublaj dilindeki altyazılar.",
+    "srt_translated_box": "Çevrilmiş SRT · {{language}} (isteğe bağlı)",
+    "srt_translated_hint": "Aynı altyazıların {{language}} çevirisi. Satırları dublaj metni olur, çeviri gerekmez.",
+    "srt_choose_translated": "Çevrilmiş SRT seç…",
+    "srt_change_file": "Dosyayı değiştir…",
+    "segment_timeline": "Segment zaman çizelgesi"
   },
   "dub_workflow": {
     "transcribing_audio": "Ses yazıya aktarılıyor…",
@@ -2802,7 +2811,8 @@
     "fit_fits_cue": "sığıyor",
     "fit_tight_cue": "sıkışık",
     "fit_over_cue": "taşıyor",
-    "span": "{{seconds}} sn"
+    "span": "{{seconds}} sn",
+    "timeline": "Segment zaman çizelgesi"
   },
   "sharing": {
     "title": "Paylaşım ve Uzaktan Erişim",
