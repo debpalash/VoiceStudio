@@ -521,6 +521,7 @@
     "optional": "(Optional)",
     "save_as_profile": "Save as voice profile",
     "profile_name": "Profile name",
+    "profile_description": "Description",
     "profile_name_required": "Give the voice a name.",
     "save": "Save",
     "cancel": "Cancel",

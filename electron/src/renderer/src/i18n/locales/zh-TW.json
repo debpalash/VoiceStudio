@@ -581,6 +581,7 @@
     "style": "風格",
     "save_as_profile": "另存為語音設定檔",
     "profile_name": "個人資料名稱",
+    "profile_description": "描述",
     "save": "儲存",
     "cancel": "取消",
     "synthesize": "合成音訊",

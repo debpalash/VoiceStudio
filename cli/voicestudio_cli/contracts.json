@@ -1743,6 +1743,7 @@
     "body_required": true,
     "encoding": "multipart/form-data",
     "fields": [
+      "description",
       "instruct",
       "language",
       "name",
@@ -1776,6 +1777,7 @@
     "body_required": true,
     "encoding": "application/json",
     "fields": [
+      "description",
       "instruct",
       "language",
       "name",

@@ -581,6 +581,7 @@
     "style": "Stil",
     "save_as_profile": "Als Sprachprofil speichern",
     "profile_name": "Profilname",
+    "profile_description": "Beschreibung",
     "save": "Speichern",
     "cancel": "Abbrechen",
     "synthesize": "Audio synthetisieren",

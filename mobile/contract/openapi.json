@@ -919,6 +919,11 @@
    },
    "Body_create_profile_profiles_post": {
     "properties": {
+     "description": {
+      "default": "",
+      "title": "Description",
+      "type": "string"
+     },
      "design_recipe": {
       "anyOf": [
        {
@@ -1805,6 +1810,17 @@
    },
    "Body_replace_profile_audio_profiles__profile_id__audio_put": {
     "properties": {
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
      "instruct": {
       "anyOf": [
        {
@@ -4132,6 +4148,17 @@
    },
    "ProfileUpdate": {
     "properties": {
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
      "instruct": {
       "anyOf": [
        {
@@ -21591,7 +21618,7 @@
     "summary": "Get Profile Audio"
    },
    "put": {
-    "description": "Replace a saved clone's reference clip in place (#2282).\n\nThe profile keeps its id, portrait and history. Optional ``name``,\n``instruct``, ``language`` and ``personality`` are saved in the same\nUPDATE, so an editor save commits every change or none. The clip is\nwritten under a NEW versioned filename (``{id}-{token}{ext}``) rather\nthan overwritten: engine prompt caches, prepared-reference caches and\nchapter render caches are keyed by the reference path, so a new name\ninvalidates all of them at once. Because the new clip may be a different\nspeaker, a locked take and own-voice consent no longer describe this voice\nand are cleared. The previous files are removed only after the database\ncommits; any failure before that removes the new file instead.",
+    "description": "Replace a saved clone's reference clip in place (#2282).\n\nThe profile keeps its id, portrait and history. Optional ``name``,\n``instruct``, ``language``, ``personality`` and ``description`` are saved in the same\nUPDATE, so an editor save commits every change or none. The clip is\nwritten under a NEW versioned filename (``{id}-{token}{ext}``) rather\nthan overwritten: engine prompt caches, prepared-reference caches and\nchapter render caches are keyed by the reference path, so a new name\ninvalidates all of them at once. Because the new clip may be a different\nspeaker, a locked take and own-voice consent no longer describe this voice\nand are cleared. The previous files are removed only after the database\ncommits; any failure before that removes the new file instead.",
     "operationId": "replace_profile_audio_profiles__profile_id__audio_put",
     "parameters": [
      {

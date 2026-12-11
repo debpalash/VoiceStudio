@@ -145,10 +145,11 @@ def test_existing_demo_profile_receives_the_latest_bundled_voice(tmp_path, monke
     conn.execute(_table_sql())
     conn.execute(
         "INSERT INTO voice_profiles (id, name, is_demo, description, ref_text) "
-        "VALUES (?, ?, 1, 'old neutral description', ?)",
+        "VALUES (?, ?, 1, ?, ?)",
         (
             onboarding.DEMO_PROFILE_ID,
             onboarding.DEMO_PROFILE_NAME,
+            onboarding._LEGACY_DEMO_DESCRIPTIONS[0],
             onboarding.DEMO_REF_TEXT,
         ),
     )

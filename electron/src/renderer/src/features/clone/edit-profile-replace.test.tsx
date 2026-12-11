@@ -112,7 +112,7 @@ it('saves a replacement clip back to the same profile with a fresh transcript', 
       id: 'v1',
       refAudioName: 'better.wav',
       refText: '',
-      fields: { name: 'Scarlet', language: 'Auto', instruct: '' },
+      fields: { name: 'Scarlet', language: 'Auto', instruct: '', description: '' },
     }),
   );
 });
@@ -175,4 +175,35 @@ it('records the saved transcript so waiting queued takes can tell a user edit', 
   fireEvent.submit(screen.getByRole('button', { name: 'clone.save' }).closest('form')!);
   await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
   expect(transcriptSavedSince('v1', marker, 'old words')).toBe(true);
+});
+
+it('edits the description and saves it with the profile (#4701)', async () => {
+  mock.json.mockResolvedValue({ ...base });
+  const onDone = renderEditor({ ...base, description: 'old note' } as Profile);
+
+  const field = screen.getByLabelText('clone.profile_description');
+  expect(field).toHaveValue('old note');
+  expect(field).toHaveAttribute('maxlength', '2000');
+  fireEvent.change(field, { target: { value: 'warm narrator, French' } });
+  fireEvent.submit(screen.getByRole('button', { name: 'clone.save' }).closest('form')!);
+
+  await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
+  expect(JSON.parse(mock.json.mock.calls[0][1].body).description).toBe('warm narrator, French');
+});
+
+it('saves the description in the same request as a replacement clip (#4701)', async () => {
+  mock.replace.mockResolvedValue({ ...base });
+  const onDone = renderEditor();
+
+  fireEvent.change(screen.getByLabelText('clone.profile_description'), {
+    target: { value: 'studio mic' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: /clone.replace_reference/ }));
+  fireEvent.click(screen.getByText('pick-clip'));
+  fireEvent.submit(screen.getByRole('button', { name: 'clone.save' }).closest('form')!);
+
+  await waitFor(() => expect(onDone).toHaveBeenCalledOnce());
+  expect(mock.replace).toHaveBeenCalledWith(
+    expect.objectContaining({ fields: expect.objectContaining({ description: 'studio mic' }) }),
+  );
 });
