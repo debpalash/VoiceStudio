@@ -182,9 +182,15 @@ export function EditProfile({ profile, onDone }: { profile: Profile; onDone: () 
           </Button>
           {copyResult === 'copied' && <span role="status">{t('transcriptions.copied')}</span>}
           {copyResult === 'failed' && (
-            <span role="alert" className="select-text">
-              {t('transcriptions.copy_failed')} · {profile.id}
-            </span>
+            <>
+              <span role="alert">{t('transcriptions.copy_failed')}</span>
+              <Input
+                aria-label={t('voice_profile.copy_id')}
+                readOnly
+                value={profile.id}
+                onFocus={(event) => event.currentTarget.select()}
+              />
+            </>
           )}
         </div>
       </div>

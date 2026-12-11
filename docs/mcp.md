@@ -307,7 +307,7 @@ if (process.env.OMNIVOICE_API_KEY) {
 // The speech API accepts at most 4096 characters per request.
 async function speak(chunk) {
   const response = await fetch('http://127.0.0.1:3900/v1/audio/speech', {
-    method: 'POST', headers, redirect: 'error', signal: AbortSignal.timeout(90000),
+    method: 'POST', headers, redirect: 'error', signal: AbortSignal.timeout(1800000),
     body: JSON.stringify({
       model: 'omnivoice', voice: '<your VoiceStudio voice id>',
       input: chunk, response_format: 'wav'
@@ -315,7 +315,7 @@ async function speak(chunk) {
   });
   if (!response.ok) throw new Error('VoiceStudio HTTP ' + response.status);
   const player = spawnSync('ffplay', ['-nodisp', '-autoexit', '-loglevel', 'error', '-i', 'pipe:0'],
-    { input: Buffer.from(await response.arrayBuffer()), timeout: 180000 });
+    { input: Buffer.from(await response.arrayBuffer()) });
   if (player.error || player.status !== 0) throw new Error('Check ffplay and audio output');
 }
 
@@ -335,7 +335,10 @@ while (remaining) {
 Merge this entry into `~/.claude/settings.json`. Use the absolute path to your
 script, with forward slashes even on Windows (for example,
 `C:/Users/you/.claude/speak.mjs`). Restart Claude Code and check `/hooks`.
-Ask for a one-sentence reply. Remove this hook to turn playback off.
+Ask for a one-sentence reply. This synchronous hook waits for playback to
+finish before ending the turn, so consecutive replies in one session do
+not overlap. Allow up to an hour for long replies, including model startup.
+Remove this hook to turn playback off.
 
 ```json
 {
@@ -344,8 +347,7 @@ Ask for a one-sentence reply. Remove this hook to turn playback off.
       "hooks": [{
         "type": "command",
         "command": "node \"/absolute/path/to/.claude/speak.mjs\"",
-        "async": true,
-        "timeout": 300
+        "timeout": 3600
       }]
     }]
   }

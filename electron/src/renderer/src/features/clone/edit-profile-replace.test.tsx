@@ -94,6 +94,7 @@ it('copies the stable voice ID without submitting profile changes', async () => 
     writeText.mockRejectedValueOnce(new Error('denied'));
     fireEvent.click(screen.getByRole('button', { name: 'voice_profile.copy_id' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('transcriptions.copy_failed');
+    expect(screen.getByDisplayValue(base.id)).toHaveAttribute('readonly');
   } finally {
     vi.unstubAllGlobals();
   }
