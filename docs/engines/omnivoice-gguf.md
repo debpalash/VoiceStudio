@@ -189,6 +189,11 @@ failing at spawn time; build one with
 `scripts/build-omnivoice-tts.sh --platform <slug>` or use the default
 in-process engine.
 
+**Linux system libraries:** the bundled Linux x64 binary is built on Ubuntu
+22.04 and needs glibc 2.35 or newer, so it runs on Ubuntu 22.04 and 24.04,
+Debian 12 and other current distributions. The release build checks this
+floor ([#4780](https://github.com/debpalash/VoiceStudio/issues/4780)).
+
 **x86-64 CPUs:** Windows, Linux and Intel Mac builds compile every ggml CPU
 variant (`GGML_CPU_ALL_VARIANTS`) and pick the best one this processor supports
 at startup, so a binary built on a newer machine (for example one with AVX-512)

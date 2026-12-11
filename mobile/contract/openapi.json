@@ -3424,6 +3424,53 @@
     "title": "IncrementalReq",
     "type": "object"
    },
+   "InlineTagDialect": {
+    "description": "What an engine does with tags typed into the text (#4693).\n\nSpan tags and pauses apply to /generate and MCP generate_speech.\nThe OpenAI speech route does not plan these spans. Unknown tags differ\nfrom recognized tags whose controls the selected engine refuses.",
+    "properties": {
+     "markup": {
+      "description": "VoiceStudio span tags this engine accepts, e.g. \"slow\" for [slow]\u2026[/slow].",
+      "items": {
+       "type": "string"
+      },
+      "title": "Markup",
+      "type": "array"
+     },
+     "pause": {
+      "default": true,
+      "description": "[pause], [pause 500ms], [pause 1.5s]: silence planned by VoiceStudio.",
+      "title": "Pause",
+      "type": "boolean"
+     },
+     "reactions": {
+      "description": "Reaction tags the engine's own tokenizer renders where typed, e.g. \"[laughter]\".",
+      "items": {
+       "type": "string"
+      },
+      "title": "Reactions",
+      "type": "array"
+     },
+     "semantics": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Semantics",
+      "type": "object"
+     },
+     "unknown": {
+      "const": "spoken",
+      "default": "spoken",
+      "title": "Unknown",
+      "type": "string"
+     }
+    },
+    "required": [
+     "markup",
+     "reactions",
+     "semantics"
+    ],
+    "title": "InlineTagDialect",
+    "type": "object"
+   },
    "InstallModelRequest": {
     "properties": {
      "repo_id": {
@@ -5044,6 +5091,13 @@
      },
      "stream_output": {
       "$ref": "#/components/schemas/StreamOutputCapability"
+     },
+     "tts_engines": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/TTSEngineCapability"
+      },
+      "title": "Tts Engines",
+      "type": "object"
      }
     },
     "required": [
@@ -5700,6 +5754,108 @@
      "idle_timeout_seconds"
     ],
     "title": "SystemInfoResponse",
+    "type": "object"
+   },
+   "TTSEngineCapability": {
+    "description": "Static description of one text-to-speech engine (#4693, #4696).\n\nDeclared metadata only: it never probes, installs or loads the engine.\n``GET /engines/tts`` reports whether it is installed and usable on this\ncomputer.",
+    "properties": {
+     "display_name": {
+      "title": "Display Name",
+      "type": "string"
+     },
+     "docs_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Docs Url"
+     },
+     "emotion": {
+      "enum": [
+       "graded",
+       "direction",
+       "none"
+      ],
+      "title": "Emotion",
+      "type": "string"
+     },
+     "inline_tags": {
+      "$ref": "#/components/schemas/InlineTagDialect"
+     },
+     "isolation": {
+      "enum": [
+       "in-process",
+       "subprocess"
+      ],
+      "title": "Isolation",
+      "type": "string"
+     },
+     "languages": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "ISO codes; [\"multi\"] for a many-language model; null when it depends on the model loaded.",
+      "title": "Languages"
+     },
+     "min_vram_gb": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Comfortable dedicated VRAM; a guide, never enforced (null: no meaningful floor).",
+      "title": "Min Vram Gb"
+     },
+     "modes": {
+      "items": {
+       "enum": [
+        "clone",
+        "design",
+        "instruct",
+        "emotion",
+        "preset_voices",
+        "voice_conversion"
+       ],
+       "type": "string"
+      },
+      "title": "Modes",
+      "type": "array"
+     },
+     "platforms": {
+      "description": "Compute families the engine can use: cuda, rocm, mps, vulkan, cpu\u2026",
+      "items": {
+       "type": "string"
+      },
+      "title": "Platforms",
+      "type": "array"
+     }
+    },
+    "required": [
+     "display_name",
+     "languages",
+     "modes",
+     "emotion",
+     "inline_tags",
+     "platforms",
+     "min_vram_gb",
+     "isolation"
+    ],
+    "title": "TTSEngineCapability",
     "type": "object"
    },
    "TextToDialogueRequest": {
@@ -7595,7 +7751,7 @@
  "paths": {
   "/.well-known/voicestudio-speech": {
    "get": {
-    "description": "Advertise batch, streaming, and agent-facing speech transports.",
+    "description": "Advertise batch, streaming, and agent-facing speech transports.\n\nA plain ``def`` so FastAPI runs it in its threadpool: the first call\nimports every TTS engine module for the ``tts_engines`` matrix.",
     "operationId": "get_speech_capabilities__well_known_voicestudio_speech_get",
     "responses": {
      "200": {
@@ -23909,7 +24065,7 @@
   },
   "/v1/audio/capabilities": {
    "get": {
-    "description": "Advertise batch, streaming, and agent-facing speech transports.",
+    "description": "Advertise batch, streaming, and agent-facing speech transports.\n\nA plain ``def`` so FastAPI runs it in its threadpool: the first call\nimports every TTS engine module for the ``tts_engines`` matrix.",
     "operationId": "get_speech_capabilities_v1_audio_capabilities_get",
     "responses": {
      "200": {

@@ -155,8 +155,24 @@ default speed and duration. The stream is mono, signed 16-bit PCM at 24 kHz.
 
 The optional, manually provisioned CUDA adapter uses model ID `qwen3-tts`. It is available when
 `faster-qwen3-tts` is installed in the backend environment, CUDA is available,
-and `VOICESTUDIO_QWEN_CUDA_MODEL` points at a local Qwen3-TTS 0.6B Base
-checkpoint. Both engines use the same VoiceStudio voice library and speech API.
+and `VOICESTUDIO_QWEN_CUDA_MODEL` points at a local Qwen3-TTS checkpoint folder.
+Both engines use the same VoiceStudio voice library and speech API.
+
+The adapter reads the checkpoint's own `config.json` (`tts_model_type`) and
+offers what that checkpoint can do, without loading it first:
+
+| Checkpoint | What you get | How to drive it |
+|---|---|---|
+| `Qwen3-TTS-12Hz-1.7B-Base`, `0.6B-Base` | Voice cloning | A saved voice with its transcript |
+| `Qwen3-TTS-12Hz-1.7B-VoiceDesign` | Voice design | A description of the voice (`instruct`) |
+| `Qwen3-TTS-12Hz-1.7B-CustomVoice`, `0.6B-CustomVoice` | The checkpoint's 9 preset voices, with a delivery direction on 1.7B | `voice` (for example `ryan`) and optional `instruct` |
+
+All three cover the same 10 languages and are Apache-2.0. The engine row and
+`/v1/audio/capabilities` name the variant and show only its modes. To switch,
+point `VOICESTUDIO_QWEN_CUDA_MODEL` at another folder and restart the backend.
+Allow about 6 GB of VRAM for 1.7B. faster-qwen3-tts has no speed control, so
+`[slow]`, `[fast]` and `[emphasis]` and a non-default speed are refused on this
+engine; `[pause]` and `[spell]` work.
 
 
 VoiceStudio's `/ws/tts` endpoint can also deliver native Qwen Base chunks during

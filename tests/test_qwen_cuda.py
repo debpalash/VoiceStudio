@@ -152,3 +152,142 @@ def test_qwen_cuda_releases_the_lock_when_the_client_cancels_mid_stream(tmp_path
     stream.close()  # What a disconnect does to the abandoned generator.
     assert not engine._lock.locked()
     assert len(list(engine.stream_audio("Next.", **kwargs))) == 3
+
+
+def _checkpoint(tmp_path, monkeypatch, **config):
+    import json
+
+    folder = tmp_path / "checkpoint"
+    folder.mkdir(exist_ok=True)
+    (folder / "config.json").write_text(json.dumps(config), encoding="utf-8")
+    monkeypatch.setenv("VOICESTUDIO_QWEN_CUDA_MODEL", str(folder))
+    return folder
+
+
+def _streaming(name, calls):
+    def generate(**kw):
+        calls.append((name, kw))
+        yield np.ones(2, dtype=np.float32), 24000, {}
+    return generate
+
+
+def test_qwen_cuda_reads_the_checkpoint_type_without_loading(tmp_path, monkeypatch):
+    """#4695: capabilities follow the checkpoint's own config.json."""
+    from services.qwen_cuda import QwenCUDABackend
+    from services.tts_backend import preset_voices_of, voice_design_support
+
+    _checkpoint(tmp_path, monkeypatch, tts_model_type="base")
+    assert QwenCUDABackend.supports_cloning is True
+    assert voice_design_support(QwenCUDABackend) is False
+    assert preset_voices_of(QwenCUDABackend) == []
+
+    _checkpoint(tmp_path, monkeypatch, tts_model_type="voice_design")
+    assert QwenCUDABackend.supports_cloning is False
+    assert voice_design_support(QwenCUDABackend) is True
+    assert QwenCUDABackend.instruct_directs_delivery is True
+    assert QwenCUDABackend.display_name == "Qwen3-TTS VoiceDesign"
+
+    _checkpoint(tmp_path, monkeypatch, tts_model_type="custom_voice",
+                talker_config={"spk_id": {"serena": 0, "ryan": 1}})
+    assert preset_voices_of(QwenCUDABackend) == ["serena", "ryan"]
+    assert QwenCUDABackend.DEFAULT_VOICE == "serena"
+    assert QwenCUDABackend.supports_cloning is False
+
+    _checkpoint(tmp_path, monkeypatch, tts_model_type="something_new")
+    ok, reason = QwenCUDABackend.is_available()
+    assert ok is False and "not supported" in reason
+
+
+def test_qwen_cuda_voice_design_passes_the_description(tmp_path, monkeypatch):
+    from services.qwen_cuda import QwenCUDABackend
+    from services.tts_backend import TTSInputError
+
+    _checkpoint(tmp_path, monkeypatch, tts_model_type="voice_design")
+    calls = []
+    engine = QwenCUDABackend()
+    engine._model = SimpleNamespace(
+        generate_voice_design_streaming=_streaming("design", calls),
+        generate_voice_clone_streaming=_streaming("clone", calls),
+    )
+    with pytest.raises(TTSInputError, match="description"):
+        engine.generate("Hello.")
+    out = engine.generate("Hello.", instruct="A warm, low voice.", language="pt")
+    torch.testing.assert_close(out, torch.ones(1, 2))
+    assert calls == [("design", dict(text="Hello.", instruct="A warm, low voice.",
+                                     language="Portuguese", chunk_size=8, non_streaming_mode=True))]
+
+
+def test_qwen_cuda_custom_voice_uses_a_checkpoint_speaker(tmp_path, monkeypatch):
+    from services.qwen_cuda import QwenCUDABackend
+    from services.tts_backend import TTSInputError
+
+    _checkpoint(tmp_path, monkeypatch, tts_model_type="custom_voice",
+                talker_config={"spk_id": {"serena": 0, "ryan": 1}})
+    calls = []
+    engine = QwenCUDABackend()
+    engine._model = SimpleNamespace(generate_custom_voice_streaming=_streaming("custom", calls))
+    engine.generate("Hi.", voice="ryan", instruct="Cheerful.")
+    engine.generate("Hi.")
+    with pytest.raises(TTSInputError, match="serena, ryan"):
+        engine.generate("Hi.", voice="nobody")
+    assert [(c[1]["speaker"], c[1]["instruct"]) for c in calls] == [("ryan", "Cheerful."), ("serena", None)]
+
+
+def test_custom_voice_direction_is_not_refused_as_voice_design(tmp_path, monkeypatch):
+    """Greptile on #4788: /generate's conditioning guard treated a CustomVoice
+    delivery direction as unsupported voice design and returned 422."""
+    from api.routers import generation
+    from services.qwen_cuda import QwenCUDABackend
+
+    _checkpoint(tmp_path, monkeypatch, tts_model_type="custom_voice",
+                talker_config={"spk_id": {"serena": 0}})
+    assert generation._conditioning_refusal(QwenCUDABackend, instruct="Cheerful.") is None
+    # Inventing a timbre still needs a design-capable engine.
+    assert "can't design" in generation._conditioning_refusal(
+        QwenCUDABackend, instruct="Cheerful.", design_recipe="female, low pitch")
+
+    _checkpoint(tmp_path, monkeypatch, tts_model_type="base")
+    assert "can't design" in generation._conditioning_refusal(QwenCUDABackend, instruct="Cheerful.")
+
+
+def test_qwen_cuda_rereads_a_config_rewritten_within_one_timestamp_tick(tmp_path, monkeypatch):
+    """A rewrite that keeps the old modification time must not serve stale capabilities."""
+    import os
+
+    from services.qwen_cuda import checkpoint_variant
+
+    folder = _checkpoint(tmp_path, monkeypatch, tts_model_type="base")
+    config = folder / "config.json"
+    mtime = config.stat().st_mtime_ns
+    assert checkpoint_variant() == "base"
+    _checkpoint(tmp_path, monkeypatch, tts_model_type="voice_design")
+    os.utime(config, ns=(mtime, mtime))
+    assert checkpoint_variant() == "voice_design"
+
+
+def test_non_cloning_qwen_rejects_saved_reference(tmp_path, monkeypatch):
+    from services.qwen_cuda import QwenCUDABackend, TTSInputError
+
+    for variant in ("voice_design", "custom_voice"):
+        _checkpoint(tmp_path, monkeypatch, tts_model_type=variant)
+        with pytest.raises(TTSInputError, match="Base"):
+            next(QwenCUDABackend().stream_audio("hello", ref_audio="a.wav", ref_text="a", instruct="warm"))
+
+
+def test_small_custom_voice_has_no_direction_even_after_equal_size_rewrite(tmp_path, monkeypatch):
+    import os
+    from services.qwen_cuda import QwenCUDABackend, TTSInputError
+
+    config = _checkpoint(tmp_path, monkeypatch, tts_model_type="custom_voice", tts_model_size="1b7") / "config.json"
+    stamp = config.stat().st_mtime_ns
+    assert QwenCUDABackend.instruct_directs_delivery
+    _checkpoint(tmp_path, monkeypatch, tts_model_type="custom_voice", tts_model_size="0b6")
+    os.utime(config, ns=(stamp, stamp))
+    assert not QwenCUDABackend.instruct_directs_delivery
+    from api.routers import generation
+
+    _checkpoint(tmp_path, monkeypatch, tts_model_type="custom_voice", tts_model_size="0b6",
+                talker_config={"spk_id": {"serena": 0}})
+    assert "delivery direction" in generation._conditioning_refusal(QwenCUDABackend, instruct="warm")
+    with pytest.raises(TTSInputError, match="direction"):
+        next(QwenCUDABackend().stream_audio("hi", instruct="warm"))

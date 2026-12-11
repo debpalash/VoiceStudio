@@ -65,6 +65,15 @@ Clients read the same answer from `GET /engines/tts`: each engine carries
 `instruct` steers a cloned voice: CosyVoice 3, VoxCPM2) or `none`, and `tags`
 lists the reaction tags its tokenizer renders.
 
+`GET /v1/audio/capabilities` carries the full dialect per engine under
+`tts_engines.<id>.inline_tags`: `pause`, the span tags it accepts (`markup`,
+for example `["slow", "fast", "emphasis", "spell"]`), its `reactions`, what
+each tag does (`semantics`), and `unknown: "spoken"` — unrecognized tags are read aloud.
+Recognized controls can be refused by an engine that lacks support.
+Span and pause planning applies to `/generate` and MCP `generate_speech`.
+The OpenAI speech endpoint does not expand those controls. Qwen3-TTS on CUDA lists only `spell`, because it refuses speed
+changes ([#4693](https://github.com/debpalash/VoiceStudio/issues/4693)).
+
 ### Every engine
 
 - **`[pause Nms]` markers** — `[pause]` (350 ms default), `[pause 500ms]`,
