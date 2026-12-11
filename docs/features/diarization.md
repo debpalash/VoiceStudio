@@ -78,7 +78,8 @@ inference works offline without retaining the token. See
   (install the runtime) or `cli` (the installed runtime lacks diarisation, so
   reinstall it). Attach that value and Settings > Logs > Backend to a bug report.
 - Pyannote is the default selection, but no row shows **Selected** until its
-  engine can run: install pyannote or select an installed engine.
+  engine is installed: install pyannote or select an installed engine. An
+  installed engine can still need its licence accepted before it runs.
 
 ## Local installation and repair
 

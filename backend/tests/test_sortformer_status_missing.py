@@ -129,3 +129,33 @@ def test_configured_suffixless_link_to_a_gguf_still_counts(monkeypatch, tmp_path
     _runtime(monkeypatch, tmp_path / "missing" / "audiocpp_server")
     status = dr.sortformer_status()
     assert status["model_installed"], status
+
+
+def test_retargeted_configured_link_gets_its_own_alias(monkeypatch, tmp_path):
+    """A configured link moved to another blob must not reuse the old alias."""
+    import os
+
+    import engines.audiocpp.bootstrap as bootstrap
+    from services import diarization_native
+
+    blobs = []
+    for name in ("blob-a", "blob-b"):
+        blob = tmp_path / name
+        blob.write_bytes(b"GGUF" + name.encode())
+        blobs.append(blob)
+    link = tmp_path / "current.gguf"
+    try:
+        os.symlink(blobs[0], link)
+    except (OSError, NotImplementedError):
+        pytest.skip("symlinks are unavailable on this host")
+    monkeypatch.setenv("OMNIVOICE_DIARIZATION_MODEL", str(link))
+    server = tmp_path / "rt" / "audiocpp_server"
+    server.parent.mkdir()
+    monkeypatch.setattr(bootstrap, "resolve_server_binary", lambda: server)
+    server.with_name("audiocpp_cli.exe" if os.name == "nt" else "audiocpp_cli").write_bytes(b"x")
+
+    first = diarization_native.NativeSortformer().model
+    link.unlink()
+    os.symlink(blobs[1], link)
+    second = diarization_native.NativeSortformer().model
+    assert first != second and second.read_bytes() == b"GGUFblob-b"
