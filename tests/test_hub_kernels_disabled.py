@@ -12,7 +12,8 @@ import subprocess
 import sys
 from pathlib import Path
 
-_PROJECT_ROOTS = {"transformers", "services", "api", "core", "utils", "omnivoice", "engines"}
+# core/utils helpers imported earlier do not load Transformers.
+_PROJECT_ROOTS = {"transformers", "services", "api", "omnivoice", "engines"}
 MAIN = Path(__file__).resolve().parents[1] / "backend" / "main.py"
 
 
@@ -40,6 +41,13 @@ def test_backend_disables_hub_kernels_before_importing_model_code():
         )
     )
     assert line < first_model_import
+    # After .env / saved settings load, so a user's USE_HUB_KERNELS=1 wins
+    # (setdefault before load_startup_env(override=False) would shadow it).
+    env_load = min(
+        node.lineno for node in ast.walk(tree)
+        if isinstance(node, ast.Call) and getattr(node.func, "id", "") == "_load_startup_env"
+    )
+    assert env_load < line
 
 
 def test_transformers_honours_the_switch():
