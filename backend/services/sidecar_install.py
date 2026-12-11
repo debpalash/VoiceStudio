@@ -474,6 +474,18 @@ def _no_intel_mac(message: str) -> Callable[[], tuple[bool, str]]:
     return gate
 
 
+def _qwen3_tts_host() -> tuple[bool, str]:
+    # The engine and its venv's torch run on NVIDIA CUDA only (services.qwen_cuda
+    # gpu_compat); the cu128 index carries the pinned torch for Linux and Windows.
+    if _host_family() == "cuda" and sys.platform in ("linux", "win32"):
+        return True, ""
+    return False, (
+        "Qwen3-TTS Base's one-click install needs an NVIDIA GPU on Linux or "
+        "Windows. On other machines pick another engine (Apple Silicon has the "
+        "MLX Qwen3-TTS models)."
+    )
+
+
 def _in_app_env(module: str) -> Callable[[], bool]:
     """An install made with ``uv sync --extra`` lives in the app's own
     environment. It counts as installed, so the installer never provisions a
@@ -762,6 +774,34 @@ SPECS: dict[str, SidecarSpec] = {
         host_supported=_no_intel_mac(
             "VoxCPM2 needs a PyTorch version that has no Intel Mac build."
         ),
+    ),
+    # Qwen3-TTS Base on CUDA (#4694). faster-qwen3-tts pins transformers>=5.15.1
+    # and accelerate==1.12.0 through qwen-tts-hf; the server's newer
+    # transformers fails to load the checkpoint (`_from_auto`), so the engine
+    # gets its own venv instead of shadowing the app's packages. The 4.3 GB
+    # Base checkpoint is its own Model Catalogue row; generation never downloads.
+    "qwen3-tts": SidecarSpec(
+        engine_id="qwen3-tts",
+        display_name="Qwen3-TTS Base (CUDA)",
+        repo_url="",
+        tarball_url="",
+        checkout_dirname="qwen3-tts",
+        env_var="OMNIVOICE_QWEN3_TTS_DIR",
+        probe_module="faster_qwen3_tts",
+        has_source=False,
+        venv_args=("--python", "3.11"),
+        install_args=(
+            "faster-qwen3-tts==0.5.4", "qwen-tts-hf==0.1.1.post1",
+            "transformers==5.15.1", "accelerate==1.12.0",
+        ),
+        torch_pins=("torch==2.10.0", "torchaudio==2.10.0"),
+        host_supported=_qwen3_tts_host,
+        docs_path="docs/engines/qwen3-tts.md",
+        # CUDA torch (~5 GB unpacked) + transformers + gradio/librosa.
+        required_bytes=10 * _GIB,
+        dependency_bytes=8 * _GIB,
+        disk_confidence="estimated",
+        installed_probe=_in_app_env("faster_qwen3_tts"),
     ),
     # Upstream is unpinned and its entry point has moved before (#1287), so the
     # install pins a reviewed commit (2026-09-06) and the sidecar drives the
