@@ -37,6 +37,12 @@ jobs:
           persist-credentials: false
       - name: Render the cask from the release checksums
         run: |
+          # Users cannot download a draft's DMGs, and the tap is Stable only.
+          state=$(gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json isDraft,isPrerelease --jq '"\(.isDraft) \(.isPrerelease)"')
+          if [ "$state" != "false false" ]; then
+            echo "::error::$TAG is a draft or prerelease (isDraft isPrerelease: $state); the tap follows published Stable releases only."
+            exit 1
+          fi
           gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern SHA256SUMS.txt --dir "$RUNNER_TEMP"
           git clone --depth 1 https://github.com/debpalash/homebrew-tap.git "$RUNNER_TEMP/tap"
           python3 scripts/update_homebrew_cask.py --tag "$TAG" \

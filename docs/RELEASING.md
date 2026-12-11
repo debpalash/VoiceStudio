@@ -369,8 +369,11 @@ A Stable publish dispatches `homebrew-tap.yml`, which points the tap's cask at
 the release's macOS DMG checksums (`scripts/update_homebrew_cask.py`). Pushing
 needs the `HOMEBREW_TAP_TOKEN` secret, a fine-grained token with contents write
 on `debpalash/homebrew-tap` only; without it the run uploads the updated cask
-as the `voicestudio-cask` artifact to commit by hand. Re-run it with
-`gh workflow run homebrew-tap.yml -f release_tag=vX.Y.Z` for an earlier release.
+as the `voicestudio-cask` artifact to commit by hand. It refuses draft and
+prerelease tags. To retry a failed update, run
+`gh workflow run homebrew-tap.yml -f release_tag=vX.Y.Z` with the latest Stable
+tag only: an older tag moves every Homebrew user back to it, so use one only as
+a deliberate rollback.
 
 Cutting a beta: with owner approval of the version, bump `package.json`,
 `pyproject.toml` and `_FALLBACK_VERSION` to `X.Y.Z-beta.N` together, run `uv lock`

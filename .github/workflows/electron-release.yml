@@ -429,7 +429,15 @@ jobs:
       - name: Install the Windows installer and find the app
         if: matrix.platform == 'win32'
         shell: pwsh
-        run: ./electron/tests/windows-installer-smoke.ps1
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # An older tag rebuilt from main predates this helper: load it from
+          # the workflow's own commit, like the other release helpers.
+          $helper = Join-Path $env:RUNNER_TEMP 'windows-installer-smoke.ps1'
+          gh api -H 'Accept: application/vnd.github.raw+json' "repos/$env:GITHUB_REPOSITORY/contents/electron/tests/windows-installer-smoke.ps1?ref=$env:GITHUB_SHA" > $helper
+          if ($LASTEXITCODE -ne 0) { throw 'Could not load windows-installer-smoke.ps1' }
+          & $helper -Release (Resolve-Path electron/release)
       - name: Report and enforce Windows signing
         if: matrix.platform == 'win32'
         shell: pwsh

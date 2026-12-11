@@ -72,6 +72,8 @@ def test_stable_publication_dispatches_the_tap_update() -> None:
     tap = (ROOT / ".github/workflows/homebrew-tap.yml").read_text(encoding="utf-8")
     assert "scripts/update_homebrew_cask.py" in tap
     assert "secrets.HOMEBREW_TAP_TOKEN" in tap
+    # A draft's DMGs are not downloadable and the tap is Stable only.
+    assert "isDraft,isPrerelease" in tap and '"false false"' in tap
 
 
 def test_every_windows_installer_is_installed_before_release() -> None:
@@ -81,5 +83,8 @@ def test_every_windows_installer_is_installed_before_release() -> None:
         steps = data["jobs"]["package"]["steps"]
         step = next(s for s in steps if "windows-installer-smoke.ps1" in s.get("run", ""))
         assert step["if"] == "matrix.platform == 'win32'"
+        if workflow == "electron-release.yml":
+            # Rebuilding an older tag checks out a tree without this helper.
+            assert "?ref=$env:GITHUB_SHA" in step["run"] and "-Release" in step["run"]
     script = (ROOT / "electron/tests/windows-installer-smoke.ps1").read_text(encoding="utf-8")
     assert "'/S', '/currentuser'" in script and "VoiceStudio.exe" in script
