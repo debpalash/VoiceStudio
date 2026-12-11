@@ -40,6 +40,14 @@ test('the open-source Mac App Store build never targets the VoiceStudio Pro list
   }
 });
 
+test('Mac App Store builds send App Store Connect an X.Y.Z marketing version', async () => {
+  const { macAppStoreShortVersion } = await import('../electron-builder.config.mjs');
+  assert.equal(macAppStoreShortVersion('0.6.1'), '0.6.1');
+  assert.equal(macAppStoreShortVersion('0.6.1-beta.0'), '0.6.1');
+  assert.equal(macAppStoreShortVersion('0.6.1-beta.12'), '0.6.1');
+  assert.throws(() => macAppStoreShortVersion('0.6.1-rc.1'));
+});
+
 for (const [arch, target] of [
   ['arm64', 'aarch64-apple-darwin'],
   ['x64', 'x86_64-apple-darwin'],

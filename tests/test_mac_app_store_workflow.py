@@ -108,3 +108,5 @@ def test_published_releases_upload_to_every_store_test_track() -> None:
         workflow = (ROOT / ".github/workflows" / name).read_text(encoding="utf-8")
         assert "release_tag:" in workflow, name
         assert 'git checkout --detach "refs/tags/$RELEASE_TAG"' in workflow, name
+        # Same shapes scripts/prepare_electron_release.py publishes (beta.0 included).
+        assert r'^v[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$' in workflow, name
