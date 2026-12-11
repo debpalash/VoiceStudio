@@ -197,6 +197,10 @@ def test_completed_story_is_served_at_its_output_url_with_byte_ranges(tmp_path, 
     app = FastAPI()
     app.include_router(generation.router)
     app.mount("/audio", SafeMediaFiles(directory=out), name="audio")
+    # The default (non-loopback) client on purpose: `story_<job>.mp3` is a
+    # mount-owned filename, not a generated render id, so the path-aware gate on
+    # the encoded-audio routes must leave it reachable without a tier — exactly
+    # as `_static_output_fallback` served it before.
     with TestClient(app) as client:
         url = "/audio/" + quote(filename, safe="")
         response = client.get(url)

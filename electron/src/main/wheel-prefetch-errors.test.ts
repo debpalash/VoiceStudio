@@ -209,7 +209,7 @@ it('moves a trickling download to the next source instead of crawling for an hou
 it('keeps a source that stays above the throughput floor (#4712)', async () => {
   const root = await mkdtemp(join(tmpdir(), 'voice-wheel-steady-'));
   try {
-    const data = Buffer.alloc(4 * 1024, 3);
+    const data = Buffer.alloc(16 * 1024, 3);
     const switches: string[] = [];
     await downloadSegmented(join(root, 'torch.whl'), {
       urls: ['https://files.pythonhosted.org/torch.whl', 'https://mirrors.aliyun.com/torch.whl'],
@@ -217,12 +217,14 @@ it('keeps a source that stays above the throughput floor (#4712)', async () => {
       size: data.length,
       connections: 1,
       chunkBytes: data.length,
-      // ~25 KB/s against a 1 KB/s floor, spread over several windows.
+      // ~25 KB/s against a 1 KB/s floor, spread over several windows. Each
+      // window spans many chunks, so a busy runner's timer jitter (Windows
+      // ticks at ~16 ms) can't leave a window empty and trip the floor.
       transport: pacedTransport(data, 256, 10),
       signal: new AbortController().signal,
       retryDelayMs: 0,
       stallMs: 10_000,
-      slowWindowMs: 50,
+      slowWindowMs: 250,
       minBytesPerSecond: 1024,
       onSourceSwitch: (from) => switches.push(from),
     });
