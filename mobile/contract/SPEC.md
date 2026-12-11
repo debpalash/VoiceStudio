@@ -625,7 +625,9 @@ Workflows on both platforms. These are native screens; no embedded desktop UI.
   only when their full draft and model configuration still match; edits discard
   stale resume closures without replacing the newer draft.
 - **Cloning** requires separate ASR and cloning models. ASR alone cannot create a
-  cloned voice. Publication follows successful marked cloned-preview synthesis;
+  cloned voice. The preview speaks the start of the transcript, at most 100
+  characters ending at a sentence or word, so its cost does not grow with the
+  sample length. Publication follows successful marked cloned-preview synthesis;
   original reference WAV/PCM stays separate. Failed/canceled synthesis publishes
   no voice. Legacy voices without generated previews retain their old playback.
   A phone clone is screen-owned: Android keeps the screen on while it runs, and
