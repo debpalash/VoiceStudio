@@ -119,11 +119,31 @@ def test_catalogue_reports_voice_design_support():
     if "omnivoice-gguf" in entries:  # #4080
         assert entries["omnivoice-gguf"]["supports_voice_design"] is True
     for bid in ("indextts2", "moss-tts-v15", "dots-tts", "confucius4-tts",
-                "supertonic3", "gpt-sovits", "moss-tts-nano"):
+                "supertonic3", "gpt-sovits", "moss-tts-nano", "cosyvoice"):
         if bid in entries:
             assert entries[bid]["supports_voice_design"] is False, bid
     for bid, entry in entries.items():
         assert entry["supports_voice_design"] in (True, False, None), bid
+
+
+# Engines whose design support genuinely depends on the loaded model.
+_MODEL_DEPENDENT_DESIGN = {"mlx-audio"}
+
+
+def test_every_engine_declares_whether_it_can_design():
+    # An undeclared engine is offered Voice Design and then speaks with
+    # whatever default timbre it falls back to, ignoring the requested gender
+    # (#4723, CosyVoice). Every engine must say yes or no.
+    tts = _tts()
+    classes = {e["id"]: tts.get_backend_class(e["id"]) for e in tts.list_backends(include_hidden=True)}
+    from engines.cosyvoice_subprocess import CosyVoiceSubprocessBackend
+    classes["cosyvoice-subprocess"] = CosyVoiceSubprocessBackend
+    undeclared = sorted(
+        bid for bid, cls in classes.items()
+        if bid not in _MODEL_DEPENDENT_DESIGN
+        and tts.voice_design_support(cls) is None
+    )
+    assert undeclared == []
 
 
 def _engine(design, engine_id, *, cloning=True):

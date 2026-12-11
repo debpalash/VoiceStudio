@@ -275,10 +275,6 @@ _DEPENDENCY_FREE_GETS: frozenset[str] = frozenset(
         "GET /archetypes/{archetype_id}/preview/state",
         "GET /archetypes/categories",
         "GET /archetypes/previews/status",
-        "GET /audio/{audio_id}.mp3",
-        "GET /audio/{audio_id}.ogg",
-        "GET /audio/{audio_id}.opus",
-        "GET /audio/{audio_id}/quality",
         "GET /community/items",
         "GET /community/items/{item_id}/preview",
         "GET /community/manifest",
@@ -302,9 +298,10 @@ _DEPENDENCY_FREE_GETS: frozenset[str] = frozenset(
         "GET /engines/tts",
         "GET /generate/budget",
         "GET /health",
-        "GET /history",
-        "GET /history/{history_id}",
-        # /jobs lives in dub_export.py, whose router now carries require_consumer.
+        # The generation reads are NOT here either: generation.py carries the
+        # consumption tier on /history, /history/{id}, /audio/{id}/quality and the
+        # encoded-audio routes, so they expose recorded speech and its text only
+        # to a real tier (see the test below).
         "GET /longform/jobs",
         "GET /models",
         "GET /models/access/status",
@@ -388,6 +385,56 @@ def _mutating_keys(route: dict) -> list[str]:
         for method in route["methods"]
         if method in _MUTATING_METHODS
     ]
+
+
+#: Reads that hand back recorded speech or a stored transcript row, mapped to the
+#: consumption gate each one must carry as a *route dependency*, so the gate is
+#: part of the route census rather than hidden inside a handler body.
+#:
+#: /history, /history/{id} and /audio/{id}/quality return stored speech, its
+#: transcript text and a local analysis, so `require_consumer_credential` is
+#: right for them. The three encoded-audio routes cannot use it plainly: the same
+#: route serves mount-owned longform and audiobook files (`story_<job>.mp3`),
+#: which `_static_output_fallback` handed to the `/audio` mount with no tier and
+#: which must stay reachable on a bare server. They carry the path-aware
+#: `require_generated_render_tier` instead, which applies the tier only when
+#: `audio_id` is a generated render id.
+_STORED_AUDIO_READS: dict[str, str] = {
+    "GET /audio/{audio_id}.mp3": "require_generated_render_tier",
+    "GET /audio/{audio_id}.ogg": "require_generated_render_tier",
+    "GET /audio/{audio_id}.opus": "require_generated_render_tier",
+    "GET /audio/{audio_id}/quality": "require_consumer_credential",
+    "GET /history": "require_consumer_credential",
+    "GET /history/{history_id}": "require_consumer_credential",
+}
+
+
+def test_stored_audio_and_history_reads_carry_the_consumption_tier(live_auth_routes):
+    """An anonymous remote peer must not list renders or read their audio.
+
+    On a bare server-mode port a credential-free peer could read the history
+    inventory and every encoded render, while the identical dub and job reads
+    already required a tier, and the encoded routes do real work (an ffmpeg pass)
+    for whoever calls them. The encoded routes get that tier from the path-aware
+    gate, which still leaves the mount-owned longform and audiobook filenames
+    they also serve alone.
+    """
+    missing = {}
+    for route in live_auth_routes["routes"]:
+        for key in _route_keys(route):
+            gate = _STORED_AUDIO_READS.get(key)
+            if gate and gate not in route["auth_dependencies"]:
+                missing[key] = f'{route["module"]}.{route["endpoint"]}'
+    assert not missing, (
+        "Stored-audio reads without their consumption tier:\n  "
+        + "\n  ".join(
+            f"{key}  ({where}) needs {_STORED_AUDIO_READS[key]}"
+            for key, where in sorted(missing.items())
+        )
+    )
+    live = {key for route in live_auth_routes["routes"] for key in _route_keys(route)}
+    gone = sorted(set(_STORED_AUDIO_READS) - live)
+    assert not gone, f"keys that no longer match a live route: {gone}"
 
 
 def test_the_census_covers_every_route_serving_app(live_auth_routes):

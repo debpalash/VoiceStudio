@@ -16,8 +16,10 @@ first verified production publication.
 Snap Store packaging runs through `.github/workflows/snap-store.yml`. Each
 `v*` tag builds the strict Snap and uploads it to the Store's `candidate`
 channel using `SNAPCRAFT_STORE_CREDENTIALS` from the `snap-store` environment.
-Stable is never automatic: after the runbook checks, the repository owner
-dispatches the workflow with `promote_revision`. Follow the
+Every Stable release also dispatches it from `main` with `release_tag` and
+`stable`, which builds that tag and releases its revision to `candidate` and
+`stable` (owner decision 2026-12-11; see Store uploads). The repository owner can still release any revision to
+`stable` with `promote_revision`. Follow the
 [`Snap Store runbook`](store-publishing/snap-store.md) for confinement checks,
 candidate verification, evidence and rollback. Do not add a Snap to the
 maintained-channel table below until its stable listing is independently
@@ -49,9 +51,11 @@ tag (owner decisions 2026-12-11):
   submits it for App Store review (`scripts/app_store_submit.py`). Apple releases
   it automatically once approved. Android uploads to the Play **production** track,
   which Google reviews before it goes live.
-- **Beta** (`vX.Y.Z-beta.N`): TestFlight and Play internal testing only.
+- **Snap Store**: a Stable release builds the Snap from its tag and releases it
+  to `candidate` and `stable`; a tag that is no longer the newest moves neither.
+- **Beta** (`vX.Y.Z-beta.N`): TestFlight and Play internal testing only; no Snap.
 
-The release job does not wait for these runs, so check all three when verifying a
+The release job does not wait for these runs, so check each of them when verifying a
 release. A submission stops, with the reason in the log, when Apple rejects the
 build during processing or another version of that app is already waiting for or
 in review. The App Store listings (screenshots, privacy, age rating, review
@@ -362,7 +366,18 @@ has no soak period, no side branch and no cherry-picks.
 | Update feed | `electron-stable-<os>-<arch>` | `electron-beta-<os>-<arch>` |
 | Docker | `:X.Y.Z`, `:X.Y`, `:stable` (and `-rocm`, `-cuda-arm64`) | `:beta`, `:X.Y.Z-beta.N` (and `-rocm`, `-cuda-arm64`) |
 | Snap / Microsoft Store / Mac App Store | yes | no (Stable-only) |
+| Homebrew cask (`debpalash/homebrew-tap`) | updated by `homebrew-tap.yml` | not updated |
 | Tauri sunset feeds | copied into the release | not copied |
+
+A Stable publish dispatches `homebrew-tap.yml`, which points the tap's cask at
+the release's macOS DMG checksums (`scripts/update_homebrew_cask.py`). Pushing
+needs the `HOMEBREW_TAP_TOKEN` secret, a fine-grained token with contents write
+on `debpalash/homebrew-tap` only; without it the run uploads the updated cask
+as the `voicestudio-cask` artifact to commit by hand. It refuses draft and
+prerelease tags. To retry a failed update, run
+`gh workflow run homebrew-tap.yml -f release_tag=vX.Y.Z` with the latest Stable
+tag only: an older tag moves every Homebrew user back to it, so use one only as
+a deliberate rollback.
 
 Cutting a beta: with owner approval of the version, bump `package.json`,
 `pyproject.toml` and `_FALLBACK_VERSION` to `X.Y.Z-beta.N` together, run `uv lock`
