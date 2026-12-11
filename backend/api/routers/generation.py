@@ -1161,12 +1161,27 @@ def _legacy_nvidia_note() -> str:
     return ""
 
 
+def _abandoned_render_refusal() -> HTTPException:
+    """Not this request's failure: an abandoned render still holds the compile
+    thread (#4705). Owned wait/restart remedy, retryable, not a 500 report."""
+    from core.failure import COMPILED_INFERENCE_ABANDONED_MESSAGE
+
+    logger.warning("Generate refused: an abandoned render still holds the model")
+    return HTTPException(
+        status_code=503, detail=COMPILED_INFERENCE_ABANDONED_MESSAGE,
+        headers={"Retry-After": "30", "X-OmniVoice-Retryable": "true"},
+    )
+
+
 def _oom_friendly_reraise(e):
     """Best-effort cache flush + the user-facing OOM hint shared by both
     inference paths."""
     # Neither is an engine fault: the pool is full, or an abandoned render
     # still holds the compile thread (#4705). Each has its own owned reply.
-    if isinstance(e, (GpuPoolBusyError, CompiledInferenceAbandoned)):
+    # By name too: model_manager can load under two module names (two classes).
+    from core.failure import is_compiled_inference_abandoned
+
+    if isinstance(e, GpuPoolBusyError) or is_compiled_inference_abandoned(e):
         raise e
 
     import gc
@@ -3040,16 +3055,7 @@ async def generate_speech(
             headers={"Retry-After": "30", "X-OmniVoice-Retryable": "true"},
         ) from e
     except CompiledInferenceAbandoned as e:
-        # Not this request's failure: an abandoned render still holds the
-        # compile thread (#4705). Owned wait/restart remedy, retryable, not a
-        # 500 "couldn't synthesize" bug report.
-        from core.failure import COMPILED_INFERENCE_ABANDONED_MESSAGE
-
-        logger.warning("Generate refused: an abandoned render still holds the model")
-        raise HTTPException(
-            status_code=503, detail=COMPILED_INFERENCE_ABANDONED_MESSAGE,
-            headers={"Retry-After": "30", "X-OmniVoice-Retryable": "true"},
-        ) from e
+        raise _abandoned_render_refusal() from e
     except InvalidBinaryError as e:
         # #1172 class: a managed engine binary is a placeholder / corrupt /
         # refused by the OS. The message carries the repair hint — surface it
@@ -3085,6 +3091,12 @@ async def generate_speech(
             raise HTTPException(status_code=400, detail=_classified) from e
         raise HTTPException(status_code=400, detail=str(e)) from e
     except Exception as e:
+        from core.failure import is_compiled_inference_abandoned
+
+        # The class check above misses a CompiledInferenceAbandoned raised from
+        # model_manager loaded under its other module name; match by name.
+        if is_compiled_inference_abandoned(e):
+            raise _abandoned_render_refusal() from e
         tb = traceback.format_exc()
         logger.error("Inference failed: %s\n%s", e, tb)
         raise HTTPException(
