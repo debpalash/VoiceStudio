@@ -347,7 +347,15 @@ has no soak period, no side branch and no cherry-picks.
 | Update feed | `electron-stable-<os>-<arch>` | `electron-beta-<os>-<arch>` |
 | Docker | `:X.Y.Z`, `:X.Y`, `:stable` (and `-rocm`, `-cuda-arm64`) | `:beta`, `:X.Y.Z-beta.N` (and `-rocm`, `-cuda-arm64`) |
 | Snap / Microsoft Store / Mac App Store | yes | no (Stable-only) |
+| Homebrew cask (`debpalash/homebrew-tap`) | updated by `homebrew-tap.yml` | not updated |
 | Tauri sunset feeds | copied into the release | not copied |
+
+A Stable publish dispatches `homebrew-tap.yml`, which points the tap's cask at
+the release's macOS DMG checksums (`scripts/update_homebrew_cask.py`). Pushing
+needs the `HOMEBREW_TAP_TOKEN` secret, a fine-grained token with contents write
+on `debpalash/homebrew-tap` only; without it the run uploads the updated cask
+as the `voicestudio-cask` artifact to commit by hand. Re-run it with
+`gh workflow run homebrew-tap.yml -f release_tag=vX.Y.Z` for an earlier release.
 
 Cutting a beta: with owner approval of the version, bump `package.json`,
 `pyproject.toml` and `_FALLBACK_VERSION` to `X.Y.Z-beta.N` together, run `uv lock`

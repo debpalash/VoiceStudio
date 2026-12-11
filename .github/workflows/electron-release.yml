@@ -424,6 +424,12 @@ jobs:
           fi
           mkdir -p electron/release-signing
           printf '{"platform":"darwin","arch":"%s","status":"%s"}\n' "${{ matrix.arch }}" "$STATUS" > "electron/release-signing/signing-darwin-${{ matrix.arch }}.json"
+      # The packaged smoke test runs the unpacked app; this installs the real
+      # installer (#4700: the Windows on ARM one finished without the app).
+      - name: Install the Windows installer and find the app
+        if: matrix.platform == 'win32'
+        shell: pwsh
+        run: ./electron/tests/windows-installer-smoke.ps1
       - name: Report and enforce Windows signing
         if: matrix.platform == 'win32'
         shell: pwsh
@@ -721,6 +727,12 @@ jobs:
         run: |
           if [ "$REHEARSAL" != false ]; then echo "::error::A rehearsal run reached a publishing step"; exit 1; fi
           gh workflow run windows-store-msix.yml --ref main -f release_tag="$TAG" -f submit=true
+      # Homebrew users run `brew upgrade`; the cask lives in debpalash/homebrew-tap (#4743).
+      - name: Point the Homebrew cask at the stable release
+        if: ${{ env.CHANNEL == 'stable' && !cancelled() && steps.publish_release.outcome == 'success' && github.event_name == 'workflow_dispatch' && inputs.publish == true && inputs.rehearsal != true }}
+        run: |
+          if [ "$REHEARSAL" != false ]; then echo "::error::A rehearsal run reached a publishing step"; exit 1; fi
+          gh workflow run homebrew-tap.yml --ref main -f release_tag="$TAG"
       # Owner decision 2026-12-11: every published release goes to the stores' test
       # tracks automatically: TestFlight for Mac and iPhone, Play internal testing for
       # Android. Each upload runs from main on the release tag; nothing is submitted
