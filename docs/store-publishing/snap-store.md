@@ -14,7 +14,11 @@
 - Snap name: `voicestudio` (`SNAP_NAME` in the workflow).
 
 The workflow never changes listing copy, visibility or the `stable` channel on
-its own.
+its own. The package carries the listing title, summary and description from
+`store/metadata.json`; the Store copies them to the public listing when a
+revision is released to `stable`, unless the listing was edited on snapcraft.io
+or "Update metadata on release" is off in the dashboard. In either case, set the
+same text in the dashboard's Listing page.
 
 ## Package and interface contract
 
