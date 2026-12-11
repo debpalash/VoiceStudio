@@ -436,6 +436,20 @@ jobs:
           fi
           mkdir -p electron/release-signing
           printf '{"platform":"darwin","arch":"%s","status":"%s"}\n' "${{ matrix.arch }}" "$STATUS" > "electron/release-signing/signing-darwin-${{ matrix.arch }}.json"
+      # The packaged smoke test runs the unpacked app; this installs the real
+      # installer (#4700: the Windows on ARM one finished without the app).
+      - name: Install the Windows installer and find the app
+        if: matrix.platform == 'win32'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # An older tag rebuilt from main predates this helper: load it from
+          # the workflow's own commit, like the other release helpers.
+          $helper = Join-Path $env:RUNNER_TEMP 'windows-installer-smoke.ps1'
+          gh api -H 'Accept: application/vnd.github.raw+json' "repos/$env:GITHUB_REPOSITORY/contents/electron/tests/windows-installer-smoke.ps1?ref=$env:GITHUB_SHA" > $helper
+          if ($LASTEXITCODE -ne 0) { throw 'Could not load windows-installer-smoke.ps1' }
+          & $helper -Release (Resolve-Path electron/release)
       - name: Report and enforce Windows signing
         if: matrix.platform == 'win32'
         shell: pwsh
@@ -733,13 +747,20 @@ jobs:
         run: |
           if [ "$REHEARSAL" != false ]; then echo "::error::A rehearsal run reached a publishing step"; exit 1; fi
           gh workflow run windows-store-msix.yml --ref main -f release_tag="$TAG" -f submit=true
+      # Homebrew users run `brew upgrade`; the cask lives in debpalash/homebrew-tap (#4743).
+      - name: Point the Homebrew cask at the stable release
+        if: ${{ env.CHANNEL == 'stable' && !cancelled() && steps.publish_release.outcome == 'success' && github.event_name == 'workflow_dispatch' && inputs.publish == true && inputs.rehearsal != true }}
+        run: |
+          if [ "$REHEARSAL" != false ]; then echo "::error::A rehearsal run reached a publishing step"; exit 1; fi
+          gh workflow run homebrew-tap.yml --ref main -f release_tag="$TAG"
       # Owner decisions 2026-12-11: every published release uploads to the stores
       # from main on the release tag. A Stable release is also published: the Mac and
       # iPhone builds are submitted for App Store review (released when approved) and
       # Android goes to the Play production track. Internal-only TestFlight builds
       # cannot be submitted to the App Store, so Stable iPhone uploads use `external`. Betas stay on TestFlight and Play
-      # internal testing (docs/RELEASING.md → Store uploads).
-      - name: Publish the release to the App Store and Google Play
+      # internal testing (docs/RELEASING.md → Store uploads). A Stable release also
+      # builds the Snap from its tag and releases it to candidate and stable.
+      - name: Publish the release to the App Store, Google Play and Snap Store
         if: ${{ !cancelled() && steps.publish_release.outcome == 'success' && github.event_name == 'workflow_dispatch' && inputs.publish == true && inputs.rehearsal != true }}
         run: |
           if [ "$REHEARSAL" != false ]; then echo "::error::A rehearsal run reached a publishing step"; exit 1; fi
@@ -750,6 +771,11 @@ jobs:
           gh workflow run mac-app-store.yml --ref main -f release_tag="$TAG" -f testflight=true -f submit_for_review="$submit" || failed+=(mac-app-store)
           gh workflow run ios-testflight.yml --ref main -f release_tag="$TAG" -f audience="$audience" -f submit_for_review="$submit" || failed+=(ios-testflight)
           gh workflow run android-play-internal.yml --ref main -f release_tag="$TAG" -f status=completed -f track="$track" || failed+=(android-play-internal)
+          # Like the others, the Snap runs main's workflow on the tag, so older tags
+          # still publish; betas get no Snap (stable-only track).
+          if [ "$submit" = true ]; then
+            gh workflow run snap-store.yml --ref main -f release_tag="$TAG" -f upload=true -f stable=true || failed+=(snap-store)
+          fi
           if [ "${#failed[@]}" -gt 0 ]; then
             echo "::error::Could not dispatch ${failed[*]}; dispatch them by hand from main with release_tag=$TAG"
             exit 1

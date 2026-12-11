@@ -10,6 +10,11 @@ Currently exposed:
   require the admin API key — see `_server_mode`).
 - `require_admin`: method-aware admin gate for privileged routers.
 - `require_admin_action`: strict admin gate for side-effectful GET actions.
+- `require_consumer_credential`: the consumption tier for surfaces that return
+  stored user content.
+- `require_generated_render_tier`: that same tier, for a generated render only —
+  the ``/audio/{audio_id}.mp3|ogg|opus`` route also serves mount-owned longform
+  and audiobook filenames, which stay reachable.
 - `require_native_access`: true-loopback-only access to the host filesystem;
   unlike `require_loopback`, it is never bypassed by server mode.
 - `ws_remote_authorized`: whether a WebSocket handshake from a non-loopback
@@ -20,6 +25,7 @@ Currently exposed:
 """
 
 import os
+import re
 
 from fastapi import HTTPException, Request
 
@@ -216,6 +222,30 @@ async def require_consumer_credential(request: Request) -> None:
     (#2594 class).
     """
     _require_consumer(request, allow_bare_server=False)
+
+
+#: A generated render's id, as ``services/generation_audio.py`` writes it into
+#: ``OUTPUTS_DIR`` (and as the encoded-audio routes validate it). Longform and
+#: audiobook files live in the same directory under names like ``story_<job>.mp3``
+#: and are served by the ``/audio`` mount instead, so their names never match.
+_GENERATED_RENDER_ID = re.compile(r"[0-9a-f]{8}")
+
+
+async def require_generated_render_tier(request: Request) -> None:
+    """The consumption tier, for a generated render and only for one.
+
+    ``/audio/{audio_id}.mp3|ogg|opus`` also serves longform and audiobook files
+    whose names are not generated ids; those belong to the ``/audio`` mount, and
+    a bare-server client that could still render one must still be able to fetch
+    it. The generated-render branch is this route's to authorize.
+    """
+    path_params = getattr(request, "path_params", None)
+    audio_id = path_params.get("audio_id", "") if isinstance(path_params, dict) else ""
+    # fullmatch, not search: a longform/audiobook file's name is
+    # ``<job_type>_<job_id>``, and a job id can itself contain an 8-hex run. Only
+    # a name that IS a generated render id takes the tier.
+    if _GENERATED_RENDER_ID.fullmatch(str(audio_id)):
+        await require_consumer_credential(request)
 
 
 def require_loopback(request: Request) -> None:

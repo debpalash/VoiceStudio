@@ -653,6 +653,39 @@ def _explicit_budget_flags() -> "tuple[bool, bool]":
     return universal, cpu_explicit
 
 
+def _memory_bound_accelerator(
+    caps, family: "str | None", min_vram_gb: float, *,
+    hardware_family: "str | None" = None, vram_gb: "float | None" = None,
+) -> bool:
+    """Does this accelerated route perform like a CPU for lack of memory?
+
+    True for a dedicated GPU below the engine's floor (#1804), a native runtime
+    whose dedicated-VRAM probe failed, and an MPS host whose unified memory
+    share is below the floor (#4734). Shared by ``generate_timeout_s`` and the
+    client budget report so the UI never gives up before the backend does.
+    """
+    if family not in ("cuda", "rocm", "vulkan", "xpu", "mps"):
+        return False
+    from services.engine_routing import under_provisioned_vram, unified_memory_short
+
+    runtime_family = hardware_family or family
+    unknown_dedicated_vram = (
+        min_vram_gb > 0
+        and runtime_family in ("cuda", "rocm", "xpu", "vulkan")
+        and vram_gb is not None
+        and float(vram_gb or 0.0) <= 0
+    )
+    return bool(
+        unknown_dedicated_vram
+        or under_provisioned_vram(
+            caps, min_vram_gb, family=hardware_family, vram_gb=vram_gb,
+        )
+        or unified_memory_short(
+            caps, min_vram_gb, family=runtime_family, vram_gb=vram_gb,
+        )
+    )
+
+
 def generate_timeout_s(
     text: "str | None", *, engine: object = None, execution_device: "str | None" = None,
     min_vram_gb: float = 0.0, hardware_family: "str | None" = None,
@@ -699,6 +732,11 @@ def generate_timeout_s(
     an explicit ``vram_gb=0`` when their dedicated-memory probe failed; that
     unknown capacity gets the same conservative CPU-class budget without
     claiming the card is under-provisioned in user-facing diagnostics.
+
+    #4734: the CPU-class budget includes the CPU length scaling, and it also
+    covers an Apple MPS host whose unified memory share is below the floor
+    (``engine_routing.unified_memory_short``: an 8 GB Mac on OmniVoice). That
+    Mac gets no low-VRAM caveat, only the time its renders actually need.
     """
     base = GPU_JOB_TIMEOUT_S
     explicit_budget = _GENERATE_TIMEOUT_EXPLICIT or GPU_JOB_TIMEOUT_S != _CONFIGURED_GPU_JOB_TIMEOUT_S
@@ -727,24 +765,18 @@ def generate_timeout_s(
             base = CPU_JOB_TIMEOUT_S
             explicit_budget = cpu_explicit
             cpu_auto_scaled = not cpu_explicit
-        elif not universal_override and family in (
-            "cuda", "rocm", "vulkan", "xpu",
+        elif not universal_override and _memory_bound_accelerator(
+            caps, family, min_vram_gb,
+            hardware_family=hardware_family, vram_gb=vram_gb,
         ):
-            from services.engine_routing import under_provisioned_vram
-
-            runtime_family = hardware_family or family
-            unknown_dedicated_vram = (
-                min_vram_gb > 0
-                and runtime_family in ("cuda", "rocm", "xpu", "vulkan")
-                and vram_gb is not None
-                and float(vram_gb or 0.0) <= 0
-            )
-            if unknown_dedicated_vram or under_provisioned_vram(
-                caps, min_vram_gb, family=hardware_family, vram_gb=vram_gb,
-            ):
                 # `max`, never a plain assignment: an operator who raised the
                 # accelerated budget above the CPU one must not have it cut.
                 base = max(base, CPU_JOB_TIMEOUT_S)
+                # It performs like a CPU, so it also scales like one (#4734):
+                # a fixed floor plus the 1 s / 40 chars slope still abandoned
+                # a 665-word chapter on an 8 GB M1. An explicit CPU budget
+                # keeps the floor-plus-bonus formula, as on a CPU host.
+                cpu_auto_scaled = not cpu_explicit
     except Exception:
         # Device probing is advisory here; the configured universal bound is
         # still safe when a platform probe is unavailable during startup.
@@ -901,6 +933,7 @@ async def run_on_gpu_pool_guarded(fn, *, what: str = "GPU job",
     # job's model-load heartbeats (#1367). A dict, not a nonlocal: the closure
     # runs on a pool thread while the waiter reads from the event loop.
     _ident_box: dict = {}
+    _job_token = object()
     _abandon_lock = threading.Lock()
     _abandon_state = {
         "requested": False,
@@ -926,6 +959,9 @@ async def run_on_gpu_pool_guarded(fn, *, what: str = "GPU job",
         # loop-safe way to touch an asyncio primitive from a pool thread.
         _ident_box["ident"] = threading.get_ident()
         _EXECUTION_CLOCK_PAUSES[threading.get_ident()] = [0.0, None]
+        # Job-scoped, not thread-scoped: a later job reusing this worker must
+        # never be blamed for this one's abandoned load (#4768).
+        _guarded_job_tls.token = _job_token
         try:
             loop.call_soon_threadsafe(started.set)
         except RuntimeError:
@@ -938,6 +974,7 @@ async def run_on_gpu_pool_guarded(fn, *, what: str = "GPU job",
             # must not vouch for some future job on the same thread.
             _MODEL_LOAD_ACTIVITY.pop(threading.get_ident(), None)
             _EXECUTION_CLOCK_PAUSES.pop(threading.get_ident(), None)
+            _guarded_job_tls.token = None
             with _abandon_lock:
                 _abandon_state["finished"] = True
                 abandoned = _abandon_state["requested"]
@@ -1089,6 +1126,12 @@ async def run_on_gpu_pool_guarded(fn, *, what: str = "GPU job",
         # once the wedged thread is no longer a pool worker we can no longer
         # tell it apart from any other thread in the process.
         stacks = log_gpu_pool_worker_stacks(what, timeout, executor=ex)
+        _job_ident = _ident_box.get("ident")
+        # Judge THIS job's own thread. The text above covers every pool worker
+        # (stale abandoned ones included), so its last frame is whichever
+        # worker sorts last, not the job that just failed (#4768).
+        _own_stack = _thread_stack_text(_job_ident)
+        _stuck_in_load = _mark_load_abandoned_if_owner(_job_token)
         _reset = getattr(ex, "reset", None)
         if callable(_reset):
             try:
@@ -1102,15 +1145,42 @@ async def run_on_gpu_pool_guarded(fn, *, what: str = "GPU job",
             except Exception:
                 logger.exception("GPU pool reset after %s timeout failed",
                                  _log_safe(what))
+        if _stuck_in_load:
+            logger.error(
+                "%s was abandoned inside a cold model load; the load lock stays "
+                "held until it finishes, so later loads fail fast (#4768).",
+                _log_safe(what),
+            )
+            raise GpuJobTimeoutError(
+                f"{what} was abandoned after {timeout:.0f}s while it was still "
+                "loading the model, and that load cannot be interrupted. Restart "
+                "the backend (Settings → Logs → Restart backend), then try again."
+            ) from timeout_exc
         raise GpuJobTimeoutError(
             _timeout_guidance(
                 what, timeout, min_vram_gb,
                 # A worker waiting on its OWN running render on the compile
                 # thread was computing, not wedged (#4705).
-                wedged=(_stack_shows_a_wedge(stacks)
-                        and _ident_box.get("ident") not in _COMPILE_THREAD_DELEGATES),
+                wedged=(_stack_shows_a_wedge(_own_stack if _job_ident is not None else stacks)
+                        and _job_ident not in _COMPILE_THREAD_DELEGATES),
             )
         ) from timeout_exc
+
+
+def _thread_stack_text(ident: "int | None") -> str:
+    """Formatted stack of one live thread, or "" when it is unknown/gone."""
+    if ident is None:
+        return ""
+    try:
+        import sys as _sys
+        import traceback as _traceback
+
+        frame = _sys._current_frames().get(ident)
+        if frame is None:
+            return ""
+        return "".join(_traceback.format_stack(frame, limit=_WEDGE_STACK_DEPTH))
+    except Exception:  # noqa: BLE001 — diagnostics must never mask the timeout
+        return ""
 
 
 #: Frames to keep per wedged worker. Deep enough to cross the engine adapter
@@ -1579,6 +1649,18 @@ _model_lock = asyncio.Lock()
 #: must degrade to today's behaviour rather than wedge every later load on a
 #: lock this thread already holds.
 _model_load_thread_lock = threading.RLock()
+#: Thread ident of the cold load currently inside ``_model_load_thread_lock``
+#: (#4768). A guarded pool job abandoned at its budget while it owns the load
+#: (a generate that reached the inline cold-load route) keeps the lock until
+#: the native call ends; marking that load abandoned lets every later caller
+#: fail at once with "restart the backend" instead of queueing behind it for a
+#: whole load budget and then being told to check its network.
+_load_lock_owner: "object | None" = None
+#: The guarded pool job running on this thread, if any; owner token for a load.
+_guarded_job_tls = threading.local()
+#: Makes "owner leaves" and "owner abandoned" one ordering, so a verdict
+#: published as the owner exits can never outlive it.
+_load_owner_lock = threading.Lock()
 _last_used = time.time()
 # Idle timeout is resolved per-tick in _resolve_idle_timeout() (MM2-05) from
 # prefs/env/core.config — no module-level duplicate of IDLE_TIMEOUT_SECONDS.
@@ -3274,6 +3356,23 @@ def _raise_if_load_abandoned() -> None:
         )
 
 
+def _mark_load_abandoned_if_owner(token: "object | None") -> bool:
+    """Brand the in-flight cold load abandoned when job ``token`` owns it (#4768).
+
+    Called when a guarded pool job is given up on. If that job's thread is
+    inside the load (the inline route), nothing will release the lock until
+    the native call ends, so later loads must refuse at once rather than wait
+    out their own budget behind it. Returns True when the load was marked.
+    """
+    if token is None:
+        return False
+    with _load_owner_lock:
+        if _load_lock_owner is not token:
+            return False
+        _load_abandoned.set()
+        return True
+
+
 def _acquire_load_lock(deadline: float) -> bool:
     """Take the load lock, re-checking abandonment while queued.
 
@@ -3353,9 +3452,14 @@ def _load_model_exclusive(
             "Logs → Restart backend) if it does not finish on its own, then try "
             "again."
         )
+    global _load_lock_owner
     # Reaching the lock means whoever held it has finished, so any "stuck"
     # verdict is stale and the backend needs no restart.
-    _load_abandoned.clear()
+    with _load_owner_lock:
+        _load_abandoned.clear()
+        # The guarded job's token when one runs here, else a fresh one no
+        # abandonment can match (a load nobody gave up on).
+        _load_lock_owner = getattr(_guarded_job_tls, "token", None) or object()
     try:
         if ticket is not None:
             ticket.loading.set()
@@ -3388,7 +3492,9 @@ def _load_model_exclusive(
         # backend restarts, despite a free lock.
         if ticket is not None:
             ticket.done.set()
-        _load_abandoned.clear()
+        with _load_owner_lock:
+            _load_lock_owner = None
+            _load_abandoned.clear()
         _model_load_thread_lock.release()
 
 
@@ -3458,6 +3564,22 @@ async def _load_model_with_timeout():
                 "stuck — it cannot be interrupted, so retrying would only "
                 "stall behind it. Restart the backend (Settings → Logs → "
                 "Restart backend), then try again."
+            ) from exc
+        if _load_lock_owner is not None:
+            # This load never started: it waited the whole budget for another
+            # load that still owns the lock. Blaming the network here sent
+            # #4768's reporter to check a connection that was fine. That load
+            # is not branded abandoned: it may be healthy and merely slow, and
+            # only the job that gave up on it knows otherwise.
+            logger.error(
+                "Model load waited %ss behind another load that still holds the "
+                "load lock.", timeout,
+            )
+            raise ModelLoadAbandoned(
+                f"Model loading waited {int(timeout)}s behind another model "
+                "load that is still running. Wait for it to finish, or restart "
+                "the backend (Settings → Logs → Restart backend) if it does not, "
+                "then try again."
             ) from exc
         logger.error("Model load exceeded %ss; resetting GPU pool.", timeout)
         raise RuntimeError(
@@ -3702,7 +3824,15 @@ def _checkpoint_in_local_cache(checkpoint: str) -> bool:
         return True
     try:
         from huggingface_hub import snapshot_download
-        snapshot_download(checkpoint, local_files_only=True)
+        from services.omnivoice_checkpoint import omnivoice_pin_kwargs
+
+        # Probe the revision the loader will open (#4768): a cache installed at
+        # a pinned commit has no ``refs/main``, so an unpinned probe read it as
+        # "not installed", skipped the preload, and left the cold load to the
+        # first generate. The cache root is left to huggingface_hub, exactly as
+        # the loader resolves it, so the two can never disagree.
+        revision = omnivoice_pin_kwargs(checkpoint).get("revision")
+        snapshot_download(checkpoint, local_files_only=True, revision=revision)
         return True
     except Exception:
         return False
@@ -5213,8 +5343,10 @@ def unload_diarization_pipeline() -> bool:
 def _local_route_is_cpu(engine_id: "str | None" = None) -> bool:
     """Does a local /generate for this engine (default: the active one) end up
     computing on the CPU? True for CPU routes and unknown sidecar routes, so
-    an unverified runtime gets the conservative CPU timeout budget. A failed
-    lookup falls back to the host family, as for an engine-less budget."""
+    an unverified runtime gets the conservative CPU timeout budget, and for an
+    accelerator that performs like a CPU for lack of memory (#1804, #4734),
+    which ``generate_timeout_s`` budgets the same way. A failed lookup falls
+    back to the host family, as for an engine-less budget."""
     from core.device_caps import detect_host_caps
 
     caps = detect_host_caps()
@@ -5223,7 +5355,13 @@ def _local_route_is_cpu(engine_id: "str | None" = None) -> bool:
         from services.tts_backend import active_backend_id, get_backend_class
 
         cls = get_backend_class(engine_id or active_backend_id())
-        return runtime_compute_profile(cls, caps)["effective_device"] in ("cpu", "unknown")
+        profile = runtime_compute_profile(cls, caps)
+        family = profile["effective_device"]
+        return family in ("cpu", "unknown") or _memory_bound_accelerator(
+            caps, family, float(profile.get("min_vram_gb") or 0.0),
+            hardware_family=profile.get("runtime_hardware_family"),
+            vram_gb=profile.get("runtime_vram_gb"),
+        )
     except Exception:  # noqa: BLE001 — routing lookup is advisory
         return caps.family == "cpu"
 
