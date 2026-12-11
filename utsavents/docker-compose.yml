@@ -1,0 +1,36 @@
+# VoiceStudio as Pari's private voice server for Utsavents.
+# Based on VoiceStudio's "Production private API service" guide (docs/production-private-api.md).
+# Start:  docker compose --env-file .env up -d      (from this folder)
+services:
+  voicestudio:
+    # Pin a released version (see the Releases page). Add "-rocm" for AMD GPUs.
+    image: ghcr.io/debpalash/voicestudio:${VOICESTUDIO_VERSION:-0.6.0}
+    restart: unless-stopped
+    environment:
+      # Required: a long random key; Utsavents sends it as VOICESTUDIO_API_KEY.
+      OMNIVOICE_API_KEY: ${OMNIVOICE_API_KEY:?set OMNIVOICE_API_KEY in .env}
+      OMNIVOICE_DATA_DIR: /app/omnivoice_data
+    ports:
+      # Private only: reachable from this machine, never from the internet.
+      - "127.0.0.1:3900:3900"
+    volumes:
+      - voicestudio-data:/app/omnivoice_data
+      - voicestudio-models:/app/omnivoice_data/huggingface
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "http://localhost:3900/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 120s
+    # NVIDIA GPU (recommended for fast replies). Remove this block on a CPU-only server.
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+
+volumes:
+  voicestudio-data:
+  voicestudio-models:
