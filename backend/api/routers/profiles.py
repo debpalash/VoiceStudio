@@ -125,8 +125,10 @@ async def _auto_transcribe_reference(audio_path: str, vocabulary=None) -> str:
                 return ""
             try:
                 if vocabulary is not None:
-                    return transcribe_reference(audio_path, vocabulary=vocabulary)
-                return transcribe_reference(audio_path)
+                    return transcribe_reference(
+                        audio_path, vocabulary=vocabulary, use_active_asr=True,
+                    )
+                return transcribe_reference(audio_path, use_active_asr=True)
             finally:
                 restore_tts_after_asr()
 
