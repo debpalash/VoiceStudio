@@ -403,6 +403,7 @@ def test_preflight_cpu_fallback_names_why_the_cuda_build_was_dropped(monkeypatch
         monkeypatch, tmp_path, _nvidia_info(torch_build="cpu", driver_meets_floor=True)
     )
     assert reason in check["fix"]
+    assert "restart VoiceStudio" in check["fix"]
     assert "OMNIVOICE_TORCH_VARIANT" not in check["fix"]
     assert "Update NVIDIA drivers" not in check["fix"]
 

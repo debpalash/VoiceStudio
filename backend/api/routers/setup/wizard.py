@@ -760,9 +760,19 @@ def preflight():
                 # without its kernels. Say why it fell back instead (#4765).
                 gpu_fix = (
                     "Setup installed the CUDA 12.6 build of PyTorch for this GPU "
-                    f"but fell back to CPU because {fallback}. Fix that, then "
-                    "run setup again; or continue on CPU (slower)."
+                    f"but fell back to CPU because {fallback}."
                 )
+                if "libcuda.so.1" in fallback:
+                    # runtimeReady (electron/src/main/runtime-project.ts) retries
+                    # the CUDA build once the launcher's LD_LIBRARY_PATH has it.
+                    gpu_fix += (
+                        " Add the folder holding libcuda.so.1 to LD_LIBRARY_PATH "
+                        "(the Nix package does this on NixOS) and restart "
+                        "VoiceStudio: setup then reinstalls the CUDA build. Or "
+                        "continue on CPU (slower)."
+                    )
+                else:
+                    gpu_fix += " Continue on CPU (slower)."
         else:
             gpu_fix = (
                 "The driver meets the minimum, but PyTorch's CUDA build still "

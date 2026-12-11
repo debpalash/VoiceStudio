@@ -19,6 +19,7 @@ import {
   LEGACY_CUDA_PROBE,
   LEGACY_CUDA_PROBE_PREFIX,
   LIBCUDA_NOT_FOUND,
+  libcudaFallbackResolved,
   installRuntime,
   parseLegacyCudaProbe,
   resolveTorchVariant,
@@ -358,6 +359,23 @@ sys.modules['ctypes'] = c
     const unavailable = fakeTorch('12.6', false, cu126, []);
     expect(runProbe(unavailable + ctypes(false))).toEqual({ ok: false, reason: LIBCUDA_NOT_FOUND });
     expect(runProbe(unavailable + ctypes(true)).reason).toContain('driver too old');
+  });
+  it('retries CUDA once libcuda.so.1 is on LD_LIBRARY_PATH after a libcuda fallback (#4765)', async () => {
+    const { mkdtemp, writeFile: write } = await vi.importActual<typeof import('node:fs/promises')>(
+      'node:fs/promises',
+    );
+    const { tmpdir } = await import('node:os');
+    const project = await mkdtemp(join(tmpdir(), 'vs-libcuda-'));
+    const driver = await mkdtemp(join(tmpdir(), 'vs-driver-'));
+    await write(join(project, LEGACY_CUDA_FALLBACK_MARKER), LIBCUDA_NOT_FOUND);
+    const env = { LD_LIBRARY_PATH: `/nowhere:${driver}` };
+    expect(await libcudaFallbackResolved(project, env, 'linux')).toBe(false);
+    await write(join(driver, 'libcuda.so.1'), '');
+    expect(await libcudaFallbackResolved(project, env, 'linux')).toBe(true);
+    expect(await libcudaFallbackResolved(project, {}, 'linux')).toBe(false);
+    expect(await libcudaFallbackResolved(project, env, 'win32')).toBe(false);
+    await write(join(project, LEGACY_CUDA_FALLBACK_MARKER), 'no kernels for sm_61');
+    expect(await libcudaFallbackResolved(project, env, 'linux')).toBe(false);
   });
   it('reports a missing torch instead of throwing', () => {
     expect(runProbe('sys.modules["torch"] = None').ok).toBe(false);

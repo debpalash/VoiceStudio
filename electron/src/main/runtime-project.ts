@@ -182,8 +182,28 @@ export const LEGACY_CUDA_ARGS = [
 export const LEGACY_CUDA_FALLBACK_MARKER = '.runtime-torch-fallback';
 export const LEGACY_CUDA_PROBE_PREFIX = 'VOICESTUDIO_LEGACY_CUDA_PROBE=';
 /** Probe verdict when the NVIDIA driver library is installed but not on the loader path (#4765). */
-export const LIBCUDA_NOT_FOUND =
-  'the NVIDIA driver library libcuda.so.1 is not on the library search path (on NixOS it is in /run/opengl-driver/lib)';
+const LIBCUDA_NOT_FOUND_LEAD = 'the NVIDIA driver library libcuda.so.1 is not on the library search path';
+export const LIBCUDA_NOT_FOUND = `${LIBCUDA_NOT_FOUND_LEAD} (on NixOS it is in /run/opengl-driver/lib)`;
+
+/**
+ * True when the last setup fell back to CPU only because libcuda.so.1 could not
+ * be loaded, and this process can now find it on LD_LIBRARY_PATH (#4765). The
+ * runtime is then not ready, so setup reinstalls the CUDA 12.6 build in the
+ * existing environment instead of keeping the CPU build for good.
+ */
+export async function libcudaFallbackResolved(
+  project: string,
+  env: NodeJS.ProcessEnv = process.env,
+  platform: NodeJS.Platform = process.platform,
+): Promise<boolean> {
+  if (platform !== 'linux') return false;
+  const reason = await readFile(join(project, LEGACY_CUDA_FALLBACK_MARKER), 'utf8').catch(() => '');
+  if (!reason.startsWith(LIBCUDA_NOT_FOUND_LEAD)) return false;
+  for (const dir of (env.LD_LIBRARY_PATH ?? '').split(':').filter(Boolean)) {
+    if (await stat(join(dir, 'libcuda.so.1')).then(() => true, () => false)) return true;
+  }
+  return false;
+}
 /**
  * Confirms the freshly installed cu126 torch can drive the card. Mirrors
  * backend/core/device_caps.py::cuda_build_covers (tests keep them equal) and never
@@ -1019,6 +1039,7 @@ export function outdatedSystemLibraryError(
 export async function runtimeReady(bundle: string, project: string): Promise<boolean> {
   await primeTorchVariantProbe();
   if (await runtimeIncomplete(project)) return false;
+  if (await libcudaFallbackResolved(project)) return false;
   try {
     return (
       (await stat(runtimePython(project))).isFile() &&
