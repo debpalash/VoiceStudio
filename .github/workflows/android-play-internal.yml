@@ -38,7 +38,9 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 40
     # Holds the Play secrets; restrict it to `main` in repository settings.
-    environment: google-play
+    # Same upload key as mobile-release.yml's Android builds, plus the Play
+    # service account key (docs/mobile.md → Play internal testing).
+    environment: mobile-release
     concurrency:
       group: signed-android-builds
       cancel-in-progress: false

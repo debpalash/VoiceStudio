@@ -56,7 +56,7 @@ release. A submission stops, with the reason in the log, when Apple rejects the
 build during processing or another version of that app is already waiting for or
 in review. The App Store listings (screenshots, privacy, age rating, review
 contact) must already be complete; the job changes only the version, What's New
-and build. Play uploads need the `google-play` environment credentials. MAS packages use App Store updates; direct macOS packages
+and build. Play uploads use the `mobile-release` environment credentials. MAS packages use App Store updates; direct macOS packages
 keep the existing application updater and Developer ID notarization path.
 
 ## Credentials
@@ -85,7 +85,7 @@ Electron publication uses these GitHub Actions secrets:
   ([`mobile.md`](mobile.md#testflight-maintainers)).
 - `ANDROID_UPLOAD_KEYSTORE`, `ANDROID_UPLOAD_KEYSTORE_PASSWORD`,
   `ANDROID_UPLOAD_KEY_ALIAS`, `ANDROID_UPLOAD_KEY_PASSWORD` and
-  `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` in the `google-play` environment for the
+  `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` in the `mobile-release` environment for the
   Play upload ([`mobile.md`](mobile.md#play-internal-testing-maintainers)), which
   publishes Stable releases to production (see Store uploads above).
 - The repository `GITHUB_TOKEN` for draft creation and asset uploads.
