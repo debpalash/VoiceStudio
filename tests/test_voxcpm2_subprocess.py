@@ -179,6 +179,54 @@ def test_a_covered_gpu_keeps_voxcpms_own_device_choice(monkeypatch, capability):
     assert "device" not in calls[0]
 
 
+_ROCM72_ARCHS = ["gfx900", "gfx906", "gfx908", "gfx90a", "gfx942", "gfx1030",
+                 "gfx1100", "gfx1101", "gfx1102", "gfx1200", "gfx1201"]
+
+
+def _fake_rocm_torch(monkeypatch, gcn_arch, archs=_ROCM72_ARCHS):
+    """ROCm presents through torch.cuda; capability is not an sm number."""
+    major = int(gcn_arch[3:-2]) if gcn_arch[3:-2].isdigit() else 9
+    cuda = types.SimpleNamespace(
+        is_available=lambda: True,
+        get_device_capability=lambda _i=0: (major, 0),
+        get_arch_list=lambda: list(archs),
+        get_device_properties=lambda _i=0: types.SimpleNamespace(gcnArchName=gcn_arch),
+    )
+    monkeypatch.setitem(sys.modules, "torch", types.SimpleNamespace(
+        cuda=cuda, version=types.SimpleNamespace(hip="7.2.0", cuda=None)))
+
+
+@pytest.mark.parametrize("gcn_arch", ["gfx1101", "gfx90a:sramecc+:xnack-", "gfx1030"])
+def test_a_rocm_gpu_the_build_ships_keeps_voxcpms_choice_4761(monkeypatch, gcn_arch):
+    """Fail-before/pass-after (#4761): gfx1101 reports capability (11, 0); the
+    guard read it as NVIDIA sm_110, found no sm tag in the gfx arch list and
+    forced every ROCm host onto the CPU."""
+    monkeypatch.delenv("OMNIVOICE_VOXCPM_DEVICE", raising=False)
+    monkeypatch.delenv("HSA_OVERRIDE_GFX_VERSION", raising=False)
+    sidecar = _load_sidecar(monkeypatch, [])
+    _fake_rocm_torch(monkeypatch, gcn_arch)
+    assert sidecar._load_device() is None
+
+
+def test_a_rocm_gpu_the_build_lacks_falls_back_named_by_gfx(monkeypatch, capsys):
+    monkeypatch.delenv("OMNIVOICE_VOXCPM_DEVICE", raising=False)
+    monkeypatch.delenv("HSA_OVERRIDE_GFX_VERSION", raising=False)
+    sidecar = _load_sidecar(monkeypatch, [])
+    _fake_rocm_torch(monkeypatch, "gfx1010")
+    assert sidecar._load_device() == "cpu"
+    err = capsys.readouterr().err
+    assert "(gfx1010)" in err and "sm_" not in err
+
+
+def test_a_remapped_rocm_gpu_keeps_voxcpms_choice(monkeypatch):
+    """The app's HSA_OVERRIDE_GFX_VERSION remap reaches the sidecar's env."""
+    monkeypatch.delenv("OMNIVOICE_VOXCPM_DEVICE", raising=False)
+    monkeypatch.setenv("HSA_OVERRIDE_GFX_VERSION", "11.0.0")
+    sidecar = _load_sidecar(monkeypatch, [])
+    _fake_rocm_torch(monkeypatch, "gfx1103")
+    assert sidecar._load_device() is None
+
+
 def test_no_cuda_or_unknown_arch_list_keeps_voxcpms_choice(monkeypatch):
     monkeypatch.delenv("OMNIVOICE_VOXCPM_DEVICE", raising=False)
     sidecar = _load_sidecar(monkeypatch, [])
