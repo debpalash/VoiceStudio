@@ -213,7 +213,7 @@ def test_android_radial_gradients_without_translate_and_scale(tmp_path: Path) ->
     logo.write_text(source.replace('cx="0" cy="0" r="1" gradientTransform="translate(49 13) rotate(132) scale(42)"',
                                    'cx="49" cy="13" r="42"'), encoding="utf-8")
     generator["generate"](tmp_path, tmp_path / "out")
-    assert 'android:gradientRadius="42"' in (tmp_path / "out/drawable/vs_launcher_background.xml").read_text()
+    assert 'android:gradientRadius="42"' in (tmp_path / "out/drawable/vs_launcher_background.xml").read_text(encoding="utf-8")
     # A transform the converter cannot represent fails with a clear message, not a TypeError.
     logo.write_text(source.replace("scale(42)", "skewX(4)"), encoding="utf-8")
     with _pytest.raises(ValueError, match="warmth"):

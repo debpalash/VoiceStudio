@@ -156,6 +156,15 @@ if (macBuildNumber && !/^\d+$/.test(macBuildNumber)) {
   throw new Error(`VOICESTUDIO_MAC_BUILD_NUMBER must be a whole number, got ${macBuildNumber}`);
 }
 
+/** App Store Connect takes only X.Y.Z as CFBundleShortVersionString, so a beta
+ * (X.Y.Z-beta.N) uploads as X.Y.Z under its own increasing build number, as iOS
+ * does (mobile/ios/scripts/prepare_resources.py marketing_version). */
+export function macAppStoreShortVersion(appVersion) {
+  const match = /^(\d+\.\d+\.\d+)(?:-beta\.\d+)?$/.exec(appVersion);
+  if (!match) throw new Error(`Unsupported Mac App Store version: ${appVersion}`);
+  return match[1];
+}
+
 /** @type {import('electron-builder').Configuration} */
 export default {
   appId: isMacAppStore ? storeIdentity.macAppStore.applicationId : APP_ID,
@@ -305,6 +314,7 @@ export default {
     ],
   },
   mas: {
+    ...(isMacAppStore ? { bundleShortVersion: macAppStoreShortVersion(version) } : {}),
     entitlements: 'build/entitlements.mas.plist',
     entitlementsInherit: 'build/entitlements.mas.inherit.plist',
     ...(process.env.VOICESTUDIO_MAS_PROVISIONING_PROFILE

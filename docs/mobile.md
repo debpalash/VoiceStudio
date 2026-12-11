@@ -440,8 +440,10 @@ number and attempt, so every upload is new.
 
 The `Android Play internal testing` workflow is the Android counterpart: it
 signs a release bundle with the Play upload key and uploads it to the Play
-Console **internal testing** track. It is dispatched by hand from `main` and
-never sends a release to production. The store listing, graphics and Play Console
+Console **internal testing** track. It runs from `main`, dispatched by hand or
+automatically for every published release (`electron-release.yml` passes the
+release tag, so it builds that tag), and never sends a release to production.
+`iOS TestFlight` gets the same automatic internal upload for each release. The store listing, graphics and Play Console
 answers are in [`store/google-play.md`](../store/google-play.md). One-time setup:
 
 1. Create the app in the Play Console with the package name
