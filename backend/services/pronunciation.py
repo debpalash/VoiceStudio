@@ -453,20 +453,45 @@ def _row_profile(e) -> str:
         return ""
 
 
-def _overlay(base: dict[str, str], layer: dict[str, str]) -> None:
+def _overlay(
+    base: dict[str, str],
+    layer: dict[str, str],
+    buckets: Optional[dict[tuple[int, object], list[str]]] = None,
+) -> None:
     """Merge ``layer`` over ``base`` so it wins even against a case variant.
 
     The matcher breaks equal-length case-variant ties by entry order (#2728),
     so a voice's ``gif`` must land after a language ``GIF`` — and a key that
     already exists moves to the end rather than keeping its older slot.
+    Indexing ``base`` by ``(len(term), _ignorecase_key(term))`` keeps large
+    dictionary overlays linear while still checking exact ``re.IGNORECASE``
+    equivalence within each bucket (``Straße`` and ``STRASSE`` stay distinct).
     """
+    if not layer:
+        return
+    if buckets is None:
+        buckets = {}
+        for k in base:
+            buckets.setdefault((len(k), _ignorecase_key(k)), []).append(k)
     for term, value in layer.items():
-        # Same equivalence the matcher uses (re.IGNORECASE), not casefold:
-        # ``Straße`` and ``STRASSE`` are distinct words and must both survive.
-        same = re.compile(re.escape(term), re.IGNORECASE)
-        for old in [k for k in base if same.fullmatch(k)]:
-            del base[old]
+        bkey = (len(term), _ignorecase_key(term))
+        candidates = buckets.get(bkey)
+        if candidates:
+            if len(candidates) == 1 and candidates[0] == term:
+                base.pop(term, None)
+                candidates.clear()
+            else:
+                same = re.compile(re.escape(term), re.IGNORECASE)
+                remaining: list[str] = []
+                for old in candidates:
+                    if old == term or same.fullmatch(old) is not None:
+                        base.pop(old, None)
+                    else:
+                        remaining.append(old)
+                candidates[:] = remaining
+        base.pop(term, None)
         base[term] = value
+        buckets.setdefault(bkey, []).append(term)
 
 
 def normalize_context_phrases(value: Optional[str], *, max_chars: Optional[int] = None) -> tuple[str, ...]:
@@ -1022,13 +1047,20 @@ def entries_for_language(
         elif scope_matches is not None and scope_matches(scope):
             _set_layer_entry(target_layers[3 if row_voice else 1], term, replacement)
     merged = dict(respelling_layers[0])
-    if phoneme_layers[0]:
-        _overlay(merged, phoneme_layers[0])
-    for layer_idx in (1, 2, 3):
-        if respelling_layers[layer_idx]:
-            _overlay(merged, respelling_layers[layer_idx])
-        if phoneme_layers[layer_idx]:
-            _overlay(merged, phoneme_layers[layer_idx])
+    has_overlays = bool(phoneme_layers[0]) or any(
+        respelling_layers[i] or phoneme_layers[i] for i in (1, 2, 3)
+    )
+    if has_overlays:
+        buckets: dict[tuple[int, object], list[str]] = {}
+        for k in merged:
+            buckets.setdefault((len(k), _ignorecase_key(k)), []).append(k)
+        if phoneme_layers[0]:
+            _overlay(merged, phoneme_layers[0], buckets)
+        for layer_idx in (1, 2, 3):
+            if respelling_layers[layer_idx]:
+                _overlay(merged, respelling_layers[layer_idx], buckets)
+            if phoneme_layers[layer_idx]:
+                _overlay(merged, phoneme_layers[layer_idx], buckets)
     return merged
 
 

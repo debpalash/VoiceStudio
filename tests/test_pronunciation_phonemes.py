@@ -951,3 +951,50 @@ def test_pronunciation_preserves_speech_control_and_bracket_tags():
         res = apply_pronunciation(malicious, rows, "en", engine="omnivoice")
         assert res.endswith("[slow][G OW1][/slow]")
     assert time.monotonic() - t0 < 2.0
+
+
+def test_entries_for_language_large_overlay_is_linear_and_preserves_case_precedence():
+    """Merging thousands of language/voice/phoneme entries stays O(N) without losing case rules."""
+    from services.pronunciation import _overlay, apply_pronunciation, entries_for_language
+
+    # 8,000 language-scoped entries plus global/voice/CMU overlays and Unicode edge cases.
+    rows = [_row(f"langterm{i:05d}", f"spoken{i}", etype="respelling", language="en") for i in range(8000)]
+    rows.extend([
+        _row("GIF", "jif", etype="respelling", language="*"),
+        _row("gif", "jiff-en", etype="respelling", language="en"),
+        _row("Base", "Bayss", etype="respelling", language="en"),
+        _row("base", "B EY1 S", etype="cmu", language="en"),
+        _row("STRASSE", "shtrah-seh", etype="respelling", language="*"),
+        _row("Straße", "shtrah-seh-ess", etype="respelling", language="en"),
+        _row("gif", "G IH1 F", etype="cmu", language="en", profile_id="voiceA"),
+        _row("sigmatest", "s1", etype="respelling", language="*"),
+        _row("SIGMATEST", "s2", etype="respelling", language="en"),
+    ])
+
+    t0 = time.monotonic()
+    merged = entries_for_language(rows, "en", profile_id="voiceA", engine="omnivoice")
+    elapsed = time.monotonic() - t0
+    assert elapsed < 1.0, f"8,000-entry overlay took too long: {elapsed:.2f}s"
+
+    assert len(merged) >= 8004
+    assert merged["gif"] == "[G IH1 F]"
+    assert "GIF" not in merged
+    assert merged["base"] == "[B EY1 S]"
+    assert "Base" not in merged
+    assert merged["STRASSE"] == "shtrah-seh"
+    assert merged["Straße"] == "shtrah-seh-ess"
+    assert merged["SIGMATEST"] == "s2"
+    assert "sigmatest" not in merged
+    assert apply_pronunciation("Base gif STRASSE Straße langterm07999", rows, "en", profile_id="voiceA", engine="omnivoice") == (
+        "[B EY1 S] [G IH1 F] shtrah-seh shtrah-seh-ess spoken7999"
+    )
+
+    # Standalone _overlay without shared buckets preserves insertion-order move-to-end and Unicode distinctness.
+    base = {"GIF": "first", "STRASSE": "street", "other": "x"}
+    _overlay(base, {"gif": "second", "Straße": "eszet", "GIF": "final"})
+    assert list(base.items()) == [
+        ("STRASSE", "street"),
+        ("other", "x"),
+        ("Straße", "eszet"),
+        ("GIF", "final"),
+    ]
