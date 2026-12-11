@@ -65,7 +65,7 @@ class PhoneVoiceStore(private val root: File) {
             val transcript=engine.transcribe(asr,audio.read(0,audio.frames.toInt())) {progress(.25f+it*.25f)}.trim()
             if(transcript.isEmpty()) throw ClientFailure("mobile.simple.no_speech")
             writeReferenceWave(audio.read(0,audio.frames.toInt()),File(dir,"reference.wav"))
-            val preview=engine.clone(cloneModel,transcript,audio.read(0,audio.frames.toInt()),transcript) {progress(.5f+it*.5f)}
+            val preview=engine.clone(cloneModel,clonePreviewText(transcript),audio.read(0,audio.frames.toInt()),transcript) {progress(.5f+it*.5f)}
             require(preview.sampleRate>0&&preview.samples.isNotEmpty()&&preview.samples.all {it.isFinite()})
             markSynthetic(preview,File(dir,"preview.wav"))
             currentCoroutineContext().ensureActive()
@@ -110,4 +110,25 @@ class PhoneVoiceStore(private val root: File) {
     suspend fun delete(voice: PhoneVoice) = withContext(Dispatchers.IO) {mutex.withLock {
         if(!directory(voice.id).deleteRecursively()) throw ClientFailure("mobile.simple.clone_failed")
     }}
+}
+
+/** Longest preview a new phone clone speaks, in characters (about five seconds of speech). */
+internal const val CLONE_PREVIEW_CHARS=100
+/**
+ * The words a new clone's preview speaks: the start of the sample's transcript,
+ * cut at a sentence or word end. Synthesis time on the phone grows with the
+ * spoken length, so reading back a whole 30-second sample kept slow phones on
+ * the preview step for many minutes (#4747). Mirrors iOS `clonePreviewText`.
+ */
+internal fun clonePreviewText(transcript:String,limit:Int=CLONE_PREVIEW_CHARS):String {
+    val text=transcript.trim()
+    if(text.length<=limit) return text
+    var window=text.substring(0,limit)
+    if(window.last().isHighSurrogate()) window=window.dropLast(1)
+    val floor=limit/3
+    val sentence=window.indexOfLast {it in ".!?\u3002\uff01\uff1f"}
+    if(sentence>=floor) return window.substring(0,sentence+1).trim()
+    val space=window.indexOfLast {it.isWhitespace()}
+    if(space>=floor) return window.substring(0,space).trim()
+    return window.trim()
 }
