@@ -106,8 +106,9 @@ def test_published_releases_upload_to_every_store_test_track() -> None:
     # Stable submits for App Store review and uses Play production; betas stay on test tracks.
     assert 'if [[ "$TAG" == *-beta.* ]]; then submit=false; track=internal; audience=internal; else submit=true; track=production; audience=external; fi' in step
     assert step.count('-f submit_for_review="$submit"') == 2 and '-f track="$track"' in step
-    # Stable releases build the Snap from the tag and publish it to stable.
-    snap = 'gh workflow run snap-store.yml --ref "$TAG" -f upload=true -f stable=true'
+    # Stable releases build the Snap from the tag and publish it to stable. Like the
+    # others it runs main's workflow, so tags older than a workflow change still publish.
+    snap = 'gh workflow run snap-store.yml --ref main -f release_tag="$TAG" -f upload=true -f stable=true'
     assert snap in step and step.index('if [ "$submit" = true ]') < step.index(snap)
     # Each upload workflow builds the tag it is given, not main's tip.
     for name in ("mac-app-store.yml", "ios-testflight.yml", "android-play-internal.yml"):

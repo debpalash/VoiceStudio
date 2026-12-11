@@ -16,9 +16,9 @@ first verified production publication.
 Snap Store packaging runs through `.github/workflows/snap-store.yml`. Each
 `v*` tag builds the strict Snap and uploads it to the Store's `candidate`
 channel using `SNAPCRAFT_STORE_CREDENTIALS` from the `snap-store` environment.
-Every Stable release also dispatches it from the release tag with `stable`, which
-releases that revision to `candidate` and `stable` (owner decision 2026-12-11;
-see Store uploads). The repository owner can still release any revision to
+Every Stable release also dispatches it from `main` with `release_tag` and
+`stable`, which builds that tag and releases its revision to `candidate` and
+`stable` (owner decision 2026-12-11; see Store uploads). The repository owner can still release any revision to
 `stable` with `promote_revision`. Follow the
 [`Snap Store runbook`](store-publishing/snap-store.md) for confinement checks,
 candidate verification, evidence and rollback. Do not add a Snap to the
@@ -55,7 +55,7 @@ tag (owner decisions 2026-12-11):
   to `candidate` and `stable`; a tag that is no longer the newest moves neither.
 - **Beta** (`vX.Y.Z-beta.N`): TestFlight and Play internal testing only; no Snap.
 
-The release job does not wait for these runs, so check all three when verifying a
+The release job does not wait for these runs, so check each of them when verifying a
 release. A submission stops, with the reason in the log, when Apple rejects the
 build during processing or another version of that app is already waiting for or
 in review. The App Store listings (screenshots, privacy, age rating, review

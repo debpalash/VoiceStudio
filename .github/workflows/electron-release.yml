@@ -739,9 +739,10 @@ jobs:
           gh workflow run mac-app-store.yml --ref main -f release_tag="$TAG" -f testflight=true -f submit_for_review="$submit" || failed+=(mac-app-store)
           gh workflow run ios-testflight.yml --ref main -f release_tag="$TAG" -f audience="$audience" -f submit_for_review="$submit" || failed+=(ios-testflight)
           gh workflow run android-play-internal.yml --ref main -f release_tag="$TAG" -f status=completed -f track="$track" || failed+=(android-play-internal)
-          # The Snap builds from the tag itself; betas get no Snap (stable-only track).
+          # Like the others, the Snap runs main's workflow on the tag, so older tags
+          # still publish; betas get no Snap (stable-only track).
           if [ "$submit" = true ]; then
-            gh workflow run snap-store.yml --ref "$TAG" -f upload=true -f stable=true || failed+=(snap-store)
+            gh workflow run snap-store.yml --ref main -f release_tag="$TAG" -f upload=true -f stable=true || failed+=(snap-store)
           fi
           if [ "${#failed[@]}" -gt 0 ]; then
             echo "::error::Could not dispatch ${failed[*]}; dispatch them by hand from main with release_tag=$TAG"

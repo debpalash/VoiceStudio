@@ -172,11 +172,14 @@ Pushing a final `vX.Y.Z` tag then builds the Snap, checks the tag matches `packa
 uploads it and releases it to `candidate`. The workflow uploads first and checks
 the newest `v*` tag just before releasing, so an older tag's revision is
 uploaded without moving `candidate`. The run
-summary records the Store revision and channel. A tag build can be retried by dispatching the workflow from the tag
-with `upload` enabled.
+summary records the Store revision and channel. A tag build can be retried by dispatching the workflow from `main`
+with `release_tag` set to the tag and `upload` enabled.
 
-`electron-release.yml` dispatches the workflow from every Stable release tag with
-`upload` and `stable`, so the same revision goes to `candidate` and `stable`.
+`electron-release.yml` dispatches the workflow from `main` for every Stable
+release with `release_tag`, `upload` and `stable`, so the same revision goes to
+`candidate` and `stable`. Dispatching from `main` keeps the current workflow, so
+tags cut before a workflow change still publish; the job checks out the tag and
+verifies it matches `package.json` before building.
 To release a different revision to `stable` (for example a rollback), the
 repository owner dispatches the workflow with `promote_revision`; that job
 refuses any other triggering account.

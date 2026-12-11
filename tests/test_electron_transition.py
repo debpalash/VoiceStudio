@@ -71,7 +71,7 @@ def test_snap_store_workflow_builds_strict_snap_and_uploads_only_tags_to_candida
         result = subprocess.run(
             ["bash", "-e", "-c", tag_guard["run"]],
             cwd=ROOT, capture_output=True, text=True,
-            env=dict(os.environ, GITHUB_REF_NAME=tag),
+            env=dict(os.environ, SOURCE_TAG=tag),
         )
         assert (result.returncode == 0) == (error is None), (tag, result.stdout)
         if error:
@@ -86,9 +86,31 @@ def test_snap_store_workflow_builds_strict_snap_and_uploads_only_tags_to_candida
     assert "--distribution=snap-store --platform=linux --arch=x64" in command
     assert "applicationUpdates !== 'store'" in command
 
+    # The release dispatches from main with `release_tag`, so main's workflow
+    # (not the tag's older copy) runs and the job checks out and verifies the tag.
+    assert workflow["env"]["SOURCE_TAG"] == (
+        "${{ inputs.release_tag || (github.ref_type == 'tag' && github.ref_name) || '' }}"
+    )
+    assert workflow["on"]["workflow_dispatch"]["inputs"]["release_tag"]["default"] == ""
+    assert "inputs.release_tag" in workflow["concurrency"]["group"]
+    assert "contains(inputs.release_tag, '-beta.')" in package["if"]
+    names = [s.get("name") for s in package["steps"]]
+    assert names.index("Check out the release tag") < names.index("Match the tag to the app version")
+    checkout_tag = package["steps"][names.index("Check out the release tag")]
+    assert checkout_tag["if"] == "inputs.release_tag != ''"
+    assert 'git checkout --detach "refs/tags/$SOURCE_TAG"' in checkout_tag["run"]
+    assert tag_guard["if"] == "env.SOURCE_TAG != ''"
+    # Anything but a final vX.Y.Z tag is refused before git touches it.
+    for tag in ["v0.5.8-beta.1", "main", "v0.5.8;id", ""]:
+        result = subprocess.run(
+            ["bash", "-e", "-c", checkout_tag["run"]],
+            cwd=ROOT, capture_output=True, text=True, env=dict(os.environ, SOURCE_TAG=tag),
+        )
+        assert result.returncode != 0 and "is not a final" in result.stdout, tag
+
     upload, promote = jobs["upload"], jobs["promote"]
     assert upload["needs"] == "package"
-    assert upload["if"].startswith("github.ref_type == 'tag' &&")
+    assert upload["if"].startswith("(github.ref_type == 'tag' || inputs.release_tag != '') &&")
     assert upload["environment"] == promote["environment"] == "snap-store"
     upload_run = "\n".join(s.get("run", "") for s in upload["steps"])
     assert "set -o pipefail" in upload_run
@@ -148,9 +170,9 @@ def test_snap_upload_releases_candidate_only_for_the_newest_tag(tmp_path, tag, n
         SNAP_NAME="voicestudio",
         SNAPCRAFT_STORE_CREDENTIALS="x",
         RELEASE_STABLE=stable,
-        GITHUB_REF_NAME=tag,
+        SOURCE_TAG=tag,
+        SOURCE_SHA="0" * 40,
         GITHUB_REPOSITORY="o/r",
-        GITHUB_SHA="0" * 40,
         GITHUB_STEP_SUMMARY=str(tmp_path / "summary"),
     )
     result = subprocess.run(
