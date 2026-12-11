@@ -17,16 +17,32 @@ private struct SupportCatalog: Decodable, Sendable {
         let tierKey: String
         let artwork: String
     }
+    struct StoreLinks: Decodable, Sendable {
+        let ios: URL
+        let android: URL
+    }
     let donations: [Donation]
     let projects: [Project]
+    let rate: StoreLinks?
     static let bundled: Self = {
         guard let url = Bundle.main.url(forResource: "support", withExtension: "json", subdirectory: "Catalogs"),
               let data = try? Data(contentsOf: url),
               let catalog = try? JSONDecoder().decode(Self.self, from: data) else {
-            return Self(donations: [], projects: [])
+            return Self(donations: [], projects: [], rate: nil)
         }
         return catalog
     }()
+}
+
+/// Opens this app's App Store review page only when tapped.
+struct RateAppLink: View {
+    @Environment(AppModel.self) private var model
+    var body: some View {
+        if let url = SupportCatalog.bundled.rate?.ios {
+            Link(destination: url) { Label(model.t("mobile.support.rate"), systemImage: "star.bubble") }
+                .accessibilityIdentifier("settings.rate")
+        }
+    }
 }
 
 struct DonateView: View {

@@ -91,6 +91,11 @@ licence alone does not describe those binaries' terms. The
 [wheel audit](docs/licensing/pyav-15.1.0-audit.md) records their hashes, build flags,
 upstream licence-label patch, and unresolved redistribution requirements.
 
+The Mac App Store build bundles that runtime, including GPL and AGPL components,
+under a [custom licence agreement](store/mac-app-store-eula.md): their licences
+prevail over App Store terms, and their corresponding source is available on
+request.
+
 ### Reference
 
 The full canonical text of the GNU Affero General Public License, Version 3 is

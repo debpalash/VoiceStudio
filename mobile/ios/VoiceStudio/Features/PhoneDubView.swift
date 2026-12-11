@@ -115,15 +115,15 @@ struct PhoneDubView: View {
             case .failure: model.error = ClientError("mobile.simple.media_failed")
             }
         }
-        .sheet(isPresented: $languages) {
+        .vsSheet(isPresented: $languages) {
             LanguageSelectionSheet(selection: targets, includesUnavailable: false) { targets = $0 }
         }
         .contentReportSheet($reporting)
-        .sheet(item: $editing) { record in NavigationStack { DubEditorView(record: record) } }
-        .sheet(item: $exporting) { selection in NavigationStack { PhoneDubExportView(record: selection.record,initialTarget: selection.language) } }
-        .sheet(item: $shared) { file in ShareSheet(items: [file.url]) }
-        .sheet(item: $saved) { file in SaveFileSheet(url: file.url) }
-        .sheet(item: $playing) { file in PhoneDubPlayback(url: file.url) }
+        .vsSheet(item: $editing) { record in NavigationStack { DubEditorView(record: record) } }
+        .vsSheet(item: $exporting) { selection in NavigationStack { PhoneDubExportView(record: selection.record,initialTarget: selection.language) } }
+        .vsSheet(item: $shared) { file in ShareSheet(items: [file.url]) }
+        .vsSheet(item: $saved) { file in SaveFileSheet(url: file.url) }
+        .vsSheet(item: $playing) { file in PhoneDubPlayback(url: file.url) }
         .onChange(of: model.phone.voices) { _, voices in if !voices.contains(where: { $0.id.uuidString == voice }) { voice = "" } }
         .refreshable { await model.phone.refresh() }
         .onDisappear { creating?.cancel() }

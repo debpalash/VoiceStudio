@@ -444,7 +444,7 @@ iOS / iPadOS 17+ · 미리보기 · 모델 다운로드 후 기기에서 오프�
 
 IPA를 내려받고 서명 및 사이드로드 안내를 따르세요.
 
-[다운로드](https://github.com/debpalash/VoiceStudio/releases/latest) · [가이드](../../docs/mobile.md#install)
+[App Store](https://apps.apple.com/app/id6825961700) · [다운로드](https://github.com/debpalash/VoiceStudio/releases/latest) · [가이드](../../docs/mobile.md#install)
 
 </blockquote>
 

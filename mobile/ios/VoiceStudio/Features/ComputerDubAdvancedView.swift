@@ -64,7 +64,7 @@ struct ComputerDubAdvancedView: View {
         }
         .onChange(of: model.connection.active?.id) { _,_ in work?.cancel(); dismiss() }
         .onDisappear { leaving = true; if let work { work.cancel() } else { try? FileManager.default.removeItem(at: workspace) } }
-        .sheet(item: $shared) { ShareSheet(items: [$0.url]) }
+        .vsSheet(item: $shared) { ShareSheet(items: [$0.url]) }
         .alert(model.t("mobile.dub.translation_online_title"),isPresented: Binding(get: { pendingTranslation != nil },set: { if !$0 { pendingTranslation = nil } })) {
             Button(model.t("mobile.dub.translation_allow")) { if let provider = pendingTranslation { pendingTranslation = nil; render(provider,confirmed: true) } }
             Button(model.t("mobile.dub.translation_decline"),role: .cancel) { pendingTranslation = nil }

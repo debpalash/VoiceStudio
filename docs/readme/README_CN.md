@@ -444,7 +444,7 @@ iOS / iPadOS 17+ · 预览版 · 下载模型后可在设备上离线运行。
 
 下载 IPA，并按照指南完成签名和侧载。
 
-[下载](https://github.com/debpalash/VoiceStudio/releases/latest) · [指南](../../docs/mobile.md#install)
+[App Store](https://apps.apple.com/app/id6825961700) · [下载](https://github.com/debpalash/VoiceStudio/releases/latest) · [指南](../../docs/mobile.md#install)
 
 </blockquote>
 

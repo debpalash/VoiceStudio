@@ -465,7 +465,11 @@ it('still opens a report when the updater state is unavailable', async () => {
 });
 
 it('includes privacy-safe route history and pre-report backend reachability', async () => {
-  recordBackendContact(Date.now() - 5_000);
+  // The age is rounded to whole seconds; a frozen clock keeps a slow runner
+  // from turning "5 s" into "6 s" before the report is written.
+  const now = Date.now();
+  vi.spyOn(Date, 'now').mockReturnValue(now);
+  recordBackendContact(now - 5_000);
   addBreadcrumb('view:clone');
   addBreadcrumb('generate:start (clone)');
   mock.api.mockResolvedValue({});
