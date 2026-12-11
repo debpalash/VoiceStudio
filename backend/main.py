@@ -1027,6 +1027,7 @@ async def _auto_enable_sharing(app: FastAPI) -> None:
             )
             if result.get("ok"):
                 logger.info("Auto-enabled Tailscale serve: %s", result.get("url"))
+                _tailscale.sync_mcp_tailnet_host(app, result.get("url", ""))
             else:
                 logger.warning(
                     "Auto-enable Tailscale serve skipped/failed: %s",
@@ -1034,6 +1035,12 @@ async def _auto_enable_sharing(app: FastAPI) -> None:
                 )
         except Exception:
             logger.exception("Auto-enable Tailscale serve failed (non-fatal).")
+    elif _tailscale.mcp_over_tailscale_enabled():
+        # Serve persists across restarts (`--bg`): re-admit a share left on.
+        try:
+            await asyncio.to_thread(_tailscale.sync_mcp_tailnet_host, app)
+        except Exception:
+            logger.exception("MCP over Tailscale host sync failed (non-fatal).")
 
 
 async def _deferred_startup(app: FastAPI) -> None:

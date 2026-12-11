@@ -205,6 +205,13 @@ Keep this on a trusted LAN or behind TLS (Tailscale Serve, a reverse proxy
 with HTTPS) — the MCP transport has no additional authentication by default,
 so don't expose it on the open internet.
 
+**Tailscale Serve:** sharing through Tailscale Serve (Settings → Network)
+reaches `/mcp` with this machine's MagicDNS name as the Host, which the guard
+rejects with 421 Invalid Host. Set `OMNIVOICE_MCP_OVER_TAILSCALE=1` to admit
+that name while VoiceStudio's Serve share is on; it is removed when you stop
+the share. It is off by default. Pair it with `OMNIVOICE_MCP_REQUIRE_API_KEY=1`
+(below) so tailnet callers also need the API key.
+
 ### stdio (clients that only speak stdio)
 
 Use the bundled shim — it proxies stdio ↔ the mounted HTTP endpoint. Drop
