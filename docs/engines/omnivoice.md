@@ -28,9 +28,11 @@ quantized native binary with a much smaller memory footprint.
   until the compute budget kills it. The UI warns before you wait; nothing
   hard-blocks, since short inputs can still fit. A CUDA or ROCm card below the
   floor is also budgeted as the CPU-class hardware it performs like — the longer
-  `OMNIVOICE_CPU_GENERATE_TIMEOUT_S` (600 s), not the accelerated 300 s
-  ([#1804](https://github.com/debpalash/VoiceStudio/issues/1804)). Apple Silicon
-  is excluded: unified memory has no dedicated pool to compare against.
+  `OMNIVOICE_CPU_GENERATE_TIMEOUT_S` (600 s, growing with the text), not the
+  accelerated 300 s ([#1804](https://github.com/debpalash/VoiceStudio/issues/1804)).
+  An 8 GB Apple Silicon Mac gets the same budget without the warning: the
+  model runs there, but under memory pressure it renders several times slower
+  than real time ([#4734](https://github.com/debpalash/VoiceStudio/issues/4734)).
 - No extra install — the model ships with the app and downloads its weights
   on first use (see [downloading-models.md](../downloading-models.md)).
 

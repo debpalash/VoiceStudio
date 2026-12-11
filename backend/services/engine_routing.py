@@ -138,6 +138,31 @@ def under_provisioned_vram(
     return 0 < available_vram_gb < float(min_vram_gb)
 
 
+def unified_memory_short(
+    caps: HostCaps,
+    min_vram_gb: float = 0.0,
+    *,
+    family: str | None = None,
+    vram_gb: float | None = None,
+) -> bool:
+    """Is this an Apple MPS host whose unified memory share is below the floor?
+
+    For the compute BUDGET only, never the caveat (see ``under_provisioned_vram``
+    for why an 8 GB Mac must not be told its GPU is too small). On MPS
+    ``HostCaps.vram_gb`` is system RAM / 2, so the OmniVoice 6 GB floor marks
+    8 GB Macs: the engine runs there, but under memory pressure it renders
+    several times slower than real time (#4734: 1:43 of audio took 496 s on an
+    8 GB M1), which the accelerated budget abandons mid-chapter.
+    """
+    if not min_vram_gb or min_vram_gb <= 0:
+        return False
+    if (family or getattr(caps, "family", None)) != "mps":
+        return False
+    raw_vram_gb = getattr(caps, "vram_gb", 0.0) if vram_gb is None else vram_gb
+    available_gb = float(raw_vram_gb or 0.0)
+    return 0 < available_gb < float(min_vram_gb)
+
+
 def low_vram_caveat(
     caps: HostCaps,
     min_vram_gb: float = 0.0,
