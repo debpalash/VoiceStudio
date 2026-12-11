@@ -102,8 +102,10 @@ jobs:
       # falling back to CPU — the installers' AMD/Intel GPU path on x64, and
       # the Honeykrisp GPU on Asahi (aarch64). The module is loaded at runtime
       # (GGML_BACKEND_DL), so a host without a Vulkan driver still starts on CPU.
+      # aarch64 only: x64 builds on Jammy, which has no glslc package, and
+      # takes glslc, headers and loader from the LunarG SDK below instead.
       - name: Vulkan dev deps (Linux GPU backend)
-        if: startsWith(matrix.platform, 'linux-')
+        if: matrix.platform == 'linux-aarch64'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -121,7 +123,7 @@ jobs:
       # the build script detects it through VULKAN_SDK. Jammy's own Vulkan
       # packages predate the pinned ggml, so x64 Linux uses the SDK too. Desktop releases require the Vulkan
       # module so AMD/Intel users do not silently receive a CPU-only runtime.
-      - name: Vulkan SDK (Windows GPU backend)
+      - name: Vulkan SDK (Windows and Linux x64 GPU backend)
         id: vulkan_sdk_1
         if: matrix.platform == 'windows-x86_64' || matrix.platform == 'linux-x86_64'
         # Transient download failures retry below; only the final attempt fails the build.

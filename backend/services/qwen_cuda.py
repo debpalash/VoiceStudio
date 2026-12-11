@@ -36,15 +36,18 @@ _config_cache: dict = {}
 def _checkpoint_config() -> dict:
     """The configured checkpoint's ``config.json``; ``{}`` when unset or unreadable.
 
-    Cached per path and modification time: capability reads happen on every
-    catalogue request and must stay a stat, not a parse.
+    Cached per path and file identity: capability reads happen on every
+    catalogue request and must stay a stat, not a parse. The size and inode are
+    part of the key because a rewrite within one filesystem timestamp tick
+    keeps the same modification time.
     """
     path = os.environ.get("VOICESTUDIO_QWEN_CUDA_MODEL")
     if not path:
         return {}
     config = Path(path) / "config.json"
     try:
-        key = (str(config), config.stat().st_mtime_ns)
+        st = config.stat()
+        key = (str(config), st.st_mtime_ns, st.st_size, st.st_ino)
     except OSError:
         return {}
     if _config_cache.get("key") != key:

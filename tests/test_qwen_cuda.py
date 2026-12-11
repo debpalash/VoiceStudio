@@ -248,3 +248,18 @@ def test_custom_voice_direction_is_not_refused_as_voice_design(tmp_path, monkeyp
 
     _checkpoint(tmp_path, monkeypatch, tts_model_type="base")
     assert "can't design" in generation._conditioning_refusal(QwenCUDABackend, instruct="Cheerful.")
+
+
+def test_qwen_cuda_rereads_a_config_rewritten_within_one_timestamp_tick(tmp_path, monkeypatch):
+    """A rewrite that keeps the old modification time must not serve stale capabilities."""
+    import os
+
+    from services.qwen_cuda import checkpoint_variant
+
+    folder = _checkpoint(tmp_path, monkeypatch, tts_model_type="base")
+    config = folder / "config.json"
+    mtime = config.stat().st_mtime_ns
+    assert checkpoint_variant() == "base"
+    _checkpoint(tmp_path, monkeypatch, tts_model_type="voice_design")
+    os.utime(config, ns=(mtime, mtime))
+    assert checkpoint_variant() == "voice_design"
