@@ -45,8 +45,8 @@ engine id, from declared metadata only (nothing is probed or loaded):
 | `emotion` | `graded`, `direction` or `none` |
 | `inline_tags` | The tag dialect: `pause`, accepted span tags (`markup`), `reactions`, `semantics`, and `unknown: "spoken"` |
 | `platforms` | Compute families it can use (`cuda`, `rocm`, `mps`, `vulkan`, `cpu`, …) |
-| `min_vram_gb` | Comfortable dedicated VRAM; a guide, never enforced (`null`: no meaningful floor) |
-| `isolation` | `in-process` or `subprocess` (its own environment) |
+| `min_vram_gb` | Comfortable dedicated VRAM; a guide, never enforced (`null`: no estimate available) |
+| `isolation` | `in-process` or `subprocess` (a separate process that may share the same environment) |
 | `docs_url` | The engine's guide |
 
 Whether an engine is installed and usable on this computer is live state:

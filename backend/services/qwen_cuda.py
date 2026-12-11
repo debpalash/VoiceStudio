@@ -14,6 +14,7 @@ from collections import OrderedDict
 from contextlib import closing
 from hashlib import sha256
 from io import BytesIO
+from typing import Any, Callable
 import json
 import os
 from pathlib import Path
@@ -30,33 +31,16 @@ _VARIANT_NAMES = {
     "voice_design": "Qwen3-TTS VoiceDesign",
     "custom_voice": "Qwen3-TTS CustomVoice",
 }
-_config_cache: dict = {}
-
-
 def _checkpoint_config() -> dict:
-    """The configured checkpoint's ``config.json``; ``{}`` when unset or unreadable.
-
-    Cached per path and file identity: capability reads happen on every
-    catalogue request and must stay a stat, not a parse. The size and inode are
-    part of the key because a rewrite within one filesystem timestamp tick
-    keeps the same modification time.
-    """
+    """Read the small local metadata file even when a rewrite preserved its timestamps."""
     path = os.environ.get("VOICESTUDIO_QWEN_CUDA_MODEL")
     if not path:
         return {}
-    config = Path(path) / "config.json"
     try:
-        st = config.stat()
-        key = (str(config), st.st_mtime_ns, st.st_size, st.st_ino)
-    except OSError:
+        value = json.loads((Path(path) / "config.json").read_text(encoding="utf-8"))
+    except (OSError, ValueError):
         return {}
-    if _config_cache.get("key") != key:
-        try:
-            value = json.loads(config.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            value = {}
-        _config_cache.update(key=key, value=value if isinstance(value, dict) else {})
-    return _config_cache["value"]
+    return value if isinstance(value, dict) else {}
 
 
 def checkpoint_variant() -> str | None:
@@ -83,10 +67,10 @@ class _FromCheckpoint:
     constructing an engine.
     """
 
-    def __init__(self, read):
+    def __init__(self, read: Callable[[], Any]) -> None:
         self._read = read
 
-    def __get__(self, instance, owner):
+    def __get__(self, instance: object, owner: type) -> Any:
         return self._read()
 
 
@@ -98,7 +82,9 @@ class QwenCUDABackend(TTSBackend):
     supports_voice_design = _FromCheckpoint(lambda: checkpoint_variant() == "voice_design")
     # VoiceDesign and CustomVoice read ``instruct`` as a written direction.
     instruct_directs_delivery = _FromCheckpoint(
-        lambda: checkpoint_variant() in ("voice_design", "custom_voice"))
+        lambda: checkpoint_variant() == "voice_design" or (
+            checkpoint_variant() == "custom_voice" and _checkpoint_config().get("tts_model_size") != "0b6"
+        ))
     PRESET_VOICES = _FromCheckpoint(checkpoint_speakers)
     DEFAULT_VOICE = _FromCheckpoint(lambda: next(iter(checkpoint_speakers()), None))
     # faster-qwen3-tts has no speed control; [slow]/[fast]/[emphasis] are refused.
@@ -160,7 +146,7 @@ class QwenCUDABackend(TTSBackend):
     def can_stream(self, **kw):
         return kw.get("speed", 1.0) == 1.0 and kw.get("duration") is None
 
-    def _clone_request(self, ref_audio, ref_text):
+    def _clone_request(self, ref_audio: str | Path | None, ref_text: str | None) -> tuple[bytes, tuple[bytes, str]]:
         """Read and key a Base reference before taking the engine."""
         if not ref_audio or not ref_text:
             raise TTSInputError("Qwen3-TTS Base requires a voice reference and transcript.")
@@ -170,7 +156,7 @@ class QwenCUDABackend(TTSBackend):
             raise TTSInputError("The reference audio file is missing or unreadable.") from exc
         return audio, (sha256(audio).digest(), ref_text)
 
-    def _clone_stream(self, text, language, audio, key, ref_text):
+    def _clone_stream(self, text: str, language: str, audio: bytes, key: tuple[bytes, str], ref_text: str) -> Any:
         import soundfile as sf
 
         if key not in self._prompts:
@@ -195,6 +181,10 @@ class QwenCUDABackend(TTSBackend):
 
         variant = checkpoint_variant() or "base"
         instruct = (kw.get("instruct") or "").strip() or None
+        if variant != "base" and (ref_audio or ref_text):
+            raise TTSInputError("Cloning a saved reference requires Qwen3-TTS Base.")
+        if variant == "custom_voice" and instruct and not self.instruct_directs_delivery:
+            raise TTSInputError("This CustomVoice checkpoint cannot apply a delivery direction.")
         speaker = None
         if variant == "base":
             audio, key = self._clone_request(ref_audio, ref_text)

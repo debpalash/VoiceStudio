@@ -263,3 +263,26 @@ def test_qwen_cuda_rereads_a_config_rewritten_within_one_timestamp_tick(tmp_path
     _checkpoint(tmp_path, monkeypatch, tts_model_type="voice_design")
     os.utime(config, ns=(mtime, mtime))
     assert checkpoint_variant() == "voice_design"
+
+
+def test_non_cloning_qwen_rejects_saved_reference(tmp_path, monkeypatch):
+    from services.qwen_cuda import QwenCUDABackend, TTSInputError
+
+    for variant in ("voice_design", "custom_voice"):
+        _checkpoint(tmp_path, monkeypatch, tts_model_type=variant)
+        with pytest.raises(TTSInputError, match="Base"):
+            next(QwenCUDABackend().stream_audio("hello", ref_audio="a.wav", ref_text="a", instruct="warm"))
+
+
+def test_small_custom_voice_has_no_direction_even_after_equal_size_rewrite(tmp_path, monkeypatch):
+    import os
+    from services.qwen_cuda import QwenCUDABackend, TTSInputError
+
+    config = _checkpoint(tmp_path, monkeypatch, tts_model_type="custom_voice", tts_model_size="1b7") / "config.json"
+    stamp = config.stat().st_mtime_ns
+    assert QwenCUDABackend.instruct_directs_delivery
+    _checkpoint(tmp_path, monkeypatch, tts_model_type="custom_voice", tts_model_size="0b6")
+    os.utime(config, ns=(stamp, stamp))
+    assert not QwenCUDABackend.instruct_directs_delivery
+    with pytest.raises(TTSInputError, match="direction"):
+        next(QwenCUDABackend().stream_audio("hi", instruct="warm"))

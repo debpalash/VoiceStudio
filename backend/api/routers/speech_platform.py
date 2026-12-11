@@ -66,8 +66,9 @@ class SpeechAuthCapabilities(BaseModel):
 class InlineTagDialect(BaseModel):
     """What an engine does with tags typed into the text (#4693).
 
-    Text reaches the engine verbatim after VoiceStudio's own markup is
-    planned, so a tag that is in neither list is read aloud as words.
+    Span tags and pauses apply to /generate and MCP generate_speech.
+    The OpenAI speech route does not plan these spans. Unknown tags differ
+    from recognized tags whose controls the selected engine refuses.
     """
 
     pause: bool = Field(
@@ -150,18 +151,28 @@ def _static_languages(cls) -> list[str] | None:
 def _tts_engine_capability(bid: str, cls) -> TTSEngineCapability:
     from services import ssml_lite
     from services.expression import expression_caps
-    from services.tts_backend import _engine_docs_url, preset_voices_of, voice_design_support
+    from services.tts_backend import MLXAudioBackend, _engine_docs_url, preset_voices_of, voice_design_support
 
     modes: list[str] = []
-    if getattr(cls, "supports_cloning", True) is True:
+    cloning = getattr(cls, "supports_cloning", True) is True
+    design = voice_design_support(cls) is True
+    presets = bool(preset_voices_of(cls))
+    languages = _static_languages(cls)
+    if cls is MLXAudioBackend:
+        key = cls.curated_key_for(cls.configured_identity())
+        cloning = key in cls.cloning_model_keys
+        design = key == "qwen3-tts"
+        presets = key == "kokoro"
+        languages = list(cls.CURATED_MODEL_LANGUAGES.get(key, ())) or None
+    if cloning:
         modes.append("clone")
-    if voice_design_support(cls) is True:
+    if design:
         modes.append("design")
     if getattr(cls, "instruct_directs_delivery", False) is True:
         modes.append("instruct")
     if getattr(cls, "supports_emotion", False) is True:
         modes.append("emotion")
-    if preset_voices_of(cls):
+    if presets:
         modes.append("preset_voices")
     if getattr(cls, "supports_voice_conversion", False) is True:
         modes.append("voice_conversion")
@@ -182,13 +193,15 @@ def _tts_engine_capability(bid: str, cls) -> TTSEngineCapability:
     name = getattr(cls, "display_name", bid)
     return TTSEngineCapability(
         display_name=name if isinstance(name, str) else bid,
-        languages=_static_languages(cls),
+        languages=languages,
         modes=modes,
         emotion=caps["emotion"],
         inline_tags=InlineTagDialect(markup=markup, reactions=caps["tags"], semantics=semantics),
         platforms=[str(p) for p in getattr(cls, "gpu_compat", ("cpu",))],
         min_vram_gb=floor or None,
-        isolation="subprocess" if getattr(cls, "_is_subprocess_isolated", False) else "in-process",
+        isolation="subprocess" if (
+            getattr(cls, "_is_subprocess_isolated", False) or getattr(cls, "runs_out_of_process", False)
+        ) else "in-process",
         docs_url=_engine_docs_url(bid),
     )
 

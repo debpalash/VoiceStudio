@@ -2538,6 +2538,7 @@ class MossTTSNanoBackend(TTSBackend):
     """
 
     id = "moss-tts-nano"
+    honours_speed = False
     display_name = "MOSS-TTS-Nano (20 langs, CPU realtime, 48 kHz)"
     supports_voice_design = False  # strictly reference-cloning
     # generate() forwards text + prompt_audio_path only (#3654).
@@ -3330,16 +3331,20 @@ class MLXAudioBackend(TTSBackend):
         return self._model_id
 
     def _curated_key(self) -> Optional[str]:
+        return self.curated_key_for(self._model_id)
+
+    @classmethod
+    def curated_key_for(cls, model_id: str) -> Optional[str]:
         key = next(
-            (key for key, repo in self.CURATED_MODELS.items() if repo == self._model_id), None
+            (key for key, repo in cls.CURATED_MODELS.items() if repo == model_id), None
         )
-        if key or not self._model_id or not os.path.isabs(self._model_id):
+        if key or not model_id or not os.path.isabs(model_id):
             return key
         import json
         from pathlib import Path
 
         try:
-            config = json.loads((Path(self._model_id) / "config.json").read_text(encoding="utf-8"))
+            config = json.loads((Path(model_id) / "config.json").read_text(encoding="utf-8"))
         except (OSError, ValueError):
             return None
         if isinstance(config, dict) and config.get("model_type") == "kokoro":
