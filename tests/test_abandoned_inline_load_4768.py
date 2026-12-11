@@ -190,17 +190,41 @@ def test_the_preload_probe_checks_the_revision_and_cache_the_loader_uses(mm, mon
 
 
 def test_a_later_job_on_the_same_worker_is_not_blamed(mm, monkeypatch):
-    """Ownership is per job: a token that is not the owner's marks nothing."""
+    """Ownership is per job: job A's late verdict must not brand job B's load
+    when both ran on the same (reused) worker thread."""
     loader, entered, release = _parked_loader()
     _isolate(mm, monkeypatch, loader, load_timeout=30.0)
-    holder = threading.Thread(
-        target=lambda: _run(mm.get_model), name=f"{mm._GPU_POOL_THREAD_PREFIX}8",
-    )
-    try:
-        holder.start()
-        assert entered.wait(10)
-        assert mm._mark_load_abandoned_if_owner(object()) is False
+    pool = ThreadPoolExecutor(max_workers=1, thread_name_prefix=mm._GPU_POOL_THREAD_PREFIX)
+    seen: dict = {}
+
+    def _job_a():
+        seen["a"] = (threading.get_ident(), mm._guarded_job_tls.token)
+
+    def _job_b():
+        seen["b"] = (threading.get_ident(), mm._guarded_job_tls.token)
+        return asyncio.run(mm.get_model())
+
+    async def _drive():
+        await mm.run_on_gpu_pool_guarded(_job_a, what="A", timeout=30, executor=pool)
+        b = asyncio.ensure_future(
+            mm.run_on_gpu_pool_guarded(_job_b, what="B", timeout=30, executor=pool)
+        )
+        while not entered.is_set():
+            await asyncio.sleep(0.01)
+        assert seen["a"][0] == seen["b"][0], "both jobs must share the worker"
+        # A's delayed verdict arrives while B owns the load.
+        assert mm._mark_load_abandoned_if_owner(seen["a"][1]) is False
         assert not mm._load_abandoned.is_set()
+        # Positive control: B's own token does own it.
+        assert mm._mark_load_abandoned_if_owner(seen["b"][1]) is True
+        release.set()
+        try:
+            await b
+        except BaseException:  # noqa: BLE001 — only the ownership verdicts matter
+            pass
+
+    try:
+        asyncio.run(_drive())
     finally:
         release.set()
-        holder.join(timeout=30)
+        pool.shutdown(wait=True, cancel_futures=True)
