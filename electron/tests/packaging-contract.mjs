@@ -238,6 +238,12 @@ if (DISTRIBUTION_TARGET === 'mac-app-store') {
 } else {
   assert.deepEqual(config.mac.target, ['dmg', 'zip'], 'Direct macOS artifacts stay unchanged');
 }
+if (process.platform === 'win32')
+  assert.equal(
+    process.env.ELECTRON_BUILDER_7Z_FILTER?.toUpperCase(),
+    'BCJ',
+    'NSIS payloads use a filter the Nsis7z extractor can decode (#4700)',
+  );
 const project = readFileSync(resolve(root, '../pyproject.toml'), 'utf8');
 const readme = project.match(/^readme\s*=\s*"([^"]+)"/m)?.[1];
 assert(readme, 'Python project declares a README');

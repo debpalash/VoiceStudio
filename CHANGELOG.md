@@ -34,6 +34,7 @@ metadata and the backend fallback mirror it.
 
 ### Fixed
 
+- The Windows ARM64 installer installs VoiceStudio.exe again instead of finishing with no app to open (#4791) — thanks @Roshan-w!
 - Stories and cloned-voice generation on 8 GB Apple Silicon Macs get a longer, length-scaled time limit, so long renders are no longer cut off at about 6 minutes (#4802)
 - The Android app ships current androidx fragment and appcompat libraries, clearing Google Play's outdated-SDK warning (#4798)
 - Failed launches name the program Windows refused instead of a bare spawn UNKNOWN, Windows installers are install-tested before release, and the Homebrew cask follows each stable release (#4789) — thanks @Joynik and @codex22 for the reports!
@@ -108,6 +109,7 @@ metadata and the backend fallback mirror it.
 
 ### Fixed
 
+- The Windows ARM64 installer installs VoiceStudio.exe again instead of finishing with no app to open (#4791) — thanks @Roshan-w!
 - Stories and cloned-voice generation on 8 GB Apple Silicon Macs get a longer, length-scaled time limit, so long renders are no longer cut off at about 6 minutes (#4802)
 - The Android app ships current androidx fragment and appcompat libraries, clearing Google Play's outdated-SDK warning (#4798)
 - Failed launches name the program Windows refused instead of a bare spawn UNKNOWN, Windows installers are install-tested before release, and the Homebrew cask follows each stable release (#4789) — thanks @Joynik and @codex22 for the reports!
