@@ -272,8 +272,10 @@ tts:
 ```
 
 [Hermes](https://hermesagent.com/docs/user-guide/features/tts) checks for
-credentials even with a local URL. The placeholder works with VoiceStudio's
-default local settings. If you set `OMNIVOICE_API_KEY`, use that key instead.
+credentials when it prepares speech, even with a local URL. Keep the
+placeholder for VoiceStudio's default local settings. It keeps Hermes from
+using an OpenAI key from your environment. If you set `OMNIVOICE_API_KEY`
+in VoiceStudio, use that key instead.
 
 Restart Hermes. In the [CLI](https://hermesagent.com/docs/user-guide/features/voice-mode),
 run `/voice tts` to toggle playback. In Hermes Desktop, turn on **Read replies
@@ -286,59 +288,71 @@ assistant message after each turn, including any code and sensitive text in
 that message. It sends the message to your local VoiceStudio instance. Use
 headphones if others are nearby. No MCP connection is required.
 
-Keep VoiceStudio running with OmniVoice installed. Install Node.js 20 or newer
-and make sure `ffplay` is on your PATH. Save this as `speak.mjs` in your
-personal Claude configuration directory (`~/.claude`). Replace the voice ID
-as described [above](#hermes-speak-every-reply).
+Keep VoiceStudio running with OmniVoice installed. Install Python 3 and put
+`ffplay` on your PATH. Save the following as `~/.claude/speak.py` and replace
+the [voice ID](#hermes-speak-every-reply). The script uses only Python's
+standard library. It shares a lock file beside the script across sessions so
+one reply finishes playing before the next starts. The file holds no text
+or audio.
 
-```js
-import { spawnSync } from 'node:child_process';
+```python
+import http.client
+import io
+import json
+import os
+import sqlite3
+import subprocess
+import sys
+import wave
+from contextlib import closing
+from pathlib import Path
 
-let data = '';
-process.stdin.setEncoding('utf8');
-for await (const chunk of process.stdin) data += chunk;
-const text = JSON.parse(data).last_assistant_message?.trim();
-if (!text) process.exit(0);
+text = (json.load(sys.stdin.buffer).get("last_assistant_message") or "").strip()
+if not text:
+    sys.exit(0)
 
-const headers = { 'Content-Type': 'application/json' };
-if (process.env.OMNIVOICE_API_KEY) {
-  headers.Authorization = 'Bearer ' + process.env.OMNIVOICE_API_KEY;
-}
-// The speech API accepts at most 4096 characters per request.
-async function speak(chunk) {
-  const response = await fetch('http://127.0.0.1:3900/v1/audio/speech', {
-    method: 'POST', headers, redirect: 'error', signal: AbortSignal.timeout(1800000),
-    body: JSON.stringify({
-      model: 'omnivoice', voice: '<your VoiceStudio voice id>',
-      input: chunk, response_format: 'wav'
+headers = {"Content-Type": "application/json"}
+if os.environ.get("OMNIVOICE_API_KEY"):
+    headers["Authorization"] = "Bearer " + os.environ["OMNIVOICE_API_KEY"]
+
+def speak(chunk):
+    body = json.dumps({
+        "model": "omnivoice", "voice": "<your VoiceStudio voice id>",
+        "input": chunk, "response_format": "wav"
     })
-  });
-  if (!response.ok) throw new Error('VoiceStudio HTTP ' + response.status);
-  const player = spawnSync('ffplay', ['-nodisp', '-autoexit', '-loglevel', 'error', '-i', 'pipe:0'],
-    { input: Buffer.from(await response.arrayBuffer()) });
-  if (player.error || player.status !== 0) throw new Error('Check ffplay and audio output');
-}
+    # Allow for model loading, queueing and synthesis. Never follow redirects.
+    with closing(http.client.HTTPConnection("127.0.0.1", 3900, timeout=7200)) as client:
+        client.request("POST", "/v1/audio/speech", body, headers)
+        response = client.getresponse()
+        if response.status != 200:
+            raise RuntimeError(f"VoiceStudio HTTP {response.status}")
+        audio = response.read()
+    with wave.open(io.BytesIO(audio), "rb") as wav:
+        duration = wav.getnframes() / wav.getframerate()
+    subprocess.run(
+        ["ffplay", "-nodisp", "-autoexit", "-loglevel", "error", "-i", "pipe:0"],
+        input=audio, timeout=duration + 30, check=True
+    )
 
-let remaining = text;
-while (remaining) {
-  let end = Math.min(remaining.length, 4096);
-  if (end < remaining.length) {
-    const space = remaining.lastIndexOf(' ', end);
-    if (space > 2048) end = space;
-    if (/[\uD800-\uDBFF]/.test(remaining[end - 1])) end--;
-  }
-  await speak(remaining.slice(0, end));
-  remaining = remaining.slice(end).trimStart();
-}
+# SQLite releases the lock even if the hook process exits unexpectedly.
+with closing(sqlite3.connect(Path(__file__).with_suffix(".lock"), timeout=7200)) as lock:
+    lock.execute("BEGIN IMMEDIATE")
+    while text:
+        end = min(len(text), 4096)
+        if end < len(text):
+            space = text.rfind(" ", 2048, end + 1)
+            if space != -1:
+                end = space
+        speak(text[:end])
+        text = text[end:].lstrip()
 ```
 
-Merge this entry into `~/.claude/settings.json`. Use the absolute path to your
-script, with forward slashes even on Windows (for example,
-`C:/Users/you/.claude/speak.mjs`). Restart Claude Code and check `/hooks`.
-Ask for a one-sentence reply. This synchronous hook waits for playback to
-finish before ending the turn, so consecutive replies in one session do
-not overlap. Allow up to an hour for long replies, including model startup.
-Remove this hook to turn playback off.
+Merge this entry into `~/.claude/settings.json`. Use the absolute path to the
+script. On Windows you can use `py -3` in place of `python3` and forward
+slashes in the path, for example `C:/Users/you/.claude/speak.py`. Restart
+Claude Code, check `/hooks` and ask for a one-sentence reply. The hook runs
+[in the background](https://code.claude.com/docs/en/hooks#run-hooks-in-the-background)
+so you can keep working. Remove the hook to turn playback off.
 
 ```json
 {
@@ -346,8 +360,9 @@ Remove this hook to turn playback off.
     "Stop": [{
       "hooks": [{
         "type": "command",
-        "command": "node \"/absolute/path/to/.claude/speak.mjs\"",
-        "timeout": 3600
+        "command": "python3 -I \"/absolute/path/to/.claude/speak.py\"",
+        "async": true,
+        "timeout": 14400
       }]
     }]
   }
