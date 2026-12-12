@@ -17,6 +17,7 @@ When en.json gains keys, add them to every locale in the same change — that
 is CLAUDE.md's Localization rule, and full parity is enforced below.
 """
 
+from functools import cache
 import json
 import os
 import re
@@ -95,6 +96,13 @@ _ENGINE_AGNOSTIC_KEYS = (
 #: delivery IS the Wayland default, so leaving it English broke that path for
 #: every non-English Linux user (#1610 review).
 _REQUIRED_IN_EVERY_LOCALE = (
+    "settings.language_desc",
+    "dub_workflow.transcribing_audio",
+    "dub_workflow.cleaned_one",
+    "segment.translate_error_title",
+    "exportModal.bg_audio",
+    "setup.system_preflight",
+    "segment.preview_title",
     "common.error",
     "player.pause",
     "player.play",
@@ -201,6 +209,7 @@ _RENDERER_LOCALES = sorted(f[:-5] for f in os.listdir(_RENDERER_DIR) if f.endswi
 _CLDR_PLURAL = re.compile(r"^(.*)_(?:zero|one|two|few|many|other)$")
 
 
+@cache
 def _renderer(name):
     with open(os.path.join(_RENDERER_DIR, f"{name}.json"), encoding="utf-8") as fh:
         return _flatten(json.load(fh, object_pairs_hook=_no_duplicates_hook))
@@ -218,7 +227,7 @@ def _english_key(key, en):
 
 
 def test_renderer_catalog_has_the_locales_the_app_offers():
-    index = os.path.join(os.path.dirname(_RENDERER_DIR), "index.ts")
+    index = os.path.join(os.path.dirname(_RENDERER_DIR), "locale-match.ts")
     with open(index, encoding="utf-8") as fh:
         offered = re.search(r"SUPPORTED_LOCALES = \[(.*?)\] as const", fh.read(), re.S).group(1)
     assert _RENDERER_LOCALES == sorted(re.findall(r"'([^']+)'", offered))

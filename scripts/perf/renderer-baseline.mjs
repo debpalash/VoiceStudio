@@ -43,8 +43,11 @@ const eagerRows = eager.map((file) => {
 });
 const sum = (rows, key) => rows.reduce((total, row) => total + row[key], 0);
 
-const LOCALE = /^(ar|de|es|fr|hi|id|it|ja|ko|nl|pl|pt|ru|sv|th|tr|uk|vi|zh-CN|zh-TW|gl)-/;
-const locales = js.filter((a) => LOCALE.test(a.name));
+const localePrefixes = readdirSync(join(electron, 'src/renderer/src/i18n/locales'))
+  .filter((file) => file.endsWith('.json') && file !== 'en.json')
+  .map((file) => file.slice(0, -5) + '-');
+const isLocaleChunk = ({ name }) => localePrefixes.some((prefix) => name.startsWith(prefix));
+const locales = js.filter(isLocaleChunk);
 
 console.log('### Renderer bundle');
 console.log(`- Referenced by index.html: ${eager.length} files, ${kb(sum(eagerRows, 'raw'))} raw, ${kb(sum(eagerRows, 'gzip'))} gzip`);
@@ -53,7 +56,7 @@ console.log('\nLargest files referenced by index.html:');
 for (const row of eagerRows.sort((a, b) => b.raw - a.raw).slice(0, 8)) {
   console.log(`- ${row.file.replace('assets/', '')}: ${kb(row.raw)} raw, ${kb(row.gzip)} gzip`);
 }
-const lazy = js.filter((a) => !eager.includes(`assets/${a.name}`) && !LOCALE.test(a.name));
+const lazy = js.filter((a) => !eager.includes(`assets/${a.name}`) && !isLocaleChunk(a));
 console.log('\nLargest lazy chunks:');
 for (const a of lazy.sort((x, y) => y.size - x.size).slice(0, 6)) console.log(`- ${a.name}: ${kb(a.size)}`);
 

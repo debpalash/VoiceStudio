@@ -346,7 +346,11 @@
     "followed_by": "Seguido de (opcional)",
     "followed_by_placeholder": "Palabras siguientes, p. ej. pipe, yesterday",
     "context_after": "después de {{words}}",
-    "context_before": "antes de {{words}}"
+    "context_before": "antes de {{words}}",
+    "import_replace_prompt_many": "¿Reemplazar las {{count}} entradas existentes por el archivo importado? Elige No para añadir las entradas importadas junto a ellas.",
+    "import_done_many": "Se importaron {{count}} entradas.",
+    "import_skipped_many": "Se omitieron {{count}} entradas: su transcripción fonética no es compatible.",
+    "entries_count_many": "{{count}} entradas"
   },
   "preferences": {
     "title": "Configuración",
@@ -734,7 +738,8 @@
     "replace_reference_hint": "Al guardar se reemplaza la muestra de referencia de esta voz. La toma fijada y la verificación de voz propia se borran porque el nuevo clip puede ser de otra persona. Deja la transcripción vacía para transcribir el nuevo clip automáticamente.",
     "cannotCloneUseDesign": "Este modelo no puede clonar una voz. Describe una en Diseño de voz o elige un modelo que clone.",
     "savedTab": "Guardadas",
-    "recentsTab": "Recientes"
+    "recentsTab": "Recientes",
+    "characters_many": "{{count}} caracteres"
   },
   "designWorkspace": {
     "title": "Diseñar",
@@ -1045,7 +1050,9 @@
     "accuracy_good": "Buena",
     "accuracy_basic": "Básica",
     "translator_option": "{{name}}: {{tier}}, precisión aprox. del {{value}} %",
-    "accuracy_hint": "Precisión típica; los resultados varían según el idioma."
+    "accuracy_hint": "Precisión típica; los resultados varían según el idioma.",
+    "segment_count_many": "{{count}} segmentos",
+    "glossary_terms_many": "Glosario · {{count}} términos"
   },
   "dub_workflow": {
     "transcribing_audio": "Transcribiendo audio…",
@@ -1067,7 +1074,9 @@
     "dialect_used": "Este motor solo escribe en {{variant}}. Usa un motor de traducción con LLM para aplicar el dialecto elegido.",
     "generating_dub": "Generando doblaje…",
     "stop_failed": "No se pudo detener",
-    "unsupported_translation_language": "NLLB no admite: {{languages}}. Elige otro idioma o motor de traducción."
+    "unsupported_translation_language": "NLLB no admite: {{languages}}. Elige otro idioma o motor de traducción.",
+    "cleaned_many": "Fragmentos {{count}} limpios",
+    "mirror_applied_many": "Se añadieron direcciones a {{count}} líneas"
   },
   "common": {
     "empty": "Aún no hay nada",
@@ -1988,7 +1997,8 @@
     "clearRange": "Borrar entrada y salida (Alt+X)",
     "editKeys": "Teclas de edición: M marca la línea para revisar · Mayús+↑/↓ marca anterior/siguiente · I/O fijan entrada y salida (la reproducción se detiene en la salida) · Alt+X las borra · Ctrl+B divide la línea en el cursor o el cabezal · Ctrl+Z / Ctrl+Mayús+Z deshacer y rehacer",
     "previousLine": "Línea anterior (↑)",
-    "nextLine": "Línea siguiente (↓)"
+    "nextLine": "Línea siguiente (↓)",
+    "autocastDone_many": "Se repartieron {{lines}} líneas entre {{count}} voces"
   },
   "audiobook": {
     "cast": "Reparto",
@@ -2124,7 +2134,10 @@
     "result_connection_unknown": "Conecta tu motor local o tu ordenador remoto para mostrar el audio guardado.",
     "result_legacy": "Este resultado guardado antiguo no tiene información de conexión. Busca su nombre de archivo en esta conexión; podría ser un archivo diferente.",
     "result_check_audio": "Comprobar el audio guardado en esta conexión",
-    "result_recovery_failed": "El audio guardado no está disponible en esta conexión. Vuelve a su conexión original o genéralo de nuevo."
+    "result_recovery_failed": "El audio guardado no está disponible en esta conexión. Vuelve a su conexión original o genéralo de nuevo.",
+    "outline_words_many": "{{count}} palabras",
+    "stats_many": "{{count}} capítulos · {{words}} palabras · {{runtime}} de duración est.",
+    "cast_note_many": "{{names}} aún no tienen voz asignada, así que se leen con la voz principal. Elige voces en Reparto."
   },
   "credentials": {
     "microsoft_key": "Clave del traductor de Microsoft",
@@ -2164,7 +2177,8 @@
     "model_terms": "Condiciones del modelo",
     "model_related_sources": "Fuentes relacionadas:",
     "self_check_attention_one": "{{count}} comprobación falló: consulta las sugerencias de arriba.",
-    "self_check_attention_other": "{{count}} comprobaciones fallaron: consulta las sugerencias de arriba."
+    "self_check_attention_other": "{{count}} comprobaciones fallaron: consulta las sugerencias de arriba.",
+    "self_check_attention_many": "{{count}} comprobaciones fallaron: consulta las sugerencias de arriba."
   },
   "privacy": {
     "translator_online": "El traductor está en línea: {{provider}}",
@@ -2261,7 +2275,8 @@
     "reco_low_disk": "No hay espacio suficiente para el paquete completo: descarga ~{{need}} GB y deja {{headroom}} GB libres después ({{total}} GB en total), pero solo hay {{free}} GB libres. Instala solo los modelos necesarios o libera espacio primero.",
     "pack_low_disk": "No hay espacio suficiente para este paquete: descarga ~{{need}} GB y deja {{headroom}} GB libres después ({{total}} GB en total), pero solo hay {{free}} GB libres. Libera espacio o mueve la carpeta de modelos a una unidad más grande primero.",
     "req_tag": "req",
-    "reco_install_one": "Instalar {{label}}"
+    "reco_install_one": "Instalar {{label}}",
+    "started_downloading_many": "Comenzó a descargar modelos {{count}}"
   },
   "backend": {
     "setup_required": "Instalar entorno local",
@@ -2445,7 +2460,10 @@
     "attest_permission": "Tengo el permiso de la persona que habla",
     "attested_own_voice": "Confirmado: esta es mi voz",
     "attested_permission": "Confirmado: tengo el permiso de la persona que habla",
-    "attest_clear": "Quitar confirmación"
+    "attest_clear": "Quitar confirmación",
+    "synth_clips_many": "{{count}} clips de sintetizador",
+    "projects_count_many": "{{count}} proyectos",
+    "dubbed_segments_many": "{{count}} segmentos doblados"
   },
   "nav": {
     "api_activity": "Actividad de la API",
@@ -2694,7 +2712,8 @@
       "aria": "{{raised}} de {{goal}} meta mensual",
       "met": "🎉 Objetivo cumplido: {{raised}} planteado. ¡Gracias!",
       "social_proof_one": "Únete a {{count}} persona que apoya la IA local",
-      "social_proof_other": "Únete a {{count}} personas que apoyan la IA local"
+      "social_proof_other": "Únete a {{count}} personas que apoyan la IA local",
+      "social_proof_many": "Únete a {{count}} personas que apoyan la IA local"
     }
   },
   "support": {
@@ -2894,13 +2913,15 @@
     "add_term": "Agregar término",
     "hint": "Se inyecta un glosario en cada mensaje de traducción cinematográfica. Las entradas manuales tienen prioridad.",
     "auto_badge": "automático",
-    "close": "Contraer glosario"
+    "close": "Contraer glosario",
+    "auto_added_many": "Se agregaron {{count}} términos automáticos. Revisar y editar antes de traducir.",
+    "count_many": "{{count}} términos"
   },
   "segment": {
     "time": "tiempo",
-    "spkr": "spkr",
+    "spkr": "Voz",
     "text": "Texto",
-    "lang": "Lang",
+    "lang": "Idioma",
     "voice": "Voz",
     "vol": "volumen",
     "vol_title": "Volumen (0–200%)",
@@ -2972,7 +2993,8 @@
     "plan_impossible_title": "Voz estimada ≈{{est}}s frente a {{avail}}s disponibles. Sobran unos {{seconds}}s que ningún ajuste puede compensar; se recortaría el audio. Acorta el texto antes de generar.",
     "plan_tight": "Ajuste justo",
     "plan_tight_title": "Voz estimada ≈{{est}}s frente a {{avail}}s disponibles. El ajuste inteligente puede compensarlo acelerando la voz de forma audible o ralentizando el vídeo. Acorta el texto para mejorar el resultado.",
-    "replace_toggle": "Buscar y reemplazar"
+    "replace_toggle": "Buscar y reemplazar",
+    "replace_done_many": "Se reemplazaron {{count}} coincidencias"
   },
   "update": {
     "checking": "Buscando actualizaciones…",
@@ -3016,7 +3038,8 @@
     "restart_confirm_one": "Reiniciar detendrá las tareas en curso ({{count}}).",
     "restart_confirm_other": "Reiniciar detendrá las tareas en curso ({{count}}).",
     "restart_confirm_unknown": "Reiniciar puede detener trabajo que aún está en curso.",
-    "restart_anyway": "Reiniciar de todos modos"
+    "restart_anyway": "Reiniciar de todos modos",
+    "restart_confirm_many": "Reiniciar detendrá las tareas en curso ({{count}})."
   },
   "openapi": {
     "title": "API de VoiceStudio",
@@ -4246,7 +4269,8 @@
       "get": "Obtener",
       "downloads_one": "{{feature}} requiere {{count}} descarga · {{size}}",
       "downloads_other": "{{feature}} requiere {{count}} descargas · {{size}}",
-      "download_one": "{{name}} · descarga de {{size}}"
+      "download_one": "{{name}} · descarga de {{size}}",
+      "downloads_many": "{{feature}} requiere {{count}} descargas · {{size}}"
     },
     "consent": {
       "phone_note": "Tu elección sobre estadísticas se guarda en este teléfono. Los informes de diagnóstico automático requieren un consentimiento independiente."
@@ -4736,7 +4760,9 @@
       "done": "Hecho",
       "failed": "Error",
       "cancelled": "Cancelado"
-    }
+    },
+    "waiting_many": "En espera: {{count}}",
+    "added_many": "Añadido a la cola. En espera: {{count}}"
   },
   "diagnostics": {
     "title": "Informes automáticos de errores",

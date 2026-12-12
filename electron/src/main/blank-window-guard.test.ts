@@ -17,6 +17,10 @@ describe('blank window fallback', () => {
     expect(fallbackLocale('pt-BR')).toBe('pt');
     expect(fallbackLocale('zh-Hant-TW')).toBe('zh-TW');
     expect(fallbackLocale('zh_Hans_CN')).toBe('zh-CN');
+    expect(fallbackLocale('zh-Hans-HK')).toBe('zh-CN');
+    expect(fallbackLocale('no-NO')).toBe('nb');
+    expect(fallbackLocale('tl-PH')).toBe('fil');
+    expect(fallbackLocale('iw-IL')).toBe('he');
     expect(fallbackLocale('unknown')).toBe('en');
   });
 
@@ -26,6 +30,7 @@ describe('blank window fallback', () => {
     const html = decodeURIComponent(url.slice(url.indexOf(',') + 1));
     expect(html).toContain('Etwas ist schief gelaufen');
     expect(html).toContain('Versuchen Sie es erneut');
+    expect(html).toContain('dir="auto"');
     expect(html).not.toContain(target);
     expect(html).toContain(BLANK_CACHE_REPAIR_URL);
   });
@@ -33,7 +38,9 @@ describe('blank window fallback', () => {
   it('stays aligned with every renderer locale catalogue', () => {
     const directory = join(process.cwd(), 'src/renderer/src/i18n/locales');
     const locales = readdirSync(directory).filter((file) => file.endsWith('.json'));
-    expect(locales).toHaveLength(22);
+    expect(
+      new Set(locales.map((file) => new Intl.Locale(file.slice(0, -5)).language)).size,
+    ).toBeGreaterThanOrEqual(50);
     for (const file of locales) {
       const locale = file.slice(0, -5);
       const catalogue = JSON.parse(readFileSync(join(directory, file), 'utf8')) as {

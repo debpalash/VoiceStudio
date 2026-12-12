@@ -1236,7 +1236,7 @@ it('shows flags on the selected language and country-specific region choices', a
   expect(language.querySelector('svg[data-language-flag="en"]')).toBeInTheDocument();
   fireEvent.click(language);
   const languages = screen.getAllByRole('option');
-  expect(languages).toHaveLength(22);
+  expect(languages).toHaveLength(locales.SUPPORTED_LOCALES.length);
   for (const option of languages)
     expect(option.querySelector('svg[data-language-flag]')).toBeInTheDocument();
   fireEvent.click(language);
@@ -1433,8 +1433,13 @@ it('offers independent diagnostic consent before setup and keeps the choice thro
 
 it('shows a retryable region save failure and clears it on success', async () => {
   backendStatus.runtimeInterrupted = false;
-  const setRuntimeRegion = vi.fn().mockRejectedValueOnce(new Error('disk')).mockResolvedValue('china');
-  bridgeStub.current = { backend: { setRuntimeRegion, getConnection: async () => ({ remote: false }) } };
+  const setRuntimeRegion = vi
+    .fn()
+    .mockRejectedValueOnce(new Error('disk'))
+    .mockResolvedValue('china');
+  bridgeStub.current = {
+    backend: { setRuntimeRegion, getConnection: async () => ({ remote: false }) },
+  };
   renderGate('setup_required');
   const choose = () => {
     fireEvent.click(screen.getByRole('button', { name: i18n.t('firstrun.region_label') }));
@@ -1450,7 +1455,10 @@ it('shows a retryable region save failure and clears it on success', async () =>
 
 it('reports a language load failure and clears it on a successful choice', async () => {
   backendStatus.runtimeInterrupted = false;
-  const change = vi.spyOn(locales, 'setAppLanguage').mockResolvedValueOnce(false).mockResolvedValue(true);
+  const change = vi
+    .spyOn(locales, 'setAppLanguage')
+    .mockResolvedValueOnce(false)
+    .mockResolvedValue(true);
   try {
     renderGate('setup_required');
     const choose = () => {

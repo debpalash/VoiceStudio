@@ -3317,7 +3317,7 @@
     "block": {
       "clientConfig": "客户端配置",
       "streamableHttp": "Streamable HTTP",
-      "stdio": "stdio shim",
+      "stdio": "stdio 适配器",
       "baseUrl": "基础 URL",
       "speechCurl": "文本转语音（curl）",
       "transcriptionCurl": "转写（curl）",

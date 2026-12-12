@@ -7,7 +7,7 @@ const failures = [];
 const english = JSON.parse(await readFile(new URL('en.json', directory), 'utf8'));
 const placeholders = (text) =>
   [...text.matchAll(/{{\s*([^}]+?)\s*}}/g)].map((match) => match[1]).sort();
-const protectedNames = [
+const protectedLiterals = [
   'VoiceStudio',
   'Hugging Face',
   'OmniVoice',
@@ -16,6 +16,15 @@ const protectedNames = [
   'Codex',
   'Claude Code',
   'OpenCode',
+  'brew install ffmpeg',
+  'sudo apt install ffmpeg',
+  'winget install ffmpeg',
+  'winget install Gyan.FFmpeg',
+  'FFMPEG_PATH',
+  'n8n',
+  'http://',
+  'https://',
+  'socks5://',
 ];
 function inspect(value, path, source) {
   if (typeof value === 'string') {
@@ -38,8 +47,16 @@ function inspect(value, path, source) {
       if (!loneSentenceQuestion) failures.push(path);
     }
     if (typeof source === 'string') {
-      for (const name of protectedNames) {
+      for (const name of protectedLiterals) {
         if (source.includes(name) && !value.includes(name)) failures.push(path);
+      }
+      // These are literal commands or code spans that people can copy from the UI.
+      // Narrator names in [voice:...] and sample dictionary words can be localized.
+      const commands = source.match(
+        /<1>.*?<\/1>|\[(?:\/?[a-z-]+|pause [\d.]+s|(?:pause|speed):[\d.]+)\]/g,
+      );
+      for (const command of commands ?? []) {
+        if (!value.includes(command)) failures.push(path);
       }
       // A localized zero plural may say "none" without printing the count.
       const tokens = (text) =>

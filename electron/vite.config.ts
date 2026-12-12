@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
+import { blankWindowLocales } from './scripts/blank-window-locales';
 
 export default defineConfig({
   // `vp fmt` / `vp check` read Oxfmt settings from here, not from .oxfmtrc.json
@@ -20,6 +21,7 @@ export default defineConfig({
     __DISTRIBUTION_TARGET__: JSON.stringify('direct'),
     __MAS_APP_GROUP__: JSON.stringify(''),
     __WEB_DEPLOYMENT__: false,
+    __BLANK_WINDOW_LOCALES__: blankWindowLocales(import.meta.dirname),
   },
   resolve: {
     alias: {

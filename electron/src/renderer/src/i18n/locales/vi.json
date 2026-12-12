@@ -2896,9 +2896,9 @@
   },
   "segment": {
     "time": "thời gian",
-    "spkr": "Spkr",
+    "spkr": "Người nói",
     "text": "văn bản",
-    "lang": "Lang",
+    "lang": "Ngôn ngữ",
     "voice": "Giọng nói",
     "vol": "tập",
     "vol_title": "Âm lượng (0–200%)",

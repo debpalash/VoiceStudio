@@ -3321,7 +3321,7 @@
     "block": {
       "clientConfig": "클라이언트 구성",
       "streamableHttp": "Streamable HTTP",
-      "stdio": "stdio shim",
+      "stdio": "stdio 어댑터",
       "baseUrl": "기본 URL",
       "speechCurl": "텍스트 음성 변환 (curl)",
       "transcriptionCurl": "전사 (curl)",
