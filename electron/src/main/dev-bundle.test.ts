@@ -473,6 +473,9 @@ describe.skipIf(process.platform !== "darwin")(
     // vi.waitFor's 1 s default is shorter than one such step on a loaded Intel
     // runner (v0.6.1 Mac App Store build); a hung process still fails within it.
     const CHILD_STEP = { timeout: 10_000, interval: 20 };
+    // The paused child waits for the gate while the test runs two CHILD_STEP
+    // waits and a pause before opening it, so its deadline covers all three.
+    const GATE_DEADLINE_MS = 3 * CHILD_STEP.timeout;
 
     it("serializes different-key preparation and protects the gap before Electron starts", async () => {
       const { root, options } = fixture();
@@ -497,7 +500,7 @@ describe.skipIf(process.platform !== "darwin")(
             if(command !== ${JSON.stringify(MAC_TOOLS.cp)}) return;
             process.send({phase:'preparing'});
             if(${paused}) {
-              const deadline = Date.now() + 10000;
+              const deadline = Date.now() + ${GATE_DEADLINE_MS};
               while(!existsSync(${JSON.stringify(gate)})) {
                 if(Date.now() > deadline) throw Error('gate timeout');
                 Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 10);
