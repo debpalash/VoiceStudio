@@ -8,6 +8,13 @@ metadata and the backend fallback mirror it.
 
 ## [Unreleased]
 
+**Highlights**
+
+- Generation no longer stalls behind a timed-out job, and 8 GB Macs get the time long Stories renders need
+- TTS after a low-VRAM offload, Windows ROCm 7 transcription and audio.cpp engines in Docker no longer crash or hang
+- Pronunciation entries can match neighboring words, Tagalog joins the dubbing languages, and MCP can require the API key
+- In-app microphone recordings sound as recorded instead of muffled
+
 ### Changed
 
 - Store listings use one name, "VoiceStudio: Voice & Dub", on Google Play, F-Droid, the Snap Store and in the store metadata; the installed app is still called VoiceStudio (#4801)
