@@ -1,12 +1,12 @@
 {
   "chunks": 391,
   "js_chunks": 381,
-  "js_raw": 29558788,
-  "js_gzip": 8736571,
+  "js_raw": 29571868,
+  "js_gzip": 8740900,
   "css_raw": 672283,
   "css_gzip": 106223,
   "eager_files": 93,
   "eager_raw": 2585829,
-  "eager_gzip": 838054,
-  "largest_eager_gzip": 275626
+  "eager_gzip": 838053,
+  "largest_eager_gzip": 275624
 }

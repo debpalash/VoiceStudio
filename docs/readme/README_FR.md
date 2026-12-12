@@ -501,6 +501,7 @@ Vous effectuez une mise à niveau à partir de la version 0.5.3 ou antérieure (
 | Besoin | Commencez ici |
 |---|---|
 | Aide à la configuration | [Dépannage](../../docs/install/troubleshooting.md) · [Téléchargements de modèles](../../docs/downloading-models.md) |
+| Interface | [Changer la langue de l’interface](../../docs/electron-language-picker.md#change-the-interface-language) · 50 langues |
 | Guides | [Doublage avec plusieurs locuteurs](../../docs/dubbing/multi-speaker-guide.md) · [Voix expressive](../../docs/expressive-speech.md) · [Exporter les doublages](../../docs/dubbing/export.md) |
 | Modèles & qualité | [Guides du moteur](../../docs/engines/README.md) · [whisper.cpp ASR](../../docs/engines/whisper-cpp.md) · [Benchmarks](../../docs/benchmarks.md) |
 | Intégrations | [CLI](../../docs/install/script.md#terminal-command) · [API locale](../../docs/speech-platform.md) · [MCP](../../docs/mcp.md) · [Exemples](../../examples/README.md) |

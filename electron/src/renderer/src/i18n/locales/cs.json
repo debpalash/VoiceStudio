@@ -20,7 +20,7 @@
     "unsupported": "Emoce nejsou dostupné u {{engine}}. IndexTTS2 nabízí stupňovitou emoci; CosyVoice 3 a VoxCPM2 mají psaný směr.",
     "tags_hint": "Pro momenty v řádku přidejte do skriptu reakce jako {{example}} z Insert.",
     "tags_unsupported": "Šedě označené značky by byly přečteny nahlas jako slova pomocí {{engine}}.",
-    "guide": "Expresivní řečový průvodce",
+    "guide": "Průvodce výrazným přednesem",
     "tip": "Tip: vytvořte doručení pomocí Emoce níže a přidejte reakce, jako je smích nebo povzdech, z Insert ve skriptu."
   },
   "cloneQuality": {
@@ -949,7 +949,7 @@
     "reinstalling": "Přeinstalace",
     "inMemory": "V paměti",
     "inMemoryDescription": "Nyní načten do paměti — vyložením se uvolní RAM/VRAM a při dalším použití se znovu načte",
-    "unload": "Vykládka",
+    "unload": "Uvolnit z paměti",
     "unloaded": "Unloaded — uvolněná paměť",
     "unloadFailed": "Nelze vyložit: {{message}}",
     "incomplete": "Neúplné",
@@ -1447,7 +1447,7 @@
     "reset_scope_caches": "Mezipaměť a dočasné soubory",
     "reset_scope_logs": "Protokoly a zprávy o selhání",
     "reset_models_shared": "Sdílená Hugging Face cache — může obsahovat modely jiných AI stažených nástrojů.",
-    "reset_models_shared_warning": "Model cache je standardní Hugging Face cache, sdílená s ostatními AI nástroji na tomto počítači — její odstranění může smazat modely VoiceStudio, které nebyly nikdy staženy. Vše, co VoiceStudio potřebuje, se při dalším použití stáhne znovu.",
+    "reset_models_shared_warning": "Mezipaměť modelů je standardní mezipaměť Hugging Face, kterou sdílejí i další nástroje umělé inteligence v tomto počítači. Jejím odstraněním můžete smazat i modely stažené jinými nástroji, které VoiceStudio nikdy nestáhlo. Při příštím použití si VoiceStudio vše potřebné stáhne znovu.",
     "reset_confirm_title": "Resetovat VoiceStudio?",
     "reset_confirm": "Reset a reload",
     "reset_confirm_restart": "Odstraňte {{size}} a restartujte",
@@ -1718,7 +1718,7 @@
     "terminal_command_add": "Přidat do terminálu",
     "terminal_command_ready": "K dispozici v nových terminálech",
     "terminal_command_added": "Přidáno. Otevřete nové okno terminálu pro použití voicestudio.",
-    "terminal_command_failed": "Zkontrolujte, zda není domovská složka určena pouze pro čtení, a zkuste to znovu.",
+    "terminal_command_failed": "Příkaz voicestudio se nepodařilo přidat do terminálu. Ověřte, že máte právo zapisovat do domovské složky, a zkuste to znovu.",
     "terminal_command_conflict": "{{path}} patří k jiné instalaci, takže VoiceStudio jsem nechal beze změny.",
     "close_to_tray": "Po uzavření pokračujte v běhu v zásobníku",
     "close_to_tray_desc": "Zavření okna skryje VoiceStudio do zásobníku místo ukončení, takže spuštěné úlohy pokračují. Znovu jej otevřete z ikony v hlavním panelu a zvolte možnost Ukončit. Na některých Linux desktopech ikona v liště potřebuje podporu AppIndicatoru; opětovné otevření VoiceStudio také znovu otevře okno.",
@@ -1933,7 +1933,7 @@
     "compact_save_failed": "Nastavení se nepodařilo uložit. Zkuste to prosím znovu.",
     "cleanup_title": "Čištění textu",
     "spoken_punctuation": "Interpunkce",
-    "spoken_punctuation_desc": "Chcete-li jej zadat, řekněte „čárka“, „tečka“, „otazník“, „nový řádek“."
+    "spoken_punctuation_desc": "Řekněte „comma“, „period“, „question mark“ nebo „new line“ pro vložení příslušného znaménka nebo zalomení řádku. Příkazy fungují pouze v angličtině."
   },
   "tools": {
     "title": "Nástroje",
@@ -2232,7 +2232,7 @@
     "tab_book": "Kniha",
     "subtitle": "Napište nebo importujte svůj příběh, obsaďte každý hlas a exportujte vyleštěnou audioknihu se skutečnými kapitolami.",
     "script": "Skript",
-    "script_placeholder": "Kapitola první\nKdysi dávno… [pause 0.5s] konec.\n\nKapitola druhá\n[voice:narrator] A tak to pokračovalo.",
+    "script_placeholder": "# Kapitola první\nKdysi dávno… [pause 0.5s] konec.\n\n# Kapitola druhá\n[voice:narrator] A tak to pokračovalo.",
     "default_voice": "Výchozí hlas",
     "engine_default": "Výchozí nastavení motoru",
     "preview_plan": "Náhled plánu",
@@ -2301,7 +2301,7 @@
     "lex_add": "Přidat slovo",
     "lex_remove": "Odstranit",
     "markup_help": "Značení referenčního čísla",
-    "markup_hint": "Název kapitoly · [voice:NAME] přepnout hlas · [pause 0.5s] · [slow]…[/slow] · [fast]…[/fast] · [emphasis]…[/emphasis] · [spell]…[/spell] · Reakce (VoiceStudio): [laughter] [sigh] [confirmation-en] [question-en] [question-ah] [question-oh] [question-ei] [question-yi] [surprise-ah] [surprise-oh] [surprise-wa] [surprise-yo] [dissatisfaction-hnn]",
+    "markup_hint": "# Název kapitoly · [voice:NAME] změnit hlas · [pause 0.5s] · [slow]…[/slow] · [fast]…[/fast] · [emphasis]…[/emphasis] · [spell]…[/spell] · Reakce (VoiceStudio): [laughter] [sigh] [confirmation-en] [question-en] [question-ah] [question-oh] [question-ei] [question-yi] [surprise-ah] [surprise-oh] [surprise-wa] [surprise-yo] [dissatisfaction-hnn]",
     "language": "Jazyk",
     "expressive": "Vlastní nastavení tvorby audioknihy",
     "reset": "Restart",
@@ -2547,7 +2547,7 @@
     "persona_export_no_audio": "Tento hlas nemá žádný čitelný zvuk, ze kterého by bylo možné vytvořit náhled.",
     "persona_export_failed": "Export se nezdařil.",
     "persona_include_ref": "Zahrnout hlasový klip",
-    "persona_include_ref_hint": "Vypnuto = sdílet pouze náhled s vodoznakem (doporučeno), Vypnuto: Sdílet pouze videoklip s vodoznaky (doporučena).",
+    "persona_include_ref_hint": "Zaškrtnutím zahrnete původní neupravenou referenční nahrávku. Pokud volbu vypnete, budete sdílet pouze ukázku s vodoznakem (doporučeno).",
     "used_title": "Kde byl tento hlas použit",
     "synth_clips_one": "{{count}} vygenerovaný klip",
     "synth_clips_other": "{{count}} vygenerovaných klipů",
@@ -3209,10 +3209,10 @@
   "header": {
     "memory_management": "Správa paměti",
     "no_models": "Žádné modely načteny",
-    "unload": "Vykládka",
+    "unload": "Uvolnit z paměti",
     "word_aligner": "Zarovnání slov (wav2vec2)",
     "flush_caches": "Flush cache",
-    "unload_all_flush": "Vykládání všeho + splachování"
+    "unload_all_flush": "Uvolnit všechny modely z paměti a vymazat mezipaměti"
   },
   "license": {
     "title": "Supertonic-3 — Přijetí licence",
@@ -3462,7 +3462,7 @@
       "elevenlabsAdd": "Otevřete stránku MCP server integrace a zvolte Add Custom MCP Server.",
       "elevenlabsUrl": "Enter název, popis a URL níže.",
       "elevenlabsHeaders": "Přidejte hlavičky níže v části HTTP Hlavičky, pak připojte server k agentovi.",
-      "tinesAdd": "V akci AI Agent zvolte Přidat nástroj > Nástroje pro zuby > MCP > Nové MCP spojení.",
+      "tinesAdd": "V akci AI Agent zvolte Add tool > Tines Tools > MCP > New MCP connection.",
       "tinesUrl": "Enter název serveru a URL níže a ponechte Streamable HTTP transport.",
       "windmillResource": "Vytvořte MCP zdroj s názvem, URL pod ním a záhlaví pod ním.",
       "windmillAgent": "Přidejte zdroj jako nástroj kroku AI Agent (pouze serveryStreamable HTTP).",
@@ -4325,7 +4325,7 @@
     },
     "production": {
       "new": "Nový projekt",
-      "script_hint": "Použijte # Kapitola název pro kapitoly a [voice:Name] na začátku řádku pro přepnutí znaku. Pouze prostý text; ostatní značky jsou čteny nahlas.",
+      "script_hint": "Kapitolu začněte zápisem # Název kapitoly. Pro změnu postavy vložte na začátek řádku [voice:Name]. Používejte pouze prostý text. Ostatní značky se přečtou nahlas.",
       "conversion_hint": "Vyberte zvukový klip o délce až 30 sekund. Při převodu se přepíše a přehraje ve vybraném hlasu. Původní výkon se nezachová.",
       "normalize_text": "Vyčistit text"
     },
@@ -4345,7 +4345,7 @@
       "start": "Spusťte server",
       "copy": "Kopírovat token Bearer",
       "running": "Server běží",
-      "capabilities_hint": "V telefonu se spustí řeč, přepis a překlad, pokud zůstane tato obrazovka otevřená, a to i v případě, že je telefon vypnutý.",
+      "capabilities_hint": "Zpřístupněte jen vybrané nainstalované modely a zvolený hlas. Syntéza řeči, přepis a překlad běží na tomto telefonu pouze po dobu, kdy je tato obrazovka otevřená a aplikace je v popředí.",
       "allow_speech": "Povolit generování řeči",
       "allow_transcription": "Povolit přepis",
       "allow_translation": "Povolit překlad",

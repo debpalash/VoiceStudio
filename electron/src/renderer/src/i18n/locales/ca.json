@@ -421,7 +421,7 @@
     "cause_antivirus": "El vostre antivirus ha bloquejat un dels fitxers del motor",
     "hint_antivirus": "Restaura el fitxer des de la cuarentena de l' antivirus, afegeix la carpeta d' execució de VoiceStudioa les seves exclusions, i torna a provar.",
     "cause_gatekeeper": "macOS posar en quarantena el motor",
-    "hint_gatekeeper": "Netegeu la bandera de quarantena amb xattr - cr en l'aplicació VoiceStudio i la seva carpeta d'execució, i després torneu a obrir l'aplicacions.",
+    "hint_gatekeeper": "Elimina la marca de quarantena amb xattr -cr a l’aplicació VoiceStudio i a la carpeta del seu entorn d’execució. Després torna a obrir l’aplicació.",
     "cause_noexec": "La carpeta del motor no permet executar programes",
     "hint_noexec": "Aquesta unitat està muntada amb noexec. Escolliu una carpeta en una altra unitat, o remunteu aquesta sense noexec, i torneu- ho a provar.",
     "cause_download": "La baixada s' ha aturat abans de finalitzar la configuració",
@@ -942,7 +942,7 @@
     "reinstalling": "S' està reinstal· lant",
     "inMemory": "En memòria",
     "inMemoryDescription": "Carregat a la memòria ara — descarregar allibera RAM/VRAM i es recarrega en el següent ús",
-    "unload": "Descarrega",
+    "unload": "Allibera de la memòria",
     "unloaded": "Descarregat - memòria alliberada",
     "unloadFailed": "No s' ha pogut descarregar: {{message}}",
     "incomplete": "Incomplet",
@@ -1922,7 +1922,7 @@
     "compact_save_failed": "No s' ha pogut desar aquest arranjament. Torneu- ho a provar.",
     "cleanup_title": "Neteja de text",
     "spoken_punctuation": "Puntuació parlada",
-    "spoken_punctuation_desc": "Digueu \"comma\", \"point\", \"question mark\", \"new line\" per a escriure- ho. Només en anglès."
+    "spoken_punctuation_desc": "Digues «comma», «period», «question mark» o «new line» per inserir el signe o el salt de línia corresponent. Només en anglès."
   },
   "tools": {
     "title": "Eines",
@@ -2183,7 +2183,7 @@
     "setIn": "Estableix en el punt (I)",
     "setOut": "Punt de sortida establert (O)",
     "clearRange": "Neteja dins i fora (Alt+X)",
-    "editKeys": "Tecles d' edició: M marca la línia per a la revisió · Shift+↑/↓ marca anterior/següent · E/S estableix i surt (la reproducció s' atura a la sortida) · Alt+X les neteja · Ctrl+B divideix la línia al cursor o al capçal de reproducció · Ctrl+Z / Ctrl+Shift+Z desfés i refés",
+    "editKeys": "Tecles d’edició: M marca la línia per revisar-la · Shift+↑/↓ marca anterior o següent · I/O fixen l’inici i el final (la reproducció s’atura al final) · Alt+X elimina els dos punts · Ctrl+B divideix la línia al cursor o al capçal de reproducció · Ctrl+Z / Ctrl+Shift+Z desfés i refés",
     "previousLine": "Línia anterior (↑)",
     "nextLine": "Línia següent (↓)",
     "autocastDone_many": "Assignació automàtica de {{lines}} línies a {{count}} veus"
@@ -2220,7 +2220,7 @@
     "tab_book": "Llibre",
     "subtitle": "Escriviu o importeu la vostra història, escolliu cada veu i exporteu un audiollibre polit amb capítols reals.",
     "script": "Escenari",
-    "script_placeholder": "Capítol 1\nEra una vegada... [pause 0.5s] El final.\n\nCapítol dos\n[voice:narrator] I així va continuar.",
+    "script_placeholder": "# Capítol u\nHi havia una vegada… [pause 0.5s] fi.\n\n# Capítol dos\n[voice:narrator] I així va continuar.",
     "default_voice": "Veu predeterminada",
     "engine_default": "Motor per omissió",
     "preview_plan": "Vista prèvia del pla",
@@ -2289,7 +2289,7 @@
     "lex_add": "Afegeix paraula",
     "lex_remove": "Elimina",
     "markup_help": "Referència de marcatge",
-    "markup_hint": "Títol del capítol [voice:NAME] canvia la veu · [pause 0.5s] · [slow]…[/slow] · [fast]…[/fast] · [emphasis]…[/emphasis] · [spell]…[/spell] · Reaccions (VoiceStudio): [laughter] [sigh] [confirmation-en] [question-en] [question-ah] [question-oh] [question-ei] [question-yi] [surprise-ah] [surprise-oh] [surprise-wa] [surprise-yo] [dissatisfaction-hnn]",
+    "markup_hint": "# Títol del capítol · [voice:NAME] canvia de veu · [pause 0.5s] · [slow]…[/slow] · [fast]…[/fast] · [emphasis]…[/emphasis] · [spell]…[/spell] · Reaccions (VoiceStudio): [laughter] [sigh] [confirmation-en] [question-en] [question-ah] [question-oh] [question-ei] [question-yi] [surprise-ah] [surprise-oh] [surprise-wa] [surprise-yo] [dissatisfaction-hnn]",
     "language": "Idioma",
     "expressive": "Substitució dels paràmetres de producció",
     "reset": "Reinicia",
@@ -2530,7 +2530,7 @@
     "persona_export_no_audio": "Aquesta veu no té àudio llegible per a construir una vista prèvia.",
     "persona_export_failed": "Ha fallat l' exportació.",
     "persona_include_ref": "Inclou el clip de veu",
-    "persona_include_ref_hint": "Inclou el clip de referència en brut. Desactivat = només comparteix una vista prèvia amb marca d' aigua (recomanat).",
+    "persona_include_ref_hint": "Si marques aquesta opció, s’inclourà l’enregistrament de referència original sense processar. Desmarca-la per compartir només una mostra amb marca d’aigua (recomanat).",
     "used_title": "On s' ha usat aquesta veu",
     "synth_clips_one": "{{count}} clip generat",
     "synth_clips_other": "{{count}} clips generats",
@@ -3184,10 +3184,10 @@
   "header": {
     "memory_management": "Gestió de la memòria",
     "no_models": "No s' han carregat models",
-    "unload": "Descarrega",
+    "unload": "Allibera de la memòria",
     "word_aligner": "Alineador de paraules (wav2vec2)",
     "flush_caches": "Buida els caussos",
-    "unload_all_flush": "Descarrega- ho tot + buida"
+    "unload_all_flush": "Allibera tots els models de la memòria i buida les memòries cau"
   },
   "license": {
     "title": "Supertonic-3 — Acceptació de la llicència",
@@ -3437,7 +3437,7 @@
       "elevenlabsAdd": "Obreu la pàgina d' integració del servidor MCP i escolliu Afegeix servidor personalitzat MCP.",
       "elevenlabsUrl": "Enter un nom, una descripció i el URL a sota.",
       "elevenlabsHeaders": "Afegiu les capçaleres a sota sota HTTP Capçaleres, llavors adjunteu el servidor a un agent.",
-      "tinesAdd": "En una acció AI Agent, escolliu Afegeix eina > Eines de dents > MCP > Nova MCP connexió.",
+      "tinesAdd": "En una acció AI Agent, tria Add tool > Tines Tools > MCP > New MCP connection.",
       "tinesUrl": "Enter un nom de servidor i el URL a sota, i mantingueu el Streamable HTTP transport.",
       "windmillResource": "Crea un recurs MCP amb un nom, el URL de sota i les capçaleres de sota.",
       "windmillAgent": "Afegeix el recurs com a eina d' un pas d' agent AI (només servidorsStreamable HTTP).",
@@ -4299,7 +4299,7 @@
     },
     "production": {
       "new": "Projecte nou",
-      "script_hint": "Useu # Títol del capítol per als capítols i [voice:Name] al començament d' una línia per canviar de caràcter. Només text pla; la resta de marcatge es llegeix en veu alta.",
+      "script_hint": "Comença cada capítol amb # Títol del capítol i posa [voice:Name] a l’inici d’una línia per canviar de personatge. Fes servir només text pla. La resta de marques es llegiran en veu alta.",
       "conversion_hint": "Seleccioneu un clip d' àudio de fins a 30 segons. La conversió el transcriu i el pronuncia amb la veu seleccionada; no preserva la interpretació original.",
       "normalize_text": "Neteja el text"
     },
@@ -4577,7 +4577,7 @@
     "compute_type_unsupported": "El vostre GPU no pot executar aquesta precisió. Escolliu CPU o un altre dispositiu.",
     "diarization_load_failed": "Ha fallat en carregar el model de parlant. Comproveu el registre del dorsal i torneu- ho a provar.",
     "diarization_model_missing": "El model de l' altaveu no està instal· lat. Instal· leu- lo o repareu- lo i torneu- ho a provar.",
-    "gatekeeper_quarantine": "macOS ha bloquejat l'aplicació. Netegeu la seva bandera de quarantena (xattr - cr), i després torneu-la a obrir.",
+    "gatekeeper_quarantine": "macOS ha bloquejat l’aplicació. Elimina la marca de quarantena (xattr -cr) i torna a obrir-la.",
     "hf_auth_failed": "Hugging Face s'ha denegat l'accés. Afegiu un token vàlid, i accepteu els termes del model si està tancat.",
     "hf_mirror_unreachable": "No s' ha pogut accedir a la rèplica Hugging Face. Comproveu l' arranjament de la rèplica o useu el punt final oficial.",
     "input_too_short": "El text o clip de referència és massa curt per a aquest motor. Afegiu algunes paraules o useu un clip més llarg.",
@@ -4661,7 +4661,7 @@
     "downloading": "S' estan baixant {{quant}}: {{done}} de {{total}} MB",
     "using_installed": "S' està usant el instal· lat {{quant}} fins que es descarregui el quant seleccionat.",
     "env_pinned": "Pintat a {{quant}} per {{env}}.",
-    "runtime_missing": "Falta l' execució omnivoice- tts. Torneu a instal· lar VoiceStudio o construïu- lo amb scripts/build-omnivoice-tts.sh.",
+    "runtime_missing": "Falta l’entorn d’execució d’omnivoice-tts. Torna a instal·lar VoiceStudio o compila’l amb scripts/build-omnivoice-tts.sh.",
     "runtime_placeholder": "El fitxer omnivoice- tts inclosa és un marcador de posició, no un temps d' execució funcionant. Reinstal· leu VoiceStudio.",
     "runtime_integrity": "L' execució omnivoice- tts ha fallat en la suma de comprovació. Torneu a instal· lar VoiceStudio.",
     "runtime_quarantined": "L'execució omnivoice-tts està en quarantena pel sistema operatiu. Permeteu-la o reinstal·leu-la VoiceStudio.",

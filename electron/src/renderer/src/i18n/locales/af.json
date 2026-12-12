@@ -20,7 +20,7 @@
     "unsupported": "Emosie is nie beskikbaar met {{engine}}nie. IndexTTS2 bied gegradeerde emosie aan; CosyVoice 3 en VoxCPM2 neem 'n geskrewe rigting.",
     "tags_hint": "Vir oomblikke binne 'n lyn, voeg reaksies soos {{example}} van Voeg by in die skrip by.",
     "tags_unsupported": "Grys etikette sal as woorde deur {{engine}}voorgelees word.",
-    "guide": "Expressive Voice Guide",
+    "guide": "Gids vir ekspressiewe spraak",
     "tip": "Leidraad: vorm die aflewering met Emosie onder, en voeg by reaksies soos lag of zucht van Voeg by in die skrip."
   },
   "cloneQuality": {
@@ -935,7 +935,7 @@
     "reinstalling": "Herinstalleer tans",
     "inMemory": "In geheue",
     "inMemoryDescription": "Gelaai in geheue nou — ontlaai vry RAM/VRAM en dit herlaai op volgende gebruik",
-    "unload": "Ontlaai",
+    "unload": "Verwyder uit die geheue",
     "unloaded": "Ontlaai — geheue vrygemaak",
     "unloadFailed": "Kon nie ontlaai nie: {{message}}",
     "incomplete": "Onvolledig",
@@ -1911,7 +1911,7 @@
     "compact_save_failed": "Kon nie hierdie instelling stoor nie. Probeer asseblief weer.",
     "cleanup_title": "Teks skoonmaak",
     "spoken_punctuation": "Gesproke punteering",
-    "spoken_punctuation_desc": "Sê \"komma\", \"punt\", \"vraeteken\", \"nuwe lyn\" om dit te tik. Slegs Engels."
+    "spoken_punctuation_desc": "Sê “comma”, “period”, “question mark” of “new line” om die ooreenstemmende leesteken of reëlbreuk in te voeg. Slegs Engels."
   },
   "tools": {
     "title": "Gereedskap",
@@ -1996,7 +1996,7 @@
     "open": "Open \"{{name}}\" en vervang die huidige rofwerk? Stoor jou huidige werk eerste.",
     "save_copy": "Stoor 'n kopie",
     "new": "Nuwe projek",
-    "new_confirm": "Begin 'n nuwe, leë projek? Gestoor projekte bly soos hulle is; ongestoorde veranderinge aan die huidige roeping word verloor.",
+    "new_confirm": "Begin ’n nuwe, leë projek? Gestoorde projekte bly onveranderd. Onbewaarde veranderinge aan die huidige konsep gaan verlore.",
     "delete_hint": "Slegs die gestoor projek word verwyder van die lys. Media lêers en stemme word gehou."
   },
   "sidebar": {
@@ -2208,7 +2208,7 @@
     "tab_book": "Boek",
     "subtitle": "Skryf of invoer jou verhaal, gee elke stem, dan uitvoer 'n gepolijste oudioboek met werklike hoofstukke.",
     "script": "Skrip",
-    "script_placeholder": "Hoofstuk Een\nOnce upon a time... [pause 0.5s] die einde\n\nHoofstuk Twee\n[voice:narrator] En so het dit voortgegaan.",
+    "script_placeholder": "# Hoofstuk een\nEendag… [pause 0.5s] die einde.\n\n# Hoofstuk twee\n[voice:narrator] En so het dit voortgegaan.",
     "default_voice": "Verstekstem",
     "engine_default": "Masjien verstek",
     "preview_plan": "Voorskouplan",
@@ -2277,7 +2277,7 @@
     "lex_add": "Voeg by woord",
     "lex_remove": "Verwyder",
     "markup_help": "Opskrif verwysing",
-    "markup_hint": "# Hoofstuk titel · [voice:NAME] wissel stem · [pause 0.5s] · [slow]…[/slow] · [fast]…[/fast] · [emphasis]…[/emphasis] · [spell]…[/spell] · Reaksies (VoiceStudio): [laughter] [sigh] [confirmation-en] [question-en] [question-ah] [question-oh] [question-ei] [question-yi] [surprise-ah] [surprise-oh] [surprise-wa] [surprise-yo] [dissatisfaction-hnn]",
+    "markup_hint": "# Hoofstuktitel · [voice:NAME] wissel stem · [pause 0.5s] · [slow]…[/slow] · [fast]…[/fast] · [emphasis]…[/emphasis] · [spell]…[/spell] · Reaksies (VoiceStudio): [laughter] [sigh] [confirmation-en] [question-en] [question-ah] [question-oh] [question-ei] [question-yi] [surprise-ah] [surprise-oh] [surprise-wa] [surprise-yo] [dissatisfaction-hnn]",
     "language": "Taal",
     "expressive": "Pas produksie-instellings aan",
     "reset": "Herstel",
@@ -2513,7 +2513,7 @@
     "persona_export_no_audio": "Hierdie stem het geen leesbare oudio om 'n voorskou van te bou nie.",
     "persona_export_failed": "Voer uit gevaal.",
     "persona_include_ref": "Sluit stemklip in",
-    "persona_include_ref_hint": "Sluit die rou verwysing klip in. Af = deel slegs 'n watermerk voorskou (aanbeveel).",
+    "persona_include_ref_hint": "As jy dit merk, word die oorspronklike, onverwerkte verwysingsopname ingesluit. Skakel dit af om net ’n voorskou met ’n watermerk te deel (aanbeveel).",
     "used_title": "Waar hierdie stem gebruik is",
     "synth_clips_one": "{{count}} gegenereerde greep",
     "synth_clips_other": "{{count}} gegenereerde grepe",
@@ -3159,10 +3159,10 @@
   "header": {
     "memory_management": "Geheue bestuur",
     "no_models": "Geen modelle gelaai nie",
-    "unload": "Ontlaai",
+    "unload": "Verwyder uit die geheue",
     "word_aligner": "Woord oplyn (wav2vec2)",
     "flush_caches": "Skoonmaak kasgeheue",
-    "unload_all_flush": "Ontlaai alles + spoel"
+    "unload_all_flush": "Verwyder alle modelle uit die geheue en maak kasgeheues skoon"
   },
   "license": {
     "title": "Supertonic-3 — Lisensie Aanvaarding",
@@ -3412,7 +3412,7 @@
       "elevenlabsAdd": "Open die MCP bediener integrasies bladsy en kies Voeg by Pasmaak MCP Bediener.",
       "elevenlabsUrl": "Enter 'n naam, 'n beskrywing en die URL hieronder.",
       "elevenlabsHeaders": "Voeg die opskrifte hieronder by onder HTTP Opskrifte, en heg dan die bediener aan 'n agent aan.",
-      "tinesAdd": "In 'n AI Agent aksie kies Voeg by nutsprogram > Tines nutsprogramme > MCP > Nuwe MCP verbinding.",
+      "tinesAdd": "Kies Add tool > Tines Tools > MCP > New MCP connection in ’n AI Agent-aksie.",
       "tinesUrl": "Enter 'n bediener naam en die URL onder, en hou die Streamable HTTP vervoer.",
       "windmillResource": "Skep 'n MCP hulpbron met' n naam, die URL onder en die opskrifte onder.",
       "windmillAgent": "Voeg die hulpbron by as 'n hulpmiddel van 'n AI Agent stap (Streamable HTTP bedieners slegs).",
@@ -4273,7 +4273,7 @@
     },
     "production": {
       "new": "Nuwe projek",
-      "script_hint": "Gebruik # Hoofstuk titel vir hoofstukke en [voice:Name] by die begin van 'n lyn na wissel karakter. Eenvoudige teks slegs; ander opskrif is gelees hardop.",
+      "script_hint": "Gebruik # Hoofstuktitel vir hoofstukke en [voice:Name] aan die begin van ’n reël om van karakter te wissel. Gebruik net gewone teks. Ander opmaak word hardop gelees.",
       "conversion_hint": "Kies 'n oudio klip tot 30 sekondes. Omskakeling transkribeer dit en spreek dit in die gekose stem; dit behou nie die oorspronklike uitvoering nie.",
       "normalize_text": "Maak skoon Teks"
     },
@@ -4635,7 +4635,7 @@
     "downloading": "Laai tans af {{quant}}: {{done}} van {{total}} MB",
     "using_installed": "Gebruik die geïnstalleer {{quant}} totdat die gekose kwant afgelaai is.",
     "env_pinned": "Gepin na {{quant}} deur {{env}}.",
-    "runtime_missing": "Die omnivoice-tts uitvoertyd is gemis. Herinstalleer VoiceStudio of bou dit met scripts/build-omnivoice-tts.sh.",
+    "runtime_missing": "Die omnivoice-tts-looptydomgewing ontbreek. Herinstalleer VoiceStudio of bou dit met scripts/build-omnivoice-tts.sh.",
     "runtime_placeholder": "Die gebundelde omnivoice-tts lêer is 'n plekhouer, nie 'n werkende uitvoertyd nie. Herinstalleer VoiceStudio.",
     "runtime_integrity": "Die omnivoice-tts-uitvoertyd het sy kontrolesom misluk. Herinstalleer VoiceStudio.",
     "runtime_quarantined": "Die omnivoice-tts-uitvoertyd is in kwarantyn geplaas deur die beheerstelsel. Laat dit toe of herinstalleer VoiceStudio.",

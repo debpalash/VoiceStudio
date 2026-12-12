@@ -20,7 +20,7 @@
     "unsupported": "Følelser er ikke tilgængelige med {{engine}}. IndexTTS2 tilbyder gradvis følelser; CosyVoice 3 og VoxCPM2 tager en skriftlig retning.",
     "tags_hint": "For øjeblikke inden for en linje, tilføje reaktioner som {{example}} fra Indsæt i scriptet.",
     "tags_unsupported": "Gråmærkede tags vil blive læst højt som ord af {{engine}}.",
-    "guide": "Udtryksfuld taleguide",
+    "guide": "Vejledning til udtryksfuld tale",
     "tip": "Tip: Form leveringen med Emotion nedenfor, og tilføj reaktioner som latter eller suk fra Insert i scriptet."
   },
   "cloneQuality": {
@@ -236,8 +236,8 @@
     "greetingCount": "{{length}} af {{max}} tegn",
     "disclosure": "AI offentliggørelse",
     "disclosureDefault": "Dette opkald bruger en AI-genereret stemme.",
-    "disclosureAdd": "Tilføj til ønskeliste",
-    "disclosureAdded": "Tilføjet til ønskelisten",
+    "disclosureAdd": "Føj til velkomsthilsenen",
+    "disclosureAdded": "Føjet til velkomsthilsenen",
     "disclosureNote": "Nogle steder kræves det, at du fortæller opkaldspersonen, at du hører en AI stemme, eller at du får deres samtykke til at optage.",
     "error_invalid_account_sid": "Account SID begynder med AC efterfulgt af 32 bogstaver og tal.",
     "error_invalid_public_url": "Brug https-adressen som din tunnel har udskrevet, for eksempel https://example.trycloudflare.com, uden sti.",
@@ -1911,7 +1911,7 @@
     "compact_save_failed": "Kunne ikke gemme denne indstilling. Prøv igen.",
     "cleanup_title": "Tekstoprydning",
     "spoken_punctuation": "Talt tegnsætning",
-    "spoken_punctuation_desc": "Sig \"komma\", \"punktum\", \"spørgsmålstegn\", \"ny linje\" for at skrive det."
+    "spoken_punctuation_desc": "Sig “comma”, “period”, “question mark” eller “new line” for at indsætte det tilsvarende tegn eller linjeskift. Kun engelske kommandoer understøttes."
   },
   "tools": {
     "title": "Værktøjer",
@@ -2208,7 +2208,7 @@
     "tab_book": "Bog",
     "subtitle": "Skriv eller importér din historie, kast hver stemme, og eksporter derefter en poleret lydbog med rigtige kapitler.",
     "script": "Skript",
-    "script_placeholder": "Kapitel 1\nDer var engang… [pause 0.5s] enden.\n\nKapitel 2\n[voice:narrator] Og så fortsatte det.",
+    "script_placeholder": "# Kapitel et\nDer var engang… [pause 0.5s] slut.\n\n# Kapitel to\n[voice:narrator] Og sådan fortsatte det.",
     "default_voice": "Standardstemme",
     "engine_default": "Motorens standardindstilling",
     "preview_plan": "Forhåndsvisning af plan",
@@ -2277,7 +2277,7 @@
     "lex_add": "Tilføj ord",
     "lex_remove": "Fjern",
     "markup_help": "Markeringsreference",
-    "markup_hint": "# Kapitel titel · [voice:NAME] Skift stemme · [pause 0.5s] · [slow]…[/slow] · [fast]…[/fast] · [emphasis]…[/emphasis] · [spell]…[/spell] · Reaktioner (VoiceStudio): [laughter] [sigh] [confirmation-en] [question-en] [question-ah] [question-oh] [question-ei] [question-yi] [surprise-ah] [surprise-oh] [surprise-wa] [surprise-yo] [dissatisfaction-hnn]",
+    "markup_hint": "# Kapiteltitel · [voice:NAME] skift stemme · [pause 0.5s] · [slow]…[/slow] · [fast]…[/fast] · [emphasis]…[/emphasis] · [spell]…[/spell] · Reaktioner (VoiceStudio): [laughter] [sigh] [confirmation-en] [question-en] [question-ah] [question-oh] [question-ei] [question-yi] [surprise-ah] [surprise-oh] [surprise-wa] [surprise-yo] [dissatisfaction-hnn]",
     "language": "Sprog",
     "expressive": "Tilsidesæt produktionsindstillinger",
     "reset": "Nulstil",
@@ -2513,7 +2513,7 @@
     "persona_export_no_audio": "Denne stemme har ingen læsbar lyd, som du kan opbygge et eksempel på.",
     "persona_export_failed": "Eksport mislykkedes.",
     "persona_include_ref": "Medtag stemmeklip",
-    "persona_include_ref_hint": "Fra = del kun en forhåndsvisning med vandmærke (anbefales), og vælg derefter en af følgende indstillinger:",
+    "persona_include_ref_hint": "Når feltet er markeret, medtages den originale, ubehandlede referenceoptagelse. Fjern markeringen for kun at dele en lydprøve med vandmærke (anbefales).",
     "used_title": "Hvor denne stemme blev brugt",
     "synth_clips_one": "{{count}} genereret klip",
     "synth_clips_other": "{{count}} genererede klip",
@@ -3162,7 +3162,7 @@
     "unload": "Fjern fra hukommelsen",
     "word_aligner": "Ordjustering (wav2vec2)",
     "flush_caches": "Tøm skjulte",
-    "unload_all_flush": "Tøm alt + skyl"
+    "unload_all_flush": "Fjern alle modeller fra hukommelsen, og ryd cachen"
   },
   "license": {
     "title": "Supertonic-3 — Accept af licens",
@@ -3336,7 +3336,7 @@
     },
     "apiBearerHint": "Denne backend er fjern: sæt OMNIVOICE_API_KEY i din shell til dens API nøgle. Snippets læser den derfra og indeholder den aldrig.",
     "apiInsecureHint": "API nøgler kræver https:// på en ekstern backend, som skal placeres bag https (for eksempel Tailscale Serve) før en nøgle bruges.",
-    "dockerGpuHint": "GPU: NVIDIA behov. --gpus alle (i Compose, a. GPU reservation af enhed). AMD bruger :stable-rocm-mærket med. /dev/kfd og. /dev/dri. Se den. Docker Brugervejledning.",
+    "dockerGpuHint": "NVIDIA kræver --gpus all (i Compose skal du reservere en GPU-enhed). Til AMD skal du bruge tagget :stable-rocm med /dev/kfd og /dev/dri. Se installationsvejledningen til Docker.",
     "openaiAgentsHint": "Peg stemmepipelinen OpenAI Agents SDK på VoiceStudio for tale-til-tekst og tekst-til-tale. Fortsæt VoiceStudio med at køre. For en ekstern backend, skal du indstille OMNIVOICE_API_KEY før du kører. Indstil AGENT_LLM_BASE_URL og AGENT_LLM_MODEL til den sprogmodelserver, som din agent skal bruge.",
     "category": {
       "all": "Alle",
@@ -3412,7 +3412,7 @@
       "elevenlabsAdd": "Åbn siden MCP serverintegrationer og vælg Tilføj brugerdefineret MCP server.",
       "elevenlabsUrl": "Enter et navn, en beskrivelse og URL nedenfor.",
       "elevenlabsHeaders": "Tilføj headerne nedenfor under HTTP Headers, og tilknyt derefter serveren til en agent.",
-      "tinesAdd": "I en AI Agent handling vælges Tilføj værktøj > Tandværktøjer > MCP > Ny MCP forbindelse.",
+      "tinesAdd": "Vælg Add tool > Tines Tools > MCP > New MCP connection i en AI Agent-handling.",
       "tinesUrl": "Enter et servernavn og URL nedenfor, og behold Streamable HTTP transporten.",
       "windmillResource": "Opret en MCP ressource med et navn, URL nedenfor og overskrifterne nedenfor.",
       "windmillAgent": "Tilføj ressourcen som et værktøj i et AI Agent-trin (kunStreamable HTTP-servere).",
@@ -3966,7 +3966,7 @@
       "recording": "Optagelse… {{seconds}}s",
       "name_label": "Stemmens navn",
       "consent_title": "Kun klone stemmer, du har tilladelse til at bruge",
-      "consent_body": "Bekræft, at det er din stemme, eller at højttaleren har accepteret, at den bliver klonet.",
+      "consent_body": "Bekræft, at det er din egen stemme, eller at den talende har givet samtykke til, at stemmen klones.",
       "consent_confirm": "Jeg har tilladelse",
       "rename": "Omdøb",
       "delete_confirm": "Slet \"{{name}}\"? Dette kan ikke fortrydes."
@@ -4273,7 +4273,7 @@
     },
     "production": {
       "new": "Nyt projekt",
-      "script_hint": "Brug # Kapitel titel for kapitler og [voice:Name] i starten af en linje for at skifte tegn. Kun almindelig tekst; anden opmærkning læses højt.",
+      "script_hint": "Start et kapitel med # Kapiteltitel, og skriv [voice:Name] i starten af en linje for at skifte figur. Brug kun almindelig tekst. Andre markeringer læses højt.",
       "conversion_hint": "Vælg et lydklip på op til 30 sekunder. Konvertering transskriberer det og taler det med den valgte stemme. Den originale præstation bevares ikke.",
       "normalize_text": "Ryd op i tekst"
     },
@@ -4635,7 +4635,7 @@
     "downloading": "Downloader {{quant}}: {{done}} af {{total}} MB",
     "using_installed": "Brug af den installerede {{quant}}, indtil den valgte quan er downloadet.",
     "env_pinned": "Pined to {{quant}} af {{env}}.",
-    "runtime_missing": "Omnivoice-tts runtime mangler. Geninstaller VoiceStudio eller byg den med scripts/build-omnivoice-tts.sh.",
+    "runtime_missing": "Kørselsmiljøet omnivoice-tts mangler. Geninstaller VoiceStudio, eller byg miljøet med scripts/build-omnivoice-tts.sh.",
     "runtime_placeholder": "Den medfølgende omnivoice-tts-fil er en pladsholder, ikke en fungerende kørselstid. Geninstaller VoiceStudio.",
     "runtime_integrity": "Omnivoice-tts-kørselstiden fejlede sin kontrolsum. Geninstaller VoiceStudio.",
     "runtime_quarantined": "Omnivoice-tts-kørselstiden er sat i karantæne af operativsystemet. Tillad den eller geninstaller VoiceStudio.",

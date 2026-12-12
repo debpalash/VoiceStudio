@@ -20,7 +20,7 @@
     "unsupported": "Tunteet eivät ole käytettävissä {{engine}}:ssä. IndexTTS2 tarjoaa asteittaisia tunteita. CosyVoice 3 ja VoxCPM2 ottavat kirjallisen suunnan.",
     "tags_hint": "Rivin sisäisiä hetkiä varten lisää komentosarjaan reaktioita, kuten {{example}} Insert-komennosta.",
     "tags_unsupported": "Harmaat tunnisteet luetaan ääneen sanoina {{engine}}.",
-    "guide": "Ilmaisuvoimainen puheopas",
+    "guide": "Ilmeikkään puheen opas",
     "tip": "Vinkki: muotoile toimitus alla olevan Tunne-kohdan avulla ja lisää komentosarjaan reaktioita, kuten naurua tai huokauksia, Lisää-kohdasta."
   },
   "cloneQuality": {
@@ -842,7 +842,7 @@
     "replace": "Korvaa käsikirjoitus",
     "undo": "Kumoa",
     "import": "Tuo komentosarja",
-    "import_failed": "Tiedostoa ei voitu lukea. Valitse tekstipohjainen, salaamaton dokumentti kohdasta 16 MB."
+    "import_failed": "Tiedostoa ei voitu lukea. Valitse alle 16 Mt:n kokoinen tekstipohjainen asiakirja, jota ei ole salattu."
   },
   "referenceAsr": {
     "busy": "Litteroidaan…",
@@ -1696,7 +1696,7 @@
     "terminal_command_add": "Lisää terminaaliin",
     "terminal_command_ready": "Saatavilla uusissa terminaaleissa",
     "terminal_command_added": "Lisätty. Avaa uusi pääteikkuna käyttää voicestudio.",
-    "terminal_command_failed": "Voicestudioa ei voitu lisätä päätteeseesi. Tarkista, että kotikansiosi ei ole vain luku -kansio. Yritä sitten uudelleen.",
+    "terminal_command_failed": "Komentoa voicestudio ei voitu lisätä päätteeseen. Tarkista, että sinulla on kotikansioon kirjoitusoikeus, ja yritä uudelleen.",
     "terminal_command_conflict": "{{path}} kuuluu toiseen asennukseen, joten VoiceStudio jätti sen muuttumattomaksi.",
     "close_to_tray": "Jatka käynnissä lokerossa, kun se on suljettu",
     "close_to_tray_desc": "Ikkunan sulkeminen piilottaa VoiceStudio ohjelman lokeroon sen sijaan, että se lopettaisi, joten käynnissä olevat työt jatkuvat. Avaa se uudelleen lokeron kuvakkeesta ja valitse Poistu sieltä poistuaksesi. Joillakin Linux työpöydillä hyllykuvake tarvitsee AppIndicator-tuen; VoiceStudio:n avaaminen uudelleen avaa myös ikkunan uudelleen.",
@@ -1911,7 +1911,7 @@
     "compact_save_failed": "Asetusta ei voitu tallentaa. Yritä uudelleen.",
     "cleanup_title": "Tekstin puhdistus",
     "spoken_punctuation": "Puhuttu välimerkki",
-    "spoken_punctuation_desc": "Kirjoita se sanomalla ”pilkku”, ”piste”, ”kysymysmerkki”, ”uusi rivi”. Vain englanniksi."
+    "spoken_punctuation_desc": "Lisää välimerkki tai rivinvaihto sanomalla ”comma”, ”period”, ”question mark” tai ”new line”. Vain englanninkieliset komennot toimivat."
   },
   "tools": {
     "title": "Työkalut",
@@ -2208,7 +2208,7 @@
     "tab_book": "Kirja",
     "subtitle": "Kirjoita tai tuo tarina, valitse jokainen ääni ja vie sitten kiillotettu äänikirja, jossa on todellisia lukuja.",
     "script": "Komentosarja",
-    "script_placeholder": "Ensimmäinen luku\nOlipa kerran… [pause 0.5s] loppu.\n\nToinen luku\n[voice:narrator] Ja niin se jatkui.",
+    "script_placeholder": "# Ensimmäinen luku\nOlipa kerran… [pause 0.5s] loppu.\n\n# Toinen luku\n[voice:narrator] Ja niin se jatkui.",
     "default_voice": "Oletusääni",
     "engine_default": "Moottorin oletus",
     "preview_plan": "Esikatsele suunnitelmaa",
@@ -2277,7 +2277,7 @@
     "lex_add": "Lisää sana",
     "lex_remove": "Poista",
     "markup_help": "Merkintäviite",
-    "markup_hint": "# Luku otsikko · [voice:NAME] Vaihda ääni · [pause 0.5s] · [slow]…[/slow] · [fast]…[/fast] · [emphasis]…[/emphasis] · [spell]…[/spell] · Reaktiot (VoiceStudio): [laughter] [sigh] [confirmation-en] [question-en] [question-ah] [question-oh] [question-ei] [question-yi] [surprise-ah] [surprise-oh] [surprise-wa] [surprise-yo] [dissatisfaction-hnn]",
+    "markup_hint": "# Luvun otsikko · [voice:NAME] vaihda ääntä · [pause 0.5s] · [slow]…[/slow] · [fast]…[/fast] · [emphasis]…[/emphasis] · [spell]…[/spell] · Reaktiot (VoiceStudio): [laughter] [sigh] [confirmation-en] [question-en] [question-ah] [question-oh] [question-ei] [question-yi] [surprise-ah] [surprise-oh] [surprise-wa] [surprise-yo] [dissatisfaction-hnn]",
     "language": "Kieli",
     "expressive": "Tuotantoasetusten ohitukset",
     "reset": "Palauta",
@@ -2513,7 +2513,7 @@
     "persona_export_no_audio": "Tällä äänellä ei ole luettavaa ääntä, josta voisi rakentaa esikatselun.",
     "persona_export_failed": "Vienti epäonnistui.",
     "persona_include_ref": "Sisällytä äänileike",
-    "persona_include_ref_hint": "Sisällytä raaka-viiteleike. Pois päältä = jaa vain vesileimalla varustettu esikatselu (suositus).",
+    "persona_include_ref_hint": "Kun valinta on käytössä, mukaan liitetään alkuperäinen käsittelemätön vertailuäänite. Poista valinta, jos haluat jakaa vain vesileimatun ääninäytteen (suositus).",
     "used_title": "Missä tätä ääntä käytettiin",
     "synth_clips_one": "{{count}} luotu äänileike",
     "synth_clips_other": "{{count}} luotua äänileikettä",
@@ -3162,7 +3162,7 @@
     "unload": "Vapauta muistista",
     "word_aligner": "Sanan tasaaja (wav2vec2)",
     "flush_caches": "Flush-välimuistit",
-    "unload_all_flush": "Tyhjennä kaikki + huuhtelu"
+    "unload_all_flush": "Vapauta kaikki mallit muistista ja tyhjennä välimuistit"
   },
   "license": {
     "title": "Supertonic-3 — Lisenssin hyväksyminen",
@@ -3412,7 +3412,7 @@
       "elevenlabsAdd": "Avaa MCP palvelinintegraatiot-sivu ja valitse Add Custom MCP Server.",
       "elevenlabsUrl": "Enter nimi, kuvaus ja URL alla.",
       "elevenlabsHeaders": "Lisää alla olevat otsikot kohdassa HTTP Headers, ja liitä sitten palvelin agenttiin.",
-      "tinesAdd": "Agentti-toiminnossa AI valitse Lisää työkalu > Pines Tools > MCP > Uusi MCP yhteys.",
+      "tinesAdd": "Valitse AI Agent -toiminnossa Add tool > Tines Tools > MCP > New MCP connection.",
       "tinesUrl": "Enter palvelimen nimi ja URL alla, ja pidä Streamable HTTP kuljetus.",
       "windmillResource": "Luo MCP resurssi, jolla on nimi, URL alla ja otsikot alla.",
       "windmillAgent": "Lisää resurssi AI Agent-vaiheen työkaluna (vainStreamable HTTP-palvelimet).",
@@ -4273,7 +4273,7 @@
     },
     "production": {
       "new": "Uusi projekti",
-      "script_hint": "Käytä # Lukujen otsikot lukujen osalta ja [voice:Name] rivin alussa hahmon vaihtamiseen. Vain pelkkää tekstiä; muut merkit luetaan ääneen.",
+      "script_hint": "Aloita luvut merkinnällä # Luvun otsikko ja vaihda hahmoa lisäämällä rivin alkuun [voice:Name]. Käytä vain tavallista tekstiä. Muut merkinnät luetaan ääneen.",
       "conversion_hint": "Valitse enintään 30 sekunnin pituinen äänileike. Muuntaminen transkriptoi sen ja puhuu sen valitulla äänellä. Se ei säilytä alkuperäistä esitystapaa.",
       "normalize_text": "Tekstin siivoaminen"
     },
@@ -4551,7 +4551,7 @@
     "compute_type_unsupported": "GPU ei pysty toimimaan tällä tarkkuudella. Valitse CPU tai jokin muu laite.",
     "diarization_load_failed": "Kaiutinmalli ei latautunut. Tarkista taustalokki ja yritä uudelleen.",
     "diarization_model_missing": "Kaiutinmallia ei ole asennettu. Asenna tai korjaa se ja yritä uudelleen.",
-    "gatekeeper_quarantine": "macOS Poista karanteenin lippu (xattr -cr) ja avaa sovellus uudelleen.",
+    "gatekeeper_quarantine": "macOS esti sovelluksen avaamisen. Poista karanteenimerkintä (xattr -cr) ja avaa sovellus uudelleen.",
     "hf_auth_failed": "Hugging Face Lisää kelvollinen tunnus, ja hyväksy mallin ehdot, jos se on suljettu.",
     "hf_mirror_unreachable": "Peiliin Hugging Face ei voi päästä. Tarkista peilin asetukset tai käytä virallista päätepistettä.",
     "input_too_short": "Teksti- tai viitevideo on liian lyhyt tätä moottoria varten, lisää muutama sana tai käytä pidempiä videoita.",
@@ -4635,7 +4635,7 @@
     "downloading": "Lataamassa {{quant}}: {{done}} tai {{total}} MB",
     "using_installed": "Käyttämällä asennettua {{quant}} kunnes valittu määrä on ladattu.",
     "env_pinned": "{{quant}}:n ylläpitäjä on {{env}}.",
-    "runtime_missing": "Omnivoice-tts-ajoaika puuttuu. Asenna se uudelleen VoiceStudio tai rakenna se scripts/:lläbuild-omnivoice-tts.sh.",
+    "runtime_missing": "Suoritusympäristö omnivoice-tts puuttuu. Asenna VoiceStudio uudelleen tai käännä suoritusympäristö komentosarjalla scripts/build-omnivoice-tts.sh.",
     "runtime_placeholder": "Niputettu omnivoice-tts-tiedosto on paikkamerkki, ei toimiva ajonaika. Asenna uudelleen VoiceStudio.",
     "runtime_integrity": "Omnivoice-tts-ajoaika epäonnistui tarkistussummassaan. Asenna uudelleen VoiceStudio.",
     "runtime_quarantined": "Käyttöjärjestelmä on asettanut omnivoice-tts-ajoohjelman karanteeniin. Salli se tai asenna se uudelleen VoiceStudio.",

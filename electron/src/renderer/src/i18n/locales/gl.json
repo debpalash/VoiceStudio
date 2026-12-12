@@ -1733,8 +1733,8 @@
     "gpu_report_state_unknown": "Non se puido determinar o estado da GPU.",
     "gpu_report_option_vulkan_engines": "Use un motor co seu propio tempo de execución da GPU: audio.cpp execútase en GPU AMD Radeon a través de Vulkan (Configuración → Modelos → instalar o tempo de execución).",
     "gpu_report_option_vulkan_engines_any": "Usa un motor Vulkan, que funciona nesta GPU sen PyTorch: {{vulkan_engines}} (Axustes → Modelos → instalar o runtime).",
-    "gpu_report_option_rocm_windows_manual": "No hardware AMD compatible con Windows 11 x64, activa a configuración ROCm 7.2.1 de VoiceStudio con OmniVoice_TORCH_VARIANT=rocm. Se xa está instalado, reexecute a configuración e comprobe o controlador e a matriz de hardware de AMD. Os motores opcionais teñen límites separados; consulte a guía de instalación de Windows.",
-    "gpu_report_option_rocm_variant_linux": "Establece OmniVoice_TORCH_VARIANT=rocm e executa a configuración de novo para instalar a compilación ROCm de PyTorch.",
+    "gpu_report_option_rocm_windows_manual": "No hardware AMD compatible con Windows 11 x64, activa a configuración ROCm 7.2.1 de VoiceStudio con OMNIVOICE_TORCH_VARIANT=rocm. Se xa está instalado, reexecute a configuración e comprobe o controlador e a matriz de hardware de AMD. Os motores opcionais teñen límites separados; consulte a guía de instalación de Windows.",
+    "gpu_report_option_rocm_variant_linux": "Establece OMNIVOICE_TORCH_VARIANT=rocm e executa a configuración de novo para instalar a compilación ROCm de PyTorch.",
     "gpu_report_option_rocm_device_access": "Comproba que o controlador amdgpu está cargado e que o teu usuario pode abrir /dev/kfd (grupos de renderización e vídeo).",
     "gpu_report_option_reinstall_cuda_torch": "Reinstale o tempo de execución para que instale a compilación CUDA de PyTorch.",
     "gpu_report_option_update_nvidia_driver": "Actualice o controlador de NVIDIA (R525 ou máis recente en Linux, R528.33 ou máis recente en Windows) e reinicie VoiceStudio.",
@@ -1911,7 +1911,7 @@
     "compact_save_failed": "Non se puido gardar este axuste. Téntao de novo.",
     "cleanup_title": "Limpeza de texto",
     "spoken_punctuation": "Puntuación falada",
-    "spoken_punctuation_desc": "Di \"coma\", \"punto\", \"signo de interrogación\", \"liña nova\" para escribilo. Só inglés."
+    "spoken_punctuation_desc": "Di “comma”, “period”, “question mark” ou “new line” para inserir a puntuación ou un salto de liña. Só en inglés."
   },
   "tools": {
     "title": "Ferramentas",
@@ -3308,7 +3308,7 @@
     "mcpHttpHint": "Apunte a este URL calquera cliente HTTP MCP transmitible. Envía a cabeceira {{header}} para darlle ao cliente a súa propia voz.",
     "mcpStdioHint": "Para clientes de só stdio, executa o shim incluído desde unha verificación de orixe de VoiceStudio. Substitúe cwd coa ruta de pago.",
     "apiHint": "Puntos finais compatibles con OpenAI neste backend. As solicitudes locais non necesitan chave; As solicitudes remotas precisan da clave API do backend.",
-    "dockerHint": "Pin :estable para lanzamentos; :latest é a vista previa continua de main. Manteña a clave da API xerada: a aplicación pídeo porque Docker oculta o enderezo de loopback.",
+    "dockerHint": "Usa a etiqueta :stable para as versións publicadas. A etiqueta :latest ofrece unha vista previa actualizada da rama main. Garda a clave de API xerada. A aplicación pídea porque Docker oculta o enderezo de bucle local.",
     "capability": {
       "mcp": "Servidor MCP",
       "speechApi": "API de voz",
