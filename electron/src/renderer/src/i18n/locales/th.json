@@ -2409,6 +2409,7 @@
     "unit_seconds": "ส"
   },
   "voice_profile": {
+    "copy_id": "คัดลอกรหัสเสียง",
     "persona_export": "ส่งออกบุคคล",
     "persona_exporting": "กำลังสร้างบุคลิก…",
     "persona_exported": "ส่งออกบุคลิกแล้ว",

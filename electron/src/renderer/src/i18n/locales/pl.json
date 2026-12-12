@@ -2443,6 +2443,7 @@
     "unit_seconds": "s"
   },
   "voice_profile": {
+    "copy_id": "Kopiuj identyfikator głosu",
     "persona_export": "Eksportuj osobę",
     "persona_exporting": "Budowanie osobowości…",
     "persona_exported": "Wyeksportowano osobę",

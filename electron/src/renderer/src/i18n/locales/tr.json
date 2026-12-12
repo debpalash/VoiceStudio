@@ -2409,6 +2409,7 @@
     "unit_seconds": "s"
   },
   "voice_profile": {
+    "copy_id": "Ses kimliğini kopyala",
     "persona_export": "Kişiyi dışa aktar",
     "persona_exporting": "Kişilik oluşturmak…",
     "persona_exported": "Kişi dışa aktarıldı",

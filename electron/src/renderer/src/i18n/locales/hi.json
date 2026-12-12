@@ -2409,6 +2409,7 @@
     "unit_seconds": "एस"
   },
   "voice_profile": {
+    "copy_id": "वॉइस आईडी कॉपी करें",
     "persona_export": "व्यक्तित्व निर्यात करें",
     "persona_exporting": "व्यक्तित्व का निर्माण...",
     "persona_exported": "व्यक्तित्व निर्यात किया गया",

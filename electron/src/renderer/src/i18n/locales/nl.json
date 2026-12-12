@@ -2409,6 +2409,7 @@
     "unit_seconds": "s"
   },
   "voice_profile": {
+    "copy_id": "Stem-ID kopiëren",
     "persona_export": "Persona exporteren",
     "persona_exporting": "Persona opbouwen…",
     "persona_exported": "Persoon geëxporteerd",

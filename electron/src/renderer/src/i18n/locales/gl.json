@@ -2516,6 +2516,7 @@
     "unit_seconds": "s"
   },
   "voice_profile": {
+    "copy_id": "Copiar o ID da voz",
     "persona_export": "Exportar persona",
     "persona_exporting": "Creando personalidade…",
     "persona_exported": "Persoa exportada",

@@ -2409,6 +2409,7 @@
     "unit_seconds": "s"
   },
   "voice_profile": {
+    "copy_id": "音声IDをコピー",
     "persona_export": "ペルソナのエクスポート",
     "persona_exporting": "ペルソナの構築…",
     "persona_exported": "エクスポートされたペルソナ",

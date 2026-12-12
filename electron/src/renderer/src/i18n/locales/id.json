@@ -2409,6 +2409,7 @@
     "unit_seconds": "s"
   },
   "voice_profile": {
+    "copy_id": "Salin ID suara",
     "persona_export": "Ekspor kepribadian",
     "persona_exporting": "Membangun kepribadian…",
     "persona_exported": "Persona diekspor",

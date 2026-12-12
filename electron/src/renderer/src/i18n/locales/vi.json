@@ -2409,6 +2409,7 @@
     "unit_seconds": "s"
   },
   "voice_profile": {
+    "copy_id": "Sao chép ID giọng nói",
     "persona_export": "Xuất khẩu nhân vật",
     "persona_exporting": "Xây dựng nhân cách…",
     "persona_exported": "Persona được xuất khẩu",
