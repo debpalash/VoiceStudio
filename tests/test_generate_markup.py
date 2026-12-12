@@ -346,8 +346,12 @@ def test_a_script_of_pauses_and_punctuation_synthesizes_nothing_4630():
 
 def test_spelled_initials_keep_the_surrounding_voice_context():
     assert plan_spans("[spell]X\u0301[/spell]funciona")[0].text == "X\u0301 funciona"
+    assert [s.text for s in plan_spans("[spell]हिंदी[/spell]में")] == ["हिं दी में"]
+    assert [s.text for s in plan_spans("यह[spell]API[/spell]है।")] == ["यह A P I है।"]
     spans = plan_spans("La [spell]API[/spell] funciona.")
     assert [(s.text, s.speed_factor) for s in spans] == [("La A P I funciona.", None)]
     assert [s.text for s in plan_spans("La[spell] API [/spell]funciona.")] == ["La A P I funciona."]
     assert [s.text for s in plan_spans("[spell]API[/spell][pause]fin")] == ["A P I", "fin"]
     assert [s.text for s in plan_spans("[slow]La [spell]API[/spell][/slow] fin")] == ["La A P I", " fin"]
+    spans = plan_spans("La [spell]API[/spell]\n\nfin", JoinOptions(paragraph_gap_ms=200))
+    assert [(s.text.strip(), s.pause_ms) for s in spans] == [("La A P I", 200), ("fin", 0)]
