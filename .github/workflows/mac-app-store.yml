@@ -107,6 +107,9 @@ jobs:
         run: |
           uv python install 3.11
           uv sync --frozen --no-dev --no-editable --no-install-project --python 3.11
+          # App Review rejects Accelerate's non-public BLAS symbols; use the locked OpenBLAS wheels.
+          "$UV_PROJECT_ENVIRONMENT/bin/python" scripts/mas_openblas_wheels.py --lock uv.lock > "$RUNNER_TEMP/mas-openblas.txt"
+          uv pip install --no-config --python "$UV_PROJECT_ENVIRONMENT/bin/python" --no-deps --reinstall --require-hashes -r "$RUNNER_TEMP/mas-openblas.txt"
           "$UV_PROJECT_ENVIRONMENT/bin/python" scripts/stage_mas_python.py --python "$UV_PROJECT_ENVIRONMENT/bin/python" --lock uv.lock --output electron/build/python-runtime
           "$UV_PROJECT_ENVIRONMENT/bin/python" scripts/stage_mas_media.py --download --output electron/build/media-tools
           python3 -c 'import os, shutil; shutil.rmtree(os.environ["UV_PROJECT_ENVIRONMENT"])'
