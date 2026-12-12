@@ -69,6 +69,26 @@ struct SelectionRow: View {
     }
 }
 
+/// The toolbar and Settings edit the same UI language. Keep every native
+/// name visible even when the current language was chosen accidentally.
+struct AppLanguagePicker: View {
+    @Environment(AppModel.self) private var model
+    var toolbar = false
+    private static let languages: [SelectionOption] = L10n.languages.map { code in
+        let native = Locale(identifier: code).localizedString(forIdentifier: code) ?? code
+        let english = Locale(identifier: "en").localizedString(forIdentifier: code)
+        return SelectionOption(id: code, title: native, subtitle: native == english ? nil : english)
+    }.sorted { $0.title.localizedStandardCompare($1.title) == .orderedAscending }
+
+    var body: some View {
+        @Bindable var model = model
+        ChoicePicker(label: model.t("mobile.settings.language"), selection: $model.language,
+                     options: [SelectionOption(id: "", title: model.t("mobile.ios.language_system"))] + Self.languages,
+                     icon: "globe", iconOnly: toolbar)
+            .accessibilityIdentifier(toolbar ? "navigation.language" : "settings.language")
+    }
+}
+
 struct ChoicePicker: View {
     @Environment(AppModel.self) private var model
     @Environment(\.vsTheme) private var theme
@@ -78,14 +98,23 @@ struct ChoicePicker: View {
     var compact = false
     var icon: String? = nil
     var tile = false
+    var iconOnly = false
     @State private var presenting = false
     @State private var query = ""
     private var filtered: [SelectionOption] {
-        options.filter { query.isEmpty || $0.title.localizedCaseInsensitiveContains(query) || $0.id.localizedCaseInsensitiveContains(query) }
+        options.filter {
+            query.isEmpty || $0.title.localizedCaseInsensitiveContains(query) || $0.id.localizedCaseInsensitiveContains(query)
+                || $0.subtitle?.localizedCaseInsensitiveContains(query) == true
+        }
     }
     var body: some View {
         Button { query = ""; presenting = true } label: {
-            if tile {
+            if iconOnly, let icon {
+                Image(systemName: icon).font(.body)
+                    .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                    .accessibilityLabel(label)
+                    .accessibilityValue(options.first { $0.id == selection }?.title ?? label)
+            } else if tile {
                 TileLabel(icon: icon ?? "circle", label: label, value: options.first { $0.id == selection }?.title ?? "")
             } else if compact {
                 HStack(spacing: 4) {

@@ -2905,9 +2905,9 @@
   },
   "segment": {
     "time": "時間",
-    "spkr": "スプクル",
+    "spkr": "話者",
     "text": "テキスト",
-    "lang": "ラング",
+    "lang": "言語",
     "voice": "声",
     "vol": "巻",
     "vol_title": "音量 (0 ～ 200%)",
@@ -3330,7 +3330,7 @@
     "block": {
       "clientConfig": "クライアント設定",
       "streamableHttp": "Streamable HTTP",
-      "stdio": "stdio shim",
+      "stdio": "stdio アダプター",
       "baseUrl": "ベース URL",
       "speechCurl": "音声合成 (curl)",
       "transcriptionCurl": "文字起こし (curl)",

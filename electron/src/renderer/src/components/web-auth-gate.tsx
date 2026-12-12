@@ -4,8 +4,16 @@ import { KeyRoundIcon } from 'lucide-react';
 import { exchangeApiKey } from '@shared/api/authSession';
 import { absoluteApiBase, ApiError, apiFetch } from '@/lib/api/client';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import {
+  Card,
+  CardAction,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { AppLanguageSelect } from '@/components/app-language-select';
 
 type AuthMode = 'apikey' | 'pin';
 
@@ -13,6 +21,7 @@ export function WebAuthGate({ children }: { children: ReactNode }) {
   const { t } = useTranslation();
   const [checked, setChecked] = useState(!__WEB_DEPLOYMENT__);
   const [mode, setMode] = useState<AuthMode | null>(null);
+  const [dialog, setDialog] = useState<HTMLDivElement | null>(null);
   const [value, setValue] = useState('');
   const [pending, setPending] = useState(false);
   const [errorStatus, setErrorStatus] = useState<number | null | undefined>();
@@ -44,6 +53,9 @@ export function WebAuthGate({ children }: { children: ReactNode }) {
   if (!checked) {
     return (
       <div className="flex h-full min-h-screen items-center justify-center bg-background text-sm text-muted-foreground">
+        <div className="absolute end-3 top-3">
+          <AppLanguageSelect compact />
+        </div>
         {t('preferences.loading')}
       </div>
     );
@@ -77,12 +89,16 @@ export function WebAuthGate({ children }: { children: ReactNode }) {
   const apiKey = mode === 'apikey';
   return (
     <div
-      className="flex h-full min-h-screen items-center justify-center bg-background p-6"
+      ref={setDialog}
+      className="relative flex h-full min-h-screen items-center justify-center bg-background p-6"
       role="dialog"
       aria-modal="true"
     >
       <Card className="w-full max-w-md">
         <CardHeader>
+          <CardAction>
+            <AppLanguageSelect compact portalContainer={dialog} />
+          </CardAction>
           <div className="mb-2 flex size-9 items-center justify-center rounded-md bg-primary/10 text-primary">
             <KeyRoundIcon className="size-5" />
           </div>

@@ -3,6 +3,7 @@ import { resolve } from 'node:path';
 import { defineConfig, externalizeDepsPlugin } from 'electron-vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
+import { blankWindowLocales } from './scripts/blank-window-locales';
 import {
   DEFAULT_BACKEND_PORT,
   DEFAULT_ELECTRON_DEV_PORT,
@@ -38,7 +39,11 @@ const rendererPort =
 export default defineConfig({
   main: {
     plugins: [externalizeDepsPlugin()],
-    define: { ...define, __SUPERMETRY_APP_CONFIG__: JSON.stringify(writeSupermetryConfig()) },
+    define: {
+      ...define,
+      __SUPERMETRY_APP_CONFIG__: JSON.stringify(writeSupermetryConfig()),
+      __BLANK_WINDOW_LOCALES__: blankWindowLocales(__dirname),
+    },
     build: {
       minify: true,
       rollupOptions: {

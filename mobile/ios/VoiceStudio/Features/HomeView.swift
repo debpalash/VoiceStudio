@@ -53,7 +53,7 @@ struct HomeView: View {
                     destination("design", title: "nav.design", detail: "clone.design_placeholder", icon: "wand.and.stars") { VoiceDesignView() }
                     destination("stories", title: "nav.stories", detail: "stories.subtitle", icon: "person.2.wave.2") { ProductionView(kind: "stories") }
                     destination("audiobook", title: "audiobook.title", detail: "audiobook.subtitle", icon: "book") { ProductionView(kind: "audiobook") }
-                    destination("batch", title: "batch.title", detail: "mobile.dub.pick_media", icon: "square.stack") { PhoneDubView(batchMode: true) }
+                    destination("batch", title: "batch.title", detail: "mobile.dub.pick_media", icon: "square.stack") { PhoneDubView(batchMode: true).languageToolbar() }
                     destination("gallery", title: "nav.gallery", detail: "clone.preview_voice", icon: "person.2") { GalleryView() }
                     destination("workflows", title: "workflows.title", detail: "workflows.heading", icon: "arrow.triangle.branch") { WorkflowsView() }
                     destination("calls", title: "calls.title", detail: "mobile.calls.hint", icon: "phone") { CallsView() }
@@ -78,12 +78,12 @@ struct HomeView: View {
                 section("projects.title") {
                     if model.phone.dubs.isEmpty && model.dubHistory.isEmpty { empty("projects.empty") }
                     ForEach(model.phone.dubs.prefix(4)) { record in
-                        NavigationLink { PhoneDubView(projectID: record.id) } label: {
+                        NavigationLink { PhoneDubView(projectID: record.id).languageToolbar() } label: {
                             row(record.request.title, subtitle: model.t(record.checkpoint.done ? "mobile.local.this_phone" : record.checkpoint.stage), icon: "film")
                         }.accessibilityIdentifier("home.project.\(record.id)")
                     }
                     if !model.dubHistory.isEmpty {
-                        NavigationLink { ComputerDubView() } label: { row(model.t("mobile.dub.history"), subtitle: model.t("mobile.local.my_computer"), icon: "desktopcomputer") }
+                        NavigationLink { ComputerDubView().languageToolbar() } label: { row(model.t("mobile.dub.history"), subtitle: model.t("mobile.local.my_computer"), icon: "desktopcomputer") }
                     }
                 }
                 section("clone.saved_profiles") {
@@ -100,7 +100,7 @@ struct HomeView: View {
             }.frame(maxWidth: 900).frame(maxWidth: .infinity)
         }
         .studioNavigationTitle(model.t("nav.home"))
-        .toolbar { NavigationLink { PhoneDubView(libraryOnly: true) } label: { Label(model.t("projects.title"), systemImage: "folder") } }
+        .toolbar { NavigationLink { PhoneDubView(libraryOnly: true).languageToolbar() } label: { Label(model.t("projects.title"), systemImage: "folder") } }
         .vsFullScreenCover(isPresented: $creatingClone) { NavigationStack { CloneView() }.environment(model) }
         .task { await model.phone.refresh() }
         .refreshable { await model.phone.refresh(); if model.connection.client != nil { await model.perform { try await model.refresh() } } }

@@ -34,6 +34,8 @@ class ProductionNavigationTest {
             for((route,title) in routes) {
                 compose.onNodeWithTag("home.$route").performScrollTo().performClick()
                 compose.onAllNodesWithText(title).onFirst().assertExists()
+                compose.onNode(hasContentDescription(strings.t("mobile.settings.language")) and !hasAnyAncestor(isDialog()))
+                    .assertIsDisplayed()
                 if(route=="stories"||route=="audiobook") {
                     // The title also exists on the async draft-loading page.
                     // Reach the real editor before testing departure from it.

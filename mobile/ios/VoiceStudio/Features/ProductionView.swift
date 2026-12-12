@@ -87,7 +87,7 @@ struct ProductionView: View {
             }
             library
         }
-        .navigationTitle(model.t(titleKey)).navigationBarTitleDisplayMode(.inline)
+        .pageTitle(model.t(titleKey)).navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom,spacing: 0) {
             Button(model.t("stories.generateAll"),systemImage: "waveform") { generate() }
                 .studioButton(.primary).disabled(running || !validVoices || needed.isEmpty || !needed.allSatisfy(model.phone.ready) || project.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)

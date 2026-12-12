@@ -37,6 +37,12 @@ private func l10n(_ locale: String, _ catalogs: [String: String]) throws -> L10n
     #expect(polish.t("count", count: 2) == "few")
     #expect(polish.t("count", count: 5) == "many")
     #expect(polish.t("count", count: 22) == "few")
+    for (code, n, category) in [
+        ("he", 2, "two"), ("fa", 0, "one"), ("hr", 24, "few"), ("sr", 12, "other"),
+        ("sk", 3, "few"), ("ro", 0, "few"), ("fil", 5, "one"), ("ms", 1, "other")
+    ] {
+        #expect(try L10n(locale: code, catalogs: [code: counts]).t("count", count: n) == category)
+    }
 }
 
 @Test func pluralPrefersTheCategoryThenOtherThenThePlainKey() throws {

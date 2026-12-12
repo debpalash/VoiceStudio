@@ -32,10 +32,13 @@ export function AppShell() {
     <div
       className={cn(
         'app-surface relative flex h-full flex-col bg-background text-foreground',
+        __WEB_DEPLOYMENT__ && '[--native-controls-width:0.875rem]',
         macWorkspace && 'macos-notification-safe-area',
       )}
     >
-      <div className="flex min-h-0 flex-1">
+      {/* Keep the navigation rail on the physical left, clear of the window controls.
+          Text and controls inside the panes still follow the interface direction. */}
+      <div className="flex min-h-0 flex-1 rtl:flex-row-reverse">
         {shellOnly && (
           <>
             <CommandPalette />

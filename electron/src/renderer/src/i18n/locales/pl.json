@@ -698,7 +698,7 @@
     "reveal": "Pokaż w folderze",
     "history_starred": "Z gwiazdką",
     "history_all": "Wszystko",
-    "characters_other": "{{count}} znaków",
+    "characters_other": "Znaki: {{count}}",
     "stop_recording": "Zatrzymaj nagrywanie",
     "preview_voice": "Podgląd głosu",
     "select_profile": "Użyj głosu",
@@ -744,7 +744,9 @@
     "replace_reference_hint": "Zapisanie zastępuje próbkę referencyjną tego głosu. Zablokowane nagranie i weryfikacja własnego głosu zostaną wyczyszczone, ponieważ nowy klip może należeć do innej osoby. Zostaw transkrypcję pustą, aby nowy klip został przepisany automatycznie.",
     "cannotCloneUseDesign": "Ten model nie potrafi klonować głosu. Opisz głos w Projektowaniu głosu lub wybierz model, który klonuje.",
     "savedTab": "Zapisane",
-    "recentsTab": "Ostatnie"
+    "recentsTab": "Ostatnie",
+    "characters_few": "Znaki: {{count}}",
+    "characters_many": "Znaki: {{count}}"
   },
   "designWorkspace": {
     "title": "Projektuj",
@@ -1074,11 +1076,11 @@
     "dropped_overlap": "{{count}} upuszczony (nakładanie się)",
     "clamped_to_duration": "{{count}} mocowany do długości nośnika",
     "cleaned_one": "Oczyszczony fragment {{count}}",
-    "cleaned_other": "Oczyszczone {{count}} fragmenty",
+    "cleaned_other": "Wyczyszczone fragmenty: {{count}}",
     "segments_clean": "Segmenty już czyste",
     "cleanup_failed": "Czyszczenie nie powiodło się: {{message}}",
     "mirror_applied_one": "Dodano wskazówkę do {{count}} linii",
-    "mirror_applied_other": "Dodano wskazówki do {{count}} linii",
+    "mirror_applied_other": "Liczba wierszy z dodanymi wskazówkami: {{count}}",
     "mirror_insufficient": "Za mało wyraźnej mowy do pomiaru",
     "mirror_failed": "Odwzorowanie sposobu mówienia nie powiodło się: {{message}}",
     "cinematic_no_llm": "Ta jakość wymaga dostawcy LLM. Skonfiguruj go w sekcji Dostawcy LLM, aby kontynuować.",
@@ -1087,7 +1089,11 @@
     "generating_dub": "Generuję dubbing…",
     "stop_failed": "Nie udało się zatrzymać",
     "unsupported_translation_language": "NLLB nie obsługuje: {{languages}}. Wybierz inny język lub silnik tłumaczenia.",
-    "mirror_none": "Żaden wiersz nie wymagał wskazówki"
+    "mirror_none": "Żaden wiersz nie wymagał wskazówki",
+    "cleaned_few": "Wyczyszczone fragmenty: {{count}}",
+    "cleaned_many": "Wyczyszczone fragmenty: {{count}}",
+    "mirror_applied_few": "Liczba wierszy z dodanymi wskazówkami: {{count}}",
+    "mirror_applied_many": "Liczba wierszy z dodanymi wskazówkami: {{count}}"
   },
   "common": {
     "empty": "Jeszcze nic tu nie ma",
@@ -2282,7 +2288,7 @@
     "reco_installed_for": "Zalecany pakiet zainstalowany dla {{device}}",
     "recommended_installed": "Polecane modele są już zainstalowane.",
     "started_downloading_one": "Rozpoczęto pobieranie modelu {{count}}",
-    "started_downloading_other": "Rozpoczęto pobieranie modeli {{count}}",
+    "started_downloading_other": "Rozpoczęto pobieranie modeli: {{count}}",
     "install_failed": "Instalacja nie powiodła się: {{message}}",
     "required_size": "Wymagane ~{{size}} GB",
     "all_size": "Wszystko ~{{size}} GB",
@@ -2291,7 +2297,9 @@
     "reco_low_disk": "Za mało miejsca na pełny pakiet: pobiera ~{{need}} GB i zostawia potem {{headroom}} GB wolnego miejsca (łącznie {{total}} GB), a wolne jest tylko {{free}} GB. Zainstaluj tylko wymagane modele lub najpierw zwolnij miejsce.",
     "pack_low_disk": "Za mało miejsca na ten pakiet: pobiera ~{{need}} GB i zostawia potem {{headroom}} GB wolnego miejsca (łącznie {{total}} GB), a wolne jest tylko {{free}} GB. Najpierw zwolnij miejsce lub przenieś folder modeli na większy dysk.",
     "req_tag": "wymaganie",
-    "reco_install_one": "Zainstaluj {{label}}"
+    "reco_install_one": "Zainstaluj {{label}}",
+    "started_downloading_few": "Rozpoczęto pobieranie modeli: {{count}}",
+    "started_downloading_many": "Rozpoczęto pobieranie modeli: {{count}}"
   },
   "backend": {
     "setup_required": "Zainstaluj lokalne środowisko",
@@ -2444,11 +2452,11 @@
     "persona_include_ref_hint": "Dołącz surowy klip referencyjny. Wyłączone = udostępniaj tylko podgląd ze znakiem wodnym (zalecane).",
     "used_title": "Gdzie ten głos został użyty",
     "synth_clips_one": "{{count}} klip syntezatorowy",
-    "synth_clips_other": "{{count}} klipy syntezatorowe",
+    "synth_clips_other": "Wygenerowane klipy: {{count}}",
     "projects_count_one": "{{count}} projekt",
-    "projects_count_other": "{{count}} projektów",
+    "projects_count_other": "Projekty: {{count}}",
     "dubbed_segments_one": "{{count}} dubbingowany fragment",
-    "dubbed_segments_other": "{{count}} dubbingowane segmenty",
+    "dubbed_segments_other": "Segmenty z dubbingiem: {{count}}",
     "try_voice": "Spróbuj tego głosu",
     "test_phrase": "Fraza testowa",
     "test_placeholder": "Wpisz coś, aby usłyszeć ten głos…",
@@ -2478,7 +2486,13 @@
     "attest_permission": "Mam zgodę osoby mówiącej",
     "attested_own_voice": "Potwierdzono: to mój głos",
     "attested_permission": "Potwierdzono: mam zgodę osoby mówiącej",
-    "attest_clear": "Usuń potwierdzenie"
+    "attest_clear": "Usuń potwierdzenie",
+    "synth_clips_few": "Wygenerowane klipy: {{count}}",
+    "synth_clips_many": "Wygenerowane klipy: {{count}}",
+    "projects_count_few": "Projekty: {{count}}",
+    "projects_count_many": "Projekty: {{count}}",
+    "dubbed_segments_few": "Segmenty z dubbingiem: {{count}}",
+    "dubbed_segments_many": "Segmenty z dubbingiem: {{count}}"
   },
   "nav": {
     "api_activity": "Aktywność API",
@@ -2912,11 +2926,11 @@
     "delete_error": "Usunięcie nie powiodło się: {{message}}",
     "auto_empty": "Automatyczne wyodrębnienie nie znalazło żadnych nowych terminów.",
     "auto_added_one": "Dodano termin automatyczny {{count}}. Przejrzyj i edytuj przed tłumaczeniem.",
-    "auto_added_other": "Dodano {{count}} terminy automatyczne. Przejrzyj i edytuj przed tłumaczeniem.",
+    "auto_added_other": "Przed tłumaczeniem sprawdź dodane propozycje terminów ({{count}}).",
     "auto_error": "Automatyczne wyodrębnienie nie powiodło się: {{message}}",
     "count": "{{count}} warunki",
     "count_one": "{{count}} termin",
-    "count_other": "{{count}} warunki",
+    "count_other": "Terminy w glosariuszu: {{count}}",
     "auto_title": "Poproś LLM o przeskanowanie segmentów pod kątem rzeczowników własnych i terminów powtarzających się",
     "auto_btn": "Automat",
     "source": "Źródło",
@@ -2929,13 +2943,17 @@
     "add_term": "Dodaj termin",
     "hint": "Glosariusz jest wstawiany do każdego monitu o tłumaczenie kinowe. Wpisy ręczne mają pierwszeństwo.",
     "auto_badge": "auto",
-    "close": "Zwiń słownik"
+    "close": "Zwiń słownik",
+    "auto_added_few": "Przed tłumaczeniem sprawdź dodane propozycje terminów ({{count}}).",
+    "auto_added_many": "Przed tłumaczeniem sprawdź dodane propozycje terminów ({{count}}).",
+    "count_few": "Terminy w glosariuszu: {{count}}",
+    "count_many": "Terminy w glosariuszu: {{count}}"
   },
   "segment": {
     "time": "Czas",
-    "spkr": "Spkr",
+    "spkr": "Mówca",
     "text": "Tekst",
-    "lang": "Lang",
+    "lang": "Język",
     "voice": "Głos",
     "vol": "Cz",
     "vol_title": "Objętość (0–200%)",
@@ -2948,7 +2966,7 @@
     "find_count": "{{current}} z {{total}}",
     "find_none": "Brak dopasowań",
     "replace_done_one": "Zastąpiono {{count}} dopasowanie",
-    "replace_done_other": "Zastąpiono {{count}} dopasowania",
+    "replace_done_other": "Zastąpione dopasowania: {{count}}",
     "all_speakers": "Wszystkie głośniki",
     "select_all_title": "Wybierz wszystkie filtrowane",
     "sel_count": "{{count}} wyb",
@@ -3007,7 +3025,9 @@
     "plan_impossible_title": "Przewidywana mowa ≈{{est}}s przy {{avail}}s dostępnego czasu. Około {{seconds}}s przekracza możliwości dopasowania i dźwięk zostałby przycięty. Skróć tekst przed generowaniem.",
     "plan_tight": "Na granicy dopasowania",
     "plan_tight_title": "Przewidywana mowa ≈{{est}}s przy {{avail}}s dostępnego czasu. Inteligentne dopasowanie może to skompensować słyszalnym przyspieszeniem mowy lub spowolnieniem wideo. Skróć tekst, aby uzyskać lepszy wynik.",
-    "replace_toggle": "Znajdź i zamień"
+    "replace_toggle": "Znajdź i zamień",
+    "replace_done_few": "Zastąpione dopasowania: {{count}}",
+    "replace_done_many": "Zastąpione dopasowania: {{count}}"
   },
   "update": {
     "checking": "Sprawdzanie aktualizacji…",
@@ -3051,7 +3071,9 @@
     "restart_confirm_one": "Ponowne uruchomienie zatrzyma trwające zadania ({{count}}).",
     "restart_confirm_other": "Ponowne uruchomienie zatrzyma trwające zadania ({{count}}).",
     "restart_confirm_unknown": "Ponowne uruchomienie może zatrzymać trwającą pracę.",
-    "restart_anyway": "Uruchom ponownie mimo to"
+    "restart_anyway": "Uruchom ponownie mimo to",
+    "restart_confirm_few": "Ponowne uruchomienie zatrzyma trwające zadania ({{count}}).",
+    "restart_confirm_many": "Ponowne uruchomienie zatrzyma trwające zadania ({{count}})."
   },
   "openapi": {
     "title": "API VoiceStudio",
@@ -4280,10 +4302,10 @@
       "licence_error": "Wymagana licencja",
       "get": "Pobierz",
       "downloads_one": "{{feature}} wymaga {{count}} pobrania · {{size}}",
-      "downloads_other": "{{feature}} wymaga {{count}} pobrania · {{size}}",
+      "downloads_other": "{{feature}} · pliki do pobrania: {{count}} · {{size}}",
       "download_one": "{{name}} · pobieranie {{size}}",
-      "downloads_few": "{{feature}} wymaga {{count}} pobrań · {{size}}",
-      "downloads_many": "{{feature}} wymaga {{count}} pobrań · {{size}}"
+      "downloads_few": "{{feature}} · pliki do pobrania: {{count}} · {{size}}",
+      "downloads_many": "{{feature}} · pliki do pobrania: {{count}} · {{size}}"
     },
     "consent": {
       "phone_note": "Twój wybór dotyczący analityki jest zapisywany na tym telefonie. Automatyczne raporty diagnostyczne wymagają osobnej zgody."
