@@ -205,7 +205,9 @@ def test_list_backends_shape(registry_sandbox):
         # Design workspace and /generate refuse design; None = undeclared.
         "supports_voice_design",
         # How the engine reads `instruct`: "tags" (closed OmniVoice list) or "freeform".
-        "instruct_vocabulary",
+        "instruct_vocabulary", "supports_instruct",
+        # Finite adapter-wide language coverage, or None when dynamic.
+        "catalogue_language_codes",
         "expression_caps",
         # Phoneme notations the engine lowers natively (e.g. ["cmu"] on OmniVoice).
         "phoneme_formats",
@@ -244,6 +246,9 @@ def test_list_backends_shape(registry_sandbox):
         assert isinstance(entry["supports_voice_conversion"], bool)
         assert isinstance(entry["phoneme_formats"], list)
         assert all(isinstance(fmt, str) for fmt in entry["phoneme_formats"])
+        assert isinstance(entry["supports_instruct"], bool)
+        codes = entry["catalogue_language_codes"]
+        assert codes is None or (isinstance(codes, list) and all(isinstance(code, str) for code in codes))
 
 
 def test_mlx_audio_curated_models_roster(registry_sandbox):

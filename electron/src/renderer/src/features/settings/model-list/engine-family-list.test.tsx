@@ -88,6 +88,7 @@ function serve() {
               available: true,
               reason: null,
               effective_device: 'cpu',
+              capabilities: { jobs: ['voice_cloning', 'cpu'] },
             },
           ],
         },
@@ -646,4 +647,25 @@ it.each([
       }),
     ),
   );
+});
+
+it('filters the catalogue by a declared engine job and resets on the second click', async () => {
+  serve();
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <SettingsPageTitleContext.Provider value="TTS">
+        <EngineFamilyList family="tts" />
+      </SettingsPageTitleContext.Provider>
+    </QueryClientProvider>,
+  );
+  expect(await screen.findByRole('button', { name: 'MLX-Audio' })).toBeVisible();
+  const clone = await screen.findByRole('button', { name: 'nav.clone' });
+  fireEvent.click(clone);
+  expect(clone).toHaveAttribute('aria-pressed', 'true');
+  expect(screen.getByRole('button', { name: 'OmniVoice' })).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'MLX-Audio' })).toBeNull();
+  expect(screen.queryByRole('heading', { name: 'Loose model' })).toBeNull();
+  fireEvent.click(clone);
+  expect(clone).toHaveAttribute('aria-pressed', 'false');
+  expect(screen.getByRole('button', { name: 'MLX-Audio' })).toBeVisible();
 });

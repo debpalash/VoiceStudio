@@ -16,7 +16,7 @@ If a dub is open, choose **Save and start new** to keep it in the project list,
 or **Start without saving** to discard the current draft. If you leave Dubbing
 during the save, the project still saves and the draft remains available.
 
-Drop a recording into the main workspace, choose **Import .srt**
+Drop a recording into the main workspace, choose **Original SRT** or **Translated SRT**
 for subtitles, or expand **Use link** to import a video URL. **See dubbing in
 action** opens the original and dubbed demo players. The file wizard shows the
 choices relevant to the material and waits for **Prepare project** before doing
@@ -33,7 +33,11 @@ ambiguous, it transcribes the audio locally.
 Once the source is ready, the picture and transcript share the editor. Drag
 their divider to give either pane more room. The waveform spans both panes.
 On a smaller screen, **Project setup** opens the source, language and cast
-controls. **Next** below the picture opens the next incomplete step.
+controls. **Next** below the picture opens the next incomplete step. In Project setup,
+use **Skip to audio generation** when the source, target text and voices are
+ready. After the current audio is generated, use **Skip to export** to open
+the export controls. Both shortcuts only navigate; they do not generate or
+save anything and never skip an unfinished requirement.
 
 The Transcript toolbar is one row. Type a cue number in the field beside the
 title and press Enter to jump to it. The search icon (or Ctrl+F, Command+F on
@@ -153,7 +157,7 @@ place. A fork is not added to the shared preparation cache.
 ### Guided preparation
 
 The source card guides local preparation through file selection, SRT choice,
-SRT language (source or target), optional background separation, script style,
+source and target languages, optional background separation, script style,
 and a final summary. Selecting files does not start ASR, separation or TTS.
 SRTs are validated before media upload. Failed/rejected preparation retains the
 selected files and current question in the same window; a confirmed handoff or
@@ -169,8 +173,12 @@ voice is needed to generate speech because subtitles contain no voice reference.
 ### Clone from an original and a translated SRT
 
 From **Voice cloning**, choose **Import .srt** to open Dubbing. Select the
-original recording and its source SRT. Mark the SRT as original, choose the
-target language, then select the translated SRT in the second file input.
+original recording, choose the source and target languages, and use the two
+separate **Original SRT** and **Translated SRT** file inputs. With a recording,
+either subtitle file can be selected first. A translated SRT by itself is
+also supported and skips translation; a pair needs a recording.
+If you choose the wrong field for a subtitle-only project, clear the pending
+file and select it in the correct field before preparing the project.
 Use one translated cue per source cue, in the same order with overlapping
 timestamps. Within each file, keep cues in time order without overlaps. Cue numbers can skip values in numbered, blank-separated SRT blocks.
 Review both filenames before preparing the project. If you reload after media
@@ -609,7 +617,7 @@ Cmd/Ctrl shortcuts expose the same operations; Cmd/Ctrl+Z in any other field (gl
 translation notes, segment Start/End) stays that field's own undo. Unit and browser regressions cover
 the full insert/delete/merge/split/undo/redo sequence and merge-to-split attribution.
 
-The transcript has two views, switched beside the cue-number jump: **List view**
+The transcript has two views, labeled directly below its toolbar: **List view**
 edits the lines, and **Timeline view** draws the same lines as a timeline that
 runs down the page. Each line is a block as tall as it is long, with its text
 inside, its start and end times beside it and its length at the end. A silence
@@ -619,8 +627,12 @@ select the line and seek the preview; double-click it or press Enter to edit its
 text in List view. Drag a block's top or bottom edge to change when the line
 starts or ends, or its grip to move the whole line; edits stop at the
 neighbouring lines and at the end of the media, and each drag is one undo step.
-The playhead moves through the block being played. The chosen view is
-remembered on this device.
+The source waveform (when available) and the playhead help place each edge.
+Cue edits change playback and dubbing timing. With the other Voice match
+modes they do not recut previously extracted voice-cloning reference clips;
+with **Voice match → Source slice** the next generation cuts the edited range
+afresh as that line's reference (see `docs/dub-audio-generation.md`). The chosen view is remembered on
+this device.
 
 Segment checkboxes now enable one bulk edit surface without changing the selected
 line. A single operation applies a saved voice, per-segment target

@@ -13,7 +13,10 @@ import threading
 from datetime import datetime, timezone
 from typing import Literal, Optional
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile, HTTPException
-from api.dependencies import consumer_generation, require_consumer_reads_admin_writes, require_admin_media_action
+from api.dependencies import (
+    consumer_generation, has_direct_desktop_authority, require_admin_media_action,
+    require_consumer_reads_admin_writes,
+)
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 
@@ -72,7 +75,23 @@ def _reference_transcribe_timeout() -> float:
     return value if value > 0 and value != float("inf") else _REFERENCE_TRANSCRIBE_TIMEOUT_S
 
 
-async def _auto_transcribe_reference(audio_path: str) -> str:
+async def _desktop_vocabulary(request):
+    """The saved vocabulary for a direct desktop caller, else None (#4751)."""
+    if request is None or not has_direct_desktop_authority(request):
+        return None
+    from services.asr_backend import saved_vocabulary
+
+    return await asyncio.to_thread(saved_vocabulary)
+
+
+async def _transcribe_for_caller(audio_path: str, request) -> str:
+    vocabulary = await _desktop_vocabulary(request)
+    if vocabulary is None:
+        return await _auto_transcribe_reference(audio_path)
+    return await _auto_transcribe_reference(audio_path, vocabulary)
+
+
+async def _auto_transcribe_reference(audio_path: str, vocabulary=None) -> str:
     """Best-effort local transcript for a new reference clip, or "".
 
     A matching transcript defines the boundary between the reference and the
@@ -105,6 +124,10 @@ async def _auto_transcribe_reference(audio_path: str) -> str:
                 )
                 return ""
             try:
+                if vocabulary is not None:
+                    return transcribe_reference(
+                        audio_path, vocabulary=vocabulary, use_active_asr=True,
+                    )
                 return transcribe_reference(audio_path, use_active_asr=True)
             finally:
                 restore_tts_after_asr()
@@ -171,6 +194,7 @@ async def create_profile(
     design_recipe: Optional[str] = Form(None),
     engine: Optional[str] = Form(None),
     image: Optional[UploadFile] = File(None),
+    request: Request = None,
 ):
     """Create a voice profile (spec: docs/specs/voice-studio-unification.md §5).
 
@@ -286,7 +310,7 @@ async def create_profile(
             raise
         # Resolve the transcript at save time (see _auto_transcribe_reference).
         if not ref_text.strip():
-            ref_text = await _auto_transcribe_reference(audio_path)
+            ref_text = await _transcribe_for_caller(audio_path, request)
         used_seed = seed
     else:
         # Saving must not start a cold model load or download (#2583).
@@ -727,6 +751,7 @@ async def replace_profile_audio(
     instruct: Optional[str] = Form(None),
     language: Optional[str] = Form(None),
     personality: Optional[str] = Form(None),
+    request: Request = None,
 ):
     """Replace a saved clone's reference clip in place (#2282).
 
@@ -793,7 +818,7 @@ async def replace_profile_audio(
                     status_code=422,
                     detail="That file could not be read as audio. Choose another recording.",
                 )
-            text = (ref_text or "").strip() or await _auto_transcribe_reference(new_path)
+            text = (ref_text or "").strip() or await _transcribe_for_caller(new_path, request)
             with db_conn() as conn:
                 # Compare-and-swap on the clip read above, so a writer outside
                 # this process can never be overwritten with its file orphaned.

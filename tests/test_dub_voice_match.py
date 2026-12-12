@@ -258,7 +258,7 @@ _DIARIZED_JOB = {
 
 
 @pytest.fixture
-def patched_generate(monkeypatch, tmp_path):
+def run_dub_async(monkeypatch, tmp_path):
     import api.routers.dub_generate as dg
 
     model = _RefCapturingModel()
@@ -295,16 +295,21 @@ def patched_generate(monkeypatch, tmp_path):
 
     monkeypatch.setattr(dg, "task_manager", _StubTaskManager())
 
-    def run(job: dict, body: dict):
+    async def run(job: dict, body: dict):
         import copy
 
         state["job"] = copy.deepcopy(job)
         model.refs.clear()
         req = DubRequest(**body)
-        asyncio.run(dg.dub_generate("jobX", req))
+        await dg.dub_generate("jobX", req)
         return model
 
     return run
+
+
+@pytest.fixture
+def patched_generate(run_dub_async):
+    return lambda job, body: asyncio.run(run_dub_async(job, body))
 
 
 def _heuristic_body(**over):
@@ -510,3 +515,419 @@ def test_saved_profile_instructions_keep_the_reference_for_every_dub_line(
         }
         model = patched_generate({"duration": 6.0, "dubbed_tracks": {}}, body)
         assert model.refs == expected
+
+
+def _write_source_slice(path, seconds=3):
+    import wave
+
+    with wave.open(str(path), "wb") as stream:
+        stream.setnchannels(1)
+        stream.setsampwidth(2)
+        stream.setframerate(8000)
+        stream.writeframes(b"\x00\x01" * (8000 * seconds))
+
+
+def test_source_slice_overrides_assigned_voices_with_each_own_clip(patched_generate, tmp_path):
+    import copy
+
+    job = copy.deepcopy(_HEURISTIC_JOB)
+    body = _heuristic_body(voice_match="source_slice")
+    body["segments"] = body["segments"][:2]
+    body["segment_ids"] = ["0", "1"]
+    body["segments"][0]["profile_id"] = "saved-profile"
+    body["segments"][1]["profile_id"] = "auto-seg:0"
+    paths = []
+    for sid in ("0", "1"):
+        clip = tmp_path / f"seg_ref_{sid}.wav"
+        _write_source_slice(clip)
+        paths.append(str(clip))
+        row = body["segments"][int(sid)]
+        job["segment_clones"][sid].update(
+            ref_audio=str(clip), source_start=row["start"], source_end=row["end"],
+        )
+    model = patched_generate(job, body)
+    assert model.refs == [(paths[0], "seg0 ref", False), (paths[1], "seg1 ref", False)]
+
+
+@pytest.mark.parametrize("filename,duration,present", [
+    ("voice_speaker_1.wav", 9.0, True),  # SRT import can carry a pooled fallback.
+    ("seg_ref_0.wav", 1.0, True),
+    ("seg_ref_0.wav", 20.0, True),
+    ("seg_ref_0.wav", float("nan"), True),
+    ("seg_ref_0.wav", 9.0, False),
+    ("seg_ref_0.wav", 9.0, True),  # File exists, but the WAV is corrupt.
+])
+def test_source_slice_refuses_nonown_invalid_or_missing_clips(tmp_path, filename, duration, present):
+    from api.routers.dub_generate import _own_source_slice
+
+    clip = tmp_path / filename
+    if present:
+        clip.touch()
+    job = {"segment_clones": {"0": {"ref_audio": str(clip), "duration": duration,
+                                   "source_start": 0.0, "source_end": duration}}}
+    assert _own_source_slice(job, "0") is None
+
+
+def test_source_slice_rejects_missing_line_before_any_synthesis(patched_generate, tmp_path):
+    import copy
+
+    job = copy.deepcopy(_HEURISTIC_JOB)
+    clip = tmp_path / "seg_ref_0.wav"
+    _write_source_slice(clip)
+    job["segment_clones"]["0"].update(
+        ref_audio=str(clip), source_start=0.0, source_end=3.0,
+    )
+    model = patched_generate(job, _heuristic_body(voice_match="source_slice"))
+    assert model.refs == []
+
+
+def test_source_slice_invalidates_existing_segment_audio():
+    from services.incremental import segment_fingerprint
+
+    seg = {"text": "hola", "profile_id": "auto:speaker_1"}
+    assert segment_fingerprint(seg, voice_match="source_slice") != segment_fingerprint(seg)
+
+
+def test_source_slice_recuts_edited_window_and_rejects_another_speaker(tmp_path):
+    import numpy as np
+    import soundfile as sf
+
+    from api.routers.dub_generate import _source_slice_for_window
+
+    audio = tmp_path / "source.wav"
+    rate = 8000
+    sf.write(audio, np.r_[np.full(2 * rate, .1), np.full(4 * rate, .2),
+                          np.full(3 * rate, .3)], rate)
+    job = {
+        "audio_path": str(audio),
+        "segments": [{"id": "0", "speaker_id": "A", "start": 0.0, "end": 6.0,
+                      "words": [{"text": "old", "start": 0.1, "end": 0.3},
+                                {"text": "kept", "start": 3.8, "end": 4.2}]},
+                     {"id": "1", "speaker_id": "B", "start": 6.0, "end": 9.0}],
+    }
+    reference = _source_slice_for_window(job, "0", 2.0, 6.0, str(tmp_path))
+    assert reference["ref_text"] == "kept"
+    samples, sr = sf.read(reference["ref_audio"])
+    assert sr == rate and len(samples) == 4 * rate
+    assert np.allclose(samples, .2, atol=1e-4)
+    assert _source_slice_for_window(job, "0", 3.0, 7.0, str(tmp_path)) is None
+
+
+
+def test_source_slice_merged_cue_keeps_every_covered_word(tmp_path):
+    import numpy as np
+    import soundfile as sf
+
+    from api.routers.dub_generate import _source_slice_for_window
+
+    audio = tmp_path / "source.wav"
+    rate = 8000
+    sf.write(audio, np.full(6 * rate, .2), rate)
+    job = {
+        "audio_path": str(audio),
+        "segments": [{"id": "0", "speaker_id": "A", "start": 0.0, "end": 3.0,
+                      "words": [{"text": "first", "start": 0.5, "end": 1.0}]},
+                     {"id": "1", "speaker_id": "A", "start": 3.0, "end": 6.0,
+                      "words": [{"text": "second", "start": 3.5, "end": 4.0}]}],
+    }
+    # Merging keeps the first id and widens its window over the neighbour.
+    assert _source_slice_for_window(job, "0", 0.0, 6.0, str(tmp_path))["ref_text"] == "first second"
+    job["segments"][1].pop("words")
+    # A covered cue without timed words makes the transcript uncertain.
+    assert _source_slice_for_window(job, "0", 0.0, 6.0, str(tmp_path))["ref_text"] is None
+
+def test_source_slice_fingerprint_changes_with_edit_not_numeric_representation():
+    from services.incremental import segment_fingerprint
+
+    first = {"text": "Hola", "start": 1, "end": 4}
+    equivalent = {**first, "start": 1.0, "end": 4.0}
+    edited = {**first, "start": 1.5}
+    assert (segment_fingerprint(first, voice_match="source_slice") ==
+            segment_fingerprint(equivalent, voice_match="source_slice"))
+    assert (segment_fingerprint(first, voice_match="source_slice") !=
+            segment_fingerprint(edited, voice_match="source_slice"))
+    assert segment_fingerprint(first) == segment_fingerprint(edited)
+
+
+def test_source_slice_does_not_condition_on_target_only_subtitle_text(tmp_path):
+    from api.routers.dub_core import _carry_srt_voice_metadata
+    from api.routers.dub_generate import _source_slice_for_window
+
+    audio = tmp_path / "source.wav"
+    _write_source_slice(audio)
+    # This is the shape the single-file SRT endpoint persists, even when the
+    # caller imported a target-language file. Field names are not provenance.
+    rows, clones = _carry_srt_voice_metadata(
+        [{"start": 0.0, "end": 3.0, "text": "Bonjour, traduction seulement."}],
+        [], {},
+    )
+    job = {"audio_path": str(audio), "segments": rows, "segment_clones": clones}
+    reference = _source_slice_for_window(job, "0", 0.0, 3.0, str(tmp_path))
+    assert reference is not None
+    assert reference["ref_text"] is None
+
+
+@pytest.mark.parametrize("exit_reason", ["cancel", "timeout"])
+def test_source_slice_preview_holds_ref_until_abandoned_gpu_worker_exits(
+    tmp_path, monkeypatch, exit_reason,
+):
+    from concurrent.futures import ThreadPoolExecutor
+    from pathlib import Path
+    from threading import Event
+
+    from api.routers import dub_generate as dg
+    from core import voice_leases
+    from services.model_manager import GpuJobTimeoutError, run_on_gpu_pool_guarded
+
+    audio = tmp_path / "source.wav"
+    _write_source_slice(audio)
+    job = {"audio_path": str(audio), "segments": [{"id": "0", "start": 0.0, "end": 3.0}]}
+    allow_read = Event()
+    observations = {}
+
+    async def verify():
+        entered = asyncio.Event()
+        loop = asyncio.get_running_loop()
+
+        class Backend:
+            sample_rate = 8000
+            applies_own_mastering = True
+
+            def generate(self, *, ref_audio, **kwargs):
+                observations["path"] = Path(ref_audio)
+                loop.call_soon_threadsafe(entered.set)
+                # Model a thread that is still using its inputs after the
+                # caller stopped waiting, but cannot block test teardown.
+                if allow_read.wait(5):
+                    observations["read_while_leased"] = (
+                        voice_leases.in_use(ref_audio) and bool(Path(ref_audio).read_bytes())
+                    )
+                return torch.zeros((1, 80))
+
+        async def resolve_backend(**_kwargs):
+            return Backend()
+
+        monkeypatch.setattr(dg, "_get_job", lambda _job_id: job)
+        monkeypatch.setattr(dg, "resolve_generation_backend", resolve_backend)
+        monkeypatch.setattr(dg, "normalize_audio", lambda audio, **_kwargs: audio)
+        monkeypatch.setattr(dg, "mark_synthetic", lambda audio, *_a, **_kw: audio)
+
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            async def fast_guard(fn, **kwargs):
+                kwargs["timeout"] = 0.1 if exit_reason == "timeout" else 10
+                return await run_on_gpu_pool_guarded(fn, executor=executor, **kwargs)
+
+            monkeypatch.setattr(dg, "run_on_gpu_pool_guarded", fast_guard)
+            request = asyncio.create_task(dg.preview_segment(
+                "test-preview",
+                dg.SegmentPreviewRequest(
+                    segment_id="0", text="Hello.", voice_match="source_slice", start=0.0, end=3.0,
+                ),
+            ))
+            try:
+                await asyncio.wait_for(entered.wait(), 4)
+                path = observations["path"]
+                if exit_reason == "cancel":
+                    request.cancel()
+                expected = asyncio.CancelledError if exit_reason == "cancel" else GpuJobTimeoutError
+                with pytest.raises(expected):
+                    await request
+                assert path.is_file()
+                assert voice_leases.in_use(str(path))
+            finally:
+                allow_read.set()
+                if not request.done():
+                    request.cancel()
+                    with pytest.raises(asyncio.CancelledError):
+                        await request
+            # This executor only has one worker, so its next job proves that
+            # both the native call and its abandon callback have returned.
+            await loop.run_in_executor(executor, lambda: None)
+        assert observations["read_while_leased"]
+        assert not path.parent.exists()
+        assert not voice_leases.in_use(str(path))
+
+    asyncio.run(verify())
+
+
+def test_cancelled_source_slice_preview_keeps_stage_until_cut_finishes(monkeypatch):
+    from pathlib import Path
+    from threading import Event
+
+    from api.routers import dub_generate as dg
+
+    release = Event()
+    observations = {}
+
+    async def verify():
+        entered = asyncio.Event()
+        wrote = asyncio.Event()
+        loop = asyncio.get_running_loop()
+
+        async def resolve_backend(**_kwargs):
+            from types import SimpleNamespace
+            return SimpleNamespace(sample_rate=8000)
+
+        def recut(_job, _sid, _start, _end, stage_dir):
+            path = Path(stage_dir) / "cut.wav"
+            observations["path"] = path
+            loop.call_soon_threadsafe(entered.set)
+            if release.wait(5):
+                if path.parent.is_dir():
+                    path.write_bytes(b"fixture")
+                    observations["wrote"] = True
+                loop.call_soon_threadsafe(wrote.set)
+            return {"ref_audio": str(path)}
+
+        monkeypatch.setattr(dg, "_get_job", lambda _job_id: {"segments": []})
+        monkeypatch.setattr(dg, "resolve_generation_backend", resolve_backend)
+        monkeypatch.setattr(dg, "_source_slice_for_window", recut)
+        request = asyncio.create_task(dg.preview_segment(
+            "test-preview",
+            dg.SegmentPreviewRequest(
+                segment_id="0", text="Hello.", voice_match="source_slice", start=0.0, end=3.0,
+            ),
+        ))
+        try:
+            await asyncio.wait_for(entered.wait(), 4)
+            request.cancel()
+            with pytest.raises(asyncio.CancelledError):
+                await request
+            assert observations["path"].parent.is_dir()
+        finally:
+            release.set()
+            if not request.done():
+                request.cancel()
+                with pytest.raises(asyncio.CancelledError):
+                    await request
+        await asyncio.wait_for(wrote.wait(), 4)
+        assert observations["wrote"]
+        async def wait_for_cleanup():
+            while observations["path"].parent.exists():
+                await asyncio.sleep(.01)
+        await asyncio.wait_for(wait_for_cleanup(), 4)
+
+    asyncio.run(verify())
+
+
+@pytest.mark.parametrize("native", [False, True])
+def test_cancelled_full_render_retains_only_recut_inputs(run_dub_async, tmp_path, monkeypatch, native):
+    from concurrent.futures import ThreadPoolExecutor
+    from pathlib import Path
+    from threading import Event
+
+    from api.routers import dub_generate as dg
+    from core import voice_leases
+    from services.model_manager import run_on_gpu_pool_guarded
+
+    audio = tmp_path / "source.wav"
+    _write_source_slice(audio, seconds=6)
+    body = _heuristic_body(voice_match="source_slice")
+    body["segments"] = body["segments"][:2]
+    body["segment_ids"] = ["0", "1"]
+    job = {
+        "duration": 6.0,
+        "audio_path": str(audio),
+        "dubbed_tracks": {},
+        "segments": [
+            {"id": sid, "start": row["start"], "end": row["end"]}
+            for sid, row in zip(body["segment_ids"], body["segments"])
+        ],
+    }
+    can_read = Event()
+    observations = {}
+
+    async def verify():
+        entered = asyncio.Event()
+        loop = asyncio.get_running_loop()
+
+        class Backend:
+            sample_rate = SR
+            applies_own_mastering = True
+
+            def _render(self, refs, kind):
+                paths = observations["paths"] = tuple(Path(ref) for ref in refs)
+                observations["kind"] = kind
+                loop.call_soon_threadsafe(entered.set)
+                if can_read.wait(5):
+                    observations["read_while_leased"] = all(
+                        voice_leases.in_use(str(path)) and path.read_bytes() for path in paths
+                    )
+                return [torch.full((1, SR // 2), 0.1) for _ in paths]
+
+            def generate(self, *, ref_audio, **kwargs):
+                return self._render([ref_audio], "line")[0]
+
+            def generate_batch(self, _texts, *, ref_audio, **kwargs):
+                return self._render(ref_audio, "batch")
+
+        async def resolve_backend(**_kwargs):
+            return Backend()
+
+        monkeypatch.setattr(dg, "resolve_generation_backend", resolve_backend)
+        monkeypatch.setattr(dg, "native_batch_width", lambda _backend: 2 if native else 1)
+
+        with ThreadPoolExecutor(max_workers=1) as executor:
+            async def local_guard(fn, **kwargs):
+                return await run_on_gpu_pool_guarded(fn, executor=executor, **kwargs)
+
+            monkeypatch.setattr(dg, "run_on_gpu_pool_guarded", local_guard)
+            request = asyncio.create_task(run_dub_async(job, body))
+            try:
+                await asyncio.wait_for(entered.wait(), 4)
+                paths = observations["paths"]
+                assert observations["kind"] == ("batch" if native else "line")
+                request.cancel()
+                with pytest.raises(asyncio.CancelledError):
+                    await request
+                assert all(path.is_file() and voice_leases.in_use(str(path)) for path in paths)
+                assert not list((tmp_path / "jobX").glob(".render-*"))
+            finally:
+                can_read.set()
+                if not request.done():
+                    request.cancel()
+                    with pytest.raises(asyncio.CancelledError):
+                        await request
+            await loop.run_in_executor(executor, lambda: None)
+        assert observations["read_while_leased"]
+        assert all(not path.parent.exists() and not voice_leases.in_use(str(path)) for path in paths)
+
+    asyncio.run(verify())
+
+
+@pytest.mark.parametrize("prepared", [False, True])
+@pytest.mark.parametrize("start,end,frames,accepted", [
+    (1.004, 4.004, 24000, True),
+    (1.001, 16.001, 120000, True),
+    (1.004, 4.003, 23992, False),
+    (1.001, 16.002, 120008, False),
+])
+def test_source_slice_frame_duration_boundaries(tmp_path, prepared, start, end, frames, accepted):
+    import wave
+
+    from api.routers.dub_generate import _source_slice_for_window
+
+    job = {"segments": [{"id": "0", "speaker_id": "Speaker 1", "start": start, "end": end}]}
+    if prepared:
+        clip = tmp_path / "seg_ref_0.wav"
+        with wave.open(str(clip), "wb") as stream:
+            stream.setparams((1, 2, 8000, 0, "NONE", "not compressed"))
+            stream.writeframes(b"\x00\x01" * frames)
+        job["segment_clones"] = {"0": {
+            "ref_audio": str(clip), "duration": frames / 8000,
+            "source_start": start, "source_end": end,
+        }}
+    else:
+        source = tmp_path / "original.wav"
+        _write_source_slice(source, 17)
+        job["audio_path"] = str(source)
+
+    result = _source_slice_for_window(job, "0", start, end, str(tmp_path))
+    if not accepted:
+        assert result is None
+        return
+    assert result is not None
+    if prepared:
+        assert result["ref_audio"] == str(clip)
+    with wave.open(result["ref_audio"], "rb") as stream:
+        assert stream.getnframes() == frames

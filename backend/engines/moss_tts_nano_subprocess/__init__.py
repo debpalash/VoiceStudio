@@ -20,6 +20,7 @@ import os
 from pathlib import Path
 
 from services.subprocess_backend import SubprocessBackend
+from services.tts_backend import MossTTSNanoBackend
 
 VENV_ENV_VAR = "OMNIVOICE_MOSS_TTS_NANO_DIR"
 
@@ -37,6 +38,7 @@ class MossTTSNanoSubprocessBackend(SubprocessBackend):
     id = "moss-tts-nano"
     display_name = "MOSS-TTS-Nano (20 langs, CPU realtime, 48 kHz)"
     supports_voice_design = False  # strictly reference-cloning
+    catalogue_language_codes = MossTTSNanoBackend.catalogue_language_codes
     # The sidecar reads text/ref_audio/language only — no quality knobs (#3654).
     supports_num_step = False
     supports_guidance_scale = False
@@ -90,9 +92,7 @@ class MossTTSNanoSubprocessBackend(SubprocessBackend):
 
     @property
     def supported_languages(self) -> list[str]:
-        from services.tts_backend import MossTTSNanoBackend
-
-        return MossTTSNanoBackend.supported_languages.fget(self)
+        return list(self.catalogue_language_codes)
 
 
 __all__ = ["MossTTSNanoSubprocessBackend", "VENV_ENV_VAR", "own_venv_python"]

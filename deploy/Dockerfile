@@ -86,13 +86,21 @@ ENV PYTHONPATH=/app/backend
 # never set this, so their loopback boundary is unchanged.
 ENV OMNIVOICE_SERVER_MODE=1
 
-# Install system dependencies (FFmpeg is critical for torchaudio/scene splitting)
+# Install system dependencies (FFmpeg is critical for torchaudio/scene splitting).
+# mesa-vulkan-drivers ships Vulkan ICDs (lavapipe for CPU, RADV for AMD): the
+# pinned audio.cpp Linux prebuilt segfaults at startup, even with
+# `--backend cpu`, when the Vulkan loader finds no ICD at all (#4697).
 RUN apt-get update && apt-get install -y --no-install-recommends \
     build-essential \
     ffmpeg \
     libsndfile1 \
     curl \
+    mesa-vulkan-drivers \
     && rm -rf /var/lib/apt/lists/*
+# `graphics` lets the NVIDIA Container Toolkit mount the host driver's Vulkan
+# ICD, so audio.cpp engines can use the GPU through Vulkan (#4697). Hosts
+# without those libraries simply mount nothing extra.
+ENV NVIDIA_DRIVER_CAPABILITIES=compute,utility,graphics
 
 # PEP 668: the ROCm base (Ubuntu 24.04) marks its system Python
 # EXTERNALLY-MANAGED, which would refuse installing into the selected base

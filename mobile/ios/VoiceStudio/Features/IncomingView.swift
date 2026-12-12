@@ -11,7 +11,7 @@ struct IncomingView: View {
             Text(model.t("mobile.integration.review"))
             if let text = incoming.text { NavigationLink(model.t("mobile.tabs.speak")) { SpeakView(initialText: text) }.studioButton() }
             if let workflow { NavigationLink(model.t("workflows.title")) { WorkflowsView(initialWorkflow: workflow) }.studioButton(.primary) }
-        }.navigationTitle(model.t("mobile.integration.received"))
+        }.pageTitle(model.t("mobile.integration.received"))
         .task {
             await model.performPhone {
                 var draft = PhoneWorkflow(name: model.t("mobile.integration.received"),steps: (incoming.file == nil ? ["normalize","speak"] : ["transcribe","normalize"]).map { PhoneWorkflowStep(kind: $0) })

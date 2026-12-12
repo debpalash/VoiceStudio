@@ -53,7 +53,7 @@ def test_the_default_lands_after_the_prefs_restore():
     one order — a test, not a comment.
     """
     src = _main_source()
-    i_restore = src.index("restore_env(_load_all_prefs())")
+    i_restore = src.index("restore_env(_load_all_prefs(), read_secret=read_secret, write_secret=write_secret)")
     i_default = src.index('os.environ.setdefault("MIOPEN_FIND_MODE"')
     assert i_restore < i_default, (
         "MIOPEN_FIND_MODE must be set after restore_env so externally "

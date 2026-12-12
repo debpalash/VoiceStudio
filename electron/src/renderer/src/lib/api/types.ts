@@ -62,7 +62,11 @@ export interface HistoryItem {
 }
 
 // ── Engines (`GET /engines`) ───────────────────────────────────────────────
+export type TtsEngineJob = 'voice_cloning' | 'voice_design' | 'expressive' | 'cpu';
+
 export interface EngineBackend {
+  /** Absent on older backends; do not infer unsupported from an absent descriptor. */
+  capabilities?: { jobs: TtsEngineJob[] };
   output_sample_rate?: number | null;
   output_channels?: number | null;
   /** Lowercase picker names; null/absent means model-specific or unrestricted. */

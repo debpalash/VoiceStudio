@@ -94,6 +94,11 @@ def segment_fingerprint(
             payload["speed"] = 1.0
     if voice_match and voice_match != "per_line":
         payload["voice_match"] = str(voice_match)
+        if voice_match == "source_slice":
+            payload["source_window"] = [
+                float(value) if isinstance(value, (int, float)) else None
+                for value in (seg.get("start"), seg.get("end"))
+            ]
     blob = json.dumps(payload, sort_keys=True, ensure_ascii=False)
     speech = hashlib.sha1(blob.encode("utf-8"), usedforsecurity=False).hexdigest()[:16]
     # Keep the speech hash readable to callers that do not send quality inputs.

@@ -700,7 +700,7 @@
     "reveal": "Показати в папці",
     "history_starred": "Із зіркою",
     "history_all": "всі",
-    "characters_other": "{{count}} символів",
+    "characters_other": "Символів: {{count}}",
     "stop_recording": "Зупинити запис",
     "preview_voice": "Попередній перегляд голосу",
     "select_profile": "Використовуйте голос",
@@ -746,7 +746,9 @@
     "replace_reference_hint": "Під час збереження зразок цього голосу буде замінено. Закріплений дубль і підтвердження власного голосу скидаються, бо новий кліп може належати іншій людині. Залиште розшифровку порожньою, щоб новий кліп розшифрувався автоматично.",
     "cannotCloneUseDesign": "Ця модель не вміє клонувати голос. Опишіть голос у розділі «Дизайн голосу» або виберіть модель із клонуванням.",
     "savedTab": "Збережені",
-    "recentsTab": "Нещодавні"
+    "recentsTab": "Нещодавні",
+    "characters_few": "Символів: {{count}}",
+    "characters_many": "Символів: {{count}}"
   },
   "designWorkspace": {
     "title": "Створити",
@@ -845,6 +847,8 @@
     "voice_match_per_line_title": "Кожна репліка клонується з фрагмента її власного вихідного звуку. Найкраща просодія для кожної репліки, але ідентичність голосу може пливти від репліки до репліки.",
     "voice_match_consistent": "Узгоджений",
     "voice_match_consistent_title": "Усі репліки мовця клонуються з одного спільного зразка (клон мовця або найкращий одиночний фрагмент, якщо клона немає). Стабільніший голос упродовж усього дубляжу.",
+    "voice_match_source_slice": "Вихідний фрагмент",
+    "voice_match_source_slice_title": "Клонує кожну репліку з її власного вихідного фрагмента. Ігнорує призначені голоси й не підставляє інші.",
     "timing_lip_sync": "Синхронізація губ",
     "regen_changed": "Regen {{count}} змінено",
     "install_restart": "{{engine}} встановлено. Перезапустіть серверну частину, щоб завантажити її.",
@@ -946,6 +950,8 @@
     "guide_pending": "Очікує",
     "flow_reselect_srt": "Виберіть SRT ще раз, щоб імпортувати його рядки в цей проєкт.",
     "guide_continue": "Продовжити",
+    "guide_skip_to_audio": "Перейти до створення аудіо",
+    "guide_skip_to_export": "Перейти до експорту",
     "guide_source": "Підготувати джерело",
     "guide_voice": "Мова й голос",
     "guide_text": "Цільовий текст",
@@ -1014,6 +1020,8 @@
     "narration_sources": "{{count}} вихідних субтитрів",
     "audio_only_view": "Лише аудіо",
     "flow_subtitles": "У вас є SRT?",
+    "srt_original_file": "Оригінальний SRT",
+    "srt_translated_file": "Перекладений SRT",
     "flow_srt_language": "Мова SRT",
     "flow_summary": "Перевірити підготовку",
     "flow_no_processing": "Вибір файлів не запускає обробку. Спочатку виберіть параметри.",
@@ -1070,11 +1078,11 @@
     "dropped_overlap": "{{count}} вилучено (перекриття)",
     "clamped_to_duration": "{{count}} затиснутий до довжини носія",
     "cleaned_one": "Очищено {{count}} фрагмент",
-    "cleaned_other": "Очищено {{count}} фрагментів",
+    "cleaned_other": "Очищено фрагментів: {{count}}",
     "segments_clean": "Сегменти вже чисті",
     "cleanup_failed": "Помилка очищення: {{message}}",
     "mirror_applied_one": "Вказівку додано до {{count}} репліки",
-    "mirror_applied_other": "Вказівки додано до {{count}} реплік",
+    "mirror_applied_other": "Рядків із доданими вказівками: {{count}}",
     "mirror_none": "Жодна репліка не потребувала вказівки",
     "mirror_insufficient": "Недостатньо чіткого мовлення для вимірювання",
     "mirror_failed": "Не вдалося повторити подачу оригіналу: {{message}}",
@@ -1083,7 +1091,11 @@
     "dialect_used": "Цей рушій перекладає лише варіантом «{{variant}}». Щоб застосувати вибраний діалект, скористайтеся рушієм перекладу на основі LLM.",
     "generating_dub": "Створення копії…",
     "stop_failed": "Зупинити не вдалося",
-    "unsupported_translation_language": "NLLB не підтримує: {{languages}}. Виберіть іншу мову або рушій перекладу."
+    "unsupported_translation_language": "NLLB не підтримує: {{languages}}. Виберіть іншу мову або рушій перекладу.",
+    "cleaned_few": "Очищено фрагментів: {{count}}",
+    "cleaned_many": "Очищено фрагментів: {{count}}",
+    "mirror_applied_few": "Рядків із доданими вказівками: {{count}}",
+    "mirror_applied_many": "Рядків із доданими вказівками: {{count}}"
   },
   "common": {
     "empty": "Тут ще нічого немає",
@@ -1103,7 +1115,7 @@
     "play": "грати",
     "pause": "Пауза",
     "reload": "Примусове перезавантаження інтерфейсу користувача",
-    "backend": "Backend",
+    "backend": "Серверна частина",
     "frontend": "Інтерфейс",
     "tauri": "Телець",
     "dismiss": "Відхилити",
@@ -1481,7 +1493,7 @@
     "audio_tools_path_failed": "Не вдалося встановити шлях: {{message}}",
     "audio_tools_restored": "{{tool}} відновлено до збірки, якою керує програма.",
     "audio_tools_path_input_aria": "{{tool}} бінарний шлях",
-    "audio_tools_manual_hint": "Віддаєте перевагу менеджеру пакетів? Встановіть FFmpeg самостійно (macOS: brew інсталюйте ffmpeg · Debian/Ubuntu: sudo apt інсталюйте ffmpeg · Windows: winget інсталюйте ffmpeg) і натисніть «Використати системну копію». Програма ніколи нічого не встановлює для всієї системи.",
+    "audio_tools_manual_hint": "Віддаєте перевагу менеджеру пакетів? Встановіть FFmpeg самостійно (macOS: brew install ffmpeg · Debian/Ubuntu: sudo apt install ffmpeg · Windows: winget install ffmpeg) і натисніть «Використати системну копію». Програма ніколи нічого не встановлює для всієї системи.",
     "audio_tools_ffmpeg_desc": "Перетворює, дублює та змішує аудіо/відео. Програма розв’язує це автоматично — замінюйте, лише якщо вам потрібна конкретна збірка.",
     "audio_tools_ffprobe_desc": "Читає медіа-метадані (тривалість, частоту кадрів) для Smart Fit та імпортує.",
     "audio_tools_ytdlp": "yt-dlp (завантажувач відео)",
@@ -2228,7 +2240,7 @@
     "mp4_h264": "MP4 (H.264)",
     "default_audio_track": "Звукова доріжка за замовчуванням",
     "original": "Оригінал",
-    "bg_audio": "Background audio",
+    "bg_audio": "Фоновий звук",
     "bg_level": "Гучність фону",
     "hardsub": "Записати субтитри в зображення (hardsub)",
     "subs_style_karaoke": "Караоке (підсвічування слів)",
@@ -2278,7 +2290,7 @@
     "reco_installed_for": "Рекомендований пакет, встановлений для {{device}}",
     "recommended_installed": "Рекомендовані моделі вже встановлені.",
     "started_downloading_one": "Розпочато завантаження моделі {{count}}",
-    "started_downloading_other": "Розпочато завантаження {{count}} моделей",
+    "started_downloading_other": "Розпочато завантаження моделей: {{count}}",
     "install_failed": "Помилка встановлення: {{message}}",
     "required_size": "Потрібно ~{{size}} Гб",
     "all_size": "Всі ~{{size}} Гб",
@@ -2287,7 +2299,9 @@
     "reco_low_disk": "Недостатньо місця для повного набору: він завантажує ~{{need}} ГБ і залишає після цього {{headroom}} ГБ вільними (усього {{total}} ГБ), але вільно лише {{free}} ГБ. Установіть лише потрібні моделі або спершу звільніть місце.",
     "pack_low_disk": "Недостатньо місця для цього пакета: він завантажує ~{{need}} ГБ і залишає після цього {{headroom}} ГБ вільними (усього {{total}} ГБ), але вільно лише {{free}} ГБ. Спершу звільніть місце або перенесіть папку моделей на більший диск.",
     "req_tag": "вимога",
-    "reco_install_one": "Встановити {{label}}"
+    "reco_install_one": "Встановити {{label}}",
+    "started_downloading_few": "Розпочато завантаження моделей: {{count}}",
+    "started_downloading_many": "Розпочато завантаження моделей: {{count}}"
   },
   "backend": {
     "setup_required": "Установити локальне середовище",
@@ -2407,6 +2421,9 @@
     "mode_sub": "Перемикач: натисніть один раз, щоб почати, ще раз, щоб зупинити. Утримувати: диктувати, утримуючи клавішу.",
     "mode_toggle": "Перемикач",
     "mode_hold": "Натиснути й утримувати",
+    "vocabulary_label": "Словник розпізнавання мовлення",
+    "vocabulary_sub": "Введіть по одному терміну в рядку або вкажіть заміну: старе -> нове.",
+    "vocabulary_invalid": "Перевірте список: до 64 рядків, не довших за 160 символів кожен (усього 4096), виправлення у вигляді старе -> нове.",
     "prompt_label": "Власні слова та написання",
     "prompt_sub": "Запишіть імена, технічні терміни чи написання, які плануєте вимовляти. Їх враховують Faster Whisper, MLX Whisper і OpenAI-сумісні рушії; OpenAI-сумісний сервер отримує цей текст разом із вашим аудіо. Усі інші рушії його не беруть до уваги."
   },
@@ -2437,11 +2454,11 @@
     "persona_include_ref_hint": "Додайте необроблений довідковий кліп. Вимкнено = ділитися лише попереднім переглядом із водяним знаком (рекомендовано).",
     "used_title": "Де використовувався цей голос",
     "synth_clips_one": "{{count}} синтезаторний кліп",
-    "synth_clips_other": "{{count}} синтезаторні кліпи",
+    "synth_clips_other": "Створено кліпів: {{count}}",
     "projects_count_one": "{{count}} проект",
-    "projects_count_other": "{{count}} проектів",
+    "projects_count_other": "Проєктів: {{count}}",
     "dubbed_segments_one": "{{count}} дубльований сегмент",
-    "dubbed_segments_other": "{{count}} дубльованих сегментів",
+    "dubbed_segments_other": "Дубльованих сегментів: {{count}}",
     "try_voice": "Спробуйте цей голос",
     "test_phrase": "Тестова фраза",
     "test_placeholder": "Введіть щось, щоб почути цей голос…",
@@ -2471,7 +2488,13 @@
     "attest_permission": "Я маю дозвіл мовця",
     "attested_own_voice": "Підтверджено: це мій голос",
     "attested_permission": "Підтверджено: я маю дозвіл мовця",
-    "attest_clear": "Вилучити підтвердження"
+    "attest_clear": "Вилучити підтвердження",
+    "synth_clips_few": "Створено кліпів: {{count}}",
+    "synth_clips_many": "Створено кліпів: {{count}}",
+    "projects_count_few": "Проєктів: {{count}}",
+    "projects_count_many": "Проєктів: {{count}}",
+    "dubbed_segments_few": "Дубльованих сегментів: {{count}}",
+    "dubbed_segments_many": "Дубльованих сегментів: {{count}}"
   },
   "nav": {
     "api_activity": "Активність API",
@@ -2710,7 +2733,7 @@
     "platforms": "Платформи",
     "footer": "Кожен внесок допомагає розширити межі місцевого ШІ.",
     "suggested_title": "Виберіть суму",
-    "custom": "Custom",
+    "custom": "Інша сума",
     "choose_method": "Виберіть, як дарувати",
     "choose_method_amount": "Продовжити з ${{amount}}",
     "goal": {
@@ -2905,11 +2928,11 @@
     "delete_error": "Не вдалося видалити: {{message}}",
     "auto_empty": "Автоматичне вилучення не знайшло нових умов.",
     "auto_added_one": "Додано {{count}} автоматичний термін. Перегляньте та відредагуйте перед перекладом.",
-    "auto_added_other": "Додано {{count}} автоматичних термінів. Перегляньте та відредагуйте перед перекладом.",
+    "auto_added_other": "Перед перекладом перевірте додані терміни ({{count}}).",
     "auto_error": "Помилка автоматичного вилучення: {{message}}",
     "count": "{{count}} умови",
     "count_one": "{{count}} термін",
-    "count_other": "{{count}} умови",
+    "count_other": "Термінів у глосарії: {{count}}",
     "auto_title": "Попросіть LLM сканувати сегменти на наявність власних іменників + термінів, що повторюються",
     "auto_btn": "Авто",
     "source": "Джерело",
@@ -2922,13 +2945,17 @@
     "add_term": "Додайте термін",
     "hint": "Glossary is injected into every Cinematic translate prompt. Ручні записи мають перевагу.",
     "auto_badge": "авто",
-    "close": "Згорнути глосарій"
+    "close": "Згорнути глосарій",
+    "auto_added_few": "Перед перекладом перевірте додані терміни ({{count}}).",
+    "auto_added_many": "Перед перекладом перевірте додані терміни ({{count}}).",
+    "count_few": "Термінів у глосарії: {{count}}",
+    "count_many": "Термінів у глосарії: {{count}}"
   },
   "segment": {
     "time": "час",
-    "spkr": "Spkr",
+    "spkr": "Мовець",
     "text": "текст",
-    "lang": "ланг",
+    "lang": "Мова",
     "voice": "Голос",
     "vol": "том",
     "vol_title": "Гучність (0–200%)",
@@ -3000,7 +3027,9 @@
     "plan_impossible_title": "Очікуване мовлення ≈{{est}}с, доступно {{avail}}с. Приблизно {{seconds}}с перевищують можливості підгонки, тому звук буде обрізано. Скоротіть текст перед генерацією.",
     "plan_tight": "Ледь уміщується",
     "plan_tight_title": "Очікуване мовлення ≈{{est}}с, доступно {{avail}}с. Розумна підгонка впорається завдяки помітному прискоренню мовлення або сповільненню відео. Скоротіть текст для кращого результату.",
-    "replace_toggle": "Знайти й замінити"
+    "replace_toggle": "Знайти й замінити",
+    "replace_done_few": "Замінено збігів: {{count}}",
+    "replace_done_many": "Замінено збігів: {{count}}"
   },
   "update": {
     "checking": "Перевірка оновлень…",
@@ -3044,7 +3073,9 @@
     "restart_confirm_one": "Перезапуск зупинить активні завдання ({{count}}).",
     "restart_confirm_other": "Перезапуск зупинить активні завдання ({{count}}).",
     "restart_confirm_unknown": "Перезапуск може зупинити незавершену роботу.",
-    "restart_anyway": "Усе одно перезапустити"
+    "restart_anyway": "Усе одно перезапустити",
+    "restart_confirm_few": "Перезапуск зупинить активні завдання ({{count}}).",
+    "restart_confirm_many": "Перезапуск зупинить активні завдання ({{count}})."
   },
   "openapi": {
     "title": "API VoiceStudio",
@@ -4273,10 +4304,10 @@
       "licence_error": "Потрібна ліцензія",
       "get": "Отримати",
       "downloads_one": "{{feature}}: {{count}} завантаження · {{size}}",
-      "downloads_other": "{{feature}}: {{count}} завантаження · {{size}}",
+      "downloads_other": "{{feature}} · файлів для завантаження: {{count}} · {{size}}",
       "download_one": "{{name}} · завантаження {{size}}",
-      "downloads_few": "{{feature}}: {{count}} завантаження · {{size}}",
-      "downloads_many": "{{feature}}: {{count}} завантажень · {{size}}"
+      "downloads_few": "{{feature}} · файлів для завантаження: {{count}} · {{size}}",
+      "downloads_many": "{{feature}} · файлів для завантаження: {{count}} · {{size}}"
     },
     "consent": {
       "phone_note": "Ваш вибір щодо аналітики зберігається на цьому телефоні. Для автоматичних діагностичних звітів потрібна окрема згода."

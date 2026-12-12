@@ -69,8 +69,15 @@ no accounts. M1 (below) is the computer connection; M2 is on-device inference.
 - All user-facing text through a small `L10n.t(key, params)` that reads the
   bundled Electron catalogs: nested JSON, dotted keys, i18next `{{name}}`
   interpolation, `_one`/`_other` plurals, fallback chain
-  `<locale> → <language> → en → key`. Locale chosen from the system, overridable
-  in Settings using the desktop language list.
+  `<locale> → <language> → en → key`. Both platforms derive the interface
+  languages from the packaged Electron catalogs. Use the system locale until
+  the user picks one from the globe in the page header, a first-run consent
+  prompt or Settings. All three controls edit the same saved preference. Keep
+  the current screen, drafts, consent and voice, dictation and dub languages
+  intact. Search recognizes native and English names and language codes.
+  `ar`, `he`, `fa` and `ur` mirror the interface. Handle `tl` as `fil`, `no` as
+  `nb`, `iw` as `he` and `in` as `id`. Explicit Chinese scripts take precedence
+  over regions. Traditional Chinese covers Hant, Taiwan, Hong Kong and Macao.
 - Reuse existing keys where the meaning is identical (`common.*`, `tts.*`,
   `clone.*`, …). New mobile keys live under the `mobile.` namespace and are
   listed in `contract/strings.mobile.en.json` (single shared list — both apps
@@ -625,7 +632,9 @@ Workflows on both platforms. These are native screens; no embedded desktop UI.
   only when their full draft and model configuration still match; edits discard
   stale resume closures without replacing the newer draft.
 - **Cloning** requires separate ASR and cloning models. ASR alone cannot create a
-  cloned voice. Publication follows successful marked cloned-preview synthesis;
+  cloned voice. The preview speaks the start of the transcript, at most 100
+  characters ending at a sentence or word, so its cost does not grow with the
+  sample length. Publication follows successful marked cloned-preview synthesis;
   original reference WAV/PCM stays separate. Failed/canceled synthesis publishes
   no voice. Legacy voices without generated previews retain their old playback.
   A phone clone is screen-owned: Android keeps the screen on while it runs, and

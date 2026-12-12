@@ -4,7 +4,6 @@ import os
 from urllib.parse import urlsplit
 
 PAID_PROVIDERS = {"deepl", "microsoft", "google-cloud", "amazon"}
-SECRET_ENV_KEYS = {"DEEPL_API_KEY", "MICROSOFT_API_KEY", "GOOGLE_TRANSLATE_API_KEY", "TRANSLATE_API_KEY"}
 
 
 class AmazonConfigurationError(ValueError):
