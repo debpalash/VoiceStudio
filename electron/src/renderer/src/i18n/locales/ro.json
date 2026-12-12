@@ -2370,8 +2370,8 @@
   },
   "privacy": {
     "translator_online": "Online prin {{provider}}",
-    "analytics_title": "Ajută la îmbunătățire VoiceStudio",
-    "analytics_subtitle": "Dezactivat în mod implicit. Motor anonim, limbă, durată, numărul de caractere și tipurile de erori. Niciodată textul sau audio.",
+    "analytics_title": "Ajută la îmbunătățirea VoiceStudio",
+    "analytics_subtitle": "Opțiunea este dezactivată în mod implicit. Se trimit date anonime despre motor, limbă, durată, numărul de caractere și tipurile de erori. Textul și fișierele tale audio nu se trimit niciodată.",
     "translator_offline": "Doar offline",
     "translator_unknown": "Necunoscut",
     "watermark_title": "Filigran invizibil",
@@ -2625,10 +2625,10 @@
     "usage_stats": "Statistici anonime de utilizare",
     "welcome_title": "Bine ati venit la VoiceStudio",
     "welcome_runtime": "Descărcați runtime-ul local (mai multe GB) pentru a începe. Puteți adăuga modele de voce mai târziu.",
-    "reports_summary": "Împărtășiți rapoarte de eșec tehnic cu Supermetry.",
-    "analytics_summary": "Împărtășește statistici anonime de utilizare și configurare.",
-    "choose_to_continue": "Alegeţi o opţiune sub {{section}} pentru a continua",
-    "privacy_ready": "Ai ales opțiunile de confidențialitate.",
+    "reports_summary": "Trimite rapoarte tehnice despre erori către Supermetry.",
+    "analytics_summary": "Trimite statistici anonime despre utilizare și configurare.",
+    "choose_to_continue": "Alege o opțiune în secțiunea {{section}} pentru a continua.",
+    "privacy_ready": "Ai ales toate opțiunile de confidențialitate.",
     "ready_desc": "Poți să configurezi dictarea acum sau mai târziu în Configurări, apoi să faci clic pe Dictare în meniul de comenzi.",
     "system_preflight": "Verificarea preliminară a sistemului",
     "system_check_desc": "Probe RAM, disk, GPUși network. Blocarea este semnalizată în avans, astfel încât să știți înainte de a descărca.",
@@ -2664,13 +2664,13 @@
     "more_fixes": "Mai multe remedieri"
   },
   "consent": {
-    "title": "Ajută la îmbunătățirea VoiceStudio?",
-    "body": "Statistici anonime, fără conținut: ce motoare sunt folosite, cât durează generarea și tipul de erori. Niciodată textul, audio, fișierele sau orice altceva care vă identifică. Nimic nu este trimis decât dacă spui da, și vă puteți răzgândi oricând în Setări → Confidențialitate.",
-    "setup_note": "Acestea includ coduri de progres și de eșec, care ne arată de ce nu reușește instalarea.",
-    "learn_more": "Ce anume este trimis?",
-    "yes": "Da, împărtășește statistici anonime",
-    "no": "Nu, mulţumesc",
-    "dismiss": "Respinge (păstrează statisticile dezactivate)"
+    "title": "Vrei să ajuți la îmbunătățirea VoiceStudio?",
+    "body": "Statisticile anonime de utilizare arată ce motoare folosești, cât durează generarea și ce tipuri de erori apar. Nu includ niciodată conținutul tău, cum ar fi textul, înregistrările audio sau fișierele, și nici date care te pot identifica. Trimitem aceste statistici numai dacă îți dai acordul. Poți schimba oricând alegerea în Setări → Confidențialitate.",
+    "setup_note": "Sunt incluse și progresul configurării și codurile de eroare, care ne arată de ce eșuează instalările.",
+    "learn_more": "Ce anume se trimite?",
+    "yes": "Da, trimite statistici anonime",
+    "no": "Nu, mulțumesc",
+    "dismiss": "Închide (analiza utilizării rămâne dezactivată)"
   },
   "account": {
     "title": "VoiceStudio Contul meu",
@@ -3694,7 +3694,7 @@
     "enterprise_deployment": "Implementare personalizată",
     "enterprise_policy": "Controale de politică de întreprindere",
     "enterprise_sso": "SSO / SAML",
-    "enterprise_private": "Analiza datelor numai cu consimțământul dvs.",
+    "enterprise_private": "Analiza utilizării numai cu acordul tău",
     "enterprise_support": "Suport dedicat pentru clienți"
   },
   "workflowRun": {
@@ -4049,7 +4049,7 @@
       "notifications": "Notificări",
       "notifications_help": "Notificări când se termină o dublare: Notificările sunt create pe acest telefon; nimic nu trece printr-un serviciu cloud.",
       "privacy": "Confidențialitate",
-      "privacy_help": "Activitățile de pe dispozitiv rămân pe acest telefon, iar descărcările de modele, rapoartele pe care alegeți să le trimiteți și computerul asociat utilizează rețeaua. Metadatele de diagnosticare automată utilizează reţeaua numai după ce a fost activată separat.",
+      "privacy_help": "Activitățile locale rămân pe acest telefon. Descărcarea modelelor, rapoartele pe care alegi să le trimiți și conectarea la computerul asociat folosesc rețeaua. Metadatele de diagnostic se trimit automat prin rețea numai cu acordul tău separat.",
       "about": "Despre",
       "version": "Tip de dispozitiv {{version}}",
       "licenses": "Licențe open source"
@@ -4102,7 +4102,7 @@
       "dictation_setup": "Pe gazdă, instalaţi şi acceptaţi un model ASR. Pentru acces la distanţă, reconectaţi folosind o cheie API sau o reţea de încredere; o partajare PIN singură nu poate autoriza dictarea.",
       "host_label": "Eticheta serverului",
       "theme_preview": "Previzualizare aspect",
-      "analytics_local": "Analizele de utilizare nu sunt trimise de pe acest telefon; alegerea dvs. este stocată local. Rapoartele de diagnosticare automată au o opțiune separată de optare.",
+      "analytics_local": "Acest telefon nu trimite statistici de utilizare. Alegerea ta se salvează local. Rapoartele automate de diagnostic necesită un acord separat.",
       "model_licenses": "Revizuirea licențelor de model pe gazda dvs.",
       "stage_upload": "Încărcarea de media",
       "stage_prepare": "Pregătirea suportului media pe gazdă",
@@ -4155,7 +4155,7 @@
       "upload_pending": "Încărcarea continuă în fundal. Păstraţi VoiceStudio pe computerul dvs. deschis.",
       "upload_resume": "Reluarea monitorizării",
       "upload_failed": "Încărcarea a eșuat. Reconectați-vă la aceeași gazdă și selectați din nou fișierul media.",
-      "privacy_local": "Analizele de utilizare nu sunt trimise de pe acest telefon; alegerea dvs. este stocată local. Rapoartele de diagnosticare automată au o opțiune separată de optare.",
+      "privacy_local": "Acest telefon nu trimite statistici de utilizare. Alegerea ta se salvează local. Rapoartele automate de diagnostic necesită un acord separat.",
       "transcript": "Transcriere",
       "qr_unavailable": "Camera nu este disponibilă. Enter introduceţi manual adresa gazdei.",
       "language_system": "Limba de sistem",
@@ -4208,7 +4208,7 @@
       "capture_slow": "Telefonul nu a putut procesa audio microfon suficient de repede.Opriți alte aplicații sau utilizați computerul.",
       "preset_voice": "Voce de voce {{number}}",
       "transfer": "{{received}} sau {{total}}",
-      "privacy": "Activitățile de pe dispozitiv rămân pe acest telefon, iar descărcările de modele, rapoartele pe care alegeți să le trimiteți și computerul asociat utilizează rețeaua. Metadatele de diagnosticare automată utilizează reţeaua numai după ce a fost activată separat.",
+      "privacy": "Activitățile locale rămân pe acest telefon. Descărcarea modelelor, rapoartele pe care alegi să le trimiți și conectarea la computerul asociat folosesc rețeaua. Metadatele de diagnostic se trimit automat prin rețea numai cu acordul tău separat.",
       "computer_feature": "Puteți utiliza funcțiile Vorbire și Dictare pe acest telefon fără a asocia dispozitivul cu computerul.",
       "accepted": "Licență acceptată",
       "not_accepted": "Licența nu este acceptată",
@@ -4262,7 +4262,7 @@
       "reconnect": "Reconectare",
       "cancel": "Anulează",
       "ram": "{{ram}} GB RAM recomandat",
-      "analytics": "Analiză",
+      "analytics": "Analiza utilizării",
       "language": "Limbă",
       "default_voice": "Voce implicită",
       "licence_error": "Este necesară o licență",
@@ -4273,7 +4273,7 @@
       "downloads_few": "{{feature}} necesită {{count}} descărcări · {{size}}"
     },
     "consent": {
-      "phone_note": "Alegerea dvs. de analiză este salvată pe acest telefon. Rapoartele de diagnosticare automată necesită consimțământ separat."
+      "phone_note": "Alegerea privind analiza utilizării se salvează pe acest telefon. Rapoartele automate de diagnostic necesită un acord separat."
     },
     "report": {
       "action": "Raport",
@@ -4766,12 +4766,12 @@
   },
   "diagnostics": {
     "title": "Rapoarte automate de eroare",
-    "body": "Trimiteți rapoarte tehnice de blocare, instalare și generare a eșecurilor la Supermetry, inclusiv detalii despre aplicație/dispozitiv, coduri de eroare, locații ale codurilor aplicației și o instalare aleatorie ID. Nu trimite niciodată audio, text, fișiere, nume, acreditări sau jurnale. Separat de analiza utilizării; dezactivat în mod implicit. Dezactivați-l oricând în confidențialitate.",
-    "allow": "Permiteți rapoartele de eroare",
-    "keep_off": "Păstrați rapoartele dezactivate",
-    "unavailable": "Rapoartele automate sunt indisponibile sau dezactivate pentru această aplicație.",
-    "managed": "Gestionați această alegere în aplicația desktop conectată la acest browser.",
-    "save_failed": "Nu am putut salva această alegere. Vă rugăm să încercați din nou."
+    "body": "Trimite către Supermetry rapoarte tehnice despre închiderea neașteptată a aplicației și erorile de instalare și de generare. Rapoartele includ detalii despre aplicație și dispozitiv, coduri de eroare, locurile din codul aplicației unde apar erorile și un identificator aleatoriu al instalării. Nu se trimit niciodată materiale audio, texte, fișiere, nume, date de autentificare sau jurnale. Opțiunea este separată de analiza utilizării și este dezactivată în mod implicit. O poți dezactiva oricând în Confidențialitate.",
+    "allow": "Permite rapoartele de eroare",
+    "keep_off": "Lasă rapoartele dezactivate",
+    "unavailable": "Rapoartele automate nu sunt disponibile sau sunt dezactivate pentru această aplicație.",
+    "managed": "Gestionează această opțiune în aplicația desktop conectată la acest browser.",
+    "save_failed": "Alegerea nu a putut fi salvată. Încearcă din nou."
   },
   "tray": {
     "open": "Deschisă {{app}}",

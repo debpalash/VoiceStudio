@@ -1347,7 +1347,7 @@
     "engine_switched": "Byttet fra {{family}} til {{engine}}",
     "usage": "Bruk",
     "usage_desc": "Hva du har gjort med VoiceStudio — regnet på din egen maskin.",
-    "usage_privacy": "Disse tallene er telle fra din egen historie og forblir på denne datamaskinen. Valgfri analyse kontrolleres separat i personvern.",
+    "usage_privacy": "Tallene beregnes ut fra din egen historikk og forblir på denne datamaskinen. Valgfri bruksanalyse styres separat under Personvern.",
     "usage_empty": "Du har ikke generert noe enda — lag noe og det vil vises her.",
     "usage_takes": "Opptak generert",
     "usage_since": "siden {{date}}",
@@ -2354,8 +2354,8 @@
   },
   "privacy": {
     "translator_online": "Online gjennom {{provider}}",
-    "analytics_title": "Hjelp til å forbedre VoiceStudio",
-    "analytics_subtitle": "Av som standard. Anonym motor, språk, varighet, tegntelling og feiltyper. Aldri tekst eller lyd.",
+    "analytics_title": "Bidra til å forbedre VoiceStudio",
+    "analytics_subtitle": "Av som standard. Anonyme opplysninger om motor, språk, varighet, antall tegn og feiltyper. Tekst og lyd sendes aldri.",
     "translator_offline": "Bare frakoblet",
     "translator_unknown": "Ukjent",
     "watermark_title": "Usynlig vannmerke",
@@ -2606,7 +2606,7 @@
     "welcome_title": "Velkommen til VoiceStudio",
     "welcome_runtime": "Last ned den lokale kjøretiden (flere GB) for å komme i gang. Du kan legge til stemmemodeller senere.",
     "reports_summary": "Del tekniske feilrapporter med Supermetry.",
-    "analytics_summary": "Del anonym bruk og oppsett statistikk.",
+    "analytics_summary": "Del anonym statistikk om bruk og oppsett.",
     "choose_to_continue": "Velg et alternativ under {{section}} for å fortsette",
     "privacy_ready": "Personvernvalgene er fullført.",
     "ready_desc": "Du kan konfigurere diktering nå eller senere i Innstillinger, og du kan også bruke diktering til å skrive tekst.",
@@ -2645,12 +2645,12 @@
   },
   "consent": {
     "title": "Vil du bidra til å forbedre VoiceStudio?",
-    "body": "Anonym, innholdfri bruksstatistikk: hvilke motorer som brukes, hvor lang tid generasjoner tar, og typen feil. Aldri tekst, lyd, filer eller noe som identifiserer deg. Ingenting blir sendt med mindre du sier ja, og du kan ombestemme deg når som helst i Innstillinger → Personvern.",
-    "setup_note": "Dette inkluderer installasjonsfremdrift og feilkoder, som viser oss hvorfor installasjoner mislykkes.",
-    "learn_more": "Hva er det som sendes?",
+    "body": "Bare hvis du velger «Ja», sender vi anonym statistikk om hvilke motorer som brukes, hvor lang tid genereringen tar og hvilke typer feil som oppstår. Uten samtykke sendes ingenting. Vi sender aldri tekst, lyd, filer eller opplysninger som kan identifisere deg. Du kan ombestemme deg når som helst under Innstillinger → Personvern.",
+    "setup_note": "Dette omfatter også fremdriften i oppsettet og feilkoder som hjelper oss å forstå hvorfor installasjoner mislykkes.",
+    "learn_more": "Hva blir egentlig sendt?",
     "yes": "Ja, del anonym statistikk",
     "no": "Nei takk",
-    "dismiss": "Forkast (holder analyse av)"
+    "dismiss": "Lukk (bruksanalyse forblir avslått)"
   },
   "account": {
     "title": "VoiceStudio Tilbake til toppen",
@@ -3669,7 +3669,7 @@
     "enterprise_deployment": "Tilpasset distribusjon",
     "enterprise_policy": "Kontroller for virksomhetspolicy",
     "enterprise_sso": "SSO / SAML",
-    "enterprise_private": "Analyse kun med ditt samtykke",
+    "enterprise_private": "Bruksanalyse bare med ditt samtykke",
     "enterprise_support": "Dedikert støtte"
   },
   "workflowRun": {
@@ -4024,7 +4024,7 @@
       "notifications": "Varslinger",
       "notifications_help": "Varsle når en dubbing er ferdig. Varsler opprettes på denne telefonen; ingenting går gjennom en skytjeneste.",
       "privacy": "Personvern",
-      "privacy_help": "Oppgaver på enheten forblir på denne telefonen. Modellnedlastinger, rapporter du velger å sende, og den sammenkoblede datamaskinen bruker nettverket. Automatiske diagnostiske metadata bruker nettverket bare etter at det er valgt separat.",
+      "privacy_help": "Lokale oppgaver forblir på denne telefonen. Modellnedlastinger, rapporter du velger å sende, og den sammenkoblede datamaskinen bruker nettverket. Automatisk overføring av diagnostiske metadata via nettverket krever eget samtykke.",
       "about": "Om appen",
       "version": "Versjon {{version}}",
       "licenses": "Åpen kildekode-lisenser"
@@ -4077,7 +4077,7 @@
       "dictation_setup": "Diktering er ikke tilgjengelig. Installer og godta en ASR - modell på verten. For fjerntilgang, koble til igjen med en API - nøkkel eller et pålitelig nettverk; en delt PIN alene kan ikke autorisere diktering.",
       "host_label": "Tjeneretikett",
       "theme_preview": "Forhåndsvisning av utseende",
-      "analytics_local": "Bruksanalyser sendes ikke fra denne telefonen. Valget ditt lagres lokalt. Automatiske diagnoserapporter har en egen valgmulighet.",
+      "analytics_local": "Det sendes ingen bruksanalyse fra denne telefonen. Valget lagres lokalt. Automatiske diagnoserapporter krever eget samtykke.",
       "model_licenses": "Se gjennom modelllisenser på verten din",
       "stage_upload": "Laster opp medier",
       "stage_prepare": "Klargjør medier på verten",
@@ -4130,7 +4130,7 @@
       "upload_pending": "Opplastingen fortsetter i bakgrunnen. Hold VoiceStudio på datamaskinen i gang.",
       "upload_resume": "Fortsett overvåking",
       "upload_failed": "Opplasting mislyktes. Koble til samme vert og velg mediet på nytt.",
-      "privacy_local": "Bruksanalyser sendes ikke fra denne telefonen. Valget ditt lagres lokalt. Automatiske diagnoserapporter har en egen valgmulighet.",
+      "privacy_local": "Det sendes ingen bruksanalyse fra denne telefonen. Valget lagres lokalt. Automatiske diagnoserapporter krever eget samtykke.",
       "transcript": "Transkripsjon",
       "qr_unavailable": "Kameraet er ikke tilgjengelig. Enter Skriv inn vertsadressen manuelt.",
       "language_system": "Systemspråk",
@@ -4183,7 +4183,7 @@
       "capture_slow": "Denne telefonen kunne ikke behandle mikrofonlyd raskt nok. Stopp andre programmer eller bruk datamaskinen.",
       "preset_voice": "Stemme {{number}}",
       "transfer": "{{received}} av {{total}}",
-      "privacy": "Oppgaver på enheten forblir på denne telefonen. Modellnedlastinger, rapporter du velger å sende, og den sammenkoblede datamaskinen bruker nettverket. Automatiske diagnostiske metadata bruker nettverket bare etter at det er valgt separat.",
+      "privacy": "Lokale oppgaver forblir på denne telefonen. Modellnedlastinger, rapporter du velger å sende, og den sammenkoblede datamaskinen bruker nettverket. Automatisk overføring av diagnostiske metadata via nettverket krever eget samtykke.",
       "computer_feature": "Du kan bruke Tale og Diktering på denne telefonen uten å sammenkoble telefonen med datamaskinen.",
       "accepted": "Lisensen er akseptert",
       "not_accepted": "Lisensen er ikke akseptert",
@@ -4237,7 +4237,7 @@
       "reconnect": "Koble til på nytt",
       "cancel": "Avbryt",
       "ram": "{{ram}} GB RAM anbefalt",
-      "analytics": "Analyse",
+      "analytics": "Bruksanalyse",
       "language": "Språk",
       "default_voice": "Standard stemme",
       "licence_error": "Lisens kreves",
@@ -4247,7 +4247,7 @@
       "download_one": "{{name}} · {{size}} nedlasting"
     },
     "consent": {
-      "phone_note": "Valget ditt for analyse er lagret på denne telefonen. Automatiske diagnoserapporter krever separat samtykke."
+      "phone_note": "Valget for bruksanalyse lagres på denne telefonen. Automatiske diagnoserapporter krever eget samtykke."
     },
     "report": {
       "action": "Rapport",
@@ -4738,12 +4738,12 @@
   },
   "diagnostics": {
     "title": "Automatiske feilrapporter",
-    "body": "Send tekniske krasj-, installasjons- og genereringsfeilrapporter til Supermetry, inkludert app/enhetsdetaljer, feilkoder, app-kodeplasseringer og en tilfeldig installasjon ID. Aldri sender lyd, tekst, filer, navn, legitimasjon eller logger. Adskilt fra bruksanalyser; av som standard. Slå den av når som helst i Personvern.",
+    "body": "Med ditt samtykke sendes tekniske rapporter om krasj og feil ved installasjon og generering til Supermetry. De inneholder opplysninger om appen og enheten, feilkoder, plasseringer i appkoden og en tilfeldig installasjons-ID. Lyd, tekst, filer, navn, påloggingsopplysninger og logger sendes aldri. Rapportering er atskilt fra bruksanalyse og er slått av som standard. Du kan slå den av når som helst under Personvern.",
     "allow": "Tillat feilrapporter",
-    "keep_off": "Hold rapporter av",
+    "keep_off": "La rapportering være avslått",
     "unavailable": "Automatiske rapporter er utilgjengelige eller deaktivert for denne appen.",
     "managed": "Administrer dette valget i skrivebordsappen som er koblet til denne nettleseren.",
-    "save_failed": "Kunne ikke lagre dette valget. Prøv igjen."
+    "save_failed": "Kunne ikke lagre valget. Prøv på nytt."
   },
   "tray": {
     "open": "Åpen {{app}}",

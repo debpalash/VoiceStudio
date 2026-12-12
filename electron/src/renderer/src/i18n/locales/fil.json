@@ -2354,8 +2354,8 @@
   },
   "privacy": {
     "translator_online": "Online sa pamamagitan ng {{provider}}",
-    "analytics_title": "Tulong sa pagpapabuti VoiceStudio",
-    "analytics_subtitle": "Hindi sa default. Anonymong engine, wika, tagal, bilang ng mga character at uri ng error. Hindi kailanman ang iyong teksto o audio.",
+    "analytics_title": "Tumulong na mapahusay ang VoiceStudio",
+    "analytics_subtitle": "Naka-off sa simula. Hindi ka makikilala sa datos tungkol sa makina, wika, tagal, bilang ng mga karakter at mga uri ng error. Hindi kailanman ipinapadala ang teksto o audio mo.",
     "translator_offline": "Offline lamang",
     "translator_unknown": "Hindi kilalang",
     "watermark_title": "Hindi nakikitang watermark",
@@ -2602,13 +2602,13 @@
   },
   "setup": {
     "drive_space": "{{free}} GiB libre · {{needed}} GiB kailangan",
-    "usage_stats": "Anonim na paggamit ng mga istatistika",
+    "usage_stats": "Mga istatistika ng paggamit na walang pagkakakilanlan",
     "welcome_title": "Maligayang pagdating sa VoiceStudio",
     "welcome_runtime": "I-download ang lokal na runtime (mga iba't ibang GB) upang magsimula. Maaari mong idagdag ang mga modelo ng boses sa ibang pagkakataon.",
-    "reports_summary": "Ibahagi ang teknikal na pagkabigo ulat sa Supermetry.",
-    "analytics_summary": "Ibahagi ang hindi nagpapakilalang paggamit at mga istatistika ng setup.",
-    "choose_to_continue": "Pumili ng isang pagpipilian sa ilalim ng {{section}} upang magpatuloy",
-    "privacy_ready": "Napili mo na ang mga setting ng pagkapribado.",
+    "reports_summary": "Magpadala sa Supermetry ng mga teknikal na ulat tungkol sa mga pagkabigo.",
+    "analytics_summary": "Magbahagi ng mga istatistika ng paggamit at pag-setup na walang pagkakakilanlan.",
+    "choose_to_continue": "Pumili ng opsiyon sa {{section}} para magpatuloy.",
+    "privacy_ready": "Tapos ka nang pumili ng mga setting ng privacy.",
     "ready_desc": "Handa ka nang gumawa ng una mong boses. Puwede mong i-set up ang pagdidikta ngayon o sa ibang pagkakataon sa Mga setting.",
     "system_preflight": "Preflight ng sistema",
     "system_check_desc": "Suriin ang RAM, disk, GPU, ffmpeg at network. Ang mga blocker ay naka-mark nang maaga upang malaman mo bago mo i-download ang mga ito.",
@@ -2644,13 +2644,13 @@
     "more_fixes": "Higit pang mga pag-aayos"
   },
   "consent": {
-    "title": "Tulong mapabuti VoiceStudio?",
-    "body": "Anonymo, content-free paggamit ng mga istatistika: kung aling mga engine ay ginagamit, kung gaano katagal henerasyon tumagal, at ang uri ng mga error. Hindi kailanman ang iyong teksto, audio, mga file, o anumang bagay na nagpapakilala sa iyo. Walang nagpadala maliban kung sabihin mo oo, at maaari mong baguhin ang iyong isip anumang oras sa Mga Setting → Privacy.",
-    "setup_note": "Kasama dito ang pag-setup ng progreso at mga code ng pagkabigo, na nagpapakita sa amin kung bakit ang mga installs mahulog.",
-    "learn_more": "Ano ang eksaktong ipinadala?",
-    "yes": "Oo, ibahagi ang mga hindi kilalang mga istatistika",
-    "no": "Hindi salamat",
-    "dismiss": "I-dismiss (pinapanatiling off ang analytics)"
+    "title": "Gusto mo bang tumulong na mapahusay ang VoiceStudio?",
+    "body": "Makikita sa mga istatistika ng paggamit kung aling mga makina ang ginagamit, gaano katagal ang pagbuo ng audio at anong mga uri ng error ang nangyayari. Hindi kailanman kasama ang teksto, audio, mga file mo o anumang impormasyong makapagpapakilala sa iyo. Magpapadala lang kami ng mga istatistika kung papayag ka. Puwede mong baguhin ang pasya mo anumang oras sa Mga Setting → Privacy.",
+    "setup_note": "Kasama rin ang progreso ng pag-setup at mga code ng error na nagpapakita kung bakit nabibigo ang pag-install.",
+    "learn_more": "Ano mismo ang ipinapadala?",
+    "yes": "Oo, magbahagi ng mga istatistikang walang pagkakakilanlan",
+    "no": "Hindi, salamat",
+    "dismiss": "Isara (mananatiling naka-off ang pagsusuri ng paggamit)"
   },
   "account": {
     "title": "Bilang ng VoiceStudio",
@@ -3669,7 +3669,7 @@
     "enterprise_deployment": "Customized deployment",
     "enterprise_policy": "Enterprise patakaran control",
     "enterprise_sso": "SSO / SAML",
-    "enterprise_private": "Analytics lamang sa iyong pahintulot",
+    "enterprise_private": "Susuriin lang ang paggamit kung papayag ka",
     "enterprise_support": "Dedicated suporta"
   },
   "workflowRun": {
@@ -4024,7 +4024,7 @@
       "notifications": "Mga Notification",
       "notifications_help": "I-notify kapag natapos ang isang dub. Ginawa ang mga notification sa teleponong ito; walang dumadaan sa isang serbisyong cloud.",
       "privacy": "Pagkapribado",
-      "privacy_help": "Ang mga gawain sa device ay mananatili sa teleponong ito. Ang mga modelong pag-download, mga ulat na pinili mong ipadala at ang iyong nakaparehong computer ay gumagamit ng network. Ginagamit ng awtomatikong diagnostic metadata ang network pagkatapos lamang ng hiwalay na pag-opt-in nito.",
+      "privacy_help": "Sa teleponong ito lang mananatili ang mga gawaing dito pinoproseso. Ginagamit ang network sa pag-download ng mga modelo, pagpapadala ng mga ulat na pinili mong ipadala at pagkonekta sa nakapares na computer. Awtomatikong ipapadala sa network ang metadata para sa pagsusuri ng mga problema kung magbibigay ka ng hiwalay na pahintulot para rito.",
       "about": "Tungkol sa",
       "version": "Ang bersyon {{version}}",
       "licenses": "Mga lisensya ng open-source"
@@ -4077,7 +4077,7 @@
       "dictation_setup": "Sa host, i-install at tanggapin ang isang modelo ng ASR. Para sa remote na pag-access, muling kumonekta gamit ang isang API key o isang pinagkakatiwalaang network; hindi maaaring pahintulutan ang pagdidikta ang isang sharing PIN lamang.",
       "host_label": "Label ng server",
       "theme_preview": "Pag-preview ng hitsura",
-      "analytics_local": "Hindi ipinadala ang mga analytics ng paggamit mula sa teleponong ito; lokal na naka-imbak ang iyong pagpili. May hiwalay na pag-opt-in ang mga awtomatikong ulat sa diagnostic.",
+      "analytics_local": "Walang ipinapadalang istatistika ng paggamit mula sa teleponong ito. Dito lang sine-save ang pinili mo. Kailangan ng hiwalay na pahintulot para sa mga awtomatikong ulat sa pagsusuri ng mga problema.",
       "model_licenses": "Tingnan ang modelo ng lisensya sa iyong host",
       "stage_upload": "Pag-upload ng media",
       "stage_prepare": "Paghahanda ng media sa host",
@@ -4130,7 +4130,7 @@
       "upload_pending": "Ang pag-upload ay patuloy sa background. Panatilihin ang VoiceStudio sa iyong computer na tumatakbo.",
       "upload_resume": "Magpatuloy sa pagsubaybay",
       "upload_failed": "Naging mali ang pag-upload. Mag-reconnect sa parehong host at piliin muli ang media.",
-      "privacy_local": "Hindi ipinadala ang mga analytics ng paggamit mula sa teleponong ito; lokal na naka-imbak ang iyong pagpili. May hiwalay na pag-opt-in ang mga awtomatikong ulat sa diagnostic.",
+      "privacy_local": "Walang ipinapadalang istatistika ng paggamit mula sa teleponong ito. Dito lang sine-save ang pinili mo. Kailangan ng hiwalay na pahintulot para sa mga awtomatikong ulat sa pagsusuri ng mga problema.",
       "transcript": "Transkripsiyon",
       "qr_unavailable": "Hindi magagamit ang kamera. Mangyaring ipasok ang address ng host nang manu-mano.",
       "language_system": "Wika ng sistema",
@@ -4183,7 +4183,7 @@
       "capture_slow": "Hindi kayang mabilis na iproseso ng teleponong ito ang audio ng mikropono. I-stop ang iba pang mga app o gamitin ang iyong computer.",
       "preset_voice": "Ang boses {{number}}",
       "transfer": "{{received}} ng {{total}}",
-      "privacy": "Ang mga gawain sa device ay mananatili sa teleponong ito. Ang mga modelong pag-download, mga ulat na pinili mong ipadala at ang iyong nakaparehong computer ay gumagamit ng network. Ginagamit ng awtomatikong diagnostic metadata ang network pagkatapos lamang ng hiwalay na pag-opt-in nito.",
+      "privacy": "Sa teleponong ito lang mananatili ang mga gawaing dito pinoproseso. Ginagamit ang network sa pag-download ng mga modelo, pagpapadala ng mga ulat na pinili mong ipadala at pagkonekta sa nakapares na computer. Awtomatikong ipapadala sa network ang metadata para sa pagsusuri ng mga problema kung magbibigay ka ng hiwalay na pahintulot para rito.",
       "computer_feature": "Kasalukuyang tumatakbo ang tampok na ito sa iyong computer. Maaari mong gamitin ang Pagsasalita at Pagdidikta sa teleponong ito nang walang pag-pair.",
       "accepted": "Tinanggap ang lisensya",
       "not_accepted": "Lisensyang hindi tinanggap",
@@ -4237,7 +4237,7 @@
       "reconnect": "Ikonekta muli",
       "cancel": "Kanselahin",
       "ram": "{{ram}} GB RAM inirerekomenda",
-      "analytics": "Analytika",
+      "analytics": "Pagsusuri ng paggamit",
       "language": "Wika",
       "default_voice": "Pangkalahatang-ideya ng mga setting",
       "licence_error": "Kinakailangan ang lisensya",
@@ -4247,7 +4247,7 @@
       "download_one": "I-download ang {{name}} · {{size}}"
     },
     "consent": {
-      "phone_note": "Ang iyong pagpipilian sa analytics ay naka-save sa teleponong ito. Kinakailangan ng hiwalay na pahintulot ang awtomatikong mga ulat sa diagnostic."
+      "phone_note": "Sine-save sa teleponong ito ang pinili mo tungkol sa pagsusuri ng paggamit. Kailangan ng hiwalay na pahintulot para sa mga awtomatikong ulat sa pagsusuri ng mga problema."
     },
     "report": {
       "action": "Pag-ulat",
@@ -4737,13 +4737,13 @@
     }
   },
   "diagnostics": {
-    "title": "Awtomatikong error ulat",
-    "body": "Ipadala ang teknikal na crash, i-install at henerasyon ng mga ulat ng pagkabigo sa Supermetry, kabilang ang mga detalye ng app / device, error code, app code lokasyon at isang random na pag-install ID. Hindi kailanman nagpapadala ng iyong audio, teksto, mga file, mga pangalan, mga kredensyal o mga tala. Hiwalay mula sa paggamit analytics; off sa pamamagitan ng default. I-off ito anumang oras sa Privacy.",
+    "title": "Mga awtomatikong ulat ng error",
+    "body": "Magpadala sa Supermetry ng mga teknikal na ulat tungkol sa biglang pagsara ng app at mga pagkabigo sa pag-install at pagbuo ng audio. Kasama ang mga detalye ng app at device, mga code ng error, lokasyon ng mga error sa code ng app at isang random na ID ng pag-install. Hindi kailanman ipinapadala ang audio, teksto, mga file, pangalan, detalye sa pag-sign in o mga log mo. Hiwalay ito sa pagsusuri ng paggamit at naka-off sa simula. Puwede mo itong i-off anumang oras sa Privacy.",
     "allow": "Payagan ang mga ulat ng error",
-    "keep_off": "I-off ang mga ulat",
-    "unavailable": "Hindi magagamit o hindi na-activate ang mga awtomatikong ulat para sa app na ito.",
-    "managed": "Pamahalaan ang pagpipiliang ito sa desktop app na konektado sa browser na ito.",
-    "save_failed": "Hindi mai-save ang pagpipiliang ito. Mangyaring subukan muli."
+    "keep_off": "Panatilihing naka-off ang mga ulat",
+    "unavailable": "Hindi magagamit o naka-off ang mga awtomatikong ulat para sa app na ito.",
+    "managed": "Baguhin ang opsiyong ito sa desktop app na nakakonekta sa browser na ito.",
+    "save_failed": "Hindi na-save ang pinili mo. Subukan ulit."
   },
   "tray": {
     "open": "Bumuo ng {{app}}",

@@ -2354,8 +2354,8 @@
   },
   "privacy": {
     "translator_online": "Online via {{provider}}",
-    "analytics_title": "Hjælp til at forbedre VoiceStudio",
-    "analytics_subtitle": "Anonym motor, sprog, varighed, tegnantal og fejltyper. Aldrig din tekst eller lyd.",
+    "analytics_title": "Hjælp med at forbedre VoiceStudio",
+    "analytics_subtitle": "Slået fra som standard. Anonyme oplysninger om motor, sprog, varighed, antal tegn og fejltyper. Aldrig din tekst eller lyd.",
     "translator_offline": "Kun offline",
     "translator_unknown": "Ukendt",
     "watermark_title": "Usynligt vandmærke",
@@ -2606,7 +2606,7 @@
     "welcome_title": "Velkommen til VoiceStudio",
     "welcome_runtime": "Hent den lokale runtime (flere GB) for at komme i gang, du kan tilføje stemmemodeller senere.",
     "reports_summary": "Del tekniske fejlrapporter med Supermetry.",
-    "analytics_summary": "Del anonym brug og opsætning statistik.",
+    "analytics_summary": "Del anonym statistik om brug og opsætning.",
     "choose_to_continue": "Vælg en mulighed under {{section}} for at fortsætte",
     "privacy_ready": "Dine valg for privatliv er på plads.",
     "ready_desc": "Du kan indstille diktering nu eller senere i Indstillinger, hvor du kan vælge, om du vil bruge diktering eller ikke.",
@@ -2645,12 +2645,12 @@
   },
   "consent": {
     "title": "Vil du hjælpe med at forbedre VoiceStudio?",
-    "body": "Anonyme, indholdsfrie brugsstatistikker: hvilke motorer der bruges, hvor lang tid generationer tager, og typen af fejl. Aldrig din tekst, din lyd, dine filer eller noget, der identificerer dig. Intet sendes, medmindre du siger ja, og du kan ændre dit sind når som helst i Indstillinger → Privatliv.",
-    "setup_note": "Dette omfatter installationsfremskridt og fejlkoder, som viser os, hvorfor installationer mislykkes.",
-    "learn_more": "Hvad sendes der præcist?",
+    "body": "Anonym brugsstatistik uden dit indhold viser, hvilke motorer der bruges, hvor lang tid genereringen tager, og hvilke typer fejl der opstår. Vi sender aldrig din tekst, din lyd, dine filer eller noget, der kan identificere dig. Der sendes kun data, hvis du siger ja. Du kan altid ændre dit valg under Indstillinger → Privatliv.",
+    "setup_note": "Dette omfatter også status for opsætningen og fejlkoder, som viser os, hvorfor installationer mislykkes.",
+    "learn_more": "Hvad sendes der helt præcist?",
     "yes": "Ja, del anonym statistik",
     "no": "Nej tak",
-    "dismiss": "Afvis (holder analysen fra)"
+    "dismiss": "Luk (brugsanalyse forbliver slået fra)"
   },
   "account": {
     "title": "VoiceStudio Tilbage til toppen",
@@ -4024,7 +4024,7 @@
       "notifications": "Meddelelser",
       "notifications_help": "Meddelelser oprettes på denne telefon, og der sendes ingen meddelelser via en skytjeneste.",
       "privacy": "Privatliv",
-      "privacy_help": "Opgaver på enheden forbliver på denne telefon, og modeldownloads, rapporter, du vælger at sende, og din parrede computer bruger netværket. Automatiske diagnostiske metadata bruger kun netværket, når det er tilmeldt separat.",
+      "privacy_help": "Opgaver, der udføres på telefonen, forbliver på telefonen. Download af modeller, rapporter, du vælger at sende, og forbindelsen til din parrede computer bruger netværket. Automatiske diagnostiske metadata sendes kun over netværket efter særskilt samtykke.",
       "about": "Om",
       "version": "Udgave af {{version}}",
       "licenses": "Open source-licenser"
@@ -4077,7 +4077,7 @@
       "dictation_setup": "Diktering er ikke tilgængelig. Installer og accepter en ASR-model på værten. For fjernadgang skal du oprette forbindelse igen ved hjælp af en API-nøgle eller et pålideligt netværk; en deling PIN alene kan ikke godkende diktering.",
       "host_label": "Server- etiket",
       "theme_preview": "Eksempel på udseende",
-      "analytics_local": "Brugsanalyser sendes ikke fra denne telefon. Dit valg gemmes lokalt. Automatiske diagnosticeringsrapporter har en separat tilmelding.",
+      "analytics_local": "Der sendes ingen brugsstatistik fra denne telefon. Dit valg gemmes lokalt. Automatiske diagnostikrapporter kræver særskilt samtykke.",
       "model_licenses": "Gennemgå modellicenser på din vært",
       "stage_upload": "Upload af medier",
       "stage_prepare": "Forberedelse af medie på værten",
@@ -4130,7 +4130,7 @@
       "upload_pending": "Upload fortsætter i baggrunden. Hold VoiceStudio kørende på din computer.",
       "upload_resume": "Genoptag overvågning",
       "upload_failed": "Opret forbindelse til den samme vært igen, og vælg mediet igen.",
-      "privacy_local": "Brugsanalyser sendes ikke fra denne telefon. Dit valg gemmes lokalt. Automatiske diagnosticeringsrapporter har en separat tilmelding.",
+      "privacy_local": "Der sendes ingen brugsstatistik fra denne telefon. Dit valg gemmes lokalt. Automatiske diagnostikrapporter kræver særskilt samtykke.",
       "transcript": "Transskription",
       "qr_unavailable": "Kameraet er ikke tilgængeligt. Enter Indtast værtsadressen manuelt.",
       "language_system": "Systemsprog",
@@ -4183,7 +4183,7 @@
       "capture_slow": "Telefonen kunne ikke behandle mikrofonlyd hurtigt nok. Stop andre apps, eller brug computeren.",
       "preset_voice": "Stemme {{number}}",
       "transfer": "{{received}} eller {{total}}",
-      "privacy": "Opgaver på enheden forbliver på denne telefon, og modeldownloads, rapporter, du vælger at sende, og din parrede computer bruger netværket. Automatiske diagnostiske metadata bruger kun netværket, når det er tilmeldt separat.",
+      "privacy": "Opgaver, der udføres på telefonen, forbliver på telefonen. Download af modeller, rapporter, du vælger at sende, og forbindelsen til din parrede computer bruger netværket. Automatiske diagnostiske metadata sendes kun over netværket efter særskilt samtykke.",
       "computer_feature": "Denne funktion kører i øjeblikket på din computer. Du kan bruge Tale og Diktering på telefonen uden at parre den med computeren.",
       "accepted": "Licens accepteret",
       "not_accepted": "Licens ikke accepteret",
@@ -4237,7 +4237,7 @@
       "reconnect": "Genoprette forbindelse",
       "cancel": "Annuller",
       "ram": "{{ram}} GB RAM anbefalet",
-      "analytics": "Analyse",
+      "analytics": "Brugsanalyse",
       "language": "Sprog",
       "default_voice": "Standardstemme",
       "licence_error": "Licens påkrævet",
@@ -4247,7 +4247,7 @@
       "download_one": "{{name}} · download af {{size}}"
     },
     "consent": {
-      "phone_note": "Dit valg af analyse er gemt på denne telefon. Automatiske diagnoserapporter kræver separat samtykke."
+      "phone_note": "Dit valg om brugsanalyse gemmes på denne telefon. Automatiske diagnostikrapporter kræver særskilt samtykke."
     },
     "report": {
       "action": "Indberet",
@@ -4738,12 +4738,12 @@
   },
   "diagnostics": {
     "title": "Automatiske fejlrapporter",
-    "body": "Send tekniske nedbrud, installation og generering af fejlrapporter til Supermetry, herunder app/enhedsdetaljer, fejlkoder, app-kodeplaceringer og en tilfældig installation ID. Aldrig sende din lyd, tekst, filer, navne, legitimationsoplysninger eller logfiler. Adskilt fra brugsanalyser; slået fra som standard. Du kan slå det fra når som helst under Privatliv.",
+    "body": "Send tekniske rapporter om nedbrud og fejl ved installation og generering til Supermetry. De indeholder oplysninger om appen og enheden, fejlkoder, placeringer i appens kode og et tilfældigt installations-id. Din lyd, tekst, filer, navne, loginoplysninger og logfiler sendes aldrig. Funktionen er uafhængig af brugsanalyse og er slået fra som standard. Du kan altid slå den fra under Privatliv.",
     "allow": "Tillad fejlrapporter",
-    "keep_off": "Hold rapporter fra",
-    "unavailable": "Automatiske rapporter er ikke tilgængelige eller deaktiveret for denne app.",
-    "managed": "Administrer dette valg i computerappen, der er forbundet med denne browser.",
-    "save_failed": "Kunne ikke gemme dette valg. Prøv venligst igen."
+    "keep_off": "Lad rapporter være slået fra",
+    "unavailable": "Automatiske rapporter er utilgængelige eller deaktiveret for denne app.",
+    "managed": "Administrer dette valg i den computerapp, der er forbundet med denne browser.",
+    "save_failed": "Dit valg kunne ikke gemmes. Prøv igen."
   },
   "tray": {
     "open": "Åben {{app}}",

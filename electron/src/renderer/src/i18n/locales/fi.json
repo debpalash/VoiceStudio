@@ -2354,8 +2354,8 @@
   },
   "privacy": {
     "translator_online": "Verkossa {{provider}}",
-    "analytics_title": "Auta parantamaan VoiceStudio",
-    "analytics_subtitle": "Oletusarvoisesti pois päältä. Anonyymi moottori, kieli, kesto, merkkimäärä ja virhetyypit. Ei koskaan tekstiä tai ääntä.",
+    "analytics_title": "Auta kehittämään VoiceStudiota",
+    "analytics_subtitle": "Oletuksena pois käytöstä. Anonyymejä tietoja moottorista, kielestä, kestosta, merkkimääristä ja virhetyypeistä. Tekstiäsi tai ääntäsi ei koskaan lähetetä.",
     "translator_offline": "Vain offline-tilassa",
     "translator_unknown": "Tuntematon",
     "watermark_title": "Näkymätön vesileima",
@@ -2605,8 +2605,8 @@
     "usage_stats": "Anonyymit käyttötilastot",
     "welcome_title": "Tervetuloa VoiceStudio",
     "welcome_runtime": "Lataa paikallinen runtime (useita GB) päästäksesi alkuun. Voit lisätä äänimalleja myöhemmin.",
-    "reports_summary": "Jaa tekniset vikailmoitukset Supermetrin kanssa.",
-    "analytics_summary": "Jaa anonyymejä käyttö- ja asetustilastoja.",
+    "reports_summary": "Jaa tekniset virheraportit Supermetryn kanssa.",
+    "analytics_summary": "Jaa anonyymejä käyttö- ja asennustilastoja.",
     "choose_to_continue": "Valitse vaihtoehto kohdasta {{section}} jatkaaksesi",
     "privacy_ready": "Tietosuojavalinnat on tehty.",
     "ready_desc": "Voit ottaa sanelun käyttöön nyt tai myöhemmin Asetuksissa, kun olet valmis luomaan ensimmäisen äänesi.",
@@ -2645,12 +2645,12 @@
   },
   "consent": {
     "title": "Haluatko auttaa kehittämään VoiceStudiota?",
-    "body": "Anonyymit, sisältöä sisältämättömät käyttötilastot: mitä moottoreita käytetään, kuinka kauan luominen kestää ja virheiden tyypit. Ei koskaan tekstiä, ääntä, tiedostoja tai mitään, joka tunnistaa sinut. Mitään ei lähetetä, ellet sano kyllä, ja voit muuttaa mieltäsi milloin tahansa Asetukset → Tietosuoja.",
-    "setup_note": "Tämä sisältää asennuksen edistymisen ja virhekoodit, jotka kertovat meille, miksi asennus epäonnistuu.",
-    "learn_more": "Mitä tarkalleen ottaen lähetetään?",
+    "body": "Anonyymit käyttötilastot eivät sisällä sisältöäsi. Ne kertovat, mitä moottoreita käytetään, kauanko äänen luominen kestää ja millaisia virheitä ilmenee. Emme koskaan lähetä tekstiäsi, ääntäsi, tiedostojasi tai mitään, mistä sinut voisi tunnistaa. Tietoja lähetetään vain, jos valitset Kyllä. Voit muuttaa valintaasi milloin tahansa kohdassa Asetukset → Tietosuoja.",
+    "setup_note": "Mukana ovat myös asennuksen eteneminen ja virhekoodit, jotka kertovat meille, miksi asennukset epäonnistuvat.",
+    "learn_more": "Mitä tarkalleen lähetetään?",
     "yes": "Kyllä, jaa anonyymejä tilastoja",
     "no": "Ei kiitos",
-    "dismiss": "Hylkää (pitää analytiikan pois päältä)"
+    "dismiss": "Sulje (käyttöanalyysi pysyy poissa käytöstä)"
   },
   "account": {
     "title": "VoiceStudio Yhteisöllinen toiminta",
@@ -4024,7 +4024,7 @@
       "notifications": "Ilmoitukset",
       "notifications_help": "Ilmoita, kun dubbointi on valmis: Ilmoitukset luodaan tässä puhelimessa, eikä niitä lähetetä pilvipalveluun.",
       "privacy": "Tietosuoja",
-      "privacy_help": "Laitteen tehtävät pysyvät tässä puhelimessa, mallilataukset, lähettämäsi raportit ja laiteparitietokone käyttävät verkkoa. Automaattinen diagnostiikka metadata käyttää verkkoa vain, kun se on erikseen valittu.",
+      "privacy_help": "Puhelimessa suoritettavat tehtävät pysyvät puhelimessa. Mallien lataaminen, itse valitsemiesi raporttien lähettäminen ja yhteys pariliitettyyn tietokoneeseen käyttävät verkkoa. Automaattisia diagnostiikan metatietoja lähetetään verkon kautta vain erillisellä suostumuksellasi.",
       "about": "Tietoja",
       "version": "Versio {{version}}",
       "licenses": "Avoimen lähdekoodin lisenssit"
@@ -4077,7 +4077,7 @@
       "dictation_setup": "Sanelu ei ole käytettävissä. Asenna ja hyväksy ASR-malli isäntälaitteelle. Etäkäyttöä varten muodosta yhteys uudelleen käyttämällä API-avainta tai luotettua verkkoa; pelkkä jakaminen PIN ei voi valtuuttaa sanelua.",
       "host_label": "Palvelimen nimi",
       "theme_preview": "Ulkonäkö esikatselu",
-      "analytics_local": "Käyttöanalyysitietoja ei lähetetä tästä puhelimesta. Valintasi tallennetaan paikallisesti. Automaattiset vianmääritysraportit on otettava käyttöön erikseen.",
+      "analytics_local": "Tästä puhelimesta ei lähetetä käyttötilastoja. Valintasi tallennetaan paikallisesti. Automaattiset diagnostiikkaraportit vaativat erillisen suostumuksen.",
       "model_licenses": "Tarkista mallilisenssit isännöitsijässäsi",
       "stage_upload": "Median lataaminen",
       "stage_prepare": "Median valmistelu isännällä",
@@ -4130,7 +4130,7 @@
       "upload_pending": "Lataaminen jatkuu taustalla. Pidä VoiceStudio käynnissä tietokoneessasi.",
       "upload_resume": "Jatka seurantaa",
       "upload_failed": "Yhdistä uudelleen samaan isäntään ja valitse media uudelleen.",
-      "privacy_local": "Käyttöanalyysitietoja ei lähetetä tästä puhelimesta. Valintasi tallennetaan paikallisesti. Automaattiset vianmääritysraportit on otettava käyttöön erikseen.",
+      "privacy_local": "Tästä puhelimesta ei lähetetä käyttötilastoja. Valintasi tallennetaan paikallisesti. Automaattiset diagnostiikkaraportit vaativat erillisen suostumuksen.",
       "transcript": "Litterointi",
       "qr_unavailable": "Kamera ei ole käytettävissä. Enter Aseta isäntäosoite manuaalisesti.",
       "language_system": "Järjestelmän kieli",
@@ -4183,7 +4183,7 @@
       "capture_slow": "Puhelin ei voinut käsitellä mikrofonin ääntä riittävän nopeasti. Lopeta muut sovellukset tai käytä tietokonetta.",
       "preset_voice": "Ääni {{number}}",
       "transfer": "{{received}} tai {{total}}",
-      "privacy": "Laitteen tehtävät pysyvät tässä puhelimessa, mallilataukset, lähettämäsi raportit ja laiteparitietokone käyttävät verkkoa. Automaattinen diagnostiikka metadata käyttää verkkoa vain, kun se on erikseen valittu.",
+      "privacy": "Puhelimessa suoritettavat tehtävät pysyvät puhelimessa. Mallien lataaminen, itse valitsemiesi raporttien lähettäminen ja yhteys pariliitettyyn tietokoneeseen käyttävät verkkoa. Automaattisia diagnostiikan metatietoja lähetetään verkon kautta vain erillisellä suostumuksellasi.",
       "computer_feature": "Tämä toiminto toimii tällä hetkellä tietokoneellasi. Voit käyttää puhetta ja sanelua tässä puhelimessa ilman laiteparin muodostamista.",
       "accepted": "Lisenssi hyväksytty",
       "not_accepted": "Lisenssiä ei hyväksytty",
@@ -4237,7 +4237,7 @@
       "reconnect": "Yhdistä uudelleen",
       "cancel": "Peruuta",
       "ram": "{{ram}} GB RAM suositeltavaa",
-      "analytics": "Analytiikka",
+      "analytics": "Käyttöanalyysi",
       "language": "Kieli",
       "default_voice": "Oletusääni",
       "licence_error": "Lisenssi vaaditaan",
@@ -4247,7 +4247,7 @@
       "download_one": "{{name}} · {{size}} lataa"
     },
     "consent": {
-      "phone_note": "Analyysivalintasi tallennetaan tähän puhelimeen. Automaattiset vianmääritysraportit edellyttävät erillistä suostumusta."
+      "phone_note": "Käyttöanalyysiä koskeva valintasi tallennetaan tähän puhelimeen. Automaattiset diagnostiikkaraportit vaativat erillisen suostumuksen."
     },
     "report": {
       "action": "Ilmoitus",
@@ -4738,11 +4738,11 @@
   },
   "diagnostics": {
     "title": "Automaattiset virheraportit",
-    "body": "Lähetä tekniset kaatumis-, asennus- ja virheraportit Supermetrille, mukaan lukien sovelluksen/laitteen tiedot, virhekoodit, sovelluksen koodin sijainti ja satunnainen asennus ID. Ei koskaan lähetä ääntä, tekstiä, tiedostoja, nimiä, tunnistetietoja tai lokeja. Erillinen käyttöanalyysistä; oletusarvoisesti pois päältä. Voit poistaa sen käytöstä milloin tahansa Tietosuoja-kohdassa.",
+    "body": "Lähetä Supermetrylle teknisiä raportteja kaatumisista sekä asennuksen ja äänen luonnin virheistä. Raporteissa on sovelluksen ja laitteen tiedot, virhekoodit, virheiden sijainnit sovelluskoodissa ja satunnainen asennustunnus. Ääntäsi, tekstiäsi, tiedostojasi, nimiäsi, kirjautumistietojasi tai lokejasi ei lähetetä koskaan. Toiminto on erillinen käyttöanalyysistä ja oletuksena pois käytöstä. Voit poistaa sen käytöstä milloin tahansa kohdassa Tietosuoja.",
     "allow": "Salli virheraportit",
-    "keep_off": "Pidä raportit pois päältä",
-    "unavailable": "Automaattiset raportit eivät ole käytettävissä tai ne on poistettu käytöstä tässä sovelluksessa.",
-    "managed": "Hallitse tätä valintaa tähän selaimeen yhdistetyssä työpöytäsovelluksessa.",
+    "keep_off": "Pidä raportit poissa käytöstä",
+    "unavailable": "Automaattiset raportit eivät ole saatavilla tai ne on poistettu käytöstä tässä sovelluksessa.",
+    "managed": "Hallinnoi tätä valintaa selaimeen yhdistetyssä työpöytäsovelluksessa.",
     "save_failed": "Valintaa ei voitu tallentaa. Yritä uudelleen."
   },
   "tray": {

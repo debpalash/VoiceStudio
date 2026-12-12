@@ -2354,8 +2354,8 @@
   },
   "privacy": {
     "translator_online": "Mtandaoni kupitia {{provider}}",
-    "analytics_title": "Kusaidia kuboresha VoiceStudio",
-    "analytics_subtitle": "Off default. Anonymous injini, lugha, muda, tabia idadi na aina ya makosa. Kamwe maandishi yako au sauti.",
+    "analytics_title": "Tusaidie kuboresha VoiceStudio",
+    "analytics_subtitle": "Kipengele hiki kimezimwa kwa chaguomsingi. Takwimu zisizokutambulisha huhusu injini, lugha, muda, idadi ya herufi na aina za hitilafu. Maandishi na sauti zako hazitumwi kamwe.",
     "translator_offline": "Hakuna mtandaoni tu",
     "translator_unknown": "Haijulikani",
     "watermark_title": "Kificho watermark",
@@ -2602,12 +2602,12 @@
   },
   "setup": {
     "drive_space": "{{free}} GiB bure · {{needed}} GiB inahitajika",
-    "usage_stats": "Takwimu za matumizi ya siri",
+    "usage_stats": "Takwimu za matumizi zisizokutambulisha",
     "welcome_title": "Kukaribisha kwa VoiceStudio",
     "welcome_runtime": "Pakua runtime mitaa (katika GB) kuanza. Unaweza kuongeza sauti mifano baadaye.",
-    "reports_summary": "Kushiriki ripoti ya kushindwa kiufundi na Supermetry.",
-    "analytics_summary": "Kushiriki matumizi yasiyojulikana na takwimu ya uanzishaji.",
-    "choose_to_continue": "Chagua chaguo chini ya {{section}} kuendelea",
+    "reports_summary": "Tuma ripoti za kiufundi kuhusu hitilafu kwa Supermetry.",
+    "analytics_summary": "Tuma takwimu za matumizi na usanidi zisizokutambulisha.",
+    "choose_to_continue": "Chagua mojawapo ya machaguo katika sehemu ya {{section}} ili kuendelea.",
     "privacy_ready": "Umemaliza kuchagua mipangilio ya faragha.",
     "ready_desc": "Uko tayari kuunda sauti yako ya kwanza. Unaweza kuanzisha kutamka sasa au baadaye katika Mipangilio.",
     "system_preflight": "Mfumo wa preflight",
@@ -2644,13 +2644,13 @@
     "more_fixes": "Zaidi ya fixings"
   },
   "consent": {
-    "title": "Kusaidia kuboresha VoiceStudio?",
-    "body": "Anayojulikana, maudhui ya bure matumizi takwimu: ambayo injini ni kutumika, jinsi muda kizazi kuchukua, na aina ya makosa. Kamwe maandishi yako, audio yako, faili yako, au kitu chochote kutambua wewe. Hakuna kitu ni kutumwa isipokuwa wewe kusema ndiyo, na unaweza kubadili akili yako wakati wowote katika Settings → Faragha.",
-    "setup_note": "Hii ni pamoja na kuanzisha maendeleo na makosa makodi, ambayo kuonyesha sisi kwa nini inaweka kushindwa.",
-    "learn_more": "Nini hasa ni kutumwa?",
-    "yes": "Ndiyo, kushiriki takwimu ya siri",
-    "no": "Hasha, shukrani",
-    "dismiss": "Kuacha (huhifadhi uchambuzi mbali)"
+    "title": "Ungependa kutusaidia kuboresha VoiceStudio?",
+    "body": "Takwimu za matumizi zisizokutambulisha huonyesha injini zinazotumika, muda wa kutengeneza sauti na aina za hitilafu. Hazijumuishi kamwe maandishi, sauti, faili zako au taarifa yoyote inayoweza kukutambulisha. Tutatuma takwimu hizi tu ukikubali. Unaweza kubadili uamuzi wako wakati wowote katika Mipangilio → Faragha.",
+    "setup_note": "Takwimu hizi pia zinajumuisha maendeleo ya usanidi na misimbo ya hitilafu inayotusaidia kujua kwa nini usakinishaji unashindikana.",
+    "learn_more": "Ni nini hasa kinachotumwa?",
+    "yes": "Ndiyo, tuma takwimu zisizonitambulisha",
+    "no": "Hapana, asante",
+    "dismiss": "Funga (uchanganuzi wa matumizi utabaki umezimwa)"
   },
   "account": {
     "title": "VoiceStudio akaunti",
@@ -3669,7 +3669,7 @@
     "enterprise_deployment": "Customized kutumika",
     "enterprise_policy": "Enterprise sera kudhibiti",
     "enterprise_sso": "SSO / SAML",
-    "enterprise_private": "Uchambuzi tu kwa idhini yako",
+    "enterprise_private": "Uchanganuzi wa matumizi kwa idhini yako pekee",
     "enterprise_support": "Kujitolea msaada"
   },
   "workflowRun": {
@@ -4024,7 +4024,7 @@
       "notifications": "Taarifa",
       "notifications_help": "Kutoa taarifa wakati dub kumalizika. Notifications ni kuundwa kwenye simu hii; hakuna kitu hupita kupitia huduma ya wingu.",
       "privacy": "Faragha",
-      "privacy_help": "Kazi kwenye kifaa hukaa kwenye simu hii. Mashujaa ya kupakua, ripoti unazochagua kutuma na kompyuta yako iliyounganishwa hutumia mtandao. Metadata ya utambuzi wa moja kwa moja hutumia mtandao tu baada ya kuchagua kujiunga.",
+      "privacy_help": "Kazi zinazofanywa kwenye simu hii hubaki hapa. Kupakua modeli, kutuma ripoti unazochagua na kuunganisha simu na kompyuta iliyooanishwa hutumia mtandao. Metadata ya uchunguzi hutumwa kiotomatiki kupitia mtandao baada ya kutoa idhini tofauti ya kufanya hivyo pekee.",
       "about": "Kuhusu",
       "version": "toleo {{version}}",
       "licenses": "Open-source leseni"
@@ -4077,7 +4077,7 @@
       "dictation_setup": "Kujifunza haipatikani. Kwenye mwenyeji, funga na kukubali ASR mfano. Kwa ufikiaji wa mbali, kuungana tena kwa kutumia API muhimu au mtandao wa kuaminika; kushiriki PIN peke yake haiwezi kuruhusu kujifunza.",
       "host_label": "lebo ya seva",
       "theme_preview": "Maelezo ya awali",
-      "analytics_local": "Uchambuzi wa matumizi hautumiwi kutoka simu hii; chaguo lako linahifadhiwa ndani. Ripoti za utambuzi wa moja kwa moja zina opt-in tofauti.",
+      "analytics_local": "Takwimu za matumizi hazitumwi kutoka kwenye simu hii. Chaguo lako linahifadhiwa kwenye simu. Ripoti za uchunguzi za kiotomatiki zinahitaji idhini tofauti.",
       "model_licenses": "Tathmini leseni mfano juu ya mwenyeji wako",
       "stage_upload": "Kupandisha vyombo vya habari",
       "stage_prepare": "Kuandaa vyombo vya habari juu ya mwenyeji",
@@ -4130,7 +4130,7 @@
       "upload_pending": "Upload inaendelea katika background. Kuhifadhi VoiceStudio kwenye kompyuta yako kukimbia.",
       "upload_resume": "Kuendelea ufuatiliaji",
       "upload_failed": "Upload kushindwa. Reconnect kwa mwenyeji huo na kuchagua vyombo vya habari tena.",
-      "privacy_local": "Uchambuzi wa matumizi hautumiwi kutoka simu hii; chaguo lako linahifadhiwa ndani. Ripoti za utambuzi wa moja kwa moja zina opt-in tofauti.",
+      "privacy_local": "Takwimu za matumizi hazitumwi kutoka kwenye simu hii. Chaguo lako linahifadhiwa kwenye simu. Ripoti za uchunguzi za kiotomatiki zinahitaji idhini tofauti.",
       "transcript": "Nakala ya usemi",
       "qr_unavailable": "Kamera ni haipatikani. Enter anwani ya mwenyeji manually.",
       "language_system": "Lugha ya mfumo",
@@ -4183,7 +4183,7 @@
       "capture_slow": "Simu hii haikuweza kusindika sauti ya mikrofoni kwa haraka. Ondoa programu nyingine au tumia kompyuta yako.",
       "preset_voice": "Ujumbe wa sauti {{number}}",
       "transfer": "{{received}} ya {{total}}",
-      "privacy": "Kazi kwenye kifaa hukaa kwenye simu hii. Mashujaa ya kupakua, ripoti unazochagua kutuma na kompyuta yako iliyounganishwa hutumia mtandao. Metadata ya utambuzi wa moja kwa moja hutumia mtandao tu baada ya kuchagua kujiunga.",
+      "privacy": "Kazi zinazofanywa kwenye simu hii hubaki hapa. Kupakua modeli, kutuma ripoti unazochagua na kuunganisha simu na kompyuta iliyooanishwa hutumia mtandao. Metadata ya uchunguzi hutumwa kiotomatiki kupitia mtandao baada ya kutoa idhini tofauti ya kufanya hivyo pekee.",
       "computer_feature": "Kipengee hiki kwa sasa kinaendeshwa kwenye kompyuta yako. Unaweza kutumia Mazungumzo na Kutunga kwenye simu hii bila kuungana.",
       "accepted": "Leseni kukubaliwa",
       "not_accepted": "Leseni haijakubaliwa",
@@ -4237,7 +4237,7 @@
       "reconnect": "Kuungana tena",
       "cancel": "Ghairi",
       "ram": "{{ram}} GB RAM ilipendekezwa",
-      "analytics": "Uchambuzi",
+      "analytics": "Uchanganuzi wa matumizi",
       "language": "Lugha",
       "default_voice": "Sauti ya kawaida",
       "licence_error": "Leseni inahitajika",
@@ -4247,7 +4247,7 @@
       "download_one": "{{name}} · {{size}} kupakua"
     },
     "consent": {
-      "phone_note": "Chaguo lako la uchambuzi huhifadhiwa kwenye simu hii. Ripoti za utambuzi wa moja kwa moja zinahitaji idhini tofauti."
+      "phone_note": "Chaguo lako kuhusu uchanganuzi wa matumizi huhifadhiwa kwenye simu hii. Ripoti za uchunguzi za kiotomatiki zinahitaji idhini tofauti."
     },
     "report": {
       "action": "Taarifa",
@@ -4737,13 +4737,13 @@
     }
   },
   "diagnostics": {
-    "title": "Moja kwa moja ripoti makosa",
-    "body": "Kutuma crash kiufundi, kufunga na vizazi ripoti kushindwa kwa Supermetry, ikiwa ni pamoja na maelezo ya programu / kifaa, makosa codes, app code maeneo na ufungaji random ID. Kamwe anatuma audio yako, maandishi, files, majina, vitambulisho au logi. Kujitenga kutoka matumizi ya uchambuzi; mbali default. Kugeuza mbali wakati wowote katika Faragha.",
-    "allow": "kuruhusu ripoti makosa",
-    "keep_off": "Kuhifadhi ripoti mbali",
-    "unavailable": "Taarifa moja kwa moja ni haipatikani au kushindwa kwa ajili ya programu hii.",
-    "managed": "Usimamie uamuzi huu katika programu ya desktop iliyounganishwa na kivinjari hiki.",
-    "save_failed": "Hawezi kuokoa uchaguzi huu. Tafadhali jaribu tena."
+    "title": "Ripoti za hitilafu za kiotomatiki",
+    "body": "Tuma kwa Supermetry ripoti za kiufundi kuhusu programu kujifunga ghafla, usakinishaji kushindikana au hitilafu wakati wa kutengeneza sauti. Zinajumuisha maelezo ya programu na kifaa, misimbo ya hitilafu, sehemu husika za msimbo wa programu na kitambulisho cha usakinishaji kilichozalishwa bila mpangilio. Sauti, maandishi, faili, majina, taarifa za kuingia na kumbukumbu za mfumo hazitumwi kamwe. Kipengele hiki ni tofauti na uchanganuzi wa matumizi na kimezimwa kwa chaguomsingi. Unaweza kukizima wakati wowote katika sehemu ya Faragha.",
+    "allow": "Ruhusu ripoti za hitilafu",
+    "keep_off": "Acha ripoti zikiwa zimezimwa",
+    "unavailable": "Ripoti za kiotomatiki hazipatikani au zimezimwa kwa programu hii.",
+    "managed": "Dhibiti chaguo hili katika programu ya kompyuta iliyounganishwa na kivinjari hiki.",
+    "save_failed": "Imeshindikana kuhifadhi chaguo hili. Jaribu tena."
   },
   "tray": {
     "open": "Kufungua {{app}}",

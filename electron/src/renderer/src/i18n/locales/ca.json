@@ -2371,7 +2371,7 @@
   "privacy": {
     "translator_online": "En línia a través de {{provider}}",
     "analytics_title": "Ajuda a millorar VoiceStudio",
-    "analytics_subtitle": "Desactivat per omissió. Motor anònim, idioma, durada, comptador de caràcters i tipus d' error. Mai el vostre text o àudio.",
+    "analytics_subtitle": "Desactivat per defecte. Dades anònimes sobre el motor, l’idioma, la durada, el nombre de caràcters i els tipus d’error. No s’envien mai els teus textos ni àudios.",
     "translator_offline": "Només desconnectat",
     "translator_unknown": "Desconegut",
     "watermark_title": "Marca d' aigua invisible",
@@ -2622,11 +2622,11 @@
   },
   "setup": {
     "drive_space": "{{free}} GiB lliure · {{needed}} GiB necessari",
-    "usage_stats": "Estadístiques d' ús anònim",
+    "usage_stats": "Estadístiques d’ús anònimes",
     "welcome_title": "Benvingut a VoiceStudio",
     "welcome_runtime": "Baixeu l' execució local (diversos GB) per a començar. Podeu afegir models de veu més tard.",
-    "reports_summary": "Compartiu informes d'errors tècnics amb Supermetry.",
-    "analytics_summary": "Comparteix estadístiques d'ús i configuració anònimes.",
+    "reports_summary": "Comparteix informes tècnics d’errors amb Supermetry.",
+    "analytics_summary": "Comparteix estadístiques anònimes d’ús i configuració.",
     "choose_to_continue": "Escolliu una opció sota {{section}} per continuar",
     "privacy_ready": "Ja has triat les opcions de privadesa.",
     "ready_desc": "Esteu preparat per crear la vostra primera veu. Podeu configurar el dictat ara o més tard a Arranjament.",
@@ -2665,12 +2665,12 @@
   },
   "consent": {
     "title": "Vols ajudar a millorar VoiceStudio?",
-    "body": "Estadístiques d'ús anònimes, sense contingut: quins motors s'utilitzen, quant de temps triguen les generacions i el tipus d'errors. Mai el teu text, el teu àudio, els teus fitxers, o res que t'identifiqui. No s' envia res a menys que digueu sí, i podeu canviar d' opinió en qualsevol moment a Arranjament → Privacitat.",
-    "setup_note": "Això inclou codis de progrés i error de configuració, que ens mostren per què falla la instal· lació.",
-    "learn_more": "Què s'envia exactament?",
+    "body": "Les estadístiques d’ús són anònimes i no inclouen contingut. Indiquen quins motors es fan servir, quant triga la generació i quins tipus d’error es produeixen. No enviem mai els teus textos, àudios, fitxers ni cap dada que et pugui identificar. Només s’envien dades si dius que sí. Pots canviar d’opinió quan vulguis a Configuració → Privadesa.",
+    "setup_note": "També s’hi inclouen el progrés de la configuració i els codis d’error que ens permeten saber per què fallen les instal·lacions.",
+    "learn_more": "Què s’envia exactament?",
     "yes": "Sí, comparteix estadístiques anònimes",
     "no": "No, gràcies",
-    "dismiss": "Rebutja (desactiva l' analítica)"
+    "dismiss": "Tanca (l’anàlisi continua desactivada)"
   },
   "account": {
     "title": "VoiceStudio compte",
@@ -4049,7 +4049,7 @@
       "notifications": "Notificacions",
       "notifications_help": "Notifica quan acaba un dub. Les notificacions es creen en aquest telèfon; res passa a través d' un servei de núvol.",
       "privacy": "Privadesa",
-      "privacy_help": "Les tasques del dispositiu es queden en aquest telèfon. Les baixades de models, els informes que trieu enviar i el vostre ordinador emparellat usen la xarxa. Les metadades de diagnòstic automàtic usen la xarcha només després de la seva opció separada.",
+      "privacy_help": "Les tasques locals es queden en aquest telèfon. Les baixades de models, els informes que decideixis enviar i la connexió amb l’ordinador vinculat fan servir la xarxa. Les metadades de diagnòstic automàtic només s’envien per la xarxa amb un consentiment a part.",
       "about": "Quant a",
       "version": "Versió {{version}}",
       "licenses": "Llicències de codi obert"
@@ -4102,7 +4102,7 @@
       "dictation_setup": "El dictat no està disponible. A l' ordinador, instal· leu i accepteu un model ASR. Per a l' accés remot, reconnecteu usant una clau API o una xarxa de confiança; només un compartiment PIN no pot autoritzar el dictat.",
       "host_label": "Etiqueta del servidor",
       "theme_preview": "Vista prèvia de l' aparença",
-      "analytics_local": "No s' envien les analítiques d' ús des d' aquest telèfon; la vostra elecció es desa localment. Els informes de diagnòstic automàtic tenen una opció separada.",
+      "analytics_local": "Aquest telèfon no envia estadístiques d’ús. La teva tria es desa localment. Els informes automàtics de diagnòstic requereixen un consentiment a part.",
       "model_licenses": "Reviseu les llicències de model en el vostre ordinador",
       "stage_upload": "S' estan pujant els suports",
       "stage_prepare": "S' està preparant el suport a la màquina",
@@ -4155,7 +4155,7 @@
       "upload_pending": "La pujada continua en segon pla. Mantingueu VoiceStudio en execució en el vostre ordinador.",
       "upload_resume": "Repreneu el control",
       "upload_failed": "Ha fallat la pujada. Reconnecteu a la mateixa màquina i seleccioneu el suport de nou.",
-      "privacy_local": "No s' envien les analítiques d' ús des d' aquest telèfon; la vostra elecció es desa localment. Els informes de diagnòstic automàtic tenen una opció separada.",
+      "privacy_local": "Aquest telèfon no envia estadístiques d’ús. La teva tria es desa localment. Els informes automàtics de diagnòstic requereixen un consentiment a part.",
       "transcript": "Transcripció",
       "qr_unavailable": "La càmera no està disponible. Enter Indiqueu l' adreça de l' ordinador manualment.",
       "language_system": "Idioma del sistema",
@@ -4208,7 +4208,7 @@
       "capture_slow": "Aquest telèfon no ha pogut processar l' àudio del micròfon prou ràpid. Atura les altres aplicacions o usa el teu ordinador.",
       "preset_voice": "Vocal {{number}}",
       "transfer": "{{received}} de {{total}}",
-      "privacy": "Les tasques del dispositiu es queden en aquest telèfon. Les baixades de models, els informes que trieu enviar i el vostre ordinador emparellat usen la xarxa. Les metadades de diagnòstic automàtic usen la xarcha només després de la seva opció separada.",
+      "privacy": "Les tasques locals es queden en aquest telèfon. Les baixades de models, els informes que decideixis enviar i la connexió amb l’ordinador vinculat fan servir la xarxa. Les metadades de diagnòstic automàtic només s’envien per la xarxa amb un consentiment a part.",
       "computer_feature": "Aquesta funció s’executa actualment a l’ordinador. Pots fer servir la veu i el dictat en aquest telèfon sense vincular-lo.",
       "accepted": "Llicència acceptada",
       "not_accepted": "Llicència no acceptada",
@@ -4262,7 +4262,7 @@
       "reconnect": "Reconnecta",
       "cancel": "Cancel·la",
       "ram": "{{ram}} GB RAM recomanat",
-      "analytics": "Analítica",
+      "analytics": "Anàlisi d’ús",
       "language": "Idioma",
       "default_voice": "Veu predeterminada",
       "licence_error": "Es requereix llicència",
@@ -4273,7 +4273,7 @@
       "downloads_many": "{{feature}} necessita {{count}} baixades · {{size}}"
     },
     "consent": {
-      "phone_note": "La vostra elecció d'anàlisi es desarà en aquest telèfon. Els informes de diagnòstic automàtic requereixen un consentiment separat."
+      "phone_note": "L’opció d’anàlisi es desa en aquest telèfon. Els informes automàtics de diagnòstic requereixen un consentiment a part."
     },
     "report": {
       "action": "Informa’n",
@@ -4765,13 +4765,13 @@
     "added_many": "Afegit a la cua · {{count}} en espera"
   },
   "diagnostics": {
-    "title": "Informes d’errors automàtics",
-    "body": "Envia informes tècnics de fallades, instal·lació i generació de fallades a Supermetry, incloent detalls de l'aplicació/dispositiu, codis d'error, ubicacions de codis d’aplicacions i una instal·lacions aleatòria ID. Mai envia el vostre àudio, text, fitxers, noms, credencials o registres. Separa de l' anàlisi d' ús; desactivat per omissió. Desactiveu- ho en qualsevol moment a Privadesa.",
-    "allow": "Permet informes d' errors",
-    "keep_off": "Mantingues els informes desactivats",
-    "unavailable": "Els informes automàtics no estan disponibles o estan deshabilitats per a aquesta aplicació.",
-    "managed": "Gestiona aquesta opció a l' aplicació d' escriptori connectada a aquest navegador.",
-    "save_failed": "No s' ha pogut desar aquesta selecció. Torneu- ho a provar."
+    "title": "Informes automàtics d’errors",
+    "body": "Envia a Supermetry informes tècnics de tancaments inesperats i errors d’instal·lació i de generació. Inclouen detalls de l’aplicació i del dispositiu, codis d’error, ubicacions al codi de l’aplicació i un identificador d’instal·lació aleatori. No s’envien mai àudios, textos, fitxers, noms, credencials ni registres. És independent de l’anàlisi d’ús i està desactivat per defecte. Ho pots desactivar quan vulguis a Privadesa.",
+    "allow": "Permet els informes d’errors",
+    "keep_off": "Mantén els informes desactivats",
+    "unavailable": "Els informes automàtics no estan disponibles o estan desactivats per a aquesta aplicació.",
+    "managed": "Gestiona aquesta opció a l’aplicació d’escriptori connectada a aquest navegador.",
+    "save_failed": "No s’ha pogut desar l’opció. Torna-ho a provar."
   },
   "tray": {
     "open": "Obre {{app}}",

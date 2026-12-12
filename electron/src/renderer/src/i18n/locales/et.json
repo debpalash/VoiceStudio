@@ -2354,8 +2354,8 @@
   },
   "privacy": {
     "translator_online": "Internetis {{provider}}",
-    "analytics_title": "Aita parandada VoiceStudio",
-    "analytics_subtitle": "Vaikimisi välja lülitatud. Anonüümne mootor, keel, kestus, tähemärkide arv ja vea tüübid. Mitte kunagi teie tekst ega heli.",
+    "analytics_title": "Aita VoiceStudiot täiustada",
+    "analytics_subtitle": "Vaikimisi välja lülitatud. Saadetakse anonüümseid andmeid mootori, keele, kestuse, tähemärkide arvu ja veatüüpide kohta. Sinu teksti ega heli ei saadeta kunagi.",
     "translator_offline": "Ainult võrguühenduseta",
     "translator_unknown": "Teadmata",
     "watermark_title": "Nähtamatu vesimärk",
@@ -2605,10 +2605,10 @@
     "usage_stats": "Anonüümne kasutusstatistika",
     "welcome_title": "VoiceStudio",
     "welcome_runtime": "Alustamiseks laadi alla kohalik käitus (mitu GB). Häälimudeleid saab lisada hiljem.",
-    "reports_summary": "Jaga tehnilisi tõrkearuandeid Supermetry.",
+    "reports_summary": "Saada Supermetryle tehnilisi tõrkearuandeid.",
     "analytics_summary": "Jaga anonüümset kasutus- ja seadistusstatistikat.",
-    "choose_to_continue": "Jätkamiseks valige suvand {{section}} alt",
-    "privacy_ready": "Privaatsusseaded on valitud.",
+    "choose_to_continue": "Jätkamiseks tee jaotises „{{section}}“ valik.",
+    "privacy_ready": "Privaatsusvalikud on tehtud.",
     "ready_desc": "Saate dikteerimise seadistada kohe või hiljem menüüs Settings (Seaded) ja seejärel saate häälestada dikteerimise häälestamiseks.",
     "system_preflight": "Süsteemi eelkontroll",
     "system_check_desc": "Probe RAM, disk, GPUja network. Blockers on märgitud eelnevalt, et sa tead enne allalaadimist.",
@@ -2644,13 +2644,13 @@
     "more_fixes": "Veel parandusi"
   },
   "consent": {
-    "title": "Aidata parandada VoiceStudio?",
-    "body": "Anonüümne, sisuväline kasutusstatistika: milliseid mootoreid kasutatakse, kui kaua generatsioonid võtavad ja millist tüüpi vead. Mitte kunagi oma teksti, heli, failid või midagi, mis tuvastab teid. Midagi ei saadeta, kui sa ütled jah, ja saate muuta oma meelt igal ajal Seaded → Privaatsus.",
-    "setup_note": "See hõlmab installimise edenemist ja tõrkekoode, mis näitavad meile, miks installimine ebaõnnestub.",
+    "title": "Kas soovid aidata VoiceStudiot täiustada?",
+    "body": "Anonüümne kasutusstatistika näitab, milliseid mootoreid kasutatakse, kui kaua genereerimine kestab ja mis tüüpi vigu tekib. See ei sisalda kunagi sinu teksti, heli, faile ega teavet, mille järgi saaks sind tuvastada. Saadame statistikat ainult sinu nõusolekul. Saad oma otsust alati muuta jaotises Seaded → Privaatsus.",
+    "setup_note": "See hõlmab ka seadistamise edenemist ja veakoode, mis aitavad meil mõista, miks paigaldamine nurjub.",
     "learn_more": "Mida täpselt saadetakse?",
     "yes": "Jah, jaga anonüümset statistikat",
     "no": "Ei, aitäh",
-    "dismiss": "Hülga (hoiatab analüüsi väljalülitatud)"
+    "dismiss": "Sulge (kasutusanalüüs jääb välja lülitatuks)"
   },
   "account": {
     "title": "VoiceStudio konto",
@@ -3669,7 +3669,7 @@
     "enterprise_deployment": "Kohandatud juurutamine",
     "enterprise_policy": "Ettevõttepoliitika juhtelemendid",
     "enterprise_sso": "SSO / SAML",
-    "enterprise_private": "Analüüs ainult teie nõusolekul",
+    "enterprise_private": "Kasutusanalüüs ainult sinu nõusolekul",
     "enterprise_support": "Pühendatud tugiteenus"
   },
   "workflowRun": {
@@ -4024,7 +4024,7 @@
       "notifications": "Teated",
       "notifications_help": "Teavitage, kui dubleerimine lõpeb. Teatised luuakse selles telefonis, mitte midagi ei lähe pilveteenuse kaudu.",
       "privacy": "Privaatsus",
-      "privacy_help": "Seadmes olevad toimingud jäävad sellesse telefoni, mudeli allalaadimised, teie saadetud aruanded ja teie sidusarvuti kasutavad võrku. Automaatne diagnostika metaandmed kasutavad võrgu ainult siis, kui olete selle eraldi lubanud.",
+      "privacy_help": "Telefonis töödeldavad ülesanded jäävad sellesse telefoni. Mudelite allalaadimine, sinu valitud aruannete saatmine ja ühendus seotud arvutiga kasutavad võrku. Diagnostika metaandmeid saadetakse automaatselt võrgu kaudu ainult sinu eraldi nõusolekul.",
       "about": "Teave",
       "version": "Versioon {{version}}",
       "licenses": "Avatud lähtekoodiga litsentsid"
@@ -4077,7 +4077,7 @@
       "dictation_setup": "Dikteerimine ei ole saadaval. Installige ja aktsepteerige hostis ASR mudel. Kaugjuurdepääsu jaoks looge uuesti ühendus võtme API või usaldusväärse võrgu abil; jagamine PIN üksi ei saa dikteerimist lubada.",
       "host_label": "Serveri silt",
       "theme_preview": "Välimuse eelvaade",
-      "analytics_local": "Sellest telefonist ei saadeta kasutusanalüüsi, teie valik salvestatakse kohapeal. Automaatsete diagnostikaaruannete jaoks on eraldi luba.",
+      "analytics_local": "Sellest telefonist ei saadeta kasutusstatistikat. Sinu valik salvestatakse telefoni. Automaatsed diagnostikaaruanded nõuavad eraldi nõusolekut.",
       "model_licenses": "Vaadake oma hostis üle mudelilitsentsid",
       "stage_upload": "Meedia üleslaadimine",
       "stage_prepare": "Meedia ettevalmistamine hostis",
@@ -4130,7 +4130,7 @@
       "upload_pending": "Laadimine jätkub taustal. Hoidke arvutis VoiceStudio töötamas.",
       "upload_resume": "Jätkata jälgimist",
       "upload_failed": "Üleslaadimine nurjus. Ühendage uuesti sama hostiga ja valige meedium uuesti.",
-      "privacy_local": "Sellest telefonist ei saadeta kasutusanalüüsi, teie valik salvestatakse kohapeal. Automaatsete diagnostikaaruannete jaoks on eraldi luba.",
+      "privacy_local": "Sellest telefonist ei saadeta kasutusstatistikat. Sinu valik salvestatakse telefoni. Automaatsed diagnostikaaruanded nõuavad eraldi nõusolekut.",
       "transcript": "Transkriptsioon",
       "qr_unavailable": "Enter Saate hosti aadressi käsitsi määrata.",
       "language_system": "Süsteemi keel",
@@ -4183,7 +4183,7 @@
       "capture_slow": "Telefon ei suutnud mikrofoni heli piisavalt kiiresti töödelda. Peatage teised rakendused või kasutage arvutit.",
       "preset_voice": "Heli {{number}}",
       "transfer": "{{received}} või {{total}}",
-      "privacy": "Seadmes olevad toimingud jäävad sellesse telefoni, mudeli allalaadimised, teie saadetud aruanded ja teie sidusarvuti kasutavad võrku. Automaatne diagnostika metaandmed kasutavad võrgu ainult siis, kui olete selle eraldi lubanud.",
+      "privacy": "Telefonis töödeldavad ülesanded jäävad sellesse telefoni. Mudelite allalaadimine, sinu valitud aruannete saatmine ja ühendus seotud arvutiga kasutavad võrku. Diagnostika metaandmeid saadetakse automaatselt võrgu kaudu ainult sinu eraldi nõusolekul.",
       "computer_feature": "See funktsioon töötab praegu teie arvutis. Saate kõnet ja dikteerimist selles telefonis kasutada ilma sidumata.",
       "accepted": "Litsents on vastu võetud",
       "not_accepted": "Litsentsid ei ole vastuvõetavad",
@@ -4237,7 +4237,7 @@
       "reconnect": "Ühenda uuesti",
       "cancel": "Loobu",
       "ram": "{{ram}} GB RAM soovitatav",
-      "analytics": "Analüüs",
+      "analytics": "Kasutusanalüüs",
       "language": "Keel",
       "default_voice": "Vaikehääl",
       "licence_error": "Litsentsi nõue",
@@ -4247,7 +4247,7 @@
       "download_one": "{{name}} · {{size}} allalaadimine"
     },
     "consent": {
-      "phone_note": "Teie analüüsivalik salvestatakse sellesse telefoni. Automaatsete diagnostikaaruannete jaoks on vaja eraldi nõusolekut."
+      "phone_note": "Sinu kasutusanalüüsi valik salvestatakse sellesse telefoni. Automaatsed diagnostikaaruanded nõuavad eraldi nõusolekut."
     },
     "report": {
       "action": "Aruanne",
@@ -4738,12 +4738,12 @@
   },
   "diagnostics": {
     "title": "Automaatsed veaaruanded",
-    "body": "Saada Supermetryle tehnilisi krahhi-, installi- ja tõrkearuandeid, sealhulgas rakenduse/seadme üksikasju, veakoode, rakenduse koodi asukohta ja juhuslikku installi ID. Ei saada kunagi oma audio, teksti, failid, nimed, mandaat või palgid. Eraldi kasutusanalüüsist; vaikimisi välja lülitatud. Lülitage see igal ajal privaatsussättes välja.",
-    "allow": "Veateadete lubamine",
-    "keep_off": "Hoidke aruanded väljas",
-    "unavailable": "Automaatsed aruanded ei ole saadaval või keelatud selle app.",
-    "managed": "Halda seda valikut selle brauseriga ühendatud töölauarakenduses.",
-    "save_failed": "Valikut ei õnnestunud salvestada. Palun proovige uuesti."
+    "body": "Saada Supermetryle tehnilisi aruandeid rakenduse kokkujooksmise ning paigaldus- ja genereerimistõrgete kohta. Aruanded sisaldavad rakenduse ja seadme andmeid, veakoode, vigade asukohti rakenduse koodis ja juhuslikult loodud paigalduse ID-d. Sinu heli, teksti, faile, nimesid, sisselogimisandmeid ega logisid ei saadeta kunagi. See valik on kasutusanalüüsist eraldi ja vaikimisi välja lülitatud. Saad selle igal ajal jaotises Privaatsus välja lülitada.",
+    "allow": "Luba veaaruanded",
+    "keep_off": "Jäta aruanded välja lülitatuks",
+    "unavailable": "Automaatsed aruanded pole selle rakenduse jaoks saadaval või on välja lülitatud.",
+    "managed": "Seda valikut saad muuta brauseriga ühendatud töölauarakenduses.",
+    "save_failed": "Valikut ei saanud salvestada. Proovi uuesti."
   },
   "tray": {
     "open": "Avatud {{app}}",

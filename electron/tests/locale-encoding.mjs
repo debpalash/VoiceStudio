@@ -9,6 +9,7 @@ const placeholders = (text) =>
   [...text.matchAll(/{{\s*([^}]+?)\s*}}/g)].map((match) => match[1]).sort();
 const protectedLiterals = [
   'VoiceStudio',
+  'Supermetry',
   'Hugging Face',
   'OmniVoice',
   'Faster-Whisper',

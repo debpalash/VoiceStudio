@@ -1347,7 +1347,7 @@
     "engine_switched": "{{family}}-ről {{engine}}-re váltott",
     "usage": "Használat",
     "usage_desc": "Amit a VoiceStudio-vel készítettél — a saját gépeden számolva.",
-    "usage_privacy": "Ezek a számok a saját előzményeiből kerülnek kiszámításra, és ezen a számítógépen maradnak, az opcionális elemzést külön szabályozza az Adatvédelem.",
+    "usage_privacy": "Ezek az értékek az Ön előzményeiből származnak, és ezen a számítógépen maradnak. Az opcionális elemzés külön kezelhető az Adatvédelem menüben.",
     "usage_empty": "Még nem generáltál semmit — készíts valamit és az itt fog megjelenni.",
     "usage_takes": "Generált felvételek",
     "usage_since": "mivel {{date}}",
@@ -2354,8 +2354,8 @@
   },
   "privacy": {
     "translator_online": "Online keresztül {{provider}}",
-    "analytics_title": "Segíts javítani VoiceStudio",
-    "analytics_subtitle": "Alapértelmezés szerint ki van kapcsolva. Névtelen motor, nyelv, időtartam, karakterszám és hibatípusok. Soha nem a szöveg vagy a hang.",
+    "analytics_title": "Segítsen a VoiceStudio fejlesztésében",
+    "analytics_subtitle": "Alapértelmezés szerint kikapcsolva. Névtelen adatok a motorról, nyelvről, időtartamról, karakterszámról és hibatípusokról. Szöveget és hangot soha nem küldünk.",
     "translator_offline": "Csak offline használatra",
     "translator_unknown": "Ismeretlen",
     "watermark_title": "Láthatatlan vízjel",
@@ -2602,11 +2602,11 @@
   },
   "setup": {
     "drive_space": "{{free}} GiB ingyenes · {{needed}} GiB szükséges",
-    "usage_stats": "Anonim használati statisztikák",
+    "usage_stats": "Névtelen használati statisztikák",
     "welcome_title": "Üdvözlünk a VoiceStudio alkalmazásban!",
     "welcome_runtime": "Töltsd le a helyi futtatókörnyezetet (several GB) a kezdéshez, később hozzáadhatsz hangmodelleket.",
-    "reports_summary": "Ossza meg a technikai hibajelentéseket a Supermetry-vel.",
-    "analytics_summary": "Ossza meg a névtelen használati és beállítási statisztikákat.",
+    "reports_summary": "Műszaki hibajelentések küldése a Supermetrynek.",
+    "analytics_summary": "Névtelen használati és beállítási statisztikák megosztása.",
     "choose_to_continue": "Válasszon egy lehetőséget a {{section}} alatt a folytatáshoz",
     "privacy_ready": "Az adatvédelmi beállítások elkészültek.",
     "ready_desc": "A diktálást most vagy később is beállíthatja a Beállítások alkalmazásban, de a diktálás beállítása előtt érdemes megtekinteni a Diktálás beállításai oldalt.",
@@ -2644,13 +2644,13 @@
     "more_fixes": "Még több javítás"
   },
   "consent": {
-    "title": "Segíteni szeretnél VoiceStudio?",
-    "body": "Anonim, tartalommentes használati statisztikák: melyik motorokat használják, mennyi ideig tart a generálás, és milyen hibák fordulnak elő. Soha nem a szöveget, a hangot, a fájlokat, vagy bármi mást, ami azonosítja Önt. Semmi sem kerül elküldésre, hacsak nem mondja igent, és bármikor meggondolhatja magát a Beállítások → Adatvédelem.",
-    "setup_note": "Ez magában foglalja a telepítési folyamatot és a hibakódokat, amelyek megmutatják, miért sikertelen a telepítés.",
-    "learn_more": "Pontosan mit küldünk?",
-    "yes": "Igen, anonim statisztikákat osztunk meg",
+    "title": "Segít a VoiceStudio fejlesztésében?",
+    "body": "Csak az „Igen” választása esetén küldünk névtelen használati adatokat a használt motorokról, az előállítás idejéről és a hibák típusáról. Beleegyezés nélkül semmit sem küldünk. Szöveget, hangot, fájlokat vagy azonosításra alkalmas adatokat soha nem küldünk. Döntését bármikor módosíthatja a Beállítások → Adatvédelem menüben.",
+    "setup_note": "Ez a beállítás folyamatára és a hibakódokra is kiterjed, így megtudhatjuk, miért sikertelen egy telepítés.",
+    "learn_more": "Pontosan milyen adatokat küldünk?",
+    "yes": "Igen, megosztom a névtelen statisztikákat",
     "no": "Nem, köszönöm",
-    "dismiss": "Elvetés (az analitika kikapcsolása)"
+    "dismiss": "Bezárás (az elemzés kikapcsolva marad)"
   },
   "account": {
     "title": "VoiceStudio A játék szabályai",
@@ -3669,7 +3669,7 @@
     "enterprise_deployment": "Testreszabott telepítési megoldások",
     "enterprise_policy": "Vállalati házirend-vezérlők",
     "enterprise_sso": "SSO / SAML",
-    "enterprise_private": "Analitika csak az Ön beleegyezésével",
+    "enterprise_private": "Elemzés csak az Ön beleegyezésével",
     "enterprise_support": "Dedikált támogatás"
   },
   "workflowRun": {
@@ -4024,7 +4024,7 @@
       "notifications": "Értesítések",
       "notifications_help": "Értesítés a duplikálás befejezésekor: Az értesítések ezen a telefonon jönnek létre, semmi sem megy át a felhőszolgáltatáson.",
       "privacy": "Adatvédelem",
-      "privacy_help": "Az eszközön futó feladatok a telefonon maradnak, a modellletöltések, az Ön által küldött jelentések és a párosított számítógép a hálózatot használja. Az automatikus diagnosztikai metaadatok csak akkor használják a hálózat szolgáltatásait, ha külön engedélyezték.",
+      "privacy_help": "A helyi feladatok ezen a telefonon maradnak. A modellletöltések, az Ön által elküldött jelentések és a párosított számítógép használják a hálózatot. A diagnosztikai metaadatokat csak külön engedéllyel küldjük el automatikusan a hálózaton.",
       "about": "Névjegy",
       "version": "A készülék típusa {{version}}",
       "licenses": "Nyílt forráskódú licencek"
@@ -4077,7 +4077,7 @@
       "dictation_setup": "A diktálás nem érhető el. A gazdagépen telepítsen és fogadjon el egy ASR modellt. Távoli hozzáféréshez csatlakozzon újra egy API kulccsal vagy egy megbízható hálózattal; a megosztás PIN önmagában nem engedélyezi a diktálást.",
       "host_label": "A kiszolgáló címkéje",
       "theme_preview": "Megjelenés előnézet",
-      "analytics_local": "A telefon nem küld használati elemzéseket; a beállításokat a rendszer helyileg tárolja.Az automatikus diagnosztikai jelentésekhez külön engedély szükséges.",
+      "analytics_local": "Ez a telefon nem küld használati adatokat. Döntését helyben tároljuk. Az automatikus diagnosztikai jelentésekhez külön engedély kell.",
       "model_licenses": "A modelllicencek áttekintése a gazdagépen",
       "stage_upload": "Média feltöltése",
       "stage_prepare": "Média előkészítése a gazdagépen",
@@ -4130,7 +4130,7 @@
       "upload_pending": "A feltöltés a háttérben folytatódik. Tartsa futtatva a VoiceStudio alkalmazást a számítógépen.",
       "upload_resume": "Folytatás a monitoring",
       "upload_failed": "Csatlakozzon újra ugyanahhoz a gazdagéphez, és válassza ki újra a médiafájlt.",
-      "privacy_local": "A telefon nem küld használati elemzéseket; a beállításokat a rendszer helyileg tárolja.Az automatikus diagnosztikai jelentésekhez külön engedély szükséges.",
+      "privacy_local": "Ez a telefon nem küld használati adatokat. Döntését helyben tároljuk. Az automatikus diagnosztikai jelentésekhez külön engedély kell.",
       "transcript": "Átirat",
       "qr_unavailable": "A kamera nem érhető el. Enter A gazdagép címét kézzel kell beírni.",
       "language_system": "A rendszer nyelve",
@@ -4183,7 +4183,7 @@
       "capture_slow": "A telefon nem tudta elég gyorsan feldolgozni a mikrofon hangját. Állítson le más alkalmazásokat, vagy használja a számítógépet.",
       "preset_voice": "Hangoskönyvek {{number}}",
       "transfer": "{{received}} vagy {{total}}",
-      "privacy": "Az eszközön futó feladatok a telefonon maradnak, a modellletöltések, az Ön által küldött jelentések és a párosított számítógép a hálózatot használja. Az automatikus diagnosztikai metaadatok csak akkor használják a hálózat szolgáltatásait, ha külön engedélyezték.",
+      "privacy": "A helyi feladatok ezen a telefonon maradnak. A modellletöltések, az Ön által elküldött jelentések és a párosított számítógép használják a hálózatot. A diagnosztikai metaadatokat csak külön engedéllyel küldjük el automatikusan a hálózaton.",
       "computer_feature": "A telefon párosítás nélkül is használhatja a beszédvezérlést és a diktálást, ha a telefont a számítógépen használja.",
       "accepted": "Licence elfogadva",
       "not_accepted": "A licenc nem elfogadott",
@@ -4237,7 +4237,7 @@
       "reconnect": "Csatlakozz újra!",
       "cancel": "Mégse",
       "ram": "{{ram}} GB RAM ajánlott",
-      "analytics": "Analitika",
+      "analytics": "Használatelemzés",
       "language": "Nyelv",
       "default_voice": "Alapértelmezett hang",
       "licence_error": "Engedély szükséges",
@@ -4247,7 +4247,7 @@
       "download_one": "{{name}} · {{size}} letöltés"
     },
     "consent": {
-      "phone_note": "Az elemzési beállításokat a telefon menti. Az automatikus diagnosztikai jelentésekhez külön hozzájárulás szükséges."
+      "phone_note": "Az elemzéssel kapcsolatos döntését ezen a telefonon tároljuk. Az automatikus diagnosztikai jelentésekhez külön engedély kell."
     },
     "report": {
       "action": "Jelentés",
@@ -4738,12 +4738,12 @@
   },
   "diagnostics": {
     "title": "Automatikus hibajelentések",
-    "body": "Küldj technikai összeomlási, telepítési és generációs hibajelentéseket a Supermetry-nak, beleértve az alkalmazás/eszköz részleteit, hibakódokat, alkalmazáskód helyeket és egy véletlenszerű telepítést ID. Soha nem küldi el a hang, szöveg, fájlok, nevek, hitelesítő adatok vagy naplók. Külön a használati elemzéstől; alapértelmezés szerint ki van kapcsolva. Bármikor kikapcsolhatja az Adatvédelem menüpontban.",
+    "body": "Engedélyével műszaki jelentéseket küldünk a Supermetrynek az összeomlásokról, a telepítési és előállítási hibákról. Ezek az alkalmazás és az eszköz adatait, hibakódokat, a hibák helyét a programkódban és egy véletlenszerű telepítési azonosítót tartalmaznak. Hangot, szöveget, fájlokat, neveket, bejelentkezési adatokat és naplókat soha nem küldünk. A jelentésküldés független a használat elemzésétől, és alapértelmezés szerint ki van kapcsolva. Az Adatvédelem menüben bármikor kikapcsolhatja.",
     "allow": "Hibajelentések engedélyezése",
-    "keep_off": "Tartsa kikapcsolva a jelentéseket",
-    "unavailable": "Az automatikus jelentések nem érhetők el, vagy le vannak tiltva ehhez az alkalmazáshoz.",
-    "managed": "Ezt a beállítást a böngészőhöz csatlakoztatott asztali alkalmazásban kezelheti.",
-    "save_failed": "Nem sikerült menteni a választást. Kérjük, próbálja újra."
+    "keep_off": "Maradjon kikapcsolva",
+    "unavailable": "Az automatikus jelentésküldés nem érhető el vagy le van tiltva ebben az alkalmazásban.",
+    "managed": "Ezt a beállítást a böngészőhöz csatlakozó asztali alkalmazásban kezelheti.",
+    "save_failed": "Nem sikerült menteni a választást. Próbálja újra."
   },
   "tray": {
     "open": "Nyitott {{app}}",

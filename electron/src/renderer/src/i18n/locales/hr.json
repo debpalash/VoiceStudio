@@ -1358,7 +1358,7 @@
     "engine_switched": "Prebačen iz {{family}} u {{engine}}",
     "usage": "Uporaba",
     "usage_desc": "Što ste napravili s VoiceStudio — računati na vlastitom stroju.",
-    "usage_privacy": "Ovi brojevi računaju se iz vaše vlastite povijesti i ostaju na ovom računalu. Opcionalna analitika kontrolira se zasebno u privatnosti.",
+    "usage_privacy": "Ove brojke temelje se na vašoj povijesti i ostaju na ovom računalu. Neobaveznom analitikom upravljate zasebno u odjeljku Privatnost.",
     "usage_empty": "Još niste generirali ništa — napravite nešto i to će se pojaviti ovdje.",
     "usage_takes": "Generirane snimke",
     "usage_since": "od {{date}}",
@@ -2371,7 +2371,7 @@
   "privacy": {
     "translator_online": "Internetski putem {{provider}}",
     "analytics_title": "Pomozite poboljšati VoiceStudio",
-    "analytics_subtitle": "Anonimni motor, jezik, trajanje, broj znakova i vrste pogrešaka. Nikad vaš tekst ili audio.",
+    "analytics_subtitle": "Zadano isključeno. Anonimni podaci o pogonu, jeziku, trajanju, broju znakova i vrstama pogrešaka. Vaš tekst i zvuk nikad se ne šalju.",
     "translator_offline": "Samo izvanmrežni",
     "translator_unknown": "Nepoznato",
     "watermark_title": "Nevidljivi vodeni žig",
@@ -2622,11 +2622,11 @@
   },
   "setup": {
     "drive_space": "{{free}} GiB besplatno · {{needed}} GiB potrebno",
-    "usage_stats": "Anonimna statistika korištenja",
+    "usage_stats": "Anonimne statistike upotrebe",
     "welcome_title": "Dobro došli u VoiceStudio",
     "welcome_runtime": "Preuzmite lokalno runtime (nekoliko GB) da biste započeli. Možete dodati glasovne modele kasnije.",
-    "reports_summary": "Podijelite tehnička izvješća o kvarovima s Supermetrijom.",
-    "analytics_summary": "Dijelite anonimnu statistiku korištenja i postavljanja.",
+    "reports_summary": "Šalji tehničke prijave kvarova servisu Supermetry.",
+    "analytics_summary": "Dijeli anonimne statistike upotrebe i postavljanja.",
     "choose_to_continue": "Odaberite opciju pod {{section}} za nastavak",
     "privacy_ready": "Postavke privatnosti su odabrane.",
     "ready_desc": "Diktaciju možete postaviti sada ili kasnije u postavkama, a zatim je možete koristiti za stvaranje vlastitog teksta.",
@@ -2664,13 +2664,13 @@
     "more_fixes": "Više popravaka"
   },
   "consent": {
-    "title": "Pomoći poboljšati VoiceStudio?",
-    "body": "Anonimni, bez sadržaja statistike korištenja: koji motori se koriste, koliko dugo generacije traju, i vrsta pogrešaka. Nikad vaš tekst, audio, datoteke ili bilo što što vas identificira. Ništa se ne šalje ako ne kažete da, a možete promijeniti mišljenje u bilo kojem trenutku u Postavke → Privatnost.",
-    "setup_note": "To uključuje kodove napretka postavljanja i kodove pogrešaka, koji nam pokazuju zašto instalacija ne uspijeva.",
-    "learn_more": "Što je točno poslano?",
-    "yes": "Da, dijelite anonimne statistike",
-    "no": "Ne hvala",
-    "dismiss": "Odbaci (isključuje analitiku)"
+    "title": "Želite li pomoći poboljšati VoiceStudio?",
+    "body": "Samo ako odaberete „Da”, šalju se anonimni podaci o korištenim pogonima, trajanju generiranja i vrstama pogrešaka. Bez vašeg pristanka ništa se ne šalje. Nikada ne šaljemo vaš tekst, zvuk, datoteke ni podatke koji bi vas mogli identificirati. Odluku možete promijeniti u bilo kojem trenutku u odjeljku Postavke → Privatnost.",
+    "setup_note": "Uključeni su napredak postavljanja i kodovi pogrešaka koji nam pomažu otkriti zašto instalacije ne uspijevaju.",
+    "learn_more": "Što se točno šalje?",
+    "yes": "Da, dijeli anonimne statistike",
+    "no": "Ne, hvala",
+    "dismiss": "Zatvori (analitika ostaje isključena)"
   },
   "account": {
     "title": "VoiceStudio račun",
@@ -3694,7 +3694,7 @@
     "enterprise_deployment": "Prilagođena implementacija",
     "enterprise_policy": "Kontrole korporativnih pravila",
     "enterprise_sso": "SSO / SAML",
-    "enterprise_private": "Analitika samo uz vašu privolu",
+    "enterprise_private": "Analitika samo uz vaš pristanak",
     "enterprise_support": "Namjenska podrška"
   },
   "workflowRun": {
@@ -4049,7 +4049,7 @@
       "notifications": "Obavijesti",
       "notifications_help": "Obavijesti o završetku dubiranja: Obavijesti se stvaraju na ovom telefonu; ništa ne prolazi kroz uslugu u oblaku.",
       "privacy": "Privatnost",
-      "privacy_help": "Zadaci na uređaju ostaju na ovom telefonu, a preuzimanja modela, izvješća koja odlučite poslati i upareno računalo koriste mrežu. Automatski dijagnostički metapodaci koriste mrežu samo nakon zasebnog prihvaćanja.",
+      "privacy_help": "Lokalni zadaci ostaju na ovom telefonu. Preuzimanja modela, izvješća koja šaljete po izboru i upareno računalo koriste mrežu. Dijagnostički metapodaci automatski se šalju mrežom samo uz zaseban pristanak.",
       "about": "O aplikaciji",
       "version": "Verzija {{version}}",
       "licenses": "Licence otvorenog koda"
@@ -4102,7 +4102,7 @@
       "dictation_setup": "Diktiranje nije dostupno. Na računalu instalirajte i prihvatite model ASR. Za daljinski pristup ponovno se povežite pomoću API ključa ili pouzdane mreže; samo dijeljenje PIN ne može autorizirati diktiranje.",
       "host_label": "Oznaka poslužitelja",
       "theme_preview": "Pregled izgleda",
-      "analytics_local": "Analiza korištenja ne šalje se s ovog telefona; vaš se izbor pohranjuje lokalno. Automatska dijagnostička izvješća imaju zasebno prihvaćanje.",
+      "analytics_local": "Analitika upotrebe ne šalje se s ovog telefona. Odabir se sprema lokalno. Automatska dijagnostička izvješća zahtijevaju zaseban pristanak.",
       "model_licenses": "Pregled modela licenci na vašem hostu",
       "stage_upload": "Učitavanje medija",
       "stage_prepare": "Priprema medija na računalu",
@@ -4155,7 +4155,7 @@
       "upload_pending": "Prijenos se nastavlja u pozadini. Neka VoiceStudio bude pokrenut na računalu.",
       "upload_resume": "Nastavak praćenja",
       "upload_failed": "Upload nije uspio, ponovno se povežite s istim hostom i ponovno odaberite medij.",
-      "privacy_local": "Analiza korištenja ne šalje se s ovog telefona; vaš se izbor pohranjuje lokalno. Automatska dijagnostička izvješća imaju zasebno prihvaćanje.",
+      "privacy_local": "Analitika upotrebe ne šalje se s ovog telefona. Odabir se sprema lokalno. Automatska dijagnostička izvješća zahtijevaju zaseban pristanak.",
       "transcript": "Transkript",
       "qr_unavailable": "Kamera nije dostupna. Enter Ručno unesite adresu domaćina.",
       "language_system": "Jezik sustava",
@@ -4208,7 +4208,7 @@
       "capture_slow": "Telefon nije mogao dovoljno brzo obraditi zvuk mikrofona. Zaustavite druge aplikacije ili koristite računalo.",
       "preset_voice": "Glasovi {{number}}",
       "transfer": "{{received}} od {{total}}",
-      "privacy": "Zadaci na uređaju ostaju na ovom telefonu, a preuzimanja modela, izvješća koja odlučite poslati i upareno računalo koriste mrežu. Automatski dijagnostički metapodaci koriste mrežu samo nakon zasebnog prihvaćanja.",
+      "privacy": "Lokalni zadaci ostaju na ovom telefonu. Preuzimanja modela, izvješća koja šaljete po izboru i upareno računalo koriste mrežu. Dijagnostički metapodaci automatski se šalju mrežom samo uz zaseban pristanak.",
       "computer_feature": "Na ovom telefonu možete koristiti značajke govora i diktiranja bez uparivanja, a to je moguće samo ako je telefon povezan s računalom.",
       "accepted": "Licenca prihvaćena",
       "not_accepted": "Licenca nije prihvaćena",
@@ -4262,7 +4262,7 @@
       "reconnect": "Ponovno spoji",
       "cancel": "Odustani",
       "ram": "{{ram}} GB RAM preporučeno",
-      "analytics": "Analitički",
+      "analytics": "Analitika",
       "language": "Jezik",
       "default_voice": "Zadani glas",
       "licence_error": "Potrebna je licenca",
@@ -4273,7 +4273,7 @@
       "downloads_few": "Za {{feature}} potrebna su {{count}} preuzimanja · {{size}}"
     },
     "consent": {
-      "phone_note": "Vaš izbor analitike spremljen je na ovom telefonu. Za automatska dijagnostička izvješća potrebna je zasebna suglasnost."
+      "phone_note": "Odabir za analitiku sprema se na ovaj telefon. Automatska dijagnostička izvješća zahtijevaju zaseban pristanak."
     },
     "report": {
       "action": "Izvještaj",
@@ -4765,13 +4765,13 @@
     "added_few": "Dodano u red. Na čekanju: {{count}}"
   },
   "diagnostics": {
-    "title": "Automatska izvješća o pogreškama",
-    "body": "Pošaljite tehnička izvješća o padu, instalaciji i generiranju neuspjeha Supermetriji, uključujući detalje o aplikaciji / uređaju, kodove pogrešaka, lokacije kodova aplikacija i slučajnu instalaciju ID. Nikada ne šalje audio, tekst, datoteke, imena, vjerodajnice ili zapise. Odvojeno od analitike korištenja; isključeno prema zadanim postavkama. Isključite ga u bilo kojem trenutku u odjeljku Privatnost.",
-    "allow": "Dopusti izvješća o pogreškama",
-    "keep_off": "Isključi izvješća",
-    "unavailable": "Automatska izvješća nisu dostupna ili su onemogućena za ovu aplikaciju.",
-    "managed": "Upravljajte ovim izborom u računalnoj aplikaciji povezanoj s ovim preglednikom.",
-    "save_failed": "Nije moguće spremiti ovaj izbor. Molim pokušajte ponovno."
+    "title": "Automatske prijave pogrešaka",
+    "body": "Uz vaš pristanak servisu Supermetry šalju se tehničke prijave rušenja i neuspjelih instalacija ili generiranja. Uključuju podatke o aplikaciji i uređaju, kodove pogrešaka, mjesta u kodu aplikacije i nasumični identifikator instalacije. Nikada se ne šalju zvuk, tekst, datoteke, imena, vjerodajnice ni zapisnici. Prijave su odvojene od analitike upotrebe i zadano isključene. Možete ih isključiti bilo kada u odjeljku Privatnost.",
+    "allow": "Dopusti prijave pogrešaka",
+    "keep_off": "Ostavi prijave isključene",
+    "unavailable": "Automatske prijave nisu dostupne ili su onemogućene za ovu aplikaciju.",
+    "managed": "Ovim izborom upravljajte u aplikaciji na računalu povezanoj s ovim preglednikom.",
+    "save_failed": "Odabir nije moguće spremiti. Pokušajte ponovno."
   },
   "tray": {
     "open": "Otvoreno {{app}}",

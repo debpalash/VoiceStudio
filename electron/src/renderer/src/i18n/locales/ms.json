@@ -1347,7 +1347,7 @@
     "engine_switched": "Bertukar {{family}} ke {{engine}}",
     "usage": "Penggunaan",
     "usage_desc": "Apa yang anda buat dengan VoiceStudio — dikira pada mesin anda sendiri.",
-    "usage_privacy": "Nombor ini dikira dari sejarah anda sendiri dan kekal pada komputer ini. Analisis opsyenal dikawal secara berasingan dalam Privasi.",
+    "usage_privacy": "Angka ini dikira daripada sejarah anda dan kekal pada komputer ini. Analitik pilihan dikawal secara berasingan di Privasi.",
     "usage_empty": "Anda belum cipta apa-apa lagi — buat sesuatu dan ia akan muncul di sini.",
     "usage_takes": "Ambil yang dijana",
     "usage_since": "sejak {{date}}",
@@ -2354,8 +2354,8 @@
   },
   "privacy": {
     "translator_online": "Dalam talian melalui {{provider}}",
-    "analytics_title": "Bantuan meningkatkan VoiceStudio",
-    "analytics_subtitle": "Mati secara default. Enjin, bahasa, tempoh, kiraan aksara dan jenis ralat anonim. Tidak teks atau audio anda.",
+    "analytics_title": "Bantu tambah baik VoiceStudio",
+    "analytics_subtitle": "Dimatikan secara lalai. Data tanpa nama tentang enjin, bahasa, tempoh, bilangan aksara dan jenis ralat. Teks dan audio anda tidak pernah dihantar.",
     "translator_offline": "Luar talian sahaja",
     "translator_unknown": "Tidak diketahui",
     "watermark_title": "Tanda air tak kelihatan",
@@ -2602,11 +2602,11 @@
   },
   "setup": {
     "drive_space": "{{free}} GiB bebas · {{needed}} GiB diperlukan",
-    "usage_stats": "Statistik penggunaan anonim",
+    "usage_stats": "Statistik penggunaan tanpa nama",
     "welcome_title": "Selamat datang ke VoiceStudio",
     "welcome_runtime": "Muat turun runtime setempat (berbilang GB) untuk mula. Anda boleh tambah model suara kemudian.",
-    "reports_summary": "Bagi laporan kegagalan teknikal dengan Supermetry.",
-    "analytics_summary": "Kongsi statistik penggunaan dan konfigurasi tanpa nama.",
+    "reports_summary": "Kongsi laporan kegagalan teknikal dengan Supermetry.",
+    "analytics_summary": "Kongsi statistik penggunaan dan persediaan tanpa nama.",
     "choose_to_continue": "Pilih pilihan di bawah {{section}} untuk teruskan",
     "privacy_ready": "Pilihan privasi sudah lengkap.",
     "ready_desc": "Anda sudah bersedia untuk mencipta suara pertama anda. Anda boleh tetapkan diktum sekarang atau kemudian dalam Tetapan.",
@@ -2644,13 +2644,13 @@
     "more_fixes": "Lebih banyak pembaikan"
   },
   "consent": {
-    "title": "Bantuan meningkatkan VoiceStudio?",
-    "body": "Statistik penggunaan tanpa nama, bebas kandungan: enjin mana yang digunakan, berapa lama generasi mengambil masa, dan jenis ralat. Tak pernah teks, audio, fail, atau apa-apa yang mengenali awak. Tiada apa yang dihantar melainkan anda kata ya, dan anda boleh ubah fikiran bila-bila masa dalam Tetapan → Persendirian.",
-    "setup_note": "Ini termasuk kod kemajuan dan kegagalan pemasangan, yang menunjukkan kepada kita mengapa pemasangan gagal.",
-    "learn_more": "Apa yang sebenarnya dihantar?",
+    "title": "Mahu membantu menambah baik VoiceStudio?",
+    "body": "Hanya jika anda memilih “Ya”, kami menghantar statistik tanpa nama tentang enjin yang digunakan, tempoh penjanaan dan jenis ralat. Tanpa persetujuan anda, tiada apa-apa dihantar. Kami tidak pernah menghantar teks, audio, fail atau maklumat yang boleh mengenal pasti anda. Anda boleh menukar pilihan pada bila-bila masa di Tetapan → Privasi.",
+    "setup_note": "Ini termasuk kemajuan persediaan dan kod ralat yang membantu kami memahami punca kegagalan pemasangan.",
+    "learn_more": "Apakah sebenarnya yang dihantar?",
     "yes": "Ya, kongsi statistik tanpa nama",
-    "no": "Tak terima kasih",
-    "dismiss": "Buang (menyimpan analisis dimatikan)"
+    "no": "Tidak, terima kasih",
+    "dismiss": "Tutup (analitik kekal dimatikan)"
   },
   "account": {
     "title": "VoiceStudio akaun",
@@ -3669,7 +3669,7 @@
     "enterprise_deployment": "Pelaksanaan tersendiri",
     "enterprise_policy": "Kawalan dasar syarikat",
     "enterprise_sso": "SSO / SAML",
-    "enterprise_private": "Analisis hanya dengan kebenaran anda",
+    "enterprise_private": "Analitik hanya dengan persetujuan anda",
     "enterprise_support": "Sokongan khusus"
   },
   "workflowRun": {
@@ -4024,7 +4024,7 @@
       "notifications": "Pemberitahuan",
       "notifications_help": "Beritahu bila dub selesai. Pemberitahuan dicipta pada telefon ini; tiada apa-apa yang melalui perkhidmatan awan.",
       "privacy": "Privasi",
-      "privacy_help": "Tugas pada peranti kekal pada telefon ini. Muat turun model, laporan yang anda pilih untuk dihantar dan komputer anda yang dipadankan menggunakan rangkaian. Metadata diagnostik automatik menggunakan rangkaian hanya selepas opt-in yang berasingan.",
+      "privacy_help": "Tugas setempat kekal pada telefon ini. Muat turun model, laporan yang anda pilih untuk dihantar dan komputer yang dipasangkan menggunakan rangkaian. Metadata diagnostik automatik hanya menggunakan rangkaian selepas anda memberikan persetujuan berasingan.",
       "about": "Perihal",
       "version": "Versi {{version}}",
       "licenses": "Lesen sumber terbuka"
@@ -4077,7 +4077,7 @@
       "dictation_setup": "Diktasi tidak tersedia. Pada hos, pasang dan terima model ASR. Untuk akses jauh, sambung semula menggunakan kekunci API atau rangkaian dipercayai; perkongsian PIN sahaja tidak boleh meluluskan diktasi.",
       "host_label": "Label Pelayan",
       "theme_preview": "Prapapar penampilan",
-      "analytics_local": "Analisis penggunaan tidak dihantar dari telefon ini; pilihan anda disimpan secara setempat. Laporan diagnostik automatik mempunyai opt-in terpisah.",
+      "analytics_local": "Analitik penggunaan tidak dihantar daripada telefon ini. Pilihan anda disimpan secara setempat. Laporan diagnostik automatik memerlukan persetujuan berasingan.",
       "model_licenses": "Lihat lesen model pada hos anda",
       "stage_upload": "Memuatkan media",
       "stage_prepare": "Mempersiapkan media pada hos",
@@ -4130,7 +4130,7 @@
       "upload_pending": "Memuat naik berterusan di latar belakang. Kekalkan VoiceStudio pada komputer anda berjalan.",
       "upload_resume": "Sambung semula pemantauan",
       "upload_failed": "Memuat naik gagal. Sambung semula ke hos yang sama dan pilih media sekali lagi.",
-      "privacy_local": "Analisis penggunaan tidak dihantar dari telefon ini; pilihan anda disimpan secara setempat. Laporan diagnostik automatik mempunyai opt-in terpisah.",
+      "privacy_local": "Analitik penggunaan tidak dihantar daripada telefon ini. Pilihan anda disimpan secara setempat. Laporan diagnostik automatik memerlukan persetujuan berasingan.",
       "transcript": "Transkrip",
       "qr_unavailable": "Kamera tidak ada. Enter alamat hos secara manual.",
       "language_system": "Bahasa Sistem",
@@ -4183,7 +4183,7 @@
       "capture_slow": "Telefon ini tidak dapat memproses audio mikrofon dengan pantas. Hentikan aplikasi lain atau gunakan komputer anda.",
       "preset_voice": "Suara {{number}}",
       "transfer": "{{received}} atau {{total}}",
-      "privacy": "Tugas pada peranti kekal pada telefon ini. Muat turun model, laporan yang anda pilih untuk dihantar dan komputer anda yang dipadankan menggunakan rangkaian. Metadata diagnostik automatik menggunakan rangkaian hanya selepas opt-in yang berasingan.",
+      "privacy": "Tugas setempat kekal pada telefon ini. Muat turun model, laporan yang anda pilih untuk dihantar dan komputer yang dipasangkan menggunakan rangkaian. Metadata diagnostik automatik hanya menggunakan rangkaian selepas anda memberikan persetujuan berasingan.",
       "computer_feature": "Ciri ini kini berjalan pada komputer anda. Anda boleh gunakan Perbualan dan Diktat pada telefon ini tanpa pasangan.",
       "accepted": "Lesen diterima",
       "not_accepted": "Lesen tidak diterima",
@@ -4237,7 +4237,7 @@
       "reconnect": "Sambung semula",
       "cancel": "Batal",
       "ram": "{{ram}} GB RAM disyorkan",
-      "analytics": "Analisis",
+      "analytics": "Analitik",
       "language": "Bahasa",
       "default_voice": "Suara default",
       "licence_error": "Lesen diperlukan",
@@ -4247,7 +4247,7 @@
       "download_one": "{{name}} · {{size}} muat turun."
     },
     "consent": {
-      "phone_note": "Pilihan analisis anda disimpan pada telefon ini. Laporan diagnostik automatik memerlukan kebenaran terpisah."
+      "phone_note": "Pilihan analitik disimpan pada telefon ini. Laporan diagnostik automatik memerlukan persetujuan berasingan."
     },
     "report": {
       "action": "Laporan",
@@ -4738,12 +4738,12 @@
   },
   "diagnostics": {
     "title": "Laporan ralat automatik",
-    "body": "Hantar laporan kegagalan teknikal, pemasangan dan penjanaan kegagalan ke Supermetry, termasuk perincian aplikasi/peranti, kod ralat, lokasi kod aplikasi dan pemasangan rawak ID. Tidak pernah menghantar audio, teks, fail, nama, kredensial atau log anda. Terpisah dari analisis penggunaan; dimatikan secara default. Matikan bila-bila masa dalam Privasi.",
+    "body": "Dengan persetujuan anda, laporan teknikal tentang aplikasi yang terhenti tiba-tiba serta kegagalan pemasangan dan penjanaan dihantar kepada Supermetry. Laporan merangkumi butiran aplikasi dan peranti, kod ralat, lokasi dalam kod aplikasi dan ID pemasangan rawak. Audio, teks, fail, nama, maklumat log masuk dan log anda tidak pernah dihantar. Pelaporan berasingan daripada analitik penggunaan dan dimatikan secara lalai. Anda boleh mematikannya pada bila-bila masa di Privasi.",
     "allow": "Benarkan laporan ralat",
-    "keep_off": "Kekalkan laporan dimatikan",
-    "unavailable": "Laporan automatik tidak tersedia atau dilumpuhkan bagi aplikasi ini.",
-    "managed": "Urus pilihan ini dalam aplikasi desktop yang disambungkan ke pelayar ini.",
-    "save_failed": "Tidak dapat simpan pilihan ini. Sila cuba lagi."
+    "keep_off": "Biarkan laporan dimatikan",
+    "unavailable": "Laporan automatik tidak tersedia atau telah dinyahdayakan untuk aplikasi ini.",
+    "managed": "Urus pilihan ini dalam aplikasi desktop yang disambungkan kepada pelayar ini.",
+    "save_failed": "Pilihan ini tidak dapat disimpan. Cuba lagi."
   },
   "tray": {
     "open": "Buka {{app}}",

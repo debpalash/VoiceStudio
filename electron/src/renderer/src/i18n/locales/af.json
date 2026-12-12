@@ -2354,8 +2354,8 @@
   },
   "privacy": {
     "translator_online": "Aanlyn deur {{provider}}",
-    "analytics_title": "Help verbeter VoiceStudio",
-    "analytics_subtitle": "Af verstek. Anonieme masjien, taal, duur, karakter tel en fout tipes. Nooit jou teks of oudio.",
+    "analytics_title": "Help om VoiceStudio te verbeter",
+    "analytics_subtitle": "By verstek af. Anonieme inligting oor die enjin, taal, tydsduur, aantal karakters en soorte foute. Nooit jou teks of oudio nie.",
     "translator_offline": "Vanlyn slegs",
     "translator_unknown": "Onbekende",
     "watermark_title": "Onsigbare watermerk",
@@ -2602,11 +2602,11 @@
   },
   "setup": {
     "drive_space": "{{free}} GiB vry · {{needed}} GiB nodig",
-    "usage_stats": "Anonieme gebruik statistieke",
+    "usage_stats": "Anonieme gebruikstatistiek",
     "welcome_title": "Welkom by VoiceStudio",
     "welcome_runtime": "Laai die plaaslike uitvoertyd (verskeie GB) af om te begin. Jy kan later stemmodelle byvoeg.",
-    "reports_summary": "Deel tegniese foutverslag met Supermetry.",
-    "analytics_summary": "Deel anonieme gebruik en opstelling statistieke.",
+    "reports_summary": "Deel tegniese foutverslae met Supermetry.",
+    "analytics_summary": "Deel anonieme gebruik- en opstellingstatistiek.",
     "choose_to_continue": "Kies 'n opsie onder {{section}} om voort te gaan",
     "privacy_ready": "Jou privaatheidskeuses is vasgelê.",
     "ready_desc": "Jy is nou gereed om jou eerste stem te skep. Jy kan dikte nou of later in Instellings opstel.",
@@ -2644,13 +2644,13 @@
     "more_fixes": "Meer regmaak"
   },
   "consent": {
-    "title": "Wil jy VoiceStudio help verbeter?",
-    "body": "Anonieme, inhoud-vrye gebruikstatistieke: watter masjiene gebruik word, hoe lank die generasies neem, en die tipe foute. Nooit jou teks, jou oudio, jou lêers, of iets wat jou identifiseer. Niks word gestuur tensy jy ja sê, en jy kan jou mening verander enige tyd in Instellings → Privaatheid.",
-    "setup_note": "Dit sluit in opstellingsvooruitgang en foutkodes, wat ons wys waarom installasies misluk.",
-    "learn_more": "Wat is presies gestuur?",
-    "yes": "Ja, deel anonieme statistieke",
+    "title": "Wil jy help om VoiceStudio te verbeter?",
+    "body": "Anonieme gebruikstatistiek wys watter enjins gebruik word, hoe lank dit neem om oudio te genereer en watter soorte foute voorkom. Ons stuur nooit jou teks, oudio, lêers of enigiets wat jou kan identifiseer nie. Niks word gestuur tensy jy ja sê nie. Jy kan enige tyd jou keuse onder Instellings → Privaatheid verander.",
+    "setup_note": "Dit sluit die vordering van die opstelling en foutkodes in wat ons wys waarom installasies misluk.",
+    "learn_more": "Wat presies word gestuur?",
+    "yes": "Ja, deel anonieme statistiek",
     "no": "Nee dankie",
-    "dismiss": "Verwerp (hou analise af)"
+    "dismiss": "Sluit (gebruiksontleding bly af)"
   },
   "account": {
     "title": "VoiceStudio rekening",
@@ -4024,7 +4024,7 @@
       "notifications": "Kennisgewings",
       "notifications_help": "Laat weet wanneer 'n dub-opname klaar is. Kennisgewings word op hierdie foon geskep; niks gaan deur 'n wolkdiens nie.",
       "privacy": "Privaatheid",
-      "privacy_help": "Op-toestel take bly op hierdie foon. Model aflaaie, raporteer jy kies om te stuur en jou gepaarde rekenaar gebruik die netwerk. Outomatiese diagnostiese metadata gebruik die stelsel slegs na sy aparte opt-in.",
+      "privacy_help": "Take wat op die foon uitgevoer word, bly op die foon. Die netwerk word gebruik vir modelaflaaie, verslae wat jy kies om te stuur en kommunikasie met jou gekoppelde rekenaar. Outomatiese diagnostiese metadata word slegs met afsonderlike toestemming oor die netwerk gestuur.",
       "about": "Aangaande",
       "version": "Weergawe {{version}}",
       "licenses": "Open-source lisensies"
@@ -4077,7 +4077,7 @@
       "dictation_setup": "Diktering is nie beskikbaar nie. Installeer en aanvaar 'n ASR-model op die bediener. Vir afgeleë toegang, herkoppel met behulp van 'n API-sleutel of 'n vertroude netwerk; 'n gedeelde PIN alleen kan nie diktering magtig nie.",
       "host_label": "Bediener etiket",
       "theme_preview": "Voorkomsvoorskou",
-      "analytics_local": "Gebruik analise word nie gestuur vanaf hierdie foon nie; jou keuse word plaaslik gestoor. Outomatiese diagnose raporteer het 'n aparte opt-in.",
+      "analytics_local": "Hierdie foon stuur geen gebruikstatistiek nie. Jou keuse word op die foon gestoor. Outomatiese foutverslae vereis afsonderlike toestemming.",
       "model_licenses": "Hersien modellisensie op jou bediener",
       "stage_upload": "Laai tans media op",
       "stage_prepare": "Berei tans media op bediener voor",
@@ -4130,7 +4130,7 @@
       "upload_pending": "Oplaai voortgegaan in die agtergrond. Hou VoiceStudio op jou rekenaar loop.",
       "upload_resume": "Hervat monitor",
       "upload_failed": "Oplaai gevaal. Herkoppel na dieselfde bediener en kies die media weer.",
-      "privacy_local": "Gebruik analise word nie gestuur vanaf hierdie foon nie; jou keuse word plaaslik gestoor. Outomatiese diagnose raporteer het 'n aparte opt-in.",
+      "privacy_local": "Hierdie foon stuur geen gebruikstatistiek nie. Jou keuse word op die foon gestoor. Outomatiese foutverslae vereis afsonderlike toestemming.",
       "transcript": "Transkripsie",
       "qr_unavailable": "Kamera is nie beskikbaar nie. Enter Die gasheer adres handmatig.",
       "language_system": "Stelseltaal",
@@ -4183,7 +4183,7 @@
       "capture_slow": "Hierdie foon kon nie die mikrofoon-oudio vinnig genoeg verwerk nie. Stop ander programme of gebruik jou rekenaar.",
       "preset_voice": "Stem {{number}}",
       "transfer": "{{received}} of {{total}}",
-      "privacy": "Op-toestel take bly op hierdie foon. Model aflaaie, raporteer jy kies om te stuur en jou gepaarde rekenaar gebruik die netwerk. Outomatiese diagnostiese metadata gebruik die stelsel slegs na sy aparte opt-in.",
+      "privacy": "Take wat op die foon uitgevoer word, bly op die foon. Die netwerk word gebruik vir modelaflaaie, verslae wat jy kies om te stuur en kommunikasie met jou gekoppelde rekenaar. Outomatiese diagnostiese metadata word slegs met afsonderlike toestemming oor die netwerk gestuur.",
       "computer_feature": "Hierdie funksie loop tans op jou rekenaar. Jy kan Spraak en Diktee op hierdie foon gebruik sonder om dit te koppel.",
       "accepted": "Lisensie aanvaar",
       "not_accepted": "Lisensie nie aanvaar nie",
@@ -4237,7 +4237,7 @@
       "reconnect": "Herkoppel",
       "cancel": "Kanselleer",
       "ram": "{{ram}} GB RAM aanbeveel",
-      "analytics": "Analise",
+      "analytics": "Gebruiksontleding",
       "language": "Taal",
       "default_voice": "Verstekstem",
       "licence_error": "Lisensie benodig",
@@ -4247,7 +4247,7 @@
       "download_one": "{{name}} · {{size}} aflaai"
     },
     "consent": {
-      "phone_note": "Jou analise-keuse is op hierdie foon gestoor. Outomatiese diagnose-verslagdoening vereis aparte toestemming."
+      "phone_note": "Jou keuse oor gebruiksontleding word op hierdie foon gestoor. Outomatiese foutverslae vereis afsonderlike toestemming."
     },
     "report": {
       "action": "Rapporteer",
@@ -4738,12 +4738,12 @@
   },
   "diagnostics": {
     "title": "Outomatiese foutverslae",
-    "body": "Stuur tegniese ontploffings-, installasie- en genereringsonsuksesverslag na Supermetry, insluitend app/toesteldetails, foutkodes, app-kode-plekke en 'n willekeurige installasie ID. Stuur nooit jou oudio, teks, lêers, name, kredietkaart of logs nie. Geskei van gebruik analise; af verstek. Skakel dit af enige tyd in Privaatheid.",
-    "allow": "Laat foutverslag toe",
-    "keep_off": "Hou raporte af",
-    "unavailable": "Outomatiese raporteer is nie beskikbaar nie of is gedeaktiveer vir hierdie program.",
-    "managed": "Bestuur hierdie keuse in die werkskermprogram wat aan hierdie blaaier gekoppel is.",
-    "save_failed": "Kon nie hierdie keuse stoor nie. Probeer asseblief weer."
+    "body": "Stuur tegniese verslae oor programineenstortings, mislukte installasies en probleme met die generering van oudio aan Supermetry. Dit sluit program- en toestelbesonderhede, foutkodes, liggings in die programkode en ’n ewekansige installasie-ID in. Jou oudio, teks, lêers, name, aanmeldbesonderhede en logboeke word nooit gestuur nie. Dit is afsonderlik van gebruiksontleding en by verstek af. Skakel dit enige tyd onder Privaatheid af.",
+    "allow": "Laat foutverslae toe",
+    "keep_off": "Hou foutverslae af",
+    "unavailable": "Outomatiese verslae is nie beskikbaar nie of is vir hierdie program gedeaktiveer.",
+    "managed": "Bestuur hierdie keuse in die rekenaarprogram wat aan hierdie blaaier gekoppel is.",
+    "save_failed": "Kon nie jou keuse stoor nie. Probeer weer."
   },
   "tray": {
     "open": "Die openheid {{app}}",

@@ -2386,8 +2386,8 @@
   },
   "privacy": {
     "translator_online": "Online cez {{provider}}",
-    "analytics_title": "Pomôžte zlepšiť VoiceStudio",
-    "analytics_subtitle": "Predvolene vypnuté. Anonymné motor, jazyk, trvanie, počet znakov a typy chýb. Nikdy text alebo zvuk.",
+    "analytics_title": "Pomôžte vylepšiť VoiceStudio",
+    "analytics_subtitle": "Predvolene vypnuté. Odosielajú sa anonymné údaje o použitom nástroji, jazyku, trvaní, počte znakov a typoch chýb. Váš text ani zvuk sa nikdy neodosielajú.",
     "translator_offline": "Iba v režime offline",
     "translator_unknown": "Neznámy",
     "watermark_title": "Neviditeľný vodoznak",
@@ -2645,10 +2645,10 @@
     "usage_stats": "Anonymné štatistiky používania",
     "welcome_title": "Vitajte na VoiceStudio",
     "welcome_runtime": "Stiahnite si lokálny runtime (several GB) a začnite. Môžete pridať hlasové modely neskôr.",
-    "reports_summary": "Zdieľajte technické chybové hlásenia s Supermetry.",
-    "analytics_summary": "Zdieľajte anonymné štatistiky používania a nastavenia.",
-    "choose_to_continue": "Vyberte možnosť pod {{section}} pre pokračovanie",
-    "privacy_ready": "Nastavenie súkromia je dokončené.",
+    "reports_summary": "Odosielať technické hlásenia o zlyhaniach službe Supermetry.",
+    "analytics_summary": "Odosielať anonymné štatistiky používania a úvodného nastavenia.",
+    "choose_to_continue": "Ak chcete pokračovať, vyberte možnosť v časti {{section}}.",
+    "privacy_ready": "Voľby ochrany súkromia sú nastavené.",
     "ready_desc": "Diktovanie môžete nastaviť teraz alebo neskôr v Nastaveniach, kde môžete vytvoriť aj svoj prvý hlas.",
     "system_preflight": "Kontrola systému preflight",
     "system_check_desc": "Skúma RAM, disk, GPU a sieť.Blokátory sú označené vopred, takže viete pred stiahnutím.",
@@ -2684,13 +2684,13 @@
     "more_fixes": "Ďalšie opravy chýb"
   },
   "consent": {
-    "title": "Pomôžte zlepšiť VoiceStudio?",
-    "body": "Anonymné štatistiky používania bez obsahu: ktoré motory sa používajú, ako dlho trvá generovanie a typ chýb. Nikdy váš text, zvuk, súbory, alebo čokoľvek, čo vás identifikuje. Nič nie je odoslané, pokiaľ nepovedíte áno, a môžete zmeniť svoj názor kedykoľvek v Nastavenia → Súkromie.",
-    "setup_note": "To zahŕňa priebeh inštalácie a kódy zlyhania, ktoré nám ukazujú, prečo inštalácia zlyhá.",
+    "title": "Chcete pomôcť vylepšiť VoiceStudio?",
+    "body": "Anonymné štatistiky používania ukazujú, ktoré nástroje používate, ako dlho trvá generovanie a aké typy chýb sa vyskytujú. Nikdy neobsahujú váš text, zvuk, súbory ani žiadne údaje, podľa ktorých vás možno identifikovať. Štatistiky odošleme len s vaším súhlasom. Svoje rozhodnutie môžete kedykoľvek zmeniť v časti Nastavenia → Súkromie.",
+    "setup_note": "Zahŕňa to aj priebeh úvodného nastavenia a kódy chýb, vďaka ktorým zistíme, prečo inštalácie zlyhávajú.",
     "learn_more": "Čo presne sa odosiela?",
-    "yes": "Áno, zdieľať anonymné štatistiky",
+    "yes": "Áno, odosielať anonymné štatistiky",
     "no": "Nie, ďakujem",
-    "dismiss": "Zamietnuť (vypne analytiku)"
+    "dismiss": "Zavrieť (analýza používania zostane vypnutá)"
   },
   "account": {
     "title": "VoiceStudio Účet",
@@ -3719,7 +3719,7 @@
     "enterprise_deployment": "Prispôsobené nasadenie",
     "enterprise_policy": "Ovládacie prvky podnikovej politiky",
     "enterprise_sso": "SSO / SAML",
-    "enterprise_private": "Analýza iba s vaším súhlasom",
+    "enterprise_private": "Analýza používania len s vaším súhlasom",
     "enterprise_support": "Špecializovaná podpora pre zákazníkov"
   },
   "workflowRun": {
@@ -4074,7 +4074,7 @@
       "notifications": "Oznámenia",
       "notifications_help": "Upozorniť na ukončenie duplikácie: Oznámenia sa vytvárajú v tomto telefóne, nič neprechádza cez cloudovú službu.",
       "privacy": "Súkromie",
-      "privacy_help": "Úlohy v zariadení zostávajú v tomto telefóne, modely na stiahnutie, správy, ktoré sa rozhodnete odoslať, a spárovaný počítač používajú sieť. Automatické diagnostické metaúdaje používajú sieťa iba po samostatnom povolení.",
+      "privacy_help": "Úlohy spracované v telefóne zostávajú v tomto telefóne. Sťahovanie modelov, hlásenia, ktoré sa rozhodnete odoslať, a pripojenie k spárovanému počítaču využívajú sieť. Diagnostické metaúdaje sa automaticky odosielajú cez sieť len s vaším osobitným súhlasom.",
       "about": "O nás",
       "version": "Verzia {{version}}",
       "licenses": "Open source licencie"
@@ -4127,7 +4127,7 @@
       "dictation_setup": "Diktovanie nie je k dispozícii. Na hostiteľskom počítači nainštalujte a akceptujte model ASR. Pre vzdialený prístup sa znova pripojte pomocou kľúča API alebo dôveryhodnej siete; zdieľanie PIN nemôže autorizovať diktovanie.",
       "host_label": "Menovky serverov",
       "theme_preview": "Náhľad vzhľadu",
-      "analytics_local": "Analýza používania sa z tohto telefónu neodosiela. Vaša voľba sa uloží lokálne. Automatické diagnostické správy majú samostatné prihlásenie.",
+      "analytics_local": "Z tohto telefónu sa štatistiky používania neodosielajú. Vaša voľba sa uloží lokálne. Automatické diagnostické hlásenia vyžadujú osobitný súhlas.",
       "model_licenses": "Skontrolujte modelové licencie na vašom hostiteľskom počítači",
       "stage_upload": "Nahrávanie médií",
       "stage_prepare": "Príprava médií na hostiteľskom počítači",
@@ -4180,7 +4180,7 @@
       "upload_pending": "Nahrávanie pokračuje na pozadí. Nechajte VoiceStudio v počítači spustené.",
       "upload_resume": "Obnovenie monitorovania",
       "upload_failed": "Nahratie zlyhalo. Znova sa pripojte k rovnakému hostiteľskému počítaču a znova vyberte médium.",
-      "privacy_local": "Analýza používania sa z tohto telefónu neodosiela. Vaša voľba sa uloží lokálne. Automatické diagnostické správy majú samostatné prihlásenie.",
+      "privacy_local": "Z tohto telefónu sa štatistiky používania neodosielajú. Vaša voľba sa uloží lokálne. Automatické diagnostické hlásenia vyžadujú osobitný súhlas.",
       "transcript": "Prepis",
       "qr_unavailable": "Kamera nie je k dispozícii. Enter Zadajte adresu hostiteľa manuálne.",
       "language_system": "Jazyk systému",
@@ -4233,7 +4233,7 @@
       "capture_slow": "Telefón nedokázal dostatočne rýchlo spracovať zvuk mikrofónu. Zastavte iné aplikácie alebo používajte počítač.",
       "preset_voice": "Hlasový výstup {{number}}",
       "transfer": "{{received}} alebo {{total}}",
-      "privacy": "Úlohy v zariadení zostávajú v tomto telefóne, modely na stiahnutie, správy, ktoré sa rozhodnete odoslať, a spárovaný počítač používajú sieť. Automatické diagnostické metaúdaje používajú sieťa iba po samostatnom povolení.",
+      "privacy": "Úlohy spracované v telefóne zostávajú v tomto telefóne. Sťahovanie modelov, hlásenia, ktoré sa rozhodnete odoslať, a pripojenie k spárovanému počítaču využívajú sieť. Diagnostické metaúdaje sa automaticky odosielajú cez sieť len s vaším osobitným súhlasom.",
       "computer_feature": "Táto funkcia je momentálne spustená v počítači.V tomto telefóne môžete používať funkcie Reč a Diktovanie bez párovania.",
       "accepted": "Licencia prijatá",
       "not_accepted": "Licencia neakceptovaná",
@@ -4287,7 +4287,7 @@
       "reconnect": "Znova sa pripojiť",
       "cancel": "Zrušiť",
       "ram": "{{ram}} GB RAM odporúčané",
-      "analytics": "Analýza",
+      "analytics": "Analýza používania",
       "language": "Jazyk",
       "default_voice": "Predvolený hlas",
       "licence_error": "Vyžaduje sa licencia",
@@ -4299,7 +4299,7 @@
       "downloads_many": "{{feature}} vyžaduje stiahnuť {{count}} súboru · {{size}}"
     },
     "consent": {
-      "phone_note": "Vaša voľba analytických nástrojov sa uloží v tomto telefóne. Automatické diagnostické správy vyžadujú samostatný súhlas."
+      "phone_note": "Vaša voľba týkajúca sa analýzy používania sa uloží v tomto telefóne. Automatické diagnostické hlásenia vyžadujú osobitný súhlas."
     },
     "report": {
       "action": "Správa",
@@ -4793,13 +4793,13 @@
     "added_many": "Pridané do radu — čaká: {{count}}"
   },
   "diagnostics": {
-    "title": "Automatické chybové hlásenia",
-    "body": "Odoslať správy o technických zlyhaniach, inštalácii a generovaní zlyhaní do Supermetrie, vrátane podrobností o aplikácii/zariadení, chybových kódov, umiestnení kódov aplikácií a náhodnej inštalácie ID. Nikdy neposielate audio, text, súbory, mená, poverenia alebo protokoly. Oddelené od analýzy používania; predvolene vypnuté. Môžete ho kedykoľvek vypnúť v časti Ochrana osobných údajov.",
-    "allow": "Povoliť chybové hlásenia",
-    "keep_off": "Nechajte správy vypnuté",
-    "unavailable": "Automatické správy nie sú k dispozícii alebo sú pre túto aplikáciu zakázané.",
-    "managed": "Túto voľbu môžete spravovať v počítačovej aplikácii pripojenej k tomuto prehliadaču.",
-    "save_failed": "Nepodarilo sa uložiť tento výber. Skúste to znova."
+    "title": "Automatické hlásenia chýb",
+    "body": "Odosielať službe Supermetry technické hlásenia o pádoch aplikácie a zlyhaniach pri inštalácii a generovaní. Obsahujú údaje o aplikácii a zariadení, kódy chýb, miesta v kóde aplikácie a náhodný identifikátor inštalácie. Nikdy sa neodosielajú vaše zvukové nahrávky, texty, súbory, mená, prihlasovacie údaje ani protokoly. Hlásenia sú nezávislé od analýzy používania a predvolene sú vypnuté. Kedykoľvek ich môžete vypnúť v časti Súkromie.",
+    "allow": "Povoliť hlásenia chýb",
+    "keep_off": "Ponechať hlásenia vypnuté",
+    "unavailable": "Automatické hlásenia sú pre túto aplikáciu nedostupné alebo vypnuté.",
+    "managed": "Túto voľbu môžete zmeniť v počítačovej aplikácii pripojenej k tomuto prehliadaču.",
+    "save_failed": "Voľbu sa nepodarilo uložiť. Skúste to znova."
   },
   "tray": {
     "open": "Otvorené {{app}}",
