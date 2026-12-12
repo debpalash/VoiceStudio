@@ -1,7 +1,8 @@
-import { act, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useSyncExternalStore } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { CaptureWidget } from './capture-widget';
+import i18n from '@/i18n';
 
 // A real external store, not a plain object read: without a subscription the
 // component never re-renders on a stage change, and these assertions would
@@ -81,7 +82,6 @@ vi.mock('./live-dictation', () => ({
   },
 }));
 vi.mock('@shared/utils/transcriptionsStore', () => ({ addTranscription: vi.fn() }));
-vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (k: string) => k }) }));
 
 /** Let the effect subscribe, then push a `start`-shaped capture event into it. */
 async function mountAndStartSession(compact?: boolean): Promise<void> {
@@ -169,7 +169,7 @@ describe('compact push-to-talk overlay', () => {
     render(<CaptureWidget />);
     await mountAndStartSession(true);
     expect(screen.queryByTestId('compact-overlay')).toBeNull();
-    expect(screen.getByRole('status').textContent).toBe('capture.no_speech');
+    expect(screen.getByRole('status')).toHaveTextContent(i18n.t('capture.no_speech'));
     expect(capture.expand).toHaveBeenCalled();
   });
 
@@ -178,5 +178,18 @@ describe('compact push-to-talk overlay', () => {
     await mountAndStartSession(false);
     expect(screen.queryByTestId('compact-overlay')).toBeNull();
     expect(screen.getByRole('status')).toBeTruthy();
+  });
+
+  it('dismisses the language picker with Escape without cancelling dictation', async () => {
+    render(<CaptureWidget />);
+    await mountAndStartSession(false);
+    const globe = screen.getByRole('button', { name: /interface.*English/ });
+    fireEvent.click(globe);
+    fireEvent.keyDown(screen.getByRole('combobox'), { key: 'Escape' });
+    expect(screen.queryByRole('listbox')).toBeNull();
+    expect(globe).toHaveFocus();
+    expect(capture.cancel).not.toHaveBeenCalled();
+    fireEvent.keyDown(globe, { key: 'Escape' });
+    expect(capture.cancel).toHaveBeenCalledWith(7);
   });
 });

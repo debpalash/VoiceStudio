@@ -43,7 +43,7 @@ struct HandoffView: View {
                 }
             }
         }
-        .navigationTitle(model.t("mobile.handoff.title")).navigationBarTitleDisplayMode(.inline)
+        .pageTitle(model.t("mobile.handoff.title")).navigationBarTitleDisplayMode(.inline)
         .task { await refresh(); if model.connection.client != nil { do { remote = try await model.api().handoffInbox() } catch { model.error = ClientError("mobile.handoff.failed") } } }
         .fileImporter(isPresented: $importing,allowedContentTypes: [.data]) { result in
             guard case .success(let file) = result else { return }

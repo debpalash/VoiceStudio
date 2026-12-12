@@ -1,4 +1,5 @@
 import type { BrowserWindow } from 'electron';
+import { matchLocale } from '../renderer/src/i18n/locale-match';
 import { isTrustedRenderer } from './trusted-renderer';
 
 const FIRST_CHECK_MS = 12_000;
@@ -10,40 +11,11 @@ export const BLANK_CACHE_REPAIR_URL = 'app://voicestudio/__renderer-cache-repair
 
 type FallbackCopy = { title: string; retry: string };
 
-// Generated from common.error and errors.tryAgain in the renderer catalogues.
-const FALLBACK_COPY: Record<string, FallbackCopy> = {
-  ar: { title: 'حدث خطأ ما', retry: 'حاول مرة أخرى' },
-  de: { title: 'Etwas ist schief gelaufen', retry: 'Versuchen Sie es erneut' },
-  en: { title: 'Something went wrong', retry: 'Try again' },
-  es: { title: 'algo salió mal', retry: 'Inténtalo de nuevo' },
-  fr: { title: "Quelque chose s'est mal passé", retry: 'Réessayez' },
-  gl: { title: 'Erro', retry: 'Téntao de novo' },
-  hi: { title: 'कुछ ग़लत हो गया', retry: 'पुनः प्रयास करें' },
-  id: { title: 'Ada yang tidak beres', retry: 'Coba lagi' },
-  it: { title: 'Qualcosa è andato storto', retry: 'Riprova' },
-  ja: { title: '何か問題が発生しました', retry: 'もう一度試してください' },
-  ko: { title: '문제가 발생했습니다.', retry: '다시 시도하세요' },
-  nl: { title: 'Er is iets misgegaan', retry: 'Probeer het opnieuw' },
-  pl: { title: 'Coś poszło nie tak', retry: 'Spróbuj ponownie' },
-  pt: { title: 'Algo deu errado', retry: 'Tente novamente' },
-  ru: { title: 'Что-то пошло не так', retry: 'Попробуйте еще раз' },
-  sv: { title: 'Något gick fel', retry: 'Försök igen' },
-  th: { title: 'มีบางอย่างผิดพลาด', retry: 'ลองอีกครั้ง' },
-  tr: { title: 'Bir şeyler ters gitti', retry: 'Tekrar dene' },
-  uk: { title: 'Щось пішло не так', retry: 'Спробуйте знову' },
-  vi: { title: 'Đã xảy ra lỗi', retry: 'Thử lại' },
-  'zh-CN': { title: '出现了问题', retry: '再试一次' },
-  'zh-TW': { title: '出了點問題', retry: '再試一次' },
-};
+declare const __BLANK_WINDOW_LOCALES__: Record<string, FallbackCopy>;
+const FALLBACK_COPY = __BLANK_WINDOW_LOCALES__;
 
 export function fallbackLocale(locale: string): string {
-  const normalized = locale.replace('_', '-');
-  const lower = normalized.toLowerCase();
-  if (lower.startsWith('zh')) return /(?:hant|tw|hk|mo)/i.test(normalized) ? 'zh-TW' : 'zh-CN';
-  const exact = Object.keys(FALLBACK_COPY).find((key) => key.toLowerCase() === lower);
-  if (exact) return exact;
-  const language = lower.split('-')[0];
-  return Object.hasOwn(FALLBACK_COPY, language) ? language : 'en';
+  return matchLocale(locale, Object.keys(FALLBACK_COPY)) ?? 'en';
 }
 
 export function localizedFallbackCopy(locale: string): FallbackCopy {
@@ -64,7 +36,7 @@ function escapeHtml(value: string): string {
 // fonts only.
 export function blankFallbackUrl(locale: string): string {
   const copy = localizedFallbackCopy(locale);
-  const html = `<!doctype html><html lang="${escapeHtml(fallbackLocale(locale))}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>VoiceStudio</title><style>html{color-scheme:dark}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#150f19;color:#f7eef7;font:15px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif}.card{width:min(28rem,calc(100vw - 3rem));padding:2.5rem;text-align:center;border:1px solid #ffffff18;border-radius:1.5rem;background:#ffffff08;box-shadow:0 24px 80px #0008}.mark{display:grid;place-items:center;width:3.5rem;height:3.5rem;margin:0 auto 1.25rem;border-radius:1rem;background:#d20a681c;color:#ff5aa5;font-size:1.75rem}h1{margin:0 0 1.5rem;font-size:1.25rem}button{border:1px solid #ffffff1f;border-radius:.75rem;background:#c70a60;color:white;padding:.7rem 1.15rem;font:inherit;font-weight:650;cursor:pointer}button:hover{background:#df1672}</style></head><body><main class="card"><div class="mark" aria-hidden="true">⌁</div><h1>${escapeHtml(copy.title)}</h1><button type="button" onclick="location.replace('${BLANK_CACHE_REPAIR_URL}')">${escapeHtml(copy.retry)}</button></main></body></html>`;
+  const html = `<!doctype html><html lang="${escapeHtml(fallbackLocale(locale))}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>VoiceStudio</title><style>html{color-scheme:dark}*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#150f19;color:#f7eef7;font:15px/1.5 -apple-system,BlinkMacSystemFont,'Segoe UI',system-ui,sans-serif}.card{width:min(28rem,calc(100vw - 3rem));padding:2.5rem;text-align:center;border:1px solid #ffffff18;border-radius:1.5rem;background:#ffffff08;box-shadow:0 24px 80px #0008}.mark{display:grid;place-items:center;width:3.5rem;height:3.5rem;margin:0 auto 1.25rem;border-radius:1rem;background:#d20a681c;color:#ff5aa5;font-size:1.75rem}h1{margin:0 0 1.5rem;font-size:1.25rem}button{border:1px solid #ffffff1f;border-radius:.75rem;background:#c70a60;color:white;padding:.7rem 1.15rem;font:inherit;font-weight:650;cursor:pointer}button:hover{background:#df1672}</style></head><body><main class="card" dir="auto"><div class="mark" aria-hidden="true">⌁</div><h1>${escapeHtml(copy.title)}</h1><button type="button" onclick="location.replace('${BLANK_CACHE_REPAIR_URL}')">${escapeHtml(copy.retry)}</button></main></body></html>`;
   return `data:text/html;charset=utf-8,${encodeURIComponent(html)}`;
 }
 

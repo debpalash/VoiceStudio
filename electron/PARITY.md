@@ -1,4 +1,4 @@
-﻿# Electron parity ledger
+# Electron parity ledger
 
 Goal: all user-visible Tauri capabilities in the Electron app, using existing
 backend/domain code and the established T3-inspired shadcn/Base UI shell.
@@ -13,7 +13,7 @@ A route or a screenshot alone does not count as parity.
 - Simple primary flows; advanced controls remain available through progressive disclosure.
 - Reuse domain/API behavior, not legacy Tauri CSS or embedded legacy pages.
 - Preserve local-first behavior, existing user data and cross-platform capabilities.
-- Every new visible string is translated into all 21 locales.
+- Translate every visible string in every bundled locale.
 
 ## Capability inventory
 
@@ -41,13 +41,13 @@ A route or a screenshot alone does not count as parity.
 
 ## Current verification limits
 
-- Localization catalogue coverage is complete: all English keys exist in all
-  20 translated catalogues (0 missing English-key/locale pairs). Run
-  `node electron/tests/locale-coverage.mjs --details` to verify. A live renderer
-  smoke also switches through all 21 languages and covers representative long
-  strings at 960 px and 640 px without horizontal document overflow. Human
-  language review remains a separate gate.
-- All 21 locales pass encoding/interpolation checks. Startup/recovery and
+- The globe opens the language menu from every main view. The 50 interface
+  languages have 51 catalogs, including both Chinese writing systems. Run
+  `node electron/tests/locale-coverage.mjs --details` to check keys and plurals.
+  The renderer smoke test opens each locale and checks representative long
+  strings at 960 px and 640 px for horizontal overflow. Native speakers still
+  need to review machine-assisted translations.
+- All catalogs pass encoding and interpolation checks. Startup/recovery and
   engine-readiness, recording, navigation, player and TTS warning namespaces, plus profile-save messages,
   have explicit coverage guards. Existing Tauri translations supplied 813
   missing entries with matching English meaning and placeholders, including
