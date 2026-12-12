@@ -1340,17 +1340,33 @@ def _stack_shows_a_wedge(stacks: "str | None") -> bool:
     """
     if not stacks:
         return False
-    deepest = None
+    frames = []
     for line in str(stacks).splitlines():
+        if line.startswith("--- "):
+            frames = []
+            continue
         m = _FRAME_HEAD.match(line)
         if m:
-            deepest = m
-    if deepest is None:
+            frames.append(m)
+    if not frames:
         return False
-    func = deepest.group("func")
-    if func not in _WEDGE_FUNCTIONS:
+    deepest = frames[-1]
+    if deepest.group("func") not in _WEDGE_FUNCTIONS:
         return False
-    path = deepest.group("file").replace("\\", "/")
+    if not _in_wedge_stdlib_file(deepest):
+        return False
+    # #4803: subprocess.communicate() joins its pipe-reader threads on Windows,
+    # so a worker waiting on a running child process also ends in a thread
+    # join. The child is the one computing; that is not a wedge.
+    for frame in reversed(frames):
+        if not _in_wedge_stdlib_file(frame):
+            path = frame.group("file").replace("\\", "/")
+            return not path.endswith("/subprocess.py")
+    return True
+
+
+def _in_wedge_stdlib_file(frame) -> bool:
+    path = frame.group("file").replace("\\", "/")
     return any(
         path.endswith(tail.replace("\\", "/")) for tail in _WEDGE_STDLIB_FILES
     )
