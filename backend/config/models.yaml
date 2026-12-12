@@ -419,6 +419,25 @@ models:
       - "*.jinja"
     note: "Optional opt-in engine (own venv, NVIDIA CUDA only). MIT per the model card; review the bundled component terms."
 
+  - repo_id: "Qwen/Qwen3-TTS-12Hz-1.7B-Base"
+    label: "Qwen3-TTS 1.7B Base (10 langs, voice cloning, NVIDIA CUDA)"
+    role: TTS
+    engines: [qwen3-tts]
+    size_gb: 4.3
+    platforms: [cuda]
+    required_files:
+      - "config.json"
+      - "generation_config.json"
+      - "model.safetensors"
+      - "tokenizer_config.json"
+      - "vocab.json"
+      - "merges.txt"
+      - "preprocessor_config.json"
+      - "speech_tokenizer/config.json"
+      - "speech_tokenizer/model.safetensors"
+      - "speech_tokenizer/preprocessor_config.json"
+    note: "Optional opt-in engine (own venv, NVIDIA CUDA only, about 6 GB of VRAM). Install the engine from Model Catalogue too. Apache-2.0 per the model card."
+
   - repo_id: "Lourdle/Fun-CosyVoice3-0.5B-2512-GGUF"
     label: "CosyVoice 3 0.5B Q4_K_M (native GGUF/Vulkan)"
     role: TTS

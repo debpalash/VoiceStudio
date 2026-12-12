@@ -4386,7 +4386,7 @@ _INSTALL_HINTS: dict[str, str] = {
     "cosyvoice":     "git clone --recursive FunAudioLLM/CosyVoice + pip install -r requirements.txt + SoX",
     "kittentts":     "pip install kittentts  (ONNX, CPU-only, ~80 MB)",
     "mlx-audio":     "pip install mlx-audio  (Apple Silicon only)",
-    "qwen3-tts":     "Operator-provisioned CUDA engine. See docs/engines/mlx-audio.md for setup.",
+    "qwen3-tts":     "Install Qwen3-TTS from Model Catalogue (NVIDIA CUDA, own venv), then download its 1.7B Base weights row. See docs/engines/qwen3-tts.md.",
     "voxcpm2":       'pip install "voxcpm>=2.0.3"  (floor: 2.0.3 fixed Apple-Silicon audio quality; CPU/MPS supported, CUDA recommended for speed)',
     "moss-tts-nano": "git clone OpenMOSS/MOSS-TTS-Nano && pip install -e .  (not on PyPI)",
     "indextts2":     "git clone --branch indextts-2.5 https://github.com/index-tts/index-tts.git && cd index-tts && uv venv .venv && uv pip install --python .venv/bin/python -e .  (Windows: .venv\\Scripts\\python.exe; NOT uv sync --all-extras)",
@@ -4455,7 +4455,7 @@ _ENGINE_DOCS: dict[str, str] = {
     "audiocpp-dots":        "docs/engines/audio-cpp.md",
     "audiocpp-drama3":      "docs/engines/audio-cpp.md",
     "cosyvoice-gguf":       "docs/engines/cosyvoice-gguf.md",
-    "qwen3-tts":            "docs/engines/mlx-audio.md",
+    "qwen3-tts":            "docs/engines/qwen3-tts.md",
 }
 
 
@@ -4759,6 +4759,7 @@ _OWN_VENV_SIDECARS: dict[str, tuple[str, str]] = {
     "voxcpm2": ("engines.voxcpm2_subprocess", "VoxCPM2SubprocessBackend"),
     "moss-tts-nano": ("engines.moss_tts_nano_subprocess", "MossTTSNanoSubprocessBackend"),
     "cosyvoice": ("engines.cosyvoice_subprocess", "CosyVoiceSubprocessBackend"),
+    "qwen3-tts": ("engines.qwen3_tts_cuda_subprocess", "QwenCUDASubprocessBackend"),
 }
 
 
@@ -5138,9 +5139,13 @@ def get_active_tts_backend(*, model=None) -> TTSBackend:
     # Switching engines (or, for mlx-audio, switching curated models): release
     # the outgoing one first. Best-effort so a bad unload() can never block
     # the switch.
+    # The same id can also change class: an own-venv install that appears
+    # after the in-process instance was cached (_OWN_VENV_SIDECARS) must take
+    # over, not leave the stale in-process engine serving it (#4694).
     switching = _active_instance is not None and (
         _active_instance_id != bid
         or (bid == "mlx-audio" and mlx_model_key != _active_mlx_model_key)
+        or (cls is not OmniVoiceBackend and type(_active_instance) is not cls)
     )
     if switching:
         try:

@@ -64,7 +64,7 @@ tts_engines:
     readme: "**Confucius4-TTS**"
     doc: docs/engines/confucius4-tts.md
   - id: qwen3-tts
-    doc: docs/engines/mlx-audio.md
+    doc: docs/engines/qwen3-tts.md
   - id: ming-tts
     doc: docs/engines/ming-tts.md
   - id: pockettts
