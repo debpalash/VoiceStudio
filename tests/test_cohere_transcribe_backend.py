@@ -363,8 +363,46 @@ def test_processor_aggregation_shapes_the_whisper_segment(monkeypatch, tmp_path)
     assert _ab().has_recognition_timestamps({"segments": result["segments"]}) is True
 
 
+def test_unaligned_words_stay_in_the_transcript(monkeypatch, tmp_path):
+    """The aligner leaves the words it could not time out of chunks ({"text",
+    "index"}), so without gluing them the transcript loses them: their text
+    is appended untimed to the last segment, per the language's join rule."""
+    sidecar, _ = _stub_decode_sidecar(monkeypatch, {
+        "text": "hello world. ancora forse",
+        "chunks": [
+            {"text": "hello", "timestamp": (0.0, 0.3)},
+            {"text": "world.", "timestamp": (0.4, 0.8)},
+            {"text": "ancora", "timestamp": (1.1, 1.5)},
+        ],
+        "unaligned_words": [{"text": "forse", "index": 3}],
+        "alignment_error": None,
+    })
+    result = sidecar._transcribe(str(tmp_path / "clip.wav"), True, "it")
+    first, second = result["segments"]
+    assert first["text"] == "hello world."
+    assert second["text"] == "ancora forse"
+    # No timing is invented for the glued word.
+    assert [w["text"] for w in second["words"]] == ["ancora"]
+
+    # zh glues without a space, like the segment text it appends to.
+    sidecar, _ = _stub_decode_sidecar(monkeypatch, {
+        "text": "今天天气很好。我们",
+        "chunks": [
+            {"text": "今天", "timestamp": (0.0, 0.3)},
+            {"text": "天气", "timestamp": (0.4, 0.6)},
+            {"text": "很好。", "timestamp": (0.7, 0.9)},
+        ],
+        "unaligned_words": [{"text": "我们", "index": 3}],
+        "alignment_error": None,
+    })
+    result = sidecar._transcribe(str(tmp_path / "clip.wav"), True, "zh")
+    (segment,) = result["segments"]
+    assert segment["text"] == "今天天气很好。我们"
+
+
 def test_split_words_into_segments_pure_cases():
-    """Punctuation and silence gaps split; neither present means no split."""
+    """Punctuation and silence gaps split; neither present means no split;
+    zh/ja word texts join without spaces, every other language with them."""
     sidecar = _load_sidecar()
 
     def word(text, start, end):
@@ -395,6 +433,21 @@ def test_split_words_into_segments_pure_cases():
         {"text": "hello world", "start": 0.0, "end": 1.5,
          "words": [word("hello", 0.0, 0.3), word("world", 1.1, 1.5)]},
     ]
+
+    # zh/ja: the model times token by token and the language is written
+    # without spaces, so no space is inserted anywhere in the joined text.
+    segments = sidecar._split_words_into_segments(
+        [word("今天", 0.0, 0.3), word("天气", 0.4, 0.6), word("很好。", 0.7, 0.9),
+         word("我们", 1.8, 2.0)],
+        "zh",
+    )
+    assert [s["text"] for s in segments] == ["今天天气很好。", "我们"]
+
+    # A spaced language asked explicitly joins the same way as None.
+    segments = sidecar._split_words_into_segments(
+        [word("ciao", 0.0, 0.3), word("mondo", 0.4, 0.6)], "it"
+    )
+    assert segments[0]["text"] == "ciao mondo"
 
 
 def test_untimed_request_keeps_segment_bounds_and_omits_the_words_list(monkeypatch, tmp_path):

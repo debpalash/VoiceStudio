@@ -90,11 +90,19 @@ def _pick_device(env_value, torch):
 
 # Sentence-terminal punctuation on a word text starts a new segment at the
 # next word; 0.8 s of silence between words splits the same way.
-_SENTENCE_TERMINALS = ".,!?:;…"
+_SENTENCE_TERMINALS = ".,!?:;…。，！？、"
 _GAP_SPLIT_SECONDS = 0.8
 
 
-def _split_words_into_segments(words):
+def _word_joiner(language):
+    """Space between word texts, except zh/ja: they are written without
+    spaces, and the model times them token by token, so their "words" are
+    tokens (transformers joins their chunk texts the same way).
+    """
+    return "" if language in ("zh", "ja") else " "
+
+
+def _split_words_into_segments(words, language=None):
     """Split one flat aligned word list into sentence-sized segments.
 
     Dub QC matches cues against segments, so the joined per-audio text as a
@@ -112,9 +120,10 @@ def _split_words_into_segments(words):
         current.append(word)
     if current:
         groups.append(current)
+    joiner = _word_joiner(language)
     return [
         {
-            "text": " ".join(w["text"] for w in group),
+            "text": joiner.join(w["text"] for w in group),
             "start": group[0]["start"],
             "end": group[-1]["end"],
             "words": list(group),
@@ -194,7 +203,16 @@ def _transcribe(audio_path, word_timestamps, language, decode_options=None):
             ]
             error = row.get("alignment_error")
             if words:
-                audio_segments = _split_words_into_segments(words)
+                audio_segments = _split_words_into_segments(words, language)
+                # unaligned_words are the words the aligner could not time
+                # ({"text", "index"}): they are omitted from chunks, so glue
+                # their text untimed onto the last segment to keep the
+                # transcript complete.
+                if row.get("unaligned_words"):
+                    joiner = _word_joiner(language)
+                    audio_segments[-1]["text"] += joiner + joiner.join(
+                        word["text"] for word in row["unaligned_words"]
+                    )
                 if error:
                     for segment in audio_segments:
                         segment["alignment_error"] = error
