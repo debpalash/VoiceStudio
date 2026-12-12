@@ -138,3 +138,44 @@ def test_real_interpreter_runs_after_relocation_without_original_venv(tmp_path):
         env=inherited, capture_output=True, text=True,
     )
     assert result.returncode == 0, result.stderr
+
+
+MACH_O = bytes.fromhex("cffaedfe") + b"fixture"
+
+
+def test_staging_drops_tk_which_references_a_private_appkit_symbol(tmp_path, symlink_or_skip):
+    stage = load_stager()
+    base, packages = fixture_runtime(tmp_path, symlink_or_skip)
+    for name in ["lib/libtcl9tk9.0.dylib", "lib/libtcl9.0.dylib", "lib/tk9.0/tk.tcl", "lib/tcl9/x.tcl",
+                 "lib/python3.11/tkinter/__init__.py", "lib/python3.11/lib-dynload/_tkinter.cpython-311-darwin.so",
+                 "lib/python3.11/idlelib/idle.py", "lib/python3.11/threading.py"]:
+        (base / name).parent.mkdir(parents=True, exist_ok=True)
+        (base / name).write_bytes(b"x")
+    lock = tmp_path / "uv.lock"
+    lock.write_text("version = 1\n")
+    target = tmp_path / "bundle/python-runtime"
+    stage.stage_runtime(base, packages, target, lock, "3.11.15", "arm64")
+    staged = {str(p.relative_to(target)) for p in target.rglob("*")}
+    assert not [p for p in staged if "tk" in p.lower() or "tcl" in p.lower() or "idlelib" in p]
+    assert "lib/python3.11/threading.py" in staged
+
+
+def test_staging_fails_when_a_binary_uses_a_symbol_app_review_rejects(tmp_path, symlink_or_skip):
+    stage = load_stager()
+    base, packages = fixture_runtime(tmp_path, symlink_or_skip)
+    (packages / "scipy/linalg").mkdir(parents=True)
+    (packages / "scipy/linalg/cython_blas.so").write_bytes(MACH_O)
+    lock = tmp_path / "uv.lock"
+    lock.write_text("version = 1\n")
+    seen = []
+
+    def undefined(path):
+        seen.append(path.name)
+        return {"_dgemm_", "_lsame_"}
+
+    with pytest.raises(ValueError, match="cython_blas.so.*_lsame_"):
+        stage.stage_runtime(base, packages, tmp_path / "rejected", lock, "3.11.15", "arm64", undefined=undefined)
+    assert seen == ["cython_blas.so"], "only Mach-O files are inspected"
+    assert not (tmp_path / "rejected").exists()
+    stage.stage_runtime(base, packages, tmp_path / "accepted", lock, "3.11.15", "arm64",
+                        undefined=lambda path: {"_scipy_lsame_", "_scipy_dcabs1_"})
