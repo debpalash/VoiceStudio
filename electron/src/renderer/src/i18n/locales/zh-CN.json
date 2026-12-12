@@ -1710,7 +1710,13 @@
     "compact_save_failed": "无法保存此设置，请重试。",
     "cleanup_title": "文本整理",
     "spoken_punctuation": "语音标点",
-    "spoken_punctuation_desc": "说 “comma”, “period”, “question mark”, “new line” 即可输入。仅支持英语。"
+    "spoken_punctuation_desc": "说 “comma”, “period”, “question mark”, “new line” 即可输入。仅支持英语。",
+    "replacements_title": "词语替换",
+    "replacements_desc": "修正语音识别写错的人名和术语。适用于听写、转写和语音参考转写，支持所有引擎，离线可用。按整词匹配，不区分大小写；替换内容按你输入的原样写入。 对于词语之间没有空格的文字，也会匹配词语的一部分。",
+    "replacements_from": "识别为",
+    "replacements_to": "替换为",
+    "replacements_add": "添加替换",
+    "replacements_remove": "删除替换"
   },
   "tools": {
     "title": "工具",

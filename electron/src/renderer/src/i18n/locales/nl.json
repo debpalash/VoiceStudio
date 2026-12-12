@@ -1710,7 +1710,13 @@
     "compact_save_failed": "Deze instelling kon niet worden opgeslagen. Probeer het opnieuw.",
     "cleanup_title": "Tekst opschonen",
     "spoken_punctuation": "Gesproken leestekens",
-    "spoken_punctuation_desc": "Zeg “comma”, “period”, “question mark”, “new line” om het te typen. Alleen Engels."
+    "spoken_punctuation_desc": "Zeg “comma”, “period”, “question mark”, “new line” om het te typen. Alleen Engels.",
+    "replacements_title": "Woordvervangingen",
+    "replacements_desc": "Corrigeer namen en termen die de spraakherkenning verkeerd schrijft. Geldt voor dicteren, Transcriberen en referentietranscripties van stemmen, met elke engine en offline. Herkent hele woorden zonder op hoofdletters te letten; de vervanging wordt precies zo geschreven als je die invoert. Bij schriften zonder spaties tussen woorden kunnen ook delen van woorden overeenkomen.",
+    "replacements_from": "Gehoord als",
+    "replacements_to": "Vervangen door",
+    "replacements_add": "Vervanging toevoegen",
+    "replacements_remove": "Vervanging verwijderen"
   },
   "tools": {
     "title": "Gereedschap",

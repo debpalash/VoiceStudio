@@ -103,6 +103,9 @@ try {
       },
     }),
   );
+  await page.route('**/api/api/settings/word-replacements', (route) =>
+    route.fulfill({ json: { entries: [] } }),
+  );
   await page.route('**/api/dictation/prefs', (route) =>
     route.fulfill({
       json: { enabled: true, model_id: 'sherpa-parakeet-tdt-v3' },

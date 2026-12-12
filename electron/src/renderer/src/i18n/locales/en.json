@@ -1911,7 +1911,13 @@
     "compact_save_failed": "Couldn't save this setting. Please try again.",
     "cleanup_title": "Text cleanup",
     "spoken_punctuation": "Spoken punctuation",
-    "spoken_punctuation_desc": "Say “comma”, “period”, “question mark”, “new line” to type it. English only."
+    "spoken_punctuation_desc": "Say “comma”, “period”, “question mark”, “new line” to type it. English only.",
+    "replacements_title": "Word replacements",
+    "replacements_desc": "Fix names and terms the speech recognizer gets wrong. Applies to dictation, Transcribe and voice reference transcripts, with every engine and offline. Matches whole words, ignoring case; the replacement is typed exactly as written. In scripts without spaces between words, matches can occur inside words.",
+    "replacements_from": "Heard as",
+    "replacements_to": "Replace with",
+    "replacements_add": "Add replacement",
+    "replacements_remove": "Remove replacement"
   },
   "tools": {
     "title": "Tools",

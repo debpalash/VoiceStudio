@@ -1710,7 +1710,13 @@
     "cleanup_title": "텍스트 정리",
     "spoken_punctuation": "음성 문장 부호",
     "spoken_punctuation_desc": "“comma”, “period”, “question mark”, “new line”라고 말하면 입력됩니다. 영어만 지원합니다.",
-    "aec_title": "오디오 재생 중 받아쓰기"
+    "aec_title": "오디오 재생 중 받아쓰기",
+    "replacements_title": "단어 바꾸기",
+    "replacements_desc": "음성 인식이 잘못 적는 이름과 용어를 고칩니다. 받아쓰기, 전사, 음성 참조 전사에 모든 엔진과 오프라인에서 적용됩니다. 대소문자를 구분하지 않고 단어 단위로 일치시키며, 바꿀 말은 입력한 그대로 적힙니다. 단어 사이에 공백을 쓰지 않는 문자 체계에서는 단어의 일부도 일치합니다.",
+    "replacements_from": "인식된 말",
+    "replacements_to": "바꿀 말",
+    "replacements_add": "바꾸기 추가",
+    "replacements_remove": "바꾸기 삭제"
   },
   "tools": {
     "title": "도구",

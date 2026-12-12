@@ -1710,7 +1710,13 @@
     "compact_save_failed": "Det gick inte att spara den här inställningen. Försök igen.",
     "cleanup_title": "Textstädning",
     "spoken_punctuation": "Uttalad interpunktion",
-    "spoken_punctuation_desc": "Säg “comma”, “period”, “question mark”, “new line” för att skriva det. Endast engelska."
+    "spoken_punctuation_desc": "Säg “comma”, “period”, “question mark”, “new line” för att skriva det. Endast engelska.",
+    "replacements_title": "Ordersättningar",
+    "replacements_desc": "Rätta namn och termer som taligenkänningen skriver fel. Gäller diktering, Transkribera och referensutskrifter av röster, med alla motorer och offline. Matchar hela ord utan hänsyn till versaler; ersättningen skrivs exakt som du anger den. I skriftsystem utan mellanslag mellan ord kan även delar av ord matchas.",
+    "replacements_from": "Uppfattat som",
+    "replacements_to": "Ersätt med",
+    "replacements_add": "Lägg till ersättning",
+    "replacements_remove": "Ta bort ersättning"
   },
   "tools": {
     "title": "Verktyg",

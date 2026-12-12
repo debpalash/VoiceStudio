@@ -1911,7 +1911,13 @@
     "compact_save_failed": "Non se puido gardar este axuste. Téntao de novo.",
     "cleanup_title": "Limpeza de texto",
     "spoken_punctuation": "Puntuación falada",
-    "spoken_punctuation_desc": "Di \"coma\", \"punto\", \"signo de interrogación\", \"liña nova\" para escribilo. Só inglés."
+    "spoken_punctuation_desc": "Di \"coma\", \"punto\", \"signo de interrogación\", \"liña nova\" para escribilo. Só inglés.",
+    "replacements_title": "Substitucións de palabras",
+    "replacements_desc": "Corrixe nomes e termos que o recoñecemento de voz escribe mal. Aplícase ao ditado, a Transcribir e ás transcricións de referencia de voz, con calquera motor e sen conexión. Coincide con palabras completas sen distinguir maiúsculas; a substitución escríbese tal como a introduces. Nas escritas sen espazos entre palabras tamén se buscan coincidencias dentro das palabras.",
+    "replacements_from": "Oído como",
+    "replacements_to": "Substituír por",
+    "replacements_add": "Engadir substitución",
+    "replacements_remove": "Quitar substitución"
   },
   "tools": {
     "title": "Ferramentas",

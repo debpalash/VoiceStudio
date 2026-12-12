@@ -7346,6 +7346,41 @@
     "title": "_VideoExportBody",
     "type": "object"
    },
+   "_WordReplacement": {
+    "properties": {
+     "from": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "From",
+      "type": "string"
+     },
+     "to": {
+      "default": "",
+      "maxLength": 200,
+      "title": "To",
+      "type": "string"
+     }
+    },
+    "required": [
+     "from"
+    ],
+    "title": "_WordReplacement",
+    "type": "object"
+   },
+   "_WordReplacementsBody": {
+    "properties": {
+     "entries": {
+      "items": {
+       "$ref": "#/components/schemas/_WordReplacement"
+      },
+      "maxItems": 500,
+      "title": "Entries",
+      "type": "array"
+     }
+    },
+    "title": "_WordReplacementsBody",
+    "type": "object"
+   },
    "api__routers__sonitranslate__DubRequest": {
     "properties": {
      "max_speakers": {
@@ -10278,6 +10313,64 @@
      }
     },
     "summary": "Set Video Export",
+    "tags": [
+     "settings"
+    ]
+   }
+  },
+  "/api/settings/word-replacements": {
+   "get": {
+    "description": "The saved find-and-replace list applied to transcripts.",
+    "operationId": "get_word_replacements_api_settings_word_replacements_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Word Replacements",
+    "tags": [
+     "settings"
+    ]
+   },
+   "put": {
+    "description": "Replace the whole list. Entries are trimmed; a repeated phrase keeps\nthe last replacement.",
+    "operationId": "set_word_replacements_api_settings_word_replacements_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/_WordReplacementsBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Set Word Replacements",
     "tags": [
      "settings"
     ]

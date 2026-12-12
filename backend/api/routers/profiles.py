@@ -109,9 +109,14 @@ async def _auto_transcribe_reference(audio_path: str) -> str:
             finally:
                 restore_tts_after_asr()
 
-        return (await asyncio.wait_for(
+        text = (await asyncio.wait_for(
             asyncio.to_thread(_offload_transcribe_restore), timeout,
         ) or "").strip()
+        # The saved transcript is shown and edited on the profile, so it gets
+        # the user's word replacements (#4751), like the Transcribe page.
+        from services.word_replacements import apply_saved
+
+        return apply_saved(text)
     except asyncio.TimeoutError:
         logger.warning(
             "reference transcription during profile save exceeded %.0fs; "

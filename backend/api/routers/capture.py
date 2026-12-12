@@ -357,13 +357,17 @@ async def transcribe_audio(
         # socket applies; file transcription, MCP/CLI and voice-clone
         # reference transcripts keep the words that were spoken.
         from services.text_polish import polish_text
+        from services.word_replacements import apply_replacements, replace_segments, transcript_entries
+
+        entries = transcript_entries()
         if _truthy(dictation) and requested_mode != "reference":
-            from services.dictation_cleanup import polish_dictation
-            full_text = await asyncio.to_thread(
-                polish_dictation, full_text, result.get("language") or language,
+            from services.dictation_cleanup import clean_dictation
+            original = await asyncio.to_thread(
+                clean_dictation, full_text, result.get("language") or language,
             )
         else:
-            full_text = polish_text(full_text)
+            original = polish_text(full_text)
+        full_text = apply_replacements(original, entries)
 
         # Calculate audio duration from segments if available. A segment whose
         # timing the engine could not determine carries end=None (sherpa's
@@ -384,11 +388,11 @@ async def transcribe_audio(
         refined_text = None
         if _truthy(refine) and full_text:
             from services.refinement import maybe_refine
-            refined = await asyncio.to_thread(maybe_refine, full_text)
+            refined = await asyncio.to_thread(maybe_refine, original)
             if refined:
                 # Polish the refined text too, so both surfaced strings read as
                 # typed text (mirrors the raw-vs-refined contract of the WS).
-                refined = polish_text(refined)
+                refined = apply_replacements(polish_text(refined), entries)
                 if refined != full_text:
                     refined_text = refined
 
@@ -398,13 +402,17 @@ async def transcribe_audio(
             refined_text is not None,
         )
 
+        # Segments get the same word replacements as the text (#4751), so an
+        # exported subtitle spells a name the way the transcript does. Timings
+        # are untouched.
+        cue_texts = replace_segments([s.get("text", "").strip() for s in segments], entries)
         out_segments = [
             {
                 "start": _timing(s.get("start", 0)),
                 "end": _timing(s.get("end", 0)),
-                "text": s.get("text", "").strip(),
+                "text": cue_texts[i],
             }
-            for s in segments
+            for i, s in enumerate(segments)
         ]
         speakers: list[str] = []
         diarization_error = None
