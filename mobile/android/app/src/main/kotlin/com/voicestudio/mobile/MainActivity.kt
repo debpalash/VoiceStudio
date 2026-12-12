@@ -108,10 +108,19 @@ fun contentReportClient()=ContentReportClient(BuildConfig.CONTENT_REPORTS_URL,Bu
             activity.window.isNavigationBarContrastEnforced=false
         }
     }
-    val direction=if(Locale.forLanguageTag(locale).language=="ar") LayoutDirection.Rtl else LayoutDirection.Ltr
+    val direction=if(l.rightToLeft) LayoutDirection.Rtl else LayoutDirection.Ltr
     val snackbars=remember {SnackbarHostState()}
     CompositionLocalProvider(LocalL10n provides l,LocalLayoutDirection provides direction,LocalContentReportClient provides reportClient) {
         VoiceStudioTheme(ThemePreferences(prefs.mode,prefs.lightPalette,prefs.darkPalette)) {
+            val languagePicker: @Composable () -> Unit = {
+                AppLanguagePicker(prefs.locale, toolbar = true) { value -> vm.preference { it.copy(locale = value) } }
+            }
+            val consentTitle: @Composable (String) -> Unit = { key ->
+                Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+                    Text(tr(key), Modifier.weight(1f))
+                    languagePicker()
+                }
+            }
             DiagnosticSaveFailureNotice(diagnostics,snackbars,AutomaticDiagnostics::retryConsent)
             CompositionLocalProvider(LocalScreenTitleProvided provides true) {
             key(state.connectionId) {
@@ -134,7 +143,7 @@ fun contentReportClient()=ContentReportClient(BuildConfig.CONTENT_REPORTS_URL,Bu
             LaunchedEffect(route) {if(isWorkspace(route)) activeWorkspace=route}
             val dismissKeyboard=rememberKeyboardDismiss()
             Scaffold(containerColor=role("canvas"),snackbarHost={SnackbarHost(snackbars)},
-                topBar={StudioTopBar(route,onBack={dismissKeyboard();nav.navigateUp()},onProjects={dismissKeyboard();nav.navigate("projects")})},
+                topBar={StudioTopBar(route,onBack={dismissKeyboard();nav.navigateUp()},onProjects={dismissKeyboard();nav.navigate("projects")},languagePicker=languagePicker)},
                 bottomBar={StudioDock(if(isWorkspace(route)) route else activeWorkspace) {tab -> dismissKeyboard();activeWorkspace=tab;nav.navigate(tab) {popUpTo(nav.graph.startDestinationId) {saveState=true};launchSingleTop=true;restoreState=tab!="home"}}}) {padding ->
                 Surface(Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).dismissKeyboardOnTap(),color=role("canvas")) {
                     Column {
@@ -206,13 +215,13 @@ fun contentReportClient()=ContentReportClient(BuildConfig.CONTENT_REPORTS_URL,Bu
             }
             }
             }
-            if(!state.loading&&prefs.consent==null) AlertDialog(shape=MaterialTheme.shapes.large,onDismissRequest={vm.consent(false)},title={Text(tr("consent.title"))},
+            if(!state.loading&&prefs.consent==null) AlertDialog(shape=MaterialTheme.shapes.large,onDismissRequest={vm.consent(false)},title={consentTitle("consent.title")},
                 text={Column(Modifier.verticalScroll(rememberScrollState()),verticalArrangement=Arrangement.spacedBy(VSTheme.gap)) {Text(tr("consent.body"));Text(tr("mobile.consent.phone_note"))}},
                 confirmButton={TextButton(shape=MaterialTheme.shapes.small,onClick={vm.consent(true)}) {Text(tr("consent.yes"))}},
                 dismissButton={TextButton(shape=MaterialTheme.shapes.small,onClick={vm.consent(false)}) {Text(tr("consent.no"))}})
             else if(!state.loading && diagnostics.ready && diagnostics.status.available && !diagnostics.status.prompted)
                 AlertDialog(shape=MaterialTheme.shapes.large,onDismissRequest={AutomaticDiagnostics.setConsent(false)},
-                    title={Text(tr("diagnostics.title"))},
+                    title={consentTitle("diagnostics.title")},
                     text={Column(Modifier.verticalScroll(rememberScrollState())) {
                         Text(tr("diagnostics.body"))
                         if(diagnostics.saveFailed) Text(tr("diagnostics.save_failed"),color=MaterialTheme.colorScheme.error)

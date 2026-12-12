@@ -65,6 +65,15 @@ Clients read the same answer from `GET /engines/tts`: each engine carries
 `instruct` steers a cloned voice: CosyVoice 3, VoxCPM2) or `none`, and `tags`
 lists the reaction tags its tokenizer renders.
 
+Clients can also discover the Generate dialect in `features.inline_tags`
+on `GET /v1/audio/capabilities` and `GET /.well-known/voicestudio-speech`.
+`common` lists the shared syntax and `speed_multipliers` describes its prosody.
+`native_reactions_by_engine` adds adapter-specific reaction tags; a missing
+engine has no declared reactions. This describes syntax, not whether an
+engine is installed or available. Unrecognized tags are passed through to
+the engine and may be spoken. The descriptor covers `/generate` and MCP
+`generate_speech`, not the OpenAI-compatible synthesis endpoint.
+
 ### Every engine
 
 - **`[pause Nms]` markers** — `[pause]` (350 ms default), `[pause 500ms]`,

@@ -37,6 +37,28 @@ Final transcript cleanup respects Arabic question marks, Urdu full stops, and
 Indic single/double danda as complete sentences, including before closing
 quotes. It does not append an extra Latin period to these marks.
 
+## Recognition vocabulary and corrections
+
+Open **Settings → Hotkey → Speech recognition vocabulary**. Add one proper
+name or term per line to bias local engines that accept a vocabulary prompt
+(faster-whisper and MLX Whisper). For an exact, case-insensitive
+correction, enter a separate line such as 'Olaf Haas -> Olaf Hars'. Corrections
+run once on complete words or phrases, with longer phrases taking precedence.
+Up to 64 entries, 160 characters per entry and 4096 characters total are accepted.
+
+Corrections work offline even when the recognizer does not support hints,
+including Parakeet and WhisperX. They apply to direct desktop dictation
+and file transcription, and to newly transcribed voice references. Remote
+consumer transcription and delegated HTTP MCP do not read or apply desktop
+vocabulary. A phrase spanning two timed segments can be corrected in the
+untimed full transcript; segment text is corrected only within the same
+segment, without changing its timestamps. Rules do not change previously
+saved transcriptions, manually provided reference text,
+or the TTS pronunciation dictionary. The existing dictation-only hint and the
+OpenAI-compatible transcription request contract remain separate. Saved
+vocabulary hints are never sent to third-party ASR; explicit remote
+transcription requests retain their original options.
+
 ## Destination and clipboard safety
 
 The desktop captures the target at shortcut-down and carries its session ID

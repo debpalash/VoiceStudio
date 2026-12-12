@@ -62,7 +62,7 @@ struct LocalAPIView: View {
                 Button(model.t("mobile.host.start"),systemImage: "network") { start() }.studioButton(.primary).disabled(starting || !ready)
             }
         }
-        .navigationTitle(model.t("mobile.host.title")).navigationBarTitleDisplayMode(.inline)
+        .pageTitle(model.t("mobile.host.title")).navigationBarTitleDisplayMode(.inline)
         .task { await model.phone.refresh() }
         .onChange(of: speechModel?.id) { _,_ in speaker = "0" }
         .onChange(of: phase) { _,value in if value != .active { stop() } }

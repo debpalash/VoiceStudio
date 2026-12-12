@@ -8,6 +8,154 @@ metadata and the backend fallback mirror it.
 
 ## [Unreleased]
 
+**Highlights**
+
+- Generation no longer stalls behind a timed-out job, and 8 GB Macs get the time long Stories renders need
+- TTS after a low-VRAM offload, Windows ROCm 7 transcription and audio.cpp engines in Docker no longer crash or hang
+- Pronunciation entries can match neighboring words, Tagalog joins the dubbing languages, and MCP can require the API key
+- In-app microphone recordings sound as recorded instead of muffled
+
+### Changed
+
+- Store listings use one name, "VoiceStudio: Voice & Dub", on Google Play, F-Droid, the Snap Store and in the store metadata; the installed app is still called VoiceStudio (#4801)
+- The desktop Home screen describes VoiceStudio as an open-source, fully local voice studio instead of naming another product (#4793)
+- The phone app's Home screen no longer names another company; it now calls VoiceStudio a fully local voice studio (#4774)
+
+### Added
+
+- Phone apps: Settings now has a Rate VoiceStudio link to the App Store and Google Play pages (#4773)
+- Remote MCP can require the API key (`OMNIVOICE_MCP_REQUIRE_API_KEY=1`), and `OMNIVOICE_MCP_OVER_TAILSCALE=1` lets MCP answer through a Tailscale Serve share instead of 421 Invalid Host; both are off by default (#4758, #4753) — thanks @dutch2005!
+- Tagalog / Filipino is available as a dubbing language (#4736)
+- Pronunciation dictionary entries can match neighboring words with Preceded by and Followed by filters to disambiguate homographs — thanks @Gaazi! (#4709)
+
+### Docs
+
+- The README and the Windows install guide link VoiceStudio's [Microsoft Store listing](https://apps.microsoft.com/detail/9PDMFM4FG106) (#4710)
+
+### Fixed
+
+- The Windows ARM64 installer installs VoiceStudio.exe again instead of finishing with no app to open (#4791) — thanks @Roshan-w!
+- Stories and cloned-voice generation on 8 GB Apple Silicon Macs get a longer, length-scaled time limit, so long renders are no longer cut off at about 6 minutes (#4802)
+- The Android app ships current androidx fragment and appcompat libraries, clearing Google Play's outdated-SDK warning (#4798)
+- Failed launches name the program Windows refused instead of a bare spawn UNKNOWN, Windows installers are install-tested before release, and the Homebrew cask follows each stable release (#4789) — thanks @Joynik and @codex22 for the reports!
+- A window hidden to the tray no longer reopens by itself, and a new phone clone's preview no longer stalls on slower phones (#4786) — thanks @Eber-pro!
+- Fixed TTS crashing after an offload under low VRAM, Windows ROCm 7 freezing during reference transcription, and audio.cpp engines crashing in Docker (#4785) — thanks @nklowns and @osmanates!
+- CosyVoice no longer offers Voice Design, which ignored the requested gender and always spoke with its default voice; clone a reference clip or use OmniVoice or VoxCPM2 to design a voice (#4782) — thanks @whiteloop11111!
+- Generation no longer stalls for 20 minutes and then blames the network after one generate times out while loading the model; later requests fail fast with restart guidance, and a model installed at a pinned revision is preloaded at startup again (#4779)
+- The Nix package sets up its runtime from the read-only store and uses the NVIDIA GPU on NixOS instead of falling back to CPU (#4778) — thanks @Rope-a-dope!
+- Sortformer diarisation is available once installed on macOS and Linux, and an engine that cannot run is no longer shown as selected (#4777) — thanks @hugotriunfa18!
+- AMD ROCm: VoxCPM2 runs on a supported AMD GPU instead of the CPU, and IndexTTS 2.5 installs the torch 2.8 ROCm build its upstream pins (#4776) — thanks @Kleei!
+- A media player on a page you left and came back to (such as Dubbing) no longer crashes with "Cannot destructure property 'loader'" (#4775) — thanks @kingrootkingroot363-code!
+- Mac App Store builds use the open-source app's own bundle ID `sh.voicestudio.mac` and its own App Store Connect record, instead of the VoiceStudio Pro listing (#4770)
+- The Android app icon and splash screen now show the same plum tile as iOS instead of the bare waveform on grey, and the Google Play icon is no longer framed inside a black square (#4766)
+- Mac App Store builds no longer fail App Store processing because the embedded provisioning profile was readable only by root (#4763)
+- The iPhone app no longer crashes at launch when installed on an Apple silicon Mac (#4752)
+- Generation history and its encoded audio now need a real access tier, so a bare server-mode port no longer hands over the render inventory or an on-demand encode of anyone's take; the longform and audiobook files served by the /audio mount are unchanged (#4750) — thanks @DeryFerd!
+- Engine install and removal stay desktop-only for every engine: a remote API key can no longer install, uninstall or delete an engine environment (#4749) — thanks @DeryFerd!
+- Replacing a voice profile's reference clip now transcribes it with your selected transcription engine, like creating the profile does, instead of the dictation model (#4740) — thanks @Roshan-w!
+- Text normalization reads both amounts in a money range such as "$5 million-$10 million", and no longer joins a separate line that starts with a scale word to the amount above it (#4739)
+- A voice reference recorded in the app stops at the 75-second limit instead of being discarded (#4736)
+- Setup can switch back to the GPU build after a CPU choice saved by an earlier install (#4736)
+- The "accept its licence" error has an Accept licence button that reopens the licence dialog (#4736)
+- In-app microphone recordings are no longer muffled: the mic is captured without call-style processing and kept as recorded (#4736)
+- An engine install whose download output resumes just as the stall check fires is no longer killed and retried (#4722)
+- Transcribing with `verbose_json` and word timestamps returns the real words on the pytorch-whisper backend instead of an empty list (#4721) — thanks @nklowns!
+- Generated clips and dubbed lines keep a quiet final consonant or breath instead of cutting or fading it before the word ends (#4716)
+- Engine installs no longer sit for an hour on a stalled download: a package that stops arriving is retried once, then the install names the stalled host, and first-run setup leaves a crawling download source for the other one (#4714)
+- A generation that runs past its time limit no longer makes every later generation wait out its own limit and report "waiting on an internal lock"; they stop at once with restart advice, and the model works again as soon as the stuck job ends (#4705)
+- A sidecar engine cold start now first frees idle in-process models (warm transcription, aligners), so an 8 GB GPU no longer runs out of memory loading VoxCPM2 weights, and no speech recognition engine has its model unloaded while a file is still being transcribed on it (#4682)
+
+### License
+
+- The Mac App Store build ships its bundled runtime under a custom licence agreement that keeps open-source licences in force (#4742)
+
+### CI
+
+- Every Stable release now publishes the Snap to the Snap Store's stable channel automatically (#4799)
+- Android CI checks the tiled launcher icon again, so the Android unit tests pass on main (#4795)
+- Google Play uploads use the `mobile-release` environment's upload key and a new Play service account, so releases publish to Android (#4792)
+- Stable releases now publish to the stores automatically: the Mac and iPhone builds are submitted for App Store review and Android goes to the Play production track; betas stay on TestFlight and Play internal testing (#4781)
+- Every published release now uploads automatically to TestFlight for Mac and iPhone and to Google Play internal testing (#4771)
+- Mac App Store builds can be uploaded to TestFlight from the store packaging workflow (#4754)
+- A manual Mobile run can record the Google Play foreground-service videos for phone and computer dubbing from the real Android app (#4745)
+- iOS builds now use Xcode 27 and the iOS 27 SDK, as App Store Connect requires from April 2027 (#4744)
+- Mac App Store builds now carry the App Store signing identity Electron and App Store Connect require (#4742)
+
+## [0.6.1-beta.1] — 2026-12-12
+
+**Highlights**
+
+- Generation no longer stalls behind a timed-out job, and 8 GB Macs get the time long Stories renders need
+- TTS after a low-VRAM offload, Windows ROCm 7 transcription and audio.cpp engines in Docker no longer crash or hang
+- Pronunciation entries can match neighboring words, Tagalog joins the dubbing languages, and MCP can require the API key
+- In-app microphone recordings sound as recorded instead of muffled
+
+### Changed
+
+- Store listings use one name, "VoiceStudio: Voice & Dub", on Google Play, F-Droid, the Snap Store and in the store metadata; the installed app is still called VoiceStudio (#4801)
+- The desktop Home screen describes VoiceStudio as an open-source, fully local voice studio instead of naming another product (#4793)
+- The phone app's Home screen no longer names another company; it now calls VoiceStudio a fully local voice studio (#4774)
+
+### Added
+
+- Phone apps: Settings now has a Rate VoiceStudio link to the App Store and Google Play pages (#4773)
+- Remote MCP can require the API key (`OMNIVOICE_MCP_REQUIRE_API_KEY=1`), and `OMNIVOICE_MCP_OVER_TAILSCALE=1` lets MCP answer through a Tailscale Serve share instead of 421 Invalid Host; both are off by default (#4758, #4753) — thanks @dutch2005!
+- Tagalog / Filipino is available as a dubbing language (#4736)
+- Pronunciation dictionary entries can match neighboring words with Preceded by and Followed by filters to disambiguate homographs — thanks @Gaazi! (#4709)
+
+### Docs
+
+- The README and the Windows install guide link VoiceStudio's [Microsoft Store listing](https://apps.microsoft.com/detail/9PDMFM4FG106) (#4710)
+
+### Fixed
+
+- The Windows ARM64 installer installs VoiceStudio.exe again instead of finishing with no app to open (#4791) — thanks @Roshan-w!
+- Stories and cloned-voice generation on 8 GB Apple Silicon Macs get a longer, length-scaled time limit, so long renders are no longer cut off at about 6 minutes (#4802)
+- The Android app ships current androidx fragment and appcompat libraries, clearing Google Play's outdated-SDK warning (#4798)
+- Failed launches name the program Windows refused instead of a bare spawn UNKNOWN, Windows installers are install-tested before release, and the Homebrew cask follows each stable release (#4789) — thanks @Joynik and @codex22 for the reports!
+- A window hidden to the tray no longer reopens by itself, and a new phone clone's preview no longer stalls on slower phones (#4786) — thanks @Eber-pro!
+- Fixed TTS crashing after an offload under low VRAM, Windows ROCm 7 freezing during reference transcription, and audio.cpp engines crashing in Docker (#4785) — thanks @nklowns and @osmanates!
+- CosyVoice no longer offers Voice Design, which ignored the requested gender and always spoke with its default voice; clone a reference clip or use OmniVoice or VoxCPM2 to design a voice (#4782) — thanks @whiteloop11111!
+- Generation no longer stalls for 20 minutes and then blames the network after one generate times out while loading the model; later requests fail fast with restart guidance, and a model installed at a pinned revision is preloaded at startup again (#4779)
+- The Nix package sets up its runtime from the read-only store and uses the NVIDIA GPU on NixOS instead of falling back to CPU (#4778) — thanks @Rope-a-dope!
+- Sortformer diarisation is available once installed on macOS and Linux, and an engine that cannot run is no longer shown as selected (#4777) — thanks @hugotriunfa18!
+- AMD ROCm: VoxCPM2 runs on a supported AMD GPU instead of the CPU, and IndexTTS 2.5 installs the torch 2.8 ROCm build its upstream pins (#4776) — thanks @Kleei!
+- A media player on a page you left and came back to (such as Dubbing) no longer crashes with "Cannot destructure property 'loader'" (#4775) — thanks @kingrootkingroot363-code!
+- Mac App Store builds use the open-source app's own bundle ID `sh.voicestudio.mac` and its own App Store Connect record, instead of the VoiceStudio Pro listing (#4770)
+- The Android app icon and splash screen now show the same plum tile as iOS instead of the bare waveform on grey, and the Google Play icon is no longer framed inside a black square (#4766)
+- Mac App Store builds no longer fail App Store processing because the embedded provisioning profile was readable only by root (#4763)
+- The iPhone app no longer crashes at launch when installed on an Apple silicon Mac (#4752)
+- Generation history and its encoded audio now need a real access tier, so a bare server-mode port no longer hands over the render inventory or an on-demand encode of anyone's take; the longform and audiobook files served by the /audio mount are unchanged (#4750) — thanks @DeryFerd!
+- Engine install and removal stay desktop-only for every engine: a remote API key can no longer install, uninstall or delete an engine environment (#4749) — thanks @DeryFerd!
+- Replacing a voice profile's reference clip now transcribes it with your selected transcription engine, like creating the profile does, instead of the dictation model (#4740) — thanks @Roshan-w!
+- Text normalization reads both amounts in a money range such as "$5 million-$10 million", and no longer joins a separate line that starts with a scale word to the amount above it (#4739)
+- A voice reference recorded in the app stops at the 75-second limit instead of being discarded (#4736)
+- Setup can switch back to the GPU build after a CPU choice saved by an earlier install (#4736)
+- The "accept its licence" error has an Accept licence button that reopens the licence dialog (#4736)
+- In-app microphone recordings are no longer muffled: the mic is captured without call-style processing and kept as recorded (#4736)
+- An engine install whose download output resumes just as the stall check fires is no longer killed and retried (#4722)
+- Transcribing with `verbose_json` and word timestamps returns the real words on the pytorch-whisper backend instead of an empty list (#4721) — thanks @nklowns!
+- Generated clips and dubbed lines keep a quiet final consonant or breath instead of cutting or fading it before the word ends (#4716)
+- Engine installs no longer sit for an hour on a stalled download: a package that stops arriving is retried once, then the install names the stalled host, and first-run setup leaves a crawling download source for the other one (#4714)
+- A generation that runs past its time limit no longer makes every later generation wait out its own limit and report "waiting on an internal lock"; they stop at once with restart advice, and the model works again as soon as the stuck job ends (#4705)
+- A sidecar engine cold start now first frees idle in-process models (warm transcription, aligners), so an 8 GB GPU no longer runs out of memory loading VoxCPM2 weights, and no speech recognition engine has its model unloaded while a file is still being transcribed on it (#4682)
+
+### License
+
+- The Mac App Store build ships its bundled runtime under a custom licence agreement that keeps open-source licences in force (#4742)
+
+### CI
+
+- Every Stable release now publishes the Snap to the Snap Store's stable channel automatically (#4799)
+- Android CI checks the tiled launcher icon again, so the Android unit tests pass on main (#4795)
+- Google Play uploads use the `mobile-release` environment's upload key and a new Play service account, so releases publish to Android (#4792)
+- Stable releases now publish to the stores automatically: the Mac and iPhone builds are submitted for App Store review and Android goes to the Play production track; betas stay on TestFlight and Play internal testing (#4781)
+- Every published release now uploads automatically to TestFlight for Mac and iPhone and to Google Play internal testing (#4771)
+- Mac App Store builds can be uploaded to TestFlight from the store packaging workflow (#4754)
+- A manual Mobile run can record the Google Play foreground-service videos for phone and computer dubbing from the real Android app (#4745)
+- iOS builds now use Xcode 27 and the iOS 27 SDK, as App Store Connect requires from April 2027 (#4744)
+- Mac App Store builds now carry the App Store signing identity Electron and App Store Connect require (#4742)
+
 ## [0.6.0] — 2026-12-09
 
 VoiceStudio is back home at [github.com/debpalash/VoiceStudio](https://github.com/debpalash/VoiceStudio). This release switches future update checks to the restored repository.

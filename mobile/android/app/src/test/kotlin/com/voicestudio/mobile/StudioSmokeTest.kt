@@ -6,10 +6,12 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.media3.common.Player
 import androidx.test.core.app.ApplicationProvider
+import androidx.lifecycle.viewModelScope
 import com.voicestudio.mobile.data.*
 import com.voicestudio.mobile.features.*
 import com.voicestudio.mobile.l10n.L10n
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.cancel
 import okhttp3.mockwebserver.*
 import org.junit.*
 import org.junit.Assert.*
@@ -27,6 +29,29 @@ class StudioSmokeTest {
             org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle()
             condition()
         }
+    }
+    @Test fun firstRunCanSwitchLanguageWithoutAnsweringThePrivacyQuestion() {
+        val app=ApplicationProvider.getApplicationContext<Application>()
+        androidx.work.testing.WorkManagerTestInitHelper.initializeTestWorkManager(app)
+        val store=SessionStore(app,object:CredentialVault {
+            override fun read(host:String):Secret?=null
+            override fun write(host:String,secret:Secret?)=Unit
+        })
+        runBlocking {store.update {Preferences(locale="en")}}
+        val vm=StudioViewModel(app,store)
+        val english=L10n.load(app,"en")
+        val arabic=L10n.load(app,"ar")
+        try {
+            compose.setContent {StudioApp(vm)}
+            awaitCondition {!vm.state.value.loading}
+            compose.onNode(hasContentDescription(english.t("mobile.settings.language")) and hasAnyAncestor(isDialog()))
+                .assertIsDisplayed().performClick()
+            compose.onNodeWithText(english.t("mobile.android.search")).performTextInput("Arabic")
+            compose.onNodeWithText(languageName("ar","ar")).performClick()
+            awaitCondition {vm.preferences.value.locale=="ar"}
+            compose.onNodeWithText(arabic.t("consent.title")).assertExists()
+            assertNull(vm.preferences.value.consent)
+        } finally {vm.viewModelScope.cancel()}
     }
     @Test fun launchConsentConnectGenerateAndPlay() {
         val app=ApplicationProvider.getApplicationContext<Application>()

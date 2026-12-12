@@ -10,7 +10,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 # Exercise the real dub renderer with its existing reference-capturing backend.
-from test_dub_voice_match import patched_generate
+from test_dub_voice_match import patched_generate, run_dub_async
 
 
 @pytest.fixture

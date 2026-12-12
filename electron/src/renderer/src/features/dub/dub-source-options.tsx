@@ -1,6 +1,5 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
 import { LanguagePicker } from '@/features/clone/language-picker';
 import { TRANSLATION_TARGET_LABELS } from '@/lib/translation-targets';
 import { cn } from '@/lib/utils';
@@ -15,12 +14,12 @@ interface Props {
   locked: boolean;
   sourceName: string;
   speakersRow: ReactNode;
-  subtitleControl: ReactNode;
+  subtitleFields: ReactNode;
 }
 
-export function DubSourceOptions({ session, selected, locked, sourceName, speakersRow, subtitleControl }: Props) {
+export function DubSourceOptions({ session, selected, locked, sourceName, speakersRow, subtitleFields }: Props) {
   const { t } = useTranslation();
-  const { media, captions, step, separateBackground, subtitlesInTarget, narrationWanted } = selected;
+  const { media, captions, step, separateBackground, narrationWanted } = selected;
   const option = (
     name: string,
     value: boolean,
@@ -82,8 +81,7 @@ export function DubSourceOptions({ session, selected, locked, sourceName, speake
                 srtLanguageChosen: false,
               }),
           )}
-          {selected.srtChoice && subtitleControl}
-          {captions && <p className="break-all text-xs">✓ {captions.name}</p>}
+          {selected.srtChoice && subtitleFields}
         </div>
       )}
       {(step === 1 || step === 2) && (
@@ -98,7 +96,6 @@ export function DubSourceOptions({ session, selected, locked, sourceName, speake
                 setDubProduction({
                   sourceLanguage: LANG_CODES.find((x) => x.label === value)?.code,
                 });
-                setDubInputSelection({ srtLanguageChosen: false });
               }}
             />
           </DubFieldRow>
@@ -110,7 +107,6 @@ export function DubSourceOptions({ session, selected, locked, sourceName, speake
               disabled={locked}
               onValueChange={(value) => {
                 setDubTarget(value);
-                setDubInputSelection({ srtLanguageChosen: false });
               }}
             />
           </DubFieldRow>
@@ -119,61 +115,30 @@ export function DubSourceOptions({ session, selected, locked, sourceName, speake
       )}
       {step === 2 && (
         <div className="space-y-2">
-          <p className="break-all text-xs text-emerald-600 dark:text-emerald-400">
-            ✓ {captions?.name}
-          </p>
-          <h3 className="text-sm font-medium">{t('dub.flow_srt_language')}</h3>
-          {option(
-            'srtLanguage',
-            false,
-            selected.srtLanguageChosen === true && !subtitlesInTarget,
-            t('dub.flow_srt_original', { language: sourceName }),
-            t('dub.srt_source_hint'),
-            () => setDubInputSelection({ subtitlesInTarget: false, srtLanguageChosen: true }),
-          )}
-          {option(
-            'srtLanguage',
-            true,
-            selected.srtLanguageChosen === true && subtitlesInTarget === true,
-            t('dub.flow_srt_target', { language: session.target }),
-            t('dub.srt_target_hint', { language: session.target }),
-            () =>
-              setDubInputSelection({
-                translatedCaptions: undefined,
-                subtitlesInTarget: true,
-                srtLanguageChosen: true,
-              }),
-          )}
-          {(media || (session.jobId && !session.subtitleOnly)) && selected.srtLanguageChosen && !subtitlesInTarget && (
-            <div className="space-y-1">
-              <label className="block text-xs font-medium">
-                {t('dub.flow_srt_target', { language: session.target })}
-                <input
-                  type="file"
-                  accept=".srt,application/x-subrip"
-                  disabled={locked}
-                  className="mt-1 block w-full text-xs"
-                  onChange={(event) => {
-                    const file = event.target.files?.[0];
-                    if (file) setDubInputSelection({ translatedCaptions: file });
-                    event.target.value = '';
-                  }}
-                />
-              </label>
-              {selected.translatedCaptions && (
-                <div className="flex items-center gap-2 text-xs">
-                  <span className="break-all">{selected.translatedCaptions.name}</span>
-                  <Button
-                    size="xs"
-                    variant="ghost"
-                    disabled={locked}
-                    onClick={() => setDubInputSelection({ translatedCaptions: undefined })}
-                  >
-                    {t('common.clear')}
-                  </Button>
-                </div>
+          {subtitleFields}
+          {captions && !selected.srtLanguageChosen && (
+            <>
+              <p className="break-all text-xs text-emerald-600 dark:text-emerald-400">
+                ✓ {captions.name}
+              </p>
+              <h3 className="text-sm font-medium">{t('dub.flow_srt_language')}</h3>
+              {option(
+                'srtLanguage',
+                false,
+                false,
+                t('dub.flow_srt_original', { language: sourceName }),
+                t('dub.srt_source_hint'),
+                () => setDubInputSelection({ subtitlesInTarget: false, srtLanguageChosen: true }),
               )}
-            </div>
+              {option(
+                'srtLanguage',
+                true,
+                false,
+                t('dub.flow_srt_target', { language: session.target }),
+                t('dub.srt_target_hint', { language: session.target }),
+                () => setDubInputSelection({ subtitlesInTarget: true, srtLanguageChosen: true }),
+              )}
+            </>
           )}
         </div>
       )}

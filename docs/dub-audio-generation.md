@@ -33,3 +33,23 @@ of failing. Left off, an overlong take keeps the blocking timing error, and
 Concise reports it as soon as that take is rendered rather than at the end of
 a long job. Per-language speech manifests drive preview,
 QC and clip export while subtitle exports retain the separate captions.
+
+### Clone from each source slice
+
+In Dubbing, open the timing controls and choose **Voice match → Source slice**
+to clone each spoken cue from its own prepared source clip. This requires a
+cloning-capable engine and a clean 3–15-second source window for each spoken
+cue. Editing the cue range cuts that range afresh from the project's original
+audio (isolated vocals when available). Only timestamped source words in a
+recut window supply its reference transcript; otherwise the cloning engine
+can transcribe the reference as needed. Target-language subtitles are not
+used as the reference transcript. Source slice uses no pooled speaker
+reference, saved voice, or default preset. The
+mode does not change voice assignments; select **Per line** or **Consistent**
+to return to them. Narration blocks continue to use **Consistent**.
+
+If a clip is missing or unusable, Generation and individual auditions report
+the cue instead of silently substituting another voice. Re-prepare the source,
+edit the source cue or use a different mode. API clients can set
+`voice_match: "source_slice"` on generation/planning requests and supply
+`segment_id` plus the same mode and the cue start/end for a segment audition.

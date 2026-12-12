@@ -56,7 +56,7 @@ struct TranscriptsView: View {
                 }
             }
         }
-        .navigationTitle(model.t("transcriptions.title")).navigationBarTitleDisplayMode(.inline)
+        .pageTitle(model.t("transcriptions.title")).navigationBarTitleDisplayMode(.inline)
         .task { await model.phone.refresh(); await refresh() }
         .task(id: jobChanges) { await refresh() }
         .refreshable { await refresh() }
@@ -119,7 +119,7 @@ private struct TranscriptEditor: View {
                 DisclosureGroup(model.t("transcriptions.original_transcript")) { Text(record.originalText).textSelection(.enabled) }
                 Button(model.t("transcriptions.original_transcript")) { text = record.originalText }.studioButton(.tertiary)
                 Button(model.t("common.save")) { Task { await model.performPhone { try await model.phone.transcriptStore?.edit(record.id,text: text == record.originalText ? nil : text); await changed(); dismiss() } } }.studioButton(.primary).disabled(text.utf16.count > 1_000_000)
-            }.navigationTitle(model.t("clone.edit"))
+            }.pageTitle(model.t("clone.edit"))
                 .toolbar { Button(model.t("common.cancel")) { dismiss() } }
         }.onAppear { text = record.text }
     }
