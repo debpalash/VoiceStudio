@@ -46,7 +46,7 @@ def main() -> None:
         try:
             installed[name] = importlib.metadata.version(name)
         except importlib.metadata.PackageNotFoundError:
-            pass
+            continue  # Not in this runtime, so there is nothing to swap.
     tag = f"cp{sys.version_info.major}{sys.version_info.minor}"
     print("\n".join(requirements(lock, installed, tag)))
 

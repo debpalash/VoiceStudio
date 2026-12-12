@@ -79,6 +79,8 @@ jobs:
           [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-beta\.[0-9]+)?$ ]] || { echo "::error::Invalid release tag $RELEASE_TAG"; exit 1; }
           git fetch --no-tags --depth=1 origin "refs/tags/$RELEASE_TAG:refs/tags/$RELEASE_TAG"
           git checkout --detach "refs/tags/$RELEASE_TAG"
+          # Older tags still bundle Tcl/Tk and Accelerate-linked SciPy, which App Review rejects (#4812).
+          [[ -f scripts/mas_openblas_wheels.py ]] || { echo "::error::$RELEASE_TAG predates the App Review private-symbol fix; build a later tag or main"; exit 1; }
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '22'

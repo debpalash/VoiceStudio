@@ -42,7 +42,15 @@ def test_missing_openblas_wheel_fails_instead_of_keeping_accelerate():
 
 def test_mas_workflow_installs_the_openblas_wheels_before_staging():
     workflow = (ROOT / ".github/workflows/mac-app-store.yml").read_text(encoding="utf-8")
-    swap = workflow.index("scripts/mas_openblas_wheels.py")
+    sync = workflow.index("uv sync --frozen")
+    swap = workflow.index("scripts/mas_openblas_wheels.py --lock", sync)
     install = workflow.index("uv pip install --no-config", swap)
     assert "--require-hashes" in workflow[install:workflow.index("\n", install)]
-    assert workflow.index("uv sync --frozen") < swap < install < workflow.index("scripts/stage_mas_python.py")
+    assert sync < swap < install < workflow.index("scripts/stage_mas_python.py")
+
+
+def test_release_tag_builds_refuse_tags_without_the_fix():
+    workflow = (ROOT / ".github/workflows/mac-app-store.yml").read_text(encoding="utf-8")
+    checkout = workflow.index('git checkout --detach "refs/tags/$RELEASE_TAG"', workflow.index("scripts/stage_mas_python.py") - 4000)
+    guard = workflow.index("[[ -f scripts/mas_openblas_wheels.py ]] ||", checkout)
+    assert guard < workflow.index("uv sync --frozen", checkout)

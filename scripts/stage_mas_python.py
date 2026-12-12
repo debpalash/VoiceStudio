@@ -90,7 +90,7 @@ def packages_inventory(packages: Path, runtime: Path) -> list[dict]:
 
 
 def nm_undefined(path: Path) -> set[str]:
-    result = subprocess.run(["nm", "-u", "-j", str(path)], check=True, capture_output=True, text=True)
+    result = subprocess.run(["nm", "-u", "-j", "-arch", "all", str(path)], check=True, capture_output=True, text=True)
     return {line.strip() for line in result.stdout.splitlines() if line.strip()}
 
 
