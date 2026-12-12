@@ -737,8 +737,10 @@ class _SourceSliceInputs:
 
     async def run_guarded(self, fn, *, what: str, timeout: float):
         release = self._retain()
+        started = threading.Event()
 
         def run():
+            started.set()
             try:
                 return fn()
             finally:
@@ -754,7 +756,10 @@ class _SourceSliceInputs:
             raise
         except BaseException:
             # Includes a submission failure before either callback can run.
-            release()
+            # A started run releases in its own finally: releasing here would
+            # delete the slices under a worker that is still reading them.
+            if not started.is_set():
+                release()
             raise
 
 
