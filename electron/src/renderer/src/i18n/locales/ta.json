@@ -2516,6 +2516,7 @@
     "unit_seconds": "வினாடிகள்"
   },
   "voice_profile": {
+    "copy_id": "குரல் ஐடியை நகலெடு",
     "persona_export": "ஏற்றுமதி செய்",
     "persona_exporting": "குரல் சுயவிவரம் உருவாக்கப்படுகிறது…",
     "persona_exported": "குரல் சுயவிவரம் ஏற்றுமதி செய்யப்பட்டது",

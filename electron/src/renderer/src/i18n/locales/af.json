@@ -2516,6 +2516,7 @@
     "unit_seconds": "s"
   },
   "voice_profile": {
+    "copy_id": "Kopieer stem-ID",
     "persona_export": "Voer uit Persoon",
     "persona_exporting": "Bou persoon…",
     "persona_exported": "Persoon uitgevoer",

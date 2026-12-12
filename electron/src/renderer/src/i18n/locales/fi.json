@@ -2516,6 +2516,7 @@
     "unit_seconds": "s"
   },
   "voice_profile": {
+    "copy_id": "Kopioi äänen tunniste",
     "persona_export": "Vienti henkilö",
     "persona_exporting": "Rakentaa persoonallisuutta…",
     "persona_exported": "Persona viety",

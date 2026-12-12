@@ -2516,6 +2516,7 @@
     "unit_seconds": "δευτερόλεπτα"
   },
   "voice_profile": {
+    "copy_id": "Αντιγραφή αναγνωριστικού φωνής",
     "persona_export": "Εξαγωγή περσόνας",
     "persona_exporting": "Χτίζοντας ένα πρόσωπο…",
     "persona_exported": "Εξαγωγή πρόσωπο",

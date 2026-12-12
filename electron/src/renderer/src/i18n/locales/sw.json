@@ -2516,6 +2516,7 @@
     "unit_seconds": "s"
   },
   "voice_profile": {
+    "copy_id": "Nakili kitambulisho cha sauti",
     "persona_export": "Hamisha wasifu wa mhusika",
     "persona_exporting": "Ujenzi persona…",
     "persona_exported": "Persona kusafirishwa",

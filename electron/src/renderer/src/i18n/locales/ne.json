@@ -2516,6 +2516,7 @@
     "unit_seconds": "सेकेन्ड"
   },
   "voice_profile": {
+    "copy_id": "आवाजको आईडी प्रतिलिपि गर्नुहोस्",
     "persona_export": "आवाजको प्रोफाइल निर्यात गर्नुहोस्",
     "persona_exporting": "निर्माण व्यक्ति…",
     "persona_exported": "निर्यात गरिएको व्यक्ति",

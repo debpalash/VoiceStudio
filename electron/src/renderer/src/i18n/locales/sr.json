@@ -2533,6 +2533,7 @@
     "unit_seconds": "с"
   },
   "voice_profile": {
+    "copy_id": "Копирај ИД гласа",
     "persona_export": "Извези профил",
     "persona_exporting": "Изградња личности…",
     "persona_exported": "Извођење",

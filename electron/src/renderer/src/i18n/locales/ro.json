@@ -2533,6 +2533,7 @@
     "unit_seconds": "s"
   },
   "voice_profile": {
+    "copy_id": "Copiază ID-ul vocii",
     "persona_export": "Exportă persoană",
     "persona_exporting": "Construirea unei persoane…",
     "persona_exported": "Persona exportată",

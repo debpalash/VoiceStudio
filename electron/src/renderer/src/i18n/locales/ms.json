@@ -2516,6 +2516,7 @@
     "unit_seconds": "s"
   },
   "voice_profile": {
+    "copy_id": "Salin ID suara",
     "persona_export": "Eksport profil suara",
     "persona_exporting": "Membina persona…",
     "persona_exported": "Persona dieksport",

@@ -2516,6 +2516,7 @@
     "unit_seconds": "সেকেন্ড"
   },
   "voice_profile": {
+    "copy_id": "কণ্ঠের আইডি কপি করুন",
     "persona_export": "ব্যক্তি রপ্তানি করো",
     "persona_exporting": "ব্যক্তিত্ব গড়ে তোলা হচ্ছে…",
     "persona_exported": "ব্যক্তিত্ব রপ্তানি করা হয়েছে",

@@ -2533,6 +2533,7 @@
     "unit_seconds": "s"
   },
   "voice_profile": {
+    "copy_id": "Copia l’ID de la veu",
     "persona_export": "Exporta persona",
     "persona_exporting": "Construint persona…",
     "persona_exported": "Persona exportada",
