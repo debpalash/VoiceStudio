@@ -1043,7 +1043,16 @@
     "accuracy_good": "Gut",
     "accuracy_basic": "Einfach",
     "translator_option": "{{name}}: {{tier}}, etwa {{value}} % genau",
-    "accuracy_hint": "Typische Genauigkeit; Ergebnisse variieren je nach Sprache."
+    "accuracy_hint": "Typische Genauigkeit; Ergebnisse variieren je nach Sprache.",
+    "guide_skip_to_audio": "Zum Audio springen",
+    "guide_skip_to_audio_hint": "Jetzt mit der aktuellen Stimme jeder Zeile erzeugen. Stimmen lassen sich später noch ändern und Zeilen neu erzeugen.",
+    "srt_original_box": "Original-SRT",
+    "srt_original_hint": "Die Untertitel so, wie sie in der Aufnahme gesprochen werden, oder bereits in der Synchronsprache.",
+    "srt_translated_box": "Übersetzte SRT · {{language}} (optional)",
+    "srt_translated_hint": "Dieselben Untertitel, übersetzt in {{language}}. Ihre Zeilen werden zum Synchrontext, eine Übersetzung ist nicht nötig.",
+    "srt_choose_translated": "Übersetzte SRT wählen…",
+    "srt_change_file": "Datei ändern…",
+    "segment_timeline": "Segment-Zeitleiste"
   },
   "dub_workflow": {
     "transcribing_audio": "Audio transkribieren…",
@@ -2802,7 +2811,8 @@
     "fit_fits_cue": "passt",
     "fit_tight_cue": "knapp",
     "fit_over_cue": "zu lang",
-    "span": "{{seconds}} s"
+    "span": "{{seconds}} s",
+    "timeline": "Segment-Zeitleiste"
   },
   "sharing": {
     "title": "Teilen und Fernzugriff",

@@ -1298,7 +1298,16 @@
     "accuracy_good": "Good",
     "accuracy_basic": "Basic",
     "translator_option": "{{name}}: {{tier}}, about {{value}}% accurate",
-    "accuracy_hint": "Typical accuracy; results vary by language."
+    "accuracy_hint": "Typical accuracy; results vary by language.",
+    "guide_skip_to_audio": "Skip to audio",
+    "guide_skip_to_audio_hint": "Generate now with each line's current voice. You can still change voices and regenerate lines later.",
+    "srt_original_box": "Original SRT",
+    "srt_original_hint": "The subtitles as spoken in the recording, or already in the dub language.",
+    "srt_translated_box": "Translated SRT · {{language}} (optional)",
+    "srt_translated_hint": "The same cues translated into {{language}}. Its lines become the dub text, so no translation is needed.",
+    "srt_choose_translated": "Choose translated SRT…",
+    "srt_change_file": "Change file…",
+    "segment_timeline": "Segment timeline"
   },
   "dub_workflow": {
     "transcribing_audio": "Transcribing audio…",
@@ -2890,7 +2899,8 @@
     "fit_fits_cue": "fits",
     "fit_tight_cue": "tight fit",
     "fit_over_cue": "overflows",
-    "span": "{{seconds}}s"
+    "span": "{{seconds}}s",
+    "timeline": "Segment timeline"
   },
   "sharing": {
     "title": "Sharing & Remote Access",

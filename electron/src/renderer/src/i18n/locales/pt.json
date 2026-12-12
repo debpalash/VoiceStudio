@@ -1045,7 +1045,16 @@
     "accuracy_good": "Boa",
     "accuracy_basic": "Básica",
     "translator_option": "{{name}}: {{tier}}, precisão de cerca de {{value}}%",
-    "accuracy_hint": "Precisão típica; os resultados variam conforme o idioma."
+    "accuracy_hint": "Precisão típica; os resultados variam conforme o idioma.",
+    "guide_skip_to_audio": "Pular para o áudio",
+    "guide_skip_to_audio_hint": "Gerar agora com a voz atual de cada linha. Ainda é possível trocar as vozes e regenerar linhas depois.",
+    "srt_original_box": "SRT original",
+    "srt_original_hint": "As legendas como são faladas na gravação, ou já no idioma da dublagem.",
+    "srt_translated_box": "SRT traduzido · {{language}} (opcional)",
+    "srt_translated_hint": "As mesmas legendas traduzidas para {{language}}. As linhas dele viram o texto da dublagem, sem precisar traduzir.",
+    "srt_choose_translated": "Escolher SRT traduzido…",
+    "srt_change_file": "Trocar arquivo…",
+    "segment_timeline": "Linha do tempo dos segmentos"
   },
   "dub_workflow": {
     "transcribing_audio": "Transcribing audio…",
@@ -2804,7 +2813,8 @@
     "fit_fits_cue": "cabe",
     "fit_tight_cue": "justa",
     "fit_over_cue": "excede",
-    "span": "{{seconds}} s"
+    "span": "{{seconds}} s",
+    "timeline": "Linha do tempo de segmentos"
   },
   "sharing": {
     "title": "Compartilhamento e acesso remoto",

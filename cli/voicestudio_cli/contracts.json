@@ -677,7 +677,8 @@
     "body_required": true,
     "encoding": "multipart/form-data",
     "fields": [
-      "file"
+      "file",
+      "subtitles_in_target"
     ],
     "query": [],
     "required": [

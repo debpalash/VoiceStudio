@@ -1043,7 +1043,16 @@
     "accuracy_good": "Bra",
     "accuracy_basic": "Grundläggande",
     "translator_option": "{{name}}: {{tier}}, cirka {{value}} % träffsäker",
-    "accuracy_hint": "Typisk träffsäkerhet; resultaten varierar mellan språk."
+    "accuracy_hint": "Typisk träffsäkerhet; resultaten varierar mellan språk.",
+    "guide_skip_to_audio": "Hoppa till ljud",
+    "guide_skip_to_audio_hint": "Generera nu med varje rads nuvarande röst. Du kan fortfarande byta röster och generera om rader senare.",
+    "srt_original_box": "Original-SRT",
+    "srt_original_hint": "Undertexterna som de talas i inspelningen, eller redan på dubbningsspråket.",
+    "srt_translated_box": "Översatt SRT · {{language}} (valfritt)",
+    "srt_translated_hint": "Samma undertexter översatta till {{language}}. Dess rader blir dubbningstexten, så ingen översättning behövs.",
+    "srt_choose_translated": "Välj översatt SRT…",
+    "srt_change_file": "Byt fil…",
+    "segment_timeline": "Segmenttidslinje"
   },
   "dub_workflow": {
     "transcribing_audio": "Transkriberar ljud...",
@@ -2802,7 +2811,8 @@
     "fit_fits_cue": "passar",
     "fit_tight_cue": "snäv",
     "fit_over_cue": "för lång",
-    "span": "{{seconds}} s"
+    "span": "{{seconds}} s",
+    "timeline": "Segmenttidslinje"
   },
   "sharing": {
     "title": "Delning och fjärråtkomst",

@@ -1043,7 +1043,16 @@
     "accuracy_good": "ดี",
     "accuracy_basic": "พื้นฐาน",
     "translator_option": "{{name}}: {{tier}} แม่นยำประมาณ {{value}}%",
-    "accuracy_hint": "ความแม่นยำโดยทั่วไป ผลลัพธ์ต่างกันไปตามภาษา"
+    "accuracy_hint": "ความแม่นยำโดยทั่วไป ผลลัพธ์ต่างกันไปตามภาษา",
+    "guide_skip_to_audio": "ข้ามไปที่เสียง",
+    "guide_skip_to_audio_hint": "สร้างตอนนี้ด้วยเสียงปัจจุบันของแต่ละบรรทัด คุณยังเปลี่ยนเสียงและสร้างบรรทัดใหม่ได้ภายหลัง",
+    "srt_original_box": "SRT ต้นฉบับ",
+    "srt_original_hint": "คำบรรยายตามที่พูดในบันทึก หรือเป็นภาษาพากย์อยู่แล้ว",
+    "srt_translated_box": "SRT ที่แปลแล้ว · {{language}} (ไม่บังคับ)",
+    "srt_translated_hint": "คำบรรยายชุดเดียวกันที่แปลเป็น{{language}} บรรทัดของไฟล์จะเป็นข้อความพากย์ จึงไม่ต้องแปล",
+    "srt_choose_translated": "เลือก SRT ที่แปลแล้ว…",
+    "srt_change_file": "เปลี่ยนไฟล์…",
+    "segment_timeline": "ไทม์ไลน์ส่วน"
   },
   "dub_workflow": {
     "transcribing_audio": "กำลังถอดเสียง...",
@@ -2802,7 +2811,8 @@
     "fit_fits_cue": "พอดี",
     "fit_tight_cue": "แน่น",
     "fit_over_cue": "เกิน",
-    "span": "{{seconds}} วินาที"
+    "span": "{{seconds}} วินาที",
+    "timeline": "ไทม์ไลน์ของเซกเมนต์"
   },
   "sharing": {
     "title": "การแชร์และการเข้าถึงระยะไกล",

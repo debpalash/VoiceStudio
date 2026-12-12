@@ -100,9 +100,10 @@ its translation), and MP4 with burned-in subtitles keeps the original audio.
 
 ## Fixing robotic or flat output
 
-- Clone references need a few seconds of clean speech. A character who only
-  speaks in very short lines may fall back to the default voice; assign them
-  a saved voice on the casting board.
+- Clone references need a few seconds of clean speech. A short line borrows
+  its speaker's best clip from the original audio; a character with no line
+  long enough for a clip falls back to the default voice, so assign them a
+  saved voice on the casting board.
 - For emotion and style, see [Expressive speech](../expressive-speech.md).
   In the dubbing editor each line's options also have a **Direction** field
   (for example "whispered" or "excited"), and **Mirror source delivery** in

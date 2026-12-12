@@ -221,7 +221,8 @@ def test_imported_subtitles_clear_stale_asr_unknown_marker(monkeypatch, kind, ex
     }
     monkeypatch.setattr(dc, '_get_job', lambda _: job)
     monkeypatch.setattr(dt, '_get_job', lambda _: job)
-    monkeypatch.setattr(dc, '_save_job', lambda *args: None)
+    monkeypatch.setitem(dc._dub_jobs, 'job', job)
+    monkeypatch.setattr(dc, '_save_job', lambda *args, **kwargs: None)
     if kind == 'srt':
         upload = UploadFile(filename='source.srt', file=io.BytesIO(b'1\n00:00:00,000 --> 00:00:02,000\nGoedemorgen\n'))
         asyncio.run(dc.dub_import_srt('job', upload))

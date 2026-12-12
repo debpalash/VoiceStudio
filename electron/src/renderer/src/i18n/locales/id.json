@@ -1043,7 +1043,16 @@
     "accuracy_good": "Baik",
     "accuracy_basic": "Dasar",
     "translator_option": "{{name}}: {{tier}}, akurasi sekitar {{value}}%",
-    "accuracy_hint": "Akurasi umum; hasil berbeda menurut bahasa."
+    "accuracy_hint": "Akurasi umum; hasil berbeda menurut bahasa.",
+    "guide_skip_to_audio": "Lewati ke audio",
+    "guide_skip_to_audio_hint": "Buat sekarang dengan suara tiap baris saat ini. Suara masih bisa diganti dan baris dibuat ulang nanti.",
+    "srt_original_box": "SRT asli",
+    "srt_original_hint": "Subtitel seperti yang diucapkan dalam rekaman, atau sudah dalam bahasa sulih suara.",
+    "srt_translated_box": "SRT terjemahan · {{language}} (opsional)",
+    "srt_translated_hint": "Subtitel yang sama diterjemahkan ke {{language}}. Barisnya menjadi teks sulih suara, jadi tidak perlu diterjemahkan.",
+    "srt_choose_translated": "Pilih SRT terjemahan…",
+    "srt_change_file": "Ganti file…",
+    "segment_timeline": "Linimasa segmen"
   },
   "dub_workflow": {
     "transcribing_audio": "Mentranskripsikan audio…",
@@ -2802,7 +2811,8 @@
     "fit_fits_cue": "pas",
     "fit_tight_cue": "ketat",
     "fit_over_cue": "kelebihan",
-    "span": "{{seconds}} dtk"
+    "span": "{{seconds}} dtk",
+    "timeline": "Lini masa segmen"
   },
   "sharing": {
     "title": "Berbagi & Akses Jarak Jauh",

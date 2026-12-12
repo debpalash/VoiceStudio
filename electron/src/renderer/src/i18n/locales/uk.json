@@ -1059,7 +1059,16 @@
     "accuracy_good": "Добра",
     "accuracy_basic": "Базова",
     "translator_option": "{{name}}: {{tier}}, точність близько {{value}}%",
-    "accuracy_hint": "Типова точність; результат залежить від мови."
+    "accuracy_hint": "Типова точність; результат залежить від мови.",
+    "guide_skip_to_audio": "Перейти до аудіо",
+    "guide_skip_to_audio_hint": "Створити зараз із поточним голосом кожного рядка. Голоси можна змінити й перегенерувати рядки пізніше.",
+    "srt_original_box": "Оригінальний SRT",
+    "srt_original_hint": "Субтитри так, як вони звучать у записі, або вже мовою дубляжу.",
+    "srt_translated_box": "Перекладений SRT · {{language}} (необов’язково)",
+    "srt_translated_hint": "Ті самі субтитри, перекладені на {{language}}. Його рядки стають текстом дубляжу, переклад не потрібен.",
+    "srt_choose_translated": "Вибрати перекладений SRT…",
+    "srt_change_file": "Змінити файл…",
+    "segment_timeline": "Шкала сегментів"
   },
   "dub_workflow": {
     "transcribing_audio": "Транскрибування аудіо…",
@@ -2830,7 +2839,8 @@
     "fit_fits_cue": "вміщується",
     "fit_tight_cue": "впритул",
     "fit_over_cue": "не вміщується",
-    "span": "{{seconds}} с"
+    "span": "{{seconds}} с",
+    "timeline": "Шкала сегментів"
   },
   "sharing": {
     "title": "Спільне використання та віддалений доступ",

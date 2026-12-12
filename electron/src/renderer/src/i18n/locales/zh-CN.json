@@ -1057,7 +1057,16 @@
     "accuracy_good": "良好",
     "accuracy_basic": "基础",
     "translator_option": "{{name}}：{{tier}}，准确率约 {{value}}%",
-    "accuracy_hint": "典型准确率；结果因语言而异。"
+    "accuracy_hint": "典型准确率；结果因语言而异。",
+    "guide_skip_to_audio": "跳到音频",
+    "guide_skip_to_audio_hint": "立即用每行当前的声音生成。之后仍可更换声音并重新生成各行。",
+    "srt_original_box": "原始 SRT",
+    "srt_original_hint": "录音中所说内容的字幕，或已是配音语言的字幕。",
+    "srt_translated_box": "翻译后的 SRT · {{language}}（可选）",
+    "srt_translated_hint": "相同字幕的{{language}}译本。其中各行将作为配音文本，无需翻译。",
+    "srt_choose_translated": "选择翻译后的 SRT…",
+    "srt_change_file": "更换文件…",
+    "segment_timeline": "片段时间线"
   },
   "dub_workflow": {
     "transcribing_audio": "正在转录音频...",
@@ -2798,7 +2807,8 @@
     "fit_fits_cue": "合适",
     "fit_tight_cue": "紧凑",
     "fit_over_cue": "超出",
-    "span": "{{seconds}} 秒"
+    "span": "{{seconds}} 秒",
+    "timeline": "片段时间轴"
   },
   "sharing": {
     "title": "共享和远程访问",

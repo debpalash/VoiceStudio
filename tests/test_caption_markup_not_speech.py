@@ -231,7 +231,7 @@ def test_reimported_caption_file_exports_its_own_markup(monkeypatch):
     prior = parse_srt("1\n00:00:01,000 --> 00:00:02,000\n{\\an8}<i>Hello</i>\n").segments
     job = {"duration": 10.0, "filename": "clip.mp4", "video_path": "/nonexistent/clip.mp4",
            "segments": [{**prior[0], "profile_id": "auto:speaker_1"}]}
-    monkeypatch.setattr(dub_core, "_save_job", lambda *_args: None)
+    monkeypatch.setattr(dub_core, "_save_job", lambda *_args, **kwargs: None)
     _dub_jobs[job_id] = job
     try:
         for body, srt_line, vtt_line in (
