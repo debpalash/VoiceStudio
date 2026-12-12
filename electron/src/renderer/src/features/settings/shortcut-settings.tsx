@@ -5,7 +5,7 @@ import { useTranslation } from 'react-i18next';
 import { KeyboardIcon, ArrowRightIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
-import { apiJson } from '@/lib/api/client';
+import { ApiError, apiJson } from '@/lib/api/client';
 import {
   dictationPreferencesKey,
   nativeShortcutKey,
@@ -37,6 +37,10 @@ export function ShortcutSettings() {
   const [hintSaveFailed, setHintSaveFailed] = useState(false);
   const storedHint = prefs.data?.prompt ?? '';
   const hint = hintDraft ?? storedHint;
+  const [vocabDraft, setVocabDraft] = useState<string | null>(null);
+  const [vocabError, setVocabError] = useState<false | 'invalid' | 'failed'>(false);
+  const storedVocab = prefs.data?.asr_vocabulary ?? '';
+  const vocab = vocabDraft ?? storedVocab;
   useEffect(() => api?.onShortcutPressed?.(setVerifiedShortcut), [api]);
   useEffect(() => {
     if (!recording) return;
@@ -123,6 +127,27 @@ export function ShortcutSettings() {
     }
     setBusy(false);
   };
+  const storeVocabulary = async () => {
+    setBusy(true);
+    setVocabError(false);
+    try {
+      await apiJson('/dictation/prefs', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ asr_vocabulary: vocab }),
+      });
+      // Show the saved list even if the follow-up refetch fails.
+      client.setQueryData(dictationPreferencesKey, (old: object | undefined) =>
+        old ? { ...old, asr_vocabulary: vocab.trim() } : old,
+      );
+      setVocabDraft(null);
+      void client.invalidateQueries({ queryKey: dictationPreferencesKey });
+    } catch (error) {
+      setVocabError(error instanceof ApiError && error.status === 400 ? 'invalid' : 'failed');
+    } finally {
+      setBusy(false);
+    }
+  };
   return (
     <>
       <DictationDemo />
@@ -180,6 +205,39 @@ export function ShortcutSettings() {
             </span>
           )}
         </SettingsRow>
+        {typeof prefs.data?.asr_vocabulary === 'string' && (
+          <SettingsRow
+            id="asr-vocabulary"
+            title={t('voicePanel.vocabulary_label')}
+            descriptionOnDemand
+            description={t('voicePanel.vocabulary_sub')}
+          >
+            <Textarea
+              aria-labelledby="asr-vocabulary"
+              maxLength={4096}
+              className="min-h-20 w-full @2xl:w-96"
+              value={vocab}
+              disabled={busy || !prefs.data}
+              onChange={(event) =>
+                setVocabDraft(event.target.value === storedVocab ? null : event.target.value)
+              }
+            />
+            {vocab.trim() !== storedVocab && (
+              <Button
+                size="sm"
+                disabled={busy || !prefs.data}
+                onClick={() => void storeVocabulary()}
+              >
+                {t('common.save')}
+              </Button>
+            )}
+            {vocabError && (
+              <span role="alert" className="text-xs text-destructive">
+                {t(vocabError === 'invalid' ? 'voicePanel.vocabulary_invalid' : 'common.error')}
+              </span>
+            )}
+          </SettingsRow>
+        )}
         {api && (
           <>
             {/* The shortcut, its check and the buttons that change it share one row. */}

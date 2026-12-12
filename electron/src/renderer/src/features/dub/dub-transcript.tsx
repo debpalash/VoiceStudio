@@ -280,26 +280,6 @@ export function DubTranscript({
                 selectedId={selectedSegmentId}
                 onSelect={selectTranscriptSegment}
               />
-              <div
-                role="group"
-                aria-label={t('dub.transcript')}
-                data-slot="dub-transcript-view"
-                className="flex shrink-0 items-center rounded-md bg-muted/40 p-0.5"
-              >
-                {(['list', 'timeline'] as const).map((mode) => (
-                  <Button
-                    key={mode}
-                    size="icon-xs"
-                    variant={view === mode ? 'secondary' : 'ghost'}
-                    aria-pressed={view === mode}
-                    aria-label={t(`segmentEditing.view_${mode}`)}
-                    title={t(`segmentEditing.view_${mode}`)}
-                    onClick={() => showView(mode)}
-                  >
-                    {mode === 'list' ? <ListIcon /> : <RowsIcon />}
-                  </Button>
-                ))}
-              </div>
             </>
           }
           findToggle={
@@ -309,6 +289,29 @@ export function DubTranscript({
             />
           }
         />
+      )}
+      {session.segments.length > 0 && (
+        <div
+          role="group"
+          aria-label={t('dub.transcript')}
+          data-slot="dub-transcript-view"
+          className="flex shrink-0 flex-wrap items-center gap-1 border-b border-border/50 bg-muted/15 px-3 py-1"
+        >
+          {(['list', 'timeline'] as const).map((mode) => (
+            <Button
+              key={mode}
+              size="xs"
+              variant={view === mode ? 'secondary' : 'ghost'}
+              aria-pressed={view === mode}
+              aria-label={t(`segmentEditing.view_${mode}`)}
+              title={t(`segmentEditing.view_${mode}`)}
+              onClick={() => showView(mode)}
+            >
+              {mode === 'list' ? <ListIcon aria-hidden="true" /> : <RowsIcon aria-hidden="true" />}
+              {t(`segmentEditing.view_${mode}`)}
+            </Button>
+          ))}
+        </div>
       )}
       {session.segments.length > 0 && (findOpen || find.bar.query) && (
         <div

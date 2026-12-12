@@ -406,7 +406,7 @@ jobs:
       - name: Store compliance gate
         if: steps.pass.outputs.hit != 'true'
         run: |
-          node --test scripts/validate_store_foundation.test.mjs scripts/create_store_artifact_manifest.test.mjs
+          node --test scripts/validate_store_foundation.test.mjs scripts/create_store_artifact_manifest.test.mjs electron/tests/baked-update-feed.test.mjs
           for target in direct microsoft-store snap-store mac-app-store; do
             node scripts/validate_store_foundation.mjs --distribution="$target"
           done

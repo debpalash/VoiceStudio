@@ -247,6 +247,8 @@ def extract_segment_refs(
             "ref_audio": ref_path,
             "ref_text": ref_text,
             "duration": float(clip.size) / float(sr),
+            "source_start": start,
+            "source_end": end,
         }
     if out:
         logger.info("segment_refs: wrote %d per-segment reference(s)", len(out))

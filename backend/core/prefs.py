@@ -17,6 +17,7 @@ import logging
 import os
 import tempfile
 import threading
+from collections.abc import Callable
 from typing import Any, Optional
 
 from core.config import DATA_DIR
@@ -167,18 +168,26 @@ _EXTERNALLY_PROVIDED: frozenset[str] = frozenset()
 UNRESTORED_ENV_KEYS = frozenset({"OMNIVOICE_PORT", "OMNIVOICE_UI_PORT"})
 
 
-def restore_env(data: dict) -> None:
+# Never restore legacy translation credentials through the ordinary prefs path.
+SECRET_ENV_KEYS = frozenset({"DEEPL_API_KEY", "MICROSOFT_API_KEY", "GOOGLE_TRANSLATE_API_KEY", "TRANSLATE_API_KEY"})
+
+
+def restore_env(
+    data: dict,
+    *,
+    read_secret: Callable[[str], str | None] | None = None,
+    write_secret: Callable[[str, str], None] | None = None,
+) -> None:
     """Restore ``env.*`` prefs into ``os.environ`` (startup only).
 
     Called once from main.py's ``env_prefs`` step, before any user code reads
     ``os.environ``. Snapshots which keys were already externally provided —
-    see :func:`is_env_shadowed` — then applies every saved ``env.*`` pref via
-    ``setdefault`` (never overriding an explicitly-set env var).
+    see :func:`is_env_shadowed` — then restores ordinary preferences via
+    ``setdefault`` (never overriding an explicitly-set env var). Encrypted
+    preferences and legacy migration require the callbacks supplied by startup.
     """
     global _EXTERNALLY_PROVIDED
     _EXTERNALLY_PROVIDED = frozenset(os.environ.keys())
-    from services.translation_apis import SECRET_ENV_KEYS
-    from services import settings_store
     # Ordinary settings must restore even if the encrypted store is unavailable.
     for k, v in data.items():
         if not k.startswith("env.") or not v or k[len("env."):] in SECRET_ENV_KEYS:
@@ -186,13 +195,15 @@ def restore_env(data: dict) -> None:
         if k[len("env."):] in UNRESTORED_ENV_KEYS:
             continue
         os.environ.setdefault(k[len("env."):], str(v))
+    if read_secret is None or write_secret is None:
+        return
     for key in SECRET_ENV_KEYS:
         legacy = data.get("env." + key)
         saved = None
         try:
-            saved = settings_store.get_secret("translation_env." + key)
+            saved = read_secret("translation_env." + key)
             if legacy and not saved:
-                settings_store.set_secret("translation_env." + key, str(legacy))
+                write_secret("translation_env." + key, str(legacy))
                 saved = str(legacy)
             if saved:
                 os.environ.setdefault(key, saved)

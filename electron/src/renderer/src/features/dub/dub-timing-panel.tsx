@@ -3,6 +3,7 @@ import {
   ClapperboardIcon,
   GaugeIcon,
   ListIcon,
+  ScissorsIcon,
   SpeechIcon,
   StretchHorizontalIcon,
   TimerIcon,
@@ -27,9 +28,10 @@ const MODES: [Strategy, Icon][] = [
   ['smart_fit', WandSparklesIcon],
   ['stretch_video', StretchHorizontalIcon],
 ];
-const MATCHES: ['per_line' | 'consistent', Icon][] = [
+const MATCHES: [NonNullable<DubSession['voiceMatch']>, Icon][] = [
   ['per_line', ListIcon],
   ['consistent', UserCheckIcon],
+  ['source_slice', ScissorsIcon],
 ];
 const KNOBS = [
   { key: 'audio_rate_cap', label: 'dub.fit_max_speed', min: 1, max: 2, defaultValue: 1.5 },

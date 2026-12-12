@@ -116,7 +116,7 @@ def plan_incremental(req: IncrementalReq):
     for seg in req.segments:
         prepared = {**seg, "text": prepare_text(
             seg.get("text") or "", seg.get("target_lang") or req.language or req.lang,
-            profile_id=seg.get("profile_id"),
+            profile_id=None if req.voice_match == "source_slice" else seg.get("profile_id"),
         )}
         if uses_profile_steps(seg):
             prepared["num_step"] = profile_steps
