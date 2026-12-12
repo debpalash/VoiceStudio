@@ -250,7 +250,7 @@ export function RecordZone({
       <div className={cn('flex', compact ? 'justify-start' : 'justify-center py-2')}>
         {micButton}
       </div>
-      <RecordingInputs rec={rec} />
+      <RecordingInputs rec={rec} allowSystemAudio />
       {rec.isRecording ? (
         <div
           className="flex items-center gap-2 text-[length:var(--text-label)]"

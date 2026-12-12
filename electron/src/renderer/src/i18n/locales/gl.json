@@ -683,7 +683,17 @@
     "mic_not_found": "Non se atopou ningún micrófono.",
     "mic_busy": "O micrófono está a usar outra aplicación.",
     "mic_error": "Non se puido iniciar a gravación: {{message}}",
-    "recorder_unsupported": "Este sistema non pode codificar o audio do micrófono."
+    "recorder_unsupported": "Este sistema non pode codificar o audio do micrófono.",
+    "source": "Fonte de audio",
+    "source_microphone": "Micrófono",
+    "source_system": "Audio do sistema",
+    "system_audio_hint": "Grava o audio que se está a reproducir actualmente neste dispositivo.",
+    "system_audio_denied": "Denegouse ou cancelouse a captura de audio do sistema. Comproba os permisos de captura de pantalla ou audio e téntao de novo.",
+    "system_audio_unavailable": "Non se capturou ningunha pista de audio do sistema. Asegúrate de que compartir audio está activado e que hai contido en reprodución.",
+    "system_audio_unsupported": "A captura de audio do sistema non é compatible con este contorno.",
+    "system_audio_error": "Non se puido capturar o audio do sistema. Comproba os permisos de captura e téntao de novo, ou cambia ao micrófono.",
+    "system_audio_linux": "O audio do sistema non está dispoñible en Linux. Para gravalo, establece a fonte \"Monitor of …\" como entrada predeterminada do sistema (por exemplo, en PulseAudio Volume Control) e escolle Sistema predeterminado como dispositivo de entrada.",
+    "system_audio_macos_version": "O audio do sistema require macOS 14.2 ou posterior."
   },
   "tts_errors": {
     "profile_language_rejected": "Auto usa o idioma do perfil de voz ({{language}}), que este motor non admite. Cambia o idioma do perfil, escolle un idioma compatible ou cambia de motor.",

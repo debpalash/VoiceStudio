@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { buildAudioInputConstraints, pickableInputs, startInputLevelMonitor } from './recorder';
+import {
+  acquireSystemAudioStream,
+  buildAudioInputConstraints,
+  describeSystemAudioError,
+  loadSystemAudioSupport,
+  systemAudioUnavailableKey,
+  pickableInputs,
+  startInputLevelMonitor,
+} from './recorder';
 
 function stubAudioContext(overrides: Record<string, unknown> = {}) {
   const node = () => ({ connect: vi.fn(), disconnect: vi.fn() });
@@ -82,5 +90,116 @@ describe('buildAudioInputConstraints', () => {
       noiseSuppression: false,
       autoGainControl: false,
     });
+  });
+});
+
+describe('describeSystemAudioError', () => {
+  it('maps known errors and uses an actionable fallback for unmapped errors', () => {
+    expect(describeSystemAudioError({ name: 'NotAllowedError' })).toEqual({
+      key: 'recording.system_audio_denied',
+    });
+    expect(describeSystemAudioError({ name: 'NoAudioTrackError' })).toEqual({
+      key: 'recording.system_audio_unavailable',
+    });
+    expect(describeSystemAudioError({ name: 'NotSupportedError' })).toEqual({
+      key: 'recording.system_audio_unsupported',
+    });
+    expect(
+      describeSystemAudioError(
+        Object.assign(new Error('raw driver failure'), { name: 'NotReadableError' }),
+      ),
+    ).toEqual({
+      key: 'recording.system_audio_error',
+    });
+  });
+});
+
+describe('system audio capture (#4707)', () => {
+  function track(kind: 'audio' | 'video') {
+    return { kind, stop: vi.fn() };
+  }
+  function stream(tracks: ReturnType<typeof track>[]) {
+    const list = [...tracks];
+    return {
+      getTracks: () => [...list],
+      getAudioTracks: () => list.filter((t) => t.kind === 'audio'),
+      getVideoTracks: () => list.filter((t) => t.kind === 'video'),
+      removeTrack: (t: ReturnType<typeof track>) => list.splice(list.indexOf(t), 1),
+    } as unknown as MediaStream;
+  }
+  afterEach(() => {
+    delete (window as { voicestudio?: unknown }).voicestudio;
+    vi.unstubAllGlobals();
+  });
+
+  it('explains each unavailable platform', () => {
+    expect(systemAudioUnavailableKey('supported')).toBeNull();
+    expect(systemAudioUnavailableKey('linux')).toBe('recording.system_audio_linux');
+    expect(systemAudioUnavailableKey('macos_version')).toBe('recording.system_audio_macos_version');
+    expect(systemAudioUnavailableKey('unavailable')).toBe('recording.system_audio_unsupported');
+  });
+
+  it('asks the desktop shell, or falls back to the browser picker', async () => {
+    (window as { voicestudio?: unknown }).voicestudio = {
+      recording: { systemAudioSupport: async () => 'linux' },
+    };
+    expect(await loadSystemAudioSupport()).toBe('linux');
+    (window as { voicestudio?: unknown }).voicestudio = { recording: undefined };
+    expect(await loadSystemAudioSupport()).toBe('unavailable');
+    delete (window as { voicestudio?: unknown }).voicestudio;
+    vi.stubGlobal('navigator', { mediaDevices: { getDisplayMedia: vi.fn() } });
+    expect(await loadSystemAudioSupport()).toBe('supported');
+  });
+
+  it('arms the desktop shell, then keeps only raw sound', async () => {
+    const order: string[] = [];
+    (window as { voicestudio?: unknown }).voicestudio = {
+      recording: {
+        armSystemAudio: async () => {
+          order.push('arm');
+          return true;
+        },
+      },
+    };
+    const video = track('video');
+    const audio = track('audio');
+    const getDisplayMedia = vi.fn(async () => {
+      order.push('capture');
+      return stream([video, audio]);
+    });
+    vi.stubGlobal('navigator', { mediaDevices: { getDisplayMedia } });
+    const result = await acquireSystemAudioStream();
+    expect(order).toEqual(['arm', 'capture']);
+    expect(getDisplayMedia).toHaveBeenCalledWith({
+      video: true,
+      audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+    });
+    expect(video.stop).toHaveBeenCalledOnce();
+    expect(result.getTracks()).toEqual([audio]);
+  });
+
+  it('does not ask for display media when the shell refuses or the recorder left', async () => {
+    const getDisplayMedia = vi.fn();
+    vi.stubGlobal('navigator', { mediaDevices: { getDisplayMedia } });
+    (window as { voicestudio?: unknown }).voicestudio = {
+      recording: { armSystemAudio: async () => false },
+    };
+    await expect(acquireSystemAudioStream()).rejects.toMatchObject({ name: 'NotSupportedError' });
+    (window as { voicestudio?: unknown }).voicestudio = {
+      recording: { armSystemAudio: async () => true },
+    };
+    await expect(acquireSystemAudioStream(() => false)).rejects.toMatchObject({
+      name: 'AbortError',
+    });
+    expect(getDisplayMedia).not.toHaveBeenCalled();
+  });
+
+  it('rejects a share without audio and releases it', async () => {
+    const video = track('video');
+    vi.stubGlobal('navigator', {
+      mediaDevices: { getDisplayMedia: vi.fn(async () => stream([video])) },
+    });
+    await expect(acquireSystemAudioStream()).rejects.toMatchObject({ name: 'NoAudioTrackError' });
+    expect(video.stop).toHaveBeenCalled();
   });
 });

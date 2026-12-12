@@ -3180,7 +3180,17 @@
     "too_short": "Bản ghi âm quá ngắn",
     "loaded": "Đã tải bản ghi.",
     "limit_reached": "Đã dừng ghi ở giới hạn {{seconds}} giây cho giọng tham chiếu.",
-    "recorder_unsupported": "Hệ thống này không thể mã hóa âm thanh từ micrô."
+    "recorder_unsupported": "Hệ thống này không thể mã hóa âm thanh từ micrô.",
+    "source": "Nguồn âm thanh",
+    "source_microphone": "Micrô",
+    "source_system": "Âm thanh hệ thống",
+    "system_audio_hint": "Ghi lại âm thanh đang phát trên thiết bị này.",
+    "system_audio_denied": "Việc ghi âm thanh hệ thống đã bị từ chối hoặc hủy bỏ. Hãy kiểm tra quyền ghi màn hình hoặc âm thanh rồi thử lại.",
+    "system_audio_unavailable": "Không thu được rãnh âm thanh hệ thống nào. Hãy đảm bảo đã bật chia sẻ âm thanh và phương tiện đang phát.",
+    "system_audio_unsupported": "Môi trường này không hỗ trợ ghi âm thanh hệ thống.",
+    "system_audio_error": "Không thể ghi âm thanh hệ thống. Hãy kiểm tra quyền ghi và thử lại, hoặc chuyển sang micrô.",
+    "system_audio_linux": "Âm thanh hệ thống không khả dụng trên Linux. Để ghi lại, hãy đặt nguồn \"Monitor of …\" làm đầu vào mặc định của hệ thống (ví dụ trong PulseAudio Volume Control), rồi chọn Mặc định hệ thống làm thiết bị đầu vào.",
+    "system_audio_macos_version": "Âm thanh hệ thống cần macOS 14.2 trở lên."
   },
   "tts_errors": {
     "profile_language_rejected": "Tự động sử dụng ngôn ngữ của hồ sơ giọng nói ({{language}}), nhưng bộ máy này không hỗ trợ. Đổi ngôn ngữ hồ sơ, chọn ngôn ngữ được hỗ trợ hoặc đổi bộ máy.",

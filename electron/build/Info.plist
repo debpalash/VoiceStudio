@@ -13,6 +13,14 @@
     <string>__APP_PRODUCT_NAME__ needs microphone access for live dictation and voice recording. Audio is processed on your machine.</string>
 
     <!--
+        macOS 14.2+ asks with this string before Electron's CoreAudio Tap
+        records system audio (voice-clone references, #4707). Without it the
+        capture yields a silent stream and no error.
+    -->
+    <key>NSAudioCaptureUsageDescription</key>
+    <string>__APP_PRODUCT_NAME__ records system audio only when you choose System audio as a recording source. Audio is processed on your machine.</string>
+
+    <!--
         Same story for camera. We don't currently use it, but if a future
         feature ever calls getUserMedia({ video: true }) the system will
         need this string. Cheap to ship now; avoids a future TCC denial.

@@ -3180,7 +3180,17 @@
     "too_short": "録音が短すぎます",
     "loaded": "録音を読み込みました。",
     "limit_reached": "音声リファレンスの上限 {{seconds}} 秒で録音を停止しました。",
-    "recorder_unsupported": "このシステムではマイク音声をエンコードできません。"
+    "recorder_unsupported": "このシステムではマイク音声をエンコードできません。",
+    "source": "音声ソース",
+    "source_microphone": "マイク",
+    "source_system": "システム音声",
+    "system_audio_hint": "このデバイスで再生中のメディアやシステム音声を録音します。",
+    "system_audio_denied": "システム音声の録音が拒否されたか、キャンセルされました。画面または音声キャプチャの権限を確認して再試行してください。",
+    "system_audio_unavailable": "システム音声トラックを取得できませんでした。音声共有が有効でメディアが再生中か確認してください。",
+    "system_audio_unsupported": "この環境ではシステム音声の録音に対応していません。",
+    "system_audio_error": "システム音声をキャプチャできませんでした。キャプチャ権限を確認して再試行するか、マイクに切り替えてください。",
+    "system_audio_linux": "Linux ではシステム音声を利用できません。録音するには、「Monitor of …」ソースをシステムの既定の入力に設定し（例: PulseAudio Volume Control）、入力デバイスで「システム既定」を選んでください。",
+    "system_audio_macos_version": "システム音声には macOS 14.2 以降が必要です。"
   },
   "tts_errors": {
     "profile_language_rejected": "自動では音声プロファイルの言語（{{language}}）が使われますが、このエンジンは対応していません。プロファイルの言語を変更するか、対応言語または別のエンジンを選択してください。",

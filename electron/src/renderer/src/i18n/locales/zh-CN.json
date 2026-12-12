@@ -3176,7 +3176,17 @@
     "too_short": "录音太短",
     "loaded": "录音已载入。",
     "limit_reached": "录音已在语音参考的 {{seconds}} 秒上限处停止。",
-    "recorder_unsupported": "此系统无法编码麦克风音频。"
+    "recorder_unsupported": "此系统无法编码麦克风音频。",
+    "source": "音频来源",
+    "source_microphone": "麦克风",
+    "source_system": "系统音频",
+    "system_audio_hint": "录制当前设备正在播放的媒体或系统声音。",
+    "system_audio_denied": "系统音频录制被拒绝或已取消。请检查屏幕或音频捕获权限后重试。",
+    "system_audio_unavailable": "未捕获到系统音轨。请确认已启用音频共享且有媒体正在播放。",
+    "system_audio_unsupported": "当前环境不支持系统音频录制。",
+    "system_audio_error": "无法捕获系统音频。请检查捕获权限后重试，或切换为麦克风。",
+    "system_audio_linux": "Linux 上无法使用系统音频。如需录制，请将“Monitor of …”音源设为系统默认输入（例如在 PulseAudio Volume Control 中），然后在输入设备中选择“系统默认”。",
+    "system_audio_macos_version": "系统音频需要 macOS 14.2 或更高版本。"
   },
   "tts_errors": {
     "profile_language_rejected": "自动模式使用声音档案的语言（{{language}}），但此引擎不支持该语言。请修改档案语言、选择支持的语言或更换引擎。",

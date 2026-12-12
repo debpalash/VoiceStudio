@@ -3180,7 +3180,17 @@
     "limit_reached": "Kayıt, ses referansı için {{seconds}} saniyelik sınırda durduruldu.",
     "recorder_unsupported": "Bu sistem mikrofon sesini kodlayamıyor.",
     "channels_mono": "Mono",
-    "channels_stereo": "Stereo"
+    "channels_stereo": "Stereo",
+    "source": "Ses kaynağı",
+    "source_microphone": "Mikrofon",
+    "source_system": "Sistem sesi",
+    "system_audio_hint": "Bu cihazda şu anda çalan medya veya sistem sesini kaydeder.",
+    "system_audio_denied": "Sistem sesi yakalama reddedildi veya iptal edildi. Ekran veya ses yakalama izinlerini kontrol edip tekrar deneyin.",
+    "system_audio_unavailable": "Sistem ses parçası yakalanamadı. Ses paylaşımının etkin olduğundan ve medyanın çaldığından emin olun.",
+    "system_audio_unsupported": "Sistem sesi yakalama bu ortamda desteklenmiyor.",
+    "system_audio_error": "Sistem sesi yakalanamadı. Yakalama izinlerinizi kontrol edip tekrar deneyin veya mikrofona geçin.",
+    "system_audio_linux": "Sistem sesi Linux’ta kullanılamaz. Kaydetmek için \"Monitor of …\" kaynağını sistemin varsayılan girişi yapın (örneğin PulseAudio Volume Control’de), ardından giriş aygıtı olarak \"Sistem varsayılanı\" seçeneğini seçin.",
+    "system_audio_macos_version": "Sistem sesi için macOS 14.2 veya üstü gerekir."
   },
   "tts_errors": {
     "profile_language_rejected": "Otomatik, bu motorun desteklemediği ses profili dilini ({{language}}) kullanır. Profil dilini değiştirin, desteklenen bir dil seçin veya motoru değiştirin.",
