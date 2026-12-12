@@ -171,8 +171,26 @@ def submit(api: AppStoreConnect, *, bundle_id: str, platform: str, version: str,
     # 5. Attach the build and submit the version for review.
     api.request("PATCH", f"/appStoreVersions/{version_id}/relationships/build",
                 {"data": {"type": "builds", "id": build["id"]}})
-    open_submissions = api.request("GET", f"/reviewSubmissions?filter[app]={app_id}&filter[platform]={platform}"
-                                          "&filter[state]=READY_FOR_REVIEW&limit=1")["data"]
+    submissions = f"/reviewSubmissions?filter[app]={app_id}&filter[platform]={platform}"
+
+    def version_item(submission_id: str) -> dict | None:
+        items = api.request("GET", f"/reviewSubmissions/{submission_id}/items?include=appStoreVersion")["data"]
+        return next((item for item in items
+                     if (item.get("relationships", {}).get("appStoreVersion", {}).get("data") or {}).get("id")
+                     == version_id), None)
+
+    # A rejected submission keeps the version: Apple refuses to add it to any other
+    # submission, so resubmit that one with the item marked resolved.
+    for rejected in api.request("GET", f"{submissions}&filter[state]=UNRESOLVED_ISSUES&limit=10")["data"]:
+        item = version_item(rejected["id"])
+        if item:
+            api.request("PATCH", f"/reviewSubmissionItems/{item['id']}", {"data": {
+                "type": "reviewSubmissionItems", "id": item["id"], "attributes": {"resolved": True}}})
+            api.request("PATCH", f"/reviewSubmissions/{rejected['id']}", {"data": {"type": "reviewSubmissions",
+                        "id": rejected["id"], "attributes": {"submitted": True}}})
+            log(f"Resubmitted {platform} {version} (build {build_number}) to App Store review")
+            return rejected["id"]
+    open_submissions = api.request("GET", f"{submissions}&filter[state]=READY_FOR_REVIEW&limit=1")["data"]
     if open_submissions:
         submission_id = open_submissions[0]["id"]
     else:
@@ -180,9 +198,7 @@ def submit(api: AppStoreConnect, *, bundle_id: str, platform: str, version: str,
             "attributes": {"platform": platform},
             "relationships": {"app": {"data": {"type": "apps", "id": app_id}}}}})["data"]["id"]
     # A reused submission may already hold other items (an in-app event, a product page).
-    items = api.request("GET", f"/reviewSubmissions/{submission_id}/items?include=appStoreVersion")["data"]
-    if not any((item.get("relationships", {}).get("appStoreVersion", {}).get("data") or {}).get("id") == version_id
-               for item in items):
+    if version_item(submission_id) is None:
         api.request("POST", "/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems", "relationships": {
             "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": submission_id}},
             "appStoreVersion": {"data": {"type": "appStoreVersions", "id": version_id}}}}})

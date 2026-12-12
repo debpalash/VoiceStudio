@@ -47,9 +47,10 @@ def test_whats_new_uses_the_versions_highlights_as_plain_text(tmp_path):
 class FakeConnect:
     """Minimal App Store Connect: one app, one build that finishes processing on the second poll."""
 
-    def __init__(self, versions, build_states=("PROCESSING", "VALID"), items=()):
+    def __init__(self, versions, build_states=("PROCESSING", "VALID"), items=(), rejected=None):
         self.versions = versions
         self.items = list(items)
+        self.rejected = rejected  # (submission id, its items) in UNRESOLVED_ISSUES
         self.build_states = list(build_states)
         self.calls = []
 
@@ -65,7 +66,11 @@ class FakeConnect:
         if path.endswith("/appStoreVersionLocalizations"):
             return {"data": [{"id": "LOC"}]}
         if path.startswith("/reviewSubmissions?"):
+            if "UNRESOLVED_ISSUES" in path and self.rejected:
+                return {"data": [{"id": self.rejected[0]}]}
             return {"data": []}
+        if self.rejected and path.startswith(f"/reviewSubmissions/{self.rejected[0]}/items"):
+            return {"data": self.rejected[1]}
         if path == "/reviewSubmissions" and method == "POST":
             return {"data": {"id": "SUB"}}
         if path == "/appStoreVersions" and method == "POST":
@@ -112,6 +117,29 @@ def test_adds_the_version_to_a_submission_holding_only_other_items():
     api = FakeConnect([version("V1", "0.6.0", "PREPARE_FOR_SUBMISSION")], items=[mine])
     run(api)
     assert not any(p == "/reviewSubmissionItems" for _, p, _ in api.calls)
+
+
+def test_resubmits_the_rejected_submission_that_still_holds_the_version():
+    # v0.6.1 Mac: Apple's automated review rejected 0.6.0, whose submission kept the
+    # version, so adding it to a new submission failed with ITEM_PART_OF_ANOTHER_SUBMISSION.
+    mine = {"id": "I9", "relationships": {"appStoreVersion": {"data": {"type": "appStoreVersions", "id": "V1"}}}}
+    api = FakeConnect([version("V1", "0.6.0", "PREPARE_FOR_SUBMISSION")], rejected=("OLD", [mine]))
+    assert run(api) == "OLD"
+    sent = [(m, p, b["data"].get("attributes")) for m, p, b in api.calls if m != "GET"][-3:]
+    assert sent == [
+        ("PATCH", "/appStoreVersions/V1/relationships/build", None),
+        ("PATCH", "/reviewSubmissionItems/I9", {"resolved": True}),
+        ("PATCH", "/reviewSubmissions/OLD", {"submitted": True}),
+    ]
+    assert not any(p in {"/reviewSubmissions", "/reviewSubmissionItems"} for _, p, _ in api.calls)
+
+
+def test_a_rejected_submission_for_other_items_is_left_alone():
+    other = {"id": "I1", "relationships": {"appEvent": {"data": {"type": "appEvents", "id": "E"}}}}
+    api = FakeConnect([version("V1", "0.6.0", "PREPARE_FOR_SUBMISSION")], rejected=("OLD", [other]))
+    assert run(api) == "SUB"
+    assert not any(p.startswith(("/reviewSubmissions/OLD", "/reviewSubmissionItems/")) and m == "PATCH"
+                   for m, p, _ in api.calls)
 
 
 def test_updates_create_a_version_with_whats_new_and_release_after_approval():
