@@ -344,7 +344,9 @@
     "followed_by": "Gevolgd door (optioneel)",
     "followed_by_placeholder": "Volgende woorden, bijv. pipe, yesterday",
     "context_after": "na {{words}}",
-    "context_before": "vóór {{words}}"
+    "context_before": "vóór {{words}}",
+    "test_inert": "Niet toegepast op de actieve engine: {{entries}}",
+    "test_engine": "Engine: {{engine}}"
   },
   "preferences": {
     "title": "Instellingen",

@@ -335,7 +335,9 @@
     "followed_by": "Etterfulgt av (valgfritt)",
     "followed_by_placeholder": "Neste ord, f.eks. pipe, i går",
     "context_after": "etter {{words}}",
-    "context_before": "før {{words}}"
+    "context_before": "før {{words}}",
+    "test_inert": "Ikke brukt på den aktive motoren: {{entries}}",
+    "test_engine": "Motor: {{engine}}"
   },
   "app": {
     "name": "VoiceStudio",

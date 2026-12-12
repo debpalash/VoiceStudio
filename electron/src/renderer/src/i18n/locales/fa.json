@@ -335,7 +335,9 @@
     "followed_by": "دنباله) اختیاری (",
     "followed_by_placeholder": "کلمه( ها) بعدی ، مثل pipe ، دیروز",
     "context_after": "بعد از {{words}}",
-    "context_before": "قبل از{{words}}"
+    "context_before": "قبل از{{words}}",
+    "test_inert": "روی موتور فعال اعمال نشد: {{entries}}",
+    "test_engine": "موتور: {{engine}}"
   },
   "app": {
     "name": "VoiceStudio",

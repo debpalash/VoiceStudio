@@ -335,7 +335,9 @@
     "followed_by": "ಈ ಮೂಲಕ ಅನುಸರಿಸಲ್ಪಡುತ್ತದೆ (ಆಯ್ಕೆಯ)",
     "followed_by_placeholder": "ಮುಂದಿನ ಪದ( ಗಳು), ಉದಾಹರಣೆಗೆ pipe, ನಿನ್ನೆ",
     "context_after": "ನಂತರ {{words}}",
-    "context_before": "{{words}} ಮುನ್ನ"
+    "context_before": "{{words}} ಮುನ್ನ",
+    "test_inert": "ಸಕ್ರಿಯ ಎಂಜಿನ್‌ನಲ್ಲಿ ಅನ್ವಯಿಸಲಾಗಿಲ್ಲ: {{entries}}",
+    "test_engine": "ಎಂಜಿನ್: {{engine}}"
   },
   "app": {
     "name": "VoiceStudio",

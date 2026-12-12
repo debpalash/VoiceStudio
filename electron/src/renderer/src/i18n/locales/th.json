@@ -344,7 +344,9 @@
     "followed_by": "คำที่ตามหลัง (ไม่บังคับ)",
     "followed_by_placeholder": "คำถัดไป เช่น pipe, yesterday",
     "context_after": "หลัง {{words}}",
-    "context_before": "ก่อน {{words}}"
+    "context_before": "ก่อน {{words}}",
+    "test_inert": "ไม่ถูกนำไปใช้กับเอนจินที่ใช้งานอยู่: {{entries}}",
+    "test_engine": "เอนจิน: {{engine}}"
   },
   "preferences": {
     "title": "การตั้งค่า",

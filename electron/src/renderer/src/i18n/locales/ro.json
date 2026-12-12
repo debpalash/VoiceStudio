@@ -339,7 +339,9 @@
     "import_replace_prompt_few": "Înlocuiești datele existente cu cele din fișier? Ai {{count}} intrări. Alege „Nu” pentru a păstra și datele existente.",
     "import_done_few": "Am importat {{count}} intrări.",
     "import_skipped_few": "Am omis {{count}} intrări din cauza fonemelor neacceptate.",
-    "entries_count_few": "{{count}} intrări"
+    "entries_count_few": "{{count}} intrări",
+    "test_inert": "Nu se aplică pe motorul activ: {{entries}}",
+    "test_engine": "Motor: {{engine}}"
   },
   "app": {
     "name": "VoiceStudio",

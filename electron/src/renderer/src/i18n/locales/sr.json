@@ -339,7 +339,9 @@
     "import_replace_prompt_few": "Заменити {{count}} постојећа уноса садржајем датотеке? Изаберите „Не“ ако желите да додате увезене уносе уз постојеће.",
     "import_done_few": "Увезена су {{count}} уноса.",
     "import_skipped_few": "Због неподржаних фонема изостављена су {{count}} уноса.",
-    "entries_count_few": "{{count}} уноса"
+    "entries_count_few": "{{count}} уноса",
+    "test_inert": "Није примењено на активном енџину: {{entries}}",
+    "test_engine": "Енџин: {{engine}}"
   },
   "app": {
     "name": "VoiceStudio",

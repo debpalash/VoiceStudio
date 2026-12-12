@@ -344,7 +344,9 @@
     "followed_by": "Từ đứng sau (tùy chọn)",
     "followed_by_placeholder": "Từ tiếp theo, vd. pipe, yesterday",
     "context_after": "sau {{words}}",
-    "context_before": "trước {{words}}"
+    "context_before": "trước {{words}}",
+    "test_inert": "Không áp dụng trên công cụ đang hoạt động: {{entries}}",
+    "test_engine": "Công cụ: {{engine}}"
   },
   "preferences": {
     "title": "Cài đặt",

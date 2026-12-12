@@ -335,7 +335,9 @@
     "followed_by": "नंतर (वैकल्पिक)",
     "followed_by_placeholder": "पुढील शब्द, उ. दा. pipe, काल",
     "context_after": "{{words}} नंतर",
-    "context_before": "{{words}} पूर्वी"
+    "context_before": "{{words}} पूर्वी",
+    "test_inert": "सक्रिय इंजिनवर लागू केले नाही: {{entries}}",
+    "test_engine": "इंजिन: {{engine}}"
   },
   "app": {
     "name": "VoiceStudio",

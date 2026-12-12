@@ -356,7 +356,9 @@
     "followed_by": "Następuje po nim (opcjonalne)",
     "followed_by_placeholder": "Następne słowa, np. pipe, yesterday",
     "context_after": "po {{words}}",
-    "context_before": "przed {{words}}"
+    "context_before": "przed {{words}}",
+    "test_inert": "Nie zastosowano w aktywnym silniku: {{entries}}",
+    "test_engine": "Silnik: {{engine}}"
   },
   "preferences": {
     "title": "Ustawienia",

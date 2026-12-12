@@ -335,7 +335,9 @@
     "followed_by": "অনুসরণ করা হবে (বৈধ)",
     "followed_by_placeholder": "পরবর্তী শব্দ, যেমন পাইপ, গতকাল",
     "context_after": "পরবর্তী {{words}}",
-    "context_before": "পূর্বে {{words}}"
+    "context_before": "পূর্বে {{words}}",
+    "test_inert": "সক্রিয় ইঞ্জিনে প্রয়োগ করা হয়নি: {{entries}}",
+    "test_engine": "ইঞ্জিন: {{engine}}"
   },
   "app": {
     "name": "VoiceStudio",

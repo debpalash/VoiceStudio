@@ -344,7 +344,9 @@
     "followed_by": "Följs av (valfritt)",
     "followed_by_placeholder": "Efterföljande ord, t.ex. pipe, yesterday",
     "context_after": "efter {{words}}",
-    "context_before": "före {{words}}"
+    "context_before": "före {{words}}",
+    "test_inert": "Tillämpas inte på den aktiva motorn: {{entries}}",
+    "test_engine": "Motor: {{engine}}"
   },
   "preferences": {
     "title": "Inställningar",

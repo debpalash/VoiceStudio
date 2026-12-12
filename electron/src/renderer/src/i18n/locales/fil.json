@@ -335,7 +335,9 @@
     "followed_by": "Sinundan ng (opsyonal)",
     "followed_by_placeholder": "Susunod na salita (s), halimbawa pipe, kahapon",
     "context_after": "pagkatapos ng {{words}}",
-    "context_before": "bago {{words}}"
+    "context_before": "bago {{words}}",
+    "test_inert": "Hindi nailapat sa aktibong engine: {{entries}}",
+    "test_engine": "Engine: {{engine}}"
   },
   "app": {
     "name": "VoiceStudio",

@@ -347,6 +347,8 @@
     "followed_by_placeholder": "Parole successive, es. pipe, yesterday",
     "context_after": "dopo {{words}}",
     "context_before": "prima di {{words}}",
+    "test_inert": "Non applicato sul motore attivo: {{entries}}",
+    "test_engine": "Motore: {{engine}}",
     "import_replace_prompt_many": "Sostituire le {{count}} voci esistenti con il file importato? Scegli No per aggiungere le voci importate accanto.",
     "import_done_many": "{{count}} voci importate.",
     "import_skipped_many": "{{count}} voci escluse: la loro trascrizione fonetica non è supportata.",

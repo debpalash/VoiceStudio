@@ -368,7 +368,9 @@
     "followed_by": "متبوع بـ (اختياري)",
     "followed_by_placeholder": "كلمة أو كلمات لاحقة، مثل pipe, yesterday",
     "context_after": "بعد {{words}}",
-    "context_before": "قبل {{words}}"
+    "context_before": "قبل {{words}}",
+    "test_inert": "لم يُطبَّق على المحرك النشط: {{entries}}",
+    "test_engine": "المحرك: {{engine}}"
   },
   "preferences": {
     "title": "الإعدادات",

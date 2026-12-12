@@ -983,7 +983,9 @@ async def create_speech(req: SpeechRequest):
     # the caller selected that profile by name.
     from services.pronunciation import prepare_speech_text
     text = await asyncio.to_thread(
-        prepare_speech_text, req.input, req.language, profile_id=pronunciation_profile_id,
+        prepare_speech_text, req.input, req.language,
+        profile_id=pronunciation_profile_id,
+        engine=backend,
     )
 
     can_stream = getattr(backend, "can_stream", None)

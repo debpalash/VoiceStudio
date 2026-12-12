@@ -335,7 +335,9 @@
     "followed_by": "Seuraa (valinnainen)",
     "followed_by_placeholder": "Seuraava sana (seuraavat sanat), esim. putki, eilen",
     "context_after": "jälkeen {{words}}",
-    "context_before": "ennen {{words}}"
+    "context_before": "ennen {{words}}",
+    "test_inert": "Ei käytössä aktiivisessa moottorissa: {{entries}}",
+    "test_engine": "Moottori: {{engine}}"
   },
   "app": {
     "name": "VoiceStudio",

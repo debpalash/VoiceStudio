@@ -335,7 +335,9 @@
     "followed_by": "Ακολουθείται από (προαιρετικό)",
     "followed_by_placeholder": "Επόμενη λέξη (ες), π.χ. σωλήνας, χθες",
     "context_after": "μετά {{words}}",
-    "context_before": "πριν από {{words}}"
+    "context_before": "πριν από {{words}}",
+    "test_inert": "Δεν εφαρμόστηκε στη ενεργή μηχανή: {{entries}}",
+    "test_engine": "Μηχανή: {{engine}}"
   },
   "app": {
     "name": "VoiceStudio",

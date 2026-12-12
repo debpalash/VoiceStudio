@@ -347,6 +347,8 @@
     "followed_by_placeholder": "Mot(s) suivant(s), ex. pipe, yesterday",
     "context_after": "après {{words}}",
     "context_before": "avant {{words}}",
+    "test_inert": "Non appliqué sur le moteur actif : {{entries}}",
+    "test_engine": "Moteur : {{engine}}",
     "import_replace_prompt_many": "Remplacer les {{count}} entrées existantes par le fichier importé ? Choisissez Non pour ajouter les entrées importées à côté.",
     "import_done_many": "{{count}} entrées importées.",
     "import_skipped_many": "{{count}} entrées ignorées : leur transcription phonétique n'est pas prise en charge.",

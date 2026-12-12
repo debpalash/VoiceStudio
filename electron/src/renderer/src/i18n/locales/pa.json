@@ -335,7 +335,9 @@
     "followed_by": "ਇਸ ਨਾਲ ਅੱਗੇ (ਚੋਣਵਾਂ)",
     "followed_by_placeholder": "ਅੱਗੇ ਸ਼ਬਦ, ਜਿਵੇਂ ਕਿ ਪਿੱਪਲ, ਕੱਲ੍ਹ",
     "context_after": "{{words}} ਤੋਂ ਬਾਅਦ",
-    "context_before": "{{words}} ਤੋਂ ਪਹਿਲਾਂ"
+    "context_before": "{{words}} ਤੋਂ ਪਹਿਲਾਂ",
+    "test_inert": "ਸਰਗਰਮ ਇੰਜਣ ਉੱਤੇ ਲਾਗੂ ਨਹੀਂ ਹੋਇਆ: {{entries}}",
+    "test_engine": "ਇੰਜਣ: {{engine}}"
   },
   "app": {
     "name": "VoiceStudio",

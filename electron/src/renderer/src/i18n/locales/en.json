@@ -335,7 +335,9 @@
     "followed_by": "Followed by (optional)",
     "followed_by_placeholder": "Next word(s), e.g. pipe, yesterday",
     "context_after": "after {{words}}",
-    "context_before": "before {{words}}"
+    "context_before": "before {{words}}",
+    "test_inert": "Not applied on the active engine: {{entries}}",
+    "test_engine": "Engine: {{engine}}"
   },
   "app": {
     "name": "VoiceStudio",

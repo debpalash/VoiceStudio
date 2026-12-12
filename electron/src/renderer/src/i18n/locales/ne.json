@@ -335,7 +335,9 @@
     "followed_by": "यसद्वारा पछ्याइएको (वैकल्पिक)",
     "followed_by_placeholder": "पछिल्लो शब्द(हरू), जस्तै पाइप, हिजो",
     "context_after": "पछि {{words}}",
-    "context_before": "{{words}} अघि"
+    "context_before": "{{words}} अघि",
+    "test_inert": "सक्रिय इन्जिनमा लागू गरिएको छैन: {{entries}}",
+    "test_engine": "इन्जिन: {{engine}}"
   },
   "app": {
     "name": "VoiceStudio",

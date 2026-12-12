@@ -335,7 +335,9 @@
     "followed_by": "Следвано от (по избор)",
     "followed_by_placeholder": "Следваща(и) дума(и), напр. тръби, вчера",
     "context_after": "след {{words}}",
-    "context_before": "преди {{words}}"
+    "context_before": "преди {{words}}",
+    "test_inert": "Не е приложено за активния енджин: {{entries}}",
+    "test_engine": "Енджин: {{engine}}"
   },
   "app": {
     "name": "VoiceStudio",

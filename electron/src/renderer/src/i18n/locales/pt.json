@@ -347,6 +347,8 @@
     "followed_by_placeholder": "Próximas palavras, ex.: pipe, yesterday",
     "context_after": "após {{words}}",
     "context_before": "antes de {{words}}",
+    "test_inert": "Não aplicado no mecanismo ativo: {{entries}}",
+    "test_engine": "Motor: {{engine}}",
     "import_replace_prompt_many": "Substituir as {{count}} entradas existentes pelo arquivo importado? Escolha Não para adicionar as entradas importadas ao lado delas.",
     "import_done_many": "{{count}} entradas importadas.",
     "import_skipped_many": "{{count}} entradas foram ignoradas: a transcrição fonética não é compatível.",

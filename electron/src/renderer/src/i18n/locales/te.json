@@ -335,7 +335,9 @@
     "followed_by": "దీనిచేత అనుసరించబడింది (ఐచ్ఛిక)",
     "followed_by_placeholder": "తరువాతి పదము( లు), ఉదాహరణకు pipe, గతము",
     "context_after": "తరువాత {{words}}",
-    "context_before": "ముందు {{words}}"
+    "context_before": "ముందు {{words}}",
+    "test_inert": "యాక్టివ్ ఇంజిన్‌పై వర్తించలేదు: {{entries}}",
+    "test_engine": "ఇంజిన్: {{engine}}"
   },
   "app": {
     "name": "VoiceStudio",

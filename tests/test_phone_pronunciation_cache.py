@@ -88,3 +88,44 @@ def test_phone_preparation_loads_one_snapshot_off_the_event_loop(
     assert asyncio.run(render())
     assert phone_engine.calls == ["kittens"]
     assert len(threads) == 1 and threads[0] != threading.get_ident()
+
+
+def test_phone_render_carries_resolved_engine_to_synthesize_stream(
+    store, phone_engine, saved_pronunciations, monkeypatch,
+):
+    import test_telephony_twilio as phone
+
+    tts_backend = importlib.import_module("services.tts_backend")
+    stream = importlib.import_module("api.routers.tts_stream")
+    seen_engines = []
+    current = {"backend": "omnivoice"}
+
+    monkeypatch.setattr(tts_backend, "active_backend_id", lambda: current["backend"])
+
+    async def fake_synth(text, *, voice=None, engine=None, language=None, _prepared_text=None):
+        seen_engines.append(engine)
+        yield (b"\x00" * 160, 24000)
+
+    monkeypatch.setattr(stream, "synthesize_stream", fake_synth)
+
+    orig_speech_key = phone.session._speech_key
+
+    def switching_key(text, voice="", engine="", language=""):
+        key = orig_speech_key(text, voice, engine, language)
+        current["backend"] = "kittentts"
+        return key
+
+    monkeypatch.setattr(phone.session, "_speech_key", switching_key)
+
+    def fake_to_phone_ulaw(wav, sr):
+        return b"\xff" * 40
+
+    audio_mod = importlib.import_module("services.telephony.audio")
+    monkeypatch.setattr(audio_mod, "to_phone_ulaw", fake_to_phone_ulaw)
+
+    async def render():
+        return await phone.session.render_ulaw_all("cats", engine="", language="en")
+
+    assert asyncio.run(render()) == b"\xff" * 40
+    assert seen_engines == ["omnivoice"]
+

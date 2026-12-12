@@ -343,7 +343,9 @@
     "import_skipped_few": "Pre nepodporované fonémy sa vynechali {{count}} položky.",
     "import_skipped_many": "Pre nepodporované fonémy sa vynechalo {{count}} položky.",
     "entries_count_few": "{{count}} položky",
-    "entries_count_many": "{{count}} položky"
+    "entries_count_many": "{{count}} položky",
+    "test_inert": "Nepoužité pre aktívny engine: {{entries}}",
+    "test_engine": "Engine: {{engine}}"
   },
   "app": {
     "name": "VoiceStudio",

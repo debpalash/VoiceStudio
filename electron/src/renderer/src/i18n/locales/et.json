@@ -335,7 +335,9 @@
     "followed_by": "Järgneb (valikuline)",
     "followed_by_placeholder": "Järgmine sõna (järgmised sõnad), nt toru, eile",
     "context_after": "pärast {{words}}",
-    "context_before": "enne {{words}}"
+    "context_before": "enne {{words}}",
+    "test_inert": "Aktiivsel mootoril ei rakendatud: {{entries}}",
+    "test_engine": "Mootor: {{engine}}"
   },
   "app": {
     "name": "VoiceStudio",

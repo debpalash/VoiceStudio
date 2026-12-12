@@ -339,7 +339,9 @@
     "import_replace_prompt_two": "להחליף {{count}} רשומות קיימות בתוכן הקובץ המיובא? בחירה ב״לא״ תוסיף את הרשומות החדשות בלי למחוק את הקיימות.",
     "import_done_two": "יובאו {{count}} רשומות.",
     "import_skipped_two": "{{count}} רשומות לא יובאו עקב פונמות שאינן נתמכות.",
-    "entries_count_two": "{{count}} רשומות"
+    "entries_count_two": "{{count}} רשומות",
+    "test_inert": "לא הוחל במנוע הפעיל: {{entries}}",
+    "test_engine": "מנוע: {{engine}}"
   },
   "app": {
     "name": "VoiceStudio",

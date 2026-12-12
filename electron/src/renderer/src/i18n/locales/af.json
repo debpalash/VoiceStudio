@@ -335,7 +335,9 @@
     "followed_by": "Gevolg deur (opsionele)",
     "followed_by_placeholder": "Volgende woord(e), bv. pyp, gister",
     "context_after": "na {{words}}",
-    "context_before": "voor {{words}}"
+    "context_before": "voor {{words}}",
+    "test_inert": "Nie op die aktiewe enjin toegepas nie: {{entries}}",
+    "test_engine": "Enjin: {{engine}}"
   },
   "app": {
     "name": "VoiceStudio",

@@ -335,7 +335,9 @@
     "followed_by": "આના દ્વારા અનુસરેલ (વૈકલ્પિક)",
     "followed_by_placeholder": "આગળનો શબ્દ(ઓ), દા.ત. પાઇપ, ગઇકાલે",
     "context_after": "પછી {{words}}",
-    "context_before": "પહેલાં {{words}}"
+    "context_before": "પહેલાં {{words}}",
+    "test_inert": "સક્રિય એન્જિન પર લાગુ થયું નથી: {{entries}}",
+    "test_engine": "એન્જિન: {{engine}}"
   },
   "app": {
     "name": "VoiceStudio",

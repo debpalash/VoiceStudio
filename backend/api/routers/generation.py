@@ -2551,6 +2551,7 @@ async def generate_speech(
         text = await asyncio.to_thread(
             prepare_speech_text, text, language, profile_id=resolved_profile_id,
             dictionary=pronounce and pronunciation_enabled(),
+            engine=backend_cls,
         )
         # Respellings can add blank lines: re-check the silence budget on the
         # text the engine will get, so an over-long plan is a 400, not a 500.

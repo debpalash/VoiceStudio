@@ -344,7 +344,9 @@
     "followed_by": "Nachfolgendes Wort (optional)",
     "followed_by_placeholder": "Nächste Wörter, z. B. pipe, yesterday",
     "context_after": "nach {{words}}",
-    "context_before": "vor {{words}}"
+    "context_before": "vor {{words}}",
+    "test_inert": "Auf der aktiven Engine nicht angewendet: {{entries}}",
+    "test_engine": "Engine: {{engine}}"
   },
   "preferences": {
     "title": "Einstellungen",

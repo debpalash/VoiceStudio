@@ -339,7 +339,9 @@
     "import_replace_prompt_many": "Vols substituir {{count}} entrades existents pel contingut del fitxer importat? Tria «No» per afegir les entrades noves a les que ja tens.",
     "import_done_many": "S’han importat {{count}} entrades.",
     "import_skipped_many": "S’han omès {{count}} entrades perquè els fonemes no són compatibles.",
-    "entries_count_many": "{{count}} entrades"
+    "entries_count_many": "{{count}} entrades",
+    "test_inert": "No s’ha aplicat al motor actiu: {{entries}}",
+    "test_engine": "Motor: {{engine}}"
   },
   "app": {
     "name": "VoiceStudio",

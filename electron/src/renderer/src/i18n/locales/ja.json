@@ -344,7 +344,9 @@
     "followed_by": "直後の語 (任意)",
     "followed_by_placeholder": "次の語句、例: pipe, yesterday",
     "context_after": "{{words}} の後",
-    "context_before": "{{words}} の前"
+    "context_before": "{{words}} の前",
+    "test_inert": "現在のエンジンでは適用されません: {{entries}}",
+    "test_engine": "エンジン: {{engine}}"
   },
   "preferences": {
     "title": "設定",

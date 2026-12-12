@@ -335,7 +335,9 @@
     "followed_by": "Kufuatana na (yasiyo ya lazima)",
     "followed_by_placeholder": "Neno la pili, kwa mfano, mtambo, jana",
     "context_after": "baada ya {{words}}",
-    "context_before": "kabla ya {{words}}"
+    "context_before": "kabla ya {{words}}",
+    "test_inert": "Haijatumika kwenye injini inayotumika: {{entries}}",
+    "test_engine": "Injini: {{engine}}"
   },
   "app": {
     "name": "VoiceStudio",

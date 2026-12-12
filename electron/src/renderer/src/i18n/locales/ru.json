@@ -356,7 +356,9 @@
     "followed_by": "Следующее слово (необязательно)",
     "followed_by_placeholder": "Следующие слова, напр. pipe, yesterday",
     "context_after": "после {{words}}",
-    "context_before": "перед {{words}}"
+    "context_before": "перед {{words}}",
+    "test_inert": "Не применяется в активном движке: {{entries}}",
+    "test_engine": "Движок: {{engine}}"
   },
   "preferences": {
     "title": "Настройки",

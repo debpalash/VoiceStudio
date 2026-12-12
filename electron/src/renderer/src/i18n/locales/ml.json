@@ -335,7 +335,9 @@
     "followed_by": "തുടര്‍ന്ന് (ഐച്ഛികം)",
     "followed_by_placeholder": "അടുത്ത വാക്ക്( കള്‍), ഉദാഹരണത്തിന്, ഇന്നലെ",
     "context_after": "{{words}} നു ശേഷം",
-    "context_before": "മുമ്പു് {{words}}"
+    "context_before": "മുമ്പു് {{words}}",
+    "test_inert": "സജീവ എഞ്ചിനിൽ പ്രയോഗിച്ചിട്ടില്ല: {{entries}}",
+    "test_engine": "എഞ്ചിൻ: {{engine}}"
   },
   "app": {
     "name": "VoiceStudio",

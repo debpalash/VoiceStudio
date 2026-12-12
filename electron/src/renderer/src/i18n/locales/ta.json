@@ -335,7 +335,9 @@
     "followed_by": "பின்பற்றப்பட்டது (விருப்பமான)",
     "followed_by_placeholder": "அடுத்த வார்த்தைகள், உ. த. குழாய், நேற்று",
     "context_after": "பின் {{words}}",
-    "context_before": "முன் {{words}}"
+    "context_before": "முன் {{words}}",
+    "test_inert": "செயலில் உள்ள இயந்திரத்தில் பயன்படுத்தப்படவில்லை: {{entries}}",
+    "test_engine": "இயந்திரம்: {{engine}}"
   },
   "app": {
     "name": "VoiceStudio",

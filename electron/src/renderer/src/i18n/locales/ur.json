@@ -335,7 +335,9 @@
     "followed_by": "پیچھے (اختياری)",
     "followed_by_placeholder": "اگلا لفظ، مثلا پائپ، کل",
     "context_after": "بعد {{words}}",
-    "context_before": "{{words}} سے پہلے"
+    "context_before": "{{words}} سے پہلے",
+    "test_inert": "فعال انجن پر لاگو نہیں ہوا: {{entries}}",
+    "test_engine": "انجن: {{engine}}"
   },
   "app": {
     "name": "VoiceStudio",

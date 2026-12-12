@@ -356,7 +356,9 @@
     "followed_by": "Наступне слово (необов'язково)",
     "followed_by_placeholder": "Наступні слова, напр. pipe, yesterday",
     "context_after": "після {{words}}",
-    "context_before": "перед {{words}}"
+    "context_before": "перед {{words}}",
+    "test_inert": "Не застосовано на активному рушії: {{entries}}",
+    "test_engine": "Рушій: {{engine}}"
   },
   "preferences": {
     "title": "Налаштування",

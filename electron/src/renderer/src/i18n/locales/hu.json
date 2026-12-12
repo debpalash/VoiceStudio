@@ -335,7 +335,9 @@
     "followed_by": "Követve (nem kötelező)",
     "followed_by_placeholder": "Következő szó(k), pl. pipe, yesterday",
     "context_after": "utána {{words}}",
-    "context_before": "előtte {{words}}"
+    "context_before": "előtte {{words}}",
+    "test_inert": "Nincs alkalmazva az aktív motoron: {{entries}}",
+    "test_engine": "Motor: {{engine}}"
   },
   "app": {
     "name": "VoiceStudio",

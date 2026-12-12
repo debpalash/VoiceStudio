@@ -335,7 +335,9 @@
     "followed_by": "Diikuti oleh (opsyenal)",
     "followed_by_placeholder": "Perkataan seterusnya, e.g. paip, semalam",
     "context_after": "selepas {{words}}",
-    "context_before": "sebelum {{words}}"
+    "context_before": "sebelum {{words}}",
+    "test_inert": "Tidak digunakan pada enjin aktif: {{entries}}",
+    "test_engine": "Enjin: {{engine}}"
   },
   "app": {
     "name": "VoiceStudio",

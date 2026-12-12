@@ -339,7 +339,9 @@
     "import_replace_prompt_few": "Zamijeniti {{count}} postojeća unosa sadržajem uvezene datoteke? Odaberi „Ne” za dodavanje novih unosa bez brisanja postojećih.",
     "import_done_few": "Uvezena su {{count}} unosa.",
     "import_skipped_few": "Izostavljena su {{count}} unosa zbog nepodržanih fonema.",
-    "entries_count_few": "{{count}} unosa"
+    "entries_count_few": "{{count}} unosa",
+    "test_inert": "Nije primijenjeno na aktivnom pogonu: {{entries}}",
+    "test_engine": "Pogon: {{engine}}"
   },
   "app": {
     "name": "VoiceStudio",
