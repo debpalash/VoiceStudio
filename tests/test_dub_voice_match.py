@@ -34,6 +34,13 @@ SR = 24000
 # ── Unit: the deterministic consistent pick ─────────────────────────────────
 
 
+
+# How long a fake worker may hold its inputs. Each test releases it in a
+# `finally`, so this never slows a passing run; it only bounds a broken one.
+# A loaded CI runner can take over 5 s between the worker starting and the
+# assertions, and a worker that gives up early deletes the files under test.
+HELD_WORKER_S = 60
+
 def _job(segments, seg_clones, speaker_clones=None):
     return {
         "segments": segments,
@@ -698,7 +705,7 @@ def test_source_slice_preview_holds_ref_until_abandoned_gpu_worker_exits(
                 loop.call_soon_threadsafe(entered.set)
                 # Model a thread that is still using its inputs after the
                 # caller stopped waiting, but cannot block test teardown.
-                if allow_read.wait(5):
+                if allow_read.wait(HELD_WORKER_S):
                     observations["read_while_leased"] = (
                         voice_leases.in_use(ref_audio) and bool(Path(ref_audio).read_bytes())
                     )
@@ -772,7 +779,7 @@ def test_cancelled_source_slice_preview_keeps_stage_until_cut_finishes(monkeypat
             path = Path(stage_dir) / "cut.wav"
             observations["path"] = path
             loop.call_soon_threadsafe(entered.set)
-            if release.wait(5):
+            if release.wait(HELD_WORKER_S):
                 if path.parent.is_dir():
                     path.write_bytes(b"fixture")
                     observations["wrote"] = True
@@ -849,7 +856,7 @@ def test_cancelled_full_render_retains_only_recut_inputs(run_dub_async, tmp_path
                 paths = observations["paths"] = tuple(Path(ref) for ref in refs)
                 observations["kind"] = kind
                 loop.call_soon_threadsafe(entered.set)
-                if can_read.wait(5):
+                if can_read.wait(HELD_WORKER_S):
                     observations["read_while_leased"] = all(
                         voice_leases.in_use(str(path)) and path.read_bytes() for path in paths
                     )
