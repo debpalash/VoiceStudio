@@ -46,7 +46,7 @@ def test_registry_has_all_providers(lp):
     ids = {p.id for p in lp.all_providers()}
     # Named cloud providers, local servers and a custom endpoint.
     for expected in ("openai", "openrouter", "orcarouter", "cheaperinference",
-                     "opper", "api-route", "groq", "cerebras", "google-ai",
+                     "opper", "api-route", "nodecode", "groq", "cerebras", "google-ai",
                      "mistral", "cohere", "nvidia", "github-models", "cloudflare",
                      "huggingface", "sambanova", "siliconflow", "ollama",
                      "lmstudio", "iflytek", "custom"):
@@ -202,6 +202,37 @@ def test_api_route_provider_contract(lp, monkeypatch):
     assert lp.resolve_base_url(p) == "https://gateway.example/v1"
     assert lp.resolve_model(p) == "test-model"
     assert "env-api-route-key" not in json.dumps(lp.describe(p))
+
+
+def test_nodecode_provider_contract(lp, monkeypatch):
+    p = lp.get_provider("nodecode")
+    assert p.display_name == "Nodecode"
+    assert p.default_base_url == "https://api.nodecode.ai/v1"
+    assert p.default_model == "nodecode-cyber-v1"
+    assert p.key_envs == ("NODECODE_API_KEY",)
+    assert p.base_url_env == "NODECODE_BASE_URL"
+    assert p.model_env == "NODECODE_MODEL"
+    assert p.signup_url == "https://nodecode.ai/zero-data-retention"
+    assert p.transport == "openai" and not p.local
+    assert not lp.is_configured(p)
+    assert lp.active_provider_id() != p.id
+
+    lp.set_active_provider("openai")
+    lp.save_key(p.id, "sk-nc-stored-test")
+    assert lp.is_configured(p)
+    assert "sk-nc-stored-test" not in json.dumps(lp.describe(p))
+    assert lp.active_provider_id() == "openai"
+
+    monkeypatch.setenv("NODECODE_API_KEY", "sk-nc-env-test")
+    monkeypatch.setenv("NODECODE_BASE_URL", "https://nodecode.example/v1")
+    monkeypatch.setenv("NODECODE_MODEL", "nodecode-test-model")
+    assert lp.resolve_api_key(p) == "sk-nc-env-test"
+    assert lp.resolve_base_url(p) == "https://nodecode.example/v1"
+    assert lp.resolve_model(p) == "nodecode-test-model"
+    assert "sk-nc-env-test" not in json.dumps(lp.describe(p))
+
+    monkeypatch.setenv("LLM_DEFAULT_PROVIDER", "nodecode")
+    assert lp.active_provider_id() == "nodecode"
 
 
 def test_iflytek_provider_contract(lp, monkeypatch):

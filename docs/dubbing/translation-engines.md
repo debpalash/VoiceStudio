@@ -163,7 +163,7 @@ and with no LLM configured (or on any LLM error) it simply does nothing.
 **Settings → System → LLM Providers** is the one place to set up the LLM. Pick a
 provider, paste its API key, choose a model, **Test** it, and "use for
 translation." Supported choices are OpenAI, OpenRouter, OrcaRouter, Cheaper Inference,
-Opper, API Route, Groq, Cerebras, Google AI (Gemini), Mistral, Cohere, NVIDIA, GitHub Models,
+Opper, API Route, Nodecode, Groq, Cerebras, Google AI (Gemini), Mistral, Cohere, NVIDIA, GitHub Models,
 Cloudflare, Hugging Face, SambaNova, SiliconFlow, iFLYTEK Astron MaaS,
 **local Ollama / LM Studio (offline, no key)**, and a **Custom OpenAI-compatible endpoint**.
 
@@ -198,6 +198,15 @@ and `API_ROUTE_MODEL`. To pin the active provider, set
 `LLM_DEFAULT_PROVIDER=api-route`. Cloud requests require explicit selection
 and a configured key, just like the other hosted providers.
 
+[Nodecode](https://nodecode.ai/zero-data-retention) uses the OpenAI-compatible
+endpoint `https://api.nodecode.ai/v1` and defaults to `nodecode-cyber-v1`.
+Choose **Nodecode** in the provider settings and enter your API key, or set
+`NODECODE_API_KEY`. Override the endpoint and model with `NODECODE_BASE_URL`
+and `NODECODE_MODEL`. To pin the active provider, set
+`LLM_DEFAULT_PROVIDER=nodecode`. Nothing is sent until you add a key. With no
+saved selection or pin, the first hosted provider that has a key becomes active,
+so a lone `NODECODE_API_KEY` selects Nodecode.
+
 iFLYTEK Astron MaaS uses `IFLYTEK_API_KEY`, `IFLYTEK_BASE_URL` and
 `IFLYTEK_MODEL`. It has no default model: copy the model ID (for example Spark
 X2.5) from the service's model card in the [MaaS console](https://maas.xfyun.cn).
@@ -218,7 +227,7 @@ shared machine — set the `LLM_DEFAULT_PROVIDER` environment variable to a
 provider id before launching the backend:
 
 ```
-LLM_DEFAULT_PROVIDER=groq        # or openai, openrouter, orcarouter, cheaperinference, opper, api-route, cerebras, iflytek, ollama, custom, …
+LLM_DEFAULT_PROVIDER=groq        # or openai, openrouter, orcarouter, cheaperinference, opper, api-route, nodecode, cerebras, iflytek, ollama, custom, …
 ```
 
 Resolution order for the active provider is: `LLM_DEFAULT_PROVIDER` (env) →
