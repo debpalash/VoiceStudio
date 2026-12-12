@@ -34,8 +34,10 @@ _EXPECTED = {
     # Torch inference in its own venv: the same model card API on all three;
     # the installer's Linux-AMD torch is the ROCm build, which answers
     # torch.cuda (runtime_compute_profile strips it while the sidecar's HIP
-    # support stays unverified).
-    "cohere-transcribe": ("cuda", "rocm", "mps", "cpu"),
+    # support stays unverified). Windows gets CPU torch regardless of the GPU
+    # family (_rocm_index_url is Linux-only), so no ROCm claim there.
+    "cohere-transcribe":
+        ("cuda", "cpu") if os.name == "nt" else ("cuda", "rocm", "mps", "cpu"),
     "whisper-cpp": ("vulkan", "cuda", "mps", "cpu"),
 }
 

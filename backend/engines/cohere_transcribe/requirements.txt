@@ -14,3 +14,6 @@
 # normal Model Catalogue snapshot (engines: [cohere-transcribe] in
 # backend/config/models.yaml).
 transformers[torch,audio]>=5.27.0,<6
+# torchcodec decodes M4A/AAC containers for apply_transcription_request; it
+# must match the torch build the installer pins per host.
+torchcodec

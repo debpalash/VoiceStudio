@@ -68,12 +68,19 @@ def _recv(stream):
 
 def _pick_device(env_value, torch):
     """Resolve (device, dtype): CUDA/MPS take float16, CPU float32. The parent's
-    env override wins; without a known family this process probes its own host.
+    env override names a family from the PARENT's host; this venv's torch may
+    not be built for it (CPU-only on Windows AMD), so "cuda"/"mps" are honoured
+    only when torch confirms them here and otherwise fall through to the probe.
+    An explicit "cpu" is unconditional.
     """
     if env_value == "cpu":
         return "cpu", torch.float32
-    if env_value in ("cuda", "mps"):
-        return env_value, torch.float16
+    if env_value == "cuda" and torch.cuda.is_available():
+        return "cuda", torch.float16
+    if env_value == "mps" and getattr(
+        torch.backends, "mps", None
+    ) and torch.backends.mps.is_available():
+        return "mps", torch.float16
     if torch.cuda.is_available():
         return "cuda", torch.float16
     if getattr(torch.backends, "mps", None) and torch.backends.mps.is_available():
@@ -111,25 +118,22 @@ def _load():
 def _transcribe(audio_path, word_timestamps, language, decode_options=None):
     """Decode one frame. ``language=None`` lets the model detect it; the API
     does not surface the detected code, so the reply names only what was asked.
+    Every segment carries start/end bounds: the alignment path always runs so
+    SRT/VTT export and Dub QC keep their timing; per-word "words" lists are
+    included only when the caller asked for word timestamps.
     """
     processor, model = _load()
     import torch
 
     inputs = processor.apply_transcription_request(audio_path, language=language)
     inputs = inputs.to(model.device, dtype=model.dtype)
-    # Of the frame's whisper-family decode options only beam_size maps: the
-    # model card decodes greedily unless generate gets num_beams. The rest
-    # (best_of, initial_prompt, temperature, task) have no Cohere counterpart;
-    # transcript style would be transcript_mode, which no caller maps yet.
-    beam_size = int((decode_options or {}).get("beam_size") or 1)
-    gen_kwargs = {"num_beams": beam_size} if beam_size > 1 else {}
+    # Beam widths are unsupported in this engine by design: the model card
+    # requires greedy decoding wherever word timestamps come from alignment
+    # logits (Transformers 5.27 rejects return_alignment_logits=True with
+    # num_beams>1), so decode_options (beam_size, best_of, ...) map to nothing
+    # and segment bounds always exist.
     with torch.inference_mode():
-        if word_timestamps:
-            outputs = model.generate(
-                **inputs, return_alignment_logits=True, **gen_kwargs
-            )
-        else:
-            outputs = model.generate(**inputs, **gen_kwargs)
+        outputs = model.generate(**inputs, return_alignment_logits=True)
         sequences = getattr(outputs, "sequences", outputs)
         # audio_chunk_index makes both calls aggregate the chunks of long
         # audio themselves: one joined text per audio, word times shifted by
@@ -140,8 +144,6 @@ def _transcribe(audio_path, word_timestamps, language, decode_options=None):
         )
         if isinstance(texts, str):
             texts = [texts]
-        if not word_timestamps:
-            return {"segments": [{"text": text} for text in texts], "language": language}
         aligned = processor.align_word_timestamps(
             texts, outputs.alignment_logits, inputs["attention_mask"],
             language=language, audio_chunk_index=chunk_index,
@@ -159,7 +161,8 @@ def _transcribe(audio_path, word_timestamps, language, decode_options=None):
             if words:
                 segment["start"] = words[0]["start"]
                 segment["end"] = words[-1]["end"]
-                segment["words"] = words
+                if word_timestamps:
+                    segment["words"] = words
             error = row.get("alignment_error")
             if error:
                 segment["alignment_error"] = error

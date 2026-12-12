@@ -327,7 +327,11 @@ models:
     role: ASR
     engines: [cohere-transcribe]
     size_gb: 0.9
-    curated_on: [all]
+    # The engine's own-venv installer rejects Intel Macs (no such torch
+    # build), so the weights are hidden there instead of offered into a
+    # runtime that cannot load them.
+    platforms: [darwin-arm64, win32, linux, cuda, rocm]
+    curated_on: [darwin-arm64, cuda, rocm, cpu]
     known_files:
       - "config.json"
       - "model.safetensors"

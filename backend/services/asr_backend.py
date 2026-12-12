@@ -3447,20 +3447,32 @@ def _deep_import_reason(cls: type["ASRBackend"], exc: ImportError) -> str:
     )
 
 
+def _sidecar_installable_ids() -> frozenset[str]:
+    """Engine ids whose sidecar installer can provision them on THIS host.
+    Same deferred, defensive shape as the TTS registry's helper (the
+    EngineInstall button must never take the picker down)."""
+    try:
+        from services.sidecar_install import installable_engine_ids
+        return installable_engine_ids()
+    except Exception:  # pragma: no cover, defensive only
+        return frozenset()
+
+
 def list_backends() -> list[dict]:
     """Enumerate every ASR backend with the **same 11-key shape as TTS** so the
     Engine Compatibility Matrix renders all families uniformly.
 
     Per-entry: id, display_name, available, reason (scrubbed), install_hint,
     last_error, isolation_mode, gpu_compat, effective_device, routing_status,
-    routing_reason. A backend whose ``is_available()`` raises is reported
-    ``available: false`` (never a 500), exactly like TTS.
+    routing_reason, one_click_install. A backend whose ``is_available()``
+    raises is reported ``available: false`` (never a 500), exactly like TTS.
     """
     from core.device_caps import detect_host_caps
     from core.scrub import scrub_text
     from services.engine_evidence import snapshot as execution_snapshot
     from services.engine_routing import runtime_compute_profile
     caps = detect_host_caps()
+    installable = _sidecar_installable_ids()
 
     out: list[dict] = []
     for bid, cls in _REGISTRY.items():
@@ -3511,6 +3523,7 @@ def list_backends() -> list[dict]:
             # pre-existing token-leak gap, matching TTS's redaction guarantee).
             "reason": None if ok else scrub_text(msg),
             "install_hint": _INSTALL_HINTS.get(bid),
+            "one_click_install": bid in installable,
             "last_error": _LAST_ERRORS.get(bid),
             "isolation_mode": isolation,
             "gpu_compat": list(gpu_compat),

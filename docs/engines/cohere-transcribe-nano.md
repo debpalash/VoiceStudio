@@ -12,9 +12,10 @@ Cohere Transcribe 2 Nano ([CohereLabs/cohere-transcribe-2.0-nano](https://huggin
   within a row, not across them.
 - You want word-level timestamps in the same pass, with no diarization step.
   The model handles its 14 languages but never reports the one it detected:
-  the engine returns no language on an auto-detect request, so auto-language
-  flows (batch and dub raise for a job that never names its language) should
-  pin the language explicitly when this engine is selected.
+  the engine returns no language on an auto-detect request. Dub and other
+  flows that let you pin the language explicitly work fine; batch jobs
+  cannot, so batch transcription on this engine fails the language check
+  and should use another ASR engine (faster-whisper or whisper-cpp).
 - Your language is one of its 14: Arabic, German, Greek, English, Spanish,
   French, Italian, Japanese, Korean, Dutch, Polish, Portuguese, Vietnamese,
   Chinese.
@@ -52,9 +53,10 @@ engine never downloads on its own.
 
 Manual install on a machine where the one-click path does not fit: create a
 Python 3.11 venv with `transformers[torch,audio]>=5.27` and a matching torch
-build, set `OMNIVOICE_COHERE_TRANSCRIBE_DIR` to its parent directory, and
-place a completion marker per the installer's convention (see
-`backend/services/sidecar_install.py`).
+build. The venv must be named `.venv` inside the directory you point
+`OMNIVOICE_COHERE_TRANSCRIBE_DIR` at (the engine resolves its interpreter at
+`<directory>/.venv/bin/python`), and it needs a completion marker per the
+installer's convention (see `backend/services/sidecar_install.py`).
 
 ## Model selection
 
@@ -64,7 +66,11 @@ place a completion marker per the installer's convention (see
 
 An env pin is authoritative and also steers the offline preflight: when the
 named repo is not installed, dub and batch fail fast with the download CTA
-instead of stalling on the network.
+instead of stalling on the network. The pin must name a catalogued
+repository (a `models.yaml` row for `cohere-transcribe`): an uncatalogued
+repo skips the download prompt and the offline snapshot resolution, so the
+engine errors even when that repo's snapshot is already in the Hugging Face
+cache.
 
 ## Rights
 

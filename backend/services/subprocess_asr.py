@@ -1,6 +1,7 @@
 """Concrete crash-isolated faster-whisper backend and compatible base exports."""
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
@@ -98,7 +99,8 @@ COHERE_MODEL_PATH_ENV = "OMNIVOICE_COHERE_MODEL_PATH"
 
 #: The parent's own device answer (services.model_manager.get_best_device), so
 #: an explicit CPU choice survives the process boundary; the child honours
-#: "cpu"/"cuda"/"mps" and probes its own host otherwise.
+#: "cpu" unconditionally and keeps "cuda"/"mps" only when its own torch build
+#: confirms them, probing its host otherwise.
 COHERE_DEVICE_ENV = "OMNIVOICE_COHERE_DEVICE"
 
 _COHERE_NOT_INSTALLED = (
@@ -119,9 +121,13 @@ class CohereTranscribeBackend(SubprocessASRBackend):
 
     id = "cohere-transcribe"
     display_name = "Cohere Transcribe 2 (Nano)"
-    # Torch inference: the same model card API runs on CUDA, MPS and CPU; the
-    # installer's Linux-AMD torch is the ROCm build, which answers torch.cuda.
-    gpu_compat = ("cuda", "rocm", "mps", "cpu")
+    # Torch inference: the same model card API runs on CUDA, MPS and CPU. The
+    # installer's Linux-AMD torch is the ROCm build, which answers torch.cuda;
+    # on Windows the installer pins CPU torch regardless of the GPU family
+    # (_rocm_index_url is Linux-only), so no ROCm claim there.
+    gpu_compat = (
+        ("cuda", "cpu") if os.name == "nt" else ("cuda", "rocm", "mps", "cpu")
+    )
     # A stale shell export of either key would send the child to a snapshot or
     # device this parent never resolved; only this spawn may set them.
     parent_owned_env = (COHERE_MODEL_PATH_ENV, COHERE_DEVICE_ENV)
