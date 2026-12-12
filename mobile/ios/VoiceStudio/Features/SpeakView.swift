@@ -70,7 +70,7 @@ struct SpeakView: View {
                 }
             }
             recentGenerations.disabled(exporting)
-        }.navigationTitle(model.t("mobile.tabs.speak")).navigationBarTitleDisplayMode(.inline)
+        }.pageTitle(model.t("mobile.tabs.speak")).navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             Group {
                 if route == .download {

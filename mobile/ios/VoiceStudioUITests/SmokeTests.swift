@@ -194,14 +194,38 @@ final class SmokeTests: XCTestCase {
         app.openSpeak()
         XCTAssertTrue(app.textViews["speak.text"].waitForExistence(timeout: uiReadyTimeout))
         XCTAssertTrue(app.buttons["models.open"].exists)
+        XCTAssertTrue(app.buttons["navigation.language"].wait(for: \.isHittable, toEqual: true, timeout: uiReadyTimeout))
         for tab in ["Voices", "Dub", "Dictate", "Settings"] {
             app.tabButton(tab).tapReady()
             XCTAssertTrue(app.navigationBars[tab].waitForExistence(timeout: uiReadyTimeout))
+            XCTAssertTrue(app.navigationBars[tab].buttons["navigation.language"].wait(for: \.isHittable, toEqual: true, timeout: uiReadyTimeout))
             let title = app.descendants(matching: .any)["navigation.title"].firstMatch
             XCTAssertEqual(title.label, tab)
             XCTAssertLessThan(title.frame.midX, app.frame.width / 2)
         }
         XCTAssertTrue(app.buttons["settings.connect"].exists)
+    }
+
+    @MainActor func testLanguageSearchPreservesOpenSpeechEditor() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-smoke", "-AppleLanguages", "(en)"]
+        app.launch()
+        app.declineConsent()
+        app.openSpeak()
+        let field = app.textViews["speak.text"]
+        field.typeReady("Saved draft")
+        app.buttons["navigation.language"].tapReady()
+        app.textFields["search.field"].typeReady("Finnish")
+        app.buttons["choice.option.fi"].tapReady()
+        XCTAssertTrue(app.buttons["choice.option.fi"].waitForNonExistence(timeout: uiReadyTimeout))
+        field.waitForValue("Saved draft")
+        let language = app.buttons["navigation.language"]
+        let finnish = Locale(identifier: "fi").localizedString(forIdentifier: "fi") ?? "fi"
+        language.waitForValue(finnish)
+        language.tapReady()
+        app.textFields["search.field"].typeReady("English")
+        app.buttons["choice.option.en"].tapReady()
+        field.waitForValue("Saved draft")
     }
 
     @MainActor func testConsentCopyEqualChoicesAndSwipeDefaultsToNo() throws {

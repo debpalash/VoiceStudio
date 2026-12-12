@@ -56,15 +56,19 @@ def test_plural_rules_cover_the_same_languages_on_both_platforms():
         ROOT / "mobile/ios/VoiceStudioKit/Sources/VoiceStudioKit/Localization/L10n.swift"
     ).read_text(encoding="utf-8")
 
-    def language_codes(text: str, marker: str, span: int) -> set[str]:
+    def language_codes(text: str, marker: str, end: str) -> set[str]:
         start = text.index(marker)
-        return set(re.findall(r'"([a-z]{2})"', text[start : start + span]))
+        body = text[start : text.index(end, start)]
+        # Only read language labels, never the category strings "one", "two", etc.
+        cases = re.findall(r'^\s*(?:case\s+)?("[a-z]{2,3}"(?:,\s*"[a-z]{2,3}")*)\s*(?:->|:)', body, re.M)
+        return set(re.findall(r'"([a-z]{2,3})"', " ".join(cases)))
 
-    android_codes = language_codes(kotlin, "pluralFor", 1200)
-    ios_codes = language_codes(swift, "private static func plural", 1400)
+    android_codes = language_codes(kotlin, "fun pluralFor(", "} else null")
+    ios_codes = language_codes(swift, "private static func plural", "default:")
 
     assert android_codes, "the Android plural switch was not found"
     assert ios_codes, "the iOS plural switch was not found"
+    assert {"ar", "he", "fil", "hr", "cs", "ms"} <= android_codes
     assert android_codes == ios_codes, (
         f"the two plural implementations handle different languages: Android only "
         f"{sorted(android_codes - ios_codes)}, iOS only {sorted(ios_codes - android_codes)}"

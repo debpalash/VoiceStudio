@@ -176,5 +176,18 @@ func publicCleartext(_ host: String) { #expect(!CleartextPolicy.permits(host: ho
         #expect(loaded.t("diagnostic_fixture_shared") == "Shared fallback retained")
         #expect(loaded.t("diagnostic_fixture_platform") == "Platform fallback retained")
     }
-    #expect(L10n(bundle: bundle, locale: "fr-CA").t("mobile.local.privacy") == translatedPrivacy)
+    var changing = L10n(bundle: bundle, locale: "fr-CA")
+    #expect(changing.t("mobile.local.privacy") == translatedPrivacy)
+    changing.locale = "en"
+    #expect(changing.t("mobile.local.privacy") == expectedPrivacy)
+    changing.locale = "fr_FR"
+    #expect(changing.t("mobile.local.privacy") == translatedPrivacy)
+}
+
+@Test func desktopLanguageAliasesAndWritingDirection() throws {
+    let aliases = ["tl_PH": "fil", "no-NO": "nb", "iw-IL": "he", "in-ID": "id", "zh-SG": "zh-CN"]
+    let items = Dictionary(uniqueKeysWithValues: aliases.values.map { ($0, data(#"{"key":"\#($0)"}"#)) })
+    for (tag, code) in aliases { #expect(try L10n(locale: tag, catalogs: items).t("key") == code) }
+    for tag in ["ar", "fa-IR", "he", "iw-IL", "ur_PK"] { #expect(try L10n(locale: tag, catalogs: items).rightToLeft) }
+    for tag in ["en", "fi-FI", "no-NO"] { #expect(try !L10n(locale: tag, catalogs: items).rightToLeft) }
 }

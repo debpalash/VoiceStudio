@@ -96,7 +96,7 @@ struct VoicesView: View {
                         else { try await model.api().rename(entry.id,name: name); model.profiles = try await model.api().profiles() }
                         renamed = nil
                     } } }.studioButton(.primary).disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || model.busy)
-                }.navigationTitle(model.t("mobile.voices.rename"))
+                }.pageTitle(model.t("mobile.voices.rename"))
                     .toolbar { ToolbarItem(placement: .cancellationAction) { Button(model.t("common.cancel")) { renamed = nil } } }
             }.presentationDetents([.medium, .large]).presentationDragIndicator(.visible)
         }
@@ -172,7 +172,7 @@ struct CloneView: View {
                 }.listRowBackground(theme.color("surface"))
             }
         }.scrollContentBackground(.hidden).background(theme.color("canvas").ignoresSafeArea()).keyboardAccessible()
-        .navigationTitle(model.t("mobile.voices.new_clone")).navigationBarTitleDisplayMode(.inline)
+        .pageTitle(model.t("mobile.voices.new_clone")).navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom, spacing: 0) {
             VStack(spacing: VSTokens.spacingGap) {
             Button { create() } label: {

@@ -10,6 +10,7 @@ import VoiceStudioKit
         WindowGroup {
             RootView().environment(model)
                 .environment(\.locale, Locale(identifier: model.language.isEmpty ? Locale.current.identifier : model.language))
+                .environment(\.layoutDirection, model.l10n.rightToLeft ? .rightToLeft : .leftToRight)
                 .preferredColorScheme(model.theme.mode == .system ? nil : (model.theme.mode == .light ? .light : .dark))
                 .task {
                     Task { await model.diagnostics.load() }

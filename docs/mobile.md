@@ -16,6 +16,18 @@ choose, per task, to run on **This phone** or **My computer**.
 | Minimum OS | iOS 17 (iPhone, iPad) | Android 10 (API 29) |
 | Source | [`mobile/ios/`](../mobile/ios/README.md) | [`mobile/android/`](../mobile/android/README.md) |
 
+## Change the app language
+
+Tap the globe in the top bar or on either first-run privacy prompt. Search by
+the native name, English name or language code and tap a language to switch
+immediately. The same choice appears in **Settings → Language**. Choose the
+system option at the top of the list to follow your phone again.
+
+Both apps include 50 interface languages offline, with separate Simplified and
+Traditional Chinese options. Arabic, Hebrew, Persian and Urdu use a right-to-left
+layout. Your draft and the languages selected for speech, dictation and dubbing
+stay as they were.
+
 ## Install
 
 Each release attaches the phone apps next to the desktop installers on the

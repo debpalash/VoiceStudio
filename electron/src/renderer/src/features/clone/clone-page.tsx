@@ -152,7 +152,7 @@ export function ClonePage() {
       data-choosing-saved-voice={(choosingVoice && libraryTab === 'voices') || undefined}
       className="flex h-full min-h-0 overflow-hidden"
     >
-      <div className="flex min-w-0 flex-1">
+      <div className="flex min-w-0 flex-1 rtl:flex-row-reverse">
         <section className="flex min-w-0 flex-1 flex-col">
           <header
             {...titleInset}

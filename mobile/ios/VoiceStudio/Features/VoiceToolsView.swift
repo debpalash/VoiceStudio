@@ -87,7 +87,7 @@ struct VoiceToolsView: View {
             }
             if player.file != nil { AudioPlayerView(player: player) }
         }
-        .navigationTitle(model.t("tools.title")).navigationBarTitleDisplayMode(.inline)
+        .pageTitle(model.t("tools.title")).navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom,spacing: 0) {
             Button(model.t(mode == "convert" ? "convert.convert" : "compare.compare_btn"),systemImage: "waveform") { start() }
                 .studioButton(.primary).disabled(!ready).padding(.horizontal,Theme.compactInset).padding(.vertical,VSTokens.spacingGap/2)

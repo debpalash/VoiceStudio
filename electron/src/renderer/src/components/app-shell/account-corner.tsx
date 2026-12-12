@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import { isMac } from '@/components/bridge';
+import { AppLanguageSelect } from '@/components/app-language-select';
 import { isBackendReachable } from '@shared/utils/backendStage';
 import type { BackendStage } from '../../../../preload/index.d';
 import { cn } from '@/lib/utils';
@@ -12,12 +13,11 @@ const SPACE_VAR = '--corner-space';
 const CORNER_GAP = 12;
 
 /**
- * The window's top-right corner, on every page: the icon-only account control
- * (profile photo, or a Sign in icon) with the notifications bell to its right,
- * and the update pill to its left while an update needs attention.
+ * Shared by every route and first-run step. The language picker remains usable
+ * even when the backend is offline and the other controls aren't available.
  *
  * Windows/Linux draw their window buttons over the right 148px (titleBarOverlay),
- * so the corner sits just left of them; on macOS it sits at the edge. While it
+ * so the corner sits just left of them; on macOS and web it sits at the edge. While it
  * shows, `--corner-space` widens every page title bar's right padding
  * (globals.css), so it never covers a page's own buttons.
  */
@@ -51,10 +51,11 @@ export function AccountCorner({ backendStage }: { backendStage: BackendStage }) 
       className={cn(
         // Spans the 52px title bar so the corner centres on the same line as every header control.
         'app-no-drag fixed top-0 z-50 flex h-[52px] items-center gap-0.5',
-        isMac() ? 'right-3.5' : 'right-[148px]',
+        __WEB_DEPLOYMENT__ || isMac() ? 'right-3.5' : 'right-[148px]',
       )}
     >
       {backendStage !== 'setup_required' && <UpdatePill />}
+      <AppLanguageSelect compact />
       <AccountMenu />
       {backendStage !== 'setup_required' && backendStage !== 'installing' && (
         <SystemNotifications enabled={isBackendReachable(backendStage)} titlebar />
