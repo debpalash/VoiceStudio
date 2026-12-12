@@ -24,8 +24,8 @@ import {
 } from './mac-dev-cache.mjs';
 
 // Check before importing configuration with syntax that older Node cannot parse.
-const isEntryPoint = process.argv[1] &&
-  import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
+const isEntryPoint =
+  process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href;
 if (isEntryPoint) {
   try {
     assertSupportedNode();
@@ -37,6 +37,7 @@ if (isEntryPoint) {
 const { DEFAULT_ELECTRON_DEV_PORT, DEFAULT_ELECTRON_PROXY_PORT } =
   await import('../../config/app-config.mjs');
 const { clearDevPorts } = await import('../../scripts/clear-dev-ports.mjs');
+const { parseEnv } = await import('node:util');
 
 const APP_NAME = 'VoiceStudio';
 const here = dirname(fileURLToPath(import.meta.url));
@@ -264,6 +265,26 @@ export function devInstancePorts(env = process.env) {
   return [Number(rawProxy) || DEFAULT_ELECTRON_PROXY_PORT, renderer];
 }
 
+// Bun can start this Node script without forwarding .env.local. Use the same
+// ports for cleanup and Vite, even when invoked from the electron subdirectory.
+export function applyLocalDevPorts(env, read = readFileSync) {
+  let local;
+  try {
+    local = parseEnv(read(join(repoRoot, '.env.local'), 'utf8'));
+  } catch (error) {
+    if (error?.code === 'ENOENT') return;
+    throw error;
+  }
+
+  if (!env.OMNIVOICE_UI_PORT && !env.VOICESTUDIO_UI_PORT) {
+    const renderer = local.OMNIVOICE_UI_PORT || local.VOICESTUDIO_UI_PORT;
+    if (renderer) env.OMNIVOICE_UI_PORT = renderer;
+  }
+  if (!env.VOICESTUDIO_ELECTRON_PROXY_PORT && local.VOICESTUDIO_ELECTRON_PROXY_PORT) {
+    env.VOICESTUDIO_ELECTRON_PROXY_PORT = local.VOICESTUDIO_ELECTRON_PROXY_PORT;
+  }
+}
+
 /**
  * The newest `bun dev` wins: stop an earlier dev instance of this checkout
  * (its Electron app first, which also holds the single-instance lock, then its
@@ -456,6 +477,7 @@ export function launchElectronVite(
 
 if (isEntryPoint) {
   try {
+    applyLocalDevPorts(process.env);
     await replacePreviousDevInstance();
   } catch (error) {
     console.error(`Could not free the development ports: ${error.message}`);
