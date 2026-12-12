@@ -65,10 +65,14 @@ Clients read the same answer from `GET /engines/tts`: each engine carries
 `instruct` steers a cloned voice: CosyVoice 3, VoxCPM2) or `none`, and `tags`
 lists the reaction tags its tokenizer renders.
 
-For initials in a sentence, try `La [spell]API[/spell] funciona.` on the
-Voice page. Generate sends `La A P I funciona.` to the engine in one request
-so the letters keep the surrounding language context. A pause or speed
-change still splits the audio. The engine determines how each letter sounds.
+Clients can also discover the Generate dialect in `features.inline_tags`
+on `GET /v1/audio/capabilities` and `GET /.well-known/voicestudio-speech`.
+`common` lists the shared syntax and `speed_multipliers` describes its prosody.
+`native_reactions_by_engine` adds adapter-specific reaction tags; a missing
+engine has no declared reactions. This describes syntax, not whether an
+engine is installed or available. Unrecognized tags are passed through to
+the engine and may be spoken. The descriptor covers `/generate` and MCP
+`generate_speech`, not the OpenAI-compatible synthesis endpoint.
 
 ### Every engine
 
@@ -86,9 +90,13 @@ change still splits the audio. The engine determines how each letter sounds.
   (1.15×), `[emphasis]…[/emphasis]` (a gentle 0.92× slow-down) and
   `[spell]…[/spell]` (letter by letter) work on the Voice page, `/generate`,
   MCP `generate_speech`, Audiobook and Stories. The speed multiplies the take's
-  own speed. A tagged run is its own engine call, joined with no gap, so tag a
-  whole phrase or sentence rather than one word inside it. Tags are never read
-  aloud.
+  own speed. Speed changes split the audio into separate engine calls joined
+  with no gap. Tags are never read aloud.
+
+For initials in a sentence, try `La [spell]API[/spell] funciona.` on the
+Voice page. Generate sends `La A P I funciona.` to the engine in one request
+so the letters keep the surrounding language context. A pause or speed
+change still splits the audio. The engine determines how each letter sounds.
 
 ### Paragraph gaps
 

@@ -22,6 +22,7 @@ from pathlib import Path
 from typing import TYPE_CHECKING
 
 from services.subprocess_backend import SubprocessBackend
+from services.tts_backend import VoxCPM2Backend
 
 if TYPE_CHECKING:
     import torch  # noqa: F401
@@ -44,6 +45,7 @@ class VoxCPM2SubprocessBackend(SubprocessBackend):
     id = "voxcpm2"
     display_name = "VoxCPM2 (30 langs, studio 48 kHz, voice design)"
     supports_voice_design = True
+    catalogue_language_codes = VoxCPM2Backend.catalogue_language_codes
     # Same [1, 64] inference_timesteps clamp as the in-process backend (#3654).
     num_step_range: tuple[int, int] = (1, 64)
     # Controllable cloning: instruct becomes the "(control)text" prefix.
@@ -103,9 +105,7 @@ class VoxCPM2SubprocessBackend(SubprocessBackend):
 
     @property
     def supported_languages(self) -> list[str]:
-        from services.tts_backend import VoxCPM2Backend
-
-        return VoxCPM2Backend.supported_languages.fget(self)
+        return list(self.catalogue_language_codes)
 
     def generate(self, text: str, **kw) -> "torch.Tensor":
         # The same preparation and finishing as VoxCPM2Backend.generate: the

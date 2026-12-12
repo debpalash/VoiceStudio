@@ -2634,6 +2634,17 @@
    },
    "DictationPrefsUpdate": {
     "properties": {
+     "asr_vocabulary": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Asr Vocabulary"
+     },
      "enabled": {
       "anyOf": [
        {
@@ -3422,6 +3433,49 @@
      "segments"
     ],
     "title": "IncrementalReq",
+    "type": "object"
+   },
+   "InlineTagCapabilities": {
+    "properties": {
+     "applies_to": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Applies To",
+      "type": "array"
+     },
+     "common": {
+      "items": {
+       "type": "string"
+      },
+      "title": "Common",
+      "type": "array"
+     },
+     "native_reactions_by_engine": {
+      "additionalProperties": {
+       "items": {
+        "type": "string"
+       },
+       "type": "array"
+      },
+      "title": "Native Reactions By Engine",
+      "type": "object"
+     },
+     "speed_multipliers": {
+      "additionalProperties": {
+       "type": "number"
+      },
+      "title": "Speed Multipliers",
+      "type": "object"
+     },
+     "unknown": {
+      "const": "passed_through",
+      "default": "passed_through",
+      "title": "Unknown",
+      "type": "string"
+     }
+    },
+    "title": "InlineTagCapabilities",
     "type": "object"
    },
    "InstallModelRequest": {
@@ -4583,6 +4637,17 @@
       ],
       "title": "Duration"
      },
+     "end": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "End"
+     },
      "instruct": {
       "anyOf": [
        {
@@ -4626,9 +4691,32 @@
       "title": "Speed",
       "type": "number"
      },
+     "start": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Start"
+     },
      "text": {
       "title": "Text",
       "type": "string"
+     },
+     "voice_match": {
+      "anyOf": [
+       {
+        "const": "source_slice",
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Voice Match"
      }
     },
     "required": [
@@ -5067,6 +5155,9 @@
       "default": true,
       "title": "Batch Transcription",
       "type": "boolean"
+     },
+     "inline_tags": {
+      "$ref": "#/components/schemas/InlineTagCapabilities"
      },
      "local_refinement": {
       "default": true,
@@ -7567,7 +7658,8 @@
        {
         "enum": [
          "per_line",
-         "consistent"
+         "consistent",
+         "source_slice"
         ],
         "type": "string"
        },
@@ -23872,7 +23964,7 @@
   },
   "/transcribe": {
    "post": {
-    "description": "Transcribe an audio file to text.\n\nArgs:\n    audio: The audio or video file to transcribe (a video's audio track is used).\n    language: Optional language hint (not currently used; auto-detected).\n    model: Whisper model size (legacy; ignored in dual-mode architecture).\n    mode: 'fast' (default) uses MLX Turbo for speed; 'accurate' uses\n          the selected ASR engine with word-level timing. 'reference' uses\n          the selected ASR engine without word-level timing.\n    refine: Opt-in local-LLM cleanup of the final text (disfluencies,\n          self-corrections, punctuation) \u2014 same pipeline the live\n          dictation socket uses. Off by default so MCP/CLI callers don't\n          pay LLM latency unless they ask; honours the user's\n          Settings \u2192 Dictation-refinement config and silently passes\n          through when no LLM backend is configured. The raw ``text``\n          is always returned; ``refined_text`` is added only when the\n          LLM actually changed something.\n    dictation: Opt-in flag for hotkey-dictation callers. When true, the\n          saved vocabulary hint is passed to engines that accept a\n          prompt. Off by default (file transcription, MCP/CLI stay\n          unbiased) and ignored in 'reference' mode.\n\n    diarize: Opt-in speaker identification ('accurate' mode only, which\n          is the mode with segment timings). Each segment gains a\n          ``speaker`` label and the response a ``speakers`` list. If the\n          diarization model is missing or fails, the transcript is still\n          returned with a ``diarization_error`` code and no labels.\n    num_speakers: Optional exact speaker count hint for diarization.\n\nReturns:\n    {\n        \"text\": \"full transcription\",\n        \"refined_text\": \"cleaned text\",   # only when refine=true changed it\n        \"segments\": [ {\"start\": 0.0, \"end\": 1.5, \"text\": \"...\"}, ... ],\n        \"language\": \"en\",\n        \"duration_s\": 4.2,\n        \"transcription_time_s\": 0.8,\n        \"engine\": \"mlx-whisper\"\n    }",
+    "description": "Transcribe an audio file to text.\n\nArgs:\n    audio: The audio or video file to transcribe (a video's audio track is used).\n    language: Optional language hint (not currently used; auto-detected).\n    model: Whisper model size (legacy; ignored in dual-mode architecture).\n    mode: 'fast' (default) uses MLX Turbo for speed; 'accurate' uses\n          the selected ASR engine with word-level timing. 'reference' uses\n          the selected ASR engine without word-level timing.\n    refine: Opt-in local-LLM cleanup of the final text (disfluencies,\n          self-corrections, punctuation) \u2014 same pipeline the live\n          dictation socket uses. Off by default so MCP/CLI callers don't\n          pay LLM latency unless they ask; honours the user's\n          Settings \u2192 Dictation-refinement config and silently passes\n          through when no LLM backend is configured. The raw ``text``\n          is always returned; ``refined_text`` is added only when the\n          LLM actually changed something.\n    dictation: Opt-in flag for hotkey-dictation callers. When true, the\n          saved vocabulary hint is passed to engines that accept a\n          prompt. This additional dictation-only hint is off by default\n          and ignored in 'reference' mode. The shared ASR vocabulary is\n          separate and only applies to direct desktop requests.\n\n    diarize: Opt-in speaker identification ('accurate' mode only, which\n          is the mode with segment timings). Each segment gains a\n          ``speaker`` label and the response a ``speakers`` list. If the\n          diarization model is missing or fails, the transcript is still\n          returned with a ``diarization_error`` code and no labels.\n    num_speakers: Optional exact speaker count hint for diarization.\n\nReturns:\n    {\n        \"text\": \"full transcription\",\n        \"refined_text\": \"cleaned text\",   # only when refine=true changed it\n        \"segments\": [ {\"start\": 0.0, \"end\": 1.5, \"text\": \"...\"}, ... ],\n        \"language\": \"en\",\n        \"duration_s\": 4.2,\n        \"transcription_time_s\": 0.8,\n        \"engine\": \"mlx-whisper\"\n    }",
     "operationId": "transcribe_audio_transcribe_post",
     "requestBody": {
      "content": {

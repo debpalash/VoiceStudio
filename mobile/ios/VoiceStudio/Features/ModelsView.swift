@@ -49,7 +49,7 @@ struct ModelsView: View {
                 }.listRowBackground(theme.color("surface"))
             }
         }.scrollContentBackground(.hidden).background(theme.color("canvas").ignoresSafeArea())
-        .navigationTitle(model.t("mobile.local.models")).navigationBarTitleDisplayMode(.large)
+        .pageTitle(model.t("mobile.local.models")).navigationBarTitleDisplayMode(.large)
         .task { await phone.refresh() }
         .vsSheet(item: $reviewing) { item in
             ModelLicenceSheet(item: item)
@@ -129,7 +129,7 @@ struct ModelLicenceSheet: View {
                     }
                 }
             }.scrollContentBackground(.hidden)
-            .navigationTitle(model.t("mobile.local.review_licence")).navigationBarTitleDisplayMode(.inline)
+            .pageTitle(model.t("mobile.local.review_licence")).navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(model.t("common.close")) { dismiss() }.disabled(saving)

@@ -272,7 +272,7 @@ export function SettingsPage() {
           : t(`preferences.${section}`);
 
   return (
-    <div className="flex h-full min-h-0">
+    <div className="flex h-full min-h-0 rtl:flex-row-reverse">
       <SettingsNav extras={extras} location={location} onTarget={setTarget} />
       <section className="flex min-w-0 flex-1 flex-col bg-background">
         <header

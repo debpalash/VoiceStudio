@@ -19,7 +19,7 @@ import math
 import os
 from pathlib import Path
 
-from services.expression import COSYVOICE_INLINE_TAGS
+from services.expression import COSYVOICE_INLINE_TAGS, COSYVOICE_LANGUAGE_CODES
 from services.subprocess_backend import SubprocessBackend
 
 VENV_ENV_VAR = "OMNIVOICE_COSYVOICE_DIR"
@@ -44,6 +44,7 @@ class CosyVoiceSubprocessBackend(SubprocessBackend):
     supports_num_step = False
     supports_guidance_scale = False
     gpu_compat = ("cuda", "rocm", "cpu")
+    catalogue_language_codes = COSYVOICE_LANGUAGE_CODES
     # prepare_cosyvoice_reference keeps the first 25 s of a reference (#4559).
     max_ref_seconds = 25.0
     ref_strategy = "head"

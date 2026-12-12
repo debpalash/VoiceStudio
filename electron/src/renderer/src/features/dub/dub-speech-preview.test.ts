@@ -80,3 +80,17 @@ it('keeps an imported cue current after typing an edge space (#4617)', () => {
     dubGenerationKey(before, 'English', 'en'),
   );
 });
+
+
+it('sends and fingerprints the edited source window in Source slice mode', () => {
+  const exact = { ...session, voiceMatch: 'source_slice' } as DubSession;
+  const edited = { ...segment, start: 2, end: 6 };
+  const request = segmentAuditionRequest({ ...base, segment: edited, session: exact, saved: false });
+  expect(JSON.parse(request.init.body as string)).toMatchObject({
+    segment_id: 'a',
+    voice_match: 'source_slice',
+    start: 2,
+    end: 6,
+  });
+  expect(speechPreviewKey(edited, exact)).not.toBe(speechPreviewKey(segment, exact));
+});

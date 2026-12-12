@@ -39,8 +39,14 @@ private struct StudioButton: ViewModifier {
 }
 extension View {
     func studioButton(_ kind: VSButtonKind = .secondary) -> some View { modifier(StudioButton(kind: kind)) }
+    func languageToolbar() -> some View {
+        toolbar { ToolbarItem(placement: .topBarTrailing) { AppLanguagePicker(toolbar: true) } }
+    }
+    func pageTitle(_ title: String) -> some View {
+        navigationTitle(title).languageToolbar()
+    }
     func studioNavigationTitle(_ title: String) -> some View {
-        navigationTitle(title).navigationBarTitleDisplayMode(.inline)
+        pageTitle(title).navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 // Keep the navigation item's title for accessibility and Back,
                 // while placing the visible heading beside the trailing actions.
@@ -66,7 +72,7 @@ private struct StudioLeadingTitle: ToolbarContent {
         #endif
     }
     private var label: some View {
-        Text(title).font(.headline).fixedSize(horizontal: true, vertical: false)
+        Text(title).font(.headline).lineLimit(1).truncationMode(.tail)
             .accessibilityAddTraits(.isHeader).accessibilityIdentifier("navigation.title")
     }
 }
@@ -150,6 +156,9 @@ struct RootView: View {
                 if !model.consentAnswered { ConsentView() }
                 else { DiagnosticConsentView() }
             }
+                .safeAreaInset(edge: .top, alignment: .trailing, spacing: 0) {
+                    AppLanguagePicker(toolbar: true).padding(.trailing, Theme.compactInset)
+                }
                 .presentationBackground(theme.color("surfaceOverlay"))
                 .presentationDragIndicator(.visible)
         }
