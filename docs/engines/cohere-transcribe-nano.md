@@ -55,8 +55,10 @@ Manual install on a machine where the one-click path does not fit: create a
 Python 3.11 venv with `transformers[torch,audio]>=5.27` and a matching torch
 build. The venv must be named `.venv` inside the directory you point
 `OMNIVOICE_COHERE_TRANSCRIBE_DIR` at (the engine resolves its interpreter at
-`<directory>/.venv/bin/python`), and it needs a completion marker per the
-installer's convention (see `backend/services/sidecar_install.py`).
+`<directory>/.venv/bin/python` on Unix-like systems and
+`<directory>/.venv/Scripts/python.exe` on Windows), and it needs a completion
+marker per the installer's convention (see
+`backend/services/sidecar_install.py`).
 
 ## Model selection
 
@@ -78,3 +80,10 @@ The model weights are Apache-2.0, recorded in
 `backend/config/model_licenses.json` with source and revision. The integration
 code is this repository's own. As with every bundled model, the record's
 review status is the source of truth for commercial clearance.
+
+Commercial clearance for this model is unreviewed and pending: the registry
+marks it `review_status: "unreviewed"` with `commercial_use: false`, and the
+Apache-2.0 identifier is unverified upstream model-card metadata, not
+permission confirmed for this distribution. Per the engine acceptance
+guidelines (`docs/engine-acceptance.md`), unknown or conflicting terms do not
+count as commercial approval.

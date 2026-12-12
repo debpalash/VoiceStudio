@@ -57,11 +57,24 @@ def test_entry_reports_subprocess_isolation_and_hint():
     assert entry["install_hint"]
 
 
-def test_entry_reports_one_click_install_capability():
+def test_entry_reports_one_click_install_capability(monkeypatch):
     """The Electron Install button keys off this field; without it the
-    documented one-click path renders no button (tts_backend mirrors it)."""
+    documented one-click path renders no button (tts_backend mirrors it).
+    The installer's host gate rejects Intel Macs, so both cases are stubbed
+    explicitly instead of following the test machine."""
+    import platform as platform_mod
+    from services import sidecar_install as si
+
+    monkeypatch.setattr(si.sys, "platform", "darwin")
+    monkeypatch.setattr(platform_mod, "machine", lambda: "arm64")
     (entry,) = [b for b in _ab().list_backends() if b["id"] == "cohere-transcribe"]
     assert entry["one_click_install"] is True
+
+    # Intel Mac: the pinned torch has no x86_64 macOS build, so the
+    # installer is deliberately disabled and the button must stay off.
+    monkeypatch.setattr(platform_mod, "machine", lambda: "x86_64")
+    (intel,) = [b for b in _ab().list_backends() if b["id"] == "cohere-transcribe"]
+    assert intel["one_click_install"] is False
 
 
 def test_is_available_reports_install_hint_when_absent(monkeypatch):
@@ -322,10 +335,10 @@ def test_processor_aggregation_shapes_the_whisper_segment(monkeypatch, tmp_path)
     chunk-offset work itself; the child only shapes its per-audio alignment
     into the Whisper segment the parent reads."""
     sidecar, calls = _stub_decode_sidecar(monkeypatch, {
-        "text": "hello world ancora",
+        "text": "hello world. ancora",
         "chunks": [
             {"text": "hello", "timestamp": (0.0, 0.3)},
-            {"text": "world", "timestamp": (0.4, 0.8)},
+            {"text": "world.", "timestamp": (0.4, 0.8)},
             # The processor already shifted this chunk's words by its start.
             {"text": "ancora", "timestamp": (1.1, 1.5)},
         ],
@@ -336,12 +349,52 @@ def test_processor_aggregation_shapes_the_whisper_segment(monkeypatch, tmp_path)
     # Both aggregation entry points receive the chunk index from the inputs.
     assert calls["decode"][0] == [(0, None)]
     assert calls["align"][0]["audio_chunk_index"] == [(0, None)]
-    (segment,) = result["segments"]
-    assert segment["text"] == "hello world ancora"
-    assert segment["start"] == 0.0 and segment["end"] == 1.5
-    assert [w["text"] for w in segment["words"]] == ["hello", "world", "ancora"]
+    # Sentence-terminal punctuation splits the joined text into cue-sized
+    # segments; Dub QC matches cues against segments, so one spanning
+    # segment would score every cue at full drift.
+    first, second = result["segments"]
+    assert first["text"] == "hello world."
+    assert first["start"] == 0.0 and first["end"] == 0.8
+    assert [w["text"] for w in first["words"]] == ["hello", "world."]
+    assert second["text"] == "ancora"
+    assert second["start"] == 1.1 and second["end"] == 1.5
+    assert [w["text"] for w in second["words"]] == ["ancora"]
     # The Whisper contract: every spoken cue carries real ASR timing.
     assert _ab().has_recognition_timestamps({"segments": result["segments"]}) is True
+
+
+def test_split_words_into_segments_pure_cases():
+    """Punctuation and silence gaps split; neither present means no split."""
+    sidecar = _load_sidecar()
+
+    def word(text, start, end):
+        return {"text": text, "start": start, "end": end}
+
+    # Punctuation split: the terminal word closes its segment.
+    segments = sidecar._split_words_into_segments(
+        [word("hello", 0.0, 0.3), word("world.", 0.4, 0.8), word("ancora", 1.1, 1.5)]
+    )
+    assert segments == [
+        {"text": "hello world.", "start": 0.0, "end": 0.8,
+         "words": [word("hello", 0.0, 0.3), word("world.", 0.4, 0.8)]},
+        {"text": "ancora", "start": 1.1, "end": 1.5, "words": [word("ancora", 1.1, 1.5)]},
+    ]
+
+    # Gap split: more than 0.8 s of silence starts a new segment.
+    segments = sidecar._split_words_into_segments(
+        [word("hello", 0.0, 0.3), word("world", 1.2, 1.5)]
+    )
+    assert [s["text"] for s in segments] == ["hello", "world"]
+    assert segments[1]["start"] == 1.2
+
+    # No split: no terminal punctuation, gap at or under 0.8 s.
+    segments = sidecar._split_words_into_segments(
+        [word("hello", 0.0, 0.3), word("world", 1.1, 1.5)]
+    )
+    assert segments == [
+        {"text": "hello world", "start": 0.0, "end": 1.5,
+         "words": [word("hello", 0.0, 0.3), word("world", 1.1, 1.5)]},
+    ]
 
 
 def test_untimed_request_keeps_segment_bounds_and_omits_the_words_list(monkeypatch, tmp_path):

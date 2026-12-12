@@ -88,6 +88,41 @@ def _pick_device(env_value, torch):
     return "cpu", torch.float32
 
 
+# Sentence-terminal punctuation on a word text starts a new segment at the
+# next word; 0.8 s of silence between words splits the same way.
+_SENTENCE_TERMINALS = ".,!?:;…"
+_GAP_SPLIT_SECONDS = 0.8
+
+
+def _split_words_into_segments(words):
+    """Split one flat aligned word list into sentence-sized segments.
+
+    Dub QC matches cues against segments, so the joined per-audio text as a
+    single spanning segment scores every cue at full drift.
+    """
+    groups = []
+    current = []
+    for word in words:
+        if current and (
+            word["start"] - current[-1]["end"] > _GAP_SPLIT_SECONDS
+            or current[-1]["text"].rstrip().endswith(tuple(_SENTENCE_TERMINALS))
+        ):
+            groups.append(current)
+            current = []
+        current.append(word)
+    if current:
+        groups.append(current)
+    return [
+        {
+            "text": " ".join(w["text"] for w in group),
+            "start": group[0]["start"],
+            "end": group[-1]["end"],
+            "words": list(group),
+        }
+        for group in groups
+    ]
+
+
 def _load():
     """Load the model once."""
     global _LOADED
@@ -157,16 +192,21 @@ def _transcribe(audio_path, word_timestamps, language, decode_options=None):
                  "end": word["timestamp"][1]}
                 for word in (row.get("chunks") or [])
             ]
-            segment = {"text": row.get("text") or ""}
-            if words:
-                segment["start"] = words[0]["start"]
-                segment["end"] = words[-1]["end"]
-                if word_timestamps:
-                    segment["words"] = words
             error = row.get("alignment_error")
-            if error:
-                segment["alignment_error"] = error
-            segments.append(segment)
+            if words:
+                audio_segments = _split_words_into_segments(words)
+                if error:
+                    for segment in audio_segments:
+                        segment["alignment_error"] = error
+                if not word_timestamps:
+                    for segment in audio_segments:
+                        del segment["words"]
+                segments.extend(audio_segments)
+            else:
+                segment = {"text": row.get("text") or ""}
+                if error:
+                    segment["alignment_error"] = error
+                segments.append(segment)
     return {"segments": segments, "language": language}
 
 
