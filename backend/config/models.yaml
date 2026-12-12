@@ -316,6 +316,31 @@ models:
     curated_on: [all]
     note: "Recommended cross-platform dictation default (auto-detect). CPU, int8 ONNX. Requires sherpa-onnx."
 
+  # ── Cohere Transcribe 2 (own-venv sidecar, issue #4814) ────────────────
+  # Fast multilingual transcription on CUDA/MPS/CPU: 14 languages, word
+  # timestamps, auto language detection. The engine installs from Model
+  # Catalogue → Engines (its own venv holds transformers>=5.27); the weights
+  # download here as an ordinary snapshot.
+
+  - repo_id: "CohereLabs/cohere-transcribe-2.0-nano"
+    label: "Cohere Transcribe 2 Nano (fast multilingual ASR, 14 langs)"
+    role: ASR
+    engines: [cohere-transcribe]
+    size_gb: 0.9
+    curated_on: [all]
+    known_files:
+      - "config.json"
+      - "model.safetensors"
+      - "processor_config.json"
+      - "tokenizer.json"
+      - "tokenizer_config.json"
+      - "special_tokens_map.json"
+      - "generation_config.json"
+      - "chat_template.jinja"
+      - "alignment_tokenizer/tokenizer.json"
+      - "alignment_tokenizer/tokenizer_config.json"
+    note: "Sub-realtime on CPU (measured 1.9-3.1x realtime on one M3 Pro; issue #4814). Installed from Model Catalogue → Engines."
+
   # ── Translation ──────────────────────────────────────────────────────
 
   - repo_id: "facebook/nllb-200-distilled-600M"

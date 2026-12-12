@@ -22,6 +22,7 @@ Every engine in the tree owns at least one job. A job has exactly one holder.
 | Bilingual reference-free voice design and direction | `audiocpp` |
 | Best transcription accuracy | `whisperx`, `faster-whisper` |
 | Fastest Apple-Silicon transcription | `parakeet-mlx`, `mlx-whisper` |
+| Fast multilingual transcription on every platform | `cohere-transcribe` |
 | Crash isolation for transcription | `faster-whisper-isolated` |
 
 A proposal must either **take a job from its current holder** (with numbers) or

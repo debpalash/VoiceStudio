@@ -11,8 +11,8 @@ from services.subprocess_asr_base import (
 
 # Re-exported for callers that still import the base classes from here.
 __all__ = [
-    "ASR_RECV_TIMEOUT_S", "RECV_TIMEOUT_S",
-    "IsolatedFasterWhisperBackend", "SubprocessASRBackend", "SubprocessBackend",
+    "ASR_RECV_TIMEOUT_S", "COHERE_DEVICE_ENV", "COHERE_MODEL_PATH_ENV", "CohereTranscribeBackend",
+    "RECV_TIMEOUT_S", "IsolatedFasterWhisperBackend", "SubprocessASRBackend", "SubprocessBackend",
 ]
 
 
@@ -90,3 +90,87 @@ class IsolatedFasterWhisperBackend(SubprocessASRBackend):
     @classmethod
     def sidecar_script(cls) -> Path:
         return Path(__file__).resolve().parents[1] / "engines" / "_asr_sidecar" / "main.py"
+
+
+#: Where the parent hands the sidecar the installed weights snapshot: the child
+#: loads that local path and never downloads (engines/cohere_transcribe/main.py).
+COHERE_MODEL_PATH_ENV = "OMNIVOICE_COHERE_MODEL_PATH"
+
+#: The parent's own device answer (services.model_manager.get_best_device), so
+#: an explicit CPU choice survives the process boundary; the child honours
+#: "cpu"/"cuda"/"mps" and probes its own host otherwise.
+COHERE_DEVICE_ENV = "OMNIVOICE_COHERE_DEVICE"
+
+_COHERE_NOT_INSTALLED = (
+    "cohere-transcribe is not installed. Install it from Model Catalogue → Engines."
+)
+
+
+class CohereTranscribeBackend(SubprocessASRBackend):
+    """Cohere Transcribe 2 Nano in its own-venv sidecar (issue #4814).
+
+    transformers>=5.27 conflicts with the app's pinned 5.15.1, so the engine
+    provisions its own venv (the CosyVoice shape) while speaking the ASR ops
+    protocol (the faster-whisper-isolated shape). Weights ride the normal
+    Model Catalogue snapshot: extra_spawn_env() resolves the installed
+    snapshot directory and hands its path to the child, which loads offline.
+    Select with ``OMNIVOICE_ASR_BACKEND=cohere-transcribe``.
+    """
+
+    id = "cohere-transcribe"
+    display_name = "Cohere Transcribe 2 (Nano)"
+    # Torch inference: the same model card API runs on CUDA, MPS and CPU; the
+    # installer's Linux-AMD torch is the ROCm build, which answers torch.cuda.
+    gpu_compat = ("cuda", "rocm", "mps", "cpu")
+    # A stale shell export of either key would send the child to a snapshot or
+    # device this parent never resolved; only this spawn may set them.
+    parent_owned_env = (COHERE_MODEL_PATH_ENV, COHERE_DEVICE_ENV)
+
+    @classmethod
+    def _own_venv_python(cls) -> "Path | None":
+        from services.sidecar_install import engine_venv_python
+
+        return engine_venv_python("OMNIVOICE_COHERE_TRANSCRIBE_DIR")
+
+    @classmethod
+    def is_available(cls) -> tuple[bool, str]:
+        if cls._own_venv_python() is None:
+            return False, _COHERE_NOT_INSTALLED
+        return True, "ready"
+
+    @classmethod
+    def venv_python(cls) -> Path:
+        py = cls._own_venv_python()
+        if py is None:
+            raise RuntimeError(_COHERE_NOT_INSTALLED)
+        return py
+
+    @classmethod
+    def sidecar_python_hint(cls) -> "Path | None":
+        return cls._own_venv_python()
+
+    @classmethod
+    def sidecar_script(cls) -> Path:
+        return Path(__file__).resolve().parents[1] / "engines" / "cohere_transcribe" / "main.py"
+
+    def extra_spawn_env(self) -> dict[str, str]:
+        from api.routers.setup.models import installed_snapshot_path
+        from services.asr_backend import cohere_transcribe_model_id
+        from services.model_manager import get_best_device
+
+        path = installed_snapshot_path(cohere_transcribe_model_id())
+        # The key is always sent: a resolver failure falls back to the family
+        # that always runs, and an unknown family makes the child probe instead.
+        try:
+            device = str(get_best_device())
+        except Exception:
+            device = "cpu"
+        env = {COHERE_DEVICE_ENV: device}
+        if path:
+            env[COHERE_MODEL_PATH_ENV] = path
+        return env
+
+    def supports_translation(self) -> bool:
+        # Transcribe 2 transcribes only; the whisper task=translate contract
+        # does not apply to this model.
+        return False

@@ -31,6 +31,11 @@ _EXPECTED = {
     # Crash-isolated sidecar wraps the same CTranslate2 engine as
     # faster-whisper — same device support (#730 residual B).
     "faster-whisper-isolated": ("cuda", "cpu"),
+    # Torch inference in its own venv: the same model card API on all three;
+    # the installer's Linux-AMD torch is the ROCm build, which answers
+    # torch.cuda (runtime_compute_profile strips it while the sidecar's HIP
+    # support stays unverified).
+    "cohere-transcribe": ("cuda", "rocm", "mps", "cpu"),
     "whisper-cpp": ("vulkan", "cuda", "mps", "cpu"),
 }
 
@@ -68,11 +73,14 @@ def test_compat_values_are_valid(engine_id):
         assert "cpu" not in compat  # would be a false claim — is_available gates on CUDA
 
 
-# Engines that ride the app's own torch and so use an AMD GPU through a ROCm
-# (HIP) build. CTranslate2 engines stay unclaimed statically: stock CT2 is
+# Engines that use an AMD GPU through a ROCm (HIP) torch build: the app's own
+# torch for the in-process engines, the installer's ROCm-index sidecar venv for
+# cohere-transcribe. CTranslate2 engines stay unclaimed statically: stock CT2 is
 # NVIDIA-only (#1529) and ROCm is admitted at runtime only for the verified
 # Windows HIP binary (runtime_gpu_compat).
-_ROCM_TORCH_ENGINES = {"pytorch-whisper"} | (set() if os.name == "nt" else {"nemo-parakeet", "funasr"})
+_ROCM_TORCH_ENGINES = {"pytorch-whisper"} | (
+    set() if os.name == "nt" else {"nemo-parakeet", "funasr", "cohere-transcribe"}
+)
 
 
 def test_only_torch_asr_engines_claim_rocm_statically():

@@ -1,0 +1,353 @@
+"""Cohere Transcribe 2 Nano sidecar engine (issue #4814): offline CI coverage.
+
+The real sidecar runs transformers>=5.27 in its own venv; here the parent-side
+adapter and the child's pure shaping logic are covered without importing
+transformers: registration, install hints, model-id resolution, the offline
+preflight repo, the transcribe frame at the protocol boundary (the child is
+faked, never spawned), and Whisper-shaped segment aggregation.
+"""
+import importlib.util
+from pathlib import Path
+from types import SimpleNamespace
+
+import pytest
+
+from services import asr_backend as ab
+from services.subprocess_asr import (
+    COHERE_DEVICE_ENV, COHERE_MODEL_PATH_ENV, CohereTranscribeBackend,
+)
+
+ROOT = Path(__file__).resolve().parents[1]
+SIDECAR = ROOT / "backend" / "engines" / "cohere_transcribe" / "main.py"
+
+
+def _load_sidecar():
+    spec = importlib.util.spec_from_file_location("cohere_transcribe_sidecar", SIDECAR)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+# ── registration + install hint ──────────────────────────────────────────────
+
+
+def test_registered_in_picker():
+    ids = [b["id"] for b in ab.list_backends()]
+    assert "cohere-transcribe" in ids
+
+
+def test_entry_reports_subprocess_isolation_and_hint():
+    (entry,) = [b for b in ab.list_backends() if b["id"] == "cohere-transcribe"]
+    assert entry["isolation_mode"] == "subprocess"
+    assert entry["install_hint"]
+
+
+def test_is_available_reports_install_hint_when_absent(monkeypatch):
+    monkeypatch.setenv("OMNIVOICE_COHERE_TRANSCRIBE_DIR", "/nonexistent")
+    ok, msg = CohereTranscribeBackend.is_available()
+    assert ok is False
+    assert "Model Catalogue" in msg
+
+
+def test_venv_python_names_the_missing_install():
+    if CohereTranscribeBackend._own_venv_python() is not None:
+        pytest.skip("the engine is installed on this machine")
+    with pytest.raises(RuntimeError, match="Model Catalogue"):
+        CohereTranscribeBackend.venv_python()
+
+
+# ── model id resolution + offline preflight ──────────────────────────────────
+
+
+def test_default_model_id(monkeypatch):
+    monkeypatch.delenv("ASR_MODEL_COHERE_TRANSCRIBE", raising=False)
+    assert ab.cohere_transcribe_model_id() == "CohereLabs/cohere-transcribe-2.0-nano"
+
+
+def test_env_pin_is_authoritative(monkeypatch):
+    monkeypatch.setenv("ASR_MODEL_COHERE_TRANSCRIBE", "example/custom-nano")
+    assert ab.cohere_transcribe_model_id() == "example/custom-nano"
+    assert ab._offline_asr_repo("cohere-transcribe") == "example/custom-nano"
+
+
+def test_sidecar_errors_without_the_spawn_env(monkeypatch):
+    """No installed snapshot, no Hub fallback: the child fails the frame with
+    the typed error op instead of downloading (the app pins curated revisions;
+    #2583 documents the unbounded hub-HEAD stall)."""
+    sidecar = _load_sidecar()
+    assert sidecar.MODEL_PATH_ENV == COHERE_MODEL_PATH_ENV
+    monkeypatch.delenv(COHERE_MODEL_PATH_ENV, raising=False)
+    with pytest.raises(RuntimeError, match=COHERE_MODEL_PATH_ENV):
+        sidecar._load()
+
+
+def test_preflight_names_the_missing_repo(monkeypatch):
+    """A catalogued, not-installed selection yields the typed 409 payload."""
+    monkeypatch.delenv("ASR_MODEL_COHERE_TRANSCRIBE", raising=False)
+    monkeypatch.setattr(ab, "_repo_installed", lambda repo, **kw: False)
+    payload = ab.asr_model_missing_error(backend_id="cohere-transcribe")
+    assert payload["error"] == "asr_model_missing"
+    assert payload["missing_repo_id"] == "CohereLabs/cohere-transcribe-2.0-nano"
+
+
+def test_installed_weights_reach_the_sidecar_through_the_spawn_env(monkeypatch):
+    monkeypatch.setattr(
+        "api.routers.setup.models.installed_snapshot_path",
+        lambda repo_id: f"/snapshots/{repo_id}" if repo_id == ab._COHERE_TRANSCRIBE_DEFAULT else None,
+    )
+    monkeypatch.setattr("services.model_manager.get_best_device", lambda: "mps")
+    backend = CohereTranscribeBackend()
+    # The weights path and the parent-resolved device family ride together.
+    assert backend.extra_spawn_env() == {
+        COHERE_DEVICE_ENV: "mps",
+        COHERE_MODEL_PATH_ENV: f"/snapshots/{ab._COHERE_TRANSCRIBE_DEFAULT}",
+    }
+    monkeypatch.setattr(
+        "api.routers.setup.models.installed_snapshot_path", lambda repo_id: None
+    )
+    # No snapshot, no path: the env key is absent, not a bogus value. The
+    # device family is still resolved and sent.
+    assert backend.extra_spawn_env() == {COHERE_DEVICE_ENV: "mps"}
+
+
+def test_spawn_env_drops_stale_shell_values(monkeypatch):
+    """parent_owned_env clears an inherited export exactly when the engine
+    omits the key, so a stale value never reaches the child."""
+    monkeypatch.setattr(
+        "api.routers.setup.models.installed_snapshot_path", lambda repo_id: "/snapshots/x"
+    )
+    monkeypatch.setattr("services.model_manager.get_best_device", lambda: "mps")
+    backend = CohereTranscribeBackend()
+    env = {COHERE_MODEL_PATH_ENV: "/stale", COHERE_DEVICE_ENV: "cuda"}
+    backend._apply_engine_env(env)
+    assert env[COHERE_MODEL_PATH_ENV] == "/snapshots/x"
+    assert env[COHERE_DEVICE_ENV] == "mps"
+    # No snapshot resolved: the stale path is dropped, not kept.
+    monkeypatch.setattr(
+        "api.routers.setup.models.installed_snapshot_path", lambda repo_id: None
+    )
+    env = {COHERE_MODEL_PATH_ENV: "/stale"}
+    backend._apply_engine_env(env)
+    assert COHERE_MODEL_PATH_ENV not in env
+
+def test_translation_is_refused():
+    assert CohereTranscribeBackend().supports_translation() is False
+
+
+# ── the transcribe op at the protocol boundary (child faked) ─────────────────
+
+
+class _FakeChild:
+    """Stands in for the sidecar: records the frame, replays one reply."""
+
+    def __init__(self, result):
+        self.sent = []
+        self._result = result
+
+    def install(self, monkeypatch, backend):
+        monkeypatch.setattr(backend, "_spawn", lambda: None)
+        monkeypatch.setattr(backend, "_make_room_before_first_request", lambda proc: None)
+        monkeypatch.setattr(backend, "_send", lambda frame: self.sent.append(frame))
+        monkeypatch.setattr(backend, "_recv_with_timeout", lambda timeout_s: {
+            "op": "segments", "result": self._result,
+        })
+        return self
+
+
+def _backend(monkeypatch, result):
+    backend = CohereTranscribeBackend()
+    child = _FakeChild(result).install(monkeypatch, backend)
+    return backend, child
+
+
+def test_transcribe_frame_and_result_shape(monkeypatch, tmp_path):
+    result = {
+        "segments": [{"text": "ciao", "start": 0.0, "end": 1.0,
+                      "words": [{"text": "ciao", "start": 0.0, "end": 1.0}]}],
+        "language": "it",
+    }
+    backend, child = _backend(monkeypatch, result)
+    audio = str(tmp_path / "clip.wav")
+    out = backend.transcribe(audio, language="it")
+    (frame,) = child.sent
+    assert frame["op"] == "transcribe"
+    assert frame["audio_path"] == audio
+    assert frame["word_timestamps"] is True
+    assert frame["request_options"] == {"language": "it"}
+    assert out["language"] == "it"
+    assert out["segments"] == result["segments"]
+    # Dub reads chunks; the base derives them from segments (#2786).
+    assert out["chunks"] == [{"text": "ciao", "timestamp": (0.0, 1.0)}]
+
+
+def test_word_timestamps_flag_propagates(monkeypatch, tmp_path):
+    result = {"segments": [{"text": "hi"}], "language": None}
+    backend, child = _backend(monkeypatch, result)
+    audio = str(tmp_path / "clip.wav")
+    backend.transcribe(audio, word_timestamps=False)
+    (frame,) = child.sent
+    assert frame["word_timestamps"] is False
+
+
+def test_auto_language_stays_unset_in_the_frame(monkeypatch, tmp_path):
+    result = {"segments": [{"text": "ciao"}], "language": None}
+    backend, child = _backend(monkeypatch, result)
+    audio = str(tmp_path / "clip.wav")
+    out = backend.transcribe(audio)
+    (frame,) = child.sent
+    assert "request_options" not in frame
+    assert out["language"] is None
+
+
+# ── child-side pure logic (no transformers) ──────────────────────────────────
+
+
+class _StubTorch:
+    float16 = "fp16"
+    float32 = "fp32"
+
+
+def _stub_probe(cuda, mps):
+    return SimpleNamespace(
+        float16="fp16",
+        float32="fp32",
+        cuda=SimpleNamespace(is_available=lambda: cuda),
+        backends=SimpleNamespace(mps=SimpleNamespace(is_available=lambda: mps)),
+    )
+
+
+def test_pick_device_honours_the_parent_resolved_env():
+    sidecar = _load_sidecar()
+    assert sidecar._pick_device("cpu", _StubTorch) == ("cpu", "fp32")
+    assert sidecar._pick_device("cuda", _StubTorch) == ("cuda", "fp16")
+    assert sidecar._pick_device("mps", _StubTorch) == ("mps", "fp16")
+
+
+def test_pick_device_probes_the_host_without_a_known_family():
+    sidecar = _load_sidecar()
+    assert sidecar._pick_device(None, _stub_probe(True, False)) == ("cuda", "fp16")
+    assert sidecar._pick_device(None, _stub_probe(False, True)) == ("mps", "fp16")
+    assert sidecar._pick_device(None, _stub_probe(False, False)) == ("cpu", "fp32")
+    # xpu or a DirectML device string is not a family the child maps.
+    assert sidecar._pick_device("xpu", _stub_probe(True, False)) == ("cuda", "fp16")
+
+
+def _stub_decode_sidecar(monkeypatch, aligned):
+    """A sidecar whose _load answers stubs shaped like transformers 5.27: the
+    processor aggregates chunks itself and returns one per-audio alignment."""
+    sidecar = _load_sidecar()
+    calls = {}
+    inputs = {
+        "audio_chunk_index": [(0, None)],
+        "attention_mask": object(),
+    }
+    processor = SimpleNamespace(
+        apply_transcription_request=lambda audio_path, language=None: SimpleNamespace(
+            to=lambda device, dtype: inputs
+        ),
+        decode=lambda sequences, skip_special_tokens, audio_chunk_index=None: (
+            calls.setdefault("decode", []).append(audio_chunk_index) or [aligned["text"]]
+        ),
+        align_word_timestamps=lambda *args, **kwargs: (
+            calls.setdefault("align", []).append(kwargs) or [aligned]
+        ),
+    )
+    model = SimpleNamespace(
+        device="cpu", dtype="fp32",
+        generate=lambda **kwargs: (
+            calls.setdefault("generate", []).append(kwargs)
+            or SimpleNamespace(sequences="", alignment_logits=object())
+        ),
+    )
+    monkeypatch.setattr(sidecar, "_load", lambda: (processor, model))
+    return sidecar, calls
+
+
+def test_beam_size_maps_to_num_beams(monkeypatch, tmp_path):
+    """The model card decodes greedily unless generate gets num_beams; the
+    frame's whisper-family beam_size is the only decode option that maps."""
+    sidecar = _load_sidecar()
+    generate_kwargs = []
+    model = SimpleNamespace(
+        device="cpu", dtype="fp32",
+        generate=lambda **kwargs: generate_kwargs.append(kwargs)
+        or SimpleNamespace(sequences=""),
+    )
+    inputs = SimpleNamespace(
+        to=lambda device, dtype: {"audio": object(), "audio_chunk_index": [(0, None)]}
+    )
+    processor = SimpleNamespace(
+        apply_transcription_request=lambda audio_path, language=None: inputs,
+        decode=lambda sequences, skip_special_tokens, audio_chunk_index=None: ["ciao"],
+    )
+    monkeypatch.setattr(sidecar, "_load", lambda: (processor, model))
+    result = sidecar._transcribe(
+        str(tmp_path / "a.wav"), False, "it", {"beam_size": 4, "best_of": 5}
+    )
+    assert generate_kwargs[0]["num_beams"] == 4
+    assert "best_of" not in generate_kwargs[0]
+    assert result["segments"] == [{"text": "ciao"}]
+    sidecar._transcribe(str(tmp_path / "a.wav"), False, "it", {})
+    assert "num_beams" not in generate_kwargs[1]
+
+
+def test_processor_aggregation_shapes_the_whisper_segment(monkeypatch, tmp_path):
+    """The processor's documented aggregation (audio_chunk_index) does the
+    chunk-offset work itself; the child only shapes its per-audio alignment
+    into the Whisper segment the parent reads."""
+    sidecar, calls = _stub_decode_sidecar(monkeypatch, {
+        "text": "hello world ancora",
+        "chunks": [
+            {"text": "hello", "timestamp": (0.0, 0.3)},
+            {"text": "world", "timestamp": (0.4, 0.8)},
+            # The processor already shifted this chunk's words by its start.
+            {"text": "ancora", "timestamp": (1.1, 1.5)},
+        ],
+        "unaligned_words": [],
+        "alignment_error": None,
+    })
+    result = sidecar._transcribe(str(tmp_path / "clip.wav"), True, "it")
+    # Both aggregation entry points receive the chunk index from the inputs.
+    assert calls["decode"][0] == [(0, None)]
+    assert calls["align"][0]["audio_chunk_index"] == [(0, None)]
+    (segment,) = result["segments"]
+    assert segment["text"] == "hello world ancora"
+    assert segment["start"] == 0.0 and segment["end"] == 1.5
+    assert [w["text"] for w in segment["words"]] == ["hello", "world", "ancora"]
+    # The Whisper contract: every spoken cue carries real ASR timing.
+    assert ab.has_recognition_timestamps({"segments": result["segments"]}) is True
+
+
+def test_untimed_alignment_keeps_text_and_names_the_error(monkeypatch, tmp_path):
+    sidecar, _ = _stub_decode_sidecar(monkeypatch, {
+        "text": "…",
+        "chunks": [],
+        "unaligned_words": [{"text": "…", "index": 0}],
+        "alignment_error": "no placement of the word boundaries keeps the words in order",
+    })
+    result = sidecar._transcribe(str(tmp_path / "clip.wav"), True, None)
+    (segment,) = result["segments"]
+    assert segment == {
+        "text": "…",
+        "alignment_error": "no placement of the word boundaries keeps the words in order",
+    }
+    assert ab.has_recognition_timestamps({"segments": result["segments"]}) is False
+
+
+# ── provisioning spec ────────────────────────────────────────────────────────
+
+
+def test_sidecar_spec_installs_dependencies_not_weights():
+    from services import sidecar_install as si
+
+    spec = si.get_spec("cohere-transcribe")
+    assert spec is not None
+    assert spec.has_source is False
+    assert spec.probe_module == "transformers"
+    # Weights ride the Model Catalogue snapshot; the installer must not
+    # double-download them.
+    assert spec.weights_repo_id is None
+    requirements = Path(si._COHERE_TRANSCRIBE_REQUIREMENTS)
+    assert requirements.is_file()
+    text = requirements.read_text(encoding="utf-8")
+    assert "transformers[torch,audio]>=5.27.0,<6" in text
