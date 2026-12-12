@@ -93,7 +93,13 @@ try {
       name: view === 'timeline' ? 'Timeline view' : 'List view',
       exact: true,
     });
+    // An accessible name alone does not make the view discoverable visually.
+    assert.equal(
+      (await toggle.innerText()).trim(),
+      view === 'timeline' ? 'Timeline view' : 'List view',
+    );
     if ((await toggle.getAttribute('aria-pressed')) !== 'true') await toggle.click();
+    assert.equal(await toggle.getAttribute('aria-pressed'), 'true');
     const timingRows = page.locator('[data-slot="dub-timing-row"]');
     if (view === 'timeline') await timingRows.first().waitFor();
     else await page.waitForFunction(() => !document.querySelector('[data-slot="dub-timing-row"]'));
@@ -766,16 +772,21 @@ try {
   assert.equal(await segmentRows.count(), 2);
   // Replacing the subtitles lives in the inspector's Source pane.
   await page.getByRole('tab', { name: 'Source', exact: true }).click();
-  await page
-    .locator('input[type=file]')
-    .nth(1)
-    .setInputFiles({
-      name: 'captions.srt',
-      mimeType: 'application/x-subrip',
-      buffer: Buffer.from('1\n00:00:00,500 --> 00:00:02,000\nImported subtitle'),
-    });
-  // A replacement SRT asks which language it holds before it replaces the lines.
-  await page.locator('input[type=radio][name=srtLanguage][value=false]').check();
+  await sourcePanel.locator('[data-slot="dub-source-tools"] summary').click();
+  const originalSrt = sourcePanel.getByLabel('Original SRT', { exact: true });
+  const translatedSrt = sourcePanel.getByLabel('Translated SRT', { exact: true });
+  await originalSrt.waitFor({ state: 'visible' });
+  await translatedSrt.waitFor({ state: 'visible' });
+  assert.equal(await originalSrt.count(), 1);
+  assert.equal(await translatedSrt.count(), 1);
+  await originalSrt.setInputFiles({
+    name: 'captions.srt',
+    mimeType: 'application/x-subrip',
+    buffer: Buffer.from('1\n00:00:00,500 --> 00:00:02,000\nImported subtitle'),
+  });
+  // The chosen field establishes the role, without replacing anything until confirmation.
+  assert.equal(await sourcePanel.locator('input[type=radio][name=srtLanguage]').count(), 0);
+  await waitForSegmentText(0, 'Hello there');
   for (const step of ['Continue', 'Review preparation', 'Prepare project'])
     await sourcePanel.getByRole('button', { name: step, exact: true }).click();
   await waitForSegmentText(0, 'Imported subtitle');

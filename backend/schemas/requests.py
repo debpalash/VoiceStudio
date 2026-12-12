@@ -145,7 +145,9 @@ class DubRequest(BaseModel):
     #                  (longest clip ≥3 s, tie-break lowest segment id),
     #                  reused for every segment. Explicit `auto-seg:` cross
     #                  bindings still honour their clip.
-    voice_match: Optional[Literal["per_line", "consistent"]] = "per_line"
+    #   "source_slice" — explicitly require each spoken cue's own prepared
+    #                    reference; override assigned voices without changing them.
+    voice_match: Optional[Literal["per_line", "consistent", "source_slice"]] = "per_line"
 
     @model_validator(mode="after")
     def validate_narration(self):

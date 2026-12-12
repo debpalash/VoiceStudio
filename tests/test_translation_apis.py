@@ -70,6 +70,29 @@ def test_translation_key_save_is_encrypted_and_legacy_pref_removed(monkeypatch):
     assert removed == ["env.GOOGLE_TRANSLATE_API_KEY"]
 
 
+def test_core_restore_does_not_import_services_or_restore_plaintext_secrets(monkeypatch):
+    import builtins
+    import os
+
+    from core import prefs
+
+    real_import = builtins.__import__
+
+    def guarded_import(name, globals=None, locals=None, fromlist=(), level=0):
+        if (globals or {}).get("__name__") == "core.prefs":
+            assert name != "services" and not name.startswith("services.")
+        return real_import(name, globals, locals, fromlist, level)
+
+    with monkeypatch.context() as mp:
+        for key in ("DEEPL_API_KEY", "OMNIVOICE_TEST_RESTORE"):
+            mp.setenv(key, "")
+            mp.delenv(key)
+        mp.setattr(builtins, "__import__", guarded_import)
+        prefs.restore_env({"env.DEEPL_API_KEY": "test-key", "env.OMNIVOICE_TEST_RESTORE": "ordinary"})
+        assert os.environ["OMNIVOICE_TEST_RESTORE"] == "ordinary"
+        assert "DEEPL_API_KEY" not in os.environ
+
+
 def test_restore_migrates_legacy_keys_and_preserves_external_env(monkeypatch):
     import os
     from core import prefs
@@ -81,7 +104,8 @@ def test_restore_migrates_legacy_keys_and_preserves_external_env(monkeypatch):
     monkeypatch.setenv("DEEPL_API_KEY", "external")
     monkeypatch.setenv("MICROSOFT_API_KEY", "")
     monkeypatch.delenv("MICROSOFT_API_KEY", raising=False)
-    prefs.restore_env({"env.DEEPL_API_KEY": "legacy", "env.MICROSOFT_API_KEY": "microsoft"})
+    prefs.restore_env({"env.DEEPL_API_KEY": "legacy", "env.MICROSOFT_API_KEY": "microsoft"},
+                      read_secret=settings_store.get_secret, write_secret=settings_store.set_secret)
     assert stored["translation_env.DEEPL_API_KEY"] == "legacy"
     assert os.environ["DEEPL_API_KEY"] == "external"
     assert os.environ["MICROSOFT_API_KEY"] == "microsoft"
@@ -158,7 +182,8 @@ def test_secret_migration_failure_preserves_other_settings(monkeypatch, failure)
     for key in ("DEEPL_API_KEY", "MICROSOFT_API_KEY", "BACKEND_PORT"):
         monkeypatch.setenv(key, "")
         monkeypatch.delenv(key)
-    prefs.restore_env({"env.DEEPL_API_KEY": "legacy", "env.MICROSOFT_API_KEY": "other", "env.BACKEND_PORT": "3999"})
+    prefs.restore_env({"env.DEEPL_API_KEY": "legacy", "env.MICROSOFT_API_KEY": "other", "env.BACKEND_PORT": "3999"},
+                      read_secret=settings_store.get_secret, write_secret=settings_store.set_secret)
     assert os.environ["BACKEND_PORT"] == "3999"
     assert os.environ["DEEPL_API_KEY"] == "legacy"
     assert os.environ["MICROSOFT_API_KEY"] == "other"
