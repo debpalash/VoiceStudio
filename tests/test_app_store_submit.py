@@ -63,6 +63,11 @@ class FakeConnect:
             return {"data": [{"id": "BUILD", "attributes": {"processingState": state, "usesNonExemptEncryption": None}}]}
         if path.startswith("/apps/APP/appStoreVersions"):
             return {"data": self.versions}
+        if path == "/apps/APP/appInfos":
+            return {"data": [{"id": "LIVE", "attributes": {"state": "READY_FOR_DISTRIBUTION"}},
+                             {"id": "INFO", "attributes": {"state": "PREPARE_FOR_SUBMISSION"}}]}
+        if path == "/appInfos/INFO/appInfoLocalizations":
+            return {"data": [{"id": "ILOC", "attributes": {"locale": "en-US"}}]}
         if path.endswith("/appStoreVersionLocalizations"):
             return {"data": [{"id": "LOC"}]}
         if path.startswith("/reviewSubmissions?"):
@@ -96,6 +101,7 @@ def test_first_submission_reuses_the_draft_version_attaches_the_build_and_submit
     assert sent == [
         ("PATCH", "/builds/BUILD"),                          # export compliance
         ("PATCH", "/appStoreVersions/V1"),                   # 0.6.0 draft becomes 0.6.1, auto-release
+        ("PATCH", "/appInfoLocalizations/ILOC"),             # name and subtitle
         ("PATCH", "/appStoreVersions/V1/relationships/build"),
         ("POST", "/reviewSubmissions"),
         ("POST", "/reviewSubmissionItems"),
@@ -117,6 +123,16 @@ def test_adds_the_version_to_a_submission_holding_only_other_items():
     api = FakeConnect([version("V1", "0.6.0", "PREPARE_FOR_SUBMISSION")], items=[mine])
     run(api)
     assert not any(p == "/reviewSubmissionItems" for _, p, _ in api.calls)
+
+
+def test_sets_the_store_name_and_subtitle_on_the_editable_app_info_only():
+    api = FakeConnect([version("V1", "0.6.0", "PREPARE_FOR_SUBMISSION")])
+    run(api)
+    names = submit_mod.listing_names()
+    assert [b["data"]["attributes"] for m, p, b in api.calls if p.startswith("/appInfoLocalizations/")] == [names]
+    assert not any(p.startswith("/appInfos/LIVE") for _, p, _ in api.calls)
+    # App Store Connect caps both at 30 characters.
+    assert names["name"] and len(names["name"]) <= 30 and names["subtitle"] and len(names["subtitle"]) <= 30
 
 
 def test_resubmits_the_rejected_submission_that_still_holds_the_version():

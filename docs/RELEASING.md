@@ -49,7 +49,8 @@ tag (owner decisions 2026-12-11):
 - **Stable** (`vX.Y.Z`): the Mac and iPhone builds go to TestFlight, then each
   workflow's `submit-for-review` job waits for Apple's processing (up to five
   hours), reuses the editable App Store version or creates `X.Y.Z`, writes What's
-  New from this version's `CHANGELOG.md` Highlights, attaches the build and
+  New from this version's `CHANGELOG.md` Highlights, sets the app name and
+  subtitle from `store/metadata.json`, attaches the build and
   submits it for App Store review (`scripts/app_store_submit.py`). If App Review
   rejected the previous submission, the job resubmits that submission with the
   new build, because Apple keeps the version in it. Apple releases
