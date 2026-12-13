@@ -1,4 +1,3 @@
-import { splitRoundedMinutes } from '@shared/utils/timeFormat';
 import {
   ActivityIcon,
   AlertCircleIcon,
@@ -644,8 +643,13 @@ function formatTimestamp(value: number, locale?: string) {
 }
 
 function formatDuration(seconds: number) {
-  if (seconds < 59.95) return `${seconds.toFixed(1)}s`;
-  const { minutes, seconds: remainder } = splitRoundedMinutes(seconds);
-  if (minutes < 60) return `${minutes}m ${remainder}s`;
-  return `${Math.floor(minutes / 60)}h ${minutes % 60}m`;
+  const rounded = Number.isFinite(seconds) && seconds > 0 ? Math.round(seconds) : 0;
+  const hours = Math.floor(rounded / 3600);
+  const minutes = Math.floor((rounded % 3600) / 60);
+  const remainder = rounded % 60;
+  return hours > 0
+    ? `${hours}h ${minutes}m ${remainder}s`
+    : minutes > 0
+      ? `${minutes}m ${remainder}s`
+      : `${remainder}s`;
 }
