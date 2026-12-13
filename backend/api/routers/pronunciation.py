@@ -248,16 +248,18 @@ def update_entry(entry_id: str, patch: PronEntryUpdate):
         if existing is None:
             raise HTTPException(status_code=404, detail="No such pronunciation entry.")
 
-        # Resolve the post-update type + replacement so phoneme validation runs
-        # against the final state (e.g. switching type without changing text).
+        # Validate type + replacement only when either field is edited so existing
+        # legacy rows (e.g. pre-validation CMU tokens) can still be disabled or
+        # re-scoped instead of being trapped enabled (#4727).
         new_type = (patch.type.strip().lower() if patch.type is not None else existing["type"]) or "respelling"
-        if new_type not in _VALID_TYPES:
+        if patch.type is not None and new_type not in _VALID_TYPES:
             raise HTTPException(
                 status_code=400,
                 detail=f"Unknown entry type {patch.type!r}. Use one of: {', '.join(_VALID_TYPES)}.",
             )
-        new_replacement = patch.replacement if patch.replacement is not None else existing["replacement"]
-        _validate_type_replacement(new_type, new_replacement)
+        if patch.type is not None or patch.replacement is not None:
+            new_replacement = patch.replacement if patch.replacement is not None else existing["replacement"]
+            _validate_type_replacement(new_type, new_replacement)
 
         fields, params = [], []
         if patch.term is not None:

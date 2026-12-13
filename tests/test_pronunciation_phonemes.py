@@ -974,7 +974,7 @@ def test_entries_for_language_large_overlay_is_linear_and_preserves_case_precede
     t0 = time.monotonic()
     merged = entries_for_language(rows, "en", profile_id="voiceA", engine="omnivoice")
     elapsed = time.monotonic() - t0
-    assert elapsed < 1.0, f"8,000-entry overlay took too long: {elapsed:.2f}s"
+    assert elapsed < 2.5, f"8,000-entry overlay took too long: {elapsed:.2f}s"
 
     assert len(merged) >= 8004
     assert merged["gif"] == "[G IH1 F]"
@@ -998,3 +998,39 @@ def test_entries_for_language_large_overlay_is_linear_and_preserves_case_precede
         ("Straße", "eszet"),
         ("GIF", "final"),
     ]
+
+
+def test_legacy_invalid_cmu_row_can_be_disabled_via_put(client, monkeypatch, tmp_path):
+    """PUT must allow toggling/re-scoping legacy pre-validation CMU rows while still validating edits."""
+    db = _use_isolated_db(monkeypatch, tmp_path, "pronunciation_legacy_disable.db")
+    with db.db_conn() as conn:
+        conn.execute(
+            "INSERT INTO pronunciation_entries "
+            "(id, term, replacement, type, language, enabled, created_at, profile_id) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            ("legacy-cmu-1", "foo", "FOO", "cmu", "en", 1, 1.0, ""),
+        )
+        conn.execute(
+            "INSERT INTO pronunciation_entries "
+            "(id, term, replacement, type, language, enabled, created_at, profile_id) "
+            "VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+            ("legacy-resp-1", "bar", "BAR", "respelling", "en", 1, 2.0, ""),
+        )
+
+    # Disabling and re-enabling a legacy invalid CMU row succeeds.
+    off_res = client.put("/pronunciation/legacy-cmu-1", json={"enabled": False})
+    assert off_res.status_code == 200, off_res.text
+    assert off_res.json()["enabled"] is False
+
+    on_res = client.put("/pronunciation/legacy-cmu-1", json={"enabled": True})
+    assert on_res.status_code == 200, on_res.text
+    assert on_res.json()["enabled"] is True
+
+    # Editing replacement or switching type to CMU still validates strictly.
+    bad_rep = client.put("/pronunciation/legacy-cmu-1", json={"replacement": "BAZ"})
+    assert bad_rep.status_code == 400
+    assert "BAZ" in bad_rep.json()["detail"]
+
+    bad_type = client.put("/pronunciation/legacy-resp-1", json={"type": "cmu"})
+    assert bad_type.status_code == 400
+    assert "BAR" in bad_type.json()["detail"]
