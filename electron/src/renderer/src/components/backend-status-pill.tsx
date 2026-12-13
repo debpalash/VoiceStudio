@@ -36,7 +36,7 @@ export function useActiveSeconds(active: boolean): number {
     startedAt.current = Date.now();
   }, [active]);
   useVisibleInterval(
-    () => setSeconds(Math.floor((Date.now() - startedAt.current) / 1000)),
+    () => setSeconds(Math.round((Date.now() - startedAt.current) / 1000)),
     1000,
     active,
   );
