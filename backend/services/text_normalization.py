@@ -634,12 +634,16 @@ def _expand_abbreviations(text: str, lang: str) -> str:
 # Every pattern requires clean word boundaries: digits glued to letters
 # ("MP3", "v2"), separators ("1,000", "3-5", "1/2", "12:34:56"), leading
 # zeros ("007") or 7+ digits (IDs, phone numbers) are all left alone.
+# `*` is a blocking neighbour too: a number glued to a surviving asterisk
+# ("2*3*4") is an arithmetic expression, and verbalizing it would emit
+# "<word>*<word>", which a second pass reads as intraword emphasis and
+# strips — the normalization contract is f(f(x)) == f(x).
 
 # EN-only clock time: H:MM, 0-23 hours. Rejects H:MM:SS (durations).
-_TIME_RE = re.compile(r"(?<![\w:.,/$%+-])([01]?\d|2[0-3]):([0-5]\d)(?![\w:/%+-])(?![.,]\d)")
+_TIME_RE = re.compile(r"(?<![\w:.,/$%*+-])([01]?\d|2[0-3]):([0-5]\d)(?![\w:/%*+-])(?![.,]\d)")
 
 # EN-only ordinal, suffix verified in the callback ("2th" stays as-is).
-_ORDINAL_RE = re.compile(r"(?<![\w.,:/$%+-])(\d{1,4})(st|nd|rd|th)(?![\w:/%+-])(?![.,]\d)")
+_ORDINAL_RE = re.compile(r"(?<![\w.,:/$%*+-])(\d{1,4})(st|nd|rd|th)(?![\w:/%*+-])(?![.,]\d)")
 
 # EN-only dollars: $N or $N.CC. "$1,000" and "$5.5" are blocked by the
 # lookahead; a period or comma that ends the sentence or clause is not, the
@@ -656,11 +660,13 @@ _ORDINAL_RE = re.compile(r"(?<![\w.,:/$%+-])(\d{1,4})(st|nd|rd|th)(?![\w:/%+-])(
 # The safety filter turns a CR into a space, so a CRLF wrap arrives as " \n".
 _SOFT_GAP = r"(?:[ \u00a0\u202f]?\n[ \u00a0\u202f]?(?=[a-z])|[ \u00a0\u202f])"
 # Not after a word, digit or sign; a hyphen counts only after a word or digit
-# (a range), never as a leading minus ("-$5").
-_AMOUNT_START = r"(?<![\w.,:/$%+])(?<!(?<!\w)-)"
+# (a range), never as a leading minus ("-$5"). `*` blocks too, so "$5*3" is
+# left alone instead of becoming "five dollars*three" (see the boundary note
+# above _TIME_RE).
+_AMOUNT_START = r"(?<![\w.,:/$%*+])(?<!(?<!\w)-)"
 _SCALE_END = r"(?!\w|-(?!R?\$))"
 _CURRENCY_RE = re.compile(
-    _AMOUNT_START + r"\$(\d{1,6})(?:\.(\d{2}))?(?![\w:/%+])(?!-(?!R?\$))(?![.,]\d)"
+    _AMOUNT_START + r"\$(\d{1,6})(?:\.(\d{2}))?(?![\w:/%*+])(?!-(?!R?\$))(?![.,]\d)"
     r"(?:" + _SOFT_GAP + r"((?i:thousand|million|billion|trillion))" + _SCALE_END
     + r"(?:" + _SOFT_GAP + r"(?i:dollars)(?!\w))?)?"
 )
@@ -673,19 +679,19 @@ _PT_TIME_RE = re.compile(
 # Brazilian Real: R$ 1.250,00, R$ 50,00, R$ 5. '.' (or space/NBSP) thousands grouping and ',' cents.
 # A following scale word (mil, milhões, ...) is captured like the dollar rule's.
 _BRL_CURRENCY_RE = re.compile(
-    _AMOUNT_START + r"R\$\s*(\d{1,3}(?:[.\u00a0\u202f ]\d{3})+|\d{1,6})(?:,(\d{2}))?(?![\w:/%+])(?!-(?!R?\$))(?![.,]\d)"
+    _AMOUNT_START + r"R\$\s*(\d{1,3}(?:[.\u00a0\u202f ]\d{3})+|\d{1,6})(?:,(\d{2}))?(?![\w:/%*+])(?!-(?!R?\$))(?![.,]\d)"
     r"(?:" + _SOFT_GAP + r"((?i:mil|milh(?:ão|ões)|bilh(?:ão|ões)|trilh(?:ão|ões)))" + _SCALE_END
     + r"(?:" + _SOFT_GAP + r"(?:(?i:de)" + _SOFT_GAP + r")?(?i:reais)(?!\w))?)?"
 )
 
-_PERCENT_RE = re.compile(r"(?<![\w.,:/$%+-])(\d{1,6}(?:\.\d{1,4})?)\s?%(?![\w:/%+-])(?![.,]\d)")
+_PERCENT_RE = re.compile(r"(?<![\w.,:/$%*+-])(\d{1,6}(?:\.\d{1,4})?)\s?%(?![\w:/%*+-])(?![.,]\d)")
 
 _DECIMAL_RE = re.compile(
-    r"(?<![\w.,:/$%-])(\d{1,6})\.(\d{1,6})(?![\w:/%-])(?![.,]\d)"
+    r"(?<![\w.,:/$%*-])(\d{1,6})\.(\d{1,6})(?![\w:/%*-])(?![.,]\d)"
 )
 
 _INTEGER_RE = re.compile(
-    r"(?<![\w.,:/$%-])(?!0\d)(\d{1,6})(?![\w:/%-])(?![.,]\d)"
+    r"(?<![\w.,:/$%*-])(?!0\d)(\d{1,6})(?![\w:/%*-])(?![.,]\d)"
 )
 
 # Day-of-month ordinals in the locales that mark ordinals with a period
