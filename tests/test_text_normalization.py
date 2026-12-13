@@ -427,6 +427,8 @@ _UNCHANGED_CASES = [
     ("English", "50%* growth"),
     ("English", "pay $5*3"),
     ("English", "12:30* midnight"),
+    ("Portuguese", "2*1:01*3"),
+    ("Portuguese", "R$ 1 250*3"),
     ("English", "[**bold**] markers inside brackets stay untouched"),
     # Plain text is byte-identical
     ("English", "The quick brown fox jumps."),
