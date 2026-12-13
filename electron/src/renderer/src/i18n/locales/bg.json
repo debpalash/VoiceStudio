@@ -739,6 +739,9 @@
     "kind_convert": "Преобразуване на глас"
   },
   "common": {
+    "duration_hours": "{{value}}ч",
+    "duration_minutes": "{{value}}мин",
+    "duration_seconds": "{{value}}сек",
     "empty": "Тук все още няма нищо",
     "close": "Затвори",
     "confirm": "Потвърди",
@@ -3503,7 +3506,7 @@
     "agent_listening": "Слушам",
     "agent_thinking": "Мислене",
     "agent_speaking": "Говоря",
-    "elapsed": "Изминало време {{time}}",
+    "elapsed": "Изминало време",
     "reconnecting": "Актуализациите на живо са прекратени.",
     "stream_lost": "Актуализациите в реално време са спрени. Поканата продължава; отворете я отново, за да обновите.",
     "transcript": "Препис",

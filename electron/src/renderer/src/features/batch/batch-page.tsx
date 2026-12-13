@@ -19,6 +19,7 @@ import { SecondarySidebar } from '@/components/workspace-sidebar';
 import { WorkspaceHeader } from '@/components/app-shell/workspace-header';
 import { PipelineFailure } from '@/components/pipeline-failure';
 import { EngineNotice } from '@/components/engine-notice';
+import { formatCompactDuration } from '@/lib/format-duration';
 import { DisabledReason, firstReason } from '@/components/disabled-reason';
 import { WatchFolder } from './watch-folder';
 import { useEffect, useRef, useState } from 'react';
@@ -563,7 +564,7 @@ function BatchJobCard({
       )}
       {duration != null && (
         <p className="mt-3 text-xs tabular-nums text-muted-foreground">
-          {t('batch.completed_in', { duration: formatDuration(duration) })}
+          {t('batch.completed_in', { duration: formatCompactDuration(t, duration) })}
         </p>
       )}
       <BatchJobFailure job={job} />
@@ -640,16 +641,4 @@ function formatTimestamp(value: number, locale?: string) {
     dateStyle: 'medium',
     timeStyle: 'short',
   }).format(date);
-}
-
-function formatDuration(seconds: number) {
-  const rounded = Number.isFinite(seconds) && seconds > 0 ? Math.round(seconds) : 0;
-  const hours = Math.floor(rounded / 3600);
-  const minutes = Math.floor((rounded % 3600) / 60);
-  const remainder = rounded % 60;
-  return hours > 0
-    ? `${hours}h ${minutes}m ${remainder}s`
-    : minutes > 0
-      ? `${minutes}m ${remainder}s`
-      : `${remainder}s`;
 }

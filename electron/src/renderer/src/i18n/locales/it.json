@@ -1085,6 +1085,9 @@
     "mirror_applied_many": "Indicazioni aggiunte a {{count}} righe"
   },
   "common": {
+    "duration_hours": "{{value}}h",
+    "duration_minutes": "{{value}}min",
+    "duration_seconds": "{{value}}s",
     "empty": "Ancora niente",
     "stop": "Fermati",
     "resume": "Riprendi",
@@ -3528,7 +3531,7 @@
     "agent_listening": "In ascolto",
     "agent_thinking": "Sta pensando",
     "agent_speaking": "Sta parlando",
-    "elapsed": "Tempo trascorso {{time}}",
+    "elapsed": "Trascorso",
     "reconnecting": "Aggiornamenti in diretta interrotti. Riconnessione in corso…",
     "stream_lost": "Gli aggiornamenti in diretta si sono interrotti. La chiamata continua; riaprila per aggiornare.",
     "transcript": "Trascrizione",

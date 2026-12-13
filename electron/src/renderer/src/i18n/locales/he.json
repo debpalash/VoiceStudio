@@ -746,6 +746,9 @@
     "kind_convert": "המרת קול"
   },
   "common": {
+    "duration_hours": "{{value}}שע׳",
+    "duration_minutes": "{{value}}דק׳",
+    "duration_seconds": "{{value}}שנ׳",
     "empty": "אין כאן עדיין תוכן",
     "close": "סגירה",
     "confirm": "אישור",
@@ -3528,7 +3531,7 @@
     "agent_listening": "מקשיב",
     "agent_thinking": "חושב",
     "agent_speaking": "מדבר",
-    "elapsed": "זמן שחלף {{time}}",
+    "elapsed": "עבר",
     "reconnecting": "עדכונים בזמן אמת נכשלו.",
     "stream_lost": "עדכונים חיים נעצרו. השיחה ממשיכה; פתח אותה מחדש כדי לרענן.",
     "transcript": "תמלול",

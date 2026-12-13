@@ -1074,6 +1074,9 @@
     "unsupported_translation_language": "NLLB không hỗ trợ: {{languages}}. Hãy chọn ngôn ngữ hoặc bộ máy dịch khác."
   },
   "common": {
+    "duration_hours": "{{value}}giờ",
+    "duration_minutes": "{{value}}phút",
+    "duration_seconds": "{{value}}giây",
     "empty": "Chưa có gì",
     "stop": "Dừng lại",
     "resume": "Tiếp tục",
@@ -3503,7 +3506,7 @@
     "agent_listening": "Đang lắng nghe",
     "agent_thinking": "Đang suy nghĩ",
     "agent_speaking": "Đang nói",
-    "elapsed": "Thời gian đã qua {{time}}",
+    "elapsed": "Thời gian đã trôi qua",
     "reconnecting": "Mất cập nhật trực tiếp. Đang kết nối lại…",
     "stream_lost": "Cập nhật trực tiếp đã dừng. Cuộc gọi vẫn tiếp tục; mở lại để làm mới.",
     "transcript": "Bản ghi",

@@ -739,6 +739,9 @@
     "kind_convert": "Pag-convert ng boses"
   },
   "common": {
+    "duration_hours": "{{value}}oras",
+    "duration_minutes": "{{value}}min",
+    "duration_seconds": "{{value}}seg",
     "empty": "Wala pa rito",
     "close": "Isara",
     "confirm": "Kumpirmahin",
@@ -3503,7 +3506,7 @@
     "agent_listening": "Pag-uusap",
     "agent_thinking": "Pag-iisip",
     "agent_speaking": "Pagsasalita",
-    "elapsed": "Lumipas na oras {{time}}",
+    "elapsed": "Nakalipas",
     "reconnecting": "Ang live na mga update ay nahulog.",
     "stream_lost": "Natigil ang live na update. Patuloy ang tawag; muling buksan ito para i-refresh.",
     "transcript": "Transkripsiyon",

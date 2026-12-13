@@ -1074,6 +1074,9 @@
     "unsupported_translation_language": "NLLB 不支援：{{languages}}。請選擇其他語言或翻譯引擎。"
   },
   "common": {
+    "duration_hours": "{{value}}小時",
+    "duration_minutes": "{{value}}分鐘",
+    "duration_seconds": "{{value}}秒",
     "empty": "這裡還沒有內容",
     "stop": "停止",
     "resume": "繼續",
@@ -3503,7 +3506,7 @@
     "agent_listening": "聆聽中",
     "agent_thinking": "思考中",
     "agent_speaking": "說話中",
-    "elapsed": "已用時間 {{time}}",
+    "elapsed": "經過時間",
     "reconnecting": "即時更新中斷，正在重新連線…",
     "stream_lost": "即時更新已停止。通話仍在進行；請重新開啟以重新整理。",
     "transcript": "逐字稿",

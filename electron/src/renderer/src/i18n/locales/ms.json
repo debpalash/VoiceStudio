@@ -739,6 +739,9 @@
     "kind_convert": "Penukaran suara"
   },
   "common": {
+    "duration_hours": "{{value}}j",
+    "duration_minutes": "{{value}}m",
+    "duration_seconds": "{{value}}s",
     "empty": "Belum ada apa-apa di sini",
     "close": "Tutup",
     "confirm": "Sahkan",
@@ -3503,7 +3506,7 @@
     "agent_listening": "Mendengar",
     "agent_thinking": "Memikirkan",
     "agent_speaking": "Bercakap",
-    "elapsed": "Masa berlalu {{time}}",
+    "elapsed": "Masa berlalu",
     "reconnecting": "Kemas kini langsung digugurkan. Menyambung semula…",
     "stream_lost": "Kemas kini langsung dihentikan. Panggilan berterusan; buka semula untuk menyegarkan.",
     "transcript": "Transkrip",

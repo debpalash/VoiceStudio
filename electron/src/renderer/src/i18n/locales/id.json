@@ -1074,6 +1074,9 @@
     "unsupported_translation_language": "NLLB tidak mendukung: {{languages}}. Pilih bahasa atau mesin terjemahan lain."
   },
   "common": {
+    "duration_hours": "{{value}}j",
+    "duration_minutes": "{{value}}m",
+    "duration_seconds": "{{value}}d",
     "empty": "Belum ada apa-apa",
     "stop": "Berhenti",
     "resume": "Lanjutkan",
@@ -3503,7 +3506,7 @@
     "agent_listening": "Mendengarkan",
     "agent_thinking": "Berpikir",
     "agent_speaking": "Berbicara",
-    "elapsed": "Waktu berlalu {{time}}",
+    "elapsed": "Waktu berlalu",
     "reconnecting": "Pembaruan langsung terputus. Menyambungkan kembali…",
     "stream_lost": "Pembaruan langsung berhenti. Panggilan tetap berlangsung; buka kembali untuk menyegarkan.",
     "transcript": "Transkrip",

@@ -739,6 +739,9 @@
     "kind_convert": "Äänen muuntaminen"
   },
   "common": {
+    "duration_hours": "{{value}}h",
+    "duration_minutes": "{{value}}min",
+    "duration_seconds": "{{value}}s",
     "empty": "Täällä ei ole vielä mitään",
     "close": "Sulje",
     "confirm": "Vahvista",
@@ -3503,7 +3506,7 @@
     "agent_listening": "Kuunteleminen",
     "agent_thinking": "Ajattelu",
     "agent_speaking": "Puhuminen",
-    "elapsed": "Kulunut aika {{time}}",
+    "elapsed": "Kulunut",
     "reconnecting": "Live-päivitykset on poistettu.",
     "stream_lost": "Live-päivitykset pysäytettiin. Puhelu jatkuu. Päivitä puhelu avaamalla se uudelleen.",
     "transcript": "Litterointi",

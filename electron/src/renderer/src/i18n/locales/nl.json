@@ -1074,6 +1074,9 @@
     "mirror_none": "Voor geen enkele regel was regie nodig"
   },
   "common": {
+    "duration_hours": "{{value}}u",
+    "duration_minutes": "{{value}}min",
+    "duration_seconds": "{{value}}s",
     "empty": "Nog niets hier",
     "stop": "Stop",
     "resume": "Hervatten",
@@ -3503,7 +3506,7 @@
     "agent_listening": "Luistert",
     "agent_thinking": "Denkt na",
     "agent_speaking": "Spreekt",
-    "elapsed": "Verstreken tijd {{time}}",
+    "elapsed": "Verstreken",
     "reconnecting": "Live-updates onderbroken. Opnieuw verbinden…",
     "stream_lost": "Live-updates zijn gestopt. Het gesprek gaat door; open het opnieuw om te vernieuwen.",
     "transcript": "Transcript",

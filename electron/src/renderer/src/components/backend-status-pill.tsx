@@ -3,20 +3,9 @@ import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
+import { formatCompactDuration } from '@/lib/format-duration';
 
 export type BackendPillState = 'starting' | 'recovering' | 'failed';
-
-export function formatElapsed(seconds: number): string {
-  const total = Number.isFinite(seconds) && seconds > 0 ? Math.floor(seconds) : 0;
-  const hours = Math.floor(total / 3600);
-  const minutes = Math.floor((total % 3600) / 60);
-  const remainder = total % 60;
-  return hours > 0
-    ? `${hours}h ${minutes}m ${remainder}s`
-    : minutes > 0
-      ? `${minutes}m ${remainder}s`
-      : `${remainder}s`;
-}
 
 /**
  * Counts how many times in a row the engine failed with the same message, so
@@ -65,7 +54,7 @@ export function BackendStatusPill({
   repeats: number;
 }) {
   const { t } = useTranslation();
-  const time = formatElapsed(seconds);
+  const time = formatCompactDuration(t, seconds);
   const failed = state === 'failed';
   return (
     <div
@@ -98,7 +87,7 @@ export function BackendStatusPill({
 /** Slim, non-blocking bar shown while a live engine is busy and not answering. */
 export function BackendOfflineBar({ seconds }: { seconds: number }) {
   const { t } = useTranslation();
-  const time = formatElapsed(seconds);
+  const time = formatCompactDuration(t, seconds);
   return (
     <div
       role="status"

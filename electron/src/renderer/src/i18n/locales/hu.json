@@ -739,6 +739,9 @@
     "kind_convert": "Hangátalakítás"
   },
   "common": {
+    "duration_hours": "{{value}}ó",
+    "duration_minutes": "{{value}}p",
+    "duration_seconds": "{{value}}mp",
     "empty": "Itt még nincs semmi",
     "close": "Bezárás",
     "confirm": "Megerősítés",
@@ -3503,7 +3506,7 @@
     "agent_listening": "Hallgatás",
     "agent_thinking": "Gondolkodás",
     "agent_speaking": "Beszél",
-    "elapsed": "Eltelt idő {{time}}",
+    "elapsed": "Eltelt",
     "reconnecting": "Az élő frissítések megszűntek.",
     "stream_lost": "A hívás folytatódik, a frissítéshez nyissa meg újra a hívást.",
     "transcript": "Átirat",

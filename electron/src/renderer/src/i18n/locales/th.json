@@ -1074,6 +1074,9 @@
     "unsupported_translation_language": "NLLB ไม่รองรับ: {{languages}} โปรดเลือกภาษาอื่นหรือเอนจินแปลภาษาอื่น"
   },
   "common": {
+    "duration_hours": "{{value}}ชม.",
+    "duration_minutes": "{{value}}นาที",
+    "duration_seconds": "{{value}}วิ",
     "empty": "ยังไม่มีอะไรที่นี่",
     "stop": "หยุด",
     "resume": "ดำเนินต่อ",
@@ -3503,7 +3506,7 @@
     "agent_listening": "กำลังฟัง",
     "agent_thinking": "กำลังคิด",
     "agent_speaking": "กำลังพูด",
-    "elapsed": "เวลาที่ผ่านไป {{time}}",
+    "elapsed": "เวลาที่ผ่านไป",
     "reconnecting": "การอัปเดตสดหลุด กำลังเชื่อมต่อใหม่…",
     "stream_lost": "การอัปเดตสดหยุดทำงาน การโทรยังดำเนินต่อไป เปิดใหม่อีกครั้งเพื่อรีเฟรช",
     "transcript": "บทสนทนา",

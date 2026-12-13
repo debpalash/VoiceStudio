@@ -739,6 +739,9 @@
     "kind_convert": "Hääle teisendamine"
   },
   "common": {
+    "duration_hours": "{{value}}h",
+    "duration_minutes": "{{value}}min",
+    "duration_seconds": "{{value}}s",
     "empty": "Siin pole veel midagi",
     "close": "Sulge",
     "confirm": "Kinnita",
@@ -3503,7 +3506,7 @@
     "agent_listening": "Kuulamine",
     "agent_thinking": "Mõtlemine",
     "agent_speaking": "Rääkimine",
-    "elapsed": "Kulunud aeg {{time}}",
+    "elapsed": "Aegunud",
     "reconnecting": "Reaalajas uuendused on maha jäetud.",
     "stream_lost": "Reaalajas värskendused peatati. Kõne jätkub; värskendamiseks avage see uuesti.",
     "transcript": "Transkriptsioon",

@@ -739,6 +739,9 @@
     "kind_convert": "குரல் மாற்றம்"
   },
   "common": {
+    "duration_hours": "{{value}}மணி",
+    "duration_minutes": "{{value}}நிமி",
+    "duration_seconds": "{{value}}வி",
     "empty": "இங்கு இன்னும் எதுவும் இல்லை",
     "close": "மூடு",
     "confirm": "உறுதிப்படுத்து",
@@ -3503,7 +3506,7 @@
     "agent_listening": "கேட்பது",
     "agent_thinking": "சிந்தனை",
     "agent_speaking": "பேசுதல்",
-    "elapsed": "கடந்த நேரம் {{time}}",
+    "elapsed": "காலாவதியான",
     "reconnecting": "நேரடி புதுப்பிப்புகள் நிறுத்தப்பட்டன. மீண்டும் இணைக்கப்படுகிறது…",
     "stream_lost": "நேரடி புதுப்பிப்பு நிறுத்தப்பட்டது. அழைப்பு தொடர்கிறது; புதுப்பிக்க மீண்டும் திறக்கவும்.",
     "transcript": "எழுத்துரு",

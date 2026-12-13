@@ -739,6 +739,9 @@
     "kind_convert": "आवाज रूपांतरण"
   },
   "common": {
+    "duration_hours": "{{value}}तास",
+    "duration_minutes": "{{value}}मिनिटे",
+    "duration_seconds": "{{value}}सेकंद",
     "empty": "इथे अजून काही नाही",
     "close": "बंद करा",
     "confirm": "पुष्टी करा",
@@ -3503,7 +3506,7 @@
     "agent_listening": "ऐकत आहे",
     "agent_thinking": "विचार करत आहे",
     "agent_speaking": "बोलणे",
-    "elapsed": "गेलेला वेळ {{time}}",
+    "elapsed": "गेलेला वेळ",
     "reconnecting": "लाइव अद्ययावत बंद केले. पुन्हा जुळवणी करीत आहे…",
     "stream_lost": "लाइव अद्ययावत थांबविले. कॉल चालू आहे; पुन्हदाखल करण्याकरीता पुन्हा उघडा.",
     "transcript": "लिप्यंतरण",

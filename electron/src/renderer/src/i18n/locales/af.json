@@ -739,6 +739,9 @@
     "kind_convert": "Stemomskakeling"
   },
   "common": {
+    "duration_hours": "{{value}}uur",
+    "duration_minutes": "{{value}}min",
+    "duration_seconds": "{{value}}sek",
     "empty": "Hier is nog niks nie",
     "close": "Sluit",
     "confirm": "Bevestig",
@@ -3503,7 +3506,7 @@
     "agent_listening": "Luister",
     "agent_thinking": "Denke",
     "agent_speaking": "Spreek",
-    "elapsed": "Verstreke {{time}}",
+    "elapsed": "Verstreke",
     "reconnecting": "Lewende opdaterings gedrop. Herkoppel…",
     "stream_lost": "Lewende opdaterings gestop. Die oproep gaan voort; heropen dit om te verfris.",
     "transcript": "Transkripsie",

@@ -71,10 +71,24 @@ it('renders each native elapsed update without a second passive counter commit',
   });
   frames.length = 0;
   await act(async () => {
-    send({ ...fixture.status, elapsedMs: 2500 });
+    send({ ...fixture.status, elapsedMs: 1600 });
   });
   expect(frames).toEqual([expect.stringContaining('Elapsed 2s')]);
   expect(screen.getByText('Elapsed 2s')).toBeInTheDocument();
+});
+
+it('formats elapsed time in the setup progress card', async () => {
+  fixture.status.elapsedMs = 127_000;
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <BackendGate>
+        <div>workspace</div>
+      </BackendGate>
+    </QueryClientProvider>,
+  );
+  await waitFor(() => expect(getBackendStatusSnapshot().stage).toBe('installing'));
+  expect(screen.getByText('Elapsed 2m 7s')).toBeInTheDocument();
+  fixture.status.elapsedMs = 1000;
 });
 
 it('keeps elapsed ticks, status resync, unchanged floors, idle and a fresh start accurate', async () => {
@@ -111,7 +125,7 @@ it('keeps elapsed ticks, status resync, unchanged floors, idle and a fresh start
   await act(async () => {
     send({ ...fixture.status, elapsedMs: 4999 });
   });
-  expect(screen.getByText('Elapsed 4s')).toBeInTheDocument();
+  expect(screen.getByText('Elapsed 5s')).toBeInTheDocument();
   commits = 0;
   await act(async () => {
     send({ ...fixture.status, elapsedMs: 4001, logTail: ['next line'] });
@@ -133,7 +147,7 @@ it('keeps elapsed ticks, status resync, unchanged floors, idle and a fresh start
   await act(async () => {
     send({ ...fixture.status, elapsedMs: 500 });
   });
-  expect(screen.getByText('Elapsed 0s')).toBeInTheDocument();
+  expect(screen.getByText('Elapsed 1s')).toBeInTheDocument();
   clock.mockReturnValue(105_500);
   act(resumeVisible);
   expect(screen.getByText('Elapsed 2s')).toBeInTheDocument();

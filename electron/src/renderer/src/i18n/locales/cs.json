@@ -753,6 +753,9 @@
     "kind_convert": "Hlasová konverze"
   },
   "common": {
+    "duration_hours": "{{value}}h",
+    "duration_minutes": "{{value}}min",
+    "duration_seconds": "{{value}}s",
     "empty": "Zatím tu nic není",
     "close": "Zavřít",
     "confirm": "Potvrdit",
@@ -3553,7 +3556,7 @@
     "agent_listening": "Poslech",
     "agent_thinking": "Myšlení",
     "agent_speaking": "Mluvení",
-    "elapsed": "Uplynulá doba {{time}}",
+    "elapsed": "Uplynulo",
     "reconnecting": "Živé aktualizace byly přerušeny.",
     "stream_lost": "Živé aktualizace zastaveny. Hovor pokračuje, znovu jej otevřete a obnovte.",
     "transcript": "Přepis",

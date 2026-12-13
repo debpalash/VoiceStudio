@@ -739,6 +739,9 @@
     "kind_convert": "تبدیل صدا"
   },
   "common": {
+    "duration_hours": "{{value}}ساعت",
+    "duration_minutes": "{{value}}دقیقه",
+    "duration_seconds": "{{value}}ثانیه",
     "empty": "اینجا هنوز چیزی نیست",
     "close": "بستن",
     "confirm": "تأیید",
@@ -3503,7 +3506,7 @@
     "agent_listening": "گوش دادن",
     "agent_thinking": "فکر کنم",
     "agent_speaking": "صحبت کردن",
-    "elapsed": "زمان سپری‌شده {{time}}",
+    "elapsed": "زمان سپری‌شده",
     "reconnecting": "به‌روزرسانی‌های زنده قطع شد. در حال اتصال مجدد…",
     "stream_lost": "به‌روزرسانی زنده متوقف شد. تماس ادامه دارد؛ برای بازآرایی دوباره بازش کنید.",
     "transcript": "رونوشت",

@@ -739,6 +739,9 @@
     "kind_convert": "ਆਵਾਜ਼ ਬਦਲਣਾ"
   },
   "common": {
+    "duration_hours": "{{value}}ਘੰਟੇ",
+    "duration_minutes": "{{value}}ਮਿੰਟ",
+    "duration_seconds": "{{value}}ਸਕਿੰਟ",
     "empty": "ਇੱਥੇ ਹਾਲੇ ਕੁਝ ਨਹੀਂ ਹੈ",
     "close": "ਬੰਦ ਕਰੋ",
     "confirm": "ਪੁਸ਼ਟੀ ਕਰੋ",
@@ -3503,7 +3506,7 @@
     "agent_listening": "ਸੁਣਿਆ ਜਾ ਰਿਹਾ ਹੈ",
     "agent_thinking": "ਸੋਚ",
     "agent_speaking": "ਬੋਲਿਆ ਜਾ ਰਿਹਾ ਹੈ",
-    "elapsed": "ਬੀਤਿਆ ਸਮਾਂ {{time}}",
+    "elapsed": "ਮਿਆਦ ਪੁੱਗੀ",
     "reconnecting": "ਲਾਈਵ ਅੱਪਡੇਟ ਛੱਡੇ ਗਏ । ਮੁੜ ਕੁਨੈਕਟ ਕੀਤਾ ਜਾ ਰਿਹਾ ਹੈ…",
     "stream_lost": "ਲਾਈਵ ਅੱਪਡੇਟ ਰੋਕਿਆ ਗਿਆ ਹੈ । ਕਾਲ ਜਾਰੀ ਹੈ; ਤਾਜ਼ਾ ਕਰਨ ਲਈ ਮੁੜ- ਖੋਲ੍ਹੋ ।",
     "transcript": "ਲਿਖਤੀ ਰੂਪ",

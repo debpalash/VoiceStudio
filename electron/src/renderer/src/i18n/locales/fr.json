@@ -1085,6 +1085,9 @@
     "mirror_applied_many": "Indications ajoutées à {{count}} lignes"
   },
   "common": {
+    "duration_hours": "{{value}}h",
+    "duration_minutes": "{{value}}min",
+    "duration_seconds": "{{value}}s",
     "empty": "Rien pour l'instant",
     "stop": "Arrêter",
     "resume": "Reprendre",
@@ -3528,7 +3531,7 @@
     "agent_listening": "À l'écoute",
     "agent_thinking": "Réflexion",
     "agent_speaking": "En train de parler",
-    "elapsed": "Temps écoulé : {{time}}",
+    "elapsed": "Temps écoulé",
     "reconnecting": "Mises à jour en direct interrompues. Reconnexion…",
     "stream_lost": "Les mises à jour en direct se sont arrêtées. L'appel continue ; rouvrez-le pour l'actualiser.",
     "transcript": "Transcription",

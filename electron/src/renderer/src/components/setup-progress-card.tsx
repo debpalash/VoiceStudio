@@ -6,7 +6,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '@/component
 import { Spinner } from '@/components/ui/spinner';
 import { cn } from '@/lib/utils';
 import type { BackendStatus } from '../../../preload/index.d';
-import { formatElapsed } from './backend-status-pill';
+import { formatCompactDuration } from '@/lib/format-duration';
 
 export const SETUP_PHASES = ['checking', 'downloading_uv', 'installing_deps', 'verifying'] as const;
 
@@ -182,7 +182,7 @@ export function SetupProgressCard({
             {t('backend.details')}
           </CollapsibleTrigger>
           <span className="ml-auto font-mono text-xs tabular-nums text-muted-foreground">
-            {t('backend.elapsed', { time: formatElapsed(seconds) })}
+            {t('backend.elapsed', { time: formatCompactDuration(t, seconds) })}
           </span>
           <Button size="sm" variant="ghost" disabled={cancelling} onClick={onCancel}>
             {t('common.cancel')}

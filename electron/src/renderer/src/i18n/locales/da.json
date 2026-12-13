@@ -739,6 +739,9 @@
     "kind_convert": "Stemmekonvertering"
   },
   "common": {
+    "duration_hours": "{{value}}t",
+    "duration_minutes": "{{value}}min",
+    "duration_seconds": "{{value}}s",
     "empty": "Der er ikke noget her endnu",
     "close": "Luk",
     "confirm": "Bekræft",
@@ -3503,7 +3506,7 @@
     "agent_listening": "Lytte",
     "agent_thinking": "Tænkning",
     "agent_speaking": "Tale",
-    "elapsed": "Forløbet tid {{time}}",
+    "elapsed": "Forløbet",
     "reconnecting": "Live opdateringer er blevet droppet.",
     "stream_lost": "Liveopdateringer stoppet. Opkaldet fortsætter. Åbn det igen for at opdatere.",
     "transcript": "Transskription",

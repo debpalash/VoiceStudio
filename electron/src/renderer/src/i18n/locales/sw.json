@@ -739,6 +739,9 @@
     "kind_convert": "Kubadilisha sauti"
   },
   "common": {
+    "duration_hours": "{{value}}saa",
+    "duration_minutes": "{{value}}dak",
+    "duration_seconds": "{{value}}sek",
     "empty": "Bado hakuna kitu hapa",
     "close": "Funga",
     "confirm": "Thibitisha",
@@ -3503,7 +3506,7 @@
     "agent_listening": "Kusikiliza",
     "agent_thinking": "Kufikiri",
     "agent_speaking": "Kuzungumza",
-    "elapsed": "Muda uliopita {{time}}",
+    "elapsed": "Imepita",
     "reconnecting": "Kuishi updates kuanguka. Reconnecting…",
     "stream_lost": "Kuishi updates imezuiliwa. wito unaendelea; reopen ni kuboresha.",
     "transcript": "Nakala ya usemi",

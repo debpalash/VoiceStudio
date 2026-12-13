@@ -739,6 +739,9 @@
     "kind_convert": "Voice conversion"
   },
   "common": {
+    "duration_hours": "{{value}}h",
+    "duration_minutes": "{{value}}m",
+    "duration_seconds": "{{value}}s",
     "empty": "Nothing here yet",
     "close": "Close",
     "confirm": "Confirm",
@@ -3503,7 +3506,7 @@
     "agent_listening": "Listening",
     "agent_thinking": "Thinking",
     "agent_speaking": "Speaking",
-    "elapsed": "Elapsed {{time}}",
+    "elapsed": "Elapsed",
     "reconnecting": "Live updates dropped. Reconnecting…",
     "stream_lost": "Live updates stopped. The call continues; reopen it to refresh.",
     "transcript": "Transcript",

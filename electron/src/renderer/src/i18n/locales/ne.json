@@ -739,6 +739,9 @@
     "kind_convert": "आवाज रूपान्तरण"
   },
   "common": {
+    "duration_hours": "{{value}}घण्टा",
+    "duration_minutes": "{{value}}मिनेट",
+    "duration_seconds": "{{value}}सेकेन्ड",
     "empty": "यहाँ अहिलेसम्म केही छैन",
     "close": "बन्द गर्नुहोस्",
     "confirm": "पुष्टि गर्नुहोस्",
@@ -3503,7 +3506,7 @@
     "agent_listening": "सुन्ने",
     "agent_thinking": "सोच्दै",
     "agent_speaking": "बोल्दै",
-    "elapsed": "बितेको समय {{time}}",
+    "elapsed": "समाप्त भयो",
     "reconnecting": "प्रत्यक्ष अद्यावधिकहरू छोडियो । पुन: जडान गर्दैछ…",
     "stream_lost": "प्रत्यक्ष अद्यावधिक रोकियो । कल जारी राख्नुहोस्; ताजा पार्न यसलाई पुन: खोल्नुहोस् ।",
     "transcript": "लिप्यन्तरण",

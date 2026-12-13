@@ -1088,6 +1088,9 @@
     "stop_failed": "停止失败"
   },
   "common": {
+    "duration_hours": "{{value}}小时",
+    "duration_minutes": "{{value}}分钟",
+    "duration_seconds": "{{value}}秒",
     "empty": "这里还没有内容",
     "stop": "停止",
     "resume": "继续",
@@ -3499,7 +3502,7 @@
     "agent_listening": "正在聆听",
     "agent_thinking": "正在思考",
     "agent_speaking": "正在说话",
-    "elapsed": "已用时间 {{time}}",
+    "elapsed": "已用时长",
     "reconnecting": "实时更新已中断，正在重新连接…",
     "stream_lost": "实时更新已停止。通话仍在继续；重新打开以刷新。",
     "transcript": "通话记录",

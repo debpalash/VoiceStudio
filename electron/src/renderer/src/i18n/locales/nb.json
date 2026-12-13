@@ -739,6 +739,9 @@
     "kind_convert": "Stemmeomforming"
   },
   "common": {
+    "duration_hours": "{{value}}t",
+    "duration_minutes": "{{value}}min",
+    "duration_seconds": "{{value}}s",
     "empty": "Her er det ingenting ennå",
     "close": "Lukk",
     "confirm": "Bekreft",
@@ -3503,7 +3506,7 @@
     "agent_listening": "Lytter",
     "agent_thinking": "Tenking",
     "agent_speaking": "Snakker",
-    "elapsed": "Forløpt tid {{time}}",
+    "elapsed": "Forløpt",
     "reconnecting": "Direkteoppdateringer er droppet. Kobler til igjen…",
     "stream_lost": "Direkteoppdateringer stoppet. Samtalen fortsetter. Åpne den på nytt for å oppdatere.",
     "transcript": "Transkripsjon",

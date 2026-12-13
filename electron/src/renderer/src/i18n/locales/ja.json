@@ -1074,6 +1074,9 @@
     "unsupported_translation_language": "NLLB は {{languages}} をサポートしていません。別の言語または翻訳エンジンを選択してください。"
   },
   "common": {
+    "duration_hours": "{{value}}時間",
+    "duration_minutes": "{{value}}分",
+    "duration_seconds": "{{value}}秒",
     "empty": "まだ何もありません",
     "stop": "停止",
     "resume": "再開",
@@ -3503,7 +3506,7 @@
     "agent_listening": "聞いています",
     "agent_thinking": "考えています",
     "agent_speaking": "話しています",
-    "elapsed": "経過時間 {{time}}",
+    "elapsed": "経過時間",
     "reconnecting": "ライブ更新が切断されました。再接続しています…",
     "stream_lost": "ライブ更新が停止しました。通話は継続しています。更新するには開き直してください。",
     "transcript": "文字起こし",

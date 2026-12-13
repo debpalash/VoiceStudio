@@ -739,6 +739,9 @@
     "kind_convert": "Μετατροπή φωνής"
   },
   "common": {
+    "duration_hours": "{{value}}ώ",
+    "duration_minutes": "{{value}}λ",
+    "duration_seconds": "{{value}}δ",
     "empty": "Δεν υπάρχει ακόμη περιεχόμενο",
     "close": "Κλείσιμο",
     "confirm": "Επιβεβαίωση",
@@ -3503,7 +3506,7 @@
     "agent_listening": "Ακρόαση",
     "agent_thinking": "Σκέψη",
     "agent_speaking": "Μιλώντας",
-    "elapsed": "Χρόνος που πέρασε {{time}}",
+    "elapsed": "Έχει παρέλθει",
     "reconnecting": "Οι ζωντανές ενημερώσεις έχουν σταματήσει.",
     "stream_lost": "Η κλήση συνεχίζεται. Ανοίξτε την ξανά για να ανανεώσετε την κλήση.",
     "transcript": "Μεταγραφή",

@@ -1074,6 +1074,9 @@
     "transcribing_audio": "오디오 전사 중…"
   },
   "common": {
+    "duration_hours": "{{value}}시간",
+    "duration_minutes": "{{value}}분",
+    "duration_seconds": "{{value}}초",
     "empty": "아직 아무것도 없습니다",
     "stop": "중지",
     "resume": "재개",
@@ -3502,7 +3505,7 @@
     "agent_listening": "듣는 중",
     "agent_thinking": "생각 중",
     "agent_speaking": "말하는 중",
-    "elapsed": "경과 시간 {{time}}",
+    "elapsed": "경과 시간",
     "reconnecting": "실시간 업데이트가 끊겼습니다. 다시 연결하는 중…",
     "stream_lost": "실시간 업데이트가 중단되었습니다. 통화는 계속됩니다. 새로고침하려면 다시 여세요.",
     "transcript": "대화 기록",

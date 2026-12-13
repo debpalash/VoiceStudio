@@ -746,6 +746,9 @@
     "kind_convert": "Pretvorba glasa"
   },
   "common": {
+    "duration_hours": "{{value}}h",
+    "duration_minutes": "{{value}}min",
+    "duration_seconds": "{{value}}s",
     "empty": "Ovdje još nema ničega",
     "close": "Zatvori",
     "confirm": "Potvrdi",
@@ -3528,7 +3531,7 @@
     "agent_listening": "Slušam",
     "agent_thinking": "Razmišljanje",
     "agent_speaking": "Govorim",
-    "elapsed": "Proteklo vrijeme {{time}}",
+    "elapsed": "Isteklo",
     "reconnecting": "Ažuriranja uživo su otkazana. Ponovno povezivanje…",
     "stream_lost": "Ažuriranja uživo zaustavljena. Poziv se nastavlja; ponovno ga otvorite da biste osvježili.",
     "transcript": "Transkript",

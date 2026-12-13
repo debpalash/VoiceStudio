@@ -1118,6 +1118,9 @@
     "mirror_applied_many": "عدد الأسطر التي أُضيفت إليها توجيهات: {{count}}"
   },
   "common": {
+    "duration_hours": "{{value}}س",
+    "duration_minutes": "{{value}}د",
+    "duration_seconds": "{{value}}ث",
     "empty": "لا شيء هنا بعد",
     "stop": "توقف",
     "resume": "استئناف",
@@ -3603,7 +3606,7 @@
     "agent_listening": "يستمع",
     "agent_thinking": "يفكّر",
     "agent_speaking": "يتحدّث",
-    "elapsed": "الوقت المنقضي {{time}}",
+    "elapsed": "الوقت المنقضي",
     "reconnecting": "انقطعت التحديثات المباشرة. جارٍ إعادة الاتصال…",
     "stream_lost": "توقفت التحديثات المباشرة. المكالمة مستمرة؛ أعد فتحها للتحديث.",
     "transcript": "النص الكامل",

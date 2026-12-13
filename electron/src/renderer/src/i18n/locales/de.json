@@ -1074,6 +1074,9 @@
     "mirror_none": "Keine Zeile benötigte eine Anweisung"
   },
   "common": {
+    "duration_hours": "{{value}}Std.",
+    "duration_minutes": "{{value}}Min.",
+    "duration_seconds": "{{value}}Sek.",
     "empty": "Noch nichts hier",
     "stop": "Stopp",
     "resume": "Fortsetzen",
@@ -3503,7 +3506,7 @@
     "agent_listening": "Hört zu",
     "agent_thinking": "Denkt nach",
     "agent_speaking": "Spricht",
-    "elapsed": "Verstrichene Zeit: {{time}}",
+    "elapsed": "Verstrichene Zeit",
     "reconnecting": "Live-Updates unterbrochen. Verbindung wird wiederhergestellt…",
     "stream_lost": "Live-Updates gestoppt. Der Anruf läuft weiter; erneut öffnen, um zu aktualisieren.",
     "transcript": "Transkript",

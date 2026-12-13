@@ -739,6 +739,9 @@
     "kind_convert": "শব্দ রূপান্তর"
   },
   "common": {
+    "duration_hours": "{{value}}ঘণ্টা",
+    "duration_minutes": "{{value}}মিনিট",
+    "duration_seconds": "{{value}}সেকেন্ড",
     "empty": "এখানে এখনও কিছু নেই",
     "close": "বন্ধ করুন",
     "confirm": "নিশ্চিত করুন",
@@ -3503,7 +3506,7 @@
     "agent_listening": "শুনছি",
     "agent_thinking": "চিন্তা করছি",
     "agent_speaking": "কথা বলছি",
-    "elapsed": "অতিবাহিত সময় {{time}}",
+    "elapsed": "সময় অতিবাহিত হয়েছে",
     "reconnecting": "লাইভ আপডেট বাতিল করা হয়েছে। পুনরায় সংযোগ করা হচ্ছে…",
     "stream_lost": "লাইভ আপডেট বন্ধ করা হয়েছে। কল চালিয়ে যাচ্ছে; তাজা করার জন্য পুনরায় খোলা হবে।",
     "transcript": "ট্রান্সক্রিপশন",

@@ -739,6 +739,9 @@
     "kind_convert": "ಧ್ವನಿ ಪರಿವರ್ತನೆ"
   },
   "common": {
+    "duration_hours": "{{value}}ಗಂ",
+    "duration_minutes": "{{value}}ನಿಮಿ",
+    "duration_seconds": "{{value}}ಸೆ",
     "empty": "ಇನ್ನೂ ಇಲ್ಲಿ ಏನೂ ಇಲ್ಲ",
     "close": "ಮುಚ್ಚಿ",
     "confirm": "ದೃಢೀಕರಿಸಿ",
@@ -3503,7 +3506,7 @@
     "agent_listening": "ಕೇಳಲಾಗುತ್ತಿದೆ",
     "agent_thinking": "ಯೋಚಿಸುತ್ತಿದ್ದೇನೆ",
     "agent_speaking": "ಮಾತನಾಡುತ್ತಿರುವ",
-    "elapsed": "ಕಳೆದ ಸಮಯ {{time}}",
+    "elapsed": "ಕಳೆದ ಸಮಯ",
     "reconnecting": "ಸಜೀವ ಅಪ್ಡೇಟ್ ಗಳನ್ನು ನಿಲ್ಲಿಸಲಾಗಿದೆ. ಪುನರ್ ಸಂಪರ್ಕಿಸಲಾಗುತ್ತಿದೆ…",
     "stream_lost": "ಲೈವ್ ಅಪ್ಡೇಟ್ ನಿಲ್ಲಿಸಲಾಯಿತು. ಕರೆ ಮುಂದುವರಿಯುತ್ತಿದೆ; ಅದನ್ನು ಪುನಶ್ಚೇತನಗೊಳಿಸಲು ಪುನಃ ತೆರೆಯಿರಿ.",
     "transcript": "ಲಿಪ್ಯಂತರ",

@@ -739,6 +739,9 @@
     "kind_convert": "వాయిస్ మార్పిడి"
   },
   "common": {
+    "duration_hours": "{{value}}గం",
+    "duration_minutes": "{{value}}ని",
+    "duration_seconds": "{{value}}సె",
     "empty": "ఇక్కడ ఇంకా ఏమీ లేదు",
     "close": "మూసివేయి",
     "confirm": "నిర్ధారించు",
@@ -3503,7 +3506,7 @@
     "agent_listening": "వినడం",
     "agent_thinking": "ఆలోచిస్తున్న",
     "agent_speaking": "మాట్లాడు",
-    "elapsed": "గడిచిన సమయం {{time}}",
+    "elapsed": "గడిచిపోయింది",
     "reconnecting": "లైవ్ నవీకరణలు ఆపివేయబడ్డాయి. మళ్ళీ అనుసంధానం చేస్తున్నాను…",
     "stream_lost": "లైవ్ నవీకరణలు ఆగిపోయాయి. కాల్ కొనసాగుతోంది; రిఫ్రెష్ చేయుటకు మళ్ళీ తెరువుము.",
     "transcript": "ట్రాన్స్క్రిప్ట్",

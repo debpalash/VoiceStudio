@@ -739,6 +739,9 @@
     "kind_convert": "અવાજ રૂપાંતરણ"
   },
   "common": {
+    "duration_hours": "{{value}}કલાક",
+    "duration_minutes": "{{value}}મિનિટ",
+    "duration_seconds": "{{value}}સેકન્ડ",
     "empty": "અહીં હજી કંઈ નથી",
     "close": "બંધ કરો",
     "confirm": "પુષ્ટિ કરો",
@@ -3503,7 +3506,7 @@
     "agent_listening": "સાંભળી રહ્યા છે",
     "agent_thinking": "વિચારી રહ્યા છે",
     "agent_speaking": "બોલી રહ્યા છે",
-    "elapsed": "વિતેલો સમય {{time}}",
+    "elapsed": "વીતેલો સમય",
     "reconnecting": "લીવ સુધારાઓ પડી ગયા. પુન:સંપર્ક કરી રહ્યા છે…",
     "stream_lost": "લીવ સુધારાઓ બંધ થયેલ છે. કોલ ચાલુ છે; તેને પુનઃતાજું કરવા માટે ફરીથી ખોલો.",
     "transcript": "ટ્રાન્સક્રિપ્ટ",

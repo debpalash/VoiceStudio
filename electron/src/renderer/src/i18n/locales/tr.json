@@ -1074,6 +1074,9 @@
     "unsupported_translation_language": "NLLB şunu desteklemiyor: {{languages}}. Başka bir dil veya çeviri motoru seçin."
   },
   "common": {
+    "duration_hours": "{{value}}sa",
+    "duration_minutes": "{{value}}dk",
+    "duration_seconds": "{{value}}sn",
     "empty": "Henüz bir şey yok",
     "stop": "Durdur",
     "resume": "Sürdür",
@@ -3503,7 +3506,7 @@
     "agent_listening": "Dinliyor",
     "agent_thinking": "Düşünüyor",
     "agent_speaking": "Konuşuyor",
-    "elapsed": "Geçen süre {{time}}",
+    "elapsed": "Geçen süre",
     "reconnecting": "Canlı güncellemeler kesildi. Yeniden bağlanıyor…",
     "stream_lost": "Canlı güncellemeler durdu. Arama devam ediyor; yenilemek için yeniden açın.",
     "transcript": "Döküm",

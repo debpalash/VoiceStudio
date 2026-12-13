@@ -1074,6 +1074,9 @@
     "mirror_none": "किसी पंक्ति को निर्देश की आवश्यकता नहीं थी"
   },
   "common": {
+    "duration_hours": "{{value}}घंटे",
+    "duration_minutes": "{{value}}मिनट",
+    "duration_seconds": "{{value}}सेकंड",
     "empty": "यहाँ अभी कुछ नहीं",
     "stop": "रुकें",
     "resume": "फिर शुरू करें",
@@ -3503,7 +3506,7 @@
     "agent_listening": "सुन रहा है",
     "agent_thinking": "सोच रहा है",
     "agent_speaking": "बोल रहा है",
-    "elapsed": "बीता हुआ समय {{time}}",
+    "elapsed": "बीता हुआ समय",
     "reconnecting": "लाइव अपडेट छूट गए। फिर से जुड़ रहा है…",
     "stream_lost": "लाइव अपडेट रुक गए। कॉल जारी है; रीफ़्रेश करने के लिए इसे फिर से खोलें।",
     "transcript": "ट्रांसक्रिप्ट",

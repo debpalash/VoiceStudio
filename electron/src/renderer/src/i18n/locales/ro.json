@@ -746,6 +746,9 @@
     "kind_convert": "Conversia de voce"
   },
   "common": {
+    "duration_hours": "{{value}}h",
+    "duration_minutes": "{{value}}min",
+    "duration_seconds": "{{value}}s",
     "empty": "Încă nu există nimic aici",
     "close": "Închide",
     "confirm": "Confirmă",
@@ -3528,7 +3531,7 @@
     "agent_listening": "Ascultare",
     "agent_thinking": "Gândire",
     "agent_speaking": "Vorbind",
-    "elapsed": "Timp scurs {{time}}",
+    "elapsed": "Trecut",
     "reconnecting": "Actualizările live au fost eliminate.",
     "stream_lost": "Actualizările live au fost oprite. Apelul continuă; redeschideți-l pentru a-l reîmprospăta.",
     "transcript": "Transcriere",

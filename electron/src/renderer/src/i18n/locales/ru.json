@@ -1096,6 +1096,9 @@
     "mirror_applied_many": "Строк с добавленными указаниями: {{count}}"
   },
   "common": {
+    "duration_hours": "{{value}}ч",
+    "duration_minutes": "{{value}}мин",
+    "duration_seconds": "{{value}}с",
     "empty": "Пока ничего нет",
     "stop": "Останавливаться",
     "resume": "Возобновить",
@@ -3553,7 +3556,7 @@
     "agent_listening": "Слушает",
     "agent_thinking": "Думает",
     "agent_speaking": "Говорит",
-    "elapsed": "Прошло времени: {{time}}",
+    "elapsed": "Прошло",
     "reconnecting": "Обновления в реальном времени прерваны. Переподключение…",
     "stream_lost": "Обновления в реальном времени остановлены. Звонок продолжается; откройте его заново, чтобы обновить.",
     "transcript": "Расшифровка",

@@ -739,6 +739,9 @@
     "kind_convert": "آواز تبدیل"
   },
   "common": {
+    "duration_hours": "{{value}}گھنٹہ",
+    "duration_minutes": "{{value}}منٹ",
+    "duration_seconds": "{{value}}سیکنڈ",
     "empty": "یہاں ابھی کچھ نہیں ہے",
     "close": "بند کریں",
     "confirm": "تصدیق کریں",
@@ -3503,7 +3506,7 @@
     "agent_listening": "سن رہا ہے",
     "agent_thinking": "سوچ رہا ہوں",
     "agent_speaking": "بات کر رہا ہے",
-    "elapsed": "گزرا ہوا وقت {{time}}",
+    "elapsed": "گزرا",
     "reconnecting": "زندہ اپڈیٹ چھوڑ دیے گئے. دوبارہ اتصال…",
     "stream_lost": "لائے وقت کی تبدیلی روک دی گئی. کال جاری ہے. اسے تازہ کرنے کے لیے دوبارہ کھولیں.",
     "transcript": "نقل",

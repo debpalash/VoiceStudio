@@ -1085,6 +1085,9 @@
     "mirror_applied_many": "Se añadieron direcciones a {{count}} líneas"
   },
   "common": {
+    "duration_hours": "{{value}}h",
+    "duration_minutes": "{{value}}min",
+    "duration_seconds": "{{value}}s",
     "empty": "Aún no hay nada",
     "stop": "Detener",
     "resume": "Reanudar",
@@ -3528,7 +3531,7 @@
     "agent_listening": "Escuchando",
     "agent_thinking": "Pensando",
     "agent_speaking": "Hablando",
-    "elapsed": "Tiempo transcurrido: {{time}}",
+    "elapsed": "Tiempo transcurrido",
     "reconnecting": "Se perdieron las actualizaciones en directo. Reconectando…",
     "stream_lost": "Las actualizaciones en directo se detuvieron. La llamada continúa; vuelve a abrirla para actualizar.",
     "transcript": "Transcripción",

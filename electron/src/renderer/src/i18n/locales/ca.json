@@ -746,6 +746,9 @@
     "kind_convert": "Conversió de veu"
   },
   "common": {
+    "duration_hours": "{{value}}h",
+    "duration_minutes": "{{value}}min",
+    "duration_seconds": "{{value}}s",
     "empty": "Encara no hi ha res aquí",
     "close": "Tanca",
     "confirm": "Confirma",
@@ -3528,7 +3531,7 @@
     "agent_listening": "Escoltant",
     "agent_thinking": "Pensament",
     "agent_speaking": "Parlant",
-    "elapsed": "Temps transcorregut: {{time}}",
+    "elapsed": "Temps transcorregut",
     "reconnecting": "S' han abandonat les actualitzacions en directe. S' està reconectant…",
     "stream_lost": "S' han aturat les actualitzacions en directe. La trucada continua; torneu- la a obrir per refrescar.",
     "transcript": "Transcripció",

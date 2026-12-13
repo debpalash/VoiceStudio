@@ -746,6 +746,9 @@
     "kind_convert": "Промена гласа"
   },
   "common": {
+    "duration_hours": "{{value}}ч",
+    "duration_minutes": "{{value}}мин",
+    "duration_seconds": "{{value}}с",
     "empty": "Овде још нема ничега",
     "close": "Затвори",
     "confirm": "Потврди",
@@ -3528,7 +3531,7 @@
     "agent_listening": "Слушам",
     "agent_thinking": "Размишљање",
     "agent_speaking": "Говорећи",
-    "elapsed": "Протекло време {{time}}",
+    "elapsed": "Прошло",
     "reconnecting": "Ажурирање у живо је прекинуто. Поново повезујем…",
     "stream_lost": "Ажурирање у живо је заустављено. Позив наставља; поново га отвори за освежавање.",
     "transcript": "Транскрипт",
