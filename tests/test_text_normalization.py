@@ -129,6 +129,7 @@ _CHANGE_CASES = [
     ("Portuguese", "custa R$ 1 250", "custa mil, duzentos e cinquenta reais"),
     ("Portuguese", "custa R$ 1\u00a0250,00", "custa mil, duzentos e cinquenta reais"),
     ("Portuguese", "custa R$ 1", "custa um real"),
+    ("Portuguese", "R$ 5 2024", "cinco reais dois mil e vinte e quatro"),
     ("Portuguese", "custa R$ 1,00", "custa um real"),
     ("Portuguese", "apenas R$ 0,50", "apenas cinquenta centavos"),
     ("Portuguese", "apenas R$ 0,01", "apenas um centavo"),
@@ -428,6 +429,7 @@ _UNCHANGED_CASES = [
     ("English", "pay $5*3"),
     ("English", "12:30* midnight"),
     ("Portuguese", "2*1:01*3"),
+    ("Portuguese", "2*R$ 5"),
     ("Portuguese", "R$ 1 250*3"),
     ("English", "[**bold**] markers inside brackets stay untouched"),
     # Plain text is byte-identical

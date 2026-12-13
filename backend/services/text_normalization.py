@@ -679,7 +679,7 @@ _PT_TIME_RE = re.compile(
 # Brazilian Real: R$ 1.250,00, R$ 50,00, R$ 5. '.' (or space/NBSP) thousands grouping and ',' cents.
 # A following scale word (mil, milhões, ...) is captured like the dollar rule's.
 _BRL_CURRENCY_RE = re.compile(
-    _AMOUNT_START + r"R\$\s*(\d{1,3}(?:[.\u00a0\u202f ]\d{3})+|\d{1,6})(?:,(\d{2}))?(?![.\u00a0\u202f ]\d{3})(?![\w:/%*+])(?!-(?!R?\$))(?![.,]\d)"
+    _AMOUNT_START + r"R\$\s*(\d{1,3}(?:[.\u00a0\u202f ]\d{3})+|\d{1,6})(?:,(\d{2}))?(?![.\u00a0\u202f ]\d{3}(?!\d))(?![\w:/%*+])(?!-(?!R?\$))(?![.,]\d)"
     r"(?:" + _SOFT_GAP + r"((?i:mil|milh(?:ão|ões)|bilh(?:ão|ões)|trilh(?:ão|ões)))" + _SCALE_END
     + r"(?:" + _SOFT_GAP + r"(?:(?i:de)" + _SOFT_GAP + r")?(?i:reais)(?!\w))?)?"
 )
@@ -947,6 +947,12 @@ def _numbers_to_words(text: str, lang: str, locale: Optional[str] = None) -> str
     grouped = _grouped_spans(text, lang)
 
     def _integer(m: re.Match) -> str:
+        if lang == "pt":
+            prefix_end = m.start()
+            while prefix_end and m.string[prefix_end - 1].isspace():
+                prefix_end -= 1
+            if m.string[max(0, prefix_end - 3):prefix_end] == "*R$":
+                return m.group(0)
         raw = m.group(1)
         if _leading_zero(raw):
             return m.group(0)
