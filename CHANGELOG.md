@@ -8,8 +8,11 @@ metadata and the backend fallback mirror it.
 
 ## [Unreleased]
 
+## [0.6.1] — 2026-12-12
+
 **Highlights**
 
+- Switch between 50 interface languages from the globe menu on desktop, web and mobile
 - Generation no longer stalls behind a timed-out job, and 8 GB Macs get the time long Stories renders need
 - TTS after a low-VRAM offload, Windows ROCm 7 transcription and audio.cpp engines in Docker no longer crash or hang
 - Pronunciation entries can match neighboring words, Tagalog joins the dubbing languages, and MCP can require the API key
@@ -23,6 +26,9 @@ metadata and the backend fallback mirror it.
 
 ### Added
 
+- Use the globe to switch between 50 interface languages on desktop, web and mobile (#4811)
+- Speech and engine discovery expose inline tags and capabilities; desktop transcription supports local vocabulary corrections. (#4756) — thanks @dutch2005!
+- Dubbing has separate subtitle inputs, workflow shortcuts, a labeled timeline, and opt-in cloning from exact source cues. (#4756) — thanks @dutch2005!
 - Phone apps: Settings now has a Rate VoiceStudio link to the App Store and Google Play pages (#4773)
 - Remote MCP can require the API key (`OMNIVOICE_MCP_REQUIRE_API_KEY=1`), and `OMNIVOICE_MCP_OVER_TAILSCALE=1` lets MCP answer through a Tailscale Serve share instead of 421 Invalid Host; both are off by default (#4758, #4753) — thanks @dutch2005!
 - Tagalog / Filipino is available as a dubbing language (#4736)
@@ -34,6 +40,8 @@ metadata and the backend fallback mirror it.
 
 ### Fixed
 
+- A dubbing preview that times out no longer deletes its source-slice reference while the worker is still reading it (#4819)
+- Mac App Store builds no longer include Tcl/Tk or the Accelerate-linked SciPy that App Review flags as private API, and the build fails if a flagged symbol returns (#4812)
 - The Windows ARM64 installer installs VoiceStudio.exe again instead of finishing with no app to open (#4791) — thanks @Roshan-w!
 - Stories and cloned-voice generation on 8 GB Apple Silicon Macs get a longer, length-scaled time limit, so long renders are no longer cut off at about 6 minutes (#4802)
 - The Android app ships current androidx fragment and appcompat libraries, clearing Google Play's outdated-SDK warning (#4798)
@@ -71,6 +79,7 @@ metadata and the backend fallback mirror it.
 
 ### CI
 
+- Check packaged desktop update feeds against the release repository before publishing (#4756) — thanks @dutch2005!
 - Every Stable release now publishes the Snap to the Snap Store's stable channel automatically (#4799)
 - Android CI checks the tiled launcher icon again, so the Android unit tests pass on main (#4795)
 - Google Play uploads use the `mobile-release` environment's upload key and a new Play service account, so releases publish to Android (#4792)
