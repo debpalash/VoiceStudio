@@ -192,6 +192,10 @@ the CPU fallback used about 15 GiB of resident system memory for the server
 alone. Other applications, longer references and longer scripts can increase
 memory pressure.
 
+On macOS, Auto keeps Metal acceleration and uses the Q3_K_S default. Apple
+silicon shares memory between the CPU and GPU, so the dedicated VRAM tiers
+and the low-VRAM CPU switch do not apply.
+
 VoiceStudio uses the selected audio.cpp device, including a unique match to
 the OS inventory when CPU-only PyTorch cannot see Vulkan VRAM. Before runtime
 installation, one unambiguous discrete GPU can inform the download. Unknown
@@ -202,11 +206,15 @@ It still waits for verified memory before enabling GPU staging.
 An explicit device selection takes precedence over
 automatic CPU fallback. If you force a GPU below 8 GB it may run out of memory.
 
-A compatible installed file takes priority over a new download. To choose another
+A compatible installed file takes priority over a new download. Switching to
+CPU keeps an installed Q4 file usable offline when no Q3 or Q2 file is available.
+Larger files can require more system RAM. To choose another
 precision, set `OMNIVOICE_AUDIOCPP_DRAMA3_PACKAGE` to the exact pinned filename,
 restart and install that file in the catalogue. For example, the 12 GB suggestion
 is `drama-3-backbone-8bit-experts-Q2_K.gguf`. Removing a package in the catalogue
-keeps other quantizations. The managed server keeps its configuration under
+keeps other quantizations. If a repair copied a model file on Windows,
+uninstall also removes its original cached blob when no other snapshot needs it.
+The managed server keeps its configuration under
 `audiocpp-drama3/` in the app data directory.
 
 ### Experimental GPU option below 8 GB

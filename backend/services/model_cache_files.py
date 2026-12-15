@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import os
+import re
 from pathlib import Path
 
 
@@ -94,36 +95,59 @@ def complete_file(path: Path, expected_bytes: int | None) -> bool:
         return False
 
 
-def unlink_package_file(path: str, repo_dir: str, revision: str | None) -> int:
+def _copied_blob(entry: Path, repo: Path, model: dict) -> Path | None:
+    """Only a pinned single-file package can identify a copy's original blob."""
+    digest = model.get("package_sha256")
+    revision = model.get("package_revision")
+    size = model.get("package_bytes")
+    if not (revision and size and digest and re.fullmatch(r"[a-f0-9]{64}", digest)):
+        return None
+    if entry.parent.name != revision or model.get("required_files") != [entry.name]:
+        return None
+    blob = repo / "blobs" / digest
+    if not blob.is_symlink() and blob.resolve() == blob and complete_file(entry, size) and complete_file(blob, size):
+        return blob
+    return None
+
+
+def unlink_package_file(path: str, repo_dir: str, model: dict) -> int:
     """Remove a snapshot entry and only the cache-owned links to its blob."""
     entry = Path(path)
     repo = Path(repo_dir).resolve()
     # Do not follow a redirected snapshots directory or revision on deletion.
     if entry.parent.resolve() != repo / entry.parent.relative_to(repo_dir):
         raise OSError("Refusing to delete files through a redirected cache directory")
-    if not entry.is_symlink():
-        size = entry.stat().st_size
-        entry.unlink()
-        return size
-
-    target = Path(os.path.realpath(path))
-    if revision and entry.suffix == ".gguf":
+    revision = model.get("package_revision")
+    freed = 0
+    if entry.is_symlink():
+        target = Path(os.path.realpath(path))
+        digest = model.get("package_sha256")
+        if digest and target != repo / "blobs" / digest:
+            target = None  # The snapshot points at another package's file.
+    else:
+        stat = entry.stat()
+        freed = stat.st_size if stat.st_nlink == 1 else 0
+        target = _copied_blob(entry, repo, model)
+    if target and revision and entry.suffix == ".gguf":
         alias = gguf_alias(entry, revision)
         if not alias.is_symlink() and alias.is_file() and target.is_file() and alias.samefile(target):
             alias.unlink()
     entry.unlink()
-    if target.parent != repo / "blobs" or not target.is_file() or _blob_referenced(repo_dir, str(target)):
-        return 0
-    size = target.stat().st_size
+    if not target or target.parent != repo / "blobs" or not target.is_file():
+        return freed
+    stat = target.stat()
+    if stat.st_nlink > 1 or _blob_referenced(repo_dir, str(target)):
+        return freed
     target.unlink()
-    return size
+    return freed + stat.st_size
 
 
 def _blob_referenced(repo_dir: str, blob: str) -> bool:
     """True when any snapshot file of this repo still resolves to ``blob``."""
-    for root, _dirs, files in os.walk(os.path.join(repo_dir, "snapshots")):
+    errors = []
+    for root, _dirs, files in os.walk(os.path.join(repo_dir, "snapshots"), onerror=errors.append):
         for name in files:
             path = os.path.join(root, name)
-            if os.path.islink(path) and os.path.realpath(path) == blob:
+            if os.path.islink(path) and Path(os.path.realpath(path)) == Path(blob):
                 return True
-    return False
+    return bool(errors)  # Keep the blob if any snapshot could not be inspected.

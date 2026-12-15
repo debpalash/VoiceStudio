@@ -8,7 +8,7 @@ from dataclasses import replace
 
 from core import gpu_inventory
 from engines.audiocpp import bootstrap as b
-from engines.audiocpp.drama3_files import FILES, package_for
+from engines.audiocpp.drama3_files import FILES, LFS_SHA256, package_for
 
 logger = logging.getLogger("omnivoice.audiocpp")
 
@@ -82,7 +82,7 @@ def runtime(caps=None):
     # A name mismatch after installation must not strand the downloaded file.
     # The inventory hint never authorizes staging or a higher-tier download.
     hint = _inventory_gb() if not gb and automatic and selected.device.kind == "GPU" else 0.0
-    package = package_for(gb, staged=bool(gb), cache_hint_gb=hint)
+    package = package_for(gb, staged=bool(gb), cache_hint_gb=hint, cpu=selected.device.backend == "cpu")
     if not gb or package.default_package not in FILES:
         return package, selected, {}
     if gb < 8 and automatic:
@@ -99,7 +99,11 @@ def current_package() -> b.ModelPackage:
     if not b.is_installed():
         from core.device_caps import requested_device_override
 
-        if requested_device_override() == "auto" and not os.getenv(b.BACKEND_ENV, "").strip():
+        backend = os.getenv(b.BACKEND_ENV, "").strip().lower()
+        requested = requested_device_override()
+        if (backend or requested) == "cpu":
+            return package_for(0.0, staged=False, cpu=True)
+        if requested == "auto" and not backend:
             return package_for(_inventory_gb(), staged=False)
     else:
         try:
@@ -122,5 +126,6 @@ def catalogue_model(model: dict) -> dict:
         "allow_patterns": [filename],
         "required_files": [filename],
         "package_revision": b.DRAMA3.revision,
+        "package_sha256": LFS_SHA256[filename],
         "package_bytes": size,
     }

@@ -1342,7 +1342,7 @@ def delete_package_files(model: dict) -> "int | None":
             if path in shared:
                 continue
             try:
-                freed += unlink_package_file(path, repo_dir, model.get("package_revision"))
+                freed += unlink_package_file(path, repo_dir, model)
                 removed_any = True
             except FileNotFoundError:
                 continue

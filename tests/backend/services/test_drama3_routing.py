@@ -172,7 +172,8 @@ def test_native_profiles_are_backend_agnostic(host, monkeypatch, registry, name,
 
 
 @pytest.mark.parametrize("gb,variant", [(24, "Q4"), (32, "Q4_HIGH")])
-def test_catalogue_before_binary_installation(host, monkeypatch, tmp_path, gb, variant):
+@pytest.mark.parametrize("requested", ["auto", "cpu"])
+def test_catalogue_before_binary_installation(host, monkeypatch, tmp_path, gb, variant, requested):
     from core import device_caps, gpu_inventory as inv
     from engines.audiocpp import AudioCPPDrama3Backend as engine, bootstrap as b, drama3_files as files
 
@@ -183,7 +184,7 @@ def test_catalogue_before_binary_installation(host, monkeypatch, tmp_path, gb, v
         before.setattr(b, "is_installed", lambda: False)
         name = engine._package().default_package
         assert name == getattr(files, variant)
-    caps = replace(host, family="cpu", device_name="", vram_gb=0)
+    caps = replace(host, family="cpu", device_name="", vram_gb=0, requested_family=requested)
     monkeypatch.setattr(device_caps, "detect_host_caps", lambda: caps)
     snap = tmp_path / "models--Jmica--Drama-3-GGUF" / "snapshots" / b.DRAMA3.revision
     snap.mkdir(parents=True)
@@ -196,4 +197,4 @@ def test_catalogue_before_binary_installation(host, monkeypatch, tmp_path, gb, v
     assert selected.verified_vram_gb == 0 and not options
     assert package.min_vram_gb == b.DRAMA3.min_vram_gb
     monkeypatch.setattr(inv, "detect_host_gpus", lambda: (card, card))
-    assert engine._package().default_package == files.Q3
+    assert engine._package().default_package == (name if requested == "cpu" else files.Q3)
