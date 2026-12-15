@@ -2,20 +2,13 @@
 
 from __future__ import annotations
 
-import sys
-from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
-
-sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "backend"))
-
-from mcp.server.transport_security import (  # noqa: E402
+from mcp.server.transport_security import (
     TransportSecurityMiddleware,
     TransportSecuritySettings,
 )
-
-from services import mcp_sharing, tailscale  # noqa: E402
 
 DNS = "studio.tail1234.ts.net"
 
@@ -35,12 +28,16 @@ def _admits(app, host: str) -> bool:
 
 
 def test_off_by_default_keeps_the_tailnet_host_rejected(app, monkeypatch):
+    from services import mcp_sharing
+
     monkeypatch.delenv("OMNIVOICE_MCP_OVER_TAILSCALE", raising=False)
     mcp_sharing.set_tailnet(app, DNS, [f"https://{DNS}"])
     assert not _admits(app, DNS)
 
 
 def test_opt_in_admits_the_serve_host_with_and_without_a_port(app, monkeypatch):
+    from services import mcp_sharing
+
     monkeypatch.setenv("OMNIVOICE_MCP_OVER_TAILSCALE", "1")
     mcp_sharing.set_tailnet(app, DNS, [f"https://{DNS}"])
     assert _admits(app, DNS)
@@ -49,6 +46,8 @@ def test_opt_in_admits_the_serve_host_with_and_without_a_port(app, monkeypatch):
 
 
 def test_repeated_enable_adds_no_duplicates_and_disable_restores(app, monkeypatch):
+    from services import mcp_sharing
+
     monkeypatch.setenv("OMNIVOICE_MCP_OVER_TAILSCALE", "1")
     security = app.state.mcp_transport_security
     before_hosts = list(security.allowed_hosts)
@@ -63,6 +62,8 @@ def test_repeated_enable_adds_no_duplicates_and_disable_restores(app, monkeypatc
 
 
 def test_startup_sync_looks_up_a_share_left_on(app, monkeypatch):
+    from services import tailscale
+
     monkeypatch.setenv("OMNIVOICE_MCP_OVER_TAILSCALE", "1")
     monkeypatch.setattr(tailscale, "status", lambda: {"running": True, "magic_dns_name": DNS})
     monkeypatch.setenv("OMNIVOICE_PORT", "3900")
@@ -75,6 +76,8 @@ def test_startup_sync_looks_up_a_share_left_on(app, monkeypatch):
 
 
 def test_startup_sync_registers_nothing_without_a_share(app, monkeypatch):
+    from services import tailscale
+
     monkeypatch.setenv("OMNIVOICE_MCP_OVER_TAILSCALE", "1")
     monkeypatch.setattr(tailscale, "status", lambda: {"running": True, "magic_dns_name": DNS})
     monkeypatch.setattr(tailscale, "_current_config", lambda: {})
@@ -89,12 +92,16 @@ def test_startup_sync_registers_nothing_without_a_share(app, monkeypatch):
     (f"https://{DNS}:10000", 10000, True),
 ])
 def test_manual_port_must_match_the_active_share(app, monkeypatch, url, port, visible):
+    from services import mcp_sharing
+
     monkeypatch.setenv("OMNIVOICE_MCP_ALLOWED_HOSTS", f"{DNS}:{port}")
     mcp_sharing.set_tailnet(app, DNS, [url])
     assert app.state.mcp_manual_tailnet is visible
 
 
 def test_unreadable_status_revokes_previous_serve_host(app, monkeypatch):
+    from services import mcp_sharing, tailscale
+
     monkeypatch.setenv("OMNIVOICE_MCP_OVER_TAILSCALE", "1")
     monkeypatch.setattr(tailscale, "_cli", lambda: "tailscale")
     malformed = SimpleNamespace(returncode=0, stdout='{"BackendState":"Running","Self":{"DNSName":42}}')

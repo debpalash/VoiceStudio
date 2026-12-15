@@ -70,13 +70,15 @@ function SharingPreferenceRow({
         method: 'PUT',
         body: JSON.stringify({ [row.field]: on }),
       });
-      // A read still in flight predates this save; it must not overwrite it.
+      // An older read must not overwrite the saved field.
       await client.cancelQueries({ queryKey: key });
       // Only this row's field: the other row may have saved since this reply was made.
       client.setQueryData<SharingOptions>(key, (current) => ({
         ...(current ?? updated),
         [row.field]: updated[row.field],
       }));
+      // A delayed reply may also have cancelled a newer Serve refresh for the other field.
+      if (mcp) await client.invalidateQueries({ queryKey: key });
     } catch {
       toast.error(t('settings.save_failed'));
     } finally {

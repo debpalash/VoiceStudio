@@ -70,6 +70,21 @@ def get_sharing_mcp(request: Request) -> dict[str, bool]:
     }
 
 
+def serve_unavailable() -> HTTPException:
+    return HTTPException(status_code=503, detail="Tailscale Serve status unavailable", headers={"Retry-After": "2"})
+
+
+def tailscale_status() -> dict:
+    st = tailscale.status()
+    if st.get("unavailable"):
+        raise serve_unavailable()
+    dns = st.get("magic_dns_name", "") if st.get("running") else ""
+    st["serving_url"] = tailscale.serving_url(dns, unavailable=None)
+    if st["serving_url"] is None:
+        raise serve_unavailable()
+    return st
+
+
 @router.put("/system/sharing/mcp")
 async def set_sharing_mcp(body: SharingMcpBody, request: Request) -> dict[str, bool]:
     """Change MCP availability without restarting either web share."""
@@ -80,12 +95,16 @@ async def set_sharing_mcp(body: SharingMcpBody, request: Request) -> dict[str, b
     if not changes:
         raise HTTPException(status_code=422, detail="Missing sharing preference")
     try:
-        await asyncio.to_thread(prefs.update_mapping, "mcp_sharing", changes)
+        if "tailscale_serve" in changes:
+            if not await asyncio.to_thread(tailscale.refresh_mcp_hosts, request.app, changes=changes):
+                raise serve_unavailable()
+        else:
+            await asyncio.to_thread(prefs.update_mapping, "mcp_sharing", changes)
+    except HTTPException:
+        raise
     except Exception:
         logger.exception("Could not save MCP sharing preferences")
         raise HTTPException(status_code=500, detail="Failed to persist setting") from None
     if "lan_share" in changes:
         await network_share.refresh_mcp_hosts(request.app)
-    if "tailscale_serve" in changes:
-        await asyncio.to_thread(tailscale.refresh_mcp_hosts, request.app)
     return get_sharing_mcp(request)

@@ -4,6 +4,7 @@ import shutil
 import subprocess
 import threading
 
+from core import prefs
 from services import mcp_sharing, network_share
 from services.tailscale_cli import (
     _DEFAULT_PORTS, _FALLBACK_PORT, _is_our_proxy, _pick_port, _serve_config,
@@ -12,8 +13,7 @@ from services.tailscale_cli import (
 
 _ADMIN_DNS = "https://login.tailscale.com/admin/dns"
 _SERVE_LOCK = threading.Lock()
-# How many times sharing was stopped. Startup reads it before it begins, so a
-# Stop pressed while startup is still busy is never undone by startup's enable.
+# Startup skips enable if Stop advanced this counter while it was busy.
 _stops = 0
 logger = logging.getLogger("omnivoice.tailscale")
 
@@ -26,44 +26,50 @@ def status() -> dict:
     return read_status(_cli())
 
 
-def serving_url(dns: str, port: int | None = None) -> str:
-    """The tailnet URL already proxying to this backend, or "" when none.
-
-    `serve --bg` outlives the app, and startup may enable it on its own, so
-    Settings reads the live config instead of remembering its last click.
-    """
+def serving_url(dns: str, port: int | None = None, *, unavailable: str | None = "") -> str | None:
+    """Return the live proxy URL, "" if absent or the caller's fallback on read failure."""
     if not dns:
         return ""
+    config = _current_config()
+    if config is None:
+        return unavailable
     target = network_share.backend_port() if port is None else port
-    return next(configured_urls(_current_config(), dns, target, match_dns=False), "")
+    return next(configured_urls(config, dns, target, match_dns=False), "")
 
 
-def _current_config() -> dict:
+def _current_config() -> dict | None:
     cli = _cli()
-    return (_serve_config(cli) or {}) if cli else {}
+    return _serve_config(cli) if cli else None
 
 
 def stop_count() -> int:
     return _stops
 
 
-def _sync_mcp(app, port: int | None = None) -> None:
-    if not mcp_sharing.needs_tailnet_lookup():
-        mcp_sharing.set_tailnet(app, "", [])
-        return
-    st = status()
+def _sync_mcp(app, port=None, *, changes: dict | None = None, stopped=False) -> bool:
+    lookup = changes["tailscale_serve"] if changes else mcp_sharing.needs_tailnet_lookup()
+    st = status() if lookup else {}
     dns = st.get("magic_dns_name", "").lower() if st.get("running") else ""
     config = _current_config() if dns else {}
+    if config is None or st.get("unavailable"):
+        if not changes:
+            mcp_sharing.set_tailnet(app, "", [])
+        return False  # An unsuccessful PUT must leave both preferences and hosts intact.
     funnel = has_funnel(config, dns)
+    if stopped:  # External foreground sessions are independent of our --bg share.
+        config = {"Foreground": config.get("Foreground")}
     target = network_share.backend_port() if port is None else port
     urls = [] if funnel else list(configured_urls(config, dns, target, match_dns=True))
+    if changes:
+        prefs.update_mapping("mcp_sharing", changes)
     mcp_sharing.set_tailnet(app, dns, urls, funnel=funnel)
+    return True
 
 
-def refresh_mcp_hosts(app) -> None:
-    """A background share can outlive the app. Serialize discovery with Start/Stop."""
+def refresh_mcp_hosts(app, *, changes: dict | None = None) -> bool:
+    """Serialize discovery and any preference write with Start/Stop."""
     with _SERVE_LOCK:
-        _sync_mcp(app)
+        return _sync_mcp(app, changes=changes)
 
 
 def serve_enable(
@@ -74,7 +80,8 @@ def serve_enable(
         if unless_stopped_after is not None and _stops != unless_stopped_after:
             return {"ok": False, "error": "Tailscale sharing was stopped during startup; left off."}
         result = _serve_enable_locked(port)
-        if app is not None and result["ok"]:
+        # A previous --bg share can survive even if this command failed.
+        if app is not None:
             _sync_mcp(app, port)
         return result
 
@@ -84,11 +91,7 @@ def _run(args):
         r = subprocess.run(args, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=20)
         if r.returncode != 0:
             diagnostic = (r.stderr or r.stdout or "tailscale serve failed").strip()
-            logger.error(
-                "Tailscale command exited with code %s: %.2000r",
-                r.returncode,
-                diagnostic,
-            )
+            logger.error("Tailscale command exited with code %s: %.2000r", r.returncode, diagnostic)
             return {"ok": False, "error": "tailscale command failed"}
         return {"ok": True, "error": ""}
     except Exception:
@@ -114,9 +117,7 @@ def _serve_enable_locked(port: int | None = None) -> dict:
     dns = st.get("magic_dns_name", "")
     target = f"http://127.0.0.1:{port}"
 
-    # Use HTTPS only if the tailnet has certificate domains provisioned;
-    # otherwise `--https` 404s ("error enabling https feature"). Fall back to
-    # HTTP on any failure.
+    # Without certificate domains --https fails. Fall back to HTTP on any failure.
     if st.get("cert_domains"):
         https_port = _pick_port(config, "https", port)
         if https_port is not None:
@@ -160,7 +161,7 @@ def serve_disable(port: int | None = None, *, app=None) -> dict:
         _stops += 1
         result = _serve_disable_locked(port)
         if app is not None and result["ok"]:
-            mcp_sharing.set_tailnet(app, "", [])
+            _sync_mcp(app, port, stopped=True)
         return result
 
 

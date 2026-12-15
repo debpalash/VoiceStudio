@@ -27,7 +27,8 @@ afterEach(() => {
 
 export function renderSettings(
   overrides: {
-    tailscale?: object;
+    tailscale?: object | (() => Promise<object>);
+    tailscaleMcp?: boolean;
     uiPort?: number | null;
     check?: object;
     autoEnableFailures?: number;
@@ -46,7 +47,7 @@ export function renderSettings(
     lan_addresses: string[];
   } = { enabled: false, share_port: null, pin: null, lan_addresses: [] };
   let autoEnableState = { lan_share: false, tailscale_serve: false };
-  let mcpState = { lan_share: true, tailscale_serve: false };
+  let mcpState = { lan_share: true, tailscale_serve: overrides.tailscaleMcp ?? false };
   let autoEnableFailures = overrides.autoEnableFailures ?? 0;
   let failMcpRead = overrides.failMcpRead;
   let reads = 0;
@@ -62,6 +63,7 @@ export function renderSettings(
     }
     if (path === '/system/network/check') return Promise.resolve(overrides.check ?? {});
     if (path === '/system/tailscale/status') {
+      if (typeof overrides.tailscale === 'function') return overrides.tailscale();
       return Promise.resolve(overrides.tailscale ?? { installed: false, running: false });
     }
     if (path === '/system/sharing/mcp') {

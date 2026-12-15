@@ -222,6 +222,11 @@ is detected again at startup. Use private HTTPS and restrict access to
 trusted devices. Never publish MCP through Funnel. VoiceStudio skips
 automatic registration if it detects Funnel on that hostname.
 
+If VoiceStudio cannot read Tailscale status, enabling MCP leaves your
+previous choices intact. Retry once Tailscale responds. You can still turn
+MCP off. Stopping VoiceStudio's background share leaves private foreground
+sessions started outside VoiceStudio under their original owner's control.
+
 If you previously set `OMNIVOICE_MCP_OVER_TAILSCALE=1`, it remains the
 default until you save a Tailscale choice. The switch also recognizes an
 active Serve address already allowed by `OMNIVOICE_MCP_ALLOWED_HOSTS`.

@@ -1,4 +1,5 @@
 """Protect the PIN-gated listener before its port is published."""
+from types import SimpleNamespace
 from typing import cast
 
 import pytest
@@ -9,12 +10,10 @@ from starlette.testclient import TestClient
 from starlette.types import ASGIApp
 from starlette.websockets import WebSocketDisconnect
 
-from core.mcp_remote_auth import McpRemoteBearerGate
-from services import network_share
-from services.lan_listener import make_server
-
 
 def test_port_probe_skips_conflicts_and_never_listens(monkeypatch):
+    from services import network_share
+
     probes = []
 
     def bind(sock, endpoint):
@@ -35,6 +34,10 @@ def test_port_probe_skips_conflicts_and_never_listens(monkeypatch):
 
 
 def test_lan_mcp_is_closed_until_the_listener_is_ready(monkeypatch):
+    from core.mcp_remote_auth import McpRemoteBearerGate
+    from services import network_share
+    from services.lan_listener import make_server
+
     monkeypatch.delenv("OMNIVOICE_MCP_REQUIRE_API_KEY", raising=False)
 
     async def ok(request):
@@ -64,3 +67,23 @@ def test_lan_mcp_is_closed_until_the_listener_is_ready(monkeypatch):
     assert lan.get("/mcp/").status_code == 200
     app.state.network_share = network_share.ShareState()
     assert lan.get("/").status_code == 403
+
+
+def test_mcp_lan_hosts_exist_only_while_pin_gated_sharing_is_enabled():
+    from services import network_share
+
+    security = SimpleNamespace(
+        allowed_hosts=["localhost:*", "10.0.0.9:*"],
+        allowed_origins=["http://localhost:*", "http://10.0.0.9:*"],
+    )
+    app = SimpleNamespace(state=SimpleNamespace(mcp_transport_security=security))
+    network_share._set_mcp_lan_hosts(app, ["192.168.1.42", "10.0.0.9"], enabled=True)
+    assert "192.168.1.42:*" in security.allowed_hosts
+    assert "http://192.168.1.42:*" in security.allowed_origins
+    assert "https://10.0.0.9:*" in security.allowed_origins
+
+    network_share._set_mcp_lan_hosts(app, [], enabled=False)
+    # Entries supplied independently (for example through
+    # OMNIVOICE_MCP_ALLOWED_HOSTS) survive the sharing lifecycle.
+    assert security.allowed_hosts == ["localhost:*", "10.0.0.9:*"]
+    assert security.allowed_origins == ["http://localhost:*", "http://10.0.0.9:*"]

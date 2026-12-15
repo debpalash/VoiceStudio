@@ -52,13 +52,21 @@ interface TailscaleResult {
   error?: string;
 }
 
-const TAILSCALE_DOWNLOAD_URL = 'https://tailscale.com/download';
-
 function post<T>(path: string, body?: unknown): Promise<T> {
   return apiJson<T>(path, {
     method: 'POST',
     ...(body === undefined ? {} : { body: JSON.stringify(body) }),
   });
+}
+
+async function openExternal(url: string) {
+  try {
+    const bridge = getBridge();
+    if (bridge) await bridge.files.openExternal(url);
+    else window.open(url, '_blank', 'noopener,noreferrer');
+  } catch (error) {
+    toast.error(describeError(error));
+  }
 }
 
 function ExternalAction({ url, label }: { url: string; label: string }) {
@@ -69,18 +77,7 @@ function ExternalAction({ url, label }: { url: string; label: string }) {
       variant="ghost"
       aria-label={label}
       title={label}
-      onClick={() => {
-        const bridge = getBridge();
-        if (bridge) {
-          try {
-            void Promise.resolve(bridge.files.openExternal(url)).catch((error) =>
-              toast.error(describeError(error)),
-            );
-          } catch (error) {
-            toast.error(describeError(error));
-          }
-        } else window.open(url, '_blank', 'noopener,noreferrer');
-      }}
+      onClick={() => void openExternal(url)}
     >
       <ExternalLinkIcon aria-hidden="true" />
     </Button>
@@ -106,6 +103,7 @@ export function SharingSettings() {
   const [confirming, setConfirming] = useState(false);
   const [networkBusy, setNetworkBusy] = useState(false);
   const [networkError, setNetworkError] = useState('');
+  const showTailscaleOptions = tailscale.data?.installed || tailscale.isLoadingError;
   const [tailscaleBusy, setTailscaleBusy] = useState(false);
   const [tailscaleError, setTailscaleError] = useState('');
   // null until this page enables or disables; until then the live share decides.
@@ -377,11 +375,15 @@ export function SharingSettings() {
         <SettingsRow
           id="sharing-tailscale"
           title={
-            tailscale.data?.installed
-              ? tailscale.data.running
-                ? t('sharing.tailscale_running')
-                : t('sharing.tailscale_not_logged_in')
-              : t('sharing.tailscale_absent')
+            tailscale.isPending
+              ? t('sharing.tailscale_checking')
+              : tailscale.isLoadingError
+                ? t('common.unknown')
+                : tailscale.data?.installed
+                  ? tailscale.data.running
+                    ? t('sharing.tailscale_running')
+                    : t('sharing.tailscale_not_logged_in')
+                  : t('sharing.tailscale_absent')
           }
           description={t('sharing.help')}
         >
@@ -390,6 +392,10 @@ export function SharingSettings() {
               className="size-4 animate-spin text-muted-foreground"
               aria-label={t('common.loading')}
             />
+          ) : tailscale.isLoadingError ? (
+            <Button variant="outline" size="sm" onClick={() => void tailscale.refetch()}>
+              {t('common.retry')}
+            </Button>
           ) : tailscale.data?.installed ? (
             tailscaleUrl ? (
               <Button
@@ -409,14 +415,7 @@ export function SharingSettings() {
             <Button
               variant="outline"
               size="sm"
-              onClick={() => {
-                const bridge = getBridge();
-                if (bridge)
-                  void bridge.files
-                    .openExternal(TAILSCALE_DOWNLOAD_URL)
-                    .catch((error) => toast.error(describeError(error)));
-                else window.open(TAILSCALE_DOWNLOAD_URL, '_blank', 'noopener,noreferrer');
-              }}
+              onClick={() => void openExternal('https://tailscale.com/download')}
             >
               <ExternalLinkIcon aria-hidden="true" />
               {t('sharing.tailscale_install')}
@@ -448,7 +447,7 @@ export function SharingSettings() {
             {tailscaleError || t('common.error')}
           </p>
         )}
-        {tailscale.data?.installed && <SharingPreferences kind="tailscale" />}
+        {showTailscaleOptions && <SharingPreferences kind="tailscale" />}
       </SettingsSection>
       <RemoteBackendSettings />
       <McpBindingsSettings />

@@ -7,11 +7,6 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from starlette.types import ASGIApp
 
-from api.routers import sharing
-from core import prefs
-from mcp_server import mount_mcp
-from services import lan_listener, network_share, tailscale
-
 PATH = "/system/sharing/mcp"
 HOST = "studio.test.ts.net"
 LAN = "192.0.2.4"
@@ -19,6 +14,11 @@ LAN = "192.0.2.4"
 
 @pytest.fixture
 def app(monkeypatch, tmp_path, request):
+    from api.routers import sharing
+    from core import prefs
+    from mcp_server import mount_mcp
+    from services import network_share, tailscale
+
     @asynccontextmanager
     async def lifespan(app):
         async with app.state.mcp_session_manager.run():
@@ -75,6 +75,8 @@ def test_manual_default_port_is_visible_and_can_be_disabled(app, host):
 
 
 def test_explicit_off_overrides_manual_entries_but_keeps_local_mcp_and_web(app):
+    from services import lan_listener, network_share
+
     lan = cast(ASGIApp, lan_listener.make_server(app, 3901, network_share.SHARE_BIND_HOST).config.app)
 
     @app.get("/web")
@@ -107,6 +109,9 @@ def test_explicit_off_overrides_manual_entries_but_keeps_local_mcp_and_web(app):
 
 
 def test_existing_env_opt_in_is_default_until_explicitly_changed(app, monkeypatch):
+    from core import prefs
+    from services import tailscale
+
     monkeypatch.setenv("OMNIVOICE_MCP_OVER_TAILSCALE", "1")
     monkeypatch.delenv("OMNIVOICE_MCP_ALLOWED_HOSTS")
     tailscale.refresh_mcp_hosts(app)
@@ -119,6 +124,8 @@ def test_existing_env_opt_in_is_default_until_explicitly_changed(app, monkeypatc
 
 
 def test_sharing_preferences_reject_remote_writes_and_invalid_values(app, monkeypatch):
+    from core import prefs
+
     remote = TestClient(app, base_url="http://localhost:3900", client=("192.0.2.2", 50000))
     assert remote.put(PATH, json={"lan_share": False}).status_code == 403
     local = TestClient(app, base_url="http://localhost:3900", client=("127.0.0.1", 50000))
@@ -138,6 +145,10 @@ def test_sharing_preferences_reject_remote_writes_and_invalid_values(app, monkey
 
 
 def test_disabled_before_serve_discovery_and_after_failed_autostart(app, monkeypatch):
+    from core import prefs
+    from mcp_server import mount_mcp
+    from services import tailscale
+
     prefs.update_mapping("mcp_sharing", {"tailscale_serve": False})
     fresh = FastAPI(lifespan=app.router.lifespan_context)
     assert mount_mcp(fresh)
@@ -149,6 +160,8 @@ def test_disabled_before_serve_discovery_and_after_failed_autostart(app, monkeyp
 
 
 def test_funnel_keeps_manual_magicdns_host_blocked(app):
+    from services import tailscale
+
     tailscale._serve_config("tailscale")["AllowFunnel"] = {f"{HOST}:443": True}
     with TestClient(app, base_url="http://localhost:3900", client=("127.0.0.1", 50000)) as client:
         assert client.put(PATH, json={"tailscale_serve": False}).status_code == 200

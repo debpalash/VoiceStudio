@@ -18,11 +18,14 @@ def read_status(cli) -> dict:
     if not cli:
         return out
     out["installed"] = True
+    out["unavailable"] = True
     try:
         r = subprocess.run([cli, "status", "--json"], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=10)
         if r.returncode != 0:
             return out
         data = json.loads(r.stdout or "{}")
+        if not isinstance(data.get("BackendState"), str) or not data["BackendState"]:
+            return out
         self_ = data.get("Self") or {}
         # A malformed response must not leave a partially populated running state.
         out.update(
@@ -31,6 +34,7 @@ def read_status(cli) -> dict:
             tailnet_ips=self_.get("TailscaleIPs") or [],
             cert_domains=data.get("CertDomains") or [],
         )
+        del out["unavailable"]
     except (OSError, subprocess.SubprocessError, ValueError, AttributeError, TypeError):
         logger.debug("Could not read Tailscale status", exc_info=True)
     return out
@@ -111,8 +115,17 @@ def _web_handlers(config: dict, dns: str | None = None):
             yield port, mount, handler if isinstance(handler, dict) else {}
 
 
+def _foreground(config: dict):
+    sessions = config.get("Foreground")
+    if isinstance(sessions, dict):
+        yield from (child for child in sessions.values() if isinstance(child, dict))
+
+
 def _port_owner(config: dict, port: int, backend_port: int) -> str:
     """'free', 'ours' (only this backend is served there) or 'other'."""
+    # A foreground session belongs to its launcher even when it proxies to us.
+    if any(_port_owner(child, port, backend_port) != "free" for child in _foreground(config)):
+        return "other"
     tcp = (config.get("TCP") or {}).get(str(port))
     handlers = [h for p, _, h in _web_handlers(config) if p == port]
     if tcp is None and not handlers:
@@ -144,7 +157,7 @@ def has_funnel(config: dict, dns: str) -> bool:
     return any(
         enabled and host_port.rsplit(":", 1)[0].lower() == dns.lower()
         for host_port, enabled in (config.get("AllowFunnel") or {}).items()
-    ) or any(has_funnel(child, dns) for child in (config.get("Foreground") or {}).values())
+    ) or any(has_funnel(child, dns) for child in _foreground(config))
 
 
 def configured_urls(config: dict, dns: str, port: int, *, match_dns: bool):
@@ -158,3 +171,7 @@ def configured_urls(config: dict, dns: str, port: int, *, match_dns: bool):
                 yield f"{base}/{mount.lstrip('/')}"
             else:
                 yield base
+    # MCP can use external sessions. The Settings Stop button owns only background shares.
+    if match_dns:
+        for child in _foreground(config):
+            yield from configured_urls(child, dns, port, match_dns=True)

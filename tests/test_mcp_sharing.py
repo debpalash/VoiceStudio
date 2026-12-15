@@ -8,13 +8,12 @@ import pytest
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
-from core import prefs
-from services import mcp_sharing, network_share, tailscale
-
 
 @pytest.fixture
 def sharing_app(tmp_path, monkeypatch):
     from api.routers.system import router
+    from core import prefs
+    from services import network_share
 
     monkeypatch.delenv("OMNIVOICE_MCP_OVER_TAILSCALE", raising=False)
     monkeypatch.delenv("OMNIVOICE_MCP_ALLOWED_HOSTS", raising=False)
@@ -30,6 +29,8 @@ def sharing_app(tmp_path, monkeypatch):
 
 @pytest.fixture
 def serve_config(monkeypatch):
+    from services import tailscale
+
     config = {}
     monkeypatch.setattr(tailscale, "_cli", lambda: "tailscale")
     monkeypatch.setenv("OMNIVOICE_PORT", "3900")
@@ -70,6 +71,9 @@ def _client(app):
     ("pc.ts.net:", False), ("pc.ts.net:abc", False), ("pc.ts.net:65536", False),
 ])
 def test_tailnet_lookup_requires_a_manual_host_or_opt_in(sharing_app, monkeypatch, entry, lookup):
+    from core import prefs
+    from services import mcp_sharing
+
     monkeypatch.setenv("OMNIVOICE_MCP_ALLOWED_HOSTS", entry)
     assert mcp_sharing.needs_tailnet_lookup() is lookup
     monkeypatch.setenv("OMNIVOICE_MCP_OVER_TAILSCALE", "1")
@@ -124,6 +128,7 @@ def test_tailscale_mcp_ignores_funnel(sharing_app, serve_config):
 
 
 def test_tailscale_mcp_restores_running_serve_on_startup(sharing_app, serve_config):
+    from core import prefs
     from main import _auto_enable_sharing
 
     app, security = sharing_app
@@ -138,6 +143,8 @@ def test_tailscale_mcp_restores_running_serve_on_startup(sharing_app, serve_conf
 
 
 def test_lan_mcp_lifecycle(sharing_app, monkeypatch):
+    from services import network_share
+
     app, security = sharing_app
     address = "192.0.2.42"
 
@@ -177,21 +184,3 @@ def test_lan_mcp_lifecycle(sharing_app, monkeypatch):
             assert client.post("/system/network/disable").status_code == 200
         assert security.allowed_hosts == ["localhost:*"]
         assert security.allowed_origins == [f"https://{address}:*"]
-
-
-def test_mcp_lan_hosts_exist_only_while_pin_gated_sharing_is_enabled():
-    security = SimpleNamespace(
-        allowed_hosts=["localhost:*", "10.0.0.9:*"],
-        allowed_origins=["http://localhost:*", "http://10.0.0.9:*"],
-    )
-    app = SimpleNamespace(state=SimpleNamespace(mcp_transport_security=security))
-    network_share._set_mcp_lan_hosts(app, ["192.168.1.42", "10.0.0.9"], enabled=True)
-    assert "192.168.1.42:*" in security.allowed_hosts
-    assert "http://192.168.1.42:*" in security.allowed_origins
-    assert "https://10.0.0.9:*" in security.allowed_origins
-
-    network_share._set_mcp_lan_hosts(app, [], enabled=False)
-    # Entries supplied independently (for example through
-    # OMNIVOICE_MCP_ALLOWED_HOSTS) survive the sharing lifecycle.
-    assert security.allowed_hosts == ["localhost:*", "10.0.0.9:*"]
-    assert security.allowed_origins == ["http://localhost:*", "http://10.0.0.9:*"]
