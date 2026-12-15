@@ -152,7 +152,9 @@ process before saving them, preserving fallback when an installed runtime fails.
 
 Choose your system, then expand an installation method.
 
-Native GGUF engines additionally support engine-specific Vulkan acceleration on AMD, Intel and NVIDIA GPUs ([OmniVoice](docs/engines/omnivoice-gguf.md#vulkan-acceleration), [CosyVoice](docs/engines/cosyvoice-gguf.md)). OmniVoice GGUF selects its GPU and model size automatically on Windows and Linux. Vulkan discovery retries a stalled hidden probe with a native summary; Windows and Linux desktop builds fail rather than silently ship without their Vulkan module.
+Native GGUF engines support Vulkan on AMD, Intel and NVIDIA GPUs ([OmniVoice](docs/engines/omnivoice-gguf.md#vulkan-acceleration), [CosyVoice](docs/engines/cosyvoice-gguf.md)). The Windows and Linux x64 desktop installers include OmniVoice GGUF with Vulkan. Linux x64 builds target glibc 2.35.
+
+**Radeon voice cloning** works independently of PyTorch and ROCm. Choose **Settings → Performance → Processing device → Auto**, then select **OmniVoice (GGUF)** under **Settings → Models**. Open **Technical details**, download the suggested weights if needed and run **Self-test**. A Vulkan result names the GPU that ran the speech model. If the model picker shows CPU, [check the device setting](docs/engines/omnivoice-gguf.md#checking-vulkan-on-your-machine).
 
 <a id="install-macos"></a>
 

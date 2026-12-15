@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { GpuOfferText, useGpuOffer } from '@/components/gpu-offer';
 import { apiJson } from '@/lib/api/client';
+import { GpuReportOptions } from './gpu-report-options';
 import { SettingsRow, SettingsSection } from './settings-layout';
 
 type Params = Record<string, string | number | null | undefined>;
@@ -48,19 +49,10 @@ const STATES = new Set([
   'kernels_missing',
   'kernels_missing_legacy',
 ]);
-const OPTIONS = new Set([
-  'vulkan_engines',
-  'vulkan_engines_any',
-  'rocm_windows_manual',
-  'rocm_variant_linux',
-  'rocm_device_access',
-  'reinstall_cuda_torch',
-  'update_nvidia_driver',
-  'install_matching_torch',
-]);
 const ENGINE_CODES = new Set([
   'gpu',
   'gpu_caveat',
+  'cpu',
   'cpu_by_design',
   'host_gpu_unusable',
   'host_gpu_unusable_rocm',
@@ -149,18 +141,7 @@ export function GpuAcceleration() {
           {t('settings.gpu_report_torch_fallback', { reason: report.torch_fallback })}
         </p>
       )}
-      {report.options.some((option) => OPTIONS.has(option)) && (
-        <div className="px-4 py-3">
-          <h3 className="text-sm font-medium">{t('settings.gpu_report_options')}</h3>
-          <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-muted-foreground">
-            {report.options
-              .filter((option) => OPTIONS.has(option))
-              .map((option) => (
-                <li key={option}>{t('settings.gpu_report_option_' + option, report.params)}</li>
-              ))}
-          </ul>
-        </div>
-      )}
+      <GpuReportOptions report={report} />
       {engines.length > 0 && (
         <details className="px-4 py-3">
           <summary className="cursor-pointer text-sm font-medium">
@@ -183,7 +164,9 @@ export function GpuAcceleration() {
                 <span className="text-muted-foreground @xl:text-right">
                   {engine.code === 'unknown'
                     ? t('common.unknown')
-                    : t('settings.gpu_report_engine_' + engine.code, engine.params)}
+                    : engine.code === 'cpu'
+                      ? t('settings.device_family_cpu')
+                      : t('settings.gpu_report_engine_' + engine.code, engine.params)}
                 </span>
               </li>
             ))}

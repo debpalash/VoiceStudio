@@ -1,17 +1,7 @@
-"""Compute configuration supported by pinned omnivoice.cpp (src/backend.h).
-
-The native runtime picks its own GPU, independently of the parent's PyTorch.
-For a Vulkan build that choice is now *verified* rather than guessed:
-``vulkan_auto`` enumerates the adapters the pinned GGML lists and identifies
-the one it opens, so the quant policy and the Compute-device report size
-against the real adapter. Every other route (CUDA builds, Metal, a binary
-without the Vulkan module, no working Vulkan driver) keeps the conservative
-unverified policy.
-"""
+"""Select and report the native GGUF adapter independently of PyTorch."""
 from __future__ import annotations
 
 import os
-from pathlib import Path
 from typing import TYPE_CHECKING, Optional
 
 if TYPE_CHECKING:
@@ -20,71 +10,14 @@ if TYPE_CHECKING:
 
     from .vulkan_auto import VulkanAdapter
 
-BACKEND_ENV = "OMNIVOICE_GGUF_BACKEND"
-DEVICE_ENV = "OMNIVOICE_GGUF_DEVICE"
-
-
-class ComputeConfigError(RuntimeError, ValueError):
-    """An invalid GGUF device override.
-
-    A ``RuntimeError`` so generation, the load probe and default-engine
-    selection report it the way they report every other engine failure,
-    and still a ``ValueError`` for callers that validate input.
-    """
-
-    def __init__(self, problem: str):
-        """Append how to fix the backend / device variables to ``problem``."""
-        super().__init__(
-            f"{problem}. Fix or clear {BACKEND_ENV} / {DEVICE_ENV} "
-            "(for example OMNIVOICE_GGUF_BACKEND=vulkan OMNIVOICE_GGUF_DEVICE=0) "
-            "and restart the backend."
-        )
-
-
-def apply_compute_env(env: dict[str, str]) -> dict[str, str]:
-    """Translate app overrides into GGML's native device-name environment."""
-    from core.device_caps import requested_device_override
-
-    if requested_device_override() == "cpu":
-        env["GGML_BACKEND"] = "CPU"
-        return env
-    backend = env.get(BACKEND_ENV, "").strip().lower()
-    index = env.get(DEVICE_ENV, "").strip()
-    if not backend or backend == "auto":
-        if index:
-            raise ComputeConfigError(f"{DEVICE_ENV} requires {BACKEND_ENV}=cuda or vulkan")
-        return env
-    if backend not in {"cpu", "cuda", "vulkan"}:
-        raise ComputeConfigError(f"{BACKEND_ENV} must be auto, cpu, cuda, or vulkan")
-    if index and (not index.isascii() or not index.isdecimal()):
-        raise ComputeConfigError(f"{DEVICE_ENV} must be a non-negative device index")
-    if backend == "cpu" and index:
-        raise ComputeConfigError(f"{DEVICE_ENV} is only supported with cuda or vulkan")
-    env["GGML_BACKEND"] = (
-        "CPU" if backend == "cpu" else
-        ("CUDA" if backend == "cuda" else "Vulkan") + str(int(index or "0"))
-    )
-    return env
-
-
-def binary_has_vulkan_module(bin_dir: Optional[Path] = None) -> bool:
-    """Whether the bundled runtime ships GGML's Vulkan module.
-
-    Vulkan builds use ``GGML_BACKEND_DL`` (``scripts/lib/omnivoice-vulkan.sh``),
-    so the GPU backend is a ``ggml-vulkan`` shared library beside the binary;
-    its integrity is checked with the rest of the runtime (``bin/checksums``).
-    """
-    try:
-        if bin_dir is None:
-            from .backend import _binary_path
-
-            bin_dir = _binary_path().parent
-        return any(
-            "ggml-vulkan" in p.name.lower() and p.is_file() and p.stat().st_size > 0
-            for p in bin_dir.iterdir()
-        )
-    except OSError:
-        return False
+from .compute_config import (
+    BACKEND_ENV as BACKEND_ENV,
+    DEVICE_ENV as DEVICE_ENV,
+    ComputeConfigError as ComputeConfigError,
+    apply_compute_env as apply_compute_env,
+    binary_has_vulkan_module as binary_has_vulkan_module,
+    cpu_selection_explicit as cpu_selection_explicit,
+)
 
 
 def selected_vulkan_adapter() -> Optional["VulkanAdapter"]:
@@ -146,23 +79,6 @@ def automatic_compute_class() -> str:
     return tier
 
 
-def cpu_selection_explicit() -> bool:
-    """True when the compute policy explicitly pins the CPU.
-
-    :func:`apply_compute_env` already folds the Settings choice, the
-    global ``OMNIVOICE_DEVICE`` pin, the engine-level
-    ``OMNIVOICE_GGUF_BACKEND`` override and an ambient native
-    ``GGML_BACKEND`` into one effective device, so the question is
-    simply "did that resolve to CPU?".
-
-    Deliberately not :func:`automatic_compute_class`: that reports the
-    conservative ``cpu`` *tier* for an unverified native GPU too, which
-    is a sizing guess rather than a user decision.
-    """
-    effective = apply_compute_env(os.environ.copy())
-    return effective.get("GGML_BACKEND", "").strip().upper() == "CPU"
-
-
 def runtime_profile(cls: type[TTSBackend], caps: HostCaps) -> dict:
     """Report the native device without inferring it from the parent's torch.
 
@@ -207,33 +123,21 @@ def runtime_profile(cls: type[TTSBackend], caps: HostCaps) -> dict:
 
 
 def _device_proven() -> bool:
-    """Whether a Vulkan driver actually enumerated the adapter.
-
-    The OS-inventory fallback (no ``vulkaninfo``) is good enough to size the
-    quant, but it only proves a GPU and a Vulkan loader exist, not that the
-    driver can open the GPU. Such an adapter gets neither the GPU timeout
-    budget nor the GPU offer: a CPU fallback must keep the CPU budget.
-    """
+    """OS inventory alone cannot prove a driver can open the adapter."""
     from .vulkan_auto import detect_vulkan_profile
 
-    return detect_vulkan_profile().source == "vulkaninfo"
+    return detect_vulkan_profile().source in ("vulkaninfo", "ggml")
 
 
-def _promotion_evidence() -> bool:
-    """Host facts behind the offer: CPU-only PyTorch, a verified adapter, a usable binary."""
-    from core.device_caps import detect_host_caps
+def _needs_native_gpu() -> bool:
+    """Use only the completed PyTorch verdict, without waiting on the self-test."""
+    from core.device_caps import cuda_forced, detect_host_caps
+    from core.gpu_self_test import failure_reason
 
-    if detect_host_caps().family != "cpu":
-        return False  # PyTorch has an accelerator: the in-process engine uses it
-    try:
-        if selected_vulkan_adapter() is None or not _device_proven():
-            return False
-    except ComputeConfigError:
-        return False  # an invalid backend/device pin is reported by generate
-    from .backend import _make_backend_class
-
-    ok, _reason = _make_backend_class()._binary_status()
-    return ok
+    family = detect_host_caps().family
+    return family == "cpu" or (
+        family == "rocm" and not cuda_forced() and failure_reason() is not None
+    )
 
 
 def _licence_accepted() -> bool:
@@ -248,64 +152,28 @@ def _licence_accepted() -> bool:
     return True
 
 
-_PROMOTION_CACHE: dict[tuple, bool] = {}
-
-
-def _promotion_for(device_choice: str, backend: str, device: str, ggml: str, binary: tuple) -> bool:
-    """Eligibility for one combination of compute choice, backend/device env
-    and runtime binary.
-
-    Only a positive verdict is cached. A refusal can come from a damaged
-    runtime library that a repair fixes without touching the executable, so it
-    is re-checked on the next call; the binary hash runs only on hosts that
-    already have a proven Vulkan adapter.
-    """
-    key = (device_choice, backend, device, ggml, binary)
-    if _PROMOTION_CACHE.get(key):
-        return True
-    try:
-        ok = bool(_promotion_evidence())
-    except Exception:  # noqa: BLE001 - a probe bug must never break engine selection
-        ok = False
-    if ok:
-        if len(_PROMOTION_CACHE) >= 8:
-            _PROMOTION_CACHE.clear()
-        _PROMOTION_CACHE[key] = True
-    return ok
-
-
-_promotion_for.cache_clear = _PROMOTION_CACHE.clear  # type: ignore[attr-defined]
-
-
 def vulkan_eligible() -> bool:
-    """Whether the GPU offer applies: Compute device is Auto, PyTorch has no
-    GPU, the bundled runtime ships the Vulkan module and passes its integrity
-    checks, and a verified Vulkan adapter is present.
-
-    This only qualifies the host for the one-time offer
-    (:mod:`.gpu_offer`); the engine changes only when the user accepts it.
-    """
+    """Offer the verified Vulkan runtime on Auto when PyTorch cannot use the GPU."""
     from core.device_caps import requested_device_override
+    from .quant_runtime import _runtime
 
-    choice = requested_device_override()
-    if choice != "auto":
+    try:
+        return (
+            requested_device_override() == "auto"
+            and _needs_native_gpu()
+            and selected_vulkan_adapter() is not None
+            and _device_proven()
+            and _runtime()["ready"]
+        )
+    except Exception:  # noqa: BLE001 - a failed probe must not block engine selection
         return False
-    return _promotion_for(
-        choice,
-        os.environ.get(BACKEND_ENV, ""),
-        os.environ.get(DEVICE_ENV, ""),
-        os.environ.get("GGML_BACKEND", ""),
-        _binary_identity(),
-    )
 
 
 def _binary_identity() -> tuple:
-    """Path, size and mtime of the runtime binary, so a repaired or replaced
-    runtime is re-evaluated instead of serving a cached refusal."""
-    try:
-        from .backend import _binary_path, _file_identity
+    """Invalidate the positive integrity verdict after a runtime replacement."""
+    from .backend import _binary_path, _file_identity
 
-        path = _binary_path()
-        return (str(path), _file_identity(path))
-    except Exception:  # noqa: BLE001 - an unresolvable binary is just another key
-        return ()
+    path = _binary_path()
+    return (str(path), _file_identity(path), _file_identity(path.parent / "checksums.sha256"),
+            _file_identity(path.parent / "ggml-vulkan.dll"),
+            _file_identity(path.parent / "libggml-vulkan.so"))

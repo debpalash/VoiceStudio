@@ -809,13 +809,18 @@ the opt-in for your OS. Open
 **Settings → Performance → GPU acceleration**: it names your card, the installed
 PyTorch build and, for every engine, whether it uses the GPU.
 
-**Fix, by platform:**
+**Voice cloning on Windows and Linux x64** can use a Radeon through Vulkan
+even with CPU-only PyTorch. In the desktop installer, set **Settings →
+Performance → Processing device** to **Auto** and restart the app. Choose
+**OmniVoice (GGUF)** in **Settings → Models** and [run its self-test](../engines/omnivoice-gguf.md#checking-vulkan-on-your-machine).
+The model size picker has a separate Auto setting. If it shows CPU, check
+the device override shown below it.
 
-- **Windows:** supported Windows 11 Radeon cards, including the RX 9070 /
-  9070 XT (RDNA4), can opt into VoiceStudio's ROCm 7.2.1 setup — see the
-  [Windows ROCm guide](windows-rocm.md). Otherwise PyTorch engines stay on the
-  CPU; engines with their own GPU runtime — today audio.cpp (Vulkan) — still use
-  a Radeon: install its runtime from **Settings → Models**.
+**For PyTorch engines**
+
+- **Windows:** eligible Windows 11 Radeon cards, including selected RDNA 2
+  models, can opt into [Windows ROCm setup](windows-rocm.md). Engines with
+  independent runtimes such as audio.cpp can also use Vulkan.
 - **Linux:** set `OMNIVOICE_TORCH_VARIANT=rocm` and run setup again, or use the
   ROCm Docker image — [linux.md — AMD GPU (ROCm)](linux.md#amd-gpu-rocm). The
   ROCm build supports RX 9000 (RDNA4) cards natively; do not set
