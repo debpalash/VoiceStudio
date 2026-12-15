@@ -60,6 +60,21 @@ def test_profiles(host, gb, suffix, slots):
         assert options.get("fish_drama3.codec_backend", "same") == ("cpu" if gb < 12 else "same")
 
 
+@pytest.mark.parametrize("family", ["rocm", "cuda"])
+def test_memory_fallback_does_not_claim_missing_gpu_support(host, family):
+    from core.gpu_report import build_gpu_report
+    from engines.audiocpp import AudioCPPDrama3Backend as engine
+
+    caps = replace(host, family=family, available_families=(family, "cpu"), vram_gb=4)
+    profile = engine.runtime_compute_profile(caps)
+    row = {k: profile[k] for k in ("gpu_compat", "routing_status", "routing_reason", "effective_device")}
+    row.update(id=engine.id, available=True)
+    report = build_gpu_report(caps, (), {"kind": family}, [row], [])
+    entry = report["engines"][0]
+    assert entry["code"] == entry["device"] == "cpu"
+    assert "4 GB" in entry["reason"]
+
+
 def test_cpu_torch_build_matches_one_discrete_native_gpu(host, monkeypatch):
     from core import gpu_inventory as inv
     from engines.audiocpp import AudioCPPDrama3Backend as engine, bootstrap as b
@@ -156,14 +171,29 @@ def test_native_profiles_are_backend_agnostic(host, monkeypatch, registry, name,
     assert options.get("fish_drama3.codec_encoder_f32_accumulation", False) == (backend == "vulkan")
 
 
-def test_catalogue_before_binary_installation(host, monkeypatch):
+@pytest.mark.parametrize("gb,variant", [(24, "Q4"), (32, "Q4_HIGH")])
+def test_catalogue_before_binary_installation(host, monkeypatch, tmp_path, gb, variant):
     from core import device_caps, gpu_inventory as inv
     from engines.audiocpp import AudioCPPDrama3Backend as engine, bootstrap as b, drama3_files as files
 
-    monkeypatch.setattr(b, "is_installed", lambda: False)
     monkeypatch.setattr(device_caps, "requested_device_override", lambda: "auto")
-    card = inv.HostGPU(vendor="intel", name="Arc", vram_gb=24, discrete=True)
+    card = inv.HostGPU(vendor="intel", name="Arc", vram_gb=gb, discrete=True)
     monkeypatch.setattr(inv, "detect_host_gpus", lambda: (card,))
-    assert engine._package().default_package == files.Q4
+    with monkeypatch.context() as before:
+        before.setattr(b, "is_installed", lambda: False)
+        name = engine._package().default_package
+        assert name == getattr(files, variant)
+    caps = replace(host, family="cpu", device_name="", vram_gb=0)
+    monkeypatch.setattr(device_caps, "detect_host_caps", lambda: caps)
+    snap = tmp_path / "models--Jmica--Drama-3-GGUF" / "snapshots" / b.DRAMA3.revision
+    snap.mkdir(parents=True)
+    monkeypatch.setitem(files.FILES, name, (variant, 12))
+    (snap / name).write_bytes(b"partial")
+    assert engine._package().default_package == files.Q3
+    (snap / name).write_bytes(b"x" * 12)
+    package, selected, options = engine._runtime()
+    assert engine.is_available()[0] and package.default_package == name
+    assert selected.verified_vram_gb == 0 and not options
+    assert package.min_vram_gb == b.DRAMA3.min_vram_gb
     monkeypatch.setattr(inv, "detect_host_gpus", lambda: (card, card))
     assert engine._package().default_package == files.Q3

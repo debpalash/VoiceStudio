@@ -196,7 +196,10 @@ VoiceStudio uses the selected audio.cpp device, including a unique match to
 the OS inventory when CPU-only PyTorch cannot see Vulkan VRAM. Before runtime
 installation, one unambiguous discrete GPU can inform the download. Unknown
 capacity, shared memory and ambiguous devices keep the Q3_K_S default and
-original runtime settings. An explicit device selection takes precedence over
+original runtime settings. If the OS and audio.cpp use different GPU names,
+VoiceStudio can reuse a complete Q4 file selected for a single discrete card.
+It still waits for verified memory before enabling GPU staging.
+An explicit device selection takes precedence over
 automatic CPU fallback. If you force a GPU below 8 GB it may run out of memory.
 
 A compatible installed file takes priority over a new download. To choose another

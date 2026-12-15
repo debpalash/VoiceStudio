@@ -20,6 +20,11 @@ def _capacity(gb: float) -> float:
     return math.ceil(gb) if math.ceil(gb) - gb <= 0.125 else gb
 
 
+def _inventory_gb() -> float:
+    gpus = gpu_inventory.detect_host_gpus()
+    return _capacity(gpus[0].vram_gb) if len(gpus) == 1 and gpus[0].discrete else 0.0
+
+
 def _dedicated_gb(selection: b.AudioCPPSelection) -> float:
     device = selection.device
     if device.kind != "GPU" or device.target not in {"vulkan", "cuda", "rocm"}:
@@ -73,10 +78,13 @@ def runtime(caps=None):
         return package_for(0.0, staged=False), selected, {}
     gb = _dedicated_gb(selected)
     selected = replace(selected, verified_vram_gb=gb)
-    package = package_for(gb, staged=bool(gb))
+    automatic = getattr(caps, "requested_family", "auto") == "auto" and not os.getenv(b.BACKEND_ENV, "").strip()
+    # A name mismatch after installation must not strand the downloaded file.
+    # The inventory hint never authorizes staging or a higher-tier download.
+    hint = _inventory_gb() if not gb and automatic and selected.device.kind == "GPU" else 0.0
+    package = package_for(gb, staged=bool(gb), cache_hint_gb=hint)
     if not gb or package.default_package not in FILES:
         return package, selected, {}
-    automatic = getattr(caps, "requested_family", "auto") == "auto" and not os.getenv(b.BACKEND_ENV, "").strip()
     if gb < 8 and automatic:
         cpu = next((d for d in b.probe_devices() if d.backend == "cpu"), None)
         if cpu:
@@ -91,10 +99,8 @@ def current_package() -> b.ModelPackage:
     if not b.is_installed():
         from core.device_caps import requested_device_override
 
-        gpus = gpu_inventory.detect_host_gpus()
-        if (len(gpus) == 1 and gpus[0].discrete and requested_device_override() == "auto"
-                and not os.getenv(b.BACKEND_ENV, "").strip()):
-            return package_for(_capacity(gpus[0].vram_gb), staged=False)
+        if requested_device_override() == "auto" and not os.getenv(b.BACKEND_ENV, "").strip():
+            return package_for(_inventory_gb(), staged=False)
     else:
         try:
             return runtime()[0]

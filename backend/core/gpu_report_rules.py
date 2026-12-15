@@ -167,6 +167,9 @@ def _engine_entry(row: dict, kind: str, host_code: str) -> dict[str, Any]:
         code = "cpu_by_design"
     elif row.get("gguf_cpu_pinned"):
         code = "pinned_cpu"
+    elif status == "cpu_fallback" and row.get("id") == "audiocpp-drama3":
+        # Drama 3 can choose CPU for low VRAM even on a supported GPU.
+        code = "cpu"
     elif host_code.startswith("amd_") and "vulkan" in compat:
         # A CPU timeout budget for unverified native execution proves neither
         # CPU execution nor a missing AMD path. Keep a real fallback distinct.

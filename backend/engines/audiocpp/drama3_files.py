@@ -38,7 +38,7 @@ def _cached(name: str) -> bool:
         return False
 
 
-def choose_file(gb: float) -> str:
+def choose_file(gb: float, *, cache_hint_gb: float = 0.0) -> str:
     """Prefer the recommended precision, then an installed alternative. No downloads."""
     override = os.environ.get(DRAMA3.model_env, "").strip()
     explicit = os.environ.get(DRAMA3.package_env, "").strip()
@@ -49,9 +49,10 @@ def choose_file(gb: float) -> str:
         return explicit
     # Reuse the closest smaller package offline after a GPU upgrade. Retain
     # existing Q3 installations even on smaller GPUs with staged experts.
-    if gb >= 32:
+    cache_gb = gb or cache_hint_gb
+    if cache_gb >= 32:
         candidates = (Q4_HIGH, Q4, Q3, Q2)
-    elif gb >= 24:
+    elif cache_gb >= 24:
         candidates = (Q4, Q3, Q2)
     elif gb >= 16 or not gb:
         candidates = (Q3, Q2)
@@ -63,11 +64,11 @@ def choose_file(gb: float) -> str:
             if name != preferred:
                 logger.debug("Drama 3: reusing installed %s instead of %s", name, preferred)
             return name
-    return preferred
+    return preferred if gb else Q3
 
 
-def package_for(gb: float, *, staged: bool):
-    name = choose_file(gb)
+def package_for(gb: float, *, staged: bool, cache_hint_gb: float = 0.0):
+    name = choose_file(gb, cache_hint_gb=cache_hint_gb)
     if name not in FILES:
         return replace(DRAMA3, default_package=name)
     return replace(
