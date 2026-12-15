@@ -96,6 +96,35 @@ def _interface_is_up(stats: dict, name: str) -> bool:
     return entry is None or bool(getattr(entry, "isup", True))
 
 
+def _point_to_point(name: str, address, links: set[str]) -> bool:
+    """Use peer and link metadata even when interface flags are missing."""
+    if getattr(address, "ptp", None):
+        return True
+    if name in links or getattr(address, "broadcast", None):
+        return False
+    # A host route needs no LAN. For wider subnets, only infer a layer-3
+    # interface from a missing link when this host actually reports links.
+    return getattr(address, "netmask", None) == "255.255.255.255" or bool(links)
+
+
+def _active_ipv4(interfaces: dict, stats: dict):
+    seen = set()
+    for name, addrs in interfaces.items():
+        if not _interface_is_up(stats, name):
+            continue
+        for item in addrs:
+            if item.family != socket.AF_INET or item.address in seen:
+                continue
+            try:
+                ip = ipaddress.IPv4Address(item.address)
+            except ValueError:
+                continue
+            if ip.is_loopback or ip.is_link_local or ip.is_unspecified:
+                continue
+            seen.add(item.address)
+            yield name, item, ip
+
+
 def ranked_ipv4_addresses(primary: str | None, interfaces: dict) -> list[str]:
     """IPv4 addresses another device may use to reach this machine, best first.
 
@@ -110,38 +139,20 @@ def ranked_ipv4_addresses(primary: str | None, interfaces: dict) -> list[str]:
         stats = psutil.net_if_stats()
     except Exception:  # noqa: BLE001 — stats are a ranking hint only
         stats = {}
-    ranked, seen = [], set()
-    for order, (name, addrs) in enumerate(interfaces.items()):
-        if not _interface_is_up(stats, name):
-            continue
-        for a in addrs:
-            if a.family != socket.AF_INET:
-                continue
-            ip = a.address
-            try:
-                parsed = ipaddress.IPv4Address(ip)
-            except ValueError:
-                continue
-            if parsed.is_loopback or parsed.is_link_local or parsed.is_unspecified:
-                continue
-            if ip in seen:
-                continue
-            seen.add(ip)
-            # A layer-3 VPN can also present as a generic virtual adapter with
-            # just a host route and no link address. Bridges keep their priority.
-            host_only = getattr(a, "netmask", None) == "255.255.255.255" and not any(
-                item.family == psutil.AF_LINK and item.address for item in addrs
-            )
-            if host_only or _is_tunnel(name, parsed, stats):
-                rank = 4
-            elif ip == primary:
-                rank = 0
-            elif _is_virtual_adapter(name):
-                rank = 3
-            elif parsed.is_private:
-                rank = 1
-            else:
-                rank = 2
-            ranked.append((rank, order, ip))
-    ranked.sort(key=lambda item: (item[0], item[1]))
-    return [ip for _rank, _order, ip in ranked]
+    candidates = list(_active_ipv4(interfaces, stats))
+    links = {
+        name for name, _, _ in candidates
+        if any(item.family == psutil.AF_LINK and item.address for item in interfaces[name])
+    }
+
+    def rank(candidate):
+        name, item, ip = candidate
+        if _point_to_point(name, item, links) or _is_tunnel(name, ip, stats):
+            return 4
+        if item.address == primary:
+            return 0
+        if _is_virtual_adapter(name):
+            return 3
+        return 1 if ip.is_private else 2
+
+    return [item.address for _, item, _ in sorted(candidates, key=rank)]
