@@ -213,3 +213,37 @@ def test_closing_a_bar_with_a_float_total_still_credits_it_complete():
         hf_progress.set_byte_sink(previous_sink)
 
     assert (12, 12, True) in seen
+
+
+def test_a_bar_updated_from_a_worker_thread_keeps_its_repo():
+    """snapshot_download creates its transfer bar in the install thread but
+    updates it from hf_thread_map workers, which do not inherit contextvars.
+    Those updates must still be credited to the repo being installed (#4837)."""
+    import threading
+
+    from utils import hf_progress
+
+    sink_repos = []
+    event_repos = []
+    previous_sink = hf_progress._byte_sink
+    hf_progress.set_byte_sink(lambda repo_id, key, unit, done, total, complete: sink_repos.append(repo_id))
+    listener = hf_progress.register_listener(lambda event: event_repos.append(event.get("repo_id")))
+    token = hf_progress.current_repo_id.set("org/model")
+    try:
+        hf_progress.install()
+        bar = hf_progress.tracked_tqdm_class()(total=10, unit="B")
+    finally:
+        hf_progress.current_repo_id.reset(token)
+    try:
+        sink_repos.clear()
+        event_repos.clear()
+        bar._last_emit_time = 0.0
+        worker = threading.Thread(target=bar.update, args=(5,))
+        worker.start()
+        worker.join()
+    finally:
+        hf_progress.unregister_listener(listener)
+        hf_progress.set_byte_sink(previous_sink)
+
+    assert sink_repos == ["org/model"]
+    assert event_repos == ["org/model"]

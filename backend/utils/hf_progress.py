@@ -212,6 +212,10 @@ def install() -> None:
                 # set after super().__init__() would exist. Stable for this
                 # bar's whole life and never reused by a later bar (#2936).
                 self._bar_key = next(_bar_key_counter)
+                # snapshot_download updates its bars from hf_thread_map
+                # workers, which do not inherit contextvars (#4837).
+                self._repo_id = current_repo_id.get()
+                self._target = current_target.get()
 
                 if "file" in kwargs:
                     kwargs["file"] = _safe_progress_stream(kwargs["file"])
@@ -259,6 +263,9 @@ def install() -> None:
                     }
                     if rate and rate > 0:
                         event["rate"] = rate  # bytes/sec from tqdm
+                    if self._repo_id is not None:
+                        event["repo_id"] = self._repo_id
+                    event["target"] = self._target
                     _emit(event)
                     # Feed the overall aggregator (FDL-06), if wired.
                     self._feed_sink(done, total, complete=False)
@@ -279,7 +286,7 @@ def install() -> None:
                 sink = _byte_sink
                 if sink is None:
                     return
-                rid = current_repo_id.get()
+                rid = self._repo_id or current_repo_id.get()
                 if not rid:
                     return
                 try:
