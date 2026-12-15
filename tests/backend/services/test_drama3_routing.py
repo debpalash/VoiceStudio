@@ -135,18 +135,24 @@ def test_capacity_accounts_for_driver_reservations(measured, expected):
     assert _capacity(measured) == expected
 
 
-@pytest.mark.parametrize("registry,backend,family", [
-    ("CUDA", "cuda", "cuda"), ("HIP", "rocm", "rocm"), ("Vulkan", "vulkan", "xpu"),
+@pytest.mark.parametrize("registry,name,backend,family", [
+    ("CUDA", "NVIDIA GeForce", "cuda", "cuda"),
+    ("HIP", "AMD Radeon", "hip", "rocm"),
+    ("ROCm", "AMD Radeon", "hip", "rocm"),
+    ("Vulkan", "Intel Arc", "vulkan", "xpu"),
 ])
-def test_native_profiles_are_backend_agnostic(host, monkeypatch, registry, backend, family):
+def test_native_profiles_are_backend_agnostic(host, monkeypatch, registry, name, backend, family):
     from engines.audiocpp import AudioCPPDrama3Backend as engine, bootstrap as b
 
-    gpu, cpu = b.probe_devices()
-    device = b.AudioCPPDevice(registry, backend, 0, gpu.name, "GPU", backend, family)
-    monkeypatch.setattr(b, "probe_devices", lambda: (device, cpu))
-    package, selected, options = engine._runtime(replace(host, family=family))
+    devices = b.parse_device_list(f'{registry}:0 "{name}" [GPU]\nCPU:0 "Processor" [CPU]')
+    monkeypatch.setattr(b, "probe_devices", lambda: devices)
+    caps = replace(host, family=family, device_name=name, available_families=(family, "cpu"))
+    package, selected, options = engine._runtime(caps)
+    info = engine.runtime_compute_profile(caps)
     assert "Q2_K" in package.default_package
-    assert selected.device == device
+    assert selected.device.backend == info["runtime_backend"] == backend
+    assert info["runtime_hardware_family"] == family
+    assert info["runtime_vram_gb"] == 12
     assert options.get("fish_drama3.codec_encoder_f32_accumulation", False) == (backend == "vulkan")
 
 
