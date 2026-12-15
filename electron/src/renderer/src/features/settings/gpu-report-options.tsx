@@ -26,7 +26,7 @@ export function GpuReportOptions({ report }: { report: GpuReport }) {
           <li key={option}>
             {option === 'vulkan_omnivoice'
               ? [
-                  t('ggufQuant.target_vulkan', { device: params.gguf_device }),
+                  t('nav.settings'),
                   t('modelSettings.models'),
                   t('engineSidebar.tts'),
                   params.gguf_engine,

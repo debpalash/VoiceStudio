@@ -805,9 +805,13 @@ compute device is `cpu`.
 CPU-only build when no NVIDIA driver is present), and neither can drive AMD GPUs. This is not a driver problem on your side.
 ROCm is opt-in on Linux and Windows (macOS has no ROCm), so the installer never
 picks it on its own; the setup screen's GPU check names the installed build and
-the opt-in for your OS. Open
-**Settings → Performance → GPU acceleration**: it names your card, the installed
-PyTorch build and, for every engine, whether it uses the GPU.
+the opt-in for your OS. **Settings → Performance → GPU acceleration** lists
+the GPUs Windows or Linux sees and which engines can use a GPU. It shows
+the installed PyTorch build separately from the adapter detected by Vulkan
+for OmniVoice GGUF. **Active (PyTorch)** can show **CPU** while a GGUF
+self-test confirms speech generation on the GPU. **Usage unavailable** in
+the live monitor means VoiceStudio has no GPU utilization reading. The
+memory allocated by PyTorch excludes the separate GGUF process.
 
 **Voice cloning on Windows and Linux x64** can use a Radeon through Vulkan
 even with CPU-only PyTorch. In the desktop installer, set **Settings →

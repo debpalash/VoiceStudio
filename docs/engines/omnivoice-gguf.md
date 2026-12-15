@@ -313,6 +313,12 @@ app after changing it. The **Auto** picker under OmniVoice GGUF controls
 model size. If it says **CPU**, look below it for the setting or environment
 variable that pins the device. VoiceStudio respects that choice.
 
+**Performance → GPU acceleration** lists the cards Windows or Linux sees,
+the installed PyTorch build and the adapter Vulkan detected for OmniVoice GGUF.
+The source is `vulkaninfo` or the bundled `ggml-vulkan` module. A card listed
+only by the operating system still needs a Vulkan check. **Active (PyTorch)**
+can say **CPU** while OmniVoice GGUF generates speech on a Radeon.
+
 Under **Settings → Models → OmniVoice (GGUF) → Technical details**, download
 the suggested weights if needed, then run **Self-test**. Open **Details**.
 `LM backend: Vulkan0` means the model ran on the first Vulkan GPU.

@@ -20,12 +20,12 @@ __all__ = [
     "BACKEND_ENV", "DEVICE_ENV", "ComputeConfigError", "apply_compute_env",
     "binary_has_vulkan_module", "cpu_selection_explicit", "selected_vulkan_adapter",
     "automatic_compute_class", "runtime_profile", "vulkan_eligible", "native_profile",
-    "runtime_status",
+    "runtime_status", "vulkan_detection_source",
 ]
 
 
 def _backend():
-    # The backend imports this module for its device settings during registration.
+    # Keep engine registration out of settings-only imports.
     from . import backend
 
     return backend
@@ -98,7 +98,7 @@ def runtime_profile(cls: type[TTSBackend], caps: HostCaps) -> dict:
         adapter = selected_vulkan_adapter()
     except ComputeConfigError:
         adapter = None
-    if adapter and not _device_proven():
+    if adapter and not vulkan_detection_source():
         adapter = None
     return {
         "gpu_compat": cls.gpu_compat,
@@ -115,9 +115,10 @@ def runtime_profile(cls: type[TTSBackend], caps: HostCaps) -> dict:
     }
 
 
-def _device_proven() -> bool:
+def vulkan_detection_source() -> str | None:
     """OS inventory alone cannot prove a driver can open the adapter."""
-    return native_profile().source in ("vulkaninfo", "ggml")
+    source = native_profile().source
+    return source if source in ("vulkaninfo", "ggml") else None
 
 
 def _needs_native_gpu() -> bool:
@@ -151,7 +152,7 @@ def vulkan_eligible() -> bool:
             requested_device_override() == "auto"
             and _needs_native_gpu()
             and selected_vulkan_adapter() is not None
-            and _device_proven()
+            and vulkan_detection_source() is not None
             and runtime_status()["ready"]
         )
     except Exception:  # noqa: BLE001 - a failed probe must not block engine selection

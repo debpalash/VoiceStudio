@@ -69,7 +69,7 @@ from typing import TYPE_CHECKING, Optional
 
 from services.expression import OMNIVOICE_INLINE_TAGS
 
-from .compute import BACKEND_ENV as BACKEND_ENV, DEVICE_ENV as DEVICE_ENV
+from .compute_config import BACKEND_ENV as BACKEND_ENV, DEVICE_ENV as DEVICE_ENV
 from .quant_cache import resolve_installed_pair
 
 if TYPE_CHECKING:

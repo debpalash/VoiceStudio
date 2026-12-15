@@ -12,6 +12,7 @@ from typing import Any
 from core.device_caps import HostCaps
 from core.gpu_inventory import HostGPU, detect_host_gpus
 from core.gpu_report_rules import HOST_OPTIONS as _OPTIONS, UNUSABLE_GPU_STATES, _engine_entry, classify_host
+from core.scrub import scrub_text
 
 
 def torch_build() -> dict[str, Any]:
@@ -115,8 +116,15 @@ def _gguf_route(row: dict) -> None:
             row["gguf_cpu_pinned"] = True
         elif row.get("routing_status") in ("cpu_only", "accelerated"):
             adapter = compute.selected_vulkan_adapter()
-            if adapter and adapter.vendor == "amd":
-                row["gguf_device"] = adapter.name
+            if adapter is None:
+                return
+            name = scrub_text(adapter.name)
+            if adapter.vendor == "amd":
+                row["gguf_device"] = name
+            if row["routing_status"] == "accelerated" and row.get("effective_device") == "vulkan":
+                source = compute.vulkan_detection_source()
+                if source:
+                    row["gguf_vulkan"] = {"name": name, "source": source}
     except Exception:  # noqa: BLE001 - optional metadata must not hide the registry
         pass
 
@@ -124,7 +132,6 @@ def _gguf_route(row: dict) -> None:
 def collect_gpu_report() -> dict[str, Any]:
     """Gather live inputs and build the report. Never raises."""
     from core.device_caps import detect_host_caps
-    from core.scrub import scrub_text
 
     def rows(loader) -> list[dict]:
         try:

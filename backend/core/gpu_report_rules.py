@@ -193,4 +193,5 @@ def _engine_entry(row: dict, kind: str, host_code: str) -> dict[str, Any]:
         "code": code,
         "params": params,
         "reason": row.get("routing_reason"),
+        **({"vulkan": row["gguf_vulkan"]} if "gguf_vulkan" in row else {}),
     }

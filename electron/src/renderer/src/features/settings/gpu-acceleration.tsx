@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { GpuOfferText, useGpuOffer } from '@/components/gpu-offer';
 import { apiJson } from '@/lib/api/client';
 import { GpuReportOptions } from './gpu-report-options';
+import { GpuReportSummary } from './gpu-report-summary';
 import { SettingsRow, SettingsSection } from './settings-layout';
 
 type Params = Record<string, string | number | null | undefined>;
@@ -25,30 +26,13 @@ export interface GpuReport {
     name: string;
     kind: 'tts' | 'asr';
     available: boolean;
+    vulkan?: { source: 'ggml' | 'vulkaninfo'; name: string };
     code: string;
     params: Params;
     reason: string | null;
   }>;
 }
 
-// The set of codes the backend can emit (core/gpu_report.py). Anything else
-// falls back to the generic key so a newer backend never renders a raw key.
-const STATES = new Set([
-  'accelerated',
-  'accelerated_caveat',
-  'pinned_cpu',
-  'no_gpu',
-  'probe_failed',
-  'amd_cuda_build',
-  'amd_cpu_build',
-  'amd_rocm_no_device',
-  'nvidia_cpu_build',
-  'nvidia_cuda_unavailable',
-  'nvidia_rocm_build',
-  'intel_unsupported',
-  'kernels_missing',
-  'kernels_missing_legacy',
-]);
 const ENGINE_CODES = new Set([
   'gpu',
   'gpu_caveat',
@@ -112,7 +96,6 @@ export function GpuAcceleration() {
       </SettingsSection>
     ) : null;
   }
-  const state = STATES.has(report.state) ? report.state : 'unknown';
   const engines = (report.engines ?? []).filter(
     (engine) => ENGINE_CODES.has(engine.code) && engine.code !== 'not_installed',
   );
@@ -120,22 +103,7 @@ export function GpuAcceleration() {
   return (
     <SettingsSection icon={ZapIcon} title={t('settings.gpu_report_title')}>
       <GpuOfferRow />
-      <SettingsRow
-        id="gpu-report-summary"
-        title={t('settings.gpu_report_summary')}
-        description={t('settings.gpu_report_state_' + state, {
-          ...report.params,
-          torch: report.torch?.version ?? report.torch?.kind ?? '',
-        })}
-      >
-        <span className="text-sm text-muted-foreground">
-          {report.gpus.length
-            ? report.gpus
-                .map((gpu) => (gpu.vram_gb ? `${gpu.name} (${gpu.vram_gb} GB)` : gpu.name))
-                .join(', ')
-            : t('settings.gpu_report_no_gpu_found')}
-        </span>
-      </SettingsRow>
+      <GpuReportSummary report={report} />
       {report.torch_fallback && (
         <p className="px-4 py-3 text-sm text-muted-foreground" id="gpu-report-torch-fallback">
           {t('settings.gpu_report_torch_fallback', { reason: report.torch_fallback })}

@@ -25,6 +25,7 @@ def report(monkeypatch):
     monkeypatch.setattr(gpu_report, "legacy_cuda_fallback_reason", lambda: None)
     monkeypatch.setattr(compute, "cpu_selection_explicit", lambda: False)
     monkeypatch.setattr(compute, "selected_vulkan_adapter", lambda: adapter)
+    monkeypatch.setattr(compute, "native_profile", lambda: SimpleNamespace(source="ggml"))
 
     def collect(platform="win32", kind="cpu", *, pinned=False, family="cpu"):
         caps = device_caps.HostCaps(
@@ -48,7 +49,29 @@ def test_amd_suggests_testing_bundled_vulkan_without_claiming_acceleration(repor
     assert result["params"]["gguf_device"] == report.adapter.name
     assert result["engines"][0]["code"] == "unknown"
     assert result["engines"][0]["device"] == "unknown"
+    assert "vulkan" not in result["engines"][0]
     assert any(option.startswith("rocm_") for option in result["options"])
+
+
+@pytest.mark.parametrize("source", ["ggml", "vulkaninfo"])
+@pytest.mark.parametrize("family", ["cpu", "rocm"])
+def test_vulkan_detection_has_its_own_adapter_and_source(report, monkeypatch, source, family):
+    from core import gpu_self_test
+
+    monkeypatch.setattr(gpu_self_test, "failure_reason", lambda: None)
+    monkeypatch.setattr(report.compute, "native_profile", lambda: SimpleNamespace(source=source))
+    report.row.update(routing_status="accelerated", effective_device="vulkan")
+    report.adapter.name = "AMD Radeon RX 6700 XT"
+    result = report.collect("linux", family, family=family)
+    assert result["torch"]["kind"] == family
+    assert result["gpus"][0]["name"] == "AMD Radeon RX 6600 XT"
+    assert result["engines"][0]["vulkan"] == {"source": source, "name": report.adapter.name}
+
+
+@pytest.mark.parametrize("source", ["os", "none"])
+def test_inventory_alone_cannot_report_vulkan_detection(report, monkeypatch, source):
+    monkeypatch.setattr(report.compute, "native_profile", lambda: SimpleNamespace(source=source))
+    assert "vulkan" not in report.collect()["engines"][0]
 
 
 def test_native_vulkan_keeps_its_gpu_verdict_when_torch_cannot_open_rocm(report):
@@ -100,6 +123,7 @@ def test_respect_cpu_pins_and_session_fallback(report, monkeypatch, pin):
     result = report.collect(pinned=pin == "global")
     assert "vulkan_omnivoice" not in result["options"]
     assert result["engines"][0]["code"] == "pinned_cpu"
+    assert "vulkan" not in result["engines"][0]
 
 
 def test_bad_native_pin_cannot_hide_report(report, monkeypatch):
