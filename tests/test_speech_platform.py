@@ -123,7 +123,7 @@ def test_inline_tag_dialects_are_discoverable_on_both_routes():
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
     from api.routers import speech_platform
-    from services.expression import COSYVOICE_INLINE_TAGS, OMNIVOICE_INLINE_TAGS
+    from services.expression import COSYVOICE_INLINE_TAGS, DRAMA3_INLINE_TAGS, OMNIVOICE_INLINE_TAGS
 
     app = FastAPI()
     app.include_router(speech_platform.router)
@@ -145,4 +145,5 @@ def test_inline_tag_dialects_are_discoverable_on_both_routes():
                 "omnivoice-subprocess": list(OMNIVOICE_INLINE_TAGS),
                 "omnivoice-gguf": list(OMNIVOICE_INLINE_TAGS),
                 "cosyvoice": list(COSYVOICE_INLINE_TAGS),
+                "audiocpp-drama3": list(DRAMA3_INLINE_TAGS),
             }

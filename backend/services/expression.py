@@ -31,6 +31,16 @@ OMNIVOICE_INLINE_TAGS: tuple[str, ...] = (
 COSYVOICE_INLINE_TAGS: tuple[str, ...] = ("[breath]", "[laughter]")
 COSYVOICE_LANGUAGE_CODES = ("zh", "en", "ja", "ko", "yue", "de", "es", "fr", "it", "ru")
 
+
+#: Drama 3 accepts free-form cues in the speech text. These are examples,
+#: not a closed vocabulary or a separate instruction parameter.
+DRAMA3_INLINE_TAGS = (
+    "[excited]", "[surprised]", "[curious]", "[sarcastic]", "[flirting]",
+    "[whispering]", "[smiling]", "[laughing]", "[sighing]", "[crying]",
+    "[moaning]",
+)
+
+
 def native_reaction_tags_by_engine() -> dict[str, list[str]]:
     """Declared native reaction tags without loading adapters or probing a host.
 
@@ -42,6 +52,7 @@ def native_reaction_tags_by_engine() -> dict[str, list[str]]:
         "omnivoice-subprocess": list(OMNIVOICE_INLINE_TAGS),
         "omnivoice-gguf": list(OMNIVOICE_INLINE_TAGS),
         "cosyvoice": list(COSYVOICE_INLINE_TAGS),
+        "audiocpp-drama3": list(DRAMA3_INLINE_TAGS),
     }
 
 

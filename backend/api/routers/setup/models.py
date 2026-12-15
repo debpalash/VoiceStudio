@@ -29,6 +29,7 @@ from services.model_catalogue import (  # noqa: F401 — re-exported API
     _repo_dir_name,
     _snapshot_dirs,
     hf_cache_dir,
+    model_for_host,
     model_key,
     package_cache_usage,
     shares_repo,
@@ -593,9 +594,8 @@ def list_models():
 
     out = []
     host_tags = set(platform_tags)
-    for m in KNOWN_MODELS:
-        # Sound effects (#3577) are not speech: they install only from Tools >
-        # Sound effects, never from this library (whose families are speech).
+    for m in map(model_for_host, KNOWN_MODELS):
+        # Sound effects install only from Tools > Sound effects (#3577).
         if str(m.get("role", "")).upper() == "SFX":
             continue
         cached = cached_by_repo.get(m["repo_id"])

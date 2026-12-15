@@ -457,6 +457,8 @@ Desktop and phone installers are on the [latest release](https://github.com/debp
 
 Install using the options above. Then open **Voice cloning**, pick a voice or add a clean reference recording, type your text and generate. The app asks before it downloads any model.
 
+For inline reactions such as laughter and whispers, choose Fish Audio Drama 3. VoiceStudio suggests one model file based on dedicated GPU memory and can run on CPU with smaller GPUs. Review the Fish Audio Community License before use.
+
 <details>
 <summary><strong>More install options</strong>: a specific version, current main, uninstall, from source, with a coding agent</summary>
 
