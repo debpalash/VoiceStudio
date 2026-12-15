@@ -206,17 +206,22 @@ It still waits for verified memory before enabling GPU staging.
 An explicit device selection takes precedence over
 automatic CPU fallback. If you force a GPU below 8 GB it may run out of memory.
 
-A compatible installed file takes priority over a new download. In CPU mode,
-VoiceStudio checks for Q3 and Q2 first, then either recommended Q4 package with an
-8-bit backbone. Larger files can require more system RAM. To use the
-experimental 4-bit backbone on CPU, keep `OMNIVOICE_AUDIOCPP_DRAMA3_PACKAGE`
-set to its filename, clear the Vulkan backend override and select CPU.
+To reuse a recommended Q4 package offline on audio.cpp v0.9.7, select **CPU**
+explicitly and clear any audio.cpp backend or device overrides. With no model
+or package override, VoiceStudio first checks for an installed Q3, then Q2,
+then the two Q4 variants with an 8-bit backbone. Larger files can
+require more system RAM.
+
+Automatic fallback below 8 GB picks the weights before switching to CPU.
+It checks Q2, then Q3. The managed v0.9.4 runtime checks Q3, then Q2.
+Neither path automatically selects Q4. For the experimental 4-bit backbone
+on CPU, keep `OMNIVOICE_AUDIOCPP_DRAMA3_PACKAGE` set to its filename.
 
 To choose another precision, set `OMNIVOICE_AUDIOCPP_DRAMA3_PACKAGE` to the
 exact pinned filename, restart and install that file in the catalogue.
-For example, the 12 GB suggestion
-is `drama-3-backbone-8bit-experts-Q2_K.gguf`. Removing a package in the catalogue
-keeps other quantizations. If a repair copied a model file on Windows,
+The 12 GB suggestion is `drama-3-backbone-8bit-experts-Q2_K.gguf`.
+Removing a package in the catalogue keeps other quantizations.
+If a repair copied a model file on Windows,
 uninstall also removes its original cached blob when no other snapshot needs it.
 The managed server keeps its configuration under
 `audiocpp-drama3/` in the app data directory.
