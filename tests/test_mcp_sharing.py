@@ -91,8 +91,8 @@ def test_tailscale_mcp_lifecycle(sharing_app, serve_config, monkeypatch):
     path = "/system/sharing/mcp"
 
     assert client.post("/system/tailscale/enable").json()["ok"]
-    assert security.allowed_hosts == original_hosts  # Default off, even during Serve.
-    assert client.get(path).json() == {"lan_share": True, "tailscale_serve": False}
+    assert security.allowed_hosts == original_hosts  # Manual wildcard, no automatic entries.
+    assert client.get(path).json() == {"lan_share": True, "tailscale_serve": True}
     assert client.put(path, json={"tailscale_serve": True}).json()["tailscale_serve"]
     assert "example.ts.net" in security.allowed_hosts
     assert "https://example.ts.net" in security.allowed_origins

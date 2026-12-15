@@ -4,6 +4,7 @@ import re
 from urllib.parse import urlsplit
 
 from core import prefs
+from services.tailscale_cli import _DEFAULT_PORTS
 
 
 def preferences() -> dict:
@@ -52,7 +53,8 @@ def update_allowlist(app, source: str, hosts: list[str], origins: list[str] | No
 
 
 def _manual_hosts() -> set[str]:
-    return {entry.strip() for entry in os.getenv("OMNIVOICE_MCP_ALLOWED_HOSTS", "").split(",")}
+    # Normalize for discovery only. The SDK keeps the exact configured entries.
+    return {entry.strip().lower() for entry in os.getenv("OMNIVOICE_MCP_ALLOWED_HOSTS", "").split(",")}
 
 
 def _is_tailnet_host(entry: str) -> bool:
@@ -61,7 +63,7 @@ def _is_tailnet_host(entry: str) -> bool:
         if not re.fullmatch(r"[0-9]{1,5}", port) or not 1 <= int(port) <= 65535:
             return False
     return len(host) <= 253 and re.fullmatch(
-        r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+ts\.net", host, re.ASCII | re.IGNORECASE
+        r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+ts\.net", host
     ) is not None
 
 
@@ -81,8 +83,10 @@ def set_tailnet(app, dns: str, urls: list[str], *, funnel: bool = False) -> None
         origin = f"{parts.scheme}://{parts.netloc}"
         if origin not in origins:
             origins.append(origin)
-        # The SDK's :* pattern only matches a request with an explicit port.
-        if parts.netloc in manual or (parts.port and f"{dns}:*" in manual):
+        # Serve omits the default port in displayed URLs, but clients may send
+        # it in Host. Both an explicit port and :* then admit the request.
+        port = parts.port or _DEFAULT_PORTS[parts.scheme]
+        if manual.intersection((parts.netloc, f"{dns}:{port}", f"{dns}:*")):
             app.state.mcp_manual_tailnet = True
     hosts = [dns, f"{dns}:*"] if origins and tailscale_enabled() else []
     # A saved off switch must also work for users of the old manual workaround.

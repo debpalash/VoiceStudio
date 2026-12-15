@@ -82,6 +82,18 @@ def test_startup_sync_registers_nothing_without_a_share(app, monkeypatch):
     assert not _admits(app, DNS)
 
 
+@pytest.mark.parametrize("url,port,visible", [
+    (f"http://{DNS}", 80, True),
+    (f"https://{DNS}", 80, False),
+    (f"https://{DNS}:10000", 443, False),
+    (f"https://{DNS}:10000", 10000, True),
+])
+def test_manual_port_must_match_the_active_share(app, monkeypatch, url, port, visible):
+    monkeypatch.setenv("OMNIVOICE_MCP_ALLOWED_HOSTS", f"{DNS}:{port}")
+    mcp_sharing.set_tailnet(app, DNS, [url])
+    assert app.state.mcp_manual_tailnet is visible
+
+
 def test_unreadable_status_revokes_previous_serve_host(app, monkeypatch):
     monkeypatch.setenv("OMNIVOICE_MCP_OVER_TAILSCALE", "1")
     monkeypatch.setattr(tailscale, "_cli", lambda: "tailscale")

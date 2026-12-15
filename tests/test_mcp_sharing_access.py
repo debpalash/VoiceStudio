@@ -18,7 +18,7 @@ LAN = "192.0.2.4"
 
 
 @pytest.fixture
-def app(monkeypatch, tmp_path):
+def app(monkeypatch, tmp_path, request):
     @asynccontextmanager
     async def lifespan(app):
         async with app.state.mcp_session_manager.run():
@@ -28,7 +28,8 @@ def app(monkeypatch, tmp_path):
     instance.include_router(sharing.router)
     monkeypatch.setattr(prefs, "_PREFS_PATH", str(tmp_path / "prefs.json"))
     monkeypatch.setattr(network_share, "_runtime", network_share._ShareRuntime())
-    monkeypatch.setenv("OMNIVOICE_MCP_ALLOWED_HOSTS", f"{HOST},{HOST}:*,{LAN}:*")
+    manual = getattr(request, "param", f"{HOST},{HOST}:*,{LAN}:*")
+    monkeypatch.setenv("OMNIVOICE_MCP_ALLOWED_HOSTS", manual)
     monkeypatch.delenv("OMNIVOICE_MCP_OVER_TAILSCALE", raising=False)
     monkeypatch.delenv("OMNIVOICE_MCP_REQUIRE_API_KEY", raising=False)
     monkeypatch.setattr(tailscale, "status", lambda: {"running": True, "magic_dns_name": HOST})
@@ -44,8 +45,10 @@ def app(monkeypatch, tmp_path):
     return instance
 
 
-def _initialize(client, url):
+def _initialize(client, url, *, host=None):
     headers = {"Accept": "application/json, text/event-stream"}
+    if host:
+        headers["Host"] = host
     response = client.post(url, headers=headers, json={
         "jsonrpc": "2.0", "id": 1, "method": "initialize",
         "params": {"protocolVersion": "2025-03-26", "capabilities": {},
@@ -56,6 +59,19 @@ def _initialize(client, url):
         headers["Mcp-Session-Id"] = response.headers["mcp-session-id"]
         assert client.delete(url, headers=headers).status_code == 200
     return response.status_code
+
+
+@pytest.mark.parametrize("app,host", [
+    (f"{HOST}:443", HOST), (f"{HOST}:*", HOST),
+    (f"{HOST.upper()}:443", HOST.upper()), (f"{HOST.upper()}:*", HOST.upper()),
+], indirect=["app"])
+def test_manual_default_port_is_visible_and_can_be_disabled(app, host):
+    with TestClient(app, base_url="http://localhost:3900", client=("127.0.0.1", 50000)) as client:
+        url = f"https://{HOST}/mcp"
+        assert _initialize(client, url, host=f"{host}:443") == 200
+        assert client.get(PATH).json()["tailscale_serve"]
+        assert client.put(PATH, json={"tailscale_serve": False}).status_code == 200
+        assert _initialize(client, url, host=f"{host}:443") == 403
 
 
 def test_explicit_off_overrides_manual_entries_but_keeps_local_mcp_and_web(app):
