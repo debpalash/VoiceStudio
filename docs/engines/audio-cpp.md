@@ -192,25 +192,29 @@ the CPU fallback used about 15 GiB of resident system memory for the server
 alone. Other applications, longer references and longer scripts can increase
 memory pressure.
 
-On macOS, Auto keeps Metal acceleration and uses the Q3_K_S default. Apple
-silicon shares memory between the CPU and GPU, so the dedicated VRAM tiers
-and the low-VRAM CPU switch do not apply.
+On Macs with Apple silicon, Auto uses Metal when available. The CPU and GPU
+share memory, so the dedicated VRAM tiers and low-VRAM CPU switch do not
+apply. The Intel Mac runtime uses the CPU. Both default to Q3_K_S.
 
 VoiceStudio uses the selected audio.cpp device, including a unique match to
 the OS inventory when CPU-only PyTorch cannot see Vulkan VRAM. Before runtime
 installation, one unambiguous discrete GPU can inform the download. Unknown
 capacity, shared memory and ambiguous devices keep the Q3_K_S default and
 original runtime settings. If the OS and audio.cpp use different GPU names,
-VoiceStudio can reuse a complete Q4 file selected for a single discrete card.
+VoiceStudio can reuse a complete Q4 file recommended for a single discrete card.
 It still waits for verified memory before enabling GPU staging.
 An explicit device selection takes precedence over
 automatic CPU fallback. If you force a GPU below 8 GB it may run out of memory.
 
-A compatible installed file takes priority over a new download. Switching to
-CPU keeps an installed Q4 file usable offline when no Q3 or Q2 file is available.
-Larger files can require more system RAM. To choose another
-precision, set `OMNIVOICE_AUDIOCPP_DRAMA3_PACKAGE` to the exact pinned filename,
-restart and install that file in the catalogue. For example, the 12 GB suggestion
+A compatible installed file takes priority over a new download. In CPU mode,
+VoiceStudio checks for Q3 and Q2 first, then either recommended Q4 package with an
+8-bit backbone. Larger files can require more system RAM. To use the
+experimental 4-bit backbone on CPU, keep `OMNIVOICE_AUDIOCPP_DRAMA3_PACKAGE`
+set to its filename, clear the Vulkan backend override and select CPU.
+
+To choose another precision, set `OMNIVOICE_AUDIOCPP_DRAMA3_PACKAGE` to the
+exact pinned filename, restart and install that file in the catalogue.
+For example, the 12 GB suggestion
 is `drama-3-backbone-8bit-experts-Q2_K.gguf`. Removing a package in the catalogue
 keeps other quantizations. If a repair copied a model file on Windows,
 uninstall also removes its original cached blob when no other snapshot needs it.
