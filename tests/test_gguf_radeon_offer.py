@@ -10,6 +10,15 @@ RX = "AMD Radeon RX 6600 XT"
 LINE = f"ggml_vulkan: 0 = {RX} (AMD proprietary driver) | uma: 0 | fp16: 1"
 
 
+def test_public_backend_exports_the_same_device_overrides_as_compute():
+    from engines.omnivoice_gguf import OmniVoiceGGUFBackend, backend, compute
+
+    assert OmniVoiceGGUFBackend is backend.OmniVoiceGGUFBackend
+    assert {"BACKEND_ENV", "DEVICE_ENV"} <= set(backend.__all__)
+    assert backend.BACKEND_ENV == compute.BACKEND_ENV == "OMNIVOICE_GGUF_BACKEND"
+    assert backend.DEVICE_ENV == compute.DEVICE_ENV == "OMNIVOICE_GGUF_DEVICE"
+
+
 @pytest.fixture(params=["win32", "linux"])
 def host(monkeypatch, tmp_path, request):
     gguf = "engines.omnivoice_gguf."

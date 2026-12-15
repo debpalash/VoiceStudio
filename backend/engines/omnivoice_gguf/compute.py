@@ -6,6 +6,8 @@ from pathlib import Path
 from typing import TYPE_CHECKING, Optional
 
 if TYPE_CHECKING:
+    from types import ModuleType
+
     from core.device_caps import HostCaps
     from services.tts_backend import TTSBackend
 
@@ -20,21 +22,23 @@ __all__ = [
     "BACKEND_ENV", "DEVICE_ENV", "ComputeConfigError", "apply_compute_env",
     "binary_has_vulkan_module", "cpu_selection_explicit", "selected_vulkan_adapter",
     "automatic_compute_class", "runtime_profile", "vulkan_eligible", "native_profile",
-    "runtime_status", "vulkan_detection_source",
+    "runtime_status", "vulkan_detection_source", "bind_runtime",
 ]
 
 
-def _backend():
-    # Keep engine registration out of settings-only imports.
-    from . import backend
+_runtime: ModuleType
 
-    return backend
+
+def bind_runtime(backend: ModuleType) -> None:
+    """Share the live crash flag and binary checks without importing the backend here."""
+    global _runtime
+    _runtime = backend
 
 
 def binary_has_vulkan_module(bin_dir: Path | None = None) -> bool:
     """GGML loads the native Vulkan module from beside the executable."""
     try:
-        directory = bin_dir or _backend()._binary_path().parent
+        directory = bin_dir or _runtime._binary_path().parent
         return any(
             "ggml-vulkan" in p.name.lower() and p.is_file() and p.stat().st_size > 0
             for p in directory.iterdir()
@@ -46,7 +50,7 @@ def binary_has_vulkan_module(bin_dir: Path | None = None) -> bool:
 def _bundled_devices() -> list[dict]:
     from .ggml_probe import bundled_devices
 
-    return bundled_devices(_backend())
+    return bundled_devices(_runtime)
 
 
 def native_profile() -> VulkanProfile:
@@ -58,7 +62,7 @@ def native_profile() -> VulkanProfile:
 
 def selected_vulkan_adapter() -> Optional["VulkanAdapter"]:
     """The configured adapter unless the runtime switched to CPU after a crash."""
-    return None if _backend()._GPU_CRASHED else _configured_vulkan_adapter()
+    return None if _runtime._GPU_CRASHED else _configured_vulkan_adapter()
 
 
 def _configured_vulkan_adapter() -> Optional["VulkanAdapter"]:
@@ -137,7 +141,7 @@ def _licence_accepted() -> bool:
     from services.tts_backend import ensure_engine_licence
 
     try:
-        ensure_engine_licence(_backend()._make_backend_class())
+        ensure_engine_licence(_runtime._make_backend_class())
     except Exception:  # noqa: BLE001
         return False
     return True
@@ -161,11 +165,10 @@ def vulkan_eligible() -> bool:
 
 def _binary_identity() -> tuple:
     """Invalidate the positive integrity verdict after a runtime replacement."""
-    backend = _backend()
-    path = backend._binary_path()
+    path = _runtime._binary_path()
     files = (path, path.parent / "checksums.sha256", path.parent / "ggml-vulkan.dll",
              path.parent / "libggml-vulkan.so")
-    return (str(path), *(backend._file_identity(p) for p in files))
+    return (str(path), *(_runtime._file_identity(p) for p in files))
 
 
 _RUNTIME_CACHE: dict[tuple, dict] = {}
@@ -184,7 +187,7 @@ def runtime_status() -> dict:
     cached = _RUNTIME_CACHE.get(key) if key else None
     if cached:
         return dict(cached)
-    ok, reason = _backend()._make_backend_class()._binary_status()
+    ok, reason = _runtime._make_backend_class()._binary_status()
     result = {
         "ready": ok,
         "problem": None if ok else runtime_problem(reason),
