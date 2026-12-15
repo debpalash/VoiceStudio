@@ -100,7 +100,8 @@ def test_known_legacy_runtime_preserves_previous_configuration(host, monkeypatch
 
 def test_explicit_device_is_never_replaced(host, monkeypatch):
     from engines.audiocpp import AudioCPPDrama3Backend as engine, bootstrap as b
-    from engines.audiocpp.drama3_files import Q4_COMPACT, catalogue_model
+    from engines.audiocpp.drama3 import catalogue_model
+    from engines.audiocpp.drama3_files import Q4_COMPACT
 
     caps = replace(host, vram_gb=4)
     assert engine._runtime(replace(caps, requested_family="rocm"))[1].device.backend == "vulkan"

@@ -101,3 +101,20 @@ def current_package() -> b.ModelPackage:
         except RuntimeError as exc:
             logger.debug("Drama 3 device unavailable, keeping default package: %s", exc)
     return package_for(0.0, staged=False)
+
+
+def catalogue_model(model: dict) -> dict:
+    """Project the selected package onto the existing licence and install identity."""
+    filename = current_package().default_package
+    if filename not in FILES:
+        filename = b.DRAMA3.default_package
+    label, size = FILES[filename]
+    return {
+        **model,
+        "label": f"{model['label']} ({label})",
+        "size_gb": round(size / 1024**3, 2),
+        "allow_patterns": [filename],
+        "required_files": [filename],
+        "package_revision": b.DRAMA3.revision,
+        "package_bytes": size,
+    }

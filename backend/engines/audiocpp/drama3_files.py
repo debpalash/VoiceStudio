@@ -74,22 +74,3 @@ def package_for(gb: float, *, staged: bool):
         DRAMA3, default_package=name, expected_bytes=FILES[name][1],
         min_vram_gb=8.0 if staged else DRAMA3.min_vram_gb,
     )
-
-
-def catalogue_model(model: dict) -> dict:
-    """Project the selected package onto the existing licence and install identity."""
-    from engines.audiocpp.drama3 import current_package
-
-    filename = current_package().default_package
-    if filename not in FILES:
-        filename = Q3
-    label, size = FILES[filename]
-    return {
-        **model,
-        "label": f"{model['label']} ({label})",
-        "size_gb": round(size / 1024**3, 2),
-        "allow_patterns": [filename],
-        "required_files": [filename],
-        "package_revision": DRAMA3.revision,
-        "package_bytes": size,
-    }

@@ -10,15 +10,15 @@ import logging
 import os
 from pathlib import Path
 
-from services.model_cache_files import (  # noqa: F401 — re-exported cache helpers
-    _hub_cache_roots,
-    _install_pending,
-    _package_files,
-    _repo_dir_name,
-    _snapshot_dirs,
-    complete_file,
-    hf_cache_dir,
-)
+from services import model_cache_files as cache
+
+# Preserve the setup router's existing imports and the shared catalogue API.
+hf_cache_dir = cache.hf_cache_dir
+_hub_cache_roots = cache._hub_cache_roots
+_repo_dir_name = cache._repo_dir_name
+_snapshot_dirs = cache._snapshot_dirs
+_package_files = cache._package_files
+_install_pending = cache._install_pending
 
 logger = logging.getLogger("omnivoice.setup.models")
 
@@ -69,7 +69,7 @@ KNOWN_MODELS = _load_models_from_yaml()
 def model_for_host(model: dict) -> dict:
     """Keep the static registry probe-free. Resolve one package only on demand."""
     if "audiocpp-drama3" in (model.get("engines") or ()) and not model.get("package_revision"):
-        from engines.audiocpp.drama3_files import catalogue_model
+        from engines.audiocpp.drama3 import catalogue_model
 
         return catalogue_model(model)
     return model
@@ -139,7 +139,7 @@ def snapshot_is_complete(model: dict, snapshot_path: str) -> bool:
     model = model_for_host(model)
     if revision := model.get("package_revision"):
         path = Path(snapshot_path) / model["required_files"][0]
-        return path.parent.name == revision and complete_file(path, model["package_bytes"])
+        return path.parent.name == revision and cache.complete_file(path, model["package_bytes"])
     config_only = bool(model.get("config_only"))
     required = tuple(str(name) for name in (
         model.get("config_required_files") if config_only else model.get("required_files")
