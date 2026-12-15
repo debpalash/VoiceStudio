@@ -189,6 +189,10 @@ url = "http://192.168.1.50:3901/mcp/"
 http_headers = { "X-OmniVoice-Pin" = "123456", "X-OmniVoice-Client-Id" = "codex-cli" }
 ```
 
+If you see several addresses, use one on the same network as your MCP client.
+VoiceStudio lists detected VPN tunnels last, even when a VPN owns the default
+route. The first QR code follows that order. All listed addresses remain available.
+
 VoiceStudio admits its current LAN addresses to the MCP DNS-rebinding guard
 only while both LAN sharing and its MCP switch are on. Turning MCP off
 blocks MCP on the share port without changing the PIN or closing the web UI.

@@ -1,6 +1,7 @@
 """Find and rank LAN addresses for the network share panel."""
 import ipaddress
 import socket
+import sys
 from typing import Optional
 
 import psutil
@@ -42,13 +43,23 @@ def _is_virtual_adapter(name: str) -> bool:
     )
 
 
-def _is_tunnel(name: str, address: ipaddress.IPv4Address, stats: dict) -> bool:
-    """Whether an address sits on a VPN/overlay tunnel rather than the LAN.
+def _windows_tunnel(name: str) -> bool:
+    """Windows psutil omits pointopoint. Query the adapter type by its friendly name."""
+    if sys.platform != "win32":
+        return False
+    import ctypes
 
-    Uses the adapter name, the CGNAT range Tailscale and carrier NAT use, and
-    the point-to-point flag psutil reports on macOS and Linux (every
-    utun/tun/ppp/WireGuard link has it; Windows reports no flags).
-    """
+    luid = ctypes.c_uint64()
+    try:
+        result = ctypes.windll.iphlpapi.ConvertInterfaceAliasToLuid(name, ctypes.byref(luid))
+    except (AttributeError, OSError):
+        return False
+    # NET_LUID.IfType occupies the upper 16 bits. IF_TYPE_PPP and IF_TYPE_TUNNEL.
+    return result == 0 and (luid.value >> 48) in (23, 131)
+
+
+def _is_tunnel(name: str, address: ipaddress.IPv4Address, stats: dict) -> bool:
+    """Whether an address sits on a VPN/overlay tunnel rather than the LAN."""
     lowered = name.strip().lower()
     if lowered.startswith(_TUNNEL_ADAPTER_PREFIXES) or any(
         word in lowered for word in _TUNNEL_ADAPTER_WORDS
@@ -57,7 +68,7 @@ def _is_tunnel(name: str, address: ipaddress.IPv4Address, stats: dict) -> bool:
     if address in _CGNAT:
         return True
     flags = str(getattr(stats.get(name), "flags", "") or "")
-    return "pointopoint" in flags.split(",")
+    return "pointopoint" in flags.split(",") or _windows_tunnel(name)
 
 
 def default_route_ipv4() -> Optional[str]:
@@ -116,7 +127,12 @@ def ranked_ipv4_addresses(primary: str | None, interfaces: dict) -> list[str]:
             if ip in seen:
                 continue
             seen.add(ip)
-            if _is_tunnel(name, parsed, stats):
+            # A layer-3 VPN can also present as a generic virtual adapter with
+            # just a host route and no link address. Bridges keep their priority.
+            host_only = getattr(a, "netmask", None) == "255.255.255.255" and not any(
+                item.family == psutil.AF_LINK and item.address for item in addrs
+            )
+            if host_only or _is_tunnel(name, parsed, stats):
                 rank = 4
             elif ip == primary:
                 rank = 0
