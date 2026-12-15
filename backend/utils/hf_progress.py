@@ -81,6 +81,9 @@ def tracked_tqdm_class() -> Optional[type]:
 _byte_sink: Optional[Callable] = None
 
 
+_HF_TRANSFER_BAR_NAME = "huggingface_hub.snapshot_download.transfer"
+
+
 def set_byte_sink(fn: Optional[Callable]) -> None:
     global _byte_sink
     _byte_sink = fn
@@ -216,6 +219,9 @@ def install() -> None:
                 # workers, which do not inherit contextvars (#4837).
                 self._repo_id = current_repo_id.get()
                 self._target = current_target.get()
+                # huggingface_hub >= 1.x feeds every chunk to a transfer bar
+                # and a reconstruction bar; count the bytes once.
+                self._feeds_aggregate = kwargs.get("name") != _HF_TRANSFER_BAR_NAME
 
                 if "file" in kwargs:
                     kwargs["file"] = _safe_progress_stream(kwargs["file"])
@@ -284,7 +290,7 @@ def install() -> None:
                 share a key and erase each other's bytes (#2936).
                 """
                 sink = _byte_sink
-                if sink is None:
+                if sink is None or not getattr(self, "_feeds_aggregate", True):
                     return
                 rid = self._repo_id or current_repo_id.get()
                 if not rid:
