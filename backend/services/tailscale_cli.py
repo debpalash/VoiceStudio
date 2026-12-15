@@ -68,10 +68,15 @@ def _serve_config(cli):
         if r.returncode != 0:
             logger.warning("tailscale serve status exited with code %s", r.returncode)
             return None
-        out = r.stdout or ""
+        out = (r.stdout or "").strip()
         # Some versions print a version-mismatch notice before the JSON.
-        brace = out.find("{")
-        config = json.loads(out[brace:]) if brace >= 0 else {}
+        while out.startswith("Warning:"):
+            out = out.partition("\n")[2].lstrip()
+        if out == "null":  # No Serve config on this node.
+            return {}
+        if not out.startswith("{"):
+            return None
+        config = json.loads(out)
         return config if isinstance(config, dict) else None
     except Exception:
         logger.exception("Could not read the tailscale serve configuration")

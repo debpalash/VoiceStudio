@@ -159,11 +159,23 @@ def test_disabled_before_serve_discovery_and_after_failed_autostart(app, monkeyp
         assert _initialize(client, f"https://{HOST}/mcp") == 403
 
 
-def test_funnel_keeps_manual_magicdns_host_blocked(app):
+def test_funnel_keeps_manual_magicdns_host_blocked(app, monkeypatch):
     from services import tailscale
 
-    tailscale._serve_config("tailscale")["AllowFunnel"] = {f"{HOST}:443": True}
+    config = tailscale._serve_config("tailscale")
+    config["AllowFunnel"] = {f"{HOST}:443": True}
     with TestClient(app, base_url="http://localhost:3900", client=("127.0.0.1", 50000)) as client:
+        url = f"https://{HOST}/mcp"
+        assert tailscale.refresh_mcp_hosts(app)
+        assert _initialize(client, url) == 403
+        with monkeypatch.context() as failed:
+            failed.setattr(tailscale, "_serve_config", lambda _cli: None)
+            assert not tailscale.refresh_mcp_hosts(app)
+            assert _initialize(client, url) == 403
+        config["AllowFunnel"].clear()
+        assert tailscale.refresh_mcp_hosts(app)
+        assert _initialize(client, url) == 200
+        config["AllowFunnel"] = {f"{HOST}:443": True}
         assert client.put(PATH, json={"tailscale_serve": False}).status_code == 200
         assert client.put(PATH, json={"tailscale_serve": True}).status_code == 200
         assert _initialize(client, f"https://{HOST}/mcp") == 403

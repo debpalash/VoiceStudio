@@ -91,5 +91,7 @@ def set_tailnet(app, dns: str, urls: list[str], *, funnel: bool = False) -> None
     hosts = [dns, f"{dns}:*"] if origins and tailscale_enabled() else []
     # A saved off switch must also work for users of the old manual workaround.
     choice = preferences().get("tailscale_serve")
-    app.state.mcp_tailnet_blocked = funnel or (choice is not None and not hosts)
+    # Losing discovery cannot prove that a previously detected Funnel is private.
+    keep_blocked = not dns and getattr(app.state, "mcp_tailnet_blocked", False)
+    app.state.mcp_tailnet_blocked = keep_blocked or funnel or (choice is not None and not hosts)
     update_allowlist(app, "tailscale", hosts, origins if hosts else [])

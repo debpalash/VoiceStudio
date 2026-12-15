@@ -39,6 +39,18 @@ def _client(app):
     return TestClient(app, base_url="http://localhost:3900", client=("127.0.0.1", 50000))
 
 
+@pytest.mark.parametrize("output,expected", [
+    ("", None), ("Warning: version mismatch", None), ("[]", None), ("null\n", {}), ("{}", {}),
+    ("Warning: version mismatch\nnull\n", {}),
+])
+def test_serve_status_requires_valid_json_even_after_success(monkeypatch, output, expected):
+    from services import tailscale_cli
+
+    result = SimpleNamespace(returncode=0, stdout=output)
+    monkeypatch.setattr(tailscale_cli.subprocess, "run", lambda *args, **kwargs: result)
+    assert tailscale_cli._serve_config("tailscale") == expected
+
+
 def test_unreadable_config_defers_both_preferences_and_can_retry(app, monkeypatch):
     from core import prefs
     from services import tailscale
