@@ -14,8 +14,6 @@ from services import model_cache_files as cache
 
 # Preserve the setup router's existing imports and the shared catalogue API.
 hf_cache_dir = cache.hf_cache_dir
-_hub_cache_roots = cache._hub_cache_roots
-_repo_dir_name = cache._repo_dir_name
 _snapshot_dirs = cache._snapshot_dirs
 _package_files = cache._package_files
 _install_pending = cache._install_pending
