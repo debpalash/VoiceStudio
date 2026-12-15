@@ -51,7 +51,7 @@ def build_gpu_report(
         or _OPTIONS.get(host_code)
         or ()
     )
-    if (host_code.startswith("amd_") or host_code == "kernels_missing") and plat_key in ("win32", "linux"):
+    if host_code.startswith("amd_") or host_code == "kernels_missing":
         for row in tts_rows:
             if row.get("gguf_device"):
                 options = ("vulkan_omnivoice", *options)

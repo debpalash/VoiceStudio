@@ -170,7 +170,10 @@ quant than the one selected, run one generation first. A single time limit
 including any wait for a previous test to finish, and stops the one-shot
 runtime when it runs out.
 
-**GPU offer.** When Processing device is Auto, PyTorch has no usable GPU
+**GPU offer.** Auto checks the installed runtime's capabilities. The Windows
+and Linux x64 bundles include Vulkan. On Apple silicon the shipped runtime
+uses Metal automatically, so there is no Vulkan prompt.
+When Processing device is Auto, PyTorch has no usable GPU
 (including a failed ROCm self-test unless GPU use is forced), and the bundled
 runtime with its Vulkan module finds a GPU, VoiceStudio asks once: *Use your
 GPU for faster speech?* The prompt names the GPU, the quant it would run and

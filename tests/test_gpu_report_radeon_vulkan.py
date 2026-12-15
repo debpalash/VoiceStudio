@@ -100,7 +100,14 @@ def test_no_adapter_is_not_evidence_of_an_unsupported_amd_engine(report, monkeyp
     assert result["engines"][0]["code"] == "unknown"
 
 
-@pytest.mark.parametrize("condition", ["other_os", "missing", "other_vendor", "other_engine", "fallback"])
+def test_vulkan_offer_depends_on_detected_backend_on_macos(report, monkeypatch):
+    # A capable custom build and an installed Radeon must both be present.
+    assert "vulkan_omnivoice" in report.collect("darwin")["options"]
+    monkeypatch.setattr(report.compute, "selected_vulkan_adapter", lambda: None)
+    assert "vulkan_omnivoice" not in report.collect("darwin")["options"]
+
+
+@pytest.mark.parametrize("condition", ["missing", "other_vendor", "other_engine", "fallback"])
 def test_suggest_only_an_available_radeon_gguf_route(report, condition):
     if condition == "missing":
         report.row["available"] = False
@@ -110,7 +117,7 @@ def test_suggest_only_an_available_radeon_gguf_route(report, condition):
         report.row["id"] = "cosyvoice-gguf"
     if condition == "fallback":
         report.row["routing_status"] = "cpu_fallback"
-    result = report.collect("darwin" if condition == "other_os" else "linux")
+    result = report.collect("linux")
     assert "vulkan_omnivoice" not in result["options"]
     if condition == "fallback":
         assert result["engines"][0]["code"] == "cpu"
