@@ -2,6 +2,7 @@ import { createHash, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import assert from 'node:assert/strict';
+import { sharingFixtures } from './fake-sharing-fixtures.mjs';
 const diagnosticPolicy = JSON.parse(
   readFileSync(new URL('../../config/diagnostics.json', import.meta.url), 'utf8'),
 );
@@ -302,9 +303,7 @@ export const DEFAULT_FIXTURES = {
     total_vram: 0,
     gpu_active: false,
   },
-  '/system/network/state': {},
-  '/system/sharing/auto-enable': { lan_share: false, tailscale_serve: false },
-  '/system/tailscale/status': {},
+  ...sharingFixtures,
   '/dictation/readiness': { ready: true },
   // HEAD probe for the bundled dictation demo clip shown on the last setup step.
   '/demo_audio/dictation/en_conversational.wav': {},

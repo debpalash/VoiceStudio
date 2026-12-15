@@ -19,7 +19,7 @@ import { Button } from '@/components/ui/button';
 import { getBridge } from '@/components/bridge';
 import { apiJson, describeError } from '@/lib/api/client';
 import { SettingsRow, SettingsSection } from './settings-layout';
-import { SharingAutoEnableRow } from './sharing-auto-enable';
+import { MCP_SHARING_KEY, SharingPreferences } from './sharing-preference';
 import { McpBindingsSettings } from './mcp-bindings-settings';
 import { RemoteBackendSettings } from './remote-backend-settings';
 import { SharingPorts } from './sharing-ports';
@@ -186,34 +186,28 @@ export function SharingSettings() {
     }
   };
 
-  const enableTailscale = async () => {
+  const setTailscale = async (enable: boolean) => {
     if (tailscaleBusy) return;
     setTailscaleBusy(true);
     setTailscaleError('');
     try {
-      const result = await post<TailscaleResult>('/system/tailscale/enable');
-      if (!result.ok) throw new Error(result.error || t('sharing.tailscale_enable_failed'));
-      setTailscaleUrl(result.url || '');
-      setTailscaleNote(result.note || '');
-      await tailscale.refetch();
-    } catch (error) {
-      setTailscaleError(describeError(error));
-    } finally {
-      setTailscaleBusy(false);
-    }
-  };
-
-  const disableTailscale = async () => {
-    if (tailscaleBusy) return;
-    setTailscaleBusy(true);
-    setTailscaleError('');
-    try {
-      const result = await post<TailscaleResult>('/system/tailscale/disable');
-      if (result?.ok === false)
-        throw new Error(result.error || t('sharing.tailscale_disable_failed'));
-      setTailscaleUrl('');
-      setTailscaleNote('');
-      await tailscale.refetch();
+      if (enable) {
+        const result = await post<TailscaleResult>('/system/tailscale/enable');
+        if (!result.ok) throw new Error(result.error || t('sharing.tailscale_enable_failed'));
+        setTailscaleUrl(result.url || '');
+        setTailscaleNote(result.note || '');
+      } else {
+        const result = await post<TailscaleResult>('/system/tailscale/disable');
+        if (result?.ok === false)
+          throw new Error(result.error || t('sharing.tailscale_disable_failed'));
+        setTailscaleUrl('');
+        setTailscaleNote('');
+      }
+      // A manually allowed host counts as an MCP opt-in while Serve is active.
+      await Promise.all([
+        tailscale.refetch(),
+        client.invalidateQueries({ queryKey: MCP_SHARING_KEY }),
+      ]);
     } catch (error) {
       setTailscaleError(describeError(error));
     } finally {
@@ -374,7 +368,7 @@ export function SharingSettings() {
             {networkError || t('common.error')}
           </p>
         )}
-        <SharingAutoEnableRow kind="lan" />
+        <SharingPreferences kind="lan" />
       </SettingsSection>
 
       <SharingPorts sharing={Boolean(state?.enabled)} />
@@ -402,12 +396,12 @@ export function SharingSettings() {
                 variant="outline"
                 size="sm"
                 disabled={tailscaleBusy}
-                onClick={disableTailscale}
+                onClick={() => setTailscale(false)}
               >
                 {t('sharing.tailscale_disable_btn')}
               </Button>
             ) : (
-              <Button size="sm" disabled={tailscaleBusy} onClick={enableTailscale}>
+              <Button size="sm" disabled={tailscaleBusy} onClick={() => setTailscale(true)}>
                 {t('sharing.tailscale_enable_btn')}
               </Button>
             )
@@ -454,7 +448,7 @@ export function SharingSettings() {
             {tailscaleError || t('common.error')}
           </p>
         )}
-        {tailscale.data?.installed && <SharingAutoEnableRow kind="tailscale" />}
+        {tailscale.data?.installed && <SharingPreferences kind="tailscale" />}
       </SettingsSection>
       <RemoteBackendSettings />
       <McpBindingsSettings />

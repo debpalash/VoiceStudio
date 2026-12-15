@@ -1,0 +1,76 @@
+"""Preferences and temporary MCP transport entries for built-in shares."""
+import os
+from urllib.parse import urlsplit
+
+from core import prefs
+
+
+def preferences() -> dict:
+    saved = prefs.get("mcp_sharing", {})
+    return saved if isinstance(saved, dict) else {}
+
+
+def lan_enabled() -> bool:
+    return preferences().get("lan_share", True) is True
+
+
+def tailscale_enabled(*, manual: bool = False) -> bool:
+    default = os.getenv("OMNIVOICE_MCP_OVER_TAILSCALE", "").strip().lower() in {"1", "true", "yes", "on"}
+    return preferences().get("tailscale_serve", default or manual) is True
+
+
+def _update(entries: list[str], owned: set[str], wanted: list[str]) -> set[str]:
+    """Never claim an entry added explicitly by OMNIVOICE_MCP_ALLOWED_HOSTS."""
+    retained = owned.intersection(wanted)
+    for entry in owned - retained:
+        if entry in entries:
+            entries.remove(entry)
+    for entry in wanted:
+        if entry not in entries:
+            entries.append(entry)
+            retained.add(entry)
+    return retained
+
+
+def update_allowlist(app, source: str, hosts: list[str], origins: list[str] | None = None) -> None:
+    security = getattr(app.state, "mcp_transport_security", None)
+    if security is None:
+        return
+    if origins is None:
+        origins = [f"{scheme}://{host}" for host in hosts for scheme in ("http", "https")]
+    state_key = f"mcp_{source}_entries"
+    previous, owned_hosts, owned_origins = getattr(app.state, state_key, (None, set(), set()))
+    if previous is not security:
+        owned_hosts, owned_origins = set(), set()
+    # LAN and Tailscale use separate address spaces and lifecycle locks.
+    setattr(app.state, state_key, (
+        security,
+        _update(security.allowed_hosts, owned_hosts, hosts),
+        _update(security.allowed_origins, owned_origins, origins),
+    ))
+
+
+def needs_tailnet_lookup() -> bool:
+    # Existing manual MagicDNS entries may already offer MCP before the first
+    # Settings change. Don't run the CLI for users without either opt-in.
+    return tailscale_enabled(manual=".ts.net" in os.getenv("OMNIVOICE_MCP_ALLOWED_HOSTS", "").lower())
+
+
+def set_tailnet(app, dns: str, urls: list[str], *, funnel: bool = False) -> None:
+    """Apply the current private Serve URLs, preserving manually allowed hosts."""
+    manual = {h.strip() for h in os.getenv("OMNIVOICE_MCP_ALLOWED_HOSTS", "").split(",")}
+    origins = []
+    app.state.mcp_manual_tailnet = False
+    for url in urls:
+        parts = urlsplit(url)
+        origin = f"{parts.scheme}://{parts.netloc}"
+        if origin not in origins:
+            origins.append(origin)
+        # The SDK's :* pattern only matches a request with an explicit port.
+        if parts.netloc in manual or (parts.port and f"{dns}:*" in manual):
+            app.state.mcp_manual_tailnet = True
+    hosts = [dns, f"{dns}:*"] if origins and tailscale_enabled() else []
+    # A saved off switch must also work for users of the old manual workaround.
+    choice = preferences().get("tailscale_serve")
+    app.state.mcp_tailnet_blocked = funnel or (choice is not None and not hosts)
+    update_allowlist(app, "tailscale", hosts, origins if hosts else [])
