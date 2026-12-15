@@ -573,7 +573,7 @@ function ComputeDevice() {
           </Button>
         ))}
       </SettingsRow>
-      <SettingsRow id="compute-active" title={t('batch.active')}>
+      <SettingsRow id="compute-active" title={`${t('batch.active')} (PyTorch)`}>
         <span className="text-sm">
           {state ? t('settings.device_family_' + state.effective_family) : t('common.loading')}
         </span>
