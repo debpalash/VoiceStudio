@@ -23,11 +23,14 @@ def read_status(cli) -> dict:
         if r.returncode != 0:
             return out
         data = json.loads(r.stdout or "{}")
-        out["running"] = data.get("BackendState") == "Running"
         self_ = data.get("Self") or {}
-        out["magic_dns_name"] = (self_.get("DNSName") or "").rstrip(".")
-        out["tailnet_ips"] = self_.get("TailscaleIPs") or []
-        out["cert_domains"] = data.get("CertDomains") or []
+        # A malformed response must not leave a partially populated running state.
+        out.update(
+            running=data.get("BackendState") == "Running",
+            magic_dns_name=(self_.get("DNSName") or "").rstrip("."),
+            tailnet_ips=self_.get("TailscaleIPs") or [],
+            cert_domains=data.get("CertDomains") or [],
+        )
     except (OSError, subprocess.SubprocessError, ValueError, AttributeError, TypeError):
         logger.debug("Could not read Tailscale status", exc_info=True)
     return out

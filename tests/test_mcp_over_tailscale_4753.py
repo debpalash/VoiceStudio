@@ -80,3 +80,17 @@ def test_startup_sync_registers_nothing_without_a_share(app, monkeypatch):
     monkeypatch.setattr(tailscale, "_current_config", lambda: {})
     tailscale.refresh_mcp_hosts(app)
     assert not _admits(app, DNS)
+
+
+def test_unreadable_status_revokes_previous_serve_host(app, monkeypatch):
+    monkeypatch.setenv("OMNIVOICE_MCP_OVER_TAILSCALE", "1")
+    monkeypatch.setattr(tailscale, "_cli", lambda: "tailscale")
+    malformed = SimpleNamespace(returncode=0, stdout='{"BackendState":"Running","Self":{"DNSName":42}}')
+    monkeypatch.setattr(tailscale.subprocess, "run", lambda *args, **kwargs: malformed)
+    mcp_sharing.set_tailnet(app, DNS, [f"https://{DNS}"])
+    assert _admits(app, DNS)
+
+    tailscale.refresh_mcp_hosts(app)
+    assert not _admits(app, DNS)
+    assert _admits(app, "localhost:3900")
+    assert not tailscale.status()["running"]
