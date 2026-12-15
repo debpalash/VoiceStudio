@@ -46,6 +46,9 @@ assert.match(metadata.identity.macAppStore.applicationId, /^[A-Za-z0-9-]+(?:\.[A
 assert.match(metadata.identity.macAppStore.appStoreConnectId, /^\d+$/);
 assert.equal(metadata.identity.license, "AGPL-3.0-only");
 assert(metadata.identity.publisherLegalName);
+// App Store Connect caps the app name and subtitle at 30 characters each.
+assert(metadata.listing.title.length <= 30, "listing.title must fit App Store's 30 characters");
+assert(metadata.listing.subtitle.length <= 30, "listing.subtitle must fit App Store's 30 characters");
 assert(metadata.listing.shortDescription.length <= 100);
 assert(metadata.listing.description.length >= 100);
 for (const [name, value] of Object.entries(metadata.urls)) {
