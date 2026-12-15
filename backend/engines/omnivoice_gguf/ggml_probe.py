@@ -5,7 +5,7 @@ import logging
 import subprocess
 import sys
 
-from .runtime_log import vulkan_devices
+from .vulkan_parse import vulkan_devices
 from .vulkan_types import _vendor
 
 logger = logging.getLogger("omnivoice.gguf.vulkan")
@@ -18,10 +18,8 @@ _ENUMERATE = (
 )
 
 
-def bundled_devices() -> list[dict]:
+def bundled_devices(backend) -> list[dict]:
     """Only use a checksum-verified bundle. A missing or broken probe is inconclusive."""
-    from . import backend
-
     if sys.platform not in ("win32", "linux"):
         return []
     name = "ggml-vulkan.dll" if sys.platform == "win32" else "libggml-vulkan.so"

@@ -2,39 +2,63 @@
 from __future__ import annotations
 
 import os
+from pathlib import Path
 from typing import TYPE_CHECKING, Optional
 
 if TYPE_CHECKING:
     from core.device_caps import HostCaps
     from services.tts_backend import TTSBackend
 
-    from .vulkan_auto import VulkanAdapter
+    from .vulkan_auto import VulkanAdapter, VulkanProfile
 
 from .compute_config import (
-    BACKEND_ENV as BACKEND_ENV,
-    DEVICE_ENV as DEVICE_ENV,
-    ComputeConfigError as ComputeConfigError,
-    apply_compute_env as apply_compute_env,
-    binary_has_vulkan_module as binary_has_vulkan_module,
-    cpu_selection_explicit as cpu_selection_explicit,
+    BACKEND_ENV, DEVICE_ENV, ComputeConfigError, apply_compute_env,
+    cpu_selection_explicit, runtime_problem,
 )
+
+__all__ = [
+    "BACKEND_ENV", "DEVICE_ENV", "ComputeConfigError", "apply_compute_env",
+    "binary_has_vulkan_module", "cpu_selection_explicit", "selected_vulkan_adapter",
+    "automatic_compute_class", "runtime_profile", "vulkan_eligible", "native_profile",
+    "runtime_status",
+]
+
+
+def _backend():
+    # The backend imports this module for its device settings during registration.
+    from . import backend
+
+    return backend
+
+
+def binary_has_vulkan_module(bin_dir: Path | None = None) -> bool:
+    """GGML loads the native Vulkan module from beside the executable."""
+    try:
+        directory = bin_dir or _backend()._binary_path().parent
+        return any(
+            "ggml-vulkan" in p.name.lower() and p.is_file() and p.stat().st_size > 0
+            for p in directory.iterdir()
+        )
+    except OSError:
+        return False
+
+
+def _bundled_devices() -> list[dict]:
+    from .ggml_probe import bundled_devices
+
+    return bundled_devices(_backend())
+
+
+def native_profile() -> VulkanProfile:
+    """Share one cached, bundle-aware probe across routing, offers and the picker."""
+    from .vulkan_auto import detect_vulkan_profile
+
+    return detect_vulkan_profile(_bundled_devices)
 
 
 def selected_vulkan_adapter() -> Optional["VulkanAdapter"]:
-    """The verified Vulkan adapter the native runtime will open, or None.
-
-    None whenever the route is not a verified Vulkan one: an explicit CPU
-    choice, an explicit CUDA backend (or an ambient non-Vulkan
-    ``GGML_BACKEND``), a binary without the Vulkan module, or no working
-    Vulkan driver. With ``OMNIVOICE_GGUF_BACKEND=vulkan`` the requested
-    ``Vulkan<N>`` is used; otherwise GGML's own automatic pick (first
-    discrete GPU, else first integrated).
-    """
-    from . import backend as _backend
-
-    if _backend._GPU_CRASHED:  # pinned to the CPU for this session
-        return None
-    return _configured_vulkan_adapter()
+    """The configured adapter unless the runtime switched to CPU after a crash."""
+    return None if _backend()._GPU_CRASHED else _configured_vulkan_adapter()
 
 
 def _configured_vulkan_adapter() -> Optional["VulkanAdapter"]:
@@ -48,26 +72,15 @@ def _configured_vulkan_adapter() -> Optional["VulkanAdapter"]:
         index = int(ggml[6:])
     if not binary_has_vulkan_module():
         return None
-    from .vulkan_auto import detect_vulkan_profile
-
-    profile = detect_vulkan_profile()
+    profile = native_profile()
     return profile.best() if index is None else profile.by_index(index)
 
 
 def automatic_compute_class() -> str:
-    """The quant tier for the automatic policy.
+    """Size by adapter memory, retaining the same weights across a CPU retry.
 
-    A verified Vulkan adapter is sized on its effective memory (shared RAM for
-    an APU); anything unverified keeps the smallest tier. BF16 (the high tier)
-    needs native bfloat16 shaders: without them ggml-vulkan emulates it and
-    runs ~1.8x slower than a quantized model (measured on an RX 6700 XT), so an
-    adapter without confirmed support stops at Q8_0. Overrides are still
-    validated first, and the parent's PyTorch GPU memory is never used as
-    evidence about the native process's adapter.
+    GGML emulates BF16 slowly without native shaders, so cap that case at Q8_0.
     """
-    # The hardware's tier, not the session's CPU pin: after a GPU crash the
-    # renders move to the CPU but keep the same quant, so a job's voice does not
-    # change between segments.
     adapter = _configured_vulkan_adapter()
     if adapter is None:
         return "cpu"
@@ -80,53 +93,31 @@ def automatic_compute_class() -> str:
 
 
 def runtime_profile(cls: type[TTSBackend], caps: HostCaps) -> dict:
-    """Report the native device without inferring it from the parent's torch.
-
-    A verified Vulkan adapter is reported as accelerated (so Compute device
-    counts the engine as a GPU engine and generation gets the GPU budget).
-    Otherwise the pinned runtime cannot say which device it opened, and the
-    unverified route keeps the CPU timeout.
-    """
-    base = {
-        "gpu_compat": cls.gpu_compat,
-        "min_vram_gb": float(getattr(cls, "min_vram_gb", 0) or 0),
-    }
+    """Keep the CPU timeout until native enumeration confirms the adapter."""
     try:
         adapter = selected_vulkan_adapter()
     except ComputeConfigError:
         adapter = None
-    if adapter is not None and _device_proven():
-        return {
-            **base,
-            "effective_device": "vulkan",
-            "routing_status": "accelerated",
-            "routing_reason": None,
-            "runtime_backend": "vulkan",
-            "runtime_device_index": adapter.index,
-            "runtime_device_name": adapter.name,
-            "runtime_hardware_family": adapter.vendor,
-            "runtime_vram_gb": adapter.effective_vram_gb,
-            "runtime_device_verified": True,
-        }
+    if adapter and not _device_proven():
+        adapter = None
     return {
-        **base,
-        "effective_device": "cpu",
-        "routing_status": "cpu_only",
-        "routing_reason": "Native compute device unverified; using the CPU timeout budget",
-        "runtime_backend": None,
-        "runtime_device_index": None,
-        "runtime_device_name": None,
-        "runtime_hardware_family": None,
-        "runtime_vram_gb": None,
-        "runtime_device_verified": False,
+        "gpu_compat": cls.gpu_compat,
+        "min_vram_gb": float(getattr(cls, "min_vram_gb", 0) or 0),
+        "effective_device": "vulkan" if adapter else "cpu",
+        "routing_status": "accelerated" if adapter else "cpu_only",
+        "routing_reason": None if adapter else "Native compute device unverified; using the CPU timeout budget",
+        "runtime_backend": "vulkan" if adapter else None,
+        "runtime_device_index": adapter.index if adapter else None,
+        "runtime_device_name": adapter.name if adapter else None,
+        "runtime_hardware_family": adapter.vendor if adapter else None,
+        "runtime_vram_gb": adapter.effective_vram_gb if adapter else None,
+        "runtime_device_verified": adapter is not None,
     }
 
 
 def _device_proven() -> bool:
     """OS inventory alone cannot prove a driver can open the adapter."""
-    from .vulkan_auto import detect_vulkan_profile
-
-    return detect_vulkan_profile().source in ("vulkaninfo", "ggml")
+    return native_profile().source in ("vulkaninfo", "ggml")
 
 
 def _needs_native_gpu() -> bool:
@@ -142,11 +133,10 @@ def _needs_native_gpu() -> bool:
 
 def _licence_accepted() -> bool:
     """Whether the GGUF model licence is accepted. Uncached: it can change at any time."""
-    from .backend import _make_backend_class
     from services.tts_backend import ensure_engine_licence
 
     try:
-        ensure_engine_licence(_make_backend_class())
+        ensure_engine_licence(_backend()._make_backend_class())
     except Exception:  # noqa: BLE001
         return False
     return True
@@ -155,7 +145,6 @@ def _licence_accepted() -> bool:
 def vulkan_eligible() -> bool:
     """Offer the verified Vulkan runtime on Auto when PyTorch cannot use the GPU."""
     from core.device_caps import requested_device_override
-    from .quant_runtime import _runtime
 
     try:
         return (
@@ -163,7 +152,7 @@ def vulkan_eligible() -> bool:
             and _needs_native_gpu()
             and selected_vulkan_adapter() is not None
             and _device_proven()
-            and _runtime()["ready"]
+            and runtime_status()["ready"]
         )
     except Exception:  # noqa: BLE001 - a failed probe must not block engine selection
         return False
@@ -171,9 +160,36 @@ def vulkan_eligible() -> bool:
 
 def _binary_identity() -> tuple:
     """Invalidate the positive integrity verdict after a runtime replacement."""
-    from .backend import _binary_path, _file_identity
+    backend = _backend()
+    path = backend._binary_path()
+    files = (path, path.parent / "checksums.sha256", path.parent / "ggml-vulkan.dll",
+             path.parent / "libggml-vulkan.so")
+    return (str(path), *(backend._file_identity(p) for p in files))
 
-    path = _binary_path()
-    return (str(path), _file_identity(path), _file_identity(path.parent / "checksums.sha256"),
-            _file_identity(path.parent / "ggml-vulkan.dll"),
-            _file_identity(path.parent / "libggml-vulkan.so"))
+
+_RUNTIME_CACHE: dict[tuple, dict] = {}
+
+
+def runtime_status() -> dict:
+    """Share successful binary verification across the picker and GPU offer.
+
+    Polling during downloads must not hash the bundle every 1.5 s. Repairing
+    a library can leave the binary unchanged, so always recheck failures.
+    """
+    try:
+        key = _binary_identity()
+    except Exception:  # noqa: BLE001 - an unresolvable path is not cached
+        key = None
+    cached = _RUNTIME_CACHE.get(key) if key else None
+    if cached:
+        return dict(cached)
+    ok, reason = _backend()._make_backend_class()._binary_status()
+    result = {
+        "ready": ok,
+        "problem": None if ok else runtime_problem(reason),
+        "vulkan_module": binary_has_vulkan_module(),
+    }
+    if key and ok:
+        _RUNTIME_CACHE.clear()
+        _RUNTIME_CACHE[key] = result
+    return dict(result)

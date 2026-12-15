@@ -1,36 +1,14 @@
-"""GGML adapter discovery and per-synthesis OmniVoice diagnostics."""
+"""Per-synthesis OmniVoice diagnostics."""
 from __future__ import annotations
 
 import re
-from collections.abc import Iterable
 
-_DEVICE = re.compile(r"ggml_vulkan:\s*([0-9]{1,6})\s*=\s*(.+)")
-_UMA = re.compile(r"\buma:\s*([01])\b")
+from .vulkan_parse import vulkan_devices
+
 _LM_BACKEND = re.compile(r"\[Load\] LM backend: Vulkan([0-9]{1,6})(?: \(CPU threads: [0-9]+\))?")
 _CPU_FALLBACK = re.compile(r"using CPU backend|fall(?:ing )?back to CPU", re.IGNORECASE)
 # Remove absolute directory paths, including spaces, leaving the filenames.
 _DIR = re.compile(r"(?:\b[A-Za-z]:|~|(?<![\w/\\]))[\\/][^\r\n'\"|<>]*[\\/]")
-
-
-def vulkan_devices(lines: Iterable[str]) -> dict[int, tuple[str, bool | None]]:
-    """Map GGML indices to (name, UMA flag). Reject inconsistent inventories."""
-    devices: dict[int, tuple[str, bool | None]] = {}
-    for line in lines:
-        line = line.strip()
-        if line.startswith("ggml_vulkan: No devices found"):
-            return {}
-        match = _DEVICE.fullmatch(line)
-        if not match:
-            continue
-        index, rest = int(match[1]), match[2]
-        # Drop the driver suffix while retaining product names like Radeon(TM).
-        name = rest.partition("|")[0].partition(" (")[0].strip()
-        uma = _UMA.search(rest)
-        entry = (name, uma[1] == "1" if uma else None)
-        if not name or (index in devices and devices[index] != entry):
-            return {}
-        devices[index] = entry
-    return devices
 
 
 def _logged_vulkan_device(lines: list[str]) -> str | None:

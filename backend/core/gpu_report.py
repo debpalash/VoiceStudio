@@ -11,7 +11,7 @@ from typing import Any
 
 from core.device_caps import HostCaps
 from core.gpu_inventory import HostGPU, detect_host_gpus
-from core.gpu_report_rules import UNUSABLE_GPU_STATES, _OPTIONS, _engine_entry, classify_host
+from core.gpu_report_rules import HOST_OPTIONS as _OPTIONS, UNUSABLE_GPU_STATES, _engine_entry, classify_host
 
 
 def torch_build() -> dict[str, Any]:

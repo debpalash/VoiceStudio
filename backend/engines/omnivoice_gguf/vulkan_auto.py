@@ -14,6 +14,7 @@ import functools
 import logging
 import os
 import sys
+from collections.abc import Callable
 from pathlib import Path
 
 from .vulkan_parse import (
@@ -65,15 +66,13 @@ def has_vulkan_loader() -> bool:
     return False
 
 
-def _probe() -> VulkanProfile:
+def _probe(fallback: Callable[[], list[dict]] | None) -> VulkanProfile:
     """Prefer Vulkan Tools, then the bundled driver probe, then advisory OS inventory."""
-    from .ggml_probe import bundled_devices
-
     ram = system_ram_gb()
     text = _run_vulkaninfo()
     if text is None and not has_vulkan_loader():
         return VulkanProfile(verified=False, source="none", system_ram_gb=ram)
-    devices = parse_vulkaninfo(text) if text is not None else bundled_devices()
+    devices = parse_vulkaninfo(text) if text is not None else (fallback() if fallback else [])
     if text is not None or devices:
         if any(not device.get("heap_bytes") for device in devices):
             try:
@@ -99,10 +98,10 @@ def _probe() -> VulkanProfile:
 
 
 @functools.lru_cache(maxsize=1)
-def detect_vulkan_profile() -> VulkanProfile:
-    """The cached host profile. Never raises."""
+def detect_vulkan_profile(fallback: Callable[[], list[dict]] | None = None) -> VulkanProfile:
+    """Allow a native runtime to supply its own probe when Vulkan Tools is absent."""
     try:
-        return _probe()
+        return _probe(fallback)
     except Exception:
         logger.debug("Vulkan discovery failed", exc_info=True)
         return VulkanProfile(verified=False, source="none", system_ram_gb=0.0)

@@ -70,7 +70,7 @@ def test_failed_native_probes_keep_inventory_sizing_without_gpu_promotion(monkey
     monkeypatch.setattr(caps, "detect_host_caps", lambda: SimpleNamespace(family="cpu"))
     auto.detect_vulkan_profile.cache_clear()
     runtime = importlib.import_module("engines.omnivoice_gguf.quant_runtime")
-    monkeypatch.setattr(runtime, "_RUNTIME_CACHE", {})
+    monkeypatch.setattr(compute, "_RUNTIME_CACHE", {})
     try:
         assert auto.detect_vulkan_profile().source == "os"
         assert compute.automatic_compute_class() == "mid-vram"

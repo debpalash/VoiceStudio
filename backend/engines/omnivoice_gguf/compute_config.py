@@ -2,8 +2,6 @@
 from __future__ import annotations
 
 import os
-from pathlib import Path
-from typing import Optional
 
 BACKEND_ENV = "OMNIVOICE_GGUF_BACKEND"
 DEVICE_ENV = "OMNIVOICE_GGUF_DEVICE"
@@ -52,26 +50,6 @@ def apply_compute_env(env: dict[str, str]) -> dict[str, str]:
     return env
 
 
-def binary_has_vulkan_module(bin_dir: Optional[Path] = None) -> bool:
-    """Whether the bundled runtime ships GGML's Vulkan module.
-
-    Vulkan builds use ``GGML_BACKEND_DL`` (``scripts/lib/omnivoice-vulkan.sh``),
-    so the GPU backend is a ``ggml-vulkan`` shared library beside the binary;
-    its integrity is checked with the rest of the runtime (``bin/checksums``).
-    """
-    try:
-        if bin_dir is None:
-            from .backend import _binary_path
-
-            bin_dir = _binary_path().parent
-        return any(
-            "ggml-vulkan" in p.name.lower() and p.is_file() and p.stat().st_size > 0
-            for p in bin_dir.iterdir()
-        )
-    except OSError:
-        return False
-
-
 def cpu_selection_explicit() -> bool:
     """True when the compute policy explicitly pins the CPU.
 
@@ -87,3 +65,17 @@ def cpu_selection_explicit() -> bool:
     """
     effective = apply_compute_env(os.environ.copy())
     return effective.get("GGML_BACKEND", "").strip().upper() == "CPU"
+
+
+def runtime_problem(reason: str | None) -> str:
+    """Classify a failed binary check for the translated model picker."""
+    text = (reason or "").lower()
+    if "binary missing" in text:
+        return "missing"
+    if "not a usable executable" in text:
+        return "placeholder"
+    if "checksum" in text or "could not be verified" in text:
+        return "integrity"
+    if "quarantined" in text:
+        return "quarantined"
+    return "other"

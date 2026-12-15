@@ -27,7 +27,7 @@ UNUSABLE_GPU_STATES = frozenset({
 
 #: What the user can honestly do about each host state, most useful first. Each
 #: is an i18n suffix (``settings.gpu_report_option_<code>``).
-_OPTIONS: dict[str, tuple[str, ...]] = {
+HOST_OPTIONS: dict[str, tuple[str, ...]] = {
     # Windows: only these two exist. DirectML is not offered: torch-directml
     # needs torch 2.4.x, which the engines here no longer support.
     "amd_cuda_build:win32": ("vulkan_engines", "rocm_windows_manual"),

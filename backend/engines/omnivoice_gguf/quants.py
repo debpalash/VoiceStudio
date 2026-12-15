@@ -18,7 +18,8 @@ from .backend import (
     _persisted_quant_override,
 )
 from .quant_cache import installed_pair
-from .quant_runtime import _hardware, _in_use, _runtime
+from .compute import runtime_status as _runtime
+from .quant_runtime import _hardware, _in_use
 
 logger = logging.getLogger("omnivoice.gguf.quants")
 

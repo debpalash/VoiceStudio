@@ -21,7 +21,7 @@ def runtime(monkeypatch):
 
 
 def test_vulkan_devices_preserve_uma_and_reject_conflicting_indices():
-    from engines.omnivoice_gguf.runtime_log import vulkan_devices
+    from engines.omnivoice_gguf.vulkan_parse import vulkan_devices
 
     lines = [_GPU, _GPU, "ggml_vulkan: 1 = Radeon(TM) Graphics (AMD) | uma: 1",
              "ggml_vulkan: 2 = Unknown"]

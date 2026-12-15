@@ -27,7 +27,7 @@ def host(monkeypatch, tmp_path, request):
     monkeypatch.setenv("OMNIVOICE_GGUF_BIN_DIR", str(tmp_path))
     name = "ggml-vulkan.dll" if request.param == "win32" else "libggml-vulkan.so"
     (tmp_path / name).write_bytes(b"fixture")
-    state = SimpleNamespace(family="cpu", auto=auto, compute=compute, backend=backend,
+    state = SimpleNamespace(family="cpu", compute=compute, backend=backend,
                             calls=[], output=LINE, count="1", code=0, valid=True)
     monkeypatch.setattr(backend, "_load_checksum_manifest",
                         lambda: {p.name: "digest" for p in tmp_path.iterdir()})
@@ -49,11 +49,10 @@ def host(monkeypatch, tmp_path, request):
 
     monkeypatch.setattr(subprocess, "run", run)
     auto.detect_vulkan_profile.cache_clear()
-    runtime = importlib.import_module("engines.omnivoice_gguf.quant_runtime")
-    runtime._RUNTIME_CACHE.clear()
+    compute._RUNTIME_CACHE.clear()
     yield state
     auto.detect_vulkan_profile.cache_clear()
-    runtime._RUNTIME_CACHE.clear()
+    compute._RUNTIME_CACHE.clear()
 
 
 def test_native_enumeration_qualifies_for_offer_without_vulkan_tools(host):
@@ -84,7 +83,7 @@ def test_native_probe_preserves_ggml_indices_with_an_integrated_gpu_first(host, 
 def test_incomplete_or_failed_native_probe_cannot_promote(host, changes):
     vars(host).update(changes)
     assert not host.compute.vulkan_eligible()
-    assert host.auto.detect_vulkan_profile().source == "os"
+    assert host.compute.native_profile().source == "os"
     if not host.valid:
         assert not host.calls
 

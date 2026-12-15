@@ -35,15 +35,14 @@ def _cpu_env() -> str | None:
 
 def _hardware() -> dict:
     """The adapter the engine will open, as the picker shows it. Never raises."""
-    from .compute import cpu_selection_explicit, selected_vulkan_adapter
-    from .vulkan_auto import detect_vulkan_profile
+    from .compute import cpu_selection_explicit, native_profile, selected_vulkan_adapter
 
     try:
         adapter = selected_vulkan_adapter()
         cpu_pinned = cpu_selection_explicit()
     except Exception:  # noqa: BLE001 - an invalid override is reported by generate
         adapter, cpu_pinned = None, False
-    profile = None if cpu_pinned else detect_vulkan_profile()
+    profile = None if cpu_pinned else native_profile()
     if profile and profile.source == "os":
         # Inventory memory sizes the quant but does not confirm the driver.
         adapter = None
@@ -62,55 +61,3 @@ def _hardware() -> dict:
         "system_ram_gb": profile.system_ram_gb if profile else 0.0,
         "probe_source": profile.source if profile else "none",
     }
-
-
-_RUNTIME_CACHE: dict[tuple, dict] = {}
-
-
-def _runtime() -> dict:
-    """Is the native binary usable — kept apart from the weights so the UI
-    can say which of the two files is missing.
-
-    ``_binary_status`` hashes the binary against its manifest, and the picker
-    polls this every 1.5 s during a download, so the answer is cached per
-    binary (path, size, mtime): replacing the binary invalidates it.
-    """
-    from .compute import _binary_identity
-
-    try:
-        key = _binary_identity()
-    except Exception:  # noqa: BLE001 - an unresolvable path is not cached
-        key = None
-    cached = _RUNTIME_CACHE.get(key) if key else None
-    if cached:
-        return dict(cached)
-    result = _runtime_uncached()
-    # Only a ready runtime is cached: the fixes a problem asks for (allowing a
-    # quarantined file, repairing a library) do not change the binary's
-    # identity, so a cached failure would outlive them.
-    if key is not None and result["ready"]:
-        _RUNTIME_CACHE.clear()
-        _RUNTIME_CACHE[key] = result
-    return dict(result)
-
-
-def _runtime_uncached() -> dict:
-    """Classify ``_binary_status`` into a problem code the UI can translate."""
-    from .backend import _make_backend_class
-    from .compute import binary_has_vulkan_module
-
-    ok, reason = _make_backend_class()._binary_status()
-    text = (reason or "").lower()
-    if ok:
-        problem = None
-    elif "binary missing" in text:
-        problem = "missing"
-    elif "not a usable executable" in text:
-        problem = "placeholder"
-    elif "checksum" in text or "could not be verified" in text:
-        problem = "integrity"
-    elif "quarantined" in text:
-        problem = "quarantined"
-    else:
-        problem = "other"
-    return {"ready": ok, "problem": problem, "vulkan_module": binary_has_vulkan_module()}
