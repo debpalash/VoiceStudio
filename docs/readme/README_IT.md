@@ -151,6 +151,8 @@ Scegli il tuo sistema, quindi espandi un metodo di installazione.
 
 I motori GGUF nativi supportano anche l’accelerazione Vulkan specifica del motore su GPU AMD, Intel e NVIDIA ([OmniVoice](../../docs/engines/omnivoice-gguf.md#vulkan-acceleration), [CosyVoice](../../docs/engines/cosyvoice-gguf.md)). OmniVoice GGUF seleziona automaticamente GPU e dimensione del modello su Windows e Linux. Se una verifica nascosta si blocca, il rilevamento Vulkan riprova con un riepilogo nativo; le build desktop per Windows e Linux falliscono invece di essere distribuite silenziosamente senza il modulo Vulkan.
 
+La [clonazione vocale su Radeon](../../docs/engines/omnivoice-gguf.md#checking-vulkan-on-your-machine) funziona con Vulkan senza richiedere ROCm. Seleziona **Impostazioni → Prestazioni → Dispositivo di calcolo → Auto (consigliato)**, poi **Impostazioni → Modelli → OmniVoice (GGUF)**. Se necessario, scarica i pesi consigliati e avvia **Dettagli tecnici → Autotest**. Se viene usato Vulkan, il risultato mostra il nome della GPU che ha eseguito il modello. La versione per Linux x64 è compilata per glibc 2.35.
+
 <a id="install-macos"></a>
 
 <details>

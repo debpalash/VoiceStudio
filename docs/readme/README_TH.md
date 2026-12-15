@@ -151,6 +151,8 @@
 
 เอนจิน GGUF แบบเนทีฟยังรองรับการเร่งความเร็ว Vulkan เฉพาะเอนจินบน GPU ของ AMD, Intel และ NVIDIA ([OmniVoice](../../docs/engines/omnivoice-gguf.md#vulkan-acceleration), [CosyVoice](../../docs/engines/cosyvoice-gguf.md)) OmniVoice GGUF เลือก GPU และขนาดโมเดลโดยอัตโนมัติบน Windows และ Linux หากการตรวจสอบที่ซ่อนอยู่ค้าง การตรวจหา Vulkan จะลองใหม่ด้วยข้อมูลสรุปแบบเนทีฟ ส่วนบิลด์เดสก์ท็อป Windows และ Linux จะล้มเหลวแทนการเผยแพร่โดยไม่มีโมดูล Vulkan อย่างเงียบ ๆ
 
+[การโคลนเสียงด้วย Radeon](../../docs/engines/omnivoice-gguf.md#checking-vulkan-on-your-machine) ใช้ Vulkan ได้โดยไม่ต้องติดตั้ง ROCm เลือก **ตั้งค่า → ประสิทธิภาพ → อุปกรณ์ประมวลผล → อัตโนมัติ (แนะนำ)** แล้วเลือก **ตั้งค่า → โมเดล → OmniVoice (GGUF)** หากจำเป็น ให้ดาวน์โหลดค่าน้ำหนักโมเดลที่แนะนำ จากนั้นเรียกใช้ **รายละเอียดทางเทคนิค → ทดสอบตัวเอง** หากใช้ Vulkan ผลการทดสอบจะแสดงชื่อ GPU ที่ใช้ประมวลผลโมเดล รุ่น Linux x64 สร้างขึ้นสำหรับ glibc 2.35
+
 <a id="install-macos"></a>
 
 <details>

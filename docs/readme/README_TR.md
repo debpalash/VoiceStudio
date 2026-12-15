@@ -151,6 +151,8 @@ Sisteminizi seçin, ardından kurulum yöntemini genişletin.
 
 Yerel GGUF motorları AMD, Intel ve NVIDIA GPU’larda motora özgü Vulkan hızlandırmasını da destekler ([OmniVoice](../../docs/engines/omnivoice-gguf.md#vulkan-acceleration), [CosyVoice](../../docs/engines/cosyvoice-gguf.md)). OmniVoice GGUF, Windows ve Linux üzerinde GPU’yu ve model boyutunu otomatik seçer. Gizli bir denetim takılırsa Vulkan algılama yerel bir özetle yeniden dener; Windows ve Linux masaüstü derlemeleri Vulkan modülü olmadan sessizce dağıtılmak yerine başarısız olur.
 
+[Radeon ile ses klonlama](../../docs/engines/omnivoice-gguf.md#checking-vulkan-on-your-machine), ROCm gerektirmeden Vulkan üzerinden çalışır. Önce **Ayarlar → Performans → Hesaplama aygıtı → Auto (önerilen)**, ardından **Ayarlar → Modeller → OmniVoice (GGUF)** yolunu izleyin. Gerekirse önerilen model ağırlıklarını indirin ve **Teknik detaylar → Öz sınama** seçeneğini çalıştırın. Vulkan kullanıldığında sonuçta modeli çalıştıran GPU’nun adı görünür. Linux x64 sürümü glibc 2.35 için derlenir.
+
 <a id="install-macos"></a>
 
 <details>

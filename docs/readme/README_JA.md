@@ -152,6 +152,8 @@ OS を選び、使いたいインストール方法を展開してください�
 
 ネイティブ GGUF エンジンは、AMD、Intel、NVIDIA の GPU でエンジン固有の Vulkan アクセラレーションも利用できます（[OmniVoice](../../docs/engines/omnivoice-gguf.md#vulkan-acceleration), [CosyVoice](../../docs/engines/cosyvoice-gguf.md)）。OmniVoice GGUF は Windows と Linux で GPU とモデルサイズを自動選択します。非表示の検査が停止した場合、Vulkan 検出はネイティブの概要を使って再試行します。Windows と Linux のデスクトップビルドは、Vulkan モジュールを欠いたまま公開されることを防ぐため、モジュールがないと失敗します。
 
+[Radeon での音声クローン](../../docs/engines/omnivoice-gguf.md#checking-vulkan-on-your-machine)には ROCm がなくても Vulkan を使えます。**設定 → パフォーマンス → 計算デバイス → 自動（推奨）** を選び、次に **設定 → モデル → OmniVoice (GGUF)** を選びます。必要に応じて推奨のモデルの重みをダウンロードし、**技術的な詳細 → セルフテスト** を実行します。Vulkan が使われた場合は、モデルを実行した GPU の名前が結果に表示されます。Linux x64 版は glibc 2.35 向けにビルドされています。
+
 <a id="install-macos"></a>
 
 <details>
