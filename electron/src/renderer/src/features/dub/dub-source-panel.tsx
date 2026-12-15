@@ -136,6 +136,9 @@ export function DubSourcePanel({
         : step === 2
           ? Boolean(captions && selected.srtLanguageChosen)
           : true;
+  // An original SRT replaces speech recognition, so nothing later can resolve
+  // "Auto" to a spoken language. Require the language before preparation.
+  const missingSpokenLanguage = Boolean(captions && !subtitlesInTarget && !session.sourceLanguage);
   const canPair = Boolean(media || (session.jobId && !session.subtitleOnly));
   const reselectSubtitles =
     session.skipTranscription && !session.segments.length && session.phase === 'editing';
@@ -355,15 +358,7 @@ export function DubSourcePanel({
               )}
               <Button
                 className="min-w-0 flex-1 whitespace-normal"
-                disabled={
-                  locked ||
-                  !valid ||
-                  (step === 5 &&
-                    !media &&
-                    !session.jobId &&
-                    !session.sourceLanguage &&
-                    !subtitlesInTarget)
-                }
+                disabled={locked || !valid || (step === 5 && missingSpokenLanguage)}
                 onClick={() =>
                   step === 5
                     ? void submitDubInput(onFile, onSubtitles).catch((error) =>
@@ -385,13 +380,9 @@ export function DubSourcePanel({
               </Button>
             </div>
           )}
-          {step === 5 &&
-            !media &&
-            !session.jobId &&
-            !session.sourceLanguage &&
-            !subtitlesInTarget && (
-              <p className="text-xs text-warning">{t('dub.flow_choose_source')}</p>
-            )}
+          {step === 5 && missingSpokenLanguage && (
+            <p className="text-xs text-warning">{t('dub.flow_choose_source')}</p>
+          )}
           {!initialChoice && (
             <Button size="xs" variant="ghost" disabled={locked} onClick={clearDubInputFiles}>
               {t('common.clear')}
