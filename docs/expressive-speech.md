@@ -18,6 +18,7 @@ ignores.
 | An audible breath **on demand** | ⊕ Insert → `[breath]` | CosyVoice 3 only (opt-in) — see [Breaths](#breaths-specifically) |
 | Whispering | Style → `whisper` (the voice-design/style field) | Default engine |
 | Emotion ("scared, then excited", graded intensity) | **Voice Cloning → Emotion**: sliders or a description on IndexTTS2, a written delivery direction on CosyVoice 3 and VoxCPM2. Also Audiobook Production Overrides (IndexTTS2) and the `/generate` / `/ws/tts` APIs | Opt-in engines only |
+| A change of emotion within a line | Use ⊕ Insert or type `[excited] We did it! [laughing] This is going to be so much fun!` | [Fish Audio Drama 3](#fish-audio-drama-3-opt-in) |
 | A different emotion per line in a book | `[emotion:quietly terrified]` in an Audiobook or Stories script (toolbar → **Emotion**); `[emotion:]` resets. See [Per-line emotion](#per-line-emotion-audiobook-and-stories) | IndexTTS2, CosyVoice 3, VoxCPM2 |
 | The same take again | Pin the seed / lock the profile | Default engine |
 
@@ -279,6 +280,15 @@ own words, so one line can be scared and the next excited:
   "whispering" were not followed in testing; emotion words fare better.
 - Lines without the tag keep their cached audio; a tagged line renders once
   and is cached like any other.
+
+### Fish Audio Drama 3 (opt-in)
+
+Choose [Drama 3](engines/audio-cpp.md) and supply a reference recording with
+its transcript. Add a cue in the script immediately before the words it
+affects. Try `[surprised] Whoa! [short pause] Where did that come from?`.
+The **Insert** menu offers examples. You can also type a cue directly.
+The separate **Emotion** controls are unavailable for this engine.
+Timing and delivery vary by voice, wording and seed.
 
 ### CosyVoice 3 (opt-in)
 
