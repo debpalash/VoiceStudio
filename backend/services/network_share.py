@@ -1,37 +1,31 @@
-"""Same-process LAN share listener + access PIN.
-
-Enabling starts a SECOND uvicorn.Server bound to 0.0.0.0 on a dedicated port,
-serving the SAME FastAPI app object — so the loaded model and in-flight jobs
-are untouched (no restart). Disabling stops it, closing the 0.0.0.0 socket.
-Loopback-only by default: nothing binds 0.0.0.0 until enable() is called.
-"""
+"""Opt-in PIN-protected LAN sharing on a separate port, leaving the main listener unchanged."""
 import asyncio
 import logging
 import secrets
-import socket as socket
+import socket
 
-import psutil as psutil
+import psutil
 import uvicorn
 
 from services.lan_addresses import default_route_ipv4 as _default_route_ipv4, ranked_ipv4_addresses
 from services.lan_listener import (
-    SHARE_BIND_HOST, ShareRuntime as _ShareRuntime, ShareState,
-    accepts_connections as _accepts_connections, find_free_port as _find_free_port,
-    make_server, serve_share,
+    ShareRuntime as _ShareRuntime, ShareState,
+    accepts_connections as _accepts_connections, make_server, serve_share,
 )
-from services.network_endpoints import (
-    backend_auth_headers as backend_auth_headers,
-    backend_port as backend_port,
-    backend_self_url as backend_self_url,
-    share_port_base,
-)
+from services.network_endpoints import backend_auth_headers, backend_port, backend_self_url, share_port_base
+
+__all__ = [
+    "SHARE_BIND_HOST", "ShareState", "backend_auth_headers", "backend_port", "backend_self_url",
+    "disable", "enable", "get_state", "lan_ipv4_addresses", "refresh_mcp_hosts", "rotate_pin",
+    "self_check", "share_port_base",
+]
 
 logger = logging.getLogger("omnivoice.network_share")
 _runtime = _ShareRuntime()
 
 
 def lan_ipv4_addresses() -> list[str]:
-    return ranked_ipv4_addresses(_default_route_ipv4())
+    return ranked_ipv4_addresses(_default_route_ipv4(), psutil.net_if_addrs())
 
 
 def _set_mcp_lan_hosts(app, addresses: list[str], *, enabled: bool) -> None:
@@ -61,24 +55,35 @@ async def self_check(app) -> dict:
                 state.lan_addresses = current
                 _set_mcp_lan_hosts(app, current, enabled=True)
     port = state.share_port
-    # Probe and report one snapshot: an overlapping check may replace
-    # state.lan_addresses while these probes are awaited.
+    # Snapshot before awaiting, since another check may replace the addresses.
     addresses = list(state.lan_addresses)
-    results = await asyncio.gather(
-        *(_accepts_connections(address, port) for address in addresses)
-    )
+    results = await asyncio.gather(*(_accepts_connections(address, port) for address in addresses))
     return {
         "enabled": True,
         "bind_host": SHARE_BIND_HOST,
         "share_port": port,
-        "addresses": [
-            {"address": address, "listening": ok} for address, ok in zip(addresses, results)
-        ],
+        "addresses": [{"address": addr, "listening": ok} for addr, ok in zip(addresses, results)],
     }
 
 
 def _gen_pin() -> str:
     return f"{secrets.randbelow(900000) + 100000}"  # 100000-999999
+
+
+# The opt-in share follows interface changes. Probe its exact bind address
+# for collisions on any adapter. The probe closes without ever listening.
+SHARE_BIND_HOST = "0.0.0.0"
+
+
+def _find_free_port(base: int, tries: int = 20) -> int:
+    for p in range(base, base + tries):
+        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
+            try:
+                s.bind((SHARE_BIND_HOST, p))
+                return p
+            except OSError:
+                continue
+    raise RuntimeError("no free share port available")
 
 
 def get_state() -> ShareState:
@@ -103,7 +108,7 @@ async def _enable(app) -> ShareState:
         return _runtime.state
     port = _find_free_port(share_port_base())
     pin = _gen_pin()
-    server = make_server(app, port)
+    server = make_server(app, port, SHARE_BIND_HOST)
     _runtime.task = asyncio.create_task(serve_share(server))
     try:
         for _ in range(100):  # ~5s for the socket to bind
@@ -150,11 +155,6 @@ async def _enable(app) -> ShareState:
     return _publish_listener(app, server, port, pin)
 
 
-async def disable(app) -> ShareState:
-    async with _runtime.lifecycle_lock:
-        return await _disable(app)
-
-
 async def rotate_pin(app) -> ShareState:
     """Invalidate the old PIN and its cookies without restarting the listener."""
     async with _runtime.lifecycle_lock:
@@ -177,19 +177,20 @@ async def rotate_pin(app) -> ShareState:
         return rotated
 
 
-async def _disable(app) -> ShareState:
-    if _runtime.server is not None:
-        _runtime.server.should_exit = True
-        if _runtime.task is not None:
-            try:
-                await asyncio.wait_for(asyncio.shield(_runtime.task), timeout=5)
-            except Exception as exc:
-                logger.warning("LAN share listener did not stop; retaining enabled state")
-                raise RuntimeError(
-                    "LAN sharing could not be disabled. Retry after active connections close."
-                ) from exc
-    _set_mcp_lan_hosts(app, [], enabled=False)
-    _runtime.server = _runtime.task = None
-    _runtime.state = ShareState()
-    app.state.network_share = _runtime.state
-    return _runtime.state
+async def disable(app) -> ShareState:
+    async with _runtime.lifecycle_lock:
+        if _runtime.server is not None:
+            _runtime.server.should_exit = True
+            if _runtime.task is not None:
+                try:
+                    await asyncio.wait_for(asyncio.shield(_runtime.task), timeout=5)
+                except Exception as exc:
+                    logger.warning("LAN share listener did not stop; retaining enabled state")
+                    raise RuntimeError(
+                        "LAN sharing could not be disabled. Retry after active connections close."
+                    ) from exc
+        _set_mcp_lan_hosts(app, [], enabled=False)
+        _runtime.server = _runtime.task = None
+        _runtime.state = ShareState()
+        app.state.network_share = _runtime.state
+        return _runtime.state

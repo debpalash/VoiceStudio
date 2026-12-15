@@ -59,7 +59,7 @@ def _initialize(client, url):
 
 
 def test_explicit_off_overrides_manual_entries_but_keeps_local_mcp_and_web(app):
-    lan = cast(ASGIApp, lan_listener.make_server(app, 3901).config.app)
+    lan = cast(ASGIApp, lan_listener.make_server(app, 3901, network_share.SHARE_BIND_HOST).config.app)
 
     @app.get("/web")
     def web():
@@ -71,7 +71,7 @@ def test_explicit_off_overrides_manual_entries_but_keeps_local_mcp_and_web(app):
         await target(scope, receive, send)
 
     with TestClient(dispatch, base_url="http://localhost:3900", client=("127.0.0.1", 50000)) as client:
-        network_share._runtime.state = network_share.ShareState(True, 3901, "123456", [LAN])
+        app.state.network_share = network_share._runtime.state = network_share.ShareState(True, 3901, "123456", [LAN])
         local, tail, share = "/mcp", f"https://{HOST}/mcp", f"http://{LAN}:3901/mcp/"
         assert client.get(PATH).json() == {"lan_share": True, "tailscale_serve": True}
         assert _initialize(client, tail) == 200

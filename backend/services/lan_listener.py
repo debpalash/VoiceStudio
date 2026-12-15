@@ -1,10 +1,11 @@
 """Socket state and operations for the secondary PIN-protected listener."""
 import asyncio
-import socket
+from contextlib import suppress
 from dataclasses import dataclass, field
 from typing import Optional
 
 import uvicorn
+from starlette.responses import Response
 
 
 @dataclass
@@ -23,30 +24,23 @@ class ShareRuntime:
     lifecycle_lock: asyncio.Lock = field(default_factory=asyncio.Lock)
 
 
-SHARE_BIND_HOST = "0.0.0.0"
-
-
-def find_free_port(base: int, tries: int = 20) -> int:
-    for p in range(base, base + tries):
-        with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as s:
-            try:
-                s.bind((SHARE_BIND_HOST, p))
-                return p
-            except OSError:
-                continue
-    raise RuntimeError("no free share port available")
-
-
-def make_server(app, port: int) -> uvicorn.Server:
+def make_server(app, port: int, host: str) -> uvicorn.Server:
     async def lan_app(scope, receive, send) -> None:
-        # The socket can accept requests before enable() publishes the port.
+        # Uvicorn can already accept traffic before enable() publishes the PIN.
+        share = getattr(app.state, "network_share", None)
+        if not (share and share.enabled and share.share_port == port and share.pin):
+            if scope["type"] == "websocket":
+                await send({"type": "websocket.close", "code": 1008})
+            else:
+                await Response(status_code=403)(scope, receive, send)
+            return
         await app({**scope, "voicestudio.lan_share": True}, receive, send)
 
     # lifespan="off": the main server already ran the app's startup/shutdown.
     # Re-running it here fails (MCP session manager is single-use) and uvicorn
     # then calls sys.exit() inside this task, which kills the whole backend.
     config = uvicorn.Config(
-        lan_app, host=SHARE_BIND_HOST, port=port, log_level="warning", lifespan="off"
+        lan_app, host=host, port=port, log_level="warning", lifespan="off"
     )
     server = uvicorn.Server(config)
     server.install_signal_handlers = lambda: None  # never hijack signals in-process
@@ -77,8 +71,7 @@ async def accepts_connections(address: str, port: int, timeout: float = 1.0) -> 
     except (OSError, asyncio.TimeoutError):
         return False
     writer.close()
-    try:
+    # A peer reset during cleanup does not invalidate a successful connection.
+    with suppress(OSError):
         await writer.wait_closed()
-    except OSError:
-        pass
     return True

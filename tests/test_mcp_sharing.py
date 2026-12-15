@@ -9,7 +9,7 @@ from fastapi import FastAPI
 from fastapi.testclient import TestClient
 
 from core import prefs
-from services import network_share, tailscale
+from services import mcp_sharing, network_share, tailscale
 
 
 @pytest.fixture
@@ -61,6 +61,21 @@ def serve_config(monkeypatch):
 
 def _client(app):
     return TestClient(app, base_url="http://localhost", client=("127.0.0.1", 50000))
+
+
+@pytest.mark.parametrize("entry,lookup", [
+    ("studio.ts.net", True), ("localhost:*, PC-1.Tail.ts.net:443 ", True), ("pc.tail.ts.net:*", True),
+    ("pc.ts.net.other", False), ("https://pc.ts.net", False), ("other/pc.ts.net", False),
+    ("bad@pc.ts.net", False), (".ts.net", False), ("pc..ts.net", False), ("-pc.ts.net", False),
+    ("pc.ts.net:", False), ("pc.ts.net:abc", False), ("pc.ts.net:65536", False),
+])
+def test_tailnet_lookup_requires_a_manual_host_or_opt_in(sharing_app, monkeypatch, entry, lookup):
+    monkeypatch.setenv("OMNIVOICE_MCP_ALLOWED_HOSTS", entry)
+    assert mcp_sharing.needs_tailnet_lookup() is lookup
+    monkeypatch.setenv("OMNIVOICE_MCP_OVER_TAILSCALE", "1")
+    assert mcp_sharing.needs_tailnet_lookup()
+    prefs.update_mapping("mcp_sharing", {"tailscale_serve": False})
+    assert not mcp_sharing.needs_tailnet_lookup()
 
 
 def test_tailscale_mcp_lifecycle(sharing_app, serve_config, monkeypatch):

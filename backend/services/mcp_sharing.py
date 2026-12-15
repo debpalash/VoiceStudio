@@ -1,5 +1,6 @@
 """Preferences and temporary MCP transport entries for built-in shares."""
 import os
+import re
 from urllib.parse import urlsplit
 
 from core import prefs
@@ -50,15 +51,29 @@ def update_allowlist(app, source: str, hosts: list[str], origins: list[str] | No
     ))
 
 
+def _manual_hosts() -> set[str]:
+    return {entry.strip() for entry in os.getenv("OMNIVOICE_MCP_ALLOWED_HOSTS", "").split(",")}
+
+
+def _is_tailnet_host(entry: str) -> bool:
+    host, separator, port = entry.partition(":")
+    if separator and port != "*":
+        if not re.fullmatch(r"[0-9]{1,5}", port) or not 1 <= int(port) <= 65535:
+            return False
+    return len(host) <= 253 and re.fullmatch(
+        r"(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+ts\.net", host, re.ASCII | re.IGNORECASE
+    ) is not None
+
+
 def needs_tailnet_lookup() -> bool:
     # Existing manual MagicDNS entries may already offer MCP before the first
     # Settings change. Don't run the CLI for users without either opt-in.
-    return tailscale_enabled(manual=".ts.net" in os.getenv("OMNIVOICE_MCP_ALLOWED_HOSTS", "").lower())
+    return tailscale_enabled(manual=any(_is_tailnet_host(entry) for entry in _manual_hosts()))
 
 
 def set_tailnet(app, dns: str, urls: list[str], *, funnel: bool = False) -> None:
     """Apply the current private Serve URLs, preserving manually allowed hosts."""
-    manual = {h.strip() for h in os.getenv("OMNIVOICE_MCP_ALLOWED_HOSTS", "").split(",")}
+    manual = _manual_hosts()
     origins = []
     app.state.mcp_manual_tailnet = False
     for url in urls:

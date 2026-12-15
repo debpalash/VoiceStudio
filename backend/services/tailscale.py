@@ -1,22 +1,13 @@
 """Tailscale Serve lifecycle for this backend, including its MCP allowlist."""
 import logging
 import shutil
+import subprocess
 import threading
-import subprocess as subprocess  # public module used by the CLI and its test doubles
 
 from services import mcp_sharing, network_share
 from services.tailscale_cli import (
-    _DEFAULT_PORTS,
-    _FALLBACK_PORT,
-    _is_our_proxy,
-    _pick_port,
-    _run,
-    _serve_config,
-    _url,
-    _web_handlers,
-    configured_urls,
-    has_funnel,
-    read_status,
+    _DEFAULT_PORTS, _FALLBACK_PORT, _is_our_proxy, _pick_port, _serve_config,
+    _url, _web_handlers, configured_urls, has_funnel, read_status,
 )
 
 _ADMIN_DNS = "https://login.tailscale.com/admin/dns"
@@ -86,6 +77,23 @@ def serve_enable(
         if app is not None and result["ok"]:
             _sync_mcp(app, port)
         return result
+
+
+def _run(args):
+    try:
+        r = subprocess.run(args, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=20)
+        if r.returncode != 0:
+            diagnostic = (r.stderr or r.stdout or "tailscale serve failed").strip()
+            logger.error(
+                "Tailscale command exited with code %s: %.2000r",
+                r.returncode,
+                diagnostic,
+            )
+            return {"ok": False, "error": "tailscale command failed"}
+        return {"ok": True, "error": ""}
+    except Exception:
+        logger.exception("Tailscale command failed")
+        return {"ok": False, "error": "tailscale command failed"}
 
 
 def _serve_enable_locked(port: int | None = None) -> dict:

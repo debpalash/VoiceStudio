@@ -85,7 +85,7 @@ def _interface_is_up(stats: dict, name: str) -> bool:
     return entry is None or bool(getattr(entry, "isup", True))
 
 
-def ranked_ipv4_addresses(primary: str | None) -> list[str]:
+def ranked_ipv4_addresses(primary: str | None, interfaces: dict) -> list[str]:
     """IPv4 addresses another device may use to reach this machine, best first.
 
     The share panel shows one QR code per address and users scan the first
@@ -100,7 +100,7 @@ def ranked_ipv4_addresses(primary: str | None) -> list[str]:
     except Exception:  # noqa: BLE001 — stats are a ranking hint only
         stats = {}
     ranked, seen = [], set()
-    for order, (name, addrs) in enumerate(psutil.net_if_addrs().items()):
+    for order, (name, addrs) in enumerate(interfaces.items()):
         if not _interface_is_up(stats, name):
             continue
         for a in addrs:

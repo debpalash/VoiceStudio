@@ -28,26 +28,9 @@ def read_status(cli) -> dict:
         out["magic_dns_name"] = (self_.get("DNSName") or "").rstrip(".")
         out["tailnet_ips"] = self_.get("TailscaleIPs") or []
         out["cert_domains"] = data.get("CertDomains") or []
-    except Exception:
-        pass
+    except (OSError, subprocess.SubprocessError, ValueError, AttributeError, TypeError):
+        logger.debug("Could not read Tailscale status", exc_info=True)
     return out
-
-
-def _run(args):
-    try:
-        r = subprocess.run(args, capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=20)
-        if r.returncode != 0:
-            diagnostic = (r.stderr or r.stdout or "tailscale serve failed").strip()
-            logger.error(
-                "Tailscale command exited with code %s: %.2000r",
-                r.returncode,
-                diagnostic,
-            )
-            return {"ok": False, "error": "tailscale command failed"}
-        return {"ok": True, "error": ""}
-    except Exception:
-        logger.exception("Tailscale command failed")
-        return {"ok": False, "error": "tailscale command failed"}
 
 
 # The serve config is machine-wide: every app on this node shares it. We only
