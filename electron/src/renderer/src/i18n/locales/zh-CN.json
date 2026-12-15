@@ -1544,6 +1544,7 @@
     "gpu_report_engine_needs_accelerator": "需要此电脑没有的 GPU（{{needs}}）",
     "models_dir_desc": "下载的模型存放在这里。如果此磁盘空间不足，请选择剩余空间更多的磁盘。",
     "compute_device": "处理设备",
+    "compute_active_pytorch": "当前设备（PyTorch）",
     "compute_device_title": "处理设备",
     "gpu_report_title": "GPU 加速",
     "language_desc": "选择界面显示语言。",
@@ -2166,9 +2167,9 @@
     "model_related_sources": "相关来源：",
     "self_check_attention_one": "{{count}} 项检查未通过，请查看上方提示。",
     "self_check_attention_other": "{{count}} 项检查未通过，请查看上方提示。",
-    "compute_device": "处理设备",
+    "compute_device": "处理设备（PyTorch）",
     "copy_diagnostics": "复制诊断信息",
-    "gpu_active": "GPU 已启用",
+    "gpu_active": "GPU 已启用（PyTorch）",
     "translator": "翻译引擎"
   },
   "privacy": {

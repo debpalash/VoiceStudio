@@ -201,7 +201,7 @@ it('distinguishes the PyTorch device from loaded models and localizes the aligne
       <PerformanceSettings />
     </QueryClientProvider>,
   );
-  expect(await screen.findByText('batch.active (PyTorch)')).toBeInTheDocument();
+  expect(await screen.findByText('settings.compute_active_pytorch')).toBeInTheDocument();
   expect(await screen.findByText('header.word_aligner')).toBeInTheDocument();
   expect(screen.queryByText('Word aligner (wav2vec2)')).not.toBeInTheDocument();
   expect(screen.getByText('NLLB-200 Translation')).toBeInTheDocument();

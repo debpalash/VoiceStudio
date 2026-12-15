@@ -336,7 +336,7 @@ export function DiagnosticsSettings() {
               title={
                 <span className="inline-flex items-center gap-2">
                   <CpuIcon className="size-4 text-muted-foreground" aria-hidden="true" />
-                  {t('about.compute_device')} (PyTorch)
+                  {t('about.compute_device')}
                 </span>
               }
               description={cpu || undefined}
@@ -351,7 +351,7 @@ export function DiagnosticsSettings() {
                 title={
                   <span className="inline-flex items-center gap-2">
                     <MonitorUpIcon className="size-4 text-muted-foreground" aria-hidden="true" />
-                    {t('about.gpu_active')} (PyTorch)
+                    {t('about.gpu_active')}
                   </span>
                 }
                 description={gpu}
