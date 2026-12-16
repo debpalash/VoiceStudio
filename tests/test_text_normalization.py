@@ -130,6 +130,8 @@ _CHANGE_CASES = [
     ("Portuguese", "custa R$ 1\u00a0250,00", "custa mil, duzentos e cinquenta reais"),
     ("Portuguese", "custa R$ 1", "custa um real"),
     ("Portuguese", "R$ 5 2024", "cinco reais dois mil e vinte e quatro"),
+    ("Portuguese", "R$ 5 250ml", "cinco reais 250ml"),
+    ("Portuguese", "R$ 5,00 100 unidades", "cinco reais cem unidades"),
     ("Portuguese", "custa R$ 1,00", "custa um real"),
     ("Portuguese", "apenas R$ 0,50", "apenas cinquenta centavos"),
     ("Portuguese", "apenas R$ 0,01", "apenas um centavo"),
