@@ -266,6 +266,25 @@ def test_normalizes(language, raw, expected):
 
 
 @pytest.mark.parametrize(
+    "raw,expected",
+    [
+        # Non-asterisk outputs match upstream main.
+        ("R$ 5 250ml", "cinco reais 250ml"),
+        ("R$ 5,00 100 unidades", "cinco reais cem unidades"),
+        ("R$ 5 250/ano", "cinco reais 250/ano"),
+        ("R$ 5 2024", "cinco reais dois mil e vinte e quatro"),
+        ("R$ 1 250", "mil, duzentos e cinquenta reais"),
+        # A complete grouped amount glued to an asterisk stays untouched.
+        ("R$ 1 250*3", "R$ 1 250*3"),
+    ],
+)
+def test_brl_currency_boundary_cases_are_idempotent(raw, expected):
+    first = normalize_text(raw, "Portuguese")
+    second = normalize_text(first, "Portuguese")
+    assert (first, second) == (expected, expected)
+
+
+@pytest.mark.parametrize(
     "language,raw",
     [("English", "a $5 million-year-old fossil"), ("Portuguese", "um R$ 5 milhões-recorde")],
 )
