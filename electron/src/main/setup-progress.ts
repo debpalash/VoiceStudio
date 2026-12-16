@@ -111,11 +111,15 @@ export class SetupProgressTracker {
 
   /**
    * Bytes uv has streamed into its cache for downloads that have not finished.
-   * Any growth is progress; a drop is a finished wheel moving into the cache.
+   * Growth keeps a silent download from looking stalled. Piped uv prints no
+   * received/total line, so those bytes are also the running total until
+   * "Downloaded" (#4836). A drop is a finished wheel leaving the temp area.
    */
   observeInFlight(bytes: number, now = Date.now()): void {
     if (bytes > this.inFlightBytes) this.advancedAt = now;
+    if (bytes === this.inFlightBytes) return;
     this.inFlightBytes = bytes;
+    if (this.planned.size > 0) this.recompute(now);
   }
 
   ingest(rawLine: string, now = Date.now()): SetupProgress | null {
@@ -208,7 +212,7 @@ export class SetupProgressTracker {
   private recompute(now: number): SetupProgress {
     this.progress.completedDownloads = this.completed.size;
     const totalBytes = [...this.planned.values()].reduce((sum, value) => sum + value, 0);
-    const downloadedBytes = [...this.received.values()].reduce((sum, value) => sum + value, 0);
+    const downloadedBytes = this.visibleDownloadedBytes(totalBytes);
     if (totalBytes > 0) {
       this.progress.totalBytes = totalBytes;
       this.progress.downloadedBytes = downloadedBytes;
@@ -216,6 +220,20 @@ export class SetupProgressTracker {
       this.updateRate(now, downloadedBytes, totalBytes);
     }
     return this.snapshot(now);
+  }
+
+  /**
+   * Piped uv counts a wheel only when it finishes. Until then its bytes sit
+   * in the cache temp dirs. A received/total line is that same transfer, so
+   * the larger view wins instead of adding the two together. Finished wheels
+   * have already left the temp dirs, so their parsed bytes stay in the sum.
+   */
+  private visibleDownloadedBytes(totalBytes: number): number {
+    const parsed = [...this.received.values()].reduce((sum, value) => sum + value, 0);
+    if (this.inFlightBytes <= 0 || totalBytes <= 0) return parsed;
+    let completed = 0;
+    for (const name of this.completed) completed += this.received.get(name) ?? 0;
+    return Math.min(totalBytes, Math.max(parsed, completed + this.inFlightBytes));
   }
 
   /**
@@ -277,7 +295,9 @@ export class SetupProgressTracker {
     const previous = this.samples.at(-1);
     if (!previous || bytes !== previous.bytes) {
       this.samples.push({ at: now, bytes });
-      this.progress.transferUpdatedAt = now;
+      // A temp dir shrinking is a finished wheel moving into the cache, not
+      // new data. Refreshing the live window here would keep a stale rate.
+      if (!previous || bytes > previous.bytes) this.progress.transferUpdatedAt = now;
     }
     while (this.samples.length > 2 && now - this.samples[0].at > 15_000) this.samples.shift();
     const first = this.samples[0];
