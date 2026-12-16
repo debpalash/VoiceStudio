@@ -55,7 +55,7 @@ Manual install on a machine where the one-click path does not fit: create a
 Python 3.11 venv with a matching torch build and, alongside transformers,
 a torchcodec build compatible with that torch (torchcodec decodes M4A/AAC;
 without it those uploads fail), for example
-`uv pip install "transformers[torch,audio]>=5.27" torchcodec`. The venv must
+`uv pip install --python <directory>/.venv/bin/python "transformers[torch,audio]>=5.27.0,<6" torchcodec` (Windows: `--python <directory>/.venv/Scripts/python.exe`), so uv targets the engine venv instead of a checkout venv it happens to run from. The venv must
 be named `.venv` inside the directory you point
 `OMNIVOICE_COHERE_TRANSCRIBE_DIR` at (the engine resolves its interpreter at
 `<directory>/.venv/bin/python` on Unix-like systems and

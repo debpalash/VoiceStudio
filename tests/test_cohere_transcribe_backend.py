@@ -364,9 +364,9 @@ def test_processor_aggregation_shapes_the_whisper_segment(monkeypatch, tmp_path)
 
 
 def test_unaligned_words_stay_in_the_transcript(monkeypatch, tmp_path):
-    """The aligner leaves the words it could not time out of chunks ({"text",
-    "index"}), so without gluing them the transcript loses them: their text
-    is appended untimed to the last segment, per the language's join rule."""
+    """The aligner leaves the words it cannot time out of chunks ({"text",
+    "index"}): they are interleaved back at their index so the transcript
+    keeps speaking order, untimed and per the language's join rule."""
     sidecar, _ = _stub_decode_sidecar(monkeypatch, {
         "text": "hello world. ancora forse",
         "chunks": [
@@ -381,10 +381,51 @@ def test_unaligned_words_stay_in_the_transcript(monkeypatch, tmp_path):
     first, second = result["segments"]
     assert first["text"] == "hello world."
     assert second["text"] == "ancora forse"
-    # No timing is invented for the glued word.
+    # The interleaved word rides in the text; the timing list keeps only
+    # the words with real bounds (untimed entries are fatal for consumers).
     assert [w["text"] for w in second["words"]] == ["ancora"]
 
-    # zh glues without a space, like the segment text it appends to.
+    # A middle word keeps its speaking position instead of moving to the end.
+    sidecar, _ = _stub_decode_sidecar(monkeypatch, {
+        "text": "we really need help",
+        "chunks": [
+            {"text": "we", "timestamp": (0.0, 0.2)},
+            {"text": "need", "timestamp": (0.5, 0.7)},
+            {"text": "help", "timestamp": (0.9, 1.2)},
+        ],
+        "unaligned_words": [{"text": "really", "index": 1}],
+        "alignment_error": None,
+    })
+    result = sidecar._transcribe(str(tmp_path / "clip.wav"), True, "it")
+    (segment,) = result["segments"]
+    assert segment["text"] == "we really need help"
+    assert [w["text"] for w in segment["words"]] == ["we", "need", "help"]
+
+    # A sentence terminal before an untimed word still splits: the terminal
+    # flag outlives the interleaved word instead of being masked by it.
+    sidecar, _ = _stub_decode_sidecar(monkeypatch, {
+        "text": "hello world. pero ancora",
+        "chunks": [
+            {"text": "hello", "timestamp": (0.0, 0.3)},
+            {"text": "world.", "timestamp": (0.4, 0.8)},
+            {"text": "ancora", "timestamp": (1.1, 1.5)},
+        ],
+        "unaligned_words": [{"text": "pero", "index": 2}],
+        "alignment_error": None,
+    })
+    result = sidecar._transcribe(str(tmp_path / "clip.wav"), True, "it")
+    first, second = result["segments"]
+    assert first["text"] == "hello world."
+    assert second["text"] == "pero ancora"
+
+    # An index beyond every chunk slot degrades to the end instead of
+    # failing the frame (defensive against a future 5.x indexing change).
+    merged = sidecar._merge_unaligned(
+        [{"text": "a", "start": 0.0, "end": 0.2}], [{"text": "x", "index": 9}]
+    )
+    assert merged == [{"text": "a", "start": 0.0, "end": 0.2}, {"text": "x"}]
+
+    # zh glues without a space, like the segment text it sits in.
     sidecar, _ = _stub_decode_sidecar(monkeypatch, {
         "text": "今天天气很好。我们",
         "chunks": [
@@ -396,8 +437,13 @@ def test_unaligned_words_stay_in_the_transcript(monkeypatch, tmp_path):
         "alignment_error": None,
     })
     result = sidecar._transcribe(str(tmp_path / "clip.wav"), True, "zh")
+    # The CJK terminal 。 splits; the trailing unaligned word folds into the
+    # bounded sentence segment so every segment keeps the timing contract.
     (segment,) = result["segments"]
     assert segment["text"] == "今天天气很好。我们"
+    assert [w["text"] for w in segment["words"]] == ["今天", "天气", "很好。"]
+    assert segment["start"] == 0.0 and segment["end"] == 0.9
+    assert _ab().has_recognition_timestamps(result) is True
 
 
 def test_split_words_into_segments_pure_cases():

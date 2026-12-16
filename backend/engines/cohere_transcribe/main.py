@@ -102,34 +102,109 @@ def _word_joiner(language):
     return "" if language in ("zh", "ja") else " "
 
 
+def _merge_unaligned(chunks, unaligned):
+    """Interleave unaligned words back at their original position.
+
+    ``unaligned_words[*]["index"]`` is the position among chunks and
+    unaligned words together (the processor docstring), so walking the
+    combined order keeps the transcript in speaking order instead of
+    gluing untimed words onto the end. The pinned processor emits
+    unaligned words as a trailing suffix, so middle positions are
+    contract-defensive; an index that is missing, None, out of range or
+    colliding with another (a future 5.x indexing change the >=5.27,<6
+    pin permits) rides at the end rather than failing the frame, in
+    emission order. Untimed words carry text only.
+    """
+    def _effective_index(word):
+        idx = word.get("index")
+        # Anything that is not a non-negative int rides at the tail.
+        if not isinstance(idx, int) or isinstance(idx, bool) or idx < 0:
+            return float("inf")
+        return idx
+
+    pending = sorted(
+        enumerate(unaligned or []),
+        key=lambda entry: (_effective_index(entry[1]), entry[0]),
+    )
+    merged = []
+    chunk_i = 0
+    position = 0
+    while chunk_i < len(chunks) or pending:
+        due = _effective_index(pending[0][1]) if pending else None
+        if (due is not None and due <= position) or chunk_i >= len(chunks):
+            # A due index interleaves here (a collided one at position+1,
+            # displacing later chunks by one slot); only indices beyond the
+            # combined length arrive once the chunks are exhausted.
+            merged.append({"text": pending.pop(0)[1]["text"]})
+        else:
+            merged.append(chunks[chunk_i])
+            chunk_i += 1
+        position += 1
+    return merged
+
+
 def _split_words_into_segments(words, language=None):
-    """Split one flat aligned word list into sentence-sized segments.
+    """Split one flat word list into sentence-sized segments.
 
     Dub QC matches cues against segments, so the joined per-audio text as a
-    single spanning segment scores every cue at full drift.
+    single spanning segment scores every cue at full drift. Words without
+    timestamps (unaligned) join the group they sit in and never trigger a
+    gap split (their text can still end a sentence); a group left with no
+    timed words folds into the adjacent bounded group, so an untimed-only
+    tail merges into the cue that precedes it and every emitted segment
+    keeps Whisper-contract bounds. Untimed words stay in the segment text
+    but are dropped from the per-word timing list: consumers of that list
+    treat a missing bound as fatal for the whole cue. An all-untimed word
+    list (no timed word anywhere) still emits one unbounded segment;
+    _transcribe never produces one, because a non-empty chunks list always
+    contributes timed words.
     """
     groups = []
     current = []
+    last_timed_end = None
+    pending_terminal = False
     for word in words:
+        timed = "start" in word
         if current and (
-            word["start"] - current[-1]["end"] > _GAP_SPLIT_SECONDS
-            or current[-1]["text"].rstrip().endswith(tuple(_SENTENCE_TERMINALS))
+            pending_terminal
+            or (timed and last_timed_end is not None
+                and word["start"] - last_timed_end > _GAP_SPLIT_SECONDS)
         ):
             groups.append(current)
             current = []
+            pending_terminal = False
         current.append(word)
+        pending_terminal = word["text"].rstrip().endswith(tuple(_SENTENCE_TERMINALS))
+        if timed:
+            last_timed_end = word["end"]
     if current:
         groups.append(current)
+    # Every emitted segment must carry bounds (the Whisper contract): a
+    # group with no timed words (a trailing or stranded unaligned tail)
+    # folds into the adjacent timed group instead of shipping unbounded
+    # and flipping the whole transcript to text-only timing in
+    # has_recognition_timestamps.
+    folded = []
+    for group in groups:
+        if any("start" in w for w in group) or not folded:
+            folded.append(group)
+        else:
+            folded[-1].extend(group)
+    if len(folded) > 1 and not any("start" in w for w in folded[0]):
+        # A leading untimed-only group (defensive path) folds forward.
+        head = folded.pop(0)
+        folded[0][:0] = head
     joiner = _word_joiner(language)
-    return [
-        {
-            "text": joiner.join(w["text"] for w in group),
-            "start": group[0]["start"],
-            "end": group[-1]["end"],
-            "words": list(group),
-        }
-        for group in groups
-    ]
+    segments = []
+    for group in folded:
+        segment = {"text": joiner.join(w["text"] for w in group)}
+        timed = [w for w in group if "start" in w]
+        if timed:
+            segment["start"] = timed[0]["start"]
+            segment["end"] = timed[-1]["end"]
+        segment["words"] = timed
+        segments.append(segment)
+    return segments
 
 
 def _load():
@@ -162,7 +237,7 @@ def _load():
 def _transcribe(audio_path, word_timestamps, language, decode_options=None):
     """Decode one frame. ``language=None`` lets the model detect it; the API
     does not surface the detected code, so the reply names only what was asked.
-    Every segment carries start/end bounds: the alignment path always runs so
+    Every aligned segment carries start/end bounds: the alignment path always runs so
     SRT/VTT export and Dub QC keep their timing; per-word "words" lists are
     included only when the caller asked for word timestamps.
     """
@@ -203,16 +278,11 @@ def _transcribe(audio_path, word_timestamps, language, decode_options=None):
             ]
             error = row.get("alignment_error")
             if words:
-                audio_segments = _split_words_into_segments(words, language)
-                # unaligned_words are the words the aligner could not time
-                # ({"text", "index"}): they are omitted from chunks, so glue
-                # their text untimed onto the last segment to keep the
-                # transcript complete.
-                if row.get("unaligned_words"):
-                    joiner = _word_joiner(language)
-                    audio_segments[-1]["text"] += joiner + joiner.join(
-                        word["text"] for word in row["unaligned_words"]
-                    )
+                # unaligned_words are the words the aligner could not time:
+                # interleaved back at their index so the transcript keeps
+                # speaking order (see _merge_unaligned).
+                merged = _merge_unaligned(words, row.get("unaligned_words"))
+                audio_segments = _split_words_into_segments(merged, language)
                 if error:
                     for segment in audio_segments:
                         segment["alignment_error"] = error
