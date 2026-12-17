@@ -56,12 +56,11 @@ def test_device_and_local_files(monkeypatch, tmp_path, host, expected, dtype):
             (tmp_path / filename).touch()
         return str(tmp_path)
 
+    monkeypatch.setattr("core.device_caps.mlx_supported", lambda: (False, "unsupported"))
     monkeypatch.setattr(huggingface_hub, "snapshot_download", snapshot)
     monkeypatch.setattr(model_manager, "get_best_device", lambda: host)
     monkeypatch.setattr(tts_backend.torch.cuda, "is_bf16_supported", lambda: True)
-    monkeypatch.setattr(
-        caramel2, "CaramelEngine", lambda root, device, dtype_name: (device, dtype_name)
-    )
+    monkeypatch.setattr(caramel2, "CaramelEngine", lambda root, device, dtype_name: (device, dtype_name))
     engine = tts_backend.Caramel2Backend()
     engine._ensure_loaded()
     assert engine._model == (expected, dtype)
@@ -80,3 +79,87 @@ def test_bundled_caramel_terms_match_pinned_documents():
         data = (backend / "services/caramel2" / doc["id"].upper()).read_bytes()
         assert data.decode() == doc["text"]
         assert hashlib.sha256(data).hexdigest() == doc["sha256"]
+
+
+@pytest.mark.parametrize("device,available", [("mps", True), ("mps", False), ("cpu", True)])
+def test_caramel_metal_selection(monkeypatch, tmp_path, device, available):
+    import sys
+    from types import SimpleNamespace
+    from services import caramel2, model_manager, tts_backend
+
+    def snapshot(repo, files):
+        for name in files:
+            (tmp_path / name).touch()
+        return tmp_path
+
+    def load_mlx(root):
+        assert root == tmp_path
+        if device == "cpu":
+            pytest.fail("CPU override must bypass MLX")
+        return "metal"
+
+    monkeypatch.setattr(tts_backend, "_installed_tts_snapshot", snapshot)
+    monkeypatch.setattr(model_manager, "get_best_device", lambda: device)
+    monkeypatch.setattr("core.device_caps.mlx_supported", lambda: (True, ""))
+    monkeypatch.setitem(
+        sys.modules,
+        "services.caramel2.mlx_engine",
+        SimpleNamespace(CaramelEngine=load_mlx) if available else None,
+    )
+    monkeypatch.setattr(caramel2, "CaramelEngine", lambda root, device, dtype_name: device)
+    engine = tts_backend.Caramel2Backend()
+    engine._ensure_loaded()
+    assert engine._model == ("metal" if device == "mps" and available else device)
+
+
+def test_caramel_serializes_first_generation(monkeypatch, tmp_path):
+    import threading
+    from concurrent.futures import ThreadPoolExecutor
+    from services import caramel2, model_manager, tts_backend
+
+    engine = tts_backend.Caramel2Backend()
+    started = threading.Barrier(2)
+    loaded = []
+
+    def snapshot(repo, files):
+        for name in files:
+            (tmp_path / name).touch()
+        return tmp_path
+
+    class Model:
+        def __init__(self, *args, **kwargs):
+            loaded.append(self)
+            # Allow a competing loader to enter if the lock is missing.
+            threading.Event().wait(0.1)
+
+        def generate(self, *args):
+            return np.ones(100, dtype=np.float32)
+
+    def generate():
+        started.wait(timeout=5)
+        engine.generate("Hello.")
+
+    monkeypatch.setattr(tts_backend, "_installed_tts_snapshot", snapshot)
+    monkeypatch.setattr(model_manager, "get_best_device", lambda: "cpu")
+    monkeypatch.setattr(caramel2, "CaramelEngine", Model)
+    with ThreadPoolExecutor(2) as pool:
+        jobs = [pool.submit(generate) for _ in range(2)]
+        for job in jobs:
+            job.result()
+    assert loaded == [engine._model]
+
+
+def test_caramel_speed(monkeypatch):
+    from services import ffmpeg_utils, tts_backend
+
+    if not ffmpeg_utils.find_ffmpeg():
+        pytest.skip("ffmpeg unavailable")
+    engine = tts_backend.Caramel2Backend()
+
+    class Model:
+        def generate(self, *args):
+            return np.sin(np.arange(48000) * 0.1).astype(np.float32)
+
+    monkeypatch.setattr(engine, "_model", Model())
+    wav = engine.generate("Hello.", speed=2.0)
+    assert 22000 < wav.shape[1] < 26000

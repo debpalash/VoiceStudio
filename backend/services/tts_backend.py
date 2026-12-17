@@ -210,6 +210,50 @@ class TTSInputError(ValueError):
     surface as opaque 500s like "need at least one array to concatenate")."""
 
 
+def _speech_rate(value) -> float:
+    import math
+
+    if value is None:
+        return 1.0
+    try:
+        rate = float(value)
+    except (TypeError, ValueError):
+        raise TTSInputError(f"speed must be a number, got {value!r}.") from None
+    if not math.isfinite(rate) or rate <= 0:
+        raise TTSInputError(f"speed must be a positive number, got {value!r}.")
+    return rate
+
+
+def _apply_speed(audio: "torch.Tensor", sample_rate: int, rate: float) -> "torch.Tensor":
+    """Stretch a (1, n) take by ``rate`` (>1 faster) with ffmpeg ``atempo``."""
+    if rate == 1.0:
+        return audio
+
+    import subprocess
+
+    import numpy as np
+    import torch
+
+    from services.ffmpeg_utils import _atempo_chain, find_ffmpeg, local_inputs_only
+
+    ffmpeg = find_ffmpeg()
+    if not ffmpeg:
+        raise RuntimeError("Speech speed control needs ffmpeg, which could not be found.")
+    pcm = audio.detach().cpu().to(torch.float32).numpy().reshape(-1).astype(np.float32, copy=False)
+    proc = subprocess.run(
+        local_inputs_only(
+            [ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin", "-f", "f32le", "-ar", str(sample_rate),
+             "-ac", "1", "-i", "pipe:0", "-af", _atempo_chain(rate), "-f", "f32le", "-ar", str(sample_rate),
+             "-ac", "1", "pipe:1"],
+            tool="ffmpeg",
+        ),
+        input=pcm.tobytes(), capture_output=True, timeout=120,
+    )
+    if proc.returncode != 0 or not proc.stdout:
+        raise RuntimeError("Speech speed adjustment failed: " + proc.stderr.decode(errors="replace")[:200])
+    return torch.from_numpy(np.frombuffer(proc.stdout, dtype=np.float32).copy()).reshape(1, -1)
+
+
 def declared_language_code(code: Optional[str], declared) -> Optional[str]:
     """The declared code an engine speaks a normalized request ``code`` as.
 
@@ -2643,7 +2687,7 @@ class MossTTSNanoBackend(TTSBackend):
 
 
 class Caramel2Backend(TTSBackend):
-    """Cloudy's two English presets, with local PyTorch inference."""
+    """Cloudy's two English presets, with local MLX or PyTorch inference."""
 
     id = "caramel-2"
     display_name = "Caramel-2"
@@ -2660,6 +2704,7 @@ class Caramel2Backend(TTSBackend):
 
     def __init__(self):
         self._model = None
+        self._generation_lock = threading.Lock()
 
     @classmethod
     def is_available(cls) -> tuple[bool, str]:
@@ -2693,6 +2738,17 @@ class Caramel2Backend(TTSBackend):
         from services.model_manager import get_best_device
 
         device = str(get_best_device())
+        if device == "mps":
+            from core.device_caps import mlx_supported
+
+            if mlx_supported()[0]:
+                try:
+                    from services.caramel2.mlx_engine import CaramelEngine as MLXEngine
+                except (ImportError, OSError) as exc:
+                    logger.warning("Caramel-2 MLX unavailable, using PyTorch MPS: %s", exc)
+                else:
+                    self._model = MLXEngine(root)
+                    return
         if device not in ("cuda", "mps"):
             device = "cpu"
         dtype = "bf16" if device == "cuda" and torch.cuda.is_bf16_supported() else "fp32"
@@ -2704,7 +2760,7 @@ class Caramel2Backend(TTSBackend):
         self._check_language(kw.get("language"))
         if not any(c.isalnum() for c in text):
             raise TTSInputError("Caramel-2 requires at least one word.")
-        self._ensure_loaded()
+        rate = _speech_rate(kw.get("speed"))
         voice = kw.get("voice")
         if voice not in self.PRESET_VOICES:
             voice = self.DEFAULT_VOICE
@@ -2712,8 +2768,11 @@ class Caramel2Backend(TTSBackend):
         if seed is None:
             seed = 697
         chunks = textwrap.wrap(text, width=240, break_on_hyphens=False)
-        audio = [torch.from_numpy(self._model.generate(chunk, voice, seed)) for chunk in chunks]
-        return torch.cat(audio).float().view(1, -1)
+        # Share one model and its compiled MLX steps across GPU pool workers.
+        with self._generation_lock:
+            self._ensure_loaded()
+            audio = [torch.from_numpy(self._model.generate(chunk, voice, seed)) for chunk in chunks]
+        return _apply_speed(torch.cat(audio).float().view(1, -1), self.sample_rate, rate)
 
 
 # ── KittenTTS (lightweight English "Turbo" tier) ────────────────────────────
