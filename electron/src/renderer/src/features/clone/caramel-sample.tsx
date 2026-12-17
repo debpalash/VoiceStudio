@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
+import { createObjectUrl, revokeObjectUrl } from '@/lib/audio/object-url';
 import { useCloneSetting } from '@/lib/store/clone-settings';
 import { CARAMEL_SCRIPT, loadCaramelSample } from '@/lib/store/caramel-sample';
 import { CloneDemoAction } from './clone-demo';
@@ -21,20 +22,20 @@ function BundledPreview({ src }: { src: string }) {
   useEffect(() => {
     if (location.protocol !== 'app:') return;
     const controller = new AbortController();
-    let objectUrl: string | undefined;
+    let objectUrl: string | null = null;
     void fetch(src, { signal: controller.signal })
       .then((response) => response.blob())
       .then((blob) => {
         if (controller.signal.aborted) return;
-        objectUrl = URL.createObjectURL(blob);
-        setUrl(objectUrl);
+        objectUrl = createObjectUrl(blob);
+        setUrl(objectUrl ?? src);
       })
       .catch(() => {
         if (!controller.signal.aborted) setUrl(src);
       });
     return () => {
       controller.abort();
-      if (objectUrl) URL.revokeObjectURL(objectUrl);
+      revokeObjectUrl(objectUrl);
     };
   }, [src]);
   return url ? <CloneDemoAction compact src={url} /> : null;
