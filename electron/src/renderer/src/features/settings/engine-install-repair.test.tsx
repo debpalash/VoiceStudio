@@ -46,3 +46,24 @@ it('refreshes engine inventory when a staged repair succeeds', async () => {
   });
   await waitFor(() => expect(invalidate).toHaveBeenCalled());
 });
+
+it('displays byte progress during a model download', async () => {
+  mock.api.mockResolvedValue({
+    installed: false,
+    job: {
+      state: 'running',
+      steps: [],
+      weights_progress: { filename: 'download', downloaded: 2000000000, total: 8000000000 },
+    },
+  });
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <EngineInstall id="test" name="ACE Music" />
+    </QueryClientProvider>,
+  );
+  expect(await screen.findByRole('progressbar', { name: 'ACE Music' })).toHaveProperty(
+    'position',
+    0.25,
+  );
+  expect(screen.getByText('25%')).toBeTruthy();
+});

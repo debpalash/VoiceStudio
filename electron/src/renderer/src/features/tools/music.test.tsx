@@ -66,3 +66,19 @@ it('submits lyrics, score and seed zero and previews the result', async () => {
   });
   expect((await screen.findByTestId('song')).getAttribute('src')).toBe('/audio/track.wav');
 });
+
+it('auditions prompt presets without losing edits or starting a render', async () => {
+  show(true);
+  await screen.findByText('ace-music-flash');
+  const prompt = screen.getByDisplayValue(/Instrumental/);
+  fireEvent.change(prompt, { target: { value: 'My track' } });
+  fireEvent.click(screen.getByRole('button', { name: /Synthwave/ }));
+  expect(prompt).toHaveProperty('value', expect.stringContaining('synthwave'));
+  fireEvent.click(screen.getByRole('button', { name: /Synthwave/ }));
+  expect(prompt).toHaveProperty('value', 'My track');
+  fireEvent.click(screen.getByText('[Verse]'));
+  expect(screen.getByLabelText(/Lyrics/)).toHaveProperty('value', '[Verse]\n');
+  fireEvent.click(screen.getByText('1:00'));
+  expect(screen.getByRole('slider')).toHaveProperty('value', '60');
+  expect(api).toHaveBeenCalledTimes(1);
+});

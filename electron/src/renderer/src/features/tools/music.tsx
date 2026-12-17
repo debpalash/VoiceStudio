@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { MusicIcon } from 'lucide-react';
+import { MusicPresets, presets } from './music-presets';
+import { AudioLinesIcon, Disc3Icon, MusicIcon, Clock3Icon, LoaderCircleIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PipelineFailure } from '@/components/pipeline-failure';
@@ -14,8 +15,6 @@ import { acquireSynthesis } from '@/lib/synthesis-lock';
 import { beginAppActivity } from '@/lib/app-activity';
 
 const engine = 'ace-music-flash';
-const example =
-  'Instrumental, warm electric piano, upright bass and brushed drums. A relaxed jazz trio at 86 BPM. Start with a four-bar piano motif and end on a soft chord.';
 type Status = { installed: boolean; bytes: number; runtime: string; terms: string };
 type Take = { id: string; audio_url: string; seed: number; duration_s: number };
 
@@ -28,7 +27,24 @@ export function Music() {
     refetchInterval: (q) => (q.state.data?.installed ? false : 5000),
   });
   const info = status.data;
-  const [prompt, setPrompt] = useState(example);
+  const [prompt, setPrompt] = useState(presets[0].prompt);
+  const custom = useRef('');
+  const editor = useRef<HTMLTextAreaElement>(null);
+
+  function choose(text: string) {
+    if (!presets.some((p) => p.prompt === prompt)) custom.current = prompt;
+    setPrompt(prompt === text && custom.current ? custom.current : text);
+  }
+
+  function insertSection(tag: string) {
+    const input = editor.current;
+    if (!input) return;
+    const start = input.selectionStart;
+    const line = start && lyrics[start - 1] !== '\n' ? '\n' : '';
+    input.setRangeText(line + tag + '\n', start, input.selectionEnd, 'end');
+    setLyrics(input.value);
+    input.focus();
+  }
   const [lyrics, setLyrics] = useState('');
   const [duration, setDuration] = useState(30);
   const [seed, setSeed] = useState('');
@@ -70,25 +86,28 @@ export function Music() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-5">
+    <div className="@container mx-auto w-full max-w-4xl space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold">
-            <a
-              className="underline underline-offset-4"
-              href="https://acemusic.ai"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              ACE Music
-            </a>{' '}
-            v1 Flash
-          </h2>
-          {info && (
-            <p className="mt-1 text-sm text-muted-foreground">
-              {info.runtime} · 48 kHz · WAV · {(info.bytes / 1e9).toFixed(1)} GB
-            </p>
-          )}
+        <div className="flex items-center gap-3">
+          <Disc3Icon className="size-10 text-primary" />
+          <div>
+            <h2 className="text-xl font-semibold tracking-tight">
+              <a
+                className="hover:underline underline-offset-4"
+                href="https://acemusic.ai"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                ACE Music
+              </a>{' '}
+              <span className="font-normal text-muted-foreground">v1 Flash</span>
+            </h2>
+            {info && (
+              <p className="mt-0.5 text-xs text-muted-foreground">
+                {info.runtime} · 48 kHz · WAV · {(info.bytes / 1e9).toFixed(1)} GB
+              </p>
+            )}
+          </div>
         </div>
         {info && !busy && (
           <EngineInstall
@@ -109,48 +128,82 @@ export function Music() {
           }
         />
       )}
-      {info && (
-        <details className="text-sm">
-          <summary className="w-fit cursor-pointer">{t('about.model_terms')}</summary>
-          <div
-            className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap rounded-lg border p-3"
-            lang="en"
-            dir="ltr"
-          >
-            {info.terms}
-          </div>
-        </details>
-      )}
       <form onSubmit={submit} className="space-y-5">
         <fieldset disabled={busy} className="min-w-0 space-y-4 text-sm">
-          <label className="block space-y-2">
-            <span className="flex justify-between gap-2">
-              {t('music.prompt')}
-              <span className={length > 4096 ? 'text-destructive' : 'text-muted-foreground'}>
-                {length} / 4096
+          <div className="space-y-2.5">
+            <h3 className="font-medium">{t('batch.presets')}</h3>
+            <MusicPresets prompt={prompt} choose={choose} />
+          </div>
+          <div className="overflow-hidden rounded-2xl border bg-card shadow-sm">
+            <label className="block space-y-2 p-4">
+              <span className="flex items-center justify-between gap-2 text-xs tabular-nums">
+                <span className="flex items-center gap-2 text-sm font-medium">
+                  <AudioLinesIcon className="size-4 text-primary" />
+                  {t('music.prompt')}
+                </span>
+                <span className={length > 4096 ? 'text-destructive' : 'text-muted-foreground'}>
+                  {length} / 4096
+                </span>
               </span>
-            </span>
-            <textarea
-              required
-              dir="auto"
-              className="min-h-24 w-full resize-y rounded-lg border border-input bg-transparent p-3 leading-6"
-              value={prompt}
-              onChange={(e) => setPrompt(e.target.value)}
-            />
-          </label>
-          <label className="block space-y-2">
-            <span>{t('music.lyrics')}</span>
-            <textarea
-              dir="auto"
-              className="min-h-32 w-full resize-y rounded-lg border border-input bg-transparent p-3 leading-6"
-              value={lyrics}
-              onChange={(e) => setLyrics(e.target.value)}
-            />
-          </label>
-          <div className="flex flex-wrap items-end gap-5">
-            <label className="flex-1 space-y-2">
-              <span>{t('sfx.duration', { seconds: duration })}</span>
+              <textarea
+                required
+                dir="auto"
+                className="block min-h-18 w-full resize-y rounded bg-transparent leading-6 focus-visible:outline-primary"
+                value={prompt}
+                onChange={(e) => setPrompt(e.target.value)}
+              />
+            </label>
+            <div className="space-y-2 border-t p-4">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <label htmlFor="ace-lyrics" className="me-auto flex items-center gap-2 font-medium">
+                  <MusicIcon className="size-4 text-primary" />
+                  {t('music.lyrics')}
+                </label>
+                {['[Verse]', '[Chorus]', '[Bridge]', '[Outro]'].map((tag) => (
+                  <button
+                    key={tag}
+                    type="button"
+                    onClick={() => insertSection(tag)}
+                    className="rounded-md bg-muted px-2 py-1 text-xs text-muted-foreground hover:bg-primary/15 hover:text-foreground"
+                  >
+                    {tag}
+                  </button>
+                ))}
+              </div>
+              <textarea
+                id="ace-lyrics"
+                ref={editor}
+                dir="auto"
+                className="block min-h-20 w-full resize-y rounded bg-transparent leading-6 focus-visible:outline-primary"
+                value={lyrics}
+                onChange={(e) => setLyrics(e.target.value)}
+              />
+            </div>
+          </div>
+          <div className="flex flex-wrap items-center gap-5 rounded-2xl border bg-card p-4">
+            <div className="flex-1 basis-64 space-y-3">
+              <div className="flex flex-wrap items-center gap-1">
+                <label
+                  htmlFor="ace-duration"
+                  className="me-auto flex items-center gap-2 font-medium tabular-nums"
+                >
+                  <Clock3Icon className="size-4 text-primary" />
+                  {t('sfx.duration', { seconds: duration })}
+                </label>
+                {[15, 30, 60, 120].map((n) => (
+                  <button
+                    type="button"
+                    key={n}
+                    aria-pressed={duration === n}
+                    className="rounded-md px-2 py-1 font-mono text-xs text-muted-foreground hover:bg-muted aria-pressed:bg-primary/15 aria-pressed:text-foreground"
+                    onClick={() => setDuration(n)}
+                  >
+                    {Math.floor(n / 60)}:{String(n % 60).padStart(2, '0')}
+                  </button>
+                ))}
+              </div>
               <input
+                id="ace-duration"
                 className="block w-full accent-primary"
                 type="range"
                 min={1}
@@ -158,8 +211,8 @@ export function Music() {
                 value={duration}
                 onChange={(e) => setDuration(Number(e.target.value))}
               />
-            </label>
-            <label className="w-40 space-y-2">
+            </div>
+            <label className="w-36 space-y-2">
               <span>{t('clone.seed_label')}</span>
               <Input
                 type="number"
@@ -172,17 +225,23 @@ export function Music() {
             </label>
           </div>
           <label className="flex items-center gap-2">
-            <input type="checkbox" checked={score} onChange={(e) => setScore(e.target.checked)} />
+            <input
+              className="size-4 accent-primary"
+              type="checkbox"
+              checked={score}
+              onChange={(e) => setScore(e.target.checked)}
+            />
             {t('music.score')} (ABC)
           </label>
         </fieldset>
         {error && <PipelineFailure fallback={error} onDismiss={() => setError('')} />}
         <div className="flex gap-2">
           <Button
+            className="h-11 flex-1 rounded-xl"
             type="submit"
             disabled={!info?.installed || busy || !prompt.trim() || length > 4096}
           >
-            <MusicIcon />
+            {busy ? <LoaderCircleIcon className="animate-spin" /> : <MusicIcon />}
             {busy ? t('sfx.generating') : t('sfx.generate')}
           </Button>
           {busy && (
@@ -206,6 +265,18 @@ export function Music() {
           </div>
           <WaveformPlayer src={apiPath(take.audio_url)} source="music-result" height={56} />
         </section>
+      )}
+      {info && (
+        <details className="text-xs text-muted-foreground">
+          <summary className="w-fit cursor-pointer">{t('about.model_terms')}</summary>
+          <div
+            className="mt-2 max-h-60 overflow-auto whitespace-pre-wrap rounded-lg border p-3"
+            lang="en"
+            dir="ltr"
+          >
+            {info.terms}
+          </div>
+        </details>
       )}
     </div>
   );

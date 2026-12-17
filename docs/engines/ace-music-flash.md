@@ -8,9 +8,11 @@ The tool has no voice cloning, audio upload or cover controls.
 
 1. Open **Tools → ACE Music**. Read **Model terms**, then choose **Install**.
    Review the licence dialog. If prompted, choose Install again after accepting.
-2. Try the included jazz prompt or describe the style, instruments, tempo and mood.
+2. Choose Jazz, Synthwave, Ambient or Soul to load a prompt, then edit it.
+   Click the selected preset again to restore your previous custom prompt.
+   The tempo is a suggestion to the model.
    For an instrumental, include “instrumental” and leave the lyrics blank.
-   For vocals, describe the singer and add your own lines under tags such as
+   For vocals, describe the singer and add your own lines. Use the buttons to insert section tags such as
    `[Verse]` and `[Chorus]`. Both fields together allow 4,096 characters.
 3. Set a target duration from 1 to 600 seconds. Leave the seed blank for a
    new variation or reuse the seed displayed on a take. The ABC option asks

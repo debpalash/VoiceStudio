@@ -1369,6 +1369,24 @@ def _has_entries(path: Path) -> bool:
         return False
 
 
+def _manifest_download_bytes(root: Path, manifest: tuple[tuple[str, int], ...]) -> int:
+    """Estimate local progress when the Hub callback only reports the initial zero."""
+    total = 0
+    pending = set()
+    for name, size in manifest:
+        try:
+            total += min(size, (root / name).stat().st_size)
+        except OSError:
+            pending.add(Path(name).parent)
+    for folder in pending:
+        try:
+            for part in (root / ".cache/huggingface/download" / folder).glob("*.incomplete"):
+                total += part.stat().st_size
+        except OSError:
+            continue  # A file can be renamed during polling.
+    return total
+
+
 def get_status(engine_id: str) -> dict:
     """Install state + last/current job for one engine. Cheap (file probes)."""
     spec = get_spec(engine_id)
@@ -1379,6 +1397,14 @@ def get_status(engine_id: str) -> dict:
     installed = _healthy(spec, check_rocm=False)
     repair_available = installed and not _healthy(spec)
     checkout = managed_checkout(spec)
+    if spec.weights_manifest and job and job["state"] == "running" and job.get("weights_progress"):
+        total = sum(size for _, size in spec.weights_manifest)
+        done = min(
+            total, _manifest_download_bytes(checkout / spec.weights_subdir, spec.weights_manifest)
+        )
+        job["weights_progress"] = {
+            "filename": "download", "downloaded": done, "total": total, "pct": done / total,
+        }
     env_dir = os.environ.get(spec.env_var)
     return {
         "engine_id": engine_id,

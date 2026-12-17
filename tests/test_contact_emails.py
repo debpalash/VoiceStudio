@@ -81,6 +81,9 @@ def test_only_project_contact_addresses_are_published():
             continue
         for address in _email_addresses(text):
             domain = address.rsplit("@", 1)[1]
+            # Upstream rights holder's notice address in the verbatim model licence.
+            if name == "backend/engines/ace_music/LICENSE" and address == "support@acemusic.ai":
+                continue
             if (address.lower() in _CONTACTS or _RESERVED_DOMAIN.search(domain) or domain.lower() == _NOREPLY_DOMAIN
                     or _TEST_PATH.search(name)):
                 continue

@@ -2655,3 +2655,12 @@ def test_no_sidecar_takes_the_app_rocm_stack_4760():
     """The shared-stack switch let a spec force a torch its upstream rejects;
     every sidecar now declares its own version instead."""
     assert "uses_rocm_index" not in {f.name for f in dataclasses.fields(si.SidecarSpec)}
+
+
+def test_manifest_progress_counts_finished_and_incomplete_weights(tmp_path):
+    (tmp_path / "model").write_bytes(b"abc")
+    partial = tmp_path / ".cache/huggingface/download/dit"
+    partial.mkdir(parents=True)
+    (partial / "weights.incomplete").write_bytes(b"abcd")
+    (partial / "weights.lock").write_bytes(b"ignored")
+    assert si._manifest_download_bytes(tmp_path, (("model", 3), ("dit/model", 6))) == 7

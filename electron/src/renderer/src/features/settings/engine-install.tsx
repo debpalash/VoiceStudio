@@ -49,6 +49,7 @@ export function EngineInstall({
         install_allowed?: boolean;
         job: null | {
           state: string;
+          weights_progress?: { filename: string; downloaded: number; total: number } | null;
           steps: { name?: string; state: string }[];
           error?: string | null;
           remediation?: string | null;
@@ -60,6 +61,7 @@ export function EngineInstall({
   useEffect(() => {
     if (status.data?.installed) void client.invalidateQueries({ queryKey: queryKeys.engines });
   }, [status.data?.installed, status.data?.job?.state, client]);
+  const progress = status.data?.job?.weights_progress;
   const running = starting || status.data?.job?.state === 'running';
   // Every app-installed engine can be deleted again (#4490): its folder holds
   // the venv and often gigabytes of weights that nothing else lists. Based on
@@ -143,6 +145,22 @@ export function EngineInstall({
           </Button>
         )}
       </div>
+      {running && progress && progress.total > 0 && progress.filename === 'download' && (
+        <div role="status" className="grid w-44 gap-1 text-xs tabular-nums text-muted-foreground">
+          <progress
+            aria-label={name}
+            className="h-1.5 w-full accent-primary"
+            max={progress.total}
+            value={progress.downloaded}
+          />
+          <span className="flex justify-between" dir="ltr">
+            <span>
+              {(progress.downloaded / 1e9).toFixed(2)} / {(progress.total / 1e9).toFixed(2)} GB
+            </span>
+            {Math.floor((progress.downloaded / progress.total) * 100)}%
+          </span>
+        </div>
+      )}
       <ConfirmDialog
         open={confirmingRemove}
         onOpenChange={setConfirmingRemove}
