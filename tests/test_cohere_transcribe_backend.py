@@ -366,7 +366,9 @@ def test_processor_aggregation_shapes_the_whisper_segment(monkeypatch, tmp_path)
 def test_unaligned_words_stay_in_the_transcript(monkeypatch, tmp_path):
     """The aligner leaves the words it cannot time out of chunks ({"text",
     "index"}): they are interleaved back at their index so the transcript
-    keeps speaking order, untimed and per the language's join rule."""
+    keeps speaking order, per the language's join rule, and every entry in
+    the per-word list carries interpolated bounds (consumers rebuild the
+    transcript from that list, so an untimed entry would vanish)."""
     sidecar, _ = _stub_decode_sidecar(monkeypatch, {
         "text": "hello world. ancora forse",
         "chunks": [
@@ -381,9 +383,12 @@ def test_unaligned_words_stay_in_the_transcript(monkeypatch, tmp_path):
     first, second = result["segments"]
     assert first["text"] == "hello world."
     assert second["text"] == "ancora forse"
-    # The interleaved word rides in the text; the timing list keeps only
-    # the words with real bounds (untimed entries are fatal for consumers).
-    assert [w["text"] for w in second["words"]] == ["ancora"]
+    # The trailing untimed word lands at the last timed end (no duration
+    # in the request frame): zero-width at 1.5, after ancora's own bound.
+    assert second["words"] == [
+        {"text": "ancora", "start": 1.1, "end": 1.5},
+        {"text": "forse", "start": 1.5, "end": 1.5},
+    ]
 
     # A middle word keeps its speaking position instead of moving to the end.
     sidecar, _ = _stub_decode_sidecar(monkeypatch, {
@@ -399,7 +404,14 @@ def test_unaligned_words_stay_in_the_transcript(monkeypatch, tmp_path):
     result = sidecar._transcribe(str(tmp_path / "clip.wav"), True, "it")
     (segment,) = result["segments"]
     assert segment["text"] == "we really need help"
-    assert [w["text"] for w in segment["words"]] == ["we", "need", "help"]
+    # The midpoint between "we" (end 0.2) and "need" (start 0.5) anchors the
+    # untimed word: zero-width at 0.35, in speaking order.
+    assert segment["words"] == [
+        {"text": "we", "start": 0.0, "end": 0.2},
+        {"text": "really", "start": 0.35, "end": 0.35},
+        {"text": "need", "start": 0.5, "end": 0.7},
+        {"text": "help", "start": 0.9, "end": 1.2},
+    ]
 
     # A sentence terminal before an untimed word still splits: the terminal
     # flag outlives the interleaved word instead of being masked by it.
@@ -417,6 +429,12 @@ def test_unaligned_words_stay_in_the_transcript(monkeypatch, tmp_path):
     first, second = result["segments"]
     assert first["text"] == "hello world."
     assert second["text"] == "pero ancora"
+    # A leading untimed word (no timed word precedes it in its group) gets
+    # the next timed word's start: zero-width at 1.1.
+    assert second["words"] == [
+        {"text": "pero", "start": 1.1, "end": 1.1},
+        {"text": "ancora", "start": 1.1, "end": 1.5},
+    ]
 
     # An index beyond every chunk slot degrades to the end instead of
     # failing the frame (defensive against a future 5.x indexing change).
@@ -441,7 +459,12 @@ def test_unaligned_words_stay_in_the_transcript(monkeypatch, tmp_path):
     # bounded sentence segment so every segment keeps the timing contract.
     (segment,) = result["segments"]
     assert segment["text"] == "今天天气很好。我们"
-    assert [w["text"] for w in segment["words"]] == ["今天", "天气", "很好。"]
+    assert segment["words"] == [
+        {"text": "今天", "start": 0.0, "end": 0.3},
+        {"text": "天气", "start": 0.4, "end": 0.6},
+        {"text": "很好。", "start": 0.7, "end": 0.9},
+        {"text": "我们", "start": 0.9, "end": 0.9},
+    ]
     assert segment["start"] == 0.0 and segment["end"] == 0.9
     assert _ab().has_recognition_timestamps(result) is True
 
@@ -494,6 +517,51 @@ def test_split_words_into_segments_pure_cases():
         [word("ciao", 0.0, 0.3), word("mondo", 0.4, 0.6)], "it"
     )
     assert segments[0]["text"] == "ciao mondo"
+
+
+def test_interpolate_unaligned_bounds():
+    """Untimed words get zero-width interpolated bounds: the midpoint between
+    the neighbouring timed words (mid word, or the next timed start when none
+    precedes), the midpoint with the audio duration when a word trails the
+    last timed word, else the last timed end. Interpolation runs after the
+    group split, so gap splitting still reads only real timing."""
+    sidecar = _load_sidecar()
+
+    def word(text, start, end):
+        return {"text": text, "start": start, "end": end}
+
+    def unaligned(text):
+        return {"text": text}
+
+    # Mid word: midpoint between the previous end (0.2) and next start (0.5).
+    # Consecutive untimed words share the same midpoint, in speaking order.
+    group = [
+        word("we", 0.0, 0.2), unaligned("really"), unaligned("truly"),
+        word("need", 0.5, 0.7),
+    ]
+    assert sidecar._interpolate_unaligned(group) == [
+        word("we", 0.0, 0.2),
+        {"text": "really", "start": 0.35, "end": 0.35},
+        {"text": "truly", "start": 0.35, "end": 0.35},
+        word("need", 0.5, 0.7),
+    ]
+
+    # Leading word: no timed word precedes it, so it rides at the next
+    # timed word's start instead of inventing an earlier bound.
+    group = [unaligned("pero"), word("ancora", 1.1, 1.5)]
+    assert sidecar._interpolate_unaligned(group) == [
+        {"text": "pero", "start": 1.1, "end": 1.1},
+        word("ancora", 1.1, 1.5),
+    ]
+
+    # Trailing word: zero-width at the last timed end.
+    assert sidecar._interpolate_unaligned(
+        [word("ancora", 1.1, 1.5), unaligned("forse")]
+    ) == [word("ancora", 1.1, 1.5), {"text": "forse", "start": 1.5, "end": 1.5}]
+
+    # No timed anchor on either side: the word stays untimed (an all-untimed
+    # group, which _transcribe never produces for a non-empty chunks list).
+    assert sidecar._interpolate_unaligned([unaligned("…")]) == [{"text": "…"}]
 
 
 def test_untimed_request_keeps_segment_bounds_and_omits_the_words_list(monkeypatch, tmp_path):

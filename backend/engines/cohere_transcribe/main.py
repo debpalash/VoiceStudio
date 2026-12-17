@@ -113,7 +113,8 @@ def _merge_unaligned(chunks, unaligned):
     contract-defensive; an index that is missing, None, out of range or
     colliding with another (a future 5.x indexing change the >=5.27,<6
     pin permits) rides at the end rather than failing the frame, in
-    emission order. Untimed words carry text only.
+    emission order. Untimed words carry text only here;
+    _split_words_into_segments interpolates their bounds.
     """
     def _effective_index(word):
         idx = word.get("index")
@@ -143,6 +144,48 @@ def _merge_unaligned(chunks, unaligned):
     return merged
 
 
+def _interpolate_unaligned(group):
+    """Bounds for every untimed word in one speaking-order word group.
+
+    The Whisper contract drops untimed entries, and consumers rebuild the
+    transcript from the per-word list (services.segmentation), so an
+    unaligned word without bounds vanishes from the rebuilt text even
+    though the segment text keeps it. Each untimed word gets a zero-width
+    bound at the midpoint between the previous timed word's end and the
+    next timed word's start, or at the next timed word's start when no
+    timed word precedes it. A word trailing the last timed word lands
+    at the last timed end itself. Midpoints of non-negative times are
+    never negative and never exceed the neighbouring anchors, so no
+    interpolated bound is invented beyond the group's own timing.
+    """
+    next_start = [None] * len(group)
+    upcoming = None
+    for i in range(len(group) - 1, -1, -1):
+        next_start[i] = upcoming
+        if "start" in group[i]:
+            upcoming = group[i]["start"]
+
+    words = []
+    prev_end = None
+    for word, following in zip(group, next_start):
+        if "start" in word:
+            prev_end = word["end"]
+            words.append(word)
+            continue
+        if following is not None:
+            point = following if prev_end is None else (prev_end + following) / 2
+        elif prev_end is not None:
+            point = prev_end
+        else:
+            # No timed anchor on either side: the word stays untimed rather
+            # than carrying an invented bound (an all-untimed group, which
+            # _transcribe never produces for a non-empty chunks list).
+            words.append(word)
+            continue
+        words.append({"text": word["text"], "start": point, "end": point})
+    return words
+
+
 def _split_words_into_segments(words, language=None):
     """Split one flat word list into sentence-sized segments.
 
@@ -153,8 +196,9 @@ def _split_words_into_segments(words, language=None):
     timed words folds into the adjacent bounded group, so an untimed-only
     tail merges into the cue that precedes it and every emitted segment
     keeps Whisper-contract bounds. Untimed words stay in the segment text
-    but are dropped from the per-word timing list: consumers of that list
-    treat a missing bound as fatal for the whole cue. An all-untimed word
+    and get interpolated bounds in the per-word list (see
+    _interpolate_unaligned): consumers rebuild the transcript from that list,
+    so an untimed entry would vanish downstream. An all-untimed word
     list (no timed word anywhere) still emits one unbounded segment;
     _transcribe never produces one, because a non-empty chunks list always
     contributes timed words.
@@ -202,7 +246,9 @@ def _split_words_into_segments(words, language=None):
         if timed:
             segment["start"] = timed[0]["start"]
             segment["end"] = timed[-1]["end"]
-        segment["words"] = timed
+            segment["words"] = _interpolate_unaligned(group)
+        else:
+            segment["words"] = timed
         segments.append(segment)
     return segments
 
