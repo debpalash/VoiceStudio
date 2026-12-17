@@ -4699,6 +4699,11 @@
     "max_resolution_note": "Ang mas malalaking video ay na-scale down kapag nai-export. Ang mas maliit na mga video ay hindi kailanman pinalaki.",
     "res_original": "Orihinal"
   },
+  "music": {
+    "prompt": "Ilarawan ang musika",
+    "lyrics": "Mga titik ng kanta (opsyonal)",
+    "score": "Gumawa ng partitura"
+  },
   "sfx": {
     "title": "Mga epekto ng tunog",
     "prompt_label": "Ipaliwanag ang tunog",

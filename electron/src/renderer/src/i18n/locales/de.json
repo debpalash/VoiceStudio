@@ -4699,6 +4699,11 @@
     "max_resolution_note": "Größere Videos werden beim Export verkleinert. Kleinere Videos werden nie vergrößert.",
     "res_original": "Original"
   },
+  "music": {
+    "prompt": "Musik beschreiben",
+    "lyrics": "Liedtext (optional)",
+    "score": "Partitur erstellen"
+  },
   "sfx": {
     "title": "Soundeffekte",
     "prompt_label": "Den Klang beschreiben",

@@ -4751,6 +4751,11 @@
     "max_resolution_note": "Większe filmy są zmniejszane przy eksporcie. Mniejsze nigdy nie są powiększane.",
     "res_original": "Oryginalna"
   },
+  "music": {
+    "prompt": "Opisz muzykę",
+    "lyrics": "Tekst piosenki (opcjonalnie)",
+    "score": "Wygeneruj partyturę"
+  },
   "sfx": {
     "title": "Efekty dźwiękowe",
     "prompt_label": "Opisz dźwięk",

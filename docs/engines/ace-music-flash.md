@@ -1,0 +1,42 @@
+# ACE Music v1 Flash
+
+[ACE Music](https://acemusic.ai) generates original songs or instrumental
+tracks in the desktop app. It runs locally under VoiceStudio’s backend.
+The tool has no voice cloning, audio upload or cover controls.
+
+## First track
+
+1. Open **Tools → ACE Music**. Read **Model terms**, then choose **Install**.
+   Review the licence dialog. If prompted, choose Install again after accepting.
+2. Try the included jazz prompt or describe the style, instruments, tempo and mood.
+   For an instrumental, include “instrumental” and leave the lyrics blank.
+   For vocals, describe the singer and add your own lines under tags such as
+   `[Verse]` and `[Chorus]`. Both fields together allow 4,096 characters.
+3. Set a target duration from 1 to 600 seconds. Leave the seed blank for a
+   new variation or reuse the seed displayed on a take. The ABC option asks
+   the model to plan a score internally before rendering.
+4. Choose **Generate**. Play or save the finished stereo 48 kHz WAV.
+   Actual duration can vary. The take is also saved in local history.
+
+## Runtime
+
+The optional installer uses Python 3.12 in a separate environment. Apple
+Silicon uses the 4-bit MLX language model and MLX audio workers (about
+7.8 GB of weights). Other hosts use the BF16 Transformers model and
+PyTorch (about 10.6 GB of weights). Allow extra space for dependencies
+and temporary files. CPU generation can take a long time.
+
+VoiceStudio starts the language model and audio stages in sequence.
+It skips the optional speculative drafter. Generation runs offline.
+No separate ACE server, account or API key is required.
+
+The desktop backend exposes `GET /api/music/status` and
+`POST /api/music/generate`. The latter accepts `prompt`, optional `lyrics`,
+`seed`, `duration` and `score`. It returns a local audio URL, ID, seed and duration.
+
+## Terms and upstream
+
+Review the [Community License and acceptable use policy](https://huggingface.co/ACE-Music/ACE-Music-V1-Flash/blob/24af681c6be59f85cca8213a898de2e0b854ea04/LICENSE)
+before use, including restrictions on training, hosting and commercial use.
+The [upstream software](https://github.com/ACE-Music/ACE-Music-V1-Flash/tree/929bfb7546387d5b4a5ef3135612af0c768a3977)
+has a separate Apache 2.0 licence. VoiceStudio does not bundle the model weights.

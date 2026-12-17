@@ -63,6 +63,7 @@ from typing import Callable, Iterable, NamedTuple, Optional
 
 from core.config import DATA_DIR, get_engines_dir
 from core.contained_subprocess import OwnedPopen, WindowsJobPopen, spawn_owned
+from engines import ace_music
 
 logger = logging.getLogger("omnivoice.sidecar_install")
 
@@ -196,6 +197,8 @@ class SidecarSpec:
     # Download only these files of the weights repo (huggingface_hub
     # allow_patterns). Empty downloads the whole repository.
     weights_allow_patterns: tuple[str, ...] = ()
+    # Exact files for a platform-specific selection, also checked offline on reuse.
+    weights_manifest: tuple[tuple[str, int], ...] = ()
     # Require the completion marker the import probe writes. Only IndexTTS,
     # installed before the marker existed, opts out.
     requires_install_marker: bool = True
@@ -643,6 +646,31 @@ SPECS: dict[str, SidecarSpec] = {
         disk_confidence="estimated",
         invalidate=_ming_invalidate,
         installed_probe=_ming_installed,
+    ),
+    "ace-music-flash": SidecarSpec(
+        engine_id="ace-music-flash",
+        display_name="ACE Music v1 Flash",
+        repo_url="https://github.com/ACE-Music/ACE-Music-V1-Flash.git",
+        tarball_url="https://github.com/ACE-Music/ACE-Music-V1-Flash/archive/929bfb7546387d5b4a5ef3135612af0c768a3977.tar.gz",
+        checkout_dirname="ACE-Music-V1-Flash",
+        env_var="OMNIVOICE_ACE_MUSIC_DIR",
+        probe_module="acemusic.generate",
+        source_revision="929bfb7546387d5b4a5ef3135612af0c768a3977",
+        source_required_path="acemusic/generate.py",
+        venv_args=("--python", "3.12"),
+        install_args=("-e", "{checkout}[mlx]") if ace_music.MLX else ("-e", "{checkout}", "torch>=2.14"),
+        weights_repo_id=ace_music.REPO,
+        weights_manifest=tuple(ace_music.WEIGHTS),
+        weights_revision="24af681c6be59f85cca8213a898de2e0b854ea04",
+        weights_config_names=("config.json",),
+        weights_allow_patterns=("LICENSE", "LICENSE-APACHE-2.0.txt", "config.json",
+                                "decoder/*", "dit/*", f"{ace_music.LM}/*"),
+        docs_path="docs/engines/ace-music-flash.md",
+        required_bytes=(13 if ace_music.MLX else 21) * _GIB,
+        weights_bytes=sum(size for _, size in ace_music.WEIGHTS),
+        dependency_bytes=(2 if ace_music.MLX else 8) * _GIB,
+        temporary_free_bytes=2 * _GIB,
+        disk_confidence="estimated",
     ),
     # MOSS-SoundEffect v2.0 (#3577): text to sound effects, not speech. Upstream
     # pins numpy==1.26.4 / transformers==4.57.1 and CUDA 12.8 torch 2.9.0, so it
@@ -2263,11 +2291,13 @@ def _weights_present(spec: SidecarSpec) -> bool:
     actual = marker[:2] if len(marker) >= 2 else marker + [""]
     if actual != expected:
         return False
+    if spec.weights_manifest:
+        return not _missing_weight_files(wdir, spec.weights_manifest)
     return _weights_floor_ok(wdir, config_names=spec.weights_config_names)
 
 
 def _missing_weight_files(
-    wdir: Path, expected: "list[tuple[str, int]]",
+    wdir: Path, expected: Iterable[tuple[str, int]],
 ) -> "list[str]":
     """Names of expected files that are absent, empty, or the wrong size.
 
@@ -2378,7 +2408,7 @@ def _step_fetch_weights(spec: SidecarSpec, job: dict) -> None:
         # run, which can report an older local file's size. A failed listing
         # (offline, restricted mirror) is not proof either, so the size floor
         # below remains the documented fallback.
-        expected = hf_revisions.fetch_revision_files(**kwargs)
+        expected = spec.weights_manifest or hf_revisions.fetch_revision_files(**kwargs)
         for attempt in range(2):
             try:
                 snapshot_download(**kwargs)  # nosec B615 — deliberate default-branch policy, see above

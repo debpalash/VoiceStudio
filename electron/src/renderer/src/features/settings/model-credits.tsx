@@ -9,6 +9,13 @@ export const HIGGS_ATTRIBUTION =
 
 const credits = [
   {
+    name: 'ACE Music',
+    authors: 'TimeDomain, Inc.',
+    source: 'https://acemusic.ai',
+    terms: 'https://huggingface.co/ACE-Music/ACE-Music-V1-Flash/blob/24af681c6be59f85cca8213a898de2e0b854ea04/LICENSE',
+    license: 'ACE Music v1 Flash Community License Agreement',
+  },
+  {
     name: 'Parakeet TDT 0.6B v2',
     authors: 'NVIDIA',
     source: 'https://huggingface.co/nvidia/parakeet-tdt-0.6b-v2',

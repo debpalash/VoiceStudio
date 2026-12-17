@@ -4699,6 +4699,11 @@
     "max_resolution_note": "Video yang lebih besar diskalar ke bawah bila diekspor. Video yang lebih kecil tidak pernah diskalar.",
     "res_original": "Asal"
   },
+  "music": {
+    "prompt": "Terangkan muzik",
+    "lyrics": "Lirik (pilihan)",
+    "score": "Jana skor muzik"
+  },
   "sfx": {
     "title": "Kesan bunyi",
     "prompt_label": "Huraikan bunyi",

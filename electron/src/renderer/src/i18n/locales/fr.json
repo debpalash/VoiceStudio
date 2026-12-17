@@ -4725,6 +4725,11 @@
     "max_resolution_note": "Les vidéos plus grandes sont réduites à l'export. Les plus petites ne sont jamais agrandies.",
     "res_original": "Originale"
   },
+  "music": {
+    "prompt": "Décrivez la musique",
+    "lyrics": "Paroles (facultatif)",
+    "score": "Générer une partition"
+  },
   "sfx": {
     "title": "Effets sonores",
     "prompt_label": "Décrivez le son",

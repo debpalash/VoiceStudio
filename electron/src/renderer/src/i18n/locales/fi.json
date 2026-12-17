@@ -4699,6 +4699,11 @@
     "max_resolution_note": "Suurempia videoita pienennetään viedessä, pienempiä videoita ei koskaan suurenneta.",
     "res_original": "Alkuperäinen"
   },
+  "music": {
+    "prompt": "Kuvaile musiikkia",
+    "lyrics": "Sanoitus (valinnainen)",
+    "score": "Luo partituuri"
+  },
   "sfx": {
     "title": "Ääniefektit",
     "prompt_label": "Kuvaile ääntä",

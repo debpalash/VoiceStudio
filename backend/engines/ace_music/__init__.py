@@ -1,0 +1,106 @@
+"""Local ACE Music v1 Flash. The VoiceStudio backend owns the entire worker tree."""
+
+from __future__ import annotations
+
+import json
+import os
+import platform
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ENGINE = "ace-music-flash"
+REPO = "ACE-Music/ACE-Music-V1-Flash"
+MLX = sys.platform == "darwin" and platform.machine().lower() == "arm64"
+LM = "lm-mlx-4bit" if MLX else "lm"
+RATE = 48000
+WEIGHTS = [
+    ("LICENSE", 14145),
+    ("LICENSE-APACHE-2.0.txt", 11358),
+    ("config.json", 1304),
+    ("decoder/config.json", 144),
+    ("decoder/weights.safetensors", 724341928),
+    ("dit/config.json", 2580),
+    ("dit/tokenizer/merges.txt", 3353259),
+    ("dit/tokenizer/tokenizer.json", 12807982),
+    ("dit/tokenizer/tokenizer_config.json", 16709),
+    ("dit/tokenizer/vocab.json", 6722759),
+    ("dit/weights.safetensors", 5875962576),
+    (f"{LM}/chat_template.jinja", 7755),
+    (f"{LM}/config.json", 3094 if MLX else 2671),
+    (f"{LM}/loop/config.json", 105),
+    (f"{LM}/loop/weights.safetensors", 8397032),
+    (f"{LM}/model.safetensors", 1096873622 if MLX else 3896914424),
+    (f"{LM}/preprocessor_config.json", 390),
+    (f"{LM}/processor_config.json", 1192),
+    (f"{LM}/tokenizer.json", 26084173),
+    (f"{LM}/tokenizer_config.json", 1167),
+]
+
+
+def installed() -> bool:
+    from services.sidecar_install import get_status
+
+    return get_status(ENGINE)["installed"]
+
+
+def render(**options):
+    import numpy as np
+    import soundfile as sf
+    import torch
+    from core.contained_subprocess import spawn_owned
+    from services.inference_cancellation import current_cancellation
+    from services.sidecar_install import SPECS, managed_checkout, _venv_python
+
+    root = managed_checkout(SPECS[ENGINE])
+    python = _venv_python(root / ".venv")
+    scope = current_cancellation()
+    env = dict(
+        os.environ, HF_HUB_OFFLINE="1", TRANSFORMERS_OFFLINE="1", PYTHONNOUSERSITE="1"
+    )
+    env.pop("PYTHONPATH", None)
+    with tempfile.TemporaryDirectory(prefix="vs-music-") as tmp:
+        work = Path(tmp)
+        # Keep prompts and lyrics out of command lines, crash reports and shared logs.
+        (work / "input.json").write_text(json.dumps(options), encoding="utf-8")
+        cmd = [
+            str(python),
+            str(Path(__file__).with_name("worker.py")),
+            str(root / "checkpoints"),
+            "mlx" if MLX else "pytorch",
+        ]
+        proc = spawn_owned(
+            cmd,
+            cwd=tmp,
+            env=env,
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+        )
+        try:
+            while proc.poll() is None:
+                if scope and scope.cancelled.is_set():
+                    raise RuntimeError("Music generation cancelled")
+                try:
+                    proc.wait(timeout=0.25)
+                except subprocess.TimeoutExpired:
+                    continue
+            if proc.returncode:
+                raise RuntimeError("ACE Music worker failed")
+        finally:
+            if proc.poll() is None:
+                proc.kill()
+                proc.wait(timeout=10)
+        (path,) = work.glob("*/music.wav")
+        with sf.SoundFile(path) as wav:
+            if (
+                wav.samplerate != RATE
+                or wav.channels != 2
+                or not 0 < len(wav) <= 610 * RATE
+            ):
+                raise ValueError("Invalid music output")
+            audio = wav.read(dtype="float32", always_2d=True)
+        if not np.isfinite(audio).all():
+            raise ValueError("Invalid samples")
+        return torch.from_numpy(audio.T.copy())

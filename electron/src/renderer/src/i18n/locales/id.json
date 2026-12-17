@@ -4699,6 +4699,11 @@
     "max_resolution_note": "Video yang lebih besar diperkecil saat diekspor. Video yang lebih kecil tidak pernah diperbesar.",
     "res_original": "Asli"
   },
+  "music": {
+    "prompt": "Jelaskan musiknya",
+    "lyrics": "Lirik (opsional)",
+    "score": "Buat partitur"
+  },
   "sfx": {
     "title": "Efek suara",
     "prompt_label": "Deskripsikan suaranya",

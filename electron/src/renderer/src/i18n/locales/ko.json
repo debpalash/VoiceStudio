@@ -4699,6 +4699,11 @@
     "max_resolution_note": "더 큰 비디오는 내보낼 때 축소됩니다. 더 작은 비디오는 확대되지 않습니다.",
     "res_original": "원본"
   },
+  "music": {
+    "prompt": "음악 설명",
+    "lyrics": "가사(선택 사항)",
+    "score": "악보 생성"
+  },
   "sfx": {
     "title": "효과음",
     "prompt_label": "소리를 설명하세요",

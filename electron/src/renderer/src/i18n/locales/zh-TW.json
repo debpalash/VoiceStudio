@@ -4699,6 +4699,11 @@
     "max_resolution_note": "匯出時會縮小較大的影片,較小的影片不會被放大。",
     "res_original": "原始"
   },
+  "music": {
+    "prompt": "描述音樂",
+    "lyrics": "歌詞（選填）",
+    "score": "產生樂譜"
+  },
   "sfx": {
     "title": "音效",
     "prompt_label": "描述聲音",

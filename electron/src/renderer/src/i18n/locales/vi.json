@@ -4699,6 +4699,11 @@
     "max_resolution_note": "Video lớn hơn sẽ được thu nhỏ khi xuất. Video nhỏ hơn không bao giờ bị phóng to.",
     "res_original": "Gốc"
   },
+  "music": {
+    "prompt": "Mô tả âm nhạc",
+    "lyrics": "Lời bài hát (không bắt buộc)",
+    "score": "Tạo bản nhạc ký âm"
+  },
   "sfx": {
     "title": "Hiệu ứng âm thanh",
     "prompt_label": "Mô tả âm thanh",

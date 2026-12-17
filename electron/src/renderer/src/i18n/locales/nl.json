@@ -4699,6 +4699,11 @@
     "max_resolution_note": "Grotere video's worden bij het exporteren verkleind. Kleinere video's worden nooit vergroot.",
     "res_original": "Origineel"
   },
+  "music": {
+    "prompt": "Beschrijf de muziek",
+    "lyrics": "Songtekst (optioneel)",
+    "score": "Partituur maken"
+  },
   "sfx": {
     "title": "Geluidseffecten",
     "prompt_label": "Beschrijf het geluid",

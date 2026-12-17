@@ -4725,6 +4725,11 @@
     "max_resolution_note": "Videoclipurile mai mari sunt reduse la scară la export, iar videoclipurile mai mici nu sunt mărite niciodată.",
     "res_original": "Original"
   },
+  "music": {
+    "prompt": "Descrie muzica",
+    "lyrics": "Versuri (opțional)",
+    "score": "Generează o partitură"
+  },
   "sfx": {
     "title": "Efecte de sunet",
     "prompt_label": "Descrie sunetul",

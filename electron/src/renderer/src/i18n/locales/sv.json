@@ -4699,6 +4699,11 @@
     "max_resolution_note": "Större videor skalas ner vid export. Mindre videor förstoras aldrig.",
     "res_original": "Original"
   },
+  "music": {
+    "prompt": "Beskriv musiken",
+    "lyrics": "Sångtext (valfritt)",
+    "score": "Skapa ett partitur"
+  },
   "sfx": {
     "title": "Ljudeffekter",
     "prompt_label": "Beskriv ljudet",

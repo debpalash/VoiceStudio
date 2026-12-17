@@ -4699,6 +4699,11 @@
     "max_resolution_note": "Video kubwa ni scaled chini wakati nje. video ndogo kamwe ni kuongezeka.",
     "res_original": "Asili"
   },
+  "music": {
+    "prompt": "Eleza muziki",
+    "lyrics": "Maneno ya wimbo (si lazima)",
+    "score": "Unda noti za muziki"
+  },
   "sfx": {
     "title": "Matokeo ya sauti",
     "prompt_label": "Kuelezea sauti",

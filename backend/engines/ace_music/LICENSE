@@ -1,0 +1,261 @@
+ACE Music v1 Flash Community License Agreement
+==============================================
+
+This ACE Music v1 Flash Community License Agreement (the "Agreement") is between
+TimeDomain, Inc. ("we", "us", "Licensor") and you. By clicking to accept this
+Agreement, or by using, reproducing, modifying, distributing, running or
+displaying any part of the Licensed Works, including through a Hosted Service
+operated by anyone other than us, you agree to this Agreement, effective from
+that moment. If you do not agree, do not use the Licensed Works. If you accept
+on behalf of an organization, you confirm that you may bind it, and "you" means
+that organization.
+
+1. Definitions
+--------------
+
+1. "Acceptable Use Policy" means the policy in Exhibit A.
+2. "ACE Music v1 Flash" or the "Model" means the ACE Music v1 Flash music
+   generation model that we release with this Agreement: the language model, the
+   loop weights, the diffusion transformer (DiT), the audio decoder, the drafter
+   and any quantized or converted versions of them that we publish, together
+   with their parameters and configuration files.
+3. "Documentation" means the specifications, model cards, guides and other
+   material we publish for the Model.
+4. "Materials" means the Model and the Documentation.
+5. "Model Derivative" means (a) any modification of the Materials, including
+   fine-tuned, merged, pruned, quantized or converted weights; (b) any work
+   based on the Materials; and (c) any other machine learning model created by
+   transferring patterns, weights, parameters, intermediate representations or
+   Outputs of the Materials to that model, including by distillation or by
+   training on Outputs, so that it performs like the Materials. Outputs are not
+   Model Derivatives.
+6. "Licensed Works" means the Materials and Model Derivatives.
+7. "Output" means any audio, music tokens, scores, lyrics, text, images or other
+   content produced by running the Licensed Works.
+8. "Hosted Service" means making the Licensed Works available to others through
+   an API, a website, an application or any other remote means.
+9. "Third Party" means any person or entity other than you, us, and entities
+   under common control with you or us.
+10. "Including" means "including but not limited to".
+
+The source code in the ACE Music v1 Flash repository is licensed separately
+under the Apache License 2.0, as stated in that repository. This Agreement
+covers the Materials and Model Derivatives only.
+
+Scope. This Agreement applies only to the Materials we release with it and to
+Model Derivatives of them. It does not apply to services we operate ourselves,
+such as acemusic.ai, or to their Outputs, or to any model we have not released
+under this Agreement; those are governed by their own terms.
+
+2. Grant of Rights
+------------------
+
+Subject to this Agreement and the Acceptable Use Policy, we grant you a
+worldwide, non-exclusive, non-transferable, non-sublicensable, royalty-free,
+limited license under our intellectual property rights in the Materials to use,
+reproduce, modify, create Model Derivatives of, distribute, publicly perform and
+display the Materials.
+
+3. Distribution and Attribution
+-------------------------------
+
+If you distribute the Licensed Works or a product that contains them to a Third
+Party, other than solely through a Hosted Service, you must:
+
+1. give each recipient a copy of this Agreement;
+2. mark any file you modified with a prominent notice that you changed it;
+3. include a NOTICE file with the following text: "ACE Music v1 Flash is
+   licensed under the ACE Music v1 Flash Community License Agreement, Copyright
+   © 2026 TimeDomain, Inc. All Rights Reserved."; and
+4. not impose terms on the Licensed Works that add to or conflict with Sections
+   3, 5 and 6 or the Acceptable Use Policy. You may add your own copyright
+   notice to your modifications.
+
+A person who receives the Licensed Works only as part of an integrated end-user
+product from a licensee does not have to meet this Section 3, but must still
+follow Section 5 and the Acceptable Use Policy.
+
+Attribution link. Any product or service that uses the Licensed Works and that
+you make available to anyone other than you and your employees, whether
+commercial or not, and whether you distribute it or offer it as a Hosted Service
+(for example a client application, website, plugin or integration), must show
+the text "ACE Music" linked to https://acemusic.ai, as follows:
+
+1. In a graphical user interface, show it on the screen where users create or
+   play music, or in a header, footer or sidebar that stays visible on that
+   screen, and also on the product's about or credits page if it has one.
+2. Make it legible: no smaller than the product's ordinary secondary text, in a
+   color that contrasts with its background, not covered by other elements, and
+   not shown only on hover, at the end of a long page or for a limited time.
+3. Make the link clickable wherever the medium supports links. Where it does
+   not, show the address "acemusic.ai" in full.
+4. A product without a graphical user interface, such as a command-line tool,
+   API, SDK, library or plugin without its own interface, must show the text and
+   the address in its help or version output and in its documentation.
+5. In every case, also show them on the product's main download, listing or
+   project page, such as its app store listing, plugin marketplace entry or
+   repository README.
+6. If you distribute a Model Derivative, its model card or README must state
+   that it is based on ACE Music v1 Flash and link to https://acemusic.ai.
+
+You do not have to add the link to individual Outputs such as audio files.
+
+4. Commercial Use
+-----------------
+
+1. Commercial use is permitted under this Agreement, subject to this Section 4.
+2. Revenue threshold. "Annual Revenue" means the total gross revenue of you and
+   your affiliates (entities that control, are controlled by or are under common
+   control with you, control meaning more than 50% of the voting interests) from
+   all sources over the preceding twelve months. If you deploy or host the
+   Licensed Works for another business, or give it a copy, that business's
+   revenue counts as yours; delivering only Outputs to a client, or letting end
+   users use your own product without receiving a copy, does not. When Annual
+   Revenue first exceeds USD 500,000 (or the equivalent in other currencies),
+   you must tell us in writing at support@acemusic.ai within 30 days. Uses
+   already running may continue for 90 days from that date; after that you need
+   a separate written license from us. Crossing the threshold is not a breach of
+   this Agreement, and if Annual Revenue falls below the threshold again, this
+   Section 4 applies to you again.
+3. Music generation services. Offering the Licensed Works to others as a service
+   whose main purpose is generating music or audio from prompts, lyrics or audio
+   they supply (an API, SDK, inference or hosting service, or a website or
+   application built mainly for music generation) needs a separate written
+   license from us, whatever your revenue. No license is needed for: (a) music
+   your own product generates as part of a product whose main purpose is
+   something else, such as a game, a video editor or an assistant; (b) a
+   production service in which you run the Licensed Works, direct each
+   generation and deliver only finished Outputs to a client, without self-serve
+   or automated access; and (c) a free, non-monetized research or demonstration
+   service that is not presented as a production service or API.
+
+We encourage, but do not require, you to (a) label generated audio files as
+AI-generated, for example in their metadata, and (b) share what you build with
+the community.
+
+5. Restrictions
+---------------
+
+1. You must comply with applicable laws, including export control and sanctions
+   laws, and with the Acceptable Use Policy, which is part of this Agreement. We
+   may update the Acceptable Use Policy and will publish each update with a
+   revision date.
+2. Before you let anyone use the Licensed Works, including through a Hosted
+   Service, you must bind them to terms at least as protective of us as this
+   Section 5 and the Acceptable Use Policy.
+3. You must not use the Licensed Works or their Outputs to train, distill or
+   otherwise improve any other artificial intelligence model, other than the
+   Model and its Model Derivatives. Training a model solely to detect
+   AI-generated audio, verify watermarks or provenance signals, or prevent
+   spoofing is allowed.
+4. If you offer a Hosted Service that produces Outputs for others, you must keep
+   reasonable safeguards in place, including a way for people to report
+   infringing or abusive Outputs and a prompt response to such reports, and you
+   must not knowingly disable them.
+
+6. Intellectual Property and Outputs
+------------------------------------
+
+1. We and our licensors own the Materials. Subject to our rights and your
+   compliance with this Agreement, you own the modifications and Model
+   Derivatives you create.
+2. We claim no rights in Outputs. You are responsible for your Outputs and how
+   you and your users use them, including making sure that they and their use do
+   not infringe the rights of others, such as copyright in compositions, lyrics
+   and recordings and the rights of performers in their voice and likeness.
+   Whether an Output can be protected by copyright depends on the law where you
+   use it; we make no statement about it.
+3. This Agreement grants no trademark license, except a limited license to use
+   the names "ACE Music" and "ACE Music v1 Flash" as required by Section 3. You
+   must not use our names, logos or trademarks except as reasonably and
+   customarily necessary to describe and distribute the Licensed Works. Any
+   goodwill from your use of our trademarks belongs to us.
+4. If you or your affiliates start litigation, including a counterclaim,
+   alleging that the Materials or Outputs infringe your intellectual property,
+   all licenses granted to you under this Agreement end on the date the
+   litigation is filed.
+5. You will defend, indemnify and hold us and our affiliates harmless from
+   third-party claims arising from your use or distribution of the Licensed
+   Works or their Outputs, or from your breach of this Agreement.
+
+7. Disclaimer and Limitation of Liability
+-----------------------------------------
+
+1. We have no obligation to support, update or further develop the Model, or to
+   grant any other license.
+2. THE LICENSED WORKS AND OUTPUTS ARE PROVIDED "AS IS", WITHOUT WARRANTIES OF
+   ANY KIND, EXPRESS OR IMPLIED, INCLUDING WARRANTIES OF TITLE,
+   NON-INFRINGEMENT, MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE,
+   EXCEPT AS REQUIRED BY LAW. YOU BEAR ALL RISK OF USING THEM.
+3. TO THE FULLEST EXTENT PERMITTED BY LAW, WE AND OUR AFFILIATES WILL NOT BE
+   LIABLE UNDER ANY THEORY OF LIABILITY FOR ANY DIRECT, INDIRECT, SPECIAL,
+   INCIDENTAL, CONSEQUENTIAL, EXEMPLARY OR PUNITIVE DAMAGES, OR LOST PROFITS,
+   ARISING FROM THIS AGREEMENT OR THE LICENSED WORKS OR OUTPUTS, EVEN IF ADVISED
+   OF THEIR POSSIBILITY.
+
+8. Term and Termination
+-----------------------
+
+This Agreement applies from your acceptance or first use until it ends. If you
+breach any of its terms, we may end it. When it ends, you must stop using and
+distributing the Licensed Works, delete your copies, and tell those to whom you
+distributed them. Sections 6.1, 6.4, 6.5, 7, 8 and 9 survive.
+
+9. Governing Law
+----------------
+
+This Agreement is governed by the laws of the United States and the State of
+California, without regard to conflict-of-laws rules. The United Nations
+Convention on Contracts for the International Sale of Goods does not apply.
+
+10. Third-Party Components
+--------------------------
+
+The Model's language model is derived from Qwen3.5-2B-Base, licensed under the
+Apache License 2.0, as described in Exhibit B. That license applies to that part
+to the extent it requires, and this Agreement does not limit any right you have
+under it in the original Qwen3.5-2B-Base.
+
+11. Versions
+------------
+
+We may publish revised versions of this Agreement. Each release of the Materials
+stays under the version it was released with, but you may choose to use it under
+a later version that we designate for it.
+
+Exhibit A: Acceptable Use Policy
+--------------------------------
+
+Last revised: 2026-12-08
+
+You must not use the Licensed Works or their Outputs, and must not let others
+use them, to:
+
+1. break any applicable law or regulation, or infringe the intellectual property
+   or other rights of others;
+2. imitate the voice, name or likeness of a real, identifiable singer or artist
+   without their prior consent (for a minor, a parent's or guardian's; for a
+   deceased person, the consent of whoever holds the rights), or present an
+   Output as the work or performance of a real person who did not make it;
+3. create content that sexually exploits or harms minors;
+4. create content that promotes terrorism or violent extremism, incites violence
+   or hatred, or harasses, threatens or defames others;
+5. create content intended to deceive in elections or public health matters;
+6. collect or process personal data unlawfully;
+7. develop weapons or for military purposes; or
+8. help anyone else do any of the above.
+
+Exhibit B: Third-Party Notices
+------------------------------
+
+This exhibit is for information. The work below is licensed under its own terms,
+not under this Agreement.
+
+The language model of ACE Music v1 Flash is derived from Qwen3.5-2B-Base
+(https://huggingface.co/Qwen/Qwen3.5-2B-Base) by the Qwen team, licensed under
+the Apache License 2.0. We turned it into a looped transformer (the middle 8 of
+its 24 layers run twice for every token, with added loop weights), trained it
+further to write plans, scores and music tokens, and extended its vocabulary
+with music tokens. Its copyright notices are those stated in its upstream
+repository and are retained in the files we distribute. A copy of the Apache
+License 2.0 is provided in LICENSE-APACHE-2.0.txt.

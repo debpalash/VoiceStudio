@@ -4699,6 +4699,11 @@
     "max_resolution_note": "Os vídeos máis grandes redúcense ao exportar. Os máis pequenos nunca se amplían.",
     "res_original": "Orixinal"
   },
+  "music": {
+    "prompt": "Describe a música",
+    "lyrics": "Letra (opcional)",
+    "score": "Xerar unha partitura"
+  },
   "sfx": {
     "title": "Efectos de son",
     "prompt_label": "Describe o son",

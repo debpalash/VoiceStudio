@@ -4699,6 +4699,11 @@
     "max_resolution_note": "Larger videos are scaled down when exported. Smaller videos are never enlarged.",
     "res_original": "Original"
   },
+  "music": {
+    "prompt": "Describe the music",
+    "lyrics": "Lyrics (optional)",
+    "score": "Generate a musical score"
+  },
   "sfx": {
     "title": "Sound effects",
     "prompt_label": "Describe the sound",

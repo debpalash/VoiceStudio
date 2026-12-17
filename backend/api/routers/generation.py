@@ -1975,7 +1975,7 @@ async def _finalize_generation(
 
         _ph("speech_generated", {
             "mode": history_mode,
-            "feature": history_mode if history_mode in ("convert", "sfx") else ("clone" if ref_audio_path else "design"),
+            "feature": history_mode if history_mode in ("convert", "sfx", "music") else ("clone" if ref_audio_path else "design"),
             "action": "generate",
             "outcome": "complete",
             **({"engine_id": engine_id} if engine_id else {}),

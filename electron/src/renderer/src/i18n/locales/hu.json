@@ -4699,6 +4699,11 @@
     "max_resolution_note": "A nagyobb videókat exportáláskor a rendszer kicsinyíti, a kisebb videókat pedig soha nem nagyítja.",
     "res_original": "Eredeti"
   },
+  "music": {
+    "prompt": "A zene leírása",
+    "lyrics": "Dalszöveg (nem kötelező)",
+    "score": "Kotta készítése"
+  },
   "sfx": {
     "title": "Hangeffektek és hangeffektek",
     "prompt_label": "Írja le a hangot",

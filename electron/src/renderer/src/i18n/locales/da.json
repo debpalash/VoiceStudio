@@ -4699,6 +4699,11 @@
     "max_resolution_note": "Større videoer skaleres ned, når de eksporteres, mens mindre videoer aldrig forstørres.",
     "res_original": "Original"
   },
+  "music": {
+    "prompt": "Beskriv musikken",
+    "lyrics": "Sangtekst (valgfri)",
+    "score": "Generér et partitur"
+  },
   "sfx": {
     "title": "Lydeffekter",
     "prompt_label": "Beskriv lyden",

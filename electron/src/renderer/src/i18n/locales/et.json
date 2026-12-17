@@ -4699,6 +4699,11 @@
     "max_resolution_note": "Suuremaid videoid vähendatakse eksportimisel. Väiksemaid videoid ei suurendata kunagi.",
     "res_original": "Algne"
   },
+  "music": {
+    "prompt": "Kirjelda muusikat",
+    "lyrics": "Laulusõnad (valikuline)",
+    "score": "Loo partituur"
+  },
   "sfx": {
     "title": "Heliefektid",
     "prompt_label": "Kirjelda heli",

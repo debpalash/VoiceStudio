@@ -4699,6 +4699,11 @@
     "max_resolution_note": "Groter video's word verklein wanneer uitgevoer. Kleiner video's is nooit vergroot nie.",
     "res_original": "Oorspronklike"
   },
+  "music": {
+    "prompt": "Beskryf die musiek",
+    "lyrics": "Liedteks (opsioneel)",
+    "score": "Skep ’n partituur"
+  },
   "sfx": {
     "title": "Klank effekte",
     "prompt_label": "Beskryf die klank",

@@ -4725,6 +4725,11 @@
     "max_resolution_note": "Veći videozapisi se pri izvozu smanjivaju, a manji se nikada ne povećavaju.",
     "res_original": "Izvorni"
   },
+  "music": {
+    "prompt": "Opišite glazbu",
+    "lyrics": "Tekst pjesme (neobavezno)",
+    "score": "Generiraj partituru"
+  },
   "sfx": {
     "title": "Zvučni efekti",
     "prompt_label": "Opišite zvuk",

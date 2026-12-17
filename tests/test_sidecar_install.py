@@ -1443,7 +1443,7 @@ def test_installable_engine_ids_follow_the_host(monkeypatch, family, platform, m
     monkeypatch.setattr(si.sys, "platform", platform)
     monkeypatch.setattr(platform_mod, "machine", lambda: machine)
     # Offered on every host: IndexTTS 2.5, Confucius4, Supertonic-3.
-    expected = set(expected) | {"indextts2", "confucius4-tts", "supertonic3"}
+    expected = set(expected) | {"ace-music-flash", "indextts2", "confucius4-tts", "supertonic3"}
     if family == "cuda":
         expected.add("moss-soundeffect")
     assert si.installable_engine_ids() == frozenset(expected)

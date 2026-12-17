@@ -4699,6 +4699,11 @@
     "max_resolution_note": "Daha büyük videolar dışa aktarırken küçültülür. Daha küçük videolar asla büyütülmez.",
     "res_original": "Orijinal"
   },
+  "music": {
+    "prompt": "Müziği tarif edin",
+    "lyrics": "Şarkı sözleri (isteğe bağlı)",
+    "score": "Nota oluştur"
+  },
   "sfx": {
     "title": "Ses efektleri",
     "prompt_label": "Sesi tarif edin",

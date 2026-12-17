@@ -4751,6 +4751,11 @@
     "max_resolution_note": "Väčšie videá sa pri exporte zmenšia, menšie videá nie sú nikdy zväčšené.",
     "res_original": "Originál"
   },
+  "music": {
+    "prompt": "Opíšte hudbu",
+    "lyrics": "Text piesne (voliteľné)",
+    "score": "Vygenerovať partitúru"
+  },
   "sfx": {
     "title": "Zvukové efekty",
     "prompt_label": "Popíšte zvuk",

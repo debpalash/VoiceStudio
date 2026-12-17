@@ -1,4 +1,5 @@
-import { AudioLinesIcon, AudioWaveformIcon, GitCompareArrowsIcon, WrenchIcon } from 'lucide-react';
+import { Music } from './music';
+import { MusicIcon, AudioLinesIcon, AudioWaveformIcon, GitCompareArrowsIcon, WrenchIcon } from 'lucide-react';
 import { SecondarySidebar } from '@/components/workspace-sidebar';
 import { ConvertVoice } from './convert-voice';
 import { SoundEffects } from './sound-effects';
@@ -44,7 +45,7 @@ export function ToolsPage() {
   const { t } = useTranslation();
   const [comparing, setComparing] = useState(false);
   const [converting, setConverting] = useState(false);
-  const [effects, setEffects] = useState(false);
+  const [audioTool, setAudioTool] = useState<'music' | 'effects' | null>(null);
   const [selected, setSelected] = useState<Tool>(tools[0]);
   return (
     <div className="flex h-full min-h-0 flex-col">
@@ -62,10 +63,10 @@ export function ToolsPage() {
             <Button
               key={tool.id}
               className="h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 font-normal [&_svg]:text-muted-foreground"
-              variant={!effects && !converting && !comparing && selected.id === tool.id ? 'secondary' : 'ghost'}
-              aria-pressed={!effects && !converting && !comparing && selected.id === tool.id}
+              variant={!audioTool && !converting && !comparing && selected.id === tool.id ? 'secondary' : 'ghost'}
+              aria-pressed={!audioTool && !converting && !comparing && selected.id === tool.id}
               onClick={() => {
-                setEffects(false);
+                setAudioTool(null);
                 setConverting(false);
                 setComparing(false);
                 setSelected(tool);
@@ -77,10 +78,10 @@ export function ToolsPage() {
           ))}
           <Button
             className="h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 font-normal [&_svg]:text-muted-foreground"
-            variant={!effects && !converting && comparing ? 'secondary' : 'ghost'}
-            aria-pressed={!effects && !converting && comparing}
+            variant={!audioTool && !converting && comparing ? 'secondary' : 'ghost'}
+            aria-pressed={!audioTool && !converting && comparing}
             onClick={() => {
-              setEffects(false);
+              setAudioTool(null);
               setConverting(false);
               setComparing(true);
             }}
@@ -90,10 +91,10 @@ export function ToolsPage() {
           </Button>
           <Button
             className="h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 font-normal [&_svg]:text-muted-foreground"
-            variant={!effects && converting ? 'secondary' : 'ghost'}
-            aria-pressed={!effects && converting}
+            variant={!audioTool && converting ? 'secondary' : 'ghost'}
+            aria-pressed={!audioTool && converting}
             onClick={() => {
-              setEffects(false);
+              setAudioTool(null);
               setConverting(true);
             }}
           >
@@ -102,16 +103,27 @@ export function ToolsPage() {
           </Button>
           <Button
             className="h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 font-normal [&_svg]:text-muted-foreground"
-            variant={effects ? 'secondary' : 'ghost'}
-            aria-pressed={effects}
-            onClick={() => setEffects(true)}
+            variant={audioTool === 'effects' ? 'secondary' : 'ghost'}
+            aria-pressed={audioTool === 'effects'}
+            onClick={() => setAudioTool('effects')}
           >
             <AudioLinesIcon />
             {t('sfx.title')}
           </Button>
+          <Button
+            className="h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 font-normal [&_svg]:text-muted-foreground"
+            variant={audioTool === 'music' ? 'secondary' : 'ghost'}
+            aria-pressed={audioTool === 'music'}
+            onClick={() => setAudioTool('music')}
+          >
+            <MusicIcon />
+            ACE Music
+          </Button>
         </SecondarySidebar>
         <section className="min-w-0 flex-1 overflow-y-auto px-6 py-8">
-          {effects ? (
+          {audioTool === 'music' ? (
+            <Music />
+          ) : audioTool === 'effects' ? (
             <SoundEffects />
           ) : converting ? (
             <ConvertVoice />

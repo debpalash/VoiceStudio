@@ -4699,6 +4699,11 @@
     "max_resolution_note": "大きい動画はエクスポート時に縮小されます。小さい動画が拡大されることはありません。",
     "res_original": "元のまま"
   },
+  "music": {
+    "prompt": "音楽のイメージを説明",
+    "lyrics": "歌詞（任意）",
+    "score": "楽譜を生成"
+  },
   "sfx": {
     "title": "効果音",
     "prompt_label": "音を説明してください",
