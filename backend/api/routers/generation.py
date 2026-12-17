@@ -1610,7 +1610,7 @@ def _run_backend_inference(
         )
         if preset_voice:
             gen_kwargs["voice"] = preset_voice
-        if emotion_kwargs and getattr(backend, "supports_emotion", False):
+        if emotion_kwargs and (getattr(backend, "supports_emotion", False) or getattr(backend, "emotion_presets", ())):
             gen_kwargs.update(emotion_kwargs)
         native_proxy = bool(
             getattr(backend, "supports_native_omnivoice_controls", False)
@@ -2105,6 +2105,8 @@ async def generate_speech(
     # #2938: one of the engine's built-in voices (``preset_voices`` in the engine
     # list). Only for engines that ship presets and no cloning reference.
     preset_voice: Optional[str] = Form(None),
+    caramel_best_of: int = Form(4, ge=1, le=4),
+    caramel_schedule: Literal["cosine125_180", "cosine130_185", "linear120_185", "flat125"] = Form("cosine125_180"),
     # Wave 1.2 — unlimited-length generation: long text is split at sentence
     # boundaries and crossfaded. 0 disables chunking (whole text to engine).
     max_chunk_chars: int = Form(800, ge=0),
@@ -2207,6 +2209,12 @@ async def generate_speech(
             detail=f"{engine_id} does not support emotion controls. Choose IndexTTS2.",
         )
     emotion_kwargs = {}
+    if engine_id == "caramel-2":
+        if emotion and emotion.strip() and emotion.strip().lower() not in backend_cls.emotion_presets:
+            raise HTTPException(status_code=422, detail="Unknown Caramel-2 tone.")
+        if not 2 <= num_step <= 64:
+            raise HTTPException(status_code=422, detail="Caramel-2 requires 2 to 64 steps.")
+        emotion_kwargs.update(best_of=caramel_best_of, schedule=caramel_schedule)
     if emotion_vector is not None:
         emotion_kwargs["emo_vector"] = emotion_vector
     elif emotion_text:
@@ -2616,7 +2624,8 @@ async def generate_speech(
                         instruct=instruct, num_step=num_step,
                         guidance_scale=guidance_scale, speed=speed,
                         denoise=denoise, postprocess_output=postprocess_output,
-                        **(emotion_kwargs if getattr(_backend, "supports_emotion", False) else {}),
+                        **({"voice": preset_voice} if preset_voice else {}),
+                        **emotion_kwargs,
                         **({
                             key: value for key, value in {
                                 "t_shift": t_shift,

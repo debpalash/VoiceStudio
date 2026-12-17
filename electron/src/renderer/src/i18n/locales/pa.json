@@ -1,5 +1,10 @@
 {
   "cloneEmotion": {
+    "normal": "ਆਮ",
+    "thinking": "ਸੋਚਦੇ ਹੋਏ",
+    "excited": "ਉਤਸ਼ਾਹਿਤ",
+    "serious": "ਗੰਭੀਰ",
+    "shout": "ਚੀਕ ਕੇ",
     "title": "ਭਾਵਨਾ",
     "off": "ਬੰਦ",
     "text": "ਵੇਰਵਾ",

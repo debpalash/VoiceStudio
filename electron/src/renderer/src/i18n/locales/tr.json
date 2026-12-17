@@ -1,5 +1,10 @@
 {
   "cloneEmotion": {
+    "normal": "Normal",
+    "thinking": "Düşünceli",
+    "excited": "Heyecanlı",
+    "serious": "Ciddi",
+    "shout": "Bağırarak",
     "title": "Duygu",
     "off": "Kapalı",
     "text": "Açıklama",

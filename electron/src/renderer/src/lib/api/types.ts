@@ -156,10 +156,11 @@ export interface SystemInfo {
 export type InstructVocabulary = 'tags' | 'freeform';
 
 /** "graded" = IndexTTS2 sliders/description; "direction" = written `instruct`; "none". */
-export type EmotionControl = 'graded' | 'direction' | 'none';
+export type EmotionControl = 'graded' | 'direction' | 'preset' | 'none';
 
 export interface ExpressionCaps {
   emotion: EmotionControl;
+  presets?: string[];
   /** Inline tags the engine's tokenizer renders, e.g. `[laughter]`. */
   tags: string[];
 }
@@ -177,6 +178,7 @@ export interface DesignRecipe {
 export interface CloneGenerateInput {
   /** Built-in voice id for engines that ship presets. */
   presetVoice?: string;
+  caramel?: { tone: string; bestOf: number; schedule: string };
   wavBits?: 16 | 24 | 32;
   effectPreset?: 'broadcast' | 'raw';
   seed?: number;

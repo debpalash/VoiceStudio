@@ -1,5 +1,10 @@
 {
   "cloneEmotion": {
+    "normal": "सामान्य",
+    "thinking": "विचार करत",
+    "excited": "उत्साहित",
+    "serious": "गंभीर",
+    "shout": "ओरडून",
     "title": "भावना",
     "off": "बंद",
     "text": "वर्णन",

@@ -2694,7 +2694,10 @@ class Caramel2Backend(TTSBackend):
     gpu_compat = ("cuda", "rocm", "mps", "cpu")
     supports_cloning = False
     supports_voice_design = False
-    supports_num_step = False
+    supports_num_step = True
+    num_step_range = (2, 64)
+    inline_tags = ("<p:200>", "<p:500>", "<p:900>")
+    emotion_presets = ("normal", "thinking", "happy", "excited", "serious", "shout")
     supports_guidance_scale = False
     supports_generation_seed = True
     PRESET_VOICES = ["caramel-2-female", "caramel-2-male"]
@@ -2704,7 +2707,7 @@ class Caramel2Backend(TTSBackend):
 
     def __init__(self):
         self._model = None
-        self._generation_lock = threading.Lock()
+        self._generation_lock = threading.RLock()
 
     @classmethod
     def is_available(cls) -> tuple[bool, str]:
@@ -2724,6 +2727,11 @@ class Caramel2Backend(TTSBackend):
         return list(self.catalogue_language_codes)
 
     def _ensure_loaded(self):
+        # The GPU gateway may prewarm independently of generate/stream_audio.
+        with self._generation_lock:
+            self._load_locked()
+
+    def _load_locked(self):
         if self._model is not None:
             return
         from pathlib import Path
@@ -2747,31 +2755,63 @@ class Caramel2Backend(TTSBackend):
                 except (ImportError, OSError) as exc:
                     logger.warning("Caramel-2 MLX unavailable, using PyTorch MPS: %s", exc)
                 else:
-                    self._model = MLXEngine(root)
+                    from services.caramel2 import MetalWorker
+
+                    self._model = MetalWorker(MLXEngine, root)
                     return
         if device not in ("cuda", "mps"):
             device = "cpu"
         dtype = "bf16" if device == "cuda" and torch.cuda.is_bf16_supported() else "fp32"
         self._model = CaramelEngine(root, device=device, dtype_name=dtype)
 
-    def generate(self, text: str, **kw) -> torch.Tensor:
+    @classmethod
+    def _inputs(cls, text, kw):
         import textwrap
+        from services.caramel2 import PAUSE_RE
 
-        self._check_language(kw.get("language"))
-        if not any(c.isalnum() for c in text):
+        if not any(c.isalnum() for c in PAUSE_RE.sub("", text)):
             raise TTSInputError("Caramel-2 requires at least one word.")
-        rate = _speech_rate(kw.get("speed"))
         voice = kw.get("voice")
-        if voice not in self.PRESET_VOICES:
-            voice = self.DEFAULT_VOICE
+        if voice not in cls.PRESET_VOICES:
+            voice = cls.DEFAULT_VOICE
         seed = kw.get("seed")
-        if seed is None:
-            seed = 697
+        tone = kw.get("tone", "normal")
+        if tone not in cls.emotion_presets:
+            raise TTSInputError(f"Unknown Caramel-2 tone: {tone}")
         chunks = textwrap.wrap(text, width=240, break_on_hyphens=False)
-        # Share one model and its compiled MLX steps across GPU pool workers.
+        return chunks, voice, 697 if seed is None else seed, tone
+
+    def can_stream(self, **kw):
+        return kw.get("speed", 1.0) == 1.0
+
+    def stream_audio(self, text, **kw):
+        self._check_language(kw.get("language"))
+        chunks, voice, seed, tone = self._inputs(text, kw)
         with self._generation_lock:
             self._ensure_loaded()
-            audio = [torch.from_numpy(self._model.generate(chunk, voice, seed)) for chunk in chunks]
+            for chunk in chunks:
+                for audio in self._model.stream(chunk, voice, seed, tone):
+                    yield torch.from_numpy(audio).view(1, -1)
+
+    def generate(self, text: str, **kw) -> torch.Tensor:
+        from services.caramel2 import SCHEDULES
+
+        self._check_language(kw.get("language"))
+        chunks, voice, seed, tone = self._inputs(text, kw)
+        rate = _speech_rate(kw.get("speed"))
+        steps = kw.get("num_step", 16)
+        best_of = kw.get("best_of", 4)
+        schedule = kw.get("schedule", "cosine125_180")
+        if schedule not in SCHEDULES or best_of not in range(1, 5) or steps not in range(2, 65):
+            raise TTSInputError("Invalid Caramel-2 sampling settings.")
+        with self._generation_lock:
+            self._ensure_loaded()
+            audio = [
+                torch.from_numpy(self._model.generate(
+                    chunk, voice, seed, steps=steps, style=tone, schedule=schedule, best_of=best_of,
+                ))
+                for chunk in chunks
+            ]
         return _apply_speed(torch.cat(audio).float().view(1, -1), self.sample_rate, rate)
 
 

@@ -12,7 +12,7 @@ def test_caramel_presets(monkeypatch):
     calls = []
 
     class Model:
-        def generate(self, text, voice, seed):
+        def generate(self, text, voice, seed, **kwargs):
             calls.append((text, voice, seed))
             return np.ones(100, dtype=np.float32)
 
@@ -109,7 +109,11 @@ def test_caramel_metal_selection(monkeypatch, tmp_path, device, available):
     monkeypatch.setattr(caramel2, "CaramelEngine", lambda root, device, dtype_name: device)
     engine = tts_backend.Caramel2Backend()
     engine._ensure_loaded()
-    assert engine._model == ("metal" if device == "mps" and available else device)
+    if device == "mps" and available:
+        assert isinstance(engine._model, caramel2.MetalWorker)
+        assert engine._model._model == "metal"
+    else:
+        assert engine._model == device
 
 
 def test_caramel_serializes_first_generation(monkeypatch, tmp_path):
@@ -132,7 +136,7 @@ def test_caramel_serializes_first_generation(monkeypatch, tmp_path):
             # Allow a competing loader to enter if the lock is missing.
             threading.Event().wait(0.1)
 
-        def generate(self, *args):
+        def generate(self, *args, **kwargs):
             return np.ones(100, dtype=np.float32)
 
     def generate():
@@ -157,9 +161,117 @@ def test_caramel_speed(monkeypatch):
     engine = tts_backend.Caramel2Backend()
 
     class Model:
-        def generate(self, *args):
+        def generate(self, *args, **kwargs):
             return np.sin(np.arange(48000) * 0.1).astype(np.float32)
 
     monkeypatch.setattr(engine, "_model", Model())
     wav = engine.generate("Hello.", speed=2.0)
     assert 22000 < wav.shape[1] < 26000
+
+
+@pytest.mark.parametrize("tone", ["normal", "thinking", "happy", "excited", "serious", "shout"])
+def test_caramel_delivery(monkeypatch, tone):
+    from services import tts_backend
+
+    class Model:
+        def generate(self, text, voice, seed, **options):
+            assert text == "Um, <p:500> I... I think so."
+            assert voice == "caramel-2-male" and seed == 0
+            assert options == dict(style=tone, steps=10, best_of=1, schedule="flat125")
+            return np.ones(100, dtype=np.float32)
+
+    engine = tts_backend.Caramel2Backend()
+    monkeypatch.setattr(engine, "_model", Model())
+    engine.generate(
+        "Um, <p:500> I... I think so.",
+        voice="caramel-2-male",
+        seed=0,
+        tone=tone,
+        num_step=10,
+        best_of=1,
+        schedule="flat125",
+    )
+
+
+def test_caramel_stream(monkeypatch):
+    from services import tts_backend
+
+    class Model:
+        def stream(self, text, voice, seed, style):
+            assert (text, voice, seed, style) == ("Hi.", "caramel-2-male", 0, "happy")
+            yield np.ones(15360, dtype=np.float32)
+            yield np.zeros(7680, dtype=np.float32)
+
+    engine = tts_backend.Caramel2Backend()
+    monkeypatch.setattr(engine, "_model", Model())
+    assert engine.can_stream() and not engine.can_stream(speed=2)
+    chunks = engine.stream_audio("Hi.", voice="caramel-2-male", seed=0, tone="happy")
+    assert [tuple(chunk.shape) for chunk in chunks] == [(1, 15360), (1, 7680)]
+
+
+@pytest.mark.parametrize("stream", [False, True])
+def test_caramel_request_preserves_delivery_on_all_chunks(monkeypatch, stream):
+    from fastapi.testclient import TestClient
+    from main import app
+    from services.tts_backend import Caramel2Backend
+    import torch
+
+    calls = []
+
+    def generate(self, text, **kwargs):
+        calls.append(kwargs)
+        return torch.ones(1, 24000) * 0.1
+
+    monkeypatch.setattr(Caramel2Backend, "_ensure_loaded", lambda self: None)
+    monkeypatch.setattr(Caramel2Backend, "generate", generate)
+    client = TestClient(app, client=("127.0.0.1", 50000))
+    data = dict(
+        engine="caramel-2",
+        text="First sentence here. Second sentence follows. Third sentence ends.",
+        preset_voice="caramel-2-male",
+        emotion="thinking",
+        caramel_best_of=2,
+        caramel_schedule="flat125",
+        num_step=10,
+        seed=0,
+        max_chunk_chars=28,
+        stream=stream,
+    )
+    result = client.post("/generate", data=data)
+    assert result.status_code == 200, result.content[:300]
+    assert len(calls) > 1
+    for call in calls:
+        assert call["voice"] == "caramel-2-male"
+        assert call["tone"] == "thinking" and call["best_of"] == 2
+        assert call["schedule"] == "flat125" and call["num_step"] == 10
+        assert call["seed"] == 0
+    for invalid in (
+        {"emotion": "angry"},
+        {"caramel_best_of": 5},
+        {"caramel_schedule": "bad"},
+        {"num_step": 1},
+    ):
+        assert client.post("/generate", data={**data, **invalid}).status_code == 422
+
+
+def test_mlx_file_and_stream_share_model_thread(tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+    import threading
+
+    from services.caramel2 import MetalWorker
+
+    class Model:
+        def __init__(self, root):
+            self.thread = threading.get_ident()
+
+        def generate(self):
+            return threading.get_ident() == self.thread
+
+        def stream(self):
+            yield threading.get_ident() == self.thread
+
+    adapter = MetalWorker(Model, tmp_path)
+    with ThreadPoolExecutor(1) as worker:
+        assert worker.submit(adapter.generate).result()
+        assert list(adapter.stream()) == [True]
+        assert worker.submit(adapter.generate).result()

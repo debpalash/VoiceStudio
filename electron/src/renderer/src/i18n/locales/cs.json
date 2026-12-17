@@ -1,5 +1,10 @@
 {
   "cloneEmotion": {
+    "normal": "Normální",
+    "thinking": "Zamyšleně",
+    "excited": "Nadšeně",
+    "serious": "Vážně",
+    "shout": "Křik",
     "title": "Emoce",
     "off": "Vypnuto",
     "text": "Popis",

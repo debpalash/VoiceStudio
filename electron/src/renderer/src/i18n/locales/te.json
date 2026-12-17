@@ -1,5 +1,10 @@
 {
   "cloneEmotion": {
+    "normal": "సాధారణం",
+    "thinking": "ఆలోచిస్తూ",
+    "excited": "ఉత్సాహంగా",
+    "serious": "గంభీరంగా",
+    "shout": "అరుస్తూ",
     "title": "భావోద్వేగం",
     "off": "ఆఫ్",
     "text": "వివరణ",

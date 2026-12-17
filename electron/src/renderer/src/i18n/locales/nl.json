@@ -1,5 +1,10 @@
 {
   "cloneEmotion": {
+    "normal": "Normaal",
+    "thinking": "Nadenkend",
+    "excited": "Enthousiast",
+    "serious": "Serieus",
+    "shout": "Roepend",
     "title": "Emotie",
     "off": "Uit",
     "text": "Beschrijving",

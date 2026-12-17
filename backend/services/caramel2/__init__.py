@@ -929,12 +929,47 @@ class CaramelEngine:
 
         return [(torch.cat(seqs[k], dim=1), done[k]) for k in range(b)]
 
+    def stream(self, text: str, voice: str, seed: int, style: str) -> Iterator[np.ndarray]:
+        state = {}
+        pending = []
+        for patch in self._patches(text, voice, seed, 7, style, "cosine125_180"):
+            pending.append(patch)
+            if len(pending) == 2:
+                yield self.vocoder.decode(torch.cat(pending, dim=1), state)
+                pending.clear()
+        if pending:
+            yield self.vocoder.decode(pending[0], state)
+
     @torch.inference_mode()
-    def generate(self, text: str, voice: str, seed: int) -> np.ndarray:
-        candidates = self._patches_batch(text, voice, seed, 16, "normal", "cosine125_180", 4)
+    def generate(
+        self, text: str, voice: str, seed: int, *, steps: int = 16, style: str = "normal",
+        schedule: str = "cosine125_180", best_of: int = 4,
+    ) -> np.ndarray:
+        candidates = self._patches_batch(text, voice, seed, steps, style, schedule, best_of)
         decoded = [
             (patches.float().cpu().numpy(), self.vocoder.decode(patches), stopped)
             for patches, stopped in candidates
         ]
         best = _score_candidates(decoded, self.voices[voice]["vec"], SAMPLE_RATE)
         return _master_audio(decoded[best][1])
+
+
+# MLX arrays and compiled steps retain their creating thread's streams. VoiceStudio
+# dispatches file renders and native PCM to different workers, even on one GPU.
+class MetalWorker:
+    def __init__(self, model_class, weights_dir: Path):
+        from concurrent.futures import ThreadPoolExecutor
+
+        self._worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="caramel-mlx")
+        self._model = self._worker.submit(model_class, weights_dir).result()
+
+    def generate(self, *args, **kwargs) -> np.ndarray:
+        return self._worker.submit(self._model.generate, *args, **kwargs).result()
+
+    def stream(self, *args, **kwargs) -> Iterator[np.ndarray]:
+        chunks = self._model.stream(*args, **kwargs)
+        try:
+            while (audio := self._worker.submit(next, chunks, None).result()) is not None:
+                yield audio
+        finally:
+            self._worker.submit(chunks.close).result()

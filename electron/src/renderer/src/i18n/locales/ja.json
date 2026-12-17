@@ -1,5 +1,10 @@
 {
   "cloneEmotion": {
+    "normal": "通常",
+    "thinking": "考えながら",
+    "excited": "興奮",
+    "serious": "真剣",
+    "shout": "叫び声",
     "title": "感情",
     "off": "オフ",
     "text": "文章で指定",

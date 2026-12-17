@@ -1,5 +1,10 @@
 {
   "cloneEmotion": {
+    "normal": "Kawaida",
+    "thinking": "Kwa kutafakari",
+    "excited": "Kwa msisimko",
+    "serious": "Kwa uzito",
+    "shout": "Kwa kupaza sauti",
     "title": "Hisia",
     "off": "Imezimwa",
     "text": "Maelezo",

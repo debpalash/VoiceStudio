@@ -1,5 +1,10 @@
 {
   "cloneEmotion": {
+    "normal": "عام",
+    "thinking": "سوچتے ہوئے",
+    "excited": "پرجوش",
+    "serious": "سنجیدہ",
+    "shout": "چلا کر",
     "title": "جذبہ",
     "off": "بند",
     "text": "تفصیل",

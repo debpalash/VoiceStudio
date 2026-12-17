@@ -1,5 +1,10 @@
 {
   "cloneEmotion": {
+    "normal": "Tavaline",
+    "thinking": "Mõtlik",
+    "excited": "Elevil",
+    "serious": "Tõsine",
+    "shout": "Hüüdes",
     "title": "Emotsioon",
     "off": "Väljas",
     "text": "Kirjeldus",

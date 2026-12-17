@@ -1,5 +1,10 @@
 {
   "cloneEmotion": {
+    "normal": "عادي",
+    "thinking": "متأمل",
+    "excited": "متحمس",
+    "serious": "جاد",
+    "shout": "صراخ",
     "title": "العاطفة",
     "off": "إيقاف",
     "text": "وصف",

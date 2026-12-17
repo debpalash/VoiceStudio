@@ -1,13 +1,39 @@
 # Caramel-2
 
-In the Model Catalogue, download **Caramel-2** (about 2.4 GB) and choose **Use**.
+In **Settings → Models → TTS**, download **Caramel-2** (about 2.4 GB) and choose **Select**.
+Open **Voice → Clone** to go straight to the script editor.
 Pick `caramel-2-female` (default) or `caramel-2-male` for English speech.
 Both presets work offline and produce 48 kHz mono audio. Voice cloning and
 voice design are unavailable.
 
-Use short sentences and spell out numbers. For example, try
-`Wait a second. <p:500> I think I found it!` The pause length is approximate.
-A different seed gives you another take.
+## Direct the performance
+
+In **Emotion**, choose Normal, Thinking, Happy, Excited, Serious or Shout
+for the whole take. Try Thinking with `Well, um, <p:500> I... I think so.`
+Then try Excited with `Wait, you got the tickets? That is amazing!`
+
+Use **Insert** to add a short, medium or long pause hint (`<p:200>`,
+`<p:500>`, `<p:900>`) or a hesitation. Timing varies. Write stutters as
+spoken. Laughter and breaths can emerge from the wording. Caramel-2 has
+no dedicated tags for them. Keep turns short and spell out numbers.
+
+**Takes** controls how many candidates the model compares for each chunk.
+Four is the default. One is faster and skips ranking. A blank **Seed**
+varies each render. Enter a number to reuse a seed. **Advanced → CFG**
+selects the guidance schedule. The quality panel defaults to 16 steps.
+Try 10 for a faster draft.
+
+## API
+
+`POST /generate` accepts `engine=caramel-2`, `preset_voice`, `emotion`
+(lowercase tone name), `seed`, `num_step` (2–64), `caramel_best_of` (1–4)
+and `caramel_schedule` (`cosine125_180`, `cosine130_185`, `linear120_185`
+or `flat125`). For live speech, use `/ws/tts` or request PCM with
+`stream_format=audio` on `/v1/audio/speech`. Native streaming at normal
+speed uses a single seven-step take. VoiceStudio converts the 48 kHz
+output to the streaming API's 24 kHz PCM.
+
+## Hardware
 
 On Apple Silicon, VoiceStudio automatically uses MLX on Metal when the
 app selects the Mac GPU. If MLX is missing, it uses PyTorch MPS. Both paths

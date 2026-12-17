@@ -30,8 +30,10 @@ export function ScriptPanel({
   const text = useCloneSetting('text');
   const { activeTts } = useEngines();
   // Offer the engine's own reaction tags; any other engine would speak them as words.
-  const engineTags = expressionCaps(activeTts).tags;
-  const unsupportedTags = KNOWN_TAGS.filter((tag) => !engineTags.includes(tag));
+  const caramel = activeTts?.id === 'caramel-2';
+  const tags = expressionCaps(activeTts).tags;
+  const engineTags = caramel ? [...tags, 'um, ', 'uh, ', 'I... I ', '... '] : tags;
+  const unsupportedTags = caramel ? [] : KNOWN_TAGS.filter((tag) => !engineTags.includes(tag));
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const importRef = useRef<HTMLInputElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);

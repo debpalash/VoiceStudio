@@ -20,7 +20,26 @@ const LEGACY_DEFAULT_STEPS = 16;
 export const STEPS_MIGRATED_STORAGE_KEY = 'voicestudio.clone.steps-quality-first';
 const PERSIST_DEBOUNCE_MS = 250;
 
+export const CARAMEL_TONES = [
+  'normal',
+  'thinking',
+  'happy',
+  'excited',
+  'serious',
+  'shout',
+] as const;
+export const CARAMEL_SCHEDULES = [
+  'cosine125_180',
+  'cosine130_185',
+  'linear120_185',
+  'flat125',
+] as const;
+
 export interface CloneSettings {
+  caramelTone: (typeof CARAMEL_TONES)[number];
+  caramelBestOf: number;
+  caramelSchedule: (typeof CARAMEL_SCHEDULES)[number];
+  caramelSeed: string;
   text: string;
   /** Display name; 'Auto' is omitted on the wire. */
   language: string;
@@ -61,6 +80,10 @@ export interface CloneSettings {
 }
 
 export const DEFAULT_CLONE_SETTINGS: CloneSettings = {
+  caramelTone: 'normal',
+  caramelBestOf: 4,
+  caramelSchedule: 'cosine125_180',
+  caramelSeed: '',
   text: '',
   language: 'Auto',
   refText: '',
@@ -93,6 +116,11 @@ export const DEFAULT_CLONE_SETTINGS: CloneSettings = {
 
 /** Whether `value` is a valid stored value for the clone setting `key`. */
 export function acceptsCloneSetting(key: keyof CloneSettings, value: unknown): boolean {
+  if (key === 'caramelTone') return CARAMEL_TONES.some((tone) => tone === value);
+  if (key === 'caramelSchedule') return CARAMEL_SCHEDULES.some((schedule) => schedule === value);
+  if (key === 'caramelBestOf') return [1, 2, 3, 4].some((n) => n === value);
+  if (key === 'caramelSeed')
+    return typeof value === 'string' && /^\d{0,10}$/.test(value) && Number(value) <= 2147483647;
   if (key === 'emotionMode') return value === 'none' || value === 'text' || value === 'vector';
   if (key === 'emotionText' || key === 'direction')
     return typeof value === 'string' && value.length <= 500;

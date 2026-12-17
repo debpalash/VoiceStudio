@@ -162,6 +162,11 @@ export function toGenerateForm(
   form.append('num_step', String(effectiveSamplingSteps(input.steps, targetEngine)));
   form.append('wav_bits', String(input.wavBits ?? 16));
   form.append('effect_preset', input.effectPreset ?? 'broadcast');
+  if (targetEngine === 'caramel-2' && input.caramel) {
+    form.append('emotion', input.caramel.tone);
+    form.append('caramel_best_of', String(input.caramel.bestOf));
+    form.append('caramel_schedule', input.caramel.schedule);
+  }
   if (input.presetVoice) form.append('preset_voice', input.presetVoice);
   form.append('guidance_scale', String(input.cfg));
   form.append('speed', String(input.speed));

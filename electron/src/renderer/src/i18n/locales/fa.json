@@ -1,5 +1,10 @@
 {
   "cloneEmotion": {
+    "normal": "معمولی",
+    "thinking": "متفکرانه",
+    "excited": "هیجان‌زده",
+    "serious": "جدی",
+    "shout": "فریاد",
     "title": "احساس",
     "off": "خاموش",
     "text": "توصیف",

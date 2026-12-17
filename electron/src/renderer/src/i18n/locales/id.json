@@ -1,5 +1,10 @@
 {
   "cloneEmotion": {
+    "normal": "Normal",
+    "thinking": "Merenung",
+    "excited": "Bersemangat",
+    "serious": "Serius",
+    "shout": "Berteriak",
     "title": "Emosi",
     "off": "Nonaktif",
     "text": "Deskripsi",

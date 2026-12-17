@@ -1,5 +1,10 @@
 {
   "cloneEmotion": {
+    "normal": "Normál",
+    "thinking": "Elgondolkodó",
+    "excited": "Izgatott",
+    "serious": "Komoly",
+    "shout": "Kiáltás",
     "title": "Érzelem",
     "off": "Kikapcsolva",
     "text": "Leírás",

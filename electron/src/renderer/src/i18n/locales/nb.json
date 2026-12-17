@@ -1,5 +1,10 @@
 {
   "cloneEmotion": {
+    "normal": "Normal",
+    "thinking": "Ettertenksom",
+    "excited": "Begeistret",
+    "serious": "Alvorlig",
+    "shout": "Rop",
     "title": "Følelse",
     "off": "Av",
     "text": "Beskrivelse",

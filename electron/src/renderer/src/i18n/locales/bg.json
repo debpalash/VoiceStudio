@@ -1,5 +1,10 @@
 {
   "cloneEmotion": {
+    "normal": "Нормално",
+    "thinking": "Замислено",
+    "excited": "Развълнувано",
+    "serious": "Сериозно",
+    "shout": "Вик",
     "title": "Емоции",
     "off": "Изкл",
     "text": "Описание",

@@ -1,5 +1,10 @@
 {
   "cloneEmotion": {
+    "normal": "רגיל",
+    "thinking": "מהורהר",
+    "excited": "נרגש",
+    "serious": "רציני",
+    "shout": "צעקה",
     "title": "רגש",
     "off": "כבה",
     "text": "תיאור",

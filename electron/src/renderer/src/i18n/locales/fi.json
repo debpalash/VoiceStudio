@@ -1,5 +1,10 @@
 {
   "cloneEmotion": {
+    "normal": "Normaali",
+    "thinking": "Mietteliäs",
+    "excited": "Innostunut",
+    "serious": "Vakava",
+    "shout": "Huuto",
     "title": "Tunteet",
     "off": "Pois",
     "text": "Kuvaus",

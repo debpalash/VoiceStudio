@@ -1,5 +1,10 @@
 {
   "cloneEmotion": {
+    "normal": "Biasa",
+    "thinking": "Berfikir",
+    "excited": "Teruja",
+    "serious": "Serius",
+    "shout": "Menjerit",
     "title": "Emosi",
     "off": "Mati",
     "text": "Huraian",

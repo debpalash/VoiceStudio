@@ -7,7 +7,7 @@ with the PyTorch engine and leaves process-wide MLX limits to the host.
 import json
 import math
 from pathlib import Path
-from typing import Dict, List, Optional, Tuple
+from typing import Iterator, Dict, List, Optional, Tuple
 
 import mlx.core as mx
 import mlx.nn as nn
@@ -613,6 +613,40 @@ class CaramelEngine:
         prefix_cond = mx.zeros((1, self.patch_size, self.feat_dim), dtype=mx.bfloat16)
         return lm_h, res_h, prefix_cond, caches, prefix_len, cap, cache_len
 
+    def _patches(
+        self, text: str, voice: str, seed: int, steps: int, style: str, schedule: str
+    ) -> Iterator[mx.array]:
+        lm_h, res_h, prefix_cond, caches, prefix_len, cap, cache_len = self._prepare_prefix(
+            text, voice, style, schedule
+        )
+        m = self.model
+        dts, ws, t_embs, zero = self._get_schedule(steps, schedule)
+        flow_step = self._get_flow_step(1)
+        ar_step = self._get_ar_step(cache_len, 1)
+        noise = mx.random.normal(
+            (cap, 1, self.patch_size, self.feat_dim), dtype=mx.bfloat16, key=mx.random.key(int(seed))
+        )
+        mx.eval(lm_h, res_h, prefix_cond, noise, *caches)
+
+        for i in range(cap):
+            mu = mx.concatenate([m.lm_to_dit_proj(lm_h), m.res_to_dit_proj(res_h)], axis=-1).reshape(1, 2, -1)
+            both_mu = mx.concatenate([mu, mx.zeros_like(mu)], axis=0)
+            cp = m.estimator.cond_proj(prefix_cond)
+            both_cond = mx.concatenate([cp, cp], axis=0)
+
+            x = noise[i]
+            for j in range(zero, steps):
+                x = flow_step(x, both_mu, t_embs[j], both_cond, ws[j], dts[j])
+            pred = x
+
+            out = ar_step(lm_h, pred, mx.array(prefix_len + i, dtype=mx.int32), *caches)
+            stop, lm_h, res_h, caches = out[0], out[1], out[2], out[3:]
+            prefix_cond = pred
+            mx.eval(stop, pred, lm_h, res_h, *caches)
+            yield pred
+            if i > 2 and int(stop[0].item()) == 1:
+                break
+
     def _patches_batch(
         self, text: str, voice: str, seed: int, steps: int, style: str, schedule: str, batch_size: int
     ) -> list:
@@ -678,8 +712,30 @@ class CaramelEngine:
 
         return [(mx.concatenate(seqs[k], axis=1), done[k]) for k in range(b)]
 
-    def generate(self, text: str, voice: str, seed: int) -> np.ndarray:
-        candidates = self._patches_batch(text, voice, seed, 16, "normal", "cosine125_180", 4)
+    def stream(self, text: str, voice: str, seed: int, style: str) -> Iterator[np.ndarray]:
+        """Yield contiguous mono samples as the model speaks, without writing a file."""
+        state = {}
+        pending = []
+        for patch in self._patches(text, voice, seed, 7, style, "cosine125_180"):
+            pending.append(patch)
+            if len(pending) == 2:  # 320 ms of audio
+                yield self.vocoder.decode(mx.concatenate(pending, axis=1), state)
+                pending.clear()
+        if pending:
+            yield self.vocoder.decode(pending[0], state)
+
+    def generate(
+        self,
+        text: str,
+        voice: str,
+        seed: int,
+        *,
+        steps: int = 16,
+        style: str = "normal",
+        schedule: str = "cosine125_180",
+        best_of: int = 4,
+    ) -> np.ndarray:
+        candidates = self._patches_batch(text, voice, seed, steps, style, schedule, best_of)
         decoded = [
             (np.array(patches.astype(mx.float32)), self.vocoder.decode(patches), stopped)
             for patches, stopped in candidates

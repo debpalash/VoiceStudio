@@ -1,5 +1,10 @@
 {
   "cloneEmotion": {
+    "normal": "보통",
+    "thinking": "생각하며",
+    "excited": "들뜬 목소리",
+    "serious": "진지하게",
+    "shout": "외침",
     "title": "감정",
     "off": "끄기",
     "text": "설명",

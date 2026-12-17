@@ -701,7 +701,7 @@ async def _native_pcm_stream(backend, text, kw, *, sse, timed=False):
     from contextvars import copy_context
     from time import perf_counter
     from services.inference_cancellation import current_cancellation
-    from services.tts_backend import EngineBusyError, MLXAudioBackend, engine_in_use
+    from services.tts_backend import Caramel2Backend, EngineBusyError, MLXAudioBackend, engine_in_use
     from services.watermark import mark_synthetic
 
     from core import diagnostic_reports
@@ -739,7 +739,7 @@ async def _native_pcm_stream(backend, text, kw, *, sse, timed=False):
                 return None
         return step.result()
 
-    mlx = isinstance(backend, MLXAudioBackend)
+    mlx = isinstance(backend, (MLXAudioBackend, Caramel2Backend))
 
     # Reject contention before committing response headers. Never enqueue an
     # unbounded number of streams behind a backpressured or stalled reader.

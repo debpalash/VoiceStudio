@@ -1,5 +1,10 @@
 {
   "cloneEmotion": {
+    "normal": "Normalno",
+    "thinking": "Zamišljeno",
+    "excited": "Uzbuđeno",
+    "serious": "Ozbiljno",
+    "shout": "Vikanje",
     "title": "Emocija",
     "off": "Isključeno",
     "text": "Opis",

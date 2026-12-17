@@ -1,5 +1,10 @@
 {
   "cloneEmotion": {
+    "normal": "Normale",
+    "thinking": "Pensieroso",
+    "excited": "Entusiasta",
+    "serious": "Serio",
+    "shout": "Gridando",
     "title": "Emozione",
     "off": "Disattivato",
     "text": "Descrizione",
