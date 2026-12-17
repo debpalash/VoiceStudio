@@ -2642,6 +2642,80 @@ class MossTTSNanoBackend(TTSBackend):
         return wav
 
 
+class Caramel2Backend(TTSBackend):
+    """Cloudy's two English presets, with local PyTorch inference."""
+
+    id = "caramel-2"
+    display_name = "Caramel-2"
+    gpu_compat = ("cuda", "rocm", "mps", "cpu")
+    supports_cloning = False
+    supports_voice_design = False
+    supports_num_step = False
+    supports_guidance_scale = False
+    supports_generation_seed = True
+    PRESET_VOICES = ["caramel-2-female", "caramel-2-male"]
+    DEFAULT_VOICE = PRESET_VOICES[0]
+    catalogue_language_codes = ("en",)
+    _DEFAULT_SAMPLE_RATE = 48000
+
+    def __init__(self):
+        self._model = None
+
+    @classmethod
+    def is_available(cls) -> tuple[bool, str]:
+        from importlib.util import find_spec
+
+        for package in ("safetensors", "tokenizers", "scipy"):
+            if find_spec(package) is None:
+                return False, f"Missing package: {package}"
+        return True, "ready"
+
+    @property
+    def sample_rate(self) -> int:
+        return self._DEFAULT_SAMPLE_RATE
+
+    @property
+    def supported_languages(self) -> list[str]:
+        return list(self.catalogue_language_codes)
+
+    def _ensure_loaded(self):
+        if self._model is not None:
+            return
+        from pathlib import Path
+
+        required = ("config.json", "tokenizer.json", "model.safetensors",
+                    "voices.safetensors", "vocoder.safetensors")
+        root = Path(_installed_tts_snapshot("naklecha/caramel-2", required))
+        if not all((root / name).is_file() for name in required):
+            raise RuntimeError("Incomplete Caramel-2 download. Repair it in the Model Catalogue.")
+
+        from services.caramel2 import CaramelEngine
+        from services.model_manager import get_best_device
+
+        device = str(get_best_device())
+        if device not in ("cuda", "mps"):
+            device = "cpu"
+        dtype = "bf16" if device == "cuda" and torch.cuda.is_bf16_supported() else "fp32"
+        self._model = CaramelEngine(root, device=device, dtype_name=dtype)
+
+    def generate(self, text: str, **kw) -> torch.Tensor:
+        import textwrap
+
+        self._check_language(kw.get("language"))
+        if not any(c.isalnum() for c in text):
+            raise TTSInputError("Caramel-2 requires at least one word.")
+        self._ensure_loaded()
+        voice = kw.get("voice")
+        if voice not in self.PRESET_VOICES:
+            voice = self.DEFAULT_VOICE
+        seed = kw.get("seed")
+        if seed is None:
+            seed = 697
+        chunks = textwrap.wrap(text, width=240, break_on_hyphens=False)
+        audio = [torch.from_numpy(self._model.generate(chunk, voice, seed)) for chunk in chunks]
+        return torch.cat(audio).float().view(1, -1)
+
+
 # ── KittenTTS (lightweight English "Turbo" tier) ────────────────────────────
 
 
@@ -3013,8 +3087,8 @@ def _dia_tagged(text: str) -> str:
 _HF_REPO_ID = re.compile(r"[A-Za-z0-9][\w.-]*/[\w.-]+\Z")
 
 
-def _mlx_audio_installed_snapshot(repo_id: str) -> str:
-    """Local snapshot of an installed mlx-audio model, never downloaded here.
+def _installed_tts_snapshot(repo_id: str, required: tuple[str, ...] = ()) -> str:
+    """Local snapshot of an installed TTS model, never downloaded here.
 
     Handed a repo id, mlx-audio's ``load_model`` calls an online
     ``snapshot_download`` (a repo lookup, then one request per file on hub's
@@ -3036,10 +3110,11 @@ def _mlx_audio_installed_snapshot(repo_id: str) -> str:
     try:
         return snapshot_download(
             repo_id, revision=revision, cache_dir=cache_dir, local_files_only=True,
+            **({"allow_patterns": list(required)} if required else {}),
         )
     except Exception as exc:
         raise RuntimeError(
-            f"The mlx-audio model \"{repo_id}\" is not installed (or its download "
+            f"The TTS model \"{repo_id}\" is not installed (or its download "
             "is incomplete). Install it from the Model Catalogue, then generate again."
         ) from exc
 
@@ -3415,7 +3490,7 @@ class MLXAudioBackend(TTSBackend):
             from pathlib import Path
             from mlx_audio.utils import get_model_name_parts
             load_kwargs["model_name_parts"] = get_model_name_parts(target)
-            target = Path(_mlx_audio_installed_snapshot(target))
+            target = Path(_installed_tts_snapshot(target))
         logger.info("Loading mlx-audio model %s", self._model_id)
         model = load_model(target, **load_kwargs)
         if is_repo and self._curated_key() == "kokoro" and getattr(model, "repo_id", "") is None:
@@ -4356,6 +4431,7 @@ class _LazyRegistry(dict):
 _REGISTRY: dict[str, type[TTSBackend]] = _LazyRegistry({
     "omnivoice":     OmniVoiceBackend,
     "cosyvoice":     CosyVoiceBackend,
+    "caramel-2":     Caramel2Backend,
     "kittentts":     KittenTTSBackend,
     "mlx-audio":     MLXAudioBackend,
     "voxcpm2":       VoxCPM2Backend,
@@ -4384,6 +4460,7 @@ _INSTALL_HINTS: dict[str, str] = {
     "omnivoice":     "pip install omnivoice  (bundled — no extra install needed)",
     "omnivoice-subprocess": "No extra install; uses the host OmniVoice install. Opt in with OMNIVOICE_TTS_BACKEND=omnivoice-subprocess (same model in a killable sidecar, for unattended reliability).",
     "cosyvoice":     "git clone --recursive FunAudioLLM/CosyVoice + pip install -r requirements.txt + SoX",
+    "caramel-2":     "naklecha/caramel-2 (2.4 GB)",
     "kittentts":     "pip install kittentts  (ONNX, CPU-only, ~80 MB)",
     "mlx-audio":     "pip install mlx-audio  (Apple Silicon only)",
     "qwen3-tts":     "Operator-provisioned CUDA engine. See docs/engines/mlx-audio.md for setup.",
@@ -4438,6 +4515,7 @@ _ENGINE_DOCS: dict[str, str] = {
     "omnivoice-subprocess": "docs/engines/omnivoice-subprocess.md",
     "omnivoice-gguf":       "docs/engines/omnivoice-gguf.md",
     "cosyvoice":            "docs/engines/cosyvoice.md",
+    "caramel-2":            "docs/engines/caramel-2.md",
     "kittentts":            "docs/engines/kittentts.md",
     "mlx-audio":            "docs/engines/mlx-audio.md",
     "voxcpm2":              "docs/engines/voxcpm2.md",

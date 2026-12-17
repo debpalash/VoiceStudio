@@ -357,6 +357,12 @@ models:
     engines: [moss-tts-nano]
     size_gb: 0.4
 
+  - repo_id: "naklecha/caramel-2"
+    label: "Caramel-2"
+    role: TTS
+    engines: [caramel-2]
+    size_gb: 2.4
+
   - repo_id: "KittenML/kitten-tts-mini-0.8"
     label: "KittenTTS (English, 8 preset voices, CPU realtime)"
     role: TTS
