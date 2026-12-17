@@ -1,5 +1,8 @@
 {
   "cloneEmotion": {
+    "cosine": "Cosine",
+    "linear": "Linear",
+    "constant": "Nakapirmi",
     "normal": "Normal",
     "thinking": "Nag-iisip",
     "excited": "Sabik",

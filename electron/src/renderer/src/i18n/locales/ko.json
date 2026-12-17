@@ -1,5 +1,8 @@
 {
   "cloneEmotion": {
+    "cosine": "코사인",
+    "linear": "선형",
+    "constant": "고정",
     "normal": "보통",
     "thinking": "생각하며",
     "excited": "들뜬 목소리",

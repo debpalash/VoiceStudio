@@ -1,5 +1,8 @@
 {
   "cloneEmotion": {
+    "cosine": "Kosaini",
+    "linear": "Mstari",
+    "constant": "Thabiti",
     "normal": "Kawaida",
     "thinking": "Kwa kutafakari",
     "excited": "Kwa msisimko",

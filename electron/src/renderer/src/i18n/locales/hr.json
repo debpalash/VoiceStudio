@@ -1,5 +1,8 @@
 {
   "cloneEmotion": {
+    "cosine": "Kosinus",
+    "linear": "Linearno",
+    "constant": "Stalno",
     "normal": "Normalno",
     "thinking": "Zamišljeno",
     "excited": "Uzbuđeno",

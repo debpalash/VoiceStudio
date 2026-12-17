@@ -30,7 +30,8 @@ Try 10 for a faster draft.
 and `caramel_schedule` (`cosine125_180`, `cosine130_185`, `linear120_185`
 or `flat125`). For live speech, use `/ws/tts` or request PCM with
 `stream_format=audio` on `/v1/audio/speech`. Native streaming at normal
-speed uses a single seven-step take. VoiceStudio converts the 48 kHz
+speed uses a single take with seven steps by default. Set `num_step` on
+`/v1/audio/speech` to override it. VoiceStudio converts the 48 kHz
 output to the streaming API's 24 kHz PCM.
 
 ## Hardware

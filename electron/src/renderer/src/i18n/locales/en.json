@@ -1,5 +1,8 @@
 {
   "cloneEmotion": {
+    "cosine": "Cosine",
+    "linear": "Linear",
+    "constant": "Constant",
     "normal": "Normal",
     "thinking": "Thinking",
     "excited": "Excited",

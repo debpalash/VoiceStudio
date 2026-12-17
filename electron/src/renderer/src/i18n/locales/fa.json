@@ -1,5 +1,8 @@
 {
   "cloneEmotion": {
+    "cosine": "کسینوسی",
+    "linear": "خطی",
+    "constant": "ثابت",
     "normal": "معمولی",
     "thinking": "متفکرانه",
     "excited": "هیجان‌زده",

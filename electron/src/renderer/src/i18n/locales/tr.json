@@ -1,5 +1,8 @@
 {
   "cloneEmotion": {
+    "cosine": "Kosinüs",
+    "linear": "Doğrusal",
+    "constant": "Sabit",
     "normal": "Normal",
     "thinking": "Düşünceli",
     "excited": "Heyecanlı",

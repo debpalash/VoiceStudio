@@ -361,6 +361,12 @@ models:
     label: "Caramel-2"
     role: TTS
     engines: [caramel-2]
+    required_files:
+      - "config.json"
+      - "tokenizer.json"
+      - "model.safetensors"
+      - "voices.safetensors"
+      - "vocoder.safetensors"
     size_gb: 2.4
 
   - repo_id: "KittenML/kitten-tts-mini-0.8"

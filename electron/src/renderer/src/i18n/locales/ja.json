@@ -1,5 +1,8 @@
 {
   "cloneEmotion": {
+    "cosine": "コサイン",
+    "linear": "線形",
+    "constant": "一定",
     "normal": "通常",
     "thinking": "考えながら",
     "excited": "興奮",

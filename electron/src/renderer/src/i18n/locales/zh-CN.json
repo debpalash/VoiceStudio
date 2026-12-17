@@ -1,5 +1,8 @@
 {
   "cloneEmotion": {
+    "cosine": "余弦",
+    "linear": "线性",
+    "constant": "恒定",
     "normal": "正常",
     "thinking": "思考",
     "excited": "兴奋",

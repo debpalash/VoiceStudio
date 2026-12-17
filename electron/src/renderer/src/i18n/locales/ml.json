@@ -1,5 +1,8 @@
 {
   "cloneEmotion": {
+    "cosine": "കോസൈൻ",
+    "linear": "രേഖീയം",
+    "constant": "സ്ഥിരം",
     "normal": "സാധാരണം",
     "thinking": "ആലോചിച്ച്",
     "excited": "ആവേശത്തോടെ",

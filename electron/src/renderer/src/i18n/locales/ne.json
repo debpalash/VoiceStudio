@@ -1,5 +1,8 @@
 {
   "cloneEmotion": {
+    "cosine": "कोसाइन",
+    "linear": "रेखीय",
+    "constant": "स्थिर",
     "normal": "सामान्य",
     "thinking": "सोच्दै",
     "excited": "उत्साहित",

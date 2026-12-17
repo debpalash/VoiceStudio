@@ -2731,7 +2731,16 @@ class Caramel2Backend(TTSBackend):
         with self._generation_lock:
             self._load_locked()
 
+    @staticmethod
+    def _check_cancelled():
+        from services.inference_cancellation import current_cancellation
+
+        scope = current_cancellation()
+        if scope is not None and scope.cancelled.is_set():
+            raise RuntimeError("Caramel-2 inference cancelled")
+
     def _load_locked(self):
+        self._check_cancelled()
         if self._model is not None:
             return
         from pathlib import Path
@@ -2751,14 +2760,13 @@ class Caramel2Backend(TTSBackend):
 
             if mlx_supported()[0]:
                 try:
-                    from services.caramel2.mlx_engine import CaramelEngine as MLXEngine
-                except (ImportError, OSError) as exc:
-                    logger.warning("Caramel-2 MLX unavailable, using PyTorch MPS: %s", exc)
-                else:
                     from services.caramel2 import MetalWorker
+                    from services.caramel2.mlx_engine import CaramelEngine as MLXEngine
 
                     self._model = MetalWorker(MLXEngine, root)
                     return
+                except (ImportError, OSError, RuntimeError) as exc:
+                    logger.warning("Caramel-2 MLX unavailable, using PyTorch MPS: %s", exc)
         if device not in ("cuda", "mps"):
             device = "cpu"
         dtype = "bf16" if device == "cuda" and torch.cuda.is_bf16_supported() else "fp32"
@@ -2778,7 +2786,9 @@ class Caramel2Backend(TTSBackend):
         tone = kw.get("tone", "normal")
         if tone not in cls.emotion_presets:
             raise TTSInputError(f"Unknown Caramel-2 tone: {tone}")
-        chunks = textwrap.wrap(text, width=240, break_on_hyphens=False)
+        # Keep a pause attached to surrounding words atomic at chunk boundaries.
+        spaced = " ".join(PAUSE_RE.sub(r" \1 ", text).split())
+        chunks = textwrap.wrap(spaced, width=240, break_on_hyphens=False)
         return chunks, voice, 697 if seed is None else seed, tone
 
     def can_stream(self, **kw):
@@ -2787,10 +2797,14 @@ class Caramel2Backend(TTSBackend):
     def stream_audio(self, text, **kw):
         self._check_language(kw.get("language"))
         chunks, voice, seed, tone = self._inputs(text, kw)
+        steps = kw.get("num_step", 7)
+        if steps not in range(2, 65):
+            raise TTSInputError("Caramel-2 requires 2 to 64 steps.")
         with self._generation_lock:
-            self._ensure_loaded()
+            self._load_locked()
             for chunk in chunks:
-                for audio in self._model.stream(chunk, voice, seed, tone):
+                self._check_cancelled()
+                for audio in self._model.stream(chunk, voice, seed, tone, steps):
                     yield torch.from_numpy(audio).view(1, -1)
 
     def generate(self, text: str, **kw) -> torch.Tensor:
@@ -2799,19 +2813,22 @@ class Caramel2Backend(TTSBackend):
         self._check_language(kw.get("language"))
         chunks, voice, seed, tone = self._inputs(text, kw)
         rate = _speech_rate(kw.get("speed"))
+        if not 0.25 <= rate <= 4.0:
+            raise TTSInputError("Caramel-2 speed must be between 0.25 and 4.")
         steps = kw.get("num_step", 16)
         best_of = kw.get("best_of", 4)
         schedule = kw.get("schedule", "cosine125_180")
         if schedule not in SCHEDULES or best_of not in range(1, 5) or steps not in range(2, 65):
             raise TTSInputError("Invalid Caramel-2 sampling settings.")
         with self._generation_lock:
-            self._ensure_loaded()
-            audio = [
-                torch.from_numpy(self._model.generate(
+            self._load_locked()
+            audio = []
+            for chunk in chunks:
+                self._check_cancelled()
+                samples = self._model.generate(
                     chunk, voice, seed, steps=steps, style=tone, schedule=schedule, best_of=best_of,
-                ))
-                for chunk in chunks
-            ]
+                )
+                audio.append(torch.from_numpy(samples))
         return _apply_speed(torch.cat(audio).float().view(1, -1), self.sample_rate, rate)
 
 

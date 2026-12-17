@@ -1,5 +1,8 @@
 {
   "cloneEmotion": {
+    "cosine": "Kosinus",
+    "linear": "Lineêr",
+    "constant": "Konstant",
     "normal": "Normaal",
     "thinking": "Nadenkend",
     "excited": "Opgewonde",

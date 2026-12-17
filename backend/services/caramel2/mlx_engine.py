@@ -663,7 +663,7 @@ class CaramelEngine:
 
         noises = []
         for k in range(b):
-            key = mx.random.key(int(seed) + k)
+            key = mx.random.key((int(seed) + k) % (1 << 64))
             noises.append(
                 mx.random.normal((cap, 1, self.patch_size, self.feat_dim), dtype=mx.bfloat16, key=key)
             )
@@ -712,11 +712,11 @@ class CaramelEngine:
 
         return [(mx.concatenate(seqs[k], axis=1), done[k]) for k in range(b)]
 
-    def stream(self, text: str, voice: str, seed: int, style: str) -> Iterator[np.ndarray]:
+    def stream(self, text: str, voice: str, seed: int, style: str, steps: int = 7) -> Iterator[np.ndarray]:
         """Yield contiguous mono samples as the model speaks, without writing a file."""
         state = {}
         pending = []
-        for patch in self._patches(text, voice, seed, 7, style, "cosine125_180"):
+        for patch in self._patches(text, voice, seed, steps, style, "cosine125_180"):
             pending.append(patch)
             if len(pending) == 2:  # 320 ms of audio
                 yield self.vocoder.decode(mx.concatenate(pending, axis=1), state)

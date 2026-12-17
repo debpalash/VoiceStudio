@@ -885,7 +885,7 @@ class CaramelEngine:
 
         noises = []
         for k in range(b):
-            gen = torch.Generator(device="cpu").manual_seed(int(seed) + k)
+            gen = torch.Generator(device="cpu").manual_seed((int(seed) + k) % (1 << 64))
             noises.append(
                 torch.randn((cap, 1, self.patch_size, self.feat_dim), generator=gen, dtype=self.dtype).to(self.device)
             )
@@ -929,10 +929,10 @@ class CaramelEngine:
 
         return [(torch.cat(seqs[k], dim=1), done[k]) for k in range(b)]
 
-    def stream(self, text: str, voice: str, seed: int, style: str) -> Iterator[np.ndarray]:
+    def stream(self, text: str, voice: str, seed: int, style: str, steps: int = 7) -> Iterator[np.ndarray]:
         state = {}
         pending = []
-        for patch in self._patches(text, voice, seed, 7, style, "cosine125_180"):
+        for patch in self._patches(text, voice, seed, steps, style, "cosine125_180"):
             pending.append(patch)
             if len(pending) == 2:
                 yield self.vocoder.decode(torch.cat(pending, dim=1), state)
@@ -968,8 +968,12 @@ class MetalWorker:
 
     def stream(self, *args, **kwargs) -> Iterator[np.ndarray]:
         chunks = self._model.stream(*args, **kwargs)
+
+        def next_chunk() -> Optional[np.ndarray]:
+            return next(chunks, None)
+
         try:
-            while (audio := self._worker.submit(next, chunks, None).result()) is not None:
+            while (audio := self._worker.submit(next_chunk).result()) is not None:
                 yield audio
         finally:
             self._worker.submit(chunks.close).result()

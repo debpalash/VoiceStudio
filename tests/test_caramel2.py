@@ -57,6 +57,7 @@ def test_device_and_local_files(monkeypatch, tmp_path, host, expected, dtype):
         return str(tmp_path)
 
     monkeypatch.setattr("core.device_caps.mlx_supported", lambda: (False, "unsupported"))
+    monkeypatch.setattr("services.hf_cache_repair.hf_cache_home", lambda: tmp_path)
     monkeypatch.setattr(huggingface_hub, "snapshot_download", snapshot)
     monkeypatch.setattr(model_manager, "get_best_device", lambda: host)
     monkeypatch.setattr(tts_backend.torch.cuda, "is_bf16_supported", lambda: True)
@@ -81,7 +82,9 @@ def test_bundled_caramel_terms_match_pinned_documents():
         assert hashlib.sha256(data).hexdigest() == doc["sha256"]
 
 
-@pytest.mark.parametrize("device,available", [("mps", True), ("mps", False), ("cpu", True)])
+@pytest.mark.parametrize(
+    "device,available", [("mps", True), ("mps", False), ("mps", "broken"), ("cpu", True)]
+)
 def test_caramel_metal_selection(monkeypatch, tmp_path, device, available):
     import sys
     from types import SimpleNamespace
@@ -96,6 +99,8 @@ def test_caramel_metal_selection(monkeypatch, tmp_path, device, available):
         assert root == tmp_path
         if device == "cpu":
             pytest.fail("CPU override must bypass MLX")
+        if available == "broken":
+            raise RuntimeError("Metal initialization failed")
         return "metal"
 
     monkeypatch.setattr(tts_backend, "_installed_tts_snapshot", snapshot)
@@ -109,7 +114,7 @@ def test_caramel_metal_selection(monkeypatch, tmp_path, device, available):
     monkeypatch.setattr(caramel2, "CaramelEngine", lambda root, device, dtype_name: device)
     engine = tts_backend.Caramel2Backend()
     engine._ensure_loaded()
-    if device == "mps" and available:
+    if device == "mps" and available is True:
         assert isinstance(engine._model, caramel2.MetalWorker)
         assert engine._model._model == "metal"
     else:
@@ -122,7 +127,20 @@ def test_caramel_serializes_first_generation(monkeypatch, tmp_path):
     from services import caramel2, model_manager, tts_backend
 
     engine = tts_backend.Caramel2Backend()
-    started = threading.Barrier(2)
+    first_loading = threading.Event()
+    second_entering = threading.Event()
+    lock = engine._generation_lock
+
+    class ObservedLock:
+        def __enter__(self):
+            if first_loading.is_set():
+                second_entering.set()
+            lock.acquire()
+
+        def __exit__(self, *args):
+            lock.release()
+
+    monkeypatch.setattr(engine, "_generation_lock", ObservedLock())
     loaded = []
 
     def snapshot(repo, files):
@@ -133,23 +151,21 @@ def test_caramel_serializes_first_generation(monkeypatch, tmp_path):
     class Model:
         def __init__(self, *args, **kwargs):
             loaded.append(self)
-            # Allow a competing loader to enter if the lock is missing.
-            threading.Event().wait(0.1)
+            first_loading.set()
+            assert second_entering.wait(5)
 
         def generate(self, *args, **kwargs):
             return np.ones(100, dtype=np.float32)
-
-    def generate():
-        started.wait(timeout=5)
-        engine.generate("Hello.")
 
     monkeypatch.setattr(tts_backend, "_installed_tts_snapshot", snapshot)
     monkeypatch.setattr(model_manager, "get_best_device", lambda: "cpu")
     monkeypatch.setattr(caramel2, "CaramelEngine", Model)
     with ThreadPoolExecutor(2) as pool:
-        jobs = [pool.submit(generate) for _ in range(2)]
-        for job in jobs:
-            job.result()
+        first = pool.submit(engine._ensure_loaded)
+        assert first_loading.wait(5)
+        second = pool.submit(engine.generate, "Hello.")
+        first.result()
+        second.result()
     assert loaded == [engine._model]
 
 
@@ -193,11 +209,13 @@ def test_caramel_delivery(monkeypatch, tone):
     )
 
 
-def test_caramel_stream(monkeypatch):
+@pytest.mark.parametrize("options,expected", [({}, 7), ({"num_step": 32}, 32)])
+def test_caramel_stream(monkeypatch, options, expected):
     from services import tts_backend
 
     class Model:
-        def stream(self, text, voice, seed, style):
+        def stream(self, text, voice, seed, style, steps):
+            assert steps == expected
             assert (text, voice, seed, style) == ("Hi.", "caramel-2-male", 0, "happy")
             yield np.ones(15360, dtype=np.float32)
             yield np.zeros(7680, dtype=np.float32)
@@ -205,7 +223,7 @@ def test_caramel_stream(monkeypatch):
     engine = tts_backend.Caramel2Backend()
     monkeypatch.setattr(engine, "_model", Model())
     assert engine.can_stream() and not engine.can_stream(speed=2)
-    chunks = engine.stream_audio("Hi.", voice="caramel-2-male", seed=0, tone="happy")
+    chunks = engine.stream_audio("Hi.", voice="caramel-2-male", seed=0, tone="happy", **options)
     assert [tuple(chunk.shape) for chunk in chunks] == [(1, 15360), (1, 7680)]
 
 
@@ -222,6 +240,10 @@ def test_caramel_request_preserves_delivery_on_all_chunks(monkeypatch, stream):
         calls.append(kwargs)
         return torch.ones(1, 24000) * 0.1
 
+    async def passthrough(audio, *args, **kwargs):
+        return audio
+
+    monkeypatch.setattr("services.watermark.mark_synthetic_async", passthrough)
     monkeypatch.setattr(Caramel2Backend, "_ensure_loaded", lambda self: None)
     monkeypatch.setattr(Caramel2Backend, "generate", generate)
     client = TestClient(app, client=("127.0.0.1", 50000))
@@ -239,7 +261,13 @@ def test_caramel_request_preserves_delivery_on_all_chunks(monkeypatch, stream):
     )
     result = client.post("/generate", data=data)
     assert result.status_code == 200, result.content[:300]
-    assert len(calls) > 1
+    if stream:
+        import json
+
+        frames = [json.loads(line) for line in result.text.splitlines()]
+        assert frames[-1]["type"] == "done"
+        assert all(frame["type"] != "error" for frame in frames)
+    assert len(calls) == 3
     for call in calls:
         assert call["voice"] == "caramel-2-male"
         assert call["tone"] == "thinking" and call["best_of"] == 2
@@ -275,3 +303,20 @@ def test_mlx_file_and_stream_share_model_thread(tmp_path):
         assert worker.submit(adapter.generate).result()
         assert list(adapter.stream()) == [True]
         assert worker.submit(adapter.generate).result()
+
+
+def test_caramel_boundaries(monkeypatch):
+    from services.tts_backend import Caramel2Backend, TTSInputError
+    from services.inference_cancellation import InferenceCancellation
+
+    engine = Caramel2Backend()
+    chunks, *_ = engine._inputs("a" * 239 + "<p:500> Hello!", {})
+    assert "<p:500>" in chunks[-1]
+    monkeypatch.setattr(engine, "_model", object())
+    with pytest.raises(TTSInputError):
+        engine.generate("Hi.", speed=0.01)
+    scope = InferenceCancellation()
+    with scope.activate():
+        scope.cancel()
+        with pytest.raises(RuntimeError, match="cancelled"):
+            engine.generate("Hi.")

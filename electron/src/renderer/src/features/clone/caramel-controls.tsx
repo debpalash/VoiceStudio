@@ -12,7 +12,15 @@ import {
 } from '@/lib/store/clone-settings';
 
 export function CaramelControls({ disabled }: { disabled: boolean }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const number = new Intl.NumberFormat(i18n.language, { minimumFractionDigits: 2 });
+  const range = (start: number, end: number) => number.format(start) + ' → ' + number.format(end);
+  const labels = {
+    cosine125_180: [t('cloneEmotion.cosine'), range(1.25, 1.8)],
+    cosine130_185: [t('cloneEmotion.cosine'), range(1.3, 1.85)],
+    linear120_185: [t('cloneEmotion.linear'), range(1.2, 1.85)],
+    flat125: [t('cloneEmotion.constant'), number.format(1.25)],
+  };
   const { caramelTone, caramelBestOf, caramelSchedule, caramelSeed } = useCloneSettings();
   return (
     <Popover>
@@ -86,12 +94,18 @@ export function CaramelControls({ disabled }: { disabled: boolean }) {
             {CARAMEL_SCHEDULES.map((schedule) => (
               <Button
                 key={schedule}
+                className="h-auto py-1.5"
                 size="sm"
                 variant={caramelSchedule === schedule ? 'default' : 'outline'}
                 aria-pressed={caramelSchedule === schedule}
                 onClick={() => setCloneSetting('caramelSchedule', schedule)}
               >
-                {schedule}
+                <span className="flex flex-col">
+                  {labels[schedule][0]}
+                  <bdi dir="ltr" className="text-xs tabular-nums">
+                    {labels[schedule][1]}
+                  </bdi>
+                </span>
               </Button>
             ))}
           </div>

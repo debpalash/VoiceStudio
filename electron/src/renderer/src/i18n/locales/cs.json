@@ -1,5 +1,8 @@
 {
   "cloneEmotion": {
+    "cosine": "Kosinus",
+    "linear": "Lineární",
+    "constant": "Konstantní",
     "normal": "Normální",
     "thinking": "Zamyšleně",
     "excited": "Nadšeně",
