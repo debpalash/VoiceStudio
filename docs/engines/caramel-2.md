@@ -6,6 +6,18 @@ Pick `caramel-2-female` (default) or `caramel-2-male` for English speech.
 Both presets work offline and produce 48 kHz mono audio. Voice cloning and
 voice design are unavailable.
 
+## Try the demo
+
+Selecting Caramel-2 fills an empty script editor with a short sample.
+Caramel-2 speaks English only and offers two voices and six tones.
+Choose **Hear demo** to play the selected voice’s recording offline.
+Use **Load sample** to replace an existing draft after confirmation.
+Switching engines clears only the unedited example.
+
+Both examples were rendered locally with Caramel-2 in VoiceStudio. The
+recordings use separate takes for the two paragraphs. Choose **Synthesize
+audio** to hear the script with your current tone, seed and speed.
+
 ## Direct the performance
 
 In **Emotion**, choose Normal, Thinking, Happy, Excited, Serious or Shout

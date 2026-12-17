@@ -19,6 +19,7 @@ import { useEngines } from '@/hooks/use-engines';
 import { KNOWN_TAGS, engineShortName, expressionCaps } from '@/lib/expression';
 import { setCloneSetting, useCloneSetting } from '@/lib/store/clone-settings';
 import { cn } from '@/lib/utils';
+import { CaramelSample } from './caramel-sample';
 import { SectionLabel } from './section-label';
 
 export function ScriptPanel({
@@ -345,6 +346,7 @@ export function ScriptPanel({
             </div>
           </div>
         </div>
+        {caramel && <CaramelSample />}
         {coachmark ? (
           <div
             role="status"

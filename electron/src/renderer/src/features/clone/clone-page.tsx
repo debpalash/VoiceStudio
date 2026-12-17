@@ -4,6 +4,7 @@ import { EditProfile } from './edit-profile';
 import { ProfileAvatar } from '@/components/profile-avatar';
 import { VoiceSetup } from './voice-setup';
 import { useReferenceTranscript } from '@/hooks/use-reference-transcript';
+import { syncCaramelSample } from '@/lib/store/caramel-sample';
 import { isPresetOnly } from '@/hooks/use-tts-readiness';
 import { useEngines } from '@/hooks/use-engines';
 import { engineTrimsReference } from '@/lib/reference-usage';
@@ -66,6 +67,10 @@ export function ClonePage() {
   const reference = useReference();
   const { activeTts } = useEngines();
   const presetOnly = isPresetOnly(activeTts);
+  // Also handle an engine restored on startup or selected by a remote client.
+  useEffect(() => {
+    if (activeTts?.id) syncCaramelSample(activeTts.id);
+  }, [activeTts?.id]);
   const transcription = useReferenceTranscript(presetOnly || selectedId ? null : reference.file, {
     skip: engineTrimsReference(activeTts, reference.durationSeconds),
   });

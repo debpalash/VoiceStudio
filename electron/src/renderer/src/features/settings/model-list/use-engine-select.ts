@@ -1,3 +1,4 @@
+import { syncCaramelSample } from '@/lib/store/caramel-sample';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -75,6 +76,7 @@ export function useEngineSelect(family: 'tts' | 'asr' | 'llm') {
             ...(modelId ? { model_id: modelId } : {}),
           }),
         });
+        if (family === 'tts') syncCaramelSample(result.active);
         // Invalidation alone can reuse an in-flight query with no cached data.
         if (family === 'tts') await client.cancelQueries({ queryKey: ['tts-setup-plan'] });
         return result;
