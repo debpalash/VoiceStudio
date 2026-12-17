@@ -373,6 +373,48 @@ def _spec_rocm_torch_args(spec: "SidecarSpec") -> Optional[list[str]]:
                            custom=bool(os.environ.get("OMNIVOICE_TORCH_INDEX")))
 
 
+def _rocm_host_requested() -> bool:
+    variant = os.environ.get("OMNIVOICE_TORCH_VARIANT", "").strip().lower()
+    return _host_family() == "rocm" or variant == "rocm"
+
+
+def install_compute_device(engine_id: str) -> str | None:
+    """Device family the one-click install pins into the sidecar venv.
+
+    The Settings install button uses this instead of the host accelerator.
+    It follows the torch arguments ``_step_install_deps`` appends. On Windows
+    a ROCm host still gets the CPU wheel, because ``_rocm_index_url`` is
+    Linux-only (#4827). None when this engine has no installer, or the
+    install leaves torch to upstream's own requirements.
+    """
+    spec = get_spec(engine_id)
+    if spec is None:
+        return None
+    if _spec_rocm_torch_args(spec):
+        return "rocm"
+    if spec.torch_pins:
+        if _host_family() == "cuda":
+            return "cuda"
+        if sys.platform in ("win32", "linux"):
+            return "cpu"
+        return None
+    if spec.cpu_torch_index:
+        return "cpu"
+    if spec.uses_cuda_index and _host_family() == "cuda":
+        return "cuda"
+    # uses_cuda_index engines take a ROCm build from upstream_torch on Linux.
+    # Off Linux that index is absent, and a ROCm host does not add the CUDA
+    # index either, so the unlabelled pin resolves to the CPU wheel.
+    if (
+        sys.platform != "linux"
+        and _rocm_host_requested()
+        and spec.uses_cuda_index
+        and _spec_torch_versions(spec) is not None
+    ):
+        return "cpu"
+    return None
+
+
 def venv_torch_hip(venv_dir: Path) -> Optional[bool]:
     """``True``/``False`` when the venv's torch is/isn't a ROCm build, ``None``
     when that cannot be told (no torch wheel found, unreadable file).
