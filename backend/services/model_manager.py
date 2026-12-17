@@ -1083,8 +1083,9 @@ async def run_on_gpu_pool_guarded(fn, *, what: str = "GPU job",
                 _last, _grace = _beat if _beat else (None, 0.0)
                 # Patches arrive much more frequently than complete text chunks.
                 patch = cancellation.last_patch
-                if patch is not None and (_last is None or patch > _last):
-                    _last, _grace = patch, min(30.0, GENERATE_PROGRESS_GRACE_S)
+                patch_grace = min(30.0, GENERATE_PROGRESS_GRACE_S)
+                if patch is not None and (_last is None or patch + patch_grace > _last + _grace):
+                    _last, _grace = patch, patch_grace
                 if (_last is None
                         or _now - _last > _grace
                         or _now >= _hard):

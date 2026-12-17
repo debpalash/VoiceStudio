@@ -83,7 +83,7 @@ def test_bundled_caramel_terms_match_pinned_documents():
 
 
 @pytest.mark.parametrize(
-    "device,available", [("mps", True), ("mps", False), ("mps", "broken"), ("cpu", True)]
+    "device,available", [("mps", True), ("mps", False), ("mps", "broken"), ("mps", "cancelled"), ("cpu", True)]
 )
 def test_caramel_metal_selection(monkeypatch, tmp_path, device, available):
     import sys
@@ -99,6 +99,9 @@ def test_caramel_metal_selection(monkeypatch, tmp_path, device, available):
         assert root == tmp_path
         if device == "cpu":
             pytest.fail("CPU override must bypass MLX")
+        if available == "cancelled":
+            scope.cancel()
+            raise RuntimeError("Cancelled during initialization")
         if available == "broken":
             raise RuntimeError("Metal initialization failed")
         return "metal"
@@ -113,6 +116,14 @@ def test_caramel_metal_selection(monkeypatch, tmp_path, device, available):
     )
     monkeypatch.setattr(caramel2, "CaramelEngine", lambda root, device, dtype_name: device)
     engine = tts_backend.Caramel2Backend()
+    if available == "cancelled":
+        from services.inference_cancellation import InferenceCancellation
+
+        scope = InferenceCancellation()
+        with scope.activate(), pytest.raises(RuntimeError, match="cancelled"):
+            engine._ensure_loaded()
+        assert engine._model is None
+        return
     engine._ensure_loaded()
     if device == "mps" and available is True:
         assert isinstance(engine._model, caramel2.MetalWorker)
@@ -337,33 +348,65 @@ def test_caramel_voice_asset_size(tmp_path):
     assert not snapshot_is_complete(model, str(tmp_path))
 
 
-@pytest.mark.parametrize("progress", [True, False])
-def test_metal_guard_tracks_actual_patch_progress(tmp_path, progress):
+@pytest.mark.parametrize("progress", ["patch", "chunk_then_patch", "silent"])
+def test_metal_guard_tracks_actual_patch_progress(tmp_path, monkeypatch, progress):
     import asyncio
-    import time
+    import threading
     from concurrent.futures import ThreadPoolExecutor
-    from services import model_manager as mm
+    from types import SimpleNamespace
+    from services import inference_cancellation, model_manager as mm
     from services.caramel2 import MetalWorker, _patch_completed
+
+    ready, release = threading.Event(), threading.Event()
+    now = 100.0
+    clock = SimpleNamespace(monotonic=lambda: now)
+    monkeypatch.setattr(mm, "time", clock)
+    monkeypatch.setattr(inference_cancellation, "time", SimpleNamespace(monotonic=lambda: now + 1))
+    monkeypatch.setattr(mm, "GENERATE_PROGRESS_GRACE_S", 300.0)
 
     class Model:
         def __init__(self, root):
             pass
 
         def generate(self):
-            for _ in range(6):
-                if progress:
-                    _patch_completed()
-                time.sleep(0.04)
+            if progress != "silent":
+                _patch_completed()
+            ready.set()
+            assert release.wait(5)
             return "audio"
 
     adapter = MetalWorker(Model, tmp_path)
+
+    def render():
+        if progress == "chunk_then_patch":
+            mm.report_generate_progress()
+        return adapter.generate()
+
+    real_wait = asyncio.wait
+
+    async def advance(tasks, **kwargs):
+        nonlocal now
+        if len(tasks) == 2:  # Queue admission
+            return await real_wait(tasks, **kwargs)
+        if now == 100:
+            assert ready.wait(5)
+            # The patch expires after 30s. A previous chunk still has 300s.
+            now += 40 if progress == "chunk_then_patch" else 10
+            return set(), tasks
+        release.set()
+        return await real_wait(tasks, **kwargs)
+
+    monkeypatch.setattr(asyncio, "wait", advance)
     with ThreadPoolExecutor(1) as pool:
-        job = mm.run_on_gpu_pool_guarded(adapter.generate, timeout=0.15, executor=pool)
-        if progress:
-            assert asyncio.run(job) == "audio"
-        else:
-            with pytest.raises(mm.GpuJobTimeoutError, match="inference worker"):
-                asyncio.run(job)
+        job = mm.run_on_gpu_pool_guarded(render, timeout=5, executor=pool)
+        try:
+            if progress == "silent":
+                with pytest.raises(mm.GpuJobTimeoutError, match="inference worker"):
+                    asyncio.run(job)
+            else:
+                assert asyncio.run(job) == "audio"
+        finally:
+            release.set()
 
 
 def test_metal_cancellation_releases_worker(tmp_path):
