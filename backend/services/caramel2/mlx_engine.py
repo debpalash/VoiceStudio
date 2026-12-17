@@ -22,6 +22,7 @@ from . import (
     CaramelTokenizer,
     _guidance_schedule,
     _master_audio,
+    _patch_completed,
     _score_candidates,
 )
 
@@ -643,6 +644,7 @@ class CaramelEngine:
             stop, lm_h, res_h, caches = out[0], out[1], out[2], out[3:]
             prefix_cond = pred
             mx.eval(stop, pred, lm_h, res_h, *caches)
+            _patch_completed()
             yield pred
             if i > 2 and int(stop[0].item()) == 1:
                 break
@@ -694,6 +696,7 @@ class CaramelEngine:
             stop, lm_h, res_h, caches = out[0], out[1], out[2], out[3:]
             prefix_cond = pred
             mx.eval(stop, pred, lm_h, res_h, *caches)
+            _patch_completed()
 
             stops = stop.tolist()
             for k in range(b):

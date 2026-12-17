@@ -17,6 +17,15 @@ from safetensors.torch import load_file as safetensors_load
 from scipy import signal
 from tokenizers import Tokenizer
 
+from services.inference_cancellation import current_cancellation
+
+
+def _patch_completed():
+    scope = current_cancellation()
+    if scope is not None:
+        scope.report_patch()
+
+
 VOICES = ("caramel-2-female", "caramel-2-male")
 STYLES = {
     "normal": "",
@@ -865,6 +874,7 @@ class CaramelEngine:
             stop, lm_h, res_h = self._ar_step(lm_h, pred, prefix_len + i, bk, bv, rk, rv)
             prefix_cond = pred
             yield pred
+            _patch_completed()
             if i > 2 and int(stop[0].item()) == 1:
                 break
 
@@ -913,6 +923,7 @@ class CaramelEngine:
             prefix_cond = pred
 
             stops = stop.tolist()
+            _patch_completed()
             for k in range(b):
                 if not done[k]:
                     seqs[k].append(pred[k : k + 1])
@@ -961,10 +972,16 @@ class MetalWorker:
         from concurrent.futures import ThreadPoolExecutor
 
         self._worker = ThreadPoolExecutor(max_workers=1, thread_name_prefix="caramel-mlx")
-        self._model = self._worker.submit(model_class, weights_dir).result()
+        self._model = self._run(model_class, weights_dir)
+
+    def _run(self, fn, *args, **kwargs):
+        scope = current_cancellation()
+        if scope is not None:
+            return self._worker.submit(scope.delegate, fn, *args, **kwargs).result()
+        return self._worker.submit(fn, *args, **kwargs).result()
 
     def generate(self, *args, **kwargs) -> np.ndarray:
-        return self._worker.submit(self._model.generate, *args, **kwargs).result()
+        return self._run(self._model.generate, *args, **kwargs)
 
     def stream(self, *args, **kwargs) -> Iterator[np.ndarray]:
         chunks = self._model.stream(*args, **kwargs)
@@ -973,7 +990,7 @@ class MetalWorker:
             return next(chunks, None)
 
         try:
-            while (audio := self._worker.submit(next_chunk).result()) is not None:
+            while (audio := self._run(next_chunk)) is not None:
                 yield audio
         finally:
             self._worker.submit(chunks.close).result()

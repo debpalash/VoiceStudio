@@ -320,3 +320,70 @@ def test_caramel_boundaries(monkeypatch):
         scope.cancel()
         with pytest.raises(RuntimeError, match="cancelled"):
             engine.generate("Hi.")
+
+
+def test_caramel_voice_asset_size(tmp_path):
+    from services.model_catalogue import catalogue_entry, snapshot_is_complete
+
+    model = catalogue_entry("naklecha/caramel-2")
+    for name in model["required_files"]:
+        with (tmp_path / name).open("wb") as f:
+            f.truncate(5 * 1024**2)
+    voices = tmp_path / "voices.safetensors"
+    with voices.open("wb") as f:
+        f.truncate(1_789_343)
+    assert snapshot_is_complete(model, str(tmp_path))
+    voices.write_bytes(b"partial")
+    assert not snapshot_is_complete(model, str(tmp_path))
+
+
+@pytest.mark.parametrize("progress", [True, False])
+def test_metal_guard_tracks_actual_patch_progress(tmp_path, progress):
+    import asyncio
+    import time
+    from concurrent.futures import ThreadPoolExecutor
+    from services import model_manager as mm
+    from services.caramel2 import MetalWorker, _patch_completed
+
+    class Model:
+        def __init__(self, root):
+            pass
+
+        def generate(self):
+            for _ in range(6):
+                if progress:
+                    _patch_completed()
+                time.sleep(0.04)
+            return "audio"
+
+    adapter = MetalWorker(Model, tmp_path)
+    with ThreadPoolExecutor(1) as pool:
+        job = mm.run_on_gpu_pool_guarded(adapter.generate, timeout=0.15, executor=pool)
+        if progress:
+            assert asyncio.run(job) == "audio"
+        else:
+            with pytest.raises(mm.GpuJobTimeoutError, match="inference worker"):
+                asyncio.run(job)
+
+
+def test_metal_cancellation_releases_worker(tmp_path):
+    from services.caramel2 import MetalWorker, _patch_completed
+    from services.inference_cancellation import InferenceCancellation, current_cancellation
+
+    class Model:
+        def __init__(self, root):
+            pass
+
+        def generate(self):
+            _patch_completed()
+            return current_cancellation()
+
+    worker = MetalWorker(Model, tmp_path)
+    scope = InferenceCancellation()
+    with scope.activate():
+        assert worker.generate() is scope
+        scope.cancel()
+        with pytest.raises(RuntimeError, match="cancelled"):
+            worker.generate()
+    assert scope.delegate_ident is None
+    assert worker.generate() is None

@@ -367,6 +367,8 @@ models:
       - "model.safetensors"
       - "voices.safetensors"
       - "vocoder.safetensors"
+    required_file_min_bytes:
+      voices.safetensors: 1789343
     size_gb: 2.4
 
   - repo_id: "KittenML/kitten-tts-mini-0.8"

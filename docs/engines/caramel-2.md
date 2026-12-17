@@ -33,7 +33,10 @@ no dedicated tags for them. Keep turns short and spell out numbers.
 Four is the default. One is faster and skips ranking. A blank **Seed**
 varies each render. Enter a number to reuse a seed. **Advanced → CFG**
 selects the guidance schedule. The quality panel defaults to 16 steps.
-Try 10 for a faster draft.
+Try 10 for a faster draft. Higher step counts and more takes can push a
+render past five minutes. VoiceStudio extends the time limit while the
+engine keeps completing audio patches, up to the backend’s hard limit.
+Cancelling a render stops synthesis at the next patch boundary.
 
 ## API
 

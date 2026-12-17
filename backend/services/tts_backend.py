@@ -2766,7 +2766,7 @@ class Caramel2Backend(TTSBackend):
                     self._model = MetalWorker(MLXEngine, root)
                     return
                 except (ImportError, OSError, RuntimeError) as exc:
-                    logger.warning("Caramel-2 MLX unavailable, using PyTorch MPS: %s", exc)
+                    logger.warning("Caramel-2 MLX unavailable (%s), using PyTorch MPS", type(exc).__name__)
         if device not in ("cuda", "mps"):
             device = "cpu"
         dtype = "bf16" if device == "cuda" and torch.cuda.is_bf16_supported() else "fp32"
