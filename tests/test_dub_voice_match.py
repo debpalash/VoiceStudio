@@ -34,6 +34,11 @@ SR = 24000
 # ── Unit: the deterministic consistent pick ─────────────────────────────────
 
 
+
+# How long a fake worker may hold its inputs. Each test releases it in a
+# `finally`, so this never slows a passing run; it only bounds a broken one.
+HELD_WORKER_S = 60
+
 def _job(segments, seg_clones, speaker_clones=None):
     return {
         "segments": segments,
@@ -698,7 +703,7 @@ def test_source_slice_preview_holds_ref_until_abandoned_gpu_worker_exits(
                 loop.call_soon_threadsafe(entered.set)
                 # Model a thread that is still using its inputs after the
                 # caller stopped waiting, but cannot block test teardown.
-                if allow_read.wait(5):
+                if allow_read.wait(HELD_WORKER_S):
                     observations["read_while_leased"] = (
                         voice_leases.in_use(ref_audio) and bool(Path(ref_audio).read_bytes())
                     )
@@ -772,7 +777,7 @@ def test_cancelled_source_slice_preview_keeps_stage_until_cut_finishes(monkeypat
             path = Path(stage_dir) / "cut.wav"
             observations["path"] = path
             loop.call_soon_threadsafe(entered.set)
-            if release.wait(5):
+            if release.wait(HELD_WORKER_S):
                 if path.parent.is_dir():
                     path.write_bytes(b"fixture")
                     observations["wrote"] = True
@@ -849,7 +854,7 @@ def test_cancelled_full_render_retains_only_recut_inputs(run_dub_async, tmp_path
                 paths = observations["paths"] = tuple(Path(ref) for ref in refs)
                 observations["kind"] = kind
                 loop.call_soon_threadsafe(entered.set)
-                if can_read.wait(5):
+                if can_read.wait(HELD_WORKER_S):
                     observations["read_while_leased"] = all(
                         voice_leases.in_use(str(path)) and path.read_bytes() for path in paths
                     )
@@ -931,3 +936,49 @@ def test_source_slice_frame_duration_boundaries(tmp_path, prepared, start, end, 
         assert result["ref_audio"] == str(clip)
     with wave.open(result["ref_audio"], "rb") as stream:
         assert stream.getnframes() == frames
+
+
+def test_source_slices_outlive_a_started_worker_when_the_guard_raises_unexpectedly(monkeypatch):
+    """Any guard error after the job started leaves cleanup to the worker.
+
+    An exception class run_guarded does not list (a reloaded module's new
+    GpuJobTimeoutError, a logging failure) used to delete the slices while
+    the worker still read them (#4816 CI).
+    """
+    from pathlib import Path
+    from threading import Event, Thread
+
+    from api.routers import dub_generate as dg
+
+    entered, allow_return = Event(), Event()
+    worker = {}
+
+    async def guard(run, **_kwargs):
+        worker["thread"] = Thread(target=run)
+        worker["thread"].start()
+        entered.wait(5)
+        raise RuntimeError("guard failed after the job started")
+
+    monkeypatch.setattr(dg, "run_on_gpu_pool_guarded", guard)
+
+    async def verify():
+        try:
+            with dg._SourceSliceInputs() as slices:
+                directory = Path(slices._directory.name)
+                (directory / "slice.wav").write_bytes(b"fixture")
+
+                def fn():
+                    entered.set()
+                    allow_return.wait(HELD_WORKER_S)
+                    return (directory / "slice.wav").read_bytes()
+
+                with pytest.raises(RuntimeError, match="after the job started"):
+                    await slices.run_guarded(fn, what="test", timeout=1)
+            assert directory.is_dir(), "the running worker still owns its slices"
+        finally:
+            allow_return.set()
+            if "thread" in worker:
+                worker["thread"].join(5)
+        assert not directory.exists()
+
+    asyncio.run(verify())

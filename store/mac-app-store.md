@@ -155,6 +155,9 @@ export UV_PROJECT_ENVIRONMENT=/private/tmp/voicestudio-mas-python
 export UV_PYTHON_PREFERENCE=only-managed
 uv python install 3.11
 uv sync --frozen --no-dev --no-editable --no-install-project --python 3.11
+"$UV_PROJECT_ENVIRONMENT/bin/python" scripts/mas_openblas_wheels.py --lock uv.lock > /private/tmp/mas-openblas.txt
+uv pip install --no-config --python "$UV_PROJECT_ENVIRONMENT/bin/python" \
+  --no-deps --reinstall --require-hashes -r /private/tmp/mas-openblas.txt
 "$UV_PROJECT_ENVIRONMENT/bin/python" scripts/stage_mas_python.py \
   --python "$UV_PROJECT_ENVIRONMENT/bin/python" --lock uv.lock \
   --output electron/build/python-runtime
@@ -166,6 +169,19 @@ Both staging commands refuse to overwrite existing outputs. They inventory
 bytes and preserve licence notices; their manifests record inventory, not
 clearance (`redistributionApproved: false`). Clearance lives only in
 `store/compliance.json`; no staging result overrides the compliance gate.
+
+App Review rejects binaries that reference non-public symbols (guideline
+2.5.1). SciPy's macOS 14 wheels link Accelerate's private BLAS symbols, so the
+build installs SciPy's locked macOS 12 wheel, which bundles a prefixed OpenBLAS.
+The stager drops Tcl/Tk (it links a private AppKit symbol and the backend never
+uses it) and fails if any staged binary still imports a symbol App Review has
+rejected (`REJECTED_SYMBOLS` in `scripts/stage_mas_python.py`; add new ones
+there when Apple reports them).
+
+The sandboxed backend listens on `127.0.0.1` for the app window, which needs
+the `com.apple.security.network.server` entitlement. Keep that explanation in
+the App Review Information notes; automated review otherwise reports the
+entitlement as unused (guideline 2.4.5).
 
 Phonemizer's pinned espeak adapter normally copies a native library into a
 temporary directory, which the Mac sandbox refuses to load. The MAS stager
@@ -188,7 +204,7 @@ node scripts/validate_store_foundation.mjs --distribution=mac-app-store
 bun run --cwd electron typecheck
 VOICESTUDIO_DISTRIBUTION=mac-app-store node electron/tests/packaging-contract.mjs
 uv run pytest tests/test_mac_app_store_workflow.py -q
-uv run pytest tests/test_mas_python_runtime.py tests/test_mas_media_runtime.py \
+uv run pytest tests/test_mas_python_runtime.py tests/test_mas_openblas_wheels.py tests/test_mas_media_runtime.py \
   tests/test_bundled_code_policy.py tests/test_bundled_espeak.py \
   tests/test_sandbox_bookmarks.py tests/test_path_authorization.py -q
 ```
