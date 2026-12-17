@@ -4785,6 +4785,7 @@ def list_backends(*, include_hidden: bool = False) -> list[dict]:
           "setup_snippet":  Optional[str],          # exact `export VAR=...` for path-gated opt-in engines
           "docs_url":       Optional[str],          # this engine's doc page (registry-authored constant)
           "one_click_install": bool,                # services.sidecar_install can provision it in-app
+          "install_device": Optional[str],         # torch device that install pins; null when it does not force one
           "last_error":     Optional[str],          # cached most-recent failure
           "isolation_mode": "in-process" | "subprocess",
           "gpu_compat":     list[str],              # subset of {cuda, rocm, mps, vulkan, xpu, npu, cpu}
@@ -4828,6 +4829,7 @@ def list_backends(*, include_hidden: bool = False) -> list[dict]:
     from core.device_caps import detect_host_caps
     from services.engine_disk_usage import disk_summary_for
     from services.engine_evidence import snapshot as execution_snapshot
+    from services.sidecar_install import install_compute_device
     caps = detect_host_caps()
     installable = _sidecar_installable_ids()
 
@@ -4953,6 +4955,9 @@ def list_backends(*, include_hidden: bool = False) -> list[dict]:
             # in-app (Settings renders an Install button instead of leading
             # with the manual setup snippet).
             "one_click_install": bid in installable,
+            # The install button names this, not the host accelerator: a
+            # Windows ROCm host still pins a CPU sidecar torch (#4827).
+            "install_device": install_compute_device(bid),
             "disk_usage": disk_summary_for(bid),
             "last_error": _LAST_ERRORS.get(bid),
             "isolation_mode": isolation,

@@ -215,6 +215,10 @@ def test_list_backends_shape(registry_sandbox):
         # True when services.sidecar_install can provision the engine in-app
         # (the Settings Install button keys off this).
         "one_click_install",
+        # Torch device the one-click install pins, or None when it does not
+        # force one. The install button uses this so Windows does not say
+        # AMD ROCm for a CPU sidecar torch (#4827).
+        "install_device",
         # Approximate VRAM (GB) the engine wants on a dedicated GPU, or None
         # when it declares no measured floor (#1226). Advisory metadata: a host
         # below the floor gets a caveat in `routing_reason` BEFORE it spends
