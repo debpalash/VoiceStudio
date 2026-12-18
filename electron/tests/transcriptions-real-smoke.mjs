@@ -27,9 +27,12 @@ try {
   });
 
   await page.goto(ui + '/#/transcriptions');
+  const accurate = page.getByRole('button', { name: 'Accurate', exact: true });
+  await accurate.waitFor();
   const history = page.getByRole('complementary', { name: 'History', exact: true });
   assert.equal(await history.count(), 0);
-  await page.getByRole('button', { name: 'Accurate', exact: true }).click();
+  await accurate.click();
+  await page.getByRole('button', { name: 'Upload audio or video', exact: true }).click({ trial: true });
   const responsePromise = page.waitForResponse(
     (response) =>
       response.url().endsWith('/api/transcribe') && response.request().method() === 'POST',
