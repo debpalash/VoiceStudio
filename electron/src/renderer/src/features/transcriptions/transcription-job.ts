@@ -18,8 +18,8 @@ interface JobState {
   awaitingModel: boolean;
   file: File | null;
   error: TranscriptionFailureState | null;
-  /** Id of the newest entry this job saved, so a remounted page can select it. */
-  savedId: number | null;
+  /** Keep playback independent of subsequent uploads and retries. */
+  saved: { id: number; file: File } | null;
 }
 
 /**
@@ -32,7 +32,7 @@ export const transcriptionJob = new Store<JobState>({
   awaitingModel: false,
   file: null,
   error: null,
-  savedId: null,
+  saved: null,
 });
 
 let controller: AbortController | null = null;
@@ -113,7 +113,7 @@ export async function startTranscription(
     if (ctl.signal.aborted) return (outcome = 'cancelled');
     const saved = addTranscription(result);
     if (result.diarization_error) toast.warning(i18next.t('transcriptions.speakers_unavailable'));
-    transcriptionJob.setState((state) => ({ ...state, savedId: saved.id }));
+    transcriptionJob.setState((state) => ({ ...state, saved: { id: saved.id, file: audio } }));
     outcome = 'saved';
     if (!viewing) {
       toast.success(i18next.t('transcriptions.title'), {

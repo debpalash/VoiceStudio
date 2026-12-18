@@ -9,7 +9,7 @@ const mocks = vi.hoisted(() => ({
   success: vi.fn(),
   error: vi.fn(),
   idle: { stage: 'idle', text: '', paused: false },
-  job: { running: false, error: null, file: null, savedId: null },
+  job: { running: false, error: null, file: null, saved: null },
 }));
 vi.mock('@/components/bridge', () => ({ getBridge: () => ({ files: { saveData: mocks.save } }) }));
 vi.mock('sonner', () => ({ toast: { success: mocks.success, error: mocks.error } }));
@@ -104,6 +104,8 @@ it.each([false, undefined])(
       segments: [{ start: 0, end: 600, text: 'Long clip' }],
     });
     render(<TranscriptionsPage />);
+    if (available === undefined)
+      expect(screen.getByText('transcriptions.segments_title')).toBeInTheDocument();
     await openExport();
     const srt = await screen.findByRole('button', { name: 'transcriptions.export_srt' });
     expect(srt).toBeDisabled();

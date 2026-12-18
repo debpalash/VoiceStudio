@@ -105,11 +105,11 @@ export function TranscriptionsPage() {
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const searchInput = useRef<HTMLInputElement>(null);
   const [search, setSearch] = useState('');
-  const [url, setUrl] = useState<string | null>(null);
+  const [player, setPlayer] = useState<{ id: number; url: string; name: string } | null>(null);
   const [mode, setMode] = useState<TranscriptionMode>(initialTranscriptionMode);
   const [diarize, setDiarize] = useState(initialDiarize);
   const job = useTranscriptionJob();
-  const { running: busy, error: failed, file, savedId } = job;
+  const { running: busy, error: failed, file, saved } = job;
   const [confirmClear, setConfirmClear] = useState(false);
   const input = useRef<HTMLInputElement>(null);
   const engines = useEngines();
@@ -169,17 +169,12 @@ export function TranscriptionsPage() {
   }, []);
   useEffect(() => {
     // A job that finished while this page was unmounted: show its result.
-    if (savedId !== null) setSelectedId(savedId);
-  }, [savedId]);
-  useEffect(() => {
-    if (!file) {
-      setUrl(null);
-      return;
-    }
-    const next = URL.createObjectURL(file);
-    setUrl(next);
-    return () => revokeObjectUrl(next);
-  }, [file]);
+    if (!saved) return;
+    setSelectedId(saved.id);
+    const url = URL.createObjectURL(saved.file);
+    setPlayer({ id: saved.id, url, name: saved.file.name });
+    return () => revokeObjectUrl(url);
+  }, [saved]);
   const historyRef = useRef<HTMLDivElement>(null);
   const detailRef = useRef<HTMLDivElement>(null);
   const [editing, setEditing] = useState<TranscriptEntry | null>(null);
@@ -823,7 +818,10 @@ export function TranscriptionsPage() {
                       </details>
                     ) : null}
                     {selected.segments?.length > 0 &&
-                      (subtitlesAvailable || selected.segments.length > 1) && (
+                      (selected.segments.length > 1 ||
+                        (selected.timestamps_available !== false &&
+                          selected.segments[0]?.start != null &&
+                          selected.segments[0]?.end != null)) && (
                         <TranscriptSegments
                           key={selected.id}
                           segments={selected.segments}
@@ -881,10 +879,10 @@ export function TranscriptionsPage() {
                 )}
               </div>
             )}
-            {url && selected?.id === savedId && (
+            {player && selected?.id === player.id && (
               <div className="shrink-0 border-t border-border/50 p-4">
-                <p className="mb-2 truncate text-xs text-muted-foreground">{file?.name}</p>
-                <WaveformPlayer key={url} src={url} source="transcription-reference" />
+                <p className="mb-2 truncate text-xs text-muted-foreground">{player.name}</p>
+                <WaveformPlayer key={player.url} src={player.url} source="transcription-reference" />
               </div>
             )}
           </section>

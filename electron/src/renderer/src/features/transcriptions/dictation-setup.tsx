@@ -46,6 +46,7 @@ export function DictationSetup({
 }) {
   const { t, i18n } = useTranslation();
   const [picked, setPicked] = useState('');
+  const [activating, setActivating] = useState(false);
   const [importing, setImporting] = useState(false);
   const client = useQueryClient();
   const [failed, setFailed] = useState<string | null>(null);
@@ -66,11 +67,7 @@ export function DictationSetup({
       .then(onReady)
       .catch((error) => setFailed(describeError(error)));
   const install = useModelInstall(undefined, {
-    onReady: (repo) => {
-      const model = catalogue.data?.models.find((m) => m.repo_id === repo);
-      if (model) void activate(model);
-      else void refresh();
-    },
+    onReady: () => void refresh(),
   });
   const models = Array.isArray(catalogue.data?.models) ? catalogue.data.models : [];
   const activeModel = models.find((model) => model.repo_id === install.repoId);
@@ -82,7 +79,7 @@ export function DictationSetup({
     models.find((m) => m.installed) ??
     models.find((m) => m.recommended) ??
     models[0];
-  const pending = importing || installing || Boolean(picked && primary?.id !== currentId);
+  const pending = activating || importing || installing || Boolean(picked && primary?.id !== currentId);
   useEffect(() => {
     onPending?.(pending);
     return () => onPending?.(false);
@@ -141,16 +138,21 @@ export function DictationSetup({
   };
   const activate = async (model: DictationModel) => {
     setFailed(null);
+    setActivating(true);
     try {
       await apiJson('/dictation/prefs', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ model_id: model.id, enabled: true }),
       });
+      // The download outlives this page, so persist the choice before starting it.
+      if (!model.installed) await install.start(model.repo_id);
       await refresh();
       setPicked('');
     } catch (error) {
       setFailed(describeError(error));
+    } finally {
+      setActivating(false);
     }
   };
 
@@ -195,7 +197,7 @@ export function DictationSetup({
                 ? 'rounded-lg border border-border bg-muted/20 px-3 h-8 hover:bg-muted/60'
                 : 'rounded-xl border border-border bg-muted/30 px-4 py-3 hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-primary'
             }
-            disabled={installing || importing || disabled}
+            disabled={activating || installing || importing || disabled}
             options={[
               ...models.map((model) => ({
                 value: model.id,
@@ -230,10 +232,8 @@ export function DictationSetup({
         </div>
         {!installing && !importing && !(ready && primary.id === currentId && primary.installed) && (
           <Button
-            disabled={disabled}
-            onClick={() =>
-              void (primary.installed ? activate(primary) : install.start(primary.repo_id))
-            }
+            disabled={activating || disabled}
+            onClick={() => void activate(primary)}
           >
             {primary.installed ? <CheckIcon /> : <DownloadIcon />}
             {t(primary.installed ? 'asr_missing.use' : 'asr_missing.download', {

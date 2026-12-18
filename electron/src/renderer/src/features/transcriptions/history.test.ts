@@ -1,3 +1,4 @@
+import { historyMatch } from './history-preview';
 import { beforeEach, expect, it, vi } from 'vitest';
 import {
   addTranscription,
@@ -95,4 +96,10 @@ it('does not recreate deleted entries or discard newly arrived dictations', () =
   localStorage.setItem(TRANSCRIPTIONS_KEY, '[]');
   expect(() => saveTranscriptEdit(next, 'Deleted')).toThrow();
   expect(loadTranscriptions()).toEqual([]);
+});
+
+it('reports the original transcript boundaries after a casing expansion', () => {
+  const entry = addTranscription({ text: '\u0130 cats.' });
+  expect(historyMatch(entry, 'CATS.')).toMatchObject({ index: 2, end: 7 });
+  expect(historyMatch(entry, 'cats?')).toBeNull();
 });
