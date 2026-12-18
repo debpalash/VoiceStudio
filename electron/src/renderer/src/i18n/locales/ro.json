@@ -917,6 +917,7 @@
     "dictation_enabled": "Activarea funcției dictare"
   },
   "modelMaintenance": {
+    "freeSpace": "Eliberează încă {{size}} pentru instalare.",
     "installForDevice": "Instalare pentru {{device}}",
     "installRuntime": "Instalați runtime-ul",
     "downloadWeights": "Descarcă greutățile",

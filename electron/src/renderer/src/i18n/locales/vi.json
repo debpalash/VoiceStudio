@@ -478,6 +478,7 @@
     "dictation_enabled": "Bật đọc chính tả"
   },
   "modelMaintenance": {
+    "freeSpace": "Giải phóng thêm {{size}} để cài đặt.",
     "installForDevice": "Cài đặt cho {{device}}",
     "installRuntime": "Cài đặt môi trường thực thi",
     "downloadWeights": "Tải trọng số",

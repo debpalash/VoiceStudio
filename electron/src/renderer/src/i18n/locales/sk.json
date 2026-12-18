@@ -924,6 +924,7 @@
     "dictation_enabled": "Zapnutie diktovania"
   },
   "modelMaintenance": {
+    "freeSpace": "Na inštaláciu uvoľnite ďalších {{size}}.",
     "installForDevice": "Inštalácia pre {{device}}",
     "installRuntime": "Inštalácia runtime",
     "downloadWeights": "Stiahnuť váhy modelu",

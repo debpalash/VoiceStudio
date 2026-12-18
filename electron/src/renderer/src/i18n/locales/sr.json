@@ -917,6 +917,7 @@
     "dictation_enabled": "Ово је дикција"
   },
   "modelMaintenance": {
+    "freeSpace": "Ослободите још {{size}} за инсталацију.",
     "installForDevice": "Инсталирај за {{device}}",
     "installRuntime": "Инсталирај извршни програм",
     "downloadWeights": "Преузми тежине",

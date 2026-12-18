@@ -910,6 +910,7 @@
     "dictation_enabled": "डिक्लेरेशन कार्यान्वीत करा"
   },
   "modelMaintenance": {
+    "freeSpace": "इन्स्टॉल करण्यासाठी आणखी {{size}} जागा मोकळी करा.",
     "installForDevice": "{{device}} करीता प्रतिष्ठापीत करा",
     "installRuntime": "रनटाइम प्रतिष्ठापीत करा",
     "downloadWeights": "मॉडेलचे वेट्स डाउनलोड करा",

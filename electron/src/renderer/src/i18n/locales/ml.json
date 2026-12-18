@@ -910,6 +910,7 @@
     "dictation_enabled": "ഡിക്റ്റേഷന്‍ പ്രാവര്‍ത്തികമാക്കുക"
   },
   "modelMaintenance": {
+    "freeSpace": "ഇൻസ്റ്റാൾ ചെയ്യാൻ {{size}} കൂടി ഇടം ഒഴിവാക്കുക.",
     "installForDevice": "{{device}} നു് ഇന്‍സ്റ്റോള്‍ ചെയ്യുക",
     "installRuntime": "റണ്‍ടൈം ഇന്‍സ്റ്റോള്‍ ചെയ്യുക",
     "downloadWeights": "മോഡൽ വെയ്റ്റുകൾ ഡൗൺലോഡ് ചെയ്യുക",

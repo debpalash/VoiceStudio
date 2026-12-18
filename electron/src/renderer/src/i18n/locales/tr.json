@@ -478,6 +478,7 @@
     "dictation_enabled": "Dikteyi etkinleştir"
   },
   "modelMaintenance": {
+    "freeSpace": "Kurulum için {{size}} daha yer açın.",
     "installForDevice": "{{device}} için yükle",
     "installRuntime": "Çalışma zamanını yükle",
     "downloadWeights": "Model ağırlıklarını indir",

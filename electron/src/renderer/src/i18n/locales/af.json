@@ -910,6 +910,7 @@
     "dictation_enabled": "Aktiveer dikte"
   },
   "modelMaintenance": {
+    "freeSpace": "Maak nog {{size}} vry om te installeer.",
     "installForDevice": "Installeer vir {{device}}",
     "installRuntime": "Installeer uitvoertyd",
     "downloadWeights": "Laai modelgewigte af",

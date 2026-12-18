@@ -910,6 +910,7 @@
     "dictation_enabled": "Ενεργοποίηση της υπαγόρευσης"
   },
   "modelMaintenance": {
+    "freeSpace": "Ελευθερώστε ακόμη {{size}} για την εγκατάσταση.",
     "installForDevice": "Εγκατάσταση για {{device}}",
     "installRuntime": "Εγκατάσταση χρόνου εκτέλεσης",
     "downloadWeights": "Κατεβάστε τα βάρη",

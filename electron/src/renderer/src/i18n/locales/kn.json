@@ -910,6 +910,7 @@
     "dictation_enabled": "ಹೇಳುವಿಕೆಯನ್ನು ಶಕ್ತಗೊಳಿಸು"
   },
   "modelMaintenance": {
+    "freeSpace": "ಸ್ಥಾಪಿಸಲು ಇನ್ನೂ {{size}} ಜಾಗ ಖಾಲಿ ಮಾಡಿ.",
     "installForDevice": "{{device}} ಗೆ ಅನುಸ್ಥಾಪಿಸಿ",
     "installRuntime": "ಚಲಾವಣಾಕಾಲವನ್ನು ಅನುಸ್ಥಾಪಿಸಿ",
     "downloadWeights": "ಮಾದರಿಯ ತೂಕಗಳನ್ನು ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",

@@ -917,6 +917,7 @@
     "dictation_enabled": "Omogući diktiranje"
   },
   "modelMaintenance": {
+    "freeSpace": "Oslobodite još {{size}} za instalaciju.",
     "installForDevice": "Instalacija za {{device}}",
     "installRuntime": "Instaliraj izvršni sustav",
     "downloadWeights": "Preuzmi težine modela",

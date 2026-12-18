@@ -478,6 +478,7 @@
     "dictation_enabled": "音声入力を有効にする"
   },
   "modelMaintenance": {
+    "freeSpace": "インストールするには、あと {{size}} の空き容量が必要です。",
     "installForDevice": "{{device}} 用にインストール",
     "installRuntime": "ランタイムをインストール",
     "downloadWeights": "モデルの重みをダウンロード",

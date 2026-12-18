@@ -910,6 +910,7 @@
     "dictation_enabled": "ડિક્શનરી સક્રિય કરો"
   },
   "modelMaintenance": {
+    "freeSpace": "ઇન્સ્ટોલ કરવા માટે વધુ {{size}} જગ્યા ખાલી કરો.",
     "installForDevice": "{{device}} માટે સ્થાપિત કરો",
     "installRuntime": "રનટાઇમ સ્થાપિત કરો",
     "downloadWeights": "ડાઉનલોડ વજનો",

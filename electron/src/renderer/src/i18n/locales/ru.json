@@ -490,6 +490,7 @@
     "dictation_enabled": "Включить диктовку"
   },
   "modelMaintenance": {
+    "freeSpace": "Освободите ещё {{size}} для установки.",
     "installForDevice": "Установить для {{device}}",
     "installRuntime": "Установить среду выполнения",
     "downloadWeights": "Скачать веса",

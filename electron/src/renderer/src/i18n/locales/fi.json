@@ -910,6 +910,7 @@
     "dictation_enabled": "Sanelutoiminnon ottaminen käyttöön"
   },
   "modelMaintenance": {
+    "freeSpace": "Vapauta asennusta varten vielä {{size}}.",
     "installForDevice": "Asenna {{device}}",
     "installRuntime": "Asenna runtime-ohjelma",
     "downloadWeights": "Lataa painot",

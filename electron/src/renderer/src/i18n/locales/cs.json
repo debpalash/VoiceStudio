@@ -924,6 +924,7 @@
     "dictation_enabled": "Povolení diktování"
   },
   "modelMaintenance": {
+    "freeSpace": "Pro instalaci uvolněte dalších {{size}}.",
     "installForDevice": "Instalace pro {{device}}",
     "installRuntime": "Instalace runtime",
     "downloadWeights": "Stáhnout závaží",

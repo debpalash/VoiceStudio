@@ -910,6 +910,7 @@
     "dictation_enabled": "ডিকশনারি সক্রিয় করো"
   },
   "modelMaintenance": {
+    "freeSpace": "ইনস্টল করতে আরও {{size}} খালি করুন।",
     "installForDevice": "{{device}} এর জন্য ইনস্টল করুন",
     "installRuntime": "র‍্যানটাইম ইনস্টল করুন",
     "downloadWeights": "ডাউনলোডের ওজন",

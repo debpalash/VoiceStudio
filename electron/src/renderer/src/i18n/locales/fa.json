@@ -910,6 +910,7 @@
     "dictation_enabled": "فعال‌سازی دیکته"
   },
   "modelMaintenance": {
+    "freeSpace": "برای نصب، {{size}} دیگر فضا آزاد کنید.",
     "installForDevice": "نصب برای {{device}}",
     "installRuntime": "نصب زمان اجرا",
     "downloadWeights": "بارگیری وزنها",

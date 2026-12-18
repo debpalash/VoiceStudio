@@ -910,6 +910,7 @@
     "dictation_enabled": "Aktivér diktering"
   },
   "modelMaintenance": {
+    "freeSpace": "Frigør yderligere {{size}} for at installere.",
     "installForDevice": "Installer til {{device}}",
     "installRuntime": "Installer kørselsmiljø",
     "downloadWeights": "Download vægte og mål",

@@ -910,6 +910,7 @@
     "dictation_enabled": "ਡਿਕਸ਼ਨਰੀ ਯੋਗ"
   },
   "modelMaintenance": {
+    "freeSpace": "ਇੰਸਟਾਲ ਕਰਨ ਲਈ ਹੋਰ {{size}} ਥਾਂ ਖਾਲੀ ਕਰੋ।",
     "installForDevice": "{{device}} ਲਈ ਇੰਸਟਾਲ",
     "installRuntime": "ਰਨਟਾਈਮ ਇੰਸਟਾਲ",
     "downloadWeights": "ਮਾਡਲ ਦੇ ਵੇਟ ਡਾਊਨਲੋਡ ਕਰੋ",

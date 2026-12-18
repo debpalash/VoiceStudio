@@ -917,6 +917,7 @@
     "dictation_enabled": "Habilita el dictat"
   },
   "modelMaintenance": {
+    "freeSpace": "Allibera {{size}} més per instal·lar el model.",
     "installForDevice": "Instal· la per a {{device}}",
     "installRuntime": "Instal· la el temps d' execució",
     "downloadWeights": "Pes de descàrrega",

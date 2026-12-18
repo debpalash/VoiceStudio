@@ -910,6 +910,7 @@
     "dictation_enabled": "Paganahin ang pagdidikta"
   },
   "modelMaintenance": {
+    "freeSpace": "Magbakante pa ng {{size}} para makapag-install.",
     "installForDevice": "Mag-install para sa {{device}}",
     "installRuntime": "I-install ang runtime",
     "downloadWeights": "I-download ang timbang",

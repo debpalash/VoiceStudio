@@ -910,6 +910,7 @@
     "dictation_enabled": "Enable dictation"
   },
   "modelMaintenance": {
+    "freeSpace": "Free up another {{size}} to install.",
     "installForDevice": "Install for {{device}}",
     "installRuntime": "Install runtime",
     "downloadWeights": "Download weights",

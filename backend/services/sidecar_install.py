@@ -1149,7 +1149,7 @@ def disk_free_bytes(path: Path) -> int:
         return 0
 
 
-def disk_space_error(spec: SidecarSpec) -> Optional[str]:
+def disk_space_error(spec: SidecarSpec, *, job: Optional[dict] = None) -> Optional[str]:
     """Actionable message when the estimated remaining install won't fit
     (needs X + headroom Y, have Z — same shape as the model-install guard);
     ``None`` when it fits or the volume can't be probed."""
@@ -1181,6 +1181,9 @@ def disk_space_error(spec: SidecarSpec) -> Optional[str]:
     required = remaining + MIN_FREE_GB * _GIB
     if free >= required:
         return None
+
+    if job is not None:
+        job["disk_space"] = {"required": required, "free": free}
 
     def _gb(n: int) -> str:
         return f"{n / _GIB:.1f} GB"
@@ -1767,7 +1770,7 @@ def _step_preflight(spec: SidecarSpec, job: dict) -> None:
             "Install uv from https://docs.astral.sh/uv/ and relaunch VoiceStudio, or "
             "set OMNIVOICE_BUNDLED_UV to the absolute path of a uv binary.",
         )
-    err = disk_space_error(spec)
+    err = disk_space_error(spec, job=job)
     if err:
         raise _StepError(err, "Free up disk space (or move VoiceStudio's data directory "
                               "to a larger volume) and retry.")

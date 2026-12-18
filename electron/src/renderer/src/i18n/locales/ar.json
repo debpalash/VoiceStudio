@@ -502,6 +502,7 @@
     "dictation_enabled": "تفعيل الإملاء"
   },
   "modelMaintenance": {
+    "freeSpace": "وفّر {{size}} إضافية لإتمام التثبيت.",
     "installForDevice": "تثبيت لـ {{device}}",
     "installRuntime": "تثبيت بيئة التشغيل",
     "downloadWeights": "تنزيل أوزان النموذج",

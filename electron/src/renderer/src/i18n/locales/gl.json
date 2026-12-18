@@ -910,6 +910,7 @@
     "dictation_enabled": "Activa o ditado"
   },
   "modelMaintenance": {
+    "freeSpace": "Libera {{size}} máis para completar a instalación.",
     "installForDevice": "Instalar para {{device}}",
     "installRuntime": "Instalar o contorno de execución",
     "downloadWeights": "Descargar os pesos",

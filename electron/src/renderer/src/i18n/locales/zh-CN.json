@@ -492,6 +492,7 @@
     "dictation_enabled": "启用听写"
   },
   "modelMaintenance": {
+    "freeSpace": "请再腾出 {{size}} 空间以完成安装。",
     "installForDevice": "为 {{device}} 安装",
     "installRuntime": "安装运行时",
     "downloadWeights": "下载模型权重",

@@ -478,6 +478,7 @@
     "dictation_enabled": "डिक्टेशन चालू करें"
   },
   "modelMaintenance": {
+    "freeSpace": "इंस्टॉल करने के लिए और {{size}} जगह खाली करें।",
     "installForDevice": "{{device}} के लिए इंस्टॉल करें",
     "installRuntime": "रनटाइम इंस्टॉल करें",
     "downloadWeights": "मॉडल वज़न डाउनलोड करें",

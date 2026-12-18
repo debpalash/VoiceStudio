@@ -917,6 +917,7 @@
     "dictation_enabled": "הפעל דיקטציה"
   },
   "modelMaintenance": {
+    "freeSpace": "יש לפנות עוד {{size}} לצורך ההתקנה.",
     "installForDevice": "התקן עבור {{device}}",
     "installRuntime": "התקן זמן הריצה",
     "downloadWeights": "הורדת משקלי המודל",

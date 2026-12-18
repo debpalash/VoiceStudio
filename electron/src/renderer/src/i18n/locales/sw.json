@@ -910,6 +910,7 @@
     "dictation_enabled": "Kuwezesha kuandika"
   },
   "modelMaintenance": {
+    "freeSpace": "Ongeza nafasi ya {{size}} ili usakinishe.",
     "installForDevice": "Kufunga kwa ajili ya {{device}}",
     "installRuntime": "Kufunga Runtime",
     "downloadWeights": "Pakua vigezo vya modeli",

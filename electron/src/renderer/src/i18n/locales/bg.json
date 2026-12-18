@@ -910,6 +910,7 @@
     "dictation_enabled": "Активиране на диктовка"
   },
   "modelMaintenance": {
+    "freeSpace": "Освободете още {{size}} за инсталиране.",
     "installForDevice": "Инсталиране за {{device}}",
     "installRuntime": "Инсталиране на изпълнимо време",
     "downloadWeights": "Изтегляне на тежести",

@@ -478,6 +478,7 @@
     "available": "사용 가능"
   },
   "modelMaintenance": {
+    "freeSpace": "설치하려면 {{size}}의 공간을 더 확보하세요.",
     "installForDevice": "{{device}}용 설치",
     "installRuntime": "런타임 설치",
     "downloadWeights": "모델 가중치 다운로드",

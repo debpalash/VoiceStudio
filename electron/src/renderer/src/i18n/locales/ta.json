@@ -910,6 +910,7 @@
     "dictation_enabled": "பேசித் தட்டச்சு செய்வதை இயக்கு"
   },
   "modelMaintenance": {
+    "freeSpace": "நிறுவ மேலும் {{size}} இடத்தைக் காலி செய்யவும்.",
     "installForDevice": "{{device}} க்கு நிறுவுக",
     "installRuntime": "இயக்க நேரத்தை நிறுவுக",
     "downloadWeights": "பதிவிறக்க எடைகள்",

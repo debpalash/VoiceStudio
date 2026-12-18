@@ -478,6 +478,7 @@
     "dictation_enabled": "เปิดใช้การพิมพ์ด้วยเสียง"
   },
   "modelMaintenance": {
+    "freeSpace": "เพิ่มพื้นที่ว่างอีก {{size}} เพื่อติดตั้ง",
     "installForDevice": "ติดตั้งสำหรับ {{device}}",
     "installRuntime": "ติดตั้งรันไทม์",
     "downloadWeights": "ดาวน์โหลดค่าน้ำหนักโมเดล",

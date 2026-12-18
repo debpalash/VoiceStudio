@@ -478,6 +478,7 @@
     "dictation_enabled": "Aktifkan dikte"
   },
   "modelMaintenance": {
+    "freeSpace": "Kosongkan {{size}} lagi untuk menginstal.",
     "installForDevice": "Instal untuk {{device}}",
     "installRuntime": "Instal runtime",
     "downloadWeights": "Unduh bobot model",

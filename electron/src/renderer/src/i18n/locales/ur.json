@@ -910,6 +910,7 @@
     "dictation_enabled": "ڈکٹیشن فعال کریں"
   },
   "modelMaintenance": {
+    "freeSpace": "انسٹال کرنے کے لیے مزید {{size}} جگہ خالی کریں۔",
     "installForDevice": "{{device}} کے لیے انسٹال کریں",
     "installRuntime": "رنٹیم انسٹال کریں",
     "downloadWeights": "ڈائون لوڈ وزن",

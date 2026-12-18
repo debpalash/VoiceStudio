@@ -219,6 +219,9 @@ def test_disk_space_preflight_fails_early_with_numbers(monkeypatch):
     assert _step_states(job)["preflight"] == "error"
     # Nothing after preflight ran.
     assert _step_states(job)["fetch_source"] == "pending"
+    assert si._serialize_job(job)["disk_space"] == {
+        "free": 2 * _GIB, "required": (10 + si.MIN_FREE_GB) * _GIB,
+    }
     # The error names what's needed and what's free, so the user can act.
     assert "10.0 GB" in job["error"] and "2.0 GB" in job["error"]
     assert "disk space" in job["remediation"].lower() or "disk space" in job["error"].lower()

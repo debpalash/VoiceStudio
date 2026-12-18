@@ -28,6 +28,12 @@ Silicon uses the 4-bit MLX language model and MLX audio workers (about
 PyTorch (about 10.6 GB of weights). Allow extra space for dependencies
 and temporary files. CPU generation can take a long time.
 
+The size beside the model name covers weights only. A fresh installation
+checks for 18 GiB free on Apple Silicon or 26 GiB elsewhere, including
+5 GiB of headroom. If space runs short, the warning shows the additional
+space needed. Choose **Open Storage**, free space on the drive holding
+VoiceStudio’s data, then return to ACE Music and choose **Retry**.
+
 VoiceStudio starts the language model and audio stages in sequence.
 It skips the optional speculative drafter. Generation runs offline.
 No separate ACE server, account or API key is required.

@@ -910,6 +910,7 @@
     "dictation_enabled": "Diktálás engedélyezése"
   },
   "modelMaintenance": {
+    "freeSpace": "A telepítéshez szabadíts fel még {{size}} helyet.",
     "installForDevice": "Telepítés {{device}}",
     "installRuntime": "A futtatókörnyezet telepítése",
     "downloadWeights": "Modellsúlyok letöltése",

@@ -484,6 +484,7 @@
     "dictation_enabled": "Attiva dettatura"
   },
   "modelMaintenance": {
+    "freeSpace": "Libera altri {{size}} per completare l’installazione.",
     "installForDevice": "Installa per {{device}}",
     "installRuntime": "Installa il runtime",
     "downloadWeights": "Scarica i pesi",

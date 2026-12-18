@@ -478,6 +478,7 @@
     "dictation_enabled": "Aktivera diktering"
   },
   "modelMaintenance": {
+    "freeSpace": "Frigör ytterligare {{size}} för installationen.",
     "installForDevice": "Installera för {{device}}",
     "installRuntime": "Installera körmiljö",
     "downloadWeights": "Hämta modellvikter",

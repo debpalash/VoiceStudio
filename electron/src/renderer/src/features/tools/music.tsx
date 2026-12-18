@@ -111,6 +111,7 @@ export function Music() {
         </div>
         {info && !busy && (
           <EngineInstall
+            inline
             id={engine}
             name="ACE Music v1 Flash"
             repairOnly={info.installed}

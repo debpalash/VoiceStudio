@@ -910,6 +910,7 @@
     "dictation_enabled": "Dikteerimise lubamine"
   },
   "modelMaintenance": {
+    "freeSpace": "Vabasta installimiseks veel {{size}}.",
     "installForDevice": "Paigaldamine {{device}}",
     "installRuntime": "Käivitatava installimine",
     "downloadWeights": "Laadi alla kaalud",

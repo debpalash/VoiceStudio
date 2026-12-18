@@ -910,6 +910,7 @@
     "dictation_enabled": "Slå på diktering"
   },
   "modelMaintenance": {
+    "freeSpace": "Frigjør ytterligere {{size}} for å installere.",
     "installForDevice": "Installer for {{device}}",
     "installRuntime": "Installer kjøretid",
     "downloadWeights": "Last ned modellvekter",

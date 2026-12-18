@@ -484,6 +484,7 @@
     "dictation_enabled": "Activer la dictée"
   },
   "modelMaintenance": {
+    "freeSpace": "Libérez encore {{size}} pour l’installation.",
     "installForDevice": "Installer pour {{device}}",
     "installRuntime": "Installer l’environnement d’exécution",
     "downloadWeights": "Télécharger les poids",

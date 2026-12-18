@@ -910,6 +910,7 @@
     "dictation_enabled": "Aktifkan diktum"
   },
   "modelMaintenance": {
+    "freeSpace": "Kosongkan {{size}} lagi untuk memasang.",
     "installForDevice": "Pasang untuk {{device}}",
     "installRuntime": "Pasang runtime",
     "downloadWeights": "Muat turun pemberat model",

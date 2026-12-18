@@ -490,6 +490,7 @@
     "dictation_enabled": "Włącz dyktowanie"
   },
   "modelMaintenance": {
+    "freeSpace": "Zwolnij jeszcze {{size}} na potrzeby instalacji.",
     "installForDevice": "Zainstaluj dla {{device}}",
     "installRuntime": "Zainstaluj środowisko uruchomieniowe",
     "downloadWeights": "Pobierz wagi",
