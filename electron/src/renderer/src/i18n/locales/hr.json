@@ -1959,7 +1959,19 @@
     "probe_placeholder": "/path/to/example-video.mp4",
     "probe_failed": "Medijska inspekcija nije uspjela: {{message}}",
     "placeholder_direction": "npr. Whisper držite to kao tajnu, a zatim pustite da se uzbuđenje gradi.",
-    "placeholder_rate_fit": "Zalijepite prevedenu liniju kako biste provjerili njezin vremenski okvir."
+    "placeholder_rate_fit": "Zalijepite prevedenu liniju kako biste provjerili njezin vremenski okvir.",
+    "changer": "Promjena glasa",
+    "cleanup": "Čišćenje zvuka",
+    "cleanup_desc": "Smanjite šum i ujednačite glasnoću govora.",
+    "converter": "Pretvarač zvuka",
+    "separate": "Odvajanje vokala",
+    "separate_desc": "Odvojite vokale i glazbu u dvije WAV datoteke.",
+    "split": "Odvoji",
+    "compare_desc": "Poslušajte isti tekst s dva glasa.",
+    "changer_desc": "Promijenite glas na snimci.",
+    "effects_desc": "Stvorite zvučne efekte iz opisa.",
+    "converter_desc": "Pretvorite u WAV, MP3 ili FLAC.",
+    "separate_setup": "Za preuzimanje Demucsa jednom pokrenite sinkronizaciju s uključenom opcijom „{{option}}”."
   },
   "projects": {
     "title": "Projekti",

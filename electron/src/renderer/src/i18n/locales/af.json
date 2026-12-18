@@ -1948,7 +1948,19 @@
     "probe_placeholder": "/path/to/example-video.mp4",
     "probe_failed": "Mediainspeksie het gefaal: {{message}}",
     "placeholder_direction": "bv. Whisper dit as 'n geheim, dan laat die opwinding bou.",
-    "placeholder_rate_fit": "Plak die vertaalde lyn om te bevestig teen sy tyd slot."
+    "placeholder_rate_fit": "Plak die vertaalde lyn om te bevestig teen sy tyd slot.",
+    "changer": "Stemwisselaar",
+    "cleanup": "Klankskoonmaak",
+    "cleanup_desc": "Verminder geraas en maak spraak ewe hard.",
+    "converter": "Klankomsetter",
+    "separate": "Sangskeier",
+    "separate_desc": "Verdeel sang en begeleiding in twee WAV-lêers.",
+    "split": "Skei",
+    "compare_desc": "Hoor dieselfde teks in twee stemme.",
+    "changer_desc": "Verander die stem in ’n opname.",
+    "effects_desc": "Maak klankeffekte uit teks.",
+    "converter_desc": "Skakel om na WAV, MP3 of FLAC.",
+    "separate_setup": "Voer oorklanking een keer met “{{option}}” aan uit om Demucs af te laai."
   },
   "projects": {
     "title": "Projekte",

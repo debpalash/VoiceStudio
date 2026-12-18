@@ -1948,7 +1948,19 @@
     "probe_placeholder": "/path/to/example-video.mp4",
     "probe_failed": "Median tarkastus epäonnistui: {{message}}",
     "placeholder_direction": "Esim. Whisper kerro se salaisuutena, sitten anna jännityksen kasvaa.",
-    "placeholder_rate_fit": "Liitä käännetty rivi tarkistaaksesi sen ajankohta."
+    "placeholder_rate_fit": "Liitä käännetty rivi tarkistaaksesi sen ajankohta.",
+    "changer": "Äänenmuunnin",
+    "cleanup": "Äänen puhdistus",
+    "cleanup_desc": "Vaimenna kohinaa ja tasaa puheen voimakkuutta.",
+    "converter": "Äänitiedoston muunnos",
+    "separate": "Laulun erottelu",
+    "separate_desc": "Erota laulu ja säestys kahteen WAV-tiedostoon.",
+    "split": "Erottele",
+    "compare_desc": "Kuuntele sama teksti kahdella äänellä.",
+    "changer_desc": "Vaihda tallenteen puheääni.",
+    "effects_desc": "Luo äänitehosteita kuvauksesta.",
+    "converter_desc": "Muunna WAV-, MP3- tai FLAC-muotoon.",
+    "separate_setup": "Lataa Demucs suorittamalla dubbaus kerran asetus ”{{option}}” käytössä."
   },
   "projects": {
     "title": "Projektit",

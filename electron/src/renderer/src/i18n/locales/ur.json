@@ -1948,7 +1948,19 @@
     "probe_placeholder": "/path/to/example-video.mp4",
     "probe_failed": "میڈیا انکشاف ناکام ہوا: {{message}}",
     "placeholder_direction": "مثال کے طور پر Whisper اسے ایک راز کی طرح، پھر تحریک کو تعمیر کرنے دو.",
-    "placeholder_rate_fit": "ترجمہ کي لائين کو پسٹ کريں اس کو وقت کے سستلي سے چيک کريں"
+    "placeholder_rate_fit": "ترجمہ کي لائين کو پسٹ کريں اس کو وقت کے سستلي سے چيک کريں",
+    "changer": "آواز بدلیں",
+    "cleanup": "آڈیو کی صفائی",
+    "cleanup_desc": "شور کم کریں اور بولنے کی آواز یکساں کریں۔",
+    "converter": "آڈیو کی تبدیلی",
+    "separate": "گائیکی الگ کریں",
+    "separate_desc": "گائیکی اور موسیقی دو WAV فائلوں میں بانٹیں۔",
+    "split": "الگ کریں",
+    "compare_desc": "ایک متن دو آوازوں میں سنیں۔",
+    "changer_desc": "ریکارڈنگ میں آواز بدلیں۔",
+    "effects_desc": "تفصیل سے صوتی اثرات بنائیں۔",
+    "converter_desc": "WAV، MP3 یا FLAC میں تبدیل کریں۔",
+    "separate_setup": "Demucs ڈاؤن لوڈ کرنے کے لیے “{{option}}” فعال کر کے ایک بار ڈبنگ کریں۔"
   },
   "projects": {
     "title": "پروجيکٹس",

@@ -1948,7 +1948,19 @@
     "probe_placeholder": "/path/to/example-video.mp4",
     "probe_failed": "Medieinspeksjon mislyktes: {{message}}",
     "placeholder_direction": "f.eks. Whisper det som en hemmelighet, så la spenningen bygge.",
-    "placeholder_rate_fit": "Lim inn den oversatte linjen for å sjekke mot tidsrommet."
+    "placeholder_rate_fit": "Lim inn den oversatte linjen for å sjekke mot tidsrommet.",
+    "changer": "Stemmebytte",
+    "cleanup": "Lydrensing",
+    "cleanup_desc": "Demp støy og jevn ut talevolumet.",
+    "converter": "Lydkonvertering",
+    "separate": "Skill ut vokal",
+    "separate_desc": "Del vokal og musikk i to WAV-filer.",
+    "split": "Skill ut",
+    "compare_desc": "Hør samme tekst med to stemmer.",
+    "changer_desc": "Bytt stemme i et opptak.",
+    "effects_desc": "Lag lydeffekter fra tekst.",
+    "converter_desc": "Konverter til WAV, MP3 eller FLAC.",
+    "separate_setup": "Kjør dubbing én gang med «{{option}}» aktivert for å laste ned Demucs."
   },
   "projects": {
     "title": "Prosjekter",

@@ -1948,7 +1948,19 @@
     "probe_placeholder": "/path/to/example-video.mp4",
     "probe_failed": "Ang inspeksyon ng media ay nabigo: {{message}}",
     "placeholder_direction": "halimbawa Whisper ito tulad ng isang lihim, pagkatapos ay hayaan ang excitement bumuo.",
-    "placeholder_rate_fit": "I-paste ang isinalin na linya upang suriin laban sa kanyang oras slot."
+    "placeholder_rate_fit": "I-paste ang isinalin na linya upang suriin laban sa kanyang oras slot.",
+    "changer": "Palit-boses",
+    "cleanup": "Paglinis ng audio",
+    "cleanup_desc": "Bawasan ang ingay at pantayin ang lakas ng boses.",
+    "converter": "Pag-convert ng audio",
+    "separate": "Paghiwalay ng boses",
+    "separate_desc": "Ihiwalay ang kanta at tugtog sa dalawang WAV file.",
+    "split": "Ihiwalay",
+    "compare_desc": "Pakinggan ang parehong teksto sa dalawang boses.",
+    "changer_desc": "Palitan ang boses sa recording.",
+    "effects_desc": "Gumawa ng tunog mula sa paglalarawan.",
+    "converter_desc": "Gawing WAV, MP3 o FLAC.",
+    "separate_setup": "Para ma-download ang Demucs, mag-dub nang isang beses habang naka-on ang “{{option}}”."
   },
   "projects": {
     "title": "Mga Proyekto",

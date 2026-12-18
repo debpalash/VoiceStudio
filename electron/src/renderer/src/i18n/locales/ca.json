@@ -1959,7 +1959,19 @@
     "probe_placeholder": "/path/to/example-video.mp4",
     "probe_failed": "Ha fallat la inspecció del suport: {{message}}",
     "placeholder_direction": "per exemple, Whisper com un secret, llavors deixa que l'excitació creixi.",
-    "placeholder_rate_fit": "Enganxeu la línia traduïda per a comprovar- la amb la seva franja horària."
+    "placeholder_rate_fit": "Enganxeu la línia traduïda per a comprovar- la amb la seva franja horària.",
+    "changer": "Canvi de veu",
+    "cleanup": "Neteja d’àudio",
+    "cleanup_desc": "Redueix el soroll i iguala el volum de la parla.",
+    "converter": "Conversor d’àudio",
+    "separate": "Separador de veus",
+    "separate_desc": "Separa la veu i la música en dos fitxers WAV.",
+    "split": "Separa",
+    "compare_desc": "Escolta el mateix text amb dues veus.",
+    "changer_desc": "Canvia la veu d’una gravació.",
+    "effects_desc": "Crea efectes de so a partir de text.",
+    "converter_desc": "Converteix a WAV, MP3 o FLAC.",
+    "separate_setup": "Per baixar Demucs, fes un doblatge amb «{{option}}» activat."
   },
   "projects": {
     "title": "Projectes",

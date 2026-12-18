@@ -1948,7 +1948,19 @@
     "probe_placeholder": "/path/to/example-video.mp4",
     "probe_failed": "A médiaellenőrzés sikertelen volt: {{message}}",
     "placeholder_direction": "Például Whisper titokban tartsd, majd hagyd, hogy az izgalom felépüljön.",
-    "placeholder_rate_fit": "Illessze be a lefordított sort, hogy ellenőrizze az időzónáját."
+    "placeholder_rate_fit": "Illessze be a lefordított sort, hogy ellenőrizze az időzónáját.",
+    "changer": "Hangváltó",
+    "cleanup": "Hangtisztítás",
+    "cleanup_desc": "Csökkentse a zajt és egyenlítse ki a beszéd hangerejét.",
+    "converter": "Hangkonverter",
+    "separate": "Ének leválasztása",
+    "separate_desc": "Bontsa az éneket és a zenét két WAV-fájlra.",
+    "split": "Szétválasztás",
+    "compare_desc": "Hallgassa meg ugyanazt a szöveget két hangon.",
+    "changer_desc": "Cserélje le a felvétel hangját.",
+    "effects_desc": "Készítsen hangeffekteket leírásból.",
+    "converter_desc": "Alakítsa WAV, MP3 vagy FLAC formátumra.",
+    "separate_setup": "A Demucs letöltéséhez futtasson egy szinkront bekapcsolt „{{option}}” beállítással."
   },
   "projects": {
     "title": "Projektek",

@@ -1948,7 +1948,19 @@
     "probe_placeholder": "/path/to/example-video.mp4",
     "probe_failed": "ಮಾಧ್ಯಮ ಪರಿಶೀಲನೆ ವಿಫಲಗೊಂಡಿದೆ: {{message}}",
     "placeholder_direction": "ಉದಾಹರಣೆಗೆ Whisper ಅದು ರಹಸ್ಯದಂತೆ, ನಂತರ ಉತ್ಸಾಹವನ್ನು ನಿರ್ಮಿಸೋಣ.",
-    "placeholder_rate_fit": "ಅನುವಾದಿತ ಸಾಲನ್ನು ಅದರ ಸಮಯಾವಕಾಶದೊಂದಿಗೆ ಹೋಲಿಸಲು ಅಂಟಿಸಿ."
+    "placeholder_rate_fit": "ಅನುವಾದಿತ ಸಾಲನ್ನು ಅದರ ಸಮಯಾವಕಾಶದೊಂದಿಗೆ ಹೋಲಿಸಲು ಅಂಟಿಸಿ.",
+    "changer": "ಧ್ವನಿ ಬದಲಾವಣೆ",
+    "cleanup": "ಆಡಿಯೊ ಶುದ್ಧೀಕರಣ",
+    "cleanup_desc": "ಸದ್ದು ಕಡಿಮೆ ಮಾಡಿ ಮಾತಿನ ಮಟ್ಟ ಸಮಗೊಳಿಸಿ.",
+    "converter": "ಆಡಿಯೊ ಪರಿವರ್ತನೆ",
+    "separate": "ಗಾಯನ ಬೇರ್ಪಡಿಸಿ",
+    "separate_desc": "ಗಾಯನ ಮತ್ತು ಸಂಗೀತವನ್ನು ಎರಡು WAV ಫೈಲ್‌ಗಳಾಗಿ ವಿಭಜಿಸಿ.",
+    "split": "ಬೇರ್ಪಡಿಸಿ",
+    "compare_desc": "ಒಂದೇ ಪಠ್ಯವನ್ನು ಎರಡು ಧ್ವನಿಗಳಲ್ಲಿ ಕೇಳಿ.",
+    "changer_desc": "ರೆಕಾರ್ಡಿಂಗ್‌ನ ಧ್ವನಿ ಬದಲಿಸಿ.",
+    "effects_desc": "ವಿವರಣೆಯಿಂದ ಧ್ವನಿ ಪರಿಣಾಮ ರಚಿಸಿ.",
+    "converter_desc": "WAV, MP3 ಅಥವಾ FLAC ಗೆ ಬದಲಿಸಿ.",
+    "separate_setup": "Demucs ಡೌನ್‌ಲೋಡ್ ಮಾಡಲು “{{option}}” ಸಕ್ರಿಯಗೊಳಿಸಿ ಒಮ್ಮೆ ಡಬ್ಬಿಂಗ್ ಮಾಡಿ."
   },
   "projects": {
     "title": "ಯೋಜನೆಗಳು",

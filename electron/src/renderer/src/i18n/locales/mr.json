@@ -1948,7 +1948,19 @@
     "probe_placeholder": "/path/to/example-video.mp4",
     "probe_failed": "मीडिया तपासणी अपयशी: {{message}}",
     "placeholder_direction": "उदाहरणार्थ Whisper ते गुप्त ठेवा, मग उत्साह निर्माण होऊ द्या.",
-    "placeholder_rate_fit": "भाषांतरित ओळ दिलेल्या वेळेत बसते का ते तपासण्यासाठी इथे पेस्ट करा."
+    "placeholder_rate_fit": "भाषांतरित ओळ दिलेल्या वेळेत बसते का ते तपासण्यासाठी इथे पेस्ट करा.",
+    "changer": "आवाज बदला",
+    "cleanup": "ध्वनी स्वच्छता",
+    "cleanup_desc": "गोंगाट कमी करून बोलण्याची पातळी समान करा.",
+    "converter": "ध्वनी रूपांतरण",
+    "separate": "गायन वेगळे करा",
+    "separate_desc": "गायन आणि संगीत दोन WAV फाइलमध्ये विभागा.",
+    "split": "वेगळे करा",
+    "compare_desc": "एकच मजकूर दोन आवाजांत ऐका.",
+    "changer_desc": "ध्वनिमुद्रणातील आवाज बदला.",
+    "effects_desc": "वर्णनावरून ध्वनी परिणाम तयार करा.",
+    "converter_desc": "WAV, MP3 किंवा FLAC मध्ये बदला.",
+    "separate_setup": "Demucs डाउनलोड करण्यासाठी “{{option}}” सुरू करून एकदा डबिंग करा."
   },
   "projects": {
     "title": "प्रकल्प",
