@@ -13,7 +13,9 @@ vi.mock('@/hooks/use-history', () => ({
 }));
 vi.mock('@/lib/api/client', () => ({ apiPath: (path: string) => path, describeError: String }));
 vi.mock('@/components/waveform-player', () => ({
-  WaveformPlayer: ({ src }: { src: string }) => <audio data-testid="player" src={src} />,
+  WaveformPlayer: ({ src, continueAs }: { src: string; continueAs?: { title: string; kind: string } }) => (
+    <audio data-testid="player" src={src} title={continueAs?.title} data-kind={continueAs?.kind} />
+  ),
 }));
 vi.mock('@/components/save-audio-button', () => ({
   SaveAudioButton: ({ url }: { url: string }) => <span>{url}</span>,
@@ -46,6 +48,8 @@ it('shows only local music and loads one selected track at a time', () => {
   expect(screen.getByTestId('player')).toHaveAttribute('src', '/audio/a.wav');
   fireEvent.click(screen.getByRole('button', { name: /Disco/ }));
   expect(screen.getByTestId('player')).toHaveAttribute('src', '/audio/b.wav');
+  expect(screen.getByTestId('player')).toHaveAttribute('title', 'Disco');
+  expect(screen.getByTestId('player')).toHaveAttribute('data-kind', 'music');
   expect(screen.getByText('/audio/b.wav')).toBeTruthy();
 });
 it('keeps non-music history out of an empty music gallery', () => {

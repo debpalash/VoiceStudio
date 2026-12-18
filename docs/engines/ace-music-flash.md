@@ -6,7 +6,7 @@ The tool has no voice cloning, audio upload or cover controls.
 
 ## First track
 
-1. Open **Music → Make Music**. Read **Model terms**, then choose **Install**.
+1. Choose **Make Music** from Home or the Music menu. Read **Model terms**, then choose **Install**.
    Review the licence dialog. If prompted, choose Install again after accepting.
 2. Choose Jazz, Synthwave, Ambient or Soul to load a prompt, then edit it.
    Click the selected preset again to restore your previous custom prompt.
@@ -14,8 +14,8 @@ The tool has no voice cloning, audio upload or cover controls.
    For an instrumental, include “instrumental” and leave the lyrics blank.
    For vocals, describe the singer and add your own lines. Use the buttons to insert section tags such as
    `[Verse]` and `[Chorus]`. Both fields together allow 4,096 characters.
-3. Set a target duration from 1 to 600 seconds. Leave the seed blank for a
-   new variation or reuse the seed displayed on a take. The ABC option asks
+3. Set a target duration from 1 to 600 seconds. Open **Advanced** to reuse a seed or enable ABC.
+   Leave the seed blank for a new variation. The ABC option asks
    the model to plan a score internally before rendering.
 4. Choose **Generate**. Play or save the finished stereo 48 kHz WAV.
    Actual duration can vary. The take is also saved in local history.
@@ -23,6 +23,7 @@ The tool has no voice cloning, audio upload or cover controls.
 ## Music gallery
 
 Open **Music → Gallery** to play, star or save songs created on this backend.
+An empty gallery links to **Make Music**. The player keeps the original prompt when you switch pages.
 The list includes older tracks still in local history. Star tracks to protect them
 from automatic history pruning. Clearing history also clears the gallery.
 

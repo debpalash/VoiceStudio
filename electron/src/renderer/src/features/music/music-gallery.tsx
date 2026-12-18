@@ -80,7 +80,7 @@ export function MusicGallery() {
           src={url}
           source="music-gallery"
           height={80}
-          continueAs={{ title: track.text || t('nav.music'), kind: 'music' }}
+          continueAs={{ title: track.text?.trim() || track.audio_path || track.id, kind: 'music' }}
         />
       </section>
       <div className="space-y-1">
