@@ -422,6 +422,10 @@ async def transcribe_audio(
                 "start": _timing(s.get("start", 0)),
                 "end": _timing(s.get("end", 0)),
                 "text": cue_texts[i],
+                # Native word boundaries belong to the original transcript.
+                # Replacements can change the number and content of words.
+                **({"words": s["words"]} if engine_id == "sherpa-onnx-asr"
+                   and s.get("words") and cue_texts[i] == s.get("text", "").strip() else {}),
             }
             for i, s in enumerate(segments)
         ]

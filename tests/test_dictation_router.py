@@ -249,3 +249,11 @@ while size := source.read(4):
     monkeypatch.setitem(speech.CATALOG[spec.id], "sha256", "0" * 64)
     with pytest.raises(ValueError, match="checksum"):
         backend.ensure_loaded()
+
+
+def test_managed_runtime_uses_bundled_worker(monkeypatch, tmp_path):
+    from services import speech_gguf as speech
+
+    directory = tmp_path / "VoiceStudio Resources" / "tools" / "asr"
+    monkeypatch.setenv("OMNIVOICE_ASR_BIN_DIR", str(directory))
+    assert speech.executable() == directory / ("vs-asr.exe" if os.name == "nt" else "vs-asr")

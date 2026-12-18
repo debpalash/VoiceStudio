@@ -3,6 +3,7 @@ export interface TranscriptSegment {
   end?: number | null;
   text: string;
   speaker?: string;
+  words?: { word: string; start: number; end: number }[];
 }
 export interface TranscriptEntry {
   id: number;

@@ -24,6 +24,8 @@ MAX_BYTES = 4 * 1024**3
 def executable() -> Path:
     root = Path(__file__).resolve().parents[2]
     name = "vs-asr.exe" if os.name == "nt" else "vs-asr"
+    if directory := os.environ.get("OMNIVOICE_ASR_BIN_DIR"):
+        return Path(directory) / name
     bundled = root / "tools" / "asr" / name
     return bundled if bundled.is_file() else root / "electron" / "build" / "asr" / name
 
