@@ -1391,6 +1391,24 @@
    },
    "Body_generate_speech_generate_post": {
     "properties": {
+     "caramel_best_of": {
+      "default": 4,
+      "maximum": 4.0,
+      "minimum": 1.0,
+      "title": "Caramel Best Of",
+      "type": "integer"
+     },
+     "caramel_schedule": {
+      "default": "cosine125_180",
+      "enum": [
+       "cosine125_180",
+       "cosine130_185",
+       "linear120_185",
+       "flat125"
+      ],
+      "title": "Caramel Schedule",
+      "type": "string"
+     },
      "class_temperature": {
       "anyOf": [
        {

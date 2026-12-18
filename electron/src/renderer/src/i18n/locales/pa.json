@@ -1,5 +1,13 @@
 {
   "cloneEmotion": {
+    "cosine": "ਕੋਸਾਈਨ",
+    "linear": "ਰੇਖਿਕ",
+    "constant": "ਸਥਿਰ",
+    "normal": "ਆਮ",
+    "thinking": "ਸੋਚਦੇ ਹੋਏ",
+    "excited": "ਉਤਸ਼ਾਹਿਤ",
+    "serious": "ਗੰਭੀਰ",
+    "shout": "ਚੀਕ ਕੇ",
     "title": "ਭਾਵਨਾ",
     "off": "ਬੰਦ",
     "text": "ਵੇਰਵਾ",

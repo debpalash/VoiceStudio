@@ -62,8 +62,8 @@ for your engine below.
 
 Clients read the same answer from `GET /engines/tts`: each engine carries
 `expression_caps` — `emotion` is `graded` (IndexTTS2), `direction` (written
-`instruct` steers a cloned voice: CosyVoice 3, VoxCPM2) or `none`, and `tags`
-lists the reaction tags its tokenizer renders.
+`instruct` steers a cloned voice: CosyVoice 3, VoxCPM2), `preset` ([Caramel-2](engines/caramel-2.md) lists six tones in `presets`) or `none`, and `tags`
+lists the reaction or pause tags its tokenizer renders.
 
 `GET /v1/audio/capabilities` carries the full dialect per engine under
 `tts_engines.<id>.inline_tags`: `pause`, the span tags it accepts (`markup`,

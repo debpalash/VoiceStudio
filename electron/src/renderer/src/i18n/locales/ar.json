@@ -1,5 +1,13 @@
 {
   "cloneEmotion": {
+    "cosine": "جيب التمام",
+    "linear": "خطي",
+    "constant": "ثابت",
+    "normal": "عادي",
+    "thinking": "متأمل",
+    "excited": "متحمس",
+    "serious": "جاد",
+    "shout": "صراخ",
     "title": "العاطفة",
     "off": "إيقاف",
     "text": "وصف",

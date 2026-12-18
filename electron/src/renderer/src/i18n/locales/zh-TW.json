@@ -1,5 +1,13 @@
 {
   "cloneEmotion": {
+    "cosine": "餘弦",
+    "linear": "線性",
+    "constant": "固定",
+    "normal": "正常",
+    "thinking": "思考",
+    "excited": "興奮",
+    "serious": "嚴肅",
+    "shout": "喊叫",
     "title": "情緒",
     "off": "關閉",
     "text": "文字描述",

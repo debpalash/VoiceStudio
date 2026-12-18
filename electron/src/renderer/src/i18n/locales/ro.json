@@ -1,5 +1,13 @@
 {
   "cloneEmotion": {
+    "cosine": "Cosinus",
+    "linear": "Liniar",
+    "constant": "Constant",
+    "normal": "Normal",
+    "thinking": "Gânditor",
+    "excited": "Entuziasmat",
+    "serious": "Serios",
+    "shout": "Strigăt",
     "title": "Emoție",
     "off": "Dezactivat",
     "text": "Descriere",

@@ -1,5 +1,13 @@
 {
   "cloneEmotion": {
+    "cosine": "Cosin",
+    "linear": "Tuyến tính",
+    "constant": "Cố định",
+    "normal": "Bình thường",
+    "thinking": "Suy tư",
+    "excited": "Hào hứng",
+    "serious": "Nghiêm túc",
+    "shout": "Hét",
     "title": "Cảm xúc",
     "off": "Tắt",
     "text": "Mô tả",

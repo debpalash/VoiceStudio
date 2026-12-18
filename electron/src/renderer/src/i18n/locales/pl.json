@@ -1,5 +1,13 @@
 {
   "cloneEmotion": {
+    "cosine": "Kosinus",
+    "linear": "Liniowo",
+    "constant": "Stała",
+    "normal": "Normalnie",
+    "thinking": "W zamyśleniu",
+    "excited": "Z entuzjazmem",
+    "serious": "Poważnie",
+    "shout": "Krzyk",
     "title": "Emocje",
     "off": "Wyłączone",
     "text": "Opis",

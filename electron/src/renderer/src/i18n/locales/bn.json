@@ -1,5 +1,13 @@
 {
   "cloneEmotion": {
+    "cosine": "কোসাইন",
+    "linear": "রৈখিক",
+    "constant": "ধ্রুব",
+    "normal": "স্বাভাবিক",
+    "thinking": "চিন্তামগ্ন",
+    "excited": "উচ্ছ্বসিত",
+    "serious": "গম্ভীর",
+    "shout": "চিৎকার",
     "title": "আবেগ",
     "off": "বন্ধ",
     "text": "বর্ণনা",

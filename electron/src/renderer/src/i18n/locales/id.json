@@ -1,5 +1,13 @@
 {
   "cloneEmotion": {
+    "cosine": "Kosinus",
+    "linear": "Linear",
+    "constant": "Konstan",
+    "normal": "Normal",
+    "thinking": "Merenung",
+    "excited": "Bersemangat",
+    "serious": "Serius",
+    "shout": "Berteriak",
     "title": "Emosi",
     "off": "Nonaktif",
     "text": "Deskripsi",

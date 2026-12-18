@@ -1,5 +1,13 @@
 {
   "cloneEmotion": {
+    "cosine": "Koszinusz",
+    "linear": "Lineáris",
+    "constant": "Állandó",
+    "normal": "Normál",
+    "thinking": "Elgondolkodó",
+    "excited": "Izgatott",
+    "serious": "Komoly",
+    "shout": "Kiáltás",
     "title": "Érzelem",
     "off": "Kikapcsolva",
     "text": "Leírás",

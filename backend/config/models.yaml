@@ -357,6 +357,20 @@ models:
     engines: [moss-tts-nano]
     size_gb: 0.4
 
+  - repo_id: "naklecha/caramel-2"
+    label: "Caramel-2"
+    role: TTS
+    engines: [caramel-2]
+    required_files:
+      - "config.json"
+      - "tokenizer.json"
+      - "model.safetensors"
+      - "voices.safetensors"
+      - "vocoder.safetensors"
+    required_file_min_bytes:
+      voices.safetensors: 1789343
+    size_gb: 2.4
+
   - repo_id: "KittenML/kitten-tts-mini-0.8"
     label: "KittenTTS (English, 8 preset voices, CPU realtime)"
     role: TTS

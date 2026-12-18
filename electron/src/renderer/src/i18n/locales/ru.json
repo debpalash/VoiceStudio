@@ -1,5 +1,13 @@
 {
   "cloneEmotion": {
+    "cosine": "Косинус",
+    "linear": "Линейно",
+    "constant": "Постоянно",
+    "normal": "Обычно",
+    "thinking": "Задумчиво",
+    "excited": "Взволнованно",
+    "serious": "Серьёзно",
+    "shout": "Крик",
     "title": "Эмоция",
     "off": "Выкл.",
     "text": "Описание",

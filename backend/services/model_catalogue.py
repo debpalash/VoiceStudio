@@ -189,13 +189,14 @@ def snapshot_is_complete(model: dict, snapshot_path: str) -> bool:
     required = tuple(str(name) for name in (
         model.get("config_required_files") if config_only else model.get("required_files")
     ) or ())
+    floors = model.get("required_file_min_bytes", {})
     if config_only and not required:
         return False
     try:
         present = all(
             os.path.isfile(os.path.join(snapshot_path, name))
             and os.path.getsize(os.path.join(snapshot_path, name)) >= (
-                1 if config_only else _WEIGHT_FLOORS.get(os.path.splitext(name)[1].lower(), 1)
+                1 if config_only else floors.get(name, _WEIGHT_FLOORS.get(os.path.splitext(name)[1].lower(), 1))
             )
             for name in required
         )

@@ -1,5 +1,13 @@
 {
   "cloneEmotion": {
+    "cosine": "Cosine",
+    "linear": "Linear",
+    "constant": "Nakapirmi",
+    "normal": "Normal",
+    "thinking": "Nag-iisip",
+    "excited": "Sabik",
+    "serious": "Seryoso",
+    "shout": "Pasigaw",
     "title": "Emosyon",
     "off": "Naka-off",
     "text": "Paglalarawan",

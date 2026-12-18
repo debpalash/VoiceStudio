@@ -380,9 +380,17 @@ class ProductionTests(unittest.TestCase):
         self.assertEqual(len(registry["dynamic_assets"]), 7)
         for row in registry["models"]:
             self.assertEqual(row["component_closure"], "incomplete")
-            self.assertEqual(row["documents"], [])
-            self.assertEqual(row["artifacts"], [])
             self.assertTrue(ml.record_blockers(row))
+            if row["id"] == "naklecha/caramel-2":
+                self.assertFalse(row["commercial_use"])
+                self.assertEqual({doc["id"] for doc in row["documents"]}, {"license", "notice"})
+                self.assertEqual({asset["path"] for asset in row["artifacts"]}, {
+                    "config.json", "tokenizer.json", "model.safetensors",
+                    "vocoder.safetensors", "voices.safetensors",
+                })
+            else:
+                self.assertEqual(row["documents"], [])
+                self.assertEqual(row["artifacts"], [])
 
     def test_duplicate_json_key_and_synthetic_registry_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -400,6 +408,8 @@ class ProductionTests(unittest.TestCase):
                     if r["runtime_pin_scope"] == "central"}
         self.assertEqual(CURATED_REVISIONS, expected)
         self.assertEqual(len(expected), 52)
+        self.assertEqual(expected.pop("naklecha/caramel-2"),
+                         "c9d3330b16626cbbf49339387c67386326aed792")
         self.assertEqual(expected.pop("OpenMOSS-Team/MOSS-Audio-Tokenizer"),
                          "3cd226ba2947efa357ef453bcad111b6eafba782")
         self.assertEqual(expected.pop("Lourdle/Fun-CosyVoice3-0.5B-2512-GGUF"),

@@ -1,5 +1,13 @@
 {
   "cloneEmotion": {
+    "cosine": "Kosínus",
+    "linear": "Lineárne",
+    "constant": "Konštantne",
+    "normal": "Normálne",
+    "thinking": "Zamyslene",
+    "excited": "Nadšene",
+    "serious": "Vážne",
+    "shout": "Krik",
     "title": "Emócia",
     "off": "Vypnuté",
     "text": "Opis",

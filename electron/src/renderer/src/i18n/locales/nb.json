@@ -1,5 +1,13 @@
 {
   "cloneEmotion": {
+    "cosine": "Cosinus",
+    "linear": "Lineær",
+    "constant": "Konstant",
+    "normal": "Normal",
+    "thinking": "Ettertenksom",
+    "excited": "Begeistret",
+    "serious": "Alvorlig",
+    "shout": "Rop",
     "title": "Følelse",
     "off": "Av",
     "text": "Beskrivelse",

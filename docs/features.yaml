@@ -39,6 +39,8 @@ tts_engines:
   - id: cosyvoice-gguf
     readme: CosyVoice 3 GGUF
     doc: docs/engines/cosyvoice-gguf.md
+  - id: caramel-2
+    doc: docs/engines/caramel-2.md
   - id: kittentts
     readme: KittenTTS
   - id: mlx-audio

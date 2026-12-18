@@ -1,5 +1,13 @@
 {
   "cloneEmotion": {
+    "cosine": "โคไซน์",
+    "linear": "เชิงเส้น",
+    "constant": "คงที่",
+    "normal": "ปกติ",
+    "thinking": "ครุ่นคิด",
+    "excited": "ตื่นเต้น",
+    "serious": "จริงจัง",
+    "shout": "ตะโกน",
     "title": "อารมณ์",
     "off": "ปิด",
     "text": "คำอธิบาย",

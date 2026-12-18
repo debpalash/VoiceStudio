@@ -1,5 +1,13 @@
 {
   "cloneEmotion": {
+    "cosine": "Kosinus",
+    "linear": "Lineêr",
+    "constant": "Konstant",
+    "normal": "Normaal",
+    "thinking": "Nadenkend",
+    "excited": "Opgewonde",
+    "serious": "Ernstig",
+    "shout": "Skree",
     "title": "Emosie",
     "off": "Af",
     "text": "Beskrywing",
