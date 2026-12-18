@@ -71,6 +71,12 @@ export function PerformanceModelPacks({ compact = false }: { compact?: boolean }
   const catalogue = useModelCatalogue();
   const jobs = useModelInstallJobs();
   const profile = usePerformanceProfile();
+  // Import support means the native GGUF worker is present on this backend.
+  const dictation = useQuery({
+    queryKey: ['dictation-setup-models'],
+    queryFn: () => apiJson<{ can_import?: boolean }>('/dictation/models'),
+  });
+  const nativeAsr = dictation.data?.can_import === true;
   const recommendations = useQuery({
     queryKey: ['model-recommendations'],
     queryFn: () => apiJson<ModelRecommendations>('/setup/recommendations'),
@@ -92,8 +98,9 @@ export function PerformanceModelPacks({ compact = false }: { compact?: boolean }
       profileTier,
       catalogue.data?.disk_free_gb,
       catalogue.data?.disk_headroom_gb,
+      nativeAsr,
     );
-  const pack = resolvePerformanceModelPack(catalogue.data?.models ?? [], tier);
+  const pack = resolvePerformanceModelPack(catalogue.data?.models ?? [], tier, nativeAsr);
   const packRepos = new Set(pack.models.map((model) => model.repo_id));
   const activeJobs =
     jobs.data?.jobs.filter(
@@ -166,7 +173,7 @@ export function PerformanceModelPacks({ compact = false }: { compact?: boolean }
         )}
       </div>
     );
-  if (pack.models.length === 0) return null;
+  if (dictation.isPending || pack.models.length === 0) return null;
 
   return (
     <SettingsSection

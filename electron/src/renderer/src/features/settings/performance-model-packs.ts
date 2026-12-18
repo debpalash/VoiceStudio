@@ -18,6 +18,11 @@ export const performancePackRepos: Record<PerformanceTier, readonly string[]> = 
   max: [OMNIVOICE, WHISPER_LARGE, PARAKEET_V3, COHERE_2, NLLB],
 };
 
+const onnxFallbacks: Readonly<Record<string, string>> = {
+  [PARAKEET_V3]: 'csukuangfj/sherpa-onnx-whisper-tiny',
+  [COHERE_2]: 'csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8',
+};
+
 const acceleratedVariants: Readonly<Record<string, string>> = {
   [WHISPER_LARGE]: MLX_WHISPER_LARGE,
 };
@@ -34,10 +39,12 @@ export interface PerformanceModelPack {
 export function resolvePerformanceModelPack(
   models: CatalogueModel[],
   tier: PerformanceTier,
+  nativeAsr = true,
 ): PerformanceModelPack {
   const byRepo = new Map(models.map((model) => [model.repo_id, model]));
   const selected = performancePackRepos[tier]
     .map((repoId) => {
+      if (!nativeAsr && onnxFallbacks[repoId]) return byRepo.get(onnxFallbacks[repoId]);
       const accelerated = byRepo.get(acceleratedVariants[repoId] ?? '');
       return accelerated?.supported ? accelerated : byRepo.get(repoId);
     })
@@ -62,13 +69,14 @@ export function largestFittingTier(
   preferred: PerformanceTier,
   freeGb: number | null | undefined,
   headroomGb: number | null | undefined,
+  nativeAsr = true,
 ): PerformanceTier {
   const candidates = performanceTiers.slice(0, performanceTiers.indexOf(preferred) + 1).reverse();
   return (
     candidates.find(
       (tier) =>
         !modelDiskShortfall(
-          resolvePerformanceModelPack(models, tier).downloadGb,
+          resolvePerformanceModelPack(models, tier, nativeAsr).downloadGb,
           freeGb,
           headroomGb,
         ),

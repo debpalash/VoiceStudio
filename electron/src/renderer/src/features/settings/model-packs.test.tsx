@@ -23,6 +23,7 @@ afterEach(() => {
 
 it('previews every pack without active engines and installs only the chosen tier on confirmation', async () => {
   mock.api.mockImplementation(async (path: string) => {
+    if (path === '/dictation/models') return { can_import: false };
     if (path === '/models')
       return {
         disk_free_gb: 100,
@@ -31,6 +32,8 @@ it('previews every pack without active engines and installs only the chosen tier
           ['Systran/faster-whisper-base', 'Whisper base'],
           ['deepdml/faster-whisper-large-v3-turbo-ct2', 'Whisper Turbo'],
           ['Systran/faster-whisper-large-v3', 'Whisper large'],
+          ['csukuangfj/sherpa-onnx-whisper-tiny', 'Sherpa Tiny'],
+          ['handy-computer/parakeet-tdt-0.6b-v3-gguf', 'GGUF Parakeet'],
           ['facebook/nllb-200-distilled-600M', 'NLLB'],
         ].map(([repo_id, label]) => ({
           repo_id,
@@ -65,12 +68,14 @@ it('previews every pack without active engines and installs only the chosen tier
     ).toBeVisible();
   }
   expect(screen.queryByText('Whisper Turbo')).not.toBeInTheDocument();
+  expect(screen.getByText('Sherpa Tiny')).toBeVisible();
+  expect(screen.queryByText('GGUF Parakeet')).not.toBeInTheDocument();
   expect(mock.setTier).not.toHaveBeenCalled();
   expect(mock.api.mock.calls.some(([path]) => path === '/models/install')).toBe(false);
   fireEvent.click(screen.getByRole('button', { name: 'models.pack_install' }));
   await waitFor(() => expect(mock.setTier).toHaveBeenCalledWith({ tier: 'fast', family: null }));
   await waitFor(() =>
-    expect(mock.api.mock.calls.filter(([path]) => path === '/models/install')).toHaveLength(2),
+    expect(mock.api.mock.calls.filter(([path]) => path === '/models/install')).toHaveLength(3),
   );
   expect(mock.api).toHaveBeenCalledWith('/models/install', {
     method: 'POST',
