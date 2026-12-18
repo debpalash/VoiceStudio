@@ -176,7 +176,7 @@ voice is needed to generate speech because subtitles contain no voice reference.
 
 ### Clone from an original and a translated SRT
 
-From **Voice cloning**, choose **Import .srt** to open Dubbing. Select the
+From **Voice cloning**, choose **Dubbing** to open the subtitle workspace. Select the
 original recording, choose the source and target languages, and use the two
 separate **Original SRT** and **Translated SRT** file inputs. With a recording,
 either subtitle file can be selected first. A translated SRT by itself is

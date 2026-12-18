@@ -1942,7 +1942,7 @@
     "directorial_ai": "AI ya uongozaji",
     "directorial_desc": "Aelezea jinsi mstari unavyotakiwa kusikika na aone jinsi unavyotafsiri VoiceStudio: alama za mtindo, maelekezo ya sauti, mwongozo wa tafsiri na mdundo.",
     "direction": "Njia",
-    "parse": "Kuchambua",
+    "parse": "Fafanua maelekezo",
     "method": "njia:",
     "tts_instruct": "Mafunzo ya hotuba:",
     "translate_hint": "Tafsiri hint:",
@@ -1960,9 +1960,7 @@
     "result": "matokeo:",
     "probe_file": "faili",
     "probe_desc": "Matumizi ffprobe kusoma codecs, mito, kina kidogo, na muda bila kubadilisha faili.",
-    "absolute_path": "Njia ya faili",
-    "probe": "Uchunguzi",
-    "probe_placeholder": "/path/to/example-video.mp4",
+    "probe": "Kagua",
     "probe_failed": "Uchunguzi wa vyombo vya habari ulishindwa: {{message}}",
     "placeholder_direction": "mfano Whisper ni kama siri, basi hebu kujenga furaha.",
     "placeholder_rate_fit": "Paste mstari kutafsiriwa kuangalia dhidi ya sloti yake ya muda.",
@@ -1977,7 +1975,9 @@
     "changer_desc": "Badili sauti katika rekodi.",
     "effects_desc": "Tengeneza athari za sauti kutokana na maelezo.",
     "converter_desc": "Geuza kuwa WAV, MP3 au FLAC.",
-    "separate_setup": "Ili kupakua Demucs, endesha ujanibishaji wa sauti mara moja huku “{{option}}” ikiwashwa."
+    "separate_setup": "Ili kupakua Demucs, endesha ujanibishaji wa sauti mara moja huku “{{option}}” ikiwashwa.",
+    "codec": "Kodeki",
+    "sample_rate": "Kiwango cha sampuli"
   },
   "projects": {
     "title": "Miradi",
@@ -4656,7 +4656,6 @@
     "recovery_pending": "Kuendelea au kufuta hatua kuingiliwa kwanza.",
     "segments_required": "Kuandika video kwanza.",
     "text_required": "Enter baadhi ya maandishi kwanza.",
-    "path_required": "Enter njia kamili ya faili kwanza.",
     "slot_required": "Enter nafasi ya muda mrefu kuliko 0 sekunde.",
     "voices_required": "Kuchagua sauti zote mbili kwanza.",
     "generating": "Kusubiri hadi sasa kuchukua kumaliza.",

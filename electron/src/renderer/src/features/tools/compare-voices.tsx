@@ -107,7 +107,6 @@ export function CompareVoices() {
 
   return (
     <div className="mx-auto max-w-4xl space-y-5">
-      <h2 className="text-lg font-semibold">{t('compare.title')}</h2>
       <label className="block space-y-2 text-sm">
         <span className="block">{t('compare.test_phrase')}</span>
         <textarea
@@ -120,12 +119,12 @@ export function CompareVoices() {
           className="w-full resize-y rounded-field border border-input bg-card p-3 text-sm leading-6 outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
         />
       </label>
-      <div className="grid grid-cols-2 gap-5 max-md:grid-cols-1">
+      <div className="grid grid-cols-2 gap-3 sm:gap-5">
         {[0, 1].map((side) => (
           <section key={side} className="min-w-0 space-y-3">
-            <h3 className="text-sm font-medium">
+            <h2 className="text-sm font-medium">
               {t(side === 0 ? 'compare.voice_a' : 'compare.voice_b')}
-            </h3>
+            </h2>
             <Input
               aria-label={
                 t('compare.select_voice') +

@@ -1751,7 +1751,7 @@
     "directorial_ai": "Direção de voz",
     "directorial_desc": "Descreva a emoção, o tom e o ritmo.",
     "direction": "Direção",
-    "parse": "Analisar",
+    "parse": "Interpretar orientação",
     "method": "método:",
     "tts_instruct": "instruções tts:",
     "translate_hint": "dica de tradução:",
@@ -1769,9 +1769,7 @@
     "result": "resultado:",
     "probe_file": "Inspetor de mídia",
     "probe_desc": "Veja codecs, duração e propriedades de áudio.",
-    "absolute_path": "Caminho absoluto",
-    "probe": "Sondar",
-    "probe_placeholder": "/Usuários/você/Movies/sample.mp4",
+    "probe": "Inspecionar",
     "probe_failed": "Falha na análise: {{message}}",
     "placeholder_direction": "ex.: Sussurre como um segredo e depois deixe a empolgação crescer.",
     "placeholder_rate_fit": "Cole a linha traduzida para comparar com seu intervalo de tempo.",
@@ -1786,7 +1784,9 @@
     "changer_desc": "Troque a voz de uma gravação.",
     "effects_desc": "Crie efeitos sonoros a partir de texto.",
     "converter_desc": "Formato de exportação · WAV, MP3, FLAC",
-    "separate_setup": "Para baixar o Demucs, execute uma dublagem com a opção “{{option}}” ativada."
+    "separate_setup": "Para baixar o Demucs, execute uma dublagem com a opção “{{option}}” ativada.",
+    "codec": "Codec",
+    "sample_rate": "Taxa de amostragem"
   },
   "projects": {
     "title": "Projetos",
@@ -4682,7 +4682,6 @@
     "recovery_pending": "Retome ou cancele primeiro a etapa interrompida.",
     "segments_required": "Transcreva o vídeo primeiro.",
     "text_required": "Digite um texto primeiro.",
-    "path_required": "Digite primeiro o caminho completo de um arquivo.",
     "slot_required": "Informe um intervalo maior que 0 segundos.",
     "voices_required": "Escolha primeiro as duas vozes.",
     "generating": "Aguarde a tomada atual terminar.",

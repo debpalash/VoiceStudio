@@ -6,7 +6,6 @@ import {
   ListFilterIcon,
   RotateCcwIcon,
   SearchIcon,
-  SlidersHorizontalIcon,
   TagIcon,
 } from 'lucide-react';
 import { focusSidebarControl, SecondarySidebar } from '@/components/workspace-sidebar';
@@ -194,19 +193,19 @@ export function GalleryPage() {
     <div className="flex h-full min-h-0 flex-col">
       <WorkspaceHeader>
         <h1 className="text-sm font-medium">{t('nav.gallery')}</h1>
-        {/* The sections switch in the page header, so each one's own filters sit
-            directly under it instead of below a second bar. */}
+      </WorkspaceHeader>
+      <div className="flex shrink-0 items-center gap-2 px-4 pb-2">
         <div
           role="group"
           aria-label={t('nav.gallery')}
-          className="flex min-w-0 items-center gap-0.5 overflow-x-auto rounded-lg bg-muted/40 p-0.5 ring-1 ring-inset ring-border/50"
+          className="flex min-w-0 flex-wrap items-center gap-0.5 rounded-lg bg-muted/40 p-0.5 ring-1 ring-inset ring-border/50"
         >
           {(['archetypes', 'community', 'imports'] as const).map((value) => (
             <Button
               key={value}
               size="sm"
               variant={zone === value ? 'secondary' : 'ghost'}
-              className="h-6 shrink-0"
+              className="h-auto min-h-7 max-w-full whitespace-normal"
               aria-pressed={zone === value}
               disabled={saving !== null}
               onClick={() => setZone(value)}
@@ -215,7 +214,12 @@ export function GalleryPage() {
             </Button>
           ))}
         </div>
-      </WorkspaceHeader>
+        {zone === 'archetypes' && !loading && !requestError && (
+          <span className="text-xs text-muted-foreground tabular-nums" role="status">
+            {favoritesOnly ? items.length : catalogue.data?.pages[0]?.total ?? items.length}
+          </span>
+        )}
+      </div>
       {zone === 'community' ? (
         <CommunityView favorites={favorites} toggleFavorite={toggleFavorite} />
       ) : zone === 'imports' ? (
@@ -223,7 +227,7 @@ export function GalleryPage() {
       ) : (
         <div className="flex min-h-0 flex-1 @max-[40rem]:flex-col">
           <SecondarySidebar
-            title={t('nav.gallery')}
+            title={t('gallery.filters')}
             icon={ListFilterIcon}
             variant="navigation"
             className="space-y-1"
@@ -273,10 +277,6 @@ export function GalleryPage() {
               <StarIcon />
               {t('gallery.favorites')}
             </Button>
-            <div className="mt-3 flex items-center gap-2 border-t border-border/45 px-2 pt-3 text-[11px] font-semibold tracking-wide text-muted-foreground uppercase">
-              <SlidersHorizontalIcon className="size-3.5" />
-              {t('gallery.filters')}
-            </div>
             {Object.entries(FACETS).map(([key, values]) => (
               <details
                 key={key}

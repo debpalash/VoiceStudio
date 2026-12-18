@@ -1964,7 +1964,7 @@
     "directorial_ai": "Společenské hry AI",
     "directorial_desc": "Popište, jak by měl řádek znít, a podívejte se, jak ho VoiceStudio čte: stylové značky, hlasová instrukce, nápověda k překladu a tempo.",
     "direction": "Směr",
-    "parse": "Parser",
+    "parse": "Vyložit pokyn",
     "method": "metoda:",
     "tts_instruct": "Instrukce pro řeč:",
     "translate_hint": "Nápověda k překladu:",
@@ -1982,9 +1982,7 @@
     "result": "Výsledek:",
     "probe_file": "Analyzovat soubor",
     "probe_desc": "Použijte ffprobe pro čtení kodeků, streamů, bitové hloubky a délky bez změny souboru.",
-    "absolute_path": "Absolutní cesta k souboru",
-    "probe": "Sonda",
-    "probe_placeholder": "/path/to/example-video.mp4",
+    "probe": "Zkontrolovat",
     "probe_failed": "Kontrola médií selhala: {{message}}",
     "placeholder_direction": "Např. Whisper řekněte to jako tajemství, pak nechte vzrušení vyrůst.",
     "placeholder_rate_fit": "Vložte přeložený řádek a zkontrolujte jej proti časovému slotu.",
@@ -1999,7 +1997,9 @@
     "changer_desc": "Změňte hlas v nahrávce.",
     "effects_desc": "Vytvořte zvukové efekty podle popisu.",
     "converter_desc": "Převeďte na WAV, MP3 nebo FLAC.",
-    "separate_setup": "Pro stažení Demucs spusťte jednou dabing se zapnutou volbou „{{option}}“."
+    "separate_setup": "Pro stažení Demucs spusťte jednou dabing se zapnutou volbou „{{option}}“.",
+    "codec": "Kodek",
+    "sample_rate": "Vzorkovací frekvence"
   },
   "projects": {
     "title": "Projekty",
@@ -4708,7 +4708,6 @@
     "recovery_pending": "Nejprve pokračujte v přerušeném kroku nebo jej zrušte.",
     "segments_required": "Nejprve přepište video.",
     "text_required": "Enter Nejprve nějaký text.",
-    "path_required": "Enter Nejprve zadejte úplnou cestu k souboru.",
     "slot_required": "Enter slot delší než 0 sekund.",
     "voices_required": "Nejprve vyberte oba hlasy.",
     "generating": "Počkejte, dokud aktuální záznam neskončí.",

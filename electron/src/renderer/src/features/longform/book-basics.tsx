@@ -66,30 +66,44 @@ export function BookBasics({
           onValueChange={(language) => onChange({ language })}
         />
       </SettingRow>
-      <SettingRow icon={FileAudioIcon} label={t('audiobook.format')}>
-        <ToggleGroup
-          aria-label={t('audiobook.format')}
-          value={[draft.format]}
-          disabled={disabled}
-          onValueChange={(values) => {
-            const format = FORMATS.find((candidate) => candidate === values[0]);
-            if (format) onChange({ format });
-          }}
-          spacing={0}
-          className="grid h-7 w-full grid-cols-2 gap-0.5 rounded-md bg-muted/40 p-0.5"
-        >
-          {FORMATS.map((format) => (
-            <ToggleGroupItem
-              key={format}
-              value={format}
-              size="sm"
-              className="h-6 w-full rounded text-[11px] text-muted-foreground hover:bg-background/60 aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm"
-            >
-              {t('audiobook.format_' + format)}
-            </ToggleGroupItem>
-          ))}
-        </ToggleGroup>
-      </SettingRow>
     </div>
+  );
+}
+
+export function BookFormat({
+  draft,
+  disabled,
+  onChange,
+}: {
+  draft: Draft;
+  disabled: boolean;
+  onChange: (patch: Partial<Draft>) => void;
+}) {
+  const { t } = useTranslation();
+  return (
+    <SettingRow icon={FileAudioIcon} label={t('audiobook.format')}>
+      <ToggleGroup
+        aria-label={t('audiobook.format')}
+        value={[draft.format]}
+        disabled={disabled}
+        onValueChange={(values) => {
+          const format = FORMATS.find((candidate) => candidate === values[0]);
+          if (format) onChange({ format });
+        }}
+        spacing={0}
+        className="grid h-7 w-full grid-cols-2 gap-0.5 rounded-md bg-muted/40 p-0.5"
+      >
+        {FORMATS.map((format) => (
+          <ToggleGroupItem
+            key={format}
+            value={format}
+            size="sm"
+            className="h-6 w-full rounded text-[11px] text-muted-foreground hover:bg-background/60 aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm"
+          >
+            {t('audiobook.format_' + format)}
+          </ToggleGroupItem>
+        ))}
+      </ToggleGroup>
+    </SettingRow>
   );
 }

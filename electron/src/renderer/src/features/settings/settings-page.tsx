@@ -20,8 +20,9 @@ import { AboutSettings } from './about-settings';
 import { DiagnosticsSettings } from './diagnostics-settings';
 import { ModelSettings } from './model-settings';
 import { modelFamilies } from './model-family';
-import { Link, useRouterState } from '@tanstack/react-router';
+import { Link, Navigate, useRouterState } from '@tanstack/react-router';
 import {
+  ArrowLeftIcon,
   BarChart3Icon,
   BracesIcon,
   ChevronRightIcon,
@@ -39,21 +40,22 @@ import {
   UserRoundIcon,
   WifiIcon,
 } from 'lucide-react';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import { Button } from '@/components/ui/button';
 import { isMac } from '@/components/bridge';
 import { cn } from '@/lib/utils';
 import { SettingsContent, SettingsPageTitleContext } from './settings-layout';
 import { SettingsNav, type SettingsLocation } from './settings-nav';
-import { AppearanceResetButton, AppearanceSettings, GeneralSettings } from './settings-preferences';
+import { AppearanceSettings, GeneralSettings } from './settings-preferences';
 import { ExistingPythonSettings } from './existing-python-settings';
 import { rememberSettingsRoute } from '@/lib/settings-route';
 
 function PerformanceAndPythonSettings() {
   return (
     <>
-      <ExistingPythonSettings />
       <PerformanceSettings />
+      <ExistingPythonSettings />
       <VideoExportSettings />
     </>
   );
@@ -229,9 +231,18 @@ export function SettingsPage() {
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
   });
-  const extras = extraSettingsFor(useAccount().state?.available === true);
+  const account = useAccount();
+  const extras = extraSettingsFor(account.state?.available === true);
+  const [listOpen, setListOpen] = useState(false);
+  const back = useRef<HTMLButtonElement>(null);
+  const nav = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (listOpen) nav.current?.querySelector<HTMLInputElement>('input[type=search]')?.focus({ preventScroll: true });
+  }, [listOpen]);
+  useEffect(() => setListOpen(false), [pathname]);
   const extra = extras.find((item) => pathname === item.to);
   const isOpenApi = pathname === '/settings/openapi';
+  const DetailPane = isOpenApi ? 'div' : 'main';
   const isModels = pathname.includes('/models');
   const isMedia = pathname.endsWith('/media');
   const isLogs = pathname.endsWith('/logs');
@@ -271,31 +282,79 @@ export function SettingsPage() {
           ? t(modelFamily ? 'engineSidebar.' + modelFamily : 'modelSettings.models')
           : t(`preferences.${section}`);
 
+  // A saved or shared Account URL must never show General under the wrong URL.
+  if (pathname === '/settings/account' && !extra) {
+    if (account.loading) return <p role="status" className="p-5">{t('common.loading')}</p>;
+    if (account.readFailed) return (
+      <div role="alert" className="space-y-2 p-5">
+        <p>{t('common.error')}</p>
+        <Button onClick={account.retryRead}>{t('common.retry')}</Button>
+      </div>
+    );
+    return <Navigate to="/settings/general" replace />;
+  }
   return (
-    <div className="flex h-full min-h-0 rtl:flex-row-reverse">
-      <SettingsNav extras={extras} location={location} onTarget={setTarget} />
-      <section className="flex min-w-0 flex-1 flex-col bg-background">
+    <div className="@container/settings flex h-full min-h-0 rtl:flex-row-reverse">
+      <div
+        ref={nav}
+        className={cn(
+          'flex shrink-0 @max-[40rem]/settings:w-full',
+          !listOpen && '@max-[40rem]/settings:hidden',
+        )}
+        onClick={(event) => {
+          if (!listOpen || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          if (!(event.target instanceof Element) || !event.target.closest('a, nav button')) return;
+          setListOpen(false);
+          if (event.target.closest('a')) requestAnimationFrame(() => back.current?.focus());
+        }}
+        onKeyDown={(event) => {
+          if (listOpen && event.key === 'Escape' && !(event.target instanceof HTMLInputElement && event.target.value)) {
+            setListOpen(false);
+            requestAnimationFrame(() => back.current?.focus());
+          }
+        }}
+      >
+        <SettingsNav extras={extras} location={location} onTarget={setTarget} />
+      </div>
+      <DetailPane className={cn(
+        '@container/detail flex min-w-0 flex-1 flex-col bg-background',
+        listOpen && '@max-[40rem]/settings:hidden',
+      )}>
         <header
           className={cn(
             'workspace-titlebar flex shrink-0 items-center gap-2 px-5 text-sm',
             isMac() ? 'account-corner-safe' : 'native-controls-right',
           )}
         >
-          <span className="text-muted-foreground">{t('nav.settings')}</span>
-          <ChevronRightIcon aria-hidden="true" className="size-3.5 text-muted-foreground/60" />
+          <Button
+            ref={back}
+            type="button"
+            variant="ghost"
+            size="icon-sm"
+            className="@[40rem]/settings:hidden"
+            aria-expanded={listOpen}
+            aria-label={t('preferences.back')}
+            title={t('nav.settings')}
+            onClick={() => setListOpen(true)}
+          >
+            <ArrowLeftIcon className="rtl:rotate-180" />
+          </Button>
+          <span className="hidden items-center gap-2 text-muted-foreground @[36rem]/detail:flex">
+            {t('nav.settings')}
+            <ChevronRightIcon aria-hidden="true" className="size-3.5 rtl:rotate-180" />
+          </span>
           {modelFamily && (
-            <>
+            <span className="hidden items-center gap-2 @[28rem]/detail:flex">
               <Link
                 to="/settings/models"
                 className="text-muted-foreground hover:text-foreground hover:underline"
               >
                 {t('modelSettings.models')}
               </Link>
-              <ChevronRightIcon aria-hidden="true" className="size-3.5 text-muted-foreground/60" />
-            </>
+              <ChevronRightIcon aria-hidden="true" className="size-3.5 text-muted-foreground/60 rtl:rotate-180" />
+            </span>
           )}
-          <h1 className="font-medium">{title}</h1>
-          {location.kind === 'section' && section === 'appearance' && <AppearanceResetButton />}
+          <h1 className="min-w-0 truncate font-medium" title={title}>{title}</h1>
         </header>
         <SettingsPageTitleContext.Provider value={title}>
           <SettingsContent
@@ -322,7 +381,7 @@ export function SettingsPage() {
             )}
           </SettingsContent>
         </SettingsPageTitleContext.Provider>
-      </section>
+      </DetailPane>
     </div>
   );
 }

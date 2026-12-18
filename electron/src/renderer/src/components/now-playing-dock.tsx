@@ -37,6 +37,7 @@ export function NowPlayingDock() {
   const clip = useNowPlaying();
   if (!clip) return null;
   const label = t(playbackKindLabelKey(clip.kind));
+  const title = clip.title.trim() || label;
   return (
     <section
       aria-label={t('player.now_playing')}
@@ -46,11 +47,13 @@ export function NowPlayingDock() {
       <span className="grid size-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
         <AudioLinesIcon className="size-4" aria-hidden="true" />
       </span>
-      <div className="w-60 min-w-0 shrink" title={clip.title + ' · ' + label}>
+      <div className="w-60 min-w-0 shrink" title={title === label ? title : title + ' · ' + label}>
         <p className="truncate text-sm leading-5 font-medium">
-          {clipTitle(clip.title, DOCK_TITLE_CHARS)}
+          {clipTitle(title, DOCK_TITLE_CHARS)}
         </p>
-        <p className="truncate text-xs leading-4 text-muted-foreground">{label}</p>
+        {title !== label && (
+          <p className="truncate text-xs leading-4 text-muted-foreground">{label}</p>
+        )}
       </div>
       <LazyBoundary
         key={clip.nonce}

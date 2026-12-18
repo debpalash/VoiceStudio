@@ -1942,7 +1942,7 @@
     "directorial_ai": "Mga direktoryo AI",
     "directorial_desc": "Isulat kung paano dapat tunog ang isang linya, at tingnan kung paano ito binabasa ng VoiceStudio: estilo ng mga tatak, boses na pagtuturo, pagsasalin ng hint at bilis.",
     "direction": "Direksyon",
-    "parse": "Pag-parse",
+    "parse": "Bigyang-kahulugan ang tagubilin",
     "method": "paraan:",
     "tts_instruct": "Pagtuturo ng wika:",
     "translate_hint": "Pagsasalin ng hint:",
@@ -1960,9 +1960,7 @@
     "result": "resulta:",
     "probe_file": "File ng Probes",
     "probe_desc": "Gamitin ang ffprobe upang basahin ang mga codec, stream, bit depth, at tagal nang hindi nagbabago ang file.",
-    "absolute_path": "ganap na landas",
-    "probe": "Pagsubok",
-    "probe_placeholder": "/path/to/example-video.mp4",
+    "probe": "Suriin",
     "probe_failed": "Ang inspeksyon ng media ay nabigo: {{message}}",
     "placeholder_direction": "halimbawa Whisper ito tulad ng isang lihim, pagkatapos ay hayaan ang excitement bumuo.",
     "placeholder_rate_fit": "I-paste ang isinalin na linya upang suriin laban sa kanyang oras slot.",
@@ -1977,7 +1975,9 @@
     "changer_desc": "Palitan ang boses sa recording.",
     "effects_desc": "Gumawa ng tunog mula sa paglalarawan.",
     "converter_desc": "Gawing WAV, MP3 o FLAC.",
-    "separate_setup": "Para ma-download ang Demucs, mag-dub nang isang beses habang naka-on ang “{{option}}”."
+    "separate_setup": "Para ma-download ang Demucs, mag-dub nang isang beses habang naka-on ang “{{option}}”.",
+    "codec": "Codec",
+    "sample_rate": "Dalas ng pagsa-sample"
   },
   "projects": {
     "title": "Mga Proyekto",
@@ -4656,7 +4656,6 @@
     "recovery_pending": "Ipagpatuloy o i-cancel ang na-interrupt na hakbang una.",
     "segments_required": "Una, isalin ang video.",
     "text_required": "Enter ilang teksto unang.",
-    "path_required": "Enter ang buong landas sa isang file unang.",
     "slot_required": "Enter isang slot na mas mahaba kaysa sa0segundo.",
     "voices_required": "Pumili ng parehong mga boses unang.",
     "generating": "Hintaying matapos ang kasalukuyang recording.",

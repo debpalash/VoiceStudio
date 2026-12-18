@@ -32,7 +32,7 @@ it.each([
   const file = new File(['input'], 'sample.wav');
   fireEvent.change(screen.getByLabelText('Upload audio'), { target: { files: [file] } });
   if (tool === 'converter') fireEvent.click(screen.getByText('FLAC'));
-  fireEvent.click(submit);
+  fireEvent.click(screen.getByRole('button', { name: label }));
   fireEvent.click(await screen.findByText('Save as…'));
   const [path, init] = vi.mocked(apiFetch).mock.calls[0];
   expect(path).toBe('/tools/audio/' + action);
@@ -49,4 +49,26 @@ it('explains missing separation weights without offering a download of the input
   fireEvent.click(screen.getByText('Separate'));
   expect(await screen.findByRole('alert')).toHaveTextContent('Keep music and ambience');
   expect(screen.queryByText('Save as…')).toBeNull();
+});
+
+it('announces dropped and replaced files and clears the previous result', async () => {
+  vi.mocked(apiFetch).mockResolvedValue({ blob: async () => new Blob(['stems']) } as Response);
+  render(<AudioFileTool tool="separate" />);
+  const input = screen.getByLabelText('Upload audio');
+  const run = screen.getByRole('button', { name: 'Separate' });
+  expect(run).toHaveAccessibleDescription();
+  fireEvent.drop(input.closest('label')!, {
+    dataTransfer: { files: [new File(['voice'], 'first.wav', { type: 'audio/wav' })] },
+  });
+  expect(screen.getByRole('status')).toHaveTextContent('first.wav');
+  fireEvent.click(screen.getByRole('button', { name: 'Separate' }));
+  await screen.findByText('Save as…');
+  fireEvent.change(input, { target: { files: [new File(['new'], 'new.wav')] } });
+  expect(screen.getByRole('status')).toHaveTextContent('new.wav');
+  expect(screen.queryByText('Save as…')).toBeNull();
+  fireEvent.drop(input.closest('label')!, {
+    dataTransfer: { files: [new File(['bad'], 'bad.txt', { type: 'text/plain' })] },
+  });
+  expect(screen.getByRole('alert')).toHaveTextContent(/supported audio/);
+  expect(screen.getByRole('status')).toHaveTextContent('new.wav');
 });

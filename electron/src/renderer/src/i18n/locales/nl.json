@@ -1740,7 +1740,7 @@
     "directorial_ai": "Stemregie",
     "directorial_desc": "Beschrijf de emotie, toon en het tempo.",
     "direction": "Richting",
-    "parse": "Parseren",
+    "parse": "Instructie interpreteren",
     "method": "methode:",
     "tts_instruct": "tts instrueren:",
     "translate_hint": "vertaal hint:",
@@ -1758,9 +1758,7 @@
     "result": "resultaat:",
     "probe_file": "Media-inspectie",
     "probe_desc": "Bekijk codecs, duur en audio-eigenschappen.",
-    "absolute_path": "Absoluut pad",
-    "probe": "Sonde",
-    "probe_placeholder": "/Gebruikers/jij/Films/sample.mp4",
+    "probe": "Inspecteren",
     "probe_failed": "Sonde mislukt: {{message}}",
     "placeholder_direction": "bijv. Fluister het als een geheim en laat de opwinding dan groeien.",
     "placeholder_rate_fit": "Plak de vertaalde regel om hem met zijn tijdsvak te vergelijken.",
@@ -1775,7 +1773,9 @@
     "changer_desc": "Vervang de stem in een opname.",
     "effects_desc": "Maak geluidseffecten op basis van tekst.",
     "converter_desc": "Formaat exporteren · WAV, MP3, FLAC",
-    "separate_setup": "Start één nasynchronisatie met ‘{{option}}’ ingeschakeld om Demucs te downloaden."
+    "separate_setup": "Start één nasynchronisatie met ‘{{option}}’ ingeschakeld om Demucs te downloaden.",
+    "codec": "Codec",
+    "sample_rate": "Samplefrequentie"
   },
   "projects": {
     "title": "Projecten",
@@ -4656,7 +4656,6 @@
     "recovery_pending": "Hervat of annuleer eerst de onderbroken stap.",
     "segments_required": "Transcribeer eerst de video.",
     "text_required": "Voer eerst tekst in.",
-    "path_required": "Voer eerst het volledige pad naar een bestand in.",
     "slot_required": "Voer een tijdsvak langer dan 0 seconden in.",
     "voices_required": "Kies eerst beide stemmen.",
     "generating": "Wacht tot de huidige opname klaar is.",

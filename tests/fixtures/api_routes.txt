@@ -269,6 +269,7 @@ POST /community/items/{item_id}/use
 POST /convert
 POST /demo/dubbing/download
 POST /design/describe
+POST /dictation/import
 POST /dictation/prefs
 POST /dub/abort/{job_id}
 POST /dub/agent-fit
@@ -385,8 +386,10 @@ POST /system/shutdown-intent
 POST /system/tailscale/disable
 POST /system/tailscale/enable
 POST /tasks/cancel/{task_id}
+POST /tools/audio/{action}
 POST /tools/direction
 POST /tools/incremental
+POST /tools/inspect
 POST /tools/normalize-speech
 POST /tools/probe
 POST /tools/rate-fit

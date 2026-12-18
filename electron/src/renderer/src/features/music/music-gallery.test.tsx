@@ -3,6 +3,9 @@ import { it, expect, vi } from 'vitest';
 import '@/i18n';
 import { MusicGallery } from './music-gallery';
 
+vi.mock('@tanstack/react-router', () => ({
+  Link: ({ to, children }: { to: string; children: React.ReactNode }) => <a href={to}>{children}</a>,
+}));
 const history = vi.hoisted(() => vi.fn());
 vi.mock('@/hooks/use-history', () => ({
   useHistory: history,
@@ -50,4 +53,5 @@ it('keeps non-music history out of an empty music gallery', () => {
   render(<MusicGallery />);
   expect(screen.getByText('Nothing here yet')).toBeTruthy();
   expect(screen.queryByTestId('player')).toBeNull();
+  expect(screen.getByRole('link', { name: 'Make Music' })).toHaveAttribute('href', '/music/create');
 });

@@ -1953,7 +1953,7 @@
     "directorial_ai": "Întrebări frecvente AI",
     "directorial_desc": "Descrieți cum ar trebui să sune o linie și vedeți cum o citește VoiceStudio: etichete de stil, instrucțiuni vocale, sugestii de traducere și ritm.",
     "direction": "Direcție",
-    "parse": "Analizează",
+    "parse": "Interpretează indicația",
     "method": "Metoda:",
     "tts_instruct": "Instruirea vorbirii:",
     "translate_hint": "Sugestie de traducere:",
@@ -1971,9 +1971,7 @@
     "result": "Rezultat:",
     "probe_file": "Fișier de probă",
     "probe_desc": "Folosiți ffprobe pentru a citi codecuri, fluxuri, adâncimea de biți și durata fără a schimba fișierul.",
-    "absolute_path": "Calea absolută a fișierului",
-    "probe": "Proba",
-    "probe_placeholder": "/path/to/example-video.mp4",
+    "probe": "Inspectează",
     "probe_failed": "Inspecția media a eșuat: {{message}}",
     "placeholder_direction": "De exemplu, Whisper spune-o ca pe un secret, apoi lasă entuziasmul să crească.",
     "placeholder_rate_fit": "Inserați linia tradusă pentru a verifica față de intervalul de timp.",
@@ -1988,7 +1986,9 @@
     "changer_desc": "Schimbă vocea dintr-o înregistrare.",
     "effects_desc": "Creează efecte sonore din text.",
     "converter_desc": "Convertește în WAV, MP3 sau FLAC.",
-    "separate_setup": "Pentru a descărca Demucs, rulează dublarea o dată cu „{{option}}” activată."
+    "separate_setup": "Pentru a descărca Demucs, rulează dublarea o dată cu „{{option}}” activată.",
+    "codec": "Codec",
+    "sample_rate": "Frecvența de eșantionare"
   },
   "projects": {
     "title": "Proiecte",
@@ -4682,7 +4682,6 @@
     "recovery_pending": "Reluați sau anulați mai întâi pasul întrerupt.",
     "segments_required": "Transcrie mai întâi videoclipul.",
     "text_required": "Enter un text mai întâi.",
-    "path_required": "Enter Calea completă a unui fișier mai întâi.",
     "slot_required": "Enter un slot mai lung de 0 secunde.",
     "voices_required": "Alege mai întâi ambele voci.",
     "generating": "Așteptați până când se termină luarea curentă.",

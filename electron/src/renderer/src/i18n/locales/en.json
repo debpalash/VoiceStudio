@@ -1942,7 +1942,7 @@
     "directorial_ai": "Voice Director",
     "directorial_desc": "Describe the emotion, delivery and pace you want for a line.",
     "direction": "Direction",
-    "parse": "Parse",
+    "parse": "Interpret direction",
     "method": "method:",
     "tts_instruct": "Speech instruction:",
     "translate_hint": "Translation hint:",
@@ -1960,9 +1960,7 @@
     "result": "result:",
     "probe_file": "Media Inspector",
     "probe_desc": "Check codecs, duration and audio properties without editing the file.",
-    "absolute_path": "Absolute file path",
-    "probe": "Probe",
-    "probe_placeholder": "/path/to/example-video.mp4",
+    "probe": "Inspect",
     "probe_failed": "Media inspection failed: {{message}}",
     "placeholder_direction": "e.g. Whisper it like a secret, then let the excitement build.",
     "placeholder_rate_fit": "Paste the translated line to check against its time slot.",
@@ -1977,7 +1975,9 @@
     "changer_desc": "Transform a recording into another voice.",
     "effects_desc": "Generate sound effects from a text description.",
     "converter_desc": "Convert audio to WAV, MP3 or FLAC.",
-    "separate_setup": "To download Demucs, run Dubbing once with “{{option}}” enabled."
+    "separate_setup": "To download Demucs, run Dubbing once with “{{option}}” enabled.",
+    "codec": "Codec",
+    "sample_rate": "Sample rate"
   },
   "projects": {
     "title": "Projects",
@@ -4656,7 +4656,6 @@
     "recovery_pending": "Resume or cancel the interrupted step first.",
     "segments_required": "Transcribe the video first.",
     "text_required": "Enter some text first.",
-    "path_required": "Enter the full path to a file first.",
     "slot_required": "Enter a slot longer than 0 seconds.",
     "voices_required": "Choose both voices first.",
     "generating": "Wait until the current take finishes.",

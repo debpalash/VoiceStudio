@@ -1942,7 +1942,7 @@
     "directorial_ai": "Direktion AI",
     "directorial_desc": "Beskriv hvordan en linje skal lyde, og se hvordan VoiceStudio læser den: stilmærker, stemmeinstruktioner, oversættelsestip og tempo.",
     "direction": "Retning",
-    "parse": "Fortolk",
+    "parse": "Fortolk instruktion",
     "method": "metode:",
     "tts_instruct": "Taleinstruktion:",
     "translate_hint": "Oversættelsestip:",
@@ -1960,9 +1960,7 @@
     "result": "resultat:",
     "probe_file": "Analysér fil",
     "probe_desc": "Brug ffprobe til at læse codecs, streams, bitdybde og varighed uden at ændre filen.",
-    "absolute_path": "Absolut filsti",
-    "probe": "Prøve",
-    "probe_placeholder": "/path/to/example-video.mp4",
+    "probe": "Undersøg",
     "probe_failed": "Medieinspektionen mislykkedes: {{message}}",
     "placeholder_direction": "f.eks. Whisper det som en hemmelighed, så lad spændingen bygge.",
     "placeholder_rate_fit": "Indsæt den oversatte linje for at kontrollere mod dens tidsslot.",
@@ -1977,7 +1975,9 @@
     "changer_desc": "Skift stemme i en optagelse.",
     "effects_desc": "Skab lydeffekter ud fra tekst.",
     "converter_desc": "Konvertér til WAV, MP3 eller FLAC.",
-    "separate_setup": "Kør dubbing én gang med “{{option}}” slået til for at hente Demucs."
+    "separate_setup": "Kør dubbing én gang med “{{option}}” slået til for at hente Demucs.",
+    "codec": "Codec",
+    "sample_rate": "Samplingsfrekvens"
   },
   "projects": {
     "title": "Projekter",
@@ -4656,7 +4656,6 @@
     "recovery_pending": "Genoptag eller annuller det afbrudte trin først.",
     "segments_required": "Transskriber videoen først.",
     "text_required": "Enter Nogle tekst først.",
-    "path_required": "Enter den fulde sti til en fil først.",
     "slot_required": "Enter en plads længere end 0 sekunder.",
     "voices_required": "Vælg begge stemmer først.",
     "generating": "Vent, indtil den aktuelle optagelse er færdig.",

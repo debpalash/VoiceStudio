@@ -93,6 +93,7 @@ try {
     .getByRole('group', { name: 'Cast: Mara', exact: true })
     .getByRole('button', { name: 'Actor fixture', exact: true })
     .click();
+  await page.getByText('Export options', { exact: true }).click();
   await page.getByText('Cover & details', { exact: true }).click();
   await page.getByLabel('Author', { exact: true }).fill('Test author');
   await page

@@ -20,6 +20,7 @@ export function TranscriptEditor({
 }) {
   const { t } = useTranslation();
   const [draft, setDraft] = useState(() => preferredTranscript(entry));
+  const [searching, setSearching] = useState(false);
   const [find, setFind] = useState('');
   const [replace, setReplace] = useState('');
   const [compare, setCompare] = useState(false);
@@ -43,44 +44,56 @@ export function TranscriptEditor({
     >
       <DialogContent className="studio-scrollbar max-h-[90dvh] overflow-y-auto sm:max-w-3xl">
         <div className="flex flex-wrap items-center gap-2 pe-10">
-          <DialogTitle>{t('clone.edit')}</DialogTitle>
+          <DialogTitle className="me-auto">{t('clone.edit')}</DialogTitle>
           <Button
-            variant="outline"
+            variant={compare ? 'secondary' : 'ghost'}
             size="sm"
             aria-pressed={compare}
             onClick={() => setCompare(!compare)}
           >
             <Columns2Icon /> {t('compare.compare_btn')}
           </Button>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Input
-            className="min-w-32 flex-1"
-            placeholder={t('segment.search_placeholder')}
-            aria-label={t('segment.search_placeholder')}
-            value={find}
-            onChange={(e) => setFind(e.target.value)}
-          />
-          <Input
-            className="min-w-32 flex-1"
-            placeholder={t('segment.replace_placeholder')}
-            aria-label={t('segment.replace_placeholder')}
-            value={replace}
-            onChange={(e) => setReplace(e.target.value)}
-          />
           <Button
-            variant="secondary"
-            disabled={!matches || find === replace}
-            onClick={() => setDraft(draft.replaceAll(find, () => replace))}
+            variant={searching ? 'secondary' : 'ghost'}
+            aria-expanded={searching}
+            size="sm"
+            onClick={() => setSearching((v) => !v)}
           >
-            <ReplaceAllIcon /> {t('segment.replace_all')}
-            {find && (
-              <span className="tabular-nums" aria-live="polite">
-                {matches}
-              </span>
-            )}
+            <ReplaceAllIcon />
+            {t('segment.search_placeholder')}
           </Button>
         </div>
+        {searching && (
+          <div className="flex flex-wrap items-center gap-2">
+            <Input
+              autoFocus
+              className="min-w-32 flex-1"
+              placeholder={t('segment.search_placeholder')}
+              aria-label={t('segment.search_placeholder')}
+              value={find}
+              onChange={(e) => setFind(e.target.value)}
+            />
+            <Input
+              className="min-w-32 flex-1"
+              placeholder={t('segment.replace_placeholder')}
+              aria-label={t('segment.replace_placeholder')}
+              value={replace}
+              onChange={(e) => setReplace(e.target.value)}
+            />
+            <Button
+              variant="secondary"
+              disabled={!matches || find === replace}
+              onClick={() => setDraft(draft.replaceAll(find, () => replace))}
+            >
+              <ReplaceAllIcon /> {t('segment.replace_all')}
+              {find && (
+                <span className="tabular-nums" aria-live="polite">
+                  {matches}
+                </span>
+              )}
+            </Button>
+          </div>
+        )}
         <div className={compare ? 'grid gap-3 sm:grid-cols-2' : ''}>
           {compare && (
             <section className="min-w-0">
@@ -89,7 +102,7 @@ export function TranscriptEditor({
               </p>
               <p
                 dir="auto"
-                className="studio-scrollbar h-[36dvh] overflow-auto rounded-lg bg-muted/50 p-3 leading-6 whitespace-pre-wrap [overflow-wrap:anywhere]"
+                className="studio-scrollbar h-[42dvh] overflow-auto rounded-lg bg-muted/50 p-4 text-base leading-7 whitespace-pre-wrap [overflow-wrap:anywhere]"
               >
                 {entry.text}
               </p>
@@ -103,7 +116,7 @@ export function TranscriptEditor({
               autoFocus
               aria-label={t('clone.edit')}
               value={draft}
-              className="studio-scrollbar h-[36dvh] overflow-auto p-3 leading-6 [field-sizing:fixed]"
+              className="studio-scrollbar h-[42dvh] overflow-auto p-4 text-base leading-7 [field-sizing:fixed]"
               onChange={(e) => setDraft(e.target.value)}
               onKeyDown={(e) => {
                 if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && !e.nativeEvent.isComposing) {
@@ -123,10 +136,10 @@ export function TranscriptEditor({
           >
             <RotateCcwIcon /> {t('stories.reset')}
           </Button>
-          <Button variant="outline" disabled={!draft.trim()} onClick={() => void copy(draft)}>
+          <Button variant="ghost" disabled={!draft.trim()} onClick={() => void copy(draft)}>
             <CopyIcon /> {t('transcriptions.copy')}
           </Button>
-          <Button variant="outline" onClick={close}>
+          <Button variant="ghost" onClick={close}>
             {t('common.cancel')}
           </Button>
           <Button disabled={!draft.trim()} onClick={save}>

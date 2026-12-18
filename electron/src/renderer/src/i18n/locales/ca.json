@@ -1953,7 +1953,7 @@
     "directorial_ai": "Direcció AI",
     "directorial_desc": "Descriu com hauria de sonar una línia, i mira com la llegeix VoiceStudio: etiquetes d' estil, instruccions de veu, consells de traducció i velocitat.",
     "direction": "Direcció",
-    "parse": "Analitza",
+    "parse": "Interpreta la indicació",
     "method": "mètode:",
     "tts_instruct": "Instrucció de veu:",
     "translate_hint": "Consell de traducció:",
@@ -1971,9 +1971,7 @@
     "result": "resultat:",
     "probe_file": "Analitza el fitxer",
     "probe_desc": "Useu ffprobe per a llegir còdecs, fluxos, profunditat de bits i durada sense canviar el fitxer.",
-    "absolute_path": "Camí absolut del fitxer",
-    "probe": "Prova",
-    "probe_placeholder": "/path/to/example-video.mp4",
+    "probe": "Inspecciona",
     "probe_failed": "Ha fallat la inspecció del suport: {{message}}",
     "placeholder_direction": "per exemple, Whisper com un secret, llavors deixa que l'excitació creixi.",
     "placeholder_rate_fit": "Enganxeu la línia traduïda per a comprovar- la amb la seva franja horària.",
@@ -1988,7 +1986,9 @@
     "changer_desc": "Canvia la veu d’una gravació.",
     "effects_desc": "Crea efectes de so a partir de text.",
     "converter_desc": "Converteix a WAV, MP3 o FLAC.",
-    "separate_setup": "Per baixar Demucs, fes un doblatge amb «{{option}}» activat."
+    "separate_setup": "Per baixar Demucs, fes un doblatge amb «{{option}}» activat.",
+    "codec": "Còdec",
+    "sample_rate": "Freqüència de mostreig"
   },
   "projects": {
     "title": "Projectes",
@@ -4682,7 +4682,6 @@
     "recovery_pending": "Repreneu o cancel· leu primer el pas interromput.",
     "segments_required": "Transcriu primer el vídeo.",
     "text_required": "Enter algun text primer.",
-    "path_required": "Enter la ruta completa a un fitxer primer.",
     "slot_required": "Enter una franja més llarga que 0 segons.",
     "voices_required": "Escolliu primer les dues veus.",
     "generating": "Espera fins que acabi la presa actual.",

@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 const browser = await chromium.launch({
   ...(process.env.PLAYWRIGHT_EXECUTABLE_PATH
     ? { executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH }
-    : { channel: process.env.PLAYWRIGHT_CHANNEL || 'msedge' }),
+    : process.env.PLAYWRIGHT_BUNDLED === '1'
+      ? {}
+      : { channel: process.env.PLAYWRIGHT_CHANNEL || 'msedge' }),
   headless: true,
 });
 const page = await browser.newPage();
@@ -33,7 +35,7 @@ try {
         if (await group.getAttribute("aria-expanded") !== "true") await group.click();
         await page.locator('a[href*="tool=probe"]:visible').first().click();
         await page.waitForURL(/tool=probe/);
-        await page.getByRole("textbox", { name: "Absolute file path" }).waitFor();
+        await page.getByLabel("Upload audio or video", { exact: true }).waitFor();
         assert.equal(await page.locator("[data-slot=secondary-sidebar]:visible").count(), 0);
         continue;
       }
@@ -200,7 +202,7 @@ try {
       if (await group.getAttribute("aria-expanded") !== "true") await group.click();
       await page.locator('a[href*="tool=probe"]:visible').first().click();
       await page.waitForURL(/tool=probe/);
-      await page.getByRole("textbox", { name: "Absolute file path" }).waitFor();
+      await page.getByLabel("Upload audio or video", { exact: true }).waitFor();
       assert.equal(await page.locator("[data-slot=secondary-sidebar]:visible").count(), 0);
       continue;
     }
@@ -228,13 +230,13 @@ try {
       `${route} overflowed horizontally at compact width`,
     );
   }
-  for (const width of [1920, 960, 640]) {
+  for (const width of [1920, 960, 640, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(baseUrl + "/#/settings/appearance");
     const row = page.locator("[data-slot=settings-row]").first();
     await row.waitFor();
     const bounds = await row.boundingBox();
-    const pane = await row.locator('xpath=ancestor::section[header][1]').boundingBox();
+    const pane = await page.getByRole('main').boundingBox();
     // The content column is centered and capped on wide windows. On smaller
     // windows it uses the available pane width, allowing for gutters and scrollbars.
     assert.ok(bounds.width >= Math.min(pane.width, 1152) - 120, 'Settings row width');
@@ -245,6 +247,17 @@ try {
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     );
+    if (width === 390) {
+      await row.getByRole('button', { name: 'Reset to default' }).click({ trial: true });
+      const back = page.getByRole('main').getByRole('button', { name: 'Back', exact: true });
+      await back.click();
+      const search = page.locator('.settings-sidebar').getByRole('searchbox');
+      await search.fill('perf');
+      await page.getByRole('link', { name: 'Performance', exact: true }).click();
+      await page.getByRole('heading', { level: 1, name: 'Performance' }).waitFor();
+      await back.click();
+      assert.equal(await search.inputValue(), 'perf');
+    }
     if (width === 960) {
       const labels = page.locator('[data-slot=settings-nav-label]');
       const states = await labels.evaluateAll((elements) =>

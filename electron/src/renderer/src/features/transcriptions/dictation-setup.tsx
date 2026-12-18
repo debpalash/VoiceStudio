@@ -31,12 +31,14 @@ interface DictationCatalogue {
 
 export function DictationSetup({
   onReady,
+  compact,
   currentId,
   onPending,
   ready,
   disabled,
 }: {
   onReady: () => void;
+  compact?: boolean;
   currentId?: string;
   onPending?: (pending: boolean) => void;
   ready?: boolean;
@@ -170,9 +172,9 @@ export function DictationSetup({
         <Link
           to="/settings/models/$family"
           params={{ family: 'dictation' }}
-          className={buttonVariants({ variant: 'outline', size: 'sm' })}
+          className={buttonVariants({ size: 'sm' })}
         >
-          {t('nav.settings')}
+          {t('modelSettings.models')}
         </Link>
         <AgentFixButton request="Restore local dictation readiness. Diagnose the unavailable model catalogue or runtime, then install and activate the best supported dictation model through VoiceStudio's supported setup interfaces." />
       </div>
@@ -188,7 +190,11 @@ export function DictationSetup({
             ariaLabel={t('sidebarTools.modelLabel')}
             value={primary.id}
             onChange={pick}
-            buttonClassName="rounded-xl border border-border bg-muted/30 px-4 py-3 hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-primary"
+            buttonClassName={
+              compact && primary.installed && !importing
+                ? 'rounded-lg border border-border bg-muted/20 px-3 h-8 hover:bg-muted/60'
+                : 'rounded-xl border border-border bg-muted/30 px-4 py-3 hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-primary'
+            }
             disabled={installing || importing || disabled}
             options={[
               ...models.map((model) => ({
@@ -203,9 +209,11 @@ export function DictationSetup({
             renderValue={() => (
               <span className="flex flex-col gap-1">
                 <span className="font-medium text-sm">{primary.label}</span>
-                <span className="whitespace-normal text-xs font-normal text-muted-foreground">
-                  {importing ? t('preferences.loading') : describe(primary)}
-                </span>
+                {(!compact || importing || !primary.installed) && (
+                  <span className="whitespace-normal text-xs font-normal text-muted-foreground">
+                    {importing ? t('preferences.loading') : describe(primary)}
+                  </span>
+                )}
               </span>
             )}
             renderOption={(option: { label: string; detail: string }) => (

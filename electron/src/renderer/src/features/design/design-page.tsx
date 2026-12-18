@@ -184,7 +184,7 @@ export function DesignPage() {
       </WorkspaceHeader>
       <div className="relative flex min-h-0 flex-1 @max-[40rem]:flex-col">
         <SecondarySidebar
-          title={t('designWorkspace.title')}
+          title={t('nav.voice')}
           icon={WandSparklesIcon}
           size="wide"
           variant="controls"
@@ -496,9 +496,7 @@ export function DesignPage() {
                     <WandSparklesIcon className="size-4" />
                   </span>
                 )}
-                <span className="shrink-0 font-normal text-muted-foreground">
-                  {t('clone.voice_kicker')} <span aria-hidden="true">·</span>
-                </span>
+                <span className="sr-only">{t('clone.voice_kicker')}</span>
                 <span className="max-w-60 truncate font-semibold">
                   {activeProfile?.name ?? t('nav.design')}
                 </span>

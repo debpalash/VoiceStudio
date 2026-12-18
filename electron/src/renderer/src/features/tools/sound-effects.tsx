@@ -24,6 +24,7 @@ const SFX_STATUS_KEY = ['sfx-status'] as const;
 
 export const effectsSession = createGenerationSession({
   prompt: '',
+  resultPrompt: '',
   seconds: null as number | null,
   result: null as SfxResult | null,
 });
@@ -39,7 +40,7 @@ export function SoundEffects() {
       query.state.data && !query.state.data.available && query.state.data.supported ? 5000 : false,
   });
   const info = status.data;
-  const { prompt, seconds, result, error, request } = effectsSession.useSession();
+  const { prompt, seconds, result, resultPrompt, error, request } = effectsSession.useSession();
   const busy = !!request;
   const patch = effectsSession.patch;
   const duration = seconds ?? info?.default_seconds ?? 10;
@@ -60,7 +61,7 @@ export function SoundEffects() {
     try {
       const made = await generateSfx(prompt.trim(), duration, controller.signal);
       if (!controller.signal.aborted) {
-        patch({ result: made });
+        patch({ result: made, resultPrompt: prompt.trim() });
         void client.invalidateQueries({ queryKey: queryKeys.history });
       }
     } catch (e) {
@@ -72,7 +73,7 @@ export function SoundEffects() {
   return (
     <div className="mx-auto w-full max-w-3xl space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-3">
-        <h2 className="text-lg font-semibold">{t('sfx.title')}</h2>
+        <p className="text-sm text-muted-foreground">{t('tools.effects_desc')}</p>
         {/* Installed: Repair when needed, and Delete to free its ~19 GB (#4490). */}
         {info?.installed && (
           <EngineInstall
@@ -175,7 +176,7 @@ export function SoundEffects() {
               suggestedName={`voicestudio-sfx-${result.id}.wav`}
             />
           </div>
-          <WaveformPlayer src={apiPath(result.audio_url)} source="sfx-result" height={40} />
+          <WaveformPlayer src={apiPath(result.audio_url)} source="sfx-result" continueAs={{ title: resultPrompt, kind: 'effects' }} height={40} />
         </section>
       )}
     </div>

@@ -1942,7 +1942,7 @@
     "directorial_ai": "Direktori AI",
     "directorial_desc": "Huraikan bagaimana baris patut didengar, dan lihat bagaimana VoiceStudio membacanya: tag gaya, arahan suara, petua terjemahan dan kelajuan.",
     "direction": "Arah",
-    "parse": "Huraikan",
+    "parse": "Tafsir arahan",
     "method": "kaedah:",
     "tts_instruct": "Instruksi pertuturan:",
     "translate_hint": "Penterjemahan",
@@ -1960,9 +1960,7 @@
     "result": "hasil:",
     "probe_file": "Fail ujian",
     "probe_desc": "Guna ffprobe untuk membaca codec, strim, kedalaman bit, dan tempoh tanpa mengubah fail.",
-    "absolute_path": "Laluan fail mutlak",
-    "probe": "Ujian",
-    "probe_placeholder": "/path/to/example-video.mp4",
+    "probe": "Periksa",
     "probe_failed": "Pemeriksaan media gagal: {{message}}",
     "placeholder_direction": "Contohnya Whisper ia seperti rahsia, kemudian biarkan kegembiraan membangun.",
     "placeholder_rate_fit": "Tepek baris terjemahan untuk semak dengan slot masanya.",
@@ -1977,7 +1975,9 @@
     "changer_desc": "Tukar suara dalam rakaman.",
     "effects_desc": "Hasilkan kesan bunyi daripada teks.",
     "converter_desc": "Tukar kepada WAV, MP3 atau FLAC.",
-    "separate_setup": "Untuk memuat turun Demucs, jalankan alih suara sekali dengan “{{option}}” diaktifkan."
+    "separate_setup": "Untuk memuat turun Demucs, jalankan alih suara sekali dengan “{{option}}” diaktifkan.",
+    "codec": "Kodek",
+    "sample_rate": "Kadar sampel"
   },
   "projects": {
     "title": "Projek",
@@ -4656,7 +4656,6 @@
     "recovery_pending": "Sambung semula atau batal langkah yang terhenti dahulu.",
     "segments_required": "Tulis video dulu.",
     "text_required": "Enter beberapa teks pertama.",
-    "path_required": "Enter laluan penuh ke fail pertama.",
     "slot_required": "Enter slot lebih panjang daripada 0 saat.",
     "voices_required": "Pilih kedua-dua suara terlebih dahulu.",
     "generating": "Tunggu sehingga mengambil semasa selesai.",

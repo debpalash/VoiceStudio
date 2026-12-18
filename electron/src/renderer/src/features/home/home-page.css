@@ -639,8 +639,10 @@
 
 .home-destination--secondary .home-destination-copy p {
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
 }
 
 .home-destination-copy p {

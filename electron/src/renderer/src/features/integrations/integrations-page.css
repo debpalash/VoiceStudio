@@ -288,12 +288,10 @@
   line-height: 1.45;
 }
 .integration-card-url {
-  overflow: hidden;
   margin-top: auto;
   color: var(--muted-foreground);
   font-size: var(--text-caption);
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 .integrations-empty {
   grid-column: 1/-1;
@@ -403,6 +401,9 @@
 .integration-docs-link:hover,
 .integration-inline-link:hover {
   color: var(--foreground);
+}
+.integration-docs-link {
+  overflow-wrap: anywhere;
 }
 .integration-docs-link svg {
   width: 14px;

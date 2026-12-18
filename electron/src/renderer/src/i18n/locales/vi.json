@@ -1740,7 +1740,7 @@
     "directorial_ai": "Chỉ đạo giọng đọc",
     "directorial_desc": "Mô tả cảm xúc, ngữ điệu và tốc độ.",
     "direction": "Hướng",
-    "parse": "Phân tích cú pháp",
+    "parse": "Diễn giải chỉ dẫn",
     "method": "phương pháp:",
     "tts_instruct": "tts hướng dẫn:",
     "translate_hint": "dịch gợi ý:",
@@ -1758,9 +1758,7 @@
     "result": "kết quả:",
     "probe_file": "Kiểm tra tệp",
     "probe_desc": "Kiểm tra codec, thời lượng và thuộc tính âm thanh.",
-    "absolute_path": "Đường dẫn tuyệt đối",
-    "probe": "thăm dò",
-    "probe_placeholder": "/Users/bạn/Phim/sample.mp4",
+    "probe": "Kiểm tra",
     "probe_failed": "Thăm dò không thành công: {{message}}",
     "placeholder_direction": "ví dụ: Thì thầm như một bí mật, rồi để sự hào hứng dâng lên.",
     "placeholder_rate_fit": "Dán dòng đã dịch để so với khoảng thời gian của nó.",
@@ -1775,7 +1773,9 @@
     "changer_desc": "Thay giọng trong bản ghi âm.",
     "effects_desc": "Tạo hiệu ứng âm thanh từ mô tả.",
     "converter_desc": "Định dạng xuất · WAV, MP3, FLAC",
-    "separate_setup": "Để tải Demucs, hãy bật “{{option}}” và chạy lồng tiếng một lần."
+    "separate_setup": "Để tải Demucs, hãy bật “{{option}}” và chạy lồng tiếng một lần.",
+    "codec": "Bộ mã hóa",
+    "sample_rate": "Tần số lấy mẫu"
   },
   "projects": {
     "title": "Dự án",
@@ -4656,7 +4656,6 @@
     "recovery_pending": "Hãy tiếp tục hoặc hủy bước bị gián đoạn trước.",
     "segments_required": "Hãy chép lời video trước.",
     "text_required": "Hãy nhập văn bản trước.",
-    "path_required": "Hãy nhập đường dẫn đầy đủ tới tệp trước.",
     "slot_required": "Hãy nhập khoảng thời gian dài hơn 0 giây.",
     "voices_required": "Hãy chọn cả hai giọng trước.",
     "generating": "Hãy đợi bản hiện tại hoàn tất.",

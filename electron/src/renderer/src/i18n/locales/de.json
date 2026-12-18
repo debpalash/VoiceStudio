@@ -1740,7 +1740,7 @@
     "directorial_ai": "Sprachregie",
     "directorial_desc": "Stimmung, Ausdruck und Tempo vorgeben.",
     "direction": "Richtung",
-    "parse": "Analysieren",
+    "parse": "Anweisung interpretieren",
     "method": "Methode:",
     "tts_instruct": "tts anweisen:",
     "translate_hint": "Hinweis übersetzen:",
@@ -1758,9 +1758,7 @@
     "result": "Ergebnis:",
     "probe_file": "Medienanalyse",
     "probe_desc": "Codecs, Dauer und Audioeigenschaften prüfen.",
-    "absolute_path": "Absoluter Weg",
-    "probe": "Sonde",
-    "probe_placeholder": "/Users/you/Movies/sample.mp4",
+    "probe": "Untersuchen",
     "probe_failed": "Probe fehlgeschlagen: {{message}}",
     "placeholder_direction": "z. B. Flüstere es wie ein Geheimnis und lass dann die Begeisterung wachsen.",
     "placeholder_rate_fit": "Füge die übersetzte Zeile ein, um sie mit ihrem Zeitfenster zu vergleichen.",
@@ -1775,7 +1773,9 @@
     "changer_desc": "Eine Aufnahme mit einer anderen Stimme wiedergeben.",
     "effects_desc": "Geräusche aus einer Beschreibung erzeugen.",
     "converter_desc": "Exportformat · WAV, MP3, FLAC",
-    "separate_setup": "Zum Herunterladen von Demucs einmal mit „{{option}}“ synchronisieren."
+    "separate_setup": "Zum Herunterladen von Demucs einmal mit „{{option}}“ synchronisieren.",
+    "codec": "Codec",
+    "sample_rate": "Abtastrate"
   },
   "projects": {
     "title": "Projekte",
@@ -4656,7 +4656,6 @@
     "recovery_pending": "Setze den unterbrochenen Schritt zuerst fort oder brich ihn ab.",
     "segments_required": "Transkribiere zuerst das Video.",
     "text_required": "Gib zuerst einen Text ein.",
-    "path_required": "Gib zuerst den vollständigen Pfad zu einer Datei ein.",
     "slot_required": "Gib einen Zeitraum über 0 Sekunden ein.",
     "voices_required": "Wähle zuerst beide Stimmen.",
     "generating": "Warte, bis die aktuelle Aufnahme fertig ist.",

@@ -1953,7 +1953,7 @@
     "directorial_ai": "Uredništvo AI",
     "directorial_desc": "Opišite kako bi redak trebao zvučati i pogledajte kako ga VoiceStudio čita: oznake stila, glasovne upute, savjet za prijevod i tempo.",
     "direction": "Smjer",
-    "parse": "Raščlanjivanje",
+    "parse": "Protumači uputu",
     "method": "Metoda:",
     "tts_instruct": "Upute za govor:",
     "translate_hint": "Prevod savjet:",
@@ -1971,9 +1971,7 @@
     "result": "Rezultat:",
     "probe_file": "Datoteka sonde",
     "probe_desc": "Koristite ffprobe za čitanje kodeka, streamova, bitne dubine i trajanja bez mijenjanja datoteke.",
-    "absolute_path": "Apsolutni put datoteke",
-    "probe": "Uzorak",
-    "probe_placeholder": "/path/to/example-video.mp4",
+    "probe": "Pregledaj",
     "probe_failed": "Medijska inspekcija nije uspjela: {{message}}",
     "placeholder_direction": "npr. Whisper držite to kao tajnu, a zatim pustite da se uzbuđenje gradi.",
     "placeholder_rate_fit": "Zalijepite prevedenu liniju kako biste provjerili njezin vremenski okvir.",
@@ -1988,7 +1986,9 @@
     "changer_desc": "Promijenite glas na snimci.",
     "effects_desc": "Stvorite zvučne efekte iz opisa.",
     "converter_desc": "Pretvorite u WAV, MP3 ili FLAC.",
-    "separate_setup": "Za preuzimanje Demucsa jednom pokrenite sinkronizaciju s uključenom opcijom „{{option}}”."
+    "separate_setup": "Za preuzimanje Demucsa jednom pokrenite sinkronizaciju s uključenom opcijom „{{option}}”.",
+    "codec": "Kodek",
+    "sample_rate": "Frekvencija uzorkovanja"
   },
   "projects": {
     "title": "Projekti",
@@ -4682,7 +4682,6 @@
     "recovery_pending": "Prvo nastavite ili otkazajte prekinuti korak.",
     "segments_required": "Prvo transkribirajte videozapis.",
     "text_required": "Enter prvo neki tekst.",
-    "path_required": "Enter Prvo se upisuje potpuni put do datoteke.",
     "slot_required": "Enter utor dulji od 0 sekundi.",
     "voices_required": "Prvo izaberite oba glasa.",
     "generating": "Pričekajte dok se trenutni snimak ne završi.",

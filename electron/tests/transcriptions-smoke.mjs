@@ -111,6 +111,7 @@ try {
         text: 'um original',
         refined_text: 'Original.',
         language: 'en',
+        timestamps_available: true,
         segments: [{ start: 0, end: 2, text: 'um original' }],
       },
     });
@@ -186,6 +187,7 @@ try {
   const editor = page.getByRole('dialog');
   await editor.getByRole('button', { name: 'Compare', exact: true }).click();
   await editor.getByText('um original', { exact: true }).waitFor();
+  await editor.getByRole('button', {name:'Search text…'}).click();
   await editor.getByPlaceholder('Search text…').fill('Original');
   await editor.getByPlaceholder('Replace with…').fill('A corrected line');
   await editor.getByRole('button', { name: /Replace all/ }).click();

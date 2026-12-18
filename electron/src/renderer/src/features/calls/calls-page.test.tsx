@@ -310,3 +310,10 @@ it('keeps a failed history request distinct from a genuinely empty list and retr
   fireEvent.click(screen.getByRole('button', { name: 'Retry' }));
   expect(await screen.findByText(/No calls yet/)).toBeVisible();
 });
+
+it('shows a single empty history alongside New call before the first call', async () => {
+  renderPage();
+  expect(await screen.findByText(/No calls yet/)).toBeVisible();
+  expect(screen.queryByText('No call selected')).toBeNull();
+  expect(screen.getByRole('form', { name: 'New call' })).toBeVisible();
+});

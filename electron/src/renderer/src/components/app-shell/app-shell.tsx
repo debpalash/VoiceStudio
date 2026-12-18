@@ -18,6 +18,9 @@ export function AppShell() {
   const pathname = useRouterState({
     select: (state) => state.location.pathname,
   });
+  const resolvedRoute = useRouterState({
+    select: (state) => state.status === 'idle' ? state.resolvedLocation?.href : undefined,
+  });
   const shellOnly = pathname.startsWith('/settings') || pathname === '/pro';
   // Once a kept page (Dubbing) exists, the workspace stays mounted, hidden,
   // while Settings or Pro shows, so going back doesn't rebuild that page.
@@ -27,9 +30,11 @@ export function AppShell() {
   // included, gets the shared clearance so its search button never sits under
   // the account corner and notifications bell.
   const macWorkspace = isMac() && !pathname.startsWith('/settings');
-  const SettingsWorkspace = pathname === '/settings/openapi' ? 'div' : 'main';
+  // Keep the Settings list mounted while Scalar takes over the detail pane's main landmark.
+  const SettingsWorkspace = pathname === '/pro' ? 'main' : 'div';
   return (
     <div
+      data-workspace-route={resolvedRoute}
       className={cn(
         'app-surface relative flex h-full flex-col bg-background text-foreground',
         __WEB_DEPLOYMENT__ && '[--native-controls-width:0.875rem]',

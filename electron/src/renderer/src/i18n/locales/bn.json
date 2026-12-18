@@ -1942,7 +1942,7 @@
     "directorial_ai": "ডিরেক্টরি AI",
     "directorial_desc": "একটি লাইন কেমন হবে তা বর্ণনা করুন এবং দেখুন VoiceStudio কিভাবে তা পড়ে: স্টাইল ট্যাগ, শব্দ নির্দেশনা, অনুবাদ ইঙ্গিত এবং গতি।",
     "direction": "দিক",
-    "parse": "পার্স",
+    "parse": "নির্দেশনা ব্যাখ্যা করুন",
     "method": "পদ্ধতি:",
     "tts_instruct": "কথা বলার নির্দেশনা:",
     "translate_hint": "অনুবাদ ইঙ্গিত:",
@@ -1960,9 +1960,7 @@
     "result": "ফলাফল:",
     "probe_file": "ফাইল বিশ্লেষণ করুন",
     "probe_desc": "ফাইল পরিবর্তন না করে কোডেক, স্ট্রিম, বিট গভীরতা এবং সময়কাল পড়া জন্য ffprobe ব্যবহার করুন।",
-    "absolute_path": "ফাইলের পাথ",
-    "probe": "পরীক্ষা",
-    "probe_placeholder": "/path/to/example-video.mp4",
+    "probe": "পরীক্ষা করুন",
     "probe_failed": "মিডিয়া পরীক্ষা ব্যর্থ: {{message}}",
     "placeholder_direction": "উদাহরণ: Whisper গোপন রাখো, তারপর উত্তেজনা বাড়তে দাও।",
     "placeholder_rate_fit": "অনুবাদকৃত লাইনটি তার সময়ের ক্ষেত্র অনুসারে পরীক্ষা করার জন্য পেস্ট করুন ।",
@@ -1977,7 +1975,9 @@
     "changer_desc": "রেকর্ডিংয়ের কণ্ঠ বদলান।",
     "effects_desc": "বর্ণনা থেকে শব্দ প্রভাব তৈরি করুন।",
     "converter_desc": "WAV, MP3 বা FLAC-এ বদলান।",
-    "separate_setup": "Demucs নামাতে “{{option}}” চালু করে একবার ডাবিং করুন।"
+    "separate_setup": "Demucs নামাতে “{{option}}” চালু করে একবার ডাবিং করুন।",
+    "codec": "কোডেক",
+    "sample_rate": "নমুনা গ্রহণের হার"
   },
   "projects": {
     "title": "প্রকল্প",
@@ -4656,7 +4656,6 @@
     "recovery_pending": "বিঘ্নিত পদক্ষেপটি প্রথমে বাতিল অথবা পুনরায় আরম্ভ করুন ।",
     "segments_required": "ভিডিওটা প্রথমে অনুলিপি করো।",
     "text_required": "Enter প্রথমে কিছু লেখা।",
-    "path_required": "Enter প্রথমে ফাইলের সম্পূর্ণ পাথ দেখান।",
     "slot_required": "Enter 0 সেকেন্ডের চেয়ে দীর্ঘ স্লট।",
     "voices_required": "প্রথমে দুটি শব্দ বেছে নিন।",
     "generating": "বর্তমান ট্যাব শেষ না হওয়া পর্যন্ত অপেক্ষা করুন ।",

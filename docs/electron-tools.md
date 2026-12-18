@@ -14,7 +14,11 @@ Use Back and Forward to revisit individual tools.
   tokens and taxonomy using the existing direction service.
 - Match Duration submits translated text, a positive time slot and target
   language to the existing fitting service. Invalid durations block submission.
-- Media Inspector submits an absolute path to the existing ffprobe metadata endpoint.
+- Media Inspector accepts a file from the picker or a drop. **Inspect** uploads
+  the selected file to the configured VoiceStudio backend, which may be remote.
+  The backend probes a temporary copy and removes it after inspection.
+  Review duration, codecs, sample rate and channels, then expand **Details** for
+  stream metadata. The native path endpoint remains separate.
 - Compare Voices reads the same script with two voices.
 - Voice Changer replaces the speaker in an audio or video recording.
 - Sound Effects generates a sound from a text description on supported hardware.
@@ -24,7 +28,7 @@ Use Back and Forward to revisit individual tools.
   Demucs and cached htdemucs weights. To get them, first run Dubbing with
   **Keep music and ambience** enabled. The separator never downloads weights.
 
-Choose an audio file and run the tool, then select **Save as…** to keep the
+Choose or drop an audio file and run the tool, then select **Save as…** to keep the
 result. The original file stays unchanged. You can leave an audio tool while it
 runs and return to its result during the same session. Leaving Voice Director,
 Match Duration or Media Inspector cancels its pending frontend request.

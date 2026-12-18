@@ -9,5 +9,6 @@ export const musicSession = createGenerationSession({
   duration: 30,
   seed: '',
   score: false,
+  takePrompt: '',
   take: undefined as Take | undefined,
 });

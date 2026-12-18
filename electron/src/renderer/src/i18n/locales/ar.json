@@ -1784,7 +1784,7 @@
     "directorial_ai": "توجيه الصوت",
     "directorial_desc": "حدّد نبرة الكلام وإيقاعه.",
     "direction": "الاتجاه",
-    "parse": "تحليل",
+    "parse": "تفسير التوجيه",
     "method": "الطريقة:",
     "tts_instruct": "تعليمات تحويل النص إلى كلام:",
     "translate_hint": "ترجمة التلميح:",
@@ -1802,9 +1802,7 @@
     "result": "النتيجة:",
     "probe_file": "فحص الوسائط",
     "probe_desc": "تحقّق من الترميز والمدة وخصائص الصوت.",
-    "absolute_path": "المسار المطلق",
-    "probe": "دقق",
-    "probe_placeholder": "/Users/you/Movies/sample.mp4",
+    "probe": "فحص",
     "probe_failed": "فشل التحقيق: {{message}}",
     "placeholder_direction": "مثال: اهمس بها كأنها سر، ثم دع الحماس يتصاعد.",
     "placeholder_rate_fit": "الصق السطر المترجم لمقارنته بمدته الزمنية.",
@@ -1819,7 +1817,9 @@
     "changer_desc": "غيّر صوت المتحدث في تسجيل.",
     "effects_desc": "أنشئ مؤثرات صوتية من وصف نصي.",
     "converter_desc": "تنسيق التصدير · WAV, MP3, FLAC",
-    "separate_setup": "لتنزيل Demucs، شغّل الدبلجة مرة واحدة مع تفعيل «{{option}}»."
+    "separate_setup": "لتنزيل Demucs، شغّل الدبلجة مرة واحدة مع تفعيل «{{option}}».",
+    "codec": "برنامج الترميز",
+    "sample_rate": "معدل أخذ العينات"
   },
   "projects": {
     "title": "المشاريع",
@@ -4760,7 +4760,6 @@
     "recovery_pending": "استأنف الخطوة المتوقفة أو ألغها أولًا.",
     "segments_required": "فرّغ نص الفيديو أولًا.",
     "text_required": "أدخل نصًا أولًا.",
-    "path_required": "أدخل المسار الكامل لملف أولًا.",
     "slot_required": "أدخل مدة أطول من 0 ثانية.",
     "voices_required": "اختر الصوتين أولًا.",
     "generating": "انتظر حتى تنتهي اللقطة الحالية.",

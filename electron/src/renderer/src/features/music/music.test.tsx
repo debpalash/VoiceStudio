@@ -54,6 +54,7 @@ it('submits lyrics, score and seed zero and previews the result', async () => {
     seed: 0,
   });
   fireEvent.change(screen.getByLabelText(/Lyrics/), { target: { value: '[Verse]\nDawn' } });
+  fireEvent.click(screen.getByText('Advanced'));
   fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '0' } });
   fireEvent.change(screen.getByRole('slider'), { target: { value: '20' } });
   fireEvent.click(screen.getByRole('checkbox'));

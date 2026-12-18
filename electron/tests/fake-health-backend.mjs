@@ -65,6 +65,9 @@ function validDiagnosticEvent(value) {
 
 export const DEFAULT_FIXTURES = {
   '/health': { status: 'ok', version: 'native-smoke' },
+  '/api/music/status': { installed: false, bytes: 5000000000, runtime: 'cpu', terms: 'test' },
+  '/engines/sidecar/ace-music-flash/install/status': { installed: false, managed: false },
+  '/system/api-activity': { requests: [] },
   '/setup/status': { models_ready: true, missing: [] },
   '/api/settings/analytics': { available: false, prompted: true, opted_in: false },
   // Route/layout smokes model a returning user who separately kept diagnostics OFF.

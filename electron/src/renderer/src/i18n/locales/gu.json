@@ -1942,7 +1942,7 @@
     "directorial_ai": "ડિરેક્ટરી AI",
     "directorial_desc": "લીટી કેવી રીતે સાંભળવી જોઈએ તે વર્ણવો, અને VoiceStudio તેને કેવી રીતે વાંચે છે તે જુઓ: શૈલી ટેગ્સ, અવાજની સૂચના, અનુવાદની મદદ અને ઝડપ.",
     "direction": "દિશા",
-    "parse": "વિશ્લેષણ કરો",
+    "parse": "સૂચનાનો અર્થ સમજાવો",
     "method": "પદ્ધતિ:",
     "tts_instruct": "બોલવાની સૂચના:",
     "translate_hint": "ભાષાંતર મદદ:",
@@ -1960,9 +1960,7 @@
     "result": "પરિણામ:",
     "probe_file": "ફાઇલ તપાસો",
     "probe_desc": "કોડેક, સ્ટ્રીમ્સ, બીટ ઊંડાઈ, અને ફાઈલને બદલ્યા વગર સમયગાળો વાંચવા માટે ffprobe વાપરો.",
-    "absolute_path": "ચોક્કસ ફાઇલ પાથ",
-    "probe": "ચકાસણી",
-    "probe_placeholder": "/path/to/example-video.mp4",
+    "probe": "તપાસો",
     "probe_failed": "મીડિયા તપાસ નિષ્ફળ: {{message}}",
     "placeholder_direction": "ઉદાહરણ તરીકે Whisper તેને એક રહસ્યની જેમ રાખો, પછી ઉત્સાહ વધે.",
     "placeholder_rate_fit": "તેની સમય સ્લોટ સામે ચકાસવા માટે અનુવાદિત લીટીને ચોંટાડો.",
@@ -1977,7 +1975,9 @@
     "changer_desc": "રેકોર્ડિંગમાં અવાજ બદલો.",
     "effects_desc": "વર્ણન પરથી ધ્વનિ અસરો બનાવો.",
     "converter_desc": "WAV, MP3 કે FLAC માં ફેરવો.",
-    "separate_setup": "Demucs ડાઉનલોડ કરવા “{{option}}” ચાલુ કરી એક વખત ડબિંગ કરો."
+    "separate_setup": "Demucs ડાઉનલોડ કરવા “{{option}}” ચાલુ કરી એક વખત ડબિંગ કરો.",
+    "codec": "કોડેક",
+    "sample_rate": "સેમ્પલ દર"
   },
   "projects": {
     "title": "પ્રોજેક્ટ",
@@ -4656,7 +4656,6 @@
     "recovery_pending": "અટકાવેલ પગલું પહેલા પુન:પ્રાપ્ત કરો અથવા રદ કરો.",
     "segments_required": "વિડીયોને પહેલા લખો.",
     "text_required": "Enter પહેલા થોડું લખાણ.",
-    "path_required": "Enter ફાઇલનો સંપૂર્ણ માર્ગ પહેલેથી.",
     "slot_required": "Enter0સેકન્ડ કરતાં લાંબી સ્લોટ.",
     "voices_required": "બંને અવાજોને પહેલા પસંદ કરો.",
     "generating": "વર્તમાન લેવાનું સમાપ્ત થાય ત્યાં સુધી રાહ જુઓ.",

@@ -2,10 +2,10 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, expect, it, vi } from 'vitest';
 
-const mocks = vi.hoisted(() => ({ navigate: vi.fn() }));
+const mocks = vi.hoisted(() => ({ navigate: vi.fn(), profiles: vi.fn() }));
 vi.mock('@tanstack/react-router', () => ({ useNavigate: () => mocks.navigate }));
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
-vi.mock('@/hooks/use-profiles', () => ({ useProfiles: () => ({ data: [] }) }));
+vi.mock('@/hooks/use-profiles', () => ({ useProfiles: mocks.profiles }));
 vi.mock('@/lib/store/workspace', () => ({
   setWorkspace: vi.fn(),
   useWorkspace: () => ({ editingProfileId: null }),
@@ -24,6 +24,7 @@ afterEach(() => {
 });
 
 it('keeps saved profiles as the page content and exposes both creation paths', () => {
+  mocks.profiles.mockReturnValue({ data: [{ id: 'voice' }] });
   render(<SavedVoicesPage />);
   expect(screen.getByText('voice library')).toBeInTheDocument();
 
@@ -32,4 +33,11 @@ it('keeps saved profiles as the page content and exposes both creation paths', (
 
   fireEvent.click(screen.getByRole('button', { name: 'designWorkspace.title' }));
   expect(mocks.navigate).toHaveBeenCalledWith({ to: '/design' });
+});
+
+it('leaves creation actions to the empty library', () => {
+  mocks.profiles.mockReturnValue({ data: [] });
+  render(<SavedVoicesPage />);
+  expect(screen.queryByRole('button', { name: 'clone.title' })).toBeNull();
+  expect(screen.queryByRole('button', { name: 'designWorkspace.title' })).toBeNull();
 });

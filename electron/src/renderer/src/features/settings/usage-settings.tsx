@@ -92,7 +92,7 @@ export function UsageSettings() {
   return (
     <SettingsSection icon={BarChart3Icon} title={t('settings.usage')}>
       <SettingsRow
-        descriptionOnDemand
+        titleHidden
         id="usage-overview"
         title={t('settings.usage')}
         description={t('settings.usage_desc')}

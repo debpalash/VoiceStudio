@@ -66,6 +66,7 @@ it('saves the full displayed plain text and timed SRT through native Save As', a
     segments: [{ start: 0.1, end: 1.5, text: 'Original words' }],
   });
   render(<TranscriptionsPage />);
+  await openExport();
   fireEvent.click(await screen.findByRole('button', { name: 'transcriptions.export_plain' }));
   await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
   const plain = mocks.save.mock.calls[0][0];
@@ -84,6 +85,7 @@ it('saves the full displayed plain text and timed SRT through native Save As', a
 it('explains unavailable timings and still saves plain text when captions are impossible', async () => {
   addTranscription({ text: 'Without timings', segments: [] });
   render(<TranscriptionsPage />);
+  await openExport();
   const srt = await screen.findByRole('button', { name: 'transcriptions.export_srt' });
   expect(srt).toBeDisabled();
   expect(srt).toHaveAccessibleDescription('transcriptions.timestamps_unavailable');
@@ -102,6 +104,7 @@ it.each([false, undefined])(
       segments: [{ start: 0, end: 600, text: 'Long clip' }],
     });
     render(<TranscriptionsPage />);
+    await openExport();
     const srt = await screen.findByRole('button', { name: 'transcriptions.export_srt' });
     expect(srt).toBeDisabled();
     expect(srt).toHaveAccessibleDescription('transcriptions.timestamps_unavailable');
@@ -119,6 +122,7 @@ it('keeps cancellation quiet and reports actual save failures without losing the
     .mockResolvedValueOnce({ canceled: true })
     .mockRejectedValueOnce(new Error('disk full'));
   render(<TranscriptionsPage />);
+  await openExport();
   const save = await screen.findByRole('button', { name: 'transcriptions.export_plain' });
   fireEvent.click(save);
   await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
@@ -135,6 +139,7 @@ it('compares, replaces literal text and saves a correction without changing the 
   fireEvent.click(await screen.findByRole('button', { name: 'clone.edit' }, { timeout: 500 }));
   fireEvent.click(screen.getByRole('button', { name: 'compare.compare_btn' }));
   expect(screen.getByRole('dialog')).toHaveTextContent('um rough');
+  fireEvent.click(screen.getByRole('button', { name: 'segment.search_placeholder' }));
   fireEvent.change(screen.getByPlaceholderText('segment.search_placeholder'), {
     target: { value: 'A.b' },
   });
@@ -144,7 +149,14 @@ it('compares, replaces literal text and saves a correction without changing the 
   fireEvent.click(screen.getByRole('button', { name: /segment.replace_all/ }));
   fireEvent.click(screen.getByRole('button', { name: 'common.save' }));
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  await openExport();
   fireEvent.click(screen.getByRole('button', { name: 'transcriptions.export_plain' }));
   await waitFor(() => expect(mocks.save).toHaveBeenCalledOnce());
   expect(new TextDecoder().decode(mocks.save.mock.calls[0][0].data)).toBe('$& and $&\n');
 });
+
+async function openExport() {
+  const button = await screen.findByRole('button', { name: 'transcriptions.export' });
+  expect(screen.queryByRole('button', { name: 'transcriptions.export_plain' })).toBeNull();
+  fireEvent.click(button);
+}

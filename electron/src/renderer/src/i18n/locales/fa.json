@@ -1942,7 +1942,7 @@
     "directorial_ai": "فهرست راهنمای AI",
     "directorial_desc": "شرح دهید که چگونه یک خط باید به نظر برسد، و ببینید که VoiceStudio چگونه آن را می‌خواند: برچسب‌های سبک، دستورالعمل صدا، اشاره ترجمه و سرعت.",
     "direction": "جهت",
-    "parse": "تجزیه",
+    "parse": "تفسیر دستور",
     "method": "روش:",
     "tts_instruct": "دستورالعمل گفتار:",
     "translate_hint": "راهنمای ترجمه:",
@@ -1960,9 +1960,7 @@
     "result": "نتیجه:",
     "probe_file": "بررسی فایل",
     "probe_desc": "از ffprobe برای خواندن کدک‌ها، جریان‌ها، عمق بیت و مدت زمان بدون تغییر فایل استفاده کنید.",
-    "absolute_path": "مسیر پرونده مطلق",
-    "probe": "آزمون",
-    "probe_placeholder": "/path/to/example-video.mp4",
+    "probe": "بررسی",
     "probe_failed": "بررسی رسانه شکست خورد: {{message}}",
     "placeholder_direction": "مثلا Whisper آن را به عنوان یک راز نگاه کنید، سپس اجازه دهید هیجان ایجاد شود.",
     "placeholder_rate_fit": "خط ترجمه شده را برای بررسی در مقابل زمانبندی آن بچسبانید.",
@@ -1977,7 +1975,9 @@
     "changer_desc": "صدای گوینده را در ضبط تغییر دهید.",
     "effects_desc": "از متن جلوه صوتی بسازید.",
     "converter_desc": "به WAV، MP3 یا FLAC تبدیل کنید.",
-    "separate_setup": "برای دریافت Demucs یک بار دوبله را با گزینهٔ «{{option}}» فعال اجرا کنید."
+    "separate_setup": "برای دریافت Demucs یک بار دوبله را با گزینهٔ «{{option}}» فعال اجرا کنید.",
+    "codec": "کدک",
+    "sample_rate": "نرخ نمونه‌برداری"
   },
   "projects": {
     "title": "پروژه‌ها",
@@ -4656,7 +4656,6 @@
     "recovery_pending": "ادامه یا لغو گام قطع شده اول.",
     "segments_required": "ابتدا گفتار ویدئو را به متن تبدیل کنید.",
     "text_required": "Enter ابتدا چندتا متن.",
-    "path_required": "Enter مسیر کامل به یک فایل اول.",
     "slot_required": "Enter یک Slot طولانی تر از 0 ثانیه.",
     "voices_required": "اول هر دو صدا رو انتخاب کن",
     "generating": "تا زمانی که جریان به پایان برسد صبر کنید.",
