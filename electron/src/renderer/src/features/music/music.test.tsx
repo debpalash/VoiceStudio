@@ -14,7 +14,9 @@ vi.mock('@/features/settings/engine-install', () => ({
   EngineInstall: ({ id }: { id: string }) => <span>{id}</span>,
 }));
 vi.mock('@/components/waveform-player', () => ({
-  WaveformPlayer: ({ src }: { src: string }) => <audio data-testid="song" src={src} />,
+  WaveformPlayer: ({ src, continueAs }: { src: string; continueAs?: { title: string; kind: string } }) => (
+    <audio data-testid="song" src={src} title={continueAs?.title} data-kind={continueAs?.kind} />
+  ),
 }));
 vi.mock('@/components/save-audio-button', () => ({ SaveAudioButton: () => null }));
 
@@ -54,6 +56,7 @@ it('submits lyrics, score and seed zero and previews the result', async () => {
     seed: 0,
   });
   fireEvent.change(screen.getByLabelText(/Lyrics/), { target: { value: '[Verse]\nDawn' } });
+  fireEvent.click(screen.getByText('Advanced'));
   fireEvent.change(screen.getByRole('spinbutton'), { target: { value: '0' } });
   fireEvent.change(screen.getByRole('slider'), { target: { value: '20' } });
   fireEvent.click(screen.getByRole('checkbox'));
@@ -94,6 +97,7 @@ it('continues a song off-tab and restores its draft and completed audio', async 
         finish = resolve;
       }),
   );
+  fireEvent.change(screen.getByDisplayValue(/Instrumental/), { target: { value: 'Piano solo' } });
   fireEvent.change(screen.getByLabelText(/Lyrics/), { target: { value: 'Night train' } });
   fireEvent.click(screen.getByRole('button', { name: 'Generate' }));
   const signal = api.mock.calls[1][1].signal;
@@ -107,6 +111,9 @@ it('continues a song off-tab and restores its draft and completed audio', async 
   await Promise.resolve();
   show(true);
   expect((await screen.findByTestId('song')).getAttribute('src')).toBe('/audio/done.wav');
+  fireEvent.change(screen.getByDisplayValue('Piano solo'), { target: { value: 'Brass band' } });
+  expect(screen.getByTestId('song')).toHaveAttribute('title', 'Piano solo');
+  expect(screen.getByTestId('song')).toHaveAttribute('data-kind', 'music');
   expect(api.mock.calls.filter(([url]) => url === '/api/music/generate')).toHaveLength(1);
 });
 

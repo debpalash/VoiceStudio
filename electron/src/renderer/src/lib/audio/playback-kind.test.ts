@@ -15,6 +15,7 @@ function label(key: string): unknown {
 
 describe('takePlaybackKind', () => {
   it('names each history mode after the workspace that produced it', () => {
+    expect(takePlaybackKind('music')).toBe('music');
     expect(takePlaybackKind('design')).toBe('design');
     expect(takePlaybackKind('clone')).toBe('clone');
     expect(takePlaybackKind('convert')).toBe('convert');
@@ -26,6 +27,7 @@ describe('takePlaybackKind', () => {
 
 describe('playbackKindLabelKey', () => {
   const kinds: PlaybackKind[] = [
+    'music',
     'clone',
     'design',
     'convert',

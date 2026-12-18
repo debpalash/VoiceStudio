@@ -120,6 +120,11 @@ export function HomePage() {
       description: t('homeUi.stories'),
     },
     {
+      to: '/music/create',
+      label: t('music.make'),
+      description: t('music.prompt'),
+    },
+    {
       to: '/audiobook',
       label: t('audiobook.title'),
       description: t('homeUi.audiobook'),

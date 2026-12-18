@@ -27,7 +27,7 @@ export function Music() {
     refetchInterval: (q) => (q.state.data?.installed ? false : 5000),
   });
   const info = status.data;
-  const { prompt, custom, lyrics, duration, seed, score, take, error, request } =
+  const { prompt, custom, lyrics, duration, seed, score, take, takePrompt, error, request } =
     musicSession.useSession();
   const busy = !!request;
   const patch = musicSession.patch;
@@ -65,7 +65,7 @@ export function Music() {
         signal: controller.signal,
       });
       if (controller.signal.aborted) return;
-      patch({ take: result });
+      patch({ take: result, takePrompt: prompt.trim() });
       void client.invalidateQueries({ queryKey: queryKeys.history });
     } catch (err) {
       if (!controller.signal.aborted) patch({ error: describeError(err) });
@@ -204,27 +204,32 @@ export function Music() {
                 onChange={(e) => patch({ duration: Number(e.target.value) })}
               />
             </div>
-            <label className="w-36 space-y-2">
-              <span>{t('clone.seed_label')}</span>
-              <Input
-                type="number"
-                min={0}
-                max={4294967295}
-                placeholder={t('audiobook.seed_ph')}
-                value={seed}
-                onChange={(e) => patch({ seed: e.target.value })}
-              />
-            </label>
           </div>
-          <label className="flex items-center gap-2">
-            <input
-              className="size-4 accent-primary"
-              type="checkbox"
-              checked={score}
-              onChange={(e) => patch({ score: e.target.checked })}
-            />
-            {t('music.score')} (ABC)
-          </label>
+          <details className="rounded-2xl border bg-card p-4">
+            <summary className="cursor-pointer text-sm font-medium">{t('dub.advanced')}</summary>
+            <div className="mt-3 flex flex-wrap items-center gap-5">
+              <label className="w-36 space-y-2">
+                <span>{t('clone.seed_label')}</span>
+                <Input
+                  type="number"
+                  min={0}
+                  max={4294967295}
+                  placeholder={t('audiobook.seed_ph')}
+                  value={seed}
+                  onChange={(e) => patch({ seed: e.target.value })}
+                />
+              </label>
+              <label className="flex items-center gap-2">
+                <input
+                  className="size-4 accent-primary"
+                  type="checkbox"
+                  checked={score}
+                  onChange={(e) => patch({ score: e.target.checked })}
+                />
+                {t('music.score')} (ABC)
+              </label>
+            </div>
+          </details>
         </fieldset>
         {error && <PipelineFailure fallback={error} onDismiss={() => patch({ error: '' })} />}
         <div className="flex gap-2">
@@ -255,7 +260,12 @@ export function Music() {
               suggestedName={`voicestudio-music-${take.id}.wav`}
             />
           </div>
-          <WaveformPlayer src={apiPath(take.audio_url)} source="music-result" height={56} />
+          <WaveformPlayer
+            src={apiPath(take.audio_url)}
+            source="music-result"
+            height={56}
+            continueAs={{ title: takePrompt, kind: 'music' }}
+          />
         </section>
       )}
       {info && (

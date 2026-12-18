@@ -7,7 +7,8 @@ import { WaveformPlayer } from '@/components/waveform-player';
 import { SaveAudioButton } from '@/components/save-audio-button';
 import { formatClock } from '@/components/media-clock';
 import { formatRelative } from '@/features/clone/format';
-import { Button } from '@/components/ui/button';
+import { Link } from '@tanstack/react-router';
+import { Button, buttonVariants } from '@/components/ui/button';
 import { PipelineFailure } from '@/components/pipeline-failure';
 
 export function MusicGallery() {
@@ -28,7 +29,16 @@ export function MusicGallery() {
     return (
       <div className="flex flex-col items-center gap-4 py-24 text-muted-foreground">
         <Disc3Icon className="size-14" />
-        {history.isPending ? t('preferences.loading') : t('common.empty')}
+        {history.isPending ? (
+          t('preferences.loading')
+        ) : (
+          <>
+            <p>{t('common.empty')}</p>
+            <Link to="/music/create" className={buttonVariants()}>
+              {t('music.make')}
+            </Link>
+          </>
+        )}
       </div>
     );
   const url = apiPath('/audio/' + encodeURIComponent(track.audio_path));
@@ -65,7 +75,13 @@ export function MusicGallery() {
         <p dir="auto" className="max-h-36 overflow-auto text-sm leading-6 wrap-anywhere">
           {track.text}
         </p>
-        <WaveformPlayer key={track.id} src={url} source="music-gallery" height={80} />
+        <WaveformPlayer
+          key={track.id}
+          src={url}
+          source="music-gallery"
+          height={80}
+          continueAs={{ title: track.text?.trim() || track.audio_path || track.id, kind: 'music' }}
+        />
       </section>
       <div className="space-y-1">
         {tracks.map((item) => (

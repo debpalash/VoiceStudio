@@ -48,6 +48,7 @@ it('plays a row clip in the bottom player and closes it', async () => {
 });
 
 it.each([
+  ['music', 'nav.music'],
   ['design', 'nav.design'],
   ['clone', 'nav.clone'],
   ['convert', 'player.kind_convert'],

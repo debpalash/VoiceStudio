@@ -3,9 +3,11 @@
  * kind, never a free-text label: a binary "design or else clone" check is how
  * converted takes ended up labelled "Voice cloning" in the bottom player.
  */
-export type PlaybackKind = 'clone' | 'design' | 'convert' | 'dub' | 'audiobook' | 'story' | 'audio';
+export type PlaybackKind =
+  'music' | 'clone' | 'design' | 'convert' | 'dub' | 'audiobook' | 'story' | 'audio';
 
 const LABEL_KEYS: Record<PlaybackKind, string> = {
+  music: 'nav.music',
   clone: 'nav.clone',
   design: 'nav.design',
   convert: 'player.kind_convert',
@@ -26,6 +28,7 @@ export function playbackKindLabelKey(kind: PlaybackKind): string {
  * rather than claiming a workspace it did not come from.
  */
 export function takePlaybackKind(mode: string | null | undefined): PlaybackKind {
+  if (mode === 'music') return mode;
   if (!mode || mode === 'clone') return 'clone';
   if (mode === 'design' || mode === 'convert') return mode;
   return 'audio';
