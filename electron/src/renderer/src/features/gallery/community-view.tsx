@@ -1,3 +1,4 @@
+import { VoiceAvatar } from '@/components/voice-avatar';
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent } from 'react';
 import { keepPreviousData, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
@@ -340,6 +341,7 @@ export function CommunityView({
           renderCard={(item) => (
             <article className="flex h-full flex-col gap-3 studio-panel p-4 transition-colors hover:border-primary/30 focus-within:border-primary/50">
               <div className="flex items-center gap-2">
+                <VoiceAvatar id={communityKey(item)} name={item.name} />
                 <h2 className="min-w-0 flex-1 truncate text-sm font-semibold" title={item.name}>{item.name}</h2>
                 {isNewItem(item) && <Badge variant="secondary">{t('gallery.community_new')}</Badge>}
                 <Button
@@ -388,6 +390,7 @@ export function CommunityView({
                 <Button
                   size="sm"
                   variant="secondary"
+                  className="ms-auto bg-primary/10 text-primary hover:bg-primary/20"
                   disabled={Boolean(busy)}
                   onClick={() => void use(item)}
                 >

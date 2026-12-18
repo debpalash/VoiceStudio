@@ -325,50 +325,6 @@ export function DesignPage() {
             )}
           </DesignDisclosure>
           <DesignDisclosure
-            icon={LightbulbIcon}
-            title={t('clone.starting_points')}
-            open={startingOpen}
-            onToggle={setStartingOpen}
-          >
-            <div className="grid grid-cols-2 gap-1.5 @[26rem]:grid-cols-3">
-              <PersonalityPresets
-                disabled={generation.isGenerating}
-                attrs={draft.attrs}
-                onSelect={(attrs) => {
-                  mapper.cancel();
-                  setDraft((current) =>
-                    replaceRecipe(current, { attrs: mergeDescribedAttrs(attrs) }),
-                  );
-                }}
-              />
-              {PRESETS.map((preset) => {
-                const Icon = presetIcon(preset.id);
-                const recipe = mergeDescribedAttrs(preset.attrs);
-                const active = sameRecipe(draft.attrs, recipe);
-                const label = plainLabel(t('clone.preset_' + preset.id));
-                return (
-                  <Button
-                    key={preset.id}
-                    type="button"
-                    size="sm"
-                    variant="ghost"
-                    className={STARTING_POINT_CHIP}
-                    title={label}
-                    aria-pressed={active}
-                    disabled={generation.isGenerating}
-                    onClick={() => {
-                      mapper.cancel();
-                      setDraft((current) => replaceRecipe(current, { attrs: recipe }));
-                    }}
-                  >
-                    <Icon aria-hidden="true" />
-                    <span>{label}</span>
-                  </Button>
-                );
-              })}
-            </div>
-          </DesignDisclosure>
-          <DesignDisclosure
             icon={SlidersHorizontalIcon}
             title={t('clone.details')}
             meta={identityRecipe}
@@ -469,7 +425,7 @@ export function DesignPage() {
           </form>
         </SecondarySidebar>
         <section className="flex min-w-0 flex-1 flex-col">
-          <div className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col studio-scrollbar gap-4 overflow-y-auto px-3 pt-4 pb-4 @lg:px-6">
+          <div className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col studio-scrollbar gap-3 overflow-y-auto px-3 pt-4 pb-4 @lg:px-6">
             <VoiceStrip>
               <Button
                 variant="ghost"
@@ -516,30 +472,76 @@ export function DesignPage() {
                 </Button>
               )}
             </VoiceStrip>
-            <DemoPresets
-              initialOpen={!draft.text.trim()}
-              disabled={generation.isGenerating}
-              onUse={(preset) => {
-                mapper.cancel();
-                setDraft((current) =>
-                  replaceRecipe(current, {
-                    text: preset.script || current.text,
-                    attrs: mergeDescribedAttrs(preset.attrs),
-                  }),
-                );
-                setCloneSetting('language', preset.language || 'Auto');
-              }}
-            />
+            <DesignDisclosure
+              className="shrink-0 border-0 py-0"
+              icon={LightbulbIcon}
+              title={t('clone.starting_points')}
+              open={startingOpen}
+              onToggle={setStartingOpen}
+            >
+              <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-1.5">
+                <PersonalityPresets
+                  disabled={generation.isGenerating}
+                  attrs={draft.attrs}
+                  onSelect={(attrs) => {
+                    mapper.cancel();
+                    setDraft((current) =>
+                      replaceRecipe(current, { attrs: mergeDescribedAttrs(attrs) }),
+                    );
+                  }}
+                />
+                {PRESETS.map((preset) => {
+                  const Icon = presetIcon(preset.id);
+                  const recipe = mergeDescribedAttrs(preset.attrs);
+                  const active = sameRecipe(draft.attrs, recipe);
+                  const label = plainLabel(t('clone.preset_' + preset.id));
+                  return (
+                    <Button
+                      key={preset.id}
+                      type="button"
+                      size="sm"
+                      variant="ghost"
+                      className={STARTING_POINT_CHIP}
+                      title={label}
+                      aria-pressed={active}
+                      disabled={generation.isGenerating}
+                      onClick={() => {
+                        mapper.cancel();
+                        setDraft((current) => replaceRecipe(current, { attrs: recipe }));
+                      }}
+                    >
+                      <Icon aria-hidden="true" />
+                      <span>{label}</span>
+                    </Button>
+                  );
+                })}
+              </div>
+            </DesignDisclosure>
             <div
               data-slot="design-script"
-              className="flex min-h-52 flex-1 flex-col rounded-2xl border border-border/60 bg-card/45 p-3 focus-within:border-ring/60 @lg:p-4"
+              className="flex min-h-52 flex-[1_0_auto] flex-col rounded-2xl border border-border/60 bg-card/45 p-3 focus-within:border-ring/60 @lg:p-4"
             >
-              <label
-                htmlFor="design-script"
-                className="px-1 pt-2 text-xs font-medium text-muted-foreground"
-              >
-                {t('clone.text_label')}
-              </label>
+              <div className="flex flex-wrap items-center justify-between gap-1">
+                <label
+                  htmlFor="design-script"
+                  className="px-1 text-sm font-medium text-muted-foreground"
+                >
+                  {t('clone.text_label')}
+                </label>
+                <DemoPresets
+                  disabled={generation.isGenerating}
+                  onUse={(preset) => {
+                    mapper.cancel();
+                    setDraft((current) =>
+                      replaceRecipe(current, {
+                        text: preset.script || current.text,
+                        attrs: mergeDescribedAttrs(preset.attrs),
+                      }),
+                    );
+                    setCloneSetting('language', preset.language || 'Auto');
+                  }}
+                />
+              </div>
               <textarea
                 dir="auto"
                 id="design-script"

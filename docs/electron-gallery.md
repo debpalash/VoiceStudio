@@ -6,6 +6,8 @@
 > now lives in `electron/src/shared/`. Existing Tauri installs: see the
 > [migration guide](electron-migration.md).
 
+Use the category list and voice filters to narrow the gallery. The result count follows your filters. Reset clears the filters and returns focus to search. Saved Voices labels cloned and designed profiles separately, including profiles with the same name. In Design, starting points sit above the script. Choose **Hear demo** to browse examples.
+
 Open VoiceStudio Gallery from the cloning sidebar or command search. Archetypes,
 Community and My Imports switch in the page header, so each section's own filters
 sit directly beneath it. Browse the

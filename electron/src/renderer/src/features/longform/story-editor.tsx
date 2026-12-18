@@ -8,7 +8,6 @@ import { SAMPLE_STORY_CAST, SAMPLE_STORY_LINES, SAMPLE_STORY_NAME } from '@share
 import { useTranslation } from 'react-i18next';
 import {
   BookmarkPlusIcon,
-  BookOpenTextIcon,
   PlusIcon,
   SparklesIcon,
   UsersIcon,
@@ -372,9 +371,32 @@ export function StoryEditor({
 
       {draft.lines.length === 0 && (
         <div className="flex min-h-72 flex-col items-center justify-center rounded-2xl border border-border/60 bg-linear-to-b from-primary/8 to-card/40 px-5 py-8 text-center">
-          <div className="mb-5 flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary ring-4 ring-primary/5">
-            <BookOpenTextIcon className="size-5" />
-          </div>
+          <svg aria-hidden="true" viewBox="0 0 164 80" className="mb-4 w-40 max-w-full">
+            {(
+              [
+                [12, 5, 'text-primary', [5, 12, 20, 9, 14, 6, 10, 4]],
+                [62, 39, 'text-teal-600 dark:text-teal-300', [8, 14, 6, 11, 19, 12, 7, 4]],
+              ] as const
+            ).map(([x, y, color, levels]) => (
+              <g key={x} transform={`translate(${x} ${y})`} className={color}>
+                <rect width="90" height="34" rx="17" fill="currentColor" fillOpacity=".1" />
+                <circle cx="17" cy="17" r="11" fill="currentColor" fillOpacity=".22" />
+                <circle cx="17" cy="14" r="3" fill="currentColor" />
+                <path d="M11 23a6 5 0 0 1 12 0Z" fill="currentColor" />
+                {levels.map((height, index) => (
+                  <rect
+                    key={index}
+                    x={36 + index * 6}
+                    y={17 - height / 2}
+                    width="3"
+                    height={height}
+                    rx="1.5"
+                    fill="currentColor"
+                  />
+                ))}
+              </g>
+            ))}
+          </svg>
           <h3 className="text-lg font-semibold tracking-tight">{t('stories.newStory')}</h3>
           <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
             {t('stories.emptyText')}
@@ -538,12 +560,14 @@ export function StoryEditor({
           </aside>
         </div>
       )}
-      <StoryStems
-        draft={draft}
-        profiles={profiles}
-        disabled={disabled || !canSynthesize}
-        onBusy={onBusy}
-      />
+      {draft.lines.length > 0 && (
+        <StoryStems
+          draft={draft}
+          profiles={profiles}
+          disabled={disabled || !canSynthesize}
+          onBusy={onBusy}
+        />
+      )}
     </div>
   );
 }

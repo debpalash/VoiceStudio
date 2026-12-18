@@ -1,3 +1,4 @@
+import { VoiceAvatar } from '@/components/voice-avatar';
 import { TrimAudio } from './trim-audio';
 import { VoiceDestinations } from './voice-destinations';
 import { placeLongformVoice } from './place-voice';
@@ -143,7 +144,7 @@ export function ImportsView() {
       <div className="mx-auto max-w-5xl space-y-5">
         <p className="text-sm leading-6 text-muted-foreground">{t('gallery.import_explainer')}</p>
         <form
-          className="flex flex-wrap items-center gap-2"
+          className="flex flex-wrap items-center gap-2 studio-panel p-4"
           onSubmit={(event) => {
             event.preventDefault();
             void search();
@@ -298,10 +299,7 @@ export function ImportsView() {
           {voices.data?.map((voice) => (
             <article key={voice.id} className="space-y-3 studio-panel p-4 transition-colors hover:border-primary/30 focus-within:border-primary/50">
               <div className="flex items-center gap-3">
-                <AudioPreviewButton
-                  src={apiPath('/gallery/voices/' + encodeURIComponent(voice.id) + '/preview')}
-                  source={'import:' + voice.id}
-                />
+                <VoiceAvatar id={voice.id} name={voice.name} />
                 <div className="min-w-0 flex-1">
                   <h3 className="truncate text-sm font-medium">{voice.name}</h3>
                   <p className="text-xs tabular-nums text-muted-foreground">
@@ -346,10 +344,14 @@ export function ImportsView() {
                 </div>
               ) : (
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  {' '}
+                <AudioPreviewButton
+                  src={apiPath('/gallery/voices/' + encodeURIComponent(voice.id) + '/preview')}
+                  source={'import:' + voice.id}
+                />
                   <Button
                     size="sm"
                     variant="secondary"
+                    className="ms-auto bg-primary/10 text-primary hover:bg-primary/20"
                     disabled={busy}
                     onClick={() => void useVoice(voice)}
                   >

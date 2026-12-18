@@ -238,6 +238,7 @@ export function LongformPage({ mode }: { mode: Mode }) {
       </WorkspaceHeader>
       <div className="flex min-h-0 flex-1 @max-[40rem]:flex-col">
         <SecondarySidebar
+          tabsInHeader
           title={t('dub.project_setup')}
           icon={mode === 'stories' ? AudioLinesIcon : BookOpenTextIcon}
           size="wide"
@@ -416,14 +417,14 @@ export function LongformPage({ mode }: { mode: Mode }) {
               </div>
             </div>
             {mode === 'audiobook' ? (
-              <div className="flex min-h-64 flex-1 flex-col gap-3">
+              <div className="flex min-h-64 flex-1 flex-col rounded-2xl border border-border/60 bg-card/50 transition-colors focus-within:border-primary/45">
                 <AudiobookMarkupToolbar
                   textareaRef={audiobookInput}
                   text={draft.script}
                   disabled={locked}
                   setText={(script) => set({ script })}
                 />
-                <div className="flex min-h-64 flex-1 flex-col gap-3 @min-[42rem]/manuscript:flex-row">
+                <div className="flex min-h-64 flex-1 flex-col-reverse has-[nav]:flex-col @min-[42rem]/manuscript:has-[nav]:flex-row">
                   <ChapterOutline
                     script={draft.script}
                     caret={scriptCaret}
@@ -435,7 +436,7 @@ export function LongformPage({ mode }: { mode: Mode }) {
                     dir="auto"
                     ref={audiobookInput}
                     aria-label={t('clone.script')}
-                    className="studio-scrollbar min-h-64 min-w-0 flex-1 resize-none rounded-xl border border-border/60 bg-card/60 p-4 text-base leading-7 outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-primary/60 focus-visible:ring-2 focus-visible:ring-primary/15 @min-[32rem]/manuscript:p-6"
+                    className="studio-scrollbar min-h-64 min-w-0 flex-1 resize-none rounded-xl bg-transparent p-4 text-base leading-8 outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-primary/25 @min-[32rem]/manuscript:p-7"
                     value={draft.script}
                     placeholder={t('audiobook.script_placeholder')}
                     disabled={locked}

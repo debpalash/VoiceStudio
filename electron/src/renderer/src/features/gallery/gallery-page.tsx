@@ -6,7 +6,17 @@ import {
   ListFilterIcon,
   RotateCcwIcon,
   SearchIcon,
+  BookOpenIcon,
+  MessagesSquareIcon,
+  DramaIcon,
+  SmartphoneIcon,
+  TvIcon,
+  MegaphoneIcon,
+  GraduationCapIcon,
+  UsersIcon,
+  FolderInputIcon,
   TagIcon,
+  type LucideIcon,
 } from 'lucide-react';
 import { focusSidebarControl, SecondarySidebar } from '@/components/workspace-sidebar';
 import { WorkspaceHeader } from '@/components/app-shell/workspace-header';
@@ -26,7 +36,7 @@ import { LoaderCircleIcon, StarIcon } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { AudioPreviewButton } from '@/components/audio-preview-button';
-import { ProfileAvatar } from '@/components/profile-avatar';
+import { VoiceAvatar } from '@/components/voice-avatar';
 import { apiJson, apiPath, describeError } from '@/lib/api/client';
 import { queryKeys } from '@/lib/query';
 import type { Profile } from '@/lib/api/types';
@@ -38,6 +48,16 @@ import { onStorageKey } from '@/lib/storage-events';
 import { useAfterPaint } from '@/hooks/use-after-paint';
 import { Skeleton } from '@/components/ui/skeleton';
 
+const categoryIcons: Record<string, LucideIcon> = {
+  narration: BookOpenIcon,
+  conversational: MessagesSquareIcon,
+  characters: DramaIcon,
+  social: SmartphoneIcon,
+  entertainment: TvIcon,
+  advertisement: MegaphoneIcon,
+  informative: GraduationCapIcon,
+};
+
 const FACET_LABELS: Record<string, string> = {
   gender: 'clone.cat_Gender',
   age: 'clone.cat_Age',
@@ -47,7 +67,7 @@ const FACET_LABELS: Record<string, string> = {
 };
 
 export function GalleryPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   // Dozens of voice cards; the filters and header paint first.
   const cardsReady = useAfterPaint();
   const navigate = useNavigate();
@@ -194,31 +214,33 @@ export function GalleryPage() {
       <WorkspaceHeader>
         <h1 className="text-sm font-medium">{t('nav.gallery')}</h1>
       </WorkspaceHeader>
-      <div className="flex shrink-0 flex-wrap items-center gap-2 px-4 pb-3">
+      <div className="flex shrink-0 flex-wrap items-center gap-2 px-4 pb-2">
         <div
           role="group"
           aria-label={t('nav.gallery')}
-          className="flex min-w-0 flex-wrap items-center gap-0.5 rounded-lg bg-muted/40 p-0.5 ring-1 ring-inset ring-border/50"
+          className="flex min-w-0 flex-wrap items-center gap-1"
         >
           {(['archetypes', 'community', 'imports'] as const).map((value) => (
             <Button
               key={value}
               size="sm"
               variant={zone === value ? 'secondary' : 'ghost'}
-              className="h-auto min-h-7 max-w-full whitespace-normal"
+              className="h-auto min-h-9 max-w-full whitespace-normal rounded-lg px-3 text-muted-foreground aria-pressed:bg-primary/12 aria-pressed:text-primary"
               aria-pressed={zone === value}
               disabled={saving !== null}
               onClick={() => setZone(value)}
             >
+              {value === 'archetypes' ? (
+                <AudioLinesIcon />
+              ) : value === 'community' ? (
+                <UsersIcon />
+              ) : (
+                <FolderInputIcon />
+              )}
               {t('gallery.zone_' + value)}
             </Button>
           ))}
         </div>
-        {zone === 'archetypes' && !loading && !requestError && (
-          <span className="rounded-md bg-muted/60 px-2 py-1 text-xs text-muted-foreground tabular-nums" role="status">
-            {favoritesOnly ? items.length : catalogue.data?.pages[0]?.total ?? items.length}
-          </span>
-        )}
       </div>
       {zone === 'community' ? (
         <CommunityView favorites={favorites} toggleFavorite={toggleFavorite} />
@@ -230,7 +252,8 @@ export function GalleryPage() {
             title={t('gallery.filters')}
             icon={ListFilterIcon}
             variant="navigation"
-            className="space-y-1"
+            size="compact"
+            className="space-y-0.5"
           >
             <div className="relative mb-2">
               <SearchIcon
@@ -248,7 +271,7 @@ export function GalleryPage() {
               />
             </div>
             <Button
-              className="h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 font-normal [&_svg]:text-muted-foreground"
+              className="min-h-8 h-auto w-full justify-start gap-2 rounded-lg px-2 py-1.5 text-start whitespace-normal font-normal [&_svg]:text-muted-foreground"
               variant={!category ? 'secondary' : 'ghost'}
               aria-pressed={!category}
               onClick={() => setCategory('')}
@@ -256,20 +279,23 @@ export function GalleryPage() {
               <Grid2X2Icon />
               {t('gallery.all')}
             </Button>
-            {categories.data?.map((item) => (
-              <Button
-                key={item.id}
-                className="h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 font-normal [&_svg]:text-muted-foreground"
-                variant={category === item.id ? 'secondary' : 'ghost'}
-                aria-pressed={category === item.id}
-                onClick={() => setCategory(item.id)}
-              >
-                <TagIcon />
-                {item.name}
-              </Button>
-            ))}
+            {categories.data?.map((item) => {
+              const Icon = categoryIcons[item.id] ?? TagIcon;
+              return (
+                <Button
+                  key={item.id}
+                  className="min-h-8 h-auto w-full justify-start gap-2 rounded-lg px-2 py-1.5 text-start whitespace-normal font-normal [&_svg]:text-muted-foreground"
+                  variant={category === item.id ? 'secondary' : 'ghost'}
+                  aria-pressed={category === item.id}
+                  onClick={() => setCategory(item.id)}
+                >
+                  <Icon />
+                  {item.name}
+                </Button>
+              );
+            })}
             <Button
-              className="h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 font-normal [&_svg]:text-muted-foreground"
+              className="min-h-8 h-auto w-full justify-start gap-2 rounded-lg px-2 py-1.5 text-start whitespace-normal font-normal [&_svg]:text-muted-foreground"
               variant={favoritesOnly ? 'secondary' : 'ghost'}
               aria-pressed={favoritesOnly}
               onClick={() => setFavoritesOnly((value) => !value)}
@@ -280,12 +306,14 @@ export function GalleryPage() {
             {Object.entries(FACETS).map(([key, values]) => (
               <details
                 key={key}
-                className="group rounded-lg border border-border/45 bg-background/25 px-2.5 py-2 text-xs transition-colors open:bg-background/40"
+                className="group rounded-lg px-2 py-2 text-[13px] hover:bg-accent/30 open:bg-background/40"
               >
                 <summary className="flex cursor-pointer list-none items-center gap-1.5 font-medium">
-                  <ChevronRightIcon className="size-3.5 text-muted-foreground transition-transform group-open:rotate-90" />
+                  <ChevronRightIcon className="order-last ms-auto size-3.5 text-muted-foreground transition-transform group-open:rotate-90" />
                   {t(FACET_LABELS[key])}
-                  {facets[key] ? ': ' + facets[key] : ''}
+                  {facets[key] && (
+                    <span className="truncate text-xs text-primary">{facets[key]}</span>
+                  )}
                 </summary>
                 <div className="mt-2 flex flex-wrap gap-1">
                   {values.map((value) => (
@@ -303,7 +331,7 @@ export function GalleryPage() {
               </details>
             ))}
             <Button
-              className="h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 font-normal [&_svg]:text-muted-foreground"
+              className="min-h-8 h-auto w-full justify-start gap-2 rounded-lg px-2 py-1.5 text-start whitespace-normal font-normal [&_svg]:text-muted-foreground"
               variant="ghost"
               aria-pressed={facets.whisper === 'true'}
               onClick={() => facet('whisper', 'true')}
@@ -311,21 +339,34 @@ export function GalleryPage() {
               <AudioLinesIcon />
               {t('clone.opt_whisper')}
             </Button>
-            <Button
-              className="mt-2 h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 font-normal text-muted-foreground"
-              variant="ghost"
-              disabled={!filtered && !favoritesOnly && !search}
-              onClick={resetFilters}
-            >
-              <RotateCcwIcon />
-              {t('gallery.reset')}
-            </Button>
           </SecondarySidebar>
-          <section className="studio-scrollbar min-w-0 flex-1 overflow-y-auto p-4 lg:p-6">
-            <div className="mx-auto max-w-6xl space-y-5">
-              {items.length > 0 && !favoritesOnly && !filtered && (
-                <p className="text-sm text-muted-foreground">{t('gallery.subtitle')}</p>
-              )}
+          <section className="studio-scrollbar min-w-0 flex-1 overflow-y-auto px-4 pt-2 pb-5 lg:px-5">
+            <div className="mx-auto max-w-6xl space-y-3">
+              <div className="flex min-h-8 flex-wrap items-center gap-2">
+                <h2 className="text-base font-semibold tracking-tight">
+                  {favoritesOnly
+                    ? t('gallery.favorites')
+                    : (categories.data?.find((item) => item.id === category)?.name ??
+                      t('gallery.all'))}
+                </h2>
+                {!loading && !requestError && (
+                  <span
+                    className="rounded-md bg-muted/60 px-2 py-1 text-xs text-muted-foreground tabular-nums"
+                    role="status"
+                  >
+                    {(favoritesOnly
+                      ? items.length
+                      : (catalogue.data?.pages[0]?.total ?? items.length)
+                    ).toLocaleString(i18n.language)}
+                  </span>
+                )}
+                {(filtered || favoritesOnly || search) && (
+                  <Button className="ms-auto" size="sm" variant="ghost" onClick={resetFilters}>
+                    <RotateCcwIcon />
+                    {t('gallery.reset')}
+                  </Button>
+                )}
+              </div>
               {(error || requestError) && (
                 <PipelineFailure
                   fallback={error || describeError(requestError)}
@@ -373,55 +414,74 @@ export function GalleryPage() {
                   )}
                 </LibraryEmptyState>
               )}
-              <div className="grid grid-cols-[repeat(auto-fill,minmax(min(260px,100%),1fr))] gap-3">
+              <div className="grid grid-cols-[repeat(auto-fill,minmax(min(246px,100%),1fr))] gap-3">
                 {!cardsReady &&
-                  items.slice(0, 6).map((item) => (
-                    <Skeleton key={item.id} aria-hidden="true" className="h-40" />
-                  ))}
-                {cardsReady && items.map((item) => (
-                  <article key={item.id} className="flex min-w-0 flex-col gap-3 studio-panel p-4 transition-colors hover:border-primary/30 focus-within:border-primary/50">
-                    <div className="flex items-center gap-3">
-                      <ProfileAvatar name={item.name} />
-                      <h2 className="min-w-0 flex-1 truncate text-sm font-semibold" title={item.name}>{item.name}</h2>
-                      <Button
-                        variant="ghost"
-                        size="icon-xs"
-                        aria-label={t('gallery.favorite') + ': ' + item.name}
-                        aria-pressed={favorites.includes(item.id)}
-                        onClick={() => toggleFavorite(item.id)}
-                      >
-                        <StarIcon
-                          className={favorites.includes(item.id) ? 'fill-primary text-primary' : ''}
+                  items
+                    .slice(0, 6)
+                    .map((item) => <Skeleton key={item.id} aria-hidden="true" className="h-40" />)}
+                {cardsReady &&
+                  items.map((item) => (
+                    <article
+                      key={item.id}
+                      className="flex min-w-0 flex-col gap-3 studio-panel p-4 transition-colors hover:border-primary/30 focus-within:border-primary/50"
+                    >
+                      <div className="flex items-center gap-2">
+                        <VoiceAvatar id={item.id} name={item.name} />
+                        <h2
+                          className="min-w-0 flex-1 text-sm leading-5 font-semibold wrap-anywhere"
+                          title={item.name}
+                        >
+                          {item.name}
+                        </h2>
+                        <Button
+                          variant="ghost"
+                          size="icon-xs"
+                          aria-label={t('gallery.favorite') + ': ' + item.name}
+                          aria-pressed={favorites.includes(item.id)}
+                          onClick={() => toggleFavorite(item.id)}
+                        >
+                          <StarIcon
+                            className={
+                              favorites.includes(item.id) ? 'fill-primary text-primary' : ''
+                            }
+                          />
+                        </Button>
+                      </div>
+                      <div className="flex flex-1 flex-wrap content-start gap-1.5">
+                        {item.instruct.split(',').map((part, index) => (
+                          <span
+                            key={index}
+                            className="rounded-md bg-foreground/5 px-2 py-1 text-xs wrap-anywhere text-muted-foreground first-letter:uppercase"
+                          >
+                            {part.trim()}
+                          </span>
+                        ))}
+                      </div>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <AudioPreviewButton
+                          src={apiPath('/archetypes/' + encodeURIComponent(item.id) + '/preview')}
+                          fallbackSrc={apiPath(
+                            '/archetypes/' + encodeURIComponent(item.id) + '/preview?local=true',
+                          )}
+                          source={'gallery-' + item.id}
                         />
-                      </Button>
-                    </div>
-                    <p className="flex-1 text-xs leading-5 wrap-anywhere text-muted-foreground">
-                      {item.instruct}
-                    </p>
-                    <div className="flex flex-wrap items-center justify-between gap-2">
-                      <AudioPreviewButton
-                        src={apiPath('/archetypes/' + encodeURIComponent(item.id) + '/preview')}
-                        fallbackSrc={apiPath(
-                          '/archetypes/' + encodeURIComponent(item.id) + '/preview?local=true',
-                        )}
-                        source={'gallery-' + item.id}
-                      />
-                      <Button
-                        size="sm"
-                        variant="secondary"
-                        disabled={Boolean(saving)}
-                        onClick={() => void useVoice(item.id)}
-                      >
-                        {saving === item.id && <LoaderCircleIcon className="animate-spin" />}
-                        {t(saving === item.id ? 'gallery.saving' : 'gallery.use_voice')}
-                      </Button>
-                      <VoiceDestinations
-                        disabled={Boolean(saving)}
-                        onChoose={(target) => void useVoice(item.id, target)}
-                      />
-                    </div>
-                  </article>
-                ))}
+                        <Button
+                          size="sm"
+                          variant="secondary"
+                          className="ms-auto bg-primary/10 text-primary hover:bg-primary/20"
+                          disabled={Boolean(saving)}
+                          onClick={() => void useVoice(item.id)}
+                        >
+                          {saving === item.id && <LoaderCircleIcon className="animate-spin" />}
+                          {t(saving === item.id ? 'gallery.saving' : 'gallery.use_voice')}
+                        </Button>
+                        <VoiceDestinations
+                          disabled={Boolean(saving)}
+                          onChoose={(target) => void useVoice(item.id, target)}
+                        />
+                      </div>
+                    </article>
+                  ))}
               </div>
               {!favoritesOnly && catalogue.hasNextPage && (
                 <Button
