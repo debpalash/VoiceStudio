@@ -74,6 +74,16 @@ Span and pause planning applies to `/generate` and MCP `generate_speech`.
 The OpenAI speech endpoint does not expand those controls. Qwen3-TTS on CUDA lists only `spell`, because it refuses speed
 changes ([#4693](https://github.com/debpalash/VoiceStudio/issues/4693)).
 
+
+Clients can also discover the Generate dialect in `features.inline_tags`
+on `GET /v1/audio/capabilities` and `GET /.well-known/voicestudio-speech`.
+`common` lists the shared syntax and `speed_multipliers` describes its prosody.
+`native_reactions_by_engine` adds adapter-specific reaction tags; a missing
+engine has no declared reactions. This describes syntax, not whether an
+engine is installed or available. Unrecognized tags are passed through to
+the engine and may be spoken. The descriptor covers `/generate` and MCP
+`generate_speech`, not the OpenAI-compatible synthesis endpoint.
+
 ### Every engine
 
 - **`[pause Nms]` markers** — `[pause]` (350 ms default), `[pause 500ms]`,

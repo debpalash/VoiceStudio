@@ -26,7 +26,7 @@ def client(monkeypatch):
     from api.routers import dictation as dr
     monkeypatch.setattr(dr.prefs, "get", lambda k, d=None: store.get(k, d))
     monkeypatch.setattr(dr.prefs, "set_", lambda k, v: store.__setitem__(k, v))
-    c = TestClient(app, client=("127.0.0.1", 50000))
+    c = TestClient(app, client=("127.0.0.1", 50000), base_url="http://localhost")
     c._store = store
     return c
 
@@ -64,7 +64,7 @@ def test_get_prefs_defaults(client):
     assert r.status_code == 200
     body = r.json()
     assert body == {"enabled": True, "mode": "toggle",
-                    "model_id": "sherpa-whisper-tiny", "prompt": ""}
+                    "model_id": "sherpa-whisper-tiny", "prompt": "", "asr_vocabulary": ""}
 
 
 def test_set_prefs_persists_and_validates(client):
@@ -73,12 +73,12 @@ def test_set_prefs_persists_and_validates(client):
     assert r.status_code == 200
     body = r.json()
     assert body == {"enabled": False, "mode": "hold",
-                    "model_id": "sherpa-whisper-tiny", "prompt": ""}
+                    "model_id": "sherpa-whisper-tiny", "prompt": "", "asr_vocabulary": ""}
     # Persistence: a follow-up GET sees the written values (round-trips through
     # the store the handler actually used — robust to prefs-reference swaps).
     got = client.get("/dictation/prefs").json()
     assert got == {"enabled": False, "mode": "hold",
-                   "model_id": "sherpa-whisper-tiny", "prompt": ""}
+                   "model_id": "sherpa-whisper-tiny", "prompt": "", "asr_vocabulary": ""}
 
     # Bad mode rejected.
     assert client.post("/dictation/prefs", json={"mode": "nope"}).status_code == 400

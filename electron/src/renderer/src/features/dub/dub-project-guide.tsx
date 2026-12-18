@@ -62,10 +62,11 @@ export function dubGuideState(
   const voice =
     source &&
     Boolean(code) &&
-    spoken.every((segment) => {
-      const inputs = segmentGenInputs(segment);
-      return Boolean(inputs.profile_id || inputs.instruct?.trim());
-    });
+    ((!session.narration?.enabled && session.voiceMatch === 'source_slice') ||
+      spoken.every((segment) => {
+        const inputs = segmentGenInputs(segment);
+        return Boolean(inputs.profile_id || inputs.instruct?.trim());
+      }));
   // After a target-language subtitle import the lines hold that language, not
   // the media's, so only it counts as already-written target text.
   const textLanguages = session.subtitleTargetLang
@@ -131,6 +132,19 @@ export function DubProjectGuide({
   const progress = t('dub.guide_progress', { amount: done });
   const blocked = state.nextStep === 'audio' && Boolean(audioBlocked);
   const continuable = !state.running && (state.nextStep === 'source' || state.nextStep === 'voice');
+  // Only surface the shortcut once the existing guide permits that destination.
+  let shortcut: 'audio' | 'export' | undefined;
+  if (!disabled && !state.running && !session.recovery) {
+    if (state.nextStep === 'audio' && !audioBlocked && !audioActionBlocked) shortcut = 'audio';
+    else if (state.nextStep === 'export' && state.audioReady) shortcut = 'export';
+  }
+  const actionStep = shortcut ?? (continuable ? state.nextStep : undefined);
+  const actionLabel =
+    shortcut === 'audio'
+      ? t('dub.guide_skip_to_audio')
+      : shortcut === 'export'
+        ? t('dub.guide_skip_to_export')
+        : t('dub.guide_continue');
   return (
     <nav
       aria-label={t('dub.guide_title')}
@@ -234,7 +248,7 @@ export function DubProjectGuide({
           );
         })}
       </ol>
-      {(blocked || continuable) && (
+      {(blocked || actionStep) && (
         <div className="mt-2 flex items-center gap-2 px-4">
           {blocked && (
             // Why audio cannot start yet, in full: in batch mode this is the only place.
@@ -243,15 +257,15 @@ export function DubProjectGuide({
               <span className="break-words">{audioBlocked}</span>
             </p>
           )}
-          {continuable && (
+          {actionStep && (
             <Button
               size="xs"
               variant="secondary"
               className="ml-auto"
               disabled={disabled}
-              onClick={() => onSelect(state.nextStep)}
+              onClick={() => onSelect(actionStep)}
             >
-              {t('dub.guide_continue')}
+              {actionLabel}
               <ArrowRightIcon />
             </Button>
           )}

@@ -77,8 +77,12 @@ import BackgroundTasks
         phone.onDubFinished = { [weak self] request in await self?.notifyPhone(request) }
 
     }
-    @ObservationIgnored private let translator = L10n()
-    var l10n: L10n { var value = translator; value.locale = (language.isEmpty ? Locale.current.identifier : language).replacingOccurrences(of: "_", with: "-"); return value }
+    @ObservationIgnored private var translator = L10n()
+    var l10n: L10n {
+        let locale = (language.isEmpty ? Locale.current.identifier : language).replacingOccurrences(of: "_", with: "-")
+        if translator.locale != locale { translator.locale = locale }
+        return translator
+    }
     func t(_ key: String, _ params: [String: String] = [:]) -> String { l10n.t(key, params) }
     var privacyChoicesAnswered: Bool { diagnostics.allowsIncomingContent(analyticsAnswered: consentAnswered) }
     func chooseConsent(_ choice: Bool) { analytics = choice; consentAnswered = true; UserDefaults.standard.set(true, forKey: "consentAnswered") }

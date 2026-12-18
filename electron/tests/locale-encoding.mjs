@@ -7,8 +7,9 @@ const failures = [];
 const english = JSON.parse(await readFile(new URL('en.json', directory), 'utf8'));
 const placeholders = (text) =>
   [...text.matchAll(/{{\s*([^}]+?)\s*}}/g)].map((match) => match[1]).sort();
-const protectedNames = [
+const protectedLiterals = [
   'VoiceStudio',
+  'Supermetry',
   'Hugging Face',
   'OmniVoice',
   'Faster-Whisper',
@@ -16,6 +17,25 @@ const protectedNames = [
   'Codex',
   'Claude Code',
   'OpenCode',
+  'brew install ffmpeg',
+  'sudo apt install ffmpeg',
+  'winget install ffmpeg',
+  'winget install Gyan.FFmpeg',
+  'FFMPEG_PATH',
+  'n8n',
+  'http://',
+  'https://',
+  'socks5://',
+  'xattr -cr',
+  'OMNIVOICE_TORCH_VARIANT=rocm',
+  'scripts/build-omnivoice-tts.sh',
+  '/v1/audio/transcriptions',
+  '--gpus all',
+  ':stable-rocm',
+  ':stable',
+  ':latest',
+  '/dev/kfd',
+  '/dev/dri',
 ];
 function inspect(value, path, source) {
   if (typeof value === 'string') {
@@ -38,8 +58,35 @@ function inspect(value, path, source) {
       if (!loneSentenceQuestion) failures.push(path);
     }
     if (typeof source === 'string') {
-      for (const name of protectedNames) {
+      for (const name of protectedLiterals) {
         if (source.includes(name) && !value.includes(name)) failures.push(path);
+      }
+      if (path.includes('.settings.terminal_command_') && source.includes('voicestudio')) {
+        if (!value.includes('voicestudio')) failures.push(path);
+      }
+      // Only the English phrases are recognized by the dictation engine.
+      if (path.endsWith('.dictation.spoken_punctuation_desc')) {
+        for (const [, phrase] of source.matchAll(/“([^”]+)”/g)) {
+          if (!value.toLowerCase().includes(phrase)) failures.push(path);
+        }
+      }
+      if (
+        path.endsWith('.audiobook.script_placeholder') ||
+        path.endsWith('.audiobook.markup_hint')
+      ) {
+        assert.equal(
+          value.match(/^# /gm)?.length ?? 0,
+          source.match(/^# /gm)?.length ?? 0,
+          `${path}: missing chapter headings`,
+        );
+      }
+      // These are literal commands or code spans that people can copy from the UI.
+      // Narrator names in [voice:...] and sample dictionary words can be localized.
+      const commands = source.match(
+        /<1>.*?<\/1>|\[(?:\/?[a-z-]+|pause [\d.]+s|(?:pause|speed):[\d.]+)\]/g,
+      );
+      for (const command of commands ?? []) {
+        if (!value.includes(command)) failures.push(path);
       }
       // A localized zero plural may say "none" without printing the count.
       const tokens = (text) =>

@@ -7,6 +7,8 @@ Electron release retries replace same-named assets with `gh release upload
 --clobber`. The workflow checks the resulting draft with
 `scripts/check_electron_release_assets.py --foreign-feeds` to reject stale feeds;
 keep the retired Tauri cleanup path removed.
+For clients installed from the previous release repository, see the
+[one-time desktop feed migration runbook](electron-feed-migration.md).
 
 Shared store inputs and platform handoffs are defined in
 [`STORE-PUBLISHING.md`](STORE-PUBLISHING.md). Microsoft Store, Snap Store and
@@ -47,8 +49,11 @@ tag (owner decisions 2026-12-11):
 - **Stable** (`vX.Y.Z`): the Mac and iPhone builds go to TestFlight, then each
   workflow's `submit-for-review` job waits for Apple's processing (up to five
   hours), reuses the editable App Store version or creates `X.Y.Z`, writes What's
-  New from this version's `CHANGELOG.md` Highlights, attaches the build and
-  submits it for App Store review (`scripts/app_store_submit.py`). Apple releases
+  New from this version's `CHANGELOG.md` Highlights, sets the app name and
+  subtitle from `store/metadata.json`, attaches the build and
+  submits it for App Store review (`scripts/app_store_submit.py`). If App Review
+  rejected the previous submission, the job resubmits that submission with the
+  new build, because Apple keeps the version in it. Apple releases
   it automatically once approved. Android uploads to the Play **production** track,
   which Google reviews before it goes live.
 - **Snap Store**: a Stable release builds the Snap from its tag and releases it

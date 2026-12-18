@@ -421,7 +421,10 @@ async def dub_import_paired_srt(job_id: str, file: UploadFile = File(...),
                     key = str(row["id"])
                     path = os.path.join(run_dir, f"seg_ref_{key}.wav")
                     _safe_soundfile_write(path, samples.mean(axis=1), source.samplerate)
-                    refs[key] = {"ref_audio": path, "ref_text": row["text_original"], "duration": duration}
+                    refs[key] = {
+                        "ref_audio": path, "ref_text": row["text_original"], "duration": duration,
+                        "source_start": row["start"], "source_end": row["end"],
+                    }
                     row["profile_id"] = auto_profile_id(row["speaker_id"])
             with dub_pipeline._dub_jobs_lock:
                 if _dub_jobs.get(job_id) is not job or segments_revision(job) != revision:

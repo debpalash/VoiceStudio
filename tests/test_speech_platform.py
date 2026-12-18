@@ -194,3 +194,32 @@ def test_discovery_tracks_configured_models_and_external_workers(monkeypatch, tm
     assert "design" in tts_engine_capabilities()["mlx-audio"].modes
     assert engines["omnivoice-gguf"].isolation == "subprocess"
     assert engines["moss-tts-nano"].inline_tags.markup == ["spell"]
+
+
+def test_inline_tag_dialects_are_discoverable_on_both_routes():
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from api.routers import speech_platform
+    from services.expression import COSYVOICE_INLINE_TAGS, OMNIVOICE_INLINE_TAGS
+
+    app = FastAPI()
+    app.include_router(speech_platform.router)
+
+    with TestClient(app) as client:
+        for path in ("/v1/audio/capabilities", "/.well-known/voicestudio-speech"):
+            response = client.get(path)
+            assert response.status_code == 200
+            inline = response.json()["features"]["inline_tags"]
+            assert inline["applies_to"] == ["POST /generate", "MCP generate_speech"]
+            assert inline["unknown"] == "passed_through"
+            assert "[pause Nms]" in inline["common"]
+            assert "[spell]…[/spell]" in inline["common"]
+            assert inline["speed_multipliers"] == {
+                "slow": 0.85, "fast": 1.15, "emphasis": 0.92,
+            }
+            assert inline["native_reactions_by_engine"] == {
+                "omnivoice": list(OMNIVOICE_INLINE_TAGS),
+                "omnivoice-subprocess": list(OMNIVOICE_INLINE_TAGS),
+                "omnivoice-gguf": list(OMNIVOICE_INLINE_TAGS),
+                "cosyvoice": list(COSYVOICE_INLINE_TAGS),
+            }

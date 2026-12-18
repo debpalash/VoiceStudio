@@ -54,7 +54,7 @@ struct CallsView: View {
                 ForEach(history) { item in Button(item.to_masked+" · "+item.status) { current = item; beginPolling() }.studioButton(.tertiary) }
             }
         }
-        .navigationTitle(model.t("calls.title")).navigationBarTitleDisplayMode(.inline)
+        .pageTitle(model.t("calls.title")).navigationBarTitleDisplayMode(.inline)
         .task(id: model.hostState.scopeID) { clearHost(); await load() }
         .onChange(of: phase) { _,value in if value == .active { beginPolling() } else { polling?.cancel() } }
         .onDisappear { polling?.cancel() }

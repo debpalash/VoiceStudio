@@ -55,7 +55,7 @@ struct ComputerDubAdvancedView: View {
             }
             if busy { ProgressView(); if taskID == nil { Button(model.t("common.cancel"),systemImage: "stop") { work?.cancel() }.studioButton(.tertiary) } }
         }
-        .navigationTitle(model.t("mobile.dub_advanced.exports")).navigationBarTitleDisplayMode(.inline)
+        .pageTitle(model.t("mobile.dub_advanced.exports")).navigationBarTitleDisplayMode(.inline)
         .task {
             leaving = false
             do { let client = try model.api(); api = client; taskID = UserDefaults.standard.string(forKey: receipt); tracks = try await client.computerDubTracks(jobID).tracks

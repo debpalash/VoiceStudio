@@ -136,7 +136,7 @@ private struct SupportPage<Content: View>: View {
                 content()
             }.fixedSize(horizontal: false, vertical: true).padding(16).frame(maxWidth: 600).frame(maxWidth: .infinity)
         }.foregroundStyle(theme.color("text")).background(theme.color("canvas").ignoresSafeArea())
-            .navigationTitle(model.t(titleKey)).navigationBarTitleDisplayMode(.inline)
+            .pageTitle(model.t(titleKey)).navigationBarTitleDisplayMode(.inline)
     }
 }
 
