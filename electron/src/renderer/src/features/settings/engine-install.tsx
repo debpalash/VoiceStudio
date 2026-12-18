@@ -1,3 +1,4 @@
+import { trackEngine, engineInstallQuery } from '@/lib/install-activity';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState, useEffect, useRef } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -42,30 +43,16 @@ export function EngineInstall({
   const removeInFlight = useRef(false);
   const [removeFailed, setRemoveFailed] = useState<string | null>(null);
   const status = useQuery({
-    queryKey: ['engine-install', id],
-    queryFn: () =>
-      apiJson<{
-        installed: boolean;
-        repair_available?: boolean;
-        /** The app installed it, so the app may delete it (never a user's own clone). */
-        managed?: boolean;
-        install_allowed?: boolean;
-        job: null | {
-          state: string;
-          disk_space?: { required: number; free: number };
-          weights_progress?: { filename: string; downloaded: number; total: number } | null;
-          steps: { name?: string; state: string }[];
-          error?: string | null;
-          remediation?: string | null;
-        };
-      }>(`/engines/sidecar/${encodeURIComponent(id)}/install/status`),
+    ...engineInstallQuery(id),
     refetchInterval: (query) =>
       query.state.data?.job?.state === 'running' ? 1500 : repairOnly ? false : 10_000,
   });
   useEffect(() => {
     if (status.data?.installed) void client.invalidateQueries({ queryKey: queryKeys.engines });
   }, [status.data?.installed, status.data?.job?.state, client]);
-  const progress = status.data?.job?.weights_progress;
+  useEffect(() => {
+    if (status.data?.job?.state === 'running') trackEngine(id, name);
+  }, [id, name, status.data?.job?.state]);
   const running = starting || status.data?.job?.state === 'running';
   // Every app-installed engine can be deleted again (#4490): its folder holds
   // the venv and often gigabytes of weights that nothing else lists. Based on
@@ -128,7 +115,9 @@ export function EngineInstall({
                     await apiJson(`/engines/sidecar/${encodeURIComponent(id)}/install`, {
                       method: 'POST',
                     });
-                    await status.refetch();
+                    const refreshed = await status.refetch();
+                    if (refreshed.data?.job?.state === 'running' || refreshed.isError)
+                      trackEngine(id, name);
                   } catch (error) {
                     setFailed(describeError(error));
                   } finally {
@@ -136,7 +125,7 @@ export function EngineInstall({
                   }
                 },
                 stateLabel: running
-                  ? t('modelMaintenance.installing')
+                  ? t('backend.installing')
                   : disk
                     ? t('common.retry')
                     : status.data?.repair_available
@@ -157,22 +146,6 @@ export function EngineInstall({
             </Button>
           )}
         </div>
-        {running && progress && progress.total > 0 && progress.filename === 'download' && (
-          <div role="status" className="grid w-44 gap-1 text-xs tabular-nums text-muted-foreground">
-            <progress
-              aria-label={name}
-              className="h-1.5 w-full accent-primary"
-              max={progress.total}
-              value={progress.downloaded}
-            />
-            <span className="flex justify-between" dir="ltr">
-              <span>
-                {(progress.downloaded / 1e9).toFixed(2)} / {(progress.total / 1e9).toFixed(2)} GB
-              </span>
-              {Math.floor((progress.downloaded / progress.total) * 100)}%
-            </span>
-          </div>
-        )}
       </div>
       <ConfirmDialog
         open={confirmingRemove}

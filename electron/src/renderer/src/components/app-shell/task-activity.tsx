@@ -1,3 +1,14 @@
+import { useStore } from '@tanstack/react-store';
+import { useEffect } from 'react';
+import { useQueries } from '@tanstack/react-query';
+import {
+  translationInstall,
+  batchPackInstall,
+  argosInstall,
+  installingEngines,
+  engineInstallQuery,
+} from '@/lib/install-activity';
+import { musicSession } from '@/features/music/music-session';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -64,6 +75,91 @@ export function useTaskActivity(enabled: boolean, open: boolean) {
     onError: (error) => toast.error(describeError(error)),
   });
   const rows: TaskActivity[] = [];
+  const translation = useStore(translationInstall);
+  if (translation)
+    rows.push({
+      id: 'translation-install',
+      title: translation.title,
+      status: t('backend.installing'),
+      progress: null,
+      actions: [],
+    });
+  const batchPacks = useStore(batchPackInstall);
+  if (batchPacks)
+    rows.push({
+      id: 'batch-pack-install',
+      title: 'Argos · ' + batchPacks,
+      status: t('backend.installing'),
+      progress: null,
+      actions: [{ label: t('nav.batch_dub'), run: () => navigate({ to: '/batch' }) }],
+    });
+  const packs = useStore(argosInstall);
+  if (packs)
+    rows.push({
+      id: 'argos-install',
+      title: 'Argos · ' + packs,
+      status: t('backend.installing'),
+      progress: null,
+      actions: [{ label: t('nav.dub'), run: () => navigate({ to: '/dub' }) }],
+    });
+  const musicBusy = musicSession.useBusy();
+  if (musicBusy)
+    rows.push({
+      id: 'music',
+      title: 'ACE Music v1 Flash',
+      status: t('sfx.generating'),
+      progress: null,
+      actions: [
+        { label: t('music.make'), run: () => navigate({ to: '/music/create' }) },
+        { label: t('common.cancel'), run: () => musicSession.request?.abort() },
+      ],
+    });
+  // Keep the same query alive after the install control unmounts.
+  const engines = useStore(installingEngines);
+  const ids = Object.keys(engines);
+  const installs = useQueries({
+    queries: ids.map((id) => ({ ...engineInstallQuery(id), enabled, refetchInterval: 1500 })),
+  });
+  useEffect(() => {
+    if (engines !== installingEngines.state) return;
+    const done = ids.filter(
+      (_, i) =>
+        installs[i].isSuccess &&
+        !installs[i].isFetching &&
+        installs[i].data?.job?.state !== 'running',
+    );
+    if (done.length)
+      installingEngines.setState((current) => {
+        const next = { ...current };
+        for (const id of done) delete next[id];
+        return next;
+      });
+  }, [engines, ids, installs]);
+  installs.forEach((query, i) => {
+    const id = ids[i];
+    const bytes = query.data?.job?.weights_progress;
+    const download = bytes?.filename === 'download' && bytes.total > 0 ? bytes : null;
+    const fraction = query.data?.job?.progress;
+    const percent = download
+      ? Math.floor((download.downloaded * 100) / download.total)
+      : fraction
+        ? Math.round(fraction * 100)
+        : null;
+    rows.push({
+      id: 'install-' + id,
+      title: engines[id],
+      status: query.isError
+        ? t('common.error')
+        : download
+          ? `${(download.downloaded / 1e9).toFixed(2)} / ${(download.total / 1e9).toFixed(2)} GB · ${percent}%`
+          : percent === null
+            ? t('backend.installing')
+            : t('backend.installing') + ' · ' + percent + '%',
+      progress: percent,
+      actions: [],
+    });
+  });
+
   for (const take of generation?.queue ?? []) {
     if (!generation || take.status === 'done' || take.status === 'cancelled') continue;
     const running = take.status === 'running';

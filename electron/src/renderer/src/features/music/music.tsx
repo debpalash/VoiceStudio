@@ -1,4 +1,5 @@
-import { createGenerationSession } from '../tools/generation-session';
+import { musicSession, type Take } from './music-session';
+export { musicSession } from './music-session';
 import { useRef, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -17,18 +18,6 @@ import { beginAppActivity } from '@/lib/app-activity';
 
 const engine = 'ace-music-flash';
 type Status = { installed: boolean; bytes: number; runtime: string; terms: string };
-type Take = { id: string; audio_url: string; seed: number; duration_s: number };
-
-export const musicSession = createGenerationSession({
-  prompt: presets[0].prompt,
-  custom: '',
-  lyrics: '',
-  duration: 30,
-  seed: '',
-  score: false,
-  take: undefined as Take | undefined,
-});
-
 export function Music() {
   const { t } = useTranslation();
   const client = useQueryClient();

@@ -1,13 +1,12 @@
-import { Store } from '@tanstack/store';
-import { useStore } from '@tanstack/react-store';
+import '@/features/home/home-page.css';
 import {
   LoaderCircleIcon,
   AudioLinesIcon,
   AudioWaveformIcon,
   GitCompareArrowsIcon,
-  WrenchIcon,
+  ArrowLeftIcon,
+  ArrowRightIcon,
 } from 'lucide-react';
-import { SecondarySidebar } from '@/components/workspace-sidebar';
 import { ConvertVoice, convertSession } from './convert-voice';
 import { SoundEffects, effectsSession } from './sound-effects';
 import { WorkspaceHeader } from '@/components/app-shell/workspace-header';
@@ -48,90 +47,112 @@ const tools = [
   },
 ] as const;
 type Tool = (typeof tools)[number];
-const activeTool = new Store<Tool['id'] | 'effects' | 'convert' | 'compare'>(tools[0].id);
+type ToolId = Tool['id'] | 'effects' | 'convert' | 'compare';
+const cards = [
+  ...tools.map((tool) => ({
+    ...tool,
+    label: 'tools.' + tool.label,
+    description: 'tools.' + tool.description,
+  })),
+  {
+    id: 'compare',
+    label: 'compare.title',
+    description: 'compare.test_phrase_placeholder',
+    icon: GitCompareArrowsIcon,
+  },
+  {
+    id: 'convert',
+    label: 'convert.convert',
+    description: 'convert.need_source_and_voice',
+    icon: AudioWaveformIcon,
+  },
+  { id: 'effects', label: 'sfx.title', description: 'sfx.prompt_label', icon: AudioLinesIcon },
+] as const;
+const tones: Record<ToolId, string> = {
+  direction: 'bg-violet-500/15 text-violet-700 dark:text-violet-300',
+  'rate-fit': 'bg-sky-500/15 text-sky-700 dark:text-sky-300',
+  probe: 'bg-teal-500/15 text-teal-700 dark:text-teal-300',
+  compare: 'bg-amber-500/15 text-amber-800 dark:text-amber-200',
+  convert: 'bg-rose-500/15 text-rose-700 dark:text-rose-300',
+  effects: 'bg-indigo-500/15 text-indigo-700 dark:text-indigo-300',
+};
 export function ToolsPage() {
   const { t } = useTranslation();
-  const active = useStore(activeTool);
-  const selected = tools.find((tool) => tool.id === active) ?? tools[0];
-  const effectsBusy = effectsSession.useBusy();
-  const compareBusy = compareSession.useBusy();
-  const convertBusy = convertSession.useBusy();
+  const [active, setActive] = useState<ToolId | null>(null);
+  const selected = tools.find((tool) => tool.id === active);
+  const busy: Partial<Record<ToolId, boolean>> = {
+    effects: effectsSession.useBusy(),
+    compare: compareSession.useBusy(),
+    convert: convertSession.useBusy(),
+  };
   return (
     <div className="flex h-full min-h-0 flex-col">
       <WorkspaceHeader>
-        <h1 className="text-sm font-medium">{t('tools.title')}</h1>
+        {active && (
+          <Button variant="ghost" size="sm" onClick={() => setActive(null)}>
+            <ArrowLeftIcon />
+            {t('tools.title')}
+          </Button>
+        )}
+        <h1>{t(cards.find((card) => card.id === active)?.label ?? 'tools.title')}</h1>
       </WorkspaceHeader>
-      <div className="flex min-h-0 flex-1 @max-[40rem]:flex-col">
-        <SecondarySidebar
-          title={t('tools.title')}
-          icon={WrenchIcon}
-          variant="navigation"
-          className="space-y-1"
-        >
-          {tools.map((tool) => (
-            <Button
-              key={tool.id}
-              className="h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 font-normal [&_svg]:text-muted-foreground"
-              variant={active === tool.id ? 'secondary' : 'ghost'}
-              aria-pressed={active === tool.id}
-              onClick={() => activeTool.setState(() => tool.id)}
-            >
-              <tool.icon />
-              {t('tools.' + tool.label)}
-            </Button>
-          ))}
-          <Button
-            className="h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 font-normal [&_svg]:text-muted-foreground"
-            variant={active === 'compare' ? 'secondary' : 'ghost'}
-            aria-pressed={active === 'compare'}
-            onClick={() => activeTool.setState(() => 'compare')}
-          >
-            {compareBusy ? (
-              <LoaderCircleIcon className="motion-safe:animate-spin" />
-            ) : (
-              <GitCompareArrowsIcon />
-            )}
-            {t('compare.title')}
-          </Button>
-          <Button
-            className="h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 font-normal [&_svg]:text-muted-foreground"
-            variant={active === 'convert' ? 'secondary' : 'ghost'}
-            aria-pressed={active === 'convert'}
-            onClick={() => activeTool.setState(() => 'convert')}
-          >
-            {convertBusy ? (
-              <LoaderCircleIcon className="motion-safe:animate-spin" />
-            ) : (
-              <AudioWaveformIcon />
-            )}
-            {t('convert.convert')}
-          </Button>
-          <Button
-            className="h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 font-normal [&_svg]:text-muted-foreground"
-            variant={active === 'effects' ? 'secondary' : 'ghost'}
-            aria-pressed={active === 'effects'}
-            onClick={() => activeTool.setState(() => 'effects')}
-          >
-            {effectsBusy ? (
-              <LoaderCircleIcon className="motion-safe:animate-spin" />
-            ) : (
-              <AudioLinesIcon />
-            )}
-            {t('sfx.title')}
-          </Button>
-        </SecondarySidebar>
-        <section className="min-w-0 flex-1 overflow-y-auto px-6 py-8">
-          {active === 'effects' ? (
-            <SoundEffects />
-          ) : active === 'convert' ? (
-            <ConvertVoice />
-          ) : active === 'compare' ? (
-            <CompareVoices />
-          ) : (
-            <ToolForm key={selected.id} tool={selected} />
-          )}
-        </section>
-      </div>
+      <section
+        key={active ?? 'picker'}
+        className="@container min-w-0 flex-1 overflow-y-auto px-6 py-8"
+      >
+        {active === null ? (
+          <div className="mx-auto max-w-5xl space-y-6">
+            <div>
+              <h2 className="text-2xl font-semibold tracking-tight">{t('tools.title')}</h2>
+              <p className="mt-1 text-sm text-muted-foreground">{t('tools.desc')}</p>
+            </div>
+            <div className="grid gap-3 @min-[40rem]:grid-cols-2 @min-[59rem]:grid-cols-3">
+              {cards.map(({ id, label, description, icon: Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-label={t(label)}
+                  onClick={() => setActive(id)}
+                  className="home-destination group flex-col items-start! gap-4! rounded-2xl! border bg-card p-5! text-start hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <span className="flex w-full items-center justify-between">
+                    <span
+                      className={
+                        'grid size-11 place-items-center rounded-xl ring-1 ring-current/15 ' +
+                        tones[id]
+                      }
+                    >
+                      {busy[id] ? (
+                        <LoaderCircleIcon className="motion-safe:animate-spin" />
+                      ) : (
+                        <Icon className="size-5" />
+                      )}
+                    </span>
+                    <ArrowRightIcon
+                      aria-hidden="true"
+                      className="size-4 text-muted-foreground transition-transform group-hover:translate-x-1"
+                    />
+                  </span>
+                  <span className="space-y-1.5">
+                    <span className="block font-semibold">{t(label)}</span>
+                    <span className="block text-sm leading-5 text-muted-foreground">
+                      {t(description)}
+                    </span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : active === 'effects' ? (
+          <SoundEffects />
+        ) : active === 'convert' ? (
+          <ConvertVoice />
+        ) : active === 'compare' ? (
+          <CompareVoices />
+        ) : selected ? (
+          <ToolForm tool={selected} />
+        ) : null}
+      </section>
     </div>
   );
 }

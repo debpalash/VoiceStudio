@@ -97,3 +97,41 @@ it('names the failed dub step and resumes its checkpoint', () => {
   fireEvent.click(screen.getByRole('button', { name: 'common.resume' }));
   expect(task.resumeDub).toHaveBeenCalledOnce();
 });
+
+it('tracks installs and lets users cancel music from outside the editors', async () => {
+  const { argosInstall, installingEngines, trackEngine } = await import('@/lib/install-activity');
+  const { musicSession } = await import('@/features/music/music-session');
+  const controller = new AbortController();
+  musicSession.start(controller);
+  argosInstall.setState(() => 'en → es');
+  trackEngine('ace', 'ACE Music');
+  const client = new QueryClient();
+  task.api.mockImplementation(async (path: string) =>
+    path.includes('/sidecar/')
+      ? {
+          job: {
+            state: 'running',
+            weights_progress: { filename: 'download', downloaded: 2e9, total: 8e9 },
+          },
+        }
+      : [],
+  );
+  try {
+    render(
+      <QueryClientProvider client={client}>
+        <Panel enabled />
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText('Argos · en → es')).toBeVisible();
+    expect(await screen.findByText(/2.00 \/ 8.00 GB · 25%/)).toBeVisible();
+    const song = screen.getByText('sfx.generating').closest('article')!;
+    fireEvent.click(within(song).getByRole('button', { name: 'common.cancel' }));
+    expect(controller.signal.aborted).toBe(true);
+    client.setQueryData(['engine-install', 'ace'], { job: { state: 'succeeded' } });
+    await waitFor(() => expect(installingEngines.state).toEqual({}));
+  } finally {
+    musicSession.reset();
+    argosInstall.setState(() => '');
+    installingEngines.setState(() => ({}));
+  }
+});

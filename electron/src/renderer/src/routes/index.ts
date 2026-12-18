@@ -84,6 +84,8 @@ export const PAGES = [
   GalleryPage,
   WorkflowsPage,
   CallsPage,
+  MakeMusicPage,
+  MusicGalleryPage,
   ToolsPage,
   IntegrationsPage,
   IntegrationDetailPage,

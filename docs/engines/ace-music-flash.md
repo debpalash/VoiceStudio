@@ -28,8 +28,8 @@ from automatic history pruning. Clearing history also clears the gallery.
 
 ## Switching tabs
 
-You can leave Music while a track renders. A spinner in the music gallery marks
-the active job. Return to see your draft, settings and finished audio, or
+You can leave Music while a track renders. Open **Notifications** to check
+the install or active generation, cancel a render or return to **Make Music**. Return to see your draft, settings and finished audio, or
 choose **Cancel** to stop the render. Sound Effects, A/B Voice Comparison
 and Convert also keep running across tab changes. Keep the app open until
 the job finishes. Drafts and running jobs live in the current window.

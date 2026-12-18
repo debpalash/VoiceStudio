@@ -27,6 +27,11 @@ try {
       "transcriptions",
     ]) {
       await page.goto(baseUrl + "/#/" + route);
+      if (route === "tools") {
+        await page.getByRole("button", { name: "Directorial AI", exact: true }).waitFor();
+        assert.equal(await page.locator("[data-slot=secondary-sidebar]:visible").count(), 0);
+        continue;
+      }
       await page.waitForTimeout(100);
       const sideCandidates = page.locator("[data-slot=secondary-sidebar]");
       await sideCandidates.first().waitFor({ state: "attached" });
@@ -49,11 +54,11 @@ try {
         await page.locator('[data-slot="account-corner"] button .lucide-bell').count(),
         1,
       );
-      // The rail exposes its four groups (Voice, Stories, Dubbing, Automate) and four links (Home, Transcribe, Projects, Tools).
+      // The rail exposes its five groups (Voice, Stories, Music, Dubbing, Automate) and four links (Home, Transcribe, Projects, Tools).
       const compactNav = compactMain.getByRole("navigation", {
         name: "Workspaces",
       });
-      assert.equal(await compactNav.getByRole("button").count(), 4);
+      assert.equal(await compactNav.getByRole("button").count(), 5);
       assert.equal(await compactNav.getByRole("link").count(), 4);
       assert.equal(
         await page.locator(".brand-sidebar:not([data-slot=compact-main-sidebar])")
@@ -184,6 +189,11 @@ try {
     "transcriptions",
   ]) {
     await page.goto(baseUrl + "/#/" + route);
+    if (route === "tools") {
+      await page.getByRole("button", { name: "Directorial AI", exact: true }).waitFor();
+      assert.equal(await page.locator("[data-slot=secondary-sidebar]:visible").count(), 0);
+      continue;
+    }
     await page.locator("[data-slot=compact-main-sidebar]").waitFor();
     if (route === "dub") {
       const projectSetup = page.getByRole("button", { name: "Project setup", exact: true });

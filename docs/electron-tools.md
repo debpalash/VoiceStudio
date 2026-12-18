@@ -6,7 +6,12 @@
 > now lives in `electron/src/shared/`. Existing Tauri installs: see the
 > [migration guide](electron-migration.md).
 
-Tools in the cloning sidebar or command search opens three utility panes:
+Open **Tools** from the sidebar or command search and choose a card. Use the
+**Tools** arrow above the editor to return to the picker.
+
+- A/B Voice Comparison plays the same line in two voices.
+- Convert changes the voice in a recording.
+- Sound effects generates audio from a description.
 
 - Directorial AI parses direction into instruction, translation hint, rate bias,
   tokens and taxonomy using the existing direction service.
@@ -14,8 +19,8 @@ Tools in the cloning sidebar or command search opens three utility panes:
   language to the existing fitting service. Invalid durations block submission.
 - Probe file submits an absolute path to the existing ffprobe metadata endpoint.
 
-Each operation starts only on explicit submission. Switching tools aborts the
-frontend request and prevents stale results from replacing another tool's content.
+Each operation starts only on explicit submission. Switching tools cancels
+pending parser, fit and probe requests. Audio generation continues in the background.
 LLM-backed operations follow the configured backend routing. Errors stay compact
 with expandable diagnostics. No new processing engine or network dependency is added.
 

@@ -1,3 +1,4 @@
+import { installingEngines } from '@/lib/install-activity';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { expect, it, vi } from 'vitest';
@@ -36,7 +37,7 @@ it('refreshes engine inventory when a staged repair succeeds', async () => {
       <EngineInstall id="test" />
     </QueryClientProvider>,
   );
-  await screen.findByRole('button', { name: 'modelMaintenance.installing' });
+  await screen.findByRole('button', { name: 'backend.installing' });
   await waitFor(() => expect(invalidate).toHaveBeenCalled());
   invalidate.mockClear();
   client.setQueryData(['engine-install', 'test'], {
@@ -47,7 +48,7 @@ it('refreshes engine inventory when a staged repair succeeds', async () => {
   await waitFor(() => expect(invalidate).toHaveBeenCalled());
 });
 
-it('displays byte progress during a model download', async () => {
+it('registers model download progress with notifications', async () => {
   mock.api.mockResolvedValue({
     installed: false,
     job: {
@@ -61,9 +62,7 @@ it('displays byte progress during a model download', async () => {
       <EngineInstall id="test" name="ACE Music" />
     </QueryClientProvider>,
   );
-  expect(await screen.findByRole('progressbar', { name: 'ACE Music' })).toHaveProperty(
-    'position',
-    0.25,
-  );
-  expect(screen.getByText('25%')).toBeTruthy();
+  await waitFor(() => expect(installingEngines.state.test).toBe('ACE Music'));
+  expect(screen.queryByRole('progressbar')).toBeNull();
+  installingEngines.setState(() => ({}));
 });

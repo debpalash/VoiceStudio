@@ -1,3 +1,4 @@
+import { audioRuntimeId, engineInstallQuery, trackEngine } from '@/lib/install-activity';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -12,13 +13,6 @@ export const AUDIOCPP_TTS_ENGINES: ReadonlySet<string> = new Set([
   'audiocpp-dots',
   'audiocpp-drama3',
 ]);
-
-interface RuntimeStatus {
-  installed: boolean;
-  supported: boolean;
-  install_allowed?: boolean;
-  job?: { state: string; progress: number; error?: string | null };
-}
 
 /**
  * Install button for the shared audio.cpp runtime on an audio.cpp TTS engine
@@ -39,10 +33,12 @@ export function AudioCppRuntimeInstall({
   const [starting, setStarting] = useState(false);
   const [failed, setFailed] = useState<string | null>(null);
   const status = useQuery({
-    queryKey: ['audiocpp-runtime-install'],
-    queryFn: () => apiJson<RuntimeStatus>('/engines/audiocpp/runtime/install/status'),
+    ...engineInstallQuery(audioRuntimeId),
     refetchInterval: (state) => (state.state.data?.job?.state === 'running' ? 1_500 : 10_000),
   });
+  useEffect(() => {
+    if (status.data?.job?.state === 'running') trackEngine(audioRuntimeId, 'audio.cpp');
+  }, [status.data?.job?.state]);
   useEffect(() => {
     if (status.data?.installed) void client.invalidateQueries({ queryKey: queryKeys.engines });
   }, [client, status.data?.installed]);
@@ -60,16 +56,16 @@ export function AudioCppRuntimeInstall({
         weights={weights}
         runtime={{
           disabled: pending || running || blocked,
-          stateLabel: running
-            ? `${t('modelMaintenance.installing')} ${Math.round((status.data?.job?.progress || 0) * 100)}%`
-            : undefined,
+          stateLabel: running ? t('backend.installing') : undefined,
           onClick: async () => {
             if (pending || blocked) return;
             setStarting(true);
             setFailed(null);
             try {
               await apiJson('/engines/audiocpp/runtime/install', { method: 'POST' });
-              await status.refetch();
+              const refreshed = await status.refetch();
+              if (refreshed.data?.job?.state === 'running' || refreshed.isError)
+                trackEngine(audioRuntimeId, 'audio.cpp');
             } catch (error) {
               setFailed(describeError(error));
             } finally {
