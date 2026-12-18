@@ -222,6 +222,7 @@ def test_paired_subtitles_cut_source_audio_and_keep_both_texts(tmp_path, monkeyp
     ref = job["segment_clones"][str(line["id"])]
     assert line["profile_id"] == "auto:speaker_1"
     assert ref["ref_text"] == "Hello"
+    assert (ref["source_start"], ref["source_end"]) == (line["start"], line["end"])
     samples, rate = sf.read(ref["ref_audio"])
     original, _ = sf.read(audio)
     assert rate == 1000

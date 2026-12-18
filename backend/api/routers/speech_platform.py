@@ -123,7 +123,7 @@ class TTSEngineCapability(BaseModel):
         description='ISO codes; ["multi"] for a many-language model; null when it depends on the model loaded.',
     )
     modes: list[TTSMode]
-    emotion: Literal["graded", "direction", "none"]
+    emotion: Literal["graded", "direction", "preset", "none"]
     inline_tags: InlineTagDialect
     platforms: list[str] = Field(description="Compute families the engine can use: cuda, rocm, mps, vulkan, cpu…")
     min_vram_gb: float | None = Field(

@@ -269,3 +269,15 @@ def test_reference_with_fallback_decoder_can_reach_sidecar(tmp_path, monkeypatch
     assert converted.endswith(".wav")
     monkeypatch.setattr(audio_io, "load_audio", lambda _: pytest.fail("decoded twice"))
     assert backend.generate("hi", ref_audio=clip, ref_text="t") == converted
+
+
+@pytest.mark.parametrize("variant", ["voice_design", "custom_voice"])
+def test_installed_base_worker_does_not_override_configured_variant(monkeypatch, tmp_path, variant):
+    from engines import qwen3_tts_cuda_subprocess as engine
+    from services import tts_backend
+    from services.qwen_cuda import QwenCUDABackend
+
+    (tmp_path / "config.json").write_text(json.dumps({"tts_model_type": variant}))
+    monkeypatch.setenv("VOICESTUDIO_QWEN_CUDA_MODEL", str(tmp_path))
+    monkeypatch.setattr(engine, "own_venv_python", lambda: tmp_path / "python")
+    assert tts_backend._effective_backend_class("qwen3-tts", QwenCUDABackend) is QwenCUDABackend

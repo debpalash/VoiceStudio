@@ -134,7 +134,13 @@ def _final_polisher(websocket, language: str | None):
     from services.dictation_cleanup import _spoken_punctuation_enabled
 
     spoken = _spoken_punctuation_enabled()
-    vocabulary = saved_vocabulary() if has_direct_desktop_authority(websocket) else None
+    if not has_direct_desktop_authority(websocket):
+        from services.dictation_cleanup import clean_dictation
+
+        return lambda text, lang=_SESSION_LANGUAGE: clean_dictation(
+            text, language if lang is _SESSION_LANGUAGE else lang, spoken_punctuation=spoken,
+        )
+    vocabulary = saved_vocabulary()
     return lambda text, lang=_SESSION_LANGUAGE: polish_dictation(
         text,
         language if lang is _SESSION_LANGUAGE else lang,
@@ -332,9 +338,8 @@ async def ws_transcribe(websocket: WebSocket):
     await websocket.accept()
     from services.asr_backend import saved_vocabulary
 
-    vocabulary = (await asyncio.to_thread(saved_vocabulary)
-                  if not is_platform_stream and has_direct_desktop_authority(websocket)
-                  else Vocabulary())
+    desktop = not is_platform_stream and has_direct_desktop_authority(websocket)
+    vocabulary = await asyncio.to_thread(saved_vocabulary) if desktop else Vocabulary()
     qualifier = {"vocabulary": vocabulary} if vocabulary.terms else {}
     if is_platform_stream:
         await websocket.send_json({
@@ -531,7 +536,7 @@ async def ws_transcribe(websocket: WebSocket):
             try:
                 # Only the dictation socket carries the vocabulary hint, never the public stream API.
                 text = await _transcribe_buffer(
-                    audio_chunks[:], pcm_sr=pcm_sr, dictation=not is_platform_stream, **qualifier,
+                    audio_chunks[:], pcm_sr=pcm_sr, dictation=desktop, **qualifier,
                 )
                 if text and text != partial_text:
                     partial_text = text
@@ -565,7 +570,7 @@ async def ws_transcribe(websocket: WebSocket):
         diagnostic_epoch = diagnostic_reports.observe_grant()
         try:
             result = await diagnostic_reports.await_owned(_transcribe_buffer_full(
-                audio_chunks, pcm_sr=pcm_sr, dictation=not is_platform_stream, **qualifier,
+                audio_chunks, pcm_sr=pcm_sr, dictation=desktop, **qualifier,
             ), diagnostic_epoch)
             # Dictation v2: deterministic polish so the pasted final reads
             # like typed text (leading capital, terminal punctuation).
@@ -592,10 +597,14 @@ async def ws_transcribe(websocket: WebSocket):
                         result["refined_text"] = refined
                 except Exception as e:  # noqa: BLE001
                     logger.debug("Dictation refinement skipped: %s", e)
-            if not is_platform_stream:
-                from services.word_replacements import apply_replacements, transcript_entries
+            if desktop:
+                from services.word_replacements import apply_replacements, replace_segments, transcript_entries
 
                 entries = transcript_entries()
+                segments = result.get("segments") or []
+                texts = replace_segments([seg.get("text") or "" for seg in segments], entries)
+                for segment, text in zip(segments, texts):
+                    segment["text"] = text
                 result["text"] = apply_replacements(result["text"], entries)
                 if result.get("refined_text"):
                     result["refined_text"] = apply_replacements(result["refined_text"], entries)
@@ -1094,7 +1103,9 @@ async def _run_sherpa_offline(websocket: WebSocket, spec):
             return False
 
     hint = ""
-    if getattr(spec, "kind", None) == "transcribe-cpp" and has_direct_desktop_authority(websocket):
+    if (getattr(spec, "kind", None) == "transcribe-cpp"
+            and not isinstance(websocket, _PlatformWebSocket)
+            and has_direct_desktop_authority(websocket)):
         from services.asr_backend import saved_vocabulary
         from api.routers.dictation import dictation_prompt
         hint = ", ".join(filter(None, (dictation_prompt(), saved_vocabulary().hint)))

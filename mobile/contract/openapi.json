@@ -5993,6 +5993,7 @@
       "enum": [
        "graded",
        "direction",
+       "preset",
        "none"
       ],
       "title": "Emotion",

@@ -26,6 +26,14 @@ def _patch_completed():
         scope.report_patch()
 
 
+def _cancellable_candidates(candidates):
+    scope = current_cancellation()
+    for candidate in candidates:
+        if scope is not None and scope.cancelled.is_set():
+            raise RuntimeError("Caramel-2 inference cancelled")
+        yield candidate
+
+
 VOICES = ("caramel-2-female", "caramel-2-male")
 STYLES = {
     "normal": "",
@@ -873,8 +881,8 @@ class CaramelEngine:
 
             stop, lm_h, res_h = self._ar_step(lm_h, pred, prefix_len + i, bk, bv, rk, rv)
             prefix_cond = pred
-            yield pred
             _patch_completed()
+            yield pred
             if i > 2 and int(stop[0].item()) == 1:
                 break
 
@@ -959,7 +967,7 @@ class CaramelEngine:
         candidates = self._patches_batch(text, voice, seed, steps, style, schedule, best_of)
         decoded = [
             (patches.float().cpu().numpy(), self.vocoder.decode(patches), stopped)
-            for patches, stopped in candidates
+            for patches, stopped in _cancellable_candidates(candidates)
         ]
         best = _score_candidates(decoded, self.voices[voice]["vec"], SAMPLE_RATE)
         return _master_audio(decoded[best][1])

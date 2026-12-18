@@ -42,7 +42,7 @@ engine id, from declared metadata only (nothing is probed or loaded):
 | `display_name` | The engine's name |
 | `languages` | ISO codes; `["multi"]` for a many-language model; `null` when it depends on the model loaded |
 | `modes` | Any of `clone`, `design`, `instruct`, `emotion`, `preset_voices`, `voice_conversion` |
-| `emotion` | `graded`, `direction` or `none` |
+| `emotion` | `graded`, `direction`, `preset` or `none` |
 | `inline_tags` | The tag dialect: `pause`, accepted span tags (`markup`), `reactions`, `semantics`, and `unknown: "spoken"` |
 | `platforms` | Compute families it can use (`cuda`, `rocm`, `mps`, `vulkan`, `cpu`, …) |
 | `min_vram_gb` | Comfortable dedicated VRAM; a guide, never enforced (`null`: no estimate available) |

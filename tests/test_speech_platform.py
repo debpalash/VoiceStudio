@@ -128,6 +128,7 @@ def test_capabilities_describe_each_tts_engine_dialect_and_matrix():
     engines = body["tts_engines"]
     assert body["endpoints"]["tts_engines"]["path"] == "/engines/tts"
 
+    assert engines["caramel-2"]["emotion"] == "preset"
     omnivoice = engines["omnivoice"]
     tags = omnivoice["inline_tags"]
     assert tags["pause"] is True and tags["unknown"] == "spoken"

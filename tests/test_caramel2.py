@@ -450,3 +450,62 @@ def test_caramel_rejects_unsupported_voices(options):
 
     with pytest.raises(tts.TTSInputError):
         tts.Caramel2Backend._inputs("Hi.", options)
+
+
+def test_buffered_caramel_cancels_between_vocoder_passes():
+    from types import SimpleNamespace
+    import torch
+    from services.caramel2 import CaramelEngine
+    from services.inference_cancellation import InferenceCancellation
+
+    scope = InferenceCancellation()
+    engine = object.__new__(CaramelEngine)
+    engine._patches_batch = lambda *args: [(torch.ones(1), True)] * 4
+    calls = []
+
+    def decode(patches):
+        calls.append(patches)
+        scope.cancel()
+        return np.zeros(1)
+
+    engine.vocoder = SimpleNamespace(decode=decode)
+    with scope.activate(), pytest.raises(RuntimeError, match="cancelled"):
+        engine.generate("hello", "voice", 0)
+    assert len(calls) == 1
+
+
+def test_cancel_during_speed_adjustment_kills_and_reaps_ffmpeg(monkeypatch):
+    import subprocess
+    import threading
+    import torch
+    from services import ffmpeg_utils, tts_backend
+    from services.inference_cancellation import InferenceCancellation
+
+    scope = InferenceCancellation()
+    killed = threading.Event()
+    reaped = threading.Event()
+
+    class Process:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            reaped.set()
+
+        def communicate(self, input=None, timeout=None):
+            scope.cancel()
+            assert killed.wait(2)
+            self.returncode = -9
+            return b"", b""
+
+        def kill(self):
+            killed.set()
+
+    monkeypatch.setattr(ffmpeg_utils, "find_ffmpeg", lambda: "ffmpeg")
+    monkeypatch.setattr(subprocess, "Popen", Process)
+    with scope.activate(), pytest.raises(RuntimeError, match="cancelled"):
+        tts_backend._apply_speed(torch.zeros(1, 48), 48000, 1.5)
+    assert killed.is_set() and reaped.is_set()

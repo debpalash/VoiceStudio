@@ -179,9 +179,9 @@ async def transcribe_audio(
 
         from services.asr_backend import saved_vocabulary
         from services.asr_vocabulary import Vocabulary, local_prompt
-        vocabulary = (await asyncio.to_thread(saved_vocabulary)
-                      if has_direct_desktop_authority(request) else Vocabulary())
-        apply_hint = _truthy(dictation) and requested_mode != "reference"
+        desktop = has_direct_desktop_authority(request)
+        vocabulary = await asyncio.to_thread(saved_vocabulary) if desktop else Vocabulary()
+        apply_hint = desktop and _truthy(dictation) and requested_mode != "reference"
 
         def _hint_kwargs(backend) -> dict:
             if apply_hint:
@@ -370,7 +370,7 @@ async def transcribe_audio(
         from services.text_polish import polish_text
         from services.word_replacements import apply_replacements, replace_segments, transcript_entries
 
-        entries = transcript_entries()
+        entries = transcript_entries() if desktop else []
         if _truthy(dictation) and requested_mode != "reference":
             from services.dictation_cleanup import clean_dictation
             original = await asyncio.to_thread(
@@ -409,7 +409,7 @@ async def transcribe_audio(
 
         logger.info(
             "Capture transcription done: engine=%s, elapsed=%.2fs, duration=%.1fs, mode=%s, refined=%s",
-            engine_id, elapsed, duration, requested_mode if use_active_asr else "fast",
+            engine_id, elapsed, duration, "accurate" if use_accurate else "reference" if use_active_asr else "fast",
             refined_text is not None,
         )
 

@@ -616,7 +616,7 @@ def test_deleted_utterance_is_not_a_silent_recognizer(client, monkeypatch):
         return "", []
 
     monkeypatch.setattr(cw, "_recover_silent_sherpa", recover)
-    with client.websocket_connect("/ws/transcribe?model=sherpa-zipformer-en-20m&sr=16000") as ws:
+    with client.websocket_connect("ws://127.0.0.1/ws/transcribe?model=sherpa-zipformer-en-20m&sr=16000") as ws:
         for _ in range(3):
             ws.send_bytes(b"\xb8\x0b" * 4000)
         ws.send_text("EOF")

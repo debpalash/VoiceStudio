@@ -20,6 +20,7 @@ from . import (
     STYLES,
     VOICES,
     CaramelTokenizer,
+    _cancellable_candidates,
     _guidance_schedule,
     _master_audio,
     _patch_completed,
@@ -741,7 +742,7 @@ class CaramelEngine:
         candidates = self._patches_batch(text, voice, seed, steps, style, schedule, best_of)
         decoded = [
             (np.array(patches.astype(mx.float32)), self.vocoder.decode(patches), stopped)
-            for patches, stopped in candidates
+            for patches, stopped in _cancellable_candidates(candidates)
         ]
         best = _score_candidates(decoded, self.voices[voice]["vec"], SAMPLE_RATE)
         return _master_audio(decoded[best][1])

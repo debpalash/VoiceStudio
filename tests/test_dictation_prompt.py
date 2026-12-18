@@ -191,7 +191,7 @@ def test_each_socket_route_decides_for_itself(monkeypatch, url, opts_in):
     monkeypatch.setattr(cw, "_transcribe_buffer_full", final)
     app = FastAPI()
     app.include_router(cw.router)
-    with TestClient(app, client=("127.0.0.1", 50000)).websocket_connect(f"{url}?sr=16000") as ws:
+    with TestClient(app, base_url="http://127.0.0.1", client=("127.0.0.1", 50000)).websocket_connect(f"ws://127.0.0.1{url}?sr=16000") as ws:
         ws.send_bytes(bytes(40_000))
         ws.send_text("EOF")
         while ws.receive_json().get("type") != "final":
@@ -211,7 +211,7 @@ def upload(saved_hint, monkeypatch):
     saved_hint(HINT)
     engine = make_engine(True)
     route_capture_to(monkeypatch, engine)
-    client = TestClient(app, client=("127.0.0.1", 50000))
+    client = TestClient(app, base_url="http://127.0.0.1", client=("127.0.0.1", 50000))
 
     def send(mode, dictation):
         form = {"mode": mode, **({"dictation": "true"} if dictation else {})}

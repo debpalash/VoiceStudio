@@ -240,18 +240,43 @@ def _apply_speed(audio: "torch.Tensor", sample_rate: int, rate: float) -> "torch
     if not ffmpeg:
         raise RuntimeError("Speech speed control needs ffmpeg, which could not be found.")
     pcm = audio.detach().cpu().to(torch.float32).numpy().reshape(-1).astype(np.float32, copy=False)
-    proc = subprocess.run(
-        local_inputs_only(
-            [ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin", "-f", "f32le", "-ar", str(sample_rate),
-             "-ac", "1", "-i", "pipe:0", "-af", _atempo_chain(rate), "-f", "f32le", "-ar", str(sample_rate),
-             "-ac", "1", "pipe:1"],
-            tool="ffmpeg",
-        ),
-        input=pcm.tobytes(), capture_output=True, timeout=120,
+    from services.inference_cancellation import current_cancellation
+
+    cmd = local_inputs_only(
+        [ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin", "-f", "f32le", "-ar", str(sample_rate),
+         "-ac", "1", "-i", "pipe:0", "-af", _atempo_chain(rate), "-f", "f32le", "-ar", str(sample_rate),
+         "-ac", "1", "pipe:1"],
+        tool="ffmpeg",
     )
-    if proc.returncode != 0 or not proc.stdout:
-        raise RuntimeError("Speech speed adjustment failed: " + proc.stderr.decode(errors="replace")[:200])
-    return torch.from_numpy(np.frombuffer(proc.stdout, dtype=np.float32).copy()).reshape(1, -1)
+    scope = current_cancellation()
+    with subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as proc:
+        # Windows can block on a pipe write inside communicate. Keep cancellation
+        # independent of the I/O thread and let the Popen context reap the child.
+        finished = threading.Event()
+
+        def watch_cancel():
+            while not finished.wait(0.05):
+                if scope.cancelled.is_set():
+                    proc.kill()
+                    return
+
+        watcher = threading.Thread(target=watch_cancel) if scope is not None else None
+        try:
+            if watcher:
+                watcher.start()
+            stdout, stderr = proc.communicate(input=pcm.tobytes(), timeout=120)
+        except BaseException:
+            proc.kill()
+            raise
+        finally:
+            finished.set()
+            if watcher and watcher.ident is not None:
+                watcher.join()
+    if scope is not None and scope.cancelled.is_set():
+        raise RuntimeError("Caramel-2 inference cancelled")
+    if proc.returncode != 0 or not stdout:
+        raise RuntimeError("Speech speed adjustment failed: " + stderr.decode(errors="replace")[:200])
+    return torch.from_numpy(np.frombuffer(stdout, dtype=np.float32).copy()).reshape(1, -1)
 
 
 def declared_language_code(code: Optional[str], declared) -> Optional[str]:
@@ -4982,6 +5007,12 @@ def _effective_backend_class(
     host_family: str | None = None,
 ) -> type[TTSBackend]:
     """Resolve host-specific containment without changing the configured id."""
+    if backend_id == "qwen3-tts":
+        from services.qwen_cuda import checkpoint_variant
+
+        # The isolated worker implements reference-conditioned Base only.
+        if checkpoint_variant() != "base":
+            return backend_cls
     sidecar = _OWN_VENV_SIDECARS.get(backend_id)
     if sidecar is not None:
         import importlib

@@ -335,6 +335,8 @@ def _cut_cue_references(audio: str, rows: list[dict], run_dir: str, *,
             _safe_soundfile_write(path, samples.mean(axis=1), source.samplerate)
             refs[key] = {
                 "ref_audio": path,
+                "source_start": row["start"],
+                "source_end": row["end"],
                 "ref_text": row.get("text_original") or row.get("text") or "",
                 "duration": duration,
             }

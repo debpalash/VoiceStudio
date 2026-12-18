@@ -103,7 +103,8 @@ def test_settings_endpoint_round_trip(saved):
 
 
 @pytest.mark.usefixtures("asr_model_installed")
-def test_transcribe_endpoint_replaces_text_and_segments(saved, monkeypatch):
+@pytest.mark.parametrize("desktop", [True, False])
+def test_transcribe_endpoint_replaces_text_and_segments(saved, monkeypatch, desktop):
     import os
 
     from services import refinement
@@ -128,6 +129,7 @@ def test_transcribe_endpoint_replaces_text_and_segments(saved, monkeypatch):
     monkeypatch.setattr(asr_backend, "load_active_asr_backend", lambda **_o: engine)
     wr.set_entries([{"from": "Olaf Haas", "to": "Olaf Hars"}, {"from": "Olaf Hars", "to": "wrong"}])
 
+    monkeypatch.setattr("api.routers.capture.has_direct_desktop_authority", lambda _: desktop)
     reply = TestClient(app, client=("127.0.0.1", 50000)).post(
         "/transcribe", data={"mode": "accurate", "refine": "true"},
         files={"audio": ("clip.wav", b"RIFF0000WAVE", "audio/wav")},
@@ -135,8 +137,8 @@ def test_transcribe_endpoint_replaces_text_and_segments(saved, monkeypatch):
     assert reply.status_code == 200, reply.text
     body = reply.json()
     assert not body.get("refined_text")
-    assert body["text"] == "Ich heiße Olaf Hars."
-    assert body["segments"][0]["text"] == "ich heiße Olaf Hars"
+    assert body["text"] == ("Ich heiße Olaf Hars." if desktop else "Ich heiße olaf haas.")
+    assert body["segments"][0]["text"] == ("ich heiße Olaf Hars" if desktop else "ich heiße olaf haas")
 
 
 def test_unicode_marks_rule_identity_and_spacing():
