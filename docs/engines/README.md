@@ -84,8 +84,8 @@ or fail with an out-of-memory error. Try a smaller model for interactive use.
   takes so dictation and dubbing fit beside it; see
   [performance](../performance.md#offload-to-ram-after-generation).
 
-Larger engines such as VoxCPM2 (~8 GB model) work on a 6 GB card for batch
-narration, with a first take of several minutes while the model pages in.
+For VoxCPM2 on a 6 GB card, use the CPU path for batch narration.
+The model alone needs about 8 GB.
 
 ### Choosing by job or memory
 

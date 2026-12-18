@@ -255,10 +255,10 @@ an allowed origin. Browsers send no `Origin` on a same-origin `GET`, so a
 cookie-authenticated `GET` that starts work (such as Diagnostics) is accepted
 from the UI the backend serves itself when it carries the
 `X-VoiceStudio-CSRF: 1` marker and `Sec-Fetch-Site: same-origin`; an `Origin`
-it does send must still be allowed. Behind a TLS proxy that does not forward
-`X-Forwarded-Proto` (for example some Tailscale Serve setups), add the UI's
-`https://` origin to `OMNIVOICE_ALLOWED_ORIGINS` so the session exchange
-accepts it.
+it does send must still be allowed. At a TLS proxy, overwrite incoming `X-Forwarded-Proto` with
+`https` on the TLS listener and enforce HTTPS so the browser receives a
+`Secure` session cookie. Adding an HTTPS origin to `OMNIVOICE_ALLOWED_ORIGINS`
+only allows that origin. It cannot make the cookie secure.
 
 ```
 ws://gpu-box:3900/ws/transcribe?api_key=<key>

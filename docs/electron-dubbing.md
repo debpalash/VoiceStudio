@@ -188,12 +188,12 @@ timestamps. Within each file, keep cues in time order without overlaps. Cue numb
 Review both filenames before preparing the project. If you reload after media
 preparation, reselect both SRTs to continue with the existing recording.
 
-VoiceStudio uses the original timestamps and transcript to cut a voice
-reference for each eligible line (3–15 seconds). Every line starts with its
-speaker's voice from the original audio: a shorter or longer line borrows the
-speaker's best clip when one is available. If no suitable source clip exists,
-choose a saved voice. Target-only subtitles cannot supply a source transcript. Choose a saved voice in the
-editor to replace it. You can edit a line, audition it and regenerate it
+For source subtitles, VoiceStudio cuts a reference from the original audio
+for each eligible line (3–15 seconds). Other lines can borrow the speaker's
+best clip. Paired SRTs start with every cue assigned to **Speaker 1**. Check
+the speaker assignments before using those clips. Target-only imports keep
+existing references and do not extract new clips. Choose a saved voice in
+the editor if the reference is missing or belongs to someone else. You can edit a line, audition it and regenerate it
 individually. Once the language has a dubbed track, each line’s **Regenerate
 this segment…** button renders that line and keeps the take; the headphones
 audition is not saved, and **Play generated audio** replays a saved take. Open the line’s **More** menu and choose **Choose take for clip export** to

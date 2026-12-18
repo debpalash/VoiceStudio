@@ -7,6 +7,7 @@
 #include <string>
 #include <vector>
 #ifdef _WIN32
+#include <filesystem>
 #include <fcntl.h>
 #include <io.h>
 #endif
@@ -18,14 +19,22 @@ static void text(const char *s) {
     if (n) fwrite(s, 1, n, stdout);
 }
 
+#ifdef _WIN32
+int wmain(int argc, wchar_t **argv) {
+#else
 int main(int argc, char **argv) {
+#endif
     if (argc != 2) return 2;
 #ifdef _WIN32
     _setmode(_fileno(stdin), _O_BINARY);
     _setmode(_fileno(stdout), _O_BINARY);
+    const auto utf8 = std::filesystem::path(argv[1]).u8string();
+    const auto *model = reinterpret_cast<const char *>(utf8.c_str());
+#else
+    const auto *model = argv[1];
 #endif
     transcribe_session *session = nullptr;
-    if (transcribe_open(argv[1], nullptr, nullptr, &session) != TRANSCRIBE_OK) return 3;
+    if (transcribe_open(model, nullptr, nullptr, &session) != TRANSCRIBE_OK) return 3;
     number(1);
     fflush(stdout);
     uint32_t size;
