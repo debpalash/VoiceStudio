@@ -8,6 +8,10 @@ metadata and the backend fallback mirror it.
 
 ## [Unreleased]
 
+### Added
+
+- Opt-in **Output smoothing** in Settings → Performance cleans generated speech with HarmoChrono; the CC BY-NC-SA 4.0 weights download only on request (#4863)
+
 ## [0.6.1] — 2026-12-12
 
 **Highlights**
