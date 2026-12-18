@@ -126,8 +126,11 @@ def test_every_platform_has_a_curated_asr_pick():
         assert curated_asr, f"no curated ASR pick resolves for host tags {family_tags}"
 
 
-def test_single_cross_platform_dictation_recommendation_is_whisper_tiny():
-    """Installer curation must match the runtime/UI dictation default."""
-    sherpa = [m for m in _models() if m.get("engine") == "sherpa-onnx"]
-    recommended = [m["dictation_id"] for m in sherpa if "all" in (m.get("curated_on") or [])]
-    assert recommended == ["sherpa-whisper-tiny"]
+def test_single_cross_platform_dictation_recommendation_is_native_parakeet_v3():
+    """Installer curation must match the bundled native dictation default."""
+    recommended = [
+        (m["engine"], m["dictation_id"])
+        for m in _models()
+        if m.get("dictation_id") and "all" in (m.get("curated_on") or [])
+    ]
+    assert recommended == [("transcribe-cpp", "asr-parakeet-v3")]
