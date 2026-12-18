@@ -5008,7 +5008,7 @@ def _effective_backend_class(
 ) -> type[TTSBackend]:
     """Resolve host-specific containment without changing the configured id."""
     if backend_id == "qwen3-tts":
-        from services.qwen_cuda import checkpoint_variant
+        from services.qwen_checkpoint import checkpoint_variant
 
         # The isolated worker implements reference-conditioned Base only.
         if checkpoint_variant() != "base":

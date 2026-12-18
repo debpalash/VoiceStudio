@@ -192,6 +192,8 @@ def validate_item(raw: dict) -> Optional[dict]:
 
     facets = dict(raw_facets)
     if it["type"] == "preset":
+        if not isinstance(it.get("audio"), dict):
+            it.pop("audio", None)
         normalized = normalize_preset_instruct(it.get("instruct", ""))
         if normalized is None:
             return None  # unknown/conflicting tokens would crash synthesis

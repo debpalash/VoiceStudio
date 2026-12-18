@@ -234,7 +234,7 @@ def picker_default() -> str:
     from services.speech_gguf import executable
 
     preferred = "asr-parakeet-v3" if executable().is_file() else DEFAULT_MODEL_ID
-    if is_installed(get_spec(preferred)):
+    if is_installed(get_spec(preferred)) and not is_demoted(preferred):
         return preferred
     for mid in (DEFAULT_MODEL_ID, "sherpa-whisper-tiny"):
         if is_installed(_MODELS[mid]) and not is_demoted(mid):

@@ -15,39 +15,20 @@ from contextlib import closing
 from hashlib import sha256
 from io import BytesIO
 from typing import Any, Callable
-import json
 import os
 from pathlib import Path
 from threading import Lock
 
 import torch
 
+from services.qwen_checkpoint import _checkpoint_config, checkpoint_variant
 from services.tts_backend import TTSBackend, TTSInputError
 
-#: ``tts_model_type`` values faster-qwen3-tts can generate with.
-VARIANTS = ("base", "voice_design", "custom_voice")
 _VARIANT_NAMES = {
     "base": "Qwen3-TTS Base",
     "voice_design": "Qwen3-TTS VoiceDesign",
     "custom_voice": "Qwen3-TTS CustomVoice",
 }
-def _checkpoint_config() -> dict:
-    """Read the small local metadata file even when a rewrite preserved its timestamps."""
-    path = os.environ.get("VOICESTUDIO_QWEN_CUDA_MODEL")
-    if not path:
-        return {}
-    try:
-        value = json.loads((Path(path) / "config.json").read_text(encoding="utf-8"))
-    except (OSError, ValueError):
-        return {}
-    return value if isinstance(value, dict) else {}
-
-
-def checkpoint_variant() -> str | None:
-    """``base`` / ``voice_design`` / ``custom_voice``; ``None`` for a type this
-    runtime cannot generate with. A checkpoint that names no type is Base."""
-    variant = _checkpoint_config().get("tts_model_type", "base")
-    return variant if variant in VARIANTS else None
 
 
 def checkpoint_speakers() -> list[str]:

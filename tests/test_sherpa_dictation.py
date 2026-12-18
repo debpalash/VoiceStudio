@@ -539,3 +539,12 @@ def test_sherpa_engine_defaults_to_dictation_model_pref(fake_sherpa, no_download
     prefs_store["dictation.model_id"] = "sherpa-parakeet-tdt-v3"
     monkeypatch.setenv("OMNIVOICE_SHERPA_ASR_MODEL", "sherpa-zipformer-en-20m")
     assert ab.SherpaDictationBackend().spec.id == "sherpa-zipformer-en-20m"
+
+
+def test_picker_skips_demoted_preferred_model(monkeypatch, tmp_path):
+    from services import sherpa_dictation as sd, speech_gguf
+
+    monkeypatch.setattr(speech_gguf, "executable", lambda: tmp_path / "missing")
+    monkeypatch.setattr(sd, "is_installed", lambda spec: True)
+    monkeypatch.setattr(sd, "is_demoted", lambda mid: mid == sd.DEFAULT_MODEL_ID)
+    assert sd.picker_default() == "sherpa-whisper-tiny"
