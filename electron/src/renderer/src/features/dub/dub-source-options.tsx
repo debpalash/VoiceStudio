@@ -1,8 +1,5 @@
-import { useRef, type ReactNode } from 'react';
-import { FileTextIcon } from 'lucide-react';
-import { languageOptions } from '@/lib/language-options';
+import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Button } from '@/components/ui/button';
 import { LanguagePicker } from '@/features/clone/language-picker';
 import { TRANSLATION_TARGET_LABELS } from '@/lib/translation-targets';
 import { cn } from '@/lib/utils';
@@ -17,62 +14,12 @@ interface Props {
   locked: boolean;
   sourceName: string;
   speakersRow: ReactNode;
-  subtitleControl: ReactNode;
-  /** Opens the file picker that replaces the original SRT. */
-  onChooseCaptions?: () => void;
+  subtitleFields: ReactNode;
 }
 
-/** One labelled place per subtitle file, so it is clear which file goes where (#4718). */
-function SrtFileBox({
-  title,
-  hint,
-  name,
-  action,
-  clear,
-}: {
-  title: string;
-  hint?: string;
-  name?: string;
-  action: ReactNode;
-  clear?: ReactNode;
-}) {
-  return (
-    <section
-      aria-label={title}
-      data-slot="dub-srt-file"
-      className="space-y-1.5 rounded-lg border border-border/60 bg-background/30 p-3 text-xs"
-    >
-      <h4 className="font-medium">{title}</h4>
-      {hint && <p className="text-muted-foreground">{hint}</p>}
-      {name && (
-        <div className="flex items-center gap-2">
-          <FileTextIcon
-            aria-hidden="true"
-            className="size-3.5 shrink-0 text-emerald-600 dark:text-emerald-400"
-          />
-          <span className="min-w-0 flex-1 break-all">{name}</span>
-          {clear}
-        </div>
-      )}
-      {action}
-    </section>
-  );
-}
-
-export function DubSourceOptions({
-  session,
-  selected,
-  locked,
-  sourceName,
-  speakersRow,
-  subtitleControl,
-  onChooseCaptions,
-}: Props) {
-  const { t, i18n } = useTranslation();
-  const targetName = languageOptions([session.target], i18n.language, t('languagePicker.auto'))[0]?.label ?? session.target;
-  const translatedInput = useRef<HTMLInputElement>(null);
-  const { media, captions, step, separateBackground, subtitlesInTarget, narrationWanted } =
-    selected;
+export function DubSourceOptions({ session, selected, locked, sourceName, speakersRow, subtitleFields }: Props) {
+  const { t } = useTranslation();
+  const { media, captions, step, separateBackground, narrationWanted } = selected;
   const option = (
     name: string,
     value: boolean,
@@ -134,8 +81,7 @@ export function DubSourceOptions({
                 srtLanguageChosen: false,
               }),
           )}
-          {selected.srtChoice && subtitleControl}
-          {captions && <p className="break-all text-xs">✓ {captions.name}</p>}
+          {selected.srtChoice && subtitleFields}
         </div>
       )}
       {(step === 1 || step === 2) && (
@@ -150,7 +96,6 @@ export function DubSourceOptions({
                 setDubProduction({
                   sourceLanguage: LANG_CODES.find((x) => x.label === value)?.code,
                 });
-                setDubInputSelection({ srtLanguageChosen: false });
               }}
             />
           </DubFieldRow>
@@ -162,7 +107,6 @@ export function DubSourceOptions({
               disabled={locked}
               onValueChange={(value) => {
                 setDubTarget(value);
-                setDubInputSelection({ srtLanguageChosen: false });
               }}
             />
           </DubFieldRow>
@@ -171,91 +115,30 @@ export function DubSourceOptions({
       )}
       {step === 2 && (
         <div className="space-y-2">
-          <SrtFileBox
-            title={t('dub.srt_original_box')}
-            hint={t('dub.srt_original_hint')}
-            name={captions?.name}
-            action={
-              onChooseCaptions && (
-                <Button size="xs" variant="outline" disabled={locked} onClick={onChooseCaptions}>
-                  {t('dub.srt_change_file')}
-                </Button>
-              )
-            }
-          />
-          <h3 className="text-sm font-medium">{t('dub.flow_srt_language')}</h3>
-          {option(
-            'srtLanguage',
-            false,
-            selected.srtLanguageChosen === true && !subtitlesInTarget,
-            t('dub.flow_srt_original', { language: sourceName }),
-            t('dub.srt_source_hint'),
-            () => setDubInputSelection({ subtitlesInTarget: false, srtLanguageChosen: true }),
-          )}
-          {option(
-            'srtLanguage',
-            true,
-            selected.srtLanguageChosen === true && subtitlesInTarget === true,
-            t('dub.flow_srt_target', { language: targetName }),
-            t('dub.srt_target_hint', { language: targetName }),
-            () =>
-              setDubInputSelection({
-                translatedCaptions: undefined,
-                subtitlesInTarget: true,
-                srtLanguageChosen: true,
-              }),
-          )}
-          {(media || (session.jobId && !session.subtitleOnly)) && !subtitlesInTarget && (
-            <SrtFileBox
-              title={t('dub.srt_translated_box', { language: targetName })}
-              hint={t('dub.srt_translated_hint', { language: targetName })}
-              name={selected.translatedCaptions?.name}
-              clear={
-                <Button
-                  size="xs"
-                  variant="ghost"
-                  disabled={locked}
-                  onClick={() => setDubInputSelection({ translatedCaptions: undefined })}
-                >
-                  {t('common.clear')}
-                </Button>
-              }
-              action={
-                <>
-                  <input
-                    ref={translatedInput}
-                    type="file"
-                    accept=".srt,application/x-subrip"
-                    aria-label={t('dub.srt_translated_box', { language: targetName })}
-                    disabled={locked}
-                    className="hidden"
-                    onChange={(event) => {
-                      const file = event.target.files?.[0];
-                      event.target.value = '';
-                      // A translated file means the original holds the spoken language.
-                      if (file)
-                        setDubInputSelection({
-                          translatedCaptions: file,
-                          subtitlesInTarget: false,
-                          srtLanguageChosen: true,
-                        });
-                    }}
-                  />
-                  <Button
-                    size="xs"
-                    variant="outline"
-                    disabled={locked}
-                    onClick={() => translatedInput.current?.click()}
-                  >
-                    {t(
-                      selected.translatedCaptions
-                        ? 'dub.srt_change_file'
-                        : 'dub.srt_choose_translated',
-                    )}
-                  </Button>
-                </>
-              }
-            />
+          {subtitleFields}
+          {captions && !selected.srtLanguageChosen && (
+            <>
+              <p className="break-all text-xs text-emerald-600 dark:text-emerald-400">
+                ✓ {captions.name}
+              </p>
+              <h3 className="text-sm font-medium">{t('dub.flow_srt_language')}</h3>
+              {option(
+                'srtLanguage',
+                false,
+                false,
+                t('dub.flow_srt_original', { language: sourceName }),
+                t('dub.srt_source_hint'),
+                () => setDubInputSelection({ subtitlesInTarget: false, srtLanguageChosen: true }),
+              )}
+              {option(
+                'srtLanguage',
+                true,
+                false,
+                t('dub.flow_srt_target', { language: session.target }),
+                t('dub.srt_target_hint', { language: session.target }),
+                () => setDubInputSelection({ subtitlesInTarget: true, srtLanguageChosen: true }),
+              )}
+            </>
           )}
         </div>
       )}

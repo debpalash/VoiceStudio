@@ -87,3 +87,10 @@ it('shows the speed limits only for Smart Fit and locks every control while busy
     true,
   );
 });
+
+
+it('chooses exact source slices without editing assignments', () => {
+  render(<DubTimingPanel session={session({ voiceMatch: 'consistent' })} locked={false} />);
+  fireEvent.click(screen.getByRole('button', { name: 'dub.voice_match_source_slice' }));
+  expect(store.production).toHaveBeenCalledWith({ voiceMatch: 'source_slice' });
+});

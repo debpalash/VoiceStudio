@@ -138,10 +138,29 @@ val LocalScreenTitleProvided = staticCompositionLocalOf { false }
 @Composable fun Picker(label: String, value: String, choices: List<Pair<String, String>>, change: (String) -> Unit) =
     ChoicePicker(label,value,choices.map {Choice(it.first,it.second)},change=change)
 
-@Composable fun ChoicePicker(label: String, value: String, choices: List<Choice>, compact: Boolean = false, tile: Boolean = false, change: (String) -> Unit) {
+/** One saved UI preference, independent of the language of a voice or dub. */
+@Composable fun AppLanguagePicker(value: String, toolbar: Boolean = false, change: (String) -> Unit) {
+    val l = LocalL10n.current
+    val choices = remember(l) {
+        listOf(Choice("system", l.t("mobile.settings.mode_system"))) + l.languages.map { code ->
+            val native = languageName(code, code)
+            val english = languageName(code, "en")
+            Choice(code, native, supporting = english.takeUnless { it.equals(native, true) })
+        }.sortedBy { it.title }
+    }
+    ChoicePicker("mobile.settings.language", value, choices, toolbarIcon = if(toolbar) VSIcons.Globe else null, change = change)
+}
+
+@Composable fun ChoicePicker(label: String, value: String, choices: List<Choice>, compact: Boolean = false, tile: Boolean = false, toolbarIcon: ImageVector? = null, change: (String) -> Unit) {
     var open by rememberSaveable { mutableStateOf(false) }
     var query by rememberSaveable { mutableStateOf("") }
-    if(compact) {
+    if(toolbarIcon != null) {
+        val dismiss = rememberKeyboardDismiss()
+        val current = choices.firstOrNull { it.id == value }?.title.orEmpty()
+        IconButton(onClick = { dismiss(); query = ""; open = true }, modifier = Modifier.semantics { stateDescription = current }) {
+            Icon(toolbarIcon, tr(label), Modifier.size(20.dp), tint = role("toolbarForeground"))
+        }
+    } else if(compact) {
         val valueLabel=choices.firstOrNull {it.id==value}?.title ?: tr(label)
         val description=tr("mobile.android.selection",mapOf("label" to tr(label),"value" to valueLabel))
         AssistChip(onClick={open=true},enabled=choices.isNotEmpty(),label={Text(valueLabel,Modifier.fillMaxWidth(),textAlign=androidx.compose.ui.text.style.TextAlign.Center,maxLines=1,overflow=TextOverflow.Ellipsis)},modifier=Modifier.fillMaxWidth().heightIn(min=VSTheme.touchTarget).semantics {contentDescription=description})
@@ -149,7 +168,10 @@ val LocalScreenTitleProvided = staticCompositionLocalOf { false }
     if(open) AlertDialog(modifier=Modifier.dismissKeyboardOnTap(),shape=MaterialTheme.shapes.large,onDismissRequest={open=false}, title={Text(tr(label))}, containerColor=role("surfaceOverlay"),
         text={ Column(verticalArrangement=Arrangement.spacedBy(VSTheme.gap)) {
             Field("mobile.android.search", query, {query=it})
-            val matches=choices.filter {it.title.contains(query,true)}
+            val matches=choices.filter {
+                it.title.contains(query,true) || (label=="mobile.settings.language" &&
+                    (it.id.contains(query,true) || it.supporting?.contains(query,true)==true))
+            }
             if(matches.isEmpty()) SearchEmpty(query)
             LazyColumn(Modifier.heightIn(max=(VSTokens.SPACING_GAP*20).dp)) {
                 items(matches,key={it.id}) { choice ->

@@ -187,7 +187,7 @@ export function DubMonitor({ model }: { model: DubPageModel }) {
           <SegmentTimelineToggle
             shown={timelineShown}
             onToggle={toggleTimeline}
-            label={t('dub.segment_timeline')}
+            label={t('stories.timeline')}
           />
         )}
         {sidebarCollapsed && !guide.audioReady && !busy && (

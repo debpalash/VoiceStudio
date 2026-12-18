@@ -528,7 +528,8 @@ test('a zoomed settings picker keeps the last keyboard option on screen', async 
     });
     assert.equal(await input.getAttribute('aria-activedescendant'), await last.getAttribute('id'));
     assert.ok(await optionVisible(), 'Resizing should keep the active keyboard option in view');
-    const locale = await last.locator('[lang]').getAttribute('lang');
+    // The secondary English name is hidden from assistive technology.
+    const locale = await last.locator('[lang]:not([aria-hidden="true"])').getAttribute('lang');
     await input.press('Enter');
     await page.waitForFunction((chosen) => document.documentElement.lang === chosen, locale);
   });

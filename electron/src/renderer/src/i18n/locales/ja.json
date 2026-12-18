@@ -831,6 +831,8 @@
     "voice_match_per_line_title": "各セリフを自身のソース音声のクリップからクローンします。行ごとの抑揚は最も合いますが、声の同一性が行ごとにぶれることがあります。",
     "voice_match_consistent": "一貫",
     "voice_match_consistent_title": "話者の全セリフを1つの共有参照（話者クローン、なければ最良の1クリップ）からクローンします。吹き替え全体で声の同一性が安定します。",
+    "voice_match_source_slice": "元音声クリップ",
+    "voice_match_source_slice_title": "各行をその行の元音声からクローンします。割り当てた声を使わず、別の声で代用しません。",
     "timing_lip_sync": "リップシンク",
     "regen_changed": "リジェネ {{count}} が変更されました",
     "install_restart": "{{engine}} がインストールされました。バックエンドを再起動してロードします。",
@@ -928,6 +930,8 @@
     "guide_pending": "保留中",
     "flow_reselect_srt": "このプロジェクトに行を読み込むには、SRT をもう一度選択してください。",
     "guide_continue": "続ける",
+    "guide_skip_to_audio": "音声生成に進む",
+    "guide_skip_to_export": "エクスポートに進む",
     "guide_source": "入力を準備",
     "guide_voice": "言語と声",
     "guide_text": "翻訳先のテキスト",
@@ -996,6 +1000,8 @@
     "narration_sources": "元の字幕{{count}}件",
     "audio_only_view": "音声のみ",
     "flow_subtitles": "SRTファイルはありますか？",
+    "srt_original_file": "原文のSRT",
+    "srt_translated_file": "翻訳済みのSRT",
     "flow_srt_language": "SRTの言語",
     "flow_summary": "準備内容を確認",
     "flow_no_processing": "ファイルを選ぶだけでは処理は始まりません。先に設定を選んでください。",
@@ -1043,16 +1049,7 @@
     "accuracy_good": "良好",
     "accuracy_basic": "基本",
     "translator_option": "{{name}}: {{tier}}、精度 約{{value}}%",
-    "accuracy_hint": "一般的な精度です。結果は言語によって異なります。",
-    "guide_skip_to_audio": "音声へスキップ",
-    "guide_skip_to_audio_hint": "各行の現在の声で今すぐ生成します。声は後から変更して行を再生成できます。",
-    "srt_original_box": "元の SRT",
-    "srt_original_hint": "録音で話されているとおりの字幕、または吹き替え言語の字幕。",
-    "srt_translated_box": "翻訳済み SRT · {{language}}（任意）",
-    "srt_translated_hint": "同じ字幕を{{language}}に翻訳したもの。その行が吹き替えテキストになるため、翻訳は不要です。",
-    "srt_choose_translated": "翻訳済み SRT を選択…",
-    "srt_change_file": "ファイルを変更…",
-    "segment_timeline": "セグメントタイムライン"
+    "accuracy_hint": "一般的な精度です。結果は言語によって異なります。"
   },
   "dub_workflow": {
     "transcribing_audio": "音声を文字に起こしています…",
@@ -2388,6 +2385,9 @@
     "mode_sub": "トグル: 1 回押すと開始し、もう一度押すと停止します。 Hold: キーを押したままにします。",
     "mode_toggle": "トグル",
     "mode_hold": "押し続ける",
+    "vocabulary_label": "音声認識の語彙",
+    "vocabulary_sub": "1行に1語入力するか、修正する場合は「修正前 -> 修正後」と入力します。",
+    "vocabulary_invalid": "リストを確認してください。最大 64 行、1 行 160 文字まで（合計 4096 文字）で、修正は 旧 -> 新 の形式で書きます。",
     "prompt_label": "独自の単語と表記",
     "prompt_sub": "話す予定の名前、専門用語、表記を書いておいてください。Faster Whisper、MLX Whisper、OpenAI 互換エンジンで使われ、OpenAI 互換サーバーにはこのテキストが音声とあわせて届きます。そのほかのエンジンでは使われません。"
   },
@@ -2811,8 +2811,7 @@
     "fit_fits_cue": "収まる",
     "fit_tight_cue": "ぎりぎり",
     "fit_over_cue": "はみ出す",
-    "span": "{{seconds}} 秒",
-    "timeline": "セグメントタイムライン"
+    "span": "{{seconds}} 秒"
   },
   "sharing": {
     "title": "共有とリモートアクセス",
@@ -2906,9 +2905,9 @@
   },
   "segment": {
     "time": "時間",
-    "spkr": "スプクル",
+    "spkr": "話者",
     "text": "テキスト",
-    "lang": "ラング",
+    "lang": "言語",
     "voice": "声",
     "vol": "巻",
     "vol_title": "音量 (0 ～ 200%)",
@@ -3331,7 +3330,7 @@
     "block": {
       "clientConfig": "クライアント設定",
       "streamableHttp": "Streamable HTTP",
-      "stdio": "stdio shim",
+      "stdio": "stdio アダプター",
       "baseUrl": "ベース URL",
       "speechCurl": "音声合成 (curl)",
       "transcriptionCurl": "文字起こし (curl)",

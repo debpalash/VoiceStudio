@@ -30,6 +30,26 @@ class PickerRegressionTest {
         val l=L10n.load(context,"en")
         compose.setContent {CompositionLocalProvider(LocalL10n provides l) {VoiceStudioTheme {block()}}}
     }
+    @Test fun topBarSearchesNativeLanguagesWithoutLeavingTheCurrentPage() {
+        val en=L10n.load(context,"en")
+        assertEquals(context.assets.list("locales")!!.map {it.removeSuffix(".json")}.sorted(),en.languages)
+        var selected="system"
+        content {
+            Box(Modifier.width(320.dp)) {
+                StudioTopBar("models",onBack={fail("Back opened")},onProjects={fail("Projects opened")}) {
+                    AppLanguagePicker(selected,toolbar=true) {selected=it}
+                }
+            }
+        }
+        compose.onNodeWithContentDescription(en.t("mobile.settings.language")).assertIsDisplayed().performClick()
+        compose.onNodeWithText(en.t("mobile.android.search")).performTextInput("Finnish")
+        compose.onNodeWithText(languageName("fi","fi")).performClick()
+        compose.runOnIdle {assertEquals("fi",selected)}
+        compose.onNodeWithText(en.t("mobile.local.models")).assertIsDisplayed()
+        compose.onNodeWithContentDescription(en.t("mobile.settings.language")).performClick()
+        compose.onNodeWithText(en.t("mobile.settings.mode_system")).performClick()
+        compose.runOnIdle {assertEquals("system",selected)}
+    }
     @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
     fun longPickerValuesEllipsizeWithoutHidingAccessibleNames() {
         val title="OuteTTS (MLX Audio, Apple Silicon) with a long engine display name"

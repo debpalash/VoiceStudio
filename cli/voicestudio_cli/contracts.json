@@ -529,6 +529,7 @@
     "body_required": true,
     "encoding": "application/json",
     "fields": [
+      "asr_vocabulary",
       "enabled",
       "mode",
       "model_id",
@@ -649,12 +650,15 @@
     "encoding": "application/json",
     "fields": [
       "duration",
+      "end",
       "instruct",
       "language",
       "profile_id",
       "segment_id",
       "speed",
-      "text"
+      "start",
+      "text",
+      "voice_match"
     ],
     "query": [],
     "required": [

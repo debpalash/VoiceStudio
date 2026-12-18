@@ -42,8 +42,8 @@ it('remembers whether the segment timeline is shown (#4717)', () => {
 
 it('toggles with a pressed state', () => {
   const onToggle = vi.fn();
-  render(<SegmentTimelineToggle shown onToggle={onToggle} label="dub.segment_timeline" />);
-  const button = screen.getByRole('button', { name: 'dub.segment_timeline' });
+  render(<SegmentTimelineToggle shown onToggle={onToggle} label="stories.timeline" />);
+  const button = screen.getByRole('button', { name: 'stories.timeline' });
   expect(button.getAttribute('aria-pressed')).toBe('true');
   fireEvent.click(button);
   expect(onToggle).toHaveBeenCalledOnce();
@@ -78,7 +78,7 @@ it('draws every line of the project on the timeline and selects one', () => {
     previewDubSegment: vi.fn(),
   } as unknown as DubPageModel;
   render(<DubSegmentTimeline model={model} />);
-  expect(screen.getByRole('listbox', { name: 'segmentEditing.timeline' })).toBeTruthy();
+  expect(screen.getByRole('listbox', { name: 'stories.timeline' })).toBeTruthy();
   const options = screen.getAllByRole('option');
   expect(options).toHaveLength(2);
   fireEvent.click(options[1]);

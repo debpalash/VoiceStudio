@@ -351,12 +351,12 @@ export function DubTimeline({
 
   return (
     <section
-      aria-label={t('segmentEditing.timeline')}
+      aria-label={t('stories.timeline')}
       className="border-b border-border/50 bg-card/30 px-4 py-1.5"
     >
       <div className="flex items-center justify-end gap-1">
         <h2 className="me-auto text-xs font-medium text-muted-foreground">
-          {t('segmentEditing.timeline')}
+          {t('stories.timeline')}
         </h2>
         <Button
           size="icon-sm"
@@ -390,7 +390,7 @@ export function DubTimeline({
           ref={host}
           style={{ width: `${zoom * 100}%` }}
           role="listbox"
-          aria-label={t('segmentEditing.timeline')}
+          aria-label={t('stories.timeline')}
           aria-orientation="horizontal"
           onClick={(event) => {
             const hit = cueAt(event);

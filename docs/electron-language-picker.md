@@ -1,5 +1,34 @@
 # Language selection
 
+## Change the interface language
+
+Open the **globe** in the upper right, even during setup. Search by native name,
+English name or language code. For example, type `Bengali` or `bn` to find Bengali.
+Use the arrow keys and Enter to choose a language, or Escape to close the menu.
+You can also go to **Settings → General → Language**.
+
+The interface switches immediately and remembers the choice on this device.
+Your project text, voice and dubbing languages stay the same. The desktop app
+and [phone apps](mobile.md#change-the-app-language) include the translations
+for offline use. The web interface loads the selected language from your
+VoiceStudio server.
+
+![The globe opens a searchable menu in the top-right corner of VoiceStudio](assets/interface-language.png)
+
+There are **50 interface languages** and **51 choices** because Chinese has
+separate Simplified and Traditional options. Arabic, Hebrew, Persian and Urdu
+use a right-to-left layout.
+
+Afrikaans, Arabic, Bengali, Bulgarian, Catalan, Chinese, Croatian, Czech,
+Danish, Dutch, English, Estonian, Filipino, Finnish, French, Galician,
+German, Greek, Gujarati, Hebrew, Hindi, Hungarian, Indonesian, Italian,
+Japanese, Kannada, Korean, Malay, Malayalam, Marathi, Nepali, Norwegian
+Bokmål, Persian, Polish, Portuguese, Punjabi, Romanian, Russian, Serbian,
+Slovak, Spanish, Swahili, Swedish, Tamil, Telugu, Thai, Turkish, Ukrainian,
+Urdu and Vietnamese.
+
+## Choose a language for speech
+
 The Electron language picker shows a representative flag (or globe), localized name,
 native name when different, and language code. Search matches all names and codes,
 the representative flag's country name/code, and flag emoji,
