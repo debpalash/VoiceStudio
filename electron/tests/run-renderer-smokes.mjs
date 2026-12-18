@@ -24,7 +24,12 @@ function runSmoke(file) {
     let output = '';
     child.stdout.on('data', (chunk) => (output += chunk));
     child.stderr.on('data', (chunk) => (output += chunk));
-    const timer = setTimeout(() => child.kill('SIGKILL'), 120_000);
+    // locale-layout-smoke passed a green main run at 119.5s under the old
+    // 120s budget, and the same test was killed at 120.0s twice on other
+    // branches: the runtime sits on the budget, so the default leaves head
+    // room and OMNIVOICE_SMOKE_TIMEOUT_MS overrides it locally.
+    const budget = Number(process.env.OMNIVOICE_SMOKE_TIMEOUT_MS) || 180_000;
+    const timer = setTimeout(() => child.kill('SIGKILL'), budget);
     child.once('close', (status) => {
       clearTimeout(timer);
       resolve({ status, stdout: output, stderr: '' });
