@@ -1948,7 +1948,19 @@
     "probe_placeholder": "/path/to/example-video.mp4",
     "probe_failed": "Uchunguzi wa vyombo vya habari ulishindwa: {{message}}",
     "placeholder_direction": "mfano Whisper ni kama siri, basi hebu kujenga furaha.",
-    "placeholder_rate_fit": "Paste mstari kutafsiriwa kuangalia dhidi ya sloti yake ya muda."
+    "placeholder_rate_fit": "Paste mstari kutafsiriwa kuangalia dhidi ya sloti yake ya muda.",
+    "changer": "Badili sauti",
+    "cleanup": "Safisha sauti",
+    "cleanup_desc": "Punguza kelele na sawazisha sauti ya matamshi.",
+    "converter": "Kigeuzi cha sauti",
+    "separate": "Tenganisha uimbaji",
+    "separate_desc": "Tenganisha uimbaji na muziki katika faili mbili za WAV.",
+    "split": "Tenganisha",
+    "compare_desc": "Sikia maandishi yale yale kwa sauti mbili.",
+    "changer_desc": "Badili sauti katika rekodi.",
+    "effects_desc": "Tengeneza athari za sauti kutokana na maelezo.",
+    "converter_desc": "Geuza kuwa WAV, MP3 au FLAC.",
+    "separate_setup": "Ili kupakua Demucs, endesha ujanibishaji wa sauti mara moja huku “{{option}}” ikiwashwa."
   },
   "projects": {
     "title": "Miradi",

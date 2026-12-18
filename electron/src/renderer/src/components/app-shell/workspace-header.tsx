@@ -1,7 +1,8 @@
 import { ConnectMenu } from './connect-menu';
 import { SupportShortcut } from './support-shortcut';
 import type { ReactNode } from 'react';
-import { SearchIcon } from 'lucide-react';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/popover';
+import { EllipsisIcon, SearchIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
@@ -18,7 +19,15 @@ export function paneTitleInShell(row: HTMLElement, title: string): boolean {
   return Boolean(title.trim() && heading?.textContent?.trim() === title.trim());
 }
 
-export function WorkspaceHeader({ children }: { children: ReactNode }) {
+export function WorkspaceHeader({
+  children,
+  inlineShortcuts = false,
+  reserveWindowControls = true,
+}: {
+  children: ReactNode;
+  inlineShortcuts?: boolean;
+  reserveWindowControls?: boolean;
+}) {
   const { t } = useTranslation();
   const titleInset = usePageTitleInset();
   return (
@@ -27,7 +36,7 @@ export function WorkspaceHeader({ children }: { children: ReactNode }) {
       data-slot="workspace-header"
       className={cn(
         'workspace-titlebar flex shrink-0 items-center gap-3 px-5',
-        !isMac() && 'native-controls-right',
+        reserveWindowControls && !isMac() && 'native-controls-right',
       )}
     >
       {/* The sidebar opens and closes from its own logo and Close button, never from here. */}
@@ -42,9 +51,13 @@ export function WorkspaceHeader({ children }: { children: ReactNode }) {
       >
         {children}
       </div>
-      <div className="flex shrink-0 items-center gap-0.5">
-        <ConnectMenu />
-        <SupportShortcut />
+      <div className="flex shrink-0 items-center gap-1">
+        {inlineShortcuts && (
+          <>
+            <ConnectMenu />
+            <SupportShortcut />
+          </>
+        )}
         <Button
           variant="ghost"
           size="icon-sm"
@@ -56,6 +69,25 @@ export function WorkspaceHeader({ children }: { children: ReactNode }) {
           <SearchIcon />
           <span className="sr-only">{t('preferences.search')}</span>
         </Button>
+        {!inlineShortcuts && (
+          <Popover>
+            <PopoverTrigger
+              render={<Button variant="ghost" size="icon-sm" />}
+              aria-label={t('gallery.more_actions')}
+              title={t('gallery.more_actions')}
+            >
+              <EllipsisIcon />
+            </PopoverTrigger>
+            <PopoverContent
+              align="end"
+              aria-label={t('gallery.more_actions')}
+              className="flex max-w-[90vw] flex-col items-start gap-1.5 p-2"
+            >
+              <ConnectMenu labelClassName="inline max-w-52 truncate" />
+              <SupportShortcut />
+            </PopoverContent>
+          </Popover>
+        )}
       </div>
     </header>
   );

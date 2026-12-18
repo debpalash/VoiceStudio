@@ -6,12 +6,13 @@ vi.mock('@tanstack/react-router', () => ({
   useRouterState: ({ select }: any) => select({ location: route }),
   Link: ({
     to,
+    search,
     activeProps: _activeProps,
     activeOptions: _activeOptions,
     children,
     ...props
   }: any) => (
-    <a href={to} {...props}>
+    <a href={search?.tool ? to + '?tool=' + search.tool : to} {...props}>
       {children}
     </a>
   ),
@@ -157,3 +158,20 @@ it('marks Automate as current on any of its pages', () => {
     'true',
   );
 });
+
+it.each([false, true])(
+  'opens the Tools picker and individual tools (compact=%s)',
+  async (compact) => {
+    route.pathname = '/projects';
+    render(<WorkspaceNavigation compact={compact} />);
+    fireEvent.click(screen.getByRole('button', { name: 'tools.title' }));
+    const picker = await screen.findByRole('link', { name: 'homeUi.all' });
+    expect(picker).toHaveAttribute('href', '/tools');
+    const destinations = screen
+      .getAllByRole('link')
+      .map((link) => link.getAttribute('href'))
+      .filter((href) => href?.startsWith('/tools?tool='));
+    expect(new Set(destinations).size).toBe(9);
+    expect(destinations).toContain('/tools?tool=effects');
+  },
+);

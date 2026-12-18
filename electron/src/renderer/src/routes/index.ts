@@ -1,3 +1,4 @@
+import { cards, type ToolId } from '@/features/tools/tool-catalogue';
 import { createRootRoute, createRoute, lazyRouteComponent, redirect } from '@tanstack/react-router';
 import { AppShell } from '@/components/app-shell/app-shell';
 import { readLastSettingsRoute } from '@/lib/settings-route';
@@ -217,6 +218,10 @@ export const workflowsRoute = createRoute({
 export const toolsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/tools',
+  validateSearch: (search: Record<string, unknown>): { tool?: ToolId } => {
+    const tool = cards.find((card) => card.id === search.tool);
+    return tool ? { tool: tool.id } : {};
+  },
   component: ToolsPage,
 });
 export const integrationsRoute = createRoute({

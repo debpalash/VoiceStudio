@@ -1948,7 +1948,19 @@
     "probe_placeholder": "/path/to/example-video.mp4",
     "probe_failed": "মিডিয়া পরীক্ষা ব্যর্থ: {{message}}",
     "placeholder_direction": "উদাহরণ: Whisper গোপন রাখো, তারপর উত্তেজনা বাড়তে দাও।",
-    "placeholder_rate_fit": "অনুবাদকৃত লাইনটি তার সময়ের ক্ষেত্র অনুসারে পরীক্ষা করার জন্য পেস্ট করুন ।"
+    "placeholder_rate_fit": "অনুবাদকৃত লাইনটি তার সময়ের ক্ষেত্র অনুসারে পরীক্ষা করার জন্য পেস্ট করুন ।",
+    "changer": "কণ্ঠ পরিবর্তন",
+    "cleanup": "অডিও পরিষ্কার",
+    "cleanup_desc": "শব্দদূষণ কমিয়ে কথার আওয়াজ সমান করুন।",
+    "converter": "অডিও রূপান্তর",
+    "separate": "কণ্ঠ আলাদা করুন",
+    "separate_desc": "গান ও বাদ্যযন্ত্র দুটি WAV ফাইলে ভাগ করুন।",
+    "split": "আলাদা করুন",
+    "compare_desc": "একই লেখা দুই কণ্ঠে শুনুন।",
+    "changer_desc": "রেকর্ডিংয়ের কণ্ঠ বদলান।",
+    "effects_desc": "বর্ণনা থেকে শব্দ প্রভাব তৈরি করুন।",
+    "converter_desc": "WAV, MP3 বা FLAC-এ বদলান।",
+    "separate_setup": "Demucs নামাতে “{{option}}” চালু করে একবার ডাবিং করুন।"
   },
   "projects": {
     "title": "প্রকল্প",

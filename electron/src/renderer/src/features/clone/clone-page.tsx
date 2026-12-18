@@ -1,5 +1,4 @@
-import { ConnectMenu } from '@/components/app-shell/connect-menu';
-import { SupportShortcut } from '@/components/app-shell/support-shortcut';
+import { WorkspaceHeader } from '@/components/app-shell/workspace-header';
 import { EditProfile } from './edit-profile';
 import { ProfileAvatar } from '@/components/profile-avatar';
 import { VoiceSetup } from './voice-setup';
@@ -10,7 +9,6 @@ import { setWorkspace, useWorkspace } from '@/lib/store/workspace';
 import { openTake, useSelectedTake } from '@/lib/store/takes';
 import { TakeDetails } from './take-details';
 import { useEffect, useRef, useState } from 'react';
-import { usePageTitleInset } from '@/hooks/use-traffic-light-inset';
 import { useTranslation } from 'react-i18next';
 import { Link, useNavigate } from '@tanstack/react-router';
 import {
@@ -19,10 +17,7 @@ import {
   ChevronDownIcon,
   HistoryIcon,
   PencilIcon,
-  SearchIcon,
 } from 'lucide-react';
-import { isMac } from '@/components/bridge';
-import { cn } from '@/lib/utils';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { WorkspacePane } from '@/components/workspace-pane';
 import { useProfiles } from '@/hooks/use-profiles';
@@ -43,7 +38,6 @@ const DEMO_PROMPTED_KEY = 'omnivoice.demoClonePrompted';
 
 export function ClonePage() {
   const { t } = useTranslation();
-  const titleInset = usePageTitleInset();
   const navigate = useNavigate();
   const selectedTake = useSelectedTake();
   const { generate, isGenerating } = useGenerateClone();
@@ -154,55 +148,33 @@ export function ClonePage() {
     >
       <div className="flex min-w-0 flex-1 rtl:flex-row-reverse">
         <section className="flex min-w-0 flex-1 flex-col">
-          <header
-            {...titleInset}
-            className={cn(
-              // A container: in a narrow pane the actions drop to icons so the title stays.
-              '@container/clone-header workspace-titlebar flex shrink-0 items-center justify-between gap-3 px-5',
-              !editingProfile &&
-                !selectedTake &&
-                (!panel || choosingVoice) &&
-                !isMac() &&
-                'native-controls-right',
-            )}
+          <WorkspaceHeader
+            reserveWindowControls={!editingProfile && !selectedTake && (!panel || choosingVoice)}
           >
-            <div className="flex min-w-0 items-center gap-2">
-              <h1 className="truncate text-sm font-medium">{t('clone.title')}</h1>
-            </div>
-            <div className="flex shrink-0 items-center gap-1">
-              <ConnectMenu labelClassName="@max-lg/clone-header:sr-only" />
-              <SupportShortcut labelClassName="@max-lg/clone-header:sr-only" />
-              <Button
-                variant="ghost"
-                size="icon-sm"
-                aria-label={t('preferences.search')}
-                title="Ctrl/Cmd + K"
-                onClick={() => window.dispatchEvent(new Event('voicestudio:commands'))}
-              >
-                <SearchIcon />
-              </Button>
+            <h1>{t('clone.title')}</h1>
+            <div className="ms-auto flex shrink-0 items-center gap-1">
               <Link
                 to="/dub"
                 title={t('dub.import_srt')}
-                className={buttonVariants({ variant: 'ghost', size: 'sm' })}
+                className={buttonVariants({ variant: 'ghost', size: 'icon-sm' })}
               >
-                <CaptionsIcon data-icon="inline-start" />
-                <span className="@max-lg/clone-header:sr-only">{t('dub.import_srt')}</span>
+                <CaptionsIcon />
+                <span className="sr-only">{t('dub.import_srt')}</span>
               </Link>
               <Button
                 variant="ghost"
-                size="sm"
+                size="icon-sm"
                 title={t('clone.history_title')}
                 onClick={() => {
                   setLibraryTab('takes');
                   setWorkspace({ libraryOpen: true });
                 }}
               >
-                <HistoryIcon data-icon="inline-start" />
-                <span className="@max-lg/clone-header:sr-only">{t('clone.history_title')}</span>
+                <HistoryIcon />
+                <span className="sr-only">{t('clone.history_title')}</span>
               </Button>
             </div>
-          </header>
+          </WorkspaceHeader>
           <div className="mx-auto flex min-h-0 w-full max-w-4xl flex-1 flex-col gap-5 overflow-y-auto px-6 pt-6 pb-4">
             {/* With the composer on screen, its primary action is the setup instead. */}
             {(choosingVoice || savingUpload || demo) && !isGenerating && (

@@ -8,7 +8,7 @@ import { cn } from '@/lib/utils';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { usePaneResize } from '@/hooks/use-pane-resize';
 import { useWindowFullscreen } from '@/hooks/use-window-fullscreen';
-import { MAC_TRAFFIC_LIGHTS_BAND } from '@shared/utils/windowChrome';
+import { MAC_TRAFFIC_LIGHTS_BAND, MAC_TRAFFIC_LIGHTS_INLINE_END } from '@shared/utils/windowChrome';
 import { useWorkspace } from '@/lib/store/workspace';
 import { useWorkspaceSidebarState } from './use-workspace-sidebar';
 import { WorkspaceNavigation } from './workspace-menu';
@@ -22,7 +22,8 @@ export function WorkspaceSidebar() {
   const { t } = useTranslation();
   const mac = isMac();
   // Fullscreen hides the traffic lights, so their reserved corner is given back to the brand.
-  const trafficLights = mac && !useWindowFullscreen();
+  const fullscreen = useWindowFullscreen();
+  const trafficLights = mac && !fullscreen;
   const versionLabel = t(versionTranslationKey(import.meta.env.DEV), {
     version: appVersion(),
   });
@@ -46,11 +47,13 @@ export function WorkspaceSidebar() {
     storageKey: 'voicestudio.nav-width',
     side: 'left',
     minimum: 196,
-    initial: 216,
+    initial: mac ? 248 : 216,
     maximum: 288,
     reserve: compactViewport && secondaryWorkspace && forceExpanded ? 520 : 640,
     enabled: libraryOpen,
   });
+  const narrowBrand = trafficLights && sidebarResize.width < 248;
+  const brandLabel = `${t('app.name')} ${versionLabel}`;
   return (
     <>
       {compact && (
@@ -101,7 +104,7 @@ export function WorkspaceSidebar() {
           <div
             className={cn(
               // One centered column, like the navigation above it.
-              'flex shrink-0 flex-col items-center gap-1 border-t border-border/50 py-2',
+              'flex shrink-0 flex-col items-center gap-1 py-2',
             )}
           >
             <Link
@@ -132,29 +135,41 @@ export function WorkspaceSidebar() {
         >
           <header
             data-slot="titlebar-row"
-            // The traffic lights own a strip above the brand (one shared constant
-            // with the main process); this drag row pads past it, never under it.
-            style={trafficLights ? { paddingTop: MAC_TRAFFIC_LIGHTS_BAND } : undefined}
-            className="workspace-titlebar box-content flex h-14 shrink-0 items-center gap-2 px-3"
+            // Window controls stay on the physical left, including in RTL.
+            style={trafficLights ? { paddingLeft: MAC_TRAFFIC_LIGHTS_INLINE_END + (narrowBrand ? 0 : 10) } : undefined}
+            className={cn(
+              'workspace-titlebar flex shrink-0 items-center after:absolute after:inset-e-0 after:h-5 after:w-px after:bg-sidebar-border/60',
+              trafficLights ? 'gap-1 pr-3' : 'gap-2 px-3',
+            )}
           >
             <Link
               to="/"
-              className="flex min-w-0 flex-1 items-center gap-2 rounded outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              title={brandLabel}
+              aria-label={brandLabel}
+              className={cn(
+                'flex min-w-0 flex-1 items-center rounded outline-none focus-visible:ring-2 focus-visible:ring-ring',
+                narrowBrand ? 'gap-1' : 'gap-1.5',
+              )}
             >
-              <img src={brandIcon} alt="" className="size-6 shrink-0" />
-              <span className="flex min-w-0 flex-col leading-tight">
-                <span className="truncate text-[15px] font-semibold tracking-tight">
-                  {t('app.name')}
-                </span>{' '}
-                <span className="mt-0.5 truncate text-[11px] leading-none text-muted-foreground tabular-nums">
-                  {versionLabel}
-                </span>
+              <img
+                src={brandIcon}
+                alt=""
+                className={cn('shrink-0', narrowBrand ? 'size-5' : 'size-[22px]')}
+              />
+              <span
+                className={cn(
+                  'truncate font-semibold tracking-tight',
+                  narrowBrand ? 'text-[12px]' : 'text-[14px]',
+                  trafficLights && sidebarResize.width < 216 && 'sr-only',
+                )}
+              >
+                {t('app.name')}
               </span>
             </Link>
             <Button
               type="button"
               variant="ghost"
-              size="icon-sm"
+              size={trafficLights ? 'icon-xs' : 'icon-sm'}
               aria-label={t('common.close')}
               title={t('common.close')}
               ref={toggleRef}
@@ -171,7 +186,7 @@ export function WorkspaceSidebar() {
           <div className="min-h-0 min-w-0 overflow-y-auto overflow-x-hidden">
             <WorkspaceNavigation />
           </div>
-          <div className="flex min-w-0 shrink-0 flex-col border-t border-border/50">
+          <div className="flex min-w-0 shrink-0 flex-col">
             <StatusBar
               footerLeading={
                 mac ? (
@@ -199,7 +214,7 @@ export function WorkspaceSidebar() {
               }
             />
             {!mac && (
-              <div className="flex items-center justify-between gap-2 border-t border-border/50 px-3 py-2">
+              <div className="flex items-center justify-between gap-2 px-3 py-2">
                 <Link
                   to="/settings"
                   className={cn(

@@ -1948,7 +1948,19 @@
     "probe_placeholder": "/path/to/example-video.mp4",
     "probe_failed": "بررسی رسانه شکست خورد: {{message}}",
     "placeholder_direction": "مثلا Whisper آن را به عنوان یک راز نگاه کنید، سپس اجازه دهید هیجان ایجاد شود.",
-    "placeholder_rate_fit": "خط ترجمه شده را برای بررسی در مقابل زمانبندی آن بچسبانید."
+    "placeholder_rate_fit": "خط ترجمه شده را برای بررسی در مقابل زمانبندی آن بچسبانید.",
+    "changer": "تغییر صدا",
+    "cleanup": "پاک‌سازی صدا",
+    "cleanup_desc": "نویز را کم و بلندی گفتار را یکنواخت کنید.",
+    "converter": "مبدل صدا",
+    "separate": "جداسازی آواز",
+    "separate_desc": "آواز و موسیقی را در دو فایل WAV جدا کنید.",
+    "split": "جداسازی",
+    "compare_desc": "یک متن را با دو صدا بشنوید.",
+    "changer_desc": "صدای گوینده را در ضبط تغییر دهید.",
+    "effects_desc": "از متن جلوه صوتی بسازید.",
+    "converter_desc": "به WAV، MP3 یا FLAC تبدیل کنید.",
+    "separate_setup": "برای دریافت Demucs یک بار دوبله را با گزینهٔ «{{option}}» فعال اجرا کنید."
   },
   "projects": {
     "title": "پروژه‌ها",

@@ -12,8 +12,7 @@ Shipped today:
     POST /tools/direction   → parse a natural-language direction into tokens.
     POST /tools/rate-fit    → LLM-assisted slot-fit for translated text.
 
-More utilities (vocal separation, alignment, merge) are wired through
-existing dub helpers and land in follow-up passes.
+    POST /tools/audio/{action} → clean, convert or separate uploaded audio.
 """
 from __future__ import annotations
 
@@ -22,10 +21,15 @@ import json
 import logging
 import os
 import re
-from typing import Optional
+import tempfile
+import zipfile
+from pathlib import Path
+from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, File, UploadFile, Form
-from fastapi.responses import Response
+from fastapi.responses import FileResponse, Response
+from starlette.background import BackgroundTask
+from core.upload_copy import copy_upload
 from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
@@ -279,3 +283,60 @@ async def normalize_workflow_speech(
     waveform = await mark_synthetic_async(waveform, rate, context="workflow.normalize")
     encoded = await run_in_threadpool(_encode_workflow_audio, waveform, rate)
     return Response(encoded, media_type="audio/wav")
+
+
+def _pack_stems(path: Path, stems: tuple[str, str]) -> None:
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.write(stems[0], "vocals.wav")
+        archive.write(stems[1], "background.wav")
+
+
+@router.post("/tools/audio/{action}", dependencies=[Depends(require_admin)], response_class=FileResponse)
+async def process_audio(
+    action: Literal["cleanup", "separate", "wav", "mp3", "flac"],
+    audio: UploadFile = File(...),
+) -> FileResponse:
+    """Process an uploaded recording locally. Source and results are temporary."""
+    from services.ffmpeg_utils import find_ffmpeg, run_ffmpeg
+    from services.video_voice_swap import separate_vocals, separation_available
+
+    if action == "separate":
+        from api.routers.elevenlabs_compat import isolation_weights_cached
+
+        if not separation_available() or not await run_in_threadpool(isolation_weights_cached):
+            raise HTTPException(409, "Demucs (htdemucs)")
+    ffmpeg = find_ffmpeg()
+    if not ffmpeg:
+        raise HTTPException(503, "FFmpeg")
+    temp = tempfile.TemporaryDirectory(prefix="vs-audio-")
+    root = Path(temp.name)
+    try:
+        source = root / "upload"
+        with source.open("wb") as output:
+            await copy_upload(audio, output)
+        extension = "wav" if action in ("cleanup", "separate") else action
+        result = root / f"track.{extension}"
+        options = {
+            "cleanup": ["-af", "highpass=f=70,afftdn=nr=12:tn=1,dynaudnorm"],
+            "separate": ["-ac", "2", "-ar", "44100"],
+            "mp3": ["-ac", "2", "-b:a", "192k"],
+        }
+        try:
+            rc, _, _ = await run_ffmpeg([
+                ffmpeg, "-nostdin", "-loglevel", "error", "-i", str(source),
+                "-map", "0:a:0", "-map_metadata", "-1", *options.get(action, []), str(result),
+            ])
+        except asyncio.TimeoutError as exc:
+            raise HTTPException(504, "FFmpeg") from exc
+        if rc or not result.is_file() or not result.stat().st_size:
+            raise HTTPException(422, "FFmpeg")
+        if action == "separate":
+            stems = await separate_vocals(str(result), temp.name, offline=True)
+            if not stems:
+                raise HTTPException(500, "Demucs")
+            result = root / "stems.zip"
+            await run_in_threadpool(_pack_stems, result, stems)
+        return FileResponse(result, filename=result.name, background=BackgroundTask(temp.cleanup))
+    except BaseException:
+        temp.cleanup()
+        raise

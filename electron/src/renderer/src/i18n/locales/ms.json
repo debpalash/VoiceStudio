@@ -1948,7 +1948,19 @@
     "probe_placeholder": "/path/to/example-video.mp4",
     "probe_failed": "Pemeriksaan media gagal: {{message}}",
     "placeholder_direction": "Contohnya Whisper ia seperti rahsia, kemudian biarkan kegembiraan membangun.",
-    "placeholder_rate_fit": "Tepek baris terjemahan untuk semak dengan slot masanya."
+    "placeholder_rate_fit": "Tepek baris terjemahan untuk semak dengan slot masanya.",
+    "changer": "Penukar suara",
+    "cleanup": "Pembersihan audio",
+    "cleanup_desc": "Kurangkan hingar dan ratakan kelantangan pertuturan.",
+    "converter": "Penukar audio",
+    "separate": "Pemisah vokal",
+    "separate_desc": "Pisahkan vokal dan muzik ke dalam dua fail WAV.",
+    "split": "Pisahkan",
+    "compare_desc": "Dengar teks yang sama dalam dua suara.",
+    "changer_desc": "Tukar suara dalam rakaman.",
+    "effects_desc": "Hasilkan kesan bunyi daripada teks.",
+    "converter_desc": "Tukar kepada WAV, MP3 atau FLAC.",
+    "separate_setup": "Untuk memuat turun Demucs, jalankan alih suara sekali dengan “{{option}}” diaktifkan."
   },
   "projects": {
     "title": "Projek",

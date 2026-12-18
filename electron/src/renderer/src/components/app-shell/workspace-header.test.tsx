@@ -1,11 +1,11 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 
 vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => key }) }));
 const platform = vi.hoisted(() => ({ mac: true }));
 vi.mock('@/components/bridge', () => ({ isMac: () => platform.mac, getBridge: () => undefined }));
-vi.mock('./connect-menu', () => ({ ConnectMenu: () => null }));
-vi.mock('./support-shortcut', () => ({ SupportShortcut: () => null }));
+vi.mock('./connect-menu', () => ({ ConnectMenu: () => <button>Connect</button> }));
+vi.mock('./support-shortcut', () => ({ SupportShortcut: () => <span>Pro</span> }));
 
 import { WorkspaceHeader } from './workspace-header';
 
@@ -72,4 +72,24 @@ it('leaves opening and closing the sidebar to the sidebar itself, on every platf
     expect(header().querySelector('button, h1')?.tagName).toBe('H1');
     cleanup();
   }
+});
+
+it('keeps workspace search visible and groups global shortcuts behind More actions', async () => {
+  render(<WorkspaceHeader><h1>Design</h1></WorkspaceHeader>);
+  expect(screen.queryByText('Connect')).toBeNull();
+  expect(screen.queryByText('Pro')).toBeNull();
+  expect(screen.getByRole('button', { name: 'preferences.search' })).toBeVisible();
+  const trigger = screen.getByRole('button', { name: 'gallery.more_actions' });
+  fireEvent.click(trigger);
+  expect(await screen.findByText('Connect')).toBeVisible();
+  expect(screen.getByText('Pro')).toBeVisible();
+  fireEvent.keyDown(screen.getByText('Connect'), { key: 'Escape' });
+  expect(trigger).toHaveAttribute('aria-expanded', 'false');
+});
+
+it('keeps Home shortcuts inline', () => {
+  render(<WorkspaceHeader inlineShortcuts><h1>Home</h1></WorkspaceHeader>);
+  expect(screen.getByText('Connect')).toBeVisible();
+  expect(screen.getByText('Pro')).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'gallery.more_actions' })).toBeNull();
 });

@@ -1,3 +1,4 @@
+import { cards, type ToolId } from '@/features/tools/tool-catalogue';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/popover';
 import { Link, useRouterState } from '@tanstack/react-router';
@@ -7,6 +8,7 @@ import {
   BookOpenIcon,
   FolderIcon,
   WrenchIcon,
+  LayoutGridIcon,
   HouseIcon,
   LayersIcon,
   LibraryIcon,
@@ -45,6 +47,7 @@ type Destination = readonly [
   label: string,
   icon: typeof AudioLinesIcon,
   activate?: () => void,
+  tool?: ToolId,
 ];
 
 const openSaved = () => setWorkspace({ libraryOpen: true, libraryTab: 'voices' });
@@ -65,7 +68,10 @@ const dubDestinations: Destination[] = [
 ];
 const transcribeDestination: Destination = ['/transcriptions', 'nav.transcribe', MicIcon];
 const projectsDestination: Destination = ['/projects', 'projects.title', FolderIcon];
-const toolsDestination: Destination = ['/tools', 'tools.title', WrenchIcon];
+const toolsDestinations: Destination[] = [
+  ['/tools', 'homeUi.all', LayoutGridIcon],
+  ...cards.map(({ id, label, icon }): Destination => ['/tools', label, icon, undefined, id]),
+];
 /** Power features: connecting VoiceStudio to other apps and watching what they ask of it. */
 const automateDestinations: Destination[] = [
   ['/workflows', 'workflows.title', WorkflowIcon],
@@ -102,7 +108,7 @@ const iconMotion: Record<Destination[0], string> = {
 };
 
 function NavigationLink({
-  destination: [to, label, Icon, activate],
+  destination: [to, label, Icon, activate, tool],
   compact = false,
   nested = false,
   flyout = false,
@@ -118,6 +124,7 @@ function NavigationLink({
   const link = (
     <Link
       to={to}
+      search={tool ? { tool } : undefined}
       aria-label={compact ? t(label) : undefined}
       onClick={() => {
         activate?.();
@@ -132,8 +139,9 @@ function NavigationLink({
             : nested
               ? 'gap-2 px-2'
               : 'gap-2.5 px-2.5',
+        tool && 'h-auto min-h-9 py-1.5 leading-5',
       )}
-      activeOptions={{ exact: to === '/' }}
+      activeOptions={{ exact: to === '/' || to === '/tools' }}
       activeProps={{
         className: 'bg-[var(--sidebar-row-active)] font-semibold text-sidebar-foreground',
         'aria-current': 'page',
@@ -145,7 +153,9 @@ function NavigationLink({
         data-motion={iconMotion[to]}
         aria-hidden="true"
       />
-      {!compact && <span className="truncate">{t(label)}</span>}
+      {!compact && (
+        <span className={tool ? 'min-w-0 break-words text-start' : 'truncate'}>{t(label)}</span>
+      )}
     </Link>
   );
   if (!compact) return link;
@@ -183,7 +193,9 @@ function NavigationGroup({
       ? 'stories-group'
       : label === 'nav.dub'
         ? 'dubbing-group'
-        : label.slice(4);
+        : label === 'tools.title'
+          ? 'tools'
+          : label.slice(4);
   const [expanded, setExpanded] = useState(active);
   const popupOpen = openGroup === label;
   const setPopupOpen = (open: boolean) => onFlyoutChange(label, open);
@@ -235,7 +247,7 @@ function NavigationGroup({
           side="right"
           aria-label={t(label)}
           sideOffset={8}
-          className={cn(flyoutClass, 'w-44')}
+          className={cn(flyoutClass, label === 'tools.title' ? 'w-60' : 'w-44')}
           onKeyDown={(event) => {
             if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
               const links = Array.from(event.currentTarget.querySelectorAll('a'));
@@ -261,7 +273,7 @@ function NavigationGroup({
           <div>
             {children.map((destination) => (
               <NavigationLink
-                key={destination[0]}
+                key={destination[4] ?? destination[0]}
                 destination={destination}
                 flyout
                 onCurrentRoute={pathname === destination[0] ? () => setPopupOpen(false) : undefined}
@@ -308,7 +320,11 @@ function NavigationGroup({
         <div className="overflow-hidden">
           <div className="ml-[1.08rem] mt-0.5 space-y-0.5 border-l border-sidebar-border/60 pl-2">
             {children.map((destination) => (
-              <NavigationLink key={destination[0]} destination={destination} nested />
+              <NavigationLink
+                key={destination[4] ?? destination[0]}
+                destination={destination}
+                nested
+              />
             ))}
           </div>
         </div>
@@ -327,12 +343,6 @@ export function WorkspaceNavigation({ compact = false }: { compact?: boolean }) 
     setOpenGroup((current) => (open ? group : current === group ? null : current));
   };
   useEffect(() => setOpenGroup(null), [pathname, compact]);
-  const divider = (
-    <div
-      aria-hidden="true"
-      className={cn('shrink-0 bg-sidebar-border', compact ? 'my-1 h-px w-5' : 'mx-2.5 my-1.5 h-px')}
-    />
-  );
   return (
     <nav
       data-slot="workspace-navigation"
@@ -370,12 +380,17 @@ export function WorkspaceNavigation({ compact = false }: { compact?: boolean }) 
         openGroup={openGroup}
         onFlyoutChange={changeFlyout}
       />
-      {/* Make, then what you made, then the power features: one rule between each. */}
       <NavigationLink compact={compact} destination={transcribeDestination} />
-      {divider}
       <NavigationLink compact={compact} destination={projectsDestination} />
-      {divider}
-      <NavigationLink compact={compact} destination={toolsDestination} />
+      <NavigationGroup
+        label="tools.title"
+        icon={WrenchIcon}
+        children={toolsDestinations}
+        compact={compact}
+        pathname={pathname}
+        openGroup={openGroup}
+        onFlyoutChange={changeFlyout}
+      />
       <NavigationGroup
         label="nav.automate"
         icon={WorkflowIcon}

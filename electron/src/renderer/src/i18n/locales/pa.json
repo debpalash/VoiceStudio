@@ -1948,7 +1948,19 @@
     "probe_placeholder": "/path/to/example-video.mp4",
     "probe_failed": "ਮੀਡਿਆ ਜਾਂਚ ਫੇਲ੍ਹ: {{message}}",
     "placeholder_direction": "ਉਦਾਹਰਨ ਲਈ Whisper ਇਸ ਨੂੰ ਇੱਕ ਗੁਪਤ ਦੇ ਰੂਪ ਵਿੱਚ ਰੱਖੋ, ਫਿਰ ਉਤਸ਼ਾਹ ਵਧਾਓ।",
-    "placeholder_rate_fit": "ਟਰਾਂਸਲੇਸ਼ਨ ਲਾਈਨ ਨੂੰ ਇਸ ਦੇ ਟਾਈਮ- ਸਪੇਸ ਨਾਲ ਚੈੱਕ ਕਰਨ ਲਈ ਚੇਪੋ ।"
+    "placeholder_rate_fit": "ਟਰਾਂਸਲੇਸ਼ਨ ਲਾਈਨ ਨੂੰ ਇਸ ਦੇ ਟਾਈਮ- ਸਪੇਸ ਨਾਲ ਚੈੱਕ ਕਰਨ ਲਈ ਚੇਪੋ ।",
+    "changer": "ਆਵਾਜ਼ ਬਦਲੋ",
+    "cleanup": "ਆਡੀਓ ਸਫ਼ਾਈ",
+    "cleanup_desc": "ਰੌਲਾ ਘਟਾਓ ਅਤੇ ਬੋਲਣ ਦੀ ਆਵਾਜ਼ ਬਰਾਬਰ ਕਰੋ।",
+    "converter": "ਆਡੀਓ ਬਦਲੋ",
+    "separate": "ਗਾਇਕੀ ਵੱਖ ਕਰੋ",
+    "separate_desc": "ਗਾਇਕੀ ਤੇ ਸੰਗੀਤ ਦੋ WAV ਫਾਈਲਾਂ ਵਿੱਚ ਵੰਡੋ।",
+    "split": "ਵੱਖ ਕਰੋ",
+    "compare_desc": "ਇੱਕੋ ਲਿਖਤ ਦੋ ਆਵਾਜ਼ਾਂ ਵਿੱਚ ਸੁਣੋ।",
+    "changer_desc": "ਰਿਕਾਰਡਿੰਗ ਦੀ ਆਵਾਜ਼ ਬਦਲੋ।",
+    "effects_desc": "ਵੇਰਵੇ ਤੋਂ ਧੁਨੀ ਪ੍ਰਭਾਵ ਬਣਾਓ।",
+    "converter_desc": "WAV, MP3 ਜਾਂ FLAC ਵਿੱਚ ਬਦਲੋ।",
+    "separate_setup": "Demucs ਡਾਊਨਲੋਡ ਕਰਨ ਲਈ “{{option}}” ਚਾਲੂ ਕਰਕੇ ਇੱਕ ਵਾਰ ਡਬਿੰਗ ਕਰੋ।"
   },
   "projects": {
     "title": "ਪ੍ਰੋਜੈਕਟ",

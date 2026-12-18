@@ -1970,7 +1970,19 @@
     "probe_placeholder": "/path/to/example-video.mp4",
     "probe_failed": "Kontrola médií zlyhala: {{message}}",
     "placeholder_direction": "Napríklad Whisper to ako tajomstvo, potom nechajte vzrušenie stavať.",
-    "placeholder_rate_fit": "Vložte preložený riadok, aby ste ho skontrolovali v časovom intervale."
+    "placeholder_rate_fit": "Vložte preložený riadok, aby ste ho skontrolovali v časovom intervale.",
+    "changer": "Zmena hlasu",
+    "cleanup": "Čistenie zvuku",
+    "cleanup_desc": "Znížte šum a vyrovnajte hlasitosť reči.",
+    "converter": "Prevod zvuku",
+    "separate": "Oddelenie spevu",
+    "separate_desc": "Rozdeľte spev a hudbu do dvoch súborov WAV.",
+    "split": "Oddeliť",
+    "compare_desc": "Vypočujte si rovnaký text dvoma hlasmi.",
+    "changer_desc": "Zmeňte hlas v nahrávke.",
+    "effects_desc": "Vytvorte zvukové efekty podľa opisu.",
+    "converter_desc": "Preveďte na WAV, MP3 alebo FLAC.",
+    "separate_setup": "Na stiahnutie Demucs spustite raz dabing so zapnutou voľbou „{{option}}“."
   },
   "projects": {
     "title": "Projekty",

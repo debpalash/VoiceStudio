@@ -1959,7 +1959,19 @@
     "probe_placeholder": "/path/to/example-video.mp4",
     "probe_failed": "בדיקת המדיה נכשלה: {{message}}",
     "placeholder_direction": "לדוגמה, Whisper זה כמו סוד, אז תן להתרגשות לבנות.",
-    "placeholder_rate_fit": "הדבק את השורה המתורגמת כדי לבדוק את תאריך הזמן שלה."
+    "placeholder_rate_fit": "הדבק את השורה המתורגמת כדי לבדוק את תאריך הזמן שלה.",
+    "changer": "שינוי קול",
+    "cleanup": "ניקוי שמע",
+    "cleanup_desc": "הפחתת רעשים ואיזון עוצמת הדיבור.",
+    "converter": "ממיר שמע",
+    "separate": "הפרדת שירה",
+    "separate_desc": "פיצול השירה והליווי לשני קובצי WAV.",
+    "split": "הפרדה",
+    "compare_desc": "האזנה לאותו טקסט בשני קולות.",
+    "changer_desc": "החלפת הקול בהקלטה.",
+    "effects_desc": "יצירת אפקטים קוליים מתיאור.",
+    "converter_desc": "המרה ל־WAV, MP3 או FLAC.",
+    "separate_setup": "להורדת Demucs יש לבצע דיבוב פעם אחת כשהאפשרות „{{option}}” פעילה."
   },
   "projects": {
     "title": "פרויקטים",

@@ -6,16 +6,28 @@
 > now lives in `electron/src/shared/`. Existing Tauri installs: see the
 > [migration guide](electron-migration.md).
 
-Tools in the cloning sidebar or command search opens three utility panes:
+Expand **Tools** in the sidebar to open a tool directly. On the compact rail,
+select the wrench to open the same menu. Choose **All** for the card grid.
+Use Back and Forward to revisit individual tools.
 
-- Directorial AI parses direction into instruction, translation hint, rate bias,
+- Voice Director parses direction into instruction, translation hint, rate bias,
   tokens and taxonomy using the existing direction service.
-- Speech-rate fit submits translated text, a positive time slot and target
+- Match Duration submits translated text, a positive time slot and target
   language to the existing fitting service. Invalid durations block submission.
-- Probe file submits an absolute path to the existing ffprobe metadata endpoint.
+- Media Inspector submits an absolute path to the existing ffprobe metadata endpoint.
+- Compare Voices reads the same script with two voices.
+- Voice Changer replaces the speaker in an audio or video recording.
+- Sound Effects generates a sound from a text description on supported hardware.
+- Audio Cleanup reduces noise and evens out volume, then exports a WAV.
+- Audio Converter exports the first audio track as WAV, MP3 or FLAC.
+- Vocal Separator saves a ZIP with vocals.wav and background.wav. It needs
+  Demucs and cached htdemucs weights. To get them, first run Dubbing with
+  **Keep music and ambience** enabled. The separator never downloads weights.
 
-Each operation starts only on explicit submission. Switching tools aborts the
-frontend request and prevents stale results from replacing another tool's content.
+Choose an audio file and run the tool, then select **Save as…** to keep the
+result. The original file stays unchanged. You can leave an audio tool while it
+runs and return to its result during the same session. Leaving Voice Director,
+Match Duration or Media Inspector cancels its pending frontend request.
 LLM-backed operations follow the configured backend routing. Errors stay compact
 with expandable diagnostics. No new processing engine or network dependency is added.
 
@@ -31,12 +43,12 @@ from an MP4 fixture. No system-wide binary or application version was changed.
 
 Custom FFmpeg/FFprobe executables can be selected from Media tools in the desktop app. The native picker validates the selected executable with `-version`, then issues the same one-use path capability used by Tauri in the backend-advertised data directory. Cancelling leaves the current tool unchanged. Browser-only sessions do not expose the native picker.
 
-The live Windows conversion smoke now exercises the complete Tools > Convert path with the selected
+The live Windows conversion smoke now exercises the complete Tools > Voice Changer path with the selected
 Faster-Whisper and OmniVoice engines: upload, ASR, saved-profile conversion, returned waveform and
 Vidstack playback-clock advancement. The fixture uses an existing clone profile and does not change
 the user's engine selections.
 
-Tools > Convert lists saved Voice Design profiles as well as clones with reference
+Tools > Voice Changer lists saved Voice Design profiles as well as clones with reference
 audio or a locked take. Search by the saved profile name, select it, and upload or
 record the source clip. Designed voices use their saved sample and instructions;
 legacy designs without a sample fall back to their saved instructions and seed.

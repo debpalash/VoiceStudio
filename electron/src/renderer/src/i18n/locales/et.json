@@ -1948,7 +1948,19 @@
     "probe_placeholder": "/path/to/example-video.mp4",
     "probe_failed": "Meedia kontrollimine ebaõnnestus: {{message}}",
     "placeholder_direction": "Näiteks Whisper ütle talle, et see on saladus, siis lase põnevusel kasvada.",
-    "placeholder_rate_fit": "Kleepige tõlgitud rida, et kontrollida selle ajavahemiku vastu."
+    "placeholder_rate_fit": "Kleepige tõlgitud rida, et kontrollida selle ajavahemiku vastu.",
+    "changer": "Häälemuutja",
+    "cleanup": "Heli puhastamine",
+    "cleanup_desc": "Vähenda müra ja ühtlusta kõne tugevust.",
+    "converter": "Helimuundur",
+    "separate": "Laulu eraldaja",
+    "separate_desc": "Salvesta laul ja muusika kahte WAV-faili.",
+    "split": "Eralda",
+    "compare_desc": "Kuula sama teksti kahe häälega.",
+    "changer_desc": "Muuda salvestise häält.",
+    "effects_desc": "Loo kirjelduse järgi heliefekte.",
+    "converter_desc": "Teisenda vormingusse WAV, MP3 või FLAC.",
+    "separate_setup": "Demucsi allalaadimiseks käivita dubleerimine korra valikuga „{{option}}“."
   },
   "projects": {
     "title": "Projektid",

@@ -1948,7 +1948,19 @@
     "probe_placeholder": "/path/to/example-video.mp4",
     "probe_failed": "Medieinspektionen mislykkedes: {{message}}",
     "placeholder_direction": "f.eks. Whisper det som en hemmelighed, så lad spændingen bygge.",
-    "placeholder_rate_fit": "Indsæt den oversatte linje for at kontrollere mod dens tidsslot."
+    "placeholder_rate_fit": "Indsæt den oversatte linje for at kontrollere mod dens tidsslot.",
+    "changer": "Stemmeskifter",
+    "cleanup": "Lydrensning",
+    "cleanup_desc": "Dæmp støj og udjævn talens lydstyrke.",
+    "converter": "Lydkonvertering",
+    "separate": "Adskil sang",
+    "separate_desc": "Del sang og musik i to WAV-filer.",
+    "split": "Adskil",
+    "compare_desc": "Hør samme tekst med to stemmer.",
+    "changer_desc": "Skift stemme i en optagelse.",
+    "effects_desc": "Skab lydeffekter ud fra tekst.",
+    "converter_desc": "Konvertér til WAV, MP3 eller FLAC.",
+    "separate_setup": "Kør dubbing én gang med “{{option}}” slået til for at hente Demucs."
   },
   "projects": {
     "title": "Projekter",

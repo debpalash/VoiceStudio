@@ -1784,6 +1784,20 @@
     "title": "Body_preview_upload_preview_upload_post",
     "type": "object"
    },
+   "Body_process_audio_tools_audio__action__post": {
+    "properties": {
+     "audio": {
+      "contentMediaType": "application/octet-stream",
+      "title": "Audio",
+      "type": "string"
+     }
+    },
+    "required": [
+     "audio"
+    ],
+    "title": "Body_process_audio_tools_audio__action__post",
+    "type": "object"
+   },
    "Body_record_consent_profiles__profile_id__consent_post": {
     "properties": {
      "consent_audio": {
@@ -23707,6 +23721,56 @@
      }
     },
     "summary": "Stream Task"
+   }
+  },
+  "/tools/audio/{action}": {
+   "post": {
+    "description": "Process an uploaded recording locally. Source and results are temporary.",
+    "operationId": "process_audio_tools_audio__action__post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "action",
+      "required": true,
+      "schema": {
+       "enum": [
+        "cleanup",
+        "separate",
+        "wav",
+        "mp3",
+        "flac"
+       ],
+       "title": "Action",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_process_audio_tools_audio__action__post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Process Audio"
    }
   },
   "/tools/direction": {
