@@ -373,19 +373,25 @@ def test_a_load_failure_is_an_error_frame_not_a_crash(tmp_path):
 def test_speed_is_applied_to_the_take_not_dropped(monkeypatch):
     import subprocess
     import numpy as np
-    import torch
     import services.ffmpeg_utils as fu
 
     _capture_generate(monkeypatch)
     monkeypatch.setattr(fu, "find_ffmpeg", lambda: "ffmpeg")
     seen = {}
 
-    def run(cmd, input, **kw):
-        seen["af"] = cmd[cmd.index("-af") + 1]
-        out = np.frombuffer(input, dtype=np.float32)[: len(input) // 4 * 2 // 3]
-        return subprocess.CompletedProcess(cmd, 0, out.tobytes(), b"")
+    def popen(cmd, **kw):
+        from contextlib import nullcontext
+        from types import SimpleNamespace
 
-    monkeypatch.setattr(subprocess, "run", run)
+        seen["af"] = cmd[cmd.index("-af") + 1]
+
+        def communicate(input, timeout):
+            out = np.frombuffer(input, dtype=np.float32)[: len(input) // 4 * 2 // 3]
+            return out.tobytes(), b""
+
+        return nullcontext(SimpleNamespace(returncode=0, communicate=communicate))
+
+    monkeypatch.setattr(subprocess, "Popen", popen)
     audio = _backend_cls()().generate("hello", ref_audio="ref.wav", speed=1.5)
     assert seen["af"] == "atempo=1.500000"
     assert audio.shape == (1, 5)  # the 8-sample take, shortened
