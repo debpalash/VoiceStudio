@@ -103,14 +103,14 @@ export function ProjectHandoff({
       <Button
         variant="ghost"
         size="icon-sm"
-        className="@min-[45rem]:w-auto @min-[45rem]:px-2.5"
+        className="@min-[68rem]:w-auto @min-[68rem]:gap-2 @min-[68rem]:px-2.5"
         title={t('mobile.handoff.title')}
         aria-label={t('mobile.handoff.title')}
         disabled={disabled}
         onClick={() => setOpen(true)}
       >
         <PackageOpenIcon aria-hidden="true" />
-        <span className="hidden @min-[45rem]:inline">{t('mobile.handoff.title')}</span>
+        <span className="hidden @min-[68rem]:inline">{t('mobile.handoff.title')}</span>
       </Button>
       <Dialog
         open={open}

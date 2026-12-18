@@ -1,3 +1,4 @@
+import { projectDisplayName } from './project-format';
 import type { Profile, HistoryItem } from '@/lib/api/types';
 import type { UseNavigateResult } from '@tanstack/react-router';
 import { type ExportRecord, type LibraryRow } from './project-actions';
@@ -17,6 +18,7 @@ import {
   PencilIcon,
   TrashIcon,
 } from 'lucide-react';
+import { cn } from '@/lib/utils';
 import { Button } from '@/components/ui/button';
 import { reuseWithFeedback } from '../clone/reuse-feedback';
 import { Input } from '@/components/ui/input';
@@ -107,13 +109,20 @@ export function ProjectLibraryRows({
           return (
             <article
               key={row.key}
-              className={
+              className={cn(
+                'flex min-w-0 rounded-xl border border-border/50 bg-card/50 transition-colors hover:border-primary/30 hover:bg-muted/30 focus-within:border-primary/50',
                 view === 'grid'
-                  ? 'flex min-w-0 flex-col gap-4 studio-panel p-4'
-                  : 'flex min-w-0 flex-wrap items-center gap-3 py-3'
-              }
+                  ? 'h-full flex-col gap-4 p-4'
+                  : 'flex-wrap items-center gap-3 px-4 py-3.5',
+                selected.has(row.key) && 'border-primary/50 bg-primary/10',
+              )}
             >
-              <div className="flex min-w-0 flex-1 items-center gap-3">
+              <div
+                className={cn(
+                  'flex min-w-0 flex-1 items-center gap-3',
+                  view === 'list' && 'basis-48',
+                )}
+              >
                 <input
                   type="checkbox"
                   className="size-4 shrink-0 accent-primary"
@@ -133,7 +142,16 @@ export function ProjectLibraryRows({
                 {row.profile ? (
                   <ProfileAvatar name={row.profile.name} imageUrl={row.profile.image_url} />
                 ) : (
-                  <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-muted/60 text-muted-foreground">
+                  <div
+                    className={cn(
+                      'flex size-10 shrink-0 items-center justify-center rounded-xl [&_svg]:size-5',
+                      row.kind === 'dub'
+                        ? 'bg-primary/15 text-primary'
+                        : row.kind === 'stories' || row.kind === 'audiobooks'
+                          ? 'bg-amber-500/10 text-amber-700 dark:text-amber-300'
+                          : 'bg-teal-500/10 text-teal-700 dark:text-teal-300',
+                    )}
+                  >
                     {row.kind === 'dub' ? (
                       <FilmIcon className="size-4" />
                     ) : row.kind === 'audiobooks' ? (
@@ -163,7 +181,9 @@ export function ProjectLibraryRows({
                         })
                       }
                     >
-                      <span className="line-clamp-2">{row.name}</span>
+                      <span title={row.name} className="line-clamp-2 [overflow-wrap:anywhere]">
+                        {row.kind === 'dub' ? projectDisplayName(row.name) : row.name}
+                      </span>
                     </Button>
                   ) : (
                     <h2 className="line-clamp-2 text-sm font-medium">{row.name}</h2>
@@ -181,7 +201,7 @@ export function ProjectLibraryRows({
                   {row.render ? <RenderDisclosure render={row.render} /> : null}
                 </div>
               </div>
-              <div className="flex shrink-0 items-center gap-1">
+              <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1 text-muted-foreground">
                 {row.profile && (
                   <Button size="sm" variant="outline" onClick={() => void useProfile(row.profile!)}>
                     {t('clone.select_profile')}
@@ -324,8 +344,8 @@ export function ProjectLibraryRows({
             items={visible}
             scrollRef={scrollRef}
             getKey={(row) => row.key}
-            estimateSize={72}
-            rowClassName="border-b border-border/50 last:border-b-0"
+            estimateSize={90}
+            rowClassName="pb-2"
             renderRow={renderRow}
           />
         );

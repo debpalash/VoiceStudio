@@ -39,6 +39,7 @@ function useTitleInShell(row: RefObject<HTMLElement | null>, title: string): boo
 }
 
 const WIDTHS = {
+  compact: { minimum: 190, initial: 218, maximum: 360, reserve: 420 },
   default: { minimum: 248, initial: 280, maximum: 515, reserve: 480 },
   wide: { minimum: 296, initial: 344, maximum: 616, reserve: 520 },
   spacious: { minimum: 352, initial: 416, maximum: 750, reserve: 560 },
@@ -85,7 +86,7 @@ export function SecondarySidebar({
   icon: LucideIcon;
   children: ReactNode;
   className?: string;
-  size?: 'default' | 'wide' | 'spacious';
+  size?: 'compact' | 'default' | 'wide' | 'spacious';
   variant?: 'controls' | 'navigation' | 'library';
   /** Allows guided actions to reveal controls without discarding saved-pane state. */
   view?: 'controls' | 'library';
