@@ -251,13 +251,13 @@ export function CallDetails({
         <h2 className="min-w-0 truncate font-mono text-base font-semibold">{call.to_masked}</h2>
         <OutcomeBadge outcome={state.outcome ?? call.outcome} />
       </div>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-xs">
+      <dl className="grid grid-cols-[fit-content(45%)_minmax(0,1fr)] gap-x-3 gap-y-2 rounded-xl bg-muted/35 p-3 text-xs [overflow-wrap:anywhere]">
         <dt className="text-muted-foreground">{t('calls.direction')}</dt>
         <dd>{t(call.direction === 'inbound' ? 'calls.inbound' : 'calls.outbound')}</dd>
         {voice && (
           <>
             <dt className="text-muted-foreground">{t('calls.voice_label')}</dt>
-            <dd className="truncate">{voice.name}</dd>
+            <dd className="truncate" title={voice.name}>{voice.name}</dd>
           </>
         )}
         {created && (

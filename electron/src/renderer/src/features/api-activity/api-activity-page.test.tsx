@@ -362,7 +362,7 @@ describe('API activity', () => {
     expect(screen.getByRole('button', { name: 'api_activity.resume' })).toBeDisabled();
   });
 
-  it('marks failed polls as paused and freezes cached request durations until recovery', async () => {
+  it('distinguishes failed polls from a manual pause and freezes cached request durations until recovery', async () => {
     vi.useFakeTimers();
     vi.setSystemTime((START + 2) * 1_000);
     const snapshot = { requests: [request()], dropped: 0, limit: 200 };
@@ -384,7 +384,8 @@ describe('API activity', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('api_activity.load_error');
     // A failed poll freezes the shown duration; it never jumps back to the last sample.
     expect(seconds()).toBeGreaterThanOrEqual(beforeFailure);
-    expect(screen.getByRole('status')).toHaveTextContent('api_activity.paused');
+    expect(screen.getByRole('status')).toHaveTextContent('modelSettings.unavailable');
+    expect(screen.getByRole('button', { name: 'api_activity.pause' })).toBeDisabled();
     expect(screen.getByText('/v1/audio/speech')).toBeInTheDocument();
     const elapsed = document.querySelector('summary .tabular-nums');
     const frozen = elapsed?.textContent;
@@ -393,7 +394,7 @@ describe('API activity', () => {
     });
     expect(elapsed?.textContent).toBe(frozen);
     vi.mocked(apiJson).mockResolvedValue(snapshot);
-    fireEvent.click(screen.getByRole('button', { name: 'api_activity.refresh' }));
+    fireEvent.click(screen.getByRole('button', { name: 'common.retry' }));
     await act(async () => {
       await vi.advanceTimersByTimeAsync(1);
     });
@@ -439,7 +440,7 @@ describe('API activity', () => {
     });
     backendStatus.stage = 'stopped';
     view.rerenderPage();
-    expect(screen.getByRole('status')).toHaveTextContent('api_activity.paused');
+    expect(screen.getByRole('status')).toHaveTextContent('modelMaintenance.offline');
     expect(screen.getByRole('alert')).toHaveTextContent('api_activity.load_error');
     expect(screen.getByRole('button', { name: 'api_activity.refresh' })).toBeDisabled();
     const elapsed = document.querySelector('summary .tabular-nums');
@@ -459,7 +460,7 @@ describe('API activity', () => {
     fireEvent.click(screen.getByRole('button', { name: 'api_activity.refresh' }));
     expect(await screen.findByRole('alert')).toHaveTextContent('api_activity.load_error');
     expect(screen.queryByText('sensitive exception')).toBeNull();
-    fireEvent.click(screen.getByRole('button', { name: 'api_activity.refresh' }));
+    fireEvent.click(screen.getByRole('button', { name: 'common.retry' }));
     await waitFor(() => expect(screen.queryByRole('alert')).toBeNull());
   });
 });

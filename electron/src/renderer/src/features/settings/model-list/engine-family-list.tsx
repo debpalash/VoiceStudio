@@ -1,3 +1,4 @@
+import { CaramelPreview } from '@/features/clone/caramel-sample';
 import { useContext, useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { TFunction } from 'i18next';
@@ -269,6 +270,7 @@ function engineItem(ctx: Context, engine: EngineBackend): FamilyItem {
     ),
     actions: (
       <>
+        {active && engine.id === 'caramel-2' && <CaramelPreview />}
         {engine.available && setup}
         {modelControls?.details}
         {(!single || !single.installed) && engineSelect}

@@ -8,7 +8,7 @@ export function segTimeRange(seg) {
 
 /** Cleaned dictation text is the user-facing result; raw ASR stays recoverable. */
 export function preferredTranscript(entry) {
-  return entry?.refined_text?.trim() || entry?.text || '';
+  return entry?.edited_text?.trim() || entry?.refined_text?.trim() || entry?.text || '';
 }
 
 /**
@@ -91,7 +91,7 @@ export function formatTranscriptExport(entries, { format = 'history' } = {}) {
       // and the speaker-labelled version rides along beneath it.
       const text = !speakers
         ? preferredTranscript(entry)
-        : entry.refined_text?.trim()
+        : entry.edited_text?.trim() || entry.refined_text?.trim()
           ? `${preferredTranscript(entry)}\n\n${speakers}`
           : speakers;
       return `[${stamp}] (${entry.language || ''})\n${text}\n`;

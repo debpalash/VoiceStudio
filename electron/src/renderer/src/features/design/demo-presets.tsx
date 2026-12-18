@@ -36,7 +36,7 @@ export function DemoPresets({
     <details
       open={open}
       onToggle={(event) => setOpen(event.currentTarget.open)}
-      className="group shrink-0"
+      className="group min-w-0 open:w-full"
     >
       <summary className="inline-flex cursor-pointer list-none items-center gap-1.5 rounded-md py-1 text-sm text-muted-foreground outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring/40 group-open:text-foreground [&::-webkit-details-marker]:hidden">
         <HeadphonesIcon className="size-4 text-primary/80" aria-hidden="true" />

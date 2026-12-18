@@ -1,18 +1,26 @@
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent } from 'react';
+import { createPortal } from 'react-dom';
+import { Menu } from '@base-ui/react/menu';
+import { Popover } from '@base-ui/react/popover';
+import { buttonVariants } from '@/components/ui/button';
+import { VoiceTraits } from './voice-traits';
+import { useGalleryPreviews, UseVoiceButton, GalleryPageEnd } from './gallery-grid';
+import { VoiceCover, voiceCard } from './voice-cover';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent } from 'react';
 import { keepPreviousData, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { LanguagesIcon, SearchIcon, SendIcon, StarIcon } from 'lucide-react';
+import {
+  ListFilterIcon,
+  RotateCcwIcon,
+  PlusIcon,
+  SearchIcon,
+  SendIcon,
+  StarIcon,
+  MicIcon,
+} from 'lucide-react';
 import { Input } from '@/components/ui/input';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { runRendererTask } from '@/lib/global-error-recovery';
 import { AudioPreviewButton } from '@/components/audio-preview-button';
@@ -34,22 +42,6 @@ export const communityKey = (item: CommunityItem) =>
   'community:' + (item._source_repo || item.source || 'default') + ':' + item.id;
 
 const ALL = '*';
-const COLUMN_QUERIES = ['(min-width: 48rem)', '(min-width: 80rem)'];
-function galleryColumns() {
-  if (typeof window.matchMedia !== 'function') return 1;
-  return window.matchMedia(COLUMN_QUERIES[1]!).matches
-    ? 3
-    : window.matchMedia(COLUMN_QUERIES[0]!).matches
-      ? 2
-      : 1;
-}
-function subscribeColumns(notify: () => void) {
-  if (typeof window.matchMedia !== 'function') return () => {};
-  const queries = COLUMN_QUERIES.map((query) => window.matchMedia(query));
-  queries.forEach((query) => query.addEventListener('change', notify));
-  return () => queries.forEach((query) => query.removeEventListener('change', notify));
-}
-
 /**
  * One card per voice: the same voice can arrive from two catalogue sources or
  * across overlapping pages, and listing it twice reads as two different voices.
@@ -101,9 +93,11 @@ function openAuthor(event: MouseEvent<HTMLAnchorElement>) {
   runRendererTask('Open gallery author profile', () => bridge.files.openExternal(href));
 }
 export function CommunityView({
+  toolbar,
   favorites,
   toggleFavorite,
 }: {
+  toolbar?: HTMLDivElement | null;
   favorites: string[];
   toggleFavorite(id: string): void;
 }) {
@@ -113,13 +107,8 @@ export function CommunityView({
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const scrollRef = useRef<HTMLElement>(null);
-  const [previewKey, setPreviewKey] = useState<string | null>(null);
-  const [playingKey, setPlayingKey] = useState<string | null>(null);
-  const pinnedKeys = useMemo(
-    () => [...new Set([playingKey, previewKey].filter((key): key is string => key !== null))],
-    [playingKey, previewKey],
-  );
-  const columns = useSyncExternalStore(subscribeColumns, galleryColumns, () => 1);
+  const { pinnedKeys, setPending, setPlaying } = useGalleryPreviews();
+
   const active = useRef(false);
   const mounted = useRef(false);
   useEffect(() => {
@@ -131,11 +120,16 @@ export function CommunityView({
   const [pack, setPack] = useState(ALL);
   const [language, setLanguage] = useState(ALL);
   const [search, setSearch] = useState('');
+  const query = search.trim();
+  useLayoutEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+  }, [query, pack, language]);
   const catalogue = useInfiniteQuery({
-    queryKey: ['community-gallery', pack, language],
+    queryKey: ['community-gallery', pack, language, query],
     initialPageParam: 0,
     queryFn: ({ pageParam, signal }) => {
       const params = new URLSearchParams({ offset: String(pageParam), limit: '100' });
+      if (query) params.set('q', query);
       if (pack !== ALL) params.set('pack', pack);
       if (language !== ALL) params.set('lang', language);
       return apiJson<CommunityPage>('/community/items?' + params, { signal });
@@ -244,183 +238,274 @@ export function CommunityView({
       ),
     [catalogue.data?.pages, search],
   );
-  return (
-    <section ref={scrollRef} className="min-h-0 flex-1 overflow-y-auto p-6">
-      <div className="mx-auto max-w-6xl space-y-5">
-        <div className="flex flex-wrap items-center gap-3">
-          <p className="min-w-64 flex-1 text-sm leading-6 text-muted-foreground">
-            {t('gallery.community_explainer')}
-          </p>
-          <Button variant="ghost" size="sm" onClick={() => void submit('preset')}>
-            <SendIcon />
-            {t('gallery.submit_preset')}
-          </Button>
-          <Button variant="ghost" size="sm" onClick={() => void submit('voice')}>
-            <SendIcon />
-            {t('gallery.submit_voice')}
-          </Button>
-        </div>
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="relative min-w-48 flex-1 sm:max-w-72">
-            <SearchIcon
-              aria-hidden="true"
-              className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground"
-            />
-            <Input
-              type="search"
-              className="h-9 pl-8"
-              aria-label={t('common.search')}
-              placeholder={t('common.search')}
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-          </div>
-          {packs.length > 0 && (
-            <ToggleGroup
-              aria-label={t('gallery.community_packs')}
-              value={[pack]}
-              onValueChange={(values) => setPack(values[0] || ALL)}
-              className="flex-wrap"
-            >
-              <ToggleGroupItem value={ALL}>{t('gallery.community_all_packs')}</ToggleGroupItem>
-              {packs.map((entry) => (
-                <ToggleGroupItem key={entry.id} value={entry.id} title={entry.description}>
-                  {entry.name}
-                  <span className="text-muted-foreground tabular-nums">{entry.count}</span>
-                </ToggleGroupItem>
-              ))}
-            </ToggleGroup>
-          )}
-          {languages.length > 1 && (
-            <Select
-              items={languageItems}
-              value={language}
-              onValueChange={(value) => setLanguage(String(value ?? ALL))}
-            >
-              <SelectTrigger aria-label={t('gallery.community_language')} className="min-w-44">
-                <LanguagesIcon className="size-4 text-muted-foreground" />
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                {languageItems.map(({ value, label }) => (
-                  <SelectItem key={value} value={value}>
-                    {label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          )}
-        </div>
-        {(error || catalogue.isError) && (
-          <PipelineFailure
-            fallback={error || describeError(catalogue.error)}
-            action={
-              catalogue.isError ? (
-                <Button variant="ghost" size="xs" onClick={() => void catalogue.refetch()}>
-                  {t('common.retry')}
-                </Button>
-              ) : undefined
-            }
-            onDismiss={error ? () => setError(null) : undefined}
-          />
-        )}
-        {catalogue.isPending && <p role="status">{t('common.loading')}</p>}
-        {!catalogue.isPending && !items.length && (
-          <p className="py-12 text-center text-sm text-muted-foreground">
-            {t(search.trim() ? 'gallery.no_matches' : 'gallery.community_empty')}
-          </p>
-        )}
-        <VirtualGrid
-          aria-label={t('gallery.zone_community')}
-          items={items}
-          scrollRef={scrollRef}
-          getKey={communityKey}
-          columnCount={columns}
-          pinnedKeys={pinnedKeys}
-          renderCard={(item) => (
-            <article className="flex h-full flex-col gap-3 rounded-xl border border-border/50 p-4">
-              <div className="flex items-center gap-2">
-                <h2 className="min-w-0 flex-1 truncate text-sm font-medium">{item.name}</h2>
-                {isNewItem(item) && <Badge variant="secondary">{t('gallery.community_new')}</Badge>}
-                <Button
-                  variant="ghost"
-                  size="icon-xs"
-                  aria-label={t('gallery.favorites') + ': ' + item.name}
-                  aria-pressed={favorites.includes(communityKey(item))}
-                  onClick={() => toggleFavorite(communityKey(item))}
-                >
-                  <StarIcon
-                    className={
-                      favorites.includes(communityKey(item)) ? 'fill-primary text-primary' : ''
-                    }
-                  />
-                </Button>
-              </div>
-              <p className="flex-1 text-xs leading-5 text-muted-foreground">
-                {item.instruct || item.audio?.ref_text}
-              </p>
-              <CreditLine item={item} />
-
-              <div className="flex flex-wrap items-center gap-2">
-                <AudioPreviewButton
-                  onInteract={() => setPreviewKey(communityKey(item))}
-                  onPlaying={() => setPlayingKey(communityKey(item))}
-                  src={apiPath('/community/items/' + encodeURIComponent(item.id) + '/preview')}
-                  fallbackSrc={
-                    item.type === 'preset'
-                      ? apiPath(
-                          '/community/items/' + encodeURIComponent(item.id) + '/preview?local=true',
-                        )
-                      : undefined
-                  }
-                  source={communityKey(item)}
-                />
-                {item.type === 'preset' && item.instruct && (
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    disabled={Boolean(busy)}
-                    onClick={() => void design(item)}
-                  >
-                    {t('gallery.open_designer')}
-                  </Button>
-                )}
-                <Button
-                  size="sm"
-                  variant="secondary"
-                  disabled={Boolean(busy)}
-                  onClick={() => void use(item)}
-                >
-                  {t(busy === communityKey(item) ? 'gallery.saving' : 'gallery.use_voice')}
-                </Button>
-                <VoiceDestinations
-                  disabled={Boolean(busy)}
-                  onChoose={(target) => void use(item, target)}
-                />
-              </div>
-            </article>
-          )}
+  const filterCount = Number(pack !== ALL) + Number(language !== ALL);
+  const controls = (
+    <div className="flex items-center gap-1">
+      <div className="relative min-w-0 flex-1">
+        <SearchIcon
+          aria-hidden="true"
+          className="pointer-events-none absolute top-1/2 start-2.5 size-4 -translate-y-1/2 text-muted-foreground"
         />
-        {catalogue.hasNextPage && (
-          <Button
-            variant="outline"
-            disabled={catalogue.isFetchingNextPage}
-            onClick={() => void catalogue.fetchNextPage()}
+        <Input
+          type="search"
+          className="h-9 rounded-xl ps-8 pe-14 placeholder:truncate"
+          aria-label={t('common.search')}
+          placeholder={t('common.search')}
+          value={search}
+          onChange={(event) => setSearch(event.target.value)}
+        />
+        {facets && (
+          <span
+            role="status"
+            className="pointer-events-none absolute end-3 top-1/2 -translate-y-1/2 text-xs tabular-nums text-muted-foreground"
           >
-            {t('gallery.load_more')}
-          </Button>
+            {(catalogue.hasNextPage ? facets.total : items.length).toLocaleString()}
+          </span>
         )}
       </div>
-    </section>
+      {(packs.length > 0 || languages.length > 1 || filterCount > 0) && (
+        <Popover.Root>
+          <Popover.Trigger
+            aria-label={t('gallery.filters')}
+            className={buttonVariants({ variant: 'ghost', size: 'sm' })}
+          >
+            <ListFilterIcon />
+            {t('gallery.filters')}
+            {filterCount > 0 && <Badge>{filterCount}</Badge>}
+          </Popover.Trigger>
+          <Popover.Portal>
+            <Popover.Positioner sideOffset={8} align="end" collisionPadding={12} className="z-50">
+              <Popover.Popup
+                aria-label={t('gallery.filters')}
+                className="studio-scrollbar max-h-[min(75dvh,var(--available-height))] w-[min(22rem,calc(100vw-24px))] overflow-y-auto rounded-2xl border bg-popover p-3 text-popover-foreground shadow-xl"
+              >
+                {packs.length > 0 && (
+                  <>
+                    <Popover.Title className="mb-2 px-2 text-sm font-medium">
+                      {t('gallery.community_packs')}
+                    </Popover.Title>
+                    <ToggleGroup
+                      aria-label={t('gallery.community_packs')}
+                      value={[pack]}
+                      onValueChange={(values) => setPack(values[0] || ALL)}
+                      className="w-full flex-col items-stretch"
+                    >
+                      <ToggleGroupItem className="w-full justify-start" value={ALL}>
+                        {t('gallery.community_all_packs')}
+                      </ToggleGroupItem>
+                      {packs.map((entry) => (
+                        <ToggleGroupItem
+                          className="w-full justify-between"
+                          key={entry.id}
+                          value={entry.id}
+                          title={entry.description}
+                        >
+                          <span className="truncate">{entry.name}</span>
+                          <span className="text-muted-foreground tabular-nums">{entry.count}</span>
+                        </ToggleGroupItem>
+                      ))}
+                    </ToggleGroup>
+                  </>
+                )}
+                {languages.length > 1 && (
+                  <>
+                    <h3 className="mb-2 mt-3 px-2 text-sm font-medium">
+                      {t('gallery.community_language')}
+                    </h3>
+                    <ToggleGroup
+                      aria-label={t('gallery.community_language')}
+                      className="flex-wrap"
+                      value={[language]}
+                      onValueChange={(values) => setLanguage(values[0] || ALL)}
+                    >
+                      {languageItems.map(({ value, label }) => (
+                        <ToggleGroupItem key={value} value={value}>
+                          {label}
+                        </ToggleGroupItem>
+                      ))}
+                    </ToggleGroup>
+                  </>
+                )}
+                {filterCount > 0 && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="mt-2"
+                    onClick={() => {
+                      setPack(ALL);
+                      setLanguage(ALL);
+                    }}
+                  >
+                    <RotateCcwIcon />
+                    {t('gallery.reset')}
+                  </Button>
+                )}
+              </Popover.Popup>
+            </Popover.Positioner>
+          </Popover.Portal>
+        </Popover.Root>
+      )}
+      <Menu.Root>
+        <Menu.Trigger
+          className={buttonVariants({ variant: 'secondary', size: 'icon-sm' })}
+          title={t('gallery.submit_preset') + ' / ' + t('gallery.submit_voice')}
+          aria-label={t('gallery.submit_preset') + ' / ' + t('gallery.submit_voice')}
+        >
+          <PlusIcon />
+        </Menu.Trigger>
+        <Menu.Portal>
+          <Menu.Positioner sideOffset={8} align="end" className="z-50">
+            <Menu.Popup className="rounded-xl border bg-popover p-1 text-popover-foreground shadow-lg outline-none">
+              {(['preset', 'voice'] as const).map((type) => (
+                <Menu.Item
+                  key={type}
+                  onClick={() => void submit(type)}
+                  className="flex items-center gap-2 rounded-md px-3 py-2 text-sm outline-none data-highlighted:bg-accent"
+                >
+                  {type === 'preset' ? (
+                    <SendIcon className="size-4" />
+                  ) : (
+                    <MicIcon className="size-4" />
+                  )}
+                  {t(type === 'preset' ? 'gallery.submit_preset' : 'gallery.submit_voice')}
+                </Menu.Item>
+              ))}
+            </Menu.Popup>
+          </Menu.Positioner>
+        </Menu.Portal>
+      </Menu.Root>
+    </div>
+  );
+  return (
+    <>
+      {toolbar ? createPortal(controls, toolbar) : controls}
+      <section ref={scrollRef} className="studio-scrollbar min-h-0 min-w-0 flex-1 overflow-y-auto">
+        <div className="mx-auto max-w-7xl space-y-3 px-5 pt-1 pb-6">
+          {(error || catalogue.isError) && (
+            <PipelineFailure
+              fallback={error || describeError(catalogue.error)}
+              action={
+                catalogue.isError ? (
+                  <Button
+                    variant="ghost"
+                    size="xs"
+                    onClick={() =>
+                      void (catalogue.isFetchNextPageError
+                        ? catalogue.fetchNextPage()
+                        : catalogue.refetch())
+                    }
+                  >
+                    {t('common.retry')}
+                  </Button>
+                ) : undefined
+              }
+              onDismiss={error ? () => setError(null) : undefined}
+            />
+          )}
+          {catalogue.isPending && <p role="status">{t('common.loading')}</p>}
+          {!catalogue.isFetching && !catalogue.isError && !items.length && (
+            <p className="rounded-2xl border border-dashed bg-card/30 px-4 py-12 text-center text-sm text-muted-foreground">
+              {t(search.trim() ? 'gallery.no_matches' : 'gallery.community_empty')}
+            </p>
+          )}
+          <VirtualGrid
+            aria-label={t('gallery.zone_community')}
+            items={items}
+            scrollRef={scrollRef}
+            getKey={communityKey}
+            minCardWidth={248}
+            gap={16}
+            threshold={12}
+            pinnedKeys={pinnedKeys}
+            renderCard={(item) => (
+              <article className={voiceCard + ' h-full'}>
+                <VoiceCover id={communityKey(item)}>
+                  <AudioPreviewButton
+                    onInteract={() => setPending(communityKey(item))}
+                    onPlaying={() => setPlaying(communityKey(item))}
+                    src={apiPath('/community/items/' + encodeURIComponent(item.id) + '/preview')}
+                    fallbackSrc={
+                      item.type === 'preset'
+                        ? apiPath(
+                            '/community/items/' +
+                              encodeURIComponent(item.id) +
+                              '/preview?local=true',
+                          )
+                        : undefined
+                    }
+                    source={communityKey(item)}
+                  />
+                  <Button
+                    variant="ghost"
+                    size="icon-xs"
+                    aria-label={t('gallery.favorites') + ': ' + item.name}
+                    aria-pressed={favorites.includes(communityKey(item))}
+                    onClick={() => toggleFavorite(communityKey(item))}
+                  >
+                    <StarIcon
+                      className={
+                        favorites.includes(communityKey(item)) ? 'fill-primary text-primary' : ''
+                      }
+                    />
+                  </Button>
+                </VoiceCover>
+                <div className="flex flex-1 flex-col gap-2 px-4 pb-3 pt-2">
+                  <div className="flex items-center gap-2">
+                    <h2
+                      className="min-w-0 flex-1 text-base font-semibold tracking-tight wrap-anywhere"
+                      title={item.name}
+                    >
+                      {item.name}
+                    </h2>
+                    {isNewItem(item) && (
+                      <Badge variant="secondary">{t('gallery.community_new')}</Badge>
+                    )}
+                  </div>
+                  <VoiceTraits item={item} />
+                  {item.audio?.ref_text && (
+                    <p
+                      className="line-clamp-2 text-xs leading-5 wrap-anywhere text-muted-foreground"
+                      title={item.audio.ref_text}
+                    >
+                      {item.audio.ref_text}
+                    </p>
+                  )}
+
+                  <div className="mt-auto flex items-center justify-between gap-2 pt-1">
+                    <UseVoiceButton
+                      saving={busy === communityKey(item)}
+                      disabled={Boolean(busy)}
+                      onClick={() => void use(item)}
+                    />
+                    <CreditLine item={item} />
+                    <VoiceDestinations
+                      onDesign={
+                        item.type === 'preset' && item.instruct
+                          ? () => void design(item)
+                          : undefined
+                      }
+                      disabled={Boolean(busy)}
+                      onChoose={(target) => void use(item, target)}
+                    />
+                  </div>
+                </div>
+              </article>
+            )}
+          />
+          <GalleryPageEnd scrollRef={scrollRef} query={catalogue} />
+        </div>
+      </section>
+    </>
   );
 }
 
 function CreditLine({ item }: { item: CommunityItem }) {
   const { t } = useTranslation();
   const profile = authorProfileUrl(item.author);
-  const rest = [item.license, item.language].filter(Boolean).join(' · ');
+  const rest = item.license;
+  if (!item.author && !rest) return null;
   return (
-    <p className="text-xs text-muted-foreground">
+    <p className="min-w-0 flex-1 text-center text-xs text-muted-foreground wrap-anywhere">
       {profile ? (
         <a
           href={profile}

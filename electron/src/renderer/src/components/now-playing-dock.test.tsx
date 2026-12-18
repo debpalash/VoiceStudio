@@ -48,6 +48,8 @@ it('plays a row clip in the bottom player and closes it', async () => {
 });
 
 it.each([
+  ['music', 'nav.music'],
+  ['effects', 'sfx.title'],
   ['design', 'nav.design'],
   ['clone', 'nav.clone'],
   ['convert', 'player.kind_convert'],
@@ -108,4 +110,10 @@ it('restarts the same clip when played again', () => {
   const first = nowPlayingStore.state!.nonce;
   fireEvent.click(screen.getByRole('button', { name: 'player.play' }));
   expect(nowPlayingStore.state!.nonce).toBe(first + 1);
+});
+
+it('does not repeat the fallback title as a subtitle', () => {
+  render(<NowPlayingDock />);
+  act(() => playInDock({ src: '/audio/a.wav', source: 'a', title: 'player.generated_audio', kind: 'audio' }));
+  expect(screen.getAllByText('player.generated_audio')).toHaveLength(1);
 });

@@ -301,8 +301,10 @@ export function StorageSettings() {
         </div>
       </SettingsSection>
       <HistoryRetention />
-      <ResetSettings />
-      <UninstallSettings />
+      <div className="flex flex-col gap-5 border-t border-destructive/30 pt-5">
+        <ResetSettings />
+        <UninstallSettings />
+      </div>
     </>
   );
 }

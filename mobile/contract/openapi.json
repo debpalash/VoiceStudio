@@ -919,6 +919,11 @@
    },
    "Body_create_profile_profiles_post": {
     "properties": {
+     "description": {
+      "default": "",
+      "title": "Description",
+      "type": "string"
+     },
      "design_recipe": {
       "anyOf": [
        {
@@ -1248,6 +1253,11 @@
       "contentMediaType": "application/octet-stream",
       "title": "File",
       "type": "string"
+     },
+     "subtitles_in_target": {
+      "default": false,
+      "title": "Subtitles In Target",
+      "type": "boolean"
      }
     },
     "required": [
@@ -1381,6 +1391,24 @@
    },
    "Body_generate_speech_generate_post": {
     "properties": {
+     "caramel_best_of": {
+      "default": 4,
+      "maximum": 4.0,
+      "minimum": 1.0,
+      "title": "Caramel Best Of",
+      "type": "integer"
+     },
+     "caramel_schedule": {
+      "default": "cosine125_180",
+      "enum": [
+       "cosine125_180",
+       "cosine130_185",
+       "linear120_185",
+       "flat125"
+      ],
+      "title": "Caramel Schedule",
+      "type": "string"
+     },
      "class_temperature": {
       "anyOf": [
        {
@@ -1725,6 +1753,20 @@
     "title": "Body_inspect_persona_personas_inspect_post",
     "type": "object"
    },
+   "Body_inspect_upload_tools_inspect_post": {
+    "properties": {
+     "media": {
+      "contentMediaType": "application/octet-stream",
+      "title": "Media",
+      "type": "string"
+     }
+    },
+    "required": [
+     "media"
+    ],
+    "title": "Body_inspect_upload_tools_inspect_post",
+    "type": "object"
+   },
    "Body_lock_profile_profiles__profile_id__lock_post": {
     "properties": {
      "history_id": {
@@ -1784,6 +1826,20 @@
     "title": "Body_preview_upload_preview_upload_post",
     "type": "object"
    },
+   "Body_process_audio_tools_audio__action__post": {
+    "properties": {
+     "audio": {
+      "contentMediaType": "application/octet-stream",
+      "title": "Audio",
+      "type": "string"
+     }
+    },
+    "required": [
+     "audio"
+    ],
+    "title": "Body_process_audio_tools_audio__action__post",
+    "type": "object"
+   },
    "Body_record_consent_profiles__profile_id__consent_post": {
     "properties": {
      "consent_audio": {
@@ -1805,6 +1861,17 @@
    },
    "Body_replace_profile_audio_profiles__profile_id__audio_put": {
     "properties": {
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
      "instruct": {
       "anyOf": [
        {
@@ -3478,6 +3545,53 @@
     "title": "InlineTagCapabilities",
     "type": "object"
    },
+   "InlineTagDialect": {
+    "description": "What an engine does with tags typed into the text (#4693).\n\nSpan tags and pauses apply to /generate and MCP generate_speech.\nThe OpenAI speech route does not plan these spans. Unknown tags differ\nfrom recognized tags whose controls the selected engine refuses.",
+    "properties": {
+     "markup": {
+      "description": "VoiceStudio span tags this engine accepts, e.g. \"slow\" for [slow]\u2026[/slow].",
+      "items": {
+       "type": "string"
+      },
+      "title": "Markup",
+      "type": "array"
+     },
+     "pause": {
+      "default": true,
+      "description": "[pause], [pause 500ms], [pause 1.5s]: silence planned by VoiceStudio.",
+      "title": "Pause",
+      "type": "boolean"
+     },
+     "reactions": {
+      "description": "Reaction tags the engine's own tokenizer renders where typed, e.g. \"[laughter]\".",
+      "items": {
+       "type": "string"
+      },
+      "title": "Reactions",
+      "type": "array"
+     },
+     "semantics": {
+      "additionalProperties": {
+       "type": "string"
+      },
+      "title": "Semantics",
+      "type": "object"
+     },
+     "unknown": {
+      "const": "spoken",
+      "default": "spoken",
+      "title": "Unknown",
+      "type": "string"
+     }
+    },
+    "required": [
+     "markup",
+     "reactions",
+     "semantics"
+    ],
+    "title": "InlineTagDialect",
+    "type": "object"
+   },
    "InstallModelRequest": {
     "properties": {
      "repo_id": {
@@ -4186,6 +4300,17 @@
    },
    "ProfileUpdate": {
     "properties": {
+     "description": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Description"
+     },
      "instruct": {
       "anyOf": [
        {
@@ -4977,6 +5102,52 @@
     "title": "SfxRequest",
     "type": "object"
    },
+   "Song": {
+    "properties": {
+     "duration": {
+      "default": 30,
+      "maximum": 600.0,
+      "minimum": 1.0,
+      "title": "Duration",
+      "type": "integer"
+     },
+     "lyrics": {
+      "default": "",
+      "maxLength": 4096,
+      "title": "Lyrics",
+      "type": "string"
+     },
+     "prompt": {
+      "maxLength": 4096,
+      "minLength": 1,
+      "title": "Prompt",
+      "type": "string"
+     },
+     "score": {
+      "default": false,
+      "title": "Score",
+      "type": "boolean"
+     },
+     "seed": {
+      "anyOf": [
+       {
+        "maximum": 4294967295.0,
+        "minimum": 0.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Seed"
+     }
+    },
+    "required": [
+     "prompt"
+    ],
+    "title": "Song",
+    "type": "object"
+   },
    "SoundGenerationRequest": {
     "additionalProperties": true,
     "description": "``prompt_influence``, ``loop`` and ``model_id`` have no equivalent in\nthe app's sound-effect engine and are accepted without effect.",
@@ -5132,6 +5303,13 @@
      },
      "stream_output": {
       "$ref": "#/components/schemas/StreamOutputCapability"
+     },
+     "tts_engines": {
+      "additionalProperties": {
+       "$ref": "#/components/schemas/TTSEngineCapability"
+      },
+      "title": "Tts Engines",
+      "type": "object"
      }
     },
     "required": [
@@ -5791,6 +5969,109 @@
      "idle_timeout_seconds"
     ],
     "title": "SystemInfoResponse",
+    "type": "object"
+   },
+   "TTSEngineCapability": {
+    "description": "Static description of one text-to-speech engine (#4693, #4696).\n\nDeclared metadata only: it never probes, installs or loads the engine.\n``GET /engines/tts`` reports whether it is installed and usable on this\ncomputer.",
+    "properties": {
+     "display_name": {
+      "title": "Display Name",
+      "type": "string"
+     },
+     "docs_url": {
+      "anyOf": [
+       {
+        "type": "string"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Docs Url"
+     },
+     "emotion": {
+      "enum": [
+       "graded",
+       "direction",
+       "preset",
+       "none"
+      ],
+      "title": "Emotion",
+      "type": "string"
+     },
+     "inline_tags": {
+      "$ref": "#/components/schemas/InlineTagDialect"
+     },
+     "isolation": {
+      "enum": [
+       "in-process",
+       "subprocess"
+      ],
+      "title": "Isolation",
+      "type": "string"
+     },
+     "languages": {
+      "anyOf": [
+       {
+        "items": {
+         "type": "string"
+        },
+        "type": "array"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "ISO codes; [\"multi\"] for a many-language model; null when it depends on the model loaded.",
+      "title": "Languages"
+     },
+     "min_vram_gb": {
+      "anyOf": [
+       {
+        "type": "number"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "description": "Comfortable dedicated VRAM; a guide, never enforced (null: no meaningful floor).",
+      "title": "Min Vram Gb"
+     },
+     "modes": {
+      "items": {
+       "enum": [
+        "clone",
+        "design",
+        "instruct",
+        "emotion",
+        "preset_voices",
+        "voice_conversion"
+       ],
+       "type": "string"
+      },
+      "title": "Modes",
+      "type": "array"
+     },
+     "platforms": {
+      "description": "Compute families the engine can use: cuda, rocm, mps, vulkan, cpu\u2026",
+      "items": {
+       "type": "string"
+      },
+      "title": "Platforms",
+      "type": "array"
+     }
+    },
+    "required": [
+     "display_name",
+     "languages",
+     "modes",
+     "emotion",
+     "inline_tags",
+     "platforms",
+     "min_vram_gb",
+     "isolation"
+    ],
+    "title": "TTSEngineCapability",
     "type": "object"
    },
    "TextToDialogueRequest": {
@@ -7437,6 +7718,41 @@
     "title": "_VideoExportBody",
     "type": "object"
    },
+   "_WordReplacement": {
+    "properties": {
+     "from": {
+      "maxLength": 200,
+      "minLength": 1,
+      "title": "From",
+      "type": "string"
+     },
+     "to": {
+      "default": "",
+      "maxLength": 200,
+      "title": "To",
+      "type": "string"
+     }
+    },
+    "required": [
+     "from"
+    ],
+    "title": "_WordReplacement",
+    "type": "object"
+   },
+   "_WordReplacementsBody": {
+    "properties": {
+     "entries": {
+      "items": {
+       "$ref": "#/components/schemas/_WordReplacement"
+      },
+      "maxItems": 500,
+      "title": "Entries",
+      "type": "array"
+     }
+    },
+    "title": "_WordReplacementsBody",
+    "type": "object"
+   },
    "api__routers__sonitranslate__DubRequest": {
     "properties": {
      "max_speakers": {
@@ -7687,7 +8003,7 @@
  "paths": {
   "/.well-known/voicestudio-speech": {
    "get": {
-    "description": "Advertise batch, streaming, and agent-facing speech transports.",
+    "description": "Advertise batch, streaming, and agent-facing speech transports.\n\nA plain ``def`` so FastAPI runs it in its threadpool: the first call\nimports every TTS engine module for the ``tts_engines`` matrix.",
     "operationId": "get_speech_capabilities__well_known_voicestudio_speech_get",
     "responses": {
      "200": {
@@ -8461,6 +8777,59 @@
     "tags": [
      "mcp"
     ]
+   }
+  },
+  "/api/music/generate": {
+   "post": {
+    "description": "Generate stereo music locally with ACE Music https://acemusic.ai.",
+    "operationId": "generate_api_music_generate_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Song"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Generate"
+   }
+  },
+  "/api/music/status": {
+   "get": {
+    "operationId": "status_api_music_status_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Status"
    }
   },
   "/api/settings/analytics": {
@@ -10370,6 +10739,64 @@
      }
     },
     "summary": "Set Video Export",
+    "tags": [
+     "settings"
+    ]
+   }
+  },
+  "/api/settings/word-replacements": {
+   "get": {
+    "description": "The saved find-and-replace list applied to transcripts.",
+    "operationId": "get_word_replacements_api_settings_word_replacements_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Word Replacements",
+    "tags": [
+     "settings"
+    ]
+   },
+   "put": {
+    "description": "Replace the whole list. Entries are trimmed; a repeated phrase keeps\nthe last replacement.",
+    "operationId": "set_word_replacements_api_settings_word_replacements_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/_WordReplacementsBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Set Word Replacements",
     "tags": [
      "settings"
     ]
@@ -12643,9 +13070,26 @@
     "summary": "Describe Voice"
    }
   },
+  "/dictation/import": {
+   "post": {
+    "description": "Store a compatible local model without accepting arbitrary host paths.",
+    "operationId": "import_dictation_model_dictation_import_post",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Import Dictation Model"
+   }
+  },
   "/dictation/models": {
    "get": {
-    "description": "The seven sherpa-onnx dictation models + install state.\n\nEach entry: id, repo_id, label, tag (\"offline\"|\"streaming\"), recommended,\nsize_gb, languages, kind, and install state (installed/installing). The\n``installed`` flag is computed from the same HF cache the model store reads,\nso it matches the model-store row state.",
+    "description": "Available dictation models + install state.\n\nEach entry: id, repo_id, label, tag (\"offline\"|\"streaming\"), recommended,\nsize_gb, languages, kind, and install state (installed/installing). The\n``installed`` flag is computed from the same HF cache the model store reads,\nso it matches the model-store row state.",
     "operationId": "list_dictation_models_dictation_models_get",
     "responses": {
      "200": {
@@ -19570,7 +20014,7 @@
     "summary": "Clear History"
    },
    "get": {
-    "description": "The newest 50 generations plus every starred take, newest first, kept to\nrows whose audio still exists on disk.\n\nStarred takes ride along past the 50-row window so a keeper can never age\noff the rail. Rows whose WAV was deleted out-of-band (cleared outputs dir,\nmanual cleanup) used to come back anyway and render dead players that 404\non every fetch; prune them here so the UI never sees them again.",
+    "description": "The newest 50 generations plus every starred take, newest first, kept to\nrows whose audio still exists on disk.\n\nMusic Gallery requests every retained song independently of the recent window.\nStarred takes ride along past the 50-row window so a keeper can never age\noff the rail. Rows whose WAV was deleted out-of-band (cleared outputs dir,\nmanual cleanup) used to come back anyway and render dead players that 404\non every fetch; prune them here so the UI never sees them again.",
     "operationId": "list_history_history_get",
     "parameters": [
      {
@@ -19589,6 +20033,16 @@
         }
        ],
        "title": "Text Limit"
+      }
+     },
+     {
+      "in": "query",
+      "name": "music_only",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Music Only",
+       "type": "boolean"
       }
      }
     ],
@@ -21683,7 +22137,7 @@
     "summary": "Get Profile Audio"
    },
    "put": {
-    "description": "Replace a saved clone's reference clip in place (#2282).\n\nThe profile keeps its id, portrait and history. Optional ``name``,\n``instruct``, ``language`` and ``personality`` are saved in the same\nUPDATE, so an editor save commits every change or none. The clip is\nwritten under a NEW versioned filename (``{id}-{token}{ext}``) rather\nthan overwritten: engine prompt caches, prepared-reference caches and\nchapter render caches are keyed by the reference path, so a new name\ninvalidates all of them at once. Because the new clip may be a different\nspeaker, a locked take and own-voice consent no longer describe this voice\nand are cleared. The previous files are removed only after the database\ncommits; any failure before that removes the new file instead.",
+    "description": "Replace a saved clone's reference clip in place (#2282).\n\nThe profile keeps its id, portrait and history. Optional ``name``,\n``instruct``, ``language``, ``personality`` and ``description`` are saved in the same\nUPDATE, so an editor save commits every change or none. The clip is\nwritten under a NEW versioned filename (``{id}-{token}{ext}``) rather\nthan overwritten: engine prompt caches, prepared-reference caches and\nchapter render caches are keyed by the reference path, so a new name\ninvalidates all of them at once. Because the new clip may be a different\nspeaker, a locked take and own-voice consent no longer describe this voice\nand are cleared. The previous files are removed only after the database\ncommits; any failure before that removes the new file instead.",
     "operationId": "replace_profile_audio_profiles__profile_id__audio_put",
     "parameters": [
      {
@@ -23709,6 +24163,56 @@
     "summary": "Stream Task"
    }
   },
+  "/tools/audio/{action}": {
+   "post": {
+    "description": "Process an uploaded recording locally. Source and results are temporary.",
+    "operationId": "process_audio_tools_audio__action__post",
+    "parameters": [
+     {
+      "in": "path",
+      "name": "action",
+      "required": true,
+      "schema": {
+       "enum": [
+        "cleanup",
+        "separate",
+        "wav",
+        "mp3",
+        "flac"
+       ],
+       "title": "Action",
+       "type": "string"
+      }
+     }
+    ],
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_process_audio_tools_audio__action__post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Process Audio"
+   }
+  },
   "/tools/direction": {
    "post": {
     "operationId": "parse_direction_tools_direction_post",
@@ -23796,6 +24300,47 @@
      }
     },
     "summary": "Plan Incremental"
+   }
+  },
+  "/tools/inspect": {
+   "post": {
+    "description": "Inspect only the uploaded bytes. Never interpret a client filename as a path.",
+    "operationId": "inspect_upload_tools_inspect_post",
+    "requestBody": {
+     "content": {
+      "multipart/form-data": {
+       "schema": {
+        "$ref": "#/components/schemas/Body_inspect_upload_tools_inspect_post"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "additionalProperties": true,
+         "title": "Response Inspect Upload Tools Inspect Post",
+         "type": "object"
+        }
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Inspect Upload"
    }
   },
   "/tools/normalize-speech": {
@@ -24001,7 +24546,7 @@
   },
   "/v1/audio/capabilities": {
    "get": {
-    "description": "Advertise batch, streaming, and agent-facing speech transports.",
+    "description": "Advertise batch, streaming, and agent-facing speech transports.\n\nA plain ``def`` so FastAPI runs it in its threadpool: the first call\nimports every TTS engine module for the ``tts_engines`` matrix.",
     "operationId": "get_speech_capabilities_v1_audio_capabilities_get",
     "responses": {
      "200": {

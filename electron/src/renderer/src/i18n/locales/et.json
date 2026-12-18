@@ -1,5 +1,13 @@
 {
   "cloneEmotion": {
+    "cosine": "Koosinus",
+    "linear": "Lineaarne",
+    "constant": "Püsiv",
+    "normal": "Tavaline",
+    "thinking": "Mõtlik",
+    "excited": "Elevil",
+    "serious": "Tõsine",
+    "shout": "Hüüdes",
     "title": "Emotsioon",
     "off": "Väljas",
     "text": "Kirjeldus",
@@ -351,6 +359,7 @@
     "not_found_body": "See aadress ei sobi ühelegi leheküljele VoiceStudio."
   },
   "nav": {
+    "music": "Muusika",
     "api_activity": "API tegevus",
     "home": "Avaleht",
     "voice": "Hääl",
@@ -521,6 +530,7 @@
     "optional": "(Vabatahtlik)",
     "save_as_profile": "Salvesta häälprofiilina",
     "profile_name": "Profiili nimi",
+    "profile_description": "Kirjeldus",
     "profile_name_required": "Andke häälele nimi.",
     "save": "Salvesta",
     "cancel": "Loobu",
@@ -910,6 +920,7 @@
     "dictation_enabled": "Dikteerimise lubamine"
   },
   "modelMaintenance": {
+    "freeSpace": "Vabasta installimiseks veel {{size}}.",
     "installForDevice": "Paigaldamine {{device}}",
     "installRuntime": "Käivitatava installimine",
     "downloadWeights": "Laadi alla kaalud",
@@ -1795,7 +1806,6 @@
     "all_voices": "Kõik hääled ({{count}})",
     "saving": "Salvestamine…",
     "trim": "Kärpimine",
-    "subtitle": "Sajad valmis disainitud hääled - vali üks ja minna.",
     "zone_archetypes": "Arhetüübid",
     "zone_imports": "Minu imporditud",
     "import_persona": "Importige persona.ovsvoice pakett",
@@ -1807,13 +1817,13 @@
     "favorite": "Lemmik",
     "reset": "Lähtesta",
     "preview": "Eelvaade",
+    "use": "Kasuta",
     "use_voice": "Kasuta häält",
     "more_actions": "Veel toiminguid",
     "use_in_stories": "Kasutamine lugudes",
     "set_audiobook_default": "Määra audioraamatu vaikeväärtuseks",
     "open_designer": "Ava disainis",
     "no_matches": "Neile filtritele ei vasta ükski hääl.",
-    "load_more": "Laadi rohkem",
     "use_failed": "Ei suutnud luua seda häält: {{message}}",
     "import_explainer": "Kleepige URL faili, millele teil on õigused (või laadige fail üles), lõigake vajalik osa ära ja salvestage see häälena. Te vastutate kõikide importitavate failide litsentsimise eest.",
     "import_placeholder": "Kleepige video/heli URLvõi sisestage otsinguks…",
@@ -1917,7 +1927,13 @@
     "compact_save_failed": "Seda seadistust ei õnnestunud salvestada. Palun proovige uuesti.",
     "cleanup_title": "Teksti puhastamine",
     "spoken_punctuation": "Suuline kirjavahemärk",
-    "spoken_punctuation_desc": "Kirjavahemärgi või reavahetuse sisestamiseks ütle „comma“, „period“, „question mark“ või „new line“. Toetatud on ainult inglise keel."
+    "spoken_punctuation_desc": "Kirjavahemärgi või reavahetuse sisestamiseks ütle „comma“, „period“, „question mark“ või „new line“. Toetatud on ainult inglise keel.",
+    "replacements_title": "Sõnaasendused",
+    "replacements_desc": "Paranda dikteerimise, transkriptsiooni ja häälenäidiste vigu ka võrguühenduseta. Asendus lisatakse täpselt kirjapandud kujul.",
+    "replacements_from": "Tuvastatud tekst",
+    "replacements_to": "Asenda tekstiga",
+    "replacements_add": "Lisa asendus",
+    "replacements_remove": "Eemalda asendus"
   },
   "tools": {
     "title": "Tööriistad",
@@ -1925,7 +1941,7 @@
     "directorial_ai": "Juhatuse liige AI",
     "directorial_desc": "Kirjeldage, kuidas rida peaks kõlama ja vaadake, kuidas VoiceStudio seda loeb: stiili sildid, hääljuhised, tõlkevihje ja tempo.",
     "direction": "Suund",
-    "parse": "Parseeri",
+    "parse": "Tõlgenda juhist",
     "method": "meetod:",
     "tts_instruct": "Kõne õpetamine:",
     "translate_hint": "Tõlke vihje:",
@@ -1943,12 +1959,24 @@
     "result": "tulemus:",
     "probe_file": "Proovifail",
     "probe_desc": "Kasutage ffprobe lugeda koodekeid, vooge, bit sügavus ja kestus ilma faili muutmata.",
-    "absolute_path": "Absoluutne failitee",
-    "probe": "Proov",
-    "probe_placeholder": "/path/to/example-video.mp4",
+    "probe": "Kontrolli",
     "probe_failed": "Meedia kontrollimine ebaõnnestus: {{message}}",
     "placeholder_direction": "Näiteks Whisper ütle talle, et see on saladus, siis lase põnevusel kasvada.",
-    "placeholder_rate_fit": "Kleepige tõlgitud rida, et kontrollida selle ajavahemiku vastu."
+    "placeholder_rate_fit": "Kleepige tõlgitud rida, et kontrollida selle ajavahemiku vastu.",
+    "changer": "Häälemuutja",
+    "cleanup": "Heli puhastamine",
+    "cleanup_desc": "Vähenda müra ja ühtlusta kõne tugevust.",
+    "converter": "Helimuundur",
+    "separate": "Laulu eraldaja",
+    "separate_desc": "Salvesta laul ja muusika kahte WAV-faili.",
+    "split": "Eralda",
+    "compare_desc": "Kuula sama teksti kahe häälega.",
+    "changer_desc": "Muuda salvestise häält.",
+    "effects_desc": "Loo kirjelduse järgi heliefekte.",
+    "converter_desc": "Teisenda vormingusse WAV, MP3 või FLAC.",
+    "separate_setup": "Demucsi allalaadimiseks käivita dubleerimine korra valikuga „{{option}}“.",
+    "codec": "Koodek",
+    "sample_rate": "Diskreetimissagedus"
   },
   "projects": {
     "title": "Projektid",
@@ -2507,15 +2535,13 @@
     "fit_selection": "Sobitamise valik (lõp)",
     "fit_sel_btn": "Sobivuse valik",
     "length_label": "Pikkus",
-    "too_long": ">{{max}}s",
     "loop_preview": "Silmuse eelvaade",
-    "pause": "Pane pausile",
-    "cancel": "Loobu",
     "use_trimmed": "Kasutage trimmitud",
     "audio_load_failed": "Heli laadimine nurjus",
     "unit_seconds": "s"
   },
   "voice_profile": {
+    "copy_id": "Kopeeri hääle ID",
     "persona_export": "Ekspordi isik",
     "persona_exporting": "Ehitades isiksuse…",
     "persona_exported": "Persona eksportitud",
@@ -2750,6 +2776,7 @@
     "free_space": "{{free}} GiB sellel kettal vaba; käitusaja jaoks on vaja vähemalt {{needed}} GiB"
   },
   "asr_missing": {
+    "add_file": "Lisa mudelifail…",
     "message": "Kõne tekstiks teisendamise mudel pole installitud – see funktsioon vajab heli transkriptsiooniks kõne tekstiks muutmise mudelit.",
     "download": "Laadi {{label}} alla",
     "install_failed": "Allalaadimist ei saa alustada: {{message}}",
@@ -4625,7 +4652,6 @@
     "recovery_pending": "Jätkake või tühistage esmalt katkestatud toiming.",
     "segments_required": "Esmalt transkribeerige video.",
     "text_required": "Enter mõne teksti esmalt.",
-    "path_required": "Enter Faili täielik tee on esimene.",
     "slot_required": "Enter slot pikem kui 0 sekundit.",
     "voices_required": "Vali mõlemad hääled esmalt.",
     "generating": "Oodake, kuni praegune võte lõpeb.",
@@ -4698,6 +4724,12 @@
     "max_resolution": "Maksimaalne resolutsioon",
     "max_resolution_note": "Suuremaid videoid vähendatakse eksportimisel. Väiksemaid videoid ei suurendata kunagi.",
     "res_original": "Algne"
+  },
+  "music": {
+    "make": "Loo muusikat",
+    "prompt": "Kirjelda muusikat",
+    "lyrics": "Laulusõnad (valikuline)",
+    "score": "Kavanda muusika partituuri abil"
   },
   "sfx": {
     "title": "Heliefektid",

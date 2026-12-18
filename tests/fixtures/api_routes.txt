@@ -37,6 +37,7 @@ GET /api/cloud-sync/local/keys
 GET /api/cloud-sync/status
 GET /api/integrations/twilio/state
 GET /api/mcp/bindings
+GET /api/music/status
 GET /api/settings/analytics
 GET /api/settings/asr-openai-compat
 GET /api/settings/changelog
@@ -63,6 +64,7 @@ GET /api/settings/performance-profile
 GET /api/settings/storage
 GET /api/settings/storage/models-dir
 GET /api/settings/video-export
+GET /api/settings/word-replacements
 GET /api/sfx/status
 GET /archetypes
 GET /archetypes/categories
@@ -234,6 +236,7 @@ POST /api/cloud-sync/start
 POST /api/cloud-sync/stop
 POST /api/cloud-sync/use-choices-of/{device_id}
 POST /api/integrations/twilio/test
+POST /api/music/generate
 POST /api/settings/analytics/event
 POST /api/settings/asr-openai-compat/test
 POST /api/settings/diagnostics/event
@@ -266,6 +269,7 @@ POST /community/items/{item_id}/use
 POST /convert
 POST /demo/dubbing/download
 POST /design/describe
+POST /dictation/import
 POST /dictation/prefs
 POST /dub/abort/{job_id}
 POST /dub/agent-fit
@@ -382,8 +386,10 @@ POST /system/shutdown-intent
 POST /system/tailscale/disable
 POST /system/tailscale/enable
 POST /tasks/cancel/{task_id}
+POST /tools/audio/{action}
 POST /tools/direction
 POST /tools/incremental
+POST /tools/inspect
 POST /tools/normalize-speech
 POST /tools/probe
 POST /tools/rate-fit
@@ -417,6 +423,7 @@ PUT /api/settings/perf/torch-compile-disabled
 PUT /api/settings/performance-profile
 PUT /api/settings/storage/models-dir
 PUT /api/settings/video-export
+PUT /api/settings/word-replacements
 PUT /archetypes/previews
 PUT /calls/settings
 PUT /dub/clip-takes/{job_id}/{lang}/{cue}

@@ -28,8 +28,7 @@ try {
     );
     assert.equal(targets.length, 8);
     assert.ok(targets.every(({ width, height }) => height >= 44 && Math.abs(width - targets[0].width) <= 1));
-    assert.deepEqual(layout.headings.slice(0, 3), ['Pick an amount', 'Sponsors', 'VoiceStudio Pro']);
-    assert.equal(layout.headings.length, 4);
+    assert.deepEqual(layout.headings, ['Ways to get in touch', 'Pick an amount', 'Sponsors', 'VoiceStudio Pro']);
     assert.ok(layout.stacked && layout.fullWidth && layout.fits, JSON.stringify(layout));
   }
   assert.equal(

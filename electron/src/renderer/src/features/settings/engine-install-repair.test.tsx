@@ -1,3 +1,4 @@
+import { installingEngines } from '@/lib/install-activity';
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { expect, it, vi } from 'vitest';
@@ -36,7 +37,7 @@ it('refreshes engine inventory when a staged repair succeeds', async () => {
       <EngineInstall id="test" />
     </QueryClientProvider>,
   );
-  await screen.findByRole('button', { name: 'modelMaintenance.installing' });
+  await screen.findByRole('button', { name: 'backend.installing' });
   await waitFor(() => expect(invalidate).toHaveBeenCalled());
   invalidate.mockClear();
   client.setQueryData(['engine-install', 'test'], {
@@ -45,4 +46,23 @@ it('refreshes engine inventory when a staged repair succeeds', async () => {
     job: { state: 'succeeded', steps: [] },
   });
   await waitFor(() => expect(invalidate).toHaveBeenCalled());
+});
+
+it('registers model download progress with notifications', async () => {
+  mock.api.mockResolvedValue({
+    installed: false,
+    job: {
+      state: 'running',
+      steps: [],
+      weights_progress: { filename: 'download', downloaded: 2000000000, total: 8000000000 },
+    },
+  });
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <EngineInstall id="test" name="ACE Music" />
+    </QueryClientProvider>,
+  );
+  await waitFor(() => expect(installingEngines.state.test).toBe('ACE Music'));
+  expect(screen.queryByRole('progressbar')).toBeNull();
+  installingEngines.setState(() => ({}));
 });

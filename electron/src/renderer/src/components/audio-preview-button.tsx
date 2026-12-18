@@ -19,7 +19,7 @@ interface PreviewProps {
   disabled?: boolean;
   disabledLabel?: string;
 }
-type Status = 'idle' | 'loading' | 'playing' | 'paused' | 'error';
+type Status = 'idle' | 'loading' | 'playing' | 'paused' | 'ended' | 'error';
 // Loaded on the first click (the button shows its loading state meanwhile).
 const AudioPreviewPlayer = retryableLazy(() => import('./audio-preview-player'));
 export function AudioPreviewButton(props: PreviewProps) {
@@ -55,8 +55,8 @@ function PreviewButton({
     finishActivity.current = null;
   };
   useEffect(() => settle, []);
-  const stopped = () => {
-    setStatus('paused');
+  const stopped = (state: 'ended' | 'paused') => {
+    setStatus(state);
     // Deferred to the end of playback: onReady typically refetches the item,
     // which changes src and remounts this button mid-clip.
     if (played.current && !readyFired.current) {
@@ -112,8 +112,8 @@ function PreviewButton({
               settle();
               setStatus('playing');
             }}
-            onPause={stopped}
-            onEnded={stopped}
+            onPause={() => stopped('paused')}
+            onEnded={() => stopped('ended')}
             onAutoPlayFail={() => {
               settle();
               setStatus('paused');
@@ -135,6 +135,7 @@ function PreviewButton({
         title={label}
         aria-label={label}
         aria-pressed={status === 'playing'}
+        data-preview-state={status}
         aria-busy={status === 'loading'}
         disabled={disabled}
         onClick={click}

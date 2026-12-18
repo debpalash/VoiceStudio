@@ -7,13 +7,13 @@ dub pipeline. The Tools page UI consumes these. Headless CLI consumers
 
 Shipped today:
 
-    POST /tools/probe       → ffprobe-style metadata for a file path.
+    POST /tools/probe       → ffprobe-style metadata for a native file path.
+    POST /tools/inspect     → metadata for an explicitly selected upload.
     POST /tools/incremental → plan what segments need regenerating.
     POST /tools/direction   → parse a natural-language direction into tokens.
     POST /tools/rate-fit    → LLM-assisted slot-fit for translated text.
 
-More utilities (vocal separation, alignment, merge) are wired through
-existing dub helpers and land in follow-up passes.
+    POST /tools/audio/{action} → clean, convert or separate uploaded audio.
 """
 from __future__ import annotations
 
@@ -22,20 +22,30 @@ import json
 import logging
 import os
 import re
-from typing import Optional
+import tempfile
+import zipfile
+from pathlib import Path
+from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException, File, UploadFile, Form
-from fastapi.responses import Response
+from fastapi.responses import FileResponse, Response
+from starlette.background import BackgroundTask
+from core.upload_copy import copy_upload
 from starlette.concurrency import run_in_threadpool
 from pydantic import BaseModel, Field
 
 from services import director, speech_rate, incremental
-from services.ffmpeg_utils import find_ffprobe, spawn_subprocess
+from services.ffmpeg_utils import find_ffprobe, run_ffmpeg, spawn_subprocess
 from api.dependencies import require_admin, require_native_access
 from core.path_security import UnsafePath, resolve_within
 
 logger = logging.getLogger("omnivoice.tools")
 router = APIRouter()
+
+_UPLOAD_FORMATS = (
+    "wav,mp3,flac,ogg,aac,aiff,mov,matroska,webm,avi,asf,mpeg,mpegts,ac3,opus,"
+    "caf,amr,wv,ape,au,flv,mp4,m4a,3gp,3g2,mj2"
+)
 
 
 # ── Probe (ffprobe wrapper) ────────────────────────────────────────────────
@@ -74,6 +84,41 @@ async def probe(req: ProbeReq):
         return json.loads(stdout.decode("utf-8"))
     except json.JSONDecodeError:
         return {"raw": stdout.decode("utf-8", errors="replace")}
+
+
+@router.post("/tools/inspect", dependencies=[Depends(require_admin)])
+async def inspect_upload(media: UploadFile = File(...)) -> dict:
+    """Inspect only the uploaded bytes. Never interpret a client filename as a path."""
+    ffprobe = find_ffprobe()
+    if not ffprobe:
+        raise HTTPException(501, "ffprobe")
+    with tempfile.TemporaryDirectory(prefix="vs-inspect-") as directory:
+        source = Path(directory) / "media"
+        with source.open("wb") as output:
+            await copy_upload(media, output)
+        # Exclude playlist / redirect demuxers and private tags, including the
+        # temporary filename. The shared runner also limits input protocols.
+        entries = (
+            "format=format_name,duration,size,bit_rate:"
+            "stream=index,codec_type,codec_name,sample_rate,channels,channel_layout,"
+            "bits_per_sample,width,height,avg_frame_rate,duration,bit_rate"
+        )
+        try:
+            rc, data, _ = await run_ffmpeg([
+                ffprobe, "-v", "error", "-print_format", "json",
+                "-format_whitelist",
+                _UPLOAD_FORMATS,
+                "-show_entries", entries,
+                str(source),
+            ], timeout=60)
+        except asyncio.TimeoutError as exc:
+            raise HTTPException(504, "ffprobe") from exc
+    if rc:
+        raise HTTPException(422, "Unsupported media")
+    info = json.loads(data)
+    if not any(s.get("codec_type") in ("audio", "video") for s in info.get("streams", [])):
+        raise HTTPException(422, "Unsupported media")
+    return info
 
 
 # ── Incremental plan (what needs regenerating) ─────────────────────────────
@@ -279,3 +324,62 @@ async def normalize_workflow_speech(
     waveform = await mark_synthetic_async(waveform, rate, context="workflow.normalize")
     encoded = await run_in_threadpool(_encode_workflow_audio, waveform, rate)
     return Response(encoded, media_type="audio/wav")
+
+
+def _pack_stems(path: Path, stems: tuple[str, str]) -> None:
+    with zipfile.ZipFile(path, "w") as archive:
+        archive.write(stems[0], "vocals.wav")
+        archive.write(stems[1], "background.wav")
+
+
+@router.post("/tools/audio/{action}", dependencies=[Depends(require_admin)], response_class=FileResponse)
+async def process_audio(
+    action: Literal["cleanup", "separate", "wav", "mp3", "flac"],
+    audio: UploadFile = File(...),
+) -> FileResponse:
+    """Process an uploaded recording locally. Source and results are temporary."""
+    from services.ffmpeg_utils import find_ffmpeg, run_ffmpeg
+    from services.video_voice_swap import separate_vocals, separation_available
+
+    if action == "separate":
+        from api.routers.elevenlabs_compat import isolation_weights_cached
+
+        if not separation_available():
+            raise HTTPException(409, "Demucs")
+        if not await run_in_threadpool(isolation_weights_cached):
+            raise HTTPException(409, "Demucs (htdemucs)")
+    ffmpeg = find_ffmpeg()
+    if not ffmpeg:
+        raise HTTPException(503, "FFmpeg")
+    temp = tempfile.TemporaryDirectory(prefix="vs-audio-")
+    root = Path(temp.name)
+    try:
+        source = root / "upload"
+        with source.open("wb") as output:
+            await copy_upload(audio, output)
+        result = root / {"mp3": "track.mp3", "flac": "track.flac"}.get(action, "track.wav")
+        options = {
+            "cleanup": ["-af", "highpass=f=70,afftdn=nr=12:tn=1,dynaudnorm"],
+            "separate": ["-ac", "2", "-ar", "44100"],
+            "mp3": ["-ac", "2", "-b:a", "192k"],
+        }
+        try:
+            rc, _, _ = await run_ffmpeg([
+                ffmpeg, "-nostdin", "-loglevel", "error",
+                "-format_whitelist", _UPLOAD_FORMATS, "-i", str(source),
+                "-map", "0:a:0", "-map_metadata", "-1", *options.get(action, []), str(result),
+            ])
+        except asyncio.TimeoutError as exc:
+            raise HTTPException(504, "FFmpeg") from exc
+        if rc or not result.is_file() or not result.stat().st_size:
+            raise HTTPException(422, "FFmpeg")
+        if action == "separate":
+            stems = await separate_vocals(str(result), temp.name, offline=True)
+            if not stems:
+                raise HTTPException(500, "Demucs")
+            result = root / "stems.zip"
+            await run_in_threadpool(_pack_stems, result, stems)
+        return FileResponse(result, filename=result.name, background=BackgroundTask(temp.cleanup))
+    except BaseException:
+        temp.cleanup()
+        raise

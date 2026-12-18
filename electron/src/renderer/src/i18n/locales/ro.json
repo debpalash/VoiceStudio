@@ -1,5 +1,13 @@
 {
   "cloneEmotion": {
+    "cosine": "Cosinus",
+    "linear": "Liniar",
+    "constant": "Constant",
+    "normal": "Normal",
+    "thinking": "Gânditor",
+    "excited": "Entuziasmat",
+    "serious": "Serios",
+    "shout": "Strigăt",
     "title": "Emoție",
     "off": "Dezactivat",
     "text": "Descriere",
@@ -355,6 +363,7 @@
     "not_found_body": "Această adresă nu corespunde niciunei pagini din VoiceStudio."
   },
   "nav": {
+    "music": "Muzică",
     "api_activity": "Activitatea API",
     "home": "Acasă",
     "voice": "Voce",
@@ -525,6 +534,7 @@
     "optional": "(Opțional)",
     "save_as_profile": "Salvare ca profil vocal",
     "profile_name": "Numele profilului",
+    "profile_description": "Descriere",
     "profile_name_required": "Daţi-i un nume vocii.",
     "save": "Salvează",
     "cancel": "Anulează",
@@ -917,6 +927,7 @@
     "dictation_enabled": "Activarea funcției dictare"
   },
   "modelMaintenance": {
+    "freeSpace": "Eliberează încă {{size}} pentru instalare.",
     "installForDevice": "Instalare pentru {{device}}",
     "installRuntime": "Instalați runtime-ul",
     "downloadWeights": "Descarcă greutățile",
@@ -1806,7 +1817,6 @@
     "all_voices": "Toate vocile ({{count}})",
     "saving": "Se salvează…",
     "trim": "Decupează",
-    "subtitle": "Sute de voci proiectate gata făcute - alegeți una și mergeți.",
     "zone_archetypes": "Arhetipurile",
     "zone_imports": "Importurile mele",
     "import_persona": "Importați pachetul de persoane a.ovsvoice",
@@ -1818,13 +1828,13 @@
     "favorite": "Favorit",
     "reset": "Resetează",
     "preview": "Previzualizare",
+    "use": "Folosește",
     "use_voice": "Folosește vocea",
     "more_actions": "Mai multe acțiuni",
     "use_in_stories": "Utilizare în povestiri",
     "set_audiobook_default": "Setează ca implicit Carte audio",
     "open_designer": "Deschide în Design",
     "no_matches": "Nici o voce nu corespunde acestor filtre.",
-    "load_more": "Încarcă mai mult",
     "use_failed": "Nu a putut crea vocea aceea: {{message}}",
     "import_explainer": "Inserați un URL pentru care aveți drepturi (sau încărcați un fișier), tăiați partea de care aveți nevoie și salvați-o ca voce.Sunteți responsabil pentru licențierea a tot ceea ce importați.",
     "import_placeholder": "Lipiţi un video/audio URLsau tastaţi pentru a căuta…",
@@ -1928,7 +1938,13 @@
     "compact_save_failed": "Nu am putut salva această setare. Încercați din nou.",
     "cleanup_title": "Curățarea textului",
     "spoken_punctuation": "Punctuația vorbită",
-    "spoken_punctuation_desc": "Pentru a insera semne de punctuație sau un rând nou, spune „comma”, „period”, „question mark” sau „new line”. Funcția este disponibilă doar în engleză."
+    "spoken_punctuation_desc": "Pentru a insera semne de punctuație sau un rând nou, spune „comma”, „period”, „question mark” sau „new line”. Funcția este disponibilă doar în engleză.",
+    "replacements_title": "Înlocuiri de cuvinte",
+    "replacements_desc": "Corectați erorile din dictare, transcrieri și mostre vocale chiar și offline. Textul nou se inserează exact cum a fost scris.",
+    "replacements_from": "Recunoscut ca",
+    "replacements_to": "Înlocuiește cu",
+    "replacements_add": "Adaugă o înlocuire",
+    "replacements_remove": "Elimină înlocuirea"
   },
   "tools": {
     "title": "Instrumente",
@@ -1936,7 +1952,7 @@
     "directorial_ai": "Întrebări frecvente AI",
     "directorial_desc": "Descrieți cum ar trebui să sune o linie și vedeți cum o citește VoiceStudio: etichete de stil, instrucțiuni vocale, sugestii de traducere și ritm.",
     "direction": "Direcție",
-    "parse": "Analizează",
+    "parse": "Interpretează indicația",
     "method": "Metoda:",
     "tts_instruct": "Instruirea vorbirii:",
     "translate_hint": "Sugestie de traducere:",
@@ -1954,12 +1970,24 @@
     "result": "Rezultat:",
     "probe_file": "Fișier de probă",
     "probe_desc": "Folosiți ffprobe pentru a citi codecuri, fluxuri, adâncimea de biți și durata fără a schimba fișierul.",
-    "absolute_path": "Calea absolută a fișierului",
-    "probe": "Proba",
-    "probe_placeholder": "/path/to/example-video.mp4",
+    "probe": "Inspectează",
     "probe_failed": "Inspecția media a eșuat: {{message}}",
     "placeholder_direction": "De exemplu, Whisper spune-o ca pe un secret, apoi lasă entuziasmul să crească.",
-    "placeholder_rate_fit": "Inserați linia tradusă pentru a verifica față de intervalul de timp."
+    "placeholder_rate_fit": "Inserați linia tradusă pentru a verifica față de intervalul de timp.",
+    "changer": "Schimbare voce",
+    "cleanup": "Curățare audio",
+    "cleanup_desc": "Redu zgomotul și uniformizează volumul vorbirii.",
+    "converter": "Convertor audio",
+    "separate": "Separare voce",
+    "separate_desc": "Separă vocea și muzica în două fișiere WAV.",
+    "split": "Separă",
+    "compare_desc": "Ascultă același text cu două voci.",
+    "changer_desc": "Schimbă vocea dintr-o înregistrare.",
+    "effects_desc": "Creează efecte sonore din text.",
+    "converter_desc": "Convertește în WAV, MP3 sau FLAC.",
+    "separate_setup": "Pentru a descărca Demucs, rulează dublarea o dată cu „{{option}}” activată.",
+    "codec": "Codec",
+    "sample_rate": "Frecvența de eșantionare"
   },
   "projects": {
     "title": "Proiecte",
@@ -2524,15 +2552,13 @@
     "fit_selection": "Selectarea potrivirii (sfârșit)",
     "fit_sel_btn": "Selectarea de potrivire",
     "length_label": "Lungime",
-    "too_long": ">{{max}}s",
     "loop_preview": "Previzualizare buclă",
-    "pause": "Pune pe pauză",
-    "cancel": "Anulează",
     "use_trimmed": "Utilizați tăiat",
     "audio_load_failed": "Încărcarea audio a eșuat",
     "unit_seconds": "s"
   },
   "voice_profile": {
+    "copy_id": "Copiază ID-ul vocii",
     "persona_export": "Exportă persoană",
     "persona_exporting": "Construirea unei persoane…",
     "persona_exported": "Persona exportată",
@@ -2770,6 +2796,7 @@
     "free_space": "{{free}} GiB liber pe această unitate; cel puțin {{needed}} GiB necesar pentru timpul de execuție"
   },
   "asr_missing": {
+    "add_file": "Adaugă fișier de model…",
     "message": "Nu este instalat niciun model de vorbire în text — această caracteristică are nevoie de unul pentru a transcrie audio.",
     "download": "Descarcă {{label}}",
     "install_failed": "Nu s-a putut porni descărcarea: {{message}}",
@@ -4651,7 +4678,6 @@
     "recovery_pending": "Reluați sau anulați mai întâi pasul întrerupt.",
     "segments_required": "Transcrie mai întâi videoclipul.",
     "text_required": "Enter un text mai întâi.",
-    "path_required": "Enter Calea completă a unui fișier mai întâi.",
     "slot_required": "Enter un slot mai lung de 0 secunde.",
     "voices_required": "Alege mai întâi ambele voci.",
     "generating": "Așteptați până când se termină luarea curentă.",
@@ -4724,6 +4750,12 @@
     "max_resolution": "Rezoluție maximă",
     "max_resolution_note": "Videoclipurile mai mari sunt reduse la scară la export, iar videoclipurile mai mici nu sunt mărite niciodată.",
     "res_original": "Original"
+  },
+  "music": {
+    "make": "Creează muzică",
+    "prompt": "Descrie muzica",
+    "lyrics": "Versuri (opțional)",
+    "score": "Planifică muzica folosind o partitură"
   },
   "sfx": {
     "title": "Efecte de sunet",

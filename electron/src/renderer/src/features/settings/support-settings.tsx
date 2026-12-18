@@ -75,6 +75,21 @@ export function SupportSettings() {
         <img className="support-cat" src={studioCat} alt="" width={128} height={128} />
       </header>
 
+      <section className="support-contact" aria-labelledby="support-contact-heading">
+        <div className="support-section-heading">
+          <h2 id="support-contact-heading">{t('contact.channels_label')}</h2>
+        </div>
+        <div className="support-channel-grid">
+          <ReportBug variant="ghost" />
+          {channels.map(([label, href, Icon]) => (
+            <ExternalLink key={href} href={href} variant="ghost" showIcon={false}>
+              <Icon aria-hidden="true" />
+              <span>{t(label)}</span>
+            </ExternalLink>
+          ))}
+        </div>
+      </section>
+
       <section className="support-giving" aria-labelledby="support-giving-heading">
         <div className="support-checkout">
           <h2 id="support-giving-heading">{t('donate.suggested_title')}</h2>
@@ -146,21 +161,6 @@ export function SupportSettings() {
           {t('supportPlans.get_pro')}
           <ArrowUpRightIcon aria-hidden="true" className="size-3" />
         </button>
-      </section>
-
-      <section className="support-contact" aria-labelledby="support-contact-heading">
-        <div className="support-section-heading">
-          <h2 id="support-contact-heading">{t('contact.channels_label')}</h2>
-        </div>
-        <div className="support-channel-grid">
-          <ReportBug variant="ghost" />
-          {channels.map(([label, href, Icon]) => (
-            <ExternalLink key={href} href={href} variant="ghost" showIcon={false}>
-              <Icon aria-hidden="true" />
-              <span>{t(label)}</span>
-            </ExternalLink>
-          ))}
-        </div>
       </section>
     </div>
   );

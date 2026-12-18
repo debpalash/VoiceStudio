@@ -60,3 +60,19 @@ it('imports a portable bundle and invalidates saved profiles', async () => {
   await waitFor(() => expect(screen.getByText('gallery.persona_imported')).toBeInTheDocument());
   expect(invalidate).toHaveBeenCalled();
 });
+
+it('filters saved imports immediately without sending local search to YouTube', async () => {
+  mocks.list.mockResolvedValueOnce([
+    { id: '1', name: 'Opening', character: 'Morgan', duration: 12 },
+    { id: '2', name: 'Ending', tags: ['credits'], duration: 8 },
+  ]);
+  show();
+  const local = await screen.findByRole('searchbox');
+  fireEvent.change(local, { target: { value: 'morgan' } });
+  expect(screen.getByText('Opening')).toBeVisible();
+  expect(screen.queryByText('Ending')).toBeNull();
+  fireEvent.change(local, { target: { value: 'credits' } });
+  expect(screen.getByText('Ending')).toBeVisible();
+  expect(screen.queryByText('Opening')).toBeNull();
+  expect(mocks.search).not.toHaveBeenCalled();
+});

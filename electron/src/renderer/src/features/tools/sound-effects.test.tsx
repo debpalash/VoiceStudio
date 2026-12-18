@@ -45,17 +45,18 @@ vi.mock('react-i18next', () => ({
       values ? `${key} ${JSON.stringify(values)}` : key,
   }),
 }));
-import { SoundEffects } from './sound-effects';
+import { SoundEffects, effectsSession } from './sound-effects';
 
 afterEach(() => {
   cleanup();
+  effectsSession.reset();
   mock.generate.mockReset();
 });
 
 function show(status: SfxStatus) {
   mock.status = status;
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
-  render(
+  return render(
     <QueryClientProvider client={client}>
       <SoundEffects />
     </QueryClientProvider>,
@@ -75,7 +76,9 @@ it('offers an install call-to-action with size and licence when not installed', 
   expect(screen.getByText(/Apache-2.0/)).toBeTruthy();
   expect(screen.getByRole('button', { name: 'install moss-soundeffect' })).toBeTruthy();
   expect(screen.queryByRole('alert')).toBeNull();
-  expect((screen.getByRole('button', { name: /sfx.generate/ }) as HTMLButtonElement).disabled).toBe(true);
+  expect((screen.getByRole('button', { name: /sfx.generate/ }) as HTMLButtonElement).disabled).toBe(
+    true,
+  );
 });
 
 it('disables Generate and says why on an unsupported host', async () => {
@@ -95,7 +98,9 @@ it('disables Generate and says why on an unsupported host', async () => {
   fireEvent.change(screen.getByPlaceholderText('sfx.prompt_placeholder'), {
     target: { value: 'rain' },
   });
-  expect((screen.getByRole('button', { name: /sfx.generate/ }) as HTMLButtonElement).disabled).toBe(true);
+  expect((screen.getByRole('button', { name: /sfx.generate/ }) as HTMLButtonElement).disabled).toBe(
+    true,
+  );
 });
 
 it('generates with the chosen duration and shows the player', async () => {
@@ -159,9 +164,9 @@ it.each([
   await failWith(apiError(500, code));
   expect(await screen.findByText(new RegExp(`^${key}`))).toBeTruthy();
   expect(screen.queryByText(/English server detail/)).toBeNull();
-  expect((screen.getByPlaceholderText('sfx.prompt_placeholder') as HTMLTextAreaElement).disabled).toBe(
-    false,
-  );
+  expect(
+    (screen.getByPlaceholderText('sfx.prompt_placeholder') as HTMLTextAreaElement).disabled,
+  ).toBe(false);
 });
 
 it('falls back to the generic translated message for an unknown code or a plain error', async () => {
@@ -173,4 +178,29 @@ it('falls back to the generic translated message for an unknown code or a plain 
   await failWith(new Error('The GPU ran out of memory'));
   expect(await screen.findByText(/^sfx.failed/)).toBeTruthy();
   expect(screen.queryByText(/ran out of memory/)).toBeNull();
+});
+
+it('keeps an effect in flight when navigating and allows explicit cancellation after returning', async () => {
+  let finish!: (value: unknown) => void;
+  mock.generate.mockImplementation(
+    () =>
+      new Promise((resolve) => {
+        finish = resolve;
+      }),
+  );
+  const first = show(base);
+  fireEvent.change(await screen.findByPlaceholderText('sfx.prompt_placeholder'), {
+    target: { value: 'rain' },
+  });
+  fireEvent.click(screen.getByRole('button', { name: /sfx.generate/ }));
+  const signal = mock.generate.mock.calls[0][2];
+  first.unmount();
+  expect(signal.aborted).toBe(false);
+  show(base);
+  expect(await screen.findByDisplayValue('rain')).toBeTruthy();
+  fireEvent.click(screen.getByRole('button', { name: 'common.cancel' }));
+  expect(signal.aborted).toBe(true);
+  finish({ id: 'late' });
+  await waitFor(() => expect(screen.queryByText('common.cancel')).toBeNull());
+  expect(screen.queryByTestId('sfx-result')).toBeNull();
 });

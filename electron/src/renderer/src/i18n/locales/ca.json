@@ -1,5 +1,13 @@
 {
   "cloneEmotion": {
+    "cosine": "Cosinus",
+    "linear": "Lineal",
+    "constant": "Constant",
+    "normal": "Normal",
+    "thinking": "Pensatiu",
+    "excited": "Entusiasmat",
+    "serious": "Seriós",
+    "shout": "Cridant",
     "title": "Emoció",
     "off": "Desactivat",
     "text": "Descripció",
@@ -355,6 +363,7 @@
     "not_found_body": "Aquesta adreça no coincideix amb cap pàgina de VoiceStudio."
   },
   "nav": {
+    "music": "Música",
     "api_activity": "Activitat de l’API",
     "home": "Inici",
     "voice": "Veu",
@@ -525,6 +534,7 @@
     "optional": "(Opcional)",
     "save_as_profile": "Desa com a perfil de veu",
     "profile_name": "Nom del perfil",
+    "profile_description": "Descripció",
     "profile_name_required": "Dóna-li un nom a la veu.",
     "save": "Desa",
     "cancel": "Cancel·la",
@@ -917,6 +927,7 @@
     "dictation_enabled": "Habilita el dictat"
   },
   "modelMaintenance": {
+    "freeSpace": "Allibera {{size}} més per instal·lar el model.",
     "installForDevice": "Instal· la per a {{device}}",
     "installRuntime": "Instal· la el temps d' execució",
     "downloadWeights": "Pes de descàrrega",
@@ -1806,7 +1817,6 @@
     "all_voices": "Totes les veus ({{count}})",
     "saving": "S’està desant…",
     "trim": "Retalla",
-    "subtitle": "Centenars de veus dissenyades i preparades — escolliu-ne una i aneu-hi.",
     "zone_archetypes": "Arquetips",
     "zone_imports": "Les meves importacions",
     "import_persona": "Importa un paquet de personatge .ovsvoice",
@@ -1818,13 +1828,13 @@
     "favorite": "Favorit",
     "reset": "Reinicia",
     "preview": "Vista prèvia",
+    "use": "Utilitza",
     "use_voice": "Usa la veu",
     "more_actions": "Més accions",
     "use_in_stories": "Ús en relats",
     "set_audiobook_default": "Estableix com a audiollibre per omissió",
     "open_designer": "Obre en disseny",
     "no_matches": "No hi ha veus que coincideixin amb aquests filtres.",
-    "load_more": "Carrega més",
     "use_failed": "No s'ha pogut crear aquesta veu: {{message}}",
     "import_explainer": "Enganxeu un URL del que teniu els drets (o carregueu un fitxer), talleu la part que necessiteu i deseu- la com a veu. Sou responsables de la llicència de qualsevol cosa que importeu.",
     "import_placeholder": "Enganxeu un vídeo/àudio URL, o escriviu per cercar…",
@@ -1928,7 +1938,13 @@
     "compact_save_failed": "No s' ha pogut desar aquest arranjament. Torneu- ho a provar.",
     "cleanup_title": "Neteja de text",
     "spoken_punctuation": "Puntuació parlada",
-    "spoken_punctuation_desc": "Digues «comma», «period», «question mark» o «new line» per inserir el signe o el salt de línia corresponent. Només en anglès."
+    "spoken_punctuation_desc": "Digues «comma», «period», «question mark» o «new line» per inserir el signe o el salt de línia corresponent. Només en anglès.",
+    "replacements_title": "Substitucions de paraules",
+    "replacements_desc": "Corregeix errors de dictat, transcripció i mostres de veu també sense connexió. Es respecta la grafia del text nou.",
+    "replacements_from": "S’ha sentit",
+    "replacements_to": "Substitueix per",
+    "replacements_add": "Afegeix una substitució",
+    "replacements_remove": "Suprimeix la substitució"
   },
   "tools": {
     "title": "Eines",
@@ -1936,7 +1952,7 @@
     "directorial_ai": "Direcció AI",
     "directorial_desc": "Descriu com hauria de sonar una línia, i mira com la llegeix VoiceStudio: etiquetes d' estil, instruccions de veu, consells de traducció i velocitat.",
     "direction": "Direcció",
-    "parse": "Analitza",
+    "parse": "Interpreta la indicació",
     "method": "mètode:",
     "tts_instruct": "Instrucció de veu:",
     "translate_hint": "Consell de traducció:",
@@ -1954,12 +1970,24 @@
     "result": "resultat:",
     "probe_file": "Analitza el fitxer",
     "probe_desc": "Useu ffprobe per a llegir còdecs, fluxos, profunditat de bits i durada sense canviar el fitxer.",
-    "absolute_path": "Camí absolut del fitxer",
-    "probe": "Prova",
-    "probe_placeholder": "/path/to/example-video.mp4",
+    "probe": "Inspecciona",
     "probe_failed": "Ha fallat la inspecció del suport: {{message}}",
     "placeholder_direction": "per exemple, Whisper com un secret, llavors deixa que l'excitació creixi.",
-    "placeholder_rate_fit": "Enganxeu la línia traduïda per a comprovar- la amb la seva franja horària."
+    "placeholder_rate_fit": "Enganxeu la línia traduïda per a comprovar- la amb la seva franja horària.",
+    "changer": "Canvi de veu",
+    "cleanup": "Neteja d’àudio",
+    "cleanup_desc": "Redueix el soroll i iguala el volum de la parla.",
+    "converter": "Conversor d’àudio",
+    "separate": "Separador de veus",
+    "separate_desc": "Separa la veu i la música en dos fitxers WAV.",
+    "split": "Separa",
+    "compare_desc": "Escolta el mateix text amb dues veus.",
+    "changer_desc": "Canvia la veu d’una gravació.",
+    "effects_desc": "Crea efectes de so a partir de text.",
+    "converter_desc": "Converteix a WAV, MP3 o FLAC.",
+    "separate_setup": "Per baixar Demucs, fes un doblatge amb «{{option}}» activat.",
+    "codec": "Còdec",
+    "sample_rate": "Freqüència de mostreig"
   },
   "projects": {
     "title": "Projectes",
@@ -2524,15 +2552,13 @@
     "fit_selection": "Ajusta la selecció (final)",
     "fit_sel_btn": "Ajusta la selecció",
     "length_label": "Longitud",
-    "too_long": ">{{max}}s",
     "loop_preview": "Vista prèvia del bucle",
-    "pause": "Posa en pausa",
-    "cancel": "Cancel·la",
     "use_trimmed": "Usa el tallat",
     "audio_load_failed": "Ha fallat en carregar l' àudio",
     "unit_seconds": "s"
   },
   "voice_profile": {
+    "copy_id": "Copia l’ID de la veu",
     "persona_export": "Exporta persona",
     "persona_exporting": "Construint persona…",
     "persona_exported": "Persona exportada",
@@ -2770,6 +2796,7 @@
     "free_space": "{{free}} GiB lliure en aquesta unitat; almenys {{needed}} GiB necessari per a l' execució"
   },
   "asr_missing": {
+    "add_file": "Afegeix un fitxer de model…",
     "message": "No s' ha instal· lat cap model de veu a text - aquesta característica en necessita un per a transcriure l' àudio.",
     "download": "Baixa {{label}}",
     "install_failed": "No s' ha pogut iniciar la baixada: {{message}}",
@@ -4651,7 +4678,6 @@
     "recovery_pending": "Repreneu o cancel· leu primer el pas interromput.",
     "segments_required": "Transcriu primer el vídeo.",
     "text_required": "Enter algun text primer.",
-    "path_required": "Enter la ruta completa a un fitxer primer.",
     "slot_required": "Enter una franja més llarga que 0 segons.",
     "voices_required": "Escolliu primer les dues veus.",
     "generating": "Espera fins que acabi la presa actual.",
@@ -4724,6 +4750,12 @@
     "max_resolution": "Resolució màxima",
     "max_resolution_note": "Els vídeos més grans es redueixen en exportar- los. Els vídeos més petits mai no s' amplien.",
     "res_original": "Original"
+  },
+  "music": {
+    "make": "Crea música",
+    "prompt": "Descriu la música",
+    "lyrics": "Lletra (opcional)",
+    "score": "Planifica la música amb una partitura"
   },
   "sfx": {
     "title": "Efectes de so",

@@ -251,7 +251,14 @@ and the localhost/127.0.0.1 UI origins. An origin outside these allowed values
 is refused even on loopback or with a valid key. Native clients without an
 `Origin` keep their credential and trusted network paths, except WebSocket
 tickets, which require an allowed origin; browser session cookies also require
-an allowed origin.
+an allowed origin. Browsers send no `Origin` on a same-origin `GET`, so a
+cookie-authenticated `GET` that starts work (such as Diagnostics) is accepted
+from the UI the backend serves itself when it carries the
+`X-VoiceStudio-CSRF: 1` marker and `Sec-Fetch-Site: same-origin`; an `Origin`
+it does send must still be allowed. At a TLS proxy, overwrite incoming `X-Forwarded-Proto` with
+`https` on the TLS listener and enforce HTTPS so the browser receives a
+`Secure` session cookie. Adding an HTTPS origin to `OMNIVOICE_ALLOWED_ORIGINS`
+only allows that origin. It cannot make the cookie secure.
 
 ```
 ws://gpu-box:3900/ws/transcribe?api_key=<key>

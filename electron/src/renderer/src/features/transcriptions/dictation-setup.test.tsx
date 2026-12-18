@@ -44,7 +44,9 @@ it('selects an installed model inline without starting a download', async () => 
   const onReady = mount();
 
   fireEvent.click(await screen.findByRole('button', { name: 'asr_missing.use' }));
+  expect(screen.getByRole('button', { name: 'sidebarTools.modelLabel' })).toBeDisabled();
   await waitFor(() => expect(onReady).toHaveBeenCalled());
+  expect(screen.getByRole('button', { name: 'sidebarTools.modelLabel' })).toBeEnabled();
   expect(mock.api).toHaveBeenCalledWith(
     '/dictation/prefs',
     expect.objectContaining({ body: JSON.stringify({ model_id: 'installed', enabled: true }) }),
@@ -92,5 +94,10 @@ it('starts only the recommended model after an explicit click', async () => {
   await waitFor(() =>
     expect(screen.getByRole('status')).toHaveTextContent('Recommended ASR · modelInstall.queued'),
   );
+  const requests = mock.api.mock.calls.map(([path]) => path);
+  expect(requests.filter((path) => ['/dictation/prefs', '/models/install'].includes(path))).toEqual([
+    '/dictation/prefs',
+    '/models/install',
+  ]);
   expect(screen.getByRole('button', { name: 'common.cancel' })).toBeInTheDocument();
 });

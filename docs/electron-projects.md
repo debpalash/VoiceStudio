@@ -51,8 +51,11 @@ rename/read/delete round trip confirmed state preservation.
 
 ## Delete management
 
-Every row has a delete action in both list and grid views. Select individual checkboxes or
-**Select visible**, then **Delete selected** to review the names before confirming. Changing the
+All projects offers shortcuts to Dubbing, Stories and Audiobook. Searching hides the shortcuts. YouTube links display the video ID while search and rename keep the original URL.
+
+The toolbar shows the active category and the number of matching items. Switch between list and grid next to search.
+Every row has a delete action in both views. Select individual checkboxes or use the
+**Select visible** checklist icon beside search, then **Delete selected** to review the names before confirming. Changing the
 search or category clears selection, so hidden items are never included. Cancel is focused first;
 active dubbing/longform work blocks deletion. A failed batch keeps only failed items in the dialog
 for retry; successful deletions are refreshed immediately and are not repeated.

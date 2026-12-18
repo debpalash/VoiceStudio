@@ -54,7 +54,7 @@ export interface ReplaceProfileAudioInput {
    * Profile edits saved in the same request as the clip, so a failed
    * replacement leaves the whole profile unchanged.
    */
-  fields?: Partial<Pick<Profile, 'name' | 'instruct' | 'language' | 'personality'>>;
+  fields?: Partial<Pick<Profile, 'name' | 'instruct' | 'language' | 'personality' | 'description'>>;
 }
 
 /**

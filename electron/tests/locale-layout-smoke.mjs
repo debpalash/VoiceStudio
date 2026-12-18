@@ -27,7 +27,9 @@ function assertNoHorizontalDocumentOverflow(measurement, context) {
 }
 
 const browser = await chromium.launch({
-  channel: process.env.PLAYWRIGHT_CHANNEL || 'msedge',
+  ...(process.env.PLAYWRIGHT_BUNDLED === '1'
+    ? {}
+    : { channel: process.env.PLAYWRIGHT_CHANNEL || 'msedge' }),
   headless: true,
 });
 try {
@@ -116,7 +118,7 @@ try {
           const strings = await catalog(locale);
           const header = page.locator('main header').first();
           for (const [role, name] of [
-            ['link', strings.dub.import_srt],
+            ['link', strings.nav.dub],
             ['button', strings.clone.history_title],
           ]) {
             const action = header.getByRole(role, { name, exact: true });

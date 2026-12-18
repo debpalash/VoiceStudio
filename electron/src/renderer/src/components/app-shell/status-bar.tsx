@@ -676,7 +676,7 @@ export function StatusBar({
       <footer
         className={cn(
           'shrink-0 text-muted-foreground',
-          inline ? 'contents' : 'border-t border-border/50 px-1.5 py-2',
+          inline ? 'contents' : 'px-1.5 py-2',
         )}
       >
         {railStatus}
@@ -684,8 +684,8 @@ export function StatusBar({
     );
   }
   return (
-    <footer className="@container/engines max-h-[55dvh] w-full min-w-0 max-w-full overflow-y-auto overscroll-contain border-t border-border/50 px-3 py-1.5 text-[length:var(--text-caption)] text-muted-foreground">
-      <div>
+    <footer className="@container/engines max-h-[55dvh] w-full min-w-0 max-w-full flex flex-col px-3 py-1.5 text-[length:var(--text-caption)] text-muted-foreground">
+      <div className="min-h-0 overflow-y-auto overscroll-contain">
         {!footerLeading && (
           <div className="flex items-center gap-0.5">
             {labeledDevicePopover}
@@ -721,16 +721,15 @@ export function StatusBar({
             {engineRows(level)}
           </div>
         )}
-
-        {footerLeading && (
-          <div className="sticky bottom-0 mt-1.5 flex items-center gap-1 border-t border-border/50 bg-sidebar pt-1.5">
-            {footerLeading}
-            {/* Device beside Settings; on a narrow pane Settings drops to its
-                icon and the device name truncates, so neither is pushed out. */}
-            <div className="flex min-w-0 flex-1 items-center gap-0.5">{labeledDevicePopover}</div>
-          </div>
-        )}
       </div>
+      {footerLeading && (
+        <div className="mt-1 flex shrink-0 items-center justify-between gap-2">
+          {footerLeading}
+          {/* Device beside Settings; on a narrow pane Settings drops to its
+              icon and the device name truncates, so neither is pushed out. */}
+          <div className="flex min-w-0 items-center gap-0.5">{labeledDevicePopover}</div>
+        </div>
+      )}
     </footer>
   );
 }

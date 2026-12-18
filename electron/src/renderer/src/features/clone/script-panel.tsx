@@ -19,6 +19,7 @@ import { useEngines } from '@/hooks/use-engines';
 import { KNOWN_TAGS, engineShortName, expressionCaps } from '@/lib/expression';
 import { setCloneSetting, useCloneSetting } from '@/lib/store/clone-settings';
 import { cn } from '@/lib/utils';
+import { CaramelSample } from './caramel-sample';
 import { SectionLabel } from './section-label';
 
 export function ScriptPanel({
@@ -30,8 +31,10 @@ export function ScriptPanel({
   const text = useCloneSetting('text');
   const { activeTts } = useEngines();
   // Offer the engine's own reaction tags; any other engine would speak them as words.
-  const engineTags = expressionCaps(activeTts).tags;
-  const unsupportedTags = KNOWN_TAGS.filter((tag) => !engineTags.includes(tag));
+  const caramel = activeTts?.id === 'caramel-2';
+  const tags = expressionCaps(activeTts).tags;
+  const engineTags = caramel ? [...tags, 'um, ', 'uh, ', 'I... I ', '... '] : tags;
+  const unsupportedTags = caramel ? [] : KNOWN_TAGS.filter((tag) => !engineTags.includes(tag));
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const importRef = useRef<HTMLInputElement>(null);
   const menuRef = useRef<HTMLDivElement>(null);
@@ -144,14 +147,14 @@ export function ScriptPanel({
   }, [insertOpen]);
 
   return (
-    <section className="flex min-h-64 flex-1 flex-col">
+    <section className="flex min-h-64 flex-1 flex-col rounded-2xl border border-border/60 bg-card/45 p-3 focus-within:border-ring/60 @lg:p-4">
       <div className="flex min-h-0 flex-1 flex-col gap-3">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-2">
           <SectionLabel>
             <AlignLeftIcon aria-hidden="true" />
             {t('clone.text_label')}
           </SectionLabel>
-          <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-1">
             <input
               ref={importRef}
               type="file"
@@ -343,6 +346,7 @@ export function ScriptPanel({
             </div>
           </div>
         </div>
+        {caramel && <CaramelSample />}
         {coachmark ? (
           <div
             role="status"
@@ -376,7 +380,7 @@ export function ScriptPanel({
           }}
           spellCheck
         />
-        <div className="flex justify-end">
+        <div className="flex justify-end border-t border-border/50 pt-2">
           <span className="text-[length:var(--text-label)] text-muted-foreground tabular-nums">
             {t('clone.characters', { count: text.length })}
           </span>

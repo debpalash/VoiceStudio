@@ -28,8 +28,7 @@ try {
   assert.ok(profile, 'An existing clone profile is required');
   await page.goto(base + '/#/tools');
   await page
-    .locator('[data-slot=secondary-sidebar]')
-    .getByRole('button', { name: 'Convert', exact: true })
+    .getByRole('button', { name: 'Voice Changer', exact: true })
     .click();
   const source = page.getByRole('region', { name: 'Source clip', exact: true });
   const sample = await page.request.get(

@@ -1,5 +1,13 @@
 {
   "cloneEmotion": {
+    "cosine": "Kosaini",
+    "linear": "Mstari",
+    "constant": "Thabiti",
+    "normal": "Kawaida",
+    "thinking": "Kwa kutafakari",
+    "excited": "Kwa msisimko",
+    "serious": "Kwa uzito",
+    "shout": "Kwa kupaza sauti",
     "title": "Hisia",
     "off": "Imezimwa",
     "text": "Maelezo",
@@ -351,6 +359,7 @@
     "not_found_body": "Anwani hii hailinganishi ukurasa wowote katika VoiceStudio."
   },
   "nav": {
+    "music": "Muziki",
     "api_activity": "Shughuli za API",
     "home": "Mwanzo",
     "voice": "Sauti",
@@ -521,6 +530,7 @@
     "optional": "(Haihitajiki)",
     "save_as_profile": "Hifadhi kama wasifu wa sauti",
     "profile_name": "Jina la wasifu",
+    "profile_description": "Maelezo",
     "profile_name_required": "Kutoa sauti jina.",
     "save": "Hifadhi",
     "cancel": "Ghairi",
@@ -910,6 +920,7 @@
     "dictation_enabled": "Kuwezesha kuandika"
   },
   "modelMaintenance": {
+    "freeSpace": "Ongeza nafasi ya {{size}} ili usakinishe.",
     "installForDevice": "Kufunga kwa ajili ya {{device}}",
     "installRuntime": "Kufunga Runtime",
     "downloadWeights": "Pakua vigezo vya modeli",
@@ -1795,7 +1806,6 @@
     "all_voices": "Maoni yote ({{count}})",
     "saving": "Inahifadhi…",
     "trim": "Kukata",
-    "subtitle": "Mia kadhaa ya sauti tayari-kufanya iliyoundwa - kuchagua moja na kwenda.",
     "zone_archetypes": "Aina za wahusika",
     "zone_imports": "Nilizoingiza",
     "import_persona": "Kuagiza mfuko kutoka persona.ovsvoice",
@@ -1807,13 +1817,13 @@
     "favorite": "Mapenzi",
     "reset": "Rekebisha",
     "preview": "Tazama",
+    "use": "Tumia",
     "use_voice": "Matumizi ya sauti",
     "more_actions": "Matendo zaidi",
     "use_in_stories": "Matumizi katika Stories",
     "set_audiobook_default": "Kuanzisha kama default Audiobook",
     "open_designer": "Kufungua katika Design",
     "no_matches": "Hakuna sauti zinazolingana na vichujio hivi.",
-    "load_more": "Kupakia zaidi",
     "use_failed": "Hakuweza kuunda sauti hiyo: {{message}}",
     "import_explainer": "Kufunga URL una haki ya (au kupakia faili), kukata sehemu unayohitaji, na kuhifadhi kama sauti. Wewe ni wajibu kwa leseni ya kitu chochote unachoingiza.",
     "import_placeholder": "Kufunga video / sauti URL, au aina ya kutafuta…",
@@ -1917,7 +1927,13 @@
     "compact_save_failed": "Hakuweza kuhifadhi mipangilio hii. Tafadhali jaribu tena.",
     "cleanup_title": "Kukamilisha",
     "spoken_punctuation": "Kuzungumza alama za nyakati",
-    "spoken_punctuation_desc": "Ili kuingiza alama ya uakifishaji au kuanza mstari mpya, sema “comma”, “period”, “question mark” au “new line”. Kiingereza pekee ndicho kinachotumika."
+    "spoken_punctuation_desc": "Ili kuingiza alama ya uakifishaji au kuanza mstari mpya, sema “comma”, “period”, “question mark” au “new line”. Kiingereza pekee ndicho kinachotumika.",
+    "replacements_title": "Kubadilisha maneno",
+    "replacements_desc": "Sahihisha makosa katika imla, manukuu na sampuli za sauti hata bila intaneti. Neno jipya litawekwa kama lilivyoandikwa.",
+    "replacements_from": "Ilivyosikika",
+    "replacements_to": "Badilisha na",
+    "replacements_add": "Ongeza badiliko",
+    "replacements_remove": "Ondoa badiliko"
   },
   "tools": {
     "title": "Vifaa",
@@ -1925,7 +1941,7 @@
     "directorial_ai": "AI ya uongozaji",
     "directorial_desc": "Aelezea jinsi mstari unavyotakiwa kusikika na aone jinsi unavyotafsiri VoiceStudio: alama za mtindo, maelekezo ya sauti, mwongozo wa tafsiri na mdundo.",
     "direction": "Njia",
-    "parse": "Kuchambua",
+    "parse": "Fafanua maelekezo",
     "method": "njia:",
     "tts_instruct": "Mafunzo ya hotuba:",
     "translate_hint": "Tafsiri hint:",
@@ -1943,12 +1959,24 @@
     "result": "matokeo:",
     "probe_file": "faili",
     "probe_desc": "Matumizi ffprobe kusoma codecs, mito, kina kidogo, na muda bila kubadilisha faili.",
-    "absolute_path": "Njia ya faili",
-    "probe": "Uchunguzi",
-    "probe_placeholder": "/path/to/example-video.mp4",
+    "probe": "Kagua",
     "probe_failed": "Uchunguzi wa vyombo vya habari ulishindwa: {{message}}",
     "placeholder_direction": "mfano Whisper ni kama siri, basi hebu kujenga furaha.",
-    "placeholder_rate_fit": "Paste mstari kutafsiriwa kuangalia dhidi ya sloti yake ya muda."
+    "placeholder_rate_fit": "Paste mstari kutafsiriwa kuangalia dhidi ya sloti yake ya muda.",
+    "changer": "Badili sauti",
+    "cleanup": "Safisha sauti",
+    "cleanup_desc": "Punguza kelele na sawazisha sauti ya matamshi.",
+    "converter": "Kigeuzi cha sauti",
+    "separate": "Tenganisha uimbaji",
+    "separate_desc": "Tenganisha uimbaji na muziki katika faili mbili za WAV.",
+    "split": "Tenganisha",
+    "compare_desc": "Sikia maandishi yale yale kwa sauti mbili.",
+    "changer_desc": "Badili sauti katika rekodi.",
+    "effects_desc": "Tengeneza athari za sauti kutokana na maelezo.",
+    "converter_desc": "Geuza kuwa WAV, MP3 au FLAC.",
+    "separate_setup": "Ili kupakua Demucs, endesha ujanibishaji wa sauti mara moja huku “{{option}}” ikiwashwa.",
+    "codec": "Kodeki",
+    "sample_rate": "Kiwango cha sampuli"
   },
   "projects": {
     "title": "Miradi",
@@ -2507,15 +2535,13 @@
     "fit_selection": "Fit uteuzi (Kumaliza)",
     "fit_sel_btn": "Kuchagua",
     "length_label": "Urefu",
-    "too_long": ">{{max}}s",
     "loop_preview": "Preview",
-    "pause": "Sitisha",
-    "cancel": "Ghairi",
     "use_trimmed": "Matumizi ya kukata",
     "audio_load_failed": "Kupakia sauti kushindwa",
     "unit_seconds": "s"
   },
   "voice_profile": {
+    "copy_id": "Nakili kitambulisho cha sauti",
     "persona_export": "Hamisha wasifu wa mhusika",
     "persona_exporting": "Ujenzi persona…",
     "persona_exported": "Persona kusafirishwa",
@@ -2750,6 +2776,7 @@
     "free_space": "{{free}} GiB bure juu ya gari hili; angalau {{needed}} GiB inahitajika kwa ajili ya runtime"
   },
   "asr_missing": {
+    "add_file": "Ongeza faili ya modeli…",
     "message": "Hakuna mfano wa mazungumzo-kwa-maandishi umewekwa - kipengele hiki kinahitaji moja kwa kuandika sauti.",
     "download": "Kujifunza {{label}}",
     "install_failed": "Hakuweza kuanza kupakua: {{message}}",
@@ -4625,7 +4652,6 @@
     "recovery_pending": "Kuendelea au kufuta hatua kuingiliwa kwanza.",
     "segments_required": "Kuandika video kwanza.",
     "text_required": "Enter baadhi ya maandishi kwanza.",
-    "path_required": "Enter njia kamili ya faili kwanza.",
     "slot_required": "Enter nafasi ya muda mrefu kuliko 0 sekunde.",
     "voices_required": "Kuchagua sauti zote mbili kwanza.",
     "generating": "Kusubiri hadi sasa kuchukua kumaliza.",
@@ -4698,6 +4724,12 @@
     "max_resolution": "Mwonekano wa juu zaidi",
     "max_resolution_note": "Video kubwa ni scaled chini wakati nje. video ndogo kamwe ni kuongezeka.",
     "res_original": "Asili"
+  },
+  "music": {
+    "make": "Tunga muziki",
+    "prompt": "Eleza muziki",
+    "lyrics": "Maneno ya wimbo (si lazima)",
+    "score": "Panga muziki kwa kutumia noti"
   },
   "sfx": {
     "title": "Matokeo ya sauti",

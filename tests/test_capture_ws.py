@@ -341,3 +341,18 @@ def test_electron_http_preflight_uses_the_same_desktop_origin(client):
     })
     assert response.status_code == 200
     assert response.headers["access-control-allow-origin"] == "app://voicestudio"
+
+
+@pytest.mark.parametrize("desktop", [True, False])
+def test_replacements_follow_desktop_authority_for_text_and_segments(client, monkeypatch, desktop):
+    from api.routers import capture_ws
+    from services import word_replacements
+
+    monkeypatch.setattr(capture_ws, "has_direct_desktop_authority", lambda _: desktop)
+    monkeypatch.setattr(word_replacements, "transcript_entries", lambda: [{"from": "world", "to": "Earth"}])
+    with client.websocket_connect("/ws/transcribe") as ws:
+        ws.send_bytes(_audio_chunk())
+        ws.send_text("EOF")
+        final = next(msg for msg in iter(ws.receive_json, None) if msg.get("type") == "final")
+    assert final["text"] == ("Hello Earth." if desktop else "Hello world.")
+    assert final["segments"][0]["text"] == ("hello Earth" if desktop else "hello world")

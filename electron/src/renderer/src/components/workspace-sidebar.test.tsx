@@ -243,7 +243,10 @@ it('leaves the page title top left and hides a same-named pane title visually', 
   const title = () => document.querySelector('[data-slot="secondary-sidebar-title"]')!;
   expect(screen.getByRole('heading', { name: 'Dub', level: 1 })).not.toHaveClass('sr-only');
   expect(title()).toHaveClass('sr-only');
+  const bar = title().closest('[data-slot="secondary-sidebar-header"]');
+  expect(bar).toHaveAttribute('data-compact', 'true');
   view.rerender(page('History'));
+  expect(bar).not.toHaveAttribute('data-compact');
   expect(title()).not.toHaveClass('sr-only');
 });
 

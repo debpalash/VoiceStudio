@@ -1,3 +1,4 @@
+import { PackageOpenIcon } from 'lucide-react';
 import { useRef, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
@@ -99,8 +100,17 @@ export function ProjectHandoff({
   };
   return (
     <>
-      <Button variant="outline" size="sm" disabled={disabled} onClick={() => setOpen(true)}>
-        {t('mobile.handoff.title')}
+      <Button
+        variant="ghost"
+        size="icon-sm"
+        className="@min-[68rem]:w-auto @min-[68rem]:gap-2 @min-[68rem]:px-2.5"
+        title={t('mobile.handoff.title')}
+        aria-label={t('mobile.handoff.title')}
+        disabled={disabled}
+        onClick={() => setOpen(true)}
+      >
+        <PackageOpenIcon aria-hidden="true" />
+        <span className="hidden @min-[68rem]:inline">{t('mobile.handoff.title')}</span>
       </Button>
       <Dialog
         open={open}

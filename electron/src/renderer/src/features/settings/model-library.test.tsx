@@ -144,6 +144,7 @@ const balancedProfile = {
 
 function serveBalancedPack({ installed, freeGb }: { installed: boolean; freeGb: number }) {
   mock.api.mockImplementation((path: string) => {
+    if (path === '/dictation/models') return Promise.resolve({ can_import: true });
     if (path === '/models')
       return Promise.resolve({
         models: makeBalancedCatalogue(installed),

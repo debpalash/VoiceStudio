@@ -210,6 +210,75 @@ class TTSInputError(ValueError):
     surface as opaque 500s like "need at least one array to concatenate")."""
 
 
+def _speech_rate(value) -> float:
+    import math
+
+    if value is None:
+        return 1.0
+    try:
+        rate = float(value)
+    except (TypeError, ValueError):
+        raise TTSInputError(f"speed must be a number, got {value!r}.") from None
+    if not math.isfinite(rate) or rate <= 0:
+        raise TTSInputError(f"speed must be a positive number, got {value!r}.")
+    return rate
+
+
+def _apply_speed(audio: "torch.Tensor", sample_rate: int, rate: float) -> "torch.Tensor":
+    """Stretch a (1, n) take by ``rate`` (>1 faster) with ffmpeg ``atempo``."""
+    if rate == 1.0:
+        return audio
+
+    import subprocess
+
+    import numpy as np
+    import torch
+
+    from services.ffmpeg_utils import _atempo_chain, find_ffmpeg, local_inputs_only
+
+    ffmpeg = find_ffmpeg()
+    if not ffmpeg:
+        raise RuntimeError("Speech speed control needs ffmpeg, which could not be found.")
+    pcm = audio.detach().cpu().to(torch.float32).numpy().reshape(-1).astype(np.float32, copy=False)
+    from services.inference_cancellation import current_cancellation
+
+    cmd = local_inputs_only(
+        [ffmpeg, "-hide_banner", "-loglevel", "error", "-nostdin", "-f", "f32le", "-ar", str(sample_rate),
+         "-ac", "1", "-i", "pipe:0", "-af", _atempo_chain(rate), "-f", "f32le", "-ar", str(sample_rate),
+         "-ac", "1", "pipe:1"],
+        tool="ffmpeg",
+    )
+    scope = current_cancellation()
+    with subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE) as proc:
+        # Windows can block on a pipe write inside communicate. Keep cancellation
+        # independent of the I/O thread and let the Popen context reap the child.
+        finished = threading.Event()
+
+        def watch_cancel():
+            while not finished.wait(0.05):
+                if scope.cancelled.is_set():
+                    proc.kill()
+                    return
+
+        watcher = threading.Thread(target=watch_cancel) if scope is not None else None
+        try:
+            if watcher:
+                watcher.start()
+            stdout, stderr = proc.communicate(input=pcm.tobytes(), timeout=120)
+        except BaseException:
+            proc.kill()
+            raise
+        finally:
+            finished.set()
+            if watcher and watcher.ident is not None:
+                watcher.join()
+    if scope is not None and scope.cancelled.is_set():
+        raise RuntimeError("Caramel-2 inference cancelled")
+    if proc.returncode != 0 or not stdout:
+        raise RuntimeError("Speech speed adjustment failed: " + stderr.decode(errors="replace")[:200])
+    return torch.from_numpy(np.frombuffer(stdout, dtype=np.float32).copy()).reshape(1, -1)
+
+
 def declared_language_code(code: Optional[str], declared) -> Optional[str]:
     """The declared code an engine speaks a normalized request ``code`` as.
 
@@ -321,6 +390,12 @@ class TTSBackend(ABC):
     #: scared") rather than only designing a new one (#3422). True for
     #: CosyVoice's instruct2 and VoxCPM2's controllable cloning.
     instruct_directs_delivery: bool = False
+
+    #: Whether the engine accepts a non-default ``speed``, which the
+    #: ``[slow]``/``[fast]``/``[emphasis]`` markup passes per span. False for
+    #: an engine that refuses those spans (Qwen3-TTS on CUDA). Reported in
+    #: ``/v1/audio/capabilities`` so a client can warn before sending (#4693).
+    honours_speed: bool = True
 
     def ensure_ready(self) -> None:
         """Load model weights now (blocking), so callers can separate the
@@ -2537,6 +2612,7 @@ class MossTTSNanoBackend(TTSBackend):
     """
 
     id = "moss-tts-nano"
+    honours_speed = False
     display_name = "MOSS-TTS-Nano (20 langs, CPU realtime, 48 kHz)"
     supports_voice_design = False  # strictly reference-cloning
     # generate() forwards text + prompt_audio_path only (#3654).
@@ -2640,6 +2716,157 @@ class MossTTSNanoBackend(TTSBackend):
             # treats TTS output as mono per segment). Cheap mean-channel mix.
             wav = wav.mean(dim=0, keepdim=True)
         return wav
+
+
+class Caramel2Backend(TTSBackend):
+    """Cloudy's two English presets, with local MLX or PyTorch inference."""
+
+    id = "caramel-2"
+    display_name = "Caramel-2"
+    gpu_compat = ("cuda", "rocm", "mps", "cpu")
+    supports_cloning = False
+    supports_voice_design = False
+    supports_num_step = True
+    num_step_range = (2, 64)
+    inline_tags = ("<p:200>", "<p:500>", "<p:900>")
+    emotion_presets = ("normal", "thinking", "happy", "excited", "serious", "shout")
+    supports_guidance_scale = False
+    supports_generation_seed = True
+    PRESET_VOICES = ["caramel-2-female", "caramel-2-male"]
+    DEFAULT_VOICE = PRESET_VOICES[0]
+    catalogue_language_codes = ("en",)
+    _DEFAULT_SAMPLE_RATE = 48000
+
+    def __init__(self):
+        self._model = None
+        self._generation_lock = threading.RLock()
+
+    @classmethod
+    def is_available(cls) -> tuple[bool, str]:
+        from importlib.util import find_spec
+
+        for package in ("safetensors", "tokenizers", "scipy"):
+            if find_spec(package) is None:
+                return False, f"Missing package: {package}"
+        return True, "ready"
+
+    @property
+    def sample_rate(self) -> int:
+        return self._DEFAULT_SAMPLE_RATE
+
+    @property
+    def supported_languages(self) -> list[str]:
+        return list(self.catalogue_language_codes)
+
+    def _ensure_loaded(self):
+        # The GPU gateway may prewarm independently of generate/stream_audio.
+        with engine_in_use(self, yield_to_native=True), self._generation_lock:
+            self._load_locked()
+
+    @staticmethod
+    def _check_cancelled():
+        from services.inference_cancellation import current_cancellation
+
+        scope = current_cancellation()
+        if scope is not None and scope.cancelled.is_set():
+            raise RuntimeError("Caramel-2 inference cancelled")
+
+    def _load_locked(self):
+        self._check_cancelled()
+        if self._model is not None:
+            return
+        from pathlib import Path
+
+        required = ("config.json", "tokenizer.json", "model.safetensors",
+                    "voices.safetensors", "vocoder.safetensors")
+        root = Path(_installed_tts_snapshot("naklecha/caramel-2", required))
+        if not all((root / name).is_file() for name in required):
+            raise RuntimeError("Incomplete Caramel-2 download. Repair it in the Model Catalogue.")
+
+        from services.caramel2 import CaramelEngine
+        from services.model_manager import get_best_device
+
+        device = str(get_best_device())
+        if device == "mps":
+            from core.device_caps import mlx_supported
+
+            if mlx_supported()[0]:
+                try:
+                    from services.caramel2 import MetalWorker
+                    from services.caramel2.mlx_engine import CaramelEngine as MLXEngine
+
+                    self._model = MetalWorker(MLXEngine, root)
+                    return
+                except (ImportError, OSError, RuntimeError) as exc:
+                    self._check_cancelled()
+                    logger.warning("Caramel-2 MLX unavailable (%s), using PyTorch MPS", type(exc).__name__)
+        if device not in ("cuda", "mps"):
+            device = "cpu"
+        dtype = "bf16" if device == "cuda" and torch.cuda.is_bf16_supported() else "fp32"
+        self._model = CaramelEngine(root, device=device, dtype_name=dtype)
+
+    @classmethod
+    def _inputs(cls, text, kw):
+        import textwrap
+        from services.caramel2 import PAUSE_RE
+
+        if not any(c.isalnum() for c in PAUSE_RE.sub("", text)):
+            raise TTSInputError("Caramel-2 requires at least one word.")
+        voice = kw.get("voice") or cls.DEFAULT_VOICE
+        if voice not in cls.PRESET_VOICES or kw.get("ref_audio") is not None or kw.get("ref_text"):
+            raise TTSInputError("Caramel-2 requires a built-in preset voice.")
+        seed = kw.get("seed")
+        tone = kw.get("tone", "normal")
+        if tone not in cls.emotion_presets:
+            raise TTSInputError(f"Unknown Caramel-2 tone: {tone}")
+        # Keep a pause attached to surrounding words atomic at chunk boundaries.
+        spaced = " ".join(PAUSE_RE.sub(r" \1 ", text).split())
+        chunks = textwrap.wrap(spaced, width=240, break_on_hyphens=False)
+        return chunks, voice, 697 if seed is None else seed, tone
+
+    def can_stream(self, **kw):
+        return kw.get("speed", 1.0) == 1.0
+
+    def stream_audio(self, text, **kw):
+        self._check_language(kw.get("language"))
+        chunks, voice, seed, tone = self._inputs(text, kw)
+        steps = kw.get("num_step", 7)
+        if steps not in range(2, 65):
+            raise TTSInputError("Caramel-2 requires 2 to 64 steps.")
+        with self._generation_lock:
+            self._load_locked()
+            # Keep the same model for the entire stream, even across a manual unload.
+            model = self._model
+            for chunk in chunks:
+                self._check_cancelled()
+                for audio in model.stream(chunk, voice, seed, tone, steps):
+                    yield torch.from_numpy(audio).view(1, -1)
+
+    def generate(self, text: str, **kw) -> torch.Tensor:
+        from services.caramel2 import SCHEDULES
+
+        self._check_language(kw.get("language"))
+        chunks, voice, seed, tone = self._inputs(text, kw)
+        rate = _speech_rate(kw.get("speed"))
+        if not 0.25 <= rate <= 4.0:
+            raise TTSInputError("Caramel-2 speed must be between 0.25 and 4.")
+        steps = kw.get("num_step", 16)
+        best_of = kw.get("best_of", 4)
+        schedule = kw.get("schedule", "cosine125_180")
+        if schedule not in SCHEDULES or best_of not in range(1, 5) or steps not in range(2, 65):
+            raise TTSInputError("Invalid Caramel-2 sampling settings.")
+        # Native PCM needs the pool again for its next chunk. Never park a
+        # pool worker on the lock held across yields, even after warmup.
+        with engine_in_use(self, yield_to_native=True), self._generation_lock:
+            self._load_locked()
+            audio = []
+            for chunk in chunks:
+                self._check_cancelled()
+                samples = self._model.generate(
+                    chunk, voice, seed, steps=steps, style=tone, schedule=schedule, best_of=best_of,
+                )
+                audio.append(torch.from_numpy(samples))
+        return _apply_speed(torch.cat(audio).float().view(1, -1), self.sample_rate, rate)
 
 
 # ── KittenTTS (lightweight English "Turbo" tier) ────────────────────────────
@@ -3013,8 +3240,8 @@ def _dia_tagged(text: str) -> str:
 _HF_REPO_ID = re.compile(r"[A-Za-z0-9][\w.-]*/[\w.-]+\Z")
 
 
-def _mlx_audio_installed_snapshot(repo_id: str) -> str:
-    """Local snapshot of an installed mlx-audio model, never downloaded here.
+def _installed_tts_snapshot(repo_id: str, required: tuple[str, ...] = ()) -> str:
+    """Local snapshot of an installed TTS model, never downloaded here.
 
     Handed a repo id, mlx-audio's ``load_model`` calls an online
     ``snapshot_download`` (a repo lookup, then one request per file on hub's
@@ -3036,10 +3263,11 @@ def _mlx_audio_installed_snapshot(repo_id: str) -> str:
     try:
         return snapshot_download(
             repo_id, revision=revision, cache_dir=cache_dir, local_files_only=True,
+            **({"allow_patterns": list(required)} if required else {}),
         )
     except Exception as exc:
         raise RuntimeError(
-            f"The mlx-audio model \"{repo_id}\" is not installed (or its download "
+            f"The TTS model \"{repo_id}\" is not installed (or its download "
             "is incomplete). Install it from the Model Catalogue, then generate again."
         ) from exc
 
@@ -3333,24 +3561,31 @@ class MLXAudioBackend(TTSBackend):
         return self._model_id
 
     def _curated_key(self) -> Optional[str]:
+        return self.curated_key_for(self._model_id)
+
+    @classmethod
+    def curated_key_for(cls, model_id: str) -> Optional[str]:
         key = next(
-            (key for key, repo in self.CURATED_MODELS.items() if repo == self._model_id), None
+            (key for key, repo in cls.CURATED_MODELS.items() if repo == model_id), None
         )
-        if key or not self._model_id or not os.path.isabs(self._model_id):
+        if key or not model_id or not os.path.isabs(model_id):
             return key
         import json
         from pathlib import Path
 
         try:
-            config = json.loads((Path(self._model_id) / "config.json").read_text(encoding="utf-8"))
+            config = json.loads((Path(model_id) / "config.json").read_text(encoding="utf-8"))
         except (OSError, ValueError):
             return None
         if isinstance(config, dict) and config.get("model_type") == "kokoro":
             return "kokoro"
         if isinstance(config, dict) and config.get("model_type") == "voxcpm2":
             return "voxcpm2"
-        if isinstance(config, dict) and config.get("model_type") == "qwen3_tts" and config.get("tts_model_type") == "base":
-            return "qwen3-tts-base"
+        if isinstance(config, dict) and config.get("model_type") == "qwen3_tts":
+            if config.get("tts_model_type") == "base":
+                return "qwen3-tts-base"
+            if config.get("tts_model_type") == "voice_design":
+                return "qwen3-tts"
         return None
 
     def active_preset_voices(self) -> list[str]:
@@ -3415,7 +3650,7 @@ class MLXAudioBackend(TTSBackend):
             from pathlib import Path
             from mlx_audio.utils import get_model_name_parts
             load_kwargs["model_name_parts"] = get_model_name_parts(target)
-            target = Path(_mlx_audio_installed_snapshot(target))
+            target = Path(_installed_tts_snapshot(target))
         logger.info("Loading mlx-audio model %s", self._model_id)
         model = load_model(target, **load_kwargs)
         if is_repo and self._curated_key() == "kokoro" and getattr(model, "repo_id", "") is None:
@@ -4356,6 +4591,7 @@ class _LazyRegistry(dict):
 _REGISTRY: dict[str, type[TTSBackend]] = _LazyRegistry({
     "omnivoice":     OmniVoiceBackend,
     "cosyvoice":     CosyVoiceBackend,
+    "caramel-2":     Caramel2Backend,
     "kittentts":     KittenTTSBackend,
     "mlx-audio":     MLXAudioBackend,
     "voxcpm2":       VoxCPM2Backend,
@@ -4384,9 +4620,10 @@ _INSTALL_HINTS: dict[str, str] = {
     "omnivoice":     "pip install omnivoice  (bundled — no extra install needed)",
     "omnivoice-subprocess": "No extra install; uses the host OmniVoice install. Opt in with OMNIVOICE_TTS_BACKEND=omnivoice-subprocess (same model in a killable sidecar, for unattended reliability).",
     "cosyvoice":     "git clone --recursive FunAudioLLM/CosyVoice + pip install -r requirements.txt + SoX",
+    "caramel-2":     "naklecha/caramel-2 (2.4 GB)",
     "kittentts":     "pip install kittentts  (ONNX, CPU-only, ~80 MB)",
     "mlx-audio":     "pip install mlx-audio  (Apple Silicon only)",
-    "qwen3-tts":     "Operator-provisioned CUDA engine. See docs/engines/mlx-audio.md for setup.",
+    "qwen3-tts":     "Install Qwen3-TTS from Model Catalogue (NVIDIA CUDA, own venv), then download its 1.7B Base weights row. See docs/engines/qwen3-tts.md.",
     "voxcpm2":       'pip install "voxcpm>=2.0.3"  (floor: 2.0.3 fixed Apple-Silicon audio quality; CPU/MPS supported, CUDA recommended for speed)',
     "moss-tts-nano": "git clone OpenMOSS/MOSS-TTS-Nano && pip install -e .  (not on PyPI)",
     "indextts2":     "git clone --branch indextts-2.5 https://github.com/index-tts/index-tts.git && cd index-tts && uv venv .venv && uv pip install --python .venv/bin/python -e .  (Windows: .venv\\Scripts\\python.exe; NOT uv sync --all-extras)",
@@ -4438,6 +4675,7 @@ _ENGINE_DOCS: dict[str, str] = {
     "omnivoice-subprocess": "docs/engines/omnivoice-subprocess.md",
     "omnivoice-gguf":       "docs/engines/omnivoice-gguf.md",
     "cosyvoice":            "docs/engines/cosyvoice.md",
+    "caramel-2":            "docs/engines/caramel-2.md",
     "kittentts":            "docs/engines/kittentts.md",
     "mlx-audio":            "docs/engines/mlx-audio.md",
     "voxcpm2":              "docs/engines/voxcpm2.md",
@@ -4455,7 +4693,7 @@ _ENGINE_DOCS: dict[str, str] = {
     "audiocpp-dots":        "docs/engines/audio-cpp.md",
     "audiocpp-drama3":      "docs/engines/audio-cpp.md",
     "cosyvoice-gguf":       "docs/engines/cosyvoice-gguf.md",
-    "qwen3-tts":            "docs/engines/mlx-audio.md",
+    "qwen3-tts":            "docs/engines/qwen3-tts.md",
 }
 
 
@@ -4759,6 +4997,7 @@ _OWN_VENV_SIDECARS: dict[str, tuple[str, str]] = {
     "voxcpm2": ("engines.voxcpm2_subprocess", "VoxCPM2SubprocessBackend"),
     "moss-tts-nano": ("engines.moss_tts_nano_subprocess", "MossTTSNanoSubprocessBackend"),
     "cosyvoice": ("engines.cosyvoice_subprocess", "CosyVoiceSubprocessBackend"),
+    "qwen3-tts": ("engines.qwen3_tts_cuda_subprocess", "QwenCUDASubprocessBackend"),
 }
 
 
@@ -4768,6 +5007,12 @@ def _effective_backend_class(
     host_family: str | None = None,
 ) -> type[TTSBackend]:
     """Resolve host-specific containment without changing the configured id."""
+    if backend_id == "qwen3-tts":
+        from services.qwen_checkpoint import checkpoint_variant
+
+        # The isolated worker implements reference-conditioned Base only.
+        if checkpoint_variant() != "base":
+            return backend_cls
     sidecar = _OWN_VENV_SIDECARS.get(backend_id)
     if sidecar is not None:
         import importlib
@@ -5138,9 +5383,13 @@ def get_active_tts_backend(*, model=None) -> TTSBackend:
     # Switching engines (or, for mlx-audio, switching curated models): release
     # the outgoing one first. Best-effort so a bad unload() can never block
     # the switch.
+    # The same id can also change class: an own-venv install that appears
+    # after the in-process instance was cached (_OWN_VENV_SIDECARS) must take
+    # over, not leave the stale in-process engine serving it (#4694).
     switching = _active_instance is not None and (
         _active_instance_id != bid
         or (bid == "mlx-audio" and mlx_model_key != _active_mlx_model_key)
+        or (cls is not OmniVoiceBackend and type(_active_instance) is not cls)
     )
     if switching:
         try:

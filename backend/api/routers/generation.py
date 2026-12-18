@@ -466,12 +466,12 @@ def _conditioning_refusal(backend_cls, *, profile_id=None, has_ref_audio=False,
     model later, not here. Refusing before any model load turns both into an
     actionable 422.
     """
-    from services.tts_backend import voice_design_support
+    from services.tts_backend import preset_voices_of, voice_design_support
 
-    designing = bool(
-        (instruct and str(instruct).strip())
-        or (design_recipe and str(design_recipe).strip())
-    )
+    described = bool(instruct and str(instruct).strip())
+    recipe = bool(design_recipe and str(design_recipe).strip())
+    designing = described or recipe
+    design_profile = False
     # /generate ignores an upload when a profile is named.
     reference = has_ref_audio and not profile_id
     if profile_id:
@@ -485,7 +485,8 @@ def _conditioning_refusal(backend_cls, *, profile_id=None, has_ref_audio=False,
                 engine_id=getattr(backend_cls, "id", None),
             )
             reference = bool(cond["ref_audio_path"])
-            designing = designing or cond["kind"] == "design"
+            design_profile = cond["kind"] == "design"
+            designing = designing or design_profile
     name = getattr(backend_cls, "display_name", None) or getattr(backend_cls, "id", "This engine")
     if reference:
         if getattr(backend_cls, "supports_cloning", True) is False:
@@ -517,6 +518,17 @@ def _conditioning_refusal(backend_cls, *, profile_id=None, has_ref_audio=False,
         return None
     if not designing or voice_design_support(backend_cls) is not False:
         return None
+    # A written direction to one of the engine's own preset voices is
+    # delivery, not design (Qwen3-TTS CustomVoice, #4695): nothing is asked
+    # to invent a timbre, so it runs.
+    if (
+        described and not recipe and not design_profile
+        and preset_voices_of(backend_cls)
+    ):
+        if getattr(backend_cls, "instruct_directs_delivery", False) is True:
+            return None
+        if getattr(backend_cls, "id", None) == "qwen3-tts":
+            return "This CustomVoice checkpoint cannot apply a delivery direction. Clear the direction or use the 1.7B checkpoint."
     return (
         f"{name} can't design a voice from a description: it needs a reference "
         "clip for the timbre. Choose an engine that supports Voice Design "
@@ -1610,7 +1622,7 @@ def _run_backend_inference(
         )
         if preset_voice:
             gen_kwargs["voice"] = preset_voice
-        if emotion_kwargs and getattr(backend, "supports_emotion", False):
+        if emotion_kwargs and (getattr(backend, "supports_emotion", False) or getattr(backend, "emotion_presets", ())):
             gen_kwargs.update(emotion_kwargs)
         native_proxy = bool(
             getattr(backend, "supports_native_omnivoice_controls", False)
@@ -1975,7 +1987,7 @@ async def _finalize_generation(
 
         _ph("speech_generated", {
             "mode": history_mode,
-            "feature": history_mode if history_mode in ("convert", "sfx") else ("clone" if ref_audio_path else "design"),
+            "feature": history_mode if history_mode in ("convert", "sfx", "music") else ("clone" if ref_audio_path else "design"),
             "action": "generate",
             "outcome": "complete",
             **({"engine_id": engine_id} if engine_id else {}),
@@ -2105,6 +2117,8 @@ async def generate_speech(
     # #2938: one of the engine's built-in voices (``preset_voices`` in the engine
     # list). Only for engines that ship presets and no cloning reference.
     preset_voice: Optional[str] = Form(None),
+    caramel_best_of: int = Form(4, ge=1, le=4),
+    caramel_schedule: Literal["cosine125_180", "cosine130_185", "linear120_185", "flat125"] = Form("cosine125_180"),
     # Wave 1.2 — unlimited-length generation: long text is split at sentence
     # boundaries and crossfaded. 0 disables chunking (whole text to engine).
     max_chunk_chars: int = Form(800, ge=0),
@@ -2207,6 +2221,12 @@ async def generate_speech(
             detail=f"{engine_id} does not support emotion controls. Choose IndexTTS2.",
         )
     emotion_kwargs = {}
+    if engine_id == "caramel-2":
+        if emotion and emotion.strip() and emotion.strip().lower() not in backend_cls.emotion_presets:
+            raise HTTPException(status_code=422, detail="Unknown Caramel-2 tone.")
+        if not 2 <= num_step <= 64:
+            raise HTTPException(status_code=422, detail="Caramel-2 requires 2 to 64 steps.")
+        emotion_kwargs.update(best_of=caramel_best_of, schedule=caramel_schedule)
     if emotion_vector is not None:
         emotion_kwargs["emo_vector"] = emotion_vector
     elif emotion_text:
@@ -2616,7 +2636,8 @@ async def generate_speech(
                         instruct=instruct, num_step=num_step,
                         guidance_scale=guidance_scale, speed=speed,
                         denoise=denoise, postprocess_output=postprocess_output,
-                        **(emotion_kwargs if getattr(_backend, "supports_emotion", False) else {}),
+                        **({"voice": preset_voice} if preset_voice else {}),
+                        **emotion_kwargs,
                         **({
                             key: value for key, value in {
                                 "t_shift": t_shift,
@@ -3260,10 +3281,12 @@ def _history_item(row, text_limit: Optional[int] = None) -> dict:
 )
 def list_history(
     text_limit: Annotated[Optional[int], Query(ge=1, le=100_000)] = None,
+    music_only: bool = False,
 ):
     """The newest 50 generations plus every starred take, newest first, kept to
     rows whose audio still exists on disk.
 
+    Music Gallery requests every retained song independently of the recent window.
     Starred takes ride along past the 50-row window so a keeper can never age
     off the rail. Rows whose WAV was deleted out-of-band (cleared outputs dir,
     manual cleanup) used to come back anyway and render dead players that 404
@@ -3273,6 +3296,11 @@ def list_history(
         "OR id IN (SELECT id FROM generation_history ORDER BY created_at DESC LIMIT 50) "
         "ORDER BY created_at DESC"
     )
+    if music_only:
+        query = (
+            "SELECT * FROM generation_history WHERE mode='music' "
+            "AND audio_path IS NOT NULL AND audio_path != '' ORDER BY created_at DESC"
+        )
     with db_conn() as conn:
         try:
             rows = conn.execute(query).fetchall()

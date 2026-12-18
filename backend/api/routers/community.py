@@ -192,6 +192,8 @@ def validate_item(raw: dict) -> Optional[dict]:
 
     facets = dict(raw_facets)
     if it["type"] == "preset":
+        if not isinstance(it.get("audio"), dict):
+            it.pop("audio", None)
         normalized = normalize_preset_instruct(it.get("instruct", ""))
         if normalized is None:
             return None  # unknown/conflicting tokens would crash synthesis
@@ -461,6 +463,8 @@ def community_items(
     languages = sorted({it["language"] for it in items if it.get("language")})
     members = packs[pack]["members"] if pack in packs else set()
 
+    needle = (q or "").strip().casefold()
+
     def keep(it: dict) -> bool:
         f = it.get("facets", {})
         if pack and (it.get("_source_repo"), it["id"]) not in members:
@@ -473,7 +477,13 @@ def community_items(
             return False
         if lang and it.get("language") != lang:
             return False
-        if q and q.lower() not in (it.get("name", "").lower()):
+        if needle and not any(
+            isinstance(value, str) and needle in value.casefold()
+            for value in (
+                it.get("name"), it.get("instruct"), (it.get("audio") or {}).get("ref_text"),
+                it.get("author"), it.get("language"),
+            )
+        ):
             return False
         return True
 

@@ -20,7 +20,7 @@ import {
 import { Link, useParams } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import { WorkspaceHeader } from '@/components/app-shell/workspace-header';
-import { getBridge } from '@/components/bridge';
+import { getBridge, platformFamily } from '@/components/bridge';
 import type { IntegrationCatalogEntry } from '@shared/config/integration-catalog';
 import { directoryEntry } from './directory';
 import './integrations-page.css';
@@ -29,6 +29,30 @@ function openExternal(url: string) {
   const bridge = getBridge();
   if (bridge) void bridge.files.openExternal(url);
   else window.open(url, '_blank', 'noopener,noreferrer');
+}
+
+function CopyButton({ text, destination }: { text: string; destination?: string }) {
+  const { t } = useTranslation();
+  const label = destination ? `${t('network.copy_link')} · ${destination}` : undefined;
+  return (
+    <Button
+      size={destination ? 'icon-sm' : 'xs'}
+      variant="ghost"
+      title={label}
+      aria-label={label}
+      onClick={async () => {
+        try {
+          await navigator.clipboard.writeText(text);
+          toast.success(t('transcriptions.copied'));
+        } catch {
+          toast.error(t('transcriptions.copy_failed'));
+        }
+      }}
+    >
+      <CopyIcon aria-hidden="true" />
+      {!destination && t('transcriptions.copy')}
+    </Button>
+  );
 }
 
 function SetupBlockView({ block }: { block: SetupBlock }) {
@@ -63,21 +87,7 @@ function SetupBlockView({ block }: { block: SetupBlock }) {
         </h4>
         {hasCode && (
           <div className="flex flex-wrap items-center gap-1">
-            <Button
-              size="xs"
-              variant="ghost"
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(block.text);
-                  toast.success(t('transcriptions.copied'));
-                } catch {
-                  toast.error(t('transcriptions.copy_failed'));
-                }
-              }}
-            >
-              <CopyIcon aria-hidden="true" />
-              {t('transcriptions.copy')}
-            </Button>
+            <CopyButton text={block.text} />
             {block.download && (
               <Button
                 size="xs"
@@ -173,16 +183,19 @@ function DetailHero({
         <div className="integration-detail-hero-actions">
           {action}
           {setup && (
-            // The page's only documentation link.
-            <a
-              href={setup.docs}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="integration-docs-link"
-            >
-              <BookOpenIcon aria-hidden="true" />
-              {t('common.learn_more')}
-            </a>
+            <div className="flex min-w-0 items-center gap-1">
+              <a
+                href={setup.docs}
+                target="_blank"
+                rel="noopener noreferrer"
+                title={setup.docs}
+                className="integration-docs-link"
+              >
+                <BookOpenIcon aria-hidden="true" />
+                {t('common.learn_more')} · {new URL(setup.docs).hostname}
+              </a>
+              <CopyButton text={setup.docs} destination={t('common.learn_more')} />
+            </div>
           )}
         </div>
       )}
@@ -195,7 +208,10 @@ export function IntegrationDetailPage() {
   const { slug } = useParams({ strict: false });
   const backend = useBackendStatus();
   const setup = integrationSetup(slug ?? '');
-  const blocks = useMemo(() => setup?.blocks(backend.baseUrl) ?? null, [setup, backend.baseUrl]);
+  const blocks = useMemo(
+    () => setup?.blocks(backend.baseUrl, platformFamily()) ?? null,
+    [setup, backend.baseUrl],
+  );
   const entry = directoryEntry(slug ?? '');
   if (!entry || !setup) {
     return (
@@ -235,7 +251,10 @@ export function IntegrationDetailPage() {
       aria-labelledby="integration-website"
     >
       <h3 id="integration-website">{t('integrationCatalog.websiteTitle')}</h3>
-      <p className="integration-detail-url">{entry.url}</p>
+      <div className="integration-detail-url flex items-center gap-1">
+        <span title={entry.url}>{new URL(entry.url).hostname}</span>
+        <CopyButton text={entry.url} destination={t('integrationCatalog.websiteTitle')} />
+      </div>
       <button
         type="button"
         onClick={() => openExternal(entry.url)}
@@ -256,6 +275,9 @@ export function IntegrationDetailPage() {
     <DetailHero entry={entry} setup={setup} {...slots} />
   );
 
+  const renderBlock = (block: SetupBlock) => (
+    <SetupBlockView key={`${slug}-${block.id}`} block={block} />
+  );
   let body: ReactNode;
   if (setup?.panel) {
     body = <setup.panel hero={hero} rail={rail} />;
@@ -273,7 +295,23 @@ export function IntegrationDetailPage() {
                 {t('integrationCatalog.setupTitle', { name: entry.name })}
               </h3>
               {blocks ? (
-                blocks.map((block) => <SetupBlockView key={`${slug}-${block.id}`} block={block} />)
+                setup.additionalBlocks && blocks.length > 1 ? (
+                  <>
+                    {renderBlock(blocks[0])}
+                    <details
+                      key={slug}
+                      open={setup.additionalBlocks === 'examples'}
+                      className="space-y-4 border-t border-border/50 pt-3"
+                    >
+                      <summary className="cursor-pointer text-sm font-medium">
+                        {t(setup.additionalBlocks === 'examples' ? 'calls.examples' : 'voiceControls.options')}
+                      </summary>
+                      {blocks.slice(1).map(renderBlock)}
+                    </details>
+                  </>
+                ) : (
+                  blocks.map(renderBlock)
+                )
               ) : (
                 <p>{t('integrationCatalog.setupUnavailable')}</p>
               )}

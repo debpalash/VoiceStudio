@@ -1,7 +1,7 @@
 import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
 const browser = await chromium.launch({
-  channel: process.env.PLAYWRIGHT_CHANNEL || 'msedge',
+  ...(process.env.PLAYWRIGHT_BUNDLED === '1' ? {} : { channel: process.env.PLAYWRIGHT_CHANNEL || 'msedge' }),
   headless: true,
 });
 try {
@@ -100,7 +100,11 @@ try {
   assert.equal(await page.locator('aside button').filter({ hasText: 'Hello.' }).count(), 2);
   await page.getByRole('button', { name: 'Dictation', exact: true }).click();
   await page.getByText('Listening…', { exact: true }).waitFor();
+  assert.equal(await page.locator('article').count(), 0);
+  assert.equal(await page.getByRole('button', {name: 'Upload audio or video'}).count(), 0);
+  await page.getByRole('timer').waitFor();
   await page.getByRole('button', { name: 'Cancel', exact: true }).click();
+  await page.locator('article').waitFor();
   assert.equal(await page.locator('aside button').filter({ hasText: 'Hello.' }).count(), 2);
   assert.deepEqual(errors, []);
   console.log('PASS: live dictation controls, partial text, PCM, history commits and cancel');

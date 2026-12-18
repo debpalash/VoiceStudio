@@ -1,10 +1,12 @@
+import { useId } from 'react';
 import { useStore } from '@tanstack/react-store';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { dubInputSelection, setDubInputSelection } from './dub-input-selection';
 
 /** Original and translated SRT inputs, each with its own labelled field (#4718). */
-export function DubSubtitleFields({ canPair, locked }: { canPair: boolean; locked: boolean }) {
+export function DubSubtitleFields({ canPair, locked, target }: { canPair: boolean; locked: boolean; target: string }) {
+  const hintId = useId();
   const { t } = useTranslation();
   const selected = useStore(dubInputSelection, (state) => state);
   const { captions, subtitlesInTarget } = selected;
@@ -47,6 +49,7 @@ export function DubSubtitleFields({ canPair, locked }: { canPair: boolean; locke
               {t(label)}
               <input
                 type="file"
+                aria-describedby={hintId + label}
                 accept=".srt,application/x-subrip"
                 disabled={locked || (!canPair && Boolean(otherRoleSelected))}
                 className="mt-1 block w-full min-w-0 text-xs"
@@ -57,6 +60,11 @@ export function DubSubtitleFields({ canPair, locked }: { canPair: boolean; locke
                 }}
               />
             </label>
+            <p id={hintId + label} className="text-xs text-muted-foreground">
+              {translated
+                ? t('dub.srt_target_hint', { language: target })
+                : t('dub.srt_source_hint')}
+            </p>
             {filename && <p className="break-all text-xs">{filename}</p>}
             {((translated && selected.translatedCaptions) || (!canPair && filename)) && (
               <Button

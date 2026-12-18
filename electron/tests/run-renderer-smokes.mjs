@@ -24,7 +24,13 @@ function runSmoke(file) {
     let output = '';
     child.stdout.on('data', (chunk) => (output += chunk));
     child.stderr.on('data', (chunk) => (output += chunk));
-    const timer = setTimeout(() => child.kill('SIGKILL'), 120_000);
+    // Locale layout launches a page for each language and checks 100 additional
+    // route/width combinations. Keep its timeout separate from single-flow smokes.
+    const timeout = file === 'locale-layout-smoke.mjs' ? 240_000 : 120_000;
+    const timer = setTimeout(() => {
+      output += '\nSmoke exceeded ' + timeout + ' ms';
+      child.kill('SIGKILL');
+    }, timeout);
     child.once('close', (status) => {
       clearTimeout(timer);
       resolve({ status, stdout: output, stderr: '' });

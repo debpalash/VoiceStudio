@@ -603,6 +603,10 @@ def install_sidecar_engine(engine_id: str):
     """
     from services import sidecar_install
     try:
+        from engines import ace_music
+        if engine_id == ace_music.ENGINE:
+            from services.model_acceptance import ensure_accepted
+            ensure_accepted([ace_music.REPO])
         return sidecar_install.start_install(engine_id)
     except sidecar_install.EngineBeingRemoved:
         raise HTTPException(

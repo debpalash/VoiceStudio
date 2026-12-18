@@ -1,5 +1,13 @@
 {
   "cloneEmotion": {
+    "cosine": "कोसाइन",
+    "linear": "रेषीय",
+    "constant": "स्थिर",
+    "normal": "सामान्य",
+    "thinking": "विचार करत",
+    "excited": "उत्साहित",
+    "serious": "गंभीर",
+    "shout": "ओरडून",
     "title": "भावना",
     "off": "बंद",
     "text": "वर्णन",
@@ -351,6 +359,7 @@
     "not_found_body": "हे पत्ता VoiceStudioअंतर्गत कुठल्याही पानास जुळत नाही."
   },
   "nav": {
+    "music": "संगीत",
     "api_activity": "API क्रियाकलाप",
     "home": "मुख्यपृष्ठ",
     "voice": "आवाज",
@@ -521,6 +530,7 @@
     "optional": "(वैकल्पिक)",
     "save_as_profile": "आवाज प्रोफाइल नुरूप संचयीत करा",
     "profile_name": "प्रोफाइल नाव",
+    "profile_description": "वर्णन",
     "profile_name_required": "आवाजाला नाव दे.",
     "save": "जतन करा",
     "cancel": "रद्द करा",
@@ -910,6 +920,7 @@
     "dictation_enabled": "डिक्लेरेशन कार्यान्वीत करा"
   },
   "modelMaintenance": {
+    "freeSpace": "इन्स्टॉल करण्यासाठी आणखी {{size}} जागा मोकळी करा.",
     "installForDevice": "{{device}} करीता प्रतिष्ठापीत करा",
     "installRuntime": "रनटाइम प्रतिष्ठापीत करा",
     "downloadWeights": "मॉडेलचे वेट्स डाउनलोड करा",
@@ -1795,7 +1806,6 @@
     "all_voices": "सर्व आवाज ({{count}})",
     "saving": "जतन करत आहे…",
     "trim": "ट्रिम्",
-    "subtitle": "शेकडो तयार आवाजांपैकी एक निवडा आणि वापरायला सुरुवात करा.",
     "zone_archetypes": "आर्किटाईप्स",
     "zone_imports": "माझे आयात",
     "import_persona": "a.ovsvoice व्यक्तिमत्त्व बँड इम्पोर्ट करा",
@@ -1807,13 +1817,13 @@
     "favorite": "पसंतीचे",
     "reset": "पुन्हस्थापन",
     "preview": "पूर्वदृश्य",
+    "use": "वापरा",
     "use_voice": "आवाज वापरा",
     "more_actions": "अधिक क्रिया",
     "use_in_stories": "कथा अंतर्गत वापरा",
     "set_audiobook_default": "ऑडिओबुक मुलभूत नुरूप निश्चित करा",
     "open_designer": "डिझाईन अंतर्गत उघडा",
     "no_matches": "या फिल्टरशी जुळणारे आवाज आढळले नाही.",
-    "load_more": "अधिक दाखल करा",
     "use_failed": "आवाज बनविणे अशक्य: {{message}}",
     "import_explainer": "तुम्हाला हवे ते URL चिकटवा (किंवा फाइल अपलोड करा), तुम्हाला हवे तसे भाग कापून, आणि आवाज म्हणून साठवा. तुम्ही आयात केलेल्या कोणत्याही गोष्टीच्या परवाना बद्दल तुम्ही जबाबदार आहात.",
     "import_placeholder": "व्हिडीओ/ऑडिओ URLचिकटवा, किंवा शोधण्यासाठी टाइप करा…",
@@ -1917,7 +1927,13 @@
     "compact_save_failed": "संयोजना संचयीत करू शकले नाही. कृपया पुन्हा प्रयत्न करा.",
     "cleanup_title": "पाठ्य साफसफाई",
     "spoken_punctuation": "वक्तव्य विरामचिन्ह",
-    "spoken_punctuation_desc": "विरामचिन्हे किंवा नवीन ओळ टाकण्यासाठी “comma”, “period”, “question mark” किंवा “new line” म्हणा. फक्त इंग्रजीत."
+    "spoken_punctuation_desc": "विरामचिन्हे किंवा नवीन ओळ टाकण्यासाठी “comma”, “period”, “question mark” किंवा “new line” म्हणा. फक्त इंग्रजीत.",
+    "replacements_title": "शब्द बदल",
+    "replacements_desc": "ऑफलाइन असतानाही श्रुतलेखन, लिप्यंतरण आणि आवाजाच्या नमुन्यांमधील चुका सुधारा. नवा शब्द लिहिल्याप्रमाणेच वापरला जाईल.",
+    "replacements_from": "ऐकलेला शब्द",
+    "replacements_to": "नवा शब्द",
+    "replacements_add": "बदल जोडा",
+    "replacements_remove": "बदल काढा"
   },
   "tools": {
     "title": "साधने",
@@ -1925,7 +1941,7 @@
     "directorial_ai": "संचयीका AI",
     "directorial_desc": "एक ओळ कशी असावी याचा उल्लेख करा, आणि VoiceStudio कशी वाचते ते बघा: शैली टॅग्ज, आवाज निर्देश, अनुवाद सूचक आणि गती.",
     "direction": "दिशा",
-    "parse": "पार्से",
+    "parse": "सूचनेचा अर्थ स्पष्ट करा",
     "method": "पद्धती:",
     "tts_instruct": "वक्तृत्व निर्देश:",
     "translate_hint": "अनुवाद सूचविले:",
@@ -1943,12 +1959,24 @@
     "result": "परिणाम:",
     "probe_file": "प्रोब फाइल",
     "probe_desc": "फाइल बदलविण्याशिवाय codecs, streams, bit depth, आणि duration वाचण्याकरीता ffprobe चा वापर करा.",
-    "absolute_path": "पूर्णतया फाइल मार्ग",
-    "probe": "चाचणी",
-    "probe_placeholder": "/path/to/example-video.mp4",
+    "probe": "तपासा",
     "probe_failed": "मीडिया तपासणी अपयशी: {{message}}",
     "placeholder_direction": "उदाहरणार्थ Whisper ते गुप्त ठेवा, मग उत्साह निर्माण होऊ द्या.",
-    "placeholder_rate_fit": "भाषांतरित ओळ दिलेल्या वेळेत बसते का ते तपासण्यासाठी इथे पेस्ट करा."
+    "placeholder_rate_fit": "भाषांतरित ओळ दिलेल्या वेळेत बसते का ते तपासण्यासाठी इथे पेस्ट करा.",
+    "changer": "आवाज बदला",
+    "cleanup": "ध्वनी स्वच्छता",
+    "cleanup_desc": "गोंगाट कमी करून बोलण्याची पातळी समान करा.",
+    "converter": "ध्वनी रूपांतरण",
+    "separate": "गायन वेगळे करा",
+    "separate_desc": "गायन आणि संगीत दोन WAV फाइलमध्ये विभागा.",
+    "split": "वेगळे करा",
+    "compare_desc": "एकच मजकूर दोन आवाजांत ऐका.",
+    "changer_desc": "ध्वनिमुद्रणातील आवाज बदला.",
+    "effects_desc": "वर्णनावरून ध्वनी परिणाम तयार करा.",
+    "converter_desc": "WAV, MP3 किंवा FLAC मध्ये बदला.",
+    "separate_setup": "Demucs डाउनलोड करण्यासाठी “{{option}}” सुरू करून एकदा डबिंग करा.",
+    "codec": "कोडेक",
+    "sample_rate": "नमुना दर"
   },
   "projects": {
     "title": "प्रकल्प",
@@ -2507,15 +2535,13 @@
     "fit_selection": "निवड सुसंगत करा (अंत)",
     "fit_sel_btn": "निवड सुसंगत करा",
     "length_label": "लांबी",
-    "too_long": ">{{max}}सेकंद",
     "loop_preview": "लूप पूर्वदृश्य",
-    "pause": "विराम द्या",
-    "cancel": "रद्द करा",
     "use_trimmed": "ट्रिम्ड वापरा",
     "audio_load_failed": "ऑडिओ दाखलन अपयशी",
     "unit_seconds": "सेकंद"
   },
   "voice_profile": {
+    "copy_id": "आवाजाचा आयडी कॉपी करा",
     "persona_export": "आवाजाचे प्रोफाइल निर्यात करा",
     "persona_exporting": "निर्माण करीत आहे…",
     "persona_exported": "एक्सपोर्ट केलेले व्यक्तिमत्व",
@@ -2750,6 +2776,7 @@
     "free_space": "{{free}} GiB या ड्राइव्हवर मोकळे; किमान {{needed}} GiB रनटाइम करीता आवश्यक"
   },
   "asr_missing": {
+    "add_file": "मॉडेल फाइल जोडा…",
     "message": "बोलण्याचे मजकुरात रूपांतर करणारे मॉडेल इंस्टॉल केलेले नाही. या सुविधेला ऑडिओचे लिप्यंतरण करण्यासाठी असे मॉडेल आवश्यक आहे.",
     "download": "डाउनलोड {{label}}",
     "install_failed": "डाउनलोड सुरू करू शकले नाही: {{message}}",
@@ -4625,7 +4652,6 @@
     "recovery_pending": "अवरोधित टप्पा प्रथम सुरू करा किंवा रद्द करा.",
     "segments_required": "आधी व्हिडिओचे लिप्यंतरण करा.",
     "text_required": "Enter काही लेख प्रथम.",
-    "path_required": "Enter फाइलचे पूर्ण मार्ग प्रथम.",
     "slot_required": "Enter0सेकंदपेक्षा जास्त लांबीची जागा.",
     "voices_required": "दोन्ही खंड प्रथम प्रकाशित झाले.",
     "generating": "वर्तमान take पूर्ण होईपर्यंत थांबा.",
@@ -4698,6 +4724,12 @@
     "max_resolution": "कमाल रेजोल्यूशन",
     "max_resolution_note": "मोठे व्हिडीओ एक्सपोर्ट करतेवेळी कमी केले जातात. लहान व्हिडीओ कधीही वाढविले जात नाहीत.",
     "res_original": "मुळ"
+  },
+  "music": {
+    "make": "संगीत तयार करा",
+    "prompt": "संगीताचे वर्णन करा",
+    "lyrics": "गाण्याचे बोल (ऐच्छिक)",
+    "score": "स्वरलिपीने संगीताचे नियोजन करा"
   },
   "sfx": {
     "title": "ध्वनी प्रभाव",

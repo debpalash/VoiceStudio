@@ -1,10 +1,10 @@
 """
-Dictation router — sherpa-onnx live-dictation engine.
+Local speech model selection, installation status and dictation preferences.
 
-Exposes the seven sherpa-onnx dictation models and the dictation prefs the
+Exposes the available local dictation models and the dictation prefs the
 frontend dictation UI binds to.
 
-    GET  /dictation/models   → the 7 models + install state (frontend model list)
+    GET  /dictation/models   → available models + install state (frontend model list)
     GET  /dictation/prefs    → { enabled, mode, model_id, prompt }
     POST /dictation/prefs    → persist any subset of those prefs
 
@@ -32,6 +32,7 @@ from typing import Literal, Optional
 from api.dependencies import has_direct_desktop_authority, require_local
 from api.public_engine_metadata import public_unavailability
 from core import prefs
+from services import speech_gguf
 from services import sherpa_dictation as sd
 from services.asr_vocabulary import PREF_KEY as VOCABULARY_KEY, Vocabulary, local_prompt, parse_vocabulary
 
@@ -67,9 +68,9 @@ def dictation_transcribe_kwargs(backend, *, vocabulary: Vocabulary | None = None
 
 
 def _read_prefs(*, include_vocabulary: bool = False) -> dict:
-    mid = prefs.get(PREF_MODEL_ID, sd.DEFAULT_MODEL_ID)
+    mid = prefs.get(PREF_MODEL_ID)
     if not sd.is_sherpa_model(mid):
-        mid = sd.DEFAULT_MODEL_ID
+        mid = sd.picker_default()
     mode = prefs.get(PREF_MODE, _DEFAULT_MODE)
     if mode not in _VALID_MODES:
         mode = _DEFAULT_MODE
@@ -87,7 +88,7 @@ def _read_prefs(*, include_vocabulary: bool = False) -> dict:
 
 @router.get("/dictation/models", dependencies=[Depends(require_local)])
 def list_dictation_models():
-    """The seven sherpa-onnx dictation models + install state.
+    """Available dictation models + install state.
 
     Each entry: id, repo_id, label, tag ("offline"|"streaming"), recommended,
     size_gb, languages, kind, and install state (installed/installing). The
@@ -96,7 +97,7 @@ def list_dictation_models():
     """
     available, reason = sd.sherpa_available()
     out = []
-    for spec in sd.list_specs():
+    for spec in sd.picker_specs():
         out.append({
             "id": spec.id,
             "repo_id": spec.repo_id,
@@ -110,9 +111,10 @@ def list_dictation_models():
         })
     return {
         "models": out,
+        "can_import": speech_gguf.executable().is_file(),
         "engine_available": available,
         "engine_reason": None if available else public_unavailability(reason),
-        "default_model_id": sd.DEFAULT_MODEL_ID,
+        "default_model_id": sd.picker_default(),
     }
 
 
@@ -174,13 +176,16 @@ def set_dictation_prefs(req: DictationPrefsUpdate, request: Request = None):
                 detail=f"prompt must be at most {MAX_PROMPT_CHARS} characters",
             )
     if req.model_id is not None:
-        if not sd.is_sherpa_model(req.model_id):
+        spec = sd.get_spec(req.model_id)
+        if spec is None:
             raise HTTPException(
                 status_code=400,
                 detail=f"unknown dictation model_id {req.model_id!r}",
             )
         # Normalise to the canonical dictation id (accept repo_id too).
-        canonical = sd.get_spec(req.model_id).id
+        canonical = spec.id
+        if canonical.startswith("custom-") and not local:
+            raise HTTPException(status_code=403, detail="desktop origin required")
 
     # Reset before persisting: if the capture service is unavailable, the
     # request fails without claiming that settings which are not active were
@@ -216,3 +221,36 @@ def set_dictation_prefs(req: DictationPrefsUpdate, request: Request = None):
     if req.asr_vocabulary is not None:
         prefs.set_(VOCABULARY_KEY, req.asr_vocabulary.strip())
     return _read_prefs(include_vocabulary=local)
+
+
+@router.post("/dictation/import", dependencies=[Depends(require_local)])
+async def import_dictation_model(request: Request):
+    """Store a compatible local model without accepting arbitrary host paths."""
+    import asyncio
+    import hashlib
+    import tempfile
+    from pathlib import Path
+
+    if not has_direct_desktop_authority(request):
+        raise HTTPException(403, "desktop origin required")
+    if not speech_gguf.executable().is_file():
+        raise HTTPException(503, "Speech worker unavailable")
+    directory = speech_gguf.folder()
+    directory.mkdir(parents=True, exist_ok=True)
+    digest = hashlib.sha256()
+    with tempfile.NamedTemporaryFile(dir=directory, suffix=".part.gguf", delete=False) as out:
+        path = Path(out.name)
+    try:
+        with path.open("wb") as target:
+            async for chunk in request.stream():
+                if target.tell() + len(chunk) > speech_gguf.MAX_BYTES:
+                    raise HTTPException(413, "Model file too large")
+                digest.update(chunk)
+                await asyncio.to_thread(target.write, chunk)
+        if not await asyncio.to_thread(speech_gguf.validate_file, path):
+            raise HTTPException(422, "Unsupported or damaged GGUF speech model")
+        mid = "custom-" + digest.hexdigest()
+        path.replace(directory / (mid + ".gguf"))
+        return {"id": mid}
+    finally:
+        path.unlink(missing_ok=True)

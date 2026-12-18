@@ -1,5 +1,13 @@
 {
   "cloneEmotion": {
+    "cosine": "Cosinus",
+    "linear": "Lineær",
+    "constant": "Konstant",
+    "normal": "Normal",
+    "thinking": "Eftertænksom",
+    "excited": "Begejstret",
+    "serious": "Alvorlig",
+    "shout": "Råb",
     "title": "Følelser",
     "off": "Fra",
     "text": "Beskrivelse",
@@ -351,6 +359,7 @@
     "not_found_body": "Denne adresse matcher ikke nogen side i VoiceStudio."
   },
   "nav": {
+    "music": "Musik",
     "api_activity": "API-aktivitet",
     "home": "Hjem",
     "voice": "Stemme",
@@ -521,6 +530,7 @@
     "optional": "(Valgfrit)",
     "save_as_profile": "Gem som stemmeprofil",
     "profile_name": "Profilnavn",
+    "profile_description": "Beskrivelse",
     "profile_name_required": "Giv stemmen et navn.",
     "save": "Gem",
     "cancel": "Annuller",
@@ -910,6 +920,7 @@
     "dictation_enabled": "Aktivér diktering"
   },
   "modelMaintenance": {
+    "freeSpace": "Frigør yderligere {{size}} for at installere.",
     "installForDevice": "Installer til {{device}}",
     "installRuntime": "Installer kørselsmiljø",
     "downloadWeights": "Download vægte og mål",
@@ -1795,7 +1806,6 @@
     "all_voices": "Alle stemmer ({{count}})",
     "saving": "Gemmer…",
     "trim": "Beskær",
-    "subtitle": "Hundredvis af færdiglavede stemmer – vælg en, og gå i gang.",
     "zone_archetypes": "Arketyper",
     "zone_imports": "Mine importer",
     "import_persona": "Importér en .ovsvoice-pakke med en persona",
@@ -1807,13 +1817,13 @@
     "favorite": "Favorit",
     "reset": "Nulstil",
     "preview": "Forhåndsvisning",
+    "use": "Brug",
     "use_voice": "Brug stemme",
     "more_actions": "Flere handlinger",
     "use_in_stories": "Brug i historier",
     "set_audiobook_default": "Indstil som lydbogsstandard",
     "open_designer": "Åben i Design",
     "no_matches": "Ingen stemmer matcher disse filtre.",
-    "load_more": "Indlæs mere »",
     "use_failed": "Kunne ikke oprette den stemme: {{message}}",
     "import_explainer": "Indsæt en URL stemme, som du har rettigheder til (eller upload en fil), trim den del, du har brug for, og gem den som en stemme Du er ansvarlig for licensen af alt, hvad du importerer.",
     "import_placeholder": "Indsæt en video/lyd URL, eller skriv for at søge…",
@@ -1917,7 +1927,13 @@
     "compact_save_failed": "Kunne ikke gemme denne indstilling. Prøv igen.",
     "cleanup_title": "Tekstoprydning",
     "spoken_punctuation": "Talt tegnsætning",
-    "spoken_punctuation_desc": "Sig “comma”, “period”, “question mark” eller “new line” for at indsætte det tilsvarende tegn eller linjeskift. Kun engelske kommandoer understøttes."
+    "spoken_punctuation_desc": "Sig “comma”, “period”, “question mark” eller “new line” for at indsætte det tilsvarende tegn eller linjeskift. Kun engelske kommandoer understøttes.",
+    "replacements_title": "Ordudskiftninger",
+    "replacements_desc": "Ret fejl i diktering, transskriptioner og stemmeprøver, også offline. Erstatningen indsættes præcis som skrevet.",
+    "replacements_from": "Hørt som",
+    "replacements_to": "Erstat med",
+    "replacements_add": "Tilføj erstatning",
+    "replacements_remove": "Fjern erstatning"
   },
   "tools": {
     "title": "Værktøjer",
@@ -1925,7 +1941,7 @@
     "directorial_ai": "Direktion AI",
     "directorial_desc": "Beskriv hvordan en linje skal lyde, og se hvordan VoiceStudio læser den: stilmærker, stemmeinstruktioner, oversættelsestip og tempo.",
     "direction": "Retning",
-    "parse": "Fortolk",
+    "parse": "Fortolk instruktion",
     "method": "metode:",
     "tts_instruct": "Taleinstruktion:",
     "translate_hint": "Oversættelsestip:",
@@ -1943,12 +1959,24 @@
     "result": "resultat:",
     "probe_file": "Analysér fil",
     "probe_desc": "Brug ffprobe til at læse codecs, streams, bitdybde og varighed uden at ændre filen.",
-    "absolute_path": "Absolut filsti",
-    "probe": "Prøve",
-    "probe_placeholder": "/path/to/example-video.mp4",
+    "probe": "Undersøg",
     "probe_failed": "Medieinspektionen mislykkedes: {{message}}",
     "placeholder_direction": "f.eks. Whisper det som en hemmelighed, så lad spændingen bygge.",
-    "placeholder_rate_fit": "Indsæt den oversatte linje for at kontrollere mod dens tidsslot."
+    "placeholder_rate_fit": "Indsæt den oversatte linje for at kontrollere mod dens tidsslot.",
+    "changer": "Stemmeskifter",
+    "cleanup": "Lydrensning",
+    "cleanup_desc": "Dæmp støj og udjævn talens lydstyrke.",
+    "converter": "Lydkonvertering",
+    "separate": "Adskil sang",
+    "separate_desc": "Del sang og musik i to WAV-filer.",
+    "split": "Adskil",
+    "compare_desc": "Hør samme tekst med to stemmer.",
+    "changer_desc": "Skift stemme i en optagelse.",
+    "effects_desc": "Skab lydeffekter ud fra tekst.",
+    "converter_desc": "Konvertér til WAV, MP3 eller FLAC.",
+    "separate_setup": "Kør dubbing én gang med “{{option}}” slået til for at hente Demucs.",
+    "codec": "Codec",
+    "sample_rate": "Samplingsfrekvens"
   },
   "projects": {
     "title": "Projekter",
@@ -2507,15 +2535,13 @@
     "fit_selection": "Valg af tilpasning (Slut)",
     "fit_sel_btn": "Valg af pasform",
     "length_label": "Længde",
-    "too_long": ">{{max}}s",
     "loop_preview": "Eksempel på sløjfe",
-    "pause": "Sæt på pause",
-    "cancel": "Annuller",
     "use_trimmed": "Brug trimning",
     "audio_load_failed": "Lydindlæsning mislykkedes",
     "unit_seconds": "s"
   },
   "voice_profile": {
+    "copy_id": "Kopiér stemme-id",
     "persona_export": "Eksportperson",
     "persona_exporting": "Opbygning af persona…",
     "persona_exported": "Persona eksporteret",
@@ -2750,6 +2776,7 @@
     "free_space": "{{free}} GiB ledig på dette drev; mindst {{needed}} GiB nødvendigt for kørsel"
   },
   "asr_missing": {
+    "add_file": "Tilføj modelfil…",
     "message": "Der er ikke installeret nogen tale-til-tekst-model – denne funktion kræver en til at transskribere lyd.",
     "download": "{{label}} download",
     "install_failed": "Downloadet kunne ikke startes: {{message}}",
@@ -4625,7 +4652,6 @@
     "recovery_pending": "Genoptag eller annuller det afbrudte trin først.",
     "segments_required": "Transskriber videoen først.",
     "text_required": "Enter Nogle tekst først.",
-    "path_required": "Enter den fulde sti til en fil først.",
     "slot_required": "Enter en plads længere end 0 sekunder.",
     "voices_required": "Vælg begge stemmer først.",
     "generating": "Vent, indtil den aktuelle optagelse er færdig.",
@@ -4698,6 +4724,12 @@
     "max_resolution": "Maksimal opløsning",
     "max_resolution_note": "Større videoer skaleres ned, når de eksporteres, mens mindre videoer aldrig forstørres.",
     "res_original": "Original"
+  },
+  "music": {
+    "make": "Lav musik",
+    "prompt": "Beskriv musikken",
+    "lyrics": "Sangtekst (valgfri)",
+    "score": "Planlæg musikken med et partitur"
   },
   "sfx": {
     "title": "Lydeffekter",

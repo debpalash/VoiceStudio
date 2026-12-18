@@ -6,8 +6,8 @@ const mock = vi.hoisted(() => ({ api: vi.fn() }));
 vi.mock('@/lib/api/client', () => ({ apiJson: mock.api, describeError: String }));
 vi.mock('react-i18next', () => ({
   useTranslation: () => ({
-    t: (key: string, options?: { name?: string }) =>
-      options?.name ? `${key}:${options.name}` : key,
+    t: (key: string, options?: { name?: string; size?: string }) =>
+      options?.size ? key + ' ' + options.size : options?.name ? `${key}:${options.name}` : key,
   }),
 }));
 vi.mock('@tanstack/react-router', () => ({
@@ -132,4 +132,22 @@ it('disables Repair while a delete is pending', async () => {
   fireEvent.click(repair);
   expect(mock.api.mock.calls.some(([, init]) => init?.method === 'POST')).toBe(false);
   finish({ status: 'uninstalled' });
+});
+
+it('shows the disk shortfall and storage action without exposing paths', async () => {
+  mock.api.mockResolvedValue({
+    installed: false,
+    job: {
+      state: 'failed',
+      steps: [],
+      error: 'Not enough disk space at /private/path',
+      disk_space: { required: 18 * 2 ** 30, free: Math.ceil(12.9 * 2 ** 30) },
+    },
+  });
+  renderInstall({ repairOnly: false });
+  const alert = await screen.findByRole('alert');
+  expect(alert.textContent).toContain('5.1 GiB');
+  expect(alert.textContent).toContain('failureAction.storage');
+  expect(alert.textContent).not.toContain('/private/path');
+  expect(screen.getByRole('button', { name: 'common.retry' })).toBeTruthy();
 });
