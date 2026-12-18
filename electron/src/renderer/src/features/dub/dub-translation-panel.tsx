@@ -1,13 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Link } from '@tanstack/react-router';
-import {
-  LanguagesIcon,
-  LoaderCircleIcon,
-  RotateCcwIcon,
-  TriangleAlertIcon,
-  XIcon,
-} from 'lucide-react';
+import { LanguagesIcon, RotateCcwIcon, TriangleAlertIcon, XIcon } from 'lucide-react';
 import { PipelineFailure } from '@/components/pipeline-failure';
 import { Button } from '@/components/ui/button';
 import {
@@ -278,28 +272,17 @@ export function DubTranslationPanel({
             }
           />
         )}
-        {provider?.id === 'argos' && argos.missing.length > 0 && (
-          <PipelineFailure
-            className="text-xs"
-            fallback={`${t('modelMaintenance.install')} · ${provider.display_name} · ${argos.missing
-              .map((pair) => `${pair.source_lang} → ${pair.target_lang}`)
-              .join(', ')}`}
-            action={
-              <Button
-                size="xs"
-                variant="outline"
-                disabled={argos.installing}
-                onClick={argos.install}
-              >
-                {argos.installing ? (
-                  <LoaderCircleIcon className="animate-spin" />
-                ) : (
-                  <LanguagesIcon />
-                )}
-                {t(argos.installing ? 'common.loading' : 'modelMaintenance.install')}
-              </Button>
-            }
-          />
+        {provider?.id === 'argos' && argos.missing.length > 0 && !argos.installing && (
+          <Button
+            size="sm"
+            variant="outline"
+            className="h-auto w-full whitespace-normal"
+            onClick={argos.install}
+          >
+            <LanguagesIcon />
+            {t('modelMaintenance.install')} · Argos ·{' '}
+            {argos.missing.map((pair) => pair.source_lang + ' → ' + pair.target_lang).join(', ')}
+          </Button>
         )}
         {provider && !(provider.ready ?? provider.installed) && (
           <PipelineFailure

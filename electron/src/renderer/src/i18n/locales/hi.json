@@ -486,6 +486,7 @@
     "dictation_enabled": "डिक्टेशन चालू करें"
   },
   "modelMaintenance": {
+    "freeSpace": "इंस्टॉल करने के लिए और {{size}} जगह खाली करें।",
     "installForDevice": "{{device}} के लिए इंस्टॉल करें",
     "installRuntime": "रनटाइम इंस्टॉल करें",
     "downloadWeights": "मॉडल वज़न डाउनलोड करें",
@@ -2483,6 +2484,7 @@
     "attest_clear": "पुष्टि हटाएँ"
   },
   "nav": {
+    "music": "संगीत",
     "api_activity": "API गतिविधि",
     "home": "होम",
     "voice": "आवाज़",
@@ -4726,6 +4728,12 @@
     "max_resolution": "अधिकतम रिज़ॉल्यूशन",
     "max_resolution_note": "बड़े वीडियो एक्सपोर्ट करते समय छोटे किए जाते हैं। छोटे वीडियो कभी बड़े नहीं किए जाते।",
     "res_original": "मूल"
+  },
+  "music": {
+    "make": "संगीत बनाएँ",
+    "prompt": "संगीत का वर्णन करें",
+    "lyrics": "गीत के बोल (वैकल्पिक)",
+    "score": "स्वरलिपि बनाएँ"
   },
   "sfx": {
     "title": "ध्वनि प्रभाव",

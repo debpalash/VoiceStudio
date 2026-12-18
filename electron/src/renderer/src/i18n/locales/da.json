@@ -359,6 +359,7 @@
     "not_found_body": "Denne adresse matcher ikke nogen side i VoiceStudio."
   },
   "nav": {
+    "music": "Musik",
     "api_activity": "API-aktivitet",
     "home": "Hjem",
     "voice": "Stemme",
@@ -919,6 +920,7 @@
     "dictation_enabled": "Aktivér diktering"
   },
   "modelMaintenance": {
+    "freeSpace": "Frigør yderligere {{size}} for at installere.",
     "installForDevice": "Installer til {{device}}",
     "installRuntime": "Installer kørselsmiljø",
     "downloadWeights": "Download vægte og mål",
@@ -4726,6 +4728,12 @@
     "max_resolution": "Maksimal opløsning",
     "max_resolution_note": "Større videoer skaleres ned, når de eksporteres, mens mindre videoer aldrig forstørres.",
     "res_original": "Original"
+  },
+  "music": {
+    "make": "Lav musik",
+    "prompt": "Beskriv musikken",
+    "lyrics": "Sangtekst (valgfri)",
+    "score": "Generér et partitur"
   },
   "sfx": {
     "title": "Lydeffekter",

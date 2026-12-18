@@ -486,6 +486,7 @@
     "dictation_enabled": "Diktat aktivieren"
   },
   "modelMaintenance": {
+    "freeSpace": "Gib für die Installation weitere {{size}} frei.",
     "installForDevice": "Für {{device}} installieren",
     "installRuntime": "Laufzeitumgebung installieren",
     "downloadWeights": "Modellgewichte laden",
@@ -2483,6 +2484,7 @@
     "attest_clear": "Bestätigung entfernen"
   },
   "nav": {
+    "music": "Musik",
     "api_activity": "API-Aktivität",
     "home": "Start",
     "voice": "Stimme",
@@ -4726,6 +4728,12 @@
     "max_resolution": "Maximale Auflösung",
     "max_resolution_note": "Größere Videos werden beim Export verkleinert. Kleinere Videos werden nie vergrößert.",
     "res_original": "Original"
+  },
+  "music": {
+    "make": "Musik erstellen",
+    "prompt": "Musik beschreiben",
+    "lyrics": "Liedtext (optional)",
+    "score": "Partitur erstellen"
   },
   "sfx": {
     "title": "Soundeffekte",

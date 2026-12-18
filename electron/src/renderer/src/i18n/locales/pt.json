@@ -492,6 +492,7 @@
     "dictation_enabled": "Ativar ditado"
   },
   "modelMaintenance": {
+    "freeSpace": "Libere mais {{size}} para concluir a instalação.",
     "installForDevice": "Instalar para {{device}}",
     "installRuntime": "Instalar ambiente de execução",
     "downloadWeights": "Baixar pesos",
@@ -2503,6 +2504,7 @@
     "dubbed_segments_many": "{{count}} segmentos dublados"
   },
   "nav": {
+    "music": "Música",
     "api_activity": "Atividade da API",
     "home": "Início",
     "voice": "Voz",
@@ -4752,6 +4754,12 @@
     "max_resolution": "Resolução máxima",
     "max_resolution_note": "Vídeos maiores são reduzidos ao exportar. Vídeos menores nunca são ampliados.",
     "res_original": "Original"
+  },
+  "music": {
+    "make": "Criar música",
+    "prompt": "Descreva a música",
+    "lyrics": "Letra (opcional)",
+    "score": "Gerar partitura"
   },
   "sfx": {
     "title": "Efeitos sonoros",

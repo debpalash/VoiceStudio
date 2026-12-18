@@ -363,6 +363,7 @@
     "not_found_body": "Această adresă nu corespunde niciunei pagini din VoiceStudio."
   },
   "nav": {
+    "music": "Muzică",
     "api_activity": "Activitatea API",
     "home": "Acasă",
     "voice": "Voce",
@@ -926,6 +927,7 @@
     "dictation_enabled": "Activarea funcției dictare"
   },
   "modelMaintenance": {
+    "freeSpace": "Eliberează încă {{size}} pentru instalare.",
     "installForDevice": "Instalare pentru {{device}}",
     "installRuntime": "Instalați runtime-ul",
     "downloadWeights": "Descarcă greutățile",
@@ -4752,6 +4754,12 @@
     "max_resolution": "Rezoluție maximă",
     "max_resolution_note": "Videoclipurile mai mari sunt reduse la scară la export, iar videoclipurile mai mici nu sunt mărite niciodată.",
     "res_original": "Original"
+  },
+  "music": {
+    "make": "Creează muzică",
+    "prompt": "Descrie muzica",
+    "lyrics": "Versuri (opțional)",
+    "score": "Generează o partitură"
   },
   "sfx": {
     "title": "Efecte de sunet",

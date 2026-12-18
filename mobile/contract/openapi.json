@@ -5088,6 +5088,52 @@
     "title": "SfxRequest",
     "type": "object"
    },
+   "Song": {
+    "properties": {
+     "duration": {
+      "default": 30,
+      "maximum": 600.0,
+      "minimum": 1.0,
+      "title": "Duration",
+      "type": "integer"
+     },
+     "lyrics": {
+      "default": "",
+      "maxLength": 4096,
+      "title": "Lyrics",
+      "type": "string"
+     },
+     "prompt": {
+      "maxLength": 4096,
+      "minLength": 1,
+      "title": "Prompt",
+      "type": "string"
+     },
+     "score": {
+      "default": false,
+      "title": "Score",
+      "type": "boolean"
+     },
+     "seed": {
+      "anyOf": [
+       {
+        "maximum": 4294967295.0,
+        "minimum": 0.0,
+        "type": "integer"
+       },
+       {
+        "type": "null"
+       }
+      ],
+      "title": "Seed"
+     }
+    },
+    "required": [
+     "prompt"
+    ],
+    "title": "Song",
+    "type": "object"
+   },
    "SoundGenerationRequest": {
     "additionalProperties": true,
     "description": "``prompt_influence``, ``loop`` and ``model_id`` have no equivalent in\nthe app's sound-effect engine and are accepted without effect.",
@@ -8716,6 +8762,59 @@
     "tags": [
      "mcp"
     ]
+   }
+  },
+  "/api/music/generate": {
+   "post": {
+    "description": "Generate stereo music locally with ACE Music https://acemusic.ai.",
+    "operationId": "generate_api_music_generate_post",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/Song"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Generate"
+   }
+  },
+  "/api/music/status": {
+   "get": {
+    "operationId": "status_api_music_status_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Status"
    }
   },
   "/api/settings/analytics": {
@@ -19883,7 +19982,7 @@
     "summary": "Clear History"
    },
    "get": {
-    "description": "The newest 50 generations plus every starred take, newest first, kept to\nrows whose audio still exists on disk.\n\nStarred takes ride along past the 50-row window so a keeper can never age\noff the rail. Rows whose WAV was deleted out-of-band (cleared outputs dir,\nmanual cleanup) used to come back anyway and render dead players that 404\non every fetch; prune them here so the UI never sees them again.",
+    "description": "The newest 50 generations plus every starred take, newest first, kept to\nrows whose audio still exists on disk.\n\nMusic Gallery requests every retained song independently of the recent window.\nStarred takes ride along past the 50-row window so a keeper can never age\noff the rail. Rows whose WAV was deleted out-of-band (cleared outputs dir,\nmanual cleanup) used to come back anyway and render dead players that 404\non every fetch; prune them here so the UI never sees them again.",
     "operationId": "list_history_history_get",
     "parameters": [
      {
@@ -19902,6 +20001,16 @@
         }
        ],
        "title": "Text Limit"
+      }
+     },
+     {
+      "in": "query",
+      "name": "music_only",
+      "required": false,
+      "schema": {
+       "default": false,
+       "title": "Music Only",
+       "type": "boolean"
       }
      }
     ],

@@ -359,6 +359,7 @@
     "not_found_body": "Alamat ini tidak sepadan dengan mana-mana halaman dalam VoiceStudio."
   },
   "nav": {
+    "music": "Muzik",
     "api_activity": "Aktiviti API",
     "home": "Laman utama",
     "voice": "Suara",
@@ -919,6 +920,7 @@
     "dictation_enabled": "Aktifkan diktum"
   },
   "modelMaintenance": {
+    "freeSpace": "Kosongkan {{size}} lagi untuk memasang.",
     "installForDevice": "Pasang untuk {{device}}",
     "installRuntime": "Pasang runtime",
     "downloadWeights": "Muat turun pemberat model",
@@ -4726,6 +4728,12 @@
     "max_resolution": "Resolusi Maksimum",
     "max_resolution_note": "Video yang lebih besar diskalar ke bawah bila diekspor. Video yang lebih kecil tidak pernah diskalar.",
     "res_original": "Asal"
+  },
+  "music": {
+    "make": "Cipta muzik",
+    "prompt": "Terangkan muzik",
+    "lyrics": "Lirik (pilihan)",
+    "score": "Jana skor muzik"
   },
   "sfx": {
     "title": "Kesan bunyi",

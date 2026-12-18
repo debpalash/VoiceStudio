@@ -359,6 +359,7 @@
     "not_found_body": "Tämä osoite ei vastaa mitään sivua VoiceStudio."
   },
   "nav": {
+    "music": "Musiikki",
     "api_activity": "API-toiminta",
     "home": "Etusivu",
     "voice": "Ääni",
@@ -919,6 +920,7 @@
     "dictation_enabled": "Sanelutoiminnon ottaminen käyttöön"
   },
   "modelMaintenance": {
+    "freeSpace": "Vapauta asennusta varten vielä {{size}}.",
     "installForDevice": "Asenna {{device}}",
     "installRuntime": "Asenna runtime-ohjelma",
     "downloadWeights": "Lataa painot",
@@ -4726,6 +4728,12 @@
     "max_resolution": "Suurin tarkkuus",
     "max_resolution_note": "Suurempia videoita pienennetään viedessä, pienempiä videoita ei koskaan suurenneta.",
     "res_original": "Alkuperäinen"
+  },
+  "music": {
+    "make": "Luo musiikkia",
+    "prompt": "Kuvaile musiikkia",
+    "lyrics": "Sanoitus (valinnainen)",
+    "score": "Luo partituuri"
   },
   "sfx": {
     "title": "Ääniefektit",

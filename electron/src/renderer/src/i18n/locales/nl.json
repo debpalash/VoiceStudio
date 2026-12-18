@@ -486,6 +486,7 @@
     "dictation_enabled": "Dicteren inschakelen"
   },
   "modelMaintenance": {
+    "freeSpace": "Maak nog {{size}} vrij voor de installatie.",
     "installForDevice": "Installeren voor {{device}}",
     "installRuntime": "Runtime installeren",
     "downloadWeights": "Modelgewichten downloaden",
@@ -2483,6 +2484,7 @@
     "attest_clear": "Bevestiging verwijderen"
   },
   "nav": {
+    "music": "Muziek",
     "api_activity": "API-activiteit",
     "home": "Start",
     "voice": "Stem",
@@ -4726,6 +4728,12 @@
     "max_resolution": "Maximale resolutie",
     "max_resolution_note": "Grotere video's worden bij het exporteren verkleind. Kleinere video's worden nooit vergroot.",
     "res_original": "Origineel"
+  },
+  "music": {
+    "make": "Muziek maken",
+    "prompt": "Beschrijf de muziek",
+    "lyrics": "Songtekst (optioneel)",
+    "score": "Partituur maken"
   },
   "sfx": {
     "title": "Geluidseffecten",

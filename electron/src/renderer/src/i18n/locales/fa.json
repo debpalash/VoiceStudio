@@ -359,6 +359,7 @@
     "not_found_body": "این آدرس با هیچ صفحه ای در VoiceStudioتطابق ندارد."
   },
   "nav": {
+    "music": "موسیقی",
     "api_activity": "فعالیت API",
     "home": "خانه",
     "voice": "صدا",
@@ -919,6 +920,7 @@
     "dictation_enabled": "فعال‌سازی دیکته"
   },
   "modelMaintenance": {
+    "freeSpace": "برای نصب، {{size}} دیگر فضا آزاد کنید.",
     "installForDevice": "نصب برای {{device}}",
     "installRuntime": "نصب زمان اجرا",
     "downloadWeights": "بارگیری وزنها",
@@ -4726,6 +4728,12 @@
     "max_resolution": "حداکثر وضوح",
     "max_resolution_note": "ویدئوی بزرگتر هنگام صادرات کوچکتر می‌شود. ویدئوی کوچکتر هرگز بزرگ نمی‌شود.",
     "res_original": "اصلی"
+  },
+  "music": {
+    "make": "ساخت موسیقی",
+    "prompt": "موسیقی را توصیف کنید",
+    "lyrics": "متن ترانه (اختیاری)",
+    "score": "نت موسیقی بسازید"
   },
   "sfx": {
     "title": "جلوه‌های صوتی",

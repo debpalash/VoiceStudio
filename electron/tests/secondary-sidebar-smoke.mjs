@@ -59,11 +59,11 @@ try {
         await page.locator('[data-slot="account-corner"] button .lucide-bell').count(),
         1,
       );
-      // The rail exposes its five groups (Voice, Stories, Dubbing, Tools, Automate) and three links (Home, Transcribe, Projects).
+      // The rail exposes its six groups (Voice, Stories, Music, Dubbing, Tools, Automate) and three links (Home, Transcribe, Projects).
       const compactNav = compactMain.getByRole("navigation", {
         name: "Workspaces",
       });
-      assert.equal(await compactNav.getByRole("button").count(), 5);
+      assert.equal(await compactNav.getByRole("button").count(), 6);
       assert.equal(await compactNav.getByRole("link").count(), 3);
       assert.equal(
         await page.locator(".brand-sidebar:not([data-slot=compact-main-sidebar])")

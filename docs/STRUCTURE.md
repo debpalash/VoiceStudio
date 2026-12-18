@@ -32,7 +32,7 @@ VoiceStudio/
 │
 ├── backend/                     ⟵ FastAPI server
 │   ├── main.py                  sole process entry; its annotated startup sequence must retain its order
-│   ├── api/routers/             48 routers, auto-included; HTTP/WS adaptation stays thin here
+│   ├── api/routers/             49 routers, auto-included; HTTP/WS adaptation stays thin here
 │   │   └── setup/               setup-wizard endpoints and model acquisition
 │   ├── core/                    shared infrastructure: configuration, persistence, job/event plumbing,
 │   │                            auth and CSRF, safe paths, model artifact fingerprints, analytics consent,
@@ -41,7 +41,7 @@ VoiceStudio/
 │   ├── services/                150 modules of business logic spanning speech, dubbing, DSP, GPU dispatch,
 │   │                            engine selection and loaded-model ownership
 │   │   └── asr_timing.py        inherited ASR execution clocks without media dependencies
-│   ├── engines/                 per-engine adapters: audiocpp, confucius4, cosyvoice_gguf,
+│   ├── engines/                 per-engine adapters: ace_music, audiocpp, confucius4, cosyvoice_gguf,
 │   │                            cosyvoice_subprocess, dots_tts, indextts, ming_tts, moss_sfx,
 │   │                            moss_tts_nano_subprocess, moss_tts_v15, omnivoice_gguf, omnivoice_subprocess, pockettts,
 │   │                            qwen3_tts_cuda_subprocess,

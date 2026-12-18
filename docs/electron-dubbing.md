@@ -39,6 +39,10 @@ ready. After the current audio is generated, use **Skip to export** to open
 the export controls. Both shortcuts only navigate; they do not generate or
 save anything and never skip an unfinished requirement.
 
+On wide screens, choose **Layout → Review** to show the optional review pane.
+It starts hidden and the app remembers your choice. Install missing Argos
+language pairs from the translation panel and check progress in Notifications.
+
 The Transcript toolbar is one row. Type a cue number in the field beside the
 title and press Enter to jump to it. The search icon (or Ctrl+F, Command+F on
 macOS) opens the transcript search in a slim row above the cue list; Enter and

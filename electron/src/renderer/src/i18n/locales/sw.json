@@ -359,6 +359,7 @@
     "not_found_body": "Anwani hii hailinganishi ukurasa wowote katika VoiceStudio."
   },
   "nav": {
+    "music": "Muziki",
     "api_activity": "Shughuli za API",
     "home": "Mwanzo",
     "voice": "Sauti",
@@ -919,6 +920,7 @@
     "dictation_enabled": "Kuwezesha kuandika"
   },
   "modelMaintenance": {
+    "freeSpace": "Ongeza nafasi ya {{size}} ili usakinishe.",
     "installForDevice": "Kufunga kwa ajili ya {{device}}",
     "installRuntime": "Kufunga Runtime",
     "downloadWeights": "Pakua vigezo vya modeli",
@@ -4726,6 +4728,12 @@
     "max_resolution": "Mwonekano wa juu zaidi",
     "max_resolution_note": "Video kubwa ni scaled chini wakati nje. video ndogo kamwe ni kuongezeka.",
     "res_original": "Asili"
+  },
+  "music": {
+    "make": "Tunga muziki",
+    "prompt": "Eleza muziki",
+    "lyrics": "Maneno ya wimbo (si lazima)",
+    "score": "Unda noti za muziki"
   },
   "sfx": {
     "title": "Matokeo ya sauti",

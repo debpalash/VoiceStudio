@@ -486,6 +486,7 @@
     "dictation_enabled": "啟用聽寫"
   },
   "modelMaintenance": {
+    "freeSpace": "請再騰出 {{size}} 空間以完成安裝。",
     "installForDevice": "為 {{device}} 安裝",
     "installRuntime": "安裝執行階段",
     "downloadWeights": "下載模型權重",
@@ -2483,6 +2484,7 @@
     "attest_clear": "移除確認"
   },
   "nav": {
+    "music": "音樂",
     "api_activity": "API 活動",
     "home": "首頁",
     "voice": "聲音",
@@ -4726,6 +4728,12 @@
     "max_resolution": "最大解析度",
     "max_resolution_note": "匯出時會縮小較大的影片,較小的影片不會被放大。",
     "res_original": "原始"
+  },
+  "music": {
+    "make": "創作音樂",
+    "prompt": "描述音樂",
+    "lyrics": "歌詞（選填）",
+    "score": "產生樂譜"
   },
   "sfx": {
     "title": "音效",

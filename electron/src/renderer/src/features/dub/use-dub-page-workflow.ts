@@ -90,8 +90,6 @@ export interface DubPageWorkflowInput {
   translationReady: boolean;
   llmAgentReady: boolean;
   missingArgosPacks: { source_lang: string; target_lang: string; installed: boolean }[];
-  installingArgosPacks: boolean;
-  setInstallingArgosPacks: Dispatch<SetStateAction<boolean>>;
   argosPackRequest: ArgosPackRequest;
   ttsBlocker: 'engine' | 'loading' | null;
   batchTranslationBlock: string | undefined;
@@ -163,8 +161,6 @@ export function useDubPageWorkflow({
   translationReady,
   llmAgentReady,
   missingArgosPacks,
-  installingArgosPacks,
-  setInstallingArgosPacks,
   argosPackRequest,
   ttsBlocker,
   batchTranslationBlock,
@@ -268,8 +264,6 @@ export function useDubPageWorkflow({
     translationReady,
     llmAgentReady,
     missingArgosPacks,
-    installingArgosPacks,
-    setInstallingArgosPacks,
     argosPackRequest,
     queryClient,
     ttsBlocker,

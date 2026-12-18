@@ -486,6 +486,7 @@
     "dictation_enabled": "音声入力を有効にする"
   },
   "modelMaintenance": {
+    "freeSpace": "インストールするには、あと {{size}} の空き容量が必要です。",
     "installForDevice": "{{device}} 用にインストール",
     "installRuntime": "ランタイムをインストール",
     "downloadWeights": "モデルの重みをダウンロード",
@@ -2483,6 +2484,7 @@
     "attest_clear": "確認を取り消す"
   },
   "nav": {
+    "music": "音楽",
     "api_activity": "APIアクティビティ",
     "home": "ホーム",
     "voice": "音声",
@@ -4726,6 +4728,12 @@
     "max_resolution": "最大解像度",
     "max_resolution_note": "大きい動画はエクスポート時に縮小されます。小さい動画が拡大されることはありません。",
     "res_original": "元のまま"
+  },
+  "music": {
+    "make": "音楽を作成",
+    "prompt": "音楽のイメージを説明",
+    "lyrics": "歌詞（任意）",
+    "score": "楽譜を生成"
   },
   "sfx": {
     "title": "効果音",

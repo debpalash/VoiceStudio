@@ -486,6 +486,7 @@
     "dictation_enabled": "Bật đọc chính tả"
   },
   "modelMaintenance": {
+    "freeSpace": "Giải phóng thêm {{size}} để cài đặt.",
     "installForDevice": "Cài đặt cho {{device}}",
     "installRuntime": "Cài đặt môi trường thực thi",
     "downloadWeights": "Tải trọng số",
@@ -2483,6 +2484,7 @@
     "attest_clear": "Gỡ xác nhận"
   },
   "nav": {
+    "music": "Âm nhạc",
     "api_activity": "Hoạt động API",
     "home": "Trang chủ",
     "voice": "Giọng nói",
@@ -4726,6 +4728,12 @@
     "max_resolution": "Độ phân giải tối đa",
     "max_resolution_note": "Video lớn hơn sẽ được thu nhỏ khi xuất. Video nhỏ hơn không bao giờ bị phóng to.",
     "res_original": "Gốc"
+  },
+  "music": {
+    "make": "Tạo nhạc",
+    "prompt": "Mô tả âm nhạc",
+    "lyrics": "Lời bài hát (không bắt buộc)",
+    "score": "Tạo bản nhạc ký âm"
   },
   "sfx": {
     "title": "Hiệu ứng âm thanh",

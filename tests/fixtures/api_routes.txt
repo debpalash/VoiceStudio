@@ -37,6 +37,7 @@ GET /api/cloud-sync/local/keys
 GET /api/cloud-sync/status
 GET /api/integrations/twilio/state
 GET /api/mcp/bindings
+GET /api/music/status
 GET /api/settings/analytics
 GET /api/settings/asr-openai-compat
 GET /api/settings/changelog
@@ -235,6 +236,7 @@ POST /api/cloud-sync/start
 POST /api/cloud-sync/stop
 POST /api/cloud-sync/use-choices-of/{device_id}
 POST /api/integrations/twilio/test
+POST /api/music/generate
 POST /api/settings/analytics/event
 POST /api/settings/asr-openai-compat/test
 POST /api/settings/diagnostics/event

@@ -9,6 +9,8 @@ import {
   FolderIcon,
   WrenchIcon,
   LayoutGridIcon,
+  MusicIcon,
+  Disc3Icon,
   HouseIcon,
   LayersIcon,
   LibraryIcon,
@@ -34,6 +36,8 @@ type Destination = readonly [
     | '/stories'
     | '/audiobook'
     | '/projects'
+    | '/music/create'
+    | '/music/gallery'
     | '/tools'
     | '/batch'
     | '/gallery'
@@ -61,6 +65,10 @@ const voiceDestinations: Destination[] = [
 const storyDestinations: Destination[] = [
   ['/stories', 'nav.stories', AudioLinesIcon],
   ['/audiobook', 'audiobook.title', BookOpenIcon],
+];
+const musicDestinations: Destination[] = [
+  ['/music/create', 'music.make', MusicIcon],
+  ['/music/gallery', 'nav.gallery', Disc3Icon],
 ];
 const dubDestinations: Destination[] = [
   ['/dub', 'dubWorkspace.title', FilmIcon],
@@ -102,6 +110,8 @@ const iconMotion: Record<Destination[0], string> = {
   '/transcriptions': 'nudge',
   '/workflows': 'pulse',
   '/projects': 'lift',
+  '/music/create': 'pulse',
+  '/music/gallery': 'turn',
   '/tools': 'tilt',
   '/integrations': 'turn',
   '/api-activity': 'pulse',
@@ -366,6 +376,15 @@ export function WorkspaceNavigation({ compact = false }: { compact?: boolean }) 
         label="nav.stories"
         icon={AudioLinesIcon}
         children={storyDestinations}
+        compact={compact}
+        pathname={pathname}
+        openGroup={openGroup}
+        onFlyoutChange={changeFlyout}
+      />
+      <NavigationGroup
+        label="nav.music"
+        icon={MusicIcon}
+        children={musicDestinations}
         compact={compact}
         pathname={pathname}
         openGroup={openGroup}

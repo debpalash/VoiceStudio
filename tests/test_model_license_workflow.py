@@ -410,6 +410,7 @@ class ProductionTests(unittest.TestCase):
         self.assertEqual(len(expected), 52)
         self.assertEqual(expected.pop("naklecha/caramel-2"),
                          "c9d3330b16626cbbf49339387c67386326aed792")
+        self.assertEqual(expected.pop("ACE-Music/ACE-Music-V1-Flash"), "24af681c6be59f85cca8213a898de2e0b854ea04")
         self.assertEqual(expected.pop("OpenMOSS-Team/MOSS-Audio-Tokenizer"),
                          "3cd226ba2947efa357ef453bcad111b6eafba782")
         self.assertEqual(expected.pop("Lourdle/Fun-CosyVoice3-0.5B-2512-GGUF"),

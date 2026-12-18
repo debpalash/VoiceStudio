@@ -486,6 +486,7 @@
     "dictation_enabled": "Aktivera diktering"
   },
   "modelMaintenance": {
+    "freeSpace": "Frigör ytterligare {{size}} för installationen.",
     "installForDevice": "Installera för {{device}}",
     "installRuntime": "Installera körmiljö",
     "downloadWeights": "Hämta modellvikter",
@@ -2483,6 +2484,7 @@
     "attest_clear": "Ta bort bekräftelse"
   },
   "nav": {
+    "music": "Musik",
     "api_activity": "API-aktivitet",
     "home": "Hem",
     "voice": "Röst",
@@ -4726,6 +4728,12 @@
     "max_resolution": "Maximal upplösning",
     "max_resolution_note": "Större videor skalas ner vid export. Mindre videor förstoras aldrig.",
     "res_original": "Original"
+  },
+  "music": {
+    "make": "Skapa musik",
+    "prompt": "Beskriv musiken",
+    "lyrics": "Sångtext (valfritt)",
+    "score": "Skapa ett partitur"
   },
   "sfx": {
     "title": "Ljudeffekter",

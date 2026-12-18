@@ -1,3 +1,5 @@
+import { useStore } from '@tanstack/react-store';
+import { argosInstall } from '@/lib/install-activity';
 import type { TFunction } from 'i18next';
 import { useDubSession, useDubCancelling, useDubEditHistory } from './dub-session';
 import { useQueryClient } from '@tanstack/react-query';
@@ -81,7 +83,7 @@ export function useDubSessionState({ t }: DubSessionStateInput) {
     ? t('dub.glossary_terms', { count: glossaryCount })
     : t('dub.glossary_label');
   const [recoveringAsr, setRecoveringAsr] = useState(false);
-  const [installingArgosPacks, setInstallingArgosPacks] = useState(false);
+  const installingArgosPacks = useStore(argosInstall, Boolean);
   const [translationAgents, setTranslationAgents] = useState<RepairAgentInfo[]>([]);
   const [translationAgent, setTranslationAgent] = useState<RepairAgentId>('codex');
   const [translationAgentsLoading, setTranslationAgentsLoading] = useState(true);
@@ -186,7 +188,6 @@ export function useDubSessionState({ t }: DubSessionStateInput) {
     recoveringAsr,
     setRecoveringAsr,
     installingArgosPacks,
-    setInstallingArgosPacks,
     translationAgents,
     setTranslationAgents,
     translationAgent,

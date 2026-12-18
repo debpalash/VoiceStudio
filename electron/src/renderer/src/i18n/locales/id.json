@@ -486,6 +486,7 @@
     "dictation_enabled": "Aktifkan dikte"
   },
   "modelMaintenance": {
+    "freeSpace": "Kosongkan {{size}} lagi untuk menginstal.",
     "installForDevice": "Instal untuk {{device}}",
     "installRuntime": "Instal runtime",
     "downloadWeights": "Unduh bobot model",
@@ -2483,6 +2484,7 @@
     "attest_clear": "Hapus konfirmasi"
   },
   "nav": {
+    "music": "Musik",
     "api_activity": "Aktivitas API",
     "home": "Beranda",
     "voice": "Suara",
@@ -4726,6 +4728,12 @@
     "max_resolution": "Resolusi maksimum",
     "max_resolution_note": "Video yang lebih besar diperkecil saat diekspor. Video yang lebih kecil tidak pernah diperbesar.",
     "res_original": "Asli"
+  },
+  "music": {
+    "make": "Buat musik",
+    "prompt": "Jelaskan musiknya",
+    "lyrics": "Lirik (opsional)",
+    "score": "Buat partitur"
   },
   "sfx": {
     "title": "Efek suara",

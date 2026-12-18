@@ -359,6 +359,7 @@
     "not_found_body": "Este enderezo non coincide con ningunha páxina de VoiceStudio."
   },
   "nav": {
+    "music": "Música",
     "api_activity": "Actividade da API",
     "home": "Casa",
     "voice": "Voz",
@@ -919,6 +920,7 @@
     "dictation_enabled": "Activa o ditado"
   },
   "modelMaintenance": {
+    "freeSpace": "Libera {{size}} máis para completar a instalación.",
     "installForDevice": "Instalar para {{device}}",
     "installRuntime": "Instalar o contorno de execución",
     "downloadWeights": "Descargar os pesos",
@@ -4726,6 +4728,12 @@
     "max_resolution": "Resolución máxima",
     "max_resolution_note": "Os vídeos máis grandes redúcense ao exportar. Os máis pequenos nunca se amplían.",
     "res_original": "Orixinal"
+  },
+  "music": {
+    "make": "Crear música",
+    "prompt": "Describe a música",
+    "lyrics": "Letra (opcional)",
+    "score": "Xerar unha partitura"
   },
   "sfx": {
     "title": "Efectos de son",

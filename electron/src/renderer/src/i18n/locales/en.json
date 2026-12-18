@@ -359,6 +359,7 @@
     "not_found_body": "This address doesn't match any page in VoiceStudio."
   },
   "nav": {
+    "music": "Music",
     "api_activity": "API Activity",
     "home": "Home",
     "voice": "Voice",
@@ -919,6 +920,7 @@
     "dictation_enabled": "Enable dictation"
   },
   "modelMaintenance": {
+    "freeSpace": "Free up another {{size}} to install.",
     "installForDevice": "Install for {{device}}",
     "installRuntime": "Install runtime",
     "downloadWeights": "Download weights",
@@ -4726,6 +4728,12 @@
     "max_resolution": "Maximum resolution",
     "max_resolution_note": "Larger videos are scaled down when exported. Smaller videos are never enlarged.",
     "res_original": "Original"
+  },
+  "music": {
+    "make": "Make Music",
+    "prompt": "Describe the music",
+    "lyrics": "Lyrics (optional)",
+    "score": "Generate a musical score"
   },
   "sfx": {
     "title": "Sound Effects",

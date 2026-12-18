@@ -1,3 +1,4 @@
+import { batchPackInstall } from '@/lib/install-activity';
 import { splitRoundedMinutes } from '@shared/utils/timeFormat';
 import {
   ActivityIcon,
@@ -161,14 +162,21 @@ export function BatchPage() {
     setError(null);
     try {
       if (job.setup_required?.kind === 'argos_packs') {
-        await apiJson('/engines/translation/argos/packs/install', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            source_lang: job.setup_required.source_lang,
-            target_langs: job.setup_required.target_langs,
-          }),
-        });
+        if (batchPackInstall.state) return;
+        const { source_lang, target_langs } = job.setup_required;
+        batchPackInstall.setState(() => source_lang + ' → ' + target_langs.join(', '));
+        try {
+          await apiJson('/engines/translation/argos/packs/install', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              source_lang: job.setup_required.source_lang,
+              target_langs: job.setup_required.target_langs,
+            }),
+          });
+        } finally {
+          batchPackInstall.setState(() => '');
+        }
       }
       await apiJson('/batch/jobs/' + encodeURIComponent(job.id) + '/retry', { method: 'POST' });
       setTab('active');

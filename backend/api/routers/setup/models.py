@@ -594,9 +594,8 @@ def list_models():
     out = []
     host_tags = set(platform_tags)
     for m in KNOWN_MODELS:
-        # Sound effects (#3577) are not speech: they install only from Tools >
-        # Sound effects, never from this library (whose families are speech).
-        if str(m.get("role", "")).upper() == "SFX":
+        # Audio tools install their own runtime and platform-specific weights.
+        if str(m.get("role", "")).upper() in ("SFX", "MUSIC"):
             continue
         cached = cached_by_repo.get(m["repo_id"])
         if cached is not None and shares_repo(m):

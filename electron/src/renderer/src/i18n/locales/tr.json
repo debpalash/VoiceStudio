@@ -486,6 +486,7 @@
     "dictation_enabled": "Dikteyi etkinleştir"
   },
   "modelMaintenance": {
+    "freeSpace": "Kurulum için {{size}} daha yer açın.",
     "installForDevice": "{{device}} için yükle",
     "installRuntime": "Çalışma zamanını yükle",
     "downloadWeights": "Model ağırlıklarını indir",
@@ -2483,6 +2484,7 @@
     "attest_clear": "Onayı kaldır"
   },
   "nav": {
+    "music": "Müzik",
     "api_activity": "API Etkinliği",
     "home": "Ana sayfa",
     "voice": "Ses",
@@ -4726,6 +4728,12 @@
     "max_resolution": "Azami çözünürlük",
     "max_resolution_note": "Daha büyük videolar dışa aktarırken küçültülür. Daha küçük videolar asla büyütülmez.",
     "res_original": "Orijinal"
+  },
+  "music": {
+    "make": "Müzik oluştur",
+    "prompt": "Müziği tarif edin",
+    "lyrics": "Şarkı sözleri (isteğe bağlı)",
+    "score": "Nota oluştur"
   },
   "sfx": {
     "title": "Ses efektleri",

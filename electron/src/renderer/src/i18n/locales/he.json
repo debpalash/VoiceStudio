@@ -363,6 +363,7 @@
     "not_found_body": "הכתובת הזו לא מתאימה לאף דף בVoiceStudio."
   },
   "nav": {
+    "music": "מוזיקה",
     "api_activity": "פעילות API",
     "home": "דף הבית",
     "voice": "קול",
@@ -926,6 +927,7 @@
     "dictation_enabled": "הפעל דיקטציה"
   },
   "modelMaintenance": {
+    "freeSpace": "יש לפנות עוד {{size}} לצורך ההתקנה.",
     "installForDevice": "התקן עבור {{device}}",
     "installRuntime": "התקן זמן הריצה",
     "downloadWeights": "הורדת משקלי המודל",
@@ -4752,6 +4754,12 @@
     "max_resolution": "רזולוציה מקסימלית",
     "max_resolution_note": "סרטונים גדולים יותר מקטינים את גודלם כאשר הם מיובאים. סרטונים קטנים יותר לעולם לא מגדילים.",
     "res_original": "מקורי"
+  },
+  "music": {
+    "make": "יצירת מוזיקה",
+    "prompt": "תיאור המוזיקה",
+    "lyrics": "מילות השיר (אופציונלי)",
+    "score": "יצירת תווים"
   },
   "sfx": {
     "title": "אפקטים קוליים",

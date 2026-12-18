@@ -1,3 +1,5 @@
+import { translationInstall } from '@/lib/install-activity';
+import { useStore } from '@tanstack/react-store';
 import { useBackendStatus } from '@/hooks/use-backend-status';
 import { isBackendReachable } from '@shared/utils/backendStage';
 import { DownloadIcon, LanguagesIcon } from 'lucide-react';
@@ -59,10 +61,14 @@ export function TranslationSettings() {
   const ops = useModelOps();
   const client = useQueryClient();
   const selection = useSelection('translation', ['translation-engines', 'performance-profile']);
-  const [installing, setInstalling] = useState<string | null>(null);
+  const installing = useStore(translationInstall, (job) => job?.id ?? null);
   const [installFailed, setInstallFailed] = useState<string | null>(null);
   const install = async (id: string) => {
-    setInstalling(id);
+    if (translationInstall.state) return;
+    translationInstall.setState(() => ({
+      id,
+      title: query.data?.engines.find((engine) => engine.id === id)?.display_name ?? id,
+    }));
     setInstallFailed(null);
     try {
       await apiJson(`/engines/translation/${encodeURIComponent(id)}/install`, { method: 'POST' });
@@ -74,7 +80,7 @@ export function TranslationSettings() {
     } catch (error) {
       setInstallFailed(describeError(error));
     } finally {
-      setInstalling(null);
+      translationInstall.setState(() => null);
     }
   };
   const select = (id: string) =>
@@ -144,11 +150,7 @@ export function TranslationSettings() {
               onClick={() => void install(engine.id)}
             >
               <DownloadIcon />
-              {t(
-                installing === engine.id
-                  ? 'modelMaintenance.installing'
-                  : 'modelMaintenance.install',
-              )}
+              {t(installing === engine.id ? 'backend.installing' : 'modelMaintenance.install')}
             </Button>
           )}
           {controls?.header}

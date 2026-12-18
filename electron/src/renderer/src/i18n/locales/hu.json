@@ -359,6 +359,7 @@
     "not_found_body": "Ez a cím nem egyezik meg egyetlen oldallal sem a VoiceStudio-ban."
   },
   "nav": {
+    "music": "Zene",
     "api_activity": "API-tevékenység",
     "home": "Kezdőlap",
     "voice": "Hang",
@@ -919,6 +920,7 @@
     "dictation_enabled": "Diktálás engedélyezése"
   },
   "modelMaintenance": {
+    "freeSpace": "A telepítéshez szabadíts fel még {{size}} helyet.",
     "installForDevice": "Telepítés {{device}}",
     "installRuntime": "A futtatókörnyezet telepítése",
     "downloadWeights": "Modellsúlyok letöltése",
@@ -4726,6 +4728,12 @@
     "max_resolution": "Maximális felbontás",
     "max_resolution_note": "A nagyobb videókat exportáláskor a rendszer kicsinyíti, a kisebb videókat pedig soha nem nagyítja.",
     "res_original": "Eredeti"
+  },
+  "music": {
+    "make": "Zene készítése",
+    "prompt": "A zene leírása",
+    "lyrics": "Dalszöveg (nem kötelező)",
+    "score": "Kotta készítése"
   },
   "sfx": {
     "title": "Hangeffektek és hangeffektek",

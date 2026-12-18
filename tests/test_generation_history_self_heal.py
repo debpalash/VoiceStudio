@@ -74,3 +74,18 @@ def test_ensure_schema_is_idempotent(temp_db):
     ensure_schema()
     ensure_schema()  # second call must be a clean no-op
     assert "generation_history" in _tables(temp_db)
+
+
+def test_music_gallery_includes_tracks_older_than_recent_speech(temp_db, tmp_path, monkeypatch):
+    from api.routers import generation
+
+    ensure_schema()
+    monkeypatch.setattr(generation, "OUTPUTS_DIR", str(tmp_path))
+    (tmp_path / "song.wav").touch()
+    with db_conn() as conn:
+        conn.execute("INSERT INTO generation_history (id, mode, audio_path, created_at) "
+                     "VALUES ('track', 'music', 'song.wav', 0)")
+        conn.executemany("INSERT INTO generation_history (id, mode, created_at) "
+                         "VALUES (?, 'clone', ?)", [(str(i), i) for i in range(1, 52)])
+    assert len(generation.list_history()) == 50
+    assert [item["id"] for item in generation.list_history(music_only=True)] == ["track"]

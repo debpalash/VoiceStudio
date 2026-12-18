@@ -359,6 +359,7 @@
     "not_found_body": "এই ঠিকানা VoiceStudio-এর কোন পৃষ্ঠার সাথে মিলছে না।"
   },
   "nav": {
+    "music": "সংগীত",
     "api_activity": "এপিআই কার্যকলাপ",
     "home": "হোম",
     "voice": "কণ্ঠস্বর",
@@ -919,6 +920,7 @@
     "dictation_enabled": "ডিকশনারি সক্রিয় করো"
   },
   "modelMaintenance": {
+    "freeSpace": "ইনস্টল করতে আরও {{size}} খালি করুন।",
     "installForDevice": "{{device}} এর জন্য ইনস্টল করুন",
     "installRuntime": "র‍্যানটাইম ইনস্টল করুন",
     "downloadWeights": "ডাউনলোডের ওজন",
@@ -4726,6 +4728,12 @@
     "max_resolution": "সর্বোচ্চ রেজোলিউশন",
     "max_resolution_note": "রপ্তানি করার সময় বড় ভিডিওগুলো ছোট করা হবে। ছোট ভিডিওগুলো কখনো বড় করা হবে না।",
     "res_original": "মূল"
+  },
+  "music": {
+    "make": "সংগীত তৈরি করুন",
+    "prompt": "সংগীতের বর্ণনা দিন",
+    "lyrics": "গানের কথা (ঐচ্ছিক)",
+    "score": "স্বরলিপি তৈরি করুন"
   },
   "sfx": {
     "title": "শব্দের প্রভাব",

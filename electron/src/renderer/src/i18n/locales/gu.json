@@ -359,6 +359,7 @@
     "not_found_body": "આ સરનામું VoiceStudioમાં કોઇપણ પાનાં સાથે બંધબેસતુ નથી."
   },
   "nav": {
+    "music": "સંગીત",
     "api_activity": "API પ્રવૃત્તિ",
     "home": "હોમ",
     "voice": "અવાજ",
@@ -919,6 +920,7 @@
     "dictation_enabled": "ડિક્શનરી સક્રિય કરો"
   },
   "modelMaintenance": {
+    "freeSpace": "ઇન્સ્ટોલ કરવા માટે વધુ {{size}} જગ્યા ખાલી કરો.",
     "installForDevice": "{{device}} માટે સ્થાપિત કરો",
     "installRuntime": "રનટાઇમ સ્થાપિત કરો",
     "downloadWeights": "ડાઉનલોડ વજનો",
@@ -4726,6 +4728,12 @@
     "max_resolution": "મહત્તમ રિઝોલ્યુશન",
     "max_resolution_note": "મોટા વિડિયો જ્યારે નિકાસ કરેલ હોય ત્યારે નાના માપદંડે છે. નાના વિડિયો ક્યારેય વ્યાપક નથી.",
     "res_original": "મૂળ"
+  },
+  "music": {
+    "make": "સંગીત બનાવો",
+    "prompt": "સંગીતનું વર્ણન કરો",
+    "lyrics": "ગીતના શબ્દો (વૈકલ્પિક)",
+    "score": "સ્વરલિપિ બનાવો"
   },
   "sfx": {
     "title": "ધ્વનિ અસરો",

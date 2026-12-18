@@ -363,6 +363,7 @@
     "not_found_body": "Ova adresa ne odgovara nijednoj stranici u VoiceStudio."
   },
   "nav": {
+    "music": "Glazba",
     "api_activity": "Aktivnost API-ja",
     "home": "Početna",
     "voice": "Glas",
@@ -926,6 +927,7 @@
     "dictation_enabled": "Omogući diktiranje"
   },
   "modelMaintenance": {
+    "freeSpace": "Oslobodite još {{size}} za instalaciju.",
     "installForDevice": "Instalacija za {{device}}",
     "installRuntime": "Instaliraj izvršni sustav",
     "downloadWeights": "Preuzmi težine modela",
@@ -4752,6 +4754,12 @@
     "max_resolution": "Maksimalna rezolucija",
     "max_resolution_note": "Veći videozapisi se pri izvozu smanjivaju, a manji se nikada ne povećavaju.",
     "res_original": "Izvorni"
+  },
+  "music": {
+    "make": "Stvori glazbu",
+    "prompt": "Opišite glazbu",
+    "lyrics": "Tekst pjesme (neobavezno)",
+    "score": "Generiraj partituru"
   },
   "sfx": {
     "title": "Zvučni efekti",

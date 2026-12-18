@@ -500,6 +500,7 @@
     "dictation_enabled": "启用听写"
   },
   "modelMaintenance": {
+    "freeSpace": "请再腾出 {{size}} 空间以完成安装。",
     "installForDevice": "为 {{device}} 安装",
     "installRuntime": "安装运行时",
     "downloadWeights": "下载模型权重",
@@ -2483,6 +2484,7 @@
     "used_title": "此声音的使用位置"
   },
   "nav": {
+    "music": "音乐",
     "api_activity": "API 活动",
     "home": "主页",
     "voice": "声音",
@@ -4726,6 +4728,12 @@
     "max_resolution": "最大分辨率",
     "max_resolution_note": "导出时会缩小更大的视频,较小的视频不会被放大。",
     "res_original": "原始"
+  },
+  "music": {
+    "make": "创作音乐",
+    "prompt": "描述音乐",
+    "lyrics": "歌词（选填）",
+    "score": "生成乐谱"
   },
   "sfx": {
     "title": "音效",

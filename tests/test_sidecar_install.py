@@ -219,6 +219,9 @@ def test_disk_space_preflight_fails_early_with_numbers(monkeypatch):
     assert _step_states(job)["preflight"] == "error"
     # Nothing after preflight ran.
     assert _step_states(job)["fetch_source"] == "pending"
+    assert si._serialize_job(job)["disk_space"] == {
+        "free": 2 * _GIB, "required": (10 + si.MIN_FREE_GB) * _GIB,
+    }
     # The error names what's needed and what's free, so the user can act.
     assert "10.0 GB" in job["error"] and "2.0 GB" in job["error"]
     assert "disk space" in job["remediation"].lower() or "disk space" in job["error"].lower()
@@ -1444,7 +1447,7 @@ def test_installable_engine_ids_follow_the_host(monkeypatch, family, platform, m
     monkeypatch.setattr(si.sys, "platform", platform)
     monkeypatch.setattr(platform_mod, "machine", lambda: machine)
     # Offered on every host: IndexTTS 2.5, Confucius4, Supertonic-3.
-    expected = set(expected) | {"indextts2", "confucius4-tts", "supertonic3"}
+    expected = set(expected) | {"ace-music-flash", "indextts2", "confucius4-tts", "supertonic3"}
     if family == "cuda":
         expected.add("moss-soundeffect")
     assert si.installable_engine_ids() == frozenset(expected)
@@ -2656,3 +2659,12 @@ def test_no_sidecar_takes_the_app_rocm_stack_4760():
     """The shared-stack switch let a spec force a torch its upstream rejects;
     every sidecar now declares its own version instead."""
     assert "uses_rocm_index" not in {f.name for f in dataclasses.fields(si.SidecarSpec)}
+
+
+def test_manifest_progress_counts_finished_and_incomplete_weights(tmp_path):
+    (tmp_path / "model").write_bytes(b"abc")
+    partial = tmp_path / ".cache/huggingface/download/dit"
+    partial.mkdir(parents=True)
+    (partial / "weights.incomplete").write_bytes(b"abcd")
+    (partial / "weights.lock").write_bytes(b"ignored")
+    assert si._manifest_download_bytes(tmp_path, (("model", 3), ("dit/model", 6))) == 7

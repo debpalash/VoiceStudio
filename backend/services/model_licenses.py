@@ -154,6 +154,7 @@ _COMMERCIAL_LICENSES = frozenset({
     "cc-by-3.0", "cc-by-4.0", "unlicense",
 })
 _CONDITIONS_LICENSES = frozenset({
+    "ace music v1 flash community license agreement",
     "openrail", "openrail++", "openrail-m", "creativeml-openrail-m",
     "bigscience-openrail-m", "cc-by-sa-3.0", "cc-by-sa-4.0",
     "gpl-3.0", "agpl-3.0", "lgpl-3.0",

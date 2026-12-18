@@ -498,6 +498,7 @@
     "dictation_enabled": "Włącz dyktowanie"
   },
   "modelMaintenance": {
+    "freeSpace": "Zwolnij jeszcze {{size}} na potrzeby instalacji.",
     "installForDevice": "Zainstaluj dla {{device}}",
     "installRuntime": "Zainstaluj środowisko uruchomieniowe",
     "downloadWeights": "Pobierz wagi",
@@ -2523,6 +2524,7 @@
     "dubbed_segments_many": "Segmenty z dubbingiem: {{count}}"
   },
   "nav": {
+    "music": "Muzyka",
     "api_activity": "Aktywność API",
     "home": "Strona główna",
     "voice": "Głos",
@@ -4778,6 +4780,12 @@
     "max_resolution": "Maksymalna rozdzielczość",
     "max_resolution_note": "Większe filmy są zmniejszane przy eksporcie. Mniejsze nigdy nie są powiększane.",
     "res_original": "Oryginalna"
+  },
+  "music": {
+    "make": "Twórz muzykę",
+    "prompt": "Opisz muzykę",
+    "lyrics": "Tekst piosenki (opcjonalnie)",
+    "score": "Wygeneruj partyturę"
   },
   "sfx": {
     "title": "Efekty dźwiękowe",

@@ -125,6 +125,7 @@ it('orders the compact rail: make, then projects, then tools and automation', ()
     'nav.home',
     'nav.voice',
     'nav.stories',
+    'nav.music',
     'nav.dub',
     'nav.transcribe',
     'projects.title',
@@ -173,5 +174,23 @@ it.each([false, true])(
       .filter((href) => href?.startsWith('/tools?tool='));
     expect(new Set(destinations).size).toBe(9);
     expect(destinations).toContain('/tools?tool=effects');
+  },
+);
+
+it.each([true, false])(
+  'links Music to its editor and local gallery (compact %s)',
+  async (compact) => {
+    route.pathname = '/music/gallery';
+    render(<WorkspaceNavigation compact={compact} />);
+    const group = screen.getByRole('button', { name: 'nav.music' });
+    if (compact) fireEvent.click(group);
+    expect(await screen.findByRole('link', { name: 'music.make' })).toHaveAttribute(
+      'href',
+      '/music/create',
+    );
+    expect(screen.getByRole('link', { name: 'nav.gallery' })).toHaveAttribute(
+      'href',
+      '/music/gallery',
+    );
   },
 );

@@ -367,6 +367,7 @@
     "not_found_body": "Táto adresa nezodpovedá žiadnej stránke v VoiceStudio."
   },
   "nav": {
+    "music": "Hudba",
     "api_activity": "Aktivita API",
     "home": "Domov",
     "voice": "Hlas",
@@ -933,6 +934,7 @@
     "dictation_enabled": "Zapnutie diktovania"
   },
   "modelMaintenance": {
+    "freeSpace": "Na inštaláciu uvoľnite ďalších {{size}}.",
     "installForDevice": "Inštalácia pre {{device}}",
     "installRuntime": "Inštalácia runtime",
     "downloadWeights": "Stiahnuť váhy modelu",
@@ -4778,6 +4780,12 @@
     "max_resolution": "Maximálne rozlíšenie",
     "max_resolution_note": "Väčšie videá sa pri exporte zmenšia, menšie videá nie sú nikdy zväčšené.",
     "res_original": "Originál"
+  },
+  "music": {
+    "make": "Vytvoriť hudbu",
+    "prompt": "Opíšte hudbu",
+    "lyrics": "Text piesne (voliteľné)",
+    "score": "Vygenerovať partitúru"
   },
   "sfx": {
     "title": "Zvukové efekty",

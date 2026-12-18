@@ -1,12 +1,19 @@
 import { Menu } from '@base-ui/react/menu';
 import { useStore } from '@tanstack/react-store';
 import { useTranslation } from 'react-i18next';
-import { ChevronDownIcon, LayoutDashboardIcon, WandSparklesIcon } from 'lucide-react';
+import { CheckIcon, ChevronDownIcon, LayoutDashboardIcon, WandSparklesIcon } from 'lucide-react';
 import { buttonVariants } from '@/components/ui/button';
-import type { DockNode } from '@/components/dock/dock-tree';
+import { removePanel, type DockNode } from '@/components/dock/dock-tree';
 import { cn } from '@/lib/utils';
 import { DUB_LAYOUT_CHOICES, type DubLayoutChoice } from './dub-dock-preset';
-import { chooseDubLayout, dubDock, dubLayoutChoice, dubLayoutFor } from './dub-dock';
+import {
+  dubReviewVisible,
+  showDubReview,
+  chooseDubLayout,
+  dubDock,
+  dubLayoutChoice,
+  dubLayoutFor,
+} from './dub-dock';
 
 /** Each panel's colour in the thumbnails: the picture stands out, the script reads as text. */
 const PANEL_TONE: Record<string, string> = {
@@ -46,6 +53,7 @@ function LayoutThumb({ node }: { node: DockNode }) {
  */
 export function DubLayoutMenu() {
   const { t } = useTranslation();
+  const review = useStore(dubReviewVisible);
   const choice = useStore(dubLayoutChoice);
   const { custom } = useStore(dubDock.store);
   const label = t('dock.layout');
@@ -93,7 +101,11 @@ export function DubLayoutMenu() {
                       item === 'auto' ? 'h-12' : 'h-14',
                     )}
                   >
-                    <LayoutThumb node={dubLayoutFor(item)} />
+                    <LayoutThumb
+                      node={
+                        review ? dubLayoutFor(item) : removePanel(dubLayoutFor(item), 'review')!
+                      }
+                    />
                   </span>
                   <span className="flex items-center gap-1 px-0.5 text-[11px] font-medium leading-tight">
                     {item === 'auto' && (
@@ -104,6 +116,20 @@ export function DubLayoutMenu() {
                 </Menu.RadioItem>
               ))}
             </Menu.RadioGroup>
+            <Menu.Separator className="my-1.5 h-px bg-border" />
+            <Menu.CheckboxItem
+              checked={review}
+              onCheckedChange={showDubReview}
+              closeOnClick={false}
+              className="flex cursor-default items-center gap-2 rounded-md px-2 py-2 text-sm data-highlighted:bg-accent"
+            >
+              <span className="grid size-4 place-items-center rounded border border-input">
+                <Menu.CheckboxItemIndicator>
+                  <CheckIcon className="size-3" />
+                </Menu.CheckboxItemIndicator>
+              </span>
+              {t('dub.review_panel')}
+            </Menu.CheckboxItem>
           </Menu.Popup>
         </Menu.Positioner>
       </Menu.Portal>

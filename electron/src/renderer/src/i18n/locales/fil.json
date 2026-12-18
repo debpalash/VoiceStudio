@@ -359,6 +359,7 @@
     "not_found_body": "Ang address na ito ay hindi tumutugma sa anumang pahina sa VoiceStudio."
   },
   "nav": {
+    "music": "Musika",
     "api_activity": "Aktibidad ng API",
     "home": "Pangunahing pahina",
     "voice": "Boses",
@@ -919,6 +920,7 @@
     "dictation_enabled": "Paganahin ang pagdidikta"
   },
   "modelMaintenance": {
+    "freeSpace": "Magbakante pa ng {{size}} para makapag-install.",
     "installForDevice": "Mag-install para sa {{device}}",
     "installRuntime": "I-install ang runtime",
     "downloadWeights": "I-download ang timbang",
@@ -4726,6 +4728,12 @@
     "max_resolution": "Maksimum na resolusyon",
     "max_resolution_note": "Ang mas malalaking video ay na-scale down kapag nai-export. Ang mas maliit na mga video ay hindi kailanman pinalaki.",
     "res_original": "Orihinal"
+  },
+  "music": {
+    "make": "Gumawa ng musika",
+    "prompt": "Ilarawan ang musika",
+    "lyrics": "Mga titik ng kanta (opsyonal)",
+    "score": "Gumawa ng partitura"
   },
   "sfx": {
     "title": "Mga epekto ng tunog",

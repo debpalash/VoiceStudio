@@ -577,3 +577,11 @@ models:
     engines: []
     size_gb: 10.5
     note: "Installed from Tools > Sound effects. NVIDIA GPU only. Apache-2.0."
+
+  # Installed only through the music tool, which selects one LM variant.
+  - repo_id: "ACE-Music/ACE-Music-V1-Flash"
+    label: "ACE Music v1 Flash"
+    role: MUSIC
+    engines: []
+    size_gb: 10.6
+    note: "Tools > ACE Music. Community License. https://acemusic.ai"

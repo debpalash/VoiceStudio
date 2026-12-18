@@ -359,6 +359,7 @@
     "not_found_body": "یہ پتہ VoiceStudioمیں کسی صفحے سے مطابقت نہیں رکھتا."
   },
   "nav": {
+    "music": "موسیقی",
     "api_activity": "API کی سرگرمی",
     "home": "مرکزی صفحہ",
     "voice": "آواز",
@@ -919,6 +920,7 @@
     "dictation_enabled": "ڈکٹیشن فعال کریں"
   },
   "modelMaintenance": {
+    "freeSpace": "انسٹال کرنے کے لیے مزید {{size}} جگہ خالی کریں۔",
     "installForDevice": "{{device}} کے لیے انسٹال کریں",
     "installRuntime": "رنٹیم انسٹال کریں",
     "downloadWeights": "ڈائون لوڈ وزن",
@@ -4726,6 +4728,12 @@
     "max_resolution": "حداکثر رزولوشن",
     "max_resolution_note": "بھڑ ویڈیوز کو چھوٹا کیا جاتا ہے جب بھی صادرات کی جاتی ہے. چھوٹے ویڈیوز کبھی بھی بڑا نہیں کیے جاتے.",
     "res_original": "اصل"
+  },
+  "music": {
+    "make": "موسیقی بنائیں",
+    "prompt": "موسیقی کی وضاحت کریں",
+    "lyrics": "گانے کے بول (اختیاری)",
+    "score": "موسیقی کے نوٹس بنائیں"
   },
   "sfx": {
     "title": "آواز کے اثرات",

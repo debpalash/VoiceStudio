@@ -359,6 +359,7 @@
     "not_found_body": "ਇਹ ਐਡਰੈੱਸ VoiceStudioਵਿੱਚ ਕਿਸੇ ਸਫ਼ੇ ਨਾਲ ਮੇਲ ਨਹੀਂ ਖਾਂਦਾ ਹੈ ।"
   },
   "nav": {
+    "music": "ਸੰਗੀਤ",
     "api_activity": "API ਸਰਗਰਮੀ",
     "home": "ਮੁੱਖ ਪੰਨਾ",
     "voice": "ਆਵਾਜ਼",
@@ -919,6 +920,7 @@
     "dictation_enabled": "ਡਿਕਸ਼ਨਰੀ ਯੋਗ"
   },
   "modelMaintenance": {
+    "freeSpace": "ਇੰਸਟਾਲ ਕਰਨ ਲਈ ਹੋਰ {{size}} ਥਾਂ ਖਾਲੀ ਕਰੋ।",
     "installForDevice": "{{device}} ਲਈ ਇੰਸਟਾਲ",
     "installRuntime": "ਰਨਟਾਈਮ ਇੰਸਟਾਲ",
     "downloadWeights": "ਮਾਡਲ ਦੇ ਵੇਟ ਡਾਊਨਲੋਡ ਕਰੋ",
@@ -4726,6 +4728,12 @@
     "max_resolution": "ਵੱਧੋ- ਵੱਧ ਰੈਜ਼ੋਲੂਸ਼ਨ",
     "max_resolution_note": "ਵੱਡੇ ਵਿਡੀਓ ਐਕਸਪੋਰਟ ਕਰਨ ਸਮੇਂ ਛੋਟੇ ਕੀਤੇ ਜਾਂਦੇ ਹਨ । ਛੋਟੇ ਵਿਡੀਉ ਕਦੇ ਵੱਡੇ ਨਹੀਂ ਕੀਤੇ ਜਾਂਦੇ ਹਨ।",
     "res_original": "ਅਸਲੀ"
+  },
+  "music": {
+    "make": "ਸੰਗੀਤ ਬਣਾਓ",
+    "prompt": "ਸੰਗੀਤ ਦਾ ਵਰਣਨ ਕਰੋ",
+    "lyrics": "ਗੀਤ ਦੇ ਬੋਲ (ਵਿਕਲਪਿਕ)",
+    "score": "ਸੁਰ ਲਿਪੀ ਬਣਾਓ"
   },
   "sfx": {
     "title": "ਸਾਊਂਡ ਪਰਭਾਵ",

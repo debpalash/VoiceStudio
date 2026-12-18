@@ -486,6 +486,7 @@
     "available": "사용 가능"
   },
   "modelMaintenance": {
+    "freeSpace": "설치하려면 {{size}}의 공간을 더 확보하세요.",
     "installForDevice": "{{device}}용 설치",
     "installRuntime": "런타임 설치",
     "downloadWeights": "모델 가중치 다운로드",
@@ -2483,6 +2484,7 @@
     "unlock_confirm": "잠금을 해제하면 참조 또는 시드가 바뀌므로 이후 오디오를 정확히 재현할 수 없습니다. 계속할까요?"
   },
   "nav": {
+    "music": "음악",
     "api_activity": "API 활동",
     "home": "홈",
     "voice": "음성",
@@ -4726,6 +4728,12 @@
     "max_resolution": "최대 해상도",
     "max_resolution_note": "더 큰 비디오는 내보낼 때 축소됩니다. 더 작은 비디오는 확대되지 않습니다.",
     "res_original": "원본"
+  },
+  "music": {
+    "make": "음악 만들기",
+    "prompt": "음악 설명",
+    "lyrics": "가사(선택 사항)",
+    "score": "악보 생성"
   },
   "sfx": {
     "title": "효과음",

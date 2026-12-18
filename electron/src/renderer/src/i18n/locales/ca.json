@@ -363,6 +363,7 @@
     "not_found_body": "Aquesta adreça no coincideix amb cap pàgina de VoiceStudio."
   },
   "nav": {
+    "music": "Música",
     "api_activity": "Activitat de l’API",
     "home": "Inici",
     "voice": "Veu",
@@ -926,6 +927,7 @@
     "dictation_enabled": "Habilita el dictat"
   },
   "modelMaintenance": {
+    "freeSpace": "Allibera {{size}} més per instal·lar el model.",
     "installForDevice": "Instal· la per a {{device}}",
     "installRuntime": "Instal· la el temps d' execució",
     "downloadWeights": "Pes de descàrrega",
@@ -4752,6 +4754,12 @@
     "max_resolution": "Resolució màxima",
     "max_resolution_note": "Els vídeos més grans es redueixen en exportar- los. Els vídeos més petits mai no s' amplien.",
     "res_original": "Original"
+  },
+  "music": {
+    "make": "Crea música",
+    "prompt": "Descriu la música",
+    "lyrics": "Lletra (opcional)",
+    "score": "Genera una partitura"
   },
   "sfx": {
     "title": "Efectes de so",

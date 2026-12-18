@@ -510,6 +510,7 @@
     "dictation_enabled": "تفعيل الإملاء"
   },
   "modelMaintenance": {
+    "freeSpace": "وفّر {{size}} إضافية لإتمام التثبيت.",
     "installForDevice": "تثبيت لـ {{device}}",
     "installRuntime": "تثبيت بيئة التشغيل",
     "downloadWeights": "تنزيل أوزان النموذج",
@@ -2563,6 +2564,7 @@
     "dubbed_segments_many": "المقاطع المدبلجة: {{count}}"
   },
   "nav": {
+    "music": "الموسيقى",
     "api_activity": "نشاط API",
     "home": "الرئيسية",
     "voice": "الصوت",
@@ -4830,6 +4832,12 @@
     "max_resolution": "الدقة القصوى",
     "max_resolution_note": "تُصغَّر الفيديوهات الأكبر عند التصدير. لا تُكبَّر الفيديوهات الأصغر أبداً.",
     "res_original": "الأصلية"
+  },
+  "music": {
+    "make": "إنشاء موسيقى",
+    "prompt": "صِف الموسيقى",
+    "lyrics": "كلمات الأغنية (اختياري)",
+    "score": "إنشاء نوتة موسيقية"
   },
   "sfx": {
     "title": "المؤثرات الصوتية",
