@@ -411,7 +411,6 @@ if not os.environ.get("OMNIVOICE_DISABLE_FILE_LOG"):
 logger = logging.getLogger("omnivoice.api")
 
 import asyncio
-import functools
 import time
 import threading
 from contextlib import asynccontextmanager
@@ -1045,11 +1044,10 @@ async def _auto_enable_sharing(app: FastAPI) -> None:
     if prefs.get("auto_enable_tailscale_serve") is True:
         try:
             result = await asyncio.to_thread(
-                functools.partial(_tailscale.serve_enable, unless_stopped_after=tailscale_stops)
+                _tailscale.serve_enable, app=app, unless_stopped_after=tailscale_stops
             )
             if result.get("ok"):
                 logger.info("Auto-enabled Tailscale serve: %s", result.get("url"))
-                _tailscale.sync_mcp_tailnet_host(app, result.get("url", ""))
             else:
                 logger.warning(
                     "Auto-enable Tailscale serve skipped/failed: %s",
@@ -1057,10 +1055,10 @@ async def _auto_enable_sharing(app: FastAPI) -> None:
                 )
         except Exception:
             logger.exception("Auto-enable Tailscale serve failed (non-fatal).")
-    elif _tailscale.mcp_over_tailscale_enabled():
+    else:
         # Serve persists across restarts (`--bg`): re-admit a share left on.
         try:
-            await asyncio.to_thread(_tailscale.sync_mcp_tailnet_host, app)
+            await asyncio.to_thread(_tailscale.refresh_mcp_hosts, app)
         except Exception:
             logger.exception("MCP over Tailscale host sync failed (non-fatal).")
 

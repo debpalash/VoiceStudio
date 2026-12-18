@@ -101,7 +101,7 @@
 
 - **Dictate & transcribe** — A floating dictation widget and local transcription
 - **Narrate & batch** — Stories, audiobooks and queued jobs
-- **Connect & automate** — Local API, MCP, reusable recipes and watch folders
+- **Connect & automate** — Local API, MCP, reusable recipes and watch folders. In **Settings → Sharing & Remote Access**, choose MCP access separately for the PIN-protected LAN share (on by default) and private Tailscale Serve (off by default).
 
 Start with **VoiceStudio** (default, powered by k2-fsa/OmniVoice), or pick from dozens of other engines in the Model Manager. See the [features & engine catalog](docs/feature-catalog.md).
 

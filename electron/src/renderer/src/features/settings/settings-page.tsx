@@ -8,6 +8,7 @@ import { VideoExportSettings } from './video-export-settings';
 import { CredentialSettings } from './credential-settings';
 import { NetworkSettings } from './network-settings';
 import { SharingSettings } from './sharing-settings';
+import { sharingLabels } from './settings-index';
 import { StorageSettings } from './storage-settings';
 import { MediaTools } from './media-tools';
 import { LogSettings } from './log-settings';
@@ -110,12 +111,7 @@ const extraSettings = [
     label: 'sharing.title',
     Icon: Share2Icon,
     Component: SharingSettings,
-    fields: [
-      'sharing.title',
-      'sharing.local_network',
-      'sharing.tailscale_title',
-      'settings.remote_backend_title',
-    ],
+    fields: [...sharingLabels, 'sharing.local_network', 'sharing.tailscale_title'],
   },
   {
     to: '/settings/credentials',
