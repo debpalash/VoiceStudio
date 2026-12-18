@@ -1917,7 +1917,13 @@
     "compact_save_failed": "এই বৈশিষ্ট্য সংরক্ষণ করা যায়নি । অনুগ্রহ করে আবার চেষ্টা করুন ।",
     "cleanup_title": "টেক্সট পরিষ্কার করা হচ্ছে",
     "spoken_punctuation": "উচ্চারিত বিরামচিহ্ন",
-    "spoken_punctuation_desc": "বিরামচিহ্ন বা নতুন লাইন যোগ করতে “comma”, “period”, “question mark” বা “new line” বলুন। কেবল ইংরেজি নির্দেশ কাজ করে।"
+    "spoken_punctuation_desc": "বিরামচিহ্ন বা নতুন লাইন যোগ করতে “comma”, “period”, “question mark” বা “new line” বলুন। কেবল ইংরেজি নির্দেশ কাজ করে।",
+    "replacements_title": "শব্দ প্রতিস্থাপন",
+    "replacements_desc": "অফলাইনেও শ্রুতিলিখন, প্রতিলিপি ও কণ্ঠের নমুনায় ভুল শোধরান। নতুন শব্দটি হুবহু বসবে।",
+    "replacements_from": "যা শোনা গেছে",
+    "replacements_to": "নতুন শব্দ",
+    "replacements_add": "প্রতিস্থাপন যোগ করুন",
+    "replacements_remove": "প্রতিস্থাপন সরান"
   },
   "tools": {
     "title": "সরঞ্জাম",

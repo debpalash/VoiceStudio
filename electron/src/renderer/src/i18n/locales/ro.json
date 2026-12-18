@@ -1928,7 +1928,13 @@
     "compact_save_failed": "Nu am putut salva această setare. Încercați din nou.",
     "cleanup_title": "Curățarea textului",
     "spoken_punctuation": "Punctuația vorbită",
-    "spoken_punctuation_desc": "Pentru a insera semne de punctuație sau un rând nou, spune „comma”, „period”, „question mark” sau „new line”. Funcția este disponibilă doar în engleză."
+    "spoken_punctuation_desc": "Pentru a insera semne de punctuație sau un rând nou, spune „comma”, „period”, „question mark” sau „new line”. Funcția este disponibilă doar în engleză.",
+    "replacements_title": "Înlocuiri de cuvinte",
+    "replacements_desc": "Corectați erorile din dictare, transcrieri și mostre vocale chiar și offline. Textul nou se inserează exact cum a fost scris.",
+    "replacements_from": "Recunoscut ca",
+    "replacements_to": "Înlocuiește cu",
+    "replacements_add": "Adaugă o înlocuire",
+    "replacements_remove": "Elimină înlocuirea"
   },
   "tools": {
     "title": "Instrumente",

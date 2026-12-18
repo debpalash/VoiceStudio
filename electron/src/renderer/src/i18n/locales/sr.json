@@ -1928,7 +1928,13 @@
     "compact_save_failed": "Није могао да сачува ову поставку. Молим вас, покушајте поново.",
     "cleanup_title": "Чишћење текста",
     "spoken_punctuation": "Изговорена интерпункција",
-    "spoken_punctuation_desc": "За унос знакова интерпункције или прелазак у нови ред изговорите „comma“, „period“, „question mark“ или „new line“. Подржан је само енглески језик."
+    "spoken_punctuation_desc": "За унос знакова интерпункције или прелазак у нови ред изговорите „comma“, „period“, „question mark“ или „new line“. Подржан је само енглески језик.",
+    "replacements_title": "Замене речи",
+    "replacements_desc": "Исправите грешке у диктату, преписима и узорцима гласа и без интернета. Замена се уноси тачно онако како је написана.",
+    "replacements_from": "Препознато као",
+    "replacements_to": "Замени са",
+    "replacements_add": "Додај замену",
+    "replacements_remove": "Уклони замену"
   },
   "tools": {
     "title": "Алати",

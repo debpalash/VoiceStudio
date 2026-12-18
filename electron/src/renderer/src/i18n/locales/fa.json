@@ -1917,7 +1917,13 @@
     "compact_save_failed": "نتوانست این تنظیم را ذخیره کند. لطفاً دوباره تلاش کنید.",
     "cleanup_title": "پاک‌سازی متن",
     "spoken_punctuation": "نشانه‌گذاری گفتاری",
-    "spoken_punctuation_desc": "برای درج نشانهٔ نگارشی یا رفتن به سطر بعد، «comma»، «period»، «question mark» یا «new line» بگویید. فقط فرمان‌های انگلیسی پشتیبانی می‌شوند."
+    "spoken_punctuation_desc": "برای درج نشانهٔ نگارشی یا رفتن به سطر بعد، «comma»، «period»، «question mark» یا «new line» بگویید. فقط فرمان‌های انگلیسی پشتیبانی می‌شوند.",
+    "replacements_title": "جایگزینی واژه‌ها",
+    "replacements_desc": "خطاهای گفتارنویسی، رونویسی و نمونه‌های صدا را حتی آفلاین اصلاح کنید. متن جایگزین دقیقاً به همان شکل وارد می‌شود.",
+    "replacements_from": "شنیده شده",
+    "replacements_to": "جایگزین با",
+    "replacements_add": "افزودن جایگزین",
+    "replacements_remove": "حذف جایگزین"
   },
   "tools": {
     "title": "ابزارها",

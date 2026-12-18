@@ -1939,7 +1939,13 @@
     "compact_save_failed": "Nepodarilo sa uložiť toto nastavenie. Skúste to znova.",
     "cleanup_title": "Vyčistenie textu",
     "spoken_punctuation": "Hovorená interpunkcia",
-    "spoken_punctuation_desc": "Ak chcete vložiť interpunkčné znamienko alebo nový riadok, povedzte „comma“, „period“, „question mark“ alebo „new line“. Funkcia podporuje iba angličtinu."
+    "spoken_punctuation_desc": "Ak chcete vložiť interpunkčné znamienko alebo nový riadok, povedzte „comma“, „period“, „question mark“ alebo „new line“. Funkcia podporuje iba angličtinu.",
+    "replacements_title": "Náhrady slov",
+    "replacements_desc": "Opravte chyby v diktovaní, prepisoch a hlasových ukážkach aj offline. Náhrada sa vloží presne podľa zápisu.",
+    "replacements_from": "Rozpoznané ako",
+    "replacements_to": "Nahradiť za",
+    "replacements_add": "Pridať náhradu",
+    "replacements_remove": "Odstrániť náhradu"
   },
   "tools": {
     "title": "Nástroje",

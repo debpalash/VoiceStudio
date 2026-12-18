@@ -1917,7 +1917,13 @@
     "compact_save_failed": "Kon nie hierdie instelling stoor nie. Probeer asseblief weer.",
     "cleanup_title": "Teks skoonmaak",
     "spoken_punctuation": "Gesproke punteering",
-    "spoken_punctuation_desc": "Sê “comma”, “period”, “question mark” of “new line” om die ooreenstemmende leesteken of reëlbreuk in te voeg. Slegs Engels."
+    "spoken_punctuation_desc": "Sê “comma”, “period”, “question mark” of “new line” om die ooreenstemmende leesteken of reëlbreuk in te voeg. Slegs Engels.",
+    "replacements_title": "Woordvervangings",
+    "replacements_desc": "Korrigeer herkenningsfoute in diktee, transkripsies en stemvoorbeelde, ook vanlyn. Hoofletters tel net in die vervanging.",
+    "replacements_from": "Gehoor as",
+    "replacements_to": "Vervang met",
+    "replacements_add": "Voeg vervanging by",
+    "replacements_remove": "Verwyder vervanging"
   },
   "tools": {
     "title": "Gereedskap",

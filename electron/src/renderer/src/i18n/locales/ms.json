@@ -1917,7 +1917,13 @@
     "compact_save_failed": "Tidak dapat simpan tetapan ini. Sila cuba lagi.",
     "cleanup_title": "Pembersihan teks",
     "spoken_punctuation": "Tandabaca Diucapkan",
-    "spoken_punctuation_desc": "Sebut “comma”, “period”, “question mark” atau “new line” untuk memasukkan tanda baca atau baris baharu. Bahasa Inggeris sahaja."
+    "spoken_punctuation_desc": "Sebut “comma”, “period”, “question mark” atau “new line” untuk memasukkan tanda baca atau baris baharu. Bahasa Inggeris sahaja.",
+    "replacements_title": "Penggantian perkataan",
+    "replacements_desc": "Betulkan ralat dalam imlak, transkripsi dan sampel suara walaupun di luar talian. Teks ganti digunakan tepat seperti yang ditulis.",
+    "replacements_from": "Didengar sebagai",
+    "replacements_to": "Ganti dengan",
+    "replacements_add": "Tambah penggantian",
+    "replacements_remove": "Buang penggantian"
   },
   "tools": {
     "title": "Alat",

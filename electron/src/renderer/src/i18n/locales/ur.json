@@ -1917,7 +1917,13 @@
     "compact_save_failed": "یہ ترتیبات محفوظ نہیں کی جاسکتی. لطفاً دوبارہ کوشش کریں.",
     "cleanup_title": "متن صاف کرنا",
     "spoken_punctuation": "بول کر رموزِ اوقاف درج کرنا",
-    "spoken_punctuation_desc": "رموزِ اوقاف درج کرنے یا نئی سطر شروع کرنے کے لیے “comma”، “period”، “question mark” یا “new line” کہیں۔ یہ سہولت صرف انگریزی میں دستیاب ہے۔"
+    "spoken_punctuation_desc": "رموزِ اوقاف درج کرنے یا نئی سطر شروع کرنے کے لیے “comma”، “period”، “question mark” یا “new line” کہیں۔ یہ سہولت صرف انگریزی میں دستیاب ہے۔",
+    "replacements_title": "الفاظ کی تبدیلی",
+    "replacements_desc": "آف لائن بھی املا، نقل نویسی اور آواز کے نمونوں کی غلطیاں درست کریں۔ نیا لفظ بالکل ویسے ہی لکھا جائے گا جیسے درج کیا گیا ہے۔",
+    "replacements_from": "سنا گیا لفظ",
+    "replacements_to": "نیا لفظ",
+    "replacements_add": "تبدیلی شامل کریں",
+    "replacements_remove": "تبدیلی ہٹائیں"
   },
   "tools": {
     "title": "اوزار",

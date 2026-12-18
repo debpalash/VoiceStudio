@@ -1917,7 +1917,13 @@
     "compact_save_failed": "આ સુયોજન સંગ્રહી શક્યા નહિં. મહેરબાની કરીને ફરીથી પ્રયત્ન કરો.",
     "cleanup_title": "લખાણ સાફ કરો",
     "spoken_punctuation": "બોલાયેલ વિરામચિહ્ન",
-    "spoken_punctuation_desc": "વિરામચિહ્ન કે નવી લીટી ઉમેરવા માટે “comma”, “period”, “question mark” અથવા “new line” કહો. આદેશો ફક્ત અંગ્રેજીમાં જ ચાલે છે."
+    "spoken_punctuation_desc": "વિરામચિહ્ન કે નવી લીટી ઉમેરવા માટે “comma”, “period”, “question mark” અથવા “new line” કહો. આદેશો ફક્ત અંગ્રેજીમાં જ ચાલે છે.",
+    "replacements_title": "શબ્દોની બદલી",
+    "replacements_desc": "ઑફલાઇન પણ શ્રુતલેખન, લિપ્યંતરણ અને અવાજના નમૂનાની ભૂલો સુધારો. નવો શબ્દ લખ્યા પ્રમાણે જ મુકાશે.",
+    "replacements_from": "સંભળાયેલ શબ્દ",
+    "replacements_to": "નવો શબ્દ",
+    "replacements_add": "બદલી ઉમેરો",
+    "replacements_remove": "બદલી દૂર કરો"
   },
   "tools": {
     "title": "સાધનો",

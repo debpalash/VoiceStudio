@@ -1917,7 +1917,13 @@
     "compact_save_failed": "Klarte ikke lagre denne innstillingen. Prøv igjen.",
     "cleanup_title": "Tekstopprydding",
     "spoken_punctuation": "Talt tegnsetting",
-    "spoken_punctuation_desc": "Si “comma”, “period”, “question mark” eller “new line” for å sette inn tegn eller linjeskift. Bare på engelsk."
+    "spoken_punctuation_desc": "Si “comma”, “period”, “question mark” eller “new line” for å sette inn tegn eller linjeskift. Bare på engelsk.",
+    "replacements_title": "Orderstatninger",
+    "replacements_desc": "Rett feil i diktering, transkripsjoner og stemmeprøver, også uten nett. Erstatningen settes inn akkurat som skrevet.",
+    "replacements_from": "Gjenkjent som",
+    "replacements_to": "Erstatt med",
+    "replacements_add": "Legg til erstatning",
+    "replacements_remove": "Fjern erstatning"
   },
   "tools": {
     "title": "Verktøy",

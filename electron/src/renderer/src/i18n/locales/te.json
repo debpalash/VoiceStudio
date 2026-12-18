@@ -1917,7 +1917,13 @@
     "compact_save_failed": "ఈ అమరికను దాచలేక పోయింది. మళ్ళీ ప్రయత్నించుము.",
     "cleanup_title": "వచనము శుభ్రపరచడం",
     "spoken_punctuation": "మాట్లాడిన పదములు",
-    "spoken_punctuation_desc": "విరామ చిహ్నాన్ని చేర్చడానికి లేదా కొత్త పంక్తిని ప్రారంభించడానికి “comma”, “period”, “question mark” లేదా “new line” అని చెప్పండి. ఇది ఇంగ్లీషులో మాత్రమే పనిచేస్తుంది."
+    "spoken_punctuation_desc": "విరామ చిహ్నాన్ని చేర్చడానికి లేదా కొత్త పంక్తిని ప్రారంభించడానికి “comma”, “period”, “question mark” లేదా “new line” అని చెప్పండి. ఇది ఇంగ్లీషులో మాత్రమే పనిచేస్తుంది.",
+    "replacements_title": "పదాల మార్పులు",
+    "replacements_desc": "ఆఫ్‌లైన్‌లోనూ చెప్పి రాయడం, లిప్యంతరీకరణ, స్వర నమూనాల్లో తప్పులు సరిచేయండి. కొత్త పదం రాసినట్లే చేర్చబడుతుంది.",
+    "replacements_from": "విన్న పదం",
+    "replacements_to": "కొత్త పదం",
+    "replacements_add": "మార్పు జోడించు",
+    "replacements_remove": "మార్పు తీసివేయి"
   },
   "tools": {
     "title": "పనిముట్లు",

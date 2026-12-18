@@ -1917,7 +1917,13 @@
     "compact_save_failed": "ಈ ಸಂಯೋಜನೆಯನ್ನು ಉಳಿಸಲಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮರುಪ್ರಯತ್ನಿಸಿ.",
     "cleanup_title": "ಪಠ್ಯ ಶುಚಿಗೊಳಿಸುವಿಕೆ",
     "spoken_punctuation": "ಮಾತು ವಿರಾಮ ಚಿಹ್ನೆ",
-    "spoken_punctuation_desc": "ವಿರಾಮಚಿಹ್ನೆ ಅಥವಾ ಹೊಸ ಸಾಲು ಸೇರಿಸಲು “comma”, “period”, “question mark” ಅಥವಾ “new line” ಎಂದು ಹೇಳಿ. ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಮಾತ್ರ."
+    "spoken_punctuation_desc": "ವಿರಾಮಚಿಹ್ನೆ ಅಥವಾ ಹೊಸ ಸಾಲು ಸೇರಿಸಲು “comma”, “period”, “question mark” ಅಥವಾ “new line” ಎಂದು ಹೇಳಿ. ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ಮಾತ್ರ.",
+    "replacements_title": "ಪದ ಬದಲಾವಣೆಗಳು",
+    "replacements_desc": "ಆಫ್‌ಲೈನ್‌ನಲ್ಲೂ ಉಕ್ತಲೇಖನ, ಪ್ರತಿಲೇಖನ ಮತ್ತು ಧ್ವನಿ ಮಾದರಿಗಳ ದೋಷಗಳನ್ನು ಸರಿಪಡಿಸಿ. ಹೊಸ ಪದವನ್ನು ಬರೆದಂತೆಯೇ ಸೇರಿಸಲಾಗುತ್ತದೆ.",
+    "replacements_from": "ಕೇಳಿದ ಪದ",
+    "replacements_to": "ಹೊಸ ಪದ",
+    "replacements_add": "ಬದಲಾವಣೆ ಸೇರಿಸಿ",
+    "replacements_remove": "ಬದಲಾವಣೆ ತೆಗೆದುಹಾಕಿ"
   },
   "tools": {
     "title": "ಪರಿಕರಗಳು",

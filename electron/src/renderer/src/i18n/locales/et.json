@@ -1917,7 +1917,13 @@
     "compact_save_failed": "Seda seadistust ei õnnestunud salvestada. Palun proovige uuesti.",
     "cleanup_title": "Teksti puhastamine",
     "spoken_punctuation": "Suuline kirjavahemärk",
-    "spoken_punctuation_desc": "Kirjavahemärgi või reavahetuse sisestamiseks ütle „comma“, „period“, „question mark“ või „new line“. Toetatud on ainult inglise keel."
+    "spoken_punctuation_desc": "Kirjavahemärgi või reavahetuse sisestamiseks ütle „comma“, „period“, „question mark“ või „new line“. Toetatud on ainult inglise keel.",
+    "replacements_title": "Sõnaasendused",
+    "replacements_desc": "Paranda dikteerimise, transkriptsiooni ja häälenäidiste vigu ka võrguühenduseta. Asendus lisatakse täpselt kirjapandud kujul.",
+    "replacements_from": "Tuvastatud tekst",
+    "replacements_to": "Asenda tekstiga",
+    "replacements_add": "Lisa asendus",
+    "replacements_remove": "Eemalda asendus"
   },
   "tools": {
     "title": "Tööriistad",

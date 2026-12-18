@@ -1928,7 +1928,13 @@
     "compact_save_failed": "לא ניתן לשמור את ההגדרה הזו. בבקשה נסה שוב.",
     "cleanup_title": "ניקוי טקסט",
     "spoken_punctuation": "נקודות תיאור דיבוריות",
-    "spoken_punctuation_desc": "כדי להזין סימני פיסוק או לרדת שורה, יש לומר “comma”, “period”, “question mark” או “new line”. באנגלית בלבד."
+    "spoken_punctuation_desc": "כדי להזין סימני פיסוק או לרדת שורה, יש לומר “comma”, “period”, “question mark” או “new line”. באנגלית בלבד.",
+    "replacements_title": "החלפת מילים",
+    "replacements_desc": "אפשר לתקן שגיאות בהכתבה, בתמלול ובדגימות קול גם ללא חיבור לרשת. הטקסט החלופי יוכנס בדיוק כפי שנכתב.",
+    "replacements_from": "זוהה בתור",
+    "replacements_to": "להחליף ב־",
+    "replacements_add": "הוספת החלפה",
+    "replacements_remove": "הסרת החלפה"
   },
   "tools": {
     "title": "כלים",

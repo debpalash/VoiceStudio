@@ -12,6 +12,7 @@ import { useModelOps } from './model-list/model-ops';
 import { ShortcutSettings } from './shortcut-settings';
 import { RefinementSettings } from './refinement-settings';
 import { DictationCleanupSettings } from './dictation-cleanup-settings';
+import { WordReplacementsSettings } from './word-replacements-settings';
 import { LlmSkills } from './llm-skills';
 import { LlmProviders } from './llm-providers';
 import { TranslationSettings } from './translation-settings';
@@ -145,6 +146,7 @@ export function ModelSettings({ family }: { family?: ModelFamily }) {
           <ShortcutSettings />
           <CompactOverlaySettings />
           <DictationCleanupSettings />
+          <WordReplacementsSettings />
           <RefinementSettings />
           <AecSettings />
         </>
@@ -153,6 +155,7 @@ export function ModelSettings({ family }: { family?: ModelFamily }) {
       return (
         <>
           <EngineFamilyList family="asr" />
+          <WordReplacementsSettings />
           <AsrOpenAiCompatSettings />
         </>
       );

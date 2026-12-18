@@ -1917,7 +1917,13 @@
     "compact_save_failed": "ഈ സജ്ജീകരണം സൂക്ഷിക്കുവാന്‍ സാധ്യമായില്ല. ദയവായി വീണ്ടും ശ്രമിക്കുക.",
     "cleanup_title": "പദാവലി ശുചീകരണം",
     "spoken_punctuation": "സംസാരിച്ച വിരാമചിഹ്നം",
-    "spoken_punctuation_desc": "വിരാമചിഹ്നങ്ങളോ പുതിയ വരിയോ ചേർക്കാൻ “comma”, “period”, “question mark” അല്ലെങ്കിൽ “new line” എന്നു പറയുക. ഇംഗ്ലീഷിൽ മാത്രം."
+    "spoken_punctuation_desc": "വിരാമചിഹ്നങ്ങളോ പുതിയ വരിയോ ചേർക്കാൻ “comma”, “period”, “question mark” അല്ലെങ്കിൽ “new line” എന്നു പറയുക. ഇംഗ്ലീഷിൽ മാത്രം.",
+    "replacements_title": "വാക്കുകൾ മാറ്റുക",
+    "replacements_desc": "ഓഫ്‌ലൈനിലും കേട്ടെഴുത്ത്, ലിപ്യന്തരണം, ശബ്ദമാതൃകകൾ എന്നിവയിലെ തെറ്റുകൾ തിരുത്തുക. പുതിയ വാക്ക് എഴുതിയതുപോലെ ചേർക്കും.",
+    "replacements_from": "കേട്ട വാക്ക്",
+    "replacements_to": "പകരം വാക്ക്",
+    "replacements_add": "മാറ്റം ചേർക്കുക",
+    "replacements_remove": "മാറ്റം നീക്കുക"
   },
   "tools": {
     "title": "ഉപകരണങ്ങൾ",

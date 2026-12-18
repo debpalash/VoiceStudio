@@ -1917,7 +1917,13 @@
     "compact_save_failed": "यो सेटिङ बचत गर्न सकेन । कृपया फेरि प्रयास गर्नुहोस् ।",
     "cleanup_title": "पाठ सफाइ",
     "spoken_punctuation": "बोलेको विराम चिन्ह",
-    "spoken_punctuation_desc": "विराम चिह्न वा नयाँ हरफ राख्न “comma”, “period”, “question mark” वा “new line” भन्नुहोस्। अङ्ग्रेजीमा मात्र।"
+    "spoken_punctuation_desc": "विराम चिह्न वा नयाँ हरफ राख्न “comma”, “period”, “question mark” वा “new line” भन्नुहोस्। अङ्ग्रेजीमा मात्र।",
+    "replacements_title": "शब्द प्रतिस्थापन",
+    "replacements_desc": "अफलाइन हुँदा पनि श्रुतिलेखन, प्रतिलिपि र आवाजका नमुनाका त्रुटि सच्याउनुहोस्। नयाँ शब्द लेखिएअनुसार नै राखिन्छ।",
+    "replacements_from": "सुनिएको शब्द",
+    "replacements_to": "नयाँ शब्द",
+    "replacements_add": "प्रतिस्थापन थप्नुहोस्",
+    "replacements_remove": "प्रतिस्थापन हटाउनुहोस्"
   },
   "tools": {
     "title": "उपकरणहरू",

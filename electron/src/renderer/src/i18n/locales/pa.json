@@ -1917,7 +1917,13 @@
     "compact_save_failed": "ਇਹ ਸੈਟਿੰਗ ਸੰਭਾਲੀ ਨਹੀਂ ਜਾ ਸਕੀ ਹੈ । ਮੁੜ ਕੋਸ਼ਿਸ ਕਰੋ ਜੀ ।",
     "cleanup_title": "ਟੈਕਸਟ ਸਾਫ਼ ਕਰੋ",
     "spoken_punctuation": "ਬੋਲ ਕੇ ਲਾਏ ਵਿਰਾਮ ਚਿੰਨ੍ਹ",
-    "spoken_punctuation_desc": "ਵਿਰਾਮ ਚਿੰਨ੍ਹ ਜਾਂ ਨਵੀਂ ਲਾਈਨ ਪਾਉਣ ਲਈ “comma”, “period”, “question mark” ਜਾਂ “new line” ਕਹੋ। ਸਿਰਫ਼ ਅੰਗਰੇਜ਼ੀ ਵਿੱਚ।"
+    "spoken_punctuation_desc": "ਵਿਰਾਮ ਚਿੰਨ੍ਹ ਜਾਂ ਨਵੀਂ ਲਾਈਨ ਪਾਉਣ ਲਈ “comma”, “period”, “question mark” ਜਾਂ “new line” ਕਹੋ। ਸਿਰਫ਼ ਅੰਗਰੇਜ਼ੀ ਵਿੱਚ।",
+    "replacements_title": "ਸ਼ਬਦ ਬਦਲੋ",
+    "replacements_desc": "ਔਫਲਾਈਨ ਵੀ ਬੋਲ ਕੇ ਲਿਖਣ, ਲਿਪੀਅੰਤਰਨ ਅਤੇ ਆਵਾਜ਼ ਦੇ ਨਮੂਨਿਆਂ ਦੀਆਂ ਗ਼ਲਤੀਆਂ ਸੁਧਾਰੋ। ਨਵਾਂ ਸ਼ਬਦ ਜਿਵੇਂ ਲਿਖਿਆ ਹੈ ਉਵੇਂ ਹੀ ਵਰਤਿਆ ਜਾਵੇਗਾ।",
+    "replacements_from": "ਸੁਣਿਆ ਸ਼ਬਦ",
+    "replacements_to": "ਨਵਾਂ ਸ਼ਬਦ",
+    "replacements_add": "ਬਦਲਾਅ ਜੋੜੋ",
+    "replacements_remove": "ਬਦਲਾਅ ਹਟਾਓ"
   },
   "tools": {
     "title": "ਟੂਲ",

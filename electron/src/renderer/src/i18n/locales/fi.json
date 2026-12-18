@@ -1917,7 +1917,13 @@
     "compact_save_failed": "Asetusta ei voitu tallentaa. Yritä uudelleen.",
     "cleanup_title": "Tekstin puhdistus",
     "spoken_punctuation": "Puhuttu välimerkki",
-    "spoken_punctuation_desc": "Lisää välimerkki tai rivinvaihto sanomalla ”comma”, ”period”, ”question mark” tai ”new line”. Vain englanninkieliset komennot toimivat."
+    "spoken_punctuation_desc": "Lisää välimerkki tai rivinvaihto sanomalla ”comma”, ”period”, ”question mark” tai ”new line”. Vain englanninkieliset komennot toimivat.",
+    "replacements_title": "Sanakorvaukset",
+    "replacements_desc": "Korjaa sanelun, litterointien ja ääninäytteiden virheitä myös ilman verkkoa. Korvaava teksti lisätään kirjoitetussa muodossa.",
+    "replacements_from": "Tunnistettu teksti",
+    "replacements_to": "Korvaava teksti",
+    "replacements_add": "Lisää korvaus",
+    "replacements_remove": "Poista korvaus"
   },
   "tools": {
     "title": "Työkalut",

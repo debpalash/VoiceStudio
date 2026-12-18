@@ -1928,7 +1928,13 @@
     "compact_save_failed": "No s' ha pogut desar aquest arranjament. Torneu- ho a provar.",
     "cleanup_title": "Neteja de text",
     "spoken_punctuation": "Puntuació parlada",
-    "spoken_punctuation_desc": "Digues «comma», «period», «question mark» o «new line» per inserir el signe o el salt de línia corresponent. Només en anglès."
+    "spoken_punctuation_desc": "Digues «comma», «period», «question mark» o «new line» per inserir el signe o el salt de línia corresponent. Només en anglès.",
+    "replacements_title": "Substitucions de paraules",
+    "replacements_desc": "Corregeix errors de dictat, transcripció i mostres de veu també sense connexió. Es respecta la grafia del text nou.",
+    "replacements_from": "S’ha sentit",
+    "replacements_to": "Substitueix per",
+    "replacements_add": "Afegeix una substitució",
+    "replacements_remove": "Suprimeix la substitució"
   },
   "tools": {
     "title": "Eines",

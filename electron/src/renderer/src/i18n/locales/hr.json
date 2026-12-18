@@ -1928,7 +1928,13 @@
     "compact_save_failed": "Nije moguće spremiti ovu postavku. Pokušajte ponovno.",
     "cleanup_title": "Čišćenje teksta",
     "spoken_punctuation": "Izgovoreno interpunkcijsko značenje",
-    "spoken_punctuation_desc": "Za unos interpunkcije ili novog retka izgovorite “comma”, “period”, “question mark” ili “new line”. Samo na engleskom."
+    "spoken_punctuation_desc": "Za unos interpunkcije ili novog retka izgovorite “comma”, “period”, “question mark” ili “new line”. Samo na engleskom.",
+    "replacements_title": "Zamjene riječi",
+    "replacements_desc": "Ispravite pogreške u diktatu, prijepisima i uzorcima glasa čak i bez interneta. Zamjena se unosi točno kako je napisana.",
+    "replacements_from": "Prepoznato kao",
+    "replacements_to": "Zamijeni s",
+    "replacements_add": "Dodaj zamjenu",
+    "replacements_remove": "Ukloni zamjenu"
   },
   "tools": {
     "title": "Alati",

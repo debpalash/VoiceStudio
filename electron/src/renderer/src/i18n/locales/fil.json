@@ -1917,7 +1917,13 @@
     "compact_save_failed": "Hindi mai-save ang setting na ito. Subukan muli.",
     "cleanup_title": "Paglilinis ng teksto",
     "spoken_punctuation": "Pagdidikta ng mga bantas",
-    "spoken_punctuation_desc": "Sabihin ang “comma”, “period”, “question mark” o “new line” para maglagay ng bantas o magsimula ng bagong linya. Ingles lang ang sinusuportahan."
+    "spoken_punctuation_desc": "Sabihin ang “comma”, “period”, “question mark” o “new line” para maglagay ng bantas o magsimula ng bagong linya. Ingles lang ang sinusuportahan.",
+    "replacements_title": "Pagpapalit ng mga salita",
+    "replacements_desc": "Iwasto ang mga mali sa pagdidikta, transkripsiyon at mga sample ng boses kahit offline. Gagamitin ang eksaktong baybay ng kapalit.",
+    "replacements_from": "Narinig bilang",
+    "replacements_to": "Palitan ng",
+    "replacements_add": "Magdagdag ng kapalit",
+    "replacements_remove": "Alisin ang kapalit"
   },
   "tools": {
     "title": "Mga tool",

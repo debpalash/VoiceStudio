@@ -1917,7 +1917,13 @@
     "compact_save_failed": "Hakuweza kuhifadhi mipangilio hii. Tafadhali jaribu tena.",
     "cleanup_title": "Kukamilisha",
     "spoken_punctuation": "Kuzungumza alama za nyakati",
-    "spoken_punctuation_desc": "Ili kuingiza alama ya uakifishaji au kuanza mstari mpya, sema “comma”, “period”, “question mark” au “new line”. Kiingereza pekee ndicho kinachotumika."
+    "spoken_punctuation_desc": "Ili kuingiza alama ya uakifishaji au kuanza mstari mpya, sema “comma”, “period”, “question mark” au “new line”. Kiingereza pekee ndicho kinachotumika.",
+    "replacements_title": "Kubadilisha maneno",
+    "replacements_desc": "Sahihisha makosa katika imla, manukuu na sampuli za sauti hata bila intaneti. Neno jipya litawekwa kama lilivyoandikwa.",
+    "replacements_from": "Ilivyosikika",
+    "replacements_to": "Badilisha na",
+    "replacements_add": "Ongeza badiliko",
+    "replacements_remove": "Ondoa badiliko"
   },
   "tools": {
     "title": "Vifaa",

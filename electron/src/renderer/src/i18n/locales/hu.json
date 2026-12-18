@@ -1917,7 +1917,13 @@
     "compact_save_failed": "Nem sikerült menteni a beállítást. Kérjük, próbálja újra.",
     "cleanup_title": "Szöveg tisztítása",
     "spoken_punctuation": "Beszéd írásjelek",
-    "spoken_punctuation_desc": "Az írásjelek vagy új sor beviteléhez mondja ki a következők egyikét: “comma”, “period”, “question mark”, “new line”. Csak angolul működik."
+    "spoken_punctuation_desc": "Az írásjelek vagy új sor beviteléhez mondja ki a következők egyikét: “comma”, “period”, “question mark”, “new line”. Csak angolul működik.",
+    "replacements_title": "Szócserék",
+    "replacements_desc": "Javítsa a diktálás, az átiratok és a hangminták hibáit akár offline is. A csereszöveg pontosan a megadott alakban kerül be.",
+    "replacements_from": "Felismert szöveg",
+    "replacements_to": "Csere erre",
+    "replacements_add": "Csere hozzáadása",
+    "replacements_remove": "Csere eltávolítása"
   },
   "tools": {
     "title": "Eszközök",

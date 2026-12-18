@@ -1917,7 +1917,13 @@
     "compact_save_failed": "संयोजना संचयीत करू शकले नाही. कृपया पुन्हा प्रयत्न करा.",
     "cleanup_title": "पाठ्य साफसफाई",
     "spoken_punctuation": "वक्तव्य विरामचिन्ह",
-    "spoken_punctuation_desc": "विरामचिन्हे किंवा नवीन ओळ टाकण्यासाठी “comma”, “period”, “question mark” किंवा “new line” म्हणा. फक्त इंग्रजीत."
+    "spoken_punctuation_desc": "विरामचिन्हे किंवा नवीन ओळ टाकण्यासाठी “comma”, “period”, “question mark” किंवा “new line” म्हणा. फक्त इंग्रजीत.",
+    "replacements_title": "शब्द बदल",
+    "replacements_desc": "ऑफलाइन असतानाही श्रुतलेखन, लिप्यंतरण आणि आवाजाच्या नमुन्यांमधील चुका सुधारा. नवा शब्द लिहिल्याप्रमाणेच वापरला जाईल.",
+    "replacements_from": "ऐकलेला शब्द",
+    "replacements_to": "नवा शब्द",
+    "replacements_add": "बदल जोडा",
+    "replacements_remove": "बदल काढा"
   },
   "tools": {
     "title": "साधने",

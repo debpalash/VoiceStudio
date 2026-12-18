@@ -572,8 +572,9 @@ async def ws_transcribe(websocket: WebSocket):
             if is_platform_stream:
                 result["text"] = polish_text(result.get("text", ""))
             else:
+                from services.dictation_cleanup import clean_dictation
                 result["text"] = await asyncio.to_thread(
-                    polish_dictation, result.get("text", ""), result.get("language"),
+                    clean_dictation, result.get("text", ""), result.get("language"),
                     vocabulary=vocabulary,
                 )
                 _correct_segments(result, vocabulary)
@@ -591,6 +592,13 @@ async def ws_transcribe(websocket: WebSocket):
                         result["refined_text"] = refined
                 except Exception as e:  # noqa: BLE001
                     logger.debug("Dictation refinement skipped: %s", e)
+            if not is_platform_stream:
+                from services.word_replacements import apply_replacements, transcript_entries
+
+                entries = transcript_entries()
+                result["text"] = apply_replacements(result["text"], entries)
+                if result.get("refined_text"):
+                    result["refined_text"] = apply_replacements(result["refined_text"], entries)
             if not await _safe_send({"type": "final", **result}):
                 logger.debug("Skipped final send — client already disconnected")
         except Exception as e:
@@ -910,6 +918,7 @@ async def _run_sherpa_streaming(websocket: WebSocket, spec):
     stream = rec.create_stream()
 
     last_partial = ""
+    recognized = False  # Replacements can intentionally delete an entire utterance.
     committed: list[str] = []     # finalized utterances this session
     session_pcm = RecoveryTail(pcm_sr)   # bounded audio for silent-model recovery
     heard_speech = False
@@ -961,6 +970,7 @@ async def _run_sherpa_streaming(websocket: WebSocket, spec):
             if endpoint:
                 # Commit this utterance (polished — it gets pasted); reset
                 # for the next one.
+                recognized = recognized or bool(text.strip())
                 text = polish(text)
                 if text:
                     committed.append(text)
@@ -985,6 +995,7 @@ async def _run_sherpa_streaming(websocket: WebSocket, spec):
     except Exception as e:
         logger.debug("sherpa streaming flush failed: %s", e)
         tail_text = ""
+    recognized = recognized or bool(tail_text.strip())
     tail_text = polish(tail_text)
     if tail_text and tail_text != (committed[-1] if committed else None):
         committed.append(tail_text)
@@ -993,7 +1004,7 @@ async def _run_sherpa_streaming(websocket: WebSocket, spec):
     full = join_dictation_pieces(committed)
     segments = [{"start": 0.0, "end": None, "text": t} for t in committed if t]
 
-    model_silent = is_model_silent(full, heard_speech, session_pcm.total_bytes)
+    model_silent = not recognized and is_model_silent(full, heard_speech, session_pcm.total_bytes)
     if model_silent:
         recovered, recovered_segments = await _recover_silent_sherpa(
             spec, session_pcm.tail(), pcm_sr, polish,
@@ -1054,6 +1065,7 @@ async def _run_sherpa_offline(websocket: WebSocket, spec):
         return
 
     buf = bytearray()             # live (uncommitted) PCM only
+    recognized = False  # Replacements can intentionally delete an entire utterance.
     committed: list[str] = []     # polished utterances already flushed
     last_partial = ""
     # Silent-model guard (#1175 follow-up): a sherpa model can load cleanly and
@@ -1113,7 +1125,7 @@ async def _run_sherpa_offline(websocket: WebSocket, spec):
         """Finalize one utterance: decode it off-thread, flush a polished
         `final`, drop its samples from the live buffer. `receive()` may
         append while we decode — only the snapshot's prefix is dropped."""
-        nonlocal last_partial
+        nonlocal last_partial, recognized
         try:
             text = await asyncio.to_thread(_decode_window, snapshot)
         except Exception as e:
@@ -1121,6 +1133,7 @@ async def _run_sherpa_offline(websocket: WebSocket, spec):
             return
         del buf[:len(snapshot)]
         last_partial = ""
+        recognized = recognized or bool(text.strip())
         text = polish(text)
         if text:
             committed.append(text)
@@ -1172,6 +1185,7 @@ async def _run_sherpa_offline(websocket: WebSocket, spec):
     except Exception:
         logger.exception("sherpa offline final failed")
         tail = ""
+    recognized = recognized or bool(tail.strip())
     tail = polish(tail)
     if tail:
         committed.append(tail)
@@ -1184,7 +1198,7 @@ async def _run_sherpa_offline(websocket: WebSocket, spec):
     # quiet user — hand the session to the capture ASR backend so the user
     # still gets their words, and say which model let them down. Bounded to
     # this session; the pref is left alone so the user stays in control.
-    model_silent = is_model_silent(full, heard_speech, session_pcm.total_bytes)
+    model_silent = not recognized and is_model_silent(full, heard_speech, session_pcm.total_bytes)
     if model_silent:
         recovered, recovered_segments = await _recover_silent_sherpa(
             spec, session_pcm.tail(), pcm_sr, polish,

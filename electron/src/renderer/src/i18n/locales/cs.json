@@ -1939,7 +1939,13 @@
     "compact_save_failed": "Nastavení se nepodařilo uložit. Zkuste to prosím znovu.",
     "cleanup_title": "Čištění textu",
     "spoken_punctuation": "Interpunkce",
-    "spoken_punctuation_desc": "Řekněte „comma“, „period“, „question mark“ nebo „new line“ pro vložení příslušného znaménka nebo zalomení řádku. Příkazy fungují pouze v angličtině."
+    "spoken_punctuation_desc": "Řekněte „comma“, „period“, „question mark“ nebo „new line“ pro vložení příslušného znaménka nebo zalomení řádku. Příkazy fungují pouze v angličtině.",
+    "replacements_title": "Náhrady slov",
+    "replacements_desc": "Opravte chyby v diktování, přepisech a hlasových ukázkách i offline. Náhrada zachová zadaná velká a malá písmena.",
+    "replacements_from": "Rozpoznáno jako",
+    "replacements_to": "Nahradit za",
+    "replacements_add": "Přidat náhradu",
+    "replacements_remove": "Odstranit náhradu"
   },
   "tools": {
     "title": "Nástroje",
