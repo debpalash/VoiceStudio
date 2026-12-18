@@ -12,19 +12,19 @@ const Ribbon = memo(function Ribbon({ id }: { id: string }) {
       aria-hidden="true"
       viewBox="0 0 300 74"
       preserveAspectRatio="none"
-      className="pointer-events-none absolute inset-0 size-full"
+      className="pointer-events-none absolute inset-x-0 top-2 h-10 w-full opacity-25 [mask-image:linear-gradient(to_right,transparent_12%,black_38%,black_62%,transparent_90%)]"
     >
       <g
         transform={flip ? 'translate(0 74) scale(1 -1)' : undefined}
         fill="none"
         stroke="currentColor"
       >
-        {Array.from({ length: 23 }, (_, i) => (
+        {Array.from({ length: 12 }, (_, i) => (
           <path
             key={i}
-            opacity={0.18 + i * 0.019}
-            strokeWidth="0.85"
-            d={`M-10 ${36 + i * 2} C${a} ${-80 + 5 * i} ${b} ${155 - 7 * i} 310 ${12 + i * 2.4}`}
+            opacity={0.22 + i * 0.028}
+            strokeWidth="1.1"
+            d={`M-10 ${36 + i * 4} C${a} ${-80 + 10 * i} ${b} ${155 - 14 * i} 310 ${12 + i * 4.8}`}
           />
         ))}
       </g>
@@ -46,10 +46,10 @@ export function VoiceCover({ id, children }: { id: string; children: ReactNode }
   for (const char of id) index = (index * 31 + char.charCodeAt(0)) % colors.length;
   return (
     <div
-      className={`relative isolate flex h-18 shrink-0 items-center justify-between rounded-t-2xl bg-linear-to-br from-current/15 to-transparent px-4 ${colors[index]}`}
+      className={`relative isolate flex h-14 shrink-0 overflow-hidden items-center justify-between rounded-t-2xl bg-linear-to-b from-current/5 to-transparent px-4 ${colors[index]}`}
     >
       <Ribbon id={id} />
-      <div className="relative flex w-full items-center justify-between [&>span>button]:size-10 [&>span>button]:rounded-full [&>span>button]:bg-card [&>span>button]:text-current [&>span>button]:shadow-sm [&>span>button:hover]:scale-105 [&>span>button[aria-pressed=true]]:ring-2 [&>span>button_svg]:size-4 [&>button]:rounded-full [&>button]:bg-card/90 [&>button]:text-foreground/75">
+      <div className="relative flex w-full items-center justify-between [&>span>button]:size-9 [&>span>button]:rounded-full [&>span>button]:bg-card [&>span>button]:text-current [&>span>button]:shadow-sm [&>span>button:hover]:scale-105 [&>span>button[aria-pressed=true]]:ring-2 [&>span>button_svg]:size-4 [&>button]:rounded-full [&>button]:bg-transparent [&>button]:text-foreground/75">
         {children}
       </div>
     </div>
