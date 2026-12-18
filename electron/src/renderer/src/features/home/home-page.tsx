@@ -307,7 +307,7 @@ export function HomePage() {
           setPendingProject(null);
         }}
       />
-      <WorkspaceHeader>
+      <WorkspaceHeader inlineShortcuts>
         <h1 className="text-sm font-medium">{t('nav.home')}</h1>
         <Button
           type="button"

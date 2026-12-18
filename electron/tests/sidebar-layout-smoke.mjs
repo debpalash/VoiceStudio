@@ -244,6 +244,25 @@ try {
     await macNotifications.locator('button:has(.lucide-bell)').click();
     await macPage.locator('[data-slot=popover-content][data-open]').waitFor({ state: 'visible' });
     await macPage.keyboard.press('Escape');
+    const header = macPage.locator('[data-slot=workspace-header]');
+    assert.equal(await header.locator('[data-slot=connect-menu], .support-shortcut, .github-star-shortcut').count(), 0);
+    for (const [role, name] of [['link', 'Import .srt'], ['button', 'Recent takes']]) {
+      const action = header.getByRole(role, { name, exact: true });
+      assert.ok((await action.boundingBox()).width <= 32, name + ' should be icon-only');
+    }
+    const more = header.getByRole('button', { name: 'More actions', exact: true });
+    await more.click();
+    const shortcuts = macPage.locator('[data-slot=popover-content][data-open]');
+    await shortcuts.locator('[data-slot=connect-menu]').waitFor();
+    assert.ok(await shortcuts.locator('.support-shortcut').isVisible());
+    assert.ok(await shortcuts.locator('.github-star-shortcut').isVisible());
+    await shortcuts.locator('.connect-menu-chevron').click();
+    await macPage.getByRole('menu').waitFor();
+    await macPage.keyboard.press('Escape');
+    await macPage.getByRole('menu').waitFor({ state: 'hidden' });
+    assert.ok(await shortcuts.isVisible());
+    await macPage.keyboard.press('Escape');
+    await shortcuts.waitFor({ state: 'hidden' });
     const brandLink = macSidebar.getByRole('link', { name: /^VoiceStudio v\S+/ });
     assert.equal((await brandLink.innerText()).trim(), 'VoiceStudio');
     assert.match(await brandLink.getAttribute('title'), /vtest/);
