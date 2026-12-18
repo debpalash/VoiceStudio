@@ -1824,7 +1824,6 @@
     "set_audiobook_default": "Itakda bilang default Audiobook",
     "open_designer": "Magbukas sa Disenyo",
     "no_matches": "Walang mga boses na tumutugma sa mga filter na ito.",
-    "load_more": "I-load ang higit pa",
     "use_failed": "Hindi maaaring lumikha ng boses na: {{message}}",
     "import_explainer": "I-paste ang isang URL na mayroon kang karapatan sa (o mag-upload ng isang file), i-trim ang bahagi na kailangan mo, at i-save ito bilang isang boses. Ikaw ang responsable sa pag-license ng anumang iyong i-import.",
     "import_placeholder": "I-paste ang isang video / audio URL, o type upang maghanap…",

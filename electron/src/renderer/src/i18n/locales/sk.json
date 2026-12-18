@@ -1846,7 +1846,6 @@
     "set_audiobook_default": "Nastaviť ako predvolené Audiokniha",
     "open_designer": "Otvoriť v dizajne",
     "no_matches": "Žiadne hlasy nezodpovedajú týmto filtrom.",
-    "load_more": "Načítať viac",
     "use_failed": "Nepodarilo sa vytvoriť hlas: {{message}}",
     "import_explainer": "Prilepte URL na ktorý máte práva (alebo nahrajte súbor), vystrihnite časť, ktorú potrebujete a uložte ju ako hlas. Ste zodpovedný za licencovanie čohokoľvek, čo importujete.",
     "import_placeholder": "Vložte video/audio URLalebo zadajte hľadaný text…",

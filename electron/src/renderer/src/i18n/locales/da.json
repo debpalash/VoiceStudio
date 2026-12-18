@@ -1824,7 +1824,6 @@
     "set_audiobook_default": "Indstil som lydbogsstandard",
     "open_designer": "Åben i Design",
     "no_matches": "Ingen stemmer matcher disse filtre.",
-    "load_more": "Indlæs mere »",
     "use_failed": "Kunne ikke oprette den stemme: {{message}}",
     "import_explainer": "Indsæt en URL stemme, som du har rettigheder til (eller upload en fil), trim den del, du har brug for, og gem den som en stemme Du er ansvarlig for licensen af alt, hvad du importerer.",
     "import_placeholder": "Indsæt en video/lyd URL, eller skriv for at søge…",

@@ -1,3 +1,5 @@
+import { useGalleryPreviews, UseVoiceButton } from './gallery-grid';
+import { VirtualGrid } from '@/components/virtual-list';
 import { VoiceCover, voiceCard } from './voice-cover';
 import { TrimAudio } from './trim-audio';
 import { VoiceDestinations } from './voice-destinations';
@@ -29,6 +31,8 @@ import { importsApi, type GalleryVoice, type YoutubeSearchResult } from './impor
 export function ImportsView() {
   const { t } = useTranslation();
   const client = useQueryClient();
+  const scrollRef = useRef<HTMLElement>(null);
+  const { pinnedKeys, setPending, setPlaying } = useGalleryPreviews();
   const navigate = useNavigate();
   const fileInput = useRef<HTMLInputElement>(null);
   const personaInput = useRef<HTMLInputElement>(null);
@@ -140,7 +144,7 @@ export function ImportsView() {
       />
     );
   return (
-    <section className="studio-scrollbar min-h-0 flex-1 overflow-y-auto p-4 lg:p-6">
+    <section ref={scrollRef} className="studio-scrollbar min-h-0 flex-1 overflow-y-auto p-4 lg:p-6">
       <div className="mx-auto max-w-5xl space-y-5">
         <p className="text-sm leading-6 text-muted-foreground">{t('gallery.import_explainer')}</p>
         <form
@@ -232,59 +236,67 @@ export function ImportsView() {
             <h2 className="text-sm font-medium">
               {t('gallery.search_results', { count: results.length })}
             </h2>
-            {results.map((result) => (
-              <article
-                key={result.video_id}
-                className="space-y-3 rounded-lg border border-border/50 p-3"
-              >
-                <div className="flex items-center gap-3">
-                  <span className="min-w-0 flex-1 text-sm wrap-anywhere">{result.title}</span>
-                  <Button
-                    size="sm"
-                    variant="ghost"
-                    aria-pressed={previewing === result.video_id}
-                    onClick={() =>
-                      setPreviewing((current) =>
-                        current === result.video_id ? null : result.video_id,
-                      )
-                    }
-                  >
-                    {previewing === result.video_id ? <XIcon /> : <PlayIcon />}
-                    {t(previewing === result.video_id ? 'common.close' : 'gallery.preview')}
-                  </Button>
-                  <Button
-                    size="sm"
-                    variant="outline"
-                    disabled={busy}
-                    onClick={() =>
-                      void run(async () => {
-                        await importsApi.download({
-                          video_url:
-                            'https://youtube.com/watch?v=' + encodeURIComponent(result.video_id),
-                          start_time: 0,
-                          duration: Math.min(Number.parseFloat(result.duration || '') || 15, 30),
-                          character_name: result.title.slice(0, 40),
-                          category: 'import',
-                          description: result.title,
-                        });
-                        await refresh();
-                        setPreviewing(null);
-                        setResults([]);
-                      })
-                    }
-                  >
-                    <DownloadIcon />
-                    {t('gallery.import')}
-                  </Button>
-                </div>
-                {previewing === result.video_id && (
-                  <VideoPlayer
-                    src={`https://youtube.com/watch?v=${encodeURIComponent(result.video_id)}`}
-                    source={`gallery-search:${result.video_id}`}
-                  />
-                )}
-              </article>
-            ))}
+            <VirtualGrid
+              items={results}
+              getKey={(result) => result.video_id}
+              scrollRef={scrollRef}
+              pinnedKeys={previewing ? [previewing] : []}
+              columnCount={1}
+              threshold={6}
+              renderCard={(result) => (
+                <article
+                  key={result.video_id}
+                  className="space-y-3 rounded-lg border border-border/50 p-3"
+                >
+                  <div className="flex items-center gap-3">
+                    <span className="min-w-0 flex-1 text-sm wrap-anywhere">{result.title}</span>
+                    <Button
+                      size="sm"
+                      variant="ghost"
+                      aria-pressed={previewing === result.video_id}
+                      onClick={() =>
+                        setPreviewing((current) =>
+                          current === result.video_id ? null : result.video_id,
+                        )
+                      }
+                    >
+                      {previewing === result.video_id ? <XIcon /> : <PlayIcon />}
+                      {t(previewing === result.video_id ? 'common.close' : 'gallery.preview')}
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      disabled={busy}
+                      onClick={() =>
+                        void run(async () => {
+                          await importsApi.download({
+                            video_url:
+                              'https://youtube.com/watch?v=' + encodeURIComponent(result.video_id),
+                            start_time: 0,
+                            duration: Math.min(Number.parseFloat(result.duration || '') || 15, 30),
+                            character_name: result.title.slice(0, 40),
+                            category: 'import',
+                            description: result.title,
+                          });
+                          await refresh();
+                          setPreviewing(null);
+                          setResults([]);
+                        })
+                      }
+                    >
+                      <DownloadIcon />
+                      {t('gallery.import')}
+                    </Button>
+                  </div>
+                  {previewing === result.video_id && (
+                    <VideoPlayer
+                      src={`https://youtube.com/watch?v=${encodeURIComponent(result.video_id)}`}
+                      source={`gallery-search:${result.video_id}`}
+                    />
+                  )}
+                </article>
+              )}
+            />
           </div>
         )}
         <h2 className="text-sm font-medium">{t('gallery.my_imports')}</h2>
@@ -295,11 +307,20 @@ export function ImportsView() {
             {t('gallery.no_imports')}
           </p>
         ) : null}
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(min(24rem,100%),1fr))] gap-3">
-          {voices.data?.map((voice) => (
-            <article key={voice.id} className={voiceCard}>
+        <VirtualGrid
+          items={voices.data ?? []}
+          aria-label={t('gallery.my_imports')}
+          getKey={(voice) => voice.id}
+          scrollRef={scrollRef}
+          pinnedKeys={pinnedKeys}
+          threshold={12}
+          minCardWidth={384}
+          renderCard={(voice) => (
+            <article key={voice.id} className={voiceCard + ' h-full'}>
               <VoiceCover id={voice.id}>
                 <AudioPreviewButton
+                  onInteract={() => setPending(voice.id)}
+                  onPlaying={() => setPlaying(voice.id)}
                   src={apiPath('/gallery/voices/' + encodeURIComponent(voice.id) + '/preview')}
                   source={'import:' + voice.id}
                 />
@@ -352,16 +373,7 @@ export function ImportsView() {
                   </div>
                 ) : (
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <Button
-                      size="sm"
-                      variant="secondary"
-                      className="me-auto"
-                      aria-label={t('gallery.use_voice')}
-                      disabled={busy}
-                      onClick={() => void useVoice(voice)}
-                    >
-                      {t('gallery.use')}
-                    </Button>
+                    <UseVoiceButton disabled={busy} onClick={() => void useVoice(voice)} />
                     <Button
                       size="sm"
                       variant="ghost"
@@ -378,8 +390,8 @@ export function ImportsView() {
                 )}
               </div>
             </article>
-          ))}
-        </div>
+          )}
+        />
       </div>
     </section>
   );

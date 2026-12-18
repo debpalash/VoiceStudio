@@ -1,5 +1,14 @@
+import { useGalleryPreviews, UseVoiceButton, GalleryPageEnd } from './gallery-grid';
 import { VoiceCover, voiceCard } from './voice-cover';
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore, type MouseEvent } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+  type MouseEvent,
+} from 'react';
 import { keepPreviousData, useInfiniteQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
@@ -114,12 +123,7 @@ export function CommunityView({
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const scrollRef = useRef<HTMLElement>(null);
-  const [previewKey, setPreviewKey] = useState<string | null>(null);
-  const [playingKey, setPlayingKey] = useState<string | null>(null);
-  const pinnedKeys = useMemo(
-    () => [...new Set([playingKey, previewKey].filter((key): key is string => key !== null))],
-    [playingKey, previewKey],
-  );
+  const { pinnedKeys, setPending, setPlaying } = useGalleryPreviews();
   const columns = useSyncExternalStore(subscribeColumns, galleryColumns, () => 1);
   const active = useRef(false);
   const mounted = useRef(false);
@@ -132,11 +136,16 @@ export function CommunityView({
   const [pack, setPack] = useState(ALL);
   const [language, setLanguage] = useState(ALL);
   const [search, setSearch] = useState('');
+  const query = search.trim();
+  useLayoutEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+  }, [query, pack, language]);
   const catalogue = useInfiniteQuery({
-    queryKey: ['community-gallery', pack, language],
+    queryKey: ['community-gallery', pack, language, query],
     initialPageParam: 0,
     queryFn: ({ pageParam, signal }) => {
       const params = new URLSearchParams({ offset: String(pageParam), limit: '100' });
+      if (query) params.set('q', query);
       if (pack !== ALL) params.set('pack', pack);
       if (language !== ALL) params.set('lang', language);
       return apiJson<CommunityPage>('/community/items?' + params, { signal });
@@ -317,7 +326,15 @@ export function CommunityView({
             fallback={error || describeError(catalogue.error)}
             action={
               catalogue.isError ? (
-                <Button variant="ghost" size="xs" onClick={() => void catalogue.refetch()}>
+                <Button
+                  variant="ghost"
+                  size="xs"
+                  onClick={() =>
+                    void (catalogue.isFetchNextPageError
+                      ? catalogue.fetchNextPage()
+                      : catalogue.refetch())
+                  }
+                >
                   {t('common.retry')}
                 </Button>
               ) : undefined
@@ -326,7 +343,7 @@ export function CommunityView({
           />
         )}
         {catalogue.isPending && <p role="status">{t('common.loading')}</p>}
-        {!catalogue.isPending && !items.length && (
+        {!catalogue.isFetching && !catalogue.isError && !items.length && (
           <p className="rounded-2xl border border-dashed bg-card/30 px-4 py-12 text-center text-sm text-muted-foreground">
             {t(search.trim() ? 'gallery.no_matches' : 'gallery.community_empty')}
           </p>
@@ -337,13 +354,14 @@ export function CommunityView({
           scrollRef={scrollRef}
           getKey={communityKey}
           columnCount={columns}
+          threshold={12}
           pinnedKeys={pinnedKeys}
           renderCard={(item) => (
             <article className={voiceCard + ' h-full'}>
               <VoiceCover id={communityKey(item)}>
                 <AudioPreviewButton
-                  onInteract={() => setPreviewKey(communityKey(item))}
-                  onPlaying={() => setPlayingKey(communityKey(item))}
+                  onInteract={() => setPending(communityKey(item))}
+                  onPlaying={() => setPlaying(communityKey(item))}
                   src={apiPath('/community/items/' + encodeURIComponent(item.id) + '/preview')}
                   fallbackSrc={
                     item.type === 'preset'
@@ -386,18 +404,11 @@ export function CommunityView({
                 <CreditLine item={item} />
 
                 <div className="flex flex-wrap items-center gap-2">
-                  <Button
-                    size="sm"
-                    variant="secondary"
-                    className="me-auto"
-                    aria-label={t(
-                      busy === communityKey(item) ? 'gallery.saving' : 'gallery.use_voice',
-                    )}
+                  <UseVoiceButton
+                    saving={busy === communityKey(item)}
                     disabled={Boolean(busy)}
                     onClick={() => void use(item)}
-                  >
-                    {t(busy === communityKey(item) ? 'gallery.saving' : 'gallery.use')}
-                  </Button>{' '}
+                  />{' '}
                   {item.type === 'preset' && item.instruct && (
                     <Button
                       size="sm"
@@ -417,15 +428,7 @@ export function CommunityView({
             </article>
           )}
         />
-        {catalogue.hasNextPage && (
-          <Button
-            variant="outline"
-            disabled={catalogue.isFetchingNextPage}
-            onClick={() => void catalogue.fetchNextPage()}
-          >
-            {t('gallery.load_more')}
-          </Button>
-        )}
+        <GalleryPageEnd scrollRef={scrollRef} query={catalogue} />
       </div>
     </section>
   );

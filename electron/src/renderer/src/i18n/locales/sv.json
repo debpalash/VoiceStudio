@@ -1618,7 +1618,6 @@
     "set_audiobook_default": "Ange som standardröst för Ljudbok",
     "open_designer": "Öppna i Designa",
     "no_matches": "Inga röster matchar dessa filter.",
-    "load_more": "Ladda mer",
     "use_failed": "Det gick inte att skapa den rösten: {{message}}",
     "import_explainer": "Klistra in en URL som du har rättigheterna till (eller ladda upp en fil), trimma delen du behöver och spara den som en röst. Du är ansvarig för licensieringen av allt du importerar.",
     "import_placeholder": "Klistra in en video-/ljudadress eller skriv för att söka...",

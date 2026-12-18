@@ -1,3 +1,5 @@
+import { useGalleryPreviews, UseVoiceButton, GalleryPageEnd } from './gallery-grid';
+import { VirtualGrid } from '@/components/virtual-list';
 import { VoiceTraits } from './voice-traits';
 import { LibraryEmptyState } from '@/components/library-empty-state';
 import {
@@ -29,11 +31,11 @@ import type { Mode } from '@/features/longform/longform-session';
 import { ImportsView } from './imports-view';
 import { FACETS } from '@shared/components/gallery/facets';
 import { FAVORITES_KEY, readFavorites, favoriteCatalogue } from './favorites';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from '@tanstack/react-router';
 import { useInfiniteQuery, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
-import { LoaderCircleIcon, StarIcon } from 'lucide-react';
+import { StarIcon } from 'lucide-react';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { AudioPreviewButton } from '@/components/audio-preview-button';
@@ -73,10 +75,12 @@ export function GalleryPage() {
   const cardsReady = useAfterPaint();
   const navigate = useNavigate();
   const client = useQueryClient();
+  const scrollRef = useRef<HTMLElement>(null);
+  const { pinnedKeys, setPending, setPlaying } = useGalleryPreviews();
   const [zone, setZone] = useState<'archetypes' | 'imports' | 'community'>('archetypes');
   const searchInput = useRef<HTMLInputElement>(null);
   const [search, setSearch] = useState('');
-  const [query, setQuery] = useState('');
+  const query = search.trim();
   const [category, setCategory] = useState('');
   const [facets, setFacets] = useState<Record<string, string>>({});
   const [favorites, setFavorites] = useState(readFavorites);
@@ -105,10 +109,9 @@ export function GalleryPage() {
   const [saving, setSaving] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const operation = useRef<AbortController | null>(null);
-  useEffect(() => {
-    const timer = setTimeout(() => setQuery(search.trim()), 200);
-    return () => clearTimeout(timer);
-  }, [search]);
+  useLayoutEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+  }, [query, category, facets, favoritesOnly]);
   useEffect(() => () => operation.current?.abort(), []);
   const categories = useQuery({
     queryKey: ['archetype-categories'],
@@ -206,7 +209,6 @@ export function GalleryPage() {
     setFacets({});
     setCategory('');
     setSearch('');
-    setQuery('');
     setFavoritesOnly(false);
     searchInput.current?.focus();
   };
@@ -392,7 +394,10 @@ export function GalleryPage() {
       ) : zone === 'imports' ? (
         <ImportsView />
       ) : (
-        <section className="studio-scrollbar min-h-0 min-w-0 flex-1 overflow-y-auto">
+        <section
+          ref={scrollRef}
+          className="studio-scrollbar min-h-0 min-w-0 flex-1 overflow-y-auto"
+        >
           <div className="mx-auto max-w-7xl space-y-3 px-5 pt-1 pb-6">
             {(error || requestError) && (
               <PipelineFailure
@@ -405,6 +410,7 @@ export function GalleryPage() {
                       onClick={() => {
                         void categories.refetch();
                         if (favoritesOnly) void favoriteResults.refetch();
+                        else if (catalogue.isFetchNextPageError) void catalogue.fetchNextPage();
                         else void catalogue.refetch();
                       }}
                     >
@@ -438,17 +444,25 @@ export function GalleryPage() {
                 )}
               </LibraryEmptyState>
             )}
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(min(268px,100%),1fr))] gap-4">
-              {!cardsReady &&
-                items
-                  .slice(0, 6)
-                  .map((item) => <Skeleton key={item.id} aria-hidden="true" className="h-40" />)}
-              {cardsReady &&
-                items.map((item) => (
-                  <article key={item.id} className={voiceCard}>
+            {!cardsReady ? (
+              <Skeleton className="h-40" />
+            ) : (
+              <VirtualGrid
+                aria-label={t('gallery.zone_archetypes')}
+                items={items}
+                scrollRef={scrollRef}
+                getKey={(item) => item.id}
+                pinnedKeys={pinnedKeys}
+                threshold={12}
+                minCardWidth={268}
+                gap={16}
+                renderCard={(item) => (
+                  <article key={item.id} className={voiceCard + ' h-full'}>
                     <VoiceCover id={item.id}>
                       {' '}
                       <AudioPreviewButton
+                        onInteract={() => setPending(item.id)}
+                        onPlaying={() => setPlaying(item.id)}
                         src={apiPath('/archetypes/' + encodeURIComponent(item.id) + '/preview')}
                         fallbackSrc={apiPath(
                           '/archetypes/' + encodeURIComponent(item.id) + '/preview?local=true',
@@ -473,18 +487,11 @@ export function GalleryPage() {
                       </h2>
                       <VoiceTraits item={item} />
                       <div className="mt-auto flex items-center justify-between gap-2 pt-3">
-                        <Button
-                          size="sm"
-                          variant="secondary"
-                          aria-label={t(
-                            saving === item.id ? 'gallery.saving' : 'gallery.use_voice',
-                          )}
+                        <UseVoiceButton
+                          saving={saving === item.id}
                           disabled={Boolean(saving)}
                           onClick={() => void useVoice(item.id)}
-                        >
-                          {saving === item.id && <LoaderCircleIcon className="animate-spin" />}
-                          {t(saving === item.id ? 'gallery.saving' : 'gallery.use')}
-                        </Button>
+                        />
                         <VoiceDestinations
                           disabled={Boolean(saving)}
                           onChoose={(target) => void useVoice(item.id, target)}
@@ -492,16 +499,11 @@ export function GalleryPage() {
                       </div>
                     </div>
                   </article>
-                ))}
-            </div>
-            {!favoritesOnly && catalogue.hasNextPage && (
-              <Button
-                variant="outline"
-                disabled={catalogue.isFetchingNextPage}
-                onClick={() => void catalogue.fetchNextPage()}
-              >
-                {t('gallery.load_more')}
-              </Button>
+                )}
+              />
+            )}
+            {cardsReady && !favoritesOnly && (
+              <GalleryPageEnd scrollRef={scrollRef} query={catalogue} />
             )}
           </div>
         </section>

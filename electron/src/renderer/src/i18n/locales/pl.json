@@ -1640,7 +1640,6 @@
     "set_audiobook_default": "Ustaw jako domyślny głos książki audio",
     "open_designer": "Otwórz w Projektuj",
     "no_matches": "Żaden głos nie pasuje do tych filtrów.",
-    "load_more": "Załaduj więcej",
     "use_failed": "Nie można utworzyć tego głosu: {{message}}",
     "import_explainer": "Wklej adres URL, do którego masz prawa (lub prześlij plik), przytnij potrzebną część i zapisz ją jako głos. Jesteś odpowiedzialny za licencjonowanie wszystkiego, co importujesz.",
     "import_placeholder": "Wklej adres URL wideo/audio lub wpisz, aby wyszukać…",

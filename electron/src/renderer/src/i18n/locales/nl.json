@@ -1618,7 +1618,6 @@
     "set_audiobook_default": "Instellen als standaardstem voor Audioboek",
     "open_designer": "Openen in Ontwerpen",
     "no_matches": "Er zijn geen stemmen die overeenkomen met deze filters.",
-    "load_more": "Laad meer",
     "use_failed": "Kan die stem niet creëren: {{message}}",
     "import_explainer": "Plak een URL waarvoor u de rechten heeft (of upload een bestand), knip het gewenste gedeelte bij en sla het op als een stem. U bent verantwoordelijk voor de licentieverlening voor alles wat u importeert.",
     "import_placeholder": "Plak een video-/audio-URL of typ om te zoeken...",

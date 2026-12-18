@@ -1618,7 +1618,6 @@
     "set_audiobook_default": "Đặt làm giọng mặc định cho Sách nói",
     "open_designer": "Mở trong Thiết kế",
     "no_matches": "Không có giọng nói nào phù hợp với các bộ lọc này.",
-    "load_more": "Tải thêm",
     "use_failed": "Không thể tạo ra giọng nói đó: {{message}}",
     "import_explainer": "Dán URL mà bạn có quyền (hoặc tải tệp lên), cắt bớt phần bạn cần và lưu nó dưới dạng giọng nói. Bạn chịu trách nhiệm cấp phép cho bất cứ thứ gì bạn nhập khẩu.",
     "import_placeholder": "Dán URL video/âm thanh hoặc nhập để tìm kiếm…",

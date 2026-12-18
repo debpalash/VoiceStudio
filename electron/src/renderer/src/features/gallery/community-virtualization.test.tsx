@@ -115,7 +115,7 @@ function show(count: number, total = count) {
     limit: 100,
     items: items.slice(i * 100, (i + 1) * 100),
   }));
-  client.setQueryData(['community-gallery', '*', '*'], {
+  client.setQueryData(['community-gallery', '*', '*', ''], {
     pages,
     pageParams: pages.map((page) => page.offset),
   });
@@ -144,10 +144,10 @@ function resize(width: number) {
   });
 }
 
-it('keeps all 100 cards of a short catalogue', () => {
+it('windows the first page before further pages arrive', () => {
   const view = show(100);
-  expect(view.container.querySelectorAll('article')).toHaveLength(100);
-  expect(screen.getByRole('heading', { name: 'Fixture voice 99' })).toBeInTheDocument();
+  expect(view.container.querySelectorAll('article').length).toBeLessThan(60);
+  expect(screen.queryByRole('heading', { name: 'Fixture voice 99' })).toBeNull();
   expect(mocks.api).not.toHaveBeenCalled();
 });
 
@@ -221,19 +221,35 @@ it('preserves a real active preview through scrolling and responsive columns', a
   expect(within(first).getByRole('button', { name: 'clone.preview_voice' })).toBeInTheDocument();
 });
 
-it('keeps a loading preview mounted when Load more crosses the virtual threshold', async () => {
+it('keeps a loading preview mounted when the scroll sentinel requests the next page', async () => {
   mocks.api.mockImplementation(async (path: string) => {
     expect(path).toContain('offset=100');
     return { total: 200, offset: 100, limit: 100, items: voices(100, 100) };
   });
+  let intersect: () => void;
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      constructor(callback: IntersectionObserverCallback) {
+        intersect = () =>
+          callback(
+            [{ isIntersecting: true } as IntersectionObserverEntry],
+            this as unknown as IntersectionObserver,
+          );
+      }
+      observe() {}
+      disconnect() {}
+    },
+  );
   const view = show(100, 200);
   const first = screen.getByRole('heading', { name: 'Fixture voice 0' }).closest('article')!;
   fireEvent.click(within(first).getByRole('button', { name: 'clone.preview_voice' }));
   await waitFor(() => expect(mocks.mounts).toBe(1));
-  fireEvent.click(screen.getByRole('button', { name: 'gallery.load_more' }));
-  await waitFor(() =>
-    expect(screen.queryByRole('button', { name: 'gallery.load_more' })).toBeNull(),
-  );
+  act(() => {
+    intersect();
+    intersect();
+  });
+  await waitFor(() => expect(view.container.querySelector('[aria-setsize="200"]')).not.toBeNull());
   expect(mocks.api).toHaveBeenCalledTimes(1);
   expect(mocks.mounts).toBe(1);
   expect(mocks.live?.sourceKey).toBe(communityKey(voices(1)[0]!));

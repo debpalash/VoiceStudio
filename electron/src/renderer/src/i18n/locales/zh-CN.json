@@ -1611,7 +1611,6 @@
     "use_in_stories": "在故事中使用",
     "set_audiobook_default": "设为有声读物默认声音",
     "open_designer": "在“设计”中打开",
-    "load_more": "加载更多",
     "use_failed": "无法创建该声音：{{message}}",
     "upload": "上传文件",
     "import": "导入",

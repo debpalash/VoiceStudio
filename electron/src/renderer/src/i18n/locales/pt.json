@@ -1629,7 +1629,6 @@
     "set_audiobook_default": "Definir como voz padrão do Audiolivro",
     "open_designer": "Abrir em Desenhar",
     "no_matches": "Nenhuma voz corresponde a esses filtros.",
-    "load_more": "Carregar mais",
     "use_failed": "Não foi possível criar essa voz: {{message}}",
     "import_explainer": "Cole um URL ao qual você tenha direitos (ou carregue um arquivo), corte a parte necessária e salve-o como uma voz. Você é responsável pelo licenciamento de tudo o que importa.",
     "import_placeholder": "Cole um URL de vídeo/áudio ou digite para pesquisar…",

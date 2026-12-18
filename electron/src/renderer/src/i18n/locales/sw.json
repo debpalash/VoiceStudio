@@ -1824,7 +1824,6 @@
     "set_audiobook_default": "Kuanzisha kama default Audiobook",
     "open_designer": "Kufungua katika Design",
     "no_matches": "Hakuna sauti zinazolingana na vichujio hivi.",
-    "load_more": "Kupakia zaidi",
     "use_failed": "Hakuweza kuunda sauti hiyo: {{message}}",
     "import_explainer": "Kufunga URL una haki ya (au kupakia faili), kukata sehemu unayohitaji, na kuhifadhi kama sauti. Wewe ni wajibu kwa leseni ya kitu chochote unachoingiza.",
     "import_placeholder": "Kufunga video / sauti URL, au aina ya kutafuta…",

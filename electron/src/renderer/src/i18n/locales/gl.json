@@ -1824,7 +1824,6 @@
     "set_audiobook_default": "Establécese como audiolibro predeterminado",
     "open_designer": "Abrir en Deseño",
     "no_matches": "Ningunha voz coincide con estes filtros.",
-    "load_more": "Cargar máis",
     "use_failed": "Non se puido crear esa voz: {{message}}",
     "import_explainer": "Pega un URL sobre o que tes dereitos (ou carga un ficheiro), recorta a parte que necesitas e gárdao como voz. Vostede é responsable da licenza de calquera cousa que importe.",
     "import_placeholder": "Pega un URL de vídeo/audio ou escribe para buscar…",

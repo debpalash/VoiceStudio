@@ -1824,7 +1824,6 @@
     "set_audiobook_default": "Määra audioraamatu vaikeväärtuseks",
     "open_designer": "Ava disainis",
     "no_matches": "Neile filtritele ei vasta ükski hääl.",
-    "load_more": "Laadi rohkem",
     "use_failed": "Ei suutnud luua seda häält: {{message}}",
     "import_explainer": "Kleepige URL faili, millele teil on õigused (või laadige fail üles), lõigake vajalik osa ära ja salvestage see häälena. Te vastutate kõikide importitavate failide litsentsimise eest.",
     "import_placeholder": "Kleepige video/heli URLvõi sisestage otsinguks…",

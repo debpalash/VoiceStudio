@@ -157,6 +157,12 @@ def test_manifest_endpoint_from_cache(client):
     assert "debpalash/voicestudio-gallery" in body["sources"]
 
 
+def test_search_matches_metadata_before_paging(client):
+    result = client.get("/community/items", params={"q": "LOW pitch", "limit": 1}).json()
+    assert [item["id"] for item in result["items"]] == ["p1"]
+    assert client.get("/community/items", params={"q": "english", "limit": 1}).json()["total"] == 2
+
+
 def test_items_filter_by_type(client):
     body = client.get("/community/items", params={"type": "voice"}).json()
     assert [i["id"] for i in body["items"]] == ["v1"]

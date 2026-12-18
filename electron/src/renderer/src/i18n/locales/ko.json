@@ -1617,7 +1617,6 @@
     "set_audiobook_default": "오디오북 기본 음성으로 설정",
     "open_designer": "디자인에서 열기",
     "no_matches": "이 필터와 일치하는 음성이 없습니다.",
-    "load_more": "더 로드하기",
     "use_failed": "해당 음성을 생성할 수 없습니다: {{message}}",
     "import_placeholder": "비디오/오디오 URL을 붙여넣거나 검색어를 입력하세요…",
     "imported_clip": "가져온 클립",

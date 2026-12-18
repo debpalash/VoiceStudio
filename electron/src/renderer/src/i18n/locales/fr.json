@@ -1629,7 +1629,6 @@
     "set_audiobook_default": "Définir comme voix par défaut du Livre audio",
     "open_designer": "Ouvrir dans Concevoir",
     "no_matches": "Aucune voix ne correspond à ces filtres.",
-    "load_more": "Charger plus",
     "use_failed": "Impossible de créer cette voix : {{message}}",
     "import_explainer": "Collez une URL sur laquelle vous disposez des droits (ou téléchargez un fichier), coupez la partie dont vous avez besoin et enregistrez-la en tant que voix. Vous êtes responsable de l’octroi de licences pour tout ce que vous importez.",
     "import_placeholder": "Collez une URL vidéo/audio ou saisissez pour rechercher…",

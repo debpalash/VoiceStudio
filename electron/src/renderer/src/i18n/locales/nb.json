@@ -1824,7 +1824,6 @@
     "set_audiobook_default": "Sett som standard lydbok",
     "open_designer": "Åpne i design",
     "no_matches": "Ingen stemmer samsvarer med disse filtrene.",
-    "load_more": "Last inn mer",
     "use_failed": "Kunne ikke opprette den stemmen: {{message}}",
     "import_explainer": "Lim inn en URL du har rettigheter til (eller last opp en fil), trim den delen du trenger, og lagre den som en stemme.Du er ansvarlig for lisensen til alt du importerer.",
     "import_placeholder": "Lim inn en video/lyd URL, eller skriv for å søke…",

@@ -97,7 +97,7 @@ try {
   await page.getByRole('searchbox').fill('Warm');
   await page.waitForTimeout(400);
   assert(searches.some((params) => params.get('q') === 'Warm'));
-  await page.getByRole('button', { name: 'Load more', exact: true }).click();
+  assert.equal(await page.getByRole('button', { name: 'Load more', exact: true }).count(), 0);
   await page.getByRole('heading', { name: 'Second narrator' }).waitFor();
   await page.getByRole('button', { name: 'Favorite: Second narrator', exact: true }).click();
   await page.getByRole('button', { name: 'Favorites', exact: true }).click();

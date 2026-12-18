@@ -1618,7 +1618,6 @@
     "set_audiobook_default": "Sesli kitap için varsayılan ses olarak ayarla",
     "open_designer": "Tasarla'da aç",
     "no_matches": "Bu filtrelerle eşleşen ses yok.",
-    "load_more": "Daha fazlasını yükle",
     "use_failed": "Bu ses oluşturulamadı: {{message}}",
     "import_explainer": "Haklarına sahip olduğunuz bir URL'yi yapıştırın (veya bir dosya yükleyin), ihtiyacınız olan kısmı kırpın ve ses olarak kaydedin. İthal ettiğiniz her şeyin lisanslanmasından siz sorumlusunuz.",
     "import_placeholder": "Bir video/ses URL'si yapıştırın veya aramak için yazın…",

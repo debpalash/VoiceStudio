@@ -1835,7 +1835,6 @@
     "set_audiobook_default": "Postavite kao zadanu audioknjigu",
     "open_designer": "Otvori u dizajnu",
     "no_matches": "Nema glasova koji odgovaraju ovim filtrima.",
-    "load_more": "Učitaj više",
     "use_failed": "Nije mogao stvoriti taj glas: {{message}}",
     "import_explainer": "Zalijepite URL na koji imate prava (ili uploadajte datoteku), izrežite dio koji vam treba, i spremite ga kao glas.Vi ste odgovorni za licenciranje svega što uvozite.",
     "import_placeholder": "Zalijepite videozapis/audio URL, ili upišite za pretraživanje…",

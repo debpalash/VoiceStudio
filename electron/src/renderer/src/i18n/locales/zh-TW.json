@@ -1618,7 +1618,6 @@
     "set_audiobook_default": "設為有聲書預設語音",
     "open_designer": "在「設計聲音」中開啟",
     "no_matches": "沒有聲音符合這些過濾器。",
-    "load_more": "加載更多",
     "use_failed": "無法創建該聲音：{{message}}",
     "import_explainer": "貼上您有權訪問的 URL（或上傳文件），修剪您需要的部分，然後將其另存為語音。您負責對您進口的任何物品進行許可。",
     "import_placeholder": "貼上影片/音訊 URL，或輸入搜尋...",

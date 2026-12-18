@@ -1835,7 +1835,6 @@
     "set_audiobook_default": "Estableix com a audiollibre per omissió",
     "open_designer": "Obre en disseny",
     "no_matches": "No hi ha veus que coincideixin amb aquests filtres.",
-    "load_more": "Carrega més",
     "use_failed": "No s'ha pogut crear aquesta veu: {{message}}",
     "import_explainer": "Enganxeu un URL del que teniu els drets (o carregueu un fitxer), talleu la part que necessiteu i deseu- la com a veu. Sou responsables de la llicència de qualsevol cosa que importeu.",
     "import_placeholder": "Enganxeu un vídeo/àudio URL, o escriviu per cercar…",

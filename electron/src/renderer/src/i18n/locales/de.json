@@ -1618,7 +1618,6 @@
     "set_audiobook_default": "Als Standardstimme für Hörbücher festlegen",
     "open_designer": "In Designen öffnen",
     "no_matches": "Keine Stimmen entsprechen diesen Filtern.",
-    "load_more": "Mehr laden",
     "use_failed": "Diese Stimme konnte nicht erstellt werden: {{message}}",
     "import_explainer": "Fügen Sie eine URL ein, für die Sie Rechte haben (oder laden Sie eine Datei hoch), schneiden Sie den benötigten Teil ab und speichern Sie ihn als Stimme. Sie sind für die Lizenzierung aller von Ihnen importierten Produkte verantwortlich.",
     "import_placeholder": "Fügen Sie eine Video-/Audio-URL ein oder geben Sie „Suchen“ ein …",

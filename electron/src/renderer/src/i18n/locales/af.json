@@ -1824,7 +1824,6 @@
     "set_audiobook_default": "Stel as verstek",
     "open_designer": "Open in Ontwerp",
     "no_matches": "Geen stemme pas by hierdie filters nie.",
-    "load_more": "Laai meer",
     "use_failed": "Kon nie die stem skep nie: {{message}}",
     "import_explainer": "Plak 'n URL wat jy die regte het (of laai 'n lêer op), knip die deel wat jy nodig het, en stoor dit as 'n stem. Jy is verantwoordelik vir die lisensiëring van alles wat jy invoer.",
     "import_placeholder": "Plak 'n video/oudio URL, of tik om te soek…",

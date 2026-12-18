@@ -1835,7 +1835,6 @@
     "set_audiobook_default": "Setează ca implicit Carte audio",
     "open_designer": "Deschide în Design",
     "no_matches": "Nici o voce nu corespunde acestor filtre.",
-    "load_more": "Încarcă mai mult",
     "use_failed": "Nu a putut crea vocea aceea: {{message}}",
     "import_explainer": "Inserați un URL pentru care aveți drepturi (sau încărcați un fișier), tăiați partea de care aveți nevoie și salvați-o ca voce.Sunteți responsabil pentru licențierea a tot ceea ce importați.",
     "import_placeholder": "Lipiţi un video/audio URLsau tastaţi pentru a căuta…",

@@ -1824,7 +1824,6 @@
     "set_audiobook_default": "Aseta Äänikirja oletukseksi",
     "open_designer": "Avaa muotoilussa",
     "no_matches": "Näitä suodattimia vastaavia ääniä ei löytynyt.",
-    "load_more": "Lataa lisää",
     "use_failed": "Ääntä ei voitu luoda: {{message}}",
     "import_explainer": "Liitä URL tiedosto, johon sinulla on oikeudet (tai lataa tiedosto), leikkaa tarvittava osa ja tallenna se äänenä. Olet vastuussa kaiken tärkeän lisensoinnista.",
     "import_placeholder": "Liitä video/ääni URLtai kirjoita hakuun…",

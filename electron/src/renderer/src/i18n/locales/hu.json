@@ -1824,7 +1824,6 @@
     "set_audiobook_default": "Állítsa be hangoskönyv alapértelmezettként",
     "open_designer": "Nyitás a tervezésben",
     "no_matches": "Nincs hang, ami megfelel ezeknek a szűrőknek.",
-    "load_more": "Töltsön be többet",
     "use_failed": "Nem sikerült létrehozni a hangot: {{message}}",
     "import_explainer": "Illesszen be egy URL-t, amelyhez joga van (vagy töltsön fel egy fájlt), vágja le a szükséges részt, és mentse el hangként.Te vagy a felelős minden importált licencért.",
     "import_placeholder": "Illesszen be egy videót/hangot URL, vagy írja be a kereséshez…",

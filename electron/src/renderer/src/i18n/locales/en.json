@@ -1824,7 +1824,6 @@
     "set_audiobook_default": "Set as Audiobook default",
     "open_designer": "Open in Design",
     "no_matches": "No voices match these filters.",
-    "load_more": "Load more",
     "use_failed": "Could not create that voice: {{message}}",
     "import_explainer": "Paste a URL you have the rights to (or upload a file), trim the part you need, and save it as a voice. You are responsible for the licensing of anything you import.",
     "import_placeholder": "Paste a video/audio URL, or type to search…",

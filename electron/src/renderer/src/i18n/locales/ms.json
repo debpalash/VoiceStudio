@@ -1824,7 +1824,6 @@
     "set_audiobook_default": "Tetapkan sebagai default buku audio",
     "open_designer": "Buka dalam Reka Bentuk",
     "no_matches": "Tiada suara sepadan dengan penapis ini.",
-    "load_more": "Muatkan lebih",
     "use_failed": "Tidak dapat mencipta suara itu: {{message}}",
     "import_explainer": "Tepek URL yang anda ada hak untuk (atau muat naik fail), potong bahagian yang anda perlukan, dan simpan sebagai suara. Anda bertanggungjawab untuk lesen apa-apa yang anda import.",
     "import_placeholder": "Tepek video/audio URL, atau taip untuk carian…",
