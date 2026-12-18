@@ -165,3 +165,12 @@ def test_unreadable_preferences_do_not_look_empty(monkeypatch):
     with pytest.raises(OSError):
         wr.get_entries()
     assert wr.apply_saved("original") == "original"
+
+
+def test_rule_identity_respects_single_character_case_matching():
+    assert _apply("Straße Strasse STRAẞE", ("Straße", "A"), ("Strasse", "B")) == "A B A"
+    assert _apply("ß", ("ß", "first"), ("ẞ", "last")) == "last"
+
+
+def test_combining_mark_rejects_longer_phrase_before_consuming_shorter_rule():
+    assert _apply("foo bar\u0301", ("foo bar", "long"), ("foo", "short")) == "short bar\u0301"

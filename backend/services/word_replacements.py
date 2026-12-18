@@ -53,6 +53,7 @@ def normalize_entries(raw: object) -> list[dict[str, str]]:
     if not isinstance(raw, list):
         return []
     by_key: dict[str, dict[str, str]] = {}
+    candidates: dict[tuple[int, str], list[str]] = {}
     for item in raw:
         if not isinstance(item, dict):
             continue
@@ -64,18 +65,30 @@ def normalize_entries(raw: object) -> list[dict[str, str]]:
         dst = dst.strip()[:MAX_CHARS]
         if not src:
             continue
-        # Match Python's IGNORECASE equivalence for dotted and dotless I.
-        key = src.translate(str.maketrans({"İ": "i", "ı": "i"})).casefold()
+        # Casefold only narrows the search. The actual matcher decides
+        # equivalence, since a fold can expand one character into several.
+        folded = src.replace("İ", "i").replace("ı", "i").casefold()
+        bucket = candidates.setdefault((len(src), folded), [])
+        for key in bucket:
+            if re.fullmatch(re.escape(key), src, re.IGNORECASE):
+                break
+        else:
+            key = src
+            bucket.append(key)
         by_key.pop(key, None)  # re-insert so the last one keeps its place
         by_key[key] = {"from": src, "to": dst}
     return list(by_key.values())[:MAX_ENTRIES]
 
 
-def compile_replacements(entries: Iterable[dict[str, str]]):
+def compile_replacements(entries: Iterable[dict[str, str]], text: str = ""):
     """One alternation over every phrase, longest first, or ``None``."""
     entries = list(entries)
     if not entries:
         return None
+    # Include the input's combining marks in the boundary checks so the
+    # alternation can still try shorter rules when the longest one fails.
+    marks = sorted(ch for ch in set(text) if unicodedata.category(ch).startswith("M"))
+    word_class = r"[\w" + re.escape("".join(marks)) + "]"
     targets = []
     parts: list[str] = []
     for entry in sorted(entries, key=lambda e: len(e["from"]), reverse=True):
@@ -83,9 +96,9 @@ def compile_replacements(entries: Iterable[dict[str, str]]):
         targets.append(entry["to"])
         body = r"\s+".join(re.escape(word) for word in src.split())
         if _needs_boundary(src[0]):
-            body = r"(?<![\w])" + body
+            body = f"(?<!{word_class})" + body
         if _needs_boundary(src[-1]):
-            body = body + r"(?![\w])"
+            body = body + f"(?!{word_class})"
         parts.append(f"({body})")
     pattern = re.compile("|".join(parts), re.IGNORECASE)
     return pattern, targets
@@ -103,27 +116,17 @@ def replace_segments(texts: list[str], entries: list[dict[str, str]]) -> list[st
 
     if not texts or not entries:
         return texts
-    pattern, targets = compile_replacements(entries)
     starts = list(accumulate((len(t) + 1 for t in texts), initial=0))
     text = "\n".join(texts)
 
-    def _sub(match: re.Match[str]) -> str:
-        # Python re's word class excludes combining marks, including vowel signs.
-        start, end = match.span()
-        if start and _needs_boundary(text[start]) and unicodedata.category(text[start - 1]).startswith("M"):
-            return match[0]
-        if end < len(text) and _needs_boundary(text[end - 1]) and unicodedata.category(text[end]).startswith("M"):
-            return match[0]
-        # IGNORECASE and casefold disagree for e.g. Turkish dotted I.
-        return targets[match.lastindex - 1]
-
+    pattern, targets = compile_replacements(entries, text)
     chunks = [[] for _ in texts]
     offsets = starts[:-1]
     pos = 0
     deleted = set()
     inserted = set()
     for match in pattern.finditer(text):
-        replacement = _sub(match)
+        replacement = targets[match.lastindex - 1]
         start, end = match.span()
         if not replacement:
             # Only remove redundant space immediately adjacent to a deletion.

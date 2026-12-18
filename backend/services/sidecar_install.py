@@ -703,6 +703,9 @@ SPECS: dict[str, SidecarSpec] = {
         weights_allow_patterns=("LICENSE", "LICENSE-APACHE-2.0.txt", "config.json",
                                 "decoder/*", "dit/*", f"{ace_music.LM}/*"),
         docs_path="docs/engines/ace-music-flash.md",
+        host_supported=_no_intel_mac(
+            "ACE Music v1 Flash needs a PyTorch version that has no Intel Mac build."
+        ),
         required_bytes=(13 if ace_music.MLX else 21) * _GIB,
         weights_bytes=sum(size for _, size in ace_music.WEIGHTS),
         dependency_bytes=(2 if ace_music.MLX else 8) * _GIB,

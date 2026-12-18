@@ -39,8 +39,9 @@ the job finishes. Drafts and running jobs live in the current window.
 
 The optional installer uses Python 3.12 in a separate environment. Apple
 Silicon uses the 4-bit MLX language model and MLX audio workers (about
-7.8 GB of weights). Other hosts use the BF16 Transformers model and
-PyTorch (about 10.6 GB of weights). Allow extra space for dependencies
+7.8 GB of weights). Intel Macs lack a compatible PyTorch build.
+Other supported hosts use the BF16 Transformers model and PyTorch
+(about 10.6 GB of weights). Allow extra space for dependencies
 and temporary files. CPU generation can take a long time.
 
 The size beside the model name covers weights only. A fresh installation
