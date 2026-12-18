@@ -1,3 +1,4 @@
+import { isPresetOnly } from '@/hooks/use-tts-readiness';
 import { engineFamilyState, useEngines } from '@/hooks/use-engines';
 import { DubProjectGuide } from './dub-project-guide';
 import { DubGenerationReview } from './dub-generation-review';
@@ -19,9 +20,10 @@ export function DubWorkflowSlot({ model }: { model: DubPageModel }) {
     generateTargets,
     landing,
   } = model;
-  const tts = engineFamilyState(useEngines().data, 'tts');
+  const { data, activeTts } = useEngines();
+  const tts = engineFamilyState(data, 'tts');
   const requiresVoice =
-    tts?.active === 'qwen3-tts' ||
+    (tts?.active === 'qwen3-tts' && !isPresetOnly(activeTts)) ||
     (tts?.active === 'mlx-audio' && /qwen3-tts.*base/i.test(tts.active_model ?? ''));
   return (
     <>

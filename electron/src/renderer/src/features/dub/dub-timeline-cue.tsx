@@ -1,5 +1,4 @@
 import { formatTimestamp } from '@shared/utils/timeFormat';
-import { HeadphonesIcon, LoaderCircleIcon, PlayIcon } from 'lucide-react';
 import type { FocusEvent, KeyboardEvent, PointerEvent, Ref } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '@/lib/utils';
@@ -21,13 +20,8 @@ export function DubTimelineCue({
   ready,
   issue,
   overlap,
-  canPlay,
-  canPreview,
-  previewing,
-  previewBusy,
   onSelect,
   onPlay,
-  onPreview,
   onKeyDown,
   onFocus,
   onBlur,
@@ -48,13 +42,8 @@ export function DubTimelineCue({
   ready: boolean;
   issue?: 'error' | 'warning';
   overlap: boolean;
-  canPlay: boolean;
-  canPreview: boolean;
-  previewing: boolean;
-  previewBusy: boolean;
   onSelect: () => void;
   onPlay: () => void;
-  onPreview: () => void;
   onKeyDown: (event: KeyboardEvent<HTMLDivElement>) => void;
   onFocus: () => void;
   onBlur: (event: FocusEvent<HTMLDivElement>) => void;
@@ -111,45 +100,6 @@ export function DubTimelineCue({
     >
       {edge('start')}
       {pixels >= 18 && <span className="pointer-events-none truncate px-1">{index + 1}</span>}
-      {selected && pixels > 60 && (
-        <span className="ml-auto flex shrink-0 gap-0.5">
-          {canPlay && (
-            <button
-              type="button"
-              aria-label={`${t('player.play')} ${index + 1}`}
-              title={t('player.play')}
-              className="flex size-5 items-center justify-center rounded-sm bg-background/75 text-foreground shadow-sm hover:bg-background"
-              onPointerDown={(event) => event.stopPropagation()}
-              onClick={(event) => {
-                event.stopPropagation();
-                onPlay();
-              }}
-            >
-              <PlayIcon className="size-3 fill-current" />
-            </button>
-          )}
-          {canPreview && pixels > 100 && (
-            <button
-              type="button"
-              aria-label={t('dub.live_preview')}
-              title={t('dub.live_preview')}
-              disabled={previewBusy}
-              className="flex size-5 items-center justify-center rounded-sm bg-background/75 text-foreground shadow-sm hover:bg-background disabled:opacity-50"
-              onPointerDown={(event) => event.stopPropagation()}
-              onClick={(event) => {
-                event.stopPropagation();
-                onPreview();
-              }}
-            >
-              {previewing ? (
-                <LoaderCircleIcon className="size-3 animate-spin" />
-              ) : (
-                <HeadphonesIcon className="size-3" />
-              )}
-            </button>
-          )}
-        </span>
-      )}
       {edge('end')}
     </div>
   );

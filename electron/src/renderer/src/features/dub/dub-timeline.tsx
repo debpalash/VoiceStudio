@@ -1,5 +1,5 @@
 import { formatTimestamp } from '@shared/utils/timeFormat';
-import { TriangleAlertIcon, ZoomInIcon, ZoomOutIcon, MaximizeIcon } from 'lucide-react';
+import { HeadphonesIcon, LoaderCircleIcon, PlayIcon, TriangleAlertIcon, ZoomInIcon, ZoomOutIcon, MaximizeIcon } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import {
@@ -349,6 +349,8 @@ export function DubTimeline({
     moveResizeDubSegment(segment.id, next, mode);
   };
 
+  const selectedIndex = segments.findIndex((segment) => segment.id === selectedId);
+  const selected = segments[selectedIndex];
   return (
     <section
       aria-label={t('stories.timeline')}
@@ -358,6 +360,30 @@ export function DubTimeline({
         <h2 className="me-auto text-xs font-medium text-muted-foreground">
           {t('stories.timeline')}
         </h2>
+        {selected && canPlay && cueBounds(selected) && (
+          <Button
+            size="icon-sm"
+            variant="ghost"
+            aria-label={`${t('player.play')} ${selectedIndex + 1}`}
+            title={t('player.play')}
+            onClick={() => playCue(selected)}
+          >
+            <PlayIcon />
+          </Button>
+        )}
+        {selected && onPreviewSegment && selected.text.trim() &&
+          (!auditionBlocked || readyIds?.has(selected.id)) && (
+            <Button
+              size="icon-sm"
+              variant="ghost"
+              aria-label={t('dub.live_preview')}
+              title={t('dub.live_preview')}
+              disabled={Boolean(previewingId)}
+              onClick={() => onPreviewSegment(selected)}
+            >
+              {previewingId === selected.id ? <LoaderCircleIcon className="animate-spin" /> : <HeadphonesIcon />}
+            </Button>
+          )}
         <Button
           size="icon-sm"
           variant="ghost"
@@ -473,17 +499,8 @@ export function DubTimeline({
                 ready={Boolean(readyIds?.has(segment.id))}
                 issue={issueSeverities?.get(segment.id)}
                 overlap={overlaps.has(segment.id)}
-                canPlay={Boolean(canPlay && cueBounds(segment))}
-                canPreview={Boolean(
-                  onPreviewSegment &&
-                  segment.text.trim() &&
-                  (!auditionBlocked || readyIds?.has(segment.id)),
-                )}
-                previewing={previewingId === segment.id}
-                previewBusy={Boolean(previewingId)}
                 onSelect={() => selectAndFocus(segment.id)}
                 onPlay={() => playCue(segment)}
-                onPreview={() => onPreviewSegment?.(segment)}
                 onKeyDown={(event) => nudge(event, index)}
                 onFocus={() => setFocusId(segment.id)}
                 onBlur={(event) => {

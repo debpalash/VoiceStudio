@@ -94,7 +94,7 @@ export function WorkspaceHeader({
               aria-label={t('gallery.more_actions')}
               className="flex max-w-[90vw] flex-col items-start gap-1.5 p-2"
             >
-              <ConnectMenu labelClassName="inline max-w-52 truncate" />
+              <ConnectMenu overflow labelClassName="inline max-w-52 truncate" />
               <SupportShortcut />
             </PopoverContent>
           </Popover>

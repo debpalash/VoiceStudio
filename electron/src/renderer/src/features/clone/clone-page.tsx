@@ -83,6 +83,7 @@ export function ClonePage() {
     reference.file !== skippedFile &&
     !changingVoice;
   const choosingVoice = !presetOnly && (!hasVoice || changingVoice);
+  const showVoicePane = !presetOnly && !editingProfile && panel && !choosingVoice && !savingUpload;
 
   useEffect(() => {
     if (presetOnly || selectedId !== DEMO_PROFILE_ID) {
@@ -161,7 +162,7 @@ export function ClonePage() {
       <div className="flex min-w-0 flex-1 rtl:flex-row-reverse">
         <section className="flex min-w-0 flex-1 flex-col">
           <WorkspaceHeader
-            reserveWindowControls={!editingProfile && !selectedTake && (!panel || choosingVoice)}
+            reserveWindowControls={!editingProfile && !selectedTake && !showVoicePane}
           >
             <h1>{t('clone.title')}</h1>
             <div className="ms-auto flex shrink-0 items-center gap-1">
@@ -294,7 +295,7 @@ export function ClonePage() {
             <TakeDetails item={selectedTake} />
           </WorkspacePane>
         )}
-        {!presetOnly && !editingProfile && panel && !choosingVoice && !savingUpload && (
+        {showVoicePane && (
           <WorkspacePane
             collapsible
             title={t('cloneFlow.voice_sample')}

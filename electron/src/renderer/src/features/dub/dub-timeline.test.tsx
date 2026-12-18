@@ -126,10 +126,15 @@ it('allows Enter to activate the cue play button', () => {
       mediaDuration={10}
       disabled={false}
       selectedId="a"
+      onPreviewSegment={vi.fn()}
       onSelect={vi.fn()}
     />,
   );
   const play = screen.getByRole('button', { name: 'player.play 1' });
+  expect(screen.getByRole('listbox')).not.toContainElement(play);
+  expect(screen.getByRole('listbox')).not.toContainElement(
+    screen.getByRole('button', { name: 'dub.live_preview' }),
+  );
   expect(fireEvent.keyDown(play, { key: 'Enter' })).toBe(true);
   fireEvent.click(play);
   expect(requestPlaybackRange).toHaveBeenCalledExactlyOnceWith(

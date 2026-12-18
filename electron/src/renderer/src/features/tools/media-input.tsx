@@ -18,11 +18,11 @@ export function MediaInput({
   label: string;
   hint?: string;
   disabled: boolean;
-  video?: boolean;
+  video?: boolean | 'conversion';
 }) {
   const { t } = useTranslation();
   const [invalid, setInvalid] = useState(false);
-  const accept = AUDIO + (video ? VIDEO : '');
+  const accept = AUDIO + (video === 'conversion' ? ',.mp4,.mov,.m4v,.mkv' : video ? VIDEO : '');
   function choose(next?: File) {
     if (!next || disabled) return;
     const supported =

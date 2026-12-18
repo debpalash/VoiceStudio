@@ -79,7 +79,7 @@ export function ConvertVoice() {
       !(
         next.type.startsWith('audio/') ||
         isVideoFile(next) ||
-        /\.(mp3|wav|m4a|flac|ogg|aac|webm)$/i.test(next.name)
+        /\.(mp3|wav|m4a|flac|ogg|opus|aac|aiff|webm)$/i.test(next.name)
       )
     ) {
       patch({ error: t('clone.unsupported_audio') });
@@ -158,7 +158,7 @@ export function ConvertVoice() {
           hint={t('convert.drop_audio')}
           disabled={recordingBusy}
           onFile={ingest}
-          video
+          video="conversion"
         />
         {sourceUrl &&
           (video ? (

@@ -390,3 +390,10 @@ it('finishes conversion across tab changes', async () => {
   await act(async () => finish({ id: 'x', audio_url: '/audio/x.wav', text: 'Voice' }));
   expect(await screen.findByTestId('convert-result')).toBeTruthy();
 });
+
+it('limits the video picker to containers that support replacement', () => {
+  mount();
+  const input = screen.getByLabelText('convert.source_kicker', { selector: 'input' });
+  expect(input.getAttribute('accept')).toContain('.mkv');
+  expect(input.getAttribute('accept')).not.toMatch(/video\/\*|\.avi|\.mpeg/);
+});
