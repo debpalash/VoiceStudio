@@ -84,6 +84,29 @@ try {
         'Collapsed workspace navigation should fit without scrolling at standard window height',
       );
     }
+    if (height === 600) {
+      const tools = navigation.getByRole('button', { name: 'Tools', exact: true });
+      const settings = sidebar.getByRole('link', { name: 'Settings', exact: true });
+      const footerBefore = await settings.boundingBox();
+      assert.ok(bounds.height > height / 2, 'Navigation should fill the space above the footer');
+      await tools.click();
+      await page.waitForFunction(
+        (trigger) => {
+          const nav = trigger.closest('nav');
+          return nav.scrollTop > 0 && trigger.getBoundingClientRect().top <= nav.getBoundingClientRect().top + 9;
+        },
+        await tools.elementHandle(),
+        { timeout: 2500 },
+      );
+      await navigation.hover();
+      await page.mouse.wheel(0, 900);
+      await page.waitForFunction(() => {
+        const nav = document.querySelector('[data-slot=workspace-navigation]');
+        return nav.scrollHeight - nav.scrollTop <= nav.clientHeight + 1;
+      });
+      assert.deepEqual(await settings.boundingBox(), footerBefore);
+      await tools.click();
+    }
     await page.screenshot({ path: join(out, 'navigation-' + height + '.png') });
     await chooseView('Models');
     await sidebar.locator('#sidebar-engine-details a').nth(5).waitFor();

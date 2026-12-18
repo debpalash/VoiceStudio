@@ -616,16 +616,9 @@ body:has(.setup-community-footer) {
 .brand-sidebar .text-muted-foreground {
   color: var(--sidebar-muted-foreground);
 }
-.brand-sidebar:not([data-slot='compact-main-sidebar']):has(
-    #sidebar-engine-details:not([data-detail-level='simple'])
-  )
-  [data-slot='workspace-navigation'] {
-  max-height: 32vh;
-}
-@media (max-height: 680px) {
-  .brand-sidebar:not([data-slot='compact-main-sidebar']) [data-slot='workspace-navigation'] {
-    max-height: 32vh;
-  }
+[data-slot='workspace-navigation']:hover,
+[data-slot='workspace-navigation']:focus-within {
+  scrollbar-color: color-mix(in srgb, var(--sidebar-muted-foreground) 42%, transparent) transparent;
 }
 
 .performance-tier-button {

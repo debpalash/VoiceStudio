@@ -1,3 +1,4 @@
+import { revealScrollbar } from '@/lib/scroll-reveal';
 import { cards, type ToolId } from '@/features/tools/tool-catalogue';
 import { useEffect, useId, useRef, useState } from 'react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/popover';
@@ -90,7 +91,7 @@ const automateDestinations: Destination[] = [
 const itemClass =
   'workspace-nav-item group relative flex h-9 min-w-0 items-center overflow-hidden rounded-lg text-sm text-sidebar-foreground/80 outline-none transition-colors hover:bg-sidebar-accent/50 hover:text-sidebar-foreground focus-visible:ring-2 focus-visible:ring-ring';
 const flyoutClass =
-  'workspace-flyout max-h-[var(--available-height)] max-w-[var(--available-width)] overflow-y-auto rounded-xl bg-popover p-1 text-popover-foreground shadow-lg ring-1 ring-border/70 data-open:zoom-in-100 data-closed:zoom-out-100';
+  'workspace-flyout studio-scrollbar overscroll-contain max-h-[var(--available-height)] max-w-[var(--available-width)] overflow-y-auto rounded-xl bg-popover p-1 text-popover-foreground shadow-lg ring-1 ring-border/70 data-open:zoom-in-100 data-closed:zoom-out-100';
 const flyoutHeading = 'px-2.5 pb-1 pt-1.5 text-xs font-medium text-muted-foreground';
 type FlyoutChange = (group: string, open: boolean) => void;
 
@@ -210,6 +211,30 @@ function NavigationGroup({
   const popupOpen = openGroup === label;
   const setPopupOpen = (open: boolean) => onFlyoutChange(label, open);
   const triggerRef = useRef<HTMLButtonElement>(null);
+  const groupRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const group = groupRef.current;
+    if (!expanded || !group) return;
+    // Wait for the grid to open before measuring, including when motion is disabled.
+    const panel = group.lastElementChild;
+    const reveal = () => {
+      const nav = group.closest('nav');
+      if (!nav) return;
+      const bounds = group.getBoundingClientRect();
+      const viewport = nav.getBoundingClientRect();
+      const delta = Math.min(bounds.top - viewport.top - 8, bounds.bottom - viewport.bottom + 8);
+      if (delta > 0) nav.scrollBy({ top: delta });
+    };
+    const transitions = panel?.getAnimations?.() ?? [];
+    if (!transitions.length) return reveal();
+    let cancelled = false;
+    void Promise.allSettled(transitions.map((transition) => transition.finished)).then(() => {
+      if (!cancelled) reveal();
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [expanded, compact]);
   const popupRef = useRef<HTMLDivElement>(null);
   const id = useId();
   useEffect(() => setExpanded(active), [pathname, active]);
@@ -294,7 +319,7 @@ function NavigationGroup({
       </Popover>
     );
   return (
-    <div>
+    <div ref={groupRef}>
       <button
         type="button"
         aria-expanded={expanded}
@@ -356,10 +381,11 @@ export function WorkspaceNavigation({ compact = false }: { compact?: boolean }) 
   return (
     <nav
       data-slot="workspace-navigation"
+      onScroll={revealScrollbar}
       aria-label={t('nav.workspaces')}
       className={cn(
-        'min-h-0 overflow-y-auto overscroll-contain py-2 [scrollbar-width:none]',
-        compact ? 'flex flex-col items-center gap-1 px-1' : 'shrink-0 space-y-0.5 px-3',
+        'scroll-reveal min-h-0 min-w-0 overflow-x-hidden overflow-y-auto overscroll-contain scroll-py-2 py-2 motion-safe:scroll-smooth',
+        compact ? 'flex flex-col items-center gap-1 px-1 [&>*]:shrink-0' : 'shrink-0 space-y-0.5 px-3',
       )}
     >
       {compact && <NavigationLink compact destination={['/', 'nav.home', HouseIcon]} />}
