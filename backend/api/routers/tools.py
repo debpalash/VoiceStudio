@@ -344,7 +344,9 @@ async def process_audio(
     if action == "separate":
         from api.routers.elevenlabs_compat import isolation_weights_cached
 
-        if not separation_available() or not await run_in_threadpool(isolation_weights_cached):
+        if not separation_available():
+            raise HTTPException(409, "Demucs")
+        if not await run_in_threadpool(isolation_weights_cached):
             raise HTTPException(409, "Demucs (htdemucs)")
     ffmpeg = find_ffmpeg()
     if not ffmpeg:

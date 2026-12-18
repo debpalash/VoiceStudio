@@ -4758,7 +4758,7 @@
     "make": "Creează muzică",
     "prompt": "Descrie muzica",
     "lyrics": "Versuri (opțional)",
-    "score": "Generează o partitură"
+    "score": "Planifică muzica folosind o partitură"
   },
   "sfx": {
     "title": "Efecte de sunet",

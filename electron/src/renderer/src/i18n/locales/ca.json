@@ -4758,7 +4758,7 @@
     "make": "Crea música",
     "prompt": "Descriu la música",
     "lyrics": "Lletra (opcional)",
-    "score": "Genera una partitura"
+    "score": "Planifica la música amb una partitura"
   },
   "sfx": {
     "title": "Efectes de so",

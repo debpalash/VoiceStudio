@@ -4758,7 +4758,7 @@
     "make": "Criar música",
     "prompt": "Descreva a música",
     "lyrics": "Letra (opcional)",
-    "score": "Gerar partitura"
+    "score": "Planejar a música com uma partitura"
   },
   "sfx": {
     "title": "Efeitos sonoros",

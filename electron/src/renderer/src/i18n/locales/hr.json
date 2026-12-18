@@ -4758,7 +4758,7 @@
     "make": "Stvori glazbu",
     "prompt": "Opišite glazbu",
     "lyrics": "Tekst pjesme (neobavezno)",
-    "score": "Generiraj partituru"
+    "score": "Planiraj glazbu pomoću partiture"
   },
   "sfx": {
     "title": "Zvučni efekti",

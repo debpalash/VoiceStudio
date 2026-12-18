@@ -4732,7 +4732,7 @@
     "make": "Make Music",
     "prompt": "Describe the music",
     "lyrics": "Lyrics (optional)",
-    "score": "Generate a musical score"
+    "score": "Plan the music with a score"
   },
   "sfx": {
     "title": "Sound Effects",

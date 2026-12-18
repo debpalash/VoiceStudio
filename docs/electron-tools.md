@@ -25,7 +25,8 @@ Use Back and Forward to revisit individual tools.
 - Audio Cleanup reduces noise and evens out volume, then exports a WAV.
 - Audio Converter exports the first audio track as WAV, MP3 or FLAC.
 - Vocal Separator saves a ZIP with vocals.wav and background.wav. It needs
-  Demucs and cached htdemucs weights. To get them, first run Dubbing with
+  the Demucs package and cached htdemucs weights. Once the package is installed,
+  download the weights by running Dubbing with
   **Keep music and ambience** enabled. The separator never downloads weights.
 
 Choose or drop an audio file and run the tool, then select **Save as…** to keep the

@@ -4758,7 +4758,7 @@
     "make": "Crea musica",
     "prompt": "Descrivi la musica",
     "lyrics": "Testo del brano (facoltativo)",
-    "score": "Genera uno spartito"
+    "score": "Pianifica la musica con uno spartito"
   },
   "sfx": {
     "title": "Effetti sonori",

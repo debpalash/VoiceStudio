@@ -4784,7 +4784,7 @@
     "make": "Vytvořit hudbu",
     "prompt": "Popište hudbu",
     "lyrics": "Text písně (volitelné)",
-    "score": "Vygenerovat partituru"
+    "score": "Naplánovat hudbu podle partitury"
   },
   "sfx": {
     "title": "Zvukové efekty",

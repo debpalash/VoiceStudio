@@ -59,7 +59,9 @@ export function AudioFileTool({ tool }: { tool: keyof typeof audioSessions }) {
     } catch (err) {
       if (controller.signal.aborted) return;
       const message = tool === 'separate' && err instanceof ApiError && err.status === 409
-        ? t('tools.separate_setup', { option: t('dub.flow_background_yes') })
+        ? err.detail === 'Demucs'
+          ? 'Demucs · ' + t('repairAgent.notInstalled')
+          : t('tools.separate_setup', { option: t('dub.flow_background_yes') })
         : err instanceof ApiError && ['FFmpeg', 'Demucs'].includes(err.detail)
           ? t('tts_errors.audio_io_failed') + ' (' + err.detail + ')'
           : describeError(err);
