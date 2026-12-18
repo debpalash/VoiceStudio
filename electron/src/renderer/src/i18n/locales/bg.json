@@ -521,6 +521,7 @@
     "optional": "(Незадължително)",
     "save_as_profile": "Запазване като гласов профил",
     "profile_name": "Име на профила",
+    "profile_description": "Описание",
     "profile_name_required": "Дайте име на гласа.",
     "save": "Запази",
     "cancel": "Отказ",

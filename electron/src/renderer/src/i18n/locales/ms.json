@@ -521,6 +521,7 @@
     "optional": "(Opsyenal)",
     "save_as_profile": "Simpan sebagai profil suara",
     "profile_name": "Nama Profil",
+    "profile_description": "Huraian",
     "profile_name_required": "Berikan suara itu nama.",
     "save": "Simpan",
     "cancel": "Batal",

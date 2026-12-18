@@ -525,6 +525,7 @@
     "optional": "(Opcional)",
     "save_as_profile": "Desa com a perfil de veu",
     "profile_name": "Nom del perfil",
+    "profile_description": "Descripció",
     "profile_name_required": "Dóna-li un nom a la veu.",
     "save": "Desa",
     "cancel": "Cancel·la",

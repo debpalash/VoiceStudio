@@ -521,6 +521,7 @@
     "optional": "(اختياری)",
     "save_as_profile": "ذخیره به عنوان پروفایل صدا",
     "profile_name": "نام پیکربندی",
+    "profile_description": "توصیف",
     "profile_name_required": "به صدا اسم بذار",
     "save": "ذخیره",
     "cancel": "لغو",

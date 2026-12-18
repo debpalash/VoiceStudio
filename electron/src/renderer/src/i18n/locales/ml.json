@@ -521,6 +521,7 @@
     "optional": "(ഐച്ഛികം)",
     "save_as_profile": "ശബ്ദ പ്രൊഫൈലായി സൂക്ഷിയ്ക്കുക",
     "profile_name": "പ്രൊഫൈലിന്റെ പേരു്",
+    "profile_description": "വിവരണം",
     "profile_name_required": "ശബ്ദത്തിന് പേര് കൊടുക്ക്.",
     "save": "സംരക്ഷിക്കുക",
     "cancel": "റദ്ദാക്കുക",

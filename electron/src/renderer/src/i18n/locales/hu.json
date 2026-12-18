@@ -521,6 +521,7 @@
     "optional": "(Nem kötelező)",
     "save_as_profile": "Mentés hangprofilként",
     "profile_name": "Profil neve:",
+    "profile_description": "Leírás",
     "profile_name_required": "Adjon nevet a hangnak.",
     "save": "Mentés",
     "cancel": "Mégse",

@@ -521,6 +521,7 @@
     "optional": "(ঐচ্ছিক)",
     "save_as_profile": "কণ্ঠস্বরের প্রোফাইল হিসেবে সংরক্ষণ করুন",
     "profile_name": "প্রোফাইলের নাম",
+    "profile_description": "বর্ণনা",
     "profile_name_required": "এই শব্দের নাম দাও।",
     "save": "সংরক্ষণ করুন",
     "cancel": "বাতিল করুন",

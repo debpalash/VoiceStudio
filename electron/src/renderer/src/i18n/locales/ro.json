@@ -525,6 +525,7 @@
     "optional": "(Opțional)",
     "save_as_profile": "Salvare ca profil vocal",
     "profile_name": "Numele profilului",
+    "profile_description": "Descriere",
     "profile_name_required": "Daţi-i un nume vocii.",
     "save": "Salvează",
     "cancel": "Anulează",

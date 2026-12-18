@@ -521,6 +521,7 @@
     "optional": "(Valgfritt)",
     "save_as_profile": "Lagre som stemmeprofil",
     "profile_name": "Profilnavn",
+    "profile_description": "Beskrivelse",
     "profile_name_required": "Gi stemmen et navn.",
     "save": "Lagre",
     "cancel": "Avbryt",

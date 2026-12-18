@@ -581,6 +581,7 @@
     "style": "Stil",
     "save_as_profile": "Spara som röstprofil",
     "profile_name": "Profilnamn",
+    "profile_description": "Beskrivning",
     "save": "Spara",
     "cancel": "Avbryt",
     "synthesize": "Syntetisera ljud",

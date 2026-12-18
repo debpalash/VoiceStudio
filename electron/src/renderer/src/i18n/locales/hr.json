@@ -525,6 +525,7 @@
     "optional": "(Neobavezno)",
     "save_as_profile": "Spremi kao glasovni profil",
     "profile_name": "Ime profila",
+    "profile_description": "Opis",
     "profile_name_required": "Dajte glasu ime.",
     "save": "Spremi",
     "cancel": "Odustani",

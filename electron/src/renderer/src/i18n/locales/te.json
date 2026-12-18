@@ -521,6 +521,7 @@
     "optional": "(ఐచ్ఛిక)",
     "save_as_profile": "వాయిస్ ప్రొఫైల్ గా దాచు",
     "profile_name": "ప్రొఫైల్ పేరు",
+    "profile_description": "వివరణ",
     "profile_name_required": "ఈ పేరే ఒక పేరుగా మారింది.",
     "save": "సేవ్ చేయి",
     "cancel": "రద్దు చేయి",

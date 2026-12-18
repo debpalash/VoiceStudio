@@ -587,6 +587,7 @@
     "style": "Stile",
     "save_as_profile": "Salva come profilo vocale",
     "profile_name": "Nome del profilo",
+    "profile_description": "Descrizione",
     "save": "Salva",
     "cancel": "Annulla",
     "synthesize": "Sintetizza l'audio",

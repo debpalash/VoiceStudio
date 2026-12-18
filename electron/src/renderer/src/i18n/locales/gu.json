@@ -521,6 +521,7 @@
     "optional": "(વૈકલ્પિક)",
     "save_as_profile": "અવાજ રૂપરેખા તરીકે સંગ્રહો",
     "profile_name": "રૂપરેખા નામ",
+    "profile_description": "વર્ણન",
     "profile_name_required": "અવાજને નામ આપો.",
     "save": "સાચવો",
     "cancel": "રદ કરો",

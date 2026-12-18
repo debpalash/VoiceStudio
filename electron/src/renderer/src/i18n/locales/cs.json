@@ -529,6 +529,7 @@
     "optional": "(Volitelné)",
     "save_as_profile": "Uložit jako hlasový profil",
     "profile_name": "Název profilu",
+    "profile_description": "Popis",
     "profile_name_required": "Dejte hlasu jméno.",
     "save": "Uložit",
     "cancel": "Zrušit",

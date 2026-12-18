@@ -593,6 +593,7 @@
     "style": "Styl",
     "save_as_profile": "Zapisz jako profil głosowy",
     "profile_name": "Nazwa profilu",
+    "profile_description": "Opis",
     "save": "Zapisz",
     "cancel": "Anuluj",
     "synthesize": "Syntetyzuj dźwięk",

@@ -580,6 +580,7 @@
     "style": "스타일",
     "save_as_profile": "음성 프로필로 저장",
     "profile_name": "프로필 이름",
+    "profile_description": "설명",
     "save": "저장",
     "cancel": "취소",
     "synthesize": "오디오 합성",

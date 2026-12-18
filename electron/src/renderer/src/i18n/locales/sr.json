@@ -525,6 +525,7 @@
     "optional": "(не обавезно)",
     "save_as_profile": "Сними као гласовни профил",
     "profile_name": "Име профила",
+    "profile_description": "Опис",
     "profile_name_required": "Дај гласу име.",
     "save": "Сачувај",
     "cancel": "Откажи",

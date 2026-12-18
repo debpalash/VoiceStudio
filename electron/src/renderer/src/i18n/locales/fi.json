@@ -521,6 +521,7 @@
     "optional": "(Valinnainen)",
     "save_as_profile": "Tallenna ääniprofiilina",
     "profile_name": "Profiilin nimi",
+    "profile_description": "Kuvaus",
     "profile_name_required": "Anna äänelle nimi.",
     "save": "Tallenna",
     "cancel": "Peruuta",

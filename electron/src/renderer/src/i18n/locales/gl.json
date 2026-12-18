@@ -521,6 +521,7 @@
     "optional": "(Opcional)",
     "save_as_profile": "Gardar como perfil de voz",
     "profile_name": "Nome do perfil",
+    "profile_description": "Descrición",
     "profile_name_required": "O nome do perfil é obrigatorio.",
     "save": "Gardar",
     "cancel": "Cancelar",

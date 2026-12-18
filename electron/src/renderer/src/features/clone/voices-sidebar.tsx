@@ -57,6 +57,7 @@ import {
   profileListPresentation,
   selectedVoiceId,
 } from './saved-voice-parts';
+import { profileMatchesQuery } from './profile-search';
 
 // ── Saved voices ────────────────────────────────────────────────────────────
 
@@ -85,14 +86,8 @@ export function SavedVoices({
 
   const allItems = profiles.data ?? [];
   const items = useMemo(() => {
-    const normalized = query.trim().toLocaleLowerCase();
     return allItems.filter(
-      (profile) =>
-        (kind === 'all' || profile.kind === kind) &&
-        (!normalized ||
-          `${profile.name} ${profile.instruct ?? ''} ${profile.ref_text ?? ''}`
-            .toLocaleLowerCase()
-            .includes(normalized)),
+      (profile) => (kind === 'all' || profile.kind === kind) && profileMatchesQuery(profile, query),
     );
   }, [allItems, kind, query]);
   const showLibraryTools = library || allItems.length > 4;
@@ -284,7 +279,13 @@ export function SavedVoices({
                 <button
                   type="button"
                   className="absolute inset-0 z-0 rounded-lg outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  title={profile.name + ' · ' + formatRelative(profile.created_at, i18n.language)}
+                  title={[
+                    profile.name,
+                    formatRelative(profile.created_at, i18n.language),
+                    profile.description?.trim(),
+                  ]
+                    .filter(Boolean)
+                    .join(' · ')}
                   aria-label={profile.name}
                   aria-pressed={active}
                   onClick={() => void select(profile)}
@@ -310,7 +311,12 @@ export function SavedVoices({
                   </p>
                   {library && (
                     <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                      {formatRelative(profile.created_at, i18n.language)}
+                      {[
+                        formatRelative(profile.created_at, i18n.language),
+                        profile.description?.trim(),
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
                     </p>
                   )}
                 </div>
@@ -666,7 +672,10 @@ export function VoicesSidebar({
         className="flex min-h-0 flex-1 flex-col gap-0"
       >
         <div className="px-2 py-2">
-          <TabsList variant="line" className="flex w-full min-w-0 justify-start gap-1 border-b border-border bg-transparent p-0">
+          <TabsList
+            variant="line"
+            className="flex w-full min-w-0 justify-start gap-1 border-b border-border bg-transparent p-0"
+          >
             <TabsTrigger
               value="voices"
               title={t('clone.saved_profiles')}

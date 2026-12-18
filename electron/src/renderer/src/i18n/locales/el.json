@@ -521,6 +521,7 @@
     "optional": "(Προαιρετικό)",
     "save_as_profile": "Αποθήκευση ως προφίλ φωνής",
     "profile_name": "Όνομα προφίλ",
+    "profile_description": "Περιγραφή",
     "profile_name_required": "Δώστε ένα όνομα στη φωνή.",
     "save": "Αποθήκευση",
     "cancel": "Ακύρωση",

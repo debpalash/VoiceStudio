@@ -605,6 +605,7 @@
     "style": "النمط",
     "save_as_profile": "حفظ كملف تعريف صوتي",
     "profile_name": "اسم الملف الشخصي",
+    "profile_description": "الوصف",
     "save": "حفظ",
     "cancel": "إلغاء",
     "synthesize": "توليف الصوت",

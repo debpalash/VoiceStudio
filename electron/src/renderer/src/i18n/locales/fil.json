@@ -521,6 +521,7 @@
     "optional": "(Opsyonal)",
     "save_as_profile": "I-save bilang profile ng boses",
     "profile_name": "Pangalan ng profile",
+    "profile_description": "Paglalarawan",
     "profile_name_required": "Bigyan ang boses ng isang pangalan.",
     "save": "I-save",
     "cancel": "Kanselahin",

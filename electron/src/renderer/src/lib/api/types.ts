@@ -23,6 +23,8 @@ export interface Profile {
   language: string | null;
   seed: number | null;
   personality: string | null;
+  /** The user's own note about the voice (#4701); never sent to an engine. */
+  description?: string | null;
   vd_states: string | null;
   /** Complete native Voice Design prompt, explicit picks and authoring engine. */
   design_recipe?: string | null;

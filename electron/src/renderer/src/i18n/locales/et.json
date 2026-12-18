@@ -521,6 +521,7 @@
     "optional": "(Vabatahtlik)",
     "save_as_profile": "Salvesta häälprofiilina",
     "profile_name": "Profiili nimi",
+    "profile_description": "Kirjeldus",
     "profile_name_required": "Andke häälele nimi.",
     "save": "Salvesta",
     "cancel": "Loobu",

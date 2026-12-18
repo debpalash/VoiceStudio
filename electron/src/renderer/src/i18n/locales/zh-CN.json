@@ -590,6 +590,7 @@
     "unsupported_audio": "请选择支持的音频文件：WAV、MP3、M4A、FLAC、OGG、AAC 或 WebM。",
     "style": "风格",
     "profile_name": "配置名称",
+    "profile_description": "描述",
     "save": "保存",
     "cancel": "取消",
     "synthesizing": "正在生成语音… {{seconds}} 秒",

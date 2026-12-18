@@ -521,6 +521,7 @@
     "optional": "(वैकल्पिक)",
     "save_as_profile": "आवाज प्रोफाइलको रूपमा बचत गर्नुहोस्",
     "profile_name": "प्रोफाइल नाम",
+    "profile_description": "वर्णन",
     "profile_name_required": "आवाजलाई नाम दिनुहोस् ।",
     "save": "सुरक्षित गर्नुहोस्",
     "cancel": "रद्द गर्नुहोस्",

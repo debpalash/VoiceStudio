@@ -189,7 +189,7 @@ def origin_allowed(connection) -> bool:
 def cookie_csrf_allowed(connection, *, side_effectful_get: bool = False) -> bool:
     headers = getattr(connection, "headers", None) or {}
     marker = headers.get(CSRF_HEADER, "") if hasattr(headers, "get") else ""
-    if marker != CSRF_VALUE or not origin_allowed(connection):
+    if marker != CSRF_VALUE:
         return False
     method = getattr(connection, "method", None)
     if method is None:
@@ -198,5 +198,14 @@ def cookie_csrf_allowed(connection, *, side_effectful_get: bool = False) -> bool
     method = str(method).upper()
     if side_effectful_get or method in SAFE_HTTP_METHODS:
         fetch_site = headers.get("sec-fetch-site", "") if hasattr(headers, "get") else ""
-        return fetch_site == "same-origin"
-    return True
+        if fetch_site != "same-origin":
+            return False
+        # Browsers omit Origin on a same-origin GET (the Fetch standard only
+        # adds it to CORS-tainted or non-GET/HEAD requests), so the SPA served
+        # by the backend itself never sends one here (#4699). The browser-set
+        # Sec-Fetch-Site plus the custom marker, which a cross-origin page could
+        # only attach after a CORS preflight this API never grants, prove the
+        # request came from this origin. An Origin that IS sent must still match.
+        origin = headers.get("origin", "") if hasattr(headers, "get") else ""
+        return not origin or origin_allowed(connection)
+    return origin_allowed(connection)

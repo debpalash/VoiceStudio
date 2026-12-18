@@ -521,6 +521,7 @@
     "optional": "(Valgfrit)",
     "save_as_profile": "Gem som stemmeprofil",
     "profile_name": "Profilnavn",
+    "profile_description": "Beskrivelse",
     "profile_name_required": "Giv stemmen et navn.",
     "save": "Gem",
     "cancel": "Annuller",
