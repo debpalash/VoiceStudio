@@ -15,7 +15,11 @@ from pathlib import Path
 import pytest
 
 
-def test_stop_hook_plays_long_replies_under_one_lock(tmp_path, monkeypatch):
+@pytest.mark.parametrize("port", [3900, 3912])
+def test_stop_hook_plays_long_replies_under_one_lock(tmp_path, monkeypatch, port):
+    monkeypatch.delenv("OMNIVOICE_PORT", raising=False)
+    if port != 3900:
+        monkeypatch.setenv("OMNIVOICE_PORT", str(port))
     guide = (Path(__file__).resolve().parents[1] / "docs/mcp.md").read_text(encoding="utf-8")
     section = guide.split("## Claude Code: speak the final reply", 1)[1].split("\n## ", 1)[0]
     script = tmp_path / "speak.py"
@@ -35,7 +39,7 @@ def test_stop_hook_plays_long_replies_under_one_lock(tmp_path, monkeypatch):
     events = []
 
     def request(self, method, path, body, headers):
-        assert (self.host, self.port, method, path) == ("127.0.0.1", 3900, "POST", "/v1/audio/speech")
+        assert (self.host, self.port, method, path) == ("127.0.0.1", port, "POST", "/v1/audio/speech")
         assert self.timeout > 1800
         assert headers["Authorization"] == "Bearer local-test"
         data = json.loads(body)

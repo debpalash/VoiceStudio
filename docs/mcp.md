@@ -260,6 +260,7 @@ This works independently of MCP and its per-agent voice settings.
    [the local voice list](http://localhost:3900/v1/audio/voices), find your
    profile by name and copy its `voice_id`. Skip entries marked `openai_alias`.
 3. Merge this block into `~/.hermes/config.yaml`, replacing the voice ID.
+   If you set `OMNIVOICE_PORT`, replace 3900 in the voice list URL and `base_url` with that port.
 
 ```yaml
 tts:
@@ -293,7 +294,8 @@ Keep VoiceStudio running with OmniVoice installed. Install Python 3 and put
 the [voice ID](#hermes-speak-every-reply). The script uses only Python's
 standard library. It shares a lock file beside the script across sessions so
 one reply finishes playing before the next starts. The file holds no text
-or audio.
+or audio. If VoiceStudio uses a custom port, set `OMNIVOICE_PORT` in the
+environment that launches Claude Code.
 
 ```python
 import http.client
@@ -321,7 +323,7 @@ def speak(chunk):
         "input": chunk, "response_format": "wav"
     })
     # Allow for model loading, queueing and synthesis. Never follow redirects.
-    with closing(http.client.HTTPConnection("127.0.0.1", 3900, timeout=7200)) as client:
+    with closing(http.client.HTTPConnection("127.0.0.1", int(os.getenv("OMNIVOICE_PORT") or 3900), timeout=7200)) as client:
         client.request("POST", "/v1/audio/speech", body, headers)
         response = client.getresponse()
         if response.status != 200:
