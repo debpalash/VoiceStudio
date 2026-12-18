@@ -1,3 +1,4 @@
+import { formatDuration } from '../longform/render-eta';
 import { useProjectActions, type ExportRecord, type LibraryRow } from './project-actions';
 import { ProjectHandoff } from './project-handoff';
 import { SecondarySidebar } from '@/components/workspace-sidebar';
@@ -133,7 +134,7 @@ export function ProjectsPage() {
         name: project.name,
         kind: 'dub',
         projectKind: 'dub',
-        subtitle: t('projects.dub_projects'),
+        subtitle: project.duration && project.duration > 0 ? formatDuration(project.duration) : '',
         updatedAt: timestamp(project.updated_at),
       });
     }
@@ -265,7 +266,7 @@ export function ProjectsPage() {
     <div className="flex h-full min-h-0 flex-col">
       <WorkspaceHeader>
         <h1 className="text-sm font-medium">{t('projects.title')}</h1>
-        <div className="ms-auto">
+        <div className="ms-auto shrink-0">
           <ProjectHandoff
             disabled={locked}
             selection={
@@ -284,8 +285,9 @@ export function ProjectsPage() {
         <SecondarySidebar
           title={t('projects.title')}
           icon={FolderOpenIcon}
+          size="compact"
           variant="navigation"
-          className="space-y-1"
+          className="space-y-0.5"
         >
           {filterItems.map((item) => {
             const Icon = item.icon;
@@ -297,7 +299,8 @@ export function ProjectsPage() {
                   </p>
                 )}
                 <Button
-                  className="h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 font-normal [&_svg]:text-muted-foreground"
+                  title={item.label}
+                  className="h-8 w-full justify-start gap-2.5 rounded-lg px-2.5 font-normal [&_svg]:text-muted-foreground"
                   variant={filter === item.id ? 'secondary' : 'ghost'}
                   aria-pressed={filter === item.id}
                   onClick={() => {
@@ -307,7 +310,7 @@ export function ProjectsPage() {
                 >
                   <Icon />
                   <span className="min-w-0 flex-1 truncate text-left">{item.label}</span>
-                  <span className="rounded-md bg-background/45 px-1.5 py-0.5 text-[11px] tabular-nums text-muted-foreground">
+                  <span className="px-1 text-[11px] tabular-nums text-muted-foreground">
                     {counts[item.id]}
                   </span>
                 </Button>
@@ -315,8 +318,11 @@ export function ProjectsPage() {
             );
           })}
         </SecondarySidebar>
-        <section ref={scrollRef} className="min-w-0 flex-1 overflow-y-auto p-6">
-          <div className="mx-auto max-w-6xl space-y-5">
+        <section
+          ref={scrollRef}
+          className="@container/library min-w-0 flex-1 overflow-y-auto px-4 py-5 lg:px-6"
+        >
+          <div className="mx-auto max-w-6xl space-y-4">
             <ProjectsToolbar
               searchInput={searchInput}
               t={t}

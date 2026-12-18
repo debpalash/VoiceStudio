@@ -49,7 +49,12 @@ import {
   MainErrorJournal,
   observeMainProcessTask,
 } from './main-error-journal';
-import { activateLiveWindow, isLiveWindow, sendToLiveWindow } from './window-safety';
+import {
+  activateLiveWindow,
+  isLiveWindow,
+  sendToLiveWindow,
+  showOnFirstPaint,
+} from './window-safety';
 import { startAccount } from './account';
 import { installAppIdentity, installMacApplicationMenu } from './app-identity';
 import { APP_ID, PRODUCT_NAME } from '../../../config/app-config.mjs';
@@ -404,7 +409,7 @@ function createWindow(): BrowserWindow {
 
   win.on('enter-full-screen', () => win.webContents.send('app:fullscreen', true));
   win.on('leave-full-screen', () => win.webContents.send('app:fullscreen', false));
-  win.on('ready-to-show', () => activateLiveWindow(win));
+  showOnFirstPaint(win);
   win.on('show', () => {
     // Any show (tray, dock, second launch, shortcut) wins over a close still flushing.
     windowUse.show();

@@ -59,6 +59,8 @@
   <a href="https://app.voicestudio.sh/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=project&amp;utm_content=hero-badge"><img src="https://img.shields.io/badge/VoiceStudio%20Cloud-27272a?style=for-the-badge" alt="VoiceStudio Cloud" height="24" /></a>
 </p>
 
+[ACE Music](https://acemusic.ai) v1 Flash · [Налаштування й умови використання моделі](../../docs/engines/ace-music-flash.md)
+
 <a id="what-you-can-do"></a>
 
 ## Що ви можете зробити
@@ -501,6 +503,7 @@ https://github.com/debpalash/VoiceStudio/blob/main/docs/install/agent.md
 | Потреба | Почніть тут |
 |---|---|
 | Довідка з налаштування | [Усунення несправностей](../../docs/install/troubleshooting.md) · [Завантаження моделі](../../docs/downloading-models.md) |
+| Інтерфейс | [Змінити мову інтерфейсу](../../docs/electron-language-picker.md#change-the-interface-language) · 50 мов |
 | Посібники | [Дубляж із кількома мовцями](../../docs/dubbing/multi-speaker-guide.md) · [Виразне мовлення](../../docs/expressive-speech.md) · [Експорт дубляжу](../../docs/dubbing/export.md) |
 | Моделі та якість | [Посібники рушіїв](../../docs/engines/README.md) · [whisper.cpp ASR](../../docs/engines/whisper-cpp.md) · [Порівняльні тести](../../docs/benchmarks.md) |
 | Інтеграції | [CLI](../../docs/install/script.md#terminal-command) · [Локальний API](../../docs/speech-platform.md) · [MCP](../../docs/mcp.md) · [Приклади](../../examples/README.md) |

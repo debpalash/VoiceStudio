@@ -123,8 +123,13 @@ class TestHelper:
              patch.object(sd, "is_installed", return_value=True):
             assert asr_backend.asr_model_missing_error(purpose="dictation") is None
 
-    def test_demoted_sherpa_preflights_capture_fallback(self):
+    @pytest.mark.parametrize("has_worker", [True, False])
+    def test_demoted_sherpa_preflights_capture_fallback(self, tmp_path, monkeypatch, has_worker):
         """The next session follows demotion even when `?model=` persists."""
+        worker = tmp_path / "vs-asr"
+        if has_worker:
+            worker.touch()
+        monkeypatch.setattr("services.speech_gguf.executable", lambda: worker)
         from api.routers.setup import models as setup_models
         from services import asr_backend
         from services import sherpa_dictation as sd
@@ -145,10 +150,14 @@ class TestHelper:
 
         assert payload is not None
         assert payload["missing_repo_id"] == fallback_repo
-        assert payload["recommended"]["repo_id"] == "csukuangfj/sherpa-onnx-whisper-tiny"
+        expected = "handy-computer/parakeet-tdt-0.6b-v3-gguf" if has_worker else fallback_repo
+        assert payload["recommended"]["repo_id"] == expected
 
-    def test_demoted_default_never_recommends_itself(self):
+    def test_demoted_default_never_recommends_itself(self, monkeypatch, tmp_path):
         """Installing the CTA recommendation must escape, not clear, a demotion loop."""
+        worker = tmp_path / "vs-asr"
+        worker.touch()
+        monkeypatch.setattr("services.speech_gguf.executable", lambda: worker)
         from api.routers.setup import models as setup_models
         from services import asr_backend
         from services import sherpa_dictation as sd
@@ -157,14 +166,14 @@ class TestHelper:
         with patch.object(asr_backend.SherpaDictationBackend, "is_available",
                           return_value=(True, "ready")), \
              patch.object(sd, "is_demoted",
-                          side_effect=lambda mid: mid == "sherpa-whisper-tiny"), \
+                          side_effect=lambda mid: mid == "asr-parakeet-v3"), \
              patch.object(asr_backend, "_capture_whisper_repo",
                           return_value=fallback_repo), \
              patch.object(setup_models, "is_cached", return_value=False), \
              patch.object(setup_models, "cache_is_complete", return_value=True):
             payload = asr_backend.asr_model_missing_error(
                 purpose="dictation",
-                sherpa_model_id="sherpa-whisper-tiny",
+                sherpa_model_id="asr-parakeet-v3",
             )
 
         assert payload is not None
@@ -249,7 +258,7 @@ class TestHelper:
             payload = asr_backend.asr_model_missing_error()
         assert payload is not None
         assert payload["missing_repo_id"] == (
-            "csukuangfj/sherpa-onnx-whisper-tiny"
+            "csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8"
         )
 
     def test_installed_positive_is_memoized(self):

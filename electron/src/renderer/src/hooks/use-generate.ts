@@ -498,6 +498,16 @@ function useGenerateController(): UseGenerateClone {
       const input: CloneInput = {
         text: design?.text ?? settings.text,
         seed: design?.seed,
+        ...(!design && engineId === 'caramel-2'
+          ? {
+              seed: settings.caramelSeed ? Number(settings.caramelSeed) : undefined,
+              caramel: {
+                tone: settings.caramelTone,
+                bestOf: settings.caramelBestOf,
+                schedule: settings.caramelSchedule,
+              },
+            }
+          : {}),
         language: design?.language ?? settings.language,
         // A preset-only engine renders its preset voice; sending the saved
         // voice or clip would be refused (it cannot clone).

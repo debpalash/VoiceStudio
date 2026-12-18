@@ -11,12 +11,12 @@ export function LibraryEmptyState({
   children: ReactNode;
 }) {
   return (
-    <div className="flex min-h-52 flex-col items-center justify-center gap-3 px-4 py-8 text-center">
-      <span className="grid size-11 place-items-center rounded-xl bg-muted/55 text-muted-foreground">
+    <div className="flex min-h-52 flex-col items-center justify-center gap-4 rounded-2xl border border-dashed border-border/70 bg-card/30 px-4 py-8 text-center">
+      <span className="grid size-12 place-items-center rounded-2xl bg-primary/10 text-primary">
         <Icon className="size-5" aria-hidden="true" />
       </span>
-      <h2 className="max-w-full text-balance break-words text-base font-medium">{title}</h2>
-      <div className="flex flex-wrap justify-center gap-2">{children}</div>
+      <h2 className="max-w-sm text-base font-medium text-balance [overflow-wrap:anywhere]">{title}</h2>
+      <div className="flex max-w-full flex-wrap justify-center gap-2 empty:hidden">{children}</div>
     </div>
   );
 }

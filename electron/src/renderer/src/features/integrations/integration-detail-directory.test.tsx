@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import type { ReactNode } from 'react';
 import '@/i18n';
@@ -35,7 +35,13 @@ it('takes the name, url and logo from the directory entry', () => {
   expect(container.querySelector('.integration-detail-logo img')?.getAttribute('src')).toBe(
     '/connector-logo.svg',
   );
-  expect(container.textContent).toContain('https://connector.example/docs');
+  expect(screen.getByText('connector.example')).toHaveAttribute('title', 'https://connector.example/docs');
+  const copy = vi.fn().mockResolvedValue(undefined);
+  Object.defineProperty(navigator, 'clipboard', { value: { writeText: copy }, configurable: true });
+  fireEvent.click(screen.getByRole('button', { name: 'Copy link · Website' }));
+  expect(copy).toHaveBeenCalledWith('https://connector.example/docs');
+  fireEvent.click(screen.getByRole('button', { name: 'Copy link · Learn more' }));
+  expect(copy).toHaveBeenLastCalledWith(screen.getByRole('link').getAttribute('href'));
 });
 
 it('shows the not-found state for a slug the directory does not list', () => {

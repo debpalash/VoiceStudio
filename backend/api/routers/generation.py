@@ -22,7 +22,12 @@ from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel
 
 import sqlite3
-from api.dependencies import require_admin, require_consumer
+from api.dependencies import (
+    require_admin,
+    require_consumer,
+    require_consumer_credential,
+    require_generated_render_tier,
+)
 from core.db import db_conn, ensure_schema
 from core.config import OUTPUTS_DIR, VOICES_DIR
 from core.path_security import contained_join
@@ -61,7 +66,10 @@ _ogg_state_lock = threading.Lock()
 _ogg_encode_locks = weakref.WeakValueDictionary()
 
 
-@router.get('/audio/{audio_id}/quality')
+@router.get(
+    '/audio/{audio_id}/quality',
+    dependencies=[Depends(reject_cross_site_get), Depends(require_consumer_credential)],
+)
 def generated_audio_quality(audio_id: str):
     """Analyze a generated WAV locally, off the async event loop."""
     from services.audio_quality import analyze_audio
@@ -116,12 +124,12 @@ async def _static_output_fallback(request: Request, name: str):
 
 @router.get(
     "/audio/{audio_id}.ogg",
-    dependencies=[Depends(reject_cross_site_get)],
+    dependencies=[Depends(reject_cross_site_get), Depends(require_generated_render_tier)],
     **_binary_audio("audio/ogg"),
 )
 @router.get(
     "/audio/{audio_id}.opus",
-    dependencies=[Depends(reject_cross_site_get)],
+    dependencies=[Depends(reject_cross_site_get), Depends(require_generated_render_tier)],
     **_binary_audio("audio/ogg"),
 )
 async def generated_ogg_opus(audio_id: str, request: Request):
@@ -218,7 +226,7 @@ async def audio_peaks(name: str, buckets: int = Query(2000, ge=1, le=20000)):
 
 @router.get(
     "/audio/{audio_id}.mp3",
-    dependencies=[Depends(reject_cross_site_get)],
+    dependencies=[Depends(reject_cross_site_get), Depends(require_generated_render_tier)],
     **_binary_audio("audio/mpeg"),
 )
 async def generated_mp3(audio_id: str, request: Request):
@@ -458,12 +466,12 @@ def _conditioning_refusal(backend_cls, *, profile_id=None, has_ref_audio=False,
     model later, not here. Refusing before any model load turns both into an
     actionable 422.
     """
-    from services.tts_backend import voice_design_support
+    from services.tts_backend import preset_voices_of, voice_design_support
 
-    designing = bool(
-        (instruct and str(instruct).strip())
-        or (design_recipe and str(design_recipe).strip())
-    )
+    described = bool(instruct and str(instruct).strip())
+    recipe = bool(design_recipe and str(design_recipe).strip())
+    designing = described or recipe
+    design_profile = False
     # /generate ignores an upload when a profile is named.
     reference = has_ref_audio and not profile_id
     if profile_id:
@@ -477,7 +485,8 @@ def _conditioning_refusal(backend_cls, *, profile_id=None, has_ref_audio=False,
                 engine_id=getattr(backend_cls, "id", None),
             )
             reference = bool(cond["ref_audio_path"])
-            designing = designing or cond["kind"] == "design"
+            design_profile = cond["kind"] == "design"
+            designing = designing or design_profile
     name = getattr(backend_cls, "display_name", None) or getattr(backend_cls, "id", "This engine")
     if reference:
         if getattr(backend_cls, "supports_cloning", True) is False:
@@ -509,6 +518,17 @@ def _conditioning_refusal(backend_cls, *, profile_id=None, has_ref_audio=False,
         return None
     if not designing or voice_design_support(backend_cls) is not False:
         return None
+    # A written direction to one of the engine's own preset voices is
+    # delivery, not design (Qwen3-TTS CustomVoice, #4695): nothing is asked
+    # to invent a timbre, so it runs.
+    if (
+        described and not recipe and not design_profile
+        and preset_voices_of(backend_cls)
+    ):
+        if getattr(backend_cls, "instruct_directs_delivery", False) is True:
+            return None
+        if getattr(backend_cls, "id", None) == "qwen3-tts":
+            return "This CustomVoice checkpoint cannot apply a delivery direction. Clear the direction or use the 1.7B checkpoint."
     return (
         f"{name} can't design a voice from a description: it needs a reference "
         "clip for the timbre. Choose an engine that supports Voice Design "
@@ -1161,12 +1181,27 @@ def _legacy_nvidia_note() -> str:
     return ""
 
 
+def _abandoned_render_refusal() -> HTTPException:
+    """Not this request's failure: an abandoned render still holds the compile
+    thread (#4705). Owned wait/restart remedy, retryable, not a 500 report."""
+    from core.failure import COMPILED_INFERENCE_ABANDONED_MESSAGE
+
+    logger.warning("Generate refused: an abandoned render still holds the model")
+    return HTTPException(
+        status_code=503, detail=COMPILED_INFERENCE_ABANDONED_MESSAGE,
+        headers={"Retry-After": "30", "X-OmniVoice-Retryable": "true"},
+    )
+
+
 def _oom_friendly_reraise(e):
     """Best-effort cache flush + the user-facing OOM hint shared by both
     inference paths."""
     # Neither is an engine fault: the pool is full, or an abandoned render
     # still holds the compile thread (#4705). Each has its own owned reply.
-    if isinstance(e, (GpuPoolBusyError, CompiledInferenceAbandoned)):
+    # By name too: model_manager can load under two module names (two classes).
+    from core.failure import is_compiled_inference_abandoned
+
+    if isinstance(e, GpuPoolBusyError) or is_compiled_inference_abandoned(e):
         raise e
 
     import gc
@@ -1587,7 +1622,7 @@ def _run_backend_inference(
         )
         if preset_voice:
             gen_kwargs["voice"] = preset_voice
-        if emotion_kwargs and getattr(backend, "supports_emotion", False):
+        if emotion_kwargs and (getattr(backend, "supports_emotion", False) or getattr(backend, "emotion_presets", ())):
             gen_kwargs.update(emotion_kwargs)
         native_proxy = bool(
             getattr(backend, "supports_native_omnivoice_controls", False)
@@ -1952,7 +1987,7 @@ async def _finalize_generation(
 
         _ph("speech_generated", {
             "mode": history_mode,
-            "feature": history_mode if history_mode in ("convert", "sfx") else ("clone" if ref_audio_path else "design"),
+            "feature": history_mode if history_mode in ("convert", "sfx", "music") else ("clone" if ref_audio_path else "design"),
             "action": "generate",
             "outcome": "complete",
             **({"engine_id": engine_id} if engine_id else {}),
@@ -2082,6 +2117,8 @@ async def generate_speech(
     # #2938: one of the engine's built-in voices (``preset_voices`` in the engine
     # list). Only for engines that ship presets and no cloning reference.
     preset_voice: Optional[str] = Form(None),
+    caramel_best_of: int = Form(4, ge=1, le=4),
+    caramel_schedule: Literal["cosine125_180", "cosine130_185", "linear120_185", "flat125"] = Form("cosine125_180"),
     # Wave 1.2 — unlimited-length generation: long text is split at sentence
     # boundaries and crossfaded. 0 disables chunking (whole text to engine).
     max_chunk_chars: int = Form(800, ge=0),
@@ -2184,6 +2221,12 @@ async def generate_speech(
             detail=f"{engine_id} does not support emotion controls. Choose IndexTTS2.",
         )
     emotion_kwargs = {}
+    if engine_id == "caramel-2":
+        if emotion and emotion.strip() and emotion.strip().lower() not in backend_cls.emotion_presets:
+            raise HTTPException(status_code=422, detail="Unknown Caramel-2 tone.")
+        if not 2 <= num_step <= 64:
+            raise HTTPException(status_code=422, detail="Caramel-2 requires 2 to 64 steps.")
+        emotion_kwargs.update(best_of=caramel_best_of, schedule=caramel_schedule)
     if emotion_vector is not None:
         emotion_kwargs["emo_vector"] = emotion_vector
     elif emotion_text:
@@ -2593,7 +2636,8 @@ async def generate_speech(
                         instruct=instruct, num_step=num_step,
                         guidance_scale=guidance_scale, speed=speed,
                         denoise=denoise, postprocess_output=postprocess_output,
-                        **(emotion_kwargs if getattr(_backend, "supports_emotion", False) else {}),
+                        **({"voice": preset_voice} if preset_voice else {}),
+                        **emotion_kwargs,
                         **({
                             key: value for key, value in {
                                 "t_shift": t_shift,
@@ -3040,16 +3084,7 @@ async def generate_speech(
             headers={"Retry-After": "30", "X-OmniVoice-Retryable": "true"},
         ) from e
     except CompiledInferenceAbandoned as e:
-        # Not this request's failure: an abandoned render still holds the
-        # compile thread (#4705). Owned wait/restart remedy, retryable, not a
-        # 500 "couldn't synthesize" bug report.
-        from core.failure import COMPILED_INFERENCE_ABANDONED_MESSAGE
-
-        logger.warning("Generate refused: an abandoned render still holds the model")
-        raise HTTPException(
-            status_code=503, detail=COMPILED_INFERENCE_ABANDONED_MESSAGE,
-            headers={"Retry-After": "30", "X-OmniVoice-Retryable": "true"},
-        ) from e
+        raise _abandoned_render_refusal() from e
     except InvalidBinaryError as e:
         # #1172 class: a managed engine binary is a placeholder / corrupt /
         # refused by the OS. The message carries the repair hint — surface it
@@ -3085,6 +3120,12 @@ async def generate_speech(
             raise HTTPException(status_code=400, detail=_classified) from e
         raise HTTPException(status_code=400, detail=str(e)) from e
     except Exception as e:
+        from core.failure import is_compiled_inference_abandoned
+
+        # The class check above misses a CompiledInferenceAbandoned raised from
+        # model_manager loaded under its other module name; match by name.
+        if is_compiled_inference_abandoned(e):
+            raise _abandoned_render_refusal() from e
         tb = traceback.format_exc()
         logger.error("Inference failed: %s\n%s", e, tb)
         raise HTTPException(
@@ -3234,13 +3275,18 @@ def _history_item(row, text_limit: Optional[int] = None) -> dict:
     return item
 
 
-@router.get("/history", dependencies=[Depends(reject_cross_site_get)])
+@router.get(
+    "/history",
+    dependencies=[Depends(reject_cross_site_get), Depends(require_consumer_credential)],
+)
 def list_history(
     text_limit: Annotated[Optional[int], Query(ge=1, le=100_000)] = None,
+    music_only: bool = False,
 ):
     """The newest 50 generations plus every starred take, newest first, kept to
     rows whose audio still exists on disk.
 
+    Music Gallery requests every retained song independently of the recent window.
     Starred takes ride along past the 50-row window so a keeper can never age
     off the rail. Rows whose WAV was deleted out-of-band (cleared outputs dir,
     manual cleanup) used to come back anyway and render dead players that 404
@@ -3250,6 +3296,11 @@ def list_history(
         "OR id IN (SELECT id FROM generation_history ORDER BY created_at DESC LIMIT 50) "
         "ORDER BY created_at DESC"
     )
+    if music_only:
+        query = (
+            "SELECT * FROM generation_history WHERE mode='music' "
+            "AND audio_path IS NOT NULL AND audio_path != '' ORDER BY created_at DESC"
+        )
     with db_conn() as conn:
         try:
             rows = conn.execute(query).fetchall()
@@ -3274,7 +3325,10 @@ def list_history(
     return alive
 
 
-@router.get("/history/{history_id}", dependencies=[Depends(reject_cross_site_get)])
+@router.get(
+    "/history/{history_id}",
+    dependencies=[Depends(reject_cross_site_get), Depends(require_consumer_credential)],
+)
 def get_history_item(history_id: str):
     """One take with its full text (the list may clip it, see ``text_limit``)."""
     with db_conn() as conn:

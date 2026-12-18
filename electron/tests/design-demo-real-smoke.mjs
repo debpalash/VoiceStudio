@@ -1,9 +1,17 @@
 ﻿import { chromium } from 'playwright';
 import assert from 'node:assert/strict';
-const browser = await chromium.launch({ channel: process.env.PLAYWRIGHT_CHANNEL || 'msedge', headless: true });
+const browser = await chromium.launch({
+  ...(process.env.PLAYWRIGHT_EXECUTABLE_PATH
+    ? { executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH }
+    : { channel: process.env.PLAYWRIGHT_CHANNEL || 'msedge' }),
+  headless: true,
+});
 const page = await browser.newPage();
 try {
-  await page.goto('http://localhost:3912/#/design');
+  await page.addInitScript(() => localStorage.setItem('voicestudio.setup.complete.v1', '1'));
+  const base = process.env.VOICESTUDIO_UI_URL || 'http://localhost:3912';
+  await page.goto(base + '/#/design');
+  await page.getByText('Hear demo', { exact: true }).click();
   const card = page
     .locator('article')
     .filter({ has: page.getByRole('heading', { name: 'The Librarian', exact: true }) });

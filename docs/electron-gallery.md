@@ -6,14 +6,13 @@
 > now lives in `electron/src/shared/`. Existing Tauri installs: see the
 > [migration guide](electron-migration.md).
 
-Open VoiceStudio Gallery from the cloning sidebar or command search. Archetypes,
-Community and My Imports switch in the page header, so each section's own filters
-sit directly beneath it. Browse the
-existing local archetype catalogue by category, search it, and load more results.
-Age, gender, pitch, accent, language and whisper filters reuse the Tauri taxonomy.
-Their labels reuse the existing translated voice-design vocabulary, so no internal
-translation keys appear in the filter sidebar.
-An empty Favorites list links back to Archetypes. Reset clears a search and active filters together. Keyboard focus returns to the search field, or to the expand button when the pane is collapsed.
+In **Community**, use **Filters** for packs and languages, **+** to submit a preset or voice, and the card menu to open a preset in Design. In **My Imports**, search saved clips locally by name, character, category, description or tag. Online video search runs separately.
+
+Choose **Archetypes**, **Community** or **My Imports** at the top of Gallery. The preview ribbon moves during playback and settles when you pause. Reduced motion keeps the ribbon still. Flags represent accents. Hover over or focus the voice details for age and pitch. Choose **Use** to select a voice. Saved Voices labels cloned and designed profiles separately, including profiles with the same name. In Design, choose **Hear demo** above the script to browse examples.
+
+Archetypes and Community fetch more voices as you scroll. Search runs as you type, including voices beyond the loaded pages. The grid keeps only nearby rows and active previews mounted.
+
+In Archetypes, search by name or open **Filters** for categories, age, gender, pitch, accent, language and whisper. Escape closes the panel and keeps the selected filters. The search field shows the result count. Reset clears search and filters together and returns focus to search.
 Star voices to keep local favorites; Favorites searches all matching catalogue
 pages, including voices beyond the currently loaded cards.
 Preview playback starts only on click and uses the shared Vidstack player.
@@ -32,7 +31,7 @@ Community filters by pack and by language on the backend (`/community/items`
 `languages` so the filters keep every option while one is applied. Items added
 in the last 30 days (`added_at`, kept only as a real ISO date) show a New badge,
 and an author credited by GitHub handle links to that profile, opened in the
-system browser only when clicked. A search box filters the loaded Community
+system browser only when clicked. The search box filters all Community
 voices by name, description, author or language, and a voice that arrives from
 two sources or overlapping pages is listed once. **Open in Design** hands a
 preset's attributes to Voice Design.

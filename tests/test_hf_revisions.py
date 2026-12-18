@@ -160,7 +160,7 @@ def test_mlx_qwen3_base_download_and_load_use_the_curated_pin(tmp_path, monkeypa
     monkeypatch.setattr(hf_cache_repair, "hf_cache_home", lambda: str(tmp_path))
     monkeypatch.setitem(sys.modules, "huggingface_hub", types.SimpleNamespace(
         snapshot_download=lambda *a, **kw: calls.append((a, kw)) or "/snapshot"))
-    assert tts_backend._mlx_audio_installed_snapshot(repo) == "/snapshot"
+    assert tts_backend._installed_tts_snapshot(repo) == "/snapshot"
     (args, kwargs), = calls
     assert args == (repo,) and kwargs["revision"] == pin
     assert kwargs["local_files_only"] is True

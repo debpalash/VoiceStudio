@@ -73,8 +73,8 @@ try {
     [960, 600],
   ]) {
     await page.setViewportSize({ width, height });
-    // Workflows, Integrations and API Activity wait inside the closed Automate group.
-    assert.equal(await navigation.getByRole('link').count(), 7);
+    // Tools and Automate are both closed groups.
+    assert.equal(await navigation.getByRole('link').count(), 6);
     assert.equal(await page.getByRole('menu').count(), 0);
     const bounds = await navigation.boundingBox();
     assert.ok(bounds && bounds.width <= (await sidebar.boundingBox()).width);
@@ -83,6 +83,29 @@ try {
         await navigation.evaluate((el) => el.scrollHeight <= el.clientHeight),
         'Collapsed workspace navigation should fit without scrolling at standard window height',
       );
+    }
+    if (height === 600) {
+      const tools = navigation.getByRole('button', { name: 'Tools', exact: true });
+      const settings = sidebar.getByRole('link', { name: 'Settings', exact: true });
+      const footerBefore = await settings.boundingBox();
+      assert.ok(bounds.height > height / 2, 'Navigation should fill the space above the footer');
+      await tools.click();
+      await page.waitForFunction(
+        (trigger) => {
+          const nav = trigger.closest('nav');
+          return nav.scrollTop > 0 && trigger.getBoundingClientRect().top <= nav.getBoundingClientRect().top + 9;
+        },
+        await tools.elementHandle(),
+        { timeout: 2500 },
+      );
+      await navigation.hover();
+      await page.mouse.wheel(0, 900);
+      await page.waitForFunction(() => {
+        const nav = document.querySelector('[data-slot=workspace-navigation]');
+        return nav.scrollHeight - nav.scrollTop <= nav.clientHeight + 1;
+      });
+      assert.deepEqual(await settings.boundingBox(), footerBefore);
+      await tools.click();
     }
     await page.screenshot({ path: join(out, 'navigation-' + height + '.png') });
     await chooseView('Models');
@@ -244,10 +267,36 @@ try {
     await macNotifications.locator('button:has(.lucide-bell)').click();
     await macPage.locator('[data-slot=popover-content][data-open]').waitFor({ state: 'visible' });
     await macPage.keyboard.press('Escape');
+    const header = macPage.locator('[data-slot=workspace-header]');
+    assert.equal(await header.locator('[data-slot=connect-menu], .support-shortcut, .github-star-shortcut').count(), 0);
+    for (const [role, name] of [['link', 'Dubbing'], ['button', 'Recent takes']]) {
+      const action = header.getByRole(role, { name, exact: true });
+      assert.ok((await action.boundingBox()).width <= 32, name + ' should be icon-only');
+    }
+    const more = header.getByRole('button', { name: 'More actions', exact: true });
+    await more.click();
+    const shortcuts = macPage.locator('[data-slot=popover-content][data-open]');
+    await shortcuts.locator('[data-slot=connect-menu]').waitFor();
+    assert.ok(await shortcuts.locator('.support-shortcut').isVisible());
+    assert.ok(await shortcuts.locator('.github-star-shortcut').isVisible());
+    await shortcuts.locator('.connect-menu-chevron').click();
+    await macPage.getByRole('menu').waitFor();
+    await macPage.keyboard.press('Escape');
+    await macPage.getByRole('menu').waitFor({ state: 'hidden' });
+    assert.ok(await shortcuts.isVisible());
+    await macPage.keyboard.press('Escape');
+    await shortcuts.waitFor({ state: 'hidden' });
     const brandLink = macSidebar.getByRole('link', { name: /^VoiceStudio v\S+/ });
+    assert.equal((await brandLink.innerText()).trim(), 'VoiceStudio');
+    assert.match(await brandLink.getAttribute('title'), /vtest/);
     const brandBounds = await brandLink.boundingBox();
-    // The traffic lights have their own row above the brand.
-    assert.ok(brandBounds && brandBounds.y >= 28, 'macOS brand must sit below the traffic lights');
+    const logoBounds = await brandLink.locator('img').boundingBox();
+    assert.equal(logoBounds.width, 22);
+    assert.equal(logoBounds.height, 22);
+    assert.ok(
+      brandBounds && brandBounds.x >= 96 && Math.abs(brandBounds.y + brandBounds.height / 2 - 26) < 2,
+      'macOS brand must share the title row and clear the traffic lights',
+    );
     assert.ok(
       await brandLink
         .getByText('VoiceStudio', { exact: true })

@@ -51,6 +51,13 @@ def hip(monkeypatch, tmp_path):
     native.get_supported_compute_types = lambda device: {"float16"}
     monkeypatch.setitem(sys.modules, "ctranslate2", native)
 
+    # These tests exercise the loaders' device and precision decisions. Since
+    # #4706 every Windows ROCm backend runs them in the isolated ASR worker;
+    # that routing is covered by test_windows_rocm_asr_worker.py.
+    from core.windows_rocm import asr_isolation, isolation_policy
+
+    monkeypatch.setattr(isolation_policy, "isolation_required", lambda: False)
+    monkeypatch.setattr(asr_isolation, "isolation_required", lambda: False)
     monkeypatch.setattr(ct2, "_VERIFIED", set())
     monkeypatch.setattr(ct2, "_FAILED", {})
 

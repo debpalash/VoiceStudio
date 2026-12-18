@@ -178,7 +178,7 @@ def _argos_native_blocker() -> str | None:
 
 
 def _argos_policy_blocker() -> str | None:
-    """Windows ROCm 10 keeps CTranslate2 out of Torch's process (no import)."""
+    """Windows ROCm keeps CTranslate2 out of Torch's process (no import)."""
     from core.windows_rocm.isolation_policy import argos_error
 
     return argos_error()

@@ -46,7 +46,7 @@ struct DubEditorView: View {
                 }
             }.disabled(saving || previewing)
         }
-        .navigationTitle(model.t("nav.dub")).navigationBarTitleDisplayMode(.inline)
+        .pageTitle(model.t("nav.dub")).navigationBarTitleDisplayMode(.inline)
         .safeAreaInset(edge: .bottom,spacing: 0) {
             Button(model.t("dub.generate_dub"),systemImage: "waveform") { save() }.studioButton(.primary).disabled(saving || segments.isEmpty)
                 .padding(.horizontal,Theme.compactInset).padding(.vertical,VSTokens.spacingGap/2)

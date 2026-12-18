@@ -33,6 +33,10 @@ camera-core = { module = "androidx.camera:camera-core", version = "1.5.0" }
 camera-camera2 = { module = "androidx.camera:camera-camera2", version = "1.5.0" }
 camera-lifecycle = { module = "androidx.camera:camera-lifecycle", version = "1.5.0" }
 camera-view = { module = "androidx.camera:camera-view", version = "1.5.0" }
+# CameraX camera-view still asks for fragment/appcompat 1.1.0, which Google Play
+# reports as outdated; features/build.gradle.kts lifts both through constraints.
+fragment = { module = "androidx.fragment:fragment", version = "1.8.9" }
+appcompat = { module = "androidx.appcompat:appcompat", version = "1.7.1" }
 zxing = { module = "com.google.zxing:core", version = "3.5.3" }
 junit = { module = "junit:junit", version = "4.13.2" }
 robolectric = { module = "org.robolectric:robolectric", version = "4.16" }

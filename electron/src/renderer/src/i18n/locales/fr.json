@@ -1,5 +1,13 @@
 {
   "cloneEmotion": {
+    "cosine": "Cosinus",
+    "linear": "Linéaire",
+    "constant": "Constant",
+    "normal": "Normal",
+    "thinking": "Pensif",
+    "excited": "Enthousiaste",
+    "serious": "Sérieux",
+    "shout": "En criant",
     "title": "Émotion",
     "off": "Désactivé",
     "text": "Description",
@@ -346,7 +354,11 @@
     "followed_by": "Suivi de (facultatif)",
     "followed_by_placeholder": "Mot(s) suivant(s), ex. pipe, yesterday",
     "context_after": "après {{words}}",
-    "context_before": "avant {{words}}"
+    "context_before": "avant {{words}}",
+    "import_replace_prompt_many": "Remplacer les {{count}} entrées existantes par le fichier importé ? Choisissez Non pour ajouter les entrées importées à côté.",
+    "import_done_many": "{{count}} entrées importées.",
+    "import_skipped_many": "{{count}} entrées ignorées : leur transcription phonétique n'est pas prise en charge.",
+    "entries_count_many": "{{count}} entrées"
   },
   "preferences": {
     "title": "Paramètres",
@@ -480,6 +492,7 @@
     "dictation_enabled": "Activer la dictée"
   },
   "modelMaintenance": {
+    "freeSpace": "Libérez encore {{size}} pour l’installation.",
     "installForDevice": "Installer pour {{device}}",
     "installRuntime": "Installer l’environnement d’exécution",
     "downloadWeights": "Télécharger les poids",
@@ -583,6 +596,7 @@
     "style": "Style",
     "save_as_profile": "Enregistrer en tant que profil vocal",
     "profile_name": "Nom du profil",
+    "profile_description": "Description",
     "save": "Enregistrer",
     "cancel": "Annuler",
     "synthesize": "Synthétiser l'audio",
@@ -734,7 +748,8 @@
     "replace_reference_hint": "L'enregistrement remplace l'échantillon de référence de cette voix. La prise verrouillée et la vérification de votre propre voix sont effacées, car le nouveau clip peut provenir d'une autre personne. Laissez la transcription vide pour transcrire automatiquement le nouveau clip.",
     "cannotCloneUseDesign": "Ce modèle ne peut pas cloner une voix. Décrivez-en une dans Conception de voix ou choisissez un modèle qui clone.",
     "savedTab": "Enregistrées",
-    "recentsTab": "Récentes"
+    "recentsTab": "Récentes",
+    "characters_many": "{{count}} caractères"
   },
   "designWorkspace": {
     "title": "Concevoir",
@@ -833,6 +848,8 @@
     "voice_match_per_line_title": "Chaque ligne est clonée depuis un extrait de son propre audio source. Meilleure prosodie par ligne, mais l'identité de la voix peut dériver d'une ligne à l'autre.",
     "voice_match_consistent": "Cohérente",
     "voice_match_consistent_title": "Toutes les lignes d'un locuteur sont clonées depuis une référence partagée (le clone du locuteur, ou le meilleur extrait unique à défaut). Identité vocale plus stable sur tout le doublage.",
+    "voice_match_source_slice": "Extrait source",
+    "voice_match_source_slice_title": "Clone chaque réplique à partir de son propre extrait source. Ignore les voix attribuées, sans voix de remplacement.",
     "timing_lip_sync": "Synchronisation labiale",
     "regen_changed": "Régénération {{count}} modifiée",
     "install_restart": "{{engine}} installé. Redémarrez le backend pour le charger.",
@@ -930,6 +947,8 @@
     "guide_pending": "En attente",
     "flow_reselect_srt": "Choisissez à nouveau le fichier SRT pour importer ses lignes dans ce projet.",
     "guide_continue": "Continuer",
+    "guide_skip_to_audio": "Passer à la génération audio",
+    "guide_skip_to_export": "Passer à l’exportation",
     "guide_source": "Préparer la source",
     "guide_voice": "Langue et voix",
     "guide_text": "Texte cible",
@@ -998,6 +1017,8 @@
     "narration_sources": "{{count}} sous-titres sources",
     "audio_only_view": "Audio uniquement",
     "flow_subtitles": "Avez-vous un SRT ?",
+    "srt_original_file": "SRT original",
+    "srt_translated_file": "SRT traduit",
     "flow_srt_language": "Langue du SRT",
     "flow_summary": "Vérifier la préparation",
     "flow_no_processing": "Choisir des fichiers ne lance aucun traitement. Choisissez d’abord les options.",
@@ -1045,7 +1066,9 @@
     "accuracy_good": "Bonne",
     "accuracy_basic": "Basique",
     "translator_option": "{{name}} : {{tier}}, environ {{value}} % de précision",
-    "accuracy_hint": "Précision typique ; les résultats varient selon la langue."
+    "accuracy_hint": "Précision typique ; les résultats varient selon la langue.",
+    "segment_count_many": "{{count}} segments",
+    "glossary_terms_many": "Glossaire · {{count}} termes"
   },
   "dub_workflow": {
     "transcribing_audio": "Transcription audio…",
@@ -1067,7 +1090,9 @@
     "dialect_used": "Ce moteur écrit uniquement en {{variant}}. Utilisez un moteur de traduction LLM pour appliquer le dialecte choisi.",
     "generating_dub": "Génération du doublage…",
     "stop_failed": "Impossible d'arrêter",
-    "unsupported_translation_language": "NLLB ne prend pas en charge : {{languages}}. Choisissez une autre langue ou un autre moteur de traduction."
+    "unsupported_translation_language": "NLLB ne prend pas en charge : {{languages}}. Choisissez une autre langue ou un autre moteur de traduction.",
+    "cleaned_many": "Fragments {{count}} nettoyés",
+    "mirror_applied_many": "Indications ajoutées à {{count}} lignes"
   },
   "common": {
     "empty": "Rien pour l'instant",
@@ -1465,7 +1490,7 @@
     "audio_tools_bundle_failed": "Échec du téléchargement groupé : {{message}}",
     "audio_tools_restored": "{{tool}} restauré dans la version gérée par l'application.",
     "audio_tools_path_input_aria": "{{tool}} chemin binaire",
-    "audio_tools_manual_hint": "Vous préférez votre gestionnaire de paquets ? Installez FFmpeg vous-même (macOS : Brew install ffmpeg · Debian/Ubuntu : sudo apt install ffmpeg · Windows : winget install ffmpeg) et appuyez sur Utiliser la copie du système. Rien n'est jamais installé à l'échelle du système par l'application.",
+    "audio_tools_manual_hint": "Vous préférez votre gestionnaire de paquets ? Installez FFmpeg vous-même (macOS: brew install ffmpeg · Debian/Ubuntu: sudo apt install ffmpeg · Windows: winget install ffmpeg) et appuyez sur Utiliser la copie du système. Rien n'est jamais installé à l'échelle du système par l'application.",
     "audio_tools_ffmpeg_desc": "Convertit, double et mixe l'audio/vidéo. L'application le résout automatiquement - remplacez-le uniquement si vous avez besoin d'une version spécifique.",
     "audio_tools_ffprobe_desc": "Lit les métadonnées multimédias (durées, fréquences d'images) pour Smart Fit et les importations.",
     "audio_tools_ytdlp": "yt-dlp (téléchargeur de vidéos)",
@@ -1590,7 +1615,6 @@
     "all_voices": "Toutes les voix ({{count}})",
     "saving": "Sauvegarde…",
     "trim": "Couper",
-    "subtitle": "Des centaines de voix prêtes à l'emploi : choisissez-en une et c'est parti.",
     "zone_archetypes": "Archétypes",
     "zone_imports": "Mes importations",
     "all": "Tout",
@@ -1598,13 +1622,13 @@
     "favorite": "Favoris",
     "reset": "Réinitialiser",
     "preview": "Aperçu",
+    "use": "Utiliser",
     "use_voice": "Utiliser la voix",
     "more_actions": "Plus d’actions",
     "use_in_stories": "Utiliser dans les Histoires",
     "set_audiobook_default": "Définir comme voix par défaut du Livre audio",
     "open_designer": "Ouvrir dans Concevoir",
     "no_matches": "Aucune voix ne correspond à ces filtres.",
-    "load_more": "Charger plus",
     "use_failed": "Impossible de créer cette voix : {{message}}",
     "import_explainer": "Collez une URL sur laquelle vous disposez des droits (ou téléchargez un fichier), coupez la partie dont vous avez besoin et enregistrez-la en tant que voix. Vous êtes responsable de l’octroi de licences pour tout ce que vous importez.",
     "import_placeholder": "Collez une URL vidéo/audio ou saisissez pour rechercher…",
@@ -1712,22 +1736,28 @@
     "compact_save_failed": "Impossible d'enregistrer ce réglage. Veuillez réessayer.",
     "cleanup_title": "Nettoyage du texte",
     "spoken_punctuation": "Ponctuation dictée",
-    "spoken_punctuation_desc": "Dites “comma”, “period”, “question mark”, “new line” pour la saisir. Anglais uniquement."
+    "spoken_punctuation_desc": "Dites “comma”, “period”, “question mark”, “new line” pour la saisir. Anglais uniquement.",
+    "replacements_title": "Remplacements de mots",
+    "replacements_desc": "Corrigez les noms et les termes que la reconnaissance vocale écrit mal. S’applique à la dictée, à la transcription et aux transcriptions de référence des voix, avec tous les moteurs et hors ligne. Reconnaît les mots entiers sans tenir compte de la casse ; le remplacement est écrit exactement comme vous le saisissez. Dans les écritures sans espaces entre les mots, la recherche porte aussi sur les parties de mots.",
+    "replacements_from": "Entendu comme",
+    "replacements_to": "Remplacer par",
+    "replacements_add": "Ajouter un remplacement",
+    "replacements_remove": "Supprimer le remplacement"
   },
   "tools": {
     "title": "Outils",
     "desc": "Traitement audio, conversion de format et utilitaires",
-    "directorial_ai": "IA réalisatrice",
-    "directorial_desc": "Décrivez comment une réplique doit sonner et voyez comment VoiceStudio la comprend : balises de style, consigne vocale, indice de traduction et débit.",
+    "directorial_ai": "Direction vocale",
+    "directorial_desc": "Précisez l’émotion, le ton et le rythme.",
     "direction": "Direction",
-    "parse": "Analyser",
+    "parse": "Interpréter la consigne",
     "method": "méthode :",
     "tts_instruct": "tts instruit :",
     "translate_hint": "indice de traduction :",
     "rate_bias": "biais de taux :",
     "tokens": "jetons",
     "taxonomy": "taxonomie",
-    "speech_rate_fit": "Ajustement du débit de parole",
+    "speech_rate_fit": "Ajuster la durée",
     "speech_rate_desc": "Vérifiez comment une ligne traduite se compare à son créneau horaire.",
     "translated_line": "Ligne traduite",
     "slot_seconds": "Emplacement (secondes)",
@@ -1736,14 +1766,26 @@
     "ratio": "rapport :",
     "attempts": "tentatives :",
     "result": "résultat :",
-    "probe_file": "Fichier de sonde",
-    "probe_desc": "wrapper ffprobe — inspecte le codec, les flux, la profondeur de bits et la durée.",
-    "absolute_path": "Chemin absolu",
-    "probe": "Sonde",
-    "probe_placeholder": "/Utilisateurs/vous/Films/sample.mp4",
+    "probe_file": "Inspection des médias",
+    "probe_desc": "Vérifiez les codecs, la durée et les propriétés audio.",
+    "probe": "Inspecter",
     "probe_failed": "Échec de la sonde : {{message}}",
     "placeholder_direction": "p. ex. Chuchotez-le comme un secret, puis laissez monter l’excitation.",
-    "placeholder_rate_fit": "Collez la ligne traduite pour la comparer à sa durée."
+    "placeholder_rate_fit": "Collez la ligne traduite pour la comparer à sa durée.",
+    "changer": "Modificateur de voix",
+    "cleanup": "Nettoyage audio",
+    "cleanup_desc": "Réduisez le bruit et égalisez le volume de la voix.",
+    "converter": "Convertisseur audio",
+    "separate": "Séparation vocale",
+    "separate_desc": "Séparez voix et musique en deux fichiers WAV.",
+    "split": "Séparer",
+    "compare_desc": "Écoutez deux voix lire le même texte.",
+    "changer_desc": "Changez la voix d’un enregistrement.",
+    "effects_desc": "Créez des bruitages à partir de texte.",
+    "converter_desc": "Format d'exportation · WAV, MP3, FLAC",
+    "separate_setup": "Pour télécharger Demucs, lancez un doublage avec « {{option}} » activé.",
+    "codec": "Codec",
+    "sample_rate": "Fréquence d’échantillonnage"
   },
   "projects": {
     "title": "Projets",
@@ -1988,7 +2030,8 @@
     "clearRange": "Effacer l’entrée et la sortie (Alt+X)",
     "editKeys": "Touches d’édition : M marque la ligne pour relecture · Maj+↑/↓ marque précédente/suivante · I/O définissent l’entrée et la sortie (la lecture s’arrête à la sortie) · Alt+X les efface · Ctrl+B coupe la ligne au curseur ou à la tête de lecture · Ctrl+Z / Ctrl+Maj+Z annuler et rétablir",
     "previousLine": "Ligne précédente (↑)",
-    "nextLine": "Ligne suivante (↓)"
+    "nextLine": "Ligne suivante (↓)",
+    "autocastDone_many": "{{lines}} lignes distribuées entre {{count}} voix"
   },
   "audiobook": {
     "cast": "Distribution",
@@ -2124,7 +2167,10 @@
     "result_connection_unknown": "Connectez votre moteur local ou votre ordinateur distant pour afficher les audios enregistrés.",
     "result_legacy": "Cet ancien résultat enregistré ne contient aucune information de connexion. Recherchez son nom de fichier sur cette connexion ; il peut s’agir d’un autre fichier.",
     "result_check_audio": "Vérifier l’audio enregistré sur cette connexion",
-    "result_recovery_failed": "L’audio enregistré n’est pas disponible sur cette connexion. Revenez à sa connexion d’origine ou générez-le à nouveau."
+    "result_recovery_failed": "L’audio enregistré n’est pas disponible sur cette connexion. Revenez à sa connexion d’origine ou générez-le à nouveau.",
+    "outline_words_many": "{{count}} mots",
+    "stats_many": "{{count}} chapitres · {{words}} mots · {{runtime}} de durée est.",
+    "cast_note_many": "{{names}} n’ont pas encore de voix et seront lus avec la voix principale. Choisissez-en dans Distribution."
   },
   "credentials": {
     "microsoft_key": "Clé du traducteur Microsoft",
@@ -2164,7 +2210,8 @@
     "model_terms": "Conditions du modèle",
     "model_related_sources": "Sources associées :",
     "self_check_attention_one": "{{count}} vérification a échoué — voir les conseils ci-dessus.",
-    "self_check_attention_other": "{{count}} vérifications ont échoué — voir les conseils ci-dessus."
+    "self_check_attention_other": "{{count}} vérifications ont échoué — voir les conseils ci-dessus.",
+    "self_check_attention_many": "{{count}} vérifications ont échoué — voir les conseils ci-dessus."
   },
   "privacy": {
     "translator_online": "Le traducteur est en ligne : {{provider}}",
@@ -2261,7 +2308,8 @@
     "reco_low_disk": "Espace insuffisant pour le pack complet : il télécharge ~{{need}} Go et laisse ensuite {{headroom}} Go libres ({{total}} Go au total), mais seulement {{free}} Go sont libres. Installez uniquement les modèles requis ou libérez d'abord de l'espace.",
     "pack_low_disk": "Espace insuffisant pour ce pack : il télécharge ~{{need}} Go et laisse ensuite {{headroom}} Go libres ({{total}} Go au total), mais seulement {{free}} Go sont libres. Libérez de l'espace ou déplacez d'abord le dossier des modèles vers un disque plus grand.",
     "req_tag": "demande",
-    "reco_install_one": "Installer {{label}}"
+    "reco_install_one": "Installer {{label}}",
+    "started_downloading_many": "J'ai commencé à télécharger les modèles {{count}}"
   },
   "backend": {
     "setup_required": "Installer l’environnement local",
@@ -2381,6 +2429,9 @@
     "mode_sub": "Basculer : appuyez une fois pour démarrer, une nouvelle fois pour arrêter. Maintenir : dicter pendant que la touche est maintenue.",
     "mode_toggle": "Basculer",
     "mode_hold": "Appui prolongé",
+    "vocabulary_label": "Vocabulaire de reconnaissance vocale",
+    "vocabulary_sub": "Saisissez un terme par ligne, ou utilisez ancien -> nouveau pour corriger.",
+    "vocabulary_invalid": "Vérifiez la liste : 64 lignes au plus, de 160 caractères maximum (4096 au total), avec les corrections sous la forme ancien -> nouveau.",
     "prompt_label": "Mots et orthographes personnalisés",
     "prompt_sub": "Indiquez les noms, termes techniques ou orthographes que vous pensez prononcer. Faster Whisper, MLX Whisper et les moteurs compatibles OpenAI s'en servent ; un serveur compatible OpenAI reçoit ce texte en même temps que votre audio. Tous les autres moteurs le laissent de côté."
   },
@@ -2393,15 +2444,13 @@
     "fit_selection": "Ajuster la sélection (Fin)",
     "fit_sel_btn": "Ajuster à la sélection",
     "length_label": "Longueur",
-    "too_long": ">{{max}}s",
     "loop_preview": "Aperçu de la boucle",
-    "pause": "Pause",
-    "cancel": "Annuler",
     "use_trimmed": "Utiliser coupé",
     "audio_load_failed": "Échec du chargement audio",
     "unit_seconds": "s"
   },
   "voice_profile": {
+    "copy_id": "Copier l’identifiant de la voix",
     "persona_export": "Exporter le personnage",
     "persona_exporting": "Construire la personnalité…",
     "persona_exported": "Persona exporté",
@@ -2445,9 +2494,13 @@
     "attest_permission": "J’ai l’autorisation de la personne",
     "attested_own_voice": "Confirmé : c’est ma voix",
     "attested_permission": "Confirmé : j’ai l’autorisation de la personne",
-    "attest_clear": "Retirer la confirmation"
+    "attest_clear": "Retirer la confirmation",
+    "synth_clips_many": "{{count}} extraits de synthétiseur",
+    "projects_count_many": "{{count}} projets",
+    "dubbed_segments_many": "{{count}} segments doublés"
   },
   "nav": {
+    "music": "Musique",
     "api_activity": "Activité de l’API",
     "home": "Accueil",
     "voice": "Voix",
@@ -2471,7 +2524,7 @@
     "lock_failed": "Échec du verrouillage du profil"
   },
   "compare": {
-    "title": "Comparaison vocale A/B",
+    "title": "Comparer les voix",
     "test_phrase": "Phrase de test",
     "voice_a": "Voix A",
     "voice_b": "Voix B",
@@ -2655,6 +2708,7 @@
     "free_space": "{{free}} Gio libres sur ce disque ; au moins {{needed}} Gio nécessaires pour l’environnement d’exécution"
   },
   "asr_missing": {
+    "add_file": "Ajouter un fichier de modèle…",
     "message": "Aucun modèle de reconnaissance vocale n'est installé — cette fonction en a besoin pour transcrire l'audio.",
     "download": "Télécharger {{label}}",
     "install_failed": "Impossible de démarrer le téléchargement : {{message}}",
@@ -2694,7 +2748,8 @@
       "aria": "{{raised}} sur {{goal}} objectif mensuel",
       "met": "🎉 Objectif atteint — {{raised}} augmenté. Merci!",
       "social_proof_one": "Rejoignez {{count}} soutien de l'IA locale",
-      "social_proof_other": "Rejoignez {{count}} soutiens de l'IA locale"
+      "social_proof_other": "Rejoignez {{count}} soutiens de l'IA locale",
+      "social_proof_many": "Rejoignez {{count}} soutiens de l'IA locale"
     }
   },
   "support": {
@@ -2894,13 +2949,15 @@
     "add_term": "Ajouter un terme",
     "hint": "Un glossaire est injecté dans chaque invite de traduction cinématographique. Les saisies manuelles sont prioritaires.",
     "auto_badge": "automobile",
-    "close": "Réduire le glossaire"
+    "close": "Réduire le glossaire",
+    "auto_added_many": "Ajout des termes automatiques {{count}}. Révisez et modifiez avant de traduire.",
+    "count_many": "{{count}} termes"
   },
   "segment": {
     "time": "Temps",
-    "spkr": "Spkr",
+    "spkr": "Locuteur",
     "text": "Texte",
-    "lang": "Lang",
+    "lang": "Langue",
     "voice": "Voix",
     "vol": "Vol",
     "vol_title": "Volume (0 à 200 %)",
@@ -2972,7 +3029,8 @@
     "plan_impossible_title": "Parole estimée ≈{{est}}s pour {{avail}}s disponibles. Environ {{seconds}}s dépassent les possibilités d’ajustement ; l’audio serait coupé. Raccourcissez le texte avant la génération.",
     "plan_tight": "Ajustement serré",
     "plan_tight_title": "Parole estimée ≈{{est}}s pour {{avail}}s disponibles. L’ajustement intelligent peut compenser avec une accélération audible ou un ralentissement vidéo. Raccourcissez le texte pour un meilleur résultat.",
-    "replace_toggle": "Rechercher et remplacer"
+    "replace_toggle": "Rechercher et remplacer",
+    "replace_done_many": "{{count}} occurrences remplacées"
   },
   "update": {
     "checking": "Recherche de mises à jour…",
@@ -3016,7 +3074,8 @@
     "restart_confirm_one": "Redémarrer arrêtera les tâches en cours ({{count}}).",
     "restart_confirm_other": "Redémarrer arrêtera les tâches en cours ({{count}}).",
     "restart_confirm_unknown": "Redémarrer peut arrêter un travail encore en cours.",
-    "restart_anyway": "Redémarrer quand même"
+    "restart_anyway": "Redémarrer quand même",
+    "restart_confirm_many": "Redémarrer arrêtera les tâches en cours ({{count}})."
   },
   "openapi": {
     "title": "API VoiceStudio",
@@ -4256,7 +4315,8 @@
       "get": "Obtenir",
       "downloads_one": "{{feature}} nécessite {{count}} téléchargement · {{size}}",
       "downloads_other": "{{feature}} nécessite {{count}} téléchargements · {{size}}",
-      "download_one": "{{name}} · {{size}} à télécharger"
+      "download_one": "{{name}} · {{size}} à télécharger",
+      "downloads_many": "{{feature}} nécessite {{count}} téléchargements · {{size}}"
     },
     "consent": {
       "phone_note": "Votre choix concernant les statistiques est enregistré sur ce téléphone. Les rapports de diagnostic automatique nécessitent un consentement distinct."
@@ -4628,7 +4688,6 @@
     "recovery_pending": "Reprenez ou annulez d’abord l’étape interrompue.",
     "segments_required": "Transcrivez d’abord la vidéo.",
     "text_required": "Saisissez d’abord du texte.",
-    "path_required": "Saisissez d’abord le chemin complet d’un fichier.",
     "slot_required": "Saisissez une durée supérieure à 0 seconde.",
     "voices_required": "Choisissez d’abord les deux voix.",
     "generating": "Attendez la fin de la prise en cours.",
@@ -4702,6 +4761,12 @@
     "max_resolution_note": "Les vidéos plus grandes sont réduites à l'export. Les plus petites ne sont jamais agrandies.",
     "res_original": "Originale"
   },
+  "music": {
+    "make": "Créer de la musique",
+    "prompt": "Décrivez la musique",
+    "lyrics": "Paroles (facultatif)",
+    "score": "Planifier la musique avec une partition"
+  },
   "sfx": {
     "title": "Effets sonores",
     "prompt_label": "Décrivez le son",
@@ -4746,7 +4811,9 @@
       "done": "Terminé",
       "failed": "Échec",
       "cancelled": "Annulé"
-    }
+    },
+    "waiting_many": "En attente : {{count}}",
+    "added_many": "Ajouté à la file. En attente : {{count}}"
   },
   "diagnostics": {
     "title": "Rapports d’erreurs automatiques",

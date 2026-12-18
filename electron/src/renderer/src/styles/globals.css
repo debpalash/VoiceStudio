@@ -237,6 +237,10 @@
   background: transparent;
   color: var(--toolbar-foreground);
 }
+/* A pane named in the title bar only needs space for its collapse button. */
+[data-slot='secondary-sidebar-header'][data-compact] {
+  height: 2.125rem;
+}
 .setup-window-header {
   height: auto;
 }
@@ -281,8 +285,8 @@ body:has(.setup-community-footer) {
   opacity: 0.8;
 }
 .native-controls-right {
-  /* + the top-right corner (account and notifications, account-corner.tsx). */
-  padding-right: calc(148px + var(--corner-space, 0px));
+  /* Web deployments have no native window buttons. All hosts reserve the measured corner. */
+  padding-right: calc(var(--native-controls-width, 148px) + var(--corner-space, 0px));
 }
 /* A side pane's header is on the left, never under the account corner. */
 .macos-notification-safe-area main .workspace-titlebar:not([data-slot='secondary-sidebar-header']),
@@ -616,16 +620,9 @@ body:has(.setup-community-footer) {
 .brand-sidebar .text-muted-foreground {
   color: var(--sidebar-muted-foreground);
 }
-.brand-sidebar:not([data-slot='compact-main-sidebar']):has(
-    #sidebar-engine-details:not([data-detail-level='simple'])
-  )
-  [data-slot='workspace-navigation'] {
-  max-height: 32vh;
-}
-@media (max-height: 680px) {
-  .brand-sidebar:not([data-slot='compact-main-sidebar']) [data-slot='workspace-navigation'] {
-    max-height: 32vh;
-  }
+[data-slot='workspace-navigation']:hover,
+[data-slot='workspace-navigation']:focus-within {
+  scrollbar-color: color-mix(in srgb, var(--sidebar-muted-foreground) 42%, transparent) transparent;
 }
 
 .performance-tier-button {

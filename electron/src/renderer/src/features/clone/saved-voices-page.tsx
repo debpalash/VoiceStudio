@@ -21,29 +21,35 @@ export function SavedVoicesPage() {
     <div className="flex h-full min-h-0 flex-col">
       <WorkspaceHeader>
         <h1 className="text-sm font-medium">{t('clone.saved_profiles')}</h1>
-        <div className="flex items-center gap-1">
-          <Button
-            size="sm"
-            variant="ghost"
-            title={t('clone.title')}
-            onClick={() => runRendererTask('Open voice cloning', () => navigate({ to: '/clone' }))}
-          >
-            <FingerprintIcon />
-            <span className="sr-only @3xl:not-sr-only">{t('clone.title')}</span>
-          </Button>
-          <Button
-            size="sm"
-            variant="ghost"
-            title={t('designWorkspace.title')}
-            onClick={() => runRendererTask('Open voice design', () => navigate({ to: '/design' }))}
-          >
-            <WandSparklesIcon />
-            <span className="sr-only @3xl:not-sr-only">{t('designWorkspace.title')}</span>
-          </Button>
-        </div>
+        {!!profiles.data?.length && (
+          <div className="flex items-center gap-1">
+            <Button
+              size="sm"
+              variant="ghost"
+              title={t('clone.title')}
+              onClick={() =>
+                runRendererTask('Open voice cloning', () => navigate({ to: '/clone' }))
+              }
+            >
+              <FingerprintIcon />
+              <span className="sr-only @3xl:not-sr-only">{t('clone.title')}</span>
+            </Button>
+            <Button
+              size="sm"
+              variant="ghost"
+              title={t('designWorkspace.title')}
+              onClick={() =>
+                runRendererTask('Open voice design', () => navigate({ to: '/design' }))
+              }
+            >
+              <WandSparklesIcon />
+              <span className="sr-only @3xl:not-sr-only">{t('designWorkspace.title')}</span>
+            </Button>
+          </div>
+        )}
       </WorkspaceHeader>
       <div className="flex min-h-0 flex-1">
-        <div className="@container/library min-h-0 min-w-0 flex-1 overflow-y-auto p-4">
+        <div className="@container/library studio-scrollbar mx-auto min-h-0 min-w-0 max-w-6xl flex-1 overflow-y-auto px-2 pb-4 @lg:px-5">
           <SavedVoices library onSelected={closeEditor} />
         </div>
         {editing && (

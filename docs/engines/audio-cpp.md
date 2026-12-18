@@ -73,6 +73,13 @@ system the install stops at its self-check and names the missing version. Use
 pyannote for diarisation there, or point `OMNIVOICE_AUDIOCPP_BIN` at a runtime
 built on that system.
 
+**Docker.** The Linux prebuilt crashes at startup, even on CPU, when the system
+has no Vulkan driver (ICD) at all. The Docker image therefore ships Mesa's
+Vulkan drivers (lavapipe runs on the CPU) and asks the NVIDIA Container Toolkit
+for the `graphics` capability, which mounts the host driver's Vulkan ICD so
+audio.cpp can use an NVIDIA GPU. If you override `NVIDIA_DRIVER_CAPABILITIES`,
+keep `graphics` in it for GPU use; without it audio.cpp runs on the CPU.
+
 **Updating from an earlier pin.** VoiceStudio now pins audio.cpp v0.9.7. An
 app-managed v0.9.4 or v0.7.4 runtime keeps working until you click **Install**
 again; installed models are reused as they are, with no re-download. Drama 3

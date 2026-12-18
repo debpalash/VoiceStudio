@@ -1082,9 +1082,11 @@ class SubprocessBackend(TTSBackend):
                         continue
                     break
             if reply.get("op") == "error":
-                stage = str(reply.get("stage") or "unknown")
-                message = str(reply.get("message") or "unknown sidecar error")
-                traceback_text = str(reply.get("traceback") or "").strip()
+                from core.scrub import scrub_text
+
+                stage = scrub_text(str(reply.get("stage") or "unknown"))
+                message = scrub_text(str(reply.get("message") or "unknown sidecar error"))
+                traceback_text = scrub_text(str(reply.get("traceback") or "")).strip()
                 logger.error(
                     "[%s] sidecar %s error: %s%s",
                     self.id,

@@ -38,4 +38,5 @@ it('refreshes the initial fallback after the saved language bundle loads', async
     await loaded;
   });
   expect(screen.getByText('Lokale Engine bereit')).toBeInTheDocument();
+  expect(i18n.resolvedLanguage).toBe('de');
 });

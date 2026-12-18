@@ -9,15 +9,7 @@ try {
       ...Object.fromEntries(
         Object.entries(DEFAULT_FIXTURES).map(([path, value]) => ['/api' + path, value]),
       ),
-      '/api/profiles': [
-        {
-          id: 'preset-fixture',
-          name: 'Preset fixture',
-          kind: 'clone',
-          ref_audio_path: 'fixture.wav',
-          created_at: 0,
-        },
-      ],
+      '/api/profiles': [],
       '/api/engines': {
         tts: {
           active: 'fixture',
@@ -26,6 +18,7 @@ try {
               id: 'fixture',
               display_name: 'Preset fixture',
               available: true,
+              supports_cloning: false,
               preset_voices: ['M1', 'F3'],
               default_voice: 'F3',
             },
@@ -37,7 +30,7 @@ try {
     },
   });
   await page.goto((process.env.VOICESTUDIO_UI_URL || 'http://localhost:3912') + '/#/clone');
-  await page.getByRole('button', { name: 'Use voice: Preset fixture', exact: true }).click();
+  await page.locator('[data-clone-script]').waitFor({ timeout: 6000 });
   const trigger = page.getByRole('button', { name: 'Preset voice', exact: true });
   await trigger.click();
   const list = page.getByRole('listbox');

@@ -13,7 +13,10 @@ import threading
 from datetime import datetime, timezone
 from typing import Literal, Optional
 from fastapi import APIRouter, Depends, File, Form, Request, UploadFile, HTTPException
-from api.dependencies import consumer_generation, require_consumer_reads_admin_writes, require_admin_media_action
+from api.dependencies import (
+    consumer_generation, has_direct_desktop_authority, require_admin_media_action,
+    require_consumer_reads_admin_writes,
+)
 from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 
@@ -72,7 +75,23 @@ def _reference_transcribe_timeout() -> float:
     return value if value > 0 and value != float("inf") else _REFERENCE_TRANSCRIBE_TIMEOUT_S
 
 
-async def _auto_transcribe_reference(audio_path: str) -> str:
+async def _desktop_vocabulary(request):
+    """The saved vocabulary for a direct desktop caller, else None (#4751)."""
+    if request is None or not has_direct_desktop_authority(request):
+        return None
+    from services.asr_backend import saved_vocabulary
+
+    return await asyncio.to_thread(saved_vocabulary)
+
+
+async def _transcribe_for_caller(audio_path: str, request) -> str:
+    vocabulary = await _desktop_vocabulary(request)
+    if vocabulary is None:
+        return await _auto_transcribe_reference(audio_path)
+    return await _auto_transcribe_reference(audio_path, vocabulary)
+
+
+async def _auto_transcribe_reference(audio_path: str, vocabulary=None) -> str:
     """Best-effort local transcript for a new reference clip, or "".
 
     A matching transcript defines the boundary between the reference and the
@@ -105,13 +124,22 @@ async def _auto_transcribe_reference(audio_path: str) -> str:
                 )
                 return ""
             try:
+                if vocabulary is not None:
+                    return transcribe_reference(
+                        audio_path, vocabulary=vocabulary, use_active_asr=True,
+                    )
                 return transcribe_reference(audio_path, use_active_asr=True)
             finally:
                 restore_tts_after_asr()
 
-        return (await asyncio.wait_for(
+        text = (await asyncio.wait_for(
             asyncio.to_thread(_offload_transcribe_restore), timeout,
         ) or "").strip()
+        # The saved transcript is shown and edited on the profile, so it gets
+        # the user's word replacements (#4751), like the Transcribe page.
+        from services.word_replacements import apply_saved
+
+        return apply_saved(text)
     except asyncio.TimeoutError:
         logger.warning(
             "reference transcription during profile save exceeded %.0fs; "
@@ -134,12 +162,19 @@ def _clean_instruct(value: str) -> str:
     return cleaned.strip()[:_MAX_INSTRUCT_CHARS]
 
 
+def _clean_description(value: str) -> str:
+    """A user's note about a saved voice (#4701), cleaned by the same rule as
+    Style. Empty clears it. Unlike Style it is never sent to an engine."""
+    return _clean_instruct(value)
+
+
 class ProfileUpdate(BaseModel):
     name: Optional[str] = None
     ref_text: Optional[str] = None
     instruct: Optional[str] = None
     language: Optional[str] = None
     personality: Optional[str] = None
+    description: Optional[str] = None
 
 
 @router.get("/personalities")
@@ -171,6 +206,8 @@ async def create_profile(
     design_recipe: Optional[str] = Form(None),
     engine: Optional[str] = Form(None),
     image: Optional[UploadFile] = File(None),
+    description: str = Form(""),
+    request: Request = None,
 ):
     """Create a voice profile (spec: docs/specs/voice-studio-unification.md §5).
 
@@ -286,7 +323,7 @@ async def create_profile(
             raise
         # Resolve the transcript at save time (see _auto_transcribe_reference).
         if not ref_text.strip():
-            ref_text = await _auto_transcribe_reference(audio_path)
+            ref_text = await _transcribe_for_caller(audio_path, request)
         used_seed = seed
     else:
         # Saving must not start a cold model load or download (#2583).
@@ -334,10 +371,13 @@ async def create_profile(
         with db_conn() as conn:
             conn.execute(
                 "INSERT INTO voice_profiles (id, name, ref_audio_path, ref_text, instruct, "
-                "language, seed, personality, kind, vd_states, design_recipe, created_at) "
-                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "language, seed, personality, kind, vd_states, design_recipe, description, "
+                "created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (profile_id, name, audio_filename, ref_text, instruct, language,
-                 used_seed, personality, kind, vd_states, stored_recipe, time.time())
+                 used_seed, personality, kind, vd_states, stored_recipe,
+                 # Direct (non-HTTP) callers leave the Form default in place.
+                 _clean_description(description if isinstance(description, str) else ""),
+                 time.time())
             )
     except Exception:
         if os.path.exists(portrait_path):
@@ -407,7 +447,7 @@ def update_profile(profile_id: str, patch: ProfileUpdate):
         fields = []
         params = []
         edited_instruct = None
-        for col in ("name", "ref_text", "instruct", "language", "personality"):
+        for col in ("name", "ref_text", "instruct", "language", "personality", "description"):
             val = getattr(patch, col)
             if val is None:
                 continue
@@ -419,6 +459,8 @@ def update_profile(profile_id: str, patch: ProfileUpdate):
                 # An unchanged Style must not reset traits/recipe/sample.
                 if val != _clean_instruct(existing["instruct"] or ""):
                     edited_instruct = val
+            if col == "description":
+                val = _clean_description(val)
             fields.append(f"{col} = ?")
             params.append(val.strip() if col in ("name", "language") else val)
         if edited_instruct is not None and existing["kind"] == "design":
@@ -449,7 +491,7 @@ def update_profile(profile_id: str, patch: ProfileUpdate):
         if not fields:
             raise HTTPException(
                 status_code=400,
-                detail="PUT /profiles/{id} body contained no editable fields. Include at least one of: name, language, ref_text, instruct, personality.",
+                detail="PUT /profiles/{id} body contained no editable fields. Include at least one of: name, language, ref_text, instruct, personality, description.",
             )
         params.append(profile_id)
         conn.execute(
@@ -676,8 +718,8 @@ def _remove_voice_file(filename: Optional[str], *, keep: str) -> None:
 
 def _replacement_fields(
     name: Optional[str], instruct: Optional[str], language: Optional[str],
-    personality: Optional[str],
-) -> "tuple[Optional[str], Optional[str], Optional[str], Optional[str]]":
+    personality: Optional[str], description: Optional[str] = None,
+) -> "tuple[Optional[str], Optional[str], Optional[str], Optional[str], Optional[str]]":
     """Normalized profile edits saved with the new clip; None keeps a column."""
     if name is not None and not name.strip():
         raise HTTPException(status_code=400, detail="A voice profile needs a name.")
@@ -686,6 +728,7 @@ def _replacement_fields(
         _clean_instruct(instruct) if instruct is not None else None,
         language.strip() if language is not None else None,
         personality,
+        _clean_description(description) if description is not None else None,
     )
 
 
@@ -695,6 +738,7 @@ _REPLACE_AUDIO_SQL = (
     "UPDATE voice_profiles SET ref_audio_path=?, ref_text=?, "
     "name=COALESCE(?, name), instruct=COALESCE(?, instruct), "
     "language=COALESCE(?, language), personality=COALESCE(?, personality), "
+    "description=COALESCE(?, description), "
     "locked_audio_path='', is_locked=0, seed=NULL, "
     "verified_own_voice=0, consent_text='', consent_audio_path='', "
     "consent_recorded_at=NULL, consent_basis='', consent_attested_at=NULL "
@@ -727,11 +771,13 @@ async def replace_profile_audio(
     instruct: Optional[str] = Form(None),
     language: Optional[str] = Form(None),
     personality: Optional[str] = Form(None),
+    description: Optional[str] = Form(None),
+    request: Request = None,
 ):
     """Replace a saved clone's reference clip in place (#2282).
 
     The profile keeps its id, portrait and history. Optional ``name``,
-    ``instruct``, ``language`` and ``personality`` are saved in the same
+    ``instruct``, ``language``, ``personality`` and ``description`` are saved in the same
     UPDATE, so an editor save commits every change or none. The clip is
     written under a NEW versioned filename (``{id}-{token}{ext}``) rather
     than overwritten: engine prompt caches, prepared-reference caches and
@@ -753,7 +799,17 @@ async def replace_profile_audio(
             status_code=415,
             detail="Choose a supported audio file: WAV, MP3, M4A, FLAC, OGG, Opus, AAC, or WebM.",
         )
-    edits = _replacement_fields(name, instruct, language, personality)
+    # FastAPI turns an empty multipart value into the Form(None) default, which
+    # COALESCE would read as "keep". A field the client sent empty is a clear.
+    sent = (await request.form()) if request is not None else {}
+
+    def _sent_empty(field: str, value: Optional[str]) -> Optional[str]:
+        return "" if value is None and field in sent else value
+
+    instruct = _sent_empty("instruct", instruct)
+    personality = _sent_empty("personality", personality)
+    description = _sent_empty("description", description)
+    edits = _replacement_fields(name, instruct, language, personality, description)
     lock = _replace_locks.get(profile_id)
     if lock is None:
         lock = _replace_locks[profile_id] = asyncio.Lock()
@@ -793,7 +849,7 @@ async def replace_profile_audio(
                     status_code=422,
                     detail="That file could not be read as audio. Choose another recording.",
                 )
-            text = (ref_text or "").strip() or await _auto_transcribe_reference(new_path)
+            text = (ref_text or "").strip() or await _transcribe_for_caller(new_path, request)
             with db_conn() as conn:
                 # Compare-and-swap on the clip read above, so a writer outside
                 # this process can never be overwritten with its file orphaned.

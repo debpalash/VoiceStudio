@@ -37,10 +37,10 @@ export function TranscriptionFailure({
 }) {
   const { t } = useTranslation();
   return (
-    <div className="mx-6 mt-4 studio-panel px-4 py-3 text-sm">
-      <div className="flex items-center gap-3">
+    <div className="mx-5 mt-4 max-h-[45vh] overflow-y-auto rounded-xl border border-destructive/20 bg-destructive/5 px-4 py-3 text-sm">
+      <div className="flex flex-wrap items-center gap-3">
         <AlertCircleIcon className="size-4 shrink-0 text-destructive" />
-        <span role="alert" className="min-w-0 flex-1 font-medium">
+        <span role="alert" className="min-w-32 flex-1 font-medium">
           {t('transcriptions.failed')}
         </span>
         <FailureAction topic={failure.topic} />

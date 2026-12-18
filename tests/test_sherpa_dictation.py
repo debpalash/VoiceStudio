@@ -140,8 +140,8 @@ def test_seven_models_registered():
     }
     # Exactly one recommended default.
     rec = [s for s in specs if s.recommended]
-    assert [s.id for s in rec] == ["sherpa-whisper-tiny"]
-    assert sd.DEFAULT_MODEL_ID == "sherpa-whisper-tiny"
+    assert [s.id for s in rec] == ["sherpa-parakeet-tdt-v3"]
+    assert sd.DEFAULT_MODEL_ID == "sherpa-parakeet-tdt-v3"
 
 
 def test_verified_filenames_pinned():
@@ -399,14 +399,14 @@ def test_capture_backend_honors_dictation_model_id(fake_sherpa, no_download, mon
     monkeypatch.setattr(ab.SherpaDictationBackend, "is_available",
                         classmethod(lambda cls: (True, "ready")))
 
-    prefs_store = {"dictation.enabled": True, "dictation.model_id": "sherpa-whisper-tiny"}
+    prefs_store = {"dictation.enabled": True, "dictation.model_id": "sherpa-parakeet-tdt-v3"}
     from core import prefs as _prefs
     monkeypatch.setattr(_prefs, "get", lambda k, d=None: prefs_store.get(k, d))
     monkeypatch.delenv("OMNIVOICE_SHERPA_ASR_MODEL", raising=False)
 
     b = ab.get_capture_asr_backend()
     assert isinstance(b, ab.SherpaDictationBackend)
-    assert b.spec.id == "sherpa-whisper-tiny"
+    assert b.spec.id == "sherpa-parakeet-tdt-v3"
 
     # Switching the pref rebuilds the singleton for the new model.
     prefs_store["dictation.model_id"] = "sherpa-parakeet-tdt-v3"
@@ -539,3 +539,12 @@ def test_sherpa_engine_defaults_to_dictation_model_pref(fake_sherpa, no_download
     prefs_store["dictation.model_id"] = "sherpa-parakeet-tdt-v3"
     monkeypatch.setenv("OMNIVOICE_SHERPA_ASR_MODEL", "sherpa-zipformer-en-20m")
     assert ab.SherpaDictationBackend().spec.id == "sherpa-zipformer-en-20m"
+
+
+def test_picker_skips_demoted_preferred_model(monkeypatch, tmp_path):
+    from services import sherpa_dictation as sd, speech_gguf
+
+    monkeypatch.setattr(speech_gguf, "executable", lambda: tmp_path / "missing")
+    monkeypatch.setattr(sd, "is_installed", lambda spec: True)
+    monkeypatch.setattr(sd, "is_demoted", lambda mid: mid == sd.DEFAULT_MODEL_ID)
+    assert sd.picker_default() == "sherpa-whisper-tiny"

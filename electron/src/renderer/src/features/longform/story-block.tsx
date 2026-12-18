@@ -313,7 +313,7 @@ export function StoryBlock({
         'group/block relative rounded-lg border border-transparent transition-colors [contain-intrinsic-size:auto_2.5rem] [content-visibility:auto] focus-within:border-border/60 focus-within:bg-muted/15 hover:border-border/60 hover:bg-muted/15',
         heading
           ? 'ps-3 pe-9 py-1.5'
-          : 'grid grid-cols-1 gap-x-3 ps-1 pe-9 py-1 sm:grid-cols-[10rem_minmax(0,1fr)]',
+          : 'grid grid-cols-1 gap-x-3 ps-1 pe-9 py-1 @min-[25rem]/script:grid-cols-[10rem_minmax(0,1fr)]',
         heading && index > 0 && 'mt-4',
         !heading && showSpeaker && index > 0 && 'mt-1.5',
         active && 'border-primary/40 bg-primary/8',

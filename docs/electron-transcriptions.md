@@ -26,6 +26,17 @@ copy or export text, delete an entry, and send text to the cloning script.
 The secondary pane is labeled **History** so its saved-result list stays distinct
 from the Transcribe workspace and its recording actions.
 
+Search looks through the original, cleaned and edited versions. Each matching
+row highlights the matching passage. Escape clears the search. Hover over a row
+or tab to its Copy button to copy the current version without changing selection.
+
+Choose **Edit** to correct a transcript. **Compare** shows the original alongside
+the draft. **Replace all** matches literal, case-sensitive text. **Copy** puts
+the draft on the clipboard without saving it. **Reset** returns to the automatic
+cleanup result, or the original if no cleanup ran. Choose **Save** or press
+Cmd/Ctrl+Enter to keep changes locally for Projects, text exports and voice
+cloning. **Cancel** leaves the stored version untouched.
+
 For a selected result, **Save plain text** saves the full displayed transcript
 without dates, language headers or timestamps. **Save SRT** saves UTF-8 SubRip
 captions from the original recognition segments, preserving their real timings.
@@ -85,7 +96,7 @@ follows Electron's loopback capture:
   example in PulseAudio Volume Control or your desktop's sound settings), then
   record with the Microphone source and **System default** input.
 
-Dictation model settings now expose optional LLM cleanup, filler removal, self-corrections and technical-term preservation. Without any LLM, every dictated result is cleaned locally and deterministically before it is typed: hesitations ("uh", "umm", and in English "um"/"er") and English stutters on short words ("the the") are removed, all-caps output from the streaming models is sentence-cased, English "i" becomes "I", stray spaces before punctuation are dropped (French keeps its space before ? ! ; :), and pieces of Chinese or Japanese dictation join without spaces. **Text cleanup → Spoken punctuation** (off by default, English) turns "comma", "period", "full stop", "question mark", "exclamation mark", "colon", "semicolon", "new line" and "new paragraph" into the symbols; with a streaming model a command spoken on its own after a pause is dropped rather than typed. File transcription, MCP/CLI calls and voice-clone reference transcripts keep the words as spoken; only hotkey dictation is cleaned. Upload/record transcription reads the saved master setting; if settings are unavailable, it safely keeps raw transcription. Raw text remains in history, with any refined text stored separately and available in an expandable section with Copy. Reference-audio ASR continues to use raw transcription. Cleanup failure notes reuse the shared Tauri status mapping.
+Dictation model settings now expose optional LLM cleanup, filler removal, self-corrections and technical-term preservation. Without any LLM, every dictated result is cleaned locally and deterministically before it is typed: hesitations ("uh", "umm", and in English "um"/"er") and English stutters on short words ("the the") are removed, all-caps output from the streaming models is sentence-cased, English "i" becomes "I", stray spaces before punctuation are dropped (French keeps its space before ? ! ; :), and pieces of Chinese or Japanese dictation join without spaces. **Text cleanup → Spoken punctuation** (off by default, English) turns "comma", "period", "full stop", "question mark", "exclamation mark", "colon", "semicolon", "new line" and "new paragraph" into the symbols; with a streaming model a command spoken on its own after a pause is dropped rather than typed. File transcription, MCP/CLI calls and voice-clone reference transcripts keep the words as spoken; only hotkey dictation is cleaned. The user's **Word replacements** list (see `docs/features/dictation.md`) is the exception: it applies to dictation, file transcription and saved reference transcripts alike. Upload/record transcription reads the saved master setting; if settings are unavailable, it safely keeps raw transcription. Raw text remains in history, with any refined text stored separately and available in an expandable section with Copy. Reference-audio ASR continues to use raw transcription. Cleanup failure notes reuse the shared Tauri status mapping.
 
 Transcriptions now exposes microphone and mono/stereo selection using the exact
 same RecordingInputs component as reference recording. Controls are disabled

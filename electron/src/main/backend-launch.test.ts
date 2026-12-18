@@ -76,6 +76,7 @@ import {
   managedBackendSpawnOptions,
   setBackendOnlyEnv,
   smartAppControlFromRegistry,
+  runtimeFailureMessage,
   spawnFailureMessage,
   startupTimeoutMessage,
 } from './backend';
@@ -440,6 +441,19 @@ it('keeps a plain spawn failure message free of install advice', () => {
   expect(spawnFailureMessage('uv', new Error('Runtime setup exited with code 1'))).toBe(
     'Could not start uv: Runtime setup exited with code 1',
   );
+});
+
+it('names the program of any raw spawn error, not a bare spawn UNKNOWN (#4596)', () => {
+  const python = 'C:\\VoiceStudio\\project\\.venv\\Scripts\\python.exe';
+  const raw = Object.assign(new Error('spawn UNKNOWN'), {
+    code: 'UNKNOWN',
+    errno: -4094,
+    syscall: 'spawn',
+    path: python,
+  });
+  const message = runtimeFailureMessage(raw);
+  expect(message).toContain(`Could not start ${python}: spawn UNKNOWN`);
+  expect(runtimeFailureMessage(new Error('Backend exited'))).toBe('Backend exited');
 });
 
 it('says what the launch did in a startup-budget failure', () => {

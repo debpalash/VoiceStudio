@@ -29,13 +29,30 @@ OMNIVOICE_INLINE_TAGS: tuple[str, ...] = (
 
 #: CosyVoice's inline paralinguistic tags (its frontend's special tokens).
 COSYVOICE_INLINE_TAGS: tuple[str, ...] = ("[breath]", "[laughter]")
+COSYVOICE_LANGUAGE_CODES = ("zh", "en", "ja", "ko", "yue", "de", "es", "fr", "it", "ru")
 
-EmotionControl = Literal["graded", "direction", "none"]
+def native_reaction_tags_by_engine() -> dict[str, list[str]]:
+    """Declared native reaction tags without loading adapters or probing a host.
+
+    A missing engine has no declared reactions. These are dialects, not an
+    installation or availability check.
+    """
+    return {
+        "omnivoice": list(OMNIVOICE_INLINE_TAGS),
+        "omnivoice-subprocess": list(OMNIVOICE_INLINE_TAGS),
+        "omnivoice-gguf": list(OMNIVOICE_INLINE_TAGS),
+        "cosyvoice": list(COSYVOICE_INLINE_TAGS),
+    }
+
+
+EmotionControl = Literal["graded", "direction", "preset", "none"]
 
 
 def emotion_control(cls) -> EmotionControl:
     """How an engine takes emotion: IndexTTS2's graded controls, a written
     delivery direction through ``instruct``, or not at all."""
+    if getattr(cls, "emotion_presets", ()):
+        return "preset"
     if getattr(cls, "supports_emotion", False):
         return "graded"
     if getattr(cls, "instruct_directs_delivery", False):
@@ -48,6 +65,7 @@ def expression_caps(cls) -> dict:
     tags = getattr(cls, "inline_tags", ())
     return {
         "emotion": emotion_control(cls),
+        **({"presets": list(cls.emotion_presets)} if getattr(cls, "emotion_presets", ()) else {}),
         "tags": [tag for tag in tags if isinstance(tag, str)] if isinstance(tags, tuple) else [],
     }
 
@@ -71,7 +89,10 @@ def apply_span_emotion(cls, call_extra: dict, instruct, emotion, emo_alpha=None)
     if not emotion:
         return instruct
     control = emotion_control(cls)
-    if control == "graded":
+    if control == "preset":
+        if emotion.strip().lower() in cls.emotion_presets:
+            call_extra["tone"] = emotion.strip().lower()
+    elif control == "graded":
         for key in ("emo_vector", "emo_audio"):
             call_extra.pop(key, None)
         call_extra["emo_text"] = emotion

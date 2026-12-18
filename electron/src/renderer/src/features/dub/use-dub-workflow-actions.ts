@@ -1,3 +1,4 @@
+import { argosInstall } from '@/lib/install-activity';
 import type { Dispatch, SetStateAction, RefObject } from 'react';
 import type { TFunction } from 'i18next';
 import type { QueryClient } from '@tanstack/react-query';
@@ -35,8 +36,6 @@ export interface DubWorkflowActionsInput {
   translationReady: boolean;
   llmAgentReady: boolean;
   missingArgosPacks: { source_lang: string; target_lang: string; installed: boolean }[];
-  installingArgosPacks: boolean;
-  setInstallingArgosPacks: Dispatch<SetStateAction<boolean>>;
   argosPackRequest: ArgosPackRequest;
   queryClient: QueryClient;
   ttsBlocker: 'engine' | 'loading' | null;
@@ -86,8 +85,6 @@ export function useDubWorkflowActions({
   translationReady,
   llmAgentReady,
   missingArgosPacks,
-  installingArgosPacks,
-  setInstallingArgosPacks,
   argosPackRequest,
   queryClient,
   ttsBlocker,
@@ -138,8 +135,10 @@ export function useDubWorkflowActions({
     if (skipped.length) toast.error(t('dub.multi_lang_skipped', { langs: skipped.join(', ') }));
   };
   const installArgosLanguagePacks = async () => {
-    if (!missingArgosPacks.length || installingArgosPacks) return;
-    setInstallingArgosPacks(true);
+    if (!missingArgosPacks.length || argosInstall.state) return;
+    argosInstall.setState(() =>
+      missingArgosPacks.map((pair) => pair.source_lang + ' → ' + pair.target_lang).join(', '),
+    );
     try {
       await argosPackInstall(argosPackRequest);
       await queryClient.invalidateQueries({ queryKey: ['argos-language-packs'] });
@@ -147,7 +146,7 @@ export function useDubWorkflowActions({
       console.warn('Could not install Argos language packs:', error);
       toast.error(t('dub.argos_install_failed'));
     } finally {
-      setInstallingArgosPacks(false);
+      argosInstall.setState(() => '');
     }
   };
   const executeGeneration = async (regenOnly?: string[]) => {

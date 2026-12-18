@@ -7,6 +7,8 @@ Electron release retries replace same-named assets with `gh release upload
 --clobber`. The workflow checks the resulting draft with
 `scripts/check_electron_release_assets.py --foreign-feeds` to reject stale feeds;
 keep the retired Tauri cleanup path removed.
+For clients installed from the previous release repository, see the
+[one-time desktop feed migration runbook](electron-feed-migration.md).
 
 Shared store inputs and platform handoffs are defined in
 [`STORE-PUBLISHING.md`](STORE-PUBLISHING.md). Microsoft Store, Snap Store and
@@ -47,8 +49,11 @@ tag (owner decisions 2026-12-11):
 - **Stable** (`vX.Y.Z`): the Mac and iPhone builds go to TestFlight, then each
   workflow's `submit-for-review` job waits for Apple's processing (up to five
   hours), reuses the editable App Store version or creates `X.Y.Z`, writes What's
-  New from this version's `CHANGELOG.md` Highlights, attaches the build and
-  submits it for App Store review (`scripts/app_store_submit.py`). Apple releases
+  New from this version's `CHANGELOG.md` Highlights, sets the app name and
+  subtitle from `store/metadata.json`, attaches the build and
+  submits it for App Store review (`scripts/app_store_submit.py`). If App Review
+  rejected the previous submission, the job resubmits that submission with the
+  new build, because Apple keeps the version in it. Apple releases
   it automatically once approved. Android uploads to the Play **production** track,
   which Google reviews before it goes live.
 - **Snap Store**: a Stable release builds the Snap from its tag and releases it
@@ -366,7 +371,18 @@ has no soak period, no side branch and no cherry-picks.
 | Update feed | `electron-stable-<os>-<arch>` | `electron-beta-<os>-<arch>` |
 | Docker | `:X.Y.Z`, `:X.Y`, `:stable` (and `-rocm`, `-cuda-arm64`) | `:beta`, `:X.Y.Z-beta.N` (and `-rocm`, `-cuda-arm64`) |
 | Snap / Microsoft Store / Mac App Store | yes | no (Stable-only) |
+| Homebrew cask (`debpalash/homebrew-tap`) | updated by `homebrew-tap.yml` | not updated |
 | Tauri sunset feeds | copied into the release | not copied |
+
+A Stable publish dispatches `homebrew-tap.yml`, which points the tap's cask at
+the release's macOS DMG checksums (`scripts/update_homebrew_cask.py`). Pushing
+needs the `HOMEBREW_TAP_TOKEN` secret, a fine-grained token with contents write
+on `debpalash/homebrew-tap` only; without it the run uploads the updated cask
+as the `voicestudio-cask` artifact to commit by hand. It refuses draft and
+prerelease tags. To retry a failed update, run
+`gh workflow run homebrew-tap.yml -f release_tag=vX.Y.Z` with the latest Stable
+tag only: an older tag moves every Homebrew user back to it, so use one only as
+a deliberate rollback.
 
 Cutting a beta: with owner approval of the version, bump `package.json`,
 `pyproject.toml` and `_FALLBACK_VERSION` to `X.Y.Z-beta.N` together, run `uv lock`

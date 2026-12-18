@@ -253,7 +253,6 @@ export function PerformanceProfile({
         : CircleGaugeIcon;
   const sliderTier = (shownTier === 'auto' ? plan?.resolved : shownTier) ?? 'balanced';
   const sliderPosition = Math.max(0, tiers.indexOf(sliderTier as (typeof tiers)[number]));
-  const TierIcon = [GaugeIcon, SparkleIcon, SparklesIcon, CrownIcon][Math.min(3, sliderPosition)];
   const panel = (
     <PopoverContent
       side="inline-end"
@@ -333,15 +332,12 @@ export function PerformanceProfile({
   const tierName = shownTier && shownTier !== 'auto' ? t('performanceProfile.' + shownTier) : null;
   // The current level, beside the slider it reads from. In the sidebar it also opens the details.
   const tierLabel = (
-    <>
-      <TierIcon className="size-3.5 shrink-0 text-primary" aria-hidden="true" />
-      <span className="min-w-0 truncate">{tierName ?? t('performanceProfile.auto')}</span>
-    </>
+    <span className="min-w-0 truncate">{tierName ?? t('performanceProfile.auto')}</span>
   );
   const body = (
-    <div ref={compactControl} data-slot="performance-control" className="min-w-0 space-y-1 py-1.5">
+    <div ref={compactControl} data-slot="performance-control" className="min-w-0 space-y-0.5 py-1">
       {/* One labelled row: the control's name, then the Auto mode it can hand over to. */}
-      <div className="flex min-h-6 items-center justify-between gap-2 ps-1">
+      <div className="flex min-h-6 items-center justify-between gap-2 ps-2">
         <span
           id={groupId}
           className="min-w-0 truncate text-[11px] font-medium whitespace-nowrap text-muted-foreground"
@@ -378,7 +374,7 @@ export function PerformanceProfile({
           {t('performanceProfile.autoHint')}
         </span>
       </div>
-      <div className="flex min-w-0 items-center gap-2 ps-1">
+      <div className="flex min-w-0 items-center gap-2 ps-2">
         <DirectionProvider direction={i18n.dir(i18n.language)}>
           <Slider.Root
             min={0}
@@ -390,10 +386,10 @@ export function PerformanceProfile({
             aria-busy={profile.isSaving}
             onValueChange={(value) => setDraft(value)}
             onValueCommitted={(value) => void choose(tiers[value])}
-            className={cn('min-w-14 flex-1', disabled && 'opacity-50', autoOn && 'opacity-60')}
+            className={cn('min-w-14 flex-1', disabled && 'opacity-50', autoOn && 'opacity-80')}
           >
             <Slider.Control className="relative flex h-6 w-full min-w-0 touch-none items-center select-none">
-              <Slider.Track className="relative h-1 w-full min-w-0 rounded-full bg-sidebar-accent">
+              <Slider.Track className="relative h-0.5 w-full min-w-0 rounded-full bg-sidebar-accent">
                 <Slider.Indicator className="rounded-full bg-primary" />
                 {/* One tick per tier, so the steps read without labels. */}
                 {tiers.map((tier, index) => (
@@ -410,7 +406,7 @@ export function PerformanceProfile({
                   aria-labelledby={groupId}
                   aria-describedby={groupId + '-help'}
                   getAriaValueText={(_formatted, value) => t('performanceProfile.' + tiers[value])}
-                  className="size-3.5 rounded-full bg-primary shadow-[0_1px_4px_rgb(0_0_0/30%)] ring-2 ring-sidebar outline-none focus-within:ring-4 focus-within:ring-ring/40"
+                  className="size-3 rounded-full bg-primary ring-2 ring-sidebar outline-none focus-within:ring-4 focus-within:ring-ring/40"
                 />
               </Slider.Track>
             </Slider.Control>

@@ -59,6 +59,8 @@
   <a href="https://app.voicestudio.sh/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=project&amp;utm_content=hero-badge"><img src="https://img.shields.io/badge/VoiceStudio%20Cloud-27272a?style=for-the-badge" alt="VoiceStudio Cloud" height="24" /></a>
 </p>
 
+[ACE Music](https://acemusic.ai) v1 Flash · [การตั้งค่าและข้อกำหนดของโมเดล](../../docs/engines/ace-music-flash.md)
+
 <a id="what-you-can-do"></a>
 
 ## สิ่งที่คุณสามารถทำได้
@@ -501,6 +503,7 @@ https://github.com/debpalash/VoiceStudio/blob/main/docs/install/agent.md
 | สิ่งที่ต้องการ | เริ่มที่นี่ |
 |---|---|
 | ความช่วยเหลือในการติดตั้ง | [การแก้ไขปัญหา](../../docs/install/troubleshooting.md) · [ดาวน์โหลดแบบจำลอง](../../docs/downloading-models.md) |
+| ส่วนติดต่อผู้ใช้ | [เปลี่ยนภาษาที่แสดง](../../docs/electron-language-picker.md#change-the-interface-language) · 50 ภาษา |
 | คู่มือ | [การพากย์เสียงสำหรับผู้พูดหลายคน](../../docs/dubbing/multi-speaker-guide.md) · [เสียงพูดที่แสดงอารมณ์](../../docs/expressive-speech.md) · [ส่งออกเสียงพากย์](../../docs/dubbing/export.md) |
 | โมเดลและคุณภาพ | [คู่มือเครื่องยนต์](../../docs/engines/README.md) · [whisper.cpp ASR](../../docs/engines/whisper-cpp.md) · [เกณฑ์มาตรฐาน](../../docs/benchmarks.md) |
 | การเชื่อมต่อกับเครื่องมืออื่น | [CLI](../../docs/install/script.md#terminal-command) · [API ท้องถิ่น](../../docs/speech-platform.md) · [MCP](../../docs/mcp.md) · [ตัวอย่าง](../../examples/README.md) |

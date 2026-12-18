@@ -376,13 +376,21 @@ class ProductionTests(unittest.TestCase):
 
     def test_production_rows_never_use_synthetic_positive_fixtures(self):
         registry = ml.load_registry()
-        self.assertEqual(len(registry["models"]), 75)
+        self.assertEqual(len(registry["models"]), 91)
         self.assertEqual(len(registry["dynamic_assets"]), 7)
         for row in registry["models"]:
             self.assertEqual(row["component_closure"], "incomplete")
-            self.assertEqual(row["documents"], [])
-            self.assertEqual(row["artifacts"], [])
             self.assertTrue(ml.record_blockers(row))
+            if row["id"] == "naklecha/caramel-2":
+                self.assertFalse(row["commercial_use"])
+                self.assertEqual({doc["id"] for doc in row["documents"]}, {"license", "notice"})
+                self.assertEqual({asset["path"] for asset in row["artifacts"]}, {
+                    "config.json", "tokenizer.json", "model.safetensors",
+                    "vocoder.safetensors", "voices.safetensors",
+                })
+            else:
+                self.assertEqual(row["documents"], [])
+                self.assertEqual(row["artifacts"], [])
 
     def test_duplicate_json_key_and_synthetic_registry_rejected(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -399,7 +407,27 @@ class ProductionTests(unittest.TestCase):
         expected = {r["id"]: r["runtime_revision"] for r in data["models"]
                     if r["runtime_pin_scope"] == "central"}
         self.assertEqual(CURATED_REVISIONS, expected)
-        self.assertEqual(len(expected), 51)
+        self.assertEqual(len(expected), 67)
+        speech_pins = {
+            "handy-computer/parakeet-tdt-0.6b-v3-gguf": "85ac09ea12fc4b1112fa76810059364bc6adc9de",
+            "handy-computer/cohere-transcribe-2.0-gguf": "c5ee570b152bafdede71a08da15a10526d889209",
+            "handy-computer/whisper-large-v3-turbo-gguf": "d222c9f621c1128299248f2ded4d8a1820519780",
+            "handy-computer/Qwen3-ASR-0.6B-gguf": "e4e16599b900eb0cb36e524514756bb92eb092b7",
+            "handy-computer/nemotron-3.5-asr-streaming-0.6b-gguf": "53ce288f69326b415aeef030cfcb02a08a8096dd",
+            "17slever17/granite-speech-5.0-470m-turboctc-multilingual-GGUF": "62f64d9d5ad35989b06caf199cafe7155944a22b",
+            "adolan/ivrit-whisper-large-v3-turbo-gguf": "a12befaff80add995ac6a8fe10cbb7f38438c7b5",
+            "handy-computer/gigaam-v3-e2e-rnnt-gguf": "3efd5b39882ceadca5570a8fb9fa1a2c801d6d6d",
+            "NbAiLab/nb-whisper-medium": "0ed074d5985bd56ca4140159a9dbffbc3fb5117e",
+            "KBLab/kb-whisper-medium": "0abe10b9d7f75d0902656e5c06c5c4d549604dc5",
+            "reomar15/QwenCleo-ASR-transcribe-cpp-GGUF": "08c66976a0496e1e3f1a88965eea123631e634fa",
+            "handy-computer/parakeet-tdt-0.6b-v2-gguf": "07cee0616125a08ef619729bb47f40ef747e4bc4",
+            "joshthomasdev/underdog-bark-3.0-pro-gguf": "5c10586263806666c0a8b4905a3346a7c679803e",
+        }
+        for repo, revision in speech_pins.items():
+            self.assertEqual(expected.pop(repo), revision)
+        self.assertEqual(expected.pop("naklecha/caramel-2"),
+                         "c9d3330b16626cbbf49339387c67386326aed792")
+        self.assertEqual(expected.pop("ACE-Music/ACE-Music-V1-Flash"), "24af681c6be59f85cca8213a898de2e0b854ea04")
         self.assertEqual(expected.pop("OpenMOSS-Team/MOSS-Audio-Tokenizer"),
                          "3cd226ba2947efa357ef453bcad111b6eafba782")
         self.assertEqual(expected.pop("Lourdle/Fun-CosyVoice3-0.5B-2512-GGUF"),
@@ -421,6 +449,9 @@ class ProductionTests(unittest.TestCase):
         # Fish Audio Drama 3 GGUF (#3129, #4361): owner-approved, free app only.
         self.assertEqual(expected.pop("Jmica/Drama-3-GGUF"),
                          "060acc8e5d9e5d16baf647c775dfe1a1438f5f35")
+        # Qwen3-TTS 1.7B Base on CUDA (#4694): its catalogue row.
+        self.assertEqual(expected.pop("Qwen/Qwen3-TTS-12Hz-1.7B-Base"),
+                         "fd4b254389122332181a7c3db7f27e918eec64e3")
         # Preserve ALL 42 pre-existing pins from base 06c6e077 unchanged.
         self.assertEqual(ml.digest(expected), "1f4811c855d9f70882aa325ad5cd44f2036cd9fc2e676bac9c1ff23008695816")
         self.assertEqual(expected["openbmb/VoxCPM2"], "bffb3df5a29440629464e5e839f4d214c8714c3d")

@@ -86,6 +86,54 @@ it('offers the next action and keeps future actions disabled', () => {
   );
 });
 
+it('jumps to generation once the source, text, and voices are ready', () => {
+  const select = vi.fn();
+  render(<DubProjectGuide session={session()} code="en" disabled={false} onSelect={select} />);
+  fireEvent.click(screen.getByRole('button', { name: 'dub.guide_skip_to_audio' }));
+  expect(select).toHaveBeenCalledExactlyOnceWith('audio');
+  expect(screen.queryByRole('button', { name: 'dub.guide_skip_to_export' })).toBeNull();
+});
+
+it('jumps to export only while the generated audio is current', () => {
+  const select = vi.fn();
+  const s = session();
+  s.tracks = ['en'];
+  s.generatedRequestKeys = { en: dubGenerationKey(s, 'English', 'en') };
+  const { rerender } = render(
+    <DubProjectGuide session={s} code="en" disabled={false} onSelect={select} />,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'dub.guide_skip_to_export' }));
+  expect(select).toHaveBeenCalledExactlyOnceWith('export');
+  const changed = { ...s, segments: [{ ...s.segments[0], profile_id: 'changed' }] };
+  rerender(<DubProjectGuide session={changed} code="en" disabled={false} onSelect={select} />);
+  expect(screen.queryByRole('button', { name: 'dub.guide_skip_to_export' })).toBeNull();
+});
+
+it('keeps the guided flow and omits the shortcut for incomplete or blocked work', () => {
+  const select = vi.fn();
+  const s = session();
+  const uncast = { ...s, segments: [{ ...s.segments[0], profile_id: undefined }] };
+  const { rerender } = render(
+    <DubProjectGuide session={uncast} code="en" disabled={false} onSelect={select} />,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'dub.guide_continue' }));
+  expect(select).toHaveBeenCalledExactlyOnceWith('voice');
+  expect(screen.queryByRole('button', { name: 'dub.guide_skip_to_audio' })).toBeNull();
+  rerender(
+    <DubProjectGuide
+      session={s}
+      code="en"
+      disabled={false}
+      audioBlocked="Generation unavailable"
+      onSelect={select}
+    />,
+  );
+  expect(screen.getByText('Generation unavailable')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'dub.guide_skip_to_audio' })).toBeNull();
+  rerender(<DubProjectGuide session={s} code="en" disabled onSelect={select} />);
+  expect(screen.queryByRole('button', { name: 'dub.guide_skip_to_audio' })).toBeNull();
+});
+
 it('completes export only after the matching revision has actually been saved', async () => {
   const { dubExportRevision } = await import('./dub-generation-request');
   const s = session();
@@ -103,7 +151,7 @@ it('prepares target text before voice and waits for an explicitly requested scri
   s.segments[0].profile_id = undefined;
   s.segments[0].translations = undefined;
   expect(dubGuideState(s, 'en').nextStep).toBe('text');
-  s.segments[0].translations = {en: 'Hello'};
+  s.segments[0].translations = { en: 'Hello' };
   s.segments[0].profile_id = 'voice';
   s.narrationWanted = true;
   expect(dubGuideState(s, 'en').nextStep).toBe('voice');
@@ -148,4 +196,67 @@ it('counts a project whose only cue is silent as having a source', () => {
   const s = session();
   s.segments = [{ ...s.segments[0], text: '', translations: { en: '' } }];
   expect(dubGuideState(s, 'en').completed[0]).toBe(true);
+});
+it('offers to skip casting once the text is ready, keeping the current voices (#4719)', () => {
+  const s = session();
+  s.segments[0].profile_id = undefined;
+  const onSkip = vi.fn();
+  const onSelect = vi.fn();
+  render(
+    <DubProjectGuide
+      session={s}
+      code="en"
+      disabled={false}
+      onSelect={onSelect}
+      onSkipToAudio={onSkip}
+    />,
+  );
+  fireEvent.click(screen.getByRole('button', { name: 'dub.guide_skip_to_audio' }));
+  expect(onSkip).toHaveBeenCalledOnce();
+  expect(onSelect).not.toHaveBeenCalled();
+  // Continue still opens the Voice step for those who want it.
+  expect(screen.getByRole('button', { name: /dub.guide_continue/ })).toBeTruthy();
+});
+it('does not offer the skip before the text is ready or while audio cannot start', () => {
+  const s = session();
+  s.segments[0].profile_id = undefined;
+  s.segments[0].translations = undefined;
+  const { rerender } = render(
+    <DubProjectGuide
+      session={s}
+      code="en"
+      disabled={false}
+      onSelect={vi.fn()}
+      onSkipToAudio={vi.fn()}
+    />,
+  );
+  expect(screen.queryByRole('button', { name: 'dub.guide_skip_to_audio' })).toBeNull();
+  s.segments[0].translations = { en: 'Hello' };
+  rerender(
+    <DubProjectGuide
+      session={s}
+      code="en"
+      disabled={false}
+      audioBlocked="No engine"
+      onSelect={vi.fn()}
+      onSkipToAudio={vi.fn()}
+    />,
+  );
+  expect(screen.queryByRole('button', { name: 'dub.guide_skip_to_audio' })).toBeNull();
+});
+
+it('advances after rendering with default voices', () => {
+  const s = session();
+  s.segments[0].profile_id = undefined;
+  s.tracks = ['en'];
+  s.generatedRequestKeys = { en: dubGenerationKey(s, 'English', 'en') };
+  expect(dubGuideState(s, 'en').nextStep).toBe('export');
+});
+
+it('does not require a separate voice assignment when cloning each source slice', () => {
+  const s = session();
+  s.segments[0].profile_id = undefined;
+  s.voiceMatch = 'source_slice';
+  expect(dubGuideState(s, 'en').voiceReady).toBe(true);
+  expect(dubGuideState(s, 'en').nextStep).toBe('audio');
 });

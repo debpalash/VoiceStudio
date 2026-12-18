@@ -16,7 +16,11 @@
 
 The workflow never changes listing copy or visibility. It releases to `stable`
 only when dispatched with `stable` (the release workflow does this for every
-Stable release) or with `promote_revision`.
+Stable release) or with `promote_revision`. The package carries the listing
+title, summary and description from `store/metadata.json`; the Store copies them
+to the public listing when a revision is released to `stable`, unless the
+listing was edited on snapcraft.io or "Update metadata on release" is off in the
+dashboard. In either case, set the same text in the dashboard's Listing page.
 
 ## Package and interface contract
 

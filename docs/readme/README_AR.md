@@ -59,6 +59,8 @@
   <a href="https://app.voicestudio.sh/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=project&amp;utm_content=hero-badge"><img src="https://img.shields.io/badge/VoiceStudio%20Cloud-27272a?style=for-the-badge" alt="VoiceStudio Cloud" height="24" /></a>
 </p>
 
+[ACE Music](https://acemusic.ai) v1 Flash · [الإعداد وشروط النموذج](../../docs/engines/ace-music-flash.md)
+
 <a id="what-you-can-do"></a>
 
 ## ما يمكنك القيام به
@@ -501,6 +503,7 @@ https://github.com/debpalash/VoiceStudio/blob/main/docs/install/agent.md
 | يحتاج | ابدأ هنا |
 |---|---|
 | مساعدة الإعداد | [استكشاف الأخطاء وإصلاحها](../../docs/install/troubleshooting.md) · [تنزيلات النماذج](../../docs/downloading-models.md) |
+| الواجهة | [تغيير لغة الواجهة](../../docs/electron-language-picker.md#change-the-interface-language) · 50 لغة |
 | أدلة | [دبلجة متعددة المتحدثين](../../docs/dubbing/multi-speaker-guide.md) · [كلام معبّر](../../docs/expressive-speech.md) · [تصدير الدبلجة](../../docs/dubbing/export.md) |
 | النماذج والجودة | [أدلة المحرك](../../docs/engines/README.md) · [whisper.cpp ASR](../../docs/engines/whisper-cpp.md) · [المعايير](../../docs/benchmarks.md) |
 | التكامل | [CLI](../../docs/install/script.md#terminal-command) · [واجهة API المحلية](../../docs/speech-platform.md) · [MCP](../../docs/mcp.md) · [أمثلة](../../examples/README.md) |

@@ -1,5 +1,5 @@
 .home-content {
-  padding: 30px 24px 40px;
+  padding: 18px 24px 32px;
 }
 
 .home-heading {
@@ -367,7 +367,7 @@
 
 /* Every section below the launcher sits the same distance apart. */
 .home-section {
-  margin-top: 32px;
+  margin-top: 20px;
 }
 .home-section-header {
   display: flex;
@@ -439,7 +439,7 @@
   transition: background-color 150ms ease;
 }
 .home-destination--primary {
-  padding-block: 16px;
+  padding-block: 8px;
 }
 .home-destination-icon {
   flex-shrink: 0;
@@ -463,16 +463,36 @@
   padding: 0;
   border: 0;
   background: transparent;
-  column-gap: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
+/* Let the last row share the available width, even with an odd number of links. */
 .home-destination--secondary {
-  border-block-end: 1px solid var(--border);
-  border-radius: 0;
-  padding-inline: 0.375rem;
+  flex: 1 1 100%;
+  border: 1px solid var(--border);
+  background-color: color-mix(in srgb, var(--card) 65%, transparent);
+  padding: 10px;
+  gap: 9px;
 }
-@container (min-width: 36rem) {
-  .home-destinations--secondary {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+@container (min-width: 32rem) {
+  .home-destination--secondary {
+    flex-basis: calc(50% - 4px);
+  }
+}
+@container (min-width: 46rem) {
+  .home-destination--secondary {
+    flex-basis: calc((100% - 16px) / 3);
+  }
+}
+@container (46rem <= width < 57rem) {
+  .home-destination--secondary:nth-last-child(-n+4) {
+    flex-basis: calc(50% - 4px);
+  }
+}
+@container (min-width: 57rem) {
+  .home-destination--secondary {
+    flex-basis: calc(25% - 6px);
   }
 }
 @container (min-width: 55rem) {
@@ -634,17 +654,19 @@
 }
 
 .home-destination--primary h3 {
-  font-size: 16px;
+  font-size: 15px;
 }
 
 .home-destination--secondary .home-destination-copy p {
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow-wrap: anywhere;
 }
 
 .home-destination-copy p {
-  margin-top: 4px;
+  margin-top: 2px;
   font-size: 12px;
   line-height: 1.65;
   color: color-mix(in srgb, var(--foreground) 72%, var(--background));
@@ -886,11 +908,26 @@
   }
 }
 
+.home-resume-art {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--primary);
+  opacity: 0.48;
+  mask-image: linear-gradient(to right, transparent 35%, black);
+  pointer-events: none;
+  z-index: -1;
+}
 .home-resume {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
   display: flex;
+  gap: 16px;
   flex-direction: column;
   min-width: 0;
-  padding: clamp(18px, 3cqi, 32px);
+  padding: clamp(16px, 2cqi, 24px);
   border: 1px solid var(--border);
   border-radius: var(--studio-panel-radius);
   background: linear-gradient(
@@ -900,8 +937,7 @@
   );
 }
 @container (min-width: 46rem) {
-  .home-launcher[data-returning='false'] .home-destinations--primary,
-  .home-destinations--secondary {
+  .home-launcher[data-returning='false'] .home-destinations--primary {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }

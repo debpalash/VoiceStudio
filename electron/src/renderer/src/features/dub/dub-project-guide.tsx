@@ -2,6 +2,7 @@ import { compareNarration } from './dub-narration';
 import {
   ArrowRightIcon,
   AudioLinesIcon,
+  ChevronsRightIcon,
   CheckIcon,
   DownloadIcon,
   FilmIcon,
@@ -62,10 +63,11 @@ export function dubGuideState(
   const voice =
     source &&
     Boolean(code) &&
-    spoken.every((segment) => {
-      const inputs = segmentGenInputs(segment);
-      return Boolean(inputs.profile_id || inputs.instruct?.trim());
-    });
+    ((!session.narration?.enabled && session.voiceMatch === 'source_slice') ||
+      spoken.every((segment) => {
+        const inputs = segmentGenInputs(segment);
+        return Boolean(inputs.profile_id || inputs.instruct?.trim());
+      }));
   // After a target-language subtitle import the lines hold that language, not
   // the media's, so only it counts as already-written target text.
   const textLanguages = session.subtitleTargetLang
@@ -89,7 +91,7 @@ export function dubGuideState(
     (!session.narrationWanted || Boolean(session.narration?.enabled)) &&
     (!session.narration?.enabled ||
       compareNarration(session.narration.captions, session.segments).every((row) => row.matches));
-  const completed = [source, text, voice && script, audio, exported];
+  const completed = [source, text, (voice || audio) && script, audio, exported];
   const allComplete = completed.every(Boolean);
   let next = allComplete ? 4 : completed.findIndex((value) => !value);
   if (session.phase === 'generating') next = 3;
@@ -116,8 +118,11 @@ export function DubProjectGuide({
   audioBlocked,
   audioActionBlocked,
   staleIds,
+  onSkipToAudio,
 }: {
   staleIds?: readonly string[] | null;
+  /** Opens the generation review straight away, keeping the current voices. */
+  onSkipToAudio?: () => void;
   session: DubSession;
   code: string | undefined;
   onSelect: (step: DubGuideStep) => void;
@@ -131,6 +136,31 @@ export function DubProjectGuide({
   const progress = t('dub.guide_progress', { amount: done });
   const blocked = state.nextStep === 'audio' && Boolean(audioBlocked);
   const continuable = !state.running && (state.nextStep === 'source' || state.nextStep === 'voice');
+  // The text is ready and only casting is left: generating now keeps each
+  // line's current voice, so the Voice step is optional (#4719).
+  const skippable = Boolean(
+    onSkipToAudio && !session.recovery && !audioActionBlocked &&
+    !state.running &&
+    state.nextStep === 'voice' &&
+    state.textReady &&
+    state.scriptReady &&
+    !audioBlocked,
+  );
+
+
+  // Only surface the shortcut once the existing guide permits that destination.
+  let shortcut: 'audio' | 'export' | undefined;
+  if (!disabled && !state.running && !session.recovery) {
+    if (state.nextStep === 'audio' && !audioBlocked && !audioActionBlocked) shortcut = 'audio';
+    else if (state.nextStep === 'export' && state.audioReady) shortcut = 'export';
+  }
+  const actionStep = shortcut ?? (continuable ? state.nextStep : undefined);
+  const actionLabel =
+    shortcut === 'audio'
+      ? t('dub.guide_skip_to_audio')
+      : shortcut === 'export'
+        ? t('dub.guide_skip_to_export')
+        : t('dub.guide_continue');
   return (
     <nav
       aria-label={t('dub.guide_title')}
@@ -234,7 +264,7 @@ export function DubProjectGuide({
           );
         })}
       </ol>
-      {(blocked || continuable) && (
+      {(blocked || actionStep) && (
         <div className="mt-2 flex items-center gap-2 px-4">
           {blocked && (
             // Why audio cannot start yet, in full: in batch mode this is the only place.
@@ -243,15 +273,27 @@ export function DubProjectGuide({
               <span className="break-words">{audioBlocked}</span>
             </p>
           )}
-          {continuable && (
+          {skippable && (
+            <Button
+              size="xs"
+              variant="ghost"
+              className="ml-auto"
+              disabled={disabled}
+              onClick={onSkipToAudio}
+            >
+              {t('dub.guide_skip_to_audio')}
+              <ChevronsRightIcon />
+            </Button>
+          )}
+          {actionStep && (
             <Button
               size="xs"
               variant="secondary"
-              className="ml-auto"
+              className={skippable ? undefined : 'ml-auto'}
               disabled={disabled}
-              onClick={() => onSelect(state.nextStep)}
+              onClick={() => onSelect(actionStep)}
             >
-              {t('dub.guide_continue')}
+              {actionLabel}
               <ArrowRightIcon />
             </Button>
           )}

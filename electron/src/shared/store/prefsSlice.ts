@@ -8,6 +8,7 @@
  */
 import type { StateCreator } from 'zustand';
 import { apiJson, apiPost } from '../api/client';
+import { browserLocale } from '../../renderer/src/i18n/locale-match';
 
 type TranslateQuality = 'fast' | 'autofit' | 'cinematic';
 type ThemeId = 'gruvbox' | 'midnight' | 'nord' | 'solarized' | 'rose-pine' | 'catppuccin';
@@ -18,7 +19,7 @@ type DictationMode = 'toggle' | 'hold';
 /** Default sherpa dictation model id — matches the backend
  * `sherpa_dictation.DEFAULT_MODEL_ID`. Used only as the pre-hydration seed;
  * the authoritative value comes from `GET /dictation/prefs`. */
-const DEFAULT_DICTATION_MODEL_ID = 'sherpa-whisper-tiny';
+const DEFAULT_DICTATION_MODEL_ID = 'asr-parakeet-v3';
 
 /**
  * Global UI font. Applied app-wide by overriding the `--font-sans` CSS custom
@@ -221,7 +222,7 @@ export interface PrefsSlice {
    *   • dictationMode     — 'toggle' (press to start, press to stop) | 'hold'
    *                          (record while the key is held).
    *   • dictationModelId  — the selected sherpa-onnx model id (e.g.
-   *                          'sherpa-whisper-tiny'); drives `?model=` on the
+   *                          'asr-parakeet-v3'); drives `?model=` on the
    *                          live `/ws/transcribe` socket.
    */
   dictationEnabled: boolean;
@@ -400,36 +401,7 @@ export const createPrefsSlice: StateCreator<PrefsSlice, [], [], PrefsSlice> = (s
     }
   },
 
-  locale:
-    typeof navigator !== 'undefined'
-      ? (() => {
-          const nav = navigator.language || '';
-          if (nav.toLowerCase().includes('tw') || nav.toLowerCase().includes('hk')) return 'zh-TW';
-          const match = [
-            'zh-CN',
-            'es',
-            'fr',
-            'de',
-            'ja',
-            'pt',
-            'it',
-            'ru',
-            'ko',
-            'hi',
-            'tr',
-            'pl',
-            'nl',
-            'sv',
-            'th',
-            'vi',
-            'id',
-            'uk',
-            'ar',
-            'gl',
-          ].find((code) => nav.startsWith(code.split('-')[0]));
-          return match || 'en';
-        })()
-      : 'en',
+  locale: browserLocale(),
   // Any setLocale call is a deliberate user choice (the only callers are the
   // Settings picker and the first-run English offer), so record it as such —
   // this is what tells the first-run offer "the user already decided".

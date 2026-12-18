@@ -54,7 +54,73 @@ approval), [Windows](../install/windows.md), [Linux](../install/linux.md),
 | audio.cpp (Breeze-TTS-2) | [audio-cpp](audio-cpp.md) | CPU + Vulkan/Metal/CUDA/HIP/ROCm where compiled | ✅ + voice design | prebuilt binary + env var (weights research/non-commercial) |
 | audio.cpp (dots.tts SOAR) | [audio-cpp](audio-cpp.md#dotstts) | CPU + Vulkan/Metal/CUDA/HIP/ROCm where compiled, incl. Windows | ✅ | runtime + weights from Model Catalogue (Apache-2.0) |
 | CosyVoice 3 GGUF | [cosyvoice-gguf](cosyvoice-gguf.md) | CPU + Vulkan (native runtime build) | ✅ reference cloning + instruct | user-built native runtime + model catalogue |
-| Qwen3-TTS Base (CUDA adapter) | [mlx-audio](mlx-audio.md) | NVIDIA CUDA only | ✅ (reference + transcript) | local checkpoint + `VOICESTUDIO_QWEN_CUDA_MODEL` + `faster-qwen3-tts` |
+| Qwen3-TTS Base (CUDA) | [qwen3-tts](qwen3-tts.md) | NVIDIA CUDA only | ✅ (reference + transcript) | Model Catalogue install (own venv) + 1.7B Base weights row |
+| Qwen3-TTS (CUDA adapter) | [mlx-audio](mlx-audio.md) | NVIDIA CUDA only | ✅ Base; voice design (VoiceDesign); 9 preset voices (CustomVoice) | local checkpoint + `VOICESTUDIO_QWEN_CUDA_MODEL` + `faster-qwen3-tts` |
+
+Programs can read this table, per engine, from `GET /v1/audio/capabilities`
+(`tts_engines`: languages, modes, tag dialect, platforms, VRAM guide); see
+[speech platform](../speech-platform.md#discover-capabilities).
+
+### Choosing by job and hardware
+
+| Job | Engines |
+|---|---|
+| Voice cloning | OmniVoice (default), OmniVoice GGUF, VoxCPM2, CosyVoice 3, IndexTTS 2.5, Qwen3-TTS Base, dots.tts, Confucius4-TTS, MOSS-TTS, PocketTTS |
+| Voice design from a description | OmniVoice, VoxCPM2, Qwen3-TTS VoiceDesign, audio.cpp Breeze-TTS-2, MLX Qwen3-TTS |
+| Emotion or delivery direction | IndexTTS 2.5 (graded), CosyVoice 3 and VoxCPM2 (written direction), Qwen3-TTS CustomVoice |
+| Inline reactions (`[laughter]`, `[sigh]`) | OmniVoice family, CosyVoice 3 (`[breath]`, `[laughter]`) |
+| CPU or low-power | OmniVoice GGUF (Q4_K_M), Supertonic-3, KittenTTS, PocketTTS, Sherpa-ONNX |
+
+**Low VRAM (4–8 GB).** Below the suggested VRAM, generation may slow down
+or fail with an out-of-memory error. Try a smaller model for interactive use.
+
+- **OmniVoice GGUF** runs the default model at Q8_0 (~945 MB) or Q4_K_M
+  (~659 MB), on CUDA, Vulkan (AMD and Intel, including integrated GPUs), Metal or
+  CPU. It picks the quantization for your card by itself; see
+  [omnivoice-gguf](omnivoice-gguf.md).
+- **audio.cpp dots.tts** runs dots.tts from a ~3 GB Q8 model; see
+  [audio-cpp](audio-cpp.md#dotstts).
+- **Offload to RAM after generation** frees the default engine's VRAM between
+  takes so dictation and dubbing fit beside it; see
+  [performance](../performance.md#offload-to-ram-after-generation).
+
+For VoxCPM2 on a 6 GB card, use the CPU path for batch narration.
+The model alone needs about 8 GB.
+
+### Choosing by job or memory
+
+Clients can discover `endpoints.tts_engine_capabilities` from
+`GET /v1/audio/capabilities` or `GET /.well-known/voicestudio-speech`. Follow
+that link to `GET /engines/tts`: each existing engine row has a
+`capabilities` descriptor. Filter by `jobs` (voice cloning, design,
+expressive control, or CPU) and compare `modes` and `platforms`. Jobs can
+overlap. In Model Catalogue → TTS, select a job to filter the rows, then
+select it again to return to the full catalogue. The descriptor and filters do
+not change host routing or install availability.
+`language_codes: null` means no finite adapter-wide declaration is exposed;
+for a selected model, use `supported_language_names` when available. Native
+reaction tags are separate from VoiceStudio's shared Generate markup.
+
+- **Cloning on a small GPU or CPU:** try [OmniVoice GGUF](omnivoice-gguf.md)
+  with its automatic quant selector. The engine's capabilities link to its
+  quant picker API. Q8 and Q4 file sizes are download sizes, **not** peak
+  VRAM or guarantees of fitting. Run the existing GGUF self-test, then try
+  a representative passage and keep the first-take and warm timings separate.
+- **Preset voices without GPU memory:** [KittenTTS](kittentts.md) (English)
+  or [Supertonic-3](supertonic3.md) (see its language and license information).
+  For CPU cloning, [PocketTTS](pockettts.md) is another option; check the
+  supported platforms and languages in its guide.
+- **Sharing GPU memory with ASR or another app:** the built-in OmniVoice can
+  [offload to RAM after a generation](../performance.md#offload-to-ram-after-generation).
+  This frees memory between takes, not during inference, and the next take
+  pays for moving the model back to the GPU.
+- **Voice design:** [VoxCPM2](voxcpm2.md) supports design, but below the
+  recommended GPU memory, prefer a supported CPU path or a documented
+  alternative. Community measurements in [#4696](https://github.com/debpalash/VoiceStudio/issues/4696)
+  used an experimental managed-memory setup on an NVIDIA GPU. That is
+  not a VoiceStudio runtime mode, an AMD result, or a supported minimum.
+  Use `recommended_vram_gb` as advisory metadata when present, not a
+  guarantee; `null` does not mean zero memory is required.
 
 ## Sound effects (not speech)
 

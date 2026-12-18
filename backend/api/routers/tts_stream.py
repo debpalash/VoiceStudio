@@ -146,6 +146,14 @@ def _duration_factor(value: object) -> float:
     return factor
 
 
+def _stream_kwargs_for(backend, data):
+    if backend.id != "caramel-2" or not data.get("voice"):
+        return build_stream_kwargs(data)
+    if data["voice"] not in backend.PRESET_VOICES:
+        raise ValueError("Caramel-2 requires a built-in preset voice.")
+    return {**build_stream_kwargs({**data, "voice": None}), "voice": data["voice"]}
+
+
 def build_stream_kwargs(data: dict) -> dict:
     """Generation kwargs for one streaming request, voice profile resolved.
 
@@ -288,7 +296,7 @@ async def synthesize_stream(
 
     backend = await _resolve_stream_backend(engine)
 
-    kw = build_stream_kwargs({"voice": voice, "language": language})
+    kw = _stream_kwargs_for(backend, {"voice": voice, "language": language})
     # Hold the engine for the whole body (routing check, eviction of the
     # others, every sentence job) so the idle sweeper cannot unload it midway.
     with engine_in_use(backend):
@@ -434,7 +442,7 @@ async def ws_tts(websocket: WebSocket):
 
                 from services.engine_memory import evict_other_tts_engines
                 try:
-                    kw = build_stream_kwargs(data)
+                    kw = _stream_kwargs_for(backend, data)
                 except ValueError as exc:
                     await websocket.send_json({"type": "error", "detail": str(exc)})
                     continue

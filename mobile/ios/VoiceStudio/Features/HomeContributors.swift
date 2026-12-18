@@ -145,7 +145,7 @@ private struct MaintainerProfile: View {
             }
             .background(theme.color("canvas"))
             .foregroundStyle(theme.color("text"))
-            .navigationTitle("@" + login).navigationBarTitleDisplayMode(.inline)
+            .pageTitle("@" + login).navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(model.t("common.close")) { dismiss() }

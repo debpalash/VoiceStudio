@@ -6,12 +6,13 @@ vi.mock('@tanstack/react-router', () => ({
   useRouterState: ({ select }: any) => select({ location: route }),
   Link: ({
     to,
+    search,
     activeProps: _activeProps,
     activeOptions: _activeOptions,
     children,
     ...props
   }: any) => (
-    <a href={to} {...props}>
+    <a href={search?.tool ? to + '?tool=' + search.tool : to} {...props}>
       {children}
     </a>
   ),
@@ -124,6 +125,7 @@ it('orders the compact rail: make, then projects, then tools and automation', ()
     'nav.home',
     'nav.voice',
     'nav.stories',
+    'nav.music',
     'nav.dub',
     'nav.transcribe',
     'projects.title',
@@ -157,3 +159,38 @@ it('marks Automate as current on any of its pages', () => {
     'true',
   );
 });
+
+it.each([false, true])(
+  'opens the Tools picker and individual tools (compact=%s)',
+  async (compact) => {
+    route.pathname = '/projects';
+    render(<WorkspaceNavigation compact={compact} />);
+    fireEvent.click(screen.getByRole('button', { name: 'tools.title' }));
+    const picker = await screen.findByRole('link', { name: 'homeUi.all' });
+    expect(picker).toHaveAttribute('href', '/tools');
+    const destinations = screen
+      .getAllByRole('link')
+      .map((link) => link.getAttribute('href'))
+      .filter((href) => href?.startsWith('/tools?tool='));
+    expect(new Set(destinations).size).toBe(9);
+    expect(destinations).toContain('/tools?tool=effects');
+  },
+);
+
+it.each([true, false])(
+  'links Music to its editor and local gallery (compact %s)',
+  async (compact) => {
+    route.pathname = '/music/gallery';
+    render(<WorkspaceNavigation compact={compact} />);
+    const group = screen.getByRole('button', { name: 'nav.music' });
+    if (compact) fireEvent.click(group);
+    expect(await screen.findByRole('link', { name: 'music.make' })).toHaveAttribute(
+      'href',
+      '/music/create',
+    );
+    expect(screen.getByRole('link', { name: 'nav.gallery' })).toHaveAttribute(
+      'href',
+      '/music/gallery',
+    );
+  },
+);

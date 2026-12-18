@@ -1,5 +1,9 @@
-# Electron Launchpad
+# Electron Home
 
-The root route is VoiceStudio's Launchpad. The app logo returns to it from the full or compact sidebar without changing any workspace route. It provides direct entry to cloning, design, dubbing, Stories, Audiobook, Gallery, Transcriptions and Tools, plus the unified Projects library.
+Select the VoiceStudio logo in either sidebar layout to return home.
 
-Saved voices and recent takes provide short continuation lists. Choosing a voice restores the clone profile before navigation; choosing a take opens that take in the existing cloning workspace. The Launchpad uses the shared brand artwork, theme tokens, profile/history queries and responsive card grid, with no new network dependency.
+**Continue working** opens the most recent project or voice take. For a dubbing project named after a YouTube link, Home shows the video ID and keeps the original link in the title tooltip. VoiceStudio formats the name locally without contacting YouTube.
+
+**Start creating** opens voice cloning, voice design or dubbing. The workspace cards below open Stories, Make Music, Audiobook, Gallery, Transcribe, Workflows and Tools. The cards share the available width as the window changes size.
+
+**Saved voices** opens the selected profile in the cloning workspace. Use Projects to browse saved work, search across a category or switch between list and grid views.

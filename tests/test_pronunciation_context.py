@@ -234,8 +234,10 @@ def test_repeated_wrapper_terms_scan_in_linear_time():
         return best
 
     best_time(100)
-    small, large = best_time(2000), best_time(8000)
-    assert large / small < 8, f"Wrapper runs scale super-linearly: {small:.3f}s -> {large:.3f}s"
+    # 8x the input: linear work grows ~8x, quadratic ~64x. A threshold far
+    # from both keeps a loaded CI runner's timing noise from failing it.
+    small, large = best_time(1000), best_time(8000)
+    assert large / small < 24, f"Wrapper runs scale super-linearly: {small:.3f}s -> {large:.3f}s"
 
 
 def test_malformed_context_logs_warning_and_degrades_safely(caplog):

@@ -212,3 +212,18 @@ def test_ws_full_result_preserves_timing_provenance(monkeypatch, synthetic):
     monkeypatch.setattr("services.asr_backend.run_transcribe_guarded", straight_through)
     result = asyncio.run(cw._transcribe_buffer_full([b"\x00" * 32000], pcm_sr=16000))
     assert result["timestamps_available"] is (not synthetic)
+
+
+def test_capture_keeps_native_word_timings(monkeypatch):
+    words = [{"word": "Hello", "start": 0.125, "end": 0.815}]
+
+    class Timed:
+        id = "sherpa-onnx-asr"
+
+        def transcribe(self, _path, **_kw):
+            return {"text": "Hello", "language": "en", "timestamps_available": True,
+                    "segments": [{"start": 0.125, "end": 0.815, "text": "Hello", "words": words}]}
+
+    response = _post(_client(monkeypatch, Timed), mode="fast")
+    assert response.status_code == 200
+    assert response.json()["segments"][0]["words"] == words

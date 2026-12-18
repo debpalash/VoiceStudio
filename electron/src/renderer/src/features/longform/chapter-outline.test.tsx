@@ -40,6 +40,7 @@ it('lists chapters and jumps the script caret to the heading', () => {
 
 it('explains how to add chapters when the manuscript has no headings', () => {
   render(<OutlineHost script="just some words" />);
+  expect(screen.queryByRole('navigation')).toBeNull();
   expect(screen.getByText('Add a # heading to jump between chapters.')).toBeVisible();
   expect(screen.queryByRole('button', { name: /Jump to/ })).toBeNull();
 });

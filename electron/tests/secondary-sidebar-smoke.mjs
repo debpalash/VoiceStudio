@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 const browser = await chromium.launch({
   ...(process.env.PLAYWRIGHT_EXECUTABLE_PATH
     ? { executablePath: process.env.PLAYWRIGHT_EXECUTABLE_PATH }
-    : { channel: process.env.PLAYWRIGHT_CHANNEL || 'msedge' }),
+    : process.env.PLAYWRIGHT_BUNDLED === '1'
+      ? {}
+      : { channel: process.env.PLAYWRIGHT_CHANNEL || 'msedge' }),
   headless: true,
 });
 const page = await browser.newPage();
@@ -12,6 +14,17 @@ await page.addInitScript(() => {
   localStorage.setItem("voicestudio.setup.complete.v1", "1");
   localStorage.setItem("omni_transcriptions", JSON.stringify([{ id: 1, text: "Saved transcript", timestamp: "2026-01-01T12:00:00Z" }]));
 });
+async function checkGalleryFilters() {
+  const filters = page.getByRole("button", { name: "Filters", exact: true });
+  await filters.click();
+  const popup = page.getByRole("dialog", { name: "Filters" });
+  await popup.waitFor();
+  const box = await popup.boundingBox();
+  assert(box.x >= 0 && box.x + box.width <= page.viewportSize().width);
+  await page.keyboard.press("Escape");
+  await popup.waitFor({ state: "hidden" });
+}
+
 try {
   for (const width of [1920, 1440, 960]) {
     await page.setViewportSize({ width, height: 900 });
@@ -27,6 +40,20 @@ try {
       "transcriptions",
     ]) {
       await page.goto(baseUrl + "/#/" + route);
+      if (route === "gallery") {
+        await checkGalleryFilters();
+        continue;
+      }
+      if (route === "tools") {
+        const group = page.locator("[data-slot=workspace-navigation]").getByRole("button", { name: "Tools", exact: true });
+        await group.waitFor();
+        if (await group.getAttribute("aria-expanded") !== "true") await group.click();
+        await page.locator('a[href*="tool=probe"]:visible').first().click();
+        await page.waitForURL(/tool=probe/);
+        await page.getByLabel("Upload audio or video", { exact: true }).waitFor();
+        assert.equal(await page.locator("[data-slot=secondary-sidebar]:visible").count(), 0);
+        continue;
+      }
       await page.waitForTimeout(100);
       const sideCandidates = page.locator("[data-slot=secondary-sidebar]");
       await sideCandidates.first().waitFor({ state: "attached" });
@@ -49,12 +76,12 @@ try {
         await page.locator('[data-slot="account-corner"] button .lucide-bell').count(),
         1,
       );
-      // The rail exposes its four groups (Voice, Stories, Dubbing, Automate) and four links (Home, Transcribe, Projects, Tools).
+      // The rail exposes its six groups (Voice, Stories, Music, Dubbing, Tools, Automate) and three links (Home, Transcribe, Projects).
       const compactNav = compactMain.getByRole("navigation", {
         name: "Workspaces",
       });
-      assert.equal(await compactNav.getByRole("button").count(), 4);
-      assert.equal(await compactNav.getByRole("link").count(), 4);
+      assert.equal(await compactNav.getByRole("button").count(), 6);
+      assert.equal(await compactNav.getByRole("link").count(), 3);
       assert.equal(
         await page.locator(".brand-sidebar:not([data-slot=compact-main-sidebar])")
           .count(),
@@ -184,6 +211,20 @@ try {
     "transcriptions",
   ]) {
     await page.goto(baseUrl + "/#/" + route);
+    if (route === "gallery") {
+      await checkGalleryFilters();
+      continue;
+    }
+    if (route === "tools") {
+      const group = page.locator("[data-slot=workspace-navigation]").getByRole("button", { name: "Tools", exact: true });
+      await group.waitFor();
+      if (await group.getAttribute("aria-expanded") !== "true") await group.click();
+      await page.locator('a[href*="tool=probe"]:visible').first().click();
+      await page.waitForURL(/tool=probe/);
+      await page.getByLabel("Upload audio or video", { exact: true }).waitFor();
+      assert.equal(await page.locator("[data-slot=secondary-sidebar]:visible").count(), 0);
+      continue;
+    }
     await page.locator("[data-slot=compact-main-sidebar]").waitFor();
     if (route === "dub") {
       const projectSetup = page.getByRole("button", { name: "Project setup", exact: true });
@@ -208,13 +249,13 @@ try {
       `${route} overflowed horizontally at compact width`,
     );
   }
-  for (const width of [1920, 960, 640]) {
+  for (const width of [1920, 960, 640, 390]) {
     await page.setViewportSize({ width, height: 900 });
     await page.goto(baseUrl + "/#/settings/appearance");
     const row = page.locator("[data-slot=settings-row]").first();
     await row.waitFor();
     const bounds = await row.boundingBox();
-    const pane = await row.locator('xpath=ancestor::section[header][1]').boundingBox();
+    const pane = await page.getByRole('main').boundingBox();
     // The content column is centered and capped on wide windows. On smaller
     // windows it uses the available pane width, allowing for gutters and scrollbars.
     assert.ok(bounds.width >= Math.min(pane.width, 1152) - 120, 'Settings row width');
@@ -225,6 +266,17 @@ try {
         () => document.documentElement.scrollWidth <= innerWidth,
       ),
     );
+    if (width === 390) {
+      await row.getByRole('button', { name: 'Reset to default' }).click({ trial: true });
+      const back = page.getByRole('main').getByRole('button', { name: 'Back', exact: true });
+      await back.click();
+      const search = page.locator('.settings-sidebar').getByRole('searchbox');
+      await search.fill('perf');
+      await page.getByRole('link', { name: 'Performance', exact: true }).click();
+      await page.getByRole('heading', { level: 1, name: 'Performance' }).waitFor();
+      await back.click();
+      assert.equal(await search.inputValue(), 'perf');
+    }
     if (width === 960) {
       const labels = page.locator('[data-slot=settings-nav-label]');
       const states = await labels.evaluateAll((elements) =>

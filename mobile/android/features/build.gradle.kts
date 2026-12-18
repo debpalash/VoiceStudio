@@ -38,6 +38,12 @@ dependencies {
     implementation(libs.camera.camera2)
     implementation(libs.camera.lifecycle)
     implementation(libs.camera.view)
+    constraints {
+        // camera-view pulls fragment and appcompat 1.1.0; Google Play flags that
+        // fragment as outdated. Only raises their versions, adds nothing new.
+        implementation(libs.fragment) { because("Play reports fragment 1.1.0 as outdated") }
+        implementation(libs.appcompat) { because("appcompat 1.1.0 also requires fragment 1.1.0") }
+    }
     implementation(libs.zxing)
     implementation(libs.core)
     implementation(libs.work)

@@ -124,7 +124,7 @@ export function DubTranscriptRow({
       aria-current={selectedSegmentId === segment.id ? 'true' : undefined}
       onFocusCapture={() => setSelectedSegmentId(segment.id)}
       className={cn(
-        'group/segment relative isolate grid grid-cols-[3.25rem_minmax(0,1fr)] gap-x-2 px-2 py-1.5 transition-[background-color,box-shadow] after:pointer-events-none after:absolute after:right-2 after:bottom-0 after:left-[4.25rem] after:h-px after:bg-gradient-to-r after:from-border/65 after:via-border/35 after:to-transparent after:transition-opacity hover:bg-muted/[0.12] hover:after:opacity-100 focus-within:bg-muted/[0.16] focus-within:after:from-primary/45',
+        'group/segment relative isolate grid grid-cols-[max-content_minmax(0,1fr)] gap-x-2 px-2 py-1.5 transition-[background-color,box-shadow] after:pointer-events-none after:absolute after:right-2 after:bottom-0 after:left-[4.25rem] after:h-px after:bg-gradient-to-r after:from-border/65 after:via-border/35 after:to-transparent after:transition-opacity hover:bg-muted/[0.12] hover:after:opacity-100 focus-within:bg-muted/[0.16] focus-within:after:from-primary/45',
         issueSeverity === 'error' && 'bg-destructive/10 shadow-[inset_3px_0_0_var(--destructive)]',
         issueSeverity === 'warning' && 'bg-warning/10 shadow-[inset_3px_0_0_var(--warning)]',
         selectedSegmentId === segment.id &&
@@ -133,8 +133,8 @@ export function DubTranscriptRow({
     >
       <div
         className={cn(
-          'flex items-start gap-1.5 pt-1 font-mono text-[11px] text-muted-foreground/55 transition-colors group-hover/segment:text-muted-foreground/75 group-focus-within/segment:text-muted-foreground',
-          selectedSegmentId === segment.id && 'text-muted-foreground/90',
+          'flex items-start gap-1.5 pt-1 font-mono text-[11px] text-muted-foreground transition-colors group-hover/segment:text-foreground group-focus-within/segment:text-foreground',
+          selectedSegmentId === segment.id && 'text-primary',
         )}
       >
         <input
@@ -142,7 +142,7 @@ export function DubTranscriptRow({
           checked={selectedSegmentIds.has(segment.id)}
           disabled={busy || Boolean(session.recovery)}
           aria-label={`${t('modelSettings.select')} ${index + 1}`}
-          className="mt-0.5 size-4 accent-primary"
+          className="mt-0.5 size-4 shrink-0 accent-primary"
           onChange={() =>
             setSelectedSegmentIds((current) => {
               const next = new Set(current);
@@ -152,7 +152,7 @@ export function DubTranscriptRow({
             })
           }
         />
-        <span>{segmentTimeLabel(segment.start)}</span>
+        <span className="whitespace-nowrap tabular-nums">{segmentTimeLabel(segment.start)}</span>
       </div>
       <div className="min-w-0">
         <div className="flex min-h-6 min-w-0 items-center gap-1">
@@ -310,7 +310,7 @@ export function DubTranscriptRow({
             scope={reviewScope(session.jobId, code)}
             line={index + 1}
           />
-          <div className="flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-hover/segment:opacity-100 group-focus-within/segment:opacity-100">
+          <div className="flex shrink-0 items-center gap-0.5 opacity-0 pointer-coarse:opacity-100 transition-opacity group-hover/segment:opacity-100 group-focus-within/segment:opacity-100">
             <DubRowAudioActions
               busy={busy}
               code={code}

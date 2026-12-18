@@ -55,7 +55,12 @@ def test_every_entry_has_a_well_formed_capability():
     _, entries = _registry()
     for bid, entry in entries.items():
         caps = entry["expression_caps"]
-        assert caps["emotion"] in {"graded", "direction", "none"}, bid
+        assert caps["emotion"] in {"graded", "direction", "preset", "none"}, bid
+        if bid == "caramel-2":
+            assert caps["emotion"] == "preset"
+            assert caps["presets"] == list(importlib.import_module("services.caramel2").STYLES)
+            assert caps["tags"] == ["<p:200>", "<p:500>", "<p:900>"]
+            continue
         assert all(re.fullmatch(r"\[[a-z-]+\]", tag) for tag in caps["tags"]), bid
 
 

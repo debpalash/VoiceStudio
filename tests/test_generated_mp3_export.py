@@ -31,7 +31,10 @@ def _client(monkeypatch, outputs):
     monkeypatch.setattr(generation, "OUTPUTS_DIR", str(outputs))
     app = FastAPI()
     app.include_router(generation.router)
-    return TestClient(app)
+    # Loopback, like the desktop app and the operator's own browser: `ab12cd34`
+    # is a generated render id, which the encoded routes' path-aware
+    # require_generated_render_tier gate refuses for a non-loopback client.
+    return TestClient(app, client=("127.0.0.1", 50000))
 
 
 def test_mp3_url_serves_the_render_as_mp3(monkeypatch, tmp_path):

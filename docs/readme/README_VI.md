@@ -59,6 +59,8 @@
   <a href="https://app.voicestudio.sh/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=project&amp;utm_content=hero-badge"><img src="https://img.shields.io/badge/VoiceStudio%20Cloud-27272a?style=for-the-badge" alt="VoiceStudio Cloud" height="24" /></a>
 </p>
 
+[ACE Music](https://acemusic.ai) v1 Flash · [Thiết lập và điều khoản sử dụng mô hình](../../docs/engines/ace-music-flash.md)
+
 <a id="what-you-can-do"></a>
 
 ## Bạn có thể làm gì
@@ -501,6 +503,7 @@ Nâng cấp từ phiên bản 0.5.3 trở xuống (ứng dụng Tauri)? [Cài ri
 | Cần | Bắt đầu tại đây |
 |---|---|
 | Trợ giúp cài đặt | [Khắc phục sự cố](../../docs/install/troubleshooting.md) · [Tải xuống mô hình](../../docs/downloading-models.md) |
+| Giao diện | [Đổi ngôn ngữ giao diện](../../docs/electron-language-picker.md#change-the-interface-language) · 50 ngôn ngữ |
 | Hướng dẫn | [Lồng tiếng cho nhiều người nói](../../docs/dubbing/multi-speaker-guide.md) · [Giọng nói biểu cảm](../../docs/expressive-speech.md) · [Xuất âm thanh lồng tiếng](../../docs/dubbing/export.md) |
 | Mô hình và chất lượng | [Hướng dẫn các công cụ](../../docs/engines/README.md) · [whisper.cpp ASR](../../docs/engines/whisper-cpp.md) · [Đo hiệu năng](../../docs/benchmarks.md) |
 | Tích hợp | [CLI](../../docs/install/script.md#terminal-command) · [API cục bộ](../../docs/speech-platform.md) · [MCP](../../docs/mcp.md) · [Ví dụ](../../examples/README.md) |

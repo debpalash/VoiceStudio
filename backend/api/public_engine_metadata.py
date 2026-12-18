@@ -3,6 +3,50 @@ from __future__ import annotations
 
 from core.device_caps import KERNEL_RISK_MARKER
 
+def tts_engine_capabilities(entry: dict) -> dict:
+    """Describe a catalogue row without probing hardware or loading engines."""
+    expression = entry.get("expression_caps") or {}
+    native_reactions = list(expression.get("tags") or ())
+    emotion = expression.get("emotion")
+    explicit_instructions = entry.get("supports_instruct") is True
+    modes = [
+        mode for mode, supported in (
+            ("clone", entry.get("supports_cloning")),
+            ("design", entry.get("supports_voice_design")),
+            ("instruct", explicit_instructions or emotion == "direction"
+             or entry.get("instruct_vocabulary") == "tags"),
+            ("emotion", emotion == "graded"),
+            ("voice_conversion", entry.get("supports_voice_conversion")),
+            ("preset", bool(entry.get("preset_voices"))),
+        )
+        if supported is True
+    ]
+    platforms = list(entry.get("gpu_compat") or ())
+    jobs = [
+        job for job, eligible in (
+            ("voice_cloning", "clone" in modes),
+            ("voice_design", "design" in modes),
+            ("expressive", explicit_instructions or bool(native_reactions)
+             or emotion in ("direction", "graded")),
+            ("cpu", "cpu" in platforms),
+        )
+        if eligible
+    ]
+    return {
+        "language_codes": entry.get("catalogue_language_codes"),
+        "modes": modes,
+        "jobs": jobs,
+        "native_reaction_tags": native_reactions,
+        "platforms": platforms,
+        "isolation_mode": entry.get("isolation_mode"),
+        "recommended_vram_gb": entry.get("min_vram_gb"),
+        "quantizations_endpoint": (
+            "/engines/omnivoice-gguf/quants" if entry.get("id") == "omnivoice-gguf" else None
+        ),
+        "docs_url": entry.get("docs_url"),
+    }
+
+
 _UNAVAILABLE = "Engine unavailable. Check installation and configuration."
 _PREVIOUS_FAILURE = "A previous engine check failed."
 _ROUTING_BY_STATUS = {

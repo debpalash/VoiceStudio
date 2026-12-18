@@ -176,13 +176,13 @@ function WorkflowCanvas({
   const deleting = library.documents.find((item) => item.id === deletingId) ?? null;
 
   return (
-    <div className="workflow-page">
+    <div className="workflow-page @container">
       <WorkspaceHeader>
-        <WorkflowIcon size={17} aria-hidden="true" />
+        <WorkflowIcon size={17} className="hidden @min-[36rem]:block" aria-hidden="true" />
         <h1 className="text-sm font-medium">{t('workflows.title')}</h1>
-        <Button size="sm" variant="outline" disabled={running} onClick={() => onCalls()}>
+        <Button size="sm" title={t('calls.title')} variant="outline" disabled={running} onClick={() => onCalls()}>
           <PhoneCallIcon aria-hidden="true" />
-          {t('calls.title')}
+          <span className="@max-[36rem]:sr-only">{t('calls.title')}</span>
         </Button>
       </WorkspaceHeader>
       {cleanupError && (
@@ -239,6 +239,7 @@ function WorkflowCanvas({
                 key={item.id}
                 type="button"
                 disabled={running}
+                title={item.name}
                 aria-current={item.id === document.id ? 'true' : undefined}
                 className={`workflow-library-item${item.id === document.id ? ' is-active' : ''}`}
                 onClick={() => {

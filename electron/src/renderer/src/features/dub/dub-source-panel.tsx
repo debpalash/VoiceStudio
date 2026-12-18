@@ -1,8 +1,8 @@
-import { useRef, useState, type DragEvent, type RefObject } from 'react';
+import { useState, type DragEvent, type RefObject } from 'react';
 import { useStore } from '@tanstack/react-store';
 import { useTranslation } from 'react-i18next';
 import { toast } from 'sonner';
-import { CheckIcon, ChevronRightIcon, FileTextIcon, LinkIcon, UploadIcon } from 'lucide-react';
+import { CheckIcon, ChevronRightIcon, LinkIcon, UploadIcon } from 'lucide-react';
 import { describeError } from '@/lib/api/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -23,6 +23,7 @@ import {
 } from './dub-input-selection';
 import { DubSourceFacts } from './dub-source-facts';
 import { DubSourceRow } from './dub-source-row';
+import { DubSubtitleFields } from './dub-subtitle-fields';
 import { DubUrlForm, dubLinkMode, useDubLinkProject } from './dub-url-form';
 
 export interface DubSourcePanelProps {
@@ -60,7 +61,6 @@ export function DubSourcePanel({
 }: DubSourcePanelProps) {
   const { t } = useTranslation();
   const paneTitle = usePaneTitle();
-  const subtitles = useRef<HTMLInputElement>(null);
   const selected = useStore(dubInputSelection, (state) => state);
   const { media, captions, submitting, separateBackground, subtitlesInTarget, narrationWanted } =
     selected;
@@ -108,6 +108,7 @@ export function DubSourcePanel({
       setDubInputSelection({
         captions: file,
         translatedCaptions: undefined,
+        subtitlesInTarget: false,
         srtChoice: true,
         srtLanguageChosen: false,
         step: 2,
@@ -135,16 +136,11 @@ export function DubSourcePanel({
         : step === 2
           ? Boolean(captions && selected.srtLanguageChosen)
           : true;
-  const subtitleControl = (
-    <Button
-      variant="outline"
-      className="w-full"
-      disabled={locked}
-      onClick={() => subtitles.current?.click()}
-    >
-      <FileTextIcon />
-      {t('dub.import_srt')}
-    </Button>
+  const canPair = Boolean(media || (session.jobId && !session.subtitleOnly));
+  const reselectSubtitles =
+    session.skipTranscription && !session.segments.length && session.phase === 'editing';
+  const subtitleFields = (
+    <DubSubtitleFields target={session.target} canPair={canPair} locked={locked} />
   );
   const pendingSummary = (
     <dl className="space-y-2 text-xs">
@@ -156,10 +152,15 @@ export function DubSourcePanel({
       </div>
       {captions && (
         <div>
-          <dt className="text-muted-foreground">{t('dub.flow_subtitles')}</dt>
+          <dt className="text-muted-foreground">
+            {t(subtitlesInTarget ? 'dub.srt_translated_file' : 'dub.srt_original_file')}
+          </dt>
           <dd className="break-all">{captions.name}</dd>
           {selected.translatedCaptions && (
-            <dd className="break-all">{selected.translatedCaptions.name}</dd>
+            <>
+              <dt className="mt-2 text-muted-foreground">{t('dub.srt_translated_file')}</dt>
+              <dd className="break-all">{selected.translatedCaptions.name}</dd>
+            </>
           )}
         </div>
       )}
@@ -272,31 +273,17 @@ export function DubSourcePanel({
           if (file) choose(file);
         }}
       />
-      <input
-        ref={subtitles}
-        type="file"
-        accept=".srt,application/x-subrip"
-        className="hidden"
-        onChange={(e) => {
-          const file = e.target.files?.[0];
-          e.target.value = '';
-          if (file) choose(file);
-        }}
-      />
       {staging ? (
         <>
           {!initialChoice && (
-            <ol
-              className="flex flex-wrap gap-x-3 gap-y-1 border-b border-border/50 pb-3 text-xs"
-              aria-label={t('dub.prepare_project')}
-            >
+            <ol className="flex flex-wrap gap-1.5 text-xs" aria-label={t('dub.prepare_project')}>
               {activeSteps.map((n, i) => (
                 <li
                   key={n}
                   aria-current={n === step ? 'step' : undefined}
                   className={cn(
-                    'flex items-center gap-1.5',
-                    n === step ? 'font-medium text-foreground' : 'text-muted-foreground',
+                    'flex items-center gap-1.5 rounded-lg px-2 py-1',
+                    n === step ? 'bg-primary/10 font-medium text-primary' : 'text-muted-foreground',
                   )}
                 >
                   {n < step ? (
@@ -313,8 +300,30 @@ export function DubSourcePanel({
           )}
           {step === 0 && (
             <div className="space-y-4">
-              <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-primary/35 bg-primary/[0.04] px-4 py-7 text-center">
-                <UploadIcon aria-hidden="true" className="mb-1 size-7 text-primary" />
+              <div className="relative isolate flex flex-col items-center gap-2 overflow-hidden rounded-2xl border border-dashed border-primary/35 bg-linear-to-b from-primary/10 to-primary/[0.02] px-4 py-7 text-center">
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 600 160"
+                  preserveAspectRatio="none"
+                  className="pointer-events-none absolute inset-0 -z-10 size-full text-primary/25"
+                >
+                  {[0, 1].map((side) => (
+                    <g key={side} transform={side ? 'translate(600 0) scale(-1 1)' : undefined}>
+                      {Array.from({ length: 14 }, (_, index) => (
+                        <path
+                          key={index}
+                          d={`M-10 ${26 + index * 8} C55 ${180 - index * 10} 85 ${34 + index * 5} 164 80`}
+                          fill="none"
+                          stroke="currentColor"
+                          vectorEffect="non-scaling-stroke"
+                        />
+                      ))}
+                    </g>
+                  ))}
+                </svg>
+                <span className="mb-1 grid size-11 place-items-center rounded-full bg-primary/10 text-primary">
+                  <UploadIcon aria-hidden="true" className="size-5" />
+                </span>
                 <p className="text-base font-medium">{t('dub.drop_here')}</p>
                 <p className="text-xs text-muted-foreground">{t('dub.supported_formats')}</p>
                 <Button
@@ -327,9 +336,9 @@ export function DubSourcePanel({
                 </Button>
                 {media && <p className="break-all text-xs">{media.name}</p>}
               </div>
-              <div className="grid gap-3 sm:grid-cols-2">
+              <div className="space-y-3">
                 <div>
-                  {subtitleControl}
+                  {subtitleFields}
                   <p className="mt-2 text-xs text-muted-foreground">
                     {t('dub.subtitle_only_hint')}
                   </p>
@@ -350,7 +359,7 @@ export function DubSourcePanel({
             locked={locked}
             sourceName={sourceName}
             speakersRow={speakersRow}
-            subtitleControl={subtitleControl}
+            subtitleFields={subtitleFields}
           />
           {step === 5 && (
             <div className="space-y-3">
@@ -428,12 +437,12 @@ export function DubSourcePanel({
             onRemove={onRemove}
           />
           {linkMode && linkForm(true)}
-          {session.skipTranscription && !session.segments.length && session.phase === 'editing' && (
+          {reselectSubtitles && (
             // The media is prepared but its SRT did not import (or a reload lost
             // the file): choosing it again imports into this project, without ASR.
             <div className="space-y-2" data-slot="dub-reselect-srt">
               <p className="text-xs text-warning">{t('dub.flow_reselect_srt')}</p>
-              {subtitleControl}
+              {subtitleFields}
             </div>
           )}
           <DubSourceFacts
@@ -472,7 +481,7 @@ export function DubSourcePanel({
               </span>
             </summary>
             <div className="space-y-2 pt-2">
-              {subtitleControl}
+              {!reselectSubtitles && subtitleFields}
               {speakersRow}
               <p className="text-xs text-muted-foreground">{t('dub.flow_replace_srt')}</p>
             </div>

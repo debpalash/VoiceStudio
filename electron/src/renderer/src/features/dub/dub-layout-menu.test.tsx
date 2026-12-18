@@ -38,3 +38,14 @@ it('marks no arrangement once the panels were dragged into one of the user’s o
   fireEvent.click(screen.getByRole('menuitemradio', { name: 'dock.layout_auto' }));
   expect(dubDock.store.state.custom).toBe(false);
 });
+
+it('keeps Review off by default and remembers the explicit choice', async () => {
+  render(<DubLayoutMenu />);
+  fireEvent.click(screen.getByRole('button', { name: 'dock.layout' }));
+  const review = await screen.findByRole('menuitemcheckbox', { name: 'dub.review_panel' });
+  expect(review).toHaveAttribute('aria-checked', 'false');
+  fireEvent.click(review);
+  expect(localStorage.getItem('voicestudio.dub-dock.review')).toBe('true');
+  fireEvent.click(review);
+  expect(localStorage.getItem('voicestudio.dub-dock.review')).toBeNull();
+});

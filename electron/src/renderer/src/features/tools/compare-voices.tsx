@@ -1,5 +1,5 @@
+import { createGenerationSession } from './generation-session';
 import { useComparison, setComparison } from './comparison-state';
-import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
@@ -19,6 +19,8 @@ import { beginAppActivity } from '@/lib/app-activity';
 import { announceDroppedSpeech } from '@/lib/dropped-speech';
 import { useTtsReadiness } from '@/hooks/use-tts-readiness';
 
+export const compareSession = createGenerationSession({ stage: 0 });
+
 export function CompareVoices() {
   const { t } = useTranslation();
   const profiles = useProfiles();
@@ -30,16 +32,10 @@ export function CompareVoices() {
   const setSearches = (value: (current: string[]) => string[]) => setComparison('searches', value);
   const setUrls = (value: string[] | ((current: string[]) => string[])) =>
     setComparison('urls', value);
-  const [stage, setStage] = useState<number | null>(null);
-  const [error, setError] = useState('');
-  const request = useRef<AbortController | null>(null);
+  const { stage, error, request } = compareSession.useSession();
+  const busy = !!request;
+  const patch = compareSession.patch;
   const availableProfiles = Array.isArray(profiles.data) ? profiles.data : [];
-  useEffect(
-    () => () => {
-      request.current?.abort();
-    },
-    [],
-  );
   const options = [
     ...availableProfiles.map((profile) => ({
       id: profile.id,
@@ -62,23 +58,23 @@ export function CompareVoices() {
   ];
   const selected = voices.map((id) => options.find((option) => option.id === id));
   const run = async () => {
-    if (request.current || !text.trim() || selected.some((voice) => !voice) || ttsBlocker) return;
+    if (compareSession.request || !text.trim() || selected.some((voice) => !voice) || ttsBlocker)
+      return;
     const release = acquireSynthesis();
     if (!release) {
-      setError(t('tts_errors.generation_in_progress'));
+      patch({ error: t('tts_errors.generation_in_progress') });
       return;
     }
     const controller = new AbortController();
     const finishActivity = beginAppActivity('synthesis');
-    request.current = controller;
+    compareSession.start(controller);
     const settings = cloneSettingsStore.state;
-    setError('');
-    setStage(0);
+    patch({ stage: 0 });
     setUrls(['', '']);
     try {
       for (let side = 0; side < 2; side++) {
         if (controller.signal.aborted) break;
-        setStage(side);
+        patch({ stage: side });
         const voice = selected[side]!;
         const result = await generateClone(
           {
@@ -101,18 +97,16 @@ export function CompareVoices() {
         void client.invalidateQueries({ queryKey: queryKeys.history });
       }
     } catch (error) {
-      if (!controller.signal.aborted) setError(describeError(error));
+      if (!controller.signal.aborted) patch({ error: describeError(error) });
     } finally {
       finishActivity();
-      request.current = null;
+      compareSession.finish(controller);
       release();
-      if (!controller.signal.aborted) setStage(null);
     }
   };
-  const busy = stage !== null;
+
   return (
-    <div className="mx-auto max-w-4xl space-y-5">
-      <h2 className="text-lg font-semibold">{t('compare.title')}</h2>
+    <div className="mx-auto max-w-4xl studio-panel p-4 @min-[36rem]:p-6 space-y-5">
       <label className="block space-y-2 text-sm">
         <span className="block">{t('compare.test_phrase')}</span>
         <textarea
@@ -125,12 +119,15 @@ export function CompareVoices() {
           className="w-full resize-y rounded-field border border-input bg-card p-3 text-sm leading-6 outline-none placeholder:text-muted-foreground focus-visible:ring-2 focus-visible:ring-ring"
         />
       </label>
-      <div className="grid grid-cols-2 gap-5 max-md:grid-cols-1">
+      <div className="grid gap-4 @min-[37rem]:grid-cols-2">
         {[0, 1].map((side) => (
-          <section key={side} className="min-w-0 space-y-3">
-            <h3 className="text-sm font-medium">
+          <section
+            key={side}
+            className="min-w-0 space-y-3 rounded-xl border border-border/60 bg-background/50 p-3"
+          >
+            <h2 className="text-sm font-medium">
               {t(side === 0 ? 'compare.voice_a' : 'compare.voice_b')}
-            </h3>
+            </h2>
             <Input
               aria-label={
                 t('compare.select_voice') +
@@ -214,18 +211,18 @@ export function CompareVoices() {
           </Button>
         )}
       </DisabledReason>
+      {busy && (
+        <Button type="button" variant="ghost" onClick={() => request?.abort()}>
+          {t('common.cancel')}
+        </Button>
+      )}
       {ttsBlocker === 'engine' && <EngineNotice operation="compare" compact />}
       {ttsBlocker === 'loading' && (
         <p role="status" className="text-sm text-muted-foreground">
           {t('preferences.loading')}
         </p>
       )}
-      {error && (
-        <PipelineFailure
-          fallback={error || t('profileIdentity.generation_failed')}
-          onDismiss={() => setError('')}
-        />
-      )}
+      {error && <PipelineFailure fallback={error} onDismiss={() => patch({ error: '' })} />}
     </div>
   );
 }

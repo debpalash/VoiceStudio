@@ -56,3 +56,24 @@ def test_check_fails_when_objdump_cannot_inspect_an_elf(tmp_path, monkeypatch):
     elf.write_bytes(b"\x7fELF" + b"\0" * 8)
     monkeypatch.setattr(guard.subprocess, "run", lambda *a, **k: type("R", (), {"stdout": "", "returncode": 1})())
     assert guard.check([tmp_path], "2.35") == [f"{elf}: objdump could not inspect it (exit 1)"]
+
+
+def test_bundled_gguf_runtime_builds_on_jammy_and_is_guarded():
+    """#4780: `ubuntu-latest` became 26.04 (glibc 2.43) and the GGUF binary in
+    resources/bin stopped starting on Ubuntu 24.04. Its build is pinned to Jammy
+    and both the build and the packaged installer check the floor."""
+    import yaml
+
+    build = yaml.safe_load((ROOT / ".github" / "workflows" / "build-omnivoice-tts.yml").read_text(encoding="utf-8"))
+    job = build["jobs"]["build-omnivoice-tts"]
+    assert '"linux-x86_64":"ubuntu-22.04"' in job["runs-on"]
+    assert "ubuntu-latest" not in job["runs-on"]
+    guards = [s for s in job["steps"] if "check_glibc_floor.py" in s.get("run", "")]
+    assert len(guards) == 1
+    assert "--max 2.35 bin" in guards[0]["run"]
+    assert "linux-x86_64" in guards[0]["if"]
+    sdk = [s for s in job["steps"] if "install-vulkan-sdk-action@" in s.get("uses", "")]
+    assert sdk and all("linux-x86_64" in s["if"] for s in sdk)
+
+    release = (ROOT / ".github" / "workflows" / "electron-release.yml").read_text(encoding="utf-8")
+    assert "linux-unpacked/resources/native electron/release/linux-unpacked/resources/bin" in release

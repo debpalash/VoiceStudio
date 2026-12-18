@@ -40,7 +40,7 @@ def test_dynamic_updates_only_interpolate_allowlisted_columns_and_placeholders()
         (
             "backend/api/routers/profiles.py",
             "update_profile",
-            '("name", "ref_text", "instruct", "language", "personality")',
+            '("name", "ref_text", "instruct", "language", "personality", "description")',
             "UPDATE voice_profiles",
         ),
     )
@@ -105,7 +105,7 @@ def test_health_check_url_and_server_are_both_pinned_to_loopback():
 
 def test_huggingface_cache_probe_is_forced_offline():
     _, body = _function("backend/services/model_manager.py", "_checkpoint_in_local_cache")
-    assert "snapshot_download(checkpoint, local_files_only=True)" in body
+    assert "snapshot_download(checkpoint, local_files_only=True" in body
     assert "local_files_only=False" not in body
 
 

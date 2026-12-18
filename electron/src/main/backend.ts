@@ -769,6 +769,10 @@ function childEnv(
   if (app.isPackaged && process.resourcesPath && !env.OMNIVOICE_FRONTEND_DIST?.trim()) {
     env.OMNIVOICE_FRONTEND_DIST = bundledWebUiPath();
   }
+  // The managed Python project contains backend/ but no packaged executables.
+  if (app.isPackaged && process.resourcesPath) {
+    env.OMNIVOICE_ASR_BIN_DIR = join(process.resourcesPath, 'tools', 'asr');
+  }
   // #4051: the managed runtime runs a copy of backend/ staged in the runtime
   // folder, which has no bin/, so the GGUF engine's `<root>/bin` lookup found
   // no runtime there. Point it at the one shipped in this version's resources.
@@ -907,10 +911,21 @@ export function spawnFailureMessage(
 /** Waits before each retry of a launch the OS timed out (#4035). */
 export const SPAWN_RETRY_DELAYS_MS = [2_000, 5_000];
 
-function runtimeFailureMessage(error: unknown): string {
-  return error instanceof RuntimeLaunchRefusedError
-    ? spawnFailureMessage(error.program, error.cause)
-    : errorMessage(error);
+/** A launch that failed before the backend ran. Any raw spawn error is named
+ *  by its program too, not only refusals the runtime probes catch: a bare
+ *  `spawn UNKNOWN` tells the user nothing (#4596). */
+export function runtimeFailureMessage(error: unknown): string {
+  if (error instanceof RuntimeLaunchRefusedError)
+    return spawnFailureMessage(error.program, error.cause);
+  const spawnError = error as NodeJS.ErrnoException | undefined;
+  if (
+    typeof spawnError?.syscall === 'string' &&
+    spawnError.syscall.startsWith('spawn') &&
+    typeof spawnError.path === 'string' &&
+    spawnError.path
+  )
+    return spawnFailureMessage(spawnError.path, error);
+  return errorMessage(error);
 }
 
 /** A backend that Windows stopped from loading one of its files names who did

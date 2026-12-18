@@ -494,6 +494,30 @@ def test_classic_generate_held_by_abandoned_render_is_a_retryable_503(
     assert res.headers.get("x-omnivoice-retryable") == "true"
 
 
+def test_abandoned_render_from_the_other_module_name_is_still_a_503(
+    client, monkeypatch, no_omnivoice_model,
+):
+    """model_manager can load as both ``services.model_manager`` and
+    ``backend.services.model_manager``: two distinct classes with one name.
+    The classic path matched by class identity, so the other copy fell through
+    to a 500 "couldn't synthesize" (seen in CI when test order loaded both)."""
+    from core.failure import COMPILED_INFERENCE_ABANDONED_MESSAGE
+
+    other = type("CompiledInferenceAbandoned", (RuntimeError,), {})
+    monkeypatch.setitem(
+        _tts_mod()._REGISTRY, "stream-fake",
+        _make_deterministic_engine(
+            fail_on_call=1, fail_exception=other,
+            fail_message="private text the response must not copy",
+        ),
+    )
+    res = client.post("/generate", data={"text": "Hello.", "engine": "stream-fake"})
+
+    assert res.status_code == 503, res.text
+    assert res.json()["detail"] == COMPILED_INFERENCE_ABANDONED_MESSAGE
+    assert "private text" not in res.text
+
+
 def test_wrapped_abandoned_render_still_maps_to_the_owned_remedy():
     """Any stream that reports through stream_generation_failure (dub too)."""
     from core.failure import COMPILED_INFERENCE_ABANDONED_MESSAGE

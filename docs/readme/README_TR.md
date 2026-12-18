@@ -59,6 +59,8 @@
   <a href="https://app.voicestudio.sh/?utm_source=github&amp;utm_medium=readme&amp;utm_campaign=project&amp;utm_content=hero-badge"><img src="https://img.shields.io/badge/VoiceStudio%20Cloud-27272a?style=for-the-badge" alt="VoiceStudio Cloud" height="24" /></a>
 </p>
 
+[ACE Music](https://acemusic.ai) v1 Flash · [Kurulum ve model koşulları](../../docs/engines/ace-music-flash.md)
+
 <a id="what-you-can-do"></a>
 
 ## Ne yapabilirsiniz?
@@ -501,6 +503,7 @@ https://github.com/debpalash/VoiceStudio/blob/main/docs/install/agent.md
 | İhtiyaç | Buradan başlayın |
 |---|---|
 | Kurulum yardımı | [Sorun giderme](../../docs/install/troubleshooting.md) · [Model indirmeleri](../../docs/downloading-models.md) |
+| Arayüz | [Arayüz dilini değiştirin](../../docs/electron-language-picker.md#change-the-interface-language) · 50 dil |
 | Kılavuzlar | [Birden fazla konuşmacıyla dublaj](../../docs/dubbing/multi-speaker-guide.md) · [Duygulu konuşma](../../docs/expressive-speech.md) · [Dublajları dışa aktarma](../../docs/dubbing/export.md) |
 | Modeller ve kalite | [Motor kılavuzları](../../docs/engines/README.md) · [whisper.cpp ASR](../../docs/engines/whisper-cpp.md) · [Karşılaştırmalar](../../docs/benchmarks.md) |
 | Entegrasyonlar | [CLI](../../docs/install/script.md#terminal-command) · [Yerel API](../../docs/speech-platform.md) · [MCP](../../docs/mcp.md) · [Örnekler](../../examples/README.md) |

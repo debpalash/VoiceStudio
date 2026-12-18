@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from 'reac
 import { useTranslation } from 'react-i18next';
 import { CopyIcon, MicIcon, PauseIcon, PlayIcon, SquareIcon, XIcon } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { AppLanguageSelect } from '@/components/app-language-select';
 import { useBackendStatus } from '@/hooks/use-backend-status';
 import { isBackendReachable } from '@shared/utils/backendStage';
 import { dictationSeparator } from '@shared/utils/captureProtocol';
@@ -197,9 +198,9 @@ export function CaptureWidget() {
   }
   return (
     <main
-      className="flex h-screen flex-col gap-3 rounded-xl border border-border bg-background p-4 text-foreground"
+      className="flex h-screen flex-col gap-3 rounded-2xl border border-border/70 bg-background p-4 text-foreground"
       onKeyDown={(event) => {
-        if (event.key === 'Escape') cancel();
+        if (event.key === 'Escape' && !event.defaultPrevented) cancel();
       }}
     >
       <div className="app-drag flex items-center gap-2">
@@ -207,6 +208,7 @@ export function CaptureWidget() {
         <span role="status" className="min-w-0 flex-1 text-sm font-medium">
           {label}
         </span>
+        <AppLanguageSelect compact />
         <Button
           className="app-no-drag"
           variant="ghost"
@@ -217,10 +219,13 @@ export function CaptureWidget() {
           <XIcon />
         </Button>
       </div>
-      <p className="min-h-0 flex-1 overflow-auto text-sm leading-relaxed text-muted-foreground">
+      <p
+        dir="auto"
+        className="studio-scrollbar min-h-0 flex-1 select-text overflow-auto text-base leading-7 whitespace-pre-wrap [overflow-wrap:anywhere]"
+      >
         {state.text}
       </p>
-      <div className="flex items-center justify-end gap-2">
+      <div className="flex items-center justify-end gap-2 border-t border-border/40 pt-2">
         {state.text && (
           <Button
             size="icon-sm"

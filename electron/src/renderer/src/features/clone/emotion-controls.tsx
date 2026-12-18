@@ -1,3 +1,4 @@
+import { CaramelControls } from './caramel-controls';
 import { useId, useState } from 'react';
 import { Link } from '@tanstack/react-router';
 import { AudioLinesIcon, HeartPulseIcon, RotateCcwIcon } from 'lucide-react';
@@ -54,6 +55,8 @@ export function EmotionControls({ disabled = false }: { disabled?: boolean }) {
   const [open, setOpen] = useState(false);
   const id = useId();
   const caps = expressionCaps(activeTts);
+  if (activeTts?.id === 'caramel-2' && caps.emotion === 'preset')
+    return <CaramelControls disabled={disabled} />;
   const engine = engineShortName(activeTts) || t('engineSidebar.tts');
   const active =
     caps.emotion === 'graded'

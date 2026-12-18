@@ -179,7 +179,10 @@ func playbackUsesMinutesAndSeconds(_ sample: (Double, String)) { #expect(Playbac
     // Content reports send the full root version, beta suffix included.
     #expect(info[ContentReportClient.appVersionInfoKey] as? String == rootVersion)
     #expect(ContentReportClient.appVersion(info: info) == rootVersion)
-    for locale in L10n.languages {
+    let languages = try #require(info["CFBundleLocalizations"] as? [String])
+    let sources = try catalogs()
+    #expect(languages == sources.keys.sorted())
+    for locale in languages {
         let strings = try #require(PropertyListSerialization.propertyList(from: Data(contentsOf: output.appendingPathComponent(locale + ".lproj/InfoPlist.strings")), format: nil) as? [String: String])
         #expect(strings["NSMicrophoneUsageDescription"]?.isEmpty == false)
     }
@@ -189,4 +192,14 @@ func playbackUsesMinutesAndSeconds(_ sample: (Double, String)) { #expect(Playbac
 @Test func interpolationDoesNotRecursivelyExpandParameterText() throws {
     let l10n = try L10n(locale: "en", catalogs: ["en": data(#"{"value":"{{a}} {{b}} {{unknown}}"}"#)])
     #expect(l10n.t("value", ["a":"{{b}}", "b":"$1\\folder"]) == "{{b}} $1\\folder {{unknown}}")
+}
+
+// #4747: a new clone's preview speaks a bounded start of the sample, not all 30 seconds.
+@Test func clonePreviewSpeaksABoundedStartOfTheSample() {
+    let long = "First sentence of a long sample. " + String(repeating: "word ", count: 80)
+    #expect(clonePreviewText(long) == "First sentence of a long sample.")
+    #expect(clonePreviewText("  Short sample. ") == "Short sample.")
+    #expect(clonePreviewText(String(repeating: "x", count: 500)).count <= clonePreviewCharacters)
+    let words = String(repeating: "a", count: 40) + " " + String(repeating: "b", count: 30)
+    #expect(clonePreviewText(words + " " + String(repeating: "c", count: 60)) == words)
 }

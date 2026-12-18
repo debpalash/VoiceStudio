@@ -1,3 +1,4 @@
+import { useEngines } from '@/hooks/use-engines';
 import { PipelineFailure } from '@/components/pipeline-failure';
 import {
   EngineSetupButton,
@@ -277,6 +278,7 @@ export function ActionBar({ setup: shared }: { setup?: EngineSetup } = {}) {
   const own = useEngineSetup('clone');
   const setup = shared ?? own;
   const needsSetup = blocker === 'engine' && !demo && !isGenerating;
+  const { activeTts } = useEngines();
   const script = useCloneSetting('text');
 
   return (
@@ -311,7 +313,7 @@ export function ActionBar({ setup: shared }: { setup?: EngineSetup } = {}) {
           <QualityControls />
           <VoiceControls />
           <EmotionControls />
-          {!demo && !isGenerating && <ExpressionTip />}
+          {!demo && !isGenerating && activeTts?.id !== 'caramel-2' && <ExpressionTip />}
         </div>
 
         <div className="relative ms-auto flex max-w-full min-w-0 flex-wrap justify-end gap-2">

@@ -1431,7 +1431,7 @@ async def set_env_var(body: dict):
     # the persistent set is stored after the process environment is updated.
     if key != "HF_TOKEN" and key in PERSISTENT_KEYS:
         prefs_key = "env." + key
-        from services.translation_apis import SECRET_ENV_KEYS
+        from core.prefs import SECRET_ENV_KEYS
         if key in SECRET_ENV_KEYS:
             from services import settings_store
             settings_store.set_secret("translation_env." + key, value or None)
@@ -1698,9 +1698,10 @@ async def tailscale_status():
 
 
 @router.post("/system/tailscale/enable")
-async def tailscale_enable():
+async def tailscale_enable(request: Request):
     result = await asyncio.to_thread(_tailscale.serve_enable)
     if result.get("ok"):
+        _tailscale.sync_mcp_tailnet_host(request.app, result.get("url", ""))
         return result
     error = public_failure(
         logger,
@@ -1712,8 +1713,11 @@ async def tailscale_enable():
 
 
 @router.post("/system/tailscale/disable")
-async def tailscale_disable():
-    return await asyncio.to_thread(_tailscale.serve_disable)
+async def tailscale_disable(request: Request):
+    result = await asyncio.to_thread(_tailscale.serve_disable)
+    if result.get("ok"):
+        _tailscale.set_mcp_tailnet_host(request.app, "", enabled=False)
+    return result
 
 
 AUTO_ENABLE_LAN_PREF = "auto_enable_lan_share"

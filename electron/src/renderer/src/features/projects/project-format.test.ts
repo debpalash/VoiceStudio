@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest';
-import { projectSession, projectPayload } from './project-format';
+import { projectDisplayName, projectSession, projectPayload } from './project-format';
 import type { DubSession } from '../dub/dub-session';
 const defaults: DubSession = {
   jobId: null,
@@ -70,7 +70,6 @@ it('discards malformed segments without inventing active tasks', () => {
   expect(session.recovery).toBeNull();
 });
 
-
 it('reopens audio-only legacy projects without a saved input type or filename', () => {
   const project = {
     id: 'audio',
@@ -82,7 +81,9 @@ it('reopens audio-only legacy projects without a saved input type or filename', 
     inputType: 'audio',
     filename: '/media/interview.wav',
   });
-  expect(projectSession({ ...project, video_path: '/media/interview.mp4' }, defaults)).toMatchObject({
+  expect(
+    projectSession({ ...project, video_path: '/media/interview.mp4' }, defaults),
+  ).toMatchObject({
     inputType: 'video',
     filename: '/media/interview.mp4',
   });
@@ -108,7 +109,8 @@ it('round-trips published playback revisions for saved tracks', () => {
   };
   const saved = projectPayload(session, 'Two published tracks');
   expect(projectSession({ id: 'saved', ...saved }, defaults).publishedRevisionByLang).toEqual({
-    es: 'spanish-mix', fr: 'french-mix',
+    es: 'spanish-mix',
+    fr: 'french-mix',
   });
 });
 
@@ -127,11 +129,32 @@ it('opens projects that only store modern export preferences', () => {
   );
   expect(session.exportOptions).toMatchObject(exportOptions);
   const saved = projectPayload(session, 'Updated');
-  expect(projectSession({ id: 'saved', ...saved }, defaults).exportOptions).toMatchObject(exportOptions);
+  expect(projectSession({ id: 'saved', ...saved }, defaults).exportOptions).toMatchObject(
+    exportOptions,
+  );
 });
 
-it.each([{ excluded: undefined }, { excluded: [] }, { excluded: ['original'] }])('round-trips the MP4 exclusion preference $excluded', ({ excluded }) => {
-  const session = { ...defaults, jobId: 'job', tracks: ['fr'], exportOptions: { excluded } };
-  const saved = JSON.parse(JSON.stringify(projectPayload(session, 'Dub')));
-  expect(projectSession({ ...saved, id: 'job' }, defaults).exportOptions?.excluded).toEqual(excluded);
+it.each([{ excluded: undefined }, { excluded: [] }, { excluded: ['original'] }])(
+  'round-trips the MP4 exclusion preference $excluded',
+  ({ excluded }) => {
+    const session = { ...defaults, jobId: 'job', tracks: ['fr'], exportOptions: { excluded } };
+    const saved = JSON.parse(JSON.stringify(projectPayload(session, 'Dub')));
+    expect(projectSession({ ...saved, id: 'job' }, defaults).exportOptions?.excluded).toEqual(
+      excluded,
+    );
+  },
+);
+
+it('shortens YouTube source URLs without disguising lookalike hosts or custom titles', () => {
+  expect(projectDisplayName('https://www.youtube.com/watch?v=pf5tXJZM1Rw')).toBe(
+    'YouTube · pf5tXJZM1Rw',
+  );
+  expect(projectDisplayName('https://youtu.be/pf5tXJZM1Rw')).toBe('YouTube · pf5tXJZM1Rw');
+  for (const name of [
+    'My edit',
+    'https://notyoutube.com/watch?v=pf5tXJZM1Rw',
+    'https://youtube.com/playlist?list=foo',
+  ]) {
+    expect(projectDisplayName(name)).toBe(name);
+  }
 });

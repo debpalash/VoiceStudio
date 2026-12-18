@@ -16,6 +16,25 @@ import {
 /** Wide enough for panels side by side; narrower windows keep the stacked editor. */
 export const DUB_DOCK_QUERY = '(min-width: 64rem)';
 
+const REVIEW_KEY = 'voicestudio.dub-dock.review';
+function readReview() {
+  try {
+    return localStorage.getItem(REVIEW_KEY) === 'true';
+  } catch {
+    return false;
+  }
+}
+export const dubReviewVisible = new Store(readReview());
+export function showDubReview(visible: boolean) {
+  dubReviewVisible.setState(() => visible);
+  try {
+    if (visible) localStorage.setItem(REVIEW_KEY, 'true');
+    else localStorage.removeItem(REVIEW_KEY);
+  } catch {
+    /* retain the choice for this window */
+  }
+}
+
 const PANELS = ['setup', 'cast', 'preview', 'transcript', 'review'] as const;
 
 // The Layout menu's choice: follow the video's shape (auto) or one arrangement always.
@@ -67,6 +86,7 @@ export function DubDock({
 }) {
   const { t } = useTranslation();
   const { layout } = useStore(dubDock.store);
+  const showReview = useStore(dubReviewVisible);
   useDubDockPreset(applyDubDockPreset);
   return (
     <DockLayout
@@ -83,7 +103,13 @@ export function DubDock({
           content: transcript,
           visible: true,
         },
-        { id: 'review', title: t('dub.review_panel'), min: 200, ...review },
+        {
+          id: 'review',
+          title: t('dub.review_panel'),
+          min: 200,
+          ...review,
+          visible: showReview && review.visible,
+        },
       ]}
     />
   );

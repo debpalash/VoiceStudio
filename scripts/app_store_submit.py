@@ -4,8 +4,9 @@
 Used by the iOS and Mac App Store workflows after a Stable release upload
 (docs/RELEASING.md → Store uploads). It waits until Apple finishes processing the
 build, reuses the editable App Store version (or creates one), writes What's New
-from CHANGELOG.md, attaches the build and submits the version for review. An
-approved version is released automatically.
+from CHANGELOG.md, sets the app name and subtitle from store/metadata.json,
+attaches the build and submits the version for review. An approved version is
+released automatically.
 
 Standard library only; the ES256 token is signed with the `openssl` CLI so the
 step needs no extra packages on the runner.
@@ -31,6 +32,13 @@ ROOT = Path(__file__).resolve().parents[1]
 # Versions App Store Connect still lets us edit and (re)submit.
 EDITABLE_STATES = {"PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED", "REJECTED", "METADATA_REJECTED", "INVALID_BINARY"}
 WHATS_NEW_LIMIT = 4000
+METADATA = ROOT / "store" / "metadata.json"
+
+
+def listing_names(metadata: Path = METADATA) -> dict:
+    """The App Store name and subtitle, shared by the iPhone and Mac apps."""
+    listing = json.loads(metadata.read_text(encoding="utf-8"))["listing"]
+    return {"name": listing["title"], "subtitle": listing["subtitle"]}
 
 
 def _b64url(data: bytes) -> str:
@@ -114,11 +122,12 @@ class AppStoreConnect:
 
 
 def submit(api: AppStoreConnect, *, bundle_id: str, platform: str, version: str, build_number: str,
-           notes: str, wait_seconds: int = 18000, poll_seconds: int = 60, sleep=time.sleep, log=print) -> str:
+           notes: str, names: dict | None = None, wait_seconds: int = 18000, poll_seconds: int = 60, sleep=time.sleep, log=print) -> str:
     apps = api.request("GET", f"/apps?filter[bundleId]={bundle_id}")["data"]
     if not apps:
         raise RuntimeError(f"No App Store Connect app for {bundle_id}")
     app_id = apps[0]["id"]
+    names = listing_names() if names is None else names
 
     # 1. Wait for Apple to finish processing the uploaded build.
     deadline = time.monotonic() + wait_seconds
@@ -168,11 +177,39 @@ def submit(api: AppStoreConnect, *, bundle_id: str, platform: str, version: str,
             api.request("PATCH", f"/appStoreVersionLocalizations/{loc['id']}", {"data": {
                 "type": "appStoreVersionLocalizations", "id": loc["id"], "attributes": {"whatsNew": notes}}})
 
-    # 5. Attach the build and submit the version for review.
+    # 5. Name and subtitle live on the app info, editable only alongside a new version.
+    for info in api.request("GET", f"/apps/{app_id}/appInfos")["data"]:
+        # The API reports `state` (current) or `appStoreState` (older responses).
+        if not {info["attributes"].get("state"), info["attributes"].get("appStoreState")} & EDITABLE_STATES:
+            continue
+        for loc in api.request("GET", f"/appInfos/{info['id']}/appInfoLocalizations")["data"]:
+            if loc["attributes"].get("locale") == "en-US":
+                api.request("PATCH", f"/appInfoLocalizations/{loc['id']}", {"data": {
+                    "type": "appInfoLocalizations", "id": loc["id"], "attributes": names}})
+
+    # 6. Attach the build and submit the version for review.
     api.request("PATCH", f"/appStoreVersions/{version_id}/relationships/build",
                 {"data": {"type": "builds", "id": build["id"]}})
-    open_submissions = api.request("GET", f"/reviewSubmissions?filter[app]={app_id}&filter[platform]={platform}"
-                                          "&filter[state]=READY_FOR_REVIEW&limit=1")["data"]
+    submissions = f"/reviewSubmissions?filter[app]={app_id}&filter[platform]={platform}"
+
+    def version_item(submission_id: str) -> dict | None:
+        items = api.request("GET", f"/reviewSubmissions/{submission_id}/items?include=appStoreVersion")["data"]
+        return next((item for item in items
+                     if (item.get("relationships", {}).get("appStoreVersion", {}).get("data") or {}).get("id")
+                     == version_id), None)
+
+    # A rejected submission keeps the version: Apple refuses to add it to any other
+    # submission, so resubmit that one with the item marked resolved.
+    for rejected in api.request("GET", f"{submissions}&filter[state]=UNRESOLVED_ISSUES&limit=10")["data"]:
+        item = version_item(rejected["id"])
+        if item:
+            api.request("PATCH", f"/reviewSubmissionItems/{item['id']}", {"data": {
+                "type": "reviewSubmissionItems", "id": item["id"], "attributes": {"resolved": True}}})
+            api.request("PATCH", f"/reviewSubmissions/{rejected['id']}", {"data": {"type": "reviewSubmissions",
+                        "id": rejected["id"], "attributes": {"submitted": True}}})
+            log(f"Resubmitted {platform} {version} (build {build_number}) to App Store review")
+            return rejected["id"]
+    open_submissions = api.request("GET", f"{submissions}&filter[state]=READY_FOR_REVIEW&limit=1")["data"]
     if open_submissions:
         submission_id = open_submissions[0]["id"]
     else:
@@ -180,9 +217,7 @@ def submit(api: AppStoreConnect, *, bundle_id: str, platform: str, version: str,
             "attributes": {"platform": platform},
             "relationships": {"app": {"data": {"type": "apps", "id": app_id}}}}})["data"]["id"]
     # A reused submission may already hold other items (an in-app event, a product page).
-    items = api.request("GET", f"/reviewSubmissions/{submission_id}/items?include=appStoreVersion")["data"]
-    if not any((item.get("relationships", {}).get("appStoreVersion", {}).get("data") or {}).get("id") == version_id
-               for item in items):
+    if version_item(submission_id) is None:
         api.request("POST", "/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems", "relationships": {
             "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": submission_id}},
             "appStoreVersion": {"data": {"type": "appStoreVersions", "id": version_id}}}}})

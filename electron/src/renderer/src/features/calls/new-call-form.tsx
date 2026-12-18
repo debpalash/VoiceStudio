@@ -179,7 +179,7 @@ export function NewCallForm({
               type="button"
               size="xs"
               variant="outline"
-              className="rounded-full"
+              className="h-auto min-h-6 max-w-full rounded-full py-1 whitespace-normal [overflow-wrap:anywhere]"
               onClick={() => set('brief', t(text))}
             >
               {t(label)}
@@ -231,7 +231,7 @@ export function NewCallForm({
       </div>
 
       <div className="space-y-2">
-        <div className="flex items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <label
             htmlFor={`${ids}-disclosure`}
             className="flex items-center gap-1.5 text-sm font-medium"
@@ -295,7 +295,7 @@ export function NewCallForm({
 
       <section
         aria-labelledby={`${ids}-plan`}
-        className="space-y-2 studio-panel p-3 text-sm"
+        className="space-y-2 rounded-xl border border-primary/15 bg-primary/5 p-4 text-sm leading-relaxed"
       >
         <h3 id={`${ids}-plan`} className="flex items-center gap-2 font-medium">
           <ShieldCheckIcon aria-hidden="true" className="size-4 text-primary" />

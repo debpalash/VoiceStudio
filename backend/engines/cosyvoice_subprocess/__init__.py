@@ -19,7 +19,7 @@ import math
 import os
 from pathlib import Path
 
-from services.expression import COSYVOICE_INLINE_TAGS
+from services.expression import COSYVOICE_INLINE_TAGS, COSYVOICE_LANGUAGE_CODES
 from services.subprocess_backend import SubprocessBackend
 
 VENV_ENV_VAR = "OMNIVOICE_COSYVOICE_DIR"
@@ -44,11 +44,15 @@ class CosyVoiceSubprocessBackend(SubprocessBackend):
     supports_num_step = False
     supports_guidance_scale = False
     gpu_compat = ("cuda", "rocm", "cpu")
+    catalogue_language_codes = COSYVOICE_LANGUAGE_CODES
     # prepare_cosyvoice_reference keeps the first 25 s of a reference (#4559).
     max_ref_seconds = 25.0
     ref_strategy = "head"
     # instruct + reference → inference_instruct2 (emotion, dialect, pace).
     instruct_directs_delivery = True
+    # Without a reference the sidecar clones the bundled (female) prompt
+    # clip; an instruct cannot change that timbre, so design is refused (#4723).
+    supports_voice_design = False
     inline_tags = COSYVOICE_INLINE_TAGS
     _DEFAULT_SAMPLE_RATE = 24_000
     # The sidecar seeds its own torch RNG from the request (#3413): the

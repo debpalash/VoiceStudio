@@ -38,6 +38,7 @@ import time
 import weakref
 from urllib.parse import urlsplit
 from core import import_probe
+from services.dictation_common import _sherpa_result
 from utils.containment import contain_system_exit
 from core.asr_budget import transcribe_budget_s
 
@@ -47,6 +48,8 @@ from typing import TYPE_CHECKING, Optional
 
 if TYPE_CHECKING:
     from collections.abc import Callable
+
+    from services.asr_vocabulary import Vocabulary
 
 logger = logging.getLogger("omnivoice.asr")
 
@@ -1444,7 +1447,7 @@ class FasterWhisperBackend(ASRBackend):
 
     @classmethod
     def runtime_runs_out_of_process(cls):
-        """Report automatic Windows ROCm 10 inference containment."""
+        """Report automatic Windows ROCm inference containment."""
         from core.windows_rocm.asr_isolation import isolation_required
 
         return isolation_required()
@@ -2734,6 +2737,12 @@ class SherpaDictationBackend(ASRBackend):
         self._ensure_rec()
 
     def _ensure_rec(self):
+        if self._spec.kind == "transcribe-cpp":
+            from services.speech_gguf import Session
+            with self._rec_lock:
+                if self._rec is None or self._rec.proc.poll() is not None:
+                    self._rec = Session(self._spec)
+            return
         if self._rec is not None:
             return
         with self._rec_lock:
@@ -2745,20 +2754,25 @@ class SherpaDictationBackend(ASRBackend):
             else:
                 self._rec = _sd.build_offline_recognizer(self._spec)
 
-    def transcribe(self, audio_path: str, *, word_timestamps: bool = True) -> dict:
+    def transcribe(self, audio_path: str, *, word_timestamps: bool = True, initial_prompt: str | None = None) -> dict:
         self._ensure_rec()
         logger.info(
             "sherpa-onnx dictation transcribing %s (model=%s, kind=%s)",
             audio_path, self._spec.id, self._spec.kind,
         )
         samples, sr = _load_audio_16k_mono_f32(audio_path)
+        if self._spec.kind == "transcribe-cpp":
+            return self._rec.decode(samples, sr, initial_prompt or "")
         if self._spec.streaming:
             text = self._decode_online_oneshot(samples, sr)
         else:
             text = self._decode_offline(samples, sr)
         return _sherpa_result(text, samples, sr)
 
-    def _decode_offline(self, samples, sr) -> str:
+    def _decode_offline(self, samples, sr, hint="") -> str:
+        if self._spec.kind == "transcribe-cpp":
+            self._ensure_rec()
+            return self._rec.decode(samples, sr, hint)["text"]
         s = self._rec.create_stream()
         s.accept_waveform(sr, samples)
         self._rec.decode_stream(s)
@@ -2781,23 +2795,6 @@ class SherpaDictationBackend(ASRBackend):
         self._rec = None
         import gc
         gc.collect()
-
-
-def _sherpa_result(text: str, samples, sr) -> dict:
-    """Normalise a sherpa decode to VoiceStudio's ``{chunks, segments, language,
-    text}`` contract. sherpa gives plain text (no VAD split), so emit a single
-    segment spanning the buffer — same shape Moonshine uses."""
-    text = (text or "").strip()
-    try:
-        duration = round(len(samples) / float(sr), 3)
-    except Exception:
-        duration = None
-    segments = []
-    if text:
-        segments.append({"text": text, "start": 0.0, "end": duration, "words": []})
-    chunks = [{"text": s["text"], "timestamp": (s["start"], s["end"])} for s in segments]
-    return {"chunks": chunks, "segments": segments, "language": "auto", "text": text,
-            "timestamps_available": False}
 
 
 # ── Registry ────────────────────────────────────────────────────────────────
@@ -3976,7 +3973,10 @@ def release_transcription_backend(
     with _transcribe_backend_lock:
         if _transcribe_backend is None or now - _transcribe_last_used < idle_s:
             return False
-        keeping = keep is not None and _transcribe_backend is keep
+        # On Windows ROCm the worker requests eviction on behalf of its cached owner.
+        keeping = keep is not None and (
+            _transcribe_backend is keep or getattr(_transcribe_backend, "_rocm_asr_proxy", None) is keep
+        )
         if not keeping:
             backend = _transcribe_backend
             _transcribe_backend, _transcribe_backend_key = None, None
@@ -4205,6 +4205,7 @@ def release_reference_asr_now() -> None:
 
 def _transcribe_reference_candidates(
     candidates: list[ASRBackend], audio_path: str, *, release_after: bool = False,
+    vocabulary: Vocabulary | None = None,
 ) -> str:
     deferred = _deferred_reference_release.get()
     if deferred is not None:
@@ -4224,7 +4225,7 @@ def _transcribe_reference_candidates(
 
         return _try_reference_candidates(
             candidates, audio_path, release_after=True,
-            on_failed=drop_unhelpful, on_success=remember_winner,
+            on_failed=drop_unhelpful, on_success=remember_winner, vocabulary=vocabulary,
         )
     # Sidecars serialize ASR and TTS; release even preloaded candidates skipped
     # after the first success before loading the much larger synthesis model.
@@ -4232,7 +4233,9 @@ def _transcribe_reference_candidates(
         if release_after:
             for backend in candidates:
                 releases.callback(_release_reference_backend, backend)
-        return _try_reference_candidates(candidates, audio_path, release_after=release_after)
+        return _try_reference_candidates(
+            candidates, audio_path, release_after=release_after, vocabulary=vocabulary,
+        )
 
 
 def _release_reference_backend(backend: ASRBackend) -> None:
@@ -4246,6 +4249,7 @@ def _try_reference_candidates(
     candidates: list[ASRBackend], audio_path: str, *, release_after: bool,
     on_failed: "Callable[[ASRBackend], None] | None" = None,
     on_success: "Callable[[ASRBackend], None] | None" = None,
+    vocabulary: Vocabulary | None = None,
 ) -> str:
     """First candidate that produces words wins.
 
@@ -4258,7 +4262,11 @@ def _try_reference_candidates(
     for backend in candidates:
         try:
             ensure_backend_licence(backend)
-            result = backend.transcribe(audio_path, word_timestamps=False) or {}
+            from services.asr_vocabulary import local_prompt
+            opts = transcribe_request_kwargs(
+                backend, {"initial_prompt": local_prompt(backend, vocabulary) or None},
+            ) if vocabulary and vocabulary.terms else {}
+            result = backend.transcribe(audio_path, word_timestamps=False, **opts) or {}
             candidate_text = result.get("text") or " ".join(
                 (seg.get("text") or "").strip()
                 for seg in result.get("segments", [])
@@ -4335,8 +4343,26 @@ def _discover_reference_candidates(*, use_active_asr: bool = False) -> list[ASRB
     return candidates
 
 
+def saved_vocabulary() -> Vocabulary:
+    """Load desktop-local preferences without making the parser depend on the app."""
+    from core import prefs
+    from services.asr_vocabulary import PREF_KEY, Vocabulary, parse_vocabulary
+
+    raw = prefs.get(PREF_KEY, "")
+    if isinstance(raw, str):
+        try:
+            return parse_vocabulary(raw)
+        except ValueError:
+            return Vocabulary()  # A manually edited invalid preference must not block ASR.
+    return Vocabulary()
+
+
 def transcribe_reference(
-    audio_path: str, *, release_after: bool = False, use_active_asr: bool = False,
+    audio_path: str,
+    *,
+    release_after: bool = False,
+    vocabulary: Vocabulary | None = None,
+    use_active_asr: bool = False,
 ) -> str | None:
     """Transcribe a voice-clone reference clip with the active ASR backend.
 
@@ -4356,13 +4382,23 @@ def transcribe_reference(
     :func:`_discover_reference_candidates`. It skips the cached text, which may
     come from another engine, and stores its own result for generation.
     """
+    import hashlib
+
+    if vocabulary is None:
+        # Saved vocabulary is desktop-private: only callers that checked direct
+        # desktop authority pass it, so remote profile saves never apply it.
+        from services.asr_vocabulary import Vocabulary as _Vocabulary
+
+        vocabulary = _Vocabulary()
     fingerprint = _ref_audio_fingerprint(audio_path)
+    if fingerprint is not None and vocabulary.hint:
+        fingerprint += ":" + hashlib.sha256(vocabulary.hint.encode("utf-8")).hexdigest()
     if fingerprint is not None and not use_active_asr:
         with _ref_transcript_lock:
             cached = _ref_transcript_cache.get(fingerprint)
             if cached is not None:
                 _ref_transcript_cache.move_to_end(fingerprint)
-                return cached
+                return vocabulary.correct(cached)
     deferred = _deferred_reference_release.get()
     # A recognizer that already produced words earlier in this pass is still
     # resident: try it first, so later windows never reload an unhelpful
@@ -4372,7 +4408,7 @@ def transcribe_reference(
     if deferred is not None and deferred.winner is not None:
         tried = deferred.winner
         text = _transcribe_reference_candidates(
-            [tried], audio_path, release_after=release_after,
+            [tried], audio_path, release_after=release_after, vocabulary=vocabulary,
         )
     if deferred is not None and deferred.candidates is not None:
         candidates = deferred.candidates
@@ -4387,6 +4423,7 @@ def transcribe_reference(
         # unloaded, and trying it again would reload its weights for nothing.
         text = _transcribe_reference_candidates(
             [c for c in candidates if c is not tried], audio_path, release_after=release_after,
+            vocabulary=vocabulary,
         )
     fallbacks: list[ASRBackend] = []
     if not text:
@@ -4398,6 +4435,7 @@ def transcribe_reference(
                 deferred.fallbacks = fallbacks
         text = _transcribe_reference_candidates(
             [f for f in fallbacks if f is not tried], audio_path, release_after=release_after,
+            vocabulary=vocabulary,
         )
 
     if not text and not candidates and not fallbacks:
@@ -4418,7 +4456,7 @@ def transcribe_reference(
             _ref_transcript_cache.move_to_end(fingerprint)
             while len(_ref_transcript_cache) > _REF_TRANSCRIPT_CACHE_MAX:
                 _ref_transcript_cache.popitem(last=False)
-    return text or None
+    return vocabulary.correct(text) or None
 
 
 def reference_asr_installed() -> bool:
@@ -4575,10 +4613,10 @@ def sherpa_engine_model_id() -> str:
         from core import prefs
         mid = prefs.get("dictation.model_id")
     except Exception:  # noqa: BLE001 — prefs store unavailable → default
-        return _sd.DEFAULT_MODEL_ID
+        return _sd.picker_default()
     if _sd.is_sherpa_model(mid) and not _sd.is_demoted(mid):
         return _sd.get_spec(mid).id
-    return _sd.DEFAULT_MODEL_ID
+    return _sd.picker_default()
 
 
 def dictation_model_id() -> str | None:
@@ -4595,6 +4633,11 @@ def dictation_model_id() -> str | None:
     except Exception:
         return None
     from services.sherpa_dictation import is_demoted, is_sherpa_model
+    if not mid:
+        from services.sherpa_dictation import picker_default
+        from services.sherpa_dictation import is_installed, get_spec
+        default = picker_default()
+        mid = default if is_installed(get_spec(default)) else None
     if not is_sherpa_model(mid):
         return None
     if is_demoted(mid):
@@ -5147,10 +5190,14 @@ def _recommended_asr_model(
     exact = by_id.get(missing_repo) if missing_repo else None
 
     def _eligible(m: dict, *, sherpa: bool) -> bool:
-        if (m.get("engine") == "sherpa-onnx") != sherpa:
+        if bool(m.get("dictation_id")) != sherpa:
             return False
         if sherpa and m.get("dictation_id") == excluded_sherpa_model_id:
             return False
+        if m.get("engine") == "transcribe-cpp":
+            from services.speech_gguf import executable
+            if not executable().is_file():
+                return False
         return _model_supported(m)
 
     if purpose != "dictation":

@@ -54,7 +54,8 @@ export function FamilyList({
   const { t } = useTranslation();
   const storeShown = useContext(ModelStoreShownContext);
   const items = storeShown ? allItems?.filter((item) => !item.installOnly) : allItems;
-  const browsing = useContext(SettingsPageTitleContext) !== null;
+  const pageTitle = useContext(SettingsPageTitleContext);
+  const browsing = pageTitle !== null;
   const [availableOnly, setAvailableOnly] = useState(false);
   const availableCount = items?.filter((item) => item.rank.ready).length ?? 0;
   const [query, setQuery] = useState('');
@@ -101,7 +102,7 @@ export function FamilyList({
         <div className="flex flex-wrap items-center gap-3">
           <h2 className="flex items-center gap-2 text-sm font-normal tracking-[-0.005em] text-foreground/80">
             {Icon && <Icon aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />}
-            {title}
+            <span className={pageTitle === title ? 'sr-only' : undefined}>{title}</span>
             {items && (
               <span aria-live="polite" className="text-xs tabular-nums text-muted-foreground">
                 {needle || availableOnly ? `${visible?.length ?? 0} / ` : ''}

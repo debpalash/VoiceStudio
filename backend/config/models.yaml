@@ -238,6 +238,190 @@ models:
     size_gb: 0.05
     note: "Smallest/fastest Moonshine, sub-200ms latency. Lower accuracy than base. Requires moonshine-onnx."
 
+  # Native dictation. Download only the pinned speech artifact for each model.
+  - repo_id: "handy-computer/parakeet-tdt-0.6b-v3-gguf"
+    label: "Parakeet v3"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: transcribe-cpp
+    dictation_id: asr-parakeet-v3
+    curated_on: [all]
+    size_gb: 0.6887
+    languages: "25"
+    language_codes: ["bg", "cs", "da", "de", "el", "en", "es", "et", "fi", "fr", "hr", "hu", "it", "lt", "lv", "mt", "nl", "pl", "pt", "ro", "ru", "sk", "sl", "sv", "uk"]
+    allow_patterns: ["parakeet-tdt-0.6b-v3-Q8_0.gguf"]
+    required_files: ["parakeet-tdt-0.6b-v3-Q8_0.gguf"]
+    required_file_min_bytes: {"parakeet-tdt-0.6b-v3-Q8_0.gguf": 739508576}
+    sha256: "5859f77944efcd8eafa23a6350731960b2b55b2203df51f319665c807d802cc7"
+
+  - repo_id: "handy-computer/cohere-transcribe-2.0-gguf"
+    label: "Cohere Transcribe 2"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: transcribe-cpp
+    dictation_id: asr-cohere-2
+    size_gb: 2.1908
+    languages: "14"
+    language_codes: ["en", "fr", "de", "it", "es", "pt", "el", "nl", "pl", "zh", "ja", "ko", "vi", "ar"]
+    allow_patterns: ["cohere-transcribe-2.0-Q8_0.gguf"]
+    required_files: ["cohere-transcribe-2.0-Q8_0.gguf"]
+    required_file_min_bytes: {"cohere-transcribe-2.0-Q8_0.gguf": 2352361856}
+    sha256: "5541edf296d1c2eac72aa299d653ad750dc1161c8986e1a3df560c3f1507d9ca"
+
+  - repo_id: "handy-computer/whisper-large-v3-turbo-gguf"
+    label: "Whisper large-v3-turbo"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: transcribe-cpp
+    dictation_id: asr-whisper-turbo
+    size_gb: 0.8255
+    languages: "99"
+    language_codes: ["en", "zh", "de", "es", "ru", "ko", "fr", "ja", "pt", "tr", "pl", "ca", "nl", "ar", "sv", "it", "id", "hi", "fi", "vi", "he", "uk", "el", "ms", "cs", "ro", "da", "hu", "ta", "no", "th", "ur", "hr", "bg", "lt", "la", "mi", "ml", "cy", "sk", "te", "fa", "lv", "bn", "sr", "az", "sl", "kn", "et", "mk", "br", "eu", "is", "hy", "ne", "mn", "bs", "kk", "sq", "sw", "gl", "mr", "pa", "si", "km", "sn", "yo", "so", "af", "oc", "ka", "be", "tg", "sd", "gu", "am", "yi", "lo", "uz", "fo", "ps", "tk", "nn", "mt", "sa", "lb", "my", "bo", "tl", "mg", "as", "tt", "haw", "ln", "ha", "ba", "jw", "su", "yue"]
+    allow_patterns: ["whisper-large-v3-turbo-Q8_0.gguf"]
+    required_files: ["whisper-large-v3-turbo-Q8_0.gguf"]
+    required_file_min_bytes: {"whisper-large-v3-turbo-Q8_0.gguf": 886381824}
+    sha256: "d5e65f2b0828802ae2c231673d31982cebe3a778c95d9494a9f3efee6bd17448"
+
+  - repo_id: "handy-computer/Qwen3-ASR-0.6B-gguf"
+    label: "Qwen3-ASR 0.6B"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: transcribe-cpp
+    dictation_id: asr-qwen-06
+    size_gb: 0.7920
+    languages: "30"
+    language_codes: ["zh", "en", "yue", "ar", "de", "fr", "es", "pt", "id", "it", "ko", "ru", "th", "vi", "ja", "tr", "hi", "ms", "nl", "sv", "da", "fi", "pl", "cs", "fil", "fa", "el", "hu", "mk", "ro"]
+    allow_patterns: ["Qwen3-ASR-0.6B-Q8_0.gguf"]
+    required_files: ["Qwen3-ASR-0.6B-Q8_0.gguf"]
+    required_file_min_bytes: {"Qwen3-ASR-0.6B-Q8_0.gguf": 850423456}
+    sha256: "f081b2d5e23bd669d92cc331d722a8a0681943b8e6f34b48996fd5c319b5acd8"
+
+  - repo_id: "handy-computer/nemotron-3.5-asr-streaming-0.6b-gguf"
+    label: "Nemotron 3.5 ASR"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: transcribe-cpp
+    dictation_id: asr-nemotron-35
+    size_gb: 0.6995
+    languages: "28"
+    language_codes: ["en", "es", "fr", "it", "pt", "nl", "de", "tr", "ru", "ar", "hi", "ja", "ko", "vi", "uk", "pl", "sv", "cs", "nb", "da", "bg", "fi", "hr", "sk", "zh", "hu", "ro", "et"]
+    allow_patterns: ["nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf"]
+    required_files: ["nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf"]
+    required_file_min_bytes: {"nemotron-3.5-asr-streaming-0.6b-Q8_0.gguf": 751094240}
+    sha256: "b94545b313b3223fda7b2857a52681da813935c2127643d1e9ff0c23d988089c"
+
+  - repo_id: "17slever17/granite-speech-5.0-470m-turboctc-multilingual-GGUF"
+    label: "IBM Granite Speech 5.0"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: transcribe-cpp
+    dictation_id: asr-granite-5
+    size_gb: 0.4709
+    languages: "7"
+    language_codes: ["en", "fr", "de", "es", "pt", "it", "ja"]
+    allow_patterns: ["granite-speech-5.0-470m-turboctc-multilingual-Q8_0.gguf"]
+    required_files: ["granite-speech-5.0-470m-turboctc-multilingual-Q8_0.gguf"]
+    required_file_min_bytes: {"granite-speech-5.0-470m-turboctc-multilingual-Q8_0.gguf": 505663136}
+    sha256: "f3efdc05b85b3a764bb5bb7022e69f61cafcecc11605c881c6396a6ed07ec91b"
+
+  - repo_id: "adolan/ivrit-whisper-large-v3-turbo-gguf"
+    label: "ivrit.ai Whisper"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: transcribe-cpp
+    dictation_id: asr-ivrit
+    size_gb: 0.8255
+    languages: "he"
+    language_codes: ["he"]
+    allow_patterns: ["ivrit-whisper-large-v3-turbo-Q8_0.gguf"]
+    required_files: ["ivrit-whisper-large-v3-turbo-Q8_0.gguf"]
+    required_file_min_bytes: {"ivrit-whisper-large-v3-turbo-Q8_0.gguf": 886381536}
+    sha256: "23756afa3d3c52cd3cb55e259c8373373eba6d19c3858a67531ba2772b7f272f"
+
+  - repo_id: "handy-computer/gigaam-v3-e2e-rnnt-gguf"
+    label: "GigaAM v3"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: transcribe-cpp
+    dictation_id: asr-gigaam-v3
+    size_gb: 0.2549
+    languages: "ru"
+    language_codes: ["ru"]
+    allow_patterns: ["gigaam-v3-e2e-rnnt-Q8_0.gguf"]
+    required_files: ["gigaam-v3-e2e-rnnt-Q8_0.gguf"]
+    required_file_min_bytes: {"gigaam-v3-e2e-rnnt-Q8_0.gguf": 273724832}
+    sha256: "78d63b47723b7f8d78c6113a6ef983b5a86e2a86f6c273e1f5cb6967b1c4467a"
+
+  - repo_id: "NbAiLab/nb-whisper-medium"
+    label: "NB-Whisper"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: transcribe-cpp
+    dictation_id: asr-nb-whisper
+    size_gb: 0.5022
+    languages: "no"
+    language_codes: ["no", "nb", "nn"]
+    allow_patterns: ["ggml-model-q5_0.bin"]
+    required_files: ["ggml-model-q5_0.bin"]
+    required_file_min_bytes: {"ggml-model-q5_0.bin": 539212484}
+    sha256: "18733de634af639a43b0f8c5f5a2ea0920de4c5b32a5570ec130981581c0e5e7"
+
+  - repo_id: "KBLab/kb-whisper-medium"
+    label: "KB-Whisper"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: transcribe-cpp
+    dictation_id: asr-kb-whisper
+    size_gb: 0.5022
+    languages: "sv"
+    language_codes: ["sv"]
+    allow_patterns: ["ggml-model-q5_0.bin"]
+    required_files: ["ggml-model-q5_0.bin"]
+    required_file_min_bytes: {"ggml-model-q5_0.bin": 539212484}
+    sha256: "7f8762e0ade9e0073674c0d5acae942a0b1ea98add9baa008ee89c94eaba43d0"
+
+  - repo_id: "reomar15/QwenCleo-ASR-transcribe-cpp-GGUF"
+    label: "QwenCleo-ASR"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: transcribe-cpp
+    dictation_id: asr-qwencleo
+    size_gb: 2.0350
+    languages: "ar-EG"
+    language_codes: ["ar"]
+    allow_patterns: ["QwenCleo-ASR-1.7B-Q8_0.gguf"]
+    required_files: ["QwenCleo-ASR-1.7B-Q8_0.gguf"]
+    required_file_min_bytes: {"QwenCleo-ASR-1.7B-Q8_0.gguf": 2185030816}
+    sha256: "43bae9d5d7a26684b4a0faf1abc6e872b5825cc9147dbb7200da9ff4c5d12f87"
+
+  - repo_id: "handy-computer/parakeet-tdt-0.6b-v2-gguf"
+    label: "Parakeet v2"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: transcribe-cpp
+    dictation_id: asr-parakeet-v2
+    size_gb: 0.6795
+    languages: "en"
+    language_codes: ["en"]
+    allow_patterns: ["parakeet-tdt-0.6b-v2-Q8_0.gguf"]
+    required_files: ["parakeet-tdt-0.6b-v2-Q8_0.gguf"]
+    required_file_min_bytes: {"parakeet-tdt-0.6b-v2-Q8_0.gguf": 729574912}
+    sha256: "f0d0e99cebb6d3b83f1f7069b82b5d3c2e39a54545b0da039cb4bafd9c4e5caa"
+
+  - repo_id: "joshthomasdev/underdog-bark-3.0-pro-gguf"
+    label: "Underdog Bark 3.0 Pro"
+    role: ASR
+    engines: [sherpa-onnx-asr]
+    engine: transcribe-cpp
+    dictation_id: asr-bark-3
+    size_gb: 0.6887
+    languages: "en"
+    language_codes: ["en"]
+    allow_patterns: ["underdog-bark-3.0-pro-Q8_0.gguf"]
+    required_files: ["underdog-bark-3.0-pro-Q8_0.gguf"]
+    required_file_min_bytes: {"underdog-bark-3.0-pro-Q8_0.gguf": 739508480}
+    sha256: "472d151cc1546bd30629c4c25df3a8e555e8990845843ddafe76800c640e9865"
+
   # ── sherpa-onnx live dictation (ONNX, CPU, streaming + offline) ────────
   # Live faster-than-real-time dictation via the k2-fsa/sherpa-onnx runtime.
   # `engine: sherpa-onnx`, `dictation_id` (backend model id), and `tag`
@@ -313,8 +497,7 @@ models:
     engine: sherpa-onnx
     dictation_id: sherpa-whisper-tiny
     tag: offline
-    curated_on: [all]
-    note: "Recommended cross-platform dictation default (auto-detect). CPU, int8 ONNX. Requires sherpa-onnx."
+    note: "Legacy sherpa-onnx model."
 
   # ── Translation ──────────────────────────────────────────────────────
 
@@ -356,6 +539,20 @@ models:
     role: TTS
     engines: [moss-tts-nano]
     size_gb: 0.4
+
+  - repo_id: "naklecha/caramel-2"
+    label: "Caramel-2"
+    role: TTS
+    engines: [caramel-2]
+    required_files:
+      - "config.json"
+      - "tokenizer.json"
+      - "model.safetensors"
+      - "voices.safetensors"
+      - "vocoder.safetensors"
+    required_file_min_bytes:
+      voices.safetensors: 1789343
+    size_gb: 2.4
 
   - repo_id: "KittenML/kitten-tts-mini-0.8"
     label: "KittenTTS (English, 8 preset voices, CPU realtime)"
@@ -418,6 +615,25 @@ models:
       - "*.txt"
       - "*.jinja"
     note: "Optional opt-in engine (own venv, NVIDIA CUDA only). MIT per the model card; review the bundled component terms."
+
+  - repo_id: "Qwen/Qwen3-TTS-12Hz-1.7B-Base"
+    label: "Qwen3-TTS 1.7B Base (10 langs, voice cloning, NVIDIA CUDA)"
+    role: TTS
+    engines: [qwen3-tts]
+    size_gb: 4.3
+    platforms: [cuda]
+    required_files:
+      - "config.json"
+      - "generation_config.json"
+      - "model.safetensors"
+      - "tokenizer_config.json"
+      - "vocab.json"
+      - "merges.txt"
+      - "preprocessor_config.json"
+      - "speech_tokenizer/config.json"
+      - "speech_tokenizer/model.safetensors"
+      - "speech_tokenizer/preprocessor_config.json"
+    note: "Optional opt-in engine (own venv, NVIDIA CUDA only, about 6 GB of VRAM). Install the engine from Model Catalogue too. Apache-2.0 per the model card."
 
   - repo_id: "Lourdle/Fun-CosyVoice3-0.5B-2512-GGUF"
     label: "CosyVoice 3 0.5B Q4_K_M (native GGUF/Vulkan)"
@@ -544,3 +760,11 @@ models:
     engines: []
     size_gb: 10.5
     note: "Installed from Tools > Sound effects. NVIDIA GPU only. Apache-2.0."
+
+  # Installed only through the music tool, which selects one LM variant.
+  - repo_id: "ACE-Music/ACE-Music-V1-Flash"
+    label: "ACE Music v1 Flash"
+    role: MUSIC
+    engines: []
+    size_gb: 10.6
+    note: "Tools > ACE Music. Community License. https://acemusic.ai"

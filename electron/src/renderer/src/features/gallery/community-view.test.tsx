@@ -98,7 +98,9 @@ it('filters by pack on the server and keeps every pack as an option', async () =
   });
   show();
   await screen.findByRole('heading', { name: item.name });
-  fireEvent.click(screen.getByRole('button', { name: /Community Voices/ }));
+  expect(screen.queryByText('Community Voices')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: 'gallery.filters' }));
+  fireEvent.click(await screen.findByRole('button', { name: /Community Voices/ }));
   await waitFor(() =>
     expect(mocks.api).toHaveBeenCalledWith(
       expect.stringContaining('pack=community-voices'),
@@ -136,7 +138,10 @@ it('opens the submission form only after an explicit click', async () => {
   show();
   await screen.findByRole('heading', { name: item.name });
   expect(mocks.external).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole('button', { name: 'gallery.submit_preset' }));
+  expect(screen.queryByText('gallery.submit_preset')).toBeNull();
+  fireEvent.click(screen.getByRole('button', { name: /gallery.submit_preset/ }));
+  expect(mocks.external).not.toHaveBeenCalled();
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'gallery.submit_preset' }));
   await waitFor(() =>
     expect(mocks.external).toHaveBeenCalledWith('https://github.com/example/repo/issues/new'),
   );

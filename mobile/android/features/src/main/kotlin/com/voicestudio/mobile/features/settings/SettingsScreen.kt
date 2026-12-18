@@ -13,7 +13,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import com.voicestudio.mobile.features.*
 import com.voicestudio.mobile.designsystem.*
-import com.voicestudio.mobile.l10n.L10n
 import com.voicestudio.mobile.data.AutomaticDiagnostics
 
 @Composable fun SettingsScreen(vm:StudioViewModel,version:String,onConnect:()->Unit = {},onModels:()->Unit = {},onSupport:(String)->Unit = {}) {
@@ -54,7 +53,7 @@ import com.voicestudio.mobile.data.AutomaticDiagnostics
             }
 
             Group {
-            Picker("mobile.settings.language",prefs.locale,listOf("system" to l.t("mobile.settings.mode_system"))+L10n.languages.map {it to languageName(it,it)}) {value -> vm.preference {it.copy(locale=value)}}
+            AppLanguagePicker(prefs.locale) {value -> vm.preference {it.copy(locale=value)}}
             HorizontalDivider(color=role("border"))
             Toggle("mobile.settings.notifications",prefs.notifications) {enabled -> if(enabled&&Build.VERSION.SDK_INT>=33) notification() else vm.preference {it.copy(notifications=enabled)}}
             }

@@ -38,7 +38,7 @@ function writeChoice(slug: string) {
  * (Claude until the user picks another); the chevron lists the top ten and
  * "More integrations". Entries missing from the directory are skipped.
  */
-export function ConnectMenu({ labelClassName }: { labelClassName?: string }) {
+export function ConnectMenu({ labelClassName, overflow }: { labelClassName?: string; overflow?: boolean }) {
   const { t } = useTranslation();
   const navigate = useNavigate();
   const [saved, setSaved] = useState(readChoice);
@@ -65,7 +65,7 @@ export function ConnectMenu({ labelClassName }: { labelClassName?: string }) {
     // A shortcut only (Integrations stays in the sidebar and the command palette),
     // so narrow windows give its room back to the page's own title-bar actions.
     <div
-      className="connect-menu app-no-drag flex shrink-0 items-center max-md:hidden"
+      className={cn('connect-menu app-no-drag flex shrink-0 items-center', !overflow && 'max-md:hidden')}
       data-slot="connect-menu"
     >
       <button

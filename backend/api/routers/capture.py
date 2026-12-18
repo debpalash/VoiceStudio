@@ -21,8 +21,10 @@ import os
 import tempfile
 import time
 
-from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
-from api.dependencies import consumer_generation, require_consumer_reads_admin_writes
+from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, UploadFile
+from api.dependencies import (
+    consumer_generation, has_direct_desktop_authority, require_consumer_reads_admin_writes,
+)
 from typing import Optional
 from core.upload_copy import copy_upload
 from core.path_security import upload_suffix
@@ -62,6 +64,7 @@ async def transcribe_audio(
     dictation: Optional[str] = Form(None),
     diarize: Optional[str] = Form(None),
     num_speakers: Optional[str] = Form(None),
+    request: Request = None,
 ):
     """Transcribe an audio file to text.
 
@@ -82,8 +85,9 @@ async def transcribe_audio(
               LLM actually changed something.
         dictation: Opt-in flag for hotkey-dictation callers. When true, the
               saved vocabulary hint is passed to engines that accept a
-              prompt. Off by default (file transcription, MCP/CLI stay
-              unbiased) and ignored in 'reference' mode.
+              prompt. This additional dictation-only hint is off by default
+              and ignored in 'reference' mode. The shared ASR vocabulary is
+              separate and only applies to direct desktop requests.
 
         diarize: Opt-in speaker identification ('accurate' mode only, which
               is the mode with segment timings). Each segment gains a
@@ -173,18 +177,25 @@ async def transcribe_audio(
                 detail={**missing, "message": asr_model_missing_detail(missing)},
             )
 
-        apply_hint = _truthy(dictation) and requested_mode != "reference"
+        from services.asr_backend import saved_vocabulary
+        from services.asr_vocabulary import Vocabulary, local_prompt
+        desktop = has_direct_desktop_authority(request)
+        vocabulary = await asyncio.to_thread(saved_vocabulary) if desktop else Vocabulary()
+        apply_hint = desktop and _truthy(dictation) and requested_mode != "reference"
 
         def _hint_kwargs(backend) -> dict:
-            if not apply_hint:
-                return {}
-            from api.routers.dictation import dictation_transcribe_kwargs
-            return dictation_transcribe_kwargs(backend)
+            if apply_hint:
+                from api.routers.dictation import dictation_transcribe_kwargs
+                return dictation_transcribe_kwargs(backend, vocabulary=vocabulary)
+            from services.asr_backend import transcribe_request_kwargs
+            return transcribe_request_kwargs(
+                backend, {"initial_prompt": local_prompt(backend, vocabulary) or None},
+            )
 
         def _run():
             if reference_fallback:
                 from services.asr_backend import transcribe_reference
-                return {"text": transcribe_reference(tmp.name) or ""}, "reference", None
+                return {"text": transcribe_reference(tmp.name, vocabulary=vocabulary) or ""}, "reference", None
             if use_active_asr:
                 # Accurate mode: full WhisperX with forced alignment —
                 # for when the user explicitly wants word-level timing.
@@ -342,7 +353,7 @@ async def transcribe_audio(
             full_text = " ".join(s.get("text", "") for s in segments).strip()
 
         # Wave 1.1: strip Whisper hallucination loops from the final text.
-        # Segments keep the raw recognition so their timings stay truthful.
+        # Correcting displayed text does not change the recognized timings.
         from services.refinement import collapse_repetitive_artifacts
         full_text = collapse_repetitive_artifacts(full_text)
 
@@ -350,20 +361,24 @@ async def transcribe_audio(
         # (leading capital + terminal punctuation) exactly like the live
         # dictation socket (capture_ws) does, so the widget's POST fallback and
         # MCP/CLI callers get the same typed-looking result the WS returns —
-        # not the raw "...test" the REST path used to leak. Segments stay raw
-        # (their timings/verbatim recognition are the contract). Hotkey
+        # not the raw "...test" the REST path used to leak. Segment timestamps
+        # stay unchanged. Hotkey
         # dictation callers (dictation=true) also get the dictation cleanup
         # (hesitations, stutters, spacing, optional spoken punctuation) the
-        # socket applies; file transcription, MCP/CLI and voice-clone
-        # reference transcripts keep the words that were spoken.
+        # socket applies. Saved literal corrections also apply to file and
+        # reference transcription, separately from optional LLM refinement.
         from services.text_polish import polish_text
+        from services.word_replacements import apply_replacements, replace_segments, transcript_entries
+
+        entries = transcript_entries() if desktop else []
         if _truthy(dictation) and requested_mode != "reference":
-            from services.dictation_cleanup import polish_dictation
-            full_text = await asyncio.to_thread(
-                polish_dictation, full_text, result.get("language") or language,
+            from services.dictation_cleanup import clean_dictation
+            original = await asyncio.to_thread(
+                clean_dictation, full_text, result.get("language") or language, vocabulary=vocabulary,
             )
         else:
-            full_text = polish_text(full_text)
+            original = polish_text(full_text if reference_fallback else vocabulary.correct(full_text))
+        full_text = apply_replacements(original, entries)
 
         # Calculate audio duration from segments if available. A segment whose
         # timing the engine could not determine carries end=None (sherpa's
@@ -384,27 +399,35 @@ async def transcribe_audio(
         refined_text = None
         if _truthy(refine) and full_text:
             from services.refinement import maybe_refine
-            refined = await asyncio.to_thread(maybe_refine, full_text)
+            refined = await asyncio.to_thread(maybe_refine, original)
             if refined:
                 # Polish the refined text too, so both surfaced strings read as
                 # typed text (mirrors the raw-vs-refined contract of the WS).
-                refined = polish_text(refined)
+                refined = apply_replacements(polish_text(refined), entries)
                 if refined != full_text:
                     refined_text = refined
 
         logger.info(
             "Capture transcription done: engine=%s, elapsed=%.2fs, duration=%.1fs, mode=%s, refined=%s",
-            engine_id, elapsed, duration, requested_mode if use_active_asr else "fast",
+            engine_id, elapsed, duration, "accurate" if use_accurate else "reference" if use_active_asr else "fast",
             refined_text is not None,
         )
 
+        # Segments get the same word replacements as the text (#4751), so an
+        # exported subtitle spells a name the way the transcript does. Timings
+        # are untouched.
+        cue_texts = replace_segments([vocabulary.correct(s.get("text", "").strip()) for s in segments], entries)
         out_segments = [
             {
                 "start": _timing(s.get("start", 0)),
                 "end": _timing(s.get("end", 0)),
-                "text": s.get("text", "").strip(),
+                "text": cue_texts[i],
+                # Native word boundaries belong to the original transcript.
+                # Replacements can change the number and content of words.
+                **({"words": s["words"]} if engine_id == "sherpa-onnx-asr"
+                   and s.get("words") and cue_texts[i] == s.get("text", "").strip() else {}),
             }
-            for s in segments
+            for i, s in enumerate(segments)
         ]
         speakers: list[str] = []
         diarization_error = None

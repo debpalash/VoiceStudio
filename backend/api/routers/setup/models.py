@@ -129,6 +129,10 @@ def _model_curated(model: dict, tags: "set[str] | None" = None) -> bool:
     """
     if model.get("required"):
         return True
+    if model.get("dictation_id") in {"asr-parakeet-v3", "sherpa-parakeet-tdt-v3"}:
+        from services.speech_gguf import executable
+
+        return (model["dictation_id"] == "asr-parakeet-v3") == executable().is_file()
     curated_on = model.get("curated_on") or []
     if "all" in curated_on:
         return True
@@ -594,9 +598,8 @@ def list_models():
     out = []
     host_tags = set(platform_tags)
     for m in KNOWN_MODELS:
-        # Sound effects (#3577) are not speech: they install only from Tools >
-        # Sound effects, never from this library (whose families are speech).
-        if str(m.get("role", "")).upper() == "SFX":
+        # Audio tools install their own runtime and platform-specific weights.
+        if str(m.get("role", "")).upper() in ("SFX", "MUSIC"):
             continue
         cached = cached_by_repo.get(m["repo_id"])
         if cached is not None and shares_repo(m):
@@ -708,22 +711,22 @@ def recommendations():
         rationale = (
             "NVIDIA preset: VoiceStudio (required) runs standalone. Optional ASR picks "
             "are CUDA-accelerated via CTranslate2 — Whisper large-v3 for dubbing "
-            "(best word timestamps) and Turbo for 5× faster transcription. Whisper "
-            "Tiny provides broad-language local dictation. KittenTTS adds CPU-realtime English."
+            "(best word timestamps) and Turbo for 5× faster transcription. Parakeet "
+            "v3 handles local dictation. KittenTTS adds CPU-realtime English."
         )
     elif has_rocm:
         rationale = (
             "AMD/ROCm preset: VoiceStudio (required) runs standalone. CTranslate2 has "
             "no ROCm backend, so the PyTorch Whisper large-v3 build is the "
-            "GPU-accelerated ASR route; faster-whisper works on CPU, and Whisper Tiny "
-            "provides broad-language local dictation."
+            "GPU-accelerated ASR route; faster-whisper works on CPU, and Parakeet v3 "
+            "handles local dictation."
         )
     else:
         rationale = (
             "CPU preset: VoiceStudio (required) runs standalone. Optional picks favour "
             "speed on CPU — Whisper small (int8) as the light default, large-v3 for "
-            "accuracy and Turbo when you can spare the time and RAM, Whisper Tiny "
-            "(ONNX) for live dictation, KittenTTS for instant English TTS."
+            "accuracy and Turbo when you can spare the time and RAM, Parakeet v3 "
+            "for live dictation, KittenTTS for instant English TTS."
         )
 
     cached_ids: set[str] = set()

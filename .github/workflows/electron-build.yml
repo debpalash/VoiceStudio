@@ -147,6 +147,12 @@ jobs:
           else
             node tests/packaged-smoke.mjs --setup
           fi
+      # The packaged smoke test runs the unpacked app; this installs the real
+      # installer (#4700: the Windows on ARM one finished without the app).
+      - name: Install the Windows installer and find the app
+        if: matrix.platform == 'win32'
+        shell: pwsh
+        run: ./electron/tests/windows-installer-smoke.ps1
       - name: Install and start a fresh packaged runtime
         if: matrix.local_runtime
         working-directory: electron

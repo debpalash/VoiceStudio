@@ -22,6 +22,7 @@ const SAMPLING: Record<string, SamplingSpec> = {
   'omnivoice-gguf': { range: [8, 64], best: 32, floor: 8 },
   voxcpm2: { range: [8, 64], best: 32, floor: 8 },
   'dots-tts': { range: [8, 64], best: 32, floor: 8 },
+  'caramel-2': { range: [2, 64], best: 16, floor: 10 },
   supertonic3: { range: [5, 12], best: 12, floor: 5 },
 };
 
