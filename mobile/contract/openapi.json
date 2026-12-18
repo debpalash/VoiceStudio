@@ -7023,6 +7023,25 @@
     "title": "_OffloadAfterGenerationBody",
     "type": "object"
    },
+   "_OutputSmoothingBody": {
+    "properties": {
+     "accept_license": {
+      "default": false,
+      "description": "Must be true to enable: the weights are CC BY-NC-SA 4.0 (non-commercial).",
+      "title": "Accept License",
+      "type": "boolean"
+     },
+     "enabled": {
+      "title": "Enabled",
+      "type": "boolean"
+     }
+    },
+    "required": [
+     "enabled"
+    ],
+    "title": "_OutputSmoothingBody",
+    "type": "object"
+   },
    "_PauseFillBody": {
     "properties": {
      "mode": {
@@ -9902,6 +9921,63 @@
      }
     },
     "summary": "Set Llm Skill",
+    "tags": [
+     "settings"
+    ]
+   }
+  },
+  "/api/settings/output-smoothing": {
+   "get": {
+    "operationId": "get_output_smoothing_api_settings_output_smoothing_get",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Get Output Smoothing",
+    "tags": [
+     "settings"
+    ]
+   },
+   "put": {
+    "description": "Turn output smoothing on/off. Turning it on downloads the model weights\n(the only network call) and requires the licence acknowledgement.",
+    "operationId": "set_output_smoothing_api_settings_output_smoothing_put",
+    "requestBody": {
+     "content": {
+      "application/json": {
+       "schema": {
+        "$ref": "#/components/schemas/_OutputSmoothingBody"
+       }
+      }
+     },
+     "required": true
+    },
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     },
+     "422": {
+      "content": {
+       "application/json": {
+        "schema": {
+         "$ref": "#/components/schemas/HTTPValidationError"
+        }
+       }
+      },
+      "description": "Validation Error"
+     }
+    },
+    "summary": "Set Output Smoothing",
     "tags": [
      "settings"
     ]

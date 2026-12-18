@@ -597,6 +597,8 @@ def _run_tts(backend, text: str, kw: dict):
     # caller asked for an exact `duration`, which a trim would shorten.
     if not kw.get("duration") and torch.is_tensor(wav):
         wav = trim_speech_padding(wav, sr)
+    from services.output_smoothing import smooth  # opt-in; no-op when off
+    wav = smooth(wav, sr)
     # Finished studio engines, such as VoxCPM2's native 48 kHz output, declare
     # that they master themselves.  The shared high-pass/compressor was tuned
     # for 24 kHz cloned audio and can make studio output pump audibly.  Peak-only

@@ -2090,6 +2090,22 @@ wheels = [
 ]
 
 [[package]]
+name = "harmochrono"
+version = "1.2.0"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "huggingface-hub" },
+    { name = "numpy", version = "2.0.2", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version == '3.12.*' and sys_platform == 'linux') or (python_full_version == '3.12.*' and sys_platform == 'win32') or (sys_platform != 'linux' and sys_platform != 'win32' and extra == 'group-9-omnivoice-cpu' and extra == 'group-9-omnivoice-cuda') or (sys_platform == 'linux' and extra == 'group-9-omnivoice-cpu' and extra == 'group-9-omnivoice-cuda') or (sys_platform == 'win32' and extra == 'group-9-omnivoice-cpu' and extra == 'group-9-omnivoice-cuda')" },
+    { name = "numpy", version = "2.2.6", source = { registry = "https://pypi.org/simple" }, marker = "(python_full_version != '3.12.*' and sys_platform == 'linux') or (python_full_version != '3.12.*' and sys_platform == 'win32') or (sys_platform != 'linux' and sys_platform != 'win32') or (sys_platform == 'linux' and extra == 'group-9-omnivoice-cpu' and extra == 'group-9-omnivoice-cuda') or (sys_platform == 'win32' and extra == 'group-9-omnivoice-cpu' and extra == 'group-9-omnivoice-cuda')" },
+    { name = "onnxruntime" },
+    { name = "soundfile" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/01/cf/58c5b81903f9daa857f44c0683055b8e5aad5a52cd8b1b950dea728cded1/harmochrono-1.2.0.tar.gz", hash = "sha256:354ffb58f330569a809a090488a856583f3e8e64f35896c478f473ea18b05bfc", size = 67127, upload-time = "2026-12-15T10:47:20.696Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/31/68/520e81b721b23ba9e77b3f861cada4199d09da6cf567c180bc5486c4b1ab/harmochrono-1.2.0-py3-none-any.whl", hash = "sha256:8e0460378ff891fbe9be31ad2652f6af1c76e1c8b07a4246ae29c8b23b42b339", size = 56506, upload-time = "2026-12-15T10:47:19.054Z" },
+]
+
+[[package]]
 name = "hf-gradio"
 version = "0.4.1"
 source = { registry = "https://pypi.org/simple" }
@@ -4088,6 +4104,7 @@ dependencies = [
     { name = "faster-whisper" },
     { name = "google-auth" },
     { name = "gradio-client" },
+    { name = "harmochrono" },
     { name = "hf-xet" },
     { name = "httpx" },
     { name = "huggingface-hub" },
@@ -4208,6 +4225,7 @@ requires-dist = [
     { name = "gradio", marker = "extra == 'ui'", specifier = ">=6.15.1" },
     { name = "gradio-client" },
     { name = "gradio-client", marker = "extra == 'ui'" },
+    { name = "harmochrono", specifier = ">=1.2.0" },
     { name = "hf-xet", specifier = ">=1.1" },
     { name = "httpx", specifier = ">=0.28.1" },
     { name = "huggingface-hub", specifier = ">=1.7" },

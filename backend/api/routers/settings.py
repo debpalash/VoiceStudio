@@ -455,6 +455,65 @@ def set_compute_device(body: _ComputeDeviceBody):
     return _compute_device_state()
 
 
+# ── Output smoothing (HarmoChrono Voice Clean, opt-in) ─────────────────────
+
+
+class _OutputSmoothingBody(BaseModel):
+    enabled: bool
+    accept_license: bool = Field(
+        False,
+        description="Must be true to enable: the weights are CC BY-NC-SA 4.0 (non-commercial).",
+    )
+
+
+def _output_smoothing_state() -> dict:
+    from services import output_smoothing as osm
+
+    return {
+        "enabled": osm.is_enabled(),
+        "available": osm.is_available(),
+        "downloaded": osm.is_downloaded() if osm.is_available() else False,
+        "license": osm.LICENSE_NAME,
+        "weights_url": osm.WEIGHTS_REPO,
+        "env_pinned": bool(os.environ.get(osm.ENV_KEY)),
+    }
+
+
+@router.get("/output-smoothing")
+def get_output_smoothing():
+    return _output_smoothing_state()
+
+
+@router.put("/output-smoothing")
+def set_output_smoothing(body: _OutputSmoothingBody):
+    """Turn output smoothing on/off. Turning it on downloads the model weights
+    (the only network call) and requires the licence acknowledgement."""
+    from core import prefs
+    from services import output_smoothing as osm
+
+    if os.environ.get(osm.ENV_KEY):
+        raise HTTPException(status_code=409, detail=f"Pinned by the {osm.ENV_KEY} environment variable")
+    if body.enabled:
+        if not body.accept_license:
+            raise HTTPException(
+                status_code=400,
+                detail=f"The HarmoChrono weights are licensed {osm.LICENSE_NAME} (non-commercial); accept_license is required.",
+            )
+        if not osm.is_available():
+            raise HTTPException(status_code=501, detail="The harmochrono package is not installed in this build")
+        try:
+            osm.download_model()
+        except Exception as exc:
+            logger.warning("output smoothing model download failed: %s", exc)
+            raise HTTPException(status_code=502, detail="Could not download the smoothing model from Hugging Face")
+    try:
+        prefs.set_(osm.PREF_KEY, bool(body.enabled))
+    except Exception:
+        logger.exception("set_output_smoothing failed")
+        raise HTTPException(status_code=500, detail="Failed to persist setting")
+    return _output_smoothing_state()
+
+
 @router.get("/gpu-report")
 def get_gpu_report():
     """Which engines will use the GPU on this host, and why not otherwise.

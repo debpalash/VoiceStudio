@@ -179,6 +179,10 @@ dependencies = [
     # — without core, `import sherpa_onnx` fails at load time (missing
     # libonnxruntime). Pin core EXPLICITLY so the lock captures it and Docker's
     # frozen `uv sync` installs a working engine on every platform.
+    # Opt-in output smoothing (Settings → Performance): HarmoChrono Voice Clean,
+    # CPU onnxruntime. Code is Apache-2.0; the *weights* are CC BY-NC-SA 4.0 and
+    # are never bundled — downloaded only after the user enables the feature.
+    "harmochrono>=1.2.0",
     "sherpa-onnx>=1.13.3",
     "sherpa-onnx-core>=1.13.3",
     # SOCKS proxy support for httpx (#959). huggingface_hub's get_session()

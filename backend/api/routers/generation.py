@@ -906,6 +906,11 @@ def _apply_effect_chain(audio_out, sample_rate, effect_preset, *, skip_mastering
     if trim_edges:
         audio_out = _trim_output_edges(audio_out, sample_rate)
 
+    # Opt-in HarmoChrono denoise of the raw synthesis, before mastering so the
+    # compressor/EQ shape the cleaned signal. No-op unless enabled in Settings.
+    from services.output_smoothing import smooth
+    audio_out = smooth(audio_out, sample_rate)
+
     if not skip_mastering:
         audio_out = apply_mastering(audio_out, sample_rate=sample_rate)
     chain = get_effect_chain(preset)

@@ -144,6 +144,7 @@ export function PerformanceSettings() {
         </details>
       </SettingsSection>
       <ComputeDevice />
+      <OutputSmoothing />
       <GpuAcceleration />
       <CompileSetting />
       <MemoryManagement />
@@ -779,5 +780,59 @@ function BudgetRow({
         </p>
       )}
     </div>
+  );
+}
+
+interface SmoothingState {
+  enabled: boolean;
+  available: boolean;
+  downloaded: boolean;
+  license: string;
+  weights_url: string;
+  env_pinned: boolean;
+}
+function OutputSmoothing() {
+  const { t } = useTranslation();
+  const client = useQueryClient();
+  const action = useSettingsAction();
+  const query = useQuery({
+    queryKey: ['output-smoothing'],
+    queryFn: ({ signal }) => apiJson<SmoothingState>('/api/settings/output-smoothing', { signal }),
+  });
+  const state = query.data;
+  return (
+    <SettingsSection icon={CpuIcon} title={t('settings.output_smoothing_title')}>
+      <SettingsRow
+        id="output-smoothing"
+        title={t('settings.output_smoothing')}
+        description={t('settings.output_smoothing_desc', { license: state?.license ?? '' })}
+      >
+        <Switch
+          aria-label={t('settings.output_smoothing')}
+          checked={!!state?.enabled}
+          disabled={!state || !state.available || action.busy || state.env_pinned}
+          onCheckedChange={(enabled) =>
+            void action.run(async () => {
+              const saved = await apiJson<SmoothingState>('/api/settings/output-smoothing', {
+                method: 'PUT',
+                body: JSON.stringify({ enabled, accept_license: enabled }),
+              });
+              client.setQueryData(['output-smoothing'], saved);
+            })
+          }
+        />
+      </SettingsRow>
+      {action.busy && (
+        <p role="status" className="p-4 text-sm text-muted-foreground">
+          {t('settings.output_smoothing_downloading')}
+        </p>
+      )}
+      {state && !state.available && (
+        <p className="p-4 text-sm text-muted-foreground">
+          {t('settings.output_smoothing_unavailable')}
+        </p>
+      )}
+      {(action.error || query.isError) && <ErrorRow retry={() => void query.refetch()} />}
+    </SettingsSection>
   );
 }
