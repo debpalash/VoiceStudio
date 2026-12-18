@@ -30,11 +30,13 @@ try {
     });
   });
   await page.goto((process.env.VOICESTUDIO_UI_URL || 'http://localhost:3902') + '/#/tools');
+  await page.getByRole('button', { name: 'Voice Director', exact: true }).click();
   assert(await page.getByRole('button', { name: 'Parse', exact: true }).isDisabled());
   await page.getByRole('textbox', { name: 'Direction', exact: true }).fill('urgent and surprised');
   await page.getByRole('button', { name: 'Parse', exact: true }).click();
   await page.getByText('urgent', { exact: true }).waitFor();
-  await page.getByRole('button', { name: 'Speech-rate fit', exact: true }).click();
+  await page.locator('[data-slot=workspace-header]').getByRole('button', { name: 'Tools', exact: true }).click();
+  await page.getByRole('button', { name: 'Match Duration', exact: true }).click();
   await page.getByRole('textbox', { name: 'Translated line', exact: true }).fill('A line');
   await page.getByRole('spinbutton', { name: 'Slot (seconds)', exact: true }).fill('0');
   assert(await page.getByRole('button', { name: 'Fit', exact: true }).isDisabled());
@@ -42,7 +44,8 @@ try {
   await page.getByRole('button', { name: 'Fit', exact: true }).click();
   await page.getByText('Fitted line', { exact: true }).waitFor();
   assert.deepEqual(requests.at(-1).body, { text: 'A line', slot_seconds: 2.5, target_lang: 'en' });
-  await page.getByRole('button', { name: 'Probe file', exact: true }).click();
+  await page.locator('[data-slot=workspace-header]').getByRole('button', { name: 'Tools', exact: true }).click();
+  await page.getByRole('button', { name: 'Media Inspector', exact: true }).click();
   await page
     .getByRole('textbox', { name: 'Absolute file path', exact: true })
     .fill('/fixture/sample.wav');

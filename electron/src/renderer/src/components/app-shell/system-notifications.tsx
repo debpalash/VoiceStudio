@@ -204,7 +204,7 @@ export function SystemNotifications({
         {total > 0 && (
           <span
             className={cn(
-              'absolute -top-0.5 -right-0.5 min-w-3 rounded-full px-0.5 text-center text-[8px] leading-3 font-semibold text-white',
+              'absolute -top-px -right-px min-w-[10px] rounded-full px-0.5 text-center text-[8px] leading-[10px] font-semibold text-white',
               downloadFailed ||
                 tasks.some((task) => task.failed) ||
                 visible.some((note) => note.level === 'error')

@@ -18,10 +18,11 @@ vi.mock('react-i18next', () => ({ useTranslation: () => ({ t: (key: string) => k
 vi.mock('@/components/waveform-player', () => ({
   WaveformPlayer: ({ source }: { source: string }) => <div data-testid={source} />,
 }));
-import { CompareVoices } from './compare-voices';
+import { CompareVoices, compareSession } from './compare-voices';
 import { cloneSettingsStore } from '@/lib/store/clone-settings';
 afterEach(() => {
   cleanup();
+  compareSession.reset();
   clearComparison();
   vi.clearAllMocks();
 });
@@ -59,7 +60,7 @@ it('generates both selected voices sequentially with one text and preserves edit
   });
   expect(cloneSettingsStore.state).toBe(settings);
 });
-it('does not start the second voice after leaving the comparison', async () => {
+it('finishes both voices after leaving the comparison', async () => {
   let finish!: (value: { blob: Blob }) => void;
   mock.generate.mockImplementation(
     () =>
@@ -70,9 +71,10 @@ it('does not start the second voice after leaving the comparison', async () => {
   const view = mount();
   fireEvent.click(screen.getByRole('button', { name: 'compare.compare_btn' }));
   view.unmount();
-  expect(mock.generate.mock.calls[0][1].signal.aborted).toBe(true);
+  expect(mock.generate.mock.calls[0][1].signal.aborted).toBe(false);
+  mock.generate.mockResolvedValue({ blob: new Blob() });
   finish({ blob: new Blob() });
-  await waitFor(() => expect(mock.generate).toHaveBeenCalledTimes(1));
+  await waitFor(() => expect(mock.generate).toHaveBeenCalledTimes(2));
 });
 
 it('keeps completed comparison text, voices and playback across remounts', async () => {
@@ -120,6 +122,7 @@ it('does not announce dropped speech from a cancelled comparison', async () => {
   );
   const view = mount();
   fireEvent.click(screen.getByRole('button', { name: 'compare.compare_btn' }));
+  fireEvent.click(screen.getByRole('button', { name: 'common.cancel' }));
   view.unmount();
   finish({ blob: new Blob(), dropped: { count: 2, text: '' } });
   await new Promise((resolve) => setTimeout(resolve, 0));

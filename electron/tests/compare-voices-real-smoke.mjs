@@ -14,7 +14,7 @@ try {
     }
   });
   await page.goto('http://localhost:3912/#/tools');
-  await page.getByRole('button', { name: 'A/B Voice Comparison', exact: true }).click();
+  await page.getByRole('button', { name: 'Compare Voices', exact: true }).click();
   await page
     .getByRole('textbox', { name: 'Test phrase', exact: true })
     .fill('A short voice comparison.');
@@ -38,8 +38,10 @@ try {
   await page.getByRole('button', { name: 'Compare', exact: true }).click();
   await page.getByRole('button', { name: 'Compare', exact: true }).waitFor({ timeout: 120000 });
   assert.equal(takes.length, 2);
-  await page.getByRole('button', { name: 'Probe file', exact: true }).click();
-  await page.getByRole('button', { name: 'A/B Voice Comparison', exact: true }).click();
+  await page.locator('[data-slot=workspace-header]').getByRole('button', { name: 'Tools', exact: true }).click();
+  await page.getByRole('button', { name: 'Media Inspector', exact: true }).click();
+  await page.locator('[data-slot=workspace-header]').getByRole('button', { name: 'Tools', exact: true }).click();
+  await page.getByRole('button', { name: 'Compare Voices', exact: true }).click();
   assert.equal(
     await page.getByRole('textbox', { name: 'Test phrase', exact: true }).inputValue(),
     'A short voice comparison.',

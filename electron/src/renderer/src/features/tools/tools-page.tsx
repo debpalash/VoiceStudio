@@ -1,13 +1,13 @@
-import { AudioLinesIcon, AudioWaveformIcon, GitCompareArrowsIcon, WrenchIcon } from 'lucide-react';
-import { SecondarySidebar } from '@/components/workspace-sidebar';
-import { ConvertVoice } from './convert-voice';
-import { SoundEffects } from './sound-effects';
+import { AudioFileTool, audioSessions } from './audio-file-tool';
+import { LoaderCircleIcon, ArrowLeftIcon, ArrowRightIcon } from 'lucide-react';
+import { ConvertVoice, convertSession } from './convert-voice';
+import { SoundEffects, effectsSession } from './sound-effects';
 import { WorkspaceHeader } from '@/components/app-shell/workspace-header';
-import { CompareVoices } from './compare-voices';
+import { CompareVoices, compareSession } from './compare-voices';
 import { useEffect, useRef, useState } from 'react';
-import { Link } from '@tanstack/react-router';
+import { Link, useNavigate, useSearch } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { SparklesIcon, TargetIcon, ActivityIcon } from 'lucide-react';
+import { cards, tools, type Tool, type ToolId } from './tool-catalogue';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { PipelineFailure } from '@/components/pipeline-failure';
@@ -16,112 +16,100 @@ import { apiJson, describeError } from '@/lib/api/client';
 import { LanguagePicker } from '@/features/clone/language-picker';
 import { LANG_CODES } from '@shared/utils/languages';
 const options = LANG_CODES.map((item) => item.label);
-const tools = [
-  {
-    id: 'direction',
-    label: 'directorial_ai',
-    description: 'directorial_desc',
-    action: 'parse',
-    icon: SparklesIcon,
-  },
-  {
-    id: 'rate-fit',
-    label: 'speech_rate_fit',
-    description: 'speech_rate_desc',
-    action: 'fit',
-    icon: TargetIcon,
-  },
-  {
-    id: 'probe',
-    label: 'probe_file',
-    description: 'probe_desc',
-    action: 'probe',
-    icon: ActivityIcon,
-  },
-] as const;
-type Tool = (typeof tools)[number];
+const tones: Record<ToolId, string> = {
+  direction: '[--tone:var(--color-violet-500)] text-violet-700 dark:text-violet-300',
+  'rate-fit': '[--tone:var(--color-sky-500)] text-sky-700 dark:text-sky-300',
+  probe: '[--tone:var(--color-teal-500)] text-teal-700 dark:text-teal-300',
+  compare: '[--tone:var(--color-amber-500)] text-amber-700 dark:text-amber-300',
+  convert: '[--tone:var(--color-rose-500)] text-rose-700 dark:text-rose-300',
+  cleanup: '[--tone:var(--color-emerald-500)] text-emerald-700 dark:text-emerald-300',
+  converter: '[--tone:var(--color-orange-500)] text-orange-700 dark:text-orange-300',
+  separate: '[--tone:var(--color-fuchsia-500)] text-fuchsia-700 dark:text-fuchsia-300',
+  effects: '[--tone:var(--color-indigo-500)] text-indigo-700 dark:text-indigo-300',
+};
 export function ToolsPage() {
   const { t } = useTranslation();
-  const [comparing, setComparing] = useState(false);
-  const [converting, setConverting] = useState(false);
-  const [effects, setEffects] = useState(false);
-  const [selected, setSelected] = useState<Tool>(tools[0]);
+  const { tool: active = null } = useSearch({ from: '/tools' });
+  const navigate = useNavigate();
+  const setActive = (tool: ToolId | null) =>
+    void navigate({ to: '/tools', search: tool ? { tool } : {} });
+
+  const selected = tools.find((tool) => tool.id === active);
+  const busy: Partial<Record<ToolId, boolean>> = {
+    cleanup: audioSessions.cleanup.useBusy(),
+    converter: audioSessions.converter.useBusy(),
+    separate: audioSessions.separate.useBusy(),
+    effects: effectsSession.useBusy(),
+    compare: compareSession.useBusy(),
+    convert: convertSession.useBusy(),
+  };
   return (
     <div className="flex h-full min-h-0 flex-col">
       <WorkspaceHeader>
-        <h1 className="text-sm font-medium">{t('tools.title')}</h1>
+        {active && (
+          <Button variant="ghost" size="sm" onClick={() => setActive(null)}>
+            <ArrowLeftIcon />
+            {t('tools.title')}
+          </Button>
+        )}
+        <h1>{t(cards.find((card) => card.id === active)?.label ?? 'tools.title')}</h1>
       </WorkspaceHeader>
-      <div className="flex min-h-0 flex-1 @max-[40rem]:flex-col">
-        <SecondarySidebar
-          title={t('tools.title')}
-          icon={WrenchIcon}
-          variant="navigation"
-          className="space-y-1"
-        >
-          {tools.map((tool) => (
-            <Button
-              key={tool.id}
-              className="h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 font-normal [&_svg]:text-muted-foreground"
-              variant={!effects && !converting && !comparing && selected.id === tool.id ? 'secondary' : 'ghost'}
-              aria-pressed={!effects && !converting && !comparing && selected.id === tool.id}
-              onClick={() => {
-                setEffects(false);
-                setConverting(false);
-                setComparing(false);
-                setSelected(tool);
-              }}
-            >
-              <tool.icon />
-              {t('tools.' + tool.label)}
-            </Button>
-          ))}
-          <Button
-            className="h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 font-normal [&_svg]:text-muted-foreground"
-            variant={!effects && !converting && comparing ? 'secondary' : 'ghost'}
-            aria-pressed={!effects && !converting && comparing}
-            onClick={() => {
-              setEffects(false);
-              setConverting(false);
-              setComparing(true);
-            }}
-          >
-            <GitCompareArrowsIcon />
-            {t('compare.title')}
-          </Button>
-          <Button
-            className="h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 font-normal [&_svg]:text-muted-foreground"
-            variant={!effects && converting ? 'secondary' : 'ghost'}
-            aria-pressed={!effects && converting}
-            onClick={() => {
-              setEffects(false);
-              setConverting(true);
-            }}
-          >
-            <AudioWaveformIcon />
-            {t('convert.convert')}
-          </Button>
-          <Button
-            className="h-9 w-full justify-start gap-2.5 rounded-lg px-2.5 font-normal [&_svg]:text-muted-foreground"
-            variant={effects ? 'secondary' : 'ghost'}
-            aria-pressed={effects}
-            onClick={() => setEffects(true)}
-          >
-            <AudioLinesIcon />
-            {t('sfx.title')}
-          </Button>
-        </SecondarySidebar>
-        <section className="min-w-0 flex-1 overflow-y-auto px-6 py-8">
-          {effects ? (
-            <SoundEffects />
-          ) : converting ? (
-            <ConvertVoice />
-          ) : comparing ? (
-            <CompareVoices />
-          ) : (
-            <ToolForm key={selected.id} tool={selected} />
-          )}
-        </section>
-      </div>
+      <section
+        key={active ?? 'picker'}
+        className="@container min-w-0 flex-1 overflow-y-auto px-6 py-8"
+      >
+        {active === null ? (
+          <div className="mx-auto max-w-5xl space-y-6">
+            <div>
+              <h2 className="text-2xl font-semibold tracking-tight">{t('tools.title')}</h2>
+              <p className="mt-1 text-sm text-muted-foreground">{t('tools.desc')}</p>
+            </div>
+            <div className="grid auto-rows-fr gap-3 @min-[40rem]:grid-cols-2 @min-[59rem]:grid-cols-3">
+              {cards.map(({ id, label, description, icon: Icon }) => (
+                <button
+                  key={id}
+                  type="button"
+                  aria-label={t(label)}
+                  onClick={() => setActive(id)}
+                  className={'group flex min-w-0 flex-col items-start gap-4 rounded-2xl border border-border bg-card p-5 text-start transition-colors hover:border-(--tone)/50 hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none ' + tones[id]}
+                >
+                  <span className="flex w-full items-center justify-between">
+                    <span
+                      className="grid size-11 place-items-center rounded-xl bg-(--tone)/15 ring-1 ring-current/15"
+                    >
+                      {busy[id] ? (
+                        <LoaderCircleIcon className="motion-safe:animate-spin" />
+                      ) : (
+                        <Icon className="size-5" />
+                      )}
+                    </span>
+                    <ArrowRightIcon
+                      aria-hidden="true"
+                      className="size-4 text-muted-foreground rtl:rotate-180 motion-safe:transition-transform motion-safe:group-hover:translate-x-1 motion-safe:rtl:group-hover:-translate-x-1"
+                    />
+                  </span>
+                  <span className="w-full space-y-1.5 break-words text-card-foreground">
+                    <span className="block text-base font-semibold">{t(label)}</span>
+                    <span className="block min-h-10 text-sm leading-5 text-muted-foreground">
+                      {t(description)}
+                    </span>
+                  </span>
+                </button>
+              ))}
+            </div>
+          </div>
+        ) : active === 'effects' ? (
+          <SoundEffects />
+        ) : active === 'convert' ? (
+          <ConvertVoice />
+        ) : active === 'compare' ? (
+          <CompareVoices />
+        ) : active === 'cleanup' || active === 'converter' || active === 'separate' ? (
+          <AudioFileTool tool={active} />
+        ) : selected ? (
+          <ToolForm tool={selected} />
+        ) : null}
+      </section>
     </div>
   );
 }
@@ -277,11 +265,7 @@ function ToolForm({ tool }: { tool: Tool }) {
         </Link>
       )}
       {result && (
-        <div
-          role="region"
-          aria-label={t('tools.result')}
-          className="studio-panel space-y-4 p-4"
-        >
+        <div role="region" aria-label={t('tools.result')} className="studio-panel space-y-4 p-4">
           {Boolean(result.error) && <PipelineFailure fallback={describeError(result.error)} />}
           {tool.id === 'probe' ? (
             <pre className="overflow-x-auto whitespace-pre-wrap break-words text-xs">

@@ -1,9 +1,10 @@
 import { cleanup, fireEvent, render, screen, within } from '@testing-library/react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { MAC_TRAFFIC_LIGHTS_BAND } from '@shared/utils/windowChrome';
+import { MAC_TRAFFIC_LIGHTS_BAND, MAC_TRAFFIC_LIGHTS_INLINE_END } from '@shared/utils/windowChrome';
 
 const host = vi.hoisted(() => ({
   mac: false,
+  fullscreen: false,
   open: vi.fn(),
   state: { compact: false, compactViewport: false, forceExpanded: false, secondaryWorkspace: true },
 }));
@@ -23,9 +24,9 @@ vi.mock('react-i18next', () => ({
   }),
 }));
 vi.mock('@/components/bridge', () => ({ isMac: () => host.mac, appVersion: () => '7.1.0' }));
-vi.mock('@/hooks/use-window-fullscreen', () => ({ useWindowFullscreen: () => false }));
+vi.mock('@/hooks/use-window-fullscreen', () => ({ useWindowFullscreen: () => host.fullscreen }));
 vi.mock('@/hooks/use-pane-resize', () => ({
-  usePaneResize: () => ({ host: { current: null }, width: 220, separatorProps: {} }),
+  usePaneResize: () => ({ host: { current: null }, width: 248, separatorProps: {} }),
 }));
 vi.mock('@/lib/store/workspace', () => ({
   useWorkspace: () => ({ libraryOpen: true }),
@@ -50,6 +51,7 @@ function show({ mac = false, compact = false } = {}) {
 afterEach(() => {
   cleanup();
   host.open.mockClear();
+  host.fullscreen = false;
 });
 
 describe('expanded sidebar', () => {
@@ -63,12 +65,14 @@ describe('expanded sidebar', () => {
     expect(aside.querySelector('[data-slot="library"]')).toBeNull();
   });
 
-  it('names the app with its version on the brand link', () => {
+  it('keeps the version in the brand tooltip and accessible name only', () => {
     show();
     expect(versionTranslationKey(true)).toBe('app.version_dev');
     expect(versionTranslationKey(false)).toBe('app.version');
     const link = screen.getByRole('link', { name: /app\.name app\.version/ });
     expect(link.getAttribute('href')).toBe('/');
+    expect(link).toHaveTextContent(/^app.name$/);
+    expect(link.title).toMatch(/@7\.1\.0/);
     expect(link).toHaveAccessibleName(/@7\.1\.0/);
   });
 
@@ -78,12 +82,19 @@ describe('expanded sidebar', () => {
     expect(host.open).toHaveBeenCalledWith(false);
   });
 
-  it('pads below the traffic lights only on macOS, and spells out Settings there', () => {
+  it('places the brand beside the macOS lights and keeps Settings visible', () => {
     const { unmount } = show({ mac: true });
     const row = document.querySelector<HTMLElement>('[data-slot="titlebar-row"]')!;
-    expect(row.style.paddingTop).toBe(`${MAC_TRAFFIC_LIGHTS_BAND}px`);
+    expect(row.style.paddingTop).toBe('');
+    expect(row.style.paddingLeft).toBe(`${MAC_TRAFFIC_LIGHTS_INLINE_END + 10}px`);
+    expect(within(row).getByRole('link')).toHaveAccessibleName(/app.name app.version/);
     expect(within(screen.getByLabelText('status-stub')).getByText('nav.settings')).toBeTruthy();
     unmount();
+    host.fullscreen = true;
+    const fullscreen = show({ mac: true });
+    expect(document.querySelector<HTMLElement>('header')!.style.paddingLeft).toBe('');
+    fullscreen.unmount();
+    host.fullscreen = false;
     show();
     expect(
       document.querySelector<HTMLElement>('[data-slot="titlebar-row"]')!.style.paddingTop,
@@ -105,6 +116,8 @@ describe('icon rail', () => {
 
   it.each([false, true])('has a labelled expand toggle with the brand mark (mac=%s)', (mac) => {
     show({ mac, compact: true });
+    expect(document.querySelector<HTMLElement>('[data-slot="titlebar-row"]')!.style.paddingTop)
+      .toBe(mac ? `${MAC_TRAFFIC_LIGHTS_BAND}px` : '');
     const toggle = screen.getByRole('button', { name: 'clone.toggle_sidebar' });
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
     expect(toggle.querySelector('[data-slot="rail-brand"]')).toBeTruthy();

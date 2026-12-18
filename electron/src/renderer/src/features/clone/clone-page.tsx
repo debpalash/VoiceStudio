@@ -171,7 +171,7 @@ export function ClonePage() {
             </div>
             <div className="flex shrink-0 items-center gap-1">
               <ConnectMenu labelClassName="@max-lg/clone-header:sr-only" />
-              <SupportShortcut labelClassName="@max-lg/clone-header:sr-only" />
+              <SupportShortcut />
               <Button
                 variant="ghost"
                 size="icon-sm"
