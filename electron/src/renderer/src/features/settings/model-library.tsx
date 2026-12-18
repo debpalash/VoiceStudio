@@ -119,9 +119,13 @@ export function PerformanceModelPacks({ compact = false }: { compact?: boolean }
 
   const refresh = () =>
     Promise.all(
-      ['model-install-jobs', 'model-catalogue', 'model-recommendations', 'performance-profile'].map(
-        (key) => client.invalidateQueries({ queryKey: [key] }),
-      ),
+      [
+        'model-install-jobs',
+        'model-catalogue',
+        'model-recommendations',
+        'performance-profile',
+        'dictation-setup-models',
+      ].map((key) => client.invalidateQueries({ queryKey: [key] })),
     );
 
   const installPack = async () => {
@@ -162,18 +166,19 @@ export function PerformanceModelPacks({ compact = false }: { compact?: boolean }
     }
   };
 
-  if (!catalogue.data || !profile.data)
+  const lookupFailed = catalogue.isError || profile.isError || dictation.isError;
+  if (!catalogue.data || !profile.data || !dictation.data)
     return (
       <div role="status" className="space-y-3 p-4">
-        <p>{t(catalogue.isError || profile.isError ? 'common.error' : 'common.loading')}</p>
-        {(catalogue.isError || profile.isError) && (
+        <p>{t(lookupFailed ? 'common.error' : 'common.loading')}</p>
+        {lookupFailed && (
           <Button variant="outline" onClick={() => void refresh()}>
             {t('common.retry')}
           </Button>
         )}
       </div>
     );
-  if (dictation.isPending || pack.models.length === 0) return null;
+  if (pack.models.length === 0) return null;
 
   return (
     <SettingsSection
