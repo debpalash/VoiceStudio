@@ -117,3 +117,32 @@ def test_versioned_stream_rejects_untrusted_browser_origin_before_accept():
             pass
 
     assert exc_info.value.code == 1008
+
+
+def test_inline_tag_dialects_are_discoverable_on_both_routes():
+    from fastapi import FastAPI
+    from fastapi.testclient import TestClient
+    from api.routers import speech_platform
+    from services.expression import COSYVOICE_INLINE_TAGS, OMNIVOICE_INLINE_TAGS
+
+    app = FastAPI()
+    app.include_router(speech_platform.router)
+
+    with TestClient(app) as client:
+        for path in ("/v1/audio/capabilities", "/.well-known/voicestudio-speech"):
+            response = client.get(path)
+            assert response.status_code == 200
+            inline = response.json()["features"]["inline_tags"]
+            assert inline["applies_to"] == ["POST /generate", "MCP generate_speech"]
+            assert inline["unknown"] == "passed_through"
+            assert "[pause Nms]" in inline["common"]
+            assert "[spell]…[/spell]" in inline["common"]
+            assert inline["speed_multipliers"] == {
+                "slow": 0.85, "fast": 1.15, "emphasis": 0.92,
+            }
+            assert inline["native_reactions_by_engine"] == {
+                "omnivoice": list(OMNIVOICE_INLINE_TAGS),
+                "omnivoice-subprocess": list(OMNIVOICE_INLINE_TAGS),
+                "omnivoice-gguf": list(OMNIVOICE_INLINE_TAGS),
+                "cosyvoice": list(COSYVOICE_INLINE_TAGS),
+            }

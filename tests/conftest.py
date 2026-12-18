@@ -254,6 +254,24 @@ def _reset_share_pin_guard():
 
 
 @pytest.fixture(autouse=True)
+def _undo_model_manager_reload():
+    """Put model_manager back after a test that ``importlib.reload``-ed it.
+
+    A reload re-creates GpuJobTimeoutError and the other exception classes in
+    place, so every module that imported them earlier (dub_generate, the
+    routers) silently stops catching what the guard raises for the rest of
+    that xdist worker.
+    """
+    manager = sys.modules.get("services.model_manager")
+    saved = dict(manager.__dict__) if manager is not None else None
+    yield
+    if (manager is not None and sys.modules.get("services.model_manager") is manager
+            and manager.__dict__.get("GpuJobTimeoutError") is not saved.get("GpuJobTimeoutError")):
+        manager.__dict__.clear()
+        manager.__dict__.update(saved)
+
+
+@pytest.fixture(autouse=True)
 def _isolate_persisted_settings():
     snapshot = _settings_files_snapshot()
     yield

@@ -22,7 +22,7 @@ import com.voicestudio.mobile.features.*
 private val tabs=listOf("home","voices","dub","dictate","settings")
 internal fun isWorkspace(route:String)=route in tabs
 
-@Composable internal fun StudioTopBar(route:String,onBack:()->Unit,onProjects:()->Unit) {
+@Composable internal fun StudioTopBar(route:String,onBack:()->Unit,onProjects:()->Unit,languagePicker:@Composable ()->Unit) {
     val title=when {
         route=="home" -> "nav.home"
         route=="transcriptions" -> "transcriptions.title"
@@ -52,8 +52,10 @@ internal fun isWorkspace(route:String)=route in tabs
         verticalAlignment=Alignment.CenterVertically,horizontalArrangement=Arrangement.spacedBy(8.dp)) {
         if(!isWorkspace(route)) IconButton(onClick=onBack) {Icon(Icons.AutoMirrored.Filled.ArrowBack,tr("common.back"))}
         Text(tr(title),Modifier.weight(1f).semantics {heading()},style=MaterialTheme.typography.titleLarge,maxLines=1,overflow=TextOverflow.Ellipsis)
+        languagePicker()
         if(route=="home") TextButton(onClick=onProjects,shape=CircleShape) {
-            Icon(VSIcons.Folder,null,Modifier.size(20.dp));Spacer(Modifier.width(6.dp));Text(tr("projects.title"))
+            Icon(VSIcons.Folder,null,Modifier.size(20.dp));Spacer(Modifier.width(6.dp))
+            Text(tr("projects.title"), Modifier.widthIn(max=116.dp), maxLines=1, overflow=TextOverflow.Ellipsis)
         }
     }
 }

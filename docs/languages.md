@@ -1,5 +1,7 @@
 # Supported Languages
 
+To change menus and labels, use the [interface language menu](electron-language-picker.md#change-the-interface-language).
+
 VoiceStudio supports **646 languages** with a total of **581k hours** of training data.
 
 This catalog describes the OmniVoice model. Other engines have their own language

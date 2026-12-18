@@ -21,6 +21,8 @@
     "electron.vite.config.ts",
     "vite.web.config.ts",
     "vite.shared.config.ts",
+    "scripts/blank-window-locales.ts",
+    "src/renderer/src/i18n/locale-match.ts",
     "src/main/**/*",
     "src/preload/**/*",
     "src/shared/web-api-routing.ts",
