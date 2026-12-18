@@ -291,3 +291,19 @@ def test_small_custom_voice_has_no_direction_even_after_equal_size_rewrite(tmp_p
     assert "delivery direction" in generation._conditioning_refusal(QwenCUDABackend, instruct="warm")
     with pytest.raises(TTSInputError, match="direction"):
         next(QwenCUDABackend().stream_audio("hi", instruct="warm"))
+
+
+def test_configured_qwen_invalid_metadata_is_not_base(tmp_path, monkeypatch):
+    from services.qwen_cuda import QwenCUDABackend, checkpoint_variant
+
+    monkeypatch.setenv("VOICESTUDIO_QWEN_CUDA_MODEL", str(tmp_path))
+    config = tmp_path / "config.json"
+    for content in (None, "{", "[]", "null"):
+        if content is not None:
+            config.write_text(content, encoding="utf-8")
+        assert checkpoint_variant() is None
+        assert not QwenCUDABackend.supports_cloning
+        assert not QwenCUDABackend.is_available()[0]
+        assert QwenCUDABackend.display_name == "Qwen3-TTS"
+    config.write_text("{}", encoding="utf-8")
+    assert checkpoint_variant() == "base"

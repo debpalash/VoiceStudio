@@ -21,7 +21,7 @@ from threading import Lock
 
 import torch
 
-from services.qwen_checkpoint import _checkpoint_config, checkpoint_variant
+from services.qwen_checkpoint import checkpoint_config, checkpoint_variant
 from services.tts_backend import TTSBackend, TTSInputError
 
 _VARIANT_NAMES = {
@@ -33,11 +33,20 @@ _VARIANT_NAMES = {
 
 def checkpoint_speakers() -> list[str]:
     """A CustomVoice checkpoint's preset speakers, in the checkpoint's order."""
-    if checkpoint_variant() != "custom_voice":
+    config = checkpoint_config()
+    if not config or config.get("tts_model_type") != "custom_voice":
         return []
-    talker = _checkpoint_config().get("talker_config")
+    talker = config.get("talker_config")
     speakers = talker.get("spk_id") if isinstance(talker, dict) else None
     return [name for name in speakers if isinstance(name, str)] if isinstance(speakers, dict) else []
+
+
+def _accepts_direction() -> bool:
+    config = checkpoint_config() or {}
+    variant = config.get("tts_model_type")
+    return variant == "voice_design" or (
+        variant == "custom_voice" and config.get("tts_model_size") != "0b6"
+    )
 
 
 class _FromCheckpoint:
@@ -57,15 +66,12 @@ class _FromCheckpoint:
 
 class QwenCUDABackend(TTSBackend):
     id = "qwen3-tts"
-    display_name = _FromCheckpoint(lambda: _VARIANT_NAMES.get(checkpoint_variant() or "base"))
+    display_name = _FromCheckpoint(lambda: _VARIANT_NAMES.get(checkpoint_variant() or "", "Qwen3-TTS"))
     gpu_compat = ("cuda",)
     supports_cloning = _FromCheckpoint(lambda: checkpoint_variant() == "base")
     supports_voice_design = _FromCheckpoint(lambda: checkpoint_variant() == "voice_design")
     # VoiceDesign and CustomVoice read ``instruct`` as a written direction.
-    instruct_directs_delivery = _FromCheckpoint(
-        lambda: checkpoint_variant() == "voice_design" or (
-            checkpoint_variant() == "custom_voice" and _checkpoint_config().get("tts_model_size") != "0b6"
-        ))
+    instruct_directs_delivery = _FromCheckpoint(_accepts_direction)
     PRESET_VOICES = _FromCheckpoint(checkpoint_speakers)
     DEFAULT_VOICE = _FromCheckpoint(lambda: next(iter(checkpoint_speakers()), None))
     # faster-qwen3-tts has no speed control; [slow]/[fast]/[emphasis] are refused.
