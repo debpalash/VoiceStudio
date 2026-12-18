@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { wave } from './test-wave.mjs';
 const browser = await chromium.launch({
-  channel: process.env.PLAYWRIGHT_CHANNEL || 'msedge',
+  ...(process.env.PLAYWRIGHT_BUNDLED === '1' ? {} : { channel: process.env.PLAYWRIGHT_CHANNEL || 'msedge' }),
   headless: true,
 });
 try {
@@ -145,12 +145,12 @@ try {
   );
   assert.equal(await page.getByLabel('Author', { exact: true }).inputValue(), 'Test author');
   assert.equal(await page.getByLabel('Word', { exact: true }).inputValue(), 'SQL');
-  // Projects is a tab beside the controls; Audiobook (the pane title) switches back.
+  // Project setup returns to the controls beside the Projects tab.
   await page.getByRole('tab', { name: 'Projects', exact: true }).click();
   await page.getByLabel('Project name', { exact: true }).fill('Saved book fixture');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
   await page.getByRole('button', { name: 'Saved book fixture', exact: true }).waitFor();
-  await page.getByRole('tab', { name: 'Audiobook', exact: true }).click();
+  await page.getByRole('tab', { name: 'Project setup', exact: true }).click();
   await page.getByRole('textbox', { name: 'Script', exact: true }).fill('Unsaved edit');
   await page.goto((process.env.VOICESTUDIO_UI_URL || 'http://localhost:3902') + '/#/projects');
   await page.getByRole('button', { name: 'Rename Saved book fixture', exact: true }).click();

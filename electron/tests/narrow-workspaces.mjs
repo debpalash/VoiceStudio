@@ -31,6 +31,8 @@ export async function checkNarrowWorkspaces(page, base) {
     ['settings/appearance', 'Reset to default'],
   ]) {
     await page.goto(base + '/#/' + route);
+    // Refresh ignores pointer events during the initial queue fetch.
+    await button(name).click({ trial: true });
     await reachable(button(name));
   }
   await page.goto(base + '/#/settings/performance');
