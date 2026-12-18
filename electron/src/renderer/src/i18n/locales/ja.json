@@ -2692,6 +2692,7 @@
     "free_space": "このドライブの空き容量は {{free}} GiB です。実行環境には最低 {{needed}} GiB 必要です"
   },
   "asr_missing": {
+    "add_file": "モデルファイルを追加…",
     "message": "音声認識モデルがインストールされていません — この機能で文字起こしを行うにはモデルが必要です。",
     "download": "{{label}} をダウンロード",
     "install_failed": "ダウンロードを開始できませんでした: {{message}}",

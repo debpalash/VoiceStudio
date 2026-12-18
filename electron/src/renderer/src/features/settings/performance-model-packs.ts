@@ -7,15 +7,15 @@ const WHISPER_BASE = 'Systran/faster-whisper-base';
 const WHISPER_TURBO = 'deepdml/faster-whisper-large-v3-turbo-ct2';
 const WHISPER_LARGE = 'Systran/faster-whisper-large-v3';
 const MLX_WHISPER_LARGE = 'mlx-community/whisper-large-v3-mlx';
-const SHERPA_TINY = 'csukuangfj/sherpa-onnx-whisper-tiny';
-const SHERPA_PARAKEET = 'csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8';
+const PARAKEET_V3 = 'handy-computer/parakeet-tdt-0.6b-v3-gguf';
+const COHERE_2 = 'handy-computer/cohere-transcribe-2.0-gguf';
 const NLLB = 'facebook/nllb-200-distilled-600M';
 
 export const performancePackRepos: Record<PerformanceTier, readonly string[]> = {
-  fast: [OMNIVOICE, WHISPER_BASE, SHERPA_TINY],
-  balanced: [OMNIVOICE, WHISPER_TURBO, SHERPA_TINY, SHERPA_PARAKEET],
-  quality: [OMNIVOICE, WHISPER_LARGE, SHERPA_TINY, SHERPA_PARAKEET, NLLB],
-  max: [OMNIVOICE, WHISPER_LARGE, SHERPA_TINY, SHERPA_PARAKEET, NLLB],
+  fast: [OMNIVOICE, WHISPER_BASE, PARAKEET_V3],
+  balanced: [OMNIVOICE, WHISPER_TURBO, PARAKEET_V3, COHERE_2],
+  quality: [OMNIVOICE, WHISPER_LARGE, PARAKEET_V3, COHERE_2, NLLB],
+  max: [OMNIVOICE, WHISPER_LARGE, PARAKEET_V3, COHERE_2, NLLB],
 };
 
 const acceleratedVariants: Readonly<Record<string, string>> = {

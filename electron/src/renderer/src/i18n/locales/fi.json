@@ -2780,6 +2780,7 @@
     "free_space": "{{free}} GiB vapaata tällä asemalla; vähintään {{needed}} GiB tarvitaan ajonaikaiseen käyttöön"
   },
   "asr_missing": {
+    "add_file": "Lisää mallitiedosto…",
     "message": "Puheen muuntamista tekstiksi ei ole asennettuna – tämä ominaisuus tarvitsee sellaisen äänen transkriptiota varten.",
     "download": "Lataa {{label}}",
     "install_failed": "Lataus ei käynnistynyt: {{message}}",

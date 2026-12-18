@@ -2780,6 +2780,7 @@
     "free_space": "{{free}} GiB sellel kettal vaba; käitusaja jaoks on vaja vähemalt {{needed}} GiB"
   },
   "asr_missing": {
+    "add_file": "Lisa mudelifail…",
     "message": "Kõne tekstiks teisendamise mudel pole installitud – see funktsioon vajab heli transkriptsiooniks kõne tekstiks muutmise mudelit.",
     "download": "Laadi {{label}} alla",
     "install_failed": "Allalaadimist ei saa alustada: {{message}}",

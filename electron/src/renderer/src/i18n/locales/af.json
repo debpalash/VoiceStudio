@@ -2780,6 +2780,7 @@
     "free_space": "{{free}} GiB vry op hierdie aandrywer; ten minste {{needed}} GiB nodig vir die looptyd"
   },
   "asr_missing": {
+    "add_file": "Voeg modellêer by…",
     "message": "Geen spraak-na-teks model is geïnstalleer nie - hierdie funksie benodig een om oudio te transkribeer.",
     "download": "Aflaai {{label}}",
     "install_failed": "Kon nie die aflaai begin nie: {{message}}",

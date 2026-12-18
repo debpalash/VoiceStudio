@@ -2692,6 +2692,7 @@
     "free_space": "此磁碟可用空間 {{free}} GiB；執行環境至少需要 {{needed}} GiB"
   },
   "asr_missing": {
+    "add_file": "新增模型檔案…",
     "message": "尚未安裝語音轉文字模型 — 此功能需要一個模型來轉錄音訊。",
     "download": "下載 {{label}}",
     "install_failed": "無法開始下載：{{message}}",

@@ -2800,6 +2800,7 @@
     "free_space": "{{free}} GiB liber pe această unitate; cel puțin {{needed}} GiB necesar pentru timpul de execuție"
   },
   "asr_missing": {
+    "add_file": "Adaugă fișier de model…",
     "message": "Nu este instalat niciun model de vorbire în text — această caracteristică are nevoie de unul pentru a transcrie audio.",
     "download": "Descarcă {{label}}",
     "install_failed": "Nu s-a putut porni descărcarea: {{message}}",

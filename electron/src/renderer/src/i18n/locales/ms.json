@@ -2780,6 +2780,7 @@
     "free_space": "{{free}} GiB bebas pada pemacu ini; sekurang-kurangnya {{needed}} GiB diperlukan untuk masa jalan"
   },
   "asr_missing": {
+    "add_file": "Tambah fail model…",
     "message": "Tiada model ucapan-ke-teks dipasang — ciri ini memerlukan satu untuk mentranskripsi audio.",
     "download": "Muat turun {{label}}",
     "install_failed": "Tidak dapat memulakan muat turun: {{message}}",

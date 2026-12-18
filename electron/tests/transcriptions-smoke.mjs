@@ -72,6 +72,7 @@ try {
     route.fulfill({
       json: {
         engine_available: true,
+        can_import: true,
         models: [
           {
             id: 'fixture-dictation',
@@ -118,7 +119,17 @@ try {
   // Hash navigation reuses the Settings QueryClient. Reload so this workflow
   // exercises the readiness fixtures as a fresh app mount.
   await page.reload();
-  await page.getByText('No speech-to-text model is installed', { exact: false }).waitFor();
+  await page.getByRole('button', { name: /Download Fixture dictation/ }).waitFor();
+  assert.equal(await page.getByText('No transcripts saved yet').count(), 0);
+  assert.equal(await page.getByRole('button', { name: 'Start dictation' }).count(), 0);
+  assert.equal(await page.getByText('Input device', { exact: true }).count(), 0);
+  assert.equal(await page.getByText('Fixture dictation', { exact: true }).count(), 1);
+  assert.equal(installs.length, 0);
+  await page.getByText('Fixture dictation', { exact: true }).click();
+  const fileChoice = page.getByRole('option', { name: /Add model file/ });
+  await fileChoice.waitFor();
+  assert.equal(await page.getByText('Whisper Tiny', {exact:true}).count(), 0);
+  await page.keyboard.press('Escape');
   await page.getByRole('button', { name: /Download Fixture dictation/ }).click();
   await page.getByRole('button', { name: 'Upload audio or video', exact: true }).click({ trial: true });
   assert.deepEqual(installs, [{ repo_id: 'fixture/dictation' }]);

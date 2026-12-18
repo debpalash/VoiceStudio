@@ -2692,6 +2692,7 @@
     "free_space": "{{free}} GiB kosong di drive ini; runtime memerlukan setidaknya {{needed}} GiB"
   },
   "asr_missing": {
+    "add_file": "Tambahkan berkas model…",
     "message": "Tidak ada model ucapan-ke-teks yang terpasang — fitur ini membutuhkannya untuk mentranskripsi audio.",
     "download": "Unduh {{label}}",
     "install_failed": "Tidak dapat memulai unduhan: {{message}}",

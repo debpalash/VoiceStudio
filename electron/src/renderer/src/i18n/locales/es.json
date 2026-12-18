@@ -2712,6 +2712,7 @@
     "free_space": "{{free}} GiB libres en esta unidad; el entorno de ejecución necesita al menos {{needed}} GiB"
   },
   "asr_missing": {
+    "add_file": "Añadir archivo de modelo…",
     "message": "No hay ningún modelo de voz a texto instalado — esta función necesita uno para transcribir audio.",
     "download": "Descargar {{label}}",
     "install_failed": "No se pudo iniciar la descarga: {{message}}",

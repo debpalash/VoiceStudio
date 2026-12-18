@@ -8,7 +8,7 @@ import { useModelCatalogue } from '../model-catalogue-query';
 import { familyIcons } from '../model-family';
 import { SettingsRow } from '../settings-layout';
 import { SettingsActionError } from '../settings-action-error';
-import { familyModels, unclaimedModels } from './linking';
+import { familyModels } from './linking';
 import { useModelOps } from './model-ops';
 import { SelectButton, modelFamilyItem } from './model-line';
 import { ActiveBadge, StatusBadge } from './badges';
@@ -136,17 +136,6 @@ export function DictationList() {
           search: [entry.label, entry.id, entry.repo_id],
           rank: { active, ready: installed, recommended: false },
         };
-      }),
-      ...unclaimedModels(models, claimed).map((model) => {
-        const active = data.model_id === model.dictation_id;
-        return modelFamilyItem({
-          model,
-          ops,
-          active,
-          select: model.dictation_id
-            ? selectFor(model.dictation_id, model.installed, active)
-            : undefined,
-        });
       }),
     ];
   }

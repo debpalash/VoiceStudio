@@ -4041,6 +4041,552 @@
           "Audio decoder"
         ]
       }
+    },
+    {
+      "id": "handy-computer/parakeet-tdt-0.6b-v3-gguf",
+      "license": "NOASSERTION",
+      "commercial_use": false,
+      "review_status": "unreviewed",
+      "credit": "handy-computer/parakeet-tdt-0.6b-v3-gguf",
+      "source_url": "https://huggingface.co/handy-computer/parakeet-tdt-0.6b-v3-gguf",
+      "evidence_url": "https://huggingface.co/handy-computer/parakeet-tdt-0.6b-v3-gguf/tree/85ac09ea12fc4b1112fa76810059364bc6adc9de",
+      "revision": "85ac09ea12fc4b1112fa76810059364bc6adc9de",
+      "engines": [
+        "sherpa-onnx-asr"
+      ],
+      "configured_at": "backend/config/models.yaml",
+      "notes": "Optional speech recognition weights. Review the upstream terms and component licences before use.",
+      "runtime_revision": "85ac09ea12fc4b1112fa76810059364bc6adc9de",
+      "runtime_pin_scope": "central",
+      "runtime_pin_source": "backend/services/hf_revisions.py",
+      "component_closure": "incomplete",
+      "commercial_inference": "unknown",
+      "commercial_outputs": "unknown",
+      "documents": [],
+      "artifacts": [],
+      "required_components": [],
+      "upstream_access": "unknown",
+      "audit_observations": {
+        "commercial_inference": {
+          "status": "unreviewed",
+          "scope": "Selected weight/component only; not complete workflow clearance."
+        },
+        "output_terms": {
+          "status": "not_assessed",
+          "ownership_or_all_rights_cleared": false
+        },
+        "sources": [],
+        "open_questions": [
+          "Governing terms at installed revision and relevant required components",
+          "Attribution/NOTICE/redistribution duties",
+          "Reference voice and input rights, consent, training-provenance scope"
+        ],
+        "identified_components": []
+      }
+    },
+    {
+      "id": "handy-computer/cohere-transcribe-2.0-gguf",
+      "license": "NOASSERTION",
+      "commercial_use": false,
+      "review_status": "unreviewed",
+      "credit": "handy-computer/cohere-transcribe-2.0-gguf",
+      "source_url": "https://huggingface.co/handy-computer/cohere-transcribe-2.0-gguf",
+      "evidence_url": "https://huggingface.co/handy-computer/cohere-transcribe-2.0-gguf/tree/c5ee570b152bafdede71a08da15a10526d889209",
+      "revision": "c5ee570b152bafdede71a08da15a10526d889209",
+      "engines": [
+        "sherpa-onnx-asr"
+      ],
+      "configured_at": "backend/config/models.yaml",
+      "notes": "Optional speech recognition weights. Review the upstream terms and component licences before use.",
+      "runtime_revision": "c5ee570b152bafdede71a08da15a10526d889209",
+      "runtime_pin_scope": "central",
+      "runtime_pin_source": "backend/services/hf_revisions.py",
+      "component_closure": "incomplete",
+      "commercial_inference": "unknown",
+      "commercial_outputs": "unknown",
+      "documents": [],
+      "artifacts": [],
+      "required_components": [],
+      "upstream_access": "unknown",
+      "audit_observations": {
+        "commercial_inference": {
+          "status": "unreviewed",
+          "scope": "Selected weight/component only; not complete workflow clearance."
+        },
+        "output_terms": {
+          "status": "not_assessed",
+          "ownership_or_all_rights_cleared": false
+        },
+        "sources": [],
+        "open_questions": [
+          "Governing terms at installed revision and relevant required components",
+          "Attribution/NOTICE/redistribution duties",
+          "Reference voice and input rights, consent, training-provenance scope"
+        ],
+        "identified_components": []
+      }
+    },
+    {
+      "id": "handy-computer/whisper-large-v3-turbo-gguf",
+      "license": "NOASSERTION",
+      "commercial_use": false,
+      "review_status": "unreviewed",
+      "credit": "handy-computer/whisper-large-v3-turbo-gguf",
+      "source_url": "https://huggingface.co/handy-computer/whisper-large-v3-turbo-gguf",
+      "evidence_url": "https://huggingface.co/handy-computer/whisper-large-v3-turbo-gguf/tree/d222c9f621c1128299248f2ded4d8a1820519780",
+      "revision": "d222c9f621c1128299248f2ded4d8a1820519780",
+      "engines": [
+        "sherpa-onnx-asr"
+      ],
+      "configured_at": "backend/config/models.yaml",
+      "notes": "Optional speech recognition weights. Review the upstream terms and component licences before use.",
+      "runtime_revision": "d222c9f621c1128299248f2ded4d8a1820519780",
+      "runtime_pin_scope": "central",
+      "runtime_pin_source": "backend/services/hf_revisions.py",
+      "component_closure": "incomplete",
+      "commercial_inference": "unknown",
+      "commercial_outputs": "unknown",
+      "documents": [],
+      "artifacts": [],
+      "required_components": [],
+      "upstream_access": "unknown",
+      "audit_observations": {
+        "commercial_inference": {
+          "status": "unreviewed",
+          "scope": "Selected weight/component only; not complete workflow clearance."
+        },
+        "output_terms": {
+          "status": "not_assessed",
+          "ownership_or_all_rights_cleared": false
+        },
+        "sources": [],
+        "open_questions": [
+          "Governing terms at installed revision and relevant required components",
+          "Attribution/NOTICE/redistribution duties",
+          "Reference voice and input rights, consent, training-provenance scope"
+        ],
+        "identified_components": []
+      }
+    },
+    {
+      "id": "handy-computer/Qwen3-ASR-0.6B-gguf",
+      "license": "NOASSERTION",
+      "commercial_use": false,
+      "review_status": "unreviewed",
+      "credit": "handy-computer/Qwen3-ASR-0.6B-gguf",
+      "source_url": "https://huggingface.co/handy-computer/Qwen3-ASR-0.6B-gguf",
+      "evidence_url": "https://huggingface.co/handy-computer/Qwen3-ASR-0.6B-gguf/tree/e4e16599b900eb0cb36e524514756bb92eb092b7",
+      "revision": "e4e16599b900eb0cb36e524514756bb92eb092b7",
+      "engines": [
+        "sherpa-onnx-asr"
+      ],
+      "configured_at": "backend/config/models.yaml",
+      "notes": "Optional speech recognition weights. Review the upstream terms and component licences before use.",
+      "runtime_revision": "e4e16599b900eb0cb36e524514756bb92eb092b7",
+      "runtime_pin_scope": "central",
+      "runtime_pin_source": "backend/services/hf_revisions.py",
+      "component_closure": "incomplete",
+      "commercial_inference": "unknown",
+      "commercial_outputs": "unknown",
+      "documents": [],
+      "artifacts": [],
+      "required_components": [],
+      "upstream_access": "unknown",
+      "audit_observations": {
+        "commercial_inference": {
+          "status": "unreviewed",
+          "scope": "Selected weight/component only; not complete workflow clearance."
+        },
+        "output_terms": {
+          "status": "not_assessed",
+          "ownership_or_all_rights_cleared": false
+        },
+        "sources": [],
+        "open_questions": [
+          "Governing terms at installed revision and relevant required components",
+          "Attribution/NOTICE/redistribution duties",
+          "Reference voice and input rights, consent, training-provenance scope"
+        ],
+        "identified_components": []
+      }
+    },
+    {
+      "id": "handy-computer/nemotron-3.5-asr-streaming-0.6b-gguf",
+      "license": "NOASSERTION",
+      "commercial_use": false,
+      "review_status": "unreviewed",
+      "credit": "handy-computer/nemotron-3.5-asr-streaming-0.6b-gguf",
+      "source_url": "https://huggingface.co/handy-computer/nemotron-3.5-asr-streaming-0.6b-gguf",
+      "evidence_url": "https://huggingface.co/handy-computer/nemotron-3.5-asr-streaming-0.6b-gguf/tree/53ce288f69326b415aeef030cfcb02a08a8096dd",
+      "revision": "53ce288f69326b415aeef030cfcb02a08a8096dd",
+      "engines": [
+        "sherpa-onnx-asr"
+      ],
+      "configured_at": "backend/config/models.yaml",
+      "notes": "Optional speech recognition weights. Review the upstream terms and component licences before use.",
+      "runtime_revision": "53ce288f69326b415aeef030cfcb02a08a8096dd",
+      "runtime_pin_scope": "central",
+      "runtime_pin_source": "backend/services/hf_revisions.py",
+      "component_closure": "incomplete",
+      "commercial_inference": "unknown",
+      "commercial_outputs": "unknown",
+      "documents": [],
+      "artifacts": [],
+      "required_components": [],
+      "upstream_access": "unknown",
+      "audit_observations": {
+        "commercial_inference": {
+          "status": "unreviewed",
+          "scope": "Selected weight/component only; not complete workflow clearance."
+        },
+        "output_terms": {
+          "status": "not_assessed",
+          "ownership_or_all_rights_cleared": false
+        },
+        "sources": [],
+        "open_questions": [
+          "Governing terms at installed revision and relevant required components",
+          "Attribution/NOTICE/redistribution duties",
+          "Reference voice and input rights, consent, training-provenance scope"
+        ],
+        "identified_components": []
+      }
+    },
+    {
+      "id": "17slever17/granite-speech-5.0-470m-turboctc-multilingual-GGUF",
+      "license": "NOASSERTION",
+      "commercial_use": false,
+      "review_status": "unreviewed",
+      "credit": "17slever17/granite-speech-5.0-470m-turboctc-multilingual-GGUF",
+      "source_url": "https://huggingface.co/17slever17/granite-speech-5.0-470m-turboctc-multilingual-GGUF",
+      "evidence_url": "https://huggingface.co/17slever17/granite-speech-5.0-470m-turboctc-multilingual-GGUF/tree/62f64d9d5ad35989b06caf199cafe7155944a22b",
+      "revision": "62f64d9d5ad35989b06caf199cafe7155944a22b",
+      "engines": [
+        "sherpa-onnx-asr"
+      ],
+      "configured_at": "backend/config/models.yaml",
+      "notes": "Optional speech recognition weights. Review the upstream terms and component licences before use.",
+      "runtime_revision": "62f64d9d5ad35989b06caf199cafe7155944a22b",
+      "runtime_pin_scope": "central",
+      "runtime_pin_source": "backend/services/hf_revisions.py",
+      "component_closure": "incomplete",
+      "commercial_inference": "unknown",
+      "commercial_outputs": "unknown",
+      "documents": [],
+      "artifacts": [],
+      "required_components": [],
+      "upstream_access": "unknown",
+      "audit_observations": {
+        "commercial_inference": {
+          "status": "unreviewed",
+          "scope": "Selected weight/component only; not complete workflow clearance."
+        },
+        "output_terms": {
+          "status": "not_assessed",
+          "ownership_or_all_rights_cleared": false
+        },
+        "sources": [],
+        "open_questions": [
+          "Governing terms at installed revision and relevant required components",
+          "Attribution/NOTICE/redistribution duties",
+          "Reference voice and input rights, consent, training-provenance scope"
+        ],
+        "identified_components": []
+      }
+    },
+    {
+      "id": "adolan/ivrit-whisper-large-v3-turbo-gguf",
+      "license": "NOASSERTION",
+      "commercial_use": false,
+      "review_status": "unreviewed",
+      "credit": "adolan/ivrit-whisper-large-v3-turbo-gguf",
+      "source_url": "https://huggingface.co/adolan/ivrit-whisper-large-v3-turbo-gguf",
+      "evidence_url": "https://huggingface.co/adolan/ivrit-whisper-large-v3-turbo-gguf/tree/a12befaff80add995ac6a8fe10cbb7f38438c7b5",
+      "revision": "a12befaff80add995ac6a8fe10cbb7f38438c7b5",
+      "engines": [
+        "sherpa-onnx-asr"
+      ],
+      "configured_at": "backend/config/models.yaml",
+      "notes": "Optional speech recognition weights. Review the upstream terms and component licences before use.",
+      "runtime_revision": "a12befaff80add995ac6a8fe10cbb7f38438c7b5",
+      "runtime_pin_scope": "central",
+      "runtime_pin_source": "backend/services/hf_revisions.py",
+      "component_closure": "incomplete",
+      "commercial_inference": "unknown",
+      "commercial_outputs": "unknown",
+      "documents": [],
+      "artifacts": [],
+      "required_components": [],
+      "upstream_access": "unknown",
+      "audit_observations": {
+        "commercial_inference": {
+          "status": "unreviewed",
+          "scope": "Selected weight/component only; not complete workflow clearance."
+        },
+        "output_terms": {
+          "status": "not_assessed",
+          "ownership_or_all_rights_cleared": false
+        },
+        "sources": [],
+        "open_questions": [
+          "Governing terms at installed revision and relevant required components",
+          "Attribution/NOTICE/redistribution duties",
+          "Reference voice and input rights, consent, training-provenance scope"
+        ],
+        "identified_components": []
+      }
+    },
+    {
+      "id": "handy-computer/gigaam-v3-e2e-rnnt-gguf",
+      "license": "NOASSERTION",
+      "commercial_use": false,
+      "review_status": "unreviewed",
+      "credit": "handy-computer/gigaam-v3-e2e-rnnt-gguf",
+      "source_url": "https://huggingface.co/handy-computer/gigaam-v3-e2e-rnnt-gguf",
+      "evidence_url": "https://huggingface.co/handy-computer/gigaam-v3-e2e-rnnt-gguf/tree/3efd5b39882ceadca5570a8fb9fa1a2c801d6d6d",
+      "revision": "3efd5b39882ceadca5570a8fb9fa1a2c801d6d6d",
+      "engines": [
+        "sherpa-onnx-asr"
+      ],
+      "configured_at": "backend/config/models.yaml",
+      "notes": "Optional speech recognition weights. Review the upstream terms and component licences before use.",
+      "runtime_revision": "3efd5b39882ceadca5570a8fb9fa1a2c801d6d6d",
+      "runtime_pin_scope": "central",
+      "runtime_pin_source": "backend/services/hf_revisions.py",
+      "component_closure": "incomplete",
+      "commercial_inference": "unknown",
+      "commercial_outputs": "unknown",
+      "documents": [],
+      "artifacts": [],
+      "required_components": [],
+      "upstream_access": "unknown",
+      "audit_observations": {
+        "commercial_inference": {
+          "status": "unreviewed",
+          "scope": "Selected weight/component only; not complete workflow clearance."
+        },
+        "output_terms": {
+          "status": "not_assessed",
+          "ownership_or_all_rights_cleared": false
+        },
+        "sources": [],
+        "open_questions": [
+          "Governing terms at installed revision and relevant required components",
+          "Attribution/NOTICE/redistribution duties",
+          "Reference voice and input rights, consent, training-provenance scope"
+        ],
+        "identified_components": []
+      }
+    },
+    {
+      "id": "NbAiLab/nb-whisper-medium",
+      "license": "NOASSERTION",
+      "commercial_use": false,
+      "review_status": "unreviewed",
+      "credit": "NbAiLab/nb-whisper-medium",
+      "source_url": "https://huggingface.co/NbAiLab/nb-whisper-medium",
+      "evidence_url": "https://huggingface.co/NbAiLab/nb-whisper-medium/tree/0ed074d5985bd56ca4140159a9dbffbc3fb5117e",
+      "revision": "0ed074d5985bd56ca4140159a9dbffbc3fb5117e",
+      "engines": [
+        "sherpa-onnx-asr"
+      ],
+      "configured_at": "backend/config/models.yaml",
+      "notes": "Optional speech recognition weights. Review the upstream terms and component licences before use.",
+      "runtime_revision": "0ed074d5985bd56ca4140159a9dbffbc3fb5117e",
+      "runtime_pin_scope": "central",
+      "runtime_pin_source": "backend/services/hf_revisions.py",
+      "component_closure": "incomplete",
+      "commercial_inference": "unknown",
+      "commercial_outputs": "unknown",
+      "documents": [],
+      "artifacts": [],
+      "required_components": [],
+      "upstream_access": "unknown",
+      "audit_observations": {
+        "commercial_inference": {
+          "status": "unreviewed",
+          "scope": "Selected weight/component only; not complete workflow clearance."
+        },
+        "output_terms": {
+          "status": "not_assessed",
+          "ownership_or_all_rights_cleared": false
+        },
+        "sources": [],
+        "open_questions": [
+          "Governing terms at installed revision and relevant required components",
+          "Attribution/NOTICE/redistribution duties",
+          "Reference voice and input rights, consent, training-provenance scope"
+        ],
+        "identified_components": []
+      }
+    },
+    {
+      "id": "KBLab/kb-whisper-medium",
+      "license": "NOASSERTION",
+      "commercial_use": false,
+      "review_status": "unreviewed",
+      "credit": "KBLab/kb-whisper-medium",
+      "source_url": "https://huggingface.co/KBLab/kb-whisper-medium",
+      "evidence_url": "https://huggingface.co/KBLab/kb-whisper-medium/tree/0abe10b9d7f75d0902656e5c06c5c4d549604dc5",
+      "revision": "0abe10b9d7f75d0902656e5c06c5c4d549604dc5",
+      "engines": [
+        "sherpa-onnx-asr"
+      ],
+      "configured_at": "backend/config/models.yaml",
+      "notes": "Optional speech recognition weights. Review the upstream terms and component licences before use.",
+      "runtime_revision": "0abe10b9d7f75d0902656e5c06c5c4d549604dc5",
+      "runtime_pin_scope": "central",
+      "runtime_pin_source": "backend/services/hf_revisions.py",
+      "component_closure": "incomplete",
+      "commercial_inference": "unknown",
+      "commercial_outputs": "unknown",
+      "documents": [],
+      "artifacts": [],
+      "required_components": [],
+      "upstream_access": "unknown",
+      "audit_observations": {
+        "commercial_inference": {
+          "status": "unreviewed",
+          "scope": "Selected weight/component only; not complete workflow clearance."
+        },
+        "output_terms": {
+          "status": "not_assessed",
+          "ownership_or_all_rights_cleared": false
+        },
+        "sources": [],
+        "open_questions": [
+          "Governing terms at installed revision and relevant required components",
+          "Attribution/NOTICE/redistribution duties",
+          "Reference voice and input rights, consent, training-provenance scope"
+        ],
+        "identified_components": []
+      }
+    },
+    {
+      "id": "reomar15/QwenCleo-ASR-transcribe-cpp-GGUF",
+      "license": "NOASSERTION",
+      "commercial_use": false,
+      "review_status": "unreviewed",
+      "credit": "reomar15/QwenCleo-ASR-transcribe-cpp-GGUF",
+      "source_url": "https://huggingface.co/reomar15/QwenCleo-ASR-transcribe-cpp-GGUF",
+      "evidence_url": "https://huggingface.co/reomar15/QwenCleo-ASR-transcribe-cpp-GGUF/tree/08c66976a0496e1e3f1a88965eea123631e634fa",
+      "revision": "08c66976a0496e1e3f1a88965eea123631e634fa",
+      "engines": [
+        "sherpa-onnx-asr"
+      ],
+      "configured_at": "backend/config/models.yaml",
+      "notes": "Optional speech recognition weights. Review the upstream terms and component licences before use.",
+      "runtime_revision": "08c66976a0496e1e3f1a88965eea123631e634fa",
+      "runtime_pin_scope": "central",
+      "runtime_pin_source": "backend/services/hf_revisions.py",
+      "component_closure": "incomplete",
+      "commercial_inference": "unknown",
+      "commercial_outputs": "unknown",
+      "documents": [],
+      "artifacts": [],
+      "required_components": [],
+      "upstream_access": "unknown",
+      "audit_observations": {
+        "commercial_inference": {
+          "status": "unreviewed",
+          "scope": "Selected weight/component only; not complete workflow clearance."
+        },
+        "output_terms": {
+          "status": "not_assessed",
+          "ownership_or_all_rights_cleared": false
+        },
+        "sources": [],
+        "open_questions": [
+          "Governing terms at installed revision and relevant required components",
+          "Attribution/NOTICE/redistribution duties",
+          "Reference voice and input rights, consent, training-provenance scope"
+        ],
+        "identified_components": []
+      }
+    },
+    {
+      "id": "handy-computer/parakeet-tdt-0.6b-v2-gguf",
+      "license": "NOASSERTION",
+      "commercial_use": false,
+      "review_status": "unreviewed",
+      "credit": "handy-computer/parakeet-tdt-0.6b-v2-gguf",
+      "source_url": "https://huggingface.co/handy-computer/parakeet-tdt-0.6b-v2-gguf",
+      "evidence_url": "https://huggingface.co/handy-computer/parakeet-tdt-0.6b-v2-gguf/tree/07cee0616125a08ef619729bb47f40ef747e4bc4",
+      "revision": "07cee0616125a08ef619729bb47f40ef747e4bc4",
+      "engines": [
+        "sherpa-onnx-asr"
+      ],
+      "configured_at": "backend/config/models.yaml",
+      "notes": "Optional speech recognition weights. Review the upstream terms and component licences before use.",
+      "runtime_revision": "07cee0616125a08ef619729bb47f40ef747e4bc4",
+      "runtime_pin_scope": "central",
+      "runtime_pin_source": "backend/services/hf_revisions.py",
+      "component_closure": "incomplete",
+      "commercial_inference": "unknown",
+      "commercial_outputs": "unknown",
+      "documents": [],
+      "artifacts": [],
+      "required_components": [],
+      "upstream_access": "unknown",
+      "audit_observations": {
+        "commercial_inference": {
+          "status": "unreviewed",
+          "scope": "Selected weight/component only; not complete workflow clearance."
+        },
+        "output_terms": {
+          "status": "not_assessed",
+          "ownership_or_all_rights_cleared": false
+        },
+        "sources": [],
+        "open_questions": [
+          "Governing terms at installed revision and relevant required components",
+          "Attribution/NOTICE/redistribution duties",
+          "Reference voice and input rights, consent, training-provenance scope"
+        ],
+        "identified_components": []
+      }
+    },
+    {
+      "id": "joshthomasdev/underdog-bark-3.0-pro-gguf",
+      "license": "NOASSERTION",
+      "commercial_use": false,
+      "review_status": "unreviewed",
+      "credit": "joshthomasdev/underdog-bark-3.0-pro-gguf",
+      "source_url": "https://huggingface.co/joshthomasdev/underdog-bark-3.0-pro-gguf",
+      "evidence_url": "https://huggingface.co/joshthomasdev/underdog-bark-3.0-pro-gguf/tree/5c10586263806666c0a8b4905a3346a7c679803e",
+      "revision": "5c10586263806666c0a8b4905a3346a7c679803e",
+      "engines": [
+        "sherpa-onnx-asr"
+      ],
+      "configured_at": "backend/config/models.yaml",
+      "notes": "Optional speech recognition weights. Review the upstream terms and component licences before use.",
+      "runtime_revision": "5c10586263806666c0a8b4905a3346a7c679803e",
+      "runtime_pin_scope": "central",
+      "runtime_pin_source": "backend/services/hf_revisions.py",
+      "component_closure": "incomplete",
+      "commercial_inference": "unknown",
+      "commercial_outputs": "unknown",
+      "documents": [],
+      "artifacts": [],
+      "required_components": [],
+      "upstream_access": "unknown",
+      "audit_observations": {
+        "commercial_inference": {
+          "status": "unreviewed",
+          "scope": "Selected weight/component only; not complete workflow clearance."
+        },
+        "output_terms": {
+          "status": "not_assessed",
+          "ownership_or_all_rights_cleared": false
+        },
+        "sources": [],
+        "open_questions": [
+          "Governing terms at installed revision and relevant required components",
+          "Attribution/NOTICE/redistribution duties",
+          "Reference voice and input rights, consent, training-provenance scope"
+        ],
+        "identified_components": []
+      }
     }
   ],
   "dynamic_assets": [

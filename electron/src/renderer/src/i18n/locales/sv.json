@@ -2692,6 +2692,7 @@
     "free_space": "{{free}} GiB ledigt på den här enheten; körmiljön behöver minst {{needed}} GiB"
   },
   "asr_missing": {
+    "add_file": "Lägg till modellfil…",
     "message": "Ingen tal-till-text-modell är installerad — den här funktionen behöver en för att transkribera ljud.",
     "download": "Ladda ner {{label}}",
     "install_failed": "Kunde inte starta nedladdningen: {{message}}",

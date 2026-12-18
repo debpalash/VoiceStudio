@@ -2820,6 +2820,7 @@
     "free_space": "{{free}} GiB volné místo na tomto disku; alespoň {{needed}} GiB potřebné pro runtime"
   },
   "asr_missing": {
+    "add_file": "Přidat soubor modelu…",
     "message": "Není nainstalován žádný model převodu řeči na text – tato funkce ho potřebuje k přepisu zvuku.",
     "download": "Stáhnout {{label}}",
     "install_failed": "Nelze spustit stahování: {{message}}",

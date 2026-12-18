@@ -2780,6 +2780,7 @@
     "free_space": "{{free}} GiB ledig på dette drev; mindst {{needed}} GiB nødvendigt for kørsel"
   },
   "asr_missing": {
+    "add_file": "Tilføj modelfil…",
     "message": "Der er ikke installeret nogen tale-til-tekst-model – denne funktion kræver en til at transskribere lyd.",
     "download": "{{label}} download",
     "install_failed": "Downloadet kunne ikke startes: {{message}}",

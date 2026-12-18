@@ -115,6 +115,7 @@ export function TranscriptionsPage() {
   const input = useRef<HTMLInputElement>(null);
   const engines = useEngines();
   const dictation = useDictationSelection();
+  const [pendingModel, setPendingModel] = useState(false);
   const shortcut = useNativeShortcut();
   const catalogue = useModelCatalogue();
   const dictationReadiness = useQuery({
@@ -253,6 +254,7 @@ export function TranscriptionsPage() {
       setEntries(loadTranscriptions());
       setSelectedId(saved.id);
     }, recording.selectedInputId || undefined);
+  const welcome = !entries.length && !busy && !capturing && !failed && liveState.stage === 'idle';
   return (
     <div className="flex h-full min-h-0 flex-col">
       {editing && (
@@ -392,179 +394,268 @@ export function TranscriptionsPage() {
           </SecondarySidebar>
         )}
         <section className="flex min-w-0 flex-1 flex-col">
-          <div className="border-b border-border/50 px-6 py-4">
-            <div className="mx-auto flex w-full max-w-4xl flex-wrap items-center gap-2 studio-panel p-2">
-              <ToggleGroup
-                value={[mode]}
-                onValueChange={(value) => chooseMode(value[0])}
-                disabled={busy || capturing}
-                size="sm"
-                spacing={0}
-                aria-label={t('transcriptions.mode_label')}
-                className="rounded-lg border border-border/50 bg-background/25 p-0.5"
-              >
-                <ToggleGroupItem
-                  value="fast"
-                  title={t('transcriptions.mode_fast_desc')}
-                  className="gap-1.5"
-                >
-                  <GaugeIcon />
-                  {t('transcriptions.mode_fast')}
-                </ToggleGroupItem>
-                <ToggleGroupItem
-                  value="accurate"
-                  title={t('transcriptions.mode_accurate_desc')}
-                  className="gap-1.5"
-                >
-                  <ScanTextIcon />
-                  {t('transcriptions.mode_accurate')}
-                </ToggleGroupItem>
-              </ToggleGroup>
-              {mode === 'accurate' ? (
-                <label className="inline-flex items-center gap-2 px-1 text-xs text-muted-foreground">
-                  <Switch
-                    size="sm"
-                    checked={diarize}
-                    onCheckedChange={chooseDiarize}
-                    disabled={busy || capturing}
-                  />
-                  {t('transcriptions.identify_speakers')}
-                </label>
-              ) : null}
-              {selectedModel ? (
-                <span
-                  className="inline-flex min-w-0 max-w-72 items-center gap-1.5 px-1 text-xs text-muted-foreground"
-                  title={t('transcriptions.active_model', { model: selectedModel })}
-                >
-                  {mode === 'accurate' ? (
-                    <ScanTextIcon className="size-3.5 shrink-0" aria-hidden="true" />
-                  ) : (
-                    <KeyboardIcon className="size-3.5 shrink-0" aria-hidden="true" />
-                  )}
-                  <span className="truncate">{selectedModel}</span>
-                </span>
-              ) : null}
-              <input
-                ref={input}
-                type="file"
-                accept="audio/*,video/*,.wav,.mp3,.m4a,.flac,.ogg,.webm,.mov,.mp4"
-                className="hidden"
-                onChange={(event) => {
-                  const audio = event.target.files?.[0];
-                  event.target.value = '';
-                  if (audio) void transcribe(audio);
-                }}
-              />
-              {(entries.length > 0 || busy || capturing) && (
-                <>
-                  <Button
-                    variant="outline"
-                    disabled={busy || capturing || !fileReadiness.data?.ready}
-                    onClick={() => input.current?.click()}
+          <div
+            className={
+              welcome
+                ? 'flex min-h-0 flex-1 flex-col overflow-y-auto px-6 py-10'
+                : 'shrink-0 border-b border-border/50 px-5 py-3'
+            }
+          >
+            <div
+              className={welcome ? 'mx-auto my-auto w-full max-w-xl' : 'mx-auto w-full max-w-4xl'}
+            >
+              {welcome && (
+                <div className="mb-7 text-center">
+                  <div
+                    aria-hidden="true"
+                    className="mb-5 flex h-16 items-center justify-center gap-3 text-primary"
                   >
-                    <UploadIcon />
-                    {t('transcriptions.upload_media')}
-                  </Button>
-                  <Button
-                    variant={recording.isRecording ? 'destructive' : 'outline'}
-                    disabled={
-                      busy || liveBusy || recording.isStarting || !fileReadiness.data?.ready
-                    }
-                    onClick={() =>
-                      recording.isRecording ? recording.stop() : void recording.start()
-                    }
-                  >
-                    {recording.isRecording ? <SquareIcon /> : <MicIcon />}
-                    {t(recording.isRecording ? 'clone.stop_recording' : 'clone.record')}
-                    {recording.isRecording && (
-                      <span className="tabular-nums">{Math.floor(recording.seconds)}s</span>
-                    )}
-                  </Button>
-                  {!liveBusy ? (
+                    {[false, true].map((reverse, i) => (
+                      <div
+                        key={i}
+                        className={'flex items-center gap-1 ' + (reverse ? 'flex-row-reverse' : '')}
+                      >
+                        {[5, 10, 7, 16, 24, 11, 8, 23, 37, 24, 12, 29, 52, 38, 17, 10].map(
+                          (height, j) => (
+                            <span
+                              key={j}
+                              className="w-0.5 rounded-full bg-current"
+                              style={{ height, opacity: (j + 2) / 20 }}
+                            />
+                          ),
+                        )}
+                        {!reverse && <MicIcon className="ml-4 size-8" strokeWidth={1.6} />}
+                      </div>
+                    ))}
+                  </div>
+                  <h2 className="text-2xl font-semibold tracking-tight">
+                    {t('homeUi.transcribe')}
+                  </h2>
+                </div>
+              )}
+              <div className="flex flex-wrap items-center justify-center gap-2">
+                {mode === 'fast' && (
+                  <div className="min-w-52 flex-1">
+                    <DictationSetup
+                      currentId={dictation.data?.model?.id}
+                      onPending={setPendingModel}
+                      ready={dictationReadiness.data?.ready}
+                      disabled={busy || capturing}
+                      onReady={() => void dictationReadiness.refetch()}
+                    />
+                  </div>
+                )}
+                <input
+                  ref={input}
+                  type="file"
+                  accept="audio/*,video/*,.wav,.mp3,.m4a,.flac,.ogg,.webm,.mov,.mp4"
+                  className="hidden"
+                  onChange={(event) => {
+                    const audio = event.target.files?.[0];
+                    event.target.value = '';
+                    if (audio) void transcribe(audio);
+                  }}
+                />
+                {!welcome && (
+                  <>
                     <Button
                       variant="outline"
-                      disabled={busy || capturing || !dictationReadiness.data?.ready}
-                      title={
-                        shortcut.data?.accelerator
-                          ? `${t('engineSidebar.dictation')} · ${formatShortcut(shortcut.data.accelerator)}`
-                          : undefined
+                      disabled={busy || capturing || pendingModel || !fileReadiness.data?.ready}
+                      onClick={() => input.current?.click()}
+                    >
+                      <UploadIcon />
+                      {t('transcriptions.upload_media')}
+                    </Button>
+                    <Button
+                      variant={recording.isRecording ? 'destructive' : 'outline'}
+                      disabled={
+                        busy ||
+                        liveBusy ||
+                        recording.isStarting ||
+                        pendingModel ||
+                        !fileReadiness.data?.ready
+                      }
+                      onClick={() =>
+                        recording.isRecording ? recording.stop() : void recording.start()
+                      }
+                    >
+                      {recording.isRecording ? <SquareIcon /> : <MicIcon />}
+                      {t(recording.isRecording ? 'clone.stop_recording' : 'clone.record')}
+                      {recording.isRecording && (
+                        <span className="tabular-nums">{Math.floor(recording.seconds)}s</span>
+                      )}
+                    </Button>
+                    {!liveBusy ? (
+                      <Button
+                        variant="outline"
+                        disabled={
+                          busy || capturing || pendingModel || !dictationReadiness.data?.ready
+                        }
+                        title={
+                          shortcut.data?.accelerator
+                            ? `${t('engineSidebar.dictation')} · ${formatShortcut(shortcut.data.accelerator)}`
+                            : undefined
+                        }
+                        onClick={() => void startLiveDictation()}
+                      >
+                        <KeyboardIcon />
+                        {t('engineSidebar.dictation')}
+                        {shortcut.data?.accelerator ? (
+                          <kbd className="hidden rounded border border-border/50 bg-background/30 px-1.5 py-0.5 font-mono text-[10px] font-normal text-muted-foreground lg:inline">
+                            {formatShortcut(shortcut.data.accelerator)}
+                          </kbd>
+                        ) : null}
+                      </Button>
+                    ) : (
+                      <>
+                        {liveState.stage === 'recording' && (
+                          <>
+                            <Button
+                              variant="outline"
+                              onClick={() => live.pause()}
+                              aria-label={t(liveState.paused ? 'common.resume' : 'common.pause')}
+                            >
+                              {liveState.paused ? <PlayIcon /> : <PauseIcon />}
+                              {t(liveState.paused ? 'common.resume' : 'common.pause')}
+                            </Button>
+                            <Button onClick={() => void live.stop()}>
+                              <SquareIcon />
+                              {t('common.stop')}
+                            </Button>
+                          </>
+                        )}
+                        <Button variant="ghost" onClick={() => live.cancel()}>
+                          {t('common.cancel')}
+                        </Button>
+                      </>
+                    )}
+                    {busy && (
+                      <>
+                        <span role="status" className="text-sm text-muted-foreground">
+                          {t('referenceAsr.busy')}
+                        </span>
+                        <Button
+                          variant="ghost"
+                          onClick={() => {
+                            cancelTranscription();
+                          }}
+                        >
+                          {t('common.cancel')}
+                        </Button>
+                      </>
+                    )}
+                  </>
+                )}
+              </div>
+              {mode === 'accurate' &&
+                !accurateReadiness.data?.ready &&
+                !accurateReadiness.isPending && (
+                  <div className="border-b border-border/50 px-6 py-3">
+                    <NotReadyNotice
+                      compact
+                      className="mx-auto w-full max-w-4xl"
+                      title={t('transcriptions.missing_model')}
+                      action={<SetUpLink family="asr" />}
+                    />
+                  </div>
+                )}
+              {welcome &&
+                !pendingModel &&
+                (fileReadiness.data?.ready || dictationReadiness.data?.ready) && (
+                  <div className="mt-6 flex flex-wrap justify-center gap-2">
+                    <Button
+                      disabled={
+                        busy || capturing || pendingModel || !dictationReadiness.data?.ready
                       }
                       onClick={() => void startLiveDictation()}
                     >
                       <KeyboardIcon />
-                      {t('engineSidebar.dictation')}
-                      {shortcut.data?.accelerator ? (
-                        <kbd className="hidden rounded border border-border/50 bg-background/30 px-1.5 py-0.5 font-mono text-[10px] font-normal text-muted-foreground lg:inline">
-                          {formatShortcut(shortcut.data.accelerator)}
-                        </kbd>
-                      ) : null}
+                      {t('transcriptions.capture')}
                     </Button>
-                  ) : (
-                    <>
-                      {liveState.stage === 'recording' && (
-                        <>
-                          <Button
-                            variant="outline"
-                            onClick={() => live.pause()}
-                            aria-label={t(liveState.paused ? 'common.resume' : 'common.pause')}
-                          >
-                            {liveState.paused ? <PlayIcon /> : <PauseIcon />}
-                            {t(liveState.paused ? 'common.resume' : 'common.pause')}
-                          </Button>
-                          <Button onClick={() => void live.stop()}>
-                            <SquareIcon />
-                            {t('common.stop')}
-                          </Button>
-                        </>
-                      )}
-                      <Button variant="ghost" onClick={() => live.cancel()}>
-                        {t('common.cancel')}
-                      </Button>
-                    </>
-                  )}
-                  {busy && (
-                    <>
-                      <span role="status" className="text-sm text-muted-foreground">
-                        {t('referenceAsr.busy')}
-                      </span>
-                      <Button
-                        variant="ghost"
-                        onClick={() => {
-                          cancelTranscription();
-                        }}
+                    <Button
+                      variant="outline"
+                      disabled={busy || capturing || pendingModel || !fileReadiness.data?.ready}
+                      onClick={() => input.current?.click()}
+                    >
+                      <UploadIcon />
+                      {t('transcriptions.upload_media')}
+                    </Button>
+                    <Button
+                      variant="outline"
+                      disabled={busy || capturing || pendingModel || !fileReadiness.data?.ready}
+                      onClick={() => void recording.start()}
+                    >
+                      <MicIcon />
+                      {t('clone.record')}
+                    </Button>
+                  </div>
+                )}
+              {(dictationReadiness.data?.ready || mode === 'accurate') && (
+                <details className="mt-3">
+                  <summary
+                    className={
+                      'cursor-pointer text-xs text-muted-foreground ' +
+                      (welcome ? 'text-center' : '')
+                    }
+                  >
+                    {t('recording.input_device')}
+                  </summary>
+                  <div className="mt-3 flex flex-wrap items-center gap-3">
+                    <RecordingInputs rec={recording} disabled={busy || liveBusy} />
+                    <ToggleGroup
+                      value={[mode]}
+                      onValueChange={(value) => chooseMode(value[0])}
+                      disabled={busy || capturing}
+                      size="sm"
+                      spacing={0}
+                      aria-label={t('transcriptions.mode_label')}
+                      className="rounded-lg border border-border/50 bg-background/25 p-0.5"
+                    >
+                      <ToggleGroupItem
+                        value="fast"
+                        title={t('transcriptions.mode_fast_desc')}
+                        className="gap-1.5"
                       >
-                        {t('common.cancel')}
-                      </Button>
-                    </>
-                  )}
-                </>
+                        <GaugeIcon />
+                        {t('transcriptions.mode_fast')}
+                      </ToggleGroupItem>
+                      <ToggleGroupItem
+                        value="accurate"
+                        title={t('transcriptions.mode_accurate_desc')}
+                        className="gap-1.5"
+                      >
+                        <ScanTextIcon />
+                        {t('transcriptions.mode_accurate')}
+                      </ToggleGroupItem>
+                    </ToggleGroup>
+                    {mode === 'accurate' ? (
+                      <label className="inline-flex items-center gap-2 px-1 text-xs text-muted-foreground">
+                        <Switch
+                          size="sm"
+                          checked={diarize}
+                          onCheckedChange={chooseDiarize}
+                          disabled={busy || capturing}
+                        />
+                        {t('transcriptions.identify_speakers')}
+                      </label>
+                    ) : null}
+                    {mode === 'accurate' && selectedModel ? (
+                      <span
+                        className="inline-flex min-w-0 max-w-72 items-center gap-1.5 px-1 text-xs text-muted-foreground"
+                        title={t('transcriptions.active_model', { model: selectedModel })}
+                      >
+                        {mode === 'accurate' ? (
+                          <ScanTextIcon className="size-3.5 shrink-0" aria-hidden="true" />
+                        ) : (
+                          <KeyboardIcon className="size-3.5 shrink-0" aria-hidden="true" />
+                        )}
+                        <span className="truncate">{selectedModel}</span>
+                      </span>
+                    ) : null}
+                  </div>
+                </details>
               )}
             </div>
-          </div>
-          {mode === 'fast' && !dictationReadiness.data?.ready && !dictationReadiness.isPending && (
-            <DictationSetup onReady={() => void dictationReadiness.refetch()} />
-          )}
-          {mode === 'accurate' &&
-            !accurateReadiness.data?.ready &&
-            !accurateReadiness.isPending && (
-              <div className="border-b border-border/50 px-6 py-3">
-                <NotReadyNotice
-                  compact
-                  className="mx-auto w-full max-w-4xl"
-                  title={t('transcriptions.missing_model')}
-                  action={<SetUpLink family="asr" />}
-                />
-              </div>
-            )}
-          <div className="border-b border-border/50 px-6 py-3">
-            <details className="mx-auto w-full max-w-4xl">
-              <summary className="cursor-pointer text-xs text-muted-foreground">
-                {t('recording.input_device')}
-              </summary>
-              <div className="mt-3 max-w-xl">
-                <RecordingInputs rec={recording} disabled={busy || liveBusy} />
-              </div>
-            </details>
           </div>
           {(liveBusy ||
             liveState.stage === 'error' ||
@@ -645,167 +736,147 @@ export function TranscriptionsPage() {
               onDismiss={clearTranscriptionFailure}
             />
           )}
-          <div ref={detailRef} className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
-            {selected ? (
-              <article className="mx-auto max-w-4xl space-y-5">
-                <div className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex min-w-0 flex-wrap items-center gap-3 text-xs text-muted-foreground">
-                    <span className="inline-flex items-center gap-1">
-                      <Clock3Icon className="size-3" aria-hidden="true" />
-                      {new Date(selected.timestamp).toLocaleString()}
-                    </span>
-                    {selected.language && selected.language !== 'unknown' ? (
+          {!welcome && (
+            <div ref={detailRef} className="min-h-0 flex-1 overflow-y-auto px-6 py-5">
+              {selected ? (
+                <article className="mx-auto max-w-4xl space-y-5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div className="flex min-w-0 flex-wrap items-center gap-3 text-xs text-muted-foreground">
                       <span className="inline-flex items-center gap-1">
-                        <LanguagesIcon className="size-3" aria-hidden="true" />
-                        {selected.language}
+                        <Clock3Icon className="size-3" aria-hidden="true" />
+                        {new Date(selected.timestamp).toLocaleString()}
                       </span>
-                    ) : null}
+                      {selected.language && selected.language !== 'unknown' ? (
+                        <span className="inline-flex items-center gap-1">
+                          <LanguagesIcon className="size-3" aria-hidden="true" />
+                          {selected.language}
+                        </span>
+                      ) : null}
+                    </div>
+                    <div className="flex flex-wrap gap-1">
+                      <Button variant="outline" size="sm" onClick={() => setEditing(selected)}>
+                        <PencilIcon />
+                        {t('clone.edit')}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => void copyText(preferredTranscript(selected))}
+                      >
+                        <CopyIcon />
+                        {t('transcriptions.copy')}
+                      </Button>
+                      <Button variant="ghost" size="sm" onClick={() => void exportText([selected])}>
+                        <DownloadIcon />
+                        {t('transcriptions.export')}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => void exportText([selected], 'text')}
+                      >
+                        <FileTextIcon />
+                        {t('transcriptions.export_plain')}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        disabled={!subtitlesAvailable}
+                        aria-describedby={
+                          !subtitlesAvailable ? 'transcript-subtitle-hint' : undefined
+                        }
+                        title={t('transcriptions.original_transcript')}
+                        onClick={() => void exportText([selected], 'srt')}
+                      >
+                        <DownloadIcon />
+                        {t('transcriptions.export_srt')}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="icon-sm"
+                        aria-label={t('transcriptions.delete')}
+                        onClick={() => remove(selected.id)}
+                      >
+                        <Trash2Icon />
+                      </Button>
+                    </div>
                   </div>
-                  <div className="flex flex-wrap gap-1">
-                    <Button variant="outline" size="sm" onClick={() => setEditing(selected)}>
-                      <PencilIcon />
-                      {t('clone.edit')}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => void copyText(preferredTranscript(selected))}
-                    >
-                      <CopyIcon />
-                      {t('transcriptions.copy')}
-                    </Button>
-                    <Button variant="ghost" size="sm" onClick={() => void exportText([selected])}>
-                      <DownloadIcon />
-                      {t('transcriptions.export')}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => void exportText([selected], 'text')}
-                    >
-                      <FileTextIcon />
-                      {t('transcriptions.export_plain')}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      disabled={!subtitlesAvailable}
-                      aria-describedby={
-                        !subtitlesAvailable ? 'transcript-subtitle-hint' : undefined
-                      }
-                      title={t('transcriptions.original_transcript')}
-                      onClick={() => void exportText([selected], 'srt')}
-                    >
-                      <DownloadIcon />
-                      {t('transcriptions.export_srt')}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="icon-sm"
-                      aria-label={t('transcriptions.delete')}
-                      onClick={() => remove(selected.id)}
-                    >
-                      <Trash2Icon />
-                    </Button>
-                  </div>
-                </div>
-                {!subtitlesAvailable && (
-                  <p id="transcript-subtitle-hint" className="text-xs text-muted-foreground">
-                    {t('transcriptions.timestamps_unavailable')}
-                  </p>
-                )}
-                <p className="whitespace-pre-wrap text-base leading-7" dir="auto">
-                  {preferredTranscript(selected)}
-                </p>
-                {preferredTranscript(selected).trim() !== selected.text.trim() ? (
-                  <details className="rounded-lg border border-border/50 p-4">
-                    <summary className="cursor-pointer text-sm font-medium text-muted-foreground">
-                      {t('transcriptions.original_transcript')}
-                    </summary>
-                    <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-muted-foreground">
-                      {selected.text}
+                  {!subtitlesAvailable && (
+                    <p id="transcript-subtitle-hint" className="text-xs text-muted-foreground">
+                      {t('transcriptions.timestamps_unavailable')}
                     </p>
-                    <Button size="sm" variant="ghost" onClick={() => void copyText(selected.text)}>
-                      <CopyIcon />
-                      {t('transcriptions.copy')}
-                    </Button>
-                  </details>
-                ) : null}
-                {selected.segments?.length > 0 && (
-                  <TranscriptSegments
-                    key={selected.id}
-                    segments={selected.segments}
-                    scrollRef={detailRef}
-                  />
-                )}
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    const language =
-                      selected.language && selected.language !== 'unknown'
-                        ? selected.language
-                        : undefined;
-                    setCloneSetting('text', preferredTranscript(selected));
-                    if (language) setCloneSetting('language', language);
-                    runRendererTask('Reuse transcription in voice cloning', () =>
-                      navigate({ to: '/clone' }),
-                    );
-                  }}
-                >
-                  <FileTextIcon />
-                  {t('clone.history_reuse')}
-                </Button>
-              </article>
-            ) : (
-              <div className="mx-auto flex min-h-64 max-w-lg flex-col items-center justify-center px-6 text-center">
-                <div className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                  {search ? <FileTextIcon className="size-6" /> : <MicIcon className="size-6" />}
-                </div>
-                <h2 className="text-lg font-semibold">
-                  {t(search ? 'transcriptions.empty_search_title' : 'transcriptions.empty_title')}
-                </h2>
-                {search ? (
+                  )}
+                  <p className="whitespace-pre-wrap text-base leading-7" dir="auto">
+                    {preferredTranscript(selected)}
+                  </p>
+                  {preferredTranscript(selected).trim() !== selected.text.trim() ? (
+                    <details className="rounded-lg border border-border/50 p-4">
+                      <summary className="cursor-pointer text-sm font-medium text-muted-foreground">
+                        {t('transcriptions.original_transcript')}
+                      </summary>
+                      <p className="mt-3 whitespace-pre-wrap text-sm leading-7 text-muted-foreground">
+                        {selected.text}
+                      </p>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        onClick={() => void copyText(selected.text)}
+                      >
+                        <CopyIcon />
+                        {t('transcriptions.copy')}
+                      </Button>
+                    </details>
+                  ) : null}
+                  {selected.segments?.length > 0 && (
+                    <TranscriptSegments
+                      key={selected.id}
+                      segments={selected.segments}
+                      scrollRef={detailRef}
+                    />
+                  )}
                   <Button
-                    className="mt-3"
                     variant="outline"
-                    size="sm"
                     onClick={() => {
-                      setSearch('');
-                      focusSidebarControl(searchInput.current);
+                      const language =
+                        selected.language && selected.language !== 'unknown'
+                          ? selected.language
+                          : undefined;
+                      setCloneSetting('text', preferredTranscript(selected));
+                      if (language) setCloneSetting('language', language);
+                      runRendererTask('Reuse transcription in voice cloning', () =>
+                        navigate({ to: '/clone' }),
+                      );
                     }}
                   >
-                    {t('languagePicker.clearSearch')}
+                    <FileTextIcon />
+                    {t('clone.history_reuse')}
                   </Button>
-                ) : !busy && !capturing ? (
-                  <div className="mt-6 flex flex-wrap justify-center gap-2">
-                    <Button
-                      disabled={busy || capturing || !dictationReadiness.data?.ready}
-                      onClick={() => void startLiveDictation()}
-                    >
-                      <KeyboardIcon />
-                      {t('transcriptions.capture')}
-                    </Button>
-                    <Button
-                      variant="outline"
-                      disabled={busy || capturing || !fileReadiness.data?.ready}
-                      onClick={() => input.current?.click()}
-                    >
-                      <UploadIcon />
-                      {t('transcriptions.upload_media')}
-                    </Button>
-                    <Button
-                      variant="outline"
-                      disabled={busy || capturing || !fileReadiness.data?.ready}
-                      onClick={() => void recording.start()}
-                    >
-                      <MicIcon />
-                      {t('clone.record')}
-                    </Button>
+                </article>
+              ) : (
+                <div className="mx-auto flex min-h-64 max-w-lg flex-col items-center justify-center px-6 text-center">
+                  <div className="mb-4 flex size-14 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                    {search ? <FileTextIcon className="size-6" /> : <MicIcon className="size-6" />}
                   </div>
-                ) : null}
-              </div>
-            )}
-          </div>
+                  <h2 className="text-lg font-semibold">
+                    {t(search ? 'transcriptions.empty_search_title' : 'transcriptions.empty_title')}
+                  </h2>
+                  {search ? (
+                    <Button
+                      className="mt-3"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => {
+                        setSearch('');
+                        focusSidebarControl(searchInput.current);
+                      }}
+                    >
+                      {t('languagePicker.clearSearch')}
+                    </Button>
+                  ) : null}
+                </div>
+              )}
+            </div>
+          )}
           {url && (
             <div className="shrink-0 border-t border-border/50 p-4">
               <p className="mb-2 truncate text-xs text-muted-foreground">{file?.name}</p>

@@ -2712,6 +2712,7 @@
     "free_space": "{{free}} GiB liberi su questa unità; l’ambiente di esecuzione richiede almeno {{needed}} GiB"
   },
   "asr_missing": {
+    "add_file": "Aggiungi file modello…",
     "message": "Nessun modello di riconoscimento vocale è installato — questa funzione ne richiede uno per trascrivere l'audio.",
     "download": "Scarica {{label}}",
     "install_failed": "Impossibile avviare il download: {{message}}",

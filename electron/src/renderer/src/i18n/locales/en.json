@@ -2780,6 +2780,7 @@
     "free_space": "{{free}} GiB free on this drive; at least {{needed}} GiB needed for the runtime"
   },
   "asr_missing": {
+    "add_file": "Add model file…",
     "message": "No speech-to-text model is installed — this feature needs one to transcribe audio.",
     "download": "Download {{label}}",
     "install_failed": "Couldn't start the download: {{message}}",

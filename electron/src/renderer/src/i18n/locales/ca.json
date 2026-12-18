@@ -2800,6 +2800,7 @@
     "free_space": "{{free}} GiB lliure en aquesta unitat; almenys {{needed}} GiB necessari per a l' execució"
   },
   "asr_missing": {
+    "add_file": "Afegeix un fitxer de model…",
     "message": "No s' ha instal· lat cap model de veu a text - aquesta característica en necessita un per a transcriure l' àudio.",
     "download": "Baixa {{label}}",
     "install_failed": "No s' ha pogut iniciar la baixada: {{message}}",

@@ -196,9 +196,15 @@ def _faster_whisper_backend() -> str | None:
 
 
 def _dictation_supports_locale(spec, language: str | None) -> bool:
-    if not language or spec.id == "sherpa-whisper-tiny":
+    if spec.id.startswith("custom-"):
+        return False  # An import is only used when selected explicitly.
+    if not language:
         return True
-    if spec.id == "sherpa-parakeet-tdt-v3":
+    if spec.id.startswith("asr-") and not spec.languages.isdigit():
+        return spec.languages.split("-")[0] == language
+    if spec.id == "sherpa-whisper-tiny":
+        return True
+    if spec.id in {"sherpa-parakeet-tdt-v3", "asr-parakeet-v3"}:
         from services.asr_backend import _PARAKEET_MLX_LANGS
 
         return language in _PARAKEET_MLX_LANGS
@@ -217,10 +223,11 @@ def _dictation_supports_locale(spec, language: str | None) -> bool:
 def _installed_dictation_models() -> list:
     from services import asr_backend, sherpa_dictation
 
+    from services.speech_gguf import picker_specs
     language = asr_backend._locale_language()
     installed = [
         spec
-        for spec in sherpa_dictation.list_specs()
+        for spec in picker_specs()
         if sherpa_dictation.is_installed(spec)
         and not sherpa_dictation.is_demoted(spec.id)
     ]

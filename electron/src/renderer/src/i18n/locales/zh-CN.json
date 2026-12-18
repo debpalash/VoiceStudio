@@ -2688,6 +2688,7 @@
     "reset_default": "恢复默认设置"
   },
   "asr_missing": {
+    "add_file": "添加模型文件…",
     "message": "尚未安装语音转文字模型 — 此功能需要一个模型来转写音频。",
     "download": "下载 {{label}}",
     "install_failed": "无法开始下载：{{message}}",

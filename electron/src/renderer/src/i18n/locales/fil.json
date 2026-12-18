@@ -2780,6 +2780,7 @@
     "free_space": "{{free}} GiB libreng sa drive na ito; hindi bababa sa {{needed}} GiB kailangan para sa runtime"
   },
   "asr_missing": {
+    "add_file": "Magdagdag ng file ng modelo…",
     "message": "Walang modelo ng pagsasalita-sa-text na naka-install — kailangan ng tampok na ito ang isa upang isalin ang audio.",
     "download": "Pag-download {{label}}",
     "install_failed": "Hindi nagsimula ang pag-download: {{message}}",

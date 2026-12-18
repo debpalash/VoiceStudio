@@ -145,7 +145,7 @@ class TestHelper:
 
         assert payload is not None
         assert payload["missing_repo_id"] == fallback_repo
-        assert payload["recommended"]["repo_id"] == "csukuangfj/sherpa-onnx-whisper-tiny"
+        assert payload["recommended"]["repo_id"] == "handy-computer/parakeet-tdt-0.6b-v3-gguf"
 
     def test_demoted_default_never_recommends_itself(self):
         """Installing the CTA recommendation must escape, not clear, a demotion loop."""
@@ -157,14 +157,14 @@ class TestHelper:
         with patch.object(asr_backend.SherpaDictationBackend, "is_available",
                           return_value=(True, "ready")), \
              patch.object(sd, "is_demoted",
-                          side_effect=lambda mid: mid == "sherpa-whisper-tiny"), \
+                          side_effect=lambda mid: mid == "asr-parakeet-v3"), \
              patch.object(asr_backend, "_capture_whisper_repo",
                           return_value=fallback_repo), \
              patch.object(setup_models, "is_cached", return_value=False), \
              patch.object(setup_models, "cache_is_complete", return_value=True):
             payload = asr_backend.asr_model_missing_error(
                 purpose="dictation",
-                sherpa_model_id="sherpa-whisper-tiny",
+                sherpa_model_id="asr-parakeet-v3",
             )
 
         assert payload is not None
@@ -249,7 +249,7 @@ class TestHelper:
             payload = asr_backend.asr_model_missing_error()
         assert payload is not None
         assert payload["missing_repo_id"] == (
-            "csukuangfj/sherpa-onnx-whisper-tiny"
+            "csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8"
         )
 
     def test_installed_positive_is_memoized(self):

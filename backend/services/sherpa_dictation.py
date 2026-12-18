@@ -125,6 +125,7 @@ _MODELS: dict[str, SherpaModelSpec] = {
         id="sherpa-parakeet-tdt-v3",
         repo_id="csukuangfj/sherpa-onnx-nemo-parakeet-tdt-0.6b-v3-int8",
         label="Parakeet TDT v3",
+        recommended=True,
         tag="offline",
         kind="offline-transducer",
         size_gb=0.67,
@@ -222,7 +223,6 @@ _MODELS: dict[str, SherpaModelSpec] = {
         kind="offline-whisper",
         size_gb=0.104,
         languages="90+ languages (auto-detect)",
-        recommended=True,
         files={
             "encoder": "tiny-encoder.int8.onnx",
             "decoder": "tiny-decoder.int8.onnx",
@@ -231,7 +231,7 @@ _MODELS: dict[str, SherpaModelSpec] = {
     ),
 }
 
-DEFAULT_MODEL_ID = "sherpa-whisper-tiny"
+DEFAULT_MODEL_ID = "sherpa-parakeet-tdt-v3"
 
 # repo_id → model id, so the model-store list (keyed by repo_id) can be
 # enriched with the dictation metadata, and so capture can map either key.
@@ -248,6 +248,9 @@ def get_spec(model_id: str) -> SherpaModelSpec | None:
         return _MODELS[model_id]
     if model_id in _REPO_TO_ID:
         return _MODELS[_REPO_TO_ID[model_id]]
+    if isinstance(model_id, str):
+        from services.speech_gguf import CATALOG, spec_for
+        return spec_for(next((k for k, v in CATALOG.items() if v["repo_id"] == model_id), model_id))
     return None
 
 
@@ -395,6 +398,9 @@ def is_installed(spec: SherpaModelSpec) -> bool:
     revision ourselves so readiness and loading cannot disagree after a cache
     move, desktop relaunch, or stale snapshot (#1707).
     """
+    if spec.kind == "transcribe-cpp":
+        from services.speech_gguf import executable, weights
+        return executable().is_file() and weights(spec) is not None
     return _installed_snapshot(spec) is not None
 
 

@@ -707,22 +707,22 @@ def recommendations():
         rationale = (
             "NVIDIA preset: VoiceStudio (required) runs standalone. Optional ASR picks "
             "are CUDA-accelerated via CTranslate2 — Whisper large-v3 for dubbing "
-            "(best word timestamps) and Turbo for 5× faster transcription. Whisper "
-            "Tiny provides broad-language local dictation. KittenTTS adds CPU-realtime English."
+            "(best word timestamps) and Turbo for 5× faster transcription. Parakeet "
+            "v3 handles local dictation. KittenTTS adds CPU-realtime English."
         )
     elif has_rocm:
         rationale = (
             "AMD/ROCm preset: VoiceStudio (required) runs standalone. CTranslate2 has "
             "no ROCm backend, so the PyTorch Whisper large-v3 build is the "
-            "GPU-accelerated ASR route; faster-whisper works on CPU, and Whisper Tiny "
-            "provides broad-language local dictation."
+            "GPU-accelerated ASR route; faster-whisper works on CPU, and Parakeet v3 "
+            "handles local dictation."
         )
     else:
         rationale = (
             "CPU preset: VoiceStudio (required) runs standalone. Optional picks favour "
             "speed on CPU — Whisper small (int8) as the light default, large-v3 for "
-            "accuracy and Turbo when you can spare the time and RAM, Whisper Tiny "
-            "(ONNX) for live dictation, KittenTTS for instant English TTS."
+            "accuracy and Turbo when you can spare the time and RAM, Parakeet v3 "
+            "for live dictation, KittenTTS for instant English TTS."
         )
 
     cached_ids: set[str] = set()

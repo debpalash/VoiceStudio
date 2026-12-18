@@ -2780,6 +2780,7 @@
     "free_space": "{{free}} GiB szabad ezen a meghajtón; legalább {{needed}} GiB szükséges a futtatáshoz"
   },
   "asr_missing": {
+    "add_file": "Modellfájl hozzáadása…",
     "message": "Nincs telepítve beszéd-szöveg átalakító modell – a funkció a hangok átírásához igényel egyet.",
     "download": "Letöltés {{label}}",
     "install_failed": "Nem sikerült elindítani a letöltést: {{message}}",

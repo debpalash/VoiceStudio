@@ -2732,6 +2732,7 @@
     "free_space": "{{free}} GiB wolnego miejsca na tym dysku; środowisko uruchomieniowe wymaga co najmniej {{needed}} GiB"
   },
   "asr_missing": {
+    "add_file": "Dodaj plik modelu…",
     "message": "Nie zainstalowano modelu zamiany mowy na tekst — ta funkcja wymaga go do transkrypcji dźwięku.",
     "download": "Pobierz {{label}}",
     "install_failed": "Nie udało się rozpocząć pobierania: {{message}}",

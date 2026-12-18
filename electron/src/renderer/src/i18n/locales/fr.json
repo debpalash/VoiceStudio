@@ -2712,6 +2712,7 @@
     "free_space": "{{free}} Gio libres sur ce disque ; au moins {{needed}} Gio nécessaires pour l’environnement d’exécution"
   },
   "asr_missing": {
+    "add_file": "Ajouter un fichier de modèle…",
     "message": "Aucun modèle de reconnaissance vocale n'est installé — cette fonction en a besoin pour transcrire l'audio.",
     "download": "Télécharger {{label}}",
     "install_failed": "Impossible de démarrer le téléchargement : {{message}}",

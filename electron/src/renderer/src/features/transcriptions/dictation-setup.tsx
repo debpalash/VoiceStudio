@@ -1,8 +1,10 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { Link } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
-import { CheckIcon, DownloadIcon, MicIcon } from 'lucide-react';
+import { CheckIcon, DownloadIcon } from 'lucide-react';
+// @ts-expect-error Shared JSX component has no TypeScript declarations.
+import SearchableSelect from '@shared/components/SearchableSelect.jsx';
 import { Button, buttonVariants } from '@/components/ui/button';
 import { AgentFixButton } from '@/components/agent-fix-button';
 import { InstallProgress } from '@/components/model-install-progress';
@@ -24,43 +26,118 @@ interface DictationModel {
 interface DictationCatalogue {
   models: DictationModel[];
   engine_available: boolean;
+  can_import?: boolean;
 }
 
-export function DictationSetup({ onReady }: { onReady: () => void }) {
-  const { t } = useTranslation();
+export function DictationSetup({
+  onReady,
+  currentId,
+  onPending,
+  ready,
+  disabled,
+}: {
+  onReady: () => void;
+  currentId?: string;
+  onPending?: (pending: boolean) => void;
+  ready?: boolean;
+  disabled?: boolean;
+}) {
+  const { t, i18n } = useTranslation();
+  const [picked, setPicked] = useState('');
+  const [importing, setImporting] = useState(false);
   const client = useQueryClient();
   const [failed, setFailed] = useState<string | null>(null);
   const catalogue = useQuery({
     queryKey: ['dictation-setup-models'],
     queryFn: () => apiJson<DictationCatalogue>('/dictation/models'),
   });
+  const refresh = () =>
+    Promise.all(
+      [
+        'dictation-setup-models',
+        'transcription-readiness',
+        'settings-dictation',
+        'sidebar-dictation',
+        'model-catalogue',
+      ].map((key) => client.invalidateQueries({ queryKey: [key] })),
+    )
+      .then(onReady)
+      .catch((error) => setFailed(describeError(error)));
   const install = useModelInstall(undefined, {
-    onReady: () => {
-      void Promise.all(
-        [
-          'dictation-setup-models',
-          'transcription-readiness',
-          'settings-dictation',
-          'sidebar-dictation',
-          'model-catalogue',
-        ].map((key) => client.invalidateQueries({ queryKey: [key] })),
-      )
-        .then(onReady)
-        .catch((error) => setFailed(describeError(error)));
+    onReady: (repo) => {
+      const model = catalogue.data?.models.find((m) => m.repo_id === repo);
+      if (model) void activate(model);
+      else void refresh();
     },
   });
   const models = Array.isArray(catalogue.data?.models) ? catalogue.data.models : [];
   const activeModel = models.find((model) => model.repo_id === install.repoId);
   const installing = install.active;
 
-  const primary = useMemo(
-    () => models.find((model) => model.installed) ?? models.find((model) => model.recommended),
-    [models],
-  );
-  const others = models.filter((model) => model.id !== primary?.id);
-
-  const choose = async (model: DictationModel) => {
-    if (installing) return;
+  const primary =
+    models.find((m) => m.id === picked) ??
+    models.find((m) => m.id === currentId) ??
+    models.find((m) => m.installed) ??
+    models.find((m) => m.recommended) ??
+    models[0];
+  const pending = importing || installing || Boolean(picked && primary?.id !== currentId);
+  useEffect(() => {
+    onPending?.(pending);
+    return () => onPending?.(false);
+  }, [pending, onPending]);
+  const describe = (model: DictationModel) => {
+    const lang = model.languages ?? '';
+    const languages = /^\d+$/.test(lang)
+      ? t('exportModal.languages') + ' · ' + lang
+      : /^[a-z]{2}(-[A-Z]{2})?$/.test(lang)
+        ? new Intl.DisplayNames([i18n.language], { type: 'language' }).of(lang)
+        : lang;
+    const feature = ['asr-qwen-06', 'asr-whisper-turbo'].includes(model.id)
+      ? t('voicePanel.vocabulary_label')
+      : ['asr-parakeet-v3', 'asr-cohere-2'].includes(model.id)
+        ? t('bootstrap.auto_detect')
+        : model.id === 'asr-nemotron-35'
+          ? t('transcriptions.capture')
+          : '';
+    return [
+      languages,
+      feature,
+      model.installed ? t('asr_missing.installed') : fmtBytes(model.size_gb * 1024 ** 3),
+    ]
+      .filter(Boolean)
+      .join('  ·  ');
+  };
+  const importFile = async (file: File) => {
+    setImporting(true);
+    setFailed(null);
+    try {
+      const result = await apiJson<{ id: string }>('/dictation/import', {
+        method: 'POST',
+        body: file,
+      });
+      setPicked(result.id);
+      await catalogue.refetch();
+    } catch (error) {
+      setFailed(describeError(error));
+    } finally {
+      setImporting(false);
+    }
+  };
+  const pick = (id: string) => {
+    if (id !== 'import') {
+      setPicked(id);
+      setFailed(null);
+      return;
+    }
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = '.gguf';
+    input.onchange = () => {
+      if (input.files?.[0]) void importFile(input.files[0]);
+    };
+    input.click();
+  };
+  const activate = async (model: DictationModel) => {
     setFailed(null);
     try {
       await apiJson('/dictation/prefs', {
@@ -68,50 +145,12 @@ export function DictationSetup({ onReady }: { onReady: () => void }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ model_id: model.id, enabled: true }),
       });
-      if (model.installed) {
-        await client.invalidateQueries({
-          queryKey: ['transcription-readiness'],
-        });
-        onReady();
-        return;
-      }
-      await install.start(model.repo_id);
+      await refresh();
+      setPicked('');
     } catch (error) {
       setFailed(describeError(error));
     }
   };
-
-  const choice = (model: DictationModel) => (
-    <div
-      key={model.id}
-      className="flex min-w-0 flex-wrap items-center gap-2 rounded-lg border border-border/50 bg-background/25 px-3 py-2"
-    >
-      <div className="min-w-0 flex-1">
-        <p className="truncate text-sm font-medium">{model.label}</p>
-        <p className="truncate text-xs text-muted-foreground">
-          {model.languages || t(`asr_missing.group_${model.tag}`)} ·{' '}
-          {model.size_gb < 1 ? fmtBytes(model.size_gb * 1024 ** 3) : `${model.size_gb} GB`}
-        </p>
-      </div>
-      {model.installed && (
-        <span className="inline-flex items-center gap-1 text-xs text-primary">
-          <CheckIcon aria-hidden="true" className="size-3.5" />
-          {t('asr_missing.installed')}
-        </span>
-      )}
-      <Button
-        size="sm"
-        variant={model === primary ? 'default' : 'outline'}
-        disabled={installing}
-        onClick={() => void choose(model)}
-      >
-        {model.installed ? <CheckIcon /> : <DownloadIcon />}
-        {t(model.installed ? 'asr_missing.use' : 'asr_missing.download', {
-          label: model.label,
-        })}
-      </Button>
-    </div>
-  );
 
   if (catalogue.isPending) {
     return (
@@ -141,17 +180,58 @@ export function DictationSetup({ onReady }: { onReady: () => void }) {
   }
 
   return (
-    <div className="space-y-3 border-b border-border/50 bg-muted/15 px-6 py-4">
-      <div className="flex items-start gap-3">
-        <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-          <MicIcon aria-hidden="true" className="size-4" />
-        </span>
-        <div className="min-w-0 flex-1">
-          <p className="text-sm font-medium">{t('asr_missing.message')}</p>
-          <p className="mt-1 text-xs text-muted-foreground">{t('asr_missing.choose')}</p>
+    <div className="w-full min-w-0 space-y-3 text-left">
+      <div className="flex flex-wrap items-center gap-3">
+        <div className="min-w-48 flex-1">
+          <SearchableSelect
+            menuPortal
+            ariaLabel={t('sidebarTools.modelLabel')}
+            value={primary.id}
+            onChange={pick}
+            buttonClassName="rounded-xl border border-border bg-muted/30 px-4 py-3 hover:bg-muted/60 focus-visible:ring-2 focus-visible:ring-primary"
+            disabled={installing || importing || disabled}
+            options={[
+              ...models.map((model) => ({
+                value: model.id,
+                label: model.label,
+                detail: describe(model),
+              })),
+              ...(catalogue.data.can_import
+                ? [{ value: 'import', label: t('asr_missing.add_file'), detail: 'GGUF' }]
+                : []),
+            ]}
+            renderValue={() => (
+              <span className="flex flex-col gap-1">
+                <span className="font-medium text-sm">{primary.label}</span>
+                <span className="whitespace-normal text-xs font-normal text-muted-foreground">
+                  {importing ? t('preferences.loading') : describe(primary)}
+                </span>
+              </span>
+            )}
+            renderOption={(option: { label: string; detail: string }) => (
+              <span className="flex flex-col gap-0.5 py-1">
+                <span>{option.label}</span>
+                <span className="whitespace-normal text-xs text-muted-foreground">
+                  {option.detail}
+                </span>
+              </span>
+            )}
+          />
         </div>
+        {!installing && !importing && !(ready && primary.id === currentId && primary.installed) && (
+          <Button
+            disabled={disabled}
+            onClick={() =>
+              void (primary.installed ? activate(primary) : install.start(primary.repo_id))
+            }
+          >
+            {primary.installed ? <CheckIcon /> : <DownloadIcon />}
+            {t(primary.installed ? 'asr_missing.use' : 'asr_missing.download', {
+              label: primary.label,
+            })}
+          </Button>
+        )}
       </div>
-      {choice(primary)}
       {install.view && install.view.stage !== 'ready' && (
         <InstallProgress
           view={install.view}
@@ -176,14 +256,6 @@ export function DictationSetup({ onReady }: { onReady: () => void }) {
             request={`Restore local dictation readiness after the selected model install failed: ${failed}`}
           />
         </div>
-      )}
-      {others.length > 0 && (
-        <details>
-          <summary className="cursor-pointer text-xs text-muted-foreground">
-            {t('asr_missing.other_models')}
-          </summary>
-          <div className="mt-2 grid gap-2 @2xl:grid-cols-2">{others.map(choice)}</div>
-        </details>
       )}
     </div>
   );

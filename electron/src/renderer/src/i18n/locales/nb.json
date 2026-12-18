@@ -2780,6 +2780,7 @@
     "free_space": "{{free}} GiB ledig på denne stasjonen; minst {{needed}} GiB nødvendig for kjøretid"
   },
   "asr_missing": {
+    "add_file": "Legg til modellfil…",
     "message": "Ingen tale-til-tekst-modell er installert – denne funksjonen trenger en for å transkribere lyd.",
     "download": "Last ned {{label}}",
     "install_failed": "Kunne ikke starte nedlastingen: {{message}}",

@@ -407,7 +407,7 @@ def _installed_dictation(monkeypatch, *specs):
     from services import asr_backend, sherpa_dictation
 
     monkeypatch.setattr(asr_backend, "_locale_language", lambda: "en")
-    monkeypatch.setattr(sherpa_dictation, "list_specs", lambda: list(specs))
+    monkeypatch.setattr("services.speech_gguf.picker_specs", lambda: list(specs))
     monkeypatch.setattr(sherpa_dictation, "is_installed", lambda spec: True)
     monkeypatch.setattr(sherpa_dictation, "is_demoted", lambda model_id: False)
 

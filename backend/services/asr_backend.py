@@ -2736,6 +2736,12 @@ class SherpaDictationBackend(ASRBackend):
         self._ensure_rec()
 
     def _ensure_rec(self):
+        if self._spec.kind == "transcribe-cpp":
+            from services.speech_gguf import Session
+            with self._rec_lock:
+                if self._rec is None or self._rec.proc.poll() is not None:
+                    self._rec = Session(self._spec)
+            return
         if self._rec is not None:
             return
         with self._rec_lock:
@@ -2747,20 +2753,24 @@ class SherpaDictationBackend(ASRBackend):
             else:
                 self._rec = _sd.build_offline_recognizer(self._spec)
 
-    def transcribe(self, audio_path: str, *, word_timestamps: bool = True) -> dict:
+    def transcribe(self, audio_path: str, *, word_timestamps: bool = True, initial_prompt: str | None = None) -> dict:
         self._ensure_rec()
         logger.info(
             "sherpa-onnx dictation transcribing %s (model=%s, kind=%s)",
             audio_path, self._spec.id, self._spec.kind,
         )
         samples, sr = _load_audio_16k_mono_f32(audio_path)
+        if self._spec.kind == "transcribe-cpp":
+            return self._rec.decode(samples, sr, initial_prompt or "")
         if self._spec.streaming:
             text = self._decode_online_oneshot(samples, sr)
         else:
             text = self._decode_offline(samples, sr)
         return _sherpa_result(text, samples, sr)
 
-    def _decode_offline(self, samples, sr) -> str:
+    def _decode_offline(self, samples, sr, hint="") -> str:
+        if self._spec.kind == "transcribe-cpp":
+            return self._rec.decode(samples, sr, hint)["text"]
         s = self._rec.create_stream()
         s.accept_waveform(sr, samples)
         self._rec.decode_stream(s)
@@ -4638,6 +4648,11 @@ def dictation_model_id() -> str | None:
     except Exception:
         return None
     from services.sherpa_dictation import is_demoted, is_sherpa_model
+    if not mid or mid == "sherpa-whisper-tiny":
+        from services.speech_gguf import picker_default
+        from services.sherpa_dictation import is_installed, get_spec
+        default = picker_default()
+        mid = default if is_installed(get_spec(default)) else None
     if not is_sherpa_model(mid):
         return None
     if is_demoted(mid):
@@ -5190,7 +5205,7 @@ def _recommended_asr_model(
     exact = by_id.get(missing_repo) if missing_repo else None
 
     def _eligible(m: dict, *, sherpa: bool) -> bool:
-        if (m.get("engine") == "sherpa-onnx") != sherpa:
+        if bool(m.get("dictation_id")) != sherpa:
             return False
         if sherpa and m.get("dictation_id") == excluded_sherpa_model_id:
             return False

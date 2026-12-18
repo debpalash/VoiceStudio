@@ -13055,9 +13055,26 @@
     "summary": "Describe Voice"
    }
   },
+  "/dictation/import": {
+   "post": {
+    "description": "Store a compatible local model without accepting arbitrary host paths.",
+    "operationId": "import_dictation_model_dictation_import_post",
+    "responses": {
+     "200": {
+      "content": {
+       "application/json": {
+        "schema": {}
+       }
+      },
+      "description": "Successful Response"
+     }
+    },
+    "summary": "Import Dictation Model"
+   }
+  },
   "/dictation/models": {
    "get": {
-    "description": "The seven sherpa-onnx dictation models + install state.\n\nEach entry: id, repo_id, label, tag (\"offline\"|\"streaming\"), recommended,\nsize_gb, languages, kind, and install state (installed/installing). The\n``installed`` flag is computed from the same HF cache the model store reads,\nso it matches the model-store row state.",
+    "description": "Available dictation models + install state.\n\nEach entry: id, repo_id, label, tag (\"offline\"|\"streaming\"), recommended,\nsize_gb, languages, kind, and install state (installed/installing). The\n``installed`` flag is computed from the same HF cache the model store reads,\nso it matches the model-store row state.",
     "operationId": "list_dictation_models_dictation_models_get",
     "responses": {
      "200": {

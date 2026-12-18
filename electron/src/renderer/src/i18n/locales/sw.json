@@ -2780,6 +2780,7 @@
     "free_space": "{{free}} GiB bure juu ya gari hili; angalau {{needed}} GiB inahitajika kwa ajili ya runtime"
   },
   "asr_missing": {
+    "add_file": "Ongeza faili ya modeli…",
     "message": "Hakuna mfano wa mazungumzo-kwa-maandishi umewekwa - kipengele hiki kinahitaji moja kwa kuandika sauti.",
     "download": "Kujifunza {{label}}",
     "install_failed": "Hakuweza kuanza kupakua: {{message}}",

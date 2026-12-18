@@ -2692,6 +2692,7 @@
     "free_space": "{{free}} GiB vrij op deze schijf; minstens {{needed}} GiB nodig voor de runtime"
   },
   "asr_missing": {
+    "add_file": "Modelbestand toevoegen…",
     "message": "Er is geen spraak-naar-tekstmodel geïnstalleerd — deze functie heeft er een nodig om audio te transcriberen.",
     "download": "{{label}} downloaden",
     "install_failed": "Kon de download niet starten: {{message}}",

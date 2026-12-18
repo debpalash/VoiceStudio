@@ -2800,6 +2800,7 @@
     "free_space": "{{free}} GiB slobodno na ovom pogonu; barem {{needed}} GiB potrebno za vrijeme izvođenja"
   },
   "asr_missing": {
+    "add_file": "Dodaj datoteku modela…",
     "message": "Nema instaliran model govora u tekst – ova značajka zahtijeva jedan za transkripciju zvuka.",
     "download": "Preuzimanje {{label}}",
     "install_failed": "Nije moguće pokrenuti preuzimanje: {{message}}",

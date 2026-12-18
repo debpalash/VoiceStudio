@@ -1093,10 +1093,18 @@ async def _run_sherpa_offline(websocket: WebSocket, spec):
             client_disconnected = True
             return False
 
+    hint = ""
+    if getattr(spec, "kind", None) == "transcribe-cpp" and has_direct_desktop_authority(websocket):
+        from services.asr_backend import saved_vocabulary
+        from api.routers.dictation import dictation_prompt
+        hint = ", ".join(filter(None, (dictation_prompt(), saved_vocabulary().hint)))
+
     def _decode_window(pcm: bytes) -> str:
         samples = _pcm16_to_f32(pcm)
         if not len(samples):
             return ""
+        if hint:
+            return backend._decode_offline(samples, pcm_sr, hint)
         return backend._decode_offline(samples, pcm_sr)
 
     async def receive():

@@ -2692,6 +2692,7 @@
     "free_space": "Ổ đĩa này còn trống {{free}} GiB; môi trường chạy cần ít nhất {{needed}} GiB"
   },
   "asr_missing": {
+    "add_file": "Thêm tệp mô hình…",
     "message": "Chưa cài đặt mô hình chuyển giọng nói thành văn bản — tính năng này cần một mô hình để phiên âm.",
     "download": "Tải xuống {{label}}",
     "install_failed": "Không thể bắt đầu tải xuống: {{message}}",
