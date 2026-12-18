@@ -1,6 +1,7 @@
 import { GlobeIcon, MarsIcon, VenusIcon, WindIcon } from 'lucide-react';
 import { useTranslation } from 'react-i18next';
 import { AU, CA, CN, GB, IN, JP, KR, PT, RU, US } from 'country-flag-icons/react/1x1';
+import type { CommunityItem } from '@shared/api/community-types';
 import type { Archetype } from '@shared/api/archetypes-types';
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip';
 import { detailLabel } from '../design/detail-labels';
@@ -18,28 +19,33 @@ const flags: Record<string, typeof AU> = {
   'russian accent': RU,
 };
 
-export function VoiceTraits({ item }: { item: Archetype }) {
+function trait(value: unknown) {
+  return typeof value === 'string' && value !== 'Auto' ? value : '';
+}
+
+export function VoiceTraits({ item }: { item: Archetype | CommunityItem }) {
   const { t } = useTranslation();
-  const { gender, accent, age, pitch, whisper, lang } = item.facets;
-  const dialect = item.attrs.ChineseDialect;
-  const Flag = accent && flags[accent];
+  const gender = trait(item.facets?.gender);
+  const accent = trait(item.facets?.accent);
+  const age = trait(item.facets?.age);
+  const pitch = trait(item.facets?.pitch);
+  const lang = trait(item.facets?.lang);
+  const whisper = item.facets?.whisper === true;
+  const dialect = trait(item.attrs?.ChineseDialect);
+  const Flag = Object.hasOwn(flags, accent) ? flags[accent] : undefined;
   const Gender = gender === 'female' ? VenusIcon : gender === 'male' ? MarsIcon : null;
   const region = accent
     ? detailLabel(t, accent)
-    : dialect && dialect !== 'Auto'
+    : dialect
       ? detailLabel(t, dialect)
       : lang || item.language;
   const details =
-    [
-      gender,
-      age,
-      pitch,
-      whisper ? 'whisper' : null,
-      accent || (dialect !== 'Auto' ? dialect : null),
-    ]
+    [gender, age, pitch, whisper ? 'whisper' : null, accent || dialect]
       .map((value) => value && detailLabel(t, value))
       .filter(Boolean)
-      .join(' · ') || item.instruct;
+      .join(' · ') ||
+    item.instruct ||
+    '';
   const description =
     !accent && region && !details.includes(region)
       ? [details, region].filter(Boolean).join(' · ')

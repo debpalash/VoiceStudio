@@ -6,6 +6,8 @@
 > now lives in `electron/src/shared/`. Existing Tauri installs: see the
 > [migration guide](electron-migration.md).
 
+In **Community**, use **Filters** for packs and languages, **+** to submit a preset or voice, and the card menu to open a preset in Design. In **My Imports**, search saved clips locally by name, character, category, description or tag. Online video search runs separately.
+
 Choose **Archetypes**, **Community** or **My Imports** at the top of Gallery. The preview ribbon moves during playback and settles when you pause. Reduced motion keeps the ribbon still. Flags represent accents. Hover over or focus the voice details for age and pitch. Choose **Use** to select a voice. Saved Voices labels cloned and designed profiles separately, including profiles with the same name. In Design, choose **Hear demo** above the script to browse examples.
 
 Archetypes and Community fetch more voices as you scroll. Search runs as you type, including voices beyond the loaded pages. The grid keeps only nearby rows and active previews mounted.

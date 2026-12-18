@@ -10,6 +10,8 @@ import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useNavigate } from '@tanstack/react-router';
 import { useTranslation } from 'react-i18next';
 import {
+  ClockIcon,
+  ScissorsIcon,
   DownloadIcon,
   PackageIcon,
   PlayIcon,
@@ -46,6 +48,7 @@ export function ImportsView() {
   }, []);
   const [busy, setBusy] = useState(false);
   const [query, setQuery] = useState('');
+  const [localSearch, setLocalSearch] = useState('');
   const [results, setResults] = useState<YoutubeSearchResult[]>([]);
   const [previewing, setPreviewing] = useState<string | null>(null);
   const [message, setMessage] = useState('');
@@ -56,6 +59,14 @@ export function ImportsView() {
     queryKey: ['gallery-imports'],
     queryFn: ({ signal }) => importsApi.list(signal),
   });
+  const needle = localSearch.trim().toLocaleLowerCase();
+  const localVoices = (voices.data ?? []).filter(
+    (voice) =>
+      !needle ||
+      [voice.name, voice.character, voice.category, voice.description, ...(voice.tags ?? [])].some(
+        (value) => value?.toLocaleLowerCase().includes(needle),
+      ),
+  );
   const run = async (action: () => Promise<void>) => {
     if (lock.current) return;
     lock.current = true;
@@ -144,8 +155,11 @@ export function ImportsView() {
       />
     );
   return (
-    <section ref={scrollRef} className="studio-scrollbar min-h-0 flex-1 overflow-y-auto p-4 lg:p-6">
-      <div className="mx-auto max-w-5xl space-y-5">
+    <section
+      ref={scrollRef}
+      className="studio-scrollbar min-h-0 flex-1 overflow-y-auto px-5 pt-1 pb-6"
+    >
+      <div className="mx-auto max-w-7xl space-y-4">
         <p className="text-sm leading-6 text-muted-foreground">{t('gallery.import_explainer')}</p>
         <form
           className="flex flex-wrap items-center gap-2 studio-panel p-4"
@@ -246,10 +260,12 @@ export function ImportsView() {
               renderCard={(result) => (
                 <article
                   key={result.video_id}
-                  className="space-y-3 rounded-lg border border-border/50 p-3"
+                  className="space-y-3 rounded-xl border border-border/50 bg-card/50 p-3"
                 >
-                  <div className="flex items-center gap-3">
-                    <span className="min-w-0 flex-1 text-sm wrap-anywhere">{result.title}</span>
+                  <div className="flex flex-wrap items-center gap-3">
+                    <span className="min-w-0 flex-1 basis-48 text-sm wrap-anywhere">
+                      {result.title}
+                    </span>
                     <Button
                       size="sm"
                       variant="ghost"
@@ -299,7 +315,25 @@ export function ImportsView() {
             />
           </div>
         )}
-        <h2 className="text-sm font-medium">{t('gallery.my_imports')}</h2>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-sm font-medium">{t('gallery.my_imports')}</h2>
+          {!!voices.data?.length && (
+            <div className="relative w-full max-w-xs">
+              <SearchIcon
+                aria-hidden="true"
+                className="absolute start-3 top-1/2 size-4 -translate-y-1/2 text-muted-foreground"
+              />
+              <Input
+                type="search"
+                className="h-9 rounded-xl ps-9"
+                value={localSearch}
+                aria-label={t('gallery.my_imports') + ' · ' + t('common.search')}
+                placeholder={t('common.search')}
+                onChange={(event) => setLocalSearch(event.target.value)}
+              />
+            </div>
+          )}
+        </div>
         {voices.isPending ? (
           <p role="status">{t('common.loading')}</p>
         ) : voices.data?.length === 0 ? (
@@ -307,14 +341,20 @@ export function ImportsView() {
             {t('gallery.no_imports')}
           </p>
         ) : null}
+        {!!voices.data?.length && !localVoices.length && (
+          <p role="status" className="py-6 text-center text-sm text-muted-foreground">
+            {t('gallery.no_matches')}
+          </p>
+        )}
         <VirtualGrid
-          items={voices.data ?? []}
+          items={localVoices}
           aria-label={t('gallery.my_imports')}
           getKey={(voice) => voice.id}
           scrollRef={scrollRef}
           pinnedKeys={pinnedKeys}
           threshold={12}
-          minCardWidth={384}
+          minCardWidth={268}
+          gap={16}
           renderCard={(voice) => (
             <article key={voice.id} className={voiceCard + ' h-full'}>
               <VoiceCover id={voice.id}>
@@ -340,8 +380,9 @@ export function ImportsView() {
                     <h3 className="text-base font-semibold tracking-tight wrap-anywhere">
                       {voice.name}
                     </h3>
-                    <p className="text-xs tabular-nums text-muted-foreground">
-                      {voice.duration.toFixed(1)}s
+                    <p className="mt-2 flex items-center gap-1.5 text-xs tabular-nums text-muted-foreground">
+                      <ClockIcon className="size-4 text-primary" />
+                      {voice.duration.toFixed(1)} {t('trimmer.unit_seconds')}
                     </p>
                   </div>
                 </div>
@@ -380,6 +421,7 @@ export function ImportsView() {
                       disabled={busy}
                       onClick={() => setTrimming(voice)}
                     >
+                      <ScissorsIcon />
                       {t('gallery.trim')}
                     </Button>
                     <VoiceDestinations

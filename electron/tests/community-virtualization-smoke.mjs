@@ -64,7 +64,7 @@ async function catalogue() {
   await page.goto(base + '/#/gallery');
   await page.getByRole('button', { name: 'Community', exact: true }).click();
   await page.getByRole('heading', { name: voices[0].name, exact: true }).waitFor();
-  const scroller = page.locator('section').filter({ has: page.getByRole('searchbox') });
+  const scroller = page.locator('section').filter({ has: page.locator('article') });
   assert((await page.locator('article').count()) < 70);
   await page.getByRole('searchbox').fill(voices[999].name);
   await card(page, 999).waitFor();

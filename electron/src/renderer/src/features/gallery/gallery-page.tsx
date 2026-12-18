@@ -77,6 +77,7 @@ export function GalleryPage() {
   const client = useQueryClient();
   const scrollRef = useRef<HTMLElement>(null);
   const { pinnedKeys, setPending, setPlaying } = useGalleryPreviews();
+  const [communityTools, setCommunityTools] = useState<HTMLDivElement | null>(null);
   const [zone, setZone] = useState<'archetypes' | 'imports' | 'community'>('archetypes');
   const searchInput = useRef<HTMLInputElement>(null);
   const [search, setSearch] = useState('');
@@ -245,6 +246,9 @@ export function GalleryPage() {
           ))}
         </div>
 
+        {zone === 'community' && (
+          <div ref={setCommunityTools} className="min-w-0 flex-1 basis-80 max-w-md" />
+        )}
         {zone === 'archetypes' && (
           <div className="flex min-w-0 flex-1 basis-80 items-center gap-1 sm:max-w-md">
             <div className="relative min-w-0 flex-1">
@@ -390,7 +394,11 @@ export function GalleryPage() {
         )}
       </div>
       {zone === 'community' ? (
-        <CommunityView favorites={favorites} toggleFavorite={toggleFavorite} />
+        <CommunityView
+          toolbar={communityTools}
+          favorites={favorites}
+          toggleFavorite={toggleFavorite}
+        />
       ) : zone === 'imports' ? (
         <ImportsView />
       ) : (

@@ -46,7 +46,7 @@ vi.mock('@/components/media-player', async () => {
 import { CommunityView, communityKey } from './community-view';
 
 let viewport = 900;
-const mediaListeners = new Set<() => void>();
+const resizeListeners = new Set<() => void>();
 const clients: QueryClient[] = [];
 const voices = (count: number, offset = 0): CommunityItem[] =>
   Array.from({ length: count }, (_, i) => ({
@@ -66,14 +66,24 @@ beforeEach(() => {
   mocks.mounts = 0;
   mocks.live = null;
   mocks.players.clear();
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    get matches() {
-      return viewport >= (query.includes('80rem') ? 1280 : 768);
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(private callback: ResizeObserverCallback) {}
+      private notify = () =>
+        this.callback([{ contentRect: { width: viewport - 240 } } as ResizeObserverEntry], this);
+      observe(node: Element) {
+        if (node.getAttribute('role') === 'list') resizeListeners.add(this.notify);
+      }
+      unobserve() {
+        resizeListeners.delete(this.notify);
+      }
+      disconnect() {
+        this.unobserve();
+      }
     },
-    addEventListener: (_: string, fn: () => void) => mediaListeners.add(fn),
-    removeEventListener: (_: string, fn: () => void) => mediaListeners.delete(fn),
-  }));
-  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(() => viewport - 48);
+  );
+  vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockImplementation(() => viewport - 240);
   vi.spyOn(HTMLElement.prototype, 'offsetHeight', 'get').mockImplementation(function (
     this: HTMLElement,
   ) {
@@ -100,7 +110,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   clients.splice(0).forEach((client) => client.clear());
-  mediaListeners.clear();
+  resizeListeners.clear();
   vi.restoreAllMocks();
   vi.unstubAllGlobals();
 });
@@ -139,7 +149,7 @@ function show(count: number, total = count) {
 function resize(width: number) {
   act(() => {
     viewport = width;
-    for (const notify of mediaListeners) notify();
+    for (const notify of resizeListeners) notify();
     fireEvent.resize(window);
   });
 }
@@ -199,7 +209,7 @@ it('preserves a real active preview through scrolling and responsive columns', a
   expect(mocks.live?.sourceKey).toBe(source);
   expect(within(first).getByRole('button', { name: 'player.pause' })).toBeInTheDocument();
   for (const [width, columns] of [
-    [1400, 3],
+    [1400, 4],
     [700, 1],
     [900, 2],
   ]) {
