@@ -1074,6 +1074,9 @@
     "unsupported_translation_language": "NLLB şunu desteklemiyor: {{languages}}. Başka bir dil veya çeviri motoru seçin."
   },
   "common": {
+    "duration_hours": "{{value}}sa",
+    "duration_minutes": "{{value}}dk",
+    "duration_seconds": "{{value}}sn",
     "empty": "Henüz bir şey yok",
     "stop": "Durdur",
     "resume": "Sürdür",
@@ -2301,7 +2304,7 @@
     "idle": "Yerel motor bekleniyor…",
     "log_label": "Motor günlüğü",
     "port_in_use": "{{port}} bağlantı noktası başka bir program tarafından kullanılıyor. Programı kapatın veya OMNIVOICE_PORT değerini boş bir bağlantı noktasına ayarlayıp yeniden deneyin.",
-    "elapsed": "{{seconds}} sn geçti",
+    "elapsed": "Geçen süre {{time}}",
     "first_run_hint": "Python ortamı hazırlanırken ilk çalıştırma birkaç dakika sürebilir.",
     "port_in_use_short": "{{port}} bağlantı noktası kullanımda",
     "proxy_bypass_help": "VoiceStudio’yu tamamen kapatın, terminalde HTTP_PROXY/HTTPS_PROXY değerini proxy URL’sine ve NO_PROXY değerini hariç tutulacak sunuculara ayarlayın, ardından VoiceStudio’yu o terminalden başlatın. Açık uygulamada yeniden denemek yeni ortam değişkenlerini yüklemez.",

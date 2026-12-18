@@ -386,7 +386,7 @@
     "port_in_use": "A port {{port}} már egy másik program által használt, zárd be, vagy állítsd a OMNIVOICE_PORT-t egy szabad portra, majd próbáld újra.",
     "failed": "A helyi motor nem indult el.",
     "retry": "Újra",
-    "elapsed": "{{seconds}}s eltelt",
+    "elapsed": "Eltelt idő {{time}}",
     "first_run_hint": "Az első futtatás néhány percet vehet igénybe, amíg a Python környezet előkészítésre kerül.",
     "idle": "Várakozás a helyi motorra…",
     "port_in_use_short": "A {{port}} port használatban van",
@@ -739,6 +739,9 @@
     "kind_convert": "Hangátalakítás"
   },
   "common": {
+    "duration_hours": "{{value}}ó",
+    "duration_minutes": "{{value}}p",
+    "duration_seconds": "{{value}}mp",
     "empty": "Itt még nincs semmi",
     "close": "Bezárás",
     "confirm": "Megerősítés",
@@ -3270,7 +3273,7 @@
     "cancelled": "Törlésre került",
     "fitting": "Az időzítés beállítása",
     "segment": "{{current}} szegmens a {{total}}-ből",
-    "elapsed": "Lejárt {{time}}",
+    "elapsed": "Eltelt idő {{time}}",
     "pass": "Időzítési pass {{pass}} · {{count}} szegmensek",
     "state_done": "Kész",
     "state_active": "Folyamatban lévő munkák",

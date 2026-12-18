@@ -1074,6 +1074,9 @@
     "unsupported_translation_language": "NLLB 不支援：{{languages}}。請選擇其他語言或翻譯引擎。"
   },
   "common": {
+    "duration_hours": "{{value}}小時",
+    "duration_minutes": "{{value}}分鐘",
+    "duration_seconds": "{{value}}秒",
     "empty": "這裡還沒有內容",
     "stop": "停止",
     "resume": "繼續",
@@ -2301,7 +2304,7 @@
     "idle": "正在等待本機引擎…",
     "log_label": "引擎日誌",
     "port_in_use": "連接埠 {{port}} 已被其他程式占用。請關閉該程式，或將 OMNIVOICE_PORT 設為可用的連接埠，然後重試。",
-    "elapsed": "已經過 {{seconds}} 秒",
+    "elapsed": "已用時間 {{time}}",
     "first_run_hint": "首次執行需要準備 Python 環境，可能需要幾分鐘。",
     "port_in_use_short": "連接埠 {{port}} 已被占用",
     "proxy_bypass_help": "完全結束 VoiceStudio，在終端機中將 HTTP_PROXY/HTTPS_PROXY 設為代理 URL，將 NO_PROXY 設為排除的主機，然後從該終端機啟動 VoiceStudio。在目前的應用程式中重試不會載入新的環境變數。",

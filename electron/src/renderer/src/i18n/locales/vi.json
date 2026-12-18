@@ -1074,6 +1074,9 @@
     "unsupported_translation_language": "NLLB không hỗ trợ: {{languages}}. Hãy chọn ngôn ngữ hoặc bộ máy dịch khác."
   },
   "common": {
+    "duration_hours": "{{value}}giờ",
+    "duration_minutes": "{{value}}phút",
+    "duration_seconds": "{{value}}giây",
     "empty": "Chưa có gì",
     "stop": "Dừng lại",
     "resume": "Tiếp tục",
@@ -2301,7 +2304,7 @@
     "idle": "Đang chờ bộ máy cục bộ…",
     "log_label": "Nhật ký bộ máy",
     "port_in_use": "Cổng {{port}} đang được chương trình khác sử dụng. Đóng chương trình đó hoặc đặt OMNIVOICE_PORT thành một cổng trống rồi thử lại.",
-    "elapsed": "Đã qua {{seconds}} giây",
+    "elapsed": "Thời gian đã qua {{time}}",
     "first_run_hint": "Lần chạy đầu có thể mất vài phút để chuẩn bị môi trường Python.",
     "port_in_use_short": "Cổng {{port}} đang được sử dụng",
     "proxy_bypass_help": "Thoát hoàn toàn VoiceStudio, đặt HTTP_PROXY/HTTPS_PROXY thành URL proxy và NO_PROXY thành các máy chủ được loại trừ trong terminal, rồi mở VoiceStudio từ terminal đó. Thử lại trong ứng dụng đang mở không tải các biến môi trường mới.",
@@ -3270,7 +3273,7 @@
     "cancelled": "Đã hủy",
     "fitting": "Đang điều chỉnh thời gian",
     "segment": "Đoạn {{current}} / {{total}}",
-    "elapsed": "Đã trôi qua {{time}}",
+    "elapsed": "Thời gian đã qua {{time}}",
     "pass": "Lượt căn thời gian {{pass}} · số đoạn: {{count}}",
     "state_done": "Xong",
     "state_active": "Đang xử lý",

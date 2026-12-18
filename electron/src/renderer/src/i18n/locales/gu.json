@@ -386,7 +386,7 @@
     "port_in_use": "પોર્ટ {{port}} એ બીજા કાર્યક્રમ દ્વારા વપરાશમાં છે. તેને બંધ કરો, અથવા મુક્ત પોર્ટ પર OMNIVOICE_PORT સુયોજિત કરો, પછી ફરીથી પ્રયત્ન કરો.",
     "failed": "સ્થાનિક એન્જિન શરૂ કરી શક્યા નહિં.",
     "retry": "ફરી પ્રયાસ કરો",
-    "elapsed": "{{seconds}}s પસાર થયેલ",
+    "elapsed": "વિતેલો સમય {{time}}",
     "first_run_hint": "પ્રથમ ચલાવવું ઘણી મિનિટો લે છે જ્યારે Python પર્યાવરણ તૈયાર થાય છે.",
     "idle": "સ્થાનિક એન્જિન માટે રાહ જોઈ રહ્યા છે…",
     "port_in_use_short": "પોર્ટ {{port}} વપરાશમાં છે",
@@ -739,6 +739,9 @@
     "kind_convert": "અવાજ રૂપાંતરણ"
   },
   "common": {
+    "duration_hours": "{{value}}કલાક",
+    "duration_minutes": "{{value}}મિનિટ",
+    "duration_seconds": "{{value}}સેકન્ડ",
     "empty": "અહીં હજી કંઈ નથી",
     "close": "બંધ કરો",
     "confirm": "પુષ્ટિ કરો",
@@ -3270,7 +3273,7 @@
     "cancelled": "રદ કરેલ",
     "fitting": "સમય ગોઠવી રહ્યા છીએ",
     "segment": "{{total}} નું સેગમેન્ટ {{current}}",
-    "elapsed": "સમય સમાપ્ત {{time}}",
+    "elapsed": "વિતેલો સમય {{time}}",
     "pass": "સમય પસાર {{pass}} · {{count}} સેગમેન્ટ્સ",
     "state_done": "પૂર્ણ થયેલ",
     "state_active": "પ્રગતિમાં છે",

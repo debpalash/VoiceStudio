@@ -386,7 +386,7 @@
     "port_in_use": "Bandari {{port}} tayari katika matumizi na mpango mwingine. Kufunga, au kuweka OMNIVOICE_PORT kwa bandari bure, kisha jaribu tena.",
     "failed": "injini ya ndani haiwezi kuanza.",
     "retry": "Jaribu tena",
-    "elapsed": "{{seconds}}s kupita",
+    "elapsed": "Muda uliopita {{time}}",
     "first_run_hint": "Kwanza mbio inaweza kuchukua dakika kadhaa wakati Python mazingira ni tayari.",
     "idle": "Kusubiri kwa injini ya ndani…",
     "port_in_use_short": "bandari {{port}} ni katika matumizi",
@@ -739,6 +739,9 @@
     "kind_convert": "Kubadilisha sauti"
   },
   "common": {
+    "duration_hours": "{{value}}saa",
+    "duration_minutes": "{{value}}dak",
+    "duration_seconds": "{{value}}sek",
     "empty": "Bado hakuna kitu hapa",
     "close": "Funga",
     "confirm": "Thibitisha",
@@ -3270,7 +3273,7 @@
     "cancelled": "Imefutwa",
     "fitting": "Kurekebisha muda",
     "segment": "Sehemu {{current}} ya {{total}}",
-    "elapsed": "Kupita {{time}}",
+    "elapsed": "Muda uliopita {{time}}",
     "pass": "Wakati kupita {{pass}} · {{count}} sehemu",
     "state_done": "Imekamilika",
     "state_active": "Katika hatua",

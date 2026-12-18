@@ -1074,6 +1074,9 @@
     "unsupported_translation_language": "NLLB stöder inte: {{languages}}. Välj ett annat språk eller en annan översättningsmotor."
   },
   "common": {
+    "duration_hours": "{{value}}tim",
+    "duration_minutes": "{{value}}min",
+    "duration_seconds": "{{value}}s",
     "empty": "Inget här än",
     "stop": "Sluta",
     "resume": "Återuppta",
@@ -2301,7 +2304,7 @@
     "idle": "Väntar på den lokala motorn…",
     "log_label": "Motorlogg",
     "port_in_use": "Port {{port}} används redan av ett annat program. Stäng det eller ställ in OMNIVOICE_PORT på en ledig port och försök igen.",
-    "elapsed": "{{seconds}} s har gått",
+    "elapsed": "Förfluten tid {{time}}",
     "first_run_hint": "Den första starten kan ta flera minuter medan Python-miljön förbereds.",
     "port_in_use_short": "Port {{port}} används",
     "proxy_bypass_help": "Avsluta VoiceStudio helt, ange proxyadressen i HTTP_PROXY/HTTPS_PROXY och undantagna värdar i NO_PROXY i en terminal och starta sedan VoiceStudio därifrån. Ett nytt försök i den öppna appen läser inte in nya miljövariabler.",
@@ -3270,7 +3273,7 @@
     "cancelled": "Avbruten",
     "fitting": "Justerar tidsplacering",
     "segment": "Segment {{current}} av {{total}}",
-    "elapsed": "Förfluten tid: {{time}}",
+    "elapsed": "Förfluten tid {{time}}",
     "pass": "Tidsjustering, omgång {{pass}} · segment: {{count}}",
     "state_done": "Klart",
     "state_active": "Pågår",

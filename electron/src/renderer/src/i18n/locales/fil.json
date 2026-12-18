@@ -386,7 +386,7 @@
     "port_in_use": "Port {{port}} ay na sa paggamit ng iba pang mga programa. Isara ito, o itakda ang OMNIVOICE_PORT sa isang libreng port, pagkatapos ay subukan muli.",
     "failed": "Ang lokal na engine ay hindi maaaring magsimula.",
     "retry": "Subukan muli",
-    "elapsed": "{{seconds}}s lumipas",
+    "elapsed": "Lumipas na oras {{time}}",
     "first_run_hint": "Unang run ay maaaring tumagal ng ilang minuto habang ang Python kapaligiran ay inihanda.",
     "idle": "Paghintay para sa mga lokal na engine…",
     "port_in_use_short": "Port {{port}} ay sa paggamit",
@@ -739,6 +739,9 @@
     "kind_convert": "Pag-convert ng boses"
   },
   "common": {
+    "duration_hours": "{{value}}oras",
+    "duration_minutes": "{{value}}min",
+    "duration_seconds": "{{value}}seg",
     "empty": "Wala pa rito",
     "close": "Isara",
     "confirm": "Kumpirmahin",
@@ -3270,7 +3273,7 @@
     "cancelled": "Kanselado",
     "fitting": "Pag-aayos ng oras",
     "segment": "Ang segment {{current}} ng {{total}}",
-    "elapsed": "Natapos {{time}}",
+    "elapsed": "Lumipas na oras {{time}}",
     "pass": "Pag-iingat sa oras {{pass}} · {{count}} segment",
     "state_done": "Natapos",
     "state_active": "Sa pagpapaunlad",

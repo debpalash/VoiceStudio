@@ -394,7 +394,7 @@
     "port_in_use": "Port {{port}} je již používán jiným programem, zavřete jej nebo nastavte OMNIVOICE_PORT na volný port a zkuste to znovu.",
     "failed": "Místní motor se nepodařilo nastartovat.",
     "retry": "Zkusit znovu",
-    "elapsed": "{{seconds}}s uplynulo",
+    "elapsed": "Uplynulá doba {{time}}",
     "first_run_hint": "První spuštění může trvat několik minut, zatímco se připravuje prostředí Python.",
     "idle": "Čekám na lokální motor…",
     "port_in_use_short": "Port {{port}} je používán",
@@ -753,6 +753,9 @@
     "kind_convert": "Hlasová konverze"
   },
   "common": {
+    "duration_hours": "{{value}}h",
+    "duration_minutes": "{{value}}min",
+    "duration_seconds": "{{value}}s",
     "empty": "Zatím tu nic není",
     "close": "Zavřít",
     "confirm": "Potvrdit",

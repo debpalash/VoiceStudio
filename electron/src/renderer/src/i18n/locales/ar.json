@@ -1118,6 +1118,9 @@
     "mirror_applied_many": "عدد الأسطر التي أُضيفت إليها توجيهات: {{count}}"
   },
   "common": {
+    "duration_hours": "{{value}}س",
+    "duration_minutes": "{{value}}د",
+    "duration_seconds": "{{value}}ث",
     "empty": "لا شيء هنا بعد",
     "stop": "توقف",
     "resume": "استئناف",
@@ -2369,7 +2372,7 @@
     "idle": "في انتظار المحرك المحلي…",
     "log_label": "سجل المحرك",
     "port_in_use": "المنفذ {{port}} مستخدم بالفعل من برنامج آخر. أغلقه أو اضبط OMNIVOICE_PORT على منفذ متاح، ثم أعد المحاولة.",
-    "elapsed": "انقضت {{seconds}} ثانية",
+    "elapsed": "الوقت المنقضي {{time}}",
     "first_run_hint": "قد يستغرق التشغيل الأول عدة دقائق أثناء إعداد بيئة Python.",
     "port_in_use_short": "المنفذ {{port}} مستخدم",
     "proxy_bypass_help": "أغلق VoiceStudio تمامًا، واضبط HTTP_PROXY/HTTPS_PROXY على عنوان الوكيل وNO_PROXY على المضيفين المستثنين في الطرفية، ثم شغّل VoiceStudio من الطرفية نفسها. إعادة المحاولة في التطبيق الحالي لا تحمّل متغيرات البيئة الجديدة.",

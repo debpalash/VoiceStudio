@@ -1074,6 +1074,9 @@
     "mirror_none": "किसी पंक्ति को निर्देश की आवश्यकता नहीं थी"
   },
   "common": {
+    "duration_hours": "{{value}}घंटे",
+    "duration_minutes": "{{value}}मिनट",
+    "duration_seconds": "{{value}}सेकंड",
     "empty": "यहाँ अभी कुछ नहीं",
     "stop": "रुकें",
     "resume": "फिर शुरू करें",
@@ -2301,7 +2304,7 @@
     "idle": "स्थानीय इंजन की प्रतीक्षा है…",
     "log_label": "इंजन लॉग",
     "port_in_use": "पोर्ट {{port}} किसी दूसरे प्रोग्राम द्वारा उपयोग किया जा रहा है। उसे बंद करें या OMNIVOICE_PORT को किसी खाली पोर्ट पर सेट करके फिर प्रयास करें।",
-    "elapsed": "{{seconds}} सेकंड बीते",
+    "elapsed": "बीता हुआ समय {{time}}",
     "first_run_hint": "पहली बार Python वातावरण तैयार होने में कई मिनट लग सकते हैं।",
     "port_in_use_short": "पोर्ट {{port}} उपयोग में है",
     "proxy_bypass_help": "VoiceStudio को पूरी तरह बंद करें, टर्मिनल में HTTP_PROXY/HTTPS_PROXY को अपने प्रॉक्सी URL और NO_PROXY को बाहर रखे जाने वाले होस्ट पर सेट करें, फिर उसी टर्मिनल से VoiceStudio चलाएँ। खुले ऐप में दोबारा कोशिश करने से नए परिवेश चर लोड नहीं होंगे।",
@@ -3270,7 +3273,7 @@
     "cancelled": "रद्द किया गया",
     "fitting": "समय समायोजित हो रहा है",
     "segment": "खंड {{current}} / {{total}}",
-    "elapsed": "बीता समय {{time}}",
+    "elapsed": "बीता हुआ समय {{time}}",
     "pass": "टाइमिंग चरण {{pass}} · खंड: {{count}}",
     "state_done": "पूरा",
     "state_active": "जारी",

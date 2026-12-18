@@ -1085,6 +1085,9 @@
     "mirror_applied_many": "Indications ajoutées à {{count}} lignes"
   },
   "common": {
+    "duration_hours": "{{value}}h",
+    "duration_minutes": "{{value}}min",
+    "duration_seconds": "{{value}}s",
     "empty": "Rien pour l'instant",
     "stop": "Arrêter",
     "resume": "Reprendre",
@@ -2318,7 +2321,7 @@
     "idle": "En attente du moteur local…",
     "log_label": "Journal du moteur",
     "port_in_use": "Le port {{port}} est déjà utilisé par un autre programme. Fermez-le ou définissez OMNIVOICE_PORT sur un port libre, puis réessayez.",
-    "elapsed": "{{seconds}} s écoulées",
+    "elapsed": "Temps écoulé : {{time}}",
     "first_run_hint": "Le premier démarrage peut prendre plusieurs minutes pendant la préparation de l’environnement Python.",
     "port_in_use_short": "Le port {{port}} est utilisé",
     "proxy_bypass_help": "Quittez complètement VoiceStudio, définissez HTTP_PROXY/HTTPS_PROXY avec l’URL du proxy et NO_PROXY avec les hôtes exclus dans un terminal, puis lancez VoiceStudio depuis ce terminal. Réessayer dans l’application ouverte ne charge pas les nouvelles variables d’environnement.",

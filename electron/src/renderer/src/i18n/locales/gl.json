@@ -386,7 +386,7 @@
     "port_in_use": "O porto {{port}} xa está en uso por outro programa. Péchao ou configura OmniVoice_PORT nun porto libre e, a continuación, téntao de novo.",
     "failed": "O motor local non puido arrancar.",
     "retry": "Volve tentar",
-    "elapsed": "{{seconds}}s transcorridos",
+    "elapsed": "Tempo transcorrido: {{time}}",
     "first_run_hint": "A primeira execución pode levar varios minutos mentres se prepara o ambiente Python.",
     "idle": "Agardando polo motor local…",
     "port_in_use_short": "O porto {{port}} está en uso",
@@ -739,6 +739,9 @@
     "kind_convert": "Conversión de voz"
   },
   "common": {
+    "duration_hours": "{{value}}h",
+    "duration_minutes": "{{value}}min",
+    "duration_seconds": "{{value}}s",
     "empty": "Aínda non hai nada aquí",
     "close": "Pechar",
     "confirm": "Confirmar",
@@ -3270,7 +3273,7 @@
     "cancelled": "Cancelado",
     "fitting": "Axuste do tempo",
     "segment": "Segmento {{current}} de {{total}}",
-    "elapsed": "Transcorrido: {{time}}",
+    "elapsed": "Tempo transcorrido: {{time}}",
     "pass": "Axuste de tempos {{pass}} · segmentos: {{count}}",
     "state_done": "Feito",
     "state_active": "En curso",
