@@ -79,8 +79,9 @@ describe('bun dev replaces an earlier dev instance', () => {
   });
 
   it('matches only processes running from the dev Electron location', () => {
+    const other = process.pid + 1;
     const listing = [
-      '  101 /repo/electron/node_modules/.cache/voicestudio-electron-dev/x/VoiceStudio.app/Contents/MacOS/Electron .',
+      `  ${other} /repo/electron/node_modules/.cache/voicestudio-electron-dev/x/VoiceStudio.app/Contents/MacOS/Electron .`,
       '  102 /Applications/VoiceStudio.app/Contents/MacOS/VoiceStudio',
       '  103 /repo/electron/node_modules/.cache/voicestudio-electron-dev-old/Electron',
       '  104 /usr/bin/node /repo/electron/node_modules/.cache/voicestudio-electron-dev/x',
@@ -91,14 +92,14 @@ describe('bun dev replaces an earlier dev instance', () => {
         '/repo/electron/node_modules/.cache/voicestudio-electron-dev/',
         false,
       ),
-    ).toEqual([101]);
+    ).toEqual([other]);
     expect(
       devElectronPids(
-        '4 C:\\Repo\\electron\\node_modules\\electron\\dist\\electron.exe\r\n5 C:\\Other\\electron.exe',
+        `${other} C:\\Repo\\electron\\node_modules\\electron\\dist\\electron.exe\r\n5 C:\\Other\\electron.exe`,
         'C:/Repo/electron/node_modules/electron/dist/',
         true,
       ),
-    ).toEqual([4]);
+    ).toEqual([other]);
   });
 
   it.each(['darwin', 'linux', 'win32'])(
@@ -109,7 +110,9 @@ describe('bun dev replaces an earlier dev instance', () => {
       try {
         const location = platformName === 'win32' ? 'C:\\dev\\' : '/dev/';
         const executable = location + (platformName === 'win32' ? 'electron.exe' : 'Electron');
-        let running = [7];
+        const stubborn = process.pid + 1;
+        const graceful = process.pid + 2;
+        let running = [stubborn];
         const kill = vi.fn((pid: number, signal: string) => {
           if (signal === 'SIGKILL') running = running.filter((p) => p !== pid);
         });
@@ -121,12 +124,12 @@ describe('bun dev replaces an earlier dev instance', () => {
           timeoutMs: 1000,
         });
         expect(kill.mock.calls).toEqual([
-          [7, 'SIGTERM'],
-          [7, 'SIGKILL'],
+          [stubborn, 'SIGTERM'],
+          [stubborn, 'SIGKILL'],
         ]);
 
         kill.mockClear();
-        running = [8];
+        running = [graceful];
         await stopLeftoverDevApps({
           location,
           list: () => running.map((pid) => `${pid} ${executable} .`).join('\n'),
@@ -136,7 +139,7 @@ describe('bun dev replaces an earlier dev instance', () => {
           },
           sleep: async () => {},
         });
-        expect(kill.mock.calls).toEqual([[8, 'SIGTERM']]);
+        expect(kill.mock.calls).toEqual([[graceful, 'SIGTERM']]);
       } finally {
         Object.defineProperty(process, 'platform', platform);
       }

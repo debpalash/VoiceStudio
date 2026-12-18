@@ -1248,6 +1248,11 @@
       "contentMediaType": "application/octet-stream",
       "title": "File",
       "type": "string"
+     },
+     "subtitles_in_target": {
+      "default": false,
+      "title": "Subtitles In Target",
+      "type": "boolean"
      }
     },
     "required": [

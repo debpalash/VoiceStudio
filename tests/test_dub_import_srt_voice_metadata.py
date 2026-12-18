@@ -100,7 +100,7 @@ def test_import_srt_rekeys_clone_refs_and_rebuilds_cast(monkeypatch):
         "segment_clones": {"old-2": clone},
     }
     dub_core._dub_jobs[job_id] = job
-    monkeypatch.setattr(dub_core, "_save_job", lambda *_args: None)
+    monkeypatch.setattr(dub_core, "_save_job", lambda *_args, **kwargs: None)
     upload = UploadFile(
         filename="replacement.srt",
         file=io.BytesIO(
@@ -137,7 +137,7 @@ def test_import_srt_clears_stale_clone_and_cast_maps(monkeypatch):
         "cast_sources": {"Speaker 1": {"kind": "segment", "ref_audio": "/job/unrelated.wav"}},
     }
     dub_core._dub_jobs[job_id] = job
-    monkeypatch.setattr(dub_core, "_save_job", lambda *_args: None)
+    monkeypatch.setattr(dub_core, "_save_job", lambda *_args, **kwargs: None)
     upload = UploadFile(
         filename="replacement.srt",
         file=io.BytesIO(b"1\n00:00:10,000 --> 00:00:11,000\nNew line\n"),
@@ -173,7 +173,7 @@ def test_import_srt_scopes_matched_speaker_clone_to_the_matched_cue(monkeypatch)
         "cast_sources": {"Speaker 1": {"kind": "speaker"}},
     }
     dub_core._dub_jobs[job_id] = job
-    monkeypatch.setattr(dub_core, "_save_job", lambda *_args: None)
+    monkeypatch.setattr(dub_core, "_save_job", lambda *_args, **kwargs: None)
     upload = UploadFile(
         filename="replacement.srt",
         file=io.BytesIO(
@@ -263,3 +263,142 @@ def test_paired_validation_rejects_cues_that_cannot_be_imported_losslessly(bad_f
         ))
     assert error.value.status_code == 422
     assert error.value.detail["code"] == "dub_paired_timing"
+
+
+def _srt(*cues):
+    def stamp(ms):
+        return f"00:00:{ms // 1000:02d},{ms % 1000:03d}"
+
+    body = "\n\n".join(
+        f"{index}\n{stamp(start)} --> {stamp(end)}\n{text}"
+        for index, (start, end, text) in enumerate(cues, 1)
+    )
+    return UploadFile(filename="cues.srt", file=io.BytesIO(body.encode()))
+
+
+def test_paired_import_gives_short_cues_the_speakers_source_voice(tmp_path, monkeypatch):
+    """#4720: a cue too short for its own clip used to keep the default voice."""
+    import numpy as np
+    import soundfile as sf
+    from api.routers import dub_core
+
+    audio = tmp_path / "source.wav"
+    sf.write(audio, np.linspace(-0.5, 0.5, 9000), 1000)
+    job = {"audio_path": str(audio), "duration": 9}
+    monkeypatch.setitem(dub_core._dub_jobs, "paired-short", job)
+    monkeypatch.setattr(dub_core, "_safe_job_dir", lambda _: str(tmp_path))
+    monkeypatch.setattr(dub_core, "_save_job", lambda *_, **kwargs: None)
+
+    cues = ((0, 4000, "Long line"), (5000, 5800, "Short"))
+    response = asyncio.run(dub_core.dub_import_paired_srt(
+        "paired-short", _srt(*cues), _srt(*cues), "fr",
+    ))
+    assert [line["profile_id"] for line in response["segments"]] == ["auto:speaker_1"] * 2
+    assert set(job["segment_clones"]) == {str(response["segments"][0]["id"])}
+
+
+def test_import_srt_clones_each_cue_from_the_original_audio(tmp_path, monkeypatch):
+    """#4720: subtitles imported in place of transcription clone the speaker."""
+    import numpy as np
+    import soundfile as sf
+    from api.routers import dub_core
+
+    audio = tmp_path / "source.wav"
+    original = np.linspace(-0.5, 0.5, 12000)
+    sf.write(audio, original, 1000)
+    job = {"audio_path": str(audio), "duration": 12.0, "segments": []}
+    monkeypatch.setitem(dub_core._dub_jobs, "srt-own-voice", job)
+    monkeypatch.setattr(dub_core, "_safe_job_dir", lambda _: str(tmp_path))
+    monkeypatch.setattr(dub_core, "_save_job", lambda *_, **kwargs: None)
+
+    result = asyncio.run(dub_core.dub_import_srt(
+        "srt-own-voice", _srt((1000, 5000, "First line"), (6000, 6500, "Hi")),
+    ))
+
+    assert [line["profile_id"] for line in result["segments"]] == ["auto:speaker_1"] * 2
+    ref = job["segment_clones"]["0"]
+    assert ref["ref_text"] == "First line"
+    samples, _ = sf.read(ref["ref_audio"])
+    np.testing.assert_allclose(samples, original[1000:5000], atol=1e-4)
+    assert "1" not in job["segment_clones"]
+    assert job["cast_sources"]["Speaker 1"]["kind"] == "segment"
+    # The clip survives the import's cleanup because the project uses it.
+    assert job["ref_run"] and (tmp_path / "refs" / job["ref_run"]).is_dir()
+
+
+def test_import_srt_keeps_a_carried_reference_and_cuts_only_new_cues(tmp_path, monkeypatch):
+    import numpy as np
+    import soundfile as sf
+    from api.routers import dub_core
+
+    audio = tmp_path / "source.wav"
+    sf.write(audio, np.linspace(-0.5, 0.5, 20000), 1000)
+    carried = {"ref_audio": str(tmp_path / "kept.wav"), "ref_text": "old", "duration": 4.0}
+    job = {
+        "audio_path": str(audio),
+        "duration": 20.0,
+        "segments": [{"id": "old", "start": 0.0, "end": 4.0, "text": "old",
+                      "speaker_id": "Speaker 1", "profile_id": "auto-seg:old"}],
+        "segment_clones": {"old": carried},
+    }
+    monkeypatch.setitem(dub_core._dub_jobs, "srt-carry", job)
+    monkeypatch.setattr(dub_core, "_safe_job_dir", lambda _: str(tmp_path))
+    monkeypatch.setattr(dub_core, "_save_job", lambda *_, **kwargs: None)
+
+    result = asyncio.run(dub_core.dub_import_srt(
+        "srt-carry", _srt((0, 4000, "Matched"), (10000, 14000, "New")),
+    ))
+
+    assert job["segment_clones"]["0"] is carried
+    assert job["segment_clones"]["1"]["ref_text"] == "New"
+    assert [line["profile_id"] for line in result["segments"]] == [
+        "auto-seg:0", "auto:speaker_1",
+    ]
+
+
+def test_import_srt_without_original_audio_still_imports(monkeypatch):
+    from api.routers import dub_core
+
+    job = {"duration": 5.0, "segments": []}
+    monkeypatch.setitem(dub_core._dub_jobs, "srt-no-audio", job)
+    monkeypatch.setattr(dub_core, "_save_job", lambda *_, **kwargs: None)
+
+    result = asyncio.run(dub_core.dub_import_srt("srt-no-audio", _srt((0, 4000, "Line"))))
+
+    assert result["stats"]["imported"] == 1
+    assert not result["segments"][0].get("profile_id")
+
+
+def test_target_only_subtitles_never_supply_source_transcript(tmp_path, monkeypatch):
+    from api.routers import dub_core
+
+    audio = tmp_path / "original.wav"
+    audio.touch()
+    job = {"audio_path": str(audio), "segments": []}
+    monkeypatch.setitem(dub_core._dub_jobs, "translated", job)
+    monkeypatch.setattr(dub_core, "_safe_job_dir", lambda _: str(tmp_path))
+    monkeypatch.setattr(dub_core, "_save_job", lambda *args, **kwargs: None)
+    monkeypatch.setattr(dub_core, "_cut_cue_references", lambda *a, **kw: pytest.fail("wrong transcript"))
+    asyncio.run(dub_core.dub_import_srt("translated", _srt((0, 4000, "Bonjour")), subtitles_in_target=True))
+    assert not job["segment_clones"]
+
+
+def test_stale_import_cannot_overwrite_newer_cues(tmp_path, monkeypatch):
+    from api.routers import dub_core
+
+    audio = tmp_path / "original.wav"
+    audio.touch()
+    job = {"audio_path": str(audio), "segments": []}
+    monkeypatch.setitem(dub_core._dub_jobs, "newer", job)
+    monkeypatch.setattr(dub_core, "_safe_job_dir", lambda _: str(tmp_path))
+    monkeypatch.setattr(dub_core, "_save_job", lambda *args, **kwargs: None)
+
+    def cut(*args, **kwargs):
+        dub_core.replace_source_segments(job, [{"id": 9, "text": "newer"}])
+        return {}
+
+    monkeypatch.setattr(dub_core, "_cut_cue_references", cut)
+    with pytest.raises(dub_core.HTTPException) as exc:
+        asyncio.run(dub_core.dub_import_srt("newer", _srt((0, 4000, "Older"))))
+    assert exc.value.status_code == 409
+    assert job["segments"][0]["text"] == "newer"
